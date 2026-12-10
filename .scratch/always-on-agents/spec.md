@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37. Im Oberflächentext heißt das Ganze **Autopilot**.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -68,6 +68,10 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **„Erneut starten“** (Q36): startet sofort, auch wenn der Autopilot aus oder angehalten ist oder alle Plätze belegt sind; eine bewusste Handlung. Es zählt nicht zu den 3 Fehlstarts (Q14) und hebt „angehalten“ nicht auf. Der Knopf zeigt „Startet …“, danach steht das Ticket in „In Arbeit“ oder mit neuer Zeit unter „Hängengeblieben“.
 - **Aufgeben** (Q37): kein eigener Knopf im Dialog. Wer ein hängengebliebenes Ticket aufgibt, räumt seinen Worktree im Reiter „Worktrees“ auf (oder entfernt den Eintrag); danach hat das Ticket keinen Worktree und ist wieder abholbar.
 - **Aus der Review, ohne eigene Entscheidung:** Was dich braucht, steht im Dialog oben (Hängengeblieben, dann *braucht dich* in „In Arbeit“); Sessions heißen wie jeder Ticket-Start „#<nn> <Titel>“ (`sessionName`); neue automatische Kacheln kommen hinten ins Raster.
+
+### Ablauf des Orchestrators (2026-12-10)
+
+- **Teile parallel, Teures am Ende** (Q38, ergänzt Q5–Q7): Der Orchestrator liest und plant, schneidet das Ticket in Teile, die verschiedene Dateien berühren, und lässt sie von Subagents parallel bauen, test-first und nur mit den schnellen Prüfungen des Projekts. Am Ende, einmal: die vollen Prüfungen, ein Review durch frische Subagents (Kriterien, Standards) mit Behebung der schweren Befunde, ein Verbesserungs- und Polierdurchgang, dann die vollen Prüfungen noch einmal. Grün: Prüfspalte (Q7); rot: das Ticket bleibt, die Ausgabe steht unter `## Comments`. Laufen mehrere Orchestrators, wartet ein teurer Lauf, bis der andere fertig ist, wo das Projekt es verlangt (hier: 7 GB, nie zwei `npm run check`). So arbeiten die eingebauten Vorlagen, `implement-ticket` und `implement-feature` (dort zusätzlich Tickets in Wellen).
 
 ## Dialog „Autopilot“
 

@@ -26,11 +26,11 @@ Show the table and ask with `AskUserQuestion`, a recommendation first:
 
 Done when: the user has answered both; these answers stand for the whole run.
 
-## 3. Feature worktree and baseline
+## 3. Feature worktree
 
-Create the feature worktree (`git worktree add -b feature/<area> .claude/worktrees/<area> <base>`), merge in the design branch if the tickets live only there, run `npm install`, then `npm run check` once in the background as the baseline. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
+Create the feature worktree (`git worktree add -b feature/<area> .claude/worktrees/<area> <base>`), merge in the design branch if the tickets live only there, and run `npm install`. Note the branch start commit: it is the baseline for step 5, checked only if something fails there. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
 
-Done when: the baseline result is recorded, including any failure that is not this run's, and every wave-1 ticket has its survey.
+Done when: the worktree builds and every wave-1 ticket has its survey.
 
 ## 4. Build in waves
 
@@ -49,7 +49,7 @@ Done when: every ticket is merged into `feature/<area>` or parked with its reaso
 
 ## 5. Verify the whole
 
-Now the expensive runs, once, on the integrated branch, one after another: `npm run check` (with coverage), `npm run quality:change -- --base <branch start>`, then `npm run build:e2e` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`). Attribute every failure: it belongs to the run unless it also fails on the baseline, or the full stage passes on rerun (a flake, noted). Send each failure to a fixer (`opus`, a fresh agent briefed with the failure, the ticket and the commits, or the original writer if it still has context), one at a time on the feature branch.
+Now the expensive runs, once, on the integrated branch, one after another: `npm run check` (with coverage), `npm run quality:change -- --base <branch start>`, then `npm run build:e2e` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`). Attribute every failure: it belongs to the run unless it also fails on the branch start (a detached worktree at that commit, run only now), or the full stage passes on rerun (a flake, noted). Send each failure to a fixer (`opus`, a fresh agent briefed with the failure, the ticket and the commits, or the original writer if it still has context), one at a time on the feature branch.
 
 Done when: check and E2E are green or match the baseline with every difference explained, and `quality:change` adds no finding.
 
