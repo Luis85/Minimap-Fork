@@ -13,7 +13,7 @@ You are the **orchestrator** for a whole area: you plan, brief, merge, verify an
 
 Read `CLAUDE.md`, `docs/architecture.md`, the area's `spec.md`, `GLOSSARY.md` and every ticket under `.scratch/<area>/issues/`. The build set is every open ticket of type `task` or `bug` that is not `needs-triage`, `needs-info` or `wontfix`; prototypes and research stay out. A blocker in another area that is not `resolved` and not in this run parks its ticket and everything that depends on it.
 
-Cut the set into waves: wave 1 holds the tickets with no blocker inside the run, wave n the tickets whose blockers all sit in earlier waves. Then look at **overlap**: two tickets of one wave that rewrite the same store, component or contract file conflict on merge; move the smaller one to the next wave, or give both writers the rule "add functions there, rework nothing". At most **3 writers** run at once (the machine has 7 GB); a wider wave runs in batches.
+Cut the set into waves: wave 1 holds the tickets with no blocker inside the run, wave n the tickets whose blockers all sit in earlier waves. Then look at **overlap**: two tickets of one wave that rewrite the same store, component or contract file conflict on merge; move the smaller one to the next wave, or give both writers the rule "add functions there, rework nothing". How many writers run at once follows the **resource budget** (`CLAUDE.md`), measured now; a wave wider than the budget runs in batches.
 
 Done when: you have a table of wave, ticket, blockers, files it will touch (from a quick read), writer model, and parked tickets with their outside blocker, and each ticket passes the gate of `implement-ticket` step 1 (decisions numbered, criteria checkable). Gaps go to the user as one grilling round before anything is built.
 
@@ -49,7 +49,7 @@ Done when: every ticket is merged into `feature/<area>` or parked with its reaso
 
 ## 5. Verify the whole
 
-Now the expensive runs, once, on the integrated branch, one after another: `npm run check` (with coverage), `npm run quality:change -- --base <branch start>`, then `npm run build:e2e` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`). Attribute every failure: it belongs to the run unless it also fails on the branch start (a detached worktree at that commit, run only now), or the full stage passes on rerun (a flake, noted). Send each failure to a fixer (`opus`, a fresh agent briefed with the failure, the ticket and the commits, or the original writer if it still has context), one at a time on the feature branch.
+Now the expensive runs, once, on the integrated branch, side by side only as far as the resource budget allows: `npm run check` (with coverage), `npm run quality:change -- --base <branch start>`, then `npm run build:e2e` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`). Attribute every failure: it belongs to the run unless it also fails on the branch start (a detached worktree at that commit, run only now), or the full stage passes on rerun (a flake, noted). Send each failure to a fixer (`opus`, a fresh agent briefed with the failure, the ticket and the commits, or the original writer if it still has context), one at a time on the feature branch.
 
 Done when: check and E2E are green or match the baseline with every difference explained, and `quality:change` adds no finding.
 

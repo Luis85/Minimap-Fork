@@ -43,7 +43,7 @@ Done when: the survey names the entry points and the tests to change, and you ha
 
 ## 5. Implement
 
-One writer subagent per part (`model: opus`; `sonnet` for a part that only changes text, docs, catalog entries or one small file). Parts that share a file go to the same writer. Several writers run in parallel, at most 3, each in its own worktree branched from the ticket branch (`git worktree add -b <branch>-<part> .claude/worktrees/<area>-<NN>-<part> <branch>`, `node_modules` linked from the ticket worktree); one writer works in the ticket worktree itself. Each brief carries:
+One writer subagent per part (`model: opus`; `sonnet` for a part that only changes text, docs, catalog entries or one small file). Parts that share a file go to the same writer. Several writers run in parallel, as many as the **resource budget** (`CLAUDE.md`) allows, each in its own worktree branched from the ticket branch (`git worktree add -b <branch>-<part> .claude/worktrees/<area>-<NN>-<part> <branch>`, `node_modules` linked from the ticket worktree); one writer works in the ticket worktree itself. Each brief carries:
 
 - the rule in your own words, with the cases that must stay as they are;
 - the survey's map, marked "verify before relying on it";
@@ -59,7 +59,7 @@ Done when: every writer has reported with commit hashes, all parts are merged an
 
 ## 6. Verify and review
 
-Now the expensive runs, once: `npm run check`, `npm run quality:change` and the full fake E2E stage (`npm run build:e2e`, then `node tests/e2e/run.mjs --stage=fake`), one after another. When the branch carries unmerged work of another session, also run `quality:change -- --base <branch start>` so its findings are told apart from inherited ones. A failure belongs to the change unless it also fails on the branch start (a detached worktree at that commit, checked only now that something failed) or the full stage passes on rerun; passing alone (`MINIMAP_E2E_GREP`) does not clear it.
+Now the expensive runs, once: `npm run check`, `npm run quality:change` and the full fake E2E stage (`npm run build:e2e`, then `node tests/e2e/run.mjs --stage=fake`), side by side only as far as the resource budget allows. When the branch carries unmerged work of another session, also run `quality:change -- --base <branch start>` so its findings are told apart from inherited ones. A failure belongs to the change unless it also fails on the branch start (a detached worktree at that commit, checked only now that something failed) or the full stage passes on rerun; passing alone (`MINIMAP_E2E_GREP`) does not clear it.
 
 In parallel, fresh reviewer subagents (`model: opus`, read-only) get the ticket, the plan and the commit range, not your conclusion: one for the **spec** (every acceptance criterion), one for **standards** (`CLAUDE.md`, `docs/architecture.md`). They report findings ranked P0–P2, each with file:line and a failure scenario.
 
