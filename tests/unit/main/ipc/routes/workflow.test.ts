@@ -215,6 +215,27 @@ describe('workflow.saveConfig („Speichern“ im Einstellungsdialog)', () => {
     expect(sentTo(west, workflow.configChanged)).toEqual([])
   })
 
+  it('behält die Prompts in der Datei, wenn Datei-Vorlagen nur Einstiege des Autopiloten anbieten (always-on-agents/05)', async () => {
+    mocks.workflowConfigState.mockResolvedValue(config('repo'))
+    mocks.writeRepoConfig.mockResolvedValue({ kind: 'saved', hash: 'h3' })
+    mocks.readTemplateLists.mockResolvedValue({
+      repo: [{ id: 'automatisch-umsetzen', entries: ['auto-ticket'] }],
+      local: [{ id: 'bug', entries: ['auto-bug-ticket'] }],
+      invalid: []
+    })
+    await call(workflow.saveConfig, input)
+    expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), 'h1', true)
+
+    // Bietet eine Datei einen Einstieg der Übernahme an, fallen sie weg.
+    mocks.readTemplateLists.mockResolvedValue({
+      repo: [{ id: 'automatisch-umsetzen', entries: ['auto-ticket', 'new-feature'] }],
+      local: [],
+      invalid: []
+    })
+    await call(workflow.saveConfig, input)
+    expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), 'h1', false)
+  })
+
   it('gibt einen Fehler beim Schreiben unverändert weiter und sagt keinem Fenster etwas', async () => {
     const failed = { kind: 'failed', reason: 'locked', entry: '.minimap/workflow.json' }
     mocks.workflowConfigState.mockResolvedValue(config('repo'))
