@@ -286,13 +286,22 @@ describe('workflow.storeConfigInRepo („Im Repository speichern“)', () => {
     expect(sentTo(ost, workflow.configChanged)).toEqual([after])
   })
 
-  it('nimmt die Prompts nur mit in die Datei, solange es keine Datei-Vorlagen gibt', async () => {
+  it('nimmt die Prompts nur mit in die Datei, solange keine Datei-Vorlage einen ihrer Einstiege anbietet', async () => {
     mocks.workflowConfigState.mockResolvedValue(config('local'))
     mocks.writeRepoConfig.mockResolvedValue({ kind: 'refused' })
     await call(workflow.storeConfigInRepo, undefined)
     expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), null, true, undefined)
 
-    mocks.readTemplateLists.mockResolvedValue({ repo: [], local: [{ id: 'x' }], invalid: [] })
+    // Eine Vorlage nur für den Autopiloten: Die Prompts bleiben Quelle und bleiben in der Datei.
+    mocks.readTemplateLists.mockResolvedValue({
+      repo: [{ id: 'auto', entries: ['auto-ticket'] }],
+      local: [],
+      invalid: []
+    })
+    await call(workflow.storeConfigInRepo, undefined)
+    expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), null, true, undefined)
+
+    mocks.readTemplateLists.mockResolvedValue({ repo: [], local: [{ id: 'x', entries: ['ticket'] }], invalid: [] })
     await call(workflow.storeConfigInRepo, undefined)
     expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), null, false, undefined)
   })

@@ -59,7 +59,7 @@ import {
   type TemplateLists,
   type TemplateWriteResult
 } from '../../../shared/workflow/templates'
-import { builtinTemplates as builtinSet } from '../../../shared/workflow/builtin-templates'
+import { adoptsConfigPrompts, builtinTemplates as builtinSet } from '../../../shared/workflow/builtin-templates'
 import { followValue } from '../../../shared/contract/follow-value'
 import { api } from '../app/api'
 import { currentLanguage, m } from '../composables/use-i18n'
@@ -274,8 +274,8 @@ export const useWorkflowStore = defineStore('workflow', () => {
    */
   const builtinTemplates = computed<SessionTemplate[]>(() =>
     config.value
-      ? // Sobald es Datei-Vorlagen gibt, sind die alten Prompts der Konfiguration keine Quelle mehr.
-        builtinSet(currentLanguage(), config.value, templates.value.length === 0)
+      ? // Sobald eine Datei-Vorlage einen Einstieg der übernehmenden Vorgaben anbietet, sind die alten Prompts der Konfiguration keine Quelle mehr.
+        builtinSet(currentLanguage(), config.value, adoptsConfigPrompts(templates.value))
       : []
   )
   /** Die Vorlagen, die ein Einstieg anbietet, nach ID. */

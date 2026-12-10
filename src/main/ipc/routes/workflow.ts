@@ -10,7 +10,7 @@ import type { AppFiles } from '../../host'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Page } from '../../ports/page'
 import type { RootProblem, WorkflowConfigState } from '../../../shared/workflow/model'
-import { LOCAL_TEMPLATES_FOLDER, type TemplateFileOrigin } from '../../../shared/workflow/templates'
+import { LOCAL_TEMPLATES_FOLDER, mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
   saveWorkflowConfig,
   storedWorkflowEntry,
@@ -37,7 +37,7 @@ import {
   updateTicket
 } from '../../workflow'
 import { forgetLink, pendingLinks, rememberLink } from '../../../shared/workflow/pending-links'
-import { builtinTemplates } from '../../../shared/workflow/builtin-templates'
+import { adoptsConfigPrompts, builtinTemplates } from '../../../shared/workflow/builtin-templates'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { ScopeOf } from '../../page/window-scope'
@@ -97,13 +97,14 @@ function publishTemplates(parts: WorkflowParts, origin: TemplateFileOrigin, envi
 }
 
 /**
- * Gibt es Datei-Vorlagen (Repo oder lokal)? Ab dann sind `prompt`,
- * `featurePrompt` und `boardPrompt` keine Quelle mehr und kommen nicht mehr in
- * `.minimap/workflow.json` (session-templates/04).
+ * Kommen `prompt`, `featurePrompt` und `boardPrompt` noch in
+ * `.minimap/workflow.json`? Nur solange sie Quelle sind: keine Datei-Vorlage
+ * (Repo oder lokal) bietet einen Einstieg der Vorgaben an, die sie übernehmen
+ * (`adoptsConfigPrompts`, session-templates/04, always-on-agents/05).
  */
-async function hasFileTemplates(parts: WorkflowParts, environmentPath: string): Promise<boolean> {
+async function keepsConfigPrompts(parts: WorkflowParts, environmentPath: string): Promise<boolean> {
   const lists = await readTemplateLists(parts.files, environmentPath, localTemplatesFolder(parts))
-  return lists.repo.length + lists.local.length > 0
+  return adoptsConfigPrompts(mergeTemplates(lists.repo, lists.local))
 }
 
 /** Die Konfiguration der Umgebung und woher sie kommt: `.minimap/workflow.json` oder die lokale (workflow-board/41). */
@@ -215,7 +216,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
           environmentPath,
           wanted,
           before.hash ?? '',
-          !(await hasFileTemplates(parts, environmentPath))
+          await keepsConfigPrompts(parts, environmentPath)
         )
         const after = await stateOf(parts, environmentPath)
         if (written.kind === 'failed') return written
@@ -242,7 +243,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
         environmentPath,
         before.config,
         null,
-        !(await hasFileTemplates(parts, environmentPath)),
+        await keepsConfigPrompts(parts, environmentPath),
         carried
       )
       const after = await stateOf(parts, environmentPath)

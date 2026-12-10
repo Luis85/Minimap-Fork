@@ -237,6 +237,25 @@ function autoWords(language: Language, id: AutoId): Words {
   }
 }
 
+/** Die Einstiege der drei Vorgaben, die `prompt`, `featurePrompt` und `boardPrompt` übernehmen. */
+const adoptingEntries = {
+  'ticket-bearbeiten': ['ticket', 'new-ticket'],
+  'feature-klaeren': ['new-feature'],
+  'feature-testen': ['feature-session']
+} satisfies Record<string, TemplateEntry[]>
+
+/**
+ * Sind `prompt`, `featurePrompt` und `boardPrompt` der Konfiguration noch
+ * Quelle (`adoptPrompts`) und gehören sie in `workflow.json`? Ja, solange
+ * keine Datei-Vorlage einen Einstieg der drei übernehmenden Vorgaben anbietet;
+ * dort gelten sie noch. Eine Datei nur für andere Einstiege (`session`,
+ * `auto-ticket` …) ändert daran nichts (always-on-agents/05).
+ */
+export function adoptsConfigPrompts(files: readonly Pick<SessionTemplate, 'entries'>[]): boolean {
+  const adopting: readonly TemplateEntry[] = Object.values(adoptingEntries).flat()
+  return !files.some(({ entries }) => entries.some((entry) => adopting.includes(entry)))
+}
+
 /** Ein Text der Konfiguration, wenn dort einer steht, sonst die Vorgabe der Sprache. */
 const configured = (value: string | undefined, fallback: string): string => (value && value.trim() ? value : fallback)
 
@@ -249,8 +268,8 @@ const configured = (value: string | undefined, fallback: string): string => (val
  * wenn `adoptPrompts` gilt, die Texte von „Ticket bearbeiten“, „Feature
  * klären“ und „Feature testen“ (`prompt`, `featurePrompt`, `boardPrompt`).
  * Mit `adoptPrompts: false` gelten dafür die Vorgaben der Sprache; so
- * verfährt die App, sobald es Datei-Vorlagen gibt: Die alten Schlüssel sind
- * dann keine Quelle mehr.
+ * verfährt die App, sobald eine Datei-Vorlage einen dieser Einstiege anbietet
+ * (`adoptsConfigPrompts`): Die alten Schlüssel sind dann keine Quelle mehr.
  */
 export function builtinTemplates(language: Language, source: BuiltinSource, adoptPrompts = true): SessionTemplate[] {
   const own = starters[language]
@@ -281,7 +300,7 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
     make(
       'ticket-bearbeiten',
       { prompt: adoptPrompts ? configured(source.prompt, defaultPrompts[language]) : defaultPrompts[language] },
-      ['ticket', 'new-ticket'],
+      [...adoptingEntries['ticket-bearbeiten']],
       ['ticket', 'new-ticket']
     ),
     make(
@@ -291,7 +310,7 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
           ? configured(source.featurePrompt, defaultFeaturePrompts[language])
           : defaultFeaturePrompts[language]
       },
-      ['new-feature'],
+      [...adoptingEntries['feature-klaeren']],
       ['new-feature']
     ),
     make(
@@ -301,7 +320,7 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
           ? configured(source.boardPrompt, defaultBoardPrompts[language])
           : defaultBoardPrompts[language]
       },
-      ['feature-session']
+      [...adoptingEntries['feature-testen']]
     ),
     // Session ohne Feature: keine ist Standard, der Hauptknopf startet ohne Vorlage.
     make('idee-zu-feature', free[language]['idee-zu-feature'], ['session']),

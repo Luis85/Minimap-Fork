@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Language } from '../../../../src/shared/i18n'
-import { builtinTemplateIds, builtinTemplates } from '../../../../src/shared/workflow/builtin-templates'
+import {
+  adoptsConfigPrompts,
+  builtinTemplateIds,
+  builtinTemplates
+} from '../../../../src/shared/workflow/builtin-templates'
 import { defaultConfig } from '../../../../src/shared/workflow/config'
 import {
   defaultBoardPrompts,
@@ -314,6 +318,23 @@ describe('Vorgabe für leere Einstiege', () => {
       expect(templatesFor([], entry, set).length).toBeGreaterThan(0)
       // „Session ohne Feature“ hat keinen Standard: Ihr Hauptknopf startet ohne Vorlage.
       expect(defaultFor([], entry, set)?.origin).toBe(entry === 'session' ? undefined : 'builtin')
+    }
+  })
+
+  it('übernimmt die Prompts der Konfiguration, solange keine Datei einen ihrer Einstiege anbietet', () => {
+    expect(adoptsConfigPrompts([])).toBe(true)
+    // Eine Vorlage nur für den Autopiloten oder für Sessions ohne Feature lässt die übernommenen Texte, wie sie sind.
+    expect(adoptsConfigPrompts([file('implement-ticket', ['auto-ticket'])])).toBe(true)
+    expect(adoptsConfigPrompts([file('frei', ['session']), file('bug', ['auto-bug-ticket', 'bug-ticket'])])).toBe(true)
+    for (const entry of ['ticket', 'new-ticket', 'new-feature', 'feature-session'] as const) {
+      expect(adoptsConfigPrompts([file('eigene', [entry])])).toBe(false)
+    }
+  })
+
+  it('die Einstiege der Übernahme sind die der drei übernehmenden Vorgaben', () => {
+    const adopting = ['ticket-bearbeiten', 'feature-klaeren', 'feature-testen'].flatMap((id) => byId(set, id).entries)
+    for (const entry of templateEntries) {
+      expect(adoptsConfigPrompts([file('eigene', [entry])])).toBe(!adopting.includes(entry))
     }
   })
 
