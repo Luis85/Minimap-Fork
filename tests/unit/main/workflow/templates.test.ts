@@ -4,7 +4,12 @@ import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { builtinTemplates } from '../../../../src/shared/workflow/builtin-templates'
 import { defaultConfig } from '../../../../src/shared/workflow/config'
-import { mergeTemplates, serializeTemplate, type TemplateContent } from '../../../../src/shared/workflow/templates'
+import {
+  defaultFor,
+  mergeTemplates,
+  serializeTemplate,
+  type TemplateContent
+} from '../../../../src/shared/workflow/templates'
 import { environmentFiles } from '../../../../src/main/adapters/node-files/text-files'
 import { sha256OfText } from '../../../../src/main/adapters/node-hash'
 import { chokidarFileWatcher } from '../../../../src/main/adapters/chokidar/file-watcher'
@@ -395,6 +400,22 @@ describe('eingebauten Satz anlegen', () => {
     expect(await readFile(join(repoTemplatesFolder(environment), 'review.md'), 'utf8')).toBe('von Hand')
     const second = await seedBuiltinTemplates(environmentFiles, repo(), builtin)
     expect(second.every(({ action, reason }) => action === 'skip' && reason === 'exists')).toBe(true)
+  })
+
+  it('lässt die Repo-Vorlage dieses Repos für auto-ticket stehen; sie bleibt dort Standard (always-on-agents/05)', async () => {
+    // Die echte Datei aus .minimap/templates/: Sie trägt die ID der Vorgabe und ersetzt sie so auch nach dem Anlegen.
+    const own = await readFile(join(process.cwd(), '.minimap', 'templates', 'automatisch-umsetzen.md'), 'utf8')
+    await putRepo('automatisch-umsetzen.md', own)
+    const done = await seedBuiltinTemplates(environmentFiles, repo(), builtin)
+    expect(done.find(({ id }) => id === 'automatisch-umsetzen')).toEqual({
+      id: 'automatisch-umsetzen',
+      action: 'skip',
+      reason: 'exists'
+    })
+    expect(await readFile(join(repoTemplatesFolder(environment), 'automatisch-umsetzen.md'), 'utf8')).toBe(own)
+    const read = (await readTemplates(environmentFiles, repo())).templates
+    expect(defaultFor(read, 'auto-ticket', builtin)?.prompt.startsWith('/implement-ticket {{file}}')).toBe(true)
+    expect(defaultFor(read, 'auto-bug-ticket', builtin)?.origin).toBe('repo')
   })
 
   it('legt lokal an, ohne das Repository zu berühren', async () => {
