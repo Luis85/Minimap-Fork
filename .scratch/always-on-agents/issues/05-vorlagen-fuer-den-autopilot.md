@@ -39,3 +39,5 @@ Prüfungen:
 - Review (Opus): kein P0; P1 (Repo-Vorlage beim Anlegen verdrängt) und P2-Befunde behoben, P2 „je Prompt statt als Ganzes“ als Regel festgehalten.
 
 Von Hand prüfen: Reiter „Vorlagen“ zeigt die zwei neuen Einstiege und die Repo-Vorlage als Standard für „Autopilot: Ticket“.
+
+**2026-12-10, Nachtrag (Q38):** Die eingebauten Vorlagen arbeiten jetzt in sechs Schritten (planen, Teile parallel mit schnellen Prüfungen, volle Prüfungen einmal am Ende, paralleles Review, Verbessern, volle Prüfungen erneut) und richten Subagents und schwere Läufe nach freiem Speicher und Kernen; die Repo-Vorlage verweist auf das Ressourcenbudget in `CLAUDE.md`. Commits `2be8ab1a`, `58b51e81`, `75a56fd6`. `npm test`: 518 Dateien, 5842 bestanden, 29 übersprungen; `quality:change -- --base 0455f6c6`: keine neuen Befunde. E2E nicht erneut gelaufen (nur Vorlagentexte und Tests geändert).
