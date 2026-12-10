@@ -2,13 +2,16 @@
  * Der eingebaute Satz Session-Vorlagen (Herkunft `builtin`, „Vorgabe“;
  * .scratch/session-templates/spec.md, „Vorgaben statt stiller Migration“):
  * sechs Startvorlagen, drei Vorlagen, die den Text aus `prompt`,
- * `featurePrompt` und `boardPrompt` der Workflow-Konfiguration übernehmen.
+ * `featurePrompt` und `boardPrompt` der Workflow-Konfiguration übernehmen,
+ * vier für Sessions ohne Feature und zwei, die der Autopilot ohne Klick
+ * startet (always-on-agents/05).
  * Er gilt für Einstiege, die keine Datei-Vorlage anbietet (`templatesFor`), und
  * ist die Quelle, die der Reiter „Vorlagen“ als Dateien anlegt
  * (`seedBuiltinTemplates`). Rein: ohne Dateien und ohne Oberfläche.
  *
  * Platzhalter wie in `prompt.ts`, je Einstieg:
- * - Tickets (`ticket`, `bug-ticket`, `new-ticket`, `new-bug`): `{{datei}}`,
+ * - Tickets (`ticket`, `bug-ticket`, `new-ticket`, `new-bug`, `auto-ticket`,
+ *   `auto-bug-ticket`): `{{datei}}`,
  *   `{{spezifikation}}`, `{{referenzen}}`, `{{auftrag}}`, `{{ticket}}` (= Datei).
  * - Features (`new-feature`): `{{name}}`, `{{ordner}}`, `{{spezifikation}}`,
  *   `{{beschreibung}}`, `{{ticket}}`.
@@ -51,11 +54,16 @@ export const builtinTemplateIds = [
   'idee-zu-feature',
   'worktree-vorbereiten',
   'grilling-ohne-ticket',
-  'recherche-ohne-ticket'
+  'recherche-ohne-ticket',
+  'automatisch-umsetzen',
+  'bug-automatisch-beheben'
 ] as const
 
 /** Die Vorlagen nur für `session` (Session ohne Feature), mit eigenem Text je Sprache. */
 type FreeId = 'idee-zu-feature' | 'worktree-vorbereiten' | 'grilling-ohne-ticket' | 'recherche-ohne-ticket'
+
+/** Die Vorlagen, die der Autopilot ohne Klick startet (`auto-ticket`, `auto-bug-ticket`). */
+type AutoId = 'automatisch-umsetzen' | 'bug-automatisch-beheben'
 
 interface Words {
   prompt: string
@@ -164,11 +172,76 @@ const free: Record<Language, Record<FreeId, Words>> = {
   }
 }
 
+/** Die Absätze, die beide Vorlagen des Autopiloten teilen, je Sprache. */
+interface AutoParts {
+  /** Erste Zeilen bis zu den Fragen: was zu lesen ist. */
+  read: string
+  /** Feste Antworten statt Rückfragen (spec.md, Q5 und Q6). */
+  unattended: string
+  /** Subagents und die Prüfungen des Projekts. */
+  work: string
+  /** Referenzen und Auftrag nach Phase und Typ, mit Abhaken und dem Weg in die Prüfspalte. */
+  task: string
+  /** Roter Check: Das Ticket bleibt, die Ausgabe kommt unter „Comments“ (Q7). Gilt vor dem Ende aus `{{auftrag}}`. */
+  red: string
+  report: string
+}
+
+const autoParts: Record<Language, AutoParts> = {
+  de: {
+    read: 'Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.',
+    unattended:
+      'Du arbeitest ohne mich: Der Autopilot hat dich in einem eigenen Worktree gestartet, den Minimap schon angelegt hat. Arbeite im aktuellen Ordner, lege keinen weiteren Worktree an und wechsle nicht den Branch. Statt zu fragen, gilt: Basis ist der aktuelle HEAD, das Ergebnis bleibt auf diesem Branch, kein Merge, kein Push. Frag nur bei echter Unklarheit.',
+    work: 'Setze Subagents ein, wo es hilft. Führe am Ende die Prüfungen aus, die CLAUDE.md nennt.',
+    task: '{{referenzen}}{{auftrag}}',
+    red: 'Ist eine Prüfung am Ende rot, stelle das Ticket nicht weiter: Lass stage, wie es ist, und schreib die Ausgabe der Prüfung unter „Comments“ ins Ticket.',
+    report: 'Berichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.'
+  },
+  en: {
+    read: 'Read CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.',
+    unattended:
+      'You are working without me: the Autopilot started you in a worktree of your own that Minimap already created. Work in the current folder; do not create another worktree and do not switch branches. Instead of asking, these answers apply: the base is the current HEAD, the result stays on this branch, no merge, no push. Ask only on real ambiguity.',
+    work: 'Use subagents where it helps. At the end, run the checks that CLAUDE.md names.',
+    task: '{{references}}{{task}}',
+    red: 'If a check is red at the end, do not move the ticket on: leave stage as it is and write the output of the check under "Comments" in the ticket.',
+    report: 'Report the result, the checks you ran and open decisions. Add deviations under "Comments".'
+  }
+}
+
+/** Der Anfang je Vorlage und Sprache; beim Bug zuerst der rote Test (Q25). */
+const autoOpenings: Record<Language, Record<AutoId, { head: string; steps: string }>> = {
+  de: {
+    'automatisch-umsetzen': { head: 'Setze {{datei}} test-first um.', steps: '' },
+    'bug-automatisch-beheben': {
+      head: 'Behebe den Bug in {{datei}}.',
+      steps:
+        'Stelle den Fehler zuerst nach und schreibe einen Test, der an ihm scheitert; sieh ihn rot, bevor du etwas änderst. Behebe dann die Ursache. '
+    }
+  },
+  en: {
+    'automatisch-umsetzen': { head: 'Implement {{file}} test-first.', steps: '' },
+    'bug-automatisch-beheben': {
+      head: 'Fix the bug in {{file}}.',
+      steps:
+        'First reproduce the bug and write a test that fails because of it; see it red before you change anything. Then fix the cause. '
+    }
+  }
+}
+
+/** Der Text einer Vorlage des Autopiloten. `{{auftrag}}` bringt Abhaken und den Weg in die Prüfspalte mit (`prompt.ts`). */
+function autoWords(language: Language, id: AutoId): Words {
+  const parts = autoParts[language]
+  const { head, steps } = autoOpenings[language][id]
+  return {
+    prompt: [head, parts.read, parts.unattended, steps + parts.work, parts.task, parts.red, parts.report].join('\n\n')
+  }
+}
+
 /** Ein Text der Konfiguration, wenn dort einer steht, sonst die Vorgabe der Sprache. */
 const configured = (value: string | undefined, fallback: string): string => (value && value.trim() ? value : fallback)
 
 /**
- * Der eingebaute Satz in der Sprache der App (dreizehn Vorlagen, Herkunft
+ * Der eingebaute Satz in der Sprache der App (fünfzehn Vorlagen, Herkunft
  * `builtin`, feste IDs, in der Folge von `builtinTemplateIds`).
  *
  * `source` ist die Workflow-Konfiguration: Aus ihr kommen die Spalte
@@ -234,6 +307,14 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
     make('idee-zu-feature', free[language]['idee-zu-feature'], ['session']),
     make('worktree-vorbereiten', free[language]['worktree-vorbereiten'], ['session']),
     make('grilling-ohne-ticket', free[language]['grilling-ohne-ticket'], ['session']),
-    make('recherche-ohne-ticket', free[language]['recherche-ohne-ticket'], ['session'])
+    make('recherche-ohne-ticket', free[language]['recherche-ohne-ticket'], ['session']),
+    // Autopilot: ohne target, der Start rückt das Ticket wie jeder Ticket-Start nach `sessionTarget`.
+    make('automatisch-umsetzen', autoWords(language, 'automatisch-umsetzen'), ['auto-ticket'], ['auto-ticket']),
+    make(
+      'bug-automatisch-beheben',
+      autoWords(language, 'bug-automatisch-beheben'),
+      ['auto-bug-ticket'],
+      ['auto-bug-ticket']
+    )
   ]
 }

@@ -773,6 +773,14 @@ export const workflow = {
       'recherche-ohne-ticket': {
         name: 'Recherche ohne Ticket',
         description: 'Frage mit /research an Primärquellen klären, ohne Ticket.'
+      },
+      'automatisch-umsetzen': {
+        name: 'Automatisch umsetzen',
+        description: 'Ticket ohne Rückfragen im Worktree umsetzen und prüfen, danach in Nachprüfen.'
+      },
+      'bug-automatisch-beheben': {
+        name: 'Bug automatisch beheben',
+        description: 'Bug im Worktree mit rotem Test nachstellen, beheben und prüfen, danach in Nachprüfen.'
       }
     },
     // Split-Button und Auswahl der Vorlage an jedem Einstieg (session-templates/05).
@@ -877,7 +885,9 @@ export const workflow = {
         'new-bug': 'Neuer Bug',
         'new-feature': 'Neues Feature',
         'feature-session': 'Session im Feature',
-        session: 'Session ohne Feature'
+        session: 'Session ohne Feature',
+        'auto-ticket': 'Autopilot: Ticket',
+        'auto-bug-ticket': 'Autopilot: Bug-Ticket'
       } satisfies Record<TemplateEntry, string>,
       offer: (entry: string) => `An „${entry}“ anbieten`,
       standard: 'Standard',

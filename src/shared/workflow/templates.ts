@@ -21,7 +21,10 @@ import { isReservedName } from './paths'
  * Typ `bug`), `new-ticket`, `new-bug`, `new-feature`, `feature-session`
  * (Knopf „Neue Session“ im Board eines Features) und `session` (Session ohne
  * Feature: „Neue Session“ im Session-Raster und „Neue Session mit Datei…“ im
- * Explorer, session-templates/07 und 08).
+ * Explorer, session-templates/07 und 08). Dazu die Einstiege des Autopiloten
+ * ohne Klick (always-on-agents/05): `auto-ticket` (Ticket vom Typ `task`) und
+ * `auto-bug-ticket` (Typ `bug`). Sie stehen zuletzt, damit die Folge der
+ * übrigen in Dateien und im Reiter „Vorlagen“ bleibt.
  */
 export const templateEntries = [
   'ticket',
@@ -30,7 +33,9 @@ export const templateEntries = [
   'new-bug',
   'new-feature',
   'feature-session',
-  'session'
+  'session',
+  'auto-ticket',
+  'auto-bug-ticket'
 ] as const
 export type TemplateEntry = (typeof templateEntries)[number]
 
@@ -42,7 +47,7 @@ export type TemplateEntry = (typeof templateEntries)[number]
  */
 const explicitDefaultEntries: readonly TemplateEntry[] = ['session']
 
-/** Der Einstieg einer Ticket-Karte: `bug-ticket` für den Typ `bug`, sonst `ticket`. */
+/** Der Einstieg einer Ticket-Karte: `bug-ticket` für den Typ `bug`, sonst `ticket`; nie einer des Autopiloten. */
 export function ticketEntry(ticket: { type: string }): 'ticket' | 'bug-ticket' {
   return ticket.type === 'bug' ? 'bug-ticket' : 'ticket'
 }

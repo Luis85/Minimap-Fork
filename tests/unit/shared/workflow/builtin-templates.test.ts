@@ -31,9 +31,10 @@ const languages: Language[] = ['de', 'en']
 const byId = (set: SessionTemplate[], id: string): SessionTemplate => set.find((template) => template.id === id)!
 
 describe('eingebauter Satz', () => {
-  it.each(languages)('hat in %s dreizehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
+  it.each(languages)('hat in %s fünfzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
     const set = builtinTemplates(language, config)
     expect(set.map(({ id }) => id)).toEqual([...builtinTemplateIds])
+    expect(set).toHaveLength(15)
     expect(
       set.every(({ origin, name, description, prompt }) => origin === 'builtin' && name && description && prompt)
     ).toBe(true)
@@ -184,6 +185,115 @@ describe('eingebauter Satz', () => {
           /\{\{(datei|file|auftrag|task|referenzen|references|name|ordner|folder)\}\}/
         )
     }
+  })
+})
+
+describe('Vorlagen des Autopiloten', () => {
+  const autoIds = ['automatisch-umsetzen', 'bug-automatisch-beheben']
+  const ticket = (type: string) => ({
+    path: '.scratch/a/issues/01-x.md',
+    type,
+    status: 'ready-for-agent',
+    stage: 'build',
+    references: []
+  })
+  const filled = (language: Language, id: string, type: string): string =>
+    fillPrompt(
+      byId(builtinTemplates(language, config), id).prompt,
+      { kind: 'ticket', ticket: ticket(type), feature: { path: '.scratch/a', hasSpec: true } },
+      config,
+      language
+    )
+
+  it.each(languages)(
+    'bietet je Einstieg eine Vorgabe an, die Standard ist, ohne eigene Zielspalte (%s)',
+    (language) => {
+      const set = builtinTemplates(language, config)
+      expect(templatesFor([], 'auto-ticket', set).map(({ id }) => id)).toEqual(['automatisch-umsetzen'])
+      expect(templatesFor([], 'auto-bug-ticket', set).map(({ id }) => id)).toEqual(['bug-automatisch-beheben'])
+      expect(defaultFor([], 'auto-ticket', set)?.id).toBe('automatisch-umsetzen')
+      expect(defaultFor([], 'auto-bug-ticket', set)?.id).toBe('bug-automatisch-beheben')
+      expect(byId(set, 'automatisch-umsetzen')).toMatchObject({ entries: ['auto-ticket'], defaults: ['auto-ticket'] })
+      expect(byId(set, 'bug-automatisch-beheben')).toMatchObject({
+        entries: ['auto-bug-ticket'],
+        defaults: ['auto-bug-ticket']
+      })
+      // Ohne target wandert das Ticket beim Start wie bei jedem Ticket-Start nach `sessionTarget`.
+      for (const id of autoIds) expect('target' in byId(set, id)).toBe(false)
+    }
+  )
+
+  it.each(languages)('erscheinen an keinem Einstieg mit Klick (%s)', (language) => {
+    const set = builtinTemplates(language, config)
+    for (const entry of templateEntries.filter((entry) => !entry.startsWith('auto-'))) {
+      expect(templatesFor([], entry, set).some(({ id }) => autoIds.includes(id))).toBe(false)
+    }
+  })
+
+  it('eine Repo-Vorlage für auto-ticket ersetzt nur „Automatisch umsetzen“', () => {
+    const set = builtinTemplates('de', config)
+    const own: SessionTemplate = {
+      id: 'implement-ticket',
+      origin: 'repo',
+      name: 'Ticket umsetzen mit /implement-ticket',
+      description: '',
+      entries: ['auto-ticket'],
+      defaults: ['auto-ticket'],
+      prompt: '/implement-ticket {{datei}}'
+    }
+    expect(templatesFor([own], 'auto-ticket', set).map(({ id }) => id)).toEqual(['implement-ticket'])
+    expect(defaultFor([own], 'auto-ticket', set)?.id).toBe('implement-ticket')
+    expect(defaultFor([own], 'auto-bug-ticket', set)?.id).toBe('bug-automatisch-beheben')
+    expect(defaultFor([own], 'ticket', set)?.id).toBe('ticket-bearbeiten')
+    expect(defaultFor([own], 'bug-ticket', set)?.id).toBe('bug-diagnose')
+  })
+
+  it.each(languages)('nutzt die Platzhalter eines Tickets und füllt sie alle (%s)', (language) => {
+    const set = builtinTemplates(language, config)
+    const words =
+      language === 'de'
+        ? ['{{datei}}', '{{spezifikation}}', '{{referenzen}}', '{{auftrag}}']
+        : ['{{file}}', '{{spec}}', '{{references}}', '{{task}}']
+    for (const id of autoIds) {
+      for (const word of words) expect(byId(set, id).prompt).toContain(word)
+      expect(filled(language, id, id === 'automatisch-umsetzen' ? 'task' : 'bug')).not.toContain('{{')
+    }
+  })
+
+  it.each(languages)('endet über {{auftrag}} mit Abhaken und der Prüfspalte (%s)', (language) => {
+    expect(filled(language, 'automatisch-umsetzen', 'task')).toContain('stage: verify')
+    expect(filled(language, 'bug-automatisch-beheben', 'bug')).toContain('stage: verify')
+  })
+
+  it('gibt feste Antworten statt Rückfragen: Worktree, Basis HEAD, kein Merge, kein Push', () => {
+    for (const id of autoIds) {
+      const de = byId(builtinTemplates('de', config), id).prompt
+      for (const word of ['Autopilot', 'Worktree', 'HEAD', 'kein Merge', 'kein Push', 'Subagents', 'Unklarheit'])
+        expect(de).toContain(word)
+      const en = byId(builtinTemplates('en', config), id).prompt
+      for (const word of ['Autopilot', 'worktree', 'HEAD', 'no merge', 'no push', 'subagents', 'ambiguity'])
+        expect(en).toContain(word)
+    }
+  })
+
+  it('lässt bei rotem Check das Ticket stehen und schreibt die Ausgabe unter Comments, nach dem Auftrag', () => {
+    for (const id of autoIds) {
+      const de = byId(builtinTemplates('de', config), id).prompt
+      expect(de).toMatch(/am Ende rot[^]*„Comments“/)
+      expect(de.indexOf('am Ende rot')).toBeGreaterThan(de.indexOf('{{auftrag}}'))
+      const en = byId(builtinTemplates('en', config), id).prompt
+      expect(en).toMatch(/red at the end[^]*"Comments"/)
+      expect(en.indexOf('red at the end')).toBeGreaterThan(en.indexOf('{{task}}'))
+    }
+  })
+
+  it('der Bug wird zuerst mit einem roten Test nachgestellt, dann behoben', () => {
+    const de = byId(builtinTemplates('de', config), 'bug-automatisch-beheben').prompt
+    expect(de.indexOf('scheitert')).toBeGreaterThan(-1)
+    expect(de.indexOf('scheitert')).toBeLessThan(de.indexOf('Behebe dann'))
+    const en = byId(builtinTemplates('en', config), 'bug-automatisch-beheben').prompt
+    expect(en.indexOf('fails')).toBeGreaterThan(-1)
+    expect(en.indexOf('fails')).toBeLessThan(en.indexOf('Then fix'))
   })
 })
 
