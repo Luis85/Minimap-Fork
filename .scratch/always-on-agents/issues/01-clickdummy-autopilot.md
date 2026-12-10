@@ -19,3 +19,10 @@ Plan: [spec.md](../spec.md), Abschnitte „Entscheidungen“ und „Dialog ‚Au
 - [ ] Keine erklärenden Hinweissätze oder Tooltips.
 
 ## Comments
+
+**2026-12-10, Runde 1:** [Clickdummy](../prototype/autopilot/clickdummy.html), [README](../prototype/autopilot/README.md) mit Hash-Links. Festgelegt vom Nutzer: echte Bereiche dieses Repos, Dialog mit zwei Reitern („Tickets“ zuerst, „Einstellungen“), alle Abläufe aus diesem Ticket.
+
+- Geprüft per Bildschirmfoto (`impeccable shot`) bei 1280, 1030 und 700 px: Raster an/aus, Dialog „Tickets“ (normal, angehalten, Viele), „Einstellungen“ mit Auswahl der Features.
+- Durchgeklickt in happy-dom (Skript, kein echter Browser): aus → Dialog → einschalten → Ticket wird abgeholt (Kachel, Protokoll); drei gescheiterte Starts → „angehalten“; „Fortsetzen“; „Erneut starten“; Reiter „Einstellungen“, „Ausgewählte“, Auswahl eines Features; ausschalten.
+- `impeccable detect`: nur Werte, die aus der App kopiert sind (`#355484`, `#ffc4c6`, `#b5c7e4`, `#a9bde6`, Radius 5 px des Reiterschalters).
+- Offene Punkte für die Runde mit dir stehen im README unter „Offen“.
