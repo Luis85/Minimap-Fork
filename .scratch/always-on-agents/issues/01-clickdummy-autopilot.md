@@ -26,3 +26,29 @@ Plan: [spec.md](../spec.md), Abschnitte „Entscheidungen“ und „Dialog ‚Au
 - Durchgeklickt in happy-dom (Skript, kein echter Browser): aus → Dialog → einschalten → Ticket wird abgeholt (Kachel, Protokoll); drei gescheiterte Starts → „angehalten“; „Fortsetzen“; „Erneut starten“; Reiter „Einstellungen“, „Ausgewählte“, Auswahl eines Features; ausschalten.
 - `impeccable detect`: nur Werte, die aus der App kopiert sind (`#355484`, `#ffc4c6`, `#b5c7e4`, `#a9bde6`, Radius 5 px des Reiterschalters).
 - Offene Punkte für die Runde mit dir stehen im README unter „Offen“.
+
+**2026-12-10, Runde 2 (Review mit impeccable, dann Verbesserung und Politur):** Design-Review und Detektor liefen als zwei getrennte Agents. Ergebnis vorher: 23/40 Punkte, 21 Findings, davon 4 P1 (F3, F4, F5, F10). Detektor: nur Werte aus der App, dazu der Kontrast des Platzhalters 3,9:1.
+
+Geändert:
+- **Farbe nur als Status:** Fehler und „angehalten“ rot, „an“ neutral, Blau nur neben „läuft“.
+- **Einstellungen:** gelten erst mit „Übernehmen“/„Verwerfen“; „Aus Spalte“ nur Ready/Build.
+- **Hängengeblieben:**
+  - Steht zuerst.
+  - Zweizeilig, mit Ursache, Zeit und aufklappbarer Ausgabe.
+  - „Erneut starten“ zeigt „Startet …“.
+- **In Arbeit:** *braucht dich* zuerst; ein frisch abgeholtes Ticket trägt „gerade“.
+- **Sessions:** heißen „#07 Titel“ wie `sessionName`; neue Kacheln kommen hinten an.
+- **Wortlaut:** „n in Ready“ statt „n bereit“; Knopf und Untertitel nutzen eine Formel („n von m läuft“).
+- **Feature-Auswahl:** Felder unter einem Epic bleiben aktiv; „n ausgewählt · m in Ready“.
+- **Vorlagen:** nach Quelle gruppiert.
+- **Dialog:** feste Höhe; Fokus, Scrollstand und „Blockiert“ bleiben beim Neuzeichnen.
+- **Pfeile:** Symbol `i-down` statt Unicode.
+- **Platzhalter:** in `--muted` wie `fields.css`.
+- **Zeilen:** ohne Hover-Grund.
+
+Geprüft:
+- Bildschirmfotos bei 1280, 1030 und 700 px.
+- Abläufe in happy-dom: einschalten, abholen, 3 Fehlstarts, Ausgabe, Retry gescheitert und erfolgreich, fortsetzen, Übernehmen/Verwerfen, Epic-Auswahl.
+- Detektor danach nur noch mit dem Radius des Reiterschalters (aus der App) und dem Standardrahmen des Browsers an Radiofeldern.
+
+Vorschläge und offene Spec-Fragen stehen im README.

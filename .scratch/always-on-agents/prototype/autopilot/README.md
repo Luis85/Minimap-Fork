@@ -2,31 +2,46 @@
 
 [Clickdummy öffnen](clickdummy.html). Eine Datei, läuft direkt im Desktop-Browser. Farben, Rahmen, Seitenleiste, Baum, Kacheln, Felder und Dialograhmen sind aus dem Clickdummy der Worktrees kopiert (`.scratch/worktree-management/prototype/worktrees/`, dort mit Quellen je Block). Die Reiter des Dialogs stammen aus `WorkflowConfigDialog.vue`, die Kopfzeile von „Sessions“ aus `OverviewTop.vue`. Grundlage sind die Entscheidungen Q1–Q30 in [`../../spec.md`](../../spec.md) und Ticket 01.
 
-Features, Spalten und Ticket-Titel stammen aus diesem Repo (Stand 10. Dezember 2026). Welche Tickets bereit sind, Sessions, Worktrees und Läufe sind erfunden. Nichts wird gespeichert.
+Features, Spalten und Ticket-Titel stammen aus diesem Repo (Stand 10. Dezember 2026). Welche Tickets bereit sind, Sessions, Worktrees, Läufe und die Ausgabe von `npm ci` sind erfunden. Nichts wird gespeichert.
 
 ## Zum Durchklicken
 
-1. **Knopf** im Kopf von „Sessions“ vor „Beendet (n)“: „Autopilot aus“, „Autopilot · 1 läuft · 7 bereit“ (blauer Punkt, wenn etwas läuft) oder „Autopilot angehalten“ (amber). Ein Klick öffnet den Dialog.
-2. **Dialog, Reiter „Tickets“** (öffnet zuerst):
-   - **In Arbeit:** automatische Sessions mit Status, Worktree und „Öffnen“.
-   - **Hängengeblieben:** mit „Erneut starten“ (Q13).
-   - **Als Nächstes aus Ready:** in der Reihenfolge des Wächters (Q9): erst Features des Epics, dann ohne Epic alphabetisch, dann Nummer. Die Liste scrollt ab fünf Zeilen.
+1. **Knopf** im Kopf von „Sessions“ vor „Beendet (n)“. Er hat drei Zustände:
+   - „Autopilot aus“
+   - „Autopilot · 1 von 1 läuft · 7 in Ready“, mit einem blauen Punkt nur, wenn etwas läuft
+   - „Autopilot angehalten“, rot, weil es ein Fehlerzustand ist
+
+   Farbe steht nur dort, wo sie Status ist; „an“ selbst ist nicht eingefärbt. Ein Klick öffnet den Dialog, Knopf und Untertitel nutzen dieselbe Formel.
+2. **Dialog, Reiter „Tickets“** (öffnet zuerst; was dich braucht, steht oben):
+   - **Hängengeblieben:** zweizeilig. Darunter steht die Ursache als Wort, etwa „Vorbereitung gescheitert“ in Rot, mit Zeit und Worktree. „Ausgabe“ klappt die Ausgabe des gescheiterten Schritts auf. „Erneut starten“ zeigt „Startet …“; danach wandert das Ticket nach „In Arbeit“ oder bekommt eine neue Zeit.
+   - **In Arbeit:** *braucht dich* zuerst, dann *läuft*; ein frisch abgeholtes Ticket trägt „gerade“.
+   - **Als Nächstes aus Ready:** in der Reihenfolge des Wächters (Q9). Die Liste scrollt ab sechs Zeilen.
    - **Blockiert:** zugeklappt.
    - **Letzte Läufe:** nur abgeschlossene Läufe, die oben nicht schon stehen.
 3. **Dialog, Reiter „Einstellungen“:**
-   - Aus Spalte, Gleichzeitig (1–4).
-   - Features: „Alle“ oder „Ausgewählte“ mit Suche, Epic als Ganzes und „n ausgewählt“.
-   - Vorlagen für Aufgabe und Bug.
-   - Modell, Aufwand und Berechtigungsmodus, ohne „Alles erlauben“ (Q15).
+   - **Aus Spalte:** nur „Ready“ oder „Build“ (Q1).
+   - **Gleichzeitig:** 1–4.
+   - **Features:** „Alle“ oder „Ausgewählte“, mit Suche. Ein Epic lässt sich als Ganzes wählen; wählt man darin ein Feature ab, wird das Epic zur Auswahl seiner übrigen Features. Daneben steht „n ausgewählt · m in Ready“.
+   - **Vorlagen:** für Aufgabe und Bug, gruppiert nach Quelle (Repo, Vorgabe).
+   - **Modell, Aufwand, Berechtigungsmodus:** ohne „Alles erlauben“.
 
-   Änderungen gelten sofort; das Protokoll zeigt, was in die lokale Konfiguration geschrieben würde.
-4. **Fuß:** „Einschalten“ bzw. „Ausschalten“, bei „angehalten“ „Fortsetzen“.
-5. **Abholen:** Ist der Autopilot an und ein Platz frei (nur *läuft* belegt einen, Q8), holt der Wächter nach knapp einer Sekunde das nächste Ticket. Ins Protokoll kommen `git worktree add`, die Vorbereitung, `stage`/`sessions:` in der Kopie im Worktree (Q12) und `claude --bg`. Eine neue Kachel erscheint.
-6. **Kennzeichnung:** Automatische Sessions tragen „CLI · Hintergrund · automatisch“ in der Fußzeile der Kachel und „automatisch“ im Session-Baum (Q17).
+   Änderungen gelten erst mit **„Übernehmen“**; „Verwerfen“ nimmt sie zurück. Das ist dieselbe Disziplin wie in „Workflow konfigurieren“.
+4. **Fuß:**
+   - Links „Einschalten“ bzw. „Ausschalten“, bei „angehalten“ zusätzlich „Fortsetzen“.
+   - Rechts „Schließen“, bei geänderten Einstellungen „Verwerfen“ und „Übernehmen“.
+   - Es gibt höchstens einen Hauptknopf.
+5. **Abholen:** Ist der Autopilot an und ein Platz frei (nur *läuft* belegt einen, Q8), holt der Wächter nach knapp einer Sekunde das nächste Ticket. Ins Protokoll kommen:
+   - `git worktree add`
+   - die Vorbereitung
+   - `stage` und `sessions:` in der Kopie im Worktree (Q12)
+   - `claude --bg`
+
+   Die neue Kachel wird hinten angefügt, damit das Raster nicht unter dem Zeiger springt.
+6. **Kennzeichnung:** Sessions heißen wie jeder Ticket-Start „#07 Titel“ (`sessionName`). Automatische tragen „CLI · Hintergrund · automatisch“ auf der Kachel und „automatisch“ im Session-Baum (Q17).
 7. **Prototyp-Leiste:**
-   - Die laufende automatische Session wird „fertig → Verify“, „Check rot“ oder „braucht dich“; „Antwort gegeben“ setzt sie fort. Danach holt der Wächter das nächste Ticket.
+   - Die laufende automatische Session wird „fertig → Verify“, „Check rot“ oder „braucht dich“; „Antwort gegeben“ setzt sie fort.
    - „Nächster Start scheitert“ lässt einen Start scheitern; nach drei hintereinander hält der Autopilot an (Q14).
-   - „Viele“ zeigt 40 bereite Tickets und 4 gleichzeitige Sessions.
+   - „Viele“ zeigt 40 Tickets in Ready und 4 gleichzeitige Sessions.
 
 ## Direkt in einen Zustand
 
@@ -34,19 +49,30 @@ Features, Spalten und Ticket-Titel stammen aus diesem Repo (Stand 10. Dezember 2
 - `#off`: Autopilot aus
 - `#paused`: angehalten nach 3 gescheiterten Starts
 - `#dialog=tickets` / `#dialog=settings`: Dialog mit dem jeweiligen Reiter
+- `&output`: Ausgabe von `app-rahmen #32` aufgeklappt; `&blocked`: „Blockiert“ aufgeklappt
 - `#dialog=settings&scope=picked`: Einstellungen mit „Ausgewählte“ (Epic Agentic Development und Codebase & Quality)
-- `#stress`: 40 bereite Tickets, 4 gleichzeitig, sehr lange Titel
+- `#stress`: 40 Tickets in Ready, 4 gleichzeitig, sehr lange Titel
 - `#fail`: der nächste Start scheitert
 - `&panel`: öffnet die Prototyp-Leiste
 
-Teile lassen sich verbinden, etwa `#paused&dialog=tickets&panel`.
+Teile lassen sich verbinden, etwa `#paused&dialog=tickets&output&panel`.
 
-## Offen für die Runde mit dem Nutzer
+## Vorschläge aus der Review (Runde 2), noch nicht in der Spec
 
-- Einstellungen gelten sofort, ohne „Übernehmen“. „Workflow konfigurieren“ hat dagegen „Übernehmen“.
-- „In Arbeit“ zeigt auch Sessions auf *braucht dich*. Sie belegen keinen Platz, stehen aber dort, wo man sie sucht.
-- Der Name der Session ist „<feature> #<nn>“; die App benennt Ticket-Sessions heute womöglich anders.
+Diese Punkte zeigt der Clickdummy schon. Sie werden Entscheidungen erst, wenn der Nutzer sie bestätigt.
+
+- **Einstellungen erst mit „Übernehmen“.** Bisher galten sie sofort; dann startete ein Pfeiltastendruck auf „Gleichzeitig“ sofort weitere Sessions.
+- **„n in Ready“ statt „n bereit“** auf Knopf und Untertitel (ändert den Wortlaut aus Q20). „bereit“ hieße im Englischen „ready“ und kollidiert dort mit dem Status *ready* (frei).
+- **Hängengeblieben mit Ursache und Ausgabe.** Die Ursache steht als Wort, die Ausgabe ist aufklappbar. Das Ergebnis „Vorbereitung gescheitert“ bzw. „Start gescheitert“ kommt zu den Wörtern aus Q21.
+- **„Erneut starten“ zählt nicht zu den 3 Fehlstarts** (Q14) und hebt „angehalten“ nicht auf.
+- **Fehlerfarbe Rot statt Amber** für „angehalten“, „Vorbereitung gescheitert“ und „Check rot“; Amber bleibt *braucht dich*.
+
+## Offen (Spec)
+
+- **Auslöserspalte „Build“:** Sie ist zugleich die Zielspalte. Dann würde Q24 Tickets mit rotem Check (Q7) und hängengebliebene (Q13) von selbst neu starten.
+- **„Erneut starten“** bei „aus“, „angehalten“ oder vollen Plätzen: Startet es sofort, wie heute im Clickdummy, oder reiht es sich vorne ein?
+- **Aufgeben eines hängengebliebenen Tickets:** Ein zweiter Ausweg neben „Erneut starten“ fehlt, etwa Worktree aufräumen oder das Ticket zurück nach Ready ohne Worktree.
 
 ## Nur angedeutet
 
-Explorer, Reiter „Worktrees“, Board, das Öffnen einer Session und das Terminal. Die Ausgabe gescheiterter Starts ist nur im Protokoll zu sehen.
+Explorer, Reiter „Worktrees“, Board, das Öffnen einer Session und das Terminal.

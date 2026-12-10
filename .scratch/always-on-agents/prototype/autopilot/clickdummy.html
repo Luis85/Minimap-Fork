@@ -436,19 +436,25 @@ button, input, select, textarea { font: inherit; }
 .list-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .list-buttons .button .count { color: var(--muted); }
 
-/* Neu: Knopf „Autopilot“ vor „Beendet (n)“. Zustand als Wort, Punkt in der Statusfarbe (läuft blau, angehalten amber). */
+/* Eingabefelder: Platzhalter wie fields.css der App. */
+.dlg input::placeholder { color: var(--muted); }
+
+/* Neu: Knopf „Autopilot“ vor „Beendet (n)“. Farbe nur, wo sie Status ist (DESIGN.md „Farbe ist Status“):
+   Punkt blau nur neben „läuft“, rot bei „angehalten“ (Fehler), sonst neutral. */
 .ap-button { gap: 7px; }
 .ap-button .ap-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--status-color, var(--muted)); }
 .ap-button.ap-off { color: var(--muted); }
 .ap-button.ap-off .ap-dot { background: transparent; border: 1px solid var(--muted); }
 .ap-button .ap-word { color: var(--status-color, inherit); font-weight: 600; }
 .ap-button .ap-rest { color: var(--muted); font-variant-numeric: tabular-nums; }
+.status-failed { --status-color: var(--red); }
 
-/* Dialog „Autopilot“: Rahmen wie WorkflowConfigDialog.vue (Kopf und Fuß stehen, Inhalt scrollt), Reiter wie dort. */
-.ap-dialog { width: min(720px, calc(100vw - 24px)); overflow: hidden; }
+/* Dialog „Autopilot“: Rahmen wie WorkflowConfigDialog.vue (Kopf und Fuß stehen, Inhalt scrollt), Reiter wie dort.
+   Feste Höhe, damit Kopf und Reiter beim Wechsel des Reiters nicht springen. */
+.ap-dialog { width: min(720px, calc(100vw - 24px)); height: min(780px, calc(100vh - 32px)); overflow: hidden; }
 .ap-dialog[open] { display: flex; flex-direction: column; }
 .ap-dialog .dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.ap-dialog .subtitle .status-word { font-weight: 600; }
+.ap-dialog .subtitle .on-word { color: var(--text); }
 .config-tabs { display: inline-flex; flex-shrink: 0; align-self: flex-start; margin: 12px 16px 0; border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
 .config-tabs button { min-height: 28px; padding: 4px 14px; font: inherit; font-size: var(--text-m); color: var(--muted); background: none; border: 0; cursor: pointer; outline-offset: -2px; }
 .config-tabs button + button { border-left: 1px solid var(--line); }
@@ -459,11 +465,11 @@ button, input, select, textarea { font: inherit; }
 .group h2 { margin: 0; font-size: var(--text-base); font-weight: 600; line-height: 1.3; }
 .group h2 .n { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 
-/* Neu: Zeilen im Reiter „Tickets“. Nummer in Mono, Titel kürzt, rechts Angaben und höchstens ein Knopf. */
+/* Neu: Zeilen im Reiter „Tickets“. Nummer in Mono, Titel kürzt, rechts Angaben und höchstens ein Knopf.
+   Kein Hover-Grund: Eine Zeile ist keine Aktion, nur ihr Knopf. */
 .ap-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.ap-list.scroll { max-height: calc(5 * 36px + 8px); overflow-y: auto; }
+.ap-list.scroll { max-height: calc(6 * 36px); overflow-y: auto; }
 .ap-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-height: 34px; padding: 3px 8px; border-radius: var(--radius-s); }
-.ap-row:hover { background: var(--hover); }
 .ap-row .ticket-id { color: var(--muted); font-family: var(--mono); font-size: var(--text-s); white-space: nowrap; }
 .ap-row .ticket-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ap-row .ticket-title .chip { margin-inline-start: 6px; }
@@ -474,22 +480,28 @@ button, input, select, textarea { font: inherit; }
 .ap-row .right .ui-icon { width: 12px; height: 12px; vertical-align: -1px; margin-inline-end: 3px; }
 .ap-row .right .button { min-height: 26px; padding: 2px 10px; font-size: var(--text-s); }
 .ap-row time { font-variant-numeric: tabular-nums; }
-.ap-word-stuck { color: var(--amber); font-weight: 600; }
+/* Hängengeblieben: zwei Zeilen, damit der Titel lesbar bleibt; darunter Ursache, Zeit, Worktree und die Knöpfe rechts. */
+.ap-row.stacked { grid-template-columns: auto minmax(0, 1fr); padding-block: 5px; }
+.ap-row.stacked .right { grid-column: 1 / -1; flex-wrap: wrap; }
+.ap-row.stacked .right .push { margin-inline-start: auto; display: flex; gap: 6px; }
+.ap-row .output-toggle .ui-icon { width: 12px; height: 12px; margin: 0 0 0 3px; transition: transform .12s ease-out; }
+.ap-row .output-toggle[aria-expanded='true'] .ui-icon { transform: rotate(180deg); }
+/* Ausgabe eines gescheiterten Schritts, wie die aufklappbare Ausgabe im Aufbau (StartSteps.vue). */
+.ap-output { margin: 0 8px 6px; padding: 8px 10px; max-height: 160px; overflow: auto; color: var(--muted); background: var(--base); border: 1px solid var(--line); border-radius: var(--radius-s); font: var(--text-s)/1.45 var(--mono); white-space: pre-wrap; }
 .ap-empty { margin: 0; color: var(--muted); font-size: var(--text-s); }
-.ap-more { all: unset; color: var(--muted); font-size: var(--text-s); cursor: pointer; padding: 2px 8px; border-radius: var(--radius-s); }
-.ap-more:hover { color: var(--text); background: var(--hover); }
-.ap-more:focus-visible { outline: 2px solid var(--accent); }
-.ap-dialog details > summary { cursor: pointer; list-style: none; }
-.ap-dialog details > summary::-webkit-details-marker { display: none; }
-.ap-dialog details > summary h2::before { display: inline-block; width: 12px; color: var(--muted); content: '▸'; }
-.ap-dialog details[open] > summary h2::before { content: '▾'; }
-.ap-dialog details[open] > summary { margin-bottom: 10px; }
+/* „Blockiert“ zugeklappt, Pfeil als Strichsymbol (i-down) wie im Aufbau. */
 .ap-dialog details.group { display: block; }
+.ap-dialog details > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; border-radius: var(--radius-s); }
+.ap-dialog details > summary::-webkit-details-marker { display: none; }
+.ap-dialog details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ap-dialog details > summary .ui-icon { width: 13px; height: 13px; color: var(--muted); transform: rotate(-90deg); transition: transform .12s ease-out; }
+.ap-dialog details[open] > summary .ui-icon { transform: none; }
+.ap-dialog details[open] > summary { margin-bottom: 10px; }
 .ap-dialog .actions .left { display: flex; gap: 7px; }
 
 /* Neu: Reiter „Einstellungen“. Felder wie im Dialog „Neue Session“ (.dfield, .pair). */
 .radio-row { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.radio-row label, .check-row { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.radio-row label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
 .feature-pick { display: flex; flex-direction: column; gap: 6px; }
 .feature-pick .pick-head { display: flex; align-items: center; gap: 10px; }
 .feature-pick .pick-head input { flex: 1; }
@@ -502,8 +514,13 @@ button, input, select, textarea { font: inherit; }
 .feature-pick .pick-list label.in-epic { padding-left: 30px; }
 .triple { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .pair-narrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-@container (max-width: 560px) { .triple { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) { .triple, .pair-narrow { grid-template-columns: minmax(0, 1fr); } }
+.dlg input[type='checkbox'], .dlg input[type='radio'] { accent-color: var(--accent); }
+.dlg input[type='checkbox']:focus-visible, .dlg input[type='radio']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .triple, .pair-narrow { grid-template-columns: minmax(0, 1fr); }
+  /* Schmal: Der Worktree steht schon auf der Kachel; in den Zeilen bleibt Platz für den Titel. */
+  .ap-row:not(.stacked) .right .wt { display: none; }
+}
 
 /* Neu: Zusatz „automatisch“ im Session-Baum, wie „Worktree entfernt“ (.place). */
 .row .place { margin-left: auto; color: var(--hidden); font-size: var(--text-s); }
@@ -516,6 +533,7 @@ button, input, select, textarea { font: inherit; }
     <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
     <symbol id="i-close" viewBox="0 0 20 20"><path d="m6 6 8 8m0-8-8 8"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 20 20"><path d="M3 4.5h14v11H3zm3 3 2 2-2 2m4 0h3"/></symbol>
+    <symbol id="i-down" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol>
     <symbol id="i-branch" viewBox="0 0 20 20"><path d="M6 2.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 13.9a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM14 5.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 6.1v7.8M14 9.1v.4a2.5 2.5 0 0 1-2.5 2.5H9a3 3 0 0 0-3 3"/></symbol>
   </defs>
 </svg>
@@ -543,7 +561,7 @@ button, input, select, textarea { font: inherit; }
     <p>Features und Tickets aus diesem Repo (10.12.2026); welche Tickets bereit sind, Sessions, Worktrees und Läufe sind erfunden. Nichts wird gespeichert.</p>
     <div class="proto-row">
       <label><input type="checkbox" id="opt-fail"> Nächster Start scheitert</label>
-      <label><input type="checkbox" id="opt-stress"> Viele (40 bereit)</label>
+      <label><input type="checkbox" id="opt-stress"> Viele (40 in Ready)</label>
     </div>
     <h2>Laufende automatische Session</h2>
     <div class="proto-row">
@@ -600,27 +618,28 @@ const FEATURES = {
   terminal: { title: 'Terminal' },
   'the-minimap-cli': { title: 'The Minimap CLI' },
 }
-/* Spalten aus .minimap/workflow.json dieses Repos (Titel dort englisch). */
+/* Spalten aus .minimap/workflow.json dieses Repos (Titel dort englisch). Auslöser nur „Bereit“ oder „Bauen“ (Q1). */
 const COLUMNS = [{ id: 'inbox', title: 'Inbox' }, { id: 'clarify', title: 'Clarify' }, { id: 'ready', title: 'Ready' }, { id: 'build', title: 'Build' }, { id: 'verify', title: 'Verify' }]
+const TRIGGER_COLUMNS = ['ready', 'build']
 
 const MODELS = ['Standard', 'Fable', 'Opus', 'Sonnet', 'Haiku']
 const EFFORTS = ['Standard', 'low', 'medium', 'high', 'xhigh', 'max']
 /* Wie im Dialog „Neue Session“ (sessionDialogs.ts), ohne „Alles erlauben“ (Q15). */
 const MODES = [['standard', 'Standard'], ['manual', 'Nachfragen'], ['acceptEdits', 'Änderungen annehmen'], ['plan', 'Nur planen'], ['auto', 'Automatisch'], ['dontAsk', 'Nicht fragen']]
+/* Vorlagen je Einstieg, gruppiert nach Quelle wie im Reiter „Vorlagen“ von „Workflow konfigurieren“. */
 const TEMPLATES = {
-  task: [['implement-ticket', 'Ticket umsetzen mit /implement-ticket', 'Repo'], ['auto-ticket', 'Automatisch umsetzen', 'Vorgabe']],
-  bug: [['auto-bug-ticket', 'Bug automatisch beheben', 'Vorgabe']],
+  task: { Repo: [['implement-ticket', 'Ticket umsetzen mit /implement-ticket']], Vorgabe: [['auto-ticket', 'Automatisch umsetzen']] },
+  bug: { Vorgabe: [['auto-bug-ticket', 'Bug automatisch beheben']] },
 }
+
+const NPM_FAIL = 'npm ci\nnpm error code ERESOLVE\nnpm error ERESOLVE could not resolve\nnpm error While resolving: minimap@0.1.0\nnpm error Found: vite@7.2.1\nnpm error Could not resolve dependency:\nnpm error peer vite@"^6" from @vitejs/plugin-vue@5.2.4\nExit 1'
 
 /* Tickets mit Titeln aus .scratch/<Bereich>/issues/ (Stand 10.12.2026). Spalte, Läufe und Worktrees erfunden. */
 function baseTickets() {
   return [
-    // läuft bzw. braucht dich
     { f: 'codebase-quality', n: '07', title: 'fallow-Konfiguration nach Sichtung', type: 'task', col: 'build', wt: 'codebase-quality-07', run: 's1' },
     { f: 'app-rahmen', n: '20', title: 'Startseite überarbeitet: was dich braucht zuerst, Fehler ohne Sackgasse, Tastatur', type: 'task', col: 'build', wt: 'app-rahmen-20', run: 's2' },
-    // hängengeblieben
-    { f: 'app-rahmen', n: '32', title: 'Start ohne Warten auf Claude', type: 'task', col: 'build', wt: 'app-rahmen-32', stuck: 'Start gescheitert' },
-    // bereit, in der Reihenfolge des Wächters (Q9): erst Epic, dann Feature alphabetisch, dann Nummer
+    { f: 'app-rahmen', n: '32', title: 'Start ohne Warten auf Claude', type: 'task', col: 'build', wt: 'app-rahmen-32', stuck: { word: 'Vorbereitung gescheitert', at: '10:21', output: NPM_FAIL } },
     { f: 'worktree-management', n: '03', title: 'Zugang zu git als Port', type: 'task', col: 'ready' },
     { f: 'app-rahmen', n: '33', title: 'Der Link zur Installationshilfe öffnet nichts', type: 'bug', col: 'ready' },
     { f: 'app-rahmen', n: '46', title: 'Anordnung als Modell ohne sichtbare Änderung', type: 'task', col: 'ready' },
@@ -628,17 +647,17 @@ function baseTickets() {
     { f: 'codebase-quality', n: '09', title: 'Ungenutzte Exporte entfernen', type: 'task', col: 'ready' },
     { f: 'codebase-quality', n: '10', title: 'Doppelte Exporte benennen', type: 'task', col: 'ready' },
     { f: 'codebase-quality', n: '14', title: 'Komplexität im Workflow-Board senken', type: 'task', col: 'ready' },
-    // in Ready, aber blockiert oder nicht abholbar
     { f: 'codebase-quality', n: '13', title: 'Echte Coverage für fallow', type: 'task', col: 'ready', blocked: '#07' },
     { f: 'app-rahmen', n: '38', title: 'Felder teilen und schließen', type: 'task', col: 'ready', blocked: '#46' },
     { f: 'always-on-agents', n: '01', title: 'Clickdummy: Knopf und Dialog „Autopilot“', type: 'prototype', col: 'ready' },
   ]
 }
 
+/* Sessions heißen wie bei jedem Ticket-Start „#<nn> <Titel>“ (sessionName in src/shared/workflow/prompt.ts). */
 function baseSessions() {
   return [
-    { id: 's1', auto: true, title: 'codebase-quality #07', status: 'running', f: 'codebase-quality', n: '07', model: 'Opus 5.5', time: 'vor 4 Min.', message: 'Writer-Subagent arbeitet an der fallow-Konfiguration …', wt: 'codebase-quality-07', screen: 'running' },
-    { id: 's2', auto: true, title: 'app-rahmen #20', status: 'needs-you', f: 'app-rahmen', n: '20', model: 'Opus 5.5', time: 'vor 12 Min.', message: 'Soll „Zuletzt geöffnet“ über oder unter „Braucht dich“ stehen?', wt: 'app-rahmen-20', screen: 'needs' },
+    { id: 's1', auto: true, title: '#07 fallow-Konfiguration nach Sichtung', status: 'running', f: 'codebase-quality', n: '07', model: 'Opus 5.5', time: 'vor 4 Min.', message: 'Writer-Subagent arbeitet an der fallow-Konfiguration …', wt: 'codebase-quality-07', screen: 'running' },
+    { id: 's2', auto: true, title: '#20 Startseite überarbeitet: was dich braucht zuerst, Fehler ohne Sackgasse, Tastatur', status: 'needs-you', f: 'app-rahmen', n: '20', model: 'Opus 5.5', time: 'vor 12 Min.', message: 'Soll „Zuletzt geöffnet“ über oder unter „Braucht dich“ stehen?', wt: 'app-rahmen-20', screen: 'needs' },
     { id: 's3', title: 'Spec Autopilot schärfen', status: 'free', f: 'always-on-agents', n: null, model: 'Opus 5.5', time: 'vor 20 Min.', message: 'Fertig. Tickets 01–09 angelegt.', screen: 'free' },
   ]
 }
@@ -647,10 +666,10 @@ function baseRuns() {
   return [
     { f: 'codebase-quality', n: '07', result: 'läuft', start: '10:41', end: '' },
     { f: 'app-rahmen', n: '20', result: 'braucht dich', start: '10:22', end: '' },
-    { f: 'app-rahmen', n: '32', result: 'Start gescheitert', start: '10:20', end: '10:21' },
-    { f: 'codebase-quality', n: '04', result: 'in Prüfung', start: '09:05', end: '10:18' },
-    { f: 'codebase-quality', n: '18', result: 'Check rot', start: '08:12', end: '09:03' },
-    { f: 'codebase-quality', n: '05', result: 'in Prüfung', start: 'gestern 17:40', end: '18:55' },
+    { f: 'app-rahmen', n: '32', result: 'Vorbereitung gescheitert', start: '10:20', end: '10:21' },
+    { f: 'codebase-quality', n: '04', title: 'Regel: Check vor der Abnahme', result: 'in Prüfung', start: '09:05', end: '10:18' },
+    { f: 'codebase-quality', n: '18', title: 'CRAP: Tests für den Workflow-Store', result: 'Check rot', start: '08:12', end: '09:03' },
+    { f: 'codebase-quality', n: '05', title: 'fallow einführen', result: 'in Prüfung', start: 'gestern 17:40', end: '18:55' },
   ]
 }
 
@@ -662,7 +681,7 @@ const SCREENS = {
   red: ['<span class="dim">● Bash(npm run check)</span>', '  ⎿ 2 failed', '', 'Check rot, Ausgabe steht im Ticket.', '<span class="dim">></span> '],
 }
 
-/* Viele: 40 bereite Tickets über alle Bereiche, 4 gleichzeitig. */
+/* Viele: 40 Tickets in Ready über alle Bereiche, 4 gleichzeitig. */
 function stressTickets() {
   const list = baseTickets()
   const keys = Object.keys(FEATURES)
@@ -676,18 +695,21 @@ function stressTickets() {
 /* ---------- Zustand ---------- */
 
 const S = {}
+function defaultCfg(stress) {
+  return { column: 'ready', scope: 'all', picked: [], concurrency: stress ? 4 : 1, tplTask: 'implement-ticket', tplBug: 'auto-bug-ticket', model: 'Standard', effort: 'Standard', mode: 'auto' }
+}
 function resetState(keep) {
   const opts = keep ? { fail: S.fail, stress: S.stress } : { fail: false, stress: false }
   Object.assign(S, opts, {
     on: true,
-    paused: null,          // null oder Grund
+    paused: null,
     failsInRow: 0,
     tickets: opts.stress ? stressTickets() : baseTickets(),
     sessions: baseSessions(),
     runs: baseRuns(),
-    cfg: { column: 'ready', scope: 'all', picked: new Set(), concurrency: opts.stress ? 4 : 1, tplTask: 'implement-ticket', tplBug: 'auto-bug-ticket', model: 'Standard', effort: 'Standard', mode: 'auto' },
-    dialog: null,          // null | { tab: 'tickets' | 'settings', search: '' }
-    showAllNext: false,
+    cfg: defaultCfg(opts.stress),
+    draft: null,
+    dialog: null,
     log: [],
     next: 4,
   })
@@ -695,7 +717,7 @@ function resetState(keep) {
     ;['sessions', 'kosten', 'terminal'].forEach((f, i) => {
       const t = S.tickets.find((x) => x.f === f && x.col === 'ready')
       t.col = 'build'; t.wt = `${f}-${t.n}`; t.run = 'x' + i
-      S.sessions.push({ id: 'x' + i, auto: true, title: `${f} #${t.n}`, status: 'running', f, n: t.n, model: 'Opus 5.5', time: 'vor 1 Min.', message: '…', wt: t.wt, screen: 'running' })
+      S.sessions.push({ id: 'x' + i, auto: true, title: `#${t.n} ${t.title}`, status: 'running', f, n: t.n, model: 'Opus 5.5', time: 'vor 1 Min.', message: '…', wt: t.wt, screen: 'running' })
     })
   }
 }
@@ -706,29 +728,34 @@ const $ = (sel) => document.querySelector(sel)
 function esc(text) { return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]) }
 function icon(name, cls = 'ui-icon') { return `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>` }
 function log(file, text) { S.log.unshift({ file, text }); renderLog() }
+function now() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 function sessionOf(t) { return t.run ? S.sessions.find((s) => s.id === t.run) : null }
+function columnTitle(id) { return COLUMNS.find((c) => c.id === id).title }
 function featureOrder(f) {
   const epic = FEATURES[f].epic
-  const ei = epic ? EPICS.findIndex((e) => e.id === epic) : EPICS.length
-  return [ei, f]
+  return [epic ? EPICS.findIndex((e) => e.id === epic) : EPICS.length, f]
 }
-function inScope(t) {
-  if (S.cfg.scope === 'all') return true
-  return S.cfg.picked.has(t.f) || (FEATURES[t.f].epic && S.cfg.picked.has('epic:' + FEATURES[t.f].epic))
+function inScope(t, cfg = S.cfg) {
+  if (cfg.scope === 'all') return true
+  return cfg.picked.includes(t.f) || (FEATURES[t.f].epic && cfg.picked.includes('epic:' + FEATURES[t.f].epic))
 }
-function inTrigger(t) { return t.col === S.cfg.column }
-function eligible(t) { return inTrigger(t) && inScope(t) && (t.type === 'task' || t.type === 'bug') && !t.blocked && !t.run && !t.stuck }
-function queue() {
-  return S.tickets.filter(eligible).sort((a, b) => {
+function eligible(t, cfg = S.cfg) { return t.col === cfg.column && inScope(t, cfg) && (t.type === 'task' || t.type === 'bug') && !t.blocked && !t.run && !t.stuck }
+function queue(cfg = S.cfg) {
+  return S.tickets.filter((t) => eligible(t, cfg)).sort((a, b) => {
     const [ea, fa] = featureOrder(a.f); const [eb, fb] = featureOrder(b.f)
     return ea - eb || fa.localeCompare(fb) || a.n.localeCompare(b.n)
   })
 }
-function blockedInTrigger() { return S.tickets.filter((t) => inTrigger(t) && inScope(t) && t.blocked) }
-function runningTickets() { return S.tickets.filter((t) => t.run && sessionOf(t) && ['running', 'needs-you'].includes(sessionOf(t).status)) }
+function blockedInTrigger() { return S.tickets.filter((t) => t.col === S.cfg.column && inScope(t) && t.blocked) }
+/* Was dich braucht zuerst (PRODUCT.md, Grundsatz 2). */
+function workingTickets() {
+  const rank = { 'needs-you': 0, running: 1 }
+  return S.tickets.filter((t) => t.run && sessionOf(t) && sessionOf(t).status in rank).sort((a, b) => rank[sessionOf(a).status] - rank[sessionOf(b).status])
+}
 function stuckTickets() { return S.tickets.filter((t) => t.stuck) }
 function busySlots() { return S.sessions.filter((s) => s.auto && s.status === 'running').length }
 function apState() { return !S.on ? 'off' : S.paused ? 'paused' : 'on' }
+function readyText() { const n = queue().length; return n ? `${n} in ${columnTitle(S.cfg.column)}` : `${columnTitle(S.cfg.column)} leer` }
 
 /* ---------- Wächter: holt, solange Plätze frei sind ---------- */
 
@@ -739,33 +766,38 @@ function tick() {
   if (busySlots() >= S.cfg.concurrency) return
   const t = queue()[0]
   if (!t) return
-  startTicket(t)
+  startTicket(t, false)
   schedule()
 }
 
-function startTicket(t, retry) {
+/* manual: „Erneut starten“ – zählt nicht zu den 3 Fehlstarts hintereinander (Vorschlag, siehe README). */
+function startTicket(t, manual) {
   const name = `${t.f}-${t.n}`
   const branch = `minimap/${t.f}/${t.n}-${t.title.toLowerCase().normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 40)}`
   const tpl = t.type === 'bug' ? S.cfg.tplBug : S.cfg.tplTask
   const flags = [S.cfg.model !== 'Standard' ? `--model=${S.cfg.model.toLowerCase()}` : '', S.cfg.effort !== 'Standard' ? `--effort=${S.cfg.effort}` : '', S.cfg.mode !== 'standard' ? `--permission-mode=${S.cfg.mode}` : ''].filter(Boolean).join(' ')
-  if (!retry) log('git', `git worktree add --lock -b ${branch} ../Minimap.worktrees/${name} HEAD`)
+  if (!t.wt) log('git', `git worktree add --lock -b ${branch} ../Minimap.worktrees/${name} HEAD`)
   log('Vorbereitung', `npm ci (../Minimap.worktrees/${name})`)
   if (S.fail) {
     S.fail = false; syncProto()
-    t.wt = name; t.stuck = 'Start gescheitert'
-    S.runs.unshift({ f: t.f, n: t.n, result: 'Start gescheitert', start: 'jetzt', end: 'jetzt' })
-    S.failsInRow++
-    log('Wächter', `Start gescheitert: npm ci, Exit 1. ${S.failsInRow} von 3 hintereinander.`)
-    if (S.failsInRow >= 3) { S.paused = '3 Starts gescheitert'; log('Wächter', 'Angehalten: 3 Starts gescheitert.') }
+    t.wt = name; t.col = 'build'
+    t.stuck = { word: 'Vorbereitung gescheitert', at: now(), output: NPM_FAIL }
+    S.runs.unshift({ f: t.f, n: t.n, result: 'Vorbereitung gescheitert', start: now(), end: now() })
+    if (!manual) {
+      S.failsInRow++
+      log('Wächter', `Vorbereitung gescheitert: npm ci, Exit 1. ${S.failsInRow} von 3 hintereinander.`)
+      if (S.failsInRow >= 3) { S.paused = '3 Starts gescheitert'; log('Wächter', 'Angehalten: 3 Starts gescheitert.') }
+    }
     render(); return
   }
-  S.failsInRow = 0
+  if (!manual) S.failsInRow = 0
   const id = 'n' + S.next++
   t.col = 'build'; t.wt = name; t.run = id; t.stuck = null
   log(`../Minimap.worktrees/${name}/.scratch/${t.f}/issues/${t.n}-….md`, `stage: build\nsessions:\n  - ${id}`)
-  log('claude', `claude --bg ${flags} --name="${t.f} #${t.n}" -- <Vorlage ${tpl}>  (Startordner ../Minimap.worktrees/${name})`)
-  S.sessions.unshift({ id, auto: true, title: `${t.f} #${t.n}`, status: 'running', f: t.f, n: t.n, model: S.cfg.model === 'Standard' ? 'Opus 5.5' : S.cfg.model + ' 5.5', time: 'gerade', message: t.type === 'bug' ? 'Stelle den Bug nach …' : 'Lese Ticket, Spec und Glossar …', wt: name, screen: 'running' })
-  S.runs.unshift({ f: t.f, n: t.n, result: 'läuft', start: 'jetzt', end: '' })
+  log('claude', `claude --bg ${flags} --name="#${t.n} ${t.title}" -- <Vorlage ${tpl}>  (Startordner ../Minimap.worktrees/${name})`)
+  /* Neue Kacheln hinten anfügen: Das Raster verschiebt sich nicht unter dem Zeiger. */
+  S.sessions.push({ id, auto: true, title: `#${t.n} ${t.title}`, status: 'running', f: t.f, n: t.n, model: S.cfg.model === 'Standard' ? 'Opus 5.5' : S.cfg.model + ' 5.5', time: 'gerade', message: t.type === 'bug' ? 'Stelle den Bug nach …' : 'Lese Ticket, Spec und Glossar …', wt: name, screen: 'running', since: 'gerade' })
+  S.runs.unshift({ f: t.f, n: t.n, result: 'läuft', start: now(), end: '' })
   render()
 }
 
@@ -777,8 +809,8 @@ function simulate(what) {
   if (!s) return
   const t = S.tickets.find((x) => x.run === s.id)
   const r = t && runOf(t)
-  if (what === 'verify') { s.status = 'free'; s.message = 'Fertig. Das Ticket steht in Verify.'; s.screen = 'verify'; t.col = 'verify'; if (r) { r.result = 'in Prüfung'; r.end = 'jetzt' }; log(`../Minimap.worktrees/${t.wt}/.scratch/${t.f}/issues/${t.n}-….md`, 'stage: verify  (schreibt die Session)') }
-  if (what === 'red') { s.status = 'free'; s.message = 'Check rot, Ausgabe steht im Ticket.'; s.screen = 'red'; if (r) { r.result = 'Check rot'; r.end = 'jetzt' } }
+  if (what === 'verify') { s.status = 'free'; s.message = 'Fertig. Das Ticket steht in Verify.'; s.screen = 'verify'; t.col = 'verify'; if (r) { r.result = 'in Prüfung'; r.end = now() }; log(`../Minimap.worktrees/${t.wt}/.scratch/${t.f}/issues/${t.n}-….md`, 'stage: verify  (schreibt die Session)') }
+  if (what === 'red') { s.status = 'free'; s.message = 'Check rot, Ausgabe steht im Ticket.'; s.screen = 'red'; if (r) { r.result = 'Check rot'; r.end = now() } }
   if (what === 'needs') { s.status = 'needs-you'; s.message = 'Welche Variante soll ich nehmen?'; s.screen = 'needs'; if (r) r.result = 'braucht dich' }
   if (what === 'answer') { s.status = 'running'; s.message = 'Arbeite mit deiner Antwort weiter …'; s.screen = 'running'; if (r) r.result = 'läuft' }
   render(); schedule()
@@ -813,16 +845,16 @@ function renderSidebar() {
 
 /* ---------- Darstellung: Arbeitsfläche (EnvironmentView.vue, OverviewTop.vue, SessionTile.vue) ---------- */
 
+/* Eine Formel für Knopf und Dialog: „n von m läuft“, dann „k in <Spalte>“. */
+function runningText() { return `${busySlots()} von ${S.cfg.concurrency} läuft` }
+
 function apButtonHtml() {
   const st = apState()
   if (st === 'off') return `<button type="button" class="button ap-button ap-off" data-act="open-ap"><span class="ap-dot"></span><span>Autopilot aus</span></button>`
-  if (st === 'paused') return `<button type="button" class="button ap-button status-needs-you" data-act="open-ap"><span class="ap-dot"></span><span>Autopilot <span class="ap-word">angehalten</span></span></button>`
+  if (st === 'paused') return `<button type="button" class="button ap-button status-failed" data-act="open-ap"><span class="ap-dot"></span><span>Autopilot <span class="ap-word">angehalten</span></span></button>`
   const running = busySlots()
-  const ready = queue().length
-  const parts = []
-  if (running) parts.push(`${running} läuft`)
-  parts.push(ready ? `${ready} bereit` : 'nichts bereit')
-  return `<button type="button" class="button ap-button ${running ? 'status-running' : 'status-free'}" data-act="open-ap"><span class="ap-dot"></span><span>Autopilot</span><span class="ap-rest">· ${parts.join(' · ')}</span></button>`
+  const parts = running ? [`<span class="ap-word">${runningText()}</span>`, esc(readyText())] : [esc(readyText())]
+  return `<button type="button" class="button ap-button ${running ? 'status-running' : ''}" data-act="open-ap"><span class="ap-dot"></span><span>Autopilot</span><span class="ap-rest">· ${parts.join(' · ')}</span></button>`
 }
 
 function renderWorkspace() {
@@ -866,122 +898,157 @@ function renderLog() {
 /* ---------- Dialog „Autopilot“ ---------- */
 
 function openAp(tab) {
-  S.dialog = { tab: tab || 'tickets', search: '' }
+  S.dialog = { tab: tab || 'tickets', search: '', blockedOpen: false, outputs: {}, retrying: null }
   renderDialog()
   const d = $('#dialog')
   if (!d.open) d.showModal()
-  $(`#tab-${S.dialog.tab}`).focus()
+  /* Fokus auf den Reiter, ohne Fokusring nach einem Mausklick. */
+  $(`#tab-${S.dialog.tab}`).focus({ focusVisible: false })
 }
-function closeAp() { S.dialog = null; const d = $('#dialog'); if (d.open) d.close() }
+function closeAp() { S.dialog = null; S.draft = null; const d = $('#dialog'); if (d.open) d.close() }
 
 function subtitleHtml() {
   const st = apState()
-  if (st === 'off') return '<span class="status-ended"><span class="status-word">aus</span></span>'
-  if (st === 'paused') return `<span class="status-needs-you"><span class="status-word">angehalten</span></span> · ${esc(S.paused)}`
+  if (st === 'off') return '<span class="on-word">aus</span>'
+  if (st === 'paused') return `<span class="status-failed"><span class="status-word">angehalten</span></span> · ${esc(S.paused)}`
   const running = busySlots()
-  return `<span class="${running ? 'status-running' : 'status-free'}"><span class="status-word">an</span></span> · ${running} von ${S.cfg.concurrency} läuft · ${queue().length} bereit`
+  return `<span class="on-word">an</span> · ${running ? `<span class="status-running"><span class="status-word">${runningText()}</span></span>` : runningText()} · ${esc(readyText())}`
 }
 
-function ticketRow(t, right) {
-  return `<li class="ap-row"><span class="ticket-id">${esc(t.f)} #${esc(t.n)}</span><span class="ticket-title" title="${esc(t.title)}">${esc(t.title)}${t.type === 'bug' ? '<span class="chip">Bug</span>' : ''}</span><span class="right">${right || ''}</span></li>`
+function ticketRow(t, right, after, cls = '') {
+  return `<li><div class="ap-row ${cls}"><span class="ticket-id">${esc(t.f)} #${esc(t.n)}</span><span class="ticket-title" title="${esc(t.title)}">${esc(t.title)}${t.type === 'bug' ? '<span class="chip">Bug</span>' : ''}</span><span class="right">${right || ''}</span></div>${after || ''}</li>`
+}
+function wtHtml(name) { return `<span class="wt">${icon('branch')}<span class="wt-name">${esc(name)}</span></span>` }
+const FAILED = ['Vorbereitung gescheitert', 'Start gescheitert', 'Check rot']
+function resultHtml(result) {
+  if (result === 'läuft') return `<span class="status-running"><span class="status-word">läuft</span></span>`
+  if (result === 'braucht dich') return `<span class="status-needs-you"><span class="status-word">braucht dich</span></span>`
+  if (FAILED.includes(result)) return `<span class="status-failed"><span class="status-word">${esc(result)}</span></span>`
+  return `<span>${esc(result)}</span>`
 }
 
 function ticketsTab() {
-  const running = runningTickets()
+  const working = workingTickets()
   const stuck = stuckTickets()
   const q = queue()
   const blocked = blockedInTrigger()
-  const col = COLUMNS.find((c) => c.id === S.cfg.column).title
-  const runRows = running.map((t) => { const s = sessionOf(t); return ticketRow(t, `<span class="status-${s.status}"><span class="status-word">${STATUS[s.status]}</span></span><span>${icon('branch')}<span class="wt-name">${esc(t.wt)}</span></span><button type="button" class="button">Öffnen</button>`) }).join('')
-  const stuckRows = stuck.map((t) => ticketRow(t, `<span class="ap-word-stuck">${esc(t.stuck)}</span><span>${icon('branch')}<span class="wt-name">${esc(t.wt)}</span></span><button type="button" class="button" data-retry="${esc(t.f)}/${esc(t.n)}">Erneut starten</button>`)).join('')
-  const nextRows = q.map((t) => ticketRow(t, esc(FEATURES[t.f].title))).join('')
+  const col = columnTitle(S.cfg.column)
+  const key = (t) => `${t.f}/${t.n}`
+  const stuckRows = stuck.map((t) => {
+    const open = !!S.dialog.outputs[key(t)]
+    const busy = S.dialog.retrying === key(t)
+    const right = `${resultHtml(t.stuck.word)}<time>${esc(t.stuck.at)}</time>${wtHtml(t.wt)}
+      <span class="push"><button type="button" class="button quiet output-toggle" data-output="${esc(key(t))}" aria-expanded="${open}" aria-controls="out-${esc(t.f)}-${esc(t.n)}">Ausgabe${icon('down')}</button>
+      <button type="button" class="button" data-retry="${esc(key(t))}"${busy ? ' disabled' : ''}>${busy ? 'Startet …' : 'Erneut starten'}</button></span>`
+    return ticketRow(t, right, open ? `<pre class="ap-output" id="out-${esc(t.f)}-${esc(t.n)}">${esc(t.stuck.output)}</pre>` : '', 'stacked')
+  }).join('')
+  const workRows = working.map((t) => { const s = sessionOf(t); return ticketRow(t, `<span class="status-${s.status}"><span class="status-word">${STATUS[s.status]}</span></span>${s.since ? `<time>${esc(s.since)}</time>` : ''}${wtHtml(t.wt)}<button type="button" class="button">Öffnen</button>`) }).join('')
+  const nextRows = q.map((t) => ticketRow(t, '')).join('')
   const blockedRows = blocked.map((t) => ticketRow(t, `blockiert durch ${esc(t.blocked)}`)).join('')
-  /* Nur abgeschlossene Läufe: was oben unter „Läuft“ oder „Hängengeblieben“ steht, nicht noch einmal. */
-  const shown = new Set([...running, ...stuck].map((t) => `${t.f}/${t.n}`))
-  const done = S.runs.filter((r) => r.end && !shown.has(`${r.f}/${r.n}`))
+  /* Nur abgeschlossene Läufe, die oben nicht schon stehen. */
+  const shown = new Set([...working, ...stuck].map(key))
+  const done = S.runs.filter((r) => r.end && !shown.has(key(r)))
   const runsRows = done.slice(0, 8).map((r) => {
-    const t = S.tickets.find((x) => x.f === r.f && x.n === r.n) || { f: r.f, n: r.n, title: r.f === 'codebase-quality' && r.n === '04' ? 'Regel: Check vor der Abnahme' : r.n === '18' ? 'CRAP: Tests für den Workflow-Store' : 'fallow einführen', type: 'task' }
-    const cls = r.result === 'läuft' ? 'status-running' : r.result === 'braucht dich' ? 'status-needs-you' : ''
-    const word = cls ? `<span class="${cls}"><span class="status-word">${esc(r.result)}</span></span>` : (r.result === 'Start gescheitert' || r.result === 'Check rot' ? `<span class="ap-word-stuck">${esc(r.result)}</span>` : `<span>${esc(r.result)}</span>`)
-    return ticketRow(t, `${word}<time>${esc(r.start)}${r.end ? '–' + esc(r.end) : ''}</time>`)
+    const t = S.tickets.find((x) => x.f === r.f && x.n === r.n) || { f: r.f, n: r.n, title: r.title || '', type: 'task' }
+    return ticketRow(t, `${resultHtml(r.result)}<time>${esc(r.start)}–${esc(r.end)}</time>`)
   }).join('')
   return `
-    <section class="group"><h2>In Arbeit <span class="n">(${running.length})</span></h2>${running.length ? `<ul class="ap-list">${runRows}</ul>` : '<p class="ap-empty">Keine.</p>'}</section>
-    ${stuck.length ? `<section class="group"><h2>Hängengeblieben <span class="n">(${stuck.length})</span></h2><ul class="ap-list">${stuckRows}</ul></section>` : ''}
-    <section class="group"><h2>Als Nächstes aus ${esc(col)} <span class="n">(${q.length})</span></h2>${q.length ? `<ul class="ap-list scroll">${nextRows}</ul>` : `<p class="ap-empty">Nichts in ${esc(col)}.</p>`}</section>
-    ${blocked.length ? `<details class="group"><summary><h2>Blockiert <span class="n">(${blocked.length})</span></h2></summary><ul class="ap-list">${blockedRows}</ul></details>` : ''}
-    <section class="group"><h2>Letzte Läufe</h2>${done.length ? `<ul class="ap-list">${runsRows}</ul>` : '<p class="ap-empty">Keine.</p>'}</section>`
+    ${stuck.length ? `<section class="group" aria-labelledby="h-stuck"><h2 id="h-stuck">Hängengeblieben <span class="n">(${stuck.length})</span></h2><ul class="ap-list">${stuckRows}</ul></section>` : ''}
+    <section class="group" aria-labelledby="h-work"><h2 id="h-work">In Arbeit <span class="n">(${working.length})</span></h2>${working.length ? `<ul class="ap-list">${workRows}</ul>` : '<p class="ap-empty">Keine.</p>'}</section>
+    <section class="group" aria-labelledby="h-next"><h2 id="h-next">Als Nächstes aus ${esc(col)} <span class="n">(${q.length})</span></h2>${q.length ? `<ul class="ap-list scroll">${nextRows}</ul>` : `<p class="ap-empty">${esc(col)} leer.</p>`}</section>
+    ${blocked.length ? `<details class="group" id="blocked"${S.dialog.blockedOpen ? ' open' : ''}><summary><h2>Blockiert <span class="n">(${blocked.length})</span></h2>${icon('down')}</summary><ul class="ap-list">${blockedRows}</ul></details>` : ''}
+    <section class="group" aria-labelledby="h-runs"><h2 id="h-runs">Letzte Läufe</h2>${done.length ? `<ul class="ap-list">${runsRows}</ul>` : '<p class="ap-empty">Keine.</p>'}</section>`
 }
 
 function options(list, value) { return list.map((x) => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(l)}</option>` }).join('') }
+function templateOptions(groups, value) { return Object.entries(groups).map(([src, list]) => `<optgroup label="${esc(src)}">${options(list, value)}</optgroup>`).join('') }
 
-function featurePickHtml() {
+function pickedFeatures(cfg) { return Object.keys(FEATURES).filter((f) => cfg.picked.includes(f) || (FEATURES[f].epic && cfg.picked.includes('epic:' + FEATURES[f].epic))) }
+
+function featurePickHtml(d) {
   const q = S.dialog.search.toLowerCase()
   const match = (f) => !q || FEATURES[f].title.toLowerCase().includes(q) || f.includes(q)
   let html = ''
   EPICS.forEach((e) => {
     const members = Object.keys(FEATURES).filter((f) => FEATURES[f].epic === e.id && match(f))
     if (!members.length && q && !e.title.toLowerCase().includes(q)) return
-    const epicOn = S.cfg.picked.has('epic:' + e.id)
+    const epicOn = d.picked.includes('epic:' + e.id)
     html += `<div class="pick-group">Epic</div><label class="epic"><input type="checkbox" data-pick="epic:${e.id}"${epicOn ? ' checked' : ''}> ${esc(e.title)}</label>`
-    html += members.map((f) => `<label class="in-epic"><input type="checkbox" data-pick="${f}"${epicOn || S.cfg.picked.has(f) ? ' checked' : ''}${epicOn ? ' disabled' : ''}> ${esc(FEATURES[f].title)}</label>`).join('')
+    html += members.map((f) => `<label class="in-epic"><input type="checkbox" data-pick="${f}"${epicOn || d.picked.includes(f) ? ' checked' : ''}> ${esc(FEATURES[f].title)}</label>`).join('')
   })
   const loose = Object.keys(FEATURES).filter((f) => !FEATURES[f].epic && match(f))
-  if (loose.length) html += `<div class="pick-group">Ohne Epic</div>` + loose.map((f) => `<label><input type="checkbox" data-pick="${f}"${S.cfg.picked.has(f) ? ' checked' : ''}> ${esc(FEATURES[f].title)}</label>`).join('')
-  const n = Object.keys(FEATURES).filter((f) => S.cfg.picked.has(f) || (FEATURES[f].epic && S.cfg.picked.has('epic:' + FEATURES[f].epic))).length
+  if (loose.length) html += `<div class="pick-group">Ohne Epic</div>` + loose.map((f) => `<label><input type="checkbox" data-pick="${f}"${d.picked.includes(f) ? ' checked' : ''}> ${esc(FEATURES[f].title)}</label>`).join('')
   return `<div class="feature-pick">
-    <div class="pick-head"><input type="text" id="pick-search" placeholder="Features suchen" value="${esc(S.dialog.search)}" aria-label="Features suchen"><span class="pick-count">${n} ausgewählt</span></div>
+    <div class="pick-head"><input type="text" id="pick-search" placeholder="Features suchen" value="${esc(S.dialog.search)}" aria-label="Features suchen"><span class="pick-count">${pickedFeatures(d).length} ausgewählt · ${queue(d).length} in ${esc(columnTitle(d.column))}</span></div>
     <div class="pick-list" id="pick-list">${html || '<p class="ap-empty">Kein Feature passt.</p>'}</div>
   </div>`
 }
 
+function draft() { if (!S.draft) S.draft = { ...S.cfg, picked: [...S.cfg.picked] }; return S.draft }
+function dirty() { return !!S.draft && JSON.stringify(S.draft) !== JSON.stringify(S.cfg) }
+
 function settingsTab() {
-  const c = S.cfg
+  const d = draft()
   return `
     <section class="group"><h2>Abholen</h2>
       <div class="pair-narrow">
-        <label class="dfield"><span class="caption">Aus Spalte</span><select data-cfg="column">${options(COLUMNS.filter((x) => x.id !== 'verify').map((x) => [x.id, x.title]), c.column)}</select></label>
-        <label class="dfield"><span class="caption">Gleichzeitig</span><select data-cfg="concurrency">${options(['1', '2', '3', '4'], String(c.concurrency))}</select></label>
+        <label class="dfield"><span class="caption">Aus Spalte</span><select id="cfg-column" data-cfg="column">${options(TRIGGER_COLUMNS.map((id) => [id, columnTitle(id)]), d.column)}</select></label>
+        <label class="dfield"><span class="caption">Gleichzeitig</span><select id="cfg-concurrency" data-cfg="concurrency">${options(['1', '2', '3', '4'], String(d.concurrency))}</select></label>
       </div>
-      <div class="dfield"><span class="caption">Features</span>
-        <div class="radio-row" role="radiogroup" aria-label="Features">
-          <label><input type="radio" name="scope" value="all"${c.scope === 'all' ? ' checked' : ''}> Alle</label>
-          <label><input type="radio" name="scope" value="picked"${c.scope === 'picked' ? ' checked' : ''}> Ausgewählte</label>
+      <div class="dfield"><span class="caption" id="scope-caption">Features</span>
+        <div class="radio-row" role="radiogroup" aria-labelledby="scope-caption">
+          <label><input type="radio" id="scope-all" name="scope" value="all"${d.scope === 'all' ? ' checked' : ''}> Alle</label>
+          <label><input type="radio" id="scope-picked" name="scope" value="picked"${d.scope === 'picked' ? ' checked' : ''}> Ausgewählte</label>
         </div>
       </div>
-      ${c.scope === 'picked' ? featurePickHtml() : ''}
+      ${d.scope === 'picked' ? featurePickHtml(d) : ''}
     </section>
     <section class="group"><h2>Vorlagen</h2>
       <div class="pair-narrow">
-        <label class="dfield"><span class="caption">Aufgabe</span><select data-cfg="tplTask">${options(TEMPLATES.task.map(([v, l, src]) => [v, `${l} · ${src}`]), c.tplTask)}</select></label>
-        <label class="dfield"><span class="caption">Bug</span><select data-cfg="tplBug">${options(TEMPLATES.bug.map(([v, l, src]) => [v, `${l} · ${src}`]), c.tplBug)}</select></label>
+        <label class="dfield"><span class="caption">Aufgabe</span><select id="cfg-tplTask" data-cfg="tplTask">${templateOptions(TEMPLATES.task, d.tplTask)}</select></label>
+        <label class="dfield"><span class="caption">Bug</span><select id="cfg-tplBug" data-cfg="tplBug">${templateOptions(TEMPLATES.bug, d.tplBug)}</select></label>
       </div>
     </section>
     <section class="group"><h2>Session</h2>
       <div class="triple">
-        <label class="dfield"><span class="caption">Modell</span><select data-cfg="model">${options(MODELS, c.model)}</select></label>
-        <label class="dfield"><span class="caption">Aufwand (Effort)</span><select data-cfg="effort">${options(EFFORTS, c.effort)}</select></label>
-        <label class="dfield"><span class="caption">Berechtigungsmodus</span><select data-cfg="mode">${options(MODES, c.mode)}</select></label>
+        <label class="dfield"><span class="caption">Modell</span><select id="cfg-model" data-cfg="model">${options(MODELS, d.model)}</select></label>
+        <label class="dfield"><span class="caption">Aufwand (Effort)</span><select id="cfg-effort" data-cfg="effort">${options(EFFORTS, d.effort)}</select></label>
+        <label class="dfield"><span class="caption">Berechtigungsmodus</span><select id="cfg-mode" data-cfg="mode">${options(MODES, d.mode)}</select></label>
       </div>
     </section>`
 }
 
+function footerHtml() {
+  const st = apState()
+  const changed = S.dialog.tab === 'settings' && dirty()
+  /* Höchstens ein Hauptknopf: Bei ungespeicherten Einstellungen ist es „Übernehmen“. */
+  const primary = changed ? '' : ' primary'
+  const toggle = st === 'off' ? `<button type="button" class="button${primary}" data-act="ap-on">Einschalten</button>`
+    : st === 'paused' ? `<button type="button" class="button${primary}" data-act="ap-resume">Fortsetzen</button><button type="button" class="button" data-act="ap-off">Ausschalten</button>`
+    : '<button type="button" class="button" data-act="ap-off">Ausschalten</button>'
+  const right = changed ? '<button type="button" class="button" data-act="discard">Verwerfen</button><button type="button" class="button primary" data-act="apply">Übernehmen</button>' : '<button type="button" class="button" data-act="close-ap">Schließen</button>'
+  return `<span class="left">${toggle}</span>${right}`
+}
+
+/* Baut den Dialog neu und behält dabei Fokus und Scrollstand. */
 function renderDialog() {
   if (!S.dialog) return
-  const st = apState()
-  const toggle = st === 'off' ? '<button type="button" class="button primary" data-act="ap-on">Einschalten</button>'
-    : st === 'paused' ? '<button type="button" class="button primary" data-act="ap-resume">Fortsetzen</button><button type="button" class="button" data-act="ap-off">Ausschalten</button>'
-    : '<button type="button" class="button" data-act="ap-off">Ausschalten</button>'
   const tabs = [['tickets', 'Tickets'], ['settings', 'Einstellungen']]
-  const focusId = document.activeElement && document.activeElement.id
+  const active = document.activeElement
+  const focusSel = active && $('#dialog').contains(active) ? (active.id ? '#' + active.id : active.dataset.act ? `[data-act="${active.dataset.act}"]` : active.dataset.retry ? `[data-retry="${active.dataset.retry}"]` : active.dataset.output ? `[data-output="${active.dataset.output}"]` : active.dataset.pick ? `[data-pick="${active.dataset.pick}"]` : null) : null
+  const bodyScroll = $('#dialog .dialog-body') ? $('#dialog .dialog-body').scrollTop : 0
   const pickScroll = $('#pick-list') ? $('#pick-list').scrollTop : 0
   $('#dialog').innerHTML = `
     <div class="dialog-heading"><div class="heading-text"><h1 id="ap-title">Autopilot</h1><p class="subtitle">${subtitleHtml()}</p></div><button type="button" class="button quiet close" data-act="close-ap" aria-label="Schließen">${icon('close')}</button></div>
-    <div class="config-tabs" role="tablist" aria-label="Autopilot">${tabs.map(([id, l]) => `<button type="button" role="tab" id="tab-${id}" aria-selected="${S.dialog.tab === id}" tabindex="${S.dialog.tab === id ? 0 : -1}" data-tab="${id}">${l}</button>`).join('')}</div>
-    <div class="dialog-body" role="tabpanel" aria-labelledby="tab-${S.dialog.tab}">${S.dialog.tab === 'tickets' ? ticketsTab() : settingsTab()}</div>
-    <div class="actions"><span class="left">${toggle}</span><button type="button" class="button" data-act="close-ap">Schließen</button></div>`
-  if (focusId === 'pick-search') { const i = $('#pick-search'); i.focus(); i.setSelectionRange(i.value.length, i.value.length) }
+    <div class="config-tabs" role="tablist" aria-label="Autopilot">${tabs.map(([id, l]) => `<button type="button" role="tab" id="tab-${id}" aria-selected="${S.dialog.tab === id}" aria-controls="ap-panel" tabindex="${S.dialog.tab === id ? 0 : -1}" data-tab="${id}">${l}</button>`).join('')}</div>
+    <div class="dialog-body" id="ap-panel" role="tabpanel" aria-labelledby="tab-${S.dialog.tab}">${S.dialog.tab === 'tickets' ? ticketsTab() : settingsTab()}</div>
+    <div class="actions">${footerHtml()}</div>`
+  $('#dialog .dialog-body').scrollTop = bodyScroll
   if ($('#pick-list')) $('#pick-list').scrollTop = pickScroll
+  if (focusSel) {
+    const el = $('#dialog').querySelector(focusSel)
+    if (el) { el.focus({ preventScroll: true }); if (el.id === 'pick-search') el.setSelectionRange(el.value.length, el.value.length) }
+  }
 }
 
 function render() {
@@ -996,14 +1063,18 @@ function render() {
 /* ---------- Ereignisse ---------- */
 
 document.addEventListener('click', (event) => {
-  const el = event.target.closest('[data-act], [data-tab], [data-retry]')
+  const el = event.target.closest('[data-act], [data-tab], [data-retry], [data-output]')
   if (!el) return
   if (el.dataset.tab && el.closest('#dialog')) { S.dialog.tab = el.dataset.tab; renderDialog(); $(`#tab-${el.dataset.tab}`).focus(); return }
+  if (el.dataset.output) { S.dialog.outputs[el.dataset.output] = !S.dialog.outputs[el.dataset.output]; renderDialog(); return }
   if (el.dataset.retry) {
     const [f, n] = el.dataset.retry.split('/')
     const t = S.tickets.find((x) => x.f === f && x.n === n)
+    S.dialog.retrying = el.dataset.retry
+    renderDialog()
     log('Wächter', `Erneut starten im vorhandenen Worktree ${t.wt}`)
-    startTicket(t, true); return
+    setTimeout(() => { if (S.dialog) S.dialog.retrying = null; startTicket(t, true) }, 700)
+    return
   }
   switch (el.dataset.act) {
     case 'open-ap': openAp(); break
@@ -1011,30 +1082,44 @@ document.addEventListener('click', (event) => {
     case 'ap-on': S.on = true; S.paused = null; S.failsInRow = 0; log('Benutzerdatenordner/autopilot.json', 'on: true'); render(); schedule(); break
     case 'ap-off': S.on = false; S.paused = null; clearTimeout(tickTimer); log('Benutzerdatenordner/autopilot.json', 'on: false  (laufende Sessions laufen weiter)'); render(); break
     case 'ap-resume': S.paused = null; S.failsInRow = 0; log('Wächter', 'Fortgesetzt.'); render(); schedule(); break
+    case 'discard': S.draft = null; renderDialog(); break
+    case 'apply': {
+      const changes = Object.keys(S.draft).filter((k) => JSON.stringify(S.draft[k]) !== JSON.stringify(S.cfg[k]))
+      log('Benutzerdatenordner/autopilot.json', changes.map((k) => `${k}: ${JSON.stringify(S.draft[k])}`).join('\n'))
+      S.cfg = { ...S.draft, picked: [...S.draft.picked] }; S.draft = null
+      render(); schedule()
+      break
+    }
   }
 })
-$('#dialog').addEventListener('close', () => { S.dialog = null })
+$('#dialog').addEventListener('close', () => { S.dialog = null; S.draft = null })
+$('#dialog').addEventListener('toggle', (event) => { if (event.target.id === 'blocked' && S.dialog) S.dialog.blockedOpen = event.target.open }, true)
 $('#dialog').addEventListener('keydown', (event) => {
   const tab = event.target.closest('[role="tab"]')
-  if (!tab || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+  if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()
   S.dialog.tab = S.dialog.tab === 'tickets' ? 'settings' : 'tickets'
+  if (event.key === 'Home') S.dialog.tab = 'tickets'
+  if (event.key === 'End') S.dialog.tab = 'settings'
   renderDialog(); $(`#tab-${S.dialog.tab}`).focus()
 })
 $('#dialog').addEventListener('change', (event) => {
   const el = event.target
-  if (el.dataset.cfg) {
-    const v = el.dataset.cfg === 'concurrency' ? Number(el.value) : el.value
-    S.cfg[el.dataset.cfg] = v
-    log('Benutzerdatenordner/autopilot.json', `${el.dataset.cfg}: ${JSON.stringify(v)}`)
-    render(); schedule()
-  }
-  if (el.name === 'scope') { S.cfg.scope = el.value; log('Benutzerdatenordner/autopilot.json', `features: ${el.value === 'all' ? '"alle"' : '[…]'}`); render() }
+  const d = draft()
+  if (el.dataset.cfg) d[el.dataset.cfg] = el.dataset.cfg === 'concurrency' ? Number(el.value) : el.value
+  if (el.name === 'scope') d.scope = el.value
   if (el.dataset.pick) {
-    el.checked ? S.cfg.picked.add(el.dataset.pick) : S.cfg.picked.delete(el.dataset.pick)
-    log('Benutzerdatenordner/autopilot.json', `features: ${JSON.stringify([...S.cfg.picked])}`)
-    render(); schedule()
+    const p = el.dataset.pick
+    const epic = FEATURES[p] && FEATURES[p].epic
+    if (!el.checked && epic && d.picked.includes('epic:' + epic)) {
+      /* Ein Feature aus einem gewählten Epic abwählen: Das Epic wird zur Auswahl seiner übrigen Features. */
+      d.picked = d.picked.filter((x) => x !== 'epic:' + epic).concat(Object.keys(FEATURES).filter((f) => FEATURES[f].epic === epic && f !== p))
+    } else if (el.checked) {
+      d.picked = [...new Set([...d.picked, p])]
+      if (p.startsWith('epic:')) d.picked = d.picked.filter((f) => !(FEATURES[f] && FEATURES[f].epic === p.slice(5)))
+    } else d.picked = d.picked.filter((x) => x !== p)
   }
+  renderDialog()
 })
 $('#dialog').addEventListener('input', (event) => {
   if (event.target.id === 'pick-search') { S.dialog.search = event.target.value; renderDialog() }
@@ -1054,10 +1139,10 @@ document.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('clic
 
 function makePaused() {
   S.paused = '3 Starts gescheitert'
-  ;[['codebase-quality', '09'], ['codebase-quality', '10']].forEach(([f, n]) => {
+  ;[['codebase-quality', '09', '10:43'], ['codebase-quality', '10', '10:44']].forEach(([f, n, at]) => {
     const t = S.tickets.find((x) => x.f === f && x.n === n)
-    t.col = 'build'; t.wt = `${f}-${n}`; t.stuck = 'Start gescheitert'
-    S.runs.unshift({ f, n, result: 'Start gescheitert', start: '10:4' + n.slice(1), end: '10:4' + n.slice(1) })
+    t.col = 'build'; t.wt = `${f}-${n}`; t.stuck = { word: 'Vorbereitung gescheitert', at, output: NPM_FAIL }
+    S.runs.unshift({ f, n, result: 'Vorbereitung gescheitert', start: at, end: at })
   })
 }
 
@@ -1079,10 +1164,12 @@ function applyHash() {
   resetState(true)
   if (opts.off) S.on = false
   if (opts.paused) makePaused()
-  if (opts.scope === 'picked') { S.cfg.scope = 'picked'; S.cfg.picked = new Set(['epic:agentic-development', 'codebase-quality']) }
+  if (opts.scope === 'picked') { S.cfg.scope = 'picked'; S.cfg.picked = ['epic:agentic-development', 'codebase-quality'] }
   render()
   if (opts.panel) setPanel(true)
   if (opts.dialog) openAp(opts.dialog === 'settings' ? 'settings' : 'tickets')
+  if (opts.output && S.dialog) { S.dialog.outputs['app-rahmen/32'] = true; renderDialog() }
+  if (opts.blocked && S.dialog) { S.dialog.blockedOpen = true; renderDialog() }
 }
 
 window.addEventListener('hashchange', () => { clearTimeout(tickTimer); closeAp(); applyHash() })
