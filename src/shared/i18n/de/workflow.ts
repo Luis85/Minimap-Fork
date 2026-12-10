@@ -776,11 +776,11 @@ export const workflow = {
       },
       'automatisch-umsetzen': {
         name: 'Automatisch umsetzen',
-        description: 'Ticket ohne Rückfragen im Worktree umsetzen und prüfen, danach in Nachprüfen.'
+        description: 'Ticket ohne Rückfragen im Worktree umsetzen und prüfen, danach in die Prüfspalte.'
       },
       'bug-automatisch-beheben': {
         name: 'Bug automatisch beheben',
-        description: 'Bug im Worktree mit rotem Test nachstellen, beheben und prüfen, danach in Nachprüfen.'
+        description: 'Bug im Worktree mit rotem Test nachstellen, beheben und prüfen, danach in die Prüfspalte.'
       }
     },
     // Split-Button und Auswahl der Vorlage an jedem Einstieg (session-templates/05).

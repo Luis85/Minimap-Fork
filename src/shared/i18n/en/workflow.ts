@@ -734,12 +734,13 @@ export const workflow: Messages['workflow'] = {
       },
       'automatisch-umsetzen': {
         name: 'Implement automatically',
-        description: 'Implement a ticket in its worktree without questions, run the checks, then move it to review.'
+        description:
+          'Implement a ticket in its worktree without questions, run the checks, then move it to the review column.'
       },
       'bug-automatisch-beheben': {
         name: 'Fix bug automatically',
         description:
-          'Reproduce a bug in its worktree with a failing test, fix it, run the checks, then move it to review.'
+          'Reproduce a bug in its worktree with a failing test, fix it, run the checks, then move it to the review column.'
       }
     },
     picker: {
