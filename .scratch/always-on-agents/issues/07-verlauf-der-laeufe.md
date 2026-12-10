@@ -8,11 +8,11 @@
 
 **Status:** ready-for-agent
 
-Plan: [spec.md](../spec.md), Q21, Q22.
+Plan: [spec.md](../spec.md), Q21, Q22, Q33.
 
 ## Abnahmekriterien
 
-- [ ] Ergebnis als Wort aus einer geschlossenen Menge: *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *hängengeblieben*, *Start gescheitert* (Q21).
+- [ ] Ergebnis als Wort aus einer geschlossenen Menge: *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *hängengeblieben*, *Vorbereitung gescheitert*, *Start gescheitert* (Q21, Q33).
 - [ ] Gespeichert im Benutzerdatenordner je Ordner, gelesen mit einem Valibot-Schema; begrenzt auf die letzten Einträge.
 - [ ] Lesbar für `dreaming-and-agentic-improvement` über eine beschriebene Struktur; kein Zeitplan in diesem Bereich (Q22).
 - [ ] Unit-Tests für Schreiben, Lesen und Begrenzen.

@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [spec.md](../spec.md), Q4, Q8, Q10, Q13, Q14, Q20, Q27, Q28.
+Plan: [spec.md](../spec.md), Q4, Q8, Q10, Q13, Q14, Q20, Q27, Q28, Q36.
 
 ## Abnahmekriterien
 
@@ -19,7 +19,7 @@ Plan: [spec.md](../spec.md), Q4, Q8, Q10, Q13, Q14, Q20, Q27, Q28.
 - [ ] Kein Modellaufruf, solange nichts abholbar ist; keine Zeit- und Tagesgrenze (Q28).
 - [ ] Nach 3 gescheiterten Starts hintereinander hält er an, Zustand „angehalten“ mit Grund (Q14).
 - [ ] Ausschalten holt nichts Neues; laufende Sessions laufen weiter (Q20).
-- [ ] Hängengebliebene Tickets startet er nie selbst; „Erneut starten“ startet genau dieses Ticket (Q13).
+- [ ] Hängengebliebene Tickets startet er nie selbst; „Erneut starten“ startet genau dieses Ticket, sofort, auch wenn der Autopilot aus oder angehalten ist oder alle Plätze belegt sind; es zählt nicht zu den 3 Fehlstarts und hebt „angehalten“ nicht auf (Q13, Q36).
 - [ ] Unit-Tests für Gleichzeitigkeit, Anhalten und Wiederaufnahme nach Neustart; e2e mit dem Ersatzteil von `claude`.
 
 ## Comments

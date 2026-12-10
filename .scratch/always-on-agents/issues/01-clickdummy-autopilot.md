@@ -52,3 +52,5 @@ Geprüft:
 - Detektor danach nur noch mit dem Radius des Reiterschalters (aus der App) und dem Standardrahmen des Browsers an Radiofeldern.
 
 Vorschläge und offene Spec-Fragen stehen im README.
+
+**2026-12-10, Entscheidungen des Nutzers nach Runde 2:** alle vier Vorschläge übernommen, dazu Auslöserspalte nie die Zielspalte, „Erneut starten“ sofort und ohne Zählung, Aufgeben im Reiter „Worktrees“ (Spec Q31–Q37).

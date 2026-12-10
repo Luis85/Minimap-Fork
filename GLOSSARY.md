@@ -158,7 +158,7 @@ _Avoid_: Agent (allein), Worker
 _English_: Orchestrator (Code)
 
 **Auslöserspalte**:
-Die Spalte, aus der der *Autopilot* Tickets abholt, ab Werk „Bereit“ (`ready`). Beim Abholen rückt das Ticket in die Zielspalte; mit Worktree und außerhalb der Auslöserspalte gilt es als beansprucht.
+Die Spalte, aus der der *Autopilot* Tickets abholt, ab Werk „Bereit“ (`ready`); nie die Zielspalte und keine Spalte der Triage. Beim Abholen rückt das Ticket in die Zielspalte; mit Worktree und außerhalb der Auslöserspalte gilt es als beansprucht.
 _Avoid_: Trigger-Spalte, Eingangsspalte
 _English_: Trigger column
 

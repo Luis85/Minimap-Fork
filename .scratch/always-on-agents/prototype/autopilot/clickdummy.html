@@ -618,9 +618,9 @@ const FEATURES = {
   terminal: { title: 'Terminal' },
   'the-minimap-cli': { title: 'The Minimap CLI' },
 }
-/* Spalten aus .minimap/workflow.json dieses Repos (Titel dort englisch). Auslöser nur „Bereit“ oder „Bauen“ (Q1). */
+/* Spalten aus .minimap/workflow.json dieses Repos (Titel dort englisch). Auslöser: links der Zielspalte „Build“, ohne Triage-Spalten (Q35). */
 const COLUMNS = [{ id: 'inbox', title: 'Inbox' }, { id: 'clarify', title: 'Clarify' }, { id: 'ready', title: 'Ready' }, { id: 'build', title: 'Build' }, { id: 'verify', title: 'Verify' }]
-const TRIGGER_COLUMNS = ['ready', 'build']
+const TRIGGER_COLUMNS = ['ready']
 
 const MODELS = ['Standard', 'Fable', 'Opus', 'Sonnet', 'Haiku']
 const EFFORTS = ['Standard', 'low', 'medium', 'high', 'xhigh', 'max']

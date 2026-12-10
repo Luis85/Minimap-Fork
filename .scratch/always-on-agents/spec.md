@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30. Im Oberflächentext heißt das Ganze **Autopilot**.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -58,14 +58,25 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30. Im Oberflächentext hei
 - **Begriffe** (Q29): im Glossar **Autopilot**, **Wächter**, **Orchestrator**, **Auslöserspalte**, **Hängengeblieben**; die Einstiege `auto-ticket` und `auto-bug-ticket` in `docs/agents/issue-tracker.md`.
 - **Schnitt** (Q30): zuerst ein Clickdummy für Knopf und Dialog, dann die Umsetzungstickets; Tray-Betrieb als späteres Ticket.
 
+### Nach dem Clickdummy (Review Runde 2, 2026-12-10)
+
+- **Übernehmen** (Q31): Einstellungen im Dialog gelten erst mit „Übernehmen“, „Verwerfen“ nimmt sie zurück, wie in „Workflow konfigurieren“. Sonst startet schon ein Pfeiltastendruck auf „Gleichzeitig“ weitere Sessions.
+- **„n in <Spalte>“** (Q32, ändert den Wortlaut aus Q20): Knopf und Untertitel sagen „Autopilot · 1 von 1 läuft · 7 in Ready“ (Titel der Auslöserspalte), leer „Ready leer“. „bereit“ hieße im Englischen „ready“ und kollidierte mit dem Status *ready* (frei). Knopf und Dialog nutzen dieselbe Formel.
+- **Ursache und Ausgabe** (Q33, ergänzt Q13, Q14, Q21): Ein hängengebliebenes Ticket nennt die Ursache als Wort, *Vorbereitung gescheitert* oder *Start gescheitert*, mit Zeit, und die Ausgabe des gescheiterten Schritts lässt sich aufklappen. Beide Wörter gehören zu den Ergebnissen des Verlaufs (Q21).
+- **Rot für Fehler** (Q34): „angehalten“, *Vorbereitung gescheitert*, *Start gescheitert* und *Check rot* stehen in Rot; Amber bleibt allein *braucht dich*, Blau *läuft*, „an“ ist nicht eingefärbt.
+- **Auslöserspalte nie die Zielspalte** (Q35, schränkt Q1 ein): Die Auslöserspalte liegt links der Zielspalte (`sessionTarget`) und ist keine Spalte von `needs-triage` oder `needs-info`; ab Werk „Bereit“. „Bauen“ als Auslöser würde über Q24 Tickets mit rotem Check (Q7) und hängengebliebene (Q13) von selbst neu starten.
+- **„Erneut starten“** (Q36): startet sofort, auch wenn der Autopilot aus oder angehalten ist oder alle Plätze belegt sind; eine bewusste Handlung. Es zählt nicht zu den 3 Fehlstarts (Q14) und hebt „angehalten“ nicht auf. Der Knopf zeigt „Startet …“, danach steht das Ticket in „In Arbeit“ oder mit neuer Zeit unter „Hängengeblieben“.
+- **Aufgeben** (Q37): kein eigener Knopf im Dialog. Wer ein hängengebliebenes Ticket aufgibt, räumt seinen Worktree im Reiter „Worktrees“ auf (oder entfernt den Eintrag); danach hat das Ticket keinen Worktree und ist wieder abholbar.
+- **Aus der Review, ohne eigene Entscheidung:** Was dich braucht, steht im Dialog oben (Hängengeblieben, dann *braucht dich* in „In Arbeit“); Sessions heißen wie jeder Ticket-Start „#<nn> <Titel>“ (`sessionName`); neue automatische Kacheln kommen hinten ins Raster.
+
 ## Dialog „Autopilot“
 
 Ergibt sich aus den Entscheidungen; der Clickdummy prüft die Anordnung.
 
-- Ein/Aus und Zustand als Wort.
-- Auslöserspalte (ab Werk „Bereit“), Features oder Epics (ab Werk alle), Gleichzeitigkeit (1–4).
+- Reiter „Tickets“ (zuerst) und „Einstellungen“; Fuß mit Ein-/Ausschalten (bei „angehalten“ „Fortsetzen“) und „Schließen“, bei geänderten Einstellungen „Verwerfen“ und „Übernehmen“ (Q31).
+- Auslöserspalte (ab Werk „Bereit“, Q35), Features oder Epics (ab Werk alle, mit Suche und „n ausgewählt · m in Ready“), Gleichzeitigkeit (1–4).
 - Vorlage je Einstieg (`auto-ticket`, `auto-bug-ticket`), Modell, Effort, Berechtigungsmodus (ab Werk „Automatisch“).
-- Laufende, wartende und hängengebliebene Tickets, bei hängengebliebenen „Erneut starten“.
+- Hängengeblieben (mit Ursache, Ausgabe und „Erneut starten“), In Arbeit (*braucht dich* zuerst), Als Nächstes aus der Auslöserspalte, Blockiert (zugeklappt).
 - Die letzten Läufe aus dem Verlauf.
 
 ## Aus dem Konzept

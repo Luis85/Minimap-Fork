@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [spec.md](../spec.md), Q2, Q3, Q9, Q12, Q13, Q24.
+Plan: [spec.md](../spec.md), Q2, Q3, Q9, Q12, Q13, Q24, Q35, Q37.
 
 ## Abnahmekriterien
 
@@ -18,6 +18,8 @@ Plan: [spec.md](../spec.md), Q2, Q3, Q9, Q12, Q13, Q24.
 - [ ] Hängengeblieben ist ein Ticket mit Worktree, ohne lebende Session, nicht in der Auslöserspalte, nicht in einer Prüfspalte und nicht geschlossen (Q13).
 - [ ] Reihenfolge: Epic-Reihenfolge aus `workflow.json`, dann Feature alphabetisch, dann kleinste Ticketnummer (Q9).
 - [ ] Die Spalte eines Tickets kommt aus der Fassung im Worktree, wenn es dort geändert ist (`worktree-management` Q10).
+- [ ] Als Auslöserspalte gilt nur eine Spalte links der Zielspalte, die keiner von `needs-triage` und `needs-info` gehört; eine ungültige fällt auf „Bereit“ zurück (Q35).
+- [ ] Ein Ticket, dessen Worktree aufgeräumt oder entfernt ist, ist wieder abholbar (Q37).
 - [ ] Unit-Tests für jede Regel.
 
 ## Comments

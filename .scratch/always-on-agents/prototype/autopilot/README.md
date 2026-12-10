@@ -19,7 +19,7 @@ Features, Spalten und Ticket-Titel stammen aus diesem Repo (Stand 10. Dezember 2
    - **Blockiert:** zugeklappt.
    - **Letzte Läufe:** nur abgeschlossene Läufe, die oben nicht schon stehen.
 3. **Dialog, Reiter „Einstellungen“:**
-   - **Aus Spalte:** nur „Ready“ oder „Build“ (Q1).
+   - **Aus Spalte:** nur Spalten links der Zielspalte, ohne Triage; in diesem Repo „Ready“ (Q35).
    - **Gleichzeitig:** 1–4.
    - **Features:** „Alle“ oder „Ausgewählte“, mit Suche. Ein Epic lässt sich als Ganzes wählen; wählt man darin ein Feature ab, wird das Epic zur Auswahl seiner übrigen Features. Daneben steht „n ausgewählt · m in Ready“.
    - **Vorlagen:** für Aufgabe und Bug, gruppiert nach Quelle (Repo, Vorgabe).
@@ -57,21 +57,16 @@ Features, Spalten und Ticket-Titel stammen aus diesem Repo (Stand 10. Dezember 2
 
 Teile lassen sich verbinden, etwa `#paused&dialog=tickets&output&panel`.
 
-## Vorschläge aus der Review (Runde 2), noch nicht in der Spec
+## Aus der Review (Runde 2), vom Nutzer entschieden (Spec Q31–Q37)
 
-Diese Punkte zeigt der Clickdummy schon. Sie werden Entscheidungen erst, wenn der Nutzer sie bestätigt.
+- **Einstellungen erst mit „Übernehmen“** (Q31). Bisher galten sie sofort; dann startete ein Pfeiltastendruck auf „Gleichzeitig“ sofort weitere Sessions.
+- **„n in Ready“ statt „n bereit“** (Q32) auf Knopf und Untertitel (ändert den Wortlaut aus Q20). „bereit“ hieße im Englischen „ready“ und kollidiert dort mit dem Status *ready* (frei).
+- **Hängengeblieben mit Ursache und Ausgabe** (Q33). Die Ursache steht als Wort, die Ausgabe ist aufklappbar. Das Ergebnis „Vorbereitung gescheitert“ bzw. „Start gescheitert“ kommt zu den Wörtern aus Q21.
+- **„Erneut starten“** startet sofort, auch bei „aus“, „angehalten“ oder vollen Plätzen, zählt nicht zu den 3 Fehlstarts und hebt „angehalten“ nicht auf (Q36).
+- **Fehlerfarbe Rot statt Amber** (Q34) für „angehalten“, „Vorbereitung gescheitert“ und „Check rot“; Amber bleibt *braucht dich*.
 
-- **Einstellungen erst mit „Übernehmen“.** Bisher galten sie sofort; dann startete ein Pfeiltastendruck auf „Gleichzeitig“ sofort weitere Sessions.
-- **„n in Ready“ statt „n bereit“** auf Knopf und Untertitel (ändert den Wortlaut aus Q20). „bereit“ hieße im Englischen „ready“ und kollidiert dort mit dem Status *ready* (frei).
-- **Hängengeblieben mit Ursache und Ausgabe.** Die Ursache steht als Wort, die Ausgabe ist aufklappbar. Das Ergebnis „Vorbereitung gescheitert“ bzw. „Start gescheitert“ kommt zu den Wörtern aus Q21.
-- **„Erneut starten“ zählt nicht zu den 3 Fehlstarts** (Q14) und hebt „angehalten“ nicht auf.
-- **Fehlerfarbe Rot statt Amber** für „angehalten“, „Vorbereitung gescheitert“ und „Check rot“; Amber bleibt *braucht dich*.
-
-## Offen (Spec)
-
-- **Auslöserspalte „Build“:** Sie ist zugleich die Zielspalte. Dann würde Q24 Tickets mit rotem Check (Q7) und hängengebliebene (Q13) von selbst neu starten.
-- **„Erneut starten“** bei „aus“, „angehalten“ oder vollen Plätzen: Startet es sofort, wie heute im Clickdummy, oder reiht es sich vorne ein?
-- **Aufgeben eines hängengebliebenen Tickets:** Ein zweiter Ausweg neben „Erneut starten“ fehlt, etwa Worktree aufräumen oder das Ticket zurück nach Ready ohne Worktree.
+- **Auslöserspalte nie die Zielspalte** (Q35): In diesem Repo bleibt nur „Ready“.
+- **Aufgeben** eines hängengebliebenen Tickets im Reiter „Worktrees“, kein Knopf im Dialog (Q37).
 
 ## Nur angedeutet
 
