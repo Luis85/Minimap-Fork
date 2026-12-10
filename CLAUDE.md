@@ -8,7 +8,7 @@ After implementing a ticket (also via `/implement`), tick the met acceptance cri
 
 ### Handoff to the Autopilot
 
-When a grilling or clickdummy session ends, ask the user how to go on and recommend the `ready-for-orchestrator` skill: it records the session, checks the area's tickets for unattended work and hands the ready ones to the Autopilot.
+When a grilling or clickdummy session ends, ask the user how to go on: `implement-feature` builds all of the area's tickets now, as orchestrator with subagents; `ready-for-orchestrator` records the session, checks the tickets for unattended work and hands the ready ones to the Autopilot.
 
 ### Triage labels
 
