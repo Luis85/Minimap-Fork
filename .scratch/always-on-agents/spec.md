@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Entwurf vom 2026-12-10, vor dem Grilling. Was unter „Festgelegt“ steht, hat der Nutzer so vorgegeben; alles andere ist offen.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -50,42 +50,43 @@ Stand: Entwurf vom 2026-12-10, vor dem Grilling. Was unter „Festgelegt“ steh
 - **Verlauf** (Q21): lokales Protokoll der Läufe (Ticket, Session, Worktree, Start, Ende, Ergebnis als Wort: *in Prüfung*, *Check rot*, *braucht dich*, *hängengeblieben*); der Dialog zeigt die letzten Einträge.
 - **Abgrenzung zu Dreaming** (Q22): Dieser Bereich liefert Läufe (Protokoll, Sessions, Ergebnisse im Review). Was daraus wird, auch ob Dreaming den Wächter mit Zeitplan nutzt, entscheidet `dreaming-and-agentic-improvement`. Hier kein Zeitplan, keine Ruhezeiten.
 - **Abhängigkeiten** (Q23): Die Umsetzung hängt an `worktree-management/04`, `06`, `07` und `12`.
+- **Zurück nach „Bereit“** (Q24, verfeinert Q12): Beansprucht ist ein Ticket, das einen Worktree hat und nicht in der Auslöserspalte steht. Steht es mit Worktree wieder in der Auslöserspalte und lebt dort keine Session, startet der Wächter eine neue Session im selben Worktree. Zurück nach „Bauen“ (etwa aus dem Review) startet nichts.
+- **Bugs** (Q25): zwei neue Einstiege für Vorlagen: `auto-ticket` (Typ `task`) mit der eingebauten Vorlage „Automatisch umsetzen“ und `auto-bug-ticket` (Typ `bug`) mit „Bug automatisch beheben“, die den Bug zuerst nachstellt und einen roten Test schreibt.
+- **Vorlage im Dialog** (Q26): je Einstieg eine Auswahl, vorgewählt die Standardvorlage nach den heutigen Regeln. Bearbeitet werden Vorlagen weiter unter „Workflow konfigurieren › Vorlagen“.
+- **Ein Wächter je Ordner** (Q27): auch wenn der Ordner in mehreren Fenstern offen ist; er lebt, solange eines davon offen ist.
+- **Keine Zeitgrenze** (Q28): weder je Lauf noch je Tag; die Gleichzeitigkeit ist die einzige Bremse. Keine Kostengrenzen.
+- **Begriffe** (Q29): im Glossar **Autopilot**, **Wächter**, **Orchestrator**, **Auslöserspalte**, **Hängengeblieben**; die Einstiege `auto-ticket` und `auto-bug-ticket` in `docs/agents/issue-tracker.md`.
+- **Schnitt** (Q30): zuerst ein Clickdummy für Knopf und Dialog, dann die Umsetzungstickets; Tray-Betrieb als späteres Ticket.
+
+## Dialog „Autopilot“
+
+Ergibt sich aus den Entscheidungen; der Clickdummy prüft die Anordnung.
+
+- Ein/Aus und Zustand als Wort.
+- Auslöserspalte (ab Werk „Bereit“), Features oder Epics (ab Werk alle), Gleichzeitigkeit (1–4).
+- Vorlage je Einstieg (`auto-ticket`, `auto-bug-ticket`), Modell, Effort, Berechtigungsmodus (ab Werk „Automatisch“).
+- Laufende, wartende und hängengebliebene Tickets, bei hängengebliebenen „Erneut starten“.
+- Die letzten Läufe aus dem Verlauf.
 
 ## Aus dem Konzept
 
-Übernehmen (Kandidaten, im Grilling zu bestätigen):
+Übernommen:
 
 - **Ein Weckvorgang ist begrenzt:** holen, Kontext aufbauen, arbeiten, Stand festhalten, zurückgeben. Wer nichts zu tun hat, ruft kein Modell auf („No inference runs solely to check the queue“): Der Wächter liest Dateien, nicht Claude.
-- **Beanspruchen statt doppelt starten:** Ein abgeholtes Ticket ist sichtbar beansprucht, ein zweiter Wächter oder Neustart startet es nicht noch einmal. Im Konzept per Lease mit Ablauf; in Minimap naheliegend über `**Status:** claimed` und `stage`.
-- **Gleichzeitigkeit:** Ab Werk eine Umsetzung zur Zeit, einstellbar.
+- **Beanspruchen statt doppelt starten:** Ein abgeholtes Ticket ist sichtbar beansprucht, ein zweiter Wächter oder Neustart startet es nicht noch einmal. Im Konzept per Lease mit Ablauf; in Minimap über den Worktree des Tickets (Q12, Q24).
+- **Gleichzeitigkeit:** Ab Werk eine Umsetzung zur Zeit, einstellbar (Q8).
 - **Fragen statt raten:** Braucht der Orchestrator eine Entscheidung, hält er an und fragt (Konzept: `ask_owner`, Entscheidungskarte). In Minimap ist das der Status *braucht dich* der Session und, später, die `message-inbox`.
-- **Grenzen je Lauf:** Zeit, Versuche, Wiederholungen bei Fehlern (Konzept: 3 Versuche, 10 Minuten, 12 Läufe je Tag).
-- **Pause und Abbrechen:** Pausieren stoppt neue Abholungen, laufende Arbeit bleibt.
-- **Wiederaufnahme nach Neustart:** beanspruchte, aber verwaiste Tickets werden erkannt, nicht stillschweigend neu gestartet.
+- **Grenzen nur für Fehlstarts:** nach 3 gescheiterten Starts hält der Wächter an (Q14). Zeit- und Tagesgrenzen des Konzepts (10 Minuten, 12 Läufe je Tag) sind weggelassen (Q28).
+- **Pause:** Ausschalten stoppt neue Abholungen, laufende Arbeit bleibt (Q20).
+- **Wiederaufnahme nach Neustart:** beanspruchte, aber verwaiste Tickets werden erkannt, nicht stillschweigend neu gestartet (Q13).
 - **Lernspur getrennt:** Abgeschlossene Läufe liefern Material für Dreaming; Dreaming löst sich nicht selbst aus.
 
-Weglassen (Kandidaten):
+Weggelassen:
 
 - Docker-Host, Rust-Controller, SQLite-Warteschlange, signierte Ereignisse von außen, Obsidian-Vault: Minimap ist die App, die Tickets unter `.scratch/` sind die Warteschlange („Files are the truth“).
 - Codex und Ollama: Minimap startet nur `claude`.
 - Kostenbuch je Modellaufruf, OpenTelemetry-Empfänger, Budgets: `kosten` zeigt Summen je Ticket und sieht keine Budgets vor.
 - Freigabe einzelner Schreibvorgänge mit Diff: Der Orchestrator arbeitet im Worktree auf eigenem Branch; zusammenführen tut weiter der Nutzer.
-
-## Offene Fragen (für das Grilling)
-
-1. **Auslöser genau:** Welche Spalte oder welcher Status, und wo wird das eingestellt? Welche Tickets sind ausgenommen (`Blocked by` offen, Typ `bug`, `research`, `grilling`, `prototype`, `review`, Status `needs-info`)? Nur bestimmte Features oder Epics?
-2. **Beanspruchen:** Wohin schreibt der Wächter den Anspruch (Hauptordner oder Worktree), damit kein Ticket zweimal startet und der Merge keinen Konflikt bringt (`worktree-management` Q10)?
-3. **Wächter:** Lebt er nur, solange Minimap läuft, oder auch ohne geöffnetes Fenster (Sessions laufen weiter, wenn das Fenster zu ist)? Wie verhält er sich nach einem Neustart?
-4. **Orchestrator:** Eine Vorlage, die `implement-ticket` aufruft, oder ein eigener Ablauf? `implement-ticket` fragt nach Basis-Branch und Ziel des Ergebnisses und grillt offene Punkte. Was gilt, wenn niemand da ist?
-5. **Form der Session:** interaktive Session im eingebetteten Terminal oder Hintergrund-Session (`claude --bg`)? Welcher Berechtigungsmodus? Woran erkennt man eine automatisch gestartete Session (Herkunft, Gestartet aus)?
-6. **Ende eines Laufs:** in der Prüfspalte (`verify`), Worktree bleibt, kein Merge, kein Aufräumen? Was passiert bei rotem `npm run check`?
-7. **Fragen und Fehler:** Session steht auf *braucht dich*: wartet der Wächter, startet er das nächste Ticket, oder gibt er das Ticket zurück? Wie erfährt der Nutzer davon, ohne dass es aufdringlich wird?
-8. **Grenzen:** Wie viele Umsetzungen gleichzeitig (der Rechner hat 7 GB, nie zwei `npm run check` nebeneinander)? Zeit- oder Mengengrenzen je Tag? Ruhezeiten?
-9. **Konfiguration:** lokal je Rechner oder in `workflow.json` fürs Team? Ein eingecheckter Schalter würde den Wächter bei allen einschalten.
-10. **Der Dialog:** Was steht darin (an/aus, Spalte, Features, Gleichzeitigkeit, Vorlage, Modell, Effort, Berechtigungsmodus), und wie zeigt der Knopf den Zustand als Wort (etwa „Wächter läuft · 1 Ticket“)?
-11. **Reihenfolge:** Welches Ticket zuerst: Nummer, Feature, Epic, Alter, Priorität?
-12. **Abgrenzung zu Dreaming:** Was liefert ein Lauf an Dreaming (Transkript, Ergebnis, Korrekturen im Review)? Ist der Wächter derselbe Mechanismus, der nachts Dreaming startet?
-13. **Abhängigkeiten:** Braucht dieser Bereich `worktree-management` 04, 06, 07 und 12 zuerst?
 
 ## Tickets
 
