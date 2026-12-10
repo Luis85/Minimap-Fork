@@ -86,7 +86,13 @@ const allowed: { file: string; text: string; why: string }[] = [
   // Die Vorlagen des Autopiloten (always-on-agents/05) gehen ebenso an `claude`.
   ...[
     'Du arbeitest ohne mich',
-    'Setze Subagents ein',
+    'Prüfe vor dem parallelen Bauen',
+    '1. Lesen und planen',
+    '2. Bauen',
+    '3. Prüfen',
+    '4. Review',
+    '5. Verbessern',
+    '6. Abschließen',
     'Ist eine Prüfung am Ende rot',
     'Berichte über Ergebnis',
     'Behebe den Bug in'

@@ -280,6 +280,55 @@ describe('Vorlagen des Autopiloten', () => {
     }
   })
 
+  it('prüft zuerst die Ressourcen, dann in fester Folge: planen, bauen mit schnellen Prüfungen, volle Prüfungen, Review, verbessern, erneut prüfen', () => {
+    const markers = {
+      de: [
+        'freien Speicher und Kerne des Rechners und was andere Sessions schon laufen lassen',
+        'nimm weniger Subagents und führe die schweren Prüfungen nacheinander aus',
+        'Teile die Arbeit in unabhängige Teile',
+        'Subagents parallel',
+        'Prüfe dabei nur schnell: Typecheck, Lint und die Tests der berührten Dateien',
+        'nie die vollen Prüfungen, E2E oder Coverage',
+        'einmal die vollen Prüfungen aus, die CLAUDE.md nennt',
+        'frische Reviewer-Subagents parallel',
+        'gegen die Abnahmekriterien',
+        'gegen die Standards des Projekts',
+        'Behebe die schweren',
+        'entferne Doppeltes und toten Code',
+        'Design oder Clickdummy',
+        'die vollen Prüfungen erneut aus',
+        'am Ende rot'
+      ],
+      en: [
+        'free memory and cores and what other sessions already run',
+        'use fewer subagents and run the heavy checks one after another',
+        'Cut the work into independent parts',
+        'subagents work in parallel',
+        'run only the fast checks: typecheck, lint and the tests of the touched files',
+        'never the full checks, E2E or coverage',
+        'run the full checks that CLAUDE.md names, once',
+        'fresh reviewer subagents review in parallel',
+        'against the acceptance criteria',
+        'against the project standards',
+        'Fix the severe ones',
+        'remove duplication and dead code',
+        'design or clickdummy',
+        'run the full checks again',
+        'red at the end'
+      ]
+    }
+    for (const language of languages) {
+      for (const id of autoIds) {
+        const prompt = byId(builtinTemplates(language, config), id).prompt
+        const places = markers[language].map((marker) => prompt.indexOf(marker))
+        expect(places.every((place) => place >= 0)).toBe(true)
+        expect(places).toEqual([...places].sort((a, b) => a - b))
+        // Der Auftrag steht vor den Schritten; Schritt 6 verweist auf sein Ende (Abhaken, Prüfspalte).
+        expect(prompt.indexOf(language === 'de' ? '{{auftrag}}' : '{{task}}')).toBeLessThan(places[0]!)
+      }
+    }
+  })
+
   it('lässt bei rotem Check das Ticket stehen und schreibt die Ausgabe unter Comments, nach dem Auftrag', () => {
     for (const id of autoIds) {
       const de = byId(builtinTemplates('de', config), id).prompt

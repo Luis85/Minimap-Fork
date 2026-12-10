@@ -172,16 +172,18 @@ const free: Record<Language, Record<FreeId, Words>> = {
   }
 }
 
-/** Die Absätze, die beide Vorlagen des Autopiloten teilen, je Sprache. */
+/**
+ * Die Teile, die beide Vorlagen des Autopiloten teilen, je Sprache. Der
+ * Auftrag steht vorn (`{{auftrag}}`: umsetzen oder, beim Bug, nachstellen,
+ * roter Test, beheben; Q25), danach der Weg in sechs Schritten.
+ */
 interface AutoParts {
-  /** Erste Zeilen bis zu den Fragen: was zu lesen ist. */
-  read: string
-  /** Feste Antworten statt Rückfragen (spec.md, Q5 und Q6). */
-  unattended: string
-  /** Subagents und die Prüfungen des Projekts. */
-  work: string
   /** Referenzen und Auftrag nach Phase und Typ, mit Abhaken und dem Weg in die Prüfspalte. */
   task: string
+  /** Feste Antworten statt Rückfragen (spec.md, Q5 und Q6). */
+  unattended: string
+  /** Die Schritte: planen, bauen mit schnellen Prüfungen, volle Prüfungen, Review, verbessern, abschließen. */
+  steps: string[]
   /** Roter Check: Das Ticket bleibt, die Ausgabe kommt unter „Comments“ (Q7). Gilt vor dem Ende aus `{{auftrag}}`. */
   red: string
   report: string
@@ -189,20 +191,40 @@ interface AutoParts {
 
 const autoParts: Record<Language, AutoParts> = {
   de: {
-    read: 'Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.',
+    task: '{{referenzen}}{{auftrag}}',
     unattended:
       'Du arbeitest ohne mich: Der Autopilot hat dich in einem eigenen Worktree gestartet, den Minimap schon angelegt hat. Arbeite im aktuellen Ordner, lege keinen weiteren Worktree an und wechsle nicht den Branch. Statt zu fragen, gilt: Basis ist der aktuelle HEAD, das Ergebnis bleibt auf diesem Branch, kein Merge, kein Push. Frag nur bei echter Unklarheit.',
-    work: 'Setze Subagents ein, wo es hilft. Führe am Ende die Prüfungen aus, die CLAUDE.md nennt.',
-    task: '{{referenzen}}{{auftrag}}',
+    steps: [
+      'Prüfe vor dem parallelen Bauen und vor den vollen Prüfungen freien Speicher und Kerne des Rechners und was andere Sessions schon laufen lassen, und lass nur so viele Subagents und schwere Läufe nebeneinander laufen, wie sie erlauben; ist es knapp, nimm weniger Subagents und führe die schweren Prüfungen nacheinander aus.',
+      '',
+      'Arbeite in dieser Folge:',
+      '',
+      '1. Lesen und planen: Lies CLAUDE.md, docs/agents/issue-tracker.md, GLOSSARY.md (falls es sie gibt), das Ticket und {{spezifikation}}. Teile die Arbeit in unabhängige Teile.',
+      '2. Bauen: Lass Subagents parallel an Teilen arbeiten, die verschiedene Dateien berühren, test-first. Prüfe dabei nur schnell: Typecheck, Lint und die Tests der berührten Dateien; nie die vollen Prüfungen, E2E oder Coverage.',
+      '3. Prüfen: Führe danach einmal die vollen Prüfungen aus, die CLAUDE.md nennt, und behebe, was rot ist.',
+      '4. Review: Lass frische Reviewer-Subagents parallel prüfen, einen gegen die Abnahmekriterien, einen gegen die Standards des Projekts, mit Befunden nach Schwere. Behebe die schweren.',
+      '5. Verbessern: Vereinfache, entferne Doppeltes und toten Code. Bei Oberfläche vergleiche mit dem Design oder Clickdummy, den Ticket oder Spezifikation nennen.',
+      '6. Abschließen: Führe die vollen Prüfungen erneut aus. Sind sie grün, schließe ab, wie der Auftrag oben sagt.'
+    ],
     red: 'Ist eine Prüfung am Ende rot, stelle das Ticket nicht weiter: Lass stage, wie es ist, und schreib die Ausgabe der Prüfung unter „Comments“ ins Ticket.',
     report: 'Berichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.'
   },
   en: {
-    read: 'Read CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.',
+    task: '{{references}}{{task}}',
     unattended:
       'You are working without me: the Autopilot started you in a worktree of your own that Minimap already created. Work in the current folder; do not create another worktree and do not switch branches. Instead of asking, these answers apply: the base is the current HEAD, the result stays on this branch, no merge, no push. Ask only on real ambiguity.',
-    work: 'Use subagents where it helps. At the end, run the checks that CLAUDE.md names.',
-    task: '{{references}}{{task}}',
+    steps: [
+      "Before building in parallel and before the full checks, check the machine's free memory and cores and what other sessions already run, and run only as many subagents and heavy runs side by side as they allow; when resources are short, use fewer subagents and run the heavy checks one after another.",
+      '',
+      'Work in this order:',
+      '',
+      '1. Read and plan: read CLAUDE.md, docs/agents/issue-tracker.md, GLOSSARY.md (if it exists), the ticket and {{spec}}. Cut the work into independent parts.',
+      '2. Build: let subagents work in parallel on parts that touch different files, test-first. Meanwhile run only the fast checks: typecheck, lint and the tests of the touched files; never the full checks, E2E or coverage.',
+      '3. Check: then run the full checks that CLAUDE.md names, once, and fix what is red.',
+      '4. Review: let fresh reviewer subagents review in parallel, one against the acceptance criteria, one against the project standards, with findings ranked by severity. Fix the severe ones.',
+      '5. Improve: simplify, remove duplication and dead code. For UI, compare with the design or clickdummy that the ticket or spec names.',
+      '6. Finish: run the full checks again. If they are green, finish as the task above says.'
+    ],
     red: 'If a check is red at the end, do not move the ticket on: leave stage as it is and write the output of the check under "Comments" in the ticket.',
     report: 'Report the result, the checks you ran and open decisions. Add deviations under "Comments".'
   }
@@ -210,8 +232,8 @@ const autoParts: Record<Language, AutoParts> = {
 
 /**
  * Die erste Zeile je Vorlage und Sprache: die Datei. Was beim Bug zuerst kommt
- * (nachstellen, roter Test, dann beheben; Q25), sagt schon `{{auftrag}}` für
- * den Typ `bug` (`prompt.ts`), ebenso das Umsetzen beim Typ `task`.
+ * (nachstellen, roter Test, dann beheben; Q25), sagt der Auftrag darunter
+ * (`{{auftrag}}` für den Typ `bug`, `prompt.ts`), ebenso das Umsetzen beim Typ `task`.
  */
 const autoOpenings: Record<Language, Record<AutoId, string>> = {
   de: {
@@ -230,10 +252,9 @@ function autoWords(language: Language, id: AutoId): Words {
   return {
     prompt: [
       autoOpenings[language][id],
-      parts.read,
-      parts.unattended,
-      parts.work,
       parts.task,
+      parts.unattended,
+      parts.steps.join('\n'),
       parts.red,
       parts.report
     ].join('\n\n')
