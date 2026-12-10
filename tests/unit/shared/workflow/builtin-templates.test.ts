@@ -291,13 +291,15 @@ describe('Vorlagen des Autopiloten', () => {
     }
   })
 
-  it('der Bug wird zuerst mit einem roten Test nachgestellt, dann behoben', () => {
-    const de = byId(builtinTemplates('de', config), 'bug-automatisch-beheben').prompt
+  it('der Bug wird zuerst mit einem roten Test nachgestellt, dann behoben: gefüllt, über {{auftrag}} (Q25)', () => {
+    const de = filled('de', 'bug-automatisch-beheben', 'bug')
     expect(de.indexOf('scheitert')).toBeGreaterThan(-1)
     expect(de.indexOf('scheitert')).toBeLessThan(de.indexOf('Behebe dann'))
-    const en = byId(builtinTemplates('en', config), 'bug-automatisch-beheben').prompt
+    const en = filled('en', 'bug-automatisch-beheben', 'bug')
     expect(en.indexOf('fails')).toBeGreaterThan(-1)
     expect(en.indexOf('fails')).toBeLessThan(en.indexOf('Then fix'))
+    // Der Text der Vorlage sagt es nicht ein zweites Mal.
+    expect(byId(builtinTemplates('de', config), 'bug-automatisch-beheben').prompt).not.toContain('scheitert')
   })
 })
 

@@ -89,8 +89,7 @@ const allowed: { file: string; text: string; why: string }[] = [
     'Setze Subagents ein',
     'Ist eine Prüfung am Ende rot',
     'Berichte über Ergebnis',
-    'Behebe den Bug in',
-    'Stelle den Fehler zuerst nach'
+    'Behebe den Bug in'
   ].map((text) => ({
     file: '**/builtin-templates.ts',
     text,

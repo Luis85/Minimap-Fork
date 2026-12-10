@@ -208,32 +208,35 @@ const autoParts: Record<Language, AutoParts> = {
   }
 }
 
-/** Der Anfang je Vorlage und Sprache; beim Bug zuerst der rote Test (Q25). */
-const autoOpenings: Record<Language, Record<AutoId, { head: string; steps: string }>> = {
+/**
+ * Die erste Zeile je Vorlage und Sprache: die Datei. Was beim Bug zuerst kommt
+ * (nachstellen, roter Test, dann beheben; Q25), sagt schon `{{auftrag}}` für
+ * den Typ `bug` (`prompt.ts`), ebenso das Umsetzen beim Typ `task`.
+ */
+const autoOpenings: Record<Language, Record<AutoId, string>> = {
   de: {
-    'automatisch-umsetzen': { head: 'Setze {{datei}} test-first um.', steps: '' },
-    'bug-automatisch-beheben': {
-      head: 'Behebe den Bug in {{datei}}.',
-      steps:
-        'Stelle den Fehler zuerst nach und schreibe einen Test, der an ihm scheitert; sieh ihn rot, bevor du etwas änderst. Behebe dann die Ursache. '
-    }
+    'automatisch-umsetzen': 'Setze {{datei}} test-first um.',
+    'bug-automatisch-beheben': 'Behebe den Bug in {{datei}}.'
   },
   en: {
-    'automatisch-umsetzen': { head: 'Implement {{file}} test-first.', steps: '' },
-    'bug-automatisch-beheben': {
-      head: 'Fix the bug in {{file}}.',
-      steps:
-        'First reproduce the bug and write a test that fails because of it; see it red before you change anything. Then fix the cause. '
-    }
+    'automatisch-umsetzen': 'Implement {{file}} test-first.',
+    'bug-automatisch-beheben': 'Fix the bug in {{file}}.'
   }
 }
 
 /** Der Text einer Vorlage des Autopiloten. `{{auftrag}}` bringt Abhaken und den Weg in die Prüfspalte mit (`prompt.ts`). */
 function autoWords(language: Language, id: AutoId): Words {
   const parts = autoParts[language]
-  const { head, steps } = autoOpenings[language][id]
   return {
-    prompt: [head, parts.read, parts.unattended, steps + parts.work, parts.task, parts.red, parts.report].join('\n\n')
+    prompt: [
+      autoOpenings[language][id],
+      parts.read,
+      parts.unattended,
+      parts.work,
+      parts.task,
+      parts.red,
+      parts.report
+    ].join('\n\n')
   }
 }
 
