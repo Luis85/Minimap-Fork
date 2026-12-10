@@ -83,6 +83,19 @@ const allowed: { file: string; text: string; why: string }[] = [
     text,
     why: 'Text für claude: Startvorlage, deutsche Fassung'
   })),
+  // Die Vorlagen des Autopiloten (always-on-agents/05) gehen ebenso an `claude`.
+  ...[
+    'Du arbeitest ohne mich',
+    'Setze Subagents ein',
+    'Ist eine Prüfung am Ende rot',
+    'Berichte über Ergebnis',
+    'Behebe den Bug in',
+    'Stelle den Fehler zuerst nach'
+  ].map((text) => ({
+    file: '**/builtin-templates.ts',
+    text,
+    why: 'Text für claude: Vorlage des Autopiloten, deutsche Fassung'
+  })),
   // Das erste Ticket eines neuen Features steht in seiner Datei, deutsch oder englisch.
   ...['Ziel, Nutzer, Umfang', 'Die Spezifikation beschreibt', 'Offene Fragen sind', 'Die ersten Tickets sind'].map(
     (text) => ({
