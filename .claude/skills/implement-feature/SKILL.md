@@ -1,60 +1,84 @@
 ---
 name: implement-feature
-description: Builds every ticket of a designed feature in one run, ticket by ticket in dependency order, as orchestrator with subagents on a fitting model, up to the review column. Use when the user approves a clickdummy or grilling and wants the whole feature built now ("Feature komplett umsetzen", "alle Tickets umsetzen").
+description: Builds every ticket of a designed feature in one run, as orchestrator with parallel subagents in waves, then verifies, reviews and polishes the whole up to the review column. Use when the user approves a clickdummy or grilling and wants the whole feature built now ("Feature komplett umsetzen", "alle Tickets umsetzen").
 ---
 
 # Build a whole feature after its design is approved
 
-You are the **orchestrator** for a whole area: you plan, brief, verify and talk to the user; subagents read and write code. Each ticket runs through `implement-ticket` (`.claude/skills/implement-ticket/SKILL.md`); this skill adds the order, one shared worktree, the model per role and what happens when a ticket fails. The user approves once at the start and then gets a finished branch, so work through to the end and ask only for real decisions.
+You are the **orchestrator** for a whole area: you plan, brief, merge, verify and talk to the user; subagents read and write code. The run has two halves. **Build** goes in **waves**: every ticket whose blockers are built goes into the same wave, each with its own writer in its own worktree, checked only with cheap, local checks. **Finish** happens once, on the integrated branch: the expensive test runs, a broad review, fixes, then an improvement and polish pass. The user approves once at the start and then gets a finished branch, so work through to the end and ask only for real decisions.
 
-## 1. Plan
+`implement-ticket` (`.claude/skills/implement-ticket/SKILL.md`) is the per-ticket reference for briefs and reports; this skill replaces its order, worktrees and test timing.
 
-Read `CLAUDE.md`, the area's `spec.md`, `GLOSSARY.md` and every ticket under `.scratch/<area>/issues/`. The build set is every open ticket of type `task` or `bug` that is not `needs-triage`, `needs-info` or `wontfix`; prototypes and research stay out. Order it so each ticket comes after its `**Blocked by:**` tickets, then by number. A blocker in another area that is not `resolved` and not in this run parks its ticket and everything that depends on it.
+## 1. Plan the waves
 
-Done when: you have a table of build order, ticket, blockers inside the run, parked tickets with their outside blocker, and each ticket passes the gate of `implement-ticket` step 1 (decisions numbered, criteria checkable). Gaps go to the user as one grilling round before anything is built.
+Read `CLAUDE.md`, `docs/architecture.md`, the area's `spec.md`, `GLOSSARY.md` and every ticket under `.scratch/<area>/issues/`. The build set is every open ticket of type `task` or `bug` that is not `needs-triage`, `needs-info` or `wontfix`; prototypes and research stay out. A blocker in another area that is not `resolved` and not in this run parks its ticket and everything that depends on it.
+
+Cut the set into waves: wave 1 holds the tickets with no blocker inside the run, wave n the tickets whose blockers all sit in earlier waves. Then look at **overlap**: two tickets of one wave that rewrite the same store, component or contract file conflict on merge; move the smaller one to the next wave, or give both writers the rule "add functions there, rework nothing". At most **3 writers** run at once (the machine has 7 GB); a wider wave runs in batches.
+
+Done when: you have a table of wave, ticket, blockers, files it will touch (from a quick read), writer model, and parked tickets with their outside blocker, and each ticket passes the gate of `implement-ticket` step 1 (decisions numbered, criteria checkable). Gaps go to the user as one grilling round before anything is built.
 
 ## 2. Agree once
 
 Show the table and ask with `AskUserQuestion`, a recommendation first:
 
-- **Base and destination:** one branch `feature/<area>` in one worktree for the whole run, from the branch the design work lives on; the result stays there for the user to merge (recommended), or merge into the PR branch at the end.
+- **Base and destination:** a branch `feature/<area>` in `.claude/worktrees/<area>`, from the branch the design work lives on; the result stays there for the user to merge (recommended), or is merged into the PR branch at the end.
 - **Scope:** all tickets of the table (recommended) or a subset.
 
-These answers stand for every ticket of the run; `implement-ticket` step 2 asks nothing more.
+Done when: the user has answered both; these answers stand for the whole run.
 
-Done when: the user has answered both.
+## 3. Feature worktree and baseline
 
-## 3. Worktree and baseline
+Create the feature worktree (`git worktree add -b feature/<area> .claude/worktrees/<area> <base>`), merge in the design branch if the tickets live only there, run `npm install`, then `npm run check` once in the background as the baseline. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
 
-Create the worktree (`git worktree add -b feature/<area> .claude/worktrees/<area> <base>`), merge in the design branch if the tickets live only there, run `npm install`, then `npm run check` once in the background as the baseline.
+Done when: the baseline result is recorded, including any failure that is not this run's, and every wave-1 ticket has its survey.
 
-Done when: the baseline result is known and recorded, including any failure that is not this run's.
+## 4. Build in waves
 
-## 4. Build ticket by ticket
+For each wave:
 
-For each ticket in order, follow `implement-ticket` steps 3 to 7 in this worktree. One ticket at a time: the next starts once the previous sits in the review column with a green check, because parallel writers collide in shared stores and the machine runs one `npm run check` at a time. Inside this run, a ticket in the review column counts as built for the tickets that depend on it; say so in their comments.
+1. **Worktrees:** one per ticket from the current head of `feature/<area>`: `git worktree add -b feature/<area>-<NN> .claude/worktrees/<area>-<NN> feature/<area>`. Link `node_modules` from the feature worktree instead of installing (`mklink /J` on Windows, `ln -s` elsewhere) unless the ticket changes `package.json`.
+2. **Writers in parallel**, one per ticket, briefed as in `implement-ticket` step 5, with these changes: its own worktree only; red first, then the code; checks are `npm run check:fast` and the unit tests of the touched files (`npx vitest run <files>`), never `npm run check`, E2E or coverage; small German commits `<area>/<NN>: …` with the attribution line; report files, design choices, tests, results, deviations. Writer model: `opus`; `sonnet` for a ticket that only changes text, docs, catalog entries or one small file.
+3. **Merge** each finished branch into `feature/<area>`, smallest ticket first. A conflict goes back to the writer of the later branch (`SendMessage`) to rebase and resolve in its worktree. After the wave, run `npm run check:fast` on the feature branch; a red result goes to the writer whose ticket caused it.
+4. **Record:** set `stage` to the build column, add under `## Comments` the commits and "gebaut in Welle n, Prüfung am Ende". Remove the wave's worktrees and branches once merged. Start the surveys for the next wave while you merge this one.
 
-Model per role:
+Inside the run, a merged ticket counts as built for the tickets that depend on it. A ticket that stays red after two fix rounds is parked with its reason, and everything depending on it with it; the rest goes on. A real product decision that comes up mid-run goes to the user as one question while independent tickets keep going.
 
-| Role | Model |
-|---|---|
-| Survey (`Explore`), lookups | `sonnet` |
-| Writer | `opus`; `sonnet` for a ticket that only changes text, docs, catalog entries or one small file |
-| Reviewer | `opus`, fresh per ticket, never the writer |
-| Fix round | the same writer via `SendMessage` |
+State lives in the tickets (`stage`, `## Comments`), the branches and the commits; after a context reset, re-read them and continue with the first wave not yet merged.
 
-A ticket that is still red or has an open P0/P1 after two fix rounds stays in the build column with the failure under `## Comments`; park everything that depends on it and go on with the rest. A real product decision that comes up mid-run goes to the user as one question, while independent tickets keep going.
-
-State lives in the tickets (`stage`, `## Comments`) and the commits; after a context reset, re-read them and continue with the first ticket not yet in the review column.
-
-Done when: every ticket of the table is in the review column or parked with its reason.
+Done when: every ticket is merged into `feature/<area>` or parked with its reason, and `npm run check:fast` is green on the feature branch.
 
 ## 5. Verify the whole
 
-Run `npm run check`, `npm run quality:change -- --base <branch start>` and the full fake E2E stage (`npm run build:e2e`, then `node tests/e2e/run.mjs --stage=fake`) once more on the final branch, because tickets can break each other. Fix what this run caused with the writer of the ticket it belongs to.
+Now the expensive runs, once, on the integrated branch, one after another: `npm run check` (with coverage), `npm run quality:change -- --base <branch start>`, then `npm run build:e2e` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`). Attribute every failure: it belongs to the run unless it also fails on the baseline, or the full stage passes on rerun (a flake, noted). Send each failure to a fixer (`opus`, a fresh agent briefed with the failure, the ticket and the commits, or the original writer if it still has context), one at a time on the feature branch.
 
-Done when: the final results match the baseline or are better, and every difference is explained.
+Done when: check and E2E are green or match the baseline with every difference explained, and `quality:change` adds no finding.
 
-## 6. Report
+## 6. Review the whole
 
-One table: ticket, result (review column or parked, with reason), commits, model used for the writer. Then the branch and worktree path, the final command results, what to check by hand (screens against the clickdummy, flows no test covers), and the next step: a review session per ticket in the review column, then the merge the user chose in step 2.
+Run fresh, read-only reviewers in parallel (`opus`), each given the tickets, the spec and the commit range, not your conclusions:
+
+- **Spec**: every acceptance criterion of every ticket, met or not, with file:line.
+- **Integration**: what the tickets do together: shared stores, contracts, IPC, a flow that crosses tickets, behaviour that had to stay.
+- **Standards**: `CLAUDE.md` and `docs/architecture.md` (layers, results not exceptions, Valibot at the edges, UI text from the catalogs, German comments and tests).
+
+Each reports findings ranked P0–P2 with file:line and a failure scenario. Fix P0 and P1 one at a time on the feature branch, with `npm run check:fast` after each fix.
+
+Done when: no P0 or P1 is open, and every P2 is fixed or listed for the user.
+
+## 7. Improve and polish
+
+One pass over the whole change:
+
+- **Code:** the `simplify` skill on the range since the branch start: reuse, duplication between tickets, names, dead code.
+- **UI** (when the feature has screens): run the app (`run` skill), screenshot each new screen at 1280 and 1030 px against the area's clickdummy and `DESIGN.md`; fix gaps with the `impeccable` skill (`polish`). The screen follows the clickdummy unless a decision in the spec says otherwise.
+- **Texts:** UI text and docs in the app's tone, nothing explanatory in the UI.
+
+Then run the expensive checks of step 5 once more.
+
+Done when: the pass is committed and `npm run check`, `quality:change` and the fake E2E stage are green again.
+
+## 8. Hand over
+
+Tick the met criteria of each ticket, set `stage` to the review column, keep the status, and add a comment with the final command results, flakes and what to check by hand. Commit. Merge only as the user decided in step 2.
+
+Report one table: ticket, wave, result (review column or parked, with reason), writer model, commits. Then the branch and worktree path, the final command results, the P2 findings left open, what to check by hand (flows no test covers, screens against the clickdummy), and the next step: a review session per ticket, then the merge.
