@@ -6,6 +6,10 @@ Issues live as local markdown files under `.scratch/<area>/`, grouped by product
 
 After implementing a ticket (also via `/implement`), tick the met acceptance criteria and move it to the review column (_Prüfspalte_, see **Spalte** in `GLOSSARY.md`) instead of closing it, as described under "Closing implementation tickets" in that file. A review session or the user closes it after checking. Run `npm run check` before ticking criteria; a failed run goes under `## Comments` with its output (same section).
 
+### Handoff to the Autopilot
+
+When a grilling or clickdummy session ends, ask the user how to go on and recommend the `ready-for-orchestrator` skill: it records the session, checks the area's tickets for unattended work and hands the ready ones to the Autopilot.
+
 ### Triage labels
 
 Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
