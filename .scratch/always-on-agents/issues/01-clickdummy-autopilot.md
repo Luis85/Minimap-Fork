@@ -4,19 +4,19 @@
 
 **Type:** prototype
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [spec.md](../spec.md), Abschnitte „Entscheidungen“ und „Dialog ‚Autopilot‘“.
 
 ## Abnahmekriterien
 
-- [ ] Clickdummy unter `.scratch/always-on-agents/prototype/autopilot/` im echten Stil der App, mit echten Daten dieses Repos.
-- [ ] Knopf vor „Beendet (n)“ mit den Zuständen „Autopilot aus“, „Autopilot · 1 läuft · 4 bereit“ und „Autopilot angehalten“ (Q20).
-- [ ] Dialog mit Ein/Aus, Auslöserspalte, Features oder Epics, Gleichzeitigkeit (1–4), Vorlage je Einstieg (`auto-ticket`, `auto-bug-ticket`), Modell, Effort und Berechtigungsmodus ohne „Alles erlauben“ (Q15, Q16, Q26).
-- [ ] Im Dialog die laufenden, wartenden und hängengebliebenen Tickets, bei hängengebliebenen „Erneut starten“ (Q13), und die letzten Läufe mit Ergebnis als Wort (Q21).
-- [ ] Zustand „angehalten · 3 Starts gescheitert“ (Q14).
-- [ ] Session-Karte und Session-Baum mit dem Zusatz „automatisch“ an der Herkunft (Q17).
-- [ ] Keine erklärenden Hinweissätze oder Tooltips.
+- [x] Clickdummy unter `.scratch/always-on-agents/prototype/autopilot/` im echten Stil der App, mit echten Daten dieses Repos.
+- [x] Knopf vor „Beendet (n)“ mit den Zuständen „Autopilot aus“, „Autopilot · 1 läuft · 4 bereit“ und „Autopilot angehalten“ (Q20).
+- [x] Dialog mit Ein/Aus, Auslöserspalte, Features oder Epics, Gleichzeitigkeit (1–4), Vorlage je Einstieg (`auto-ticket`, `auto-bug-ticket`), Modell, Effort und Berechtigungsmodus ohne „Alles erlauben“ (Q15, Q16, Q26).
+- [x] Im Dialog die laufenden, wartenden und hängengebliebenen Tickets, bei hängengebliebenen „Erneut starten“ (Q13), und die letzten Läufe mit Ergebnis als Wort (Q21).
+- [x] Zustand „angehalten · 3 Starts gescheitert“ (Q14).
+- [x] Session-Karte und Session-Baum mit dem Zusatz „automatisch“ an der Herkunft (Q17).
+- [x] Keine erklärenden Hinweissätze oder Tooltips.
 
 ## Comments
 
@@ -54,3 +54,5 @@ Geprüft:
 Vorschläge und offene Spec-Fragen stehen im README.
 
 **2026-12-10, Entscheidungen des Nutzers nach Runde 2:** alle vier Vorschläge übernommen, dazu Auslöserspalte nie die Zielspalte, „Erneut starten“ sofort und ohne Zählung, Aufgeben im Reiter „Worktrees“ (Spec Q31–Q37).
+
+**2026-12-10, abgenommen:** Der Nutzer hat den Clickdummy nach Runde 2 abgenommen. Entscheidungen in der Spec (Q1–Q37). `npm run check` nicht gelaufen: Geändert sind nur Dateien unter `.scratch/` und `GLOSSARY.md`, kein Code.
