@@ -1,0 +1,205 @@
+/**
+ * Der Verlauf der Läufe (always-on-agents/07, Spec Q21, Q22, Q33, Q36): je
+ * Lauf des Autopiloten Ticket, Session, Worktree, Start, Ende und Ergebnis als
+ * Wort. Gespeichert je Ordner in `userData/autopilot-runs.json`
+ * (`src/main/autopilot/runs-store.ts`), geschrieben vom Wächter
+ * (`src/main/autopilot/watcher.ts`): ein Eintrag bei jedem Start (`startedRun`),
+ * danach das Ergebnis aus dem, was er bei jeder Lesung sieht (`observedRuns`).
+ * Die Struktur für `dreaming-and-agentic-improvement` beschreibt die Spec unter
+ * „Verlauf der Läufe (Schnittstelle)“. Reine Funktionen; Zeit kommt als Parameter.
+ */
+import * as v from 'valibot'
+import { sessionIdSchema, type SessionId } from '../brands'
+import { failureSchema, type FailureKind } from '../failure'
+import type { Session } from '../session'
+import { orUndefined } from '../util/lenient'
+import { columnOf, isReviewColumn, sessionLookup } from '../workflow/board'
+import type { Ticket, WorkflowConfig } from '../workflow/model'
+import { UNATTENDED_START_REASONS, type UnattendedStartReason, type UnattendedStartResult } from './unattended-start'
+import type { AutopilotState } from './watch'
+
+/**
+ * Die Ergebnisse eines Laufs, die Wörter in `status.autopilotRun` der Kataloge:
+ * *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *hängengeblieben*,
+ * *Vorbereitung gescheitert*, *Start gescheitert* (Q21, Q33).
+ */
+export const RUN_RESULTS = [
+  'running',
+  'in-review',
+  'check-red',
+  'needs-you',
+  'stuck',
+  'prepare-failed',
+  'start-failed'
+] as const
+
+export type RunResult = (typeof RUN_RESULTS)[number]
+
+/** Die Ergebnisse eines offenen Laufs, ohne Ende; jedes andere ist endgültig und hat ein Ende. */
+const OPEN_RESULTS: readonly RunResult[] = ['running', 'needs-you']
+
+/** So viele Läufe behält der Verlauf je Ordner, die neuesten. */
+export const MAX_RUNS = 50
+
+/**
+ * Ein Lauf. Zeiten in ms seit 1970. `end` fehlt, solange der Lauf offen ist
+ * (*läuft*, *braucht dich*). Bei einem gescheiterten Start: `reason` (der Grund
+ * des Starts, genauer als das Wort), `output` (die Ausgabe des gescheiterten
+ * Schritts, schon gekürzt), `failure` und `launched` wie beim Start. `manual`:
+ * über „Erneut starten“ (Q36).
+ */
+export interface AutopilotRun {
+  /** Der Pfad des Tickets, relativ zur Umgebung. */
+  ticket: string
+  /** Der Titel, sobald der Wächter das Ticket im Board sieht. */
+  title?: string | undefined
+  sessionId?: SessionId | undefined
+  worktree?: string | undefined
+  start: number
+  end?: number | undefined
+  result: RunResult
+  reason?: UnattendedStartReason | undefined
+  output?: string | undefined
+  failure?: FailureKind | undefined
+  launched?: true | undefined
+  manual?: true | undefined
+}
+
+/** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe (die zeigt „Hängengeblieben“). */
+export type AutopilotRunView = Omit<AutopilotRun, 'output'>
+
+/** Der Stand des Wächters mit den Läufen des Ordners, wie `autopilot.state` und `autopilot.changed` ihn liefern. */
+export type AutopilotView = AutopilotState & { runs: AutopilotRunView[] }
+
+const storedRun = v.object({
+  ticket: v.pipe(v.string(), v.nonEmpty()),
+  title: orUndefined(v.string()),
+  sessionId: orUndefined(sessionIdSchema),
+  worktree: orUndefined(v.string()),
+  start: v.number(),
+  end: orUndefined(v.number()),
+  result: v.picklist(RUN_RESULTS),
+  reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
+  output: orUndefined(v.string()),
+  failure: orUndefined(failureSchema.entries.kind),
+  launched: orUndefined(v.literal(true)),
+  manual: orUndefined(v.literal(true))
+})
+
+const capped = (runs: readonly AutopilotRun[]): AutopilotRun[] => runs.slice(-MAX_RUNS)
+
+/** Liest den Verlauf eines Ordners; ungültige Einträge fallen weg, keine Liste gilt als leer. */
+export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
+  if (!Array.isArray(stored)) return []
+  return capped(
+    stored.flatMap((entry) => {
+      const parsed = v.safeParse(storedRun, entry)
+      return parsed.success ? [parsed.output] : []
+    })
+  )
+}
+
+/** Der Verlauf für die Oberfläche. */
+export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
+  return runs.map(({ output: _output, ...run }) => run)
+}
+
+/** Das Wort eines gescheiterten Starts: Worktree und Vorbereitung als *Vorbereitung gescheitert*, sonst *Start gescheitert*. */
+function failedResult(reason: UnattendedStartReason): RunResult {
+  return reason === 'prepare-failed' || reason === 'worktree-failed' || reason === 'worktree-unavailable'
+    ? 'prepare-failed'
+    : 'start-failed'
+}
+
+const isOpen = (run: AutopilotRun): boolean => run.end === undefined && OPEN_RESULTS.includes(run.result)
+
+/**
+ * Trägt einen Start ein. Gelungen: *läuft*, ohne Ende. Gescheitert: das Wort
+ * (`failedResult`), Ende gleich Start, mit Grund und Ausgabe. `no-window` ist
+ * kein Lauf (kein Fenster offen, der Wächter endet ohnehin). Ein offener Lauf
+ * desselben Tickets endet als *hängengeblieben*: Je Ticket ist höchstens einer offen.
+ */
+export function startedRun(
+  runs: readonly AutopilotRun[],
+  ticket: string,
+  result: UnattendedStartResult,
+  { now, manual }: { now: number; manual: boolean }
+): readonly AutopilotRun[] {
+  if ('reason' in result && result.reason === 'no-window') return runs
+  const closed = runs.map((run) =>
+    run.ticket === ticket && isOpen(run) ? { ...run, result: 'stuck' as const, end: now } : run
+  )
+  const added: AutopilotRun =
+    'sessionId' in result
+      ? { ticket, sessionId: result.sessionId, worktree: result.worktree, start: now, result: 'running' }
+      : {
+          ticket,
+          worktree: result.worktree,
+          start: now,
+          end: now,
+          result: failedResult(result.reason),
+          reason: result.reason,
+          output: result.output,
+          failure: result.failure,
+          launched: result.launched
+        }
+  return capped([...closed, { ...added, ...(manual && { manual: true as const }) }])
+}
+
+/** Was der Wächter bei einer Lesung sieht, für `observedRuns`. */
+export interface RunObservation {
+  workflow: WorkflowConfig
+  /** Die geltenden Fassungen der Tickets, wie das Board sie zeigt. */
+  tickets: readonly Pick<Ticket, 'path' | 'title' | 'status' | 'stage'>[]
+  sessions: readonly (Pick<Session, 'id' | 'status'> & Partial<Pick<Session, 'replaces'>>)[]
+  /** Tickets, deren Session die Lesung noch nicht sehen kann: startend, gerade gestartet, nicht lesbar. */
+  pending: readonly string[]
+  /** Wann die Lesung begann: Läufe, die danach starteten, sieht sie noch nicht. */
+  seenSince: number
+  now: number
+}
+
+/** Das neue Ergebnis eines offenen Laufs, `undefined` ohne Änderung. */
+function outcome(
+  run: AutopilotRun,
+  ticket: RunObservation['tickets'][number],
+  { workflow, pending, now }: RunObservation,
+  find: (id: string) => RunObservation['sessions'][number] | undefined
+): Pick<AutopilotRun, 'result' | 'end'> | undefined {
+  const column = columnOf(ticket, workflow)
+  // Ohne Prüfspalte schließt die umsetzende Session das Ticket selbst (Glossar, „Spalte“).
+  if (isReviewColumn(column, workflow) || column === workflow.mapping.resolved) return { result: 'in-review', end: now }
+  if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
+  const session = find(run.sessionId)
+  if (session && session.status === undefined) return undefined
+  if (session?.status === 'running' || session?.status === 'needs-you') return { result: session.status }
+  // Frei, beendet oder fort, und das Ticket nicht in der Prüfspalte. Ein roter Check (Q7) ist am Ticket
+  // nicht sicher zu erkennen (die Ausgabe steht als freier Text unter „Comments“): hängengeblieben.
+  return { result: 'stuck', end: now }
+}
+
+/**
+ * Das Ergebnis der offenen Läufe aus einer Lesung, in dieser Reihenfolge:
+ * Ticket in einer Prüfspalte (oder ohne Prüfspalte geschlossen) → *in Prüfung*
+ * mit Ende; sonst der Status der eigenen Session: *läuft* oder *braucht dich*
+ * ohne Ende; frei, beendet oder fort → *hängengeblieben* mit Ende. Läufe, deren
+ * Session die Lesung noch nicht sehen kann, und solche, deren Ticket das Board
+ * nicht kennt, bleiben, wie sie sind. Ergänzt fehlende Titel. Abgeschlossene
+ * Läufe ändern sich nie. Ohne Änderung dieselbe Liste.
+ */
+export function observedRuns(runs: readonly AutopilotRun[], observation: RunObservation): readonly AutopilotRun[] {
+  const tickets = new Map(observation.tickets.map((ticket) => [String(ticket.path), ticket]))
+  const find = sessionLookup(observation.sessions)
+  let changed = false
+  const next = runs.map((run) => {
+    const ticket = tickets.get(run.ticket)
+    if (!isOpen(run) || !ticket) return run
+    const titled = run.title === undefined ? { title: ticket.title } : {}
+    const result = run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, find)
+    const same = !result || (result.result === run.result && result.end === run.end)
+    if (same && run.title !== undefined) return run
+    changed = true
+    return { ...run, ...titled, ...result }
+  })
+  return changed ? next : runs
+}

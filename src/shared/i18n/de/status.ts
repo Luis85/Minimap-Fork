@@ -1,3 +1,5 @@
+import type { RunResult } from '../../autopilot/runs'
+
 /** Die Wörter für Status, Subagent-Status und Herkunft wie im Glossar. */
 export const status = {
   session: {
@@ -30,6 +32,16 @@ export const status = {
   originBackground: 'Hintergrund',
   /** Zusatz zur Herkunft und im Session-Baum, wenn der Autopilot die Session gestartet hat (always-on-agents/06, Q17). */
   originAutomatic: 'automatisch',
+  /** Das Ergebnis eines Laufs im Verlauf des Autopiloten (always-on-agents/07, Q21, Q33). */
+  autopilotRun: {
+    running: 'läuft',
+    'in-review': 'in Prüfung',
+    'check-red': 'Check rot',
+    'needs-you': 'braucht dich',
+    stuck: 'hängengeblieben',
+    'prepare-failed': 'Vorbereitung gescheitert',
+    'start-failed': 'Start gescheitert'
+  } satisfies Record<RunResult, string>,
   /** Tooltip am Status, die Sätze aus dem Glossar (U12). */
   sessionHint: {
     'needs-you': 'braucht dich: kann ohne dich nicht weiter, etwa wegen einer Erlaubnis oder Frage',
