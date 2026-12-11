@@ -6,6 +6,7 @@
  */
 import { featureMarkdown, folderSlug, removeField, setField } from './markdown'
 import type { Feature, WorkflowEpic } from './model'
+import { compareText } from '../util/compare'
 
 /**
  * Das Epic eines Features. Feature-Liste und Konfiguration kommen getrennt
@@ -28,7 +29,7 @@ export function unlistedEpicIds(features: readonly Pick<Feature, 'epic'>[], epic
   const unlisted = new Set(
     features.map((feature) => featureEpic(feature, epics)).flatMap((one) => (one?.kind === 'unlisted' ? [one.id] : []))
   )
-  return [...unlisted].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  return [...unlisted].sort(compareText)
 }
 
 const MAX_EPIC_ID = 40

@@ -6,16 +6,9 @@
  * Daneben „n ausgewählt · m in Ready“. Logik: `autopilot-settings.ts`.
  */
 import { computed, ref } from 'vue'
-import type { AutopilotScope } from '../../../../shared/autopilot/config'
+import { isFeaturePicked, type AutopilotScope } from '../../../../shared/autopilot/config'
 import type { Feature, WorkflowEpic } from '../../../../shared/workflow/model'
-import {
-  isEpicPicked,
-  isFeaturePicked,
-  pickEpic,
-  pickFeature,
-  pickGroups,
-  pickedCount
-} from '../../autopilot/autopilot-settings'
+import { isEpicPicked, pickEpic, pickFeature, pickGroups, pickedCount } from '../../autopilot/autopilot-settings'
 import { useMessages } from '../../composables/use-i18n'
 
 const props = defineProps<{

@@ -15,7 +15,7 @@ import type { RetryOutcome } from '../../../shared/autopilot/watch'
 import { followValue } from '../../../shared/contract/follow-value'
 import { api } from '../app/api'
 import { appliedConfig, type AutopilotDraft } from '../autopilot/autopilot-settings'
-import { retryRefusal, type RetryRefusal } from '../autopilot/autopilot-view'
+import { refusalWord, type RefusalWord } from '../autopilot/autopilot-view'
 import { followOnce } from '../composables/use-followers'
 import { readableError, type ReadableError } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
@@ -43,7 +43,7 @@ export const useAutopilotStore = defineStore('autopilot', () => {
   /** Die Tickets, deren „Erneut starten“ gerade läuft: Ihr Knopf zeigt „Startet …“. */
   const retrying = ref<readonly string[]>([])
   /** Je Ticket, warum sein letztes „Erneut starten“ keinen Start versuchte. */
-  const refused = shallowRef<Readonly<Record<string, RetryRefusal>>>({})
+  const refused = shallowRef<Readonly<Record<string, RefusalWord>>>({})
 
   const follow = followOnce(() => [
     followValue(api.autopilot.onChanged, api.autopilot.state, (next) => (view.value = next), {
@@ -88,13 +88,13 @@ export const useAutopilotStore = defineStore('autopilot', () => {
 
   const isRetrying = (ticket: string): boolean => retrying.value.includes(ticket)
 
-  const refusalOf = (ticket: string): RetryRefusal | undefined => refused.value[ticket]
+  const refusalOf = (ticket: string): RefusalWord | undefined => refused.value[ticket]
 
   /**
    * „Erneut starten“ (Q36): sofort, auch bei „aus“, „angehalten“ oder vollen
    * Plätzen. Wie ein Start endete, steht danach im Stand: das Ticket in Arbeit
    * oder mit neuer Zeit unter „Hängengeblieben“. Wurde keiner versucht
-   * (`retryRefusal`), merkt sich der Store das Wort bis zum nächsten Versuch.
+   * (`refusalWord`), merkt sich der Store das Wort bis zum nächsten Versuch.
    * `undefined`: schon unterwegs oder der Aufruf scheiterte.
    */
   async function retry(ticket: string): Promise<RetryOutcome | undefined> {
@@ -104,7 +104,7 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     refused.value = others
     try {
       const outcome = await api.autopilot.retry({ ticket })
-      const refusal = retryRefusal(outcome)
+      const refusal = refusalWord(outcome)
       if (refusal) refused.value = { ...refused.value, [ticket]: refusal }
       return outcome
     } catch (error) {

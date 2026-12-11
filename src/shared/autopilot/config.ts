@@ -22,6 +22,12 @@ import {
 /** Welche Features der Autopilot sieht (Q3): alle des Ordners oder die gewählten Features und die Features der gewählten Epics. */
 export type AutopilotScope = { kind: 'all' } | { kind: 'picked'; features: string[]; epics: string[] }
 
+/** Liegt das Feature im Geltungsbereich, direkt oder über sein Epic? Eingestellte prüft der Aufrufer. */
+export function isFeaturePicked(scope: AutopilotScope, feature: { id: string; epic: string }): boolean {
+  if (scope.kind === 'all') return true
+  return scope.features.includes(feature.id) || (!!feature.epic && scope.epics.includes(feature.epic))
+}
+
 export interface AutopilotConfig {
   /** Die ID der Auslöserspalte, wie eingestellt; welche gilt, sagt `triggerColumn`. */
   trigger: string

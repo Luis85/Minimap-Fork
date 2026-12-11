@@ -41,7 +41,7 @@ export const autopilot = {
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',
-    /** „Erneut starten“ versuchte keinen Start (`RetryRefusal`). */
+    /** „Erneut starten“ versuchte keinen Start (`RefusalWord`). */
     refused: {
       starting: 'startet schon',
       'no-window': 'kein Fenster offen',

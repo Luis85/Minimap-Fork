@@ -10,6 +10,7 @@ import { isLiveSession } from '../workflow/board'
 import { sessionStatuses, type Session } from '../session'
 import { slugOf } from './new-worktree'
 import { worktreeName, type WorktreeOwner, type WorktreeView } from './worktrees'
+import { compareText } from '../util/compare'
 
 /** Woran eine Session startet: ein Ticket (mit seinem Feature), ein Feature oder nichts (freie Session). */
 export interface WorktreeSubject {
@@ -33,9 +34,6 @@ function ownsTicket(owner: WorktreeOwner, ticket: { feature: string; number: str
   )
 }
 
-/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
-const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
-
 /**
  * Der Worktree des Tickets für den Autopiloten (always-on-agents/02, 03): bei
  * mehreren immer derselbe, einer mit Ordner vor einem fehlenden, dann nach
@@ -50,7 +48,9 @@ export function ticketWorktreeAmong<T extends Pick<WorktreeView, 'path' | 'owner
     .filter(({ owner }) => ownsTicket(owner, ticket))
     .sort(
       (a, b) =>
-        missing(a) - missing(b) || compare(worktreeName(a.path), worktreeName(b.path)) || compare(a.path, b.path)
+        missing(a) - missing(b) ||
+        compareText(worktreeName(a.path), worktreeName(b.path)) ||
+        compareText(a.path, b.path)
     )[0]
 }
 

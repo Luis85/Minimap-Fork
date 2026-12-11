@@ -20,7 +20,7 @@ export const autopilotPermissionModes = permissionModes.filter(
 )
 
 /** Die Einstiege der Vorlagen des Autopiloten (always-on-agents/05). */
-type AutopilotEntry = Extract<TemplateEntry, 'auto-ticket' | 'auto-bug-ticket'>
+export type AutopilotEntry = Extract<TemplateEntry, 'auto-ticket' | 'auto-bug-ticket'>
 
 /** Die gewählte Vorlage je Einstieg (Q26); ohne Eintrag gilt die Standardvorlage. */
 export interface AutopilotTemplates {

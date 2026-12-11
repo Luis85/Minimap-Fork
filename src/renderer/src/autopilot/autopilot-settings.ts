@@ -7,6 +7,7 @@
  * Reine Funktionen.
  */
 import {
+  isFeaturePicked,
   isTriggerColumn,
   triggerColumn,
   type AutopilotConfig,
@@ -16,12 +17,13 @@ import { autopilotQueue, type QueueInput } from '../../../shared/autopilot/queue
 import {
   autopilotPermissionModes,
   type AutopilotPermissionMode,
-  type AutopilotTemplates
+  type AutopilotEntry
 } from '../../../shared/autopilot/unattended-start'
 import { efforts, modelAliases, models, type Effort, type Model } from '../../../shared/new-session'
-import { featureEpic } from '../../../shared/workflow/epics'
+import { unlistedEpicIds } from '../../../shared/workflow/epics'
 import type { Feature, WorkflowConfig, WorkflowEpic } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
+import { titleOf } from './autopilot-view'
 
 /** Alles, was der Reiter „Einstellungen“ einstellt: die Konfiguration ohne Schalter. */
 export type AutopilotDraft = Omit<AutopilotConfig, 'on'>
@@ -82,7 +84,7 @@ export function draftWaiting(
   if (queue.trigger.kind === 'none') return undefined
   const { column } = queue.trigger
   const count = queue.pickable.filter(({ ticket }) => !starting.includes(ticket.path)).length
-  return { count, column: board.workflow.columns.find(({ id }) => id === column)?.title || column }
+  return { count, column: titleOf(column, board.workflow.columns) }
 }
 
 interface Named {
@@ -118,9 +120,7 @@ export function pickGroups(
     !query || id.toLowerCase().includes(query) || title.toLowerCase().includes(query)
   const open = choosable(features)
   const named = ({ id, title }: Named): Named => ({ id, title })
-  const unlisted = [
-    ...new Set(open.flatMap((one) => (featureEpic(one, epics)?.kind === 'unlisted' ? [one.epic] : [])))
-  ].sort()
+  const unlisted = unlistedEpicIds(open, epics)
   const groups: PickGroup[] = [...epics.map(named), ...unlisted.map((id) => ({ id, title: id }))].flatMap((epic) => {
     const members = open
       .filter((one) => one.epic === epic.id && matches(one))
@@ -141,11 +141,6 @@ const pickedOf = (scope: AutopilotScope): { features: string[]; epics: string[] 
 
 export const isEpicPicked = (scope: AutopilotScope, epic: string): boolean =>
   scope.kind === 'all' || scope.epics.includes(epic)
-
-export function isFeaturePicked(scope: AutopilotScope, feature: Pick<Feature, 'id' | 'epic'>): boolean {
-  if (scope.kind === 'all') return true
-  return scope.features.includes(feature.id) || (!!feature.epic && scope.epics.includes(feature.epic))
-}
 
 /** Wie viele Features gewählt sind, direkt oder über ihr Epic; eingestellte zählen nicht. */
 export function pickedCount(scope: AutopilotScope, features: readonly PickFeature[]): number {
@@ -198,8 +193,6 @@ export function pickEpic(
     epics: current.epics.includes(epic) ? current.epics : [...current.epics, epic]
   }
 }
-
-type AutopilotEntry = keyof AutopilotTemplates
 
 /** Die Vorlage eines Einstiegs (Q26); die Standardvorlage steht ohne Eintrag und folgt so den Regeln. */
 export function withTemplate(

@@ -7,7 +7,6 @@ import {
   draftWaiting,
   isDraftDirty,
   isEpicPicked,
-  isFeaturePicked,
   permissionChoice,
   pickEpic,
   pickFeature,
@@ -23,6 +22,7 @@ import {
 } from '@src/renderer/src/autopilot/autopilot-settings'
 import type { Ticket } from '@src/shared/workflow/model'
 import { feature, ticket } from '@tests/unit/builders'
+import { isFeaturePicked } from '../../../../../src/shared/autopilot/config'
 
 const workflow = {
   ...defaultConfig(

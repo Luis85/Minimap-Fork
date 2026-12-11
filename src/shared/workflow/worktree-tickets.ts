@@ -18,6 +18,7 @@
 import type { WorktreeOwner, WorktreeView } from '../git/worktrees'
 import { worktreeName } from '../git/worktrees'
 import type { Ticket, WorkflowSnapshot } from './model'
+import { compareText } from '../util/compare'
 
 /**
  * Ein Worktree, wie der Beobachter ihn dem Board meldet: dazu die Pfade, die
@@ -47,9 +48,6 @@ interface HeldCopy {
   differs: boolean
 }
 
-/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
-const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
-
 /**
  * Die Worktrees, deren Tickets zählen, in der Reihenfolge bei Gleichstand (nach
  * Name, dann Pfad). Zusammengeführte und fehlende nicht: Dann gilt wieder der
@@ -59,7 +57,7 @@ export function boardWorktrees(views: readonly ViewWithChanges[]): BoardWorktree
   return views
     .filter(({ state }) => state?.kind !== 'merged' && state?.kind !== 'missing')
     .map(({ path, owner, changed, committed }) => ({ path, owner, changed: changed ?? [], committed: committed ?? [] }))
-    .sort((a, b) => compare(worktreeName(a.path), worktreeName(b.path)) || compare(a.path, b.path))
+    .sort((a, b) => compareText(worktreeName(a.path), worktreeName(b.path)) || compareText(a.path, b.path))
 }
 
 /**

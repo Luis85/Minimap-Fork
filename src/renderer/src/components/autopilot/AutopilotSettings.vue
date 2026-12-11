@@ -8,7 +8,7 @@
  */
 import { computed, shallowRef } from 'vue'
 import { MAX_CONCURRENCY, type AutopilotScope } from '../../../../shared/autopilot/config'
-import type { AutopilotTemplates } from '../../../../shared/autopilot/unattended-start'
+import type { AutopilotEntry } from '../../../../shared/autopilot/unattended-start'
 import type { TemplateOrigin } from '../../../../shared/workflow/templates'
 import {
   draftWaiting,
@@ -66,22 +66,21 @@ function setScope(kind: AutopilotScope['kind']): void {
   set({ scope: kind === 'all' ? { kind: 'all' } : lastPicked.value })
 }
 
-type Entry = keyof AutopilotTemplates
-const entries: readonly { entry: Entry; label: 'task' | 'bug' }[] = [
+const entries: readonly { entry: AutopilotEntry; label: 'task' | 'bug' }[] = [
   { entry: 'auto-ticket', label: 'task' },
   { entry: 'auto-bug-ticket', label: 'bug' }
 ]
 const ORIGINS: readonly TemplateOrigin[] = ['repo', 'local', 'builtin']
 /** Die Vorlagen eines Einstiegs, nach Herkunft gruppiert wie im Reiter „Vorlagen“. */
-function templateGroups(entry: Entry) {
+function templateGroups(entry: AutopilotEntry) {
   const offered = templates.templatesOf(entry)
   return ORIGINS.map((origin) => ({ origin, list: offered.filter((one) => one.origin === origin) })).filter(
     ({ list }) => list.length
   )
 }
-const standardOf = (entry: Entry): string | undefined => templates.defaultTemplate(entry)?.id
-const templateOf = (entry: Entry): string => props.draft.templates[entry] ?? standardOf(entry) ?? ''
-const setTemplate = (entry: Entry, id: string): void =>
+const standardOf = (entry: AutopilotEntry): string | undefined => templates.defaultTemplate(entry)?.id
+const templateOf = (entry: AutopilotEntry): string => props.draft.templates[entry] ?? standardOf(entry) ?? ''
+const setTemplate = (entry: AutopilotEntry, id: string): void =>
   emit('change', withTemplate(props.draft, entry, id, standardOf(entry)))
 
 const setModel = (value: string): void => emit('change', withModel(props.draft, value))

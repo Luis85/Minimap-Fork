@@ -17,6 +17,7 @@
 import { ticketWorktreeAmong } from '../git/worktree-preselect'
 import type { WorktreeView } from '../git/worktrees'
 import type { Session } from '../session'
+import { compareText } from '../util/compare'
 import {
   columnOf,
   inTriage,
@@ -29,7 +30,7 @@ import {
 } from '../workflow/board'
 import { unlistedEpicIds } from '../workflow/epics'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
-import { triggerColumn, type AutopilotConfig, type AutopilotScope, type TriggerColumn } from './config'
+import { isFeaturePicked, triggerColumn, type AutopilotConfig, type AutopilotScope, type TriggerColumn } from './config'
 import { autopilotEntryOf } from './unattended-start'
 
 /** Eine Session, wie die Regel sie braucht: ob sie lebt, unter welchen IDs, in welchem Worktree. */
@@ -100,13 +101,8 @@ export interface AutopilotQueue {
 
 type FeatureFacts = QueueInput['features'][number]
 
-/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
-const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
-
 function inScope(feature: FeatureFacts | undefined, id: string, scope: AutopilotScope): boolean {
-  if (feature?.sunset) return false
-  if (scope.kind === 'all') return true
-  return scope.features.includes(id) || (!!feature?.epic && scope.epics.includes(feature.epic))
+  return !feature?.sunset && isFeaturePicked(scope, { id, epic: feature?.epic ?? '' })
 }
 
 /**
@@ -127,9 +123,9 @@ function epicRank(features: QueueInput['features'], config: WorkflowConfig): (fe
 function byQueueOrder(rank: (feature: string) => number): (a: Ticket, b: Ticket) => number {
   return (a, b) =>
     rank(a.feature) - rank(b.feature) ||
-    compare(a.feature, b.feature) ||
+    compareText(a.feature, b.feature) ||
     Number(a.number) - Number(b.number) ||
-    compare(a.path, b.path)
+    compareText(a.path, b.path)
 }
 
 /**

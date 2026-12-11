@@ -11,8 +11,9 @@
 import { computed, ref } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
 import type { Session } from '../../../../shared/session'
-import { resultTone, ticketSections } from '../../autopilot/autopilot-view'
+import { resultTone, ticketSections, titleOf } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
+import { statusClass } from '../../sessions/status'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -33,8 +34,7 @@ const sections = computed(() =>
 const stuckCount = computed(() => (sections.value ? sections.value.stuck.length + sections.value.missing.length : 0))
 const column = computed(() => {
   const trigger = autopilot.view?.trigger
-  const id = trigger && trigger.kind !== 'none' ? trigger.column : ''
-  return board.config?.columns.find((one) => one.id === id)?.title || id
+  return trigger && trigger.kind !== 'none' ? titleOf(trigger.column, board.config?.columns ?? []) : ''
 })
 
 /** Die aufgeklappten Ausgaben, je Ticket. */
@@ -107,7 +107,7 @@ const refusalText = (path: string): string | undefined => {
       </h2>
       <ul v-if="sections.working.length" class="ticket-list">
         <AutopilotTicketRow v-for="row in sections.working" :key="row.label.path" :label="row.label">
-          <span class="status" :class="row.status === 'starting' ? undefined : `status-${row.status}`"
+          <span class="status" :class="statusClass(row.status === 'starting' ? undefined : row.status)"
             ><span class="status-dot" aria-hidden="true"></span
             ><span class="status-word">{{
               row.status === 'starting' ? t.autopilot.tickets.starting : t.status.session[row.status]

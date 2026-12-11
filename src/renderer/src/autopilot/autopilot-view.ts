@@ -8,7 +8,7 @@
 import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
 import { PAUSE_AFTER_FAILURES, type AutopilotState, type RetryOutcome } from '../../../shared/autopilot/watch'
 import type { Session } from '../../../shared/session'
-import { openBlockers, sessionLookup } from '../../../shared/workflow/board'
+import { blockerLabel, openBlockers, sessionLookup } from '../../../shared/workflow/board'
 import { ticketLocation } from '../../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
@@ -30,7 +30,9 @@ export interface AutopilotSummary {
 
 type Columns = readonly Pick<WorkflowConfig['columns'][number], 'id' | 'title'>[]
 
-const titleOf = (column: string, columns: Columns): string => columns.find(({ id }) => id === column)?.title || column
+/** Der Titel einer Spalte, ohne Titel ihre ID. */
+export const titleOf = (column: string, columns: Columns): string =>
+  columns.find(({ id }) => id === column)?.title || column
 
 /** Was in der Auslöserspalte wartet; ohne bekannten Stand nichts. */
 function queueText(view: AutopilotState, columns: Columns): string | undefined {
@@ -69,14 +71,14 @@ export function resultTone(result: RunOutcome): string | undefined {
 type RetryReason = Extract<RetryOutcome, { reason: unknown }>['reason']
 
 /** Warum „Erneut starten“ keinen Start versuchte, die Wörter in `autopilot.tickets.refused`. */
-export type RetryRefusal = 'starting' | 'no-window' | 'working'
+export type RefusalWord = 'starting' | 'no-window' | 'working'
 
 /**
  * Je Grund das Wort oder keins. Fehlstarts brauchen keins: Ursache, Zeit und
  * Ausgabe stehen danach im Stand (`stuck`). Eine Tabelle über alle Gründe,
  * damit ein neuer Grund beim Übersetzen auffällt.
  */
-const REFUSALS: Record<RetryReason, RetryRefusal | undefined> = {
+const REFUSALS: Record<RetryReason, RefusalWord | undefined> = {
   starting: 'starting',
   'no-window': 'no-window',
   working: 'working',
@@ -91,7 +93,7 @@ const REFUSALS: Record<RetryReason, RetryRefusal | undefined> = {
 }
 
 /** Das Wort für ein „Erneut starten“, das nichts startete und nichts im Stand hinterlässt. */
-export function retryRefusal(outcome: RetryOutcome): RetryRefusal | undefined {
+export function refusalWord(outcome: RetryOutcome): RefusalWord | undefined {
   return 'reason' in outcome ? REFUSALS[outcome.reason] : undefined
 }
 
@@ -167,9 +169,7 @@ const WORKING_ORDER: readonly WorkingRow['status'][] = ['needs-you', 'running', 
 function blockersOf(path: string, tickets: readonly Ticket[]): string {
   const found = tickets.find((ticket) => ticket.path === path)
   if (!found) return ''
-  return openBlockers(found, tickets)
-    .map(({ feature, number, elsewhere }) => (elsewhere ? `${feature} #${number}` : `#${number}`))
-    .join(', ')
+  return openBlockers(found, tickets).map(blockerLabel).join(', ')
 }
 
 /** Wann das Ticket hängenblieb: der Fehlstart, sonst das Ende seines letzten abgeschlossenen Laufs. */

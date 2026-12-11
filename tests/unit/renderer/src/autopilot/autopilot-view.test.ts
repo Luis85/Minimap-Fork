@@ -3,7 +3,7 @@ import type { AutopilotView } from '@src/shared/autopilot/runs'
 import {
   autopilotSummary,
   resultTone,
-  retryRefusal,
+  refusalWord,
   ticketLabel,
   ticketSections
 } from '@src/renderer/src/autopilot/autopilot-view'
@@ -124,13 +124,13 @@ describe('ticketLabel', () => {
   })
 })
 
-describe('retryRefusal', () => {
+describe('refusalWord', () => {
   it('ein Wort nur, wenn kein Start versucht wurde; Fehlstarts zeigt der Stand', () => {
-    expect(retryRefusal({ reason: 'starting' })).toBe('starting')
-    expect(retryRefusal({ reason: 'no-window' })).toBe('no-window')
-    expect(retryRefusal({ reason: 'start-failed' })).toBeUndefined()
-    expect(retryRefusal({ reason: 'ticket-unreadable' })).toBeUndefined()
-    expect(retryRefusal({ sessionId: sid('n') })).toBeUndefined()
+    expect(refusalWord({ reason: 'starting' })).toBe('starting')
+    expect(refusalWord({ reason: 'no-window' })).toBe('no-window')
+    expect(refusalWord({ reason: 'start-failed' })).toBeUndefined()
+    expect(refusalWord({ reason: 'ticket-unreadable' })).toBeUndefined()
+    expect(refusalWord({ sessionId: sid('n') })).toBeUndefined()
   })
 })
 
