@@ -56,12 +56,13 @@ export interface QueueInput {
  * Warum ein Ticket in der Auslöserspalte nicht abholbar ist:
  * - `closed`: archiviert, `wontfix` oder geschlossen (ein Start von Hand ginge auch nicht).
  * - `triage`: `needs-triage` oder `needs-info` (Q2).
+ * - `human`: `ready-for-human`; das setzt ein Mensch um, nie der Autopilot.
  * - `type`: nicht `task` oder `bug` (Q2).
  * - `live`: An ihm oder in seinem Worktree lebt eine Session (Q2, Q24).
  * - `worktree-missing`: Sein Worktree fehlt, Git führt den Eintrag noch; erst Aufräumen oder Entfernen gibt es frei (Q37).
  * - `blocked`: Ein `Blocked by` ist nicht `resolved` oder fehlt (Q2).
  */
-export type HoldReason = 'closed' | 'triage' | 'type' | 'live' | 'worktree-missing' | 'blocked'
+export type HoldReason = 'closed' | 'triage' | 'human' | 'type' | 'live' | 'worktree-missing' | 'blocked'
 
 /** Ein abholbares Ticket; `worktree`: der Ordner seines Worktrees, in dem die neue Session startet (Q24), sonst ohne. */
 interface PickableTicket {
@@ -158,6 +159,7 @@ interface Facts {
 function holdReason(ticket: Ticket, { input, worktree, live }: Facts): HoldReason | undefined {
   if (!isOpenWork(ticket)) return 'closed'
   if (inTriage(ticket)) return 'triage'
+  if (ticket.status === 'ready-for-human') return 'human'
   if (!PICKABLE_TYPES.includes(ticket.type)) return 'type'
   if (live) return 'live'
   if (worktree?.state?.kind === 'missing') return 'worktree-missing'

@@ -167,6 +167,14 @@ describe('Abholbar (Q2)', () => {
     expect(reasons(result)).toEqual(['triage', 'triage'])
   })
 
+  it('ist keins in ready-for-human: Das setzt ein Mensch um, auch als task oder bug in der Auslöserspalte', () => {
+    const result = queue({
+      tickets: [ticket('01', { status: 'ready-for-human' }), ticket('02', { status: 'ready-for-human', type: 'bug' })]
+    })
+    expect(result.pickable).toEqual([])
+    expect(reasons(result)).toEqual(['human', 'human'])
+  })
+
   it('ist kein archiviertes oder eingestelltes (wontfix) Ticket, auch mit stage der Auslöserspalte', () => {
     const odd: WorkflowConfig = { ...workflow, fallback: 'ready' }
     const result = queue({
