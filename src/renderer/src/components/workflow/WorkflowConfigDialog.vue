@@ -491,44 +491,7 @@ async function save(): Promise<void> {
   width: min(800px, calc(100vw - 24px));
 }
 
-/* Reiter: wie der Schalter „Board | Liste“, unter der Einleitung. */
-/* Nicht schrumpfen: In der scrollenden Spalte würde `overflow: hidden` die Knöpfe sonst abschneiden. */
-.workflow-config .config-tabs {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-self: flex-start;
-  margin: 12px 16px 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  overflow: hidden;
-}
-
-.workflow-config .config-tabs button {
-  min-height: 28px;
-  padding: 4px 14px;
-  font: inherit;
-  font-size: var(--text-m);
-  color: var(--muted);
-  background: none;
-  border: 0;
-  cursor: pointer;
-  outline-offset: -2px;
-}
-
-.workflow-config .config-tabs button + button {
-  border-left: 1px solid var(--line);
-}
-
-.workflow-config .config-tabs button:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
-.workflow-config .config-tabs button[aria-selected='true'] {
-  color: var(--text);
-  background: var(--selected);
-}
-
+/* Reiter unter der Einleitung: `.config-tabs` in styles/dialogs.css. */
 .workflow-config .tab-panel {
   display: flex;
   flex-shrink: 0;
