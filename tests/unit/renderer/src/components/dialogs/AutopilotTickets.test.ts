@@ -102,6 +102,36 @@ describe('Reiter „Tickets“: Hängengeblieben', () => {
   })
 })
 
+describe('Reiter „Tickets“: Ursache eines Fehlstarts (Q78)', () => {
+  const failedStart = view({
+    stuck: [
+      {
+        ticket: path('02'),
+        worktree: '/w/alpha-02',
+        failed: { ticket: path('02'), reason: 'start-failed', at: 5, failure: 'workspace-trust' }
+      }
+    ]
+  })
+
+  it('steht als Wort neben „Start gescheitert“, ohne Ausgabe, wenn keine da ist', async () => {
+    const { wrapper } = await mountTickets(failedStart)
+    const row = stuckOf(wrapper).get('li')
+    expect(row.get('.status-word').text()).toBe('Start gescheitert')
+    expect(row.get('.cause').text()).toBe('Ordner nicht vertraut')
+    expect(row.find('.output-toggle').exists()).toBe(false)
+  })
+
+  it('auf Englisch', async () => {
+    const { wrapper } = await mountTickets(failedStart, 'en')
+    expect(stuckOf(wrapper).get('.cause').text()).toBe('folder not trusted')
+  })
+
+  it('kein Ursachenwort bei einem hängengebliebenen Ticket ohne Fehlstart', async () => {
+    const { wrapper } = await mountTickets(view({ stuck: [{ ticket: path('02'), worktree: '/w/alpha-02' }] }))
+    expect(stuckOf(wrapper).find('.cause').exists()).toBe(false)
+  })
+})
+
 describe('Reiter „Tickets“: Worktree fehlt (Q37)', () => {
   it('steht rot unter Hängengeblieben, ohne „Erneut starten“, und zählt mit', async () => {
     const { wrapper } = await mountTickets(

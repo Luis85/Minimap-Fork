@@ -28,6 +28,58 @@ describe('Ein Start, der das Ticket in der Auslöserspalte lässt (Q76)', () => 
     expect(started(w.start)).toEqual([path('01')])
     expect(w.published.at(-1)!.stuck).toEqual([expect.objectContaining({ ticket: path('01') })])
     expect(w.published.at(-1)!.runs.at(-1)).toMatchObject({ result: 'start-failed', reason: 'link-failed' })
+    // Er zählt mit: Zwei weitere Fehlstarts halten den Autopiloten an.
+    w.board.tickets = [ticket('01'), ticket('02'), ticket('03')]
+    w.refresh()
+    for (const number of ['02', '03']) {
+      await settled()
+      w.fail(number)
+    }
+    await settled()
+    expect(w.published.at(-1)).toMatchObject({ paused: { reason: 'start-failures' } })
+  })
+})
+
+describe('Ein Start, dessen Vorlage das Ticket nicht weiterrückt (Q76)', () => {
+  const noMove = (w: ReturnType<typeof world>, number: string) =>
+    w.pending
+      .splice(
+        w.pending.findIndex((one) => one.ticket === path(number)),
+        1
+      )[0]!
+      .finish({ reason: 'no-move' })
+
+  it('holt das Ticket nicht wieder, auch lange danach, zählt zu den 3 Fehlstarts und übersteht einen Neustart', async () => {
+    const w = world()
+    w.board.tickets = ['01', '02', '03', '04'].map((number) => ticket(number))
+    w.configure({ on: true })
+    w.open()
+    for (const number of ['01', '02', '03']) {
+      await settled()
+      noMove(w, number)
+    }
+    await settled()
+    w.tick(60 * 60_000)
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01'), path('02'), path('03')])
+    expect(w.published.at(-1)).toMatchObject({ paused: { reason: 'start-failures' } })
+    expect(w.published.at(-1)!.stuck.map(({ ticket }) => ticket)).toEqual([path('01'), path('02'), path('03')])
+    w.close()
+
+    const after = world(w.appData)
+    after.board.tickets = w.board.tickets
+    after.open()
+    await settled()
+    after.autopilot.resume(ENV)
+    await settled()
+    expect(started(after.start)).toEqual([path('04')])
+    expect(after.published.at(-1)!.stuck).toEqual([
+      expect.objectContaining({ failed: expect.objectContaining({ reason: 'no-move' }) }),
+      expect.objectContaining({ failed: expect.objectContaining({ reason: 'no-move' }) }),
+      expect.objectContaining({ failed: expect.objectContaining({ reason: 'no-move' }) })
+    ])
+    expect(after.published.at(-1)!.runs.map(({ reason }) => reason)).toEqual(['no-move', 'no-move', 'no-move'])
   })
 })
 

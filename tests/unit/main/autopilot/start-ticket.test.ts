@@ -114,7 +114,6 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
     expect(await startTicketUnattended(deps, environment, TICKET, { prepare: true })).toEqual({
       reason: 'prepare-failed',
       worktree: existing,
-      output: 'npm ci',
       failure: 'setup-approval'
     })
     expect(runClaude).not.toHaveBeenCalled()
@@ -197,7 +196,7 @@ describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Sessi
     expect(await read(environment)).toBe(ticketText())
   })
 
-  it('Befehle der Vorbereitung noch nicht zugelassen (Q34): Vorbereitung gescheitert, die Befehle in der Ausgabe', async () => {
+  it('Befehle der Vorbereitung noch nicht zugelassen (Q34): Vorbereitung gescheitert mit setup-approval, die Befehle sind keine Ausgabe (Q78)', async () => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps } = startDependencies(runClaude, {
       prepare: async () => ({ ok: false, step: 'setup', approval: ['npm ci', 'npm run build'] })
@@ -206,13 +205,12 @@ describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Sessi
     expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
       reason: 'prepare-failed',
       worktree,
-      output: 'npm ci\nnpm run build',
       failure: 'setup-approval'
     })
     expect(runClaude).not.toHaveBeenCalled()
   })
 
-  it('Start gescheitert: Grund und die Ausgabe von claude, das Ticket bleibt unverändert', async () => {
+  it('Start gescheitert: Grund und nur die Ausgabe von claude, ohne Satz der App (Q78); das Ticket bleibt unverändert', async () => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(async () => ({
       stdout: '',
       stderr: 'Error: model not available',
@@ -223,7 +221,7 @@ describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Sessi
     const result = await startTicketUnattended(deps, environment, TICKET)
 
     expect(result).toMatchObject({ reason: 'start-failed', worktree, failure: 'cli-failed' })
-    expect('output' in result && result.output).toContain('Error: model not available')
+    expect('output' in result && result.output).toBe('Error: model not available')
     expect(result).not.toHaveProperty('launched')
     expect(await read(worktree)).toBe(ticketText())
   })
@@ -251,11 +249,10 @@ describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Sessi
     }))
     const { deps } = startDependencies(runClaude)
 
-    expect(await startTicketUnattended(deps, environment, TICKET)).toMatchObject({
-      reason: 'start-failed',
-      worktree,
-      launched: true
-    })
+    const result = await startTicketUnattended(deps, environment, TICKET)
+    expect(result).toMatchObject({ reason: 'start-failed', worktree, launched: true })
+    // Was claude --bg schrieb, nicht der Satz der App, dass sie die Session nicht fand.
+    expect('output' in result && result.output).toBe('backgrounded · unbekannt1')
   })
 
   it('Anlegen gescheitert: Grund von Git als Feld, keine Kennung als Ausgabe (Q78), kein Worktree', async () => {

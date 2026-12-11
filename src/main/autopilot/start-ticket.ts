@@ -16,7 +16,6 @@
  */
 import { targetRefusal, triggerColumn } from '../../shared/autopilot/config'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath, type SessionId } from '../../shared/brands'
-import type { FailureKind } from '../../shared/failure'
 import {
   autopilotEntryOf,
   autopilotPermissionMode,
@@ -106,17 +105,16 @@ async function featureOf(files: EnvironmentFiles, base: AbsolutePath, config: Wo
 }
 
 /**
- * Eine gescheiterte Vorbereitung: was die Befehle schrieben, dazu die Befehle,
- * die auf Zustimmung warten, oder die Dateien, die sich nicht kopieren ließen;
- * `setup-approval`, wenn die Befehle noch nicht zugelassen sind (Q34).
+ * Eine gescheiterte Vorbereitung: als Ausgabe nur, was die Befehle schrieben
+ * (Q78); `setup-approval`, wenn die Befehle noch nicht zugelassen sind. Welche
+ * Befehle oder Dateien es betrifft, ist keine Ausgabe und steht nicht darin.
  */
 function preparationFailure(
   path: string,
   captured: string,
   prepared: Exclude<PrepareResult, { ok: true }>
 ): StartFailure {
-  const named = 'approval' in prepared ? prepared.approval : 'files' in prepared ? prepared.files : []
-  const output = keptOutput([captured.trimEnd(), ...named].filter(Boolean).join('\n'))
+  const output = keptOutput(captured.trimEnd())
   return {
     reason: 'prepare-failed',
     worktree: path,
@@ -385,11 +383,11 @@ export async function startTicketUnattended(
   )
   if (!started.ok) {
     const { kind, message } = started.failure
+    const output = keptOutput(toolOutput(message))
     return {
       reason: 'start-failed',
       worktree: place.path,
-      // Bei diesen Arten ist die Meldung nur ein Satz der App; das Wort nennt sie schon (Q78).
-      ...(!SENTENCE_ONLY.includes(kind) && { output: keptOutput(message) }),
+      ...(output && { output }),
       failure: kind,
       ...(progress.launched && { launched: true as const })
     }
@@ -400,8 +398,15 @@ export async function startTicketUnattended(
     : { reason: 'link-failed', ...session, launched: true }
 }
 
-/** Die Arten eines gescheiterten `claude --bg`, deren Meldung keine Ausgabe von Claude enthält. */
-const SENTENCE_ONLY: readonly FailureKind[] = ['workspace-trust', 'bypass-disclaimer']
+/**
+ * Die Ausgabe von Claude in der Meldung eines gescheiterten Starts: Die erste
+ * Zeile ist immer ein Satz der App (`Failed`), danach folgt, was Claude schrieb.
+ * Den Satz nennt schon das Wort der Ursache (Q78); ohne Ausgabe bleibt nichts.
+ */
+function toolOutput(message: string): string {
+  const lineBreak = message.indexOf('\n')
+  return lineBreak < 0 ? '' : message.slice(lineBreak + 1).trim()
+}
 
 /**
  * Schreibt `stage` und `sessions:` in die Kopie des Tickets im Worktree, nie
