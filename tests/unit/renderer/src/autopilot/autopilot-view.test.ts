@@ -106,6 +106,16 @@ describe('ticketLabel', () => {
     })
     expect(ticketLabel('.scratch/beta/issues/07-sieben.md', []).title).toBe('07-sieben')
   })
+
+  it('ohne Ticketpfad: der Pfad als Titel, ohne Feature und Nummer', () => {
+    expect(ticketLabel('notizen/frei.md', [])).toEqual({
+      path: 'notizen/frei.md',
+      feature: '',
+      number: '',
+      title: 'notizen/frei.md',
+      bug: false
+    })
+  })
 })
 
 describe('resultTone', () => {

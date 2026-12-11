@@ -9,6 +9,7 @@ import { failedResult, type AutopilotView, type RunOutcome } from '../../../shar
 import { PAUSE_AFTER_FAILURES, type AutopilotState } from '../../../shared/autopilot/watch'
 import type { Session } from '../../../shared/session'
 import { openBlockers, sessionLookup } from '../../../shared/workflow/board'
+import { ticketLocation } from '../../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
 
@@ -74,16 +75,15 @@ export interface TicketLabel {
   bug: boolean
 }
 
-/** `.scratch/<feature>/issues/<nn>-<slug>.md` */
-const TICKET_PATH = /([^/]+)\/issues\/(\d+)-([^/]+)\.md$/
-
-/** Das Ticket aus dem Board; ohne es aus dem Pfad und dem Titel des Laufs. */
+/** Das Ticket aus dem Board; ohne es aus dem Pfad (`ticketLocation`) und dem Titel des Laufs. */
 export function ticketLabel(path: string, tickets: readonly Ticket[], title?: string): TicketLabel {
   const found = tickets.find((ticket) => ticket.path === path)
   if (found)
     return { path, feature: found.feature, number: found.number, title: found.title, bug: found.type === 'bug' }
-  const [, feature = '', number = '', slug = path] = TICKET_PATH.exec(path) ?? []
-  return { path, feature, number, title: title ?? `${number}-${slug}`.replace(/^-/, ''), bug: false }
+  const location = ticketLocation(path)
+  if (!location) return { path, feature: '', number: '', title: title ?? path, bug: false }
+  const { feature, number, file } = location
+  return { path, feature, number, title: title ?? file.replace(/\.md$/i, ''), bug: false }
 }
 
 interface StuckRow {
