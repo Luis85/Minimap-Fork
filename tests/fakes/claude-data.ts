@@ -64,7 +64,8 @@ export function fakeClaudeData(
     liveJobAttachId: async () => undefined,
     settingsVariables: [],
     bypassDisclaimerAccepted: () => false,
-    claudeDefaults: async () => ({})
+    claudeDefaults: async () => ({}),
+    autoModeHidden: async () => false
   }
   return { data, transcriptChanged: (change) => changed(change) }
 }

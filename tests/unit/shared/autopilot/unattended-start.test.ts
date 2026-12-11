@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import {
+  autopilotEntryOf,
+  autopilotPermissionMode,
+  autopilotTemplate,
+  KEPT_OUTPUT_CHARS,
+  keptOutput
+} from '@src/shared/autopilot/unattended-start'
+import { autoModeHidden } from '@src/shared/claude/claude-settings'
+import { builtinTemplates } from '@src/shared/workflow/builtin-templates'
+import { defaultConfig } from '@src/shared/workflow/config'
+import type { SessionTemplate } from '@src/shared/workflow/templates'
+
+const config = defaultConfig(
+  { inbox: 'Eingang', clarify: 'Klären', ready: 'Bereit', build: 'Bauen', verify: 'Nachprüfen', closed: 'Geschlossen' },
+  'P',
+  'F',
+  'B'
+)
+const builtin = builtinTemplates('de', config)
+
+/** Eine Datei-Vorlage für die Einstiege `entries`. */
+const file = (id: string, entries: SessionTemplate['entries'], defaults: SessionTemplate['defaults'] = []) =>
+  ({ id, origin: 'repo', name: id, description: '', prompt: id, entries, defaults }) satisfies SessionTemplate
+
+describe('Einstieg der Vorlage nach dem Typ (always-on-agents/03, Q2, Q25)', () => {
+  it('task nimmt auto-ticket, bug nimmt auto-bug-ticket', () => {
+    expect(autopilotEntryOf('task')).toBe('auto-ticket')
+    expect(autopilotEntryOf('Bug')).toBe('auto-bug-ticket')
+  })
+
+  it('Wayfinding und Review haben keinen Einstieg', () => {
+    for (const type of ['research', 'prototype', 'grilling', 'review', ''])
+      expect(autopilotEntryOf(type)).toBeUndefined()
+  })
+})
+
+describe('Berechtigungsmodus des Autopiloten (Q15)', () => {
+  it('ab Werk „Automatisch“', () => {
+    expect(autopilotPermissionMode(undefined, false)).toBe('auto')
+  })
+
+  it('blendet die Claude-Konfiguration auto aus, gilt „Änderungen annehmen“', () => {
+    expect(autopilotPermissionMode(undefined, true)).toBe('acceptEdits')
+    expect(autopilotPermissionMode('auto', true)).toBe('acceptEdits')
+  })
+
+  it('ein anderer gewählter Modus bleibt, auch wenn auto ausgeblendet ist', () => {
+    expect(autopilotPermissionMode('plan', true)).toBe('plan')
+    expect(autopilotPermissionMode('manual', false)).toBe('manual')
+  })
+
+  it('„Alles erlauben“ nie, auch nicht aus einer ungültigen Konfiguration', () => {
+    expect(autopilotPermissionMode('bypassPermissions', false)).toBe('auto')
+    expect(autopilotPermissionMode('bypassPermissions', true)).toBe('acceptEdits')
+  })
+})
+
+describe('Ob die Claude-Konfiguration auto ausblendet', () => {
+  it('disableAutoMode unter permissions oder oben, in jeder Datei', () => {
+    expect(autoModeHidden([{ scope: 'user', content: { permissions: { disableAutoMode: 'disable' } } }])).toBe(true)
+    expect(autoModeHidden([{ scope: 'managed', content: { disableAutoMode: 'disable' } }])).toBe(true)
+  })
+
+  it('ohne den Schlüssel oder mit anderem Wert nicht', () => {
+    expect(autoModeHidden([{ scope: 'user', content: { permissions: { defaultMode: 'auto' } } }])).toBe(false)
+    expect(autoModeHidden([{ scope: 'user', content: { disableAutoMode: true } }])).toBe(false)
+    expect(autoModeHidden([])).toBe(false)
+  })
+})
+
+describe('Vorlage des Starts (Q26)', () => {
+  it('ohne Datei-Vorlagen die eingebaute des Einstiegs', () => {
+    expect(autopilotTemplate([], 'auto-ticket', builtin)?.id).toBe('automatisch-umsetzen')
+    expect(autopilotTemplate([], 'auto-bug-ticket', builtin)?.id).toBe('bug-automatisch-beheben')
+  })
+
+  it('die gewählte, wenn der Einstieg sie anbietet', () => {
+    const files = [file('a-erst', ['auto-ticket'], ['auto-ticket']), file('b-gewaehlt', ['auto-ticket'])]
+    expect(autopilotTemplate(files, 'auto-ticket', builtin, 'b-gewaehlt')?.id).toBe('b-gewaehlt')
+  })
+
+  it('eine gewählte, die es nicht mehr gibt oder die den Einstieg nicht anbietet: die Standardvorlage', () => {
+    const files = [file('a-erst', ['auto-ticket'], ['auto-ticket']), file('fremd', ['ticket'])]
+    expect(autopilotTemplate(files, 'auto-ticket', builtin, 'weg')?.id).toBe('a-erst')
+    expect(autopilotTemplate(files, 'auto-ticket', builtin, 'fremd')?.id).toBe('a-erst')
+  })
+
+  it('ohne Angebot keine', () => {
+    expect(autopilotTemplate([], 'auto-ticket', [])).toBeUndefined()
+  })
+})
+
+describe('Aufbewahrte Ausgabe (Q33)', () => {
+  it('kurze Ausgabe bleibt, lange behält das Ende', () => {
+    expect(keptOutput('kurz')).toBe('kurz')
+    const long = `${'a'.repeat(KEPT_OUTPUT_CHARS)}ENDE`
+    const kept = keptOutput(long)
+    expect(kept).toHaveLength(KEPT_OUTPUT_CHARS)
+    expect(kept.endsWith('ENDE')).toBe(true)
+  })
+})
