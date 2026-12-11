@@ -11,6 +11,13 @@ const isWindows = process.platform === 'win32'
 /** Mit diesem ersten Auftrag gelingt `claude --bg`. Wie in tests/e2e/fake. */
 const SLOW_START_PROMPT = 'langsamer Start'
 const SLOW_START_SESSION = '00000000-0000-4000-8000-000000000009'
+/**
+ * Enthält der Auftrag diesen Text, gelingt `claude --bg` sofort: der Start ohne
+ * Klick (always-on-agents/03), dessen Auftrag aus einer Vorlage und dem Absatz
+ * für den Agenten besteht. Wie in tests/e2e/fake/30-autopilot-start.e2e.mjs.
+ */
+const AUTOPILOT_PROMPT = 'Autopilot-Ersatz'
+const AUTOPILOT_SESSION = '00000000-0000-4000-8000-000000000030'
 /** Wie in tests/e2e/fake: Ihr `claude --bg --resume` gelingt. */
 const RESUMABLE_SESSION = '00000000-0000-4000-8000-000000000016'
 
@@ -119,6 +126,22 @@ export const platform: HostPlatform = {
       )
     ) {
       throw new Error('spawn claude ENOENT')
+    }
+    // Ein Start ohne Klick: Die Session steht danach in `claude agents --json`, im Ordner des Worktrees.
+    if (args[0] === '--bg' && args.some((arg) => arg.includes(AUTOPILOT_PROMPT))) {
+      const file = join(fixtureRoot, 'agents.json')
+      const agents: unknown[] = JSON.parse(await readFile(file, 'utf8'))
+      const agent = {
+        sessionId: AUTOPILOT_SESSION,
+        id: 'auto30',
+        name: args.find((arg) => arg.startsWith('--name='))?.slice('--name='.length),
+        kind: 'background',
+        status: 'idle',
+        cwd: options?.cwd,
+        startedAt: Date.now()
+      }
+      await writeFile(file, JSON.stringify([...agents, agent]))
+      return { stdout: 'backgrounded · auto30', stderr: '', exitCode: 0 }
     }
     // Ein gelungener Start: Die Session steht danach in `claude agents --json`.
     if (args[0] === '--bg' && args.includes(SLOW_START_PROMPT)) {
