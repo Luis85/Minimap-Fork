@@ -33,6 +33,7 @@ import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import { useWorktreesStore } from '../../stores/worktrees'
 import AutopilotFeaturePick from './AutopilotFeaturePick.vue'
+import AutopilotTemplatePick from './AutopilotTemplatePick.vue'
 
 const props = defineProps<{
   draft: AutopilotDraft
@@ -99,10 +100,7 @@ const templateFields = computed(() =>
       label,
       value: chosenTemplate(props.draft, entry, { offered, standard: templates.defaultTemplate(entry) })?.id ?? '',
       groups: templateGroups(offered),
-      refusal: refusal && t.value.autopilot.settings.targetRefused[refusal](column),
-      refusalId: `autopilot-refused-${entry}`,
-      /** Für `aria-invalid` und `aria-describedby`: ohne Ablehnung fehlen beide. */
-      invalid: refusal ? ('true' as const) : undefined
+      refusal: refusal && t.value.autopilot.settings.targetRefused[refusal](column)
     }
   })
 )
@@ -176,25 +174,16 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
   <section class="group" aria-labelledby="autopilot-templates">
     <h2 id="autopilot-templates">{{ t.autopilot.settings.templates }}</h2>
     <div class="pair">
-      <label v-for="field in templateFields" :key="field.entry" class="field">
-        <span class="caption">{{ t.autopilot.settings[field.label] }}</span>
-        <select
-          :class="`template-${field.entry}`"
-          :value="field.value"
-          :aria-invalid="field.invalid"
-          :aria-describedby="field.invalid && field.refusalId"
-          @change="setTemplate(field.entry, valueOf($event))"
-        >
-          <optgroup
-            v-for="group in field.groups"
-            :key="group.origin"
-            :label="t.workflow.templates.picker.origin[group.origin]"
-          >
-            <option v-for="template in group.list" :key="template.id" :value="template.id">{{ template.name }}</option>
-          </optgroup>
-        </select>
-        <small v-if="field.refusal" :id="field.refusalId" class="error template-refused">{{ field.refusal }}</small>
-      </label>
+      <AutopilotTemplatePick
+        v-for="field in templateFields"
+        :key="field.entry"
+        :entry="field.entry"
+        :caption="t.autopilot.settings[field.label]"
+        :value="field.value"
+        :groups="field.groups"
+        :refusal="field.refusal"
+        @change="(id) => setTemplate(field.entry, id)"
+      />
     </div>
   </section>
 
