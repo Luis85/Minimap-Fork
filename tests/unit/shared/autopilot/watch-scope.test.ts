@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig, type AutopilotScope } from '@src/shared/autopilot/config'
 import { autopilotQueue, type AutopilotQueue } from '@src/shared/autopilot/queue'
 import {
-  EMPTY_MEMORY,
   keptFailures,
   stillWaiting,
   ticketsToStart,
   watchState,
+  type AutopilotMemory,
   type FailedStart,
   type WatchFacts
 } from '@src/shared/autopilot/watch'
@@ -15,6 +15,9 @@ import type { Session } from '@src/shared/session'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
 import { feature, session, ticket as buildTicket } from '../../builders'
+
+/** Das leere Gedächtnis des Wächters. */
+const EMPTY_MEMORY: AutopilotMemory = { streak: 0, failures: [] }
 
 /** Gescheiterte Starts außerhalb der Auswahl (always-on-agents Q57, präzisiert Q51). */
 

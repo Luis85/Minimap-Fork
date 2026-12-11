@@ -5,9 +5,11 @@
  * Berechtigungsmodus, aufbewahrte Ausgabe). Ausgeführt von
  * `src/main/autopilot/start-ticket.ts`. Reine Funktionen.
  */
-import type { SessionId } from '../brands'
-import type { FailureKind } from '../failure'
-import type { NewWorktreeReason } from '../git/worktree-preparation'
+import * as v from 'valibot'
+import { sessionIdSchema, type SessionId } from '../brands'
+import { failureSchema, type FailureKind } from '../failure'
+import { NEW_WORKTREE_REASONS, type NewWorktreeReason } from '../git/worktree-preparation'
+import { orUndefined } from '../util/lenient'
 import { permissionModes, type Effort, type Model, type PermissionMode } from '../new-session'
 import { defaultFor, templatesFor, type SessionTemplate, type TemplateEntry } from '../workflow/templates'
 
@@ -23,10 +25,7 @@ export const autopilotPermissionModes = permissionModes.filter(
 export type AutopilotEntry = Extract<TemplateEntry, 'auto-ticket' | 'auto-bug-ticket'>
 
 /** Die gewählte Vorlage je Einstieg (Q26); ohne Eintrag gilt die Standardvorlage. */
-export interface AutopilotTemplates {
-  'auto-ticket'?: string | undefined
-  'auto-bug-ticket'?: string | undefined
-}
+export type AutopilotTemplates = { [E in AutopilotEntry]?: string | undefined }
 
 /**
  * Was der Start aus der Konfiguration des Autopiloten bekommt (Q15, Q16, Q26).
@@ -75,33 +74,68 @@ export const UNATTENDED_START_REASONS = [
 export type UnattendedStartReason = (typeof UNATTENDED_START_REASONS)[number]
 
 /**
- * Ein gescheiterter Start, nach dem Muster `Refused` der Ports (docs/architecture.md,
- * „Fehler und Ergebnisse“): der Grund aus `UnattendedStartReason`, dazu der
- * Worktree, wenn es ihn gibt (er bleibt, Q14), und die Ausgabe des gescheiterten
- * Schritts für den Dialog (Q33). `worktreeReason` nennt bei `worktree-failed` den
- * Grund von Git, `failure` bei `start-failed` die Art des Fehlers (etwa
- * `workspace-trust`: Claude Code verlangt die Bestätigung des Ordners; dann ist
- * `output` die Meldung dazu); `launched`, wenn `claude --bg` schon lief, die App
- * die Session aber nicht fand: Dann kann sie trotzdem laufen.
+ * Was ein gescheiterter Start außer seinem Grund weiß; eine Form für den Start,
+ * das Gedächtnis des Wächters (`FailedStart`), den Verlauf (`AutopilotRun`) und
+ * den Vertrag. `worktree`: der Worktree, wenn es ihn gibt (er bleibt, Q14).
+ * `output`: nur echte Ausgabe des gescheiterten Schritts, von Git, den Befehlen
+ * der Vorbereitung oder Claude (Q33, Q78); den Grund nennt die Oberfläche als
+ * Wort. `worktreeReason`: bei `worktree-failed` der Grund von Git. `failure`:
+ * bei `start-failed` die Art des Fehlers (etwa `workspace-trust`: Claude Code
+ * verlangt die Bestätigung des Ordners). `launched`: `claude --bg` lief schon;
+ * die Session kann trotzdem laufen. `sessionId`: die Session, wenn sie läuft,
+ * etwa nach `link-failed`, oder wenn der Wächter sie nach `launched` im
+ * Worktree fand.
  */
-interface StartRefused<R extends string> {
-  reason: R
+export interface StartFailureFacts {
   worktree?: string | undefined
   output?: string | undefined
   worktreeReason?: NewWorktreeReason | undefined
   failure?: FailureKind | undefined
   launched?: true | undefined
+  sessionId?: SessionId | undefined
+}
+
+/** Ein gescheiterter Start, nach dem Muster `Refused` der Ports (docs/architecture.md, „Fehler und Ergebnisse“). */
+interface StartRefused<R extends string> extends StartFailureFacts {
+  reason: R
 }
 
 /**
  * Wie ein Start ohne Klick endet. Gelungen: die Session (für die Kennzeichnung
- * „automatisch“, always-on-agents/06), der Worktree und ob `stage` und
- * `sessions:` in der Kopie des Tickets stehen (`linked`; die Session läuft auch
- * ohne). Gescheitert: `StartRefused` mit dem Grund.
+ * „automatisch“, always-on-agents/06) und der Worktree; `stage` und `sessions:`
+ * stehen dann in der Kopie des Tickets. Gescheitert: `StartRefused` mit dem
+ * Grund, auch wenn die Session läuft (`link-failed`). Unterscheiden mit `'reason' in`.
  */
-export type UnattendedStartOutcome =
-  | { sessionId: SessionId; worktree: string; linked: boolean }
-  | StartRefused<UnattendedStartReason>
+export type UnattendedStartOutcome = { sessionId: SessionId; worktree: string } | StartRefused<UnattendedStartReason>
+
+/** Nur die gesetzten Felder eines gescheiterten Starts. */
+export function failureFacts({
+  worktree,
+  output,
+  worktreeReason,
+  failure,
+  launched,
+  sessionId
+}: StartFailureFacts): StartFailureFacts {
+  return {
+    ...(worktree !== undefined && { worktree }),
+    ...(output !== undefined && { output }),
+    ...(worktreeReason !== undefined && { worktreeReason }),
+    ...(failure !== undefined && { failure }),
+    ...(launched && { launched }),
+    ...(sessionId !== undefined && { sessionId })
+  }
+}
+
+/** Die Felder von `StartFailureFacts`, nachsichtig gelesen (`orUndefined`): für `autopilot.json` und `autopilot-runs.json`. */
+export const storedFailureFacts = {
+  worktree: orUndefined(v.string()),
+  output: orUndefined(v.string()),
+  worktreeReason: orUndefined(v.picklist(NEW_WORKTREE_REASONS)),
+  failure: orUndefined(failureSchema.entries.kind),
+  launched: orUndefined(v.literal(true)),
+  sessionId: orUndefined(sessionIdSchema)
+}
 
 /** Der Einstieg der Vorlage nach dem Typ des Tickets (Q25); `undefined` für jeden anderen Typ (Q2). */
 export function autopilotEntryOf(type: string): AutopilotEntry | undefined {
@@ -140,7 +174,7 @@ export function autopilotPermissionMode(
 }
 
 /** So viel Ausgabe eines gescheiterten Schritts bewahrt der Start auf; das Ende zählt. */
-export const KEPT_OUTPUT_CHARS = 64_000
+const KEPT_OUTPUT_CHARS = 64_000
 
 /** Das Ende der Ausgabe, höchstens `KEPT_OUTPUT_CHARS` Zeichen. */
 export function keptOutput(text: string): string {

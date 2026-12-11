@@ -4,7 +4,6 @@ import { autopilotQueue, type AutopilotQueue } from '@src/shared/autopilot/queue
 import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
 import {
   afterStart,
-  EMPTY_MEMORY,
   keptFailures,
   occupiedSlots,
   occupyingSessions,
@@ -30,6 +29,9 @@ import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
 import { sid } from '@tests/fakes/session-id'
 import { feature, session, ticket as buildTicket } from '../../builders'
+
+/** Das leere Gedächtnis des Wächters. */
+const EMPTY_MEMORY: AutopilotMemory = { streak: 0, failures: [] }
 
 const workflow = defaultConfig(
   { inbox: 'Eingang', clarify: 'Klären', ready: 'Bereit', build: 'Bauen', verify: 'Nachprüfen', closed: 'Geschlossen' },
@@ -314,7 +316,7 @@ describe('Gescheiterte Starts merken (Q13, Q14, Q33)', () => {
     const memory = afterStart(
       before,
       path('01'),
-      { sessionId: sid('s'), worktree: '/wt/f-01', linked: true },
+      { sessionId: sid('s'), worktree: '/wt/f-01' },
       {
         now: 1,
         manual: false
@@ -331,7 +333,7 @@ describe('Gescheiterte Starts merken (Q13, Q14, Q33)', () => {
     const success = afterStart(
       paused,
       path('01'),
-      { sessionId: sid('s'), worktree: '/wt', linked: true },
+      { sessionId: sid('s'), worktree: '/wt' },
       {
         now: 3,
         manual: true

@@ -16,13 +16,19 @@
  */
 import * as v from 'valibot'
 import type { SessionId } from '../brands'
-import { failureSchema, type FailureKind } from '../failure'
 import type { Session } from '../session'
 import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
 import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './config'
 import { isWorkingSession, type AutopilotQueue, type HoldReason } from './queue'
-import { UNATTENDED_START_REASONS, type UnattendedStartReason, type UnattendedStartOutcome } from './unattended-start'
+import {
+  failureFacts,
+  storedFailureFacts,
+  UNATTENDED_START_REASONS,
+  type StartFailureFacts,
+  type UnattendedStartReason,
+  type UnattendedStartOutcome
+} from './unattended-start'
 
 /** Nach so vielen gescheiterten Starts hintereinander hält der Wächter an (Q14). */
 export const PAUSE_AFTER_FAILURES = 3
@@ -30,19 +36,13 @@ export const PAUSE_AFTER_FAILURES = 3
 /** So lange höchstens gilt ein gelungener Start als „gerade gestartet“, bis die Warteschlange ihn als beansprucht sieht. */
 export const SETTLE_MS = 60_000
 
-/** Ein gescheiterter Start mit Ursache, Zeit und Ausgabe (Q14, Q33), wie der Wächter ihn sich merkt. */
-export interface FailedStart {
+/** Ein gescheiterter Start mit Ursache, Zeit und dem, was der Start dazu weiß (Q14, Q33, Q78), wie der Wächter ihn sich merkt. */
+export interface FailedStart extends StartFailureFacts {
   /** Der Pfad des Tickets, relativ zur Umgebung. */
   ticket: string
   reason: UnattendedStartReason
   /** Wann (ms seit 1970). */
   at: number
-  output?: string | undefined
-  /** Der Worktree, wenn es ihn gibt; er bleibt (Q14). */
-  worktree?: string | undefined
-  failure?: FailureKind | undefined
-  /** `claude --bg` lief schon; die Session kann trotzdem laufen. */
-  launched?: true | undefined
 }
 
 /** Warum der Wächter angehalten hat: heute nur nach `PAUSE_AFTER_FAILURES` gescheiterten Starts (Q14). */
@@ -50,6 +50,9 @@ interface AutopilotPause {
   reason: 'start-failures'
   at: number
 }
+
+/** `AutopilotPause` als Schema, für das Gedächtnis und den Vertrag. */
+export const pauseSchema = v.object({ reason: v.literal('start-failures'), at: v.number() })
 
 /**
  * Was der Wächter je Ordner gespeichert behält, auch über einen Neustart:
@@ -62,7 +65,7 @@ export interface AutopilotMemory {
   failures: FailedStart[]
 }
 
-export const EMPTY_MEMORY: AutopilotMemory = { streak: 0, failures: [] }
+const EMPTY_MEMORY: AutopilotMemory = { streak: 0, failures: [] }
 
 /** Ein gelungener Start, bis die Warteschlange das Ticket als beansprucht sieht oder `until` vorbei ist. */
 export interface SettlingStart {
@@ -75,15 +78,12 @@ const failedStart = v.object({
   ticket: v.string(),
   reason: v.picklist(UNATTENDED_START_REASONS),
   at: v.number(),
-  output: orUndefined(v.string()),
-  worktree: orUndefined(v.string()),
-  failure: orUndefined(failureSchema.entries.kind),
-  launched: orUndefined(v.literal(true))
+  ...storedFailureFacts
 })
 
 const storedMemory = v.object({
   streak: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(0))),
-  paused: orUndefined(v.object({ reason: v.literal('start-failures'), at: v.number() })),
+  paused: orUndefined(pauseSchema),
   failures: orUndefined(v.array(v.unknown()))
 })
 
@@ -91,16 +91,8 @@ const storedMemory = v.object({
 function failedStartOf(stored: unknown): FailedStart | undefined {
   const parsed = v.safeParse(failedStart, stored)
   if (!parsed.success) return undefined
-  const { ticket, reason, at, output, worktree, failure, launched } = parsed.output
-  return {
-    ticket,
-    reason,
-    at,
-    ...(output !== undefined && { output }),
-    ...(worktree !== undefined && { worktree }),
-    ...(failure !== undefined && { failure }),
-    ...(launched && { launched })
-  }
+  const { ticket, reason, at, ...facts } = parsed.output
+  return { ticket, reason, at, ...failureFacts(facts) }
 }
 
 /** Liest, was der Wächter gespeichert hat; ungültige Teile fallen weg, ein ungültiger Start allein. */
@@ -317,18 +309,9 @@ export function afterStart(
   { now, manual }: { now: number; manual: boolean }
 ): AutopilotMemory {
   const others = memory.failures.filter((failed) => failed.ticket !== ticket)
-  if ('sessionId' in result) return { ...memory, streak: manual ? memory.streak : 0, failures: others }
+  if (!('reason' in result)) return { ...memory, streak: manual ? memory.streak : 0, failures: others }
   if (result.reason === 'no-window') return memory
-  const { reason, output, worktree, failure, launched } = result
-  const failed: FailedStart = {
-    ticket,
-    reason,
-    at: now,
-    ...(output !== undefined && { output }),
-    ...(worktree !== undefined && { worktree }),
-    ...(failure !== undefined && { failure }),
-    ...(launched && { launched })
-  }
+  const failed: FailedStart = { ticket, reason: result.reason, at: now, ...failureFacts(result) }
   const streak = manual ? memory.streak : memory.streak + 1
   const pauses = !memory.paused && streak >= PAUSE_AFTER_FAILURES
   return {

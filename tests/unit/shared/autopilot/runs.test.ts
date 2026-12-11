@@ -53,7 +53,7 @@ describe('Verlauf der Läufe: Schreiben beim Start', () => {
     const runs = startedRun(
       [],
       path('01'),
-      { sessionId: sid('s-01'), worktree: '/wt/f-01', linked: true },
+      { sessionId: sid('s-01'), worktree: '/wt/f-01' },
       { now: 100, manual: false }
     )
     expect(runs).toEqual([
@@ -120,7 +120,7 @@ describe('Verlauf der Läufe: Schreiben beim Start', () => {
     const runs = startedRun(
       before,
       path('01'),
-      { sessionId: sid('s-01b'), worktree: '/wt/f-01', linked: true },
+      { sessionId: sid('s-01b'), worktree: '/wt/f-01' },
       { now: 300, manual: true }
     )
     expect(runs).toEqual([

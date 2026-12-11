@@ -9,14 +9,19 @@
  * „Verlauf der Läufe (Schnittstelle)“. Reine Funktionen; Zeit kommt als Parameter.
  */
 import * as v from 'valibot'
-import { sessionIdSchema, type SessionId } from '../brands'
-import { failureSchema, type FailureKind } from '../failure'
 import type { Session } from '../session'
 import { orUndefined } from '../util/lenient'
 import { checkRedCount } from './check-red'
 import { columnOf, isReviewColumn, sessionLookup } from '../workflow/board'
 import type { Ticket, WorkflowConfig } from '../workflow/model'
-import { UNATTENDED_START_REASONS, type UnattendedStartReason, type UnattendedStartOutcome } from './unattended-start'
+import {
+  failureFacts,
+  storedFailureFacts,
+  UNATTENDED_START_REASONS,
+  type StartFailureFacts,
+  type UnattendedStartReason,
+  type UnattendedStartOutcome
+} from './unattended-start'
 import type { AutopilotState } from './watch'
 
 /**
@@ -51,20 +56,15 @@ export const MAX_RUNS = 50
  * das Ticket schon hatte, als der Wächter es zum ersten Mal sah (fehlt: keine);
  * erst eine weitere macht den Lauf zu *Check rot* (Q41).
  */
-export interface AutopilotRun {
+export interface AutopilotRun extends StartFailureFacts {
   /** Der Pfad des Tickets, relativ zur Umgebung. */
   ticket: string
   /** Der Titel, sobald der Wächter das Ticket im Board sieht. */
   title?: string | undefined
-  sessionId?: SessionId | undefined
-  worktree?: string | undefined
   start: number
   end?: number | undefined
   result: RunOutcome
   reason?: UnattendedStartReason | undefined
-  output?: string | undefined
-  failure?: FailureKind | undefined
-  launched?: true | undefined
   manual?: true | undefined
   checkRedSeen?: number | undefined
 }
@@ -78,15 +78,11 @@ export type AutopilotView = AutopilotState & { runs: AutopilotRunView[] }
 const storedRun = v.object({
   ticket: v.pipe(v.string(), v.nonEmpty()),
   title: orUndefined(v.string()),
-  sessionId: orUndefined(sessionIdSchema),
-  worktree: orUndefined(v.string()),
   start: v.number(),
   end: orUndefined(v.number()),
   result: v.picklist(RUN_OUTCOMES),
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
-  output: orUndefined(v.string()),
-  failure: orUndefined(failureSchema.entries.kind),
-  launched: orUndefined(v.literal(true)),
+  ...storedFailureFacts,
   manual: orUndefined(v.literal(true)),
   checkRedSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1)))
 })
@@ -141,19 +137,16 @@ export function startedRun(
     run.ticket === ticket && isOpen(run) ? { ...run, result: 'stuck' as const, end: now } : run
   )
   const added: AutopilotRun =
-    'sessionId' in result
-      ? { ticket, sessionId: result.sessionId, worktree: result.worktree, start: now, result: 'running' }
-      : {
+    'reason' in result
+      ? {
           ticket,
-          worktree: result.worktree,
           start: now,
           end: now,
           result: failedResult(result.reason),
           reason: result.reason,
-          output: result.output,
-          failure: result.failure,
-          launched: result.launched
+          ...failureFacts(result)
         }
+      : { ticket, sessionId: result.sessionId, worktree: result.worktree, start: now, result: 'running' }
   return capped([...closed, { ...added, ...(manual && { manual: true as const }) }])
 }
 

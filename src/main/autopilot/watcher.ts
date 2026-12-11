@@ -281,7 +281,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const at = now()
     store.saveMemory(environmentPath, afterStart(store.memory(environmentPath), ticket, result, { now: at, manual }))
     deps.runs.update(environmentPath, (runs) => startedRun(runs, ticket, result, { now: at, manual }))
-    if ('sessionId' in result) {
+    if (!('reason' in result)) {
       starts.settling = [...starts.settling, { ticket, sessionId: result.sessionId, until: at + SETTLE_MS }]
     } else if (result.worktree !== undefined || result.reason === 'no-window') {
       // Bis Git den Worktree meldet; ohne Fenster eine Weile kein neuer Versuch (der Wächter endet ohnehin).
@@ -442,7 +442,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
         ...(last?.reason === 'prepare-failed' && { prepare: true as const })
       }
       const result = await launch(environmentPath, ticket, { manual: true, settings })
-      return 'sessionId' in result ? { sessionId: result.sessionId } : { reason: result.reason }
+      return 'reason' in result ? { reason: result.reason } : { sessionId: result.sessionId }
     },
     dispose(): void {
       for (const [key, folder] of [...folders]) close(key, folder)

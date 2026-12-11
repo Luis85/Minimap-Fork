@@ -3,7 +3,6 @@ import {
   autopilotEntryOf,
   autopilotPermissionMode,
   autopilotTemplate,
-  KEPT_OUTPUT_CHARS,
   keptOutput
 } from '@src/shared/autopilot/unattended-start'
 import { autoModeHidden } from '@src/shared/claude/claude-settings'
@@ -94,9 +93,10 @@ describe('Vorlage des Starts (Q26)', () => {
 describe('Aufbewahrte Ausgabe (Q33)', () => {
   it('kurze Ausgabe bleibt, lange behält das Ende', () => {
     expect(keptOutput('kurz')).toBe('kurz')
-    const long = `${'a'.repeat(KEPT_OUTPUT_CHARS)}ENDE`
+    // Höchstens 64 000 Zeichen bleiben (`KEPT_OUTPUT_CHARS`).
+    const long = `${'a'.repeat(64_000)}ENDE`
     const kept = keptOutput(long)
-    expect(kept).toHaveLength(KEPT_OUTPUT_CHARS)
+    expect(kept).toHaveLength(64_000)
     expect(kept.endsWith('ENDE')).toBe(true)
   })
 })

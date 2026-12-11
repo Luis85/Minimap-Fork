@@ -10,7 +10,17 @@
  * Git nur im Protokoll, nie im Text für den Nutzer), sonst der Grund des Ports
  * (`missing`, `timeout`, `failed`, `refused`).
  */
-export type NewWorktreeReason = 'unavailable' | 'exists' | 'exit' | 'missing' | 'timeout' | 'failed' | 'refused'
+export const NEW_WORKTREE_REASONS = [
+  'unavailable',
+  'exists',
+  'exit',
+  'missing',
+  'timeout',
+  'failed',
+  'refused'
+] as const
+
+export type NewWorktreeReason = (typeof NEW_WORKTREE_REASONS)[number]
 
 /**
  * Warum ein Befehl der Vorbereitung kein Ergebnis gab: `missing` die Shell

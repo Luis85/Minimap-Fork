@@ -165,7 +165,7 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
       board.tickets = board.tickets.map((entry) =>
         entry.path === path(number) ? { ...entry, stage: 'build', sessions: [sid(id)] } : entry
       )
-      one!.finish({ sessionId: sid(id), worktree: `/wt/f-${number}`, linked: true })
+      one!.finish({ sessionId: sid(id), worktree: `/wt/f-${number}` })
     },
     /** Der Start scheitert nach dem Worktree: Das Ticket steht mit Worktree wieder in „Bereit“. */
     fail(

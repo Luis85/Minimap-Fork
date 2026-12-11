@@ -127,7 +127,7 @@ describe('Gleichzeitigkeit (Q8)', () => {
     await settled()
     // Der Start gelingt, aber weder Worktree noch Session sind schon gemeldet.
     const one = w.pending.shift()!
-    one.finish({ sessionId: sid('neu'), worktree: '/wt/f-01', linked: true })
+    one.finish({ sessionId: sid('neu'), worktree: '/wt/f-01' })
     await settled()
     w.refresh()
     await settled()
@@ -328,7 +328,7 @@ describe('Erneut starten (Q36)', () => {
     // Gelungen, die Kopie steht in „Bauen“ und Git meldet den Worktree; die Session ist noch nicht gelistet.
     w.board.tickets = [ticket('01', { stage: 'build' })]
     w.worktrees.push(worktreeOf('01'))
-    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01', linked: true })
+    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01' })
     await settled()
     expect(w.published.at(-1)!.stuck).toEqual([])
     expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'starting' })
@@ -401,7 +401,7 @@ describe('Wecker für Fristen (statt Abfrage)', () => {
     w.open()
     await settled()
     // Gelungen, aber die Warteschlange sieht das Ticket nie als beansprucht.
-    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01', linked: true })
+    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01' })
     await settled()
     const wake = w.wakes.findLast((one) => !one.cancelled)!
     expect(wake.ms).toBe(SETTLE_MS)
@@ -417,7 +417,7 @@ describe('Wecker für Fristen (statt Abfrage)', () => {
     w.configure({ on: true })
     w.open()
     await settled()
-    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01', linked: true })
+    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01' })
     await settled()
     expect(w.wakes.length).toBeGreaterThan(0)
     w.close()

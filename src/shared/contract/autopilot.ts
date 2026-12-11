@@ -5,31 +5,32 @@
  * always-on-agents/08) baut darauf. Der Ordner ist der des Fensters.
  */
 import * as v from 'valibot'
-import { MAX_CONCURRENCY, NO_TRIGGER_REASONS, type AutopilotConfig } from '../autopilot/config'
+import { MAX_CONCURRENCY, NO_TRIGGER_REASONS, nameSchema, scopeSchema, type AutopilotConfig } from '../autopilot/config'
 import { HOLD_REASONS } from '../autopilot/queue'
 import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
 import { autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
-import { RETRY_REASONS, type AutopilotState, type FailedStart, type RetryOutcome } from '../autopilot/watch'
+import {
+  pauseSchema,
+  RETRY_REASONS,
+  type AutopilotState,
+  type FailedStart,
+  type RetryOutcome
+} from '../autopilot/watch'
 import { failureSchema } from '../failure'
+import { NEW_WORKTREE_REASONS } from '../git/worktree-preparation'
 import { efforts, models } from '../new-session'
 import { event, message, none, nothing, request, schemaOf } from './define'
-import { filledPath, MAX_NAME, MAX_PATH, path, sessionId } from './values'
+import { filledPath, MAX_PATH, path, sessionId } from './values'
 
-/** So viele Features oder Epics wählt der Geltungsbereich höchstens. */
-const MAX_PICKED = 10_000
 /** So viele Tickets nennt eine Liste des Stands höchstens. */
 const MAX_LISTED = 100_000
 
-const id = v.pipe(v.string(), v.maxLength(MAX_NAME))
-const ids = v.pipe(v.array(id), v.maxLength(MAX_PICKED))
+const id = nameSchema
 
 const autopilotConfig = schemaOf<AutopilotConfig>()(
   v.object({
     trigger: id,
-    scope: v.variant('kind', [
-      v.object({ kind: v.literal('all') }),
-      v.object({ kind: v.literal('picked'), features: ids, epics: ids })
-    ]),
+    scope: scopeSchema,
     on: v.boolean(),
     concurrency: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     templates: v.object({ 'auto-ticket': v.optional(id), 'auto-bug-ticket': v.optional(id) }),
@@ -39,17 +40,22 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
   })
 )
 
+/** Die Felder von `StartFailureFacts` (`unattended-start.ts`), für gemerkte Fehlstarts und Läufe. */
+const failureFacts = {
+  worktree: v.optional(path),
+  output: v.optional(v.string()),
+  worktreeReason: v.optional(v.picklist(NEW_WORKTREE_REASONS)),
+  failure: v.optional(failureSchema.entries.kind),
+  launched: v.optional(v.literal(true)),
+  sessionId: v.optional(sessionId)
+}
+
 const failedStart = schemaOf<FailedStart>()(
-  v.object({
-    ticket: path,
-    reason: v.picklist(UNATTENDED_START_REASONS),
-    at: v.number(),
-    output: v.optional(v.string()),
-    worktree: v.optional(path),
-    failure: v.optional(failureSchema.entries.kind),
-    launched: v.optional(v.literal(true))
-  })
+  v.object({ ticket: path, reason: v.picklist(UNATTENDED_START_REASONS), at: v.number(), ...failureFacts })
 )
+
+/** Ohne die Ausgabe: Die zeigt „Hängengeblieben“ (`AutopilotRunView`). */
+const { output: _output, ...runFacts } = failureFacts
 
 const listed = <T extends v.GenericSchema>(item: T) => v.pipe(v.array(item), v.maxLength(MAX_LISTED))
 
@@ -57,14 +63,11 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
   v.object({
     ticket: path,
     title: v.optional(v.string()),
-    sessionId: v.optional(sessionId),
-    worktree: v.optional(path),
     start: v.number(),
     end: v.optional(v.number()),
     result: v.picklist(RUN_OUTCOMES),
     reason: v.optional(v.picklist(UNATTENDED_START_REASONS)),
-    failure: v.optional(failureSchema.entries.kind),
-    launched: v.optional(v.literal(true)),
+    ...runFacts,
     manual: v.optional(v.literal(true))
   })
 )
@@ -73,7 +76,7 @@ const autopilotState = schemaOf<AutopilotState>()(
   v.object({
     known: v.boolean(),
     on: v.boolean(),
-    paused: v.optional(v.object({ reason: v.literal('start-failures'), at: v.number() })),
+    paused: v.optional(pauseSchema),
     concurrency: v.number(),
     running: v.number(),
     trigger: v.union([

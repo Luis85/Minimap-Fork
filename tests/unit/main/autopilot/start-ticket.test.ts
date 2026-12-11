@@ -134,7 +134,7 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
 
     const result = await startTicketUnattended(deps, environment, TICKET, settings)
 
-    expect(result).toEqual({ sessionId: 'volle-id', worktree, linked: true })
+    expect(result).toEqual({ sessionId: 'volle-id', worktree })
     expect(form).toHaveBeenCalledWith(environment, { ticket: TICKET, feature: 'board' })
     expect(create).toHaveBeenCalledExactlyOnceWith(environment, {
       kind: 'new',
@@ -183,7 +183,7 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
 
     const result = await startTicketUnattended(deps, environment, TICKET)
 
-    expect(result).toEqual({ sessionId: 'volle-id', worktree: existing, linked: true })
+    expect(result).toEqual({ sessionId: 'volle-id', worktree: existing })
     expect(form).not.toHaveBeenCalled()
     expect(create).not.toHaveBeenCalled()
     expect(prepare).not.toHaveBeenCalled()
@@ -199,7 +199,7 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
 
     const result = await startTicketUnattended(deps, environment, TICKET, { prepare: true })
 
-    expect(result).toEqual({ sessionId: 'volle-id', worktree: existing, linked: true })
+    expect(result).toEqual({ sessionId: 'volle-id', worktree: existing })
     expect(create).not.toHaveBeenCalled()
     expect(prepare).toHaveBeenCalledOnce()
     expect(prepare.mock.calls[0]![1]).toBe(existing)
@@ -422,8 +422,7 @@ describe('Fehlt das Ticket im Worktree', () => {
 
     expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
       sessionId: 'volle-id',
-      worktree,
-      linked: true
+      worktree
     })
     expect(await read(worktree)).toMatch(/^stage: build$/m)
     expect(await read(worktree, '.scratch/board/spec.md')).toBe('# Board\n')
@@ -438,8 +437,7 @@ describe('Fehlt das Ticket im Worktree', () => {
 
     expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
       sessionId: 'volle-id',
-      worktree: existing,
-      linked: true
+      worktree: existing
     })
     expect(await read(existing)).toMatch(/^stage: build$/m)
     expect(await read(environment)).toBe(ticketText())

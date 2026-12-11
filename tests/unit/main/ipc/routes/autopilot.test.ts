@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { routeAutopilot } from '@src/main/ipc/routes/autopilot'
 import type { Page } from '@src/main/ports/page'
 import { DEFAULT_AUTOPILOT } from '@src/shared/autopilot/config'
-import { EMPTY_MEMORY, unknownState } from '@src/shared/autopilot/watch'
+import { unknownState, type AutopilotMemory } from '@src/shared/autopilot/watch'
 import { absolutePath } from '@src/shared/brands'
 import { autopilot as contract } from '@src/shared/contract/autopilot'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
+
+/** Das leere Gedächtnis des Wächters. */
+const EMPTY_MEMORY: AutopilotMemory = { streak: 0, failures: [] }
 
 const ENV = absolutePath('/repo')
 const window = { id: 1 } as Page

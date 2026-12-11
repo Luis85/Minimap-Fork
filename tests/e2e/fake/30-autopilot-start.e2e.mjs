@@ -89,7 +89,8 @@ nordlicht(({ openProject }) => {
         templates: { 'auto-ticket': 'autopilot-ersatz' }
       })
 
-      expect(result).toMatchObject({ sessionId, linked: true })
+      expect(result).toMatchObject({ sessionId })
+      expect(result).not.toHaveProperty('reason')
       expect('worktree' in result && gitPath(result.worktree ?? '')).toMatch(/alpha-02$/)
       const copy = await readFile(join(worktree, ticket), 'utf8')
       expect(copy).toMatch(/^stage: build$/m)

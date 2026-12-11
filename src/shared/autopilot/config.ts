@@ -8,6 +8,7 @@
  * gelesen mit `readAutopilotConfig`. Reine Funktionen.
  */
 import * as v from 'valibot'
+import { MAX_NAME } from '../contract/values'
 import { efforts, models, type Effort, type Model } from '../new-session'
 import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
@@ -58,20 +59,32 @@ export const DEFAULT_AUTOPILOT: AutopilotConfig = {
   templates: {}
 }
 
-/** Der Geltungsbereich, wie er gespeichert ist. */
-const scopeSchema = v.variant('kind', [
+/** So viele Features oder Epics wählt der Geltungsbereich höchstens. */
+const MAX_PICKED = 10_000
+
+/** Eine ID (Spalte, Feature, Epic, Vorlage), gespeichert und im Vertrag gleich begrenzt. */
+export const nameSchema = v.pipe(v.string(), v.maxLength(MAX_NAME))
+
+const names = v.pipe(v.array(nameSchema), v.maxLength(MAX_PICKED))
+
+/** Der Geltungsbereich, gespeichert und im Vertrag. */
+export const scopeSchema = v.variant('kind', [
   v.object({ kind: v.literal('all') }),
-  v.object({ kind: v.literal('picked'), features: v.array(v.string()), epics: v.array(v.string()) })
+  v.object({ kind: v.literal('picked'), features: names, epics: names })
 ])
 
-/** Die gespeicherte Konfiguration, nachsichtig: Ein ungültiges Feld gilt als nicht gesetzt (Q4). */
+/**
+ * Die gespeicherte Konfiguration, nachsichtig: Ein ungültiges Feld gilt als
+ * nicht gesetzt (Q4). Mit denselben Grenzen wie der Vertrag: Ein zu langer
+ * Wert fällt auf die Vorgabe zurück, statt die Antwort an den Dialog scheitern zu lassen.
+ */
 const storedConfig = v.object({
-  trigger: orUndefined(v.string()),
+  trigger: orUndefined(nameSchema),
   scope: orUndefined(scopeSchema),
   on: orUndefined(v.boolean()),
   concurrency: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY))),
   templates: orUndefined(
-    v.object({ 'auto-ticket': orUndefined(v.string()), 'auto-bug-ticket': orUndefined(v.string()) })
+    v.object({ 'auto-ticket': orUndefined(nameSchema), 'auto-bug-ticket': orUndefined(nameSchema) })
   ),
   model: orUndefined(v.picklist(models)),
   effort: orUndefined(v.picklist(efforts)),

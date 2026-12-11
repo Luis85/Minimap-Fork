@@ -350,12 +350,12 @@ export async function startTicketUnattended(
     language: deps.language()
   }
   // In die Kopie im Worktree, nie in den Hauptordner (Q11, Q12); ohne `hash`: auf dem Stand, den es dort liest.
-  const linked = await writeTicket(
+  await writeTicket(
     write,
     plan.entry,
     undefined,
     { kind: 'linkSession', sessionId: started.sessionId, stage: plan.stage },
     gitFolder(place.path)
   )
-  return { sessionId: started.sessionId, worktree: place.path, linked: linked.kind === 'saved' }
+  return { sessionId: started.sessionId, worktree: place.path }
 }
