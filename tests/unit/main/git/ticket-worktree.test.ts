@@ -10,9 +10,12 @@ function listing(worktrees: [string, string][]) {
   return gitOutput([block('/repo', 'main'), ...worktrees.map(([path, branch]) => block(path, branch))].join('\n'))
 }
 
-/** Das Gedächtnis der Worktrees: `owners` je Pfad, sonst nichts gemerkt. */
-const memoryWith = (owners: Record<string, WorktreeOwner> = {}) => ({
-  recall: vi.fn((_environment: string, path: string) => ({ owner: owners[path], hadCommits: false }))
+/** Das Gedächtnis der Worktrees: `owners` je Pfad, sonst nichts gemerkt; `seen`: wann Minimap ihn zuerst sah, sonst jetzt. */
+const memoryWith = (owners: Record<string, WorktreeOwner> = {}, seen: Record<string, number> = {}) => ({
+  recall: vi.fn((_environment: string, path: string) => ({ owner: owners[path], hadCommits: false })),
+  seenSince: vi.fn((_environment: string, paths: readonly string[], now: number) =>
+    paths.map((path) => seen[path] ?? now)
+  )
 })
 
 const TICKET = '.scratch/board/issues/12-karte.md'
@@ -60,15 +63,43 @@ describe('Der Worktree eines Tickets für den Start ohne Klick (always-on-agents
     ).toBeUndefined()
   })
 
-  it('wählt bei zwei Worktrees des Tickets wie die Warteschlange: nach Name, nicht den zuletzt gelisteten', async () => {
+  it('wählt bei zwei Worktrees des Tickets wie die Warteschlange und der Dialog: den neuesten (Q48)', async () => {
     const cli = fakeGitCli({
       listWorktrees: listing([
         ['/repo.worktrees/erst', 'minimap/board/12-karte'],
         ['/repo.worktrees/zweit', 'minimap/board/12-karte-2']
       ])
     })
+    const sources = { cli, files: fakeWorktreeFiles('all'), platform: 'posix' as const, now: () => 50 }
+    const memory = memoryWith({}, { '/repo.worktrees/erst': 1, '/repo.worktrees/zweit': 5 })
+    expect(await ticketWorktree('/repo', TICKET, sources, memory)).toBe('/repo.worktrees/zweit')
+    // Dieselbe Zeit wie im Reiter „Worktrees“: aus dem Gedächtnis, ein nie gesehener zählt ab jetzt.
+    expect(memory.seenSince).toHaveBeenCalledWith('/repo', ['/repo.worktrees/erst', '/repo.worktrees/zweit'], 50)
+  })
+
+  it('wählt bei zwei gleich alten Worktrees des Tickets nach Name, nicht den zuletzt gelisteten', async () => {
+    const cli = fakeGitCli({
+      listWorktrees: listing([
+        ['/repo.worktrees/zweit', 'minimap/board/12-karte-2'],
+        ['/repo.worktrees/erst', 'minimap/board/12-karte']
+      ])
+    })
     const sources = { cli, files: fakeWorktreeFiles('all'), platform: 'posix' as const }
     expect(await ticketWorktree('/repo', TICKET, sources, memoryWith())).toBe('/repo.worktrees/erst')
+  })
+
+  it('wählt einen mit Ordner vor einem neueren, dessen Ordner fehlt', async () => {
+    const cli = fakeGitCli({
+      listWorktrees: listing([
+        ['/repo.worktrees/erst', 'minimap/board/12-karte'],
+        ['/repo.worktrees/zweit', 'minimap/board/12-karte-2']
+      ])
+    })
+    const files = fakeWorktreeFiles(['/repo', '/repo.worktrees/erst'])
+    const memory = memoryWith({}, { '/repo.worktrees/erst': 1, '/repo.worktrees/zweit': 5 })
+    expect(await ticketWorktree('/repo', TICKET, { cli, files, platform: 'posix' }, memory)).toBe(
+      '/repo.worktrees/erst'
+    )
   })
 
   it('fehlt sein Ordner, gilt der Worktree nicht', async () => {

@@ -38,7 +38,7 @@ type QueueSession = Pick<Session, 'id' | 'status'> &
   Partial<Pick<Session, 'replaces' | 'archived' | 'location' | 'worktree'>>
 
 /** Ein Worktree aus `git worktree list`, wie der Beobachter ihn meldet. */
-type QueueWorktree = Pick<WorktreeView, 'path' | 'owner' | 'state'>
+type QueueWorktree = Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'>
 
 export interface QueueInput {
   workflow: WorkflowConfig

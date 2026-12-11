@@ -2,7 +2,8 @@
  * Vorauswahl und Rückfrage beim Start einer Session (worktree-management/05,
  * Spec Q2, Q9, Q12): An jedem Einstieg ist der Worktree des Tickets
  * vorausgewählt, sonst der des Features, sonst ein neuer, wenn die
- * Voreinstellung des Ordners an ist, sonst keiner. Läuft im gewählten
+ * Voreinstellung des Ordners an ist, sonst keiner; unter mehreren nach der
+ * Regel, nach der auch der Autopilot wählt (Q48). Läuft im gewählten
  * Worktree schon eine Session, fragt Minimap zuerst. Reine Funktionen; Fälle
  * in `fixtures/git/worktree-preselect.json`.
  */
@@ -34,41 +35,54 @@ function ownsTicket(owner: WorktreeOwner, ticket: { feature: string; number: str
   )
 }
 
+/** Was die Wahl eines Worktrees braucht; `state` fehlt, wo niemand nachsah. */
+type Candidate = Pick<WorktreeView, 'path' | 'owner' | 'since'> & { state?: WorktreeView['state'] }
+
+const missing = (worktree: Candidate): number => Number(worktree.state?.kind === 'missing')
+
 /**
- * Der Worktree des Tickets für den Autopiloten (always-on-agents/02, 03): bei
- * mehreren immer derselbe, einer mit Ordner vor einem fehlenden, dann nach
- * Name und Pfad. Die Warteschlange und der Start ohne Klick wählen so gleich.
+ * Die eine Regel für die Wahl unter mehreren passenden Worktrees (Q48), für den
+ * Dialog „Session starten“, die Warteschlange und den Start ohne Klick: einer
+ * mit Ordner vor einem fehlenden, dann der neueste (`since`: wann Minimap ihn
+ * zuerst sah), bei gleicher Zeit nach Name und Pfad, damit alle denselben
+ * wählen. Einer, dessen Ordner fehlt, nur, wenn es keinen anderen gibt.
  */
-export function ticketWorktreeAmong<T extends Pick<WorktreeView, 'path' | 'owner'> & { state?: WorktreeView['state'] }>(
+function preferredOf<T extends Candidate>(
   worktrees: readonly T[],
-  ticket: { feature: string; number: string }
+  fits: (owner: WorktreeOwner) => boolean
 ): T | undefined {
-  const missing = (worktree: T): number => Number(worktree.state?.kind === 'missing')
   return worktrees
-    .filter(({ owner }) => ownsTicket(owner, ticket))
+    .filter(({ owner }) => fits(owner))
     .sort(
       (a, b) =>
         missing(a) - missing(b) ||
+        b.since - a.since ||
         compareText(worktreeName(a.path), worktreeName(b.path)) ||
         compareText(a.path, b.path)
     )[0]
+}
+
+/**
+ * Der Worktree des Tickets für den Autopiloten (always-on-agents/02, 03, 13):
+ * nach der Regel von `preferredOf`. Die Warteschlange und der Start ohne Klick
+ * wählen so gleich wie der Dialog „Session starten“; fehlt der Ordner des
+ * gewählten, entscheidet der Aufrufer (`worktree-missing`).
+ */
+export function ticketWorktreeAmong<T extends Candidate>(
+  worktrees: readonly T[],
+  ticket: { feature: string; number: string }
+): T | undefined {
+  return preferredOf(worktrees, (owner) => ownsTicket(owner, ticket))
 }
 
 function ownsFeature(owner: WorktreeOwner, feature: string): boolean {
   return owner.kind === 'feature' && sameFeature(owner.feature, feature)
 }
 
-/** Der neueste Worktree, der passt; einer, dessen Ordner fehlt, steht nicht zur Wahl. */
-function newestOf(
-  worktrees: readonly Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'>[],
-  fits: (owner: WorktreeOwner) => boolean
-): string | undefined {
-  let found: { path: string; since: number } | undefined
-  for (const worktree of worktrees) {
-    if (worktree.state?.kind === 'missing' || !fits(worktree.owner)) continue
-    if (!found || worktree.since > found.since) found = worktree
-  }
-  return found?.path
+/** Der Ordner des Worktrees, der passt, nach `preferredOf`; einer, dessen Ordner fehlt, steht nicht zur Wahl. */
+function existingOf(worktrees: readonly Candidate[], fits: (owner: WorktreeOwner) => boolean): string | undefined {
+  const chosen = preferredOf(worktrees, fits)
+  return chosen && missing(chosen) === 0 ? chosen.path : undefined
 }
 
 /**
@@ -84,8 +98,8 @@ export function preselectWorktree(
   const { ticket } = subject
   const feature = subject.feature ?? ticket?.feature
   const path =
-    (ticket && newestOf(worktrees, (owner) => ownsTicket(owner, ticket))) ??
-    (feature === undefined ? undefined : newestOf(worktrees, (owner) => ownsFeature(owner, feature)))
+    (ticket && existingOf(worktrees, (owner) => ownsTicket(owner, ticket))) ??
+    (feature === undefined ? undefined : existingOf(worktrees, (owner) => ownsFeature(owner, feature)))
   if (path !== undefined) return { kind: 'existing', path }
   return preferNew ? { kind: 'new' } : { kind: 'none' }
 }

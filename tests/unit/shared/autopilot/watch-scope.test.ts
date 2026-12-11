@@ -31,11 +31,12 @@ const path = (number: string): string => `.scratch/f/issues/${number}-t.md`
 const ticket = (number: string, fields: Parameters<typeof buildTicket>[0] = {}): Ticket =>
   buildTicket({ path: path(number), feature: 'f', number, title: `T${number}`, stage: 'ready', ...fields })
 
-type View = Pick<WorktreeView, 'path' | 'owner' | 'state'>
+type View = Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'>
 const worktreeOf = (number: string): View => ({
   path: `/wt/f-${number}`,
   owner: { kind: 'ticket', feature: 'f', number },
-  state: { kind: 'clean' }
+  state: { kind: 'clean' },
+  since: 1
 })
 
 const elsewhere: AutopilotScope = { kind: 'picked', features: ['g'], epics: [] }

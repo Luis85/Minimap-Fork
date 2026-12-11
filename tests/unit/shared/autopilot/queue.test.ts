@@ -36,7 +36,7 @@ function ticket(id: string, fields: Parameters<typeof buildTicket>[0] = {}): Tic
 const feature = (id: string, fields: Parameters<typeof buildFeature>[0] = {}): Feature =>
   buildFeature({ id, path: `.scratch/${id}`, title: id, ...fields })
 
-type View = Pick<WorktreeView, 'path' | 'owner' | 'state'>
+type View = Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'>
 
 /** Der Worktree eines Tickets, Branch `minimap/<feature>/<nn-slug>`. */
 const ticketWorktree = (id: string, fields: Partial<View> = {}): View => {
@@ -45,6 +45,7 @@ const ticketWorktree = (id: string, fields: Partial<View> = {}): View => {
     path: `/wt/${featureId}-${number}`,
     owner: { kind: 'ticket', feature: featureId, number },
     state: { kind: 'clean' },
+    since: 1,
     ...fields
   }
 }
@@ -283,10 +284,10 @@ describe('Beansprucht (Q12, Q24)', () => {
     const result = queue({
       tickets: [ticket('01')],
       worktrees: [
-        { path: '/wt/f-feature', owner: { kind: 'feature', feature: 'f' }, state: { kind: 'clean' } },
+        { path: '/wt/f-feature', owner: { kind: 'feature', feature: 'f' }, state: { kind: 'clean' }, since: 1 },
         ticketWorktree('g/01'),
         ticketWorktree('02'),
-        { path: '/wt/frei', owner: { kind: 'none' }, state: null }
+        { path: '/wt/frei', owner: { kind: 'none' }, state: null, since: 1 }
       ]
     })
     expect(result.pickable).toEqual([{ ticket: ticket('01') }])
@@ -317,20 +318,13 @@ describe('Beansprucht (Q12, Q24)', () => {
     expect(result.stuck).toEqual([{ ticket: ticket('Karte/01', { stage: 'build' }), worktree: '/wt/Karte-01' }])
   })
 
-  it('nimmt bei zwei Worktrees desselben Tickets immer denselben (nach Name)', () => {
-    const result = queue({
-      tickets: [ticket('01')],
-      worktrees: [ticketWorktree('01', { path: '/b/zweit' }), ticketWorktree('01', { path: '/a/erst' })]
-    })
-    expect(result.pickable).toEqual([{ ticket: ticket('01'), worktree: '/a/erst' }])
-  })
-
-  it('nimmt bei zwei Worktrees desselben Tickets einen mit Ordner vor einem fehlenden', () => {
+  it('wählt unter mehreren Worktrees eines Tickets wie der Dialog „Session starten“ (Q48): mit Ordner, dann der neueste', () => {
     const result = queue({
       tickets: [ticket('01')],
       worktrees: [
-        ticketWorktree('01', { path: '/a/erst', state: { kind: 'missing' } }),
-        ticketWorktree('01', { path: '/b/zweit' })
+        ticketWorktree('01', { path: '/a/erst', since: 1 }),
+        ticketWorktree('01', { path: '/b/zweit', since: 5 }),
+        ticketWorktree('01', { path: '/c/dritt', state: { kind: 'missing' }, since: 9 })
       ]
     })
     expect(result.pickable).toEqual([{ ticket: ticket('01'), worktree: '/b/zweit' }])
