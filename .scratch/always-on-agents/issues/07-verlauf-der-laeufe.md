@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Verlauf der Läufe
 
 **What to build:** Ein lokales Protokoll hält je Lauf Ticket, Session, Worktree, Start, Ende und Ergebnis als Wort fest.
@@ -18,3 +22,5 @@ Plan: [spec.md](../spec.md), Q21, Q22, Q33.
 - [ ] Unit-Tests für Schreiben, Lesen und Begrenzen.
 
 ## Comments
+
+**2026-12-11:** gebaut in Welle 3 auf `feature/always-on-agents` (Commits `d17c31bd`, `d1c9db4c`, `99af872c`, `86dee98c`), Prüfung am Ende.

@@ -9,7 +9,7 @@ sessions: ["16324a46-af2a-4c46-b983-c3e915c37a7f"]
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38. Im Oberflächentext heißt das Ganze **Autopilot**.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -73,6 +73,7 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 ### Ablauf des Orchestrators (2026-12-10)
 
 - **Teile parallel, Teures am Ende** (Q38, ergänzt Q5–Q7): Der Orchestrator liest und plant, schneidet das Ticket in Teile, die verschiedene Dateien berühren, und lässt sie von Subagents parallel bauen, test-first und nur mit den schnellen Prüfungen des Projekts. Am Ende, einmal: die vollen Prüfungen, ein Review durch frische Subagents (Kriterien, Standards) mit Behebung der schweren Befunde, ein Verbesserungs- und Polierdurchgang, dann die vollen Prüfungen noch einmal. Grün: Prüfspalte (Q7); rot: das Ticket bleibt, die Ausgabe steht unter `## Comments`. Wie viele Subagents und teure Läufe gleichzeitig laufen, richtet sich nach den freien Ressourcen der Maschine (Speicher, Kerne), gemessen vor jedem schweren Schritt und unter Abzug dessen, was andere Orchestrators schon belegen; reicht es nicht, wird das Team kleiner und die teuren Läufe laufen nacheinander (Ressourcenbudget in `CLAUDE.md`). So arbeiten die eingebauten Vorlagen, `implement-ticket` und `implement-feature` (dort zusätzlich Tickets in Wellen).
+- **Schalter sofort, Einstellungen mit „Übernehmen“** (Q39, präzisiert Q31, beim Bau 2026-12-11): „Einschalten“, „Ausschalten“ und „Fortsetzen“ im Fuß des Dialogs wirken sofort, wie im Clickdummy. Nur die Felder im Reiter „Einstellungen“ gelten erst mit „Übernehmen“.
 
 ## Dialog „Autopilot“
 
