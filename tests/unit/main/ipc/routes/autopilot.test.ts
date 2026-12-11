@@ -18,6 +18,16 @@ function harness() {
     saveConfig: vi.fn(),
     stateOf: vi.fn(() => ({
       ...unknownState(DEFAULT_AUTOPILOT, EMPTY_MEMORY, new Set()),
+      runs: [
+        {
+          ticket: '.scratch/f/issues/02-t.md',
+          title: 'T02',
+          sessionId: sid('s-02'),
+          start: 1,
+          end: 2,
+          result: 'in-review' as const
+        }
+      ],
       stuck: [
         {
           ticket: '.scratch/f/issues/01-t.md',
@@ -52,7 +62,11 @@ describe('Vertrag des Autopilots für den Ordner des Fensters', () => {
 
   it('liefert den Stand mit gescheiterten Starts, „Erneut starten“ und „Fortsetzen“', async () => {
     const { autopilot, route } = harness()
-    expect((await route.call(contract.state, undefined, window)).stuck[0]?.failed?.reason).toBe('prepare-failed')
+    const state = await route.call(contract.state, undefined, window)
+    expect(state.stuck[0]?.failed?.reason).toBe('prepare-failed')
+    expect(state.runs).toEqual([
+      { ticket: '.scratch/f/issues/02-t.md', title: 'T02', sessionId: 's-02', start: 1, end: 2, result: 'in-review' }
+    ])
     expect(await route.call(contract.retry, { ticket: '.scratch/f/issues/01-t.md' }, window)).toEqual({
       sessionId: 'neu'
     })

@@ -84,6 +84,18 @@ Ergibt sich aus den Entscheidungen; der Clickdummy prüft die Anordnung.
 - Hängengeblieben (mit Ursache, Ausgabe und „Erneut starten“), In Arbeit (*braucht dich* zuerst), Als Nächstes aus der Auslöserspalte, Blockiert (zugeklappt).
 - Die letzten Läufe aus dem Verlauf.
 
+## Verlauf der Läufe (Schnittstelle)
+
+Für `dreaming-and-agentic-improvement` und den Dialog (always-on-agents/07, Q21, Q22, Q33). Nur die Struktur; wann und wie sie gelesen wird, entscheidet jener Bereich, hier läuft kein Zeitplan.
+
+- **Datei:** `autopilot-runs.json` im Benutzerdatenordner der App, nur lokal je Rechner. Ein JSON-Objekt mit einem Schlüssel je Ordner (`folderKey`: unter Windows mit `/` und in Kleinbuchstaben, sonst der Pfad, wie er ist) und dem Wert: Liste der Läufe, die ältesten zuerst, höchstens die letzten 50 (`MAX_RUNS`). Daneben steht `version`, die Fassung der App, die zuletzt schrieb.
+- **Schema:** `readAutopilotRuns` in `src/shared/autopilot/runs.ts` (Valibot); ein ungültiger Eintrag fällt weg, eine ungültige Datei oder ein ungültiger Wert gilt als leer.
+- **Felder eines Laufs:** `ticket` (Pfad relativ zum Ordner), `title` (sobald der Wächter das Ticket im Board sah), `sessionId` (nur nach gelungenem Start), `worktree` (Ordner des Worktrees, wenn es ihn gibt), `start` und `end` (ms seit 1970; `end` fehlt, solange der Lauf offen ist), `result`, bei gescheitertem Start `reason` (`UnattendedStartReason`), `output` (Ausgabe des gescheiterten Schritts, höchstens 64 000 Zeichen, das Ende), `failure` (`FailureKind`), `launched` (`claude --bg` lief schon); `manual` bei „Erneut starten“ (Q36).
+- **Ergebnisse** (`result`, Wörter in `status.autopilotRun` der Kataloge): `running` *läuft* und `needs-you` *braucht dich* sind offen; endgültig sind `in-review` *in Prüfung*, `check-red` *Check rot*, `stuck` *hängengeblieben*, `prepare-failed` *Vorbereitung gescheitert*, `start-failed` *Start gescheitert*. Ein endgültiger Lauf ändert sich nicht mehr.
+- **Wer schreibt:** der Wächter. Bei jedem Start ein neuer Eintrag: gelungen *läuft*; gescheitert mit Ende gleich Start, `prepare-failed` und die Worktree-Gründe (`worktree-failed`, `worktree-unavailable`) als *Vorbereitung gescheitert*, alle anderen als *Start gescheitert*; ohne offenes Fenster (`no-window`) kein Eintrag. Ein offener Lauf desselben Tickets endet dabei als *hängengeblieben*. Nach jeder Lesung für die offenen Läufe: Ticket in einer Prüfspalte (oder ohne Prüfspalte geschlossen) *in Prüfung* mit Ende; sonst der Status der eigenen Session, *läuft* oder *braucht dich*; ist sie frei, beendet oder fort, *hängengeblieben* mit Ende.
+- ***Check rot*** kommt im Wortschatz vor, wird heute aber nicht geschrieben: Ein roter Check (Q7) steht nur als freier Text unter „Comments“, ohne festes Merkmal; der Lauf endet dann als *hängengeblieben*.
+- **Oberfläche:** `autopilot.state` und `autopilot.changed` tragen die Läufe als `runs`, ohne `output`.
+
 ## Aus dem Konzept
 
 Übernommen:

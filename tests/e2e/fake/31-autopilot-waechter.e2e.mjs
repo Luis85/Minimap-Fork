@@ -30,6 +30,7 @@ nordlicht(({ openProject }) => {
     const folderKey = (path) => (process.platform === 'win32' ? gitPath(path).toLowerCase() : path)
     let agents
     let autopilotFile
+    let runsFile
 
     /** Ein Repo ohne Worktrees; das Ticket ist nicht committet, darum kopiert Minimap es in den neuen Worktree. */
     const answers = () => [
@@ -63,6 +64,7 @@ nordlicht(({ openProject }) => {
     test.beforeAll(async () => {
       agents = await readFile(agentsFile, 'utf8')
       autopilotFile = join(await host.paths.userData(), 'autopilot.json')
+      runsFile = join(await host.paths.userData(), 'autopilot-runs.json')
     })
 
     test.beforeEach(async () => {
@@ -80,6 +82,7 @@ nordlicht(({ openProject }) => {
     test.afterEach(async () => {
       // Die App-Daten überleben den Fall: Ohne den Eintrag holte der Wächter in jedem späteren Fall.
       await rm(autopilotFile, { force: true })
+      await rm(runsFile, { force: true })
       await writeFile(agentsFile, agents)
       await rm(answersFile, { force: true })
       await rm(worktrees, { recursive: true, force: true })
@@ -113,6 +116,13 @@ nordlicht(({ openProject }) => {
       expect(copy).toContain(sessionId)
       // Der Hauptordner bleibt, wie er war (Q12).
       expect(await readFile(join(project, ticket), 'utf8')).toBe(ticketText)
+      // Der Verlauf hält den Lauf fest (always-on-agents/07).
+      const key = folderKey(await realpath(project))
+      const runs = await waitUntil(async () => {
+        const text = await readFile(runsFile, 'utf8').catch(() => '{}')
+        return JSON.parse(text)[key]
+      })
+      expect(runs).toEqual([expect.objectContaining({ ticket, sessionId, result: 'running' })])
     })
   })
 })

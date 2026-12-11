@@ -1,12 +1,13 @@
 /**
  * Vertrag für den Autopilot (always-on-agents/04): Konfiguration des Ordners
- * lesen und speichern, den Stand des Wächters lesen und verfolgen, „Erneut
- * starten“ und „Fortsetzen“. Die Oberfläche (Knopf und Dialog „Autopilot“,
+ * lesen und speichern, den Stand des Wächters mit dem Verlauf der Läufe
+ * (always-on-agents/07) lesen und verfolgen, „Erneut starten“ und „Fortsetzen“. Die Oberfläche (Knopf und Dialog „Autopilot“,
  * always-on-agents/08) baut darauf. Der Ordner ist der des Fensters.
  */
 import * as v from 'valibot'
 import { MAX_CONCURRENCY, type AutopilotConfig } from '../autopilot/config'
 import type { HoldReason } from '../autopilot/queue'
+import { MAX_RUNS, RUN_RESULTS, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
 import { autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
 import { RETRY_REASONS, type AutopilotState, type FailedStart, type RetryOutcome } from '../autopilot/watch'
 import { failureSchema } from '../failure'
@@ -54,6 +55,22 @@ const holdReasons: readonly HoldReason[] = ['closed', 'triage', 'human', 'type',
 
 const listed = <T extends v.GenericSchema>(item: T) => v.pipe(v.array(item), v.maxLength(MAX_LISTED))
 
+const autopilotRun = schemaOf<AutopilotRunView>()(
+  v.object({
+    ticket: path,
+    title: v.optional(v.string()),
+    sessionId: v.optional(sessionId),
+    worktree: v.optional(path),
+    start: v.number(),
+    end: v.optional(v.number()),
+    result: v.picklist(RUN_RESULTS),
+    reason: v.optional(v.picklist(UNATTENDED_START_REASONS)),
+    failure: v.optional(failureSchema.entries.kind),
+    launched: v.optional(v.literal(true)),
+    manual: v.optional(v.literal(true))
+  })
+)
+
 const autopilotState = schemaOf<AutopilotState>()(
   v.object({
     known: v.boolean(),
@@ -77,6 +94,11 @@ const autopilotState = schemaOf<AutopilotState>()(
   })
 )
 
+/** Der Stand mit den letzten Läufen des Ordners, die ältesten zuerst. */
+const autopilotView = schemaOf<AutopilotView>()(
+  v.object({ ...autopilotState.entries, runs: v.pipe(v.array(autopilotRun), v.maxLength(MAX_RUNS)) })
+)
+
 const retryOutcome = schemaOf<RetryOutcome>()(
   v.union([v.object({ sessionId }), v.object({ reason: v.picklist(RETRY_REASONS) })])
 )
@@ -86,10 +108,10 @@ export const autopilot = {
   config: request('autopilot.config', { in: none, out: autopilotConfig, reads: true }),
   /** „Übernehmen“ im Dialog (Q31): speichert lokal je Rechner und Ordner (Q4); der Wächter holt danach. */
   saveConfig: request('autopilot.save-config', { in: autopilotConfig, out: nothing }),
-  /** Der Stand des Wächters des Ordners. */
-  state: request('autopilot.state', { in: none, out: autopilotState, reads: true }),
-  /** Der Stand hat sich geändert; geht an die Fenster des Ordners. */
-  changed: event('autopilot.changed', autopilotState),
+  /** Der Stand des Wächters des Ordners, mit dem Verlauf der Läufe (`runs`, ohne Ausgabe). */
+  state: request('autopilot.state', { in: none, out: autopilotView, reads: true }),
+  /** Der Stand oder der Verlauf hat sich geändert; geht an die Fenster des Ordners. */
+  changed: event('autopilot.changed', autopilotView),
   /** „Erneut starten“ (Q36): genau dieses Ticket, sofort. */
   retry: request('autopilot.retry', {
     in: v.object({ ticket: v.pipe(filledPath, v.maxLength(MAX_PATH)) }),
