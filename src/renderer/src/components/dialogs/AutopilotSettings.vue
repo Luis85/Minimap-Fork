@@ -49,7 +49,15 @@ const waiting = computed(() => {
   const workflow = board.config
   if (!workflow) return undefined
   const { features, tickets } = board
-  const input = { workflow, features, tickets, worktrees: worktrees.worktrees, sessions: sessions.sessions ?? [] }
+  const doneInMain = board.snapshot?.doneInMain
+  const input = {
+    workflow,
+    features,
+    tickets,
+    doneInMain,
+    worktrees: worktrees.worktrees,
+    sessions: sessions.sessions ?? []
+  }
   return draftWaiting(props.draft, input, autopilot.view?.starting)
 })
 const trigger = computed(() => (board.config ? shownTrigger(props.draft.trigger, board.config) : ''))

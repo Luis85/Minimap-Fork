@@ -55,15 +55,15 @@ describe('autopilotSummary', () => {
     )
     expect(summary).toEqual({
       tone: 'on',
-      running: { text: '1 von 2 läuft', active: true },
+      running: '1 von 2 läuft',
       queue: '2 in Ready',
       reason: undefined
     })
   })
 
-  it('an ohne laufende Session: dieselbe Formel, aber nicht blau', () => {
+  it('an ohne laufende Session: ohne „n von m läuft“, nur die Auslöserspalte (Q46)', () => {
     const summary = autopilotSummary(view(), columns)
-    expect(summary?.running).toEqual({ text: '0 von 1 läuft', active: false })
+    expect(summary?.running).toBeUndefined()
     expect(summary?.queue).toBe('Ready leer')
   })
 
@@ -228,6 +228,20 @@ describe('ticketSections', () => {
     expect(sections.working[0]?.session?.id).toBe('b')
   })
 
+  it('In Arbeit ohne Zeit, nur „gerade“ für ein frisch abgeholtes Ticket (Q45)', () => {
+    const runs: AutopilotView['runs'] = [
+      { ticket: path('02'), start: 1_000, result: 'running' },
+      { ticket: path('03'), start: 100_000, result: 'running' }
+    ]
+    const sections = ticketSections(view({ starting: [path('04')], runs }), [], [], { now: 130_000 })
+    expect(sections.working.map(({ label, fresh }) => [label.number, fresh])).toEqual([
+      ['02', false],
+      ['03', true],
+      ['04', false]
+    ])
+    expect(sections.working[0]).not.toHaveProperty('since')
+  })
+
   it('ein offener Lauf ohne bekannte Session nimmt sein Ergebnis', () => {
     const sections = ticketSections(
       view({ runs: [{ ticket: path('02'), sessionId: sid('x'), start: 1, result: 'needs-you' }] }),
@@ -267,6 +281,28 @@ describe('ticketSections', () => {
     )
     expect(sections.next.map(({ number }) => number)).toEqual(['03', '02'])
     expect(sections.blocked).toEqual([expect.objectContaining({ blockers: '#04' })])
+  })
+
+  it('Blockiert nennt einen Blocker, der nur in seinem Worktree resolved ist (Q50)', () => {
+    const board = [
+      ticket({ path: path('05'), number: '05', blockedBy: ['04'] }),
+      ticket({ path: path('04'), number: '04', status: 'resolved', worktree: '/w/alpha-04' })
+    ]
+    const blocked = view({ held: [{ ticket: path('05'), reason: 'blocked' }] })
+    expect(ticketSections(blocked, board, []).blocked[0]?.blockers).toBe('#04')
+    expect(ticketSections(blocked, board, [], { doneInMain: [path('04')] }).blocked[0]?.blockers).toBe('')
+  })
+
+  it('Hängengeblieben nach rotem Check heißt Check rot (Q41)', () => {
+    const sections = ticketSections(
+      view({
+        stuck: [{ ticket: path('02'), worktree: '/w/alpha-02' }],
+        runs: [{ ticket: path('02'), start: 1, end: 5, result: 'check-red' }]
+      }),
+      [],
+      []
+    )
+    expect(sections.stuck[0]).toMatchObject({ result: 'check-red', at: 5 })
   })
 
   it('Letzte Läufe: nur abgeschlossene, die neuesten zuerst, ohne Tickets von oben, höchstens acht', () => {

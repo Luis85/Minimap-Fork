@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
  * Der Reiter „Tickets“ im Dialog „Autopilot“ (always-on-agents/08, Q13, Q33,
- * Q36): was dich braucht, zuerst. Hängengeblieben mit Ursache als Wort, Zeit,
+ * Q36, Q45): was dich braucht, zuerst. Hängengeblieben mit Ursache als Wort, Zeit,
  * Worktree, aufklappbarer Ausgabe und „Erneut starten“ („Startet …“), dazu
  * „Worktree fehlt“ ohne Knopf (aufräumen im Reiter „Worktrees“, Q37); In Arbeit
- * mit *braucht dich* zuerst; Als Nächstes aus der Auslöserspalte in der Folge
+ * mit *braucht dich* zuerst, ohne Zeit, nur „gerade“ für ein frisch abgeholtes Ticket; Als Nächstes aus der Auslöserspalte in der Folge
  * des Wächters; Blockiert zugeklappt; die letzten abgeschlossenen Läufe, die
  * oben nicht schon stehen. Eine Zeile ist keine Aktion, nur ihr Knopf.
  */
@@ -12,6 +12,7 @@ import { computed, ref } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { ticketSections, columnTitleOf } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
+import { useNow } from '../../composables/use-now'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -29,8 +30,15 @@ const board = useWorkflowStateStore()
 const sessions = useSessionsStore()
 const t = useMessages()
 
+/** Die Uhr für „gerade“ unter „In Arbeit“ (Q45): Das Wort geht auch ohne neuen Stand weg. */
+const now = useNow()
 const sections = computed(() =>
-  autopilot.view ? ticketSections(autopilot.view, board.tickets, sessions.sessions ?? []) : undefined
+  autopilot.view
+    ? ticketSections(autopilot.view, board.tickets, sessions.sessions ?? [], {
+        now: now.value,
+        doneInMain: board.snapshot?.doneInMain
+      })
+    : undefined
 )
 const column = computed(() => {
   const trigger = autopilot.view?.trigger

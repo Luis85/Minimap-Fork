@@ -146,6 +146,20 @@ describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
     expect(rows[0]!.get('.open').text()).toBe('Öffnen')
   })
 
+  it('In Arbeit ohne Zeit, nur „gerade“ für ein frisch abgeholtes Ticket (Q45)', async () => {
+    const { wrapper } = await mountTickets(
+      view({
+        runs: [
+          { ticket: path('02'), sessionId: sid('a'), start: Date.now() - 600_000, result: 'running' },
+          { ticket: path('03'), sessionId: sid('b'), start: Date.now(), result: 'running' }
+        ]
+      })
+    )
+    const rows = wrapper.get('.working').findAll('li')
+    expect(rows.map((one) => one.find('time').exists())).toEqual([false, false])
+    expect(rows.map((one) => one.find('.fresh').exists() && one.get('.fresh').text())).toEqual([false, 'gerade'])
+  })
+
   it('Öffnen meldet die Session', async () => {
     const { wrapper } = await mountTickets(
       view({ runs: [{ ticket: path('02'), sessionId: sid('a'), start: 1, result: 'running' }] })

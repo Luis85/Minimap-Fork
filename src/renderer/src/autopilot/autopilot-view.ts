@@ -18,12 +18,12 @@ type AutopilotTone = 'off' | 'paused' | 'on'
 
 /**
  * Der Zustand als Wort (Q20, Q32): „aus“; „angehalten“ mit Grund; an mit den
- * belegten Plätzen („1 von 1 läuft“, blau nur, wenn etwas läuft) und dem, was
- * in der Auslöserspalte wartet („7 in Ready“, „Ready leer“).
+ * belegten Plätzen („1 von 1 läuft“, blau; läuft nichts, entfällt es, Q46)
+ * und dem, was in der Auslöserspalte wartet („7 in Ready“, „Ready leer“).
  */
 export interface AutopilotSummary {
   tone: AutopilotTone
-  running: { text: string; active: boolean } | undefined
+  running: string | undefined
   queue: string | undefined
   reason: string | undefined
 }
@@ -54,7 +54,7 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
   }
   return {
     tone: 'on',
-    running: { text: words.running(view.running, view.concurrency), active: view.running > 0 },
+    running: view.running > 0 ? words.running(view.running, view.concurrency) : undefined,
     queue: queueText(view, columns),
     reason: undefined
   }
@@ -126,13 +126,20 @@ export interface StuckRow {
   output: string | undefined
 }
 
+/**
+ * Eine Zeile unter „In Arbeit“, ohne Zeit (Q45); `fresh`: Der Lauf begann vor
+ * weniger als `FRESH_MS`, die Zeile sagt „gerade“.
+ */
 export interface WorkingRow {
   label: TicketLabel
   status: 'needs-you' | 'running' | 'starting'
   worktree: string | undefined
   session: Session | undefined
-  since: number | undefined
+  fresh: boolean
 }
+
+/** So lange gilt ein abgeholtes Ticket als frisch (Q45): eine Minute, wie „jetzt“ in den relativen Zeiten. */
+const FRESH_MS = 60_000
 
 export interface BlockedRow {
   label: TicketLabel
@@ -166,10 +173,18 @@ const RECENT = 8
 
 const WORKING_ORDER: readonly WorkingRow['status'][] = ['needs-you', 'running', 'starting']
 
-function blockersOf(path: string, tickets: readonly Ticket[]): string {
+/** Was die Abschnitte außer Stand, Board und Sessions brauchen. */
+interface SectionContext {
+  /** Für „gerade“ (Q45); ohne steht es nie da. */
+  now?: number | undefined
+  /** `WorkflowSnapshot.doneInMain`: Blocker zählen wie beim Wächter nur im Hauptordner als erledigt (Q50). */
+  doneInMain?: readonly string[] | undefined
+}
+
+function blockersOf(path: string, tickets: readonly Ticket[], doneInMain: readonly string[]): string {
   const found = tickets.find((ticket) => ticket.path === path)
   if (!found) return ''
-  return openBlockers(found, tickets).map(blockerLabel).join(', ')
+  return openBlockers(found, tickets, doneInMain).map(blockerLabel).join(', ')
 }
 
 /** Wann das Ticket hängenblieb: der Fehlstart, sonst das Ende seines letzten abgeschlossenen Laufs. */
@@ -177,11 +192,16 @@ function stuckSince(view: AutopilotView, ticket: string): number | undefined {
   return view.runs.findLast((run) => run.ticket === ticket && run.end !== undefined)?.end
 }
 
+/** Das Wort ohne Fehlstart: *Check rot*, wenn der letzte Lauf so endete (Q41), sonst *hängengeblieben*. */
+function stuckResult(view: AutopilotView, ticket: string): RunOutcome {
+  return view.runs.findLast((run) => run.ticket === ticket)?.result === 'check-red' ? 'check-red' : 'stuck'
+}
+
 function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
   return view.stuck.map(({ ticket, worktree, failed }) => ({
     label: ticketLabel(ticket, tickets),
     worktree,
-    result: failed ? failedResult(failed.reason) : 'stuck',
+    result: failed ? failedResult(failed.reason) : stuckResult(view, ticket),
     at: failed?.at ?? stuckSince(view, ticket),
     output: failed?.output
   }))
@@ -196,7 +216,7 @@ function workingRows(
   view: AutopilotView,
   tickets: readonly Ticket[],
   sessions: readonly Session[],
-  skip: ReadonlySet<string>
+  { skip, now }: { skip: ReadonlySet<string>; now: number | undefined }
 ): WorkingRow[] {
   const find = sessionLookup(sessions)
   const open = view.runs.filter((run) => run.end === undefined && !skip.has(run.ticket))
@@ -204,9 +224,9 @@ function workingRows(
     const session = run.sessionId === undefined ? undefined : find(run.sessionId)
     const status = session?.status === 'running' || session?.status === 'needs-you' ? session.status : run.result
     if (status !== 'running' && status !== 'needs-you') return []
-    return [
-      { label: ticketLabel(run.ticket, tickets, run.title), status, worktree: run.worktree, session, since: run.start }
-    ]
+    const label = ticketLabel(run.ticket, tickets, run.title)
+    const fresh = now !== undefined && now - run.start < FRESH_MS
+    return [{ label, status, worktree: run.worktree, session, fresh }]
   })
   const listed = new Set([...skip, ...rows.map(({ label }) => label.path)])
   const starting = view.starting
@@ -216,7 +236,7 @@ function workingRows(
       status: 'starting',
       worktree: undefined,
       session: undefined,
-      since: undefined
+      fresh: false
     }))
   return [...rows, ...starting].sort((a, b) => WORKING_ORDER.indexOf(a.status) - WORKING_ORDER.indexOf(b.status))
 }
@@ -225,7 +245,8 @@ function workingRows(
 export function ticketSections(
   view: AutopilotView,
   tickets: readonly Ticket[],
-  sessions: readonly Session[]
+  sessions: readonly Session[],
+  { now, doneInMain = [] }: SectionContext = {}
 ): TicketSections {
   const stuck = stuckRows(view, tickets)
   const stuckPaths = new Set(stuck.map(({ label }) => label.path))
@@ -233,7 +254,7 @@ export function ticketSections(
     .filter(({ ticket, reason }) => reason === 'worktree-missing' && !stuckPaths.has(ticket))
     .map(({ ticket }) => ticketLabel(ticket, tickets))
   const above = new Set([...stuckPaths, ...missing.map(({ path }) => path)])
-  const working = workingRows(view, tickets, sessions, above)
+  const working = workingRows(view, tickets, sessions, { skip: above, now })
   const shown = new Set([...above, ...working.map(({ label }) => label.path)])
   const recent = view.runs
     .filter((run) => run.end !== undefined && !shown.has(run.ticket))
@@ -252,7 +273,10 @@ export function ticketSections(
     next: view.pickable.map(({ ticket }) => ticketLabel(ticket, tickets)),
     blocked: view.held
       .filter(({ reason }) => reason === 'blocked')
-      .map(({ ticket }) => ({ label: ticketLabel(ticket, tickets), blockers: blockersOf(ticket, tickets) })),
+      .map(({ ticket }) => ({
+        label: ticketLabel(ticket, tickets),
+        blockers: blockersOf(ticket, tickets, doneInMain)
+      })),
     recent
   }
 }

@@ -70,6 +70,21 @@ describe('Dialog „Autopilot“, Kopf und Fuß', () => {
     expect(wrapper.find('.subtitle .status-running').exists()).toBe(true)
   })
 
+  it('Untertitel ohne „n von m läuft“, wenn nichts läuft (Q46)', async () => {
+    const { wrapper } = await mountDialog(view({ on: true, pickable: [{ ticket: path('04') }] }))
+    expect(squash(wrapper.get('.subtitle').text())).toBe('an · 1 in Ready')
+    expect(wrapper.find('.subtitle .status-running').exists()).toBe(false)
+  })
+
+  it('„Einschalten“ nach „angehalten“ hebt die Pause mit auf (Q44)', async () => {
+    const paused = view({ on: false, paused: { reason: 'start-failures', at: 1 } })
+    const { wrapper, api, main } = await mountDialog(paused)
+    await wrapper.get('.actions .switchOn').trigger('click')
+    await flushPromises()
+    expect(main.config.on).toBe(true)
+    expect(api.autopilot.resume).toHaveBeenCalledOnce()
+  })
+
   it('angehalten: rot mit Grund, im Fuß „Fortsetzen“ als einziger Hauptknopf und „Ausschalten“', async () => {
     const { wrapper, api } = await mountDialog(view({ on: true, paused: { reason: 'start-failures', at: 1 } }))
     expect(squash(wrapper.get('.subtitle').text())).toBe('angehalten · 3 Starts gescheitert')

@@ -2,7 +2,7 @@
 /**
  * Der Untertitel des Dialogs „Autopilot“ (always-on-agents/08): dieselbe
  * Formel wie der Knopf. *aus*; *angehalten* rot mit Grund; sonst *an*, was
- * läuft (im Ton „läuft“, solange etwas läuft) und die Warteschlange.
+ * läuft (im Ton „läuft“; läuft nichts, entfällt es, Q46) und die Warteschlange.
  */
 import type { AutopilotSummary } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
@@ -22,9 +22,7 @@ const t = useMessages()
       <span class="on-word">{{ t.autopilot.on }}</span>
       <template v-if="summary.running">
         ·
-        <span :class="{ 'status-running': summary.running.active }"
-          ><span :class="{ 'status-word': summary.running.active }">{{ summary.running.text }}</span></span
-        ></template
+        <span class="status-running"><span class="status-word">{{ summary.running }}</span></span></template
       ><template v-if="summary.queue"> · {{ summary.queue }}</template>
     </template>
   </p>

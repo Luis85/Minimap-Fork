@@ -44,9 +44,9 @@ describe('Knopf „Autopilot“', () => {
     expect(wrapper.classes()).toContain('off')
   })
 
-  it('an: belegte Plätze und „n in Ready“, blau nur, wenn etwas läuft', async () => {
+  it('an: belegte Plätze und „n in Ready“; läuft nichts, ohne „n von m läuft“ und nicht blau (Q46)', async () => {
     const idle = await mountButton(view({ pickable: [{ ticket: 'a' }, { ticket: 'b' }] }))
-    expect(text(idle.wrapper)).toBe('Autopilot · 0 von 1 läuft · 2 in Ready')
+    expect(text(idle.wrapper)).toBe('Autopilot · 2 in Ready')
     expect(idle.wrapper.classes()).not.toContain('status-running')
 
     const busy = await mountButton(view({ running: 1 }))

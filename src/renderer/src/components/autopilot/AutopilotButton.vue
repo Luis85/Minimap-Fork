@@ -23,7 +23,7 @@ const summary = computed(() => autopilotSummary(autopilot.view, board.config?.co
 const tone = computed(() => {
   const found = summary.value
   if (found?.tone === 'paused') return 'status-failed'
-  if (found?.running?.active) return 'status-running'
+  if (found?.running) return 'status-running'
   return found?.tone === 'off' ? 'off' : undefined
 })
 </script>
@@ -37,8 +37,8 @@ const tone = computed(() => {
     >
     <span v-else
       >{{ t.autopilot.name }}
-      <span v-if="summary?.running" class="rest"
-        >· <span :class="{ 'status-word': summary.running.active }">{{ summary.running.text }}</span
+      <span v-if="summary?.running || summary?.queue" class="rest"
+        ><template v-if="summary.running">· <span class="status-word">{{ summary.running }}</span></template
         ><template v-if="summary.queue"> · {{ summary.queue }}</template></span
       ></span
     >

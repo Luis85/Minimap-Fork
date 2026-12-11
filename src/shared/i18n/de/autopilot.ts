@@ -36,6 +36,8 @@ export const autopilot = {
     none: 'Keine.',
     /** Ein Ticket, dessen Start gerade läuft. */
     starting: 'startet',
+    /** Unter „In Arbeit“ statt einer Zeit, nur für ein frisch abgeholtes Ticket (Q45). */
+    fresh: 'gerade',
     /** Ein Ticket der Auslöserspalte, dessen Worktree fehlt (Q37): rot, wie im Reiter „Worktrees“. */
     worktreeMissing: 'Worktree fehlt',
     output: 'Ausgabe',
