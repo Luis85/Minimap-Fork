@@ -40,6 +40,8 @@ type OpenDialog =
   /** „Neue Session mit Datei…“ (session-templates/08): die Auswahl der Vorlagen, danach „Neue Session“. */
   | { kind: 'file-session'; paths: string[]; mention: string }
   | { kind: 'board'; dialog: BoardDialog }
+  /** Der Dialog „Autopilot“ aus dem Kopf von „Sessions“ (always-on-agents/08). */
+  | { kind: 'autopilot' }
 
 /** Eine Rückfrage, die nur Ja oder Nein kennt (`confirm`). */
 export interface ConfirmQuestion {

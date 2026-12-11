@@ -1,0 +1,105 @@
+/**
+ * Der Autopilot des Fensters (always-on-agents/08): der Stand des Wächters
+ * mit den letzten Läufen (`autopilot.state`, `autopilot.changed`), die
+ * gespeicherte Konfiguration und was Knopf und Dialog „Autopilot“ ändern.
+ * „Einschalten“, „Ausschalten“ und „Fortsetzen“ wirken sofort (Q39), dabei
+ * liest der Store die gespeicherte Konfiguration neu und ändert nur den
+ * Schalter; „Übernehmen“ speichert die Einstellungen mit dem gespeicherten
+ * Schalter (Q31). „Erneut starten“ startet genau ein Ticket (Q36).
+ */
+import { defineStore } from 'pinia'
+import { ref, shallowRef } from 'vue'
+import type { AutopilotConfig } from '../../../shared/autopilot/config'
+import type { AutopilotView } from '../../../shared/autopilot/runs'
+import { followValue } from '../../../shared/contract/follow-value'
+import { api } from '../app/api'
+import { appliedConfig, type AutopilotDraft } from '../autopilot/autopilot-settings'
+import { followOnce } from '../composables/use-followers'
+import { readableError, type ReadableError } from '../errors/readable-error'
+import { reportError } from '../errors/report-error'
+
+/** Wie eine Änderung endete: gespeichert oder mit dem Fehler für den Dialog. */
+type AutopilotOutcome = { ok: true } | { ok: false; failure: ReadableError }
+
+const OK: AutopilotOutcome = { ok: true }
+
+/** Führt eine Änderung aus; was sie wirft, wird zum Ergebnis. */
+async function outcomeOf(change: () => Promise<void>): Promise<AutopilotOutcome> {
+  try {
+    await change()
+    return OK
+  } catch (error) {
+    return { ok: false, failure: readableError(error) }
+  }
+}
+
+export const useAutopilotStore = defineStore('autopilot', () => {
+  /** Der Stand des Wächters; `undefined`, bis die erste Antwort kommt. */
+  const view = shallowRef<AutopilotView>()
+  /** Die gespeicherte Konfiguration, wie der Dialog sie zuletzt las oder schrieb. */
+  const config = shallowRef<AutopilotConfig>()
+  /** Die Tickets, deren „Erneut starten“ gerade läuft: Ihr Knopf zeigt „Startet …“. */
+  const retrying = ref<readonly string[]>([])
+
+  const follow = followOnce(() => [
+    followValue(api.autopilot.onChanged, api.autopilot.state, (next) => (view.value = next), {
+      onError: (error) => reportError('Autopilot lesen', error)
+    })
+  ])
+
+  /** Liest die gespeicherte Konfiguration, etwa beim Öffnen des Dialogs. */
+  async function loadConfig(): Promise<AutopilotConfig | undefined> {
+    try {
+      config.value = await api.autopilot.config()
+    } catch (error) {
+      reportError('Autopilot-Einstellungen lesen', error)
+    }
+    return config.value
+  }
+
+  /** Liest neu, ändert, speichert: Nie gilt ein veralteter Stand aus einem anderen Fenster. */
+  async function save(change: (saved: AutopilotConfig) => AutopilotConfig): Promise<void> {
+    const next = change(await api.autopilot.config())
+    await api.autopilot.saveConfig(next)
+    config.value = next
+  }
+
+  /** „Einschalten“ und „Ausschalten“, sofort (Q39). Einschalten nach „angehalten“ setzt auch fort. */
+  function switchTo(on: boolean): Promise<AutopilotOutcome> {
+    return outcomeOf(async () => {
+      await save((saved) => ({ ...saved, on }))
+      if (on && view.value?.paused) await api.autopilot.resume()
+    })
+  }
+
+  /** „Fortsetzen“: hebt „angehalten“ auf (Q14). */
+  function resume(): Promise<AutopilotOutcome> {
+    return outcomeOf(() => api.autopilot.resume())
+  }
+
+  /** „Übernehmen“ (Q31): die Einstellungen, der Schalter bleibt, wie er gespeichert ist. */
+  function apply(draft: AutopilotDraft): Promise<AutopilotOutcome> {
+    return outcomeOf(() => save((saved) => appliedConfig(draft, saved)))
+  }
+
+  const isRetrying = (ticket: string): boolean => retrying.value.includes(ticket)
+
+  /**
+   * „Erneut starten“ (Q36): sofort, auch bei „aus“, „angehalten“ oder vollen
+   * Plätzen. Wie es endete, steht danach im Stand: das Ticket in Arbeit oder
+   * mit neuer Zeit unter „Hängengeblieben“.
+   */
+  async function retry(ticket: string): Promise<void> {
+    if (isRetrying(ticket)) return
+    retrying.value = [...retrying.value, ticket]
+    try {
+      await api.autopilot.retry({ ticket })
+    } catch (error) {
+      reportError('Autopilot: erneut starten', error)
+    } finally {
+      retrying.value = retrying.value.filter((one) => one !== ticket)
+    }
+  }
+
+  return { view, config, follow, loadConfig, switchTo, resume, apply, retry, isRetrying }
+})

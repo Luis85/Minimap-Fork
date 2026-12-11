@@ -1,0 +1,65 @@
+import type { AutopilotMessages } from '../de/autopilot'
+
+export const autopilot: AutopilotMessages = {
+  name: 'Autopilot',
+  off: 'off',
+  on: 'on',
+  paused: 'paused',
+  pausedReason: (count: number) => `${count} starts failed`,
+  running: (running: number, concurrency: number) => `${running} of ${concurrency} running`,
+  inColumn: (count: number, column: string) => `${count} in ${column}`,
+  columnEmpty: (column: string) => `${column} empty`,
+  noColumn: {
+    'no-target': 'no target column',
+    'no-fallback': 'no trigger column'
+  },
+  tabs: {
+    tickets: 'Tickets',
+    settings: 'Settings'
+  },
+  tickets: {
+    stuck: 'Stuck',
+    working: 'In progress',
+    next: (column: string) => `Next from ${column}`,
+    blocked: 'Blocked',
+    recent: 'Recent runs',
+    none: 'None.',
+    starting: 'starting',
+    output: 'Output',
+    retry: 'Start again',
+    retrying: 'Starting …',
+    open: 'Open',
+    bug: 'Bug',
+    blockedBy: (blockers: string) => `blocked by ${blockers}`
+  },
+  settings: {
+    pick: 'Pick up',
+    column: 'From column',
+    concurrency: 'At once',
+    features: 'Features',
+    all: 'All',
+    picked: 'Selected',
+    search: 'Search features',
+    pickedCount: (count: number) => `${count} selected`,
+    epic: 'Epic',
+    noEpic: 'No epic',
+    noMatch: 'No feature matches.',
+    templates: 'Templates',
+    task: 'Task',
+    bug: 'Bug',
+    session: 'Session',
+    model: 'Model',
+    effort: 'Effort',
+    permissionMode: 'Permission mode',
+    standard: 'Default'
+  },
+  actions: {
+    switchOn: 'Turn on',
+    switchOff: 'Turn off',
+    resume: 'Resume',
+    close: 'Close',
+    discard: 'Discard',
+    apply: 'Apply'
+  },
+  failed: (error: string) => `That did not work: ${error}`
+}

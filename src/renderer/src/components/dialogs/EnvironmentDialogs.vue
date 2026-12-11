@@ -35,6 +35,8 @@ const FileSearch = defineAsyncComponent(() => import('../search/FileSearch.vue')
 // Ebenso die Rückfragen beim Aufräumen eines Worktrees: selten und nie im ersten Bild.
 const WorktreeCleanUpDialog = defineAsyncComponent(() => import('./WorktreeCleanUpDialog.vue'))
 const WorktreeRemoveEntriesDialog = defineAsyncComponent(() => import('./WorktreeRemoveEntriesDialog.vue'))
+// Der Dialog „Autopilot“ (always-on-agents/08): erst beim ersten Öffnen.
+const AutopilotDialog = defineAsyncComponent(() => import('../autopilot/AutopilotDialog.vue'))
 
 const emit = defineEmits<{ openFound: [path: string] }>()
 
@@ -109,6 +111,7 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     @close="dialogs.close('search')"
     @open="(path) => emit('openFound', path)"
   />
+  <AutopilotDialog v-else-if="open?.kind === 'autopilot'" @close="dialogs.close('autopilot')" />
   <WorktreeMergePicker v-if="worktrees.merging !== undefined" :key="worktrees.merging" :path="worktrees.merging" />
   <WorktreeBusyDialog v-if="worktrees.busyQuestion" :question="worktrees.busyQuestion" />
   <ConfirmDialog

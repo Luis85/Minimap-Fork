@@ -1,0 +1,217 @@
+/**
+ * Was Knopf und Dialog „Autopilot“ aus dem Stand des Wächters zeigen
+ * (always-on-agents/08, Spec Q20, Q32–Q34, Q36): der Zustand als Wort, dieselbe
+ * Formel für Knopf und Untertitel, und die Abschnitte des Reiters „Tickets“.
+ * Der Stand nennt Tickets nur als Pfad; Titel, Nummer und Typ kommen aus dem
+ * Board. Reine Funktionen.
+ */
+import { failedResult, type AutopilotView, type RunResult } from '../../../shared/autopilot/runs'
+import { PAUSE_AFTER_FAILURES, type AutopilotState } from '../../../shared/autopilot/watch'
+import type { Session } from '../../../shared/session'
+import { openBlockers, sessionLookup } from '../../../shared/workflow/board'
+import type { Ticket, WorkflowConfig } from '../../../shared/workflow/model'
+import { m } from '../composables/use-i18n'
+
+/** Aus, angehalten (ein Fehler, rot, Q34) oder an (ohne Farbe). */
+type AutopilotTone = 'off' | 'paused' | 'on'
+
+/**
+ * Der Zustand als Wort (Q20, Q32): „aus“; „angehalten“ mit Grund; an mit den
+ * belegten Plätzen („1 von 1 läuft“, blau nur, wenn etwas läuft) und dem, was
+ * in der Auslöserspalte wartet („7 in Ready“, „Ready leer“).
+ */
+export interface AutopilotSummary {
+  tone: AutopilotTone
+  running: { text: string; active: boolean } | undefined
+  queue: string | undefined
+  reason: string | undefined
+}
+
+type Columns = readonly Pick<WorkflowConfig['columns'][number], 'id' | 'title'>[]
+
+const titleOf = (column: string, columns: Columns): string => columns.find(({ id }) => id === column)?.title || column
+
+/** Was in der Auslöserspalte wartet; ohne bekannten Stand nichts. */
+function queueText(view: AutopilotState, columns: Columns): string | undefined {
+  const { trigger } = view
+  if (!view.known || !trigger) return undefined
+  const words = m().autopilot
+  if (trigger.kind === 'none') return words.noColumn[trigger.reason]
+  const title = titleOf(trigger.column, columns)
+  return view.pickable.length ? words.inColumn(view.pickable.length, title) : words.columnEmpty(title)
+}
+
+/** Die Formel für Knopf und Untertitel; `undefined`, solange es keinen Stand gibt. */
+export function autopilotSummary(view: AutopilotState | undefined, columns: Columns): AutopilotSummary | undefined {
+  if (!view) return undefined
+  const words = m().autopilot
+  if (!view.on) return { tone: 'off', running: undefined, queue: undefined, reason: undefined }
+  if (view.paused) {
+    return { tone: 'paused', running: undefined, queue: undefined, reason: words.pausedReason(PAUSE_AFTER_FAILURES) }
+  }
+  return {
+    tone: 'on',
+    running: { text: words.running(view.running, view.concurrency), active: view.running > 0 },
+    queue: queueText(view, columns),
+    reason: undefined
+  }
+}
+
+/** Die Klasse der Farbe eines Ergebnisses (Q34): Fehler rot, *braucht dich* amber, *läuft* blau, sonst keine. */
+export function resultTone(result: RunResult): string | undefined {
+  if (result === 'running') return 'status-running'
+  if (result === 'needs-you') return 'status-needs-you'
+  if (result === 'prepare-failed' || result === 'start-failed' || result === 'check-red') return 'status-failed'
+  return undefined
+}
+
+/** Ein Ticket, wie eine Zeile es nennt: „alpha #02 Titel“, mit „Bug“ bei einem Bug. */
+export interface TicketLabel {
+  path: string
+  feature: string
+  number: string
+  title: string
+  bug: boolean
+}
+
+/** `.scratch/<feature>/issues/<nn>-<slug>.md` */
+const TICKET_PATH = /([^/]+)\/issues\/(\d+)-([^/]+)\.md$/
+
+/** Das Ticket aus dem Board; ohne es aus dem Pfad und dem Titel des Laufs. */
+export function ticketLabel(path: string, tickets: readonly Ticket[], title?: string): TicketLabel {
+  const found = tickets.find((ticket) => ticket.path === path)
+  if (found)
+    return { path, feature: found.feature, number: found.number, title: found.title, bug: found.type === 'bug' }
+  const [, feature = '', number = '', slug = path] = TICKET_PATH.exec(path) ?? []
+  return { path, feature, number, title: title ?? `${number}-${slug}`.replace(/^-/, ''), bug: false }
+}
+
+interface StuckRow {
+  label: TicketLabel
+  worktree: string | undefined
+  /** Die Ursache als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst *hängengeblieben*. */
+  result: RunResult
+  at: number | undefined
+  output: string | undefined
+}
+
+interface WorkingRow {
+  label: TicketLabel
+  status: 'needs-you' | 'running' | 'starting'
+  worktree: string | undefined
+  session: Session | undefined
+  since: number | undefined
+}
+
+interface BlockedRow {
+  label: TicketLabel
+  blockers: string
+}
+
+interface RecentRow {
+  label: TicketLabel
+  result: RunResult
+  start: number
+  end: number
+}
+
+/** Die Abschnitte des Reiters „Tickets“, was dich braucht, zuerst (Q33). */
+interface TicketSections {
+  stuck: StuckRow[]
+  working: WorkingRow[]
+  next: TicketLabel[]
+  blocked: BlockedRow[]
+  recent: RecentRow[]
+}
+
+/** So viele abgeschlossene Läufe zeigt „Letzte Läufe“ höchstens. */
+const RECENT = 8
+
+const WORKING_ORDER: readonly WorkingRow['status'][] = ['needs-you', 'running', 'starting']
+
+function blockersOf(path: string, tickets: readonly Ticket[]): string {
+  const found = tickets.find((ticket) => ticket.path === path)
+  if (!found) return ''
+  return openBlockers(found, tickets)
+    .map(({ feature, number, elsewhere }) => (elsewhere ? `${feature} #${number}` : `#${number}`))
+    .join(', ')
+}
+
+/** Wann das Ticket hängenblieb: der Fehlstart, sonst das Ende seines letzten abgeschlossenen Laufs. */
+function stuckSince(view: AutopilotView, ticket: string): number | undefined {
+  return view.runs.findLast((run) => run.ticket === ticket && run.end !== undefined)?.end
+}
+
+function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
+  return view.stuck.map(({ ticket, worktree, failed }) => ({
+    label: ticketLabel(ticket, tickets),
+    worktree,
+    result: failed ? failedResult(failed.reason) : 'stuck',
+    at: failed?.at ?? stuckSince(view, ticket),
+    output: failed?.output
+  }))
+}
+
+/**
+ * In Arbeit: die offenen Läufe (*läuft*, *braucht dich*) mit dem Status ihrer
+ * Session, dazu die Tickets, deren Start gerade läuft; *braucht dich* zuerst.
+ * Nicht `claimed`: Dort stehen auch Tickets in der Prüfspalte.
+ */
+function workingRows(
+  view: AutopilotView,
+  tickets: readonly Ticket[],
+  sessions: readonly Session[],
+  skip: ReadonlySet<string>
+): WorkingRow[] {
+  const find = sessionLookup(sessions)
+  const open = view.runs.filter((run) => run.end === undefined && !skip.has(run.ticket))
+  const rows: WorkingRow[] = open.flatMap((run) => {
+    const session = run.sessionId === undefined ? undefined : find(run.sessionId)
+    const status = session?.status === 'running' || session?.status === 'needs-you' ? session.status : run.result
+    if (status !== 'running' && status !== 'needs-you') return []
+    return [
+      { label: ticketLabel(run.ticket, tickets, run.title), status, worktree: run.worktree, session, since: run.start }
+    ]
+  })
+  const listed = new Set([...skip, ...rows.map(({ label }) => label.path)])
+  const starting = view.starting
+    .filter((ticket) => !listed.has(ticket))
+    .map((ticket): WorkingRow => ({
+      label: ticketLabel(ticket, tickets),
+      status: 'starting',
+      worktree: undefined,
+      session: undefined,
+      since: undefined
+    }))
+  return [...rows, ...starting].sort((a, b) => WORKING_ORDER.indexOf(a.status) - WORKING_ORDER.indexOf(b.status))
+}
+
+/** Die Abschnitte aus Stand, Board und Sessions; siehe `TicketSections`. */
+export function ticketSections(
+  view: AutopilotView,
+  tickets: readonly Ticket[],
+  sessions: readonly Session[]
+): TicketSections {
+  const stuck = stuckRows(view, tickets)
+  const working = workingRows(view, tickets, sessions, new Set(stuck.map(({ label }) => label.path)))
+  const shown = new Set([...stuck, ...working].map(({ label }) => label.path))
+  const recent = view.runs
+    .filter((run) => run.end !== undefined && !shown.has(run.ticket))
+    .reverse()
+    .slice(0, RECENT)
+    .map((run) => ({
+      label: ticketLabel(run.ticket, tickets, run.title),
+      result: run.result,
+      start: run.start,
+      end: run.end ?? run.start
+    }))
+  return {
+    stuck,
+    working,
+    next: view.pickable.map(({ ticket }) => ticketLabel(ticket, tickets)),
+    blocked: view.held
+      .filter(({ reason }) => reason === 'blocked')
+      .map(({ ticket }) => ({ label: ticketLabel(ticket, tickets), blockers: blockersOf(ticket, tickets) })),
+    recent
+  }
+}

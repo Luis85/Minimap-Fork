@@ -1,5 +1,6 @@
 /** Der englische Katalog. Fehlt ein Eintrag aus `de`, scheitert die Typprüfung. */
 import type { Messages } from '../de'
+import { autopilot } from './autopilot'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
@@ -25,5 +26,6 @@ export const en: Messages = {
   sessionDialogs,
   workflow,
   setup,
-  sidebar
+  sidebar,
+  autopilot
 }

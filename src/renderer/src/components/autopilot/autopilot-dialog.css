@@ -1,0 +1,129 @@
+/*
+ * Der Dialog „Autopilot“ und seine Teile (always-on-agents/08), aus dem
+ * Clickdummy `.scratch/always-on-agents/prototype/autopilot/clickdummy.html`.
+ * Rahmen, Kopf und Fuß: `modal-dialog` (styles/dialogs.css), Felder:
+ * `form-dialog` (styles/forms.css), Reiter wie in WorkflowConfigDialog.vue.
+ * Feste Höhe: Kopf und Reiter springen beim Wechsel des Reiters nicht.
+ */
+.autopilot-dialog {
+  width: min(720px, calc(100vw - 24px));
+  height: min(780px, calc(100vh - 32px));
+  overflow: hidden;
+}
+
+.autopilot-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.autopilot-dialog .heading-text {
+  min-width: 0;
+}
+
+.autopilot-dialog .subtitle {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.autopilot-dialog .subtitle .on-word {
+  color: var(--text);
+}
+
+.autopilot-dialog .dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Reiter: wie „Workflow konfigurieren“. */
+.autopilot-dialog .config-tabs {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin: 12px 16px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.autopilot-dialog .config-tabs button {
+  min-height: 28px;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: var(--text-m);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  outline-offset: -2px;
+}
+
+.autopilot-dialog .config-tabs button + button {
+  border-left: 1px solid var(--line);
+}
+
+.autopilot-dialog .config-tabs button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.autopilot-dialog .config-tabs button[aria-selected='true'] {
+  color: var(--text);
+  background: var(--selected);
+}
+
+/* Abschnitte: gleiche Abstände, durch eine Linie getrennt. */
+.autopilot-dialog .group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.autopilot-dialog .group + .group {
+  border-top: 1px solid var(--line);
+}
+
+.autopilot-dialog .group h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.autopilot-dialog .group h2 .count {
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fuß: links der Schalter, rechts Schließen bzw. Verwerfen und Übernehmen. */
+.autopilot-dialog .actions .left {
+  display: flex;
+  gap: 7px;
+  margin-inline-end: auto;
+}
+
+.autopilot-dialog .actions .failure {
+  flex: 1 1 12em;
+  margin: 0;
+  color: var(--red);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
+.autopilot-dialog input[type='checkbox'],
+.autopilot-dialog input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+.autopilot-dialog .empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
