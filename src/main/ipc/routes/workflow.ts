@@ -42,7 +42,7 @@ import {
   publishConfig,
   publishLinks,
   publishTemplates,
-  workflowConfig,
+  workflowConfigOf,
   workflowState,
   copyOfTicket
 } from '../../workflow'
@@ -82,7 +82,7 @@ async function seedSet(
   parts: WorkflowParts,
   environmentPath: AbsolutePath
 ): Promise<ReturnType<typeof builtinTemplates>> {
-  return builtinTemplates(processLanguage(), await workflowConfig(parts, environmentPath))
+  return builtinTemplates(processLanguage(), await workflowConfigOf(parts, environmentPath))
 }
 
 /**
@@ -101,7 +101,7 @@ const boardWriteOf = async (parts: WorkflowParts, environmentPath: AbsolutePath)
   state: parts.board.state,
   files: parts.files,
   environmentPath,
-  config: await workflowConfig(parts, environmentPath),
+  config: await workflowConfigOf(parts, environmentPath),
   language: processLanguage()
 })
 
@@ -128,7 +128,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     show: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment)
-        parts.board.watch.showWorkflow(environment.path, (await workflowConfig(parts, environment.path)).root, sender)
+        parts.board.watch.showWorkflow(environment.path, (await workflowConfigOf(parts, environment.path)).root, sender)
     },
     config: (_input, sender) => workflowState(parts, environmentPathOf(sender)),
     checkRoot: async (root, sender) => {

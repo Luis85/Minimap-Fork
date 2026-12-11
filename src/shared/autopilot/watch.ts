@@ -46,7 +46,7 @@ export interface FailedStart {
 }
 
 /** Warum der Wächter angehalten hat: heute nur nach `PAUSE_AFTER_FAILURES` gescheiterten Starts (Q14). */
-export interface AutopilotPause {
+interface AutopilotPause {
   reason: 'start-failures'
   at: number
 }

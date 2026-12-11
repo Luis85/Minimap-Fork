@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_AUTOPILOT, type AutopilotConfig, type AutopilotScope } from '@src/shared/autopilot/config'
+import {
+  DEFAULT_AUTOPILOT,
+  isFeaturePicked,
+  type AutopilotConfig,
+  type AutopilotScope
+} from '@src/shared/autopilot/config'
 import { defaultConfig } from '@src/shared/workflow/config'
 import {
   appliedConfig,
@@ -22,7 +27,6 @@ import {
 } from '@src/renderer/src/autopilot/autopilot-settings'
 import type { Ticket } from '@src/shared/workflow/model'
 import { feature, ticket } from '@tests/unit/builders'
-import { isFeaturePicked } from '../../../../../src/shared/autopilot/config'
 
 const workflow = {
   ...defaultConfig(

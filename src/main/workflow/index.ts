@@ -8,7 +8,7 @@ export {
   publishConfig,
   publishLinks,
   publishTemplates,
-  workflowConfig,
+  workflowConfigOf,
   workflowState
 } from './follow'
 export { checkRoot, resolveRoot } from './read'

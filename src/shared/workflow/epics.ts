@@ -4,9 +4,9 @@
  * Beschreibung und Reihenfolge stehen unter `epics` in der Workflow-Konfiguration.
  * Hier: das Epic eines Features auflösen, neue IDs und die Zeile `epic:` schreiben.
  */
+import { compareText } from '../util/compare'
 import { featureMarkdown, folderSlug, removeField, setField } from './markdown'
 import type { Feature, WorkflowEpic } from './model'
-import { compareText } from '../util/compare'
 
 /**
  * Das Epic eines Features. Feature-Liste und Konfiguration kommen getrennt

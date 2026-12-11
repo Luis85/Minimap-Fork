@@ -23,7 +23,7 @@ import { efforts, modelAliases, models, type Effort, type Model } from '../../..
 import { unlistedEpicIds } from '../../../shared/workflow/epics'
 import type { Feature, WorkflowConfig, WorkflowEpic } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
-import { titleOf } from './autopilot-view'
+import { columnTitleOf } from './autopilot-view'
 
 /** Alles, was der Reiter „Einstellungen“ einstellt: die Konfiguration ohne Schalter. */
 export type AutopilotDraft = Omit<AutopilotConfig, 'on'>
@@ -84,7 +84,7 @@ export function draftWaiting(
   if (queue.trigger.kind === 'none') return undefined
   const { column } = queue.trigger
   const count = queue.pickable.filter(({ ticket }) => !starting.includes(ticket.path)).length
-  return { count, column: titleOf(column, board.workflow.columns) }
+  return { count, column: columnTitleOf(column, board.workflow.columns) }
 }
 
 interface Named {

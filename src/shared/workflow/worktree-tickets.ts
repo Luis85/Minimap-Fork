@@ -17,8 +17,8 @@
  */
 import type { WorktreeOwner, WorktreeView } from '../git/worktrees'
 import { worktreeName } from '../git/worktrees'
-import type { Ticket, WorkflowSnapshot } from './model'
 import { compareText } from '../util/compare'
+import type { Ticket, WorkflowSnapshot } from './model'
 
 /**
  * Ein Worktree, wie der Beobachter ihn dem Board meldet: dazu die Pfade, die

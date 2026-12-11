@@ -8,9 +8,9 @@
  */
 import { isLiveSession } from '../workflow/board'
 import { sessionStatuses, type Session } from '../session'
+import { compareText } from '../util/compare'
 import { slugOf } from './new-worktree'
 import { worktreeName, type WorktreeOwner, type WorktreeView } from './worktrees'
-import { compareText } from '../util/compare'
 
 /** Woran eine Session startet: ein Ticket (mit seinem Feature), ein Feature oder nichts (freie Session). */
 export interface WorktreeSubject {

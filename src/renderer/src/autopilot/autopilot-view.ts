@@ -31,7 +31,7 @@ export interface AutopilotSummary {
 type Columns = readonly Pick<WorkflowConfig['columns'][number], 'id' | 'title'>[]
 
 /** Der Titel einer Spalte, ohne Titel ihre ID. */
-export const titleOf = (column: string, columns: Columns): string =>
+export const columnTitleOf = (column: string, columns: Columns): string =>
   columns.find(({ id }) => id === column)?.title || column
 
 /** Was in der Auslöserspalte wartet; ohne bekannten Stand nichts. */
@@ -40,7 +40,7 @@ function queueText(view: AutopilotState, columns: Columns): string | undefined {
   if (!view.known || !trigger) return undefined
   const words = m().autopilot
   if (trigger.kind === 'none') return words.noColumn[trigger.reason]
-  const title = titleOf(trigger.column, columns)
+  const title = columnTitleOf(trigger.column, columns)
   return view.pickable.length ? words.inColumn(view.pickable.length, title) : words.columnEmpty(title)
 }
 

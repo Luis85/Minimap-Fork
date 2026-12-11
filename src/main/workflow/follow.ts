@@ -56,7 +56,7 @@ export const workflowState = (
 ): Promise<WorkflowConfigState> => workflowConfigState(parts.appData, parts.files, environmentPath, processLanguage())
 
 /** Nur die Konfiguration der Umgebung, ohne ihre Herkunft. */
-export const workflowConfig = async (
+export const workflowConfigOf = async (
   parts: Pick<FollowParts, 'appData' | 'files'>,
   environmentPath: AbsolutePath
 ): Promise<WorkflowConfigState['config']> => (await workflowState(parts, environmentPath)).config
