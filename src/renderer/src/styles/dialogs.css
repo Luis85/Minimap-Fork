@@ -5,7 +5,7 @@
  * (`.dialog-heading` mit `h1` und `.close`) und Knopfleiste (`.actions` oder
  * `.dialog-actions`). Kopf und Leiste stehen fest, die Knöpfe brechen um, wenn
  * es eng wird. Breite und Überlauf setzt jeder Dialog selbst; die Felder darin:
- * `form-dialog` in forms.css.
+ * `form-dialog` in forms.css. Reiter unter dem Kopf: `.config-tabs`.
  *
  * `question-dialog`: eine Rückfrage aus Frage, Erklärung (`.detail`, bei
  * einem Fehler `.detail.failure`), Angaben (`.facts`) und Antworten, etwa vor
@@ -55,6 +55,47 @@
   height: 30px;
   min-height: 0;
   padding: 0;
+}
+
+/*
+ * Reiter unter dem Kopf (`.config-tabs`, role="tablist"), wie der Schalter
+ * „Board | Liste“: „Workflow konfigurieren“ und „Autopilot“. Nicht schrumpfen:
+ * In einer scrollenden Spalte schnitte `overflow: hidden` die Knöpfe sonst ab.
+ */
+.modal-dialog .config-tabs {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin: 12px 16px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.modal-dialog .config-tabs button {
+  min-height: 28px;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: var(--text-m);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  outline-offset: -2px;
+}
+
+.modal-dialog .config-tabs button + button {
+  border-left: 1px solid var(--line);
+}
+
+.modal-dialog .config-tabs button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.modal-dialog .config-tabs button[aria-selected='true'] {
+  color: var(--text);
+  background: var(--selected);
 }
 
 .question-dialog {

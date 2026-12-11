@@ -2,7 +2,7 @@
  * Der Dialog „Autopilot“ und seine Teile (always-on-agents/08), aus dem
  * Clickdummy `.scratch/always-on-agents/prototype/autopilot/clickdummy.html`.
  * Rahmen, Kopf und Fuß: `modal-dialog` (styles/dialogs.css), Felder:
- * `form-dialog` (styles/forms.css), Reiter wie in WorkflowConfigDialog.vue.
+ * `form-dialog` (styles/forms.css), Reiter: `.config-tabs` (styles/dialogs.css).
  * Feste Höhe: Kopf und Reiter springen beim Wechsel des Reiters nicht.
  */
 .autopilot-dialog {
@@ -37,43 +37,6 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-/* Reiter: wie „Workflow konfigurieren“. */
-.autopilot-dialog .config-tabs {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-self: flex-start;
-  margin: 12px 16px 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  overflow: hidden;
-}
-
-.autopilot-dialog .config-tabs button {
-  min-height: 28px;
-  padding: 4px 14px;
-  font: inherit;
-  font-size: var(--text-m);
-  color: var(--muted);
-  background: none;
-  border: 0;
-  cursor: pointer;
-  outline-offset: -2px;
-}
-
-.autopilot-dialog .config-tabs button + button {
-  border-left: 1px solid var(--line);
-}
-
-.autopilot-dialog .config-tabs button:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
-.autopilot-dialog .config-tabs button[aria-selected='true'] {
-  color: var(--text);
-  background: var(--selected);
 }
 
 /* Abschnitte: gleiche Abstände, durch eine Linie getrennt. */

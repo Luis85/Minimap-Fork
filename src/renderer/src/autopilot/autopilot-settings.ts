@@ -12,6 +12,7 @@ import {
   type AutopilotConfig,
   type AutopilotScope
 } from '../../../shared/autopilot/config'
+import { autopilotQueue, type QueueInput } from '../../../shared/autopilot/queue'
 import {
   autopilotPermissionModes,
   type AutopilotPermissionMode,
@@ -64,6 +65,24 @@ export function triggerChoices(workflow: WorkflowConfig): WorkflowConfig['column
 export function shownTrigger(wanted: string, workflow: WorkflowConfig): string {
   const found = triggerColumn(wanted, workflow)
   return found.kind === 'none' ? '' : found.column
+}
+
+/**
+ * Was der Wächter mit dem Entwurf aus der Auslöserspalte holen würde, neben
+ * „n ausgewählt“ („· 3 in Ready“): die abholbaren Tickets der Warteschlange
+ * (`autopilotQueue`) ohne die, deren Start gerade läuft. Ohne geltende
+ * Auslöserspalte `undefined`.
+ */
+export function draftWaiting(
+  draft: Pick<AutopilotDraft, 'trigger' | 'scope'>,
+  board: Omit<QueueInput, 'autopilot'>,
+  starting: readonly string[] = []
+): { count: number; column: string } | undefined {
+  const queue = autopilotQueue({ ...board, autopilot: draft })
+  if (queue.trigger.kind === 'none') return undefined
+  const { column } = queue.trigger
+  const count = queue.pickable.filter(({ ticket }) => !starting.includes(ticket.path)).length
+  return { count, column: board.workflow.columns.find(({ id }) => id === column)?.title || column }
 }
 
 interface Named {

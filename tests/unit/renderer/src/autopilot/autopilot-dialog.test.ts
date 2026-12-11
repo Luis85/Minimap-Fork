@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { footerOf, tabAfterKey } from '@src/renderer/src/autopilot/autopilot-dialog'
+import { footerOf } from '@src/renderer/src/autopilot/autopilot-dialog'
 
 describe('Fuß des Dialogs „Autopilot“', () => {
   it('aus: „Einschalten“ ist der Hauptknopf, rechts nur „Schließen“', () => {
@@ -20,16 +20,5 @@ describe('Fuß des Dialogs „Autopilot“', () => {
 
   it('ohne Stand kein Schalter', () => {
     expect(footerOf(undefined, false).toggle).toEqual([])
-  })
-})
-
-describe('Reiter mit der Tastatur', () => {
-  it('Pfeile wechseln reihum, Pos1 und Ende springen, andere Tasten nicht', () => {
-    expect(tabAfterKey('ArrowRight', 'tickets')).toBe('settings')
-    expect(tabAfterKey('ArrowRight', 'settings')).toBe('tickets')
-    expect(tabAfterKey('ArrowLeft', 'tickets')).toBe('settings')
-    expect(tabAfterKey('Home', 'settings')).toBe('tickets')
-    expect(tabAfterKey('End', 'tickets')).toBe('settings')
-    expect(tabAfterKey('Enter', 'tickets')).toBeUndefined()
   })
 })

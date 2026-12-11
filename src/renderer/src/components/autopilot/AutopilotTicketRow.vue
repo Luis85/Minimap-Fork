@@ -72,19 +72,11 @@ const t = useMessages()
   white-space: nowrap;
 }
 
-.right :deep(.status-word) {
+/* Status als Punkt und Wort (`.status-dot`, `.status-word` aus sessions/status.css). */
+.right :deep(.status) {
   display: inline-flex;
   gap: 5px;
   align-items: center;
-}
-
-.right :deep(.status-word)::before {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  background: currentColor;
-  border-radius: var(--radius-round);
-  content: '';
 }
 
 .right :deep(.worktree-name) {
@@ -117,12 +109,6 @@ const t = useMessages()
 .row.stacked .right {
   grid-column: 1 / -1;
   flex-wrap: wrap;
-}
-
-@media (forced-colors: active) {
-  .right :deep(.status-word)::before {
-    border: 1px solid CanvasText;
-  }
 }
 
 /* Schmal: Der Worktree steht schon auf der Kachel; in den Zeilen bleibt Platz für den Titel. */

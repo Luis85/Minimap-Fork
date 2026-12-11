@@ -6,9 +6,10 @@
  * Board. Reine Funktionen.
  */
 import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
-import { PAUSE_AFTER_FAILURES, type AutopilotState } from '../../../shared/autopilot/watch'
+import { PAUSE_AFTER_FAILURES, type AutopilotState, type RetryOutcome } from '../../../shared/autopilot/watch'
 import type { Session } from '../../../shared/session'
 import { openBlockers, sessionLookup } from '../../../shared/workflow/board'
+import { ticketLocation } from '../../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
 
@@ -65,6 +66,35 @@ export function resultTone(result: RunOutcome): string | undefined {
   return undefined
 }
 
+type RetryReason = Extract<RetryOutcome, { reason: unknown }>['reason']
+
+/** Warum „Erneut starten“ keinen Start versuchte, die Wörter in `autopilot.tickets.refused`. */
+export type RetryRefusal = 'starting' | 'no-window' | 'working'
+
+/**
+ * Je Grund das Wort oder keins. Fehlstarts brauchen keins: Ursache, Zeit und
+ * Ausgabe stehen danach im Stand (`stuck`). Eine Tabelle über alle Gründe,
+ * damit ein neuer Grund beim Übersetzen auffällt.
+ */
+const REFUSALS: Record<RetryReason, RetryRefusal | undefined> = {
+  starting: 'starting',
+  'no-window': 'no-window',
+  working: 'working',
+  'ticket-unreadable': undefined,
+  'wrong-type': undefined,
+  'no-template': undefined,
+  'worktree-unavailable': undefined,
+  'worktree-failed': undefined,
+  'prepare-failed': undefined,
+  'ticket-copy-failed': undefined,
+  'start-failed': undefined
+}
+
+/** Das Wort für ein „Erneut starten“, das nichts startete und nichts im Stand hinterlässt. */
+export function retryRefusal(outcome: RetryOutcome): RetryRefusal | undefined {
+  return 'reason' in outcome ? REFUSALS[outcome.reason] : undefined
+}
+
 /** Ein Ticket, wie eine Zeile es nennt: „alpha #02 Titel“, mit „Bug“ bei einem Bug. */
 export interface TicketLabel {
   path: string
@@ -74,16 +104,15 @@ export interface TicketLabel {
   bug: boolean
 }
 
-/** `.scratch/<feature>/issues/<nn>-<slug>.md` */
-const TICKET_PATH = /([^/]+)\/issues\/(\d+)-([^/]+)\.md$/
-
-/** Das Ticket aus dem Board; ohne es aus dem Pfad und dem Titel des Laufs. */
+/** Das Ticket aus dem Board; ohne es aus dem Pfad (`ticketLocation`) und dem Titel des Laufs. */
 export function ticketLabel(path: string, tickets: readonly Ticket[], title?: string): TicketLabel {
   const found = tickets.find((ticket) => ticket.path === path)
   if (found)
     return { path, feature: found.feature, number: found.number, title: found.title, bug: found.type === 'bug' }
-  const [, feature = '', number = '', slug = path] = TICKET_PATH.exec(path) ?? []
-  return { path, feature, number, title: title ?? `${number}-${slug}`.replace(/^-/, ''), bug: false }
+  const location = ticketLocation(path)
+  if (!location) return { path, feature: '', number: '', title: title ?? path, bug: false }
+  const { feature, number, file } = location
+  return { path, feature, number, title: title ?? file.replace(/\.md$/i, ''), bug: false }
 }
 
 interface StuckRow {
@@ -115,9 +144,15 @@ interface RecentRow {
   end: number
 }
 
-/** Die Abschnitte des Reiters „Tickets“, was dich braucht, zuerst (Q33). */
+/**
+ * Die Abschnitte des Reiters „Tickets“, was dich braucht, zuerst (Q33).
+ * `missing`: in der Auslöserspalte, aber ihr Worktree fehlt (`worktree-missing`);
+ * sie stehen unter „Hängengeblieben“ ohne „Erneut starten“, frei werden sie im
+ * Reiter „Worktrees“ (Q37).
+ */
 interface TicketSections {
   stuck: StuckRow[]
+  missing: TicketLabel[]
   working: WorkingRow[]
   next: TicketLabel[]
   blocked: BlockedRow[]
@@ -193,8 +228,13 @@ export function ticketSections(
   sessions: readonly Session[]
 ): TicketSections {
   const stuck = stuckRows(view, tickets)
-  const working = workingRows(view, tickets, sessions, new Set(stuck.map(({ label }) => label.path)))
-  const shown = new Set([...stuck, ...working].map(({ label }) => label.path))
+  const stuckPaths = new Set(stuck.map(({ label }) => label.path))
+  const missing = view.held
+    .filter(({ ticket, reason }) => reason === 'worktree-missing' && !stuckPaths.has(ticket))
+    .map(({ ticket }) => ticketLabel(ticket, tickets))
+  const above = new Set([...stuckPaths, ...missing.map(({ path }) => path)])
+  const working = workingRows(view, tickets, sessions, above)
+  const shown = new Set([...above, ...working.map(({ label }) => label.path)])
   const recent = view.runs
     .filter((run) => run.end !== undefined && !shown.has(run.ticket))
     .reverse()
@@ -207,6 +247,7 @@ export function ticketSections(
     }))
   return {
     stuck,
+    missing,
     working,
     next: view.pickable.map(({ ticket }) => ticketLabel(ticket, tickets)),
     blocked: view.held

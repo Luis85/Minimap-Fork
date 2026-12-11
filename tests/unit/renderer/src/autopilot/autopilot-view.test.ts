@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
-import { autopilotSummary, resultTone, ticketLabel, ticketSections } from '@src/renderer/src/autopilot/autopilot-view'
+import {
+  autopilotSummary,
+  resultTone,
+  retryRefusal,
+  ticketLabel,
+  ticketSections
+} from '@src/renderer/src/autopilot/autopilot-view'
 import { sid } from '@tests/fakes/session-id'
 import { session, ticket } from '@tests/unit/builders'
 
@@ -106,6 +112,26 @@ describe('ticketLabel', () => {
     })
     expect(ticketLabel('.scratch/beta/issues/07-sieben.md', []).title).toBe('07-sieben')
   })
+
+  it('ohne Ticketpfad: der Pfad als Titel, ohne Feature und Nummer', () => {
+    expect(ticketLabel('notizen/frei.md', [])).toEqual({
+      path: 'notizen/frei.md',
+      feature: '',
+      number: '',
+      title: 'notizen/frei.md',
+      bug: false
+    })
+  })
+})
+
+describe('retryRefusal', () => {
+  it('ein Wort nur, wenn kein Start versucht wurde; Fehlstarts zeigt der Stand', () => {
+    expect(retryRefusal({ reason: 'starting' })).toBe('starting')
+    expect(retryRefusal({ reason: 'no-window' })).toBe('no-window')
+    expect(retryRefusal({ reason: 'start-failed' })).toBeUndefined()
+    expect(retryRefusal({ reason: 'ticket-unreadable' })).toBeUndefined()
+    expect(retryRefusal({ sessionId: sid('n') })).toBeUndefined()
+  })
 })
 
 describe('resultTone', () => {
@@ -140,6 +166,25 @@ describe('ticketSections', () => {
       expect.objectContaining({ result: 'prepare-failed', at: 50, output: 'npm ci\nExit 1', worktree: '/w/alpha-02' }),
       expect.objectContaining({ result: 'stuck', at: undefined, output: undefined, worktree: '/w/alpha-03' })
     ])
+  })
+
+  it('Tickets, deren Worktree fehlt, stehen unter Hängengeblieben, einmal je Ticket, ohne ihre Läufe unter Letzte Läufe', () => {
+    const sections = ticketSections(
+      view({
+        stuck: [{ ticket: path('02'), worktree: '/w/alpha-02' }],
+        held: [
+          { ticket: path('02'), reason: 'worktree-missing' },
+          { ticket: path('04'), reason: 'worktree-missing' },
+          { ticket: path('05'), reason: 'blocked' }
+        ],
+        runs: [{ ticket: path('04'), start: 1, end: 2, result: 'stuck' }]
+      }),
+      [],
+      []
+    )
+    expect(sections.missing.map(({ path: one }) => one)).toEqual([path('04')])
+    expect(sections.stuck.map(({ label }) => label.path)).toEqual([path('02')])
+    expect(sections.recent).toEqual([])
   })
 
   it('ohne Fehlstart steht die Zeit des letzten abgeschlossenen Laufs da', () => {

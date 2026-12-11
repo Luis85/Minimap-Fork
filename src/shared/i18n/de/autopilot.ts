@@ -36,12 +36,15 @@ export const autopilot = {
     none: 'Keine.',
     /** Ein Ticket, dessen Start gerade läuft. */
     starting: 'startet',
+    /** Ein Ticket der Auslöserspalte, dessen Worktree fehlt (Q37): rot, wie im Reiter „Worktrees“. */
+    worktreeMissing: 'Worktree fehlt',
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',
-    /** Warum „Erneut starten“ nichts startete (`RETRY_REFUSALS` in `shared/autopilot/watch.ts`). */
-    retryRefused: {
+    /** „Erneut starten“ versuchte keinen Start (`RetryRefusal`). */
+    refused: {
       starting: 'startet schon',
+      'no-window': 'kein Fenster offen',
       working: 'Session arbeitet'
     },
     open: 'Öffnen',

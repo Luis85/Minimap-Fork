@@ -25,11 +25,13 @@ export const autopilot: AutopilotMessages = {
     recent: 'Recent runs',
     none: 'None.',
     starting: 'starting',
+    worktreeMissing: 'Worktree missing',
     output: 'Output',
     retry: 'Start again',
     retrying: 'Starting …',
-    retryRefused: {
+    refused: {
       starting: 'already starting',
+      'no-window': 'no window open',
       working: 'session working'
     },
     open: 'Open',

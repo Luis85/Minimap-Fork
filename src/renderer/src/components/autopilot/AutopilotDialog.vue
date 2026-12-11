@@ -13,13 +13,14 @@
  */
 import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
 import type { Session } from '../../../../shared/session'
-import { footerOf, tabAfterKey, autopilotTabs, type AutopilotTab } from '../../autopilot/autopilot-dialog'
+import { footerOf, autopilotTabs, type AutopilotTab } from '../../autopilot/autopilot-dialog'
 import { draftOf, isDraftDirty, type AutopilotDraft } from '../../autopilot/autopilot-settings'
 import { autopilotSummary } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
+import { tabAfterKey } from '../../util/tabs'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import ConfigDiscardConfirm from '../workflow/ConfigDiscardConfirm.vue'
@@ -54,7 +55,7 @@ onMounted(async () => {
 const tabLabel = (one: AutopilotTab): string => t.value.autopilot.tabs[one]
 
 function tabKey(event: KeyboardEvent): void {
-  const next = tabAfterKey(event.key, tab.value)
+  const next = tabAfterKey(event.key, tab.value, autopilotTabs)
   if (!next) return
   event.preventDefault()
   tab.value = next
