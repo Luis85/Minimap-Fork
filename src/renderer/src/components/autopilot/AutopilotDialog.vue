@@ -25,6 +25,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import ConfigDiscardConfirm from '../workflow/ConfigDiscardConfirm.vue'
 import AutopilotSettings from './AutopilotSettings.vue'
+import AutopilotSubtitle from './AutopilotSubtitle.vue'
 import AutopilotTickets from './AutopilotTickets.vue'
 import './autopilot-dialog.css'
 
@@ -118,22 +119,7 @@ function openSession(session: Session): void {
     <header class="dialog-heading">
       <div class="heading-text">
         <h1 id="autopilot-title">{{ t.autopilot.name }}</h1>
-        <p v-if="summary" class="subtitle">
-          <template v-if="summary.tone === 'off'">{{ t.autopilot.off }}</template>
-          <template v-else-if="summary.tone === 'paused'"
-            ><span class="status-failed"><span class="status-word">{{ t.autopilot.paused }}</span></span> ·
-            {{ summary.reason }}</template
-          >
-          <template v-else>
-            <span class="on-word">{{ t.autopilot.on }}</span>
-            <template v-if="summary.running">
-              ·
-              <span :class="{ 'status-running': summary.running.active }"
-                ><span :class="{ 'status-word': summary.running.active }">{{ summary.running.text }}</span></span
-              ></template
-            ><template v-if="summary.queue"> · {{ summary.queue }}</template>
-          </template>
-        </p>
+        <AutopilotSubtitle v-if="summary" :summary="summary" />
       </div>
       <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="requestClose">
         <AppIcon name="close" />

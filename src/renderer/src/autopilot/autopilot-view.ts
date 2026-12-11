@@ -117,7 +117,7 @@ export function ticketLabel(path: string, tickets: readonly Ticket[], title?: st
   return { path, feature, number, title: title ?? file.replace(/\.md$/i, ''), bug: false }
 }
 
-interface StuckRow {
+export interface StuckRow {
   label: TicketLabel
   worktree: string | undefined
   /** Die Ursache als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst *hängengeblieben*. */
@@ -126,7 +126,7 @@ interface StuckRow {
   output: string | undefined
 }
 
-interface WorkingRow {
+export interface WorkingRow {
   label: TicketLabel
   status: 'needs-you' | 'running' | 'starting'
   worktree: string | undefined
@@ -134,12 +134,12 @@ interface WorkingRow {
   since: number | undefined
 }
 
-interface BlockedRow {
+export interface BlockedRow {
   label: TicketLabel
   blockers: string
 }
 
-interface RecentRow {
+export interface RecentRow {
   label: TicketLabel
   result: RunOutcome
   start: number
