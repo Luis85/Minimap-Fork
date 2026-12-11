@@ -12,6 +12,7 @@ import { efforts, models, type Effort, type Model } from '../new-session'
 import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
 import type { WorkflowConfig } from '../workflow/model'
+import { templateTarget, type SessionTemplate } from '../workflow/templates'
 import {
   autopilotPermissionModes,
   type AutopilotPermissionMode,
@@ -111,7 +112,8 @@ export function startSettingsOf(config: AutopilotConfig): AutopilotStartSettings
 /** Die Spalte, auf die der Rückfall zuletzt schaut: die ID von „Bereit“ in der Vorgabe. */
 const READY = 'ready'
 
-const indexOf = (config: WorkflowConfig, id: string): number => config.columns.findIndex((column) => column.id === id)
+const indexOf = (config: Pick<WorkflowConfig, 'columns'>, id: string): number =>
+  config.columns.findIndex((column) => column.id === id)
 
 /**
  * Taugt die Spalte als Auslöserspalte (Q35)? Nur links der Zielspalte
@@ -148,4 +150,26 @@ export function triggerColumn(wanted: string, config: WorkflowConfig): TriggerCo
   if (isTriggerColumn(wanted, config)) return { kind: 'set', column: wanted }
   const fallback = [config.mapping['ready-for-agent'], READY].find((column) => isTriggerColumn(column, config))
   return fallback === undefined ? { kind: 'none', reason: 'no-fallback' } : { kind: 'fallback', column: fallback }
+}
+
+/** Warum eine Vorlage für den Autopiloten nicht taugt (`targetRefusal`): leeres Ziel, Ziel nicht rechts der Auslöserspalte. */
+export type TargetRefusal = 'empty' | 'not-right'
+
+/**
+ * Taugt die Vorlage für den Autopiloten (Q76)? Ihr Ziel (`templateTarget`)
+ * muss rechts der Auslöserspalte liegen; sonst bliebe das Ticket nach dem
+ * Start dort stehen und würde nach dem Ende der Session wieder abgeholt (Q24).
+ * `undefined`: Sie taugt, oder es gilt keine Auslöserspalte (dann holt der
+ * Wächter ohnehin nichts). Der Dialog übernimmt keine Vorlage, die das ablehnt;
+ * der Start ohne Klick scheitert daran (`no-move`).
+ */
+export function targetRefusal(
+  template: Pick<SessionTemplate, 'target'>,
+  trigger: TriggerColumn,
+  config: Pick<WorkflowConfig, 'columns' | 'sessionTarget'>
+): TargetRefusal | undefined {
+  if (trigger.kind === 'none') return undefined
+  const target = templateTarget(template, config)
+  if (target === '') return 'empty'
+  return indexOf(config, target) > indexOf(config, trigger.column) ? undefined : 'not-right'
 }

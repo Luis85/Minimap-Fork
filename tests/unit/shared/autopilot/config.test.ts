@@ -4,6 +4,7 @@ import {
   isTriggerColumn,
   readAutopilotConfig,
   startSettingsOf,
+  targetRefusal,
   triggerColumn
 } from '@src/shared/autopilot/config'
 import { defaultConfig } from '@src/shared/workflow/config'
@@ -161,5 +162,28 @@ describe('Welche Auslöserspalte gilt (Q35)', () => {
       kind: 'none',
       reason: 'no-target'
     })
+  })
+})
+
+describe('Ziel einer Vorlage des Autopiloten (Q76)', () => {
+  const ready = triggerColumn('ready', workflow)
+
+  it('taugt, wenn das Ziel rechts der Auslöserspalte liegt, auch ohne eigenes Ziel (`sessionTarget`)', () => {
+    expect(targetRefusal({ target: 'build' }, ready, workflow)).toBeUndefined()
+    expect(targetRefusal({ target: 'verify' }, ready, workflow)).toBeUndefined()
+    expect(targetRefusal({}, ready, workflow)).toBeUndefined()
+  })
+
+  it('lehnt ein leeres Ziel ab: Das Ticket bliebe in der Auslöserspalte', () => {
+    expect(targetRefusal({ target: '' }, ready, workflow)).toBe('empty')
+  })
+
+  it('lehnt ein Ziel in oder links der Auslöserspalte ab', () => {
+    expect(targetRefusal({ target: 'ready' }, ready, workflow)).toBe('not-right')
+    expect(targetRefusal({ target: 'inbox' }, ready, workflow)).toBe('not-right')
+  })
+
+  it('prüft nichts, solange keine Auslöserspalte gilt', () => {
+    expect(targetRefusal({ target: '' }, { kind: 'none', reason: 'no-target' }, workflow)).toBeUndefined()
   })
 })
