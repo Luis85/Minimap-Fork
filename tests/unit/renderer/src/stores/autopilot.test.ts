@@ -53,6 +53,13 @@ describe('Stand des Autopiloten im Speicher der Oberfläche', () => {
     expect(store.view?.on).toBe(true)
   })
 
+  it('meldet dem Hauptprozess, ob der Dialog offen ist (Q47)', () => {
+    const store = useAutopilotStore()
+    store.dialogOpen(true)
+    store.dialogOpen(false)
+    expect(api.autopilot.dialog.mock.calls).toEqual([[{ open: true }], [{ open: false }]])
+  })
+
   it('lädt die Konfiguration', async () => {
     savedConfig({ ...DEFAULT_AUTOPILOT, concurrency: 3 })
     const store = useAutopilotStore()

@@ -5,7 +5,8 @@
  * „Einschalten“, „Ausschalten“ und „Fortsetzen“ wirken sofort (Q39), dabei
  * liest der Store die gespeicherte Konfiguration neu und ändert nur den
  * Schalter; „Übernehmen“ speichert die Einstellungen mit dem gespeicherten
- * Schalter (Q31). „Erneut starten“ startet genau ein Ticket (Q36).
+ * Schalter (Q31). „Erneut starten“ startet genau ein Ticket (Q36). Der
+ * Dialog meldet, ob er offen ist: Dann liest der Wächter auch ausgeschaltet (Q47).
  */
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
@@ -86,6 +87,11 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     return outcomeOf(() => save((saved) => appliedConfig(draft, saved)))
   }
 
+  /** Der Dialog ist auf oder zu (Q47): Solange er offen ist, liest der Wächter auch ausgeschaltet. */
+  function dialogOpen(open: boolean): void {
+    api.autopilot.dialog({ open })
+  }
+
   const isRetrying = (ticket: string): boolean => retrying.value.includes(ticket)
 
   const refusalOf = (ticket: string): RefusalWord | undefined => refused.value[ticket]
@@ -115,5 +121,5 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     }
   }
 
-  return { view, config, follow, loadConfig, switchTo, resume, apply, retry, isRetrying, refusalOf }
+  return { view, config, follow, loadConfig, switchTo, resume, apply, retry, dialogOpen, isRetrying, refusalOf }
 })

@@ -111,6 +111,15 @@ describe('Dialog „Autopilot“, Kopf und Fuß', () => {
   })
 })
 
+describe('Dialog „Autopilot“ offen (Q47)', () => {
+  it('meldet beim Öffnen und Schließen, dass der Wächter auch ausgeschaltet liest', async () => {
+    const { wrapper, api } = await mountDialog(view())
+    expect(api.autopilot.dialog).toHaveBeenLastCalledWith({ open: true })
+    wrapper.unmount()
+    expect(api.autopilot.dialog).toHaveBeenLastCalledWith({ open: false })
+  })
+})
+
 describe('Reiter „Tickets“', () => {
   it('Hängengeblieben zuerst, mit Ursache, Ausgabe zum Aufklappen und „Erneut starten“', async () => {
     const { wrapper, api } = await mountDialog(
