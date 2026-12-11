@@ -1,0 +1,44 @@
+/**
+ * Der Start ohne Klick merkt jede gestartete Session als „automatisch“
+ * (always-on-agents/06, Q17). Was ein Start tut, prüft
+ * tests/unit/main/autopilot/start-ticket.test.ts; hier nur das Merken.
+ */
+import { describe, expect, it, vi } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import type { UnattendedStartResult } from '@src/shared/autopilot/unattended-start'
+import { unattendedStartOf } from '@src/main/app/unattended-start-parts'
+import { sid } from '@tests/fakes/session-id'
+
+const started = vi.hoisted(() => ({ result: undefined as unknown }))
+
+vi.mock('@src/main/autopilot', () => ({
+  createUnattendedStart: () => ({ start: async () => started.result })
+}))
+
+/** Der Start mit den Teilen, die das Merken braucht; die übrigen ruft der ersetzte Start nie. */
+function startWith(result: UnattendedStartResult) {
+  started.result = result
+  const markAutomatic = vi.fn()
+  const parts = { markAutomatic } as unknown as Parameters<typeof unattendedStartOf>[0]
+  return { unattended: unattendedStartOf(parts), markAutomatic }
+}
+
+describe('Start ohne Klick: Kennzeichnung „automatisch“', () => {
+  const environment = absolutePath('/demo')
+
+  it('merkt die Session eines gelungenen Starts und gibt das Ergebnis unverändert zurück', async () => {
+    const result = { sessionId: sid('auto'), worktree: '/demo.worktrees/a', linked: true }
+    const { unattended, markAutomatic } = startWith(result)
+    expect(await unattended.start(environment, '.scratch/a/issues/01.md')).toBe(result)
+    expect(markAutomatic).toHaveBeenCalledWith(sid('auto'))
+  })
+
+  it('merkt nichts, wenn der Start scheitert', async () => {
+    const { unattended, markAutomatic } = startWith({ reason: 'start-failed', launched: true })
+    expect(await unattended.start(environment, '.scratch/a/issues/01.md')).toEqual({
+      reason: 'start-failed',
+      launched: true
+    })
+    expect(markAutomatic).not.toHaveBeenCalled()
+  })
+})

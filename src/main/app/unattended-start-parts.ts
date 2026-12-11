@@ -2,11 +2,13 @@
  * Baut den Start ohne Klick (always-on-agents/03) aus den Teilen des
  * Zusammenbaus. Eigene Datei, damit `compose.ts` nicht wächst. Der Wächter
  * (always-on-agents/04) bekommt das Objekt; bis dahin nutzt es nur der
- * E2E-Einstieg (`AppParts.exposeUnattendedStart`).
+ * E2E-Einstieg (`AppParts.exposeUnattendedStart`). Jeder gelungene Start
+ * merkt seine Session als „automatisch“ (always-on-agents/06, Q17).
  */
-import { createUnattendedStart, type UnattendedStartDependencies } from '../autopilot'
+import { createUnattendedStart, type UnattendedStart, type UnattendedStartDependencies } from '../autopilot'
 import type { AppFiles } from '../host'
 import { processLanguage } from '../../shared/i18n/current'
+import type { SessionId } from '../../shared/brands'
 import type { AppData } from '../ports/app-data'
 import type { ClaudeData } from '../ports/claude-data'
 import type { HostPlatform } from '../ports/host-platform'
@@ -23,11 +25,19 @@ interface UnattendedStartParts extends Omit<
   appData: AppData
   appFiles: Pick<AppFiles, 'file'>
   registry: Pick<WindowRegistry, 'environmentPages'>
+  /** Merkt die Session als „automatisch“ (`markAutomatic` der Sessions-Daten); wirft nie. */
+  markAutomatic(sessionId: SessionId): void
 }
 
-export function unattendedStartOf({ appData, appFiles, registry, ...parts }: UnattendedStartParts) {
+export function unattendedStartOf({
+  appData,
+  appFiles,
+  registry,
+  markAutomatic,
+  ...parts
+}: UnattendedStartParts): UnattendedStart {
   const { files, platform, data } = parts
-  return createUnattendedStart({
+  const unattended = createUnattendedStart({
     ...parts,
     workflowConfigOf: async (environmentPath) => (await workflowState({ appData, files }, environmentPath)).config,
     templatesOf: (environmentPath) => readTemplateLists(files, environmentPath, localTemplates({ appFiles })),
@@ -38,4 +48,12 @@ export function unattendedStartOf({ appData, appFiles, registry, ...parts }: Una
     autoModeHidden: async (startFolder) =>
       data.autoModeHidden(startFolder, await platform.shellVariables(data.settingsVariables))
   })
+  return {
+    // Hier gemerkt, nicht im Wächter: So trägt jeder Start ohne Klick das Zeichen, auch der aus dem E2E-Einstieg.
+    async start(environmentPath, ticketPath, settings) {
+      const result = await unattended.start(environmentPath, ticketPath, settings)
+      if (!('reason' in result)) markAutomatic(result.sessionId)
+      return result
+    }
+  }
 }
