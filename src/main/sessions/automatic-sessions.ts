@@ -14,7 +14,7 @@ import { APP_FILES, type AppData } from '../ports/app-data'
 const AUTOMATIC_KEPT = 500
 
 interface AutomaticSessionsStore {
-  /** Die gemerkten IDs; leer, solange die Datei nicht lesbar ist. */
+  /** Die gemerkten IDs, auch die, die sich noch nicht speichern ließen. */
   ids(): ReadonlySet<SessionId>
   /** Merkt die ID. `true`, wenn sie neu war; schreibt nur dann. */
   add(id: SessionId): boolean
@@ -22,12 +22,15 @@ interface AutomaticSessionsStore {
 
 /**
  * Gibt es die Datei nicht oder enthält sie kein JSON, beginnt der Speicher leer.
- * Ist sie nur gerade nicht lesbar, bleibt sie unberührt: `ids()` ist dann leer,
- * `add` schreibt nichts, und der nächste Aufruf liest erneut.
+ * Ist sie nur gerade nicht lesbar (etwa während ein Virenscanner sie liest),
+ * bleibt sie unberührt: Die ID gilt im Speicher schon als „automatisch“ und
+ * belegt ihren Platz (Q8); geschrieben wird sie beim nächsten `add`, das die
+ * Datei lesen kann. Ebenso nach einem gescheiterten Schreiben.
  */
 export function createAutomaticSessionsStore(data: AppData, kept = AUTOMATIC_KEPT): AutomaticSessionsStore {
   let known: SessionId[] | undefined
-  let set: ReadonlySet<SessionId> = new Set()
+  /** Noch nicht gespeichert, die ältesten zuerst. */
+  let unsaved: SessionId[] = []
 
   function load(): SessionId[] | undefined {
     if (known) return known
@@ -39,21 +42,27 @@ export function createAutomaticSessionsStore(data: AppData, kept = AUTOMATIC_KEP
       return undefined
     }
     known = automaticIdsFrom(stored)
-    set = new Set(known)
     return known
   }
 
+  /** Schreibt die noch nicht gespeicherten IDs; wirft wie `AppData.update`, dann bleiben sie ungespeichert. */
+  function save(current: SessionId[]): void {
+    const next = unsaved.reduce((ids, id) => rememberAutomatic(ids, id, kept) ?? ids, current)
+    if (next !== current) data.update(APP_FILES.automaticSessions, () => ({ ids: next }))
+    known = next
+    unsaved = []
+  }
+
   return {
-    ids: () => (load() ? set : new Set()),
+    ids: () => new Set([...(load() ?? []), ...unsaved]),
     add(id) {
       const current = load()
-      if (!current) return false
-      const next = rememberAutomatic(current, id, kept)
-      if (!next) return false
-      // Erst nach dem Schreiben im Speicher: Schlägt es fehl, gilt die ID als nicht gemerkt.
-      data.update(APP_FILES.automaticSessions, () => ({ ids: next }))
-      known = next
-      set = new Set(next)
+      if (current?.includes(id) || unsaved.includes(id)) {
+        if (current && unsaved.length > 0) save(current)
+        return false
+      }
+      unsaved = [...unsaved, id].slice(-kept)
+      if (current) save(current)
       return true
     }
   }

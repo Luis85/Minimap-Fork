@@ -48,12 +48,25 @@ describe('Speicher der automatisch gestarteten Sessions', () => {
     expect([...store.ids()]).toEqual([second, third])
   })
 
-  it('überschreibt eine Datei nicht, die nur gerade nicht lesbar ist', () => {
+  it('überschreibt eine Datei nicht, die nur gerade nicht lesbar ist, merkt die ID aber im Speicher (Integration P2-5)', () => {
     // Ein Ordner statt der Datei: Lesen schlägt mit EISDIR fehl, nicht mit ENOENT.
     const dir = profile('ordner')
     mkdirSync(join(dir, 'automatic-sessions.json'))
     const store = createAutomaticSessionsStore(dataIn(dir))
     expect([...store.ids()]).toEqual([])
+    expect(store.add(first)).toBe(true)
+    expect([...store.ids()]).toEqual([first])
     expect(store.add(first)).toBe(false)
+  })
+
+  it('schreibt eine nur im Speicher gemerkte ID, sobald die Datei wieder lesbar ist', () => {
+    const dir = profile('später')
+    const blocked = join(dir, 'automatic-sessions.json')
+    mkdirSync(blocked)
+    const store = createAutomaticSessionsStore(dataIn(dir))
+    store.add(first)
+    rmSync(blocked, { recursive: true })
+    store.add(second)
+    expect([...createAutomaticSessionsStore(dataIn(dir)).ids()]).toEqual([first, second])
   })
 })
