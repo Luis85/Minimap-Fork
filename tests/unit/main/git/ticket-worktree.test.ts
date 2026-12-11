@@ -102,10 +102,12 @@ describe('Der Worktree eines Tickets für den Start ohne Klick (always-on-agents
     )
   })
 
-  it('fehlt sein Ordner, gilt der Worktree nicht', async () => {
+  it('fehlt sein Ordner, meldet es das, statt keinen zu nennen (Q77: kein zweiter Worktree)', async () => {
     const cli = fakeGitCli({ listWorktrees: listing([['/repo.worktrees/board-12', 'minimap/board/12-karte']]) })
     const files = fakeWorktreeFiles(['/repo'])
-    expect(await ticketWorktree('/repo', TICKET, { cli, files, platform: 'posix' }, memoryWith())).toBeUndefined()
+    expect(await ticketWorktree('/repo', TICKET, { cli, files, platform: 'posix' }, memoryWith())).toEqual({
+      reason: 'worktree-missing'
+    })
   })
 
   it('ohne Git oder mit einem Pfad, der kein Ticket ist: keiner, ohne Ausnahme', async () => {

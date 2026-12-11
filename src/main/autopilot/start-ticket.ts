@@ -14,7 +14,9 @@
  * Nie eine Ausnahme für das, was scheitern kann: Ein Fehler ist ein Grund aus
  * `UnattendedStartReason`, der Worktree bleibt (Q14).
  */
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { targetRefusal, triggerColumn } from '../../shared/autopilot/config'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath, type SessionId } from '../../shared/brands'
+import type { FailureKind } from '../../shared/failure'
 import {
   autopilotEntryOf,
   autopilotPermissionMode,
@@ -29,7 +31,7 @@ import type { PrepareResult } from '../../shared/git/worktree-preparation'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { Language } from '../../shared/i18n'
 import type { WorktreeForm } from '../../shared/new-session'
-import { sessionMove } from '../../shared/workflow/board'
+import { columnOf, sessionMove } from '../../shared/workflow/board'
 import { adoptsConfigPrompts, builtinTemplates } from '../../shared/workflow/builtin-templates'
 import { readTicket } from '../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
@@ -56,8 +58,14 @@ export interface UnattendedStartDependencies extends NewSessionDependencies {
       environmentPath: string,
       subject: { ticket?: string | undefined; feature?: string | undefined }
     ): Promise<WorktreeForm>
-    /** Der Worktree, der dem Ticket schon gehört (Q12, Q24), aus einem frischen `git worktree list`. */
-    ticketWorktree(environmentPath: string, ticket: string): Promise<string | undefined>
+    /**
+     * Der Worktree, der dem Ticket schon gehört (Q12, Q24), aus einem frischen
+     * `git worktree list`; `worktree-missing`, wenn Git ihn führt, sein Ordner aber fehlt.
+     */
+    ticketWorktree(
+      environmentPath: string,
+      ticket: string
+    ): Promise<string | { reason: 'worktree-missing' } | undefined>
   }
   /** Die Konfiguration des Boards der Umgebung (aus `.minimap/workflow.json` oder lokal). */
   workflowConfigOf(environmentPath: AbsolutePath): Promise<WorkflowConfig>
@@ -79,8 +87,8 @@ export interface UnattendedStartDependencies extends NewSessionDependencies {
 /** Ein gescheiterter Start. */
 type StartFailure = Extract<UnattendedStartOutcome, { reason: string }>
 
-/** Ein Grund vor dem Worktree; sein Name ist die Ausgabe, damit der Dialog etwas zum Aufklappen hat (Q33). */
-const early = (reason: Exclude<UnattendedStartReason, 'no-window'>): StartFailure => ({ reason, output: reason })
+/** Ein Grund vor dem Worktree, ohne Ausgabe: Die Oberfläche nennt ihn als Wort (Q78). */
+const early = (reason: Exclude<UnattendedStartReason, 'no-window'>): StartFailure => ({ reason })
 
 /** Das Ticket unter `base`; `undefined`, wenn die Datei fehlt, nicht lesbar ist oder kein Ticket ist. */
 async function ticketAt(files: EnvironmentFiles, base: AbsolutePath, entry: EntryPath): Promise<Ticket | undefined> {
@@ -97,10 +105,24 @@ async function featureOf(files: EnvironmentFiles, base: AbsolutePath, config: Wo
   return { path, hasSpec: spec !== undefined && (await files.kind(base, spec)) === 'file' }
 }
 
-/** Die Ausgabe einer gescheiterten Vorbereitung: was die Befehle schrieben, dazu was der Schritt nennt. */
-function preparationOutput(captured: string, prepared: Exclude<PrepareResult, { ok: true }>): string {
+/**
+ * Eine gescheiterte Vorbereitung: was die Befehle schrieben, dazu die Befehle,
+ * die auf Zustimmung warten, oder die Dateien, die sich nicht kopieren ließen;
+ * `setup-approval`, wenn die Befehle noch nicht zugelassen sind (Q34).
+ */
+function preparationFailure(
+  path: string,
+  captured: string,
+  prepared: Exclude<PrepareResult, { ok: true }>
+): StartFailure {
   const named = 'approval' in prepared ? prepared.approval : 'files' in prepared ? prepared.files : []
-  return keptOutput([captured.trimEnd(), ...named].filter(Boolean).join('\n'))
+  const output = keptOutput([captured.trimEnd(), ...named].filter(Boolean).join('\n'))
+  return {
+    reason: 'prepare-failed',
+    worktree: path,
+    ...(output && { output }),
+    failure: 'approval' in prepared ? 'setup-approval' : 'preparation-failed'
+  }
 }
 
 /**
@@ -144,6 +166,8 @@ async function planStart(
   if (!owner) return { reason: 'no-window' }
   const feature = await featureOf(deps.files, base, config, ticket)
   const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
+  const stage = sessionMove(ticket, config, templateTarget(template, config))
+  if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
   const filled = fillPrompt(template.prompt, { kind: 'ticket', ticket, feature }, config, language)
   const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
   return {
@@ -153,8 +177,31 @@ async function planStart(
     config,
     owner,
     input: startInput(ticket, prompt, settings),
-    stage: sessionMove(ticket, config, templateTarget(template, config))
+    stage
   }
+}
+
+/**
+ * Bliebe das Ticket nach dem Start in der Auslöserspalte (Q76)? Ziel der
+ * Vorlage leer oder nicht rechts davon (`targetRefusal`), oder es rückt aus
+ * einem anderen Grund nicht (`stage` fehlt). Dann startet nichts: Nach dem Ende
+ * der Session würde der Wächter es wieder abholen. Steht es woanders, etwa
+ * hängengeblieben in „Bauen“, darf es bleiben. Ohne Auslöserspalte in den
+ * Einstellungen (ein Start nicht aus dem Wächter) prüft er nichts.
+ */
+function staysInTrigger(
+  {
+    ticket,
+    template,
+    stage,
+    config
+  }: { ticket: Ticket; template: SessionTemplate; stage: string | undefined; config: WorkflowConfig },
+  wanted: string | undefined
+): boolean {
+  if (wanted === undefined) return false
+  const trigger = triggerColumn(wanted, config)
+  if (trigger.kind === 'none' || columnOf(ticket, config) !== trigger.column) return false
+  return stage === undefined || targetRefusal(template, trigger, config) !== undefined
 }
 
 /**
@@ -218,8 +265,8 @@ async function newWorktree(
     feature: ticket.feature,
     short: form.short
   })
-  // Der Grund von Git ist zugleich die Ausgabe (Q33).
-  if ('reason' in created) return { reason: 'worktree-failed', worktreeReason: created.reason, output: created.reason }
+  // Den Grund von Git nennt die Oberfläche als Wort (Q78); eine Ausgabe gibt es nicht.
+  if ('reason' in created) return { reason: 'worktree-failed', worktreeReason: created.reason }
   return prepared({ worktrees }, environmentPath, created.path)
 }
 
@@ -247,8 +294,7 @@ async function prepared(
       }
     }
   )
-  if (result.ok) return { path }
-  return { reason: 'prepare-failed', worktree: path, output: preparationOutput(captured, result) }
+  return result.ok ? { path } : preparationFailure(path, captured, result)
 }
 
 /**
@@ -280,6 +326,7 @@ async function copied(
   const main = await files.readText(from, entry)
   if ('reason' in main) return false
   const parent = childEntry(ROOT_ENTRY, ...entry.split('/').slice(0, -1))
+  // `makeFolder` gibt sonst einen Text (`created`, `exists`); `'reason' in` ginge auf einem Text nicht.
   if (parent !== undefined && typeof (await files.makeFolder(to, parent, { parents: true })) === 'object') return false
   return !('reason' in (await files.createExclusive(to, entry, main.text)))
 }
@@ -307,7 +354,10 @@ export async function startTicketUnattended(
   settings: AutopilotStartSettings = {}
 ): Promise<UnattendedStartOutcome> {
   const relative = relativePath(ticketPath)
-  const existing = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(environmentPath, relative)
+  const found = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(environmentPath, relative)
+  // Fehlt sein Ordner, legt der Start keinen zweiten Worktree an (Q12, Q77): Aufräumen geht im Reiter „Worktrees“ (Q37).
+  if (typeof found === 'object') return { reason: 'worktree-missing' }
+  const existing = found
   const plan = await planStart(deps, environmentPath, ticketPath, existing, settings)
   if ('reason' in plan) return plan
   const place =
@@ -318,7 +368,7 @@ export async function startTicketUnattended(
         : { path: existing }
   if ('reason' in place) return place
   const missing = await intoWorktree(deps.files, environmentPath, gitFolder(place.path), plan.needed)
-  if (missing.length > 0) return { reason: 'ticket-copy-failed', worktree: place.path, output: missing.join('\n') }
+  if (missing.length > 0) return { reason: 'ticket-copy-failed', worktree: place.path }
   const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
   // Lief `claude --bg` schon, sucht die App nur noch die Session: Sie kann trotzdem laufen.
   const progress = { launched: false }
@@ -334,14 +384,37 @@ export async function startTicketUnattended(
     { kind: 'existing', path: place.path }
   )
   if (!started.ok) {
+    const { kind, message } = started.failure
     return {
       reason: 'start-failed',
       worktree: place.path,
-      output: keptOutput(started.failure.message),
-      failure: started.failure.kind,
+      // Bei diesen Arten ist die Meldung nur ein Satz der App; das Wort nennt sie schon (Q78).
+      ...(!SENTENCE_ONLY.includes(kind) && { output: keptOutput(message) }),
+      failure: kind,
       ...(progress.launched && { launched: true as const })
     }
   }
+  const session = { sessionId: started.sessionId, worktree: place.path }
+  return (await linked(deps, environmentPath, plan, session))
+    ? session
+    : { reason: 'link-failed', ...session, launched: true }
+}
+
+/** Die Arten eines gescheiterten `claude --bg`, deren Meldung keine Ausgabe von Claude enthält. */
+const SENTENCE_ONLY: readonly FailureKind[] = ['workspace-trust', 'bypass-disclaimer']
+
+/**
+ * Schreibt `stage` und `sessions:` in die Kopie des Tickets im Worktree, nie
+ * in den Hauptordner (Q11, Q12); ohne `hash`: auf dem Stand, den es dort liest.
+ * `false`, wenn das nicht gelang, auch nach einem Wurf: Die Session läuft dann,
+ * aber das Ticket steht weiter in der Auslöserspalte (Q76).
+ */
+async function linked(
+  deps: UnattendedStartDependencies,
+  environmentPath: AbsolutePath,
+  plan: StartPlan,
+  { sessionId, worktree }: { sessionId: SessionId; worktree: string }
+): Promise<boolean> {
   const write: BoardWrite = {
     state: deps.board,
     files: deps.files,
@@ -349,13 +422,16 @@ export async function startTicketUnattended(
     config: plan.config,
     language: deps.language()
   }
-  // In die Kopie im Worktree, nie in den Hauptordner (Q11, Q12); ohne `hash`: auf dem Stand, den es dort liest.
-  await writeTicket(
-    write,
-    plan.entry,
-    undefined,
-    { kind: 'linkSession', sessionId: started.sessionId, stage: plan.stage },
-    gitFolder(place.path)
-  )
-  return { sessionId: started.sessionId, worktree: place.path }
+  try {
+    const result = await writeTicket(
+      write,
+      plan.entry,
+      undefined,
+      { kind: 'linkSession', sessionId, stage: plan.stage },
+      gitFolder(worktree)
+    )
+    return result.kind === 'saved'
+  } catch {
+    return false
+  }
 }

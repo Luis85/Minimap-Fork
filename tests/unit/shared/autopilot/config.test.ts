@@ -74,9 +74,22 @@ describe('Gespeicherte Konfiguration lesen (Q4)', () => {
   })
 })
 
+describe('Gespeicherte Konfiguration mit den Grenzen des Vertrags (Integration P2-9)', () => {
+  it('fällt bei zu langen Werten auf die Vorgabe zurück, statt die Antwort an den Dialog scheitern zu lassen', () => {
+    const long = 'x'.repeat(1_001)
+    const config = readAutopilotConfig({
+      trigger: long,
+      scope: { kind: 'picked', features: [long], epics: [] },
+      templates: { 'auto-ticket': long, 'auto-bug-ticket': 'gut' }
+    })
+    expect(config).toMatchObject({ trigger: 'ready', scope: { kind: 'all' }, templates: { 'auto-bug-ticket': 'gut' } })
+    expect(config.templates).not.toHaveProperty('auto-ticket')
+  })
+})
+
 describe('Einstellungen des Starts aus der Konfiguration', () => {
-  it('gibt Vorlagen, Modell, Effort und Modus weiter, ohne Standardwerte', () => {
-    expect(startSettingsOf(DEFAULT_AUTOPILOT)).toEqual({ templates: {} })
+  it('gibt Vorlagen, Auslöserspalte (Q76), Modell, Effort und Modus weiter, ohne Standardwerte', () => {
+    expect(startSettingsOf(DEFAULT_AUTOPILOT)).toEqual({ templates: {}, trigger: 'ready' })
     expect(
       startSettingsOf({
         ...DEFAULT_AUTOPILOT,
@@ -85,7 +98,13 @@ describe('Einstellungen des Starts aus der Konfiguration', () => {
         effort: 'low',
         permissionMode: 'plan'
       })
-    ).toEqual({ templates: { 'auto-ticket': 'x' }, model: 'sonnet', effort: 'low', permissionMode: 'plan' })
+    ).toEqual({
+      templates: { 'auto-ticket': 'x' },
+      trigger: 'ready',
+      model: 'sonnet',
+      effort: 'low',
+      permissionMode: 'plan'
+    })
   })
 })
 

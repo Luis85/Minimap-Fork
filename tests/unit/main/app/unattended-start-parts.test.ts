@@ -48,7 +48,7 @@ describe('Start ohne Klick: Kennzeichnung „automatisch“', () => {
   const environment = absolutePath('/demo')
 
   it('merkt die Session eines gelungenen Starts und gibt das Ergebnis unverändert zurück', async () => {
-    const result = { sessionId: sid('auto'), worktree: '/demo.worktrees/a', linked: true }
+    const result = { sessionId: sid('auto'), worktree: '/demo.worktrees/a' }
     const { unattended, markAutomatic } = startWith(result)
     expect(await unattended.start(environment, '.scratch/a/issues/01.md')).toBe(result)
     expect(markAutomatic).toHaveBeenCalledWith(sid('auto'))
@@ -61,5 +61,11 @@ describe('Start ohne Klick: Kennzeichnung „automatisch“', () => {
       launched: true
     })
     expect(markAutomatic).not.toHaveBeenCalled()
+  })
+
+  it('merkt die Session auch, wenn nur der Eintrag ins Ticket scheiterte: Sie läuft für den Autopiloten (Q76)', async () => {
+    const { unattended, markAutomatic } = startWith({ reason: 'link-failed', sessionId: sid('auto'), launched: true })
+    await unattended.start(environment, '.scratch/a/issues/01.md')
+    expect(markAutomatic).toHaveBeenCalledWith(sid('auto'))
   })
 })

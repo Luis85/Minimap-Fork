@@ -3,7 +3,8 @@
  * Zusammenbaus. Eigene Datei, damit `compose.ts` nicht wächst. Der Wächter
  * (always-on-agents/04) und der E2E-Einstieg (`AppParts.exposeUnattendedStart`)
  * bekommen das Objekt. Jeder gelungene Start merkt seine Session als
- * „automatisch“ (always-on-agents/06, Q17).
+ * „automatisch“ (always-on-agents/06, Q17), auch einer, dessen Eintrag ins
+ * Ticket scheiterte (`link-failed`).
  */
 import { createUnattendedStart, type UnattendedStart, type UnattendedStartDependencies } from '../autopilot'
 import type { AppFiles } from '../host'
@@ -53,9 +54,10 @@ export function unattendedStartOf({
   })
   return {
     // Hier gemerkt, nicht im Wächter: So trägt jeder Start ohne Klick das Zeichen, auch der aus dem E2E-Einstieg.
+    // Auch nach `link-failed`: Die Session läuft und gehört dem Autopiloten (Q76).
     async start(environmentPath, ticketPath, settings) {
       const result = await unattended.start(environmentPath, ticketPath, settings)
-      if (!('reason' in result)) markAutomatic(result.sessionId)
+      if (result.sessionId !== undefined) markAutomatic(result.sessionId)
       return result
     }
   }

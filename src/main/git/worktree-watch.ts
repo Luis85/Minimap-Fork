@@ -479,9 +479,12 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
    * angelegter: Der Start darin prüft `rootsOf`, und nach einem Neustart hat
    * vielleicht noch kein Beobachter gelistet.
    */
-  async function worktreeOfTicket(environmentPath: string, ticket: string): Promise<string | undefined> {
+  async function worktreeOfTicket(
+    environmentPath: string,
+    ticket: string
+  ): Promise<Awaited<ReturnType<typeof ticketWorktree>>> {
     const found = await ticketWorktree(environmentPath, ticket, sources, memory)
-    if (found === undefined || rootsOf(environmentPath).some((path) => sameFolder(path, found, sources.platform)))
+    if (typeof found !== 'string' || rootsOf(environmentPath).some((path) => sameFolder(path, found, sources.platform)))
       return found
     fresh.set(environmentPath, [...(fresh.get(environmentPath) ?? []), found])
     rootsChanged()

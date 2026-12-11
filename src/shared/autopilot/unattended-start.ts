@@ -45,30 +45,43 @@ export interface AutopilotStartSettings {
    * nur einen neuen Worktree vor.
    */
   prepare?: true | undefined
+  /**
+   * Die eingestellte Auslöserspalte (`AutopilotConfig.trigger`): Ein Ticket
+   * dort, das der Start nicht hinausrückte, ist ein Fehlstart (`no-move`, Q76).
+   * Ohne prüft der Start das nicht.
+   */
+  trigger?: string | undefined
 }
 
 /**
- * Warum keine Session startete. Vor dem Worktree: `ticket-unreadable` (Datei
- * fehlt, nicht lesbar oder kein Ticket des Boards), `wrong-type` (weder `task`
- * noch `bug`, Q2), `no-template` (der Einstieg bietet keine Vorlage),
- * `no-window` (kein Fenster der Umgebung offen, Q10), `worktree-unavailable`
- * (Git taugt hier nicht oder kein freier Name). Danach: `worktree-failed`
- * (Anlegen scheiterte), `prepare-failed` (*Vorbereitung gescheitert*, auch wenn
- * die Befehle noch nicht zugelassen sind, worktree-management Q34),
- * `ticket-copy-failed` (das Ticket oder die Spec, die der Auftrag nennt, fehlt
- * im Worktree und ließ sich aus dem Hauptordner nicht hineinlegen),
- * `start-failed` (*Start gescheitert*, Q33).
+ * Warum keine Session startete oder der Start nicht gilt. Vor dem Worktree:
+ * `ticket-unreadable` (Datei fehlt, nicht lesbar oder kein Ticket des Boards),
+ * `wrong-type` (weder `task` noch `bug`, Q2), `no-template` (der Einstieg bietet
+ * keine Vorlage), `no-move` (das Ticket bliebe in der Auslöserspalte, Q76),
+ * `no-window` (kein Fenster der Umgebung offen, Q10), `worktree-missing` (Git
+ * führt den Worktree des Tickets, sein Ordner fehlt; kein zweiter, Q77),
+ * `worktree-unavailable` (Git taugt hier nicht oder kein freier Name). Danach:
+ * `worktree-failed` (Anlegen scheiterte), `prepare-failed` (*Vorbereitung
+ * gescheitert*, auch wenn die Befehle noch nicht zugelassen sind,
+ * worktree-management Q34), `ticket-copy-failed` (das Ticket oder die Spec, die
+ * der Auftrag nennt, fehlt im Worktree und ließ sich aus dem Hauptordner nicht
+ * hineinlegen), `start-failed` (*Start gescheitert*, Q33), `link-failed` (die
+ * Session läuft, aber `stage` und `sessions:` ließen sich nicht ins Ticket
+ * schreiben; es steht weiter in der Auslöserspalte, Q76).
  */
 export const UNATTENDED_START_REASONS = [
   'ticket-unreadable',
   'wrong-type',
   'no-template',
+  'no-move',
   'no-window',
+  'worktree-missing',
   'worktree-unavailable',
   'worktree-failed',
   'prepare-failed',
   'ticket-copy-failed',
-  'start-failed'
+  'start-failed',
+  'link-failed'
 ] as const
 
 export type UnattendedStartReason = (typeof UNATTENDED_START_REASONS)[number]
@@ -135,6 +148,31 @@ export const storedFailureFacts = {
   failure: orUndefined(failureSchema.entries.kind),
   launched: orUndefined(v.literal(true)),
   sessionId: orUndefined(sessionIdSchema)
+}
+
+/**
+ * Die Ursache eines gescheiterten Starts als Wort (Q78), neben *Vorbereitung
+ * gescheitert* oder *Start gescheitert*: der Grund, genauer, wo der Start mehr
+ * weiß: `setup-approval` (die Befehle der Vorbereitung sind nicht zugelassen),
+ * `workspace-trust` (Claude Code verlangt die Bestätigung des Ordners),
+ * `not-found` (`claude --bg` lief, die Session fand sich nicht). Die Wörter
+ * stehen in `autopilot.tickets.causes` der Kataloge; bei `worktree-failed` mit
+ * Grund von Git nennt die Oberfläche dessen Wort.
+ */
+export type StartCause =
+  | Exclude<UnattendedStartReason, 'no-window'>
+  | 'setup-approval'
+  | 'workspace-trust'
+  | 'not-found'
+
+export function startCause(
+  failed: { reason: Exclude<UnattendedStartReason, 'no-window'> } & StartFailureFacts
+): StartCause {
+  const { reason, failure, launched } = failed
+  if (reason === 'prepare-failed' && failure === 'setup-approval') return 'setup-approval'
+  if (reason !== 'start-failed') return reason
+  if (failure === 'workspace-trust') return 'workspace-trust'
+  return launched ? 'not-found' : reason
 }
 
 /** Der Einstieg der Vorlage nach dem Typ des Tickets (Q25); `undefined` für jeden anderen Typ (Q2). */

@@ -118,8 +118,14 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
 
 /** Was der Start ohne Klick aus der Konfiguration bekommt (always-on-agents/03). */
 export function startSettingsOf(config: AutopilotConfig): AutopilotStartSettings {
-  const { model, effort, permissionMode, templates } = config
-  return { templates, ...(model && { model }), ...(effort && { effort }), ...(permissionMode && { permissionMode }) }
+  const { model, effort, permissionMode, templates, trigger } = config
+  return {
+    templates,
+    trigger,
+    ...(model && { model }),
+    ...(effort && { effort }),
+    ...(permissionMode && { permissionMode })
+  }
 }
 
 /** Die Spalte, auf die der Rückfall zuletzt schaut: die ID von „Bereit“ in der Vorgabe. */

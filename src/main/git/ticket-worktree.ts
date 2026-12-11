@@ -22,15 +22,16 @@ import type { WorktreeMemory } from './worktree-memory'
  * „Session starten“ (`ticketWorktreeAmong`, Q48: einer mit Ordner, dann der
  * neueste). Wann Minimap einen zuerst sah, steht im Gedächtnis wie für den
  * Reiter „Worktrees“ (`seenSince`); einer, den noch keiner sah, zählt ab jetzt.
- * `undefined`: keiner, sein Ordner fehlt, oder Git sagt nichts Lesbares. Nie
- * eine Ausnahme.
+ * `worktree-missing`: Git führt ihn, sein Ordner fehlt; der Start legt dann
+ * keinen zweiten an (always-on-agents Q77). `undefined`: keiner, oder Git sagt
+ * nichts Lesbares. Nie eine Ausnahme.
  */
 export async function ticketWorktree(
   environmentPath: string,
   ticket: string,
   sources: { cli: Pick<GitCli, 'listWorktrees'>; files: WorktreeFiles; platform: PathPlatform; now?: () => number },
   memory: Pick<WorktreeMemory, 'recall' | 'seenSince'>
-): Promise<string | undefined> {
+): Promise<string | { reason: 'worktree-missing' } | undefined> {
   const location = ticketLocation(ticket)
   if (!location) return undefined
   const list = await listOf(environmentPath, sources)
@@ -55,5 +56,6 @@ export async function ticketWorktree(
     })
   )
   const chosen = ticketWorktreeAmong(owned, location)
-  return chosen && chosen.state === null ? chosen.path : undefined
+  if (!chosen) return undefined
+  return chosen.state === null ? chosen.path : { reason: 'worktree-missing' }
 }
