@@ -196,9 +196,26 @@ export function withTemplate(
 /** Ohne Wert gilt „Automatisch“ (Q15); die Auswahl zeigt es als `auto`. */
 export const permissionChoice = (draft: AutopilotDraft): AutopilotPermissionMode => draft.permissionMode ?? 'auto'
 
-export function withPermissionMode(draft: AutopilotDraft, mode: AutopilotPermissionMode): AutopilotDraft {
+/** Der Modus aus der Auswahl; „Automatisch“ steht ohne Eintrag, ein unbekannter Wert ändert nichts. */
+export function withPermissionMode(draft: AutopilotDraft, value: string): AutopilotDraft {
+  const mode = autopilotPermissionModes.find((one) => one === value)
+  if (!mode) return draft
   const { permissionMode: _old, ...rest } = draft
   return mode === 'auto' ? rest : { ...rest, permissionMode: mode }
+}
+
+/** Das Modell aus der Auswahl; „Standard“ (`''`) oder ein unbekannter Wert steht ohne Eintrag (Q16). */
+export function withModel(draft: AutopilotDraft, value: string): AutopilotDraft {
+  const { model: _old, ...rest } = draft
+  const model = models.find((one) => one === value)
+  return model ? { ...rest, model } : rest
+}
+
+/** Der Aufwand aus der Auswahl, wie `withModel`. */
+export function withEffort(draft: AutopilotDraft, value: string): AutopilotDraft {
+  const { effort: _old, ...rest } = draft
+  const effort = efforts.find((one) => one === value)
+  return effort ? { ...rest, effort } : rest
 }
 
 interface Choice<Value extends string> {

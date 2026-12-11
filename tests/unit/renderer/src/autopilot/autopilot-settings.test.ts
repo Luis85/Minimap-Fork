@@ -15,6 +15,8 @@ import {
   sessionChoices,
   shownTrigger,
   triggerChoices,
+  withEffort,
+  withModel,
   withPermissionMode,
   withTemplate
 } from '@src/renderer/src/autopilot/autopilot-settings'
@@ -148,5 +150,14 @@ describe('Vorlagen und Berechtigungsmodus', () => {
     expect(permissionChoice(draft)).toBe('auto')
     expect(withPermissionMode(draft, 'plan').permissionMode).toBe('plan')
     expect(withPermissionMode({ ...draft, permissionMode: 'plan' }, 'auto')).not.toHaveProperty('permissionMode')
+    expect(withPermissionMode(draft, 'bypassPermissions')).toBe(draft)
+  })
+
+  it('Modell und Aufwand: „Standard“ steht ohne Eintrag (Q16)', () => {
+    const draft = draftOf(DEFAULT_AUTOPILOT)
+    expect(withModel(draft, 'opus').model).toBe('opus')
+    expect(withModel({ ...draft, model: 'opus' }, '')).not.toHaveProperty('model')
+    expect(withEffort(draft, 'high').effort).toBe('high')
+    expect(withEffort({ ...draft, effort: 'high' }, 'gibt-es-nicht')).not.toHaveProperty('effort')
   })
 })

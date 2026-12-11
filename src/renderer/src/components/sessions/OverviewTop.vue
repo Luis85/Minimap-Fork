@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Der Kopf über dem Raster (SessionOverview.vue): Überschrift, die Knöpfe zu
- * „Beendet“ und „Archiv“, davor „Anordnung öffnen“, solange es eine gemerkte
+ * „Autopilot“, „Beendet“ und „Archiv“, davor „Anordnung öffnen“, solange es eine gemerkte
  * Anordnung gibt (app-rahmen/43), die Zähler je Status und der Hinweis zu
  * Sessions im Terminal. Abstände und Breite wie beim Raster (`--overview-padding` aus SessionOverview.vue).
  */
@@ -11,6 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { miniature, MINIATURE } from '../../frame/layout-memory'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
+import AutopilotButton from '../autopilot/AutopilotButton.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import StatusCounts from './StatusCounts.vue'
 import type { SimplePage } from '../../frame/pages'
@@ -69,6 +70,8 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
           {{ t.environment.view.openLayout }}
           <span class="count">{{ t.environment.view.layoutPanes(rects.length) }}</span>
         </button>
+        <!-- Der Autopilot vor „Beendet“, der Zustand als Wort (always-on-agents/08). -->
+        <AutopilotButton />
         <button type="button" class="button" :disabled="!ended" @click="emit('list', 'ended')">
           <AppIcon name="history" /> {{ t.environment.view.ended(ended) }}
         </button>

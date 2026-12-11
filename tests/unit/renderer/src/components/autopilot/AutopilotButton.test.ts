@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import type { AutopilotView } from '@src/shared/autopilot/runs'
+import { defaultConfig } from '@src/shared/workflow/config'
+import AutopilotButton from '@src/renderer/src/components/autopilot/AutopilotButton.vue'
+import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
+import { mountWithApp } from '@tests/unit/mount'
+
+const view = (fields: Partial<AutopilotView> = {}): AutopilotView => ({
+  known: true,
+  on: true,
+  concurrency: 1,
+  running: 0,
+  trigger: { kind: 'set', column: 'ready' },
+  starting: [],
+  pickable: [],
+  held: [],
+  claimed: [],
+  stuck: [],
+  runs: [],
+  ...fields
+})
+
+async function mountButton(state: AutopilotView | undefined, language: 'de' | 'en' = 'de') {
+  const mounted = mountWithApp(AutopilotButton, { language })
+  useWorkflowStateStore().config = defaultConfig(
+    { inbox: 'Inbox', clarify: 'Clarify', ready: 'Ready', build: 'Build', verify: 'Verify', closed: 'Closed' },
+    'P',
+    'F',
+    'B'
+  )
+  useAutopilotStore().view = state
+  await mounted.wrapper.vm.$nextTick()
+  return mounted
+}
+
+const text = (wrapper: { text(): string }) => wrapper.text().replace(/\s+/g, ' ').trim()
+
+describe('Knopf „Autopilot“', () => {
+  it('aus: „Autopilot aus“, ohne Farbe', async () => {
+    const { wrapper } = await mountButton(view({ on: false }))
+    expect(text(wrapper)).toBe('Autopilot aus')
+    expect(wrapper.classes()).toContain('off')
+  })
+
+  it('an: belegte Plätze und „n in Ready“, blau nur, wenn etwas läuft', async () => {
+    const idle = await mountButton(view({ pickable: [{ ticket: 'a' }, { ticket: 'b' }] }))
+    expect(text(idle.wrapper)).toBe('Autopilot · 0 von 1 läuft · 2 in Ready')
+    expect(idle.wrapper.classes()).not.toContain('status-running')
+
+    const busy = await mountButton(view({ running: 1 }))
+    expect(text(busy.wrapper)).toBe('Autopilot · 1 von 1 läuft · Ready leer')
+    expect(busy.wrapper.classes()).toContain('status-running')
+  })
+
+  it('angehalten: rot, als Wort', async () => {
+    const { wrapper } = await mountButton(view({ paused: { reason: 'start-failures', at: 1 } }))
+    expect(text(wrapper)).toBe('Autopilot angehalten')
+    expect(wrapper.classes()).toContain('status-failed')
+  })
+
+  it('ohne Stand nur der Name', async () => {
+    const { wrapper } = await mountButton(undefined)
+    expect(text(wrapper)).toBe('Autopilot')
+  })
+
+  it('heißt auch auf Englisch „Autopilot“', async () => {
+    const { wrapper } = await mountButton(view({ on: false }), 'en')
+    expect(text(wrapper)).toBe('Autopilot off')
+  })
+
+  it('ein Klick öffnet den Dialog', async () => {
+    const { wrapper } = await mountButton(view())
+    await wrapper.trigger('click')
+    expect(useDialogsStore().open).toEqual({ kind: 'autopilot' })
+  })
+})
