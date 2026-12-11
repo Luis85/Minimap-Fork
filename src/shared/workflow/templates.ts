@@ -57,8 +57,9 @@ export function ticketEntry(ticket: { type: string }): 'ticket' | 'bug-ticket' {
   return ticket.type === 'bug' ? 'bug-ticket' : 'ticket'
 }
 
-/** Woher eine Vorlage kommt: aus dem Repository, aus dem Benutzerdatenordner oder eingebaut. */
-export type TemplateOrigin = 'repo' | 'local' | 'builtin'
+/** Woher eine Vorlage kommt: aus dem Repository, aus dem Benutzerdatenordner oder eingebaut; in der Folge des Reiters „Vorlagen“. */
+export const templateOrigins = ['repo', 'local', 'builtin'] as const
+export type TemplateOrigin = (typeof templateOrigins)[number]
 /** Was als Datei liegt. */
 export type TemplateFileOrigin = Exclude<TemplateOrigin, 'builtin'>
 

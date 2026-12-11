@@ -7,7 +7,7 @@
  * „Übernehmen“ (Q31).
  */
 import { computed, shallowRef } from 'vue'
-import { MAX_CONCURRENCY, type AutopilotScope } from '../../../../shared/autopilot/config'
+import { MAX_CONCURRENCY, type AutopilotScope, type TargetRefusal } from '../../../../shared/autopilot/config'
 import type { AutopilotEntry } from '../../../../shared/autopilot/unattended-start'
 import {
   autopilotTemplateEntries,
@@ -22,8 +22,7 @@ import {
   withModel,
   withPermissionMode,
   withTemplate,
-  type AutopilotDraft,
-  type TemplateRefusal
+  type AutopilotDraft
 } from '../../autopilot/autopilot-settings'
 import { columnTitleOf } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
@@ -38,7 +37,7 @@ import AutopilotTemplatePick from './AutopilotTemplatePick.vue'
 const props = defineProps<{
   draft: AutopilotDraft
   /** Je Einstieg, warum „Übernehmen“ seine Vorlage ablehnt (Q76); der Dialog prüft. */
-  refusals?: Partial<Record<AutopilotEntry, TemplateRefusal>>
+  refusals?: Partial<Record<AutopilotEntry, TargetRefusal>>
 }>()
 const emit = defineEmits<{ change: [draft: AutopilotDraft] }>()
 

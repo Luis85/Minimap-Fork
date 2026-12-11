@@ -37,6 +37,7 @@ import {
   MAX_TEMPLATE_NAME,
   MAX_TEMPLATE_PROMPT,
   templateEntries,
+  templateOrigins,
   type SeedEntry,
   type SessionTemplate,
   type TemplateContent,
@@ -277,7 +278,7 @@ const sunsetResult = schemaOf<SunsetResult>()(
 const sessionTemplate = schemaOf<SessionTemplate>()(
   v.object({
     id: v.string(),
-    origin: v.picklist(['repo', 'local', 'builtin']),
+    origin: v.picklist(templateOrigins),
     name: v.string(),
     description: v.string(),
     entries: v.array(v.picklist(templateEntries)),

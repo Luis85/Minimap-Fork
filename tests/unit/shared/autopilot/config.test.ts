@@ -193,13 +193,17 @@ describe('Ziel einer Vorlage des Autopiloten (Q76)', () => {
     expect(targetRefusal({}, ready, workflow)).toBeUndefined()
   })
 
-  it('lehnt ein leeres Ziel ab: Das Ticket bliebe in der Auslöserspalte', () => {
-    expect(targetRefusal({ target: '' }, ready, workflow)).toBe('empty')
+  it('lehnt ein leeres Ziel und die Auslöserspalte selbst ab: Das Ticket bliebe stehen', () => {
+    expect(targetRefusal({ target: '' }, ready, workflow)).toBe('stays')
+    expect(targetRefusal({ target: 'ready' }, ready, workflow)).toBe('stays')
   })
 
-  it('lehnt ein Ziel in oder links der Auslöserspalte ab', () => {
-    expect(targetRefusal({ target: 'ready' }, ready, workflow)).toBe('not-right')
-    expect(targetRefusal({ target: 'inbox' }, ready, workflow)).toBe('not-right')
+  it('lehnt ein Ziel links der Auslöserspalte ab', () => {
+    expect(targetRefusal({ target: 'inbox' }, ready, workflow)).toBe('before')
+  })
+
+  it('ein unbekanntes Ziel gilt als Zielspalte der Konfiguration', () => {
+    expect(targetRefusal({ target: 'gibt-es-nicht' }, ready, workflow)).toBeUndefined()
   })
 
   it('prüft nichts, solange keine Auslöserspalte gilt', () => {

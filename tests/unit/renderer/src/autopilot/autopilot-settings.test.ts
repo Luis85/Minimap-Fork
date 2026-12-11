@@ -22,7 +22,6 @@ import {
   sessionChoices,
   shownTrigger,
   templateGroups,
-  templateTargetRefusal,
   triggerChoices,
   withEffort,
   withModel,
@@ -241,24 +240,6 @@ describe('Vorlagen zur Wahl', () => {
 })
 
 describe('Ziel der Vorlage (Q76)', () => {
-  it('rechts der Auslöserspalte: übernehmbar', () => {
-    expect(templateTargetRefusal(template('a'), 'ready', workflow)).toBeUndefined()
-    expect(templateTargetRefusal(template('a', { target: 'verify' }), 'ready', workflow)).toBeUndefined()
-  })
-
-  it('leeres Ziel oder die Auslöserspalte selbst: Das Ticket bleibt stehen', () => {
-    expect(templateTargetRefusal(template('a', { target: '' }), 'ready', workflow)).toBe('stays')
-    expect(templateTargetRefusal(template('a', { target: 'ready' }), 'ready', workflow)).toBe('stays')
-  })
-
-  it('links der Auslöserspalte: abgelehnt', () => {
-    expect(templateTargetRefusal(template('a', { target: 'inbox' }), 'ready', workflow)).toBe('before')
-  })
-
-  it('ein unbekanntes Ziel gilt als Zielspalte der Konfiguration', () => {
-    expect(templateTargetRefusal(template('a', { target: 'gibt-es-nicht' }), 'ready', workflow)).toBeUndefined()
-  })
-
   it('prüft je Einstieg die geltende Vorlage, auch die Standardvorlage ohne Eintrag', () => {
     const good = template('gut')
     const stays = template('bleibt', { target: '' })

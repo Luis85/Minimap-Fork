@@ -171,8 +171,12 @@ export function triggerColumn(wanted: string, config: WorkflowConfig): TriggerCo
   return fallback === undefined ? { kind: 'none', reason: 'no-fallback' } : { kind: 'fallback', column: fallback }
 }
 
-/** Warum eine Vorlage für den Autopiloten nicht taugt (`targetRefusal`): leeres Ziel, Ziel nicht rechts der Auslöserspalte. */
-type TargetRefusal = 'empty' | 'not-right'
+/**
+ * Warum eine Vorlage für den Autopiloten nicht taugt (`targetRefusal`): Ihr
+ * Ziel lässt das Ticket in der Auslöserspalte stehen (`stays`: leer oder die
+ * Auslöserspalte selbst) oder schiebt es nach links (`before`).
+ */
+export type TargetRefusal = 'stays' | 'before'
 
 /**
  * Taugt die Vorlage für den Autopiloten (Q76)? Ihr Ziel (`templateTarget`)
@@ -189,6 +193,6 @@ export function targetRefusal(
 ): TargetRefusal | undefined {
   if (trigger.kind === 'none') return undefined
   const target = templateTarget(template, config)
-  if (target === '') return 'empty'
-  return indexOf(config, target) > indexOf(config, trigger.column) ? undefined : 'not-right'
+  if (target === '' || target === trigger.column) return 'stays'
+  return indexOf(config, target) > indexOf(config, trigger.column) ? undefined : 'before'
 }

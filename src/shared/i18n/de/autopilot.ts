@@ -100,7 +100,7 @@ export const autopilot = {
     effort: 'Aufwand (Effort)',
     permissionMode: 'Berechtigungsmodus',
     standard: 'Standard',
-    /** „Übernehmen“ lehnt die Vorlage ab (Q76, `TemplateRefusal`); `column`: die Auslöserspalte. */
+    /** „Übernehmen“ lehnt die Vorlage ab (Q76, `TargetRefusal`); `column`: die Auslöserspalte. */
     targetRefused: {
       stays: (column: string) => `bleibt in ${column}`,
       before: (column: string) => `Ziel links von ${column}`
