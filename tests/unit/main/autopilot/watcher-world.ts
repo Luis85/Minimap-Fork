@@ -172,8 +172,10 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
   }
 }
 
-/** Wartet, bis die Lesungen und Starts gelaufen sind. */
-export const settled = () => new Promise((resolve) => setTimeout(resolve, 20))
+/** Wartet, bis die Lesungen und Starts gelaufen sind: einige Runden der Ereignisschleife, unabhängig von der Last. */
+export async function settled(): Promise<void> {
+  for (let round = 0; round < 20; round++) await new Promise((resolve) => setTimeout(resolve, 1))
+}
 
 export const started = (start: ReturnType<typeof world>['start']): string[] =>
   start.mock.calls.map(([, ticket]) => ticket)
