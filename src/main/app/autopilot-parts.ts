@@ -5,7 +5,7 @@
  * Sessions. Ein Fenster, dessen Board einen Stand bekommt, hält den Wächter
  * seines Ordners am Leben, bis es schließt oder neu lädt.
  */
-import { createAutopilot, createAutopilotStore, type UnattendedStart } from '../autopilot'
+import { createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
 import type { Worktrees } from '../git'
 import type { Sessions } from '../sessions'
 import { autopilot as contract } from '../../shared/contract/autopilot'
@@ -43,9 +43,11 @@ export function autopilotOf({
   scopeOf,
   log
 }: AutopilotParts) {
+  const pathPlatform = pathPlatformFor(platform.id)
   const autopilot = createAutopilot({
     start: start.start,
-    store: createAutopilotStore(appData, log, pathPlatformFor(platform.id)),
+    store: createAutopilotStore(appData, log, pathPlatform),
+    runs: createRunsStore(appData, log, pathPlatform),
     workflowConfigOf: async (environmentPath) => (await workflowState({ appData, files }, environmentPath)).config,
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
     worktreesOf: (environmentPath) =>

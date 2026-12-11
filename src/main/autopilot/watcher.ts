@@ -14,11 +14,14 @@
  * (sonst gälte keine als lebend) und ein lesbares Board. Laufende und gerade
  * gelungene Starts merkt er sich je Ordner über das Fenster hinaus (ein Neuladen
  * startet so nichts doppelt); Reihe, Anhalten und gescheiterte Starts stehen in
- * `autopilot.json` und gelten auch nach einem Neustart.
+ * `autopilot.json` und gelten auch nach einem Neustart. Den Verlauf der Läufe
+ * (always-on-agents/07) schreibt er bei jedem Start und nach jeder Lesung in
+ * `autopilot-runs.json`; die Entscheidungen stehen in `src/shared/autopilot/runs.ts`.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { startSettingsOf, type AutopilotConfig } from '../../shared/autopilot/config'
 import { autopilotQueue } from '../../shared/autopilot/queue'
+import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
 import {
   keptOutput,
   type AutopilotStartSettings,
@@ -47,6 +50,7 @@ import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/mod
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
 import type { AutopilotStore } from './autopilot-store'
+import type { RunsStore } from './runs-store'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 150
@@ -56,6 +60,8 @@ export interface AutopilotDependencies {
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: AutopilotStartSettings): Promise<UnattendedStartResult>
   store: AutopilotStore
+  /** Der Verlauf der Läufe (always-on-agents/07). */
+  runs: RunsStore
   workflowConfigOf(environmentPath: AbsolutePath): Promise<WorkflowConfig>
   /** Der Stand des Boards mit den geltenden Fassungen aus den Worktrees, wie die Fenster ihn bekommen. */
   boardOf(environmentPath: AbsolutePath, root: string): Promise<WorkflowSnapshot>
@@ -63,8 +69,8 @@ export interface AutopilotDependencies {
   worktreesOf(environmentPath: AbsolutePath): readonly WorktreeView[] | undefined
   /** Die Sessions der Umgebung; `undefined`, solange ihr Status nicht bekannt ist. */
   sessionsOf(environmentPath: AbsolutePath): Promise<readonly Session[] | undefined>
-  /** Schickt einem Fenster den Stand (`autopilot.changed`). */
-  publish(page: Page, state: AutopilotState): void
+  /** Schickt einem Fenster den Stand mit den Läufen (`autopilot.changed`). */
+  publish(page: Page, state: AutopilotView): void
   /** Ruft `closed`, sobald das Fenster zu ist oder neu lädt; sofort, wenn es das schon ist. */
   whenClosed(page: Page, closed: () => void): void
   now(): number
@@ -86,7 +92,7 @@ interface Look {
 interface Folder {
   readonly pages: Map<number, Page>
   readonly follower: Follower
-  state: AutopilotState | undefined
+  state: AutopilotView | undefined
   sent: string
 }
 
@@ -123,9 +129,16 @@ export function createAutopilot(deps: AutopilotDependencies) {
     return { seenSince, workflow, snapshot, worktrees, sessions }
   }
 
-  function show(environmentPath: AbsolutePath, state: AutopilotState): void {
+  /** Der Stand mit den Läufen des Ordners, wie die Fenster ihn bekommen. */
+  const withRuns = (environmentPath: AbsolutePath, state: AutopilotState): AutopilotView => ({
+    ...state,
+    runs: runsView(deps.runs.runs(environmentPath))
+  })
+
+  function show(environmentPath: AbsolutePath, found: AutopilotState): void {
     const folder = folders.get(environmentPath)
     if (!folder) return
+    const state = withRuns(environmentPath, found)
     folder.state = state
     const text = JSON.stringify(state)
     if (text === folder.sent) return
@@ -152,6 +165,16 @@ export function createAutopilot(deps: AutopilotDependencies) {
     settlingByFolder.set(environmentPath, settling)
     const waiting = stillWaiting(waitingByFolder.get(environmentPath) ?? [], queue, now())
     waitingByFolder.set(environmentPath, waiting)
+    deps.runs.update(environmentPath, (runs) =>
+      observedRuns(runs, {
+        workflow,
+        tickets: snapshot.tickets,
+        sessions,
+        pending: [...starting, ...settling.map(({ ticket }) => ticket), ...snapshot.unreadable],
+        seenSince,
+        now: now()
+      })
+    )
     const failures = keptFailures(memory.failures, queue, { seenSince, unreadable: snapshot.unreadable, waiting })
     if (failures.length !== memory.failures.length) {
       memory = { ...memory, failures }
@@ -186,6 +209,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     const at = now()
     store.saveMemory(environmentPath, afterStart(store.memory(environmentPath), ticket, result, { now: at, manual }))
+    deps.runs.update(environmentPath, (runs) => startedRun(runs, ticket, result, { now: at, manual }))
     if ('sessionId' in result) {
       const settling = settlingByFolder.get(environmentPath) ?? []
       settlingByFolder.set(environmentPath, [
@@ -249,12 +273,15 @@ export function createAutopilot(deps: AutopilotDependencies) {
     /** Worktrees oder Sessions des Ordners haben sich geändert: neu lesen. */
     touch,
     /** Der Stand für den Dialog; ohne Wächter aus dem Gespeicherten. */
-    stateOf: (environmentPath: AbsolutePath): AutopilotState =>
+    stateOf: (environmentPath: AbsolutePath): AutopilotView =>
       folders.get(environmentPath)?.state ??
-      unknownState(
-        store.config(environmentPath),
-        store.memory(environmentPath),
-        startingByFolder.get(environmentPath) ?? new Set()
+      withRuns(
+        environmentPath,
+        unknownState(
+          store.config(environmentPath),
+          store.memory(environmentPath),
+          startingByFolder.get(environmentPath) ?? new Set()
+        )
       ),
     configOf: (environmentPath: AbsolutePath): AutopilotConfig => store.config(environmentPath),
     /** „Übernehmen“ im Dialog (Q31): speichert, der Wächter liest neu und holt danach. */

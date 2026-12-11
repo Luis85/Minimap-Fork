@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createAutopilotStore } from '@src/main/autopilot/autopilot-store'
+import { createRunsStore } from '@src/main/autopilot/runs-store'
 import { createAutopilot, type AutopilotDependencies } from '@src/main/autopilot/watcher'
 import type { AppData } from '@src/main/ports/app-data'
 import type { Page } from '@src/main/ports/page'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import type { AutopilotStartSettings, UnattendedStartResult } from '@src/shared/autopilot/unattended-start'
-import type { AutopilotState } from '@src/shared/autopilot/watch'
+import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { absolutePath } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { Session } from '@src/shared/session'
@@ -64,7 +65,7 @@ function world(appData: AppData = memoryAppData()) {
   const sessions: Session[] = []
   const pending: PendingStart[] = []
   const closers = new Map<number, () => void>()
-  const published: AutopilotState[] = []
+  const published: AutopilotView[] = []
   let clock = 1_000
   const start = vi.fn(
     (_environment: string, ticketPath: string, settings: AutopilotStartSettings) =>
@@ -73,6 +74,7 @@ function world(appData: AppData = memoryAppData()) {
   const deps: AutopilotDependencies = {
     start,
     store: createAutopilotStore(appData, { error: vi.fn() }, 'posix'),
+    runs: createRunsStore(appData, { error: vi.fn() }, 'posix'),
     workflowConfigOf: async () => workflow,
     boardOf: async () => ({
       root: '.scratch',
@@ -510,5 +512,122 @@ describe('Wiederaufnahme nach Neustart (Q10, Q13)', () => {
     w.refresh()
     await settled()
     expect(started(w.start)).toEqual([path('01'), path('01')])
+  })
+})
+
+describe('Verlauf der Läufe (always-on-agents/07)', () => {
+  const runsOf = (w: ReturnType<typeof world>) => createRunsStore(w.appData, { error: vi.fn() }, 'posix').runs(ENV)
+
+  it('trägt einen gelungenen Start als läuft ein und beendet ihn in der Prüfspalte als in Prüfung', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.succeed('01')
+    await settled()
+    expect(runsOf(w)).toEqual([
+      { ticket: path('01'), title: 'T01', sessionId: 's-01', worktree: '/wt/f-01', start: 1_000, result: 'running' }
+    ])
+    w.tick(500)
+    w.board.tickets = w.board.tickets.map((entry) => ({ ...entry, stage: 'verify' }))
+    w.refresh()
+    await settled()
+    expect(runsOf(w)).toEqual([
+      {
+        ticket: path('01'),
+        title: 'T01',
+        sessionId: 's-01',
+        worktree: '/wt/f-01',
+        start: 1_000,
+        end: 1_500,
+        result: 'in-review'
+      }
+    ])
+    expect(w.published.at(-1)!.runs).toEqual(runsOf(w))
+  })
+
+  it('folgt der Session: braucht dich, dann hängengeblieben, wenn sie frei ist und das Ticket nicht in der Prüfspalte', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.succeed('01')
+    await settled()
+    w.tick(100)
+    w.sessions[0]!.status = 'needs-you'
+    w.refresh()
+    await settled()
+    expect(runsOf(w)[0]).toMatchObject({ result: 'needs-you' })
+    expect(runsOf(w)[0]?.end).toBeUndefined()
+    w.tick(100)
+    w.idle('01')
+    w.refresh()
+    await settled()
+    expect(runsOf(w)[0]).toMatchObject({ result: 'stuck', end: 1_200 })
+  })
+
+  it('trägt einen gescheiterten Start mit Ende und Ausgabe ein; die Oberfläche bekommt ihn ohne Ausgabe', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.fail('01', 'prepare-failed')
+    await settled()
+    expect(runsOf(w)).toEqual([
+      {
+        ticket: path('01'),
+        worktree: '/wt/f-01',
+        start: 1_000,
+        end: 1_000,
+        result: 'prepare-failed',
+        reason: 'prepare-failed',
+        output: 'prepare-failed bei 01'
+      }
+    ])
+    expect(w.published.at(-1)!.runs).toEqual([expect.not.objectContaining({ output: expect.anything() as unknown })])
+  })
+
+  it('legt bei „Erneut starten“ einen neuen Eintrag an, gekennzeichnet als von Hand', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.fail('01')
+    await settled()
+    w.tick(1_000)
+    const retried = w.autopilot.retry(ENV, path('01'))
+    await settled()
+    w.succeed('01', 's-01b')
+    await retried
+    await settled()
+    expect(runsOf(w).map(({ result, start, manual }) => [result, start, manual])).toEqual([
+      ['start-failed', 1_000, undefined],
+      ['running', 2_000, true]
+    ])
+  })
+
+  it('liefert den Verlauf auch ohne Wächter aus dem Gespeicherten', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.fail('01')
+    await settled()
+    w.close()
+    expect(w.autopilot.stateOf(ENV).runs).toEqual([
+      {
+        ticket: path('01'),
+        worktree: '/wt/f-01',
+        start: 1_000,
+        end: 1_000,
+        result: 'start-failed',
+        reason: 'start-failed'
+      }
+    ])
   })
 })
