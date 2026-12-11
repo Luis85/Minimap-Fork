@@ -253,6 +253,16 @@ export function resumed(memory: AutopilotMemory): AutopilotMemory {
   return { streak: 0, failures: memory.failures }
 }
 
+/**
+ * Wie „Erneut starten“ endet (Q36): die neue Session oder der Grund, warum
+ * keine startete; `starting`, wenn ein Start des Tickets schon läuft. Ursache,
+ * Zeit und Ausgabe eines Fehlstarts stehen danach im Stand (`stuck`).
+ */
+export type RetryOutcome = { sessionId: SessionId } | { reason: UnattendedStartReason | 'starting' }
+
+/** Die Gründe von `RetryOutcome`, für das Schema im Vertrag. */
+export const RETRY_REASONS = [...UNATTENDED_START_REASONS, 'starting'] as const
+
 /** Ein hängengebliebenes Ticket (Q13), mit dem gescheiterten Start, wenn es einen gibt (Q33). */
 interface StuckEntry {
   ticket: string

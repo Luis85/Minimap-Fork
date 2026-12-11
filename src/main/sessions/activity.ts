@@ -31,6 +31,8 @@ export type Whereabouts =
   | { running: false; stoppedAttachId?: AttachId | undefined }
 
 export interface ActivityWatch {
+  /** Hat eine Abfrage gelungen, gilt ihr Stand noch? Vorher ist über keine Session etwas bekannt. */
+  known(): boolean
   /**
    * Eine nicht gelistete Session ist beendet. Ohne eine gelungene Abfrage ist
    * über keine Session etwas bekannt.
@@ -331,6 +333,7 @@ export function watchActivity(
   void poll()
 
   return {
+    known: () => sessions !== undefined,
     activityOf(sessionId) {
       const activity = sessions?.get(sessionId)
       const known: Activity =

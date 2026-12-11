@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest'
+import { routeAutopilot } from '@src/main/ipc/routes/autopilot'
+import type { Page } from '@src/main/ports/page'
+import { DEFAULT_AUTOPILOT } from '@src/shared/autopilot/config'
+import { EMPTY_MEMORY, unknownState } from '@src/shared/autopilot/watch'
+import { absolutePath } from '@src/shared/brands'
+import { autopilot as contract } from '@src/shared/contract/autopilot'
+import { sid } from '@tests/fakes/session-id'
+import { routeHarness } from '@tests/support/route-harness'
+
+const ENV = absolutePath('/repo')
+const window = { id: 1 } as Page
+const start = { id: 2 } as Page
+
+function harness() {
+  const autopilot = {
+    configOf: vi.fn(() => ({ ...DEFAULT_AUTOPILOT, on: true })),
+    saveConfig: vi.fn(),
+    stateOf: vi.fn(() => ({
+      ...unknownState(DEFAULT_AUTOPILOT, EMPTY_MEMORY, new Set()),
+      stuck: [
+        {
+          ticket: '.scratch/f/issues/01-t.md',
+          failed: { ticket: '.scratch/f/issues/01-t.md', reason: 'prepare-failed' as const, at: 1, output: 'npm ci' }
+        }
+      ]
+    })),
+    retry: vi.fn(async () => ({ sessionId: sid('neu') })),
+    resume: vi.fn()
+  }
+  const registry = { environmentOf: (page: Pick<Page, 'id'>) => (page.id === 1 ? { path: ENV, name: 'repo' } : null) }
+  const route = routeHarness<Page>((router) => routeAutopilot(router, autopilot, registry))
+  return { autopilot, route }
+}
+
+describe('Vertrag des Autopilots für den Ordner des Fensters', () => {
+  it('liest und speichert die Konfiguration des Ordners', async () => {
+    const { autopilot, route } = harness()
+    expect(await route.call(contract.config, undefined, window)).toMatchObject({ on: true })
+    const config = { ...DEFAULT_AUTOPILOT, concurrency: 3, permissionMode: 'plan' as const }
+    await route.call(contract.saveConfig, config, window)
+    expect(autopilot.saveConfig).toHaveBeenCalledWith(ENV, config)
+  })
+
+  it('lehnt mehr als 4 Sessions zugleich und „Alles erlauben“ ab', async () => {
+    const { autopilot, route } = harness()
+    await expect(route.call(contract.saveConfig, { ...DEFAULT_AUTOPILOT, concurrency: 5 }, window)).rejects.toThrow()
+    const bypass = { ...DEFAULT_AUTOPILOT, permissionMode: 'bypassPermissions' } as unknown as typeof DEFAULT_AUTOPILOT
+    await expect(route.call(contract.saveConfig, bypass, window)).rejects.toThrow()
+    expect(autopilot.saveConfig).not.toHaveBeenCalled()
+  })
+
+  it('liefert den Stand mit gescheiterten Starts, „Erneut starten“ und „Fortsetzen“', async () => {
+    const { autopilot, route } = harness()
+    expect((await route.call(contract.state, undefined, window)).stuck[0]?.failed?.reason).toBe('prepare-failed')
+    expect(await route.call(contract.retry, { ticket: '.scratch/f/issues/01-t.md' }, window)).toEqual({
+      sessionId: 'neu'
+    })
+    expect(autopilot.retry).toHaveBeenCalledWith(ENV, '.scratch/f/issues/01-t.md')
+    await route.call(contract.resume, undefined, window)
+    expect(autopilot.resume).toHaveBeenCalledWith(ENV)
+  })
+
+  it('scheitert ohne Umgebung am Fenster', async () => {
+    const { route } = harness()
+    await expect(route.call(contract.state, undefined, start)).rejects.toThrow()
+  })
+})

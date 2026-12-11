@@ -380,6 +380,11 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     return [...seen.values()]
   }
 
+  /** Hat ein Fenster die Worktrees der Umgebung schon gemeldet, auch eine leere Liste? Vorher sagt `viewsOf` nichts. */
+  function hasViews(environmentPath: string): boolean {
+    return [...shown.values()].some((entry) => entry.environmentPath === environmentPath)
+  }
+
   function setViews(owner: WorktreesOfWindow, environmentPath: string, views: ViewWithChanges[] | undefined): void {
     if (views) shown.set(owner, { environmentPath, views })
     else if (!shown.delete(owner)) return
@@ -530,6 +535,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
       agentWorktree(environmentPath, worktreePath, sources, memory),
     ticketWorktree: worktreeOfTicket,
     viewsOf,
+    hasViews,
     onViewsChanged,
     /** Was die Rückfrage beim Aufräumen nennt. */
     cleanUpPreview: (environmentPath: string, path: string) => cleanUpPreview(environmentPath, path, sources),
