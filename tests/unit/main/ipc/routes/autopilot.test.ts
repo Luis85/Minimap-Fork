@@ -36,7 +36,8 @@ function harness() {
       ]
     })),
     retry: vi.fn(async () => ({ sessionId: sid('neu') })),
-    resume: vi.fn()
+    resume: vi.fn(),
+    dialog: vi.fn()
   }
   const registry = { environmentOf: (page: Pick<Page, 'id'>) => (page.id === 1 ? { path: ENV, name: 'repo' } : null) }
   const route = routeHarness<Page>((router) => routeAutopilot(router, autopilot, registry))
@@ -73,6 +74,16 @@ describe('Vertrag des Autopilots für den Ordner des Fensters', () => {
     expect(autopilot.retry).toHaveBeenCalledWith(ENV, '.scratch/f/issues/01-t.md')
     await route.call(contract.resume, undefined, window)
     expect(autopilot.resume).toHaveBeenCalledWith(ENV)
+  })
+
+  it('meldet dem Wächter, wenn das Fenster den Dialog öffnet und schließt (Q47)', async () => {
+    const { autopilot, route } = harness()
+    await route.send(contract.dialog, { open: true }, window)
+    await route.send(contract.dialog, { open: false }, window)
+    expect(autopilot.dialog.mock.calls).toEqual([
+      [ENV, window, true],
+      [ENV, window, false]
+    ])
   })
 
   it('scheitert ohne Umgebung am Fenster', async () => {

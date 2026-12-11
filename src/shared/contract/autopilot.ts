@@ -12,7 +12,7 @@ import { autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot
 import { RETRY_REASONS, type AutopilotState, type FailedStart, type RetryOutcome } from '../autopilot/watch'
 import { failureSchema } from '../failure'
 import { efforts, models } from '../new-session'
-import { event, none, nothing, request, schemaOf } from './define'
+import { event, message, none, nothing, request, schemaOf } from './define'
 import { filledPath, MAX_NAME, MAX_PATH, path, sessionId } from './values'
 
 /** So viele Features oder Epics wählt der Geltungsbereich höchstens. */
@@ -116,5 +116,7 @@ export const autopilot = {
     out: retryOutcome
   }),
   /** „Fortsetzen“: hebt „angehalten“ auf (Q14). */
-  resume: request('autopilot.resume', { in: none, out: nothing })
+  resume: request('autopilot.resume', { in: none, out: nothing }),
+  /** Der Dialog „Autopilot“ ist auf oder zu (Q47): Solange er offen ist, liest der Wächter auch ausgeschaltet. */
+  dialog: message('autopilot.dialog', { in: v.object({ open: v.boolean() }) })
 }

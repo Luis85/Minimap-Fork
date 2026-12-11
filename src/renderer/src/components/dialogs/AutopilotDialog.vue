@@ -11,7 +11,7 @@
  * Entwurf schließt, wird gefragt wie in „Workflow konfigurieren“. Höchstens ein
  * Hauptknopf.
  */
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { footerOf, autopilotTabs, type AutopilotTab } from '../../autopilot/autopilot-dialog'
 import { draftOf, isDraftDirty, type AutopilotDraft } from '../../autopilot/autopilot-settings'
@@ -47,11 +47,15 @@ const dirty = computed(() => !!draft.value && !!autopilot.config && isDraftDirty
 const footer = computed(() => footerOf(summary.value?.tone, tab.value === 'settings' && dirty.value))
 
 onMounted(async () => {
+  // Solange der Dialog offen ist, liest der Wächter auch ausgeschaltet (Q47).
+  autopilot.dialogOpen(true)
   // Fokus auf den offenen Reiter, wie im Clickdummy.
   document.getElementById(`autopilot-tab-${tab.value}`)?.focus()
   const saved = await autopilot.loadConfig()
   if (saved) draft.value = draftOf(saved)
 })
+
+onUnmounted(() => autopilot.dialogOpen(false))
 
 const tabLabel = (one: AutopilotTab): string => t.value.autopilot.tabs[one]
 

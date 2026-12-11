@@ -63,7 +63,8 @@ export function autopilotOf({
   const listeners: Disposable[] = [
     board.watch.onSnapshot((environmentPath, page) => autopilot.attach(environmentPath, page)),
     worktrees.onViewsChanged((environmentPath) => autopilot.touch(environmentPath)),
-    sessions.onListed((environmentPath) => autopilot.touch(environmentPath))
+    // Bei jedem Lesen der Liste; der Wächter liest nur bei geändertem Fingerabdruck (Q47).
+    sessions.onListed((environmentPath) => void autopilot.sessionsListed(environmentPath))
   ]
   return {
     autopilot,

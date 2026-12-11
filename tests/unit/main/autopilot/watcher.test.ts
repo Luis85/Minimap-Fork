@@ -41,6 +41,8 @@ describe('Ein Wächter je Ordner (Q10, Q27)', () => {
     const w = world()
     w.board.tickets = [ticket('01')]
     w.open(1)
+    // Ausgeschaltet liest er nur mit offenem Dialog (Q47).
+    w.dialog(true)
     await settled()
     expect(w.published.at(-1)).toMatchObject({ known: true, on: false, pickable: [{ ticket: path('01') }] })
   })
@@ -339,6 +341,7 @@ describe('Erneut starten (Q36)', () => {
     w.worktrees.push(worktreeOf('01'))
     w.sessions.push(session({ id: 'alt', status: 'needs-you', location: 'background', worktree: '/wt/f-01' }))
     w.open()
+    w.dialog(true)
     await settled()
     expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'working' })
     expect(w.start).not.toHaveBeenCalled()
@@ -426,6 +429,7 @@ describe('Ordner verschieden geschrieben (folderKey)', () => {
   it('kennt unter Windows denselben Ordner auch in anderer Schreibweise', async () => {
     const w = world(undefined, 'win32')
     w.open()
+    w.dialog(true)
     await settled()
     expect(w.autopilot.stateOf(absolutePath('/REPO')).known).toBe(true)
   })
