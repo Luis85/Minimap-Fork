@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
-import { autopilotQueue, type QueueInput } from '@src/shared/autopilot/queue'
+import { autopilotQueue, type AutopilotQueue, type HoldReason, type QueueInput } from '@src/shared/autopilot/queue'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Feature, Ticket, WorkflowConfig } from '@src/shared/workflow/model'
@@ -49,7 +49,9 @@ const ticketWorktree = (id: string, fields: Partial<View> = {}): View => {
   }
 }
 
-function queue(input: Partial<Omit<QueueInput, 'autopilot'>> & { autopilot?: Partial<AutopilotConfig> } = {}) {
+function queue(
+  input: Partial<Omit<QueueInput, 'autopilot'>> & { autopilot?: Partial<AutopilotConfig> } = {}
+): AutopilotQueue {
   return autopilotQueue({
     workflow,
     features: [feature('f')],
@@ -60,6 +62,8 @@ function queue(input: Partial<Omit<QueueInput, 'autopilot'>> & { autopilot?: Par
     autopilot: { ...DEFAULT_AUTOPILOT, ...input.autopilot }
   })
 }
+
+const reasons = (result: AutopilotQueue): HoldReason[] => result.held.map(({ reason }) => reason)
 
 const numbers = (entries: readonly { ticket: Ticket }[]): string[] =>
   entries.map(({ ticket: one }) => (one.feature === 'f' ? one.number : `${one.feature}/${one.number}`))
@@ -80,7 +84,7 @@ describe('Abholbar (Q2)', () => {
     )
     const result = queue({ tickets })
     expect(result.pickable).toEqual([])
-    expect(result.held.map(({ reason }) => reason)).toEqual(['type', 'type', 'type', 'type', 'type'])
+    expect(reasons(result)).toEqual(['type', 'type', 'type', 'type', 'type'])
   })
 
   it('ist kein Ticket außerhalb der Auslöserspalte', () => {
@@ -126,7 +130,7 @@ describe('Abholbar (Q2)', () => {
       sessions: [session({ id: 's1', status: 'running', location: 'background' })]
     })
     expect(result.pickable).toEqual([])
-    expect(result.held.map(({ reason }) => reason)).toEqual(['live'])
+    expect(reasons(result)).toEqual(['live'])
   })
 
   it('erkennt die Session auch unter einer früheren ID', () => {
@@ -134,7 +138,7 @@ describe('Abholbar (Q2)', () => {
       tickets: [ticket('01', { sessions: ['alt'] })],
       sessions: [session({ id: 'neu', replaces: ['alt'], status: 'free', location: 'app' })]
     })
-    expect(result.held.map(({ reason }) => reason)).toEqual(['live'])
+    expect(reasons(result)).toEqual(['live'])
   })
 
   it('ist eins, wenn die verknüpfte Session beendet oder archiviert ist', () => {
@@ -160,7 +164,7 @@ describe('Abholbar (Q2)', () => {
       tickets: [ticket('01', { status: 'needs-triage' }), ticket('02', { status: 'needs-info' })]
     })
     expect(result.pickable).toEqual([])
-    expect(result.held.map(({ reason }) => reason)).toEqual(['triage', 'triage'])
+    expect(reasons(result)).toEqual(['triage', 'triage'])
   })
 
   it('ist kein archiviertes oder eingestelltes (wontfix) Ticket, auch mit stage der Auslöserspalte', () => {
@@ -170,7 +174,7 @@ describe('Abholbar (Q2)', () => {
       tickets: [ticket('01', { status: 'archived' }), ticket('02', { status: 'wontfix' })]
     })
     expect(result.pickable).toEqual([])
-    expect(result.held.map(({ reason }) => reason)).toEqual(['closed', 'closed'])
+    expect(reasons(result)).toEqual(['closed', 'closed'])
   })
 })
 
@@ -267,7 +271,7 @@ describe('Beansprucht (Q12, Q24)', () => {
       sessions: [session({ id: 's9', status: 'running', location: 'background', worktree: '/wt/f-01' })]
     })
     expect(result.pickable).toEqual([])
-    expect(result.held.map(({ reason }) => reason)).toEqual(['live'])
+    expect(reasons(result)).toEqual(['live'])
   })
 
   it('nimmt bei zwei Worktrees desselben Tickets immer denselben (nach Name)', () => {
@@ -276,6 +280,17 @@ describe('Beansprucht (Q12, Q24)', () => {
       worktrees: [ticketWorktree('01', { path: '/b/zweit' }), ticketWorktree('01', { path: '/a/erst' })]
     })
     expect(result.pickable).toEqual([{ ticket: ticket('01'), worktree: '/a/erst' }])
+  })
+
+  it('nimmt bei zwei Worktrees desselben Tickets einen mit Ordner vor einem fehlenden', () => {
+    const result = queue({
+      tickets: [ticket('01')],
+      worktrees: [
+        ticketWorktree('01', { path: '/a/erst', state: { kind: 'missing' } }),
+        ticketWorktree('01', { path: '/b/zweit' })
+      ]
+    })
+    expect(result.pickable).toEqual([{ ticket: ticket('01'), worktree: '/b/zweit' }])
   })
 })
 
@@ -335,7 +350,7 @@ describe('Aufgeräumter oder entfernter Worktree (Q37)', () => {
   it('hält ein Ticket mit fehlendem Ordner zurück, solange Git den Eintrag noch führt', () => {
     const result = queue({ tickets: [ticket('01')], worktrees: [ticketWorktree('01', { state: { kind: 'missing' } })] })
     expect(result.pickable).toEqual([])
-    expect(result.held.map(({ reason }) => reason)).toEqual(['worktree-missing'])
+    expect(reasons(result)).toEqual(['worktree-missing'])
   })
 
   it('zählt einen zusammengeführten Worktree weiter als Anspruch', () => {

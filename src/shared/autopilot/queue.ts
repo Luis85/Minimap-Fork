@@ -8,6 +8,11 @@
  * Die Tickets sind die geltenden Fassungen, wie das Board sie zeigt
  * (`mergeWorktreeSnapshots`, worktree-management/12): Ist ein Ticket in seinem
  * Worktree geändert, kommt seine Spalte von dort (worktree-management Q10).
+ *
+ * Was gerade startet, sieht die Regel nicht: Zwischen dem Anlegen des
+ * Worktrees und dem Schreiben von `stage` und `sessions:` (always-on-agents/03)
+ * wäre das Ticket abholbar für denselben Worktree, danach bis zur nächsten
+ * Statusabfrage hängengeblieben. Solche Tickets nimmt der Wächter selbst aus.
  */
 import type { WorktreeView } from '../git/worktrees'
 import { worktreeName } from '../git/worktrees'
@@ -59,17 +64,17 @@ export interface QueueInput {
 export type HoldReason = 'closed' | 'triage' | 'type' | 'live' | 'worktree-missing' | 'blocked'
 
 /** Ein abholbares Ticket; `worktree`: der Ordner seines Worktrees, in dem die neue Session startet (Q24), sonst ohne. */
-export interface PickableTicket {
+interface PickableTicket {
   ticket: Ticket
   worktree?: string
 }
 
-export interface HeldTicket {
+interface HeldTicket {
   ticket: Ticket
   reason: HoldReason
 }
 
-export interface WorktreeTicket {
+interface WorktreeTicket {
   ticket: Ticket
   worktree: string
 }
@@ -128,7 +133,7 @@ function byQueueOrder(rank: (feature: string) => number): (a: Ticket, b: Ticket)
 /**
  * Der Worktree des Tickets: Besitzer aus dem Branch `minimap/<feature>/<nn-slug>`
  * (Q12). Der Worktree eines Features beansprucht kein Ticket. Bei mehreren
- * immer derselbe, nach Name, dann Pfad.
+ * immer derselbe: einer mit Ordner vor einem fehlenden, dann nach Name und Pfad.
  */
 function worktreeOf(ticket: Ticket, worktrees: readonly QueueWorktree[]): QueueWorktree | undefined {
   return worktrees.find(
@@ -179,8 +184,9 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
   const trigger = triggerColumn(autopilot.trigger, workflow)
   const column = trigger.kind === 'none' ? undefined : trigger.column
   const features = new Map(input.features.map((feature) => [feature.id, feature]))
+  const missing = (worktree: QueueWorktree): number => Number(worktree.state?.kind === 'missing')
   const worktrees = [...input.worktrees].sort(
-    (a, b) => compare(worktreeName(a.path), worktreeName(b.path)) || compare(a.path, b.path)
+    (a, b) => missing(a) - missing(b) || compare(worktreeName(a.path), worktreeName(b.path)) || compare(a.path, b.path)
   )
   const find = sessionLookup(input.sessions)
   const liveIn = (path: string | undefined): boolean =>
