@@ -76,6 +76,9 @@ interface Wake {
 export function world(appData: AppData = memoryAppData(), platform: PathPlatform = 'posix') {
   const board: { tickets: Ticket[]; doneInMain?: string[] } = { tickets: [] }
   const known = { worktrees: true, sessions: true }
+  /** Lesungen, die scheitern: das Board als nicht lesbar, die Sessions mit einem Wurf. */
+  const broken = { board: false, sessions: false }
+  const log = { error: vi.fn() }
   const worktrees: WorktreeView[] = []
   const sessions: Session[] = []
   const pending: PendingStart[] = []
@@ -102,10 +105,14 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
       features: [feature({ id: 'f', path: '.scratch/f', title: 'f' })],
       tickets: board.tickets,
       unreadable: [],
-      doneInMain: board.doneInMain
+      doneInMain: board.doneInMain,
+      ...(broken.board && { problem: 'unreadable' as const })
     }),
     worktreesOf: () => (known.worktrees ? worktrees : undefined),
-    sessionsOf: async () => (known.sessions ? sessions : undefined),
+    sessionsOf: async () => {
+      if (broken.sessions) throw new Error('Sessions nicht lesbar')
+      return known.sessions ? sessions : undefined
+    },
     publish: (_page, state) => published.push(state),
     whenClosed: (page, closed) => closers.set(page.id, closed),
     now: () => clock,
@@ -117,7 +124,7 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
       }
     },
     platform,
-    log: { error: vi.fn() },
+    log,
     collectMs: 0
   }
   const autopilot = createAutopilot(deps)
@@ -126,6 +133,8 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
     autopilot,
     board,
     known,
+    broken,
+    log,
     worktrees,
     sessions,
     pending,

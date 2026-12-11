@@ -121,6 +121,8 @@ interface Folder {
   readonly pages: Map<number, Page>
   /** Die Fenster mit offenem Dialog „Autopilot“ (Q47): Solange eines da ist, liest der Wächter auch ausgeschaltet. */
   readonly dialogs: Set<number>
+  /** Der gespeicherte Schalter, hier gehalten: Die Meldungen der Sessions kommen oft, auch ausgeschaltet. */
+  on: boolean
   /** Der Fingerabdruck der Sessions der letzten Lesung oder Meldung; `undefined` vor der ersten. */
   print: string | undefined
   readonly follower: Follower
@@ -211,7 +213,11 @@ export function createAutopilot(deps: AutopilotDependencies) {
     let memory = store.memory(environmentPath)
     const starts = startsOf(environmentPath)
     const { starting } = starts
-    if (!found) return show(environmentPath, unknownState(config, memory, starting))
+    if (!found) {
+      // Ohne Lesung soll die nächste Meldung der Sessions wieder lesen, auch mit gleichem Fingerabdruck.
+      remember(environmentPath, undefined)
+      return show(environmentPath, unknownState(config, memory, starting))
+    }
     const { workflow, snapshot, worktrees, sessions, seenSince } = found
     const queue = autopilotQueue({
       workflow,
@@ -286,7 +292,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   /** Liest der Wächter gerade? An, oder ein Fenster hat den Dialog offen (Q47). */
-  const watching = (folder: Folder): boolean => folder.dialogs.size > 0 || store.config(folder.environmentPath).on
+  const watching = (folder: Folder): boolean => folder.on || folder.dialogs.size > 0
 
   /** Etwas hat sich geändert: neu lesen, wenn der Wächter gerade liest (`watching`). */
   function touch(environmentPath: string): void {
@@ -299,7 +305,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     folders.get(keyOf(environmentPath))?.follower.touch()
   }
 
-  function remember(environmentPath: string, print: string): void {
+  function remember(environmentPath: string, print: string | undefined): void {
     const folder = folders.get(keyOf(environmentPath))
     if (folder) folder.print = print
   }
@@ -311,7 +317,13 @@ export function createAutopilot(deps: AutopilotDependencies) {
   async function sessionsListed(environmentPath: string): Promise<void> {
     const folder = folders.get(keyOf(environmentPath))
     if (!folder || !watching(folder)) return
-    const print = sessionPrint(await deps.sessionsOf(folder.environmentPath))
+    let print: string
+    try {
+      print = sessionPrint(await deps.sessionsOf(folder.environmentPath))
+    } catch {
+      // Die Lesung scheitert dann ebenso und meldet es (`failed`).
+      return folder.follower.touch()
+    }
     if (print === folder.print || folders.get(keyOf(environmentPath)) !== folder) return
     folder.print = print
     folder.follower.touch()
@@ -328,6 +340,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       environmentPath,
       pages: new Map(),
       dialogs: new Set(),
+      on: store.config(environmentPath).on,
       print: undefined,
       state: undefined,
       sent: '',
@@ -336,7 +349,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
         same: () => false,
         publish: (found) => decide(environmentPath, found),
         collectMs: deps.collectMs ?? COLLECT_MS,
-        failed: (error) => log.error(`Autopilot in ${environmentPath}`, error)
+        failed: (error) => {
+          remember(environmentPath, undefined)
+          log.error(`Autopilot in ${environmentPath}`, error)
+        }
       })
     }
   }
@@ -369,13 +385,11 @@ export function createAutopilot(deps: AutopilotDependencies) {
     sessionsListed,
     /** Ein Fenster öffnet oder schließt den Dialog „Autopilot“ (Q47); Öffnen liest sofort. */
     dialog(environmentPath: AbsolutePath, page: Page, open: boolean): void {
-      if (open) attach(environmentPath, page)
-      const dialogs = folders.get(keyOf(environmentPath))?.dialogs
-      if (!open) dialogs?.delete(page.id)
-      else if (dialogs) {
-        dialogs.add(page.id)
-        read(environmentPath)
-      }
+      // Zu: in jedem Ordner, falls das Fenster inzwischen einen anderen zeigt.
+      if (!open) return folders.forEach((folder) => folder.dialogs.delete(page.id))
+      attach(environmentPath, page)
+      folders.get(keyOf(environmentPath))?.dialogs.add(page.id)
+      read(environmentPath)
     },
     /** Der Stand für den Dialog; ohne Wächter aus dem Gespeicherten. */
     stateOf: (environmentPath: AbsolutePath): AutopilotView =>
@@ -392,6 +406,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     /** „Übernehmen“ im Dialog (Q31): speichert, der Wächter liest neu und holt danach. */
     saveConfig(environmentPath: AbsolutePath, config: AutopilotConfig): void {
       store.saveConfig(environmentPath, config)
+      const folder = folders.get(keyOf(environmentPath))
+      if (folder) folder.on = config.on
       read(environmentPath)
     },
     /** „Fortsetzen“: hebt „angehalten“ auf (Q14). */

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import { fakePage } from '@tests/fakes/page'
 import { session } from '../../builders'
 import { ENV, path, settled, started, ticket, world } from './watcher-world'
 
@@ -139,6 +141,46 @@ describe('Nur bei echter Änderung der Sessions (Q47)', () => {
     await w.listed()
     await settled()
     expect(started(w.start)).toEqual([path('01')])
+  })
+
+  it('liest nach einer Lesung ohne Ergebnis bei der nächsten Meldung wieder, auch ohne Änderung', async () => {
+    const w = await running()
+    w.broken.board = true
+    w.refresh()
+    await settled()
+    const before = w.reads()
+    w.broken.board = false
+    await w.listed()
+    await settled()
+    expect(w.reads()).toBe(before + 1)
+    await w.listed()
+    await settled()
+    expect(w.reads()).toBe(before + 1)
+  })
+
+  it('meldet eine scheiternde Abfrage der Sessions wie eine scheiternde Lesung', async () => {
+    const w = await running()
+    w.broken.sessions = true
+    await w.listed()
+    await settled()
+    expect(w.log.error).toHaveBeenCalledWith(`Autopilot in ${ENV}`, expect.any(Error))
+    w.broken.sessions = false
+    const before = w.reads()
+    await w.listed()
+    await settled()
+    expect(w.reads()).toBe(before + 1)
+  })
+
+  it('vergisst den Dialog auch, wenn das Fenster inzwischen einen anderen Ordner zeigt', async () => {
+    const w = world()
+    w.open()
+    w.dialog(true)
+    await settled()
+    w.autopilot.dialog(absolutePath('/anders'), fakePage(1), false)
+    const before = w.reads()
+    w.refresh()
+    await settled()
+    expect(w.reads()).toBe(before)
   })
 
   it('liest bei einem neuen Stand des Boards, solange er an ist', async () => {
