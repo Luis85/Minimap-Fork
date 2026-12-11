@@ -167,10 +167,10 @@ describe('Verlauf der Läufe: Lesen', () => {
     expect(runs[0]?.start).toBe(5)
   })
 
-  it('gibt der Oberfläche den Verlauf ohne die Ausgabe', () => {
-    expect(runsView([running('01', { result: 'start-failed', end: 100, output: 'lang' })])).toEqual([
-      running('01', { result: 'start-failed', end: 100 })
-    ])
+  it('gibt der Oberfläche den Verlauf ohne die Ausgabe und ohne die Befehle oder Dateien der Ursache', () => {
+    expect(
+      runsView([running('01', { result: 'start-failed', end: 100, output: 'lang', affected: ['npm ci'] })])
+    ).toEqual([running('01', { result: 'start-failed', end: 100 })])
   })
 })
 

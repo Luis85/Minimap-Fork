@@ -3,6 +3,7 @@ import {
   autopilotEntryOf,
   autopilotPermissionMode,
   autopilotTemplate,
+  keptAffected,
   keptOutput
 } from '@src/shared/autopilot/unattended-start'
 import { autoModeHidden } from '@src/shared/claude/claude-settings'
@@ -98,5 +99,16 @@ describe('Aufbewahrte Ausgabe (Q33)', () => {
     const kept = keptOutput(long)
     expect(kept).toHaveLength(64_000)
     expect(kept.endsWith('ENDE')).toBe(true)
+  })
+})
+
+describe('Befehle oder Dateien einer Ursache (Q82)', () => {
+  it('ohne eine kein Feld; sonst die ersten 50, jede mit höchstens 4 096 Zeichen', () => {
+    expect(keptAffected([])).toBeUndefined()
+    expect(keptAffected(['npm ci', '.env'])).toEqual(['npm ci', '.env'])
+    const many = keptAffected(Array.from({ length: 60 }, (_, at) => `datei-${at}`))
+    expect(many).toHaveLength(50)
+    expect(many?.[0]).toBe('datei-0')
+    expect(keptAffected(['x'.repeat(5_000)])?.[0]).toHaveLength(4_096)
   })
 })

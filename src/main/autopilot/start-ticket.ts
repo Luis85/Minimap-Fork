@@ -20,6 +20,7 @@ import {
   autopilotEntryOf,
   autopilotPermissionMode,
   autopilotTemplate,
+  keptAffected,
   keptOutput,
   type AutopilotStartSettings,
   type UnattendedStartReason,
@@ -107,7 +108,9 @@ async function featureOf(files: EnvironmentFiles, base: AbsolutePath, config: Wo
 /**
  * Eine gescheiterte Vorbereitung: als Ausgabe nur, was die Befehle schrieben
  * (Q78); `setup-approval`, wenn die Befehle noch nicht zugelassen sind. Welche
- * Befehle oder Dateien es betrifft, ist keine Ausgabe und steht nicht darin.
+ * Befehle oder Dateien es betrifft, ist keine Ausgabe: Sie stehen in
+ * `affected` (Q82), die Befehle ohne Zustimmung oder die Dateien, die sich
+ * nicht kopieren ließen.
  */
 function preparationFailure(
   path: string,
@@ -115,10 +118,12 @@ function preparationFailure(
   prepared: Exclude<PrepareResult, { ok: true }>
 ): StartFailure {
   const output = keptOutput(captured.trimEnd())
+  const affected = keptAffected('approval' in prepared ? prepared.approval : 'files' in prepared ? prepared.files : [])
   return {
     reason: 'prepare-failed',
     worktree: path,
     ...(output && { output }),
+    ...(affected && { affected }),
     failure: 'approval' in prepared ? 'setup-approval' : 'preparation-failed'
   }
 }
@@ -366,7 +371,8 @@ export async function startTicketUnattended(
         : { path: existing }
   if ('reason' in place) return place
   const missing = await intoWorktree(deps.files, environmentPath, gitFolder(place.path), plan.needed)
-  if (missing.length > 0) return { reason: 'ticket-copy-failed', worktree: place.path }
+  const affected = keptAffected(missing)
+  if (affected) return { reason: 'ticket-copy-failed', worktree: place.path, affected }
   const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
   // Lief `claude --bg` schon, sucht die App nur noch die Session: Sie kann trotzdem laufen.
   const progress = { launched: false }

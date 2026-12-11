@@ -97,11 +97,15 @@ export type UnattendedStartReason = (typeof UNATTENDED_START_REASONS)[number]
  * verlangt die Bestätigung des Ordners). `launched`: `claude --bg` lief schon;
  * die Session kann trotzdem laufen. `sessionId`: die Session, wenn sie läuft,
  * etwa nach `link-failed`, oder wenn der Wächter sie nach `launched` im
- * Worktree fand.
+ * Worktree fand. `affected`: was die Ursache betrifft, als eigenes Feld, keine
+ * Ausgabe (Q82): bei `setup-approval` die Befehle, die noch nicht zugelassen
+ * sind, sonst bei `prepare-failed` und `ticket-copy-failed` die Dateien, die
+ * sich nicht kopieren ließen; gekürzt mit `keptAffected`.
  */
 export interface StartFailureFacts {
   worktree?: string | undefined
   output?: string | undefined
+  affected?: string[] | undefined
   worktreeReason?: NewWorktreeReason | undefined
   failure?: FailureKind | undefined
   launched?: true | undefined
@@ -125,6 +129,7 @@ export type UnattendedStartOutcome = { sessionId: SessionId; worktree: string } 
 export function failureFacts({
   worktree,
   output,
+  affected,
   worktreeReason,
   failure,
   launched,
@@ -133,6 +138,7 @@ export function failureFacts({
   return {
     ...(worktree !== undefined && { worktree }),
     ...(output !== undefined && { output }),
+    ...(affected !== undefined && { affected }),
     ...(worktreeReason !== undefined && { worktreeReason }),
     ...(failure !== undefined && { failure }),
     ...(launched && { launched }),
@@ -140,10 +146,22 @@ export function failureFacts({
   }
 }
 
+/** So viele Befehle oder Dateien (`affected`) bewahrt der Start auf, jede mit höchstens `KEPT_AFFECTED_CHARS` Zeichen. */
+const KEPT_AFFECTED = 50
+const KEPT_AFFECTED_CHARS = 4_096
+
+/** `affected` mit den Grenzen von `keptAffected`, für die gespeicherten Stände und den Vertrag. */
+export const affectedSchema = v.pipe(
+  v.array(v.pipe(v.string(), v.maxLength(KEPT_AFFECTED_CHARS))),
+  v.nonEmpty(),
+  v.maxLength(KEPT_AFFECTED)
+)
+
 /** Die Felder von `StartFailureFacts`, nachsichtig gelesen (`orUndefined`): für `autopilot.json` und `autopilot-runs.json`. */
 export const storedFailureFacts = {
   worktree: orUndefined(v.string()),
   output: orUndefined(v.string()),
+  affected: orUndefined(affectedSchema),
   worktreeReason: orUndefined(v.picklist(NEW_WORKTREE_REASONS)),
   failure: orUndefined(failureSchema.entries.kind),
   launched: orUndefined(v.literal(true)),
@@ -217,4 +235,10 @@ const KEPT_OUTPUT_CHARS = 64_000
 /** Das Ende der Ausgabe, höchstens `KEPT_OUTPUT_CHARS` Zeichen. */
 export function keptOutput(text: string): string {
   return text.length > KEPT_OUTPUT_CHARS ? text.slice(-KEPT_OUTPUT_CHARS) : text
+}
+
+/** Die ersten `KEPT_AFFECTED` Befehle oder Dateien, jede gekürzt; `undefined` ohne eine. */
+export function keptAffected(list: readonly string[]): string[] | undefined {
+  if (list.length === 0) return undefined
+  return list.slice(0, KEPT_AFFECTED).map((one) => one.slice(0, KEPT_AFFECTED_CHARS))
 }

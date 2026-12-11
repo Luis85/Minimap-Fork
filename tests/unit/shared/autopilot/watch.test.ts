@@ -373,8 +373,18 @@ describe('Gescheiterte Starts vergessen', () => {
 
 describe('Gespeicherter Stand des Wächters', () => {
   it('liest Reihe, Anhalten und gescheiterte Starts', () => {
-    const stored = { streak: 3, paused: { reason: 'start-failures', at: 5 }, failures: [failed('01', { output: 'x' })] }
+    const stored = {
+      streak: 3,
+      paused: { reason: 'start-failures', at: 5 },
+      failures: [failed('01', { output: 'x', affected: ['npm ci'] })]
+    }
     expect(readAutopilotMemory(stored)).toEqual(stored)
+  })
+
+  it('lässt eine leere oder zu lange Liste der Befehle oder Dateien weg, den Start nicht (Q82)', () => {
+    const tooMany = Array.from({ length: 51 }, (_, at) => `datei-${at}`)
+    const stored = { failures: [failed('01', { affected: [] }), failed('02', { affected: tooMany })] }
+    expect(readAutopilotMemory(stored).failures).toEqual([failed('01'), failed('02')])
   })
 
   it('fällt ohne Datei auf den leeren Stand zurück', () => {

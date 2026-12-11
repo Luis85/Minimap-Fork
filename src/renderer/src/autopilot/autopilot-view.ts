@@ -134,6 +134,8 @@ export interface StuckRow {
   result: RunOutcome
   /** Nach einem Fehlstart seine Ursache als Wort aus dem Katalog (Q78, `causeWord`). */
   cause: string | undefined
+  /** Die Befehle oder Dateien, die die Ursache betrifft (Q82), als Liste unter dem Wort. */
+  affected: string[] | undefined
   at: number | undefined
   /** Nur echte Ausgabe von Git, den Befehlen der Vorbereitung oder Claude. */
   output: string | undefined
@@ -225,6 +227,7 @@ function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] 
     worktree,
     result: failed ? failedResult(failed.reason) : stuckResult(view, ticket),
     cause: failed && causeWord(failed),
+    affected: failed?.affected,
     at: failed?.at ?? stuckSince(view, ticket),
     output: failed?.output
   }))

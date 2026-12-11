@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Eine Zeile unter „Hängengeblieben“ im Reiter „Tickets“ (always-on-agents/08,
- * Q33, Q36, Q78): Ergebnis als Punkt und Wort, nach einem Fehlstart seine
- * Ursache als Wort aus dem Katalog, Zeit, Worktree, aufklappbare Ausgabe
+ * Q33, Q36, Q78, Q82): Ergebnis als Punkt und Wort, nach einem Fehlstart seine
+ * Ursache als Wort aus dem Katalog und darunter die Befehle oder Dateien, die
+ * sie betrifft, Zeit, Worktree, aufklappbare Ausgabe
  * und „Erneut starten“ („Startet …“); daneben, warum der letzte Versuch nichts
  * startete. Welche Ausgaben offen sind, hält der Reiter.
  */
@@ -60,8 +61,11 @@ const refusal = computed(() => {
         {{ retrying ? t.autopilot.tickets.retrying : t.autopilot.tickets.retry }}
       </button>
     </span>
-    <template v-if="row.output && expanded" #after>
-      <pre :id="outputId" class="output output-block">{{ row.output }}</pre>
+    <template v-if="row.affected || (row.output && expanded)" #after>
+      <ul v-if="row.affected" class="affected">
+        <li v-for="(item, at) in row.affected" :key="at">{{ item }}</li>
+      </ul>
+      <pre v-if="row.output && expanded" :id="outputId" class="output output-block">{{ row.output }}</pre>
     </template>
   </AutopilotTicketRow>
 </template>
@@ -74,6 +78,20 @@ const refusal = computed(() => {
   max-height: 160px;
   background: var(--base);
   line-height: 1.45;
+}
+
+/* Befehle oder Dateien der Ursache (Q82): Mono, eine je Zeile, unter der Zeile. */
+.affected {
+  margin: 0 8px 6px;
+  padding: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--text-s);
+  list-style: none;
+}
+
+.affected li {
+  overflow-wrap: anywhere;
 }
 
 .output-toggle .ui-icon {

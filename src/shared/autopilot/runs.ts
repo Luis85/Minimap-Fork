@@ -69,8 +69,8 @@ export interface AutopilotRun extends StartFailureFacts {
   checkRedSeen?: number | undefined
 }
 
-/** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe (die zeigt „Hängengeblieben“) und ohne `checkRedSeen`. */
-export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'checkRedSeen'>
+/** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe und `affected` (die zeigt „Hängengeblieben“) und ohne `checkRedSeen`. */
+export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'affected' | 'checkRedSeen'>
 
 /** Der Stand des Wächters mit den Läufen des Ordners, wie `autopilot.state` und `autopilot.changed` ihn liefern. */
 export type AutopilotView = AutopilotState & { runs: AutopilotRunView[] }
@@ -102,7 +102,7 @@ export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
 
 /** Der Verlauf für die Oberfläche. */
 export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
-  return runs.map(({ output: _output, checkRedSeen: _seen, ...run }) => run)
+  return runs.map(({ output: _output, affected: _affected, checkRedSeen: _seen, ...run }) => run)
 }
 
 /** Die Gründe, die als *Vorbereitung gescheitert* gelten: Worktree, Vorbereitung und die Kopie des Tickets hinein; die übrigen als *Start gescheitert*. */

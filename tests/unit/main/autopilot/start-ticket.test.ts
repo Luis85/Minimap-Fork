@@ -114,6 +114,7 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
     expect(await startTicketUnattended(deps, environment, TICKET, { prepare: true })).toEqual({
       reason: 'prepare-failed',
       worktree: existing,
+      affected: ['npm ci'],
       failure: 'setup-approval'
     })
     expect(runClaude).not.toHaveBeenCalled()
@@ -196,7 +197,7 @@ describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Sessi
     expect(await read(environment)).toBe(ticketText())
   })
 
-  it('Befehle der Vorbereitung noch nicht zugelassen (Q34): Vorbereitung gescheitert mit setup-approval, die Befehle sind keine Ausgabe (Q78)', async () => {
+  it('Befehle der Vorbereitung noch nicht zugelassen (Q34): Vorbereitung gescheitert mit setup-approval, die Befehle als eigenes Feld, nicht als Ausgabe (Q78, Q82)', async () => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps } = startDependencies(runClaude, {
       prepare: async () => ({ ok: false, step: 'setup', approval: ['npm ci', 'npm run build'] })
@@ -205,7 +206,23 @@ describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Sessi
     expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
       reason: 'prepare-failed',
       worktree,
+      affected: ['npm ci', 'npm run build'],
       failure: 'setup-approval'
+    })
+    expect(runClaude).not.toHaveBeenCalled()
+  })
+
+  it('Dateien ließen sich nicht in den Worktree kopieren: Vorbereitung gescheitert, die Dateien als eigenes Feld (Q82)', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude, {
+      prepare: async () => ({ ok: false, step: 'copy', files: ['.env', 'config/local.json'] })
+    })
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
+      reason: 'prepare-failed',
+      worktree,
+      affected: ['.env', 'config/local.json'],
+      failure: 'preparation-failed'
     })
     expect(runClaude).not.toHaveBeenCalled()
   })
@@ -337,7 +354,7 @@ describe('Fehlt das Ticket im Worktree', () => {
     expect(await read(environment)).toBe(ticketText())
   })
 
-  it('lässt es sich nicht kopieren: ticket-copy-failed ohne Ausgabe (Q78), kein claude, der Worktree bleibt', async () => {
+  it('lässt es sich nicht kopieren: ticket-copy-failed ohne Ausgabe (Q78), mit der Datei (Q82), kein claude, der Worktree bleibt', async () => {
     const existing = join(temp, `app-${counter}.worktrees`, 'board-12-alt')
     // Wo der Ordner des Tickets hin müsste, liegt eine Datei.
     await put(existing, '.scratch/board/issues', 'keine Ordner')
@@ -346,7 +363,8 @@ describe('Fehlt das Ticket im Worktree', () => {
 
     expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
       reason: 'ticket-copy-failed',
-      worktree: existing
+      worktree: existing,
+      affected: [TICKET]
     })
     expect(runClaude).not.toHaveBeenCalled()
     expect(await read(environment)).toBe(ticketText())

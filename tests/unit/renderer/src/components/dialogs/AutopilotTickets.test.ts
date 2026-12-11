@@ -130,6 +130,30 @@ describe('Reiter „Tickets“: Ursache eines Fehlstarts (Q78)', () => {
     const { wrapper } = await mountTickets(view({ stuck: [{ ticket: path('02'), worktree: '/w/alpha-02' }] }))
     expect(stuckOf(wrapper).find('.cause').exists()).toBe(false)
   })
+
+  it('zeigt die Befehle ohne Zustimmung als Liste unter dem Wort, nicht unter „Ausgabe“ (Q82)', async () => {
+    const { wrapper } = await mountTickets(
+      view({
+        stuck: [
+          {
+            ticket: path('02'),
+            worktree: '/w/alpha-02',
+            failed: {
+              ticket: path('02'),
+              reason: 'prepare-failed',
+              at: 5,
+              failure: 'setup-approval',
+              affected: ['npm ci', 'npm run build']
+            }
+          }
+        ]
+      })
+    )
+    const row = stuckOf(wrapper).get('li')
+    expect(row.get('.cause').text()).toBe('Befehle nicht zugelassen')
+    expect(row.findAll('.affected li').map((item) => item.text())).toEqual(['npm ci', 'npm run build'])
+    expect(row.find('.output-toggle').exists()).toBe(false)
+  })
 })
 
 describe('Reiter „Tickets“: Worktree fehlt (Q37)', () => {

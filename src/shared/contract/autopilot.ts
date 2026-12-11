@@ -8,7 +8,7 @@ import * as v from 'valibot'
 import { MAX_CONCURRENCY, NO_TRIGGER_REASONS, nameSchema, scopeSchema, type AutopilotConfig } from '../autopilot/config'
 import { HOLD_REASONS } from '../autopilot/queue'
 import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
-import { autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
+import { affectedSchema, autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
 import {
   pauseSchema,
   RETRY_REASONS,
@@ -44,6 +44,7 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
 const failureFacts = {
   worktree: v.optional(path),
   output: v.optional(v.string()),
+  affected: v.optional(affectedSchema),
   worktreeReason: v.optional(v.picklist(NEW_WORKTREE_REASONS)),
   failure: v.optional(failureSchema.entries.kind),
   launched: v.optional(v.literal(true)),
@@ -54,8 +55,8 @@ const failedStart = schemaOf<FailedStart>()(
   v.object({ ticket: path, reason: v.picklist(UNATTENDED_START_REASONS), at: v.number(), ...failureFacts })
 )
 
-/** Ohne die Ausgabe: Die zeigt „Hängengeblieben“ (`AutopilotRunView`). */
-const { output: _output, ...runFacts } = failureFacts
+/** Ohne die Ausgabe und was die Ursache betrifft: Die zeigt „Hängengeblieben“ (`AutopilotRunView`). */
+const { output: _output, affected: _affected, ...runFacts } = failureFacts
 
 const listed = <T extends v.GenericSchema>(item: T) => v.pipe(v.array(item), v.maxLength(MAX_LISTED))
 
