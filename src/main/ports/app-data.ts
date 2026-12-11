@@ -15,7 +15,8 @@ export const APP_FILES = {
   automaticSessions: 'automatic-sessions.json',
   layouts: 'layouts.json',
   worktrees: 'worktrees.json',
-  worktreeSetup: 'worktree-setup.json'
+  worktreeSetup: 'worktree-setup.json',
+  autopilot: 'autopilot.json'
 } as const
 
 export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]

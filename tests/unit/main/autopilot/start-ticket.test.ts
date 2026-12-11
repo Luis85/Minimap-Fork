@@ -191,6 +191,38 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
     expect(await read(existing)).toMatch(/^stage: build$/m)
   })
 
+  it('bereitet mit prepare auch den vorhandenen Worktree vor, vor dem Start (Erneut starten nach Vorbereitung gescheitert)', async () => {
+    const existing = join(temp, `app-${counter}.worktrees`, 'board-12-alt')
+    await put(existing, TICKET, ticketText())
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps, create, prepare } = startDependencies(runClaude, { existing })
+
+    const result = await startTicketUnattended(deps, environment, TICKET, { prepare: true })
+
+    expect(result).toEqual({ sessionId: 'volle-id', worktree: existing, linked: true })
+    expect(create).not.toHaveBeenCalled()
+    expect(prepare).toHaveBeenCalledOnce()
+    expect(prepare.mock.calls[0]![1]).toBe(existing)
+    expect(prepare.mock.invocationCallOrder[0]).toBeLessThan(runClaude.mock.invocationCallOrder[0]!)
+  })
+
+  it('scheitert die erneute Vorbereitung, startet keine Session, der Worktree bleibt', async () => {
+    const existing = join(temp, `app-${counter}.worktrees`, 'board-12-alt')
+    await put(existing, TICKET, ticketText())
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude, {
+      existing,
+      prepare: async () => ({ ok: false, step: 'setup', approval: ['npm ci'] })
+    })
+
+    expect(await startTicketUnattended(deps, environment, TICKET, { prepare: true })).toEqual({
+      reason: 'prepare-failed',
+      worktree: existing,
+      output: 'npm ci'
+    })
+    expect(runClaude).not.toHaveBeenCalled()
+  })
+
   it('liest das Ticket aus der Kopie im vorhandenen Worktree', async () => {
     const existing = join(temp, `app-${counter}.worktrees`, 'board-12-alt')
     // Im Worktree ist es ein Bug geworden: Es gilt die Vorlage für Bugs.

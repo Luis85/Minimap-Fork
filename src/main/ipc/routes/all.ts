@@ -23,6 +23,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import type { Board } from '../../workflow'
+import type { Autopilot } from '../../autopilot'
 import type { LayoutStore, Leave } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
@@ -30,6 +31,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { WindowScopes } from '../../page/window-scope'
 import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
+import { routeAutopilot } from './autopilot'
 import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
@@ -111,6 +113,8 @@ export interface RouteDependencies {
   log: FolderLog
   /** Die Zeile `start` im Protokoll (technik/151). */
   startReport: StartReporter
+  /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
+  autopilot: Autopilot
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (technik/123). */
@@ -197,6 +201,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSetup(router, { files, settings: parts.settings, appFiles, registry, log }),
       routeSettings(router, parts.settings),
+      routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, { data, sessions: list, registry, terminals, log }),
       routeShell(router, { platform, terminals, registry, files, scopeOf }),
       routeSessions(router, { ...sessions, quit: parts.quit, list, registry, terminals, menus: parts.menus, log })

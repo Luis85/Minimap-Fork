@@ -58,6 +58,7 @@ import { createRouter } from '../ipc/router'
 import { routeAll } from '../ipc/routes/all'
 import type { UnattendedStart } from '../autopilot'
 import { unattendedStartOf } from './unattended-start-parts'
+import { autopilotOf } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
@@ -345,6 +346,10 @@ function build(
     markAutomatic: sessions.markAutomatic
   })
   parts.exposeUnattendedStart?.(unattendedStart)
+  // Die Wächter des Autopilots, einer je offenem Ordner (always-on-agents/04).
+  const { autopilot } = own(
+    autopilotOf({ platform, appData, files, start: unattendedStart, board, worktrees, sessions, scopeOf, log })
+  )
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
   const claudeStatus = claudeStatusKeeper(
@@ -404,7 +409,8 @@ function build(
         settings,
         layouts: createLayoutStore(appData, log),
         log,
-        startReport
+        startReport,
+        autopilot
       })
     )
   }

@@ -43,7 +43,7 @@ type QueueWorktree = Pick<WorktreeView, 'path' | 'owner' | 'state'>
 
 export interface QueueInput {
   workflow: WorkflowConfig
-  autopilot: AutopilotConfig
+  autopilot: Pick<AutopilotConfig, 'trigger' | 'scope'>
   /** Für Epic, Einstellen und Geltungsbereich. */
   features: readonly Pick<Feature, 'id' | 'epic' | 'sunset'>[]
   /** Die geltenden Fassungen aller Tickets, auch außerhalb des Geltungsbereichs (für `Blocked by`). */

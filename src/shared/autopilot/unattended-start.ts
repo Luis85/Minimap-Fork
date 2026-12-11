@@ -8,14 +8,25 @@
 import type { SessionId } from '../brands'
 import type { FailureKind } from '../failure'
 import type { NewWorktreeReason } from '../git/worktree-preparation'
-import type { Effort, Model, PermissionMode } from '../new-session'
+import { permissionModes, type Effort, type Model, type PermissionMode } from '../new-session'
 import { defaultFor, templatesFor, type SessionTemplate, type TemplateEntry } from '../workflow/templates'
 
 /** Die Berechtigungsmodi des Autopiloten: alle außer „Alles erlauben“ (Q15). */
-type AutopilotPermissionMode = Exclude<PermissionMode, 'bypassPermissions'>
+export type AutopilotPermissionMode = Exclude<PermissionMode, 'bypassPermissions'>
+
+/** Die Berechtigungsmodi des Autopiloten in der Reihenfolge des Dialogs „Neue Session“, für Schemas. */
+export const autopilotPermissionModes = permissionModes.filter(
+  (mode): mode is AutopilotPermissionMode => mode !== 'bypassPermissions'
+)
 
 /** Die Einstiege der Vorlagen des Autopiloten (always-on-agents/05). */
 type AutopilotEntry = Extract<TemplateEntry, 'auto-ticket' | 'auto-bug-ticket'>
+
+/** Die gewählte Vorlage je Einstieg (Q26); ohne Eintrag gilt die Standardvorlage. */
+export interface AutopilotTemplates {
+  'auto-ticket'?: string | undefined
+  'auto-bug-ticket'?: string | undefined
+}
 
 /**
  * Was der Start aus der Konfiguration des Autopiloten bekommt (Q15, Q16, Q26).
@@ -28,7 +39,13 @@ export interface AutopilotStartSettings {
   model?: Model | undefined
   effort?: Effort | undefined
   permissionMode?: AutopilotPermissionMode | undefined
-  templates?: Partial<Record<AutopilotEntry, string>> | undefined
+  templates?: AutopilotTemplates | undefined
+  /**
+   * Auch einen vorhandenen Worktree vorbereiten: für „Erneut starten“ nach
+   * *Vorbereitung gescheitert* (always-on-agents/04). Sonst bereitet der Start
+   * nur einen neuen Worktree vor.
+   */
+  prepare?: true | undefined
 }
 
 /**
@@ -41,15 +58,18 @@ export interface AutopilotStartSettings {
  * die Befehle noch nicht zugelassen sind, worktree-management Q34),
  * `start-failed` (*Start gescheitert*, Q33).
  */
-type UnattendedStartReason =
-  | 'ticket-unreadable'
-  | 'wrong-type'
-  | 'no-template'
-  | 'no-window'
-  | 'worktree-unavailable'
-  | 'worktree-failed'
-  | 'prepare-failed'
-  | 'start-failed'
+export const UNATTENDED_START_REASONS = [
+  'ticket-unreadable',
+  'wrong-type',
+  'no-template',
+  'no-window',
+  'worktree-unavailable',
+  'worktree-failed',
+  'prepare-failed',
+  'start-failed'
+] as const
+
+export type UnattendedStartReason = (typeof UNATTENDED_START_REASONS)[number]
 
 /**
  * Ein gescheiterter Start, nach dem Muster `Refused` der Ports (docs/architecture.md,

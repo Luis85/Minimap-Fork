@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_AUTOPILOT, isTriggerColumn, triggerColumn } from '@src/shared/autopilot/config'
+import {
+  DEFAULT_AUTOPILOT,
+  isTriggerColumn,
+  readAutopilotConfig,
+  startSettingsOf,
+  triggerColumn
+} from '@src/shared/autopilot/config'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { WorkflowConfig } from '@src/shared/workflow/model'
 
@@ -13,8 +19,72 @@ const workflow = defaultConfig(
 const columns = (...ids: string[]): WorkflowConfig['columns'] => ids.map((id) => ({ id, title: id, color: 'slate' }))
 
 describe('Vorgaben des Autopilots', () => {
-  it('holt ab Werk aus „Bereit“ und aus allen Features (Q1, Q3)', () => {
-    expect(DEFAULT_AUTOPILOT).toEqual({ trigger: 'ready', scope: { kind: 'all' } })
+  it('ist ab Werk aus, holt eine Session zur Zeit aus „Bereit“ und aus allen Features (Q1, Q3, Q8)', () => {
+    expect(DEFAULT_AUTOPILOT).toEqual({
+      trigger: 'ready',
+      scope: { kind: 'all' },
+      on: false,
+      concurrency: 1,
+      templates: {}
+    })
+  })
+})
+
+describe('Gespeicherte Konfiguration lesen (Q4)', () => {
+  it('liest alle gültigen Felder', () => {
+    const stored = {
+      trigger: 'inbox',
+      scope: { kind: 'picked', features: ['alpha'], epics: ['e1'] },
+      on: true,
+      concurrency: 3,
+      templates: { 'auto-ticket': 'eigene', 'auto-bug-ticket': 'bug-eigene' },
+      model: 'opus',
+      effort: 'high',
+      permissionMode: 'acceptEdits'
+    }
+    expect(readAutopilotConfig(stored)).toEqual(stored)
+  })
+
+  it('fällt ohne Datei oder bei anderem JSON auf die Vorgaben zurück', () => {
+    expect(readAutopilotConfig(undefined)).toEqual(DEFAULT_AUTOPILOT)
+    expect(readAutopilotConfig([1, 2])).toEqual(DEFAULT_AUTOPILOT)
+    expect(readAutopilotConfig('an')).toEqual(DEFAULT_AUTOPILOT)
+  })
+
+  it('setzt nur ein ungültiges Feld auf seine Vorgabe zurück, die übrigen gelten', () => {
+    expect(readAutopilotConfig({ on: true, concurrency: 9, trigger: 4, model: 'gpt' })).toEqual({
+      ...DEFAULT_AUTOPILOT,
+      on: true
+    })
+    expect(readAutopilotConfig({ concurrency: 2.5, scope: { kind: 'picked' } })).toEqual(DEFAULT_AUTOPILOT)
+    expect(readAutopilotConfig({ templates: { 'auto-ticket': 3, 'auto-bug-ticket': 'b' } }).templates).toEqual({
+      'auto-bug-ticket': 'b'
+    })
+  })
+
+  it('liest „Alles erlauben“ nie als Berechtigungsmodus (Q15)', () => {
+    expect(readAutopilotConfig({ permissionMode: 'bypassPermissions' }).permissionMode).toBeUndefined()
+  })
+
+  it('erlaubt 1 bis 4 Sessions zugleich (Q8)', () => {
+    expect(readAutopilotConfig({ concurrency: 0 }).concurrency).toBe(1)
+    expect(readAutopilotConfig({ concurrency: 4 }).concurrency).toBe(4)
+    expect(readAutopilotConfig({ concurrency: 5 }).concurrency).toBe(1)
+  })
+})
+
+describe('Einstellungen des Starts aus der Konfiguration', () => {
+  it('gibt Vorlagen, Modell, Effort und Modus weiter, ohne Standardwerte', () => {
+    expect(startSettingsOf(DEFAULT_AUTOPILOT)).toEqual({ templates: {} })
+    expect(
+      startSettingsOf({
+        ...DEFAULT_AUTOPILOT,
+        templates: { 'auto-ticket': 'x' },
+        model: 'sonnet',
+        effort: 'low',
+        permissionMode: 'plan'
+      })
+    ).toEqual({ templates: { 'auto-ticket': 'x' }, model: 'sonnet', effort: 'low', permissionMode: 'plan' })
   })
 })
 

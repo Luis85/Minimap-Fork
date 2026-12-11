@@ -359,6 +359,20 @@ export function createSessions({
     return overviewsOf(await sessionList.read(), watched, desktop)
   }
 
+  /** Wer erfährt, dass die Sessions einer Umgebung neu gelesen und ihren Fenstern gemeldet sind (always-on-agents/04). */
+  const listedListeners = new Set<(environmentPath: AbsolutePath) => void>()
+
+  /** Meldet jeden gemeldeten Stand der Sessions einer Umgebung; der Abbau meldet ab. */
+  function onListed(listener: (environmentPath: AbsolutePath) => void): Disposable {
+    listedListeners.add(listener)
+    return { dispose: () => listedListeners.delete(listener) }
+  }
+
+  /** Kennt die App den Status der Sessions schon? Vor der ersten gelungenen Abfrage gilt keine als lebend. */
+  function statusKnown(): boolean {
+    return activity?.known() ?? false
+  }
+
   // Ohne Vergleich: Jeder gelesene Stand geht an alle offenen Fenster (sessions/49).
   // `follow` schiebt bei neuen Änderungen nicht auf, liest nie zweimal zugleich
   // und liest nach einem Lesen noch einmal, wenn währenddessen etwas kam.
@@ -431,6 +445,7 @@ export function createSessions({
     const before = pushedCwds
     pushedCwds = cwds
     for (const [path, now] of cwds) if (!sameList(before.get(path), now)) sessionCwdsChanged(path)
+    for (const { path } of state.windows) for (const listener of listedListeners) listener(path)
     const { start } = state
     if (start && !start.page.isDestroyed()) publish(start.page, contract.overviewsChanged, start.overviews)
   }
@@ -482,7 +497,9 @@ export function createSessions({
     schedulePush,
     markAutomatic,
     invalidateSessionMetadata,
-    pushNow
+    pushNow,
+    onListed,
+    statusKnown
   }
 }
 

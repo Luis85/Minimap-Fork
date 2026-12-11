@@ -1,11 +1,23 @@
 /**
- * Die Einstellungen des Autopilots (always-on-agents, Spec Q1, Q3, Q35), so
- * weit die Regeln des Wächters sie brauchen: Auslöserspalte und
- * Geltungsbereich. Gespeichert wird lokal je Rechner und Ordner (Q4,
- * always-on-agents/04); dort kommen Schalter, Gleichzeitigkeit, Vorlagen,
- * Modell, Effort und Berechtigungsmodus dazu. Reine Funktionen.
+ * Die Einstellungen des Autopilots (always-on-agents, Spec Q1, Q3, Q4, Q8,
+ * Q10, Q15, Q16, Q26, Q35): Auslöserspalte, Geltungsbereich, Schalter,
+ * Gleichzeitigkeit, Vorlage je Einstieg, Modell, Effort und
+ * Berechtigungsmodus, alles, was der Dialog „Autopilot“ einstellt
+ * (always-on-agents/08). Gespeichert lokal je Rechner und Ordner im
+ * Benutzerdatenordner, nie in `workflow.json` (Q4, always-on-agents/04);
+ * gelesen mit `readAutopilotConfig`. Reine Funktionen.
  */
+import * as v from 'valibot'
+import { efforts, models, type Effort, type Model } from '../new-session'
+import { asObject } from '../util/as-object'
+import { orUndefined } from '../util/lenient'
 import type { WorkflowConfig } from '../workflow/model'
+import {
+  autopilotPermissionModes,
+  type AutopilotPermissionMode,
+  type AutopilotStartSettings,
+  type AutopilotTemplates
+} from './unattended-start'
 
 /** Welche Features der Autopilot sieht (Q3): alle des Ordners oder die gewählten Features und die Features der gewählten Epics. */
 export type AutopilotScope = { kind: 'all' } | { kind: 'picked'; features: string[]; epics: string[] }
@@ -14,10 +26,81 @@ export interface AutopilotConfig {
   /** Die ID der Auslöserspalte, wie eingestellt; welche gilt, sagt `triggerColumn`. */
   trigger: string
   scope: AutopilotScope
+  /** Der Schalter (Q10): bleibt gespeichert; beim nächsten Öffnen macht der Wächter weiter. */
+  on: boolean
+  /** Wie viele Sessions mit Status *läuft* der Autopilot zugleich hält (Q8): 1 bis `MAX_CONCURRENCY`. */
+  concurrency: number
+  /** Die gewählte Vorlage je Einstieg (Q26). */
+  templates: AutopilotTemplates
+  /** Ohne Wert „Standard“ (Q16). */
+  model?: Model | undefined
+  effort?: Effort | undefined
+  /** Ohne Wert „Automatisch“ (Q15); „Alles erlauben“ nie. */
+  permissionMode?: AutopilotPermissionMode | undefined
 }
 
-/** Ab Werk: aus „Bereit“, alle Features (Q1, Q3). */
-export const DEFAULT_AUTOPILOT: AutopilotConfig = { trigger: 'ready', scope: { kind: 'all' } }
+/** Höchstens so viele Sessions zugleich (Q8). */
+export const MAX_CONCURRENCY = 4
+
+/** Ab Werk: aus, eine Session zur Zeit, aus „Bereit“, alle Features, Standardvorlagen (Q1, Q3, Q8). */
+export const DEFAULT_AUTOPILOT: AutopilotConfig = {
+  trigger: 'ready',
+  scope: { kind: 'all' },
+  on: false,
+  concurrency: 1,
+  templates: {}
+}
+
+/** Der Geltungsbereich, wie er gespeichert ist. */
+const scopeSchema = v.variant('kind', [
+  v.object({ kind: v.literal('all') }),
+  v.object({ kind: v.literal('picked'), features: v.array(v.string()), epics: v.array(v.string()) })
+])
+
+/** Die gespeicherte Konfiguration, nachsichtig: Ein ungültiges Feld gilt als nicht gesetzt (Q4). */
+const storedConfig = v.object({
+  trigger: orUndefined(v.string()),
+  scope: orUndefined(scopeSchema),
+  on: orUndefined(v.boolean()),
+  concurrency: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY))),
+  templates: orUndefined(
+    v.object({ 'auto-ticket': orUndefined(v.string()), 'auto-bug-ticket': orUndefined(v.string()) })
+  ),
+  model: orUndefined(v.picklist(models)),
+  effort: orUndefined(v.picklist(efforts)),
+  permissionMode: orUndefined(v.picklist(autopilotPermissionModes))
+})
+
+/**
+ * Liest die gespeicherte Konfiguration eines Ordners. Jedes ungültige oder
+ * fehlende Feld fällt auf seine Vorgabe zurück, die übrigen gelten (Q4).
+ */
+export function readAutopilotConfig(stored: unknown): AutopilotConfig {
+  const parsed = v.safeParse(storedConfig, asObject(stored))
+  if (!parsed.success) return DEFAULT_AUTOPILOT
+  const { trigger, scope, on, concurrency, templates, model, effort, permissionMode } = parsed.output
+  const ticket = templates?.['auto-ticket']
+  const bug = templates?.['auto-bug-ticket']
+  return {
+    trigger: trigger ?? DEFAULT_AUTOPILOT.trigger,
+    scope: scope ?? DEFAULT_AUTOPILOT.scope,
+    on: on ?? DEFAULT_AUTOPILOT.on,
+    concurrency: concurrency ?? DEFAULT_AUTOPILOT.concurrency,
+    templates: {
+      ...(ticket !== undefined && { 'auto-ticket': ticket }),
+      ...(bug !== undefined && { 'auto-bug-ticket': bug })
+    },
+    ...(model && { model }),
+    ...(effort && { effort }),
+    ...(permissionMode && { permissionMode })
+  }
+}
+
+/** Was der Start ohne Klick aus der Konfiguration bekommt (always-on-agents/03). */
+export function startSettingsOf(config: AutopilotConfig): AutopilotStartSettings {
+  const { model, effort, permissionMode, templates } = config
+  return { templates, ...(model && { model }), ...(effort && { effort }), ...(permissionMode && { permissionMode }) }
+}
 
 /** Die Spalte, auf die der Rückfall zuletzt schaut: die ID von „Bereit“ in der Vorgabe. */
 const READY = 'ready'
