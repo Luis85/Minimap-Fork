@@ -103,5 +103,21 @@ nordlicht(({ openProject }) => {
       await expect(tile).toBeVisible()
       await expect(find('.facts .worktree-name', tile)).toHaveText('alpha-02')
     })
+
+    test('automatisch gestartete Session im Raster: die Herkunft trägt „automatisch“ (always-on-agents/06)', async () => {
+      await writeFile(answersFile, JSON.stringify(answers()))
+      await openProject()
+
+      const result = await host.autopilot.start(await realpath(project), ticket, {
+        templates: { 'auto-ticket': 'autopilot-ersatz' }
+      })
+      expect(result).toMatchObject({ sessionId })
+
+      // Das Zeichen kommt mit der nächsten Meldung der Liste, nach dem Start: `toContainText` wartet darauf.
+      // Nur das Wort: Welche Herkunft das Ersatzteil von claude meldet, prüft dieser Fall nicht.
+      const tile = find('//article[.//h2[normalize-space(.)="#02 Zwei"]]')
+      await expect(tile).toBeVisible()
+      await expect(find('.tile-meta .location', tile)).toContainText('automatisch')
+    })
   })
 })

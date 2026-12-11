@@ -28,6 +28,8 @@ export const status = {
   },
   /** Zusatz zur Herkunft, wenn die Session im Hintergrund läuft. */
   originBackground: 'Hintergrund',
+  /** Zusatz zur Herkunft und im Session-Baum, wenn der Autopilot die Session gestartet hat (always-on-agents/06, Q17). */
+  originAutomatic: 'automatisch',
   /** Tooltip am Status, die Sätze aus dem Glossar (U12). */
   sessionHint: {
     'needs-you': 'braucht dich: kann ohne dich nicht weiter, etwa wegen einer Erlaubnis oder Frage',

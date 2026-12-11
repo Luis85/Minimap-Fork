@@ -342,7 +342,8 @@ function build(
     board: board.state,
     appData,
     appFiles,
-    registry
+    registry,
+    markAutomatic: sessions.markAutomatic
   })
   parts.exposeUnattendedStart?.(unattendedStart)
   // Die Wächter des Autopilots, einer je offenem Ordner (always-on-agents/04).
