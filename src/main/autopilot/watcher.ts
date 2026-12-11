@@ -24,7 +24,7 @@
  * Status, Ort), nicht bei jedem Zuwachs eines Transkripts. Einschalten,
  * Ausschalten, „Fortsetzen“, das Öffnen des Dialogs und ein Start lesen sofort.
  */
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { startSettingsOf, type AutopilotConfig } from '../../shared/autopilot/config'
 import { autopilotQueue } from '../../shared/autopilot/queue'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
@@ -34,10 +34,10 @@ import {
   type AutopilotStartSettings,
   type UnattendedStartOutcome
 } from '../../shared/autopilot/unattended-start'
+import { adoptedFailures, occupyingSessions, reservedSlots } from '../../shared/autopilot/slots'
 import {
   afterStart,
   keptFailures,
-  occupyingSessions,
   resumed,
   retryRefusal,
   SETTLE_MS,
@@ -45,18 +45,18 @@ import {
   stillWaiting,
   ticketsToStart,
   unknownState,
+  unlistedWorktrees,
   watchState,
+  type AutopilotMemory,
   type AutopilotState,
   type RetryOutcome,
   type SettlingStart,
   type WaitingWorktree
 } from '../../shared/autopilot/watch'
-import { ticketWorktreeAmong } from '../../shared/git/worktree-preselect'
 import type { WorktreeView } from '../../shared/git/worktrees'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
 import { follow, type Follower } from '../../shared/util/follow'
-import { ticketLocation } from '../../shared/workflow/markdown'
 import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
@@ -84,6 +84,14 @@ export interface AutopilotDependencies {
   worktreesOf(environmentPath: AbsolutePath): readonly WorktreeView[] | undefined
   /** Die Sessions der Umgebung; `undefined`, solange ihr Status nicht bekannt ist. */
   sessionsOf(environmentPath: AbsolutePath): Promise<readonly Session[] | undefined>
+  /**
+   * Der Worktree des Tickets aus einem frischen `git worktree list`
+   * (`worktrees.ticketWorktree`): ob der Worktree eines Fehlstarts aufgeräumt
+   * ist oder die Worktrees ihn nur noch nicht melden (Q37).
+   */
+  ticketWorktree(environmentPath: AbsolutePath, ticket: string): Promise<string | { reason: string } | undefined>
+  /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */
+  markAutomatic(sessionId: SessionId): void
   /** Schickt einem Fenster den Stand mit den Läufen (`autopilot.changed`). */
   publish(page: Page, state: AutopilotView): void
   /** Ruft `closed`, sobald das Fenster zu ist oder neu lädt; sofort, wenn es das schon ist. */
@@ -129,6 +137,8 @@ interface Folder {
   state: AutopilotView | undefined
   sent: string
   cancelWake?: (() => void) | undefined
+  /** Eine Lesung scheiterte zuletzt: Das Protokoll nennt es einmal, bis eine gelingt. */
+  failing: boolean
 }
 
 /** Die Starts eines Ordners, auch ohne Fenster. */
@@ -139,6 +149,10 @@ interface FolderStarts {
   settling: SettlingStart[]
   /** Fehlstarts mit Worktree, bis die Worktrees ihn melden (`WaitingWorktree`). */
   waiting: WaitingWorktree[]
+  /** Tickets, deren Worktree ein frisches `git worktree list` nicht mehr kennt (`unlistedWorktrees`). */
+  readonly gone: Set<string>
+  /** Wann ein Ticket zuletzt so geprüft wurde; laufende Prüfungen ohne Zeit. */
+  readonly checked: Map<string, number | undefined>
 }
 
 /** Die Wächter aller Ordner, einmal im Zusammenbau angelegt. */
@@ -155,7 +169,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const key = keyOf(environmentPath)
     let starts = startsByFolder.get(key)
     if (!starts) {
-      starts = { starting: new Set(), settling: [], waiting: [] }
+      starts = { starting: new Set(), settling: [], waiting: [], gone: new Set(), checked: new Map() }
       startsByFolder.set(key, starts)
     }
     return starts
@@ -213,11 +227,11 @@ export function createAutopilot(deps: AutopilotDependencies) {
     let memory = store.memory(environmentPath)
     const starts = startsOf(environmentPath)
     const { starting } = starts
-    if (!found) {
-      // Ohne Lesung soll die nächste Meldung der Sessions wieder lesen, auch mit gleichem Fingerabdruck.
-      remember(environmentPath, undefined)
-      return show(environmentPath, unknownState(config, memory, starting))
-    }
+    // Ohne Lesung (Board mit Problem, Worktrees nicht gemeldet) liest erst die nächste Meldung von Board oder
+    // Worktrees wieder, nicht jede Meldung der Sessions mit gleichem Fingerabdruck (always-on-agents/12).
+    if (!found) return show(environmentPath, unknownState(config, memory, starting))
+    const folder = folders.get(keyOf(environmentPath))
+    if (folder) folder.failing = false
     const { workflow, snapshot, worktrees, sessions, seenSince } = found
     const queue = autopilotQueue({
       workflow,
@@ -244,17 +258,78 @@ export function createAutopilot(deps: AutopilotDependencies) {
         now: now()
       })
     )
-    // Vor dem Aufräumen: Ein Fehlstart mit `launched` fällt weg, sobald seine Session lebt, belegt aber weiter.
+    memory = adopt(environmentPath, memory, sessions)
+    // Vor dem Aufräumen: Ein Fehlstart, dessen Session lebt, belegt weiter, auch wenn er gleich wegfällt.
     const running = occupyingSessions(sessions, { failures: memory.failures, runs: deps.runs.runs(environmentPath) })
-    const failures = keptFailures(memory.failures, queue, { seenSince, unreadable: snapshot.unreadable, waiting })
+    const reserved = reservedSlots(memory.failures, now())
+    // Solange der Wächter auf den neuen Worktree wartet, fragt er Git nicht (`waiting`).
+    const unlisted = unlistedWorktrees(memory.failures, queue)
+    checkGone(
+      environmentPath,
+      unlisted.filter((ticket) => !waiting.some((one) => one.ticket === ticket))
+    )
+    const failures = keptFailures(memory.failures, queue, {
+      seenSince,
+      unreadable: snapshot.unreadable,
+      waiting,
+      gone: [...starts.gone]
+    })
     if (failures.length !== memory.failures.length) {
+      for (const ticket of starts.gone)
+        if (!failures.some((failed) => failed.ticket === ticket)) starts.gone.delete(ticket)
       memory = { ...memory, failures }
       store.saveMemory(environmentPath, memory)
     }
-    const facts = { queue, config, memory, starting, settling, waiting, running }
+    const facts = { queue, config, memory, starting, settling, waiting, running, reserved }
     for (const ticket of ticketsToStart(facts))
       void launch(environmentPath, ticket, { manual: false, settings: startSettingsOf(config) })
     show(environmentPath, watchState(facts))
+  }
+
+  /**
+   * Fehlstarts nach `launched` bekommen die Session, die im Worktree ihres
+   * Tickets auftaucht (`adoptedFailures`); sie trägt danach das Zeichen
+   * „automatisch“ und belegt ihren Platz, auch wenn der Fehlstart wegfällt (Q43).
+   */
+  function adopt(
+    environmentPath: AbsolutePath,
+    memory: AutopilotMemory,
+    sessions: readonly Session[]
+  ): AutopilotMemory {
+    const failures = adoptedFailures(memory.failures, sessions, { now: now(), platform: deps.platform })
+    if (failures === memory.failures) return memory
+    failures.forEach(({ sessionId }, at) => {
+      if (sessionId !== undefined && memory.failures[at]?.sessionId === undefined) deps.markAutomatic(sessionId)
+    })
+    const next = { ...memory, failures: [...failures] }
+    store.saveMemory(environmentPath, next)
+    return next
+  }
+
+  /**
+   * Fragt Git frisch, ob der Worktree eines Fehlstarts aufgeräumt ist, den die
+   * Worktrees nicht mehr melden (Q37): Erst dann fällt der Fehlstart weg. Melden
+   * sie ihn nur noch nicht, bleibt er (Q13). Je Ticket höchstens eine Frage je
+   * `SETTLE_MS`; eine Antwort „aufgeräumt“ liest neu.
+   */
+  function checkGone(environmentPath: AbsolutePath, tickets: readonly string[]): void {
+    const { gone, checked } = startsOf(environmentPath)
+    for (const ticket of tickets) {
+      if (gone.has(ticket) || checked.has(ticket)) {
+        const at = checked.get(ticket)
+        if (gone.has(ticket) || at === undefined || now() < at + SETTLE_MS) continue
+      }
+      checked.set(ticket, undefined)
+      void deps
+        .ticketWorktree(environmentPath, ticket)
+        .then((found) => {
+          if (found !== undefined) return
+          gone.add(ticket)
+          read(environmentPath)
+        })
+        .catch((error: unknown) => log.error(`Autopilot prüft den Worktree von ${ticket}`, error))
+        .finally(() => checked.set(ticket, now()))
+    }
   }
 
   /**
@@ -269,6 +344,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const starts = startsOf(environmentPath)
     starts.starting.add(ticket)
     read(environmentPath)
+    starts.gone.delete(ticket)
+    starts.checked.delete(ticket)
     let result: UnattendedStartOutcome
     try {
       result = await deps.start(environmentPath, ticket, settings)
@@ -321,7 +398,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     try {
       print = sessionPrint(await deps.sessionsOf(folder.environmentPath))
     } catch {
-      // Die Lesung scheitert dann ebenso und meldet es (`failed`).
+      // Die Lesung scheitert dann ebenso und meldet es (`failed`); die nächste gelungene Abfrage liest wieder.
+      folder.print = undefined
       return folder.follower.touch()
     }
     if (print === folder.print || folders.get(keyOf(environmentPath)) !== folder) return
@@ -344,13 +422,18 @@ export function createAutopilot(deps: AutopilotDependencies) {
       print: undefined,
       state: undefined,
       sent: '',
+      failing: false,
       follower: follow<Look | undefined>({
         read: () => look(environmentPath),
         same: () => false,
         publish: (found) => decide(environmentPath, found),
         collectMs: deps.collectMs ?? COLLECT_MS,
+        // Einmal ins Protokoll, bis eine Lesung gelingt; erst eine Meldung von Board, Worktrees oder eine
+        // geänderte Session liest wieder, nicht jede Meldung der Sessions (always-on-agents/12).
         failed: (error) => {
-          remember(environmentPath, undefined)
+          const folder = folders.get(keyOf(environmentPath))
+          if (folder?.failing) return
+          if (folder) folder.failing = true
           log.error(`Autopilot in ${environmentPath}`, error)
         }
       })
@@ -420,21 +503,16 @@ export function createAutopilot(deps: AutopilotDependencies) {
      * Autopilot aus oder angehalten ist oder alle Plätze belegt sind; zählt
      * nicht zu den Fehlstarts. Nach *Vorbereitung gescheitert* bereitet der
      * Start den Worktree noch einmal vor. Läuft ein Start des Tickets, gelang er
-     * gerade, oder arbeitet in seinem Worktree eine Session: der Grund
-     * (`retryRefusal`), kein zweiter Prozess daneben.
+     * gerade, arbeitet in seinem Worktree eine Session, ist ihr Status oder
+     * die Liste unbekannt (Q75) oder fehlt der Ordner seines Worktrees (Q77):
+     * der Grund (`retryRefusal`), kein zweiter Prozess daneben, kein zweiter Worktree.
      */
     async retry(environmentPath: AbsolutePath, ticket: string): Promise<RetryOutcome> {
-      const sessions = (await deps.sessionsOf(environmentPath)) ?? []
-      const location = ticketLocation(ticket)
-      const worktrees = deps.worktreesOf(environmentPath) ?? []
+      const sessions = await deps.sessionsOf(environmentPath)
+      const worktrees = deps.worktreesOf(environmentPath)
       // Nach dem Warten geprüft: Ein zweites „Erneut starten“ kann inzwischen gestartet sein.
       const { starting, settling } = startsOf(environmentPath)
-      const refused = retryRefusal(ticket, {
-        starting,
-        settling,
-        worktree: location && ticketWorktreeAmong(worktrees, location)?.path,
-        sessions
-      })
+      const refused = retryRefusal(ticket, { starting, settling, worktrees, sessions, platform: deps.platform })
       if (refused) return { reason: refused }
       const last = store.memory(environmentPath).failures.find((failed) => failed.ticket === ticket)
       const settings: AutopilotStartSettings = {

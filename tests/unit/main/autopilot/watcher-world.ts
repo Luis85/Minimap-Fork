@@ -80,6 +80,9 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
   const broken = { board: false, sessions: false }
   const log = { error: vi.fn() }
   const worktrees: WorktreeView[] = []
+  /** Worktrees, die Git schon kennt, die Worktrees aber noch nicht melden. */
+  const hidden: WorktreeView[] = []
+  const markAutomatic = vi.fn()
   const sessions: Session[] = []
   const pending: PendingStart[] = []
   const closers = new Map<number, () => void>()
@@ -113,6 +116,12 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
       if (broken.sessions) throw new Error('Sessions nicht lesbar')
       return known.sessions ? sessions : undefined
     },
+    // Wie ein frisches `git worktree list`: der Worktree des Tickets, wenn die Welt ihn kennt.
+    ticketWorktree: async (_environment, ticketPath) => {
+      const number = /(\d+)-t\.md$/.exec(ticketPath)?.[1]
+      return [...worktrees, ...hidden].find(({ owner }) => owner.kind === 'ticket' && owner.number === number)?.path
+    },
+    markAutomatic,
     publish: (_page, state) => published.push(state),
     whenClosed: (page, closed) => closers.set(page.id, closed),
     now: () => clock,
@@ -136,6 +145,8 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
     broken,
     log,
     worktrees,
+    hidden,
+    markAutomatic,
     sessions,
     pending,
     start,
@@ -175,7 +186,9 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
     ) {
       const at = pending.findIndex((one) => one.ticket === path(number))
       const [one] = pending.splice(at, 1)
+      // Ungelistet kennt Git den neuen Worktree schon, die Worktrees melden ihn noch nicht.
       if (listed) worktrees.push(worktreeOf(number))
+      else hidden.push(worktreeOf(number))
       one!.finish({
         reason,
         worktree: `/wt/f-${number}`,

@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import { sid } from '@tests/fakes/session-id'
+import { session } from '../../builders'
+import { ENV, path, settled, started, ticket, world, worktreeOf } from './watcher-world'
+
+/** Befunde der Review (always-on-agents/16): Plätze, Fehlstarts mit laufender Session, „Erneut starten“. */
+
+describe('Ein Start, der das Ticket in der Auslöserspalte lässt (Q76)', () => {
+  it('zählt als Fehlstart, und nach dem Ende der Session startet nichts von selbst', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    // Die Session läuft im Worktree, aber stage und sessions: stehen nicht im Ticket.
+    w.worktrees.push(worktreeOf('01'))
+    const own = session({ id: 's-01', status: 'running', location: 'background', worktree: '/wt/f-01' })
+    w.sessions.push(own)
+    w.pending.pop()!.finish({ reason: 'link-failed', sessionId: sid('s-01'), worktree: '/wt/f-01', launched: true })
+    await settled()
+    expect(w.published.at(-1)!.stuck).toEqual([
+      expect.objectContaining({ ticket: path('01'), failed: expect.objectContaining({ reason: 'link-failed' }) })
+    ])
+    own.status = 'ended'
+    w.tick(1_000)
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+    expect(w.published.at(-1)!.stuck).toEqual([expect.objectContaining({ ticket: path('01') })])
+    expect(w.published.at(-1)!.runs.at(-1)).toMatchObject({ result: 'start-failed', reason: 'link-failed' })
+  })
+})
+
+describe('Die Session nach launched belegt ihren Platz (Integration P1, Q43)', () => {
+  it('auch unter Windows, wenn Start und Git den Worktree verschieden schreiben', async () => {
+    const w = world(undefined, 'win32')
+    w.board.tickets = [ticket('01'), ticket('02')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.worktrees.push(worktreeOf('01'))
+    w.pending.pop()!.finish({ reason: 'start-failed', worktree: '\\wt\\f-01', launched: true })
+    await settled()
+    // Bis die Session auftaucht, hält er ihr den Platz frei.
+    expect(started(w.start)).toEqual([path('01')])
+    w.sessions.push(session({ id: 'gefunden', status: 'running', location: 'background', worktree: '/wt/f-01' }))
+    w.tick(1_000)
+    await w.listed()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+    expect(w.markAutomatic).toHaveBeenCalledWith(sid('gefunden'))
+    expect(w.published.at(-1)).toMatchObject({ running: 1 })
+  })
+
+  it('eine spätere eigene Session des Nutzers in diesem Worktree belegt keinen Platz (Q8)', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01', { stage: 'build' }), ticket('02')]
+    w.worktrees.push(worktreeOf('01'))
+    w.open()
+    await settled()
+    void w.autopilot.retry(ENV, path('01'))
+    await settled()
+    w.pending.pop()!.finish({ reason: 'start-failed', worktree: '/wt/f-01', launched: true })
+    await settled()
+    w.tick(10 * 60_000)
+    w.sessions.push(session({ id: 'eigene', status: 'running', location: 'background', worktree: '/wt/f-01' }))
+    w.configure({ on: true })
+    await settled()
+    expect(started(w.start)).toEqual([path('01'), path('02')])
+  })
+})
+
+describe('Gerade gestartet bis zur gelisteten Session (Integration P2-1)', () => {
+  it('schreibt den Lauf nicht als hängengeblieben, wenn das Board das Ticket vor der Session-Liste beansprucht sieht', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.worktrees.push(worktreeOf('01'))
+    // Eine ältere Session arbeitet im Worktree: Das Board sieht das Ticket beansprucht, die neue ist noch nicht gelistet.
+    w.sessions.push(session({ id: 'alt', status: 'running', location: 'background', worktree: '/wt/f-01' }))
+    w.board.tickets = [ticket('01', { stage: 'build', sessions: [sid('neu')] })]
+    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01' })
+    await settled()
+    w.tick(1_000)
+    w.refresh()
+    await settled()
+    expect(w.published.at(-1)!.runs.at(-1)).toMatchObject({ result: 'running' })
+    expect(w.published.at(-1)!.runs.at(-1)!.end).toBeUndefined()
+  })
+})
+
+describe('„Erneut starten“ bei unbekanntem Stand (Q75) und fehlendem Ordner (Q77)', () => {
+  it('lehnt ab, solange der Status der Sessions unbekannt ist', async () => {
+    const w = world()
+    w.known.sessions = false
+    w.board.tickets = [ticket('01')]
+    w.open()
+    expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'unknown' })
+    expect(w.start).not.toHaveBeenCalled()
+  })
+
+  it('lehnt ab, solange die Worktrees nicht gemeldet sind', async () => {
+    const w = world()
+    w.known.worktrees = false
+    w.open()
+    expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'unknown' })
+  })
+
+  it('lehnt mit „Worktree fehlt“ ab, wenn der Ordner des Worktrees fehlt', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01', { stage: 'build' })]
+    w.worktrees.push({ ...worktreeOf('01'), state: { kind: 'missing' } })
+    w.open()
+    expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'worktree-missing' })
+    expect(w.start).not.toHaveBeenCalled()
+  })
+})

@@ -143,19 +143,40 @@ describe('Nur bei echter Änderung der Sessions (Q47)', () => {
     expect(started(w.start)).toEqual([path('01')])
   })
 
-  it('liest nach einer Lesung ohne Ergebnis bei der nächsten Meldung wieder, auch ohne Änderung', async () => {
+  it('liest mit einem Problem des Boards nicht bei jeder Meldung der Sessions neu, erst beim nächsten Stand des Boards', async () => {
     const w = await running()
     w.broken.board = true
     w.refresh()
     await settled()
     const before = w.reads()
+    await w.listed()
+    await w.listed()
+    await settled()
+    expect(w.reads()).toBe(before)
     w.broken.board = false
-    await w.listed()
+    w.refresh()
     await settled()
     expect(w.reads()).toBe(before + 1)
+    expect(w.published.at(-1)).toMatchObject({ known: true })
+  })
+
+  it('nennt eine scheiternde Lesung einmal im Protokoll, bis eine gelingt', async () => {
+    const w = await running()
+    w.broken.sessions = true
     await w.listed()
     await settled()
-    expect(w.reads()).toBe(before + 1)
+    await w.listed()
+    await settled()
+    w.refresh()
+    await settled()
+    expect(w.log.error).toHaveBeenCalledTimes(1)
+    w.broken.sessions = false
+    await w.listed()
+    await settled()
+    w.broken.sessions = true
+    await w.listed()
+    await settled()
+    expect(w.log.error).toHaveBeenCalledTimes(2)
   })
 
   it('meldet eine scheiternde Abfrage der Sessions wie eine scheiternde Lesung', async () => {

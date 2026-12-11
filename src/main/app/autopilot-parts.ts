@@ -25,8 +25,8 @@ interface AutopilotParts {
   files: EnvironmentFiles
   start: UnattendedStart
   board: Pick<Board, 'read' | 'watch'>
-  worktrees: Pick<Worktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged'>
-  sessions: Pick<Sessions, 'environmentSessions' | 'statusKnown' | 'onListed'>
+  worktrees: Pick<Worktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
+  sessions: Pick<Sessions, 'environmentSessions' | 'statusKnown' | 'onListed' | 'markAutomatic'>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
 }
@@ -54,6 +54,8 @@ export function autopilotOf({
       worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined,
     sessionsOf: async (environmentPath) =>
       sessions.statusKnown() ? sessions.environmentSessions(environmentPath) : undefined,
+    ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
+    markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
     publish: (page, state) => publish(page, contract.changed, state),
     whenClosed: (page, closed) => void scopeOf(page).own({ dispose: closed }),
     now: Date.now,

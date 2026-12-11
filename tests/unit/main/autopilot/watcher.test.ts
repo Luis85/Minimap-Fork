@@ -142,6 +142,7 @@ describe('Gleichzeitigkeit (Q8)', () => {
     await settled()
     expect(w.pending[0]!.settings).toEqual({
       templates: { 'auto-ticket': 'x' },
+      trigger: 'ready',
       model: 'opus',
       effort: 'high',
       permissionMode: 'plan'
@@ -381,15 +382,34 @@ describe('Fehlstart, bevor Git den neuen Worktree meldet', () => {
     w.refresh()
     await settled()
     expect(started(w.start)).toEqual([path('01')])
-    // Erst gemeldet, dann aufgeräumt (Q37): wieder abholbar.
+    // Erst gemeldet, dann aufgeräumt (Q37): Git bestätigt es frisch, wieder abholbar.
     w.worktrees.push(worktreeOf('01'))
     w.refresh()
     await settled()
     w.tick(1_000)
     w.worktrees.length = 0
+    w.hidden.length = 0
     w.refresh()
     await settled()
     expect(started(w.start)).toEqual([path('01'), path('01')])
+  })
+
+  it('startet es nicht still neu, wenn die Worktrees ihn länger als die Frist nicht melden, Git ihn aber kennt (Q13)', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.fail('01', 'prepare-failed', { listed: false })
+    await settled()
+    w.tick(SETTLE_MS * 3)
+    w.refresh()
+    await settled()
+    w.tick(SETTLE_MS * 3)
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+    expect(w.autopilot.stateOf(ENV).stuck).toEqual([expect.objectContaining({ ticket: path('01') })])
   })
 })
 

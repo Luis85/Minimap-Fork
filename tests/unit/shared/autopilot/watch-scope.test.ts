@@ -125,7 +125,7 @@ describe('Gescheiterter Start, dessen Feature nicht ausgewählt ist (Q57)', () =
   })
 
   it('vergisst ihn wie in der Auswahl, sobald sein Worktree aufgeräumt ist (Q37)', () => {
-    expect(keptFailures([withWorktree], queueOf([ticket('01')]), since)).toEqual([])
+    expect(keptFailures([withWorktree], queueOf([ticket('01')]), { ...since, gone: [path('01')] })).toEqual([])
   })
 
   it('vergisst ihn wie in der Auswahl, sobald am Ticket eine Session lebt', () => {
@@ -150,5 +150,29 @@ describe('Gescheiterter Start, dessen Feature nicht ausgewählt ist (Q57)', () =
     const queue = queueOf([ticket('01')], { worktrees: [worktreeOf('01')], sunset: true })
     expect(keptFailures([withWorktree], queue, since)).toEqual([])
     expect(watchState(facts(queue, [withWorktree])).stuck).toEqual([])
+  })
+})
+
+describe('Gescheitert und blockiert (Q61)', () => {
+  const blockedTicket = ticket('01', { blockedBy: ['09'] })
+  const withWorktree = failed('01', { worktree: '/wt/f-01' })
+
+  it('steht unter „Blockiert“, nicht unter „Hängengeblieben“, auch außerhalb der Auswahl', () => {
+    const queue = queueOf([blockedTicket], { worktrees: [worktreeOf('01')] })
+    const state = watchState(facts(queue, [withWorktree]))
+    expect(state.held).toEqual([{ ticket: path('01'), reason: 'blocked' }])
+    expect(state.stuck).toEqual([])
+  })
+
+  it('in der Auswahl ebenso', () => {
+    const queue = queueOf([blockedTicket], { worktrees: [worktreeOf('01')], scope: { kind: 'all' } })
+    const state = watchState(facts(queue, [withWorktree]))
+    expect(state.held).toEqual([{ ticket: path('01'), reason: 'blocked' }])
+    expect(state.stuck).toEqual([])
+  })
+
+  it('ohne Fehlstart zeigt der Dialog ein blockiertes Ticket außerhalb der Auswahl nicht', () => {
+    const queue = queueOf([blockedTicket], { worktrees: [worktreeOf('01')] })
+    expect(watchState(facts(queue, [])).held).toEqual([])
   })
 })

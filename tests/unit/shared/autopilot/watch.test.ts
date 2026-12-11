@@ -5,17 +5,15 @@ import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-st
 import {
   afterStart,
   keptFailures,
-  occupiedSlots,
-  occupyingSessions,
   PAUSE_AFTER_FAILURES,
   readAutopilotMemory,
   resumed,
   retryRefusal,
-  runningAutomatic,
   stillSettling,
   stillWaiting,
   ticketsToStart,
   unknownState,
+  unlistedWorktrees,
   watchState,
   type AutopilotMemory,
   type FailedStart,
@@ -115,31 +113,16 @@ describe('Gleichzeitigkeit (Q8)', () => {
     expect(ticketsToStart(facts(three, { config: { ...on, concurrency: 2 }, running: running('a', 'b') }))).toEqual([])
   })
 
-  it('zählt laufende Starts und gerade gestartete Sessions als belegt', () => {
+  it('zählt laufende Starts, gerade gestartete Sessions und freigehaltene Plätze als belegt', () => {
     const settling: SettlingStart[] = [{ ticket: path('09'), sessionId: sid('neu'), until: 1_000 }]
     const busy = facts(three, { config: { ...on, concurrency: 3 }, starting: new Set([path('08')]), settling })
-    expect(occupiedSlots(busy)).toBe(2)
     expect(ticketsToStart(busy)).toEqual([path('01')])
-  })
-
-  it('zählt eine gerade gestartete Session nur einmal, sobald sie läuft', () => {
-    const settling: SettlingStart[] = [{ ticket: path('09'), sessionId: sid('neu'), until: 1_000 }]
-    expect(occupiedSlots({ starting: new Set(), settling, running: running('neu') })).toBe(1)
+    expect(ticketsToStart({ ...busy, reserved: 1 })).toEqual([])
   })
 
   it('hält nie mehr als 4 Plätze, auch bei einer größeren Zahl', () => {
     const many = queueOf(['01', '02', '03', '04', '05', '06'].map((number) => ticket(number)))
     expect(ticketsToStart(facts(many, { config: { ...on, concurrency: 9 } }))).toHaveLength(4)
-  })
-
-  it('belegt nur Sessions des Autopiloten mit Status läuft', () => {
-    const sessions = [
-      session({ id: 'läuft', status: 'running', automatic: true }),
-      session({ id: 'braucht', status: 'needs-you', automatic: true }),
-      session({ id: 'frei', status: 'free', automatic: true }),
-      session({ id: 'von-hand', status: 'running' })
-    ]
-    expect(runningAutomatic(sessions)).toEqual(running('läuft'))
   })
 })
 
@@ -204,13 +187,21 @@ describe('Gerade gestartet', () => {
     expect(stillSettling(settling, stuck, 500)).toEqual(settling)
   })
 
-  it('endet, sobald das Ticket mit lebender Session beansprucht erscheint', () => {
+  it('endet, sobald das Ticket mit lebender Session beansprucht erscheint und die Session gelistet ist', () => {
+    const neu = session({ id: 'neu', status: 'running', location: 'background', worktree: '/wt/f-01' })
     const claimed = queueOf([ticket('01', { stage: 'build', sessions: ['neu'] })], {
       worktrees: [worktreeOf('01')],
-      sessions: [session({ id: 'neu', status: 'running', location: 'background', worktree: '/wt/f-01' })]
+      sessions: [neu]
     })
     expect(claimed.claimed).toHaveLength(1)
-    expect(stillSettling(settling, claimed, 500)).toEqual([])
+    expect(stillSettling(settling, claimed, 500, [neu])).toEqual([])
+  })
+
+  it('bleibt, solange die Liste die Session nicht nennt, auch wenn das Board das Ticket schon beansprucht sieht', () => {
+    const other = session({ id: 'andere', status: 'running', location: 'background', worktree: '/wt/f-01' })
+    const claimed = queueOf([ticket('01', { stage: 'build' })], { worktrees: [worktreeOf('01')], sessions: [other] })
+    expect(claimed.claimed).toHaveLength(1)
+    expect(stillSettling(settling, claimed, 500, [other])).toEqual(settling)
   })
 
   it('endet spätestens nach seiner Frist', () => {
@@ -225,8 +216,16 @@ describe('Gerade gestartet', () => {
   })
 })
 
-describe('Erneut starten nur ohne laufende Arbeit (Q36)', () => {
-  const base = { starting: new Set<string>(), settling: [] as SettlingStart[], worktree: '/wt/f-01', sessions: [] }
+describe('Erneut starten nur ohne laufende Arbeit (Q36, Q55, Q75, Q77)', () => {
+  const base = {
+    starting: new Set<string>(),
+    settling: [] as SettlingStart[],
+    worktrees: [worktreeOf('01')],
+    sessions: [] as Session[],
+    platform: 'posix' as const
+  }
+  const inside = (status: Session['status'], worktree = '/wt/f-01') =>
+    session({ id: 's1', status, location: 'background', worktree })
 
   it('lehnt ab, solange der Start läuft oder gerade gelang', () => {
     expect(retryRefusal(path('01'), { ...base, starting: new Set([path('01')]) })).toBe('starting')
@@ -235,37 +234,32 @@ describe('Erneut starten nur ohne laufende Arbeit (Q36)', () => {
   })
 
   it('lehnt ab, solange im Worktree eine Session arbeitet; neben einer freien startet es', () => {
-    const at = (status: Session['status']) =>
-      retryRefusal(path('01'), {
-        ...base,
-        sessions: [session({ id: 's1', status, location: 'background', worktree: '/wt/f-01' })]
-      })
+    const at = (status: Session['status']) => retryRefusal(path('01'), { ...base, sessions: [inside(status)] })
     expect(at('running')).toBe('working')
     expect(at('needs-you')).toBe('working')
     expect(at('free')).toBeUndefined()
     expect(at('ended')).toBeUndefined()
   })
-})
 
-describe('Plätze für Sessions ohne Kennzeichen (launched)', () => {
-  const runningIn = (id: string, worktree: string, automatic = false) =>
-    session({ id, status: 'running', location: 'background', worktree, ...(automatic && { automatic: true as const }) })
-
-  it('belegt eine laufende Session im Worktree eines Fehlstarts oder eines Laufs mit launched', () => {
-    const sessions = [runningIn('a', '/wt/f-01'), runningIn('b', '/wt/f-02'), runningIn('c', '/wt/f-03')]
-    const failures = [failed('01', { worktree: '/wt/f-01', launched: true })]
-    const runs = [{ ticket: path('02'), worktree: '/wt/f-02', launched: true as const }]
-    expect(occupyingSessions(sessions, { failures, runs })).toEqual(running('a', 'b'))
+  it('lehnt ab, solange Session-Liste, Worktrees oder der Status einer Session im Worktree unbekannt sind (Q75)', () => {
+    expect(retryRefusal(path('01'), { ...base, sessions: undefined })).toBe('unknown')
+    expect(retryRefusal(path('01'), { ...base, worktrees: undefined })).toBe('unknown')
+    expect(retryRefusal(path('01'), { ...base, sessions: [inside(undefined)] })).toBe('unknown')
   })
 
-  it('zählt einen Lauf mit launched nicht mehr, wenn ein neuerer Lauf des Tickets folgt; jede Session einmal', () => {
-    const sessions = [runningIn('a', '/wt/f-01', true), runningIn('b', '/wt/f-02')]
-    const runs = [
-      { ticket: path('02'), worktree: '/wt/f-02', launched: true as const },
-      { ticket: path('02'), worktree: '/wt/f-02' }
-    ]
-    const failures = [failed('01', { worktree: '/wt/f-01', launched: true })]
-    expect(occupyingSessions(sessions, { failures, runs })).toEqual(running('a'))
+  it('lehnt ab, wenn der Ordner des Worktrees fehlt, statt einen zweiten anzulegen (Q77)', () => {
+    const missing = { ...worktreeOf('01'), state: { kind: 'missing' as const } }
+    expect(retryRefusal(path('01'), { ...base, worktrees: [missing] })).toBe('worktree-missing')
+  })
+
+  it('erkennt die Session im Worktree auch, wenn Git und Session den Pfad verschieden schreiben (Windows)', () => {
+    const git = { ...worktreeOf('01'), path: 'C:/wt/f-01' }
+    const sessions = [inside('running', 'c:\\wt\\F-01')]
+    expect(retryRefusal(path('01'), { ...base, worktrees: [git], sessions, platform: 'win32' })).toBe('working')
+  })
+
+  it('startet ohne Worktree des Tickets', () => {
+    expect(retryRefusal(path('01'), { ...base, worktrees: [] })).toBeUndefined()
   })
 })
 
@@ -365,8 +359,25 @@ describe('Gescheiterte Starts vergessen', () => {
     expect(keptFailures([failed('01', { worktree: '/wt/f-01' })], queue, since)).toHaveLength(1)
   })
 
-  it('vergisst ihn, sobald sein Worktree aufgeräumt ist und das Ticket wieder abholbar wäre (Q37)', () => {
-    expect(keptFailures([failed('01', { worktree: '/wt/f-01' })], queueOf([ticket('01')]), since)).toEqual([])
+  it('vergisst ihn, sobald Git bestätigt, dass sein Worktree aufgeräumt ist, und das Ticket wieder abholbar wäre (Q37)', () => {
+    const failures = [failed('01', { worktree: '/wt/f-01' })]
+    expect(unlistedWorktrees(failures, queueOf([ticket('01')]))).toEqual([path('01')])
+    expect(keptFailures(failures, queueOf([ticket('01')]), { ...since, gone: [path('01')] })).toEqual([])
+  })
+
+  it('behält ihn, solange Git das nicht bestätigt: Die Worktrees melden ihn vielleicht nur noch nicht', () => {
+    expect(keptFailures([failed('01', { worktree: '/wt/f-01' })], queueOf([ticket('01')]), since)).toHaveLength(1)
+  })
+
+  it('behält einen Fehlstart, dessen eigene Session in der Auslöserspalte lebt (launched, link-failed, Q76)', () => {
+    const queue = queueOf([ticket('01')], {
+      worktrees: [worktreeOf('01')],
+      sessions: [session({ id: 's', status: 'running', location: 'background', worktree: '/wt/f-01' })]
+    })
+    expect(queue.held).toEqual([expect.objectContaining({ reason: 'live' })])
+    const own = failed('01', { reason: 'link-failed', worktree: '/wt/f-01', launched: true, sessionId: sid('s') })
+    expect(keptFailures([own], queue, since)).toEqual([own])
+    expect(keptFailures([failed('01', { worktree: '/wt/f-01' })], queue, since)).toEqual([])
   })
 
   it('behält ihn, solange die Worktrees den neuen Worktree noch nicht melden', () => {
