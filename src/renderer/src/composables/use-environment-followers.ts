@@ -2,6 +2,7 @@ import type { WindowCommandId } from '../../../shared/app-menu-commands'
 import type { Handlers } from '../../../shared/commands'
 import { onWindowNotice } from '../frame/window-notices'
 import { followCommands } from '../menus/window-commands'
+import { useAutopilotStore } from '../stores/autopilot'
 import { useDeletingStore } from '../stores/deleting'
 import { useDialogsStore } from '../stores/dialogs'
 import { useEditingStore } from '../stores/editing'
@@ -55,6 +56,8 @@ function laterFollowers() {
     // Die Worktrees der Umgebung: Erst mit ihnen gehören Sessions neben dem Ordner dazu (worktree-management/08).
     useWorktreesStore(),
     useSessionsStore(),
+    // Der Stand des Autopiloten für Knopf und Dialog (always-on-agents/08).
+    useAutopilotStore(),
     useExplorerStore(),
     useLayoutMemoryStore(),
     useSidebarStore()
