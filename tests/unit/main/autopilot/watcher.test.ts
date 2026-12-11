@@ -222,14 +222,33 @@ describe('Anhalten nach 3 Fehlstarts (Q14)', () => {
     await settled()
     w.fail('01')
     await settled()
+    // Spätere Lesungen: Der Fehlstart ist älter als das, was die Warteschlange sieht.
+    w.tick(10)
     w.configure({ on: true, scope: { kind: 'picked', features: ['g'], epics: [] } })
     await settled()
     const stuck = (): unknown => w.published.at(-1)!.stuck.map(({ ticket: one, failed }) => [one, failed?.reason])
     expect(stuck()).toEqual([[path('01'), 'start-failed']])
+    w.tick(10)
     w.configure({ on: true })
     await settled()
     expect(started(w.start)).toEqual([path('01')])
     expect(stuck()).toEqual([[path('01'), 'start-failed']])
+  })
+
+  it('„Erneut starten“ startet einen Fehlstart auch außerhalb der Auswahl (Q57)', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.fail('01')
+    await settled()
+    w.tick(10)
+    w.configure({ on: true, scope: { kind: 'picked', features: ['g'], epics: [] } })
+    await settled()
+    void w.autopilot.retry(ENV, path('01'))
+    await settled()
+    expect(started(w.start)).toEqual([path('01'), path('01')])
   })
 
   it('„Fortsetzen“ hebt das Anhalten auf, und er holt das nächste Ticket', async () => {
