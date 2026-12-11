@@ -214,6 +214,24 @@ describe('Anhalten nach 3 Fehlstarts (Q14)', () => {
     expect(started(w.start)).toEqual([path('01')])
   })
 
+  it('merkt sich einen Fehlstart auch außerhalb der Auswahl und startet ihn nach erneuter Auswahl nicht (Q57)', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.fail('01')
+    await settled()
+    w.configure({ on: true, scope: { kind: 'picked', features: ['g'], epics: [] } })
+    await settled()
+    const stuck = (): unknown => w.published.at(-1)!.stuck.map(({ ticket: one, failed }) => [one, failed?.reason])
+    expect(stuck()).toEqual([[path('01'), 'start-failed']])
+    w.configure({ on: true })
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+    expect(stuck()).toEqual([[path('01'), 'start-failed']])
+  })
+
   it('„Fortsetzen“ hebt das Anhalten auf, und er holt das nächste Ticket', async () => {
     const w = await threeFailures()
     w.autopilot.resume(ENV)

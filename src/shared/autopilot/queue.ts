@@ -86,6 +86,9 @@ interface WorktreeTicket {
   worktree: string
 }
 
+/** Ein Ticket aus `unpicked`: abholbar wie `PickableTicket` oder, mit `reason`, zurückgehalten. */
+type UnpickedTicket = PickableTicket & { reason?: HoldReason }
+
 /**
  * Die Warteschlange, jede Liste in der Reihenfolge von Q9. Jedes Ticket steht
  * in höchstens einer Liste; eingestellte Features fehlen ganz. Der
@@ -94,6 +97,8 @@ interface WorktreeTicket {
  * `claimed` und `stuck` die aller Features.
  * - `pickable`: holt der Wächter, vorn zuerst.
  * - `held`: in der Auslöserspalte, aber nicht abholbar, mit Grund.
+ * - `unpicked`: in der Auslöserspalte, das Feature nicht ausgewählt. Holt der
+ *   Wächter nie; nur damit ein gescheiterter Start gemerkt bleibt (Q57).
  * - `stuck` (*hängengeblieben*, Q13): mit Worktree, ohne arbeitende Session
  *   (`isWorkingSession`: eine freie wartet nur, etwa nach rotem Check, Q7),
  *   außerhalb von Auslöser- und Prüfspalte, offen. Startet der Wächter nie selbst.
@@ -103,6 +108,7 @@ export interface AutopilotQueue {
   trigger: TriggerColumn
   pickable: PickableTicket[]
   held: HeldTicket[]
+  unpicked: UnpickedTicket[]
   claimed: WorktreeTicket[]
   stuck: WorktreeTicket[]
 }
@@ -215,7 +221,7 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
   const features = new Map(input.features.map((feature) => [feature.id, feature]))
   const find = sessionLookup(input.sessions)
 
-  const queue: AutopilotQueue = { trigger, pickable: [], held: [], claimed: [], stuck: [] }
+  const queue: AutopilotQueue = { trigger, pickable: [], held: [], unpicked: [], claimed: [], stuck: [] }
   const tickets = input.tickets
     .filter((ticket) => !features.get(ticket.feature)?.sunset)
     .sort(byQueueOrder(epicRank(input.features, workflow)))
@@ -227,14 +233,19 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
 }
 
 /**
- * Trägt ein Ticket in seine Liste ein; aus der Auslöserspalte nur, wenn sein
- * Feature ausgewählt ist (`picked`, Q51). Ein fehlender Worktree steht immer
- * da: Der Dialog zeigt ihn unter „Hängengeblieben“.
+ * Trägt ein Ticket in seine Liste ein; aus der Auslöserspalte nach `pickable`
+ * oder `held` nur, wenn sein Feature ausgewählt ist (`picked`, Q51), sonst
+ * nach `unpicked` (Q57). Ein fehlender Worktree steht immer unter `held`: Der
+ * Dialog zeigt ihn unter „Hängengeblieben“.
  */
 function place(queue: AutopilotQueue, ticket: Ticket, state: NonNullable<TicketState>, picked: boolean): void {
-  if (state.kind === 'pickable') {
-    if (picked) queue.pickable.push(state.worktree ? { ticket, worktree: state.worktree } : { ticket })
-  } else if (state.kind === 'held') {
-    if (picked || state.reason === 'worktree-missing') queue.held.push({ ticket, reason: state.reason })
-  } else queue[state.kind].push({ ticket, worktree: state.worktree })
+  if (state.kind === 'claimed' || state.kind === 'stuck') queue[state.kind].push({ ticket, worktree: state.worktree })
+  else if (state.kind === 'held' && (picked || state.reason === 'worktree-missing'))
+    queue.held.push({ ticket, reason: state.reason })
+  else if (!picked)
+    queue.unpicked.push(state.kind === 'held' ? { ticket, reason: state.reason } : pickableOf(ticket, state.worktree))
+  else if (state.kind === 'pickable') queue.pickable.push(pickableOf(ticket, state.worktree))
 }
+
+const pickableOf = (ticket: Ticket, worktree: string | undefined): PickableTicket =>
+  worktree ? { ticket, worktree } : { ticket }

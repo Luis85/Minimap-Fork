@@ -206,13 +206,24 @@ export function ticketsToStart(facts: WatchFacts): string[] {
     .slice(0, free)
 }
 
-/** Ob die Warteschlange das Ticket mit lebender Session sieht: beansprucht oder zurückgehalten wegen `live`. */
+/**
+ * Ob die Warteschlange das Ticket mit lebender Session sieht: beansprucht oder
+ * zurückgehalten wegen `live`, auch außerhalb der Auswahl (Q57).
+ */
 function isLive(queue: AutopilotQueue, ticket: string): boolean {
   return (
     queue.claimed.some((entry) => entry.ticket.path === ticket) ||
-    queue.held.some((entry) => entry.ticket.path === ticket && entry.reason === 'live')
+    [queue.held, queue.unpicked].some((list) =>
+      list.some((entry) => entry.ticket.path === ticket && entry.reason === 'live')
+    )
   )
 }
+
+/** Die abholbaren Tickets, ausgewählt oder nicht (Q57): `pickable` und `unpicked` ohne Grund. */
+const pickableAnyScope = (queue: AutopilotQueue) => [
+  ...queue.pickable,
+  ...queue.unpicked.filter(({ reason }) => reason === undefined)
+]
 
 /**
  * Die gelungenen Starts, die noch nicht als beansprucht erscheinen und nicht
@@ -237,8 +248,9 @@ export function stillSettling(
  * Die gescheiterten Starts, die noch gelten. Einer fällt weg, wenn an seinem
  * Ticket eine Session lebt (auch nach `launched`), wenn sein Worktree
  * aufgeräumt ist und das Ticket ohne Worktree abholbar wäre (Q37), oder wenn
- * das Ticket in keiner Liste mehr steht (geschlossen, gelöscht, in der Auslöserspalte außerhalb des
- * Geltungsbereichs). `seenSince`: Starts, die nach dem Lesen der Warteschlange
+ * das Ticket in keiner Liste mehr steht (geschlossen, gelöscht, eingestellt).
+ * Ein Feature außerhalb der Auswahl ändert daran nichts (`unpicked`, Q57):
+ * Nach erneuter Auswahl startet der Wächter es nicht still neu. `seenSince`: Starts, die nach dem Lesen der Warteschlange
  * scheiterten, sieht sie noch nicht; sie bleiben. `unreadable`: Tickets, die
  * sich gerade nicht lesen ließen; ihre bleiben auch.
  */
@@ -252,14 +264,15 @@ export function keptFailures(
   }: { seenSince: number; unreadable?: readonly string[]; waiting?: readonly WaitingWorktree[] }
 ): FailedStart[] {
   const listed = (ticket: string): boolean =>
-    [queue.pickable, queue.held, queue.claimed, queue.stuck].some((list) =>
+    [queue.pickable, queue.held, queue.unpicked, queue.claimed, queue.stuck].some((list) =>
       list.some((entry) => entry.ticket.path === ticket)
     )
+  const pickables = pickableAnyScope(queue)
   return failures.filter((failed) => {
     if (failed.at >= seenSince || unreadable.includes(failed.ticket)) return true
     if (waiting.some(({ ticket }) => ticket === failed.ticket)) return true
     if (isLive(queue, failed.ticket) || !listed(failed.ticket)) return false
-    const pickable = queue.pickable.find((entry) => entry.ticket.path === failed.ticket)
+    const pickable = pickables.find((entry) => entry.ticket.path === failed.ticket)
     return !(failed.worktree !== undefined && pickable && pickable.worktree === undefined)
   })
 }
@@ -278,7 +291,7 @@ export interface WaitingWorktree {
 /** Ob die Warteschlange das Ticket mit Worktree sieht. */
 function withWorktree(queue: AutopilotQueue, ticket: string): boolean {
   return (
-    queue.pickable.some((entry) => entry.ticket.path === ticket && entry.worktree !== undefined) ||
+    pickableAnyScope(queue).some((entry) => entry.ticket.path === ticket && entry.worktree !== undefined) ||
     [queue.claimed, queue.stuck].some((list) => list.some((entry) => entry.ticket.path === ticket))
   )
 }
@@ -438,7 +451,8 @@ export function watchState(facts: WatchFacts): AutopilotState {
         const failed = failedOf(ticket.path)
         return { ticket: ticket.path, worktree, ...(failed && { failed }) }
       }),
-    ...queue.pickable.flatMap(({ ticket, worktree }) => {
+    // Ein Fehlstart steht hier auch, wenn sein Feature nicht ausgewählt ist (Q57).
+    ...pickableAnyScope(queue).flatMap(({ ticket, worktree }) => {
       const failed = failedOf(ticket.path)
       if (!failed || busy.has(ticket.path)) return []
       return [{ ticket: ticket.path, ...(worktree !== undefined && { worktree }), failed }]
