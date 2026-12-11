@@ -113,6 +113,16 @@ interface Folder {
   cancelWake?: (() => void) | undefined
 }
 
+/** Die Starts eines Ordners, auch ohne Fenster. */
+interface FolderStarts {
+  /** Laufende Starts; nie zwei eines Tickets. */
+  readonly starting: Set<string>
+  /** Gelungene Starts, bis die Warteschlange sie als beansprucht sieht. */
+  settling: SettlingStart[]
+  /** Fehlstarts mit Worktree, bis die Worktrees ihn melden (`WaitingWorktree`). */
+  waiting: WaitingWorktree[]
+}
+
 /** Die Wächter aller Ordner, einmal im Zusammenbau angelegt. */
 export function createAutopilot(deps: AutopilotDependencies) {
   const { store, log, now } = deps
@@ -120,21 +130,17 @@ export function createAutopilot(deps: AutopilotDependencies) {
   /** Alle Maps je Ordner unter `folderKey`: Fenster und Sessions schreiben denselben Ordner verschieden. */
   const keyOf = (environmentPath: string): string => folderKey(environmentPath, deps.platform)
   const folders = new Map<string, Folder>()
-  /** Laufende Starts je Ordner; nie zwei eines Tickets. Gilt über das Fenster hinaus. */
-  const startingByFolder = new Map<string, Set<string>>()
-  /** Gelungene Starts je Ordner, bis die Warteschlange sie als beansprucht sieht. */
-  const settlingByFolder = new Map<string, SettlingStart[]>()
-  /** Fehlstarts mit Worktree je Ordner, bis die Worktrees ihn melden (`WaitingWorktree`). */
-  const waitingByFolder = new Map<string, WaitingWorktree[]>()
+  /** Die Starts je Ordner; gilt über das Fenster hinaus. */
+  const startsByFolder = new Map<string, FolderStarts>()
 
-  function startingOf(environmentPath: AbsolutePath): Set<string> {
+  function startsOf(environmentPath: AbsolutePath): FolderStarts {
     const key = keyOf(environmentPath)
-    let starting = startingByFolder.get(key)
-    if (!starting) {
-      starting = new Set()
-      startingByFolder.set(key, starting)
+    let starts = startsByFolder.get(key)
+    if (!starts) {
+      starts = { starting: new Set(), settling: [], waiting: [] }
+      startsByFolder.set(key, starts)
     }
-    return starting
+    return starts
   }
 
   /**
@@ -186,7 +192,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
   function decide(environmentPath: AbsolutePath, found: Look | undefined): void {
     const config = store.config(environmentPath)
     let memory = store.memory(environmentPath)
-    const starting = startingOf(environmentPath)
+    const starts = startsOf(environmentPath)
+    const { starting } = starts
     if (!found) return show(environmentPath, unknownState(config, memory, starting))
     const { workflow, snapshot, worktrees, sessions, seenSince } = found
     const queue = autopilotQueue({
@@ -197,11 +204,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
       worktrees,
       sessions
     })
-    const key = keyOf(environmentPath)
-    const settling = stillSettling(settlingByFolder.get(key) ?? [], queue, now(), sessions)
-    settlingByFolder.set(key, settling)
-    const waiting = stillWaiting(waitingByFolder.get(key) ?? [], queue, now())
-    waitingByFolder.set(key, waiting)
+    const settling = stillSettling(starts.settling, queue, now(), sessions)
+    starts.settling = settling
+    const waiting = stillWaiting(starts.waiting, queue, now())
+    starts.waiting = waiting
     wake(environmentPath, [...settling, ...waiting])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
@@ -236,8 +242,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     ticket: string,
     { manual, settings }: { manual: boolean; settings: AutopilotStartSettings }
   ): Promise<UnattendedStartResult> {
-    const starting = startingOf(environmentPath)
-    starting.add(ticket)
+    const starts = startsOf(environmentPath)
+    starts.starting.add(ticket)
     touch(environmentPath)
     let result: UnattendedStartResult
     try {
@@ -246,20 +252,16 @@ export function createAutopilot(deps: AutopilotDependencies) {
       log.error(`Autopilot startet ${ticket}`, error)
       result = { reason: 'start-failed', output: keptOutput(error instanceof Error ? error.message : String(error)) }
     } finally {
-      starting.delete(ticket)
+      starts.starting.delete(ticket)
     }
     const at = now()
     store.saveMemory(environmentPath, afterStart(store.memory(environmentPath), ticket, result, { now: at, manual }))
     deps.runs.update(environmentPath, (runs) => startedRun(runs, ticket, result, { now: at, manual }))
-    const key = keyOf(environmentPath)
     if ('sessionId' in result) {
-      settlingByFolder.set(key, [
-        ...(settlingByFolder.get(key) ?? []),
-        { ticket, sessionId: result.sessionId, until: at + SETTLE_MS }
-      ])
+      starts.settling = [...starts.settling, { ticket, sessionId: result.sessionId, until: at + SETTLE_MS }]
     } else if (result.worktree !== undefined || result.reason === 'no-window') {
       // Bis Git den Worktree meldet; ohne Fenster eine Weile kein neuer Versuch (der Wächter endet ohnehin).
-      waitingByFolder.set(key, [...(waitingByFolder.get(key) ?? []), { ticket, until: at + SETTLE_MS }])
+      starts.waiting = [...starts.waiting, { ticket, until: at + SETTLE_MS }]
     }
     touch(environmentPath)
     return result
@@ -320,7 +322,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
         unknownState(
           store.config(environmentPath),
           store.memory(environmentPath),
-          startingByFolder.get(keyOf(environmentPath)) ?? new Set()
+          startsByFolder.get(keyOf(environmentPath))?.starting ?? new Set()
         )
       ),
     configOf: (environmentPath: AbsolutePath): AutopilotConfig => store.config(environmentPath),
@@ -347,9 +349,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
       const location = ticketLocation(ticket)
       const worktrees = deps.worktreesOf(environmentPath) ?? []
       // Nach dem Warten geprüft: Ein zweites „Erneut starten“ kann inzwischen gestartet sein.
+      const { starting, settling } = startsOf(environmentPath)
       const refused = retryRefusal(ticket, {
-        starting: startingOf(environmentPath),
-        settling: settlingByFolder.get(keyOf(environmentPath)) ?? [],
+        starting,
+        settling,
         worktree: location && ticketWorktreeAmong(worktrees, location)?.path,
         sessions
       })

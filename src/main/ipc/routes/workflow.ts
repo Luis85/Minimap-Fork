@@ -10,7 +10,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppFiles } from '../../host'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ShellHost } from '../../ports/host-shell'
-import type { RootProblem, WorkflowConfigState } from '../../../shared/workflow/model'
+import type { RootProblem } from '../../../shared/workflow/model'
 import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
   saveWorkflowConfig,
@@ -42,6 +42,7 @@ import {
   publishConfig,
   publishLinks,
   publishTemplates,
+  workflowConfig,
   workflowState,
   copyOfTicket
 } from '../../workflow'
@@ -81,7 +82,7 @@ async function seedSet(
   parts: WorkflowParts,
   environmentPath: AbsolutePath
 ): Promise<ReturnType<typeof builtinTemplates>> {
-  return builtinTemplates(processLanguage(), await configOf(parts, environmentPath))
+  return builtinTemplates(processLanguage(), await workflowConfig(parts, environmentPath))
 }
 
 /**
@@ -100,12 +101,9 @@ const boardWriteOf = async (parts: WorkflowParts, environmentPath: AbsolutePath)
   state: parts.board.state,
   files: parts.files,
   environmentPath,
-  config: await configOf(parts, environmentPath),
+  config: await workflowConfig(parts, environmentPath),
   language: processLanguage()
 })
-
-const configOf = async (parts: WorkflowParts, environmentPath: AbsolutePath): Promise<WorkflowConfigState['config']> =>
-  (await workflowState(parts, environmentPath)).config
 
 /**
  * Was am Ordner der Tickets nicht geht, wenn man ihn speichern will. Ein unbrauchbarer Pfad fällt beim
@@ -130,7 +128,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     show: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment)
-        parts.board.watch.showWorkflow(environment.path, (await configOf(parts, environment.path)).root, sender)
+        parts.board.watch.showWorkflow(environment.path, (await workflowConfig(parts, environment.path)).root, sender)
     },
     config: (_input, sender) => workflowState(parts, environmentPathOf(sender)),
     checkRoot: async (root, sender) => {

@@ -55,6 +55,12 @@ export const workflowState = (
   environmentPath: AbsolutePath
 ): Promise<WorkflowConfigState> => workflowConfigState(parts.appData, parts.files, environmentPath, processLanguage())
 
+/** Nur die Konfiguration der Umgebung, ohne ihre Herkunft. */
+export const workflowConfig = async (
+  parts: Pick<FollowParts, 'appData' | 'files'>,
+  environmentPath: AbsolutePath
+): Promise<WorkflowConfigState['config']> => (await workflowState(parts, environmentPath)).config
+
 /** Liest die Vorlagen für ein Fenster und schickt sie ihm. */
 async function publishTemplatesTo(parts: FollowParts, contents: Page, environmentPath: AbsolutePath): Promise<void> {
   const lists = await readTemplateLists(parts.files, environmentPath, localTemplates(parts))

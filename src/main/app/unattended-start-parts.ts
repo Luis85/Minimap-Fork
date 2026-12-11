@@ -14,7 +14,7 @@ import type { AppData } from '../ports/app-data'
 import type { ClaudeData } from '../ports/claude-data'
 import type { HostPlatform } from '../ports/host-platform'
 import type { WindowRegistry } from '../ports/window-registry'
-import { localTemplates, readTemplateLists, workflowState } from '../workflow'
+import { localTemplates, readTemplateLists, workflowConfig } from '../workflow'
 
 /** Was der Start ohne Klick vom Zusammenbau bekommt: die Teile des Starts aus dem Dialog und mehr. */
 interface UnattendedStartParts extends Omit<
@@ -41,7 +41,7 @@ export function unattendedStartOf({
   const pathPlatform = pathPlatformFor(platform.id)
   const unattended = createUnattendedStart({
     ...parts,
-    workflowConfigOf: async (environmentPath) => (await workflowState({ appData, files }, environmentPath)).config,
+    workflowConfigOf: (environmentPath) => workflowConfig({ appData, files }, environmentPath),
     templatesOf: (environmentPath) => readTemplateLists(files, environmentPath, localTemplates({ appFiles })),
     language: processLanguage,
     ownerOf: (environmentPath) =>

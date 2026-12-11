@@ -17,7 +17,7 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
-import { workflowState, type Board } from '../workflow'
+import { workflowConfig, type Board } from '../workflow'
 
 interface AutopilotParts {
   platform: Pick<HostPlatform, 'id'>
@@ -48,7 +48,7 @@ export function autopilotOf({
     start: start.start,
     store: createAutopilotStore(appData, log, pathPlatform),
     runs: createRunsStore(appData, log, pathPlatform),
-    workflowConfigOf: async (environmentPath) => (await workflowState({ appData, files }, environmentPath)).config,
+    workflowConfigOf: (environmentPath) => workflowConfig({ appData, files }, environmentPath),
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
     worktreesOf: (environmentPath) =>
       worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined,

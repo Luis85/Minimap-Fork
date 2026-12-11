@@ -65,7 +65,7 @@ import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
 import { createWindowScopes } from '../page/window-scope'
 import { guardEveryPage } from '../page/page-guards'
-import { createBoard, followWorkflow, workflowState } from '../workflow'
+import { createBoard, followWorkflow, workflowConfig } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts {
@@ -284,9 +284,9 @@ function build(
     rootsChanged: () => sessions.schedulePush(),
     // Der Ort aus „Workflow konfigurieren“ (worktree-management/05): aus dem Repository oder lokal.
     locationOf: async (environmentPath) =>
-      (await workflowState({ appData, files }, gitFolder(environmentPath))).config.worktreeLocation,
+      (await workflowConfig({ appData, files }, gitFolder(environmentPath))).worktreeLocation,
     // Der Basisordner des Boards (worktree-management/12): Dort sucht er, was im Worktree eines Features committet ist.
-    rootOf: async (environmentPath) => (await workflowState({ appData, files }, gitFolder(environmentPath))).config.root
+    rootOf: async (environmentPath) => (await workflowConfig({ appData, files }, gitFolder(environmentPath))).root
   })
   // Die Vorbereitung neuer Worktrees (worktree-management/06); beim Beenden bricht sie laufende Befehle ab.
   const preparation = own(
