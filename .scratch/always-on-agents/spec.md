@@ -9,7 +9,7 @@ sessions: ["16324a46-af2a-4c46-b983-c3e915c37a7f"]
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q51. Im Oberflächentext heißt das Ganze **Autopilot**.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q56. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -86,6 +86,11 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Von Hand angelegte Ticket-Worktrees** (Q49, bestätigt Q13): Ein Ticket-Worktree ohne Session erscheint unter „Hängengeblieben“, gleich wer ihn angelegt hat.
 - **Blocker nur im Hauptordner** (Q50, präzisiert Q2): Ein Blocker gilt erst als erledigt, wenn er im Hauptordner `resolved` ist; der Stand in seinem ungemergten Worktree zählt nicht.
 - **Auswahl nur fürs Abholen** (Q51, präzisiert Q3): „Ausgewählte“ Features begrenzen nur, was abgeholt wird; laufende und hängengebliebene Tickets zeigt der Dialog immer.
+- **Nachschliff jetzt, Rest als Tickets** (Q52): Q41, Q44–Q46, Q50, Q51 und Q56 setzt Ticket 10 auf `feature/always-on-agents` um; Q42, Q47, Q48 werden die Tickets 11–13.
+- **Gemerkte Autopilot-Sessions** (Q53): höchstens 500 IDs in einer Datei für alle Ordner; die ältesten fallen heraus.
+- **Reservierung** (Q54): Eine automatische Session wird wie jeder Start für ein Fenster des Ordners reserviert.
+- **„Erneut starten“ neben einer Session** (Q55): lehnt nur neben einer Session ab, die *läuft* oder *braucht dich*; neben einer freien Session und bei unbekanntem Status startet es.
+- **Ort des Dialogs** (Q56): Der Dialog „Autopilot“ liegt nach `docs/architecture.md` unter `components/dialogs/`, weil ihn `stores/dialogs.ts` öffnet; der Knopf bleibt bei seinem Bereich.
 
 ## Dialog „Autopilot“
 
