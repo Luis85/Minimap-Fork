@@ -230,22 +230,24 @@ describe('Geltungsbereich (Q3)', () => {
   })
 
   it('begrenzt nur das Abholen: Beanspruchte und hängengebliebene Tickets anderer Features bleiben (Q51)', () => {
+    const missing = ticketWorktree('h/05', { state: { kind: 'missing' } })
     const result = queue({
       features,
+      // h/04 in der Auslöserspalte ist weder abholbar noch zurückgehalten: Es holt sie nur nicht.
       tickets: [
         ticket('g/02', { stage: 'build' }),
         ticket('h/02', { stage: 'verify' }),
-        ticket('g/03'),
-        // In der Auslöserspalte weder abholbar noch zurückgehalten: Es holt sie nur nicht.
-        ticket('h/04', { blockedBy: ['h/09'] })
+        ticket('h/04'),
+        ticket('h/05')
       ],
-      worktrees: [ticketWorktree('g/02'), ticketWorktree('h/02'), ticketWorktree('g/03')],
+      worktrees: [ticketWorktree('g/02'), ticketWorktree('h/02'), missing],
       autopilot: { scope: { kind: 'picked', features: ['f'], epics: [] } }
     })
     expect(numbers(result.stuck)).toEqual(['g/02'])
     expect(numbers(result.claimed)).toEqual(['h/02'])
     expect(result.pickable).toEqual([])
-    expect(result.held).toEqual([])
+    // Nur der fehlende Worktree bleibt sichtbar: Er steht unter „Hängengeblieben“.
+    expect(reasons(result)).toEqual(['worktree-missing'])
   })
 
   it('lässt eingestellte Features weg', () => {

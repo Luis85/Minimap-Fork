@@ -65,6 +65,26 @@ describe('Wiederaufnahme nach Neustart (Q10, Q13)', () => {
   })
 })
 
+describe('Blocker nur im Hauptordner (Q50)', () => {
+  it('holt ein Ticket erst, wenn sein Blocker im Hauptordner erledigt ist, nicht schon in dessen Worktree', async () => {
+    const w = world()
+    w.board.tickets = [
+      ticket('01', { blockedBy: ['02'] }),
+      ticket('02', { stage: 'verify', status: 'resolved', worktree: '/wt/f-02' })
+    ]
+    w.board.doneInMain = []
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    expect(w.start).not.toHaveBeenCalled()
+    expect(w.published.at(-1)!.held).toEqual([{ ticket: path('01'), reason: 'blocked' }])
+    w.board.doneInMain = [path('02')]
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+  })
+})
+
 describe('Verlauf der Läufe (always-on-agents/07)', () => {
   const runsOf = (w: ReturnType<typeof world>) => createRunsStore(w.appData, { error: vi.fn() }, 'posix').runs(ENV)
 
@@ -122,6 +142,21 @@ describe('Verlauf der Läufe (always-on-agents/07)', () => {
     w.refresh()
     await settled()
     expect(runsOf(w)[0]).toMatchObject({ result: 'in-review', end: 1_300 })
+  })
+
+  it('beendet einen Lauf als Check rot, sobald das Ticket eine neue Zeile **Check rot:** hat (Q41)', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.succeed('01')
+    await settled()
+    w.tick(100)
+    w.board.tickets = w.board.tickets.map((entry) => ({ ...entry, stage: 'build', comments: '**Check rot:** Exit 1' }))
+    w.refresh()
+    await settled()
+    expect(runsOf(w)[0]).toMatchObject({ result: 'check-red', end: 1_100 })
   })
 
   it('trägt einen gescheiterten Start mit Ende und Ausgabe ein; die Oberfläche bekommt ihn ohne Ausgabe', async () => {

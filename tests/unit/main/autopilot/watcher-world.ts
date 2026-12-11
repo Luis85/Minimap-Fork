@@ -74,7 +74,7 @@ interface Wake {
  * veränderbar. `platform`: für `folderKey` (unter Windows ohne Groß und klein).
  */
 export function world(appData: AppData = memoryAppData(), platform: PathPlatform = 'posix') {
-  const board = { tickets: [] as Ticket[] }
+  const board: { tickets: Ticket[]; doneInMain?: string[] } = { tickets: [] }
   const known = { worktrees: true, sessions: true }
   const worktrees: WorktreeView[] = []
   const sessions: Session[] = []
@@ -96,7 +96,8 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
       root: '.scratch',
       features: [feature({ id: 'f', path: '.scratch/f', title: 'f' })],
       tickets: board.tickets,
-      unreadable: []
+      unreadable: [],
+      doneInMain: board.doneInMain
     }),
     worktreesOf: () => (known.worktrees ? worktrees : undefined),
     sessionsOf: async () => (known.sessions ? sessions : undefined),

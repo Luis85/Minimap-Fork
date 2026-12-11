@@ -90,8 +90,8 @@ interface WorktreeTicket {
  * Die Warteschlange, jede Liste in der Reihenfolge von Q9. Jedes Ticket steht
  * in höchstens einer Liste; eingestellte Features fehlen ganz. Der
  * Geltungsbereich begrenzt nur, was abgeholt wird (Q51): `pickable` und
- * `held` nennen nur Tickets der ausgewählten Features, `claimed` und `stuck`
- * die aller Features.
+ * `held` nennen nur Tickets der ausgewählten Features (außer `worktree-missing`),
+ * `claimed` und `stuck` die aller Features.
  * - `pickable`: holt der Wächter, vorn zuerst.
  * - `held`: in der Auslöserspalte, aber nicht abholbar, mit Grund.
  * - `stuck` (*hängengeblieben*, Q13): mit Worktree, ohne arbeitende Session
@@ -226,11 +226,15 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
   return queue
 }
 
-/** Trägt ein Ticket in seine Liste ein; aus der Auslöserspalte nur, wenn sein Feature ausgewählt ist (`picked`, Q51). */
+/**
+ * Trägt ein Ticket in seine Liste ein; aus der Auslöserspalte nur, wenn sein
+ * Feature ausgewählt ist (`picked`, Q51). Ein fehlender Worktree steht immer
+ * da: Der Dialog zeigt ihn unter „Hängengeblieben“.
+ */
 function place(queue: AutopilotQueue, ticket: Ticket, state: NonNullable<TicketState>, picked: boolean): void {
   if (state.kind === 'pickable') {
     if (picked) queue.pickable.push(state.worktree ? { ticket, worktree: state.worktree } : { ticket })
   } else if (state.kind === 'held') {
-    if (picked) queue.held.push({ ticket, reason: state.reason })
+    if (picked || state.reason === 'worktree-missing') queue.held.push({ ticket, reason: state.reason })
   } else queue[state.kind].push({ ticket, worktree: state.worktree })
 }
