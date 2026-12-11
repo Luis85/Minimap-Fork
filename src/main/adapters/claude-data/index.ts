@@ -91,7 +91,7 @@ export function claudeData(
     liveJobAttachId: (sessionId) => liveJobAttachId(places.claudeDir(), sessionId),
     settingsVariables: variableNames,
     bypassDisclaimerAccepted: () => bypassDisclaimerAccepted(places.claudeDir()),
-    // Nur die bekannten Namen zählen; die übrigen liest `defaultsFrom` nicht.
+    // Bei beiden zählen nur die bekannten Namen; die übrigen lesen `defaultsFrom` und `autoModeHiddenFor` nicht.
     claudeDefaults: (startFolder, shell, chosenModel) =>
       defaultsFrom(startFolder, settingsPlaces(places), shell as Variables, chosenModel),
     autoModeHidden: (startFolder, shell) => autoModeHiddenFor(startFolder, settingsPlaces(places), shell as Variables)
