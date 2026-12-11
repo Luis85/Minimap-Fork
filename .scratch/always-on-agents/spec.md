@@ -9,7 +9,7 @@ sessions: ["16324a46-af2a-4c46-b983-c3e915c37a7f"]
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q81. Im Oberflächentext heißt das Ganze **Autopilot**.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q84. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -116,6 +116,9 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Knopf vor dem ersten Lesen** (Q79, präzisiert Q20): zeigt den Schalter als Wort, „Autopilot an“ oder „Autopilot aus“.
 - **Letzte Läufe** (Q80): mit Start und Ende wie im Clickdummy.
 - **Befunde der Review** (Q81): alle P1 und P2 der Review vom 2026-12-11 behebt Ticket 16.
+- **Befehle und Dateien einer gescheiterten Vorbereitung** (Q82, präzisiert Q78): Sind die Befehle der Vorbereitung nicht zugelassen oder ließen sich Dateien nicht kopieren, stehen die Befehle bzw. Dateien als eigenes Feld unter dem Ursachenwort in „Hängengeblieben“, nicht unter „Ausgabe“.
+- **Session nach `launched`** (Q83): Taucht nach einem Start mit `launched` binnen 5 Minuten eine Session im Worktree auf, übernimmt der Autopilot sie als „automatisch“; eine spätere gilt als Session des Nutzers.
+- **Git-Prüfung scheitert** (Q84): Scheitert die Frage an Git, ob der Worktree eines Fehlstarts noch da ist, gilt er als vorhanden; das Ticket bleibt unter „Hängengeblieben“, nie zwei Worktrees für ein Ticket.
 
 ## Dialog „Autopilot“
 
