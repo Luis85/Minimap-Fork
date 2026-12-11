@@ -65,6 +65,21 @@ describe('Knopf „Autopilot“', () => {
     expect(wrapper.get('.status-word').text()).toBe('angehalten')
   })
 
+  it('vor der ersten Lesung und solange sie scheitert: der Schalter als Wort, „Autopilot an“ (Q79)', async () => {
+    const { wrapper } = await mountButton(view({ known: false, trigger: undefined }))
+    expect(text(wrapper)).toBe('Autopilot an')
+    expect(wrapper.classes()).not.toContain('status-running')
+    const off = await mountButton(view({ known: false, trigger: undefined, on: false }))
+    expect(text(off.wrapper)).toBe('Autopilot aus')
+    const en = await mountButton(view({ known: false, trigger: undefined }), 'en')
+    expect(text(en.wrapper)).toBe('Autopilot on')
+  })
+
+  it('vor der ersten Lesung, aber ein Start läuft: die belegten Plätze statt „an“', async () => {
+    const { wrapper } = await mountButton(view({ known: false, trigger: undefined, running: 1 }))
+    expect(text(wrapper)).toBe('Autopilot · 1 von 1 läuft')
+  })
+
   it('ohne Stand nur der Name', async () => {
     const { wrapper } = await mountButton(undefined)
     expect(text(wrapper)).toBe('Autopilot')

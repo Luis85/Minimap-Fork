@@ -4,7 +4,9 @@
  * Q20, Q32, Q34): der Zustand als Wort, „Autopilot aus“, „Autopilot · 1 von 1
  * läuft · 7 in Ready“, „Autopilot angehalten“. Farbe nur, wo sie Status ist: der
  * Punkt blau, wenn etwas läuft, rot bei „angehalten“; „an“ selbst ohne Farbe.
- * Ein Klick öffnet den Dialog; ein- und ausgeschaltet wird dort.
+ * Vor der ersten Lesung und solange sie scheitert, steht der Schalter als Wort
+ * da, „Autopilot an“ (Q79). Ein Klick öffnet den Dialog; ein- und
+ * ausgeschaltet wird dort.
  */
 import { computed } from 'vue'
 import { autopilotSummary } from '../../autopilot/autopilot-view'
@@ -40,7 +42,7 @@ const tone = computed(() => {
       <span v-if="summary?.running || summary?.queue" class="rest"
         ><template v-if="summary.running">· <span class="status-word">{{ summary.running }}</span></template
         ><template v-if="summary.queue"> · {{ summary.queue }}</template></span
-      ></span
+      ><template v-else-if="summary">{{ t.autopilot.on }}</template></span
     >
   </button>
 </template>
