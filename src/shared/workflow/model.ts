@@ -229,8 +229,8 @@ export interface WorkflowSnapshot {
   unreadable: string[]
   /**
    * Mit Worktrees (worktree-management/12): die Tickets, deren Fassung aus einem Worktree stammt und die im
-   * Hauptordner erledigt sind (geschlossen, auch archiviert nach dem Schließen). Für `Blocked by` des
-   * Autopiloten: Nur so zählt ein Blocker mit Worktree als erledigt (always-on-agents Q50).
+   * Hauptordner erledigt sind (geschlossen, auch archiviert nach dem Schließen). Für jedes `Blocked by`
+   * (`openBlockers`): Nur so zählt ein Blocker mit Worktree als erledigt (always-on-agents Q50, Q58).
    */
   doneInMain?: string[] | undefined
 }
