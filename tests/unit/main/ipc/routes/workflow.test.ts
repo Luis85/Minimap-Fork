@@ -10,8 +10,8 @@ import { saveWorkflowConfig, workflowDefaults } from '@src/main/workflow/config-
 import { readTicketImage, ticketImageToOpen } from '@src/main/workflow/images'
 import { resolveRoot } from '@src/main/workflow/read'
 import { checkReference } from '@src/main/workflow/entries'
-import type { AppData } from '@src/main/ports/app-data'
 import type { Page } from '@src/main/ports/page'
+import { fakeAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness, type RouteHarness } from '@tests/support/route-harness'
 import { config, content, contentsOf, saved, sentTo, settle, titles, windowOf, type FakeWindow } from './workflow-fakes'
@@ -123,7 +123,7 @@ beforeEach(() => {
   const parts = {
     files,
     board,
-    appData: {} as AppData,
+    appData: fakeAppData(),
     appFiles: { file: (...parts: string[]) => ['/profil', ...parts].join('/') },
     registry: {
       // Das Fenster, das fragt, trägt den Ordner im Feld `environment`; `workflow.show` sieht keine Umgebung.
@@ -481,7 +481,7 @@ describe('Zuhörer des Boards (technik/165)', () => {
       routeWorkflow(router, {
         files,
         board,
-        appData: {} as AppData,
+        appData: fakeAppData(),
         appFiles: { file: (name: string) => name },
         registry: { environmentOf: () => null, environmentPages: () => [] },
         log: mocks.log

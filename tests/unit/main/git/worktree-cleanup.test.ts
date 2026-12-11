@@ -8,8 +8,8 @@ import {
   sessionRunningIn
 } from '@src/main/git/worktree-cleanup'
 import { createWorktreeMemory } from '@src/main/git/worktree-memory'
-import type { AppData } from '@src/main/ports/app-data'
 import type { GitRun } from '@src/main/ports/git-cli'
+import { fakeAppData } from '../../../fakes/app-data'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
 import { fakeWorktreeFiles } from '../../../fakes/worktree-files'
 
@@ -40,7 +40,7 @@ function memoryOf(
   worktrees: Record<string, object> = { [WORKTREE]: { owner: { kind: 'none' }, base: 'main', commitsOn: BRANCH } }
 ) {
   const setKey = vi.fn()
-  const appData = { read: () => ({ '/repo': worktrees }), setKey, update: vi.fn() } as unknown as AppData
+  const appData = fakeAppData({ read: () => ({ '/repo': worktrees }), setKey })
   return createWorktreeMemory(appData, { error: vi.fn() }, 'posix')
 }
 

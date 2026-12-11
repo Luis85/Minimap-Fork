@@ -4,7 +4,8 @@ import { createSessions } from '@src/main/sessions/sessions'
 import type { LocatedSession, TranscriptChange } from '@src/main/ports/claude-data'
 import type { WindowRegistry } from '@src/main/ports/window-registry'
 import type { SessionId } from '@src/shared/brands'
-import { fakeAppData, fakeClaudeData, fakeDesktopArchive, fakeTranscriptIndex } from './claude-data'
+import { fakeAppData } from './app-data'
+import { fakeClaudeData, fakeDesktopArchive, fakeTranscriptIndex } from './claude-data'
 
 export type EnvironmentPage = ReturnType<WindowRegistry['environmentPages']>[number]
 

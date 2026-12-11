@@ -1,20 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createRunsStore } from '@src/main/autopilot/runs-store'
-import type { AppData } from '@src/main/ports/app-data'
 import { MAX_RUNS, type AutopilotRun } from '@src/shared/autopilot/runs'
+import { failingAppData, memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
-
-function memoryAppData(initial: Record<string, unknown> = {}) {
-  const files = new Map<string, unknown>(Object.entries(initial))
-  const appData: AppData = {
-    read: (file) => structuredClone(files.get(file)),
-    setKey: vi.fn(),
-    update: vi.fn((file, change) => {
-      files.set(file, structuredClone(change(structuredClone(files.get(file)))))
-    })
-  }
-  return { appData, files }
-}
 
 const run = (start: number, fields: Partial<AutopilotRun> = {}): AutopilotRun => ({
   ticket: '.scratch/f/issues/01-t.md',
@@ -53,26 +41,14 @@ describe('Verlauf der Läufe im Benutzerdatenordner', () => {
     const log = { error: vi.fn() }
     const broken = memoryAppData({ 'autopilot-runs.json': { '/repo': 'kaputt' } })
     expect(createRunsStore(broken.appData, log, 'posix').runs('/repo')).toEqual([])
-    const unreadable: AppData = {
-      read: () => {
-        throw new Error('EACCES')
-      },
-      setKey: vi.fn(),
-      update: vi.fn()
-    }
+    const unreadable = failingAppData({ read: new Error('EACCES') })
     expect(createRunsStore(unreadable, log, 'posix').runs('/repo')).toEqual([])
     expect(log.error).toHaveBeenCalledWith('autopilot.runs.read', expect.any(Error))
   })
 
   it('hält ein gescheitertes Schreiben im Protokoll fest, statt zu werfen', () => {
     const log = { error: vi.fn() }
-    const failing: AppData = {
-      read: () => undefined,
-      setKey: vi.fn(),
-      update: () => {
-        throw new Error('ENOSPC')
-      }
-    }
+    const failing = failingAppData({ write: new Error('ENOSPC') })
     expect(() => createRunsStore(failing, log, 'posix').update('/repo', () => [run(1)])).not.toThrow()
     expect(log.error).toHaveBeenCalledWith('autopilot.runs.write', expect.any(Error))
   })

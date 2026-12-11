@@ -17,6 +17,7 @@ import type { PathPlatform } from '@src/shared/path-containment'
 import type { Session } from '@src/shared/session'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/page'
 import { sid } from '@tests/fakes/session-id'
 import { feature, session, ticket as buildTicket } from '../../builders'
@@ -41,20 +42,6 @@ export const worktreeOf = (number: string): WorktreeView => ({
   since: 0
 })
 
-/** Die App-Daten im Speicher: Ein zweiter Wächter auf denselben Daten ist ein Neustart der App. */
-function memoryAppData(): AppData {
-  const files = new Map<string, unknown>()
-  return {
-    read: (file) => structuredClone(files.get(file)),
-    setKey: (file, key, value) => {
-      files.set(file, { ...(files.get(file) as object | undefined), [key]: value })
-    },
-    update: (file, change) => {
-      files.set(file, structuredClone(change(structuredClone(files.get(file)))))
-    }
-  }
-}
-
 /** Ein Start, den der Test von außen beendet. */
 interface PendingStart {
   ticket: string
@@ -73,7 +60,8 @@ interface Wake {
  * Die Welt des Wächters: Board, Worktrees, Sessions und die Starts, alles
  * veränderbar. `platform`: für `folderKey` (unter Windows ohne Groß und klein).
  */
-export function world(appData: AppData = memoryAppData(), platform: PathPlatform = 'posix') {
+/** Ein zweiter Wächter auf denselben App-Daten ist ein Neustart der App. */
+export function world(appData: AppData = memoryAppData().appData, platform: PathPlatform = 'posix') {
   const board: { tickets: Ticket[]; doneInMain?: string[] } = { tickets: [] }
   const known = { worktrees: true, sessions: true }
   /** Lesungen, die scheitern: das Board als nicht lesbar, die Sessions mit einem Wurf. */

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { createWorktrees } from '@src/main/git/worktree-watch'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import type { Page } from '@src/main/ports/page'
-import type { AppData } from '@src/main/ports/app-data'
 import type { GitRun } from '@src/main/ports/git-cli'
+import { fakeAppData } from '../../../fakes/app-data'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
 import { CLEAN, commands, folders, HEAD, listing, settle, VERSION } from './worktree-watch-fakes'
 
@@ -29,7 +29,7 @@ describe('createWorktrees', () => {
       files: folders('/repo', '/other', '/repo.worktrees/a', '/repo.worktrees/b', '/other.worktrees/b'),
       platform: 'posix',
       log: { error: vi.fn() },
-      appData: { read: () => undefined, setKey: vi.fn(), update: vi.fn() } as unknown as AppData,
+      appData: fakeAppData(),
       rootsChanged
     })
     return { listings, worktrees, rootsChanged, scopes }
@@ -83,7 +83,7 @@ describe('createWorktrees', () => {
       files: folders('/repo'),
       platform: 'posix',
       log: { error: vi.fn() },
-      appData: { read: () => undefined, setKey: vi.fn(), update: vi.fn() } as unknown as AppData,
+      appData: fakeAppData(),
       rootsChanged
     })
     expect(await worktrees.create('/repo', { kind: 'new', base: 'main', short: '7f3a' })).toEqual({
@@ -110,11 +110,7 @@ describe('createWorktrees', () => {
       files: folders('/repo', '/repo.worktrees/a'),
       platform: 'posix',
       log: { error: vi.fn() },
-      appData: {
-        read: () => ({ '/repo': { '/repo.worktrees/a': { commitsOn: 'minimap/a' } } }),
-        setKey: vi.fn(),
-        update: vi.fn()
-      } as unknown as AppData,
+      appData: fakeAppData({ read: () => ({ '/repo': { '/repo.worktrees/a': { commitsOn: 'minimap/a' } } }) }),
       rootsChanged
     })
     const idle = {
@@ -154,7 +150,7 @@ describe('createWorktrees', () => {
       files: folders('/repo', '/repo.worktrees/a', '/repo.worktrees/b'),
       platform: 'posix',
       log: { error: vi.fn() },
-      appData: { read: () => undefined, setKey: vi.fn(), update: vi.fn() } as unknown as AppData,
+      appData: fakeAppData(),
       rootsChanged: vi.fn()
     })
     const send = (window as unknown as { send: ReturnType<typeof vi.fn> }).send
@@ -197,7 +193,7 @@ describe('createWorktrees', () => {
       files: folders('/repo'),
       platform: 'posix',
       log: { error: vi.fn() },
-      appData: { read: () => undefined, setKey: vi.fn(), update: vi.fn() } as unknown as AppData,
+      appData: fakeAppData(),
       rootsChanged: vi.fn(),
       locationOf: async () => '/ssd/wt'
     })
@@ -224,7 +220,7 @@ describe('createWorktrees', () => {
       files: folders('/repo', '/repo.worktrees/a'),
       platform: 'posix',
       log: { error: vi.fn() },
-      appData: { read: () => undefined, setKey: vi.fn(), update: vi.fn() } as unknown as AppData,
+      appData: fakeAppData(),
       rootsChanged: vi.fn()
     })
     const heard: string[] = []
@@ -273,7 +269,7 @@ describe('createWorktrees', () => {
       files: folders('/repo', '/repo.worktrees/a', '/repo.worktrees/a-01'),
       platform: 'posix',
       log: { error: vi.fn() },
-      appData: { read: () => undefined, setKey: vi.fn(), update: vi.fn() } as unknown as AppData,
+      appData: fakeAppData(),
       rootsChanged: vi.fn(),
       rootOf: async () => 'tickets'
     })

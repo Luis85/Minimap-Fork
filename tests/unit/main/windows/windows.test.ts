@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { asContents, asWindow, createFakeWindow, type FakeWindow } from '../../fake-window'
 import { session } from '../../builders'
-import type { AppData } from '@src/main/ports/app-data'
+import { fakeAppData } from '@tests/fakes/app-data'
 import type { PlatformId } from '@src/main/ports/host-platform'
 import type { AppWindows } from '@src/main/windows/windows'
 import { watchPageHealth } from '@src/main/page/page-health'
@@ -68,7 +68,7 @@ type Windows = typeof import('@src/main/adapters/electron/windows') & AppWindows
 let windows: Windows
 /** Hat der Ablauf zum Beenden die Rückfrage hinter sich (`app/quit-flow.ts`)? */
 let quitting = false
-const appData = {} as AppData
+const appData = fakeAppData()
 const dialog = { message: vi.fn() }
 /** Die Rückfrage vor dem Schließen, ersetzt; der Zusammenbau reicht sie (technik/170). */
 const leave = { askToLeave: vi.fn() }
