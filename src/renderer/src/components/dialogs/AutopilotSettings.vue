@@ -82,22 +82,30 @@ function setScope(kind: AutopilotScope['kind']): void {
   set({ scope: kind === 'all' ? { kind: 'all' } : lastPicked.value })
 }
 
-const entryTemplates = (entry: AutopilotEntry) => ({
-  offered: templates.templatesOf(entry),
-  standard: templates.defaultTemplate(entry)
-})
-const templateOf = (entry: AutopilotEntry): string =>
-  chosenTemplate(props.draft, entry, entryTemplates(entry))?.id ?? ''
 const setTemplate = (entry: AutopilotEntry, id: string): void =>
   emit('change', withTemplate(props.draft, entry, id, templates.defaultTemplate(entry)?.id))
-/** Das Wort der Ablehnung unter der Auswahl, mit dem Titel der Auslöserspalte. */
-function refusalOf(entry: AutopilotEntry): string | undefined {
-  const refusal = props.refusals?.[entry]
-  return (
-    refusal &&
-    t.value.autopilot.settings.targetRefused[refusal](columnTitleOf(trigger.value, board.config?.columns ?? []))
-  )
-}
+
+/**
+ * Je Einstieg die Auswahl der Vorlage: die geltende, die Gruppen nach Herkunft
+ * und das Wort, wenn „Übernehmen“ sie ablehnt (Q76), mit dem Titel der Auslöserspalte.
+ */
+const templateFields = computed(() =>
+  autopilotTemplateEntries.map(({ entry, label }) => {
+    const offered = templates.templatesOf(entry)
+    const refusal = props.refusals?.[entry]
+    const column = columnTitleOf(trigger.value, board.config?.columns ?? [])
+    return {
+      entry,
+      label,
+      value: chosenTemplate(props.draft, entry, { offered, standard: templates.defaultTemplate(entry) })?.id ?? '',
+      groups: templateGroups(offered),
+      refusal: refusal && t.value.autopilot.settings.targetRefused[refusal](column),
+      refusalId: `autopilot-refused-${entry}`,
+      /** Für `aria-invalid` und `aria-describedby`: ohne Ablehnung fehlen beide. */
+      invalid: refusal ? ('true' as const) : undefined
+    }
+  })
+)
 
 const setModel = (value: string): void => emit('change', withModel(props.draft, value))
 const setEffort = (value: string): void => emit('change', withEffort(props.draft, value))
@@ -168,26 +176,24 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
   <section class="group" aria-labelledby="autopilot-templates">
     <h2 id="autopilot-templates">{{ t.autopilot.settings.templates }}</h2>
     <div class="pair">
-      <label v-for="{ entry, label } in autopilotTemplateEntries" :key="entry" class="field">
-        <span class="caption">{{ t.autopilot.settings[label] }}</span>
+      <label v-for="field in templateFields" :key="field.entry" class="field">
+        <span class="caption">{{ t.autopilot.settings[field.label] }}</span>
         <select
-          :class="`template-${entry}`"
-          :value="templateOf(entry)"
-          :aria-invalid="refusalOf(entry) ? 'true' : undefined"
-          :aria-describedby="refusalOf(entry) ? `autopilot-refused-${entry}` : undefined"
-          @change="setTemplate(entry, valueOf($event))"
+          :class="`template-${field.entry}`"
+          :value="field.value"
+          :aria-invalid="field.invalid"
+          :aria-describedby="field.invalid && field.refusalId"
+          @change="setTemplate(field.entry, valueOf($event))"
         >
           <optgroup
-            v-for="group in templateGroups(templates.templatesOf(entry))"
+            v-for="group in field.groups"
             :key="group.origin"
             :label="t.workflow.templates.picker.origin[group.origin]"
           >
             <option v-for="template in group.list" :key="template.id" :value="template.id">{{ template.name }}</option>
           </optgroup>
         </select>
-        <small v-if="refusalOf(entry)" :id="`autopilot-refused-${entry}`" class="error template-refused">{{
-          refusalOf(entry)
-        }}</small>
+        <small v-if="field.refusal" :id="field.refusalId" class="error template-refused">{{ field.refusal }}</small>
       </label>
     </div>
   </section>

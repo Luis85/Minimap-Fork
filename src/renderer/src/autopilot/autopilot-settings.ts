@@ -219,7 +219,7 @@ export function templateGroups(
 }
 
 /** Was ein Einstieg anbietet und welche davon Standard ist (Store `workflow-templates`). */
-export interface EntryTemplates {
+interface EntryTemplates {
   offered: readonly SessionTemplate[]
   standard: SessionTemplate | undefined
 }
