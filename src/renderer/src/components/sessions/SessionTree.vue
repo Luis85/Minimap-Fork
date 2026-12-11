@@ -232,16 +232,14 @@ function dragEnded(): void {
 function sessionLabel(session: Session, title: string): string {
   const words = t.value.sidebar
   const count = session.subagents?.length ?? 0
-  const placed = inField(session) ? words.inField : ''
-  const busy = sessionBusyWord(session.id)
   return [
     title,
     sessionStatusWord(session.status),
     waitingWord(session),
     count ? words.subagents(count) : '',
-    placed,
+    inField(session) ? words.inField : '',
     session.automatic ? t.value.status.originAutomatic : '',
-    busy
+    sessionBusyWord(session.id)
   ]
     .filter(Boolean)
     .join(', ')
