@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { host } from '../support/driver.mjs'
 import { expect, find, test, e2eRoot } from '../support/harness.mjs'
-import { backToGrid, project } from './support/shared.mjs'
+import { project } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -97,8 +97,8 @@ nordlicht(({ openProject }) => {
       // Der Hauptordner bleibt, wie er war (Q12).
       expect(await readFile(join(project, ticket), 'utf8')).toBe(ticketText)
 
-      // Die Session erscheint wie jede andere im Raster, mit dem Namen des Ticket-Starts und ihrem Worktree.
-      await backToGrid()
+      // Die Session erscheint wie jede andere im Raster (das Fenster zeigt es schon), mit dem Namen des
+      // Ticket-Starts und ihrem Worktree.
       const tile = find('//article[.//h2[normalize-space(.)="#02 Zwei"]]')
       await expect(tile).toBeVisible()
       await expect(find('.facts .worktree-name', tile)).toHaveText('alpha-02')
