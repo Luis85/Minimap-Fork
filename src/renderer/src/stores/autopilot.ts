@@ -11,9 +11,11 @@ import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { AutopilotConfig } from '../../../shared/autopilot/config'
 import type { AutopilotView } from '../../../shared/autopilot/runs'
+import type { RetryOutcome } from '../../../shared/autopilot/watch'
 import { followValue } from '../../../shared/contract/follow-value'
 import { api } from '../app/api'
 import { appliedConfig, type AutopilotDraft } from '../autopilot/autopilot-settings'
+import { retryRefusal, type RetryRefusal } from '../autopilot/autopilot-view'
 import { followOnce } from '../composables/use-followers'
 import { readableError, type ReadableError } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
@@ -40,6 +42,8 @@ export const useAutopilotStore = defineStore('autopilot', () => {
   const config = shallowRef<AutopilotConfig>()
   /** Die Tickets, deren „Erneut starten“ gerade läuft: Ihr Knopf zeigt „Startet …“. */
   const retrying = ref<readonly string[]>([])
+  /** Je Ticket, warum sein letztes „Erneut starten“ keinen Start versuchte. */
+  const refused = shallowRef<Readonly<Record<string, RetryRefusal>>>({})
 
   const follow = followOnce(() => [
     followValue(api.autopilot.onChanged, api.autopilot.state, (next) => (view.value = next), {
@@ -84,22 +88,32 @@ export const useAutopilotStore = defineStore('autopilot', () => {
 
   const isRetrying = (ticket: string): boolean => retrying.value.includes(ticket)
 
+  const refusalOf = (ticket: string): RetryRefusal | undefined => refused.value[ticket]
+
   /**
    * „Erneut starten“ (Q36): sofort, auch bei „aus“, „angehalten“ oder vollen
-   * Plätzen. Wie es endete, steht danach im Stand: das Ticket in Arbeit oder
-   * mit neuer Zeit unter „Hängengeblieben“.
+   * Plätzen. Wie ein Start endete, steht danach im Stand: das Ticket in Arbeit
+   * oder mit neuer Zeit unter „Hängengeblieben“. Wurde keiner versucht
+   * (`retryRefusal`), merkt sich der Store das Wort bis zum nächsten Versuch.
+   * `undefined`: schon unterwegs oder der Aufruf scheiterte.
    */
-  async function retry(ticket: string): Promise<void> {
-    if (isRetrying(ticket)) return
+  async function retry(ticket: string): Promise<RetryOutcome | undefined> {
+    if (isRetrying(ticket)) return undefined
     retrying.value = [...retrying.value, ticket]
+    const { [ticket]: _old, ...others } = refused.value
+    refused.value = others
     try {
-      await api.autopilot.retry({ ticket })
+      const outcome = await api.autopilot.retry({ ticket })
+      const refusal = retryRefusal(outcome)
+      if (refusal) refused.value = { ...refused.value, [ticket]: refusal }
+      return outcome
     } catch (error) {
       reportError('Autopilot: erneut starten', error)
+      return undefined
     } finally {
       retrying.value = retrying.value.filter((one) => one !== ticket)
     }
   }
 
-  return { view, config, follow, loadConfig, switchTo, resume, apply, retry, isRetrying }
+  return { view, config, follow, loadConfig, switchTo, resume, apply, retry, isRetrying, refusalOf }
 })

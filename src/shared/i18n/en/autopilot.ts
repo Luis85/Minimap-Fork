@@ -28,6 +28,10 @@ export const autopilot: AutopilotMessages = {
     output: 'Output',
     retry: 'Start again',
     retrying: 'Starting …',
+    refused: {
+      starting: 'already starting',
+      'no-window': 'no window open'
+    },
     open: 'Open',
     bug: 'Bug',
     blockedBy: (blockers: string) => `blocked by ${blockers}`

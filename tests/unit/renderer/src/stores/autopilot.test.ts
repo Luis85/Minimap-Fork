@@ -116,7 +116,28 @@ describe('„Erneut starten“ (Q36)', () => {
     await flushPromises()
     expect(api.autopilot.retry).toHaveBeenCalledOnce()
     finish({ sessionId: sid('neu') })
-    await running
+    expect(await running).toEqual({ sessionId: sid('neu') })
     expect(store.isRetrying(ticket)).toBe(false)
+  })
+
+  it('gibt den Grund zurück und merkt sich, warum kein Start versucht wurde, bis zum nächsten Versuch', async () => {
+    const store = useAutopilotStore()
+    const ticket = '.scratch/alpha/issues/02-zwei.md'
+    api.answer(contract.autopilot.retry, () => ({ reason: 'starting' as const }))
+    expect(await store.retry(ticket)).toEqual({ reason: 'starting' })
+    expect(store.refusalOf(ticket)).toBe('starting')
+    expect(store.refusalOf('.scratch/alpha/issues/03-drei.md')).toBeUndefined()
+
+    api.answer(contract.autopilot.retry, () => ({ sessionId: sid('neu') }))
+    await store.retry(ticket)
+    expect(store.refusalOf(ticket)).toBeUndefined()
+  })
+
+  it('ein Fehlstart ist kein Grund für ein Wort: Ursache und Zeit stehen im Stand', async () => {
+    const store = useAutopilotStore()
+    const ticket = '.scratch/alpha/issues/02-zwei.md'
+    api.answer(contract.autopilot.retry, () => ({ reason: 'prepare-failed' as const }))
+    expect(await store.retry(ticket)).toEqual({ reason: 'prepare-failed' })
+    expect(store.refusalOf(ticket)).toBeUndefined()
   })
 })

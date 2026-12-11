@@ -6,7 +6,7 @@
  * Board. Reine Funktionen.
  */
 import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
-import { PAUSE_AFTER_FAILURES, type AutopilotState } from '../../../shared/autopilot/watch'
+import { PAUSE_AFTER_FAILURES, type AutopilotState, type RetryOutcome } from '../../../shared/autopilot/watch'
 import type { Session } from '../../../shared/session'
 import { openBlockers, sessionLookup } from '../../../shared/workflow/board'
 import { ticketLocation } from '../../../shared/workflow/markdown'
@@ -64,6 +64,33 @@ export function resultTone(result: RunOutcome): string | undefined {
   if (result === 'needs-you') return 'status-needs-you'
   if (result === 'prepare-failed' || result === 'start-failed' || result === 'check-red') return 'status-failed'
   return undefined
+}
+
+type RetryReason = Extract<RetryOutcome, { reason: unknown }>['reason']
+
+/** Warum „Erneut starten“ keinen Start versuchte, die Wörter in `autopilot.tickets.refused`. */
+export type RetryRefusal = 'starting' | 'no-window'
+
+/**
+ * Je Grund das Wort oder keins. Fehlstarts brauchen keins: Ursache, Zeit und
+ * Ausgabe stehen danach im Stand (`stuck`). Eine Tabelle über alle Gründe,
+ * damit ein neuer Grund beim Übersetzen auffällt.
+ */
+const REFUSALS: Record<RetryReason, RetryRefusal | undefined> = {
+  starting: 'starting',
+  'no-window': 'no-window',
+  'ticket-unreadable': undefined,
+  'wrong-type': undefined,
+  'no-template': undefined,
+  'worktree-unavailable': undefined,
+  'worktree-failed': undefined,
+  'prepare-failed': undefined,
+  'start-failed': undefined
+}
+
+/** Das Wort für ein „Erneut starten“, das nichts startete und nichts im Stand hinterlässt. */
+export function retryRefusal(outcome: RetryOutcome): RetryRefusal | undefined {
+  return 'reason' in outcome ? REFUSALS[outcome.reason] : undefined
 }
 
 /** Ein Ticket, wie eine Zeile es nennt: „alpha #02 Titel“, mit „Bug“ bei einem Bug. */

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
-import { autopilotSummary, resultTone, ticketLabel, ticketSections } from '@src/renderer/src/autopilot/autopilot-view'
+import {
+  autopilotSummary,
+  resultTone,
+  retryRefusal,
+  ticketLabel,
+  ticketSections
+} from '@src/renderer/src/autopilot/autopilot-view'
 import { sid } from '@tests/fakes/session-id'
 import { session, ticket } from '@tests/unit/builders'
 
@@ -115,6 +121,16 @@ describe('ticketLabel', () => {
       title: 'notizen/frei.md',
       bug: false
     })
+  })
+})
+
+describe('retryRefusal', () => {
+  it('ein Wort nur, wenn kein Start versucht wurde; Fehlstarts zeigt der Stand', () => {
+    expect(retryRefusal({ reason: 'starting' })).toBe('starting')
+    expect(retryRefusal({ reason: 'no-window' })).toBe('no-window')
+    expect(retryRefusal({ reason: 'start-failed' })).toBeUndefined()
+    expect(retryRefusal({ reason: 'ticket-unreadable' })).toBeUndefined()
+    expect(retryRefusal({ sessionId: sid('n') })).toBeUndefined()
   })
 })
 

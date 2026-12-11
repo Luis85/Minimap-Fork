@@ -42,6 +42,11 @@ const toggleOutput = (path: string): void => {
 }
 const outputId = (path: string): string => `autopilot-output-${path.replace(/[^\w-]/g, '-')}`
 const iso = (at: number): string => new Date(at).toISOString()
+/** Warum das letzte „Erneut starten“ nichts startete, als Wort. */
+const refusalText = (path: string): string | undefined => {
+  const refusal = autopilot.refusalOf(path)
+  return refusal && t.value.autopilot.tickets.refused[refusal]
+}
 </script>
 
 <template>
@@ -63,6 +68,7 @@ const iso = (at: number): string => new Date(at).toISOString()
             ><AppIcon name="branch" /><span class="worktree-name">{{ worktreeName(row.worktree) }}</span></span
           >
           <span class="push">
+            <span v-if="refusalText(row.label.path)" class="refused">{{ refusalText(row.label.path) }}</span>
             <button
               v-if="row.output"
               type="button"
@@ -194,6 +200,7 @@ const iso = (at: number): string => new Date(at).toISOString()
 
 .push {
   display: flex;
+  align-items: center;
   gap: 6px;
   margin-inline-start: auto;
 }

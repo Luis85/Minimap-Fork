@@ -39,6 +39,11 @@ export const autopilot = {
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',
+    /** „Erneut starten“ versuchte keinen Start (`RetryRefusal`). */
+    refused: {
+      starting: 'startet schon',
+      'no-window': 'kein Fenster offen'
+    },
     open: 'Öffnen',
     bug: 'Bug',
     blockedBy: (blockers: string) => `blockiert durch ${blockers}`
