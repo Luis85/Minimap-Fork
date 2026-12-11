@@ -72,7 +72,7 @@ interface Named {
 }
 
 /** Eine Gruppe der Auswahl: ein Epic mit seinen Features, ohne Epic `epic: undefined`. */
-export interface PickGroup {
+interface PickGroup {
   epic: Named | undefined
   features: Named[]
 }

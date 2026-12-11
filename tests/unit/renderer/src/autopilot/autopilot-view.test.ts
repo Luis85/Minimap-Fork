@@ -142,6 +142,22 @@ describe('ticketSections', () => {
     ])
   })
 
+  it('ohne Fehlstart steht die Zeit des letzten abgeschlossenen Laufs da', () => {
+    const sections = ticketSections(
+      view({
+        stuck: [{ ticket: path('03'), worktree: '/w/alpha-03' }],
+        runs: [
+          { ticket: path('03'), start: 1, end: 10, result: 'in-review' },
+          { ticket: path('03'), start: 20, end: 30, result: 'stuck' },
+          { ticket: path('04'), start: 40, end: 50, result: 'stuck' }
+        ]
+      }),
+      [],
+      []
+    )
+    expect(sections.stuck[0]?.at).toBe(30)
+  })
+
   it('In Arbeit aus den offenen Läufen und startenden Tickets, braucht dich zuerst', () => {
     const sessions = [
       session({ id: 'a', status: 'running', automatic: true }),

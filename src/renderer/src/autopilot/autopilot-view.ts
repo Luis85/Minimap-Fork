@@ -86,7 +86,7 @@ export function ticketLabel(path: string, tickets: readonly Ticket[], title?: st
   return { path, feature, number, title: title ?? `${number}-${slug}`.replace(/^-/, ''), bug: false }
 }
 
-export interface StuckRow {
+interface StuckRow {
   label: TicketLabel
   worktree: string | undefined
   /** Die Ursache als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst *hängengeblieben*. */
@@ -95,7 +95,7 @@ export interface StuckRow {
   output: string | undefined
 }
 
-export interface WorkingRow {
+interface WorkingRow {
   label: TicketLabel
   status: 'needs-you' | 'running' | 'starting'
   worktree: string | undefined
@@ -103,12 +103,12 @@ export interface WorkingRow {
   since: number | undefined
 }
 
-export interface BlockedRow {
+interface BlockedRow {
   label: TicketLabel
   blockers: string
 }
 
-export interface RecentRow {
+interface RecentRow {
   label: TicketLabel
   result: RunResult
   start: number
@@ -116,7 +116,7 @@ export interface RecentRow {
 }
 
 /** Die Abschnitte des Reiters „Tickets“, was dich braucht, zuerst (Q33). */
-export interface TicketSections {
+interface TicketSections {
   stuck: StuckRow[]
   working: WorkingRow[]
   next: TicketLabel[]
@@ -137,12 +137,17 @@ function blockersOf(path: string, tickets: readonly Ticket[]): string {
     .join(', ')
 }
 
+/** Wann das Ticket hängenblieb: der Fehlstart, sonst das Ende seines letzten abgeschlossenen Laufs. */
+function stuckSince(view: AutopilotView, ticket: string): number | undefined {
+  return view.runs.findLast((run) => run.ticket === ticket && run.end !== undefined)?.end
+}
+
 function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
   return view.stuck.map(({ ticket, worktree, failed }) => ({
     label: ticketLabel(ticket, tickets),
     worktree,
     result: failed ? failedResult(failed.reason) : 'stuck',
-    at: failed?.at,
+    at: failed?.at ?? stuckSince(view, ticket),
     output: failed?.output
   }))
 }

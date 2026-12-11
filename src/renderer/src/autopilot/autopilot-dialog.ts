@@ -34,7 +34,7 @@ type ToggleAction = 'switchOn' | 'resume' | 'switchOff'
  * „Übernehmen“. Höchstens ein Hauptknopf (Q31): „Übernehmen“, sonst
  * „Einschalten“ oder „Fortsetzen“. Ohne Stand kein Schalter.
  */
-export interface AutopilotFooter {
+interface AutopilotFooter {
   toggle: ToggleAction[]
   apply: boolean
   primary: ToggleAction | 'apply' | undefined
