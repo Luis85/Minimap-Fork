@@ -223,6 +223,33 @@ describe('Verlauf der Läufe: Ergebnis aus dem Beobachteten', () => {
     expect(observedRuns(newer, look({ ...verify, sessions: [live('01', 'free')] }))).toBe(newer)
   })
 
+  it('endet als Check rot mit Ende, sobald unter Comments eine neue Zeile **Check rot:** steht (Q41)', () => {
+    const red = { tickets: [ticket('01', { comments: '**Check rot:** npm run check\nTypecheck rot' })] }
+    for (const status of ['running', 'free'] as const)
+      expect(observedRuns([running('01', { title: 'T01' })], look({ ...red, sessions: [live('01', status)] }))).toEqual(
+        [running('01', { title: 'T01', result: 'check-red', end: 2_000 })]
+      )
+    // In der Prüfspalte gilt in Prüfung, auch mit der Zeile.
+    const verify = { tickets: [ticket('01', { stage: 'verify', comments: '**Check rot:** alt' })] }
+    expect(observedRuns([running('01', { title: 'T01' })], look(verify))[0]?.result).toBe('in-review')
+  })
+
+  it('zählt eine Zeile **Check rot:** aus einem früheren Lauf nicht mit, etwa nach „Erneut starten“ (Q41)', () => {
+    const old = '**Check rot:** erster Lauf'
+    const sessions = [live('01', 'running')]
+    const seen = observedRuns([running('01')], look({ tickets: [ticket('01', { comments: old })], sessions }))
+    expect(seen).toEqual([running('01', { title: 'T01', checkRedSeen: 1 })])
+    expect(observedRuns(seen, look({ tickets: [ticket('01', { comments: old })], sessions }))).toBe(seen)
+    const again = { tickets: [ticket('01', { comments: `${old}\n\n**Check rot:** zweiter Lauf` })], sessions }
+    expect(observedRuns(seen, look(again))[0]).toMatchObject({ result: 'check-red', end: 2_000 })
+  })
+
+  it('setzt einen Lauf mit Check rot auf in Prüfung, wenn seine Session das Ticket später in die Prüfspalte bringt', () => {
+    const before = [running('01', { title: 'T01', result: 'check-red', end: 150 })]
+    const verify = { tickets: [ticket('01', { stage: 'verify' })], sessions: [live('01', 'free')] }
+    expect(observedRuns(before, look(verify))[0]).toMatchObject({ result: 'in-review', end: 2_000 })
+  })
+
   it('lässt einen Lauf ohne bekannten Status der Session offen', () => {
     const unknown = session({ id: 's-01' })
     const before = [running('01', { title: 'T01' })]

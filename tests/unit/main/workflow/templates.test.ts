@@ -417,6 +417,8 @@ describe('eingebauten Satz anlegen', () => {
     const read = (await readTemplates(environmentFiles, repo())).templates
     expect(defaultFor(read, 'auto-ticket', builtin)?.prompt.startsWith('/implement-ticket {{file}}')).toBe(true)
     expect(defaultFor(read, 'auto-bug-ticket', builtin)?.origin).toBe('repo')
+    // Bei rotem Check die feste Zeile, die der Verlauf als Check rot erkennt (Q41).
+    expect(own).toMatch(/"Comments"[^]*`\*\*Check rot:\*\*`/)
   })
 
   it('legt lokal an, ohne das Repository zu berühren', async () => {

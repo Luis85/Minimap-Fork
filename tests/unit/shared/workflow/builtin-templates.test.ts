@@ -385,13 +385,14 @@ describe('Vorlagen des Autopiloten', () => {
     }
   })
 
-  it('lässt bei rotem Check das Ticket stehen und schreibt die Ausgabe unter Comments, nach dem Auftrag', () => {
+  it('lässt bei rotem Check das Ticket stehen und schreibt die feste Zeile **Check rot:** mit der Ausgabe unter Comments, nach dem Auftrag (Q41)', () => {
     for (const id of autoIds) {
       const de = byId(builtinTemplates('de', config), id).prompt
-      expect(de).toMatch(/am Ende rot[^]*„Comments“/)
+      expect(de).toMatch(/am Ende rot[^]*„Comments“[^]*`\*\*Check rot:\*\*`/)
       expect(de.indexOf('am Ende rot')).toBeGreaterThan(de.indexOf('{{auftrag}}'))
       const en = byId(builtinTemplates('en', config), id).prompt
-      expect(en).toMatch(/red at the end[^]*"Comments"/)
+      // Dieselbe Zeile auf Deutsch: Der Verlauf erkennt nur sie.
+      expect(en).toMatch(/red at the end[^]*"Comments"[^]*`\*\*Check rot:\*\*`/)
       expect(en.indexOf('red at the end')).toBeGreaterThan(en.indexOf('{{task}}'))
     }
   })

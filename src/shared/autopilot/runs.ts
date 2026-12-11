@@ -13,6 +13,7 @@ import { sessionIdSchema, type SessionId } from '../brands'
 import { failureSchema, type FailureKind } from '../failure'
 import type { Session } from '../session'
 import { orUndefined } from '../util/lenient'
+import { checkRedCount } from './check-red'
 import { columnOf, isReviewColumn, sessionLookup } from '../workflow/board'
 import type { Ticket, WorkflowConfig } from '../workflow/model'
 import { UNATTENDED_START_REASONS, type UnattendedStartReason, type UnattendedStartOutcome } from './unattended-start'
@@ -46,7 +47,9 @@ export const MAX_RUNS = 50
  * (*läuft*, *braucht dich*). Bei einem gescheiterten Start: `reason` (der Grund
  * des Starts, genauer als das Wort), `output` (die Ausgabe des gescheiterten
  * Schritts, schon gekürzt), `failure` und `launched` wie beim Start. `manual`:
- * über „Erneut starten“ (Q36).
+ * über „Erneut starten“ (Q36). `checkRedSeen`: wie viele Zeilen `**Check rot:**`
+ * das Ticket schon hatte, als der Wächter es zum ersten Mal sah (fehlt: keine);
+ * erst eine weitere macht den Lauf zu *Check rot* (Q41).
  */
 export interface AutopilotRun {
   /** Der Pfad des Tickets, relativ zur Umgebung. */
@@ -63,10 +66,11 @@ export interface AutopilotRun {
   failure?: FailureKind | undefined
   launched?: true | undefined
   manual?: true | undefined
+  checkRedSeen?: number | undefined
 }
 
-/** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe (die zeigt „Hängengeblieben“). */
-export type AutopilotRunView = Omit<AutopilotRun, 'output'>
+/** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe (die zeigt „Hängengeblieben“) und ohne `checkRedSeen`. */
+export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'checkRedSeen'>
 
 /** Der Stand des Wächters mit den Läufen des Ordners, wie `autopilot.state` und `autopilot.changed` ihn liefern. */
 export type AutopilotView = AutopilotState & { runs: AutopilotRunView[] }
@@ -83,7 +87,8 @@ const storedRun = v.object({
   output: orUndefined(v.string()),
   failure: orUndefined(failureSchema.entries.kind),
   launched: orUndefined(v.literal(true)),
-  manual: orUndefined(v.literal(true))
+  manual: orUndefined(v.literal(true)),
+  checkRedSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1)))
 })
 
 const capped = (runs: readonly AutopilotRun[]): AutopilotRun[] => runs.slice(-MAX_RUNS)
@@ -101,7 +106,7 @@ export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
 
 /** Der Verlauf für die Oberfläche. */
 export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
-  return runs.map(({ output: _output, ...run }) => run)
+  return runs.map(({ output: _output, checkRedSeen: _seen, ...run }) => run)
 }
 
 /** Die Gründe, die als *Vorbereitung gescheitert* gelten: Worktree, Vorbereitung und die Kopie des Tickets hinein. */
@@ -155,8 +160,8 @@ export function startedRun(
 /** Was der Wächter bei einer Lesung sieht, für `observedRuns`. */
 export interface RunObservation {
   workflow: WorkflowConfig
-  /** Die geltenden Fassungen der Tickets, wie das Board sie zeigt. */
-  tickets: readonly Pick<Ticket, 'path' | 'title' | 'status' | 'stage'>[]
+  /** Die geltenden Fassungen der Tickets, wie das Board sie zeigt; aus dem Worktree, wo der Orchestrator schreibt. */
+  tickets: readonly Pick<Ticket, 'path' | 'title' | 'status' | 'stage' | 'comments'>[]
   sessions: readonly (Pick<Session, 'id' | 'status'> & Partial<Pick<Session, 'replaces'>>)[]
   /** Tickets, deren Session die Lesung noch nicht sehen kann: startend, gerade gestartet, nicht lesbar. */
   pending: readonly string[]
@@ -171,14 +176,18 @@ type ObservedSession = RunObservation['sessions'][number]
 type FindSession = (id: string) => ObservedSession | undefined
 type RunChange = Pick<AutopilotRun, 'result' | 'end'>
 
-/** Das neue Ergebnis eines offenen Laufs, `undefined` ohne Änderung. */
+/**
+ * Das neue Ergebnis eines offenen Laufs, `undefined` ohne Änderung. `seen`:
+ * die Zeilen `**Check rot:**`, die schon vor dem Lauf da waren (Q41).
+ */
 function outcome(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number],
   { workflow, pending, stuck, now }: RunObservation,
-  find: FindSession
+  { find, seen }: { find: FindSession; seen: number }
 ): RunChange | undefined {
   if (reviewed(ticket, workflow)) return { result: 'in-review', end: now }
+  if (checkRedCount(ticket.comments) > seen) return { result: 'check-red', end: now }
   if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
   return sessionOutcome(find(run.sessionId), stuck.includes(run.ticket), now)
 }
@@ -194,8 +203,8 @@ function sessionOutcome(session: ObservedSession | undefined, queueStuck: boolea
   if (status === undefined) return undefined
   if (status === 'running' || status === 'needs-you') return { result: status }
   // Frei: hängengeblieben nur, wenn die Warteschlange das Ticket so sieht (Q13); sonst hält es etwa eine
-  // andere Session, oder es steht wieder in der Auslöserspalte. Ein roter Check (Q7) ist am Ticket nicht
-  // sicher zu erkennen (die Ausgabe steht als freier Text unter „Comments“): hängengeblieben.
+  // andere Session, oder es steht wieder in der Auslöserspalte. Einen roten Check ohne die feste Zeile
+  // `**Check rot:**` (Q41) erkennt der Verlauf nicht: hängengeblieben.
   if (status === 'free' && !queueStuck) return undefined
   return stuck
 }
@@ -212,10 +221,10 @@ function reviewed(ticket: RunObservation['tickets'][number], workflow: WorkflowC
 }
 
 /**
- * Ein als *hängengeblieben* beendeter Lauf, dessen Session das Ticket danach
- * doch in die Prüfspalte brachte (etwa nach einer Antwort in der freien
- * Session): *in Prüfung*. Nur der letzte Lauf des Tickets und nur, solange
- * seine Session noch gelistet und nicht beendet ist.
+ * Ein als *hängengeblieben* oder *Check rot* beendeter Lauf, dessen Session
+ * das Ticket danach doch in die Prüfspalte brachte (etwa nach einer Antwort in
+ * der freien Session): *in Prüfung*. Nur der letzte Lauf des Tickets und nur,
+ * solange seine Session noch gelistet und nicht beendet ist.
  */
 function lateReview(
   run: AutopilotRun,
@@ -223,7 +232,7 @@ function lateReview(
   { workflow, now }: RunObservation,
   find: FindSession
 ): RunChange | undefined {
-  if (run.result !== 'stuck' || run.sessionId === undefined) return undefined
+  if ((run.result !== 'stuck' && run.result !== 'check-red') || run.sessionId === undefined) return undefined
   const session = find(run.sessionId)
   if (!session || session.status === 'ended') return undefined
   return reviewed(ticket, workflow) ? { result: 'in-review', end: now } : undefined
@@ -231,12 +240,14 @@ function lateReview(
 
 /**
  * Das Ergebnis der offenen Läufe aus einer Lesung, in dieser Reihenfolge:
- * Ticket in einer Prüfspalte oder geschlossen → *in Prüfung* mit Ende; sonst
+ * Ticket in einer Prüfspalte oder geschlossen → *in Prüfung* mit Ende; eine
+ * neue Zeile `**Check rot:**` unter „Comments“ → *Check rot* mit Ende; sonst
  * der Status der eigenen Session: *läuft* oder *braucht dich* ohne Ende;
  * beendet oder fort → *hängengeblieben* mit Ende; frei → *hängengeblieben* mit
  * Ende, wenn die Warteschlange das Ticket so sieht, sonst unverändert. Läufe,
  * deren Session die Lesung noch nicht sehen kann, und solche, deren Ticket das
- * Board nicht kennt, bleiben, wie sie sind. Ergänzt fehlende Titel.
+ * Board nicht kennt, bleiben, wie sie sind. Ergänzt beim ersten Blick den
+ * Titel und die Zahl der Zeilen `**Check rot:**`, die schon da sind.
  * Abgeschlossene Läufe ändern sich nicht, bis auf einen: `lateReview`. Ohne
  * Änderung dieselbe Liste.
  */
@@ -261,9 +272,24 @@ function observedOpen(
   observation: RunObservation,
   find: FindSession
 ): AutopilotRun {
-  const result = run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, find)
+  const first = firstSight(run, ticket)
+  const seen = first?.checkRedSeen ?? run.checkRedSeen ?? 0
+  const result = run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, { find, seen })
   const same = !result || (result.result === run.result && result.end === run.end)
-  if (same && run.title !== undefined) return run
-  const titled = run.title === undefined ? { title: ticket.title } : {}
-  return { ...run, ...titled, ...result }
+  if (same && !first) return run
+  return { ...run, ...first, ...result }
+}
+
+/**
+ * Was der erste Blick auf das Ticket eines Laufs ergänzt (`undefined`: Er hat
+ * es schon gesehen): den Titel und die Zeilen `**Check rot:**`, die schon da
+ * sind, etwa aus einem früheren Lauf im selben Worktree (Q41).
+ */
+function firstSight(
+  run: AutopilotRun,
+  ticket: RunObservation['tickets'][number]
+): Pick<AutopilotRun, 'title' | 'checkRedSeen'> | undefined {
+  if (run.title !== undefined) return undefined
+  const seen = checkRedCount(ticket.comments)
+  return seen > 0 ? { title: ticket.title, checkRedSeen: seen } : { title: ticket.title }
 }

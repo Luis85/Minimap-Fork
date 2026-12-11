@@ -33,6 +33,7 @@
  * ihre Erwähnung sonst vor den Skill (`@pfad /grilling`); diese Vorlagen
  * nennen sie darum mit `{{datei}}` hinter dem Skill.
  */
+import { CHECK_RED_LINE } from '../autopilot/check-red'
 import { messagesFor, type Language } from '../i18n'
 import { reviewColumn } from './board'
 import type { WorkflowConfig } from './model'
@@ -243,7 +244,7 @@ const autoParts: Record<Language, AutoParts> = {
       '5. Verbessern: Vereinfache, entferne Doppeltes und toten Code. Bei Oberfläche vergleiche mit dem Design oder Clickdummy, den Ticket oder Spezifikation nennen.',
       '6. Abschließen: Führe die vollen Prüfungen erneut aus. Sind sie grün, schließe ab, wie der Auftrag oben sagt.'
     ],
-    red: 'Ist eine Prüfung am Ende rot, stelle das Ticket nicht weiter: Lass stage, wie es ist, und schreib die Ausgabe der Prüfung unter „Comments“ ins Ticket.',
+    red: `Ist eine Prüfung am Ende rot, stelle das Ticket nicht weiter: Lass stage, wie es ist, und schreib unter „Comments“ ins Ticket eine Zeile, die mit \`${CHECK_RED_LINE}\` beginnt, darunter die Ausgabe der Prüfung.`,
     report: 'Berichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.'
   },
   en: {
@@ -262,7 +263,7 @@ const autoParts: Record<Language, AutoParts> = {
       '5. Improve: simplify, remove duplication and dead code. For UI, compare with the design or clickdummy that the ticket or spec names.',
       '6. Finish: run the full checks again. If they are green, finish as the task above says.'
     ],
-    red: 'If a check is red at the end, do not move the ticket on: leave stage as it is and write the output of the check under "Comments" in the ticket.',
+    red: `If a check is red at the end, do not move the ticket on: leave stage as it is and write under "Comments" in the ticket a line starting with \`${CHECK_RED_LINE}\` (exactly these words), followed by the output of the check.`,
     report: 'Report the result, the checks you ran and open decisions. Add deviations under "Comments".'
   }
 }
