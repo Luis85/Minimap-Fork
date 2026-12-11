@@ -4,6 +4,8 @@
  * „Orchestrator“ stehen nur im Glossar und im Code. Die Wörter der Läufe
  * stehen in `status.autopilotRun`.
  */
+import type { StartCause } from '../../autopilot/unattended-start'
+
 export const autopilot = {
   name: 'Autopilot',
   /** Der Schalter als Wort: im Knopf „Autopilot aus“, im Untertitel „aus“ bzw. „an“. */
@@ -47,8 +49,31 @@ export const autopilot = {
     refused: {
       starting: 'startet schon',
       'no-window': 'kein Fenster offen',
-      working: 'Session arbeitet'
+      working: 'Session arbeitet',
+      unknown: 'Status unbekannt',
+      'worktree-missing': 'Worktree fehlt'
     },
+    /**
+     * Die Ursache eines gescheiterten Starts (`StartCause`, Q78), neben
+     * „Vorbereitung gescheitert“ bzw. „Start gescheitert“; bei `worktree-failed`
+     * mit Grund von Git steht dessen Wort (`failures.newSession.worktreeReasons`).
+     */
+    causes: {
+      'ticket-unreadable': 'Ticket nicht lesbar',
+      'wrong-type': 'weder Aufgabe noch Bug',
+      'no-template': 'keine Vorlage',
+      'no-move': 'Ticket rückt nicht weiter',
+      'worktree-missing': 'Worktree fehlt',
+      'worktree-unavailable': 'kein Worktree möglich',
+      'worktree-failed': 'Worktree nicht angelegt',
+      'prepare-failed': 'Einrichten scheiterte',
+      'setup-approval': 'Befehle nicht zugelassen',
+      'ticket-copy-failed': 'Ticket nicht im Worktree',
+      'start-failed': 'Claude startete nicht',
+      'workspace-trust': 'Ordner nicht vertraut',
+      'not-found': 'Session nicht gefunden',
+      'link-failed': 'Eintrag ins Ticket gescheitert'
+    } satisfies Record<StartCause, string>,
     open: 'Öffnen',
     bug: 'Bug',
     blockedBy: (blockers: string) => `blockiert durch ${blockers}`

@@ -6,7 +6,13 @@
  * Board. Reine Funktionen.
  */
 import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
-import { PAUSE_AFTER_FAILURES, type AutopilotState, type RetryOutcome } from '../../../shared/autopilot/watch'
+import { startCause } from '../../../shared/autopilot/unattended-start'
+import {
+  PAUSE_AFTER_FAILURES,
+  type AutopilotState,
+  type FailedStart,
+  type RetryOutcome
+} from '../../../shared/autopilot/watch'
 import type { Session } from '../../../shared/session'
 import { blockerLabel, openBlockers, sessionLookup } from '../../../shared/workflow/board'
 import { ticketLocation } from '../../../shared/workflow/markdown'
@@ -71,7 +77,7 @@ export function resultTone(result: RunOutcome): string | undefined {
 type RetryReason = Extract<RetryOutcome, { reason: unknown }>['reason']
 
 /** Warum „Erneut starten“ keinen Start versuchte, die Wörter in `autopilot.tickets.refused`. */
-export type RefusalWord = 'starting' | 'no-window' | 'working'
+export type RefusalWord = 'starting' | 'no-window' | 'working' | 'unknown' | 'worktree-missing'
 
 /**
  * Je Grund das Wort oder keins. Fehlstarts brauchen keins: Ursache, Zeit und
@@ -82,14 +88,18 @@ const REFUSALS: Record<RetryReason, RefusalWord | undefined> = {
   starting: 'starting',
   'no-window': 'no-window',
   working: 'working',
+  unknown: 'unknown',
+  'worktree-missing': 'worktree-missing',
   'ticket-unreadable': undefined,
   'wrong-type': undefined,
   'no-template': undefined,
+  'no-move': undefined,
   'worktree-unavailable': undefined,
   'worktree-failed': undefined,
   'prepare-failed': undefined,
   'ticket-copy-failed': undefined,
-  'start-failed': undefined
+  'start-failed': undefined,
+  'link-failed': undefined
 }
 
 /** Das Wort für ein „Erneut starten“, das nichts startete und nichts im Stand hinterlässt. */
@@ -120,9 +130,12 @@ export function ticketLabel(path: string, tickets: readonly Ticket[], title?: st
 export interface StuckRow {
   label: TicketLabel
   worktree: string | undefined
-  /** Die Ursache als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst *hängengeblieben*. */
+  /** Das Ergebnis als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst *hängengeblieben*. */
   result: RunOutcome
+  /** Nach einem Fehlstart seine Ursache als Wort aus dem Katalog (Q78, `causeWord`). */
+  cause: string | undefined
   at: number | undefined
+  /** Nur echte Ausgabe von Git, den Befehlen der Vorbereitung oder Claude. */
   output: string | undefined
 }
 
@@ -197,11 +210,21 @@ function stuckResult(view: AutopilotView, ticket: string): RunOutcome {
   return view.runs.findLast((run) => run.ticket === ticket)?.result === 'check-red' ? 'check-red' : 'stuck'
 }
 
+/** Die Ursache eines Fehlstarts als Wort (Q78): bei `worktree-failed` der Grund von Git, sonst `startCause`. */
+export function causeWord(failed: FailedStart): string | undefined {
+  if (failed.reason === 'no-window') return undefined
+  const words = m()
+  if (failed.reason === 'worktree-failed' && failed.worktreeReason)
+    return words.failures.newSession.worktreeReasons[failed.worktreeReason]
+  return words.autopilot.tickets.causes[startCause({ ...failed, reason: failed.reason })]
+}
+
 function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
   return view.stuck.map(({ ticket, worktree, failed }) => ({
     label: ticketLabel(ticket, tickets),
     worktree,
     result: failed ? failedResult(failed.reason) : stuckResult(view, ticket),
+    cause: failed && causeWord(failed),
     at: failed?.at ?? stuckSince(view, ticket),
     output: failed?.output
   }))

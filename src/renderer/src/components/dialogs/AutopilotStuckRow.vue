@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Eine Zeile unter „Hängengeblieben“ im Reiter „Tickets“ (always-on-agents/08,
- * Q33, Q36): Ursache als Punkt und Wort, Zeit, Worktree, aufklappbare Ausgabe
+ * Q33, Q36, Q78): Ergebnis als Punkt und Wort, nach einem Fehlstart seine
+ * Ursache als Wort aus dem Katalog, Zeit, Worktree, aufklappbare Ausgabe
  * und „Erneut starten“ („Startet …“); daneben, warum der letzte Versuch nichts
  * startete. Welche Ausgaben offen sind, hält der Reiter.
  */
@@ -36,6 +37,7 @@ const refusal = computed(() => {
       ><span class="status-dot" aria-hidden="true"></span
       ><span class="status-word">{{ t.status.autopilotRun[row.result] }}</span></span
     >
+    <span v-if="row.cause" class="cause">{{ row.cause }}</span>
     <time v-if="row.at !== undefined" :datetime="new Date(row.at).toISOString()" :title="formatTime(row.at)">{{
       formatWhen(row.at)
     }}</time>

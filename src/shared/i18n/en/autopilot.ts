@@ -33,7 +33,25 @@ export const autopilot: AutopilotMessages = {
     refused: {
       starting: 'already starting',
       'no-window': 'no window open',
-      working: 'session working'
+      working: 'session working',
+      unknown: 'status unknown',
+      'worktree-missing': 'Worktree missing'
+    },
+    causes: {
+      'ticket-unreadable': 'ticket unreadable',
+      'wrong-type': 'neither task nor bug',
+      'no-template': 'no template',
+      'no-move': 'ticket does not move on',
+      'worktree-missing': 'Worktree missing',
+      'worktree-unavailable': 'no worktree possible',
+      'worktree-failed': 'worktree not created',
+      'prepare-failed': 'setup failed',
+      'setup-approval': 'commands not approved',
+      'ticket-copy-failed': 'ticket not in worktree',
+      'start-failed': 'Claude did not start',
+      'workspace-trust': 'folder not trusted',
+      'not-found': 'session not found',
+      'link-failed': 'could not update ticket'
     },
     open: 'Open',
     bug: 'Bug',
