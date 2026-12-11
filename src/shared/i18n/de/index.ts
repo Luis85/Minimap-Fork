@@ -1,4 +1,5 @@
 /** Der deutsche Katalog. Er ist die Quelle: Sein Typ ist `Messages`. */
+import { autopilot } from './autopilot'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
@@ -24,7 +25,8 @@ export const de = {
   sessionDialogs,
   workflow,
   setup,
-  sidebar
+  sidebar,
+  autopilot
 }
 
 export type Messages = typeof de
