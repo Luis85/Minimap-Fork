@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Start im Worktree aus dem Hauptprozess
 
 **What to build:** Der Hauptprozess kann ein Ticket ohne Klick starten: Worktree anlegen oder wiederverwenden, vorbereiten, `claude --bg` mit der Vorlage starten und `stage` und `sessions:` in die Kopie des Tickets im Worktree schreiben.
@@ -20,3 +24,5 @@ Plan: [spec.md](../spec.md), Q6, Q11, Q12, Q14, Q15, Q16, Q24, Q33.
 - [ ] Unit-Tests mit Fakes für `git` und `claude`; e2e für einen Start ohne Klick mit dem Ersatzteil von `claude`.
 
 ## Comments
+
+**2026-12-11:** gebaut in Welle 1 auf `feature/always-on-agents` (Commits `f2149fee`, `ef88ddc9`, `7d677479`, `c6911959`, `9f6bbe1d`, `e4ad0745`, `06c878be`), Prüfung am Ende.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Welche Tickets der Wächter holt
 
 **What to build:** Eine reine Funktion bestimmt aus Board, Worktrees und Sessions, welche Tickets abholbar, beansprucht oder hängengeblieben sind und in welcher Reihenfolge der Wächter sie holt.
@@ -23,3 +27,5 @@ Plan: [spec.md](../spec.md), Q2, Q3, Q9, Q12, Q13, Q24, Q35, Q37.
 - [ ] Unit-Tests für jede Regel.
 
 ## Comments
+
+**2026-12-11:** gebaut in Welle 1 auf `feature/always-on-agents` (Commits `cf6d17c4`, `86d1abb7`, `331a3b8f`, `48ef1fc3`), Prüfung am Ende.
