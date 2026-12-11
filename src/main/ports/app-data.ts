@@ -12,6 +12,7 @@ export const APP_FILES = {
   newSession: 'new-session.json',
   workflow: 'workflow.json',
   startedFrom: 'started-from.json',
+  automaticSessions: 'automatic-sessions.json',
   layouts: 'layouts.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json'

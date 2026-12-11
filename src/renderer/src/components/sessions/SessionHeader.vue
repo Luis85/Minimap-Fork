@@ -6,6 +6,7 @@ import { usePaneHandle } from '../../composables/use-pane-handle'
 import { useSessionOf } from '../../composables/use-session-of'
 import {
   hasFailed,
+  headerOrigin,
   isStarting,
   startStatusText,
   startTitle,
@@ -13,7 +14,7 @@ import {
   subagentTooltip
 } from '../../sessions/session-facts'
 import type { PaneId } from '../../../../shared/pane'
-import { originTitle, originWord, statusClass, statusHint } from '../../sessions/status'
+import { originTitle, statusClass, statusHint } from '../../sessions/status'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { useWorktreesStore } from '../../stores/worktrees'
@@ -88,8 +89,8 @@ const statusTitle = computed(() => statusHint(session.value?.status) ?? t.value.
  */
 const agentCount = computed(() => subagentCount(session.value?.subagents))
 const agentList = computed(() => subagentTooltip(session.value?.subagents))
-/** Im Worktree stehen Worktree und Branch an Stelle des Orts (Clickdummy worktree-management). */
-const originText = computed(() => (worktree.value ? '' : originWord(session.value ?? {})))
+/** Im Worktree stehen Worktree und Branch an Stelle des Orts, außer „automatisch“ (`headerOrigin`). */
+const originText = computed(() => headerOrigin(session.value ?? {}, !!worktree.value))
 /** Der Worktree der Session: Name, Zustand als Wort und Branch (worktree-management/08). */
 const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees))
 /** Geteilt und dieses Feld hat die Tastatur: Die Kopfzeile ist hervorgehoben. */

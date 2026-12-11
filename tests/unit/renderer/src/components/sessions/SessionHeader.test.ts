@@ -116,6 +116,17 @@ describe('SessionHeader', () => {
     expect(wrapper.text()).toContain('VS Code · Hintergrund')
   })
 
+  it('eine Session des Autopiloten mit „automatisch“, im Worktree an Stelle der Herkunft (always-on-agents/06)', () => {
+    const automatic = { ...finished, origin: 'cli' as const, automatic: true as const }
+    expect(header({ sessionId: sid('s1'), sessions: [automatic] }).wrapper.text()).toContain(
+      'CLI · Hintergrund · automatisch'
+    )
+    const worktree = 'C:/repos/app.worktrees/a'
+    const inWorktree = header({ sessionId: sid('s1'), sessions: [{ ...automatic, worktree }] })
+    expect(inWorktree.wrapper.text()).toContain('automatisch')
+    expect(inWorktree.wrapper.text()).not.toContain('CLI · Hintergrund')
+  })
+
   it('nennt 30 Subagents in der Kopfzeile, Namen und Status im Tooltip je Zeile (L4, U5)', () => {
     const subagents: Subagent[] = Array.from({ length: 30 }, (_, n) => ({
       id: `b${29 - n}`,

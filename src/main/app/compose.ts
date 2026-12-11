@@ -341,7 +341,8 @@ function build(
     board: board.state,
     appData,
     appFiles,
-    registry
+    registry,
+    markAutomatic: sessions.markAutomatic
   })
   parts.exposeUnattendedStart?.(unattendedStart)
 
