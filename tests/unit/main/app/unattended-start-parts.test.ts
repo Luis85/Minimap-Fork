@@ -9,19 +9,40 @@ import type { UnattendedStartResult } from '@src/shared/autopilot/unattended-sta
 import { unattendedStartOf } from '@src/main/app/unattended-start-parts'
 import { sid } from '@tests/fakes/session-id'
 
-const started = vi.hoisted(() => ({ result: undefined as unknown }))
+const started = vi.hoisted(() => ({ result: undefined as unknown, deps: undefined as unknown }))
 
 vi.mock('@src/main/autopilot', () => ({
-  createUnattendedStart: () => ({ start: async () => started.result })
+  createUnattendedStart: (deps: unknown) => {
+    started.deps = deps
+    return { start: async () => started.result }
+  }
 }))
 
 /** Der Start mit den Teilen, die das Merken braucht; die übrigen ruft der ersetzte Start nie. */
-function startWith(result: UnattendedStartResult) {
+function startWith(result: UnattendedStartResult, more: Record<string, unknown> = {}) {
   started.result = result
   const markAutomatic = vi.fn()
-  const parts = { markAutomatic } as unknown as Parameters<typeof unattendedStartOf>[0]
+  const parts = { markAutomatic, platform: { id: 'linux' }, ...more } as unknown as Parameters<
+    typeof unattendedStartOf
+  >[0]
   return { unattended: unattendedStartOf(parts), markAutomatic }
 }
+
+describe('Das Fenster der Umgebung für den Start', () => {
+  it('findet es auch, wenn Fenster und Wächter den Ordner verschieden schreiben (Windows)', () => {
+    const page = { id: 7 }
+    startWith(
+      { reason: 'no-window' },
+      {
+        platform: { id: 'win32' },
+        registry: { environmentPages: () => [{ environment: { path: 'C:\\Demo' }, page }] }
+      }
+    )
+    const { ownerOf } = started.deps as { ownerOf(path: string): unknown }
+    expect(ownerOf('c:/demo')).toBe(page)
+    expect(ownerOf('c:/anders')).toBeUndefined()
+  })
+})
 
 describe('Start ohne Klick: Kennzeichnung „automatisch“', () => {
   const environment = absolutePath('/demo')
