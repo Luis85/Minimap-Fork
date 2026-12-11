@@ -24,7 +24,10 @@ import { isReservedName } from './paths'
  * Epic-Karte, workflow-board/57) und `session` (Session ohne
  * Feature: „Neue Session“ im Session-Raster und „Neue Session mit Datei…“ im
  * Explorer, session-templates/07 und 08) und `worktree` („Zusammenführen …“
- * an einem Worktree, worktree-management/10).
+ * an einem Worktree, worktree-management/10). Dazu die Einstiege des
+ * Autopiloten ohne Klick (always-on-agents/05): `auto-ticket` (Ticket vom Typ
+ * `task`) und `auto-bug-ticket` (Typ `bug`). Sie stehen zuletzt, damit die
+ * Folge der übrigen in Dateien und im Reiter „Vorlagen“ bleibt.
  */
 export const templateEntries = [
   'ticket',
@@ -35,7 +38,9 @@ export const templateEntries = [
   'feature-session',
   'epic-session',
   'session',
-  'worktree'
+  'worktree',
+  'auto-ticket',
+  'auto-bug-ticket'
 ] as const
 export type TemplateEntry = (typeof templateEntries)[number]
 
@@ -47,7 +52,7 @@ export type TemplateEntry = (typeof templateEntries)[number]
  */
 const explicitDefaultEntries: readonly TemplateEntry[] = ['session']
 
-/** Der Einstieg einer Ticket-Karte: `bug-ticket` für den Typ `bug`, sonst `ticket`. */
+/** Der Einstieg einer Ticket-Karte: `bug-ticket` für den Typ `bug`, sonst `ticket`; nie einer des Autopiloten. */
 export function ticketEntry(ticket: { type: string }): 'ticket' | 'bug-ticket' {
   return ticket.type === 'bug' ? 'bug-ticket' : 'ticket'
 }

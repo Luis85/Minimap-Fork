@@ -11,7 +11,7 @@ import type { AppFiles } from '../../host'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ShellHost } from '../../ports/host-shell'
 import type { RootProblem, WorkflowConfigState } from '../../../shared/workflow/model'
-import type { TemplateFileOrigin } from '../../../shared/workflow/templates'
+import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
   saveWorkflowConfig,
   storedWorkflowEntry,
@@ -46,7 +46,7 @@ import {
   copyOfTicket
 } from '../../workflow'
 import { forgetLink, pendingLinks, rememberLink } from '../../../shared/workflow/pending-links'
-import { builtinTemplates } from '../../../shared/workflow/builtin-templates'
+import { adoptsConfigPrompts, builtinTemplates } from '../../../shared/workflow/builtin-templates'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { ScopeOf } from '../../page/window-scope'
@@ -85,13 +85,14 @@ async function seedSet(
 }
 
 /**
- * Gibt es Datei-Vorlagen (Repo oder lokal)? Ab dann sind `prompt`,
- * `featurePrompt` und `boardPrompt` keine Quelle mehr und kommen nicht mehr in
- * `.minimap/workflow.json` (session-templates/04).
+ * Kommen `prompt`, `featurePrompt` und `boardPrompt` noch in
+ * `.minimap/workflow.json`? Nur solange sie Quelle sind: keine Datei-Vorlage
+ * (Repo oder lokal) bietet einen Einstieg der Vorgaben an, die sie übernehmen
+ * (`adoptsConfigPrompts`, session-templates/04, always-on-agents/05).
  */
-async function hasFileTemplates(parts: WorkflowParts, environmentPath: AbsolutePath): Promise<boolean> {
+async function keepsConfigPrompts(parts: WorkflowParts, environmentPath: AbsolutePath): Promise<boolean> {
   const lists = await readTemplateLists(parts.files, environmentPath, localTemplates(parts))
-  return lists.repo.length + lists.local.length > 0
+  return adoptsConfigPrompts(mergeTemplates(lists.repo, lists.local))
 }
 
 /** Was ein Schreiber des Boards braucht, einmal je Anfrage gebaut (technik/176). */
@@ -154,7 +155,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
           environmentPath,
           wanted,
           before.hash ?? '',
-          !(await hasFileTemplates(parts, environmentPath))
+          await keepsConfigPrompts(parts, environmentPath)
         )
         const after = await workflowState(parts, environmentPath)
         if (written.kind === 'failed') return written
@@ -181,7 +182,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
         environmentPath,
         before.config,
         null,
-        !(await hasFileTemplates(parts, environmentPath)),
+        await keepsConfigPrompts(parts, environmentPath),
         carried
       )
       const after = await workflowState(parts, environmentPath)
