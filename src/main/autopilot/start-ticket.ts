@@ -162,8 +162,6 @@ async function templateOf(
 /**
  * Ein neuer Worktree für das Ticket, vorbereitet wie aus dem Dialog
  * (worktree-management/04, 06): Basis ist der aktuelle `HEAD` des Hauptordners.
- * Die Befehle der Vorbereitung laufen nur, wenn der Nutzer sie für den Ordner
- * schon zugelassen hat (Q34); sonst ist das eine gescheiterte Vorbereitung.
  */
 async function newWorktree(
   { worktrees }: Pick<UnattendedStartDependencies, 'worktrees'>,
@@ -180,9 +178,23 @@ async function newWorktree(
     short: form.short
   })
   if ('reason' in created) return { reason: 'worktree-failed', worktreeReason: created.reason }
-  const folder = gitFolder(created.path)
+  return prepared({ worktrees }, environmentPath, created.path)
+}
+
+/**
+ * Bereitet den Worktree vor. Die Befehle laufen nur, wenn der Nutzer sie für
+ * den Ordner schon zugelassen hat (Q34); sonst ist das eine gescheiterte
+ * Vorbereitung. Für einen neuen Worktree und für „Erneut starten“ nach
+ * *Vorbereitung gescheitert* (`prepare` in den Einstellungen, always-on-agents/04).
+ */
+async function prepared(
+  { worktrees }: Pick<UnattendedStartDependencies, 'worktrees'>,
+  environmentPath: AbsolutePath,
+  path: string
+): Promise<{ path: string } | Extract<UnattendedStartResult, { reason: string }>> {
+  const folder = gitFolder(path)
   let captured = ''
-  const prepared = await worktrees.prepare(
+  const result = await worktrees.prepare(
     environmentPath,
     folder,
     await worktrees.agentWorktreeOf(environmentPath, folder),
@@ -193,8 +205,8 @@ async function newWorktree(
       }
     }
   )
-  if (prepared.ok) return { path: created.path }
-  return { reason: 'prepare-failed', worktree: created.path, output: preparationOutput(captured, prepared) }
+  if (result.ok) return { path }
+  return { reason: 'prepare-failed', worktree: path, output: preparationOutput(captured, result) }
 }
 
 /** Ob die Claude-Konfiguration `auto` ausblendet; lässt sie sich nicht lesen, gilt sie als nicht ausblendend. */
@@ -223,7 +235,12 @@ export async function startTicketUnattended(
   const existing = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(environmentPath, relative)
   const plan = await planStart(deps, environmentPath, ticketPath, existing, settings)
   if ('reason' in plan) return plan
-  const place = existing === undefined ? await newWorktree(deps, environmentPath, plan) : { path: existing }
+  const place =
+    existing === undefined
+      ? await newWorktree(deps, environmentPath, plan)
+      : settings.prepare
+        ? await prepared(deps, environmentPath, existing)
+        : { path: existing }
   if ('reason' in place) return place
   const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
   // Lief `claude --bg` schon, sucht die App nur noch die Session: Sie kann trotzdem laufen.
