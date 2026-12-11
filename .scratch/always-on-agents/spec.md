@@ -9,7 +9,7 @@ sessions: ["16324a46-af2a-4c46-b983-c3e915c37a7f"]
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q74. Im Oberflächentext heißt das Ganze **Autopilot**.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q81. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -109,6 +109,13 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Tray** (Q72): Ticket 09 bleibt `needs-triage`.
 - **Review und Merge** (Q73): frische Review über den ganzen Branch (Spec, Integration, Standards); Merge in den Branch von PR #20 und Push durch den Nutzer.
 - **Ticket 05** (Q74): steht auf diesem Branch in der Prüfspalte; der Merge bringt Code und Ticketstand auf PR #20 zusammen.
+- **„Erneut starten“ bei unbekanntem Status** (Q75, ändert Q55): Ist der Status einer Session im Worktree oder die Session-Liste noch unbekannt, lehnt „Erneut starten“ ab, bis er bekannt ist.
+- **Ticket bleibt in der Auslöserspalte** (Q76): Hat ein Start das Ticket nicht aus der Auslöserspalte bewegt (Eintrag ins Ticket gescheitert, Ziel der Vorlage leer oder links der Auslöserspalte), zählt er als *Start gescheitert*, zu den 3 Fehlstarts und unter „Hängengeblieben“. Der Dialog übernimmt keine Vorlage mit solchem Ziel.
+- **Fehlender Worktree-Ordner** (Q77, präzisiert Q37): „Erneut starten“ legt keinen neuen Worktree an, sondern lehnt mit „Worktree fehlt“ ab.
+- **Gründe als Wort** (Q78): Jeder Grund eines gescheiterten Starts hat ein Wort im Katalog neben „Vorbereitung gescheitert“ bzw. „Start gescheitert“; unter „Ausgabe“ steht nur echte Ausgabe von Git oder Claude.
+- **Knopf vor dem ersten Lesen** (Q79, präzisiert Q20): zeigt den Schalter als Wort, „Autopilot an“ oder „Autopilot aus“.
+- **Letzte Läufe** (Q80): mit Start und Ende wie im Clickdummy.
+- **Befunde der Review** (Q81): alle P1 und P2 der Review vom 2026-12-11 behebt Ticket 16.
 
 ## Dialog „Autopilot“
 
