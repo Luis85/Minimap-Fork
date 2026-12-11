@@ -170,6 +170,18 @@ describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
     expect(wrapper.emitted('open')?.[0]?.[0]).toMatchObject({ id: 'a' })
   })
 
+  it('Letzte Läufe mit Beginn und Ende wie im Clickdummy (Q80)', async () => {
+    const today = new Date()
+    const at = (hour: number, minute: number): number =>
+      new Date(today.getFullYear(), today.getMonth(), today.getDate(), hour, minute).getTime()
+    const { wrapper } = await mountTickets(
+      view({ runs: [{ ticket: path('03'), start: at(0, 5), end: at(0, 6), result: 'in-review' }] })
+    )
+    const time = wrapper.get('[aria-labelledby="autopilot-recent"] li time')
+    expect(time.text()).toBe('00:05–00:06')
+    expect(time.attributes('datetime')).toBe(new Date(at(0, 5)).toISOString())
+  })
+
   it('Letzte Läufe: Punkt nur bei einem Ton', async () => {
     const { wrapper } = await mountTickets(
       view({
