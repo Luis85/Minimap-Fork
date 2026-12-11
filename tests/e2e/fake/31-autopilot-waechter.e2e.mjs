@@ -9,7 +9,7 @@ import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { host } from '../support/driver.mjs'
-import { expect, find, test, e2eRoot } from '../support/harness.mjs'
+import { expect, find, test, e2eRoot, waitUntil } from '../support/harness.mjs'
 import { project } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
@@ -104,7 +104,11 @@ nordlicht(({ openProject }) => {
       const tile = find('//article[.//h2[normalize-space(.)="#02 Zwei"]]')
       await expect(tile).toBeVisible()
       await expect(find('.facts .worktree-name', tile)).toHaveText('alpha-02')
-      const copy = await readFile(join(worktree, ticket), 'utf8')
+      // `stage` und `sessions:` schreibt der Start erst, nachdem die Session lief.
+      const copy = await waitUntil(async () => {
+        const text = await readFile(join(worktree, ticket), 'utf8')
+        return text.includes(sessionId) && text
+      })
       expect(copy).toMatch(/^stage: build$/m)
       expect(copy).toContain(sessionId)
       // Der Hauptordner bleibt, wie er war (Q12).

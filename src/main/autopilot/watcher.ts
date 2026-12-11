@@ -28,15 +28,17 @@ import {
   afterStart,
   keptFailures,
   resumed,
-  runningInTicketWorktrees,
+  runningAutomatic,
   SETTLE_MS,
   stillSettling,
+  stillWaiting,
   ticketsToStart,
   unknownState,
   watchState,
   type AutopilotState,
   type RetryOutcome,
-  type SettlingStart
+  type SettlingStart,
+  type WaitingWorktree
 } from '../../shared/autopilot/watch'
 import type { WorktreeView } from '../../shared/git/worktrees'
 import type { Session } from '../../shared/session'
@@ -96,6 +98,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
   const startingByFolder = new Map<AbsolutePath, Set<string>>()
   /** Gelungene Starts je Ordner, bis die Warteschlange sie als beansprucht sieht. */
   const settlingByFolder = new Map<AbsolutePath, SettlingStart[]>()
+  /** Fehlstarts mit Worktree je Ordner, bis die Worktrees ihn melden (`WaitingWorktree`). */
+  const waitingByFolder = new Map<AbsolutePath, WaitingWorktree[]>()
 
   function startingOf(environmentPath: AbsolutePath): Set<string> {
     let starting = startingByFolder.get(environmentPath)
@@ -146,12 +150,14 @@ export function createAutopilot(deps: AutopilotDependencies) {
     })
     const settling = stillSettling(settlingByFolder.get(environmentPath) ?? [], queue, now())
     settlingByFolder.set(environmentPath, settling)
-    const failures = keptFailures(memory.failures, queue, { seenSince, unreadable: snapshot.unreadable })
+    const waiting = stillWaiting(waitingByFolder.get(environmentPath) ?? [], queue, now())
+    waitingByFolder.set(environmentPath, waiting)
+    const failures = keptFailures(memory.failures, queue, { seenSince, unreadable: snapshot.unreadable, waiting })
     if (failures.length !== memory.failures.length) {
       memory = { ...memory, failures }
       store.saveMemory(environmentPath, memory)
     }
-    const facts = { queue, config, memory, starting, settling, running: runningInTicketWorktrees(sessions, worktrees) }
+    const facts = { queue, config, memory, starting, settling, waiting, running: runningAutomatic(sessions) }
     for (const ticket of ticketsToStart(facts))
       void launch(environmentPath, ticket, { manual: false, settings: startSettingsOf(config) })
     show(environmentPath, watchState(facts))
@@ -185,6 +191,12 @@ export function createAutopilot(deps: AutopilotDependencies) {
       settlingByFolder.set(environmentPath, [
         ...settling,
         { ticket, sessionId: result.sessionId, until: at + SETTLE_MS }
+      ])
+    } else if (result.worktree !== undefined || result.reason === 'no-window') {
+      // Bis Git den Worktree meldet; ohne Fenster eine Weile kein neuer Versuch (der Wächter endet ohnehin).
+      waitingByFolder.set(environmentPath, [
+        ...(waitingByFolder.get(environmentPath) ?? []),
+        { ticket, until: at + SETTLE_MS }
       ])
     }
     touch(environmentPath)

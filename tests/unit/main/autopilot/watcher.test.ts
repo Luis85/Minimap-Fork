@@ -112,17 +112,19 @@ function world(appData: AppData = memoryAppData()) {
       const at = pending.findIndex((one) => one.ticket === path(number))
       const [one] = pending.splice(at, 1)
       worktrees.push(worktreeOf(number))
-      sessions.push(session({ id, status: 'running', location: 'background', worktree: `/wt/f-${number}` }))
+      sessions.push(
+        session({ id, status: 'running', location: 'background', worktree: `/wt/f-${number}`, automatic: true })
+      )
       board.tickets = board.tickets.map((entry) =>
         entry.path === path(number) ? { ...entry, stage: 'build', sessions: [sid(id)] } : entry
       )
       one!.finish({ sessionId: sid(id), worktree: `/wt/f-${number}`, linked: true })
     },
     /** Der Start scheitert nach dem Worktree: Das Ticket steht mit Worktree wieder in „Bereit“. */
-    fail(number: string, reason: 'start-failed' | 'prepare-failed' = 'start-failed') {
+    fail(number: string, reason: 'start-failed' | 'prepare-failed' = 'start-failed', { listed = true } = {}) {
       const at = pending.findIndex((one) => one.ticket === path(number))
       const [one] = pending.splice(at, 1)
-      worktrees.push(worktreeOf(number))
+      if (listed) worktrees.push(worktreeOf(number))
       one!.finish({ reason, worktree: `/wt/f-${number}`, output: `${reason} bei ${number}` })
     },
     /** Die Session des Tickets ist fertig und wartet: Sie gibt ihren Platz frei (Q8). */
@@ -407,6 +409,44 @@ describe('Erneut starten (Q36)', () => {
     void w.autopilot.retry(ENV, path('01'))
     await settled()
     expect(w.pending[0]!.settings).toMatchObject({ prepare: true })
+  })
+})
+
+describe('Fehlstart, bevor Git den neuen Worktree meldet', () => {
+  it('startet das Ticket nicht noch einmal, auch wenn die Worktrees ihn noch nicht melden', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.fail('01', 'prepare-failed', { listed: false })
+    await settled()
+    w.tick(1_000)
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+    // Erst gemeldet, dann aufgeräumt (Q37): wieder abholbar.
+    w.worktrees.push(worktreeOf('01'))
+    w.refresh()
+    await settled()
+    w.tick(1_000)
+    w.worktrees.length = 0
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01'), path('01')])
+  })
+})
+
+describe('Ohne Fenster der Umgebung', () => {
+  it('versucht einen Start ohne Fenster nicht gleich wieder', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.pending.shift()!.finish({ reason: 'no-window' })
+    await settled()
+    expect(w.start).toHaveBeenCalledOnce()
   })
 })
 

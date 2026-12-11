@@ -17,7 +17,6 @@
 import * as v from 'valibot'
 import type { SessionId } from '../brands'
 import { failureSchema, type FailureKind } from '../failure'
-import type { WorktreeView } from '../git/worktrees'
 import type { Session } from '../session'
 import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
@@ -116,17 +115,13 @@ export function readAutopilotMemory(stored: unknown): AutopilotMemory {
   }
 }
 
-/** Die Sessions mit Status *läuft* in Worktrees von Tickets: Nur sie belegen einen Platz (Q8). */
-export function runningInTicketWorktrees(
-  sessions: readonly Pick<Session, 'id' | 'status' | 'worktree'>[],
-  worktrees: readonly Pick<WorktreeView, 'path' | 'owner'>[]
-): Set<SessionId> {
-  const ticketPaths = new Set(worktrees.filter(({ owner }) => owner.kind === 'ticket').map(({ path }) => path))
-  return new Set(
-    sessions
-      .filter(({ status, worktree }) => status === 'running' && worktree !== undefined && ticketPaths.has(worktree))
-      .map(({ id }) => id)
-  )
+/**
+ * Die Sessions mit Status *läuft*, die der Autopilot gestartet hat
+ * (`automatic`, always-on-agents/06): Nur sie belegen einen Platz (Q8).
+ * Sessions, die der Nutzer selbst startet, bremsen den Autopiloten nicht.
+ */
+export function runningAutomatic(sessions: readonly Pick<Session, 'id' | 'status' | 'automatic'>[]): Set<SessionId> {
+  return new Set(sessions.filter(({ status, automatic }) => status === 'running' && automatic).map(({ id }) => id))
 }
 
 /** Was der Wächter für eine Entscheidung weiß. */
@@ -136,7 +131,9 @@ export interface WatchFacts {
   memory: AutopilotMemory
   starting: ReadonlySet<string>
   settling: readonly SettlingStart[]
-  /** Die laufenden Sessions in Worktrees von Tickets (`runningInTicketWorktrees`). */
+  /** Fehlstarts, deren Worktree noch nicht gemeldet ist, und Starts ohne Fenster (`WaitingWorktree`). */
+  waiting?: readonly WaitingWorktree[] | undefined
+  /** Die laufenden Sessions des Autopiloten (`runningAutomatic`). */
   running: ReadonlySet<SessionId>
 }
 
@@ -149,8 +146,15 @@ const clamp = (concurrency: number): number =>
   Math.min(MAX_CONCURRENCY, Math.max(1, Number.isInteger(concurrency) ? concurrency : 1))
 
 /** Die Tickets, die der Wächter selbst nicht startet: laufende, gerade gelungene und gescheiterte Starts. */
-function excluded({ starting, settling, memory }: Pick<WatchFacts, 'starting' | 'settling' | 'memory'>) {
-  return new Set([...starting, ...settling.map(({ ticket }) => ticket), ...memory.failures.map(({ ticket }) => ticket)])
+function excluded({ starting, settling, memory, waiting = [] }: WatchFacts) {
+  return new Set(
+    [
+      [...starting],
+      settling.map(({ ticket }) => ticket),
+      memory.failures.map(({ ticket }) => ticket),
+      waiting.map(({ ticket }) => ticket)
+    ].flat()
+  )
 }
 
 /**
@@ -196,7 +200,11 @@ export function stillSettling(settling: readonly SettlingStart[], queue: Autopil
 export function keptFailures(
   failures: readonly FailedStart[],
   queue: AutopilotQueue,
-  { seenSince, unreadable = [] }: { seenSince: number; unreadable?: readonly string[] }
+  {
+    seenSince,
+    unreadable = [],
+    waiting = []
+  }: { seenSince: number; unreadable?: readonly string[]; waiting?: readonly WaitingWorktree[] }
 ): FailedStart[] {
   const listed = (ticket: string): boolean =>
     [queue.pickable, queue.held, queue.claimed, queue.stuck].some((list) =>
@@ -204,10 +212,35 @@ export function keptFailures(
     )
   return failures.filter((failed) => {
     if (failed.at >= seenSince || unreadable.includes(failed.ticket)) return true
+    if (waiting.some(({ ticket }) => ticket === failed.ticket)) return true
     if (isLive(queue, failed.ticket) || !listed(failed.ticket)) return false
     const pickable = queue.pickable.find((entry) => entry.ticket.path === failed.ticket)
     return !(failed.worktree !== undefined && pickable && pickable.worktree === undefined)
   })
+}
+
+/**
+ * Ein Fehlstart mit Worktree, bis die Warteschlange das Ticket mit diesem
+ * Worktree sieht: Git meldet einen neuen Worktree erst mit dem nächsten Blick.
+ * Bis dahin sähe das Ticket aus wie eines, dessen Worktree aufgeräumt ist (Q37),
+ * und der Fehlstart fiele weg. Höchstens bis `until`.
+ */
+export interface WaitingWorktree {
+  ticket: string
+  until: number
+}
+
+/** Ob die Warteschlange das Ticket mit Worktree sieht. */
+function withWorktree(queue: AutopilotQueue, ticket: string): boolean {
+  return (
+    queue.pickable.some((entry) => entry.ticket.path === ticket && entry.worktree !== undefined) ||
+    [queue.claimed, queue.stuck].some((list) => list.some((entry) => entry.ticket.path === ticket))
+  )
+}
+
+/** Die Fehlstarts, deren Worktree die Warteschlange noch nicht sieht und deren Frist nicht vorbei ist. */
+export function stillWaiting(waiting: readonly WaitingWorktree[], queue: AutopilotQueue, now: number) {
+  return waiting.filter(({ ticket, until }) => now < until && !withWorktree(queue, ticket))
 }
 
 /**

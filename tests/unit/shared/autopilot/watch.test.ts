@@ -10,8 +10,9 @@ import {
   PAUSE_AFTER_FAILURES,
   readAutopilotMemory,
   resumed,
-  runningInTicketWorktrees,
+  runningAutomatic,
   stillSettling,
+  stillWaiting,
   ticketsToStart,
   unknownState,
   watchState,
@@ -124,21 +125,14 @@ describe('Gleichzeitigkeit (Q8)', () => {
     expect(ticketsToStart(facts(many, { config: { ...on, concurrency: 9 } }))).toHaveLength(4)
   })
 
-  it('belegt nur Sessions mit Status läuft in Worktrees von Tickets', () => {
+  it('belegt nur Sessions des Autopiloten mit Status läuft', () => {
     const sessions = [
-      session({ id: 'läuft', status: 'running', worktree: '/wt/f-01' }),
-      session({ id: 'braucht', status: 'needs-you', worktree: '/wt/f-02' }),
-      session({ id: 'frei', status: 'free', worktree: '/wt/f-03' }),
-      session({ id: 'hauptordner', status: 'running' }),
-      session({ id: 'feature', status: 'running', worktree: '/wt/feature' })
+      session({ id: 'läuft', status: 'running', automatic: true }),
+      session({ id: 'braucht', status: 'needs-you', automatic: true }),
+      session({ id: 'frei', status: 'free', automatic: true }),
+      session({ id: 'von-hand', status: 'running' })
     ]
-    const worktrees: Pick<WorktreeView, 'path' | 'owner'>[] = [
-      worktreeOf('01'),
-      worktreeOf('02'),
-      worktreeOf('03'),
-      { path: '/wt/feature', owner: { kind: 'feature', feature: 'f' } }
-    ]
-    expect(runningInTicketWorktrees(sessions, worktrees)).toEqual(running('läuft'))
+    expect(runningAutomatic(sessions)).toEqual(running('läuft'))
   })
 })
 
@@ -315,6 +309,20 @@ describe('Gescheiterte Starts vergessen', () => {
 
   it('vergisst ihn, sobald sein Worktree aufgeräumt ist und das Ticket wieder abholbar wäre (Q37)', () => {
     expect(keptFailures([failed('01', { worktree: '/wt/f-01' })], queueOf([ticket('01')]), since)).toEqual([])
+  })
+
+  it('behält ihn, solange die Worktrees den neuen Worktree noch nicht melden', () => {
+    const waiting = [{ ticket: path('01'), until: 2_000 }]
+    expect(
+      keptFailures([failed('01', { worktree: '/wt/f-01' })], queueOf([ticket('01')]), { ...since, waiting })
+    ).toHaveLength(1)
+  })
+
+  it('wartet auf den Worktree, bis die Warteschlange das Ticket mit ihm sieht, höchstens bis zur Frist', () => {
+    const waiting = [{ ticket: path('01'), until: 2_000 }]
+    expect(stillWaiting(waiting, queueOf([ticket('01')]), 1_500)).toEqual(waiting)
+    expect(stillWaiting(waiting, queueOf([ticket('01')], { worktrees: [worktreeOf('01')] }), 1_500)).toEqual([])
+    expect(stillWaiting(waiting, queueOf([ticket('01')]), 2_000)).toEqual([])
   })
 
   it('behält einen Fehlstart ohne Worktree, solange das Ticket abholbar ist', () => {
