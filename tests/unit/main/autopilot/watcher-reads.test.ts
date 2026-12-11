@@ -112,19 +112,19 @@ describe('Nur bei echter Änderung der Sessions (Q47)', () => {
 
   it('liest, wenn sich Liste, Status oder Ort ändern', async () => {
     const w = await running()
-    let before = w.reads()
+    const before = w.reads()
     w.sessions[0]!.status = 'needs-you'
     await w.listed()
     await settled()
-    expect(w.reads()).toBe(++before)
+    expect(w.reads()).toBe(before + 1)
     w.sessions[0]!.cwd = '/repo/sub'
     await w.listed()
     await settled()
-    expect(w.reads()).toBe(++before)
+    expect(w.reads()).toBe(before + 2)
     w.sessions.push(session({ id: 'b', status: 'free' }))
     await w.listed()
     await settled()
-    expect(w.reads()).toBe(++before)
+    expect(w.reads()).toBe(before + 3)
   })
 
   it('liest, sobald der Status der Sessions bekannt wird, auch wenn keine läuft', async () => {
