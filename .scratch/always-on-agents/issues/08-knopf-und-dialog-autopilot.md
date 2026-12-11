@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Knopf und Dialog „Autopilot“
 
 **What to build:** Der Knopf „Autopilot“ im Kopf von „Alle Sessions“ zeigt den Zustand als Wort und öffnet den Dialog, in dem der Autopilot eingestellt und ein- und ausgeschaltet wird.
@@ -22,3 +26,5 @@ Plan: [spec.md](../spec.md), Q19, Q20, Q31–Q37, Abschnitt „Dialog ‚Autopil
 - [ ] Unit-Tests (dom) für Zustandswort und Dialog; e2e für Einschalten und Ausschalten.
 
 ## Comments
+
+**2026-12-11:** gebaut in Welle 4 auf `feature/always-on-agents` (Commits `9534cfcd`, `260576c8`, `e9ea2251`, `5234fd9d`), Prüfung am Ende.

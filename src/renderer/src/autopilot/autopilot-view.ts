@@ -5,7 +5,7 @@
  * Der Stand nennt Tickets nur als Pfad; Titel, Nummer und Typ kommen aus dem
  * Board. Reine Funktionen.
  */
-import { failedResult, type AutopilotView, type RunResult } from '../../../shared/autopilot/runs'
+import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
 import { PAUSE_AFTER_FAILURES, type AutopilotState } from '../../../shared/autopilot/watch'
 import type { Session } from '../../../shared/session'
 import { openBlockers, sessionLookup } from '../../../shared/workflow/board'
@@ -58,7 +58,7 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
 }
 
 /** Die Klasse der Farbe eines Ergebnisses (Q34): Fehler rot, *braucht dich* amber, *läuft* blau, sonst keine. */
-export function resultTone(result: RunResult): string | undefined {
+export function resultTone(result: RunOutcome): string | undefined {
   if (result === 'running') return 'status-running'
   if (result === 'needs-you') return 'status-needs-you'
   if (result === 'prepare-failed' || result === 'start-failed' || result === 'check-red') return 'status-failed'
@@ -90,7 +90,7 @@ interface StuckRow {
   label: TicketLabel
   worktree: string | undefined
   /** Die Ursache als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst *hängengeblieben*. */
-  result: RunResult
+  result: RunOutcome
   at: number | undefined
   output: string | undefined
 }
@@ -110,7 +110,7 @@ interface BlockedRow {
 
 interface RecentRow {
   label: TicketLabel
-  result: RunResult
+  result: RunOutcome
   start: number
   end: number
 }

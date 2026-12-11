@@ -1,4 +1,4 @@
-import type { RunResult } from '../../autopilot/runs'
+import type { RunOutcome } from '../../autopilot/runs'
 
 /** Die Wörter für Status, Subagent-Status und Herkunft wie im Glossar. */
 export const status = {
@@ -41,7 +41,7 @@ export const status = {
     stuck: 'hängengeblieben',
     'prepare-failed': 'Vorbereitung gescheitert',
     'start-failed': 'Start gescheitert'
-  } satisfies Record<RunResult, string>,
+  } satisfies Record<RunOutcome, string>,
   /** Tooltip am Status, die Sätze aus dem Glossar (U12). */
   sessionHint: {
     'needs-you': 'braucht dich: kann ohne dich nicht weiter, etwa wegen einer Erlaubnis oder Frage',

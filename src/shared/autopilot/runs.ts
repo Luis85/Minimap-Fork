@@ -33,10 +33,10 @@ export const RUN_RESULTS = [
   'start-failed'
 ] as const
 
-export type RunResult = (typeof RUN_RESULTS)[number]
+export type RunOutcome = (typeof RUN_RESULTS)[number]
 
 /** Die Ergebnisse eines offenen Laufs, ohne Ende; jedes andere ist endgültig und hat ein Ende. */
-const OPEN_RESULTS: readonly RunResult[] = ['running', 'needs-you']
+const OPEN_RESULTS: readonly RunOutcome[] = ['running', 'needs-you']
 
 /** So viele Läufe behält der Verlauf je Ordner, die neuesten. */
 export const MAX_RUNS = 50
@@ -57,7 +57,7 @@ export interface AutopilotRun {
   worktree?: string | undefined
   start: number
   end?: number | undefined
-  result: RunResult
+  result: RunOutcome
   reason?: UnattendedStartReason | undefined
   output?: string | undefined
   failure?: FailureKind | undefined
@@ -105,7 +105,7 @@ export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
 }
 
 /** Das Wort eines gescheiterten Starts: Worktree und Vorbereitung als *Vorbereitung gescheitert*, sonst *Start gescheitert*. */
-export function failedResult(reason: UnattendedStartReason): RunResult {
+export function failedResult(reason: UnattendedStartReason): RunOutcome {
   return reason === 'prepare-failed' || reason === 'worktree-failed' || reason === 'worktree-unavailable'
     ? 'prepare-failed'
     : 'start-failed'
