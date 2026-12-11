@@ -99,6 +99,7 @@ const allowed: { file: string; text: string; why: string }[] = [
     '5. Verbessern',
     '6. Abschließen',
     'Ist eine Prüfung am Ende rot',
+    'beginnt, darunter die Ausgabe der Prüfung',
     'Berichte über Ergebnis',
     'Behebe den Bug in'
   ].map((text) => ({

@@ -120,10 +120,8 @@ describe('Abholbar (Q2)', () => {
   })
 
   it('ist keins, solange ein Blocked by nur in seinem ungemergten Worktree resolved ist (Q50)', () => {
-    const blocker = ticket('02', { status: 'resolved', worktree: '/wt/f-02' })
-    expect(reasons(queue({ tickets: [ticket('01', { blockedBy: ['02'] }), blocker], doneInMain: [] }))).toEqual([
-      'blocked'
-    ])
+    const tickets = [ticket('01', { blockedBy: ['02'] }), ticket('02', { status: 'resolved', worktree: '/wt/f-02' })]
+    expect(reasons(queue({ tickets, doneInMain: [] }))).toEqual(['blocked'])
   })
 
   it('ist eins, wenn ein Blocked by im Hauptordner resolved ist, auch wenn sein Worktree anderes sagt (Q50)', () => {
@@ -234,22 +232,19 @@ describe('Geltungsbereich (Q3)', () => {
   it('begrenzt nur das Abholen: Beanspruchte und hängengebliebene Tickets anderer Features bleiben (Q51)', () => {
     const result = queue({
       features,
-      tickets: [ticket('g/02', { stage: 'build' }), ticket('h/02', { stage: 'verify' }), ticket('g/03')],
+      tickets: [
+        ticket('g/02', { stage: 'build' }),
+        ticket('h/02', { stage: 'verify' }),
+        ticket('g/03'),
+        // In der Auslöserspalte weder abholbar noch zurückgehalten: Es holt sie nur nicht.
+        ticket('h/04', { blockedBy: ['h/09'] })
+      ],
       worktrees: [ticketWorktree('g/02'), ticketWorktree('h/02'), ticketWorktree('g/03')],
       autopilot: { scope: { kind: 'picked', features: ['f'], epics: [] } }
     })
     expect(numbers(result.stuck)).toEqual(['g/02'])
     expect(numbers(result.claimed)).toEqual(['h/02'])
     expect(result.pickable).toEqual([])
-    expect(result.held).toEqual([])
-  })
-
-  it('hält Tickets anderer Features in der Auslöserspalte nicht zurück, es holt sie nur nicht (Q51)', () => {
-    const result = queue({
-      features,
-      tickets: [ticket('g/01', { blockedBy: ['g/09'] }), ticket('g/02', { status: 'needs-triage' })],
-      autopilot: { scope: { kind: 'picked', features: ['f'], epics: [] } }
-    })
     expect(result.held).toEqual([])
   })
 

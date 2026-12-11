@@ -167,6 +167,10 @@ interface Facts {
   working: boolean
 }
 
+/** Ist ein `Blocked by` im Hauptordner nicht erledigt oder fehlt (Q2, Q50)? */
+const isBlocked = (ticket: Ticket, input: QueueInput): boolean =>
+  openBlockers(ticket, input.tickets, input.doneInMain ?? []).length > 0
+
 function holdReason(ticket: Ticket, { input, worktree, live }: Facts): HoldReason | undefined {
   if (!isOpenWork(ticket)) return 'closed'
   if (inTriage(ticket)) return 'triage'
@@ -174,7 +178,7 @@ function holdReason(ticket: Ticket, { input, worktree, live }: Facts): HoldReaso
   if (!autopilotEntryOf(ticket.type)) return 'type'
   if (live) return 'live'
   if (worktree?.state?.kind === 'missing') return 'worktree-missing'
-  if (openBlockers(ticket, input.tickets, input.doneInMain ?? []).length > 0) return 'blocked'
+  if (isBlocked(ticket, input)) return 'blocked'
   return undefined
 }
 
