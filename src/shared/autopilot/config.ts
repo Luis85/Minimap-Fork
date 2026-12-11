@@ -172,7 +172,7 @@ export function triggerColumn(wanted: string, config: WorkflowConfig): TriggerCo
 }
 
 /** Warum eine Vorlage für den Autopiloten nicht taugt (`targetRefusal`): leeres Ziel, Ziel nicht rechts der Auslöserspalte. */
-export type TargetRefusal = 'empty' | 'not-right'
+type TargetRefusal = 'empty' | 'not-right'
 
 /**
  * Taugt die Vorlage für den Autopiloten (Q76)? Ihr Ziel (`templateTarget`)
