@@ -9,19 +9,23 @@
 import { computed, shallowRef } from 'vue'
 import { MAX_CONCURRENCY, type AutopilotScope } from '../../../../shared/autopilot/config'
 import type { AutopilotEntry } from '../../../../shared/autopilot/unattended-start'
-import type { TemplateOrigin } from '../../../../shared/workflow/templates'
 import {
+  autopilotTemplateEntries,
+  chosenTemplate,
   draftWaiting,
   permissionChoice,
   sessionChoices,
   shownTrigger,
+  templateGroups,
   triggerChoices,
   withEffort,
   withModel,
   withPermissionMode,
   withTemplate,
-  type AutopilotDraft
+  type AutopilotDraft,
+  type TemplateRefusal
 } from '../../autopilot/autopilot-settings'
+import { columnTitleOf } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useSessionsStore } from '../../stores/sessions'
@@ -30,7 +34,11 @@ import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import { useWorktreesStore } from '../../stores/worktrees'
 import AutopilotFeaturePick from './AutopilotFeaturePick.vue'
 
-const props = defineProps<{ draft: AutopilotDraft }>()
+const props = defineProps<{
+  draft: AutopilotDraft
+  /** Je Einstieg, warum „Übernehmen“ seine Vorlage ablehnt (Q76); der Dialog prüft. */
+  refusals?: Partial<Record<AutopilotEntry, TemplateRefusal>>
+}>()
 const emit = defineEmits<{ change: [draft: AutopilotDraft] }>()
 
 const board = useWorkflowStateStore()
@@ -74,22 +82,22 @@ function setScope(kind: AutopilotScope['kind']): void {
   set({ scope: kind === 'all' ? { kind: 'all' } : lastPicked.value })
 }
 
-const entries: readonly { entry: AutopilotEntry; label: 'task' | 'bug' }[] = [
-  { entry: 'auto-ticket', label: 'task' },
-  { entry: 'auto-bug-ticket', label: 'bug' }
-]
-const ORIGINS: readonly TemplateOrigin[] = ['repo', 'local', 'builtin']
-/** Die Vorlagen eines Einstiegs, nach Herkunft gruppiert wie im Reiter „Vorlagen“. */
-function templateGroups(entry: AutopilotEntry) {
-  const offered = templates.templatesOf(entry)
-  return ORIGINS.map((origin) => ({ origin, list: offered.filter((one) => one.origin === origin) })).filter(
-    ({ list }) => list.length
+const entryTemplates = (entry: AutopilotEntry) => ({
+  offered: templates.templatesOf(entry),
+  standard: templates.defaultTemplate(entry)
+})
+const templateOf = (entry: AutopilotEntry): string =>
+  chosenTemplate(props.draft, entry, entryTemplates(entry))?.id ?? ''
+const setTemplate = (entry: AutopilotEntry, id: string): void =>
+  emit('change', withTemplate(props.draft, entry, id, templates.defaultTemplate(entry)?.id))
+/** Das Wort der Ablehnung unter der Auswahl, mit dem Titel der Auslöserspalte. */
+function refusalOf(entry: AutopilotEntry): string | undefined {
+  const refusal = props.refusals?.[entry]
+  return (
+    refusal &&
+    t.value.autopilot.settings.targetRefused[refusal](columnTitleOf(trigger.value, board.config?.columns ?? []))
   )
 }
-const standardOf = (entry: AutopilotEntry): string | undefined => templates.defaultTemplate(entry)?.id
-const templateOf = (entry: AutopilotEntry): string => props.draft.templates[entry] ?? standardOf(entry) ?? ''
-const setTemplate = (entry: AutopilotEntry, id: string): void =>
-  emit('change', withTemplate(props.draft, entry, id, standardOf(entry)))
 
 const setModel = (value: string): void => emit('change', withModel(props.draft, value))
 const setEffort = (value: string): void => emit('change', withEffort(props.draft, value))
@@ -160,17 +168,26 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
   <section class="group" aria-labelledby="autopilot-templates">
     <h2 id="autopilot-templates">{{ t.autopilot.settings.templates }}</h2>
     <div class="pair">
-      <label v-for="{ entry, label } in entries" :key="entry" class="field">
+      <label v-for="{ entry, label } in autopilotTemplateEntries" :key="entry" class="field">
         <span class="caption">{{ t.autopilot.settings[label] }}</span>
-        <select :class="`template-${entry}`" :value="templateOf(entry)" @change="setTemplate(entry, valueOf($event))">
+        <select
+          :class="`template-${entry}`"
+          :value="templateOf(entry)"
+          :aria-invalid="refusalOf(entry) ? 'true' : undefined"
+          :aria-describedby="refusalOf(entry) ? `autopilot-refused-${entry}` : undefined"
+          @change="setTemplate(entry, valueOf($event))"
+        >
           <optgroup
-            v-for="group in templateGroups(entry)"
+            v-for="group in templateGroups(templates.templatesOf(entry))"
             :key="group.origin"
             :label="t.workflow.templates.picker.origin[group.origin]"
           >
             <option v-for="template in group.list" :key="template.id" :value="template.id">{{ template.name }}</option>
           </optgroup>
         </select>
+        <small v-if="refusalOf(entry)" :id="`autopilot-refused-${entry}`" class="error template-refused">{{
+          refusalOf(entry)
+        }}</small>
       </label>
     </div>
   </section>

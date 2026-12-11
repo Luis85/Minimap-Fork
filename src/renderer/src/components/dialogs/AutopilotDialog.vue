@@ -14,12 +14,13 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { footerOf, autopilotTabs, type AutopilotTab } from '../../autopilot/autopilot-dialog'
-import { draftOf, isDraftDirty, type AutopilotDraft } from '../../autopilot/autopilot-settings'
+import { draftOf, draftTemplateRefusals, isDraftDirty, type AutopilotDraft } from '../../autopilot/autopilot-settings'
 import { autopilotSummary } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
 import { useAutopilotStore, type AutopilotOutcome } from '../../stores/autopilot'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
+import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import { tabAfterKey } from '../../util/tabs'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -33,6 +34,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const autopilot = useAutopilotStore()
 const board = useWorkflowStateStore()
+const templates = useWorkflowTemplatesStore()
 const t = useMessages()
 
 const tab = ref<AutopilotTab>('tickets')
@@ -45,6 +47,16 @@ const confirming = ref(false)
 const summary = computed(() => autopilotSummary(autopilot.view, board.config?.columns ?? []))
 const dirty = computed(() => !!draft.value && !!autopilot.config && isDraftDirty(draft.value, autopilot.config))
 const footer = computed(() => footerOf(summary.value?.tone, tab.value === 'settings' && dirty.value))
+/** Vorlagen, deren Ziel das Ticket in der Auslöserspalte ließe (Q76): Solange es welche gibt, kein „Übernehmen“. */
+const refusals = computed(() =>
+  draft.value && board.config
+    ? draftTemplateRefusals(draft.value, board.config, (entry) => ({
+        offered: templates.templatesOf(entry),
+        standard: templates.defaultTemplate(entry)
+      }))
+    : {}
+)
+const refused = computed(() => Object.keys(refusals.value).length > 0)
 
 onMounted(async () => {
   // Solange der Dialog offen ist, liest der Wächter auch ausgeschaltet (Q47).
@@ -98,7 +110,7 @@ const resume = () => run(() => autopilot.resume())
 
 async function apply(): Promise<void> {
   const current = draft.value
-  if (!current) return
+  if (!current || refused.value) return
   await run(() => autopilot.apply(current))
   if (!failure.value && autopilot.config) draft.value = draftOf(autopilot.config)
 }
@@ -148,7 +160,7 @@ function openSession(session: Session): void {
 
     <div id="autopilot-panel" class="dialog-body" role="tabpanel" :aria-labelledby="`autopilot-tab-${tab}`">
       <AutopilotTickets v-if="tab === 'tickets'" @open="openSession" />
-      <AutopilotSettings v-else-if="draft" :draft="draft" @change="change" />
+      <AutopilotSettings v-else-if="draft" :draft="draft" :refusals="refusals" @change="change" />
     </div>
 
     <div class="actions">
@@ -172,7 +184,7 @@ function openSession(session: Session): void {
           <button type="button" class="button discard" :disabled="busy" @click="discard">
             {{ t.autopilot.actions.discard }}
           </button>
-          <button type="button" class="button primary apply" :disabled="busy" @click="apply">
+          <button type="button" class="button primary apply" :disabled="busy || refused" @click="apply">
             {{ t.autopilot.actions.apply }}
           </button>
         </template>

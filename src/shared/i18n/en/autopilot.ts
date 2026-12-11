@@ -23,6 +23,7 @@ export const autopilot: AutopilotMessages = {
     next: (column: string) => `Next from ${column}`,
     blocked: 'Blocked',
     recent: 'Recent runs',
+    span: (start: string, end: string) => `${start}–${end}`,
     none: 'None.',
     starting: 'starting',
     fresh: 'just now',
@@ -58,7 +59,11 @@ export const autopilot: AutopilotMessages = {
     model: 'Model',
     effort: 'Effort',
     permissionMode: 'Permission mode',
-    standard: 'Default'
+    standard: 'Default',
+    targetRefused: {
+      stays: (column: string) => `stays in ${column}`,
+      before: (column: string) => `target left of ${column}`
+    }
   },
   actions: {
     switchOn: 'Turn on',
