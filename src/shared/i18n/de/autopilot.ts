@@ -35,6 +35,8 @@ export const autopilot = {
     next: (column: string) => `Als Nächstes aus ${column}`,
     blocked: 'Blockiert',
     recent: 'Letzte Läufe',
+    /** Beginn und Ende eines Laufs (Q80): „10:20–10:21“, „gestern 17:40–18:55“. */
+    span: (start: string, end: string) => `${start}–${end}`,
     none: 'Keine.',
     /** Ein Ticket, dessen Start gerade läuft. */
     starting: 'startet',
@@ -97,7 +99,12 @@ export const autopilot = {
     model: 'Modell',
     effort: 'Aufwand (Effort)',
     permissionMode: 'Berechtigungsmodus',
-    standard: 'Standard'
+    standard: 'Standard',
+    /** „Übernehmen“ lehnt die Vorlage ab (Q76, `TemplateRefusal`); `column`: die Auslöserspalte. */
+    targetRefused: {
+      stays: (column: string) => `bleibt in ${column}`,
+      before: (column: string) => `Ziel links von ${column}`
+    }
   },
   actions: {
     switchOn: 'Einschalten',

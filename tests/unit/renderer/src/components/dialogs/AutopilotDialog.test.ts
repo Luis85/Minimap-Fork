@@ -8,6 +8,8 @@ import AutopilotDialog from '@src/renderer/src/components/dialogs/AutopilotDialo
 import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
+import { useWorkflowTemplatesStore } from '@src/renderer/src/stores/workflow-templates'
+import type { SessionTemplate } from '@src/shared/workflow/templates'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 import { session, ticket } from '@tests/unit/builders'
@@ -227,6 +229,40 @@ describe('Reiter „Einstellungen“: erst mit „Übernehmen“ (Q31)', () => {
         .findAll('option')
         .map((one) => one.text())
     ).toEqual(['Ready'])
+  })
+
+  /** Eine Repo-Vorlage, Standard für „Aufgabe“ des Autopiloten, mit diesem Ziel. */
+  const taskTemplate = (target: string): SessionTemplate => ({
+    id: 'eigene',
+    origin: 'repo',
+    name: 'Eigene',
+    description: '',
+    entries: ['auto-ticket'],
+    defaults: ['auto-ticket'],
+    target,
+    prompt: 'P'
+  })
+
+  it('lehnt „Übernehmen“ ab, solange eine Vorlage das Ticket in der Auslöserspalte lässt (Q76)', async () => {
+    const { wrapper, api } = await settings()
+    useWorkflowTemplatesStore().templateLists = { repo: [taskTemplate('')], local: [], invalid: [] }
+    await wrapper.get('select.concurrency').setValue('2')
+    const select = wrapper.get('select.template-auto-ticket')
+    expect(select.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get(`#${select.attributes('aria-describedby')}`).text()).toBe('bleibt in Ready')
+    expect(wrapper.find('select.template-auto-bug-ticket').attributes('aria-invalid')).toBeUndefined()
+    const apply = wrapper.get('.actions .apply')
+    expect(apply.attributes('disabled')).toBeDefined()
+    await apply.trigger('click')
+    await flushPromises()
+    expect(api.autopilot.saveConfig).not.toHaveBeenCalled()
+  })
+
+  it('ein Ziel links der Auslöserspalte heißt „Ziel links von Ready“ (Q76)', async () => {
+    const { wrapper } = await settings()
+    useWorkflowTemplatesStore().templateLists = { repo: [taskTemplate('inbox')], local: [], invalid: [] }
+    await flushPromises()
+    expect(wrapper.get('.template-refused').text()).toBe('Ziel links von Ready')
   })
 
   it('Schließen mit geändertem Entwurf fragt erst', async () => {

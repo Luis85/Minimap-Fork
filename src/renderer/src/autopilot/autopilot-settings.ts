@@ -22,6 +22,7 @@ import {
 import { efforts, modelAliases, models, type Effort, type Model } from '../../../shared/new-session'
 import { unlistedEpicIds } from '../../../shared/workflow/epics'
 import type { Feature, WorkflowConfig, WorkflowEpic } from '../../../shared/workflow/model'
+import { templateTarget, type SessionTemplate, type TemplateOrigin } from '../../../shared/workflow/templates'
 import { m } from '../composables/use-i18n'
 import { columnTitleOf } from './autopilot-view'
 
@@ -203,6 +204,84 @@ export function withTemplate(
 ): AutopilotDraft {
   const { [entry]: _old, ...others } = draft.templates
   return { ...draft, templates: id === standard ? others : { ...others, [entry]: id } }
+}
+
+/** Die Herkünfte in der Folge des Reiters „Vorlagen“. */
+const TEMPLATE_ORIGINS: readonly TemplateOrigin[] = ['repo', 'local', 'builtin']
+
+/** Die Vorlagen eines Einstiegs, nach Herkunft gruppiert wie im Reiter „Vorlagen“; leere Gruppen fehlen. */
+export function templateGroups(
+  offered: readonly SessionTemplate[]
+): { origin: TemplateOrigin; list: SessionTemplate[] }[] {
+  return TEMPLATE_ORIGINS.map((origin) => ({ origin, list: offered.filter((one) => one.origin === origin) })).filter(
+    ({ list }) => list.length
+  )
+}
+
+/** Was ein Einstieg anbietet und welche davon Standard ist (Store `workflow-templates`). */
+interface EntryTemplates {
+  offered: readonly SessionTemplate[]
+  standard: SessionTemplate | undefined
+}
+
+/**
+ * Die Vorlage, mit der der Autopilot einen Einstieg startet, wie
+ * `autopilotTemplate` im Hauptprozess: die gewählte, wenn der Einstieg sie
+ * anbietet, sonst die Standardvorlage.
+ */
+export function chosenTemplate(
+  draft: Pick<AutopilotDraft, 'templates'>,
+  entry: AutopilotEntry,
+  { offered, standard }: EntryTemplates
+): SessionTemplate | undefined {
+  const wanted = draft.templates[entry]
+  return (wanted === undefined ? undefined : offered.find(({ id }) => id === wanted)) ?? standard
+}
+
+/**
+ * Warum „Übernehmen“ eine Vorlage ablehnt (Q76): Ihr Ziel lässt das Ticket in
+ * der Auslöserspalte stehen (`stays`: leer oder die Auslöserspalte selbst) oder
+ * schiebt es nach links (`before`). Ein Start damit zählte als gescheitert.
+ */
+export type TemplateRefusal = 'stays' | 'before'
+
+/** Prüft das Ziel einer Vorlage (`templateTarget`) gegen die Auslöserspalte; rechts davon `undefined`. */
+export function templateTargetRefusal(
+  template: Pick<SessionTemplate, 'target'>,
+  trigger: string,
+  workflow: Pick<WorkflowConfig, 'columns' | 'sessionTarget'>
+): TemplateRefusal | undefined {
+  const target = templateTarget(template, workflow)
+  if (target === '' || target === trigger) return 'stays'
+  const at = (id: string): number => workflow.columns.findIndex((column) => column.id === id)
+  return at(target) < at(trigger) ? 'before' : undefined
+}
+
+/** Die Einstiege des Autopiloten mit dem Wort ihrer Auswahl (`autopilot.settings.task`, `.bug`). */
+export const autopilotTemplateEntries: readonly { entry: AutopilotEntry; label: 'task' | 'bug' }[] = [
+  { entry: 'auto-ticket', label: 'task' },
+  { entry: 'auto-bug-ticket', label: 'bug' }
+]
+
+/**
+ * Je Einstieg, warum seine geltende Vorlage (`chosenTemplate`) nicht übernommen
+ * wird, gemessen an der Auslöserspalte, die mit dem Entwurf gilt. Gilt keine,
+ * holt der Wächter nichts, und nichts wird abgelehnt.
+ */
+export function draftTemplateRefusals(
+  draft: Pick<AutopilotDraft, 'templates' | 'trigger'>,
+  workflow: WorkflowConfig,
+  templatesOf: (entry: AutopilotEntry) => EntryTemplates
+): Partial<Record<AutopilotEntry, TemplateRefusal>> {
+  const trigger = triggerColumn(draft.trigger, workflow)
+  if (trigger.kind === 'none') return {}
+  const refusals: Partial<Record<AutopilotEntry, TemplateRefusal>> = {}
+  for (const { entry } of autopilotTemplateEntries) {
+    const template = chosenTemplate(draft, entry, templatesOf(entry))
+    const refusal = template && templateTargetRefusal(template, trigger.column, workflow)
+    if (refusal) refusals[entry] = refusal
+  }
+  return refusals
 }
 
 /** Ohne Wert gilt „Automatisch“ (Q15); die Auswahl zeigt es als `auto`. */

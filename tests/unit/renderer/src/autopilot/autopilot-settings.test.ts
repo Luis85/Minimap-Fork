@@ -8,7 +8,9 @@ import {
 import { defaultConfig } from '@src/shared/workflow/config'
 import {
   appliedConfig,
+  chosenTemplate,
   draftOf,
+  draftTemplateRefusals,
   draftWaiting,
   isDraftDirty,
   isEpicPicked,
@@ -19,6 +21,8 @@ import {
   pickedCount,
   sessionChoices,
   shownTrigger,
+  templateGroups,
+  templateTargetRefusal,
   triggerChoices,
   withEffort,
   withModel,
@@ -26,6 +30,7 @@ import {
   withTemplate
 } from '@src/renderer/src/autopilot/autopilot-settings'
 import type { Ticket } from '@src/shared/workflow/model'
+import type { SessionTemplate } from '@src/shared/workflow/templates'
 import { feature, ticket } from '@tests/unit/builders'
 
 const workflow = {
@@ -196,5 +201,85 @@ describe('Vorlagen und Berechtigungsmodus', () => {
     expect(withModel({ ...draft, model: 'opus' }, '')).not.toHaveProperty('model')
     expect(withEffort(draft, 'high').effort).toBe('high')
     expect(withEffort({ ...draft, effort: 'high' }, 'gibt-es-nicht')).not.toHaveProperty('effort')
+  })
+})
+
+const template = (id: string, fields: Partial<SessionTemplate> = {}): SessionTemplate => ({
+  id,
+  origin: 'builtin',
+  name: id,
+  description: '',
+  entries: ['auto-ticket', 'auto-bug-ticket'],
+  defaults: [],
+  prompt: '',
+  ...fields
+})
+
+describe('Vorlagen zur Wahl', () => {
+  it('nach Herkunft gruppiert: Repo, lokal, eingebaut; leere Gruppen fehlen', () => {
+    const offered = [template('a'), template('b', { origin: 'local' }), template('c', { origin: 'builtin' })]
+    expect(templateGroups(offered)).toEqual([
+      { origin: 'local', list: [offered[1]] },
+      { origin: 'builtin', list: [offered[0], offered[2]] }
+    ])
+  })
+
+  it('es gilt die gewählte, wenn der Einstieg sie anbietet, sonst die Standardvorlage', () => {
+    const standard = template('standard')
+    const own = template('eigene')
+    const offered = [standard, own]
+    const draft = draftOf(DEFAULT_AUTOPILOT)
+    expect(chosenTemplate(draft, 'auto-ticket', { offered, standard })).toBe(standard)
+    expect(
+      chosenTemplate(withTemplate(draft, 'auto-ticket', 'eigene', 'standard'), 'auto-ticket', { offered, standard })
+    ).toBe(own)
+    expect(
+      chosenTemplate(withTemplate(draft, 'auto-ticket', 'weg', 'standard'), 'auto-ticket', { offered, standard })
+    ).toBe(standard)
+    expect(chosenTemplate(draft, 'auto-ticket', { offered: [], standard: undefined })).toBeUndefined()
+  })
+})
+
+describe('Ziel der Vorlage (Q76)', () => {
+  it('rechts der Auslöserspalte: übernehmbar', () => {
+    expect(templateTargetRefusal(template('a'), 'ready', workflow)).toBeUndefined()
+    expect(templateTargetRefusal(template('a', { target: 'verify' }), 'ready', workflow)).toBeUndefined()
+  })
+
+  it('leeres Ziel oder die Auslöserspalte selbst: Das Ticket bleibt stehen', () => {
+    expect(templateTargetRefusal(template('a', { target: '' }), 'ready', workflow)).toBe('stays')
+    expect(templateTargetRefusal(template('a', { target: 'ready' }), 'ready', workflow)).toBe('stays')
+  })
+
+  it('links der Auslöserspalte: abgelehnt', () => {
+    expect(templateTargetRefusal(template('a', { target: 'inbox' }), 'ready', workflow)).toBe('before')
+  })
+
+  it('ein unbekanntes Ziel gilt als Zielspalte der Konfiguration', () => {
+    expect(templateTargetRefusal(template('a', { target: 'gibt-es-nicht' }), 'ready', workflow)).toBeUndefined()
+  })
+
+  it('prüft je Einstieg die geltende Vorlage, auch die Standardvorlage ohne Eintrag', () => {
+    const good = template('gut')
+    const stays = template('bleibt', { target: '' })
+    const back = template('zurueck', { target: 'inbox' })
+    const offered = [good, stays, back]
+    const draft = withTemplate(draftOf(DEFAULT_AUTOPILOT), 'auto-bug-ticket', 'zurueck', 'bleibt')
+    expect(draftTemplateRefusals(draft, workflow, () => ({ offered, standard: stays }))).toEqual({
+      'auto-ticket': 'stays',
+      'auto-bug-ticket': 'before'
+    })
+    expect(draftTemplateRefusals(draft, workflow, () => ({ offered, standard: good }))).toEqual({
+      'auto-bug-ticket': 'before'
+    })
+  })
+
+  it('misst an der geltenden Auslöserspalte des Entwurfs; ohne eine lehnt nichts ab', () => {
+    const verify = template('pruefen', { target: 'verify' })
+    const draft = { ...draftOf(DEFAULT_AUTOPILOT), trigger: 'ready' }
+    expect(draftTemplateRefusals(draft, workflow, () => ({ offered: [verify], standard: verify }))).toEqual({})
+    const noTarget = { ...workflow, sessionTarget: '' }
+    const stays = template('bleibt', { target: '' })
+    expect(draftTemplateRefusals(draft, noTarget, () => ({ offered: [stays], standard: stays }))).toEqual({})
   })
 })
