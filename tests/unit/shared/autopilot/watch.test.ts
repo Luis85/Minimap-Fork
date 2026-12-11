@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import { autopilotQueue, type AutopilotQueue } from '@src/shared/autopilot/queue'
-import type { UnattendedStartResult } from '@src/shared/autopilot/unattended-start'
+import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
 import {
   afterStart,
   EMPTY_MEMORY,
@@ -86,7 +86,9 @@ const failed = (number: string, fields: Partial<FailedStart> = {}): FailedStart 
   ...fields
 })
 
-const refused = (fields: Partial<Extract<UnattendedStartResult, { reason: string }>> = {}): UnattendedStartResult => ({
+const refused = (
+  fields: Partial<Extract<UnattendedStartOutcome, { reason: string }>> = {}
+): UnattendedStartOutcome => ({
   reason: 'start-failed',
   worktree: '/wt/f-01',
   output: 'kaputt',

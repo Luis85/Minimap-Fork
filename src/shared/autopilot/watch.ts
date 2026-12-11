@@ -22,7 +22,7 @@ import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
 import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './config'
 import { isWorkingSession, type AutopilotQueue, type HoldReason } from './queue'
-import { UNATTENDED_START_REASONS, type UnattendedStartReason, type UnattendedStartResult } from './unattended-start'
+import { UNATTENDED_START_REASONS, type UnattendedStartReason, type UnattendedStartOutcome } from './unattended-start'
 
 /** Nach so vielen gescheiterten Starts hintereinander hält der Wächter an (Q14). */
 export const PAUSE_AFTER_FAILURES = 3
@@ -300,7 +300,7 @@ export function stillWaiting(waiting: readonly WaitingWorktree[], queue: Autopil
 export function afterStart(
   memory: AutopilotMemory,
   ticket: string,
-  result: UnattendedStartResult,
+  result: UnattendedStartOutcome,
   { now, manual }: { now: number; manual: boolean }
 ): AutopilotMemory {
   const others = memory.failures.filter((failed) => failed.ticket !== ticket)

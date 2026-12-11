@@ -99,7 +99,7 @@ interface StartRefused<R extends string> {
  * `sessions:` in der Kopie des Tickets stehen (`linked`; die Session läuft auch
  * ohne). Gescheitert: `StartRefused` mit dem Grund.
  */
-export type UnattendedStartResult =
+export type UnattendedStartOutcome =
   | { sessionId: SessionId; worktree: string; linked: boolean }
   | StartRefused<UnattendedStartReason>
 

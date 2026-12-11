@@ -9,7 +9,7 @@ import { createAutopilot, type AutopilotDependencies } from '@src/main/autopilot
 import type { AppData } from '@src/main/ports/app-data'
 import type { Page } from '@src/main/ports/page'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
-import type { AutopilotStartSettings, UnattendedStartResult } from '@src/shared/autopilot/unattended-start'
+import type { AutopilotStartSettings, UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { absolutePath } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
@@ -59,7 +59,7 @@ function memoryAppData(): AppData {
 interface PendingStart {
   ticket: string
   settings: AutopilotStartSettings
-  finish(result: UnattendedStartResult): void
+  finish(result: UnattendedStartOutcome): void
 }
 
 /** Ein Wecker des Wächters (`later`), den der Test von Hand auslöst. */
@@ -85,7 +85,7 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
   let clock = 1_000
   const start = vi.fn(
     (_environment: string, ticketPath: string, settings: AutopilotStartSettings) =>
-      new Promise<UnattendedStartResult>((resolve) => pending.push({ ticket: ticketPath, settings, finish: resolve }))
+      new Promise<UnattendedStartOutcome>((resolve) => pending.push({ ticket: ticketPath, settings, finish: resolve }))
   )
   const deps: AutopilotDependencies = {
     start,

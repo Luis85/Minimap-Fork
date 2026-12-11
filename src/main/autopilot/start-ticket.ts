@@ -22,7 +22,7 @@ import {
   keptOutput,
   type AutopilotStartSettings,
   type UnattendedStartReason,
-  type UnattendedStartResult
+  type UnattendedStartOutcome
 } from '../../shared/autopilot/unattended-start'
 import { promptForWorktree } from '../../shared/git/worktree-agent'
 import type { PrepareResult } from '../../shared/git/worktree-preparation'
@@ -77,7 +77,7 @@ export interface UnattendedStartDependencies extends NewSessionDependencies {
 }
 
 /** Ein gescheiterter Start. */
-type StartFailure = Extract<UnattendedStartResult, { reason: string }>
+type StartFailure = Extract<UnattendedStartOutcome, { reason: string }>
 
 /** Ein Grund vor dem Worktree; sein Name ist die Ausgabe, damit der Dialog etwas zum Aufklappen hat (Q33). */
 const early = (reason: Exclude<UnattendedStartReason, 'no-window'>): StartFailure => ({ reason, output: reason })
@@ -284,7 +284,7 @@ export async function startTicketUnattended(
   environmentPath: AbsolutePath,
   ticketPath: string,
   settings: AutopilotStartSettings = {}
-): Promise<UnattendedStartResult> {
+): Promise<UnattendedStartOutcome> {
   const relative = relativePath(ticketPath)
   const existing = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(environmentPath, relative)
   const plan = await planStart(deps, environmentPath, ticketPath, existing, settings)

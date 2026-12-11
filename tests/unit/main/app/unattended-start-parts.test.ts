@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import type { UnattendedStartResult } from '@src/shared/autopilot/unattended-start'
+import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
 import { unattendedStartOf } from '@src/main/app/unattended-start-parts'
 import { sid } from '@tests/fakes/session-id'
 
@@ -19,7 +19,7 @@ vi.mock('@src/main/autopilot', () => ({
 }))
 
 /** Der Start mit den Teilen, die das Merken braucht; die übrigen ruft der ersetzte Start nie. */
-function startWith(result: UnattendedStartResult, more: Record<string, unknown> = {}) {
+function startWith(result: UnattendedStartOutcome, more: Record<string, unknown> = {}) {
   started.result = result
   const markAutomatic = vi.fn()
   const parts = { markAutomatic, platform: { id: 'linux' }, ...more } as unknown as Parameters<

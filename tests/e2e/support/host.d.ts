@@ -82,7 +82,7 @@ export interface Host {
   /**
    * Der Start ohne Klick (always-on-agents/03): startet das Ticket (Pfad relativ
    * zur Umgebung) mit den Einstellungen des Autopiloten; das Ergebnis wie
-   * `UnattendedStartResult` (`src/shared/autopilot/unattended-start.ts`).
+   * `UnattendedStartOutcome` (`src/shared/autopilot/unattended-start.ts`).
    */
   autopilot: {
     start(

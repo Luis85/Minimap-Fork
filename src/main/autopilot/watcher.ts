@@ -25,7 +25,7 @@ import { observedRuns, runsView, startedRun, type AutopilotView } from '../../sh
 import {
   keptOutput,
   type AutopilotStartSettings,
-  type UnattendedStartResult
+  type UnattendedStartOutcome
 } from '../../shared/autopilot/unattended-start'
 import {
   afterStart,
@@ -62,7 +62,11 @@ const COLLECT_MS = 150
 /** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
 export interface AutopilotDependencies {
   /** Der Start ohne Klick (always-on-agents/03). */
-  start(environmentPath: AbsolutePath, ticket: string, settings: AutopilotStartSettings): Promise<UnattendedStartResult>
+  start(
+    environmentPath: AbsolutePath,
+    ticket: string,
+    settings: AutopilotStartSettings
+  ): Promise<UnattendedStartOutcome>
   store: AutopilotStore
   /** Der Verlauf der Läufe (always-on-agents/07). */
   runs: RunsStore
@@ -241,11 +245,11 @@ export function createAutopilot(deps: AutopilotDependencies) {
     environmentPath: AbsolutePath,
     ticket: string,
     { manual, settings }: { manual: boolean; settings: AutopilotStartSettings }
-  ): Promise<UnattendedStartResult> {
+  ): Promise<UnattendedStartOutcome> {
     const starts = startsOf(environmentPath)
     starts.starting.add(ticket)
     touch(environmentPath)
-    let result: UnattendedStartResult
+    let result: UnattendedStartOutcome
     try {
       result = await deps.start(environmentPath, ticket, settings)
     } catch (error) {

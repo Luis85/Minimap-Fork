@@ -15,7 +15,7 @@ import type { Session } from '../session'
 import { orUndefined } from '../util/lenient'
 import { columnOf, isReviewColumn, sessionLookup } from '../workflow/board'
 import type { Ticket, WorkflowConfig } from '../workflow/model'
-import { UNATTENDED_START_REASONS, type UnattendedStartReason, type UnattendedStartResult } from './unattended-start'
+import { UNATTENDED_START_REASONS, type UnattendedStartReason, type UnattendedStartOutcome } from './unattended-start'
 import type { AutopilotState } from './watch'
 
 /**
@@ -128,7 +128,7 @@ const isOpen = (run: AutopilotRun): boolean => run.end === undefined && OPEN_OUT
 export function startedRun(
   runs: readonly AutopilotRun[],
   ticket: string,
-  result: UnattendedStartResult,
+  result: UnattendedStartOutcome,
   { now, manual }: { now: number; manual: boolean }
 ): readonly AutopilotRun[] {
   if ('reason' in result && result.reason === 'no-window') return runs
