@@ -83,6 +83,8 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
   const published: AutopilotView[] = []
   const wakes: Wake[] = []
   let clock = 1_000
+  /** Wie oft der Wächter gelesen hat: Nur eine Lesung fragt die Konfiguration des Workflows. */
+  let reads = 0
   const start = vi.fn(
     (_environment: string, ticketPath: string, settings: AutopilotStartSettings) =>
       new Promise<UnattendedStartOutcome>((resolve) => pending.push({ ticket: ticketPath, settings, finish: resolve }))
@@ -91,7 +93,10 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
     start,
     store: createAutopilotStore(appData, { error: vi.fn() }, 'posix'),
     runs: createRunsStore(appData, { error: vi.fn() }, 'posix'),
-    workflowConfigOf: async () => workflow,
+    workflowConfigOf: async () => {
+      reads++
+      return workflow
+    },
     boardOf: async () => ({
       root: '.scratch',
       features: [feature({ id: 'f', path: '.scratch/f', title: 'f' })],
@@ -134,6 +139,11 @@ export function world(appData: AppData = memoryAppData(), platform: PathPlatform
       return page
     },
     close: (id = 1) => closers.get(id)?.(),
+    reads: () => reads,
+    /** Das Fenster öffnet oder schließt den Dialog „Autopilot“ (Q47). */
+    dialog: (open: boolean, id = 1) => autopilot.dialog(ENV, fakePage(id), open),
+    /** Die Sessions wurden neu gelesen (`sessions.onListed`). */
+    listed: () => autopilot.sessionsListed(ENV),
     tick: (ms: number) => (clock += ms),
     /** Der Start des Tickets gelingt: Worktree, Session *läuft*, `stage: build` in der Kopie. */
     succeed(number: string, id = `s-${number}`) {
