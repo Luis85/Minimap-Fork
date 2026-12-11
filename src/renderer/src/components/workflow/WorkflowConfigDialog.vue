@@ -53,10 +53,10 @@ import {
   saveEffect,
   savedRoot,
   setMappingOf,
-  tabAfterKey,
   type ConfigTab
 } from '../../workflow/config-dialog'
 import { footerNote, isDirty } from '../../workflow/config-form'
+import { tabAfterKey } from '../../util/tabs'
 import WorkflowDialog from './WorkflowDialog.vue'
 
 const emit = defineEmits<{ close: [] }>()
