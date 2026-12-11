@@ -22,7 +22,7 @@ import { readableError, type ReadableError } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 
 /** Wie eine Änderung endete: gespeichert oder mit dem Fehler für den Dialog. */
-type AutopilotOutcome = { ok: true } | { ok: false; failure: ReadableError }
+export type AutopilotOutcome = { ok: true } | { ok: false; failure: ReadableError }
 
 const OK: AutopilotOutcome = { ok: true }
 

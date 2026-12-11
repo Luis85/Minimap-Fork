@@ -17,13 +17,13 @@ import { footerOf, autopilotTabs, type AutopilotTab } from '../../autopilot/auto
 import { draftOf, isDraftDirty, type AutopilotDraft } from '../../autopilot/autopilot-settings'
 import { autopilotSummary } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
-import { useAutopilotStore } from '../../stores/autopilot'
+import { useAutopilotStore, type AutopilotOutcome } from '../../stores/autopilot'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { tabAfterKey } from '../../util/tabs'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
-import ConfigDiscardConfirm from '../workflow/ConfigDiscardConfirm.vue'
+import ConfigDiscardConfirm from '../ui/ConfigDiscardConfirm.vue'
 import AutopilotSettings from './AutopilotSettings.vue'
 import AutopilotSubtitle from './AutopilotSubtitle.vue'
 import AutopilotTickets from './AutopilotTickets.vue'
@@ -83,7 +83,7 @@ function discard(): void {
 }
 
 /** Schalter und „Übernehmen“: Ein Fehler steht im Fuß. */
-async function run(action: () => Promise<{ ok: true } | { ok: false; failure: { text: string } }>): Promise<void> {
+async function run(action: () => Promise<AutopilotOutcome>): Promise<void> {
   if (busy.value) return
   busy.value = true
   failure.value = undefined

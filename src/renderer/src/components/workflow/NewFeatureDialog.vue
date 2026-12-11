@@ -19,7 +19,7 @@ import { useWorkflowWritesStore } from '../../stores/workflow-writes'
 import { useWorkflowBoardStore } from '../../stores/workflow-board'
 import type { TemplateChoice } from '../../workflow/template-picker'
 import AppIcon from '../ui/AppIcon.vue'
-import ConfigDiscardConfirm from './ConfigDiscardConfirm.vue'
+import ConfigDiscardConfirm from '../ui/ConfigDiscardConfirm.vue'
 import { epicChoiceReady, isNewEpic, noEpicChoice, usableEpic, type EpicChoice } from '../../workflow/epic-field'
 import EpicField from './EpicField.vue'
 import {
