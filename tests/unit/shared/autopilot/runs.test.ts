@@ -216,8 +216,9 @@ describe('Verlauf der Läufe: Ergebnis aus dem Beobachteten', () => {
     expect(observedRuns(before, look({ ...verify, sessions: [live('01', 'free')] }))).toEqual([
       running('01', { title: 'T01', result: 'in-review', end: 2_000 })
     ])
-    // Ohne die Session (fort) oder mit einem neueren Lauf des Tickets bleibt er, wie er ist.
+    // Ohne die Session (fort oder beendet) oder mit einem neueren Lauf des Tickets bleibt er, wie er ist.
     expect(observedRuns(before, look(verify))).toBe(before)
+    expect(observedRuns(before, look({ ...verify, sessions: [live('01', 'ended')] }))).toBe(before)
     const newer = [...before, running('01', { title: 'T01', start: 500, result: 'start-failed', end: 500 })]
     expect(observedRuns(newer, look({ ...verify, sessions: [live('01', 'free')] }))).toBe(newer)
   })

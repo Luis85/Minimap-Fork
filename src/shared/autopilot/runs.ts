@@ -201,7 +201,7 @@ function reviewed(ticket: RunObservation['tickets'][number], workflow: WorkflowC
  * Ein als *hängengeblieben* beendeter Lauf, dessen Session das Ticket danach
  * doch in die Prüfspalte brachte (etwa nach einer Antwort in der freien
  * Session): *in Prüfung*. Nur der letzte Lauf des Tickets und nur, solange
- * seine Session noch gelistet ist.
+ * seine Session noch gelistet und nicht beendet ist.
  */
 function lateReview(
   run: AutopilotRun,
@@ -209,7 +209,9 @@ function lateReview(
   { workflow, now }: RunObservation,
   find: (id: string) => RunObservation['sessions'][number] | undefined
 ): Pick<AutopilotRun, 'result' | 'end'> | undefined {
-  if (run.result !== 'stuck' || run.sessionId === undefined || !find(run.sessionId)) return undefined
+  if (run.result !== 'stuck' || run.sessionId === undefined) return undefined
+  const session = find(run.sessionId)
+  if (!session || session.status === 'ended') return undefined
   return reviewed(ticket, workflow) ? { result: 'in-review', end: now } : undefined
 }
 

@@ -26,8 +26,8 @@ const sameFeature = (a: string, b: string): boolean => slugOf(a) === slugOf(b)
 /** `07` und `7` sind dasselbe Ticket: Der Branch trägt die Nummer, wie sie im Dateinamen steht. */
 const sameNumber = (a: string, b: string): boolean => Number.parseInt(a, 10) === Number.parseInt(b, 10)
 
-/** Gehört der Worktree mit diesem Besitzer dem Ticket? Auch für den Start ohne Klick (always-on-agents/03). */
-export function ownsTicket(owner: WorktreeOwner, ticket: { feature: string; number: string }): boolean {
+/** Gehört der Worktree mit diesem Besitzer dem Ticket? Auch für den Autopiloten (`ticketWorktreeAmong`). */
+function ownsTicket(owner: WorktreeOwner, ticket: { feature: string; number: string }): boolean {
   return (
     owner.kind === 'ticket' && sameFeature(owner.feature, ticket.feature) && sameNumber(owner.number, ticket.number)
   )

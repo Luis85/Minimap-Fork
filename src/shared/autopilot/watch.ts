@@ -338,7 +338,7 @@ export function resumed(memory: AutopilotMemory): AutopilotMemory {
  * Session arbeitet (`isWorkingSession`). Neben einer freien startet es: Das
  * Ticket ist dann hängengeblieben (Q13).
  */
-export const RETRY_REFUSALS = ['starting', 'working'] as const
+const RETRY_REFUSALS = ['starting', 'working'] as const
 
 type RetryRefusal = (typeof RETRY_REFUSALS)[number]
 
