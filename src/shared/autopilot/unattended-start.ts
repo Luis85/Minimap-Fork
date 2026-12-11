@@ -56,6 +56,8 @@ export interface AutopilotStartSettings {
  * (Git taugt hier nicht oder kein freier Name). Danach: `worktree-failed`
  * (Anlegen scheiterte), `prepare-failed` (*Vorbereitung gescheitert*, auch wenn
  * die Befehle noch nicht zugelassen sind, worktree-management Q34),
+ * `ticket-copy-failed` (das Ticket oder die Spec, die der Auftrag nennt, fehlt
+ * im Worktree und ließ sich aus dem Hauptordner nicht hineinlegen),
  * `start-failed` (*Start gescheitert*, Q33).
  */
 export const UNATTENDED_START_REASONS = [
@@ -66,6 +68,7 @@ export const UNATTENDED_START_REASONS = [
   'worktree-unavailable',
   'worktree-failed',
   'prepare-failed',
+  'ticket-copy-failed',
   'start-failed'
 ] as const
 

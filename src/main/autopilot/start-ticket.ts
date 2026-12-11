@@ -4,19 +4,24 @@
  * mit Basis im aktuellen `HEAD` des Hauptordners), dann die Vorbereitung eines
  * neuen, dann `claude --bg` mit der Vorlage des Einstiegs `auto-ticket` oder
  * `auto-bug-ticket`, zuletzt `stage` und `sessions:` in der Kopie des Tickets
- * im Worktree, nie im Hauptordner. Nutzt die Bausteine des Starts aus dem
- * Dialog (`startNewSession`, `worktrees.create`, `worktrees.prepare`) und
- * ändert sie nicht. Keine Hooks, keine Änderung der Claude-Konfiguration.
+ * im Worktree, nie im Hauptordner. Fehlt die Kopie im Worktree (nicht
+ * committet und nicht mitkopiert, oder ein vorhandener Worktree ohne sie),
+ * kommt die Fassung des Hauptordners vor dem Start hinein (`intoWorktree`);
+ * sonst stünde das Ticket nach dem Start weiter in der Auslöserspalte und
+ * würde nach dem Ende der Session wieder abgeholt (Q24). Nutzt die Bausteine
+ * des Starts aus dem Dialog (`startNewSession`, `worktrees.create`,
+ * `worktrees.prepare`) und ändert sie nicht. Keine Hooks, keine Änderung der Claude-Konfiguration.
  * Nie eine Ausnahme für das, was scheitern kann: Ein Fehler ist ein Grund aus
  * `UnattendedStartReason`, der Worktree bleibt (Q14).
  */
-import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import {
   autopilotEntryOf,
   autopilotPermissionMode,
   autopilotTemplate,
   keptOutput,
   type AutopilotStartSettings,
+  type UnattendedStartReason,
   type UnattendedStartResult
 } from '../../shared/autopilot/unattended-start'
 import { promptForWorktree } from '../../shared/git/worktree-agent'
@@ -71,6 +76,12 @@ export interface UnattendedStartDependencies extends NewSessionDependencies {
   autoModeHidden(startFolder: string): Promise<boolean>
 }
 
+/** Ein gescheiterter Start. */
+type StartFailure = Extract<UnattendedStartResult, { reason: string }>
+
+/** Ein Grund vor dem Worktree; sein Name ist die Ausgabe, damit der Dialog etwas zum Aufklappen hat (Q33). */
+const early = (reason: Exclude<UnattendedStartReason, 'no-window'>): StartFailure => ({ reason, output: reason })
+
 /** Das Ticket unter `base`; `undefined`, wenn die Datei fehlt, nicht lesbar ist oder kein Ticket ist. */
 async function ticketAt(files: EnvironmentFiles, base: AbsolutePath, entry: EntryPath): Promise<Ticket | undefined> {
   const read = await files.readText(base, entry)
@@ -92,9 +103,14 @@ function preparationOutput(captured: string, prepared: Exclude<PrepareResult, { 
   return keptOutput([captured.trimEnd(), ...named].filter(Boolean).join('\n'))
 }
 
-/** Was vor dem Worktree feststehen muss: Ticket, Vorlage, Auftrag, Zielspalte und das Fenster. */
+/**
+ * Was vor dem Worktree feststehen muss: Ticket, Vorlage, Auftrag, Zielspalte
+ * und das Fenster. `needed`: die Dateien, die der Auftrag nennt (Ticket, Spec
+ * des Features); sie müssen vor dem Start im Worktree liegen.
+ */
 interface StartPlan {
   entry: EntryPath
+  needed: EntryPath[]
   ticket: Ticket
   config: WorkflowConfig
   owner: Page
@@ -114,24 +130,28 @@ async function planStart(
   ticketPath: string,
   existing: string | undefined,
   settings: AutopilotStartSettings
-): Promise<StartPlan | Extract<UnattendedStartResult, { reason: string }>> {
+): Promise<StartPlan | StartFailure> {
   const config = await deps.workflowConfigOf(environmentPath)
   const entry = ticketTarget(config.root, ticketPath)
-  // Hat das Ticket schon einen Worktree, gilt seine Fassung dort (worktree-management/12).
-  const base = existing === undefined ? environmentPath : gitFolder(existing)
-  const ticket = entry && (await ticketAt(deps.files, base, entry))
-  if (!entry || !ticket) return { reason: 'ticket-unreadable' }
+  if (!entry) return early('ticket-unreadable')
+  // Hat das Ticket schon einen Worktree, gilt seine Fassung dort (worktree-management/12); fehlt sie dort, die des Hauptordners.
+  const there = existing === undefined ? undefined : await ticketAt(deps.files, gitFolder(existing), entry)
+  const base = there ? gitFolder(existing!) : environmentPath
+  const ticket = there ?? (await ticketAt(deps.files, environmentPath, entry))
+  if (!ticket) return early('ticket-unreadable')
   const language = deps.language()
   const template = await templateOf(deps, environmentPath, { config, ticket, language }, settings)
-  if (typeof template === 'string') return { reason: template }
+  if (typeof template === 'string') return early(template)
   const owner = deps.ownerOf(environmentPath)
   if (!owner) return { reason: 'no-window' }
   const feature = await featureOf(deps.files, base, config, ticket)
+  const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
   const filled = fillPrompt(template.prompt, { kind: 'ticket', ticket, feature }, config, language)
   const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
   const { model, effort } = settings
   return {
     entry,
+    needed: spec === undefined ? [entry] : [entry, spec],
     ticket,
     config,
     owner,
@@ -167,9 +187,9 @@ async function newWorktree(
   { worktrees }: Pick<UnattendedStartDependencies, 'worktrees'>,
   environmentPath: AbsolutePath,
   { entry, ticket }: Pick<StartPlan, 'entry' | 'ticket'>
-): Promise<{ path: string } | Extract<UnattendedStartResult, { reason: string }>> {
+): Promise<{ path: string } | StartFailure> {
   const form = await worktrees.form(environmentPath, { ticket: entry, feature: ticket.feature })
-  if (form.unavailable || !form.names || form.base === undefined) return { reason: 'worktree-unavailable' }
+  if (form.unavailable || !form.names || form.base === undefined) return early('worktree-unavailable')
   const created = await worktrees.create(environmentPath, {
     kind: 'new',
     base: form.base,
@@ -177,7 +197,8 @@ async function newWorktree(
     feature: ticket.feature,
     short: form.short
   })
-  if ('reason' in created) return { reason: 'worktree-failed', worktreeReason: created.reason }
+  // Der Grund von Git ist zugleich die Ausgabe (Q33).
+  if ('reason' in created) return { reason: 'worktree-failed', worktreeReason: created.reason, output: created.reason }
   return prepared({ worktrees }, environmentPath, created.path)
 }
 
@@ -191,7 +212,7 @@ async function prepared(
   { worktrees }: Pick<UnattendedStartDependencies, 'worktrees'>,
   environmentPath: AbsolutePath,
   path: string
-): Promise<{ path: string } | Extract<UnattendedStartResult, { reason: string }>> {
+): Promise<{ path: string } | StartFailure> {
   const folder = gitFolder(path)
   let captured = ''
   const result = await worktrees.prepare(
@@ -207,6 +228,39 @@ async function prepared(
   )
   if (result.ok) return { path }
   return { reason: 'prepare-failed', worktree: path, output: preparationOutput(captured, result) }
+}
+
+/**
+ * Legt die Dateien `needed`, die im Worktree fehlen, als Kopie aus dem
+ * Hauptordner hinein; was dort schon liegt, bleibt. Schreibt nie in den
+ * Hauptordner und nie über eine vorhandene Datei. Gibt die Dateien zurück,
+ * die sich nicht hineinlegen ließen.
+ */
+async function intoWorktree(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  folder: AbsolutePath,
+  needed: readonly EntryPath[]
+): Promise<EntryPath[]> {
+  const failed: EntryPath[] = []
+  for (const entry of needed) {
+    if (!('reason' in (await files.readText(folder, entry)))) continue
+    if (!(await copied(files, { from: environmentPath, to: folder }, entry))) failed.push(entry)
+  }
+  return failed
+}
+
+/** Kopiert eine Datei aus dem Hauptordner in den Worktree; nie über eine vorhandene. */
+async function copied(
+  files: EnvironmentFiles,
+  { from, to }: { from: AbsolutePath; to: AbsolutePath },
+  entry: EntryPath
+): Promise<boolean> {
+  const main = await files.readText(from, entry)
+  if ('reason' in main) return false
+  const parent = childEntry(ROOT_ENTRY, ...entry.split('/').slice(0, -1))
+  if (parent !== undefined && typeof (await files.makeFolder(to, parent, { parents: true })) === 'object') return false
+  return !('reason' in (await files.createExclusive(to, entry, main.text)))
 }
 
 /** Ob die Claude-Konfiguration `auto` ausblendet; lässt sie sich nicht lesen, gilt sie als nicht ausblendend. */
@@ -242,6 +296,8 @@ export async function startTicketUnattended(
         ? await prepared(deps, environmentPath, existing)
         : { path: existing }
   if ('reason' in place) return place
+  const missing = await intoWorktree(deps.files, environmentPath, gitFolder(place.path), plan.needed)
+  if (missing.length > 0) return { reason: 'ticket-copy-failed', worktree: place.path, output: missing.join('\n') }
   const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
   // Lief `claude --bg` schon, sucht die App nur noch die Session: Sie kann trotzdem laufen.
   const progress = { launched: false }

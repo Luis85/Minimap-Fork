@@ -104,11 +104,17 @@ export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
   return runs.map(({ output: _output, ...run }) => run)
 }
 
-/** Das Wort eines gescheiterten Starts: Worktree und Vorbereitung als *Vorbereitung gescheitert*, sonst *Start gescheitert*. */
+/** Die Gründe, die als *Vorbereitung gescheitert* gelten: Worktree, Vorbereitung und die Kopie des Tickets hinein. */
+const PREPARE_REASONS: readonly UnattendedStartReason[] = [
+  'worktree-unavailable',
+  'worktree-failed',
+  'prepare-failed',
+  'ticket-copy-failed'
+]
+
+/** Das Wort eines gescheiterten Starts: *Vorbereitung gescheitert* (`PREPARE_REASONS`), sonst *Start gescheitert*. */
 export function failedResult(reason: UnattendedStartReason): RunOutcome {
-  return reason === 'prepare-failed' || reason === 'worktree-failed' || reason === 'worktree-unavailable'
-    ? 'prepare-failed'
-    : 'start-failed'
+  return PREPARE_REASONS.includes(reason) ? 'prepare-failed' : 'start-failed'
 }
 
 const isOpen = (run: AutopilotRun): boolean => run.end === undefined && OPEN_OUTCOMES.includes(run.result)

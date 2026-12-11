@@ -105,6 +105,7 @@ describe('Verlauf der Läufe: Schreiben beim Start', () => {
       reason: 'worktree-failed'
     })
     expect(startedRun([], path('01'), { reason: 'worktree-unavailable' }, at)[0]?.result).toBe('prepare-failed')
+    expect(startedRun([], path('01'), { reason: 'ticket-copy-failed' }, at)[0]?.result).toBe('prepare-failed')
     for (const reason of ['ticket-unreadable', 'wrong-type', 'no-template'] as const)
       expect(startedRun([], path('01'), { reason }, at)[0]).toMatchObject({ result: 'start-failed', reason })
   })

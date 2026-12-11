@@ -362,7 +362,8 @@ describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Sessi
 
     expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
       reason: 'worktree-failed',
-      worktreeReason: 'exit'
+      worktreeReason: 'exit',
+      output: 'exit'
     })
     expect(runClaude).not.toHaveBeenCalled()
   })
@@ -371,7 +372,10 @@ describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Sessi
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps, create } = startDependencies(runClaude, { unavailable: true })
 
-    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({ reason: 'worktree-unavailable' })
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
+      reason: 'worktree-unavailable',
+      output: 'worktree-unavailable'
+    })
     expect(create).not.toHaveBeenCalled()
   })
 })
@@ -385,7 +389,7 @@ describe('Was vor dem Worktree feststehen muss', () => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps, create } = startDependencies(runClaude)
 
-    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({ reason })
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({ reason, output: reason })
     expect(create).not.toHaveBeenCalled()
   })
 
@@ -393,10 +397,12 @@ describe('Was vor dem Worktree feststehen muss', () => {
     const { deps, create } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started))
 
     expect(await startTicketUnattended(deps, environment, '.scratch/board/issues/99-fehlt.md')).toEqual({
-      reason: 'ticket-unreadable'
+      reason: 'ticket-unreadable',
+      output: 'ticket-unreadable'
     })
     expect(await startTicketUnattended(deps, environment, '../draussen/issues/01-x.md')).toEqual({
-      reason: 'ticket-unreadable'
+      reason: 'ticket-unreadable',
+      output: 'ticket-unreadable'
     })
     expect(create).not.toHaveBeenCalled()
   })
@@ -410,14 +416,48 @@ describe('Was vor dem Worktree feststehen muss', () => {
 })
 
 describe('Fehlt das Ticket im Worktree', () => {
-  it('läuft die Session, linked ist false, und der Hauptordner bleibt unverändert', async () => {
-    const { deps } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started), { copyTicket: false })
+  it('kopiert die Fassung des Hauptordners hinein, vor dem Start; stage und sessions: stehen dort, der Hauptordner bleibt', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude, { copyTicket: false })
 
     expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
       sessionId: 'volle-id',
       worktree,
-      linked: false
+      linked: true
     })
+    expect(await read(worktree)).toMatch(/^stage: build$/m)
+    expect(await read(worktree, '.scratch/board/spec.md')).toBe('# Board\n')
+    expect(await read(environment)).toBe(ticketText())
+  })
+
+  it('auch in einem vorhandenen Worktree ohne die Datei (zurück nach „Bereit“, Q24)', async () => {
+    const existing = join(temp, `app-${counter}.worktrees`, 'board-12-alt')
+    await mkdir(existing, { recursive: true })
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude, { existing })
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
+      sessionId: 'volle-id',
+      worktree: existing,
+      linked: true
+    })
+    expect(await read(existing)).toMatch(/^stage: build$/m)
+    expect(await read(environment)).toBe(ticketText())
+  })
+
+  it('lässt es sich nicht kopieren: ticket-copy-failed mit dem Pfad, kein claude, der Worktree bleibt', async () => {
+    const existing = join(temp, `app-${counter}.worktrees`, 'board-12-alt')
+    // Wo der Ordner des Tickets hin müsste, liegt eine Datei.
+    await put(existing, '.scratch/board/issues', 'keine Ordner')
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude, { existing })
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
+      reason: 'ticket-copy-failed',
+      worktree: existing,
+      output: TICKET
+    })
+    expect(runClaude).not.toHaveBeenCalled()
     expect(await read(environment)).toBe(ticketText())
   })
 })
