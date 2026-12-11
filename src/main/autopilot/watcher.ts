@@ -87,7 +87,9 @@ export interface AutopilotDependencies {
   /**
    * Der Worktree des Tickets aus einem frischen `git worktree list`
    * (`worktrees.ticketWorktree`): ob der Worktree eines Fehlstarts aufgeräumt
-   * ist oder die Worktrees ihn nur noch nicht melden (Q37).
+   * ist oder die Worktrees ihn nur noch nicht melden (Q37). Aufgeräumt nur bei
+   * `undefined` (Git nennt keinen); ein Grund, etwa `git-unavailable`, oder ein
+   * Wurf zählt als vorhanden (Q84).
    */
   ticketWorktree(environmentPath: AbsolutePath, ticket: string): Promise<string | { reason: string } | undefined>
   /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */
@@ -309,7 +311,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   /**
    * Fragt Git frisch, ob der Worktree eines Fehlstarts aufgeräumt ist, den die
    * Worktrees nicht mehr melden (Q37): Erst dann fällt der Fehlstart weg. Melden
-   * sie ihn nur noch nicht, bleibt er (Q13). Je Ticket höchstens eine Frage je
+   * sie ihn nur noch nicht, bleibt er (Q13); scheitert Git, auch (Q84). Je Ticket höchstens eine Frage je
    * `SETTLE_MS`; eine Antwort „aufgeräumt“ liest neu.
    */
   function checkGone(environmentPath: AbsolutePath, tickets: readonly string[]): void {

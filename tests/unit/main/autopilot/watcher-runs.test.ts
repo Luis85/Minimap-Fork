@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createRunsStore } from '@src/main/autopilot/runs-store'
+import { SETTLE_MS } from '@src/shared/autopilot/watch'
 import { ENV, path, settled, started, ticket, world, worktreeOf } from './watcher-world'
 
 describe('Wiederaufnahme nach Neustart (Q10, Q13)', () => {
@@ -62,6 +63,26 @@ describe('Wiederaufnahme nach Neustart (Q10, Q13)', () => {
     w.refresh()
     await settled()
     expect(started(w.start)).toEqual([path('01'), path('01')])
+  })
+
+  it('scheitert die Frage an Git, gilt der Worktree als vorhanden: Der Fehlstart bleibt, kein zweiter Start (Q84)', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.fail('01')
+    await settled()
+    w.broken.git = true
+    w.tick(1_000)
+    w.worktrees.length = 0
+    w.refresh()
+    await settled()
+    w.tick(SETTLE_MS * 2)
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+    expect(w.published.at(-1)?.stuck.map(({ ticket }) => ticket)).toEqual([path('01')])
   })
 })
 

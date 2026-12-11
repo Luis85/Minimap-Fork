@@ -64,8 +64,8 @@ interface Wake {
 export function world(appData: AppData = memoryAppData().appData, platform: PathPlatform = 'posix') {
   const board: { tickets: Ticket[]; doneInMain?: string[] } = { tickets: [] }
   const known = { worktrees: true, sessions: true }
-  /** Lesungen, die scheitern: das Board als nicht lesbar, die Sessions mit einem Wurf. */
-  const broken = { board: false, sessions: false }
+  /** Lesungen, die scheitern: das Board als nicht lesbar, die Sessions mit einem Wurf, `git worktree list` ohne Antwort. */
+  const broken = { board: false, sessions: false, git: false }
   const log = { error: vi.fn() }
   const worktrees: WorktreeView[] = []
   /** Worktrees, die Git schon kennt, die Worktrees aber noch nicht melden. */
@@ -106,6 +106,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     },
     // Wie ein frisches `git worktree list`: der Worktree des Tickets, wenn die Welt ihn kennt.
     ticketWorktree: async (_environment, ticketPath) => {
+      if (broken.git) return { reason: 'git-unavailable' }
       const number = /(\d+)-t\.md$/.exec(ticketPath)?.[1]
       return [...worktrees, ...hidden].find(({ owner }) => owner.kind === 'ticket' && owner.number === number)?.path
     },

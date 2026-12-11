@@ -110,9 +110,15 @@ describe('Der Worktree eines Tickets für den Start ohne Klick (always-on-agents
     })
   })
 
-  it('ohne Git oder mit einem Pfad, der kein Ticket ist: keiner, ohne Ausnahme', async () => {
-    const sources = { cli: fakeGitCli(), files: fakeWorktreeFiles('all'), platform: 'posix' as const }
+  it('Git nennt keinen, oder der Pfad ist kein Ticket: keiner, ohne Ausnahme', async () => {
+    const cli = fakeGitCli({ listWorktrees: listing([['/repo.worktrees/a', 'minimap/a']]) })
+    const sources = { cli, files: fakeWorktreeFiles('all'), platform: 'posix' as const }
     expect(await ticketWorktree('/repo', TICKET, sources, memoryWith())).toBeUndefined()
     expect(await ticketWorktree('/repo', 'docs/notiz.md', sources, memoryWith())).toBeUndefined()
+  })
+
+  it('scheitert Git, ist das nicht „keiner“, sondern git-unavailable (Q84: kein zweiter Worktree)', async () => {
+    const sources = { cli: fakeGitCli(), files: fakeWorktreeFiles('all'), platform: 'posix' as const }
+    expect(await ticketWorktree('/repo', TICKET, sources, memoryWith())).toEqual({ reason: 'git-unavailable' })
   })
 })

@@ -60,12 +60,13 @@ export interface UnattendedStartDependencies extends NewSessionDependencies {
     ): Promise<WorktreeForm>
     /**
      * Der Worktree, der dem Ticket schon gehört (Q12, Q24), aus einem frischen
-     * `git worktree list`; `worktree-missing`, wenn Git ihn führt, sein Ordner aber fehlt.
+     * `git worktree list`; `worktree-missing`, wenn Git ihn führt, sein Ordner aber fehlt;
+     * `git-unavailable`, wenn Git nichts Lesbares sagt (Q84).
      */
     ticketWorktree(
       environmentPath: string,
       ticket: string
-    ): Promise<string | { reason: 'worktree-missing' } | undefined>
+    ): Promise<string | { reason: 'worktree-missing' | 'git-unavailable' } | undefined>
   }
   /** Die Konfiguration des Boards der Umgebung (aus `.minimap/workflow.json` oder lokal). */
   workflowConfigOf(environmentPath: AbsolutePath): Promise<WorkflowConfig>
@@ -359,7 +360,9 @@ export async function startTicketUnattended(
   const relative = relativePath(ticketPath)
   const found = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(environmentPath, relative)
   // Fehlt sein Ordner, legt der Start keinen zweiten Worktree an (Q12, Q77): Aufräumen geht im Reiter „Worktrees“ (Q37).
-  if (typeof found === 'object') return { reason: 'worktree-missing' }
+  // Sagt Git nichts Lesbares, auch nicht (Q84): Es könnte ihn geben.
+  if (typeof found === 'object')
+    return { reason: found.reason === 'worktree-missing' ? 'worktree-missing' : 'worktree-unavailable' }
   const existing = found
   const plan = await planStart(deps, environmentPath, ticketPath, existing, settings)
   if ('reason' in plan) return plan
