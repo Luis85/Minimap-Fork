@@ -5,9 +5,9 @@
  * always-on-agents/08) baut darauf. Der Ordner ist der des Fensters.
  */
 import * as v from 'valibot'
-import { MAX_CONCURRENCY, type AutopilotConfig } from '../autopilot/config'
-import type { HoldReason } from '../autopilot/queue'
-import { MAX_RUNS, RUN_RESULTS, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
+import { MAX_CONCURRENCY, NO_TRIGGER_REASONS, type AutopilotConfig } from '../autopilot/config'
+import { HOLD_REASONS } from '../autopilot/queue'
+import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
 import { autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
 import { RETRY_REASONS, type AutopilotState, type FailedStart, type RetryOutcome } from '../autopilot/watch'
 import { failureSchema } from '../failure'
@@ -51,8 +51,6 @@ const failedStart = schemaOf<FailedStart>()(
   })
 )
 
-const holdReasons: readonly HoldReason[] = ['closed', 'triage', 'human', 'type', 'live', 'worktree-missing', 'blocked']
-
 const listed = <T extends v.GenericSchema>(item: T) => v.pipe(v.array(item), v.maxLength(MAX_LISTED))
 
 const autopilotRun = schemaOf<AutopilotRunView>()(
@@ -63,7 +61,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
     worktree: v.optional(path),
     start: v.number(),
     end: v.optional(v.number()),
-    result: v.picklist(RUN_RESULTS),
+    result: v.picklist(RUN_OUTCOMES),
     reason: v.optional(v.picklist(UNATTENDED_START_REASONS)),
     failure: v.optional(failureSchema.entries.kind),
     launched: v.optional(v.literal(true)),
@@ -83,12 +81,12 @@ const autopilotState = schemaOf<AutopilotState>()(
       v.variant('kind', [
         v.object({ kind: v.literal('set'), column: id }),
         v.object({ kind: v.literal('fallback'), column: id }),
-        v.object({ kind: v.literal('none'), reason: v.picklist(['no-target', 'no-fallback']) })
+        v.object({ kind: v.literal('none'), reason: v.picklist(NO_TRIGGER_REASONS) })
       ])
     ]),
     starting: listed(path),
     pickable: listed(v.object({ ticket: path, worktree: v.optional(path) })),
-    held: listed(v.object({ ticket: path, reason: v.picklist(holdReasons) })),
+    held: listed(v.object({ ticket: path, reason: v.picklist(HOLD_REASONS) })),
     claimed: listed(v.object({ ticket: path, worktree: path })),
     stuck: listed(v.object({ ticket: path, worktree: v.optional(path), failed: v.optional(failedStart) }))
   })

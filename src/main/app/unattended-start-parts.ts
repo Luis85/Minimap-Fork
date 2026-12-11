@@ -1,14 +1,15 @@
 /**
  * Baut den Start ohne Klick (always-on-agents/03) aus den Teilen des
  * Zusammenbaus. Eigene Datei, damit `compose.ts` nicht wächst. Der Wächter
- * (always-on-agents/04) bekommt das Objekt; bis dahin nutzt es nur der
- * E2E-Einstieg (`AppParts.exposeUnattendedStart`). Jeder gelungene Start
- * merkt seine Session als „automatisch“ (always-on-agents/06, Q17).
+ * (always-on-agents/04) und der E2E-Einstieg (`AppParts.exposeUnattendedStart`)
+ * bekommen das Objekt. Jeder gelungene Start merkt seine Session als
+ * „automatisch“ (always-on-agents/06, Q17).
  */
 import { createUnattendedStart, type UnattendedStart, type UnattendedStartDependencies } from '../autopilot'
 import type { AppFiles } from '../host'
 import { processLanguage } from '../../shared/i18n/current'
 import type { SessionId } from '../../shared/brands'
+import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import type { AppData } from '../ports/app-data'
 import type { ClaudeData } from '../ports/claude-data'
 import type { HostPlatform } from '../ports/host-platform'
@@ -37,13 +38,15 @@ export function unattendedStartOf({
   ...parts
 }: UnattendedStartParts): UnattendedStart {
   const { files, platform, data } = parts
+  const pathPlatform = pathPlatformFor(platform.id)
   const unattended = createUnattendedStart({
     ...parts,
     workflowConfigOf: async (environmentPath) => (await workflowState({ appData, files }, environmentPath)).config,
     templatesOf: (environmentPath) => readTemplateLists(files, environmentPath, localTemplates({ appFiles })),
     language: processLanguage,
     ownerOf: (environmentPath) =>
-      registry.environmentPages().find(({ environment }) => environment.path === environmentPath)?.page,
+      registry.environmentPages().find(({ environment }) => sameFolder(environment.path, environmentPath, pathPlatform))
+        ?.page,
     // Mit den Variablen der Login-Shell, wie „Standard (Wert)“ im Dialog: `CLAUDE_CONFIG_DIR` kann dort stehen.
     autoModeHidden: async (startFolder) =>
       data.autoModeHidden(startFolder, await platform.shellVariables(data.settingsVariables))

@@ -102,7 +102,7 @@ export interface AppParts {
   logged(log: Logger): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (technik/151). */
   startClock?: StartClock
-  /** Nur der E2E-Einstieg: bekommt den Start ohne Klick (always-on-agents/03), bis ihn der Wächter nutzt. */
+  /** Nur der E2E-Einstieg: bekommt den Start ohne Klick (always-on-agents/03), den auch der Wächter nutzt. */
   exposeUnattendedStart?: (start: UnattendedStart) => void
 }
 

@@ -9,7 +9,7 @@
 import { isLiveSession } from '../workflow/board'
 import { sessionStatuses, type Session } from '../session'
 import { slugOf } from './new-worktree'
-import type { WorktreeOwner, WorktreeView } from './worktrees'
+import { worktreeName, type WorktreeOwner, type WorktreeView } from './worktrees'
 
 /** Woran eine Session startet: ein Ticket (mit seinem Feature), ein Feature oder nichts (freie Session). */
 export interface WorktreeSubject {
@@ -26,11 +26,32 @@ const sameFeature = (a: string, b: string): boolean => slugOf(a) === slugOf(b)
 /** `07` und `7` sind dasselbe Ticket: Der Branch trägt die Nummer, wie sie im Dateinamen steht. */
 const sameNumber = (a: string, b: string): boolean => Number.parseInt(a, 10) === Number.parseInt(b, 10)
 
-/** Gehört der Worktree mit diesem Besitzer dem Ticket? Auch für den Start ohne Klick (always-on-agents/03). */
-export function ownsTicket(owner: WorktreeOwner, ticket: { feature: string; number: string }): boolean {
+/** Gehört der Worktree mit diesem Besitzer dem Ticket? Auch für den Autopiloten (`ticketWorktreeAmong`). */
+function ownsTicket(owner: WorktreeOwner, ticket: { feature: string; number: string }): boolean {
   return (
     owner.kind === 'ticket' && sameFeature(owner.feature, ticket.feature) && sameNumber(owner.number, ticket.number)
   )
+}
+
+/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
+const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
+/**
+ * Der Worktree des Tickets für den Autopiloten (always-on-agents/02, 03): bei
+ * mehreren immer derselbe, einer mit Ordner vor einem fehlenden, dann nach
+ * Name und Pfad. Die Warteschlange und der Start ohne Klick wählen so gleich.
+ */
+export function ticketWorktreeAmong<T extends Pick<WorktreeView, 'path' | 'owner'> & { state?: WorktreeView['state'] }>(
+  worktrees: readonly T[],
+  ticket: { feature: string; number: string }
+): T | undefined {
+  const missing = (worktree: T): number => Number(worktree.state?.kind === 'missing')
+  return worktrees
+    .filter(({ owner }) => ownsTicket(owner, ticket))
+    .sort(
+      (a, b) =>
+        missing(a) - missing(b) || compare(worktreeName(a.path), worktreeName(b.path)) || compare(a.path, b.path)
+    )[0]
 }
 
 function ownsFeature(owner: WorktreeOwner, feature: string): boolean {

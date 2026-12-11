@@ -44,7 +44,8 @@ export const autopilot = {
     /** „Erneut starten“ versuchte keinen Start (`RetryRefusal`). */
     refused: {
       starting: 'startet schon',
-      'no-window': 'kein Fenster offen'
+      'no-window': 'kein Fenster offen',
+      working: 'Session arbeitet'
     },
     open: 'Öffnen',
     bug: 'Bug',

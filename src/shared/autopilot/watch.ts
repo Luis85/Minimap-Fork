@@ -21,7 +21,7 @@ import type { Session } from '../session'
 import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
 import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './config'
-import type { AutopilotQueue, HoldReason } from './queue'
+import { isWorkingSession, type AutopilotQueue, type HoldReason } from './queue'
 import { UNATTENDED_START_REASONS, type UnattendedStartReason, type UnattendedStartResult } from './unattended-start'
 
 /** Nach so vielen gescheiterten Starts hintereinander hält der Wächter an (Q14). */
@@ -124,6 +124,37 @@ export function runningAutomatic(sessions: readonly Pick<Session, 'id' | 'status
   return new Set(sessions.filter(({ status, automatic }) => status === 'running' && automatic).map(({ id }) => id))
 }
 
+/** Ein Lauf, wie `occupyingSessions` ihn braucht (`AutopilotRun` aus `runs.ts`). */
+interface LaunchedRun {
+  ticket: string
+  worktree?: string | undefined
+  launched?: true | undefined
+}
+
+/**
+ * Die Sessions mit Status *läuft*, die einen Platz belegen (Q8): die des
+ * Autopiloten (`runningAutomatic`) und die in einem Worktree, in dem
+ * `claude --bg` schon lief, die App die Session aber nicht fand (`launched`):
+ * Sie trägt kein Kennzeichen „automatisch“, arbeitet aber für ihn. Solche
+ * Worktrees nennen die gemerkten Fehlstarts und der jeweils letzte Lauf eines
+ * Tickets. `runs`: die ältesten zuerst.
+ */
+export function occupyingSessions(
+  sessions: readonly Pick<Session, 'id' | 'status' | 'automatic' | 'worktree'>[],
+  { failures, runs }: { failures: readonly FailedStart[]; runs: readonly LaunchedRun[] }
+): Set<SessionId> {
+  const latest = new Map(runs.map((run) => [run.ticket, run]))
+  const launched = new Set(
+    [...failures, ...latest.values()].flatMap(({ worktree, launched: was }) =>
+      was && worktree !== undefined ? [worktree] : []
+    )
+  )
+  const unmarked = sessions.filter(
+    ({ status, worktree }) => status === 'running' && worktree !== undefined && launched.has(worktree)
+  )
+  return new Set([...runningAutomatic(sessions), ...unmarked.map(({ id }) => id)])
+}
+
 /** Was der Wächter für eine Entscheidung weiß. */
 export interface WatchFacts {
   queue: AutopilotQueue
@@ -133,7 +164,7 @@ export interface WatchFacts {
   settling: readonly SettlingStart[]
   /** Fehlstarts, deren Worktree noch nicht gemeldet ist, und Starts ohne Fenster (`WaitingWorktree`). */
   waiting?: readonly WaitingWorktree[] | undefined
-  /** Die laufenden Sessions des Autopiloten (`runningAutomatic`). */
+  /** Die Sessions, die einen Platz belegen (`occupyingSessions`). */
   running: ReadonlySet<SessionId>
 }
 
@@ -183,9 +214,23 @@ function isLive(queue: AutopilotQueue, ticket: string): boolean {
   )
 }
 
-/** Die gelungenen Starts, die noch nicht als beansprucht erscheinen und nicht abgelaufen sind. */
-export function stillSettling(settling: readonly SettlingStart[], queue: AutopilotQueue, now: number) {
-  return settling.filter(({ ticket, until }) => now < until && !isLive(queue, ticket))
+/**
+ * Die gelungenen Starts, die noch nicht als beansprucht erscheinen und nicht
+ * abgelaufen sind. Hängengeblieben erscheint ein Ticket auch, solange seine
+ * Session noch nicht gelistet ist; ist sie gelistet (`sessions`) und wartet
+ * frei, endet „gerade gestartet“ ebenso.
+ */
+export function stillSettling(
+  settling: readonly SettlingStart[],
+  queue: AutopilotQueue,
+  now: number,
+  sessions: readonly Pick<Session, 'id'>[] = []
+) {
+  const stuck = (ticket: string, sessionId: SessionId): boolean =>
+    queue.stuck.some((entry) => entry.ticket.path === ticket) && sessions.some(({ id }) => id === sessionId)
+  return settling.filter(
+    ({ ticket, sessionId, until }) => now < until && !isLive(queue, ticket) && !stuck(ticket, sessionId)
+  )
 }
 
 /**
@@ -287,14 +332,43 @@ export function resumed(memory: AutopilotMemory): AutopilotMemory {
 }
 
 /**
- * Wie „Erneut starten“ endet (Q36): die neue Session oder der Grund, warum
- * keine startete; `starting`, wenn ein Start des Tickets schon läuft. Ursache,
- * Zeit und Ausgabe eines Fehlstarts stehen danach im Stand (`stuck`).
+ * Warum „Erneut starten“ nichts startet, bevor es den Start versucht:
+ * `starting`, wenn ein Start des Tickets läuft oder gerade gelang (die Session
+ * ist noch nicht gelistet); `working`, wenn im Worktree des Tickets eine
+ * Session arbeitet (`isWorkingSession`). Neben einer freien startet es: Das
+ * Ticket ist dann hängengeblieben (Q13).
  */
-export type RetryOutcome = { sessionId: SessionId } | { reason: UnattendedStartReason | 'starting' }
+const RETRY_REFUSALS = ['starting', 'working'] as const
+
+type RetryRefusal = (typeof RETRY_REFUSALS)[number]
+
+/**
+ * Wie „Erneut starten“ endet (Q36): die neue Session oder der Grund, warum
+ * keine startete (`RETRY_REFUSALS` oder der Grund des Starts). Ursache, Zeit
+ * und Ausgabe eines Fehlstarts stehen danach im Stand (`stuck`).
+ */
+export type RetryOutcome = { sessionId: SessionId } | { reason: UnattendedStartReason | RetryRefusal }
 
 /** Die Gründe von `RetryOutcome`, für das Schema im Vertrag. */
-export const RETRY_REASONS = [...UNATTENDED_START_REASONS, 'starting'] as const
+export const RETRY_REASONS = [...UNATTENDED_START_REASONS, ...RETRY_REFUSALS] as const
+
+/** Ob „Erneut starten“ das Ticket jetzt nicht starten darf, und warum; `undefined`: Es darf. */
+export function retryRefusal(
+  ticket: string,
+  {
+    starting,
+    settling,
+    worktree,
+    sessions
+  }: Pick<WatchFacts, 'starting' | 'settling'> & {
+    worktree: string | undefined
+    sessions: readonly Parameters<typeof isWorkingSession>[0][]
+  }
+): RetryRefusal | undefined {
+  if (starting.has(ticket) || settling.some((one) => one.ticket === ticket)) return 'starting'
+  if (worktree === undefined) return undefined
+  return sessions.some((session) => session.worktree === worktree && isWorkingSession(session)) ? 'working' : undefined
+}
 
 /** Ein hängengebliebenes Ticket (Q13), mit dem gescheiterten Start, wenn es einen gibt (Q33). */
 interface StuckEntry {
@@ -352,17 +426,21 @@ export function unknownState(
 
 /** Der Stand des Wächters aus dem, was er weiß; siehe `AutopilotState`. */
 export function watchState(facts: WatchFacts): AutopilotState {
-  const { queue, config, memory, starting } = facts
+  const { queue, config, memory, starting, settling } = facts
   const failedOf = (ticket: string) => memory.failures.find((failed) => failed.ticket === ticket)
   const skip = excluded(facts)
+  // Was gerade startet oder gelang, ist nicht hängengeblieben: Seine Session ist nur noch nicht gelistet.
+  const busy = new Set([...starting, ...settling.map(({ ticket }) => ticket)])
   const stuck: StuckEntry[] = [
-    ...queue.stuck.map(({ ticket, worktree }) => {
-      const failed = failedOf(ticket.path)
-      return { ticket: ticket.path, worktree, ...(failed && { failed }) }
-    }),
+    ...queue.stuck
+      .filter(({ ticket }) => !busy.has(ticket.path))
+      .map(({ ticket, worktree }) => {
+        const failed = failedOf(ticket.path)
+        return { ticket: ticket.path, worktree, ...(failed && { failed }) }
+      }),
     ...queue.pickable.flatMap(({ ticket, worktree }) => {
       const failed = failedOf(ticket.path)
-      if (!failed || starting.has(ticket.path)) return []
+      if (!failed || busy.has(ticket.path)) return []
       return [{ ticket: ticket.path, ...(worktree !== undefined && { worktree }), failed }]
     })
   ]

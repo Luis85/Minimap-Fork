@@ -69,7 +69,7 @@ export function resultTone(result: RunOutcome): string | undefined {
 type RetryReason = Extract<RetryOutcome, { reason: unknown }>['reason']
 
 /** Warum „Erneut starten“ keinen Start versuchte, die Wörter in `autopilot.tickets.refused`. */
-export type RetryRefusal = 'starting' | 'no-window'
+export type RetryRefusal = 'starting' | 'no-window' | 'working'
 
 /**
  * Je Grund das Wort oder keins. Fehlstarts brauchen keins: Ursache, Zeit und
@@ -79,12 +79,14 @@ export type RetryRefusal = 'starting' | 'no-window'
 const REFUSALS: Record<RetryReason, RetryRefusal | undefined> = {
   starting: 'starting',
   'no-window': 'no-window',
+  working: 'working',
   'ticket-unreadable': undefined,
   'wrong-type': undefined,
   'no-template': undefined,
   'worktree-unavailable': undefined,
   'worktree-failed': undefined,
   'prepare-failed': undefined,
+  'ticket-copy-failed': undefined,
   'start-failed': undefined
 }
 

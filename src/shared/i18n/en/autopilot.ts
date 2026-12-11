@@ -31,7 +31,8 @@ export const autopilot: AutopilotMessages = {
     retrying: 'Starting …',
     refused: {
       starting: 'already starting',
-      'no-window': 'no window open'
+      'no-window': 'no window open',
+      working: 'session working'
     },
     open: 'Open',
     bug: 'Bug',

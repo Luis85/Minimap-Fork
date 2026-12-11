@@ -56,6 +56,8 @@ export interface AutopilotStartSettings {
  * (Git taugt hier nicht oder kein freier Name). Danach: `worktree-failed`
  * (Anlegen scheiterte), `prepare-failed` (*Vorbereitung gescheitert*, auch wenn
  * die Befehle noch nicht zugelassen sind, worktree-management Q34),
+ * `ticket-copy-failed` (das Ticket oder die Spec, die der Auftrag nennt, fehlt
+ * im Worktree und ließ sich aus dem Hauptordner nicht hineinlegen),
  * `start-failed` (*Start gescheitert*, Q33).
  */
 export const UNATTENDED_START_REASONS = [
@@ -66,6 +68,7 @@ export const UNATTENDED_START_REASONS = [
   'worktree-unavailable',
   'worktree-failed',
   'prepare-failed',
+  'ticket-copy-failed',
   'start-failed'
 ] as const
 
@@ -81,7 +84,7 @@ export type UnattendedStartReason = (typeof UNATTENDED_START_REASONS)[number]
  * `output` die Meldung dazu); `launched`, wenn `claude --bg` schon lief, die App
  * die Session aber nicht fand: Dann kann sie trotzdem laufen.
  */
-interface Refused<R extends string> {
+interface StartRefused<R extends string> {
   reason: R
   worktree?: string | undefined
   output?: string | undefined
@@ -94,11 +97,11 @@ interface Refused<R extends string> {
  * Wie ein Start ohne Klick endet. Gelungen: die Session (für die Kennzeichnung
  * „automatisch“, always-on-agents/06), der Worktree und ob `stage` und
  * `sessions:` in der Kopie des Tickets stehen (`linked`; die Session läuft auch
- * ohne). Gescheitert: `Refused` mit dem Grund.
+ * ohne). Gescheitert: `StartRefused` mit dem Grund.
  */
 export type UnattendedStartResult =
   | { sessionId: SessionId; worktree: string; linked: boolean }
-  | Refused<UnattendedStartReason>
+  | StartRefused<UnattendedStartReason>
 
 /** Der Einstieg der Vorlage nach dem Typ des Tickets (Q25); `undefined` für jeden anderen Typ (Q2). */
 export function autopilotEntryOf(type: string): AutopilotEntry | undefined {

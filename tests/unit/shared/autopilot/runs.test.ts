@@ -34,7 +34,16 @@ const running = (number: string, fields: Partial<AutopilotRun> = {}): AutopilotR
 })
 
 function look(fields: Partial<RunObservation> = {}): RunObservation {
-  return { workflow, tickets: [ticket('01')], sessions: [], pending: [], seenSince: 1_000, now: 2_000, ...fields }
+  return {
+    workflow,
+    tickets: [ticket('01')],
+    sessions: [],
+    pending: [],
+    stuck: [],
+    seenSince: 1_000,
+    now: 2_000,
+    ...fields
+  }
 }
 
 const live = (number: string, status: Session['status']) => session({ id: `s-${number}`, status })
@@ -96,6 +105,7 @@ describe('Verlauf der Läufe: Schreiben beim Start', () => {
       reason: 'worktree-failed'
     })
     expect(startedRun([], path('01'), { reason: 'worktree-unavailable' }, at)[0]?.result).toBe('prepare-failed')
+    expect(startedRun([], path('01'), { reason: 'ticket-copy-failed' }, at)[0]?.result).toBe('prepare-failed')
     for (const reason of ['ticket-unreadable', 'wrong-type', 'no-template'] as const)
       expect(startedRun([], path('01'), { reason }, at)[0]).toMatchObject({ result: 'start-failed', reason })
   })
@@ -187,9 +197,30 @@ describe('Verlauf der Läufe: Ergebnis aus dem Beobachteten', () => {
     expect(observedRuns([running('01')], look({ sessions: [replaced] }))[0]?.result).toBe('needs-you')
   })
 
-  it('steht auf hängengeblieben mit Ende, wenn die Session frei, beendet oder fort ist und das Ticket nicht in der Prüfspalte', () => {
-    for (const sessions of [[live('01', 'free')], [live('01', 'ended')], []])
+  it('steht auf hängengeblieben mit Ende, wenn die Session beendet oder fort ist und das Ticket nicht in der Prüfspalte', () => {
+    for (const sessions of [[live('01', 'ended')], []])
       expect(observedRuns([running('01')], look({ sessions }))[0]).toMatchObject({ result: 'stuck', end: 2_000 })
+  })
+
+  it('steht bei freier Session nur dann auf hängengeblieben, wenn die Warteschlange das Ticket so sieht (Q13)', () => {
+    const free = [live('01', 'free')]
+    const stuck = observedRuns([running('01')], look({ sessions: free, stuck: [path('01')] }))
+    expect(stuck[0]).toMatchObject({ result: 'stuck', end: 2_000 })
+    const before = [running('01', { title: 'T01' })]
+    expect(observedRuns(before, look({ sessions: free }))).toBe(before)
+  })
+
+  it('setzt einen hängengebliebenen Lauf auf in Prüfung, wenn seine Session das Ticket später in die Prüfspalte bringt', () => {
+    const before = [running('01', { title: 'T01', result: 'stuck', end: 150 })]
+    const verify = { tickets: [ticket('01', { stage: 'verify' })] }
+    expect(observedRuns(before, look({ ...verify, sessions: [live('01', 'free')] }))).toEqual([
+      running('01', { title: 'T01', result: 'in-review', end: 2_000 })
+    ])
+    // Ohne die Session (fort oder beendet) oder mit einem neueren Lauf des Tickets bleibt er, wie er ist.
+    expect(observedRuns(before, look(verify))).toBe(before)
+    expect(observedRuns(before, look({ ...verify, sessions: [live('01', 'ended')] }))).toBe(before)
+    const newer = [...before, running('01', { title: 'T01', start: 500, result: 'start-failed', end: 500 })]
+    expect(observedRuns(newer, look({ ...verify, sessions: [live('01', 'free')] }))).toBe(newer)
   })
 
   it('lässt einen Lauf ohne bekannten Status der Session offen', () => {
@@ -211,7 +242,7 @@ describe('Verlauf der Läufe: Ergebnis aus dem Beobachteten', () => {
     expect(observedRuns(before, look())).toBe(before)
   })
 
-  it('ändert abgeschlossene Läufe nicht mehr', () => {
+  it('ändert abgeschlossene Läufe sonst nicht mehr', () => {
     const before = [running('01', { result: 'stuck', end: 150 }), running('01', { result: 'start-failed', end: 100 })]
     expect(observedRuns(before, look({ tickets: [ticket('01', { stage: 'verify' })] }))).toBe(before)
   })

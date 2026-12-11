@@ -23,7 +23,7 @@ import type { AutopilotState } from './watch'
  * *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *hängengeblieben*,
  * *Vorbereitung gescheitert*, *Start gescheitert* (Q21, Q33).
  */
-export const RUN_RESULTS = [
+export const RUN_OUTCOMES = [
   'running',
   'in-review',
   'check-red',
@@ -33,10 +33,10 @@ export const RUN_RESULTS = [
   'start-failed'
 ] as const
 
-export type RunOutcome = (typeof RUN_RESULTS)[number]
+export type RunOutcome = (typeof RUN_OUTCOMES)[number]
 
 /** Die Ergebnisse eines offenen Laufs, ohne Ende; jedes andere ist endgültig und hat ein Ende. */
-const OPEN_RESULTS: readonly RunOutcome[] = ['running', 'needs-you']
+const OPEN_OUTCOMES: readonly RunOutcome[] = ['running', 'needs-you']
 
 /** So viele Läufe behält der Verlauf je Ordner, die neuesten. */
 export const MAX_RUNS = 50
@@ -78,7 +78,7 @@ const storedRun = v.object({
   worktree: orUndefined(v.string()),
   start: v.number(),
   end: orUndefined(v.number()),
-  result: v.picklist(RUN_RESULTS),
+  result: v.picklist(RUN_OUTCOMES),
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
   output: orUndefined(v.string()),
   failure: orUndefined(failureSchema.entries.kind),
@@ -104,14 +104,20 @@ export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
   return runs.map(({ output: _output, ...run }) => run)
 }
 
-/** Das Wort eines gescheiterten Starts: Worktree und Vorbereitung als *Vorbereitung gescheitert*, sonst *Start gescheitert*. */
+/** Die Gründe, die als *Vorbereitung gescheitert* gelten: Worktree, Vorbereitung und die Kopie des Tickets hinein. */
+const PREPARE_REASONS: readonly UnattendedStartReason[] = [
+  'worktree-unavailable',
+  'worktree-failed',
+  'prepare-failed',
+  'ticket-copy-failed'
+]
+
+/** Das Wort eines gescheiterten Starts: *Vorbereitung gescheitert* (`PREPARE_REASONS`), sonst *Start gescheitert*. */
 export function failedResult(reason: UnattendedStartReason): RunOutcome {
-  return reason === 'prepare-failed' || reason === 'worktree-failed' || reason === 'worktree-unavailable'
-    ? 'prepare-failed'
-    : 'start-failed'
+  return PREPARE_REASONS.includes(reason) ? 'prepare-failed' : 'start-failed'
 }
 
-const isOpen = (run: AutopilotRun): boolean => run.end === undefined && OPEN_RESULTS.includes(run.result)
+const isOpen = (run: AutopilotRun): boolean => run.end === undefined && OPEN_OUTCOMES.includes(run.result)
 
 /**
  * Trägt einen Start ein. Gelungen: *läuft*, ohne Ende. Gescheitert: das Wort
@@ -154,6 +160,8 @@ export interface RunObservation {
   sessions: readonly (Pick<Session, 'id' | 'status'> & Partial<Pick<Session, 'replaces'>>)[]
   /** Tickets, deren Session die Lesung noch nicht sehen kann: startend, gerade gestartet, nicht lesbar. */
   pending: readonly string[]
+  /** Die Tickets, die die Warteschlange als hängengeblieben sieht (`AutopilotQueue.stuck`). */
+  stuck: readonly string[]
   /** Wann die Lesung begann: Läufe, die danach starteten, sieht sie noch nicht. */
   seenSince: number
   now: number
@@ -163,37 +171,75 @@ export interface RunObservation {
 function outcome(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number],
-  { workflow, pending, now }: RunObservation,
+  { workflow, pending, stuck, now }: RunObservation,
   find: (id: string) => RunObservation['sessions'][number] | undefined
 ): Pick<AutopilotRun, 'result' | 'end'> | undefined {
-  const column = columnOf(ticket, workflow)
-  // Ohne Prüfspalte schließt die umsetzende Session das Ticket selbst (Glossar, „Spalte“).
-  if (isReviewColumn(column, workflow) || column === workflow.mapping.resolved) return { result: 'in-review', end: now }
+  if (reviewed(ticket, workflow)) return { result: 'in-review', end: now }
   if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
   const session = find(run.sessionId)
   if (session && session.status === undefined) return undefined
   if (session?.status === 'running' || session?.status === 'needs-you') return { result: session.status }
-  // Frei, beendet oder fort, und das Ticket nicht in der Prüfspalte. Ein roter Check (Q7) ist am Ticket
-  // nicht sicher zu erkennen (die Ausgabe steht als freier Text unter „Comments“): hängengeblieben.
+  // Frei: hängengeblieben nur, wenn die Warteschlange das Ticket so sieht (Q13); sonst hält es etwa eine
+  // andere Session, oder es steht wieder in der Auslöserspalte. Ein roter Check (Q7) ist am Ticket nicht
+  // sicher zu erkennen (die Ausgabe steht als freier Text unter „Comments“): hängengeblieben.
+  if (session?.status === 'free' && !stuck.includes(run.ticket)) return undefined
   return { result: 'stuck', end: now }
 }
 
 /**
+ * Hat der Lauf sein Ende erreicht (Q7): das Ticket in einer Prüfspalte oder
+ * geschlossen. Ohne Prüfspalte schließt die umsetzende Session das Ticket
+ * selbst (Glossar, „Spalte“); mit Prüfspalte kann es zwischen zwei Lesungen
+ * schon geprüft und geschlossen sein, oder der Wächter lief nicht (Q10).
+ */
+function reviewed(ticket: RunObservation['tickets'][number], workflow: WorkflowConfig): boolean {
+  const column = columnOf(ticket, workflow)
+  return isReviewColumn(column, workflow) || column === workflow.mapping.resolved
+}
+
+/**
+ * Ein als *hängengeblieben* beendeter Lauf, dessen Session das Ticket danach
+ * doch in die Prüfspalte brachte (etwa nach einer Antwort in der freien
+ * Session): *in Prüfung*. Nur der letzte Lauf des Tickets und nur, solange
+ * seine Session noch gelistet und nicht beendet ist.
+ */
+function lateReview(
+  run: AutopilotRun,
+  ticket: RunObservation['tickets'][number],
+  { workflow, now }: RunObservation,
+  find: (id: string) => RunObservation['sessions'][number] | undefined
+): Pick<AutopilotRun, 'result' | 'end'> | undefined {
+  if (run.result !== 'stuck' || run.sessionId === undefined) return undefined
+  const session = find(run.sessionId)
+  if (!session || session.status === 'ended') return undefined
+  return reviewed(ticket, workflow) ? { result: 'in-review', end: now } : undefined
+}
+
+/**
  * Das Ergebnis der offenen Läufe aus einer Lesung, in dieser Reihenfolge:
- * Ticket in einer Prüfspalte (oder ohne Prüfspalte geschlossen) → *in Prüfung*
- * mit Ende; sonst der Status der eigenen Session: *läuft* oder *braucht dich*
- * ohne Ende; frei, beendet oder fort → *hängengeblieben* mit Ende. Läufe, deren
- * Session die Lesung noch nicht sehen kann, und solche, deren Ticket das Board
- * nicht kennt, bleiben, wie sie sind. Ergänzt fehlende Titel. Abgeschlossene
- * Läufe ändern sich nie. Ohne Änderung dieselbe Liste.
+ * Ticket in einer Prüfspalte oder geschlossen → *in Prüfung* mit Ende; sonst
+ * der Status der eigenen Session: *läuft* oder *braucht dich* ohne Ende;
+ * beendet oder fort → *hängengeblieben* mit Ende; frei → *hängengeblieben* mit
+ * Ende, wenn die Warteschlange das Ticket so sieht, sonst unverändert. Läufe,
+ * deren Session die Lesung noch nicht sehen kann, und solche, deren Ticket das
+ * Board nicht kennt, bleiben, wie sie sind. Ergänzt fehlende Titel.
+ * Abgeschlossene Läufe ändern sich nicht, bis auf einen: `lateReview`. Ohne
+ * Änderung dieselbe Liste.
  */
 export function observedRuns(runs: readonly AutopilotRun[], observation: RunObservation): readonly AutopilotRun[] {
   const tickets = new Map(observation.tickets.map((ticket) => [String(ticket.path), ticket]))
   const find = sessionLookup(observation.sessions)
+  const latest = new Map(runs.map((run) => [run.ticket, run]))
   let changed = false
   const next = runs.map((run) => {
     const ticket = tickets.get(run.ticket)
-    if (!isOpen(run) || !ticket) return run
+    if (!ticket) return run
+    if (!isOpen(run)) {
+      const late = latest.get(run.ticket) === run ? lateReview(run, ticket, observation, find) : undefined
+      if (!late) return run
+      changed = true
+      return { ...run, ...late }
+    }
     const titled = run.title === undefined ? { title: ticket.title } : {}
     const result = run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, find)
     const same = !result || (result.result === run.result && result.end === run.end)

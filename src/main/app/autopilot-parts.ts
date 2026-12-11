@@ -57,6 +57,7 @@ export function autopilotOf({
     publish: (page, state) => publish(page, contract.changed, state),
     whenClosed: (page, closed) => void scopeOf(page).own({ dispose: closed }),
     now: Date.now,
+    platform: pathPlatform,
     log
   })
   const listeners: Disposable[] = [

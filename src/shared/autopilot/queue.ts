@@ -14,8 +14,8 @@
  * wäre das Ticket abholbar für denselben Worktree, danach bis zur nächsten
  * Statusabfrage hängengeblieben. Solche Tickets nimmt der Wächter selbst aus.
  */
+import { ticketWorktreeAmong } from '../git/worktree-preselect'
 import type { WorktreeView } from '../git/worktrees'
-import { worktreeName } from '../git/worktrees'
 import type { Session } from '../session'
 import {
   columnOf,
@@ -30,9 +30,7 @@ import {
 import { unlistedEpicIds } from '../workflow/epics'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
 import { triggerColumn, type AutopilotConfig, type AutopilotScope, type TriggerColumn } from './config'
-
-/** Nur diese Typen setzt der Autopilot um (Q2); Wayfinding (`research`, `prototype`, `grilling`) und `review` nie. */
-const PICKABLE_TYPES: readonly string[] = ['task', 'bug']
+import { autopilotEntryOf } from './unattended-start'
 
 /** Eine Session, wie die Regel sie braucht: ob sie lebt, unter welchen IDs, in welchem Worktree. */
 type QueueSession = Pick<Session, 'id' | 'status'> &
@@ -57,12 +55,14 @@ export interface QueueInput {
  * - `closed`: archiviert, `wontfix` oder geschlossen (ein Start von Hand ginge auch nicht).
  * - `triage`: `needs-triage` oder `needs-info` (Q2).
  * - `human`: `ready-for-human`; das setzt ein Mensch um, nie der Autopilot.
- * - `type`: nicht `task` oder `bug` (Q2).
- * - `live`: An ihm oder in seinem Worktree lebt eine Session (Q2, Q24).
+ * - `type`: nicht `task` oder `bug` (Q2), gelesen wie beim Start (`autopilotEntryOf`).
+ * - `live`: An ihm oder in seinem Worktree lebt eine Session, auch eine freie (Q2, Q24).
  * - `worktree-missing`: Sein Worktree fehlt, Git führt den Eintrag noch; erst Aufräumen oder Entfernen gibt es frei (Q37).
  * - `blocked`: Ein `Blocked by` ist nicht `resolved` oder fehlt (Q2).
  */
-export type HoldReason = 'closed' | 'triage' | 'human' | 'type' | 'live' | 'worktree-missing' | 'blocked'
+export const HOLD_REASONS = ['closed', 'triage', 'human', 'type', 'live', 'worktree-missing', 'blocked'] as const
+
+export type HoldReason = (typeof HOLD_REASONS)[number]
 
 /** Ein abholbares Ticket; `worktree`: der Ordner seines Worktrees, in dem die neue Session startet (Q24), sonst ohne. */
 interface PickableTicket {
@@ -85,7 +85,8 @@ interface WorktreeTicket {
  * Geltungsbereich steht in höchstens einer Liste:
  * - `pickable`: holt der Wächter, vorn zuerst.
  * - `held`: in der Auslöserspalte, aber nicht abholbar, mit Grund.
- * - `stuck` (*hängengeblieben*, Q13): mit Worktree, ohne lebende Session,
+ * - `stuck` (*hängengeblieben*, Q13): mit Worktree, ohne arbeitende Session
+ *   (`isWorkingSession`: eine freie wartet nur, etwa nach rotem Check, Q7),
  *   außerhalb von Auslöser- und Prüfspalte, offen. Startet der Wächter nie selbst.
  * - `claimed` (beansprucht, Q12, Q24): die übrigen mit Worktree außerhalb der Auslöserspalte.
  */
@@ -132,15 +133,13 @@ function byQueueOrder(rank: (feature: string) => number): (a: Ticket, b: Ticket)
 }
 
 /**
- * Der Worktree des Tickets: Besitzer aus dem Branch `minimap/<feature>/<nn-slug>`
- * (Q12). Der Worktree eines Features beansprucht kein Ticket. Bei mehreren
- * immer derselbe: einer mit Ordner vor einem fehlenden, dann nach Name und Pfad.
+ * Arbeitet die Session noch: Ihr Prozess lebt (`isLiveSession`), und sie ist
+ * nicht *frei*; eine eben gefundene ohne Status zählt als arbeitend. Eine freie
+ * Session wartet nur (etwa nach rotem Check, Q7): Außerhalb der Auslöserspalte
+ * hält sie das Ticket nicht, es ist hängengeblieben (Q13). Auch für „Erneut starten“.
  */
-function worktreeOf(ticket: Ticket, worktrees: readonly QueueWorktree[]): QueueWorktree | undefined {
-  return worktrees.find(
-    ({ owner }) =>
-      owner.kind === 'ticket' && owner.feature === ticket.feature && Number(owner.number) === Number(ticket.number)
-  )
+export function isWorkingSession(session: QueueSession): boolean {
+  return isLiveSession(session) && session.status !== 'free'
 }
 
 type TicketState =
@@ -149,18 +148,23 @@ type TicketState =
   | { kind: 'claimed' | 'stuck'; worktree: string }
   | undefined
 
+/**
+ * `live`: An ihm oder in seinem Worktree lebt eine Session, auch eine freie.
+ * `working`: eine davon arbeitet (`isWorkingSession`).
+ */
 interface Facts {
   input: QueueInput
   column: string | undefined
   worktree: QueueWorktree | undefined
   live: boolean
+  working: boolean
 }
 
 function holdReason(ticket: Ticket, { input, worktree, live }: Facts): HoldReason | undefined {
   if (!isOpenWork(ticket)) return 'closed'
   if (inTriage(ticket)) return 'triage'
   if (ticket.status === 'ready-for-human') return 'human'
-  if (!PICKABLE_TYPES.includes(ticket.type)) return 'type'
+  if (!autopilotEntryOf(ticket.type)) return 'type'
   if (live) return 'live'
   if (worktree?.state?.kind === 'missing') return 'worktree-missing'
   if (openBlockers(ticket, input.tickets).length > 0) return 'blocked'
@@ -168,7 +172,7 @@ function holdReason(ticket: Ticket, { input, worktree, live }: Facts): HoldReaso
 }
 
 function stateOf(ticket: Ticket, facts: Facts): TicketState {
-  const { input, column, worktree, live } = facts
+  const { input, column, worktree, working } = facts
   const at = columnOf(ticket, input.workflow)
   if (column !== undefined && at === column) {
     const reason = holdReason(ticket, facts)
@@ -176,7 +180,7 @@ function stateOf(ticket: Ticket, facts: Facts): TicketState {
     return worktree ? { kind: 'pickable', worktree: worktree.path } : { kind: 'pickable' }
   }
   if (!worktree) return undefined
-  const stuck = !live && isOpenWork(ticket) && !isReviewColumn(at, input.workflow)
+  const stuck = !working && isOpenWork(ticket) && !isReviewColumn(at, input.workflow)
   return { kind: stuck ? 'stuck' : 'claimed', worktree: worktree.path }
 }
 
@@ -186,22 +190,21 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
   const trigger = triggerColumn(autopilot.trigger, workflow)
   const column = trigger.kind === 'none' ? undefined : trigger.column
   const features = new Map(input.features.map((feature) => [feature.id, feature]))
-  const missing = (worktree: QueueWorktree): number => Number(worktree.state?.kind === 'missing')
-  const worktrees = [...input.worktrees].sort(
-    (a, b) => missing(a) - missing(b) || compare(worktreeName(a.path), worktreeName(b.path)) || compare(a.path, b.path)
-  )
   const find = sessionLookup(input.sessions)
-  const liveIn = (path: string | undefined): boolean =>
-    path !== undefined && input.sessions.some((session) => session.worktree === path && isLiveSession(session))
 
   const queue: AutopilotQueue = { trigger, pickable: [], held: [], claimed: [], stuck: [] }
   const tickets = input.tickets
     .filter((ticket) => inScope(features.get(ticket.feature), ticket.feature, autopilot.scope))
     .sort(byQueueOrder(epicRank(input.features, workflow)))
   for (const ticket of tickets) {
-    const worktree = worktreeOf(ticket, worktrees)
-    const live = linkedSessions(ticket, find).some(isLiveSession) || liveIn(worktree?.path)
-    const state = stateOf(ticket, { input, column, worktree, live })
+    const worktree = ticketWorktreeAmong(input.worktrees, ticket)
+    const around = [
+      ...linkedSessions(ticket, find),
+      ...(worktree ? input.sessions.filter((session) => session.worktree === worktree.path) : [])
+    ]
+    const live = around.some(isLiveSession)
+    const working = around.some(isWorkingSession)
+    const state = stateOf(ticket, { input, column, worktree, live, working })
     if (state?.kind === 'pickable')
       queue.pickable.push(state.worktree ? { ticket, worktree: state.worktree } : { ticket })
     else if (state?.kind === 'held') queue.held.push({ ticket, reason: state.reason })
