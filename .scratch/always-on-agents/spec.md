@@ -9,7 +9,7 @@ sessions: ["16324a46-af2a-4c46-b983-c3e915c37a7f"]
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39. Im Oberflächentext heißt das Ganze **Autopilot**.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q51. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -74,6 +74,18 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 
 - **Teile parallel, Teures am Ende** (Q38, ergänzt Q5–Q7): Der Orchestrator liest und plant, schneidet das Ticket in Teile, die verschiedene Dateien berühren, und lässt sie von Subagents parallel bauen, test-first und nur mit den schnellen Prüfungen des Projekts. Am Ende, einmal: die vollen Prüfungen, ein Review durch frische Subagents (Kriterien, Standards) mit Behebung der schweren Befunde, ein Verbesserungs- und Polierdurchgang, dann die vollen Prüfungen noch einmal. Grün: Prüfspalte (Q7); rot: das Ticket bleibt, die Ausgabe steht unter `## Comments`. Wie viele Subagents und teure Läufe gleichzeitig laufen, richtet sich nach den freien Ressourcen der Maschine (Speicher, Kerne), gemessen vor jedem schweren Schritt und unter Abzug dessen, was andere Orchestrators schon belegen; reicht es nicht, wird das Team kleiner und die teuren Läufe laufen nacheinander (Ressourcenbudget in `CLAUDE.md`). So arbeiten die eingebauten Vorlagen, `implement-ticket` und `implement-feature` (dort zusätzlich Tickets in Wellen).
 - **Schalter sofort, Einstellungen mit „Übernehmen“** (Q39, präzisiert Q31, beim Bau 2026-12-11): „Einschalten“, „Ausschalten“ und „Fortsetzen“ im Fuß des Dialogs wirken sofort, wie im Clickdummy. Nur die Felder im Reiter „Einstellungen“ gelten erst mit „Übernehmen“.
+- **Kopfzeile im Worktree** (Q40, präzisiert Q17, nach dem Bau 2026-12-11): Die Kopfzeile einer automatischen Session im Worktree zeigt nur „automatisch“, weil sie dort die Herkunft ausblendet; Kachel und Session-Baum zeigen die volle Herkunft.
+- **Check rot erkennen** (Q41, ergänzt Q7/Q21): Die Vorlagen „Automatisch umsetzen“ und „Bug automatisch beheben“ (eingebaut und Repo-Vorlage) schreiben bei rotem Check die feste Zeile `**Check rot:**` unter `## Comments`; der Verlauf erkennt sie und schreibt *Check rot*.
+- **Vertrauensabfrage** (Q42): Ein Rechercheticket prüft vor dem ersten echten Einsatz, ob `claude --bg` in einem neuen Worktree-Ordner an der Vertrauensabfrage hängt. Bis dahin: Grund unter „Hängengeblieben“, „Erneut starten“ nach einmaligem Vertrauen von Hand. Claudes Konfiguration bleibt unberührt.
+- **Plätze** (Q43, bestätigt Q8): Einen Platz belegen nur laufende Sessions mit dem Zeichen „automatisch“ und vom Autopilot losgeschickte, nicht wiedergefundene Sessions; eigene Sessions in Ticket-Worktrees nicht.
+- **Einschalten setzt fort** (Q44, präzisiert Q14): „Einschalten“ im Zustand „angehalten“ hebt die Pause mit auf, wie im Clickdummy.
+- **Zeit unter „In Arbeit“** (Q45): Zeilen unter „In Arbeit“ zeigen keine Zeit, nur „gerade“ für ein frisch abgeholtes Ticket; „Hängengeblieben“ und „Letzte Läufe“ behalten die Zeit.
+- **Null Läufe** (Q46, präzisiert Q32): Läuft nichts, entfällt „n von m läuft“ in Knopf und Untertitel: „Autopilot · 7 in Ready“.
+- **Seltener neu lesen** (Q47): Der Wächter liest nur, wenn er an ist oder ein Dialog offen ist, und nur bei echter Änderung von Liste, Status oder Ort einer Session. Folgeticket.
+- **Ein Worktree je Ticket wählen** (Q48): Dialog „Session starten“ und Autopilot wählen nach einer Regel: vorhandener Ordner zuerst, dann der neueste. Folgeticket.
+- **Von Hand angelegte Ticket-Worktrees** (Q49, bestätigt Q13): Ein Ticket-Worktree ohne Session erscheint unter „Hängengeblieben“, gleich wer ihn angelegt hat.
+- **Blocker nur im Hauptordner** (Q50, präzisiert Q2): Ein Blocker gilt erst als erledigt, wenn er im Hauptordner `resolved` ist; der Stand in seinem ungemergten Worktree zählt nicht.
+- **Auswahl nur fürs Abholen** (Q51, präzisiert Q3): „Ausgewählte“ Features begrenzen nur, was abgeholt wird; laufende und hängengebliebene Tickets zeigt der Dialog immer.
 
 ## Dialog „Autopilot“
 
