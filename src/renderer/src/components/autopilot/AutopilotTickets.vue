@@ -2,7 +2,8 @@
 /**
  * Der Reiter „Tickets“ im Dialog „Autopilot“ (always-on-agents/08, Q13, Q33,
  * Q36): was dich braucht, zuerst. Hängengeblieben mit Ursache als Wort, Zeit,
- * Worktree, aufklappbarer Ausgabe und „Erneut starten“ („Startet …“); In Arbeit
+ * Worktree, aufklappbarer Ausgabe und „Erneut starten“ („Startet …“), dazu
+ * „Worktree fehlt“ ohne Knopf (aufräumen im Reiter „Worktrees“, Q37); In Arbeit
  * mit *braucht dich* zuerst; Als Nächstes aus der Auslöserspalte in der Folge
  * des Wächters; Blockiert zugeklappt; die letzten abgeschlossenen Läufe, die
  * oben nicht schon stehen. Eine Zeile ist keine Aktion, nur ihr Knopf.
@@ -29,6 +30,7 @@ const t = useMessages()
 const sections = computed(() =>
   autopilot.view ? ticketSections(autopilot.view, board.tickets, sessions.sessions ?? []) : undefined
 )
+const stuckCount = computed(() => (sections.value ? sections.value.stuck.length + sections.value.missing.length : 0))
 const column = computed(() => {
   const trigger = autopilot.view?.trigger
   const id = trigger && trigger.kind !== 'none' ? trigger.column : ''
@@ -51,10 +53,8 @@ const refusalText = (path: string): string | undefined => {
 
 <template>
   <template v-if="sections">
-    <section v-if="sections.stuck.length" class="group" aria-labelledby="autopilot-stuck">
-      <h2 id="autopilot-stuck">
-        {{ t.autopilot.tickets.stuck }} <span class="count">({{ sections.stuck.length }})</span>
-      </h2>
+    <section v-if="stuckCount" class="group" aria-labelledby="autopilot-stuck">
+      <h2 id="autopilot-stuck">{{ t.autopilot.tickets.stuck }} <span class="count">({{ stuckCount }})</span></h2>
       <ul class="ticket-list">
         <AutopilotTicketRow v-for="row in sections.stuck" :key="row.label.path" :label="row.label" stacked>
           <span class="status" :class="resultTone(row.result)"
@@ -91,6 +91,12 @@ const refusalText = (path: string): string | undefined => {
           <template v-if="row.output && outputs.includes(row.label.path)" #after>
             <pre :id="outputId(row.label.path)" class="output output-block">{{ row.output }}</pre>
           </template>
+        </AutopilotTicketRow>
+        <AutopilotTicketRow v-for="label in sections.missing" :key="label.path" :label="label" stacked>
+          <span class="status status-failed"
+            ><span class="status-dot" aria-hidden="true"></span
+            ><span class="status-word">{{ t.autopilot.tickets.worktreeMissing }}</span></span
+          >
         </AutopilotTicketRow>
       </ul>
     </section>

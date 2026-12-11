@@ -25,6 +25,7 @@ export const autopilot: AutopilotMessages = {
     recent: 'Recent runs',
     none: 'None.',
     starting: 'starting',
+    worktreeMissing: 'Worktree missing',
     output: 'Output',
     retry: 'Start again',
     retrying: 'Starting …',

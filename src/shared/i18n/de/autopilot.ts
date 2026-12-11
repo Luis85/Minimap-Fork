@@ -36,6 +36,8 @@ export const autopilot = {
     none: 'Keine.',
     /** Ein Ticket, dessen Start gerade läuft. */
     starting: 'startet',
+    /** Ein Ticket der Auslöserspalte, dessen Worktree fehlt (Q37): rot, wie im Reiter „Worktrees“. */
+    worktreeMissing: 'Worktree fehlt',
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',

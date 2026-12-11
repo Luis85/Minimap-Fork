@@ -102,6 +102,28 @@ describe('Reiter „Tickets“: Hängengeblieben', () => {
   })
 })
 
+describe('Reiter „Tickets“: Worktree fehlt (Q37)', () => {
+  it('steht rot unter Hängengeblieben, ohne „Erneut starten“, und zählt mit', async () => {
+    const { wrapper } = await mountTickets(
+      view({
+        stuck: [{ ticket: path('02'), worktree: '/w/alpha-02' }],
+        held: [{ ticket: path('03'), reason: 'worktree-missing' }]
+      })
+    )
+    expect(squash(stuckOf(wrapper).get('h2').text())).toBe('Hängengeblieben (2)')
+    const missing = stuckOf(wrapper).findAll('li')[1]!
+    expect(missing.get('.ticket-title').text()).toBe('Drei')
+    expect(missing.get('.status').classes()).toContain('status-failed')
+    expect(missing.get('.status-word').text()).toBe('Worktree fehlt')
+    expect(missing.find('.retry').exists()).toBe(false)
+  })
+
+  it('auch allein öffnet es den Abschnitt; auf Englisch „Worktree missing“', async () => {
+    const { wrapper } = await mountTickets(view({ held: [{ ticket: path('03'), reason: 'worktree-missing' }] }), 'en')
+    expect(stuckOf(wrapper).get('.status-word').text()).toBe('Worktree missing')
+  })
+})
+
 describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
   it('ohne Hängengebliebene kein Abschnitt dafür; In Arbeit und Letzte Läufe sagen „Keine.“', async () => {
     const { wrapper } = await mountTickets(view())

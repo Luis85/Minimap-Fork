@@ -142,9 +142,15 @@ interface RecentRow {
   end: number
 }
 
-/** Die Abschnitte des Reiters „Tickets“, was dich braucht, zuerst (Q33). */
+/**
+ * Die Abschnitte des Reiters „Tickets“, was dich braucht, zuerst (Q33).
+ * `missing`: in der Auslöserspalte, aber ihr Worktree fehlt (`worktree-missing`);
+ * sie stehen unter „Hängengeblieben“ ohne „Erneut starten“, frei werden sie im
+ * Reiter „Worktrees“ (Q37).
+ */
 interface TicketSections {
   stuck: StuckRow[]
+  missing: TicketLabel[]
   working: WorkingRow[]
   next: TicketLabel[]
   blocked: BlockedRow[]
@@ -220,8 +226,13 @@ export function ticketSections(
   sessions: readonly Session[]
 ): TicketSections {
   const stuck = stuckRows(view, tickets)
-  const working = workingRows(view, tickets, sessions, new Set(stuck.map(({ label }) => label.path)))
-  const shown = new Set([...stuck, ...working].map(({ label }) => label.path))
+  const stuckPaths = new Set(stuck.map(({ label }) => label.path))
+  const missing = view.held
+    .filter(({ ticket, reason }) => reason === 'worktree-missing' && !stuckPaths.has(ticket))
+    .map(({ ticket }) => ticketLabel(ticket, tickets))
+  const above = new Set([...stuckPaths, ...missing.map(({ path }) => path)])
+  const working = workingRows(view, tickets, sessions, above)
+  const shown = new Set([...above, ...working.map(({ label }) => label.path)])
   const recent = view.runs
     .filter((run) => run.end !== undefined && !shown.has(run.ticket))
     .reverse()
@@ -234,6 +245,7 @@ export function ticketSections(
     }))
   return {
     stuck,
+    missing,
     working,
     next: view.pickable.map(({ ticket }) => ticketLabel(ticket, tickets)),
     blocked: view.held

@@ -168,6 +168,25 @@ describe('ticketSections', () => {
     ])
   })
 
+  it('Tickets, deren Worktree fehlt, stehen unter Hängengeblieben, einmal je Ticket, ohne ihre Läufe unter Letzte Läufe', () => {
+    const sections = ticketSections(
+      view({
+        stuck: [{ ticket: path('02'), worktree: '/w/alpha-02' }],
+        held: [
+          { ticket: path('02'), reason: 'worktree-missing' },
+          { ticket: path('04'), reason: 'worktree-missing' },
+          { ticket: path('05'), reason: 'blocked' }
+        ],
+        runs: [{ ticket: path('04'), start: 1, end: 2, result: 'stuck' }]
+      }),
+      [],
+      []
+    )
+    expect(sections.missing.map(({ path: one }) => one)).toEqual([path('04')])
+    expect(sections.stuck.map(({ label }) => label.path)).toEqual([path('02')])
+    expect(sections.recent).toEqual([])
+  })
+
   it('ohne Fehlstart steht die Zeit des letzten abgeschlossenen Laufs da', () => {
     const sections = ticketSections(
       view({
