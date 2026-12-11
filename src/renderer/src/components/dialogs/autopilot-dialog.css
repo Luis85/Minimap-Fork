@@ -2,7 +2,8 @@
  * Der Dialog „Autopilot“ und seine Teile (always-on-agents/08), aus dem
  * Clickdummy `.scratch/always-on-agents/prototype/autopilot/clickdummy.html`.
  * Rahmen, Kopf und Fuß: `modal-dialog` (styles/dialogs.css), Felder:
- * `form-dialog` (styles/forms.css), Reiter: `.config-tabs` (styles/dialogs.css).
+ * `form-dialog` (styles/forms.css), Reiter und Abschnitte: `.config-tabs` und
+ * `.config-sections` (styles/dialogs.css).
  * Feste Höhe: Kopf und Reiter springen beim Wechsel des Reiters nicht.
  */
 .autopilot-dialog {
@@ -39,24 +40,9 @@
   overscroll-behavior: contain;
 }
 
-/* Abschnitte: gleiche Abstände, durch eine Linie getrennt. */
+/* Abschnitte (`.config-sections`) etwas enger als in „Workflow konfigurieren“, wie im Clickdummy. */
 .autopilot-dialog .group {
-  display: flex;
-  flex-direction: column;
   gap: 10px;
-  min-width: 0;
-  padding: 16px;
-}
-
-.autopilot-dialog .group + .group {
-  border-top: 1px solid var(--line);
-}
-
-.autopilot-dialog .group h2 {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: 1.3;
 }
 
 .autopilot-dialog .group h2 .count {
@@ -93,11 +79,6 @@
   color: var(--red);
   font-size: var(--text-s);
   overflow-wrap: anywhere;
-}
-
-.autopilot-dialog input[type='checkbox'],
-.autopilot-dialog input[type='radio'] {
-  accent-color: var(--accent);
 }
 
 .autopilot-dialog .empty {

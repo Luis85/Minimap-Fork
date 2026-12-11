@@ -271,7 +271,7 @@ async function save(): Promise<void> {
 <template>
   <WorkflowDialog
     v-if="draft"
-    class="workflow-config"
+    class="workflow-config config-sections"
     :title="t.workflow.config.title"
     wide
     :busy="working"
@@ -534,30 +534,11 @@ async function save(): Promise<void> {
   border-radius: var(--radius-s);
 }
 
-/* Abschnitte: gleiche Abstände, durch eine Linie getrennt. */
-.workflow-config .group {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 16px;
-}
-
-.workflow-config .group + .group {
-  border-top: 1px solid var(--line);
-}
-
+/* Abschnitte: `.config-sections` (styles/dialogs.css). */
 .workflow-config .group-heading {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.workflow-config .group h2 {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: 1.3;
 }
 
 .workflow-config .group-heading .hint {

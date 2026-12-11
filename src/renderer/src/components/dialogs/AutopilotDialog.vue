@@ -127,7 +127,7 @@ function openSession(session: Session): void {
 
 <template>
   <ModalDialog
-    class="modal-dialog form-dialog autopilot-dialog"
+    class="modal-dialog form-dialog config-sections autopilot-dialog"
     aria-labelledby="autopilot-title"
     :busy="busy"
     @close="requestClose"
