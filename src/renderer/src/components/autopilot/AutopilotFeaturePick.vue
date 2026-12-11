@@ -3,7 +3,7 @@
  * „Ausgewählte“ Features im Dialog „Autopilot“ (always-on-agents/08, Q3): mit
  * Suche, nach Epic gruppiert. Ein Epic lässt sich als Ganzes wählen; wählt man
  * darin ein Feature ab, wird das Epic zur Auswahl seiner übrigen Features.
- * Daneben „n ausgewählt“. Logik: `autopilot-settings.ts`.
+ * Daneben „n ausgewählt · m in Ready“. Logik: `autopilot-settings.ts`.
  */
 import { computed, ref } from 'vue'
 import type { AutopilotScope } from '../../../../shared/autopilot/config'
@@ -18,7 +18,13 @@ import {
 } from '../../autopilot/autopilot-settings'
 import { useMessages } from '../../composables/use-i18n'
 
-const props = defineProps<{ scope: AutopilotScope; features: readonly Feature[]; epics: readonly WorkflowEpic[] }>()
+const props = defineProps<{
+  scope: AutopilotScope
+  features: readonly Feature[]
+  epics: readonly WorkflowEpic[]
+  /** Was der Entwurf aus der Auslöserspalte holen würde: „· 3 in Ready“; ohne Spalte nichts. */
+  waiting?: { count: number; column: string } | undefined
+}>()
 const emit = defineEmits<{ change: [scope: AutopilotScope] }>()
 const t = useMessages()
 
@@ -46,7 +52,10 @@ const toggleFeature = (id: string, event: Event): void =>
         :placeholder="t.autopilot.settings.search"
         :aria-label="t.autopilot.settings.search"
       />
-      <span class="pick-count">{{ t.autopilot.settings.pickedCount(count) }}</span>
+      <span class="pick-count"
+        >{{ t.autopilot.settings.pickedCount(count)
+        }}<template v-if="waiting"> · {{ t.autopilot.inColumn(waiting.count, waiting.column) }}</template></span
+      >
     </div>
     <div class="pick-list">
       <template v-for="group in groups" :key="group.epic?.id ?? ''">
