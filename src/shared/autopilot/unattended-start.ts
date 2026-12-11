@@ -6,6 +6,7 @@
  * `src/main/autopilot/start-ticket.ts`. Reine Funktionen.
  */
 import type { SessionId } from '../brands'
+import type { FailureKind } from '../failure'
 import type { NewWorktreeReason } from '../git/worktree-preparation'
 import type { Effort, Model, PermissionMode } from '../new-session'
 import { defaultFor, templatesFor, type SessionTemplate, type TemplateEntry } from '../workflow/templates'
@@ -40,38 +41,44 @@ export interface AutopilotStartSettings {
  * die Befehle noch nicht zugelassen sind, worktree-management Q34),
  * `start-failed` (*Start gescheitert*, Q33).
  */
-const UNATTENDED_START_REASONS = [
-  'ticket-unreadable',
-  'wrong-type',
-  'no-template',
-  'no-window',
-  'worktree-unavailable',
-  'worktree-failed',
-  'prepare-failed',
-  'start-failed'
-] as const
+type UnattendedStartReason =
+  | 'ticket-unreadable'
+  | 'wrong-type'
+  | 'no-template'
+  | 'no-window'
+  | 'worktree-unavailable'
+  | 'worktree-failed'
+  | 'prepare-failed'
+  | 'start-failed'
 
-type UnattendedStartReason = (typeof UNATTENDED_START_REASONS)[number]
+/**
+ * Ein gescheiterter Start, nach dem Muster `Refused` der Ports (docs/architecture.md,
+ * „Fehler und Ergebnisse“): der Grund aus `UnattendedStartReason`, dazu der
+ * Worktree, wenn es ihn gibt (er bleibt, Q14), und die Ausgabe des gescheiterten
+ * Schritts für den Dialog (Q33). `worktreeReason` nennt bei `worktree-failed` den
+ * Grund von Git, `failure` bei `start-failed` die Art des Fehlers (etwa
+ * `workspace-trust`: Claude Code verlangt die Bestätigung des Ordners; dann ist
+ * `output` die Meldung dazu); `launched`, wenn `claude --bg` schon lief, die App
+ * die Session aber nicht fand: Dann kann sie trotzdem laufen.
+ */
+interface Refused<R extends string> {
+  reason: R
+  worktree?: string | undefined
+  output?: string | undefined
+  worktreeReason?: NewWorktreeReason | undefined
+  failure?: FailureKind | undefined
+  launched?: true | undefined
+}
 
 /**
  * Wie ein Start ohne Klick endet. Gelungen: die Session (für die Kennzeichnung
  * „automatisch“, always-on-agents/06), der Worktree und ob `stage` und
  * `sessions:` in der Kopie des Tickets stehen (`linked`; die Session läuft auch
- * ohne). Gescheitert: der Grund, der Worktree, wenn es ihn gibt (er bleibt,
- * Q14), und die Ausgabe des gescheiterten Schritts für den Dialog (Q33).
- * `worktreeReason` nennt bei `worktree-failed` den Grund von Git; `launched`,
- * wenn `claude --bg` schon lief, die App die Session aber nicht fand: Dann
- * kann sie trotzdem laufen.
+ * ohne). Gescheitert: `Refused` mit dem Grund.
  */
 export type UnattendedStartResult =
   | { sessionId: SessionId; worktree: string; linked: boolean }
-  | {
-      reason: UnattendedStartReason
-      worktree?: string | undefined
-      output?: string | undefined
-      worktreeReason?: NewWorktreeReason | undefined
-      launched?: true | undefined
-    }
+  | Refused<UnattendedStartReason>
 
 /** Der Einstieg der Vorlage nach dem Typ des Tickets (Q25); `undefined` für jeden anderen Typ (Q2). */
 export function autopilotEntryOf(type: string): AutopilotEntry | undefined {

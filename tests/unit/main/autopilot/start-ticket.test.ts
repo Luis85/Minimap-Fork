@@ -145,6 +145,9 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
     })
     expect(prepare).toHaveBeenCalledOnce()
     expect(prepare.mock.calls[0]![1]).toBe(worktree)
+    // Erst der Worktree, dann die Vorbereitung, dann claude.
+    expect(create.mock.invocationCallOrder[0]).toBeLessThan(prepare.mock.invocationCallOrder[0]!)
+    expect(prepare.mock.invocationCallOrder[0]).toBeLessThan(runClaude.mock.invocationCallOrder[0]!)
     const launch = launchOf(runClaude)
     expect(launch.args).toEqual(
       expect.arrayContaining(['--bg', '--model=opus', '--effort=high', '--permission-mode=auto', '--name=#12 Karte'])
@@ -284,9 +287,24 @@ describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Sessi
 
     const result = await startTicketUnattended(deps, environment, TICKET)
 
-    expect(result).toMatchObject({ reason: 'start-failed', worktree })
+    expect(result).toMatchObject({ reason: 'start-failed', worktree, failure: 'cli-failed' })
     expect('output' in result && result.output).toContain('Error: model not available')
     expect(result).not.toHaveProperty('launched')
+    expect(await read(worktree)).toBe(ticketText())
+  })
+
+  it('verlangt Claude Code die Bestätigung des neuen Ordners: Start gescheitert mit der Art workspace-trust', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(async () => ({
+      stdout: '',
+      stderr: 'Workspace not trusted. Run `claude` once and accept the trust prompt.',
+      exitCode: 1
+    }))
+    const { deps } = startDependencies(runClaude)
+
+    const result = await startTicketUnattended(deps, environment, TICKET)
+
+    expect(result).toMatchObject({ reason: 'start-failed', worktree, failure: 'workspace-trust' })
+    expect('output' in result && result.output).toBeTruthy()
     expect(await read(worktree)).toBe(ticketText())
   })
 

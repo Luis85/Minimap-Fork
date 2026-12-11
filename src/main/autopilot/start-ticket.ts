@@ -8,7 +8,7 @@
  * Dialog (`startNewSession`, `worktrees.create`, `worktrees.prepare`) und
  * ändert sie nicht. Keine Hooks, keine Änderung der Claude-Konfiguration.
  * Nie eine Ausnahme für das, was scheitern kann: Ein Fehler ist ein Grund aus
- * `UNATTENDED_START_REASONS`, der Worktree bleibt (Q14).
+ * `UnattendedStartReason`, der Worktree bleibt (Q14).
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import {
@@ -30,7 +30,12 @@ import { readTicket } from '../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
 import { fillPrompt, sessionName } from '../../shared/workflow/prompt'
-import { mergeTemplates, templateTarget, type TemplateLists } from '../../shared/workflow/templates'
+import {
+  mergeTemplates,
+  templateTarget,
+  type SessionTemplate,
+  type TemplateLists
+} from '../../shared/workflow/templates'
 import { ticketTarget } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Page } from '../ports/page'
@@ -112,38 +117,46 @@ async function planStart(
 ): Promise<StartPlan | Extract<UnattendedStartResult, { reason: string }>> {
   const config = await deps.workflowConfigOf(environmentPath)
   const entry = ticketTarget(config.root, ticketPath)
-  if (entry === undefined) return { reason: 'ticket-unreadable' }
   // Hat das Ticket schon einen Worktree, gilt seine Fassung dort (worktree-management/12).
   const base = existing === undefined ? environmentPath : gitFolder(existing)
-  const ticket = await ticketAt(deps.files, base, entry)
-  if (!ticket) return { reason: 'ticket-unreadable' }
-  const templateEntry = autopilotEntryOf(ticket.type)
-  if (!templateEntry) return { reason: 'wrong-type' }
+  const ticket = entry && (await ticketAt(deps.files, base, entry))
+  if (!entry || !ticket) return { reason: 'ticket-unreadable' }
   const language = deps.language()
-  const lists = await deps.templatesOf(environmentPath)
-  const files = mergeTemplates(lists.repo, lists.local)
-  const builtin = builtinTemplates(language, config, adoptsConfigPrompts(files))
-  const template = autopilotTemplate(files, templateEntry, builtin, settings.templates?.[templateEntry])
-  if (!template) return { reason: 'no-template' }
+  const template = await templateOf(deps, environmentPath, { config, ticket, language }, settings)
+  if (typeof template === 'string') return { reason: template }
   const owner = deps.ownerOf(environmentPath)
   if (!owner) return { reason: 'no-window' }
   const feature = await featureOf(deps.files, base, config, ticket)
   const filled = fillPrompt(template.prompt, { kind: 'ticket', ticket, feature }, config, language)
   const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
+  const { model, effort } = settings
   return {
     entry,
     ticket,
     config,
     owner,
-    input: {
-      folder: '',
-      name: sessionName(ticket),
-      prompt,
-      ...(settings.model && { model: settings.model }),
-      ...(settings.effort && { effort: settings.effort })
-    },
+    input: { folder: '', name: sessionName(ticket), prompt, ...(model && { model }), ...(effort && { effort }) },
     stage: sessionMove(ticket, config, templateTarget(template, config))
   }
+}
+
+/**
+ * Die Vorlage für das Ticket: Einstieg nach seinem Typ (`wrong-type` für einen
+ * anderen als `task` und `bug`), dann die gewählte oder die Standardvorlage aus
+ * den Dateien und dem eingebauten Satz, wie die Oberfläche sie anbietet.
+ */
+async function templateOf(
+  deps: Pick<UnattendedStartDependencies, 'templatesOf'>,
+  environmentPath: AbsolutePath,
+  { config, ticket, language }: { config: WorkflowConfig; ticket: Ticket; language: Language },
+  settings: AutopilotStartSettings
+): Promise<SessionTemplate | 'wrong-type' | 'no-template'> {
+  const entry = autopilotEntryOf(ticket.type)
+  if (!entry) return 'wrong-type'
+  const lists = await deps.templatesOf(environmentPath)
+  const files = mergeTemplates(lists.repo, lists.local)
+  const builtin = builtinTemplates(language, config, adoptsConfigPrompts(files))
+  return autopilotTemplate(files, entry, builtin, settings.templates?.[entry]) ?? 'no-template'
 }
 
 /**
@@ -231,6 +244,7 @@ export async function startTicketUnattended(
       reason: 'start-failed',
       worktree: place.path,
       output: keptOutput(started.failure.message),
+      failure: started.failure.kind,
       ...(progress.launched && { launched: true as const })
     }
   }
