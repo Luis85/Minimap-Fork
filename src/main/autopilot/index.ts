@@ -1,0 +1,3 @@
+/** Einstieg von src/main/autopilot: nur, was andere Ordner brauchen (codebase-quality/77). */
+export { createUnattendedStart, type UnattendedStart } from './unattended-start'
+export type { UnattendedStartDependencies } from './start-ticket'

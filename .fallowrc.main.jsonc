@@ -21,6 +21,11 @@
   "boundaries": {
     "zones": [
       {
+        "name": "autopilot",
+        "patterns": ["src/main/autopilot/**"],
+        "publicFiles": ["src/main/autopilot/index.ts"]
+      },
+      {
         "name": "claude-check",
         "patterns": ["src/main/claude-check/**"],
         "publicFiles": ["src/main/claude-check/index.ts"]
@@ -74,6 +79,8 @@
       { "from": "explorer", "allow": ["environment", "host", "page"] },
       { "from": "quit", "allow": ["page", "terminal", "windows"] },
       { "from": "sessions", "allow": ["environment", "page", "quit", "rename", "terminal"] },
+      // Der Start ohne Klick (always-on-agents/03): der Start der Sessions und das Schreiben ins Ticket.
+      { "from": "autopilot", "allow": ["sessions", "workflow"] },
       {
         "from": "menu",
         "allow": ["claude-check", "environment", "explorer", "host", "i18n", "page", "settings", "windows"]
@@ -81,6 +88,7 @@
       {
         "from": "assembly",
         "allow": [
+          "autopilot",
           "claude-check",
           "diagnostics",
           "environment",

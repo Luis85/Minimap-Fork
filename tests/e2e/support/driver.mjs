@@ -266,6 +266,20 @@ export const host = {
   },
 
   /**
+   * Der Start ohne Klick (always-on-agents/03), den der E2E-Einstieg unter
+   * `globalThis.__minimapUnattendedStart` ablegt (`AppParts.exposeUnattendedStart`),
+   * bis der Wächter (always-on-agents/04) ihn auslöst. Liefert das Ergebnis des Starts.
+   */
+  autopilot: {
+    start: (environmentPath, ticket, settings = {}) =>
+      main(
+        (_electron, { environmentPath, ticket, settings }) =>
+          globalThis.__minimapUnattendedStart.start(environmentPath, ticket, settings),
+        { environmentPath, ticket, settings }
+      )
+  },
+
+  /**
    * Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `fatal`).
    * `message` löst mit der Nummer des Knopfs auf, `chooseFolder` mit einem Pfad
    * oder `null`. Liefert `resolveWith`, `rejectWith`, `implement`, `calls` und `restore`.

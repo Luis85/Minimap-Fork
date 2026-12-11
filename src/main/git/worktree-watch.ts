@@ -39,6 +39,7 @@ import { createWorktree, worktreeForm, type NewWorktreeResult } from './new-work
 import { worktreeLocation } from '../../shared/git/new-worktree'
 import { isPruneCandidate } from '../../shared/git/worktree-cleanup'
 import { agentWorktree } from './agent-worktree'
+import { ticketWorktree } from './ticket-worktree'
 import {
   cleanUpPreview,
   cleanUpWorktree,
@@ -467,6 +468,21 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     return created
   }
 
+  /**
+   * Der Worktree, der dem Ticket gehört (always-on-agents/03), aus einem frischen
+   * `git worktree list`. Gilt sofort als Ordner der Umgebung wie ein gerade
+   * angelegter: Der Start darin prüft `rootsOf`, und nach einem Neustart hat
+   * vielleicht noch kein Beobachter gelistet.
+   */
+  async function worktreeOfTicket(environmentPath: string, ticket: string): Promise<string | undefined> {
+    const found = await ticketWorktree(environmentPath, ticket, sources, memory)
+    if (found === undefined || rootsOf(environmentPath).some((path) => sameFolder(path, found, sources.platform)))
+      return found
+    fresh.set(environmentPath, [...(fresh.get(environmentPath) ?? []), found])
+    rootsChanged()
+    return found
+  }
+
   /** Nach Aufräumen oder Entfernen: Sessions neu zuordnen, die Beobachter sehen gleich nach. */
   function changed(environmentPath: string): void {
     rootsChanged()
@@ -512,6 +528,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     /** Was der Agent über einen Worktree erfährt, mit seinem Port-Block (worktree-management/07). */
     agentWorktreeOf: (environmentPath: string, worktreePath: string) =>
       agentWorktree(environmentPath, worktreePath, sources, memory),
+    ticketWorktree: worktreeOfTicket,
     viewsOf,
     onViewsChanged,
     /** Was die Rückfrage beim Aufräumen nennt. */

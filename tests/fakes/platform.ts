@@ -11,6 +11,13 @@ const isWindows = process.platform === 'win32'
 /** Mit diesem ersten Auftrag gelingt `claude --bg`. Wie in tests/e2e/fake. */
 const SLOW_START_PROMPT = 'langsamer Start'
 const SLOW_START_SESSION = '00000000-0000-4000-8000-000000000009'
+/**
+ * Enthält der Auftrag diesen Text, gelingt `claude --bg` sofort: der Start ohne
+ * Klick (always-on-agents/03), dessen Auftrag aus einer Vorlage und dem Absatz
+ * für den Agenten besteht. Wie in tests/e2e/fake/30-autopilot-start.e2e.mjs.
+ */
+const AUTOPILOT_PROMPT = 'Autopilot-Ersatz'
+const AUTOPILOT_SESSION = '00000000-0000-4000-8000-000000000030'
 /** Wie in tests/e2e/fake: Ihr `claude --bg --resume` gelingt. */
 const RESUMABLE_SESSION = '00000000-0000-4000-8000-000000000016'
 
@@ -97,6 +104,33 @@ async function removeWorktree(args: readonly string[], answers: RecordedGit[]): 
 }
 
 // Ersatz für die Plattform im E2E-Build: die Grenze zum externen Claude-Prozess.
+/**
+ * Ein gelungener `claude --bg` mit Auftrag: mit „langsamer Start“ nach einer Sekunde, mit
+ * „Autopilot-Ersatz“ sofort und mit dem Namen aus `--name=`. Die Session steht danach in
+ * `agents.json`, im Startordner. Sonst `undefined`.
+ */
+async function backgroundStart(args: readonly string[], cwd: string | undefined) {
+  if (args[0] !== '--bg') return undefined
+  const autopilot = args.some((arg) => arg.includes(AUTOPILOT_PROMPT))
+  if (!autopilot && !args.includes(SLOW_START_PROMPT)) return undefined
+  if (!autopilot) await pause(1000)
+  const id = autopilot ? 'auto30' : 'langsam'
+  const name = autopilot ? args.find((arg) => arg.startsWith('--name='))?.slice('--name='.length) : undefined
+  const file = join(fixtureRoot, 'agents.json')
+  const agents: unknown[] = JSON.parse(await readFile(file, 'utf8'))
+  const agent = {
+    sessionId: autopilot ? AUTOPILOT_SESSION : SLOW_START_SESSION,
+    id,
+    ...(name && { name }),
+    kind: 'background',
+    status: 'idle',
+    cwd,
+    startedAt: Date.now()
+  }
+  await writeFile(file, JSON.stringify([...agents, agent]))
+  return { stdout: `backgrounded · ${id}`, stderr: '', exitCode: 0 }
+}
+
 export const platform: HostPlatform = {
   // Das echte System: Menü, Kürzel und Schrift richten sich danach.
   id: isWindows ? 'win32' : process.platform === 'linux' ? 'linux' : 'darwin',
@@ -120,22 +154,9 @@ export const platform: HostPlatform = {
     ) {
       throw new Error('spawn claude ENOENT')
     }
-    // Ein gelungener Start: Die Session steht danach in `claude agents --json`.
-    if (args[0] === '--bg' && args.includes(SLOW_START_PROMPT)) {
-      await pause(1000)
-      const file = join(fixtureRoot, 'agents.json')
-      const agents: unknown[] = JSON.parse(await readFile(file, 'utf8'))
-      const agent = {
-        sessionId: SLOW_START_SESSION,
-        id: 'langsam',
-        kind: 'background',
-        status: 'idle',
-        cwd: options?.cwd,
-        startedAt: Date.now()
-      }
-      await writeFile(file, JSON.stringify([...agents, agent]))
-      return { stdout: 'backgrounded · langsam', stderr: '', exitCode: 0 }
-    }
+    // Ein gelungener Start (langsam aus dem Dialog oder ohne Klick): Die Session steht danach in `claude agents --json`.
+    const begun = await backgroundStart(args, options?.cwd)
+    if (begun) return begun
     // Diese Session lässt sich fortsetzen: „Fortsetzen“ im Hinweis nach dem Beenden (Feinschliff 16).
     if (args[0] === '--bg' && args[1] === '--resume' && args[2] === RESUMABLE_SESSION) {
       await pause(300)

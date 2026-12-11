@@ -305,4 +305,22 @@ describe('createWorktrees', () => {
     )
     scopes.endScopeOf(window)
   })
+
+  it('der Worktree eines Tickets gehört sofort zur Umgebung, auch bevor ein Beobachter ihn listet (always-on-agents/03)', async () => {
+    const { worktrees, rootsChanged } = world()
+    expect(worktrees.rootsOf('/repo')).toEqual([])
+    // `/repo.worktrees/a` gehört dem Feature, nicht dem Ticket: keiner.
+    expect(await worktrees.ticketWorktree('/repo', '.scratch/a/issues/12-karte.md')).toBeUndefined()
+    expect(worktrees.rootsOf('/repo')).toEqual([])
+    const { listings, worktrees: next, rootsChanged: changed } = world()
+    listings['/repo'] = listing([{ path: '/repo.worktrees/a', branch: 'minimap/a/12-karte' }])
+    expect(await next.ticketWorktree('/repo', '.scratch/a/issues/12-karte.md')).toBe('/repo.worktrees/a')
+    expect(next.rootsOf('/repo')).toEqual(['/repo.worktrees/a'])
+    expect(changed).toHaveBeenCalledTimes(1)
+    // Ein zweites Fragen trägt ihn nicht doppelt ein.
+    await next.ticketWorktree('/repo', '.scratch/a/issues/12-karte.md')
+    expect(next.rootsOf('/repo')).toEqual(['/repo.worktrees/a'])
+    expect(changed).toHaveBeenCalledTimes(1)
+    expect(rootsChanged).not.toHaveBeenCalled()
+  })
 })

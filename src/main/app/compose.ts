@@ -56,6 +56,8 @@ import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 import { createRouter } from '../ipc/router'
 import { routeAll } from '../ipc/routes/all'
+import type { UnattendedStart } from '../autopilot'
+import { unattendedStartOf } from './unattended-start-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
@@ -99,6 +101,8 @@ export interface AppParts {
   logged(log: Logger): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (technik/151). */
   startClock?: StartClock
+  /** Nur der E2E-Einstieg: bekommt den Start ohne Klick (always-on-agents/03), bis ihn der Wächter nutzt. */
+  exposeUnattendedStart?: (start: UnattendedStart) => void
 }
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */
@@ -325,6 +329,21 @@ function build(
     terminals,
     worktrees
   })
+  // Der Start ohne Klick (always-on-agents/03) mit denselben Teilen wie der Start aus dem Dialog.
+  const unattendedStart = unattendedStartOf({
+    platform,
+    cli,
+    data: claudeData,
+    files,
+    sessionIdOf: sessions.sessionIdOfAttachId,
+    terminals,
+    worktrees: { ...worktrees, prepare: preparation.prepare },
+    board: board.state,
+    appData,
+    appFiles,
+    registry
+  })
+  parts.exposeUnattendedStart?.(unattendedStart)
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
   const claudeStatus = claudeStatusKeeper(

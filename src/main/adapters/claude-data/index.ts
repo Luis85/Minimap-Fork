@@ -16,6 +16,7 @@ import { watchJobs } from './job-watch'
 import { liveJobAttachId, startedSessionId } from './jobs'
 import { inProjectDirOrAnywhere } from './session-mutation'
 import {
+  autoModeHiddenFor,
   bypassDisclaimerAccepted,
   defaultsFrom,
   settingsPlaces,
@@ -92,6 +93,7 @@ export function claudeData(
     bypassDisclaimerAccepted: () => bypassDisclaimerAccepted(places.claudeDir()),
     // Nur die bekannten Namen zählen; die übrigen liest `defaultsFrom` nicht.
     claudeDefaults: (startFolder, shell, chosenModel) =>
-      defaultsFrom(startFolder, settingsPlaces(places), shell as Variables, chosenModel)
+      defaultsFrom(startFolder, settingsPlaces(places), shell as Variables, chosenModel),
+    autoModeHidden: (startFolder, shell) => autoModeHiddenFor(startFolder, settingsPlaces(places), shell as Variables)
   }
 }
