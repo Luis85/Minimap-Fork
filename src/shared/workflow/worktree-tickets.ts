@@ -18,6 +18,7 @@
 import type { WorktreeOwner, WorktreeView } from '../git/worktrees'
 import { worktreeName } from '../git/worktrees'
 import { compareText } from '../util/compare'
+import { isDone } from './board'
 import type { Ticket, WorkflowSnapshot } from './model'
 
 /**
@@ -139,10 +140,23 @@ export function chooseCopies<T extends TicketKey & Pick<Ticket, 'markdown'>>(
 }
 
 /**
+ * Die Tickets, deren Fassung aus einem Worktree stammt und die im Hauptordner
+ * erledigt sind (`WorkflowSnapshot.doneInMain`, always-on-agents Q50).
+ */
+function doneInMain(main: readonly Ticket[], chosen: readonly Ticket[]): string[] {
+  const inMain = new Map(main.map((ticket) => [ticket.path, ticket]))
+  return chosen.flatMap(({ path, worktree }) => {
+    const original = worktree === undefined ? undefined : inMain.get(path)
+    return original && isDone(original) ? [path] : []
+  })
+}
+
+/**
  * Der Stand des Boards aus dem Hauptordner und den Worktrees: Tickets nach
  * `chooseCopies`, Features des Hauptordners und dazu die, die es nur in einem
- * Worktree gibt. Basisordner, Problem und Unlesbares kommen aus dem Hauptordner.
- * Ohne Worktrees derselbe Stand.
+ * Worktree gibt, und welche Fassungen aus einem Worktree im Hauptordner erledigt
+ * sind (`doneInMain`). Basisordner, Problem und Unlesbares kommen aus dem
+ * Hauptordner. Ohne Worktrees derselbe Stand.
  */
 export function mergeWorktreeSnapshots(
   main: WorkflowSnapshot,
@@ -162,5 +176,5 @@ export function mergeWorktreeSnapshots(
       features.push(feature)
     }
   }
-  return { ...main, features, tickets }
+  return { ...main, features, tickets, doneInMain: doneInMain(main.tickets, tickets) }
 }

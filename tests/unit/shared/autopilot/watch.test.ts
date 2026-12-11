@@ -459,6 +459,20 @@ describe('Stand für den Dialog', () => {
     })
   })
 
+  it('zeigt hängengebliebene Tickets auch aus Features außerhalb der Auswahl (Q51)', () => {
+    const queue = autopilotQueue({
+      workflow,
+      autopilot: { ...DEFAULT_AUTOPILOT, scope: { kind: 'picked', features: ['g'], epics: [] } },
+      features: [feature({ id: 'f', path: '.scratch/f', title: 'f' })],
+      tickets: [ticket('01', { stage: 'build' }), ticket('02')],
+      worktrees: [worktreeOf('01')],
+      sessions: []
+    })
+    const state = watchState(facts(queue))
+    expect(state.stuck).toEqual([{ ticket: path('01'), worktree: '/wt/f-01' }])
+    expect(state.pickable).toEqual([])
+  })
+
   it('zeigt ein Ticket, das gerade startet, nicht als gescheitert', () => {
     const queue = queueOf([ticket('01')], { worktrees: [worktreeOf('01')] })
     const memory = { ...EMPTY_MEMORY, failures: [failed('01', { worktree: '/wt/f-01' })] }

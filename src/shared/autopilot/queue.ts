@@ -47,6 +47,11 @@ export interface QueueInput {
   features: readonly Pick<Feature, 'id' | 'epic' | 'sunset'>[]
   /** Die geltenden Fassungen aller Tickets, auch außerhalb des Geltungsbereichs (für `Blocked by`). */
   tickets: readonly Ticket[]
+  /**
+   * Die Tickets aus einem Worktree, die im Hauptordner erledigt sind (`WorkflowSnapshot.doneInMain`): Nur sie
+   * zählen als erledigtes `Blocked by` (Q50). Ohne gilt keine Fassung aus einem Worktree als erledigt.
+   */
+  doneInMain?: readonly string[] | undefined
   worktrees: readonly QueueWorktree[]
   sessions: readonly QueueSession[]
 }
@@ -59,7 +64,7 @@ export interface QueueInput {
  * - `type`: nicht `task` oder `bug` (Q2), gelesen wie beim Start (`autopilotEntryOf`).
  * - `live`: An ihm oder in seinem Worktree lebt eine Session, auch eine freie (Q2, Q24).
  * - `worktree-missing`: Sein Worktree fehlt, Git führt den Eintrag noch; erst Aufräumen oder Entfernen gibt es frei (Q37).
- * - `blocked`: Ein `Blocked by` ist nicht `resolved` oder fehlt (Q2).
+ * - `blocked`: Ein `Blocked by` ist im Hauptordner nicht `resolved` oder fehlt (Q2, Q50).
  */
 export const HOLD_REASONS = ['closed', 'triage', 'human', 'type', 'live', 'worktree-missing', 'blocked'] as const
 
@@ -82,8 +87,11 @@ interface WorktreeTicket {
 }
 
 /**
- * Die Warteschlange, jede Liste in der Reihenfolge von Q9. Jedes Ticket im
- * Geltungsbereich steht in höchstens einer Liste:
+ * Die Warteschlange, jede Liste in der Reihenfolge von Q9. Jedes Ticket steht
+ * in höchstens einer Liste; eingestellte Features fehlen ganz. Der
+ * Geltungsbereich begrenzt nur, was abgeholt wird (Q51): `pickable` und
+ * `held` nennen nur Tickets der ausgewählten Features, `claimed` und `stuck`
+ * die aller Features.
  * - `pickable`: holt der Wächter, vorn zuerst.
  * - `held`: in der Auslöserspalte, aber nicht abholbar, mit Grund.
  * - `stuck` (*hängengeblieben*, Q13): mit Worktree, ohne arbeitende Session
@@ -101,8 +109,9 @@ export interface AutopilotQueue {
 
 type FeatureFacts = QueueInput['features'][number]
 
+/** Holt der Autopilot aus diesem Feature (Q3, Q51)? */
 function inScope(feature: FeatureFacts | undefined, id: string, scope: AutopilotScope): boolean {
-  return !feature?.sunset && isFeaturePicked(scope, { id, epic: feature?.epic ?? '' })
+  return isFeaturePicked(scope, { id, epic: feature?.epic ?? '' })
 }
 
 /**
@@ -138,6 +147,8 @@ export function isWorkingSession(session: QueueSession): boolean {
   return isLiveSession(session) && session.status !== 'free'
 }
 
+type FindSession = (id: string) => QueueSession | undefined
+
 type TicketState =
   | { kind: 'pickable'; worktree?: string }
   | { kind: 'held'; reason: HoldReason }
@@ -163,7 +174,7 @@ function holdReason(ticket: Ticket, { input, worktree, live }: Facts): HoldReaso
   if (!autopilotEntryOf(ticket.type)) return 'type'
   if (live) return 'live'
   if (worktree?.state?.kind === 'missing') return 'worktree-missing'
-  if (openBlockers(ticket, input.tickets).length > 0) return 'blocked'
+  if (openBlockers(ticket, input.tickets, input.doneInMain ?? []).length > 0) return 'blocked'
   return undefined
 }
 
@@ -180,6 +191,18 @@ function stateOf(ticket: Ticket, facts: Facts): TicketState {
   return { kind: stuck ? 'stuck' : 'claimed', worktree: worktree.path }
 }
 
+/** Der Stand eines Tickets aus seinem Worktree und den Sessions an ihm und darin. */
+function ticketState(ticket: Ticket, input: QueueInput, column: string | undefined, find: FindSession): TicketState {
+  const worktree = ticketWorktreeAmong(input.worktrees, ticket)
+  const around = [
+    ...linkedSessions(ticket, find),
+    ...(worktree ? input.sessions.filter((session) => session.worktree === worktree.path) : [])
+  ]
+  const live = around.some(isLiveSession)
+  const working = around.some(isWorkingSession)
+  return stateOf(ticket, { input, column, worktree, live, working })
+}
+
 /** Die Warteschlange des Wächters; siehe `AutopilotQueue`. */
 export function autopilotQueue(input: QueueInput): AutopilotQueue {
   const { workflow, autopilot } = input
@@ -190,21 +213,20 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
 
   const queue: AutopilotQueue = { trigger, pickable: [], held: [], claimed: [], stuck: [] }
   const tickets = input.tickets
-    .filter((ticket) => inScope(features.get(ticket.feature), ticket.feature, autopilot.scope))
+    .filter((ticket) => !features.get(ticket.feature)?.sunset)
     .sort(byQueueOrder(epicRank(input.features, workflow)))
   for (const ticket of tickets) {
-    const worktree = ticketWorktreeAmong(input.worktrees, ticket)
-    const around = [
-      ...linkedSessions(ticket, find),
-      ...(worktree ? input.sessions.filter((session) => session.worktree === worktree.path) : [])
-    ]
-    const live = around.some(isLiveSession)
-    const working = around.some(isWorkingSession)
-    const state = stateOf(ticket, { input, column, worktree, live, working })
-    if (state?.kind === 'pickable')
-      queue.pickable.push(state.worktree ? { ticket, worktree: state.worktree } : { ticket })
-    else if (state?.kind === 'held') queue.held.push({ ticket, reason: state.reason })
-    else if (state) queue[state.kind].push({ ticket, worktree: state.worktree })
+    const state = ticketState(ticket, input, column, find)
+    if (state) place(queue, ticket, state, inScope(features.get(ticket.feature), ticket.feature, autopilot.scope))
   }
   return queue
+}
+
+/** Trägt ein Ticket in seine Liste ein; aus der Auslöserspalte nur, wenn sein Feature ausgewählt ist (`picked`, Q51). */
+function place(queue: AutopilotQueue, ticket: Ticket, state: NonNullable<TicketState>, picked: boolean): void {
+  if (state.kind === 'pickable') {
+    if (picked) queue.pickable.push(state.worktree ? { ticket, worktree: state.worktree } : { ticket })
+  } else if (state.kind === 'held') {
+    if (picked) queue.held.push({ ticket, reason: state.reason })
+  } else queue[state.kind].push({ ticket, worktree: state.worktree })
 }

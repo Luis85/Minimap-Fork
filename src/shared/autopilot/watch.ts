@@ -237,7 +237,7 @@ export function stillSettling(
  * Die gescheiterten Starts, die noch gelten. Einer fällt weg, wenn an seinem
  * Ticket eine Session lebt (auch nach `launched`), wenn sein Worktree
  * aufgeräumt ist und das Ticket ohne Worktree abholbar wäre (Q37), oder wenn
- * das Ticket in keiner Liste mehr steht (geschlossen, gelöscht, außerhalb des
+ * das Ticket in keiner Liste mehr steht (geschlossen, gelöscht, in der Auslöserspalte außerhalb des
  * Geltungsbereichs). `seenSince`: Starts, die nach dem Lesen der Warteschlange
  * scheiterten, sieht sie noch nicht; sie bleiben. `unreadable`: Tickets, die
  * sich gerade nicht lesen ließen; ihre bleiben auch.

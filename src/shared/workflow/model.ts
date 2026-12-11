@@ -227,6 +227,12 @@ export interface WorkflowSnapshot {
   tickets: Ticket[]
   /** Dateien, die sich nicht lesen ließen. Die übrigen Karten erscheinen trotzdem. */
   unreadable: string[]
+  /**
+   * Mit Worktrees (worktree-management/12): die Tickets, deren Fassung aus einem Worktree stammt und die im
+   * Hauptordner erledigt sind (geschlossen, auch archiviert nach dem Schließen). Für `Blocked by` des
+   * Autopiloten: Nur so zählt ein Blocker mit Worktree als erledigt (always-on-agents Q50).
+   */
+  doneInMain?: string[] | undefined
 }
 
 /** Ein Stand, wie er ans Fenster geht: `revision` zählt je Fenster hoch, ein größerer Wert ist neuer (technik/149). */

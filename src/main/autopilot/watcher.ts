@@ -205,6 +205,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       autopilot: config,
       features: snapshot.features,
       tickets: snapshot.tickets,
+      doneInMain: snapshot.doneInMain,
       worktrees,
       sessions
     })

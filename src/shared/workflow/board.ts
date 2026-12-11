@@ -8,7 +8,7 @@ export const isClosed = (ticket: Pick<Ticket, 'status'>): boolean => ticket.stat
 export const isArchived = (ticket: Pick<Ticket, 'status'>): boolean => ticket.status === 'archived'
 
 /** Erledigt für Abhängigkeiten: geschlossen, auch wenn es danach archiviert wurde. */
-const isDone = (ticket: Pick<Ticket, 'status' | 'archivedFrom'>): boolean =>
+export const isDone = (ticket: Pick<Ticket, 'status' | 'archivedFrom'>): boolean =>
   isClosed(ticket) || (isArchived(ticket) && statusLineWord(ticket.archivedFrom) === 'resolved')
 
 /** Wird ein offenes Ticket bei „Feature einstellen“ zu `wontfix`? */
@@ -67,8 +67,16 @@ export interface Blocker {
 export const blockerLabel = (blocker: Pick<Blocker, 'feature' | 'number' | 'elsewhere'>): string =>
   blocker.elsewhere ? `${blocker.feature} #${blocker.number}` : `#${blocker.number}`
 
-/** Die offenen oder fehlenden Abhängigkeiten, im selben Feature und in anderen. */
-export function openBlockers(ticket: Ticket, tickets: readonly Ticket[]): Blocker[] {
+/**
+ * Die offenen oder fehlenden Abhängigkeiten, im selben Feature und in anderen.
+ * `doneInMain` (`WorkflowSnapshot.doneInMain`), für den Autopiloten
+ * (always-on-agents Q50): Erledigt ist nur, was es im Hauptordner ist; eine
+ * Fassung aus einem Worktree zählt nur, wenn ihr Pfad dort steht, ihr Stand
+ * im ungemergten Worktree nicht.
+ */
+export function openBlockers(ticket: Ticket, tickets: readonly Ticket[], doneInMain?: readonly string[]): Blocker[] {
+  const done = (blocker: Ticket): boolean =>
+    doneInMain === undefined || blocker.worktree === undefined ? isDone(blocker) : doneInMain.includes(blocker.path)
   return ticket.blockedBy
     .map((id) => {
       const { feature = ticket.feature, number } = splitBlockerId(id)
@@ -82,7 +90,7 @@ export function openBlockers(ticket: Ticket, tickets: readonly Ticket[]): Blocke
         )
       }
     })
-    .filter(({ ticket: blocker }) => !blocker || !isDone(blocker))
+    .filter(({ ticket: blocker }) => !blocker || !done(blocker))
 }
 
 interface TicketCounts {
