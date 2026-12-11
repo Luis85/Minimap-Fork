@@ -1241,13 +1241,15 @@ nordlicht(({ openProject }) => {
       await expect(find(`h2=${sessionTitles.active}`)).toBeVisible()
       await expect(askDialog()).not.toBeAttached()
       expect((await fieldBoxes()).every(({ visible }) => !visible)).toBe(true)
-      // Der Knopf vor „Beendet“ mit der Miniatur: zwei Felder, das linke gefüllt.
+      // Der erste Knopf der Leiste mit der Miniatur: zwei Felder, das linke gefüllt.
       await expect(openLayout()).toHaveText('Anordnung öffnen · 2 Felder', innerText)
       const buttons = await inPage(() =>
         [...document.querySelectorAll('.list-buttons button')].map((button) => button.textContent.trim())
       )
+      // Dazwischen steht der Knopf „Autopilot“ (always-on-agents/08).
       expect(buttons[0]).toContain('Anordnung öffnen')
-      expect(buttons[1]).toContain('Beendet')
+      expect(buttons[1]).toContain('Autopilot')
+      expect(buttons[2]).toContain('Beendet')
       await expect(findAll('svg.mini-layout rect', openLayout())).toHaveCount(2)
       const on = await inPage(() =>
         [...document.querySelectorAll('button.open-layout rect')].map((rect) => rect.classList.contains('on'))
