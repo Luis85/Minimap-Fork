@@ -7,9 +7,11 @@ import {
   EMPTY_MEMORY,
   keptFailures,
   occupiedSlots,
+  occupyingSessions,
   PAUSE_AFTER_FAILURES,
   readAutopilotMemory,
   resumed,
+  retryRefusal,
   runningAutomatic,
   stillSettling,
   stillWaiting,
@@ -208,6 +210,57 @@ describe('Gerade gestartet', () => {
 
   it('endet spätestens nach seiner Frist', () => {
     expect(stillSettling(settling, queueOf([ticket('01')]), 1_000)).toEqual([])
+  })
+
+  it('endet auch, wenn seine Session gelistet ist und frei wartet (hängengeblieben)', () => {
+    const free = session({ id: 'neu', status: 'free', location: 'background', worktree: '/wt/f-01' })
+    const stuck = queueOf([ticket('01', { stage: 'build' })], { worktrees: [worktreeOf('01')], sessions: [free] })
+    expect(stuck.stuck).toHaveLength(1)
+    expect(stillSettling(settling, stuck, 500, [free])).toEqual([])
+  })
+})
+
+describe('Erneut starten nur ohne laufende Arbeit (Q36)', () => {
+  const base = { starting: new Set<string>(), settling: [] as SettlingStart[], worktree: '/wt/f-01', sessions: [] }
+
+  it('lehnt ab, solange der Start läuft oder gerade gelang', () => {
+    expect(retryRefusal(path('01'), { ...base, starting: new Set([path('01')]) })).toBe('starting')
+    const settling = [{ ticket: path('01'), sessionId: sid('neu'), until: 1_000 }]
+    expect(retryRefusal(path('01'), { ...base, settling })).toBe('starting')
+  })
+
+  it('lehnt ab, solange im Worktree eine Session arbeitet; neben einer freien startet es', () => {
+    const at = (status: Session['status']) =>
+      retryRefusal(path('01'), {
+        ...base,
+        sessions: [session({ id: 's1', status, location: 'background', worktree: '/wt/f-01' })]
+      })
+    expect(at('running')).toBe('working')
+    expect(at('needs-you')).toBe('working')
+    expect(at('free')).toBeUndefined()
+    expect(at('ended')).toBeUndefined()
+  })
+})
+
+describe('Plätze für Sessions ohne Kennzeichen (launched)', () => {
+  const runningIn = (id: string, worktree: string, automatic = false) =>
+    session({ id, status: 'running', location: 'background', worktree, ...(automatic && { automatic: true as const }) })
+
+  it('belegt eine laufende Session im Worktree eines Fehlstarts oder eines Laufs mit launched', () => {
+    const sessions = [runningIn('a', '/wt/f-01'), runningIn('b', '/wt/f-02'), runningIn('c', '/wt/f-03')]
+    const failures = [failed('01', { worktree: '/wt/f-01', launched: true })]
+    const runs = [{ ticket: path('02'), worktree: '/wt/f-02', launched: true as const }]
+    expect(occupyingSessions(sessions, { failures, runs })).toEqual(running('a', 'b'))
+  })
+
+  it('zählt einen Lauf mit launched nicht mehr, wenn ein neuerer Lauf des Tickets folgt; jede Session einmal', () => {
+    const sessions = [runningIn('a', '/wt/f-01', true), runningIn('b', '/wt/f-02')]
+    const runs = [
+      { ticket: path('02'), worktree: '/wt/f-02', launched: true as const },
+      { ticket: path('02'), worktree: '/wt/f-02' }
+    ]
+    const failures = [failed('01', { worktree: '/wt/f-01', launched: true })]
+    expect(occupyingSessions(sessions, { failures, runs })).toEqual(running('a'))
   })
 })
 
@@ -410,6 +463,13 @@ describe('Stand für den Dialog', () => {
     const state = watchState(facts(queue, { memory, starting: new Set([path('01')]) }))
     expect(state.stuck).toEqual([])
     expect(state.starting).toEqual([path('01')])
+  })
+
+  it('zeigt ein gerade gelungenes Ticket nicht als hängengeblieben, solange seine Session nicht gelistet ist', () => {
+    const queue = queueOf([ticket('01', { stage: 'build' })], { worktrees: [worktreeOf('01')] })
+    const settling = [{ ticket: path('01'), sessionId: sid('neu'), until: 1_000 }]
+    expect(queue.stuck).toHaveLength(1)
+    expect(watchState(facts(queue, { settling })).stuck).toEqual([])
   })
 
   it('nennt vor dem ersten vollständigen Bild nur Schalter, Anhalten und die gemerkten Fehlstarts', () => {

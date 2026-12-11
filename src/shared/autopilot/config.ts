@@ -130,7 +130,12 @@ export function isTriggerColumn(column: string, config: WorkflowConfig): boolean
 export type TriggerColumn =
   | { kind: 'set'; column: string }
   | { kind: 'fallback'; column: string }
-  | { kind: 'none'; reason: 'no-target' | 'no-fallback' }
+  | { kind: 'none'; reason: NoTriggerReason }
+
+/** Warum keine Auslöserspalte gilt (`TriggerColumn`), für Schemas. */
+export const NO_TRIGGER_REASONS = ['no-target', 'no-fallback'] as const
+
+type NoTriggerReason = (typeof NO_TRIGGER_REASONS)[number]
 
 export function triggerColumn(wanted: string, config: WorkflowConfig): TriggerColumn {
   if (!config.sessionTarget || indexOf(config, config.sessionTarget) < 0) return { kind: 'none', reason: 'no-target' }

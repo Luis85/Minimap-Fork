@@ -30,8 +30,9 @@ import {
 import {
   afterStart,
   keptFailures,
+  occupyingSessions,
   resumed,
-  runningAutomatic,
+  retryRefusal,
   SETTLE_MS,
   stillSettling,
   stillWaiting,
@@ -43,9 +44,12 @@ import {
   type SettlingStart,
   type WaitingWorktree
 } from '../../shared/autopilot/watch'
+import { ticketWorktreeAmong } from '../../shared/git/worktree-preselect'
 import type { WorktreeView } from '../../shared/git/worktrees'
+import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
 import { follow, type Follower } from '../../shared/util/follow'
+import { ticketLocation } from '../../shared/workflow/markdown'
 import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
@@ -74,11 +78,20 @@ export interface AutopilotDependencies {
   /** Ruft `closed`, sobald das Fenster zu ist oder neu lädt; sofort, wenn es das schon ist. */
   whenClosed(page: Page, closed: () => void): void
   now(): number
+  /** Ruft `run` einmal nach `ms`; gibt zurück, wie man es absagt. Ab Werk `setTimeout`. */
+  later?(ms: number, run: () => void): () => void
+  /** Für `folderKey`: derselbe Ordner, wie ihn Fenster, Git und Sessions verschieden schreiben. */
+  platform: PathPlatform
   log: Pick<Logger, 'error'>
   collectMs?: number
 }
 
-/** Was eine Lesung findet; `undefined`, solange der Wächter nicht alles kennt. */
+const afterTimeout = (ms: number, run: () => void): (() => void) => {
+  const timer = setTimeout(run, ms)
+  return () => clearTimeout(timer)
+}
+
+/** Was eine Lesung findet; ohne Lesung (`look` gibt `undefined`), solange der Wächter nicht alles kennt. */
 interface Look {
   /** Wann die Lesung begann: Was danach scheiterte, kann sie nicht sehen. */
   seenSince: number
@@ -88,32 +101,55 @@ interface Look {
   sessions: readonly Session[]
 }
 
-/** Ein beobachteter Ordner: seine Fenster, seine Lesung und der zuletzt gemeldete Stand. */
+/**
+ * Ein beobachteter Ordner: seine Fenster, seine Lesung, der zuletzt gemeldete
+ * Stand und wie der Wecker für die nächste Frist abgesagt wird (`wake`).
+ */
 interface Folder {
   readonly pages: Map<number, Page>
   readonly follower: Follower
   state: AutopilotView | undefined
   sent: string
+  cancelWake?: (() => void) | undefined
 }
 
 /** Die Wächter aller Ordner, einmal im Zusammenbau angelegt. */
 export function createAutopilot(deps: AutopilotDependencies) {
   const { store, log, now } = deps
+  const later = deps.later ?? afterTimeout
+  /** Alle Maps je Ordner unter `folderKey`: Fenster und Sessions schreiben denselben Ordner verschieden. */
+  const keyOf = (environmentPath: string): string => folderKey(environmentPath, deps.platform)
   const folders = new Map<string, Folder>()
   /** Laufende Starts je Ordner; nie zwei eines Tickets. Gilt über das Fenster hinaus. */
-  const startingByFolder = new Map<AbsolutePath, Set<string>>()
+  const startingByFolder = new Map<string, Set<string>>()
   /** Gelungene Starts je Ordner, bis die Warteschlange sie als beansprucht sieht. */
-  const settlingByFolder = new Map<AbsolutePath, SettlingStart[]>()
+  const settlingByFolder = new Map<string, SettlingStart[]>()
   /** Fehlstarts mit Worktree je Ordner, bis die Worktrees ihn melden (`WaitingWorktree`). */
-  const waitingByFolder = new Map<AbsolutePath, WaitingWorktree[]>()
+  const waitingByFolder = new Map<string, WaitingWorktree[]>()
 
   function startingOf(environmentPath: AbsolutePath): Set<string> {
-    let starting = startingByFolder.get(environmentPath)
+    const key = keyOf(environmentPath)
+    let starting = startingByFolder.get(key)
     if (!starting) {
       starting = new Set()
-      startingByFolder.set(environmentPath, starting)
+      startingByFolder.set(key, starting)
     }
     return starting
+  }
+
+  /**
+   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“
+   * und „wartet auf den Worktree“: Dann liest der Wächter neu, auch wenn sonst
+   * nichts meldet. Ein Wecker je Ordner, keine Schleife.
+   */
+  function wake(environmentPath: AbsolutePath, deadlines: readonly { until: number }[]): void {
+    const folder = folders.get(keyOf(environmentPath))
+    if (!folder) return
+    folder.cancelWake?.()
+    folder.cancelWake = undefined
+    if (deadlines.length === 0) return
+    const until = Math.min(...deadlines.map((one) => one.until))
+    folder.cancelWake = later(Math.max(0, until - now()), () => touch(environmentPath))
   }
 
   async function look(environmentPath: AbsolutePath): Promise<Look | undefined> {
@@ -136,7 +172,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   })
 
   function show(environmentPath: AbsolutePath, found: AutopilotState): void {
-    const folder = folders.get(environmentPath)
+    const folder = folders.get(keyOf(environmentPath))
     if (!folder) return
     const state = withRuns(environmentPath, found)
     folder.state = state
@@ -161,26 +197,31 @@ export function createAutopilot(deps: AutopilotDependencies) {
       worktrees,
       sessions
     })
-    const settling = stillSettling(settlingByFolder.get(environmentPath) ?? [], queue, now())
-    settlingByFolder.set(environmentPath, settling)
-    const waiting = stillWaiting(waitingByFolder.get(environmentPath) ?? [], queue, now())
-    waitingByFolder.set(environmentPath, waiting)
+    const key = keyOf(environmentPath)
+    const settling = stillSettling(settlingByFolder.get(key) ?? [], queue, now(), sessions)
+    settlingByFolder.set(key, settling)
+    const waiting = stillWaiting(waitingByFolder.get(key) ?? [], queue, now())
+    waitingByFolder.set(key, waiting)
+    wake(environmentPath, [...settling, ...waiting])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
         workflow,
         tickets: snapshot.tickets,
         sessions,
         pending: [...starting, ...settling.map(({ ticket }) => ticket), ...snapshot.unreadable],
+        stuck: queue.stuck.map(({ ticket }) => ticket.path),
         seenSince,
         now: now()
       })
     )
+    // Vor dem Aufräumen: Ein Fehlstart mit `launched` fällt weg, sobald seine Session lebt, belegt aber weiter.
+    const running = occupyingSessions(sessions, { failures: memory.failures, runs: deps.runs.runs(environmentPath) })
     const failures = keptFailures(memory.failures, queue, { seenSince, unreadable: snapshot.unreadable, waiting })
     if (failures.length !== memory.failures.length) {
       memory = { ...memory, failures }
       store.saveMemory(environmentPath, memory)
     }
-    const facts = { queue, config, memory, starting, settling, waiting, running: runningAutomatic(sessions) }
+    const facts = { queue, config, memory, starting, settling, waiting, running }
     for (const ticket of ticketsToStart(facts))
       void launch(environmentPath, ticket, { manual: false, settings: startSettingsOf(config) })
     show(environmentPath, watchState(facts))
@@ -210,30 +251,28 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const at = now()
     store.saveMemory(environmentPath, afterStart(store.memory(environmentPath), ticket, result, { now: at, manual }))
     deps.runs.update(environmentPath, (runs) => startedRun(runs, ticket, result, { now: at, manual }))
+    const key = keyOf(environmentPath)
     if ('sessionId' in result) {
-      const settling = settlingByFolder.get(environmentPath) ?? []
-      settlingByFolder.set(environmentPath, [
-        ...settling,
+      settlingByFolder.set(key, [
+        ...(settlingByFolder.get(key) ?? []),
         { ticket, sessionId: result.sessionId, until: at + SETTLE_MS }
       ])
     } else if (result.worktree !== undefined || result.reason === 'no-window') {
       // Bis Git den Worktree meldet; ohne Fenster eine Weile kein neuer Versuch (der Wächter endet ohnehin).
-      waitingByFolder.set(environmentPath, [
-        ...(waitingByFolder.get(environmentPath) ?? []),
-        { ticket, until: at + SETTLE_MS }
-      ])
+      waitingByFolder.set(key, [...(waitingByFolder.get(key) ?? []), { ticket, until: at + SETTLE_MS }])
     }
     touch(environmentPath)
     return result
   }
 
   function touch(environmentPath: string): void {
-    folders.get(environmentPath)?.follower.touch()
+    folders.get(keyOf(environmentPath))?.follower.touch()
   }
 
-  function close(environmentPath: string, folder: Folder): void {
+  function close(key: string, folder: Folder): void {
+    folder.cancelWake?.()
     folder.follower.close()
-    if (folders.get(environmentPath) === folder) folders.delete(environmentPath)
+    if (folders.get(key) === folder) folders.delete(key)
   }
 
   function createFolder(environmentPath: AbsolutePath): Folder {
@@ -254,10 +293,11 @@ export function createAutopilot(deps: AutopilotDependencies) {
   return {
     /** Ein Fenster zeigt den Ordner (sein Board meldet einen Stand): Der Wächter lebt, solange eines offen ist. */
     attach(environmentPath: AbsolutePath, page: Page): void {
-      let folder = folders.get(environmentPath)
+      const key = keyOf(environmentPath)
+      let folder = folders.get(key)
       if (!folder) {
         folder = createFolder(environmentPath)
-        folders.set(environmentPath, folder)
+        folders.set(key, folder)
       }
       const own = folder
       if (!own.pages.has(page.id)) {
@@ -265,7 +305,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
         if (own.state) deps.publish(page, own.state)
         deps.whenClosed(page, () => {
           own.pages.delete(page.id)
-          if (own.pages.size === 0) close(environmentPath, own)
+          if (own.pages.size === 0) close(key, own)
         })
       }
       own.follower.touch()
@@ -274,13 +314,13 @@ export function createAutopilot(deps: AutopilotDependencies) {
     touch,
     /** Der Stand für den Dialog; ohne Wächter aus dem Gespeicherten. */
     stateOf: (environmentPath: AbsolutePath): AutopilotView =>
-      folders.get(environmentPath)?.state ??
+      folders.get(keyOf(environmentPath))?.state ??
       withRuns(
         environmentPath,
         unknownState(
           store.config(environmentPath),
           store.memory(environmentPath),
-          startingByFolder.get(environmentPath) ?? new Set()
+          startingByFolder.get(keyOf(environmentPath)) ?? new Set()
         )
       ),
     configOf: (environmentPath: AbsolutePath): AutopilotConfig => store.config(environmentPath),
@@ -298,10 +338,22 @@ export function createAutopilot(deps: AutopilotDependencies) {
      * „Erneut starten“ (Q36): startet genau dieses Ticket sofort, auch wenn der
      * Autopilot aus oder angehalten ist oder alle Plätze belegt sind; zählt
      * nicht zu den Fehlstarts. Nach *Vorbereitung gescheitert* bereitet der
-     * Start den Worktree noch einmal vor. Läuft schon ein Start des Tickets: `starting`.
+     * Start den Worktree noch einmal vor. Läuft ein Start des Tickets, gelang er
+     * gerade, oder arbeitet in seinem Worktree eine Session: der Grund
+     * (`retryRefusal`), kein zweiter Prozess daneben.
      */
     async retry(environmentPath: AbsolutePath, ticket: string): Promise<RetryOutcome> {
-      if (startingOf(environmentPath).has(ticket)) return { reason: 'starting' }
+      const sessions = (await deps.sessionsOf(environmentPath)) ?? []
+      const location = ticketLocation(ticket)
+      const worktrees = deps.worktreesOf(environmentPath) ?? []
+      // Nach dem Warten geprüft: Ein zweites „Erneut starten“ kann inzwischen gestartet sein.
+      const refused = retryRefusal(ticket, {
+        starting: startingOf(environmentPath),
+        settling: settlingByFolder.get(keyOf(environmentPath)) ?? [],
+        worktree: location && ticketWorktreeAmong(worktrees, location)?.path,
+        sessions
+      })
+      if (refused) return { reason: refused }
       const last = store.memory(environmentPath).failures.find((failed) => failed.ticket === ticket)
       const settings: AutopilotStartSettings = {
         ...startSettingsOf(store.config(environmentPath)),
@@ -311,7 +363,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       return 'sessionId' in result ? { sessionId: result.sessionId } : { reason: result.reason }
     },
     dispose(): void {
-      for (const [environmentPath, folder] of [...folders]) close(environmentPath, folder)
+      for (const [key, folder] of [...folders]) close(key, folder)
     }
   }
 }

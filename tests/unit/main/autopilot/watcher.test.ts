@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { SETTLE_MS } from '@src/shared/autopilot/watch'
+import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
+import { session } from '../../builders'
 import { ENV, path, settled, started, ticket, world, worktreeOf } from './watcher-world'
 
 describe('Ein Wächter je Ordner (Q10, Q27)', () => {
@@ -85,6 +88,24 @@ describe('Gleichzeitigkeit (Q8)', () => {
     w.refresh()
     await settled()
     expect(started(w.start)).toEqual([path('01'), path('02')])
+  })
+
+  it('zählt eine laufende Session ohne Kennzeichen im Worktree eines Fehlstarts mit launched als belegt', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01'), ticket('02')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    // `claude --bg` lief doch: Die Session ist ohne „automatisch“ im Worktree gelistet, das Ticket in „Bauen“.
+    w.sessions.push(session({ id: 'spaet', status: 'running', location: 'background', worktree: '/wt/f-01' }))
+    w.board.tickets = [ticket('01', { stage: 'build' }), ticket('02')]
+    w.fail('01', 'start-failed', { launched: true })
+    await settled()
+    w.tick(1_000)
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+    expect(w.published.at(-1)!.running).toBe(1)
   })
 
   it('holt bis zur eingestellten Zahl zugleich', async () => {
@@ -259,6 +280,40 @@ describe('Erneut starten (Q36)', () => {
     expect(w.start).toHaveBeenCalledOnce()
   })
 
+  it('startet kein zweites Mal neben einem gerade gelungenen Start, dessen Session noch nicht gelistet ist', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    // Gelungen, die Kopie steht in „Bauen“ und Git meldet den Worktree; die Session ist noch nicht gelistet.
+    w.board.tickets = [ticket('01', { stage: 'build' })]
+    w.worktrees.push(worktreeOf('01'))
+    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01', linked: true })
+    await settled()
+    expect(w.published.at(-1)!.stuck).toEqual([])
+    expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'starting' })
+    expect(w.start).toHaveBeenCalledOnce()
+  })
+
+  it('startet nicht neben einer Session, die im Worktree arbeitet; neben einer freien schon', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01', { stage: 'build' })]
+    w.worktrees.push(worktreeOf('01'))
+    w.sessions.push(session({ id: 'alt', status: 'needs-you', location: 'background', worktree: '/wt/f-01' }))
+    w.open()
+    await settled()
+    expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'working' })
+    expect(w.start).not.toHaveBeenCalled()
+    w.sessions[0]!.status = 'free'
+    w.refresh()
+    await settled()
+    expect(w.published.at(-1)!.stuck).toEqual([{ ticket: path('01'), worktree: '/wt/f-01' }])
+    void w.autopilot.retry(ENV, path('01'))
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+  })
+
   it('bereitet nach „Vorbereitung gescheitert“ den Worktree noch einmal vor', async () => {
     const w = world()
     w.board.tickets = [ticket('01')]
@@ -295,6 +350,47 @@ describe('Fehlstart, bevor Git den neuen Worktree meldet', () => {
     w.refresh()
     await settled()
     expect(started(w.start)).toEqual([path('01'), path('01')])
+  })
+})
+
+describe('Wecker für Fristen (statt Abfrage)', () => {
+  it('liest nach Ablauf von „gerade gestartet“ neu, auch wenn sonst nichts meldet', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    // Gelungen, aber die Warteschlange sieht das Ticket nie als beansprucht.
+    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01', linked: true })
+    await settled()
+    const wake = w.wakes.findLast((one) => !one.cancelled)!
+    expect(wake.ms).toBe(SETTLE_MS)
+    w.tick(SETTLE_MS)
+    wake.run()
+    await settled()
+    expect(started(w.start)).toEqual([path('01'), path('01')])
+  })
+
+  it('sagt den Wecker ab, wenn das letzte Fenster schließt', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01', linked: true })
+    await settled()
+    expect(w.wakes.length).toBeGreaterThan(0)
+    w.close()
+    expect(w.wakes.every((one) => one.cancelled)).toBe(true)
+  })
+})
+
+describe('Ordner verschieden geschrieben (folderKey)', () => {
+  it('kennt unter Windows denselben Ordner auch in anderer Schreibweise', async () => {
+    const w = world(undefined, 'win32')
+    w.open()
+    await settled()
+    expect(w.autopilot.stateOf(absolutePath('/REPO')).known).toBe(true)
   })
 })
 

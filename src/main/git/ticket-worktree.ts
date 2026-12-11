@@ -7,7 +7,7 @@
  * aus dem Gedächtnis, sonst aus dem Branch; nur ein Worktree des Tickets
  * zählt, nicht der seines Features.
  */
-import { ownsTicket } from '../../shared/git/worktree-preselect'
+import { ticketWorktreeAmong } from '../../shared/git/worktree-preselect'
 import { ownerOfBranch } from '../../shared/git/worktrees'
 import { ticketLocation } from '../../shared/workflow/markdown'
 import type { PathPlatform } from '../../shared/path-containment'
@@ -18,8 +18,9 @@ import type { WorktreeMemory } from './worktree-memory'
 
 /**
  * Der Ordner des Worktrees, der dem Ticket `ticket` (relativ zur Umgebung)
- * gehört; bei mehreren der zuletzt gelistete. `undefined`: keiner, sein Ordner
- * fehlt, oder Git sagt nichts Lesbares. Nie eine Ausnahme.
+ * gehört; bei mehreren derselbe wie in der Warteschlange (`ticketWorktreeAmong`:
+ * einer mit Ordner, dann nach Name). `undefined`: keiner, sein Ordner fehlt,
+ * oder Git sagt nichts Lesbares. Nie eine Ausnahme.
  */
 export async function ticketWorktree(
   environmentPath: string,
@@ -31,12 +32,19 @@ export async function ticketWorktree(
   if (!location) return undefined
   const list = await listOf(environmentPath, sources)
   if (typeof list !== 'object') return undefined
-  const owned = list.linked.filter(({ path, branch }) => {
-    const owner = memory.recall(environmentPath, path, branch).owner ?? ownerOfBranch(branch)
-    return owner !== undefined && ownsTicket(owner, location)
-  })
-  for (const { path } of owned.reverse()) {
-    if ((await sources.files.kind(path)) === 'directory') return path
-  }
-  return undefined
+  const owned = await Promise.all(
+    list.linked.flatMap(({ path, branch }) => {
+      const owner = memory.recall(environmentPath, path, branch).owner ?? ownerOfBranch(branch)
+      if (owner === undefined) return []
+      return [
+        sources.files.kind(path).then((kind) => ({
+          path,
+          owner,
+          state: kind === 'directory' ? null : { kind: 'missing' as const }
+        }))
+      ]
+    })
+  )
+  const chosen = ticketWorktreeAmong(owned, location)
+  return chosen && chosen.state === null ? chosen.path : undefined
 }

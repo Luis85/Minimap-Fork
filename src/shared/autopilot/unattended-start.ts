@@ -81,7 +81,7 @@ export type UnattendedStartReason = (typeof UNATTENDED_START_REASONS)[number]
  * `output` die Meldung dazu); `launched`, wenn `claude --bg` schon lief, die App
  * die Session aber nicht fand: Dann kann sie trotzdem laufen.
  */
-interface Refused<R extends string> {
+interface StartRefused<R extends string> {
   reason: R
   worktree?: string | undefined
   output?: string | undefined
@@ -94,11 +94,11 @@ interface Refused<R extends string> {
  * Wie ein Start ohne Klick endet. Gelungen: die Session (für die Kennzeichnung
  * „automatisch“, always-on-agents/06), der Worktree und ob `stage` und
  * `sessions:` in der Kopie des Tickets stehen (`linked`; die Session läuft auch
- * ohne). Gescheitert: `Refused` mit dem Grund.
+ * ohne). Gescheitert: `StartRefused` mit dem Grund.
  */
 export type UnattendedStartResult =
   | { sessionId: SessionId; worktree: string; linked: boolean }
-  | Refused<UnattendedStartReason>
+  | StartRefused<UnattendedStartReason>
 
 /** Der Einstieg der Vorlage nach dem Typ des Tickets (Q25); `undefined` für jeden anderen Typ (Q2). */
 export function autopilotEntryOf(type: string): AutopilotEntry | undefined {

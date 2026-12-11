@@ -13,6 +13,7 @@ import type { AutopilotStartSettings, UnattendedStartResult } from '@src/shared/
 import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { absolutePath } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
+import type { PathPlatform } from '@src/shared/path-containment'
 import type { Session } from '@src/shared/session'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
@@ -61,8 +62,18 @@ interface PendingStart {
   finish(result: UnattendedStartResult): void
 }
 
-/** Die Welt des Wächters: Board, Worktrees, Sessions und die Starts, alles veränderbar. */
-export function world(appData: AppData = memoryAppData()) {
+/** Ein Wecker des Wächters (`later`), den der Test von Hand auslöst. */
+interface Wake {
+  ms: number
+  run(): void
+  cancelled: boolean
+}
+
+/**
+ * Die Welt des Wächters: Board, Worktrees, Sessions und die Starts, alles
+ * veränderbar. `platform`: für `folderKey` (unter Windows ohne Groß und klein).
+ */
+export function world(appData: AppData = memoryAppData(), platform: PathPlatform = 'posix') {
   const board = { tickets: [] as Ticket[] }
   const known = { worktrees: true, sessions: true }
   const worktrees: WorktreeView[] = []
@@ -70,6 +81,7 @@ export function world(appData: AppData = memoryAppData()) {
   const pending: PendingStart[] = []
   const closers = new Map<number, () => void>()
   const published: AutopilotView[] = []
+  const wakes: Wake[] = []
   let clock = 1_000
   const start = vi.fn(
     (_environment: string, ticketPath: string, settings: AutopilotStartSettings) =>
@@ -91,6 +103,14 @@ export function world(appData: AppData = memoryAppData()) {
     publish: (_page, state) => published.push(state),
     whenClosed: (page, closed) => closers.set(page.id, closed),
     now: () => clock,
+    later: (ms, run) => {
+      const wake: Wake = { ms, run, cancelled: false }
+      wakes.push(wake)
+      return () => {
+        wake.cancelled = true
+      }
+    },
+    platform,
     log: { error: vi.fn() },
     collectMs: 0
   }
@@ -105,6 +125,7 @@ export function world(appData: AppData = memoryAppData()) {
     pending,
     start,
     published,
+    wakes,
     configure: (config: Partial<AutopilotConfig>) => autopilot.saveConfig(ENV, { ...DEFAULT_AUTOPILOT, ...config }),
     open: (id = 1): Page => {
       const page = fakePage(id)
@@ -127,11 +148,20 @@ export function world(appData: AppData = memoryAppData()) {
       one!.finish({ sessionId: sid(id), worktree: `/wt/f-${number}`, linked: true })
     },
     /** Der Start scheitert nach dem Worktree: Das Ticket steht mit Worktree wieder in „Bereit“. */
-    fail(number: string, reason: 'start-failed' | 'prepare-failed' = 'start-failed', { listed = true } = {}) {
+    fail(
+      number: string,
+      reason: 'start-failed' | 'prepare-failed' = 'start-failed',
+      { listed = true, launched = false } = {}
+    ) {
       const at = pending.findIndex((one) => one.ticket === path(number))
       const [one] = pending.splice(at, 1)
       if (listed) worktrees.push(worktreeOf(number))
-      one!.finish({ reason, worktree: `/wt/f-${number}`, output: `${reason} bei ${number}` })
+      one!.finish({
+        reason,
+        worktree: `/wt/f-${number}`,
+        output: `${reason} bei ${number}`,
+        ...(launched && { launched: true as const })
+      })
     },
     /** Die Session des Tickets ist fertig und wartet: Sie gibt ihren Platz frei (Q8). */
     idle(number: string) {

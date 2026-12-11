@@ -116,6 +116,12 @@ describe('Verlauf der Läufe (always-on-agents/07)', () => {
     w.refresh()
     await settled()
     expect(runsOf(w)[0]).toMatchObject({ result: 'stuck', end: 1_200 })
+    // Der Nutzer antwortet in der freien Session, sie bringt das Ticket doch in die Prüfspalte.
+    w.tick(100)
+    w.board.tickets = w.board.tickets.map((entry) => ({ ...entry, stage: 'verify' }))
+    w.refresh()
+    await settled()
+    expect(runsOf(w)[0]).toMatchObject({ result: 'in-review', end: 1_300 })
   })
 
   it('trägt einen gescheiterten Start mit Ende und Ausgabe ein; die Oberfläche bekommt ihn ohne Ausgabe', async () => {

@@ -60,6 +60,17 @@ describe('Der Worktree eines Tickets für den Start ohne Klick (always-on-agents
     ).toBeUndefined()
   })
 
+  it('wählt bei zwei Worktrees des Tickets wie die Warteschlange: nach Name, nicht den zuletzt gelisteten', async () => {
+    const cli = fakeGitCli({
+      listWorktrees: listing([
+        ['/repo.worktrees/erst', 'minimap/board/12-karte'],
+        ['/repo.worktrees/zweit', 'minimap/board/12-karte-2']
+      ])
+    })
+    const sources = { cli, files: fakeWorktreeFiles('all'), platform: 'posix' as const }
+    expect(await ticketWorktree('/repo', TICKET, sources, memoryWith())).toBe('/repo.worktrees/erst')
+  })
+
   it('fehlt sein Ordner, gilt der Worktree nicht', async () => {
     const cli = fakeGitCli({ listWorktrees: listing([['/repo.worktrees/board-12', 'minimap/board/12-karte']]) })
     const files = fakeWorktreeFiles(['/repo'])

@@ -74,6 +74,11 @@ describe('Abholbar (Q2)', () => {
     expect(result.pickable).toEqual([{ ticket: ticket('01') }])
   })
 
+  it('liest den Typ wie der Start: Groß- und Kleinschreibung zählt nicht', () => {
+    const result = queue({ tickets: [ticket('01', { type: 'Bug' }), ticket('02', { type: 'TASK' })] })
+    expect(numbers(result.pickable)).toEqual(['01', '02'])
+  })
+
   it('ist auch ein bug', () => {
     expect(numbers(queue({ tickets: [ticket('01', { type: 'bug' })] }).pickable)).toEqual(['01'])
   })
@@ -282,6 +287,15 @@ describe('Beansprucht (Q12, Q24)', () => {
     expect(reasons(result)).toEqual(['live'])
   })
 
+  it('erkennt den Worktree wie der Start, auch wenn der Branch das Feature als Slug trägt', () => {
+    const result = queue({
+      features: [feature('Karte')],
+      tickets: [ticket('Karte/01', { stage: 'build' })],
+      worktrees: [ticketWorktree('Karte/01', { owner: { kind: 'ticket', feature: 'karte', number: '1' } })]
+    })
+    expect(result.stuck).toEqual([{ ticket: ticket('Karte/01', { stage: 'build' }), worktree: '/wt/Karte-01' }])
+  })
+
   it('nimmt bei zwei Worktrees desselben Tickets immer denselben (nach Name)', () => {
     const result = queue({
       tickets: [ticket('01')],
@@ -320,6 +334,27 @@ describe('Hängengeblieben (Q13)', () => {
     })
     expect(result.stuck).toEqual([])
     expect(numbers(result.claimed)).toEqual(['01', '02'])
+  })
+
+  it('ist eins, wenn am Ticket und im Worktree nur freie oder beendete Sessions warten (roter Check)', () => {
+    const result = queue({
+      tickets: [ticket('01', { stage: 'build', sessions: ['s1'] })],
+      worktrees: [ticketWorktree('01')],
+      sessions: [
+        session({ id: 's1', status: 'free', location: 'background', worktree: '/wt/f-01' }),
+        session({ id: 's2', status: 'ended', location: 'nowhere', worktree: '/wt/f-01' })
+      ]
+    })
+    expect(numbers(result.stuck)).toEqual(['01'])
+  })
+
+  it('hält in der Auslöserspalte auch eine freie Session im Worktree als lebend zurück: kein Start daneben', () => {
+    const result = queue({
+      tickets: [ticket('01')],
+      worktrees: [ticketWorktree('01')],
+      sessions: [session({ id: 's1', status: 'free', location: 'background', worktree: '/wt/f-01' })]
+    })
+    expect(reasons(result)).toEqual(['live'])
   })
 
   it('ist keins in der Prüfspalte oder geschlossen', () => {

@@ -39,6 +39,11 @@ export const autopilot = {
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',
+    /** Warum „Erneut starten“ nichts startete (`RETRY_REFUSALS` in `shared/autopilot/watch.ts`). */
+    retryRefused: {
+      starting: 'startet schon',
+      working: 'Session arbeitet'
+    },
     open: 'Öffnen',
     bug: 'Bug',
     blockedBy: (blockers: string) => `blockiert durch ${blockers}`
