@@ -109,7 +109,9 @@ const toggleFeature = (id: string, event: Event): void =>
   font-variant-numeric: tabular-nums;
 }
 
+/* Höhen wie im Clickdummy: mit Polster und Rahmen. */
 .pick-list {
+  box-sizing: border-box;
   max-height: 220px;
   overflow-y: auto;
   padding: 4px;

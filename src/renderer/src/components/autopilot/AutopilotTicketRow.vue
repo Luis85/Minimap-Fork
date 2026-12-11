@@ -27,8 +27,9 @@ const t = useMessages()
 </template>
 
 <style scoped>
-/* Kein Hover-Grund: Eine Zeile ist keine Aktion, nur ihr Knopf. */
+/* Kein Hover-Grund: Eine Zeile ist keine Aktion, nur ihr Knopf. 34px mit Polster, wie im Clickdummy. */
 .row {
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;

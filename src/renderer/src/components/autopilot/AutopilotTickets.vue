@@ -172,6 +172,7 @@ const refusalText = (path: string): string | undefined => {
 <style scoped>
 /* Ausgabe eines gescheiterten Schritts: `.output-block` (styles/components.css), wie im Aufbau (StartSteps.vue). */
 .output {
+  box-sizing: border-box;
   margin: 0 8px 6px;
   max-height: 160px;
   background: var(--base);
