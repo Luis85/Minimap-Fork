@@ -52,7 +52,8 @@ const iso = (at: number): string => new Date(at).toISOString()
       </h2>
       <ul class="ticket-list">
         <AutopilotTicketRow v-for="row in sections.stuck" :key="row.label.path" :label="row.label" stacked>
-          <span :class="resultTone(row.result)"
+          <span class="status" :class="resultTone(row.result)"
+            ><span class="status-dot" aria-hidden="true"></span
             ><span class="status-word">{{ t.status.autopilotRun[row.result] }}</span></span
           >
           <time v-if="row.at !== undefined" :datetime="iso(row.at)" :title="formatTime(row.at)">{{
@@ -94,9 +95,11 @@ const iso = (at: number): string => new Date(at).toISOString()
       </h2>
       <ul v-if="sections.working.length" class="ticket-list">
         <AutopilotTicketRow v-for="row in sections.working" :key="row.label.path" :label="row.label">
-          <span v-if="row.status === 'starting'" class="status-word">{{ t.autopilot.tickets.starting }}</span>
-          <span v-else :class="`status-${row.status}`"
-            ><span class="status-word">{{ t.status.session[row.status] }}</span></span
+          <span class="status" :class="row.status === 'starting' ? undefined : `status-${row.status}`"
+            ><span class="status-dot" aria-hidden="true"></span
+            ><span class="status-word">{{
+              row.status === 'starting' ? t.autopilot.tickets.starting : t.status.session[row.status]
+            }}</span></span
           >
           <time v-if="row.since !== undefined" :datetime="iso(row.since)" :title="formatTime(row.since)">{{
             formatWhen(row.since)
@@ -138,7 +141,8 @@ const iso = (at: number): string => new Date(at).toISOString()
       <h2 id="autopilot-recent">{{ t.autopilot.tickets.recent }}</h2>
       <ul v-if="sections.recent.length" class="ticket-list">
         <AutopilotTicketRow v-for="row in sections.recent" :key="`${row.label.path}-${row.start}`" :label="row.label">
-          <span :class="resultTone(row.result)"
+          <span class="status" :class="resultTone(row.result)"
+            ><span v-if="resultTone(row.result)" class="status-dot" aria-hidden="true"></span
             ><span :class="{ 'status-word': resultTone(row.result) }">{{
               t.status.autopilotRun[row.result]
             }}</span></span
