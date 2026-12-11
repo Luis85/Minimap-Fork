@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { entryPath } from '@src/shared/brands'
 import type { Language } from '@src/shared/i18n'
 import { adoptsConfigPrompts, builtinTemplateIds, builtinTemplates } from '@src/shared/workflow/builtin-templates'
 import { defaultConfig } from '@src/shared/workflow/config'
@@ -259,7 +260,7 @@ describe('Vorlagen des Autopiloten', () => {
   const filled = (language: Language, id: string, type: string): string =>
     fillPrompt(
       byId(builtinTemplates(language, config), id).prompt,
-      { kind: 'ticket', ticket: ticket(type), feature: { path: '.scratch/a', hasSpec: true } },
+      { kind: 'ticket', ticket: ticket(type), feature: { path: entryPath('.scratch/a'), hasSpec: true } },
       config,
       language
     )

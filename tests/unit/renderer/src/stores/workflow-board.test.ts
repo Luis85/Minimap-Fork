@@ -143,25 +143,28 @@ describe('Start an der Karte', () => {
 
 describe('Vorgaben neben Datei-Vorlagen (always-on-agents/05)', () => {
   it('eine Datei nur für auto-ticket lässt den übernommenen Prompt von „Ticket bearbeiten“ stehen', () => {
-    workflow.templateLists = {
+    useWorkflowTemplatesStore().templateLists = {
       repo: [file('implement-ticket', { entries: ['auto-ticket'], defaults: ['auto-ticket'], prompt: 'X {{file}}' })],
       local: [],
       invalid: []
     }
-    expect(workflow.defaultTemplate('ticket')).toMatchObject({ id: 'ticket-bearbeiten', prompt: 'Bearbeite {{file}}' })
-    expect(workflow.defaultTemplate('new-feature')?.prompt).toBe('Feature {{name}} {{ticket}}')
-    expect(workflow.defaultTemplate('auto-ticket')?.id).toBe('implement-ticket')
-    expect(workflow.defaultTemplate('auto-bug-ticket')?.id).toBe('bug-automatisch-beheben')
+    expect(useWorkflowTemplatesStore().defaultTemplate('ticket')).toMatchObject({
+      id: 'ticket-bearbeiten',
+      prompt: 'Bearbeite {{file}}'
+    })
+    expect(useWorkflowTemplatesStore().defaultTemplate('new-feature')?.prompt).toBe('Feature {{name}} {{ticket}}')
+    expect(useWorkflowTemplatesStore().defaultTemplate('auto-ticket')?.id).toBe('implement-ticket')
+    expect(useWorkflowTemplatesStore().defaultTemplate('auto-bug-ticket')?.id).toBe('bug-automatisch-beheben')
   })
 
   it('bietet eine Datei einen Einstieg der Übernahme an, gelten die Vorgaben der Sprache', () => {
-    workflow.templateLists = {
+    useWorkflowTemplatesStore().templateLists = {
       repo: [file('eigene', { entries: ['ticket'], prompt: 'E' })],
       local: [],
       invalid: []
     }
-    expect(workflow.defaultTemplate('new-feature')?.id).toBe('feature-klaeren')
-    expect(workflow.defaultTemplate('new-feature')?.prompt).not.toBe('Feature {{name}} {{ticket}}')
+    expect(useWorkflowTemplatesStore().defaultTemplate('new-feature')?.id).toBe('feature-klaeren')
+    expect(useWorkflowTemplatesStore().defaultTemplate('new-feature')?.prompt).not.toBe('Feature {{name}} {{ticket}}')
   })
 })
 
