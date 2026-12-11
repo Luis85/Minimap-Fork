@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Der Wächter
 
 **What to build:** Ein Wächter je Ordner im Hauptprozess beobachtet `.scratch/`, Worktrees und Sessions und startet abholbare Tickets nach den Regeln von 02 mit dem Start aus 03, bis die Gleichzeitigkeit erreicht ist.
@@ -23,3 +27,5 @@ Plan: [spec.md](../spec.md), Q4, Q8, Q10, Q13, Q14, Q20, Q27, Q28, Q36.
 - [ ] Unit-Tests für Gleichzeitigkeit, Anhalten und Wiederaufnahme nach Neustart; e2e mit dem Ersatzteil von `claude`.
 
 ## Comments
+
+**2026-12-11:** gebaut in Welle 2 auf `feature/always-on-agents` (Commits `2d58fc3f`, `af712042`, `562a7789`, `a0266fac`), Prüfung am Ende.
