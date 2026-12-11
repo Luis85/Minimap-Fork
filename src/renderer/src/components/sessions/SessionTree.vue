@@ -240,6 +240,7 @@ function sessionLabel(session: Session, title: string): string {
     waitingWord(session),
     count ? words.subagents(count) : '',
     placed,
+    session.automatic ? t.value.status.originAutomatic : '',
     busy
   ]
     .filter(Boolean)

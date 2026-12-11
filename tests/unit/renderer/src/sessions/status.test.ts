@@ -11,7 +11,7 @@ import {
   waitingWord
 } from '@src/renderer/src/sessions/status'
 
-type Where = Pick<Session, 'origin' | 'location'>
+type Where = Pick<Session, 'origin' | 'location' | 'automatic'>
 
 describe('Herkunft aus dem entrypoint', () => {
   it.each([
@@ -43,7 +43,20 @@ describe('Angabe der Herkunft in Kachel, Kopfzeile, Auswahl und Umschalter', () 
     ['App im Hintergrund (bg)', { origin: 'app', location: 'background' }, 'App · Hintergrund', 'app'],
     ['unbekannt', {}, '–', undefined],
     ['unbekannt, beendet', { location: 'nowhere' }, '–', undefined],
-    ['unbekannt im Hintergrund', { location: 'background' }, 'Hintergrund', 'layers']
+    ['unbekannt im Hintergrund', { location: 'background' }, 'Hintergrund', 'layers'],
+    [
+      'vom Autopilot gestartet, im Hintergrund',
+      { origin: 'cli', location: 'background', automatic: true },
+      'CLI · Hintergrund · automatisch',
+      'terminal'
+    ],
+    [
+      'vom Autopilot gestartet, beendet',
+      { origin: 'cli', location: 'nowhere', automatic: true },
+      'CLI · automatisch',
+      'terminal'
+    ],
+    ['vom Autopilot gestartet, Herkunft unbekannt', { automatic: true }, 'automatisch', undefined]
   ]
 
   it.each(cases)('%s', (_name, session, word, icon) => {
@@ -78,6 +91,7 @@ describe('Herkunft auf Englisch', () => {
   it('nennt Wort und Tooltip in der Sprache der App', () => {
     setLanguage('en')
     expect(originWord({ origin: 'cli', location: 'background' })).toBe('CLI · Background')
+    expect(originWord({ origin: 'cli', location: 'background', automatic: true })).toBe('CLI · Background · automatic')
     expect(originTitle({ origin: 'vscode' })).toBe('Origin: started in the VS Code extension.')
     expect(originTitle({ origin: 'app', location: 'background' })).toBe(
       'Origin: started in the Claude desktop app. Running in the background.'
