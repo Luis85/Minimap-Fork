@@ -1,0 +1,373 @@
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { basename, join } from 'node:path'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startTicketUnattended, type UnattendedStartDependencies } from '@src/main/autopilot/start-ticket'
+import type { ClaudeProcess } from '@src/main/ports/claude-cli'
+import { createSerially } from '@src/main/workflow/board'
+import { createWorkflowReader } from '@src/main/workflow/read'
+import type { AutopilotStartSettings } from '@src/shared/autopilot/unattended-start'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import type { PrepareResult } from '@src/shared/git/worktree-preparation'
+import { defaultConfig } from '@src/shared/workflow/config'
+import type { SessionTemplate, TemplateLists } from '@src/shared/workflow/templates'
+import { fakePage, type FakePage } from '@tests/fakes/page'
+import { sid } from '@tests/fakes/session-id'
+import { dependencies, noWorktrees, pageId, releaseNewSessionsOf } from '../sessions/new-session-fakes'
+
+const config = defaultConfig(
+  { inbox: 'Eingang', clarify: 'Klären', ready: 'Bereit', build: 'Bauen', verify: 'Nachprüfen', closed: 'Geschlossen' },
+  'P',
+  'F',
+  'B'
+)
+const TICKET = '.scratch/board/issues/12-karte.md'
+const ticketText = (type = 'task'): string =>
+  `# 12: Karte\n\n**Status:** ready-for-agent\n\n**Type:** ${type}\n\n## Abnahmekriterien\n\n- [ ] a\n\n## Comments\n`
+
+/** `claude --bg` gelingt mit der kurzen ID e122b841; `claude agents` nennt dazu die volle. */
+const started = async () => ({ stdout: 'backgrounded · e122b841', stderr: '', exitCode: 0 })
+const lookup = async (attachId: string) => (attachId === 'e122b841' ? sid('volle-id') : undefined)
+
+let temp: string
+let counter = 0
+let environment: AbsolutePath
+let worktree: string
+let owner: FakePage
+
+beforeAll(async () => {
+  temp = await realpath(await mkdtemp(join(tmpdir(), 'minimap-autopilot-')))
+})
+afterAll(() => rm(temp, { recursive: true, force: true }))
+
+async function put(base: string, path: string, text: string): Promise<void> {
+  await mkdir(join(base, path, '..'), { recursive: true })
+  await writeFile(join(base, path), text)
+}
+
+const read = (base: string, path = TICKET): Promise<string> => readFile(join(base, path), 'utf8')
+
+beforeEach(async () => {
+  counter++
+  environment = absolutePath(join(temp, `app-${counter}`))
+  worktree = join(temp, `app-${counter}.worktrees`, 'board-12')
+  await put(environment, '.scratch/board/spec.md', '# Board\n')
+  await put(environment, TICKET, ticketText())
+  owner = fakePage(pageId())
+})
+
+afterEach(() => releaseNewSessionsOf(owner))
+
+/**
+ * Die Teile des Starts: `claude` mit `runClaude`, Git als Ersatz. `create`
+ * legt den Ordner des Worktrees an und kopiert das Ticket hinein, wie
+ * `copyTicket` bei einer nicht committeten Datei; `prepare` gelingt ab Werk.
+ */
+function startDependencies(
+  runClaude: ClaudeProcess['runClaude'],
+  more: {
+    existing?: string
+    prepare?: UnattendedStartDependencies['worktrees']['prepare']
+    copyTicket?: boolean
+    templates?: Partial<TemplateLists>
+    autoModeHidden?: boolean
+    owner?: FakePage | undefined
+    unavailable?: boolean
+  } = {}
+) {
+  const roots: string[] = more.existing ? [more.existing] : []
+  const create = vi.fn(async () => {
+    await mkdir(worktree, { recursive: true })
+    if (more.copyTicket !== false) await put(worktree, TICKET, await read(environment))
+    roots.push(worktree)
+    return { path: worktree, branch: 'minimap/board/12-karte', base: 'main' }
+  })
+  const form = vi.fn(async () =>
+    more.unavailable
+      ? { unavailable: 'no-git' as const, bases: [], dirty: false, short: '7f3a' }
+      : {
+          base: 'main',
+          bases: ['main'],
+          dirty: false,
+          short: '7f3a',
+          names: { name: 'board-12', branch: 'minimap/board/12-karte', path: worktree }
+        }
+  )
+  const prepare = vi.fn(more.prepare ?? (async (): Promise<PrepareResult> => ({ ok: true })))
+  const autoModeHidden = vi.fn(async () => more.autoModeHidden ?? false)
+  const deps: UnattendedStartDependencies = {
+    ...dependencies(runClaude, lookup),
+    worktrees: {
+      ...noWorktrees(),
+      rootsOf: () => roots,
+      create,
+      prepare,
+      agentWorktreeOf: async (_environment, path) => ({
+        name: basename(path),
+        branch: 'minimap/board/12-karte',
+        base: 'main'
+      }),
+      form,
+      ticketWorktree: vi.fn(async () => more.existing)
+    },
+    workflowConfigOf: async () => config,
+    templatesOf: async () => ({ repo: [], local: [], invalid: [], ...more.templates }),
+    board: { readWorkflow: createWorkflowReader(), serially: createSerially() },
+    language: () => 'de',
+    ownerOf: () => ('owner' in more ? more.owner : owner),
+    autoModeHidden
+  }
+  return { deps, create, form, prepare, autoModeHidden }
+}
+
+/** Die Argumente des einen Aufrufs von `claude --bg` und sein Ordner. */
+function launchOf(runClaude: ReturnType<typeof vi.fn<ClaudeProcess['runClaude']>>) {
+  const [args, options] = runClaude.mock.calls.find(([args]) => args[0] === '--bg')!
+  return { args, prompt: args.at(-1) ?? '', cwd: options?.cwd, env: options?.env }
+}
+
+describe('Start ohne Klick (always-on-agents/03)', () => {
+  it('legt zuerst den Worktree an (Basis HEAD), bereitet ihn vor und startet claude --bg darin mit Vorlage, Modell, Effort und Modus', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps, create, form, prepare } = startDependencies(runClaude)
+    const settings: AutopilotStartSettings = { model: 'opus', effort: 'high' }
+
+    const result = await startTicketUnattended(deps, environment, TICKET, settings)
+
+    expect(result).toEqual({ sessionId: 'volle-id', worktree, linked: true })
+    expect(form).toHaveBeenCalledWith(environment, { ticket: TICKET, feature: 'board' })
+    expect(create).toHaveBeenCalledExactlyOnceWith(environment, {
+      kind: 'new',
+      base: 'main',
+      ticket: TICKET,
+      feature: 'board',
+      short: '7f3a'
+    })
+    expect(prepare).toHaveBeenCalledOnce()
+    expect(prepare.mock.calls[0]![1]).toBe(worktree)
+    const launch = launchOf(runClaude)
+    expect(launch.args).toEqual(
+      expect.arrayContaining(['--bg', '--model=opus', '--effort=high', '--permission-mode=auto', '--name=#12 Karte'])
+    )
+    expect(launch.cwd).toBe(worktree)
+    expect(launch.env).toMatchObject({
+      MINIMAP_WORKTREE: 'board-12',
+      MINIMAP_WORKTREE_BRANCH: 'minimap/board/12-karte'
+    })
+    // Die eingebaute Vorlage „Automatisch umsetzen“, gefüllt wie ein Start am Ticket, mit dem Absatz für den Agenten.
+    expect(launch.prompt).toContain(`Setze ${TICKET} test-first um.`)
+    expect(launch.prompt).toContain('Du arbeitest im Worktree board-12 (Branch minimap/board/12-karte, Basis main).')
+    expect(launch.prompt).not.toContain('{{')
+  })
+
+  it('schreibt stage (Zielspalte) und sessions: in die Kopie im Worktree, der Hauptordner bleibt Byte für Byte', async () => {
+    const before = await read(environment)
+    const { deps } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started))
+
+    await startTicketUnattended(deps, environment, TICKET)
+
+    const copy = await read(worktree)
+    expect(copy).toMatch(/^stage: build$/m)
+    expect(copy).toContain('volle-id')
+    expect(await read(environment)).toBe(before)
+  })
+
+  it('hat das Ticket schon einen Worktree, startet die Session darin, ohne neuen und ohne Vorbereitung (Q24)', async () => {
+    const existing = join(temp, `app-${counter}.worktrees`, 'board-12-alt')
+    await put(existing, TICKET, ticketText())
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps, create, form, prepare } = startDependencies(runClaude, { existing })
+
+    const result = await startTicketUnattended(deps, environment, TICKET)
+
+    expect(result).toEqual({ sessionId: 'volle-id', worktree: existing, linked: true })
+    expect(form).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+    expect(prepare).not.toHaveBeenCalled()
+    expect(launchOf(runClaude).cwd).toBe(existing)
+    expect(await read(existing)).toMatch(/^stage: build$/m)
+  })
+
+  it('liest das Ticket aus der Kopie im vorhandenen Worktree', async () => {
+    const existing = join(temp, `app-${counter}.worktrees`, 'board-12-alt')
+    // Im Worktree ist es ein Bug geworden: Es gilt die Vorlage für Bugs.
+    await put(existing, TICKET, ticketText('bug'))
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude, { existing })
+
+    await startTicketUnattended(deps, environment, TICKET)
+
+    expect(launchOf(runClaude).prompt).toContain(`Behebe den Bug in ${TICKET}.`)
+  })
+
+  it('blendet die Claude-Konfiguration auto aus, startet er mit „Änderungen annehmen“', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps, autoModeHidden } = startDependencies(runClaude, { autoModeHidden: true })
+
+    await startTicketUnattended(deps, environment, TICKET)
+
+    expect(autoModeHidden).toHaveBeenCalledWith(worktree)
+    expect(launchOf(runClaude).args).toContain('--permission-mode=acceptEdits')
+  })
+
+  it('„Alles erlauben“ setzt er nie, auch nicht aus ungültigen Einstellungen', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude)
+    const settings = { permissionMode: 'bypassPermissions' } as unknown as AutopilotStartSettings
+
+    await startTicketUnattended(deps, environment, TICKET, settings)
+
+    expect(launchOf(runClaude).args).toContain('--permission-mode=auto')
+    expect(launchOf(runClaude).args).not.toContain('--permission-mode=bypassPermissions')
+  })
+
+  it('nimmt die in den Einstellungen gewählte Vorlage des Einstiegs', async () => {
+    await put(environment, TICKET, ticketText('bug'))
+    const chosen: SessionTemplate = {
+      id: 'eigener-bug',
+      origin: 'repo',
+      name: 'Eigener Bug',
+      description: '',
+      prompt: 'Eigene Vorlage für {{datei}}',
+      entries: ['auto-bug-ticket'],
+      defaults: []
+    }
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude, { templates: { repo: [chosen] } })
+
+    await startTicketUnattended(deps, environment, TICKET, { templates: { 'auto-bug-ticket': 'eigener-bug' } })
+
+    expect(launchOf(runClaude).prompt).toContain(`Eigene Vorlage für ${TICKET}`)
+  })
+})
+
+describe('Scheitert ein Schritt, bleibt der Worktree, und es startet keine Session (Q14, Q33)', () => {
+  it('Vorbereitung gescheitert: Grund und die Ausgabe des Befehls, das Ticket bleibt unverändert', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude, {
+      prepare: async (_environment, _path, _worktree, report) => {
+        report.output('> npm ci\n')
+        report.output('npm ERR! kaputt\n')
+        return { ok: false, step: 'setup', command: 'npm ci', exitCode: 1 }
+      }
+    })
+
+    const result = await startTicketUnattended(deps, environment, TICKET)
+
+    expect(result).toEqual({ reason: 'prepare-failed', worktree, output: '> npm ci\nnpm ERR! kaputt' })
+    expect(runClaude).not.toHaveBeenCalled()
+    expect(await read(worktree)).toBe(ticketText())
+    expect(await read(environment)).toBe(ticketText())
+  })
+
+  it('Befehle der Vorbereitung noch nicht zugelassen (Q34): Vorbereitung gescheitert, die Befehle in der Ausgabe', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude, {
+      prepare: async () => ({ ok: false, step: 'setup', approval: ['npm ci', 'npm run build'] })
+    })
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
+      reason: 'prepare-failed',
+      worktree,
+      output: 'npm ci\nnpm run build'
+    })
+    expect(runClaude).not.toHaveBeenCalled()
+  })
+
+  it('Start gescheitert: Grund und die Ausgabe von claude, das Ticket bleibt unverändert', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(async () => ({
+      stdout: '',
+      stderr: 'Error: model not available',
+      exitCode: 2
+    }))
+    const { deps } = startDependencies(runClaude)
+
+    const result = await startTicketUnattended(deps, environment, TICKET)
+
+    expect(result).toMatchObject({ reason: 'start-failed', worktree })
+    expect('output' in result && result.output).toContain('Error: model not available')
+    expect(result).not.toHaveProperty('launched')
+    expect(await read(worktree)).toBe(ticketText())
+  })
+
+  it('lief claude --bg, findet die App die Session aber nicht: Start gescheitert mit launched', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(async () => ({
+      stdout: 'backgrounded · unbekannt1',
+      stderr: '',
+      exitCode: 0
+    }))
+    const { deps } = startDependencies(runClaude)
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toMatchObject({
+      reason: 'start-failed',
+      worktree,
+      launched: true
+    })
+  })
+
+  it('Anlegen gescheitert: Grund von Git, kein Worktree', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude)
+    deps.worktrees.create = vi.fn(async () => ({ reason: 'exit' as const }))
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
+      reason: 'worktree-failed',
+      worktreeReason: 'exit'
+    })
+    expect(runClaude).not.toHaveBeenCalled()
+  })
+
+  it('Git taugt hier nicht: kein Worktree, kein Start', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps, create } = startDependencies(runClaude, { unavailable: true })
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({ reason: 'worktree-unavailable' })
+    expect(create).not.toHaveBeenCalled()
+  })
+})
+
+describe('Was vor dem Worktree feststehen muss', () => {
+  it.each([
+    ['ein Wayfinding-Ticket', 'research', 'wrong-type'],
+    ['ein Review', 'review', 'wrong-type']
+  ])('%s startet nicht', async (_name, type, reason) => {
+    await put(environment, TICKET, ticketText(type))
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps, create } = startDependencies(runClaude)
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({ reason })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('ein fehlendes Ticket oder ein Pfad außerhalb des Boards: ticket-unreadable', async () => {
+    const { deps, create } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started))
+
+    expect(await startTicketUnattended(deps, environment, '.scratch/board/issues/99-fehlt.md')).toEqual({
+      reason: 'ticket-unreadable'
+    })
+    expect(await startTicketUnattended(deps, environment, '../draussen/issues/01-x.md')).toEqual({
+      reason: 'ticket-unreadable'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('ohne offenes Fenster der Umgebung: no-window, kein Worktree', async () => {
+    const { deps, create } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started), { owner: undefined })
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({ reason: 'no-window' })
+    expect(create).not.toHaveBeenCalled()
+  })
+})
+
+describe('Fehlt das Ticket im Worktree', () => {
+  it('läuft die Session, linked ist false, und der Hauptordner bleibt unverändert', async () => {
+    const { deps } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started), { copyTicket: false })
+
+    expect(await startTicketUnattended(deps, environment, TICKET)).toEqual({
+      sessionId: 'volle-id',
+      worktree,
+      linked: false
+    })
+    expect(await read(environment)).toBe(ticketText())
+  })
+})
