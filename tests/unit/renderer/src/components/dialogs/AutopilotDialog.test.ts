@@ -4,7 +4,7 @@ import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/c
 import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { contract } from '@src/shared/contract'
 import { defaultConfig } from '@src/shared/workflow/config'
-import AutopilotDialog from '@src/renderer/src/components/autopilot/AutopilotDialog.vue'
+import AutopilotDialog from '@src/renderer/src/components/dialogs/AutopilotDialog.vue'
 import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'

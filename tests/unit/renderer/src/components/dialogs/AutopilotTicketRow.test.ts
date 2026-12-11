@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TicketLabel } from '@src/renderer/src/autopilot/autopilot-view'
-import AutopilotTicketRow from '@src/renderer/src/components/autopilot/AutopilotTicketRow.vue'
+import AutopilotTicketRow from '@src/renderer/src/components/dialogs/AutopilotTicketRow.vue'
 import { mountWithApp } from '@tests/unit/mount'
 
 const label = (fields: Partial<TicketLabel> = {}): TicketLabel => ({

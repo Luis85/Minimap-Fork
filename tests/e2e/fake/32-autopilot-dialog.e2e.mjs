@@ -3,7 +3,7 @@
 // „Bereit“, und es steht im Reiter „Tickets“ unter „In Arbeit“. „Ausschalten“ speichert den Schalter, der Knopf
 // sagt danach „Autopilot aus“. Aufbau wie 31-autopilot-waechter.e2e.mjs (aufgezeichnete Antworten von git, das
 // Ersatzteil von claude startet einen Auftrag mit „Autopilot-Ersatz“ sofort). Zustandswort, Abschnitte und
-// Entwurf prüfen die Unit-Tests unter tests/unit/renderer/src/autopilot/ und components/autopilot/.
+// Entwurf prüfen die Unit-Tests unter tests/unit/renderer/src/autopilot/ und components/dialogs/.
 import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'

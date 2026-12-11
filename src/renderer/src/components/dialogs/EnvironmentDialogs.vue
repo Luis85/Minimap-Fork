@@ -36,7 +36,7 @@ const FileSearch = defineAsyncComponent(() => import('../search/FileSearch.vue')
 const WorktreeCleanUpDialog = defineAsyncComponent(() => import('./WorktreeCleanUpDialog.vue'))
 const WorktreeRemoveEntriesDialog = defineAsyncComponent(() => import('./WorktreeRemoveEntriesDialog.vue'))
 // Der Dialog „Autopilot“ (always-on-agents/08): erst beim ersten Öffnen.
-const AutopilotDialog = defineAsyncComponent(() => import('../autopilot/AutopilotDialog.vue'))
+const AutopilotDialog = defineAsyncComponent(() => import('./AutopilotDialog.vue'))
 
 const emit = defineEmits<{ openFound: [path: string] }>()
 

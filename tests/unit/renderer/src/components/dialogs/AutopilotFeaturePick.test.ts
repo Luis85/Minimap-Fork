@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AutopilotScope } from '@src/shared/autopilot/config'
-import AutopilotFeaturePick from '@src/renderer/src/components/autopilot/AutopilotFeaturePick.vue'
+import AutopilotFeaturePick from '@src/renderer/src/components/dialogs/AutopilotFeaturePick.vue'
 import { feature } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
 
