@@ -428,6 +428,11 @@ export function createSessions({
     return { revision: counted, windows, start: home }
   }
 
+  /** Meldet `onListed` jede Umgebung, deren Fenster eben ihren Stand bekamen. */
+  function announceListed(state: ListState): void {
+    for (const { path } of state.windows) for (const listener of listedListeners) listener(path)
+  }
+
   /** Schickt jedem Fenster seinen Stand. */
   function sendListState(state: ListState | undefined): void {
     if (!state) return
@@ -445,7 +450,7 @@ export function createSessions({
     const before = pushedCwds
     pushedCwds = cwds
     for (const [path, now] of cwds) if (!sameList(before.get(path), now)) sessionCwdsChanged(path)
-    for (const { path } of state.windows) for (const listener of listedListeners) listener(path)
+    announceListed(state)
     const { start } = state
     if (start && !start.page.isDestroyed()) publish(start.page, contract.overviewsChanged, start.overviews)
   }

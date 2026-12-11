@@ -167,23 +167,37 @@ export interface RunObservation {
   now: number
 }
 
+type ObservedSession = RunObservation['sessions'][number]
+type FindSession = (id: string) => ObservedSession | undefined
+type RunChange = Pick<AutopilotRun, 'result' | 'end'>
+
 /** Das neue Ergebnis eines offenen Laufs, `undefined` ohne Änderung. */
 function outcome(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number],
   { workflow, pending, stuck, now }: RunObservation,
-  find: (id: string) => RunObservation['sessions'][number] | undefined
-): Pick<AutopilotRun, 'result' | 'end'> | undefined {
+  find: FindSession
+): RunChange | undefined {
   if (reviewed(ticket, workflow)) return { result: 'in-review', end: now }
   if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
-  const session = find(run.sessionId)
-  if (session && session.status === undefined) return undefined
-  if (session?.status === 'running' || session?.status === 'needs-you') return { result: session.status }
+  return sessionOutcome(find(run.sessionId), stuck.includes(run.ticket), now)
+}
+
+/**
+ * Das Ergebnis eines offenen Laufs nach dem Status seiner Session (`undefined`:
+ * nicht gelistet); `queueStuck`: Die Warteschlange sieht das Ticket als hängengeblieben.
+ */
+function sessionOutcome(session: ObservedSession | undefined, queueStuck: boolean, now: number): RunChange | undefined {
+  const stuck: RunChange = { result: 'stuck', end: now }
+  if (!session) return stuck
+  const { status } = session
+  if (status === undefined) return undefined
+  if (status === 'running' || status === 'needs-you') return { result: status }
   // Frei: hängengeblieben nur, wenn die Warteschlange das Ticket so sieht (Q13); sonst hält es etwa eine
   // andere Session, oder es steht wieder in der Auslöserspalte. Ein roter Check (Q7) ist am Ticket nicht
   // sicher zu erkennen (die Ausgabe steht als freier Text unter „Comments“): hängengeblieben.
-  if (session?.status === 'free' && !stuck.includes(run.ticket)) return undefined
-  return { result: 'stuck', end: now }
+  if (status === 'free' && !queueStuck) return undefined
+  return stuck
 }
 
 /**
@@ -207,8 +221,8 @@ function lateReview(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number],
   { workflow, now }: RunObservation,
-  find: (id: string) => RunObservation['sessions'][number] | undefined
-): Pick<AutopilotRun, 'result' | 'end'> | undefined {
+  find: FindSession
+): RunChange | undefined {
   if (run.result !== 'stuck' || run.sessionId === undefined) return undefined
   const session = find(run.sessionId)
   if (!session || session.status === 'ended') return undefined
@@ -230,22 +244,26 @@ export function observedRuns(runs: readonly AutopilotRun[], observation: RunObse
   const tickets = new Map(observation.tickets.map((ticket) => [String(ticket.path), ticket]))
   const find = sessionLookup(observation.sessions)
   const latest = new Map(runs.map((run) => [run.ticket, run]))
-  let changed = false
   const next = runs.map((run) => {
     const ticket = tickets.get(run.ticket)
     if (!ticket) return run
-    if (!isOpen(run)) {
-      const late = latest.get(run.ticket) === run ? lateReview(run, ticket, observation, find) : undefined
-      if (!late) return run
-      changed = true
-      return { ...run, ...late }
-    }
-    const titled = run.title === undefined ? { title: ticket.title } : {}
-    const result = run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, find)
-    const same = !result || (result.result === run.result && result.end === run.end)
-    if (same && run.title !== undefined) return run
-    changed = true
-    return { ...run, ...titled, ...result }
+    if (isOpen(run)) return observedOpen(run, ticket, observation, find)
+    const late = latest.get(run.ticket) === run ? lateReview(run, ticket, observation, find) : undefined
+    return late ? { ...run, ...late } : run
   })
-  return changed ? next : runs
+  return next.some((run, index) => run !== runs[index]) ? next : runs
+}
+
+/** Ein offener Lauf nach der Lesung, mit Titel; ohne Änderung derselbe Lauf. */
+function observedOpen(
+  run: AutopilotRun,
+  ticket: RunObservation['tickets'][number],
+  observation: RunObservation,
+  find: FindSession
+): AutopilotRun {
+  const result = run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, find)
+  const same = !result || (result.result === run.result && result.end === run.end)
+  if (same && run.title !== undefined) return run
+  const titled = run.title === undefined ? { title: ticket.title } : {}
+  return { ...run, ...titled, ...result }
 }

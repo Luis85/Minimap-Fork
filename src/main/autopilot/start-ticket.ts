@@ -134,11 +134,9 @@ async function planStart(
   const config = await deps.workflowConfigOf(environmentPath)
   const entry = ticketTarget(config.root, ticketPath)
   if (!entry) return early('ticket-unreadable')
-  // Hat das Ticket schon einen Worktree, gilt seine Fassung dort (worktree-management/12); fehlt sie dort, die des Hauptordners.
-  const there = existing === undefined ? undefined : await ticketAt(deps.files, gitFolder(existing), entry)
-  const base = there ? gitFolder(existing!) : environmentPath
-  const ticket = there ?? (await ticketAt(deps.files, environmentPath, entry))
-  if (!ticket) return early('ticket-unreadable')
+  const found = await startingTicket(deps.files, environmentPath, existing, entry)
+  if (!found) return early('ticket-unreadable')
+  const { ticket, base } = found
   const language = deps.language()
   const template = await templateOf(deps, environmentPath, { config, ticket, language }, settings)
   if (typeof template === 'string') return early(template)
@@ -148,16 +146,39 @@ async function planStart(
   const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
   const filled = fillPrompt(template.prompt, { kind: 'ticket', ticket, feature }, config, language)
   const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
-  const { model, effort } = settings
   return {
     entry,
     needed: spec === undefined ? [entry] : [entry, spec],
     ticket,
     config,
     owner,
-    input: { folder: '', name: sessionName(ticket), prompt, ...(model && { model }), ...(effort && { effort }) },
+    input: startInput(ticket, prompt, settings),
     stage: sessionMove(ticket, config, templateTarget(template, config))
   }
+}
+
+/**
+ * Das Ticket und der Ordner, aus dem es gilt: Hat das Ticket schon einen
+ * Worktree, seine Fassung dort (worktree-management/12); fehlt sie dort, die
+ * des Hauptordners. `undefined`, wenn keine lesbar ist.
+ */
+async function startingTicket(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  existing: string | undefined,
+  entry: EntryPath
+): Promise<{ ticket: Ticket; base: AbsolutePath } | undefined> {
+  if (existing !== undefined) {
+    const there = await ticketAt(files, gitFolder(existing), entry)
+    if (there) return { ticket: there, base: gitFolder(existing) }
+  }
+  const ticket = await ticketAt(files, environmentPath, entry)
+  return ticket && { ticket, base: environmentPath }
+}
+
+/** Der Auftrag für den Start, mit Modell und Aufwand aus den Einstellungen, wenn gesetzt. */
+function startInput(ticket: Ticket, prompt: string, { model, effort }: AutopilotStartSettings): StartPlan['input'] {
+  return { folder: '', name: sessionName(ticket), prompt, ...(model && { model }), ...(effort && { effort }) }
 }
 
 /**
