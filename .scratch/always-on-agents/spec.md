@@ -9,7 +9,7 @@ sessions: ["16324a46-af2a-4c46-b983-c3e915c37a7f"]
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q56. Im Oberflächentext heißt das Ganze **Autopilot**.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q58. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -91,6 +91,8 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Reservierung** (Q54): Eine automatische Session wird wie jeder Start für ein Fenster des Ordners reserviert.
 - **„Erneut starten“ neben einer Session** (Q55): lehnt nur neben einer Session ab, die *läuft* oder *braucht dich*; neben einer freien Session und bei unbekanntem Status startet es.
 - **Ort des Dialogs** (Q56): Der Dialog „Autopilot“ liegt nach `docs/architecture.md` unter `components/dialogs/`, weil ihn `stores/dialogs.ts` öffnet; der Knopf bleibt bei seinem Bereich.
+- **Gescheiterter Start außerhalb der Auswahl** (Q57, präzisiert Q51): Ein gescheiterter Start bleibt gemerkt und steht unter „Hängengeblieben“ mit Grund und „Erneut starten“, auch wenn sein Feature nicht ausgewählt ist; nach erneuter Auswahl startet er nicht still neu.
+- **Eine Blocker-Regel überall** (Q58, erweitert Q50): Auch Board-Karten und der Dialog „Session starten“ zählen einen Blocker erst als erledigt, wenn er im Hauptordner `resolved` ist.
 
 ## Dialog „Autopilot“
 
