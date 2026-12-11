@@ -85,6 +85,8 @@ Stand: Grilling vom 2026-12-09/10, Entscheidungen Q1–Q25. Grundlage der Entsch
 - `integrationen/06` („Sessions und ihre Git Worktrees“) ist jetzt Ticket 01 dieses Bereichs, mit einem Verweis in `integrationen` (Q6).
 - Begriff im Glossar (**Worktree**, **Hauptordner**), Entscheidung zu `git` in [ADR 0016](../../docs/adr/0016-git-nur-fuer-worktrees.md).
 
+- **Nachtrag 2026-12-11** (aus `always-on-agents` Q58/Q59): Ein Blocker gilt überall erst als erledigt, wenn er im Hauptordner `resolved` ist; auch Schließen und Board-Karten zählen die Fassung aus seinem Worktree nicht mehr. Das ersetzt das Verhalten aus Ticket 12.
+
 ## Später
 
 - Umsetzung ohne Git (eigenes Ticket): Kopie, wo möglich per Copy-on-Write (APFS, btrfs/XFS, Dev Drive), mit Grundstand und Zurückspielen über einen Drei-Wege-Abgleich je Datei. Zu messen: ob `fs.cp` unter Electron auf macOS wirklich klont, und ob eine Kopie ohne Git beim ersten Start die Vertrauensabfrage von Claude Code auslöst.

@@ -9,7 +9,7 @@ sessions: ["16324a46-af2a-4c46-b983-c3e915c37a7f"]
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
-Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q58. Im Oberflächentext heißt das Ganze **Autopilot**.
+Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31–Q37, Ablauf des Orchestrators Q38, beim Bau Q39, nach dem Bau Q40–Q74. Im Oberflächentext heißt das Ganze **Autopilot**.
 
 ## Ausgangslage
 
@@ -93,6 +93,22 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Ort des Dialogs** (Q56): Der Dialog „Autopilot“ liegt nach `docs/architecture.md` unter `components/dialogs/`, weil ihn `stores/dialogs.ts` öffnet; der Knopf bleibt bei seinem Bereich.
 - **Gescheiterter Start außerhalb der Auswahl** (Q57, präzisiert Q51): Ein gescheiterter Start bleibt gemerkt und steht unter „Hängengeblieben“ mit Grund und „Erneut starten“, auch wenn sein Feature nicht ausgewählt ist; nach erneuter Auswahl startet er nicht still neu.
 - **Eine Blocker-Regel überall** (Q58, erweitert Q50): Auch Board-Karten und der Dialog „Session starten“ zählen einen Blocker erst als erledigt, wenn er im Hauptordner `resolved` ist.
+- **Schließen nur mit Blocker im Hauptordner** (Q59, Folge von Q58): Ein Ticket lässt sich nicht schließen, solange sein Blocker nur im ungemergten Worktree `resolved` ist; das dreht `worktree-management/12` um (Nachtrag dort).
+- **Fortschrittsbalken** (Q60): Der Anteil „geschlossen“ zählt den Stand des Tickets selbst, auch aus seinem Worktree; nur Blocker zählen nach dem Hauptordner.
+- **Gescheitert und blockiert** (Q61): Ein Ticket mit gescheitertem Start, das zugleich blockiert ist, bleibt gemerkt und steht unter „Blockiert“, nicht unter „Hängengeblieben“, in und außerhalb der Auswahl.
+- **Der neueste Worktree** (Q62, präzisiert Q48): „neuest“ heißt zuerst von Minimap gesehen (`seen` im Gedächtnis der Worktrees); bei gleicher Zeit entscheidet der Name. Der Start ohne Klick trägt die Zeit selbst ein.
+- **Dialog bei ausgeschaltetem Autopilot** (Q63): Beim Öffnen sind die Listen kurz leer, bis das erste Lesen fertig ist.
+- **Git-Änderungen in Agent-Worktrees** (Q64): lösen bei eingeschaltetem Autopilot weiter ein volles Lesen aus; ein Abgleich erst, wenn es spürbar wird.
+- **Letztes Ergebnis zählt** (Q65): Bringt eine Session ein Ticket nach *Check rot* doch in die Prüfspalte, wird der Lauf *in Prüfung*.
+- **„gerade“** (Q66): 60 Sekunden nach dem Abholen, geprüft alle 30 Sekunden.
+- **Clickdummy nachgezogen** (Q67): Untertitel ohne „0 von m läuft“, keine Zeit unter „In Arbeit“.
+- **Vorlagen in anderen Repos** (Q68): Schon angelegte Vorlagen bleiben unberührt; ohne Marke endet ein roter Check dort als *hängengeblieben*.
+- **Timeouts unter Last** (Q69): eigenes Ticket in `technik`, nicht hier.
+- **Aufräumen im Verlauf** (Q70): doppelt gespeicherte Ausgabe und Neulesen beim Nachtrag gehen in Ticket 15.
+- **Recherche Vertrauensabfrage** (Q71): Ticket 11 ist `ready-for-agent` und läuft jetzt.
+- **Tray** (Q72): Ticket 09 bleibt `needs-triage`.
+- **Review und Merge** (Q73): frische Review über den ganzen Branch (Spec, Integration, Standards); Merge in den Branch von PR #20 und Push durch den Nutzer.
+- **Ticket 05** (Q74): steht auf diesem Branch in der Prüfspalte; der Merge bringt Code und Ticketstand auf PR #20 zusammen.
 
 ## Dialog „Autopilot“
 
