@@ -83,7 +83,7 @@ const iso = (at: number): string => new Date(at).toISOString()
             </button>
           </span>
           <template v-if="row.output && outputs.includes(row.label.path)" #after>
-            <pre :id="outputId(row.label.path)" class="output">{{ row.output }}</pre>
+            <pre :id="outputId(row.label.path)" class="output output-block">{{ row.output }}</pre>
           </template>
         </AutopilotTicketRow>
       </ul>
@@ -158,18 +158,12 @@ const iso = (at: number): string => new Date(at).toISOString()
 </template>
 
 <style scoped>
-/* Ausgabe eines gescheiterten Schritts, wie die aufklappbare Ausgabe im Aufbau (StartSteps.vue). */
+/* Ausgabe eines gescheiterten Schritts: `.output-block` (styles/components.css), wie im Aufbau (StartSteps.vue). */
 .output {
   margin: 0 8px 6px;
-  padding: 8px 10px;
   max-height: 160px;
-  overflow: auto;
-  color: var(--muted);
   background: var(--base);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  font: var(--text-s) / 1.45 var(--mono);
-  white-space: pre-wrap;
+  line-height: 1.45;
 }
 
 .ticket-list {
