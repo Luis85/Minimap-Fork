@@ -39,6 +39,7 @@ import { createWorktree, worktreeForm, type NewWorktreeResult } from './new-work
 import { worktreeLocation } from '../../shared/git/new-worktree'
 import { isPruneCandidate } from '../../shared/git/worktree-cleanup'
 import { agentWorktree } from './agent-worktree'
+import { ticketWorktree } from './ticket-worktree'
 import {
   cleanUpPreview,
   cleanUpWorktree,
@@ -512,6 +513,9 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     /** Was der Agent über einen Worktree erfährt, mit seinem Port-Block (worktree-management/07). */
     agentWorktreeOf: (environmentPath: string, worktreePath: string) =>
       agentWorktree(environmentPath, worktreePath, sources, memory),
+    /** Der Worktree, der dem Ticket gehört, aus einem frischen `git worktree list` (always-on-agents/03). */
+    ticketWorktree: (environmentPath: string, ticket: string) =>
+      ticketWorktree(environmentPath, ticket, sources, memory),
     viewsOf,
     onViewsChanged,
     /** Was die Rückfrage beim Aufräumen nennt. */
