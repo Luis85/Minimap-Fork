@@ -11,6 +11,7 @@ import { MAX_CONCURRENCY, type AutopilotScope } from '../../../../shared/autopil
 import type { AutopilotTemplates } from '../../../../shared/autopilot/unattended-start'
 import type { TemplateOrigin } from '../../../../shared/workflow/templates'
 import {
+  draftWaiting,
   permissionChoice,
   sessionChoices,
   shownTrigger,
@@ -22,8 +23,11 @@ import {
   type AutopilotDraft
 } from '../../autopilot/autopilot-settings'
 import { useMessages } from '../../composables/use-i18n'
+import { useAutopilotStore } from '../../stores/autopilot'
+import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
+import { useWorktreesStore } from '../../stores/worktrees'
 import AutopilotFeaturePick from './AutopilotFeaturePick.vue'
 
 const props = defineProps<{ draft: AutopilotDraft }>()
@@ -31,12 +35,23 @@ const emit = defineEmits<{ change: [draft: AutopilotDraft] }>()
 
 const board = useWorkflowStateStore()
 const templates = useWorkflowTemplatesStore()
+const worktrees = useWorktreesStore()
+const sessions = useSessionsStore()
+const autopilot = useAutopilotStore()
 const t = useMessages()
 
 const set = (fields: Partial<AutopilotDraft>): void => emit('change', { ...props.draft, ...fields })
 const valueOf = (event: Event): string => (event.target as HTMLSelectElement).value
 
 const columns = computed(() => (board.config ? triggerChoices(board.config) : []))
+/** „· m in Ready“ neben „n ausgewählt“: was der Entwurf holen würde, aus Board, Worktrees und Sessions. */
+const waiting = computed(() => {
+  const workflow = board.config
+  if (!workflow) return undefined
+  const { features, tickets } = board
+  const input = { workflow, features, tickets, worktrees: worktrees.worktrees, sessions: sessions.sessions ?? [] }
+  return draftWaiting(props.draft, input, autopilot.view?.starting)
+})
 const trigger = computed(() => (board.config ? shownTrigger(props.draft.trigger, board.config) : ''))
 const concurrencies = Array.from({ length: MAX_CONCURRENCY }, (_, at) => at + 1)
 // `m()` in `sessionChoices` liest die Sprache: Die Beschriftungen folgen jedem Wechsel.
@@ -130,6 +145,7 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
       :scope="draft.scope"
       :features="board.features"
       :epics="board.config?.epics ?? []"
+      :waiting="waiting"
       @change="(scope) => set({ scope })"
     />
   </section>

@@ -1,29 +1,12 @@
 /**
  * Reiter und Fuß des Dialogs „Autopilot“ (always-on-agents/08, Spec Q31, Q39):
  * welche Knöpfe der Fuß zeigt und welcher davon der eine Hauptknopf ist, und
- * die Tasten der Reiter. Reine Funktionen.
+ * die Reiter (Tasten: `util/tabs.ts`). Reine Funktionen.
  */
 import type { AutopilotSummary } from './autopilot-view'
 
 export type AutopilotTab = 'tickets' | 'settings'
 export const autopilotTabs: readonly AutopilotTab[] = ['tickets', 'settings']
-
-/** Der Reiter, den eine Pfeil-, Pos1- oder Ende-Taste meint; `undefined`: keine Reiter-Taste. */
-export function tabAfterKey(key: string, current: AutopilotTab): AutopilotTab | undefined {
-  const at = autopilotTabs.indexOf(current)
-  const last = autopilotTabs.length - 1
-  const next =
-    key === 'Home'
-      ? 0
-      : key === 'End'
-        ? last
-        : key === 'ArrowRight'
-          ? (at + 1) % autopilotTabs.length
-          : key === 'ArrowLeft'
-            ? (at + last) % autopilotTabs.length
-            : undefined
-  return next === undefined ? undefined : autopilotTabs[next]
-}
 
 type ToggleAction = 'switchOn' | 'resume' | 'switchOff'
 

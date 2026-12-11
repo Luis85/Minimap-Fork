@@ -2,7 +2,8 @@
 /**
  * Der Reiter „Tickets“ im Dialog „Autopilot“ (always-on-agents/08, Q13, Q33,
  * Q36): was dich braucht, zuerst. Hängengeblieben mit Ursache als Wort, Zeit,
- * Worktree, aufklappbarer Ausgabe und „Erneut starten“ („Startet …“); In Arbeit
+ * Worktree, aufklappbarer Ausgabe und „Erneut starten“ („Startet …“), dazu
+ * „Worktree fehlt“ ohne Knopf (aufräumen im Reiter „Worktrees“, Q37); In Arbeit
  * mit *braucht dich* zuerst; Als Nächstes aus der Auslöserspalte in der Folge
  * des Wächters; Blockiert zugeklappt; die letzten abgeschlossenen Läufe, die
  * oben nicht schon stehen. Eine Zeile ist keine Aktion, nur ihr Knopf.
@@ -29,6 +30,7 @@ const t = useMessages()
 const sections = computed(() =>
   autopilot.view ? ticketSections(autopilot.view, board.tickets, sessions.sessions ?? []) : undefined
 )
+const stuckCount = computed(() => (sections.value ? sections.value.stuck.length + sections.value.missing.length : 0))
 const column = computed(() => {
   const trigger = autopilot.view?.trigger
   const id = trigger && trigger.kind !== 'none' ? trigger.column : ''
@@ -42,17 +44,21 @@ const toggleOutput = (path: string): void => {
 }
 const outputId = (path: string): string => `autopilot-output-${path.replace(/[^\w-]/g, '-')}`
 const iso = (at: number): string => new Date(at).toISOString()
+/** Warum das letzte „Erneut starten“ nichts startete, als Wort. */
+const refusalText = (path: string): string | undefined => {
+  const refusal = autopilot.refusalOf(path)
+  return refusal && t.value.autopilot.tickets.refused[refusal]
+}
 </script>
 
 <template>
   <template v-if="sections">
-    <section v-if="sections.stuck.length" class="group" aria-labelledby="autopilot-stuck">
-      <h2 id="autopilot-stuck">
-        {{ t.autopilot.tickets.stuck }} <span class="count">({{ sections.stuck.length }})</span>
-      </h2>
+    <section v-if="stuckCount" class="group" aria-labelledby="autopilot-stuck">
+      <h2 id="autopilot-stuck">{{ t.autopilot.tickets.stuck }} <span class="count">({{ stuckCount }})</span></h2>
       <ul class="ticket-list">
         <AutopilotTicketRow v-for="row in sections.stuck" :key="row.label.path" :label="row.label" stacked>
-          <span :class="resultTone(row.result)"
+          <span class="status" :class="resultTone(row.result)"
+            ><span class="status-dot" aria-hidden="true"></span
             ><span class="status-word">{{ t.status.autopilotRun[row.result] }}</span></span
           >
           <time v-if="row.at !== undefined" :datetime="iso(row.at)" :title="formatTime(row.at)">{{
@@ -62,6 +68,7 @@ const iso = (at: number): string => new Date(at).toISOString()
             ><AppIcon name="branch" /><span class="worktree-name">{{ worktreeName(row.worktree) }}</span></span
           >
           <span class="push">
+            <span v-if="refusalText(row.label.path)" class="refused">{{ refusalText(row.label.path) }}</span>
             <button
               v-if="row.output"
               type="button"
@@ -82,8 +89,14 @@ const iso = (at: number): string => new Date(at).toISOString()
             </button>
           </span>
           <template v-if="row.output && outputs.includes(row.label.path)" #after>
-            <pre :id="outputId(row.label.path)" class="output">{{ row.output }}</pre>
+            <pre :id="outputId(row.label.path)" class="output output-block">{{ row.output }}</pre>
           </template>
+        </AutopilotTicketRow>
+        <AutopilotTicketRow v-for="label in sections.missing" :key="label.path" :label="label" stacked>
+          <span class="status status-failed"
+            ><span class="status-dot" aria-hidden="true"></span
+            ><span class="status-word">{{ t.autopilot.tickets.worktreeMissing }}</span></span
+          >
         </AutopilotTicketRow>
       </ul>
     </section>
@@ -94,9 +107,11 @@ const iso = (at: number): string => new Date(at).toISOString()
       </h2>
       <ul v-if="sections.working.length" class="ticket-list">
         <AutopilotTicketRow v-for="row in sections.working" :key="row.label.path" :label="row.label">
-          <span v-if="row.status === 'starting'" class="status-word">{{ t.autopilot.tickets.starting }}</span>
-          <span v-else :class="`status-${row.status}`"
-            ><span class="status-word">{{ t.status.session[row.status] }}</span></span
+          <span class="status" :class="row.status === 'starting' ? undefined : `status-${row.status}`"
+            ><span class="status-dot" aria-hidden="true"></span
+            ><span class="status-word">{{
+              row.status === 'starting' ? t.autopilot.tickets.starting : t.status.session[row.status]
+            }}</span></span
           >
           <time v-if="row.since !== undefined" :datetime="iso(row.since)" :title="formatTime(row.since)">{{
             formatWhen(row.since)
@@ -138,7 +153,8 @@ const iso = (at: number): string => new Date(at).toISOString()
       <h2 id="autopilot-recent">{{ t.autopilot.tickets.recent }}</h2>
       <ul v-if="sections.recent.length" class="ticket-list">
         <AutopilotTicketRow v-for="row in sections.recent" :key="`${row.label.path}-${row.start}`" :label="row.label">
-          <span :class="resultTone(row.result)"
+          <span class="status" :class="resultTone(row.result)"
+            ><span v-if="resultTone(row.result)" class="status-dot" aria-hidden="true"></span
             ><span :class="{ 'status-word': resultTone(row.result) }">{{
               t.status.autopilotRun[row.result]
             }}</span></span
@@ -154,18 +170,12 @@ const iso = (at: number): string => new Date(at).toISOString()
 </template>
 
 <style scoped>
-/* Ausgabe eines gescheiterten Schritts, wie die aufklappbare Ausgabe im Aufbau (StartSteps.vue). */
+/* Ausgabe eines gescheiterten Schritts: `.output-block` (styles/components.css), wie im Aufbau (StartSteps.vue). */
 .output {
   margin: 0 8px 6px;
-  padding: 8px 10px;
   max-height: 160px;
-  overflow: auto;
-  color: var(--muted);
   background: var(--base);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  font: var(--text-s) / 1.45 var(--mono);
-  white-space: pre-wrap;
+  line-height: 1.45;
 }
 
 .ticket-list {
@@ -196,6 +206,7 @@ const iso = (at: number): string => new Date(at).toISOString()
 
 .push {
   display: flex;
+  align-items: center;
   gap: 6px;
   margin-inline-start: auto;
 }

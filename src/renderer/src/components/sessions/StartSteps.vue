@@ -123,7 +123,7 @@ onMounted(() => {
             {{ t.start.steps.output }}
           </button></span
         >
-        <pre v-if="showsOutput(step, build) && outputOpen" class="step-output">{{ build.output }}</pre>
+        <pre v-if="showsOutput(step, build) && outputOpen" class="step-output output-block">{{ build.output }}</pre>
         <StartApproval
           v-if="step.state === 'asking'"
           :commands="build.failure"
@@ -260,19 +260,13 @@ onMounted(() => {
   background: var(--hover);
 }
 
+/* Dazu `.output-block` (styles/components.css). */
 .step-output {
   grid-column: 2 / -1;
   max-width: 90ch;
   max-height: 20em;
   margin: 2px 0 8px;
-  padding: 8px 10px;
-  overflow: auto;
-  color: var(--muted);
   background: var(--inset);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  font: var(--text-s) / 1.5 var(--mono);
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 

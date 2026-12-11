@@ -30,15 +30,15 @@ const tone = computed(() => {
 
 <template>
   <button type="button" class="button autopilot-button" :class="tone" @click="dialogs.show({ kind: 'autopilot' })">
-    <span class="dot" aria-hidden="true"></span>
+    <span class="status-dot" aria-hidden="true"></span>
     <span v-if="summary?.tone === 'off'">{{ t.autopilot.name }} {{ t.autopilot.off }}</span>
     <span v-else-if="summary?.tone === 'paused'"
-      >{{ t.autopilot.name }} <span class="word">{{ t.autopilot.paused }}</span></span
+      >{{ t.autopilot.name }} <span class="status-word">{{ t.autopilot.paused }}</span></span
     >
     <span v-else
       >{{ t.autopilot.name }}
       <span v-if="summary?.running" class="rest"
-        >· <span :class="{ word: summary.running.active }">{{ summary.running.text }}</span
+        >· <span :class="{ 'status-word': summary.running.active }">{{ summary.running.text }}</span
         ><template v-if="summary.queue"> · {{ summary.queue }}</template></span
       ></span
     >
@@ -46,41 +46,23 @@ const tone = computed(() => {
 </template>
 
 <style scoped>
-/* Wie im Clickdummy (.ap-button): Punkt und Wort in der Farbe des Status (status.css), sonst neutral. */
+/* Wie im Clickdummy (.ap-button): `.status-dot` und `.status-word` (sessions/status.css), sonst neutral. */
 .autopilot-button {
   gap: 7px;
-}
-
-.dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-round);
-  background: var(--status-color, var(--muted));
 }
 
 .autopilot-button.off {
   color: var(--muted);
 }
 
-.autopilot-button.off .dot {
+/* „aus“: ein hohler Punkt. */
+.autopilot-button.off .status-dot {
   background: transparent;
   border: 1px solid var(--muted);
-}
-
-.word {
-  color: var(--status-color, inherit);
-  font-weight: 600;
 }
 
 .rest {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-
-@media (forced-colors: active) {
-  .dot {
-    border: 1px solid CanvasText;
-  }
 }
 </style>

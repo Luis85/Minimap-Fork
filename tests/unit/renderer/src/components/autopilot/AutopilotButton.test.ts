@@ -52,12 +52,17 @@ describe('Knopf „Autopilot“', () => {
     const busy = await mountButton(view({ running: 1 }))
     expect(text(busy.wrapper)).toBe('Autopilot · 1 von 1 läuft · Ready leer')
     expect(busy.wrapper.classes()).toContain('status-running')
+    // Punkt und Wort aus sessions/status.css: Der Punkt pulsiert im Takt der Sessions.
+    expect(busy.wrapper.find('.status-dot').exists()).toBe(true)
+    expect(busy.wrapper.get('.status-word').text()).toBe('1 von 1 läuft')
+    expect(idle.wrapper.find('.status-word').exists()).toBe(false)
   })
 
   it('angehalten: rot, als Wort', async () => {
     const { wrapper } = await mountButton(view({ paused: { reason: 'start-failures', at: 1 } }))
     expect(text(wrapper)).toBe('Autopilot angehalten')
     expect(wrapper.classes()).toContain('status-failed')
+    expect(wrapper.get('.status-word').text()).toBe('angehalten')
   })
 
   it('ohne Stand nur der Name', async () => {

@@ -4,6 +4,7 @@ import { defaultConfig } from '@src/shared/workflow/config'
 import {
   appliedConfig,
   draftOf,
+  draftWaiting,
   isDraftDirty,
   isEpicPicked,
   isFeaturePicked,
@@ -20,7 +21,8 @@ import {
   withPermissionMode,
   withTemplate
 } from '@src/renderer/src/autopilot/autopilot-settings'
-import { feature } from '@tests/unit/builders'
+import type { Ticket } from '@src/shared/workflow/model'
+import { feature, ticket } from '@tests/unit/builders'
 
 const workflow = {
   ...defaultConfig(
@@ -81,6 +83,37 @@ describe('Auslöserspalte', () => {
     expect(shownTrigger('ready', workflow)).toBe('ready')
     expect(shownTrigger('build', workflow)).toBe('ready')
     expect(shownTrigger('ready', { ...workflow, sessionTarget: '' })).toBe('')
+  })
+})
+
+describe('Was der Entwurf holen würde („n ausgewählt · m in Bereit“)', () => {
+  const board = (tickets: Ticket[]) => ({ workflow, features, tickets, worktrees: [], sessions: [] })
+  const one = (id: string, number: string, fields: Parameters<typeof ticket>[0] = {}): Ticket =>
+    ticket({ path: `.scratch/${id}/issues/${number}-t.md`, feature: id, number, ...fields })
+  const tickets = [
+    one('kosten', '01'),
+    one('kosten', '02', { type: 'research' }),
+    one('terminal', '01'),
+    one('dreaming', '01', { blockedBy: ['09'] })
+  ]
+
+  it('zählt die abholbaren Tickets der Auslöserspalte im Geltungsbereich des Entwurfs', () => {
+    expect(draftWaiting({ trigger: 'ready', scope: picked(['kosten']) }, board(tickets))).toEqual({
+      count: 1,
+      column: 'Bereit'
+    })
+    expect(draftWaiting({ trigger: 'ready', scope: picked([], ['agentic']) }, board(tickets))?.count).toBe(1)
+    expect(draftWaiting({ trigger: 'ready', scope: { kind: 'all' } }, board(tickets))?.count).toBe(2)
+  })
+
+  it('ohne die Tickets, deren Start gerade läuft, wie der Wächter', () => {
+    const starting = ['.scratch/kosten/issues/01-t.md']
+    expect(draftWaiting({ trigger: 'ready', scope: picked(['kosten']) }, board(tickets), starting)?.count).toBe(0)
+  })
+
+  it('ohne geltende Auslöserspalte nichts', () => {
+    const none = { ...board(tickets), workflow: { ...workflow, sessionTarget: '' } }
+    expect(draftWaiting({ trigger: 'ready', scope: { kind: 'all' } }, none)).toBeUndefined()
   })
 })
 
