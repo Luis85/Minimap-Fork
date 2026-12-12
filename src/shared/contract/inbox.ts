@@ -22,6 +22,7 @@ import { migrationCommand, migrationResult } from '../agent-inbox/migration'
 import { questionActionSchema } from '../agent-inbox/questions'
 import { inboxIdSchema, inboxSnapshotSchema } from '../agent-inbox/model'
 import {
+  profilePreviewResultSchema,
   profileOpenResultSchema,
   profileOpenSchema,
   profileWriteResultSchema,
@@ -52,6 +53,11 @@ export const inbox = {
   viewChanged: event('inbox.view-changed', memoryChange),
   migrate: request('inbox.migrate', { in: migrationCommand, out: migrationResult }),
   openProfile: request('inbox.open-profile', { in: profileOpenSchema, out: profileOpenResultSchema, reads: true }),
+  previewProfile: request('inbox.preview-profile', {
+    in: profileWriteSchema,
+    out: profilePreviewResultSchema,
+    reads: true
+  }),
   saveProfile: request('inbox.save-profile', { in: profileWriteSchema, out: profileWriteResultSchema }),
   list: request('inbox.list', { in: none, out: inboxSnapshotSchema, reads: true }),
   changed: event('inbox.changed', inboxSnapshotSchema),

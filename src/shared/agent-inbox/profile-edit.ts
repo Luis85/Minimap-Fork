@@ -22,6 +22,8 @@ export function inboxProfileId(name: string): string {
 
 const profileFields = v.strictObject({
   name: agentProfileSchema.entries.name,
+  provider: v.optional(v.picklist(['claude-code', 'mailbox'])),
+  capabilities: agentProfileSchema.entries.capabilities,
   description: v.pipe(v.string(), v.maxLength(1_000)),
   body: agentProfileSchema.entries.body,
   model: v.picklist(inboxProfileModels),
@@ -38,9 +40,10 @@ const profileFields = v.strictObject({
 
 const version = v.pipe(v.string(), v.nonEmpty(), v.maxLength(160))
 export const profileOpenSchema = v.object({ id: profileIdSchema })
+const approval = v.optional(v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/)))
 export const profileWriteSchema = v.variant('kind', [
-  v.strictObject({ kind: v.literal('new'), fields: profileFields }),
-  v.strictObject({ kind: v.literal('edit'), id: profileIdSchema, version, fields: profileFields })
+  v.strictObject({ kind: v.literal('new'), id: v.optional(profileIdSchema), approval, fields: profileFields }),
+  v.strictObject({ kind: v.literal('edit'), approval, id: profileIdSchema, version, fields: profileFields })
 ])
 
 const profileWriteReason = v.picklist([...FILE_REASONS, 'invalid-fields'])
@@ -54,6 +57,12 @@ export const profileOpenResultSchema = schemaOf<InboxProfileOpenResult>()(
 export const profileWriteResultSchema = schemaOf<InboxProfileWriteResult>()(
   v.union([v.object({ ok: v.literal(true), id: profileIdSchema }), refusal])
 )
+
+export const profilePreviewResultSchema = v.union([
+  v.object({ ok: v.literal(true), id: profileIdSchema, markdown: v.pipe(v.string(), v.maxLength(65536)), approval }),
+  refusal
+])
+export type InboxProfilePreview = v.InferOutput<typeof profilePreviewResultSchema>
 
 export type InboxProfileFields = v.InferOutput<typeof profileFields>
 export type InboxProfileWrite = v.InferOutput<typeof profileWriteSchema>
