@@ -1,0 +1,20 @@
+# 16: Läufe überwachen und steuern
+
+**What to build:** Das Live-Diagramm zeigt Textstatus je Zweig, Aktivität, Zeitverlauf, Variablen, Artefakte und Protokoll. Seitenleiste und Arbeitsbereich erlauben gezielte Rückkehr.
+
+**Type:** task
+
+**Blocked by:** 12, 13, 14
+
+**Status:** ready-for-agent
+
+[Entscheidungen](../spec.md) · Q23–25, Q50–53, Q56–57, Q77–79, Q83–84 · [Lieferplan](../specs/umsetzung.md) · [Freigegebener Entwurf](../prototype/workflows/clickdummy.html)
+
+## Abnahmekriterien
+
+- [ ] Das Live-Diagramm zeigt Textstatus je Zweig, Aktivität, Zeitverlauf, Variablen, Artefakte und Protokoll. Seitenleiste und Arbeitsbereich erlauben gezielte Rückkehr.
+- [ ] Eingriffe, Freigaben, Abgleich und Neustart benennen Wirkung und Quellfassung. Das Zurücksetzen einer Simulation ist von einem echten Neustart getrennt.
+- [ ] Berichte als Markdown und JSON enthalten Entscheidungen, Ressourcen und offene Punkte. Status bleibt bei kleinem Zoom und per Tastatur erkennbar.
+- [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
+
+## Comments

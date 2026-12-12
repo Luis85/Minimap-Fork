@@ -1,4 +1,11 @@
+---
+title: "Workflows"
+description: "Projektabläufe im Canvas als BPMN modellieren, mit Menschen und Agenten ausführen und jeden Schritt bis zur Abnahme verfolgen."
+---
+
 # Workflows
+
+[Lieferplan und Tickets](specs/umsetzung.md)
 
 Stand 12.12.2026 · Clickdummy geprüft und freigegeben. Die [Recherche](../../docs/research/feature-research/workflows/dossier.md) hält den früheren Kenntnisstand fest.
 
