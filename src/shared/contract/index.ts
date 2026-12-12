@@ -18,6 +18,7 @@ import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
 import { studio } from './studio'
+import { studioNotes } from './studio-notes'
 import { terminal } from './terminal'
 import { workflow } from './workflow'
 
@@ -39,7 +40,8 @@ export const contract = {
   setup,
   settings,
   browser,
-  studio
+  studio,
+  studioNotes
 }
 
 /** Jeder Eintrag des Vertrags, flach. */

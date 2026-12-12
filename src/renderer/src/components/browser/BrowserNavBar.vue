@@ -10,10 +10,12 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { VIEWPORT_SIZES, addressOf, originKindOf, type ViewportSize } from '../../../../shared/browser'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
+import { useStudioNotesStore } from '../../stores/studio-notes'
 import AppIcon from '../ui/AppIcon.vue'
 import BrowserViewportDialog from './BrowserViewportDialog.vue'
 
 const store = useBrowserTabsStore()
+const notes = useStudioNotesStore()
 const t = useMessages()
 const input = useTemplateRef('input')
 
@@ -125,6 +127,14 @@ defineExpose({ focusAddress: () => input.value?.focus() })
     <select class="viewport" :aria-label="t.browser.viewport.label" :value="viewport.preset" @change="choose">
       <option v-for="choice in choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
     </select>
+    <button
+      v-if="notes.columnClosed && notes.placement === 'column' && store.active?.prototypeId"
+      type="button"
+      class="button notes-toggle"
+      @click="notes.columnClosed = false"
+    >
+      {{ t.studio.notes.heading(notes.count) }}
+    </button>
     <BrowserViewportDialog
       v-if="customOpen"
       :initial="viewport.preset === 'custom' ? viewport : CUSTOM_START"

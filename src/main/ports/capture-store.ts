@@ -13,4 +13,6 @@ export interface CaptureStore {
   usage(root: AbsolutePath): Promise<number | CaptureStoreRefusal>
   /** Legt das PNG und seine Angaben unter `info.captureId` ab. */
   save(root: AbsolutePath, info: CaptureInfo, png: Uint8Array): Promise<{ ok: true } | CaptureStoreRefusal>
+  /** Löscht eine Aufnahme, die keine Rückmeldung bekam (design-studio/15); eine fehlende ist schon weg. */
+  remove(root: AbsolutePath, captureId: string): Promise<{ ok: true } | CaptureStoreRefusal>
 }

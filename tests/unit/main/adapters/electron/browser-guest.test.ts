@@ -55,9 +55,13 @@ describe('View-Adapter: Lage, Tabwechsel und Einfrieren', () => {
       size: { width: 2000, height: 1400 },
       // Die View: Rechteck × Zoom 1,25, nach außen gerundet; ohne Emulation ist das die Layoutgröße.
       viewport: { width: 126, height: 64 },
+      // Der Rollweg beim Einfrieren, für die Marker der Rückmeldungen (design-studio/15).
+      scroll: { x: 0, y: 0 },
       jpeg: new Uint8Array([0xff, 0xd8, 85])
     })
     expect(await host.freeze('t1')).toEqual({ reason: 'busy' })
+    // Beim Einfrieren fragt der Adapter den Rollweg ab (design-studio/15); ab hier zählt nur die Aufnahme.
+    view().webContents.debugger.sendCommand.mockClear()
     host.hide('t1', 'anders')
     expect(view().setVisible).not.toHaveBeenCalled()
     host.hide('t1', 'f1')

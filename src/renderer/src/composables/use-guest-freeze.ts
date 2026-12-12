@@ -35,7 +35,7 @@ export function useGuestFreeze(options: {
    */
   const concealed = shallowRef(false)
   /** Was das gezeigte Bild ist: Dokumentgeneration und Layoutgröße der Seite (für das Markieren). */
-  const seen = shallowRef<{ documentEpoch: number; viewport: ViewportSize }>()
+  const seen = shallowRef<{ documentEpoch: number; viewport: ViewportSize; scroll?: { x: number; y: number } }>()
   let pending: typeof seen.value
 
   const covered = computed(
@@ -58,7 +58,14 @@ export function useGuestFreeze(options: {
   const freezer = createFreezer({
     freeze: async (tabId) => {
       const frozen = await api.browser.freeze({ tabId })
-      pending = 'reason' in frozen ? undefined : { documentEpoch: frozen.documentEpoch, viewport: frozen.viewport }
+      pending =
+        'reason' in frozen
+          ? undefined
+          : {
+              documentEpoch: frozen.documentEpoch,
+              viewport: frozen.viewport,
+              ...(frozen.scroll && { scroll: frozen.scroll })
+            }
       return frozen
     },
     hide: (tabId, frozenId) => void api.browser.hide({ tabId, frozenId }),

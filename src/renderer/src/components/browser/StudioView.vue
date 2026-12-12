@@ -12,17 +12,22 @@ import { useKeys } from '../../composables/use-keys'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
 import { useStudioStore } from '../../stores/studio'
+import { useStudioNotesStore } from '../../stores/studio-notes'
 import BrowserModeBar from './BrowserModeBar.vue'
 import BrowserNavBar from './BrowserNavBar.vue'
 import BrowserTabBar from './BrowserTabBar.vue'
 import GuestProblem from './GuestProblem.vue'
 import GuestSurface from './GuestSurface.vue'
+import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
 
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
 defineEmits<{ back: [] }>()
 const store = useBrowserTabsStore()
 const marking = useBrowserMarkingStore()
 const studio = useStudioStore()
+const notes = useStudioNotesStore()
+/** Die Spalte steht neben der Seite, solange der Platz reicht und sie nicht zugeklappt ist (N6). */
+const showColumn = computed(() => notes.placement === 'column' && !notes.columnClosed && !!store.active?.prototypeId)
 const t = useMessages()
 const nav = useTemplateRef('nav')
 
@@ -57,21 +62,25 @@ useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
     <template v-if="store.active">
       <BrowserNavBar ref="nav" />
       <BrowserModeBar />
-      <div class="stage">
-        <GuestSurface
-          v-if="surface === 'guest'"
-          :tab-id="store.active.id"
-          :hidden="props.hidden"
-          :viewport="store.active.viewport"
-        />
-        <GuestProblem
-          v-else-if="surface && surface !== 'blank'"
-          :surface="surface"
-          :address="address"
-          @reload="store.reload()"
-          @close="store.closeTab(store.active.id)"
-          @change-address="changeAddress"
-        />
+      <div class="body">
+        <div class="stage">
+          <GuestSurface
+            v-if="surface === 'guest'"
+            :tab-id="store.active.id"
+            :hidden="props.hidden"
+            :viewport="store.active.viewport"
+          />
+          <GuestProblem
+            v-else-if="surface && surface !== 'blank'"
+            :surface="surface"
+            :address="address"
+            @reload="store.reload()"
+            @close="store.closeTab(store.active.id)"
+            @change-address="changeAddress"
+          />
+        </div>
+        <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
+        <StudioNotesColumn v-if="showColumn" class="notes" />
       </div>
     </template>
     <div v-else class="stage-state">
@@ -99,6 +108,18 @@ useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
   min-width: 0;
   min-height: 0;
   height: 100%;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.body > .notes {
+  flex: none;
+  width: 300px;
 }
 
 .stage {

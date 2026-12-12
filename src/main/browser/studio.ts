@@ -94,6 +94,8 @@ export interface BrowserStudio extends Disposable {
     root: AbsolutePath,
     area: { tabId: TabId; documentEpoch: number; rect: PageRect }
   ): Promise<CaptureResult>
+  /** Löscht eine Aufnahme, die keine Rückmeldung bekam (design-studio/15). */
+  discardCapture(root: AbsolutePath, captureId: string): Promise<void>
   restore(root: AbsolutePath): StoredBrowserTabs
   save(root: AbsolutePath, stored: StoredBrowserTabs): void
   /** Ob die Seite ein Gast ist: Die Wächter der App-Seiten lassen ihn aus (S9). */
@@ -266,7 +268,8 @@ export function createBrowserStudio({
         frozenId: frozen.frozenId,
         documentEpoch: frozen.document.documentEpoch,
         viewport: frozen.viewport,
-        jpeg: frozen.jpeg
+        jpeg: frozen.jpeg,
+        ...(frozen.scroll && { scroll: frozen.scroll })
       }
     },
     hide(owner, tabId, frozenId) {
@@ -286,6 +289,9 @@ export function createBrowserStudio({
     capture: async (owner, root, { tabId, documentEpoch, rect }) => {
       if (!owned(owner, tabId)) return gone
       return captures ? captures.capture(root, { tabId, documentEpoch }, rect) : { reason: 'unavailable' }
+    },
+    async discardCapture(root, captureId) {
+      await captures?.discard(root, captureId)
     },
     restore(root) {
       try {

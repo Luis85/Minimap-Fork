@@ -71,3 +71,14 @@ describe('Ablage der Aufnahmen in den App-Daten', () => {
     expect(await store.save(root, info('cp-000000000000000000'), png)).toEqual({ reason: 'unavailable' })
   })
 })
+
+describe('Aufnahme ohne Rückmeldung löschen (design-studio/15)', () => {
+  it('löscht Bild und Angaben; eine fehlende ist schon weg; eine fremde Kennung nie', async () => {
+    const store = onDisk()
+    await store.save(root, info('cp-000000000000000000'), png)
+    expect(await store.remove(root, 'cp-000000000000000000')).toEqual({ ok: true })
+    expect(await store.usage(root)).toBe(0)
+    expect(await store.remove(root, 'cp-000000000000000000')).toEqual({ ok: true })
+    expect(await store.remove(root, '../x')).toEqual({ reason: 'unavailable' })
+  })
+})

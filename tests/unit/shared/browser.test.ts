@@ -112,6 +112,29 @@ describe('Tabs nach einem Neustart (Q18)', () => {
     expect(stored.draft).toBeNull()
   })
 
+  it('behält die Felder einer Rückmeldung im Entwurf; kaputte Felder fallen weg, der Text bleibt (design-studio/15)', () => {
+    const note = {
+      id: 'an-01m9j631vryj1tbam6',
+      prototype: 'pr-01m9fh5nt0garhjtdh',
+      route: '/kunden',
+      viewport: { width: 1440, height: 900 },
+      area: { x: 0, y: 10, width: 100, height: 50, scrollY: 0 },
+      captureId: 'cp-01m9k00000000000aa'
+    }
+    expect(readStoredBrowserTabs({ tabs: [tab], active: 0, draft: { tab: 0, text: 'T', note } }).draft).toEqual({
+      tab: 0,
+      text: 'T',
+      note
+    })
+    const broken = { ...note, id: '../x' }
+    expect(readStoredBrowserTabs({ tabs: [tab], active: 0, draft: { tab: 0, text: 'T', note: broken } }).draft).toEqual(
+      {
+        tab: 0,
+        text: 'T'
+      }
+    )
+  })
+
   it('gilt bei fremden Daten als leer', () => {
     expect(readStoredBrowserTabs('kaputt')).toEqual({ tabs: [], active: 0, draft: null })
   })

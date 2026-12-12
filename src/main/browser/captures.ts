@@ -49,6 +49,8 @@ export function createCaptures({
   }
 
   return {
+    /** Eine Aufnahme ohne Rückmeldung (Kommentar abgebrochen) wieder löschen (design-studio/15). */
+    discard: (root: AbsolutePath, captureId: string) => store.remove(root, captureId),
     capture(root: AbsolutePath, document: DocumentRef, rect: PageRect): Promise<CaptureResult> {
       const next = (queues.get(root) ?? Promise.resolve()).then(() => take(root, document, rect))
       const settled = next.catch(() => undefined)

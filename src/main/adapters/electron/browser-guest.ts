@@ -23,7 +23,7 @@ import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused } from './gues
 import { isNewerGeometry, placementOf, shownPart, type DeviceMetrics } from './guest-geometry'
 import { createCapture, type KeptImage } from './guest-capture'
 import { createInspector } from './guest-inspect'
-import { createMarking } from './guest-marking'
+import { createMarking, scrollOfPage } from './guest-marking'
 import { settleNavigation, type BlockListeners } from './guest-navigation'
 
 /** So lange wartet das Schließen auf `destroyed` (Spike 03: 1–2 ms). */
@@ -270,6 +270,13 @@ export function createGuest(options: GuestOptions): Guest {
     viewport: pageViewport
   })
 
+  /** Der Rollweg der Seite für die Marker der Rückmeldungen; ohne Debugger oder bei einer Ablehnung keiner. */
+  async function scrollNow(document: DocumentRef): Promise<{ x: number; y: number } | undefined> {
+    if (!debuggerReady) return undefined
+    const scrolled = await scrollOfPage(command, document)
+    return isRefused(scrolled) ? undefined : scrolled
+  }
+
   return {
     id,
     contents,
@@ -311,7 +318,13 @@ export function createGuest(options: GuestOptions): Guest {
       if (frozen) return refused('busy')
       if (!placed) return refused('hidden')
       const document = ref()
-      const captured = await gate.run(() => contents.capturePage(), CAPTURE_LIMIT_MS)
+      // Mit dem Bild der Rollweg: Die Marker der Rückmeldungen liegen in Dokumentkoordinaten
+      // (design-studio/15). Gleichzeitig mit der Aufnahme; ein hängender Debugger hält das Einfrieren
+      // höchstens bis zu seiner Frist (2 s) auf.
+      const [scrolled, captured] = await Promise.all([
+        scrollNow(document),
+        gate.run(() => contents.capturePage(), CAPTURE_LIMIT_MS)
+      ])
       if (isRefused(captured)) return captured
       if (ended) return refused('gone')
       const part = shownPart(captured.getSize(), metrics, viewSize)
@@ -323,7 +336,8 @@ export function createGuest(options: GuestOptions): Guest {
         document,
         size: image.getSize(),
         viewport: pageViewport(),
-        jpeg: new Uint8Array(image.toJPEG(JPEG_QUALITY))
+        jpeg: new Uint8Array(image.toJPEG(JPEG_QUALITY)),
+        scroll: scrolled
       }
     },
     hide(frozenId) {

@@ -19,6 +19,7 @@ import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
 import { useSidebarStore } from '../stores/sidebar'
 import { useStudioStore } from '../stores/studio'
+import { useStudioNotesStore } from '../stores/studio-notes'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -74,6 +75,8 @@ function laterFollowers() {
     // Markieren im Studio: Esc aus dem Gast, zweistufig wie Esc in der App (design-studio/13).
     useBrowserMarkingStore(),
     // Der Reiter „Studio“ (design-studio/08).
-    useStudioStore()
+    useStudioStore(),
+    // Die Rückmeldungen des Studios und „Kommentar hinzufügen“ (design-studio/15).
+    useStudioNotesStore()
   ]
 }

@@ -20,6 +20,10 @@ export function routeBrowser(
       if (root) studio.save(root, stored)
     },
     openTab: (tab, sender) => studio.openTab(sender, tab),
+    discardCapture: ({ captureId }, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      if (root) void studio.discardCapture(root, captureId)
+    },
     navigate: ({ tabId, action }, sender) => studio.navigate(sender, tabId, action),
     history: ({ tabId, direction }, sender) => studio.history(sender, tabId, direction),
     closeTab: ({ tabId }, sender) => studio.closeTab(sender, tabId),

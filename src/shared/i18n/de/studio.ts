@@ -1,5 +1,6 @@
 /** Der Reiter „Studio“ der Seitenleiste und seine Dialoge (design-studio/08, Q7, Q8, Q17). */
 import type { StudioWriteReason } from '../../studio/model'
+import type { NoteReview } from '../../studio/note'
 import type { StudioFileReason } from '../../studio/prototype-file'
 import type { DevUrlReason } from '../../studio/source'
 
@@ -60,6 +61,58 @@ export const studio = {
   start: {
     createName: 'Prototyp',
     prompt: (name: string, source: string) => `Arbeite am Prototyp „${name}“ (${source}).`
+  },
+  /** Die Rückmeldungen (design-studio/15, Clickdummy C10). */
+  notes: {
+    heading: (count: number) => `Rückmeldungen (${count})`,
+    chat: 'Chat',
+    tabs: 'Rechte Seitenleiste',
+    close: 'Spalte schließen',
+    scope: { label: 'Umfang', page: 'Diese Seite', prototype: 'Ganzer Prototyp', all: 'Alle Prototypen' },
+    status: { label: 'Status', active: 'Offen und zur Prüfung', done: 'Erledigt', all: 'Alle' },
+    search: 'Suchen',
+    searchLabel: 'In Kommentaren suchen',
+    count: (count: number) => (count === 1 ? '1 Rückmeldung' : `${count} Rückmeldungen`),
+    hiddenSelected: (count: number) => `${count} gewählt, ausgeblendet`,
+    selected: (count: number) => `${count} gewählt`,
+    empty: 'Keine Rückmeldungen',
+    noMatch: 'Keine passenden Rückmeldungen',
+    choose: (no: string) => `Rückmeldung ${no} wählen`,
+    review: { open: 'offen', 'in-review': 'Zur Prüfung', resolved: 'erledigt' } satisfies Record<NoteReview, string>,
+    ambiguous: 'mehrdeutig',
+    area: 'Bereich',
+    targets: (count: number) => (count === 1 ? '1 Ziel' : `${count} Ziele`),
+    revision: (revision: number) => `r${revision}`,
+    newer: 'Mit neuerer Version gespeichert',
+    replaced: 'Von außen geändert',
+    restoreMine: 'Meine Fassung wiederherstellen',
+    saved: 'Gespeichert',
+    openInEditor: 'Im Editor öffnen',
+    actions: (no: string) => `Aktionen für Rückmeldung ${no}`,
+    edit: 'Bearbeiten',
+    resolve: 'Erledigen',
+    reopen: 'Wieder öffnen',
+    delete: 'Löschen …',
+    remove: { title: (no: string) => `Rückmeldung ${no} löschen?`, action: 'Löschen' },
+    marker: (no: string, more: number) => (more ? `Rückmeldung ${no} und ${more} weitere` : `Rückmeldung ${no}`),
+    editor: {
+      fresh: 'Neue Rückmeldung',
+      edit: (no: string) => `Rückmeldung ${no} bearbeiten`,
+      route: 'Route',
+      viewport: 'Viewport',
+      target: 'Ziel',
+      targetNamed: (role: string, name: string) => `${role} „${name}“`,
+      comment: 'Kommentar',
+      chars: (count: number) => `${count} / 2.000`,
+      save: 'Speichern',
+      cancel: 'Abbrechen',
+      areaAt: (width: number, height: number, x: number, y: number) => `Bereich ${width} × ${height} bei ${x}, ${y}`,
+      changed: (revision: number) => `Inzwischen geändert · r${revision}`,
+      loadCurrent: 'Aktuellen Stand laden',
+      saveAsNew: 'Als neue Rückmeldung speichern',
+      gone: 'Inzwischen gelöscht',
+      restore: 'Wiederherstellen'
+    }
   },
   /** „Im Studio öffnen“ im Explorer und am Ticket. */
   openInStudio: 'Im Studio öffnen',

@@ -53,6 +53,8 @@ export interface FrozenView {
   size: Size
   viewport: ViewportSize
   jpeg: Uint8Array
+  /** Wie weit die Seite beim Einfrieren gerollt war, in CSS-Pixeln (Marker, design-studio/15); fehlt, wenn unbekannt. */
+  scroll?: { x: number; y: number } | undefined
 }
 
 /** Rolle, Name (gekürzt), Test-ID, bis zu drei Vorfahren, Box-Modell, Layout-Stilsatz; nie `value`. */
