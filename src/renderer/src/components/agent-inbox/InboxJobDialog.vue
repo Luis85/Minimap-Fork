@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { type InboxMessage } from '../../../../shared/agent-inbox/model'
-import { jobCommand, type JobAction, type JobSummary, type JobResult } from '../../../../shared/agent-inbox/jobs'
+import type { JobAction, JobSummary, JobResult } from '../../../../shared/agent-inbox/jobs'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
-import { api } from '../../app/api'
-import { inboxRequest } from '../../agent-inbox/ipc'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
@@ -86,10 +84,7 @@ async function apply() {
   const action = actionForJob()
   busy.value = true
   const command = { deliveryId: props.job.deliveryId, revision: pending.value?.revision ?? revision, action }
-  const result = await inboxRequest(jobCommand, command, api.inboxJobs.change, {
-    invalid: { reason: 'invalid_input' },
-    failed: { reason: 'unavailable' }
-  })
+  const result = await store.changeJob(command)
   busy.value = false
   if ('reason' in result) {
     error.value = result.reason

@@ -7,6 +7,7 @@ import type {
   InboxProfileWrite,
   InboxProfileWriteResult
 } from '../../../shared/agent-inbox/profile-edit'
+import { jobCommand, type JobCommand, type JobResult } from '../../../shared/agent-inbox/jobs'
 import { inbox } from '../../../shared/contract/inbox'
 import { inboxRequest, inboxWriteRefusals } from '../agent-inbox/ipc'
 import { followValue } from '../../../shared/contract/follow-value'
@@ -80,6 +81,13 @@ export const useInboxStore = defineStore('inbox', () => {
     ]
   })
 
+  function changeJob(command: JobCommand): Promise<JobResult> {
+    return inboxRequest(jobCommand, command, api.inboxJobs.change, {
+      invalid: { reason: 'invalid_input' },
+      failed: { reason: 'unavailable' }
+    })
+  }
+
   function openProfile(id: string): Promise<InboxProfileOpenResult> {
     return inboxRequest(inbox.openProfile.input, { id }, api.inbox.openProfile, inboxWriteRefusals)
   }
@@ -101,6 +109,7 @@ export const useInboxStore = defineStore('inbox', () => {
     rows,
     openCount,
     follow,
+    changeJob,
     openProfile,
     previewProfile,
     saveProfile
