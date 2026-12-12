@@ -135,7 +135,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
     context: AbsolutePath,
     work: (root: InboxRoot, claims: Claims) => Promise<ClaimResult<T>>
   ): Promise<ClaimResult<T>> {
-    return coordinator.run(context, async (root) => {
+    return coordinator.run(context, async (root): Promise<ClaimResult<T>> => {
       const journal = await open(root.root)
       if ('reason' in journal) return journal
       try {
