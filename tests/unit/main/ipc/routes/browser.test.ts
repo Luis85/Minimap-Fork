@@ -277,9 +277,13 @@ describe('Browser-Tabs im Hauptprozess', () => {
     expect(hidden).toMatchObject({ state: 'attached', hidden: true })
     expect(await route.call(browser.reanchor, { ...seen, anchors }, fakePage(2))).toEqual({ reason: 'gone' })
     expect(await route.call(browser.reanchor, { ...seen, anchors: [] }, page)).toEqual([])
+    // Zwei Rückmeldungen am selben Element: Die Gruppe kommt durch den Vertrag, beide bleiben automatisch.
+    const twice = [anchors[0]!, anchors[0]!].map((anchor, group) => ({ ...anchor, group }))
+    const both = (await route.call(browser.reanchor, { ...seen, anchors: twice }, page)) as { state: string }[]
+    expect(both.map((match) => match.state)).toEqual(['attached', 'attached'])
     await route.call(browser.navigate, { tabId: 't1', action: { kind: 'reload' } }, page)
     expect(await route.call(browser.reanchor, { ...seen, anchors }, page)).toEqual({ reason: 'stale-document' })
-    expect(host.calls.filter((call) => call === 'facts t1')).toHaveLength(2)
+    expect(host.calls.filter((call) => call === 'facts t1')).toHaveLength(3)
   })
 
   it('gibt die Layoutgröße eines Viewports mit dem Rechteck an den Host (design-studio/12)', async () => {

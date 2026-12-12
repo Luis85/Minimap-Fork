@@ -77,7 +77,8 @@ const anchorFacts = schemaOf<AnchorFacts>()(
     ),
     path: v.pipe(v.array(words(64)), v.maxLength(3)),
     box: v.optional(pageRectSchema),
-    pageKeys: v.pipe(v.array(words(256)), v.maxLength(MAX_PAGE_KEYS))
+    pageKeys: v.pipe(v.array(words(256)), v.maxLength(MAX_PAGE_KEYS)),
+    group: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_REANCHOR)))
   })
 )
 const targetMatch = schemaOf<TargetMatch>()(

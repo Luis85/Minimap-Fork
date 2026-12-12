@@ -159,6 +159,17 @@ describe('Regeln aus dem Korpus (S3, S11)', () => {
     expect(first?.state).toBe('ambiguous')
     expect(second?.state).toBe('ambiguous')
   })
+
+  it('zwei Rückmeldungen am selben Element bleiben beide automatisch; nur Ziele einer Rückmeldung zählen doppelt', () => {
+    const shared = element()
+    const notes = reanchor([anchor({ group: 0 }), anchor({ group: 1 })], page([shared]))
+    expect(notes.map((match) => match.state)).toEqual(['attached', 'attached'])
+    const one = reanchor(
+      [anchor({ group: 0 }), anchor({ group: 0, classes: [] }), anchor({ group: 1 })],
+      page([shared])
+    )
+    expect(one.map((match) => match.state)).toEqual(['ambiguous', 'ambiguous', 'attached'])
+  })
 })
 
 describe('Kontext und Zustand', () => {

@@ -37,6 +37,8 @@ export interface AnchorFacts {
   box?: PageRect | undefined
   /** Die Schlüssel der Seite beim Markieren (S11); leer, wenn unbekannt. */
   pageKeys: string[]
+  /** Die Rückmeldung in der Anfrage (Reihenfolge, kein Bezeichner); doppelte Treffer zählen nur in ihr (S11). */
+  group?: number | undefined
 }
 
 /** Ein Element der Seite, wie das Wiederfinden es sieht. `box` fehlt, wenn es nicht gerendert ist. */
@@ -310,21 +312,26 @@ const missing = (): TargetMatch => ({ state: 'missing', hidden: false, candidate
 
 /**
  * Alle Ziele einer Seite auf einmal: Weicht die kanonische Route ab, fehlt
- * jedes Ziel (Kontext). Landen zwei automatische Treffer auf demselben
- * Element, werden beide „mehrdeutig“ (S11).
+ * jedes Ziel (Kontext). Landen zwei automatische Treffer derselben
+ * Rückmeldung (`group`) auf demselben Element, werden beide „mehrdeutig“
+ * (S11); zwei Rückmeldungen dürfen auf dasselbe Element zeigen.
  */
 export function reanchor(anchors: readonly AnchorFacts[], page: PageFacts): TargetMatch[] {
   const matches = anchors.map((anchor) =>
     anchor.route === page.route ? matchOf(scoreCandidates(anchor, page), page) : missing()
   )
-  const attachedTo = new Map<number, number>()
-  for (const match of matches) {
+  const slotOf = (match: TargetMatch, at: number): string | undefined => {
     const node = match.state === 'attached' ? match.candidates[0]?.backendNodeId : undefined
-    if (node !== undefined) attachedTo.set(node, (attachedTo.get(node) ?? 0) + 1)
+    return node === undefined ? undefined : `${anchors[at]?.group ?? ''}:${node}`
   }
-  return matches.map((match) => {
-    const node = match.state === 'attached' ? match.candidates[0]?.backendNodeId : undefined
-    return node !== undefined && (attachedTo.get(node) ?? 0) > 1
+  const attachedTo = new Map<string, number>()
+  matches.forEach((match, at) => {
+    const slot = slotOf(match, at)
+    if (slot !== undefined) attachedTo.set(slot, (attachedTo.get(slot) ?? 0) + 1)
+  })
+  return matches.map((match, at) => {
+    const slot = slotOf(match, at)
+    return slot !== undefined && (attachedTo.get(slot) ?? 0) > 1
       ? { ...match, state: 'ambiguous', hidden: false }
       : match
   })
