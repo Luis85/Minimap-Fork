@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 62: Wikilinks auflösen und defekte Ziele erklären
 
 **What to build:** Dokumentname, Alias und Abschnitt führen zu eindeutigen Projektzielen.
@@ -16,3 +20,5 @@ M3 · Navigation · [Spezifikation, Q23, Q29](../specs/markdown-experience.md) �
 - [ ] Gleichnamige Dokumente, Alias mit Abschnitt und fehlende Datei testen. Keine automatische Quelltextänderung.
 
 ## Comments
+
+- 37722e92e gebaut in Welle 4, Prüfung am Ende.
