@@ -146,9 +146,32 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
     })
   }
 
+  // Nur lesen, da die Veröffentlichung bereits in der Warteschlange des Koordinators laufen kann.
+  async function owns(root: InboxRoot, actor: string, holder: string, claimId: string, messageId: string) {
+    const journal = await open(root.root)
+    if ('reason' in journal) return false
+    try {
+      const claims = readClaims(journal, root)
+      if ('reason' in claims) return false
+      const binding = proof.hash(JSON.stringify([actor, holder]))
+      return [...claims.deliveries.values()].some(
+        (entry) =>
+          entry.checkout === root.checkout &&
+          entry.holder === binding &&
+          entry.row.claimId === claimId &&
+          entry.row.messageId === messageId &&
+          entry.row.state === 'running' &&
+          entry.row.recipient === actor &&
+          (entry.row.expiresAt ?? 0) > now()
+      )
+    } finally {
+      await journal.close()
+    }
+  }
   return {
     list,
     offer,
+    owns,
     async reserve(context: AbsolutePath, request: Reservation, live: Live): Promise<ClaimResult> {
       const parsed = v.safeParse(reserveSchema, request)
       return parsed.success ? command(context, parsed.output, live) : invalid

@@ -7,7 +7,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 
 interface AccessParts {
   registry: Pick<WindowRegistry, 'environmentOf'>
-  inboxAccess: InboxAccess | undefined
+  inboxAccess: Pick<InboxAccess, 'review'> | undefined
 }
 
 // Der Renderer übermittelt weder Stamm noch Identität. Nach der Git-Prüfung erneut ans Fenster binden.

@@ -22,7 +22,7 @@ it('bindet die Entscheidung an den bestätigten Stamm und verwirft bei Fensterwe
   const routes = routeHarness<Page>((router) =>
     routeInboxAccess(router, {
       registry: { environmentOf },
-      inboxAccess: { review, request: vi.fn(), authorize: vi.fn(), classifyFile: vi.fn() }
+      inboxAccess: { review }
     })
   )
   expect(await routes.call(inboxAccess.list, undefined, sender)).toEqual(result)
