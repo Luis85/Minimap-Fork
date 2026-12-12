@@ -26,7 +26,7 @@ export function createInboxDispatch(
   async function outstanding(context: AbsolutePath) {
     const resolved = await coordinator.resolve(context)
     if ('reason' in resolved) return resolved
-    const { root, id } = resolved.value
+    const { root, id, checkout: verifiedCheckout } = resolved.value
     const pending = await coordinator.scan(root)
     if ('reason' in pending) return pending
     const policy = await access.review(root, () => true)
@@ -34,13 +34,13 @@ export function createInboxDispatch(
     const scan = await createInboxScanner(files, root)()
     if (!scan.complete) return unavailable
     const found = candidates(scan, pending.value, policy.value)
-    return { value: { id, root, trust: policy.value.trust, found } }
+    return { value: { id, root, verifiedCheckout, trust: policy.value.trust, found } }
   }
 
   async function collect(context: AbsolutePath) {
     const pending = await outstanding(context)
     if ('reason' in pending) return pending
-    const { id, root, trust, found } = pending.value
+    const { id, root, verifiedCheckout, trust, found } = pending.value
     const rows: Candidate[] = []
     for (const item of found) {
       const { thread, message, profile } = item
@@ -56,7 +56,7 @@ export function createInboxDispatch(
       }
       rows.push({ ...item, claim: offer.value })
     }
-    return { value: { rows, id, trust } }
+    return { value: { rows, id, trust, verifiedCheckout } }
   }
   async function offer(context: AbsolutePath) {
     const result = await collect(context)
@@ -73,13 +73,21 @@ export function createInboxDispatch(
   ) {
     const result = await collect(context)
     if ('reason' in result) return false
-    const { rows, id, trust } = result.value
+    const { rows, id, trust, verifiedCheckout } = result.value
     const changes: DeliveryRecord[] = []
     for (const item of rows) {
       const old = journal.deliveries.get(item.claim.deliveryId)
       const next = project(
         item,
-        { inboxId: id, trust, checkout: snapshot.checkout, now, uuid, profileHash: profileHash(item) },
+        {
+          inboxId: id,
+          trust,
+          verifiedCheckout,
+          checkout: snapshot.checkout,
+          now,
+          uuid,
+          profileHash: profileHash(item)
+        },
         old
       )
       if (next) changes.push(next)
@@ -91,7 +99,8 @@ export function createInboxDispatch(
     const managed = row.managed
     if (!managed) return false
     const result = await outstanding(context)
-    if ('reason' in result || result.value.id !== managed.inboxId) return false
+    if ('reason' in result || result.value.id !== managed.inboxId || result.value.verifiedCheckout !== managed.checkout)
+      return false
     const { trust, found } = result.value
     const source = found.find((item) => item.message.id === row.messageId && item.profile.id === row.recipient)
     if (!source || profileHash(source) !== managed.profileHash || source.profile.provider === 'mailbox') return false

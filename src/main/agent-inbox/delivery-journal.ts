@@ -30,6 +30,8 @@ const recordSchema = v.object({
   managed: v.optional(
     v.object({
       inboxId: inboxIdSchema,
+      // Der Koordinator bindet Branch und Commit. Das V1-Lesemodell behält separat den rohen HEAD.
+      checkout: v.optional(checkout),
       revision: clock,
       profileHash: v.string(),
       origin: v.picklist(['verified', 'approval'])
