@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 90: Markdown-Review an native Agenten-Sessions übergeben
 
 **What to build:** Neben Terminal-Sessions können Nutzer einen geprüften Auftrag aus einem Markdown-Dokument als Entwurf in einen bestehenden oder neuen nativen Codex-Chat übernehmen.
@@ -21,3 +25,5 @@ Ergänzung zu Q40, Q46 und Q85 nach der Entscheidung des Nutzers, PR 34 lokal mi
 ## Comments
 
 - Lokale Zusammenführung von [PR 34](https://github.com/MichaelKayos/Minimap/pull/34) am Stand ca887adc7 in 917d0b5f0. Kein Push oder GitHub-Merge.
+
+- 07f0c553b gebaut in Welle 15, Prüfung am Ende.
