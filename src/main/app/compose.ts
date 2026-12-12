@@ -42,7 +42,13 @@ import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import { allowClose, nativeFoldersFor } from './native-lifecycle'
 import { appProviders } from './provider-registry'
-import { createProviderPolicy, createSessionOwnership } from '../providers'
+import {
+  createProviderPolicy,
+  createProviderPreferences,
+  createSessionOwnership,
+  type ResolveExecutable
+} from '../providers'
+import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { gitFolder } from '../../shared/git/worktrees'
 import { createLayoutStore, createLeave, createWorkspaceLibrary, type AppWindows, type WindowParts } from '../windows'
@@ -83,6 +89,7 @@ import { createBoard, followWorkflow, workflowState } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts {
+  resolveCodex?: ResolveExecutable
   platform: HostPlatform
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
@@ -190,7 +197,12 @@ function build(
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id)
+  const preferences = createProviderPreferences(
+    appData,
+    () => (settings.get('preferredSessionKind') === 'native' ? targets.chat : targets.background),
+    parts.resolveCodex
+  )
+  const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id, preferences.enabled)
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
   // unter Windows den Helfer).
@@ -368,6 +380,7 @@ function build(
         sessions: actions,
         nativeSessions,
         providers: appProviders(agentProvider, nativeProvider, claudeStatus.status),
+        preferences,
         policy,
         windows: {
           showStartPage: windows.showStartWindow,
