@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 40: Aufträge und Neuzuweisung
 
 **What to build:** V2.1 · Auftrag anlegen, ablehnen, blockieren, zuweisen und zum Ursprung springen.
@@ -16,3 +20,5 @@
 - [ ] Keine zweite Ausführung bei unklarem Ausgang, keine automatische Ticketänderung.
 
 ## Comments
+
+- 12.12.2026 · a34a26c80, a17f64869, 3c30bfc40, a056a925d · Gebaut in Welle 8, Prüfung am Ende. Zustellschutz, Auftragsentscheidungen, Ursprung und Neuzuweisung. Zwei UI-Tests und vier neue Domänentests bestanden. Beim alten Ablauf-Fall Zeitüberschreitung unter Last. Den Fehler im Import von messagesFor korrigiert.
