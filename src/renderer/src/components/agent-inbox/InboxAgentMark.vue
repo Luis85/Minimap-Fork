@@ -10,7 +10,7 @@ const mark = computed(() => memory.preferences.marks?.[props.id] ?? agentMark(pr
 </script>
 <template>
   <span
-    class="agent-mark"
+    class="agent-mark inbox-accent"
     :data-accent="mark.accent"
     :title="mailbox ? t.inboxProfile.external : t.inboxProfile.claude"
     aria-hidden="true"
@@ -21,17 +21,5 @@ const mark = computed(() => memory.preferences.marks?.[props.id] ?? agentMark(pr
 .agent-mark {
   margin-inline-end: 6px;
   color: var(--muted);
-}
-[data-accent='teal'] {
-  color: var(--stage-teal);
-}
-[data-accent='violet'] {
-  color: var(--stage-violet);
-}
-[data-accent='stone'] {
-  color: var(--stage-stone);
-}
-[data-accent='moss'] {
-  color: var(--stage-moss);
 }
 </style>
