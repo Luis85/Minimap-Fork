@@ -42,7 +42,7 @@ describe('Hinweise in Markdown-Dateien (dateien/52)', () => {
     patchMarkdown(article, html, opened.html)
     expect(article.querySelector('details')?.open).toBe(true)
   })
-  it('lässt Zitate, unbekannte Marker und Chatnachrichten unverändert', async () => {
+  it('lässt Zitate, unbekannte Marker und Inbox-Nachrichten unverändert', async () => {
     const { article } = await read('> Zitat\n\n> [!UNBEKANNT] Text\n> Inhalt')
     expect(article.querySelectorAll('blockquote')).toHaveLength(2)
     expect(article.textContent).toContain('[!UNBEKANNT]')

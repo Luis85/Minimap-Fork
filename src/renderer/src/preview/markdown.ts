@@ -120,7 +120,7 @@ function lazyDocumentParser() {
 
 const loadParser = lazyDocumentParser()
 
-/** Nachrichten werden ohne Diagramme oder nachladende Syntaxhervorhebung dargestellt. */
+/** Die Agent-Inbox bleibt ohne Callouts, Diagramme und nachladende Syntaxhervorhebung. */
 export function renderMessageMarkdown(source: string, language: Language): string {
   return markdown.render(source, { texts: messagesFor(language).files.markdown } satisfies RenderEnv)
 }
@@ -138,7 +138,7 @@ async function renderDocument(source: string, options: MarkdownOptions, withBloc
   const head = options.frontmatter ? splitFrontmatter(source) : undefined
   const body = head?.body ?? source
   const parser = await loadParser()
-  const tokens = parser.parse(body, { texts, calloutLanguage: withBlocks ? options.language : undefined })
+  const tokens = parser.parse(body, { texts } satisfies RenderEnv)
   const blocks = withBlocks ? markBlocks(tokens, source, body) : []
   if (withBlocks) {
     if (!source.trim()) {

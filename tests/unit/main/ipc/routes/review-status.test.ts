@@ -1,18 +1,21 @@
 import { mkdir, mkdtemp, realpath, readFile, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { beforeEach, afterEach, it, expect } from 'vitest'
+import { beforeEach, afterEach, it, expect, vi } from 'vitest'
 import { preview } from '@src/shared/contract/preview'
 import { absolutePath } from '@src/shared/brands'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { createAppData } from '@src/main/adapters/app-data'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { routePreview } from '@src/main/ipc/routes/preview'
+import { createSettings } from '@src/main/settings'
+import { createWindowScopes } from '@src/main/page/window-scope'
+import { fakePage } from '@tests/fakes/page'
 import type { Page } from '@src/main/ports/page'
 import { routeHarness } from '@tests/support/route-harness'
 
 let home: string
-const sender = { id: 1 } as Page
+const sender = fakePage(1)
 const path = 'Plan.md'
 beforeEach(async () => {
   home = await realpath(await mkdtemp(join(tmpdir(), 'minimap-status-')))
@@ -23,11 +26,23 @@ async function project(name: string) {
   const root = absolutePath(join(home, name))
   const folder = join(root, '.minimap', 'reviews', 'notes')
   await mkdir(folder, { recursive: true })
-  const parts = {
+  const appData = createAppData((file) => join(home, 'local', file))
+  const log = { error: vi.fn(), info: vi.fn() }
+  const parts: Parameters<typeof routePreview>[1] = {
     files,
-    appData: createAppData((file) => join(home, 'local', file)),
+    appData,
+    log,
+    settings: createSettings({ appData, broadcast: vi.fn(), log }),
+    scopeOf: createWindowScopes(log.error).scopeOf,
+    host: 'win32',
+    imageNetwork: async () => ({ reason: 'blocked' as const }),
+    previews: { showPreview: vi.fn(), begin: vi.fn() },
+    system: {
+      dialog: { message: vi.fn(), chooseFolder: vi.fn(), fatal: vi.fn() },
+      shell: { openUrl: vi.fn(), openPath: vi.fn(), openFolder: vi.fn(), reveal: vi.fn(), trash: vi.fn() }
+    },
     registry: { environmentOf: () => ({ path: root, name }) }
-  } as Parameters<typeof routePreview>[1]
+  }
   const route = routeHarness<Page>((router) => routePreview(router, parts))
   const list = async () => {
     const result = await route.call(preview.reviewNotes, path, sender)

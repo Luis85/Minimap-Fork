@@ -301,13 +301,18 @@
 }
 
 /* Die Beschriftung bleibt in der Textfarbe des Lesethemes. Der Akzent ergänzt das Symbol. */
-.markdown-view[data-profile='file'] :deep(.callout) {
+.markdown-view :deep(.callout) {
   box-sizing: border-box;
   background: var(--reader-wash, var(--inset));
   color: var(--reader-text, var(--text));
   border-inline-start: 3px solid var(--reader-link, var(--accent));
   padding: 0.65em 1em;
   border-radius: var(--radius-s);
+}
+.markdown-view:is([data-profile='chat'], [data-profile='ticket'], [data-profile='canvas']) :deep(.callout) {
+  margin-block: 0.6em;
+  padding: 0.45em 0.7em;
+  overflow-wrap: anywhere;
 }
 .markdown-view :deep(.callout-title svg) {
   margin-inline-end: 0.5em;
