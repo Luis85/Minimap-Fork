@@ -9,9 +9,9 @@ import { windowsCases } from '@tests/pty/windows-cases'
 
 // Ein Bau nur des Hauptprozesses mit seinem echten ?modulePath, ohne App-Fenster.
 // Alle Fälle nacheinander in derselben Electron-Instanz, je Fall ein eigener Arbeitsordner.
-describe.skipIf(process.platform !== 'win32')('PtyPort-Konformität: ConPTY unter Windows', () => {
+const suite = describe.skipIf(process.platform !== 'win32')('PtyPort-Konformität: ConPTY unter Windows', () => {
   let directory: string
-  beforeAll(async ({}, suite) => {
+  beforeAll(async () => {
     await mkdir('artifacts', { recursive: true })
     directory = await mkdtemp(resolve('artifacts/pty-'))
     await build({
