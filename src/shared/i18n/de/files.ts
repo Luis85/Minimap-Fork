@@ -234,6 +234,12 @@ export const files = {
   markdown: {
     /** Überschrift der Eigenschaften aus dem Kopf (Frontmatter). */
     properties: 'Eigenschaften',
+    rawYaml: 'YAML-Quelltext',
+    unsupportedYaml: 'Dieser YAML-Kopf lässt sich nicht als Eigenschaften anzeigen. Hier steht der Quelltext.',
+    emptyDocument: 'Diese Datei ist leer.',
+    emptyHint: 'Im Quelltext kannst du mit dem Schreiben beginnen.',
+    readingStats: (words: number, minutes: number) =>
+      `${words} ${words === 1 ? 'Wort' : 'Wörter'} · ${minutes} Min. Lesezeit`,
     empty: 'Leer',
     image: (name: string) => `Bild: ${name}`,
     embedded: 'eingebettet',

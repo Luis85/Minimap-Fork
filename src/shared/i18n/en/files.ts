@@ -219,6 +219,11 @@ export const files: FilesMessages = {
   },
   markdown: {
     properties: 'Properties',
+    rawYaml: 'Raw YAML',
+    unsupportedYaml: 'This YAML header cannot be shown as properties. The source is shown below.',
+    emptyDocument: 'This file is empty.',
+    emptyHint: 'Open Source to start writing.',
+    readingStats: (words, minutes) => `${words} ${words === 1 ? 'word' : 'words'} · ${minutes} min read`,
     empty: 'Empty',
     image: (name) => `Image: ${name}`,
     embedded: 'embedded',
