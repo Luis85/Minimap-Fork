@@ -3,6 +3,7 @@ import { createInboxDispatch } from './dispatch'
 import { createInboxScanner, scanProfiles } from './scan'
 import {
   admitted,
+  requiredProfiles,
   authenticate,
   fresh,
   invalid,
@@ -144,9 +145,11 @@ export function createInboxMcp(parts: McpParts) {
       if (request.name === 'get_inbox_info' && request.arguments.versions && !request.arguments.versions.includes(2))
         return { reason: 'unsupported_version' }
       if (peer.managed) return parts.managed ? await parts.managed.handle(peer, request) : unauthorized
+      let only: string[] | undefined
       if (request.name !== 'register_agent' && request.name !== 'get_inbox_info') {
         const grant = admitted(parts, peer)
         if ('reason' in grant) return grant
+        if (request.name === 'send_message') only = requiredProfiles(grant.value)
       }
       const directory = [
         'get_inbox_info',
@@ -157,7 +160,7 @@ export function createInboxMcp(parts: McpParts) {
         'send_message'
       ].includes(request.name)
       const scan = directory
-        ? (await scanProfiles(parts.files, peer.root)).scan.result
+        ? (await scanProfiles(parts.files, peer.root, only)).scan.result
         : await createInboxScanner(parts.files, peer.root)()
       if (!scan.complete) return unavailable
       if (request.name === 'register_agent') return await register(parts, peer, scan, request.arguments)

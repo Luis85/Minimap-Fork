@@ -388,10 +388,20 @@ export function createInboxThreadWriter(files: Files) {
   }
 
   return {
-    publish: (root: AbsolutePath, journal: InboxJournal, command: PublicationRequest, live: () => Promise<boolean>) =>
-      serialize(root, () =>
-        publish(journal, command, live, (docs, phase) => savePublication(files, root, docs, phase, live))
-      ),
+    publish: (
+      root: AbsolutePath,
+      journal: InboxJournal,
+      command: PublicationRequest,
+      live: () => Promise<boolean>,
+      checks?: { witness: (() => Promise<boolean>) | undefined; replay: () => void }
+    ) =>
+      serialize(root, async () => {
+        if (checks?.witness && !(await checks.witness())) return { reason: 'missing' } as const
+        return publish(journal, command, live, (docs, phase) => {
+          if (phase === 'published') checks?.replay()
+          return savePublication(files, root, docs, phase, live)
+        })
+      }),
     create: (root: AbsolutePath, input: NewChatInput) => serialize(root, () => createChat(files, root, input)),
     send: (root: AbsolutePath, input: SendChatMessage) =>
       serialize(root, () => publishMessage(files, root, localMessage(randomUUID(), input.threadId, input))),

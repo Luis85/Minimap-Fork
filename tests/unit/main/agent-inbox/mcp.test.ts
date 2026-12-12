@@ -144,6 +144,37 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     }
   })
 
+  it('belegt die Sichtbarkeit erst beim Schreiben und liest keine unbeteiligten Rollen erneut', async () => {
+    const call = await start(builder, reviewer)
+    const send = {
+      title: 'Prüfung',
+      to: [reviewer],
+      kind: 'message',
+      body: 'Test',
+      expects_response: false,
+      idempotency_key: 'vorher'
+    }
+    const reads = vi.spyOn(files, 'readText')
+    const result = value(await call('send_message', send))
+    const thread = String(field(result, 'thread_id'))
+    const message = String(field(result, 'message_id'))
+    const publish = coordinator.publish
+    const queue = vi.spyOn(coordinator, 'publish').mockImplementationOnce(async (...args) => {
+      await rm(join(root, '.minimap', 'chats', thread, message + '.md'))
+      return publish(...args)
+    })
+    try {
+      expect(await call('send_message', { ...send, thread_id: thread, idempotency_key: 'nachher' })).toHaveProperty(
+        'reason',
+        'missing'
+      )
+      expect(reads.mock.calls.filter(([, entry]) => entry.endsWith('/other.md'))).toHaveLength(0)
+    } finally {
+      queue.mockRestore()
+      reads.mockRestore()
+    }
+  })
+
   it('liefert für alle 14 Werkzeuge Eingabeschemata und bindet dauerhafte Zustimmung an denselben Schlüssel', async () => {
     expect(inboxMcpTools).toHaveLength(14)
     expect(

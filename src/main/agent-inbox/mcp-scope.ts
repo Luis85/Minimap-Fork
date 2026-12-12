@@ -83,7 +83,7 @@ function session(parts: McpParts, peer: Peer, scan: InboxScan, grant: InboxGrant
   const { actor, targets } = grant.requested
   const rules = policy(scan.profiles, actor)
   const allowed = targets.filter((t) => rules.targets.includes(t))
-  function permits(right: InboxRight, to: readonly string[] = []) {
+  function permits(right: InboxRight | readonly InboxRight[], to: readonly string[] = []) {
     const check = parts.access.authorize(channel, grant.generation, rules, right, to)
     return 'value' in check && check.value === actor
   }
@@ -107,10 +107,16 @@ export function authenticate(parts: McpParts, peer: Peer, scan: InboxScan) {
   return current.permits('read') ? { value: current } : unauthorized
 }
 
-// Die Profile vor jeder Wirkung neu lesen, ohne den gesamten Verlauf erneut zu laden.
+// Das eigene Profil kann die Berechtigung entziehen. Temporäre Akteure brauchen
+// zusätzlich alle freigegebenen Adressaten für die Schnittmenge.
+export function requiredProfiles(grant: InboxGrant) {
+  const { actor, provider, targets } = grant.requested
+  return provider === 'temporary' ? [actor, ...targets] : [actor]
+}
+
 export async function fresh(session: Session) {
   const { parts, peer, grant } = session
-  const { scan } = await scanProfiles(parts.files, peer.root)
+  const { scan } = await scanProfiles(parts.files, peer.root, requiredProfiles(grant))
   if (!scan.result.complete) return
   const current = authenticate(parts, peer, scan.result)
   if ('value' in current && current.value.grant.generation === grant.generation) return current.value
