@@ -9,8 +9,6 @@ defineExpose({ start, canStart, pending })
   <div class="agent-options">
     <div class="access">
       <div class="field">
-        <span class="caption">{{ words.provider }}</span>
-        <strong>{{ props.instanceId }}</strong>
         <span role="status">{{ status }}</span>
       </div>
       <button v-if="connection === 'sign-in-required'" class="button sign-in" type="button" @click="check('signIn')">

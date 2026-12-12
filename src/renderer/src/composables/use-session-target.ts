@@ -4,6 +4,7 @@ import type { ProviderTarget, ProviderOffer } from '../../../shared/sessions/pro
 import { api } from '../app/api'
 import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useSettingsStore } from '../stores/settings'
+import { useStartupStore } from '../stores/startup'
 import type { DialogPreset } from '../sessions/dialog-preset'
 import { useMessages } from './use-i18n'
 
@@ -42,20 +43,25 @@ export function useSessionTarget(preset?: DialogPreset) {
   const enabled = computed(
     () => loaded.value && store.current && selected.value && !store.current.disabled.includes(selected.value.instanceId)
   )
-  watch([enabled, selected], async ([allowed, target], _, cleanup) => {
-    offer.value = undefined
-    if (!allowed || !target || target.kind === 'native') return
-    let active = true
-    cleanup(() => (active = false))
-    const reply = await api.providers.offer(target).catch(() => ({ reason: 'unavailable' as const }))
-    if (active) offer.value = reply
-  })
+  const startup = useStartupStore()
+  watch(
+    [enabled, selected, () => (kind.value === 'terminal' ? startup.claude?.state : undefined)],
+    async ([allowed, target], _, cleanup) => {
+      offer.value = undefined
+      if (!allowed || !target || target.kind === 'native') return
+      let active = true
+      cleanup(() => (active = false))
+      const reply = await api.providers.offer({ ...target }).catch(() => ({ reason: 'unavailable' as const }))
+      if (active) offer.value = reply
+    }
+  )
   const status = computed(() => {
     if (!loaded.value) return words.value.waiting
     if (!enabled.value) return words.value.blocked
     if (native.value) return ''
     if (!offer.value) return words.value.waiting
     if ('value' in offer.value) return words.value.installed
+    if (offer.value.reason === 'checking') return words.value.waiting
     if (offer.value.reason === 'permission-required') return t.value.failures.common.executionDenied
     if (offer.value.reason === 'not-installed') return words.value.missing
     if (offer.value.reason === 'incompatible') return words.value.incompatible
