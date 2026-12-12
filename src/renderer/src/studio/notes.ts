@@ -141,7 +141,8 @@ export function noteTarget({ anchor }: MarkedElement): NoteTarget {
     tag: anchor.tag,
     classes: anchor.classes.length ? anchor.classes : undefined,
     ancestors: anchor.ancestors.length ? anchor.ancestors : undefined,
-    path: [...anchor.path, anchor.tag].filter(Boolean).join(' > ') || undefined,
+    // Von außen nach innen, zuletzt das Ziel; der Anker hält die Vorfahren von innen nach außen.
+    path: [...anchor.path].reverse().concat(anchor.tag).filter(Boolean).join(' > ') || undefined,
     box: anchor.box
   }
 }

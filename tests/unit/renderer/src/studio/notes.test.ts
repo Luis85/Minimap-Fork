@@ -128,7 +128,7 @@ describe('Ziel aus der Auswahl', () => {
         testId: 'create-customer',
         classes: [],
         ancestors: [{ role: 'banner', name: '' }],
-        path: ['main', 'header'],
+        path: ['header', 'main'],
         box: { x: 10, y: 20, width: 80, height: 32 },
         styles: { display: 'block' },
         keys: ['create-customer']
