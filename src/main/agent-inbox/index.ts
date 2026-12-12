@@ -9,6 +9,8 @@ import {
 } from '../../shared/agent-inbox/model'
 import { collect } from '../../shared/util/collect'
 import { follow, poll } from '../../shared/util/follow'
+import { createDeferrals } from './deferrals'
+import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher, WatchRule } from '../ports/file-watcher'
@@ -39,6 +41,7 @@ export const emptyInboxSnapshot: InboxSnapshot = {
 type InboxListener = (snapshot: InboxSnapshot) => void
 
 interface InboxDependencies {
+  data?: AppData
   files: Pick<EnvironmentFiles, 'kind' | 'list' | 'readText' | 'checkReference'>
   watcher: FileWatcher
   /** Der Branch oder der abgelöste Commit des Ordners. Außerhalb eines Repositorys leer. */
@@ -232,6 +235,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
 
   return {
     listeners,
+    current: () => snapshot,
     async read(): Promise<InboxSnapshot> {
       if (!snapshot.revision) await follower.now()
       return snapshot
@@ -264,6 +268,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
 
 /** Ein Leser je aufgelöstem Umgebungsordner. Die letzte Anmeldung gibt den Wächter frei. */
 export function createInboxReadModel(parts: InboxDependencies) {
+  const reminders = createDeferrals(parts.data)
   const readers = new Map<AbsolutePath, ReturnType<typeof readEnvironment>>()
 
   function subscribe(root: AbsolutePath, listener: InboxListener): InboxSubscription {
@@ -285,17 +290,22 @@ export function createInboxReadModel(parts: InboxDependencies) {
 
   return {
     subscribe,
+    reminders,
+    current: (root: AbsolutePath) => readers.get(root)?.current(),
     async resetBaseline(root: AbsolutePath) {
       await readers.get(root)?.resetBaseline()
     },
     dispose() {
       for (const reader of readers.values()) reader.dispose()
       readers.clear()
+      reminders.dispose()
     }
   }
 }
 
 export type InboxReadModel = ReturnType<typeof createInboxReadModel>
+export { readInboxDeferrals } from './deferrals'
+export { createInboxSearch } from './search'
 export { readEditableInboxProfile, saveInboxProfile } from './profile-writer'
 
 export { createInboxDelivery, type InboxDelivery } from './delivery-service'

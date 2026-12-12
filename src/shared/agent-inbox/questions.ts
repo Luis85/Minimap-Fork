@@ -75,19 +75,22 @@ function deliveryAttentionKind({ status, reason, attempt }: Delivery): InboxAtte
 
 export function inboxAttention(
   snapshot: InboxSnapshot,
-  delivery?: Pick<DeliverySnapshot, 'deliveries'>
+  delivery?: Pick<DeliverySnapshot, 'deliveries'>,
+  deferred: Readonly<Record<string, number>> = {}
 ): InboxAttentionItem[] {
   const threads = snapshot.threads.filter(({ lifecycle }) => lifecycle === 'open')
   const sources = new Map<string, Chat>()
   const items = threads.flatMap((thread) => {
     for (const message of thread.messages) sources.set(message.id, thread)
-    return openQuestions(thread.messages).map((question): InboxAttentionItem => ({
-      id: 'question:' + question.id + ':' + INBOX_OWNER,
-      threadId: thread.id,
-      messageId: question.id,
-      kind: question.kind === 'decision_request' ? 'decision_request' : 'question',
-      title: thread.title
-    }))
+    return openQuestions(thread.messages)
+      .filter((m) => !deferred[m.id])
+      .map((question): InboxAttentionItem => ({
+        id: 'question:' + question.id + ':' + INBOX_OWNER,
+        threadId: thread.id,
+        messageId: question.id,
+        kind: question.kind === 'decision_request' ? 'decision_request' : 'question',
+        title: thread.title
+      }))
   })
   for (const row of delivery?.deliveries ?? []) {
     const kind = deliveryAttentionKind(row)
