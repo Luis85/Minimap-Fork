@@ -78,9 +78,16 @@ watch(
     const article = body?.querySelector<HTMLElement>('article[data-profile="file"]')
     marks.value = []
     if (!article || !items.size || !blocks || source === undefined) return
-    marks.value = reviewMarks(sourceSpans(article, source, blocks), items)
+    const refresh = () => {
+      marks.value = reviewMarks(sourceSpans(article, source, blocks), items)
+    }
+    refresh()
+    article.addEventListener('table-reordered', refresh)
     article.addEventListener('click', visit)
-    cleanup(() => article.removeEventListener('click', visit))
+    cleanup(() => {
+      article.removeEventListener('click', visit)
+      article.removeEventListener('table-reordered', refresh)
+    })
   },
   { immediate: true, flush: 'post' }
 )
@@ -187,6 +194,9 @@ watch([marks, focused], ([current, id], _, cleanup) => cleanup(highlightReviews(
 .markdown-view .markdown-code:has(> .review-pin) .review-pin {
   inset-inline-end: 2px;
   top: 32px;
+}
+.markdown-view :is(th, td) > .review-pin {
+  inset-inline-end: 0;
 }
 ::highlight(review-quote) {
   background-color: var(--review-quote);

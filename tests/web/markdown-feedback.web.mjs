@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('Tastaturweg vom Zitat zur Rückmeldung und zurück in schmalen und breiten Feldern', async ({ page }) => {
-  test.slow()
+async function editDocument(page) {
   await page.setViewportSize({ width: 1550, height: 940 })
   await page.goto('/')
   await page.getByRole('treeitem', { name: 'docs', exact: true }).click()
@@ -11,6 +10,12 @@ test('Tastaturweg vom Zitat zur Rückmeldung und zurück in schmalen und breiten
   const editor = file.locator('.cm-content')
   await editor.click()
   await editor.press('ControlOrMeta+a')
+  return file
+}
+
+test('Tastaturweg vom Zitat zur Rückmeldung und zurück in schmalen und breiten Feldern', async ({ page }) => {
+  test.slow()
+  const file = await editDocument(page)
   await page.keyboard.insertText(
     '# Plan\n\nVor **Fluss** und Ort.\n\nZweiter *Absatz* danach.\n\n' + 'Langer Absatz. '.repeat(700)
   )
@@ -79,4 +84,42 @@ test('Tastaturweg vom Zitat zur Rückmeldung und zurück in schmalen und breiten
     await expect(card).toBeHidden()
     await style.evaluate((node) => node.remove())
   }
+})
+
+test('Die Rückmeldung bleibt beim Sortieren an derselben Zelle mit identischem Text', async ({ page }) => {
+  test.slow()
+  const file = await editDocument(page)
+  await page.keyboard.insertText('Ort | Wert\n---|---\nZ | A &amp; B\nA | A &#38; B')
+  await file.locator('[data-mode=read]').click()
+  const table = file.locator('article table')
+  const sort = table.locator('th').first()
+  await sort.click()
+  const first = table.locator('tbody tr').first()
+  await expect(first.locator('td').first()).toHaveText('A')
+  await first
+    .locator('td')
+    .last()
+    .evaluate((cell) => {
+      const selection = cell.ownerDocument.getSelection()
+      selection.setBaseAndExtent(cell.firstChild, 2, cell.firstChild, 3)
+    })
+  await page.locator('.add-review').click()
+  const input = page.locator('dialog.review-form textarea')
+  await input.fill('Sonderzeichen')
+  await input.press('ControlOrMeta+Enter')
+  await page.locator('.ask-dialog').getByRole('button', { name: 'Speichern' }).click()
+  await expect(first.locator('.review-pin')).toHaveCount(1)
+  await sort.click()
+  const last = table.locator('tbody tr').last()
+  await expect(last.locator('td').first()).toHaveText('A')
+  await expect(last.locator('.review-pin')).toHaveCount(1)
+  await expect
+    .poll(() =>
+      last.evaluate((row) => {
+        const registry = row.ownerDocument.defaultView.CSS.highlights
+        const ranges = [...(registry.get('review-active') ?? []), ...(registry.get('review-quote') ?? [])]
+        return ranges.filter((range) => row.contains(range.startContainer)).map((range) => range.toString())
+      })
+    )
+    .toEqual(['&'])
 })

@@ -13,8 +13,8 @@ function mark(spans: Spans, id: string, start: number, end: number): ReviewMark 
   const last = spans.findLast((span) => span.start < end && span.end > start)
   if (!first || !last) return undefined
   const range = first.node.ownerDocument.createRange()
-  range.setStart(first.node, Math.max(0, start - first.start))
-  range.setEnd(last.node, Math.min(end, last.end) - last.start)
+  range.setStart(first.node, first.visible(Math.max(first.start, start)))
+  range.setEnd(last.node, last.visible(Math.min(end, last.end)))
   return { id, element: first.element, range }
 }
 

@@ -139,7 +139,7 @@ async function renderDocument(source: string, options: MarkdownOptions, withBloc
   const body = head?.body ?? source
   const parser = await loadParser()
   const tokens = parser.parse(body, { texts } satisfies RenderEnv)
-  const blocks = withBlocks ? markBlocks(tokens, source, body) : []
+  const blocks = withBlocks ? markBlocks(tokens, source, body, parser.utils.unescapeAll) : []
   if (withBlocks) {
     if (!source.trim()) {
       return {

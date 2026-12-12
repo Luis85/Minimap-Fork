@@ -33,7 +33,8 @@ function anchorsOf(reader: HTMLElement, blocks: readonly MarkdownBlock[]): Ancho
   const anchors: Anchor[] = []
   for (const element of reader.querySelectorAll<HTMLElement>('article [data-source-block]')) {
     const block = blocks[Number(element.dataset['sourceBlock'])]
-    if (block && !element.closest('[hidden]')) anchors.push({ element, line: block.startLine })
+    // Sortierte Zellen würden die aufsteigende Reihenfolge der Quellzeilen aufheben.
+    if (block && block.kind !== 'cell' && !element.closest('[hidden]')) anchors.push({ element, line: block.startLine })
   }
   return anchors
 }

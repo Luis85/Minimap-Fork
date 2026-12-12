@@ -6,7 +6,7 @@ import { renderMarkdownFile } from '@src/renderer/src/preview/markdown'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 
 it('wartet das Auswahlende ab und kopiert Markdown und Text getrennt', async () => {
-  const source = 'Vor **Fluss** und [Ort](ort.md).\n\nZweiter *Absatz* danach.'
+  const source = 'Vor **A &amp; B** und [Ort](ort.md).\n\nZweiter *Absatz* danach.'
   const { html, blocks } = await renderMarkdownFile(source, 'de')
   const body = document.createElement('div')
   body.innerHTML = '<article data-profile="file">' + html + '</article>'
@@ -24,9 +24,9 @@ it('wartet das Auswahlende ab und kopiert Markdown und Text getrennt', async () 
   await flushPromises()
   const buttons = wrapper.findAll('button')
   await buttons[0]!.trigger('click')
-  expect(api.clipboard.writeText).toHaveBeenLastCalledWith('Fluss und Ort.\n\nZweiter Absatz')
+  expect(api.clipboard.writeText).toHaveBeenLastCalledWith('A & B und Ort.\n\nZweiter Absatz')
   await buttons[1]!.trigger('click')
-  expect(api.clipboard.writeText).toHaveBeenLastCalledWith('**Fluss** und [Ort](ort.md).\n\nZweiter *Absatz*')
+  expect(api.clipboard.writeText).toHaveBeenLastCalledWith('**A &amp; B** und [Ort](ort.md).\n\nZweiter *Absatz*')
   useSettingsStore().set('markdownSelection', false)
   await flushPromises()
   expect(wrapper.find('[role=toolbar]').exists()).toBe(false)

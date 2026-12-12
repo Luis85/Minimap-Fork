@@ -20,7 +20,11 @@ export function orderRows(
     rows.sort((a, b) => collator.compare(values.get(a)!, values.get(b)!) * (descending ? -1 : 1))
   }
   const body = table.querySelector('tbody')
-  if (body) for (const row of rows) body.append(row)
+  if (body) {
+    for (const row of rows) body.append(row)
+    // Beim Versetzen der Zeilen löst der Browser bestehende DOM-Ranges aus den Zellen.
+    table.dispatchEvent(new Event('table-reordered', { bubbles: true }))
+  }
   for (const header of table.querySelectorAll('th')) {
     if (order?.column === header.cellIndex)
       header.setAttribute('aria-sort', order.descending ? 'descending' : 'ascending')

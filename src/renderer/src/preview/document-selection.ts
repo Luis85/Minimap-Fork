@@ -46,9 +46,9 @@ function delimiters(tag: string): string[] {
 }
 
 /** Die Zeichen der Auszeichnung gehören nur bei vollständig markiertem Rand dazu. */
-function bounds(node: Text, block: HTMLElement, raw: string, offset: number) {
+function bounds(node: Text, block: HTMLElement, raw: string, offset: number, limit: number) {
   let start = offset
-  let end = offset + node.length
+  let end = limit
   for (let parent = node.parentElement; parent && parent !== block; parent = parent.parentElement) {
     for (const delimiter of delimiters(parent.tagName)) {
       if (raw.slice(0, start).endsWith(delimiter)) start -= delimiter.length
@@ -61,34 +61,73 @@ function bounds(node: Text, block: HTMLElement, raw: string, offset: number) {
   return { start, end }
 }
 
-function selectedEdge(
-  part: Piece,
-  offset: number,
-  outer: { start: number; end: number },
-  end: boolean,
-  partial: boolean
-) {
-  if (partial) return offset + (end ? part.to : part.from)
-  if (end) return part.to === part.node.length ? outer.end : offset + part.to
-  return part.from === 0 ? outer.start : offset + part.from
+/** Die Zuordnung arbeitet in UTF-16 wie DOM-Range und String.slice. Nur bei
+ * Ersetzungen braucht ein Block Übersetzungstabellen, nie das ganze Dokument. */
+function projection(raw: string, changes?: MarkdownBlock['replacements']) {
+  const identity = (n: number) => n
+  if (!changes) return { text: raw, original: identity, visible: identity }
+  const offsets = new Uint32Array(raw.length + 1)
+  const indices = new Uint32Array(raw.length + 1)
+  let at = 0
+  let text = ''
+  function copy(to: number) {
+    const shift = at - text.length
+    text += raw.slice(at, to)
+    for (; at < to; at++) {
+      indices[at] = at - shift
+      offsets[at - shift] = at
+    }
+  }
+  for (const change of changes) {
+    copy(change.start)
+    offsets.fill(at, text.length, text.length + change.text.length)
+    indices.fill(text.length, at, change.end)
+    text += change.text
+    at = change.end
+  }
+  copy(raw.length)
+  offsets[text.length] = raw.length
+  indices[raw.length] = text.length
+  return { text, original: (n: number) => offsets[n]!, visible: (n: number) => indices[n]! }
 }
 
-function codeStart(block: MarkdownBlock, raw: string) {
-  return block.kind === 'code' && /^\s*(?:\x60{3}|~{3})/.test(raw) ? raw.indexOf('\n') + 1 : 0
-}
-function sourceEdge(part: Piece, block: MarkdownBlock, source: string, end: boolean, partial: boolean) {
+function blockCursor(block: MarkdownBlock, element: HTMLElement, source: string) {
   const raw = source.slice(block.start, block.end)
-  let at = codeStart(block, raw)
+  const projected = projection(raw, block.replacements)
+  let at = block.kind === 'code' && /^\s*(?:\x60{3}|~{3})/.test(raw) ? raw.indexOf('\n') + 1 : 0
+  return (node: Text) => {
+    // In Inline-Code bleiben Entitäten und Backslashes wörtlich erhalten.
+    const literal = block.kind !== 'code' && node.parentElement?.closest('code')
+    const view = literal ? projection(raw) : projected
+    const index = view.text.indexOf(node.data, view.visible(at))
+    if (index < 0) return undefined
+    const original = (offset: number) => block.start + view.original(index + offset)
+    const start = original(0)
+    const end = original(node.length)
+    const outer = bounds(node, element, raw, start - block.start, end - block.start)
+    at = outer.end
+    return {
+      node,
+      element,
+      start,
+      end,
+      original,
+      visible: (offset: number) => view.visible(offset - block.start) - index,
+      left: block.start + outer.start,
+      right: block.start + outer.end
+    }
+  }
+}
+
+function sourceEdge(part: Piece, block: MarkdownBlock, source: string, end: boolean, partial: boolean) {
+  const locate = blockCursor(block, part.block, source)
   for (const { node } of readSearchText(part.block).segments) {
     if (node.parentElement?.closest(selector) !== part.block) continue
-    const offset = raw.indexOf(node.data, at)
-    if (offset < 0) {
-      if (node === part.node) return undefined
-      continue
-    }
-    const outer = bounds(node, part.block, raw, offset)
-    if (node === part.node) return block.start + selectedEdge(part, offset, outer, end, partial)
-    at = outer.end
+    const span = locate(node)
+    if (node !== part.node || !span) continue
+    if (!partial && !end && part.from === 0) return span.left
+    if (!partial && end && part.to === node.length) return span.right
+    return span.original(end ? part.to : part.from)
   }
   return undefined
 }
@@ -139,19 +178,16 @@ export function selectedText(
 /** Gegenrichtung zur Auswahl: Jeder sichtbare Textknoten bekommt seinen Quellbereich.
  * Ein Durchlauf pro Darstellung genügt auch bei überlappenden Rückmeldungen. */
 export function sourceSpans(article: HTMLElement, source: string, blocks: readonly MarkdownBlock[]) {
-  const cursors = new Map<HTMLElement, number>()
+  const cursors = new Map<HTMLElement, ReturnType<typeof blockCursor>>()
   const spans = []
   for (const { node } of readSearchText(article).segments) {
     const element = node.parentElement?.closest<HTMLElement>(selector)
     const block = element && blocks[Number(element.dataset['sourceBlock'])]
     if (!element || !block) continue
-    const raw = source.slice(block.start, block.end)
-    const from = cursors.get(element) ?? codeStart(block, raw)
-    const offset = raw.indexOf(node.data, from)
-    if (offset < 0) continue
-    const start = block.start + offset
-    spans.push({ element, node, start, end: start + node.length })
-    cursors.set(element, bounds(node, element, raw, offset).end)
+    const locate = cursors.get(element) ?? blockCursor(block, element, source)
+    cursors.set(element, locate)
+    const span = locate(node)
+    if (span) spans.push(span)
   }
   return spans
 }
