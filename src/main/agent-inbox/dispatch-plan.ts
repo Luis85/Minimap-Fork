@@ -109,8 +109,22 @@ function recipient(profiles: AgentProfile[], message: Source, target: string, ac
   }
 }
 
+// Das gemeinsame Journal quittiert einen beendeten Lauf ohne Ergebnis als
+// fehlgeschlagen. Den bestätigten Stopp kennt nur der einleitende Desktop.
+function confirmedStop(claim: InboxClaimRow, old?: DeliveryRecord) {
+  return (
+    claim.state === 'failed' &&
+    claim.via === 'automatic' &&
+    !!claim.claimId &&
+    old?.runId === claim.claimId &&
+    old.status === 'canceled' &&
+    old.reason === 'canceled'
+  )
+}
+
 function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
   const { claim } = candidate
+  if (confirmedStop(claim, old)) return { status: 'canceled', reason: 'canceled' }
   if (claim.state === 'completed' || claim.state === 'failed' || claim.state === 'uncertain')
     return { status: claim.state }
   if (claim.state === 'reassigned' || claim.state === 'declined') return { status: 'canceled' }

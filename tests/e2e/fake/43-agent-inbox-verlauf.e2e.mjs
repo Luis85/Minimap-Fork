@@ -1,5 +1,5 @@
 import { approveInboxRole } from './support/inbox-role.mjs'
-import { showInbox } from './support/inbox-fixture.mjs'
+import { showInbox, selectInboxMessages } from './support/inbox-fixture.mjs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
@@ -123,6 +123,7 @@ nordlicht(({ openProject }) => {
       await sidebarTab('sessions').click()
       await expect(treeRow(title)).not.toBeAttached()
 
+      await selectInboxMessages()
       await find('.chat-item*=Inbox-Verlauf prüfen').click()
       await find('.conversation .delivery-button').click()
       await find('button=Verlauf ansehen', find('.inbox-delivery-dialog')).click()

@@ -1,3 +1,4 @@
+import { selectInboxMessages } from './inbox-fixture.mjs'
 import { expect, find } from '../../support/harness.mjs'
 
 // Nur das neu eingerichtete Profil im isolierten Projekt ausdrücklich freigeben.
@@ -12,5 +13,5 @@ export async function approveInboxRole(id) {
   await accept.click()
   await expect(profile).not.toBeAttached()
   await expect(find('.inbox-access [role="alert"]')).toHaveCount(0)
-  await find('[data-inbox-tab="messages"]').click()
+  await selectInboxMessages()
 }

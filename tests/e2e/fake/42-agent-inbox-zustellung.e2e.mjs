@@ -1,5 +1,5 @@
 import { approveInboxRole } from './support/inbox-role.mjs'
-import { showInbox } from './support/inbox-fixture.mjs'
+import { showInbox, selectInboxMessages, inboxFixture, owner, waitForDelivery } from './support/inbox-fixture.mjs'
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
@@ -21,11 +21,33 @@ async function sendChat(text) {
   await find(`.participant*=${agent}`, find('.new-inbox-chat')).locator('input').check()
   await find('.new-inbox-chat textarea').fill(text)
   await find('button=Senden', find('.new-inbox-chat')).click()
-  await expect(find(`.chat-item*=${text}`)).toBeVisible()
   const ignore = find('.chat-ignore-question')
   if (ignoreOffered) await find('button*=Abbrechen', ignore).click()
-  await find(`.chat-item*=${text}`).click()
-  return find('.conversation .delivery-button').first()
+  // Die neue Unterhaltung ist bereits ausgewählt. Im schmalen Fenster
+  // ist die Liste bis zur Rückkehr aus der Unterhaltung ausgeblendet.
+  const current = find('.inbox .conversation')
+  await expect(find(`.message-body*=${text}`, current)).toBeVisible()
+  return find('.delivery-button', current)
+}
+
+async function retryLegacy(details) {
+  // Der bestehende V1-Verlauf behält seine gebundene Session und den manuellen Wiederholungsweg.
+  const fixture = inboxFixture()
+  const actor = 'agent:e2e-zusteller'
+  const title = 'Wiederholung im V1-Verlauf'
+  const thread = await fixture.thread(title, { participants: [owner, actor] })
+  const id = await fixture.message(thread, 'INBOX_RETRY', { to: [actor], kind: 'question' })
+  const first = await waitForDelivery(id, 'failed')
+  expect(first?.coordinated).not.toBe(true)
+  await selectInboxMessages()
+  await find(`.chat-item*=${title}`).click()
+  await find('.conversation .delivery-button').click()
+  await find('button=Erneut ausführen', details).click()
+  await expect(find('tbody tr', details)).toContainText('erledigt')
+  const done = await waitForDelivery(id, 'completed')
+  expect(done?.sessionId).toBe(first?.sessionId)
+  expect(done?.attempt).toBe(2)
+  await details.getByRole('button', { name: 'Schließen', exact: true }).last().click()
 }
 
 nordlicht(({ openProject }) => {
@@ -61,10 +83,11 @@ nordlicht(({ openProject }) => {
       await expect(failed).toContainText('gescheitert')
       await failed.click()
       const details = find('.inbox-delivery-dialog')
-      await find('button=Erneut ausführen', details).click()
-      await expect(find('tbody tr', details)).toContainText('erledigt')
+      // Ein abgeschlossener V2-Anspruch darf nicht erneut gestartet werden.
+      await expect(find('button=Erneut ausführen', details)).toHaveCount(0)
       await details.getByRole('button', { name: 'Schließen', exact: true }).last().click()
 
+      await retryLegacy(details)
       const running = await sendChat('INBOX_WAIT')
       await expect(running).toContainText('in Arbeit')
       await running.click()

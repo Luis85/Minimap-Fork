@@ -98,6 +98,25 @@ export async function showInbox() {
   await find('button.view-row*=Inbox').click()
 }
 
+// Tab, Filter und die einspaltige Ansicht überleben einen Fensterwechsel.
+export async function selectInboxMessages() {
+  await find('[data-inbox-tab="messages"]').click()
+  await expect(find('.inbox .inbox-body, .inbox > .empty button')).toBeVisible()
+  const back = find('.inbox .conversation .back')
+  if (await back.isVisible()) await back.click()
+  const all = find('button*=Alle', find('.inbox .filter-options'))
+  if (await all.isVisible()) {
+    await all.click()
+    const search = find('.filters .search', find('.inbox'))
+    if (await search.inputValue()) await search.clear()
+  }
+}
+
+export async function showInboxMessages() {
+  await showInbox()
+  await selectInboxMessages()
+}
+
 export async function openInbox() {
   await showInbox()
   await expect(find('h1=Inbox')).toBeVisible()
