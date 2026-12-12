@@ -105,7 +105,12 @@ function close(): void {
       <p class="in-layout" :hidden="!inLayout && !inSidebar">
         {{ inSidebar ? t.sidebar.inRightSidebar : t.environment.view.inLayout }}
       </p>
-      <button v-if="shell.state === 'ended'" type="button" class="button reopen" @click.stop="shells.reopen(shell.id)">
+      <button
+        v-if="shell.state === 'ended' && !shell.agent"
+        type="button"
+        class="button reopen"
+        @click.stop="shells.reopen(shell.id)"
+      >
         {{ t.environment.shellClose.reopen }}
       </button>
     </footer>
