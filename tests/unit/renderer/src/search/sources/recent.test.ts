@@ -63,7 +63,7 @@ describe('recentGroups (suche/05)', () => {
       beside: true,
       faded: false
     })
-    expect(tickets!.hits[0]).toMatchObject({ source: 'tickets', icon: 'list', context: 'Suche' })
+    expect(tickets!.hits[0]).toMatchObject({ source: 'tickets', icon: 'ticket', context: 'Suche' })
     expect(files!.hits[0]).toMatchObject({
       source: 'files',
       parts: [{ text: 'a.md', match: false }],
@@ -71,7 +71,7 @@ describe('recentGroups (suche/05)', () => {
       context: 'docs',
       beside: true
     })
-    expect(chats!.hits[0]).toMatchObject({ source: 'chats', faded: true })
+    expect(chats!.hits[0]).toMatchObject({ source: 'chats', icon: 'chat', faded: true })
   })
 
   it('zeigt höchstens fünf je Kategorie und keine leere Gruppe', () => {
@@ -114,7 +114,7 @@ describe('openRecent', () => {
 describe('openedViaSearch', () => {
   it('zählt Aktionen und Chats; den Rest melden die Stores selbst', () => {
     expect(openedViaSearch({ source: 'actions', id: 'save' })).toEqual({ kind: 'action', id: 'save' })
-    expect(openedViaSearch({ source: 'chats', id: 'c1' })).toEqual({ kind: 'chat', id: 'c1' })
+    expect(openedViaSearch({ source: 'chats', id: 'c1' })).toBeUndefined()
     expect(openedViaSearch({ source: 'files', id: 'a.md' })).toBeUndefined()
   })
 })

@@ -19,6 +19,7 @@ import {
 } from '../search/sources/recent'
 import { sessionStatusWord, statusClass, titleOf } from '../sessions/status'
 import { useInboxStore } from '../stores/inbox'
+import { useInboxChatOpenStore } from '../stores/inbox-chat-open'
 import { useRecentItemsStore } from '../stores/recent-items'
 import { useSessionsStore } from '../stores/sessions'
 import { useTerminalsStore } from '../stores/terminals'
@@ -64,6 +65,7 @@ function useRecentOpeners(): RecentOpeners {
   const terminals = useTerminalsStore()
   const view = useViewStore()
   const navigation = useWorkflowNavigationStore()
+  const chats = useInboxChatOpenStore()
   const { openSession } = useItemDetail()
   const openFile = useOpenFile()
   return {
@@ -76,8 +78,7 @@ function useRecentOpeners(): RecentOpeners {
     ticket: (path) => navigation.openTicket(path),
     feature: (id) => navigation.showBoard(id),
     file: (path, mode) => (mode === 'beside' ? view.showFileBeside(path) : void openFile(path)),
-    // Den Chat selbst wählt erst die Store-Aktion „Chat öffnen“ aus suche/03; bis dahin die Inbox.
-    chat: () => void view.navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    chat: (id) => void chats.openChat(id)
   }
 }
 
@@ -88,7 +89,7 @@ export interface RecentSearch {
   groups(): SearchGroup[]
   /** Wer einen Treffer aus `groups` öffnet; für andere Treffer `undefined`. */
   opener(hit: SearchHit): Pick<SearchSource, 'open'> | undefined
-  /** Ein über die Suche geöffneter Treffer zählt, wo kein Store es selbst meldet (Aktionen, Chats). */
+  /** Ein über die Suche geöffneter Treffer zählt, wo kein Store es selbst meldet (Aktionen). */
   noteOpened(hit: SearchHit): void
 }
 

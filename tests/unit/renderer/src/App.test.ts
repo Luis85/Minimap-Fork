@@ -170,16 +170,21 @@ describe('App', () => {
   it.each([
     ['auf der Startseite', null],
     ['in einer Umgebung', folder]
-  ])('Mod+K öffnet die Suche %s und nimmt die Taste dem Element (suche/02, Q20)', async (_where, environment) => {
-    const { wrapper, api } = await mountApp(environment, ok, { attach: true })
-    const modifier = api.host.id === 'darwin' ? { metaKey: true } : { ctrlKey: true }
-    const event = new KeyboardEvent('keydown', { key: 'k', bubbles: true, cancelable: true, ...modifier })
-    wrapper.get('header').element.dispatchEvent(event)
-    expect(event.defaultPrevented).toBe(true)
-    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
-    // Die Suche lädt erst beim ersten Öffnen nach.
-    await vi.waitFor(() => expect(wrapper.find('dialog.app-search').exists()).toBe(true))
-  })
+  ])(
+    'Mod+K öffnet die Suche %s und nimmt die Taste dem Element (suche/02, Q20)',
+    async (_where, environment) => {
+      const { wrapper, api } = await mountApp(environment, ok, { attach: true })
+      const modifier = api.host.id === 'darwin' ? { metaKey: true } : { ctrlKey: true }
+      const event = new KeyboardEvent('keydown', { key: 'k', bubbles: true, cancelable: true, ...modifier })
+      wrapper.get('header').element.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+      expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+      // Die Suche lädt erst beim ersten Öffnen nach.
+      // Ihr Bündel zieht seit suche/03 die Stores der Umgebung mit: Kalt geladen dauert das im Test länger.
+      await vi.waitFor(() => expect(wrapper.find('dialog.app-search').exists()).toBe(true), 10_000)
+    },
+    15_000
+  )
 
   it('hört auf Hinweise des Hauptprozesses von Anfang an', async () => {
     const { api } = await mountApp(null, ok)

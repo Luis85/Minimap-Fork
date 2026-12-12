@@ -71,7 +71,7 @@ function ticketHit(item: RecentItem, lookup: RecentLookup): SearchHit | undefine
       id: item.id,
       source: 'tickets',
       parts: plain(ticket.title),
-      icon: 'list',
+      icon: 'ticket',
       context: ticket.context,
       faded: ticket.faded
     }
@@ -94,7 +94,7 @@ function fileHit(path: string): SearchHit {
 
 function chatHit(id: string, lookup: RecentLookup): SearchHit | undefined {
   const chat = lookup.chat(id)
-  return chat && { id, source: 'chats', parts: plain(chat.title), icon: 'app', faded: chat.faded }
+  return chat && { id, source: 'chats', parts: plain(chat.title), icon: 'chat', faded: chat.faded }
 }
 
 /** Die Gruppen und welche Arten in sie gehören, in fester Folge. */
@@ -140,7 +140,6 @@ export function openRecent(hit: SearchHit, mode: OpenMode, open: RecentOpeners):
 
 /** Was ein über die Suche geöffneter Treffer als zuletzt verwendet zählt, wo kein Store es selbst meldet. */
 export function openedViaSearch(hit: Pick<SearchHit, 'source' | 'id'>): { kind: RecentKind; id: string } | undefined {
-  if (hit.source === 'actions') return { kind: 'action', id: hit.id }
-  if (hit.source === 'chats') return { kind: 'chat', id: hit.id }
-  return undefined
+  // Chats zählt „Chat öffnen“ selbst (`use-recent-opens.ts`), auch außerhalb der Suche.
+  return hit.source === 'actions' ? { kind: 'action', id: hit.id } : undefined
 }

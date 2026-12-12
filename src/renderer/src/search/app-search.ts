@@ -69,6 +69,8 @@ export type SearchIcon =
   | 'stop'
   | 'code'
   | 'branch'
+  | 'chat'
+  | 'ticket'
   | 'list'
 
 /** Eine Zeile der Treffer: Daten, kein HTML (Q7). */

@@ -7,6 +7,7 @@ import { useEnvironmentStore } from '../stores/environment'
 import { useStartupStore } from '../stores/startup'
 import { useViewStore } from '../stores/view'
 import { useWorkspaceSwitcherStore } from '../stores/workspace-switcher'
+import { useEnvironmentSearchSources } from './use-environment-search-sources'
 import { useMessages } from './use-i18n'
 import { useRecentSearch } from './use-recent-search'
 import { showWorkspaceSwitcher } from './use-workspace-switcher'
@@ -63,9 +64,11 @@ export function useSearchSources(): SearchSources {
   )
 
   // Die Quellen einer Umgebung kommen hinter `inEnvironment` dazu (suche/03–06).
+  // suche/03: Sessions, Tickets, Chats, Worktrees und Terminals.
+  const environmentSources = useEnvironmentSearchSources()
   const sources = computed<readonly SearchSource[]>(() => [
     actions.value,
-    ...(inEnvironment.value ? [] : [recentSearch.folders.value])
+    ...(inEnvironment.value ? environmentSources : [recentSearch.folders.value])
   ])
 
   return {
