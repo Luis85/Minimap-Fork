@@ -8,7 +8,7 @@
  * `src/shared/git/worktree-holds.ts`.
  */
 import type { SessionId } from '../../shared/brands'
-import { blocked, worktreeHolds, type EndFree, type WorktreeHolds } from '../../shared/git/worktree-holds'
+import { blocked, heldAtAll, worktreeHolds, type EndFree, type WorktreeHolds } from '../../shared/git/worktree-holds'
 import { cwdMatches, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
 
@@ -92,6 +92,12 @@ export function guardOf(
   confirmed: readonly SessionId[]
 ): WorktreeGuard {
   return { holds: holdsIn(environmentPath, activity, platform), end: (id) => activity.end(id), confirmed }
+}
+
+/** Nach dem Entsperren hält auch jede inzwischen freie Session den Worktree. */
+export function checkUse(guard: Pick<WorktreeGuard, 'holds'>) {
+  return async (path: string): Promise<'running' | undefined> =>
+    heldAtAll(await guard.holds(path)) ? 'running' : undefined
 }
 
 /** So lange wartet Minimap höchstens, bis eine beendete Session nicht mehr läuft: Ihr Prozess endet erst nach `claude stop`. */

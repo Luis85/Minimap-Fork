@@ -60,6 +60,30 @@ describe('createWorktreeRemoval', () => {
     expect(changed).not.toHaveBeenCalled()
   })
 
+  it.each(['cleanUp', 'removeWorktree'] as const)(
+    '%s sperrt wieder, wenn eine Session beim Entsperren fortgesetzt wird',
+    async (action) => {
+      let resuming = false
+      const { cli, activity, removal } = setup(
+        [],
+        {
+          isMerged: gitOutput(''),
+          unlockWorktree: () => {
+            resuming = true
+            return gitOutput('')
+          },
+          lockWorktree: gitOutput('')
+        },
+        action === 'cleanUp' ? { commitsOn: BRANCH } : {},
+        [{ id: sid('a'), worktree: WORKTREE, location: 'nowhere' }]
+      )
+      activity.terminals.isResuming = () => resuming
+      expect(await removal[action]('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'running' })
+      expect(cli.calls.map(({ command }) => command)).toContain('lockWorktree')
+      expect(cli.calls.some(({ command }) => /emoveWorktree/.test(command))).toBe(false)
+    }
+  )
+
   it('ein Shell-Start, der den Ordner schon reserviert hat, hält „Worktree entfernen …“ und Verwerfen auf (worktree-management/15)', async () => {
     const { cli, activity, removal, use } = setup([])
     const starting = use.reserveShellFolder(`${WORKTREE}/src`)

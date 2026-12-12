@@ -29,7 +29,7 @@ import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { GitCli, GitRun } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
-import { endFreeSessions, type WorktreeGuard } from './worktree-holds'
+import { checkUse, endFreeSessions, type WorktreeGuard } from './worktree-holds'
 import { listOf, NOT_MAIN, stateOf } from './worktree-list'
 import { deletePlanned, type BranchPlan } from './squash-branch'
 import type { WorktreeMemory } from './worktree-memory'
@@ -203,7 +203,7 @@ export async function cleanUpWorktree(
     squash: branchDeletion(state) === 'force' ? { branch: main.branch, head: main.head } : false,
     tip: entry.head
   }
-  const removed = await removeFolder(environmentPath, entry, own, sources)
+  const removed = await removeFolder(environmentPath, entry, own, sources, checkUse(guard))
   if (!removed.ok) return removed.reason === 'timeout' ? { ...removed, pending: plan } : removed
   memory.markRemoved(environmentPath, [entry.path])
   return deleteBranchOf(environmentPath, plan, sources)
@@ -230,21 +230,31 @@ export async function deleteBranchOf(
  * nur für den halb angelegten Worktree (`discardIncomplete`, Q42) und nach einem
  * Zeitlimit (`retryRemoval`).
  */
-export async function removeFolder(
+export async function removeFolder<B extends 'running' | 'used'>(
   environmentPath: string,
   entry: WorktreeEntry,
   own: boolean,
   sources: CleanUpSources,
+  check: (path: string) => Promise<B | undefined>,
   force = false
-): Promise<RemoveFolderResult> {
+): Promise<RemoveFolderResult | { ok: false; reason: B }> {
   const unlocked = own ? await unlockOwn(environmentPath, entry, sources.cli) : false
   if (unlocked === 'failed') return { ok: false, reason: 'git' }
-  const removed = await (force ? sources.cli.forceRemoveWorktree : sources.cli.removeWorktree)(
-    environmentPath,
-    entry.path
-  )
+  // Während Git entsperrt, kann eine Session starten oder fortgesetzt werden.
+  // Ohne eigene Sperre ging dem Aufruf schon die letzte Prüfung unmittelbar voraus.
+  let removed: GitRun | undefined
+  try {
+    const busy = own && (await check(entry.path))
+    if (busy) return { ok: false, reason: busy }
+    removed = await (force ? sources.cli.forceRemoveWorktree : sources.cli.removeWorktree)(environmentPath, entry.path)
+  } finally {
+    if (unlocked && (!removed || !succeeded(removed))) await lockAgain(environmentPath, entry.path, sources)
+  }
+  return removalResult(removed)
+}
+
+function removalResult(removed: GitRun): RemoveFolderResult {
   if (succeeded(removed)) return { ok: true }
-  if (unlocked) await lockAgain(environmentPath, entry.path, sources)
   if ('reason' in removed) return withoutResult(removed.reason)
   const gitMessage = gitMessageOf(removed)
   return gitMessage === undefined

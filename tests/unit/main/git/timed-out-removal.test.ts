@@ -109,6 +109,30 @@ describe('Erneut versuchen nach dem Zeitlimit', () => {
     expect(commands()).not.toContain('forceRemoveWorktree')
   })
 
+  it('startet während des Status eine Session, bleibt der Worktree samt Branch erhalten', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup()
+    await timeOut()
+    vi.spyOn(cli, 'status').mockImplementationOnce(async () => {
+      activity.terminals.isStartingIn = () => true
+      return HALF
+    })
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'running' })
+    expect(commands()).not.toContain('forceRemoveWorktree')
+    expect(commands()).not.toContain('deleteBranch')
+  })
+
+  it('ohne .git verhindert ein Start beim Entsperren auch prune', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup({ gitFile: false })
+    await timeOut()
+    vi.spyOn(cli, 'unlockWorktree').mockImplementationOnce(async () => {
+      activity.terminals.isStartingIn = () => true
+      return gitOutput('')
+    })
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'running' })
+    expect(commands()).not.toContain('pruneWorktrees')
+    expect(commands().at(-1)).toBe('lockWorktree')
+  })
+
   it('hält ihn etwas, nie --force: `running`', async () => {
     const { activity, removal, timeOut, commands } = setup({ held: true })
     await timeOut()

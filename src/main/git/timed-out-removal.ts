@@ -16,7 +16,7 @@ import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
 import type { BranchPlan } from './squash-branch'
 import { removeFolder, succeeded, type CleanUpSources } from './worktree-cleanup'
-import type { WorktreeGuard } from './worktree-holds'
+import { checkUse, type WorktreeGuard } from './worktree-holds'
 import { listOf, NOT_MAIN } from './worktree-list'
 import type { WorktreeMemory } from './worktree-memory'
 
@@ -92,18 +92,28 @@ async function pruneOne(
   environmentPath: string,
   entry: WorktreeEntry,
   own: boolean,
-  sources: CleanUpSources
+  sources: CleanUpSources,
+  guard: Pick<WorktreeGuard, 'holds'>
 ): Promise<RetryResult> {
-  const { cli, platform } = sources
+  const { cli } = sources
   const unlocked = own && succeeded(await cli.unlockWorktree(environmentPath, entry.path))
   if (entry.locked && !unlocked) return { ok: false, reason: 'git' }
-  const pruned = succeeded(await cli.pruneWorktrees(environmentPath))
+  let removed = false
+  try {
+    if (own && heldAtAll(await guard.holds(entry.path))) return { ok: false, reason: 'running' }
+    removed = await pruneAndVerify(environmentPath, entry.path, sources)
+    return removed ? { ok: true } : { ok: false, reason: 'remove-refused' }
+  } finally {
+    if (unlocked && !removed) await cli.lockWorktree(environmentPath, entry.path)
+  }
+}
+
+async function pruneAndVerify(environmentPath: string, path: string, sources: CleanUpSources): Promise<boolean> {
+  const pruned = succeeded(await sources.cli.pruneWorktrees(environmentPath))
   const after = await listOf(environmentPath, sources)
-  const still =
-    typeof after !== 'object' || after.linked.some((linked) => sameFolder(linked.path, entry.path, platform))
-  if (pruned && !still) return { ok: true }
-  if (unlocked) await cli.lockWorktree(environmentPath, entry.path)
-  return { ok: false, reason: 'remove-refused' }
+  return (
+    pruned && typeof after === 'object' && !after.linked.some((entry) => sameFolder(entry.path, path, sources.platform))
+  )
 }
 
 /**
@@ -126,9 +136,10 @@ export async function retryRemoval(
   const step = retryStep({
     listed: !!entry,
     linked,
-    held: !!entry && heldAtAll(await guard.holds(entry.path)),
     otherPrunable: !!entry && !linked && (await otherPrunable(environmentPath, others, sources, memory)),
-    deletions: linked ? await deletionsIn(entry, sources) : null
+    deletions: linked ? await deletionsIn(entry, sources) : null,
+    // Zuletzt nach den Sessions sehen: Schon während des Status kann eine starten.
+    held: !!entry && heldAtAll(await guard.holds(entry.path))
   })
   if (step === 'running' || step === 'changed') return { ok: false, reason: step }
   const own = !!entry && memory.isOwn(environmentPath, entry.path)
@@ -136,8 +147,8 @@ export async function retryRemoval(
     step === 'done' || !entry
       ? { ok: true }
       : step === 'prune'
-        ? await pruneOne(environmentPath, entry, own, sources)
-        : await removeFolder(environmentPath, entry, own, sources, step === 'force')
+        ? await pruneOne(environmentPath, entry, own, sources, guard)
+        : await removeFolder(environmentPath, entry, own, sources, checkUse(guard), step === 'force')
   if (result.ok) memory.markRemoved(environmentPath, [entry?.path ?? path])
   return result
 }
