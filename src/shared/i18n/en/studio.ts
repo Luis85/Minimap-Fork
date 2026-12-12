@@ -26,6 +26,10 @@ export const studio: StudioMessages = {
     addDevUrl: 'Add dev URL …',
     create: 'Create prototype …'
   },
+  sidebar: {
+    noSession: 'No session',
+    openInPane: 'Open in pane'
+  },
   remove: {
     title: (name) => `Remove “${name}”?`,
     action: 'Remove'

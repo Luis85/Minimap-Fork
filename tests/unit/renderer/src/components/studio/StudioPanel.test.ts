@@ -77,6 +77,8 @@ describe('Reiter „Studio“ (design-studio/08, Q17)', () => {
   it('wählt beim Klick einen Prototyp und legt einen Clickdummy erst beim Öffnen an', async () => {
     const { wrapper, api } = await panel()
     api.studio.create.mockResolvedValue({ ok: true })
+    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
+    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
     await wrapper.find('[data-studio-prototype]').trigger('click')
     expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
     expect(api.studio.create).not.toHaveBeenCalled()

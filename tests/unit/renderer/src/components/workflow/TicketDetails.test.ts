@@ -9,6 +9,7 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
+import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import TicketDetails from '@src/renderer/src/components/workflow/TicketDetails.vue'
 import { openBoard, standardTickets, ticket } from './workflow-fixture'
 import { sids } from '@tests/fakes/session-id'
@@ -377,8 +378,10 @@ describe('TicketDetails: Schalter „Worktree“ neben dem Start (worktree-manag
 })
 
 describe('TicketDetails: „Im Studio öffnen“ (design-studio/08)', () => {
-  it('steht nur, wenn der Bereich des Tickets einen Prototyp hat, und wählt ihn', async () => {
-    const { wrapper } = await openDetails('02')
+  it('steht nur, wenn der Bereich des Tickets einen Prototyp hat, und öffnet ihn im Studio (16)', async () => {
+    const { wrapper, api } = await openDetails('02')
+    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
+    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
     expect(button(wrapper, 'Im Studio öffnen')).toBeUndefined()
     const studio = useStudioStore()
     studio.snapshot = {
@@ -400,12 +403,17 @@ describe('TicketDetails: „Im Studio öffnen“ (design-studio/08)', () => {
     }
     await flushPromises()
     await button(wrapper, 'Im Studio öffnen')!.trigger('click')
+    await flushPromises()
     expect(studio.selected).toBe('pr-01m9k00000000000aa')
+    expect(useBrowserTabsStore().active).toMatchObject({ prototypeId: 'pr-01m9k00000000000aa' })
+    expect(useViewStore().page).toBe('studio')
   })
 
   it('richtet einen Clickdummy des Bereichs ein, der noch kein Prototyp ist', async () => {
     const { wrapper, api } = await openDetails('02')
     api.studio.create.mockResolvedValue({ ok: true })
+    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
+    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
     const studio = useStudioStore()
     const path = '.scratch/alpha/prototype/karte/clickdummy.html'
     studio.snapshot = { revision: 2, problems: [], prototypes: [], unset: [{ path, area: 'alpha', topic: 'karte' }] }

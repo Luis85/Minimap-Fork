@@ -13,6 +13,7 @@ import { useDrawerStore } from './drawer'
 import { useNewSessionStore } from './new-session'
 import { useSessionsStore } from './sessions'
 import { useShellsStore } from './shells'
+import { useStudioSidebarStore } from './studio-sidebar'
 import { isReadOnly, useTerminalsStore } from './terminals'
 import { useViewStore, type DropTarget } from './view'
 
@@ -26,14 +27,25 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   const terminals = useTerminalsStore()
   const shells = useShellsStore()
   const sessions = useSessionsStore()
+  const studioSidebar = useStudioSidebarStore()
+  /** Was der Nutzer hineingelegt hat; solange sie dem Tab des Studios folgt, gilt das nicht. */
   const selection = shallowRef<SidebarContent>()
   const starting = ref(false)
   const nextMove = latest()
 
-  const sessionId = computed(() => (selection.value?.kind === 'session' ? selection.value.id : undefined))
-  const shellId = computed(() => (selection.value?.kind === 'shell' ? selection.value.shell : undefined))
+  /** Was die Leiste zeigt: die Session des aktiven Tabs im Studio (design-studio/16) oder die Wahl des Nutzers. */
+  const current = computed<SidebarContent | undefined>(() => {
+    const followed = studioSidebar.state
+    if (followed.kind === 'off') return selection.value
+    if (followed.kind !== 'show') return undefined
+    return { kind: 'session', id: followed.session.id, reading: isReadOnly(followed.session) }
+  })
+  /** Die Leiste folgt gerade dem Tab des Studios, statt von Hand belegt zu sein. */
+  const followsTab = computed(() => studioSidebar.state.kind !== 'off')
+  const sessionId = computed(() => (current.value?.kind === 'session' ? current.value.id : undefined))
+  const shellId = computed(() => (current.value?.kind === 'shell' ? current.value.shell : undefined))
   const terminalId = computed(() => {
-    const item = selection.value
+    const item = current.value
     return item?.kind === 'session' && !item.reading && terminals.openIds.includes(item.id) ? item.id : undefined
   })
 
@@ -68,8 +80,16 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     if (session) void showSession(session)
   }
 
+  /** Von Hand belegt: Die Leiste folgt dem Tab erst beim nächsten Wechsel wieder, mit dem, was sie gerade zeigt. */
+  function takeOver(): void {
+    if (studioSidebar.state.kind === 'off') return
+    selection.value = current.value
+    studioSidebar.stop()
+  }
+
   function moveSession(session: Session): void {
     if (!canMoveSession(session)) return
+    takeOver()
     const pane = sessionPane(session.id)
     if (pane) void view.navigate({ type: 'move-to-sidebar', pane: pane.id })
     selection.value = terminals.contentFor(session)
@@ -88,6 +108,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   function showShell(id: string): void {
     if (!canMoveShell(id)) return
     nextMove()
+    takeOver()
     const pane = shellPane(id)
     if (pane) void view.navigate({ type: 'move-to-sidebar', pane: pane.id })
     selection.value = { kind: 'shell', shell: id }
@@ -101,11 +122,12 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
 
   async function createSession(): Promise<void> {
     if (starting.value) return
-    const current = nextMove()
+    const latestMove = nextMove()
+    takeOver()
     starting.value = true
     try {
       await useNewSessionStore().startForSidebar((id: SessionId, confirmed) => {
-        if (!current()) return
+        if (!latestMove()) return
         selection.value = { kind: 'session', id, reading: false }
         if (confirmed) drawer.revealRight()
       })
@@ -129,12 +151,13 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   }
 
   async function toWorkspace(target?: WorkspaceDestination): Promise<boolean> {
+    takeOver()
     const item = selection.value
     if (!item) return false
-    const current = nextMove()
+    const latestMove = nextMove()
     const content = item.kind === 'session' ? { ...item, reading: !terminalId.value } : item
-    const moved = await placeInWorkspace(content, target, () => current() && selection.value === item)
-    if (moved && current()) drawer.closeRightDrawer()
+    const moved = await placeInWorkspace(content, target, () => latestMove() && selection.value === item)
+    if (moved && latestMove()) drawer.closeRightDrawer()
     return moved
   }
 
@@ -146,8 +169,18 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   /** Löst den Inhalt von der Seitenleiste; sein Terminal bleibt in der Umgebung. */
   function clear(): void {
     nextMove()
+    takeOver()
     selection.value = undefined
   }
+
+  // Ein Tabwechsel im Studio: Was der Nutzer hineingelegt hatte, geht; sein Terminal bleibt in der Umgebung.
+  watch(
+    () => studioSidebar.switches,
+    () => {
+      nextMove()
+      selection.value = undefined
+    }
+  )
 
   // Wer den Inhalt im Arbeitsbereich öffnet (auch über den Verlauf), holt ihn aus der Seitenleiste.
   view.onNavigated(() => {
@@ -172,6 +205,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   )
 
   return {
+    followsTab,
     sessionId,
     shellId,
     terminalId,

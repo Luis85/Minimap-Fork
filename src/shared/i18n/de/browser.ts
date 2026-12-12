@@ -26,7 +26,8 @@ export const browser = {
   leaveMode: 'Markieren beenden',
   loading: 'Lädt',
   empty: {
-    title: 'Kein Tab offen'
+    title: 'Kein Tab offen',
+    open: 'Prototyp öffnen'
   },
   problem: {
     unreachable: 'Dev-Server nicht erreichbar',

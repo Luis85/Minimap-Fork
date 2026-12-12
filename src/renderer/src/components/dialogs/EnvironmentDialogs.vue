@@ -6,8 +6,10 @@
  * Rückfragen (`dialogs.confirm`) und die Fragen beim Bearbeiten. Dazu die des
  * Worktrees: Vorlage zum Zusammenführen, die Rückfrage vor einem Start in einem
  * belegten Worktree und die Rückfragen beim Aufräumen (worktree-management/05,
- * 10, 11). Jeder ist ein `<dialog>` in der obersten Ebene; darum stehen sie ohne
- * Hülle nebeneinander.
+ * 10, 11). Dazu die des Studios (Dev-URL, Session zuordnen): Sie kommen auch aus
+ * der rechten Seitenleiste, während die linke eingeklappt ist (design-studio/16).
+ * Jeder ist ein `<dialog>` in der obersten Ebene; darum stehen sie ohne Hülle
+ * nebeneinander.
  */
 import { computed, defineAsyncComponent } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -23,6 +25,8 @@ import EnvironmentQuestions from './EnvironmentQuestions.vue'
 import NewSessionDialog from './NewSessionDialog.vue'
 import RenameDialog from './RenameDialog.vue'
 import LinkTicketDialog from '../workflow/LinkTicketDialog.vue'
+import StudioAssignDialog from '../studio/StudioAssignDialog.vue'
+import StudioDevUrlDialog from '../studio/StudioDevUrlDialog.vue'
 import TemplatePicker from '../workflow/TemplatePicker.vue'
 import type { NewSessionRequest } from '../../../../shared/new-session'
 import { presetSubject, type SessionLink } from '../../sessions/dialog-preset'
@@ -118,6 +122,17 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     v-else-if="open?.kind === 'workspace-capacity'"
     :request="open.request"
     @answer="dialogs.answerCapacity"
+  />
+  <StudioDevUrlDialog
+    v-if="studio.dialog?.kind === 'dev-url'"
+    :key="studio.dialog.id"
+    @close="studio.dialog = undefined"
+  />
+  <StudioAssignDialog
+    v-else-if="studio.dialog?.kind === 'assign'"
+    :key="studio.dialog.id"
+    :prototype-id="studio.dialog.id"
+    @close="studio.dialog = undefined"
   />
   <EnvironmentQuestions />
 </template>

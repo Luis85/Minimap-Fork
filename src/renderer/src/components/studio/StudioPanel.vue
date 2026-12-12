@@ -6,7 +6,7 @@
  * stehen mit ihrem Grund am Ende; sie halten die anderen nicht auf.
  * Ein Klick wählt (`studio.open`), ein Clickdummy wird dabei erst zum Prototyp.
  */
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
 import { studioAddCommands, studioMenuCommands } from '../../../../shared/studio-menu-commands'
 import { api } from '../../app/api'
@@ -18,8 +18,6 @@ import { useStudioStore } from '../../stores/studio'
 import { studioRow } from '../../studio/studio-rows'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
-import StudioAssignDialog from './StudioAssignDialog.vue'
-import StudioDevUrlDialog from './StudioDevUrlDialog.vue'
 import StudioPrototypeRow from './StudioPrototypeRow.vue'
 
 const t = useMessages()
@@ -94,6 +92,12 @@ function onKeydown(event: KeyboardEvent): void {
   items[Math.min(items.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus()
 }
 
+// „Prototyp öffnen“ auf der leeren Studio-Seite (design-studio/16): erst aufklappen, dann der Fokus.
+watch(
+  () => studio.listRequests,
+  () => void nextTick(focusList)
+)
+
 defineExpose({ focusList })
 </script>
 
@@ -159,17 +163,6 @@ defineExpose({ focusList })
       :y="menu.y"
       :label="menuLabel"
       @close="closeMenu"
-    />
-    <StudioDevUrlDialog
-      v-if="studio.dialog?.kind === 'dev-url'"
-      :key="studio.dialog.id"
-      @close="studio.dialog = undefined"
-    />
-    <StudioAssignDialog
-      v-else-if="studio.dialog?.kind === 'assign'"
-      :key="studio.dialog.id"
-      :prototype-id="studio.dialog.id"
-      @close="studio.dialog = undefined"
     />
   </div>
 </template>

@@ -1,9 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { browser } from '@src/shared/contract/browser'
 import { emptyGuest, type StoredBrowserTabs } from '@src/shared/browser'
 import StudioView from '@src/renderer/src/components/browser/StudioView.vue'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
+import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -149,5 +150,19 @@ describe('Studio-Ansicht (design-studio/09)', () => {
     await flushPromises()
     expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
     expect(document.activeElement).toBe(wrapper.find('input[aria-label="Adresse"]').element)
+  })
+
+  it('bietet ohne Tab „Prototyp öffnen“ und „Prototyp erstellen …“ an (design-studio/16)', async () => {
+    const { wrapper } = await mountStudio({ tabs: [], active: 0, draft: null })
+    const studio = useStudioStore()
+    const create = vi.spyOn(studio, 'createWithSession').mockImplementation(() => undefined)
+    const showList = vi.spyOn(studio, 'showList').mockImplementation(() => undefined)
+    expect(wrapper.find('.state-card').text()).toContain('Kein Tab offen')
+    await wrapper.find('button.open-prototype').trigger('click')
+    expect(wrapper.find('button.open-prototype').text()).toBe('Prototyp öffnen')
+    expect(showList).toHaveBeenCalledOnce()
+    await wrapper.find('button.create-prototype').trigger('click')
+    expect(wrapper.find('button.create-prototype').text()).toBe('Prototyp erstellen …')
+    expect(create).toHaveBeenCalledOnce()
   })
 })

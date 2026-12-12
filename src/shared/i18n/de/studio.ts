@@ -29,6 +29,11 @@ export const studio = {
     addDevUrl: 'Dev-URL hinzufügen …',
     create: 'Prototyp erstellen …'
   },
+  /** Die rechte Seitenleiste im Studio (design-studio/16). */
+  sidebar: {
+    noSession: 'Keine Session',
+    openInPane: 'Im Feld öffnen'
+  },
   remove: {
     title: (name: string) => `„${name}“ entfernen?`,
     action: 'Entfernen'

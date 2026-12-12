@@ -14,6 +14,7 @@ import { followOnce } from '../composables/use-followers'
 import { currentLanguage, m } from '../composables/use-i18n'
 import { reportError } from '../errors/report-error'
 import { sessionPresetFor } from '../studio/studio-rows'
+import { useBrowserTabsStore } from './browser-tabs'
 import { useDialogsStore } from './dialogs'
 import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
@@ -42,7 +43,7 @@ function nameOfFile(path: string): string {
  * Der Reiter „Studio“ (design-studio/08, Q7, Q8, Q17): die Prototypen der
  * Umgebung, der gewählte Prototyp und das Anlegen, Zuordnen und Entfernen.
  * Geschrieben wird nur im Hauptprozess; der neue Stand kommt über `studio.snapshot`.
- * `open` merkt nur die Wahl; Ticket 16 öffnet damit die Browser-Ansicht.
+ * `open` öffnet den Prototyp als Tab der Browser-Ansicht (design-studio/16).
  */
 export const useStudioStore = defineStore('studio', () => {
   const snapshot = shallowRef<StudioSnapshot>(emptyStudio())
@@ -88,21 +89,50 @@ export const useStudioStore = defineStore('studio', () => {
     }
   }
 
-  /** Wählt einen Prototyp; Ticket 16 öffnet ihn als Tab der Browser-Ansicht. */
-  function open(id: string): void {
-    selected.value = id
+  /** Die Quelle eines Prototyps, wie der letzte Stand sie kennt. */
+  function sourceOf(id: string): PrototypeSource | null {
+    return editable.value.find((entry) => entry.id === id)?.source ?? null
   }
 
-  /** Zeigt den Reiter „Studio“, mit `id` als Wahl. */
-  function reveal(id?: string): void {
+  /**
+   * Wählt einen Prototyp und öffnet ihn im Studio (design-studio/16): Ein Tab mit
+   * ihm wird aktiv, sonst entsteht einer. Ohne Quelle (die Datei entsteht erst
+   * mit der Session) bleibt es bei der Wahl. Eine Dateiquelle gilt nach S12 gegen
+   * den Arbeitsordner der Session; das löst das Laden der Datei auf (Ticket 11).
+   */
+  function open(id: string, source: PrototypeSource | null = sourceOf(id)): void {
+    selected.value = id
+    if (!source) return
+    void useBrowserTabsStore()
+      .openTab(source, { prototypeId: id })
+      .then(() => {
+        if (!useDrawerStore().narrow) useDrawerStore().revealRight()
+      })
+      .catch(requestFailed('Prototyp öffnen'))
+  }
+
+  /** Merkt den Reiter „Studio“ für die Seitenleiste dieser Umgebung. */
+  function chooseTab(): void {
     const environment = useEnvironmentStore().environment
-    if (environment) {
-      useSidebarStore().setTab(environment.path, 'studio')
-      const drawer = useDrawerStore()
-      if (drawer.narrow) drawer.open = true
-      else useSidebarStore().setCollapsed(false)
-    }
-    if (id !== undefined) open(id)
+    if (environment) useSidebarStore().setTab(environment.path, 'studio')
+  }
+
+  /** Öffnet einen Prototyp von außen (Explorer, Board); der Reiter „Studio“ steht dann bereit. */
+  function reveal(id: string, source?: PrototypeSource | null): void {
+    chooseTab()
+    open(id, source)
+  }
+
+  /** Zählt die Bitten, die Liste des Reiters zu zeigen; `StudioPanel.vue` setzt dann den Fokus hinein. */
+  const listRequests = ref(0)
+
+  /** „Prototyp öffnen“ auf der leeren Studio-Seite: der Reiter „Studio“, aufgeklappt, mit dem Fokus in der Liste. */
+  function showList(): void {
+    chooseTab()
+    const drawer = useDrawerStore()
+    if (drawer.narrow) drawer.open = true
+    else useSidebarStore().setCollapsed(false)
+    listRequests.value += 1
   }
 
   /** Legt an; `exists` heißt: Die Datei mit dieser ID gibt es schon, auch das ist gut. */
@@ -116,7 +146,8 @@ export const useStudioStore = defineStore('studio', () => {
   async function openUnset(clickdummy: Clickdummy): Promise<void> {
     const id = pathIds.get(clickdummy.path) ?? newId()
     pathIds.set(clickdummy.path, id)
-    if (await create(id, clickdummyName(clickdummy), { kind: 'file', path: clickdummy.path })) open(id)
+    const source: PrototypeSource = { kind: 'file', path: clickdummy.path }
+    if (await create(id, clickdummyName(clickdummy), source)) open(id, source)
   }
 
   /** „Im Studio öffnen“ an einer HTML-Datei im Explorer: der Prototyp dazu, sonst ein neuer. */
@@ -125,7 +156,8 @@ export const useStudioStore = defineStore('studio', () => {
     if (known) return reveal(known.id)
     const id = pathIds.get(path) ?? newId()
     pathIds.set(path, id)
-    if (await create(id, nameOfFile(path), { kind: 'file', path })) reveal(id)
+    const source: PrototypeSource = { kind: 'file', path }
+    if (await create(id, nameOfFile(path), source)) reveal(id, source)
   }
 
   /**
@@ -144,7 +176,7 @@ export const useStudioStore = defineStore('studio', () => {
     const found = studioOfArea(area)
     if (!found) return
     if ('id' in found) return reveal(found.id)
-    reveal()
+    chooseTab()
     await openUnset(found)
   }
 
@@ -161,7 +193,7 @@ export const useStudioStore = defineStore('studio', () => {
     if ('reason' in source) return source.reason
     if (await create(current.id, name.trim(), source)) {
       dialog.value = undefined
-      open(current.id)
+      open(current.id, source)
     }
     return undefined
   }
@@ -207,7 +239,7 @@ export const useStudioStore = defineStore('studio', () => {
   async function assignLaunched(id: string, sessionId: SessionId): Promise<void> {
     if (toCreate.delete(id)) {
       if (!(await create(id, m().studio.start.createName, null))) return
-      open(id)
+      open(id, null)
     }
     await assign(id, sessionId)
   }
@@ -255,6 +287,8 @@ export const useStudioStore = defineStore('studio', () => {
     dialog,
     open,
     reveal,
+    listRequests,
+    showList,
     openUnset,
     openFile,
     studioOfArea,

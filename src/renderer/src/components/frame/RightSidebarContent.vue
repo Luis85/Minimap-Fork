@@ -10,9 +10,11 @@ import { useDrawerStore } from '../../stores/drawer'
 import { useDragStore } from '../../stores/drag'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
 import { useShellsStore } from '../../stores/shells'
+import { useStudioSidebarStore } from '../../stores/studio-sidebar'
 import { useTerminalsStore } from '../../stores/terminals'
 import { shellStateWord } from '../../terminal/shell-facts'
 import ReadingView from '../sessions/ReadingView.vue'
+import StudioSidebarCard from '../studio/StudioSidebarCard.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import RightSidebarEmpty from './RightSidebarEmpty.vue'
 
@@ -22,6 +24,7 @@ const drawer = useDrawerStore()
 const drag = useDragStore()
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
+const studioSidebar = useStudioSidebarStore()
 const { focus } = useItemDetail()
 const t = useMessages()
 const stage = useTemplateRef<HTMLElement>('stage')
@@ -46,7 +49,8 @@ const status = computed(() =>
 watch(
   () => sidebar.sessionId,
   () => {
-    if (reading.value) returnButton.value?.focus({ preventScroll: true })
+    // Folgt die Leiste dem Tab des Studios, bleibt der Fokus, wo er ist (design-studio/16).
+    if (reading.value && !sidebar.followsTab) returnButton.value?.focus({ preventScroll: true })
   },
   { flush: 'post' }
 )
@@ -121,6 +125,8 @@ defineExpose({ stage })
     />
     <div v-else ref="stage" class="sidebar-terminal"></div>
   </div>
+  <!-- Im Studio: die Session des Tabs als Feld oder ohne Session (design-studio/16). -->
+  <StudioSidebarCard v-else-if="studioSidebar.card" />
   <RightSidebarEmpty v-else-if="drawer.rightExpanded" ref="empty" :sessions="sessions" />
 </template>
 

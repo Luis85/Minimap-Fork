@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyStudio, type StudioSnapshot } from '@src/shared/studio/model'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
+import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 
@@ -12,6 +14,8 @@ beforeEach(() => {
   api = fakeApi()
   api.studio.create.mockResolvedValue({ ok: true })
   api.studio.assign.mockResolvedValue({ ok: true })
+  api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
+  api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
   setActivePinia(createPinia())
 })
 
@@ -103,5 +107,54 @@ describe('Speicher des Reiters „Studio“ (design-studio/08)', () => {
       text: 'Studio',
       detail: 'Inzwischen gelöscht'
     })
+  })
+})
+
+describe('Prototyp im Studio öffnen (design-studio/16)', () => {
+  const entry = (id: string, source: { kind: 'file'; path: string } | null) => ({
+    kind: 'editable' as const,
+    file: `f-${id}`,
+    version: 'v',
+    id,
+    name: id,
+    createdAt: '2026-12-12T09:00:00.000Z',
+    source,
+    openNotes: 0
+  })
+
+  it('öffnet den Prototyp als Tab der Browser-Ansicht und aktiviert ihn beim zweiten Mal', async () => {
+    const studio = useStudioStore()
+    studio.snapshot = snapshot({ prototypes: [entry('pr-a', { kind: 'file', path: 'web/a.html' })] })
+    studio.open('pr-a')
+    await flushPromises()
+    const tabs = useBrowserTabsStore()
+    expect(useViewStore().page).toBe('studio')
+    expect(tabs.tabs).toHaveLength(1)
+    expect(tabs.active).toMatchObject({ prototypeId: 'pr-a', source: { kind: 'file', path: 'web/a.html' } })
+    expect(api.browser.openTab).toHaveBeenCalledWith({
+      tabId: tabs.activeId,
+      source: { kind: 'file', path: 'web/a.html' }
+    })
+    studio.open('pr-a')
+    await flushPromises()
+    expect(tabs.tabs).toHaveLength(1)
+    expect(studio.selected).toBe('pr-a')
+  })
+
+  it('öffnet einen neu angelegten Clickdummy gleich, noch bevor der Stand ihn kennt', async () => {
+    const studio = useStudioStore()
+    await studio.openUnset(clickdummy)
+    await flushPromises()
+    expect(useBrowserTabsStore().active?.source).toEqual({ kind: 'file', path: clickdummy.path })
+  })
+
+  it('wählt einen Prototyp ohne Quelle nur aus', async () => {
+    const studio = useStudioStore()
+    studio.snapshot = snapshot({ prototypes: [entry('pr-b', null)] })
+    studio.open('pr-b')
+    await flushPromises()
+    expect(studio.selected).toBe('pr-b')
+    expect(api.browser.openTab).not.toHaveBeenCalled()
+    expect(useViewStore().page).toBeUndefined()
   })
 })
