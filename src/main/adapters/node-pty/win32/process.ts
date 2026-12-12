@@ -5,6 +5,7 @@ import { bundledConpty } from './conpty'
 import { OUTPUT_BATCH_MS } from '../../../../shared/terminal/terminal-output'
 import { fatalExit, ptyHost, type PtyMessage, type PtyRequest } from './host'
 import { loadProcessJobs } from './job-object'
+import { lateExitReader } from './exit-code'
 
 /**
  * Der Helfer für alle Terminals unter Windows (`pty.ts`). Er läuft ab
@@ -44,7 +45,10 @@ if (port) {
       const pty = spawn(file, args, options)
       // `on('error')` fehlt in den Typen von node-pty, die Klasse hat es (`Terminal.prototype.on`).
       const events = pty as unknown as { on(event: 'error', listener: (error: Error) => void): void }
-      return Object.assign(pty, { onError: (listener: (error: Error) => void) => events.on('error', listener) })
+      return Object.assign(pty, {
+        lateExitCode: lateExitReader(pty, nodePty),
+        onError: (listener: (error: Error) => void) => events.on('error', listener)
+      })
     },
     conpty,
     ...('jobs' in loaded && { jobs: loaded.jobs }),

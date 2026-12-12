@@ -6,10 +6,11 @@ import type { JobProcess, ProcessJobs } from '@src/main/adapters/node-pty/win32/
 /** Eine PTY zum Zusehen: Ausgabe und Ende löst der Test aus. */
 export function fakePty(pid: number) {
   const data: ((data: string) => void)[] = []
-  const exit: ((exit: { exitCode: number; signal?: number }) => void)[] = []
+  const exit: Parameters<FakeablePty['onExit']>[0][] = []
   const errors: ((error: Error) => void)[] = []
   const pty = {
     pid,
+    lateExitCode: vi.fn<() => number | undefined>(() => undefined),
     write: vi.fn(),
     resize: vi.fn(),
     pause: vi.fn(),
@@ -18,7 +19,7 @@ export function fakePty(pid: number) {
     onData: (listener: (data: string) => void) => {
       data.push(listener)
     },
-    onExit: (listener: (exit: { exitCode: number; signal?: number }) => void) => {
+    onExit: (listener: Parameters<FakeablePty['onExit']>[0]) => {
       exit.push(listener)
     },
     onError: (listener: (error: Error) => void) => {
@@ -30,7 +31,8 @@ export function fakePty(pid: number) {
       errors.forEach((listener) => listener(error))
     },
     output: (text: string) => data.forEach((listener) => listener(text)),
-    end: (exitCode: number) => exit.forEach((listener) => listener({ exitCode }))
+    end: (exitCode: number | undefined, signal?: number) =>
+      exit.forEach((listener) => listener({ exitCode, ...(signal !== undefined && { signal }) }))
   }
   return pty satisfies FakeablePty & object
 }
