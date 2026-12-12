@@ -1,6 +1,9 @@
 import { workflowInspector } from './workflow-inspector'
 
+import { workflowSimulation } from './workflow-simulation'
+
 export const workflowCanvas = {
+  simulation: workflowSimulation,
   fields: workflowInspector,
   close: 'Schließen',
   elements: 'Elemente',
