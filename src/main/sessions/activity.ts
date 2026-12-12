@@ -310,6 +310,8 @@ export function watchActivity(
     } catch (error) {
       sources.log.error('Fokus der Fenster abfragen', error)
     }
+    if (!event && failures >= MAX_FAILURES)
+      return Math.max(0, Math.min(60_000, (failures - MAX_FAILURES + 1) * 5000) - (now - lastPollAt))
     return nextPollInMs({ focused: hasFocus, quietForMs: now - changedAt, sinceLastPollMs: now - lastPollAt, event })
   }
 

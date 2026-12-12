@@ -266,6 +266,7 @@ function build(
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   const sessions = createSessions({
+    enabled: () => preferences.active(background.id),
     platform,
     cli,
     data: claudeData,

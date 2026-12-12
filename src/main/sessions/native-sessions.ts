@@ -80,7 +80,7 @@ export function createNativeSessions(
 
   const overview = nativeOverview(() => {
     const all = registry()
-    return 'reason' in all ? [] : Array.from(all.value.values(), (item) => item.entry)
+    return 'reason' in all ? undefined : Array.from(all.value.values(), (item) => item.entry)
   }, save)
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {

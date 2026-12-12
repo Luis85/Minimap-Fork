@@ -261,6 +261,17 @@ describe('track: Status, Ort und Angaben aus der Liste', () => {
 })
 
 describe('Fehlerzählung', () => {
+  it('verlängert die Pause nach fortgesetztem Ausfall und wacht beim Fokus wieder auf', async () => {
+    const { watch, runClaude } = watchWith(Array.from({ length: 6 }, () => Error('CLI')))
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(runClaude).toHaveBeenCalledTimes(5)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(runClaude).toHaveBeenCalledTimes(5)
+    watch.wake()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(runClaude).toHaveBeenCalledTimes(6)
+    watch.dispose()
+  })
   it('behält nach einem Fehler den alten Stand', async () => {
     const { watch, afterPoll } = watchWith([[session({ status: 'busy' })], new Error('kaputt')])
     vi.spyOn(console, 'error').mockImplementation(() => {})

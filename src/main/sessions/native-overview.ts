@@ -6,6 +6,7 @@ import type { NativeEntry } from './native-store'
 
 function summary(entry: NativeEntry): Session {
   const { snapshot, history } = entry.conversation
+  const uncertain = snapshot.phase === 'ended' && snapshot.lastRun?.result.kind === 'unknown'
   const turn = history.at(-1)
   const model = snapshot.phase === 'active' ? snapshot.config.model : snapshot.lastRun?.config.model
   const lastMessage = turn?.prompt.slice(0, 500)
@@ -25,8 +26,8 @@ function summary(entry: NativeEntry): Session {
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
     archived: false,
-    status: nativeStatus(snapshot),
-    location: snapshot.phase === 'ended' ? 'nowhere' : 'app',
+    status: uncertain ? undefined : nativeStatus(snapshot),
+    location: uncertain ? undefined : snapshot.phase === 'ended' ? 'nowhere' : 'app',
     origin: 'app',
     model,
     lastActivity: entry.lastActivity ?? 0,
@@ -37,13 +38,15 @@ function summary(entry: NativeEntry): Session {
 }
 
 type Listener = (list: SessionList) => void
-export function nativeOverview(entries: () => NativeEntry[], save: () => NativeReply<true>) {
+export function nativeOverview(entries: () => NativeEntry[] | undefined, save: () => NativeReply<true>) {
   let revision = 0
   const listeners = new Map<Listener, AbsolutePath>()
   function list(root: AbsolutePath): SessionList {
+    const all = entries()
+    if (!all) return { revision, sessions: [], unavailable: true }
     return {
       revision,
-      sessions: entries()
+      sessions: all
         .filter((item) => item.environment === root)
         .map(summary)
         .sort((a, b) => b.lastActivity - a.lastActivity)
@@ -58,7 +61,7 @@ export function nativeOverview(entries: () => NativeEntry[], save: () => NativeR
     for (const [listener, path] of listeners) if (root === path) listener(list(path))
   }
   function rename(root: AbsolutePath, id: SessionId, title: string): NativeReply<true> {
-    const item = entries().find((entry) => entry.environment === root && entry.conversation.snapshot.sessionId === id)
+    const item = entries()?.find((entry) => entry.environment === root && entry.conversation.snapshot.sessionId === id)
     if (!item) return { reason: 'missing' }
     const before = item.title
     item.title = title.trim()
