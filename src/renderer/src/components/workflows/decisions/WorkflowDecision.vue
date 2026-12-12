@@ -89,7 +89,7 @@ function submit() {
     </dl>
     <label class="field"
       ><span class="caption">{{ labels.choice }}</span>
-      <select v-model="choice" required name="choice">
+      <select data-decision="approve" v-model="choice" required name="choice">
         <option value="">{{ labels.choose }}</option>
         <option value="accept">{{ labels.accept }}</option>
         <option value="reject">{{ labels.reject }}</option>
@@ -113,9 +113,10 @@ function submit() {
       />
     </label>
     <label class="field"
-      ><span class="caption">{{ labels.evidence }}</span><textarea rows="3" v-model="evidence" required />
+      ><span class="caption">{{ labels.evidence }}</span
+      ><textarea data-decision="evidence" rows="3" v-model="evidence" required />
     </label>
-    <button type="submit" class="button primary" :disabled="disabled">
+    <button data-decision="submit" type="submit" class="button primary" :disabled="disabled">
       {{ sent ? labels.done : labels.submit }}
     </button>
   </form>

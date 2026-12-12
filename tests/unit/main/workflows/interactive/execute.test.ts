@@ -30,6 +30,7 @@ function setup(kind: 'prompt' | 'human', settings: Record<string, unknown> = {})
   }
   const start = startWorkflow(doc, 'run', { 'start.feature': 'Feature' })
   if ('reason' in start) throw Error(start.reason)
+  const state = start.state
   const command = start.commands[0]!
   const input: WorkflowExecution = {
     node,
@@ -48,7 +49,7 @@ function setup(kind: 'prompt' | 'human', settings: Record<string, unknown> = {})
   const execute = () => executor.execute(input)
   async function answer(questionId: string, answer: string) {
     const event = { runId: 'run', revision: 0, invocationId: command.invocationId, questionId }
-    const wait = advanceWorkflow(doc, start.state, { ...event, kind: 'ask' })
+    const wait = advanceWorkflow(doc, state, { ...event, kind: 'ask' })
     if ('reason' in wait) throw Error(wait.reason)
     const resume = advanceWorkflow(doc, wait.state, { ...event, kind: 'answer', answer })
     if ('reason' in resume) throw Error(resume.reason)
