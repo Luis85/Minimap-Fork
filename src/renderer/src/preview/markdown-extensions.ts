@@ -15,19 +15,28 @@ import { addWikiSyntax } from './wiki-syntax'
 
 type Labels = FilesMessages['markdown']
 
+function appendPreview(text: Map<number, string>, id: number, token: Token) {
+  const previous = text.get(id) ?? ''
+  if (previous.length >= 240) return
+  const content = token.children?.map((child) => child.content).join('') ?? ''
+  text.set(id, (previous + ' ' + content).trim().slice(0, 240))
+}
+
 /** Vorschau nur aus Text, auch wenn die Fußnote selbst Links oder Auszeichnungen enthält. */
-function previews(tokens: Token[]) {
+function footnoteTexts(tokens: Token[]) {
   const text = new Map<number, string>()
   let id: number | undefined
   for (const token of tokens) {
     if (token.type === 'footnote_open') id = Number(token.meta?.['id'])
     if (token.type === 'footnote_close') id = undefined
     if (id === undefined || token.type !== 'inline') continue
-    const previous = text.get(id) ?? ''
-    if (previous.length >= 240) continue
-    const content = token.children?.map((child) => child.content).join('') ?? ''
-    text.set(id, (previous + ' ' + content).trim().slice(0, 240))
+    appendPreview(text, id, token)
   }
+  return text
+}
+
+function previews(tokens: Token[]) {
+  const text = footnoteTexts(tokens)
   for (const token of tokens) {
     for (const ref of token.children ?? []) {
       if (ref.type === 'footnote_ref') ref.meta = { ...ref.meta, preview: text.get(Number(ref.meta?.['id'])) ?? '' }
