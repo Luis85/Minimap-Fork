@@ -27,6 +27,7 @@ export {
 } from './state'
 
 function context(def: WorkflowDefinition, state: EngineState): Context | undefined {
+  state.trace = []
   const ctx: Context = { def, state, commands: [], settings: new Map() }
   for (const node of def.nodes) {
     const result = v.safeParse(executionSchema, node.settings ?? {})

@@ -3,6 +3,7 @@ import { evaluateCondition } from '../bindings'
 import type { Context, EngineState, Token } from './state'
 
 export function enter(state: EngineState, nodeId: string, forks: Token['forks'] = [], via?: string) {
+  if (via) state.trace?.push(via)
   state.tokens.push({ id: ++state.sequence, nodeId, forks, via, status: 'ready', finished: [] })
 }
 export function removeToken(state: EngineState, token: Token) {
@@ -88,6 +89,7 @@ export function route(ctx: Context, token: Token) {
     if (!state.completed.includes(node.id)) state.completed.push(node.id)
     return leave(ctx, token, node)
   }
+  state.trace?.push(node.id)
   switch (node.kind) {
     case 'end':
       return end(ctx, token, node)
