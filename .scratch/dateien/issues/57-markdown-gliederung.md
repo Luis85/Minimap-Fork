@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 57: Gliederung und Abschnittspfad
 
 **What to build:** Die rechte Leiste folgt dem aktuellen Abschnitt und springt zu Überschriften.
@@ -16,3 +20,5 @@ M3 · Navigation · [Spezifikation, Q9, Q10, Q73](../specs/markdown-experience.m
 - [ ] Doppelte Titel, übersprungene Ebenen und Größenwechsel im Glossar prüfen.
 
 ## Comments
+
+- 6176d58a3 gebaut in Welle 5, Prüfung am Ende.
