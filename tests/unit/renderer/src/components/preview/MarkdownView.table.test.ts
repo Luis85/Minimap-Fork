@@ -39,6 +39,7 @@ it('sortiert numerisch und stabil, übernimmt neue Werte und setzt die ursprüng
 it('bewegt den Zellfokus per Pfeiltasten und kopiert nur den Zellwert', async () => {
   const { wrapper, api } = await open()
   const cells = wrapper.findAll('td')
+  expect(cells[1]!.attributes('tabindex')).toBe('-1')
   cells[0]!.element.focus()
   await cells[0]!.trigger('keydown', { key: 'ArrowRight' })
   expect(document.activeElement).toBe(cells[1]!.element)

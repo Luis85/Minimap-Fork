@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 49: Externe Bilder bewusst freigeben
 
 **What to build:** Externe Bilder warten auf eine widerrufbare Entscheidung.
@@ -16,3 +20,5 @@ M2 · Markdown-Elemente · [Spezifikation, Q16, Q82, Q84](../specs/markdown-expe
 - [ ] Mit simuliertem Netz prüfen, dass vor Zustimmung kein Abruf stattfindet und Weiterleitungen zu fremden Zielen neu bewertet werden. Keine Anmeldedaten senden.
 
 ## Comments
+
+- a52870b78 gebaut in Welle 9, Prüfung am Ende.

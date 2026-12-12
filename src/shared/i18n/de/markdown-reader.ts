@@ -26,6 +26,9 @@ export const readerMessages = {
     level: 'Einklappen ab Ebene'
   },
   outline: {
+    changed: (count: number) => (count === 1 ? '1 Änderung ↓' : `${count} Änderungen ↓`),
+    nextChange: 'Zur nächsten externen Änderung',
+    dismiss: 'Änderungen als gelesen markieren',
     title: 'Gliederung',
     close: 'Gliederung schließen',
     path: 'Abschnittspfad',

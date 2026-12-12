@@ -75,6 +75,8 @@ function cellOf(event: Event) {
 }
 
 export function bindTable(table: HTMLTableElement, actions: Actions, sortLabel: string) {
+  // Eine Tabstation, die übrigen Zellen erreicht die Tastatur mit Pfeilen.
+  for (const cell of table.querySelectorAll('td')) cell.tabIndex = -1
   let current = table.querySelector('td')
   if (current) current.tabIndex = 0
   for (const header of table.querySelectorAll('th')) {

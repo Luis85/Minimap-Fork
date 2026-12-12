@@ -1,4 +1,5 @@
 import { shallowRef, watch, type Ref } from 'vue'
+import { imageAddress } from '../../../shared/external-image'
 import { PREVIEW_IMAGE_BYTES } from '../../../shared/explorer'
 import type { FilesMessages } from '../../../shared/i18n/de/files'
 import { api } from '../app/api'
@@ -14,6 +15,15 @@ export interface DocumentImage {
   title: string
   path?: string
   blob: Blob
+}
+
+type Picture = { data: Uint8Array; mimeType: string; path?: string }
+export interface RemoteTarget {
+  id: number
+  host: HTMLElement
+  address: string
+  show: (image: Picture) => void
+  reset: () => void
 }
 
 type Labels = FilesMessages['markdown']
@@ -44,10 +54,13 @@ export function useDocumentImages(
 ) {
   const messages = useMessages()
   const images = shallowRef<DocumentImage[]>([])
+  const remote = shallowRef<RemoteTarget[]>([])
+  let serial = 0
   watch(
     [article, () => props.context.path, () => props.context.profile, messages],
     ([root, path, profile, t], _, cleanup) => {
       images.value = []
+      remote.value = []
       if (!root || profile === 'inbox') return
       const container = root
       const texts = t.files.markdown
@@ -58,6 +71,7 @@ export function useDocumentImages(
       cleanup(() => {
         stop()
         controller.abort()
+        for (const target of remote.value) target.host.remove()
         for (const { element, url, alt } of records) {
           const note = element.parentElement
           if (note) {
@@ -74,7 +88,46 @@ export function useDocumentImages(
           api.preview.documentImage(address)
         )
         if (controller.signal.aborted || !container.contains(node)) return
-        if ('reason' in result) return fallback(node, texts, result.reason)
+        if ('reason' in result) {
+          if (result.reason === 'external') return offer(node)
+          return fallback(node, texts, result.reason)
+        }
+        display(node, result)
+      }
+
+      function release(index: number) {
+        const record = records[index]!
+        remaining += record.blob.size
+        URL.revokeObjectURL(record.url)
+        records.splice(index, 1)
+        images.value = records.filter((record) => record.element.dataset['loaded'] === 'true')
+      }
+
+      function offer(node: HTMLElement) {
+        const url = imageAddress(node.dataset['imageSource']!)
+        if (!url) return fallback(node, texts, 'outside')
+        const host = node.ownerDocument.createElement('span')
+        node.after(host)
+        remote.value = [
+          ...remote.value,
+          {
+            id: ++serial,
+            host,
+            address: url.href,
+            show: (result: Picture) => {
+              if (!controller.signal.aborted && container.contains(node)) display(node, result)
+            },
+            reset: () => {
+              const at = records.findIndex((record) => record.element.parentElement === node)
+              if (at >= 0) release(at)
+              node.className = 'image-note'
+              node.textContent = texts.image(node.dataset['alt'] || url.hostname)
+            }
+          }
+        ]
+      }
+
+      function display(node: HTMLElement, result: Picture) {
         if (remaining < result.data.byteLength || records.length >= maxImages) return fallback(node, texts, 'too-large')
         remaining -= result.data.byteLength
         const blob = new Blob([Uint8Array.from(result.data)], { type: result.mimeType })
@@ -85,11 +138,11 @@ export function useDocumentImages(
           alt: node.dataset['alt'] ?? '',
           title: node.dataset['caption'] ?? '',
           blob,
-          ...('path' in result ? { path: result.path } : {})
+          ...(result.path ? { path: result.path } : {})
         }
         records.push(image)
         show(node, image, texts, controller.signal, () => {
-          if (controller.signal.aborted) return
+          if (controller.signal.aborted || !container.contains(image.element)) return
           image.element.dataset['loaded'] = 'true'
           images.value = records.filter((record) => record.element.dataset['loaded'] === 'true')
         })
@@ -109,12 +162,11 @@ export function useDocumentImages(
       const stop = watch(
         () => props.html,
         (html) => {
+          remote.value = remote.value.filter((target) => container.contains(target.host))
           for (let i = records.length - 1; i >= 0; i--) {
             const record = records[i]!
             if (container.contains(record.element)) continue
-            remaining += record.blob.size
-            URL.revokeObjectURL(record.url)
-            records.splice(i, 1)
+            release(i)
           }
           images.value = records.filter((record) => record.element.dataset['loaded'] === 'true')
           if (html.includes('data-image-source='))
@@ -125,5 +177,5 @@ export function useDocumentImages(
     },
     { flush: 'post' }
   )
-  return images
+  return { images, remote }
 }

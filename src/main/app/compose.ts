@@ -12,6 +12,7 @@
  * Alles steht in einer Liste (`lifecycle.ts`, technik/163); das Beenden der App
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
+import type { ImageNetwork } from '../ports/image-network'
 import { createAppFiles, type AppFiles, type SystemHost } from '../host'
 import {
   createCanvasWatch,
@@ -79,6 +80,7 @@ import { createBoard, followWorkflow, workflowState } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts {
+  imageNetwork: ImageNetwork
   platform: HostPlatform
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
@@ -348,6 +350,7 @@ function build(
     const checkouts = createCheckoutWatch()
     own(
       routeAll(router, {
+        imageNetwork: parts.imageNetwork,
         platform,
         cli,
         claudeStatus,

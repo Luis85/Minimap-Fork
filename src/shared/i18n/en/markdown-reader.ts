@@ -28,6 +28,9 @@ export const readerMessages: typeof de = {
     level: 'Collapse from level'
   },
   outline: {
+    changed: (count) => (count === 1 ? '1 change ↓' : `${count} changes ↓`),
+    nextChange: 'Next external change',
+    dismiss: 'Mark changes as read',
     title: 'Outline',
     close: 'Close outline',
     path: 'Section path',

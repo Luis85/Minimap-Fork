@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, useTemplateRef, watch, onBeforeUnmount } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, onBeforeUnmount } from 'vue'
 import { api } from '../../app/api'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { observeDocumentSize } from '../../preview/document-size'
@@ -53,6 +53,18 @@ function copyCell(cell = selected.value) {
   if (cell) void copy(cellText(cell))
 }
 
+function sorted(index: number) {
+  const current = order.value
+  if (!current || current.column !== index) return undefined
+  return current.descending ? ('descending' as const) : ('ascending' as const)
+}
+const status = computed(() => (feedback.value ? labels.value[feedback.value] : ''))
+async function close() {
+  large.value = false
+  selected.value = undefined
+  await nextTick()
+  tools.value.querySelector<HTMLButtonElement>('.table-large')?.focus({ preventScroll: true })
+}
 function show() {
   snapshot.value = tableRows(table.value)
   large.value = true
@@ -108,28 +120,18 @@ watch(
       {{ labels.copy }}
     </button>
     <button v-if="!large" type="button" class="button table-large" @click="show">{{ labels.large }}</button>
-    <span role="status" class="table-feedback">{{ feedback ? labels[feedback] : '' }}</span>
+    <span role="status" class="table-feedback">{{ status }}</span>
   </Teleport>
-  <ModalDialog
-    v-if="large"
-    class="modal-dialog table-dialog"
-    :aria-label="labels.title"
-    return-focus
-    @close="large = false"
-  >
+  <ModalDialog v-if="large" class="modal-dialog table-dialog" :aria-label="labels.title" return-focus @close="close">
     <header class="dialog-heading">
       <h1>{{ labels.title }}</h1>
-      <button class="button" type="button" autofocus @click="large = false">{{ labels.close }}</button>
+      <button class="button" type="button" autofocus @click="close">{{ labels.close }}</button>
     </header>
     <div ref="modalTools" class="table-tools"></div>
     <table ref="enlarged">
       <thead>
         <tr>
-          <th
-            v-for="(label, index) in snapshot[0]"
-            :key="index"
-            :aria-sort="order?.column === index ? (order.descending ? 'descending' : 'ascending') : undefined"
-          >
+          <th v-for="(label, index) in snapshot[0]" :key="index" :aria-sort="sorted(index)">
             {{ label }}
           </th>
         </tr>
