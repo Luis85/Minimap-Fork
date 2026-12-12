@@ -1,6 +1,8 @@
+import { callouts } from './callouts'
 import type { markdown as de } from '../de/markdown'
 
 export const markdown: typeof de = {
+  callouts,
   editBlock: 'Edit paragraph',
   modeLabel: 'Open Markdown in',
   doubleClick: 'Double-click a paragraph to edit',

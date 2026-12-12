@@ -13,6 +13,7 @@ import { renderProperties, splitFrontmatter } from './frontmatter'
 import { highlighterFor } from './highlight'
 import { languageOfAlias } from './language'
 import { lineDigits } from './line-count'
+import { addCallouts } from './markdown-callouts'
 import { addWikiSyntax } from './wiki-syntax'
 import { codeBlock } from './code-block'
 import { markBlocks } from './markdown-blocks'
@@ -21,6 +22,7 @@ const isWebAddress = (address: string): boolean => /^https?:\/\//i.test(address)
 
 const markdown = new MarkdownIt({ html: false })
 addWikiSyntax(markdown)
+addCallouts(markdown)
 
 /** Was die Regeln beim Darstellen brauchen: die Texte der Oberfläche. */
 type RenderEnv = {
@@ -127,7 +129,7 @@ async function renderDocument(source: string, options: MarkdownOptions, withBloc
   const texts = messagesFor(options.language ?? 'de').files.markdown
   const head = options.frontmatter ? splitFrontmatter(source) : undefined
   const body = head?.body ?? source
-  const tokens = markdown.parse(body, { texts })
+  const tokens = markdown.parse(body, { texts, calloutLanguage: withBlocks ? options.language : undefined })
   const blocks = withBlocks ? markBlocks(tokens, source, body) : []
   if (withBlocks) {
     if (!source.trim()) {
