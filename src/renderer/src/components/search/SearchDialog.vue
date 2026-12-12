@@ -130,4 +130,47 @@ input::placeholder {
 .close {
   border-radius: var(--radius-m);
 }
+
+/*
+ * Liste, Zeile, Hinweis und Fußzeile der Suchen im Rahmen (AppSearch.vue, FileSearch.vue).
+ * Höhen, Abstände innen und die Fußzeile im Einzelnen setzt jede Suche selbst.
+ */
+:slotted(.results) {
+  padding: 5px;
+  overflow: auto;
+}
+
+:slotted(.results ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:slotted(.hit) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+:slotted(.hit:hover) {
+  background: var(--hover);
+}
+
+:slotted(.hit.highlighted) {
+  background: var(--selected);
+}
+
+:slotted(.hint) {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+:slotted(.search-footer) {
+  display: flex;
+  border-top: 1px solid var(--line);
+}
 </style>

@@ -18,7 +18,7 @@ const hit = (fields: Partial<SearchHit>): SearchHit => ({
 describe('SearchHitRow (suche/02, Q7)', () => {
   it('Symbol, Titel mit Markierung, rechts das Kürzel', () => {
     const { wrapper } = mountWithApp(SearchHitRow, { props: { hit: hit({ keys: 'Ctrl+N', context: 'nie' }) } })
-    expect(wrapper.find('.glyph svg.ui-icon').exists()).toBe(true)
+    expect(wrapper.find('.search-glyph svg.ui-icon').exists()).toBe(true)
     expect(wrapper.get('.name').text()).toBe('Neue Session')
     expect(wrapper.get('mark').text()).toBe('Sess')
     expect(wrapper.get('kbd.key-hint').text()).toBe('Ctrl+N')
@@ -35,12 +35,12 @@ describe('SearchHitRow (suche/02, Q7)', () => {
         })
       }
     }).wrapper
-    expect(session.get('.glyph .status-dot').classes()).toContain('status-running')
+    expect(session.get('.search-glyph .status-dot').classes()).toContain('status-running')
     expect(session.get('.state').text()).toBe('läuft')
     expect(session.get('.context').text()).toBe('Suche')
     const file = mountWithApp(SearchHitRow, { props: { hit: hit({ glyph: { file: 'App.vue' } }) } }).wrapper
-    expect(file.find('.glyph .status-dot').exists()).toBe(false)
-    expect(file.find('.glyph').element.children).toHaveLength(1)
+    expect(file.find('.search-glyph .status-dot').exists()).toBe(false)
+    expect(file.find('.search-glyph').element.children).toHaveLength(1)
   })
 
   it('eine Fundstelle: zu sehen nur die Zeilennummer, für Screenreader „Zeile …“ daneben; beim Chat „Nachricht …“', () => {
@@ -52,7 +52,7 @@ describe('SearchHitRow (suche/02, Q7)', () => {
     expect(line.get('.visually-hidden').text()).toBe('Zeile 4')
     expect(line.get('.visually-hidden').element.closest('.line-number')).toBeNull()
     expect(line.get('.snippet').text()).toBe('am Himmel')
-    expect(line.find('.glyph').exists()).toBe(false)
+    expect(line.find('.search-glyph').exists()).toBe(false)
     const chat = mountWithApp(SearchHitRow, { props: { hit: hit({ source: 'chat-text', line: 2 }) } }).wrapper
     expect(chat.get('.visually-hidden').text()).toBe('Nachricht 2')
   })

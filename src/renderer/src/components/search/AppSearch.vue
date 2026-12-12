@@ -171,34 +171,12 @@ function picked(hit: SearchHit, event: MouseEvent): void {
   flex: 1;
   min-height: 0;
   max-height: min(420px, 56vh);
-  padding: 5px;
-  overflow: auto;
   scrollbar-width: thin;
 }
 
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .hit {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   min-height: 22px;
   padding: 6px 9px;
-  white-space: nowrap;
-  border-radius: var(--radius-m);
-  cursor: pointer;
-}
-
-.hit:hover {
-  background: var(--hover);
-}
-
-.hit.highlighted {
-  background: var(--selected);
 }
 
 .hit.faded :deep(.name),
@@ -207,10 +185,7 @@ ul {
 }
 
 .hint {
-  margin: 0;
   padding: 8px 13px 10px;
-  color: var(--muted);
-  font-size: var(--text-s);
 }
 
 .hint.failure {
@@ -218,12 +193,10 @@ ul {
 }
 
 .search-footer {
-  display: flex;
   align-items: center;
   gap: 4px;
   padding: 6px 8px;
   overflow-x: auto;
-  border-top: 1px solid var(--line);
   scrollbar-width: none;
 }
 

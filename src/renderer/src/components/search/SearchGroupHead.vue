@@ -14,7 +14,7 @@ defineProps<{ group: SearchGroup; name: string }>()
 <template>
   <div :id="`app-search-group-${group.id}`" class="group-head" :class="{ file: group.head }">
     <template v-if="group.head">
-      <span class="glyph">
+      <span class="search-glyph">
         <FileGlyph v-if="group.head.glyph" :name="group.head.glyph.file" />
         <AppIcon v-else :name="group.head.icon" />
       </span>
@@ -43,14 +43,6 @@ defineProps<{ group: SearchGroup; name: string }>()
   font-size: var(--text-m);
   font-weight: 400;
   white-space: nowrap;
-}
-
-.group-head.file .glyph {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 18px;
-  color: var(--muted);
 }
 
 .group-head.file .head-name,

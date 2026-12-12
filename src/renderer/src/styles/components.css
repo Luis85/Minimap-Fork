@@ -152,7 +152,17 @@
 }
 
 /*
- * Die Taste rechts in einem leeren Suchfeld (Board, Feature Backlog); bei Fokus
+ * Rahmen eines Suchfelds mit der Taste rechts darin (Board, Feature Backlog, Inbox);
+ * die Breite setzt jede Seite selbst.
+ */
+.search-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+/*
+ * Die Taste rechts in einem leeren Suchfeld (Board, Feature Backlog, Inbox); bei Fokus
  * verschwindet sie. Das Feld steht mit ihr in einem Rahmen mit `position: relative`.
  */
 .field-key {
@@ -166,6 +176,15 @@
 
 :focus + .field-key {
   display: none;
+}
+
+/* Das Symbol vorn in einer Zeile der Suche: Treffer (SearchHitRow.vue) und Kopf einer Datei (SearchGroupHead.vue). */
+.search-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  color: var(--muted);
 }
 
 /* Das Kürzel hinter einem Menüeintrag, wie in den Menüs des Systems: ohne Kappe. */

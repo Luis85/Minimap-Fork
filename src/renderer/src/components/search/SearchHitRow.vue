@@ -28,7 +28,7 @@ const dot = computed(() => (props.hit.glyph && 'dot' in props.hit.glyph ? props.
 
 <template>
   <template v-if="hit.more">
-    <span class="glyph"><AppIcon :name="hit.icon" /></span>
+    <span class="search-glyph"><AppIcon :name="hit.icon" /></span>
     <span class="label">{{ t.search.more(t.search.tabs[hit.more]) }}</span>
   </template>
   <template v-else-if="hit.line !== undefined">
@@ -38,7 +38,7 @@ const dot = computed(() => (props.hit.glyph && 'dot' in props.hit.glyph ? props.
     <MarkedText class="snippet" :parts="hit.parts" />
   </template>
   <template v-else>
-    <span class="glyph">
+    <span class="search-glyph">
       <FileGlyph v-if="fileGlyph" :name="fileGlyph" />
       <span v-else-if="dot" class="status-dot" :class="dot" aria-hidden="true" />
       <AppIcon v-else :name="hit.icon" />
@@ -53,14 +53,6 @@ const dot = computed(() => (props.hit.glyph && 'dot' in props.hit.glyph ? props.
 </template>
 
 <style scoped>
-.glyph {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 18px;
-  color: var(--muted);
-}
-
 .label {
   display: flex;
   flex: 1;

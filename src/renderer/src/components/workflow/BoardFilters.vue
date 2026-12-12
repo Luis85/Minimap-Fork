@@ -82,11 +82,8 @@ usePageFilter('board')
  * Umschalten unter der Maus weg. Schmaler wird die Suche, bevor die Zeile umbricht.
  */
 .search-field {
-  position: relative;
-  display: flex;
   flex: 1 1 160px;
   max-width: 300px;
-  min-width: 0;
 }
 
 .search {

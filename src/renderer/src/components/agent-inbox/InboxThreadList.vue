@@ -112,7 +112,7 @@ usePageFilter('inbox')
           :aria-label="t.inbox.search"
           :aria-keyshortcuts="ariaKeys(searchKeys)"
         />
-        <kbd v-if="!search" class="key-hint" aria-hidden="true">{{ searchKey }}</kbd>
+        <kbd v-if="!search" class="key-hint field-key" aria-hidden="true">{{ searchKey }}</kbd>
       </span>
     </div>
     <ul class="chat-list" :aria-label="t.inbox.chats">
@@ -204,12 +204,6 @@ usePageFilter('inbox')
   font-weight: 600;
 }
 
-.search-field {
-  position: relative;
-  display: flex;
-  min-width: 0;
-}
-
 .search {
   min-width: 0;
   width: 100%;
@@ -224,20 +218,6 @@ usePageFilter('inbox')
 
 .search::placeholder {
   color: var(--muted);
-}
-
-/* Aussehen der Taste: `.key-hint` in styles/components.css; wie im Feature Backlog (FeatureFilters.vue). */
-.search-field kbd {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  white-space: nowrap;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.search:focus + kbd {
-  display: none;
 }
 
 .chat-list {

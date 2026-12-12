@@ -72,10 +72,7 @@ usePageFilter('features')
 }
 
 .search-field {
-  position: relative;
-  display: flex;
   flex: 0 1 360px;
-  min-width: 0;
 }
 
 .search {

@@ -168,6 +168,7 @@ function keydown(event: KeyboardEvent): void {
           :id="`file-hit-${index}`"
           :key="hit.path"
           role="option"
+          class="hit"
           :aria-selected="index === highlighted"
           :class="{ highlighted: index === highlighted }"
           :title="visibleName(hit.path)"
@@ -210,32 +211,10 @@ function keydown(event: KeyboardEvent): void {
 
 .results {
   max-height: min(340px, 48vh);
-  padding: 5px;
-  overflow: auto;
 }
 
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+.hit {
   padding: 7px 9px;
-  white-space: nowrap;
-  border-radius: var(--radius-m);
-  cursor: pointer;
-}
-
-li:hover {
-  background: var(--hover);
-}
-
-li.highlighted {
-  background: var(--selected);
 }
 
 .hit-label {
@@ -255,20 +234,15 @@ li.highlighted {
 }
 
 .hint {
-  margin: 0;
   padding: 5px 13px 10px;
-  color: var(--muted);
-  font-size: var(--text-s);
 }
 
 .search-footer {
-  display: flex;
   justify-content: space-between;
   gap: 4px 8px;
   flex-wrap: wrap;
   padding: 8px 12px;
   color: var(--muted);
-  border-top: 1px solid var(--line);
   font-size: var(--text-s);
 }
 

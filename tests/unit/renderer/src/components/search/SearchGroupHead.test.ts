@@ -24,8 +24,8 @@ describe('SearchGroupHead (suche/02, suche/06)', () => {
     expect(wrapper.classes()).toContain('file')
     expect(wrapper.get('.head-name').text()).toBe('a.ts')
     expect(wrapper.get('.folder').text()).toBe('src')
-    expect(wrapper.find('.glyph svg.file-glyph').exists()).toBe(true)
-    expect(wrapper.find('.glyph svg.ui-icon').exists()).toBe(false)
+    expect(wrapper.find('.search-glyph svg.file-glyph').exists()).toBe(true)
+    expect(wrapper.find('.search-glyph svg.ui-icon').exists()).toBe(false)
   })
 
   it('ein Kopf ohne Datei (Ticket, Chat) zeigt sein Symbol statt des Dateisymbols, ohne Ordner', () => {
@@ -33,8 +33,8 @@ describe('SearchGroupHead (suche/02, suche/06)', () => {
     const { wrapper } = mountWithApp(SearchGroupHead, { props: { group: { id: 'in-1', hits: [], head }, name: '' } })
     expect(wrapper.get('.head-name').text()).toBe('Polarlicht')
     expect(wrapper.find('.folder').exists()).toBe(false)
-    expect(wrapper.get('.glyph').element.children).toHaveLength(1)
-    expect(wrapper.get('.glyph svg').classes()).toContain('ui-icon')
+    expect(wrapper.get('.search-glyph').element.children).toHaveLength(1)
+    expect(wrapper.get('.search-glyph svg').classes()).toContain('ui-icon')
     expect(wrapper.find('.file-glyph').exists()).toBe(false)
   })
 })
