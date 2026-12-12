@@ -31,3 +31,5 @@ Die bisherige Entscheidung aus `terminal/51` gilt ohne Messnachweis weiter. Ein 
 - 2026-12-12, Im Nachlauf von terminal/67 blieb die Spitze je Verbindung mit 94.208 UTF-16-Einheiten unter dem vorgeschlagenen Startwert von 100.000. Die Wiederholungen zeigten weder unbeschränktes Wachstum noch einen Rückstand am Phasenende. Die 29 unbestätigten Echos erfordern weitere Messungen zu Sichtbarkeit und Scheduling. Bei diesen Daten ist der Nutzen einer Attach-Bremse weiter unbelegt. Pilot geparkt.
 
 - 2026-12-12, Welle 0. Kein neuer Nachweis für eine wachsende Warteschlange seit terminal/67. Der Pilot bleibt aus. Die Korrektheit von Reload, Replay und bestätigtem Exit ist unabhängig davon zu prüfen.
+
+- 2026-12-12, Die zusätzliche Stichprobe zu terminal/67 zeigt einen Rückstand am Messende, auch fehlende sichtbare Echos bei vollständig leerer Warteschlange. Die Ursache ist damit nicht isoliert. Vor einem Eingriff in die Ausgabe sind Sichtbarkeit, Fokus, Frame-Takt und der Abbau nach Lastende gesondert zu prüfen.
