@@ -39,6 +39,7 @@ type Action<T> = (input: {
   run: WorkflowRun
   node: WorkflowNode
   secrets: ReadonlyMap<string, string>
+  stillAllowed: () => Promise<boolean>
 }) => Promise<{ value: T; measured?: WorkflowUsage }>
 type Problem = {
   reason:
@@ -55,9 +56,9 @@ type Problem = {
 }
 type Ledger = ReturnType<typeof createLedger>
 
-function current(run: WorkflowRun, request: EffectRequest) {
+function current(run: WorkflowRun, request: EffectRequest, claimed = false) {
   const last = run.checkpoints.at(-1)
-  if (!last || last.sequence !== request.checkpoint) return false
+  if (!last || (last.sequence !== request.checkpoint && !claimed)) return false
   if (['stopped', 'paused', 'cancelled', 'completed'].includes(last.state.status)) return false
   const cmd = request.command
   if (last.state.revision !== cmd.revision || run.runId !== cmd.runId) return false
@@ -80,9 +81,14 @@ interface Checked {
   file: string
   local: NonNullable<ReturnType<Ledger['read']>>
 }
-async function check(parts: Services, ledger: Ledger, request: EffectRequest): Promise<Checked | Problem> {
+async function check(
+  parts: Services,
+  ledger: Ledger,
+  request: EffectRequest,
+  claimed = false
+): Promise<Checked | Problem> {
   const snapshot = parts.runs.get(request.command.runId)
-  if ('reason' in snapshot || !current(snapshot.run, request)) return { reason: 'stale' } as const
+  if ('reason' in snapshot || !current(snapshot.run, request, claimed)) return { reason: 'stale' } as const
   const { id, version } = snapshot.run.definition
   if (!version) return { reason: 'changed' } as const
   const doc = await parts.library.version({ id, version })
@@ -90,7 +96,7 @@ async function check(parts: Services, ledger: Ledger, request: EffectRequest): P
   const parsed = readWorkflow(doc.definition)
   if ('reason' in parsed || JSON.stringify(parsed.definition) !== JSON.stringify(snapshot.run.definition))
     return { reason: 'changed' } as const
-  return verify(parts, ledger, request, parsed.definition, doc.file)
+  return verify(parts, ledger, request, parsed.definition, doc.file, claimed)
 }
 
 function verify(
@@ -98,7 +104,8 @@ function verify(
   ledger: Ledger,
   request: EffectRequest,
   definition: WorkflowRun['definition'],
-  file: string
+  file: string,
+  claimed = false
 ): Checked | Problem {
   const node = definition.nodes.find((n) => n.id === request.command.nodeId)
   if (!node) return { reason: 'target' } as const
@@ -106,14 +113,14 @@ function verify(
   if ('reason' in effect || request.right !== effect.right || request.target !== effect.target)
     return { reason: 'target' } as const
   const latest = parts.runs.get(request.command.runId)
-  if ('reason' in latest || !current(latest.run, request)) return { reason: 'stale' } as const
+  if ('reason' in latest || !current(latest.run, request, claimed)) return { reason: 'stale' } as const
   const built = buildPlan(parts.environment, definition, file, parts.authority, node.id)
   if ('reason' in built) return built
   const keys = built.plan.permissions.map((item) => item.key)
   const local = ledger.read()
   if (!local || !permitted(local, file, keys)) return { reason: 'denied' } as const
   const reason = conflict(local, usageEntry(request), effect)
-  if (reason) return { reason }
+  if (reason && !(claimed && reason === 'duplicate')) return { reason }
   return { run: latest.run, node, effect, keys, file, local }
 }
 
@@ -195,7 +202,16 @@ export function createWorkflowPolicy(parts: Services) {
     if ('reason' in claimed) return claimed
     try {
       const privateValues = [...opened.secrets.values()]
-      const result = await action({ run: allowed.run, node: allowed.node, secrets: opened.secrets })
+      async function stillAllowed() {
+        const checked = await check(parts, ledger, request, true)
+        return (
+          !('reason' in checked) &&
+          checked.file === allowed.file &&
+          checked.keys.every((key) => allowed.keys.includes(key)) &&
+          [...opened.sealed].every(([name, text]) => ciphertext(checked.local, name) === text)
+        )
+      }
+      const result = await action({ run: allowed.run, node: allowed.node, secrets: opened.secrets, stillAllowed })
       if (result.measured) {
         const usage = v.safeParse(usageSchema, result.measured)
         if (!usage.success || 'reason' in ledger.measure(entry, usage.output)) return { reason: 'uncertain' }

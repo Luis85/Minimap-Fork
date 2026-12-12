@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, it, expect, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createAppData } from '@src/main/adapters/app-data'
+import { createRunMonitor, type WorkflowExecutor, type PrepareWorkspace } from '@src/main/workflows'
+import { absolutePath } from '@src/shared/brands'
+import type { WorkflowDefinition } from '@src/shared/workflows/model'
+
+const box = { x: 1, y: 1, width: 20, height: 30 }
+const version = { id: 'def', version: '1' }
+const definition: WorkflowDefinition = {
+  ...version,
+  name: 'Test',
+  nodes: [
+    { ...box, id: 's', kind: 'start' },
+    { ...box, id: 'a', kind: 'human', settings: { completion: 'confirmation' } },
+    {
+      ...box,
+      id: 'b',
+      kind: 'service',
+      settings: { action: { kind: 'command', target: 'build' }, completion: 'result' }
+    },
+    { ...box, id: 'end', kind: 'end' }
+  ],
+  flows: [
+    { id: 'one', sourceId: 's', targetId: 'a' },
+    { id: 'two', sourceId: 'a', targetId: 'b' },
+    { id: 'three', sourceId: 'b', targetId: 'end' }
+  ],
+  lanes: []
+}
+let folder = ''
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), 'monitor-'))
+})
+afterEach(() => rmSync(folder, { recursive: true, force: true }))
+function value<T extends object>(result: T): Exclude<T, { reason: string }>
+function value(result: object) {
+  if ('reason' in result) throw new Error(String(result.reason))
+  return result
+}
+function setup(executors: WorkflowExecutor[], prepareWorkspace?: PrepareWorkspace, published = definition) {
+  const changed = vi.fn()
+  const monitor = createRunMonitor({
+    data: createAppData((name) => join(folder, name)),
+    environment: absolutePath('/a'),
+    library: {
+      version: async () => ({
+        file: 'snapshot',
+        definition: published,
+        revision: 'one',
+        metadata: { targetNamespace: 'test' }
+      })
+    },
+    authority: () => ({ allowed: true, level: 'full', connected: true }),
+    executors,
+    prepareWorkspace,
+    changed
+  })
+  const list = () => value(monitor.list()).items
+  const state = () => list()[0]?.run.checkpoints.at(-1)?.state
+  async function start() {
+    const { plan } = value(await monitor.preview(version))
+    const keys = plan.permissions.map((p) => p.key)
+    return value(await monitor.start({ plan, keys, values: {} }))
+  }
+  return { monitor, list, state, changed, start }
+}
+
+it('startet erst nach Auswahl aller Rechte und setzt nach einer menschlichen Antwort genau einmal fort', async () => {
+  const seen: string[] = []
+  const { monitor, start, state, changed } = setup([
+    {
+      available: () => true,
+      async execute(input) {
+        seen.push(input.node.id)
+        if (input.node.id === 'a' && input.command.kind === 'execute')
+          return { value: { kind: 'ask', questionId: 'q' } }
+        if (input.command.kind === 'resume') expect(input.questionId).toBe('q')
+        return { value: { kind: 'complete', outputs: { approved: true } } }
+      }
+    }
+  ])
+  const { plan } = value(await monitor.preview(version))
+  expect(await monitor.start({ plan, keys: [], values: {} })).toEqual({ reason: 'denied' })
+  const { runId } = await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
+  const id = state()?.pending[0]?.invocationId ?? 0
+  const reply = { kind: 'answer' as const, runId, sequence: 2, invocationId: id, questionId: 'q', answer: 'yes' }
+  value(await monitor.control(reply))
+  await vi.waitFor(() => expect(state()?.status).toBe('completed'))
+  expect(await monitor.control(reply)).toHaveProperty('reason')
+  expect(seen).toEqual(['a', 'a', 'b'])
+  expect(changed).toHaveBeenCalled()
+})
+
+it('blockiert fehlende Ausführung, statt eine Aufgabe automatisch abzuschließen', async () => {
+  const { monitor, list } = setup([])
+  expect(await monitor.preview(version)).toEqual({ reason: 'unavailable' })
+  expect(list()).toEqual([])
+})
+
+it('hält unbekannte Wirkungen auch nach Neustart an und erstellt eine unabhängige Abzweigung', async () => {
+  const actor: WorkflowExecutor = { available: () => true, execute: async () => ({ value: { kind: 'unknown' } }) }
+  const first = setup([actor])
+  const { runId } = await first.start()
+  await vi.waitFor(() => expect(first.state()?.status).toBe('blocked'))
+  const { monitor, list } = setup([actor])
+  const { runId: copy } = value(await monitor.control({ kind: 'fork', runId, sequence: 2 }))
+  expect(copy).not.toBe(runId)
+  expect(list()).toHaveLength(2)
+  expect(list().every((item) => item.run.checkpoints.at(-1)?.state.status === 'blocked')).toBe(true)
+})
+
+it('merkt widerrufene Rechte als Blockade ohne einen Fehlerpfad oder Folgeschritt auszulösen', async () => {
+  const execute = vi.fn<WorkflowExecutor['execute']>(async () => ({ value: { kind: 'ask', questionId: 'q' } }))
+  const { monitor, start, state, list } = setup([{ available: () => true, execute }])
+  const { runId } = await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
+  const id = state()?.pending[0]?.invocationId ?? 0
+  value(monitor.revoke('snapshot'))
+  value(monitor.control({ kind: 'answer', runId, sequence: 2, invocationId: id, questionId: 'q', answer: 'yes' }))
+  await vi.waitFor(() => expect(state()?.status).toBe('blocked'))
+  expect(list()[0]?.run.checkpoints.at(-1)?.blockedBy).toBe('denied')
+  expect(execute).toHaveBeenCalledOnce()
+})
+
+it('übergibt einen vorbereiteten Arbeitsordner, pausiert und startet nach einem Stopp nichts nach', async () => {
+  const seen: string[] = []
+  const { monitor, start, state } = setup(
+    [
+      {
+        available: () => true,
+        async execute(input) {
+          seen.push(input.cwd ?? '')
+          return { value: { kind: 'ask', questionId: 'q' } }
+        }
+      }
+    ],
+    async () => ({ cwd: absolutePath('/tmp/project') })
+  )
+  const { runId } = await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
+  expect(seen).toEqual(['/tmp/project'])
+  value(monitor.control({ kind: 'pause', runId, sequence: 2 }))
+  expect(state()?.status).toBe('paused')
+  value(monitor.control({ kind: 'resume', runId, sequence: 3 }))
+  value(monitor.control({ kind: 'stop', runId, sequence: 4 }))
+  expect(state()?.status).toBe('stopped')
+  expect(seen).toHaveLength(1)
+})
+
+it('verbucht zwei gleichzeitig fertige Zweige und verlässt das Gateway genau einmal', async () => {
+  const nodes: WorkflowDefinition['nodes'] = [
+    ...definition.nodes,
+    { ...box, id: 'split', kind: 'parallel' },
+    { ...box, id: 'join', kind: 'parallel' }
+  ]
+  const paths = [
+    ['s', 'split'],
+    ['split', 'a'],
+    ['split', 'b'],
+    ['a', 'join'],
+    ['b', 'join'],
+    ['join', 'end']
+  ] as const
+  const seen: string[] = []
+  let release: () => void = () => {}
+  const complete = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const actor: WorkflowExecutor = {
+    available: () => true,
+    async execute({ node }) {
+      seen.push(node.id)
+      if (seen.length === 2) release()
+      await complete
+      return { value: { kind: 'complete' } }
+    }
+  }
+  const { start, list, state } = setup([actor], undefined, {
+    ...definition,
+    nodes,
+    flows: paths.map(([sourceId, targetId], index) => ({ id: 'f' + index, sourceId, targetId }))
+  })
+  await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('completed'), { timeout: 5000 })
+  expect(seen.sort()).toEqual(['a', 'b'])
+  expect(list()[0]?.run.checkpoints.map((entry) => entry.kind)).toEqual(['start', 'complete', 'complete'])
+})

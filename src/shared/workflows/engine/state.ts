@@ -5,7 +5,17 @@ import { taskSettingsSchema } from '../settings'
 const id = v.pipe(v.string(), v.nonEmpty())
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const positive = v.pipe(count, v.minValue(1))
-const values = v.record(id, v.union([v.string(), v.boolean(), v.pipe(v.number(), v.finite())]))
+const values = v.record(
+  id,
+  v.union([
+    v.string(),
+    v.boolean(),
+    v.pipe(
+      v.number(),
+      v.check((value: number) => Number.isFinite(value))
+    )
+  ])
+)
 export type EngineValues = v.InferOutput<typeof values>
 const limits = v.object({ maxSteps: positive, maxParallel: positive })
 export type EngineLimits = v.InferOutput<typeof limits>

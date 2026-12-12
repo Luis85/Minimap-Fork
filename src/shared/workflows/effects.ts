@@ -8,7 +8,11 @@ const text = v.pipe(
   v.check((value) => value.trim() === value)
 )
 const serviceRight = v.picklist(['command', 'script', 'file', 'ticket', 'message', 'workflow', 'http', 'git'])
-const amount = v.pipe(v.number(), v.finite(), v.minValue(0))
+const amount = v.pipe(
+  v.number(),
+  v.check((value: number) => Number.isFinite(value)),
+  v.minValue(0)
+)
 export const usageSchema = v.strictObject({
   cost: v.optional(amount),
   tokens: v.optional(v.pipe(amount, v.safeInteger()))

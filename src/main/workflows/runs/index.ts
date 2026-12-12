@@ -8,7 +8,7 @@ import {
   type EngineValues,
   type EngineLimits
 } from '../../../shared/workflows/engine'
-import type { WorkflowRun, WorkflowCheckpoint } from '../../../shared/workflows/journal'
+import type { WorkflowRun, WorkflowCheckpoint, HoldReason } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { AppData } from '../../ports/app-data'
 import { createRunStorage, type Change, type ContainsSecret, type Problem } from './storage'
@@ -17,8 +17,11 @@ interface Options {
   now?: () => number
   containsSecret?: ContainsSecret
 }
-type Step = EngineEvent | { kind: 'start' | 'restart' | 'fork' | 'recover' }
-type Origin = Pick<WorkflowRun, 'definition' | 'source'>
+type Step =
+  | EngineEvent
+  | { kind: 'blocked'; blockedBy: HoldReason; invocationId: number }
+  | { kind: 'start' | 'restart' | 'fork' | 'recover' }
+type Origin = Pick<WorkflowRun, 'definition' | 'source' | 'approved'>
 
 function record(
   origin: Origin,
@@ -34,6 +37,7 @@ function record(
     sequence: prior.length + 1,
     at,
     kind: step.kind,
+    blockedBy: step.kind === 'blocked' ? step.blockedBy : undefined,
     state,
     issued: commands.map((cmd) => cmd.invocationId),
     invocationId: 'invocationId' in step ? step.invocationId : undefined,
@@ -45,6 +49,7 @@ function record(
     run: {
       definition: origin.definition,
       source: origin.source,
+      approved: origin.approved,
       runId: state.runId,
       checkpoints: [...prior, checkpoint]
     },
@@ -73,11 +78,12 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     definition: WorkflowDefinition,
     runId: string,
     values?: EngineValues,
-    limits?: Partial<EngineLimits>
+    limits?: Partial<EngineLimits>,
+    approved?: WorkflowRun['approved']
   ): Change {
     if (!definition.version || definition.settings?.['archived'] === true) return { reason: 'invalidDefinition' }
     const transition = startWorkflow(definition, runId, values, limits)
-    return storage.commit(record({ definition }, [], now(), { kind: 'start' }, transition), 0)
+    return storage.commit(record({ definition, approved }, [], now(), { kind: 'start' }, transition), 0)
   }
 
   function latest(runId: string, expected: number): { run: WorkflowRun; state: EngineState } | Problem {
@@ -124,5 +130,16 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     return storage.commit(record(origin, [], now(), { kind: 'fork' }, { state, commands: [] }), 0)
   }
 
-  return { start, apply, recover, restart, fork, get: storage.get, list: storage.list }
+  function hold(runId: string, expected: number, invocationId: number, blockedBy: HoldReason): Change {
+    const last = latest(runId, expected)
+    if ('reason' in last) return last
+    const state = structuredClone(last.state)
+    const pending = state.pending.find((p) => p.invocationId === invocationId)
+    if (!pending || pending.status !== 'running') return { reason: 'stale' }
+    pending.status = 'failed'
+    state.status = 'blocked'
+    const step: Step = { kind: 'blocked', invocationId, blockedBy }
+    return storage.commit(record(last.run, last.run.checkpoints, now(), step, { state, commands: [] }), expected)
+  }
+  return { start, hold, apply, recover, restart, fork, get: storage.get, list: storage.list }
 }

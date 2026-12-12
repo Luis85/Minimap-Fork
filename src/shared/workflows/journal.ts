@@ -1,15 +1,30 @@
 import * as v from 'valibot'
+import { effectPlanSchema } from './effects'
 import { engineStateSchema, readEngineState } from './engine'
 import { readWorkflow, workflowDefinitionSchema } from './model'
 
 const id = v.pipe(v.string(), v.nonEmpty())
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const sequence = v.pipe(count, v.minValue(1))
+export const holdReasonSchema = v.picklist([
+  'profile',
+  'target',
+  'sensitive',
+  'denied',
+  'changed',
+  'stale',
+  'unavailable',
+  'budget',
+  'duplicate',
+  'uncertain'
+])
+export type HoldReason = v.InferOutput<typeof holdReasonSchema>
 const checkpoint = v.object({
   sequence,
   at: count,
   kind: v.picklist([
     'start',
+    'blocked',
     'pause',
     'resume',
     'stop',
@@ -32,6 +47,7 @@ const checkpoint = v.object({
   questionId: v.optional(id),
   outcome: v.optional(v.picklist(['completed', 'failed'])),
   targetId: v.optional(id),
+  blockedBy: v.optional(holdReasonSchema),
   issued: v.array(sequence),
   state: engineStateSchema
 })
@@ -39,6 +55,7 @@ export type WorkflowCheckpoint = v.InferOutput<typeof checkpoint>
 
 const snapshot = v.object({
   runId: id,
+  approved: v.optional(effectPlanSchema),
   definition: workflowDefinitionSchema,
   source: v.optional(v.object({ runId: id, sequence })),
   checkpoints: v.pipe(v.array(checkpoint), v.nonEmpty())

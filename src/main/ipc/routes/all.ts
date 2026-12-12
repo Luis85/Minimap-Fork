@@ -49,10 +49,12 @@ import { routeSetup } from './setup'
 import { routeShell } from './shell'
 import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
+import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
+  workflowActors?: RunActors | undefined
   workflowCipher?: WorkflowCipher | undefined
   platform: HostPlatform
   cli: ClaudeCli
@@ -225,6 +227,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         (id) => parts.list.sessionHistory(id),
         parts.autopilotInbox
       ),
+      routeWorkflowRuns(router, parts),
       routeWorkflows(router, files, registry),
       routeWorkflow(router, {
         files,

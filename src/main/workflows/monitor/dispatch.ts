@@ -1,0 +1,133 @@
+import type { AbsolutePath } from '../../../shared/brands'
+import type { EngineCommand } from '../../../shared/workflows/engine'
+import type { WorkflowRun, HoldReason } from '../../../shared/workflows/journal'
+import { taskEffect } from '../../../shared/workflows/effects'
+import type { Page } from '../../ports/page'
+import type { PrepareWorkspace, WorkflowExecutor, WorkflowOutcome } from '../executor'
+import type { createWorkflowPolicy } from '../policy'
+import type { createWorkflowRuns } from '../runs'
+import type { Change } from '../runs/storage'
+
+interface Delivery {
+  environment: AbsolutePath
+  owns?: (page: Page | undefined) => boolean
+  prepareWorkspace?: PrepareWorkspace | undefined
+  executors: WorkflowExecutor[]
+  runs: ReturnType<typeof createWorkflowRuns>
+  policy: ReturnType<typeof createWorkflowPolicy>
+  changed: (runId: string) => void
+}
+
+type Reply = { value: WorkflowOutcome } | { reason: HoldReason }
+
+export function createDispatch(parts: Delivery) {
+  const { environment, executors, runs, policy, changed } = parts
+  const paused = new Map<string, EngineCommand[]>()
+  const controllers = new Map<string, Set<AbortController>>()
+
+  function accept(result: Change, page?: Page) {
+    if ('reason' in result) return result
+    const { run, commands } = result
+    changed(run.runId)
+    for (const command of commands) void launch(command, page)
+    return { runId: run.runId }
+  }
+
+  async function perform(run: WorkflowRun, command: EngineCommand, signal: AbortSignal, page?: Page): Promise<Reply> {
+    if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
+    const node = run.definition.nodes.find((n) => n.id === command.nodeId)
+    const checkpoint = run.checkpoints.at(-1)
+    if (!node || !checkpoint) return { reason: 'stale' }
+    const executor = executors.find((e) => e.available(node))
+    if (!executor) return { reason: 'unavailable' }
+    const effect = taskEffect(run.definition, node)
+    if ('reason' in effect) return effect
+    const { right, target } = effect
+    const questionId = run.checkpoints.find((c) => c.issued.includes(command.invocationId))?.questionId
+    return policy.perform<WorkflowOutcome>(
+      { command, checkpoint: checkpoint.sequence, right, target },
+      async ({ node, run, secrets, stillAllowed }) => {
+        if (parts.owns && !parts.owns(page)) return { value: { kind: 'unknown' } }
+        const prepared = parts.prepareWorkspace && (await parts.prepareWorkspace({ environment, command, node, run }))
+        if (
+          prepared &&
+          ('reason' in prepared || signal.aborted || !(await stillAllowed()) || (parts.owns && !parts.owns(page)))
+        )
+          return { value: { kind: 'unknown' } }
+        return executor.execute({
+          node,
+          run,
+          secrets,
+          command,
+          environment,
+          cwd: prepared?.cwd,
+          signal,
+          page,
+          questionId
+        })
+      }
+    )
+  }
+
+  function finish(command: EngineCommand, reply: Reply, page?: Page) {
+    const { runId, invocationId, revision } = command
+    const read = runs.get(runId)
+    if ('reason' in read) return
+    const checkpoint = read.run.checkpoints.at(-1)
+    if (!checkpoint || checkpoint.state.revision !== revision) return
+    const { sequence, state } = checkpoint
+    if ('reason' in reply && reply.reason === 'stale' && state.status === 'paused') {
+      paused.set(runId, [...(paused.get(runId) ?? []), command])
+      return
+    }
+    if ('reason' in reply && !['duplicate', 'uncertain', 'sensitive'].includes(reply.reason)) {
+      if (state.status !== 'stopped' && state.status !== 'cancelled')
+        accept(runs.hold(runId, sequence, invocationId, reply.reason), page)
+      return
+    }
+    const outcome = 'value' in reply ? reply.value : ({ kind: 'unknown' } as const)
+    const next = runs.apply({ ...outcome, runId, invocationId, revision }, sequence)
+    if ('reason' in next && next.reason === 'sensitive') {
+      accept(runs.apply({ kind: 'unknown', runId, invocationId, revision }, sequence), page)
+    } else accept(next, page)
+  }
+
+  // Nur ein vor dem Start abgewiesener Prüfpunkt darf nach einem parallelen
+  // Fortschritt neu gelesen werden. Eine unklare Wirkung bleibt zum Abgleich stehen.
+  async function launch(command: EngineCommand, page?: Page) {
+    const { runId } = command
+    const controller = new AbortController()
+    const active = controllers.get(runId) ?? new Set<AbortController>()
+    controllers.set(runId, active.add(controller))
+    try {
+      for (;;) {
+        const read = runs.get(runId)
+        if ('reason' in read) return
+        const length = read.run.checkpoints.length
+        const reply = await perform(read.run, command, controller.signal, page)
+        if ('reason' in reply && reply.reason === 'stale') {
+          const latest = runs.get(runId)
+          if (!('reason' in latest) && latest.run.checkpoints.length > length) continue
+        }
+        finish(command, reply, page)
+        return
+      }
+    } catch {
+      finish(command, { reason: 'uncertain' }, page)
+    } finally {
+      active.delete(controller)
+      if (!active.size) controllers.delete(runId)
+    }
+  }
+
+  function resume(runId: string, page?: Page) {
+    const waiting = paused.get(runId) ?? []
+    paused.delete(runId)
+    for (const command of waiting) void launch(command, page)
+  }
+  function stop(runId: string) {
+    paused.delete(runId)
+    for (const controller of controllers.get(runId) ?? []) controller.abort()
+  }
+  return { accept, resume, stop }
+}

@@ -8,6 +8,7 @@ import type { Page } from '../ports/page'
 /** Nur im Hauptprozess. Die Geheimnisse sind ausschließlich für den freigegebenen Aufruf bestimmt. */
 export interface WorkflowExecution {
   environment: AbsolutePath
+  cwd?: AbsolutePath | undefined
   run: WorkflowRun
   node: WorkflowNode
   command: EngineCommand
@@ -28,3 +29,7 @@ export interface WorkflowExecutor {
   available(node: WorkflowNode): boolean
   execute(input: WorkflowExecution): Promise<{ value: WorkflowOutcome; measured?: WorkflowUsage }>
 }
+
+export type PrepareWorkspace = (
+  input: Pick<WorkflowExecution, 'environment' | 'run' | 'node' | 'command'>
+) => Promise<{ cwd: AbsolutePath } | { reason: string }>
