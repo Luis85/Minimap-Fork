@@ -23,7 +23,7 @@ import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused } from './gues
 import { isNewerGeometry, placementOf, shownPart, type DeviceMetrics } from './guest-geometry'
 import { createCapture, type KeptImage } from './guest-capture'
 import { createInspector } from './guest-inspect'
-import { createMarking } from './guest-marking'
+import { createMarking, scrollOfPage } from './guest-marking'
 import { settleNavigation, type BlockListeners } from './guest-navigation'
 
 /** So lange wartet das Schließen auf `destroyed` (Spike 03: 1–2 ms). */
@@ -311,6 +311,8 @@ export function createGuest(options: GuestOptions): Guest {
       if (frozen) return refused('busy')
       if (!placed) return refused('hidden')
       const document = ref()
+      // Vor dem Bild: Die Marker der Rückmeldungen liegen in Dokumentkoordinaten (design-studio/15).
+      const scrolled = debuggerReady ? await scrollOfPage(command, document) : undefined
       const captured = await gate.run(() => contents.capturePage(), CAPTURE_LIMIT_MS)
       if (isRefused(captured)) return captured
       if (ended) return refused('gone')
@@ -323,7 +325,8 @@ export function createGuest(options: GuestOptions): Guest {
         document,
         size: image.getSize(),
         viewport: pageViewport(),
-        jpeg: new Uint8Array(image.toJPEG(JPEG_QUALITY))
+        jpeg: new Uint8Array(image.toJPEG(JPEG_QUALITY)),
+        scroll: scrolled && !isRefused(scrolled) ? scrolled : undefined
       }
     },
     hide(frozenId) {

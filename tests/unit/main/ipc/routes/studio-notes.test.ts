@@ -85,7 +85,7 @@ describe('Route der Rückmeldungen', () => {
       routeStudioNotes(router, {
         files: environmentFiles,
         watcher: fakeFileWatcher(),
-        registry: { environmentOf: () => undefined },
+        registry: { environmentOf: () => null },
         scopeOf: scopes.scopeOf,
         log: { error: vi.fn() }
       })

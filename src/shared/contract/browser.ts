@@ -38,7 +38,9 @@ const frozenView = v.union([
     documentEpoch: v.number(),
     /** Die Layoutgröße der Seite in CSS-Pixeln: Damit rechnet die Fläche Punkte über dem Bild um (design-studio/13). */
     viewport: v.object({ width: length, height: length }),
-    jpeg: bytes
+    jpeg: bytes,
+    /** Wie weit die Seite gerollt war: Die Marker der Rückmeldungen liegen in Dokumentkoordinaten (design-studio/15). */
+    scroll: v.optional(v.object({ x: v.number(), y: v.number() }))
   }),
   refused
 ])
@@ -118,6 +120,10 @@ export const browser = {
   capture: request('browser.capture', {
     in: v.object({ ...seen, rect: pageRectSchema }),
     out: captureResultSchema
+  }),
+  /** Löscht eine Aufnahme, die keine Rückmeldung bekam: Kommentar abgebrochen (design-studio/15). */
+  discardCapture: message('browser.discard-capture', {
+    in: v.object({ captureId: v.pipe(v.string(), v.regex(/^cp-[0-9a-hjkmnp-tv-z]{18}$/)) })
   }),
   /** Der Stand eines Gastes, mit Sequenznummer; die Oberfläche verwirft ältere. */
   snapshotChanged: event('browser.snapshot-changed', v.object({ seq: v.number(), guest: guestStateSchema })),

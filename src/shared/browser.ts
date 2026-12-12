@@ -4,6 +4,7 @@
  * Entscheidungen, ohne Electron; den Port dazu beschreibt
  * `src/main/ports/browser-host.ts` (Adaptervertrag aus Spike 03, ADR 0020).
  */
+import { noteDraftSchema, type NoteDraftFields } from './studio/note-schema'
 import * as v from 'valibot'
 import { isRecord } from './util/as-object'
 
@@ -273,6 +274,8 @@ export interface StoredTab {
 export interface CommentDraft {
   tab: number
   text: string
+  /** Ziel, ID und gelesener Stand der Rückmeldung (design-studio/15); fehlt bei einem alten Entwurf. */
+  note?: NoteDraftFields | undefined
 }
 
 /** Was je Umgebung in den App-Daten steht. */
@@ -290,7 +293,9 @@ const storedTabSchema = v.object({
 })
 const draftSchema = v.object({
   tab: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_BROWSER_TABS - 1)),
-  text: v.pipe(v.string(), v.maxLength(2000))
+  text: v.pipe(v.string(), v.maxLength(2000)),
+  // Ein unpassender Teil fällt weg; Text und Tab bleiben.
+  note: v.fallback(v.optional(noteDraftSchema), undefined)
 })
 export const storedBrowserTabsSchema = v.object({
   tabs: v.pipe(v.array(storedTabSchema), v.maxLength(MAX_BROWSER_TABS)),

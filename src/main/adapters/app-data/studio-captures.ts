@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readdir, rename, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { CaptureStore, CaptureStoreRefusal } from '../../ports/capture-store'
 
@@ -43,6 +43,17 @@ export function studioCaptures(file: FileFor): CaptureStore {
         await mkdir(file(...parts), { recursive: true, mode: 0o700 })
         await put(file(...parts, `${info.captureId}.png`), png)
         await put(file(...parts, `${info.captureId}.json`), JSON.stringify(info))
+        return { ok: true }
+      } catch {
+        return unavailable
+      }
+    },
+    async remove(root, captureId) {
+      if (!CAPTURE_FILE.test(`${captureId}.png`)) return unavailable
+      const parts = folder(root)
+      try {
+        await rm(file(...parts, `${captureId}.png`), { force: true })
+        await rm(file(...parts, `${captureId}.json`), { force: true })
         return { ok: true }
       } catch {
         return unavailable

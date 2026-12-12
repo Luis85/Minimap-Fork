@@ -22,6 +22,14 @@ export function fakeCaptureStore(): FakeCaptureStore {
       if (store.failing) return { reason: 'unavailable' }
       roots.set(root, [...store.saved(root), { info, png }])
       return { ok: true }
+    },
+    async remove(root, captureId) {
+      if (store.failing) return { reason: 'unavailable' }
+      roots.set(
+        root,
+        store.saved(root).filter(({ info }) => info.captureId !== captureId)
+      )
+      return { ok: true }
     }
   }
   return store
