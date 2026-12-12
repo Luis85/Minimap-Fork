@@ -98,14 +98,10 @@ export async function readEditableInboxProfile(
   return { ok: true, version: read.version, ...(profile ? { profile } : {}) }
 }
 
-function widerRights(current: AgentProfile | undefined, fields: InboxProfileFields) {
-  if (current && fields.provider && current.provider !== fields.provider) return true
-  const rank = { 'read-only': 0, edit: 1, full: 2 }
-  const targets = current?.allowedTargets ?? ['human:owner']
-  if (fields.allowedTargets.some((target) => !targets.includes(target))) return true
-  if ((current?.provider ?? fields.provider) === 'mailbox') return false
-  if (rank[fields.capabilityProfile] > rank[current?.capabilityProfile ?? 'read-only']) return true
-  if (!current || fields.activation !== 'addressed') return false
+function changedProvider(current: AgentProfile | undefined, fields: InboxProfileFields) {
+  return current !== undefined && fields.provider !== undefined && current.provider !== fields.provider
+}
+function automaticRoleChanged(current: AgentProfile, fields: InboxProfileFields) {
   return (
     current.activation !== 'addressed' ||
     current.body.trimEnd() !== fields.body.trimEnd() ||
@@ -115,13 +111,23 @@ function widerRights(current: AgentProfile | undefined, fields: InboxProfileFiel
   )
 }
 
+function widerRights(current: AgentProfile | undefined, fields: InboxProfileFields) {
+  if (changedProvider(current, fields)) return true
+  const rank = { 'read-only': 0, edit: 1, full: 2 }
+  const targets = current?.allowedTargets ?? ['human:owner']
+  if (fields.allowedTargets.some((target) => !targets.includes(target))) return true
+  if ((current?.provider ?? fields.provider) === 'mailbox') return false
+  if (rank[fields.capabilityProfile] > rank[current?.capabilityProfile ?? 'read-only']) return true
+  if (!current || fields.activation !== 'addressed') return false
+  return automaticRoleChanged(current, fields)
+}
+
 function revisedProfile(command: InboxProfileWrite, root: AbsolutePath, id: string, old: string | undefined) {
   const fields = command.fields
   const document = old === undefined ? undefined : readDocument('profile', old)
   if (document && 'reason' in document) return { reason: 'invalid-fields' } as const
   const current = old === undefined ? undefined : sameProfile(old, id)
-  if (current && fields.provider && current.provider !== fields.provider && current.schemaVersion !== 2)
-    return { reason: 'invalid-fields' } as const
+  if (changedProvider(current, fields) && current?.schemaVersion !== 2) return { reason: 'invalid-fields' } as const
   const content = markdownFor(fields, id, current?.maxConcurrentRuns ?? 1, document?.data)
   if (Buffer.byteLength(content) > limits.maxBytes) return { reason: 'too-large' } as const
   if (!sameProfile(content, id)) return { reason: 'invalid-fields' } as const

@@ -152,7 +152,7 @@ onBeforeUnmount(() => clearTimeout(delay))
     :style="{ '--list-width': state.width + 'px', '--detail-width': state.detailWidth + 'px' }"
   >
     <InboxToolbar :current="state.tab" :action="actionLabel" @tab="switchTab" @create="create" />
-    <InboxRoleNotice v-if="state.tab !== 'settings'" @review="showRights" />
+    <InboxRoleNotice :in-settings="state.tab === 'settings'" @review="showRights" />
     <InboxOverview v-if="showOverview" :lists="lists" @choose="changeFilter" />
     <p v-if="memory.failed" class="problem" role="status">{{ t.inbox.view.saveFailed }}</p>
     <div v-if="startup !== undefined" class="empty" role="status">{{ startup }}</div>
