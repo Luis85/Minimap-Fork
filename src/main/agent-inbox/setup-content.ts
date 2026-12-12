@@ -1,5 +1,6 @@
 import { toJsonSchema } from '@valibot/to-json-schema'
 import { stringify } from 'yaml'
+import { architecture, review } from './setup-examples.json'
 import { profilePresets } from '../../shared/agent-inbox/profile-presets'
 import { inboxProtocolV2 } from '../../shared/agent-inbox/protocol'
 import type { InboxSetupFile } from '../../shared/agent-inbox/project-setup'
@@ -37,7 +38,7 @@ Lies zu Beginn, an Meilensteinen und vor der Übergabe dein Postfach. Kein Polli
 4. Eine Antwort ist standardmäßig passiv. Bei einem begonnenen Auftrag muss reply die erhaltene claim_id enthalten. Verwende als parent_id die Auftragsnachricht. Beispiel mit Platzhaltern:
 
 ~~~json
-{"parent_id":"${messageId}","claim_id":"${threadId}","body":"Prüfung abgeschlossen.","idempotency_key":"antwort-1"}
+{"parent_id":"${messageId}","claim_id":"${threadId}","body":${JSON.stringify(review.reply)},"idempotency_key":"antwort-1"}
 ~~~
 
 5. Bei einer Blockade frage den Menschen über ask_human nach einer Entscheidung. Übergib Frage, Grund, Optionen, Vorschlag und Auswirkung. Schließe erst nach dem tatsächlichen Ergebnis mit acknowledge, delivery_id, claim_id, phase completed und einem neuen idempotency_key ab. Setze result_id auf die von reply bestätigte message_id. Bei einem Fehler verwende failed. Setze fremde Aufträge nie ohne bestätigte Freigabe fort.
@@ -60,7 +61,7 @@ reply_to: ${messageId}
 correlation_id: ${messageId}
 expects_response: false
 ---
-Prüfung abgeschlossen.
+${review.reply}
 ~~~
 
 3. Schreibe in eine neue temporäre Datei im Zielordner, synchronisiere und schließe sie. Veröffentliche atomar ohne Ersetzen als <id>.md, etwa durch einen Hardlink. Entferne nur die eigene temporäre Datei. Bei vorhandenem Ziel Inhalt vergleichen und bei Abweichung stoppen. Keine vorherige Nachricht ändern.
@@ -87,12 +88,11 @@ function profile(id: string, name: string, body: string) {
   )
 }
 function examples() {
-  const review = profile('reviewer', 'Prüfung', 'Prüfe die Änderungen und veröffentliche das Ergebnis.')
   return {
-    'profile.md': review,
+    'profile.md': profile('reviewer', review.name, review.prompt),
     'thread.md': document({
       id: threadId,
-      title: 'Prüfung',
+      title: review.name,
       created_at: time,
       created_by: owner,
       participants: [owner, reviewer],
@@ -110,7 +110,7 @@ function examples() {
         correlation_id: messageId,
         expects_response: true
       },
-      'Bitte prüfe die Änderungen.'
+      review.assignment
     ),
     'receipt.json': json({
       value: {
@@ -135,7 +135,7 @@ export function setupTemplates(): Template[] {
     {
       group: 'profiles',
       path: '.minimap/agents/architect.md',
-      content: profile('architect', 'Architektur', 'Entwirf eine Lösung und benenne offene Entscheidungen.')
+      content: profile('architect', architecture.name, architecture.prompt)
     },
     { group: 'ignore', path: '.gitignore', content: '/.minimap/chats/\n' }
   ]
