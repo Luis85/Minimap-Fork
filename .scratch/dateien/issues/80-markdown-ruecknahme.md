@@ -22,3 +22,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q45](../specs/markdown-experience.m
 ## Comments
 
 - 6d16b39fc gebaut in Welle 10, Prüfung am Ende.
+- 51 ausgeführte Tests bestanden, vier Windows-Skips. Rücknahme und Rückgängig arbeiten auf dem geprüften Stand im Entwurf. Prüfung erzeugt einen lokalen Prüfstand.

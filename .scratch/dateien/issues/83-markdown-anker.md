@@ -22,3 +22,4 @@ M6 · Agenten-Review · [Spezifikation, Q38](../specs/markdown-experience.md) ·
 ## Comments
 
 - 90f15a240 gebaut in Welle 9, Prüfung am Ende.
+- 33 gezielte Tests nach Integration mit Auswahl und Rücknahme bestanden. Die Quelle der Anker wird auf LF normalisiert. Auswahl und Vergleich verwenden denselben Pfad zur Verankerung.

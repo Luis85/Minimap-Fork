@@ -22,3 +22,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q21, Q84, Q90](../specs/markdown-expe
 ## Comments
 
 - fc0f4fcef gebaut in Welle 8, Prüfung am Ende.
+- 33 Unit-Tests, Chromium offline, Build und Einstiegsbudget erfolgreich. KaTeX und die Schriften werden bei Bedarf geladen. [Größen und Lizenzen](../../../docs/markdown-erweiterungen.md).

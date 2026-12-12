@@ -23,3 +23,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q13, Q14, Q71, Q72](../specs/markdown
 
 - 379d1a20b gebaut in Welle 8, Prüfung am Ende.
 - Codeblöcke mit 29, 30 und 31 Zeilen in Unit-Tests, 15 sichtbare Zeilen und die Großansicht mit Chromium und WebKit geprüft.
+- ESLint meldete vue/no-v-html in CodeBlockTools.vue:94. 2cb0dbf70 kopiert den geprüften DOM-Knoten für die Großansicht. Die fünf Tests inklusive DOM-Identität bestanden.

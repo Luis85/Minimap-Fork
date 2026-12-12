@@ -22,3 +22,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q21, Q81, Q90](../specs/markdown-expe
 ## Comments
 
 - 3f46ce77a gebaut in Welle 8, Prüfung am Ende.
+- 20 neue und 75 angrenzende Tests bestanden. Freigabe auf details, summary, kbd und boolesches open begrenzt. Die reduzierte Inbox maskiert weiterhin alle Tags.

@@ -22,3 +22,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q20, Q89](../specs/markdown-experienc
 ## Comments
 
 - dc87f6d8d gebaut in Welle 9, Prüfung am Ende.
+- 46 gezielte Tests bestanden, zwei Symlink-Tests unter Windows übersprungen. Einzelne Aufgaben ändern nur das Markierungszeichen im Entwurf. Die bestehende Speicherung entscheidet über den Zeitpunkt des Schreibens.

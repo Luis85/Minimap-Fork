@@ -23,3 +23,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q18, Q81, Q84](../specs/markdown-expe
 
 - 8e9f2cae1 gebaut in Welle 8, Prüfung am Ende.
 - 106 gezielte Unit-Tests, Chromium offline, Export in temporärem Ordner. Der Integrationsstand korrigiert TS4111 für die Metadaten von Code und Tabellen. Offener ESLint-Befund beim Zwischenlauf in DiagramTools.vue:32 (vue/no-mutating-props).
+- 9fd3b9f9d beseitigt die Prop-Mutation. Gezieltes ESLint und Nachtest erfolgreich.

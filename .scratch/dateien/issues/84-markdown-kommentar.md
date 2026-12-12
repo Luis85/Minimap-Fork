@@ -22,3 +22,4 @@ M6 · Agenten-Review · [Spezifikation, Q33, Q34, Q35](../specs/markdown-experie
 ## Comments
 
 - 928b0ea4a gebaut in Welle 11, Prüfung am Ende.
+- Vier Browserprüfungen in Chromium und WebKit bei 350 und 1050 px. Zwei Unit-Tests bestanden. Der Webtransport speichert nur im Speicher des Testfensters. Keine echte Session angesprochen.
