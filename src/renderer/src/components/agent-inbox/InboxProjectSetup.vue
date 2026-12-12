@@ -21,11 +21,14 @@ const groups = computed(() =>
       const files = plan.value?.files.filter((file) => file.group === group) ?? []
       const managed = files.some((file) => file.status === 'managed')
       const available = files.some((file) => file.status === 'missing' || file.status === 'append')
-      return { group, files, available, managed }
+      return { group, files, available, managed, disabled: busy.value || !(removal.value ? managed : available) }
     })
     .filter((item) => item.files.length)
 )
 const removable = computed(() => groups.value.some((item) => item.managed))
+const canRemove = computed(() => !removal.value && removable.value)
+const title = computed(() => (removal.value ? words.value.remove : words.value.project))
+const submitLabel = computed(() => (removal.value ? words.value.remove : words.value.apply))
 
 function choose(remove: boolean) {
   removal.value = remove
@@ -76,22 +79,19 @@ async function apply() {
     return-focus
     @close="plan = undefined"
   >
-    <h1 id="setup-title">{{ removal ? words.remove : words.project }}</h1>
+    <h1 id="setup-title">{{ title }}</h1>
     <div class="choices">
       <div v-for="item in groups" :key="item.group" class="group">
         <label
-          ><input
-            v-model="selected"
-            type="checkbox"
-            :value="item.group"
-            :disabled="busy || !(removal ? item.managed : item.available)"
-          />{{ words.groups[item.group] }}</label
+          ><input v-model="selected" type="checkbox" :value="item.group" :disabled="item.disabled" />{{
+            words.groups[item.group]
+          }}</label
         >
         <InboxSetupFiles :files="item.files" />
       </div>
     </div>
     <footer class="control-row">
-      <button v-if="!removal && removable" class="button quiet" :disabled="busy" @click="choose(true)">
+      <button v-if="canRemove" class="button quiet" :disabled="busy" @click="choose(true)">
         {{ words.revoke }}
       </button>
       <button class="button" :disabled="busy" @click="plan = undefined">{{ words.cancel }}</button>
@@ -102,7 +102,7 @@ async function apply() {
         :disabled="busy || !selected.length"
         @click="apply"
       >
-        {{ removal ? words.remove : words.apply }}
+        {{ submitLabel }}
       </button>
     </footer>
   </ModalDialog>
