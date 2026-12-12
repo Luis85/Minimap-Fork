@@ -5,7 +5,11 @@ import type { InboxThread } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 
-import type { ManageChain } from '../../../../shared/agent-inbox/delivery'
+import {
+  chainIncrements as additions,
+  chainMaximum as maximum,
+  type ManageChain
+} from '../../../../shared/agent-inbox/delivery'
 import { useInboxStore } from '../../stores/inbox'
 import { useDialogsStore } from '../../stores/dialogs'
 const emit = defineEmits<{ open: [threadId: string, messageId: string] }>()
@@ -24,6 +28,12 @@ const current = computed(
     chains.value.find((c) => c.correlationId === currentChainId(props.thread)) ??
     chains.value.at(-1)
 )
+const selected = computed({
+  get: () => current.value?.correlationId,
+  set: (id: string | undefined) => {
+    selection.value = id
+  }
+})
 const limits = computed(() => current.value?.limits ?? delivery.snapshot.settings)
 const rows = computed(() =>
   delivery.snapshot.deliveries.filter((d) => d.correlationId === current.value?.correlationId)
@@ -40,8 +50,6 @@ const warning = computed(() => {
     (near(c.activations, l.activations) || near(c.delegations, l.delegations) || near(c.minutes, l.chainMinutes))
   )
 })
-const additions = { activations: 1, delegations: 1, chainMinutes: 10, turnMinutes: 5 }
-const maximum = { activations: 100, delegations: 100, chainMinutes: 1440, turnMinutes: 1440 }
 const busy = ref(false)
 const failed = ref(false)
 async function change(command: ManageChain) {
@@ -73,7 +81,7 @@ const open = computed(
     <dt>{{ t.inbox.delivery.chain.openDeliveries }}</dt>
     <dd>{{ open }}</dd>
   </dl>
-  <select v-if="chains.length > 1" v-model="selection" :aria-label="words.chain.title">
+  <select v-if="chains.length > 1" v-model="selected" :aria-label="words.chain.title">
     <option v-for="chain in chains" :key="chain.correlationId" :value="chain.correlationId">
       {{
         thread.messages.find((m) => m.correlationId === chain.correlationId)?.body.slice(0, 40) ?? chain.correlationId
