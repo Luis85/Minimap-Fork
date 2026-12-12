@@ -1,4 +1,21 @@
 export const nativeChat = {
+  discovery: {
+    label: 'Weitere Verläufe',
+    title: 'Weitere Gespräche im Chatprofil',
+    detail:
+      'Nur lesbar · Aktuelles Konto und Arbeitsordner. Die ursprüngliche App und ein laufender Zugriff sind unbekannt.',
+    active: 'Aktuell',
+    archive: 'Archiv',
+    empty: 'Keine weiteren Gespräche gefunden.',
+    fallback: 'Gespräch ohne Titel',
+    more: 'Mehr laden',
+    unavailable: 'Verläufe sind über diese Verbindung nicht verfügbar.',
+    tool: 'Werkzeug',
+    approval: 'Freigabeanfrage im Verlauf',
+    failure: 'Auftrag fehlgeschlagen',
+    other: 'Nicht unterstützter Eintrag',
+    assistant: 'Assistent'
+  },
   interrupting: 'Auftrag wird unterbrochen …',
   reconnecting: 'Verbindung wird geprüft …',
   accountChanged: 'Melde dich zum Fortsetzen mit dem ursprünglichen Konto an.',

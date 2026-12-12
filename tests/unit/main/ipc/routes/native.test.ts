@@ -52,6 +52,19 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = memory())
   return { a, b, other, data, provider, open, call, send, scopes, sessions }
 }
 describe('Native Sessions am Router', () => {
+  it('beschränkt die Leseansicht auf ihre Umgebung und gibt keine Bindung an fremde Fenster', async () => {
+    const { open, a, other, call, sessions } = setup()
+    const { sessionId } = await open()
+    const request = { sessionId, query: { kind: 'list' as const, archived: false } }
+    const discover = vi.fn(async () => ({ value: { kind: 'list' as const, items: [] } }))
+    sessions.provider.discover = discover
+    expect(await call(native.discover, request, other)).toEqual({ reason: 'missing' })
+    expect(discover).not.toHaveBeenCalled()
+    expect(await call(native.discover, request, a)).toEqual({ value: { kind: 'list', items: [] } })
+    expect(discover).toHaveBeenCalledOnce()
+    expect(discover).toHaveBeenCalledWith(sessionId, request.query, expect.any(Set))
+    sessions.dispose()
+  })
   it('lässt nur bestätigte Ordner und Profile zu', async () => {
     const { a, open, call, provider } = setup()
     expect(await call(native.folders, undefined, a)).toEqual({ value: [{ key: 'root', path: '/root', busy: false }] })
