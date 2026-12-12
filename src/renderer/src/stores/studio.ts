@@ -1,0 +1,223 @@
+import { defineStore } from 'pinia'
+import { computed, ref, shallowRef } from 'vue'
+import type { SessionId } from '../../../shared/brands'
+import type { StudioWriteResult } from '../../../shared/contract/studio'
+import { areaOfSource, clickdummyAt, clickdummyName, type Clickdummy } from '../../../shared/studio/clickdummy'
+import { STUDIO_ID_RANDOM_BYTES, studioId } from '../../../shared/studio/ids'
+import { emptyStudio, type StudioEntry, type StudioSnapshot } from '../../../shared/studio/model'
+import { MAX_PROTOTYPE_NAME } from '../../../shared/studio/prototype-file'
+import { devUrlSource, type DevUrlReason, type PrototypeSource } from '../../../shared/studio/source'
+import { api } from '../app/api'
+import { followOnce } from '../composables/use-followers'
+import { m } from '../composables/use-i18n'
+import { reportError } from '../errors/report-error'
+import { sessionPresetFor } from '../studio/studio-rows'
+import { useDialogsStore } from './dialogs'
+import { useDrawerStore } from './drawer'
+import { useEnvironmentStore } from './environment'
+import { useNewSessionStore } from './new-session'
+import { NOTICE_TTL, useNoticesStore } from './notices'
+import { useSidebarStore } from './sidebar'
+
+type Editable = Extract<StudioEntry, { kind: 'editable' }>
+
+/** Der Dialog des Reiters, den gerade einer zeigt. */
+export type StudioDialog = { kind: 'dev-url'; id: string } | { kind: 'assign'; id: string }
+
+/** Eine neue ID je Absicht (Dialog, Zeile), nicht je Klick (S7). */
+const newId = (): string => studioId('pr', Date.now(), crypto.getRandomValues(new Uint8Array(STUDIO_ID_RANDOM_BYTES)))
+
+/** Der Name aus einem Dateipfad: der Dateiname ohne Endung, gekürzt. */
+function nameOfFile(path: string): string {
+  const clickdummy = clickdummyAt(path)
+  if (clickdummy) return clickdummyName(clickdummy)
+  const base = path.split('/').at(-1) ?? path
+  return (base.replace(/\.[^.]+$/, '') || base).slice(0, MAX_PROTOTYPE_NAME)
+}
+
+/**
+ * Der Reiter „Studio“ (design-studio/08, Q7, Q8, Q17): die Prototypen der
+ * Umgebung, der gewählte Prototyp und das Anlegen, Zuordnen und Entfernen.
+ * Geschrieben wird nur im Hauptprozess; der neue Stand kommt über `studio.snapshot`.
+ * `open` merkt nur die Wahl; Ticket 16 öffnet damit die Browser-Ansicht.
+ */
+export const useStudioStore = defineStore('studio', () => {
+  const snapshot = shallowRef<StudioSnapshot>(emptyStudio())
+  /** Der gewählte Prototyp (`open`). */
+  const selected = ref<string>()
+  const dialog = ref<StudioDialog>()
+  /** Je Clickdummy oder Datei die ID, mit der er angelegt wird: ein zweiter Klick bekommt `exists` (S7). */
+  const pathIds = new Map<string, string>()
+  /** Der Prototyp, dessen Session der Dialog „Neue Session“ gerade startet (Q8). */
+  let pendingStart: string | undefined
+
+  const prototypes = computed(() => snapshot.value.prototypes)
+  const editable = computed(() => prototypes.value.filter((entry): entry is Editable => entry.kind === 'editable'))
+
+  function apply(next: StudioSnapshot): void {
+    if (next.revision > snapshot.value.revision) snapshot.value = next
+  }
+
+  function report(result: StudioWriteResult): boolean {
+    if ('ok' in result) return true
+    const words = m().studio
+    const reasons: Partial<Record<string, string>> = words.reasons
+    useNoticesStore().show({
+      kind: 'window',
+      tone: 'error',
+      text: words.failed,
+      detail: reasons[result.reason] ?? words.reasons.other,
+      ttl: NOTICE_TTL.window
+    })
+    return false
+  }
+
+  function requestFailed(operation: string) {
+    return (error: unknown): false => {
+      reportError(`Studio: ${operation}`, error)
+      return false
+    }
+  }
+
+  /** Wählt einen Prototyp; Ticket 16 öffnet ihn als Tab der Browser-Ansicht. */
+  function open(id: string): void {
+    selected.value = id
+  }
+
+  /** Zeigt den Reiter „Studio“, mit `id` als Wahl. */
+  function reveal(id?: string): void {
+    const environment = useEnvironmentStore().environment
+    if (environment) {
+      useSidebarStore().setTab(environment.path, 'studio')
+      const drawer = useDrawerStore()
+      if (drawer.narrow) drawer.open = true
+      else useSidebarStore().setCollapsed(false)
+    }
+    if (id !== undefined) open(id)
+  }
+
+  /** Legt an; `exists` heißt: Die Datei mit dieser ID gibt es schon, auch das ist gut. */
+  async function create(id: string, name: string, source: PrototypeSource | null): Promise<boolean> {
+    const result = await api.studio.create({ id, name, source }).catch(requestFailed('Anlegen'))
+    if (result === false) return false
+    return ('reason' in result && result.reason === 'exists') || report(result)
+  }
+
+  /** Öffnet einen Clickdummy, der noch kein Prototyp ist: Erst jetzt entsteht er (Q7). */
+  async function openUnset(clickdummy: Clickdummy): Promise<void> {
+    const id = pathIds.get(clickdummy.path) ?? newId()
+    pathIds.set(clickdummy.path, id)
+    if (await create(id, clickdummyName(clickdummy), { kind: 'file', path: clickdummy.path })) open(id)
+  }
+
+  /** „Im Studio öffnen“ an einer HTML-Datei im Explorer: der Prototyp dazu, sonst ein neuer. */
+  async function openFile(path: string): Promise<void> {
+    const known = editable.value.find(({ source }) => source?.kind === 'file' && source.path === path)
+    if (known) return reveal(known.id)
+    const id = pathIds.get(path) ?? newId()
+    pathIds.set(path, id)
+    if (await create(id, nameOfFile(path), { kind: 'file', path })) reveal(id)
+  }
+
+  /** Der erste Prototyp eines Bereichs (Feature-Ordner), für „Im Studio öffnen“ am Ticket. */
+  function prototypeOfArea(area: string): Editable | undefined {
+    return editable.value.find(({ source }) => areaOfSource(source) === area)
+  }
+
+  /** „Dev-URL hinzufügen …“: Der Dialog bekommt seine ID beim Öffnen (S7). */
+  function showDevUrl(): void {
+    dialog.value = { kind: 'dev-url', id: newId() }
+  }
+
+  /** Speichert die Dev-URL; der Grund, wenn sie abgewiesen ist. Gespeichert schließt der Dialog. */
+  async function saveDevUrl(name: string, address: string): Promise<DevUrlReason | undefined> {
+    const current = dialog.value
+    if (current?.kind !== 'dev-url') return undefined
+    const source = devUrlSource(address)
+    if ('reason' in source) return source.reason
+    if (await create(current.id, name.trim(), source)) {
+      dialog.value = undefined
+      open(current.id)
+    }
+    return undefined
+  }
+
+  /** „Prototyp erstellen …“: ein Prototyp ohne Quelle und „Neue Session“ für ihn (Q8). */
+  async function createWithSession(): Promise<void> {
+    const id = newId()
+    if (await create(id, m().studio.start.createName, null)) {
+      open(id)
+      newSessionFor(id, true)
+    }
+  }
+
+  /** „Neue Session …“ mit vorbelegtem Startauftrag; nach dem Start ist sie dem Prototyp zugeordnet. */
+  function newSessionFor(id: string, created = false): void {
+    const entry = editable.value.find((one) => one.id === id)
+    if (!entry && !created) return
+    useNewSessionStore().openDialog({ ...sessionPresetFor(entry), prototype: id })
+  }
+
+  /** Der Dialog „Neue Session“ startet: für diesen Prototyp, oder für keinen (`undefined`). */
+  function expectStart(prototype: string | undefined): void {
+    pendingStart = prototype
+  }
+
+  function launched(sessionId: SessionId): void {
+    const prototype = pendingStart
+    pendingStart = undefined
+    if (prototype) void assign(prototype, sessionId)
+  }
+
+  async function assign(id: string, session: SessionId | null): Promise<boolean> {
+    const result = await api.studio.assign({ id, session }).catch(requestFailed('Session zuordnen'))
+    return result !== false && report(result)
+  }
+
+  function showAssign(id: string): void {
+    dialog.value = { kind: 'assign', id }
+  }
+
+  async function remove(id: string): Promise<void> {
+    const entry = editable.value.find((one) => one.id === id)
+    if (!entry) return
+    const words = m().studio.remove
+    const confirmed = await useDialogsStore().confirm({
+      title: words.title(entry.name),
+      action: words.action,
+      destructive: true
+    })
+    if (!confirmed) return
+    const result = await api.studio.remove({ id, version: entry.version }).catch(requestFailed('Entfernen'))
+    if (result !== false && report(result) && selected.value === id) selected.value = undefined
+  }
+
+  /** Hört auf den Hauptprozess, solange die Umgebung steht. */
+  const follow = followOnce(() => {
+    snapshot.value = emptyStudio()
+    const stops = [api.studio.onSnapshot(apply), useNewSessionStore().onSessionLaunched(launched)]
+    api.studio.show().catch((error: unknown) => reportError('Studio zeigen', error))
+    return stops
+  })
+
+  return {
+    snapshot,
+    prototypes,
+    selected,
+    dialog,
+    open,
+    reveal,
+    openUnset,
+    openFile,
+    prototypeOfArea,
+    showDevUrl,
+    saveDevUrl,
+    createWithSession,
+    newSessionFor,
+    expectStart,
+    assign,
+    showAssign,
+    remove,
+    follow
+  }
+})

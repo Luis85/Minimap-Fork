@@ -16,6 +16,7 @@ import { useSessionMenuStore } from '../stores/session-menu'
 import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
 import { useSidebarStore } from '../stores/sidebar'
+import { useStudioStore } from '../stores/studio'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -65,6 +66,8 @@ function laterFollowers() {
     useSessionsStore(),
     useExplorerStore(),
     useWorkspaceLibraryStore(),
-    useSidebarStore()
+    useSidebarStore(),
+    // Der Reiter „Studio“ (design-studio/08).
+    useStudioStore()
   ]
 }
