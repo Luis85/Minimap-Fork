@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 96" role="img" aria-labelledby="title">
+  <title id="title">Wasserstand in Zentimetern von 12 über 28 auf 20</title>
+  <rect width="240" height="96" fill="white"/>
+  <path d="M12 84H228 M12 48L120 0 228 24" fill="none" stroke="#075985" stroke-width="3"/>
+</svg>
