@@ -123,6 +123,22 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
     }))
   }
 
+  async function checkSource(
+    root: InboxRoot,
+    context: AbsolutePath,
+    row: InboxClaimRow,
+    request: Command,
+    holderMatches: boolean
+  ) {
+    if ('phase' in request) {
+      if (!holderMatches) return unauthorized
+      if (request.resultId && request.resultId !== (await proof.result(root, row))) return conflict
+    }
+    if (!(await proof.source(root, row))) return conflict
+    const current = await coordinator.resolve(context)
+    if ('reason' in current || current.value.id !== root.id || current.value.checkout !== root.checkout) return conflict
+  }
+
   function command(context: AbsolutePath, request: Command, live: Live) {
     return run<InboxClaimRow>(context, async (root, claims) => {
       const entry = claims.deliveries.get(request.deliveryId)
@@ -134,14 +150,8 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
       const content = proof.hash(JSON.stringify(request))
       const prior = replay(claims, row, key, content)
       if (prior) return prior
-      if ('phase' in request) {
-        if (entry.holder !== holder) return unauthorized
-        if (request.resultId && request.resultId !== (await proof.result(root, row))) return conflict
-      }
-      if (!(await proof.source(root, row))) return conflict
-      const current = await coordinator.resolve(context)
-      if ('reason' in current || current.value.id !== root.id || current.value.checkout !== root.checkout)
-        return conflict
+      const refused = await checkSource(root, context, row, request, entry.holder === holder)
+      if (refused) return refused
       if (!(await live())) return unauthorized
       const result = 'phase' in request ? acknowledge(row, request, now()) : reserve(row, request, claims, now())
       if ('reason' in result) return result

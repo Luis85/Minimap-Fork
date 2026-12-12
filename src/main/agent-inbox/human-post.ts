@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ChatWriteResult, NewChatInput, SendChatMessage } from '../../shared/agent-inbox/chat-writes'
-import type { InboxSnapshot } from '../../shared/agent-inbox/model'
+import type { PublicationRequest } from './publication'
+import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../shared/agent-inbox/questions'
 import type { InboxCoordinator } from './coordinator'
 import type { InboxThreadWriter } from './thread-writer'
@@ -31,6 +32,34 @@ function validatedParent(snapshot: InboxSnapshot, input: SendChatMessage) {
   return { thread, parent }
 }
 
+function commandFor(inboxId: string, input: Input, parent?: InboxMessage): PublicationRequest {
+  return {
+    inboxId,
+    actor: INBOX_OWNER,
+    idempotencyKey: input.idempotencyKey ?? randomUUID(),
+    ...('threadId' in input ? { threadId: input.threadId } : { title: input.title, mode: input.mode }),
+    to: input.to,
+    body: input.body,
+    kind: input.kind,
+    expectsResponse: input.expectsResponse,
+    round: 'threadId' in input ? input.round : input.mode === 'round',
+    references: input.references,
+    replyTo: parent?.id ?? null,
+    correlationId: parent?.correlationId
+  }
+}
+function refusal(receipt: { reason: string }): ChatWriteResult {
+  if (receipt.reason === 'conflict') return { reason: 'changed' }
+  if (
+    receipt.reason === 'unsafe-reference' ||
+    receipt.reason === 'invalid-fields' ||
+    receipt.reason === 'archived' ||
+    receipt.reason === 'invalid-recipients'
+  )
+    return { reason: receipt.reason }
+  return unavailable
+}
+
 /** Absender, Zielstamm und Antwortkette stammen aus dem bestätigten Fenster und dem Lesemodell. */
 export async function postFromInbox(parts: Context, input: Input): Promise<ChatWriteResult> {
   const { context, writer, coordinator, snapshot, live } = parts
@@ -43,34 +72,9 @@ export async function postFromInbox(parts: Context, input: Input): Promise<ChatW
   if ('reason' in binding || !live()) return unavailable
   if ('threadId' in input && current?.thread.schemaVersion !== 2) return writer.send(binding.value.root, input)
   if (!input.to.every((id) => canReceive(snapshot, id))) return { reason: 'invalid-recipients' }
-  const receipt = await coordinator.publish(
-    context,
-    {
-      inboxId: binding.value.id,
-      actor: INBOX_OWNER,
-      idempotencyKey: input.idempotencyKey ?? randomUUID(),
-      ...('threadId' in input ? { threadId: input.threadId } : { title: input.title, mode: input.mode }),
-      to: input.to,
-      body: input.body,
-      kind: input.kind,
-      expectsResponse: input.expectsResponse,
-      round: 'threadId' in input ? input.round : input.mode === 'round',
-      references: input.references,
-      replyTo: current?.parent?.id ?? null,
-      correlationId: current?.parent?.correlationId
-    },
-    async () => live()
+  const receipt = await coordinator.publish(context, commandFor(binding.value.id, input, current?.parent), async () =>
+    live()
   )
-  if ('reason' in receipt) {
-    if (receipt.reason === 'conflict') return { reason: 'changed' }
-    if (
-      receipt.reason === 'unsafe-reference' ||
-      receipt.reason === 'invalid-fields' ||
-      receipt.reason === 'archived' ||
-      receipt.reason === 'invalid-recipients'
-    )
-      return { reason: receipt.reason }
-    return unavailable
-  }
+  if ('reason' in receipt) return refusal(receipt)
   return { ok: true, id: 'threadId' in input ? receipt.messageId : receipt.threadId }
 }
