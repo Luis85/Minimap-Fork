@@ -9,13 +9,13 @@ it('behält offene Abschnitte und die markierte Zeile neben einer Änderung', as
     body +
     '</p>'
   const { wrapper } = mountWithApp(MarkdownView, { props: { html: make('alt'), context }, attach: true })
-  const details = wrapper.get('article details').element
+  const details = wrapper.get<HTMLDetailsElement>('article details').element
   details.open = true
   const paragraph = wrapper.get('article p').element
   const selection = window.getSelection()!
   selection.setBaseAndExtent(paragraph.firstChild!, 0, paragraph.firstChild!, 3)
   await wrapper.setProps({ html: make('neu') })
-  expect(wrapper.get('article details').element.open).toBe(true)
+  expect(wrapper.get<HTMLDetailsElement>('article details').element.open).toBe(true)
   expect(wrapper.get('article p').element).toBe(paragraph)
   expect(selection.toString()).toBe('Mar')
   expect(wrapper.text()).toContain('neu')
