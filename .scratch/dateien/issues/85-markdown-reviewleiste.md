@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 85: Rückmeldungen filtern und auswählen
 
 **What to build:** Gliederung und Review teilen sich die rechte Seitenleiste.
@@ -16,3 +20,5 @@ M6 · Agenten-Review · [Spezifikation, Q39](../specs/markdown-experience.md) ·
 - [ ] Leere Liste, Filterwechsel und erledigte Punkte testen. Keine verborgene Rückmeldung versehentlich zur Übergabe auswählen.
 
 ## Comments
+
+- c01380363 gebaut in Welle 11, Prüfung am Ende.
