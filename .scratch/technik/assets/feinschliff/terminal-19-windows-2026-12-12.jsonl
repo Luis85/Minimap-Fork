@@ -1,0 +1,45 @@
+{"at": "2026-12-12T20:40:03.648Z", "phase": "before", "free": 25761841152}
+{"at": "2026-12-12T20:40:18.865Z", "phase": "created", "ms": 15205}
+{"at": "2026-12-12T20:40:25.720Z", "phase": "created", "ms": 6853}
+{"at": "2026-12-12T20:40:33.511Z", "phase": "created", "ms": 7790}
+{"at": "2026-12-12T20:40:42.460Z", "phase": "created", "ms": 8947}
+{"at": "2026-12-12T20:40:49.908Z", "phase": "created", "ms": 7447}
+{"at": "2026-12-12T20:40:57.614Z", "phase": "created", "ms": 7705}
+{"at": "2026-12-12T20:41:06.910Z", "phase": "created", "ms": 9294}
+{"at": "2026-12-12T20:41:15.744Z", "phase": "created", "ms": 8833}
+{"at": "2026-12-12T20:41:25.895Z", "phase": "created", "ms": 10149}
+{"at": "2026-12-12T20:41:35.645Z", "phase": "created", "ms": 9691}
+{"at": "2026-12-12T20:43:47.796Z", "phase": "ten", "openMs": 105116}
+{"at": "2026-12-12T20:44:09.373Z", "phase": "start", "commitLimit": 78337753088, "availableMiB": 21991, "committed": 63660650496, "workingSetBytes": {"GPU": 247549952, "renderer": 181153792, "browser": 180498432, "node.mojom.NodeService": 157511680, "network.mojom.NetworkService": 64671744}}
+{"at": "2026-12-12T20:44:39.400Z", "phase": "heartbeat", "ready": 10, "free": 23529103360}
+{"at": "2026-12-12T20:45:09.565Z", "phase": "heartbeat", "ready": 10, "free": 22792626176}
+{"at": "2026-12-12T20:45:39.572Z", "phase": "heartbeat", "ready": 10, "free": 22675480576}
+{"at": "2026-12-12T20:46:09.584Z", "phase": "heartbeat", "ready": 10, "free": 22868975616}
+{"at": "2026-12-12T20:46:39.617Z", "phase": "heartbeat", "ready": 10, "free": 23715078144}
+{"at": "2026-12-12T20:47:16.614Z", "phase": "heartbeat", "ready": 10, "free": 23595130880}
+{"at": "2026-12-12T20:47:48.465Z", "phase": "heartbeat", "ready": 10, "free": 22661697536}
+{"at": "2026-12-12T20:48:20.411Z", "phase": "heartbeat", "ready": 10, "free": 23877107712}
+{"at": "2026-12-12T20:48:50.907Z", "phase": "heartbeat", "ready": 10, "free": 24378400768}
+{"at": "2026-12-12T20:49:22.503Z", "phase": "heartbeat", "ready": 10, "free": 24102068224}
+{"at": "2026-12-12T20:49:58.112Z", "phase": "heartbeat", "ready": 10, "free": 22557757440}
+{"at": "2026-12-12T20:50:29.080Z", "phase": "heartbeat", "ready": 10, "free": 21057560576}
+{"at": "2026-12-12T20:50:59.460Z", "phase": "heartbeat", "ready": 10, "free": 20528631808}
+{"at": "2026-12-12T20:51:29.573Z", "phase": "heartbeat", "ready": 10, "free": 20547047424}
+{"at": "2026-12-12T20:52:00.904Z", "phase": "heartbeat", "ready": 10, "free": 21121404928}
+{"at": "2026-12-12T20:52:31.420Z", "phase": "heartbeat", "ready": 10, "free": 21092438016}
+{"at": "2026-12-12T20:53:02.899Z", "phase": "heartbeat", "ready": 10, "free": 21062361088}
+{"at": "2026-12-12T20:53:33.909Z", "phase": "heartbeat", "ready": 10, "free": 20417343488}
+{"at": "2026-12-12T20:54:04.147Z", "phase": "heartbeat", "ready": 10, "free": 20184985600}
+{"at": "2026-12-12T20:54:34.877Z", "phase": "heartbeat", "ready": 10, "free": 20322390016}
+{"at": "2026-12-12T20:54:41.076Z", "phase": "end", "commitLimit": 78337753088, "availableMiB": 19283, "committed": 65012523008, "workingSetBytes": {"GPU": 235483136, "renderer": 175239168, "browser": 269991936, "node.mojom.NodeService": 154877952, "network.mojom.NetworkService": 64724992}}
+{"at": "2026-12-12T20:54:48.724Z", "phase": "stopped-one", "cliMs": 6046, "visibleMs": 7646}
+{"at": "2026-12-12T20:55:00.719Z", "phase": "stopped"}
+{"at": "2026-12-12T20:55:07.353Z", "phase": "stopped"}
+{"at": "2026-12-12T20:55:14.521Z", "phase": "stopped"}
+{"at": "2026-12-12T20:55:21.051Z", "phase": "stopped"}
+{"at": "2026-12-12T20:55:27.397Z", "phase": "stopped"}
+{"at": "2026-12-12T20:55:33.709Z", "phase": "stopped"}
+{"at": "2026-12-12T20:55:39.831Z", "phase": "stopped"}
+{"at": "2026-12-12T20:55:46.255Z", "phase": "stopped"}
+{"at": "2026-12-12T20:55:52.929Z", "phase": "stopped"}
+{"at": "2026-12-12T20:55:59.805Z", "phase": "remaining", "left": []}

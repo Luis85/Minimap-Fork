@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 198: Windows-Pakettest auf seine eigene Instanz begrenzen
 
 **What to build:** Der Starttest des Windows-Pakets verwendet einen festen Port und erfasst bei der Suche nach Restprozessen auch andere Instanzen desselben Pakets.
@@ -25,3 +29,5 @@ Die Prüfung auf einen Pfadpräfix unter win-unpacked reicht nicht, um Prozesse 
 ## Comments
 
 - 2026-12-12, erster Lauf unter hoher Last. Die Terminalzeile war sichtbar, das Ende blieb innerhalb der Frist unbestätigt. `artifacts/waves/win-smoke.log`. Die Prüfung von Prozesspfaden und Port stammt bereits von der Basis.
+
+- 2026-12-12, Gebaut in Welle 4, Prüfung am Ende. `e4da4793b`. Die dynamische CDP-Adresse gehört zur gestarteten App. Der Testläufer verwendet ein eigenes Windows-Job-Objekt, keine Prozessauswahl anhand des Paketordners. Sechs gezielte Tests bestanden. Wiederholung des isolierten Pakettests unter Windows: Terminalausgabe erkannt, App beendet, kein Restprozess (Exit 0).
