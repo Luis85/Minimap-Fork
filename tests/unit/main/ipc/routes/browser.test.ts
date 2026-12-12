@@ -37,7 +37,7 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const scopes = createWindowScopes(vi.fn())
   const studio = createBrowserStudio({ host, appData: memoryAppData(), scopeOf: scopes.scopeOf, log: vi.fn() })
   const route = routeHarness<Page>((router) =>
-    routeBrowser(router, studio, { environmentOf: (page) => (page.id === 1 ? ({ path: root } as never) : undefined) })
+    routeBrowser(router, studio, { environmentOf: (page) => (page.id === 1 ? ({ path: root } as never) : null) })
   )
   const snapshots = (page: FakePage) =>
     page.send.mock.calls.filter(([channel]) => channel === browser.snapshotChanged.channel).map(([, value]) => value)

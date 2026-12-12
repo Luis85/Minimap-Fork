@@ -1,0 +1,152 @@
+import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { browser } from '@src/shared/contract/browser'
+import { emptyGuest, type StoredBrowserTabs } from '@src/shared/browser'
+import StudioView from '@src/renderer/src/components/browser/StudioView.vue'
+import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
+import { createFakeApi } from '../../../../fake-api'
+import { mountWithApp } from '../../../../mount'
+
+const dev = { kind: 'url', origin: 'http://localhost:5173', route: '/kunden' } as const
+const file = { kind: 'file', path: 'docs/clickdummy.html' } as const
+
+async function mountStudio(stored: StoredBrowserTabs, open: () => object = () => ({ documentEpoch: 1 })) {
+  const api = createFakeApi()
+  api.answer(browser.restore, () => stored)
+  api.answer(browser.openTab, open as never)
+  api.answer(browser.navigate, () => ({ documentEpoch: 2 }))
+  api.answer(browser.closeTab, () => undefined)
+  const mounted = mountWithApp(StudioView, { api, attach: true, stubs: { GuestSurface: true } })
+  useBrowserTabsStore().follow()
+  await flushPromises()
+  return mounted
+}
+
+const twoTabs: StoredBrowserTabs = {
+  tabs: [
+    { source: dev, viewport: { preset: 'desktop' } },
+    { source: file, viewport: { preset: 'desktop' } }
+  ],
+  active: 0,
+  draft: null
+}
+
+describe('Studio-Ansicht (design-studio/09)', () => {
+  it('zeigt Tableiste, Navigation mit Herkunft als Wort und die Modusleiste', async () => {
+    const { wrapper } = await mountStudio(twoTabs)
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(2)
+    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toContain('http://localhost:5173/kunden')
+    expect(wrapper.find('.origin').text()).toBe('Lokaler Server')
+    expect(wrapper.find('input[aria-label="Adresse"]').element).toHaveProperty('value', 'http://localhost:5173/kunden')
+    expect(wrapper.find('button[aria-label="Zurück"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('.modes button').map((button) => button.text())).toEqual([
+      'Durchsuchen',
+      'Elemente markieren',
+      'Bereich markieren'
+    ])
+    expect(wrapper.find('h1').text()).toBe('Studio')
+  })
+
+  it('wandert mit Pfeilen, Home und End durch die Tabs und aktiviert mit Enter', async () => {
+    const { wrapper } = await mountStudio(twoTabs)
+    const tabs = () => wrapper.findAll('[role="tab"]')
+    await tabs()[0]!.trigger('keydown', { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(tabs()[1]!.element)
+    await tabs()[1]!.trigger('keydown', { key: 'Home' })
+    expect(document.activeElement).toBe(tabs()[0]!.element)
+    await tabs()[0]!.trigger('keydown', { key: 'End' })
+    await tabs()[1]!.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(tabs()[1]!.attributes('aria-selected')).toBe('true')
+  })
+
+  it('schließt einen Tab und fokussiert den Nachbarn, den letzten mit Fokus auf „Neuer Tab“', async () => {
+    const { wrapper } = await mountStudio(twoTabs)
+    await wrapper.findAll('button[aria-label="Tab schließen"]')[0]!.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.find('[role="tab"]').element)
+    await wrapper.find('button[aria-label="Tab schließen"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.find('button[aria-label="Neuer Tab"]').element)
+    expect(wrapper.text()).toContain('Kein Tab offen')
+  })
+
+  it('stellt mit Esc die bestätigte Adresse wieder her und lädt mit Enter', async () => {
+    const { wrapper, api } = await mountStudio(twoTabs)
+    const input = wrapper.find('input[aria-label="Adresse"]')
+    await input.setValue('http://localhost:5173/neu')
+    await input.trigger('keydown', { key: 'Escape' })
+    expect(input.element).toHaveProperty('value', 'http://localhost:5173/kunden')
+    await input.setValue('http://localhost:5173/neu')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(api.browser.navigate).toHaveBeenCalledWith({
+      tabId: expect.any(String),
+      action: { kind: 'load', source: { ...dev, route: '/neu' } }
+    })
+  })
+
+  it('zeigt „Neu laden“ als „Stopp“, solange die Seite lädt, und Zurück erst mit Verlauf', async () => {
+    const { wrapper, api } = await mountStudio(twoTabs)
+    const store = useBrowserTabsStore()
+    api.emit('browser.snapshotChanged', {
+      seq: 1,
+      guest: { ...emptyGuest(store.activeId!), documentEpoch: 1, loading: true, canGoBack: true }
+    })
+    await flushPromises()
+    expect(wrapper.find('button[aria-label="Stopp"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Zurück"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[role="tab"]').text()).toContain('Lädt')
+  })
+
+  it('zeigt „Dev-Server nicht erreichbar“ mit Adresse und „Erneut versuchen“', async () => {
+    const { wrapper } = await mountStudio(twoTabs, () => ({ reason: 'failed' }))
+    expect(wrapper.find('h2').text()).toBe('Dev-Server nicht erreichbar')
+    expect(wrapper.find('.addr').text()).toBe('http://localhost:5173/kunden')
+    expect(wrapper.find('.button.primary').text()).toBe('Erneut versuchen')
+  })
+
+  it('zeigt „Adresse blockiert“ bei invalid-address und blocked-origin, mit „Adresse ändern“', async () => {
+    const { wrapper } = await mountStudio(twoTabs, () => ({ reason: 'blocked-origin' }))
+    expect(wrapper.find('h2').text()).toBe('Adresse blockiert')
+    await wrapper.find('.button.primary').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.find('input[aria-label="Adresse"]').element)
+    await wrapper.find('form').find('input').setValue('kein:ziel')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('h2').text()).toBe('Adresse blockiert')
+  })
+
+  it('zeigt „Browser-Tab wurde beendet“ nach einem Absturz, mit „Neu laden“ und „Tab schließen“', async () => {
+    const { wrapper, api } = await mountStudio(twoTabs)
+    const store = useBrowserTabsStore()
+    api.emit('browser.snapshotChanged', {
+      seq: 1,
+      guest: { ...emptyGuest(store.activeId!), documentEpoch: 1, crashed: true }
+    })
+    await flushPromises()
+    expect(wrapper.find('h2').text()).toBe('Browser-Tab wurde beendet')
+    expect(wrapper.findAll('.state-card button').map((button) => button.text())).toEqual(['Neu laden', 'Tab schließen'])
+  })
+
+  it('verlässt mit Esc in der App wie mit Esc aus dem Gast den Markiermodus', async () => {
+    const { wrapper, api } = await mountStudio(twoTabs)
+    const store = useBrowserTabsStore()
+    await wrapper.findAll('.modes button')[1]!.trigger('click')
+    expect(store.mode).toBe('elements')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(store.mode).toBe('browse')
+    store.setMode('area')
+    api.emit('browser.escape', { tabId: store.activeId! })
+    expect(store.mode).toBe('browse')
+  })
+
+  it('öffnet mit „Neuer Tab“ einen leeren Tab und fokussiert das Adressfeld', async () => {
+    const { wrapper } = await mountStudio(twoTabs)
+    await wrapper.find('button[aria-label="Neuer Tab"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
+    expect(document.activeElement).toBe(wrapper.find('input[aria-label="Adresse"]').element)
+  })
+})
