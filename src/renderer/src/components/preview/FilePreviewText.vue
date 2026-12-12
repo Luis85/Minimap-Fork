@@ -107,6 +107,7 @@ defineExpose({
       <MarkdownEditor
         ref="editor"
         @cursor="cursorMoved"
+        :path="context.path"
         :text="text"
         :editable="editable"
         @input="emit('input', $event)"

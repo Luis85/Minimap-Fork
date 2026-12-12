@@ -5,6 +5,7 @@ import { activePaneElement } from '../frame/pane-element'
 import type { LineTarget } from '../preview/line-target'
 import { useDrawerStore } from '../stores/drawer'
 import { useExplorerStore } from '../stores/explorer'
+import { useViewHistoryStore } from '../stores/view-history'
 import { useViewStore } from '../stores/view'
 
 /**
@@ -20,9 +21,10 @@ export function useOpenFile(): (path: string, target?: LineTarget, slot?: PaneId
   const drawer = useDrawerStore()
   return async (path, target, slot, mode) => {
     if (mode) {
+      const withinDocument = mode !== 'background' && mainView.activeFile === path
       const pane = await placeLink(mainView, path, mode, slot)
       if (!pane) return
-      if (target) mainView.queueJump(pane, path, { ...target, background: mode === 'background' })
+      if (target) mainView.queueJump(pane, path, { ...target, background: mode === 'background', withinDocument })
       if (mode === 'background') return
     } else if (slot !== undefined) {
       if (!(await mainView.fillPane(slot, { kind: 'file', path }))) return
@@ -40,7 +42,10 @@ export function useOpenFile(): (path: string, target?: LineTarget, slot?: PaneId
 async function placeLink(view: ReturnType<typeof useViewStore>, path: string, mode: LinkMode, source?: PaneId) {
   const existing = view.paneOfFile(path)
   if (existing) {
-    if (mode !== 'background') view.activate(existing)
+    if (mode !== 'background' && existing !== view.activePane) {
+      useViewHistoryStore().jump()
+      view.activate(existing)
+    }
     return existing
   }
   const content = { kind: 'file' as const, path }

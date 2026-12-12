@@ -17,6 +17,19 @@ export function routeSearch(
   searches: FileSearch
 ): Disposable {
   return router.area(search, {
+    markdownSuggestions: async (_input, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (!environment) return { documents: [], files: [], truncated: true }
+      const { documents, files: paths, truncated } = await searches.markdownOf(files, environment.path, scopeOf(sender))
+      // Nur Namen und Überschriften übertragen, nie die Linkliste oder Datei-Inhalte.
+      let remaining = 10000
+      const entries = documents.map(({ path, headings }) => {
+        const labels = headings.slice(0, Math.max(0, remaining)).map((heading) => heading.text)
+        remaining -= headings.length
+        return { path, headings: labels }
+      })
+      return { documents: entries, files: paths, truncated: truncated || remaining < 0 }
+    },
     markdownPaths: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { paths: [], truncated: true }

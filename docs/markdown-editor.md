@@ -33,6 +33,14 @@ Die folgenden Kürzel gelten am CodeMirror-Textfeld. Sie verwenden unter Windows
 
 Ein einzelnes `/` am Anfang einer leeren Zeile öffnet die Vorlagen. Der Text dahinter filtert die Liste. Die Pfeiltasten wählen einen Eintrag, Enter übernimmt ihn. Tab und Umschalt+Tab wechseln die Platzhalter. Escape schließt die Liste und lässt den eingegebenen Text stehen. Die Auswahl lässt sich in „Schreibhilfen“ abschalten. Eingefügte Pfade und Codeblöcke lösen sie nicht aus.
 
+## Vorschläge für Links und Sprachen
+
+Die Dateivorschau übergibt den Pfad der aktuellen Datei an den Editor. Bei einem Verweis, einem Bild oder einem Wikilink fragt der Editor bei Bedarf den Markdown-Index des Fensters ab. Die Liste enthält höchstens 5 000 Dokumente, 10 000 Überschriften und 10 000 weitere Dateipfade. Für Bilder und andere Dateitypen liest der Index nur die Namen. Symbolische Links schließt er aus. Unvollständige Ergebnisse bekommen einen Hinweis.
+
+CodeMirror filtert die Vorschläge während des Schreibens. Der Editor teilt laufende Abfragen und verwendet das Ergebnis bei neuen Anfragen bis zu drei Sekunden weiter. Änderungen an den gezeigten Explorer-Ordnern, dem Dateipfad oder der Umgebung verwerfen den Stand und erneuern aktive Vorschläge. Eine alte Antwort aus einer anderen Umgebung bleibt wirkungslos.
+
+Lokale Überschriften stammen aus dem CodeMirror-Syntaxbaum des Entwurfs. Für Anker verwendet der Editor dieselbe Nummerierung wie die Vorschau. Die Sprachen am Anfang eines Codeblocks kommen aus der lokalen Shiki-Liste sowie Mermaid.
+
 ## Geteilte Ansicht
 
 Im Modus „Geteilt“ steht der Editor zunächst links. Unter 600 Pixeln Feldbreite stehen beide Seiten untereinander. Die Schaltflächen über der Teilung tauschen die Seiten, ändern die Anordnung oder vergrößern eine Seite vorübergehend. Der Trenner reagiert auf Ziehen und auf die Pfeiltasten der jeweiligen Achse. Pos1 und Ende setzen den Anteil der ersten Seite auf 20 bzw. 80 Prozent. Eingabe und Doppelklick halbieren die Ansicht. Gemerkt wird der Anteil des Editors.
