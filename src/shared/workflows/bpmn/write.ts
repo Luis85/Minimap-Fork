@@ -58,7 +58,13 @@ function details(node: WorkflowNode): Attributes {
       return { 'mm:kind': 'prompt' }
     case 'call':
       return { calledElement: node.calledWorkflowId, 'mm:calledVersion': node.calledVersion }
-    default:
+    case 'start':
+    case 'end':
+    case 'human':
+    case 'service':
+    case 'exclusive':
+    case 'parallel':
+    case 'subprocess':
       return {}
   }
 }

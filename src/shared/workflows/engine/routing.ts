@@ -104,7 +104,11 @@ export function route(ctx: Context, token: Token) {
       token.nodeId = start.id
       return true
     }
-    default:
+    case 'agent':
+    case 'human':
+    case 'prompt':
+    case 'service':
+    case 'call':
       beginTask(state, token, node)
       return true
   }
