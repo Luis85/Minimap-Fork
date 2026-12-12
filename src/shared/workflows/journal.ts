@@ -56,6 +56,7 @@ export type WorkflowCheckpoint = v.InferOutput<typeof checkpoint>
 
 const snapshot = v.object({
   runId: id,
+  testNodeId: v.optional(id),
   approved: v.optional(effectPlanSchema),
   occurrence: v.optional(v.object({ key: id, lineage: v.array(id) })),
   definition: workflowDefinitionSchema,
@@ -78,6 +79,8 @@ export const workflowRunSchema = v.pipe(
   snapshot,
   v.check((run) => {
     if (!run.definition.version || 'reason' in readWorkflow(run.definition)) return false
+    if (run.testNodeId && !run.definition.nodes.some((node) => node.id === run.testNodeId && node.kind === 'service'))
+      return false
     const nodes = new Set(run.definition.nodes.map((n) => n.id))
     return run.checkpoints.every((entry, index) => validCheckpoint(run, entry, index, nodes))
   })

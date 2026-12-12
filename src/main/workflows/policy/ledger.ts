@@ -4,7 +4,7 @@ import { usageSchema, type WorkflowUsage, type TaskEffect } from '../../../share
 import { APP_FILES, type AppData } from '../../ports/app-data'
 
 const text = v.pipe(v.string(), v.nonEmpty())
-const grant = v.strictObject({ file: text, keys: v.array(text) })
+const grant = v.strictObject({ file: text, keys: v.array(text), testRun: v.optional(text) })
 const entry = v.strictObject({
   runId: text,
   nodeId: text,
@@ -96,10 +96,10 @@ export function createLedger(data: AppData, environment: AbsolutePath) {
       return { reason: 'unavailable' }
     }
   }
-  function grant(file: string, keys: string[]) {
+  function grant(file: string, keys: string[], testRun?: string) {
     return update((project) => {
-      project.grants = project.grants.filter((g) => g.file !== file)
-      if (keys.length) project.grants.push({ file, keys })
+      project.grants = project.grants.filter((g) => g.file !== file || (!!keys.length && g.testRun !== testRun))
+      if (keys.length) project.grants.push({ file, keys, ...(testRun && { testRun }) })
       return undefined
     })
   }
@@ -109,9 +109,16 @@ export function createLedger(data: AppData, environment: AbsolutePath) {
       ? { entries: ledger.entries.filter((item) => item.runId === runId) }
       : ({ reason: 'unavailable' } as const)
   }
-  function claim(entry: Entry, effect: TaskEffect, file: string, keys: string[], secrets: Map<string, string>) {
+  function claim(
+    entry: Entry,
+    effect: TaskEffect,
+    file: string,
+    keys: string[],
+    secrets: Map<string, string>,
+    testRun?: string
+  ) {
     return update((ledger) => {
-      if (!permitted(ledger, file, keys)) return 'denied'
+      if (!permitted(ledger, file, keys, testRun)) return 'denied'
       for (const [name, text] of secrets) if (ciphertext(ledger, name) !== text) return 'changed'
       const reason = conflict(ledger, entry, effect)
       if (!reason) ledger.entries.push(entry)
@@ -129,8 +136,8 @@ export function createLedger(data: AppData, environment: AbsolutePath) {
   return { read, update, grant, usage, claim, measure }
 }
 
-export function permitted(ledger: Ledger, file: string, keys: string[]) {
-  const granted = ledger.grants.find((item) => item.file === file)
+export function permitted(ledger: Ledger, file: string, keys: string[], testRun?: string) {
+  const granted = ledger.grants.find((item) => item.file === file && item.testRun === testRun)
   return !!granted && keys.length > 0 && keys.every((key) => granted.keys.includes(key))
 }
 export function ciphertext(ledger: Ledger, name: string) {

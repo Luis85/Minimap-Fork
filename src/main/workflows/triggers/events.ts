@@ -4,7 +4,9 @@ import type { Activation } from './storage'
 import type { TriggerSources } from './sources'
 
 function finished(all: WorkflowRun[], workflowId: string) {
-  return all.filter((run) => run.definition.id === workflowId && run.checkpoints.at(-1)?.state.status === 'completed')
+  return all.filter(
+    (run) => !run.testNodeId && run.definition.id === workflowId && run.checkpoints.at(-1)?.state.status === 'completed'
+  )
 }
 
 export async function baseline(trigger: Trigger, source: TriggerSources, all: WorkflowRun[]) {

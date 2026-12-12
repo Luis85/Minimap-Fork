@@ -87,6 +87,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       return local.list()
     },
     preview: (input, sender) => monitor(sender).preview(input),
+    testService: (input, sender) => monitor(sender).testService(input, sender),
     start: (input, sender) => monitor(sender).start(input, sender),
     control: (input, sender) => monitor(sender).control(input, sender),
     revoke: (input, sender) => monitor(sender).revoke(input.file),

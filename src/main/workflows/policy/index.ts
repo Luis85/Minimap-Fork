@@ -116,11 +116,13 @@ function verify(
     return { reason: 'target' } as const
   const latest = parts.runs.get(request.command.runId)
   if ('reason' in latest || !current(latest.run, request, claimed)) return { reason: 'stale' } as const
+  const test = latest.run.testNodeId
+  if (test && test !== node.id) return { reason: 'denied' } as const
   const built = buildPlan(parts.environment, definition, file, parts.authority, node.id)
   if ('reason' in built) return built
   const keys = built.plan.permissions.map((item) => item.key)
   const local = ledger.read()
-  if (!local || !permitted(local, file, keys)) return { reason: 'denied' } as const
+  if (!local || !permitted(local, file, keys, test ? latest.run.runId : undefined)) return { reason: 'denied' } as const
   const reason = conflict(local, usageEntry(request), effect)
   if (reason && !(claimed && reason === 'duplicate')) return { reason }
   return { run: latest.run, node, effect, keys, file, local }
@@ -161,12 +163,12 @@ export function createWorkflowPolicy(parts: Services) {
     if (parts.containsSecret && sensitive(doc.definition, parts.containsSecret)) return { reason: 'sensitive' }
     return buildPlan(parts.environment, doc.definition, doc.file, parts.authority)
   }
-  async function approve(plan: EffectPlan, keys: string[]): Promise<{ ok: true } | Problem> {
+  async function approve(plan: EffectPlan, keys: string[], testRun?: string): Promise<{ ok: true } | Problem> {
     const result = await preview({ id: plan.id, version: plan.version, file: plan.file })
     if ('reason' in result) return result
     if (result.plan.file !== plan.file) return { reason: 'changed' }
     if (keys.some((key) => !result.plan.permissions.some((p) => p.key === key))) return { reason: 'denied' }
-    return ledger.grant(plan.file, [...new Set(keys)])
+    return ledger.grant(plan.file, [...new Set(keys)], testRun)
   }
   async function saveSecret(name: string, value: string): Promise<{ ok: true } | Problem> {
     if (!v.is(secretName, name) || !value || !parts.cipher) return { reason: 'unavailable' }
@@ -207,7 +209,14 @@ export function createWorkflowPolicy(parts: Services) {
     action: Action<T>
   ): Promise<{ value: T } | Problem> {
     const entry = usageEntry(request)
-    const claimed = ledger.claim(entry, allowed.effect, allowed.file, allowed.keys, opened.sealed)
+    const claimed = ledger.claim(
+      entry,
+      allowed.effect,
+      allowed.file,
+      allowed.keys,
+      opened.sealed,
+      allowed.run.testNodeId ? allowed.run.runId : undefined
+    )
     if ('reason' in claimed) return claimed
     try {
       const privateValues = [...opened.secrets.values()]

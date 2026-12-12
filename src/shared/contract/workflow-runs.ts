@@ -49,6 +49,8 @@ const start = v.pipe(
   }),
   v.check((value) => JSON.stringify(value).length <= 1000000)
 )
+const serviceTest = v.strictObject({ run: start, nodeId: key, confirmed: v.literal(true) })
+export type ServiceTest = v.InferOutput<typeof serviceTest>
 const activation = v.object({
   id: key,
   version: key,
@@ -76,6 +78,7 @@ export const workflowRuns = {
     out: v.union([v.object({ plan: effectPlanSchema }), issue]),
     reads: true
   }),
+  testService: request('workflow-runs.test-service', { in: serviceTest, out: status }),
   start: request('workflow-runs.start', { in: start, out: status }),
   control: request('workflow-runs.control', { in: control, out: status }),
   revoke: request('workflow-runs.revoke', { in: v.object({ file: key }), out: ok }),
