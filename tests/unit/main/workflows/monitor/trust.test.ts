@@ -68,7 +68,7 @@ function setup() {
           const definition = docs.find((doc) => doc.id === id)
           return definition
             ? { definition, file: id === 'first' ? file : id, metadata: { targetNamespace: 'test' }, revision: '1' }
-            : { reason: 'missing' }
+            : { reason: 'missing', entry: id }
         }
       },
       executors: [{ available: () => true, execute }],
