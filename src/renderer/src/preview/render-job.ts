@@ -20,3 +20,14 @@ export interface RenderResult {
   blocks?: MarkdownBlock[]
   htmls?: (string | undefined)[]
 }
+
+/** Eine verspätete Antwort gehört immer noch zu ihrem ursprünglichen Auftrag. */
+export interface RenderRequest {
+  id: number
+  job: RenderJob
+}
+
+export interface RenderReply {
+  id: number
+  result: RenderResult
+}
