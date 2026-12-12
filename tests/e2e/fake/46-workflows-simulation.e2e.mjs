@@ -2,7 +2,7 @@ import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, test } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
-import { project } from './support/shared.mjs'
+import { project, sidebarTab } from './support/shared.mjs'
 
 const add = (kind) => find(`.palette [data-kind="${kind}"]`).click()
 async function append(kind) {
@@ -20,6 +20,7 @@ nordlicht(({ openProject }) => {
     const title = 'E2E-Revision'
     const file = join(project, '.minimap', 'workflows', title + '.bpmn')
     try {
+      await sidebarTab('sessions').click()
       await find('button.add-workflow').click()
       await find('.workflow-action input[required]').fill(title)
       await find('.workflow-action [type=submit]').click()
@@ -42,6 +43,7 @@ nordlicht(({ openProject }) => {
       expect(await readFile(file, 'utf8')).toBe(before)
     } finally {
       await rm(file, { force: true })
+      await sidebarTab('explorer').click()
     }
   })
 })
