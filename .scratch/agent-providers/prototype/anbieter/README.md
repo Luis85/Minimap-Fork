@@ -6,7 +6,7 @@ Die HTML-Datei läuft direkt im Desktop-Browser. Das Beispielprojekt Nordlicht, 
 
 ## Rundgang
 
-1. [Workspace](clickdummy.html#scene=workspace) zeigt Codex im Chat neben Claude Code im Terminal. Den Diff prüfen, die Änderung einmal erlauben oder ablehnen. Über das Info-Symbol die Minimap-ID merken. Über **…** ein zweites Fenster simulieren und dort den Besitzer fokussieren.
+1. [Workspace](clickdummy.html#scene=workspace) zeigt Codex im Chat neben Claude Code im Terminal. Den Diff prüfen, die Änderung einmal erlauben oder ablehnen. Über den Sessiontitel die Minimap-ID einsehen. Über **…** ein zweites Fenster simulieren und dort den Besitzer fokussieren. Den Teiler ziehen oder fokussieren und mit Pfeiltasten verschieben. Doppelklick teilt wieder gleichmäßig.
 2. [Neue Session](clickdummy.html#scene=new) öffnen. Namen und Nachricht schreiben, Ticket und Worktree wählen, zwischen Claude und Codex wechseln. [Mit abgemeldetem Chat](clickdummy.html#scene=login) die Anmeldung abschließen oder abbrechen und den Entwurf prüfen.
 3. [Erststart](clickdummy.html#scene=welcome) überspringen, Board öffnen und **Anbieter → Codex → Installation prüfen** wählen. In [Anbieter](clickdummy.html#scene=settings) Standard und letzte Auswahl ausprobieren. [Ungeprüfte Version](clickdummy.html#scene=version) prüfen oder im [anderen Profil](clickdummy.html#scene=account) auf Personal zurückwechseln.
 4. [Offene Freigabe](clickdummy.html#scene=switch) ablehnen oder [laufenden Auftrag](clickdummy.html#scene=running) unterbrechen. Steuerung freigeben, übernehmen und die ID vergleichen. Beim zweiten Versuch **Verbindung verloren** wählen. [Ungeklärter Zugriff](clickdummy.html#scene=lost) und [Beobachtung](clickdummy.html#scene=observe) zeigen unterschiedliche Leserechte. Der positive Wechsel ist ein Zielbild. Der [technische Nachweis](../../research/codex/README.md) reicht noch nicht für die reale Freigabe.
@@ -21,7 +21,11 @@ Mit den Pfeilen unten oder den Pfeiltasten außerhalb von Eingabefeldern zwische
 - [Viele Sessions](clickdummy.html#scene=stress) enthält 55 Einträge, lange Titel, zwölf Sessions zu #84 und einen unbekannten Bezug.
 - [Leerer Ordner](clickdummy.html#scene=empty) und [alles archiviert](clickdummy.html#scene=archive) prüfen die Randfälle.
 
-## Erste Sichtung
+## [Impeccable-Review und Nachprüfung](review.md)
+
+Die Felder liegen nach Q135 ohne Abstand direkt nebeneinander. Unter 641 px Breite stehen sie direkt übereinander. Schmale Kopfzeilen bündeln Übergabe und Wechsel im Menü **…**. Bei einer Rückgabe zählt die Beziehung zur Quelle. Bei unabhängigen Sessions lässt sich die Richtung wechseln.
+
+## Erste Sichtung vor der Überarbeitung
 
 Die Frage ist, ob der Unterschied zwischen neuem Anbieter und anderer Bedienung beim Arbeiten verständlich bleibt. Die **Session-ID** bleibt beim Wechsel erhalten. Eine **Übergabe** erzeugt eine weitere Session und macht das Ziel vor dem Start sichtbar.
 

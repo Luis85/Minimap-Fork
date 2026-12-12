@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <title>Nordlicht · Agent Providers · Minimap</title>
 <style>
+.outgoing{white-space:pre-wrap;overflow-wrap:anywhere}
 /* src/renderer/src/styles/tokens.css */
 /*
  * Die Variablen der Oberfläche: Farben, Schriften, Größen, Radien und Kanten.
@@ -1798,20 +1799,20 @@ aside .selected{color:var(--text)}.treeentry{align-items:flex-start;color:var(--
 .treeentry>svg{margin-top:2px}.treeentry>span{display:grid;gap:4px;flex:1}
 .status{color:var(--s,var(--muted));gap:6px;font-size:12px;font-weight:530;white-space:nowrap}
 .status:before{content:"";width:6px;height:6px;flex:none;background:currentColor;border-radius:50%}
-.ready{--s:var(--green)}.running{--s:var(--blue)}.wait{--s:var(--amber)}.lost{--s:var(--red)}
+.ready{--s:var(--green)}.running,.external{--s:var(--blue)}.wait{--s:var(--amber)}.lost{--s:var(--red)}
 .group{border-top:1px solid var(--line);padding-top:12px}
 .filter{font-size:12px;background:transparent;border:0;padding:4px;text-align:right}
 .sidebottom{margin-top:auto}.sidebottom .nav{color:var(--muted)}
 main{overflow:auto;position:relative}section.page{padding:clamp(16px,2.4vw,36px);max-width:1450px;margin:auto}
-.desk{height:100%;display:flex;flex-direction:column;padding:0 14px 14px}
-.toolbar{min-height:58px;gap:6px;padding:10px 0}.toolbar h2{font-size:16px}
-.panes{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));min-height:0;gap:12px;flex:1}
-.pane{display:flex;flex-direction:column;border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;background:var(--sidebar);min-height:0}
-.pane.active{border-color:var(--line-accent)}
-.panehead{padding:13px 15px;background:var(--surface);border-bottom:1px solid var(--line);display:grid;gap:7px}
+
+
+
+
+
+
 .provider{font-size:13px;gap:7px;color:var(--muted)}
 .provider svg,.agentmark{width:19px;height:19px;color:var(--text)}
-.panehead h3{font-size:16px}.panehead .icon{padding:3px}
+
 .flow{padding:20px;overflow:auto;flex:1;overflow-wrap:anywhere;line-height:1.6}
 .flow .by{font-size:13px;font-weight:640;color:var(--muted);margin-bottom:6px}
 .msg{padding-bottom:18px}.msg+.msg{border-top:1px solid var(--line);padding-top:17px}
@@ -1829,13 +1830,19 @@ code{background:var(--hover);padding:2px 4px;border-radius:4px}
 .composer textarea{border:0;background:transparent;min-height:48px;display:block;padding:5px;width:100%;font-size:14px;resize:none}
 .composer .icon{border:1px solid var(--border)}.composer .line{margin:4px}
 .composer:focus-within{border-color:var(--accent)}
-.links{border-top:1px solid var(--line);padding:6px 10px;background:var(--surface)}
-.links button{padding:5px;font-size:12px}
+
+
 .tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:15px}
 .tile,.result{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:13px;align-content:start}
 .tile{text-align:left;justify-content:stretch;font-weight:400;line-height:1.5}
 .tile.wait{background:#251f18;border-color:#9c764c}.tile:hover{border-color:var(--accent)}
-.tile p{color:var(--muted);min-height:42px}
+.tile p{color:var(--muted);min-height:40px}
+.tiles .tile .tile-name{font-size:var(--text-l);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:20px;min-height:40px}
+.tiles .tile{gap:7px;min-height:0;padding:14px}
+.tiles .tile .line{flex-wrap:wrap}
+.tiles .tile:focus-visible .tile-name{display:block;overflow:visible;-webkit-line-clamp:unset}
+.panes .bar .title:focus-visible{outline-offset:-2px}
+#dialogTitle:focus{outline:none}
 .listitem{display:grid;grid-template-columns:2fr 1.1fr 1fr 1fr auto;width:100%;padding:14px 10px;border:0;border-bottom:1px solid var(--line);background:transparent;border-radius:0;align-items:center;gap:12px}
 .listitem>span:first-child{font-size:14px}
 dialog{background:var(--surface);color:var(--text);width:min(552px,96vw);max-width:none;max-height:92dvh;border:1px solid #45536b;border-radius:12px;padding:0;overflow:auto}
@@ -1853,15 +1860,15 @@ dl{margin:0;display:grid;grid-template-columns:1fr 1.4fr;gap:9px}dt{color:var(--
 .body .menuitem{border-bottom:1px solid var(--line);border-radius:0}
 #note{position:fixed;bottom:54px;left:50%;transform:translateX(-50%);background:var(--selected);border:1px solid var(--border);padding:10px 16px;border-radius:var(--radius-m);max-width:90vw}
 #note:empty{display:none}
-@media(min-width:1450px){.flow{padding:26px}.space{padding:0 22px 18px}.panes{gap:16px}}
-@media(max-width:1140px){#app{grid-template-columns:218px minmax(0,1fr)}.flow{padding:13px}.links{gap:0;flex-wrap:wrap}.links button{font-size:12px}.links svg{display:none}.panehead{padding:10px}.tabs{gap:1px}.hide-mid{display:none}}
+@media(min-width:1450px){.flow{padding:26px}}
+@media(max-width:1140px){#app{grid-template-columns:218px minmax(0,1fr)}.flow{padding:13px}.tabs{gap:1px}.hide-mid{display:none}}
 @media(max-width:980px){#app{grid-template-columns:0 1fr}aside{display:none}aside.show{position:fixed;top:44px;bottom:42px;left:0;display:flex;width:250px;z-index:3;border-right:1px solid var(--border)}}
 @media(min-width:981px){#app.folded{grid-template-columns:0 1fr}#app.folded aside{display:none}}
-@media(max-width:750px){.panes{display:flex;flex-direction:column;overflow:auto}.pane{min-height:min(700px,78dvh);flex:none}.smallhide{display:none}.toolbar{flex-wrap:wrap}.toolbar h2{font-size:var(--text-l)}.desk{padding:0 8px 6px}.pair,.trio{grid-template-columns:1fr}.listitem{grid-template-columns:1.8fr 1fr}.listitem .muted{display:none}.body{padding:14px}.head,.foot{padding:12px}header,footer{padding:0 7px;gap:4px}.switch button:nth-child(2){min-width:76px}.switch button{padding:4px}footer button{padding:5px}.actions{gap:5px}.start-mobile{display:inline-flex}dl{font-size:13px}}
+@media(max-width:750px){.smallhide{display:none}.pair,.trio{grid-template-columns:1fr}.listitem{grid-template-columns:1.8fr 1fr}.listitem .muted{display:none}.body{padding:14px}.head,.foot{padding:12px}header,footer{padding:0 7px;gap:4px}.switch button:nth-child(2){min-width:76px}.switch button{padding:4px}footer button{padding:5px}.actions{gap:5px}.start-mobile{display:inline-flex}dl{font-size:13px}}
 
 dialog.panel{inset:0 0 0 auto;margin:0;height:100dvh;max-height:100dvh;width:min(410px,100vw);border-radius:0}
-.panel .body{gap:7px}.panel .menuitem{padding:8px}.panel .menuitem small{font-weight:400}
-.panel .heading{font-weight:600;margin:8px 0}.panel .box{font:12px/1.6 var(--mono)}
+
+
 .body .segment button{white-space:normal}.panel .line{flex-wrap:wrap}
 .term .row{flex-wrap:wrap}
 :root .tile{min-height:178px}.tile h3,.result h3{overflow-wrap:anywhere}
@@ -1869,12 +1876,12 @@ dialog.panel{inset:0 0 0 auto;margin:0;height:100dvh;max-height:100dvh;width:min
 :root section.page{padding:0}.page>header .title-row{width:100%}
 .sidebottom .nav{font-weight:500}.menuitem>span{display:block}
 h3.cut{overflow:hidden;text-overflow:ellipsis}
-#app>header .icon{min-height:28px}.toolbar .quiet{color:var(--muted)}
+#app>header .icon{min-height:28px}
 dialog .body .actions{padding:0;border:0}
 .modal-dialog:not(.panel){max-height:92dvh}
 dialog .body{font-size:14px}
 @media(min-width:751px){footer .switch{position:absolute;left:50%;transform:translateX(-50%)}}
-@media(max-width:750px){.listitem .provider,.listitem>small{display:none}.pane{min-height:0;height:74dvh}.desk .panes{flex:1}.listitem>.status{justify-self:end}}
+@media(max-width:750px){.listitem .provider,.listitem>small{display:none}.listitem>.status{justify-self:end}}
 main{grid-column:2;grid-row:2}
 aside{grid-column:1;grid-row:2}
 .treeentry{padding-block:5px}.sidebottom{padding-top:6px}
@@ -1885,18 +1892,345 @@ aside>.tabs,aside>.start,aside>.sidebottom{flex:none}
 .pending .line{flex-wrap:wrap}
 .pending p{margin:0}
 .flow .msg:last-child{padding-bottom:0}
-.panehead h3{line-height:1.45}
+
 .foot{flex-shrink:0}
 dialog[open].new-session-dialog{overflow:auto}
 dialog[open].new-session-dialog .fields{flex-shrink:0}
 .dialog-heading h1{font-size:var(--text-l)}
 #app>header,#app>footer{flex-wrap:nowrap}
-@media(max-width:1140px){.links .icon svg{display:inline-block}}
-@media(max-width:750px){.desk .pane{height:calc(100dvh - 163px);min-height:465px}.desk .panes{scroll-snap-type:y proximity}.pane{scroll-snap-align:start}.page .actions{flex-wrap:wrap}}
+
+@media(max-width:750px){.page .actions{flex-wrap:wrap}}
 select[data-key]{appearance:auto}
 @media(min-height:840px){.treeentry{padding-block:4px}aside{gap:9px}}
 @media(max-width:750px){dialog .trio{grid-template-columns:repeat(3,minmax(0,1fr))}dialog .pair{grid-template-columns:1fr 1fr}}
 @media(max-width:540px){dialog .trio,dialog .pair{grid-template-columns:1fr}#app>header>.logo{display:none}.page .title-row{gap:8px}}
+
+/* Workspace. Originalregeln aus main ffd9aec9, auf den Arbeitsbereich begrenzt. */
+@scope (.panes) {
+/* src/renderer/src/components/frame/LayoutPane.vue */
+
+.field {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--base);
+}
+
+/* Das aktive Feld: ein Rahmen, dazu die hervorgehobene Kopfzeile (Plan „Kopfzeile eines Feldes“). */
+.field.active {
+  outline: 1px solid var(--line-accent);
+  outline-offset: -1px;
+}
+
+.field.detail {
+  inset: 0;
+}
+
+/* Nicht `display: none`: Das Terminal behält seine Größe und seinen Platz. */
+.field.covered {
+  visibility: hidden;
+}
+
+.field.maximized {
+  z-index: 1;
+}
+
+.field > :deep(*:not(.drop-zones)) {
+  flex: 1;
+  min-height: 0;
+}
+
+/* src/renderer/src/components/frame/SplitDivider.vue */
+
+.divider {
+  position: absolute;
+  z-index: 15;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.divider.vertical {
+  cursor: col-resize;
+}
+
+/* Eine feine Linie in der Mitte, beim Überfahren, Ziehen und mit Fokus deutlicher. */
+.divider::after {
+  content: '';
+  position: absolute;
+  background: var(--line);
+}
+
+.horizontal::after {
+  inset: 0;
+  top: 50%;
+  height: var(--divider-line, 1px);
+  transform: translateY(-50%);
+}
+
+.vertical::after {
+  inset: 0;
+  left: 50%;
+  width: var(--divider-line, 1px);
+  transform: translateX(-50%);
+}
+
+.divider:hover,
+.divider:focus-visible,
+.moving {
+  --divider-line: 2px;
+}
+
+.divider:hover::after,
+.divider:focus-visible::after,
+.moving::after {
+  background: var(--accent);
+}
+
+.divider:focus-visible {
+  outline: none;
+}
+
+.divider-shield {
+  position: fixed;
+  -webkit-app-region: no-drag;
+  inset: 0;
+  z-index: 70;
+  cursor: row-resize;
+}
+
+.divider-shield.vertical {
+  cursor: col-resize;
+}
+
+/* src/renderer/src/components/sessions/SessionHeader.vue */
+
+/* Die Vorschau im Raster nutzt für die Terminalgröße denselben Platzbedarf. */
+.bar {
+  box-sizing: border-box;
+  flex: 0 0 var(--header-height);
+  min-width: 0;
+  padding-inline: var(--reading-inline, 12px);
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: var(--sidebar);
+  container-type: inline-size;
+}
+
+.bar.active-pane {
+  background: var(--accent-bg);
+  box-shadow: inset 0 2px var(--accent);
+}
+
+.bar-content {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.identity,
+.title,
+.title bdi {
+  min-width: 0;
+}
+
+/* Die Zeile läuft nie unter die Knöpfe. */
+.identity {
+  overflow: hidden;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-l);
+  font-weight: 670;
+  line-height: 1.3;
+}
+
+.facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+.facts > * {
+  flex: none;
+}
+
+/* Wird es eng, kürzt der Worktree, damit das Ticket sichtbar bleibt. */
+.facts > .session-worktree {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ohne Statuswort beginnt die Zeile mit der nächsten Angabe, ohne „·“ davor. */
+.status-word.empty {
+  display: none;
+}
+
+.status-word.empty + .fact::before {
+  content: none;
+}
+
+/* Derselbe Punkt wie auf der Kachel (app-rahmen/21, F4). */
+.status-word::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+  vertical-align: 1px;
+}
+
+.fact::before {
+  margin-inline-end: 6px;
+  color: var(--muted);
+  content: '·';
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Wie ■ auf der Kachel: Beenden zeigt unter der Maus, dass es etwas beendet (F25). */
+.actions .stop:hover:not(:disabled) {
+  color: var(--red);
+}
+
+.actions :deep(.button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 29px;
+  padding: 3px 7px;
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+/* Wie im Clickdummy: Der Branch fällt zuerst weg. */
+@container (max-width: 520px) {
+  .facts .session-worktree :deep(.worktree-branch) {
+    display: none;
+  }
+}
+
+/*
+ * Schmale Felder: Model, Ort, Subagents und der Name des Worktrees fallen weg;
+ * Statuswort, Zustand des Worktrees und Ticket bleiben immer.
+ */
+@container (max-width: 390px) {
+  .bar-content {
+    gap: 6px;
+  }
+  .facts {
+    overflow: hidden;
+  }
+  .facts .fact:not(.session-worktree),
+  .facts .session-worktree.stateless,
+  .facts .session-worktree :deep(.worktree) {
+    display: none;
+  }
+  .facts .session-worktree :deep(.worktree-state)::before {
+    content: none;
+  }
+}
+
+/* Noch schmaler: Das Raster-Popup steht nur noch im ⋯-Menü (Vorschlag aus dem Clickdummy). */
+@container (max-width: 330px) {
+  .actions :deep(.split-session),
+  .actions :deep(.maximize-pane) {
+    display: none;
+  }
+  .title {
+    font-size: var(--text-m);
+  }
+}
+
+@container (max-width: 245px) {
+  .bar-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-content: center;
+  }
+  .identity {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .title {
+    flex: 1;
+    font-size: var(--text-m);
+  }
+  .facts {
+    margin: 0;
+  }
+  .actions {
+    max-width: 100%;
+    padding: 2px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .actions :deep(.button) {
+    flex-shrink: 0;
+    min-height: 24px;
+  }
+}
+
+/* Im Kontrastmodus von Windows fällt die Füllung weg; der Rand hält den Punkt sichtbar (U25). */
+@media (forced-colors: active) {
+  .status-word::before {
+    border: 1px solid CanvasText;
+  }
+}
+
+
+}
+/* Die Anordnung der Felder ersetzt die Positionen aus LayoutArea. */
+.desk{height:100%;padding:0;--header-height:62px}
+.desk .panes{position:relative;display:grid;grid-template-columns:var(--left,50%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%;gap:0;overflow:hidden}
+.desk .panes.single{grid-template-columns:minmax(0,1fr)}
+.panes .field{position:relative;border:0;border-radius:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--base)}
+.panes .field.active{outline:1px solid var(--line-accent);outline-offset:-1px}
+.panes .divider{margin:0;border:0}
+.panes .divider.vertical{left:var(--left,50%);width:10px;inset-block:0;transform:translateX(-50%)}
+.panes .bar{flex:0 0 var(--header-height);padding-inline:12px}
+.panes .bar .title{border:0;background:transparent;padding:0;justify-content:start;color:inherit;width:100%;line-height:1.35}
+.panes .bar .title:hover{color:var(--accent)}
+.panes .bar .title svg{width:16px;height:16px}
+.panes .bar .status-word{color:var(--s)}
+.panes .bar .actions{flex-wrap:nowrap;gap:2px}
+.panes .bar .actions button{height:30px;width:30px;padding:5px}
+.panes .bar .identity{flex:1}
+.panes .flow{scrollbar-gutter:stable}
+.panes .bar .facts .provider-name{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.panes .bar .facts .status-word,.panes .bar .facts .fact.kind{display:inline}
+@container(max-width:400px){.bar .actions .optional{display:none}.bar .facts .fact.ticket{display:none}.bar .title{font-size:var(--text-m)}}
+@container(max-width:285px){.bar .facts .provider-name{display:none}}
+@media(max-width:640px){
+ .desk .panes:not(.single){grid-template-columns:minmax(0,1fr);grid-template-rows:var(--left,50%) minmax(0,1fr)}
+  .desk .panes .divider.horizontal{width:auto;inset-inline:0;top:var(--left,50%);height:10px;transform:translateY(-50%)}
+ .panes .composer{margin:5px}.panes .composer textarea{height:36px;min-height:32px}
+ .panes .pending{padding:7px;margin:6px}
+}
 </style>
 <body><div id="app"></div><dialog id="dialog"></dialog><div role="status" id="note"></div>
 <script>
@@ -1949,7 +2283,7 @@ const S={lang:new URLSearchParams(location.search).get('lang')==='en'?'en':'de',
 const t=(de,en)=>S.lang==='en'?en:de
 const providers={claude:'Claude Code',codex:'Codex'}
 const kinds=()=>({terminal:'Terminal',chat:'Chat'})
-const words=()=>({ready:t('Frei','Ready'),wait:t('Braucht dich','Needs you'),running:t('Läuft','Running'),lost:t('Ungeklärt','Uncertain'),ended:t('Beendet','Ended'),external:t('Extern','External')})
+const words=()=>({ready:t('Frei','Ready'),wait:t('Braucht dich','Needs you'),running:t('Läuft','Running'),lost:t('Unbekannt','Unknown'),ended:t('Beendet','Ended'),external:t('Läuft · Extern','Running · External'),released:t('Freigegeben','Released')})
 function reset(dataset='small'){
  const seed=[
  ['codex','chat','wait','Anmeldung prüfen','Review sign-in','42','auth/login','Vor dem Schreiben steht eine Freigabe aus.','Waiting for permission to edit.'],
@@ -1959,16 +2293,16 @@ function reset(dataset='small'){
  ['codex','chat','ready','Changelog kürzen','Trim changelog','','main','Entwurf für Version 1.8 liegt vor.','Version 1.8 draft is ready.'],
  ['codex','terminal','lost','Konfiguration prüfen','Inspect configuration','','main','Besitz nicht bestätigt.','Ownership unconfirmed.'],
  ['claude','terminal','ended','Navigation aktualisieren','Update navigation','37','ui/nav','Alle Prüfungen bestanden.','All checks passed.']]
- let items=seed.map(([p,k,status,de,en,issue,branch,a,b],i)=>({id:i,p,k,status,de,en,issue,branch,a,b,log:[],model:'',archived:false}))
+ let items=seed.map(([p,k,status,de,en,issue,branch,a,b],i)=>({id:i,p,k,status,de,en,issue,branch,a,b,log:[],model:'',account:p==='claude'?'Nordlicht':'Personal',archived:false}))
  if(dataset==='stress')for(let i=7;i<55;i++)items.push({...items[i%5],id:i,issue:i===7?'?':i<20?'84':'',de:`${i} · Barrierefreie Navigation durch alle geöffneten Arbeitsordner und verknüpften Sessions`,en:`${i} · Accessible navigation across all open worktrees and linked sessions`,log:[]})
  if(dataset==='archive')items.forEach(x=>x.archived=true)
  if(dataset==='empty')items=[]
  const v=['A','B','C'].includes(S.v)?S.v:'A'
- Object.assign(S,{items,dataset,focus:0,opened:items.length?[0,1]:[],view:dataset==='small'?v:'B',v,tab:'work',provider:'all',filter:'all',query:'',mode:'',panel:false,nav:false,folded:false,logs:[],draft:{},settings:{def:'claude',kind:'terminal',remember:false,cache:'demand',path:'C:\\Tools\\codex.exe',active:true},account:'Personal',auth:true,installed:true,verified:true,cache:324,diagnosed:false,inputs:{},picked:{},archive:false,offline:false,entry:'',wrong:false,checked:false,localCopy:false,compareSource:1,compareTarget:0})
+ Object.assign(S,{items,dataset,ratio:50,saved:null,focus:0,opened:items.length?[0,1]:[],view:dataset==='small'?v:'B',v,tab:'work',provider:'all',filter:'all',query:'',mode:'',panel:false,nav:false,folded:false,logs:[],draft:{},settings:{def:'claude',kind:'terminal',remember:false,cache:'demand',path:'C:\\Tools\\codex.exe',active:true},account:'Personal',auth:true,installed:true,verified:true,cache:324,diagnosed:false,inputs:{},picked:{},archive:false,offline:false,entry:'',wrong:false,checked:false,localCopy:false,compareSource:1,compareTarget:0})
 }
 function item(id=S.focus){return S.items.find(x=>x.id===Number(id))}
 const title=x=>e(t(x.de,x.en)),summary=x=>e(t(x.a,x.b)),status=k=>`<span class="status ${k}">${words()[k]}</span>`
-function button(a,label,icon='',cl='',off=false){return `<button type="button" class="${cl}" data-a="${a}" ${off?'disabled':''}>${icon?I(icon):''}${label}</button>`}
+function button(a,label,icon='',cl='',off=false){return `<button type="button" class="${cl}" data-a="${a}" ${a.startsWith('kind:')?'aria-pressed="'+cl.includes('selected')+'"':a.startsWith('open:')?'title="'+title(item(a.slice(5)))+' · '+providers[item(a.slice(5)).p]+'"':''} ${off?'disabled':''}>${icon?I(icon):''}${label}</button>`}
 const ib=(a,key,label)=>`<button class="icon" data-a="${a}" aria-label="${e(label)}" title="${e(label)}">${I(key)}</button>`
 function select(key,values,value,label='',cl=''){
  return `<select class="${cl}" data-key="${key}" aria-label="${e(label||key)}">${Object.entries(values).map(([v,n])=>`<option value="${e(v)}" ${value===v?'selected':''}>${e(n)}</option>`).join('')}</select>`
@@ -1977,11 +2311,14 @@ const field=(label,key,obj,v)=>`<label>${label}${select(key,obj,v,label)}</label
 const check=(label,key,yes)=>`<label class="check"><input type="checkbox" data-key="${key}" ${yes?'checked':''}>${label}</label>`
 const input=(label,key,value,area=false)=>`<label>${label}${area?`<textarea data-key="${key}">${e(value)}</textarea>`:`<input data-key="${key}" value="${e(value)}">`}</label>`
 const details=(pairs)=>`<dl>${pairs.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`
+const accountOf=x=>x.p==='claude'?'Nordlicht':x.k==='terminal'?'Personal':S.account
+const rights=()=>({read:t('Nur lesen','Read only'),ask:t('Nachfragen','Ask first'),work:t('Arbeitsordner','Workspace'),plan:t('Planen','Plan')})
+const optionsFor=d=>d.p==='claude'?d.claude:d.k==='chat'?d.native:d.codex
 const mark=x=>`<span class="provider">${I(x.p)}${providers[x.p]} · ${kinds()[x.k]}</span>`
 function available(){return S.installed&&S.settings.active}
 function names(){return available()?providers:{claude:'Claude Code'}}
 function filtered(){
- return S.items.filter(x=>x.archived===S.archive&&(S.provider==='all'||x.p===S.provider)&&(S.filter==='all'||x.status===S.filter)&&[title(x),x.issue,x.branch,providers[x.p]].join(' ').toLowerCase().includes(S.query.toLowerCase()))
+ return S.items.filter(x=>x.archived===S.archive&&(S.provider==='all'||x.p===S.provider)&&(S.filter==='all'||x.status===S.filter)&&(/^#\d+$/.test(S.query.trim())?x.issue===S.query.trim().slice(1):[t(x.de,x.en),x.issue,x.branch,providers[x.p]].join(' ').toLowerCase().includes(S.query.trim().toLowerCase())))
 }
 function log(message){S.logs.unshift(message)}
 function say(msg){clearTimeout(S.timer);$('#note').textContent=msg;S.timer=setTimeout(()=>$('#note').textContent='',2500)}
@@ -2001,7 +2338,11 @@ function sidebar(){
 function diff(){return `<div class="diff"><small>src/auth.ts &nbsp; · &nbsp; 48–50</small><pre>  const token = readToken()</pre><pre class="del">− if (!token) return login()</pre><pre class="add">+ if (!token || token.expired) {
 +   return refreshOnce()
 + }</pre></div>`}
-function readOnly(x){return ['lost','external','ended'].includes(x.status)||x.observer||x.archived||x.p==='codex'&&(!S.installed||x.k==='chat'&&(!S.auth||S.wrong||!S.verified))}
+function readOnly(x){return ['lost','external','ended','released'].includes(x.status)||x.observer||x.archived||x.p==='codex'&&(!S.installed||x.k==='chat'&&(!S.auth||S.wrong||!S.verified))}
+function activity(x,event){
+ const events={deny:['Änderung abgelehnt.','Edit declined.'],stop:['Auftrag unterbrochen.','Task interrupted.'],allow:['Änderung erlaubt.','Edit allowed.'],send:['Auftrag läuft.','Task running.']}
+ ;[x.a,x.b]=events[event]
+}
 function content(x){
  let body=''
  if(x.id===0)body=`<div class="msg"><div class="by">${t('Du','You')} · 10:24</div>${t('Prüfe den Login nach längerer Inaktivität. Was passiert, wenn das Token abläuft?','Review sign-in after a long break. What happens when the token expires?')}</div>
@@ -2018,70 +2359,127 @@ function content(x){
   ✓ preserves a valid session</pre>
  <p>Test Files &nbsp; 1 passed (1)<br>Tests &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 8 passed (8)<br>Duration &nbsp;&nbsp; 421 ms</p>
  <p>● ${t('Alle acht Tests bestehen. Die Anmeldung bleibt bei einem gültigen Token unverändert.','All eight tests pass. A valid token keeps the existing session.')}</p>`
- else body=`<div class="msg"><div class="by">${t('Du','You')}</div>${e(x.prompt)||title(x)}</div><p>${summary(x)}</p>`
+ else body=`<div class="msg"><div class="by">${t('Du','You')}</div><div class="outgoing">${x.handoff||e(x.prompt)||title(x)}</div></div><p>${summary(x)}</p>`
 
  return body+x.log.map(m=>`<div class="msg"><div class="by">${m.who}</div>${e(m.text)}</div>`).join('')
 }
 function pane(x){
  const ro=readOnly(x)
- return `<article class="pane ${S.focus===x.id?'active':''}"><div class="panehead"><div class="line"><h3 class="cut">${title(x)}</h3>${ib('info:'+x.id,'info',t('Session-Informationen','Session information'))}</div><div class="line wrap">${mark(x)}${status(x.status)}</div></div>
+const active=S.focus===x.id
+ return `<article data-pane="${x.id}" aria-label="${title(x)}" class="field pane ${active?'active':''}"><div class="bar ${active?'active-pane':''}"><div class="bar-content">
+ <div class="identity"><button class="title" data-a="info:${x.id}" aria-label="${t('Session-Informationen','Session information')} · ${title(x)}" title="${title(x)}">${I(x.p)}<bdi class="cut">${title(x)}</bdi></button>
+ <div class="facts"><span class="status-word ${x.status}">${words()[x.status]}</span><span class="fact provider-name">${providers[x.p]}</span><span class="fact kind">${kinds()[x.k]}</span>${x.issue?`<span class="fact ticket">#${e(x.issue)}</span>`:''}</div></div>
+ <div class="actions">${ib('hand:'+x.id,'hand',t('Übergeben','Hand off')).replace('class="icon"','class="icon optional"')}${x.p==='codex'?ib('switch:'+x.id,x.k==='chat'?'terminal':'chat',t('Wechseln zu ','Switch to ')+(x.k==='chat'?'Terminal':'Chat')).replace('class="icon"','class="icon optional"'):''}${ib('more:'+x.id,'more',t('Weitere Aktionen','More actions'))}${S.opened.length>1?ib('closepane:'+x.id,'close',t('Feld schließen','Close pane')):''}</div>
+ </div></div>
  <div class="flow ${x.k==='terminal'?'term':''}" data-flow="${x.id}">${content(x)}${x.queued?`<div class="box"><b>Inbox · ${t('Vorgemerkt','Queued')}</b><pre>${e(x.queued)}</pre></div>`:''}</div>
- ${x.status==='wait'&&!ro?`<div class="callout pending"><h3>${t('src/auth.ts ändern?','Edit src/auth.ts?')}</h3><div class="row wrap" style="margin-top:8px">${button('allow:'+x.id,t('Einmal erlauben','Allow once'),'check','',readOnly(x))}${button('deny:'+x.id,t('Ablehnen','Decline'),'','',readOnly(x))}</div></div>`:ro?`<div class="box line">${t('Nur lesen','Read only')}${button('check:'+x.id,t('Zugriff prüfen','Check access'))}</div>`:`<div class="composer"><textarea rows="2" data-key="msg.${x.id}" aria-label="${e(t('Nachricht','Message'))}" placeholder="${x.k==='chat'?t('Nachricht an Codex','Message Codex'):'❯ '+t('Eingabe','Input')}">${e(S.inputs[x.id])}</textarea>
+ ${x.status==='wait'&&!ro?`<div class="callout pending"><h3>${t('src/auth.ts ändern?','Edit src/auth.ts?')}</h3><div class="row wrap" style="margin-top:8px">${button('allow:'+x.id,t('Einmal erlauben','Allow once'),'check','',readOnly(x))}${button('deny:'+x.id,t('Ablehnen','Decline'),'','',readOnly(x))}</div></div>`:ro?`<div class="box line">${t('Nur lesen','Read only')}${button('check:'+x.id,x.status==='released'?t('Übernehmen','Take over'):t('Zugriff prüfen','Check access'))}</div>`:`<div class="composer"><textarea rows="2" data-key="msg.${x.id}" aria-label="${e(t('Nachricht','Message'))}" placeholder="${x.k==='chat'?t('Nachricht an Codex','Message Codex'):'❯ '+t('Eingabe','Input')}">${e(S.inputs[x.id])}</textarea>
  <div class="line"><small class="muted cut">${x.model||(x.p==='codex'?'Codex':'Sonnet')} · ${e(x.branch)}</small>${x.status==='running'?ib('stop:'+x.id,'stop',t('Unterbrechen','Interrupt')):button('send:'+x.id,I('send')+`<span>${t('Senden','Send')}</span>`,'','',x.status==='wait')}</div></div>`}
- <div class="links row">${button('hand:'+x.id,t('Übergeben','Hand off'),'hand','quiet')}${x.p==='codex'?button('switch:'+x.id,x.k==='chat'?'Terminal':'Chat',x.k==='chat'?'terminal':'chat','quiet'):''}${ib('more:'+x.id,'more',t('Weitere Aktionen','More actions'))}${S.opened.length>1?ib('closepane:'+x.id,'close',t('Feld schließen','Close pane')):''}</div></article>`
+ </article>`
 }
 
 
 
 function main(){
  let list=filtered(),v=S.view
- if(v==='A'&&S.opened.some(i=>item(i)))return `<div class="desk"><div class="row toolbar"><h2>Workspace</h2><span class="sep"></span><small class="muted cut">${S.opened.map(i=>item(i)?.issue).filter(Boolean).map(n=>'#'+n).filter((n,i,a)=>a.indexOf(n)===i).join(' · ')}</small><div class="push"></div>${button('compare',t('Vergleichen','Compare'),'split','quiet',S.opened.length<2)}${button('search',t('Öffnen','Open'),'plus','quiet')}</div><div class="panes" style="--n:${S.opened.length}">${S.opened.map(i=>pane(item(i))).join('')}</div></div>`
+
+ if(v==='A'&&S.opened.some(i=>item(i)))return `<div class="desk"><div class="panes ${S.opened.length===1?'single':''}" style="--left:${S.ratio}%">${S.opened.map(i=>pane(item(i))).join('')}${S.opened.length===2?`<div class="divider" role="separator" aria-label="${t('Felder teilen','Resize panes')}" aria-valuenow="${S.ratio}" tabindex="0"></div>`:''}</div></div>`
+
+
  let content='',name=S.archive?t('Archiv','Archive'):'Sessions'
  if(v==='board'){
  name='Board'
  content=`<div class="tiles">${['42','58','61'].map((n,i)=>`<article class="result"><small>#${n} · ${i?t('In Arbeit','In progress'):t('Prüfung','Review')}</small><h3>${[t('Anmeldung erneuern','Refresh sign-in'),t('CSV importieren','CSV import'),t('Suche optimieren','Optimize search')][i]}</h3>${S.items.filter(x=>x.issue===n).map(x=>button('open:'+x.id,title(x),x.p)).join('')}${button('new:'+n,newText(),'plus','quiet')}</article>`).join('')}</div>`
  }else content=`<div class="row wrap">${select('provider',{all:t('Alle Anbieter','All providers'),...providers},S.provider,t('Anbieter','Provider'))}${select('filter',{all:t('Jeder Status','All statuses'),...words()},S.filter,'Status')}${button('search',t('Suchen','Search'),'search','quiet')}<span class="push muted">${list.length}</span></div>
- <div class="${v==='C'?'':'tiles'}">${list.map(x=>v==='C'?button('open:'+x.id,`<span class="cut">${title(x)}</span>${mark(x)}<span class="muted cut">${e(x.branch)}</span>${status(x.status)}<small>${x.issue?'#'+x.issue:'–'}</small>`,'','listitem'):button('open:'+x.id,`<span class="line">${mark(x)}${status(x.status)}</span><h3 class="cut">${title(x)}</h3><p>${summary(x)}</p><span class="line muted"><small>${I('branch')} ${e(x.branch)}</small><small>${x.issue?'#'+x.issue:t('Ohne Ticket','No ticket')}</small></span>`,'','tile openable '+x.status)).join('')||`<p>${t('Keine Sessions','No sessions')}</p>`}</div>`
+ ${S.query||S.provider!=='all'||S.filter!=='all'?`<div class="row wrap">${S.query?button('unquery',e(S.query),'close'):''}${button('resetfilter',t('Alle Filter löschen','Clear all filters'),'','quiet')}</div>`:''}
+ <div class="${v==='C'?'':'tiles'}">${list.map(x=>v==='C'?button('open:'+x.id,`<span class="cut">${title(x)}</span>${mark(x)}<span class="muted cut">${e(x.branch)}</span>${status(x.status)}<small>${x.issue?'#'+x.issue:'–'}</small>`,'','listitem'):button('open:'+x.id,`<span class="line">${mark(x)}${status(x.status)}</span><strong class="cut tile-name">${title(x)}</strong><p>${summary(x)}</p><span class="line muted"><small>${I('branch')} ${e(x.branch)}</small><small>${x.issue?'#'+x.issue:t('Ohne Ticket','No ticket')}</small></span>`,'','tile openable '+x.status)).join('')||`<p>${S.query||S.provider!=='all'||S.filter!=='all'?t('Keine Treffer','No matches'):t('Keine Sessions','No sessions')}</p>`}</div>`
  return `<section class="page"><header><div class="title-row"><h1 class="page-title">${name}</h1>${button('new',newText(),'plus')}</div></header><div class="body stack">${content}</div></section>`
 }
 function draw(){
  document.documentElement.lang=S.lang
  app.className=S.folded?'folded':''
- app.innerHTML=`<header>${ib('nav','menu',t('Seitenleiste','Sidebar'))}<span class="logo">${I('logo')}</span><b>Minimap</b><span class="sep"></span><span class="row project">${I('folder')} Nordlicht</span><span class="muted smallhide">/</span><span class="muted smallhide">${S.archive?t('Archiv','Archive'):variants()[S.view]||'Board'}</span><div class="push"></div>${ib('search','search',t('Session suchen','Find session'))}${ib('settings','settings',t('Anbieter verwalten','Manage providers'))}${ib('new','plus',newText())}</header>
- ${sidebar()}<main>${main()}</main><footer><span class="row smallhide">${I('branch')} ${e(item()?.branch||'main')}<span class="sep"></span>${t('Lokal','Local')}</span>
+ app.innerHTML=`<header>${ib('nav','menu',t('Seitenleiste','Sidebar'))}<span class="logo">${I('logo')}</span><b>Minimap</b><span class="sep"></span><span class="row project">${I('folder')} Nordlicht</span><span class="muted smallhide">/</span><span class="muted smallhide">${S.archive?t('Archiv','Archive'):variants()[S.view]||'Board'}</span><div class="push"></div>${S.view==='A'&&S.opened.length===2?button('compare',t('Vergleichen','Compare'),'split','quiet'):''}${ib('search','search',t('Session suchen','Find session'))}${ib('settings','settings',t('Anbieter verwalten','Manage providers'))}${ib('new','plus',newText())}</header>
+ ${sidebar()}<main>${main()}</main><footer><span class="row smallhide">${I('branch')} <span id="active-branch">${e(item()?.branch||'main')}</span><span class="sep"></span>${t('Lokal','Local')}</span>
  <div class="switch">${ib('prev','prev',t('Zurück','Back'))}${button('variants',`${S.v} · ${variants()[S.v]}`,'','quiet')}${ib('next','next',t('Weiter','Next'))}</div><div class="row push">${button('lang',S.lang==='de'?'EN':'DE','','quiet')}${button('panel',t('Prototyp','Prototype'),'settings')}</div></footer>`
+ divider()
 }
+
+function activePane(ev){
+ const pane=ev.target.closest('[data-pane]')
+ if(!pane)return
+ S.focus=Number(pane.dataset.pane)
+ for(const el of app.querySelectorAll('[data-pane]')){
+ const on=el===pane
+ el.classList.toggle('active',on)
+ el.querySelector('.bar').classList.toggle('active-pane',on)
+ }
+ for(const el of app.querySelectorAll('.treeentry'))el.classList.toggle('selected',el.dataset.a==='open:'+S.focus)
+ const branch=$('#active-branch')
+ if(branch)branch.textContent=item().branch
+}
+app.addEventListener('focusin',activePane)
+app.addEventListener('pointerdown',activePane)
+function divider(){
+ const bar=app.querySelector('.panes .divider')
+ if(!bar)return
+ const horizontal=innerWidth<=640
+ bar.className='divider '+(horizontal?'horizontal':'vertical')
+ bar.setAttribute('aria-orientation',horizontal?'horizontal':'vertical')
+ const size=bar.parentElement.getBoundingClientRect()
+ const min=Math.min(49,Math.ceil(100*(horizontal?290:265)/(horizontal?size.height:size.width)))
+ function resize(n){
+ S.ratio=Math.max(min,Math.min(100-min,Math.round(n)))
+ bar.parentElement.style.setProperty('--left',S.ratio+'%')
+ bar.setAttribute('aria-valuenow',S.ratio)
+ }
+ bar.setAttribute('aria-valuemin',min)
+ bar.setAttribute('aria-valuemax',100-min)
+ resize(S.ratio)
+ bar.onpointerdown=ev=>{bar.setPointerCapture(ev.pointerId);bar.classList.add('moving')}
+ bar.onlostpointercapture=()=>bar.classList.remove('moving')
+ bar.onpointermove=ev=>{
+ if(bar.hasPointerCapture(ev.pointerId))resize(100*(horizontal?(ev.clientY-size.y)/size.height:(ev.clientX-size.x)/size.width))
+ }
+ bar.ondblclick=()=>resize(50)
+ bar.onkeydown=ev=>{
+ const keys=horizontal?['ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']
+ if(!keys.includes(ev.key))return
+ ev.stopPropagation();ev.preventDefault();resize(S.ratio+(keys.indexOf(ev.key)?5:-5))
+ }
+}
+window.addEventListener('resize',divider)
+
+
 function show(mode){S.mode=mode;renderModal();if(mode==='new')modal.querySelector('input')?.focus()}
 function dismiss(){
  S.mode=''
  modal.close()
  modal.innerHTML=''
- if(S.entry)app.querySelector(`[data-a="${CSS.escape(S.entry)}"]`)?.focus()
+ if(S.entry)app.querySelector(`[data-a="${CSS.escape(S.entry)}"]`)?.focus({preventScroll:true})
 }
 const cancel=()=>button('cancel',t('Abbrechen','Cancel'),'','quiet')
 const primary=(a,label,off=false)=>button(a,label,'','button primary',off)
 function layout(name,body,foot='',cl=''){
  modal.className='modal-dialog '+cl
  modal.setAttribute('aria-labelledby','dialogTitle')
- modal.innerHTML=`<div class="head dialog-heading"><h1 id="dialogTitle">${name}</h1>${ib('cancel','close',t('Schließen','Close'))}</div><div class="body ${S.mode==='new'?'fields':''}">${body}</div>${foot?`<div class="foot dialog-actions">${foot}</div>`:''}`
+ modal.innerHTML=`<div class="head dialog-heading"><h1 id="dialogTitle" tabindex="-1">${name}</h1>${ib('cancel','close',t('Schließen','Close'))}</div><div class="body ${S.mode==='new'?'fields':''}">${body}</div>${foot?`<div class="foot dialog-actions">${foot}</div>`:''}`
  if(!modal.open)modal.showModal()
- if(S.mode==='new')modal.querySelector('input')?.focus()
+ if(S.mode==='new')modal.querySelector('input')?.focus();else $('#dialogTitle').focus({preventScroll:true})
  modal.scrollTop=0
 }
 function menu(a,icon,name,sub=''){return button(a,`<span class="grow"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span>${I('next')}`,icon,'quiet menuitem')}
 function draft(issue=''){
  const p=S.settings.def
- S.draft={p,k:p==='claude'?'terminal':S.settings.kind,name:'',first:'',issue,branch:'main',claude:{model:'',effort:'',rights:'ask'},codex:{model:'',effort:'',rights:'read'},advanced:false}
+ S.draft={p,k:p==='claude'?'terminal':S.settings.kind,name:'',first:'',issue,branch:'main',claude:{model:'',effort:'',rights:'ask'},codex:{model:'',effort:'',rights:'read'},native:{model:'',effort:'',rights:'read'},advanced:false}
 }
 function startDialog(){
- const d=S.draft,p=d.p,c=d[p],cod=p==='codex',chat=d.k==='chat'
+ const d=S.draft,p=d.p,c=optionsFor(d),cod=p==='codex',chat=d.k==='chat'
  const denied=!cod?S.offline:(!available()||chat&&(!S.auth||!S.verified||S.wrong))
  const def=t('Standard','Default')
  layout(newText(),`${input('Name','draft.name',d.name)}
  <div class="pair">${field(t('Anbieter','Provider'),'draft.p',providers,p)}
  <div><label>${t('Oberfläche','Interface')}</label><div class="segment" style="margin-top:6px">${Object.entries(kinds()).map(([k,v])=>button('kind:'+k,v,k,'quiet '+(k===d.k?'selected':''),!cod&&k==='chat')).join('')}</div></div></div>
  ${d.changed?`<small>${t('Claude Code · Nur Terminal verfügbar','Claude Code · Terminal only')}</small>`:''}
- ${denied?`<div class="warning line wrap">${!cod?t('Claude Code nicht verfügbar','Claude Code unavailable'):!available()?t('Codex nicht verfügbar','Codex unavailable'):!S.verified?t('Chat-Version ungeprüft','Chat version unverified'):S.wrong?t('Anderes Konto','Different account'):t('Chat abgemeldet','Chat signed out')}${button('resolve',(!cod||!available())?t('Einrichten','Set up'):!S.verified?t('Version prüfen','Check version'):t('Anmelden','Sign in'))}</div>`:`<div class="provider">${I(p)} ${providers[p]} · ${cod?S.account:'Nordlicht'} · ${e(d.branch)}</div>`}
+ ${denied?`<div class="warning line wrap">${!cod?t('Claude Code nicht verfügbar','Claude Code unavailable'):!available()?t('Codex nicht verfügbar','Codex unavailable'):!S.verified?t('Chat-Version ungeprüft','Chat version unverified'):S.wrong?t('Anderes Konto','Different account'):t('Chat abgemeldet','Chat signed out')}${button('resolve',(!cod||!available())?t('Einrichten','Set up'):!S.verified?t('Version prüfen','Check version'):t('Anmelden','Sign in'))}</div>`:`<div class="provider">${I(p)} ${providers[p]} · ${accountOf(d)} · ${e(d.branch)}</div>`}
  <div class="trio">${field(t('Modell','Model'),'opt.model',cod?{'':def,'GPT-5.4':'GPT-5.4','GPT-5.3-Codex':'GPT-5.3-Codex'}:{'':def,Sonnet:'Sonnet',Opus:'Opus'},c.model)}
  ${field(t('Aufwand','Effort'),'opt.effort',{'':def,medium:t('Mittel','Medium'),high:t('Hoch','High')},c.effort)}
  ${field(t('Rechte','Permissions'),'opt.rights',{read:t('Nur lesen','Read only'),ask:t('Nachfragen','Ask first'),...(cod?{work:t('Arbeitsordner','Workspace')}:{plan:t('Planen','Plan')})},c.rights)}</div>
@@ -2128,13 +2526,14 @@ function renderModal(){
  if(['backup','import','wipe'].includes(m))return layout(m==='wipe'?t('Cache leeren?','Clear cache?'):m==='import'?t('Importieren','Import'):t('Sicherungen','Backups'),m==='wipe'?details([[t('Entfernen','Remove'),S.cache+' MB'],[t('Native Gespräche','Native conversations'),t('Bleiben erhalten','Preserved')],[t('Beim Anbieter','At provider'),t('Unverändert','Unchanged')]]):m==='import'?`<div class="box">login.minimap · 2 ${t('Nachrichten','messages')} · ${t('Nur lesen','Read only')}</div>`:`<div class="box">Nordlicht · 12.12.2026 · 36 MB</div>`,button('storage',t('Zurück','Back'))+(m==='backup'?'':primary(m==='wipe'?'wipeNow':'importNow',m==='wipe'?t('Cache leeren','Clear cache'):t('Importieren','Import'))))
  if(m==='file')return layout(e(S.file),S.file==='src/auth.ts'?diff():`<pre>${S.file==='README.md'?'# Nordlicht\n\nnpm test':'it("refreshes an expired token", …)'}</pre>`,button('cancel',t('Schließen','Close')))
  if(!x)return
- if(m==='more')return layout(title(x),menu('info:'+x.id,'info',t('Session-Informationen','Session information'))+menu('observe:'+x.id,'split',t('Im zweiten Fenster ansehen','Observe in second window'))+menu('hand:'+x.id,'hand',t('Übergeben','Hand off'))+menu('archiveone:'+x.id,'archive',x.archived?t('Wiederherstellen','Restore'):t('Lokal archivieren','Archive locally')))
- if(m==='info'||m==='access')return layout(title(x),`${details([['Session','MM–'+(204+x.id)],[t('Anbieter','Provider'),mark(x)],[t('Konto','Account'),x.p==='claude'?'Nordlicht':'Personal'],['Status',status(x.status)],[t('Zugriff','Access'),readOnly(x)?t('Nur lesen','Read only'):t('Eigenes Fenster','This window')],['Worktree',e(x.branch)],['Ticket',x.issue?'#'+e(x.issue):'–'],[t('Modell','Model'),e(x.model||t('Standard','Default'))],[t('Rechte','Permissions'),e(x.rights||t('Nachfragen','Ask first'))]])}
- ${m==='access'?`<div class="warning">${x.observer?t('Besitzer · Fenster 1','Owner · Window 1'):S.wrong?t('Konto stimmt nicht überein','Account mismatch'):t('Exklusiver Zugriff nicht bestätigt','Exclusive access unconfirmed')}</div>`:''}`,button('cancel',t('Schließen','Close'))+(x.observer?primary('owner',t('Fenster 1 öffnen','Focus window 1')):x.p==='codex'?button('codex',t('Anbieter','Provider')):''))
+ if(m==='more')return layout(title(x),menu('info:'+x.id,'info',t('Session-Informationen','Session information'))+(x.p==='codex'?menu('switch:'+x.id,x.k==='chat'?'terminal':'chat',t('Oberfläche wechseln','Switch interface')):'')+menu('observe:'+x.id,'split',t('Im zweiten Fenster ansehen','Observe in second window'))+menu('hand:'+x.id,'hand',t('Übergeben','Hand off'))+menu('archiveone:'+x.id,'archive',x.archived?t('Wiederherstellen','Restore'):t('Lokal archivieren','Archive locally')))
+ if(m==='info'||m==='access')return layout(title(x),`${details([['Session','MM–'+(204+x.id)],[t('Anbieter','Provider'),mark(x)],[t('Konto','Account'),x.account||accountOf(x)],['Status',status(x.status)],[t('Zugriff','Access'),readOnly(x)?t('Nur lesen','Read only'):t('Eigenes Fenster','This window')],['Worktree',e(x.branch)],['Ticket',x.issue?'#'+e(x.issue):'–'],[t('Modell','Model'),e(x.model||t('Standard','Default'))],[t('Rechte','Permissions'),rights()[x.rights]||rights().ask]])}
+ ${m==='access'?`<div class="warning">${x.status==='external'?t('Extern · Nur lesen','External · Read only'):x.observer?t('Besitzer · Fenster 1','Owner · Window 1'):S.wrong?t('Konto stimmt nicht überein','Account mismatch'):x.checked?t('Erneut geprüft · Kein Freigabenachweis','Checked again · No release confirmed'):t('Exklusiver Zugriff nicht bestätigt','Exclusive access unconfirmed')}</div>`:''}`,button('cancel',t('Schließen','Close'))+(x.observer?primary('owner',t('Fenster 1 öffnen','Focus window 1')):x.status==='lost'?button('recheck',t('Erneut prüfen','Check again')):x.p==='codex'?button('codex',t('Anbieter','Provider')):''))
  if(m==='switch'){
  const blocked=readOnly(x)||!S.auth||!S.verified||S.wrong
  return layout(t('Oberfläche wechseln','Switch interface'),details([['Session','MM–'+(204+x.id)],['Codex',x.k==='chat'?'Chat → Terminal':'Terminal → Chat'],['Status',status(x.status)]])+`<div class="${blocked?'warning':'box'}">${blocked?t('Übernahme gesperrt','Takeover unavailable'):x.status==='wait'?t('Offene Freigabe · src/auth.ts','Pending approval · src/auth.ts'):x.status==='running'?t('Auftrag läuft','Task in progress'):t('Identität bestätigt · Personal','Identity confirmed · Personal')}</div>`,cancel()+(blocked?button('check:'+x.id,t('Zugriff prüfen','Check access')):x.status==='wait'?button('rejectSwitch',t('Änderung ablehnen','Decline edit')):x.status==='running'?button('interruptSwitch',t('Unterbrechen','Interrupt')):primary('release',t('Steuerung freigeben','Release control'))))
  }
+ if(m==='release'&&(!available()||S.wrong||!S.auth||!S.verified))return layout(t('Übernahme gesperrt','Takeover unavailable'),conn(),cancel()+button('codex','Codex'))
  if(m==='release')return layout(t('Steuerung freigegeben','Control released'),details([['Session','MM–'+(204+x.id)],['Codex',x.k==='chat'?'Terminal':'Chat']]),button('uncertain',t('Verbindung verloren','Connection lost'))+primary('take',t('Übernehmen','Take over')))
 }
 function matches(){return filtered().map(x=>menu('open:'+x.id,x.p,title(x),providers[x.p]+' · '+words()[x.status])).join('')||t('Keine Treffer','No matches')}
@@ -2156,16 +2555,16 @@ function handoff(){
  ${h.ticket?`<p>Ticket #${e(x.issue)} · ${title(x)}</p>`:''}${h.files?'<code>src/auth.ts · tests/auth.test.ts</code>':''}${h.diff?diff():''}
  ${h.messages?`<pre>${summary(x)}\nDEMO_KEY=${h.redacted?'••••••':'FAKE-1234'}</pre>`:''}</div>`
  const blocked=h.dest==='claude'?S.offline:(!available()||!S.auth||!S.verified||S.wrong)
- layout(preview?t('Vorschau','Preview'):t('Übergeben an …','Hand off to…'),`<div class="row wrap">${I(x.p)}<b class="cut">${title(x)}</b>${I('forward')}${I(h.dest)}${providers[h.dest]} · ${h.dest==='codex'?'Personal':'Nordlicht'}</div>
- ${preview?output:choices}${attached?`<div class="warning line">${t('Möglicher Schlüssel','Possible secret')} · DEMO_KEY ${button('redact',t('Schwärzen','Redact'))}</div>`:''}${blocked?`<div class="warning">${t('Ziel nicht verfügbar','Destination unavailable')}</div>`:''}`,
- preview?button('editHand',t('Bearbeiten','Edit'))+primary('deliver',t('Übergeben','Hand off'),attached||blocked||!h.text.trim()):cancel()+primary('preview',t('Vorschau','Preview')))
+ layout(preview?t('Vorschau','Preview'):t('Übergeben an …','Hand off to…'),`<div class="row wrap">${I(x.p)}<b class="cut">${title(x)}</b><b>MM–${x.id+204}</b></div><div class="row wrap">${I(h.dest)}<b>${t('Neue Session','New session')}</b> · ${providers[h.dest]} · ${h.dest==='codex'?'Chat · Personal':'Terminal · Nordlicht'} · ${rights().read}</div>
+ ${preview?output:choices}${attached?`<div class="warning line">${t('Möglicher Schlüssel','Possible secret')} · DEMO_KEY ${button('redact',t('Schwärzen','Redact'))}</div>`:''}${blocked?`<div class="warning line wrap">${h.dest==='claude'||!available()?t('Anbieter nicht verfügbar','Provider unavailable'):conn()}${button('handFix',h.dest==='claude'||!available()?t('Einrichten','Set up'):!S.verified?t('Version prüfen','Check version'):t('Mit Personal anmelden','Sign in as Personal'))}</div>`:''}`,
+ preview?button('editHand',t('Bearbeiten','Edit'))+primary('deliver',t('Als neue Session übergeben','Hand off to new session'),attached||blocked||!h.text.trim()):cancel()+primary('preview',t('Vorschau','Preview')))
 }
 function compare(){
  const ret=S.mode==='return',a=item(S.compareSource),b=item(S.compareTarget)
  const f=S.findings
- layout(ret?t('Befunde zurückgeben','Return findings'):t('Ergebnisse vergleichen','Compare results'),ret?`<b>${providers[b.p]} → ${providers[a.p]} · ${title(a)}</b>${input(t('Nachricht','Message'),'backtext',S.backtext,true)}`:
+ layout(ret?t('Befunde zurückgeben','Return findings'):t('Ergebnisse vergleichen','Compare results'),ret?`<div class="stack"><b>${providers[b.p]} · ${title(b)} · MM–${b.id+204}</b><b>→ ${providers[a.p]} · ${title(a)} · MM–${a.id+204}</b></div>${input(t('Nachricht','Message'),'backtext',S.backtext,true)}`:
  `<div class="pair">${[a,b].map(x=>`<div class="result">${mark(x)}<h3>${title(x)}</h3><p>${summary(x)}</p><small>${x.p==='claude'?'tests/auth.test.ts · 8/8':'src/auth.ts · +3 −1'}</small></div>`).join('')}</div>
- <div><h3>${t('Befunde','Findings')} · ${providers[b.p]}</h3>${check(f[0],'picked.a',S.picked.a)}${check(f[1],'picked.b',S.picked.b)}</div>`,
+ <div class="line wrap"><b>${t('Rückgabe an','Return to')} ${providers[a.p]} · ${title(a)} · MM–${a.id+204}</b>${S.linked?'':button('reverse',t('Richtung wechseln','Reverse'),'reply')}</div><div><h3>${t('Befunde','Findings')} · ${providers[b.p]}</h3>${check(f[0],'picked.a',S.picked.a)}${check(f[1],'picked.b',S.picked.b)}</div>`,
  ret?button('compareback',t('Zurück','Back'))+primary('returnNow',t('An Inbox übergeben','Send to Inbox')):cancel()+primary('return',t('Zurückgeben','Return findings'),!S.picked.a&&!S.picked.b),'wide')
 }
 function panel(){
@@ -2179,13 +2578,18 @@ function panel(){
 function open(id,mode='single'){
  const x=item(id);if(!x)return
  S.focus=x.id;S.view=S.v='A';S.nav=false
- if(mode==='single')S.opened=[x.id]
+ if(mode==='single'&&x.observer){S.saved=[...S.opened];S.opened=[x.id]}
+ if(mode==='single'&&!S.opened.includes(x.id)){
+ if(S.opened.length===2)S.saved=[...S.opened]
+ S.opened=[x.id]
+ }
+ if(mode==='add')S.saved=null
  if(mode==='add')S.opened=[...S.opened.filter(i=>i!==x.id).slice(0,1),x.id]
  S.archive=x.archived
 }
 function create(d,from){
  const id=Math.max(6,...S.items.map(x=>x.id))+1,name=d.name||`${providers[d.p]} · ${id+1}`
- const x={id,p:d.p,k:d.k,de:name,en:name,a:'Auftrag eingegangen.',b:'Task received.',issue:d.issue,branch:d.branch,prompt:d.first,status:d.first?'running':'ready',model:d[d.p]?.model,rights:d[d.p]?.rights,log:[],archived:false,from}
+ const x={id,p:d.p,k:d.k,de:name,en:name,a:'Auftrag eingegangen.',b:'Task received.',issue:d.issue,branch:d.branch,prompt:d.first,handoff:d.handoff,status:d.first?'running':'ready',model:optionsFor(d)?.model,account:accountOf(d),rights:optionsFor(d)?.rights||d.rights,log:[],archived:false,from}
  S.items.unshift(x);S.query='';S.provider=S.filter='all'
  if(S.settings.remember){S.settings.def=x.p;S.settings.kind=x.k}
  open(id,from===undefined?'single':'add')
@@ -2194,7 +2598,9 @@ function create(d,from){
 }
 function compareStart(){
  const two=S.opened.length===2?S.opened:[0,1]
- S.compareSource=two[1];S.compareTarget=two[0];S.picked={a:true,b:false}
+ const child=two.map(i=>item(i)).find(x=>two.includes(x.from))
+ S.compareSource=child?child.from:two[1];S.compareTarget=child?child.id:two[0]
+ S.linked=!!child;S.picked={a:true,b:false}
  S.findings=[t('Abgelaufenes Token einmal erneuern.','Refresh an expired token once.'),t('Fehlgeschlagene Erneuerung testen.','Test a failed refresh.')]
  show('compare')
 }
@@ -2240,9 +2646,9 @@ function act(action){
  if(!modal.open)S.entry=action
  if(v!==undefined&&['info','more','switch','check','hand'].includes(a))S.focus=+v
  if(modalActions.includes(a)){show(a);if(a==='panel')url();return}
- let next='',scroll,redraw=true
+ let next='',scroll
  switch(a){
- case 'cancel':if(S.mode==='release')item().status='lost';if(S.mode==='search')S.query=S.beforeQuery||'';break
+ case 'cancel':if(S.mode==='search')S.query=S.beforeQuery||'';break
  case 'lang':S.lang=S.lang==='de'?'en':'de';next=S.mode;break
  case 'reset':S.v='A';S.scene='workspace';scene('workspace');try{localStorage.removeItem('minimap-proto-providers-fold')}catch{};break
  case 'scene':S.scene=v;scene(v);next=S.mode;break
@@ -2250,12 +2656,14 @@ function act(action){
  case 'tab':S.tab=v;break
  case 'file':if(S.tab==='trees'){S.query=['main','auth/login','import/csv'][v];S.view='B';S.tab='work';S.nav=false}else{S.file=['src/auth.ts','tests/auth.test.ts','README.md'][v];next='file'}break
  case 'prev':case 'next':v='ABC'[('ABC'.indexOf(S.v)+(a==='next'?1:2))%3]
- case 'view':S.view=v;if(v!=='board')S.v=v;S.archive=false;S.filter='all';S.query='';S.nav=false;S.scene=S.dataset==='small'?'home':S.dataset;break
+ case 'view':if(v==='A'&&S.saved?.length===2){S.opened=S.saved;S.focus=S.opened[0];S.saved=null}S.view=v;if(v!=='board')S.v=v;S.archive=false;S.filter='all';S.query='';S.nav=false;S.scene=S.dataset==='small'?'home':S.dataset;break
  case 'archive':S.archive=true;S.view='B';S.provider=S.filter='all';S.query='';S.nav=false;break
  case 'open':open(v,S.entry==='search'&&S.view==='A'&&!S.opened.includes(+v)?'add':'single');break
- case 'apply':S.view='B';S.nav=false;break
+ case 'unquery':S.query='';break
+ case 'resetfilter':S.query='';S.provider=S.filter='all';break
+ case 'apply':S.view=S.v='B';S.nav=false;break
  case 'clear':S.query='';S.provider=S.filter='all';next='search';break
- case 'closepane':S.opened=S.opened.filter(i=>i!==+v);S.focus=S.opened[0];break
+ case 'closepane':S.saved=null;S.opened=S.opened.filter(i=>i!==+v);S.focus=S.opened[0];break
  case 'new':draft(v);next='new';break
  case 'quickstart':draft();S.draft.p=v==='claude'?v:'codex';S.draft.k=v==='chat'?'chat':'terminal';if((v==='claude'&&S.offline)||v==='chat'&&(!S.auth||!S.verified||S.wrong))next='new';else create(S.draft);break
  case 'newback':case 'kind':if(v)d.k=v;next='new';break
@@ -2274,29 +2682,38 @@ function act(action){
  case 'importNow':S.localCopy=true;log('sessions.sqlite · login.minimap → read-only');next='storage';break
  case 'info':case 'more':case 'switch':next=a;break
  case 'observe':x.observer=true;open(v);break
- case 'owner':item().observer=false;break
- case 'check':next='access';break
+ case 'recheck':x.checked=true;log('MM–'+(204+x.id)+' · '+t('Zugriff geprüft','Access checked'));next='access';break
+ case 'owner':item().observer=false;if(S.saved){S.opened=S.saved;S.saved=null}break
+ case 'check':next=x.status==='released'?'release':'access';break
  case 'archiveone':x.archived=!x.archived;S.archive=false;S.view='B';log(`sessions.sqlite · ${x.id} · archived=${x.archived}`);break
- case 'rejectSwitch':case 'interruptSwitch':x.status='ready';log(`MM–${204+x.id} · ${a}`);next='switch';break
- case 'release':next='release';break
- case 'take':x.k=x.k==='terminal'?'chat':'terminal';log(`MM–${204+x.id} → ${x.k}`);break
- case 'uncertain':x.status='lost';next='access';break
- case 'allow':case 'deny':case 'stop':x.status=a==='allow'?'running':'ready';x.log.push({who:providers[x.p],text:a==='allow'?t('Änderung erlaubt.','Edit allowed.'):a==='deny'?t('Änderung abgelehnt.','Edit declined.'):t('Unterbrochen.','Interrupted.')});if(a==='allow')log('src/auth.ts · +3 −1');scroll=x.id;break
- case 'send':if(!S.inputs[v]?.trim()||x.status==='wait'||readOnly(x))return;x.log.push({who:t('Du','You'),text:S.inputs[v]});S.inputs[v]='';x.status='running';scroll=x.id;log(`MM–${204+x.id} · turn/start`);break
+ case 'rejectSwitch':case 'interruptSwitch':x.status='ready';activity(x,a==='rejectSwitch'?'deny':'stop');log(`MM–${204+x.id} · ${a}`);next='switch';break
+ case 'release':x.status='released';next='release';break
+ case 'take':x.status='ready';x.k=x.k==='terminal'?'chat':'terminal';log(`MM–${204+x.id} → ${x.k}`);break
+ case 'uncertain':x.status='lost';x.a='Besitz nicht bestätigt.';x.b='Ownership unconfirmed.';next='access';break
+ case 'allow':case 'deny':case 'stop':x.status=a==='allow'?'running':'ready';activity(x,a);x.log.push({who:providers[x.p],text:a==='allow'?t('Änderung erlaubt.','Edit allowed.'):a==='deny'?t('Änderung abgelehnt.','Edit declined.'):t('Unterbrochen.','Interrupted.')});if(a==='allow')log('src/auth.ts · +3 −1');scroll=x.id;break
+ case 'send':if(!S.inputs[v]?.trim()||x.status!=='ready'||readOnly(x))return;x.log.push({who:t('Du','You'),text:S.inputs[v]});S.inputs[v]='';x.status='running';activity(x,'send');scroll=x.id;log(`MM–${204+x.id} · turn/start`);break
  case 'hand':prepHand(x);next='hand';break
+ case 'handFix':if(S.hand.dest==='claude')S.offline=false;else if(!available()){S.installed=true;S.settings.active=true}else if(!S.verified)S.verified=true;else{S.account='Personal';S.wrong=false;S.auth=true}next='hand';break
  case 'redact':S.hand.redacted=true;next=S.mode;break
  case 'editHand':next='hand';break
- case 'deliver':{let h=S.hand;open(x.id);create({p:h.dest,k:h.dest==='codex'?'chat':'terminal',name:t('Übergabe','Handoff')+' · '+t(x.de,x.en),first:modal.querySelector('.body .box').innerText,issue:h.ticket?x.issue:'',branch:h.branch==='new'?'review/login':x.branch},x.id);log(`sessions.sqlite · MM–${204+x.id} → MM–${S.focus+204}`);break}
+ case 'deliver':{let h=S.hand;open(x.id);S.opened=[x.id];create({p:h.dest,k:h.dest==='codex'?'chat':'terminal',name:t('Übergabe','Handoff')+' · '+t(x.de,x.en),first:modal.querySelector('.body .box').innerText,handoff:modal.querySelector('.body .box').innerHTML,rights:'read',issue:h.ticket?x.issue:'',branch:h.branch==='new'?'review/login':x.branch},x.id);log(`sessions.sqlite · MM–${204+x.id} → MM–${S.focus+204}`);break}
  case 'compare':compareStart();return
+ case 'reverse':[S.compareSource,S.compareTarget]=[S.compareTarget,S.compareSource];S.picked={a:true,b:false};next='compare';break
  case 'compareback':next='compare';break
  case 'return':S.backtext=S.findings.filter((_,i)=>i?S.picked.b:S.picked.a).join('\n');next='return';break
  case 'returnNow':if(!S.backtext.trim())return;log(`Inbox → MM–${S.compareSource+204}`);item(S.compareSource).queued=S.backtext;say(t('In der Inbox vorgemerkt','Queued in Inbox'));break
  }
- if(a==='cancel'&&S.mode==='signin')next='new'
+ const backLogin=a==='cancel'&&S.mode==='signin';if(backLogin)next='new'
  if(!next)dismiss()
- if(redraw)draw()
+ draw()
  if(!next&&S.entry)app.querySelector(`[data-a="${CSS.escape(S.entry)}"]`)?.focus({preventScroll:true})
  if(next)show(next)
+ if(backLogin)modal.querySelector('[data-a="resolve"]')?.focus()
+ if(a==='kind')modal.querySelector('[data-a="kind:'+v+'"]')?.focus()
+ if(['deliver','start','take','open','quickstart'].includes(a)&&!next){
+ const target=app.querySelector('[data-pane="'+S.focus+'"]')
+ target?.querySelector('.title')?.focus({preventScroll:true})
+ }
  if(scroll!==undefined){const f=$(`[data-flow="${scroll}"]`);if(f)f.scrollTop=f.scrollHeight}
  url()
 }
@@ -2317,7 +2734,7 @@ document.addEventListener('input',ev=>{
  const [group,prop]=key.split('.')
  if(key==='dataset'){act('scene:'+val);return}
  if(key==='settings.active'&&!val&&S.items.some(x=>x.p==='codex'&&['running','wait'].includes(x.status))){el.checked=true;show('disable');return}
- if(group==='opt')S.draft[S.draft.p][prop]=val
+ if(group==='opt')optionsFor(S.draft)[prop]=val
  else if(group==='msg')S.inputs[prop]=val
  else if(prop)S[group][prop]=val
  else S[group]=val

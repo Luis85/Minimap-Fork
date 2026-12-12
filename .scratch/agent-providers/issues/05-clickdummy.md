@@ -14,7 +14,10 @@
 
 - [ ] Im schmalen und breiten Fenster bleibt der Entwurf bei Anbieterwechsel, fehlender Anmeldung und Abbruch erhalten.
 - [ ] Tastatur, Fokus, DE und EN sind geprüft. Sichtung, Rückmeldungen und Entscheidungen sind vor Freigabe der abhängigen UI-Tickets dokumentiert.
+- [ ] Der Workspace zeigt nach Q135 unmittelbar benachbarte, rechtwinklige Felder mit dem Teiler der App. Die Kopfzeile markiert das aktive Feld.
 
 ## Comments
+
+12. Dezember 2026 · [Sichtung und Nachprüfung](../prototype/anbieter/review.md). Entscheidung Q135 übernommen.
 
 12. Dezember 2026 · [Clickdummy](../prototype/anbieter/clickdummy.html#scene=login) und [Rundgang mit offener Sichtung](../prototype/anbieter/README.md) auf dem Zweig `codex/agent-providers`. Abnahme durch den Nutzer steht aus.
