@@ -61,6 +61,12 @@ function answer(input: WorkflowExecution): WorkflowOutcome {
   if (waiting?.questionId !== questionId || waiting.nodeId !== node.id) return { kind: 'unknown' }
   return readDecision(run, node, questionId, command.answer) ?? { kind: 'ask', questionId }
 }
+function resolveTarget(run: WorkflowRun, target: string) {
+  if (target !== 'previous') return target
+  const prior = previous(run)
+  return prior ? 'selected:' + prior : undefined
+}
+
 async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {
   const { node, run, page, environment, signal } = input
   if (node.kind === 'prompt' && !confirmedPrompt(node.settings?.['completion'])) return { kind: 'reject' }
@@ -72,9 +78,8 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
   const config = v.safeParse(options, { ...run.definition.settings, ...node.settings })
   if (effect.right !== 'prompt' || !page || !prompt || !config.success || signal?.aborted) return { kind: 'fail' }
   if (!input.stillAllowed) return { kind: 'reject' }
-  const prior = effect.target === 'previous' ? previous(run) : undefined
-  if (effect.target === 'previous' && !prior) return { kind: 'fail' }
-  const target = prior ? 'selected:' + prior : effect.target
+  const target = resolveTarget(run, effect.target)
+  if (!target) return { kind: 'fail' }
   const result = await port.send({
     ...config.output,
     environment,

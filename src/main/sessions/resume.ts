@@ -72,12 +72,7 @@ export function resumeSession(
   return deps.terminals.beginResume(sessionId, owner, () => resume(deps, environmentPath, sessionId))
 }
 
-/** Prüft den Ort direkt vor dem Start und startet, was nötig ist. */
-async function resume(
-  deps: ResumeDependencies,
-  environmentPath: AbsolutePath,
-  sessionId: SessionId
-): Promise<ResumeClaim> {
+async function resumeFolder(deps: ResumeDependencies, environmentPath: AbsolutePath, sessionId: SessionId) {
   // Bei einer unbekannten ID legte `claude --bg --resume` eine leere Session an.
   const cwd = /^[\w-]+$/.test(sessionId) ? await deps.cwdInEnvironment(environmentPath, sessionId) : undefined
   if (!cwd) throw new Failed('gone', messages().failures.resume.noHistory)
@@ -85,6 +80,17 @@ async function resume(
   if (deps.inRemovedWorktree(environmentPath, cwd)) throw new Failed('gone', messages().failures.resume.worktreeRemoved)
   // Die Session übernimmt den Ordner, in dem der Befehl läuft.
   if (!(await isFolder(deps.files, cwd))) throw new Failed('gone', messages().failures.resume.folderMissing(cwd))
+
+  return cwd
+}
+
+/** Prüft den Ort direkt vor dem Start und startet, was nötig ist. */
+async function resume(
+  deps: ResumeDependencies,
+  environmentPath: AbsolutePath,
+  sessionId: SessionId
+): Promise<ResumeClaim> {
+  const cwd = await resumeFolder(deps, environmentPath, sessionId)
 
   // Nach allem anderen Warten, damit bis zum Start wenig Zeit vergeht.
   const found = await deps.whereabouts(sessionId)
