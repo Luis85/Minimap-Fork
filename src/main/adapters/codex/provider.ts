@@ -117,7 +117,15 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
     known = result.value
     return { value: Array.from(known.keys()).sort() }
   }
-  return { start, open, close, skills, turn: (runId: string) => (active?.runId === runId ? active : undefined) }
+  const capabilities = () => (current && !('reason' in current) ? current.capabilities : undefined)
+  return {
+    start,
+    open,
+    close,
+    skills,
+    capabilities,
+    turn: (runId: string) => (active?.runId === runId ? active : undefined)
+  }
 }
 
 export function createCodex(backend: Backend): NativeAgentProvider & Disposable {
@@ -163,7 +171,11 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
         reason: 'reason' in result ? result.reason : 'signed-out'
       }
     },
-    capabilities: () => available(backend),
+    capabilities: async (sessionId) => {
+      if (!sessionId) return available(backend)
+      const value = conversations.get(sessionId)?.capabilities()
+      return value ? { value } : { reason: 'connection-lost' }
+    },
     async skills(key) {
       return conversations.get(key)?.skills() ?? { reason: 'wrong-session' }
     },

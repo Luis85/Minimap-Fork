@@ -22,6 +22,7 @@ import type { Terminals } from '../terminal'
 import type { Page } from '../ports/page'
 
 export interface ResumeDependencies {
+  terminalAllowed?: (root: string, cwd?: string) => boolean
   cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove'>
   /** Prüft den Arbeitsordner der Session. */
   files: Pick<EnvironmentFiles, 'folderAt'>
@@ -80,6 +81,8 @@ async function resume(
   // Bei einer unbekannten ID legte `claude --bg --resume` eine leere Session an.
   const cwd = /^[\w-]+$/.test(sessionId) ? await deps.cwdInEnvironment(environmentPath, sessionId) : undefined
   if (!cwd) throw new Failed('gone', messages().failures.resume.noHistory)
+  if (deps.terminalAllowed && !deps.terminalAllowed(environmentPath, cwd))
+    throw new Failed('invalid-input', messages().failures.common.executionDenied)
   // Auch wenn es den Ordner wieder gibt: Er ist nicht mehr der Worktree der Session.
   if (deps.inRemovedWorktree(environmentPath, cwd)) throw new Failed('gone', messages().failures.resume.worktreeRemoved)
   // Die Session übernimmt den Ordner, in dem der Befehl läuft.

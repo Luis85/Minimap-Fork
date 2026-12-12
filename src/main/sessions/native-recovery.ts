@@ -1,6 +1,7 @@
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeAnswer } from '../../shared/sessions/native-provider'
+import type { NativeDraft } from '../../shared/contract/native'
 
 type Active = Extract<NativeSnapshot, { phase: 'active' }>
 
@@ -32,7 +33,13 @@ export async function bounded<T>(promise: Promise<T>, waitMs = 2000): Promise<T 
 
 /** Ein wieder geöffneter Thread allein belegt keinen lebenden Auftrag. */
 export async function recoverActive(provider: NativeAgentProvider, before: Active, emit: (event: NativeEvent) => void) {
-  const result = await bounded(Promise.resolve().then(() => provider.recover?.(before, emit)))
+  const result = await bounded(
+    Promise.resolve().then(async () => {
+      const access = await provider.connection()
+      if (access.state !== 'ready' || access.accountId !== before.accountId) return
+      return provider.recover?.(before, emit)
+    })
+  )
   if (!result || 'reason' in result) return
   const after = result.value
   if (after.phase !== 'active' || !sameThread(before, after) || after.runId !== before.runId) return
@@ -40,15 +47,24 @@ export async function recoverActive(provider: NativeAgentProvider, before: Activ
   return after
 }
 
-export async function approvalAllowed(provider: NativeAgentProvider): Promise<NativeReply<true>> {
-  const data = await provider.capabilities()
+export async function startAllowed(
+  provider: NativeAgentProvider,
+  snapshot: NativeSnapshot,
+  options: NativeDraft['options']
+): Promise<NativeReply<true>> {
+  const access = await provider.connection()
+  if (access.state !== 'ready') return { reason: access.reason }
+  if (access.accountId !== snapshot.accountId) return { reason: 'wrong-account' }
+  const data = await provider.capabilities(snapshot.sessionId)
   if ('reason' in data) return data
-  const { profiles, features } = data.value
+  const { profiles, features, models } = data.value
+  if (!profiles.includes(options.profile) || features.sandbox !== 'confirmed' || features.stream !== 'confirmed')
+    return { reason: 'unsupported' }
+  const model = models.find((item) => item.id === options.model)
+  if (!model || (options.effort && !model.efforts.includes(options.effort))) return { reason: 'unsupported' }
   if (
-    !profiles.includes('approval') ||
-    features.sandbox !== 'confirmed' ||
-    features['file-approval'] !== 'confirmed' ||
-    features['command-approval'] !== 'confirmed'
+    options.profile === 'approval' &&
+    (features['file-approval'] !== 'confirmed' || features['command-approval'] !== 'confirmed')
   )
     return { reason: 'unsupported' }
   return { value: true }

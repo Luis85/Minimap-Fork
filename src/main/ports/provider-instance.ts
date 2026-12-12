@@ -1,10 +1,10 @@
 import type * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
-import type { terminalCatalogue, TerminalOptions } from '../../shared/sessions/provider-offer'
+import type { terminalSources, TerminalOptions } from '../../shared/sessions/provider-offer'
 import type { AgentSessions, AgentTurns, TerminalCommand } from './agent-provider'
 import type { NativeAgentProvider, NativeReply } from './native-agent-provider'
 
-type Catalogue = v.InferOutput<typeof terminalCatalogue>
+type Catalogue = v.InferOutput<typeof terminalSources>
 type Terminal = {
   availability(): Promise<NativeReply<Catalogue> | { reason: 'checking' }>
 } & (

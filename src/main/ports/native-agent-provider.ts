@@ -24,7 +24,7 @@ export interface NativeAgentProvider {
   cancelSignIn(): Promise<NativeConnection>
   signOut(): Promise<NativeConnection>
   skills?(sessionId: SessionId): Promise<NativeReply<string[]>>
-  capabilities(): Promise<NativeReply<NativeCapabilities>>
+  capabilities(sessionId?: SessionId): Promise<NativeReply<NativeCapabilities>>
   open(input: NativeOpen, emit: Emit): Promise<NativeReply<NativeSnapshot>>
   /** Nur zum Nachweis des noch lebenden Laufs. Sendet keinen neuen Auftrag. */
   recover?(state: Extract<NativeSnapshot, { phase: 'active' }>, emit: Emit): Promise<NativeReply<NativeSnapshot>>
