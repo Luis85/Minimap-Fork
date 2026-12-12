@@ -184,7 +184,7 @@ export class DeliveryInput {
   /** Nur journalgebundene Weitergaben können nach einem Neustart noch aktiviert werden. */
   private recoverDelegations(prior: DeliveryJournal['deliveries'], journal: DeliveryJournal) {
     const historicalDelegations = new Map<string, DeliveryRecord>()
-    const archivedResponses = []
+    const archivedResponses: string[] = []
     for (const parent of prior.values()) {
       if (parent.status !== 'completed' || parent.attempt === 0 || journal.archivedResponses.has(parent.responseId))
         continue
