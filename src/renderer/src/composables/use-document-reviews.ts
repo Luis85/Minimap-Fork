@@ -24,6 +24,7 @@ export function useDocumentReviews(doc: { path: string; source: string | undefin
   const locations = shallowRef(new Map<string, ReviewLocation>())
   const failed = ref(false)
   const invalid = ref(0)
+  const loading = ref(false)
   const busy = ref(false)
   const conflict = ref(false)
   let request = 0
@@ -36,11 +37,14 @@ export function useDocumentReviews(doc: { path: string; source: string | undefin
   async function refresh() {
     const current = ++request
     if (doc.source === undefined) {
+      loading.value = false
       notes.value = []
       return
     }
+    loading.value = true
     const result = await api.preview.reviewNotes(doc.path).catch(() => undefined)
     if (current !== request) return
+    loading.value = false
     if (!result || 'reason' in result) {
       failed.value = true
       return
@@ -100,5 +104,5 @@ export function useDocumentReviews(doc: { path: string; source: string | undefin
     }
   }
 
-  return { focused, focus, notes, locations, refresh, failed, invalid, unresolved, assign, busy, conflict }
+  return { focused, focus, notes, locations, refresh, failed, invalid, unresolved, assign, busy, conflict, loading }
 }

@@ -5,7 +5,7 @@ import type { OutlineEntry } from '../../preview/document-outline'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ entries: OutlineEntry[]; current: number }>()
-const emit = defineEmits<{ jump: [entry: OutlineEntry]; close: [] }>()
+const emit = defineEmits<{ jump: [entry: OutlineEntry] }>()
 const t = useMessages()
 const folded = ref(new Set<string>())
 const rows = computed(() =>
@@ -25,12 +25,6 @@ watch(
 </script>
 
 <template>
-  <header>
-    <strong>{{ t.files.outline.title }}</strong>
-    <button type="button" class="button quiet square" :aria-label="t.files.outline.close" @click="emit('close')">
-      <AppIcon name="close" />
-    </button>
-  </header>
   <nav :aria-label="t.files.outline.title">
     <div
       v-for="entry in rows"
@@ -62,14 +56,9 @@ watch(
 </template>
 
 <style scoped>
-header,
 .row {
   display: flex;
   align-items: center;
-}
-header {
-  justify-content: space-between;
-  padding: 8px 10px;
 }
 nav {
   overflow: auto;
