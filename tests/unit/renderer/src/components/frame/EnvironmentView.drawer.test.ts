@@ -19,6 +19,9 @@ import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkspaceSwitcherStore } from '@src/renderer/src/stores/workspace-switcher'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import EnvironmentView from '@src/renderer/src/components/frame/EnvironmentView.vue'
+// Die echten Module vor dem Tastaturtest laden. Vue rendert beide weiterhin erst beim Öffnen.
+import '@src/renderer/src/components/frame/EmptyPane.vue'
+import '@src/renderer/src/components/frame/WorkspaceSwitcher.vue'
 
 /** Was eigene Tests hat oder happy-dom nicht kann (xterm), bleibt außen vor; die Übersicht ist echt. */
 const stubs = {
