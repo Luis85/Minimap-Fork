@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 29: Identitäten und lokale Rechte binden
 
 **What to build:** V2.0 · Registrierung, temporärer Ablauf, Widerruf und erneute Freigabe mit Diff prüfen.
@@ -16,3 +20,5 @@
 - [ ] Direkte Dateien bleiben lesbar und können weder Identität noch höhere Rechte erteilen.
 
 ## Comments
+
+- 12.12.2026 · 0edc259eb, bbca5a928, b00e8b2c2 · Gebaut in Welle 2, Prüfung am Ende. Registrierung, Freigaben, Rechteänderungen und Widerruf je logischem Stamm. 16 gezielte Tests nach Integration mit 28 bestanden.

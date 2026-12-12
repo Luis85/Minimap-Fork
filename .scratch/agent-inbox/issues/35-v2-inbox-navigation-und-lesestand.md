@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 35: Inbox-Navigation und Lesestand
 
 **What to build:** V2.0 · Filter, Direktziele, Auswahl, Dichte, Fokus und Positionen bei vier Breiten prüfen.
@@ -16,3 +20,5 @@
 - [ ] Sichtbarkeit, Hintergrundfenster und Neustart dürfen keine ungesehenen Nachrichten quittieren.
 
 ## Comments
+
+- 12.12.2026 · 74c20419d, d56f73f57 · Gebaut in Welle 2, Prüfung am Ende. Navigation, Lesestand und Einstellungen samt Migration. Erste 19 DOM- und drei IPC-Tests bestanden. Die Prüfung aller Fenstergrößen folgt mit der integrierten Oberfläche.

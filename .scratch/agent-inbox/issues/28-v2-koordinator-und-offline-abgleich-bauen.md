@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 28: Koordinator und Offline-Abgleich bauen
 
 **What to build:** V2.0 · Desktop und Clients teilen pro Stamm einen Schreiber und einen Abgleichpunkt.
@@ -16,3 +20,5 @@
 - [ ] Zwei Fenster, zwei Worktrees, Branchwechsel, Offline-Dateien und verlorenes Journal im Integrationstest abdecken.
 
 ## Comments
+
+- 12.12.2026 · 41842553e, 7558bc20e, fc4291a0f · Gebaut in Welle 2, Prüfung am Ende. Stammprüfung, Fensterbindung, Offline-Abgleich und Besitzwechsel. Erste drei Integrationstests mit Windows-Pipe bestanden. Typkonflikte im Git-Ersatz und bei der Checkpoint-Prüfung in fc4291a0f behoben.
