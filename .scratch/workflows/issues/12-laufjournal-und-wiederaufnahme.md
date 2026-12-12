@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 12: Laufjournal und Wiederaufnahme
 
 **What to build:** Ein lokales Journal speichert pro Lauf Definitionsstand, Schritte, Entscheidungen, Eingriffe und Prüfpunkte vor Wirkungen und nach Abschluss ohne Geheimnisse.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 58b2679aa, 8308f4efa, 5f2a07914 · gebaut in Welle 4, Prüfung am Ende.

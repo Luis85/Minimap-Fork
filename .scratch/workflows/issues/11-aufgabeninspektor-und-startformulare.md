@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Aufgabeninspektor und Startformulare
 
 **What to build:** Der typabhängige Inspektor zeigt vererbte Werte und lokale Abweichungen für Session, Modell, Rechte, Isolation, Abschluss und Fehlerbehandlung.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 908af2337, f94c7fe91, 72dd89317 · gebaut in Welle 4, Prüfung am Ende.
