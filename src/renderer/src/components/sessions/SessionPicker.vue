@@ -59,8 +59,6 @@ const openHere = computed(() =>
 )
 /** Für ein leeres Feld: Die Session kommt hinein, statt daneben. */
 const into = computed(() => drag.pickerFor?.mode === 'into')
-const pickerKind = computed(() => drag.pickerFor?.kind)
-const fixed = computed(() => !!mainView.arrangement?.fixed)
 /** Je Seite das kurze Wort auf dem Knopf, der lange Name für Screenreader und die Pfeiltaste. */
 const edges = [
   { edge: 'left', word: 'left', name: 'openLeft', key: 'ArrowLeft', arrow: '←' },
@@ -68,17 +66,16 @@ const edges = [
   { edge: 'top', word: 'top', name: 'openTop', key: 'ArrowUp', arrow: '↑' },
   { edge: 'bottom', word: 'bottom', name: 'openBottom', key: 'ArrowDown', arrow: '↓' }
 ] as const satisfies readonly { edge: Edge; word: string; name: string; key: string; arrow: string }[]
-const unavailable = (session: Session): boolean =>
-  isUnavailable(session, fixed.value ? new Set() : openHere.value, terminals.openIds)
+const unavailable = (session: Session): boolean => isUnavailable(session, openHere.value, terminals.openIds)
 const selected = computed(() => {
   const now = choice.value
   return now?.kind === 'session' ? props.sessions.find(({ id }) => id === now.id) : undefined
 })
 const selectedShell = computed(() => (choice.value?.kind === 'shell' ? shells.byId(choice.value.id) : undefined))
 const shellRows = computed(() =>
-  (pickerKind.value === 'session' ? [] : shells.shells).map((shell) => {
+  shells.shells.map((shell) => {
     const title = shells.titleOf(shell.id)
-    const blocked = !fixed.value && !drag.shellAvailable(shell.id)
+    const blocked = !drag.shellAvailable(shell.id)
     return {
       shell,
       title,
@@ -108,7 +105,7 @@ const chosenNew = computed(() => {
   return now?.kind === 'new' ? newCards.value.find(({ what }) => what === now.what) : undefined
 })
 /** Was man wählen kann, steht vorn; gesperrte Karten folgen, damit sie das Raster nicht zerstückeln. */
-const listedSessions = computed(() => (pickerKind.value === 'shell' ? [] : props.sessions))
+const listedSessions = computed(() => props.sessions)
 const choosable = computed(() => listedSessions.value.filter((session) => !unavailable(session)))
 const ordered = computed(() => [...choosable.value, ...listedSessions.value.filter(unavailable)])
 const available = computed(() => [
@@ -148,7 +145,7 @@ function dragStart(event: DragEvent, session: Session): void {
 }
 
 function dragShellStart(event: DragEvent, shell: ShellEntry): void {
-  if ((!fixed.value && !drag.shellAvailable(shell.id)) || !event.dataTransfer) return event.preventDefault()
+  if (!drag.shellAvailable(shell.id) || !event.dataTransfer) return event.preventDefault()
   startShellDrag(event.dataTransfer, shell.id)
   drag.sessionDragStarted({ shellId: shell.id })
 }
@@ -170,7 +167,7 @@ async function select(session: Session): Promise<void> {
 }
 
 async function selectShell(shell: ShellEntry): Promise<void> {
-  if (fixed.value || drag.shellAvailable(shell.id)) await pick({ kind: 'shell', id: shell.id })
+  if (drag.shellAvailable(shell.id)) await pick({ kind: 'shell', id: shell.id })
 }
 
 async function selectNew(card: { what: NewKind; blocked: boolean }): Promise<void> {
@@ -192,8 +189,6 @@ function chooseInto(): void {
 
 /** Die Überschrift: für ein leeres Feld „hinein“, sonst „daneben“. */
 const heading = computed(() => {
-  if (pickerKind.value === 'session') return t.value.environment.pane.chooseOnlySession
-  if (pickerKind.value === 'shell') return t.value.environment.pane.chooseTerminal
   return into.value ? words.value.intoTitle : words.value.title
 })
 /** Die Seiten-Knöpfe: kurzes Wort mit Pfeiltaste, der lange Name als zugänglicher Name. */
@@ -210,7 +205,7 @@ const notice = computed(() => (nothingToChoose.value && !noItems.value ? words.v
 /** Noch nichts gewählt, oder das Gewählte geht nicht (mehr). */
 const cannotChoose = computed(() => {
   if (chosenNew.value) return chosenNew.value.blocked
-  if (selectedShell.value) return !fixed.value && !drag.shellAvailable(selectedShell.value.id)
+  if (selectedShell.value) return !drag.shellAvailable(selectedShell.value.id)
   return !selected.value || unavailable(selected.value)
 })
 

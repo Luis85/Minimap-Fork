@@ -188,11 +188,7 @@ function typeAhead(event: KeyboardEvent): void {
     />
     <EmptyPane v-else :pane="pane.id" :unresolved="pane.unresolved" :class="{ current }" />
     <PaneDropZones v-if="drag.zonesShown && drag.draggedPane !== pane.id" :pane="pane.id" />
-    <EmptyDropZone
-      v-if="drag.centerShown && !pane.content && !pane.locked"
-      :pane="pane.id"
-      :fixed="!!mainView.arrangement?.fixed"
-    />
+    <EmptyDropZone v-if="drag.centerShown && !pane.content && !pane.locked" :pane="pane.id" />
   </section>
 </template>
 

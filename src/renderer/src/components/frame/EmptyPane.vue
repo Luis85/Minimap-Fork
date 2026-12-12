@@ -14,7 +14,6 @@ import { usePaneHandle } from '../../composables/use-pane-handle'
 import type { Content } from '../../frame/layout'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useViewStore } from '../../stores/view'
-import AppIcon from '../ui/AppIcon.vue'
 import EmptyPaneChoices from './EmptyPaneChoices.vue'
 import PaneActions from './PaneActions.vue'
 
@@ -26,12 +25,6 @@ const t = useMessages()
 const starting = computed(() => newSessions.startingPanes.has(props.pane))
 const handle = usePaneHandle(() => props.pane)
 const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
-const fixed = computed(() => !!mainView.layout?.fixed)
-const title = computed(() => {
-  const { pane } = t.value.environment
-  const position = mainView.panes.findIndex(({ id }) => id === props.pane)
-  return fixed.value && position >= 0 ? pane.move.field(position + 1) : pane.empty
-})
 const unavailable = computed(() => {
   const item = props.unresolved
   if (item?.kind === 'file') return t.value.environment.pane.unavailableFile(item.path)
@@ -45,18 +38,17 @@ const unavailable = computed(() => {
   <div class="empty-pane">
     <header class="bar" :class="{ 'active-pane': active }" v-bind="handle">
       <div class="identity">
-        <h1 class="title truncate"><AppIcon v-if="fixed" class="slot-icon" name="panel" />{{ title }}</h1>
-        <p v-if="!fixed && !unavailable" class="facts truncate">{{ t.environment.pane.emptyFacts }}</p>
+        <h1 class="title truncate">{{ t.environment.pane.empty }}</h1>
+        <p v-if="!unavailable" class="facts truncate">{{ t.environment.pane.emptyFacts }}</p>
       </div>
       <PaneActions :pane="pane" />
     </header>
     <div class="body">
       <p v-if="starting" class="question" role="status">{{ t.environment.pane.starting }}</p>
       <template v-else>
-        <AppIcon v-if="fixed" class="empty-icon" name="panel" />
         <p v-if="unavailable" class="question unavailable">{{ unavailable }}</p>
-        <p v-else-if="!fixed" class="question">{{ t.environment.pane.emptyQuestion }}</p>
-        <EmptyPaneChoices :pane="pane" :fixed="fixed" />
+        <p v-else class="question">{{ t.environment.pane.emptyQuestion }}</p>
+        <EmptyPaneChoices :pane="pane" />
       </template>
     </div>
   </div>
@@ -102,13 +94,6 @@ const unavailable = computed(() => {
   line-height: 1.3;
 }
 
-.slot-icon {
-  width: 14px;
-  height: 14px;
-  margin-inline-end: 6px;
-  vertical-align: middle;
-}
-
 .facts {
   margin: 3px 0 0;
   color: var(--muted);
@@ -131,12 +116,6 @@ const unavailable = computed(() => {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-m);
-}
-
-.empty-icon {
-  width: 22px;
-  height: 22px;
-  color: var(--muted);
 }
 
 .unavailable {

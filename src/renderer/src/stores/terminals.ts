@@ -63,13 +63,6 @@ export interface NewSessionState {
   incomplete?: string | undefined
   /** Solange der Auftrag erst entsteht (worktree-management/21): „Erneut versuchen“ beginnt damit von vorn. */
   again?: (() => Promise<void>) | undefined
-  /** Der bestätigte Platz im Workspace, auch während Vorbereitung und Wiederholung. */
-  placement?: SessionPlacement | undefined
-}
-
-export interface SessionPlacement {
-  pane: PaneId
-  owner: number
 }
 
 /**
@@ -248,7 +241,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
       return
     }
     // Sonst bekommt sie ein neues Feld; das aktive bleibt (terminal/35).
-    if (!view.arrangement?.fixed) add(sessionId)
+    add(sessionId)
     showBeside({ kind: 'session', id: sessionId, reading: false })
   }
 
@@ -259,7 +252,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
   function syncWithSessions(sessions: Session[]): void {
     followRenamed(sessions)
     // Die behaltene Anordnung folgt neuen IDs und verliert Archiviertes; was die Liste noch nicht kennt, bleibt, die Shells des Fensters auch.
-    const durable = view.parked?.fixed || view.parked?.durable
+    const durable = view.parked?.durable
     view.refreshParked(
       resolveWith(sessions, (session) => isReadOnly(session) || (!!durable && !openIds.value.includes(session.id)), {
         keepUnknown: true,
@@ -396,10 +389,6 @@ export const useTerminalsStore = defineStore('terminals', () => {
   function openSessionAt(target: DropTarget, sessionId: SessionId): void {
     const session = openable(sessionId)
     if (!session || !view.layout) return
-    if (view.arrangement?.fixed) {
-      void view.placeFixed({ content: sessionContent(session), label: titleOf(session), target })
-      return
-    }
     const existing = view.paneOfSession(sessionId)
     if (existing !== undefined) return view.activate(existing)
     view.splitAt(target, sessionContent(session))
