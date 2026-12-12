@@ -110,7 +110,7 @@ export function memorySessionStorage() {
   return () => {
     return storageClient(async (q) => {
       if (q.op === 'close') return true
-      if (q.op === 'commit' || q.op === 'migrate') return write(q.changes, q.op === 'migrate')
+      if ('changes' in q) return write(q.changes, q.op === 'migrate')
       return read(state, q)
     })
   }
