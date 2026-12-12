@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 63: Linkvorschau und Rückverweise anbieten
 
 **What to build:** Leser sehen Zielkontext und eingehende sowie ausgehende Links ohne Wechsel.
@@ -16,3 +20,5 @@ M3 · Navigation · [Spezifikation, Q25, Q28](../specs/markdown-experience.md) �
 - [ ] Schnellen Zielwechsel, verspätete Ergebnisse und fehlende Dateien testen. Kein externer Abruf beim Überfahren.
 
 ## Comments
+
+- 10127875c gebaut in Welle 9, Prüfung am Ende.
