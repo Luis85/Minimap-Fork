@@ -11,3 +11,19 @@ Bei einem Update mit `node scripts/package/licenses.mjs` die Lizenzliste neu erz
 ## Einstiegsbudget
 
 Das Budget bleibt bei 872 912 Bytes mit zehn Prozent Toleranz. Alle sieben direkt verwendeten CodeMirror-Pakete stehen in `scripts/quality/entry-budget.json` unter `forbiddenPackages`. Nach einem Build prüft `npm run budget`, dass keines davon im statischen Einstieg der Oberfläche landet. Die Unit-Tests in `MarkdownEditor.test.ts` prüfen das tatsächliche Verhalten von Auswahl, Suche, Ersetzen, Falten und Schreibschutz.
+
+## Formatleiste und Schreibhilfen
+
+In einer bearbeitbaren Markdown-Quelle blendet „Formatleiste“ die Werkzeuge ein. Sie wirken auf die Auswahl oder die Zeilen der Auswahl. In „Schreibhilfen“ lassen sich Listen, Nummerierung, Aufgaben, Zitate, Codezäune, Einzug, Tabellen-Tab, URL-Verknüpfung und Umschließen einzeln abschalten. Die Wahl gilt für die offene Editorinstanz. Über die Voreinstellungen entscheidet `writingDefaults()` in `preview/markdown-writing.ts`.
+
+Die folgenden Kürzel gelten am CodeMirror-Textfeld. Sie verwenden unter Windows und Linux Strg, unter macOS die Befehlstaste.
+
+| Aktion | Windows und Linux | macOS |
+| --- | --- | --- |
+| Fett | Strg+B | Cmd+B |
+| Kursiv | Strg+I | Cmd+I |
+| Link | Strg+K | Cmd+K |
+| Inline-Code | Strg+E | Cmd+E |
+| Überschrift 1 bis 6 | Strg+Alt+1 bis 6 | Cmd+Alt+1 bis 6 |
+
+`markdown-format.test.ts` vergleicht die Kombinationen je Plattform mit dem App-Menü und den UI-Befehlen. Keine dieser Kombinationen ist dort belegt. CodeMirror belegt Mod+I normalerweise mit der Auswahl des übergeordneten Syntaxelements. Im Markdown-Editor erhält Kursiv Vorrang. Die Tasten des Fensters und die Belegung im Terminal bleiben unverändert.
