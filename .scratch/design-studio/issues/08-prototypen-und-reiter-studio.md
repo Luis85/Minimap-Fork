@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Prototypen erkennen, festhalten und im Reiter „Studio“ zeigen
 
 **What to build:** Prototypen als `.minimap/studio/prototypes/pr-<id>.json`, Erkennung der Clickdummies, Reiter „Studio“ und die Zuordnung oder den Start ihrer Session (Q7, Q8, Q17, S7, S8).
@@ -32,3 +36,4 @@ Bezug: [Spec](../spec.md) (S2, S4, S7, S8), [Konzept](../specs/design-studio.md)
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Neu aus Spike 07: Dateiname und Felder (S7), Schreiben über `update` mit Hash (S2), neuere Fassung read-only, Worktree-Regel (S8). Die Auflösung der Dateiquelle gegen den Worktree der Session ist eine Folgerung aus Spike 07 §5, nicht gemessen.
 - 2026-12-12: Entscheidungen S12–S16 des Nutzers eingearbeitet. Dateiquelle gegen den Arbeitsordner der Session ist entschieden (S12).
+- 2026-12-12: gebaut in Welle 1 (Branch feature/design-studio-08, Commits 40b3574e, 68c7be5d, cb42120c, f5247b74, 3cec4883, 9cdf50df, d8b9c09b; Merge ce8af522), Prüfung am Ende. Offen: N9 (keine Einstellung für die bevorzugte Session-Art, bis die nativen Agenten-Sessions da sind). Nebenwirkung zu prüfen: „Clickdummy“ steht in der Vorlagenauswahl jetzt zuerst.

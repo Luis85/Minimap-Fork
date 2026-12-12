@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Browser-Ansicht mit Tableiste
 
 **What to build:** Die Studio-Ansicht im Hauptbereich mit Tableiste, Navigation, Modusleiste, Gastfläche, Fehlerzuständen und Wiederherstellung nach Neustart (Q2, Q18), gebaut gegen den Port `BrowserHost` und seinen Fake; setzt die rechte Seitenleiste aus PR 20 voraus.
@@ -25,3 +29,4 @@ Bezug: [Spec](../spec.md) (S6), [Konzept](../specs/design-studio.md), [Spike 03]
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Neu aus Spike 03: Port und Fake entstehen hier (Ticket 10 baut den Electron-Adapter dazu), Meldung des Rechtecks mit Generation, Einfrieren für jede HTML-Fläche über der Seite statt nur für die Schublade aus Q11 (ersetzt durch N6). „Blockiert durch PR 20“ steht jetzt unter `Blocked by`.
 - 2026-12-12: Entscheidungen S12–S16 des Nutzers eingearbeitet. Tabgrenze 8 (S14).
+- 2026-12-12: gebaut in Welle 1 (Branch feature/design-studio-09, Commits 92139ee0 … 68f6bb6f; Merge 4044acc6), Prüfung am Ende. Gegen den Fake gebaut; Electron-Adapter folgt in 10, Einstieg und Folgen der Seitenleiste in 16, N6-Layout in 16.
