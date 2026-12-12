@@ -30,7 +30,7 @@ function setup() {
   return { renderer, done, workers }
 }
 
-const markdown = (text: string) => ({ kind: 'markdown', text, uiLanguage: 'de' }) as const
+const markdown = (text: string) => ({ kind: 'markdown', profile: 'file', text, uiLanguage: 'de' }) as const
 const source = { kind: 'code', fileName: 'text.md', text: '# Test' } as const
 const documentJob = markdown(source.text)
 const result = { html: '<h1>Test</h1>' }
@@ -65,15 +65,16 @@ describe('Wiederverwendung in der Dateivorschau', () => {
 
   it('trennt Inhalt, Sprache und weitere Auftragsdaten wie das Profil', () => {
     const { renderer, workers } = setup()
-    const file = { ...documentJob, profile: 'file' }
-    const ticket = { ...documentJob, profile: 'ticket' }
-    renderer.render(file)
+    const ticket = { ...documentJob, profile: 'ticket' } as const
+    renderer.render(documentJob)
     const worker = workers[0]!
     worker.reply(result)
     renderer.render(ticket)
     worker.reply(result, 1)
     renderer.render({ ...ticket, uiLanguage: 'en' })
     worker.reply(result, 2)
+    renderer.render({ ...ticket, uiLanguage: 'en' })
+    expect(worker.postMessage).toHaveBeenCalledTimes(3)
     renderer.render({ ...ticket, uiLanguage: 'en', text: 'Neu' })
     expect(worker.postMessage).toHaveBeenCalledTimes(4)
   })
@@ -119,7 +120,7 @@ describe('Wiederverwendung in der Dateivorschau', () => {
 
   it('behält für Textsammlungen die Zuordnung zum aufrufenden Auftrag', () => {
     const { renderer, done, workers } = setup()
-    const job: RenderJob = { kind: 'markdowns', texts: ['a'], uiLanguage: 'de' }
+    const job: RenderJob = { kind: 'markdowns', profile: 'chat', texts: ['a'], uiLanguage: 'de' }
     renderer.render(job)
     const worker = workers[0]!
     worker.reply({ htmls: ['a'] })
