@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 59: Lokale Links und Zeilenbereiche öffnen
 
 **What to build:** Dokumentlinks öffnen Dateien, Ordner, Überschriften oder Codebereiche am richtigen Ziel.
@@ -16,3 +20,5 @@ M3 · Navigation · [Spezifikation, Q23, Q24, Q83](../specs/markdown-experience.
 - [ ] Relative Ziele, Leerzeichen, #L42-L60 und Ordner testen. Ungespeicherte Eingaben und Umgebungsgrenzen bleiben geschützt.
 
 ## Comments
+
+- 0d4e23619 gebaut in Welle 3, Prüfung am Ende.
