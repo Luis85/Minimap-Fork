@@ -6,7 +6,7 @@
 
 **Blocked by:** 03, 06
 
-**Status:** ready-for-agent
+**Status:** needs-info — wartet auf die Abnahme des Klickdummys (01), dann Übergabe an den Autopilot
 
 **Früher:** `agent-inbox/16` (Teil „Suche im Inhalt“)
 
@@ -22,3 +22,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q17, Q22. Herkunft: [agent-inbox/16](.
 ## Comments
 
 - 2026-12-12: Aus agent-inbox/16 abgetrennt (Grilling App-Suche, Q11). Vertagen bleibt dort.
+- 2026-12-12: AFK-fertig geprüft (ready-for-orchestrator). Auf Wunsch noch nicht übergeben: wartet auf die Abnahme des Klickdummys aus 01; danach Kriterien gegen den Dummy abgleichen und auf `ready-for-agent` setzen.

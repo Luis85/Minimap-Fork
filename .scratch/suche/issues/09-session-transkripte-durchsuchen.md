@@ -6,7 +6,7 @@
 
 **Blocked by:** 06
 
-**Status:** needs-triage
+**Status:** needs-info — Umfang und Leser für Transkripte klären
 
 Plan: [App-Suche](../specs/app-suche.md), Q17.
 
@@ -17,3 +17,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q17.
 - [ ] Die Suche bleibt bei vielen Transkripten bedienbar (gemessen).
 
 ## Comments
+- 2026-12-12: Offen ist der erste Abnahmepunkt (ripgrep über JSONL oder eigener Leser, welcher Text). Erst nach dieser Klärung AFK-fertig.

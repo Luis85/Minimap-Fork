@@ -6,7 +6,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** needs-info — wartet auf die Abnahme des Klickdummys (01), dann Übergabe an den Autopilot
 
 Plan: [App-Suche](../specs/app-suche.md), Q4, Q24, Q26.
 
@@ -19,3 +19,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q4, Q24, Q26.
 - [ ] Unit-Tests für Führen, Begrenzen und Laden; E2E: geöffnete Datei steht nach Neustart oben.
 
 ## Comments
+- 2026-12-12: AFK-fertig geprüft (ready-for-orchestrator). Auf Wunsch noch nicht übergeben: wartet auf die Abnahme des Klickdummys aus 01; danach Kriterien gegen den Dummy abgleichen und auf `ready-for-agent` setzen.
