@@ -46,6 +46,7 @@ import {
   createProviderPolicy,
   createSessionOwnership,
   createProviderPreferences,
+  type ProviderRegistry,
   type ResolveExecutable
 } from '../providers'
 import { targets } from '../../shared/provider-settings'
@@ -199,11 +200,16 @@ function build(
   const preferences = createProviderPreferences(
     appData,
     () => (settings.get('preferredSessionKind') === 'native' ? targets.chat : targets.background),
-    () => providers.targets(),
+    () => providers.targets('all'),
     parts.resolveCodex
   )
   const nativeProvider = own(parts.nativeProvider(appFiles))
-  const providers = appProviders(background, nativeProvider, () => claudeStatus.status(), preferences.active)
+  const providers: ProviderRegistry = appProviders(
+    background,
+    nativeProvider,
+    () => claudeStatus.status(),
+    preferences.active
+  )
   const agentProvider = backgroundProvider(providers, background.id)
   const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
   const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id, preferences.enabled)
@@ -364,7 +370,6 @@ function build(
   )
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
-  const providers = appProviders(agentProvider, nativeProvider, claudeStatus.status)
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, (sender, error) =>
     showNotice(dialog, sender, { message: messages().failures.router.messageFailed, detail: detailOf(error) })
   )
