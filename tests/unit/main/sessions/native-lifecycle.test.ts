@@ -52,6 +52,22 @@ async function setup() {
 }
 afterEach(() => vi.useRealTimers())
 
+it('prüft vor dem Öffnen nach der Verbindungsprobe erneut, ob der Anbieter noch aktiv ist', async () => {
+  const provider = fakeNativeProvider()
+  let active = true
+  const connection = provider.connection.bind(provider)
+  provider.connection = async () => {
+    const state = await connection()
+    active = false
+    return state
+  }
+  const open = vi.spyOn(provider, 'open')
+  const sessions = createNativeSessions(memory(), provider, fakeNativeFolders(), undefined, () => active)
+  expect(await sessions.open(root)).toEqual({ reason: 'permission-required' })
+  expect(open).not.toHaveBeenCalled()
+  sessions.dispose()
+})
+
 it('lässt dieselbe UUID nur lesen, bis der Anbieter die alte Bindung freigibt', async () => {
   const { item, data, sessionId, ownership } = await setup()
   const other = fakeNativeProvider()

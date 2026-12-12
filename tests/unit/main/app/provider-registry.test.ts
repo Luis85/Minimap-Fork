@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
-import { appProviders, backgroundProvider } from '@src/main/app/provider-registry'
+import { appProviders, backgroundProvider, registeredChat } from '@src/main/app/provider-registry'
 import { offerRequest } from '@src/shared/sessions/provider-offer'
 import type { ClaudeStatus } from '@src/shared/claude-check'
 import { parts } from './compose-fakes'
@@ -39,9 +39,32 @@ describe('Anbieter je App', () => {
     active = false
     expect(registry.resolve(agentProvider.id)).toBeUndefined()
     expect(registry.targets()).toEqual([])
+    expect(registry.targets('all')).toEqual([terminal, chat])
     expect(await registry.offer(terminal)).toEqual({ reason: 'unknown-target' })
     expect(backgroundProvider(registry, agentProvider.id).sessions).toBe(agentProvider.sessions)
     expect(() => backgroundProvider(registry, 'fake')).toThrow('Hintergrund')
+  })
+  it('bezieht den Chat aus dem Register und behält bei Deaktivierung die Kontrolle über laufende Arbeit', async () => {
+    const host = parts()
+    const native = host.nativeProvider()
+    const access = vi.spyOn(native, 'connection')
+    let active = true
+    const registry = appProviders(
+      host.logged().agentProvider,
+      native,
+      () => ({ state: 'checking' }),
+      () => active
+    )
+    const chat = registeredChat(registry, native.id, () => true)
+    const use = { instanceId: native.id, kind: 'native' as const }
+    expect(chat.provider).toBe(native)
+    expect(chat.allows('/repo', use)).toBe(true)
+    expect(chat.allows('/repo', { ...use, instanceId: 'fremd' })).toBe(false)
+    active = false
+    expect(chat.allows('/repo', use)).toBe(false)
+    expect(registeredChat(registry, native.id, () => true).provider).toBe(native)
+    expect(() => registeredChat(registry, 'claude', () => true)).toThrow('Chat')
+    expect(access).not.toHaveBeenCalled()
   })
   it('zieht ein Angebot nach Deaktivierung während der Probe zurück', async () => {
     const host = parts()
