@@ -18,10 +18,19 @@ const checkpoint = v.strictObject({
   version: v.literal(1),
   inboxId: v.pipe(v.string(), v.uuid()),
   checkout: v.nullable(v.string()),
+  initial: v.optional(v.literal(true)),
   known: v.array(identity),
   receipts: v.array(identity),
   pending: v.array(pending)
 })
+const receiptEvent = v.strictObject({
+  version: v.literal(2),
+  inboxId: checkpoint.entries.inboxId,
+  checkout: checkpoint.entries.checkout,
+  initial: v.boolean(),
+  receipt: identity
+})
+
 type Seen = v.InferOutput<typeof identity>
 type Checkpoint = v.InferOutput<typeof checkpoint>
 export type PendingPublication = v.InferOutput<typeof pending>
@@ -33,15 +42,41 @@ function unique(items: Seen[]) {
   return items.length === new Set(items.map((item) => item.id)).size
 }
 
+const eventSchema = v.variant('version', [checkpoint, receiptEvent])
+
+function initialCheckpoint(entry: v.InferOutput<typeof receiptEvent>): Checkpoint {
+  return {
+    version: 1,
+    inboxId: entry.inboxId,
+    checkout: entry.checkout,
+    known: [],
+    receipts: [],
+    pending: [],
+    ...(entry.initial ? { initial: true } : {})
+  }
+}
+
+/** Vor dem ersten vollständigen Dateiabgleich gelten nur die hier belegten Publikationen.
+ * Der Schreiber hängt eine Quittung an, ohne alle schon bekannten IDs zu kopieren. */
+export function appendReceipt(journal: InboxJournal, root: InboxRoot, initial: boolean, receipt: Seen) {
+  const event = { version: 2, inboxId: root.id, checkout: root.checkout, initial, receipt }
+  return journal.append(JSON.stringify(event))
+}
+
 export function previousCheckpoint(
   journal: InboxJournal,
   root: InboxRoot
 ): { value: Checkpoint | undefined } | { reason: 'damaged' } {
   let last: Checkpoint | undefined
   for (const line of journal.lines) {
-    const parsed = v.safeParse(checkpoint, parsedJson(line))
-    if (!parsed.success || parsed.output.inboxId !== root.id) return { reason: 'damaged' } as const
-    last = parsed.output
+    const parsed = v.safeParse(eventSchema, parsedJson(line))
+    if (!parsed.success || parsed.output.inboxId !== root.id) return { reason: 'damaged' }
+    const entry = parsed.output
+    if (entry.version === 1) last = entry
+    else {
+      if (!last || last.checkout !== entry.checkout) last = initialCheckpoint(entry)
+      last.receipts.push(entry.receipt)
+    }
   }
   if (last && ![last.known, last.receipts, last.pending].every(unique)) return { reason: 'damaged' } as const
   return { value: last }
@@ -83,7 +118,7 @@ export function reconcile(
       const receipt = receipts.get(row.id)
       receipts.delete(row.id)
       if (!seen) known.set(row.id, row)
-      if (!prior || !eligible(thread, message, tracked)) continue
+      if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked)) continue
       const status = classify(row, seen, receipt, waiting.get(row.id))
       if (status) pending.push({ ...row, origin: status })
     }
