@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, onMounted } from 'vue'
 import type { InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import { inboxProfileDir, inboxProfileFile, inboxProfileId } from '../../../../shared/agent-inbox/profile-edit'
 import { mergeTemplates } from '../../../../shared/workflow/templates'
@@ -13,7 +13,7 @@ import ModalDialog from '../ui/ModalDialog.vue'
 import InboxProfileFields from './InboxProfileFields.vue'
 import InboxProfileList from './InboxProfileList.vue'
 
-const props = defineProps<{ initial: 'list' | 'new' }>()
+const props = defineProps<{ initial: 'list' | 'new'; editId?: string | undefined }>()
 const emit = defineEmits<{ close: [] }>()
 
 const t = useMessages()
@@ -34,6 +34,10 @@ const diagnostics = computed(() => inbox.snapshot.diagnostics.filter(({ kind }) 
 const total = computed(() => inbox.profiles.length + diagnostics.value.length)
 const targets = computed(() => profileTargets(id.value, fields.value, inbox.profiles, t.value.inbox.owner))
 const templates = computed(() => mergeTemplates(templatesStore.builtinTemplates, templatesStore.templates))
+
+onMounted(() => {
+  if (props.editId) void editProfile(props.editId)
+})
 
 function showList(): void {
   dialog.value = { kind: 'list' }

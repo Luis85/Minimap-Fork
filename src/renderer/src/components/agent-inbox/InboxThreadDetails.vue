@@ -53,7 +53,7 @@ const t = useMessages()
   position: absolute;
   inset: 0 0 0 auto;
   z-index: 5;
-  width: 300px;
+  width: var(--detail-width, 300px);
   min-height: 0;
   padding: 16px;
   overflow-y: auto;
@@ -113,13 +113,13 @@ code {
   overflow-wrap: anywhere;
 }
 
-@container inbox (min-width: 1540px) {
+@container inbox (min-width: 1200px) {
   .thread-details {
     position: static;
   }
 }
 
-@container inbox (max-width: 760px) {
+@container inbox (max-width: 799px) {
   .thread-details {
     width: 100%;
   }

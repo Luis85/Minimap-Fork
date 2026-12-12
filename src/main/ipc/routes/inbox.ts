@@ -2,6 +2,7 @@ import { inbox, type InboxTranscriptResult } from '../../../shared/contract/inbo
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { Sessions } from '../../sessions'
 import {
+  createInboxSearch,
   answerInboxQuestion,
   createInboxThreadWriter,
   emptyDeliverySnapshot,
@@ -25,6 +26,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
+import { inboxViewRoutes } from './inbox-view'
 import type { AppRouter } from '../sender'
 
 function draftKey(root: AbsolutePath, threadId: string): string {
@@ -53,7 +55,7 @@ function writeDraft(data: AppData, key: string, draft: ChatDraft | null): Ignore
 export function routeInbox(
   router: AppRouter,
   model: InboxReadModel,
-  registry: Pick<WindowRegistry, 'environmentOf'>,
+  registry: Pick<WindowRegistry, 'environmentOf'> & Partial<Pick<WindowRegistry, 'environmentPages'>>,
   scopeOf: ScopeOf,
   delivery?: InboxDelivery,
   files?: EnvironmentFiles,
@@ -77,6 +79,8 @@ export function routeInbox(
     // Ein verwaistes Fenster darf die eigene Historie lesen, nie dort neu anlegen.
     return 'value' in found ? found.value.root : context
   }
+  const search = createInboxSearch()
+  const deferrals = new WindowPart<ReturnType<InboxReadModel['reminders']['watch']>>()
   const subscriptions = new WindowPart<ReturnType<InboxReadModel['subscribe']>>()
   const deliverySubscriptions = new WindowPart<Disposable>()
   const unavailable: DeliveryCommandResult = { reason: 'unavailable' }
@@ -112,7 +116,32 @@ export function routeInbox(
     }
   }
 
+  const views = inboxViewRoutes(rootOf, registry, appData)
   return router.area(inbox, {
+    ...views,
+    deferrals: async (_input, sender) => {
+      const root = await historyRoot(sender)
+      if (!root) return { revision: 0, entries: {} }
+      return deferrals
+        .of(scopeOf(sender), () =>
+          model.reminders.watch(root, (state) => publish(sender, inbox.deferralsChanged, state))
+        )
+        .read()
+    },
+    defer: async (command, sender) => {
+      const root = await rootOf(sender)
+      const snapshot = root && model.current(root)
+      return root && snapshot ? model.reminders.change(root, snapshot, command) : false
+    },
+    search: async ({ query }, sender) => {
+      const root = await historyRoot(sender)
+      const snapshot = root && model.current(root)
+      if (!root || !snapshot) return []
+      const rows = await delivery?.read(root)
+      const seen = query.includes('is:') ? new Set((await views.viewMemory(undefined, sender)).seen) : undefined
+      const results = await search(snapshot, query, rows?.deliveries ?? [], seen, model.reminders.read(root))
+      return root === (await historyRoot(sender)) ? results : []
+    },
     migrate: async (command, sender) => {
       const root = await rootOf(sender)
       return root && files && delivery ? delivery.migrate(root, files, command) : { reason: 'unavailable' as const }

@@ -12,6 +12,7 @@
  * Test gilt eine frische Fake-API (`tests/unit/setup-dom.ts`), die der Test mit
  * `fakeApi()` bekommt.
  */
+import { initialMemory } from '@src/shared/agent-inbox/view-memory'
 import { vi, type Mock } from 'vitest'
 import { contract, type MinimapApi } from '../../src/shared/contract'
 import { createApi } from '../../src/shared/contract/client'
@@ -77,6 +78,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   const fake = createFakeTransport()
   // Die Einstellungen liest fast jedes Fenster; ohne Vorgabe des Tests gelten die Vorgaben der Liste.
   fake.answer(contract.settings.all, settingDefaults)
+  fake.answer(contract.inbox.viewMemory, initialMemory)
+  fake.answer(contract.inbox.updateView, () => true)
   const real = createApi(fake.transport)
 
   // Anmeldungen zählt die Hülle: `createApi` meldet sich je Kanal nur einmal beim Transport an.

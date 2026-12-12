@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed } from 'vue'
 import { isChainLimit } from '../../../../shared/agent-inbox/delivery'
 import { currentChainId } from '../../agent-inbox/delivery-state'
 import { nameOf, type InboxThread } from '../../agent-inbox/threads'
@@ -12,7 +12,6 @@ const props = defineProps<{ thread: InboxThread }>()
 const t = useMessages()
 const delivery = useInboxDelivery()
 const inbox = useInboxStore()
-const live = useTemplateRef('live')
 const rows = computed(() => delivery.byThread.get(props.thread.id) ?? [])
 const running = computed(() => rows.value.filter(({ status }) => status === 'running'))
 const halted = computed(() => {
@@ -27,24 +26,16 @@ const halted = computed(() => {
 const chain = computed(() =>
   delivery.snapshot.chains?.find(({ correlationId }) => correlationId === currentChainId(props.thread))
 )
-// Nur wer am Ende liest, folgt mit dem Scrollbereich dem wachsenden Text.
-watch(running, async () => {
-  const timeline = live.value?.parentElement
-  if (!timeline || timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight >= 40) return
-  await nextTick()
-  timeline.scrollTop = timeline.scrollHeight
-})
 </script>
 
 <template>
-  <div ref="live">
+  <div>
     <article v-for="row in running" :key="row.id" class="live-answer">
       <header class="message-byline live-heading">
         <strong class="live-author">{{ nameOf('agent:' + row.recipient, inbox.profiles, t.inbox.owner) }}</strong>
         <span class="live-kind">{{ t.inbox.kinds.response }}</span>
         <InboxDeliveryStatus status="running" />
       </header>
-      <p v-if="row.text" class="live-text">{{ row.text }}</p>
     </article>
     <div v-if="halted" class="chain-stop message-byline">
       <InboxDeliveryStatus status="blocked" />
@@ -64,8 +55,7 @@ watch(running, async () => {
   border-top: 1px solid var(--line);
 }
 
-.live-heading,
-.live-text {
+.live-heading {
   color: var(--muted);
 }
 
@@ -76,12 +66,6 @@ watch(running, async () => {
 
 .live-author {
   color: var(--text);
-}
-
-.live-text {
-  margin: 4px 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .chain-stop {

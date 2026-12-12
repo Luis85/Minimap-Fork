@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import { useInboxTimeline } from '../../composables/use-inbox-timeline'
+import { useInboxViewStore } from '../../stores/inbox-view'
+import { isIncoming } from '../../agent-inbox/threads'
 import { openQuestions } from '../../../../shared/agent-inbox/questions'
 import type { AgentProfile } from '../../../../shared/agent-inbox/model'
 import { nameOf, type InboxRow } from '../../agent-inbox/threads'
@@ -25,30 +28,9 @@ function day(timestamp: string): string {
   return dayFormat.value.format(new Date(timestamp))
 }
 
-async function followMessages(newId: string, previousId?: string): Promise<void> {
-  const box = timeline.value
-  const wasAtBottom = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 40
-  if (newId === previousId && !wasAtBottom) return
-  await nextTick()
-  if (timeline.value) timeline.value.scrollTop = timeline.value.scrollHeight
-}
-
-watch(
-  [() => props.row.thread.id, () => props.row.thread.messages.at(-1)?.id],
-  ([id], previous) => void followMessages(id, previous?.[0]),
-  { immediate: true }
-)
-
-async function focusMessage(id: string): Promise<void> {
-  await nextTick()
-  const message = Array.from(timeline.value?.querySelectorAll<HTMLElement>('[data-inbox-message]') ?? []).find(
-    (element) => element.dataset['inboxMessage'] === id
-  )
-  message?.scrollIntoView?.({ block: 'center' })
-  message?.focus({ preventScroll: true })
-}
-
-defineExpose({ focusMessage, focusHeading: () => heading.value?.focus({ preventScroll: true }) })
+const memory = useInboxViewStore()
+const { end, scroll, focusMessage, firstNew, arrivals } = useInboxTimeline(timeline, () => props.row)
+defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ preventScroll: true }) })
 </script>
 
 <template>
@@ -81,7 +63,7 @@ defineExpose({ focusMessage, focusHeading: () => heading.value?.focus({ preventS
         </div>
       </div>
     </header>
-    <div ref="timeline" class="timeline">
+    <div ref="timeline" class="timeline" @scroll="scroll">
       <p v-if="row.invalid" class="invalid">{{ t.inbox.states.invalid }}</p>
       <template v-for="(message, index) in row.thread.messages" :key="message.id">
         <div
@@ -90,6 +72,7 @@ defineExpose({ focusMessage, focusHeading: () => heading.value?.focus({ preventS
         >
           {{ day(message.createdAt) }}
         </div>
+        <div v-if="message.id === firstNew" class="unread-divider">{{ t.inbox.filters.unread }}</div>
         <InboxMessageRow
           :message="message"
           :profiles="profiles"
@@ -101,18 +84,28 @@ defineExpose({ focusMessage, focusHeading: () => heading.value?.focus({ preventS
             :thread="row.thread"
             :profiles="profiles"
           />
+          <button
+            v-if="isIncoming(message)"
+            class="button quiet mark"
+            @click="memory.mark([message.id], !memory.seen.has(message.id))"
+          >
+            {{ memory.seen.has(message.id) ? t.inbox.view.markUnread : t.inbox.view.markRead }}
+          </button>
           <slot name="message-actions" :message="message" :thread="row.thread" />
         </InboxMessageRow>
       </template>
       <slot name="timeline-end" :thread="row.thread" />
     </div>
+    <button v-if="arrivals.length" class="button go-new" @click="focusMessage(arrivals[0]!.id)">
+      {{ t.inbox.view.arrived(arrivals.length) }}
+    </button>
     <slot name="footer" :thread="row.thread" />
   </section>
 </template>
 
 <style scoped>
 .conversation {
-  --conv-col: 860px;
+  --conv-col: 800px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -212,7 +205,7 @@ defineExpose({ focusMessage, focusHeading: () => heading.value?.focus({ preventS
   font-weight: 600;
 }
 
-@container inbox (max-width: 760px) {
+@container inbox (max-width: 799px) {
   .back {
     display: inline-flex;
   }
@@ -222,5 +215,22 @@ defineExpose({ focusMessage, focusHeading: () => heading.value?.focus({ preventS
   .header-refs {
     display: none;
   }
+}
+.go-new {
+  align-self: center;
+  flex: none;
+  margin: 4px auto;
+}
+.unread-divider {
+  font-size: var(--text-s);
+  text-align: center;
+  color: var(--muted);
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.mark {
+  min-height: 26px;
+  padding: 3px 4px;
+  font-size: var(--text-s);
 }
 </style>

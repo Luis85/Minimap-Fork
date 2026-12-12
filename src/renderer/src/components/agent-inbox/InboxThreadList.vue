@@ -1,25 +1,64 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import type { AgentProfile, InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import { chatDeliveryStatus } from '../../agent-inbox/delivery-state'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxThreadFacts from './InboxThreadFacts.vue'
-import { inboxFilters, nameOf, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
+import { useInboxViewStore } from '../../stores/inbox-view'
+import { inboxFilters } from '../../../../shared/agent-inbox/view-memory'
+import type { ListRow } from '../../agent-inbox/lists'
+import InboxViewOptions from './InboxViewOptions.vue'
+import AppIcon from '../ui/AppIcon.vue'
+import { nameOf, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useInboxReferences } from '../../composables/use-inbox-references'
 
 const props = defineProps<{
-  rows: InboxRow[]
+  rows: ListRow[]
   profiles: AgentProfile[]
-  counts: Record<InboxFilter, number>
+  lists: Record<InboxFilter, ListRow[]>
   selectedId: string | undefined
   diagnostics: InboxDiagnostic[]
 }>()
 
 const filter = defineModel<InboxFilter>('filter', { required: true })
 const search = defineModel<string>('search', { required: true })
-const emit = defineEmits<{ select: [row: InboxRow] }>()
+const emit = defineEmits<{ select: [row: ListRow] }>()
 const t = useMessages()
+const options = ref(false)
+const memory = useInboxViewStore()
+const list = useTemplateRef('list')
+const basic = inboxFilters.slice(0, 3)
+const counts = computed(() => ({
+  needs: props.lists.needs.length,
+  all: props.lists.all.length,
+  unread: props.lists.unread.length,
+  running: props.lists.running.length,
+  failed: props.lists.failed.length,
+  later: props.lists.later.length,
+  halted: props.lists.halted.length,
+  archive: props.lists.archive.length
+}))
+
+let timer: ReturnType<typeof setTimeout> | undefined
+function saveTop() {
+  clearTimeout(timer)
+  const top = list.value?.scrollTop
+  if (top !== undefined && top >= 0 && top !== memory.preferences.listTop) memory.configure({ listTop: top })
+}
+function scroll() {
+  clearTimeout(timer)
+  timer = setTimeout(saveTop, 250)
+}
+function reveal() {
+  list.value?.querySelector('[aria-current=true]')?.scrollIntoView?.({ block: 'nearest' })
+}
+onMounted(() => {
+  if (list.value) list.value.scrollTop = memory.preferences.listTop
+  if (!memory.preferences.listTop) reveal()
+})
+onBeforeUnmount(saveTop)
+watch(() => props.selectedId, reveal, { flush: 'post' })
 const delivery = useInboxDelivery()
 const references = useInboxReferences()
 
@@ -46,13 +85,14 @@ function snippet(row: InboxRow) {
 
 const items = computed(() =>
   props.rows.map((row) => {
-    const local = state(row)
-    const status = chatDeliveryStatus(delivery.byThread.get(row.thread.id) ?? [])
+    const local = row.action?.id.startsWith('delivery:') ? undefined : state(row)
+    const records = delivery.byThread.get(row.thread.id) ?? []
+    const status = records.find((d) => 'delivery:' + d.id === row.action?.id)?.status ?? chatDeliveryStatus(records)
     const link = row.thread.references[0]
     const timestamp = row.latest?.createdAt ?? row.thread.createdAt
     return {
       row,
-      selected: row.thread.id === props.selectedId ? ('true' as const) : undefined,
+      selected: row.key === props.selectedId ? ('true' as const) : undefined,
       timestamp,
       time: time(timestamp),
       snippet: snippet(row),
@@ -62,30 +102,48 @@ const items = computed(() =>
   })
 )
 const empty = computed(() => !props.rows.length && !props.diagnostics.length)
-const emptyLabel = computed(() => (search.value ? t.value.inbox.noMatches : t.value.inbox.noChats))
+const emptyLabel = computed(() =>
+  search.value ? t.value.inbox.noMatches : filter.value === 'needs' ? t.value.inbox.view.allDone : t.value.inbox.noChats
+)
 </script>
 
 <template>
   <div class="chat-pane">
     <div class="filters">
       <div class="filter-options" role="group" :aria-label="t.inbox.filterLabel">
-        <button
-          v-for="name in inboxFilters"
-          :key="name"
-          type="button"
-          :aria-pressed="filter === name"
-          @click="filter = name"
-        >
+        <button v-for="name in basic" :key="name" type="button" :aria-pressed="filter === name" @click="filter = name">
           {{ t.inbox.filters[name] }}
           <span class="count" :class="{ needs: name === 'needs' && counts[name] }">{{ counts[name] }}</span>
         </button>
+        <button class="view-options" :aria-label="t.inbox.view.label" aria-haspopup="dialog" @click="options = true">
+          <AppIcon name="more" />
+        </button>
       </div>
-      <input v-model="search" class="search" type="search" :placeholder="t.inbox.search" :aria-label="t.inbox.search" />
+      <InboxViewOptions
+        v-if="options"
+        :filter="filter"
+        :counts="counts"
+        @close="options = false"
+        @choose="filter = $event"
+      />
+      <input
+        maxlength="1000"
+        v-model="search"
+        class="search"
+        type="search"
+        :placeholder="t.inbox.search"
+        :aria-label="t.inbox.search"
+      />
+      <button v-if="!basic.includes(filter)" class="button quiet extra" @click="filter = 'all'">
+        {{ t.inbox.filters[filter] }} <AppIcon name="close" />
+      </button>
     </div>
-    <ul class="chat-list" :aria-label="t.inbox.chats">
-      <li v-for="item in items" :key="item.row.thread.id">
+    <ul ref="list" @scroll="scroll" class="chat-list" :aria-label="t.inbox.chats">
+      <li v-for="item in items" :key="item.row.key">
+        <h2 v-if="item.row.group && !search.trim()" class="group-label">{{ t.inbox.view.groups[item.row.group] }}</h2>
         <button
           class="chat-item"
+          :data-row="item.row.key"
           :class="{ unread: item.row.unread }"
           type="button"
           :aria-current="item.selected"
@@ -93,7 +151,7 @@ const emptyLabel = computed(() => (search.value ? t.value.inbox.noMatches : t.va
         >
           <span class="title truncate">{{ item.row.thread.title }}</span>
           <time :datetime="item.timestamp">{{ item.time }}</time>
-          <span v-if="item.snippet" class="snippet truncate">
+          <span v-if="item.snippet && !memory.preferences.compact" class="snippet truncate">
             <b>{{ item.snippet.sender }}:</b> {{ item.snippet.body }}
           </span>
           <InboxThreadFacts v-if="item.hasFacts" class="facts" v-bind="item.facts" />
@@ -241,7 +299,7 @@ time,
 }
 
 time {
-  color: var(--hidden);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -265,9 +323,34 @@ time {
   font-weight: 600;
 }
 
-@container inbox (max-width: 760px) {
+@container inbox (max-width: 799px) {
   .chat-pane {
     border-right: 0;
+  }
+}
+.group-label {
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+  margin: 14px 10px 7px;
+}
+.filter-options .view-options {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+}
+.extra {
+  justify-self: start;
+}
+.chat-pane {
+  container-type: inline-size;
+}
+@container (max-width:305px) {
+  .filter-options button {
+    padding-inline: 3px;
+  }
+  .filter-options .count {
+    display: block;
   }
 }
 </style>

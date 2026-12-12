@@ -30,7 +30,7 @@ import { inboxTurnContext } from './inbox-turn-context'
 import type { AppData } from '../ports/app-data'
 
 type Parts = {
-  appData: AppData
+  data: AppData
   files: EnvironmentFiles
   gitFiles: GitFiles
   gitCli: GitCli
@@ -64,13 +64,14 @@ export function createAppInbox(
       trackedInbox: parts.gitCli.trackedInbox
     })
   const inbox = createInboxReadModel({
+    data: parts.data,
     files,
     watcher,
     log,
     branchOf,
     ...(inboxCoordinator ? { reconcile: inboxCoordinator.scan } : {})
   })
-  const inboxAccess = inboxCoordinator && createInboxAccess(parts.appData, inboxCoordinator)
+  const inboxAccess = inboxCoordinator && createInboxAccess(parts.data, inboxCoordinator)
   const dispatch =
     inboxCoordinator &&
     inboxAccess &&
