@@ -77,6 +77,7 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   const fake = createFakeTransport()
   // Die Einstellungen liest fast jedes Fenster; ohne Vorgabe des Tests gelten die Vorgaben der Liste.
   fake.answer(contract.settings.all, settingDefaults)
+  fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))
   fake.answer(contract.preview.readMarkdownDraft, () => ({ draft: null }))
   fake.answer(contract.preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'test' : null }))
   const real = createApi(fake.transport)

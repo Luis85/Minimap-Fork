@@ -16,7 +16,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useWikiLinks } from '../../composables/use-wiki-links'
 import { patchMarkdown } from '../../preview/markdown-patch'
 import type { DocumentImage } from '../../preview/document-image'
-import { computed, useTemplateRef, onBeforeUpdate, defineAsyncComponent, shallowRef, nextTick } from 'vue'
+import { watch, computed, useTemplateRef, onBeforeUpdate, defineAsyncComponent, shallowRef, nextTick } from 'vue'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import { api } from '../../app/api'
 import { visitFootnote } from '../../preview/footnote'
@@ -28,6 +28,13 @@ const props = defineProps<{
   html: string
   context: MarkdownContext
 }>()
+watch(
+  () => props.html.includes('class="katex"'),
+  (needed) => {
+    if (needed) void import('katex/dist/katex.min.css')
+  },
+  { immediate: true }
+)
 const features = computed(() => markdownFeatures(props.context))
 
 const { follow, menu, failed, close, openWiki, openLink } = useDocumentLinks(() => props.context)

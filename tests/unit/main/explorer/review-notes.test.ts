@@ -18,6 +18,29 @@ beforeEach(async () => {
 afterEach(() => rm(root, { recursive: true, force: true }))
 
 describe('Rückmeldungen im Projekt (dateien/82)', () => {
+  it('ordnet ein Zitat nur im richtigen Dokument und gegen den letzten Stand neu zu', async () => {
+    const saved = await saveReviewNote(files, root, create, 'user')
+    if ('reason' in saved) throw new Error(saved.reason)
+    const anchor = {
+      quote: 'Plan',
+      headings: ['Plan'],
+      startLine: 1,
+      endLine: 1,
+      before: '# ',
+      after: '',
+      version: 'neu',
+      offset: 2
+    }
+    const request = { action: 'reanchor', path, id: saved.note.id, version: saved.version, anchor } as const
+    expect(await saveReviewNote(files, root, request, 'agent')).toEqual({ reason: 'forbidden' })
+    expect(await saveReviewNote(files, root, { ...request, path: 'Andere.md' }, 'user')).toEqual({ reason: 'invalid' })
+    expect(await saveReviewNote(files, root, request, 'user')).toMatchObject({
+      note: { anchor, path, body, status: 'open' }
+    })
+    expect(await saveReviewNote(files, root, request, 'user')).toEqual({ reason: 'changed' })
+    expect(await readFile(join(root, path), 'utf8')).toBe('# Plan')
+  })
+
   it('legt pro Rückmeldung eine Markdown-Datei an und lässt die Quelle unverändert', async () => {
     expect(await readReviewNotes(files, root, path)).toEqual({ notes: [], invalid: 0 })
     for (const kind of [undefined, 'question', 'change', 'problem', 'suggestion'] as const) {

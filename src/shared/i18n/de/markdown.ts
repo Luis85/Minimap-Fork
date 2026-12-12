@@ -42,5 +42,6 @@ export const markdown = {
     column > 0 ? `Zeile ${line}, Spalte ${column} · ` : `Zeile ${line} · `,
   footnote: (number: number) => `Fußnote ${number}`,
   backToNote: (number: number) => `Zurück zum Verweis auf Fußnote ${number}`,
+  formulaFailed: 'Die Formel ist nicht darstellbar. Hier steht der Quelltext.',
   diagramFailed: (error: string) => `Diagramm nicht darstellbar: ${error}`
 }

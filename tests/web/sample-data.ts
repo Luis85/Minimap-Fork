@@ -7,6 +7,7 @@
  * von Tickets, mehrere Fenster. Alles andere bekommt `undefined`.
  */
 import chart from '../../fixtures/markdown/chart.svg?raw'
+import formulas from '../../fixtures/markdown/formulas.md?raw'
 import section from '../../fixtures/markdown/section.md?raw'
 import spec from '../../fixtures/markdown/spec.md?raw'
 import invalidDiagram from '../../fixtures/markdown/invalid-diagram.md?raw'
@@ -142,6 +143,7 @@ const tree: Record<string, ExplorerEntry[]> = {
     file('GLOSSARY.md'),
     file('spec.md'),
     file('Pegelbuch.md'),
+    file('Formeln.md'),
     file('Diagramme.md'),
     file('Bildfolge.md'),
     file('chart.svg'),
@@ -161,6 +163,7 @@ const texts: Record<string, string> = {
   'docs/spec.md':
     '# Messreihe\n\n[Zur Auswertung](#auswertung)\n\n' + section.repeat(8) + '\n## Auswertung\n\n' + section.repeat(6),
   'docs/Pegelbuch.md': readme,
+  'docs/Formeln.md': formulas,
   'docs/Diagramme.md':
     '~~~mermaid\nflowchart LR\n' +
     Array.from({ length: 24 }, (_, n) => 'A' + n).join(' --> ') +
@@ -319,6 +322,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
       later(() => emit(explorer.listing, listing))
     }
   })
+  answer(preview.reviewNotes, () => ({ notes: [], invalid: 0 }))
   answer(preview.readMarkdownDraft, () => ({ draft: null }))
   answer(preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'web' : null }))
   answer(preview.exportDiagram, (request) => {

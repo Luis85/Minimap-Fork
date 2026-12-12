@@ -15,6 +15,7 @@ import { languageOfAlias } from './language'
 import { lineDigits } from './line-count'
 import { addWikiSyntax } from './wiki-syntax'
 import { codeBlock } from './code-block'
+import { typesetter } from './markdown-math'
 import { markBlocks } from './markdown-blocks'
 
 const isWebAddress = (address: string): boolean => /^https?:\/\//i.test(address)
@@ -24,6 +25,7 @@ addWikiSyntax(markdown)
 
 /** Was die Regeln beim Darstellen brauchen: die Texte der Oberfläche. */
 type RenderEnv = {
+  math?: Awaited<ReturnType<typeof typesetter>>
   texts: FilesMessages['markdown']
 }
 
@@ -168,7 +170,7 @@ function yamlFence(yaml: string): string {
 }
 
 async function renderBody(tokens: Token[], texts: RenderEnv['texts'], deferDiagrams = false): Promise<string> {
-  const env: RenderEnv = { texts }
+  const env: RenderEnv = { texts, math: await typesetter(tokens) }
   // Die Sprachen laden nach, darstellen muss markdown-it in einem Zug. Ohne
   // bekannte Sprache bleibt der Code ohne Farben, ist aber in Zeilen geteilt.
   const highlighters = new Map<string, Awaited<ReturnType<typeof highlighterFor>>>()

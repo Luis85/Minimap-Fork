@@ -10,6 +10,8 @@
     "@mdit/plugin-sub",
     "@mdit/plugin-emoji",
     "@mdit/plugin-tasklist",
+    "@mdit/plugin-tex",
+    "katex",
     "shiki",
     "@codemirror/autocomplete",
     "@codemirror/commands",

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 54: Mathematik offline mit KaTeX anzeigen
 
 **What to build:** Inline- und Blockformeln bleiben auch ohne Verbindung lesbar.
@@ -16,3 +20,5 @@ M2 · Markdown-Elemente · [Spezifikation, Q21, Q84, Q90](../specs/markdown-expe
 - [ ] Fehlerhafte Formel, Währungszeichen, Code und große Gleichung im schmalen Feld testen.
 
 ## Comments
+
+- fc0f4fcef gebaut in Welle 8, Prüfung am Ende.

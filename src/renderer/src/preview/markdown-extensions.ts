@@ -5,6 +5,8 @@ import { footnote } from '@mdit/plugin-footnote'
 import { mark } from '@mdit/plugin-mark'
 import { sub } from '@mdit/plugin-sub'
 import { sup } from '@mdit/plugin-sup'
+import { tex } from '@mdit/plugin-tex'
+import type { typesetter } from './markdown-math'
 import { tasklist } from '@mdit/plugin-tasklist'
 import type { FilesMessages } from '../../../shared/i18n/de/files'
 import { addCallouts } from './markdown-callouts'
@@ -65,6 +67,20 @@ export function documentParser(base: Parser) {
   addCallouts(parser)
   // Ein Dateiname wie README.md ist keine Webadresse.
   parser.linkify.set({ fuzzyLink: false, fuzzyEmail: false })
+  parser.use(tex, {
+    delimiters: 'dollars',
+    allowInlineWithSpace: false,
+    mathFence: false,
+    render: (source: string, display: boolean, env: unknown) => {
+      const { math, texts } = env as { math: Awaited<ReturnType<typeof typesetter>>; texts: Labels }
+      const html = math?.(source, display)
+      if (html) return html
+      const raw = display ? '$$\n' + source + '$$' : '$' + source + '$'
+      const tag = display ? 'pre' : 'code'
+      const escape = parser.utils.escapeHtml
+      return `<${tag} class="math-source" title="${escape(texts.formulaFailed)}">${escape(raw)}</${tag}>`
+    }
+  })
   parser
     .use(dl)
     .use(mark)

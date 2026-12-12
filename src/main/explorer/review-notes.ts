@@ -91,11 +91,11 @@ async function createNote(
   return 'reason' in saved ? saved : { note, version: saved.version }
 }
 
-async function changeStatus(
+async function changeNote(
   files: EnvironmentFiles,
   root: AbsolutePath,
   entry: EntryPath,
-  change: Extract<ReviewChange, { action: 'status' }>
+  change: Exclude<ReviewChange, { action: 'create' }>
 ): Promise<ReviewSaved> {
   const kind = await files.kind(root, entry, { follow: false })
   if (typeof kind !== 'string') return kind
@@ -107,7 +107,8 @@ async function changeStatus(
     (text) => {
       const current = decode(text, change.id + '.md')
       if (!current) return undefined
-      note = { ...current, status: change.status }
+      if (change.action === 'reanchor' && change.path !== current.path) return undefined
+      note = change.action === 'status' ? { ...current, status: change.status } : { ...current, anchor: change.anchor }
       return markdown(note)
     },
     { expect: { version: change.version } }
@@ -129,5 +130,5 @@ export async function saveReviewNote(
   if (problem) return problem
   if (change.action === 'create') return createNote(files, root, change)
   const entry = childEntry(folder, change.id + '.md')
-  return entry ? changeStatus(files, root, entry, change) : invalid
+  return entry ? changeNote(files, root, entry, change) : invalid
 }

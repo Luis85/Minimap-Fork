@@ -25,6 +25,7 @@ export const reviewPath = v.pipe(
 const line = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const anchor = v.pipe(
   v.strictObject({
+    offset: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
     quote: required(32000),
     headings: v.pipe(v.array(bounded(1000)), v.maxLength(6)),
     before: bounded(2000),
@@ -40,6 +41,7 @@ const fields = { path: reviewPath, body, anchor: v.optional(anchor) }
 export const reviewNote = v.strictObject({ ...fields, id, kind, status })
 export const reviewChange = v.variant('action', [
   v.strictObject({ ...fields, action: v.literal('create'), kind: v.optional(kind) }),
+  v.strictObject({ action: v.literal('reanchor'), id, version, path: reviewPath, anchor }),
   v.strictObject({ action: v.literal('status'), id, version, status })
 ])
 const saved = v.object({ note: reviewNote, version })

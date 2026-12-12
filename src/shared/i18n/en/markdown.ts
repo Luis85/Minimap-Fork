@@ -40,5 +40,6 @@ export const markdown: typeof de = {
   diagramPosition: (line, column) => (column > 0 ? `Line ${line}, column ${column} · ` : `Line ${line} · `),
   footnote: (number) => `Footnote ${number}`,
   backToNote: (number) => `Back to reference for footnote ${number}`,
+  formulaFailed: 'Unable to display the formula. Its source is shown instead.',
   diagramFailed: (error) => `Could not draw the diagram: ${error}`
 }
