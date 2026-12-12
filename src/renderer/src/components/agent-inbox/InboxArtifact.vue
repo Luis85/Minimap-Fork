@@ -35,6 +35,7 @@ async function copy() {
     type="button"
     class="button quiet"
     data-artifact
+    aria-haspopup="dialog"
     @click="
       opened = true;
       problem = undefined
@@ -84,10 +85,14 @@ h1 {
 label {
   display: grid;
   gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--muted);
 }
 input {
+  min-width: 0;
   padding: 9px;
+  font: inherit;
   color: var(--text);
   background: var(--inset);
   border: 1px solid var(--field-line);
@@ -95,6 +100,7 @@ input {
 }
 footer {
   margin-top: 16px;
+  flex-wrap: wrap;
   justify-content: flex-end;
 }
 p {
