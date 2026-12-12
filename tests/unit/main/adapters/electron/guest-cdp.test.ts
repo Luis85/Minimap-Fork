@@ -4,6 +4,7 @@ import {
   CDP_LIMIT_MS,
   createCdpGate,
   elementFacts,
+  nodeAnswers,
   pngSize,
   type AxNode
 } from '@src/main/adapters/electron/guest-cdp'
@@ -142,5 +143,26 @@ describe('Größe einer Aufnahme', () => {
     view.setUint32(20, 96)
     expect(pngSize(png)).toEqual({ width: 400, height: 96 })
     expect(pngSize(new Uint8Array(3))).toEqual({ width: 0, height: 0 })
+  })
+})
+
+describe('Beschreibung eines Knotens ohne Box (design-studio/19, S13)', () => {
+  const node = { tabId: 't1', documentEpoch: 1, backendNodeId: 7 }
+  const answering =
+    (box: object) =>
+    async <T extends object>(_document: unknown, method: string): Promise<T> => {
+      if (method === 'DOM.describeNode') return { node: { localName: 'button' } } as T
+      if (method === 'Accessibility.getPartialAXTree') return { nodes: [] } as T
+      return box as T
+    }
+
+  it('liefert einen gefundenen, aber verborgenen Knoten ohne Rahmen statt einer Ablehnung', async () => {
+    const answers = await nodeAnswers(answering({ reason: 'failed' }), node)
+    expect(answers).toEqual({ node: { localName: 'button' }, axNodes: [], border: [] })
+  })
+
+  it('bricht bei Zeitüberschreitung oder veraltetem Dokument weiter ab', async () => {
+    expect(await nodeAnswers(answering({ reason: 'timeout' }), node)).toEqual({ reason: 'timeout' })
+    expect(await nodeAnswers(answering({ reason: 'stale-document' }), node)).toEqual({ reason: 'stale-document' })
   })
 })
