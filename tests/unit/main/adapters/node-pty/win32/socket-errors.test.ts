@@ -34,6 +34,32 @@ describe('Leitungsfehler von node-pty (terminal/72)', () => {
     expect(sent.at(-1)).toMatchObject({ kind: 'exit', exitCode: 3, swallowed: { socket: 1, kill: 1 } })
   })
 
+  it.each([3, 0, undefined, NaN, '3'])('prüft einen verspäteten Prozess-Code %j nur am Agenten dieser PTY', (code) => {
+    vi.useFakeTimers()
+    try {
+      const { host, start, ptys, sent, killProcess } = setupHost()
+      start(1)
+      const pty = ptys[0]!
+      const agent: { exitCode: unknown } = { exitCode: undefined }
+      withSocketErrors(Object.assign(pty, { _agent: agent }))
+      pty.output('letzte Zeile')
+      pty.end(undefined)
+      expect(sent.at(-1)).toMatchObject({ kind: 'data', data: 'letzte Zeile' })
+      // Auch während der Nachprüfung bleibt der Prozess für kill unerreichbar.
+      host.handle({ kind: 'force', id: 1 })
+      expect(killProcess).not.toHaveBeenCalled()
+      Object.assign(pty, { _agent: { exitCode: 42 } })
+      agent.exitCode = code
+      vi.advanceTimersByTime(500)
+      expect(sent.filter((m) => m.kind === 'exit')).toEqual([
+        { kind: 'exit', id: 1, exitCode: Number.isInteger(code) ? code : undefined, killed: false, beforeOutput: false }
+      ])
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('beobachtet die Ausgabe auch ohne getrennte Eingabeleitung', () => {
     const pty = withSocketErrors(new EventEmitter())
     const listener = vi.fn()

@@ -345,6 +345,19 @@ describe('Zusagen des PTY-Ports unter Windows', () => {
     expect(terminal.exits).toEqual([{ kind: 'exited', code: 2, beforeOutput: false, killed: false }])
   })
 
+  it('erst bei shutdown fordert der Port das Ende der Jobs an, auch bei geschlossener Leitung endet der Helfer', () => {
+    const terminal = watch(spawn())
+    port.beginQuit()
+    expect(requests(helper(), 'shutdown')).toHaveLength(0)
+    helper().postMessage.mockImplementation(() => {
+      throw new Error('schon geschlossen')
+    })
+    port.shutdown()
+    expect(requests(helper(), 'shutdown')).toHaveLength(1)
+    expect(helper().kill).toHaveBeenCalledOnce()
+    expect(terminal.exits).toEqual([{ kind: 'host-lost' }])
+  })
+
   it('shutdown: jedes lebende Terminal endet genau einmal mit host-lost, noch während des Aufrufs', () => {
     const ended = watch(spawn())
     helper().emit('message', { id: lastId(), ...exited(0) })
