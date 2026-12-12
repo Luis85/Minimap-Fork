@@ -25,9 +25,10 @@ for (const file of ['conpty.node', join('conpty', 'conpty.dll'), join('conpty', 
 
 const jobObject = join(unpacked, 'resources', 'job-object', 'job_object.node')
 const addon = join(root, 'native', 'job-object')
-const expected = process.env.GITHUB_ACTIONS
-  ? join(addon, 'build', 'Release', 'job_object.node')
-  : join(addon, 'prebuilds', 'win32-x64', 'job_object.node')
+const expected =
+  process.env.GITHUB_ACTIONS === 'true'
+    ? join(addon, 'build', 'Release', 'job_object.node')
+    : join(addon, 'prebuilds', 'win32-x64', 'job_object.node')
 const addonProblem = jobObjectProblem(jobObject, expected)
 if (addonProblem) problems.push(addonProblem)
 

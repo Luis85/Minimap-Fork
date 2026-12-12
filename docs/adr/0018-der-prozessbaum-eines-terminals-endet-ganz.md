@@ -26,6 +26,16 @@ Ticket: [terminal/25](../../.scratch/terminal/issues/25-entscheidung-prozessbaum
 
 Entschieden am 10. Dezember 2026.
 
+## Nachtrag zum Windows-Bau (terminal/58, 12. Dezember 2026)
+
+Lokal bleibt der Prebuild für Windows x64 im Repository. So brauchen `npm install`, `npm run dev` und `npm run build:win` für das Job-Objekt keine Build Tools. Wer das Addon ändert, baut es unter Windows mit `npm run native:job-object` neu. Der Befehl ersetzt die eingecheckte Datei.
+
+Auf GitHub Actions prüft [das Bauskript](../../scripts/native/build-job-object.mjs) zuerst die SHA-256-Werte von `binding.gyp`, `src/job_object.cc` und dem lokalen Prebuild. Dann baut `node-gyp rebuild` das Addon aus dem Quelltext. Das Skript vergleicht die Kopie für die Terminals byteweise mit `build/Release/job_object.node`. Damit laufen die PTY-Tests in `checks.yml` und die Electron-Tests in `electron-e2e.yml`. Der Paketjob baut erneut im eigenen Checkout. [Die Paketprüfung](../../scripts/package/check-win-package.mjs) vergleicht `resources/job-object/job_object.node` direkt mit dem Ergebnis dieses Baus, lokal mit dem Prebuild.
+
+**Nachweis für den lokalen Prebuild.** Am 12. Dezember unter Windows x64 mit Node 24.20.0, node-gyp 12.4.0, MSVC 14.50.35717 (Build Tools 2026) und Windows SDK 10.0.26100.0 nachgebaut. Für den Vergleich lagen `binding.gyp` und `src/job_object.cc` unter `out/repeat2/`. Beim Aufruf von `node node_modules/node-gyp/bin/node-gyp.js rebuild --directory=out/repeat2 --arch=x64` setzte `LINK=/PDBALTPATH:…` den im Prebuild hinterlegten Pfad zur Symboldatei. Von 129024 Bytes unterschieden sich nur fünf Zeitstempel (je vier Bytes ab Offset 272, 105652, 105680, 105708 und 105736) und die GUID der Symboldatei (16 Bytes ab 107324). Nach dem Nullsetzen dieser Felder ergaben beide Dateien SHA-256 `5e6a92ccd881d70e61ed857ac18ae80b8766e83bde61de76ac973cedcaf3ae38`.
+
+Die Offsets gelten nur für diesen Bau. Schon ein anderer Arbeitsordner kann die Anordnung der Daten ändern. Die drei Prüfsummen im Skript erkennen Abweichungen vom geprüften Stand. Sie belegen für sich allein keine Herkunft. Bei Änderungen den lokalen Prebuild neu aus den geprüften Quellen erzeugen, mit `npm run test:pty` prüfen und den Nachweis zusammen mit den drei Prüfsummen aktualisieren. Im CI bleibt der Vergleich der frischen Dateien vollständig, einschließlich der Debugdaten.
+
 ## Nachtrag: nur Shells hart (10. Dezember 2026)
 
 **Entscheidung des Nutzers:** Unter macOS und Linux gilt das Beenden aller Prozessgruppen am Terminal nur für Shells. Session-Terminals (`claude attach`) und Start-Terminals (`claude --bg`) beenden nur ihre Nachkommen über die Elternkette, ausgehend vom Prozess der PTY, und nur solange sie am Terminal hängen; je PID, nie eine Gruppe. Wer sich gelöst hat (eigene Sitzung, kein steuerndes Terminal) oder umgehängt wurde (Elternteil beendet), bleibt, samt seinen Nachkommen. Der Port erfährt die Art beim Start: `PtySpawnRequest.tree` ist `session` (Shell, `openShell` in `terminals.ts`) oder `descendants` (`openAttachPty` in `terminal-runtime.ts`, `runInStartTerminal` in `start-terminal.ts`). `processes` nennt dieselbe Menge, die das Beenden träfe, ohne den Prozess des Terminals: Die Rückfrage vor dem Schließen einer Shell zählt so auch einen Job, dessen Elternteil schon geendet hat.

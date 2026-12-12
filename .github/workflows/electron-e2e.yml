@@ -50,6 +50,9 @@ jobs:
           cache: npm
       - run: npm ci
         timeout-minutes: 5
+      - run: npm run native:job-object
+        if: matrix.platform == 'windows'
+        timeout-minutes: 3
       - run: npm run typecheck
         timeout-minutes: 5
       - run: npm test
@@ -81,6 +84,9 @@ jobs:
           cache: npm
       - run: npm ci
         timeout-minutes: 5
+      - run: npm run native:job-object
+        if: matrix.platform == 'windows'
+        timeout-minutes: 3
       - run: npm run build:e2e
         timeout-minutes: 3
       - name: Prüfe Electron und erzeuge README-Screenshots
@@ -150,4 +156,5 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run native:job-object
       - run: npm run build:win
