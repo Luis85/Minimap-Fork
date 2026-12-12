@@ -110,9 +110,10 @@ describe('Prüftab freigeben (design-studio/20)', () => {
     const facts = dialog.find('[data-check-facts]').text()
     for (const fact of ['Kundenliste', 'http://localhost:5173/kunden', '15 Minuten', 'frisch, ohne Anmeldungen'])
       expect(facts).toContain(fact)
-    expect(dialog.findAll('input[type="radio"]').map((input) => (input.element as HTMLInputElement).checked)).toEqual(
-      [true, false]
-    )
+    expect(dialog.findAll('input[type="radio"]').map((input) => (input.element as HTMLInputElement).checked)).toEqual([
+      true,
+      false
+    ])
     await dialog.find('[data-check-scope="test"]').setValue(true)
     await dialog.find('form').trigger('submit')
     await flushPromises()

@@ -15,7 +15,12 @@ import { fakePage } from '@tests/fakes/page'
 
 const root = 'C:/Projekte/kunden' as AbsolutePath
 const dev = { kind: 'url', origin: 'http://localhost:5173', route: '/kunden' } as const
-const noAppData = { read: () => undefined, readChecked: () => undefined, setKey() {}, update() {} } as unknown as AppData
+const noAppData = {
+  read: () => undefined,
+  readChecked: () => undefined,
+  setKey() {},
+  update() {}
+} as unknown as AppData
 
 async function checkTab() {
   const host = fakeBrowserHost()
