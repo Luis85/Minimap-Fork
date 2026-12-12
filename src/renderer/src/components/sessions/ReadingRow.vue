@@ -29,7 +29,7 @@ const toolTitle = computed(() =>
 <template>
   <div v-if="row.kind === 'message'" class="message" :class="[row.entry.role, { plain: !html }]">
     <span class="author">{{ author }}</span>
-    <MarkdownView v-if="html" class="message-body" :html="html" line-numbers />
+    <MarkdownView v-if="html" class="message-body" :html="html" :context="{ profile: 'chat' }" />
     <p v-else class="message-body plain">{{ row.entry.text }}</p>
   </div>
   <p v-else class="tool" :title="toolTitle">

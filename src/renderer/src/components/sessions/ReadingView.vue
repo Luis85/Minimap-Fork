@@ -149,7 +149,7 @@ function renderMore(): void {
   const texts = textsToRender(history.value, current, BATCH_SIZE)
   if (!texts.length) return
   rendering = true
-  renderer.render({ kind: 'markdowns', texts, uiLanguage: currentLanguage() })
+  renderer.render({ kind: 'markdowns', profile: 'chat', texts, uiLanguage: currentLanguage() })
 }
 watch(currentLanguage, () => {
   current = new Set()

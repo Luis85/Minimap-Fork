@@ -202,7 +202,7 @@ async function jumpToLine(): Promise<void> {
 watch([jump, preview], () => void jumpToLine(), { immediate: true })
 
 // Bei HTML erst mit dem Quelltext: Erst dann gibt es Code einzufärben.
-const { html: renderedHtml, pending } = useRenderedPreview(text, asMarkdown, name, showsText)
+const { html: renderedHtml, pending } = useRenderedPreview(text, asMarkdown, name, 'file', showsText)
 
 // Der Rahmen zeigt die ganze Datei, „zu groß“ sagt selbst warum.
 const truncated = computed(() => showsText.value && isTruncated(preview.value))
@@ -319,9 +319,9 @@ onBeforeUnmount(() => {
         v-else-if="!showCanvas"
         ref="content"
         :preview="preview"
-        :editable="editable"
         :label="label"
         :text="text"
+        :context="{ profile: 'file', path, editable }"
         :as-markdown="asMarkdown"
         :html="renderedHtml"
         :pending="pending"

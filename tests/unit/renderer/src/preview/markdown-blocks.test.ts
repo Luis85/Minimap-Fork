@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { runJob } from '@src/renderer/src/preview/run-job'
 
-const read = (text: string) => runJob({ kind: 'markdown', text, uiLanguage: 'de' })
+const read = (text: string) => runJob({ kind: 'markdown', profile: 'file', text, uiLanguage: 'de' })
 
 describe('Quellbereiche der Markdown-Datei', () => {
   it('trifft nach YAML mit BOM und CRLF beide gleichnamigen Überschriften, Absatz und Code', async () => {
@@ -46,6 +46,8 @@ describe('Quellbereiche der Markdown-Datei', () => {
 
   it('unterscheidet leere Dateien von Nachrichten ohne Zuordnung', async () => {
     expect((await read('')).blocks).toEqual([])
-    expect((await runJob({ kind: 'markdowns', texts: ['# Titel'], uiLanguage: 'de' })).blocks).toBeUndefined()
+    expect(
+      (await runJob({ kind: 'markdowns', profile: 'chat', texts: ['# Titel'], uiLanguage: 'de' })).blocks
+    ).toBeUndefined()
   })
 })
