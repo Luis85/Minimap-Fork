@@ -3,7 +3,7 @@ export const nativeChat = {
     label: 'Weitere Verläufe',
     title: 'Weitere Gespräche im Chatprofil',
     detail:
-      'Nur lesbar · Aktuelles Konto und Arbeitsordner. Die ursprüngliche App und ein laufender Zugriff sind unbekannt.',
+      'Nur lesbar über die aktuelle Chatverbindung. Quelle und Schreibzugriff sind unbekannt. Angezeigt werden Gespräche aus diesem Arbeitsordner und seinen Unterordnern.',
     active: 'Aktuell',
     archive: 'Archiv',
     empty: 'Keine weiteren Gespräche gefunden.',

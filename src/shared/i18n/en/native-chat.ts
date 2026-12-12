@@ -2,7 +2,8 @@ export const nativeChat = {
   discovery: {
     label: 'More histories',
     title: 'Other conversations in the chat profile',
-    detail: 'Read only · Current account and working folder. The original app and current access are unknown.',
+    detail:
+      'Read only through the current chat connection. The source and write access are unknown. Only conversations in this working folder and its subfolders are shown.',
     active: 'Current',
     archive: 'Archive',
     empty: 'No other conversations found.',
