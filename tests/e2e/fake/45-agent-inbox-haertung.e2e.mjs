@@ -37,39 +37,41 @@ nordlicht(({ openProject }) => {
   test('nimmt nach einem Absturz nur bekannte wartende Zustellungen wieder auf', async () => {
     test.setTimeout(75_000)
     const files = inboxFixture()
-    let before
     try {
       await files.profile(qaAgent)
       const thread = await files.thread('Neustart der Inbox')
       const historical = await files.message(thread, 'Historische Frage INBOX_REPLY')
       await openProject()
       await openInbox()
-      before = (await deliverySnapshot()).settings
       const running = await files.message(thread, 'INBOX_WAIT')
       await started(running)
-      await changeLimits({ paused: true })
+      // Eine fehlgeschlagene Wiederherstellung darf nachfolgende Fälle nicht global anhalten.
       const pending = await files.thread('Vorgemerkte Zustellung')
+      await waitUntil(async () => (await snapshot()).threads.some((t) => t.id === pending.id))
+      const pause = async (paused) =>
+        inPage(({ threadId, paused }) => window.minimap.inbox.pauseThread({ threadId, paused }), {
+          threadId: pending.id,
+          paused
+        })
+      expect(await pause(true)).toEqual({ ok: true })
       const queued = await files.message(pending, 'INBOX_REPLY')
-      await waitForDelivery(queued, 'queued')
+      expect((await waitForDelivery(queued, 'queued')).attempt).toBe(0)
 
       await host.process.crashMain()
-      await restartApp({ afterCrash: true })
+      await test.step('Nach Absturz mit demselben Profil starten', () => restartApp({ afterCrash: true }))
       await openProject()
       await openInbox()
+      expect((await deliverySnapshot()).pausedThreads).toContain(pending.id)
       const uncertain = await waitForDelivery(running, 'uncertain')
       expect(uncertain.attempt).toBe(1)
       expect((await waitForDelivery(queued, 'queued')).attempt).toBe(0)
-      await changeLimits({ paused: false })
+      expect(await pause(false)).toEqual({ ok: true })
       expect((await completed(queued)).attempt).toBe(1)
       const relevant = (await deliverySnapshot()).deliveries.filter(({ threadId }) => threadId === thread.id)
       expect(relevant.find(({ messageId }) => messageId === running)).toMatchObject({ status: 'uncertain', attempt: 1 })
       expect(relevant.some(({ messageId }) => messageId === historical)).toBe(false)
     } finally {
-      try {
-        if (before) await changeLimits(before)
-      } finally {
-        await files.cleanup()
-      }
+      await files.cleanup()
     }
   })
 
