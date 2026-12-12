@@ -146,7 +146,12 @@ export const useViewStore = defineStore('view', () => {
   const { navigate, switchWorkspace, confirmWorkspace } = createViewTransitions({
     frameNow,
     commit,
-    guards,
+    guards: {
+      hasUnsaved: guards.hasUnsaved,
+      confirm: guards.confirm,
+      prepare: guards.prepare,
+      confirmPage: guards.confirmPage
+    },
     restored: () => {
       restorations.value += 1
     },

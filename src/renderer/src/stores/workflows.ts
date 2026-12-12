@@ -1,6 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
-import type { LibraryProblem, WorkflowDocument, WorkflowListing } from '../../../shared/contract/workflows'
+import type {
+  ExportRequest,
+  ImportRequest,
+  LibraryProblem,
+  WorkflowDocument,
+  WorkflowListing
+} from '../../../shared/contract/workflows'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { api } from '../app/api'
 
@@ -134,6 +140,9 @@ export const useWorkflowsStore = defineStore('workflows', () => {
 
   return {
     peek: (file: string) => api.workflows.open({ file }),
+    inspect: (text: string) => api.workflows.inspect({ text }),
+    exportFile: (input: ExportRequest) => api.workflows.exportFile(input),
+    importDraft: (input: ImportRequest) => request(() => api.workflows.importDraft(input)),
     listing,
     base,
     draft,

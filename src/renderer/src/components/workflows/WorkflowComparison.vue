@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { changedElements } from '../../../../shared/workflows/portable'
 import { comparison } from '../../workflows/library'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
 const props = defineProps<{ source: WorkflowDefinition; target: WorkflowDefinition; external?: boolean }>()
@@ -8,7 +9,8 @@ const t = useMessages()
 const labels = computed(() => t.value.workflows.library)
 const before = computed(() => comparison(props.source))
 const after = computed(() => comparison(props.target))
-const sections = ['settings', 'nodes', 'flows'] as const
+const sections = ['settings', 'inputs', 'outputs', 'nodes', 'rights', 'rules', 'requirements', 'flows'] as const
+const changes = computed(() => changedElements(props.source, props.target).join(' · ') || labels.value.noChanges)
 </script>
 <template>
   <div class="comparison">
@@ -22,6 +24,7 @@ const sections = ['settings', 'nodes', 'flows'] as const
         {{ target.version || labels.draft }}</strong
       >
     </div>
+    <p>{{ labels.changes }} · {{ changes }}</p>
     <details v-for="key in sections" :key="key" :open="before[key] !== after[key]">
       <summary>{{ labels[key] }} <small v-if="before[key] === after[key]"> · {{ labels.unchanged }}</small></summary>
       <div class="columns">

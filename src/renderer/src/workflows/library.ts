@@ -1,4 +1,7 @@
+import * as v from 'valibot'
+import { FILE_REASONS } from '../../../shared/file-problem'
 import type { WorkflowListing, LibraryProblem } from '../../../shared/contract/workflows'
+import { calls, requirements, portable } from '../../../shared/workflows/portable'
 import type { Messages } from '../../../shared/i18n'
 import type { WorkflowDefinition, WorkflowNode } from '../../../shared/workflows/model'
 import { isFolderName } from '../../../shared/workflow/write-plan'
@@ -95,33 +98,51 @@ export function libraryTemplates(labels: Labels) {
   return labels.examples.map(({ name, steps }, index) => example(name, steps, index))
 }
 
-export function comparison(doc: WorkflowDefinition) {
+export function comparison(input: WorkflowDefinition) {
+  const doc = portable(input) ?? {
+    ...input,
+    settings: undefined,
+    nodes: input.nodes.map((n) => ({ ...n, settings: undefined }))
+  }
+  function values(key: string) {
+    return [doc, ...doc.nodes]
+      .flatMap((item) => {
+        const value = item.settings?.[key]
+        return value === undefined ? [] : [item.id + ' · ' + JSON.stringify(value)]
+      })
+      .join('\n')
+  }
   return {
     settings: JSON.stringify(doc.settings ?? {}, null, 2),
+    inputs: [values('startFields'), values('humanFields'), values('inputs')].filter(Boolean).join('\n'),
+    outputs: values('outputs'),
+    rights: values('rights'),
+    rules: values('completion'),
+    requirements: JSON.stringify([...requirements(doc), ...calls(doc)], null, 2) + '\n' + values('dependsOn'),
     nodes: doc.nodes.map((n) => JSON.stringify(n, null, 2)).join('\n'),
     flows: doc.flows.map((f) => f.sourceId + ' → ' + f.targetId + (f.condition ? ' · ' + f.condition : '')).join('\n')
   }
 }
 
+const fileReason = v.picklist(FILE_REASONS)
 export function libraryError(problem: LibraryProblem, t: Labels) {
   const { reason, entry } = problem
-  switch (reason) {
-    case 'exists':
-    case 'binding':
-    case 'referenced':
-      return t[reason]
-    case 'invalid':
-    case 'xml':
-    case 'unsupported':
-    case 'integrity':
-      return t.invalid
-    case 'conflict':
-    case 'changed':
-      return t.change
-    case 'immutable':
-    case 'archived':
-      return t.failed
-    default:
-      return fileProblemMessage({ reason, entry })
+  if (reason === 'exists') return t.exists
+  if (reason === 'changed') return t.change
+  if (v.is(fileReason, reason)) return fileProblemMessage({ reason, entry })
+  const labels = {
+    mapping: t.mapping,
+    activation: t.activation,
+    sensitive: t.sensitive,
+    binding: t.binding,
+    referenced: t.referenced,
+    invalid: t.invalid,
+    xml: t.invalid,
+    unsupported: t.invalid,
+    integrity: t.invalid,
+    conflict: t.change,
+    immutable: t.failed,
+    archived: t.failed
   }
+  return labels[reason]
 }
