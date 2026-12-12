@@ -42,6 +42,7 @@ const preferences = () => [
   EditorView.contentAttributes.of({
     'aria-label': t.value.files.editing.textArea,
     'aria-readonly': String(!props.editable),
+    tabindex: '0',
     spellcheck: 'false'
   }),
   EditorState.phrases.of(t.value.files.codeMirror.phrases)
@@ -193,9 +194,33 @@ defineExpose({ changeTask, scrollSource, place, cursor, focus: () => view?.focus
   color: inherit;
   border-color: var(--line);
 }
+.source-editor :deep(.cm-panels) {
+  max-height: 50%;
+  overflow: auto;
+  font-family: var(--sans);
+}
+.source-editor :deep(.cm-panel label),
+.source-editor :deep(.cm-panel .cm-button),
+.source-editor :deep(.cm-panel .cm-textfield) {
+  font-size: var(--text-s);
+}
+.source-editor :deep(.cm-panel .cm-button),
+.source-editor :deep(.cm-panel .cm-textfield) {
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+.source-editor :deep(.cm-panel .cm-button:hover) {
+  background: var(--hover);
+}
 .source-editor :deep(.cm-activeLine),
 .source-editor :deep(.cm-activeLineGutter) {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+/* Die aktive Zeile liegt über der Markierung und würde deren Kontrast senken. */
+.source-editor :deep(.cm-scroller:has(.cm-selectionBackground) .cm-activeLine) {
+  background: transparent;
 }
 .source-editor :deep(.cm-content) {
   caret-color: currentColor;

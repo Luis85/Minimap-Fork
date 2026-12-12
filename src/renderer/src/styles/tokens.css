@@ -104,6 +104,9 @@
   /* Markierter Text. */
   --selection-text: white;
   --selection: #355484;
+  /* CodeMirror zeichnet die Markierung hinter den unveränderten Syntaxfarben. */
+  --source-selection: #426396;
+  --source-syntax: #d4e4ff;
   /* Flächen für Hinweise und Hervorhebungen. */
   --backdrop: #0a0d13b8;
   --accent-bg: #1a2331;

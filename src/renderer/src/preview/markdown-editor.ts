@@ -14,11 +14,33 @@ import {
   foldGutter,
   foldKeymap,
   syntaxHighlighting,
+  HighlightStyle,
   defaultHighlightStyle
 } from '@codemirror/language'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
 import type { LineTarget } from './line-target'
+
+// Die Zuordnung von Markdown-Elementen und die Typografie bleiben bei CodeMirror.
+// Seine Standardfarben sind für einen hellen Hintergrund gedacht.
+const sourceHighlight = HighlightStyle.define(
+  defaultHighlightStyle.specs.map((style) => ('color' in style ? { ...style, color: 'var(--source-syntax)' } : style))
+)
+const sourceTheme = EditorView.theme(
+  {
+    '&': { backgroundColor: 'var(--base)', color: 'var(--text)' },
+    '& .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
+      backgroundColor: 'var(--source-selection)'
+    },
+    '.cm-selectionMatch': { backgroundColor: 'var(--selected)' },
+    '.cm-searchMatch': { backgroundColor: 'var(--find-match)', color: 'var(--find-match-text)' },
+    '.cm-searchMatch.cm-searchMatch-selected': {
+      backgroundColor: 'var(--find-current)',
+      color: 'var(--find-current-text)'
+    }
+  },
+  { dark: true }
+)
 
 /** Auch in der geteilten Ansicht verwendbar, ohne Zugriff auf Dateien oder Fenster. */
 export function markdownExtensions() {
@@ -35,7 +57,8 @@ export function markdownExtensions() {
     foldGutter(),
     history(),
     highlightSelectionMatches(),
-    syntaxHighlighting(defaultHighlightStyle),
+    sourceTheme,
+    syntaxHighlighting(sourceHighlight),
     keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap])
   ]
 }
