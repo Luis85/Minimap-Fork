@@ -2,7 +2,7 @@ import { expect, find, inPage, switchTo, test, waitUntil } from '../../support/h
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../fake/support/nordlicht.mjs'
 import { capture } from '../../fake/support/shared.mjs'
-import { inboxFixture, owner, openInbox, deliverySnapshot } from '../../fake/support/inbox-fixture.mjs'
+import { inboxFixture, owner, qaAgent, openInbox, deliverySnapshot } from '../../fake/support/inbox-fixture.mjs'
 
 const review = 'agent:inbox-ansicht-review'
 const build = 'agent:inbox-ansicht-build'
@@ -133,4 +133,117 @@ nordlicht(({ openProject }) => {
       await files.cleanup()
     }
   })
+  navigationTests(openProject)
 })
+
+async function navigationExample(files, width) {
+  const title = 'Direktziel ' + width
+  const thread = await files.thread(title)
+  const passive = { kind: 'status', expects_response: false }
+  const context = Array.from({ length: 36 }, (_, index) => 'Absatz ' + (index + 1)).join('\n\n')
+  await files.message(thread, context, passive)
+  const question = await files.message(thread, 'Welche Fassung gilt?', { kind: 'question', from: qaAgent, to: [owner] })
+  await files.message(thread, 'Nachtrag', passive)
+  const history = await files.thread('Verlauf ' + width)
+  await files.message(history, context, passive)
+  // Auch bei zweizeiligen Einträgen muss die Liste tatsächlich scrollen.
+  for (let index = 0; index < 18; index++) {
+    const extra = await files.thread('Notiz ' + (index + 1))
+    await files.message(extra, 'Zwischenstand', passive)
+  }
+  return { title, question, history }
+}
+
+async function changeDensity(mode) {
+  await tab('settings').click()
+  const section = find('.settings-content > select')
+  await expect(find('.settings-inner')).toBeVisible()
+  if (await section.isVisible()) await section.selectOption('general')
+  else await find('[data-section=general]').click()
+  const button = find('[data-density="' + mode + '"]')
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await tab('messages').click()
+}
+
+async function restorePosition(selector, offset, threadId = '') {
+  const pane = find(selector)
+  await expect(pane).toBeVisible()
+  await inPage(
+    async ({ selector, offset }) => {
+      // Erst nach dem Einblenden hat auch die einspaltige Ansicht ihr Scrollziel erreicht.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      const element = document.querySelector(selector)
+      if (element) element.scrollTop = offset
+    },
+    { selector, offset }
+  )
+  const position = () => inPage((selector) => document.querySelector(selector)?.scrollTop, selector)
+  await expect.poll(position).toBe(offset)
+  // Auf die gespeicherte Position warten, nicht auf eine feste Verzögerung.
+  await expect
+    .poll(() =>
+      inPage(async (id) => {
+        const memory = await window.minimap.inbox.viewMemory()
+        return id ? memory.positions[id] : memory.preferences.listTop
+      }, threadId)
+    )
+    .toBe(offset)
+  await tab('settings').click()
+  await expect(pane).not.toBeAttached()
+  await tab('messages').click()
+  await expect(pane).toBeVisible()
+  await expect.poll(position).toBe(offset)
+}
+
+function navigationTests(openProject) {
+  for (const width of [1280, 1030, 700, 390]) {
+    test('prüft Inbox-Navigation bei ' + width + ' Pixeln', async () => {
+      const files = inboxFixture()
+      try {
+        const { title, question, history } = await navigationExample(files, width)
+        await openProject()
+        await host.viewport.set(width, 900)
+        const attention = find('.inbox-attention-links').getByRole('button', { name: new RegExp(title) })
+        await attention.press('Enter')
+        const article = find('[data-inbox-message="' + question + '"]')
+        await expect(article).toBeFocused()
+        await expect(article).toBeInViewport()
+        await expect(article.locator('.inbox-question')).toBeVisible()
+        await article.press('Escape')
+        const action = find('[data-row="question:' + question + ':' + owner + '"]')
+        await expect(action).toBeFocused()
+        await expect(action).toHaveAttribute('aria-current', 'true')
+        const row = find('[data-row="' + history.id + '"]')
+        await expect(row).not.toBeAttached()
+        await find('.view-options').click()
+        await expect(find('[data-filter=needs]')).toHaveAttribute('aria-pressed', 'true')
+        await find('[data-filter=all]').click()
+        await expect(row).toBeVisible()
+        await changeDensity('compact')
+        await expect(row).toBeVisible()
+        await expect(row.locator('.snippet')).not.toBeAttached()
+        await changeDensity('standard')
+        await expect(row.locator('.snippet')).toContainText('Absatz 1')
+        await restorePosition('.chat-list', 120)
+        await row.press('Enter')
+        await expect(row).toHaveAttribute('aria-current', 'true')
+        const heading = find('.conversation h2')
+        await expect(heading).toHaveText('Verlauf ' + width)
+        await restorePosition('.timeline', 180, history.id)
+        await expect(heading).toHaveText('Verlauf ' + width)
+        await expect(row).toHaveAttribute('aria-current', 'true')
+        await heading.press('Escape')
+        await expect(row).toBeFocused()
+        await find('.view-options').click()
+        await expect(find('[data-filter=all]')).toHaveAttribute('aria-pressed', 'true')
+        await find('[data-filter=needs]').click()
+        await expect(action).toBeVisible()
+        await expect(row).not.toBeAttached()
+      } finally {
+        await host.viewport.clear()
+        await files.cleanup()
+      }
+    })
+  }
+}
