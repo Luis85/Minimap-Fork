@@ -44,6 +44,17 @@ const anchor = computed(() => {
   const word = matches && groupWord(matches)
   return word && words.value.anchor.group[word]
 })
+/** Status als Wort; in einem Auftrag statt „Offen“ „Zugewiesen“ (S5). */
+const review = computed(() => {
+  const note = editable.value
+  if (!note) return undefined
+  return {
+    word: props.assigned && note.review === 'open' ? t.value.studio.handoff.assigned : words.value.review[note.review],
+    class: { 'review-open': note.review === 'open', 'review-in-review': note.review === 'in-review' }
+  }
+})
+/** Der Ausgang zur Prüfung oder des Laufs; nicht, solange „Gespeichert“ steht. */
+const result = computed(() => (props.saved ? undefined : props.resultWord))
 const target = computed(() => {
   const note = editable.value
   if (!note) return undefined
@@ -82,18 +93,10 @@ function keydown(event: KeyboardEvent): void {
     <span class="no">{{ no }}</span>
     <p class="text">{{ note.comment }}</p>
     <span class="meta">
-      <template v-if="editable">
+      <template v-if="review">
         <span v-if="saved" class="word">{{ words.saved }}</span>
-        <span
-          v-else
-          class="word"
-          :class="{ 'review-open': editable.review === 'open', 'review-in-review': editable.review === 'in-review' }"
-          data-review
-          >{{
-            assigned && editable.review === 'open' ? t.studio.handoff.assigned : words.review[editable.review]
-          }}</span
-        >
-        <span v-if="!saved && resultWord" class="word" data-result-word>{{ resultWord }}</span>
+        <span v-else class="word" :class="review.class" data-review>{{ review.word }}</span>
+        <span v-if="result" class="word" data-result-word>{{ result }}</span>
         <span v-for="detail in details" :key="detail" class="detail">{{ detail }}</span>
       </template>
       <span v-else class="word">{{ words.newer }}</span>

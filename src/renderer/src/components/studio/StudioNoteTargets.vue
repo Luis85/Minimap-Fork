@@ -12,6 +12,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useStudioAnchoringStore } from '../../stores/studio-anchoring'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import { targetWord } from '../../studio/anchoring'
+import StudioTargetCandidates from './StudioTargetCandidates.vue'
 
 const props = defineProps<{ noteId: string }>()
 const anchoring = useStudioAnchoringStore()
@@ -69,20 +70,13 @@ const problem = computed(() => {
             {{ words.anchor.accept }}
           </button>
         </div>
-        <ul v-if="row.candidates.length" class="candidates" :aria-label="words.anchor.candidates(row.label)">
-          <li v-for="choice in row.candidates" :key="choice.candidate.backendNodeId">
-            <button
-              type="button"
-              class="candidate"
-              :aria-label="words.anchor.assign(choice.label)"
-              :disabled="anchoring.assigning"
-              data-candidate
-              @click="anchoring.assign(noteId, row.index, choice.candidate)"
-            >
-              {{ choice.label }}
-            </button>
-          </li>
-        </ul>
+        <StudioTargetCandidates
+          v-if="row.candidates.length"
+          :note-id="noteId"
+          :index="row.index"
+          :label="row.label"
+          :candidates="row.candidates"
+        />
       </li>
     </ul>
     <span v-if="problem" class="problem" role="alert">{{ problem }}</span>
@@ -103,8 +97,7 @@ h3 {
   font-weight: 400;
 }
 
-.targets,
-.candidates {
+.targets {
   display: grid;
   gap: 2px;
   margin: 0;
@@ -138,25 +131,6 @@ h3 {
 
 .action {
   color: var(--accent);
-}
-
-.candidates {
-  padding-inline-start: 12px;
-}
-
-.candidate {
-  padding: 2px 6px;
-  color: var(--text);
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.candidate:hover {
-  background: var(--hover);
 }
 
 .problem {

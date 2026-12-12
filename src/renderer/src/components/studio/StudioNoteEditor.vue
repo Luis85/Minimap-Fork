@@ -9,6 +9,7 @@ import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import { MAX_COMMENT, commentOf } from '../../../../shared/studio/note'
 import { useMessages } from '../../composables/use-i18n'
 import { useStudioNotesStore } from '../../stores/studio-notes'
+import StudioNoteConflict from './StudioNoteConflict.vue'
 import StudioNoteResult from './StudioNoteResult.vue'
 import StudioNoteTargets from './StudioNoteTargets.vue'
 import './studio-sheet.css'
@@ -38,19 +39,6 @@ const reason = computed(() => {
   if (!why) return undefined
   const reasons: Partial<Record<string, string>> = t.value.studio.reasons
   return reasons[why] ?? t.value.studio.reasons.other
-})
-/** „Inzwischen geändert · r{n}“ mit dem aktuellen Text oder „Inzwischen gelöscht“ (C10). */
-const conflict = computed(() => {
-  const now = store.conflict
-  const editor = words.value.editor
-  if (now?.kind === 'changed')
-    return {
-      title: editor.changed(now.revision),
-      comment: now.comment,
-      first: { label: editor.loadCurrent, run: store.loadCurrent }
-    }
-  if (now?.kind === 'gone') return { title: editor.gone, first: { label: editor.restore, run: store.restore } }
-  return undefined
 })
 const nextReview = computed(() => (editing.value?.review === 'resolved' ? 'open' : 'resolved'))
 const canSave = computed(() => commentOf(text.value) !== undefined && !store.saving)
@@ -85,14 +73,7 @@ function keydown(event: KeyboardEvent): void {
     </dl>
     <StudioNoteTargets v-if="editing" :note-id="editing.id" />
     <StudioNoteResult v-if="editing" :note-id="editing.id" />
-    <div v-if="conflict" class="conflict" role="alert" data-note-conflict>
-      <strong>{{ conflict.title }}</strong>
-      <p v-if="conflict.comment" class="comment">{{ conflict.comment }}</p>
-      <div class="row-buttons">
-        <button type="button" class="button" @click="conflict.first.run()">{{ conflict.first.label }}</button>
-        <button type="button" class="button" @click="store.saveAsNew()">{{ words.editor.saveAsNew }}</button>
-      </div>
-    </div>
+    <StudioNoteConflict />
     <textarea
       ref="field"
       class="comment-field"
@@ -136,23 +117,6 @@ function keydown(event: KeyboardEvent): void {
   font-family: var(--mono);
 }
 
-.conflict {
-  display: grid;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
-}
-
-.conflict .comment {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-m);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.row-buttons,
 .actions {
   display: flex;
   flex-wrap: wrap;
