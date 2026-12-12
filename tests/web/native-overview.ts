@@ -49,7 +49,7 @@ export function mixedSessions(fake: FakeTransport) {
   answer(native.capabilities, () => ({
     value: {
       version: '1',
-      features: { stream: 'confirmed' },
+      features: { stream: 'confirmed', sandbox: 'confirmed' },
       models: [{ id: 'demo', defaultEffort: null, efforts: [] }],
       profiles: ['read-only']
     }
