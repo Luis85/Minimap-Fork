@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 61: Markdown-Verweise lokal indexieren
 
 **What to build:** Ein inkrementeller Index liefert Pfade, Überschriften und Linkbeziehungen ohne Dokumentgraph.
@@ -16,3 +20,5 @@ M3 · Navigation · [Spezifikation, Q28, Q32, Q86](../specs/markdown-experience.
 - [ ] Mit .scratch, ignorierten Dateien, Buildordnern und zwei Umgebungen prüfen, dass Ergebnisse getrennt bleiben und beim Schließen freigegeben werden.
 
 ## Comments
+
+- 382439ab gebaut in Welle 1, Prüfung am Ende.
