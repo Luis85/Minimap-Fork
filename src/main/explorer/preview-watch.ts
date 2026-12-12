@@ -111,6 +111,7 @@ class PreviewsOfWindow implements Disposable {
   dispose(): void {
     for (const close of this.slots.values()) close()
     this.slots.clear()
+    this.turns.clear()
   }
 }
 

@@ -70,22 +70,29 @@ async function readImage(files: EnvironmentFiles, { root, entry, ticketRoot }: I
   }
 }
 
+/** Bei einem Wechsel während der Prüfung oder des Lesens erlischt die Adresse. */
+async function allowed(target: ImageTarget, valid: () => boolean): Promise<boolean> {
+  if (!valid()) return false
+  if (!target.ticketRoot) return true
+  return (await target.ticketRoot()) === target.root && valid()
+}
+
 export function createImageResources({ files, registry, scopeOf, rootsOf }: ImageParts) {
   const readers = new Map<string, () => Promise<SchemeResponse>>()
   const windows = new WindowPart<ReturnType<typeof createOwner>>()
 
-  function createOwner(page: Page) {
+  function createOwner() {
     const urls = new Set<string>()
-    const scope = scopeOf(page)
     function revoke(url: string): void {
       if (urls.delete(url)) readers.delete(url)
     }
-    return { scope, urls, revoke, dispose: () => urls.forEach(revoke) }
+    return { urls, revoke, dispose: () => urls.forEach(revoke) }
   }
 
   return {
     forPage(page: Page) {
-      const { scope, urls, revoke } = windows.of(scopeOf(page), () => createOwner(page))
+      const scope = scopeOf(page)
+      const { urls, revoke } = windows.of(scope, createOwner)
       const environment = registry.environmentOf(page)?.path
       function issue(target: ImageTarget): string | undefined {
         const current = () =>
@@ -98,14 +105,13 @@ export function createImageResources({ files, registry, scopeOf, rootsOf }: Imag
         const url = imageUrl()
         urls.add(url)
         readers.set(url, async () => {
-          const allowed = async () => {
-            if (!current()) return false
-            if (target.ticketRoot && (await target.ticketRoot()) !== target.root) return false
-            return urls.has(url) && current()
+          const valid = () => urls.has(url) && current()
+          if (await allowed(target, valid)) {
+            const response = await readImage(files, target)
+            if (await allowed(target, valid)) return response
           }
-          if (!(await allowed())) return missing
-          const response = await readImage(files, target)
-          return (await allowed()) ? response : missing
+          revoke(url)
+          return missing
         })
         return url
       }

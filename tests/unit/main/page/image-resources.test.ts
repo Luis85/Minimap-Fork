@@ -110,6 +110,8 @@ describe('minimap-image', () => {
     const third = issue('bild.svg')
     environment = absolutePath(temp)
     expect(await images.respond(third)).toEqual({ status: 404 })
+    environment = root
+    expect(await images.respond(third)).toEqual({ status: 404 })
   })
 
   it('bindet eine Vorschau im Worktree an genau diesen aktiven Ordner', async () => {
@@ -123,6 +125,8 @@ describe('minimap-image', () => {
     const url = owner.issue(target)!
     expect((await images.respond(url)).status).toBe(200)
     worktrees = [temp]
+    expect(await images.respond(url)).toEqual({ status: 404 })
+    worktrees = [copy]
     expect(await images.respond(url)).toEqual({ status: 404 })
   })
 })

@@ -243,7 +243,8 @@ describe('showPreview', () => {
     // Ein anderes Feld zählt nicht.
     begin(contents, 'p4')
     expect(third()).toBe(true)
-    scopes.endScopeOf(contents)
+    scopes.endScopeOf(contents, 'reload')
+    expect(third()).toBe(false)
   })
 
   /** Die Adresse des Rahmens im letzten Update an die Seite. */
