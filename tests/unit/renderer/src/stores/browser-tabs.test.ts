@@ -35,7 +35,7 @@ describe('Browser-Tabs des Studios', () => {
     expect(store.tabs).toHaveLength(1)
     expect(fakeApi().browser.openTab).toHaveBeenCalledWith({ tabId: store.activeId, source: dev })
     expect(fakeApi().browser.save).toHaveBeenLastCalledWith({
-      tabs: [{ source: dev, prototypeId: 'pr-1', viewport: { preset: 'desktop' } }],
+      tabs: [{ source: dev, prototypeId: 'pr-1', viewport: { preset: 'fit' } }],
       active: 0,
       draft: null
     })
@@ -178,9 +178,48 @@ describe('Browser-Tabs des Studios', () => {
     await store.openTab(dev)
     store.setDraft('Abstand prüfen')
     expect(fakeApi().browser.save).toHaveBeenLastCalledWith({
-      tabs: [{ source: dev, viewport: { preset: 'desktop' } }],
+      tabs: [{ source: dev, viewport: { preset: 'fit' } }],
       active: 0,
       draft: { tab: 0, text: 'Abstand prüfen' }
     })
+  })
+})
+
+describe('Browser-Tabs: Viewport (design-studio/12)', () => {
+  it('neue Tabs starten mit „An Fläche anpassen“; der gewählte Viewport gilt je Tab und kommt nach einem Neustart zurück', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    await store.openTab(dev)
+    expect(store.active?.viewport).toEqual({ preset: 'fit' })
+    store.setViewport({ preset: 'mobile' })
+    expect(store.active?.viewport).toEqual({ preset: 'mobile' })
+    expect(fakeApi().browser.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tabs: [{ source: dev, viewport: { preset: 'mobile' } }] })
+    )
+    await store.openTab(file)
+    expect(store.active?.viewport).toEqual({ preset: 'fit' })
+    store.setViewport({ preset: 'custom', width: 1024, height: 768 })
+    expect(store.tabs.map((tab) => tab.viewport)).toEqual([
+      { preset: 'mobile' },
+      { preset: 'custom', width: 1024, height: 768 }
+    ])
+    expect(store.newTab()?.viewport).toEqual({ preset: 'fit' })
+  })
+
+  it('hält den Rahmen je Tab; der Maßstab des aktiven Tabs steht für die Markierungen bereit', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    await store.openTab(dev)
+    const first = store.activeId!
+    expect(store.activeFrame).toBeUndefined()
+    store.reportFrame(first, { layout: { width: 1440, height: 900 }, width: 864, height: 540, scale: 0.6 })
+    expect(store.activeFrame?.scale).toBe(0.6)
+    await store.openTab(file)
+    expect(store.activeFrame).toBeUndefined()
+    await store.activate(first)
+    expect(store.activeFrame).toMatchObject({ layout: { width: 1440, height: 900 }, scale: 0.6 })
+    await store.closeTab(first)
+    store.reportFrame('weg', { width: 10, height: 10, scale: 1 })
+    expect(store.frames.size).toBe(0)
   })
 })

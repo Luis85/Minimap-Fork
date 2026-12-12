@@ -212,3 +212,99 @@ describe('View-Adapter: CDP, Absturz und Debugger', () => {
     expect(enables).toHaveLength(1)
   })
 })
+
+describe('View-Adapter: Viewport über CDP-Emulation (design-studio/12)', () => {
+  const mobile = (generation: number) => ({
+    generation,
+    rect: { x: 40, y: 60, width: 390, height: 844 },
+    layout: { width: 390, height: 844 }
+  })
+  const emulations = (contents: { debugger: { sendCommand: { mock: { calls: unknown[][] } } } }) =>
+    contents.debugger.sendCommand.mock.calls.filter(([method]) => String(method).startsWith('Emulation.'))
+
+  it('setzt die Layoutgröße mit dem Maßstab aus View und Layout, nur bei Änderung, und hebt sie für „An Fläche anpassen“ auf', async () => {
+    const { host, open, view, window } = setup()
+    window.webContents.getZoomFactor.mockReturnValue(1)
+    await open()
+    const contents = view().webContents
+    host.place('t1', mobile(1))
+    expect(view().setBounds).toHaveBeenLastCalledWith({ x: 40, y: 60, width: 390, height: 844 })
+    expect(contents.debugger.sendCommand).toHaveBeenLastCalledWith('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 0,
+      mobile: false,
+      scale: 1
+    })
+    host.place('t1', mobile(2))
+    expect(emulations(contents)).toHaveLength(1)
+    host.place('t1', {
+      generation: 3,
+      rect: { x: 0, y: 40, width: 864, height: 540 },
+      layout: { width: 1440, height: 900 }
+    })
+    expect(contents.debugger.sendCommand).toHaveBeenLastCalledWith(
+      'Emulation.setDeviceMetricsOverride',
+      expect.objectContaining({ width: 1440, height: 900, scale: 0.6 })
+    )
+    // Verborgen ändert die Emulation nicht.
+    host.place('t1', { generation: 4, shown: false })
+    expect(emulations(contents)).toHaveLength(2)
+    host.place('t1', shown(5))
+    expect(contents.debugger.sendCommand).toHaveBeenLastCalledWith('Emulation.clearDeviceMetricsOverride', {})
+    host.place('t1', shown(6))
+    expect(emulations(contents)).toHaveLength(3)
+  })
+
+  it('setzt die Emulation nach einem neu angehängten Debugger und nach einem Absturz erneut, nie während der Gast beendet ist', async () => {
+    const { host, open, view } = setup()
+    await open()
+    const contents = view().webContents
+    host.place('t1', mobile(1))
+    expect(emulations(contents)).toHaveLength(1)
+    contents.debugger.attached = false
+    contents.debugger.emit('detach', {}, 'target closed')
+    const reload = host.navigate('t1', { kind: 'reload' })
+    contents.navigateTo('http://localhost:5173/')
+    await reload
+    expect(emulations(contents)).toHaveLength(2)
+
+    contents.emit('render-process-gone', {}, { reason: 'crashed' })
+    host.place('t1', { ...mobile(2), layout: { width: 1440, height: 900 } })
+    expect(emulations(contents)).toHaveLength(2)
+    const again = host.navigate('t1', { kind: 'reload' })
+    contents.navigateTo('http://localhost:5173/')
+    await again
+    expect(emulations(contents)).toHaveLength(3)
+    expect(contents.debugger.sendCommand).toHaveBeenLastCalledWith(
+      'Emulation.setDeviceMetricsOverride',
+      expect.objectContaining({ width: 1440, height: 900 })
+    )
+  })
+
+  it('versucht es nach einer abgewiesenen Emulation bei der nächsten Lage wieder', async () => {
+    const { host, open, view } = setup()
+    await open()
+    const contents = view().webContents
+    contents.debugger.sendCommand.mockRejectedValueOnce(new Error('Target closed'))
+    host.place('t1', mobile(1))
+    await vi.waitFor(() => expect(emulations(contents)).toHaveLength(1))
+    await new Promise((done) => setTimeout(done, 0))
+    host.place('t1', mobile(2))
+    await vi.waitFor(() => expect(emulations(contents)).toHaveLength(2))
+  })
+
+  it('trägt die Layoutgröße zum neuen Gast, wenn eine andere Quelle ihn ersetzt', async () => {
+    const { host, open, view } = setup()
+    await open()
+    host.place('t1', mobile(1))
+    const other = { kind: 'url', origin: 'http://127.0.0.1:4000', route: '/' } as const
+    const navigated = host.navigate('t1', { kind: 'load', address: other })
+    await vi.waitFor(() => expect(electron.views).toHaveLength(2))
+    const next = view().webContents
+    await vi.waitFor(() => expect(next.loadURL).toHaveBeenCalled())
+    next.navigateTo('http://127.0.0.1:4000/')
+    await navigated
+    expect(emulations(next)).toHaveLength(1)
+  })
+})

@@ -3,12 +3,15 @@
  * Navigation des Studios (design-studio/09, Konzept §4): Zurück, Vorwärts, Neu
  * laden oder Stopp, Adressfeld mit getrenntem Editiertext und bestätigter Adresse
  * (Enter lädt, Esc stellt die bestätigte wieder her) und die Herkunft als Wort.
+ * Rechts die Auswahl des Viewports (design-studio/12); „Eigene Größe …“ öffnet
+ * den Dialog.
  */
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { addressOf, originKindOf } from '../../../../shared/browser'
+import { VIEWPORT_SIZES, addressOf, originKindOf, type ViewportSize } from '../../../../shared/browser'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
 import AppIcon from '../ui/AppIcon.vue'
+import BrowserViewportDialog from './BrowserViewportDialog.vue'
 
 const store = useBrowserTabsStore()
 const t = useMessages()
@@ -29,6 +32,37 @@ watch(
 const guest = computed(() => store.active?.guest)
 const loading = computed(() => guest.value?.loading ?? false)
 const origin = computed(() => store.active?.source && t.value.browser.origin[originKindOf(store.active.source)])
+
+/** Der Startwert des Dialogs, solange der Tab noch keine eigene Größe hat (Clickdummy). */
+const CUSTOM_START: ViewportSize = { width: 1024, height: 768 }
+const customOpen = ref(false)
+const viewport = computed(() => store.active?.viewport ?? { preset: 'fit' as const })
+const choices = computed(() => {
+  const words = t.value.browser.viewport
+  const current = viewport.value
+  const fixed = (['desktop', 'tablet', 'mobile'] as const).map((preset) => ({
+    value: preset,
+    label: `${words[preset]} · ${words.size(VIEWPORT_SIZES[preset].width, VIEWPORT_SIZES[preset].height)}`
+  }))
+  return [
+    { value: 'fit', label: words.fit },
+    ...fixed,
+    ...(current.preset === 'custom'
+      ? [{ value: 'custom', label: `${words.custom} · ${words.size(current.width, current.height)}` }]
+      : []),
+    { value: 'edit', label: words.customEdit }
+  ]
+})
+
+function choose(event: Event): void {
+  const select = event.target as HTMLSelectElement
+  const value = select.value
+  // Die Auswahl zeigt bis zum Übernehmen im Dialog den bisherigen Viewport.
+  select.value = viewport.value.preset
+  if (value === 'edit') customOpen.value = true
+  else if (value === 'fit' || value === 'desktop' || value === 'tablet' || value === 'mobile')
+    store.setViewport({ preset: value })
+}
 
 function submit(): void {
   void store.load(editing.value)
@@ -88,6 +122,14 @@ defineExpose({ focusAddress: () => input.value?.focus() })
         @keydown="onKey"
       />
     </form>
+    <select class="viewport" :aria-label="t.browser.viewport.label" :value="viewport.preset" @change="choose">
+      <option v-for="choice in choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
+    </select>
+    <BrowserViewportDialog
+      v-if="customOpen"
+      :initial="viewport.preset === 'custom' ? viewport : CUSTOM_START"
+      @close="customOpen = false"
+    />
   </div>
 </template>
 
@@ -129,6 +171,14 @@ defineExpose({ focusAddress: () => input.value?.focus() })
   border: 0;
   outline: none;
   font: var(--text-m) var(--mono);
+}
+
+.viewport {
+  flex: none;
+  min-height: 30px;
+  height: 30px;
+  padding-block: 0;
+  font-size: var(--text-s);
 }
 
 .origin {

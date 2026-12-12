@@ -55,7 +55,12 @@ useKeys({ 'studio-escape': () => !props.hidden && store.escape() })
       <BrowserNavBar ref="nav" />
       <BrowserModeBar />
       <div class="stage">
-        <GuestSurface v-if="surface === 'guest'" :tab-id="store.active.id" :hidden="props.hidden" />
+        <GuestSurface
+          v-if="surface === 'guest'"
+          :tab-id="store.active.id"
+          :hidden="props.hidden"
+          :viewport="store.active.viewport"
+        />
         <GuestProblem
           v-else-if="surface && surface !== 'blank'"
           :surface="surface"

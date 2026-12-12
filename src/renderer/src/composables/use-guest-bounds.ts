@@ -1,4 +1,5 @@
 import { onMounted, onScopeDispose, watch, type Ref } from 'vue'
+import type { ViewportSize } from '../../../shared/browser'
 import { api } from '../app/api'
 import { useDomEvent } from './use-dom-event'
 
@@ -7,13 +8,15 @@ import { useDomEvent } from './use-dom-event'
  * rechnet der Hauptprozess, Spike 03), mit steigender Generation: bei
  * `ResizeObserver`, `resize` und Wechsel von `devicePixelRatio`. Ist sie verborgen,
  * leer oder weg, meldet sie `shown: false`, damit die native View nicht über
- * einer anderen Ansicht stehen bleibt.
+ * einer anderen Ansicht stehen bleibt. `layout` ist die Layoutgröße eines
+ * Viewport-Presets (design-studio/12); sie geht mit jedem Rechteck mit.
  */
 export function useGuestBounds(
   element: Readonly<Ref<HTMLElement | null>>,
   tabId: () => string | undefined,
   shown: () => boolean,
-  nextGeneration: () => number
+  nextGeneration: () => number,
+  layout: () => ViewportSize | undefined = () => undefined
 ): { report(): void } {
   let reported: string | undefined
   let observer: ResizeObserver | undefined
@@ -30,10 +33,12 @@ export function useGuestBounds(
     if (!id) return
     const box = element.value?.getBoundingClientRect()
     if (!shown() || !box || box.width <= 0 || box.height <= 0) return hide(id)
+    const size = layout()
     void api.browser.reportBounds({
       tabId: id,
       generation: nextGeneration(),
-      rect: { x: box.x, y: box.y, width: box.width, height: box.height }
+      rect: { x: box.x, y: box.y, width: box.width, height: box.height },
+      ...(size && { layout: { width: size.width, height: size.height } })
     })
   }
 
