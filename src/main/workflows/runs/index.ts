@@ -21,7 +21,7 @@ type Step =
   | EngineEvent
   | { kind: 'blocked'; blockedBy: HoldReason; invocationId: number }
   | { kind: 'start' | 'restart' | 'fork' | 'recover' }
-type Origin = Pick<WorkflowRun, 'definition' | 'source' | 'approved'>
+type Origin = Pick<WorkflowRun, 'definition' | 'source' | 'approved' | 'occurrence'>
 
 function record(
   origin: Origin,
@@ -50,6 +50,7 @@ function record(
       definition: origin.definition,
       source: origin.source,
       approved: origin.approved,
+      occurrence: origin.occurrence,
       runId: state.runId,
       checkpoints: [...prior, checkpoint]
     },
@@ -80,11 +81,15 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     values?: EngineValues,
     limits?: Partial<EngineLimits>,
     approved?: WorkflowRun['approved'],
-    source?: WorkflowRun['source']
+    source?: WorkflowRun['source'],
+    occurrence?: WorkflowRun['occurrence']
   ): Change {
     if (!definition.version || definition.settings?.['archived'] === true) return { reason: 'invalidDefinition' }
     const transition = startWorkflow(definition, runId, values, limits)
-    return storage.commit(record({ definition, approved, source }, [], now(), { kind: 'start' }, transition), 0)
+    return storage.commit(
+      record({ definition, approved, source, occurrence }, [], now(), { kind: 'start' }, transition),
+      0
+    )
   }
 
   function latest(runId: string, expected: number): { run: WorkflowRun; state: EngineState } | Problem {

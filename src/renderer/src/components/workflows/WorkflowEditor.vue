@@ -7,6 +7,7 @@ import { useWorkflowSimulation } from '../../composables/use-workflow-simulation
 import WorkflowAssistant from './assistant/WorkflowAssistant.vue'
 import SimulationTools from './simulation/SimulationTools.vue'
 import SimulationInspector from './simulation/SimulationInspector.vue'
+import TriggerActivation from './triggers/TriggerActivation.vue'
 import RunStartDialog from './monitor/RunStartDialog.vue'
 import { useWorkflowsStore } from '../../stores/workflows'
 import WorkflowCanvas from './WorkflowCanvas.vue'
@@ -89,6 +90,11 @@ function locate(id: string) {
       >
         {{ t.workflows.monitor.start }}
       </button>
+      <TriggerActivation
+        v-if="definition.version && !enabled"
+        :definition="definition"
+        :disabled="!store.canStart || !active"
+      />
       <span v-if="enabled">{{ labels.testData }}</span>
     </div>
     <RunStartDialog v-if="starting" :definition="definition" @close="starting = false" />

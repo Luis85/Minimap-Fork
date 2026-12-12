@@ -4,7 +4,7 @@ import type { WorkflowDefinition, WorkflowNode, WorkflowFlow } from './model'
 import { parseCondition, templateReferences } from './bindings'
 
 const name = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200))
-const key = v.pipe(name, v.regex(/^\S+$/u))
+const key = v.pipe(name, v.regex(/^\S+$/))
 const prompt = v.pipe(
   v.string(),
   v.trim(),

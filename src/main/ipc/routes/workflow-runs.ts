@@ -1,3 +1,5 @@
+import { poll } from '../../../shared/util/follow'
+import type { GitCli } from '../../ports/git-cli'
 import type { AbsolutePath } from '../../../shared/brands'
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -7,6 +9,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import { publish } from '../../page/publish'
 import {
+  projectEvents,
   createRunMonitor,
   createWorkflowLibrary,
   type WorkflowExecutor,
@@ -22,6 +25,7 @@ export interface RunActors {
   authority: WorkflowAuthority
 }
 interface Options {
+  gitCli: Pick<GitCli, 'head'>
   files: EnvironmentFiles
   appData: AppData
   registry: WindowRegistry
@@ -31,6 +35,8 @@ interface Options {
 
 export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   const path = environmentPathIn(parts.registry)
+  let closed = false
+  const polls = new Set<ReturnType<typeof poll>>()
   const monitors = new Map<AbsolutePath, ReturnType<typeof createRunMonitor>>()
   function monitor(sender: Page) {
     const environment = path(sender)
@@ -38,7 +44,9 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     if (existing) return existing
     const local = createRunMonitor({
       environment,
-      owns: (page) => !!page && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === environment,
+      triggers: projectEvents(environment, parts.files, parts.gitCli),
+      owns: (page) =>
+        !closed && !!page && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === environment,
       data: parts.appData,
       library: createWorkflowLibrary(parts.files, environment),
       cipher: parts.workflowCipher,
@@ -52,9 +60,27 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       }
     })
     monitors.set(environment, local)
+    polls.add(
+      poll({
+        ms: 5000,
+        look: async () => parts.registry.environmentPages().find((item) => item.environment.path === environment)?.page,
+        same: () => false,
+        async apply(page, live) {
+          if (live()) await local.tick(page)
+          return true
+        },
+        failed: () => {
+          /* Beim nächsten Poll bleibt der letzte dauerhafte Prüfpunkt maßgeblich. */
+        }
+      })
+    )
     return local
   }
-  return router.area(workflowRuns, {
+  const routes = router.area(workflowRuns, {
+    triggers: (_, sender) => monitor(sender).triggers.status(),
+    activate: (input, sender) => monitor(sender).triggers.activate(input),
+    deactivate: (input, sender) => monitor(sender).triggers.deactivate(input.file),
+    catchUp: (input, sender) => monitor(sender).triggers.catchUp(input, sender),
     list: (_, sender) => monitor(sender).list(),
     preview: (input, sender) => monitor(sender).preview(input),
     start: (input, sender) => monitor(sender).start(input, sender),
@@ -62,4 +88,11 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     revoke: (input, sender) => monitor(sender).revoke(input.file),
     saveSecret: (input, sender) => monitor(sender).saveSecret(input.name, input.value)
   })
+  return {
+    dispose() {
+      closed = true
+      for (const timer of polls) timer.close()
+      routes.dispose()
+    }
+  }
 }

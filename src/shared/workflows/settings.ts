@@ -3,7 +3,7 @@ import { referenceSchema, templateReferences } from './bindings'
 import { relativePath } from '../workflow/paths'
 
 const fieldName = v.pipe(v.string(), v.regex(/^[a-zA-Z_][\w-]*$/u))
-export const valueTypes = {
+const valueTypes = {
   string: v.string(),
   number: v.pipe(v.number(), v.finite()),
   boolean: v.boolean(),

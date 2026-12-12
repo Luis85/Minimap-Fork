@@ -25,8 +25,7 @@ const target = computed(() => {
   const found = [...doc.nodes, ...doc.flows, ...doc.lanes].find((n) => n.id === id)
   return found?.name || id
 })
-const summary = computed(() => {
-  const op = change.value
+function describe(op: Suggestion['change']): string {
   switch (op.kind) {
     case 'rename':
       return op.name
@@ -39,7 +38,8 @@ const summary = computed(() => {
         .filter(Boolean)
         .join(' · ')
   }
-})
+}
+const summary = computed(() => describe(change.value))
 </script>
 <template>
   <article class="proposal">

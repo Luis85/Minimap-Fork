@@ -1,3 +1,4 @@
+import { triggerSchema, waitSchema } from './triggers'
 import * as v from 'valibot'
 import { parseCondition, templateReferences } from './bindings'
 import { readWorkflow, type WorkflowDefinition, type WorkflowNode, type WorkflowProblem } from './model'
@@ -98,8 +99,23 @@ function addFields(fields: Fields, scope: string, items: WorkflowField[]) {
   for (const item of items) fields.set(scope + '.' + item.name, item.type)
 }
 
+function allowedEvents(node: WorkflowNode, settings: TaskSettings) {
+  const trigger = settings['trigger']
+  if (trigger !== undefined && (node.kind !== 'start' || node.parentId || !v.is(triggerSchema, trigger))) return false
+  const wait = settings['wait']
+  if (wait === undefined) return true
+  return (
+    node.kind === 'human' &&
+    settings.completion === 'result' &&
+    !settings.outputs.length &&
+    !settings.humanFields?.length &&
+    v.is(waitSchema, wait)
+  )
+}
+
 function checkTask(node: WorkflowNode, settings: TaskSettings, report: Report) {
   const { completion, taskList } = settings
+  if (!allowedEvents(node, settings)) report(node.id, 'invalidSettings')
   if (['human', 'prompt', 'agent', 'service'].includes(node.kind) && !completion) report(node.id, 'missingCompletion')
   if (node.kind === 'agent' && !node.agentId) report(node.id, 'invalidReference')
   if (node.kind === 'call' && (!node.calledWorkflowId || !node.calledVersion)) report(node.id, 'invalidReference')

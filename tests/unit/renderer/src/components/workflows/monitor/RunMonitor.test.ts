@@ -1,3 +1,4 @@
+import RunBar from '@src/renderer/src/components/workflows/monitor/RunBar.vue'
 import { it, expect } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
@@ -90,4 +91,18 @@ it('behält offene Aufgaben und die Unterscheidung zwischen Schätzung und Messw
   const state = data.run.checkpoints[0]?.state
   if (!state) throw new Error('Zustand fehlt')
   expect(nodeStatuses(state, de.workflows)).toEqual({ approval: 'Läuft' })
+})
+
+it('zeigt ein Ende ohne Live-Hinweis und markiert Handlungsbedarf', async () => {
+  const { run } = item()
+  const point = run.checkpoints[0]
+  if (!point) throw new Error('Prüfpunkt fehlt')
+  point.state.status = 'completed'
+  const { wrapper } = mountWithApp(RunBar, {
+    props: { run, point, runId: run.runId, embedded: false, snapshot: undefined },
+    language: 'en'
+  })
+  expect(wrapper.get('[role=status]').text()).toBe('Completed')
+  await wrapper.setProps({ point: { ...point, state: { ...point.state, status: 'waiting' as const } } })
+  expect(wrapper.get('[role=status]').attributes('data-state')).toBe('waiting')
 })

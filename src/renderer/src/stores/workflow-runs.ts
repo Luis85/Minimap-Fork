@@ -2,7 +2,14 @@ import { defineStore } from 'pinia'
 import { ref, shallowRef, computed } from 'vue'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
-import type { MonitoredRun, RunControl, RunReason, RunStart } from '../../../shared/contract/workflow-runs'
+import type {
+  MonitoredRun,
+  RunControl,
+  RunReason,
+  RunStart,
+  TriggerStatus,
+  CatchUp
+} from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 
 export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
@@ -10,6 +17,26 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   const busy = ref(false)
   const problem = ref<RunReason>()
   const plan = shallowRef<EffectPlan>()
+  const automation = shallowRef<TriggerStatus>()
+  async function loadTriggers() {
+    try {
+      const response = await api.workflowRuns.triggers()
+      if ('reason' in response) problem.value = response.reason
+      else automation.value = response
+    } catch {
+      automation.value = undefined
+    }
+  }
+  async function configure(input: RunStart | CatchUp | { file: string }) {
+    const response = await perform(() => {
+      if ('plan' in input) return api.workflowRuns.activate(input)
+      if ('decision' in input) return api.workflowRuns.catchUp(input)
+      return api.workflowRuns.deactivate(input)
+    })
+    if (response && 'reason' in response) problem.value = response.reason
+    await loadTriggers()
+    return !!response && 'ok' in response
+  }
   let generation = 0
   const active = computed(() =>
     items.value.filter(
@@ -28,7 +55,10 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     }
   }
   const follow = followOnce(() => {
-    const unsubscribe = api.workflowRuns.onChanged(() => void refresh())
+    const unsubscribe = api.workflowRuns.onChanged((id) => {
+      if (!id) void loadTriggers()
+      else void refresh()
+    })
     void refresh()
     return [unsubscribe]
   })
@@ -78,5 +108,20 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     if (response && 'reason' in response) problem.value = response.reason
     return !!response && 'ok' in response
   }
-  return { items, active, busy, problem, plan, refresh, follow, preview, change, saveSecret, revoke }
+  return {
+    automation,
+    loadTriggers,
+    configure,
+    items,
+    active,
+    busy,
+    problem,
+    plan,
+    refresh,
+    follow,
+    preview,
+    change,
+    saveSecret,
+    revoke
+  }
 })
