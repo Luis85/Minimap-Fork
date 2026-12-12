@@ -151,3 +151,54 @@
   --page-top-back: 14px;
   scrollbar-color: #3c4656 transparent;
 }
+
+/* Die Dokumentfläche bleibt vom Rahmen und den Dialogen getrennt. */
+[data-reader-theme] {
+  --reader-ground: var(--base);
+  --reader-code-ground: var(--inset);
+  --reader-code-selection: #a7caff;
+  --reader-code-ink: #111419;
+  --reader-selection: var(--reader-code-selection);
+  --reader-selected-text: var(--reader-code-ink);
+}
+
+[data-reader-theme='light'] {
+  --reader-ground: #ffffff;
+  --reader-text: #202636;
+  --reader-muted: #505c6e;
+  --reader-link: #2954a2;
+  --reader-wash: #f0f3f8;
+  --reader-hover: #e4eaf3;
+  --reader-line: #c9d1db;
+  --reader-edge: #79879e;
+  --reader-selection: #2954a2;
+  --reader-selected-text: #fff;
+}
+
+[data-reader-theme='paper'] {
+  --reader-ground: #f6efdf;
+  --reader-text: #3b3226;
+  --reader-muted: #635746;
+  --reader-link: #244f88;
+  --reader-wash: #eee5d3;
+  --reader-hover: #e6dac3;
+  --reader-line: #ccbea6;
+  --reader-edge: #897a62;
+  --reader-selection: #64451b;
+  --reader-selected-text: #fff;
+}
+
+:is([data-reader-theme='light'], [data-reader-theme='paper']) .markdown-view[data-profile='file'] {
+  color-scheme: light;
+  --text: var(--reader-text);
+  --muted: var(--reader-muted);
+  --hidden: var(--reader-muted);
+  --accent: var(--reader-link);
+  --inset: var(--reader-wash);
+  --surface: var(--reader-wash);
+  --hover: var(--reader-hover);
+  --line: var(--reader-line);
+  --line-strong: var(--reader-edge);
+  --amber: #794000;
+  --red: #98211b;
+}

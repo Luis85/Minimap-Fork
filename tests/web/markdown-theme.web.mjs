@@ -1,0 +1,114 @@
+// Kontrast aus den im Browser berechneten sRGB-Werten. Alphafarben müssen vor der Messung aufgelöst werden.
+import { expect, test } from '@playwright/test'
+
+function luminance(color) {
+  const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color)
+  if (!match) throw new Error('Keine deckende RGB-Farbe: ' + color)
+  const [red = 0, green = 0, blue = 0] = match.slice(1).map((channel) => {
+    const value = Number(channel) / 255
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  })
+  return red * 0.2126 + green * 0.7152 + blue * 0.0722
+}
+
+function contrast(text, background) {
+  const a = luminance(text)
+  const b = luminance(background)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
+async function measure(article) {
+  const colors = await article.evaluate((element) => {
+    const style = (node, pseudo = '') => element.ownerDocument.defaultView.getComputedStyle(node, pseudo)
+    const selection = style(element.querySelector('p'), '::selection')
+    const syntax = element.querySelector('pre.shiki')
+    if (!syntax) throw new Error('Der farbige Codeblock fehlt.')
+    const codeSelection = style(syntax.querySelector('.line span'), '::selection')
+    const inline = element.querySelector('p > code')
+    const link = style(element.querySelector('a[href]'))
+    return {
+      background: style(element).backgroundColor,
+      text: style(element).color,
+      link: link.color,
+      focus: link.outlineColor,
+      inline: style(inline).color,
+      inset: style(inline).backgroundColor,
+      code: style(syntax).backgroundColor,
+      codeSelection: codeSelection.backgroundColor,
+      selectedCode: codeSelection.color,
+      tokens: Array.from(element.querySelectorAll('pre.shiki .line span'), (span) => style(span).color),
+      selection: selection.backgroundColor,
+      selected: selection.color
+    }
+  })
+  expect(colors.tokens.length).toBeGreaterThan(1)
+  return {
+    text: contrast(colors.text, colors.background),
+    link: contrast(colors.link, colors.background),
+    focus: contrast(colors.focus, colors.background),
+    inline: contrast(colors.inline, colors.inset),
+    syntax: Math.min(...colors.tokens.map((color) => contrast(color, colors.code))),
+    selection: contrast(colors.selected, colors.selection),
+    codeSelection: contrast(colors.selectedCode, colors.codeSelection),
+    codeHighlight: contrast(colors.codeSelection, colors.code),
+    highlight: contrast(colors.selection, colors.background)
+  }
+}
+
+test('Lesethemes bei 200 % mit Kontrast, Fokus und unveränderter Lesestelle', async ({ page }) => {
+  test.slow()
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/')
+  await page.getByRole('treeitem', { name: 'docs', exact: true }).click()
+  await page.getByRole('treeitem', { name: 'leseprobe.md' }).click()
+  await page.addStyleTag({ content: 'html { zoom: 2 }' })
+  const field = page.locator('.file-preview > .body')
+  const article = field.locator('article[data-profile="file"]')
+  await expect(article.locator('pre.shiki').first()).toBeVisible()
+  await article.evaluate((element) => element.ownerDocument.fonts.ready.then(() => undefined))
+  const link = article.locator('a[href]').first()
+  await page.keyboard.press('Tab')
+  await link.focus()
+  await expect(link).toHaveCSS('outline-style', 'solid')
+  await field.evaluate((element) => {
+    element.scrollTop = 260
+  })
+  const position = await field.evaluate((element) => element.scrollTop)
+  expect(position).toBeGreaterThan(0)
+  const button = page.getByRole('button', { name: 'Lesedarstellung' })
+  await button.click()
+  const dialog = page.getByRole('dialog', { name: 'Lesedarstellung' })
+  const menu = dialog.locator('select[name=theme]')
+  await expect(menu).toHaveValue('minimap')
+  const panel = await dialog.evaluate(
+    (element) => element.ownerDocument.defaultView.getComputedStyle(element).backgroundColor
+  )
+  const backgrounds = new Set()
+  for (const theme of ['minimap', 'light', 'paper']) {
+    await menu.selectOption(theme)
+    await expect(field).toHaveAttribute('data-reader-theme', theme)
+    await expect(dialog).toHaveCSS('background-color', panel)
+    expect(await field.evaluate((element) => element.scrollTop)).toBe(position)
+    backgrounds.add(
+      await article.evaluate((element) => element.ownerDocument.defaultView.getComputedStyle(element).backgroundColor)
+    )
+    await page.keyboard.press('Escape')
+    await expect(button).toBeFocused()
+    expect(await field.evaluate((element) => element.scrollTop)).toBe(position)
+    await link.focus()
+    await expect(link).toHaveCSS('outline-style', 'solid')
+    const ratios = await measure(article)
+    await field.evaluate((element, offset) => {
+      element.scrollTop = offset
+    }, position)
+    await button.click()
+    console.log(theme, ratios)
+    for (const [part, ratio] of Object.entries(ratios)) {
+      expect(ratio, theme + ' ' + part).toBeGreaterThanOrEqual(['focus', 'highlight'].includes(part) ? 3 : 4.5)
+    }
+  }
+  expect(backgrounds.size).toBe(3)
+  await page.keyboard.press('Escape')
+  await expect(button).toBeFocused()
+  expect(await field.evaluate((element) => element.scrollTop)).toBe(position)
+})

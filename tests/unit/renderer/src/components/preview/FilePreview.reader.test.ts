@@ -13,6 +13,9 @@ describe('Aa in der Dateivorschau', () => {
     expect(button.text()).toBe('Aa')
     await button.trigger('click')
     const dialog = wrapper.get('dialog')
+    await dialog.get('select[name=theme]').setValue('paper')
+    expect(wrapper.get('.body').attributes('data-reader-theme')).toBe('paper')
+    expect(wrapper.get('.preview-bar').attributes('data-reader-theme')).toBeUndefined()
     await dialog.get('select[name=font]').setValue('serif')
     await dialog.get('input[type=range]').setValue('22')
     await dialog.get('select[name=width]').setValue('normal')
@@ -22,6 +25,7 @@ describe('Aa in der Dateivorschau', () => {
       key: 'markdownReader',
       value: {
         ...settingDefaults().markdownReader,
+        theme: 'paper',
         font: 'serif',
         size: 22,
         width: 'normal',
@@ -40,11 +44,13 @@ describe('Aa in der Dateivorschau', () => {
       key: 'markdownReader',
       value: settingDefaults().markdownReader
     })
+    expect(wrapper.get('.body').attributes('data-reader-theme')).toBe('minimap')
     expect(api.preview.save).not.toHaveBeenCalled()
     await dialog.get('button.primary').trigger('click')
     expect(wrapper.find('dialog').exists()).toBe(false)
     await wrapper.findAll('.modes button')[1]!.trigger('click')
     expect(wrapper.find('.reader-button').exists()).toBe(false)
+    expect(wrapper.get('.body').attributes('data-reader-theme')).toBeUndefined()
   })
 
   it('lässt die Kopfzeile anderer Dateien unverändert', async () => {

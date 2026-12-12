@@ -323,6 +323,7 @@ onBeforeUnmount(() => {
     <div
       ref="body"
       class="body"
+      :data-reader-theme="asMarkdown ? settings.values.markdownReader.theme : undefined"
       :style="asMarkdown ? readerStyle(settings.values.markdownReader) : undefined"
       :class="{ 'has-canvas': showCanvas, 'has-frame': frameUrl }"
       tabindex="0"
