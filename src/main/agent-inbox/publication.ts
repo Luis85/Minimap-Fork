@@ -128,6 +128,7 @@ export function createPublisher(hash: Sha256OfText) {
     if ('reason' in result) return result.reason === 'exists' ? { reason: 'conflict' } : result
     const { threadId, messageId, createdAt, fingerprint } = row
     if (!prior?.published) {
+      if (!(await live())) return { reason: 'unauthorized' }
       const refusal = await persist(journal, index, { version: 1, kind: 'published', key: row.key, messageId })
       if (refusal) return refusal
     }

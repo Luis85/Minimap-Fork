@@ -1,0 +1,109 @@
+import type { InboxPeer } from '../ports/inbox-host'
+import type { AgentProfile } from '../../shared/agent-inbox/model'
+import type { InboxGrant, InboxRight } from '../../shared/agent-inbox/access'
+import type { InboxChannel, InboxAccess, InboxRules } from './access'
+import type { InboxRoot } from './inbox-root'
+import type { InboxCoordinator } from './coordinator'
+import type { InboxClaims } from './claims'
+import { scanProfiles, type InboxScan } from './scan'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import type { AppData } from '../ports/app-data'
+import type { ArgumentsOf } from './mcp-tools'
+
+export type Peer = InboxRoot & InboxPeer
+export interface McpParts {
+  coordinator: InboxCoordinator
+  claims: InboxClaims
+  access: InboxAccess
+  files: EnvironmentFiles
+  data: AppData
+  desktop?: boolean
+}
+export const unauthorized = { reason: 'unauthorized' } as const
+export const invalid = { reason: 'invalid_input' } as const
+export const unavailable = { reason: 'unavailable' } as const
+export const missing = { reason: 'missing' } as const
+const scope: readonly InboxRight[] = ['read', 'send', 'create', 'delegate', 'activate', 'claim', 'round']
+const channelFor = (peer: Peer): InboxChannel => ({
+  inboxId: peer.id,
+  principalId: peer.principalId,
+  connectionId: peer.connectionId,
+  client: 'MCP',
+  scope
+})
+
+function policy(profiles: AgentProfile[], actor: string): InboxRules {
+  const profile = profiles.find((agent) => 'agent:' + agent.id === actor)
+  if (!profile)
+    return {
+      provider: 'temporary',
+      role: 'mailbox',
+      rights: scope,
+      targets: ['human:owner', ...profiles.map((agent) => 'agent:' + agent.id)]
+    }
+  return {
+    provider: profile.provider,
+    role: 'mailbox',
+    rights: profile.provider === 'mailbox' ? scope : [],
+    targets: profile.allowedTargets
+  }
+}
+
+export async function register(parts: McpParts, peer: Peer, scan: InboxScan, args: ArgumentsOf<'register_agent'>) {
+  const actor = 'agent:' + (args.agent_id ?? 'temp-' + peer.principalId.slice(0, 20))
+  const rules = policy(scan.profiles, actor)
+  if (!args.rights.includes('read')) return invalid
+  const duration = args.duration_ms ?? (rules.provider === 'temporary' ? 3600000 : undefined)
+  const hash = parts.files.hash.sha256OfText
+  const result = await parts.access.request(
+    {
+      ...channelFor(peer),
+      context: peer.context,
+      registration: { key: hash(args.idempotency_key), digest: hash(JSON.stringify(args)) }
+    },
+    {
+      actor,
+      name: args.name,
+      rights: args.rights,
+      targets: args.targets,
+      capabilities: args.capabilities,
+      until: duration ? Date.now() + duration : undefined
+    },
+    rules
+  )
+  if ('reason' in result) return result
+  const { state, requested } = result.value
+  return { value: { actor: requested.actor, state, expires_at: requested.until ?? null } }
+}
+
+export function session(parts: McpParts, peer: Peer, scan: InboxScan, grant: InboxGrant) {
+  const channel = channelFor(peer)
+  const { actor, targets } = grant.requested
+  const rules = policy(scan.profiles, actor)
+  const allowed = targets.filter((t) => rules.targets.includes(t))
+  function permits(right: InboxRight, to: readonly string[] = []) {
+    const check = parts.access.authorize(channel, grant.generation, rules, right, to)
+    return 'value' in check && check.value === actor
+  }
+  return { peer, scan, actor, allowed, permits, grant, parts }
+}
+export type Session = ReturnType<typeof session>
+
+export function authenticate(parts: McpParts, peer: Peer, scan: InboxScan) {
+  const access = parts.access.identity(channelFor(peer))
+  if ('reason' in access) return access
+  if (access.value.state === 'revoked') return { reason: 'revoked' } as const
+  if (access.value.state === 'expired') return { reason: 'expired' } as const
+  if (access.value.state !== 'approved') return unauthorized
+  const current = session(parts, peer, scan, access.value)
+  return current.permits('read') ? { value: current } : unauthorized
+}
+
+// Die Profile vor jeder Wirkung neu lesen, ohne den gesamten Verlauf erneut zu laden.
+export async function fresh(session: Session) {
+  const { parts, peer, grant } = session
+  const { scan } = await scanProfiles(parts.files, peer.root)
+  if (!scan.result.complete) return
+  const current = authenticate(parts, peer, scan.result)
+  if ('value' in current && current.value.grant.generation === grant.generation) return current.value
+}

@@ -266,17 +266,22 @@ function reusableThread(result: InboxScan): boolean {
   )
 }
 
+export async function scanProfiles(files: ReadFiles, root: AbsolutePath) {
+  const scan = new Scan(files, root)
+  const metadata = await scan.folder(metadataDir)
+  if (metadata.some(({ name }) => name === 'agents')) {
+    for (const entry of filesWithSuffix(await scan.folder(profileDir))) await scan.profile(entry)
+  }
+  return { scan, metadata }
+}
+
 async function scanInbox(
   files: ReadFiles,
   root: AbsolutePath,
   reuse: (entry: FolderEntry) => InboxScan | undefined,
   remember: Map<string, InboxScan>
 ): Promise<InboxScan> {
-  const scan = new Scan(files, root)
-  const metadata = await scan.folder(metadataDir)
-  if (metadata.some(({ name }) => name === 'agents')) {
-    for (const entry of filesWithSuffix(await scan.folder(profileDir))) await scan.profile(entry)
-  }
+  const { scan, metadata } = await scanProfiles(files, root)
   if (metadata.some(({ name }) => name === 'chats')) {
     const entries = await scan.folder(chatDir)
     // Ein Chat liest seine Dateien weiterhin nacheinander. Nur die Chats einer Gruppe lesen parallel.

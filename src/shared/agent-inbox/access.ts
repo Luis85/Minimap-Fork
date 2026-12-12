@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { inboxIdSchema, messageSchema } from './model'
+import { inboxIdSchema, messageSchema, profileIdSchema } from './model'
 
 export const inboxRights = [
   'read',
@@ -23,6 +23,7 @@ const rights = v.pipe(
 export const inboxAgentAddress = v.pipe(v.string(), v.maxLength(106), v.regex(/^agent:[a-z0-9]+(?:-[a-z0-9]+)*$/))
 export const registrationSchema = v.strictObject({
   actor: inboxAgentAddress,
+  capabilities: v.optional(v.pipe(v.array(profileIdSchema), v.maxLength(50))),
   name: label,
   rights,
   targets: v.pipe(
