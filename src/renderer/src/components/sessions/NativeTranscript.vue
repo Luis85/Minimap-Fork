@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { SessionId } from '../../../../shared/brands'
 import { api } from '../../app/api'
 import NativeMessage from './NativeMessage.vue'
 import { renderMessageMarkdown } from '../../preview/markdown'
@@ -9,6 +10,7 @@ import NativeActivity from './NativeActivity.vue'
 import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
 const props = defineProps<{
+  sessionId?: SessionId | undefined
   rows: NativeRow[]
   texts: Map<string, string>
   ready: boolean
@@ -16,7 +18,11 @@ const props = defineProps<{
   ended?: boolean
   cwd?: string | undefined
 }>()
-const emit = defineEmits<{ quote: [text: string]; review: [sequence: number, trigger: HTMLElement] }>()
+const emit = defineEmits<{
+  quote: [text: string]
+  review: [sequence: number, trigger: HTMLElement]
+  restore: [text: string, retry: boolean, source: EventTarget | null]
+}>()
 const environment = useEnvironmentStore()
 const folder = computed(() => props.cwd ?? environment.environment?.path)
 const editing = ref(false)
@@ -51,9 +57,11 @@ const answers = computed<Answers>((previous) => {
 })
 const copied = ref<string>()
 const copyFailed = ref(false)
-const displayRows = computed(() =>
-  props.rows.map((row) => {
-    if (row.kind === 'event') return row
+const displayRows = computed(() => {
+  let prompt: string | undefined
+  return props.rows.map((row) => {
+    if (row.kind === 'event') return { ...row, prompt }
+    if (row.kind === 'user') prompt = props.texts.get(row.id)
     return {
       ...row,
       text: props.texts.get(row.id),
@@ -62,7 +70,7 @@ const displayRows = computed(() =>
       copyLabel: copied.value === row.id ? t.value.copied : t.value.copy
     }
   })
-)
+})
 async function copy(id: string, text: string) {
   copied.value = undefined
   try {
@@ -85,11 +93,14 @@ async function copy(id: string, text: string) {
         v-if="row.kind === 'event'"
         :event="row.event"
         :had-failure="row.hadFailure"
+        :retryable="!ended && !!row.prompt"
+        @restore="emit('restore', row.prompt!, true, $event)"
         @review="(sequence, trigger) => $emit('review', sequence, trigger)"
       />
       <NativeMessage
         v-else-if="row.text !== undefined"
         v-model:editing="editing"
+        :session-id="sessionId"
         :text="row.text"
         :kind="row.kind"
         :author="row.author"
@@ -100,6 +111,7 @@ async function copy(id: string, text: string) {
         :ended="ended"
         @copy="copy(row.id, $event)"
         @quote="emit('quote', $event)"
+        @restore="emit('restore', row.text!, false, $event)"
       />
     </template>
     <p v-if="copyFailed" role="alert">{{ t.copyFailed }}</p>

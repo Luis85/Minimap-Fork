@@ -3,9 +3,32 @@ import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { createNativeFolders, type createWorktrees } from '../git'
 import type { Page } from '../ports/page'
 import type { ClosePermission, WindowRegistry } from '../ports/window-registry'
-import type { Sessions } from '../sessions'
+import { createNativeSessions, type Sessions } from '../sessions'
+import type { NativeAgentProvider } from '../ports/native-agent-provider'
+import type { Disposable } from '../ports/disposable'
+import type { AppFiles } from '../host'
+import type { AppData } from '../ports/app-data'
+import type { NativeFolders } from '../ports/native-folders'
+import type { createLifecycle } from './lifecycle'
 import type { createTerminals } from '../terminal'
 import type { AppParts } from './compose'
+
+export interface NativeParts {
+  nativeProvider(appFiles: AppFiles): NativeAgentProvider & Disposable
+  nativeClaude?(): NativeAgentProvider & Disposable
+}
+
+export function nativeRegistry(
+  parts: NativeParts,
+  own: ReturnType<typeof createLifecycle>['own'],
+  appFiles: AppFiles,
+  appData: AppData,
+  folders: NativeFolders,
+  files: AppParts['files']
+) {
+  const others = parts.nativeClaude ? [own(parts.nativeClaude())] : []
+  return own(createNativeSessions(appData, own(parts.nativeProvider(appFiles)), folders, files, others))
+}
 
 interface ActiveRuns {
   runningCount(root: AbsolutePath): number

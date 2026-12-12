@@ -3,25 +3,20 @@ import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeAnswer, NativeInterrupt } from '../../shared/sessions/native-provider'
 import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
-import { runId, type NativeReason } from '../../shared/sessions/native-values'
+import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
-import { previousCommand, refusedStart } from './native-commands'
+import { checkCommand, refusedStart } from './native-commands'
 import { createReview } from './native-review'
 import { display, type NativeEntry } from './native-store'
-import { approvalAllowed, bounded, checkedAnswer, recoverActive, sameThread } from './native-recovery'
+import { writeAllowed, bounded, checkedAnswer, recoverActive, sameThread, claimReason } from './native-recovery'
 
 type Conversation = NativeEntry['conversation']
 type Listener = (event: NativeEvent) => void
 type Save = (later?: boolean) => NativeReply<true>
 const bufferSize = 128
-
-// Eine belegte Ordnerbindung lässt einen neuen Versuch zu, eine bereits versandte Antwort nicht.
-function approvalFolderReason(reason: NativeReason): NativeReason {
-  return reason === 'busy' ? 'folder-busy' : reason
-}
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
@@ -248,7 +243,7 @@ export function createNativeConversation(
   }
 
   async function start(draft: NativeDraft): Promise<NativeReply<Conversation>> {
-    const previous = previousCommand(entry, draft.commandId)
+    const previous = checkCommand(entry, draft)
     if (previous) return previous
     if (running() || binding || closing) return { reason: 'busy' }
     if (current().phase !== 'free') return { reason: 'connection-lost' }
@@ -259,11 +254,12 @@ export function createNativeConversation(
         const result = await resume()
         if ('reason' in result) return result
       }
-      if (draft.options.profile === 'approval') {
-        const result = await approvalAllowed(provider)
+      const { profile } = draft.options
+      if (profile !== 'read-only') {
+        const result = await writeAllowed(provider, profile)
         if ('reason' in result) return result
       }
-      const checked = await claim(draft.options.profile === 'approval')
+      const checked = await claim(profile !== 'read-only')
       if ('reason' in checked) return checked
       lease = checked.value
       return await send(draft)
@@ -335,7 +331,7 @@ export function createNativeConversation(
       const checkedFolder = await claim(false)
       if ('reason' in checkedFolder) {
         answering.delete(input.requestId)
-        return { reason: approvalFolderReason(checkedFolder.reason) }
+        return { reason: claimReason(checkedFolder.reason) }
       }
       try {
         if (pending.kind === 'file') await inspection.before(input.runId, input.actionId)

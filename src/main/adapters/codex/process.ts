@@ -27,7 +27,6 @@ const fields = {
 const config = {
   model_provider: provider,
   'windows.sandbox': 'unelevated',
-  'features.shell_tool': false,
   'features.unified_exec': false,
   'features.shell_snapshot': false,
   'shell_environment_policy.exclude': ['ACCESS_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY'],
@@ -35,12 +34,17 @@ const config = {
     Object.entries(fields).map(([field, value]) => ['model_providers.' + provider + '.' + field, value])
   )
 }
-const args = [
-  'app-server',
-  '--listen',
-  'stdio://',
-  ...Object.entries(config).flatMap(([key, value]) => ['-c', key + '=' + JSON.stringify(value)])
-]
+function serverArgs(shell: boolean) {
+  return [
+    'app-server',
+    '--listen',
+    'stdio://',
+    ...Object.entries({ ...config, 'features.shell_tool': shell }).flatMap(([key, value]) => [
+      '-c',
+      key + '=' + JSON.stringify(value)
+    ])
+  ]
+}
 
 export interface Pipe {
   send(line: string): void
@@ -71,7 +75,7 @@ async function findBinary() {
   return undefined
 }
 
-export function localServer(platform: string, root: string) {
+export function localServer(platform: string, root: string, qualified = false) {
   return async () => {
     if (platform !== 'win32' || process.arch !== 'x64') return { reason: 'incompatible' } as const
     const file = await findBinary()
@@ -88,7 +92,8 @@ export function localServer(platform: string, root: string) {
       if (!/^codex-cli 0\.175\.0$/.test(stdout.trim())) return { reason: 'incompatible' } as const
       return {
         version: '0.175.0',
-        connect: (account: string, token: string) => connect(file, join(root, 'threads', account), token)
+        workspace: qualified,
+        connect: (account: string, token: string) => connect(file, join(root, 'threads', account), token, qualified)
       }
     } catch {
       return { reason: 'failed' } as const
@@ -96,9 +101,9 @@ export function localServer(platform: string, root: string) {
   }
 }
 
-async function connect(file: string, home: string, token: string): Promise<Pipe> {
+async function connect(file: string, home: string, token: string, shell: boolean): Promise<Pipe> {
   await mkdir(home, { recursive: true })
-  const child = spawn(file, args, {
+  const child = spawn(file, serverArgs(shell), {
     cwd: home,
     env: planEnvironment(home, token),
     windowsHide: true,

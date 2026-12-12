@@ -45,7 +45,9 @@ export const useSessionsStore = defineStore('sessions', () => {
   function combine() {
     loadingLists.value = !nativeRows || (!terminalRows && !failure.value)
     if (!nativeRows || (!terminalRows && !nativeRows.length)) return
-    sessions.value = [...nativeRows, ...(terminalRows ?? [])]
+    // Eine bereits geladene CLI-Liste kann beim Wechsel noch den nativen Thread enthalten.
+    const managed = new Set(nativeRows.map((row) => row.id))
+    sessions.value = [...nativeRows, ...(terminalRows ?? []).filter((row) => !managed.has(row.id))]
   }
   const nativeFailure = ref<NativeReason>()
   const retrying = ref(false)

@@ -6,6 +6,8 @@ const t = useMessages()
 const props = defineProps<{ initialFolder?: string | undefined }>()
 const {
   words,
+  provider,
+  claude,
   authenticated,
   ownsLogin,
   connection,
@@ -27,14 +29,15 @@ const locationChoices = computed(() =>
 )
 const folderHint = computed(() => (folder.value ? undefined : 'missing-location'))
 const accessAction = computed(() => {
-  if (connection.value === 'sign-in-required') return { method: 'signIn' as const, label: words.value.signIn }
+  if (!claude.value && connection.value === 'sign-in-required')
+    return { method: 'signIn' as const, label: words.value.signIn }
   if (ownsLogin.value) return { method: 'cancelSignIn' as const, label: words.value.cancel }
   if (connection.value && connection.value !== 'ready')
     return { method: 'connection' as const, label: words.value.retry }
   return undefined
 })
 const canDisconnect = computed(
-  () => authenticated.value && (connection.value === 'ready' || connection.value === 'unavailable')
+  () => !claude.value && authenticated.value && (connection.value === 'ready' || connection.value === 'unavailable')
 )
 defineExpose({ start, canStart, locked, accepted })
 </script>
@@ -42,8 +45,13 @@ defineExpose({ start, canStart, locked, accepted })
   <div class="agent-options">
     <div class="access">
       <div class="provider-summary">
-        <span class="caption">{{ words.provider }}</span>
-        <strong>{{ words.codex }}</strong>
+        <label class="provider">
+          <span class="caption">{{ words.provider }}</span>
+          <select v-model="provider" class="native-provider" :disabled="locked">
+            <option value="codex">{{ words.codex }}</option>
+            <option value="claude">{{ words.claude.name }}</option>
+          </select>
+        </label>
         <span role="status" aria-atomic="true" :class="{ ready: connection === 'ready' }">{{ status }}</span>
       </div>
       <button
@@ -60,6 +68,7 @@ defineExpose({ start, canStart, locked, accepted })
         {{ t.nativeChat.nativeManagement.disconnect }}
       </button>
     </div>
+    <small v-if="claude" class="claude-hint">{{ words.claude.billing }}</small>
     <template v-if="connection === 'ready'">
       <label class="field">
         <span class="caption">{{ words.model }} · {{ words.readOnly }}</span>
@@ -102,6 +111,17 @@ defineExpose({ start, canStart, locked, accepted })
 .provider-summary .caption {
   color: var(--muted);
   font-size: var(--text-s);
+}
+.provider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.claude-hint {
+  color: var(--muted);
+  font-size: var(--text-s);
+  line-height: 1.5;
+  grid-column: 1/-1;
 }
 [role='status'] {
   color: var(--muted);

@@ -297,6 +297,7 @@ export const uiCommands = {
   'board-filter': { title: (m) => m.workflow.board.search, keys: '/', scope: 'board' },
   'ticket-status': { title: (m) => m.workflow.statusMenu.label },
   'sessions-search': { title: (m) => m.sidebar.search, keys: 'Mod+F', scope: 'window' },
+  'native-find': { title: (m) => m.nativeChat.find, keys: 'Mod+F', scope: 'native-chat' },
   'features-search': { title: (m) => m.workflow.features.search, keys: 'Mod+F', scope: 'features' },
   'history-back': {
     title: (m) => m.environment.titleBar.back,

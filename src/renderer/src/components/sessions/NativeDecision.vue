@@ -130,6 +130,7 @@ async function decide(decision: 'reply' | 'approve' | 'deny') {
 <style scoped>
 .native-decision {
   display: grid;
+  margin-bottom: 8px;
   min-width: 0;
   overflow-wrap: anywhere;
   grid-template-columns: minmax(0, 1fr);

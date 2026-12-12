@@ -37,6 +37,7 @@ const feature = v.picklist([
   'references',
   'attachments',
   'sandbox',
+  'workspace-write',
   'file-approval',
   'command-approval',
   'diff',

@@ -62,6 +62,8 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     void load(value.tab)
   }
   function open(tab: Tab) {
+    // Nach einer Wiederanbindung kann der Anbieter einen neuen Skill-Katalog führen.
+    if (tab === 'skills') skills.value = undefined
     const at = field.value?.selectionStart ?? draft.text.length
     const range = query.value
     show({ tab, filter: '', from: range?.from ?? at, to: range?.to ?? at })

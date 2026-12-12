@@ -17,7 +17,7 @@ export const sessionDialogs = {
       settings: 'Einstellungen',
       save: 'Speichern',
       nativeDescription:
-        'Du arbeitest im Chat mit Codex. Du brauchst Windows x64, Codex CLI 0.175.0 und ein ChatGPT-Konto mit Codex-Zugang.',
+        'Wähle im Chat Claude Code mit deiner lokalen Anmeldung oder Codex. Codex benötigt Windows x64, Codex CLI 0.175.0 und ein ChatGPT-Konto mit Codex-Zugang.',
       terminalDescription: 'Du arbeitest im Terminal mit Claude Code. Dafür muss Claude Code installiert sein.',
       alternative: 'Du kannst unter „Session-Art“ eine Agenten-Session wählen.',
       chooseFolder: 'Arbeitsordner wählen',
@@ -27,6 +27,18 @@ export const sessionDialogs = {
       description: 'Die Vorauswahl gilt in allen Fenstern und Ordnern. Beim Start kannst du sie ändern.',
       provider: 'Anbieter',
       codex: 'Codex',
+      claude: {
+        name: 'Claude Code',
+        billing:
+          'Nur lesen. Anmeldung, Kontowahl und Abrechnung laufen über deine lokale Claude Code CLI. Minimap rechnet keine Nutzung ab.',
+        ready: 'Claude Code ist bereit.',
+        signingIn: 'Schließe die Anmeldung in Claude Code ab und prüfe erneut.',
+        login: 'Melde dich in Claude Code mit dem gewünschten Konto an und prüfe erneut.',
+        missing: 'Installiere die Claude Code CLI und prüfe erneut.',
+        incompatible: 'Diese Claude Code CLI unterstützt die Lesevorschau nicht. Prüfe, ob ein Update verfügbar ist.',
+        unavailable: 'Prüfe, ob Claude Code im Terminal startet, und versuche es erneut.',
+        quota: 'Das Nutzungslimit ist erreicht. Prüfe dein Konto in Claude Code.'
+      },
       folder: 'Arbeitsordner',
       model: 'Modell',
       ready: 'Angemeldet',

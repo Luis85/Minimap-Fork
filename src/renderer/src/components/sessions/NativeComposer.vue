@@ -3,13 +3,14 @@ import { computed, ref, useId, useTemplateRef } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
-import { useNativeChatStore, type Draft } from '../../stores/native-chat'
+import { useNativeChatStore } from '../../stores/native-chat'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeReferences } from '../../composables/use-native-references'
-import { referenceLabel } from '../../sessions/native-options'
+import NativeDraftReferences from './NativeDraftReferences.vue'
+import NativePins from './NativePins.vue'
+import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
-import NativeAttachment from './NativeAttachment.vue'
 import { imageFile, officeFile } from '../../../../shared/sessions/native-context'
 
 const props = defineProps<{
@@ -28,6 +29,7 @@ const t = computed(() => messages.value.nativeReferences)
 const field = useTemplateRef('field')
 const pointerFocus = ref(false)
 const listId = useId()
+const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 const {
   query,
   active,
@@ -48,15 +50,6 @@ const {
 } = useNativeReferences(props, draft, field)
 const picker = useTemplateRef('picker')
 const collision = computed(() => draft.collisions[0])
-const attachments = computed(() =>
-  draft.attachments.map((file) => ({
-    file,
-    index: draft.references.findIndex((ref) => ref.kind === 'attachment' && ref.name === file.name)
-  }))
-)
-const references = computed(() =>
-  draft.references.map((entry, index) => ({ entry, index })).filter(({ entry }) => entry.kind !== 'attachment')
-)
 function picked() {
   const input = picker.value
   if (input?.files?.length) {
@@ -92,9 +85,9 @@ function clearQuote() {
   draft.quote = ''
   focus()
 }
-function label(item: Draft['references'][number]) {
-  const text = referenceLabel(item)
-  return item.kind === 'attachment' || item.kind === 'skill' ? t.value[item.kind] + ' · ' + text : text
+function removeFromMessage(index: number) {
+  remove(index)
+  focus()
 }
 </script>
 <template>
@@ -109,6 +102,7 @@ function label(item: Draft['references'][number]) {
       :list-id="listId"
       :external="capabilities?.features.attachments === 'confirmed'"
       :images="images"
+      :skills="skills"
       @browse="picker?.click()"
       @dismiss="
         dismiss();
@@ -149,32 +143,9 @@ function label(item: Draft['references'][number]) {
       <span class="truncate">{{ draft.quote }}</span>
       <button type="button" class="button quiet" @click="clearQuote">{{ messages.nativeChat.remove }}</button>
     </div>
-    <div class="references">
-      <div v-for="{ file, index } in attachments" :key="file.name" class="attached">
-        <NativeAttachment :file="file" />
-        <button
-          type="button"
-          class="button quiet remove-reference"
-          :aria-label="t.remove + ' · ' + t.attachment + ' · ' + file.name"
-          @click="
-            remove(index);
-            focus()
-          "
-        >
-          ×
-        </button>
-      </div>
-      <button
-        v-for="{ entry, index } in references"
-        :key="label(entry) + index"
-        type="button"
-        class="button remove-reference"
-        :aria-label="t.remove + ' · ' + label(entry)"
-        @click="remove(index)"
-      >
-        <span class="truncate">{{ label(entry) }}</span><span aria-hidden="true">×</span>
-      </button>
-    </div>
+    <NativePins :session-id="sessionId" />
+    <NativeDraftReferences :session-id="sessionId" @remove="removeFromMessage" />
+    <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
     <textarea
       ref="field"
       v-model="draft.text"
@@ -205,7 +176,13 @@ function label(item: Draft['references'][number]) {
       >
         +
       </button>
-      <button type="button" class="button quiet skills" :title="t.skills + ' (/)'" @click="open('skills')">
+      <button
+        v-if="skills"
+        type="button"
+        class="button quiet skills"
+        :title="t.skills + ' (/)'"
+        @click="open('skills')"
+      >
         {{ t.skills }}
       </button>
       <NativeOptions
@@ -262,18 +239,14 @@ textarea::placeholder,
   color: var(--muted);
 }
 .actions,
-.quote,
-.references {
+.quote {
   display: flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
 }
-.references,
 .actions {
   flex-wrap: wrap;
-}
-.actions {
   margin-top: 8px;
 }
 .hint,
@@ -283,25 +256,16 @@ textarea::placeholder,
   padding: 4px;
   overflow-wrap: anywhere;
 }
-.collision,
-.attached {
+.collision {
   display: flex;
   align-items: center;
   gap: 4px;
   max-width: 100%;
-}
-.collision {
   flex-wrap: wrap;
-}
-.attached {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  min-width: 0;
 }
 .quote span {
   flex: 1;
 }
-.remove-reference,
 .quote .button,
 .skills,
 .add {

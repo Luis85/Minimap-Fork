@@ -12,11 +12,11 @@ export const APP_FILES = {
   newSession: 'new-session.json',
   workflow: 'workflow.json',
   startedFrom: 'started-from.json',
+  nativeSessions: 'native-sessions.json',
   layouts: 'layouts.json',
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
-  nativeSessions: 'native-sessions.json',
   inboxDrafts: 'inbox-drafts.json'
 } as const
 

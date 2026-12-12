@@ -81,6 +81,31 @@ it('bindet nach Wechsel des Zugangs denselben Thread und ignoriert den alten Pro
   expect(events.map((e) => e.kind)).toEqual(['started', 'completed', 'started', 'connection-lost'])
 })
 
+it.each([false, true])(
+  'bindet Schreibzugriff an die qualifizierte Laufzeit und genau den Arbeitsordner (%s)',
+  async (workspace) => {
+    const { provider, emit, latest } = setup(false, false, workspace)
+    await provider.open(open, emit)
+    const result = await provider.start(v.parse(nativeStart, { ...input, config: { ...config, profile: 'workspace' } }))
+    const turn = latest().sent.find((item) => item['method'] === 'turn/start')
+    if (!workspace) {
+      expect(result).toEqual({ reason: 'unsupported' })
+      expect(turn).toBeUndefined()
+      return
+    }
+    expect(result).toEqual({ value: true })
+    expect(turn?.['params']).toMatchObject({
+      approvalPolicy: 'never',
+      sandboxPolicy: {
+        type: 'workspaceWrite',
+        writableRoots: [open.cwd],
+        networkAccess: false,
+        excludeTmpdirEnvVar: true,
+        excludeSlashTmp: true
+      }
+    })
+  }
+)
 it('zählt ein Fehlerereignis mit nachfolgendem Abschluss nicht als Erfolg', async () => {
   const { provider, events, emit, latest } = setup()
   await provider.open(open, emit)
@@ -144,6 +169,16 @@ it('bindet vor der Dateiantwort nur vorgeschlagene Ziele im Arbeitsordner', asyn
   }
   change(77, '../outside')
   expect(latest().sent.at(-1)).toEqual({ id: 77, result: { decision: 'decline' } })
+  latest().send('item/started', {
+    ...bound,
+    item: {
+      type: 'fileChange',
+      id: 'move',
+      changes: [{ path: 'safe.txt', kind: { type: 'update', move_path: '../other.txt' }, diff: '+x' }]
+    }
+  })
+  latest().send('item/fileChange/requestApproval', { ...bound, itemId: 'move' }, 79)
+  expect(latest().sent.at(-1)).toEqual({ id: 79, result: { decision: 'decline' } })
   change(78, 'file')
   expect(events.at(-1)).toMatchObject({ kind: 'requested', request: { kind: 'file', subject: 'file\n+x' } })
 })

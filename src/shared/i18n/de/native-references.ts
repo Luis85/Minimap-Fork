@@ -1,4 +1,13 @@
 export const nativeReferences = {
+  pin: 'Für diese Session anheften',
+  unpin: 'Anheftung lösen',
+  pinned: 'Angeheftet',
+  skillHint: 'Ein Skill ist nicht mehr verfügbar? Öffne „Skills“ und prüfe die aktuelle Auswahl.',
+  pinHint: 'Wähle für jede Nachricht aus, was du mitsenden möchtest. Minimap prüft die Bezüge beim Senden erneut.',
+  addPin: 'Hinzufügen',
+  included: 'Im Entwurf',
+  selected: 'Für diese Nachricht',
+  pinLimit: 'Löse zuerst eine Anheftung.',
   worktree: 'Die Datei stammt aus einem anderen Arbeitsordner. Wähle die Datei hier mit @ aus.',
   files: 'Dateien',
   skills: 'Skills',

@@ -34,13 +34,13 @@ import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { MenuHost } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
-import type { NativeAgentProvider } from '../ports/native-agent-provider'
-import { createNativeSessions, createSessions, sessionActions } from '../sessions'
+import type { ClosePermission } from '../ports/window-registry'
+import { createSessions, sessionActions } from '../sessions'
 import { createAppInbox } from './inbox-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
-import { allowClose, nativeFoldersFor } from './native-lifecycle'
+import { allowClose, nativeFoldersFor, nativeRegistry, type NativeParts } from './native-lifecycle'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { gitFolder } from '../../shared/git/worktrees'
 import { createLayoutStore, createLeave, createWorkspaceLibrary, type AppWindows, type WindowParts } from '../windows'
@@ -75,13 +75,12 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
-import type { ClosePermission } from '../ports/window-registry'
 import { createWindowScopes } from '../page/window-scope'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow, workflowState } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts {
+export interface AppParts extends NativeParts {
   platform: HostPlatform
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
@@ -100,7 +99,6 @@ export interface AppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   appData(file: AppFiles['file'], log: Logger): AppData
-  nativeProvider(appFiles: AppFiles): NativeAgentProvider & Disposable
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
   windows(parts: WindowParts): AppWindows
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, technik/169). */
@@ -311,6 +309,7 @@ function build(
     isStopping: terminals.isStopping,
     recentEnvironments: opener.recentEnvironments,
     knownInboxSessions: inboxDelivery.knownSessionIds,
+    nativeClaudeIds: () => nativeSessions.claudeIds(),
     worktreeRootsOf: worktrees.rootsOf,
     removedWorktreesOf: worktrees.removedOf,
     sessionCwdsChanged: worktrees.sessionsChanged,
@@ -318,8 +317,6 @@ function build(
     log
   })
   own(sessions)
-  const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
-  const nativeSessions = own(createNativeSessions(appData, own(parts.nativeProvider(appFiles)), nativeFolders, files))
   // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
   const actions = sessionActions(sessions, {
     platform,
@@ -331,6 +328,9 @@ function build(
     terminals,
     worktrees
   })
+
+  const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
+  const nativeSessions = nativeRegistry(parts, own, appFiles, appData, nativeFolders, files)
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
   const claudeStatus = claudeStatusKeeper(

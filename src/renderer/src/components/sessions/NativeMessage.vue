@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
+import type { SessionId } from '../../../../shared/brands'
 import { useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
 import MarkdownView from '../preview/MarkdownView.vue'
@@ -9,6 +10,7 @@ import NativeSubmitted from './NativeSubmitted.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 defineProps<{
+  sessionId?: SessionId | undefined
   kind: 'assistant' | 'user'
   text: string
   html: string | undefined
@@ -18,7 +20,7 @@ defineProps<{
   references: NativeDraft['references'] | undefined
   ended: boolean
 }>()
-const emit = defineEmits<{ copy: [text: string]; quote: [text: string] }>()
+const emit = defineEmits<{ copy: [text: string]; quote: [text: string]; restore: [trigger: EventTarget | null] }>()
 const editing = defineModel<boolean>('editing', { required: true })
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
@@ -60,9 +62,9 @@ function created(path: string) {
 </script>
 <template>
   <article :class="kind" :aria-label="author">
-    <MarkdownView v-if="html" class="answer" dir="auto" :html="html" />
-    <p v-else dir="auto">{{ text }}</p>
-    <NativeSubmitted v-if="references?.length" :references="references" :cwd="cwd" />
+    <MarkdownView v-if="html" data-find-text class="answer" dir="auto" :html="html" />
+    <p v-else data-find-text dir="auto">{{ text }}</p>
+    <NativeSubmitted v-if="references?.length" :session-id="sessionId" :references="references" :cwd="cwd" />
     <button v-if="saved" type="button" class="button quiet saved" @click="open(saved!)">
       <AppIcon name="file" />{{ saved }}
     </button>
@@ -78,6 +80,16 @@ function created(path: string) {
         @click="edit($event)"
       >
         {{ t.saveAnswer }}
+      </button>
+      <button
+        v-if="kind === 'user' && !ended"
+        type="button"
+        class="button quiet edit-prompt"
+        :title="t.editHint"
+        :disabled="editing"
+        @click="emit('restore', $event.currentTarget)"
+      >
+        {{ t.editPrompt }}
       </button>
       <button v-if="!ended" class="button quiet" type="button" :disabled="editing" @click="edit($event, text)">
         {{ t.reply }}

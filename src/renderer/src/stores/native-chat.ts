@@ -4,20 +4,13 @@ import type { EntryPath, SessionId } from '../../../shared/brands'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { api } from '../app/api'
-
-export interface Draft {
-  attachments: File[]
-  collisions: File[]
-  references: NativeDraft['references']
-  text: string
-  quote: string
-  options?: NativeDraft['options']
-}
+import { newDraft, type Draft } from '../sessions/native-queue'
+export type { Draft } from '../sessions/native-queue'
 
 export const useNativeChatStore = defineStore('native-chat', () => {
   const drafts = reactive(new Map<SessionId, Draft>())
   function draftFor(id: SessionId): Draft {
-    if (!drafts.has(id)) drafts.set(id, { text: '', quote: '', attachments: [], collisions: [], references: [] })
+    if (!drafts.has(id)) drafts.set(id, newDraft())
     return drafts.get(id)!
   }
   function start(input: NativeDraft) {

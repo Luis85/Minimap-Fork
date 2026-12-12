@@ -59,7 +59,7 @@ function fixture(images: boolean) {
   return { pipe, sent, send, end: () => end() }
 }
 export const bound = { threadId: 'thread', turnId: 'turn' }
-export function setup(approval = false, images = false) {
+export function setup(approval = false, images = false, workspace = false) {
   const instances: ReturnType<typeof fixture>[] = []
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
@@ -78,7 +78,7 @@ export function setup(approval = false, images = false) {
       signingIn: () => false,
       signOut: async () => ({ reason: 'signed-out' })
     },
-    server: async () => ({ version: '0.175.0', connect }),
+    server: async () => ({ version: '0.175.0', connect, workspace }),
     version: 'version',
     models: async () => ({ value: [config.model] }),
     approval

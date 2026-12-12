@@ -1,4 +1,13 @@
 export const nativeReferences = {
+  pin: 'Pin for this session',
+  unpin: 'Unpin',
+  pinned: 'Pinned',
+  skillHint: 'If a skill is unavailable, open Skills to check the current list.',
+  pinHint: 'Choose what to include with each message. Minimap checks the references again when you send.',
+  addPin: 'Add',
+  included: 'In draft',
+  selected: 'For this message',
+  pinLimit: 'Unpin an item first.',
   worktree: 'This file belongs to another working folder. Select a file with @ here.',
   files: 'Files',
   skills: 'Skills',

@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
+import type { SessionId } from '../../../../shared/brands'
 import { entryInside, pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
-import { referenceLabel } from '../../sessions/native-options'
+import { referenceName } from '../../sessions/native-references'
+import NativePin from './NativePin.vue'
 import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
 
 type Reference = NativeDraft['references'][number]
-const props = defineProps<{ references: NativeDraft['references']; cwd?: string | undefined }>()
+const props = defineProps<{
+  references: NativeDraft['references']
+  cwd?: string | undefined
+  sessionId?: SessionId | undefined
+}>()
 const messages = useMessages()
 const open = useOpenFile()
 const environment = useEnvironmentStore()
@@ -25,17 +31,13 @@ function fileTarget(ref: Reference) {
   if (ref.kind === 'review-line' && ref.side === 'source') return { path, target: { line: ref.line } }
   return { path, target: undefined }
 }
-function label(ref: Reference) {
-  const name = referenceLabel(ref)
-  if (ref.kind === 'skill' || ref.kind === 'attachment') return messages.value.nativeReferences[ref.kind] + ' · ' + name
-  if (ref.kind === 'review-line') return messages.value.nativeChat.review[ref.side] + ' · ' + name
-  if (ref.kind === 'quote') return messages.value.nativeChat.quoted + ' · ' + name
-  return name
-}
-const items = computed(() => props.references.map((ref) => ({ label: label(ref), file: fileTarget(ref) })))
+const items = computed(() =>
+  props.references.map((entry) => ({ entry, label: referenceName(entry, messages.value), file: fileTarget(entry) }))
+)
 </script>
 
 <template>
+  <div class="submitted-label">{{ messages.nativeChat.submitted }}</div>
   <ul :aria-label="messages.nativeChat.submitted">
     <li v-for="(item, index) in items" :key="index">
       <button
@@ -46,14 +48,21 @@ const items = computed(() => props.references.map((ref) => ({ label: label(ref),
         @click="open(item.file.path, item.file.target)"
       >
         <AppIcon name="file" />
-        <span class="truncate">{{ item.label }}</span>
+        <span class="truncate" data-find-text>{{ item.label }}</span>
       </button>
-      <span v-else class="truncate" :title="item.label">{{ item.label }}</span>
+      <span v-else class="truncate" data-find-text :title="item.label">{{ item.label }}</span>
+      <NativePin v-if="sessionId" :session-id="sessionId" :entry="item.entry" />
     </li>
   </ul>
 </template>
 
 <style scoped>
+.submitted-label {
+  margin-top: 6px;
+  text-align: end;
+  font-size: var(--text-s);
+  color: var(--muted);
+}
 ul {
   list-style: none;
   padding: 0;

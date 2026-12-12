@@ -3,11 +3,13 @@ import { parse } from 'valibot'
 import { accountId } from '@src/shared/sessions/native-values'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import { session } from '@tests/unit/builders'
+import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import SessionPreferences from '@src/renderer/src/components/dialogs/SessionPreferences.vue'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
-import { mountDialog, startButton } from './new-session-dialog-fakes'
+import { mountDialog, startButton, ticketPreset } from './new-session-dialog-fakes'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
 
 it('erklärt die Voraussetzungen vor dem Speichern der persönlichen Vorauswahl', async () => {
@@ -149,9 +151,11 @@ it('bricht beim Schließen keine Anmeldung aus einem anderen Fenster ab', async 
   wrapper.unmount()
   expect(api.native.cancelSignIn).not.toHaveBeenCalled()
 })
-it('wiederholt nach fehlender Übersicht keinen angenommenen Auftrag', async () => {
-  const { wrapper, api } = await mountDialog()
+it('behält nach fehlender Übersicht die Ticketzuordnung und wiederholt keinen angenommenen Auftrag', async () => {
+  const { wrapper, api, pinia } = await mountDialog(ticketPreset)
+  const show = vi.spyOn(useNewSessionStore(pinia), 'showAgent').mockImplementation(() => {})
   const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
+  const agent = session({ id: sessionId, kind: 'native', status: 'free', location: 'app' })
   const value = parse(conversation, {
     snapshot: {
       sessionId,
@@ -175,13 +179,20 @@ it('wiederholt nach fehlender Übersicht keinen angenommenen Auftrag', async () 
   }))
   api.answer(native.folders, () => ({ value: [{ key: 'a', path: '/a', busy: false }] }))
   api.answer(native.open, () => ({ value }))
+  api.answer(native.rename, () => ({ value: true }))
   api.answer(native.start, () => ({ value }))
-  api.native.overview.mockRejectedValue(new Error('IPC'))
+  api.native.overview.mockRejectedValueOnce(new Error('IPC')).mockResolvedValue({ revision: 1, sessions: [agent] })
   await wrapper.get('select.session-kind').setValue('native')
   await flushPromises()
   await wrapper.get('textarea').setValue('Test')
   await startButton(wrapper).trigger('click')
+  const move = wrapper.get<HTMLInputElement>('.move-ticket input')
+  expect(move.element.disabled).toBe(true)
   await flushPromises()
+  expect(move.element.disabled).toBe(true)
+  // Auch eine nachträgliche Änderung des Modells darf die begonnene Zuordnung nicht ersetzen.
+  move.element.checked = false
+  await move.trigger('change')
   expect(wrapper.get('select.session-kind').attributes('disabled')).toBeDefined()
   expect(wrapper.get('textarea').attributes('readonly')).toBeDefined()
   expect(wrapper.findAll('.agent-options select').every((field) => field.attributes('disabled') !== undefined)).toBe(
@@ -192,6 +203,7 @@ it('wiederholt nach fehlender Übersicht keinen angenommenen Auftrag', async () 
   await flushPromises()
   expect(api.native.overview).toHaveBeenCalledTimes(2)
   expect(api.native.start).toHaveBeenCalledOnce()
+  expect(show).toHaveBeenCalledExactlyOnceWith(agent, { path: ticketPreset.ticket!.path, stage: 'doing' })
   wrapper.unmount()
 })
 it.each([

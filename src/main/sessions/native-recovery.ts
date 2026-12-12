@@ -1,6 +1,12 @@
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeAnswer } from '../../shared/sessions/native-provider'
+import type { NativeReason } from '../../shared/sessions/native-values'
+
+// Eine belegte Ordnerbindung lässt einen neuen Versuch zu, eine bereits versandte Antwort nicht.
+export function claimReason(reason: NativeReason): NativeReason {
+  return reason === 'busy' ? 'folder-busy' : reason
+}
 
 type Active = Extract<NativeSnapshot, { phase: 'active' }>
 
@@ -40,17 +46,19 @@ export async function recoverActive(provider: NativeAgentProvider, before: Activ
   return after
 }
 
-export async function approvalAllowed(provider: NativeAgentProvider): Promise<NativeReply<true>> {
+export async function writeAllowed(
+  provider: NativeAgentProvider,
+  profile: 'approval' | 'workspace'
+): Promise<NativeReply<true>> {
   const data = await provider.capabilities()
   if ('reason' in data) return data
   const { profiles, features } = data.value
-  if (
-    !profiles.includes('approval') ||
-    features.sandbox !== 'confirmed' ||
-    features['file-approval'] !== 'confirmed' ||
-    features['command-approval'] !== 'confirmed'
-  )
-    return { reason: 'unsupported' }
+  if (!profiles.includes(profile) || features.sandbox !== 'confirmed') return { reason: 'unsupported' }
+  const allowed =
+    profile === 'workspace'
+      ? features['workspace-write'] === 'confirmed'
+      : features['file-approval'] === 'confirmed' && features['command-approval'] === 'confirmed'
+  if (!allowed) return { reason: 'unsupported' }
   return { value: true }
 }
 

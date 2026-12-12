@@ -15,7 +15,9 @@ export const nativeOptions = {
   next: 'Nächster Auftrag',
   references: 'Entwurfsbezüge',
   none: 'Keine Bezüge',
-  profiles: { 'read-only': 'Nur lesen', approval: 'Mit Freigabe' },
+  profiles: { 'read-only': 'Nur lesen', approval: 'Mit Freigabe', workspace: 'Arbeitsordner freigeben' },
+  workspaceHint:
+    'Für einen Auftrag darf der Agent ohne weitere Rückfrage Dateien ändern und Befehle ausführen. Schreibzugriff besteht nur im Arbeitsordner. Der Netzwerkzugriff ist gesperrt.',
   locked: 'Das Profil lässt sich erst nach dem laufenden Auftrag ändern.',
   unavailable: 'Die Laufzeit hat die erforderlichen Schutzmaßnahmen für Änderungen nicht bestätigt.',
   denied: 'Der Start mit dem gewählten Profil wurde abgelehnt. Die bestätigten Rechte bleiben unverändert.',

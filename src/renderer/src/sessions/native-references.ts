@@ -1,8 +1,12 @@
 import type { NativeDraft } from '../../../shared/contract/native'
+import type { Messages } from '../../../shared/i18n'
+import { referenceLabel } from './native-options'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { maxContextBytes, maxImageBytes, imageFile, officeFile } from '../../../shared/sessions/native-context'
 
 type Reference = NativeDraft['references'][number]
+// Eine Stelle der Nachricht bleibt für das Antwortzitat frei.
+export const maxDraftReferences = 49
 export type Tab = 'files' | 'skills'
 export interface Query {
   tab: Tab
@@ -16,12 +20,29 @@ export function queryAt(text: string, caret: number): Query | undefined {
   if (match) return { tab: 'files', filter: match[1] ?? '', from: before.lastIndexOf('@'), to: caret }
   if (/^\/\S*$/.test(before)) return { tab: 'skills', filter: before.slice(1), from: 0, to: caret }
 }
+// Aus dem gespeicherten Verlauf können dieselben Felder in anderer Reihenfolge kommen.
+export function referenceKey(entry: Reference) {
+  return JSON.stringify(entry, Object.keys(entry).sort())
+}
+export function referenceIndex(items: Reference[], entry: Reference) {
+  const key = referenceKey(entry)
+  return items.findIndex((item) => referenceKey(item) === key)
+}
 export function addReference(items: Reference[], entry: Reference) {
-  const key = JSON.stringify(entry)
-  if (items.some((item) => JSON.stringify(item) === key)) return true
-  if (items.length >= 49) return false
+  if (referenceIndex(items, entry) >= 0) return true
+  if (items.length >= maxDraftReferences) return false
   items.push(entry)
   return true
+}
+export function canPin(entry: Reference) {
+  return entry.kind !== 'attachment' && entry.kind !== 'quote'
+}
+export function referenceName(ref: Reference, messages: Messages) {
+  const name = referenceLabel(ref)
+  if (ref.kind === 'skill' || ref.kind === 'attachment') return messages.nativeReferences[ref.kind] + ' · ' + name
+  if (ref.kind === 'review-line') return messages.nativeChat.review[ref.side] + ' · ' + name
+  if (ref.kind === 'quote') return messages.nativeChat.quoted + ' · ' + name
+  return name
 }
 export function contextFailure(reason: NativeReason) {
   if (reason === 'invalid-input') return 'stale'

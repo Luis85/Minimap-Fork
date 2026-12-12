@@ -13,6 +13,7 @@ import {
   nativeReason,
   options,
   providerId,
+  runId,
   sequence,
   nativeSessionId as sessionId
 } from '../sessions/native-values'
@@ -51,7 +52,14 @@ const accepted = reply(v.literal(true))
 const access = { in: providerId, out: nativeConnection }
 const overview = v.object({ ...sessionList.entries, reason: v.optional(nativeReason) })
 // Der Arbeitsordner, das Konto und die Thread-Bindung kommen aus dem Hauptprozess.
-const draft = v.strictObject({ sessionId, commandId: identifier, options, attachments, ...nativeMessage })
+const draft = v.strictObject({
+  sessionId,
+  commandId: identifier,
+  options,
+  attachments,
+  ...nativeMessage,
+  after: v.optional(v.strictObject({ runId, sequence }))
+})
 
 export type NativeDraft = v.InferOutput<typeof draft>
 

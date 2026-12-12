@@ -15,7 +15,7 @@ export function mixedSessions(fake: FakeTransport) {
       phase: 'free',
       sequence: 0,
       lastRun: null,
-      providerId: 'codex',
+      providerId: sessionStorage.getItem('provider') ?? 'codex',
       accountId: 'local',
       threadId: 'demo',
       sessionId: 'aa34714f-80e9-4cec-9f7b-8c5c6e48b71e'
@@ -39,27 +39,42 @@ export function mixedSessions(fake: FakeTransport) {
               status: 'free' as const,
               location: 'app' as const,
               lastActivity: 1,
-              model: 'demo'
+              model: value.snapshot.providerId === 'claude' ? 'claude-demo' : 'demo'
             }
           ]
         : []
     }
   }
-  answer(native.connection, () => ({ state: 'ready', subscription: true, accountId: value.snapshot.accountId }))
-  answer(native.capabilities, () => ({
+  let claudeSignedIn = false
+  answer(native.connection, (provider) => {
+    if (provider === 'claude' && !claudeSignedIn) {
+      claudeSignedIn = true
+      return { state: 'sign-in-required', subscription: false, reason: 'signed-out' }
+    }
+    return { state: 'ready', subscription: true, accountId: value.snapshot.accountId }
+  })
+  answer(native.capabilities, (provider) => ({
     value: {
       version: '1',
       features: { stream: 'confirmed' },
-      models: [
-        { id: 'demo', defaultEffort: null, efforts: [] },
-        { id: 'review', defaultEffort: null, efforts: [] }
-      ],
+      models:
+        provider === 'claude'
+          ? [{ id: 'claude-demo', defaultEffort: null, efforts: [] }]
+          : [
+              { id: 'demo', defaultEffort: null, efforts: [] },
+              { id: 'review', defaultEffort: null, efforts: [] }
+            ],
       profiles: ['read-only']
     }
   }))
   answer(native.overview, overview)
   answer(native.folders, () => ({ value: [{ key: 'root', path: cwd, busy: false }] }))
-  answer(native.open, () => ({ value }))
+  answer(native.open, (input) => {
+    const id = typeof input === 'string' ? input : input.providerId
+    value.snapshot.providerId = id
+    sessionStorage.setItem('provider', id)
+    return { value }
+  })
   answer(native.rename, ({ name }) => {
     sessionStorage.setItem('agent', name)
     emit(native.overviewChanged, overview())

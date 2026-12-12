@@ -149,17 +149,96 @@ it('zeigt gesendete Bezüge und öffnet die Datei neben der Session im richtigen
   })
   const { wrapper } = await open(value)
   expect(wrapper.get('.user ul').text()).toContain('Notiz.md')
-  expect(wrapper.find('.user li button').exists()).toBe(false)
+  expect(wrapper.find('.user li button:not(.pin-reference)').exists()).toBe(false)
   useEnvironmentStore().environment = { name: 'Repo', path: 'C:/repo' }
   const view = useViewStore()
   await view.showDetail({ kind: 'session', id: value.snapshot.sessionId, reading: false })
-  const file = wrapper.get('.user li button')
+  const file = wrapper.get('.user li button:not(.pin-reference)')
   expect(file.text()).toContain('a.ts:2–5')
+  await wrapper.get('.find-button').trigger('click')
+  const search = wrapper.get('input[type=search]')
+  for (const label of ['a.ts:2–5', 'Notiz.md', 'review', 'Antwort']) {
+    await search.setValue(label)
+    expect(wrapper.get('.find [role=status]').text()).toBe('1 / 1')
+  }
+  await search.trigger('keydown', { key: 'Escape' })
   await file.trigger('click')
   await flushPromises()
   expect(view.activeFile).toBe('a.ts')
   expect(view.panes).toHaveLength(2)
   expect(view.jumpOf(view.activePane!)).toMatchObject({ line: 2 })
+})
+
+it('sucht im aktuellen Gespräch mit Strg+F, springt zyklisch und kehrt mit Escape zur Eingabe zurück', async () => {
+  const { wrapper } = await open(
+    v.parse(conversation, {
+      snapshot: base,
+      history: [
+        { commandId: '1', prompt: 'Test [1]', events: [started, { ...delta, text: '**TEST** [1]' }, tool, end] }
+      ]
+    }),
+    'en'
+  )
+  const field = wrapper.get('textarea')
+  field.element.focus()
+  await field.trigger('keydown', { key: 'f', ctrlKey: true })
+  const search = wrapper.get('input[type=search]')
+  expect(document.activeElement).toBe(search.element)
+  await search.setValue('test [1]')
+  const count = wrapper.get('.find [role=status]')
+  expect(count.text()).toBe('1 / 2')
+  await search.trigger('keydown', { key: 'Enter', shiftKey: true })
+  expect(count.text()).toBe('2 / 2')
+  await search.trigger('keydown', { key: 'Enter' })
+  expect(count.text()).toBe('1 / 2')
+  await wrapper.get('button[aria-label="Next match"]').trigger('click')
+  expect(count.text()).toBe('2 / 2')
+  await search.setValue('npm test')
+  expect(count.text()).toBe('1 / 1')
+  await search.setValue('???')
+  expect(count.text()).toBe('No matches')
+  await search.trigger('keydown', { key: 'Escape' })
+  expect(wrapper.find('.find').exists()).toBe(false)
+  expect(document.activeElement).toBe(field.element)
+})
+
+it('übernimmt die frühere Eingabe erst auf Wunsch in den laufenden Entwurf und bewahrt das Zitat', async () => {
+  const { wrapper, start } = await open(running)
+  const draft = useNativeChatStore().draftFor(running.snapshot.sessionId)
+  draft.text = 'Aktuell'
+  draft.quote = 'Zitat'
+  const edit = wrapper.get('.edit-prompt')
+  await edit.trigger('click')
+  expect(draft.text).toBe('Aktuell')
+  await wrapper.get('.restore .quiet').trigger('click')
+  expect(document.activeElement).toBe(edit.element)
+  expect(draft.text).toBe('Aktuell')
+  await edit.trigger('click')
+  await wrapper.get('.append').trigger('click')
+  await flushPromises()
+  expect(draft.text).toBe('Aktuell\n\nStart')
+  expect(draft.quote).toBe('Zitat')
+  expect(document.activeElement).toBe(wrapper.get('textarea').element)
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('lässt einen fehlgeschlagenen Auftrag vor einem erneuten Senden prüfen', async () => {
+  const failed = { ...run, kind: 'failed', sequence: 3, reason: 'offline', reusable: true }
+  const { wrapper, start } = await open(
+    v.parse(conversation, {
+      snapshot: base,
+      history: [{ commandId: '1', prompt: 'Auftrag', events: [started, delta, failed] }]
+    })
+  )
+  await wrapper.get('.retry-task').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('textarea').element.value).toBe('Auftrag')
+  expect(wrapper.get('footer').text()).toContain('bereits ausgeführt')
+  expect(start).not.toHaveBeenCalled()
+  await wrapper.get('textarea').setValue('Geänderter Auftrag')
+  await wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  expect(start).toHaveBeenCalledWith(expect.objectContaining({ prompt: 'Geänderter Auftrag' }))
 })
 
 it('holt fehlende Ereignisse nach und beendet beim Schließen nur das Abonnement', async () => {
@@ -204,6 +283,8 @@ it('zeigt den unbekannten Ausgang nach Verlust der Verbindung und bewahrt den En
   api.emitFor('native.updated', sessionId, v.parse(nativeEvent, { sessionId, sequence: 3, kind: 'connection-lost' }))
   await flushPromises()
   expect(wrapper.text()).toContain('Ausgang unbekannt')
+  expect(wrapper.find('.retry-task').exists()).toBe(false)
+  expect(wrapper.find('.edit-prompt').exists()).toBe(false)
   expect(wrapper.find('textarea').exists()).toBe(false)
   mounts.pop()?.unmount()
   expect(api.listeners('native.updated')).toBe(0)

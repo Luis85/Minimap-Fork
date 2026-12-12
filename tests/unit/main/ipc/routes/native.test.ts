@@ -25,7 +25,8 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = nativeApp
   }
   const scopes = createWindowScopes(vi.fn())
   const provider = fakeNativeProvider(mode)
-  const sessions = createNativeSessions(data, provider, fakeNativeFolders())
+  const claude = fakeNativeProvider(mode, 'claude')
+  const sessions = createNativeSessions(data, provider, fakeNativeFolders(), undefined, [claude])
   const { call, send } = routeHarness<Page>((router) => routeNative(router, sessions, registry, scopes.scopeOf))
   async function open() {
     const result = await call(native.open, 'fake', a)
@@ -39,9 +40,35 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = nativeApp
       prompt: 'Test'
     }
   }
-  return { a, b, other, data, provider, open, call, send, scopes, sessions }
+  return { a, b, other, data, provider, open, call, send, scopes, sessions, claude }
 }
 describe('Native Sessions am Router', () => {
+  it('bindet auch nach Neustart an denselben Anbieter und sperrt die CLI-ID für das Terminal', async () => {
+    const { open, call, a, sessions, data } = setup('complete')
+    await open()
+    const result = await call(native.open, { providerId: 'claude', folder: 'root' }, a)
+    if ('reason' in result) throw Error(result.reason)
+    const { sessionId } = result.value.snapshot
+    expect(sessions.claudeIds()).toEqual([sessionId])
+    sessions.dispose()
+    const next = setup('complete', data)
+    const wrong = vi.spyOn(next.provider, 'resume')
+    const resume = vi.spyOn(next.claude, 'resume')
+    expect(await next.call(native.resume, sessionId, next.a)).toHaveProperty('value.snapshot.providerId', 'claude')
+    expect(resume).toHaveBeenCalledOnce()
+    expect(wrong).not.toHaveBeenCalled()
+    expect(next.sessions.claudeIds()).toEqual([sessionId])
+  })
+  it('fragt die Claude-CLI nur nach ihrem Zustand und leitet keine Anmeldung ein', async () => {
+    const { call, provider, claude, a } = setup()
+    const login = vi.spyOn(claude, 'signIn')
+    const other = vi.spyOn(provider, 'connection')
+    expect(await call(native.connection, 'claude', a)).toHaveProperty('state', 'ready')
+    expect(await call(native.signIn, 'claude', a)).toHaveProperty('reason', 'unsupported')
+    expect(await call(native.signOut, 'claude', a)).toHaveProperty('reason', 'unsupported')
+    expect(login).not.toHaveBeenCalled()
+    expect(other).not.toHaveBeenCalled()
+  })
   it('schützt laufende Aufträge auch vor dem Abmelden in einer anderen Umgebung', async () => {
     const { a, other, provider, open, call } = setup()
     const draft = await open()

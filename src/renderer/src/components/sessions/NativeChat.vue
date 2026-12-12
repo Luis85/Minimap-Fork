@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
+import { commandKeys } from '../../../../shared/commands'
+import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
+import { api } from '../../app/api'
+import { useNativeFind } from '../../composables/use-native-find'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
@@ -20,6 +24,9 @@ import SplitSessionButton from './SplitSessionButton.vue'
 import NativeTranscript from './NativeTranscript.vue'
 import NativeRunStatus from './NativeRunStatus.vue'
 import NativeReview from './NativeReview.vue'
+import NativeFind from './NativeFind.vue'
+import NativePromptRestore from './NativePromptRestore.vue'
+import NativeQueue from './NativeQueue.vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 
 const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; pane?: PaneId }>()
@@ -63,9 +70,23 @@ const problem = computed(() => {
 const field = useTemplateRef('field')
 const history = useTemplateRef('history')
 const reviewing = ref<number>()
+const findKeys = commandKeys(api.host.id, 'native-find')
+const search = useTemplateRef('search')
+const findButton = useTemplateRef('findButton')
+const promptRestore = useTemplateRef('promptRestore')
+const canFind = computed(() => rows.length > 0 && reviewing.value === undefined)
+const decision = computed(() =>
+  snapshot.value?.phase === 'active' && !snapshot.value.control ? snapshot.value : undefined
+)
+const skipHistory = computed(() => status.value !== 'ended' && rows.length > 0)
+const { searching, closeFind, find } = useNativeFind(history, canFind, search, findButton)
+function restorePrompt(text: string, retry: boolean, source: EventTarget | null) {
+  promptRestore.value?.restore(text, retry, source)
+}
 const referenceFull = ref(false)
 let returnTo: HTMLElement | undefined
 function inspect(sequence: number, trigger: HTMLElement) {
+  searching.value = false
   referenceFull.value = false
   returnTo = trigger
   reviewing.value = sequence
@@ -93,7 +114,7 @@ function latest() {
 watch(history, (element, _, cleanup) => {
   if (!element || typeof ResizeObserver === 'undefined') return
   const observer = new ResizeObserver(() => {
-    if (atEnd.value) latest()
+    if (atEnd.value && !searching.value) latest()
   })
   observer.observe(element)
   cleanup(() => observer.disconnect())
@@ -101,7 +122,7 @@ watch(history, (element, _, cleanup) => {
 watch(
   [snapshot, texts],
   () => {
-    if (atEnd.value) latest()
+    if (atEnd.value && !searching.value) latest()
   },
   { flush: 'post' }
 )
@@ -125,15 +146,37 @@ function quote(text: string) {
           <span class="kind truncate">{{ sessionKind }}</span>
         </div>
       </div>
+      <button
+        ref="findButton"
+        type="button"
+        class="button quiet square find-button"
+        :aria-label="t.find"
+        :aria-keyshortcuts="ariaKeys(findKeys)"
+        :title="t.find + ' (' + keyLabel(findKeys) + ')'"
+        :disabled="!canFind"
+        :aria-expanded="searching"
+        @click="searching ? closeFind() : find()"
+      >
+        <AppIcon name="search" />
+      </button>
       <NativeContext v-if="snapshot" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
       <PaneActions v-if="pane" ref="actions" :pane="pane" beside />
       <SplitSessionButton v-else />
     </header>
+    <NativeFind
+      v-if="searching"
+      ref="search"
+      :history="history"
+      :count="rows.length"
+      :texts="texts"
+      @close="closeFind"
+    />
     <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
-      <button v-if="status !== 'ended' && rows.length" class="button skip" type="button" @click="field?.focus()">
+      <button v-if="skipHistory" class="button skip" type="button" @click="field?.focus()">
         {{ t.toMessage }}
       </button>
       <NativeTranscript
+        :session-id="sessionId"
         :cwd="cwd"
         :ended="status === 'ended'"
         :rows="rows"
@@ -141,6 +184,7 @@ function quote(text: string) {
         :ready="status === 'free'"
         :provider="snapshot?.providerId"
         @quote="quote"
+        @restore="restorePrompt"
         @review="inspect"
       />
     </div>
@@ -157,7 +201,14 @@ function quote(text: string) {
           @retry="retry"
           @resume="resume"
         />
-        <NativeDecision v-if="snapshot?.phase === 'active' && !snapshot.control" :snapshot="snapshot" />
+        <NativeDecision v-if="decision" :snapshot="decision" />
+        <NativePromptRestore
+          v-if="status !== 'ended'"
+          ref="promptRestore"
+          :draft="draft"
+          @restore-text="draft.text = $event"
+          @focus="field?.focus()"
+        />
         <NativeComposer
           v-if="status !== 'ended'"
           ref="field"
@@ -171,6 +222,7 @@ function quote(text: string) {
           @submit="submit"
           @interrupt="interrupt"
         />
+        <NativeQueue v-else :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>
     </footer>
     <NativeReview
@@ -284,6 +336,22 @@ h1 :deep(svg),
   overflow: auto;
   padding: 28px clamp(8px, 4cqi, 28px) 18px;
   scrollbar-gutter: stable both-edges;
+}
+.history :deep(::highlight(native-chat-match)) {
+  background-color: var(--primary-fill);
+  color: var(--on-primary);
+}
+.history :deep(.found) {
+  outline: 1px solid var(--accent);
+}
+.find-button[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--selected);
+}
+@container (max-width:355px) {
+  header :deep(.split-session) {
+    display: none;
+  }
 }
 .column {
   max-width: 720px;
