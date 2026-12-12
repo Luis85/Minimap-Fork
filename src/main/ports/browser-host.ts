@@ -11,7 +11,7 @@ import type { Refused } from '../../shared/file-problem'
 import type { Disposable } from './disposable'
 import type { Page } from './page'
 
-export type { BrowserHostEvent, BrowserReason, DocumentRef, NodeRef } from '../../shared/browser'
+export type { DocumentRef } from '../../shared/browser'
 
 /** Das Fenster, dem ein Tab gehört: die Seite, deren Bereich ihn hält. */
 export type BrowserOwner = Pick<Page, 'id'>
@@ -20,17 +20,17 @@ export type BrowserOwner = Pick<Page, 'id'>
 export type GuestAddress = TabSource
 
 /** Ein Rechteck in CSS-Pixeln des Fensters, ohne Zoom (den rechnet der Adapter). */
-export interface CssRect {
+interface CssRect {
   x: number
   y: number
   width: number
   height: number
 }
-export interface CssPoint {
+interface CssPoint {
   x: number
   y: number
 }
-export interface Size {
+interface Size {
   width: number
   height: number
 }
@@ -38,7 +38,7 @@ export interface Size {
 export type FrozenId = string
 
 /** Die Aufnahme vor dem Verbergen: JPEG, mit der Dokumentgeneration, zu der sie gehört. */
-export interface FrozenView {
+interface FrozenView {
   frozenId: FrozenId
   document: DocumentRef
   size: Size
@@ -46,7 +46,7 @@ export interface FrozenView {
 }
 
 /** Rolle, Name (gekürzt), Test-ID, bis zu drei Vorfahren, Box-Modell, Layout-Stilsatz; nie `value`. */
-export interface ElementFacts {
+interface ElementFacts {
   role: string
   name: string
   testId?: string
@@ -55,16 +55,14 @@ export interface ElementFacts {
   styles: Record<string, string>
 }
 
-export interface CaptureBytes {
+interface CaptureBytes {
   png: Uint8Array
   size: Size
 }
 
 export type Geometry = { generation: number; rect: CssRect } | { generation: number; shown: false }
 
-export type BrowserNavigation =
-  | { kind: 'load'; address: GuestAddress }
-  | { kind: 'back' | 'forward' | 'reload' | 'stop' }
+type BrowserNavigation = { kind: 'load'; address: GuestAddress } | { kind: 'back' | 'forward' | 'reload' | 'stop' }
 
 export interface BrowserHost {
   open(

@@ -29,7 +29,7 @@ type State =
   | { kind: 'frozen'; tabId: string }
   | { kind: 'concealed'; tabId: string }
 
-export interface Freezer {
+interface Freezer {
   /** Eine Fläche liegt über dem Tab. */
   cover(tabId: string): Promise<void>
   /** Die Fläche ist weg. */

@@ -23,7 +23,7 @@ export const MAX_BROWSER_TABS = 8
  * - `invalid-address`, `blocked-origin`: Navigation abgewiesen (Regeln aus SP-02).
  * - `failed`: sonst; bei einer Quelle mit URL heißt das „Dev-Server nicht erreichbar“.
  */
-export const BROWSER_REASONS = [
+const BROWSER_REASONS = [
   'gone',
   'crashed',
   'stale-document',
@@ -68,11 +68,11 @@ export const tabSourceSchema = v.variant('kind', [
 ])
 
 /** Die Größe, mit der der Tab die Seite zeigt (Ticket 12 setzt sie um). */
-export const VIEWPORT_PRESETS = ['fit', 'desktop', 'tablet', 'mobile'] as const
+const VIEWPORT_PRESETS = ['fit', 'desktop', 'tablet', 'mobile'] as const
 export type Viewport =
   | { preset: (typeof VIEWPORT_PRESETS)[number] }
   | { preset: 'custom'; width: number; height: number }
-export const viewportSchema = v.variant('preset', [
+const viewportSchema = v.variant('preset', [
   v.object({ preset: v.picklist(VIEWPORT_PRESETS) }),
   v.object({
     preset: v.literal('custom'),
@@ -116,7 +116,7 @@ export function sourceFromAddress(text: string): TabSource | 'invalid-address' {
 }
 
 /** Wie die Leiste die Herkunft als Wort nennt. */
-export type OriginKind = 'file' | 'local-server' | 'external'
+type OriginKind = 'file' | 'local-server' | 'external'
 
 export function originKindOf(source: TabSource): OriginKind {
   if (source.kind === 'file') return 'file'

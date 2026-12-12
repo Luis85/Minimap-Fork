@@ -3,7 +3,7 @@
  * native View läge sonst darüber, also friert die Seite ein. Native Menüs
  * (Kontextmenü, App-Menü) melden sich nirgends an und liegen von selbst darüber.
  */
-export interface CoveringFacts {
+interface CoveringFacts {
   /** Dialoge, HTML-Menüs, Suche und Auswahl aus dem Stapel der Overlays. */
   overlays: number
   /** Die Seitenleiste als Schublade. */

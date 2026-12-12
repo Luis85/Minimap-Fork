@@ -37,8 +37,8 @@ interface OwnedTab {
   length: number
 }
 
-export type Opened = { documentEpoch: number } | Refused<BrowserReason>
-export type FrozenGuest = { frozenId: FrozenId; documentEpoch: number; jpeg: Uint8Array } | Refused<BrowserReason>
+type Opened = { documentEpoch: number } | Refused<BrowserReason>
+type FrozenGuest = { frozenId: FrozenId; documentEpoch: number; jpeg: Uint8Array } | Refused<BrowserReason>
 
 export interface BrowserStudio extends Disposable {
   openTab(owner: Owner, tab: { tabId: TabId; source: TabSource }): Promise<Opened>

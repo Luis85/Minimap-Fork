@@ -16,7 +16,7 @@ import { followOnce } from '../composables/use-followers'
 import { useViewStore } from './view'
 
 /** Was ein Tab außer seiner Quelle mitbringt; Ticket 16 öffnet Prototypen aus der Seitenleiste. */
-export interface OpenOptions {
+interface OpenOptions {
   prototypeId?: string
 }
 

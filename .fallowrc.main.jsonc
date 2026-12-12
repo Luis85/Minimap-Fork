@@ -93,6 +93,7 @@
         "from": "assembly",
         "allow": [
           "agent-inbox",
+          "browser",
           "claude-check",
           "diagnostics",
           "environment",
