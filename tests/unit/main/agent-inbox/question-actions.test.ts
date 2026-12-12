@@ -64,6 +64,13 @@ function delivery(status: Delivery['status'], attempt: number): Delivery {
 const root = absolutePath('C:/projekt')
 
 describe('Offene Inbox-Fragen', () => {
+  it.each(['failed', 'uncertain'] as const)('zählt %s bei Postfachübernahmen ohne CLI-Versuch', (status) => {
+    const claims = [{ ...delivery(status, 0), coordinated: true }]
+    expect(inboxAttention(snapshot(source), { deliveries: claims }).map((item) => item.kind)).toEqual([
+      'decision_request',
+      status
+    ])
+  })
   it('zählt gelesene Fragen weiterhin und nur Zustellungen mit nötiger Entscheidung', () => {
     const current = snapshot(source)
     expect(inboxAttention(current).map(({ kind }) => kind)).toEqual(['decision_request'])

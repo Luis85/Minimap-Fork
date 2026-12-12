@@ -44,7 +44,7 @@ function entry(agent: AgentProfile) {
   const mailbox = agent.provider === 'mailbox'
   const status = displayState(
     agent,
-    delivery.snapshot.settings.paused,
+    delivery.snapshot.settings.paused || !!delivery.snapshot.pausedAgents?.includes(agent.id),
     busy,
     ['unavailable', 'signed-out'].includes(delivery.snapshot.authStatus)
   )

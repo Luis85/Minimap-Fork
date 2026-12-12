@@ -6,6 +6,7 @@ export const chatWrites = {
   sendMany: (n: number) => 'Send to ' + n + ' agents',
   noStart: 'Starts no agents',
   waiting: 'Waiting for provider',
+  paused: (count: number) => count + ' paused',
   starts: (a: number, m: number, p: number) =>
     [a + ' automatic', m + ' manual', ...(p ? [p + ' mailbox only'] : [])].join(' · '),
   draft: 'Draft',
