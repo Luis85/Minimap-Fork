@@ -30,7 +30,7 @@ function active(run: Run) {
 
 function matches(run: Run, peer: Peer) {
   const { row, input } = run
-  return row.managed?.inboxId === peer.id && peer.root === input.cwd && peer.checkout === row.checkout
+  return row.managed?.inboxId === peer.id && peer.root === input.cwd && peer.checkout === row.managed.checkout
 }
 
 async function authorized(parts: Parts, run: Run, peer: Peer) {

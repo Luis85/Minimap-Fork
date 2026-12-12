@@ -96,6 +96,7 @@ function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'],
 type Projection = {
   inboxId: string
   checkout: InboxSnapshot['checkout']
+  verifiedCheckout: string | null
   profileHash: string
   now: number
   uuid: () => string
@@ -106,7 +107,8 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
   const { message, profile, claim, publication, thread } = candidate
   const { checkout, inboxId, profileHash, now, uuid, trust } = context
   if (checkout === undefined || publication.origin === 'conflict') return
-  const current = old?.managed?.profileHash === profileHash ? old : undefined
+  const current =
+    old?.managed?.profileHash === profileHash && old.managed.checkout === context.verifiedCheckout ? old : undefined
   const state = projectState(candidate, trust, current)
   if (
     current?.managed?.revision === claim.revision &&
@@ -120,7 +122,13 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
     threadId: thread.id,
     messageId: message.id,
     recipient: profile.id,
-    managed: { inboxId, revision: claim.revision, origin: publication.origin, profileHash },
+    managed: {
+      inboxId,
+      checkout: context.verifiedCheckout,
+      revision: claim.revision,
+      origin: publication.origin,
+      profileHash
+    },
     fingerprint: message.fingerprint,
     correlationId: message.correlationId,
     responseId: claim.resultId ?? old?.responseId ?? uuid(),
