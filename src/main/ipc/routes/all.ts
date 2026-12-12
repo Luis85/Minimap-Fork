@@ -222,7 +222,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         files,
         dialog: system.dialog,
         scopeOf,
-        lease: terminals.withBackgroundLease
+        lease: (id, work) => terminals.withBackgroundLease(id, work)
       }),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
       routeSearch(router, files, registry, scopeOf, log, parts.searches),
