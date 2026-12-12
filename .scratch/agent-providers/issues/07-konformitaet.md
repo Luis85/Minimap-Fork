@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Konformität und Architektur automatisiert prüfen
 
 **What to build:** Einen minimalen direkten Anbieter und einen ausfallenden Fake über die gemeinsame Schnittstelle testen.
@@ -6,7 +10,7 @@
 
 **Blocked by:** 06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [Grundlage](../specs/architektur.md) · [Lieferplan](../specs/lieferplan.md) · Grundlage
 
@@ -16,3 +20,5 @@
 - [ ] Negative Lint-Tests blockieren SDK- und Adapterimporte außerhalb ihrer Schicht und Anbieternamen in gemeinsamen Zugriffsentscheidungen.
 
 ## Comments
+
+12. Dezember 2026 · Welle 2 im freigegebenen Integrationslauf. Prüfungen auf dem gemeinsamen Stand folgen.

@@ -6,7 +6,7 @@
 
 **Blocked by:** 10
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [Grundlage](../specs/architektur.md) · [Lieferplan](../specs/lieferplan.md) · Grundlage
 

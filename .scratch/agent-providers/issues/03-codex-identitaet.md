@@ -15,4 +15,6 @@
 
 ## Comments
 
+12. Dezember 2026 · [Überlagerungsversuch](../research/codex/README.md) in a405d610. Drei direkte PTYs hatten vor dem ersten Turn keine belegte ID. Sicherer experimenteller Start nach Q57 ist unabhängig prüfbar. Die Voraussetzungen für ein reguläres Fortsetzen bleiben offen.
+
 12. Dezember 2026 · [Versuch und offene Nachweise](../research/codex/README.md) · [Folgen für die Umsetzung](../research/README.md).

@@ -15,4 +15,6 @@
 
 ## Comments
 
+12. Dezember 2026 · [Erweiterte Leseprobe](../research/codex/README.md) in a405d610. Die Liste erfasst synthetischen Worktree und Archiv. Schon der Serverstart verändert das Profil. Keine automatische Abfrage eines persönlichen Profils ohne nachgewiesenen sicheren Leseweg.
+
 12. Dezember 2026 · [Versuch und offene Nachweise](../research/codex/README.md) · [Folgen für die Umsetzung](../research/README.md).

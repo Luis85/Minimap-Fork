@@ -36,6 +36,23 @@ Die unveröffentlichten Entwürfe im Bereich Sessions gehen ohne doppelte Karten
 
 ## Reihenfolge
 
+### Integrationslauf ab 12. Dezember 2026
+
+Der Nutzer hat alle machbaren Wellen und die Rückführung des geprüften Stands nach `codex/agent-providers` freigegeben. Der Arbeitszweig `codex/agent-providers-build` übernimmt die vorhandenen nativen Implementierungen bis d5b9d7dd. Vergleichsbasis nach dem Zusammenführen der Vorarbeiten ist 1264867b. Die nativen Tickets 03, 05, 07, 09 und 12 werden hier auf ihren vorhandenen Code geprüft. Ihr eigener Board-Status bleibt unverändert. Die Paketfreigabe 13 und die Arbeit an 14 und 16 ersetzt das nicht.
+
+| Welle | Tickets | Berührte Stellen und Vorbedingungen |
+| --- | --- | --- |
+| 1 | 06 | compose, Anbieterregister, IPC-Verträge, vorhandene native Schnittstelle |
+| 2 | 07, 08 | Gemeinsame Tests und ESLint, Speicherport und SQLite. Unabhängige Vorarbeiten parallel zu 06, Zusammenführung erst nach 06 |
+| 3 | 09, 13 | Migration mit Speicherport, Rechte und Optionsprüfung mit Register |
+| 4 | 10, 19 | Reservierungen und native Wiederherstellung, Anbieter-Einstellungen |
+| 5 | 11, 12, 23 | Claude-Sessions, nativer Einstieg, Diagnose |
+| 6 | 14, 16 | Gemeinsame Listen und Direktstart im PTY |
+| 7 | 17, 20 | Nachgewiesene Lesewege, Startdialog mit experimenteller CLI |
+| 8 | 18, 21, 22 | Bindungsprüfung, Vorlagen und angezeigte Sessions |
+
+Die Windows-Proben 03 und 04 liefern negative Nachweise. Das erlaubt einen eingeschränkten Direktstart und Tests gegen isolierte Quellen. Ein fremdes Profil automatisch öffnen, einen Thread aus dem letzten Start ableiten oder einen zweiten Schreiber bei unklarem Besitz zulassen ist ausgeschlossen. Die Abnahmen 15 und 24 und die davon abhängigen Folgearbeiten erfordern die jeweiligen positiven Nachweise. Die Umsetzung verwendet die verfügbaren Codex-Agenten. Die in der Claude-Vorlage genannten Modelle sind in dieser Umgebung nicht verfügbar.
+
 01–04 können unabhängig beginnen. Für die spätere Aktivierung einer Plattform zählen die positiven Nachweise der betreffenden Fähigkeit. Ein abgeschlossener Forschungsbericht allein reicht dafür nicht. Negative Befunde in der Matrix halten und den betroffenen Weg sperren. Alle neuen Tickets starten in der Triage.
 
 ### 1. Grundlage

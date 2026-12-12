@@ -6,7 +6,7 @@
 
 **Blocked by:** 04, 14, 16
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [Grundlage](../specs/codex.md) · [Lieferplan](../specs/lieferplan.md) · Codex-Terminal und Alltag
 

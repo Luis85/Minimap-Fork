@@ -6,7 +6,7 @@
 
 **Blocked by:** 10, native-agent-sessions/07, native-agent-sessions/09
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [Grundlage](../specs/architektur.md) · [Lieferplan](../specs/lieferplan.md) · Grundlage
 
