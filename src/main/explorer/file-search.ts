@@ -5,6 +5,7 @@ import { search as contract } from '../../shared/contract/search'
 import { publish } from '../page/publish'
 import type { FileSearchChunk } from '../../shared/explorer'
 import { timeOperation } from '../../shared/util/timing'
+import { createMarkdownSearch } from './markdown-index'
 import { listFiles } from './file-list'
 import type { Logger } from '../ports/logger'
 import type { Disposable } from '../ports/disposable'
@@ -54,7 +55,7 @@ export function createFileSearch() {
       })
   }
 
-  return { stopFileSearch, startFileSearch }
+  return { stopFileSearch, startFileSearch, markdownOf: createMarkdownSearch() }
 }
 
 export type FileSearch = ReturnType<typeof createFileSearch>
