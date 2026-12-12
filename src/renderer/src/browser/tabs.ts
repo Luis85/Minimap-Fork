@@ -47,24 +47,29 @@ export function neighbourAfterClose(ids: readonly string[], closed: string): str
 /** Was die Fläche eines Tabs zeigt: die Seite oder eine Fehlerfläche. */
 export type TabSurface = 'blank' | 'guest' | 'crashed' | 'blocked' | 'unreachable' | 'unavailable' | 'failed'
 
+/** Je Grund die Fläche; `failed` und `timeout` heißen bei einer URL „Dev-Server nicht erreichbar“. */
+const problemSurfaces: Record<BrowserReason, TabSurface> = {
+  'invalid-address': 'blocked',
+  'blocked-origin': 'blocked',
+  crashed: 'crashed',
+  'capability-unavailable': 'unavailable',
+  failed: 'unreachable',
+  timeout: 'unreachable',
+  busy: 'failed',
+  gone: 'failed',
+  hidden: 'failed',
+  limit: 'failed',
+  'stale-document': 'failed'
+}
+
 export function surfaceOf(tab: Pick<BrowserTab, 'guest' | 'problem' | 'source'>): TabSurface {
   if (tab.problem === 'invalid-address') return 'blocked'
   if (!tab.source) return 'blank'
   // Beendet bleibt beendet, auch wenn ein späterer Aufruf in eine Zeitgrenze läuft.
-  if (tab.guest?.crashed || tab.problem === 'crashed') return 'crashed'
-  switch (tab.problem) {
-    case undefined:
-      return 'guest'
-    case 'blocked-origin':
-      return 'blocked'
-    case 'capability-unavailable':
-      return 'unavailable'
-    case 'failed':
-    case 'timeout':
-      return tab.source.kind === 'url' ? 'unreachable' : 'failed'
-    default:
-      return 'failed'
-  }
+  if (tab.guest?.crashed) return 'crashed'
+  if (!tab.problem) return 'guest'
+  const surface = problemSurfaces[tab.problem]
+  return surface === 'unreachable' && tab.source.kind === 'file' ? 'failed' : surface
 }
 
 /** Ob zwei Quellen dasselbe zeigen. */

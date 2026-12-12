@@ -4,11 +4,20 @@ import { browser } from '@src/shared/contract/browser'
 import GuestSurface from '@src/renderer/src/components/browser/GuestSurface.vue'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
-import { mountWithApp } from '../../../../mount'
+import { mountWithApp } from '@tests/unit/mount'
 
 let observed: (() => void) | undefined
 const ratio: { listeners: (() => void)[] } = { listeners: [] }
 let box = { x: 220, y: 124, width: 600, height: 480 }
+let queued: (() => void)[] = []
+
+/** Lässt einen Frame laufen: die angemeldeten `requestAnimationFrame` und was danach wartet. */
+async function frame(): Promise<void> {
+  const now = queued
+  queued = []
+  for (const callback of now) callback()
+  await flushPromises()
+}
 
 beforeEach(() => {
   ratio.listeners = []
@@ -27,7 +36,8 @@ beforeEach(() => {
     addEventListener: (_type: string, listener: () => void) => ratio.listeners.push(listener),
     removeEventListener: () => {}
   }))
-  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => setTimeout(callback, 0))
+  queued = []
+  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => queued.push(callback))
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ ...box }) as DOMRect)
 })
 
@@ -82,15 +92,17 @@ describe('Gastfläche: Einfrieren unter Flächen der App (design-studio/09)', ()
     await flushPromises()
     const overlay = useOverlaysStore().open('dialog')
     await flushPromises()
-    await new Promise((done) => setTimeout(done, 5))
     expect(api.browser.freeze).toHaveBeenCalledWith({ tabId: 't1' })
     expect(wrapper.find('img').exists()).toBe(true)
+    expect(api.browser.hide).not.toHaveBeenCalled()
+    await frame()
     expect(api.browser.hide).toHaveBeenCalledWith({ tabId: 't1', frozenId: 'f1' })
     useOverlaysStore().close(overlay)
     await flushPromises()
     expect(api.browser.thaw).toHaveBeenCalledWith({ tabId: 't1' })
+    await frame()
     expect(wrapper.find('img').exists()).toBe(true)
-    await new Promise((done) => setTimeout(done, 5))
+    await frame()
     expect(wrapper.find('img').exists()).toBe(false)
   })
 

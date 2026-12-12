@@ -4,8 +4,8 @@ import { browser } from '@src/shared/contract/browser'
 import { emptyGuest, type StoredBrowserTabs } from '@src/shared/browser'
 import StudioView from '@src/renderer/src/components/browser/StudioView.vue'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
-import { createFakeApi } from '../../../../fake-api'
-import { mountWithApp } from '../../../../mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { mountWithApp } from '@tests/unit/mount'
 
 const dev = { kind: 'url', origin: 'http://localhost:5173', route: '/kunden' } as const
 const file = { kind: 'file', path: 'docs/clickdummy.html' } as const
