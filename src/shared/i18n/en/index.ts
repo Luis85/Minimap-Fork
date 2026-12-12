@@ -14,6 +14,7 @@ import { sidebar } from './sidebar'
 import { start } from './start'
 import { status } from './status'
 import { workflow } from './workflow'
+import { workflows } from './workflows'
 import { workspace } from './workspace'
 
 export const en: Messages = {
@@ -27,6 +28,7 @@ export const en: Messages = {
   files,
   sessionDialogs,
   workflow,
+  workflows,
   workspace,
   setup,
   inbox,

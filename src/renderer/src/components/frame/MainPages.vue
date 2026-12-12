@@ -37,6 +37,12 @@ const InboxView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
+const WorkflowsView = defineAsyncComponent({
+  loader: () => import('../workflows/WorkflowsView.vue'),
+  loadingComponent: PageLoading,
+  delay: PAGE_LOADING_DELAY_MS
+})
+
 const props = defineProps<{ environmentPath: string; hidden: boolean }>()
 const emit = defineEmits<{ back: [] }>()
 
@@ -48,15 +54,18 @@ const components: Record<PageKind, Component> = {
   archive: ArchiveList,
   ended: EndedList,
   inbox: InboxView,
+  workflows: WorkflowsView,
   features: WorkflowView,
   board: WorkflowView
 }
 
 /** Die Seite, auch das Board unter einem Vollbild. */
 const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainView.view)?.kind)
-/** Das Board braucht die Umgebung; die anderen Seiten nichts. */
+/** Board und Workflow-Bibliothek brauchen die Umgebung. */
 const pageProps = computed(() =>
-  page.value === 'features' || page.value === 'board' ? { environmentPath: props.environmentPath } : {}
+  page.value === 'features' || page.value === 'board' || page.value === 'workflows'
+    ? { environmentPath: props.environmentPath }
+    : {}
 )
 
 /** Zeigt sich eine Seite ohne Angaben, auch per Zurück und Vor, bekommt ihre Überschrift den Fokus. */

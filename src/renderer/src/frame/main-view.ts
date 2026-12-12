@@ -11,7 +11,7 @@ import { paneIdOf, type PaneId } from '../../../shared/pane'
 import * as layouts from './layout'
 import type { Content, Edge, Layout, Pane } from './layout'
 import { paneShowing } from './pane-showing'
-import type { SimplePage } from './pages'
+import type { SimplePage, WorkflowTarget } from './pages'
 import type { View } from './view-history'
 import type { SessionId } from '../../../shared/brands'
 import { freeLayout, freeSlot } from './fixed-layout'
@@ -68,6 +68,7 @@ export type ViewEvent =
   | { type: 'worktree'; path: string | null }
   /** Eine Seite ohne Angaben statt des Rasters (`pages.ts`). */
   | { type: 'page'; kind: SimplePage }
+  | ({ type: 'workflows' } & WorkflowTarget)
   /**
    * Features oder Board: unter einem Vollbild bleiben sie darunter liegen.
    * `epic`: in der Übersicht die Seite des Epics, im Board der Rückweg dorthin (workflow-board/49).
@@ -244,6 +245,10 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return { kind: 'grid' }
     case 'page':
       return { kind: event.kind }
+    case 'workflows': {
+      const { type, ...target } = event
+      return { kind: type, ...target }
+    }
     case 'worktree':
       return { kind: 'worktree', path: event.path }
     case 'features':
