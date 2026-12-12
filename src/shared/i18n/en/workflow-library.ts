@@ -15,6 +15,8 @@ export const workflowLibrary = {
   requirements: 'Dependencies',
   agent: 'Agent',
   skill: 'Skill',
+  secret: 'Local secret name',
+  workflow: 'Triggering workflow',
   file: 'File',
   mapping: 'Check all dependency mappings in this project.',
   activation: 'Activate the template for this project.',

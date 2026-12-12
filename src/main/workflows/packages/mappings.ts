@@ -2,6 +2,9 @@ import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { profileIdSchema } from '../../../shared/agent-inbox/model'
 import type { ImportRequest, ImportSummary } from '../../../shared/contract/workflows'
+import { secretName } from '../../../shared/workflows/effects'
+import { portable } from '../../../shared/workflows/portable'
+import { isRecord } from '../../../shared/util/as-object'
 import { relativePath } from '../../../shared/workflow/paths'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -14,6 +17,8 @@ interface LocalMappings {
 }
 
 async function validTarget({ kind, target }: Mapping, local: LocalMappings) {
+  if (kind === 'secret') return v.is(secretName, target)
+  if (kind === 'workflow') return /^\S+$/u.test(target)
   if (kind === 'agent') {
     const id = target.slice('agent:'.length)
     return target.startsWith('agent:') && v.is(profileIdSchema, id) && local.profile(id)
@@ -38,12 +43,20 @@ function apply(doc: WorkflowDefinition, mappings: Mapping[]) {
   for (const part of [result, ...result.nodes]) {
     if (part.settings) applyReferences(part.settings, mapped)
   }
-  return result
+  return portable(result)
 }
 function applyReferences(
   settings: Record<string, unknown>,
   mapped: (kind: Mapping['kind'], source: string) => string | undefined
 ) {
+  const refs = v.safeParse(v.array(secretName), settings['secretRefs'])
+  if (refs.success) settings['secretRefs'] = refs.output.map((key) => mapped('secret', key))
+  for (const field of ['wait', 'trigger']) {
+    const event = settings[field]
+    if (!isRecord(event)) continue
+    if (typeof event['path'] === 'string') event['path'] = mapped('file', event['path'])
+    if (typeof event['workflowId'] === 'string') event['workflowId'] = mapped('workflow', event['workflowId'])
+  }
   for (const key of ['skill', 'file'] as const) {
     const source = settings[key]
     if (typeof source === 'string') settings[key] = mapped(key, source)

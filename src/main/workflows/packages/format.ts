@@ -12,7 +12,9 @@ const manifest = v.strictObject({
   schema_version: v.literal(1),
   kind: v.literal('minimap-workflow'),
   personal: v.boolean(),
-  requirements: v.array(v.strictObject({ kind: v.picklist(['agent', 'skill', 'file']), source: v.string() })),
+  requirements: v.array(
+    v.strictObject({ kind: v.picklist(['agent', 'skill', 'file', 'secret', 'workflow']), source: v.string() })
+  ),
   calls: v.array(v.strictObject({ id: v.string(), version: v.string() }))
 })
 const bundle = v.strictObject({

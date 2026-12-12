@@ -85,6 +85,7 @@ export function createWorkflowTransfer(
     if (data.summary.personal && input.activateFor !== root) return failure('activation')
     const mapped = await assigned(data.model, data.summary, input.mappings, { files, root, profile })
     if (!mapped) return failure('mapping')
+    if (unsafe(mapped)) return failure('sensitive')
     const local = await children(library, mapped)
     if (!local || JSON.stringify(local) !== JSON.stringify(data.subprocesses)) return failure('binding')
     const definition = { ...mapped, id: input.id, version: undefined }
