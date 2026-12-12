@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { matchesFilter, nameOf, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
-import { currentLocale, useMessages } from '../../composables/use-i18n'
-import { useInboxReferences } from '../../composables/use-inbox-references'
-import { useInboxAttentionStore } from '../../stores/inbox-attention'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { useMessages } from '../../composables/use-i18n'
+import { useInboxNavigation, inboxShortcut } from '../../composables/use-inbox-navigation'
 import { useInboxStore } from '../../stores/inbox'
+import { useInboxViewStore } from '../../stores/inbox-view'
 import AppIcon from '../ui/AppIcon.vue'
+import InboxSettings from './InboxSettings.vue'
+import InboxJobs from './InboxJobs.vue'
+import InboxProfileList from './InboxProfileList.vue'
 import InboxDeliveryLimits from './InboxDeliveryLimits.vue'
-import InboxDeliverySettings from './InboxDeliverySettings.vue'
 import InboxLiveDelivery from './InboxLiveDelivery.vue'
 import InboxMessageDeliveries from './InboxMessageDeliveries.vue'
 import InboxConversation from './InboxConversation.vue'
@@ -20,176 +21,158 @@ import InboxThreadList from './InboxThreadList.vue'
 import InboxToolbar from './InboxToolbar.vue'
 
 const store = useInboxStore()
-const attention = useInboxAttentionStore()
+const memory = useInboxViewStore()
 const t = useMessages()
-const references = useInboxReferences()
-const filter = ref<InboxFilter>('all')
-const search = ref('')
-const selectedId = ref<string>()
-const newChat = ref(false)
-const deliverySettings = ref(false)
-const showConversation = ref(false)
-const showDetails = ref(false)
-const profileDialog = ref<'list' | 'new'>()
 const root = useTemplateRef('root')
 const conversation = useTemplateRef('conversation')
-
-const profileCount = computed(
-  () => store.profiles.length + store.snapshot.diagnostics.filter(({ kind }) => kind === 'profile').length
-)
-
-const rowsWithAttention = computed(() => {
-  const counts = new Map<string, number>()
-  for (const { threadId } of attention.items) counts.set(threadId, (counts.get(threadId) ?? 0) + 1)
-  return store.rows.map((row) => ({ ...row, attention: counts.get(row.thread.id) ?? 0 }))
-})
-
-const counts = computed(() => ({
-  all: store.openCount,
-  needs: attention.items.length,
-  unread: store.rows.filter((row) => matchesFilter(row, 'unread')).length,
-  archive: store.rows.filter((row) => matchesFilter(row, 'archive')).length
-}))
-
-function matchesSearch({ thread }: InboxRow): boolean {
-  const locale = currentLocale()
-  const query = search.value.toLocaleLowerCase(locale).trim()
-  if (!query) return true
-  const fields = [
-    thread.title,
-    ...thread.participants.map((id) => nameOf(id, store.profiles, t.value.inbox.owner)),
-    ...thread.references.map(references.searchLabel),
-    ...thread.messages.flatMap(({ references: links }) => links.map(references.searchLabel))
-  ]
-  return fields.some((field) => field.toLocaleLowerCase(locale).includes(query))
-}
-
-const visible = computed(() =>
-  rowsWithAttention.value.filter((row) => matchesFilter(row, filter.value) && matchesSearch(row))
-)
-const selected = computed(() => {
-  const pinned = rowsWithAttention.value.find(({ thread }) => thread.id === selectedId.value)
-  if (pinned && (pinned.thread.lifecycle === 'archived') === (filter.value === 'archive')) return pinned
-  return visible.value[0]
-})
-const diagnostics = computed(() => {
-  if (filter.value !== 'all') return []
-  const query = search.value.trim().toLocaleLowerCase(currentLocale())
-  return store.snapshot.diagnostics.filter(
-    ({ kind, entry }) => kind !== 'profile' && entry.toLocaleLowerCase(currentLocale()).includes(query)
-  )
-})
-
-const empty = computed(() => store.loaded && !store.rows.length && !diagnostics.value.length)
-const detailRow = computed(() => (showDetails.value ? selected.value : undefined))
-const narrowShowsConversation = computed(() => showConversation.value && Boolean(selected.value))
-
-function created(id: string): void {
-  filter.value = 'all'
-  search.value = ''
-  selectedId.value = id
-  showConversation.value = true
-  showDetails.value = false
-  newChat.value = false
-}
-
-async function select(row: InboxRow): Promise<void> {
-  const focusConversation = root.value?.clientWidth !== undefined && root.value.clientWidth <= 760
-  if (selectedId.value !== row.thread.id) showDetails.value = false
-  selectedId.value = row.thread.id
-  showConversation.value = true
-  store.markRead(row.thread)
-  if (focusConversation) {
-    await nextTick()
-    conversation.value?.focusHeading()
+const {
+  ready,
+  state,
+  filter,
+  selection,
+  lists,
+  visible,
+  diagnostics,
+  newChat,
+  created,
+  changeFilter,
+  switchTab,
+  select,
+  back,
+  details
+} = useInboxNavigation(root, conversation)
+const profileDialog = ref<'list' | 'new'>()
+const editId = ref<string>()
+const slow = ref(false)
+const detailRow = computed(() => (state.value.details ? selection.value : undefined))
+const empty = computed(() => !store.rows.length && !diagnostics.value.length)
+const profileProblems = computed(() => store.snapshot.diagnostics.filter(({ kind }) => kind === 'profile'))
+const action = computed(() => {
+  switch (state.value.tab) {
+    case 'agents':
+      return t.value.inbox.newAgent
+    case 'jobs':
+      return store.profiles.length ? t.value.inbox.view.newJob : undefined
+    case 'messages':
+      return !empty.value && store.profiles.length ? t.value.inbox.newChat : undefined
+    default:
+      return undefined
   }
-}
-
-async function back(): Promise<void> {
-  showDetails.value = false
-  showConversation.value = false
-  await nextTick()
-  const current = root.value?.querySelector<HTMLElement>('.chat-item[aria-current="true"]')
-  const search = root.value?.querySelector<HTMLElement>('.search')
-  const target = current ?? search
-  target?.focus({ preventScroll: true })
-}
-
-async function details(): Promise<void> {
-  showDetails.value = !showDetails.value
-  await nextTick()
-  const selector = showDetails.value ? '.thread-details button' : '.conversation button[aria-expanded]'
-  root.value?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
-}
-
-onMounted(() => {
-  if (!attention.target) root.value?.querySelector('h1')?.focus({ preventScroll: true })
 })
-
-watch(
-  () => [attention.target, store.rows] as const,
-  async ([target, rows]) => {
-    if (!target) return
-    const row = rows.find(({ thread }) => thread.id === target.threadId)
-    if (!row?.thread.messages.some(({ id }) => id === target.messageId)) return
-    attention.acknowledge(target)
-    filter.value = 'needs'
-    search.value = ''
-    await select(row)
-    await nextTick()
-    await conversation.value?.focusMessage(target.messageId)
-  },
-  { immediate: true }
-)
+function profile(id?: string) {
+  editId.value = id
+  profileDialog.value = id ? 'list' : 'new'
+}
+function create() {
+  if (state.value.tab === 'agents' || !store.profiles.length) profile()
+  else newChat.value = true
+}
+async function openJob(threadId: string, messageId: string) {
+  const row = store.rows.find((entry) => entry.thread.id === threadId)
+  if (!row) return
+  changeFilter(row.thread.lifecycle === 'archived' ? 'archive' : 'all')
+  await select({ ...row, key: threadId, target: messageId })
+  const block = Array.from(root.value?.querySelectorAll<HTMLElement>('[data-inbox-message]') ?? []).find(
+    (el) => el.dataset['inboxMessage'] === messageId
+  )
+  block?.querySelector<HTMLButtonElement>('.delivery-button')?.click()
+}
+async function focusSearch() {
+  memory.configure({ conversation: false, details: false })
+  await nextTick()
+  root.value?.querySelector<HTMLInputElement>('.search')?.select()
+  root.value?.querySelector<HTMLInputElement>('.search')?.focus()
+}
+async function move(key: string) {
+  const actions = key === 'j' || key === 'k'
+  const rows = actions ? lists.value.needs : visible.value
+  const index = rows.findIndex((row) => row.key === selection.value?.key)
+  const next = rows[index + (key === 'k' || key === 'ArrowUp' ? -1 : 1)]
+  if (!next) return
+  if (actions && filter.value !== 'needs') changeFilter('needs')
+  await select(next)
+  if (!next.target && (root.value?.clientWidth ?? 0) >= 800)
+    root.value?.querySelector<HTMLElement>('.chat-item[aria-current]')?.focus()
+}
+function keydown(event: KeyboardEvent) {
+  if (!ready.value || state.value.tab !== 'messages') return
+  const command = inboxShortcut(event)
+  if (!command) return
+  event.preventDefault()
+  if (command === 'f') void focusSearch()
+  else if (command === 'n') create()
+  else if (command === 'Escape') void back()
+  else if (command === 'End') conversation.value?.end()
+  else void move(command)
+}
+let delay: ReturnType<typeof setTimeout> | undefined
+onMounted(() => {
+  delay = setTimeout(() => {
+    slow.value = true
+  }, 300)
+  root.value?.querySelector('h1')?.focus({ preventScroll: true })
+})
+onBeforeUnmount(() => clearTimeout(delay))
 </script>
-
 <template>
-  <div ref="root" class="inbox">
-    <InboxToolbar :has-chats="store.rows.length > 0" :profile-count="profileCount">
-      <template #agents>
-        <button class="button" type="button" @click="profileDialog = 'list'">
-          {{ t.inbox.agents }} <span class="profile-count">({{ profileCount }})</span>
-        </button>
-      </template>
-      <template #settings>
-        <button class="button" type="button" @click="deliverySettings = true">{{ t.inbox.settings }}</button>
-      </template>
-      <template #new-chat>
-        <button class="button" type="button" @click="newChat = true">
-          <AppIcon name="plus" />{{ t.inbox.newChat }}
-        </button>
-      </template>
-    </InboxToolbar>
+  <div
+    ref="root"
+    class="inbox"
+    @keydown="keydown"
+    :style="{ '--list-width': state.width + 'px', '--detail-width': state.detailWidth + 'px' }"
+  >
+    <InboxToolbar :current="state.tab" :action="ready ? action : undefined" @tab="switchTab" @create="create" />
+    <p v-if="memory.failed" class="problem" role="status">{{ t.inbox.view.saveFailed }}</p>
     <div v-if="store.unavailable" class="empty" role="status">{{ t.inbox.unavailable }}</div>
-    <div v-else-if="empty" class="empty">
-      <button class="button primary" type="button" @click="newChat = true">
-        <AppIcon name="plus" />{{ t.inbox.newChat }}
-      </button>
-      <button class="button" type="button" @click="profileDialog = 'new'">{{ t.inbox.newAgent }}</button>
+    <template v-else-if="!ready"
+      ><div v-if="slow" class="empty" role="status">{{ t.inbox.view.loading }}</div></template
+    >
+    <InboxSettings v-else-if="state.tab === 'settings'" />
+    <InboxJobs v-else-if="state.tab === 'jobs'" @open="openJob" />
+    <div v-else-if="state.tab === 'agents'" class="directory">
+      <button class="button" @click="profileDialog = 'list'">{{ t.inbox.view.openProfiles }}</button>
+      <InboxProfileList :profiles="store.profiles" :diagnostics="profileProblems" :busy="false" @edit="profile" />
     </div>
-    <div v-else-if="store.loaded" class="inbox-body">
+    <div v-else-if="empty" class="empty">
+      <button class="button primary" @click="create">
+        <AppIcon name="plus" />{{ store.profiles.length ? t.inbox.newChat : t.inbox.newAgent }}
+      </button>
+    </div>
+    <div v-else class="inbox-body">
       <InboxThreadList
-        v-model:filter="filter"
-        v-model:search="search"
-        :class="{ 'narrow-hidden': narrowShowsConversation }"
+        :filter="filter"
+        :search="state.search"
+        :lists="lists"
+        :class="{ 'narrow-hidden': state.conversation && !!selection }"
         :rows="visible"
         :profiles="store.profiles"
-        :counts="counts"
-        :selected-id="selected?.thread.id"
+        :selected-id="selection?.key"
         :diagnostics="diagnostics"
         @select="select"
+        @update:filter="changeFilter"
+        @update:search="changeFilter(filter, $event)"
       />
       <InboxConversation
-        v-if="selected"
+        v-if="selection"
         ref="conversation"
-        :class="{ 'narrow-hidden': !narrowShowsConversation }"
-        :row="selected"
+        :class="{ 'narrow-hidden': !state.conversation }"
+        :row="selection"
         :profiles="store.profiles"
-        :details-open="showDetails"
+        :details-open="state.details"
         @back="back"
         @details="details"
       >
-        <template #menu="{ thread }"><InboxChatActions :key="thread.id" :thread="thread" /></template>
+        <template #menu="{ thread }">
+          <button
+            v-if="thread.lifecycle === 'open'"
+            class="button quiet pin"
+            :aria-pressed="memory.pinned.has(thread.id)"
+            @click="memory.update({ kind: 'pin', id: thread.id, pinned: !memory.pinned.has(thread.id) })"
+          >
+            {{ memory.pinned.has(thread.id) ? t.inbox.view.unpin : t.inbox.view.pin }}
+          </button>
+          <InboxChatActions :key="thread.id" :thread="thread"
+        /></template>
         <template #message-actions="{ message }"><InboxMessageDeliveries :message="message" /></template>
         <template #timeline-end="{ thread }"><InboxLiveDelivery :thread="thread" /></template>
         <template #footer="{ thread }">
@@ -202,17 +185,38 @@ watch(
         <template #default="{ thread }"><InboxDeliveryLimits :thread="thread" /></template>
       </InboxThreadDetails>
     </div>
-    <InboxDeliverySettings v-if="deliverySettings" @close="deliverySettings = false" />
-    <InboxNewChat v-if="newChat" @close="newChat = false" @created="created" />
-    <InboxProfileDialogs v-if="profileDialog" :initial="profileDialog" @close="profileDialog = undefined" />
+
+    <InboxNewChat v-if="newChat" :assignment="state.tab === 'jobs'" @close="newChat = false" @created="created" />
+    <InboxProfileDialogs
+      v-if="profileDialog"
+      :initial="profileDialog"
+      :edit-id="editId"
+      @close="
+        profileDialog = undefined;
+        editId = undefined
+      "
+    />
   </div>
 </template>
 
 <style scoped>
-.profile-count {
-  color: var(--muted);
+.problem {
+  color: var(--red);
+  padding-inline: var(--page-inline);
 }
-
+.pin {
+  font-size: var(--text-s);
+  padding: 4px 8px;
+  min-height: 28px;
+}
+.directory {
+  overflow: auto;
+  flex: 1;
+  padding: 20px var(--page-inline);
+}
+.directory .button {
+  margin-bottom: 16px;
+}
 .inbox {
   display: flex;
   flex-direction: column;
@@ -224,7 +228,7 @@ watch(
 .inbox-body {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(250px, 330px) minmax(0, 1fr) auto;
+  grid-template-columns: var(--list-width) minmax(0, 1fr) auto;
   flex: 1;
   min-height: 0;
 }
@@ -240,7 +244,7 @@ watch(
   color: var(--muted);
 }
 
-@container inbox (max-width: 760px) {
+@container inbox (max-width: 799px) {
   .inbox-body {
     grid-template-columns: minmax(0, 1fr);
   }

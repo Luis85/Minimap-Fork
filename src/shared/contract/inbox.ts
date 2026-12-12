@@ -15,6 +15,7 @@ import {
   newChatSchema,
   sendChatMessageSchema
 } from '../agent-inbox/chat-writes'
+import { inboxMemory, memoryChange } from '../agent-inbox/view-memory'
 import { migrationCommand, migrationResult } from '../agent-inbox/migration'
 import { questionActionSchema } from '../agent-inbox/questions'
 import { inboxIdSchema, inboxSnapshotSchema } from '../agent-inbox/model'
@@ -39,6 +40,9 @@ const transcriptResult = schemaOf<InboxTranscriptResult>()(
 )
 
 export const inbox = {
+  viewMemory: request('inbox.view-memory', { in: none, out: inboxMemory, reads: true }),
+  updateView: request('inbox.update-view', { in: memoryChange, out: v.boolean() }),
+  viewChanged: event('inbox.view-changed', memoryChange),
   migrate: request('inbox.migrate', { in: migrationCommand, out: migrationResult }),
   openProfile: request('inbox.open-profile', { in: profileOpenSchema, out: profileOpenResultSchema, reads: true }),
   saveProfile: request('inbox.save-profile', { in: profileWriteSchema, out: profileWriteResultSchema }),

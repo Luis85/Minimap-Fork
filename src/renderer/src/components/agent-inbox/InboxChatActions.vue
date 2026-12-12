@@ -7,6 +7,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useInboxChatWrites } from '../../stores/inbox-chat-writes'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
+import { useInboxViewStore } from '../../stores/inbox-view'
+import { isIncoming } from '../../agent-inbox/threads'
 import { useInboxStore } from '../../stores/inbox'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -19,6 +21,12 @@ const dialogs = useDialogsStore()
 const store = useInboxStore()
 const delivery = useInboxDelivery()
 const opened = ref(false)
+const memory = useInboxViewStore()
+const lastIncoming = computed(() => props.thread.messages.findLast(isIncoming))
+function unread() {
+  opened.value = false
+  if (lastIncoming.value) memory.mark([lastIncoming.value.id], false)
+}
 const renaming = ref(false)
 const title = ref('')
 const failed = ref(false)
@@ -95,6 +103,7 @@ type ChatAction = { label: string; run: () => void | Promise<void>; disabled?: b
 const menu = computed<ChatAction[]>(() =>
   props.thread.lifecycle === 'open'
     ? [
+        { label: t.value.inbox.view.markUnread, run: unread, disabled: !lastIncoming.value },
         { label: words.value.rename, run: rename },
         {
           label: paused.value ? t.value.inbox.delivery.chain.resume : t.value.inbox.delivery.chain.pause,

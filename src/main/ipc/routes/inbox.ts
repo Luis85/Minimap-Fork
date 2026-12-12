@@ -24,6 +24,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
+import { inboxViewRoutes } from './inbox-view'
 import type { AppRouter } from '../sender'
 
 function draftKey(root: AbsolutePath, threadId: string): string {
@@ -52,7 +53,7 @@ function writeDraft(data: AppData, key: string, draft: ChatDraft | null): Ignore
 export function routeInbox(
   router: AppRouter,
   model: InboxReadModel,
-  registry: Pick<WindowRegistry, 'environmentOf'>,
+  registry: Pick<WindowRegistry, 'environmentOf'> & Partial<Pick<WindowRegistry, 'environmentPages'>>,
   scopeOf: ScopeOf,
   delivery?: InboxDelivery,
   files?: EnvironmentFiles,
@@ -98,6 +99,7 @@ export function routeInbox(
   }
 
   return router.area(inbox, {
+    ...inboxViewRoutes(rootOf, registry, appData),
     migrate: (command, sender) => {
       const root = rootOf(sender)
       return root && files && delivery ? delivery.migrate(root, files, command) : { reason: 'unavailable' as const }

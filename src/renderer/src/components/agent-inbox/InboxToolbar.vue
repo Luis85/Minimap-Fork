@@ -1,56 +1,79 @@
 <script setup lang="ts">
+import { inboxTabs, type InboxPreferences } from '../../../../shared/agent-inbox/view-memory'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
-
-defineProps<{ profileCount: number; hasChats: boolean }>()
+defineProps<{ current: InboxPreferences['tab']; action: string | undefined }>()
+defineEmits<{ tab: [tab: InboxPreferences['tab']]; create: [] }>()
 const t = useMessages()
 </script>
-
 <template>
-  <div class="top raster-top">
-    <h1 class="page-title" tabindex="-1">{{ t.inbox.title }}</h1>
-    <div class="actions">
-      <slot name="agents">
-        <button class="button" type="button" disabled>
-          {{ t.inbox.agents }} <span class="count">({{ profileCount }})</span>
-        </button>
-      </slot>
-      <slot name="settings">
-        <button class="button" type="button" disabled>{{ t.inbox.settings }}</button>
-      </slot>
-      <slot v-if="hasChats" name="new-chat">
-        <button class="button" type="button" disabled><AppIcon name="plus" />{{ t.inbox.newChat }}</button>
-      </slot>
+  <header class="top raster-top">
+    <div class="heading">
+      <h1 class="page-title" tabindex="-1">{{ t.inbox.title }}</h1>
+      <button v-if="action" class="button" type="button" @click="$emit('create')">
+        <AppIcon name="plus" />{{ action }}
+      </button>
     </div>
-  </div>
+    <nav :aria-label="t.inbox.title">
+      <button
+        v-for="name in inboxTabs"
+        :key="name"
+        :data-inbox-tab="name"
+        :aria-current="current === name ? 'page' : undefined"
+        @click="$emit('tab', name)"
+      >
+        {{ t.inbox.view.tabs[name] }}
+      </button>
+    </nav>
+  </header>
 </template>
-
 <style scoped>
 .top {
   --overview-padding: var(--page-inline);
-  display: flex;
+  display: block;
   flex: none;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding-bottom: 14px;
+  padding-bottom: 0;
   border-bottom: 1px solid var(--line);
 }
-
-.actions {
+.heading {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
-
-.count {
+nav {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+}
+nav button {
+  font: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
   color: var(--muted);
+  padding: 10px 0;
+  cursor: pointer;
+  outline-offset: -2px;
 }
-
-@container inbox (max-width: 560px) {
+nav button[aria-current],
+nav button:hover {
+  color: var(--text);
+}
+nav button[aria-current] {
+  border-bottom-color: var(--accent);
+}
+@container inbox (max-width:560px) {
   .top {
     --overview-padding: 14px;
+  }
+  nav {
+    gap: 10px;
+    font-size: var(--text-s);
+  }
+  .page-title {
+    font-size: var(--text-l);
   }
 }
 </style>

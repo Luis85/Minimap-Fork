@@ -11,6 +11,7 @@ import ModalDialog from '../ui/ModalDialog.vue'
 import InboxReferenceChips from './InboxReferenceChips.vue'
 import InboxReferencePicker from './InboxReferencePicker.vue'
 
+const props = defineProps<{ assignment?: boolean }>()
 const emit = defineEmits<{ close: []; created: [id: string] }>()
 const t = useMessages()
 const words = computed(() => t.value.inbox.chatWrites)
@@ -21,7 +22,7 @@ const title = ref('')
 const draft = ref<NewChatInput>({
   body: '',
   to: [],
-  kind: 'question',
+  kind: props.assignment ? 'assignment' : 'question',
   expectsResponse: true,
   references: [],
   mode: 'addressed'

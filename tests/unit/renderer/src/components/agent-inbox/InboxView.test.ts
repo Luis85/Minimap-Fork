@@ -81,7 +81,7 @@ async function show(snapshot: InboxSnapshot, language: 'de' | 'en' = 'de') {
   mounted = wrapper
   useInboxStore(pinia).follow()
   await flushPromises()
-  return { wrapper, api }
+  return { wrapper, api, pinia }
 }
 
 afterEach(() => {
@@ -90,6 +90,89 @@ afterEach(() => {
 })
 
 describe('Inbox lesen', () => {
+  it('übernimmt eine Migration nur nach einer ausdrücklichen Bestätigung', async () => {
+    const { wrapper, api } = await show(example)
+    const token = 'c'.repeat(64)
+    const preview = {
+      state: 'preview',
+      token,
+      threads: 1,
+      messages: 2,
+      profiles: 1,
+      legacyDocuments: 4,
+      openQuestions: [messageId],
+      orphaned: [],
+      running: [],
+      missingJournal: true
+    } as const
+    vi.mocked(api.inbox.migrate)
+      .mockResolvedValueOnce({ ...preview, openQuestions: [messageId], orphaned: [], running: [] })
+      .mockResolvedValueOnce({ state: 'migrated', token })
+    await wrapper.get('[data-inbox-tab=settings]').trigger('click')
+    await wrapper.get('[data-section=files]').trigger('click')
+    await wrapper.get('.settings-inner .button').trigger('click')
+    await flushPromises()
+    expect(api.inbox.migrate).toHaveBeenCalledExactlyOnceWith({ action: 'preview' })
+    expect(wrapper.get('.migration').text()).toContain('Journal fehlt')
+    await wrapper.get('.migration .primary').trigger('click')
+    await flushPromises()
+    expect(api.inbox.migrate).toHaveBeenLastCalledWith({ action: 'confirm', token })
+    expect(wrapper.get('.settings-inner').text()).toContain('V2 aktiv')
+  })
+
+  it('liest nur die gewählte Nachricht und lässt ihre Frage offen', async () => {
+    const { wrapper, api } = await show(example)
+    await wrapper.get('.message .mark').trigger('click')
+    expect(api.inbox.updateView).toHaveBeenCalledWith({ kind: 'read', ids: [messageId], read: true })
+    expect(wrapper.get('.chat-item').text()).toContain('braucht dich')
+    expect(wrapper.get('.chat-item').text()).not.toContain('1 neu')
+    api.emit('inbox.viewChanged', { kind: 'read', ids: [messageId], read: false })
+    await flushPromises()
+    expect(wrapper.get('.chat-item').text()).toContain('1 neu')
+  })
+
+  it('heftet eine Unterhaltung an und schützt die Tastatureingabe im Suchfeld', async () => {
+    const { wrapper } = await show(example)
+    await wrapper.get('.pin').trigger('click')
+    await wrapper.findAll('.filter-options button')[2]!.trigger('click')
+    expect(wrapper.get('.group-label').text()).toBe('Angeheftet')
+    await wrapper.get('.search').trigger('keydown', { key: 'n', ctrlKey: true })
+    expect(wrapper.find('.new-inbox-chat').exists()).toBe(false)
+    await wrapper.get('.chat-item').trigger('keydown', { key: 'n', ctrlKey: true })
+    expect(wrapper.find('.new-inbox-chat').exists()).toBe(true)
+  })
+
+  it('wählt bei offenen Fragen die Aktionsliste und führt mehrere Einträge getrennt', async () => {
+    const second = { ...message, id: '8aacae27-9f4f-4f2e-bdac-ed944b8aeeb3' }
+    const { wrapper } = await show({ ...example, threads: [{ ...example.threads[0]!, messages: [message, second] }] })
+    expect(wrapper.get('.filter-options [aria-pressed=true]').text()).toContain('Braucht dich')
+    expect(wrapper.findAll('.chat-item')).toHaveLength(2)
+    await wrapper.findAll('.chat-item')[1]!.trigger('click')
+    expect(wrapper.findAll('.chat-item[aria-current]')).toHaveLength(1)
+    expect(wrapper.findAll('.chat-item')[1]!.attributes('aria-current')).toBe('true')
+  })
+
+  it('behält Dichte und Breite beim Wechsel zwischen Liste und Einstellungen', async () => {
+    const { wrapper } = await show(example)
+    await wrapper.get('.view-options').trigger('click')
+    await wrapper.get('[data-density=compact]').trigger('click')
+    await wrapper.get('input[type=range]').setValue('380')
+    await wrapper.get('.view-done').trigger('click')
+    expect(wrapper.find('.snippet').exists()).toBe(false)
+    await wrapper.get('[data-inbox-tab=settings]').trigger('click')
+    expect(wrapper.get('[data-density=compact]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get<HTMLInputElement>('input[type=range]').element.value).toBe('380')
+  })
+
+  it('wertet reine Agentenwechsel nicht als ungelesene Nachricht', async () => {
+    const { wrapper } = await show({
+      ...example,
+      threads: [{ ...example.threads[0]!, messages: [{ ...message, to: ['agent:tester'] }] }]
+    })
+    expect(wrapper.get('.filter-options [aria-pressed=true]').text()).toContain('Alle')
+    expect(wrapper.get('.chat-item').text()).not.toContain('1 neu')
+  })
+
   it('zeigt offene Chats und findet Teilnehmer und Referenzen ohne Volltextsuche', async () => {
     const { wrapper } = await show(example)
     const list = wrapper.get('.chat-list')
@@ -109,10 +192,11 @@ describe('Inbox lesen', () => {
       wrapper.findAll('.filter-options button').find((button) => button.text().startsWith(name))!
     await filter('Ungelesen').trigger('click')
     await wrapper.get('.chat-item').trigger('click')
-    expect(wrapper.find('.chat-item').exists()).toBe(false)
+    expect(wrapper.get('.chat-item').text()).toContain('1 neu')
     await filter('Braucht dich').trigger('click')
     expect(wrapper.get('.chat-item').text()).toContain('braucht dich')
-    await filter('Archiv').trigger('click')
+    await wrapper.get('.view-options').trigger('click')
+    await wrapper.get('[data-filter=archive]').trigger('click')
     expect(wrapper.get('.chat-item').text()).toContain('Alte Aufgabe')
   })
 
@@ -122,7 +206,7 @@ describe('Inbox lesen', () => {
     expect(body.get('strong').text()).toBe('Dieser Inhalt')
     expect(body.find('img').exists()).toBe(false)
     expect(body.text()).toContain('<img src="https://example.invalid/roh.png">')
-    await wrapper.get('button[aria-expanded]').trigger('click')
+    await wrapper.get('.conversation button[aria-expanded]').trigger('click')
     const details = wrapper.get('.thread-details')
     expect(details.text()).toContain('bei Adressierung')
     expect(wrapper.get('.message-body').text()).toBe(body.text())
@@ -132,7 +216,7 @@ describe('Inbox lesen', () => {
 
   it('meldet den leeren Zustand auf Englisch und nimmt neue Nachrichten im laufenden Fenster an', async () => {
     const { wrapper, api } = await show({ ...example, revision: 0, threads: [] }, 'en')
-    expect(wrapper.findAll('.empty button').map((button) => button.text())).toEqual(['New chat', 'Create agent'])
+    expect(wrapper.findAll('.empty button').map((button) => button.text())).toEqual(['New conversation'])
     api.emit('inbox.changed', example)
     await flushPromises()
     expect(wrapper.get('.chat-item').text()).toContain('1 new')
