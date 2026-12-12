@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 79: Prosa und Quelltext vergleichen
 
 **What to build:** Nutzer wechseln zwischen Wortvergleich und nebeneinander angeordneter Quelle.
@@ -16,3 +20,5 @@ M5 · Dokumentänderungen · [Spezifikation, Q43](../specs/markdown-experience.m
 - [ ] Durch Einfügung, Löschung und verschobenen Block navigieren. Wechsel der Darstellung hält die ausgewählte Änderung.
 
 ## Comments
+
+- 4b5217d89 gebaut in Welle 9, Prüfung am Ende.
