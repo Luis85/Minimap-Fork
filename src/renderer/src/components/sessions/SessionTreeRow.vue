@@ -57,7 +57,7 @@ const badge = computed(() => {
   const labels = t.value.providerSettings
   const agent = row.kind === 'shell' ? shells.byId(row.shell.id)?.agent : undefined
   const item = row.kind === 'session' ? row.session : agent ? { providerId: agent } : undefined
-  if (!item) return
+  if (!item) return undefined
   return { symbol: providerName(providerOf(item), labels).slice(0, 2), label: providerLabel(item, labels) }
 })
 /** Eine beendete Session oder Shell: Titel und Punkt treten zurück. */
