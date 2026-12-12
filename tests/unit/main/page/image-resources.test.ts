@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm, symlink, truncate, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rename, rm, symlink, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -112,6 +112,42 @@ describe('minimap-image', () => {
     expect(await images.respond(third)).toEqual({ status: 404 })
     environment = root
     expect(await images.respond(third)).toEqual({ status: 404 })
+  })
+
+  it('widerruft Bilder eines entfernten Worktrees auch ohne Abruf bis zur Wiederaufnahme', async () => {
+    const old = absolutePath(join(temp, 'alt'))
+    const other = absolutePath(join(temp, 'weiter'))
+    for (const folder of [old, other]) {
+      await mkdir(folder)
+      await writeFile(join(folder, 'bild.png'), png)
+    }
+    const show = (folder: AbsolutePath) => images.forPage(page).issue({ root: folder, entry: entryPath('bild.png') })!
+    worktrees = [old, other]
+    const first = show(old)
+    const second = show(other)
+    worktrees = [other]
+    images.rootsChanged()
+    worktrees = [old, other]
+    images.rootsChanged()
+    expect(await images.respond(first)).toEqual({ status: 404 })
+    expect((await images.respond(second)).status).toBe(200)
+    expect((await images.respond(show(old))).status).toBe(200)
+  })
+
+  it('erkennt einen zwischen zwei Meldungen ersetzten Worktree auch am selben Pfad', async () => {
+    const copy = absolutePath(join(temp, 'kopie'))
+    const path = join(copy, 'bild.png')
+    await mkdir(copy)
+    await writeFile(path, png)
+    worktrees = [copy]
+    const show = () => images.forPage(page).issue({ root: copy, entry: entryPath('bild.png') })!
+    const url = show()
+    expect((await images.respond(url)).status).toBe(200)
+    await rename(copy, join(temp, 'vorher'))
+    await mkdir(copy)
+    await writeFile(path, png)
+    expect(await images.respond(url)).toEqual({ status: 404 })
+    expect((await images.respond(show())).status).toBe(200)
   })
 
   it('bindet eine Vorschau im Worktree an genau diesen aktiven Ordner', async () => {

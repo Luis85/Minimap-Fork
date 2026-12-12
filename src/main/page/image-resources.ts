@@ -4,7 +4,7 @@
  * weder einen Pfad noch einen Ordner, nur 32 zufällige Bytes. Gemerkt wird das
  * Ziel, die Bilddaten liest erst der Abruf über den Datei-Port.
  */
-import type { AbsolutePath, EntryPath } from '../../shared/brands'
+import { ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { PREVIEW_IMAGE_BYTES, previewClassOf } from '../../shared/explorer'
 import { MAX_TICKET_IMAGE_BYTES } from '../../shared/workflow/model'
 import { imageTypeOfPath, sniffImageType } from '../../shared/workflow/images'
@@ -24,6 +24,12 @@ interface ImageTarget {
   entry: EntryPath
   /** Nur Ticketbilder: Welcher Ordner enthält die jetzt geltende Fassung? */
   ticketRoot?: () => Promise<AbsolutePath>
+}
+
+interface ImageGrant {
+  read(): Promise<SchemeResponse>
+  current(): boolean
+  revoke(): void
 }
 
 interface ImageParts {
@@ -70,21 +76,31 @@ async function readImage(files: EnvironmentFiles, { root, entry, ticketRoot }: I
   }
 }
 
+/** Eine Neuanlage am selben Pfad kann zwischen zwei Meldungen des Wächters liegen. */
+async function folderIdentity(files: EnvironmentFiles, path: AbsolutePath): Promise<string | undefined> {
+  const stat = await files.stat(path, ROOT_ENTRY)
+  return 'reason' in stat || stat.kind !== 'folder' ? undefined : stat.identity
+}
+
 /** Bei einem Wechsel während der Prüfung oder des Lesens erlischt die Adresse. */
-async function allowed(target: ImageTarget, valid: () => boolean): Promise<boolean> {
+async function allowed(
+  target: ImageTarget,
+  valid: () => boolean,
+  sameFolder: () => Promise<boolean>
+): Promise<boolean> {
   if (!valid()) return false
-  if (!target.ticketRoot) return true
-  return (await target.ticketRoot()) === target.root && valid()
+  if (target.ticketRoot && (await target.ticketRoot()) !== target.root) return false
+  return (await sameFolder()) && valid()
 }
 
 export function createImageResources({ files, registry, scopeOf, rootsOf }: ImageParts) {
-  const readers = new Map<string, () => Promise<SchemeResponse>>()
+  const grants = new Map<string, ImageGrant>()
   const windows = new WindowPart<ReturnType<typeof createOwner>>()
 
   function createOwner() {
     const urls = new Set<string>()
     function revoke(url: string): void {
-      if (urls.delete(url)) readers.delete(url)
+      if (urls.delete(url)) grants.delete(url)
     }
     return { urls, revoke, dispose: () => urls.forEach(revoke) }
   }
@@ -102,22 +118,33 @@ export function createImageResources({ files, registry, scopeOf, rootsOf }: Imag
           registry.environmentOf(page)?.path === environment &&
           (target.root === environment || rootsOf(environment).includes(target.root))
         if (!current() || urls.size >= MAX_PER_WINDOW) return undefined
+        const original = target.root === environment ? undefined : folderIdentity(files, target.root)
+        async function sameFolder(): Promise<boolean> {
+          if (!original) return true
+          const identity = await original
+          return identity !== undefined && (await folderIdentity(files, target.root)) === identity
+        }
         const url = imageUrl()
         urls.add(url)
-        readers.set(url, async () => {
+        const read = async () => {
           const valid = () => urls.has(url) && current()
-          if (await allowed(target, valid)) {
+          if (await allowed(target, valid, sameFolder)) {
             const response = await readImage(files, target)
-            if (await allowed(target, valid)) return response
+            if (await allowed(target, valid, sameFolder)) return response
           }
           revoke(url)
           return missing
-        })
+        }
+        grants.set(url, { read, current, revoke: () => revoke(url) })
         return url
       }
       return { issue, revoke }
     },
-    respond: async (url: string): Promise<SchemeResponse> => readers.get(url)?.() ?? missing
+    // Sofort widerrufen, auch wenn vor dem nächsten Abruf ein neuer Worktree denselben Pfad bekommt.
+    rootsChanged() {
+      for (const grant of grants.values()) if (!grant.current()) grant.revoke()
+    },
+    respond: async (url: string): Promise<SchemeResponse> => grants.get(url)?.read() ?? missing
   }
 }
 

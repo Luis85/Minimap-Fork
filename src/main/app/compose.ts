@@ -275,7 +275,10 @@ function build(
     platform: pathPlatformFor(platform.id),
     appData,
     log,
-    rootsChanged: () => sessions.schedulePush(),
+    rootsChanged: () => {
+      images.rootsChanged()
+      sessions.schedulePush()
+    },
     // Der Ort aus „Workflow konfigurieren“ (worktree-management/05): aus dem Repository oder lokal.
     locationOf: async (environmentPath) =>
       (await workflowState({ appData, files }, gitFolder(environmentPath))).config.worktreeLocation,
