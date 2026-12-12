@@ -39,8 +39,8 @@ const lines = computed(() => {
       <p v-if="result.agent.text" class="text">{{ result.agent.text }}</p>
       <span class="checked" data-agent-checked>{{ result.checkedInTab ? words.checked.tab : words.checked.none }}</span>
     </template>
-    <StudioCheckEvidence v-if="result.checks.length" :checks="result.checks" />
     <span v-else class="none" data-agent-none>{{ words.noAgentNote }}</span>
+    <StudioCheckEvidence v-if="result.checks.length" :checks="result.checks" />
   </div>
 </template>
 

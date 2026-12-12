@@ -134,6 +134,13 @@ describe('Ergebnis an der Rückmeldung (design-studio/18, N3, N4, N11, C11)', ()
     expect(resolve?.classes()).not.toContain('primary')
   })
 
+  it('mit Agentennotiz steht „Keine Agentennotiz“ nicht daneben', async () => {
+    const { wrapper } = await mountColumn([record({ reviewed: [first, second] })])
+    await wrapper.findAll('[data-note-row]')[0]!.trigger('click')
+    expect(wrapper.find('[data-agent-note]').exists()).toBe(true)
+    expect(wrapper.find('[data-agent-none]').exists()).toBe(false)
+  })
+
   it('ohne Notiz: „Keine Agentennotiz“', async () => {
     const { wrapper } = await mountColumn([record({ reviewed: [first, second] })])
     await wrapper.findAll('[data-note-row]')[1]!.trigger('click')
