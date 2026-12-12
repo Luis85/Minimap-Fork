@@ -117,6 +117,7 @@ export function renderJobOf(input: {
 
 /** Das letzte Ergebnis. */
 export interface Rendered {
+  source?: string | undefined
   blocks?: MarkdownBlock[]
   kind: RenderJob['kind']
   html?: string

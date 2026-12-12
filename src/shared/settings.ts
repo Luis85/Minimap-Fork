@@ -35,6 +35,9 @@ const sidebarWidth = v.optional(
   null
 )
 
+/** Zuletzt gefaltete Dokumente. Der Schlüssel enthält Umgebung und relativen Dateinamen. */
+export const MARKDOWN_FOLD_FILES = 100
+
 const readerSchema = v.object({
   font: v.picklist(['sans', 'serif', 'mono']),
   size: v.pipe(v.number(), v.integer(), v.minValue(13), v.maxValue(22)),
@@ -55,6 +58,10 @@ export function readerDefaults(): ReaderSettings {
 export const SETTINGS = {
   markdownMode: v.optional(v.picklist(['read', 'split', 'source']), 'read'),
   markdownDoubleClick: v.optional(v.boolean(), true),
+  markdownFolds: v.optional(
+    v.pipe(v.record(v.string(), listOf(v.string())), v.maxEntries(MARKDOWN_FOLD_FILES)),
+    () => ({})
+  ),
   markdownReader: v.optional(readerSchema, readerDefaults),
   /** „Automatisch speichern“ (Menü Datei). */
   autoSave: v.optional(v.boolean(), false),

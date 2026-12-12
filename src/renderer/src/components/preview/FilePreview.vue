@@ -208,8 +208,10 @@ function scrollToCaret(spot: CaretSpot): void {
  */
 function showHeading(root: HTMLElement, fragment: string) {
   const heading = headingFor(root, fragment)
-  if (heading) heading.scrollIntoView({ block: 'start' })
-  else openFailure.value = t.value.files.markdown.missingHeading
+  if (heading) {
+    navigation.value?.reveal(heading)
+    heading.scrollIntoView({ block: 'start' })
+  } else openFailure.value = t.value.files.markdown.missingHeading
 }
 
 async function jumpToLine(): Promise<void> {
@@ -233,7 +235,8 @@ async function jumpToLine(): Promise<void> {
 const {
   html: renderedHtml,
   pending,
-  blocks
+  blocks,
+  renderedSource
 } = useRenderedPreview(
   text,
   asMarkdown,
@@ -246,6 +249,7 @@ const { switchTo, fromReader, menu } = useMarkdownMode({
   enabled: () => isMarkdown && modeSwitch.value && !paged.value,
   active: () => props.active,
   blocks,
+  reveal: (target) => navigation.value?.reveal(target),
   body,
   place: (target) => content.value?.place(target),
   cursor: () => content.value?.cursor()
@@ -361,7 +365,15 @@ onBeforeUnmount(() => {
       @reload="session.reloadFromDisk"
       @keep="session.keepMine"
     />
-    <DocumentLayout ref="navigation" :body="content?.splitReader ?? body" :html="asMarkdown ? renderedHtml : undefined">
+    <DocumentLayout
+      ref="navigation"
+      :blocks="blocks"
+      :source="renderedSource"
+      :path="path"
+      @source="switchTo('source', $event)"
+      :body="content?.splitReader ?? body"
+      :html="asMarkdown ? renderedHtml : undefined"
+    >
       <div
         ref="body"
         class="body"

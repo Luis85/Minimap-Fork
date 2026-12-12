@@ -47,15 +47,24 @@ function slug(title: string): string {
     .replace(/\s+/g, '-')
 }
 
-export function headingFor(container: Element, fragment: string): Element | undefined {
-  const wanted = slug(fragment)
+export function headingAnchors(container: Element): Map<Element, string> {
+  const result = new Map<Element, string>()
   const used = new Set<string>()
+  const next = new Map<string, number>()
   for (const heading of container.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
     const name = slug(heading.textContent ?? '')
     let id = name
-    for (let i = 1; used.has(id); i++) id = name + '-' + i
-    if (wanted && wanted === id) return heading
+    let suffix = next.get(name) ?? 1
+    while (used.has(id)) id = name + '-' + suffix++
+    next.set(name, suffix)
+    result.set(heading, id)
     used.add(id)
   }
+  return result
+}
+
+export function headingFor(container: Element, fragment: string): Element | undefined {
+  const wanted = slug(fragment)
+  if (wanted) for (const [heading, id] of headingAnchors(container)) if (wanted === id) return heading
   return undefined
 }
