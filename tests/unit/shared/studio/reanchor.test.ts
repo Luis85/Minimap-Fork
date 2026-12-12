@@ -9,7 +9,7 @@ import {
   type PageElement,
   type PageFacts,
   type ScoredElement
-} from '../../../../src/shared/studio/reanchor'
+} from '@src/shared/studio/reanchor'
 
 const box = { x: 100, y: 40, width: 80, height: 30 }
 

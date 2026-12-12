@@ -73,17 +73,13 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
-import type { BrowserHost } from '../ports/browser-host'
-import type { CaptureStore } from '../ports/capture-store'
-import { browserTabsOf } from './browser-sources'
-import type { StudioToolHost } from '../ports/studio-tool'
-import { createAppStudioTool } from './studio-tool-parts'
+import { browserTabsOf, createAppStudioTool, type StudioAppParts } from './studio-parts'
 import { createWindowScopes } from '../page/window-scope'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow, workflowState } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts {
+export interface AppParts extends StudioAppParts {
   platform: HostPlatform
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
@@ -117,12 +113,6 @@ export interface AppParts {
   logged(log: Logger): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (technik/151). */
   startClock?: StartClock
-  /** Die Gastseiten des Studios (Port `BrowserHost`, design-studio/09 und 10). */
-  browserHost(log: Pick<Logger, 'error'>): BrowserHost
-  /** Die Aufnahmen des Studios in den lokalen App-Daten (Port `CaptureStore`, design-studio/14). */
-  captureStore(file: AppFiles['file']): CaptureStore
-  /** Pipe und Dateien des Studio-Werkzeugs `report_result` (design-studio/24); ohne bleibt das Studio beim Dateiweg. */
-  studioTool?(appFiles: AppFiles): StudioToolHost
 }
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */
@@ -207,10 +197,7 @@ function build(
   const { scopeOf } = scopes
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const browser = own(
-    browserTabsOf(
-      { parts, files, watcher, log, appData, scopeOf, captureStore: parts.captureStore(appFiles.file) },
-      () => ({ sessions, registry })
-    )
+    browserTabsOf({ parts, appFiles, files, watcher, log, appData, scopeOf }, () => ({ sessions, registry }))
   )
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({

@@ -19,7 +19,7 @@ import {
   REPORT_RESULT,
   reportResultSchema,
   type PipeReply,
-  type ReportResult
+  type ReportResultInput
 } from '../../shared/studio/studio-tool'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import type { StudioPipePeer } from '../ports/studio-tool'
@@ -53,7 +53,7 @@ export interface ToolGatewayParts {
   /** Die PID der Session laut `claude agents`; `undefined`, wenn sie nicht zu lesen ist. */
   pidOf(session: SessionId): Promise<number | undefined>
   /** `report_result` nach allen Prüfungen der Identität. */
-  report(grant: ToolGrant & { session: SessionId }, input: ReportResult): Promise<Answer>
+  report(grant: ToolGrant & { session: SessionId }, input: ReportResultInput): Promise<Answer>
   /** Ein Grant wurde eingelöst (etwa: Token aus der Datei nehmen). */
   redeemed?: ((grant: ToolGrant) => void) | undefined
   /** Für den Verlauf: eine Abweisung, mit Grant, wenn einer bekannt ist, und dem genannten Auftrag. */

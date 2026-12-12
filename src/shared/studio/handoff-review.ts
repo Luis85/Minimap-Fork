@@ -8,7 +8,7 @@ import type { AbsolutePath } from '../brands'
 import { gitFolder } from '../git/worktrees'
 import { sessionByAnyId, type Session, type SessionStatus } from '../session'
 import type { HandoffRecord, RunOutcome } from './handoff'
-import { agentNoteFor, type AgentResult } from './handoff-result'
+import { agentNoteFor, type AgentReport } from './handoff-result'
 
 /**
  * Der Ausgang nach diesem Blick auf die Session. *Frei* gilt erst als Ende,
@@ -39,7 +39,7 @@ export const awaitsOutcome = (record: Pick<HandoffRecord, 'state' | 'outcome'>):
  */
 export function notesToReview(
   record: Pick<HandoffRecord, 'state' | 'notes' | 'outcome' | 'reviewed'>,
-  result: AgentResult | undefined
+  result: AgentReport | undefined
 ): string[] {
   if (record.state !== 'sent') return []
   const done = new Set(record.reviewed ?? [])

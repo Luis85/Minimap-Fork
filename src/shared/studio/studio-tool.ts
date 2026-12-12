@@ -86,7 +86,7 @@ export const reportResultSchema = v.object({
   openPoints: v.optional(v.pipe(v.array(filled(MAX_AGENT_FIELD)), v.maxLength(MAX_HANDOFF_ITEMS * 5))),
   check: v.optional(line(MAX_AGENT_FIELD))
 })
-export type ReportResult = v.InferOutput<typeof reportResultSchema>
+export type ReportResultInput = v.InferOutput<typeof reportResultSchema>
 
 /** Das Schema für `tools/list`, von Hand wie `reportResultSchema`. */
 export const reportResultInputSchema = {

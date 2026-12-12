@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import type { NoteTarget } from '../../../../../src/shared/studio/note'
+import type { NoteTarget } from '@src/shared/studio/note'
 import {
   THRESHOLDS,
   anchorFactsOf,
@@ -16,7 +16,7 @@ import {
   scoreCandidates,
   type PageFacts,
   type TargetMatch
-} from '../../../../../src/shared/studio/reanchor'
+} from '@src/shared/studio/reanchor'
 
 const folder = join(import.meta.dirname, '..', '..', '..', '..', '..', 'fixtures', 'design-studio', 'kundenportal')
 const read = (file: string) => JSON.parse(readFileSync(join(folder, file), 'utf8'))

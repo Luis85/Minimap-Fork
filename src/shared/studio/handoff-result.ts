@@ -43,7 +43,7 @@ export interface FrozenItem {
 }
 
 /** Das Ergebnis eines Auftrags: je Rückmeldung die Agentennotiz, die es zu ihr gibt. */
-export interface AgentResult {
+export interface AgentReport {
   notes: { note: string; agent: AgentNote }[]
 }
 
@@ -54,14 +54,14 @@ export interface AgentResult {
 export interface HandoffView {
   id: string
   frozen: FrozenItem[]
-  result?: AgentResult | undefined
+  result?: AgentReport | undefined
   problem?: 'missing' | StudioFileReason | undefined
 }
 
 export interface HandoffBody {
   frozen: FrozenItem[]
   /** `undefined`: Unter „Ergebnis“ steht noch nichts außer dem Hinweis der App. */
-  result: AgentResult | undefined
+  result: AgentReport | undefined
 }
 
 /** Die Wörter der Datei in einer Sprache (`studio.handoff.document`). */
@@ -144,7 +144,7 @@ function resultOf(
   lines: readonly string[],
   words: readonly HandoffBodyWords[],
   notes: readonly string[]
-): AgentResult | undefined {
+): AgentReport | undefined {
   const hints = new Set(words.flatMap(({ resultHint, toolHint }) => [resultHint.trim(), toolHint.trim()]))
   const kept = lines.filter((line) => !hints.has(line.trim()))
   if (!clean(kept)) return undefined
@@ -193,5 +193,5 @@ export function readHandoffBody(
 }
 
 /** Die Agentennotiz zu einer Rückmeldung, wenn es eine gibt. */
-export const agentNoteFor = (result: AgentResult | undefined, note: string): AgentNote | undefined =>
+export const agentNoteFor = (result: AgentReport | undefined, note: string): AgentNote | undefined =>
   result?.notes.find((one) => one.note === note)?.agent
