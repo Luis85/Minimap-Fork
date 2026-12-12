@@ -16,9 +16,10 @@
     "dev:web": "vite --config vite.config.web.ts",
     "test:web": "playwright test --config tests/web/playwright.config.mjs",
     "build": "electron-vite build",
-    "build:win": "npm run build && node scripts/package/licenses.mjs && electron-builder --win --x64 --dir --publish never && node scripts/package/check-win-package.mjs",
-    "build:mac": "npm run build && node scripts/package/licenses.mjs && electron-builder --mac --arm64 --publish never && node scripts/package/check-mac-package.mjs",
-    "build:linux": "npm run build && node scripts/package/licenses.mjs && electron-builder --linux --publish never && node scripts/package/check-linux-package.mjs",
+    "build:inbox": "node scripts/package/inbox-bundle.mjs && node scripts/package/inbox-sea.mjs",
+    "build:win": "npm run build && npm run build:inbox && node scripts/package/licenses.mjs && electron-builder --win --x64 --dir --publish never && node scripts/package/check-win-package.mjs",
+    "build:mac": "npm run build && npm run build:inbox && node scripts/package/licenses.mjs && electron-builder --mac --arm64 --publish never && node scripts/package/check-mac-package.mjs",
+    "build:linux": "npm run build && npm run build:inbox && node scripts/package/licenses.mjs && electron-builder --linux --publish never && node scripts/package/check-linux-package.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tests/e2e/tsconfig.e2e.json && vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.scripts.json",
     "format": "oxfmt src tests scripts \"*.{js,mjs,ts,json,jsonc}\"",
     "format:check": "oxfmt --check src tests scripts \"*.{js,mjs,ts,json,jsonc}\"",
@@ -37,7 +38,7 @@
     "test:e2e": "npm run build:e2e && node tests/e2e/run.mjs",
     "test:mutation": "stryker run",
     "screenshots": "npm run build:e2e && node tests/e2e/run.mjs --screenshots",
-    "install-app": "npm run build && electron-builder --mac --arm64 && node scripts/install/install-app.mjs",
+    "install-app": "npm run build && npm run build:inbox && node scripts/package/licenses.mjs && electron-builder --mac --arm64 && node scripts/install/install-app.mjs",
     "postinstall": "install-electron && node scripts/install/fix-node-pty.mjs"
   },
   "dependencies": {

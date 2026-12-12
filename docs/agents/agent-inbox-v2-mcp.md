@@ -2,6 +2,12 @@
 
 Die Desktop-App und das Programm `minimap-inbox` verwenden dieselbe lokale Inbox. Grundlage sind [ADR 0020](../adr/0020-ein-koordinator-je-agent-inbox.md), der [V2-Vertrag](../../.scratch/agent-inbox/specs/inbox-v2-vertrag.md) und die [Werkzeugdefinitionen](../../src/main/agent-inbox/mcp-tools.ts). Der Server erzeugt die Eingabeschemas für `tools/list` aus Valibot. Die Beispiele zeigen jeweils den Inhalt von `params` für `tools/call`.
 
+## Programm und Betrieb
+
+Das Programm liegt unter Windows neben der installierten App in `resources/bin/minimap-inbox.exe`, auf macOS in `Minimap.app/Contents/Resources/bin/minimap-inbox` und unter Linux in `resources/bin/minimap-inbox`. Eine gesonderte Node-Installation ist für den Betrieb nicht nötig. Git bleibt für die gemeinsame Zuordnung verknüpfter Worktrees erforderlich.
+
+Der Befehl `npm run build:inbox` bündelt das TypeScript-SDK über Rolldown. Das [Paketskript](../../scripts/package/inbox-sea.mjs) lädt einmalig das passende offizielle Node-Archiv nach `artifacts/inbox`, prüft die [SHA-256-Prüfsumme](https://nodejs.org/dist/v26.15.0/SHASUMS256.txt) und entpackt mit `tar` nur Node und seine Lizenz. Für den Bau des [Einzelprogramms](https://nodejs.org/api/single-executable-applications.html) verwendet es Node 26.15.0 und unterbindet zusätzliche Laufzeitargumente. Der übrige Projektbau bleibt auf Node 24 möglich. Das Windows-Programm wurde mit leerem PATH und zwei unabhängigen MCP-Prozessen erprobt. Das macOS-Paket erfordert vor Auslieferung einen nativen Starttest auf Apple Silicon.
+
 ## Einrichtung und Rechte
 
 1. Projekt in Minimap öffnen und die Zuordnung zum Hauptordner prüfen. Die lokale Umgebung muss vor dem ersten Offline-Zugriff bekannt sein. Das gewünschte Postfach anlegen. Ein als Postfach angelegter Agent braucht keine laufende Sitzung.
@@ -20,6 +26,12 @@ Die Desktop-App und das Programm `minimap-inbox` verwenden dieselbe lokale Inbox
 
 4. In der Inbox unter Einstellungen → Kommunikation die Anfragen aktualisieren, Namen, Rechte und Ziele prüfen und einmalig oder dauerhaft freigeben. Eine einmalige Zustimmung gilt nur für die Verbindung. Das Postfach kann auch eine zeitlich begrenzte Freigabe mit `duration_ms` beantragen. Ohne festes Profil gilt standardmäßig eine Stunde. Ohne `agent_id` erhält der Client eine temporäre Adresse.
 5. Mit `get_inbox_info` die zugewiesene Adresse und die tatsächlich wirksamen Rechte prüfen. Vor Freigabe stehen nur die minimale Versionsauskunft und der Antrag zur Verfügung. Rollenprompts, lokale Anmeldedaten und administrative Entscheidungen sind keine MCP-Werkzeuge.
+
+## Dauerhafte Verbindung
+
+Ohne Einrichtung verwendet jeder Prozess ein neues Schlüsselpaar. Die App bietet dafür nur eine einmalige Zustimmung an. Für eine dauerhafte Verbindung einmal je Client den Befehl `minimap-inbox provision --environment "<absoluter Projektpfad>"` im eigenen Benutzerkonto ausführen. Er gibt eine zufällige lokale Kennung aus. Genau diesem Client die Kennung über die Umgebungsvariable `MINIMAP_INBOX_CLIENT` mitgeben. Keine globale Variable setzen, keine Kennung in das Projekt einchecken und keine Client-Plätze teilen. Das eigentliche private Schlüsselmaterial bleibt unter `inbox-clients` im Minimap-Benutzerdatenordner. Die Kennung kann nur mit der passenden lokalen Datei und demselben freigegebenen Stamm verwendet werden. Alle Programme desselben Betriebssystemkontos gehören zur selben lokalen Vertrauensgrenze.
+
+Die Einrichtung vergibt keine Rechte. Für den Widerruf in der App die entsprechende Verbindung sperren. Ein verwalteter Start verwendet eine eigene befristete Einmalzuordnung und darf keine externe Kennung erben.
 
 Dauerhafte Zustimmung erfordert beim Wiederverbinden den Nachweis desselben privaten Schlüssels. Ein frisch gestarteter Client mit neuer Identität benötigt auch bei gleichem Namen eine eigene Freigabe. Schlüsselmaterial gehört weder in die obige Konfiguration noch in Markdown oder Protokolle. Für die Ersteinrichtung die Desktop-App zuerst starten. Besitzt ein separater Offline-Prozess das Journal, diesen vor einer Änderung der Freigabe beenden. Im Desktop aktualisieren, nach der Übernahme den Client mit derselben geschützten Identität erneut verbinden und den unveränderten Antrag wiederholen. Die offengebliebene Anfrage lässt sich damit der neuen Verbindung zuordnen. Erst dann einmalig freigeben. Die Entscheidung „Widerrufen“ sperrt den nächsten Effekt. Bereits veröffentlichte Nachrichten bleiben erhalten.
 
