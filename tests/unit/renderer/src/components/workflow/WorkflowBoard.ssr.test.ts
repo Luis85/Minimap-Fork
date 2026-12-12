@@ -161,7 +161,7 @@ describe('WorkflowBoard: Spalten und Karten', () => {
     expect(html).toContain('type="search"')
     // `/` wie bisher und Strg+F wie im Feature Backlog, als Taste im leeren Feld (suche/07, Q13).
     expect(html).toMatch(/aria-keyshortcuts="\/ (Control|Meta)\+F"/)
-    expect(html).toMatch(/<kbd class="key-hint" aria-hidden="true">(Ctrl|Cmd)\+F<\/kbd>/)
+    expect(html).toMatch(/<kbd class="key-hint field-key" aria-hidden="true">(Ctrl|Cmd)\+F<\/kbd>/)
     expect(html.match(/<label class="toggle">/g)).toHaveLength(2)
     expect(html).toContain('<div class="layout" role="group"')
     expect(html).toMatch(/<button type="button" aria-pressed="true">[\s\S]*?Board/)

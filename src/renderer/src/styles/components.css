@@ -151,6 +151,23 @@
   font: var(--text-s)/1.5 var(--sans);
 }
 
+/*
+ * Die Taste rechts in einem leeren Suchfeld (Board, Feature Backlog); bei Fokus
+ * verschwindet sie. Das Feld steht mit ihr in einem Rahmen mit `position: relative`.
+ */
+.field-key {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+:focus + .field-key {
+  display: none;
+}
+
 /* Das Kürzel hinter einem Menüeintrag, wie in den Menüs des Systems: ohne Kappe. */
 .menu-shortcut {
   color: var(--muted);

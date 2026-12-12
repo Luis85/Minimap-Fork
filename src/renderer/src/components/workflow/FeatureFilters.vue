@@ -44,7 +44,7 @@ defineExpose({
       />
       <kbd
         v-if="!navigation.featureQuery"
-        class="key-hint"
+        class="key-hint field-key"
         aria-hidden="true"
         :title="t.workflow.features.searchShortcut(searchKey)"
         >{{ searchKey }}</kbd
@@ -86,20 +86,6 @@ defineExpose({
 
 .search:focus-visible {
   border-color: var(--line-accent);
-}
-
-/* Aussehen der Taste: `.key-hint` in styles/components.css. */
-.search-field kbd {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  white-space: nowrap;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.search:focus + kbd {
-  display: none;
 }
 
 .toggle {

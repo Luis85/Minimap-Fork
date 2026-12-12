@@ -38,7 +38,7 @@ defineExpose({ focus: () => search.value?.focus() })
         :aria-keyshortcuts="shortcuts"
         data-command="board-filter"
       />
-      <kbd v-if="!navigation.query" class="key-hint" aria-hidden="true">{{ searchKey }}</kbd>
+      <kbd v-if="!navigation.query" class="key-hint field-key" aria-hidden="true">{{ searchKey }}</kbd>
     </span>
     <label class="toggle"
       ><input
@@ -89,20 +89,6 @@ defineExpose({ focus: () => search.value?.focus() })
   width: 100%;
   min-width: 0;
   padding-inline-end: 64px;
-}
-
-/* Aussehen der Taste: `.key-hint` in styles/components.css; wie im Feature Backlog (FeatureFilters.vue). */
-.search-field kbd {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  white-space: nowrap;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.search:focus + kbd {
-  display: none;
 }
 
 /* Filter als Schalter mit Rahmen; das Kästchen bleibt das Bedienelement für Maus und Tastatur. */
