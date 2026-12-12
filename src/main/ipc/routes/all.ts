@@ -49,6 +49,7 @@ import { routeSettings } from './settings'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
 import { routeStudio } from './studio'
+import { routeStudioNotes } from './studio-notes'
 import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
 
@@ -258,7 +259,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopeOf,
         sessionsOf: (environment) => list.environmentSessions(environment),
         log
-      })
+      }),
+      routeStudioNotes(router, { files, watcher, registry, scopeOf, log })
     ],
     log
   )
