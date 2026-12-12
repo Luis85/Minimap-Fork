@@ -19,10 +19,12 @@ const editing = useEditingStore()
 const notices = useNoticesStore()
 const target = ref('')
 const selected = computed(() => sessions.handoffTargets.find(({ id }) => 'session:' + id === target.value))
-const status = ref<'copied' | 'failed' | 'blocked' | 'inserted' | 'saved' | 'unsaved'>()
+const status = ref<'outdated' | 'pasted' | 'copied' | 'failed' | 'blocked' | 'inserted' | 'saved' | 'unsaved'>()
 const busy = ref(false)
 const locked = computed(
-  () => busy.value || status.value === 'saved' || status.value === 'unsaved' || status.value === 'inserted'
+  () =>
+    busy.value ||
+    (status.value !== undefined && ['saved', 'unsaved', 'inserted', 'outdated', 'pasted'].includes(status.value))
 )
 const unsafe = computed(() => props.prompt.length > MAX_PROMPT || /[^\t\n\r\P{Cc}]/u.test(props.prompt))
 const available = computed(() => target.value === 'new' || !!selected.value)
@@ -34,10 +36,34 @@ watch([target, () => props.prompt], () => {
   if (!locked.value) status.value = undefined
 })
 
+/** Auch Änderungen außerhalb dieses Fensters vor jeder Weitergabe berücksichtigen. */
+async function verify(snapshot: ReviewPromptSnapshot) {
+  if (!snapshot.items.length) return true
+  const result = await api.preview.reviewNotes(snapshot.path).catch(() => undefined)
+  if (!result || 'reason' in result) return false
+  const revisions = new Map(
+    result.notes
+      .filter(({ note }) => note.path === snapshot.path && note.status === 'open')
+      .map(({ note, version }) => [note.id, version])
+  )
+  return snapshot.items.every(({ note, version }) => revisions.get(note.id) === version)
+}
+
+async function current(snapshot: ReviewPromptSnapshot, prompt: string) {
+  const valid = await verify(snapshot)
+  if (!active || props.stale || props.snapshot !== snapshot || props.prompt !== prompt) return false
+  if (!valid) status.value = 'outdated'
+  return valid
+}
+
 async function copy() {
   if (locked.value || props.stale) return
   busy.value = true
-  const prompt = props.prompt
+  const { prompt, snapshot } = props
+  if (!(await current(snapshot, prompt))) {
+    busy.value = false
+    return
+  }
   const result = await api.clipboard.writeText(prompt).catch(() => undefined)
   status.value = props.prompt === prompt && result?.ok ? 'copied' : 'failed'
   busy.value = false
@@ -57,7 +83,7 @@ function checkpoint(snapshot: ReviewPromptSnapshot, expected: string | null) {
 
 let confirm: (() => Promise<void>) | undefined
 function remember() {
-  if (!confirm) return
+  if (!confirm || props.stale) return
   const save = confirm
   confirm = undefined
   busy.value = true
@@ -66,25 +92,32 @@ function remember() {
   })
 }
 
+async function prepare(snapshot: ReviewPromptSnapshot): Promise<false | undefined | (() => Promise<void>)> {
+  if (!snapshot.items.length) return undefined
+  const list = await editing.history({ action: 'list', path: snapshot.path }).catch(() => undefined)
+  if (!list || 'reason' in list) return false
+  return checkpoint(snapshot, list.entries.find((entry) => entry.kind === 'handoff')?.id ?? null)
+}
+
 async function submit() {
   if (locked.value || props.stale || unsafe.value || !available.value) return
   busy.value = true
   status.value = undefined
   const { prompt, snapshot } = props
   const destination = target.value
-  const list = await editing.history({ action: 'list', path: snapshot.path }).catch(() => undefined)
-  busy.value = false
-  if (!active || props.stale || props.prompt !== prompt || props.snapshot !== snapshot || target.value !== destination)
-    return
-  if (!list || 'reason' in list) {
+  const save = await prepare(snapshot)
+  if (save === false) {
+    busy.value = false
     status.value = 'failed'
     return
   }
-  const save = checkpoint(snapshot, list.entries.find((entry) => entry.kind === 'handoff')?.id ?? null)
+  const fresh = await current(snapshot, prompt)
+  busy.value = false
+  if (!fresh || target.value !== destination) return
   if (destination === 'new') {
     if (
       !starts.startHandoff(prompt, () => {
-        void save()
+        void save?.()
       })
     ) {
       status.value = 'blocked'
@@ -98,8 +131,12 @@ async function submit() {
     status.value = 'blocked'
     return
   }
-  status.value = 'inserted'
-  confirm = save
+  status.value = save ? 'inserted' : 'pasted'
+  if (save)
+    confirm = async () => {
+      if (await current(snapshot, prompt)) await save()
+      else status.value = 'outdated'
+    }
 }
 </script>
 <template>
@@ -124,7 +161,7 @@ async function submit() {
         v-if="status === 'inserted'"
         type="button"
         class="button primary handoff-confirm"
-        :disabled="busy"
+        :disabled="busy || stale"
         @click="remember"
       >
         {{ labels.remember }}

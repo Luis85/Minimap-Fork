@@ -68,14 +68,17 @@ it('wiederholt eine gescheiterte Sicherung und ändert die Datei dabei nicht', a
   expect(api.preview.save).not.toHaveBeenCalled()
 })
 
-it('lässt bei einer zu groß gewordenen Datei die Sicherung stehen', async () => {
-  const { wrapper, api } = await open(
-    { kind: 'text', text: 'gekürzt', truncated: true, hash: 'neu', markdownMode: 'large' },
-    {
-      path,
-      api: { preview: { readMarkdownDraft: async () => ({ draft }) } }
-    }
-  )
+it.each([
+  {
+    grund: 'Größenlimit',
+    preview: { kind: 'text', text: 'gekürzt', truncated: true, hash: 'neu', markdownMode: 'large' }
+  },
+  { grund: 'Schreibschutz', preview: { kind: 'text', text: 'Datei', truncated: false, hash: 'h1', readOnly: true } }
+] as const)('sperrt bei $grund die Wiederherstellung und lässt die Sicherung stehen', async ({ preview }) => {
+  const { wrapper, api } = await open(preview, {
+    path,
+    api: { preview: { readMarkdownDraft: async () => ({ draft }) } }
+  })
   expect(wrapper.get('.recover-draft').attributes('disabled')).toBeDefined()
   wrapper.unmount()
   expect(api.preview.writeMarkdownDraft).not.toHaveBeenCalled()

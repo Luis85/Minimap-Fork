@@ -50,6 +50,10 @@ test('Teilung bleibt bei 200 Prozent Zoom und mit Tastatur bedienbar', async ({ 
     await part.scrollIntoViewIfNeeded()
     await expect(part).toBeInViewport()
   }
+  for (const toolbar of ['.split-tools', '.source-tools']) {
+    const overflow = await file.locator(toolbar).evaluate((row) => row.scrollWidth - row.clientWidth)
+    expect(overflow, toolbar).toBeLessThanOrEqual(1)
+  }
   await source.click()
   await source.press('ControlOrMeta+a')
   await page.keyboard.insertText('Absatz')

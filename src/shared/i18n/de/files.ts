@@ -267,6 +267,10 @@ export const files = {
     whitespace: 'Leerzeichen anzeigen',
     phrases: {
       Completions: 'Vorschläge',
+      'Go to line': 'Gehe zu Zeile',
+      go: 'Springen',
+      'replaced match on line $': 'Treffer in Zeile $ ersetzt',
+      'replaced $ matches': '$ Treffer ersetzt',
       Find: 'Suchen',
       Replace: 'Ersetzen',
       next: 'Weiter',

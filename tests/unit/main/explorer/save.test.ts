@@ -85,6 +85,18 @@ describe('saveFile', () => {
     expect(await onDisk('docs/b.txt')).toBe('neu')
   })
 
+  it('behält beim Abhaken und Rückgängigmachen alle Zeilenenden und das BOM', async () => {
+    const path = entryPath('Liste.md')
+    const original = '\ufeff- [ ] A\r\n- [X] B\n- [ ] C\r'
+    const hash = await load(path, original)
+    const saved = await saveFile(environmentFiles, environment, path, '- [x] A\n- [X] B\n- [ ] C\n', hash, false)
+    expect(await onDisk(path)).toBe('\ufeff- [x] A\r\n- [X] B\n- [ ] C\r')
+    if (!saved.ok) throw new Error(saved.message)
+    const undone = await saveFile(environmentFiles, environment, path, '- [ ] A\n- [X] B\n- [ ] C\n', saved.hash, false)
+    expect(undone).toEqual({ ok: true, hash })
+    expect(await onDisk(path)).toBe(original)
+  })
+
   it('behält CRLF und den fehlenden abschließenden Zeilenumbruch', async () => {
     const hash = await load(entryPath('crlf.txt'), 'eins\r\nzwei')
     await saveFile(environmentFiles, environment, entryPath('crlf.txt'), 'eins\nzwei\ndrei', hash, false)

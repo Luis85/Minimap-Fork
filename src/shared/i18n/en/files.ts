@@ -255,6 +255,10 @@ export const files: FilesMessages = {
     whitespace: 'Show whitespace',
     phrases: {
       Completions: 'Completions',
+      'Go to line': 'Go to line',
+      go: 'go',
+      'replaced match on line $': 'replaced match on line $',
+      'replaced $ matches': 'replaced $ matches',
       Find: 'Find',
       Replace: 'Replace',
       next: 'next',

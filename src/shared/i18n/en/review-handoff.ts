@@ -11,6 +11,8 @@ export const reviewHandoff = {
   copied: 'Request copied. Nothing was sent.',
   failed: 'Could not prepare the request.',
   blocked: 'Session unavailable. Check your destination.',
+  outdated: 'Feedback is outdated or could not be verified. Review the selection again.',
+  pasted: 'Question pasted. Send it yourself in the terminal.',
   inserted: 'Request pasted and still unsent. Save this version for comparison?',
   remember: 'Confirm handoff and save version',
   saved: 'Handoff version saved. Send the request yourself in the terminal.',
