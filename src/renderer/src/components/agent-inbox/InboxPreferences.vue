@@ -29,11 +29,12 @@ function resize(key: (typeof widths)[number], event: Event) {
       ><input
         type="range"
         :value="memory.preferences[key]"
+        :aria-valuetext="t.sidebar.resizer.value(memory.preferences[key])"
         :min="key === 'width' ? 265 : 260"
         :max="key === 'width' ? 420 : 380"
         step="5"
         @input="resize(key, $event)"
-      /><output>{{ memory.preferences[key] }} px</output></span
+      /><output>{{ t.sidebar.resizer.value(memory.preferences[key]) }}</output></span
     >
   </label>
 </template>

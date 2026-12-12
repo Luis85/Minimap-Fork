@@ -1,3 +1,4 @@
+import { inboxPublicKeyEncoding } from './inbox-key-format'
 import { platform } from '../platform'
 import {
   createHash,
@@ -37,7 +38,7 @@ const frame = v.strictObject({ payload: v.string(), mac: hex })
 export function newInboxIdentity(): InboxIdentity {
   const pair = generateKeyPairSync('ed25519')
   return {
-    publicKey: pair.publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
+    publicKey: pair.publicKey.export(inboxPublicKeyEncoding).toString('base64'),
     sign: (challenge) => sign(null, Buffer.from(challenge), pair.privateKey).toString('base64')
   }
 }
@@ -144,7 +145,7 @@ async function authenticate(socket: Socket, secret: string, transfer?: Transfer)
     !verify(
       null,
       Buffer.from(challenge + ':' + String(answer.ephemeral) + ':' + String(answer.managed)),
-      { key, format: 'der', type: 'spki' },
+      { key, ...inboxPublicKeyEncoding },
       Buffer.from(answer.signature, 'base64')
     )
   )

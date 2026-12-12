@@ -29,8 +29,10 @@ function tool<const Name extends string, const Fields extends v.ObjectEntries>(
   return { name, description, request }
 }
 const tools = [
-  tool('get_inbox_info', 'Protokollversion und eigenen Zugang prüfen.', { versions: v.optional(v.array(v.number())) }),
-  tool('register_agent', 'Zugang für die aktuelle Verbindung beantragen.', {
+  tool('get_inbox_info', 'Check the inbox protocol version and your current access.', {
+    versions: v.optional(v.array(v.number()))
+  }),
+  tool('register_agent', 'Request inbox access for this connection.', {
     ...write,
     agent_id: v.optional(profileIdSchema),
     name,
@@ -39,18 +41,18 @@ const tools = [
     targets: registrationSchema.entries.targets,
     duration_ms: v.optional(positive(86400000))
   }),
-  tool('list_agents', 'Erlaubte Ziele und Fähigkeiten finden.', {
+  tool('list_agents', 'Find permitted recipients and their capabilities.', {
     ...page,
     capability: v.optional(profileIdSchema),
     query: v.optional(name)
   }),
-  tool('list_threads', 'Eigene Unterhaltungen abrufen.', {
+  tool('list_threads', 'List conversations visible to you.', {
     ...page,
     lifecycle: v.optional(v.picklist(['open', 'archived'])),
     query: v.optional(name)
   }),
-  tool('read_thread', 'Sichtbare Nachrichten einer Unterhaltung lesen.', { ...page, thread_id: id }),
-  tool('list_messages', 'Persönliches Postfach lesen, ohne Arbeit zu übernehmen.', {
+  tool('read_thread', 'Read visible messages in one conversation.', { ...page, thread_id: id }),
+  tool('list_messages', 'Read your mailbox without claiming work.', {
     ...page,
     state: v.optional(
       v.picklist([
@@ -69,20 +71,20 @@ const tools = [
       ])
     )
   }),
-  tool('send_message', 'Nachricht veröffentlichen.', {
+  tool('send_message', 'Publish a message.', {
     ...destination,
     kind: v.picklist(['message', 'question', 'assignment', 'status']),
     body: fields.body,
     expects_response: v.optional(v.boolean(), false)
   }),
-  tool('reply', 'Auf eine empfangene Nachricht antworten.', {
+  tool('reply', 'Reply to a received message.', {
     ...write,
     parent_id: id,
     body: fields.body,
     claim_id: v.optional(id),
     expects_response: v.optional(v.boolean(), false)
   }),
-  tool('delegate', 'Strukturierte Übergabe an zugelassene Ziele veröffentlichen.', {
+  tool('delegate', 'Publish a structured handoff to permitted recipients.', {
     ...destination,
     parent_id: v.optional(id),
     continuation: fields.continuation,
@@ -93,7 +95,7 @@ const tools = [
     open_questions: strings,
     next_step: text
   }),
-  tool('ask_human', 'Entscheidung beim Menschen anfordern.', {
+  tool('ask_human', 'Ask the human owner for a decision.', {
     ...write,
     thread_id: v.optional(id),
     question: text,
@@ -105,24 +107,24 @@ const tools = [
     priority: v.optional(v.picklist(['urgent', 'normal', 'low'])),
     waiting: v.optional(v.pipe(v.array(name), v.maxLength(20)))
   }),
-  tool('claim_delivery', 'Persönlichen Auftrag exklusiv übernehmen.', {
+  tool('claim_delivery', 'Claim an assignment addressed to you before starting it.', {
     ...write,
     delivery_id: id,
     expected_revision: positive(Number.MAX_SAFE_INTEGER),
     lease_ms: v.optional(positive(86400000), 60000)
   }),
-  tool('acknowledge', 'Empfang, Beginn oder Ergebnis bestätigen.', {
+  tool('acknowledge', 'Acknowledge receipt, start, or completion of an assignment.', {
     ...write,
     delivery_id: id,
     claim_id: id,
     phase: v.picklist(['received', 'started', 'completed', 'failed']),
     result_id: v.optional(id)
   }),
-  tool('wait_for_reply', 'Auf eine Antwort zur eigenen Nachricht warten.', {
+  tool('wait_for_reply', 'Wait for a reply to your message.', {
     parent_id: id,
     timeout_ms: v.optional(positive(20000), 5000)
   }),
-  tool('delivery_status', 'Zustellung nach Nachricht oder ID prüfen.', {
+  tool('delivery_status', 'Check delivery status by message ID or delivery ID.', {
     message_id: v.optional(id),
     delivery_id: v.optional(id)
   })

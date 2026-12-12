@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import type { InboxFile, InboxIdentity, InboxResult } from '../../ports/inbox-host'
 import { platform } from '../platform'
+import { inboxPrivateKeyEncoding, inboxPublicKeyEncoding } from './inbox-key-format'
 import { newInboxIdentity } from './inbox-pipe'
 
 const unavailable = { reason: 'unavailable' } as const
@@ -46,8 +47,8 @@ async function issue(file: InboxFile, inboxId: string, until: number | null) {
     const path = await privatePath(file, inboxId, handle, until !== null)
     if (!path) return unavailable
     const pair = generateKeyPairSync('ed25519')
-    const key = pair.privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64')
-    const principalId = hash(pair.publicKey.export({ format: 'der', type: 'spki' }))
+    const key = pair.privateKey.export(inboxPrivateKeyEncoding).toString('base64')
+    const principalId = hash(pair.publicKey.export(inboxPublicKeyEncoding))
     await writeFile(path, JSON.stringify({ inboxId, key, until }), { flag: 'wx', flush: true, mode: 0o600 })
     return { value: { handle, principalId, revoke: () => unlink(path).catch(() => undefined) } }
   } catch {
@@ -95,12 +96,12 @@ export async function clientIdentity(
     const stored = await consume(path, managed)
     if (!stored || stored.inboxId !== inboxId || managed !== (stored.until !== null)) return unavailable
     if (stored.until !== null && stored.until <= Date.now()) return unavailable
-    const key = createPrivateKey({ key: Buffer.from(stored.key, 'base64'), format: 'der', type: 'pkcs8' })
+    const key = createPrivateKey({ key: Buffer.from(stored.key, 'base64'), ...inboxPrivateKeyEncoding })
     if (key.asymmetricKeyType !== 'ed25519') return unavailable
     return {
       value: {
         managed,
-        publicKey: createPublicKey(key).export({ format: 'der', type: 'spki' }).toString('base64'),
+        publicKey: createPublicKey(key).export(inboxPublicKeyEncoding).toString('base64'),
         sign: (challenge) => sign(null, Buffer.from(challenge), key).toString('base64')
       }
     }
