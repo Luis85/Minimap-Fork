@@ -191,6 +191,17 @@ describe('installMenu', () => {
     menu.dispose()
   })
 
+  it('nennt der Suche, ob gerade eine Aufzeichnung läuft (suche/02)', () => {
+    const { parts } = menuParts()
+    let recording = false
+    Object.assign(parts, { diagnostics: { diagnosticsRecording: () => recording } })
+    const menu = installMenu(parts)
+    expect(menu.recording()).toBe(false)
+    recording = true
+    expect(menu.recording()).toBe(true)
+    menu.dispose()
+  })
+
   describe('Diagnose aufzeichnen', () => {
     /** Das Menü mit einer Diagnose, die der Test steuert; heraus kommen die Befehle des Menüs und die Meldung. */
     function withDiagnostics(overrides: Record<string, unknown>) {

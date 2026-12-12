@@ -20,7 +20,7 @@ const log = { error: vi.fn(), info: vi.fn(), uiError: vi.fn() }
 const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDependencies => ({
   claude: { status: vi.fn(), recheck: vi.fn() },
   windows,
-  commands: { run: vi.fn() },
+  commands: { run: vi.fn(), recording: vi.fn(() => false) },
   registry: { environmentOf: vi.fn(), focusPage: vi.fn() },
   scopes,
   shell: host.shell,
@@ -163,4 +163,12 @@ it('führt einen Befehl aus der Suche im Hauptprozess aus, nur mit bekannter Ken
     [sender, 'open-folder'],
     [sender, 'go-features']
   ])
+})
+
+it('sagt der Suche, ob eine Aufzeichnung läuft (suche/02)', async () => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  const route = routeHarness<WebContents>((router) => routeApp(router, deps))
+  expect(await route.call(app.recording, undefined, page())).toBe(false)
+  vi.mocked(deps.commands.recording).mockReturnValue(true)
+  expect(await route.call(app.recording, undefined, page())).toBe(true)
 })

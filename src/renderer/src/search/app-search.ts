@@ -4,6 +4,7 @@
  * neue ist eine Datei unter `sources/` und eine Zeile in `use-search-sources.ts`.
  * Ihr Platz unter „Alle“ und ihr Reiter stehen schon hier.
  */
+import type { TextSearchFailure } from '../../../shared/text-search'
 import type { TextPart } from './match'
 
 /** Die Filter-Reiter im Fuß, in dieser Folge (Q12). */
@@ -115,8 +116,8 @@ export interface SearchProgress {
   failed(reason: SearchFailure): void
 }
 
-/** Warum eine Quelle ausfiel: `missing` ihr fehlt ein Werkzeug (ripgrep), `failed` es lief und scheiterte. */
-export type SearchFailure = 'missing' | 'failed'
+/** Warum eine Quelle ausfiel: die Gründe der Textsuche (`src/shared/text-search.ts`). */
+export type SearchFailure = TextSearchFailure
 
 /**
  * Eine Kategorie der Suche (Q32). `search` bekommt die Eingabe ohne Präfix und

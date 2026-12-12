@@ -24,7 +24,8 @@ export interface TextLineMatch {
 }
 
 /** Warum die Textsuche nicht lief: `rg-missing` kein lauffähiges ripgrep, `failed` es lief und scheiterte. */
-export type TextSearchFailure = 'rg-missing' | 'failed'
+export const TEXT_SEARCH_FAILURES = ['rg-missing', 'failed'] as const
+export type TextSearchFailure = (typeof TEXT_SEARCH_FAILURES)[number]
 
 /** Ein Stück der Treffer einer Textsuche. `searchId` ordnet es seiner Suche zu. */
 export interface TextSearchChunk {

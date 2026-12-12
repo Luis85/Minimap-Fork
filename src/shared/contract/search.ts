@@ -1,6 +1,6 @@
 /** Vertrag für den Bereich Suche. */
 import type { FileSearchChunk } from '../explorer'
-import { TEXT_SEARCH_LIMITS, type TextSearchChunk } from '../text-search'
+import { TEXT_SEARCH_FAILURES, TEXT_SEARCH_LIMITS, type TextSearchChunk } from '../text-search'
 import * as v from 'valibot'
 import { event, message, none, schemaOf } from './define'
 import { requestId } from './values'
@@ -31,7 +31,7 @@ const textSearchChunk = schemaOf<TextSearchChunk>()(
     ),
     done: v.boolean(),
     truncated: v.boolean(),
-    failure: v.optional(v.picklist(['rg-missing', 'failed']))
+    failure: v.optional(v.picklist(TEXT_SEARCH_FAILURES))
   })
 )
 

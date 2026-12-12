@@ -362,7 +362,7 @@ function build(
           showStartPage: windows.showStartWindow,
           showMenu: (page, point) => parts.menus.popupAppMenu(page, point)
         },
-        commands: { run: (page, id) => appMenu?.run(page, id) },
+        commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
         gitFiles,
         gitCli,
         worktrees: { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup },

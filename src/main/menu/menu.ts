@@ -248,6 +248,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
   ]
   return {
     run: runFromSearch,
+    recording: () => diagnostics.diagnosticsRecording(),
     dispose() {
       focused.dispose()
       for (const stop of unsubscribe) stop()

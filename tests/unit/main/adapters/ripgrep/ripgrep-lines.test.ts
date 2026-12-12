@@ -18,7 +18,8 @@ describe('JSON-Ausgabe von ripgrep lesen (suche/06)', () => {
     )
     expect(message).toEqual({
       kind: 'match',
-      match: { path: '.scratch/a/t.md', line: 3, column: 7, text: 'Grüße Suche hier', ranges: [{ start: 6, end: 11 }] }
+      match: { path: '.scratch/a/t.md', line: 3, column: 7, text: 'Grüße Suche hier', ranges: [{ start: 6, end: 11 }] },
+      rawPath: '.\\.scratch\\a\\t.md'
     })
   })
 
@@ -42,6 +43,20 @@ describe('JSON-Ausgabe von ripgrep lesen (suche/06)', () => {
     expect(readRipgrepLine(JSON.stringify({ type: 'begin', data: { path: { text: 'a' } } }), 300)).toBeUndefined()
     expect(readRipgrepLine('{kaputt', 300)).toBeUndefined()
     expect(readRipgrepLine(JSON.stringify({ type: 'summary', data: {} }), 300)).toEqual({ kind: 'summary' })
+  })
+
+  it('lässt eine Nachricht `match` mit fehlenden oder falschen Feldern weg', () => {
+    const valid = { path: { text: 'a' }, lines: { text: 'x' }, line_number: 1, submatches: [{ start: 0, end: 1 }] }
+    const broken = [
+      { ...valid, line_number: '1' },
+      { ...valid, submatches: 'nein' },
+      { ...valid, submatches: [{ start: -1, end: 1 }] },
+      { ...valid, lines: 'x' },
+      { ...valid, path: null }
+    ]
+    for (const data of broken) expect(readRipgrepLine(JSON.stringify({ type: 'match', data }), 300)).toBeUndefined()
+    expect(readRipgrepLine(JSON.stringify({ type: 'match', data: valid }), 300)?.kind).toBe('match')
+    expect(readRipgrepLine('null', 300)).toBeUndefined()
   })
 
   it('schreibt Pfade relativ mit / und ohne ./ vorn', () => {

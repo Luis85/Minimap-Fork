@@ -168,6 +168,8 @@ export const app = {
   runCommand: message('app.run-command', {
     in: schemaOf<RunnableCommandId>()(v.picklist(runnableCommandIds))
   }),
+  /** Läuft eine Aufzeichnung? Die Suche bietet danach „starten“ oder „beenden“ an (suche/02). */
+  recording: request('app.recording', { in: none, out: v.boolean(), reads: true }),
   /**
    * Eine Meldung des Hauptprozesses, die zu diesem Fenster gehört, etwa ein
    * gescheitertes Beenden (U8). Das Fenster zeigt sie als Hinweis.

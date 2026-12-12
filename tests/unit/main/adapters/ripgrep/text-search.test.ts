@@ -57,6 +57,27 @@ describe('Textsuche mit ripgrep (suche/06)', () => {
     expect(scratch.text.slice(scratch.ranges[0]!.start, scratch.ranges[0]!.end)).toBe('Suche')
   })
 
+  it('findet .scratch auch, wenn .gitignore es ausschließt, je Datei einmal (Q23)', async () => {
+    await file('.gitignore', '.scratch/\ngebaut/\n')
+    await file('.scratch/suche/issues/06-text.md', 'Suche im Ticket\n')
+    await file('a.ts', 'suche\n')
+    await file('gebaut/b.js', 'suche\n')
+    const { matches, end } = await searchAll('suche')
+    expect(end).toEqual({ complete: true })
+    expect(matches.map(({ path }) => path).toSorted()).toEqual(['.scratch/suche/issues/06-text.md', 'a.ts'])
+  })
+
+  it('nennt .scratch ohne Regel in .gitignore nicht doppelt und braucht den Ordner nicht', async () => {
+    await file('.scratch/a.md', 'suche\n')
+    await file('b.ts', 'suche\n')
+    expect((await searchAll('suche')).matches.map(({ path }) => path).toSorted()).toEqual(['.scratch/a.md', 'b.ts'])
+    await rm(join(root, '.scratch'), { recursive: true })
+    expect(await searchAll('suche')).toEqual({
+      matches: [expect.objectContaining({ path: 'b.ts' })],
+      end: { complete: true }
+    })
+  })
+
   it('sucht eine Eingabe mit Bindestrich vorn und Zeichen aus regulären Ausdrücken wörtlich', async () => {
     await file('a.txt', 'npm run check -- --fast\nfoo.*bar\nfooXbar\n')
     expect((await searchAll('-- --fast')).matches.map(({ line }) => line)).toEqual([1])
@@ -81,6 +102,12 @@ describe('Textsuche mit ripgrep (suche/06)', () => {
   it('ohne lauffähiges Programm: rg-missing', async () => {
     const end = await runRipgrep(join(root, 'gibt-es-nicht', 'rg'), runOf('suche'), () => undefined)
     expect(end).toEqual({ reason: 'rg-missing' })
+  })
+
+  it('ohne den Ordner der Umgebung: failed, nicht rg-missing', async () => {
+    const program = (await import('@vscode/ripgrep')).rgPath
+    const run = { ...runOf('suche'), root: join(root, 'gibt-es-nicht') }
+    expect(await runRipgrep(program, run, () => undefined)).toEqual({ reason: 'failed' })
   })
 
   it('nimmt im Paket das Programm außerhalb des asar-Archivs', () => {

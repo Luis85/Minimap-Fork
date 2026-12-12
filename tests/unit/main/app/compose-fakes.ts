@@ -68,7 +68,7 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
 function fakeMenu(_parts: MenuParts) {
   started.order.push('menü')
   host.menus++
-  return { dispose: () => void host.menus--, run: () => {} }
+  return { dispose: () => void host.menus--, run: () => {}, recording: () => false }
 }
 
 /** Das native Menü und die Kontextmenüs (Port `MenuHost`): Hier geht kein Menü auf. */

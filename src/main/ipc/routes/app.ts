@@ -117,6 +117,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     focusWindow: (_input, sender) => registry.focusPage(sender.id),
     showMenu: (point, sender) => windows.showMenu(sender, point),
     runCommand: (id, sender) => dependencies.commands.run(sender, id),
+    recording: () => dependencies.commands.recording(),
     answerQuit: ({ requestId, choice }, sender) => dependencies.quit.quitAnswerReceived(requestId, choice, sender)
   })
 }

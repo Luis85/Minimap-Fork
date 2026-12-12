@@ -44,6 +44,8 @@ export interface MenuActions {
  */
 export interface AppCommands {
   run(page: Page, id: RunnableCommandId): void
+  /** Läuft gerade eine Aufzeichnung? Danach bietet die Suche „starten“ oder „beenden“ an. */
+  recording(): boolean
 }
 
 /** Was das Menü außer den Befehlen braucht. */

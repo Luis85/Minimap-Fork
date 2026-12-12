@@ -1,21 +1,33 @@
 /**
  * Liest die JSON-Ausgabe von ripgrep (`--json`): eine Nachricht je Zeile. Nur
  * `match` zählt; `summary` heißt, ripgrep lief bis zum Ende. Pfade und Zeilen,
- * die kein UTF-8 sind (`bytes` statt `text`), fallen weg.
+ * die kein UTF-8 sind (`bytes` statt `text`), fallen weg. Die Ausgabe ist fremd:
+ * gelesen mit Schemas, nie mit Casts.
  */
+import * as v from 'valibot'
 import type { TextLineMatch, TextRange } from '../../../shared/text-search'
 
 /** Vor der ersten Fundstelle bleibt so viel stehen, wenn eine Zeile gekürzt wird. */
 const LEAD = 80
 
-interface RawText {
-  text?: unknown
-}
+/** Ein Text als UTF-8; ohne `text` (nur `bytes`) passt das Schema nicht. */
+const utf8 = v.object({ text: v.string() })
 
-interface RawSubmatch {
-  start?: unknown
-  end?: unknown
-}
+const offset = v.pipe(v.number(), v.integer(), v.minValue(0))
+
+const matchMessage = v.object({
+  type: v.literal('match'),
+  data: v.object({
+    path: utf8,
+    lines: utf8,
+    line_number: v.pipe(v.number(), v.integer(), v.minValue(1)),
+    submatches: v.array(v.object({ start: offset, end: offset }))
+  })
+})
+
+const summaryMessage = v.object({ type: v.literal('summary') })
+
+const ripgrepMessage = v.variant('type', [matchMessage, summaryMessage])
 
 /** Der Pfad relativ zum Ordner, mit `/` und ohne `./` vorn. */
 export function entryPathOf(path: string): string {
@@ -23,21 +35,14 @@ export function entryPathOf(path: string): string {
 }
 
 /** Ein Byte-Abstand in UTF-8 als Abstand in der Zeichenkette (UTF-16). */
-function charOffset(bytes: Buffer, offset: number): number {
-  return bytes.subarray(0, Math.max(0, Math.min(offset, bytes.length))).toString('utf8').length
+function charOffset(bytes: Buffer, at: number): number {
+  return bytes.subarray(0, Math.min(at, bytes.length)).toString('utf8').length
 }
 
-const textOf = (value: unknown): string | undefined =>
-  typeof value === 'object' && value !== null && typeof (value as RawText).text === 'string'
-    ? ((value as RawText).text as string)
-    : undefined
-
-/** Die Zeile ohne Zeilenende, die Fundstellen in Zeichen statt Bytes. */
-function rangesOf(line: string, submatches: unknown): TextRange[] {
-  if (!Array.isArray(submatches)) return []
+/** Die Fundstellen in Zeichen statt Bytes, in der Zeile ohne Zeilenende. */
+function rangesOf(line: string, submatches: readonly { start: number; end: number }[]): TextRange[] {
   const bytes = Buffer.from(line, 'utf8')
-  return submatches.flatMap((raw: RawSubmatch) => {
-    if (typeof raw?.start !== 'number' || typeof raw.end !== 'number') return []
+  return submatches.flatMap((raw) => {
     const start = charOffset(bytes, raw.start)
     const end = Math.min(charOffset(bytes, raw.end), line.length)
     return end > start ? [{ start, end }] : []
@@ -57,27 +62,37 @@ function clipped(text: string, ranges: TextRange[], lineLength: number): { text:
   }
 }
 
-type RipgrepMessage = { kind: 'match'; match: TextLineMatch } | { kind: 'summary' } | undefined
+type RipgrepMessage =
+  | {
+      kind: 'match'
+      match: TextLineMatch
+      /** Der Pfad, wie ripgrep ihn schrieb: Er sagt, unter welchem gesuchten Pfad die Datei lag. */
+      rawPath: string
+    }
+  | { kind: 'summary' }
+  | undefined
 
-/** Eine Zeile der Ausgabe; `undefined` für alles, was nicht zählt oder nicht lesbar ist. */
-export function readRipgrepLine(raw: string, lineLength: number): RipgrepMessage {
-  let message: unknown
+function parsed(raw: string): unknown {
   try {
-    message = JSON.parse(raw)
+    return JSON.parse(raw)
   } catch {
     return undefined
   }
-  if (typeof message !== 'object' || message === null) return undefined
-  const { type, data } = message as { type?: unknown; data?: Record<string, unknown> }
-  if (type === 'summary') return { kind: 'summary' }
-  if (type !== 'match' || typeof data !== 'object' || data === null) return undefined
-  const path = textOf(data['path'])
-  const full = textOf(data['lines'])
-  const line = data['line_number']
-  if (path === undefined || full === undefined || typeof line !== 'number') return undefined
-  const text = full.replace(/\r?\n$/, '')
-  const ranges = rangesOf(text, data['submatches'])
+}
+
+/** Eine Zeile der Ausgabe; `undefined` für alles, was nicht zählt oder nicht lesbar ist. */
+export function readRipgrepLine(raw: string, lineLength: number): RipgrepMessage {
+  const message = v.safeParse(ripgrepMessage, parsed(raw))
+  if (!message.success) return undefined
+  if (message.output.type === 'summary') return { kind: 'summary' }
+  const { path, lines, line_number: line, submatches } = message.output.data
+  const text = lines.text.replace(/\r?\n$/, '')
+  const ranges = rangesOf(text, submatches)
   if (!ranges.length) return undefined
   const column = ranges[0]!.start + 1
-  return { kind: 'match', match: { path: entryPathOf(path), line, column, ...clipped(text, ranges, lineLength) } }
+  return {
+    kind: 'match',
+    match: { path: entryPathOf(path.text), line, column, ...clipped(text, ranges, lineLength) },
+    rawPath: path.text
+  }
 }
