@@ -7,6 +7,7 @@ import type { AppData } from '@src/main/ports/app-data'
 import type { Page } from '@src/main/ports/page'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { StoredBrowserTabs } from '@src/shared/browser'
+import { fakeCaptureStore } from '@tests/fakes/capture-store'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage, type FakePage } from '@tests/fakes/page'
@@ -41,8 +42,10 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const host = fakeBrowserHost(options)
   const scopes = createWindowScopes(vi.fn())
   const watcher = fakeFileWatcher()
+  const captureStore = fakeCaptureStore()
   const studio = createBrowserStudio({
     host,
+    captureStore,
     appData: memoryAppData(),
     scopeOf: scopes.scopeOf,
     log: { error: vi.fn() },
@@ -59,7 +62,7 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   )
   const snapshots = (page: FakePage) =>
     page.send.mock.calls.filter(([channel]) => channel === browser.snapshotChanged.channel).map(([, value]) => value)
-  return { host, scopes, studio, route, snapshots, watcher }
+  return { host, scopes, studio, route, snapshots, watcher, captureStore }
 }
 
 describe('Browser-Tabs im Hauptprozess', () => {
@@ -192,6 +195,29 @@ describe('Browser-Tabs im Hauptprozess', () => {
     route.send(browser.hide, { tabId: 't1', frozenId: 'f1' }, page)
     route.send(browser.thaw, { tabId: 't1' }, page)
     expect(host.calls.filter((call) => !call.startsWith('open'))).toEqual(['freeze t1', 'hide t1 f1', 'thaw t1'])
+  })
+
+  it('nimmt eine Aufnahme eingefroren aus dem Bild, sichtbar über CDP, verborgen ohne Bild nicht; nur lokal je Umgebung (design-studio/14)', async () => {
+    const { route, captureStore } = setup()
+    const page = fakePage(1)
+    await route.call(browser.openTab, { tabId: 't1', source: dev }, page)
+    route.send(
+      browser.reportBounds,
+      { tabId: 't1', generation: 1, rect: { x: 0, y: 80, width: 600, height: 500 } },
+      page
+    )
+    const area = { tabId: 't1', documentEpoch: 1, rect: { x: 10, y: 20, width: 100, height: 50 } }
+    const visible = await route.call(browser.capture, area, page)
+    expect(visible).toMatchObject({ documentEpoch: 1, rect: area.rect, size: { width: 200, height: 100 }, scale: 2 })
+    const frozen = await route.call(browser.freeze, { tabId: 't1' }, page)
+    route.send(browser.hide, { tabId: 't1', frozenId: 'frozenId' in frozen ? frozen.frozenId : '' }, page)
+    expect(await route.call(browser.capture, area, page)).toHaveProperty('captureId')
+    expect(captureStore.saved(root as never)).toHaveLength(2)
+    // Ein Fenster ohne Umgebung hat keine Ablage.
+    expect(await route.call(browser.capture, area, fakePage(2))).toEqual({ reason: 'unavailable' })
+    route.send(browser.thaw, { tabId: 't1' }, page)
+    route.send(browser.reportBounds, { tabId: 't1', generation: 2, shown: false }, page)
+    expect(await route.call(browser.capture, area, page)).toMatchObject({ reason: expect.stringMatching(/hidden/u) })
   })
 
   it('markiert über Hit-Test, Elementliste und Anker mit der Generation des Bildes; ein neues Dokument ist veraltet (design-studio/13)', async () => {

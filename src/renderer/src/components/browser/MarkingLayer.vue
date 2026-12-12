@@ -3,10 +3,12 @@
  * Die Markierfläche über dem eingefrorenen Bild (design-studio/13, Clickdummy C02):
  * Zeiger und Klicks landen hier, nie auf der Seite. Hover zeigt einen gestrichelten
  * Rahmen, gewählte Ziele einen Rahmen mit Nummer. Punkte rechnet `pagePoint` in
- * CSS-Pixel der Seite um, mit der Layoutgröße, die zum Bild gehört.
+ * CSS-Pixel der Seite um, mit der Layoutgröße, die zum Bild gehört. Im
+ * Bereichsmodus zieht der Zeiger einen Bereich auf, mindestens 8 × 8 CSS-Pixel
+ * (design-studio/14, Clickdummy C04); die Größe steht als Zahl daneben.
  */
 import { computed, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
-import type { PageRect } from '../../../../shared/browser-marking'
+import { areaFromDrag, type PageRect } from '../../../../shared/browser-marking'
 import { pagePoint, surfaceRect } from '../../browser/marking'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
@@ -40,6 +42,7 @@ function pointOf(event: MouseEvent): { x: number; y: number } | undefined {
 let frame = 0
 let latest: { x: number; y: number } | undefined
 function move(event: PointerEvent): void {
+  if (tabs.mode === 'area') return drag(event)
   latest = pointOf(event)
   if (frame || !latest) return
   frame = requestAnimationFrame(() => {
@@ -49,7 +52,31 @@ function move(event: PointerEvent): void {
 }
 onScopeDispose(() => cancelAnimationFrame(frame))
 
+/** Ein Bereich im Entstehen: Startpunkt und Vorschau in CSS-Pixeln der Seite. */
+let dragStart: { x: number; y: number } | undefined
+const dragging = shallowRef<PageRect>()
+function down(event: PointerEvent): void {
+  if (tabs.mode !== 'area') return
+  dragStart = pointOf(event)
+  dragging.value = undefined
+  layer.value?.setPointerCapture?.(event.pointerId)
+}
+function drag(event: PointerEvent): void {
+  const end = pointOf(event)
+  const page = marking.page
+  if (!dragStart || !end || !page) return
+  dragging.value = areaFromDrag(dragStart, end, page.viewport)
+}
+function up(event: PointerEvent): void {
+  if (!dragStart) return
+  drag(event)
+  dragStart = undefined
+  if (dragging.value) marking.setArea(dragging.value)
+  dragging.value = undefined
+}
+
 function click(event: MouseEvent): void {
+  if (tabs.mode !== 'elements') return
   const point = pointOf(event)
   if (point) void marking.pick(point)
 }
@@ -61,6 +88,9 @@ const place = (box: PageRect) => {
 }
 
 const hover = computed(() => (marking.hoverBox ? place(marking.hoverBox) : undefined))
+/** Der Bereich: im Ziehen, aus „Bereich eingeben“ oder der gewählte. */
+const shownArea = computed(() => dragging.value ?? marking.previewArea ?? marking.area)
+const areaStyle = computed(() => (shownArea.value ? place(shownArea.value) : undefined))
 const boxes = computed(() =>
   marking.targets.map((target, index) => ({ key: target.backendNodeId, no: index + 1, style: place(target.box) }))
 )
@@ -68,16 +98,21 @@ const boxes = computed(() =>
 
 <template>
   <div
-    v-if="marking.page && tabs.mode === 'elements'"
+    v-if="marking.page && tabs.mode !== 'browse'"
     ref="layer"
     class="marking-layer"
     data-marking-layer
     :aria-label="t.browser.marking.layer"
+    @pointerdown="down"
     @pointermove="move"
+    @pointerup="up"
     @pointerleave="marking.leave()"
     @click="click"
   >
-    <div v-if="hover" class="pick-hover" :style="hover" />
+    <div v-if="hover && tabs.mode === 'elements'" class="pick-hover" :style="hover" />
+    <div v-if="areaStyle && tabs.mode === 'area'" class="area-rect" :style="areaStyle" data-area-rect>
+      <span class="area-size">{{ t.browser.viewport.size(shownArea!.width, shownArea!.height) }}</span>
+    </div>
     <div v-for="box in boxes" :key="box.key" class="pick-box" :style="box.style">
       <span class="pick-no">{{ box.no }}</span>
     </div>
@@ -93,7 +128,8 @@ const boxes = computed(() =>
 }
 
 .pick-hover,
-.pick-box {
+.pick-box,
+.area-rect {
   position: absolute;
   box-sizing: border-box;
   pointer-events: none;
@@ -105,6 +141,26 @@ const boxes = computed(() =>
 
 .pick-box {
   border: 2px solid var(--accent);
+}
+
+.area-rect {
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.area-size {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  padding: 0 6px;
+  color: var(--on-primary);
+  background: var(--primary-fill);
+  border-radius: var(--radius-s);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  white-space: nowrap;
 }
 
 .pick-no {

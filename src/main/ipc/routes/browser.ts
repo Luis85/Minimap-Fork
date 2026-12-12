@@ -30,6 +30,10 @@ export function routeBrowser(
     hover: (at, sender) => studio.hover(sender, at),
     pick: (at, sender) => studio.pick(sender, at),
     pickNode: (node, sender) => studio.pickNode(sender, node),
-    candidates: (document, sender) => studio.candidates(sender, document)
+    candidates: (document, sender) => studio.candidates(sender, document),
+    capture: async (area, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      return root ? studio.capture(sender, root, area) : { reason: 'unavailable' as const }
+    }
   })
 }

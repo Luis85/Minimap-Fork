@@ -9,6 +9,7 @@ import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore, type BrowserMode } from '../../stores/browser-tabs'
+import AreaDialog from './AreaDialog.vue'
 import ElementListDialog from './ElementListDialog.vue'
 
 const store = useBrowserTabsStore()
@@ -16,6 +17,7 @@ const marking = useBrowserMarkingStore()
 const t = useMessages()
 const modes: BrowserMode[] = ['browse', 'elements', 'area']
 const listOpen = ref(false)
+const areaOpen = ref(false)
 
 /** Was markiert ist, als Wort; ein Problem geht vor. */
 const context = computed(() => {
@@ -53,6 +55,15 @@ const context = computed(() => {
           {{ t.browser.marking.elementList }}
         </button>
         <button
+          v-if="store.mode === 'area'"
+          type="button"
+          class="button quiet"
+          :disabled="!marking.page"
+          @click="areaOpen = true"
+        >
+          {{ t.browser.marking.areaInput }}
+        </button>
+        <button
           type="button"
           class="button primary"
           :disabled="!marking.hasSelection"
@@ -63,6 +74,7 @@ const context = computed(() => {
       </div>
     </template>
     <ElementListDialog v-if="listOpen" @close="listOpen = false" />
+    <AreaDialog v-if="areaOpen" @close="areaOpen = false" />
     <div v-if="store.active?.newVersion" class="new-version" role="status">
       <span>{{ t.browser.newVersion }}</span>
       <button type="button" class="button" @click="store.reload()">{{ t.browser.reload }}</button>

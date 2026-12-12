@@ -178,6 +178,14 @@ export interface Host {
     scaleFactor(page: Page): Promise<number>
     /** Setzt den Proxy der Session des Gastes (Modus `dead`, design-studio/11); `false` ohne Gast. */
     proxy(url: string, proxyRules: string, proxyBypassRules: string): Promise<boolean>
+    /**
+     * Die gespeicherte Aufnahme `captureId` in den App-Daten (design-studio/14): Größe in
+     * Pixeln und der Anteil der Pixel nahe `rgb` (Rot gleich Blau, unabhängig von BGRA/RGBA); `null`, wenn es die Datei nicht gibt.
+     */
+    capturedPixels(
+      captureId: string,
+      rgb: [number, number, number]
+    ): Promise<{ width: number; height: number; share: number } | null>
     /** Führt `script` mit Nutzergeste aus; ob der Debugger die Dateiauswahl abfing. */
     fileChooser(url: string, script: string): Promise<boolean>
   }

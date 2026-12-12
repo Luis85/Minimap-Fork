@@ -74,6 +74,9 @@ export const browser = {
     limit: 'Höchstens 8 Ziele',
     /** Die Seite ließ sich nicht einfrieren oder antwortet nicht über CDP. */
     unavailable: 'Markieren nicht möglich',
+    /** Aufnahme abgewiesen (design-studio/14): über 2 MiB oder 100 MiB je Umgebung. */
+    'too-large': 'Aufnahme zu groß',
+    'over-budget': 'Speicher für Aufnahmen voll',
     elementList: 'Elementliste …',
     areaInput: 'Bereich eingeben …',
     addComment: 'Kommentar hinzufügen',

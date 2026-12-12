@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { BrowserReason, ViewportSize } from '../../../shared/browser'
+import type { CaptureInfo } from '../../../shared/browser-capture'
 import {
   isSelected,
   toggleTarget,
@@ -23,10 +24,10 @@ export interface SeenPage {
 /** Was Ticket 15 aus „Kommentar hinzufügen“ bekommt: die Ziele oder den Bereich, mit fortlaufender Nummer. */
 export type CommentRequest =
   | { seq: number; tabId: string; documentEpoch: number; kind: 'elements'; targets: readonly MarkedElement[] }
-  | { seq: number; tabId: string; documentEpoch: number; kind: 'area'; area: PageRect }
+  | { seq: number; tabId: string; documentEpoch: number; kind: 'area'; area: PageRect; capture: CaptureInfo }
 
 /** Was als Wort in der Modusleiste steht, wenn das Markieren nicht geht. */
-export type MarkingProblem = 'limit' | 'unavailable'
+export type MarkingProblem = 'limit' | 'unavailable' | 'too-large' | 'over-budget'
 
 /**
  * Elemente und Bereich markieren im Studio (design-studio/13, 14): die Auswahl am
@@ -45,6 +46,8 @@ export const useBrowserMarkingStore = defineStore('browser-marking', () => {
   /** Steigt, wenn das Bild zu einem älteren Dokument gehört: Die Fläche friert neu ein. */
   const stale = ref(0)
   const commentRequest = shallowRef<CommentRequest>()
+  /** Die Vorschau aus „Bereich eingeben“, solange der Dialog offen ist (design-studio/14). */
+  const previewArea = shallowRef<PageRect>()
   let hoverToken = 0
   let commentSeq = 0
 
@@ -134,15 +137,38 @@ export const useBrowserMarkingStore = defineStore('browser-marking', () => {
     area.value = next
   }
 
-  /** „Kommentar hinzufügen“: Ticket 15 folgt `commentRequest`. Ohne Auswahl geschieht nichts. */
-  function requestComment(): void {
+  /**
+   * Die Aufnahme des Bereichs (design-studio/14): aus dem Bild des Einfrierens, in
+   * Gerätepixeln, lokal in den App-Daten. Ein Grund steht danach als Wort da.
+   */
+  async function captureArea(): Promise<CaptureInfo | undefined> {
+    const at = page.value
+    const rect = area.value
+    if (!at || !rect || tabs.mode !== 'area') return undefined
+    const taken = await api.browser.capture({ tabId: at.tabId, documentEpoch: at.documentEpoch, rect })
+    if (!('reason' in taken)) return taken
+    const reason = taken.reason
+    if (reason === 'too-large' || reason === 'over-budget' || reason === 'unavailable') problem.value = reason
+    else refused(reason)
+    return undefined
+  }
+
+  /**
+   * „Kommentar hinzufügen“: Ticket 15 folgt `commentRequest`. Ohne Auswahl geschieht
+   * nichts; ein Bereich geht erst mit seiner Aufnahme hinaus.
+   */
+  async function requestComment(): Promise<void> {
     const at = page.value
     if (!at || !hasSelection.value) return
-    const base = { seq: ++commentSeq, tabId: at.tabId, documentEpoch: at.documentEpoch }
-    commentRequest.value =
-      tabs.mode === 'area' && area.value
-        ? { ...base, kind: 'area', area: area.value }
-        : { ...base, kind: 'elements', targets: targets.value }
+    const base = { tabId: at.tabId, documentEpoch: at.documentEpoch }
+    if (tabs.mode !== 'area') {
+      commentRequest.value = { ...base, seq: ++commentSeq, kind: 'elements', targets: targets.value }
+      return
+    }
+    const rect = area.value
+    const capture = await captureArea()
+    if (!rect || !capture) return
+    commentRequest.value = { ...base, seq: ++commentSeq, kind: 'area', area: rect, capture }
   }
 
   /** Esc zweistufig (Clickdummy C02): zuerst die Auswahl leeren, dann den Modus verlassen. */
@@ -179,6 +205,11 @@ export const useBrowserMarkingStore = defineStore('browser-marking', () => {
     toggleCandidate,
     chosen,
     setArea,
+    previewArea,
+    preview: (next: PageRect | undefined) => {
+      previewArea.value = next
+    },
+    captureArea,
     clear,
     requestComment,
     escape,

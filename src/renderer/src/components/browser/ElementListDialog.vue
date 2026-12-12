@@ -18,7 +18,7 @@ const marking = useBrowserMarkingStore()
 onMounted(() => void marking.loadCandidates())
 
 function comment(): void {
-  marking.requestComment()
+  void marking.requestComment()
   emit('close')
 }
 </script>

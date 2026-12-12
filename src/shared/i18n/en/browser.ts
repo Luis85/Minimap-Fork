@@ -69,6 +69,8 @@ export const browser: BrowserMessages = {
     area: (width: number, height: number) => `Area ${width} × ${height}`,
     limit: 'At most 8 targets',
     unavailable: 'Marking not possible',
+    'too-large': 'Capture too large',
+    'over-budget': 'Capture storage full',
     elementList: 'Element list …',
     areaInput: 'Enter area …',
     addComment: 'Add comment',

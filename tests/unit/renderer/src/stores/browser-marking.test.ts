@@ -124,3 +124,54 @@ describe('Markier-Store (design-studio/13)', () => {
     expect(store.escape()).toBe(false)
   })
 })
+
+describe('Bereich und Aufnahme (design-studio/14)', () => {
+  const capture = {
+    captureId: 'cp-000000000000000000',
+    documentEpoch: 4,
+    viewport: { width: 1440, height: 900 },
+    rect: { x: 10, y: 20, width: 100, height: 50 },
+    size: { width: 200, height: 100 },
+    scale: 2,
+    bytes: 1234
+  }
+
+  it('nimmt beim „Kommentar hinzufügen“ den Bereich auf und meldet ihn mit Aufnahme', async () => {
+    const { store } = await marking('area')
+    fakeApi().answer(browser.capture, () => capture)
+    await store.requestComment()
+    expect(fakeApi().browser.capture).not.toHaveBeenCalled()
+    store.setArea(capture.rect)
+    expect(store.hasSelection).toBe(true)
+    await store.requestComment()
+    expect(fakeApi().browser.capture).toHaveBeenCalledWith({ tabId: 't1', documentEpoch: 4, rect: capture.rect })
+    expect(store.commentRequest).toMatchObject({
+      kind: 'area',
+      area: capture.rect,
+      capture: { captureId: capture.captureId }
+    })
+  })
+
+  it('nennt eine abgewiesene Aufnahme als Wort und meldet keinen Kommentar', async () => {
+    const { store } = await marking('area')
+    store.setArea(capture.rect)
+    fakeApi().answer(browser.capture, () => ({ reason: 'over-budget' }))
+    await store.requestComment()
+    expect(store.problem).toBe('over-budget')
+    expect(store.commentRequest).toBeUndefined()
+    fakeApi().answer(browser.capture, () => ({ reason: 'stale-document' }))
+    await store.requestComment()
+    expect(store.area).toBeUndefined()
+    expect(store.stale).toBe(1)
+  })
+
+  it('Esc leert zuerst den Bereich, dann verlässt es den Modus', async () => {
+    const { tabs, store } = await marking('area')
+    store.setArea(capture.rect)
+    expect(store.escape()).toBe(true)
+    expect(store.area).toBeUndefined()
+    expect(tabs.mode).toBe('area')
+    store.escape()
+    expect(tabs.mode).toBe('browse')
+  })
+})

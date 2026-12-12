@@ -65,9 +65,15 @@ export interface ElementFacts {
   styles: Record<string, string>
 }
 
+/**
+ * Eine Aufnahme als PNG in Gerätepixeln (design-studio/14), mit der Layoutgröße der
+ * Seite und dem Maßstab: Gerätepixel je CSS-Pixel.
+ */
 export interface CaptureBytes {
   png: Uint8Array
   size: Size
+  viewport: ViewportSize
+  scale: number
 }
 
 /**

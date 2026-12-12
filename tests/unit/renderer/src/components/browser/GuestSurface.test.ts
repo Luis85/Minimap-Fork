@@ -254,3 +254,27 @@ describe('Gastfläche: Markieren über dem eingefrorenen Bild (design-studio/13)
     expect(useBrowserMarkingStore().targets).toEqual([])
   })
 })
+
+describe('Gastfläche: Bereich aufziehen (design-studio/14)', () => {
+  it('zieht einen Bereich in CSS-Pixeln der Seite auf, mit Größe als Zahl; unter 8 × 8 bleibt nichts', async () => {
+    const mounted = mountSurface()
+    const tabs = useBrowserTabsStore()
+    tabs.activeId = 't1'
+    await flushPromises()
+    tabs.setMode('area')
+    await flushPromises()
+    await frame()
+    const layer = mounted.wrapper.find('[data-marking-layer]')
+    // Faktor 2 zwischen Fläche (600 × 480) und Seite (1200 × 960).
+    await layer.trigger('pointerdown', { clientX: 230, clientY: 134, pointerId: 1 })
+    await layer.trigger('pointermove', { clientX: 232, clientY: 136, pointerId: 1 })
+    await layer.trigger('pointerup', { clientX: 232, clientY: 136, pointerId: 1 })
+    expect(useBrowserMarkingStore().area).toBeUndefined()
+    await layer.trigger('pointerdown', { clientX: 230, clientY: 134, pointerId: 1 })
+    await layer.trigger('pointermove', { clientX: 330, clientY: 184, pointerId: 1 })
+    expect(mounted.wrapper.find('.area-size').text()).toBe('200 × 100')
+    await layer.trigger('pointerup', { clientX: 330, clientY: 184, pointerId: 1 })
+    expect(useBrowserMarkingStore().area).toEqual({ x: 20, y: 20, width: 200, height: 100 })
+    expect(mounted.wrapper.find('[data-area-rect]').attributes('style')).toContain('width: 100px')
+  })
+})

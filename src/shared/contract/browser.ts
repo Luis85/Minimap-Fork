@@ -13,6 +13,7 @@ import {
   tabIdSchema,
   tabSourceSchema
 } from '../browser'
+import { captureResultSchema } from '../browser-capture'
 import { MAX_CANDIDATES, elementCandidateSchema, markedElementSchema, pageRectSchema } from '../browser-marking'
 import { event, message, none, nothing, request } from './define'
 import { bytes } from './values'
@@ -109,6 +110,14 @@ export const browser = {
     in: v.object(seen),
     out: v.union([v.pipe(v.array(elementCandidateSchema), v.maxLength(MAX_CANDIDATES)), refused]),
     reads: true
+  }),
+  /**
+   * Aufnahme eines Bereichs in CSS-Pixeln des Viewports (design-studio/14): PNG in
+   * Gerätepixeln in den lokalen App-Daten, nie unter `.minimap/`; zurück kommen Kennung und Maße.
+   */
+  capture: request('browser.capture', {
+    in: v.object({ ...seen, rect: pageRectSchema }),
+    out: captureResultSchema
   }),
   /** Der Stand eines Gastes, mit Sequenznummer; die Oberfläche verwirft ältere. */
   snapshotChanged: event('browser.snapshot-changed', v.object({ seq: v.number(), guest: guestStateSchema })),

@@ -74,6 +74,7 @@ import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
 import type { BrowserHost } from '../ports/browser-host'
+import type { CaptureStore } from '../ports/capture-store'
 import { browserTabsOf } from './browser-sources'
 import { createWindowScopes } from '../page/window-scope'
 import { guardEveryPage } from '../page/page-guards'
@@ -116,6 +117,8 @@ export interface AppParts {
   startClock?: StartClock
   /** Die Gastseiten des Studios (Port `BrowserHost`, design-studio/09 und 10). */
   browserHost(log: Pick<Logger, 'error'>): BrowserHost
+  /** Die Aufnahmen des Studios in den lokalen App-Daten (Port `CaptureStore`, design-studio/14). */
+  captureStore(file: AppFiles['file']): CaptureStore
 }
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */
@@ -202,7 +205,12 @@ function build(
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
-  const browser = own(browserTabsOf({ parts, files, watcher, log, appData, scopeOf }, () => ({ sessions, registry })))
+  const browser = own(
+    browserTabsOf(
+      { parts, files, watcher, log, appData, scopeOf, captureStore: parts.captureStore(appFiles.file) },
+      () => ({ sessions, registry })
+    )
+  )
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     attachSession: attach,

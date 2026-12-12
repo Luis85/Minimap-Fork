@@ -279,11 +279,17 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
         box: { x: 0, y: 0, width: 100, height: 30 },
         styles: { display: 'inline-flex' }
       })),
+    // Gerätepixel mit Skalierung 2; eingefroren schneidet sie aus dem Bild, verborgen ohne Bild: hidden.
     capture: (document, clip) =>
       cdp(document, (tab) =>
-        tab.hidden
+        (tab.hidden && !tab.frozen) || !tab.geometry || !('rect' in tab.geometry)
           ? refused('hidden')
-          : { png: new Uint8Array([0x89]), size: { width: clip.width, height: clip.height } }
+          : {
+              png: new Uint8Array([0x89]),
+              size: { width: clip.width * 2, height: clip.height * 2 },
+              viewport: viewportOf(tab),
+              scale: 2
+            }
       ),
     focusHost(tabId) {
       calls.push(`focus ${tabId}`)

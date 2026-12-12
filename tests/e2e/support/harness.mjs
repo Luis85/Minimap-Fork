@@ -46,8 +46,13 @@ async function launch() {
     process.env.MINIMAP_E2E_OUT ?? resolve(import.meta.dirname, `../../../${real ? 'out-e2e-real' : 'out-e2e'}`)
   const entry = join(out, 'main', 'index.js')
   session.launchedAt = Date.now()
+  // MINIMAP_E2E_SCALE: eine andere Skalierung des Bildschirms, etwa 1.5 für die Aufnahmen (design-studio/14).
   const app = await _electron.launch({
-    args: [entry, `--user-data-dir=${join(e2eRoot, 'profile')}`, '--force-device-scale-factor=1'],
+    args: [
+      entry,
+      `--user-data-dir=${join(e2eRoot, 'profile')}`,
+      `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`
+    ],
     env: definedEnvironment(),
     timeout: 30_000
   })

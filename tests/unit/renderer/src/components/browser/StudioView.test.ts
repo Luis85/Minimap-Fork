@@ -158,6 +158,38 @@ describe('Studio-Ansicht (design-studio/09)', () => {
     expect(wrapper.find('[data-marking-context]').text()).toBe('Kein Bereich')
   })
 
+  it('gibt einen Bereich über „Bereich eingeben …“ ein: Vorschau, Gründe als Wort, Übernehmen (design-studio/14)', async () => {
+    const { wrapper } = await mountStudio(twoTabs)
+    const marking = useBrowserMarkingStore()
+    await wrapper.findAll('.modes button')[2]!.trigger('click')
+    marking.setSeen({
+      tabId: useBrowserTabsStore().activeId!,
+      documentEpoch: 1,
+      viewport: { width: 1440, height: 900 }
+    })
+    await flushPromises()
+    const open = wrapper.findAll('.marking-actions button').find((button) => button.text() === 'Bereich eingeben …')!
+    await open.trigger('click')
+    const dialog = () => document.querySelector('.area-dialog')!
+    const field = (name: string) => dialog().querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+    expect(marking.previewArea).toEqual({ x: 0, y: 0, width: 200, height: 120 })
+    field('width').value = '4'
+    field('width').dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(marking.previewArea).toBeUndefined()
+    dialog().querySelector('form')!.dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(dialog().querySelector('[role="alert"]')!.textContent).toBe('Mindestens 8 × 8')
+    field('width').value = '320'
+    field('width').dispatchEvent(new Event('input'))
+    dialog().querySelector('form')!.dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(marking.area).toEqual({ x: 0, y: 0, width: 320, height: 120 })
+    expect(document.querySelector('.area-dialog')).toBeNull()
+    expect(marking.previewArea).toBeUndefined()
+    expect(wrapper.find('[data-marking-context]').text()).toBe('Bereich 320 × 120')
+  })
+
   it('öffnet mit „Neuer Tab“ einen leeren Tab und fokussiert das Adressfeld', async () => {
     const { wrapper } = await mountStudio(twoTabs)
     await wrapper.find('button[aria-label="Neuer Tab"]').trigger('click')

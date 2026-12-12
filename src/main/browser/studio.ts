@@ -20,7 +20,8 @@ import {
   type TabSource,
   type ViewportSize
 } from '../../shared/browser'
-import type { ElementCandidate, MarkedElement } from '../../shared/browser-marking'
+import type { CaptureResult } from '../../shared/browser-capture'
+import type { ElementCandidate, MarkedElement, PageRect } from '../../shared/browser-marking'
 import type { AbsolutePath } from '../../shared/brands'
 import { browser } from '../../shared/contract/browser'
 import type { Refused } from '../../shared/file-problem'
@@ -30,10 +31,12 @@ import { publish } from '../page/publish'
 import type { WindowScope } from '../page/window-scope'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { BrowserHost, CssPoint, DocumentRef, FrozenId, Geometry, GuestAddress } from '../ports/browser-host'
+import type { CaptureStore } from '../ports/capture-store'
 import type { Disposable } from '../ports/disposable'
 import type { FileWatch, FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
+import { createCaptures } from './captures'
 import { createMarking, type HoverHit } from './marking'
 import type { ResolveSource } from './sources'
 
@@ -85,6 +88,12 @@ export interface BrowserStudio extends Disposable {
     node: { tabId: TabId; documentEpoch: number; backendNodeId: number }
   ): Promise<Answer<MarkedElement>>
   candidates(owner: Owner, document: DocumentRef): Promise<Answer<ElementCandidate[]>>
+  /** Aufnahme eines Bereichs in die lokale Ablage der Umgebung `root` (design-studio/14). */
+  capture(
+    owner: Owner,
+    root: AbsolutePath,
+    area: { tabId: TabId; documentEpoch: number; rect: PageRect }
+  ): Promise<CaptureResult>
   restore(root: AbsolutePath): StoredBrowserTabs
   save(root: AbsolutePath, stored: StoredBrowserTabs): void
   /** Ob die Seite ein Gast ist: Die Wächter der App-Seiten lassen ihn aus (S9). */
@@ -100,16 +109,27 @@ interface Dependencies {
   resolve: ResolveSource
   /** Beobachtet die Datei eines Tabs (Neuladen beim Speichern). */
   watcher: FileWatcher
+  /** Die lokale Ablage der Aufnahmen (design-studio/14); ohne sie ergibt eine Aufnahme `unavailable`. */
+  captureStore?: CaptureStore
 }
 
 const gone: Refused<'gone'> = { reason: 'gone' }
 
-export function createBrowserStudio({ host, appData, scopeOf, log, resolve, watcher }: Dependencies): BrowserStudio {
+export function createBrowserStudio({
+  host,
+  appData,
+  scopeOf,
+  log,
+  resolve,
+  watcher,
+  captureStore
+}: Dependencies): BrowserStudio {
   const tabs = new Map<TabId, OwnedTab>()
   /** Fenster, deren Bereich schon das Schließen ihrer Tabs trägt. */
   const tracked = new WeakSet<WindowScope>()
   let seq = 0
   const marking = createMarking(host)
+  const captures = captureStore ? createCaptures({ host, store: captureStore }) : undefined
 
   function send(tab: OwnedTab): void {
     publish(tab.owner, browser.snapshotChanged, { seq: ++seq, guest: tab.guest })
@@ -263,6 +283,10 @@ export function createBrowserStudio({ host, appData, scopeOf, log, resolve, watc
       owned(owner, tabId) ? marking.pickNode(tabId, documentEpoch, backendNodeId) : gone,
     candidates: async (owner, { tabId, documentEpoch }) =>
       owned(owner, tabId) ? marking.candidates(tabId, documentEpoch) : gone,
+    capture: async (owner, root, { tabId, documentEpoch, rect }) => {
+      if (!owned(owner, tabId)) return gone
+      return captures ? captures.capture(root, { tabId, documentEpoch }, rect) : { reason: 'unavailable' }
+    },
     restore(root) {
       try {
         const stored: unknown = appData.read(APP_FILES.browserTabs)

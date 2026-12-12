@@ -19,8 +19,9 @@ import type {
   FrozenView,
   Geometry
 } from '../../ports/browser-host'
-import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused, pngSize } from './guest-cdp'
+import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused } from './guest-cdp'
 import { isNewerGeometry, placementOf, shownPart, type DeviceMetrics } from './guest-geometry'
+import { createCapture, type KeptImage } from './guest-capture'
 import { createInspector } from './guest-inspect'
 import { createMarking } from './guest-marking'
 import { settleNavigation, type BlockListeners } from './guest-navigation'
@@ -93,6 +94,8 @@ export function createGuest(options: GuestOptions): Guest {
   let placed = false
   let visible = true
   let frozen: FrozenId | undefined
+  /** Das Bild des Einfrierens bis zum Auftauen, für Aufnahmen eingefroren (design-studio/14). */
+  let kept: KeptImage | undefined
   let frozenCount = 0
   const blocks: BlockListeners = new Set()
   /**
@@ -314,6 +317,7 @@ export function createGuest(options: GuestOptions): Guest {
       const part = shownPart(captured.getSize(), metrics, viewSize)
       const image = part ? captured.crop(part) : captured
       frozen = `f${++frozenCount}`
+      kept = { image, documentEpoch: document.documentEpoch, viewport: pageViewport() }
       return {
         frozenId: frozen,
         document,
@@ -331,6 +335,7 @@ export function createGuest(options: GuestOptions): Guest {
     },
     thaw() {
       frozen = undefined
+      kept = undefined
       if (ended || visible) return
       view.setVisible(true)
       visible = true
@@ -340,21 +345,13 @@ export function createGuest(options: GuestOptions): Guest {
     anchor: marking.anchor,
     candidates: marking.candidates,
     describe: (node) => inspector.describe(node),
-    async capture(document, clip) {
-      const blocked = queryable(document)
-      if (blocked) return blocked
-      // Bei verborgener View hängt `Page.captureScreenshot` (Spike 03): nie rufen.
-      if (!visible) return refused('hidden')
-      const shot = await command<{ data: string }>(
-        document,
-        'Page.captureScreenshot',
-        { format: 'png', clip: { ...clip, scale: 1 } },
-        CAPTURE_LIMIT_MS
-      )
-      if (isRefused(shot)) return shot
-      const png = new Uint8Array(Buffer.from(shot.data, 'base64'))
-      return { png, size: pngSize(png) }
-    },
+    capture: createCapture({
+      queryable,
+      command,
+      visible: () => visible,
+      kept: () => kept,
+      viewport: pageViewport
+    }),
     focusHost,
     blockNavigation() {
       for (const blocked of [...blocks]) blocked()
