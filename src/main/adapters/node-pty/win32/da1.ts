@@ -2,7 +2,7 @@
 export const DA1_ANSWER = '\u001b[?1;2c'
 
 // oxlint-disable-next-line no-control-regex -- Der Vorspann besteht aus Steuerfolgen.
-const PROLOGUE = /^(?:\u001b\[1t|\u001b\[0?c|\u001b\[\?1004h|\u001b\[\?9001h)+$/
+const PROLOGUE = /^(?:\u001b\[1t|\u001b\[0?c|\u001b\[\?1004[hl]|\u001b\[\?9001[hl])+$/
 // oxlint-disable-next-line no-control-regex -- wie oben
 const DA1_QUERY = /\u001b\[0?c/g
 
@@ -11,6 +11,8 @@ const DA1_QUERY = /\u001b\[0?c/g
  * `ESC[1t`, dann `ESC[c ESC[?1004h ESC[?9001h` (gemessen mit node-pty
  * 1.2.0-beta.19 und `claude attach`). Besteht `data` nur daraus, gibt die
  * Funktion zurück, ob eine DA1-Abfrage dabei war, und den Rest ohne sie.
+ * Beim Ende ohne Programmausgabe schaltet ConPTY die beiden Modi wieder
+ * aus (l statt h). Auch dieser Abspann gehört zum Rahmen des ConPTY.
  * Sonst `undefined`: Dann ist es Ausgabe des Programms.
  */
 export function conptyPrologue(data: string): { da1: boolean; rest: string } | undefined {
