@@ -111,6 +111,26 @@ describe('Text einer Rückmeldung (Spike 07 §1, §2)', () => {
     expect(readNoteText(text)).toMatchObject({ kind: 'ok', note: { comment: 'Neuer Text.', review: 'resolved' } })
   })
 
+  it('Neuzuordnung ersetzt die Ziele und die Schlüssel der Seite, als neue Revision (design-studio/19)', () => {
+    const source = fixture('studio/notes/an-01m9j631vryj1tbam6.md')
+    const targets = [{ role: 'button', name: 'Kunde anlegen', testId: 'create', path: 'main > button', tag: 'button' }]
+    const patched = patchNoteText(source, { targets, pageKeys: ['create', 'search'] })
+    const text = 'text' in patched ? patched.text : ''
+    expect(patched).toMatchObject({ revision: 3 })
+    expect(readNoteText(text)).toMatchObject({
+      kind: 'ok',
+      note: { revision: 3, targets, pageKeys: ['create', 'search'], comment: expect.any(String) }
+    })
+    const keyless = patchNoteText(source, { targets })
+    expect(readNoteText('text' in keyless ? keyless.text : '')).toMatchObject({ note: { pageKeys: undefined } })
+    expect(patchNoteText(source, { targets: [] })).toEqual({ reason: 'invalid-fields' })
+  })
+
+  it('ordnet einem Bereich nie Ziele zu', () => {
+    const area = noteText({ ...fresh, targets: undefined, area: { x: 1, y: 2, width: 30, height: 40 } }) ?? ''
+    expect(patchNoteText(area, { targets: [{ role: 'button', name: 'X' }] })).toEqual({ reason: 'invalid-fields' })
+  })
+
   it('behält CRLF beim Ändern (core.autocrlf=true)', () => {
     const source = fixture('studio/notes/an-01m9j6fccr5vx1ywcy.md').replace(/\r?\n/g, '\r\n')
     expect(readNoteText(source)).toMatchObject({ kind: 'ok' })

@@ -10,7 +10,7 @@
  * Knoten im Baum (`display: none`) bekommt Rolle und Namen aus dem DOM (S13).
  */
 import { canonicalRoute, targetName, type AnchorAncestor, type PageRect } from '../../../shared/browser-marking'
-import { kindOf, type PageElement, type PageFacts } from '../../../shared/studio/reanchor'
+import { kindOf, type PageElement, type PageFacts, type PageWanted } from '../../../shared/studio/reanchor'
 import { SEMANTIC_ROLES, attribute, axText, semanticAncestors, type AxNode } from './guest-cdp'
 
 /** Ein Knoten aus `DOM.getDocument`, soweit gelesen; `value` wird nie gelesen. */
@@ -235,15 +235,9 @@ function domRole(node: DomNode): string {
   return TAG_ROLES[tag] ?? 'generic'
 }
 
-/** Was eine Anfrage sucht: die Elementarten und Schlüssel ihrer Anker. */
-export interface PageWanted {
-  kinds: readonly string[]
-  keys: readonly string[]
-}
-
 /** Die Elemente, die als Kandidat eines der Anker in Frage kommen: gleiche Art oder gleicher Schlüssel. */
 export function wantedElements(elements: readonly PageElement[], wanted: PageWanted): PageElement[] {
-  const kinds = new Set(wanted.kinds.map(kindOf))
+  const kinds = new Set(wanted.roles.map(kindOf))
   const keys = new Set(wanted.keys)
   return elements.filter(
     (element) => kinds.has(kindOf(element.role)) || (element.testId !== undefined && keys.has(element.testId))

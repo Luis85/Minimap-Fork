@@ -35,6 +35,7 @@ export function routeBrowser(
     pick: (at, sender) => studio.pick(sender, at),
     pickNode: (node, sender) => studio.pickNode(sender, node),
     candidates: (document, sender) => studio.candidates(sender, document),
+    reanchor: (input, sender) => studio.reanchor(sender, input),
     capture: async (area, sender) => {
       const root = registry.environmentOf(sender)?.path
       return root ? studio.capture(sender, root, area) : { reason: 'unavailable' as const }

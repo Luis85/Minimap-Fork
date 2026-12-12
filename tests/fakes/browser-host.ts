@@ -23,6 +23,8 @@ export interface FakeElement {
   name: string
   box: PageRect
   testId?: string
+  /** Nicht gerendert (`display: none`): ohne Box beim Wiederfinden (design-studio/19). */
+  hidden?: boolean
 }
 
 /** Die Seite jedes Tabs, solange der Test keine andere setzt. */
@@ -271,6 +273,26 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
       }),
     candidates: (document) =>
       cdp(document, () => page.map(({ backendNodeId, role, name }) => ({ backendNodeId, role, name }))),
+    // Die Seite für das Wiederfinden: dieselben Felder wie der Anker, verborgene Elemente ohne Box.
+    pageFacts: (document) =>
+      cdp(document, (tab) => {
+        calls.push(`facts ${document.tabId}`)
+        return {
+          route: anchorOf(tab, page[0] ?? FAKE_PAGE[0]!).route,
+          viewport: viewportOf(tab),
+          keys: page.flatMap((item) => (item.testId === undefined ? [] : [item.testId])),
+          opaque: false,
+          elements: page.map((element) => {
+            const { tag, role, name, testId, classes, ancestors, path, box } = anchorOf(tab, element)
+            return {
+              backendNodeId: element.backendNodeId,
+              ...{ tag, role, name, classes, ancestors, path },
+              ...(testId === undefined ? {} : { testId }),
+              ...(element.hidden ? {} : { box })
+            }
+          })
+        }
+      }),
     describe: (node) =>
       cdp(node, () => ({
         role: 'button',

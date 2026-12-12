@@ -11,9 +11,11 @@ import * as v from 'valibot'
 import type { BrowserReason, DocumentRef, NodeRef, ViewportSize } from '../../../shared/browser'
 import type { ElementAnchor, ElementCandidate, PageRect } from '../../../shared/browser-marking'
 import type { Refused } from '../../../shared/file-problem'
+import type { PageFacts, PageWanted } from '../../../shared/studio/reanchor'
 import type { CssPoint } from '../../ports/browser-host'
 import { PAGE_FACTS, anchorOf, ancestorNodes, namedCandidates, pageFactsSchema, type FullAxNode } from './guest-anchor'
 import { boxOf, isRefused, type AxNode } from './guest-cdp'
+import { pageFactsOf, scanPage, wantedElements, type DomNode } from './guest-page'
 
 type Answer<T> = T | Refused<BrowserReason>
 
@@ -153,6 +155,38 @@ export function createMarking({ command, computedStyle, url, viewport }: Marking
         page
       })
       return { anchor, box: boxOf(box.model.border) }
+    },
+
+    /**
+     * Die Seite für das Wiederfinden (design-studio/19): DOM mit offenen und
+     * geschlossenen Shadow Roots, der ganze Accessibility-Baum und die Boxen der
+     * Elemente, die als Kandidat in Frage kommen. Ein Element ohne Box (`failed`)
+     * ist nicht gerendert; jede andere Ablehnung beendet die Suche.
+     */
+    async pageFacts(document: DocumentRef, wanted: PageWanted): Promise<Answer<PageFacts>> {
+      const dom = await command<{ root?: DomNode }>(document, 'DOM.getDocument', { depth: -1, pierce: true })
+      if (isRefused(dom)) return dom
+      const ax = await command<{ nodes?: AxNode[] }>(document, 'Accessibility.getFullAXTree', {})
+      if (isRefused(ax)) return ax
+      const scroll = await scrollOf(document)
+      if (isRefused(scroll)) return scroll
+      if (!dom.root) return { reason: 'failed' }
+      const scan = scanPage(url(), dom.root, ax.nodes ?? [])
+      const elements = wantedElements(scan.elements, wanted)
+      const answers = await Promise.all(
+        elements.map((element) =>
+          command<{ model: { border: number[] } }>(document, 'DOM.getBoxModel', { backendNodeId: element.backendNodeId })
+        )
+      )
+      const stopped = answers.find((answer) => isRefused(answer) && answer.reason !== 'failed')
+      if (stopped && isRefused(stopped)) return stopped
+      const boxes = new Map(
+        elements.map((element, index) => {
+          const answer = answers[index]
+          return [element.backendNodeId, !answer || isRefused(answer) ? undefined : boxOf(answer.model.border)]
+        })
+      )
+      return pageFactsOf(scan, elements, boxes, viewport(), scroll)
     },
 
     /** Die benannten Elemente der Seite aus dem ganzen Accessibility-Baum. */

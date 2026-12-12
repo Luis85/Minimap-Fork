@@ -15,6 +15,8 @@ export const WEIGHTS = { key: 80, roleName: 25, ancestors: 20, selector: 15, geo
 export const KEY_SHORTCUT = 95
 /** Schwellen (S3): automatisch ab 90 mit 30 Abstand zum Zweiten, Vorschlag ab 45. */
 export const THRESHOLDS = { auto: 90, gap: 30, suggest: 45 } as const
+/** So viele Ziele sucht eine Anfrage höchstens (Rückmeldungen einer Seite mal acht Ziele). */
+export const MAX_REANCHOR = 400
 /** So viele bewertete Kandidaten behält ein Ziel. */
 const MAX_SCORED = 5
 
@@ -27,14 +29,14 @@ export interface AnchorFacts {
   name: string
   testId?: string | undefined
   htmlId?: string | undefined
-  classes: readonly string[]
-  ancestors: readonly AnchorAncestor[]
+  classes: string[]
+  ancestors: AnchorAncestor[]
   /** Bis zu drei Vorfahren-Tags, von innen nach außen. */
-  path: readonly string[]
+  path: string[]
   /** In Dokumentkoordinaten; fehlt, wenn unbekannt. */
   box?: PageRect | undefined
   /** Die Schlüssel der Seite beim Markieren (S11); leer, wenn unbekannt. */
-  pageKeys: readonly string[]
+  pageKeys: string[]
 }
 
 /** Ein Element der Seite, wie das Wiederfinden es sieht. `box` fehlt, wenn es nicht gerendert ist. */
@@ -60,6 +62,18 @@ export interface PageFacts {
   /** Die Seite hat geschlossene Shadow Roots oder Canvas: Was dort liegt, ist nicht zu sehen (S11). */
   opaque: boolean
 }
+
+/** Was eine Suche braucht: die Rollen und Schlüssel ihrer Anker; mehr Elemente der Seite bewertet sie nie. */
+export interface PageWanted {
+  roles: readonly string[]
+  keys: readonly string[]
+}
+
+/** Rollen und Schlüssel der Anker, für die Seite nur einmal je Wert. */
+export const wantedBy = (anchors: readonly AnchorFacts[]): PageWanted => ({
+  roles: [...new Set(anchors.map((anchor) => anchor.role))],
+  keys: [...new Set(anchors.flatMap((anchor) => (anchor.testId === undefined ? [] : [anchor.testId])))]
+})
 
 /** Warum ein Schlüssel nicht voll zählt oder abzieht (Spike 05, S3, S11). */
 export type KeyFlag = 'duplicate' | 'kind' | 'name-conflict' | 'conflict'
