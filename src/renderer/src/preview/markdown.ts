@@ -7,6 +7,7 @@ import MarkdownIt, { type Token } from 'markdown-it'
 import { messagesFor, type Language } from '../../../shared/i18n'
 import type { FilesMessages } from '../../../shared/i18n/de/files'
 import { type Diagram, isDiagram, renderDiagram } from './diagram'
+import { documentHeader } from './document-header'
 import { renderProperties, splitFrontmatter } from './frontmatter'
 import { highlighterFor } from './highlight'
 import { languageOfAlias } from './language'
@@ -85,6 +86,17 @@ async function renderDocument(source: string, options: MarkdownOptions, withBloc
   const body = head?.body ?? source
   const tokens = markdown.parse(body, { texts })
   const blocks = withBlocks ? markBlocks(tokens, source, body) : []
+  if (withBlocks) {
+    if (!source.trim()) {
+      return {
+        html: `<p class="empty-document">${texts.emptyDocument} <span class="empty-hint">${texts.emptyHint}</span></p>`,
+        blocks
+      }
+    }
+    const header = documentHeader(tokens, head, { escape: markdown.utils.escapeHtml, isWebAddress, texts })
+    const title = header.titleTokens.length ? await renderBody(header.titleTokens, texts) : ''
+    return { html: title + header.html + (await renderBody(tokens, texts)), blocks }
+  }
   const html = await renderBody(tokens, texts)
   if (!head) return { html, blocks }
   // Was die App nicht versteht, zeigt sie als YAML, statt es zu verlieren.

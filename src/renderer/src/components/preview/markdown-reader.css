@@ -109,3 +109,51 @@
 .markdown-view[data-profile='file'] :deep(:is(th, tr:hover)) {
   background: var(--reader-wash, var(--inset));
 }
+/* Die Lesestatistik schaltet das Dateifeld ein. Sie braucht keinen neuen Worker-Auftrag. */
+.markdown-view[data-profile='file'] :deep(.reading-stats) {
+  display: var(--reader-metadata, none);
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
+.markdown-view[data-profile='file'] :deep(> .reading-stats:first-child + *) {
+  margin-top: 0;
+}
+
+.markdown-view[data-profile='file'] :deep(.properties) {
+  margin-bottom: 20px;
+  padding-bottom: 0;
+  border: none;
+}
+
+.markdown-view[data-profile='file'] :deep(.property[data-kind='status'] .property-value) {
+  font-weight: 600;
+}
+
+.markdown-view[data-profile='file'] :deep(.raw-yaml) {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
+.markdown-view[data-profile='file'] :deep(.raw-yaml > summary) {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.markdown-view[data-profile='file'] :deep(.raw-yaml pre) {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: var(--text-m);
+}
+
+.markdown-view[data-profile='file'] :deep(.yaml-notice) {
+  margin-bottom: 6px;
+  font-size: var(--text-m);
+  color: var(--amber);
+}
+
+.markdown-view[data-profile='file'][data-editable='false'] :deep(.empty-hint) {
+  display: none;
+}
