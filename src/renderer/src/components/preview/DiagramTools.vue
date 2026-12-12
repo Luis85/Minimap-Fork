@@ -29,7 +29,7 @@ const title = useId()
 let disposed = false
 
 watchEffect(() => {
-  props.block.dataset['tone'] = tone.value
+  props.block.setAttribute('data-tone', tone.value)
   props.block.toggleAttribute('data-source', source.value)
   if (code) code.hidden = !source.value
   svg.style.display = source.value ? 'none' : ''

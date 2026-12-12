@@ -22,3 +22,4 @@ M3 · Navigation · [Spezifikation, Q25, Q28](../specs/markdown-experience.md) �
 ## Comments
 
 - 10127875c gebaut in Welle 9, Prüfung am Ende.
+- 49 gezielte Tests, nach dem Aufteilen acht zusätzliche erfolgreiche Prüfungen. Rückverweise sind auf je 500 Ein- und Ausgänge des gespeicherten Standes begrenzt. Vorschautexte zeigen höchstens acht Zeilen bzw. 1200 Zeichen.

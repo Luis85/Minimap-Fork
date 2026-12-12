@@ -238,6 +238,68 @@
   white-space: pre-wrap;
 }
 
+.markdown-view :deep(mark) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--amber) 24%, var(--reader-ground, var(--base)));
+  border-radius: var(--radius-s);
+}
+.markdown-view :deep(dt) {
+  font-weight: 650;
+}
+.markdown-view :deep(dd) {
+  margin: 4px 0 12px 1.5em;
+}
+.markdown-view :deep(li.task-list-item) {
+  list-style: none;
+}
+.markdown-view :deep(.task-list-item-checkbox) {
+  margin: 0 0.55em 0 -1.55em;
+  width: 1em;
+  height: 1em;
+  accent-color: var(--accent);
+  vertical-align: -0.08em;
+}
+.markdown-view :deep(.footnotes-sep) {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin-block: 24px 12px;
+}
+.markdown-view :deep(.footnotes) {
+  font-size: var(--text-m);
+}
+.markdown-view :deep(:is(.footnote-ref button, .footnote-backref)) {
+  color: var(--accent);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: var(--text-m);
+}
+.markdown-view :deep(.footnote-preview) {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  margin-top: 1.75em;
+  inset-inline: 12px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(48ch, calc(100% - 48px));
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  font-size: var(--text-m);
+  line-height: 1.5;
+  pointer-events: none;
+}
+.markdown-view :deep(.footnote-preview::before) {
+  content: attr(data-preview);
+}
+.markdown-view :deep(.footnote-ref:is(:hover, :focus-within) .footnote-preview[data-preview]:not([data-preview=''])) {
+  display: inline-block;
+}
+
 /* Die Beschriftung bleibt in der Textfarbe des Lesethemes. Der Akzent ergänzt das Symbol. */
 .markdown-view[data-profile='file'] :deep(.callout) {
   box-sizing: border-box;

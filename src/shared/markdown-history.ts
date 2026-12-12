@@ -31,7 +31,13 @@ export type LocalVersion = v.InferOutput<typeof localVersion>
 
 export const historyAction = v.variant('action', [
   v.strictObject({ action: v.literal('list'), path }),
-  v.strictObject({ action: v.literal('checkpoint'), path, kind: v.picklist(['review', 'handoff']), text: versionText }),
+  v.strictObject({
+    action: v.literal('checkpoint'),
+    path,
+    expected: v.exactOptional(v.nullable(id)),
+    kind: v.picklist(['review', 'handoff']),
+    text: versionText
+  }),
   v.strictObject({ action: v.literal('open'), path, id }),
   v.strictObject({ action: v.literal('name'), path, name, text: versionText }),
   v.strictObject({ action: v.literal('restore'), path, id, current: versionText }),

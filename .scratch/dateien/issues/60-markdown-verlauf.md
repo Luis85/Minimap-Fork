@@ -23,3 +23,4 @@ M3 · Navigation · [Spezifikation, Q10, Q24](../specs/markdown-experience.md) �
 
 - 1af3d8e54 gebaut in Welle 6, Prüfung am Ende.
 - f40ddb4da bündelt die Explorer-Navigation. 68 gezielte Tests sowie die Browsernavigation zwischen zwei Dokumenten und einem Abschnitt bestanden. Der spätere Bildtest zeigte eine Verschiebung der Leseposition, siehe Ticket 48.
+- efd53adf6 behebt TS2345 in view-history.ts:108. Leseposition nur in Ansichten mit Dokument übernehmen. Anschließend gesamte Typprüfung erfolgreich.

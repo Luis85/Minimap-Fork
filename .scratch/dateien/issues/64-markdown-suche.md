@@ -22,3 +22,4 @@ M3 · Navigation · [Spezifikation, Q30, Q31](../specs/markdown-experience.md) �
 ## Comments
 
 - 1008bd28e gebaut in Welle 9, Prüfung am Ende.
+- Ganzwortoption mit ungültigem Ausdruck nachgebessert. 3/3 im Nachtest, beide Browserprüfungen erfolgreich. Maximal 512 Zeichen, 2000 sichtbare Treffer und Zeitlimit 500 ms für die Suche im Worker.

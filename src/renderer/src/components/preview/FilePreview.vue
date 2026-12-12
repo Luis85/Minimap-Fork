@@ -121,6 +121,7 @@ const external = useExternalChanges(model)
 // Eine Canvas schreibt nur die Canvas-Ansicht, nie der Texteditor: sonst schrieben zwei in dieselbe Datei.
 const editable = computed(() => !isCanvas && model.editing.value)
 const dirty = model.dirty
+const diskHash = computed(() => (model.notice.value || model.saving.value ? null : (model.base.value?.hash ?? null)))
 const content = useTemplateRef('content')
 
 // Große Markdown-Dateien liest FilePreviewContent abschnittsweise, nie als ganzen Auftrag.
@@ -359,6 +360,7 @@ onBeforeUnmount(() => {
       <template #document-actions>
         <DocumentActions
           :opening="firstVersion"
+          :disk-hash="diskHash"
           :as-markdown="asMarkdown"
           :mode-switch="modeSwitch"
           :deferred="paged === 'deferred'"

@@ -17,7 +17,10 @@ afterEach(() => {
 describe('Markdown-Galerie ohne Netz', () => {
   it.each([
     ['README.md', ['<h1>', '<h2>', 'href="https://example.org/', 'image-note', 'Messverlauf']],
-    ['spec.md', ['class="properties"', '<table>', '[x]', '[ ]', '<blockquote>', '[!NOTE]']],
+    [
+      'spec.md',
+      ['class="properties"', '<table>', 'task-list-item-checkbox', 'disabled="disabled"', '<blockquote>', '[!NOTE]']
+    ],
     ['typography.md', ['<strong>', '<em>', '<s>', '<h6>', '<ol>', '<ul>', 'العربية']],
     ['technical.md', ['class="diagram"', 'style="color:', 'E = mc^2', '$$']],
     ['review-before.md', ['30 Minuten']],
