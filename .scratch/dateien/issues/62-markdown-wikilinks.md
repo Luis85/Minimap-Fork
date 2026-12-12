@@ -22,3 +22,4 @@ M3 · Navigation · [Spezifikation, Q23, Q29](../specs/markdown-experience.md) �
 ## Comments
 
 - 37722e92e gebaut in Welle 4, Prüfung am Ende.
+- 28 gezielte Tests bestanden. Ungeklärte Wikilinks stehen unter der Vorschau. Zwischenstand quality:change meldet MarkdownView.vue:71 mit kognitiver Komplexität 22.

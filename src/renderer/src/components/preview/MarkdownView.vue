@@ -102,6 +102,9 @@ function followLink(event: MouseEvent): void {
   /></Teleport>
 </template>
 
+<!-- Der externe Stil steht zuerst, damit auch Vites temporärer Deskriptor mit einem Stil ihn findet. -->
+<style scoped src="./markdown-reader.css"></style>
+
 <style scoped>
 .wiki-issues {
   padding: 8px 12px;
@@ -384,5 +387,3 @@ function followLink(event: MouseEvent): void {
   border-radius: var(--radius-s);
 }
 </style>
-
-<style scoped src="./markdown-reader.css"></style>

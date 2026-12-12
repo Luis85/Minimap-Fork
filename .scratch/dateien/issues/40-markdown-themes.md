@@ -22,3 +22,4 @@ M1 · Reader · [Spezifikation, Q64, Q65, Q66, Q75](../specs/markdown-experience
 ## Comments
 
 - d3805903f gebaut in Welle 6, Prüfung am Ende.
+- Zwei Unit-Tests und drei Chromium-Läufe bestanden. Kontraste für die Farben der Beispielseite stehen in docs/markdown-lesethemes.md.

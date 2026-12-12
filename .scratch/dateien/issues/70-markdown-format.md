@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 70: Formatierungsleiste und Schreibunterstützung
 
 **What to build:** Tastatur und optionale Leiste formatieren die Markdown-Quelle.
@@ -16,3 +20,6 @@ M4 · Editor · [Spezifikation, Q53, Q54](../specs/markdown-experience.md) · [U
 - [ ] Verschachtelte Listen, Tabellen-Tab, URL über Auswahl und Rückgängig unter den Plattformbelegungen prüfen.
 
 ## Comments
+
+- 295619fcd gebaut in Welle 6, Prüfung am Ende.
+- 34 gezielte Tests grün. Die Hilfen gelten pro Editorinstanz. Mod+I hat im Markdown-Editor Vorrang vor der CodeMirror-Syntaxauswahl.

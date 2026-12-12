@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 45: Workspace als ersten Meilenstein prüfen
 
 **What to build:** Der Reader erhält eine wiederholbare visuelle und funktionale Abnahme.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q75, Q77, Q92, Q95, Q100](../specs/markdown-expe
 - [ ] Öffnen und Moduswechsel auf dokumentierter Hardware messen. Abweichungen von Q77 und Screenshots im Prüfbericht festhalten.
 
 ## Comments
+
+- 86ca0f9ac gebaut in Welle 7, Prüfung am Ende.

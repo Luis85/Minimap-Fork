@@ -194,6 +194,42 @@ export const files: FilesMessages = {
     failedEntry: (path, reason) => `${path}: ${reason}`,
     refused: 'is outside the folder'
   },
+  writing: {
+    toolbar: 'Formatting toolbar',
+    options: 'Writing assistance',
+    done: 'Done',
+    actions: {
+      h1: 'H1',
+      h2: 'H2',
+      h3: 'H3',
+      h4: 'H4',
+      h5: 'H5',
+      h6: 'H6',
+      bold: 'Bold',
+      italic: 'Italic',
+      strike: 'Strikethrough',
+      link: 'Link',
+      image: 'Image',
+      bullet: 'List',
+      ordered: 'Numbered list',
+      task: 'Task',
+      quote: 'Quote',
+      code: 'Code',
+      fence: 'Code block',
+      table: 'Table'
+    },
+    helpers: {
+      lists: 'Continue lists',
+      numbers: 'Continue numbering',
+      tasks: 'Continue tasks',
+      quotes: 'Continue quotes',
+      fences: 'Close code fences',
+      indent: 'Keep indentation and adjust it with Tab',
+      tables: 'Move between table cells with Tab',
+      urls: 'Link selection to pasted URL',
+      wrap: 'Wrap selection when typing'
+    }
+  },
   codeMirror: {
     search: 'Find',
     whitespace: 'Show whitespace',

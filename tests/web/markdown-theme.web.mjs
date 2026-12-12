@@ -62,7 +62,7 @@ test('Lesethemes bei 200 % mit Kontrast, Fokus und unveränderter Lesestelle', a
   await page.getByRole('treeitem', { name: 'docs', exact: true }).click()
   await page.getByRole('treeitem', { name: 'leseprobe.md' }).click()
   await page.addStyleTag({ content: 'html { zoom: 2 }' })
-  const field = page.locator('.file-preview > .body')
+  const field = page.locator('.file-preview .body[data-reader-theme]')
   const article = field.locator('article[data-profile="file"]')
   await expect(article.locator('pre.shiki').first()).toBeVisible()
   await article.evaluate((element) => element.ownerDocument.fonts.ready.then(() => undefined))
