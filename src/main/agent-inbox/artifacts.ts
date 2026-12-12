@@ -91,14 +91,9 @@ async function copy(parts: Context, root: AbsolutePath, input: CopyArtifactInput
 export async function copyArtifact(parts: Context, input: CopyArtifactInput): Promise<CopyArtifactResult> {
   const result = await parts.coordinator.run(parts.context, (root) => copy(parts, root.root, input))
   if ('value' in result) return result
-  switch (result.reason) {
-    case 'busy':
-    case 'conflict':
-    case 'unauthorized':
-      return unavailable
-    default:
-      return { reason: result.reason }
-  }
+  const { reason } = result
+  if (reason === 'busy' || reason === 'unauthorized' || reason === 'conflict') return unavailable
+  return { reason }
 }
 
 export async function previewArtifact(parts: Context, path: string): Promise<PreviewArtifactResult> {

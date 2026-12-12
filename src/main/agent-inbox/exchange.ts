@@ -206,12 +206,7 @@ export async function exchangeInbox(parts: Parts, input: ExchangeCommand): Promi
     exchange({ ...parts, root: root.root }, parsed.output)
   )
   if ('state' in result) return result
-  switch (result.reason) {
-    case 'busy':
-    case 'unauthorized':
-    case 'conflict':
-      return unavailable
-    default:
-      return { reason: result.reason }
-  }
+  const { reason } = result
+  if (reason === 'busy' || reason === 'unauthorized' || reason === 'conflict') return unavailable
+  return { reason }
 }
