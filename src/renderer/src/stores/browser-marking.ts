@@ -19,6 +19,8 @@ export interface SeenPage {
   tabId: string
   documentEpoch: number
   viewport: ViewportSize
+  /** Wie weit die Seite beim Einfrieren gerollt war (Marker, design-studio/15). */
+  scroll?: { x: number; y: number }
 }
 
 /** Was Ticket 15 aus „Kommentar hinzufügen“ bekommt: die Ziele oder den Bereich, mit fortlaufender Nummer. */

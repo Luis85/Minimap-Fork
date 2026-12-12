@@ -11,6 +11,7 @@ import {
   type TabSource,
   type Viewport
 } from '../../../shared/browser'
+import type { NoteDraftFields } from '../../../shared/studio/note-schema'
 import { api } from '../app/api'
 import { followedSource, neighbourAfterClose, sameSource, type BrowserTab } from '../browser/tabs'
 import type { GuestFrame } from '../browser/viewport'
@@ -37,7 +38,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   /** Ein neunter Tab wurde abgewiesen (S14); steht als Wort in der Tableiste bis zum nächsten Schließen. */
   const limited = ref(false)
   const mode = ref<BrowserMode>('browse')
-  const draft = ref<CommentDraft | null>(null)
+  const draft = shallowRef<CommentDraft | null>(null)
   /**
    * Der Rahmen der Seite je Tab, wie die Gastfläche ihn zuletzt gerechnet hat
    * (design-studio/12): Layoutgröße und Maßstab für die Markierungen (13, 14).
@@ -260,10 +261,15 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     return true
   }
 
-  /** Der Entwurf eines Kommentars am aktiven Tab (Ticket 15); `null` verwirft ihn. */
-  function setDraft(text: string | null): void {
+  /**
+   * Der Entwurf eines Kommentars am aktiven Tab (design-studio/15), mit Ziel und
+   * gelesenem Stand der Rückmeldung; `null` verwirft ihn. Er überlebt einen Neustart (Q18).
+   */
+  function setDraft(text: string | null, note?: NoteDraftFields): void {
     const index = tabs.value.findIndex((tab) => tab.id === activeId.value)
-    draft.value = text === null || index < 0 ? null : { tab: index, text: text.slice(0, 2000) }
+    const keep = note ?? draft.value?.note
+    draft.value =
+      text === null || index < 0 ? null : { tab: index, text: text.slice(0, 2000), ...(keep && { note: keep }) }
     persist()
   }
 

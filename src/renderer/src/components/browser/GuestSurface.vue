@@ -15,6 +15,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
 import MarkingLayer from './MarkingLayer.vue'
+import NoteMarkers from './NoteMarkers.vue'
 
 const props = defineProps<{ tabId: string; hidden: boolean; viewport: Viewport }>()
 const store = useBrowserTabsStore()
@@ -97,6 +98,7 @@ watch(
         :style="{ width: `${frame.width}px`, height: `${frame.height}px` }"
       >
         <img v-if="image" class="frozen" :src="image" :alt="t.browser.frozen" />
+        <NoteMarkers v-if="image && seen" :page="seen" />
         <MarkingLayer />
       </div>
     </div>
