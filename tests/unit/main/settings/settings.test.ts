@@ -37,6 +37,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       ...stored,
       rightSidebarWidth: null,
       sessionTreeCollapsed: {},
+      workflowLibraryLayout: 'gallery',
       sessionsLayout: 'cards'
     })
     expect(log.info).not.toHaveBeenCalled()
