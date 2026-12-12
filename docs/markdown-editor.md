@@ -44,3 +44,9 @@ Lokale Überschriften stammen aus dem CodeMirror-Syntaxbaum des Entwurfs. Für A
 ## Geteilte Ansicht
 
 Im Modus „Geteilt“ steht der Editor zunächst links. Unter 600 Pixeln Feldbreite stehen beide Seiten untereinander. Die Schaltflächen über der Teilung tauschen die Seiten, ändern die Anordnung oder vergrößern eine Seite vorübergehend. Der Trenner reagiert auf Ziehen und auf die Pfeiltasten der jeweiligen Achse. Pos1 und Ende setzen den Anteil der ersten Seite auf 20 bzw. 80 Prozent. Eingabe und Doppelklick halbieren die Ansicht. Gemerkt wird der Anteil des Editors.
+
+## Bilder ablegen
+
+Im Markdown-Quelltext öffnet ein eingefügtes oder abgelegtes Bild den Dialog „Bild einfügen“. Der Name ohne Endung dient als Alternativtext. Die App erkennt PNG, JPEG, GIF und WebP anhand der Dateidaten. Die Größe ist wie bei der Bildvorschau auf 20 MiB begrenzt.
+
+Bei `docs/Mein Plan.md` lautet der vorgeschlagene Unterordner `assets/Mein Plan`. Der Dialog merkt sich abweichende Ordner für die offene Editorinstanz. Bereits belegte Dateinamen erhalten eine Nummer ab 2. Mehrere Bilder werden nacheinander bestätigt. Erst nach dem Speichern der Kopie setzt die App den relativen Link. Rückgängig oder Löschen des Links lässt die Datei auf der Festplatte.

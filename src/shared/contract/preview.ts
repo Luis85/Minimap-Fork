@@ -1,7 +1,9 @@
 /** Vertrag für den Bereich Vorschau. */
+import { FILE_REASONS } from '../file-problem'
 import { reviewSaved, reviewChange, reviewPath, reviewList } from '../review-notes'
 import * as v from 'valibot'
 import {
+  PREVIEW_IMAGE_BYTES,
   PREVIEW_TEXT_BYTES,
   type FilePreview,
   type FileSaveResult,
@@ -9,7 +11,7 @@ import {
   type PreviewUpdate
 } from '../explorer'
 import { event, message, request, schemaOf } from './define'
-import { bytes, entry, filledEntry, paneId } from './values'
+import { bytes, entry, filledEntry, filledPath, paneId } from './values'
 
 /**
  * Text zum Speichern. Mehr als `PREVIEW_TEXT_BYTES` Bytes schreibt die App
@@ -58,6 +60,21 @@ const fileSaveResult = schemaOf<FileSaveResult>()(
 )
 
 export const preview = {
+  saveDocumentImage: request('preview.save-document-image', {
+    in: v.object({
+      path: filledEntry,
+      folder: filledPath,
+      name: v.pipe(v.string(), v.nonEmpty(), v.maxLength(140)),
+      data: v.pipe(
+        bytes,
+        v.check((data) => data.byteLength > 0 && data.byteLength <= PREVIEW_IMAGE_BYTES)
+      )
+    }),
+    out: v.union([
+      v.object({ path: v.string() }),
+      v.object({ reason: v.picklist([...FILE_REASONS, 'type', 'invalid']) })
+    ])
+  }),
   documentImage: request('preview.document-image', {
     in: filledEntry,
     reads: true,

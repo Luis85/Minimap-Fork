@@ -183,6 +183,10 @@ export const useEditingStore = defineStore('editing', () => {
     })
   ])
 
+  function saveDocumentImage(request: Parameters<typeof api.preview.saveDocumentImage>[0]) {
+    return api.preview.saveDocumentImage(request)
+  }
+
   /** Speichert eine Datei aus dem Editor; Argumente und Antwort gehen unverändert durch. */
   function savePreview(request: Parameters<typeof api.preview.save>[0]): ReturnType<typeof api.preview.save> {
     return api.preview.save(request)
@@ -227,6 +231,7 @@ export const useEditingStore = defineStore('editing', () => {
     hasUnsaved,
     confirmLeave,
     prepareLeave,
+    saveDocumentImage,
     savePreview,
     saveReviewNote,
     saveCanvas,

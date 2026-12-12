@@ -1,6 +1,7 @@
 /** Anfragen des Bereichs Vorschau. */
 import { preview } from '../../../shared/contract/preview'
 import {
+  saveDocumentImage,
   readDocumentImage,
   type PreviewWatch,
   openEntry,
@@ -34,6 +35,7 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
   const { files, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
   return router.area(preview, {
+    saveDocumentImage: (request, sender) => saveDocumentImage(files, environmentPathOf(sender), request),
     documentImage: (path, sender) => readDocumentImage(files, environmentPathOf(sender), path),
     reviewNotes: (path, sender) => readReviewNotes(files, environmentPathOf(sender), path),
     saveReviewNote: (change, sender) => saveReviewNote(files, environmentPathOf(sender), change, 'user'),
