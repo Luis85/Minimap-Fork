@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InboxContinuation from './InboxContinuation.vue'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, nextTick } from 'vue'
 import { authoredMessageKinds, type ChatDraft } from '../../../../shared/agent-inbox/chat-writes'
 import { initialRecipients, activeRecipients } from '../../agent-inbox/composer'
@@ -63,6 +64,7 @@ function patch(change: Partial<ChatDraft>): void {
   store.set(props.thread.id, { ...draft.value, ...change, idempotencyKey: crypto.randomUUID() })
 }
 
+const continuation = computed({ get: () => draft.value.continuation, set: (value) => patch({ continuation: value }) })
 const body = computed({ get: () => draft.value.body, set: (value) => patch({ body: value }) })
 const kind = computed({ get: () => draft.value.kind, set: (value) => patch({ kind: value }) })
 const expects = computed({ get: () => draft.value.expectsResponse, set: (value) => patch({ expectsResponse: value }) })
@@ -230,6 +232,10 @@ function shortcutSend(event: KeyboardEvent): void {
       <select v-if="advanced || kind !== 'message'" v-model="kind" :aria-label="words.kind">
         <option v-for="kind in authoredMessageKinds" :key="kind" :value="kind">{{ t.inbox.kinds[kind] }}</option>
       </select>
+      <InboxContinuation
+        v-if="thread.schemaVersion === 2 && expects && (kind === 'assignment' || kind === 'handoff')"
+        v-model="continuation"
+      />
       <label v-if="advanced || !expects"><input v-model="expects" type="checkbox" />{{ words.expects }}</label>
       <InboxArtifact
         v-if="advanced"

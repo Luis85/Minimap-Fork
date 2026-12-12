@@ -92,6 +92,20 @@ async function apply() {
     <div class="body">
       <div>{{ from }} → {{ to }}</div>
       <p>{{ message.body }}</p>
+      <div v-if="job.summary">
+        <strong>{{ words.conditions[job.summary.condition] }}</strong>
+        <button
+          v-for="(id, index) in job.summary.results"
+          :key="id"
+          class="button quiet"
+          @click="emit('open', job.threadId, id)"
+        >
+          {{ words.result }} {{ index + 1 }}
+        </button>
+      </div>
+      <p v-else-if="message.continuation && message.continuation !== 'none' && job.state !== 'completed'">
+        {{ words.waiting }} · {{ words.conditions[message.continuation] }}
+      </p>
       <p v-if="job.decision">{{ words.outcome[job.decision.action.kind] }} · {{ job.decision.action.note }}</p>
       <button class="button quiet" data-origin @click="emit('open', job.threadId, job.messageId)">
         {{ words.origin }}
