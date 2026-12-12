@@ -42,8 +42,8 @@ function key(event: KeyboardEvent) {
     '+': () => zoom(1.25),
     '=': () => zoom(1.25),
     '-': () => zoom(0.8),
-    '0': () => set(1),
-    f: () => set()
+    '0': () => void set(1),
+    f: () => void set()
   }
   if (event.shiftKey && event.key.startsWith('Arrow')) {
     const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -64 : 64
