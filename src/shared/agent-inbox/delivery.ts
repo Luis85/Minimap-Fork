@@ -89,6 +89,8 @@ export const deliverySchema = v.object({
 })
 
 const limits = v.pick(deliverySettingsSchema, ['activations', 'delegations', 'chainMinutes', 'turnMinutes'])
+export const chainIncrements = { activations: 1, delegations: 1, chainMinutes: 10, turnMinutes: 5 }
+export const chainMaximum = { activations: 100, delegations: 100, chainMinutes: 1440, turnMinutes: 1440 }
 export const chainRuleSchema = v.object({
   correlationId: inboxIdSchema,
   paused: v.boolean(),

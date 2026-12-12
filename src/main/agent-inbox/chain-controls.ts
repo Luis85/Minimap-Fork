@@ -1,13 +1,11 @@
 import { createHash } from 'node:crypto'
 import type { ChainRule, DeliveryReason, DeliverySettings, ManageChain } from '../../shared/agent-inbox/delivery'
-import { isChainLimit } from '../../shared/agent-inbox/delivery'
+import { chainIncrements as increments, chainMaximum as maximum, isChainLimit } from '../../shared/agent-inbox/delivery'
 import type { InboxMessage } from '../../shared/agent-inbox/model'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 
 type Changes = Parameters<DeliveryJournal['append']>[0]
 type Extend = Extract<ManageChain, { action: 'extend' }>
-const increments = { activations: 1, delegations: 1, chainMinutes: 10, turnMinutes: 5 }
-const maximum = { activations: 100, delegations: 100, chainMinutes: 1440, turnMinutes: 1440 }
 export function effectiveLimits(journal: DeliveryJournal, id: string) {
   const { settings, chains } = journal
   const extra = chains.get(id)?.extra
@@ -60,7 +58,7 @@ const temporary: readonly DeliveryReason[] = [
 export function waiting(row: DeliveryRecord) {
   if (row.status === 'queued') return true
   if (row.status !== 'blocked' || !row.reason) return false
-  return temporary.includes(row.reason) || isChainLimit(row.reason)
+  return temporary.includes(row.reason) || (row.attempt === 0 && isChainLimit(row.reason))
 }
 export function held(journal: DeliveryJournal, row: DeliveryRecord) {
   const rule = journal.chains.get(row.correlationId)
@@ -97,7 +95,7 @@ function capacity(
 }
 
 /** Neue IDs und reine Schreibvarianten sind kein Fortschritt. Nur der Digest bleibt lokal. */
-export function taskKey(message: InboxMessage) {
+function taskKey(message: InboxMessage) {
   const normalized = message.body.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
   return createHash('sha256')
     .update(JSON.stringify([normalized, message.references, message.context]))

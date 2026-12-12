@@ -193,7 +193,9 @@ onBeforeUnmount(() => clearTimeout(delay))
       />
       <div v-else class="conversation empty narrow-hidden">{{ t.inbox.noSelection }}</div>
       <InboxThreadDetails v-if="detailRow" :row="detailRow" :profiles="store.recipients" @close="details">
-        <template #default="{ thread }"><InboxDeliveryLimits :thread="thread" /></template>
+        <template #default="{ thread }"
+          ><InboxDeliveryLimits :key="thread.id" :thread="thread" @open="openJob"
+        /></template>
       </InboxThreadDetails>
     </div>
 

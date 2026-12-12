@@ -49,6 +49,38 @@ type Parts = {
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
 }
 
+function desktopHandlers(parts: Parts, inboxCoordinator: ReturnType<typeof createInboxCoordinator> | undefined) {
+  if (!inboxCoordinator) return { inboxAccess: undefined, dispatch: undefined, managed: undefined }
+  const { files, terminals, watcher } = parts
+  const inboxAccess = createInboxAccess(parts.data, inboxCoordinator)
+  const claims = createInboxClaims(inboxCoordinator)
+  const dispatch = createInboxDispatch(inboxCoordinator, claims, inboxAccess, files)
+  const managed =
+    parts.host?.issueTurn &&
+    createManagedInbox({
+      coordinator: inboxCoordinator,
+      claims,
+      access: inboxAccess,
+      files,
+      data: parts.data,
+      issue: parts.host.issueTurn,
+      lease: terminals.withBackgroundLease
+    })
+  inboxCoordinator.onCommand(
+    createInboxMcp({
+      watcher,
+      coordinator: inboxCoordinator,
+      access: inboxAccess,
+      claims,
+      files,
+      data: parts.data,
+      managed,
+      desktop: true
+    }).handle
+  )
+  return { inboxAccess, dispatch, managed }
+}
+
 export function createAppInbox(
   parts: Parts,
   openJournal: OpenInboxJournal,
@@ -77,38 +109,7 @@ export function createAppInbox(
     branchOf,
     ...(inboxCoordinator ? { reconcile: inboxCoordinator.scan } : {})
   })
-  const inboxAccess = inboxCoordinator && createInboxAccess(parts.data, inboxCoordinator)
-  const claims = inboxCoordinator && createInboxClaims(inboxCoordinator)
-  const dispatch =
-    inboxCoordinator && inboxAccess && claims && createInboxDispatch(inboxCoordinator, claims, inboxAccess, files)
-  const managed =
-    inboxCoordinator &&
-    inboxAccess &&
-    claims &&
-    parts.host?.issueTurn &&
-    createManagedInbox({
-      coordinator: inboxCoordinator,
-      claims,
-      access: inboxAccess,
-      files,
-      data: parts.data,
-      issue: parts.host.issueTurn,
-      lease: terminals.withBackgroundLease
-    })
-  if (inboxCoordinator && inboxAccess && claims) {
-    inboxCoordinator.onCommand(
-      createInboxMcp({
-        watcher,
-        coordinator: inboxCoordinator,
-        access: inboxAccess,
-        claims,
-        files,
-        data: parts.data,
-        managed,
-        desktop: true
-      }).handle
-    )
-  }
+  const { inboxAccess, dispatch, managed } = desktopHandlers(parts, inboxCoordinator)
   const inboxDelivery = createInboxDelivery({
     ...(dispatch ? { dispatch } : {}),
     ...(managed ? { managed } : {}),
