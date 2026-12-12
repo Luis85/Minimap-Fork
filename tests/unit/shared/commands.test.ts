@@ -385,7 +385,13 @@ describe('Tasten aus dem Register (app-rahmen/49)', () => {
     uiCommands
   ]
   const hosts = ['darwin', 'win32', 'linux'] as const
-  const KEYS: Record<string, string> = { Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown' }
+  const KEYS: Record<string, string> = {
+    Left: 'ArrowLeft',
+    Right: 'ArrowRight',
+    Up: 'ArrowUp',
+    Down: 'ArrowDown',
+    Esc: 'Escape'
+  }
   const KEYS_PLUS: Record<string, string> = { ...KEYS, Plus: '+' }
   function pressOf(accelerator: string): KeyPress {
     const parts = accelerator.split('+')

@@ -7,7 +7,8 @@ import type { BrowserReason, GuestState, TabSource, Viewport } from '../../../sh
 /** Ein Tab, wie die Oberfläche ihn hält. */
 export interface BrowserTab {
   id: string
-  source: TabSource
+  /** Fehlt bei einem neuen, leeren Tab, bis das Adressfeld eine Quelle lädt (Konzept §4). */
+  source?: TabSource | undefined
   prototypeId?: string
   viewport: Viewport
   /** Der Stand des Gastes, sobald der Hauptprozess ihn meldet. */
@@ -44,15 +45,16 @@ export function neighbourAfterClose(ids: readonly string[], closed: string): str
 }
 
 /** Was die Fläche eines Tabs zeigt: die Seite oder eine Fehlerfläche. */
-export type TabSurface = 'guest' | 'crashed' | 'blocked' | 'unreachable' | 'unavailable' | 'failed'
+export type TabSurface = 'blank' | 'guest' | 'crashed' | 'blocked' | 'unreachable' | 'unavailable' | 'failed'
 
 export function surfaceOf(tab: Pick<BrowserTab, 'guest' | 'problem' | 'source'>): TabSurface {
+  if (tab.problem === 'invalid-address') return 'blocked'
+  if (!tab.source) return 'blank'
   // Beendet bleibt beendet, auch wenn ein späterer Aufruf in eine Zeitgrenze läuft.
   if (tab.guest?.crashed || tab.problem === 'crashed') return 'crashed'
   switch (tab.problem) {
     case undefined:
       return 'guest'
-    case 'invalid-address':
     case 'blocked-origin':
       return 'blocked'
     case 'capability-unavailable':
@@ -66,20 +68,22 @@ export function surfaceOf(tab: Pick<BrowserTab, 'guest' | 'problem' | 'source'>)
 }
 
 /** Ob zwei Quellen dasselbe zeigen. */
-export const sameSource = (a: TabSource, b: TabSource): boolean =>
-  a.kind === 'file' ? b.kind === 'file' && a.path === b.path : b.kind === 'url' && a.origin === b.origin && a.route === b.route
+export const sameSource = (a: TabSource | undefined, b: TabSource): boolean =>
+  a === undefined
+    ? false
+    : a.kind === 'file'
+      ? b.kind === 'file' && a.path === b.path
+      : b.kind === 'url' && a.origin === b.origin && a.route === b.route
 
 /**
  * Die Route nach einem neuen Dokument: Bleibt die Seite auf derselben Herkunft,
  * gilt die neue Route (für die Wiederherstellung, Q18); sonst bleibt die Quelle.
  */
-export function followedSource(source: TabSource, url: string): TabSource {
-  if (source.kind !== 'url') return source
+export function followedSource(source: TabSource | undefined, url: string): TabSource | undefined {
+  if (source?.kind !== 'url') return source
   try {
     const next = new URL(url)
-    return next.origin === source.origin
-      ? { ...source, route: `${next.pathname}${next.search}${next.hash}` }
-      : source
+    return next.origin === source.origin ? { ...source, route: `${next.pathname}${next.search}${next.hash}` } : source
   } catch {
     return source
   }
