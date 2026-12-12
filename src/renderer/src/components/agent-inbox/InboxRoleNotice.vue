@@ -4,6 +4,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useInboxRoles } from '../../stores/inbox-roles'
 import { useInboxStore } from '../../stores/inbox'
 
+defineProps<{ inSettings?: boolean }>()
 defineEmits<{ review: [] }>()
 const inbox = useInboxStore()
 const roles = useInboxRoles()
@@ -20,7 +21,7 @@ watch(
 )
 </script>
 <template>
-  <div v-if="inbox.profiles.length && waiting.length" class="role-notice">
+  <div v-if="!inSettings && inbox.profiles.length && waiting.length" class="role-notice">
     <span>{{ text.waitingRoles(waiting.length) }}</span>
     <button class="button" type="button" data-review-roles @click="$emit('review')">{{ text.reviewRoles }}</button>
   </div>

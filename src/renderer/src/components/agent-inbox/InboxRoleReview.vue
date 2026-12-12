@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { RoleDifference } from '../../../../shared/agent-inbox/role-review'
+import type { RoleDifference, RoleBaseline } from '../../../../shared/agent-inbox/role-review'
 import { storeToRefs } from 'pinia'
 import { useInboxRoles } from '../../stores/inbox-roles'
 import { useMessages } from '../../composables/use-i18n'
@@ -15,6 +15,22 @@ async function load(item?: RoleDifference) {
   await roles.load(item)
   selected.value = []
 }
+function fields({ profile, template }: RoleBaseline) {
+  const t = text.value
+  return [
+    [t.provider, profile.provider === 'mailbox' ? t.mailbox : t.claude],
+    [t.activation, messages.value.inbox.involvement[profile.activation]],
+    [t.capability, t.capabilities[profile.capabilityProfile]],
+    [t.targets, profile.allowedTargets.join(', ') || t.noTemplate],
+    [t.model, profile.model + ' · ' + profile.effort],
+    [t.template, profile.template || t.noTemplate],
+    [t.prompt, [profile.body, template].filter(Boolean).join('\n')]
+  ]
+}
+function columns(item: RoleDifference) {
+  const previous = item.before ? [{ heading: text.value.before, fields: fields(item.before) }] : []
+  return [...previous, { heading: text.value.after, fields: fields(item.after) }]
+}
 onMounted(() => load())
 </script>
 <template>
@@ -27,27 +43,15 @@ onMounted(() => load())
     <p v-else-if="!busy && !pending.length">{{ text.reviewed }}</p>
     <details v-for="item in pending" :key="item.token" :data-role-id="item.after.profile.id">
       <summary>{{ item.after.profile.name }} · {{ item.after.profile.id }}</summary>
-      <template v-for="column in ['before', 'after'] as const" :key="column">
-        <article v-if="item[column]">
-          <strong>{{ text[column] }}</strong>
-          <dl>
-            <dt>{{ text.provider }}</dt>
-            <dd>{{ item[column].profile.provider === 'mailbox' ? text.mailbox : text.claude }}</dd>
-            <dt>{{ text.activation }}</dt>
-            <dd>{{ messages.inbox.involvement[item[column].profile.activation] }}</dd>
-            <dt>{{ text.capability }}</dt>
-            <dd>{{ text.capabilities[item[column].profile.capabilityProfile] }}</dd>
-            <dt>{{ text.targets }}</dt>
-            <dd>{{ item[column].profile.allowedTargets.join(', ') || text.noTemplate }}</dd>
-            <dt>{{ text.model }}</dt>
-            <dd>{{ item[column].profile.model }} · {{ item[column].profile.effort }}</dd>
-            <dt>{{ text.template }}</dt>
-            <dd>{{ item[column].profile.template || text.noTemplate }}</dd>
-            <dt>{{ text.prompt }}</dt>
-            <dd>{{ item[column].profile.body }} {{ item[column].template }}</dd>
-          </dl>
-        </article>
-      </template>
+      <article v-for="column in columns(item)" :key="column.heading">
+        <strong>{{ column.heading }}</strong>
+        <dl>
+          <template v-for="[label, value] in column.fields" :key="label">
+            <dt>{{ label }}</dt>
+            <dd>{{ value }}</dd>
+          </template>
+        </dl>
+      </article>
       <label
         ><input type="checkbox" v-model="selected" :value="item.token" :disabled="busy" />{{ text.includeOpen }}</label
       >

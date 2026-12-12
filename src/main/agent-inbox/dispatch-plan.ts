@@ -154,6 +154,17 @@ type Projection = {
   trust: InboxAccessSnapshot['trust']
 }
 
+function executionHistory(old?: DeliveryRecord) {
+  return { attempt: old?.attempt ?? 0, task: old?.task, starts: old?.starts, firstStartedAt: old?.firstStartedAt }
+}
+function sameProjection(candidate: Candidate, current: DeliveryRecord | undefined, state: State) {
+  return (
+    current?.managed?.revision === candidate.claim.revision &&
+    current.status === state.status &&
+    current.reason === state.reason
+  )
+}
+
 export function project(candidate: Candidate, context: Projection, old?: DeliveryRecord): DeliveryRecord | undefined {
   const { message, profile, claim, publication, thread } = candidate
   const { checkout, inboxId, profileHash, now, uuid, trust } = context
@@ -161,12 +172,7 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
   const current =
     old?.managed?.profileHash === profileHash && old.managed.checkout === context.verifiedCheckout ? old : undefined
   const state = projectState(candidate, trust, current)
-  if (
-    current?.managed?.revision === claim.revision &&
-    current.status === state.status &&
-    current.reason === state.reason
-  )
-    return
+  if (sameProjection(candidate, current, state)) return
   const before = thread.messages.slice(0, thread.messages.indexOf(message)).slice(-49)
   return {
     id: claim.deliveryId,
@@ -190,11 +196,8 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
     history: before.map(({ id, fingerprint }) => ({ id, fingerprint })),
     sessionId: current?.sessionId,
     runId: claim.claimId,
-    attempt: old?.attempt ?? 0,
-    task: old?.task,
+    ...executionHistory(old),
     sender: message.from,
-    starts: old?.starts,
-    firstStartedAt: old?.firstStartedAt,
     updatedAt: now,
     ...state
   }
