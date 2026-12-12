@@ -50,5 +50,6 @@ export const reviewSaved = v.union([saved, refused])
 export const reviewList = v.union([v.object({ notes: v.array(saved), invalid: v.number() }), refused])
 export type ReviewChange = v.InferOutput<typeof reviewChange>
 export type ReviewNote = v.InferOutput<typeof reviewNote>
+export type SavedReview = v.InferOutput<typeof saved>
 export type ReviewSaved = v.InferOutput<typeof reviewSaved>
 export type ReviewList = v.InferOutput<typeof reviewList>

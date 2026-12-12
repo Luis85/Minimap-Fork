@@ -1,3 +1,4 @@
+import { reviewPrompt } from './review-prompt'
 import { reviewNotes } from './review-notes'
 import { tasks } from './tasks'
 import { selectionActions } from './selection-actions'
@@ -12,6 +13,7 @@ import { imageInsert } from './imageInsert'
 
 export const documents = {
   reviewNotes,
+  reviewPrompt,
   tasks,
   selectionActions,
   documentLinks,
