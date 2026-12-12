@@ -1,3 +1,5 @@
+import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
+import { toLf } from '../../src/shared/text-shape'
 import { sampleHandoff } from './sample-handoff'
 /**
  * Feste Beispieldaten für `npm run dev:web` (technik/85): ein Transport ohne
@@ -29,7 +31,7 @@ import type { SetupStatus } from '../../src/shared/setup/model'
 import { defaultConfig } from '../../src/shared/workflow/config'
 import type { Feature, Ticket, WorkflowConfigState, WorkflowSnapshot } from '../../src/shared/workflow/model'
 import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from '../../src/shared/workflow/prompt'
-import { createFakeTransport, type FakeTransport } from '../support/fake-transport'
+import { createFakeTransport } from '../support/fake-transport'
 import { entryPath } from '../../src/shared/brands'
 import { sid } from '../fakes/session-id'
 
@@ -274,7 +276,7 @@ function sampleMarkdown(mib: number): string {
   return title + paragraph.repeat(mib * 2048).slice(title.length)
 }
 
-export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de'): FakeTransport {
+export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de') {
   const fake = createFakeTransport({ host: { id: 'linux' }, language })
   const { answer, emit } = fake
   const {
@@ -352,7 +354,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   )
   answer(preview.show, (input) => {
     const { slot, path } = input
-    const simulated = simulation?.(slot, path)
+    const simulated = simulation?.previewFor(slot, path)
     if (path === undefined) return
     if (simulated) return later(() => emit(preview.update, { slot, path, preview: simulated }))
     if (path === 'docs/chart.svg') {
@@ -377,5 +379,10 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
     later(() => emit(preview.update, { slot, path, preview: update }))
   })
   answer(workflow.show, () => later(() => emit(workflow.snapshot, { ...snapshot, revision: ++revision })))
-  return fake
+  if (simulation)
+    answer(preview.reviewCurrent, async ({ path, version }) => {
+      const source = texts[path]
+      return source !== undefined && (await reviewVersion(toLf(source))) === version
+    })
+  return { ...fake, nativeReviewSent: simulation?.nativeReviewSent }
 }

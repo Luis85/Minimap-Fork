@@ -13,7 +13,7 @@ const language = query.get('language') === 'en' ? 'en' : 'de'
 const fake = createSampleTransport(view, language)
 if (requestedView === 'mixed') {
   const { mixedSessions } = await import('./native-overview')
-  mixedSessions(fake)
+  mixedSessions(fake, fake.nativeReviewSent)
 }
 window.minimap = { ...createApi(fake.transport), pathOfFile: () => '' }
 

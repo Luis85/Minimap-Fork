@@ -6,7 +6,7 @@ import { settingDefaults } from '../../src/shared/settings'
 import type { FakeTransport } from '../support/fake-transport'
 
 /** Eine App-Daten-Ablage im Testfenster überlebt den Neuaufbau der Seite. */
-export function mixedSessions(fake: FakeTransport) {
+export function mixedSessions(fake: FakeTransport, sent?: () => void) {
   const { native, app, newSession, settings } = contract
   const { answer, emit } = fake
   const cwd = '/beispiel/nordlicht'
@@ -56,7 +56,34 @@ export function mixedSessions(fake: FakeTransport) {
   }))
   answer(native.overview, overview)
   answer(native.folders, () => ({ value: [{ key: 'root', path: cwd, busy: false }] }))
-  answer(native.open, () => ({ value }))
+  answer(native.open, () => {
+    if (sent) {
+      sessionStorage.setItem('agent', 'Simulierte Überarbeitung')
+      emit(native.overviewChanged, overview())
+    }
+    return { value }
+  })
+  if (sent) {
+    answer(native.list, () => ({ value: sessionStorage.getItem('agent') ? [value.snapshot] : [] }))
+    answer(native.start, ({ prompt, commandId, sessionId, expectedSequence }) => {
+      if (sessionId !== id || expectedSequence !== value.snapshot.sequence) return { reason: 'wrong-run' as const }
+      const event = () => ({ sessionId, runId: commandId, sequence: ++value.snapshot.sequence })
+      const config = { model: 'demo', cwd, effort: null, profile: 'read-only' }
+      value.history.push(
+        v.parse(conversation.entries.history.item, {
+          commandId,
+          prompt,
+          events: [
+            { ...event(), kind: 'started', config },
+            { ...event(), kind: 'text-delta', text: 'Simulierte Änderung am Pegelbuch' },
+            { ...event(), kind: 'completed' }
+          ]
+        })
+      )
+      sent()
+      return { value }
+    })
+  }
   answer(native.rename, ({ name }) => {
     sessionStorage.setItem('agent', name)
     emit(native.overviewChanged, overview())

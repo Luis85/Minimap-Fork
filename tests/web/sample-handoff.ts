@@ -78,7 +78,7 @@ export function sampleHandoff(
   }
   fake.answer(preview.markdownHistory, history)
   fake.answer(preview.markdownCurrent, ({ path, expectedHash }) => updated.has(path) && expectedHash === hash)
-  return (slot: PaneId, path: string | undefined) => {
+  function previewFor(slot: PaneId, path: string | undefined) {
     if (!path) {
       slots.delete(slot)
       return
@@ -86,5 +86,11 @@ export function sampleHandoff(
     slots.set(slot, path)
     const text = updated.get(path)
     return text === undefined ? undefined : { kind: 'text' as const, text, hash, truncated: false }
+  }
+  return {
+    previewFor,
+    nativeReviewSent() {
+      pending = true
+    }
   }
 }
