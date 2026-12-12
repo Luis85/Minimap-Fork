@@ -12,7 +12,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import { sessionByAnyId, type Session } from '../../shared/session'
 import type { HandoffRecord } from '../../shared/studio/handoff'
 import { awaitsOutcome, handoffRoots, notesToReview, outcomeAfter } from '../../shared/studio/handoff-review'
-import type { AgentResult, HandoffBodyWords, HandoffView } from '../../shared/studio/handoff-result'
+import type { AgentReport, HandoffBodyWords, HandoffView } from '../../shared/studio/handoff-result'
 import { follow, poll } from '../../shared/util/follow'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -150,7 +150,7 @@ class HandoffsOfEnvironment implements Disposable {
   }
 
   /** Rückmeldungen auf „Zur Prüfung“, jede einmal; was gesetzt ist, merkt sich das Journal. */
-  private async review(record: HandoffRecord, result: AgentResult | undefined): Promise<void> {
+  private async review(record: HandoffRecord, result: AgentReport | undefined): Promise<void> {
     const done: string[] = []
     for (const note of notesToReview(record, result))
       if (await markInReview(this.parts.files, this.environment, note)) done.push(note)

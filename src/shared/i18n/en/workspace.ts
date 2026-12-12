@@ -10,8 +10,7 @@ export const workspace = {
   presets: 'Layout presets',
   count: (count: number) => (count === 1 ? '1 pane' : `${count} panes`),
   occupied: (used: number, total: number) => `${used} of ${total} occupied`,
-  fixed: 'Fixed',
-  fixedName: (name: string) => `${name} · Fixed`,
+  grows: (used: number, more: number) => `${used} occupied · ${more === 1 ? '1 more pane' : `${more} more panes`}`,
   noResults: 'No matches',
   results: (count: number) => (count === 1 ? '1 result' : `${count} results`),
   actions: (name: string) => `Actions for ${name}`,
@@ -51,8 +50,6 @@ export const workspace = {
   empty: 'Open empty',
   keep: 'Apply with current contents',
   take: 'Keep contents',
-  tooSmall: (used: number, total: number) => `${used} occupied · only ${total} slots`,
-  pickOther: 'Choose another preset …',
   replaceDraftTitle: 'Replace unsaved view?',
   openDraft: 'Open draft',
   replaceDraft: 'Replace draft',
@@ -67,7 +64,6 @@ export const workspace = {
     conflict: 'This entry changed in another window.',
     corrupt: 'The layouts could not be read.',
     busy: 'Another layout change is in progress.',
-    io: 'The layouts could not be loaded or saved.',
-    capacity: 'This preset has too few slots.'
+    io: 'The layouts could not be loaded or saved.'
   }
 }

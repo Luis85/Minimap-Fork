@@ -2,15 +2,21 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import { createBrowserStudio, createSourceResolver } from '../browser'
 import type { AppData } from '../ports/app-data'
+import type { AppFiles } from '../host'
 import type { BrowserHost } from '../ports/browser-host'
+import type { CaptureStore } from '../ports/capture-store'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Page } from '../ports/page'
 import { createStudioAssignments, createStudioSources } from '../studio'
 
 type StudioDependencies = Parameters<typeof createBrowserStudio>[0]
 
-interface BrowserStudioParts extends Pick<StudioDependencies, 'scopeOf' | 'log' | 'watcher' | 'captureStore'> {
-  parts: { browserHost(log: StudioDependencies['log']): BrowserHost }
+interface BrowserStudioParts extends Pick<StudioDependencies, 'scopeOf' | 'log' | 'watcher'> {
+  parts: {
+    browserHost(log: StudioDependencies['log']): BrowserHost
+    captureStore(file: AppFiles['file']): CaptureStore
+  }
+  appFiles: Pick<AppFiles, 'file'>
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
   appData: AppData
 }
@@ -29,7 +35,7 @@ interface Later {
  * Das Studio der Browser-Tabs mit seinen Quellen (design-studio/11): registrierte Dev-Herkünfte und
  * die Wurzel einer Datei (S12) aus der Ablage des Studios, die Umgebung aus dem Fenster.
  */
-export function browserTabsOf({ parts, files, ...studio }: BrowserStudioParts, later: () => Later) {
+export function browserTabsOf({ parts, appFiles, files, ...studio }: BrowserStudioParts, later: () => Later) {
   const sources = createStudioSources({
     files,
     assignments: createStudioAssignments(studio.appData),
@@ -40,5 +46,6 @@ export function browserTabsOf({ parts, files, ...studio }: BrowserStudioParts, l
     registeredOrigin: sources.registeredOrigin,
     fileRoot: sources.fileRoot
   })
-  return createBrowserStudio({ ...studio, host: parts.browserHost(studio.log), resolve })
+  const captureStore = parts.captureStore(appFiles.file)
+  return createBrowserStudio({ ...studio, captureStore, host: parts.browserHost(studio.log), resolve })
 }

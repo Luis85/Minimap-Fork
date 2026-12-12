@@ -12,7 +12,7 @@ import { gitFolder } from '../../shared/git/worktrees'
 import type { HandoffBodyWords } from '../../shared/studio/handoff-result'
 import { withAgentNote } from '../../shared/studio/handoff-result-write'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
-import type { ReportResult } from '../../shared/studio/studio-tool'
+import type { ReportResultInput } from '../../shared/studio/studio-tool'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { HandoffJournal } from './handoff-journal'
@@ -34,7 +34,7 @@ const ATTEMPTS = 3
 export async function reportResult(
   parts: ReportParts,
   grant: { environment: AbsolutePath; root: AbsolutePath; session: SessionId },
-  input: ReportResult
+  input: ReportResultInput
 ): Promise<Answer> {
   const record = parts.journal.of(grant.environment).find(({ id }) => id === input.task)
   if (!record) return { reason: 'invalid' }

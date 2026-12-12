@@ -6,6 +6,7 @@
 import * as v from 'valibot'
 import { browserReasonSchema, type BrowserReason, type ViewportSize } from './browser'
 import { pageRectSchema, type PageRect } from './browser-marking'
+import type { Refused } from './file-problem'
 
 /** Höchstens so groß ist eine Aufnahme (Konzept, Persistenz). */
 export const MAX_CAPTURE_BYTES = 2 * 1024 * 1024
@@ -60,4 +61,4 @@ export const captureResultSchema = v.union([
   v.object({ reason: v.union([browserReasonSchema, v.picklist(CAPTURE_REASONS)]) })
 ])
 
-export type CaptureResult = CaptureInfo | { reason: BrowserReason | CaptureReason }
+export type CaptureResult = CaptureInfo | Refused<BrowserReason | CaptureReason>

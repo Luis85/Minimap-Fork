@@ -21,7 +21,6 @@ interface PickerFor {
   pane: PaneId
   mode: 'beside' | 'into'
   owner: number
-  kind?: 'session' | 'shell'
 }
 
 /**
@@ -53,7 +52,7 @@ export const useDragStore = defineStore('drag', () => {
   let dragTimer: ReturnType<typeof setTimeout> | undefined
   /** Randzonen gibt es an jedem Feld, sobald eine Anordnung offen ist, auch wenn schon geteilt ist. */
   const workspaceDrag = computed(() => !!dragging.value && dragging.value !== 'sidebar' && !!view.layout)
-  const zonesShown = computed(() => workspaceDrag.value && !view.arrangement?.fixed)
+  const zonesShown = workspaceDrag
   const centerShown = computed(() => workspaceDrag.value && dragging.value !== 'pane')
 
   /** Eine Datei aus dem Baum wird gezogen. Die Randzonen zeigen sich erst danach. */
@@ -129,10 +128,10 @@ export const useDragStore = defineStore('drag', () => {
    * neben ihm, oder für ein leeres Feld mit `into`. Es gibt immer Platz zum
    * Teilen, darum geht es immer, solange eine Anordnung offen ist.
    */
-  function openPicker(pane?: PaneId, mode: PickerFor['mode'] = 'beside', kind?: PickerFor['kind']): void {
+  function openPicker(pane?: PaneId, mode: PickerFor['mode'] = 'beside'): void {
     const target = pane ?? view.activePane
     if (target === undefined || dialogs.open) return
-    pickerFor.value = { pane: target, mode, owner: view.restorations, ...(kind && { kind }) }
+    pickerFor.value = { pane: target, mode, owner: view.restorations }
     picker.value = 'open'
   }
 
@@ -262,10 +261,6 @@ export const useDragStore = defineStore('drag', () => {
   function placeShellAt(target: DropTarget, shellId: string): void {
     if (!view.layout || !shells.byId(shellId)) return
     if (target.pane !== 'root' && !view.panes.some(({ id }) => id === target.pane)) return
-    if (view.arrangement?.fixed) {
-      void view.placeFixed({ content: { kind: 'shell', shell: shellId }, label: shells.titleOf(shellId), target })
-      return
-    }
     if (!shellAvailable(shellId)) return
     view.splitAt(target, { kind: 'shell', shell: shellId })
   }

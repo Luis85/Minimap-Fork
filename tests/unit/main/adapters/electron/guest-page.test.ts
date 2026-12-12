@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { AxNode } from '../../../../../src/main/adapters/electron/guest-cdp'
-import {
-  pageFactsOf,
-  scanPage,
-  wantedElements,
-  type DomNode
-} from '../../../../../src/main/adapters/electron/guest-page'
+import type { AxNode } from '@src/main/adapters/electron/guest-cdp'
+import { pageFactsOf, scanPage, wantedElements, type DomNode } from '@src/main/adapters/electron/guest-page'
 
 let next = 1
 const el = (localName: string, attributes: string[] = [], children: DomNode[] = [], extra: Partial<DomNode> = {}) =>

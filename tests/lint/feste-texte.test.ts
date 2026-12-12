@@ -19,6 +19,14 @@ const root = process.cwd()
 
 /** Muster der Datei (nur ihr Name, damit ein Umzug nichts bricht) und ein Stück der Zeile, das die Ausnahme trifft. */
 const allowed: { file: string; text: string; why: string }[] = [
+  {
+    file: '**/StudioDevUrlDialog.vue',
+    text: 'http://localhost:5173/',
+    why: 'Beispieladresse im Feld, kein Satz (design-studio/08)'
+  },
+  { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-notes.ts', text: 'Löschen', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/stores/studio.ts', text: 'Prototyp öffnen', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/terminal.ts', text: 'Keine kurze ID', why: 'Log, erste Zeile des Satzes' },
   {
     file: '**/unix.ts',

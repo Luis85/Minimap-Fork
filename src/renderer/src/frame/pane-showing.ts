@@ -2,7 +2,7 @@
  * Welches Feld einen Inhalt schon zeigt (aus `layout.ts` gelöst, dort wären es
  * zu viele Zeilen), mit den Feldarten der Worktrees (worktree-management/16, 23).
  */
-import { findPane, paneOfFile, paneOfSession, paneOfShell, type Content, type Layout, type Pane } from './layout'
+import { findPane, panes, paneOfFile, paneOfSession, paneOfShell, type Content, type Layout, type Pane } from './layout'
 
 /** Das Feld mit der Kopie des Tickets `path` aus dem Worktree `worktree`. */
 function paneOfTicketCopy(layout: Layout, path: string, worktree: string): Pane | undefined {
@@ -31,4 +31,14 @@ export function paneShowing(layout: Layout, content: Content): Pane | undefined 
   if (content.kind === 'ticketCopy') return paneOfTicketCopy(layout, content.path, content.worktree)
   if (content.kind === 'worktreeFile') return paneOfWorktreeFile(layout, content.path, content.worktree)
   return paneOfSession(layout, content.id)
+}
+
+/** Ein freier Platz (leer, nicht gesperrt) in Lesereihenfolge, vom Ausgangsfeld bis zum Ende und dann ab dem Anfang. */
+export function freeSlot(layout: Layout, anchor = layout.active): Pane | undefined {
+  const slots = panes(layout)
+  const at = Math.max(
+    slots.findIndex(({ id }) => id === anchor),
+    0
+  )
+  return [...slots.slice(at), ...slots.slice(0, at)].find(({ content, locked }) => !content && !locked)
 }

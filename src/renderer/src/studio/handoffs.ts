@@ -69,7 +69,7 @@ function stripState({ id, state }: HandoffRecord, session: SessionNow): HandoffS
 }
 
 /** Die Agentennotiz an einer Rückmeldung (N3, N4): aus welchem Auftrag, was der Agent schrieb, ob die App es prüfte. */
-export interface NoteResult {
+export interface NoteOutcome {
   handoff: string
   /** `undefined`: „Keine Agentennotiz“. */
   agent: AgentNote | undefined
@@ -86,8 +86,8 @@ export interface NoteResult {
 export function noteResults(
   handoffs: readonly HandoffRecord[],
   files: readonly HandoffView[]
-): ReadonlyMap<string, NoteResult> {
-  const results = new Map<string, NoteResult>()
+): ReadonlyMap<string, NoteOutcome> {
+  const results = new Map<string, NoteOutcome>()
   for (const { id, reviewed = [], checks = [] } of handoffs) {
     const result = files.find((file) => file.id === id)?.result
     for (const note of reviewed)
