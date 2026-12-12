@@ -97,7 +97,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
     /** Die kurze ID, mit der die letzte PTY anhängt. */
     attachedWith: (): string | undefined => ptys.spawned.at(-1)?.request.args[1],
     /** Ein Start im Fenster; er läuft, bis `finish` ihm Session und kurze ID gibt. */
-    start(owner: Page, environment = ENVIRONMENT, model?: 'sonnet') {
+    start(owner: Page, environment = ENVIRONMENT, model?: 'sonnet', worktree?: string) {
       const launched = deferred<Backgrounded>()
       const result = startNewSession(
         {
@@ -108,7 +108,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
           sessionIdOf: async (attachId) => started.get(attachId),
           terminals,
           worktrees: {
-            rootsOf: () => [],
+            rootsOf: () => (worktree ? [worktree] : []),
             locationFolderOf: () => undefined,
             create: async () => ({ reason: 'unavailable' }),
             prepare: async () => ({ ok: true }),
@@ -117,7 +117,10 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
         },
         environment,
         { folder: '', ...(model && { model }) },
-        owner
+        owner,
+        undefined,
+        undefined,
+        worktree ? { kind: 'existing', path: worktree } : undefined
       )
       return {
         result,
