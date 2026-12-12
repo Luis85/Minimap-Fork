@@ -1,0 +1,18 @@
+# 38: Diagnose und sichere Wiederherstellung
+
+**What to build:** V2.0 · Fehler, nicht verfügbare Anbieter, verwaiste Zustellung und beschädigtes Journal unterscheiden.
+
+**Type:** task
+
+**Blocked by:** 31, 35
+
+**Status:** needs-triage
+
+[Plan](../specs/agent-inbox-v2.md), Q67,68,108,170,197 · [V2-38](../specs/inbox-v2-lieferplan.md) · [Vertrag](../specs/inbox-v2-vertrag.md)
+
+## Abnahmekriterien
+
+- [ ] Fehler, nicht verfügbare Anbieter, verwaiste Zustellung und beschädigtes Journal unterscheiden.
+- [ ] Abgleich, Indexaufbau und bereinigter Export lösen keine Ausführung aus.
+
+## Comments

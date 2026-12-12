@@ -1,0 +1,49 @@
+# Agent Inbox V2 ausprobieren
+
+[Clickdummy öffnen](clickdummy.html) · [Entscheidungen](../../specs/agent-inbox-v2.md) · [Lieferplan](../../specs/inbox-v2-lieferplan.md) · [Protokoll](../../specs/inbox-v2-vertrag.md)
+
+Die HTML-Datei lokal im Desktop-Browser öffnen. Keine Installation oder Verbindung erforderlich. Die Oberfläche übernimmt Rahmen, Tokens, Komponenten und Beispieldaten aus dem abgenommenen V1-Entwurf. Profile, Uhrzeiten, Protokolle und Nachrichten sind simuliert. V2.0 und V2.1 teilen eine Vorschau. Einstellungen enthalten auch spätere Optionen. Änderungen im Modell gelten bis zum Neuladen oder Szenariowechsel. „Prototyp“ oben rechts öffnet die Steuerung außerhalb der Inbox.
+
+## Empfohlener Durchlauf
+
+1. [Externe Übergabe](clickdummy.html#sim&panel) öffnen. Build ist ein unabhängiger Codex-Client. Im Panel unten den MCP-Aufruf, die Markdown-Datei und die Ereignisse prüfen. Panel schließen. Die Antwort des Prüfers erscheint als vollständige Publikation.
+2. Die Entscheidung beantworten. Der Prüfer veröffentlicht das Ergebnis für Build. Im Panel mit „Postfach lesen“ die an Build gerichteten Nachrichten abrufen. Neues Szenario setzt die Simulation zurück.
+3. [Postfach](clickdummy.html#mailbox&panel) öffnen. Mit „Ausführen“ den Auftrag übernehmen, dann „Ergebnis bestätigen“ wählen und ausführen. Die Zustellung derselben Nachricht wechselt ihren Zustand.
+4. [Entscheidung](clickdummy.html#chat=review) vertagen. Unter „⋯ → Vertagt“ wieder öffnen oder im Panel „Vertagtes fällig“ auslösen. „Meinung einholen“ lässt die Entscheidung beim Menschen. „Weitergeben“ überträgt sie.
+5. [Leeres Projekt](clickdummy.html#empty) öffnen, Agent anlegen, Profil speichern und im Verzeichnis eine Unterhaltung beginnen. In der Eingabe „⋯“ öffnen und „Antwort erwartet“ ausschalten. Senden und die Zustellung prüfen.
+6. [Offline](clickdummy.html#offline&sim&panel) öffnen, die vorgemerkte Veröffentlichung prüfen und „Abgleichen“ wählen. Für lokale Publikation im Panel Markdown auswählen. Unter Einstellungen → Kommunikation die Vertrauensstufe wechseln.
+7. Breite ändern, Unterhaltung und Details öffnen, über Zurück zur Liste. Titel, Text, Ticket oder `from:reviewer` suchen. Im Filtermenü kompakte Dichte und Listenbreite testen.
+
+## Direkteinstiege
+
+- [Alltag · 12 Unterhaltungen](clickdummy.html)
+- [Leer](clickdummy.html#empty)
+- [Ersteinrichtung](clickdummy.html#setup)
+- [Last · 100 Unterhaltungen](clickdummy.html#stress)
+- [Gemischte Anbieter](clickdummy.html#tab=agents)
+- [Aufträge](clickdummy.html#tab=jobs)
+- [Entscheidung](clickdummy.html#chat=review)
+- [Aktivitätskette](clickdummy.html#chat=kette&details)
+- [Fehler](clickdummy.html#errors&filter=failed)
+- [Offline](clickdummy.html#offline&sim&panel)
+- [Worktrees](clickdummy.html#worktree&chat=review&details)
+- [Freigabe](clickdummy.html#permissions&tab=settings&section=rights)
+- [Diagnose](clickdummy.html#errors&tab=settings&section=diagnosis)
+- [Migration](clickdummy.html#migration&tab=settings&section=files)
+- [Vertagt](clickdummy.html#snooze)
+- [MCP-Übergabe](clickdummy.html#sim&panel)
+- [Archiv](clickdummy.html#filter=archive)
+- [MCP-Einrichtung](clickdummy.html#tab=settings&section=mcp)
+- [Hell](clickdummy.html#filter=all&light)
+- [Postfach übernehmen](clickdummy.html#mailbox&panel)
+- [Registrierung](clickdummy.html#registration&tab=settings&section=mcp)
+- [Unklarer Ausgang](clickdummy.html#chat=uebergabe)
+- [20 Agenten](clickdummy.html#tab=agents&stress)
+- [Kompakt](clickdummy.html#filter=all&compact)
+- [Mehrere Empfänger](clickdummy.html#chat=runde&round)
+
+## Umfang der Simulation
+
+Die vier Ansichten, Eingaben, Übernahme, Bestätigung, Offline-Abgleich, Freigabe und Diagnose zeigen ausgewählte Pfade des Zielbilds. Der Simulator erzeugt Beispiele im Speicher. Er startet keine Provider, schreibt keine Projektdateien und ändert keine Berechtigungen. Die kopierbare Konfiguration enthält Platzhalter. Datei- und Ticketaktionen erscheinen im Ereignisprotokoll. Die Sessionansicht aus V1 dient der Orientierung. Bestehende interaktive Sessions lassen sich nicht als Inbox-Empfänger registrieren.
+
+Die Simulation vereinfacht Zeit, Sortierung, Gruppierung, Suchoperatoren, Lesestand, mehrere Fenster und Rechte. Teamvorlagen und Profilverwaltung zeigen beispielhafte Auswahlen. Anspruchsablauf, parallele Fortsetzungsbedingungen, dauerhafte Speicherung, tatsächliche Migration, vollständige Übertragungsformate, Betriebssystemhinweise und gemessene Leistung erfordern die Umsetzung. Das Lastbild mit 100 Unterhaltungen und 20 Agenten ist eine Layoutprobe. Für die Abnahme sind die Szenarien in Ticket 19 und die technische Matrix getrennt zu prüfen.

@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 11
+**Blocked by:** 11, 25, 28, 35
 
 **Status:** ready-for-agent
 
@@ -16,6 +16,11 @@ Plan: [spec.md](../spec.md), Q26, D12, MI-17.
 - [ ] Suche nach Inhalt, Agent und Referenz, ohne die Liste zu blockieren.
 - [ ] Unit-Tests für die Wiedervorlage; e2e für Vertagen und Wiedererscheinen.
 
+- [ ] Fälligkeit, Rücknahme, Änderung und Erledigung auf anderem Weg über Fenster und Neustart ohne Doppelzählung prüfen. Kein Modellaufruf.
+- [ ] Lokaler Index mit Operatoren und abwählbaren Chips findet Inhalte, Referenzen, Agenten, Aufträge und Archiv. Treffer öffnet die konkrete Nachricht. Transkripte bleiben ausgeschlossen.
+
 ## Comments
 
 - Triage: 11 ist geschlossen. Vertagen und Inhaltssuche sind bereit für die Umsetzung als P1.
+
+- In [V2.0](../specs/agent-inbox-v2.md) übernommen, Q119–120 und Q123–124. Die Triage bleibt erhalten.
