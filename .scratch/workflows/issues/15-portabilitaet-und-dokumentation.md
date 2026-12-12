@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 15: Portabilität und Dokumentation
 
 **What to build:** Standard-XML und Minimap-Paket sind getrennte Exportwege. Das Paket enthält Manifest, Abhängigkeiten und Dokumentation ohne lokale Freigaben, Historie oder Geheimnisse.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · c66677d4f · gebaut in Welle 5, Prüfung am Ende.
