@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { describe, it, expect, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
@@ -6,9 +7,15 @@ import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { renderMarkdownFile } from '@src/renderer/src/preview/markdown'
 import { sourceEditor, text } from './file-preview.testutil'
 
+// Schon die erste Darstellung lädt Erweiterungen asynchron. Ein einzelnes
+// flushPromises wartet nicht auf diese Importe.
+const rendering = vi.hoisted(() => ({ done: Promise.resolve() }))
+
 vi.mock('@src/renderer/src/preview/renderer', () => ({
   createRenderer: (done: (job: unknown, result: unknown) => void) => ({
-    render: async (job: { text: string }) => done(job, await renderMarkdownFile(job.text, 'de')),
+    render(job: { text: string }) {
+      rendering.done = renderMarkdownFile(job.text, 'de').then((result) => done(job, result))
+    },
     close: vi.fn()
   })
 }))
@@ -23,6 +30,8 @@ async function openFile() {
   })
   const send = async (value: string, hash: string) => {
     api.emit('preview.update', { path, slot: 'p1', preview: text(value, hash) })
+    await nextTick()
+    await rendering.done
     await flushPromises()
   }
   await send(source, 'a')
@@ -32,7 +41,9 @@ describe('Von außen geändertes Markdown', () => {
   it('bündelt eine Schreibserie, wahrt die Lesestelle und öffnet beim Sprung einen verdeckten Abschnitt', async () => {
     const { wrapper, send } = await openFile()
     const body = wrapper.get<HTMLElement>('.body').element
-    const anchor = wrapper.findAll('h2')[1]!.element
+    const headings = wrapper.findAll('article h2')
+    expect(headings).toHaveLength(2)
+    const anchor = headings[1]!.element
     const rect = vi.spyOn(anchor, 'getBoundingClientRect')
     rect.mockImplementation(
       () => new DOMRect(0, body.querySelectorAll('p[data-source-block]').length > 2 ? 140 : 40, 150, 22)
