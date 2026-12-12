@@ -6,6 +6,8 @@ import type { ContainedJob, JobProcess, JobsUnavailable, ProcessJobs } from './j
 
 /** Nachrichten an den Helfer. `id` ist die Nummer des Terminals. */
 export type PtyRequest =
+  /** Nur die noch gebundenen Jobs beenden, auch in der Restfrist nach einem kill. */
+  | { kind: 'shutdown' }
   | { kind: 'start'; id: number; file: string; args: string[] | string; options: IPtyForkOptions }
   | { kind: 'write'; id: number; data: string }
   | { kind: 'resize'; id: number; cols: number; rows: number }
@@ -159,6 +161,9 @@ export const TREE_KILL_AFTER_MS = 750
 export function ptyHost(dependencies: PtyHostDependencies): { handle(request: PtyRequest): void } {
   const { send } = dependencies
   const running = new Map<number, Running>()
+  // Nach kill und dem Ende der Wurzel gehört der Job bis zum harten Ende
+  // weiter zum Helfer, das Terminal steht dann nicht mehr in running.
+  const bound = new Set<Running>()
   let conpty: { present: boolean; path: string } | undefined
 
   /**
@@ -274,18 +279,21 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
     const contained = jobs.contain(terminal.pty.pid)
     if ('job' in contained) {
       terminal.job = contained.job
+      bound.add(terminal)
       send({ kind: 'contained', id, pid: terminal.pty.pid })
     } else terminal.swallowed.job = (terminal.swallowed.job ?? 0) + 1
   }
 
   /** Beendet den ganzen Baum hart, höchstens einmal. */
   function endTree(terminal: Running): void {
+    bound.delete(terminal)
     clearTimeout(terminal.treeTimer)
     terminal.job?.terminate()
     terminal.job = undefined
   }
 
   function releaseTree(terminal: Running): void {
+    bound.delete(terminal)
     clearTimeout(terminal.treeTimer)
     terminal.job?.release()
     terminal.job = undefined
@@ -336,7 +344,7 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
 
   /** Je Art einer Nachricht an ein laufendes Terminal, was der Helfer tut. */
   const actions: {
-    [K in Exclude<PtyRequest['kind'], 'start' | 'processes'>]: (
+    [K in Exclude<PtyRequest['kind'], 'start' | 'processes' | 'shutdown'>]: (
       terminal: Running,
       request: Extract<PtyRequest, { kind: K }>
     ) => void
@@ -380,6 +388,7 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
 
   return {
     handle(request) {
+      if (request.kind === 'shutdown') return bound.forEach(endTree)
       if (request.kind === 'start') return start(request)
       if (request.kind === 'processes') return processes(request)
       const terminal = running.get(request.id)

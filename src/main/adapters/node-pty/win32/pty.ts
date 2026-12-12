@@ -380,6 +380,13 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
       stopping = true
       for (const answer of [...asked.values()]) answer(undefined)
       if (helper) finishAll(helper, { kind: 'host-lost' })
+      // utilityProcess.kill() kann das Ende unter Last um Sekunden verzögern.
+      // Vorher nur die Jobs beenden lassen. KILL_ON_JOB_CLOSE bleibt der Rückhalt.
+      try {
+        helper?.child.postMessage({ kind: 'shutdown' } satisfies PtyRequest)
+      } catch {
+        // Die Leitung kann schon geschlossen sein.
+      }
       helper?.child.kill()
       helper = undefined
     }
