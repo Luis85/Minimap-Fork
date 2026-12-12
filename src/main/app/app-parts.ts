@@ -1,0 +1,67 @@
+import type { ImageNetwork } from '../ports/image-network'
+import type { MenuParts } from '../menu'
+import type { Diagnostics } from '../ports/diagnostics'
+import type { MenuHost } from '../ports/menu-host'
+import type { NativeAgentProvider } from '../ports/native-agent-provider'
+import type { AppData } from '../ports/app-data'
+import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
+import type { SessionPreferences } from '../ports/claude-data'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
+import type { OpenInboxJournal } from '../ports/inbox-journal'
+import type { FileWatcher } from '../ports/file-watcher'
+import type { GitCli } from '../ports/git-cli'
+import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
+import type { SetupShell } from '../ports/setup-shell'
+import type { HostPlatform } from '../ports/host-platform'
+import type { Logger } from '../ports/logger'
+import type { PtyPort } from '../ports/pty'
+import type { Disposable } from '../ports/disposable'
+import type { AppFiles, SystemHost } from '../host'
+import type { WindowParts, AppWindows } from '../windows'
+import type { StartClock } from '../diagnostics'
+
+/** Was der Hauptprozess von außen bekommt. */
+export interface AppParts {
+  imageNetwork: ImageNetwork
+  platform: HostPlatform
+  files: EnvironmentFiles
+  /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
+  watcher: FileWatcher
+  inboxJournal(file: AppFiles['file']): OpenInboxJournal
+  autopilotQuestions?: AutopilotQuestionRuns
+  gitFiles: GitFiles & WorktreeFiles & PreparationFiles
+  /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016, 0017 und 0020. */
+  gitCli: GitCli
+  /** Die Shell für die Befehle, die einen neuen Worktree vorbereiten (worktree-management/06). */
+  setupShell: SetupShell
+  /**
+   * Die Terminals: unter Windows im PTY-Helfer, sonst im Hauptprozess. Startet
+   * nichts von selbst, erst mit `warmUp` oder dem ersten Terminal.
+   */
+  pty(log: Logger, appFiles: AppFiles): PtyPort
+  /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
+  appData(file: AppFiles['file'], log: Logger): AppData
+  nativeProvider(appFiles: AppFiles): NativeAgentProvider & Disposable
+  /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
+  windows(parts: WindowParts): AppWindows
+  /** Das native Menü und die Kontextmenüs (Port `MenuHost`, technik/169). */
+  menus: MenuHost
+  /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */
+  menu(parts: MenuParts): Disposable
+  /** Die Performance-Aufzeichnung im Ordner `diagnostics` der App-Daten (Port `Diagnostics`). */
+  diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
+  /**
+   * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
+   * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (technik/147).
+   */
+  logged(log: Logger): LoggedParts
+  /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (technik/151). */
+  startClock?: StartClock
+}
+
+/** Was `AppParts.logged` mit dem Protokoll baut. */
+interface LoggedParts extends SystemHost {
+  agentProvider: AgentProvider & { sessions: AgentSessions }
+  sessionPreferences: SessionPreferences
+}

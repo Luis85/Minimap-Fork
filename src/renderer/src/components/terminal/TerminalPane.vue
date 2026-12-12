@@ -19,6 +19,7 @@ import { useOverlaysStore } from '../../stores/overlays'
 import { useOpenFile } from '../../composables/use-open-file'
 import { useSessionTerminalFit, waitForStableLayout } from '../../composables/use-session-terminal-fit'
 import { holdsFocus, useTerminalFocus } from '../../composables/use-terminal-intent'
+import { useTerminalPasteNotice } from '../../composables/use-terminal-paste-notice'
 import { useTerminalDrop } from '../../composables/use-terminal-drop'
 import { useTerminalLinks } from '../../composables/use-terminal-links'
 import { useXterm } from '../../composables/use-xterm'
@@ -271,14 +272,7 @@ async function pasteFromClipboard(): Promise<void> {
   else showPasteNotice()
 }
 
-/** Kurz sichtbar, wenn Strg+V nichts fand, was ins Terminal passt (T14). */
-const pasteNotice = ref(false)
-let pasteNoticeTimer: ReturnType<typeof setTimeout> | undefined
-function showPasteNotice(): void {
-  pasteNotice.value = true
-  clearTimeout(pasteNoticeTimer)
-  pasteNoticeTimer = setTimeout(() => (pasteNotice.value = false), 3_000)
-}
+const { pasteNotice, showPasteNotice } = useTerminalPasteNotice()
 
 /** Rechtsklick nur im bedienbaren Terminal. */
 function operable(): boolean {
@@ -476,7 +470,6 @@ onUnmounted(() => {
   screen.dispose()
   store.attachDone(turn)
   store.buildEnded(props.sessionId, attempt)
-  clearTimeout(pasteNoticeTimer)
   cleanups.forEach((cleanup) => cleanup())
 })
 </script>

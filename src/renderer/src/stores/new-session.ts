@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { shallowReactive } from 'vue'
 import type { NewSessionRequest } from '../../../shared/new-session'
 import type { PaneId } from '../../../shared/pane'
-import type { SessionProgress } from '../../../shared/session-progress'
 import type { TerminalSize } from '../../../shared/terminal'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -11,7 +10,7 @@ import { m } from '../composables/use-i18n'
 import { readableFailure } from '../errors/readable-error'
 import * as steps from '../sessions/start-steps'
 import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
-import { failedStart, progressed, type BackgroundStart } from './new-session-outcome'
+import { failedStart, progressUpdate, type BackgroundStart } from './new-session-outcome'
 import { createStartFollowUps } from './new-session-follow-ups'
 import { useDialogsStore } from './dialogs'
 import { useDrawerStore } from './drawer'
@@ -459,21 +458,17 @@ export const useNewSessionStore = defineStore('newSession', () => {
   function openDialog(preset?: DialogPreset): void {
     // Mit offener Anordnung bleibt sie stehen; erst der Start bekommt ein Feld daneben (terminal/35).
     // Ohne gezeigte verlässt nichts ein Feld; eine behaltene bleibt (app-rahmen/43).
-    openDialogNow(preset)
+    if (dialogs.busy() || dialogs.question) return
+    dialogs.close('search')
+    if (isStarting()) return showNewSession(terminals.newSession!)
+    if (!view.layout) terminals.leave()
+    dialogs.show({ kind: 'new-session', preset })
   }
 
   function showAgent(session: Session, ticket?: SessionLink) {
     dialogs.close('new-session')
     if (ticket) linkTicket?.(ticket, session.id)
     void terminals.openSession(session)
-  }
-
-  function openDialogNow(preset?: DialogPreset): void {
-    if (dialogs.busy() || dialogs.question) return
-    dialogs.close('search')
-    if (isStarting()) return showNewSession(terminals.newSession!)
-    if (!view.layout) terminals.leave()
-    dialogs.show({ kind: 'new-session', preset })
   }
 
   /** Startet mit der Eingabe aus dem Dialog, für ein Ticket mit `ticket`. */
@@ -495,18 +490,6 @@ export const useNewSessionStore = defineStore('newSession', () => {
     return true
   }
 
-  function showProgress(progress: SessionProgress): void {
-    if (progress.kind === 'stop') return
-    const state = terminals.newSession
-    if (state?.requestId !== progress.requestId) return
-    // Meldung und Antwort kommen auf getrennten Wegen: Was zum Kopieren und die
-    // letzte Ausgabe dürfen nach einem Fehler oder der Rückfrage noch kommen
-    // (worktree-management/25). Jeder neue Versuch hat eine eigene `requestId`;
-    // Schritte ändern am gescheiterten Aufbau nichts (`reach`).
-    if (state.failure && progress.kind === 'start') return
-    terminals.newSession = { ...state, build: progressed(state.build, progress, performance.now()) }
-  }
-
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
     followCommands({
@@ -516,7 +499,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
       },
       'new-session-dialog': () => openDialog()
     }),
-    api.sessions.onProgress(showProgress),
+    api.sessions.onProgress((progress) => {
+      const next = progressUpdate(terminals.newSession, progress, performance.now())
+      if (next) terminals.newSession = next
+    }),
     api.newSession.onTerminalExit(({ requestId: id, exit }) => {
       const current = terminals.newSession
       if (current?.inTerminal && current.requestId === id && exit.kind === 'host-lost' && exit.restartBlocked)
