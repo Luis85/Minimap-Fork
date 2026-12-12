@@ -66,6 +66,8 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
   const sidebarTab = ref<'chat' | 'notes'>('chat')
   /** Die Spalte ist zugeklappt (Knopf „Rückmeldungen (n)“ öffnet sie wieder). */
   const columnClosed = ref(false)
+  /** Die Rückmeldung, deren Marker zuletzt geklickt wurde. */
+  const current = ref<string>()
 
   const notes = computed(() => snapshot.value.notes)
   const problems = computed(() => snapshot.value.problems)
@@ -135,8 +137,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     discardCapture()
     conflict.value = undefined
     problem.value = undefined
-    columnClosed.value = false
-    if (inSidebar.value) sidebarTab.value = 'notes'
+    show()
     tabs.setDraft(text, fields)
   }
 
@@ -317,11 +318,18 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
 
   /** Ein Marker auf der Seite zeigt seine Rückmeldung in der Spalte. */
   function reveal(id: string): void {
-    columnClosed.value = false
-    if (inSidebar.value) sidebarTab.value = 'notes'
+    show()
     const note = find(id)
     if (note && !visible.value.some((one) => one.id === id)) setFilter({ scope: 'all', status: 'all', query: '' })
-    saved.value = id
+    current.value = id
+  }
+
+  /** Spalte oder Reiter „Rückmeldungen“ zeigen; im schmalen Fenster die rechte Schublade öffnen. */
+  function show(): void {
+    columnClosed.value = false
+    if (!inSidebar.value) return
+    sidebarTab.value = 'notes'
+    if (useDrawerStore().narrow) useDrawerStore().revealRight()
   }
 
   const follow = followOnce(() => {
@@ -363,6 +371,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     inSidebar,
     sidebarTab,
     columnClosed,
+    current,
     follow,
     edit,
     setText,

@@ -319,7 +319,8 @@ export function createGuest(options: GuestOptions): Guest {
       if (!placed) return refused('hidden')
       const document = ref()
       // Mit dem Bild der Rollweg: Die Marker der Rückmeldungen liegen in Dokumentkoordinaten
-      // (design-studio/15). Gleichzeitig, damit ein langsamer Debugger das Einfrieren nicht verzögert.
+      // (design-studio/15). Gleichzeitig mit der Aufnahme; ein hängender Debugger hält das Einfrieren
+      // höchstens bis zu seiner Frist (2 s) auf.
       const [scrolled, captured] = await Promise.all([
         scrollNow(document),
         gate.run(() => contents.capturePage(), CAPTURE_LIMIT_MS)

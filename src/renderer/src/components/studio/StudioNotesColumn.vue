@@ -31,6 +31,7 @@ const rows = computed(() =>
       no: store.numbers.get(id) ?? '–',
       checked: store.checked.includes(id),
       saved: store.saved === id,
+      current: store.current === id,
       replaced: store.replaced.has(id)
     }
   })
@@ -63,7 +64,7 @@ const filtered = computed(() => store.filter.query.trim() !== '' || store.filter
           :note="row.note"
           :no="row.no"
           :checked="row.checked"
-          :current="false"
+          :current="row.current"
           :saved="row.saved"
           :replaced="row.replaced"
           @open="store.edit(row.id)"

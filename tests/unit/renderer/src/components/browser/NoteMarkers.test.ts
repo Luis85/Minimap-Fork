@@ -55,6 +55,7 @@ describe('Marker der Rückmeldungen über dem eingefrorenen Bild (design-studio/
     store.columnClosed = true
     await marker.trigger('click')
     expect(store.columnClosed).toBe(false)
+    expect(store.current).toBe('an-01m9j631vryj1tbam6')
   })
 
   it('gedämpft und durchlässig, solange etwas gewählt ist', async () => {
