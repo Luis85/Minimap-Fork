@@ -53,7 +53,7 @@ export const search = {
    * kommen in Stücken über `text`, darum vorher dort anmelden. Eine frühere
    * Textsuche dieses Fensters endet.
    */
-  textStart: message('search.textStart', { in: textSearchStart, reads: true }),
-  textStop: message('search.textStop', { in: none, reads: true }),
+  textStart: message('search.text-start', { in: textSearchStart, reads: true }),
+  textStop: message('search.text-stop', { in: none, reads: true }),
   text: event('search.text', textSearchChunk)
 }

@@ -140,7 +140,7 @@ onMounted(() => field.value?.focus())
                 tabindex="-1"
                 @click="search.chooseTab(group.more)"
               >
-                {{ t.search.more(t.search.groups[group.id]) }}
+                {{ t.search.more(groupName(group)) }}
               </button>
             </div>
             <ul role="group" :aria-labelledby="`app-search-group-${group.id}`">

@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TextLineMatch } from '@src/shared/text-search'
-import { TEXT_DELAY_MS, snippetParts, textSource, type TextSourceInput } from '@src/renderer/src/search/sources/text'
+import {
+  TEXT_DELAY_MS,
+  snippetParts,
+  textSource,
+  type TextLinks,
+  type TextSourceInput
+} from '@src/renderer/src/search/sources/text'
 import { lineMatch } from '@tests/fakes/text-search'
 
 /** Eine Textsuche von Hand: Der Test meldet Stücke und das Ende. */
@@ -16,11 +22,10 @@ function manualRun() {
   return { run, runs }
 }
 
-function source(fields: Partial<TextSourceInput> = {}) {
+function source(fields: Partial<TextLinks> = {}) {
   const { run, runs } = manualRun()
-  const input: TextSourceInput = {
-    run,
-    ticketOf: (path) =>
+  const links = {
+    ticketOf: (path: string) =>
       path === '.scratch/suche/issues/06-text.md'
         ? { number: '06', title: 'Textsuche mit ripgrep', feature: 'Suche' }
         : undefined,
@@ -28,7 +33,8 @@ function source(fields: Partial<TextSourceInput> = {}) {
     openTicket: vi.fn(),
     ...fields
   }
-  return { input, runs, text: textSource(input) }
+  const input: TextSourceInput = { run, links: () => Promise.resolve(links) }
+  return { input: links, runs, text: textSource(input) }
 }
 
 const progress = () => ({ partial: vi.fn(), failed: vi.fn() })
@@ -109,6 +115,7 @@ describe('Quelle „Text“ (suche/06, Q22, Q23)', () => {
     text.open(file!, 'here')
     text.open(file!, 'beside')
     text.open(ticket!, 'here')
+    await vi.runAllTimersAsync()
     expect(input.showFile).toHaveBeenNthCalledWith(1, 'src/a.ts', { line: 7, column: 6 }, 'here')
     expect(input.showFile).toHaveBeenNthCalledWith(2, 'src/a.ts', { line: 7, column: 6 }, 'beside')
     expect(input.openTicket).toHaveBeenCalledExactlyOnceWith('.scratch/suche/issues/06-text.md')

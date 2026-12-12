@@ -26,14 +26,23 @@ export interface TextTicket {
   feature: string
 }
 
-export interface TextSourceInput {
-  /** Startet die Suche im Hauptprozess; `found` bekommt die Zeilen in Stücken. */
-  run(query: string, signal: AbortSignal, found: (matches: readonly TextLineMatch[]) => void): Promise<TextRunEnd>
+/** Was die Quelle vom Board und vom Hauptbereich braucht; erst bei der ersten Suche geladen. */
+export interface TextLinks {
   /** Das Ticket zum Pfad, wenn er eines des Boards ist. */
   ticketOf(path: string): TextTicket | undefined
   /** Öffnet die Datei an der Zeile, hier oder daneben. */
   showFile(path: string, target: { line: number; column: number }, mode: OpenMode): void
   openTicket(path: string): void
+}
+
+export interface TextSourceInput {
+  /** Startet die Suche im Hauptprozess; `found` bekommt die Zeilen in Stücken. */
+  run(query: string, signal: AbortSignal, found: (matches: readonly TextLineMatch[]) => void): Promise<TextRunEnd>
+  /**
+   * Lädt Board und Hauptbereich nach: Die Suche auf der Startseite braucht sie
+   * nicht, und ihr Teil der Oberfläche bleibt so klein.
+   */
+  links(): Promise<TextLinks>
 }
 
 /** Wartet `ms`, außer die Eingabe ändert sich vorher: dann `false`. */
@@ -111,8 +120,11 @@ const placeOf = (hit: SearchHit): Place | undefined => {
 }
 
 export function textSource(input: TextSourceInput): SearchSource {
-  function hitOf(match: TextLineMatch): SearchHit {
-    const ticket = input.ticketOf(match.path)
+  let loaded: Promise<TextLinks> | undefined
+  const links = (): Promise<TextLinks> => (loaded ??= input.links())
+
+  function hitOf({ ticketOf }: TextLinks, match: TextLineMatch): SearchHit {
+    const ticket = ticketOf(match.path)
     return {
       id: JSON.stringify([match.path, match.line, match.column]),
       source: 'text',
@@ -128,9 +140,11 @@ export function textSource(input: TextSourceInput): SearchSource {
   async function search(query: string, signal: AbortSignal, progress?: SearchProgress): Promise<SearchHit[]> {
     if (query.length < TEXT_SEARCH_LIMITS.queryMinimum) return []
     if (!(await pause(TEXT_DELAY_MS, signal))) return []
+    const linked = await links()
+    if (signal.aborted) return []
     const hits: SearchHit[] = []
     const end = await input.run(query.slice(0, TEXT_SEARCH_LIMITS.queryLength), signal, (matches) => {
-      hits.push(...matches.map(hitOf))
+      hits.push(...matches.map((match) => hitOf(linked, match)))
       progress?.partial([...hits])
     })
     if (end.failure && !signal.aborted) progress?.failed()
@@ -143,8 +157,11 @@ export function textSource(input: TextSourceInput): SearchSource {
     open(hit, mode) {
       const place = placeOf(hit)
       if (!place) return
-      if (input.ticketOf(place.path)) input.openTicket(place.path)
-      else input.showFile(place.path, { line: place.line, column: place.column }, mode)
+      // Geladen ist schon: Ein Treffer kommt erst nach `links`.
+      void links().then(({ ticketOf, openTicket, showFile }) => {
+        if (ticketOf(place.path)) openTicket(place.path)
+        else showFile(place.path, { line: place.line, column: place.column }, mode)
+      })
     }
   }
 }

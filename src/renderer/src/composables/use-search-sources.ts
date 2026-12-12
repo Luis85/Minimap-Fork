@@ -8,11 +8,8 @@ import { useEnvironmentStore } from '../stores/environment'
 import { useStartupStore } from '../stores/startup'
 import { useViewStore } from '../stores/view'
 import { useWorkspaceSwitcherStore } from '../stores/workspace-switcher'
-import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
-import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useMessages } from './use-i18n'
 import { showWorkspaceSwitcher } from './use-workspace-switcher'
-import { useOpenFile } from './use-open-file'
 import { useTextSearchRun } from './use-text-search'
 
 /** Was die Suche aus den Stores bekommt: ihre Quellen und was sie ohne Eingabe zeigt. */
@@ -62,18 +59,9 @@ export function useSearchSources(): SearchSources {
   )
 
   // Fundstellen im Ordner (suche/06): ripgrep im Hauptprozess, Tickets nach dem Board.
-  const workflow = useWorkflowStateStore()
-  const navigation = useWorkflowNavigationStore()
-  const openFile = useOpenFile()
   const text = textSource({
     run: useTextSearchRun(),
-    ticketOf: (path) => {
-      const ticket = workflow.tickets.find((one) => one.path === path)
-      const feature = ticket && workflow.features.find(({ id }) => id === ticket.feature)
-      return ticket && { number: ticket.number, title: ticket.title, feature: feature?.title ?? ticket.feature }
-    },
-    showFile: (path, target, mode) => (mode === 'beside' ? view.showFileBeside(path) : void openFile(path, target)),
-    openTicket: (path) => navigation.openTicket(path)
+    links: () => import('./use-text-links').then(({ textLinks }) => textLinks())
   })
 
   // Die Quellen einer Umgebung kommen hinter `inEnvironment` dazu (suche/03–06).

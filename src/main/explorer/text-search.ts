@@ -35,7 +35,7 @@ export interface TextSearchStart {
 }
 
 /** Die Grenzen, die die Suche je Fenster braucht; Tests geben kleinere. */
-type Limits = Pick<typeof TEXT_SEARCH_LIMITS, 'perFile' | 'lineLength'> & { total: number }
+type Limits = { perFile: number; lineLength: number; total: number }
 
 /** Die Textsuche je Fenster mit dem Port `TextSearch`; der Zusammenbau baut sie einmal. */
 export function createTextSearch(port: TextSearch, limits: Limits = TEXT_SEARCH_LIMITS) {

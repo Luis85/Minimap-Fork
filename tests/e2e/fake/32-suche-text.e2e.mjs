@@ -46,7 +46,7 @@ nordlicht(({ openProject }) => {
         await keys(Key.Enter)
         await expect(search()).not.toBeAttached()
         await expect(find('header .path')).toHaveText('src/himmel.ts', innerText)
-        const offset = lines.slice(0, 3).join('\n').length + 1 + lines[3].indexOf('Polarlicht')
+        const offset = lines.slice(0, 3).join('\n').length + 1 + (lines[3] ?? '').indexOf('Polarlicht')
         await waitUntil(async () => {
           const caret = await inPage(() => document.querySelector('.file-preview textarea')?.selectionStart)
           return caret === offset
