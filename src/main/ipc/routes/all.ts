@@ -48,6 +48,7 @@ import { routeSetup } from './setup'
 import { routeShell } from './shell'
 import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
+import { routeWorkflows } from './workflows'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
@@ -222,6 +223,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         (id) => parts.list.sessionHistory(id),
         parts.autopilotInbox
       ),
+      routeWorkflows(router, files, registry),
       routeWorkflow(router, {
         files,
         board: parts.board,

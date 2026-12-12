@@ -90,11 +90,23 @@ export function createWorkflowFiles(files: EnvironmentFiles, environment: Absolu
     if ('reason' in copy) return copy
     const target = await read(next)
     if ('reason' in target || target.version !== copy.version) return { reason: 'changed', created: next }
-    const removed = (await check(path)) ?? (await files.remove(environment, path, { expect: { version } }))
+    const removed = await remove(name, version)
     return removed === 'removed' ? target : { ...removed, created: next }
   }
 
+  async function remove(name: string, version: string): Promise<'removed' | Refused> {
+    const path = definition(name)
+    if (!path) return outside
+    const blocked = await check(path)
+    if (blocked) return blocked
+    const info = await files.stat(environment, path)
+    if ('reason' in info) return info
+    if (!info.writable) return { reason: 'read-only' }
+    return files.remove(environment, path, { expect: { version } })
+  }
+
   return {
+    remove,
     list,
     read,
     create: (name: string, text: string) => write(name, text),

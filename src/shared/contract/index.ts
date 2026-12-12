@@ -18,6 +18,7 @@ import { setup } from './setup'
 import { shell } from './shell'
 import { terminal } from './terminal'
 import { workflow } from './workflow'
+import { workflows } from './workflows'
 
 export const contract = {
   app,
@@ -33,6 +34,7 @@ export const contract = {
   clipboard,
   git,
   workflow,
+  workflows,
   inbox,
   setup,
   settings
