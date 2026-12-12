@@ -55,6 +55,7 @@
         "@xyflow/vue",
         "shiki",
         "markdown-it",
+        "ignore",
         "pele"
       ]
     }
