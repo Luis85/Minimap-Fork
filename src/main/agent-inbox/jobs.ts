@@ -15,7 +15,7 @@ import type { InboxCoordinator } from './coordinator'
 import type { InboxClaimRow } from './claim-ledger'
 import type { PublicationRequest } from './publication'
 import { createInboxScanner, scanProfiles, type InboxScan } from './scan'
-import { messagesFor } from '../../shared/i18n/current'
+import { messagesFor } from '../../shared/i18n'
 
 type Origin = { thread: InboxScan['threads'][number]; message: InboxScan['threads'][number]['messages'][number] }
 type Target = Extract<JobAction, { kind: 'reassign' }>
