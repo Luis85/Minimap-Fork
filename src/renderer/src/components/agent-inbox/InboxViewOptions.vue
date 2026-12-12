@@ -65,7 +65,7 @@ function markAll() {
       </div>
       <label class="quick"
         >{{ t.inbox.searchTools.quick }}
-        <select @change="choose">
+        <select class="inbox-select" @change="choose">
           <option value="">{{ t.inbox.searchTools.choose }}</option>
           <option v-for="(query, id) in quick" :key="id" :value="query">
             {{ t.inbox.searchTools.quickOptions[id] }}
@@ -172,14 +172,5 @@ h2 {
   gap: 8px;
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
-}
-.quick select {
-  max-width: 100%;
-  padding: 8px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  font: inherit;
 }
 </style>
