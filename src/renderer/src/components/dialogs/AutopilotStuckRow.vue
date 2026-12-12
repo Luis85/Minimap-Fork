@@ -25,6 +25,8 @@ const t = useMessages()
 const path = computed(() => props.row.label.path)
 const outputId = computed(() => `autopilot-output-${path.value.replace(/[^\w-]/g, '-')}`)
 const retrying = computed(() => autopilot.isRetrying(path.value))
+/** Die Ausgabe, wenn sie aufgeklappt ist. */
+const shownOutput = computed(() => (props.expanded ? props.row.output : undefined))
 /** Warum das letzte „Erneut starten“ nichts startete, als Wort. */
 const refusal = computed(() => {
   const word = autopilot.refusalOf(path.value)
@@ -61,11 +63,11 @@ const refusal = computed(() => {
         {{ retrying ? t.autopilot.tickets.retrying : t.autopilot.tickets.retry }}
       </button>
     </span>
-    <template v-if="row.affected || (row.output && expanded)" #after>
+    <template v-if="row.affected || shownOutput" #after>
       <ul v-if="row.affected" class="affected">
         <li v-for="(item, at) in row.affected" :key="at">{{ item }}</li>
       </ul>
-      <pre v-if="row.output && expanded" :id="outputId" class="output output-block">{{ row.output }}</pre>
+      <pre v-if="shownOutput" :id="outputId" class="output output-block">{{ shownOutput }}</pre>
     </template>
   </AutopilotTicketRow>
 </template>
