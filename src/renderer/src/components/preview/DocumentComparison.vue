@@ -4,6 +4,7 @@ import { useComparisonBase, type ComparisonDocument } from '../../composables/us
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import HandoffFeedback from './HandoffFeedback.vue'
 import ChangeReview from './ChangeReview.vue'
 import ComparisonView from './ComparisonView.vue'
 
@@ -45,7 +46,15 @@ const { choice, named, id, version, reason, busy } = useComparisonBase(props)
     <p v-if="busy" role="status">{{ t.files.history.loading }}</p>
     <p v-else-if="reason" class="base-unavailable" role="status">{{ labels.missing[reason] }}</p>
     <ComparisonView v-else-if="version" :key="version.revision" :base="version.text" :current="text">
-      <template #review="{ diff, change }">
+      <template #review="{ diff, change, locate }">
+        <HandoffFeedback
+          v-if="version.notes"
+          :path="path"
+          :base="version.text"
+          :references="version.notes"
+          :change="change"
+          @locate="locate"
+        />
         <ChangeReview
           :path="path"
           :disk-hash="diskHash"

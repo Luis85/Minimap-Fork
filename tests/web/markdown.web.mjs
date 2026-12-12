@@ -58,7 +58,7 @@ test('Aa lädt alle Leseschriften lokal und lässt die Bedienelemente in der App
     expect(loaded).toBe(true)
     await expect(dialog).not.toHaveCSS('font-family', new RegExp(family))
   }
-  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('checkbox', { name: 'Wortzahl und Lesezeit anzeigen' }).check()
   await expect(article.locator('.reading-stats')).toBeVisible()
   await dialog.getByRole('button', { name: 'Zurücksetzen' }).click()
   await expect(article.locator('.reading-stats')).toBeHidden()
