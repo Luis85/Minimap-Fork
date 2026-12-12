@@ -14,20 +14,22 @@ it('bindet die Entscheidung an den bestätigten Stamm und verwirft bei Fensterwe
   const result = { value: { trust: 'verified', grants: [] } }
   const list = vi.fn().mockReturnValue(result)
   const decide = vi.fn().mockReturnValue(result)
-  const resolve = vi.fn().mockResolvedValue({ value: { id: 'stamm' } })
+  const review = vi.fn(async (context: string, live: () => boolean, decision?: unknown) => {
+    await Promise.resolve()
+    if (!live()) return { reason: 'unavailable' } as const
+    return decision ? decide(context, decision) : list(context)
+  })
   const routes = routeHarness<Page>((router) =>
     routeInboxAccess(router, {
       registry: { environmentOf },
-      inboxCoordinator: { resolve },
-      inboxAccess: { list, decide, request: vi.fn(), authorize: vi.fn(), classifyFile: vi.fn() }
+      inboxAccess: { review, request: vi.fn(), authorize: vi.fn(), classifyFile: vi.fn() }
     })
   )
   expect(await routes.call(inboxAccess.list, undefined, sender)).toEqual(result)
-  expect(resolve).toHaveBeenCalledWith(worktree)
-  expect(list).toHaveBeenCalledWith('stamm')
+  expect(list).toHaveBeenCalledWith(worktree)
   const command = { kind: 'trust', trust: 'verified' } as const
   expect(await routes.call(inboxAccess.decide, command, sender)).toEqual(result)
-  expect(decide).toHaveBeenCalledWith('stamm', command)
+  expect(decide).toHaveBeenCalledWith(worktree, command)
   environmentOf.mockReturnValueOnce(environment).mockReturnValueOnce(null)
   expect(await routes.call(inboxAccess.decide, command, sender)).toEqual({ reason: 'unavailable' })
   expect(decide).toHaveBeenCalledTimes(1)

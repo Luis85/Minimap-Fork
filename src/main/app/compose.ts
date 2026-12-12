@@ -186,7 +186,6 @@ function build(
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  const inboxAccess = createInboxAccess(appData)
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
   // unter Windows den Helfer).
@@ -211,6 +210,7 @@ function build(
     () => sessions,
     parts.autopilotQuestions
   )
+  const inboxAccess = createInboxAccess(appData, inboxCoordinator)
   own(inbox)
   own(inboxDelivery)
   const startReport = createStartReport(log, startClock)
