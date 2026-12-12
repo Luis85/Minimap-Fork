@@ -1,3 +1,4 @@
+import { managedArtifact } from '../../../shared/agent-inbox/artifacts'
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../../shared/agent-inbox/model'
 
 import { INBOX_OWNER, openQuestions } from '../../../shared/agent-inbox/questions'
@@ -37,6 +38,7 @@ export function referenceLabel(reference: InboxReference): string {
   if (reference.kind === 'epic') return reference.id
   const parts = reference.path.split('/')
   const file = parts.at(-1) ?? reference.path
+  if (reference.kind === 'artifact' && managedArtifact(reference.path)) return file.replace(/^[a-f0-9-]{36}-/, '')
   if (reference.kind === 'feature') return file === 'spec.md' ? (parts.at(-2) ?? file) : file
   const number = /^(\d+)-/.exec(file)?.[1]
   if (reference.kind === 'ticket' && number && parts.at(-2) === 'issues')

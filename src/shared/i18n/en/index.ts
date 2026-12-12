@@ -1,6 +1,7 @@
 /** Der englische Katalog. Fehlt ein Eintrag aus `de`, scheitert die Typprüfung. */
 import type { Messages } from '../de'
 import { dialogs } from './dialogs'
+import { inboxArtifacts } from './inbox-artifacts'
 import { inboxAlerts } from './inbox-alerts'
 import { inboxDiagnosis } from './inbox-diagnosis'
 import { environment } from './environment'
@@ -27,6 +28,7 @@ export const en: Messages = {
   menu,
   dialogs,
   inboxAlerts,
+  inboxArtifacts,
   inboxDiagnosis,
   failures,
   environment,
