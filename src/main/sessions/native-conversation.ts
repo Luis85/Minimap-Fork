@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
-import type { NativeAnswer, NativeInterrupt } from '../../shared/sessions/native-provider'
+import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
@@ -14,7 +14,8 @@ import type { NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter } from './native-writer'
 import { nativeEvents } from './native-events'
-import { startAllowed, bounded, checkedAnswer, recoverActive, sameThread } from './native-recovery'
+import { startAllowed, bounded, recoverActive, sameThread } from './native-recovery'
+import { nativeAnswers } from './native-answers'
 
 type Conversation = NativeEntry['conversation']
 type Save = (later?: boolean) => NativeReply<true>
@@ -35,7 +36,6 @@ export function createNativeConversation(
 ) {
   const events = nativeEvents(entry)
   const { subscribe, replay, refresh } = events
-  const answering = new Set<string>()
   const inspection = createReview(entry.cwd, contextFiles)
   for (const turn of entry.conversation.history) for (const event of turn.events) inspection.note(event)
   let starting = false
@@ -49,6 +49,14 @@ export function createNativeConversation(
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
   const writer = nativeWriter(ownership, current())
+  const answers = nativeAnswers({
+    current,
+    provider,
+    claimFolder: () => claim(false),
+    before: inspection.before,
+    approvalAllowed: (state) =>
+      state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
+  })
 
   function advance(event: NativeEvent, next: NativeSnapshot) {
     entry.conversation.snapshot = next
@@ -92,7 +100,7 @@ export function createNativeConversation(
       lost()
       return
     }
-    answering.clear()
+    answers.reset()
     confirmed = true
     refresh(restored)
     for (const event of queued.splice(0)) receive(event, version)
@@ -140,7 +148,7 @@ export function createNativeConversation(
     expected = undefined
     lease?.dispose()
     lease = undefined
-    answering.clear()
+    answers.reset()
   }
   async function claim(writer: boolean): Promise<NativeReply<Disposable>> {
     const { environment, folder, cwd } = entry
@@ -317,52 +325,6 @@ export function createNativeConversation(
     return result
   }
 
-  function approvalAllowed(state: NativeSnapshot) {
-    return state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
-  }
-
-  function recheckApproval(
-    input: NativeAnswer,
-    pending: Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
-  ): 'expired' | 'wrong-request' | 'permission-required' | undefined {
-    const latest = current()
-    const again = checkedAnswer(latest, input)
-    if ('reason' in again) return again.reason === 'expired' ? 'expired' : 'wrong-request'
-    if (again.value !== pending) return 'wrong-request'
-    if (!approvalAllowed(latest)) return 'permission-required'
-  }
-
-  async function answer(input: NativeAnswer): Promise<NativeReply<true>> {
-    const checked = checkedAnswer(current(), input)
-    if ('reason' in checked) return checked
-    const pending = checked.value
-    if (answering.has(input.requestId)) return { reason: 'busy' }
-    answering.add(input.requestId)
-    // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen.
-    if (input.decision === 'approve') {
-      if (!approvalAllowed(current())) {
-        answering.delete(input.requestId)
-        return { reason: 'permission-required' }
-      }
-      const checkedFolder = await claim(false)
-      if ('reason' in checkedFolder) {
-        answering.delete(input.requestId)
-        return checkedFolder
-      }
-      try {
-        if (pending.kind === 'file') await inspection.before(input.runId, input.actionId)
-      } finally {
-        checkedFolder.value.dispose()
-      }
-      const reason = recheckApproval(input, pending)
-      if (reason) {
-        answering.delete(input.requestId)
-        return { reason }
-      }
-    }
-    return provider.answer(input)
-  }
-
   async function close(): Promise<NativeReply<true>> {
     if (starting || expected || binding || entry.conversation.snapshot.phase === 'active') return { reason: 'busy' }
     if (!attached) return { reason: 'connection-lost' }
@@ -415,7 +377,7 @@ export function createNativeConversation(
     files,
     start,
     resume,
-    answer,
+    answer: answers.answer,
     interrupt,
     close,
     dispose,
