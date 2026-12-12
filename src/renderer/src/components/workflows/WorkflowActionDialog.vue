@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowsStore } from '../../stores/workflows'
 import { libraryTemplates, workflowFile, type LibraryAction } from '../../workflows/library'
@@ -7,7 +7,8 @@ import { validateWorkflow } from '../../../../shared/workflows/validation'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
 import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
-import WorkflowComparison from './WorkflowComparison.vue'
+import WorkflowActionFields from './WorkflowActionFields.vue'
+import WorkflowVersionPicker from './WorkflowVersionPicker.vue'
 
 const props = defineProps<{ action: LibraryAction; example?: string | undefined; error: string; busy: boolean }>()
 const emit = defineEmits<{
@@ -37,7 +38,7 @@ const other = shallowRef<WorkflowDefinition>()
 const unavailable = ref(false)
 const sourceName = doc.value?.name ?? ''
 const name = ref(initialName())
-const input = useTemplateRef('input')
+
 const blocked = computed(() =>
   props.action === 'publish' && doc.value
     ? validateWorkflow(doc.value).findings.filter((f) => f.severity === 'error')
@@ -69,38 +70,55 @@ function initialName() {
 watch(example, () => {
   name.value = initialName()
 })
+const compared = computed(() => props.action === 'compare' && doc.value)
+const comparisonNotice = computed(() => (unavailable.value ? t.value.workflows.missing : l.value.loading))
+const canAccept = computed(() => props.action === 'compare' && other.value && store.conflict)
+const canSubmit = computed(() => props.action !== 'menu' && props.action !== 'compare')
+const disabled = computed(() => invalid.value || props.busy)
+const submitText = computed(() => (props.action === 'create' ? t.value.workflows.create : title.value))
+const issues = computed(() =>
+  blocked.value.map((issue) => t.value.workflows.canvas.findings[issue.code] + ' · ' + issue.elementId)
+)
+const items = computed(() =>
+  menu.value.map((action) => ({
+    action,
+    blocked: props.busy || (action === 'compare' && !versions.value.length && !store.conflict),
+    text:
+      action === 'create'
+        ? t.value.workflows.create
+        : action === 'archive' && archived.value
+          ? l.value.unarchive
+          : l.value[action]
+  }))
+)
+function submit() {
+  if (canSubmit.value && !disabled.value) emit('submit', name.value.trim(), example.value)
+}
+async function loadOther(file: string) {
+  if (store.conflict) return store.conflict.external
+  try {
+    return await store.peek(file)
+  } catch {
+    return undefined
+  }
+}
 watch(
   target,
   async (file, _, onCleanup) => {
-    if (props.action !== 'compare') return
-    const external = store.conflict?.external
-    if (external) {
-      if (!('reason' in external)) other.value = external.definition
-      else unavailable.value = true
-      return
-    }
+    if (!compared.value || (!file && !store.conflict)) return
     other.value = undefined
-    if (!file) return
+    unavailable.value = false
     let current = true
     onCleanup(() => {
       current = false
     })
-    unavailable.value = false
-    try {
-      const result = await store.peek(file)
-      if (!current) return
-      if ('reason' in result) unavailable.value = true
-      else other.value = result.definition
-    } catch {
-      if (current) unavailable.value = true
-    }
+    const result = await loadOther(file)
+    if (!current) return
+    if (result && !('reason' in result)) other.value = result.definition
+    else unavailable.value = true
   },
   { immediate: true }
 )
-onMounted(() => {
-  input.value?.focus()
-  input.value?.select()
-})
 </script>
 <template>
   <ModalDialog
@@ -111,7 +129,7 @@ onMounted(() => {
     return-focus
     @close="emit('close')"
   >
-    <form @submit.prevent="!busy && !invalid && emit('submit', name.trim(), example)">
+    <form @submit.prevent="submit">
       <header class="dialog-heading">
         <h1 id="workflow-action-title">{{ title }}</h1>
         <button
@@ -127,77 +145,50 @@ onMounted(() => {
       <div class="content">
         <div v-if="action === 'menu'" class="choices">
           <button
-            v-for="item in menu"
-            :key="item"
+            v-for="item in items"
+            :key="item.action"
             type="button"
             class="button"
-            :data-action="item"
-            :disabled="busy || (item === 'compare' && !versions.length && !store.conflict)"
-            @click="emit('choose', item)"
+            :data-action="item.action"
+            :disabled="item.blocked"
+            @click="emit('choose', item.action)"
           >
-            {{ item === 'create' ? t.workflows.create : item === 'archive' && archived ? l.unarchive : l[item] }}
+            {{ item.text }}
           </button>
         </div>
-        <template v-else-if="action === 'compare' && doc">
-          <label v-if="!store.conflict" class="field"
-            ><span class="caption">{{ l.target }}</span>
-            <select v-model="target">
-              <option v-for="item in versions" :key="item.file" :value="item.file">
-                {{ item.name }} · {{ item.version || l.draft }}
-              </option>
-            </select>
-          </label>
-          <WorkflowComparison v-if="other" :source="doc" :target="other" :external="!!store.conflict" />
-          <p v-else role="status">{{ unavailable ? t.workflows.missing : l.loading }}</p>
-        </template>
-        <template v-else>
-          <label v-if="action === 'create'" class="field"
-            ><span class="caption">{{ l.template }}</span>
-            <select v-model="example">
-              <option value="">{{ l.blank }}</option>
-              <option v-for="item in examples" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </select>
-          </label>
-          <template v-if="action === 'publish'">
-            <strong>{{ doc?.name }} · {{ versions.at(-1)?.version || l.draft }} → {{ name }}</strong>
-            <p class="hint">{{ l.publishHint }}</p>
-            <p v-if="blocked.length" class="error">{{ l.blocked }}</p>
-            <ul v-if="blocked.length">
-              <li v-for="issue in blocked" :key="issue.elementId + issue.code">
-                {{ t.workflows.canvas.findings[issue.code] }} · {{ issue.elementId }}
-              </li>
-            </ul>
-          </template>
-          <label v-if="named || action === 'publish'" class="field">
-            <span class="caption">{{ named ? t.workflows.name : l.target }}</span>
-            <input ref="input" v-model="name" required maxlength="200" />
-            <small v-if="named && name.trim()" :class="{ error: invalid }">{{
-              workflowFile(name) || l.invalidName
-            }}</small>
-          </label>
-          <template v-else><strong>{{ doc?.name }}</strong><span class="path">{{ store.base?.file }}</span></template>
-          <p v-if="action === 'remove'" class="hint">{{ l.deleteHint }}</p>
-        </template>
+        <WorkflowVersionPicker
+          v-else-if="compared"
+          v-model="target"
+          :versions="versions"
+          :compared="compared"
+          :other="other"
+          :notice="comparisonNotice"
+          :external="!!store.conflict"
+        />
+        <WorkflowActionFields
+          v-else
+          :action="action"
+          v-model:name="name"
+          v-model:example="example"
+          :examples="examples"
+          :named="named"
+          :issues="issues"
+        />
         <p v-if="error" role="alert" class="error">{{ error }}</p>
       </div>
       <footer class="dialog-actions">
         <button class="button quiet" type="button" :disabled="busy" @click="emit('close')">{{ l.cancel }}</button>
-        <button
-          v-if="action === 'compare' && other && store.conflict"
-          class="button"
-          type="button"
-          @click="emit('accept')"
-        >
+        <button v-if="canAccept" class="button" type="button" @click="emit('accept')">
           {{ l.accept }}
         </button>
         <button
-          v-else-if="action !== 'menu' && action !== 'compare'"
+          v-else-if="canSubmit"
           type="submit"
           class="button"
           :class="action === 'remove' ? 'danger' : 'primary'"
-          :disabled="invalid || busy"
+          :disabled="disabled"
         >
-          {{ action === 'create' ? t.workflows.create : title }}
+          {{ submitText }}
         </button>
       </footer>
     </form>

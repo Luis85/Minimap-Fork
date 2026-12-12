@@ -72,8 +72,8 @@ function example(name: string, steps: string[], index: number): WorkflowDefiniti
       previous = 'split'
       x += 116
     }
-    const parallel = review && (i === 1 || i === 2)
-    const y = parallel ? (i === 1 ? -76 : 76) : 0
+    const y = review ? ([0, -76, 76][i] ?? 0) : 0
+    const parallel = y !== 0
     nodes.push(task(id, title, x, y, human))
     flows.push(line(previous, id))
     if (parallel && i === 1) continue
