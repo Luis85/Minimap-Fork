@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 86: Prüfbaren Auftrag aus Rückmeldungen erstellen
 
 **What to build:** Aus der aktuellen Auswahl entsteht ein editierbarer Prompt mit Pfad, Abschnitt, Zeilen und zitiertem Kontext.
@@ -16,3 +20,5 @@ M6 · Agenten-Review · [Spezifikation, Q41, Q85](../specs/markdown-experience.m
 - [ ] Mehrzeilige Zitate mit Anweisungen und fehlende Anker prüfen. Die Vorschau löst keine Agentenaktion aus.
 
 ## Comments
+
+- 39af5d614 gebaut in Welle 12, Prüfung am Ende.
