@@ -14,6 +14,30 @@ describe('gitCliOn', () => {
     })
   })
 
+  it('liest nur einen wörtlichen Pfad und ein vollständiges Objekt ohne Netz', async () => {
+    const runGit = vi.fn<HostPlatform['runGit']>(async () => ok)
+    const cli = gitCliOn({ runGit })
+    const hash = '1'.repeat(40)
+    await cli.headEntry('/projekt', 'docs/-Plan.md')
+    await cli.readBlob('/projekt', hash)
+    expect(runGit.mock.calls.map(([args]) => args)).toEqual([
+      [
+        '--no-lazy-fetch',
+        '--no-replace-objects',
+        '--literal-pathspecs',
+        'ls-tree',
+        '-zl',
+        'HEAD',
+        '--',
+        'docs/-Plan.md'
+      ],
+      ['--no-lazy-fetch', '--no-replace-objects', 'cat-file', 'blob', hash]
+    ])
+    expect(await cli.headEntry('/projekt', '../fremd.md')).toEqual({ reason: 'refused' })
+    expect(await cli.readBlob('/projekt', '--help')).toEqual({ reason: 'refused' })
+    expect(runGit).toHaveBeenCalledTimes(2)
+  })
+
   it('version ohne Ordner', async () => {
     const runGit = vi.fn(async () => ok)
     await gitCliOn({ runGit }).version()

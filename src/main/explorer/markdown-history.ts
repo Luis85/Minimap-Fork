@@ -88,7 +88,7 @@ function filesOf(data: AppData, root: AbsolutePath) {
 
 type Action = HistoryAction | { action: 'automatic'; path: string; text: string }
 
-function prepare(request: Extract<Action, { action: 'name' | 'restore' | 'automatic' }>, now: number) {
+function prepare(request: Extract<Action, { action: 'name' | 'restore' | 'automatic' | 'checkpoint' }>, now: number) {
   const { action, path } = request
   const body = action === 'restore' ? request.current : request.text
   const entry: LocalVersion = {
@@ -96,7 +96,14 @@ function prepare(request: Extract<Action, { action: 'name' | 'restore' | 'automa
     path,
     at: now,
     bytes: Buffer.byteLength(body, 'utf8'),
-    kind: action === 'name' ? 'named' : action === 'restore' ? 'before' : 'automatic',
+    kind:
+      request.action === 'checkpoint'
+        ? request.kind
+        : action === 'name'
+          ? 'named'
+          : action === 'restore'
+            ? 'before'
+            : 'automatic',
     name: action === 'name' ? request.name : null
   }
   return { body, entry }
@@ -119,7 +126,8 @@ function runAction(data: AppData, root: AbsolutePath, request: Action, limits: L
     }
   }
 
-  if (action === 'name' || action === 'restore' || action === 'automatic') {
+  if (action === 'checkpoint') entries = entries.filter((item) => item.path !== path || item.kind !== request.kind)
+  if (action === 'name' || action === 'restore' || action === 'automatic' || action === 'checkpoint') {
     const { body, entry } = prepare(request, now)
     entries = retain([entry, ...entries], limits, now)
     if (!entries.includes(entry)) return { reason: 'full' }
