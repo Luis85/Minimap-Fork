@@ -21,7 +21,8 @@ async function refresh(verify: boolean) {
   if ('reason' in result) notice.value = words.value.unavailable
   else {
     config.value = result.value
-    if (result.value.verified) notice.value = words.value.verified
+    if (verify)
+      notice.value = result.value.verified && result.value.installed ? words.value.verified : words.value.coordinator
   }
 }
 async function copy() {

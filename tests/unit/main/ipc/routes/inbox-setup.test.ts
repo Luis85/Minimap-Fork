@@ -67,7 +67,7 @@ it('prüft das lokale Protokoll am bestätigten Stamm ohne Agent, Schreibfreigab
   )
   try {
     const result = await route.call(inboxAccess.configuration, { verify: true }, sender)
-    expect(result).toMatchObject({ value: { version: 2, environment: root, verified: true, installed: false } })
+    expect(result).toMatchObject({ value: { version: 2, environment: root, verified: false, installed: false } })
     if (!('value' in result)) return
     expect(JSON.parse(result.value.configuration)).toEqual({
       mcpServers: {

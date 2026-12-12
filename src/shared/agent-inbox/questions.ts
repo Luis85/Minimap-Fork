@@ -78,6 +78,10 @@ export function personalApproval(question: InboxMessage, rows: readonly Delivery
   )
 }
 
+function needsIntervention(status: Delivery['status']) {
+  return status === 'failed' || status === 'uncertain'
+}
+
 function deliveryAttentionKind({
   status,
   reason,
@@ -89,7 +93,7 @@ function deliveryAttentionKind({
     return reason === 'permission-required' ? undefined : 'approval'
   }
   if (status === 'blocked' && isChainLimit(reason)) return 'limit'
-  if ((attempt > 0 || coordinated) && (status === 'failed' || status === 'uncertain')) return status
+  if ((attempt > 0 || coordinated) && needsIntervention(status)) return status
   return undefined
 }
 

@@ -2,6 +2,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import * as v from 'valibot'
+import { inboxSummary } from './summary'
 import type { InboxConnection } from '../../ports/inbox-host'
 
 const response = v.union([
@@ -46,7 +47,7 @@ export async function serveInbox(connection: InboxConnection, tools: readonly De
     return {
       isError: error,
       structuredContent: data,
-      content: [{ type: 'text' as const, text: error ? data.reason : 'OK' }]
+      content: [{ type: 'text' as const, text: error ? data.reason : inboxSummary(data.value) }]
     }
   })
   const closed = new Promise<void>((resolve) => {

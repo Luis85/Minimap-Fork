@@ -76,7 +76,7 @@ async function configuration(parts: AccessParts, sender: Page, verify: boolean):
       environment: resolved.value.root,
       configuration: JSON.stringify(config, null, 2),
       installed,
-      verified: verify
+      verified: verify && installed
     }
   }
 }
