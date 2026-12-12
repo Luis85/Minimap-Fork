@@ -32,8 +32,7 @@ const recordSchema = v.object({
       inboxId: inboxIdSchema,
       revision: clock,
       profileHash: v.string(),
-      origin: v.picklist(['verified', 'approval']),
-      deadline: v.optional(clock)
+      origin: v.picklist(['verified', 'approval'])
     })
   ),
   runId: v.optional(inboxIdSchema)
