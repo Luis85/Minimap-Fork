@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 17: Auftrag erstellen und an die Session zustellen
 
 **What to build:** Ausgewählte Rückmeldungen als `.minimap/studio/handoffs/ho-<id>.md` im Arbeitsordner der empfangenden Session einfrieren, die Studio-Warteschlange mit lokalem Zustelljournal (N5, S5) und die Zustellung an eine Terminal-Session: kurzen Verweis ins Terminal tippen (Q10, N1). Die Zustellung im Agenten-Chat ist Ticket 23.
@@ -26,3 +30,4 @@ Bezug: [Spec](../spec.md) (S2, S5, S7, S8), [Konzept](../specs/design-studio.md)
 ## Comments
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Aus Spike 07: Ort im Arbeitsordner der Session (Worktree-Fälle a, c, e), Frontmatter ohne Zustellstand (S5; der Clickdummy schreibt „verworfen“ noch in die Datei), ID mit der Vorschau statt je Klick. Committet der Agent die Datei nicht, zeigt der Worktree „ungespeicherte Änderungen“ und „Aufräumen“ geht nicht: gewollt sichtbar.
+- 2026-12-12: gebaut in Welle 6 (Branch feature/design-studio-17, Commits fae48e488, 48b311a9c, 7a4f05f1b), Prüfung am Ende. Tippen wie /rename (frei, leerer Prompt, Verweis, dann Enter; gleiche Sperre). Offen: Vorschau ohne Belege (Aufnahme-ID nicht mit der gespeicherten Rückmeldung verknüpft); nicht gegen echtes Claude Code geprüft, ob der Verweis in der schmalen Leiste vollständig erscheint.
