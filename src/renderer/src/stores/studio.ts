@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import type { StudioWriteResult } from '../../../shared/contract/studio'
+import type { NewSessionRequest } from '../../../shared/new-session'
 import { areaOfSource, clickdummyAt, clickdummyName, type Clickdummy } from '../../../shared/studio/clickdummy'
 import { STUDIO_ID_RANDOM_BYTES, studioId } from '../../../shared/studio/ids'
 import { emptyStudio, type StudioEntry, type StudioSnapshot } from '../../../shared/studio/model'
@@ -48,8 +49,12 @@ export const useStudioStore = defineStore('studio', () => {
   const dialog = ref<StudioDialog>()
   /** Je Clickdummy oder Datei die ID, mit der er angelegt wird: ein zweiter Klick bekommt `exists` (S7). */
   const pathIds = new Map<string, string>()
-  /** Der Prototyp, dessen Session der Dialog „Neue Session“ gerade startet (Q8). */
-  let pendingStart: string | undefined
+  /**
+   * Der Prototyp, dessen Session der Dialog „Neue Session“ gerade startet (Q8), mit dem Auftrag
+   * des Dialogs: Zugeordnet wird nur der Start mit genau diesem Namen und Prompt. Ein gescheiterter
+   * oder abgebrochener Start lässt so keine Marke zurück, die einen späteren Start fängt.
+   */
+  let pendingStart: { prototype: string; name: string; prompt: string } | undefined
 
   const prototypes = computed(() => snapshot.value.prototypes)
   const editable = computed(() => prototypes.value.filter((entry): entry is Editable => entry.kind === 'editable'))
@@ -119,9 +124,24 @@ export const useStudioStore = defineStore('studio', () => {
     if (await create(id, nameOfFile(path), { kind: 'file', path })) reveal(id)
   }
 
-  /** Der erste Prototyp eines Bereichs (Feature-Ordner), für „Im Studio öffnen“ am Ticket. */
-  function prototypeOfArea(area: string): Editable | undefined {
-    return editable.value.find(({ source }) => areaOfSource(source) === area)
+  /**
+   * Was „Im Studio öffnen“ am Ticket öffnet: der erste Prototyp des Bereichs (Feature-Ordner),
+   * sonst sein erster Clickdummy, der noch nicht eingerichtet ist.
+   */
+  function studioOfArea(area: string): Editable | Clickdummy | undefined {
+    return (
+      editable.value.find(({ source }) => areaOfSource(source) === area) ??
+      snapshot.value.unset.find((clickdummy) => clickdummy.area === area)
+    )
+  }
+
+  /** „Im Studio öffnen“ am Ticket: zeigt den Reiter; ein Clickdummy wird dabei zum Prototyp. */
+  async function openArea(area: string): Promise<void> {
+    const found = studioOfArea(area)
+    if (!found) return
+    if ('id' in found) return reveal(found.id)
+    reveal()
+    await openUnset(found)
   }
 
   /** „Dev-URL hinzufügen …“: Der Dialog bekommt seine ID beim Öffnen (S7). */
@@ -159,14 +179,15 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   /** Der Dialog „Neue Session“ startet: für diesen Prototyp, oder für keinen (`undefined`). */
-  function expectStart(prototype: string | undefined): void {
-    pendingStart = prototype
+  function expectStart(prototype: string | undefined, request: Pick<NewSessionRequest, 'name' | 'prompt'>): void {
+    pendingStart = prototype ? { prototype, name: request.name, prompt: request.prompt } : undefined
   }
 
-  function launched(sessionId: SessionId): void {
-    const prototype = pendingStart
+  function launched(sessionId: SessionId, request: NewSessionRequest | undefined): void {
+    const pending = pendingStart
+    if (!pending || request?.name !== pending.name || request.prompt !== pending.prompt) return
     pendingStart = undefined
-    if (prototype) void assign(prototype, sessionId)
+    void assign(pending.prototype, sessionId)
   }
 
   async function assign(id: string, session: SessionId | null): Promise<boolean> {
@@ -214,7 +235,8 @@ export const useStudioStore = defineStore('studio', () => {
     reveal,
     openUnset,
     openFile,
-    prototypeOfArea,
+    studioOfArea,
+    openArea,
     showDevUrl,
     saveDevUrl,
     createWithSession,

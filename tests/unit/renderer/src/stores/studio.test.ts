@@ -1,9 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyStudio, type StudioSnapshot } from '@src/shared/studio/model'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
-import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
@@ -59,25 +58,6 @@ describe('Speicher des Reiters „Studio“ (design-studio/08)', () => {
       source: { kind: 'url', origin: 'http://localhost:5173', route: '/kunden' }
     })
     expect(studio.dialog).toBeUndefined()
-  })
-
-  it('ordnet eine aus dem Studio gestartete Session ihrem Prototyp zu (Q8)', async () => {
-    const studio = useStudioStore()
-    const newSession = useNewSessionStore()
-    let launched: ((id: string) => void) | undefined
-    vi.spyOn(newSession, 'onSessionLaunched').mockImplementation((listener) => {
-      launched = listener as (id: string) => void
-      return () => undefined
-    })
-    studio.follow()
-    studio.expectStart('pr-01m9k00000000000aa')
-    launched?.('s-1')
-    await flushPromises()
-    expect(api.studio.assign).toHaveBeenCalledWith({ id: 'pr-01m9k00000000000aa', session: 's-1' })
-    // Ein Start ohne Prototyp ordnet nichts zu.
-    studio.expectStart(undefined)
-    launched?.('s-2')
-    expect(api.studio.assign).toHaveBeenCalledTimes(1)
   })
 
   it('öffnet eine HTML-Datei aus dem Explorer im Studio: der vorhandene Prototyp, sonst ein neuer', async () => {

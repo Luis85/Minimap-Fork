@@ -5,7 +5,7 @@
  * vorschlägt (Q8: die Session des Bereichs aus `sessions:`).
  */
 import type { SessionId } from '../../../shared/brands'
-import type { Session, SessionStatus } from '../../../shared/session'
+import { sessionByAnyId, type Session, type SessionStatus } from '../../../shared/session'
 import { areaOfSource } from '../../../shared/studio/clickdummy'
 import type { StudioEntry } from '../../../shared/studio/model'
 import { sourceUrl, type PrototypeSource } from '../../../shared/studio/source'
@@ -37,7 +37,8 @@ export function sourceText(source: PrototypeSource | null): string {
 
 export function studioRow(entry: StudioEntry, sessions: readonly Session[]): StudioRow {
   const words = m().studio
-  const session = entry.session && sessions.find(({ id }) => id === entry.session)
+  // Nach `/bg` läuft dieselbe Session unter einer neuen ID weiter.
+  const session = entry.session && sessionByAnyId([...sessions], entry.session)
   const readOnly = entry.kind === 'newer'
   return {
     id: entry.id,

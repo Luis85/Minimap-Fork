@@ -8,6 +8,7 @@ import { studio, type ResolvedSource, type StudioWriteResult } from '../../../sh
 import { readPrototypeText } from '../../../shared/studio/prototype-file'
 import { fileSourceRoot } from '../../../shared/studio/source-root'
 import { sourceUrl } from '../../../shared/studio/source'
+import { sessionByAnyId } from '../../../shared/session'
 import type { StudioWriteReason } from '../../../shared/studio/model'
 import type { Refused } from '../../../shared/file-problem'
 import {
@@ -62,6 +63,14 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
     return 'reason' in result ? { reason: result.reason } : { ok: true }
   }
 
+  function forgetAssignment(environment: AbsolutePath, id: string): void {
+    try {
+      assignments.assign(environment, id, undefined)
+    } catch (error) {
+      log.error('Studio: Zuordnung vergessen', error)
+    }
+  }
+
   async function resolveSource(id: string, sender: Page): Promise<ResolvedSource | Refused<'gone'>> {
     const environment = registry.environmentOf(sender)?.path
     const entry = prototypeEntry(id)
@@ -73,7 +82,8 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
     if (!source) return { kind: 'none' }
     if (source.kind === 'url') return { kind: 'url', url: sourceUrl(source) }
     const assigned = assignments.of(environment)[id]
-    const session = assigned && (await parts.sessionsOf(environment)).find((one) => one.id === assigned)
+    // Nach `/bg` läuft dieselbe Session unter einer neuen ID weiter.
+    const session = assigned && sessionByAnyId(await parts.sessionsOf(environment), assigned)
     const { root, where } = fileSourceRoot(environment, session)
     return { kind: 'file', root, path: source.path, where }
   }
@@ -89,8 +99,13 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
       ),
     rename: ({ id, version, name }, sender) =>
       write(sender, (environment) => changePrototype(files, environment, id, version, { name })),
+    // Mit der Datei geht ihre Zuordnung: Sonst sammeln sich Einträge in `studio.json`.
     remove: ({ id, version }, sender) =>
-      write(sender, (environment) => removePrototype(files, environment, id, version)),
+      write(sender, async (environment) => {
+        const removed = await removePrototype(files, environment, id, version)
+        if ('ok' in removed) forgetAssignment(environment, id)
+        return removed
+      }),
     assign: ({ id, session }, sender) =>
       write(sender, async (environment) => {
         try {

@@ -402,4 +402,19 @@ describe('TicketDetails: „Im Studio öffnen“ (design-studio/08)', () => {
     await button(wrapper, 'Im Studio öffnen')!.trigger('click')
     expect(studio.selected).toBe('pr-01m9k00000000000aa')
   })
+
+  it('richtet einen Clickdummy des Bereichs ein, der noch kein Prototyp ist', async () => {
+    const { wrapper, api } = await openDetails('02')
+    api.studio.create.mockResolvedValue({ ok: true })
+    const studio = useStudioStore()
+    const path = '.scratch/alpha/prototype/karte/clickdummy.html'
+    studio.snapshot = { revision: 2, problems: [], prototypes: [], unset: [{ path, area: 'alpha', topic: 'karte' }] }
+    await flushPromises()
+    await button(wrapper, 'Im Studio öffnen')!.trigger('click')
+    await flushPromises()
+    expect(api.studio.create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'karte', source: { kind: 'file', path } })
+    )
+    expect(studio.selected).toBe(api.studio.create.mock.calls[0]![0].id)
+  })
 })

@@ -125,6 +125,19 @@ describe('Route des Studios', () => {
       path: clickdummy,
       where: 'session'
     })
+    // Nach `/bg` läuft dieselbe Session unter einer neuen ID weiter (`replaces`).
+    sessions = [{ ...sessions[0]!, id: sid('s-2'), replaces: [sid('s-1')] } as Session]
+    expect(await route.call(studio.resolveSource, { id }, page)).toMatchObject({ root: worktree, where: 'session' })
+  })
+
+  it('vergisst beim Entfernen auch die Zuordnung', async () => {
+    const route = setUp()
+    await route.call(studio.show, undefined, page)
+    await route.call(studio.create, { id, name: 'liste', source: null }, page)
+    await route.call(studio.assign, { id, session: sid('s-1') }, page)
+    const version = snapshots().at(-1)?.prototypes[0]?.version ?? ''
+    expect(await route.call(studio.remove, { id, version }, page)).toEqual({ ok: true })
+    expect(appData.stored.get(APP_FILES.studio)).toEqual({})
   })
 
   it('gibt eine Dev-URL als Adresse zurück und kennt einen gelöschten Prototyp nicht', async () => {

@@ -57,9 +57,9 @@ const startTitle = computed(() => {
 })
 /** „Wieder öffnen“ sagt im Tooltip, welchen Status es zurückholt. */
 const reopenTitle = computed(() => t.value.workflow.reopen.hint(trackerStatus(props.ticket.resolvedFrom)))
-/** Der Prototyp des Bereichs, wenn es einen gibt: „Im Studio öffnen“ (design-studio/08). */
+/** Prototyp oder Clickdummy des Bereichs, wenn es einen gibt: „Im Studio öffnen“ (design-studio/08). */
 const studio = useStudioStore()
-const prototype = computed(() => studio.prototypeOfArea(props.ticket.feature))
+const inStudio = computed(() => !!studio.studioOfArea(props.ticket.feature))
 
 function archive(): void {
   if (archiveNeedsConfirmation(props.ticket)) return emit('ask', 'archive')
@@ -93,7 +93,7 @@ function archive(): void {
       >
         <AppIcon name="history" class="small" /> {{ t.workflow.reopen.action }}
       </button>
-      <button v-if="prototype" type="button" class="button quiet studio-action" @click="studio.reveal(prototype.id)">
+      <button v-if="inStudio" type="button" class="button quiet studio-action" @click="studio.openArea(ticket.feature)">
         {{ t.studio.openInStudio }}
       </button>
       <template v-if="!closed">

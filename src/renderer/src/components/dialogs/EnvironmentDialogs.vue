@@ -65,7 +65,7 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
   const preset = open.value?.kind === 'new-session' ? open.value.preset : undefined
   const subject = presetSubject(preset)
   // Aus dem Studio: Nach dem Start gehört die Session zum Prototyp (design-studio/08, Q8).
-  studio.expectStart(preset?.prototype)
+  studio.expectStart(preset?.prototype, request)
   dialogs.close('new-session')
   void worktrees.start(request, link, subject, 'shown')
 }
