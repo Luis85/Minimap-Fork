@@ -26,6 +26,7 @@ import type { AppWindows, WindowParts } from '@src/main/windows/windows'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeSystemHost } from '@tests/unit/fake-system-host'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
+import { fakeCaptureStore } from '@tests/fakes/capture-store'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
@@ -242,6 +243,7 @@ export function parts(id: PlatformId = 'linux') {
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
     browserHost: () => fakeBrowserHost(),
+    captureStore: () => fakeCaptureStore(),
     appData: createAppData,
     windows: fakeWindows,
     menus: fakeMenus(),

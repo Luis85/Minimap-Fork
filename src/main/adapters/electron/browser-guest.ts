@@ -5,7 +5,8 @@
  * Fensters, Partitionen), entscheidet `browser-host.ts`.
  */
 import { WebContentsView, type BrowserWindow, type Session, type WebContents } from 'electron'
-import type { BrowserHostEvent, BrowserReason, NodeRef, TabId } from '../../../shared/browser'
+import type { BrowserHostEvent, BrowserReason, NodeRef, TabId, ViewportSize } from '../../../shared/browser'
+import type { ElementAnchor, ElementCandidate, PageRect } from '../../../shared/browser-marking'
 import type { Refused } from '../../../shared/file-problem'
 import type {
   BrowserOwner,
@@ -18,9 +19,11 @@ import type {
   FrozenView,
   Geometry
 } from '../../ports/browser-host'
-import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused, pngSize } from './guest-cdp'
-import { isNewerGeometry, placementOf, type DeviceMetrics } from './guest-geometry'
+import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused } from './guest-cdp'
+import { isNewerGeometry, placementOf, shownPart, type DeviceMetrics } from './guest-geometry'
+import { createCapture, type KeptImage } from './guest-capture'
 import { createInspector } from './guest-inspect'
+import { createMarking } from './guest-marking'
 import { settleNavigation, type BlockListeners } from './guest-navigation'
 
 /** So lange wartet das Schließen auf `destroyed` (Spike 03: 1–2 ms). */
@@ -58,6 +61,9 @@ export interface Guest {
   thaw(): void
   hitTest(document: DocumentRef, point: CssPoint): Promise<Answer<NodeRef>>
   describe(node: NodeRef): Promise<Answer<ElementFacts>>
+  outline(node: NodeRef): Promise<Answer<PageRect>>
+  anchor(node: NodeRef): Promise<Answer<{ anchor: ElementAnchor; box: PageRect }>>
+  candidates(document: DocumentRef): Promise<Answer<ElementCandidate[]>>
   capture(document: DocumentRef, clip: CssRect): Promise<Answer<CaptureBytes>>
   focusHost(): void
   /** Die Quellpolicy hielt eine Hauptrahmen-Navigation an: Die laufende endet als `blocked-origin`. */
@@ -88,6 +94,8 @@ export function createGuest(options: GuestOptions): Guest {
   let placed = false
   let visible = true
   let frozen: FrozenId | undefined
+  /** Das Bild des Einfrierens bis zum Auftauen, für Aufnahmen eingefroren (design-studio/14). */
+  let kept: KeptImage | undefined
   let frozenCount = 0
   const blocks: BlockListeners = new Set()
   /**
@@ -97,6 +105,11 @@ export function createGuest(options: GuestOptions): Guest {
    */
   let emulated: string | undefined = 'none'
   let metrics: DeviceMetrics | undefined
+  /** Die Größe der View in DIP: ohne Emulation die Layoutgröße der Seite. */
+  let viewSize: ViewportSize = { width: 0, height: 0 }
+  /** Die Layoutgröße der Seite in CSS-Pixeln (der Gast hat keinen eigenen Zoom). */
+  const pageViewport = (): ViewportSize =>
+    metrics ? { width: metrics.width, height: metrics.height } : { width: viewSize.width, height: viewSize.height }
 
   const ref = (): DocumentRef => ({ tabId, documentEpoch: epoch })
 
@@ -218,6 +231,7 @@ export function createGuest(options: GuestOptions): Guest {
     }
     const placing = placementOf(placement.rect, window.webContents.getZoomFactor(), placement.layout)
     view.setBounds(placing.bounds)
+    viewSize = { width: placing.bounds.width, height: placing.bounds.height }
     metrics = placing.metrics
     emulate()
     if (!placed) window.contentView.addChildView(view)
@@ -248,6 +262,13 @@ export function createGuest(options: GuestOptions): Guest {
   }
 
   const inspector = createInspector(command)
+
+  const marking = createMarking({
+    command,
+    computedStyle: (node) => inspector.computedStyle(node),
+    url: () => contents.getURL(),
+    viewport: pageViewport
+  })
 
   return {
     id,
@@ -290,11 +311,20 @@ export function createGuest(options: GuestOptions): Guest {
       if (frozen) return refused('busy')
       if (!placed) return refused('hidden')
       const document = ref()
-      const image = await gate.run(() => contents.capturePage(), CAPTURE_LIMIT_MS)
-      if (isRefused(image)) return image
+      const captured = await gate.run(() => contents.capturePage(), CAPTURE_LIMIT_MS)
+      if (isRefused(captured)) return captured
       if (ended) return refused('gone')
+      const part = shownPart(captured.getSize(), metrics, viewSize)
+      const image = part ? captured.crop(part) : captured
       frozen = `f${++frozenCount}`
-      return { frozenId: frozen, document, size: image.getSize(), jpeg: new Uint8Array(image.toJPEG(JPEG_QUALITY)) }
+      kept = { image, documentEpoch: document.documentEpoch, viewport: pageViewport() }
+      return {
+        frozenId: frozen,
+        document,
+        size: image.getSize(),
+        viewport: pageViewport(),
+        jpeg: new Uint8Array(image.toJPEG(JPEG_QUALITY))
+      }
     },
     hide(frozenId) {
       if (ended || frozen !== frozenId) return
@@ -305,35 +335,23 @@ export function createGuest(options: GuestOptions): Guest {
     },
     thaw() {
       frozen = undefined
+      kept = undefined
       if (ended || visible) return
       view.setVisible(true)
       visible = true
     },
-    async hitTest(document, point) {
-      const hit = await command<{ backendNodeId: number }>(document, 'DOM.getNodeForLocation', {
-        x: Math.round(point.x),
-        y: Math.round(point.y),
-        includeUserAgentShadowDOM: false,
-        ignorePointerEventsNone: true
-      })
-      return isRefused(hit) ? hit : { ...document, backendNodeId: hit.backendNodeId }
-    },
+    hitTest: marking.hitTest,
+    outline: marking.outline,
+    anchor: marking.anchor,
+    candidates: marking.candidates,
     describe: (node) => inspector.describe(node),
-    async capture(document, clip) {
-      const blocked = queryable(document)
-      if (blocked) return blocked
-      // Bei verborgener View hängt `Page.captureScreenshot` (Spike 03): nie rufen.
-      if (!visible) return refused('hidden')
-      const shot = await command<{ data: string }>(
-        document,
-        'Page.captureScreenshot',
-        { format: 'png', clip: { ...clip, scale: 1 } },
-        CAPTURE_LIMIT_MS
-      )
-      if (isRefused(shot)) return shot
-      const png = new Uint8Array(Buffer.from(shot.data, 'base64'))
-      return { png, size: pngSize(png) }
-    },
+    capture: createCapture({
+      queryable,
+      command,
+      visible: () => visible,
+      kept: () => kept,
+      viewport: pageViewport
+    }),
     focusHost,
     blockNavigation() {
       for (const blocked of [...blocks]) blocked()

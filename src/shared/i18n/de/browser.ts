@@ -63,6 +63,44 @@ export const browser = {
       cancel: 'Abbrechen',
       apply: 'Übernehmen'
     }
+  },
+  /** Elemente und Bereich markieren (design-studio/13, 14). */
+  marking: {
+    noTarget: 'Kein Ziel',
+    noArea: 'Kein Bereich',
+    chosen: (count: number) => `${count} gewählt`,
+    area: (width: number, height: number) => `Bereich ${width} × ${height}`,
+    /** Ein neuntes Ziel (Q20). */
+    limit: 'Höchstens 8 Ziele',
+    /** Die Seite ließ sich nicht einfrieren oder antwortet nicht über CDP. */
+    unavailable: 'Markieren nicht möglich',
+    /** Aufnahme abgewiesen (design-studio/14): über 2 MiB oder 100 MiB je Umgebung. */
+    'too-large': 'Aufnahme zu groß',
+    'over-budget': 'Speicher für Aufnahmen voll',
+    elementList: 'Elementliste …',
+    areaInput: 'Bereich eingeben …',
+    addComment: 'Kommentar hinzufügen',
+    layer: 'Markierfläche',
+    list: {
+      title: 'Elemente',
+      count: (count: number) => `${count} auf dieser Seite`,
+      empty: 'Keine benannten Elemente',
+      loading: 'Lädt',
+      done: 'Fertig'
+    },
+    areaDialog: {
+      title: 'Bereich eingeben',
+      unit: 'CSS-Pixel',
+      x: 'x',
+      y: 'y',
+      width: 'Breite',
+      height: 'Höhe',
+      'not-a-number': 'Nur ganze Zahlen ab 0',
+      'too-small': 'Mindestens 8 × 8',
+      outside: 'Außerhalb der Seite',
+      cancel: 'Abbrechen',
+      apply: 'Übernehmen'
+    }
   }
 }
 

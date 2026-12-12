@@ -9,6 +9,7 @@ import { addressOf } from '../../../../shared/browser'
 import { surfaceOf } from '../../browser/tabs'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
+import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
 import { useStudioStore } from '../../stores/studio'
 import BrowserModeBar from './BrowserModeBar.vue'
@@ -20,6 +21,7 @@ import GuestSurface from './GuestSurface.vue'
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
 defineEmits<{ back: [] }>()
 const store = useBrowserTabsStore()
+const marking = useBrowserMarkingStore()
 const studio = useStudioStore()
 const t = useMessages()
 const nav = useTemplateRef('nav')
@@ -43,8 +45,9 @@ async function changeAddress(): Promise<void> {
   nav.value?.focusAddress()
 }
 
-// Esc wirkt im Studio wie in der App, auch wenn es aus dem Gast kommt (Ereignis `escape`).
-useKeys({ 'studio-escape': () => !props.hidden && store.escape() })
+// Esc wirkt im Studio wie in der App, auch wenn es aus dem Gast kommt (Ereignis `escape`):
+// zuerst die Auswahl leeren, dann den Markiermodus verlassen (design-studio/13).
+useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
 </script>
 
 <template>

@@ -12,10 +12,13 @@ import { frameOf, scalePercent } from '../../browser/viewport'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
 import { useGuestFreeze } from '../../composables/use-guest-freeze'
 import { useMessages } from '../../composables/use-i18n'
+import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
+import MarkingLayer from './MarkingLayer.vue'
 
 const props = defineProps<{ tabId: string; hidden: boolean; viewport: Viewport }>()
 const store = useBrowserTabsStore()
+const marking = useBrowserMarkingStore()
 const t = useMessages()
 const area = useTemplateRef<HTMLElement>('area')
 const surface = useTemplateRef<HTMLElement>('surface')
@@ -32,7 +35,24 @@ const meta = computed(() => {
   return scale < 1 ? `${size} · ${words.scaled(scalePercent(scale))}` : size
 })
 
-const { image, concealed } = useGuestFreeze({ tabId: () => props.tabId, showing: () => !props.hidden })
+// Markieren friert ein: Die Seite bekommt keine Eingabe, die Fläche der App trifft (design-studio/13).
+const { image, concealed, seen, renew } = useGuestFreeze({
+  tabId: () => props.tabId,
+  showing: () => !props.hidden,
+  holding: () => store.mode !== 'browse'
+})
+watch(seen, (page) => marking.setSeen(page ? { tabId: props.tabId, ...page } : undefined), { immediate: true })
+// Das Bild gehört zu einem älteren Dokument: neu einfrieren, neu treffen.
+watch(() => marking.stale, renew)
+watch(
+  () => store.active?.guest?.documentEpoch ?? 0,
+  (epoch) => {
+    if (store.mode !== 'browse' && seen.value && epoch > seen.value.documentEpoch) renew()
+  }
+)
+watch([concealed, () => store.mode], ([hidden, mode]) => {
+  if (hidden && mode !== 'browse') marking.unavailable()
+})
 const bounds = useGuestBounds(
   surface,
   () => props.tabId,
@@ -77,6 +97,7 @@ watch(
         :style="{ width: `${frame.width}px`, height: `${frame.height}px` }"
       >
         <img v-if="image" class="frozen" :src="image" :alt="t.browser.frozen" />
+        <MarkingLayer />
       </div>
     </div>
     <p class="frame-meta">{{ meta }}</p>

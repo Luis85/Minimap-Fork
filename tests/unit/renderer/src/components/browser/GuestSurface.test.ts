@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { browser } from '@src/shared/contract/browser'
 import GuestSurface from '@src/renderer/src/components/browser/GuestSurface.vue'
 import type { Viewport } from '@src/shared/browser'
+import { useBrowserMarkingStore } from '@src/renderer/src/stores/browser-marking'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
@@ -50,7 +51,12 @@ afterEach(() => {
 
 function mountSurface(hidden = false, viewport: Viewport = { preset: 'fit' }) {
   const mounted = mountWithApp(GuestSurface, { props: { tabId: 't1', hidden, viewport }, attach: true })
-  mounted.api.answer(browser.freeze, () => ({ frozenId: 'f1', documentEpoch: 1, jpeg: new Uint8Array([0xff, 0xd8]) }))
+  mounted.api.answer(browser.freeze, () => ({
+    frozenId: 'f1',
+    documentEpoch: 1,
+    viewport: { width: 1200, height: 960 },
+    jpeg: new Uint8Array([0xff, 0xd8])
+  }))
   return mounted
 }
 
@@ -176,5 +182,99 @@ describe('Gastfläche: Viewport (design-studio/12)', () => {
     await wrapper.setProps({ tabId })
     expect(store.frames.get(tabId)).toMatchObject({ layout: { width: 1440, height: 900 } })
     expect(store.frames.get(tabId)?.scale).toBeCloseTo(600 / 1440, 9)
+  })
+})
+
+describe('Gastfläche: Markieren über dem eingefrorenen Bild (design-studio/13)', () => {
+  const marked = (backendNodeId: number, documentEpoch = 1) => ({
+    backendNodeId,
+    documentEpoch,
+    box: { x: 100, y: 50, width: 200, height: 40 },
+    anchor: {
+      route: '/',
+      viewport: { width: 1200, height: 960 },
+      tag: 'button',
+      role: 'button',
+      name: 'Kunde anlegen',
+      classes: [],
+      ancestors: [],
+      path: [],
+      box: { x: 100, y: 50, width: 200, height: 40 },
+      styles: {},
+      keys: []
+    }
+  })
+
+  async function marking() {
+    const mounted = mountSurface()
+    const tabs = useBrowserTabsStore()
+    tabs.activeId = 't1'
+    await flushPromises()
+    tabs.setMode('elements')
+    await flushPromises()
+    await frame()
+    return mounted
+  }
+
+  it('friert im Markiermodus ein und rechnet Zeigerpunkte mit der Layoutgröße des Bildes in CSS-Pixel der Seite um', async () => {
+    const { api, wrapper } = await marking()
+    expect(api.browser.freeze).toHaveBeenCalledWith({ tabId: 't1' })
+    expect(api.browser.hide).toHaveBeenCalledWith({ tabId: 't1', frozenId: 'f1' })
+    api.answer(browser.pick, () => marked(7))
+    // Fläche 600 × 480 bei (220, 124), Seite 1200 × 960: Faktor 2.
+    await wrapper.find('[data-marking-layer]').trigger('click', { clientX: 270, clientY: 144 })
+    await flushPromises()
+    expect(api.browser.pick).toHaveBeenCalledWith({ tabId: 't1', documentEpoch: 1, point: { x: 100, y: 40 } })
+    expect(useBrowserMarkingStore().targets).toHaveLength(1)
+    // Der Rahmen steht in Pixeln der Fläche: halb so groß wie in der Seite.
+    expect(wrapper.find('.pick-box').attributes('style')).toContain('left: 50px')
+    expect(wrapper.find('.pick-no').text()).toBe('1')
+  })
+
+  it('zeigt den Hover-Rahmen; die letzte Antwort gilt', async () => {
+    const { api, wrapper } = await marking()
+    api.answer(browser.hover, () => ({ backendNodeId: 7, box: { x: 0, y: 0, width: 40, height: 20 } }))
+    await wrapper.find('[data-marking-layer]').trigger('pointermove', { clientX: 230, clientY: 130 })
+    await frame()
+    expect(api.browser.hover).toHaveBeenCalledWith({ tabId: 't1', documentEpoch: 1, point: { x: 20, y: 12 } })
+    expect(wrapper.find('.pick-hover').exists()).toBe(true)
+    await wrapper.find('[data-marking-layer]').trigger('pointerleave')
+    expect(wrapper.find('.pick-hover').exists()).toBe(false)
+  })
+
+  it('friert nach einem veralteten Dokument neu ein und leert die Auswahl', async () => {
+    const { api, wrapper } = await marking()
+    api.answer(browser.pick, () => ({ reason: 'stale-document' }))
+    await wrapper.find('[data-marking-layer]').trigger('click', { clientX: 270, clientY: 144 })
+    await flushPromises()
+    expect(api.browser.thaw).toHaveBeenCalledWith({ tabId: 't1' })
+    await frame()
+    await frame()
+    expect(api.browser.freeze).toHaveBeenCalledTimes(2)
+    expect(useBrowserMarkingStore().targets).toEqual([])
+  })
+})
+
+describe('Gastfläche: Bereich aufziehen (design-studio/14)', () => {
+  it('zieht einen Bereich in CSS-Pixeln der Seite auf, mit Größe als Zahl; unter 8 × 8 bleibt nichts', async () => {
+    const mounted = mountSurface()
+    const tabs = useBrowserTabsStore()
+    tabs.activeId = 't1'
+    await flushPromises()
+    tabs.setMode('area')
+    await flushPromises()
+    await frame()
+    const layer = mounted.wrapper.find('[data-marking-layer]')
+    // Faktor 2 zwischen Fläche (600 × 480) und Seite (1200 × 960).
+    await layer.trigger('pointerdown', { clientX: 230, clientY: 134, pointerId: 1 })
+    await layer.trigger('pointermove', { clientX: 232, clientY: 136, pointerId: 1 })
+    await layer.trigger('pointerup', { clientX: 232, clientY: 136, pointerId: 1 })
+    expect(useBrowserMarkingStore().area).toBeUndefined()
+    await layer.trigger('pointerdown', { clientX: 230, clientY: 134, pointerId: 1 })
+    await layer.trigger('pointermove', { clientX: 330, clientY: 184, pointerId: 1 })
+    expect(mounted.wrapper.find('.area-size').text()).toBe('200 × 100')
+    await layer.trigger('pointerup', { clientX: 330, clientY: 184, pointerId: 1 })
+    expect(useBrowserMarkingStore().area).toEqual({ x: 20, y: 20, width: 200, height: 100 })
+    expect(mounted.wrapper.find('[data-area-rect]').attributes('style')).toContain('width: 100px')
   })
 })

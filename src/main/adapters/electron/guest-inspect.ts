@@ -17,7 +17,11 @@ export type GuestCommand = <T extends object>(
   params: object
 ) => Promise<Answer<T>>
 
-export function createInspector(command: GuestCommand): { describe(node: NodeRef): Promise<Answer<ElementFacts>> } {
+export function createInspector(command: GuestCommand): {
+  describe(node: NodeRef): Promise<Answer<ElementFacts>>
+  /** Der berechnete Stil eines Knotens; auch für den Anker beim Markieren (design-studio/13). */
+  computedStyle(node: NodeRef): Promise<Answer<{ name: string; value: string }[]>>
+} {
   /** Die Generation, für die DOM und CSS eingeschaltet und das Dokument geholt sind. */
   let domEpoch = -1
 
@@ -52,6 +56,7 @@ export function createInspector(command: GuestCommand): { describe(node: NodeRef
   }
 
   return {
+    computedStyle,
     async describe(node) {
       const params = { backendNodeId: node.backendNodeId }
       const described = await command<{ node: { localName?: string; attributes?: string[] } }>(

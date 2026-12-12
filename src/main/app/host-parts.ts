@@ -5,6 +5,7 @@
  * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
  */
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
+import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
@@ -63,6 +64,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     menu: installMenu,
     diagnostics: electronDiagnostics,
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
+    captureStore: studioCaptures,
     browserHost: (log) =>
       electronBrowserHost({ log, policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() }) }),
     logged: (log) => {

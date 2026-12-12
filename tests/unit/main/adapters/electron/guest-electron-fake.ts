@@ -42,7 +42,12 @@ export class FakeContents extends EventEmitter {
   readonly stop = vi.fn()
   readonly capturePage = vi.fn(async () => ({
     getSize: () => ({ width: 2000, height: 1400 }),
-    toJPEG: (quality: number) => Buffer.from([0xff, 0xd8, quality])
+    toJPEG: (quality: number) => Buffer.from([0xff, 0xd8, quality]),
+    /** Ein Ausschnitt: PNG mit seinem Rechteck als Bytes, damit Tests ihn sehen. */
+    crop: (rect: { x: number; y: number; width: number; height: number }) => ({
+      getSize: () => ({ width: rect.width, height: rect.height }),
+      toPNG: () => Buffer.from([0x89, rect.x, rect.y, rect.width, rect.height])
+    })
   }))
   readonly close = vi.fn((..._args: unknown[]) => {
     this.order.push('close')

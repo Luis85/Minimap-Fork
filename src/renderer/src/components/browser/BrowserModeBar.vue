@@ -1,14 +1,31 @@
 <script setup lang="ts">
 /**
- * Die Modusleiste (design-studio/09): Durchsuchen, Elemente oder Bereich markieren (Tickets 13, 14).
- * Rechts „Neue Version verfügbar“, wenn die Datei während eines Entwurfs gespeichert wurde (design-studio/11).
+ * Die Modusleiste (design-studio/09): Durchsuchen, Elemente oder Bereich markieren.
+ * Im Markiermodus stehen die Auswahl als Wort, der Tastaturweg und
+ * „Kommentar hinzufügen“ daneben (Tickets 13, 14, Clickdummy C02–C04). Rechts
+ * „Neue Version verfügbar“, wenn die Datei während eines Entwurfs gespeichert wurde (design-studio/11).
  */
+import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore, type BrowserMode } from '../../stores/browser-tabs'
+import AreaDialog from './AreaDialog.vue'
+import ElementListDialog from './ElementListDialog.vue'
 
 const store = useBrowserTabsStore()
+const marking = useBrowserMarkingStore()
 const t = useMessages()
 const modes: BrowserMode[] = ['browse', 'elements', 'area']
+const listOpen = ref(false)
+const areaOpen = ref(false)
+
+/** Was markiert ist, als Wort; ein Problem geht vor. */
+const context = computed(() => {
+  const words = t.value.browser.marking
+  if (marking.problem) return words[marking.problem]
+  if (store.mode === 'area') return marking.area ? words.area(marking.area.width, marking.area.height) : words.noArea
+  return marking.targets.length > 0 ? words.chosen(marking.targets.length) : words.noTarget
+})
 </script>
 
 <template>
@@ -25,6 +42,39 @@ const modes: BrowserMode[] = ['browse', 'elements', 'area']
         {{ t.browser.mode[mode] }}
       </button>
     </div>
+    <template v-if="store.mode !== 'browse'">
+      <span class="context" :class="{ problem: marking.problem }" data-marking-context>{{ context }}</span>
+      <div class="marking-actions">
+        <button
+          v-if="store.mode === 'elements'"
+          type="button"
+          class="button quiet"
+          :disabled="!marking.page"
+          @click="listOpen = true"
+        >
+          {{ t.browser.marking.elementList }}
+        </button>
+        <button
+          v-if="store.mode === 'area'"
+          type="button"
+          class="button quiet"
+          :disabled="!marking.page"
+          @click="areaOpen = true"
+        >
+          {{ t.browser.marking.areaInput }}
+        </button>
+        <button
+          type="button"
+          class="button primary"
+          :disabled="!marking.hasSelection"
+          @click="marking.requestComment()"
+        >
+          {{ t.browser.marking.addComment }}
+        </button>
+      </div>
+    </template>
+    <ElementListDialog v-if="listOpen" @close="listOpen = false" />
+    <AreaDialog v-if="areaOpen" @close="areaOpen = false" />
     <div v-if="store.active?.newVersion" class="new-version" role="status">
       <span>{{ t.browser.newVersion }}</span>
       <button type="button" class="button" @click="store.reload()">{{ t.browser.reload }}</button>
@@ -72,6 +122,22 @@ const modes: BrowserMode[] = ['browse', 'elements', 'area']
 
 .modes button:disabled {
   cursor: default;
+}
+
+.context {
+  color: var(--muted);
+  font-size: var(--text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.context.problem {
+  color: var(--amber);
+}
+
+.marking-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .new-version {

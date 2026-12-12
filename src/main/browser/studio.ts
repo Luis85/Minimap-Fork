@@ -17,8 +17,11 @@ import {
   type GuestState,
   type StoredBrowserTabs,
   type TabId,
-  type TabSource
+  type TabSource,
+  type ViewportSize
 } from '../../shared/browser'
+import type { CaptureResult } from '../../shared/browser-capture'
+import type { ElementCandidate, MarkedElement, PageRect } from '../../shared/browser-marking'
 import type { AbsolutePath } from '../../shared/brands'
 import { browser } from '../../shared/contract/browser'
 import type { Refused } from '../../shared/file-problem'
@@ -27,11 +30,14 @@ import { collect } from '../../shared/util/collect'
 import { publish } from '../page/publish'
 import type { WindowScope } from '../page/window-scope'
 import { APP_FILES, type AppData } from '../ports/app-data'
-import type { BrowserHost, DocumentRef, FrozenId, Geometry, GuestAddress } from '../ports/browser-host'
+import type { BrowserHost, CssPoint, DocumentRef, FrozenId, Geometry, GuestAddress } from '../ports/browser-host'
+import type { CaptureStore } from '../ports/capture-store'
 import type { Disposable } from '../ports/disposable'
 import type { FileWatch, FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
+import { createCaptures } from './captures'
+import { createMarking, type HoverHit } from './marking'
 import type { ResolveSource } from './sources'
 
 type Owner = Pick<Page, 'id' | 'isDestroyed' | 'send'>
@@ -50,7 +56,16 @@ interface OwnedTab {
 const SOURCE_COLLECT_MS = 200
 
 type Opened = { documentEpoch: number } | Refused<BrowserReason>
-type FrozenGuest = { frozenId: FrozenId; documentEpoch: number; jpeg: Uint8Array } | Refused<BrowserReason>
+type FrozenGuest =
+  | { frozenId: FrozenId; documentEpoch: number; viewport: ViewportSize; jpeg: Uint8Array }
+  | Refused<BrowserReason>
+type Answer<T> = T | Refused<BrowserReason>
+/** Ein Punkt im Viewport eines Tabs, mit der Generation des Dokuments, das die Oberfläche sieht. */
+interface PagePoint {
+  tabId: TabId
+  documentEpoch: number
+  point: CssPoint
+}
 
 export interface BrowserStudio extends Disposable {
   openTab(owner: Owner, tab: { tabId: TabId; source: TabSource; prototypeId?: string }): Promise<Opened>
@@ -65,6 +80,20 @@ export interface BrowserStudio extends Disposable {
   freeze(owner: Owner, tabId: TabId): Promise<FrozenGuest>
   hide(owner: Owner, tabId: TabId, frozenId: FrozenId): void
   thaw(owner: Owner, tabId: TabId): void
+  /** Markieren (design-studio/13): Treffer unter dem Zeiger, ohne Eingabe an die Seite. */
+  hover(owner: Owner, at: PagePoint): Promise<Answer<HoverHit>>
+  pick(owner: Owner, at: PagePoint): Promise<Answer<MarkedElement>>
+  pickNode(
+    owner: Owner,
+    node: { tabId: TabId; documentEpoch: number; backendNodeId: number }
+  ): Promise<Answer<MarkedElement>>
+  candidates(owner: Owner, document: DocumentRef): Promise<Answer<ElementCandidate[]>>
+  /** Aufnahme eines Bereichs in die lokale Ablage der Umgebung `root` (design-studio/14). */
+  capture(
+    owner: Owner,
+    root: AbsolutePath,
+    area: { tabId: TabId; documentEpoch: number; rect: PageRect }
+  ): Promise<CaptureResult>
   restore(root: AbsolutePath): StoredBrowserTabs
   save(root: AbsolutePath, stored: StoredBrowserTabs): void
   /** Ob die Seite ein Gast ist: Die Wächter der App-Seiten lassen ihn aus (S9). */
@@ -80,15 +109,27 @@ interface Dependencies {
   resolve: ResolveSource
   /** Beobachtet die Datei eines Tabs (Neuladen beim Speichern). */
   watcher: FileWatcher
+  /** Die lokale Ablage der Aufnahmen (design-studio/14); ohne sie ergibt eine Aufnahme `unavailable`. */
+  captureStore?: CaptureStore
 }
 
 const gone: Refused<'gone'> = { reason: 'gone' }
 
-export function createBrowserStudio({ host, appData, scopeOf, log, resolve, watcher }: Dependencies): BrowserStudio {
+export function createBrowserStudio({
+  host,
+  appData,
+  scopeOf,
+  log,
+  resolve,
+  watcher,
+  captureStore
+}: Dependencies): BrowserStudio {
   const tabs = new Map<TabId, OwnedTab>()
   /** Fenster, deren Bereich schon das Schließen ihrer Tabs trägt. */
   const tracked = new WeakSet<WindowScope>()
   let seq = 0
+  const marking = createMarking(host)
+  const captures = captureStore ? createCaptures({ host, store: captureStore }) : undefined
 
   function send(tab: OwnedTab): void {
     publish(tab.owner, browser.snapshotChanged, { seq: ++seq, guest: tab.guest })
@@ -221,13 +262,30 @@ export function createBrowserStudio({ host, appData, scopeOf, log, resolve, watc
       if (!owned(owner, tabId)) return gone
       const frozen = await host.freeze(tabId)
       if ('reason' in frozen) return frozen
-      return { frozenId: frozen.frozenId, documentEpoch: frozen.document.documentEpoch, jpeg: frozen.jpeg }
+      return {
+        frozenId: frozen.frozenId,
+        documentEpoch: frozen.document.documentEpoch,
+        viewport: frozen.viewport,
+        jpeg: frozen.jpeg
+      }
     },
     hide(owner, tabId, frozenId) {
       if (owned(owner, tabId)) host.hide(tabId, frozenId)
     },
     thaw(owner, tabId) {
       if (owned(owner, tabId)) host.thaw(tabId)
+    },
+    hover: async (owner, { tabId, documentEpoch, point }) =>
+      owned(owner, tabId) ? marking.hover(tabId, documentEpoch, point) : gone,
+    pick: async (owner, { tabId, documentEpoch, point }) =>
+      owned(owner, tabId) ? marking.pick(tabId, documentEpoch, point) : gone,
+    pickNode: async (owner, { tabId, documentEpoch, backendNodeId }) =>
+      owned(owner, tabId) ? marking.pickNode(tabId, documentEpoch, backendNodeId) : gone,
+    candidates: async (owner, { tabId, documentEpoch }) =>
+      owned(owner, tabId) ? marking.candidates(tabId, documentEpoch) : gone,
+    capture: async (owner, root, { tabId, documentEpoch, rect }) => {
+      if (!owned(owner, tabId)) return gone
+      return captures ? captures.capture(root, { tabId, documentEpoch }, rect) : { reason: 'unavailable' }
     },
     restore(root) {
       try {

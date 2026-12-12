@@ -153,13 +153,12 @@ describe('Browser-Tabs des Studios', () => {
     expect(store.active?.source).toEqual({ ...dev, route: '/neu' })
   })
 
-  it('wirkt Esc im Gast wie Esc in der App: verlässt zuerst den Markiermodus', async () => {
+  it('verlässt mit escape den Markiermodus; im Durchsuchen tut es nichts', async () => {
     answerOpen()
     const store = useBrowserTabsStore()
-    store.follow()
     await store.openTab(dev)
     store.setMode('elements')
-    fakeApi().emit('browser.escape', { tabId: store.activeId! })
+    expect(store.escape()).toBe(true)
     expect(store.mode).toBe('browse')
     expect(store.escape()).toBe(false)
   })

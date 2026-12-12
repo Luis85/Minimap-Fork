@@ -9,7 +9,7 @@ import { createStudioAssignments, createStudioSources } from '../studio'
 
 type StudioDependencies = Parameters<typeof createBrowserStudio>[0]
 
-interface BrowserStudioParts extends Pick<StudioDependencies, 'scopeOf' | 'log' | 'watcher'> {
+interface BrowserStudioParts extends Pick<StudioDependencies, 'scopeOf' | 'log' | 'watcher' | 'captureStore'> {
   parts: { browserHost(log: StudioDependencies['log']): BrowserHost }
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
   appData: AppData

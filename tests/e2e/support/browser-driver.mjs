@@ -117,6 +117,36 @@ export function browserDriver(main, windowIdOf) {
         [url, proxyRules, proxyBypassRules]
       ),
 
+    /** Die gespeicherte Aufnahme in den App-Daten: Größe und Anteil der Pixel nahe `rgb` (design-studio/14). */
+    capturedPixels: (captureId, rgb) =>
+      main(
+        async (electron, [captureId, rgb]) => {
+          const { readdir, readFile } = process.getBuiltinModule('node:fs/promises')
+          const { join } = process.getBuiltinModule('node:path')
+          const base = join(electron.app.getPath('userData'), 'studio-captures')
+          for (const folder of await readdir(base).catch(() => [])) {
+            const bytes = await readFile(join(base, folder, `${captureId}.png`)).catch(() => undefined)
+            if (!bytes) continue
+            const image = electron.nativeImage.createFromBuffer(bytes)
+            const { width, height } = image.getSize()
+            // `toBitmap` liefert BGRA oder RGBA: Prüffarben mit Rot = Blau sind davon unabhängig.
+            const bitmap = image.toBitmap()
+            const [r, g, b] = rgb
+            let near = 0
+            for (let index = 0; index + 3 < bitmap.length; index += 4) {
+              const close =
+                Math.abs((bitmap[index] ?? 0) - b) < 24 &&
+                Math.abs((bitmap[index + 1] ?? 0) - g) < 24 &&
+                Math.abs((bitmap[index + 2] ?? 0) - r) < 24
+              if (close) near++
+            }
+            return { width, height, share: near / Math.max(1, width * height) }
+          }
+          return null
+        },
+        [captureId, rgb]
+      ),
+
     /**
      * Führt `script` mit Nutzergeste im Gast unter `url` aus und liefert, ob sein Debugger danach
      * `Page.fileChooserOpened` meldete (Dateiauswahl abgefangen statt nativ, design-studio/11).

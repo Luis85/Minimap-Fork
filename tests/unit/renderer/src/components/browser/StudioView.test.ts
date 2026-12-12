@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { browser } from '@src/shared/contract/browser'
 import { emptyGuest, type StoredBrowserTabs } from '@src/shared/browser'
 import StudioView from '@src/renderer/src/components/browser/StudioView.vue'
+import { useBrowserMarkingStore } from '@src/renderer/src/stores/browser-marking'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -19,6 +20,7 @@ async function mountStudio(stored: StoredBrowserTabs, open: () => object = () =>
   api.answer(browser.closeTab, () => undefined)
   const mounted = mountWithApp(StudioView, { api, attach: true, stubs: { GuestSurface: true } })
   useBrowserTabsStore().follow()
+  useBrowserMarkingStore().follow()
   await flushPromises()
   return mounted
 }
@@ -142,6 +144,50 @@ describe('Studio-Ansicht (design-studio/09)', () => {
     store.setMode('area')
     api.emit('browser.escape', { tabId: store.activeId! })
     expect(store.mode).toBe('browse')
+  })
+
+  it('zeigt im Markiermodus die Auswahl als Wort, die Elementliste und „Kommentar hinzufügen“ erst mit Ziel (design-studio/13)', async () => {
+    const { wrapper } = await mountStudio(twoTabs)
+    expect(wrapper.find('[data-marking-context]').exists()).toBe(false)
+    await wrapper.findAll('.modes button')[1]!.trigger('click')
+    expect(wrapper.find('[data-marking-context]').text()).toBe('Kein Ziel')
+    const buttons = wrapper.findAll('.marking-actions button')
+    expect(buttons.map((button) => button.text())).toEqual(['Elementliste …', 'Kommentar hinzufügen'])
+    expect(buttons[1]!.attributes('disabled')).toBeDefined()
+    await wrapper.findAll('.modes button')[2]!.trigger('click')
+    expect(wrapper.find('[data-marking-context]').text()).toBe('Kein Bereich')
+  })
+
+  it('gibt einen Bereich über „Bereich eingeben …“ ein: Vorschau, Gründe als Wort, Übernehmen (design-studio/14)', async () => {
+    const { wrapper } = await mountStudio(twoTabs)
+    const marking = useBrowserMarkingStore()
+    await wrapper.findAll('.modes button')[2]!.trigger('click')
+    marking.setSeen({
+      tabId: useBrowserTabsStore().activeId!,
+      documentEpoch: 1,
+      viewport: { width: 1440, height: 900 }
+    })
+    await flushPromises()
+    const open = wrapper.findAll('.marking-actions button').find((button) => button.text() === 'Bereich eingeben …')!
+    await open.trigger('click')
+    const dialog = () => document.querySelector('.area-dialog')!
+    const field = (name: string) => dialog().querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+    expect(marking.previewArea).toEqual({ x: 0, y: 0, width: 200, height: 120 })
+    field('width').value = '4'
+    field('width').dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(marking.previewArea).toBeUndefined()
+    dialog().querySelector('form')!.dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(dialog().querySelector('[role="alert"]')!.textContent).toBe('Mindestens 8 × 8')
+    field('width').value = '320'
+    field('width').dispatchEvent(new Event('input'))
+    dialog().querySelector('form')!.dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(marking.area).toEqual({ x: 0, y: 0, width: 320, height: 120 })
+    expect(document.querySelector('.area-dialog')).toBeNull()
+    expect(marking.previewArea).toBeUndefined()
+    expect(wrapper.find('[data-marking-context]').text()).toBe('Bereich 320 × 120')
   })
 
   it('öffnet mit „Neuer Tab“ einen leeren Tab und fokussiert das Adressfeld', async () => {

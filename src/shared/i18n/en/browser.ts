@@ -61,5 +61,39 @@ export const browser: BrowserMessages = {
       cancel: 'Cancel',
       apply: 'Apply'
     }
+  },
+  marking: {
+    noTarget: 'No target',
+    noArea: 'No area',
+    chosen: (count: number) => `${count} selected`,
+    area: (width: number, height: number) => `Area ${width} × ${height}`,
+    limit: 'At most 8 targets',
+    unavailable: 'Marking not possible',
+    'too-large': 'Capture too large',
+    'over-budget': 'Capture storage full',
+    elementList: 'Element list …',
+    areaInput: 'Enter area …',
+    addComment: 'Add comment',
+    layer: 'Marking surface',
+    list: {
+      title: 'Elements',
+      count: (count: number) => `${count} on this page`,
+      empty: 'No named elements',
+      loading: 'Loading',
+      done: 'Done'
+    },
+    areaDialog: {
+      title: 'Enter area',
+      unit: 'CSS pixels',
+      x: 'x',
+      y: 'y',
+      width: 'Width',
+      height: 'Height',
+      'not-a-number': 'Whole numbers from 0 only',
+      'too-small': 'At least 8 × 8',
+      outside: 'Outside the page',
+      cancel: 'Cancel',
+      apply: 'Apply'
+    }
   }
 }

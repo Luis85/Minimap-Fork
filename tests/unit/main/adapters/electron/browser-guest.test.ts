@@ -6,6 +6,14 @@ vi.mock('electron', async () => (await import('./guest-electron-fake')).electron
 const { electronBrowserHost } = await import('@src/main/adapters/electron/browser-host')
 const setup = () => setupWith(electronBrowserHost)
 
+/** Antworten je CDP-Methode; was fehlt, ist `{}`. */
+function answer(
+  contents: { debugger: { sendCommand: { mockImplementation: (fn: never) => unknown } } },
+  answers: Record<string, object>
+) {
+  contents.debugger.sendCommand.mockImplementation((async (method: string) => answers[method] ?? {}) as never)
+}
+
 beforeEach(() => {
   electron.views.length = 0
   electron.sessions.clear()
@@ -45,6 +53,8 @@ describe('View-Adapter: Lage, Tabwechsel und Einfrieren', () => {
       frozenId: 'f1',
       document: { tabId: 't1', documentEpoch: 1 },
       size: { width: 2000, height: 1400 },
+      // Die View: Rechteck × Zoom 1,25, nach außen gerundet; ohne Emulation ist das die Layoutgröße.
+      viewport: { width: 126, height: 64 },
       jpeg: new Uint8Array([0xff, 0xd8, 85])
     })
     expect(await host.freeze('t1')).toEqual({ reason: 'busy' })
@@ -53,11 +63,16 @@ describe('View-Adapter: Lage, Tabwechsel und Einfrieren', () => {
     host.hide('t1', 'f1')
     expect(view().setVisible).toHaveBeenCalledWith(false)
     expect(window.webContents.focus).toHaveBeenCalledOnce()
-    // Bei verborgener View hängt `Page.captureScreenshot`: nie gerufen.
-    expect(await host.capture(document, { x: 0, y: 0, width: 10, height: 10 })).toEqual({ reason: 'hidden' })
+    // Bei verborgener View hängt `Page.captureScreenshot`: nie gerufen. Eingefroren schneidet die
+    // Aufnahme aus dem Bild (2000 × 1400 Pixel für 126 × 64 CSS-Pixel), design-studio/14.
+    expect(await host.capture(document, { x: 0, y: 0, width: 10, height: 10 })).toMatchObject({
+      png: new Uint8Array([0x89, 0, 0, 159, 219]),
+      size: { width: 159, height: 219 },
+      viewport: { width: 126, height: 64 }
+    })
     expect(view().webContents.debugger.sendCommand).not.toHaveBeenCalled()
     // Hit-Test geht auf der eingefrorenen Aufnahme weiter.
-    view().webContents.debugger.sendCommand.mockResolvedValueOnce({ backendNodeId: 3 })
+    answer(view().webContents, { 'DOM.getNodeForLocation': { backendNodeId: 3 } })
     expect(await host.hitTest(document, { x: 4.6, y: 5 })).toEqual({ ...document, backendNodeId: 3 })
     expect(view().webContents.debugger.sendCommand).toHaveBeenCalledWith('DOM.getNodeForLocation', {
       x: 5,
@@ -77,14 +92,20 @@ describe('View-Adapter: Lage, Tabwechsel und Einfrieren', () => {
     const png = Buffer.alloc(24)
     png.writeUInt32BE(400, 16)
     png.writeUInt32BE(96, 20)
-    view().webContents.debugger.sendCommand.mockResolvedValueOnce({ data: png.toString('base64') })
+    answer(view().webContents, {
+      'Page.getLayoutMetrics': { cssVisualViewport: { pageX: 0, pageY: 300 } },
+      'Page.captureScreenshot': { data: png.toString('base64') }
+    })
     expect(await host.capture(document, { x: 45, y: 65, width: 200, height: 48 })).toEqual({
       png: new Uint8Array(png),
-      size: { width: 400, height: 96 }
+      size: { width: 400, height: 96 },
+      viewport: { width: 126, height: 64 },
+      scale: 2
     })
+    // Der Ausschnitt rechnet in Dokumentkoordinaten: Der Rollweg kommt dazu.
     expect(view().webContents.debugger.sendCommand).toHaveBeenCalledWith('Page.captureScreenshot', {
       format: 'png',
-      clip: { x: 45, y: 65, width: 200, height: 48, scale: 1 }
+      clip: { x: 45, y: 365, width: 200, height: 48, scale: 1 }
     })
   })
 })
@@ -132,7 +153,7 @@ describe('View-Adapter: CDP, Absturz und Debugger', () => {
     contents.navigateTo('http://localhost:5173/')
     // Absturz und Neuladen: je ein neues Dokument.
     expect(await reload).toEqual({ tabId: 't1', documentEpoch: 3 })
-    contents.debugger.sendCommand.mockResolvedValueOnce({ backendNodeId: 4 })
+    answer(contents, { 'DOM.getNodeForLocation': { backendNodeId: 4 } })
     expect(await host.hitTest({ tabId: 't1', documentEpoch: 3 }, { x: 1, y: 1 })).toMatchObject({ backendNodeId: 4 })
   })
 
