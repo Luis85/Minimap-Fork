@@ -241,3 +241,72 @@ it('behält eine neue Eingabe während der Prüfung bei und versendet keine alte
   expect(draft.text).toBe('Neu')
   view.unmount()
 })
+
+it('behält Nur-Lesen trotz früherer Freigaben bei veraltetem Dokument bei', async () => {
+  const { api, prepare, chat, draft } = await setup()
+  const lastRun = { runId: 'old', config: { ...config, profile: 'approval' }, result: { kind: 'completed' } }
+  api.native.snapshot.mockResolvedValue({
+    value: v.parse(conversation, { snapshot: { ...base, lastRun }, history: [] })
+  })
+  await prepare()
+  const { view, send } = await chat()
+  expect(draft.options?.profile).toBe('read-only')
+  api.preview.reviewCurrent.mockResolvedValue(false)
+  await send()
+  expect(api.native.start).not.toHaveBeenCalled()
+  expect(draft.options?.profile).toBe('read-only')
+  view.unmount()
+})
+
+it.each(['quote', 'reference', 'file', 'model', 'effort', 'profile'])(
+  'hält den Auftrag bei Änderung von %s während der Prüfung zurück',
+  async (part) => {
+    const { api, prepare, chat, draft, history } = await setup()
+    await prepare()
+    const { view, send } = await chat()
+    draft.quote = 'Zitat'
+    draft.references.push({ kind: 'attachment', name: 'Plan.md' })
+    draft.attachments.push(new File(['A'], 'Plan.md'))
+    draft.options!.profile = 'approval'
+    api.preview.reviewCurrent.mockImplementationOnce(async () => {
+      if (part === 'quote') draft.quote = ''
+      if (part === 'reference') draft.references.pop()
+      if (part === 'file') draft.attachments[0] = new File(['B'], 'Plan.md')
+      if (part === 'model') draft.options!.model = 'anders'
+      if (part === 'effort') draft.options!.effort = 'high'
+      if (part === 'profile') draft.options!.profile = 'read-only'
+      return true
+    })
+    await send()
+    expect(api.native.start).not.toHaveBeenCalled()
+    expect(draft.review?.state).toBe('ready')
+    expect(draft.options?.profile).toBe(part === 'profile' ? 'read-only' : 'approval')
+    expect(history).toHaveBeenCalledTimes(1)
+    view.unmount()
+  }
+)
+
+it('verwendet beim Einlesen der Anhänge keine vorübergehend gewählten Freigaben', async () => {
+  const { api, prepare, chat, draft } = await setup()
+  await prepare()
+  const { view, send } = await chat()
+  const file = new File(['A'], 'Plan.md')
+  draft.references.push({ kind: 'attachment', name: file.name })
+  draft.attachments.push(file)
+  vi.spyOn(file, 'arrayBuffer').mockImplementationOnce(async () => {
+    draft.options!.profile = 'approval'
+    return new Uint8Array([65]).buffer
+  })
+  api.preview.reviewCurrent.mockImplementationOnce(async () => {
+    draft.options!.profile = 'read-only'
+    return true
+  })
+  await send()
+  expect(api.native.start).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      options: expect.objectContaining({ profile: 'read-only' }),
+      attachments: [{ name: file.name, text: 'A' }]
+    })
+  )
+  view.unmount()
+})

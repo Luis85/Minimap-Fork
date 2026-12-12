@@ -14,10 +14,20 @@ import type { NativeCapabilities } from '../../../shared/sessions/native-provide
 import { contextFailure, readAttachments } from '../sessions/native-references'
 import { nextOptions } from '../sessions/native-options'
 import { api } from '../app/api'
-import { useNativeChatStore } from '../stores/native-chat'
+import { useNativeChatStore, type Draft } from '../stores/native-chat'
 import { useNativeStream } from './use-native-stream'
 
 type Conversation = InferOutput<typeof conversation>
+
+/** Vor dem ersten asynchronen Lesen festhalten. Gleichnamige Dateien können anderen Inhalt haben. */
+function captureContext(draft: Draft, files: File[]) {
+  const context = () => JSON.stringify([draft.quote, draft.references, draft.options])
+  const initial = context()
+  return () =>
+    draft.attachments.length === files.length &&
+    files.every((file, i) => file === draft.attachments[i]) &&
+    context() === initial
+}
 
 function useConversation(sessionId: SessionId) {
   const stream = useNativeStream(sessionId)
@@ -155,11 +165,12 @@ export function useNativeChat(sessionId: SessionId) {
   function rejected(cause: NativeReason, requested: NonNullable<typeof draft.options>) {
     reason.value = cause
     refused.value = true
-    const confirmed = snapshot.value?.lastRun?.config.profile ?? 'read-only'
     contextProblem.value = draft.references.length ? contextFailure(cause) : undefined
     profileRefused.value =
-      !contextProblem.value && (requested.profile === 'approval' || requested.profile !== confirmed)
-    if (profileRefused.value && draft.options === requested) requested.profile = confirmed
+      !contextProblem.value &&
+      requested.profile === 'approval' &&
+      (cause === 'permission-required' || cause === 'unsupported')
+    if (profileRefused.value && draft.options === requested) requested.profile = 'read-only'
   }
   function submitted(text: string, quote: string) {
     if (draft.text === text) draft.text = ''
@@ -171,11 +182,9 @@ export function useNativeChat(sessionId: SessionId) {
     const { text, quote, options, review } = draft
     const references = [...draft.references]
     const files = [...draft.attachments]
+    const pending = review && { review, unchanged: captureContext(draft, files) }
     try {
-      const contents = await readAttachments(files)
-      if ('reason' in contents) return rejected(contents.reason, options)
       const input: NativeDraft = {
-        ...(files.length ? { attachments: contents.value } : {}),
         sessionId,
         commandId: crypto.randomUUID(),
         prompt: text,
@@ -185,7 +194,12 @@ export function useNativeChat(sessionId: SessionId) {
           ...(quote ? [{ kind: 'quote' as const, text: quote }] : [])
         ]
       }
-      const result = review ? await handoff.send(input, review, () => snapshot.value) : await store.start(input)
+      const contents = await readAttachments(files)
+      if ('reason' in contents) return rejected(contents.reason, options)
+      if (files.length) input.attachments = contents.value
+      const result = pending
+        ? await handoff.send(input, pending.review, () => snapshot.value, pending.unchanged)
+        : await store.start(input)
       if ('reason' in result) return rejected(result.reason, options)
       reason.value = undefined
       refused.value = false

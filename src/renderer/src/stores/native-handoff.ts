@@ -100,7 +100,12 @@ export const useNativeHandoffStore = defineStore('native-handoff', () => {
     )
   }
 
-  async function send(input: NativeDraft, review: PendingReview, snapshot: () => NativeSnapshot | undefined) {
+  async function send(
+    input: NativeDraft,
+    review: PendingReview,
+    snapshot: () => NativeSnapshot | undefined,
+    unchanged: () => boolean
+  ) {
     const draft = chats.draftFor(input.sessionId)
     if (review.state !== 'ready') return { reason: 'busy' } as const
     review.state = 'pending'
@@ -110,7 +115,7 @@ export const useNativeHandoffStore = defineStore('native-handoff', () => {
       review.state = 'outdated'
       return { reason: 'wrong-run' } as const
     }
-    if (draft.review !== review || draft.text !== input.prompt) {
+    if (draft.review !== review || draft.text !== input.prompt || !unchanged()) {
       review.state = 'ready'
       return { reason: 'busy' } as const
     }
