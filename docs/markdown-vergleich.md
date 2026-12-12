@@ -34,8 +34,10 @@ Ein extern gesetztes `status: done` erscheint ohne passende lokale Bestätigung 
 
 ## Auftrag übergeben
 
-Wähle offene Rückmeldungen aus und öffne „Auftrag vorbereiten“. Für eine einzelne Frage gibt es „Claude fragen“ an der Textauswahl und im Abschnittsmenü. Die Vorschau trennt die eigene Frage vom zitierten Dokumenttext. Prüfe den vollständigen Auftrag und das Ziel vor dem Start.
+Wähle offene Rückmeldungen aus und öffne „Auftrag vorbereiten“. Für eine einzelne Frage gibt es „Agent fragen“ an der Textauswahl und im Abschnittsmenü. Die Vorschau trennt die eigene Frage vom zitierten Dokumenttext. Prüfe den vollständigen Auftrag und das Ziel vor dem Start.
 
+- „Als Entwurf im Chat öffnen“ übernimmt den Auftrag in einen neuen oder freien Codex-Chat im Projektordner. Bereits vorhandene Entwürfe, Zitate, Anhänge und Dateibezüge bleiben unberührt. Die voreingestellte Session-Art und die Berechtigungen bleiben erhalten.
+- Bearbeite den Entwurf im Chat und sende ihn dort ausdrücklich ab. Minimap prüft vorher die Dokumentfassung, die offenen Rückmeldungen und den Stand der Session erneut. Erst der bestätigte Start speichert den Vergleichsstand. Bei unklarem Versand prüfe den Chatverlauf, bevor du den Auftrag erneut vorbereitest.
 - „Auftrag kopieren“ schreibt nur in die Zwischenablage. Das Kopieren verändert den Vergleichsstand nicht.
 - „Im Terminal einfügen“ steht für freie, bereits geöffnete Sessions zur Verfügung. Das Terminal muss mehrzeiligen Text als zusammenhängende Eingabe annehmen. Bestätige nach dem Einfügen die Übergabe, wenn du den Stand für spätere Vergleiche merken möchtest. Sende den Text selbst im Terminal ab.
 - „Neue Session starten und Auftrag senden“ startet eine Session im Projektordner mit manueller Berechtigungsprüfung. Der Schnellstart behält seine Einstellungen. Erst nach erfolgreichem Start wird der Vergleichsstand gespeichert.

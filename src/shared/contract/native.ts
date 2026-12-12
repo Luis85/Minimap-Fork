@@ -50,7 +50,14 @@ const current = reply(conversation)
 const accepted = reply(v.literal(true))
 const access = { in: providerId, out: nativeConnection }
 // Der Arbeitsordner, das Konto und die Thread-Bindung kommen aus dem Hauptprozess.
-const draft = v.strictObject({ sessionId, commandId: identifier, options, attachments, ...nativeMessage })
+const draft = v.strictObject({
+  sessionId,
+  commandId: identifier,
+  expectedSequence: v.optional(sequence),
+  options,
+  attachments,
+  ...nativeMessage
+})
 
 export type NativeDraft = v.InferOutput<typeof draft>
 

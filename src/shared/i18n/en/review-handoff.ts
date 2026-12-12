@@ -1,7 +1,21 @@
 export const reviewHandoff = {
+  native: 'Codex',
+  terminal: 'Terminal',
+  newNative: 'New Codex chat in the project folder',
+  prepare: 'Open draft in chat',
+  nativeHint: 'Edit this draft in the Codex chat. Send it there when ready.',
+  hasDraft: '(draft present)',
+  occupied: 'This chat already contains a draft. Choose another destination.',
+  discard: 'Discard request and text',
+  draft: {
+    ready: 'Draft from document',
+    pending: 'Checking request',
+    outdated: 'The document, feedback or chat has changed. Prepare the request again.',
+    unclear: 'Delivery unclear. Check the conversation before preparing another request.'
+  },
   target: 'Destination for this request',
   choose: 'Select a session',
-  new: 'New session in the project folder',
+  new: 'New terminal session in the project folder',
   insertHint: 'Only open, idle sessions are available. Send the pasted request yourself in the terminal.',
   startHint:
     'Starting the session sends the visible request as its first message. Permissions require manual approval.',
@@ -18,7 +32,7 @@ export const reviewHandoff = {
   saved: 'Handoff version saved. Send the request yourself in the terminal.',
   unsaved: 'Request handed off. Could not save the comparison version.',
   unsafe: 'The request is too long or contains control characters. Review it before handing it off.',
-  ask: 'Ask Claude',
+  ask: 'Ask an agent',
   question: 'Question about this passage',
   close: 'Close'
 }

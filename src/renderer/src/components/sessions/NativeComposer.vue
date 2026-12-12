@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, useTemplateRef } from 'vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
@@ -30,6 +30,13 @@ const { query, active, matches, loading, problem, open, update, choose, key, rem
   useNativeReferences(props, draft, field)
 const waiting = computed(() => props.snapshot?.phase === 'active' && props.snapshot.pending.length > 0)
 const focus = () => field.value?.focus()
+watch(
+  () => field.value && props.activePane && draft.review,
+  (review) => {
+    if (review && review.state === 'ready') focus()
+  },
+  { immediate: true, flush: 'post' }
+)
 defineExpose({ focus })
 function enter(event: KeyboardEvent) {
   if (event.isComposing) return
@@ -45,6 +52,12 @@ function leave(event: FocusEvent) {
   const form = event.currentTarget
   if (form instanceof HTMLElement && event.relatedTarget instanceof Node && form.contains(event.relatedTarget)) return
   dismiss()
+}
+function discardHandoff() {
+  if (props.busy || !draft.review || draft.review.state === 'pending') return
+  delete draft.review
+  draft.text = ''
+  focus()
 }
 function clearQuote() {
   draft.quote = ''
@@ -86,6 +99,19 @@ function label(item: Draft['references'][number]) {
         @click="remove(index)"
       >
         <span class="truncate">{{ label(entry) }}</span><span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <div v-if="draft.review" class="quote review-draft">
+      <span role="status"
+        >{{ messages.reviewHandoff.draft[draft.review.state] }} · <bdi>{{ draft.review.path }}</bdi></span
+      >
+      <button
+        type="button"
+        class="button quiet discard-handoff"
+        :disabled="busy || draft.review.state === 'pending'"
+        @click="discardHandoff"
+      >
+        {{ messages.reviewHandoff.discard }}
       </button>
     </div>
     <textarea
@@ -141,6 +167,10 @@ function label(item: Draft['references'][number]) {
   </form>
 </template>
 <style scoped>
+.review-draft {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
 form {
   padding: 8px;
   border: 1px solid var(--field-line);

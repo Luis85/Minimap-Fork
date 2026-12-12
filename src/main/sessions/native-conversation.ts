@@ -8,7 +8,7 @@ import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-pro
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
-import { previousCommand, refusedStart } from './native-commands'
+import { checkCommand, refusedStart } from './native-commands'
 import { createReview } from './native-review'
 import type { NativeEntry } from './native-store'
 
@@ -252,7 +252,7 @@ export function createNativeConversation(
   }
 
   async function start(draft: NativeDraft): Promise<NativeReply<Conversation>> {
-    const previous = previousCommand(entry, draft.commandId)
+    const previous = checkCommand(entry, draft)
     if (previous) return previous
     if (running() || binding || closing) return { reason: 'busy' }
     if (current().phase !== 'free') return { reason: 'connection-lost' }

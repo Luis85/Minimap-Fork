@@ -11,8 +11,26 @@ import {
   previewClassOf,
   type FilePreview
 } from '../../shared/explorer'
-import { decodeText, stripBom } from '../../shared/text-shape'
+import { readMarkdownDraft } from './markdown-drafts'
+import type { AppData } from '../ports/app-data'
+import { decodeText, stripBom, toLf } from '../../shared/text-shape'
 import type { BytesRefusal, EnvironmentFiles } from '../ports/environment-files'
+
+/** Die Übergabe bezieht sich auf den LF-Text. Ein lokaler Entwurf gilt nur mit unveränderter Dateibasis. */
+export async function reviewCurrent(
+  files: EnvironmentFiles,
+  appData: AppData,
+  root: AbsolutePath,
+  path: EntryPath,
+  version: string
+) {
+  const disk = await readPreview(files, root, path)
+  if (disk.kind !== 'text' || disk.truncated) return false
+  const local = readMarkdownDraft(appData, root, path)
+  if ('reason' in local) return false
+  if (local.draft && local.draft.baseHash !== disk.hash) return false
+  return files.hash.sha256OfText(toLf(local.draft?.text ?? disk.text)) === version
+}
 
 /** Prüft bei einer gezielten Rücknahme erneut den vollständigen Dateistand einschließlich BOM. */
 export async function markdownCurrent(

@@ -69,6 +69,14 @@ const drawingPart = v.union([
   v.object({ tag: v.string(), attributes: v.record(v.string(), v.string()) })
 ])
 export const preview = {
+  reviewCurrent: request('preview.review-current', {
+    in: v.strictObject({
+      path: v.pipe(markdownPath, v.brand('EntryPath')),
+      version: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
+    }),
+    out: v.boolean(),
+    reads: true
+  }),
   markdownCurrent: request('preview.markdown-current', {
     in: v.object({ path: v.pipe(markdownPath, v.brand('EntryPath')), expectedHash: hash }),
     out: v.boolean(),

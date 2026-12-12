@@ -1,3 +1,4 @@
+import { toLf } from '../../../shared/text-shape'
 import type { DraftReference } from '../../../shared/markdown-draft'
 import { defineStore } from 'pinia'
 import { computed, shallowReactive, shallowRef } from 'vue'
@@ -236,6 +237,30 @@ export const useEditingStore = defineStore('editing', () => {
     return saved
   }
 
+  /** Auch ungesicherte Änderungen zwischen Tastendruck und nächster Entwurfssicherung beachten. */
+  function matchesReviewSource(path: string, source: string) {
+    const text = toLf(source)
+    const previous = held.get(path)
+    if (previous && toLf(previous.draft) !== text) return false
+    for (const guard of guards.values()) {
+      if (guard.path !== path) continue
+      const state = guard.snapshot()
+      if (state && toLf(state.draft) !== text) return false
+    }
+    return true
+  }
+  async function currentReviews(path: string, notes: { id: string; version: string }[]) {
+    if (!notes.length) return true
+    const result = await api.preview.reviewNotes(path).catch(() => undefined)
+    if (!result || 'reason' in result) return false
+    const revisions = new Map(
+      result.notes
+        .filter(({ note }) => note.path === path && note.status === 'open')
+        .map(({ note, version }) => [note.id, version])
+    )
+    return notes.every(({ id, version }) => revisions.get(id) === version)
+  }
+
   /** Speichert eine Canvas; Argumente und Antwort gehen unverändert durch. */
   function saveCanvas(request: Parameters<typeof api.canvas.save>[0]): ReturnType<typeof api.canvas.save> {
     return api.canvas.save(request)
@@ -260,6 +285,8 @@ export const useEditingStore = defineStore('editing', () => {
     history: (request: Parameters<typeof api.preview.markdownHistory>[0]) => api.preview.markdownHistory(request),
     writeDraft: (change: Parameters<typeof api.preview.writeMarkdownDraft>[0]) =>
       api.preview.writeMarkdownDraft(change),
+    currentReviews,
+    matchesReviewSource,
     saveReviewNote,
     reviewRevision,
     saveCanvas,

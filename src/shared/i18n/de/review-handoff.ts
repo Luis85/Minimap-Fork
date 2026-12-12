@@ -1,7 +1,21 @@
 export const reviewHandoff = {
+  native: 'Codex',
+  terminal: 'Terminal',
+  newNative: 'Neuer Codex-Chat im Projektordner',
+  prepare: 'Als Entwurf im Chat öffnen',
+  nativeHint: 'Du kannst den Entwurf im Codex-Chat bearbeiten. Erst dort sendest du ihn ab.',
+  hasDraft: '(Entwurf vorhanden)',
+  occupied: 'Dieser Chat enthält bereits einen Entwurf. Wähle ein anderes Ziel.',
+  discard: 'Auftrag und Text verwerfen',
+  draft: {
+    ready: 'Entwurf aus dem Dokument',
+    pending: 'Auftrag wird geprüft',
+    outdated: 'Dokument, Rückmeldungen oder Chat haben sich geändert. Bereite den Auftrag erneut vor.',
+    unclear: 'Versand unklar. Prüfe den Verlauf vor einem neuen Auftrag.'
+  },
   target: 'Ziel für den Auftrag',
   choose: 'Session wählen',
-  new: 'Neue Session im Projektordner',
+  new: 'Neue Terminal-Session im Projektordner',
   insertHint: 'Nur freie, geöffnete Sessions sind verfügbar. Den eingefügten Auftrag sendest du selbst im Terminal ab.',
   startHint: 'Der Start sendet den sichtbaren Auftrag als erste Nachricht. Berechtigungen werden manuell bestätigt.',
   insert: 'Im Terminal einfügen',
@@ -17,7 +31,7 @@ export const reviewHandoff = {
   saved: 'Übergabestand gespeichert. Sende den Auftrag selbst im Terminal ab.',
   unsaved: 'Auftrag übergeben. Vergleichsstand konnte nicht gespeichert werden.',
   unsafe: 'Der Auftrag ist zu lang oder enthält Steuerzeichen. Prüfe ihn vor der Übergabe.',
-  ask: 'Claude fragen',
+  ask: 'Agent fragen',
   question: 'Frage zu dieser Stelle',
   close: 'Schließen'
 }

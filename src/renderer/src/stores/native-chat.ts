@@ -5,7 +5,21 @@ import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { api } from '../app/api'
 
+export interface ReviewSource {
+  path: string
+  source: string
+  version: string
+  notes: { id: string; version: string }[]
+}
+
+export interface PendingReview extends ReviewSource {
+  expected: string | null
+  sequence: number
+  state: 'ready' | 'pending' | 'outdated' | 'unclear'
+}
+
 export interface Draft {
+  review?: PendingReview
   attachments: File[]
   references: NativeDraft['references']
   text: string
@@ -19,6 +33,9 @@ export const useNativeChatStore = defineStore('native-chat', () => {
     if (!drafts.has(id)) drafts.set(id, { text: '', quote: '', attachments: [], references: [] })
     return drafts.get(id)!
   }
+  function existing(id: SessionId) {
+    return drafts.get(id)
+  }
   function start(input: NativeDraft) {
     return api.native.start(input)
   }
@@ -31,5 +48,5 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function unsubscribe(id: SessionId) {
     api.native.unsubscribe(id)
   }
-  return { draftFor, start, resume, interrupt, unsubscribe }
+  return { draftFor, existing, start, resume, interrupt, unsubscribe }
 })

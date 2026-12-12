@@ -38,6 +38,6 @@ it('zeigt HTML als Text und lädt weder Bilder noch aktiviert es Links', () => {
   })
   expect(wrapper.get('.answer').text()).toContain('<img src="x">')
   expect(wrapper.get('.answer a').text()).toBe('Web')
-  expect(wrapper.find('img, [href]').exists()).toBe(false)
+  expect(wrapper.find('img, [href], [data-image-source]').exists()).toBe(false)
   wrapper.unmount()
 })

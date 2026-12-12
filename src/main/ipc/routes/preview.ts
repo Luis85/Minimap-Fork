@@ -6,6 +6,7 @@ import type { ImageNetwork } from '../../ports/image-network'
 import type { Settings } from '../../settings'
 import type { AppData } from '../../ports/app-data'
 import {
+  reviewCurrent,
   markdownCurrent,
   createMarkdownHistory,
   exportDiagram,
@@ -53,6 +54,8 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
     return { ...policy, bytes: policy.mib * 1024 * 1024 }
   })
   return router.area(preview, {
+    reviewCurrent: ({ path, version }, sender) =>
+      reviewCurrent(files, parts.appData, environmentPathOf(sender), path, version),
     markdownCurrent: ({ path, expectedHash }, sender) =>
       markdownCurrent(files, environmentPathOf(sender), path, expectedHash),
     externalImage: (request, sender) => {

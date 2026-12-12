@@ -1,7 +1,8 @@
 import type { InferOutput } from 'valibot'
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { SessionId } from '../../../shared/brands'
-import type { conversation } from '../../../shared/contract/native'
+import { useNativeHandoffStore } from '../stores/native-handoff'
+import type { NativeDraft, conversation } from '../../../shared/contract/native'
 import {
   applyNativeEvent,
   nativeStatus,
@@ -109,6 +110,7 @@ export function useNativeChat(sessionId: SessionId) {
   const { snapshot } = feed
   const store = useNativeChatStore()
   const draft = store.draftFor(sessionId)
+  const handoff = useNativeHandoffStore()
   const capabilities = shallowRef<NativeCapabilities>()
   const contextProblem = ref<ReturnType<typeof contextFailure>>()
   const profileRefused = ref(false)
@@ -121,6 +123,7 @@ export function useNativeChat(sessionId: SessionId) {
     () =>
       status.value === 'free' &&
       !busy.value &&
+      (!draft.review || draft.review.state === 'ready') &&
       !disconnected.value &&
       !!draft.text.trim() &&
       !!draft.options &&
@@ -165,13 +168,13 @@ export function useNativeChat(sessionId: SessionId) {
   async function submit() {
     if (!canSend.value || !draft.options) return
     busy.value = true
-    const { text, quote, options } = draft
+    const { text, quote, options, review } = draft
     const references = [...draft.references]
     const files = [...draft.attachments]
     try {
       const contents = await readAttachments(files)
       if ('reason' in contents) return rejected(contents.reason, options)
-      const result = await store.start({
+      const input: NativeDraft = {
         ...(files.length ? { attachments: contents.value } : {}),
         sessionId,
         commandId: crypto.randomUUID(),
@@ -181,7 +184,8 @@ export function useNativeChat(sessionId: SessionId) {
           ...references.map((item) => ({ ...item })),
           ...(quote ? [{ kind: 'quote' as const, text: quote }] : [])
         ]
-      })
+      }
+      const result = review ? await handoff.send(input, review, () => snapshot.value) : await store.start(input)
       if ('reason' in result) return rejected(result.reason, options)
       reason.value = undefined
       refused.value = false

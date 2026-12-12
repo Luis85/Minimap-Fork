@@ -73,6 +73,12 @@ async function fileApproval(deadline?: number) {
   return { approve, answer, folders, readText, end }
 }
 
+it('weist einen überholten Reviewentwurf auch vor dem ersten Anbieteraufruf ab', async () => {
+  const { item, start, draft } = await setup()
+  expect(await item.start({ ...draft, expectedSequence: item.snapshot.sequence + 1 })).toEqual({ reason: 'busy' })
+  expect(start).not.toHaveBeenCalled()
+})
+
 it('erteilt keine während der Prüfung abgelaufene Freigabe', async () => {
   vi.useFakeTimers()
   const deadline = Date.now() + 100

@@ -5,6 +5,7 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import type { ReviewPromptSnapshot } from '../../preview/review-prompt'
 import { useEditingStore } from '../../stores/editing'
+import { useNativeHandoffStore } from '../../stores/native-handoff'
 import { useEntryMenuStore } from '../../stores/entry-menu'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useNoticesStore } from '../../stores/notices'
@@ -18,8 +19,13 @@ const starts = useNewSessionStore()
 const editing = useEditingStore()
 const notices = useNoticesStore()
 const target = ref('')
+const native = useNativeHandoffStore()
+const nativeTarget = computed(() => native.targets.find(({ id }) => 'native:' + id === target.value))
+const codex = computed(() => target.value.startsWith('native:'))
 const selected = computed(() => sessions.handoffTargets.find(({ id }) => 'session:' + id === target.value))
-const status = ref<'outdated' | 'pasted' | 'copied' | 'failed' | 'blocked' | 'inserted' | 'saved' | 'unsaved'>()
+const status = ref<
+  'occupied' | 'outdated' | 'pasted' | 'copied' | 'failed' | 'blocked' | 'inserted' | 'saved' | 'unsaved'
+>()
 const busy = ref(false)
 const locked = computed(
   () =>
@@ -27,7 +33,15 @@ const locked = computed(
     (status.value !== undefined && ['saved', 'unsaved', 'inserted', 'outdated', 'pasted'].includes(status.value))
 )
 const unsafe = computed(() => props.prompt.length > MAX_PROMPT || /[^\t\n\r\P{Cc}]/u.test(props.prompt))
-const available = computed(() => target.value === 'new' || !!selected.value)
+const available = computed(() =>
+  codex.value ? target.value === 'native:new' || !!nativeTarget.value : target.value === 'new' || !!selected.value
+)
+const hint = computed(() =>
+  codex.value ? labels.value.nativeHint : target.value === 'new' ? labels.value.startHint : labels.value.insertHint
+)
+const action = computed(() =>
+  codex.value ? labels.value.prepare : target.value === 'new' ? labels.value.start : labels.value.insert
+)
 let active = true
 onBeforeUnmount(() => {
   active = false
@@ -37,20 +51,12 @@ watch([target, () => props.prompt], () => {
 })
 
 /** Auch Änderungen außerhalb dieses Fensters vor jeder Weitergabe berücksichtigen. */
-async function verify(snapshot: ReviewPromptSnapshot) {
-  if (!snapshot.items.length) return true
-  const result = await api.preview.reviewNotes(snapshot.path).catch(() => undefined)
-  if (!result || 'reason' in result) return false
-  const revisions = new Map(
-    result.notes
-      .filter(({ note }) => note.path === snapshot.path && note.status === 'open')
-      .map(({ note, version }) => [note.id, version])
-  )
-  return snapshot.items.every(({ note, version }) => revisions.get(note.id) === version)
+function references(snapshot: ReviewPromptSnapshot) {
+  return snapshot.items.map(({ note, version }) => ({ id: note.id, version }))
 }
 
 async function current(snapshot: ReviewPromptSnapshot, prompt: string) {
-  const valid = await verify(snapshot)
+  const valid = await editing.currentReviews(snapshot.path, references(snapshot))
   if (!active || props.stale || props.snapshot !== snapshot || props.prompt !== prompt) return false
   if (!valid) status.value = 'outdated'
   return valid
@@ -70,8 +76,8 @@ async function copy() {
 }
 
 function checkpoint(snapshot: ReviewPromptSnapshot, expected: string | null) {
-  const { path, source, items } = snapshot
-  const notes = items.map(({ note, version }) => ({ id: note.id, version }))
+  const { path, source } = snapshot
+  const notes = references(snapshot)
   return async () => {
     const result = await editing
       .history({ action: 'checkpoint', kind: 'handoff', path, text: source, notes, expected })
@@ -92,11 +98,27 @@ function remember() {
   })
 }
 
-async function prepare(snapshot: ReviewPromptSnapshot): Promise<false | undefined | (() => Promise<void>)> {
-  if (!snapshot.items.length) return undefined
+async function previous(snapshot: ReviewPromptSnapshot) {
+  if (!snapshot.items.length) return null
   const list = await editing.history({ action: 'list', path: snapshot.path }).catch(() => undefined)
-  if (!list || 'reason' in list) return false
-  return checkpoint(snapshot, list.entries.find((entry) => entry.kind === 'handoff')?.id ?? null)
+  if (!list || 'reason' in list) return false as const
+  return list.entries.find((entry) => entry.kind === 'handoff')?.id ?? null
+}
+
+async function stage(snapshot: ReviewPromptSnapshot, prompt: string, expected: string | null) {
+  const { path, source, version } = snapshot
+  const destination = target.value
+  const id = nativeTarget.value?.id
+  if (destination !== 'native:new' && !id) return
+  const valid = () =>
+    active && !props.stale && props.snapshot === snapshot && props.prompt === prompt && target.value === destination
+  busy.value = true
+  const result = await native.stage(id, prompt, { path, source, version, notes: references(snapshot) }, expected, valid)
+  if (result === 'prepared') emit('close')
+  else {
+    busy.value = false
+    status.value = result
+  }
 }
 
 async function submit() {
@@ -105,8 +127,8 @@ async function submit() {
   status.value = undefined
   const { prompt, snapshot } = props
   const destination = target.value
-  const save = await prepare(snapshot)
-  if (save === false) {
+  const expected = await previous(snapshot)
+  if (expected === false) {
     busy.value = false
     status.value = 'failed'
     return
@@ -114,6 +136,8 @@ async function submit() {
   const fresh = await current(snapshot, prompt)
   busy.value = false
   if (!fresh || target.value !== destination) return
+  if (codex.value) return stage(snapshot, prompt, expected)
+  const save = snapshot.items.length ? checkpoint(snapshot, expected) : undefined
   if (destination === 'new') {
     if (
       !starts.startHandoff(prompt, () => {
@@ -145,14 +169,23 @@ async function submit() {
       >{{ labels.target }}
       <select v-model="target" :disabled="locked">
         <option value="" disabled>{{ labels.choose }}</option>
+        <option value="native:new">{{ labels.newNative }}</option>
+        <option
+          v-for="item in native.targets"
+          :key="'native:' + item.id"
+          :value="'native:' + item.id"
+          :disabled="item.occupied"
+        >
+          {{ labels.native }} · {{ item.title }} · {{ item.id.slice(0, 8) }} {{ item.occupied ? labels.hasDraft : '' }}
+        </option>
         <option value="new">{{ labels.new }}</option>
         <option v-for="item in sessions.handoffTargets" :key="item.id" :value="'session:' + item.id">
-          {{ item.title }} · {{ item.id.slice(0, 8) }}
+          {{ labels.terminal }} · {{ item.title }} · {{ item.id.slice(0, 8) }}
         </option>
       </select>
     </label>
     <p v-if="unsafe" role="alert">{{ labels.unsafe }}</p>
-    <p v-else-if="!locked">{{ target === 'new' ? labels.startHint : labels.insertHint }}</p>
+    <p v-else-if="!locked">{{ hint }}</p>
     <div class="actions">
       <button type="button" class="button handoff-copy" :disabled="locked || stale" @click="copy">
         {{ labels.copy }}
@@ -173,7 +206,7 @@ async function submit() {
         :disabled="locked || stale || unsafe || !available"
         @click="submit"
       >
-        {{ target === 'new' ? labels.start : labels.insert }}
+        {{ action }}
       </button>
     </div>
     <p role="status" v-if="status">{{ labels[status] }}</p>

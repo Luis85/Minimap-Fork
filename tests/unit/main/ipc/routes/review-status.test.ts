@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { beforeEach, afterEach, it, expect, vi } from 'vitest'
 import { preview } from '@src/shared/contract/preview'
 import { absolutePath } from '@src/shared/brands'
+import { sha256OfText, sha1OfBytes } from '@src/main/adapters/node-hash'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { createAppData } from '@src/main/adapters/app-data'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
@@ -61,7 +62,7 @@ async function project(name: string) {
       { action: 'status', id: item.note.id, version: item.version, status: value },
       sender
     )
-  return { folder, list, create, status }
+  return { folder, list, create, status, route, root }
 }
 
 it('behandelt fremdes done als Prüfauftrag, bestätigt exakt diese Fassung und überschreibt keine fremden Änderungen', async () => {
@@ -113,4 +114,23 @@ it('zeigt bei nicht verfügbarem lokalem Nachweis nur die Prüfung und schützt 
   expect(await app.status(pending, 'done')).toEqual({ reason: 'failed' })
   expect(await readFile(item.file, 'utf8')).toBe(text)
   expect(await readFile(local, 'utf8')).toBe(newer)
+})
+
+it('prüft vor dem Senden die LF-Fassung, den lokalen Entwurf und seine Dateibasis', async () => {
+  const { route, root } = await project('projekt')
+  const file = join(root, path)
+  const disk = 'Plan\r\n'
+  await writeFile(file, disk)
+  const current = (text: string) => route.call(preview.reviewCurrent, { path, version: sha256OfText(text) }, sender)
+  expect(await current('Plan\n')).toBe(true)
+  expect(await current('Entwurf')).toBe(false)
+  await route.call(
+    preview.writeMarkdownDraft,
+    { path, expected: null, draft: { text: 'Entwurf', baseHash: sha1OfBytes(Buffer.from(disk)) } },
+    sender
+  )
+  expect(await current('Entwurf')).toBe(true)
+  expect(await current('Plan\n')).toBe(false)
+  await writeFile(file, 'Anderer Inhalt')
+  expect(await current('Entwurf')).toBe(false)
 })
