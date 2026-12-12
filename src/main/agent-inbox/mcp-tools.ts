@@ -104,6 +104,10 @@ const tools = [
     phase: v.picklist(['received', 'started', 'completed', 'failed']),
     result_id: v.optional(id)
   }),
+  tool('wait_for_reply', 'Auf eine Antwort zur eigenen Nachricht warten.', {
+    parent_id: id,
+    timeout_ms: v.optional(positive(20000), 5000)
+  }),
   tool('delivery_status', 'Zustellung nach Nachricht oder ID prüfen.', {
     message_id: v.optional(id),
     delivery_id: v.optional(id)

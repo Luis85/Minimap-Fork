@@ -167,6 +167,7 @@ export interface Host {
 
   /** Messungen im Hauptprozess. */
   measure: {
+    cpuPercent(): Promise<number>
     memory(): Promise<{ mainRssMb: number; mainHeapMb: number; byType: Record<string, number> }>
     eventLoopDelay: {
       start(): Promise<void>

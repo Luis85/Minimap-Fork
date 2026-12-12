@@ -26,3 +26,5 @@ stage: build
 - 12.12.2026 · Q203 erlaubt nach bestandener Windows-Interoperabilitätsprüfung die Umsetzung von 40–48. macOS und die menschliche Bedienprobe bleiben Freigabebedingungen.
 
 - 12.12.2026 · 6b4439d2e, b4c971a65, 662c0135d · Windows-Prüfung vor Welle 8. [Windows-Matrix](../research/agent-inbox-v2/39-matrix.md) auf 2640068f2 bestanden. 27 Testdateien, 172 bestanden, nur der nicht freigegebene echte CLI-Test übersprungen. Laufzeit 370,46 s. Die Gegenprobe verweigert eine Umleitung des Ergebnisses durch eine unbelegte Frage. Q203 erlaubt 40–48, Messungen, macOS und menschliche Bedienprobe bleiben offen.
+
+- 12.12.2026 · 82745f3cf · Nachprüfung der siebten Welle. Messaufbau für Bildschirmaufnahme und Lastmessung über den Fake-Einstieg. Erstes MCP-Lastbild auf 2640068f2 mit 100 Unterhaltungen und 10.000 Nachrichten: [Zeitüberschreitung und Einzelwerte](../research/agent-inbox-v2/39-mcp-windows-vorher.json). Erste Publikation unavailable nach 30.026,14 ms. Anschließend keine gültige Serie auf dieser Verbindung.

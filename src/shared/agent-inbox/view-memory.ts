@@ -28,7 +28,11 @@ const preference = v.object({
   listTop: offset,
   order: v.picklist(['activity', 'title'])
 })
+export const noticeKinds = ['question', 'decision', 'approval', 'failure', 'completed', 'message'] as const
+export type NoticeKind = (typeof noticeKinds)[number]
+const noticeOptions = v.strictObject({ enabled: v.boolean(), kinds: v.array(v.picklist(noticeKinds)) })
 export const inboxMemory = v.object({
+  notices: v.optional(noticeOptions),
   preferences: preference,
   seen: ids,
   pinned: ids,
@@ -39,6 +43,7 @@ export type InboxPreferences = InboxMemory['preferences']
 export type InboxFilter = (typeof inboxFilters)[number]
 export const memoryChange = v.variant('kind', [
   v.object({ kind: v.literal('preferences'), value: preference }),
+  v.object({ kind: v.literal('notices'), value: noticeOptions }),
   v.object({ kind: v.literal('position'), id: inboxIdSchema, value: offset }),
   v.object({ kind: v.literal('read'), ids, read: v.boolean() }),
   v.object({ kind: v.literal('pin'), id: inboxIdSchema, pinned: v.boolean() })
@@ -80,6 +85,8 @@ export function changeMemory(memory: InboxMemory, change: MemoryChange): InboxMe
   switch (change.kind) {
     case 'preferences':
       return { ...memory, preferences: change.value }
+    case 'notices':
+      return { ...memory, notices: change.value }
     case 'position':
       return { ...memory, positions: { ...memory.positions, [change.id]: change.value } }
     case 'pin':

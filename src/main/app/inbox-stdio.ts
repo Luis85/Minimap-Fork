@@ -1,3 +1,4 @@
+import { fileWatcher } from '../adapters/chokidar/file-watcher'
 import { managedInboxTools } from '../../shared/agent-provider'
 import {
   createInboxAccess,
@@ -34,7 +35,7 @@ async function run() {
     const data = createAppData(file)
     const access = createInboxAccess(data, coordinator)
     const claims = createInboxClaims(coordinator)
-    coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data }).handle)
+    coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, watcher: fileWatcher }).handle)
     const resolved = await coordinator.resolve(root)
     if ('reason' in resolved) return false
     const { id } = resolved.value

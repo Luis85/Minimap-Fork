@@ -108,7 +108,11 @@ async function serve(socket: Socket, secret: string, receive: InboxHandler) {
     )
   )
     return
+  const connection = new AbortController()
+  socket.once('close', () => connection.abort())
+  socket.once('end', () => connection.abort())
   const peer = {
+    signal: connection.signal,
     ephemeral: answer.ephemeral,
     managed: answer.managed,
     principalId: createHash('sha256').update(key).digest('hex'),
