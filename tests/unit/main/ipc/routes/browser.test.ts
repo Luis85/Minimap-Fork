@@ -35,7 +35,12 @@ function memoryAppData(): AppData {
 function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const host = fakeBrowserHost(options)
   const scopes = createWindowScopes(vi.fn())
-  const studio = createBrowserStudio({ host, appData: memoryAppData(), scopeOf: scopes.scopeOf, logError: vi.fn() })
+  const studio = createBrowserStudio({
+    host,
+    appData: memoryAppData(),
+    scopeOf: scopes.scopeOf,
+    log: { error: vi.fn() }
+  })
   const route = routeHarness<Page>((router) =>
     routeBrowser(router, studio, { environmentOf: (page) => (page.id === 1 ? ({ path: root } as never) : null) })
   )
@@ -92,6 +97,18 @@ describe('Browser-Tabs im Hauptprozess', () => {
     await route.call(browser.navigate, { tabId: 't1', action: { kind: 'stop' } }, page)
     const seqs = snapshots(page).map((value) => (value as { seq: number }).seq)
     expect(seqs).toEqual([...seqs].sort((a, b) => a - b))
+  })
+
+  it('nimmt den Verlauf aus dem Gast: Nach einem Link in der Seite geht Zurück (design-studio/10)', async () => {
+    const { route, host, snapshots } = setup()
+    const page = fakePage(1)
+    await route.call(browser.openTab, { tabId: 't1', source: dev }, page)
+    host.follow('t1', { ...dev, route: '/kunden' })
+    expect(snapshots(page).at(-1)).toMatchObject({
+      guest: { documentEpoch: 2, url: 'http://localhost:5173/kunden', canGoBack: true, canGoForward: false }
+    })
+    expect(await route.call(browser.history, { tabId: 't1', direction: 'back' }, page)).toEqual({ documentEpoch: 3 })
+    expect(snapshots(page).at(-1)).toMatchObject({ guest: { url: 'http://localhost:5173/', canGoForward: true } })
   })
 
   it('gibt abgewiesene Adressen und einen nicht erreichbaren Dev-Server als Grund zurück', async () => {

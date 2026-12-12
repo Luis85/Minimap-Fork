@@ -241,7 +241,7 @@ export function parts(id: PlatformId = 'linux') {
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
-    browserHost: fakeBrowserHost(),
+    browserHost: () => fakeBrowserHost(),
     appData: createAppData,
     windows: fakeWindows,
     menus: fakeMenus(),

@@ -3,6 +3,7 @@
 // selbst; bei einem anderen Backend wird nur diese Datei neu geschrieben.
 // `tests/lint/harnessRestriction in eslint.config.js` hält die Fälle davon frei.
 // Die Form von `host` steht in `host.d.ts`; `npm run typecheck` prüft beides gegeneinander.
+import { browserDriver } from './browser-driver.mjs'
 import { cdp, evaluateMain, nextWindow, page, windowIdOf } from './harness.mjs'
 
 /**
@@ -481,6 +482,9 @@ export const host = {
   quit: () => main((electron) => electron.app.quit()),
 
   /** Hilfsprozesse der App. */
+  /** Die Gäste des Studios (design-studio/10), siehe `browser-driver.mjs`. */
+  browser: browserDriver(main, windowIdOf),
+
   process: {
     /** Beendet den Hilfsprozess mit diesem Namen (`app.getAppMetrics`). Liefert, ob es ihn gab. */
     kill: (name) =>

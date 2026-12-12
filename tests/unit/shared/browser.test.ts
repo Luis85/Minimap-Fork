@@ -48,16 +48,26 @@ describe('Adressfeld des Studios', () => {
 })
 
 describe('Stand eines Gastes', () => {
+  const noHistory = { canGoBack: false, canGoForward: false }
+
   it('übernimmt ein neues Dokument und verwirft ältere Generationen', () => {
     const state = applyHostEvent(emptyGuest('t1'), {
       kind: 'document',
       document: { tabId: 't1', documentEpoch: 2 },
       url: 'http://localhost/',
-      title: 'Kunden'
+      title: 'Kunden',
+      canGoBack: true,
+      canGoForward: false
     })
-    expect(state).toMatchObject({ documentEpoch: 2, title: 'Kunden' })
+    expect(state).toMatchObject({ documentEpoch: 2, title: 'Kunden', canGoBack: true, canGoForward: false })
     expect(
-      applyHostEvent(state!, { kind: 'document', document: { tabId: 't1', documentEpoch: 1 }, url: '', title: '' })
+      applyHostEvent(state!, {
+        ...noHistory,
+        kind: 'document',
+        document: { tabId: 't1', documentEpoch: 1 },
+        url: '',
+        title: ''
+      })
     ).toBeUndefined()
   })
 
@@ -69,7 +79,8 @@ describe('Stand eines Gastes', () => {
       kind: 'document',
       document: { tabId: 't1', documentEpoch: 1 },
       url: 'x',
-      title: ''
+      title: '',
+      ...noHistory
     })
     expect(reloaded?.crashed).toBe(false)
   })
