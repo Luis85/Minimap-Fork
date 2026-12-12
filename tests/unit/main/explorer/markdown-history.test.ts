@@ -52,8 +52,11 @@ describe('Lokale Markdown-Historie', () => {
     expect(create().run(root, { action: 'list', path })).toMatchObject({ entries: [{ kind: 'handoff', notes }] })
     expect(archive.run(root, { ...action, notes: [] })).toEqual({ reason: 'missing' })
     expect(list()[0]?.notes).toEqual(notes)
-    archive.run(root, { ...action, expected: list()[0]!.id, notes: [] })
-    expect(list()[0]?.notes).toEqual([])
+    const previous = list()[0]!
+    archive.run(root, { ...action, expected: previous.id, notes: [] })
+    expect(list()).toEqual([previous])
+    archive.run(root, { action: 'checkpoint', kind: 'handoff', path, text: 'Neue Frage' })
+    expect(list()).toEqual([previous])
   })
   it('räumt bei Anzahl und Alter die ältesten automatischen Stände zuerst auf', () => {
     const { archive, list, advance } = setup()

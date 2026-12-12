@@ -6,7 +6,7 @@ import { createPromptSnapshot, questionContext, type ReviewPromptSnapshot } from
 import ModalDialog from '../ui/ModalDialog.vue'
 import ReviewHandoff from './ReviewHandoff.vue'
 
-const props = defineProps<{ path: string; source: string; selection: DocumentSelection }>()
+const props = defineProps<{ path: string; source: string; selection: DocumentSelection; stale?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const messages = useMessages()
 const labels = computed(() => messages.value.reviewHandoff)
@@ -31,12 +31,13 @@ void createPromptSnapshot(props.path, props.source, []).then(
       <button type="button" class="button quiet" @click="emit('close')">{{ labels.close }}</button>
     </header>
     <label>{{ labels.question }}<textarea v-model="request" rows="3" autofocus></textarea></label>
+    <p v-if="stale" role="alert">{{ messages.reviewPrompt.stale }}</p>
     <pre class="prompt-preview" tabindex="0">{{ prompt }}</pre>
     <ReviewHandoff
       v-if="snapshot"
       :snapshot="snapshot"
       :prompt="prompt"
-      :stale="!request.trim()"
+      :stale="stale || !request.trim()"
       @close="emit('close')"
     />
     <p v-else-if="failed" role="alert">{{ messages.reviewPrompt.failed }}</p>

@@ -189,7 +189,8 @@ async function jump(entry?: OutlineEntry): Promise<void> {
   <div ref="layout" :class="html !== undefined ? 'reading-layout' : 'plain-layout'">
     <slot />
     <ReviewQuestion
-      v-if="question && question.path === path && question.source === source"
+      v-if="question && question.path === path"
+      :stale="question.source !== source"
       v-bind="question"
       @close="question = undefined"
     />

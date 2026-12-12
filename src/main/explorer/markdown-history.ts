@@ -123,6 +123,11 @@ function selectVersion(files: ReturnType<typeof filesOf>, entries: LocalVersion[
   return text === undefined ? unavailable : { entries, text }
 }
 
+function canReplace(request: Extract<Action, { action: 'checkpoint' }>, current: LocalVersion | undefined) {
+  if (request.expected !== undefined && request.expected !== (current?.id ?? null)) return false
+  return request.kind !== 'handoff' || !current?.notes?.length || !!request.notes?.length
+}
+
 function runAction(data: AppData, root: AbsolutePath, request: Action, limits: Limits, now: number): HistoryReply {
   const { path, action } = request
   const files = filesOf(data, root)
@@ -135,7 +140,7 @@ function runAction(data: AppData, root: AbsolutePath, request: Action, limits: L
 
   if (action === 'checkpoint') {
     const current = entries.find((item) => item.path === path && item.kind === request.kind)
-    if (request.expected !== undefined && request.expected !== (current?.id ?? null)) return missing
+    if (!canReplace(request, current)) return missing
     entries = entries.filter((item) => item !== current)
   }
   if (action === 'name' || action === 'restore' || action === 'automatic' || action === 'checkpoint') {
