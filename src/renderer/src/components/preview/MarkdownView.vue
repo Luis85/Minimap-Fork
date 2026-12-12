@@ -19,6 +19,7 @@ import type { DocumentImage } from '../../preview/document-image'
 import { computed, useTemplateRef, onBeforeUpdate, defineAsyncComponent, shallowRef, nextTick } from 'vue'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import { api } from '../../app/api'
+import { visitFootnote } from '../../preview/footnote'
 import { followLinkAction } from '../../preview/link'
 
 defineOptions({ inheritAttrs: false })
@@ -95,7 +96,7 @@ function keyboard(event: KeyboardEvent) {
 
 // Ein Link darf das Fenster nie wegführen (`preview/link.ts`).
 function followLink(event: MouseEvent): void {
-  if (event.type === 'click' && viewImage(event)) return
+  if (event.type === 'click' && (viewImage(event) || visitFootnote(event))) return
   const link = (event.target as Element).closest('a')
   if (!link) return
   if (event.type === 'contextmenu') return follow(event, link, followWiki)

@@ -62,6 +62,13 @@
         "@codemirror/view",
         "shiki",
         "markdown-it",
+        "@mdit/plugin-dl",
+        "@mdit/plugin-mark",
+        "@mdit/plugin-footnote",
+        "@mdit/plugin-sup",
+        "@mdit/plugin-sub",
+        "@mdit/plugin-emoji",
+        "@mdit/plugin-tasklist",
         "ignore",
         "pele"
       ]
