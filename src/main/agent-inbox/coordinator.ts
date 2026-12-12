@@ -1,0 +1,212 @@
+import type { AbsolutePath } from '../../shared/brands'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import type { InboxIdentity, InboxLease, InboxPeer, InboxResult } from '../ports/inbox-host'
+import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../ports/inbox-journal'
+import type { GitCli } from '../ports/git-cli'
+import type { InboxThreadWriter } from './thread-writer'
+import type { PublicationRequest } from './publication'
+import { resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
+import { createInboxScanner, type InboxScan } from './scan'
+import { previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
+
+interface Parts extends RootDependencies {
+  files: EnvironmentFiles
+  writer: InboxThreadWriter
+  trackedInbox?: GitCli['trackedInbox']
+}
+type Handler = (channel: InboxRoot & InboxPeer, request: unknown) => Promise<unknown>
+const busy = { reason: 'busy' } as const
+const unavailable = { reason: 'unavailable' } as const
+const conflict = { reason: 'conflict' } as const
+
+function sameCheckout(before: InboxRoot, current: InboxResult<InboxRoot>) {
+  return 'value' in current && current.value.id === before.id && current.value.checkout === before.checkout
+}
+
+async function tracked(parts: Parts, root: InboxRoot) {
+  if (root.checkout === null) return new Set<string>()
+  if (!parts.trackedInbox) return
+  const run = await parts.trackedInbox(root.root)
+  if ('reason' in run || run.exitCode !== 0) return
+  return new Set(run.stdout.split('\0').filter(Boolean))
+}
+
+export function createInboxCoordinator(parts: Parts) {
+  const leases = new Map<string, Promise<InboxResult<InboxLease>>>()
+  const tails = new Map<string, Promise<unknown>>()
+  let handler: Handler | undefined
+  let closed = false
+  const deliveries = parts.host.journal('delivery')
+  const publications = parts.host.journal('publication')
+  const checkpoints = parts.host.journal('checkpoint')
+
+  function election(root: InboxRoot) {
+    const pending = leases.get(root.id)
+    if (pending) return pending
+    const next = parts.host.elect(root.id, async (peer, input) => {
+      if (!handler || closed) return unavailable
+      const current = await resolveInboxRoot({ ...parts, desktop: false }, root.root)
+      if ('reason' in current || current.value.id !== root.id) return unavailable
+      return handler({ ...current.value, ...peer }, input)
+    })
+    leases.set(root.id, next)
+    return next
+  }
+
+  async function acquire(context: AbsolutePath) {
+    if (closed) return unavailable
+    const found = await resolveInboxRoot(parts, context)
+    if ('reason' in found) return found
+    const lease = await election(found.value)
+    if ('reason' in lease) {
+      leases.delete(found.value.id)
+      return lease
+    }
+    if (closed) return unavailable
+    return { value: found.value, lease: lease.value }
+  }
+
+  async function resolve(context: AbsolutePath): Promise<InboxResult<InboxRoot>> {
+    const found = await acquire(context)
+    return 'reason' in found ? found : { value: found.value }
+  }
+  async function connect(context: AbsolutePath, identity?: InboxIdentity) {
+    const found = await acquire(context)
+    if ('reason' in found) return found
+    const connected = await found.lease.connect(identity)
+    if ('reason' in connected && !found.lease.owner) leases.delete(found.value.id)
+    return connected
+  }
+  const openDelivery: OpenInboxJournal = async (context) => {
+    const found = await acquire(context)
+    if ('reason' in found || !parts.desktop || !found.lease.owner) return unavailable
+    return deliveries(found.value.root)
+  }
+  if (deliveries.inspect) openDelivery.inspect = deliveries.inspect
+
+  async function run<T>(context: AbsolutePath, work: (root: InboxRoot) => Promise<T>) {
+    const found = await acquire(context)
+    if ('reason' in found) return found
+    if (!found.lease.owner) return busy
+    const root = found.value
+    const prior = tails.get(root.id) ?? Promise.resolve()
+    const task = prior
+      .then(async () => {
+        if (closed || !sameCheckout(root, await resolveInboxRoot(parts, context))) return unavailable
+        return work(root)
+      })
+      .catch(() => unavailable)
+    tails.set(root.id, task)
+    const result = await task
+    if (tails.get(root.id) === task) tails.delete(root.id)
+    return result
+  }
+
+  async function withCheckpoint<T>(
+    root: InboxRoot,
+    work: (journal: InboxJournal) => Promise<T>
+  ): Promise<T | JournalRefusal> {
+    const journal = await checkpoints(root.root)
+    if ('reason' in journal) return journal
+    try {
+      return await work(journal)
+    } finally {
+      await journal.close()
+    }
+  }
+
+  async function refresh(root: InboxRoot, journal: InboxJournal, scan?: InboxScan) {
+    const last = previousCheckpoint(journal, root)
+    if ('reason' in last) return last
+    const inventory = scan ?? (await createInboxScanner(parts.files, root.root)())
+    if (!inventory.complete) return unavailable
+    const indexed = await tracked(parts, root)
+    if (!indexed || !sameCheckout(root, await resolveInboxRoot(parts, root.context))) return unavailable
+    const current = reconcile(root, inventory, indexed, last.value)
+    const saved = await saveCheckpoint(journal, current, last.value)
+    return 'reason' in saved ? saved : { value: current }
+  }
+
+  async function scan(context: AbsolutePath, inventory?: InboxScan, checkout?: string | null) {
+    return run(context, (root) =>
+      withCheckpoint(root, async (journal) => {
+        if (checkout !== undefined && checkout !== root.checkout) return conflict
+        const result = await refresh(root, journal, inventory)
+        return 'reason' in result ? result : { value: result.value.pending }
+      })
+    )
+  }
+
+  async function acknowledge(context: AbsolutePath, publication: PendingPublication) {
+    return run(context, (root) =>
+      withCheckpoint(root, async (journal) => {
+        const last = previousCheckpoint(journal, root)
+        if ('reason' in last) return last
+        if (!last.value || last.value.checkout !== root.checkout) return conflict
+        const pending = last.value.pending.filter(
+          (row) => row.id !== publication.id || row.fingerprint !== publication.fingerprint
+        )
+        if (pending.length === last.value.pending.length) return conflict
+        return saveCheckpoint(journal, { ...last.value, pending }, last.value)
+      })
+    )
+  }
+
+  async function publish(context: AbsolutePath, command: PublicationRequest, live: () => Promise<boolean>) {
+    return run(context, (root) =>
+      withCheckpoint(root, async (journal) => {
+        if (command.inboxId !== root.id) return conflict
+        const status = await refresh(root, journal)
+        if ('reason' in status) return status
+        const log = await publications(root.root)
+        if ('reason' in log) return log
+        try {
+          const active = async () =>
+            !closed && sameCheckout(root, await resolveInboxRoot(parts, context)) && (await live())
+          const result = await parts.writer.publish(root.root, log, command, active)
+          if ('reason' in result) return result
+          const current = status.value
+          if (current.known.some((row) => row.id === result.messageId)) return result
+          const receipt = {
+            id: result.messageId,
+            threadId: result.threadId,
+            actor: command.actor,
+            fingerprint: result.fingerprint
+          }
+          const receipts = [...current.receipts.filter((row) => row.id !== receipt.id), receipt]
+          const saved = await saveCheckpoint(journal, { ...current, receipts }, current)
+          return 'reason' in saved ? saved : result
+        } finally {
+          // Auch nach einem unklaren Append beim nächsten Auftrag das Journal neu lesen.
+          await log.close()
+        }
+      })
+    )
+  }
+
+  async function dispose() {
+    closed = true
+    await Promise.all(tails.values())
+    for (const entry of leases.values()) {
+      const lease = await entry
+      if ('value' in lease) await lease.value.dispose()
+    }
+    leases.clear()
+  }
+
+  return {
+    run,
+    resolve,
+    openDelivery,
+    connect,
+    scan,
+    publish,
+    acknowledge,
+    onCommand(receive: Handler) {
+      handler = receive
+    },
+    dispose
+  }
+}
+
+export type InboxCoordinator = ReturnType<typeof createInboxCoordinator>

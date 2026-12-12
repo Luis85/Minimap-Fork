@@ -1,0 +1,140 @@
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { inboxHost, newInboxIdentity } from '@src/main/adapters/app-data/inbox-host'
+import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
+import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
+import { createInboxCoordinator, createInboxThreadWriter } from '@src/main/agent-inbox'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+
+describe('Ein Schreiber pro bestätigter Inbox', () => {
+  let base: string
+  let root: AbsolutePath
+  let common: string
+  let branch = 'main'
+  let head = 'a'.repeat(40)
+  const worktrees: AbsolutePath[] = []
+  const services: ReturnType<typeof createInboxCoordinator>[] = []
+  function start(desktop: boolean) {
+    const host = inboxHost((...names) => absolutePath(join(base, 'userdata', ...names)))
+    const listWorktrees = async () => ({
+      stdout: [root, ...worktrees]
+        .map((path) => `worktree ${path}\nHEAD ${head}\nbranch refs/heads/${branch}\n\n`)
+        .join(''),
+      stderr: '',
+      exitCode: 0
+    })
+    const service = createInboxCoordinator({
+      host,
+      desktop,
+      gitFiles,
+      listWorktrees,
+      trackedInbox: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
+      writer: createInboxThreadWriter(files),
+      files
+    })
+    services.push(service)
+    return service
+  }
+  beforeEach(async () => {
+    base = await realpath(await mkdtemp(join(tmpdir(), 'inbox-koordinator-')))
+    root = absolutePath(join(base, 'main'))
+    common = join(root, '.git')
+    worktrees.length = 0
+    branch = 'main'
+    head = 'a'.repeat(40)
+    await mkdir(common, { recursive: true })
+    await writeFile(join(common, 'HEAD'), 'ref: refs/heads/main\n')
+    for (const name of ['eins', 'zwei']) {
+      const context = absolutePath(join(base, name))
+      worktrees.push(context)
+      const admin = join(common, 'worktrees', name)
+      await mkdir(admin, { recursive: true })
+      await mkdir(context)
+      await writeFile(join(context, '.git'), 'gitdir: ' + admin)
+      await writeFile(join(admin, 'commondir'), '../..')
+      await writeFile(join(admin, 'gitdir'), join(context, '.git'))
+    }
+  })
+  afterEach(async () => {
+    await Promise.all(services.splice(0).map((service) => service.dispose()))
+    await rm(base, { recursive: true, force: true })
+  })
+
+  it('teilt die Inbox zwischen Fenstern und prüft die Git-Gegenrichtung erneut', async () => {
+    const desktop = start(true)
+    const first = await desktop.resolve(root)
+    expect(first).toHaveProperty('value')
+    if ('reason' in first) return
+    for (const context of worktrees)
+      expect(await desktop.resolve(context)).toMatchObject({ value: { root, context, id: first.value.id } })
+    await writeFile(join(common, 'worktrees', 'eins', 'gitdir'), join(worktrees[1]!, '.git'))
+    expect(await desktop.resolve(worktrees[0]!)).toHaveProperty('reason')
+    await rm(common, { recursive: true })
+    expect(await desktop.resolve(root)).toHaveProperty('reason')
+  })
+
+  it('bindet zwei getrennte Verbindungen an den Gewinner und verbietet stillen Besitzwechsel', async () => {
+    const desktop = start(true),
+      a = start(false),
+      b = start(false)
+    expect(await a.resolve(root)).toHaveProperty('reason')
+    await desktop.resolve(root)
+    desktop.onCommand(async (channel, input) => ({
+      owner: 'desktop',
+      principal: channel.principalId,
+      connection: channel.connectionId,
+      input
+    }))
+    const [one, two] = await Promise.all([a.connect(root, newInboxIdentity()), b.connect(root, newInboxIdentity())])
+    expect(one).toHaveProperty('value')
+    expect(two).toHaveProperty('value')
+    if ('reason' in one || 'reason' in two) return
+    const first = await one.value.request({ principalId: 'fremd' })
+    expect(first).toMatchObject({ owner: 'desktop' })
+    expect(first).not.toMatchObject({ principal: 'fremd' })
+    expect(await two.value.request({})).not.toEqual(first)
+    expect(await a.openDelivery(root)).toHaveProperty('reason')
+    one.value.close()
+    two.value.close()
+  })
+
+  it('veröffentlicht pro Stamm einmal und trennt Historie, Offline-Beleg und Branchwechsel', async () => {
+    const desktop = start(true)
+    const found = await desktop.resolve(root)
+    if ('reason' in found) throw new Error(found.reason)
+    const command = {
+      inboxId: found.value.id,
+      actor: 'agent:builder',
+      idempotencyKey: 'probe',
+      title: 'Aufgabe',
+      to: ['agent:reviewer'],
+      kind: 'assignment' as const,
+      body: 'Prüfen',
+      expectsResponse: true,
+      references: []
+    }
+    expect(await desktop.scan(root)).toMatchObject({ value: [] })
+    const send = (context: AbsolutePath) => desktop.publish(context, command, async () => true)
+    const [first, second] = await Promise.all(worktrees.map(send))
+    expect(first).toHaveProperty('ok', true)
+    expect(second).toEqual(first)
+    if (!first || 'reason' in first) return
+    const folder = join(root, '.minimap', 'chats', first.threadId)
+    const text = await readFile(join(folder, first.messageId + '.md'), 'utf8')
+    const direct = '11111111-2222-4333-8444-555555555555'
+    await writeFile(join(folder, direct + '.md'), text.replaceAll(first.messageId, direct))
+    expect(await desktop.scan(root)).toMatchObject({
+      value: expect.arrayContaining([
+        expect.objectContaining({ id: first.messageId, origin: 'verified' }),
+        expect.objectContaining({ id: direct, origin: 'approval' })
+      ])
+    })
+    head = 'b'.repeat(40)
+    expect(await desktop.scan(root)).toMatchObject({ value: [] })
+    branch = 'andere'
+    await writeFile(join(common, 'HEAD'), 'ref: refs/heads/andere\n')
+    expect(await desktop.scan(root)).toMatchObject({ value: [] })
+  })
+})
