@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, shallowRef, watch } from 'vue'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import { useMessages } from '../../composables/use-i18n'
 import { nameOf } from '../../agent-inbox/threads'
 import InboxDataTable from './InboxDataTable.vue'
-import InboxDeliveryStatus from './InboxDeliveryStatus.vue'
-defineEmits<{ open: [threadId: string, messageId: string] }>()
+import type { JobSummary } from '../../../../shared/agent-inbox/jobs'
+import type { Delivery } from '../../../../shared/agent-inbox/delivery'
+import { api } from '../../app/api'
+import { jobEntries } from '../../agent-inbox/jobs'
+import InboxJobDialog from './InboxJobDialog.vue'
+const emit = defineEmits<{ open: [threadId: string, messageId: string] }>()
 const store = useInboxStore()
 const memory = useInboxViewStore()
 const delivery = useInboxDelivery()
@@ -18,32 +22,71 @@ const order = computed(() => memory.preferences.order)
 function name(id: string) {
   return nameOf(id, store.profiles, t.value.inbox.owner)
 }
-const rows = computed(() =>
-  store.rows.flatMap(({ thread }) =>
+const jobs = shallowRef<JobSummary[]>([])
+const failed = ref(false)
+const selected = ref<string>()
+let generation = 0
+async function refresh() {
+  const ticket = ++generation
+  const result = await api.inboxJobs.list().catch(() => ({ reason: 'unavailable' }))
+  if (ticket !== generation) return
+  failed.value = 'reason' in result
+  jobs.value = 'value' in result ? result.value : []
+}
+watch(() => [store.snapshot.revision, delivery.snapshot.revision], refresh, { immediate: true })
+
+function changed(job: JobSummary) {
+  generation++
+  jobs.value = jobs.value.map((item) => (item.deliveryId === job.deliveryId ? job : item))
+  selected.value = undefined
+}
+
+const rows = computed(() => {
+  const byId = new Map<string, JobSummary[]>()
+  for (const job of jobs.value) {
+    const list = byId.get(job.messageId) ?? []
+    list.push(job)
+    byId.set(job.messageId, list)
+  }
+  return store.rows.flatMap(({ thread }) =>
     thread.messages.flatMap((message) => {
       if (!['assignment', 'question', 'handoff'].includes(message.kind)) return []
-      return (delivery.byMessage.get(message.id) ?? []).map((row) => ({
-        row,
+      const summaries = byId.get(message.id) ?? []
+      const deliveries = delivery.byMessage.get(message.id) ?? []
+      return jobEntries(message, summaries, deliveries).map((entry) => ({
+        ...entry,
         thread,
         message,
         from: name(message.from),
-        to: name('agent:' + row.recipient)
+        to: name(entry.recipient)
       }))
     })
   )
-)
-const states = computed(() => [...new Set(rows.value.map(({ row }) => row.status))])
+})
+
+const active = computed(() => rows.value.find((item) => item.id === selected.value))
+const states = computed(() => [...new Set(rows.value.map((item) => item.state))])
+function label(key: Delivery['status'] | JobSummary['state']) {
+  if (key === 'awaiting_approval' || key === 'canceled') return t.value.inbox.delivery.status[key]
+  return t.value.inboxJobs.state[key]
+}
 const visible = computed(() => {
   const q = query.value.trim().toLowerCase()
   const hits = rows.value.filter(
     (item) =>
-      (!status.value || item.row.status === status.value) &&
-      [item.thread.title, item.message.body, item.from, item.to].some((field) => field.toLowerCase().includes(q))
+      (!status.value || item.state === status.value) &&
+      [item.thread.title, item.message.body, item.from, item.to, item.job?.decision?.action.note ?? ''].some((field) =>
+        field.toLowerCase().includes(q)
+      )
   )
   return hits.sort((a, b) =>
-    order.value === 'title' ? a.thread.title.localeCompare(b.thread.title) : b.row.updatedAt - a.row.updatedAt
+    order.value === 'title' ? a.thread.title.localeCompare(b.thread.title) : b.updatedAt - a.updatedAt
   )
 })
+function open(threadId: string, messageId: string) {
+  selected.value = undefined
+  emit('open', threadId, messageId)
+}
 </script>
 <template>
   <div class="jobs">
@@ -51,7 +94,7 @@ const visible = computed(() => {
       <input type="search" v-model="query" :placeholder="t.inbox.search" :aria-label="t.inbox.search" />
       <select v-model="status" :aria-label="t.inbox.filterLabel">
         <option value="">{{ t.inbox.filters.all }}</option>
-        <option v-for="s in states" :key="s" :value="s">{{ t.inbox.delivery.status[s] }}</option>
+        <option v-for="s in states" :key="s" :value="s">{{ label(s) }}</option>
       </select>
     </div>
     <InboxDataTable>
@@ -71,21 +114,65 @@ const visible = computed(() => {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="{ row, thread, message, from, to } in visible" :key="row.id">
+        <tr v-for="{ id, job, thread, message, from, to, state } in visible" :key="id">
           <td>
-            <button @click="$emit('open', thread.id, message.id)">{{ thread.title }}</button
+            <button @click="job ? (selected = id) : open(thread.id, message.id)">{{ thread.title }}</button
             ><small>{{ message.body }}</small>
           </td>
           <td>{{ from }}</td>
           <td>{{ to }}</td>
-          <td><InboxDeliveryStatus :status="row.status" /></td>
+          <td><span class="state" :data-state="state">{{ label(state) }}</span></td>
         </tr>
       </tbody>
     </InboxDataTable>
-    <p v-if="!visible.length">{{ query || status ? t.inbox.noMatches : t.inbox.view.jobsEmpty }}</p>
+    <InboxJobDialog
+      v-if="active?.job"
+      :key="active.id"
+      :job="active.job"
+      :message="active.message"
+      :title="active.thread.title"
+      :from="active.from"
+      :to="active.to"
+      :archived="active.thread.lifecycle === 'archived'"
+      @changed="changed"
+      @open="open"
+      @close="selected = undefined"
+      @refresh="refresh"
+    />
+    <p v-if="failed" role="alert">{{ t.inboxJobs.error.unavailable }}</p>
+    <p v-else-if="!visible.length">{{ query || status ? t.inbox.noMatches : t.inbox.view.jobsEmpty }}</p>
   </div>
 </template>
 <style scoped>
+.state {
+  font-weight: 600;
+  color: var(--muted);
+}
+.state::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 5px;
+  content: '';
+}
+[data-state='running'],
+[data-state='claimed'] {
+  color: var(--blue);
+}
+[data-state='completed'] {
+  color: var(--green);
+}
+[data-state='uncertain'],
+[data-state='question'],
+[data-state='awaiting_approval'] {
+  color: var(--amber);
+}
+[data-state='failed'],
+[data-state='declined'] {
+  color: var(--red);
+}
 .jobs {
   overflow: auto;
   flex: 1;

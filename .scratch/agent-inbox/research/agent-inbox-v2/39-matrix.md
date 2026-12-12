@@ -48,3 +48,14 @@ Am 12.12.2026 bestanden im integrierten Stand alle 27 ausgewählten Testdateien 
 ## Messung mit 10.000 Nachrichten
 
 Erster Lauf auf 2640068f2 unter Windows x64, bestehende Verbindung, 100 Unterhaltungen. [Rohdaten](39-mcp-windows-vorher.json). Die erste Agentensuche dauerte 131,19 ms. Die erste Publikation endete nach 30.026,14 ms mit `unavailable`. Danach scheiterten alle 20 Paare auf der Verbindung. Ein p95 lässt sich daraus nicht ableiten. Das Testprogramm protokolliert auch bei Abbrüchen und bewertet die Messziele nicht durch seinen Exitcode.
+
+## Windows-Nachmessung auf 16c7c58e7
+
+Erneut 100 Unterhaltungen mit je 100 Nachrichten. Derselbe Rechner und dasselbe Zeitlimit, unter paralleler Entwicklungsarbeit. [Einzelwerte](39-mcp-windows-nachher.json). Beide kalten Aufrufe und alle 40 warmen Aufrufe lieferten Ergebnisse. Das Vorlesen aller Nachrichten vor einer Publikation entfällt. Die Prüfung umfasst die Zielunterhaltung, Dateinamen zur Duplikaterkennung, die aktuellen Rechte und die Belege im lokalen Journal.
+
+| Operation | Kalt | Warm p95 (20 Proben, Nearest Rank) | Ziel |
+| --- | ---: | ---: | ---: |
+| Agentensuche | 1.055,46 ms | 413,16 ms | ≤ 100 ms |
+| Publikation | 3.477,18 ms | 3.764,17 ms | ≤ 250 ms |
+
+Beide Ziele verfehlt. Der Versuch belegt die zuverlässige Antwort in dieser Reihe, keine ausreichende Latenz. Die Nebenlast war nicht konstant. Der Einfluss der einzelnen Änderungen lässt sich daher nicht beziffern.

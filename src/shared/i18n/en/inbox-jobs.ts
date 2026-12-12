@@ -1,0 +1,43 @@
+import type { inboxJobs as German } from '../de/inbox-jobs'
+export const inboxJobs: typeof German = {
+  title: 'Assignment',
+  origin: 'Go to source',
+  next: 'Go to reassignment',
+  target: 'Assign to',
+  note: 'Reason or result',
+  apply: 'Apply',
+  close: 'Close',
+  retry: 'Retry publication',
+  confirm: 'Reassign and notify the previous recipient',
+  missing: 'No other recipients',
+  pending: 'Publication pending',
+  action: { complete: 'Complete', decline: 'Decline', block: 'Block', ask: 'Ask a question', reassign: 'Reassign' },
+  outcome: {
+    complete: 'Completed',
+    decline: 'Declined',
+    block: 'Blocked',
+    ask: 'Follow-up question',
+    reassign: 'Reassigned'
+  },
+  state: {
+    queued: 'Waiting',
+    claimed: 'Claimed',
+    running: 'In progress',
+    completed: 'Completed',
+    failed: 'Failed',
+    uncertain: 'Uncertain',
+    declined: 'Declined',
+    blocked: 'Blocked',
+    question: 'Follow-up question',
+    reassigned: 'Reassigned'
+  },
+  error: {
+    busy: 'Already claimed',
+    conflict: 'Assignment changed',
+    unavailable: 'Assignment unavailable',
+    unauthorized: 'Not authorized',
+    missing: 'Assignment not found',
+    uncertain: 'Outcome uncertain',
+    invalid_input: 'Invalid input'
+  }
+}
