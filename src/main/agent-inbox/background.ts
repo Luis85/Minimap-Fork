@@ -1,3 +1,4 @@
+import type { InboxCoordinator } from './coordinator'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
@@ -95,13 +96,25 @@ export function createInboxBackground({ data, delivery, tray, open, quit }: Part
       return 'unavailable'
     }
   }
+  async function change(
+    coordinator: InboxCoordinator,
+    context: AbsolutePath,
+    live: () => boolean,
+    enabled?: boolean
+  ): Promise<Status> {
+    if (closed || !tray) return 'unavailable'
+    const result = await coordinator.run(context, async ({ root, id }) =>
+      live() ? apply(root, id, enabled) : ('unavailable' as const)
+    )
+    return typeof result === 'string' ? result : 'unavailable'
+  }
   function dispose() {
     closed = true
     for (const entry of entries.values()) entry.subscription.dispose()
     entries.clear()
     redraw()
   }
-  return { apply, active: () => entries.size > 0, dispose }
+  return { apply, change, active: () => entries.size > 0, dispose }
 }
 
 export type InboxBackground = ReturnType<typeof createInboxBackground>

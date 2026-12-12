@@ -6,6 +6,7 @@ import type { AppFiles, SystemHost } from '../../host'
 import type {
   AutopilotQuestions,
   InboxCoordinator,
+  InboxBackground,
   InboxDelivery,
   InboxReadModel,
   InboxThreadWriter
@@ -98,6 +99,7 @@ export interface RouteDependencies {
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (technik/170). */
   board: Board
   inbox: InboxReadModel
+  inboxBackground?: InboxBackground
   inboxCoordinator?: InboxCoordinator | undefined
   inboxDelivery: InboxDelivery
   inboxWriter: InboxThreadWriter
@@ -224,7 +226,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         (id) => parts.list.sessionHistory(id),
         parts.autopilotInbox,
         parts.inboxCoordinator,
-        parts.inboxAccess
+        parts.inboxAccess,
+        parts.inboxBackground
       ),
       routeWorkflow(router, {
         files,

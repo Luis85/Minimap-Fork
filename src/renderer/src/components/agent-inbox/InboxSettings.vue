@@ -4,6 +4,7 @@ import { inboxSections, type InboxPreferences as Preferences } from '../../../..
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import InboxCommunicationSettings from './InboxCommunicationSettings.vue'
+import InboxBackground from './InboxBackground.vue'
 import InboxAlerts from './InboxAlerts.vue'
 import InboxExchange from './InboxExchange.vue'
 import InboxDiagnosis from './InboxDiagnosis.vue'
@@ -46,6 +47,7 @@ const available = inboxSections
           <h3 class="inbox-settings-heading">{{ words.messages }}</h3>
           <InboxPreferences />
           <InboxOrganization />
+          <InboxBackground />
           <InboxProjectSetup />
         </template>
         <InboxExecutionSettings v-else-if="section === 'limits'" />

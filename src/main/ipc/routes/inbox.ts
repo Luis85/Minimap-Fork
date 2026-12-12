@@ -5,6 +5,7 @@ import {
   postFromInbox,
   createInboxSearch,
   type InboxAccess,
+  type InboxBackground,
   diagnoseInbox,
   archiveInactive,
   answerInboxQuestion,
@@ -69,7 +70,8 @@ export function routeInbox(
   readHistory?: Sessions['sessionHistory'],
   autopilot?: AutopilotQuestions,
   coordinator?: InboxCoordinator,
-  access?: InboxAccess
+  access?: InboxAccess,
+  background?: InboxBackground
 ) {
   async function rootOf(sender: Page) {
     const context = registry.environmentOf(sender)?.path
@@ -132,6 +134,16 @@ export function routeInbox(
   const views = inboxViewRoutes(rootOf, registry, appData)
   return router.area(inbox, {
     ...views,
+    async background({ enabled }, sender) {
+      const context = registry.environmentOf(sender)?.path
+      if (!context || !background || !coordinator) return 'unavailable' as const
+      return background.change(
+        coordinator,
+        context,
+        () => !sender.isDestroyed() && registry.environmentOf(sender)?.path === context,
+        enabled
+      )
+    },
     deferrals: async (_input, sender) => {
       const root = await historyRoot(sender)
       if (!root) return { revision: 0, entries: {} }

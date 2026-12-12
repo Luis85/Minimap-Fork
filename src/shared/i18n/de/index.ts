@@ -3,6 +3,7 @@ import { dialogs } from './dialogs'
 import { inboxExchange } from './inbox-exchange'
 import { inboxArtifacts } from './inbox-artifacts'
 import { inboxAlerts } from './inbox-alerts'
+import { inboxBackground } from './inbox-background'
 import { inboxDiagnosis } from './inbox-diagnosis'
 import { environment } from './environment'
 import { failures } from './failures'
@@ -31,6 +32,7 @@ export const de = {
   inboxArtifacts,
   inboxExchange,
   inboxDiagnosis,
+  inboxBackground,
   failures,
   environment,
   files,
