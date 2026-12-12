@@ -100,8 +100,11 @@ it('übernimmt frühe Ereignisse der neuen Quelle erst nach bestätigter Wiedera
 
 it('erlaubt nach fehlender Ordnerbindung einen neuen Versuch und sendet die Freigabe nur einmal', async () => {
   const { approve, answer, folders, readText } = await fileApproval()
-  vi.spyOn(folders, 'claim').mockResolvedValueOnce({ reason: 'missing-folder' })
+  vi.spyOn(folders, 'claim')
+    .mockResolvedValueOnce({ reason: 'missing-folder' })
+    .mockResolvedValueOnce({ reason: 'busy' })
   expect(await approve()).toEqual({ reason: 'missing-folder' })
+  expect(await approve()).toEqual({ reason: 'folder-busy' })
   expect(readText).not.toHaveBeenCalled()
   expect(answer).not.toHaveBeenCalled()
   expect(await approve()).toEqual({ value: true })

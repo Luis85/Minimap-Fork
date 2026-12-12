@@ -6,6 +6,9 @@ import { conversation } from '@src/shared/contract/native'
 import { nativeEvent } from '@src/shared/sessions/native-session'
 import { nativeReview } from '@src/shared/sessions/native-review'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 
 const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
 const config = { cwd: '/repo', model: 'm', effort: null, profile: 'read-only' }
@@ -99,6 +102,65 @@ it.each(['de', 'en'] as const)(
     expect(wrapper.text()).toContain(language === 'de' ? 'läuft' : 'running')
   }
 )
+
+it('trennt eine fertige Antwort vom fehlgeschlagenen Test und bezieht das Ergebnis nur auf den aktuellen Auftrag', async () => {
+  const failed = { ...tool, tool: { ...tool.tool, status: 'failed', exitCode: 1 } }
+  const { wrapper } = await open(
+    v.parse(conversation, {
+      snapshot: base,
+      history: [
+        { commandId: '1', prompt: 'Test', events: [started, delta, failed, end] },
+        {
+          commandId: '2',
+          prompt: 'Nochmal',
+          events: [
+            { ...started, sequence: 5 },
+            { ...tool, sequence: 6 },
+            { ...end, sequence: 7 }
+          ]
+        }
+      ]
+    })
+  )
+  expect(wrapper.findAll('.history [role=status]').map((item) => item.text())).toEqual([
+    'Antwort beendet · Mindestens ein Schritt ist fehlgeschlagen.',
+    'Auftrag abgeschlossen'
+  ])
+  await wrapper.get('.skip').trigger('click')
+  expect(document.activeElement).toBe(wrapper.get('textarea').element)
+})
+
+it('zeigt gesendete Bezüge und öffnet die Datei neben der Session im richtigen Ordner', async () => {
+  const value = v.parse(conversation, {
+    snapshot: base,
+    history: [
+      {
+        commandId: '1',
+        prompt: 'Prüfe',
+        references: [
+          { kind: 'lines', entry: 'a.ts', from: 2, to: 5 },
+          { kind: 'quote', text: 'Antwort' },
+          { kind: 'attachment', name: 'Notiz.md' },
+          { kind: 'skill', id: 'review' }
+        ],
+        events: [{ ...started, config: { ...config, cwd: 'C:/repo' } }, delta, tool, end]
+      }
+    ]
+  })
+  const { wrapper } = await open(value)
+  expect(wrapper.get('.user ul').text()).toContain('Notiz.md')
+  expect(wrapper.find('.user li button').exists()).toBe(false)
+  useEnvironmentStore().environment = { name: 'Repo', path: 'C:/repo' }
+  const view = useViewStore()
+  await view.showDetail({ kind: 'session', id: value.snapshot.sessionId, reading: false })
+  const file = wrapper.get('.user li button')
+  expect(file.text()).toContain('a.ts:2–5')
+  await file.trigger('click')
+  await flushPromises()
+  expect(view.activeFile).toBe('a.ts')
+  expect(view.panes).toHaveLength(2)
+  expect(view.jumpOf(view.activePane!)).toMatchObject({ line: 2 })
+})
 
 it('holt fehlende Ereignisse nach und beendet beim Schließen nur das Abonnement', async () => {
   const { wrapper, api, replay, unsubscribe, interrupt } = await open(running)
@@ -241,6 +303,11 @@ it('kehrt mit Escape zur Dateiprüfung zurück und übernimmt eine gewählte Zei
   await trigger.trigger('click')
   await flushPromises()
   await wrapper.get('.review input').setValue('2')
+  const draft = useNativeChatStore().draftFor(running.snapshot.sessionId)
+  draft.references = Array.from({ length: 49 }, (_, i) => ({ kind: 'skill', id: 's' + i }))
+  await wrapper.get('.review button.reference').trigger('click')
+  expect(wrapper.get('.review [role=alert]').text()).toContain('Bezüge')
+  draft.references = []
   await wrapper.get('.review button.reference').trigger('click')
   await flushPromises()
   expect(wrapper.find('.review').exists()).toBe(false)

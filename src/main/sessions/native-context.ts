@@ -1,6 +1,6 @@
 import type { NativeDraft } from '../../shared/contract/native'
 import { ROOT_ENTRY, childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { maxContextBytes } from '../../shared/sessions/native-context'
+import { imageFile, maxContextBytes, maxImageBytes } from '../../shared/sessions/native-context'
 import { relativePath } from '../../shared/workflow/paths'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
@@ -56,14 +56,16 @@ async function fileContent(
   return { value: lines.slice(ref.from - 1, ref.to).join('\n') }
 }
 
-async function permitted(provider: NativeAgentProvider, refs: Ref[]) {
+async function permitted(provider: NativeAgentProvider, { references: refs, options }: NativeDraft) {
   if (!refs.some((item) => item.kind !== 'quote' && item.kind !== 'review-line')) return true
   const reply = await provider.capabilities()
   if ('reason' in reply) return false
   const features = reply.value.features
+  const images = reply.value.models.find((item) => item.id === options.model)?.images
   return refs.every((item) => {
     if (item.kind === 'skill') return features.skills === 'confirmed'
-    if (item.kind === 'attachment') return features.attachments === 'confirmed'
+    if (item.kind === 'attachment')
+      return features.attachments === 'confirmed' && (!imageFile.test(item.name) || images === true)
     return item.kind === 'quote' || item.kind === 'review-line' || features.references === 'confirmed'
   })
 }
@@ -84,6 +86,27 @@ async function resolveContext(
   return { value: text }
 }
 
+// Nur eingebettete Bilddaten. Ein Dateiname darf weder einen lokalen Pfad noch eine URL freischalten.
+function imageSize(name: string, text: string) {
+  const type = name.toLowerCase().split('.').at(-1)
+  const mime = type === 'jpg' ? 'jpeg' : type
+  const prefix = 'data:image/' + mime + ';base64,'
+  if (!text.startsWith(prefix)) return Infinity
+  const encoded = text.slice(prefix.length)
+  const data = Buffer.from(encoded, 'base64')
+  if (data.toString('base64') !== encoded) return Infinity
+  if (mime === 'png' && data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return data.length
+  if (mime === 'jpeg' && data.subarray(0, 3).toString('hex') === 'ffd8ff') return data.length
+  if (mime === 'webp' && data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP')
+    return data.length
+  return Infinity
+}
+
+function externalFiles(draft: NativeDraft) {
+  const files = new Map(draft.attachments?.map((item) => [item.name, item.text]))
+  if (files.size === (draft.attachments?.length ?? 0)) return files
+}
+
 export async function prepareContext(
   provider: NativeAgentProvider,
   cwd: AbsolutePath,
@@ -92,17 +115,20 @@ export async function prepareContext(
   valid: Valid
 ): Promise<NativeReply<Checked[]>> {
   const refs = draft.references
-  if (!(await permitted(provider, refs))) return { reason: 'unsupported' }
-  const external = new Map(draft.attachments?.map((item) => [item.name, item.text]))
+  if (!(await permitted(provider, draft))) return { reason: 'unsupported' }
+  const external = externalFiles(draft)
+  if (!external) return { reason: 'invalid' }
   const value: Checked[] = []
   let bytes = 0
+  let images = 0
   for (const [index, ref] of refs.entries()) {
     const read = await resolveContext(ref, cwd, files, external, valid)
     if ('reason' in read) return read
     if (read.value === undefined) continue
     value.push({ index, text: read.value })
-    bytes += Buffer.byteLength(read.value)
-    if (bytes > maxContextBytes) return { reason: 'invalid' }
+    if (ref.kind === 'attachment' && imageFile.test(ref.name)) images += imageSize(ref.name, read.value)
+    else bytes += Buffer.byteLength(read.value)
+    if (bytes > maxContextBytes || images > maxImageBytes) return { reason: 'invalid' }
   }
   if (external.size) return { reason: 'invalid' }
   return { value }

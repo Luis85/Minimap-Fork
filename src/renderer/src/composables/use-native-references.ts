@@ -2,15 +2,16 @@ import { computed, nextTick, ref, shallowRef, type Ref } from 'vue'
 import { is } from 'valibot'
 import type { SessionId } from '../../../shared/brands'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
-import { attachmentName, maxContextBytes } from '../../../shared/sessions/native-context'
+import { attachmentName, imageFile } from '../../../shared/sessions/native-context'
 import { relativePath } from '../../../shared/workflow/paths'
 import { useEnvironmentStore } from '../stores/environment'
 import { api } from '../app/api'
 import { droppedPath, isFileDrag } from '../explorer/file-drag'
-import { addReference, queryAt, type Query, type Tab } from '../sessions/native-references'
+import { addReference, attachmentLimit, queryAt, type Query, type Tab } from '../sessions/native-references'
 import type { Draft } from '../stores/native-chat'
 
 interface Input {
+  busy: boolean
   sessionId: SessionId
   cwd: string | undefined
   activePane: boolean
@@ -21,7 +22,8 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
   const query = ref<Query>()
   const files = shallowRef<string[]>()
   const skills = shallowRef<string[]>()
-  const problem = ref<'unsupported' | 'invalid' | 'outside' | 'limit' | 'worktree'>()
+  const problem = ref<'unsupported' | 'invalid' | 'outside' | 'limit' | 'worktree' | 'noImages'>()
+  const images = computed(() => !!props.capabilities?.models.find((model) => model.id === draft.options?.model)?.images)
   const active = ref(0)
   const matches = computed(() => {
     const value = query.value
@@ -115,15 +117,29 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
   }
   function remove(index: number) {
     const [item] = draft.references.splice(index, 1)
-    if (item?.kind === 'attachment') draft.attachments = draft.attachments.filter((entry) => entry.name !== item.name)
+    if (item?.kind === 'attachment') {
+      draft.attachments = draft.attachments.filter((entry) => entry.name !== item.name)
+      draft.collisions = draft.collisions.filter((entry) => entry.name !== item.name)
+    }
+  }
+  function resolveCollision(replace: boolean) {
+    const file = draft.collisions.shift()
+    if (file && replace) draft.attachments = draft.attachments.map((item) => (item.name === file.name ? file : item))
   }
   function attach(item: File) {
     const { attachments, references } = draft
-    if (!is(attachmentName, item.name) || item.size > maxContextBytes) {
+    if (!is(attachmentName, item.name) || item.size > attachmentLimit(item.name)) {
       problem.value = 'invalid'
       return
     }
-    if (attachments.some((existing) => existing.name === item.name)) return
+    if (imageFile.test(item.name) && !images.value) {
+      problem.value = 'noImages'
+      return
+    }
+    if (attachments.some((existing) => existing.name === item.name)) {
+      draft.collisions.push(item)
+      return
+    }
     if (attachments.length >= 8 || !addReference(references, { kind: 'attachment', name: item.name })) {
       problem.value = 'limit'
       return
@@ -144,11 +160,33 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     if (!data || !props.activePane) return
     show()
     if (isFileDrag(data)) return explorerFile(data)
+    attachFiles(data.files)
+  }
+  function attachFiles(files: FileList) {
+    if (props.busy) return
+    show()
     if (props.capabilities?.features.attachments !== 'confirmed') {
       problem.value = 'unsupported'
       return
     }
-    for (const item of Array.from(data.files)) attach(item)
+    for (const item of Array.from(files)) attach(item)
   }
-  return { query, active, matches, loading, problem, open, update, choose, key, remove, drop, dismiss, moved }
+  return {
+    query,
+    active,
+    matches,
+    loading,
+    problem,
+    open,
+    update,
+    choose,
+    key,
+    remove,
+    drop,
+    dismiss,
+    moved,
+    attachFiles,
+    resolveCollision,
+    images
+  }
 }

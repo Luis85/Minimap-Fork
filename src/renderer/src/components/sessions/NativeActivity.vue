@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { useMessages } from '../../composables/use-i18n'
-const props = defineProps<{ event: NativeEvent }>()
+const props = defineProps<{ event: NativeEvent; hadFailure?: boolean }>()
 const emit = defineEmits<{ review: [sequence: number, trigger: HTMLElement] }>()
 function open(event: MouseEvent) {
   if (event.currentTarget instanceof HTMLElement) emit('review', props.event.sequence, event.currentTarget)
@@ -57,6 +57,7 @@ const notice = computed(() => {
   if (event.kind === 'resolved') return messages.value.nativeOptions[decision[event.decision]]
   if (event.kind === 'unknown-message') return t.value.unknown
   if (event.kind === 'connection-lost') return t.value.lost
+  if (event.kind === 'completed' && props.hadFailure) return t.value.completedWithErrors
   if (event.kind === 'completed' || event.kind === 'interrupted' || event.kind === 'failed' || event.kind === 'closed')
     return t.value[event.kind]
   return ''
@@ -64,7 +65,7 @@ const notice = computed(() => {
 </script>
 <template>
   <details v-if="tool">
-    <summary>{{ summary }}</summary>
+    <summary :class="{ failed: tool.status === 'failed' || !!tool.exitCode }">{{ summary }}</summary>
     <p v-for="(fact, index) in facts" :key="index">{{ fact }}</p>
     <button v-if="tool.action === 'file' && tool.target" class="button" type="button" @click="open">
       {{ t.review.title }}
@@ -87,6 +88,9 @@ p {
 summary {
   cursor: pointer;
   overflow-wrap: anywhere;
+}
+summary.failed {
+  color: var(--red);
 }
 summary:hover {
   color: var(--text);

@@ -3,6 +3,7 @@ import { api } from '../app/api'
 
 export const useNativeStartStore = defineStore('native-start', () => ({
   connect: (method: 'connection' | 'signIn' | 'cancelSignIn') => api.native[method]('codex'),
+  disconnect: () => api.native.signOut('codex'),
   open: (folder: string) => api.native.open({ providerId: 'codex', folder }),
   rename: (sessionId: string, name: string) => api.native.rename({ sessionId, name }),
   start: (sessionId: string, commandId: string, prompt: string, model: string) =>

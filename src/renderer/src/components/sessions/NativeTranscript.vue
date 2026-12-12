@@ -1,18 +1,25 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { api } from '../../app/api'
-import MarkdownView from '../preview/MarkdownView.vue'
+import NativeMessage from './NativeMessage.vue'
 import { renderMessageMarkdown } from '../../preview/markdown'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import type { NativeRow } from '../../composables/use-native-stream'
 import NativeActivity from './NativeActivity.vue'
+import { useEnvironmentStore } from '../../stores/environment'
+import AppIcon from '../ui/AppIcon.vue'
 const props = defineProps<{
   rows: NativeRow[]
   texts: Map<string, string>
   ready: boolean
   provider?: string | undefined
+  ended?: boolean
+  cwd?: string | undefined
 }>()
-defineEmits<{ quote: [text: string]; review: [sequence: number, trigger: HTMLElement] }>()
+const emit = defineEmits<{ quote: [text: string]; review: [sequence: number, trigger: HTMLElement] }>()
+const environment = useEnvironmentStore()
+const folder = computed(() => props.cwd ?? environment.environment?.path)
+const editing = ref(false)
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
 function renderAnswer(text: string) {
@@ -68,112 +75,68 @@ async function copy(id: string, text: string) {
 </script>
 <template>
   <div class="column transcript">
-    <p v-if="!rows.length && ready" class="empty">{{ t.empty }}</p>
+    <div v-if="!rows.length && ready" class="empty">
+      <h2>{{ t.empty }}</h2>
+      <p v-if="folder" class="folder"><AppIcon name="folder" /><bdi>{{ folder }}</bdi></p>
+      <p>{{ t.emptyHint }}</p>
+    </div>
     <template v-for="row in displayRows" :key="row.id">
       <NativeActivity
         v-if="row.kind === 'event'"
         :event="row.event"
+        :had-failure="row.hadFailure"
         @review="(sequence, trigger) => $emit('review', sequence, trigger)"
       />
-      <article v-else-if="row.text !== undefined" :class="row.kind" :aria-label="row.author">
-        <MarkdownView v-if="row.html" class="answer" dir="auto" :html="row.html" />
-        <p v-else dir="auto">{{ row.text }}</p>
-        <div class="tools">
-          <button class="button quiet" type="button" @click="copy(row.id, row.text!)">
-            {{ row.copyLabel }}
-          </button>
-          <button class="button quiet" type="button" @click="$emit('quote', row.text!)">
-            {{ t.reply }}
-          </button>
-        </div>
-      </article>
+      <NativeMessage
+        v-else-if="row.text !== undefined"
+        v-model:editing="editing"
+        :text="row.text"
+        :kind="row.kind"
+        :author="row.author"
+        :html="row.html"
+        :copy-label="row.copyLabel"
+        :references="row.references"
+        :cwd="row.cwd ?? cwd"
+        :ended="ended"
+        @copy="copy(row.id, $event)"
+        @quote="emit('quote', $event)"
+      />
     </template>
     <p v-if="copyFailed" role="alert">{{ t.copyFailed }}</p>
   </div>
 </template>
 <style scoped>
-.tools {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
 .transcript {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-article {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  max-width: 72ch;
-  line-height: 1.65;
-  font-size: var(--text-base);
 }
 p {
   white-space: pre-wrap;
   margin: 0;
 }
 .empty {
-  text-align: center;
+  margin-block: clamp(12px, 8vh, 72px);
+  display: grid;
+  gap: 8px;
   color: var(--muted);
 }
-.user {
-  align-self: flex-end;
-  max-width: min(91%, 57ch);
+.empty h2 {
+  font-size: var(--text-l);
+  margin: 0;
+  color: var(--text);
+  text-wrap: balance;
 }
-.user p {
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-}
-.user .tools {
-  justify-content: flex-end;
-}
-.tools {
-  transition: opacity 140ms ease;
-  gap: 2px;
-  opacity: 0;
-  pointer-events: none;
-  flex-wrap: wrap;
-  margin-bottom: -8px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tools {
-    transition: none;
-  }
-}
-article:is(:hover, :focus-within) .tools {
-  opacity: 1;
-  pointer-events: auto;
-}
-.tools .button {
-  min-height: 26px;
-  padding: 3px 6px;
-  font-size: var(--text-s);
-  color: var(--muted);
-}
-.answer {
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-m);
   overflow-wrap: anywhere;
 }
-.answer :deep(> :first-child) {
-  margin-top: 0;
-}
-.answer :deep(> :last-child) {
-  margin-bottom: 0;
-}
-.answer :deep(table) {
-  display: block;
-  overflow-x: auto;
-}
-.answer :deep(:is(h1, h2, h3)) {
-  font-size: 1.12em;
-  line-height: 1.4;
-}
-@media (hover: none) {
-  .tools {
-    opacity: 1;
-    pointer-events: auto;
-  }
+.folder :deep(svg) {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 </style>

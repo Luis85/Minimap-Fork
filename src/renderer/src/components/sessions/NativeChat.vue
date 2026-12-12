@@ -8,9 +8,9 @@ import { usePaneHandle } from '../../composables/use-pane-handle'
 import { isAtEnd } from '../../sessions/reading'
 import { statusClass } from '../../sessions/status'
 import { useViewStore } from '../../stores/view'
-import { useTerminalsStore } from '../../stores/terminals'
-import MaximizeButton from '../frame/MaximizeButton.vue'
-import PaneCloseButton from '../frame/PaneCloseButton.vue'
+import PaneActions from '../frame/PaneActions.vue'
+import TicketLink from '../workflow/TicketLink.vue'
+import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
 import NativeContext from './NativeContext.vue'
 import NativeComposer from './NativeComposer.vue'
@@ -26,7 +26,7 @@ const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; p
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
 const view = useViewStore()
-const terminals = useTerminalsStore()
+const actions = useTemplateRef('actions')
 const handle = usePaneHandle(() => props.pane)
 const {
   snapshot,
@@ -48,6 +48,13 @@ const {
   retry
 } = useNativeChat(props.sessionId)
 const drag = useDragStore()
+const activePane = computed(() => !props.pane || view.activePane === props.pane)
+const highlighted = computed(() => view.isSplit && view.activePane === props.pane)
+const receiving = computed(() => drag.dragging === 'file' && view.activePane === props.pane)
+const statusWord = computed(() => (status.value ? messages.value.status.session[status.value] : t.value.loading))
+const sessionKind = computed(() =>
+  [messages.value.sessionDialogs.newSession.native.native, snapshot.value?.providerId].filter(Boolean).join(' · ')
+)
 const problem = computed(() => {
   if (disconnected.value) return t.value.error
   if (contextProblem.value) return messages.value.nativeReferences[contextProblem.value]
@@ -56,13 +63,18 @@ const problem = computed(() => {
 const field = useTemplateRef('field')
 const history = useTemplateRef('history')
 const reviewing = ref<number>()
+const referenceFull = ref(false)
 let returnTo: HTMLElement | undefined
 function inspect(sequence: number, trigger: HTMLElement) {
+  referenceFull.value = false
   returnTo = trigger
   reviewing.value = sequence
 }
 async function leaveReview(line?: NativeDraft['references'][number]) {
-  if (line) addReference(draft.references, line)
+  if (line && !addReference(draft.references, line)) {
+    referenceFull.value = true
+    return
+  }
   reviewing.value = undefined
   await nextTick()
   if (line) field.value?.focus()
@@ -95,28 +107,35 @@ watch(
 )
 
 function quote(text: string) {
-  draft.quote = text.slice(0, 4096)
+  draft.quote = text
   field.value?.focus()
 }
 </script>
 <template>
-  <section
-    class="native-chat"
-    :class="{ inspecting: reviewing !== undefined, receiving: drag.dragging === 'file' && view.activePane === pane }"
-  >
-    <header v-bind="handle">
-      <h1 class="truncate" :title="title">{{ title }}</h1>
-      <span class="kind">{{ messages.sessionDialogs.newSession.native.native }}</span>
-      <span class="state" role="status" :class="statusClass(status)">{{
-        status ? messages.status.session[status] : t.loading
-      }}</span>
+  <section class="native-chat" :class="{ inspecting: reviewing !== undefined, receiving }">
+    <header v-bind="handle" :class="{ active: highlighted }" @contextmenu="actions?.openMenuAt($event)">
+      <div class="identity">
+        <h1 :title="title"><AppIcon name="layers" /><bdi class="truncate">{{ title }}</bdi></h1>
+        <div class="facts">
+          <span class="status-label" role="status" :class="statusClass(status)">
+            <span v-if="status" class="status-dot" aria-hidden="true"></span>
+            <span class="status-word">{{ statusWord }}</span>
+          </span>
+          <TicketLink :session-id="sessionId" />
+          <span class="kind truncate">{{ sessionKind }}</span>
+        </div>
+      </div>
       <NativeContext v-if="snapshot" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
-      <SplitSessionButton :pane="pane" />
-      <MaximizeButton :pane="pane" />
-      <PaneCloseButton :pane="pane" :show-close="view.isSplit" @close="terminals.closePane(pane)" />
+      <PaneActions v-if="pane" ref="actions" :pane="pane" beside />
+      <SplitSessionButton v-else />
     </header>
     <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
+      <button v-if="status !== 'ended' && rows.length" class="button skip" type="button" @click="field?.focus()">
+        {{ t.toMessage }}
+      </button>
       <NativeTranscript
+        :cwd="cwd"
+        :ended="status === 'ended'"
         :rows="rows"
         :texts="texts"
         :ready="status === 'free'"
@@ -144,7 +163,7 @@ function quote(text: string) {
           ref="field"
           :session-id="sessionId"
           :cwd="cwd"
-          :active-pane="!pane || view.activePane === pane"
+          :active-pane="activePane"
           :snapshot="snapshot"
           :capabilities="capabilities"
           :can-send="canSend"
@@ -159,6 +178,7 @@ function quote(text: string) {
       :key="reviewing"
       :session-id="sessionId"
       :sequence="reviewing"
+      :reference-full="referenceFull"
       @close="leaveReview()"
       @reference="leaveReview"
     />
@@ -177,7 +197,9 @@ function quote(text: string) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
-.inspecting header,
+.inspecting header {
+  grid-column: 1/3;
+}
 .inspecting .history,
 .inspecting footer {
   grid-column: 1;
@@ -187,53 +209,74 @@ function quote(text: string) {
 }
 .inspecting .review {
   grid-column: 2;
-  grid-row: 1/4;
+  grid-row: 2/4;
 }
 @container (max-width:750px) {
   .inspecting .review {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    grid-column: auto;
-    grid-row: auto;
+    grid-column: 1/3;
+    border-left: none;
   }
-  .inspecting header,
   .inspecting .history,
   .inspecting footer {
-    grid-column: 1/3;
-    visibility: hidden;
-  }
-}
-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: none;
-  padding: 6px 12px;
-  min-height: var(--header-height);
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
-}
-h1 {
-  font-size: var(--text-base);
-  font-weight: 650;
-  margin: 0 auto 0 0;
-}
-.kind {
-  font-size: var(--text-m);
-  color: var(--muted);
-  white-space: nowrap;
-}
-@container (max-width:440px) {
-  .kind {
     display: none;
   }
 }
-.state {
-  font-size: var(--text-m);
+header {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: none;
+  padding-inline: 12px;
+  height: var(--header-height, 62px);
+  border-bottom: 1px solid var(--line);
+  background: var(--sidebar);
+}
+header.active {
+  background: var(--accent-bg);
+  border-top: 2px solid var(--accent);
+}
+.identity {
+  min-width: 0;
+  flex: 1;
+}
+h1,
+.facts {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  min-width: 0;
+}
+h1 {
+  font-size: var(--text-l);
+  font-weight: 670;
+  line-height: 1.3;
+}
+h1 :deep(svg) {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.facts {
+  margin-top: 3px;
+  font-size: var(--text-s);
   white-space: nowrap;
-  color: var(--status-color, var(--muted));
+  color: var(--muted);
+}
+h1 :deep(svg),
+.status-label {
+  flex: none;
+}
+.skip {
+  position: absolute;
+  inset: auto auto auto 12px;
+  z-index: 1;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 .history {
   min-height: 0;
@@ -249,6 +292,7 @@ h1 {
   overflow-wrap: anywhere;
 }
 footer {
+  container-type: inline-size;
   flex: none;
   padding: 0 clamp(8px, 4cqi, 28px) 14px;
   max-height: 65%;
@@ -261,13 +305,19 @@ footer {
 .native-chat.receiving {
   z-index: 21;
 }
-@container (max-width:340px) {
+@container (max-width:420px) {
+  .kind,
+  .facts :deep(button),
+  .facts :deep(.link-failed),
+  h1 :deep(svg) {
+    display: none;
+  }
   .history {
     scrollbar-gutter: auto;
   }
   header {
     padding-inline: 6px;
-    gap: 4px;
+    gap: 2px;
   }
 }
 </style>

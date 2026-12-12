@@ -7,6 +7,28 @@ import { createCodex } from '@src/main/adapters/codex/provider'
 import { open, config, bound, setup } from './test-server'
 const input = v.parse(nativeStart, { sessionId: open.sessionId, runId: 'one', prompt: 'Test', references: [], config })
 
+it.each([true, false])('übergibt Bilddaten nur an ein passendes Modell, Bildunterstützung %s', async (images) => {
+  const { provider, emit, latest } = setup(false, images)
+  await provider.open(open, emit)
+  const url = 'data:image/png;base64,iVBORw0KGgo='
+  const result = await provider.start(
+    v.parse(nativeStart, {
+      ...input,
+      references: [{ kind: 'attachment', name: 'screen.png' }],
+      contents: [{ index: 0, text: url }]
+    })
+  )
+  const turn = latest().sent.find((item) => item['method'] === 'turn/start')
+  if (images)
+    expect(turn?.['params']).toMatchObject({
+      input: [{ type: 'text' }, { type: 'image', url }, { type: 'text', text: 'Test' }]
+    })
+  else {
+    expect(result).toEqual({ reason: 'unsupported' })
+    expect(turn).toBeUndefined()
+  }
+})
+
 it('weist nicht zuordenbare Serveranfragen auch außerhalb eines Laufs zurück', async () => {
   const { provider, emit, latest, events } = setup()
   await provider.open(open, emit)

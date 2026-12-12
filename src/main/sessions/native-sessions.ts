@@ -73,7 +73,7 @@ export function createNativeSessions(
 
   const overview = nativeOverview(() => {
     const all = registry()
-    return 'reason' in all ? [] : Array.from(all.value.values(), (item) => item.entry)
+    return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
   }, save)
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
@@ -88,6 +88,23 @@ export function createNativeSessions(
     if ('reason' in all) return all
     const found = all.value.get(id)
     return found?.entry.environment === root ? { value: found } : { reason: 'missing' }
+  }
+
+  function deleteHistory(root: AbsolutePath, id: SessionId): NativeReply<true> {
+    const all = registry()
+    if ('reason' in all) return all
+    const item = all.value.get(id)
+    if (!item || item.entry.environment !== root) return { reason: 'missing' }
+    if (!item.canDelete()) return { reason: 'busy' }
+    all.value.delete(id)
+    const saved = save()
+    if ('reason' in saved) {
+      all.value.set(id, item)
+      return saved
+    }
+    item.dispose()
+    overview.changed(root)
+    return saved
   }
 
   async function open(root: AbsolutePath, key?: string): Promise<NativeReply<Current>> {
@@ -169,6 +186,7 @@ export function createNativeSessions(
     provider,
     list,
     find,
+    deleteHistory,
     open,
     dispose,
     folders: folders.list

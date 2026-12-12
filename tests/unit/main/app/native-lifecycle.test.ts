@@ -34,6 +34,18 @@ it('beendet nur nach Bestätigung im letzten Fenster die Aufträge der eigenen U
   ask.mockResolvedValueOnce(false)
   expect(await run()).toBe(false)
   expect(native.stop).not.toHaveBeenCalled()
-  expect(await run()).toBe(true)
+  const permission = await run()
+  expect(permission).toBeTypeOf('object')
+  expect(native.stop).not.toHaveBeenCalled()
+  if (typeof permission === 'object') await permission.stop()
   expect(native.stop).toHaveBeenCalledExactlyOnceWith(root)
+})
+
+it('prüft vor dem Stopp erneut, ob inzwischen ein weiteres Fenster geöffnet wurde', async () => {
+  const ids = [1]
+  const { run, native } = setup(ids)
+  const permission = await run()
+  ids.push(2)
+  if (typeof permission === 'object') await permission.stop()
+  expect(native.stop).not.toHaveBeenCalled()
 })

@@ -12,6 +12,7 @@ import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { contextFailure, readAttachments } from '../sessions/native-references'
 import { nextOptions } from '../sessions/native-options'
+import { imageFile } from '../../../shared/sessions/native-context'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
 import { useNativeStream } from './use-native-stream'
@@ -123,6 +124,9 @@ export function useNativeChat(sessionId: SessionId) {
       !busy.value &&
       !disconnected.value &&
       !!draft.text.trim() &&
+      !draft.collisions.length &&
+      (!draft.attachments.some((file) => imageFile.test(file.name)) ||
+        !!capabilities.value?.models.find((model) => model.id === draft.options?.model)?.images) &&
       !!draft.options &&
       !!capabilities.value
   )
@@ -136,7 +140,11 @@ export function useNativeChat(sessionId: SessionId) {
         refused.value = true
         return
       }
-      const options = nextOptions(result.value, draft.options)
+      const current = state.phase === 'active' ? state.config : state.lastRun?.config
+      const options = nextOptions(
+        result.value,
+        draft.options ?? (current && { model: current.model, effort: current.effort, profile: 'read-only' })
+      )
       if (!options) {
         refused.value = true
         return

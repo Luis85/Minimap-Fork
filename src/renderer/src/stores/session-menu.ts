@@ -84,6 +84,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
   /** Das Menü einer Session nach dem heutigen Stand. */
   function entries(session: Session, place: SessionMenuState['place']): MenuEntry<SessionMenuCommandId>[] {
     const state: SessionMenuState = {
+      native: session.kind === 'native',
       place,
       openable: canOpen(session) || terminals.openIds.includes(session.id),
       // Nur, was in keinem Feld steht (app-rahmen/39).

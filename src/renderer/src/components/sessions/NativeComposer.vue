@@ -9,6 +9,8 @@ import { useNativeReferences } from '../../composables/use-native-references'
 import { referenceLabel } from '../../sessions/native-options'
 import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
+import NativeAttachment from './NativeAttachment.vue'
+import { imageFile, officeFile } from '../../../../shared/sessions/native-context'
 
 const props = defineProps<{
   sessionId: SessionId
@@ -26,8 +28,48 @@ const t = computed(() => messages.value.nativeReferences)
 const field = useTemplateRef('field')
 const pointerFocus = ref(false)
 const listId = useId()
-const { query, active, matches, loading, problem, open, update, choose, key, remove, drop, dismiss, moved } =
-  useNativeReferences(props, draft, field)
+const {
+  query,
+  active,
+  matches,
+  loading,
+  problem,
+  open,
+  update,
+  choose,
+  key,
+  remove,
+  drop,
+  dismiss,
+  moved,
+  attachFiles,
+  resolveCollision,
+  images
+} = useNativeReferences(props, draft, field)
+const picker = useTemplateRef('picker')
+const collision = computed(() => draft.collisions[0])
+const attachments = computed(() =>
+  draft.attachments.map((file) => ({
+    file,
+    index: draft.references.findIndex((ref) => ref.kind === 'attachment' && ref.name === file.name)
+  }))
+)
+const references = computed(() =>
+  draft.references.map((entry, index) => ({ entry, index })).filter(({ entry }) => entry.kind !== 'attachment')
+)
+function picked() {
+  const input = picker.value
+  if (input?.files?.length) {
+    attachFiles(input.files)
+    input.value = ''
+  }
+  focus()
+}
+function paste(event: ClipboardEvent) {
+  if (!event.clipboardData?.files.length) return
+  event.preventDefault()
+  attachFiles(event.clipboardData.files)
+}
 const waiting = computed(() => props.snapshot?.phase === 'active' && props.snapshot.pending.length > 0)
 const focus = () => field.value?.focus()
 defineExpose({ focus })
@@ -57,6 +99,7 @@ function label(item: Draft['references'][number]) {
 </script>
 <template>
   <form @submit.prevent="emit('submit')" @dragover.prevent.stop @drop.prevent.stop="drop" @focusout="leave">
+    <input hidden ref="picker" type="file" multiple @change="picked" />
     <NativeReferencePicker
       v-if="query"
       :tab="query.tab"
@@ -64,6 +107,9 @@ function label(item: Draft['references'][number]) {
       :active="active"
       :loading="loading"
       :list-id="listId"
+      :external="capabilities?.features.attachments === 'confirmed'"
+      :images="images"
+      @browse="picker?.click()"
       @dismiss="
         dismiss();
         focus()
@@ -72,13 +118,54 @@ function label(item: Draft['references'][number]) {
       @open="open"
     />
     <p v-if="problem" role="alert">{{ t[problem] }}</p>
+    <p v-else-if="!images && draft.attachments.some((file) => imageFile.test(file.name))" role="alert">
+      {{ t.noImages }}
+    </p>
+    <div v-if="collision" class="collision">
+      <span role="alert">{{ collision.name }} · {{ t.collision }}</span>
+      <button
+        type="button"
+        class="button"
+        @click="
+          resolveCollision(false);
+          focus()
+        "
+      >
+        {{ t.keep }}
+      </button>
+      <button
+        type="button"
+        class="button"
+        @click="
+          resolveCollision(true);
+          focus()
+        "
+      >
+        {{ t.replace }}
+      </button>
+    </div>
+    <div v-if="draft.attachments.some((file) => officeFile.test(file.name))" class="hint">{{ t.converted }}</div>
     <div v-if="draft.quote" class="quote">
       <span class="truncate">{{ draft.quote }}</span>
       <button type="button" class="button quiet" @click="clearQuote">{{ messages.nativeChat.remove }}</button>
     </div>
     <div class="references">
+      <div v-for="{ file, index } in attachments" :key="file.name" class="attached">
+        <NativeAttachment :file="file" />
+        <button
+          type="button"
+          class="button quiet remove-reference"
+          :aria-label="t.remove + ' · ' + t.attachment + ' · ' + file.name"
+          @click="
+            remove(index);
+            focus()
+          "
+        >
+          ×
+        </button>
+      </div>
       <button
-        v-for="(entry, index) in draft.references"
+        v-for="{ entry, index } in references"
         :key="label(entry) + index"
         type="button"
         class="button remove-reference"
@@ -103,6 +190,8 @@ function label(item: Draft['references'][number]) {
       @click="moved"
       @select="moved"
       @input="update"
+      @paste="paste"
+      :title="t.keys"
       :aria-controls="query ? listId : undefined"
       :aria-activedescendant="matches.length ? listId + '-' + active : undefined"
     />
@@ -134,7 +223,7 @@ function label(item: Draft['references'][number]) {
       >
         {{ messages.nativeChat.interrupt }}
       </button>
-      <button type="submit" class="button" :class="{ primary: !waiting }" :disabled="!canSend">
+      <button type="submit" class="button" :title="t.keys" :class="{ primary: !waiting }" :disabled="!canSend">
         {{ messages.nativeChat.send }}
       </button>
     </div>
@@ -186,6 +275,28 @@ textarea::placeholder,
 }
 .actions {
   margin-top: 8px;
+}
+.hint,
+.collision {
+  font-size: var(--text-m);
+  color: var(--muted);
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.collision,
+.attached {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.collision {
+  flex-wrap: wrap;
+}
+.attached {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  min-width: 0;
 }
 .quote span {
   flex: 1;

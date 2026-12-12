@@ -56,6 +56,7 @@
         "@xterm/addon-webgl",
         "@xyflow/vue",
         "shiki",
+        "fflate",
         "markdown-it",
         "pele"
       ]

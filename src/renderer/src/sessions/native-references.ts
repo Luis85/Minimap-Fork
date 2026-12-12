@@ -1,6 +1,6 @@
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeReason } from '../../../shared/sessions/native-values'
-import { maxContextBytes } from '../../../shared/sessions/native-context'
+import { maxContextBytes, maxImageBytes, imageFile, officeFile } from '../../../shared/sessions/native-context'
 
 type Reference = NativeDraft['references'][number]
 export type Tab = 'files' | 'skills'
@@ -31,16 +31,35 @@ export function contextFailure(reason: NativeReason) {
   if (reason === 'invalid') return 'invalid'
 }
 
+export function attachmentLimit(name: string) {
+  return imageFile.test(name) || officeFile.test(name) ? maxImageBytes : maxContextBytes
+}
+
+async function fileContent(file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (officeFile.test(file.name)) {
+    const { officeText } = await import('./native-office')
+    return officeText(bytes, file.name)?.trim() || undefined
+  }
+  if (!imageFile.test(file.name)) return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  const ext = file.name.split('.').at(-1)?.toLowerCase()
+  let encoded = ''
+  for (let i = 0; i < bytes.length; i += 24576) encoded += btoa(String.fromCharCode(...bytes.subarray(i, i + 24576)))
+  return 'data:image/' + (ext === 'jpg' ? 'jpeg' : ext) + ';base64,' + encoded
+}
+
 export async function readAttachments(files: File[]) {
   const value: { name: string; text: string }[] = []
-  const decoder = new TextDecoder('utf-8', { fatal: true })
   let size = 0
+  let images = 0
   try {
     for (const file of files) {
-      size += file.size
-      if (size > maxContextBytes) return { reason: 'invalid' } as const
-      const text = decoder.decode(await file.arrayBuffer())
-      if (text.includes('\0')) return { reason: 'invalid' } as const
+      if (file.size > attachmentLimit(file.name)) return { reason: 'invalid' } as const
+      const text = await fileContent(file)
+      if (text === undefined || text.includes('\0')) return { reason: 'invalid' } as const
+      if (imageFile.test(file.name)) images += file.size
+      else size += new TextEncoder().encode(text).length
+      if (size > maxContextBytes || images > maxImageBytes) return { reason: 'invalid' } as const
       value.push({ name: file.name, text })
     }
     return { value }

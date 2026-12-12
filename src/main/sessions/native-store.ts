@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { name } from '../../shared/contract/values'
 import { conversation } from '../../shared/contract/native'
+import type { NativeEvent } from '../../shared/sessions/native-session'
 import { cwd, identifier, nativeReason } from '../../shared/sessions/native-values'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { NativeReply } from '../ports/native-agent-provider'
@@ -18,6 +19,15 @@ const entry = v.strictObject({
 export type NativeEntry = v.InferOutput<typeof entry>
 const file = v.strictObject({ format: v.literal(1), entries: v.array(entry) })
 const newer = v.object({ format: v.pipe(v.number(), v.minValue(2)) })
+
+/** Der Puffer hält die unveränderten Ereignisse, der Anzeigeverlauf nur kompakte Werkzeugdaten. */
+export function display(event: NativeEvent): NativeEvent {
+  if (event.kind !== 'tool') return event
+  const { diff: _diff, output, ...tool } = event.tool
+  if (!output) return { ...event, tool }
+  const text = output.text.slice(0, 2000)
+  return { ...event, tool: { ...tool, output: { text, truncated: output.truncated || text !== output.text } } }
+}
 
 function validHistory({ snapshot, history }: NativeEntry['conversation']) {
   let previous = 0

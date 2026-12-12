@@ -49,6 +49,8 @@ export function routeNative(
   ): NativeConnection | Promise<NativeConnection> {
     if (!allowed(page, id)) return { state: 'unavailable', subscription: false, reason: 'unsupported' }
     if (method === 'connection') return sessions.provider.connection()
+    if (method === 'signOut' && sessions.runningCount())
+      return { state: 'unavailable', subscription: false, reason: 'busy' }
     const scope = scopeOf(page)
     if (owner && owner !== scope) return { state: 'signing-in', subscription: false, reason: 'busy' }
     if (method === 'cancelSignIn' && !owner)
@@ -135,6 +137,7 @@ export function routeNative(
     interrupt: (input, page) => run(page, input.sessionId, (item) => item.interrupt(input)),
     answer: (input, page) => run(page, input.sessionId, (item) => item.answer(input)),
     close: (id, page) => run(page, id, (item) => item.close()),
+    deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     skills: (id, page) => run(page, id, (item) => item.skills()),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),

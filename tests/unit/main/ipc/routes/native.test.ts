@@ -42,6 +42,53 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = nativeApp
   return { a, b, other, data, provider, open, call, send, scopes, sessions }
 }
 describe('Native Sessions am Router', () => {
+  it('schützt laufende Aufträge auch vor dem Abmelden in einer anderen Umgebung', async () => {
+    const { a, other, provider, open, call } = setup()
+    const draft = await open()
+    const signOut = vi.spyOn(provider, 'signOut')
+    await call(native.start, draft, a)
+    expect(await call(native.signOut, 'fake', other)).toMatchObject({ reason: 'busy' })
+    expect(signOut).not.toHaveBeenCalled()
+    expect(await call(native.close, draft.sessionId, a)).toEqual({ reason: 'busy' })
+    expect(await call(native.deleteHistory, draft.sessionId, a)).toEqual({ reason: 'busy' })
+  })
+  it('trennt das Beenden vom lokalen Löschen und schützt offene Felder anderer Fenster', async () => {
+    const { a, b, other, provider, data, open, call, send } = setup('complete')
+    const draft = await open()
+    const id = draft.sessionId
+    await call(native.start, draft, a)
+    const close = vi.spyOn(provider, 'close')
+    expect(await call(native.close, id, a)).toEqual({ value: true })
+    expect(close).toHaveBeenCalledOnce()
+    expect(await call(native.snapshot, id, b)).toMatchObject({
+      value: { snapshot: { phase: 'ended' }, history: [{ prompt: draft.prompt }] }
+    })
+    expect(await call(native.deleteHistory, id, other)).toEqual({ reason: 'missing' })
+    expect(await call(native.deleteHistory, id, a)).toEqual({ reason: 'busy' })
+    send(native.unsubscribe, id, b)
+    vi.spyOn(data, 'update').mockImplementationOnce(() => {
+      throw Error('Speicher')
+    })
+    expect(await call(native.deleteHistory, id, a)).toEqual({ reason: 'storage' })
+    expect(await call(native.deleteHistory, id, a)).toEqual({ value: true })
+    expect(close).toHaveBeenCalledOnce()
+    expect(await setup('wait', data).call(native.list, undefined, a)).toEqual({ value: [] })
+  })
+  it('holt bei Lesefehlern die Übersicht erneut und beendet nach Neustart ohne Anbieter', async () => {
+    const { a, data, open } = setup()
+    const { sessionId } = await open()
+    const again = setup('wait', data)
+    vi.spyOn(data, 'readChecked')
+      .mockReturnValueOnce({ ok: false, reason: 'corrupt' })
+      .mockReturnValueOnce({ ok: false, reason: 'unsupported-version' })
+    expect(await again.call(native.overview, undefined, a)).toMatchObject({ reason: 'corrupt' })
+    expect(await again.call(native.overview, undefined, a)).toMatchObject({ reason: 'unsupported-version' })
+    expect(await again.call(native.overview, undefined, a)).toMatchObject({ sessions: [{ id: sessionId }] })
+    const close = vi.spyOn(again.provider, 'close')
+    expect(await again.call(native.close, sessionId, a)).toEqual({ value: true })
+    expect(close).not.toHaveBeenCalled()
+    expect(await again.call(native.list, undefined, a)).toMatchObject({ value: [{ phase: 'ended' }] })
+  })
   it('lässt nur bestätigte Ordner und Profile zu', async () => {
     const { a, open, call, provider } = setup()
     expect(await call(native.folders, undefined, a)).toEqual({ value: [{ key: 'root', path: '/root', busy: false }] })

@@ -111,6 +111,32 @@ it('nimmt interne Dateien nur einmal und liest externe Texte erst beim Senden', 
   )
 })
 
+it('zeigt den Inhalt eines Anhangs nur auf Wunsch und ohne Versand', async () => {
+  const { wrapper, field, api } = await setup()
+  const files = [new File(['Umsatz,42'], 'Bericht.csv')]
+  await field.trigger('drop', { dataTransfer: { files, types: ['Files'], getData: () => '' } })
+  await wrapper.get('.attachment').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('dialog pre').text()).toBe('Umsatz,42')
+  expect(api.native.start).not.toHaveBeenCalled()
+  await wrapper.get('dialog button').trigger('click')
+  expect(wrapper.find('dialog').exists()).toBe(false)
+})
+
+it.each([true, false])('klärt gleiche Namen vor dem Senden, ersetzen %s', async (replace) => {
+  const { wrapper, field, type, api } = await setup()
+  await type('Vergleichen')
+  const files = ['alt', 'neu'].map((text) => new File([text], 'Q1.csv'))
+  await field.trigger('drop', { dataTransfer: { files, types: ['Files'], getData: () => '' } })
+  await field.trigger('keydown', { key: 'Enter' })
+  expect(api.native.start).not.toHaveBeenCalled()
+  await wrapper.get(replace ? '.collision button:last-child' : '.collision button:first-of-type').trigger('click')
+  await field.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  expect(api.native.start).toHaveBeenCalledWith(
+    expect.objectContaining({ attachments: [{ name: 'Q1.csv', text: replace ? 'neu' : 'alt' }] })
+  )
+})
 it('verweigert den gleichnamigen Dateipfad im anderen Worktree', async () => {
   const { wrapper, field } = await setup()
   await wrapper.setProps({ cwd: '/other' })

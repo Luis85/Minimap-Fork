@@ -75,6 +75,7 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
+import type { ClosePermission } from '../ports/window-registry'
 import { createWindowScopes } from '../page/window-scope'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow, workflowState } from '../workflow'
@@ -230,7 +231,7 @@ function build(
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
   const language = createLanguage(settings, () => shell.preferredLanguages())
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
-  const mayCloseShells = async (page: Page): Promise<boolean> => {
+  const mayCloseShells = async (page: Page): Promise<ClosePermission | false> => {
     const count = await runningShells(terminals, page)
     return allowClose(page, registry, nativeSessions, count, (native) =>
       quit.askCloseWindow(page, count, { dialog, scopeOf, windows: registry }, native)

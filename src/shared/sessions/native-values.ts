@@ -24,6 +24,7 @@ export const nativeReason = v.picklist([
   'expired',
   'revoked',
   'missing-folder',
+  'folder-busy',
   'connection-lost',
   'unsupported',
   'busy',

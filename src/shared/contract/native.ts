@@ -49,6 +49,7 @@ export const conversation = v.strictObject({ snapshot: nativeSnapshot, history }
 const current = reply(conversation)
 const accepted = reply(v.literal(true))
 const access = { in: providerId, out: nativeConnection }
+const overview = v.object({ ...sessionList.entries, reason: v.optional(nativeReason) })
 // Der Arbeitsordner, das Konto und die Thread-Bindung kommen aus dem Hauptprozess.
 const draft = v.strictObject({ sessionId, commandId: identifier, options, attachments, ...nativeMessage })
 
@@ -60,8 +61,8 @@ export const native = {
   cancelSignIn: request('native.cancel-sign-in', access),
   signOut: request('native.sign-out', access),
   capabilities: request('native.capabilities', { in: providerId, out: reply(nativeCapabilities), reads: true }),
-  overview: request('native.overview', { in: none, out: sessionList, reads: true }),
-  overviewChanged: event('native.overview-changed', sessionList),
+  overview: request('native.overview', { in: none, out: overview, reads: true }),
+  overviewChanged: event('native.overview-changed', overview),
   rename: request('native.rename', { in: v.strictObject({ sessionId, name }), out: accepted }),
   files: request('native.files', { in: sessionId, out: reply(v.array(filledEntry)), reads: true }),
   skills: request('native.skills', { in: sessionId, out: reply(v.array(skillId)), reads: true }),
@@ -80,6 +81,7 @@ export const native = {
   interrupt: request('native.interrupt', { in: nativeInterrupt, out: accepted }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
+  deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
   review: request('native.review', {
     in: v.strictObject({ sessionId, sequence }),
     out: reply(nativeReview),

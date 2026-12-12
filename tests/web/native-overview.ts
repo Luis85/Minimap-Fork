@@ -50,7 +50,10 @@ export function mixedSessions(fake: FakeTransport) {
     value: {
       version: '1',
       features: { stream: 'confirmed' },
-      models: [{ id: 'demo', defaultEffort: null, efforts: [] }],
+      models: [
+        { id: 'demo', defaultEffort: null, efforts: [] },
+        { id: 'review', defaultEffort: null, efforts: [] }
+      ],
       profiles: ['read-only']
     }
   }))

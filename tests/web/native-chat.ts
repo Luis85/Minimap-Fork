@@ -107,13 +107,14 @@ export function showNativeChat(fake: FakeTransport) {
   fake.answer(native.capabilities, () => ({
     value: {
       version: '1',
-      models: [{ id: 'demo', efforts: [], defaultEffort: null }],
+      models: [{ id: 'demo', efforts: [], defaultEffort: null, images: true }],
       profiles: ['read-only'],
       features: { stream: 'confirmed', references: 'confirmed', skills: 'confirmed', attachments: 'confirmed' }
     }
   }))
-  fake.answer(native.start, ({ prompt }) => {
+  fake.answer(native.start, ({ prompt, references }) => {
     add(prompt, 'Nachricht im Testfenster empfangen.')
+    value.history.at(-1)!.references = references
     return { value }
   })
   fake.answer(clipboard.writeText, () => ({ ok: true }))
