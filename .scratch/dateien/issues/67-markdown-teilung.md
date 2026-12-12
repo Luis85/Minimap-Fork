@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 67: Geteilte Ansicht anpassen
 
 **What to build:** Editor und Reader teilen ein Feld in frei einstellbarem Verhältnis.
@@ -16,3 +20,5 @@ M4 · Editor · [Spezifikation, Q49, Q73](../specs/markdown-experience.md) · [U
 - [ ] Bei Größenwechsel und 200 % Zoom bleiben beide Seiten erreichbar. Trenner mit Tastatur bedienen.
 
 ## Comments
+
+- 058c464d2 gebaut in Welle 7, Prüfung am Ende.

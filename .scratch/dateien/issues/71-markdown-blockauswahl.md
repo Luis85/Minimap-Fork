@@ -22,3 +22,4 @@ M4 · Editor · [Spezifikation, Q55](../specs/markdown-experience.md) · [Umsetz
 ## Comments
 
 - e2c2cb3c8 gebaut in Welle 6, Prüfung am Ende.
+- 26 Editor-Tests bestanden. Elf deutsch und englisch benannte Einfügevorlagen sind verfügbar.
