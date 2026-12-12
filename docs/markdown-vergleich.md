@@ -34,7 +34,7 @@ Wähle offene Rückmeldungen aus und öffne „Auftrag vorbereiten“. Für eine
 - „Im Terminal einfügen“ steht für freie, bereits geöffnete Sessions zur Verfügung. Das Terminal muss mehrzeiligen Text als zusammenhängende Eingabe annehmen. Bestätige nach dem Einfügen die Übergabe, wenn du den Stand für spätere Vergleiche merken möchtest. Sende den Text selbst im Terminal ab.
 - „Neue Session starten und Auftrag senden“ startet eine Session im Projektordner mit manueller Berechtigungsprüfung. Der Schnellstart behält seine Einstellungen. Erst nach erfolgreichem Start wird der Vergleichsstand gespeichert.
 
-Die lokale Historie merkt zur Übergabe den übergebenen Dokumentstand und die Kennungen und Versionen der ausgewählten Rückmeldungen. Ein direkter Frageauftrag hat keine zugeordneten Rückmeldungen. Die Bestätigung ändert den Status der Rückmeldungen nicht.
+Die lokale Historie merkt zur Übergabe den übergebenen Dokumentstand und die Kennungen und Versionen der ausgewählten Rückmeldungen. Vor der Kopie oder Übergabe prüft Minimap den Status und die Version der ausgewählten Rückmeldungen erneut. Direkte Fragen verändern den Vergleichsstand nicht. Eine bei einer Dateiänderung offene Frage bleibt zum Nachlesen erhalten und lässt sich erst mit neu gewähltem Kontext wieder übergeben. Die Bestätigung ändert den Status der Rückmeldungen nicht.
 
 ## Prüfstände und Übergaben erzeugen
 

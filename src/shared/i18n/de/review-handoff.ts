@@ -10,6 +10,8 @@ export const reviewHandoff = {
   copied: 'Auftrag kopiert. Es wurde nichts gesendet.',
   failed: 'Der Auftrag konnte nicht vorbereitet werden.',
   blocked: 'Die Session ist nicht verfügbar. Prüfe das Ziel.',
+  outdated: 'Rückmeldungen sind nicht mehr aktuell oder konnten nicht geprüft werden. Prüfe die Auswahl erneut.',
+  pasted: 'Frage eingefügt. Sende sie selbst im Terminal ab.',
   inserted: 'Auftrag eingefügt und noch nicht gesendet. Möchtest du diese Fassung für den Vergleich merken?',
   remember: 'Übergabe bestätigen und Stand merken',
   saved: 'Übergabestand gespeichert. Sende den Auftrag selbst im Terminal ab.',

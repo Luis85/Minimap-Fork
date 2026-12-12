@@ -41,3 +41,21 @@ it('bewahrt Bearbeitungen und Ergänzung bei neuem Text, warnt und startet nicht
   expect(api.preview.markdownHistory).not.toHaveBeenCalled()
   expect(api.preview.saveReviewNote).not.toHaveBeenCalled()
 })
+
+it('erhält eine eingegebene Absatzfrage bei einer neuen Dateifassung und sperrt die Übergabe', async () => {
+  worker.html = () => '<p>Plan</p>'
+  const { wrapper, send } = await open(text('Plan'), { path: 'Plan.md' })
+  wrapper
+    .getComponent({ name: 'ReviewActions' })
+    .vm.$emit('ask', { quote: 'Plan', markdown: 'Plan', start: 0, end: 4, startLine: 1, endLine: 1 })
+  await flushPromises()
+  await vi.dynamicImportSettled()
+  await vi.waitFor(() => expect(wrapper.find('.review-question textarea').exists()).toBe(true), { timeout: 10000 })
+  const selector = '.review-question textarea'
+  await wrapper.get(selector).setValue('Meine Frage')
+  await send(text('Neue Fassung', 'h2'))
+  await flushPromises()
+  expect(wrapper.get<HTMLTextAreaElement>(selector).element.value).toBe('Meine Frage')
+  expect(wrapper.get('.review-question [role=alert]').text()).toContain('geändert')
+  expect(wrapper.get('.handoff-copy').attributes('disabled')).toBeDefined()
+})
