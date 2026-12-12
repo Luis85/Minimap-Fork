@@ -146,4 +146,3 @@ Nachtrag des Nutzers vom 12. Dezember 2026 zu Q40, Q46 und Q85. [PR 34](https://
 | M4 | Editor mit Split, Formatierung, Blockauswahl, Vervollständigung und Bildern | 9–12 |
 | M5 | Live-Änderungen, Konflikte, Entwürfe, Historie, Diff und Rücknahme | 7–10 |
 | M6 | Auswahl, verankerte Rückmeldungen, Übergabe, Fragen, Status und Nachprüfung | 8–11 |
-

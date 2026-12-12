@@ -32,3 +32,17 @@ Die deutsche Studie demonstriert Interaktionen. Split nutzt ein Textfeld und pro
 ## Ergebnis der Variantenwahl
 
 B · Workspace ist die Referenz für Lesen und Bearbeiten. Die [Umsetzung](markdown-experience-plan.md) folgt in sechs Stufen. Die Auswahl der Variante lässt die spätere Funktionsabnahme offen.
+
+## Sichtprüfung nach der Integration
+
+Die folgenden Aufnahmen zeigen das virtuelle Beispielprojekt im Web-Transport mit der integrierten Oberfläche von PR 34. Das Beispieldokument und die Rückmeldung existieren ausschließlich im Browser. Die [frühere Messreihe](markdown-experience-reader.md) dokumentiert den Reader vor der vollständigen Integration.
+
+| Ansicht | Fenster mit 1030 px | Fenster mit 1280 px |
+| --- | --- | --- |
+| Lesen | [Lesefläche](../assets/markdown-experience/workspace-reader-1030.png) | [Lesefläche](../assets/markdown-experience/workspace-reader-1280.png) |
+| Geteilt | [Kompakte Leiste](../assets/markdown-experience/workspace-split-1030.png) | [Editor, Vorschau und Gliederung](../assets/markdown-experience/workspace-split-1280.png) |
+| Rückmeldungen | Die schmale Ansicht verwendet ein Overlay. | [Markierter Absatz und Frage](../assets/markdown-experience/workspace-review-1280.png) |
+
+Die beiden Werkzeugleisten blieben nach der Politur jeweils einzeilig. In den geprüften Layouts ragte die Lesefläche nicht horizontal über das Dokumentfeld hinaus. Im Chromium-Test bei 350 px Feldbreite und 200 % CSS-Zoom blieben die Werkzeuge erreichbar.
+
+Die beiden Fälle in [markdown-overhaul.web.mjs](../../../tests/web/markdown-overhaul.web.mjs) prüfen eine simulierte Terminal-Übergabe und einen Entwurf im nativen Codex-Chat. Beim nativen Weg bestätigt der Test, dass erst das Senden einen Lauf auslöst und der anschließende Vergleich die Rückmeldungen zuordnet. Es fand kein Versand an einen echten Anbieter statt.
