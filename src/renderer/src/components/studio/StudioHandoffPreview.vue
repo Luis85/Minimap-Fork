@@ -12,6 +12,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, titleOf } from '../../sessions/status'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
 import AppIcon from '../ui/AppIcon.vue'
+import './studio-sheet.css'
 
 const store = useStudioHandoffsStore()
 const t = useMessages()
@@ -60,7 +61,7 @@ function keydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div v-if="open" class="handoff-preview" data-handoff-preview>
+  <div v-if="open" class="handoff-preview studio-sheet" data-handoff-preview>
     <div class="head">
       <button type="button" class="icon-button" :aria-label="words.back" :title="words.back" @click="store.close()">
         <AppIcon name="back" />
@@ -126,28 +127,9 @@ function keydown(event: KeyboardEvent): void {
   gap: 6px;
 }
 
-h2 {
-  margin: 0;
-  font-size: var(--text-base);
-}
-
-.facts {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 10px;
-  margin: 0;
-  font-size: var(--text-s);
-}
-
-.facts dt,
 .caption {
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-.facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .status-needs-you .status-word {
@@ -166,16 +148,6 @@ h2 {
 .field {
   display: grid;
   gap: 4px;
-}
-
-textarea {
-  padding: 6px 8px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  font: var(--text-m) var(--sans);
-  resize: vertical;
 }
 
 p.caption {

@@ -11,6 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import StudioNoteResult from './StudioNoteResult.vue'
 import StudioNoteTargets from './StudioNoteTargets.vue'
+import './studio-sheet.css'
 
 const store = useStudioNotesStore()
 const t = useMessages()
@@ -72,7 +73,7 @@ function keydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div v-if="fields" class="note-editor" data-note-editor>
+  <div v-if="fields" class="note-editor studio-sheet" data-note-editor>
     <h2>{{ title }}</h2>
     <dl class="facts">
       <dt>{{ words.editor.route }}</dt>
@@ -131,28 +132,6 @@ function keydown(event: KeyboardEvent): void {
   overflow: auto;
 }
 
-h2 {
-  margin: 0;
-  font-size: var(--text-base);
-}
-
-.facts {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 10px;
-  margin: 0;
-  font-size: var(--text-s);
-}
-
-.facts dt {
-  color: var(--muted);
-}
-
-.facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
 .mono {
   font-family: var(--mono);
 }
@@ -186,13 +165,6 @@ h2 {
 
 .comment-field {
   min-height: 120px;
-  padding: 6px 8px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  font: var(--text-m) var(--sans);
-  resize: vertical;
 }
 
 .chars {
