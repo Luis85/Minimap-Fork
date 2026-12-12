@@ -1,3 +1,4 @@
+import { platform } from '../platform'
 import {
   createHash,
   createHmac,
@@ -21,6 +22,7 @@ const maxBytes = 1_048_576
 const nonce = () => randomBytes(32).toString('hex')
 const hex = v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/))
 const proof = v.strictObject({
+  ephemeral: v.boolean(),
   key: v.pipe(v.string(), v.maxLength(128)),
   signature: v.pipe(v.string(), v.maxLength(120)),
   mac: hex
@@ -87,13 +89,22 @@ async function serve(socket: Socket, secret: string, receive: InboxHandler) {
   const challenge = nonce()
   send(socket, { nonce: challenge, mac: mac(secret, 'server', challenge) })
   const answer = await next(input, proof)
-  if (!answer || !same(answer.mac, mac(secret, 'client', challenge, answer.key))) return
+  if (!answer || !same(answer.mac, mac(secret, 'client', challenge, answer.key, String(answer.ephemeral)))) return
   const key = Buffer.from(answer.key, 'base64')
   if (
-    !verify(null, Buffer.from(challenge), { key, format: 'der', type: 'spki' }, Buffer.from(answer.signature, 'base64'))
+    !verify(
+      null,
+      Buffer.from(challenge + ':' + String(answer.ephemeral)),
+      { key, format: 'der', type: 'spki' },
+      Buffer.from(answer.signature, 'base64')
+    )
   )
     return
-  const peer = { principalId: createHash('sha256').update(key).digest('hex'), connectionId: randomUUID() }
+  const peer = {
+    ephemeral: answer.ephemeral,
+    principalId: createHash('sha256').update(key).digest('hex'),
+    connectionId: randomUUID()
+  }
   send(socket, mac(secret, 'ready', challenge))
   socket.setTimeout(0)
   for (let seq = 0; !socket.destroyed; seq++) {
@@ -143,7 +154,13 @@ async function dial(path: string, secret: string, identity: InboxIdentity): Prom
     const server = await next(input, greeting)
     if (server && same(server.mac, mac(secret, 'server', server.nonce))) {
       const key = identity.publicKey
-      send(socket, { key, signature: identity.sign(server.nonce), mac: mac(secret, 'client', server.nonce, key) })
+      const ephemeral = identity.ephemeral ?? false
+      send(socket, {
+        key,
+        ephemeral,
+        signature: identity.sign(server.nonce + ':' + String(ephemeral)),
+        mac: mac(secret, 'client', server.nonce, key, String(ephemeral))
+      })
       const ready = await next(input, hex)
       if (ready && same(ready, mac(secret, 'ready', server.nonce))) {
         socket.setTimeout(0)
@@ -159,7 +176,7 @@ async function dial(path: string, secret: string, identity: InboxIdentity): Prom
 
 export function endpoint(id: string) {
   const name = 'minimap-' + id
-  return process.platform === 'win32' ? '\\\\.\\pipe\\' + name : join(tmpdir(), name)
+  return platform.id === 'win32' ? '\\\\.\\pipe\\' + name : join(tmpdir(), name)
 }
 
 export async function listen(path: string, secret: string, receive: InboxHandler) {

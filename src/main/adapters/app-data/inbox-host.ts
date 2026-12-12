@@ -1,3 +1,4 @@
+import { platform } from '../platform'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { link, lstat, mkdir, readFile, readdir, realpath, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -40,7 +41,7 @@ function code(error: unknown, expected: string) {
 async function ensurePrivate(folder: string) {
   await mkdir(folder, { recursive: true, mode: 0o700 })
   const info = await lstat(folder)
-  return info.isDirectory() && (process.platform === 'win32' || (info.mode & 0o077) === 0)
+  return info.isDirectory() && (platform.id === 'win32' || (info.mode & 0o077) === 0)
 }
 
 // Erst den vollständig geschriebenen Inhalt sichtbar machen. Verlierer dürfen nur
