@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 30: Zustellung, Anspruch und Ergebnis koordinieren
 
 **What to build:** V2.0 · MCP-Übernahme und automatischer Start schließen sich auch nach Neustart aus.
@@ -16,3 +20,5 @@
 - [ ] Abgelaufene Ansprüche vor und nach Arbeitsbeginn unterscheiden. Empfang schließt keinen Auftrag ab.
 
 ## Comments
+
+- 12.12.2026 · fb9c3c86d, 20b8dff4e, c5f35e07f, ccad590ce · Gebaut in Welle 3, Prüfung am Ende. Anspruch und automatische Zustellung am selben Journal abgeglichen. Fünf Tests zum Anspruch und 29 gezielte Tests zur Zustellung bestanden. Der Test mit unabhängigen MCP-Prozessen folgt im integrierten Aufbau.

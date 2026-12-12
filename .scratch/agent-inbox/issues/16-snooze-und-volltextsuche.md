@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 16: Vertagen und Suche im Inhalt (P1)
 
 **What to build:** Fragen lassen sich vertagen und erscheinen zum gewählten Zeitpunkt wieder; die Suche findet auch Text in Nachrichten.
@@ -24,3 +28,5 @@ Plan: [spec.md](../spec.md), Q26, D12, MI-17.
 - Triage: 11 ist geschlossen. Vertagen und Inhaltssuche sind bereit für die Umsetzung als P1.
 
 - In [V2.0](../specs/agent-inbox-v2.md) übernommen, Q119–120 und Q123–124. Die Triage bleibt erhalten.
+
+- 12.12.2026 · 73cb26144, ff37acb31 · Gebaut in Welle 3, Prüfung am Ende. 22 gezielte Tests bestanden, einschließlich Projektion über 10.000 Nachrichten, Fälligkeit nach Neustart und Auswahl von Suchtreffern. Ersatz-E2E 46 angelegt, Durchführung im Gesamtlauf.

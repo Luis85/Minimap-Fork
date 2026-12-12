@@ -1,3 +1,4 @@
+import { searchTools } from './inbox-search'
 import { view } from './inbox-view'
 import { chatWrites } from './inbox-chat-writes'
 import { delivery } from './inbox-delivery'
@@ -5,6 +6,7 @@ import { delivery } from './inbox-delivery'
 import { questions } from './inbox-questions'
 
 export const inbox = {
+  searchTools,
   view,
   chatWrites,
   delivery,

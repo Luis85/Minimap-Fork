@@ -218,7 +218,7 @@ function build(
         platform: platform.id,
         gitCli,
         host: parts.inboxHost?.(appFiles.file),
-        appData
+        data: appData
       },
       parts.inboxJournal(appFiles.file),
       () => sessions,

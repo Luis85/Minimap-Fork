@@ -102,7 +102,13 @@ export function createInboxDispatch(
   async function begin(context: AbsolutePath, row: DeliveryRecord, deadline: number, live: () => boolean) {
     if (!row.managed || !(await current(context, row))) return
     const actor = 'agent:' + row.recipient
-    const check = async () => live() && 'value' in access.classifyFile(row.managed!.inboxId)
+    const managed = row.managed
+    const check = async () => {
+      const policy = access.classifyFile(managed.inboxId)
+      if (!live() || 'reason' in policy) return false
+      if (managed.origin === 'verified') return true
+      return policy.value === 'trusted' || (policy.value === 'approval' && row.approved)
+    }
     const reserved = await claims.reserve(
       context,
       {
