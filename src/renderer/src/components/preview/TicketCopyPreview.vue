@@ -64,7 +64,9 @@ const isMarkdown = isMarkdownName(name)
 const profile = props.worktreeFile ? 'file' : 'ticket'
 
 const preview = shallowRef<FilePreview>()
-const text = computed(() => (preview.value?.kind === 'text' ? preview.value.text : undefined))
+const text = computed(() =>
+  preview.value?.kind === 'text' && !preview.value.markdownMode ? preview.value.text : undefined
+)
 const { html, pending } = useRenderedPreview(text, ref(isMarkdown), name, profile)
 
 // Esc wie in der Vorschau einer Datei (app-rahmen/41, 42): erst das Vergrößern, dann zurück zum Raster.

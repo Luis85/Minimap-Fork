@@ -98,7 +98,7 @@ export function lineNumbers(text: string | undefined): string {
  * Markdown erkennt die Oberfläche am Namen selbst; die Sprachtabelle von Shiki
  * liegt im Arbeits-Thread (`language.ts`), damit sie nicht im Start steckt.
  */
-export const isMarkdownName = (fileName: string): boolean => /\.(md|markdown)$/i.test(fileName)
+export { isMarkdownName } from '../../../shared/explorer'
 
 /** `undefined`: Es gibt nichts einzufärben oder darzustellen. */
 export function renderJobOf(input: {

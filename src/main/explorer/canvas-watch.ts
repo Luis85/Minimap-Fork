@@ -71,7 +71,7 @@ export interface CanvasFiles {
 export const canvasFilesOf = (files: EnvironmentFiles): CanvasFiles => ({
   vaultRoot: (environmentPath, canvasEntry) => vaultRootOf(files, environmentPath, canvasEntry),
   state: (environmentPath, entry) => stateOf(files, environmentPath, entry),
-  preview: (environmentPath, entry) => readPreview(files, environmentPath, entry)
+  preview: (environmentPath, entry) => readPreview(files, environmentPath, entry, 'canvas')
 })
 
 /** Wie die Vorschau einen Pfad außerhalb der Umgebung zeigt: Es gibt ihn hier nicht. */

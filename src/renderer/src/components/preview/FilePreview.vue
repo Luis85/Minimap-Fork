@@ -104,7 +104,9 @@ const editable = computed(() => !isCanvas && model.editing.value)
 const dirty = model.dirty
 const content = useTemplateRef('content')
 
-const text = computed(() => shownText(editable.value, model.draft.value, preview.value))
+// Große Markdown-Dateien liest FilePreviewContent abschnittsweise, nie als ganzen Auftrag.
+const paged = computed(() => preview.value?.kind === 'text' && preview.value.markdownMode)
+const text = computed(() => (paged.value ? undefined : shownText(editable.value, model.draft.value, preview.value)))
 const asMarkdown = computed(() => isMarkdown && !showSource.value)
 /** Bei HTML: Rahmen, „zu groß“ oder Quelltext; sonst `undefined`. */
 const htmlMode = computed(() => (isHtml ? htmlModeOf(preview.value, showSource.value) : undefined))
@@ -205,7 +207,7 @@ watch([jump, preview], () => void jumpToLine(), { immediate: true })
 const { html: renderedHtml, pending } = useRenderedPreview(text, asMarkdown, name, 'file', showsText)
 
 // Der Rahmen zeigt die ganze Datei, „zu groß“ sagt selbst warum.
-const truncated = computed(() => showsText.value && isTruncated(preview.value))
+const truncated = computed(() => showsText.value && !paged.value && isTruncated(preview.value))
 
 function openFile(): void {
   void openExternally(props.path)
