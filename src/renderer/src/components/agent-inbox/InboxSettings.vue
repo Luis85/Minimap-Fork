@@ -6,6 +6,7 @@ import { useInboxViewStore } from '../../stores/inbox-view'
 import InboxCommunicationSettings from './InboxCommunicationSettings.vue'
 import InboxAlerts from './InboxAlerts.vue'
 import InboxDiagnosis from './InboxDiagnosis.vue'
+import InboxOrganization from './InboxOrganization.vue'
 import InboxPreferences from './InboxPreferences.vue'
 import InboxConnections from './InboxConnections.vue'
 import InboxProjectSetup from './InboxProjectSetup.vue'
@@ -43,6 +44,7 @@ const available = inboxSections
         <template v-if="section === 'general'">
           <h3 class="inbox-settings-heading">{{ words.messages }}</h3>
           <InboxPreferences />
+          <InboxOrganization />
           <InboxProjectSetup />
         </template>
         <InboxExecutionSettings v-else-if="section === 'limits'" />

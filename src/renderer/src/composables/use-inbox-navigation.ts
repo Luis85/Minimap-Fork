@@ -51,7 +51,7 @@ export function useInboxNavigation(root: Ref<HTMLElement | null>, conversation: 
     { immediate: true }
   )
   const byId = computed(() => new Map(inbox.rows.map((row) => [row.thread.id, row])))
-  const visible = computed<ListRow[]>(() => {
+  const results = computed<ListRow[]>(() => {
     if (!query.value) return lists.value[filter.value]
     return search.hits.flatMap((hit) => {
       const row = byId.value.get(hit.threadId)
@@ -68,12 +68,22 @@ export function useInboxNavigation(root: Ref<HTMLElement | null>, conversation: 
       ]
     })
   })
+  const visible = computed(() => {
+    const label = state.value.label
+    if (!label) return results.value
+    return results.value.filter((row) => memory.state.labels?.[row.thread.id]?.some((item) => item.name === label))
+  })
   const selection = computed(() => {
     const { selected, action } = state.value
     const exact = visible.value.find((row) => row.key === (action ?? selected))
     if (exact) return exact
     const previous = inbox.rows.find((row) => row.thread.id === selected)
-    if (previous && !query.value && (previous.thread.lifecycle === 'archived') === (filter.value === 'archive'))
+    if (
+      previous &&
+      !state.value.label &&
+      !query.value &&
+      (previous.thread.lifecycle === 'archived') === (filter.value === 'archive')
+    )
       return { ...previous, key: selected! }
     return visible.value[0]
   })
@@ -89,6 +99,7 @@ export function useInboxNavigation(root: Ref<HTMLElement | null>, conversation: 
     memory.configure({
       tab: 'messages',
       filter: 'all',
+      label: undefined,
       search: '',
       selected: id,
       action: null,
@@ -100,6 +111,7 @@ export function useInboxNavigation(root: Ref<HTMLElement | null>, conversation: 
   function changeFilter(next: InboxFilter, search = '') {
     memory.configure({
       filter: next,
+      label: search ? state.value.label : undefined,
       search,
       selected: null,
       action: null,
@@ -152,6 +164,7 @@ export function useInboxNavigation(root: Ref<HTMLElement | null>, conversation: 
         memory.configure({
           tab: 'messages',
           filter: 'needs',
+          label: undefined,
           search: '',
           action: target.id,
           selected: target.threadId,

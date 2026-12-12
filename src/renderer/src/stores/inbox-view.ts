@@ -59,6 +59,12 @@ export const useInboxViewStore = defineStore('inbox-view', () => {
   function mark(ids: string[], read: boolean) {
     if (ids.length) update({ kind: 'read', ids, read })
   }
+  async function archiveInactive(visible: string | null) {
+    if (!state.value.archiveDays) return
+    await api.inbox.archiveInactive(visible).catch(() => {
+      failed.value = true
+    })
+  }
   async function migrate(command: MigrationCommand): Promise<MigrationResult> {
     try {
       return await api.inbox.migrate(command)
@@ -66,5 +72,5 @@ export const useInboxViewStore = defineStore('inbox-view', () => {
       return { reason: 'unavailable' }
     }
   }
-  return { state, ready, failed, seen, pinned, preferences, follow, configure, mark, update, migrate }
+  return { state, ready, failed, seen, pinned, preferences, follow, configure, mark, update, migrate, archiveInactive }
 })
