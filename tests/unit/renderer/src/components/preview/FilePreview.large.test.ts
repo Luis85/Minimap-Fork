@@ -1,0 +1,63 @@
+import { describe, expect, it, vi } from 'vitest'
+import { open } from './file-preview.testutil'
+const worker = vi.hoisted(() => ({ render: vi.fn(), close: vi.fn() }))
+vi.mock('@src/renderer/src/preview/renderer', () => ({ createRenderer: () => worker }))
+
+const path = 'docs/pegel.md'
+const preview = {
+  kind: 'text',
+  text: 'Start' + 'a'.repeat(160000) + 'Ende',
+  truncated: false,
+  hash: 'h',
+  markdownMode: 'large'
+} as const
+
+describe('Große Markdown-Dateien', () => {
+  it('sucht auch außerhalb des sichtbaren Abschnitts und lässt keine Bearbeitung zu', async () => {
+    const render = worker.render.mockClear()
+    const { wrapper } = await open(preview, { path })
+    expect(wrapper.text()).toContain('Nur lesen')
+    expect(wrapper.text()).toContain('Start')
+    expect(wrapper.text()).not.toContain('Ende')
+    expect(wrapper.find('textarea').exists()).toBe(false)
+    await wrapper.get('input[type="search"]').setValue('Ende')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.get('mark').text()).toBe('Ende')
+    expect(render).not.toHaveBeenCalled()
+  })
+
+  it('zeigt bis 5 MiB zuerst Text und rendert auf Wunsch nur den Abschnitt', async () => {
+    const render = worker.render.mockClear()
+    const { wrapper } = await open({ ...preview, markdownMode: 'deferred' }, { path })
+    expect(wrapper.text()).toContain('Start')
+    expect(render).not.toHaveBeenCalled()
+    await wrapper.get('.large-markdown .render').trigger('click')
+    expect(render).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'markdown', text: expect.stringMatching(/^Starta+$/) })
+    )
+    await wrapper.get('.large-markdown .render').trigger('click')
+    expect(wrapper.find('pre').exists()).toBe(true)
+  })
+
+  it('findet einen Treffer über die Abschnittsgrenze und teilt kein Zeichen', async () => {
+    const { wrapper } = await open({ ...preview, text: 'x'.repeat(65535) + '🌊Pegel' }, { path })
+    expect(wrapper.get('pre').text()).toBe('x'.repeat(65535))
+    await wrapper.get('input[type="search"]').setValue('x🌊Pegel')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.get('mark').text()).toBe('x🌊Pegel')
+  })
+
+  it('beendet bei einem Dateiwechsel die ausstehende Darstellung', async () => {
+    const { wrapper } = await open({ ...preview, markdownMode: 'deferred' }, { path })
+    await wrapper.get('.large-markdown .render').trigger('click')
+    worker.close.mockClear()
+    wrapper.unmount()
+    // Die Vorschau der Datei und ihr Abschnitt haben je einen eigenen Renderer.
+    expect(worker.close).toHaveBeenCalledTimes(2)
+  })
+
+  it('kennzeichnet den Abbruch nach 20 MiB', async () => {
+    const { wrapper } = await open({ ...preview, truncated: true }, { path })
+    expect(wrapper.text()).toContain('20 MiB')
+  })
+})

@@ -28,6 +28,28 @@ async function file(name: string, content: string | Uint8Array): Promise<string>
 }
 
 describe('readPreview', () => {
+  it.each([
+    [1, -1, undefined, false],
+    [1, 0, undefined, false],
+    [1, 1, 'deferred', false],
+    [5, -1, 'deferred', false],
+    [5, 0, 'deferred', false],
+    [5, 1, 'large', false],
+    [20, -1, 'large', false],
+    [20, 0, 'large', false],
+    [20, 1, 'large', true]
+  ] as const)('liest Markdown bei %i MiB und %i Byte', async (mib, delta, mode, truncated) => {
+    const size = mib * 1024 * 1024 + delta
+    const name = entryPath(await file('gross.MARKDOWN', 'a'.repeat(size - 2) + 'ü'))
+    const preview = await readPreview(environmentFiles, environment, name)
+    expect(preview.kind).toBe('text')
+    if (preview.kind !== 'text') return
+    expect(preview.markdownMode).toBe(mode)
+    expect(preview.truncated).toBe(truncated)
+    expect(preview.text.length).toBe(size - (truncated ? 2 : 1))
+    expect(preview.text.at(-1)).toBe(truncated ? 'a' : 'ü')
+  })
+
   it('liefert Text ganz', async () => {
     expect(await readPreview(environmentFiles, environment, entryPath('docs/notiz.txt'))).toEqual({
       kind: 'text',

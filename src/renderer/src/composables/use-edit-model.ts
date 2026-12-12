@@ -12,7 +12,7 @@ type TextPreview = Extract<FilePreview, { kind: 'text' }>
 
 /** Bearbeitbar ist, was die Vorschau ganz als Text erkennt. */
 const isEditable = (preview: FilePreview | undefined): preview is TextPreview =>
-  preview?.kind === 'text' && !preview.truncated
+  preview?.kind === 'text' && !preview.truncated && !preview.markdownMode
 
 /**
  * Was sich außerhalb geändert hat, während es ungespeicherte Änderungen gibt.

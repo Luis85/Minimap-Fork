@@ -62,7 +62,9 @@ const label = visibleName(name)
 const isMarkdown = isMarkdownName(name)
 
 const preview = shallowRef<FilePreview>()
-const text = computed(() => (preview.value?.kind === 'text' ? preview.value.text : undefined))
+const text = computed(() =>
+  preview.value?.kind === 'text' && !preview.value.markdownMode ? preview.value.text : undefined
+)
 const { html, pending } = useRenderedPreview(text, ref(isMarkdown), name)
 
 // Esc wie in der Vorschau einer Datei (app-rahmen/41, 42): erst das Vergrößern, dann zurück zum Raster.

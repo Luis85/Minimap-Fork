@@ -2,6 +2,9 @@
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import {
   isHtmlFile,
+  isMarkdownName,
+  MARKDOWN_READ_BYTES,
+  MARKDOWN_RENDER_BYTES,
   PREVIEW_HTML_BYTES,
   PREVIEW_IMAGE_BYTES,
   PREVIEW_TEXT_BYTES,
@@ -47,7 +50,8 @@ async function withoutBytes(
 export async function readPreview(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
-  entry: EntryPath
+  entry: EntryPath,
+  context: 'file' | 'canvas' = 'file'
 ): Promise<FilePreview> {
   const preview = previewClassOf(entry)
   if (preview.kind === 'image') {
@@ -62,14 +66,19 @@ export async function readPreview(
     return 'reason' in read ? withoutBytes(files, environmentPath, entry, read.reason) : noPreview
   }
   // Eins mehr: Die Datei kann inzwischen gewachsen sein.
-  const read = await files.readBytes(environmentPath, entry, PREVIEW_TEXT_BYTES + 1, { mode: 'start' })
+  const limit = context === 'file' && isMarkdownName(entry) ? MARKDOWN_READ_BYTES : PREVIEW_TEXT_BYTES
+  const read = await files.readBytes(environmentPath, entry, limit + 1, { mode: 'start' })
   if ('reason' in read) return withoutBytes(files, environmentPath, entry, read.reason)
   const bytes = read.data
-  const cut = read.size > PREVIEW_TEXT_BYTES || bytes.length > PREVIEW_TEXT_BYTES
+  const size = Math.max(read.size, bytes.length)
+  const cut = size > limit
   // Die Vorschau zeigt den Text ohne Marke am Anfang.
-  const decoded = decodeText(bytes.subarray(0, PREVIEW_TEXT_BYTES), cut)
+  const decoded = decodeText(bytes.subarray(0, limit), cut)
   const text = decoded === undefined ? undefined : stripBom(decoded)
   if (text === undefined) return noPreview
   const shown: FilePreview = { kind: 'text', text, truncated: cut, hash: files.hash.sha1OfBytes(bytes) }
+  if (limit === MARKDOWN_READ_BYTES && size > PREVIEW_TEXT_BYTES) {
+    return { ...shown, markdownMode: size > MARKDOWN_RENDER_BYTES ? 'large' : 'deferred' }
+  }
   return isHtmlFile(entry) && read.size > PREVIEW_HTML_BYTES ? { ...shown, tooLargeToRender: true } : shown
 }

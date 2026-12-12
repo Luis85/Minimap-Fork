@@ -11,6 +11,7 @@ import type { LineTarget } from '../../preview/line-target'
 import FilePreviewCode from './FilePreviewCode.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import MarkdownView from './MarkdownView.vue'
+import LargeMarkdown from './LargeMarkdown.vue'
 
 const props = defineProps<{
   preview: FilePreview | undefined
@@ -102,6 +103,13 @@ const isImage = computed(() => isImageShown(props.preview, props.editable))
   <div v-else-if="isImage" class="image">
     <img v-if="imageUrl" :src="imageUrl" :alt="label" draggable="false" @error="imageBroken = true" />
   </div>
+  <LargeMarkdown
+    v-else-if="preview.kind === 'text' && preview.markdownMode"
+    :key="preview.hash"
+    :text="preview.text"
+    :mode="preview.markdownMode"
+    :truncated="preview.truncated"
+  />
   <MarkdownView v-else-if="asMarkdown && html !== undefined" class="markdown" :html="html" />
   <LoadingNotice v-else-if="asMarkdown && pending" class="notice" :label="t.files.preview.rendering" />
   <FilePreviewCode v-else ref="code" :text="text" :html="html" :editable="editable" @input="emit('input', $event)" />

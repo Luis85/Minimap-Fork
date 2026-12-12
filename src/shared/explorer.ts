@@ -62,8 +62,12 @@ export function sameListing(a: Omit<ExplorerListing, 'revision'>, b: Omit<Explor
   })
 }
 
-/** Von größeren Dateien liest die Vorschau nur den Anfang. */
+/** Schreibgrenze für alle Texte, zugleich Lesegrenze für gewöhnliche Textdateien. */
 export const PREVIEW_TEXT_BYTES = 1024 * 1024
+export const MARKDOWN_RENDER_BYTES = 5 * PREVIEW_TEXT_BYTES
+export const MARKDOWN_READ_BYTES = 20 * PREVIEW_TEXT_BYTES
+export const isMarkdownName = (fileName: string): boolean => /\.(md|markdown)$/i.test(fileName)
+
 /** Ein Bild lässt sich nicht anreißen. Bis zu dieser Größe zeigt die App es ganz. */
 export const PREVIEW_IMAGE_BYTES = 20 * 1024 * 1024
 /** Bis zu dieser Größe zeigt die Vorschau eine HTML-Datei gerendert (Spec `html-vorschau` 4.1). */
@@ -83,10 +87,19 @@ export type FilePreview =
    * `truncated`: Das ist nur der Anfang, und der Text lässt sich nicht
    * bearbeiten. `hash` kennzeichnet die gelesenen Bytes: Beim Speichern prüft
    * die App damit, ob sich die Datei seitdem geändert hat.
+   * `markdownMode`: oberhalb der Schreibgrenze nur lesen, auch ohne Kürzung.
    * Nur bei `.html`/`.htm`: `frameUrl` ist die Adresse der gerenderten Ansicht,
    * `tooLargeToRender` heißt, die Datei ist größer als `PREVIEW_HTML_BYTES`.
    */
-  | { kind: 'text'; text: string; truncated: boolean; hash: string; frameUrl?: string; tooLargeToRender?: boolean }
+  | {
+      kind: 'text'
+      text: string
+      truncated: boolean
+      hash: string
+      markdownMode?: 'deferred' | 'large'
+      frameUrl?: string
+      tooLargeToRender?: boolean
+    }
   | { kind: 'image'; mimeType: string; data: Uint8Array }
   /** „Keine Vorschau“; das Standardprogramm kann die Datei trotzdem öffnen. */
   | { kind: 'none'; tooLarge?: boolean }
