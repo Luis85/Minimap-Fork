@@ -3,7 +3,7 @@
  * Der Inhalt der Vorschau außer einer Canvas: lädt, „Keine Vorschau“, Bild, Markdown oder Text mit
  * Zeilennummern. Die Wurzel liegt direkt in `.body` der Vorschau.
  */
-import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { PREVIEW_IMAGE_BYTES, type FilePreview } from '../../../../shared/explorer'
 import { useMessages } from '../../composables/use-i18n'
 import { canOpenExternally, isImageShown, nothingOf } from '../../preview/file-view'
@@ -45,27 +45,11 @@ defineExpose({
   place: (target: LineTarget) => code.value?.place(target)
 })
 
-/** Das Bild als Adresse für `<img>`. Darin läuft auch in einem SVG kein Skript. */
-const imageUrl = ref<string>()
+const imageUrl = computed(() => (props.preview?.kind === 'image' ? props.preview.url : undefined))
 const imageBroken = ref(false)
-function dropImage(): void {
-  if (imageUrl.value) URL.revokeObjectURL(imageUrl.value)
-  imageUrl.value = undefined
+watch(imageUrl, () => {
   imageBroken.value = false
-}
-watch(
-  () => props.preview,
-  (current) => {
-    dropImage()
-    if (current?.kind !== 'image') return
-    const blob = new Blob([current.data as Uint8Array<ArrayBuffer>], {
-      type: current.mimeType
-    })
-    imageUrl.value = URL.createObjectURL(blob)
-  },
-  { immediate: true }
-)
-onBeforeUnmount(dropImage)
+})
 
 /** „Keine Vorschau“ und warum, falls es etwas zu sagen gibt. */
 const nothing = computed(() =>

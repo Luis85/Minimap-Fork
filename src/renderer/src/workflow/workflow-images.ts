@@ -1,10 +1,4 @@
-/**
- * Bilder in Tickets (workflow-board/42): Die Details zeigen sie über eine
- * `blob:`-Adresse aus den Bytes, die der Hauptprozess liest, wie die Vorschau
- * Bilder zeigt (FilePreview.vue). So braucht es kein eigenes Protokoll und
- * keinen Zugriff auf `file:`. Wer eine Adresse bekommt, gibt sie mit
- * `URL.revokeObjectURL` wieder frei, etwa beim Ausblenden.
- */
+/** Bilder in Tickets: Adresse beim Anzeigen, Bytes nur beim Anlegen eines Bugs. */
 import { isTicketImageType, ticketImageProblem, type TicketImageProblem } from '../../../shared/workflow/images'
 import { MAX_TICKET_IMAGE_BYTES, MAX_TICKET_IMAGES, type TicketImage } from '../../../shared/workflow/model'
 import { api } from '../app/api'
@@ -23,9 +17,7 @@ export async function loadTicketImage(ticketPath: string, src: string): Promise<
   const words = m().workflow.images
   try {
     const file = await api.workflow.ticketImage({ ticket: ticketPath, src })
-    if (file.kind === 'image') {
-      return { url: URL.createObjectURL(new Blob([file.data as Uint8Array<ArrayBuffer>], { type: file.mimeType })) }
-    }
+    if (file.kind === 'image') return { url: file.url }
     return {
       problem: file.kind,
       text: file.kind === 'tooLarge' ? words.tooLargeToShow(megabytes(MAX_TICKET_IMAGE_BYTES)) : words[file.kind]

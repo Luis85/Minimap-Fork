@@ -146,7 +146,7 @@ function endInteraction(): void {
 const markerColors = computed(() => colorsOfEdges(canvas.doc.value, theme))
 
 // --- Dateiknoten und Markdown ---
-const { files, images, htmls, sendWatched } = useCanvasContent({
+const { files, image, htmls, sendWatched } = useCanvasContent({
   pane: props.pane,
   path: props.path,
   doc: canvas.doc,
@@ -186,7 +186,7 @@ provide(canvasContextKey, {
   html: (key) => htmls.value[key],
   file: (path) => files.value[path]?.preview,
   resolved: (path) => files.value[path]?.path,
-  image: (path) => images.value[path],
+  image,
   openFile: (path) => void externalOpen.open(path),
   editable: () => editable.value,
   edit,
