@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 07: Suchfelder der Seitenleiste entfernen
 
 **What to build:** Die Suchfelder in den Reitern „Work“ und „Worktrees“ entfallen; Mod+F und `/` im Session-Baum öffnen die Suche mit „Sessions“, und aus einem Reiter geöffnet ist dessen Filter vorgewählt.
@@ -22,3 +25,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q2, Q13, Q14, Q27. Ersetzt das Suchfel
 ## Comments
 - 2026-12-12: AFK-fertig geprüft (ready-for-orchestrator). Auf Wunsch noch nicht übergeben: wartet auf die Abnahme des Klickdummys aus 01; danach Kriterien gegen den Dummy abgleichen und auf `ready-for-agent` setzen.
 - 2026-12-12: Klickdummy abgenommen; im Lauf implement-feature auf `feature/suche` gebaut.
+- 2026-12-12: Gebaut in Welle 3 und in `feature/suche` gemergt; Prüfung am Ende des Laufs. Zur Abnahme: Platz von „Alle zuklappen“ (eigene Zeile rechts oben im Reiter Work); `sessions-search` bleibt als Mod+F → Suche mit „Sessions“ (Q13).
