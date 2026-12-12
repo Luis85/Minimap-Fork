@@ -149,11 +149,12 @@ button, input, select, textarea { font: inherit; }
 .files .row .ui-icon { color: #b5c7e4; }
 
 /* Kontextmenü (ContextMenu.vue) */
-.context-menu { position: fixed; z-index: 60; min-width: 200px; max-width: 320px; padding: 4px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-m); }
+.context-menu { position: fixed; z-index: 60; min-width: min(200px, calc(100vw - 16px)); width: max-content; max-width: min(320px, calc(100vw - 16px)); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: 4px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-m); }
 .context-menu [role='menuitem'] { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 28px; padding: 4px 10px; color: var(--text); background: none; border: 0; border-radius: var(--radius-s); font-size: var(--text-m); text-align: left; cursor: pointer; }
 .context-menu [role='menuitem']:hover:not([aria-disabled='true']), .context-menu [role='menuitem']:focus { background: var(--hover); outline: none; }
 .context-menu [role='menuitem'][aria-disabled='true'] { color: var(--hidden); cursor: default; }
 .context-menu [role='menuitem'].danger:not([aria-disabled='true']) { color: var(--red); }
+.context-menu .menu-status { flex: none; color: var(--muted); font-size: var(--text-s); }
 .context-menu .separator { margin: 4px 0; border-top: 1px solid var(--line); }
 
 /* Übersicht (EnvironmentView.vue, OverviewTop.vue, StatusCounts.vue) */
@@ -687,7 +688,8 @@ button, input, select, textarea { font: inherit; }
 .ref-pick .rp-search { padding: 8px; border-bottom: 1px solid var(--line); }
 .ref-pick .rp-search input { width: 100%; min-height: 30px; padding: 4px 10px; color: var(--text); background: var(--inset); border: 1px solid var(--field-line); border-radius: var(--radius-m); font-size: var(--text-m); }
 .ref-pick .rp-search input:focus { outline: none; border-color: var(--accent); }
-.ref-pick .rp-list { height: 280px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+#refpick .rp-search, #refpick .rp-foot { flex: none; }
+.ref-pick .rp-list { min-height: 0; height: 280px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
 .ref-pick .rp-area { padding: 8px 8px 4px; color: var(--muted); font-size: var(--text-s); font-weight: 600; }
 .ref-pick .rp-item { font-weight: 400; display: grid; grid-template-columns: 16px 56px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 3px 8px; color: var(--text); background: none; border: 0; border-radius: var(--radius-s); font-size: var(--text-m); text-align: left; cursor: pointer; }
 .ref-pick .rp-item:hover, .ref-pick .rp-item.active { background: var(--hover); }
@@ -1404,7 +1406,7 @@ function reset() {
     view: 'inbox', filter: 'all', chatId: 'review', showConv: true, details: false, search: '', dialog: null, dialogDraft: null,
     agents: baseAgents(), chats: baseChats(), drafts: {}, log: [], paused: false, offline: false, failNext: false, errors: false, stress: false, empty: false,
     limits: { parallel: 2, perChain: 8, hops: 4, turnMin: 10, chainMin: 30 },
-    orch: 'waiting', replyIdx: {}, menu: null, stopping: {}, askDraft: {},
+    orch: 'waiting', replyIdx: {}, menuAnchor: null, stopping: {}, askDraft: {},
   })
   try { localStorage.removeItem('mi-proto') } catch (e) { /* ohne Speicher */ }
 }
@@ -1932,22 +1934,26 @@ function activationText(c, d) {
   return manual ? `${auto} automatisch · ${manual} manuell` : auto ? `Startet ${auto} Agenten` : 'Nur Postfach'
 }
 
+function composerReferences(d) {
+  return d.refs.map((r) => `<span class="rcpt">${refKind(r) !== 'ticket' ? `<span class="kind">${refTitle(r)}</span>` : ''}${esc(ticketLabel(r))}<button type="button" data-rmref="${r}" aria-label="Referenz entfernen">${icon('close')}</button></span>`).join('')
+}
+
 function composerHtml(c) {
   const d = draftOf(c)
   const chips = d.round
     ? `<span class="rcpt">Alle Agenten (${d.to.length}) · Runde<button type="button" data-act="unround" aria-label="Runde aufheben">${icon('close')}</button></span>`
     : d.to.map((r) => `<span class="rcpt">${esc(nameOf(r))}<button type="button" data-rm="${r}" aria-label="${esc(nameOf(r))} entfernen">${icon('close')}</button></span>`).join('')
-  const refs = d.refs.map((r) => `<span class="rcpt">${refKind(r) !== 'ticket' ? `<span class="kind">${refTitle(r)}</span>` : ''}${esc(ticketLabel(r))}<button type="button" data-rmref="${r}" aria-label="Referenz entfernen">${icon('close')}</button></span>`).join('')
+
   const canSend = d.text.trim() && d.to.length
   return `<div class="composer">
-    <div class="to-row"><span class="lbl">An</span>${chips}<button type="button" class="button add-rcpt" data-act="add-rcpt" aria-haspopup="menu">${icon('plus')}Empfänger</button>${refs}</div>
+    <div class="to-row"><span class="lbl">An</span>${chips}<button type="button" class="button add-rcpt" data-act="add-rcpt" aria-haspopup="menu">${icon('plus')}Empfänger</button><span id="composer-refs" style="display:contents">${composerReferences(d)}</span></div>
     ${d.parent?`<div class="to-row">↪ ${esc(plain(c.messages.find(m=>m.id===d.parent)).slice(0,80))} ${btn('×','unquote')}</div>`:''}
     <textarea id="composer"  placeholder="Nachricht an ${esc(d.round ? 'alle Agenten' : d.to.map(nameOf).join(', ') || '…')}" aria-label="Nachricht">${esc(d.text)}</textarea>
     <div class="composer-foot">
       <button class="button quiet" data-v2="options" aria-label="Nachrichtenoptionen" aria-expanded="${!!d.advanced}">⋯</button>
       <select ${!d.advanced&&d.kind==='message'?'hidden':''} id="kind" aria-label="Art">${['message', 'question', 'assignment', 'handoff'].map((k) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${KIND[k]}</option>`).join('')}</select>
       <label style="${!d.advanced&&d.expects?'display:none':''}"><input type="checkbox" id="expects" ${d.expects ? 'checked' : ''}> Antwort erwartet</label>
-      <button type="button" class="button quiet" data-act="add-ref" aria-haspopup="menu">Referenz</button>
+      <button type="button" class="button quiet" data-act="add-ref" aria-haspopup="dialog">Referenz</button>
       <span class="spacer"></span>
       <span class="activates">${esc(activationText(c, d))}</span>
       <button type="button" class="button primary" data-act="send" ${canSend ? '' : 'disabled'}>${d.to.length>1?'An '+d.to.length+' Agenten senden':'Senden'} <kbd>Strg ↵</kbd></button>
@@ -2098,7 +2104,10 @@ function renderNcRefs() {
   const rows = refRows(d.rq)
   const index = d.rq || d.nav ? d.ra : -1
   list.innerHTML = refListHtml(rows, d.refs, index, 'data-ncref')
-  const active = list.querySelector('.active')
+  revealOption(list, list.querySelector('.active'))
+}
+
+function revealOption(list, active) {
   if (!active) { list.scrollTop = 0; return }
   const item = active.getBoundingClientRect()
   const bounds = list.getBoundingClientRect()
@@ -2111,14 +2120,18 @@ function toggleNcRef(ref) {
   const selected = !d.refs.includes(ref)
   d.refs = selected ? [...d.refs, ref] : d.refs.filter(r => r !== ref)
   renderNcSelection()
-  const item = $('#nc-rlist').querySelector(`[data-ncref="${CSS.escape(ref)}"]`)
+  markReference($('#nc-rlist'), 'data-ncref', ref, selected)
+  if ($('#nc-rpanel').matches(':popover-open')) $('#nc-rq').focus({preventScroll:true})
+  else $('.ref-trigger').focus({preventScroll:true})
+}
+
+function markReference(list, attribute, ref, selected) {
+  const item = list.querySelector(`[${attribute}="${CSS.escape(ref)}"]`)
   if (item) {
     item.setAttribute('aria-checked', String(selected))
     item.setAttribute('aria-selected', String(selected))
     item.firstElementChild.outerHTML = selected ? icon('check') : '<span></span>'
   }
-  if ($('#nc-rpanel').matches(':popover-open')) $('#nc-rq').focus({preventScroll:true})
-  else $('.ref-trigger').focus({preventScroll:true})
 }
 
 function agentsDialog() {
@@ -2266,20 +2279,58 @@ function autopilotDialog() {
 
 /* ---------- Menüs ---------- */
 
-function openMenu(anchor, items) {
-  const menu = $('#menu')
-  menu.innerHTML = items.map((it) => (it === '-' ? '<div class="separator"></div>' : `<button type="button" role="menuitem" data-menu="${esc(it.id)}" class="${it.danger ? 'danger' : ''}" ${it.disabled ? 'aria-disabled="true"' : ''}>${esc(it.label)}${it.sub ? `<span style="color:var(--muted);font-size:var(--text-s)">${esc(it.sub)}</span>` : ''}</button>`)).join('')
-  menu.hidden = false
-  const r = anchor.getBoundingClientRect()
-  const w = menu.offsetWidth
-  const h = menu.offsetHeight
-  menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`
-  menu.style.top = `${r.bottom + 4 + h > innerHeight ? r.top - h - 4 : r.bottom + 4}px`
-  S.menuAnchor=anchor
-  S.menu = items
-  const first = menu.querySelector('[role=menuitem]:not([aria-disabled])'); if (first) first.focus()
+/* Am Auslöser bleiben, auch bei kurzen Fenstern und angedockter Prototyp-Leiste. */
+function placeDropdown(panel, anchor) {
+  const rect = anchor.getBoundingClientRect()
+  const edge = 8, gap = 6
+  const right = Math.min(innerWidth, $('.app-frame').getBoundingClientRect().right)
+  const above = rect.top - edge - gap
+  const below = innerHeight - rect.bottom - edge - gap
+  panel.style.maxWidth = Math.min(panel.id === 'menu' ? 320 : 380, right - 2*edge) + 'px'
+  panel.style.maxHeight = Math.max(0, above, below) + 'px'
+  const up = panel.offsetHeight > below && above > below
+  panel.style.left = Math.max(edge, Math.min(rect.left, right - panel.offsetWidth - edge)) + 'px'
+  panel.style.top = (up ? rect.top - gap - panel.offsetHeight : rect.bottom + gap) + 'px'
 }
-function closeMenu() { $('#menu').hidden = true; S.menu = null }
+
+function positionDropdowns() {
+  if (S.menuAnchor) {
+    if (S.menuAnchor.offsetWidth) placeDropdown($('#menu'), S.menuAnchor)
+    else closeMenu()
+  }
+  if (S.refPick) {
+    if (S.refPick.anchor.offsetWidth) placeDropdown($('#refpick'), S.refPick.anchor)
+    else closeRefPick(false)
+  }
+}
+window.addEventListener('resize', positionDropdowns)
+document.addEventListener('scroll', event => {
+  const anchor = S.menuAnchor || S.refPick?.anchor
+  if (anchor && event.target.contains(anchor)) positionDropdowns()
+}, true)
+
+function activationLabel(agent) {
+  return agent.mailbox ? 'Nur Postfach' : ACTIVATION[agent.activation]
+}
+
+function openMenu(anchor, items) {
+  if (!items.length) items = [{id:'none', label:'Alle Teilnehmer gewählt', disabled:true}]
+  const menu = $('#menu')
+  menu.innerHTML = items.map((it) => (it === '-' ? '<div class="separator"></div>' : `<button type="button" role="menuitem" data-menu="${esc(it.id)}" class="${it.danger ? 'danger' : ''}" ${it.disabled ? 'aria-disabled="true"' : ''}>${esc(it.label)}${it.sub ? `<span class="menu-status">${esc(it.sub)}</span>` : ''}</button>`)).join('')
+  menu.hidden = false
+  menu.scrollTop = 0
+  S.menuAnchor = anchor
+  anchor.setAttribute('aria-expanded','true')
+  placeDropdown(menu, anchor)
+  menu.querySelector('[role=menuitem]:not([aria-disabled])')?.focus({preventScroll:true})
+}
+function closeMenu(restore = false) {
+  const anchor = S.menuAnchor
+  $('#menu').hidden = true
+  S.menuAnchor = null
+  anchor?.setAttribute('aria-expanded','false')
+  if (restore) anchor?.focus({preventScroll:true})
+}
 
 /* Tickets verknüpfen (Referenz): bleibt offen, bis Esc, „Fertig“ oder ein Klick daneben. */
 function openRefPick(anchor) {
@@ -2290,13 +2341,11 @@ function openRefPick(anchor) {
     <div class="rp-foot"><span id="rp-count"></span><button type="button" class="button" data-act="rp-done">Fertig</button></div>`
   p.hidden = false
   renderRefPick()
-  const r = anchor.getBoundingClientRect()
-  const w = p.offsetWidth, h = p.offsetHeight
-  p.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`
-  p.style.top = `${r.top - h - 6 >= 8 ? r.top - h - 6 : Math.min(r.bottom + 6, innerHeight - h - 8)}px`
+  anchor.setAttribute('aria-expanded','true')
+  placeDropdown(p, anchor)
   const q = $('#rp-q')
   q.addEventListener('input', () => { S.refPick.q = q.value; S.refPick.active = 0; renderRefPick() })
-  q.focus()
+  q.focus({preventScroll:true})
 }
 function refMatches() { return refRows(S.refPick.q).filter((x) => x.ref).map((x) => [x.ref]) }
 function renderRefPick() {
@@ -2305,17 +2354,25 @@ function renderRefPick() {
   S.refPick.active = Math.max(0, Math.min(S.refPick.active, n - 1))
   $('#rp-list').innerHTML = refListHtml(rows, d.refs, S.refPick.active, 'data-rp')
   $('#rp-count').textContent = d.refs.length ? `${d.refs.length} verknüpft` : ''
-  const act = $('#rp-list .rp-item.active'); if (act) act.scrollIntoView({ block: 'nearest' })
+  revealOption($('#rp-list'), $('#rp-list .rp-item.active'))
 }
 function toggleRef(r) {
-  const c = chatOf(S.chatId); const d = draftOf(c)
-  d.refs = d.refs.includes(r) ? d.refs.filter((x) => x !== r) : [...d.refs, r]
-  renderRefPick()
-  const keep = S.refPick; const q = $('#rp-q').value
-  render()
-  S.refPick = keep; $('#rp-q').value = q; $('#rp-q').focus()
+  const d = draftOf(chatOf(S.chatId))
+  const selected = !d.refs.includes(r)
+  d.refs = selected ? [...d.refs,r] : d.refs.filter(x => x !== r)
+  $('#composer-refs').innerHTML = composerReferences(d)
+  $('#rp-count').textContent = d.refs.length ? `${d.refs.length} verknüpft` : ''
+  markReference($('#rp-list'), 'data-rp', r, selected)
+  $('#rp-q').focus({preventScroll:true})
 }
-function closeRefPick() { if (!S.refPick) return; const a = S.refPick.anchor; $('#refpick').hidden = true; S.refPick = null; const b = document.querySelector('[data-act=add-ref]') || a; if (b && b.focus) b.focus() }
+function closeRefPick(restore = true) {
+  if (!S.refPick) return
+  const {anchor} = S.refPick
+  $('#refpick').hidden = true
+  S.refPick = null
+  anchor.setAttribute('aria-expanded','false')
+  if (restore) anchor.focus({preventScroll:true})
+}
 
 function chatMenu(anchor) {
   const c = chatOf(S.chatId)
@@ -2333,6 +2390,7 @@ function render() {
   renderTitle(); renderSidebar(); renderStatusBar()
   if (S.view === 'sessions') renderSessions(); else renderInbox()
   if (keep) { const el = document.getElementById(keep.id); if (el && el !== document.activeElement) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.e) } catch (e) { /* kein Textfeld */ } } }
+  positionDropdowns()
   if (S.dialog && dlg().open && ['delivery', 'autopilot', 'agents'].includes(S.dialog)) buildDialog()
 }
 
@@ -2346,9 +2404,13 @@ function selectChat(id) {
 
 document.addEventListener('click', (ev) => {
   const t = ev.target.closest('button, [data-menu]')
-  if (!$('#menu').hidden && !ev.target.closest('#menu')) closeMenu()
+  if (S.menuAnchor && !ev.target.closest('#menu')) {
+    const same = t === S.menuAnchor
+    closeMenu()
+    if (same) return
+  }
   const ncr = ev.target.closest('[data-ncref]'); if (ncr) { toggleNcRef(ncr.dataset.ncref); return }
-  if (S.refPick && !ev.target.closest('#refpick') && !ev.target.closest('[data-act=add-ref]')) closeRefPick()
+  if (S.refPick && !ev.target.closest('#refpick') && !ev.target.closest('[data-act=add-ref]')) closeRefPick(false)
   const rp = ev.target.closest('[data-rp]'); if (rp) { toggleRef(rp.dataset.rp); return }
   if (!t) return
   const ds = t.dataset
@@ -2389,14 +2451,14 @@ function action(act, t) {
     case 'unround': { const d = draftOf(c); d.round = false; d.to = d.to.slice(0, 1); render() } break
     case 'add-rcpt': {
       const d = draftOf(c)
-      const items = c.participants.filter((p) => p !== 'human:owner' && !d.to.includes(p)).map((p) => ({ id: `rcpt:${p}`, label: nameOf(p), sub: isAgent(p) ? ACTIVATION[agentOf(p).activation] : '' }))
+      const items = c.participants.filter((p) => p !== 'human:owner' && !d.to.includes(p)).map((p) => ({ id: `rcpt:${p}`, label: nameOf(p), sub: isAgent(p) ? activationLabel(agentOf(p)) : '' }))
       const agents = c.participants.filter(isAgent)
       if (agents.length > 1) items.push('-', { id: 'rcpt:round', label: `Alle Agenten (${agents.length}) · Runde` })
-      openMenu(t, items.length ? items : [{ id: 'none', label: 'Alle Teilnehmer gewählt', disabled: true }])
+      openMenu(t, items)
     } break
     case 'add-ref': if (S.refPick) closeRefPick(); else openRefPick(t); break
     case 'rp-done': closeRefPick(); break
-    case 'add-part': openMenu(t, S.agents.filter((a) => !c.participants.includes(`agent:${a.id}`) && !a.invalid).map((a) => ({ id: `part:agent:${a.id}`, label: a.name, sub: ACTIVATION[a.activation] }))); break
+    case 'add-part': openMenu(t, S.agents.filter((a) => !c.participants.includes(`agent:${a.id}`) && !a.invalid).map((a) => ({ id: `part:agent:${a.id}`, label: a.name, sub: activationLabel(a) }))); break
     case 'unarchive': c.lifecycle = 'open'; S.filter = 'all'; log(`.minimap/chats/${c.uuid}/thread.md`, 'lifecycle: "open"'); render(); break
     case 'delete': openDialog('delete'); break
     case 'open-file': log('System', 'öffnet die Datei im Explorer der App'); break
@@ -2556,7 +2618,7 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   const t = ev.target
   const c = chatOf(S.chatId)
-  if (t.id === 'kind') { draftOf(c).kind = t.value; render(); return }
+  if (t.id === 'kind') { draftOf(c).kind = t.value; return }
   if (t.id === 'expects') { draftOf(c).expects = t.checked; render(); return }
   if(t.name?.startsWith('opt-')){
     const draft=S.askDraft[t.name.slice(4)]??={}
@@ -2583,7 +2645,7 @@ document.addEventListener('change', (ev) => {
 })
 
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && !$('#menu').hidden) { ev.preventDefault(); closeMenu(); S.menuAnchor?.focus(); return }
+  if (ev.key === 'Escape' && !$('#menu').hidden) { ev.preventDefault(); closeMenu(true); return }
   if (ev.target.id === 'nc-rq' && S.dialogDraft) {
     if (ev.key === 'Escape') {
       ev.preventDefault()
@@ -2606,7 +2668,11 @@ document.addEventListener('keydown', (ev) => {
     const items = [...document.querySelectorAll('#menu [role=menuitem]:not([aria-disabled])')]
     const i = items.indexOf(document.activeElement)
     const n = items[(i + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]
-    if (n) { ev.preventDefault(); n.focus() }
+    if (n) {
+      ev.preventDefault()
+      n.focus({preventScroll:true})
+      revealOption($('#menu'), n)
+    }
   }
 })
 dlg().addEventListener('close',()=>{
@@ -2926,6 +2992,7 @@ function recheck(){
 }
 
 function applyHash() {
+  closeRefPick(false)
   clearTimers(); reset(); setupV2()
   const parts = location.hash.replace(/^#/, '').split('&').filter(Boolean)
   const kv = {}
