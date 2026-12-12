@@ -114,7 +114,10 @@ async function execute(
       return directory(session, request)
     case 'read_thread':
       return withClaims(session, request)
-    default:
+    case 'acknowledge':
+    case 'claim_delivery':
+    case 'delivery_status':
+    case 'list_messages':
       return deliver(session, request, dispatch)
   }
 }
