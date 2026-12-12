@@ -33,3 +33,5 @@ Die bisherige Entscheidung aus `terminal/51` gilt ohne Messnachweis weiter. Ein 
 - 2026-12-12, Welle 0. Kein neuer Nachweis für eine wachsende Warteschlange seit terminal/67. Der Pilot bleibt aus. Die Korrektheit von Reload, Replay und bestätigtem Exit ist unabhängig davon zu prüfen.
 
 - 2026-12-12, Die zusätzliche Stichprobe zu terminal/67 zeigt einen Rückstand am Messende, auch fehlende sichtbare Echos bei vollständig leerer Warteschlange. Die Ursache ist damit nicht isoliert. Vor einem Eingriff in die Ausgabe sind Sichtbarkeit, Fokus, Frame-Takt und der Abbau nach Lastende gesondert zu prüfen.
+
+- 2026-12-12, Fünf sichtbare Lastphasen mit zehn Terminals ergeben p95 335,7 ms für bestätigte Echos, ohne bleibenden Parser-Rückstand. Das vorgeschlagene Limit von 100.000 UTF-16-Einheiten pro Verbindung wurde in keiner dieser Phasen erreicht. Die Verbesserung durch diesen Pilot ist nicht begründet. Sichtbarkeit, Zeit bis zum nächsten Bild und die unbestätigten Echos getrennt weiterverfolgen.
