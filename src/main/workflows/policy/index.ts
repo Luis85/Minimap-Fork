@@ -227,6 +227,17 @@ export function createWorkflowPolicy(parts: Services) {
   }
   return {
     preview,
+    granted(plan: EffectPlan) {
+      const local = ledger.read()
+      return (
+        !!local &&
+        permitted(
+          local,
+          plan.file,
+          plan.permissions.map((p) => p.key)
+        )
+      )
+    },
     approve,
     perform,
     saveSecret,

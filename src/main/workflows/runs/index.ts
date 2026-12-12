@@ -79,11 +79,12 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     runId: string,
     values?: EngineValues,
     limits?: Partial<EngineLimits>,
-    approved?: WorkflowRun['approved']
+    approved?: WorkflowRun['approved'],
+    source?: WorkflowRun['source']
   ): Change {
     if (!definition.version || definition.settings?.['archived'] === true) return { reason: 'invalidDefinition' }
     const transition = startWorkflow(definition, runId, values, limits)
-    return storage.commit(record({ definition, approved }, [], now(), { kind: 'start' }, transition), 0)
+    return storage.commit(record({ definition, approved, source }, [], now(), { kind: 'start' }, transition), 0)
   }
 
   function latest(runId: string, expected: number): { run: WorkflowRun; state: EngineState } | Problem {

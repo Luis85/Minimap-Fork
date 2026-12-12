@@ -7,6 +7,8 @@ import type { Page } from '../ports/page'
 
 /** Nur im Hauptprozess. Die Geheimnisse sind ausschließlich für den freigegebenen Aufruf bestimmt. */
 export interface WorkflowExecution {
+  callChild?: ((input: WorkflowExecution) => Promise<WorkflowOutcome>) | undefined
+  stillAllowed?: (() => Promise<boolean>) | undefined
   environment: AbsolutePath
   cwd?: AbsolutePath | undefined
   run: WorkflowRun

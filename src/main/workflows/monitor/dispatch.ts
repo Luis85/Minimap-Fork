@@ -3,12 +3,13 @@ import type { EngineCommand } from '../../../shared/workflows/engine'
 import type { WorkflowRun, HoldReason } from '../../../shared/workflows/journal'
 import { taskEffect } from '../../../shared/workflows/effects'
 import type { Page } from '../../ports/page'
-import type { PrepareWorkspace, WorkflowExecutor, WorkflowOutcome } from '../executor'
+import type { PrepareWorkspace, WorkflowExecutor, WorkflowOutcome, WorkflowExecution } from '../executor'
 import type { createWorkflowPolicy } from '../policy'
 import type { createWorkflowRuns } from '../runs'
 import type { Change } from '../runs/storage'
 
 interface Delivery {
+  callChild: (input: WorkflowExecution) => Promise<WorkflowOutcome>
   environment: AbsolutePath
   owns?: (page: Page | undefined) => boolean
   prepareWorkspace?: PrepareWorkspace | undefined
@@ -61,6 +62,8 @@ export function createDispatch(parts: Delivery) {
           command,
           environment,
           cwd: prepared?.cwd,
+          callChild: parts.callChild,
+          stillAllowed,
           signal,
           page,
           questionId

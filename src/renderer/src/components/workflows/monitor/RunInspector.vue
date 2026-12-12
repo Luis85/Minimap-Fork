@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import WorkflowDecision from '../decisions/WorkflowDecision.vue'
+import { readDecisionId } from '../../../../../shared/workflows/decision'
+import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import type { MonitoredRun } from '../../../../../shared/contract/workflow-runs'
@@ -6,6 +9,7 @@ import type { WorkflowCheckpoint } from '../../../../../shared/workflows/journal
 import { activity, taskName, consumption, runReport } from '../../../workflows/run-report'
 const props = defineProps<{ item: MonitoredRun; point: WorkflowCheckpoint }>()
 defineEmits<{ focus: [id: string]; select: [sequence: number] }>()
+const store = useWorkflowRunsStore()
 const t = useMessages()
 const l = computed(() => t.value.workflows.monitor)
 const run = computed(() => props.item.run)
@@ -30,6 +34,29 @@ watch(
 </script>
 <template>
   <section class="run-inspector">
+    <template
+      v-if="point.sequence === run.checkpoints.length && !['completed', 'stopped', 'cancelled'].includes(state.status)"
+    >
+      <template v-for="p in state.pending" :key="p.invocationId">
+        <WorkflowDecision
+          v-if="p.status === 'waiting' && p.questionId && readDecisionId(p.questionId)"
+          :run="run"
+          :invocation-id="p.invocationId"
+          :question-id="p.questionId"
+          :busy="store.busy || state.status === 'paused'"
+          @answer="
+            store.change({
+              runId: run.runId,
+              sequence: point.sequence,
+              kind: 'answer',
+              invocationId: p.invocationId,
+              questionId: p.questionId ?? '',
+              answer: $event.answer
+            })
+          "
+        />
+      </template>
+    </template>
     <strong>{{ l.open }}</strong>
     <span v-if="!state.pending.length" class="hint">{{ l.none }}</span>
     <button

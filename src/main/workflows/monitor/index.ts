@@ -1,10 +1,9 @@
-import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { RunControl, RunStart, RunReason, MonitoredRun } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
-import type { EngineValues, EngineEvent } from '../../../shared/workflows/engine'
-import type { WorkflowDefinition } from '../../../shared/workflows/model'
-import { definitionSettingsSchema, valueTypes } from '../../../shared/workflows/settings'
+import { inputs } from './inputs'
+import { createChildCalls } from './children'
+import type { EngineEvent } from '../../../shared/workflows/engine'
 import type { Page } from '../../ports/page'
 import type { AppData } from '../../ports/app-data'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
@@ -28,28 +27,6 @@ interface Parts {
 }
 type Problem = { reason: RunReason }
 type Changed = { runId: string } | Problem
-
-function inputs(definition: WorkflowDefinition, values: EngineValues) {
-  const config = v.safeParse(definitionSettingsSchema, definition.settings ?? {})
-  if (!config.success) return undefined
-  const { startFields, variables } = config.output
-  const result: EngineValues = {}
-  for (const [prefix, fields] of [
-    ['start', startFields],
-    ['vars', variables]
-  ] as const) {
-    for (const field of fields) {
-      const key = prefix + '.' + field.name
-      const entry = prefix === 'start' ? (values[key] ?? field.default) : field.default
-      if (entry === undefined && !field.required) continue
-      if (field['secret'] || field['sensitive'] || field['secretRef'] || !v.is(valueTypes[field.type], entry))
-        return undefined
-      if (typeof entry !== 'string' && typeof entry !== 'boolean' && typeof entry !== 'number') return undefined
-      result[key] = entry
-    }
-  }
-  return Object.keys(values).every((key) => key.startsWith('start.') && Object.hasOwn(result, key)) ? result : undefined
-}
 
 function controlEvent(input: RunControl, revision: number): EngineEvent | undefined {
   const address = { runId: input.runId, revision }
@@ -81,7 +58,23 @@ export function createRunMonitor(parts: Parts) {
   const { data, environment, library, executors } = parts
   const runs = createWorkflowRuns(data, environment)
   const policy = createWorkflowPolicy({ ...parts, runs })
-  const delivery = createDispatch({ ...parts, runs, policy })
+  const children = createChildCalls({
+    library,
+    policy,
+    runs,
+    fields: inputs,
+    accept: (result, page) => delivery.accept(result, page)
+  })
+  const delivery: ReturnType<typeof createDispatch> = createDispatch({
+    ...parts,
+    runs,
+    policy,
+    callChild: children.invoke,
+    changed: (id) => {
+      children.observe(id)
+      parts.changed(id)
+    }
+  })
   const existing = runs.list()
   if ('runs' in existing) for (const run of existing.runs) runs.recover(run.runId, run.checkpoints.length)
 
