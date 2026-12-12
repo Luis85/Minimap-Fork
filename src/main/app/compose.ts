@@ -378,6 +378,7 @@ function build(
         registry,
         scopes,
         explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
+        images,
         previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
         canvases: createCanvasWatch({ files, images, scopeOf, log }),
         searches: createFileSearch(),

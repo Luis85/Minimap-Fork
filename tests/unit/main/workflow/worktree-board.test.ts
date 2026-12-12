@@ -1,10 +1,17 @@
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createWorkflowReader } from '@src/main/workflow/read'
-import { readTicketImage } from '@src/main/workflow/images'
+import { workflow } from '@src/shared/contract/workflow'
+import { MAX_TICKET_IMAGE_BYTES } from '@src/shared/workflow/model'
+import { createImageResources } from '@src/main/page/image-resources'
+import { createWindowScopes } from '@src/main/page/window-scope'
+import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
+import type { Page } from '@src/main/ports/page'
+import { routeHarness } from '@tests/support/route-harness'
+import { createFakeWebContents } from '@tests/unit/fake-window'
 import { copyOfTicket, readBoard, ticketCopy } from '@src/main/workflow/worktree-board'
 import { createSerially, type BoardState, type BoardWrite } from '@src/main/workflow/board'
 import { createTicket, updateTicket } from '@src/main/workflow/write-ticket'
@@ -344,12 +351,47 @@ describe('Bilder und „Datei öffnen“ meinen die geltende Fassung (worktree-m
     }
   })
 
-  /** Das Bild aus dem Text des Tickets, aufgelöst gegen den Ordner der geltenden Fassung. */
-  async function imageOf(state: BoardState, ticket: string) {
-    const base = (await copyOfTicket(state, environmentFiles, environment, ticket)) ?? environment
-    const file = await readTicketImage(environmentFiles, base, ticket, 'assets/12-karte-1.png')
-    return file.kind === 'image' ? file.data.at(-1) : file.kind
+  function details(state: BoardState) {
+    const page = createFakeWebContents()
+    const registry = { environmentOf: () => ({ path: environment, name: 'Projekt' }) }
+    const { scopeOf } = createWindowScopes(log.error)
+    const images = createImageResources({ files: environmentFiles, scopeOf, registry, rootsOf: () => [worktree.path] })
+    const parts = { files: environmentFiles, board: { state }, registry, images, scopeOf } as unknown as WorkflowParts
+    const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+    const load = async (ticket: string) => {
+      const file = await route.call(workflow.ticketImage, { ticket, src: 'assets/12-karte-1.png' }, page)
+      expect(file).toEqual({ kind: 'image', url: expect.stringMatching(/^minimap-image:/) })
+      return file.kind === 'image' ? file.url : ''
+    }
+    const release = (url: string) => route.send(workflow.releaseTicketImage, url, page)
+    return { load, release, respond: images.respond }
   }
+
+  async function imageOf(state: BoardState, ticket: string) {
+    const { load, respond } = details(state)
+    return (await respond(await load(ticket))).body?.at(-1)
+  }
+
+  it('gibt mit der alten Adresse kein Bild einer anderen Fassung heraus, auch bei weiter aktivem Worktree', async () => {
+    const active: BoardWorktree[] = [worktree]
+    const { load, release, respond } = details(boardOf(active))
+    const url = await load(KARTE)
+    active.pop()
+    expect(await respond(url)).toEqual({ status: 404 })
+    const main = await load(KARTE)
+    expect((await respond(main)).body?.at(-1)).toBe(1)
+    release(main)
+    expect(await respond(main)).toEqual({ status: 404 })
+  })
+
+  it('prüft auch beim Laden des Ticketbildes die kleinere Grenze und den erlaubten Inhalt', async () => {
+    const { load, respond } = details(boardOf([]))
+    const url = await load(KARTE)
+    await truncate(join(environment, IMAGE), MAX_TICKET_IMAGE_BYTES + 1)
+    expect(await respond(url)).toEqual({ status: 404 })
+    await writeFile(join(environment, IMAGE), '<svg/>')
+    expect(await respond(url)).toEqual({ status: 404 })
+  })
 
   it('gilt die Fassung im Worktree, kommt das Bild aus ihrem Ordner', async () => {
     expect(await copyOfTicket(boardOf([worktree]), environmentFiles, environment, KARTE)).toBe(worktree.path)

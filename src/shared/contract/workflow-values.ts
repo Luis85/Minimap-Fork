@@ -4,7 +4,6 @@
  */
 import * as v from 'valibot'
 import {
-  ticketImageTypes,
   type CreateResult,
   type FeatureEditResult,
   type SunsetResult,
@@ -12,7 +11,7 @@ import {
   type TicketWriteResult
 } from '../workflow/model'
 import { schemaOf } from './define'
-import { bytes, entry, fileProblemFields, sessionId } from './values'
+import { entry, fileProblemFields, sessionId } from './values'
 
 export const columnId = v.pipe(v.string(), v.maxLength(40))
 export const text = (max: number): v.GenericSchema<string> => v.pipe(v.string(), v.maxLength(max))
@@ -78,7 +77,7 @@ export const createResult = schemaOf<CreateResult>()(
 
 export const ticketImageFile = schemaOf<TicketImageFile>()(
   v.union([
-    v.object({ kind: v.literal('image'), mimeType: v.picklist(ticketImageTypes), data: bytes }),
+    v.object({ kind: v.literal('image'), url: v.string() }),
     v.object({ kind: v.picklist(['missing', 'refused', 'tooLarge']) })
   ])
 )

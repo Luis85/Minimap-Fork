@@ -346,8 +346,8 @@ export const ticketImageExtensions: Record<TicketImageType, string> = {
 export const MAX_TICKET_IMAGE_BYTES = 10 * 1024 * 1024
 export const MAX_TICKET_IMAGES = 5
 
-/** Ein Bild aus einem Ticket für die Details: Bytes, oder warum es fehlt. */
+/** Bildadresse in den Ticket-Details oder der Grund, warum das Bild fehlt. */
 export type TicketImageFile =
-  | { kind: 'image'; mimeType: TicketImageType; data: Uint8Array }
+  | { kind: 'image'; url: string }
   /** `missing`: Die Datei gibt es nicht. `refused`: Pfad außerhalb des Ordners oder kein erlaubter Typ. `tooLarge`: über `MAX_TICKET_IMAGE_BYTES`. */
   | { kind: 'missing' | 'refused' | 'tooLarge' }

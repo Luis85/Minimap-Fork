@@ -6,7 +6,8 @@
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { PREVIEW_IMAGE_BYTES, previewClassOf } from '../../shared/explorer'
-import { sniffImageType } from '../../shared/workflow/images'
+import { MAX_TICKET_IMAGE_BYTES } from '../../shared/workflow/model'
+import { imageTypeOfPath, sniffImageType } from '../../shared/workflow/images'
 import type { SchemeResponse } from '../ports/app-shell'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Page } from '../ports/page'
@@ -21,6 +22,8 @@ const missing: SchemeResponse = { status: 404 }
 interface ImageTarget {
   root: AbsolutePath
   entry: EntryPath
+  /** Nur Ticketbilder: Welcher Ordner enthält die jetzt geltende Fassung? */
+  ticketRoot?: () => Promise<AbsolutePath>
 }
 
 interface ImageParts {
@@ -47,10 +50,10 @@ function isSvg(bytes: Uint8Array): boolean {
   }
 }
 
-async function readImage(files: EnvironmentFiles, { root, entry }: ImageTarget): Promise<SchemeResponse> {
+async function readImage(files: EnvironmentFiles, { root, entry, ticketRoot }: ImageTarget): Promise<SchemeResponse> {
   const type = previewClassOf(entry)
-  if (type.kind !== 'image') return missing
-  const read = await files.readBytes(root, entry, PREVIEW_IMAGE_BYTES)
+  if (type.kind !== 'image' || (ticketRoot && !imageTypeOfPath(entry))) return missing
+  const read = await files.readBytes(root, entry, ticketRoot ? MAX_TICKET_IMAGE_BYTES : PREVIEW_IMAGE_BYTES)
   if ('reason' in read) return missing
   const mimeType = type.mimeType === 'image/svg+xml' && isSvg(read.data) ? type.mimeType : sniffImageType(read.data)
   if (!mimeType) return missing
@@ -95,9 +98,14 @@ export function createImageResources({ files, registry, scopeOf, rootsOf }: Imag
         const url = imageUrl()
         urls.add(url)
         readers.set(url, async () => {
-          if (!current()) return missing
+          const allowed = async () => {
+            if (!current()) return false
+            if (target.ticketRoot && (await target.ticketRoot()) !== target.root) return false
+            return urls.has(url) && current()
+          }
+          if (!(await allowed())) return missing
           const response = await readImage(files, target)
-          return urls.has(url) && current() ? response : missing
+          return (await allowed()) ? response : missing
         })
         return url
       }

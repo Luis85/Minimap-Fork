@@ -50,12 +50,14 @@ import { forgetLink, pendingLinks, rememberLink } from '../../../shared/workflow
 import { builtinTemplates } from '../../../shared/workflow/builtin-templates'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
+import type { ImageResources } from '../../page/image-resources'
 import type { ScopeOf } from '../../page/window-scope'
 import { environmentPathIn } from './window'
 
 /** Was die Routen des Boards brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface WorkflowParts {
   files: EnvironmentFiles
+  images: ImageResources
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (technik/170). */
   board: Board
   appData: AppData
@@ -198,9 +200,16 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     // Gilt die Fassung aus einem Worktree, liegen ihre Bilder dort (worktree-management/12).
     ticketImage: async ({ ticket, src }, sender) => {
       const environmentPath = environmentPathOf(sender)
-      const copy = await copyOfTicket(parts.board.state, files, environmentPath, ticket)
-      return readTicketImage(files, copy ?? environmentPath, ticket, src)
+      const owner = parts.images.forPage(sender)
+      const ticketRoot = async () =>
+        (await copyOfTicket(parts.board.state, files, environmentPath, ticket)) ?? environmentPath
+      const root = await ticketRoot()
+      const image = await readTicketImage(files, root, ticket, src)
+      if (image.kind !== 'image') return image
+      const url = owner.issue({ root, entry: image.entry, ticketRoot })
+      return url ? { kind: 'image' as const, url } : { kind: 'refused' as const }
     },
+    releaseTicketImage: (url, sender) => parts.images.forPage(sender).revoke(url),
     // Nur die Datei der geltenden Fassung, aus dem Ordner, den der Hauptprozess bestimmt.
     openTicketFile: async ({ path }, sender) => {
       const copy = await copyOfTicket(parts.board.state, files, environmentPathOf(sender), path)
