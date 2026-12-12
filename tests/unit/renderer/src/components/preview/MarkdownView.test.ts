@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import MarkdownView from '@src/renderer/src/components/preview/MarkdownView.vue'
 
@@ -40,4 +40,24 @@ describe('MarkdownView', () => {
     expect(event.defaultPrevented).toBe(false)
     expect(api.app.openExternal).not.toHaveBeenCalled()
   })
+})
+it('prüft einen lokalen Pfad und zeigt bei Ablehnung eine Erklärung', async () => {
+  const { wrapper, api } = mountWithApp(MarkdownView, {
+    props: { context: { profile: 'file', path: 'docs/Plan.md' }, html: '<a title="../A%20B.md#L42-L60">A</a>' }
+  })
+  api.explorer.linkTarget.mockResolvedValue(null)
+  await wrapper.get('a').trigger('click')
+  await vi.waitFor(() => expect(wrapper.get('[role=alert]').text()).toContain('Umgebung'))
+  expect(api.explorer.linkTarget).toHaveBeenCalledWith('A B.md')
+  expect(api.app.openExternal).not.toHaveBeenCalled()
+})
+
+it('bietet am lokalen Link das Kontextmenü ohne Öffnen an', async () => {
+  const { wrapper, api } = mountWithApp(MarkdownView, {
+    props: { context: { profile: 'file', path: 'docs/Plan.md' }, html: '<a title="A.md">A</a>' }
+  })
+  await wrapper.get('a').trigger('contextmenu')
+  expect(wrapper.findAll('[role=menuitem]')).toHaveLength(3)
+  expect(api.explorer.linkTarget).not.toHaveBeenCalled()
+  wrapper.unmount()
 })

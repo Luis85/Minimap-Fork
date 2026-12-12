@@ -286,6 +286,9 @@ type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
  * eine Taste des Fensters für sich nehmen (Strg+F in der Feature-Übersicht).
  */
 export const uiCommands = {
+  'link-open': { title: (m) => m.files.markdown.openHere },
+  'link-beside': { title: (m) => m.files.markdown.openBeside },
+  'link-background': { title: (m) => m.files.markdown.openBackground },
   'workspace-switcher': { title: (m) => m.workspace.switch, keys: 'Mod+Shift+L', scope: 'window' },
   'folder-recent': { title: (m) => m.environment.titleBar.folder.recent },
   'board-new-ticket': { title: (m) => m.workflow.board.newTicket, keys: 'N', scope: 'board' },

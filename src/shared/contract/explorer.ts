@@ -47,6 +47,11 @@ const deleteOutcomes = schemaOf<DeleteOutcome[]>()(
 )
 
 export const explorer = {
+  linkTarget: request('explorer.link-target', {
+    in: entry,
+    reads: true,
+    out: v.nullable(v.object({ path: v.string(), kind: v.picklist(['folder', 'file']) }))
+  }),
   /**
    * Die Ordner, die der Explorer gerade zeigt, relativ zur Umgebung. Für jeden
    * neuen kommt sein Inhalt über `listing`, danach bei jeder Änderung. Dort
