@@ -49,6 +49,8 @@ import DocumentConflict from './DocumentConflict.vue'
 import DraftNotice from './DraftNotice.vue'
 import FilePreviewNotices from './FilePreviewNotices.vue'
 import FilePreviewBar from './FilePreviewBar.vue'
+import { toLf } from '../../../../shared/text-shape'
+import type { ComparisonBase } from '../../composables/use-comparison-base'
 import DocumentActions from './DocumentActions.vue'
 import DocumentLayout from './DocumentLayout.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
@@ -96,6 +98,7 @@ const isCanvas = name.toLowerCase().endsWith('.canvas')
 const isHtml = isHtmlFile(name)
 
 const preview = shallowRef<FilePreview>()
+const firstVersion = shallowRef<ComparisonBase>()
 /** Bei Markdown und HTML: der Quelltext statt der Darstellung. */
 const showSource = ref(false)
 /** Das Öffnen im Standardprogramm: läuft es noch, und warum es nicht ging. */
@@ -165,6 +168,8 @@ watch(
 
 /** Der Hauptprozess meldet jeden neuen Stand der Datei. */
 function received(update: FilePreview): void {
+  if (isMarkdown && !firstVersion.value && update.kind === 'text' && !update.truncated && !update.markdownMode)
+    firstVersion.value = { path: props.path, revision: update.hash, text: toLf(update.text) }
   const field = content.value?.area
   const caret =
     field && document.activeElement === field ? { start: field.selectionStart, end: field.selectionEnd } : undefined
@@ -353,6 +358,7 @@ onBeforeUnmount(() => {
     >
       <template #document-actions>
         <DocumentActions
+          :opening="firstVersion"
           :as-markdown="asMarkdown"
           :mode-switch="modeSwitch"
           :deferred="paged === 'deferred'"

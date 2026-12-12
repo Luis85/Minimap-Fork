@@ -1,0 +1,33 @@
+# Vergleichsstände für Markdown
+
+Über die Uhr in der Dokumentleiste und „Dokument vergleichen“ wählt man die Vergleichsbasis. Der aktuelle Text rechts ist der Entwurf, einschließlich ungespeicherter Änderungen. Die Quelle zeigt je Seite 60 nummerierte Zeilen. Die Kennung unter dem Dateinamen gehört zur ausgewählten Fassung.
+
+| Auswahl | Herkunft und Gültigkeit |
+| --- | --- |
+| Beim Öffnen | Erster vollständiger, bearbeitbarer Dateistand dieser Ansicht mit dem Hash aus der Dateivorschau. Er bleibt beim Nachladen erhalten. |
+| Letzte Prüfung | Zuletzt ausdrücklich bestätigter Prüfstand dieser Datei in dieser Umgebung. |
+| Letzte Übergabe | Stand, der zur zuletzt bestätigten Übergabe gehört. |
+| Git HEAD | Inhalt aus der zugehörigen Arbeitskopie mit der Kennung des Git-Blobs. Nur bei Auswahl gelesen, ohne Netz oder Checkout. Siehe [ADR 0020](adr/0020-markdown-gegen-head-vergleichen.md). |
+| Benannter Stand | Auswahl anhand von Name, Zeitpunkt und Kennung aus der [lokalen Historie](markdown-historie.md). |
+
+Fehlt die gewählte Fassung, erklärt der Dialog den Grund. Bei einem schnellen Wechsel darf eine verspätete Antwort die neue Auswahl nicht überdecken. Ein Git-Fehler, eine neu angelegte Datei oder eine inzwischen gelöschte Version lassen den Editor unverändert.
+
+## Prüfstände und Übergaben erzeugen
+
+Die aufrufende Ansicht hält vor dem Start das Paar aus relativem Pfad und tatsächlich geprüftem oder übergebenem Text fest. Erst nach bestätigter Aktion ruft sie die Historie des Editors auf.
+
+```ts
+const result = await useEditingStore().history({
+  action: 'checkpoint',
+  path,
+  kind: 'review',
+  text
+})
+```
+
+- Für [dateien/80](../.scratch/dateien/issues/80-markdown-ruecknahme.md) gilt `kind: 'review'`. Bei einer Einzelprüfung dürfen ungeprüfte Änderungen nicht in den als geprüft markierten Stand gelangen.
+- Für [dateien/87](../.scratch/dateien/issues/87-markdown-uebergabe.md) gilt `kind: 'handoff'`. Abbruch, reine Prompt-Kopie oder blockierte Session erzeugen keinen Stand.
+- `'reason' in result` bedeutet Fehlschlag. Bei Erfolg liefert `result.entries` die Stände der Datei. Das Feld `id` ist die unveränderliche Versionskennung. `{ action: 'open', path, id }` liest den Text unter Prüfung der Zuordnung zur Datei und Umgebung.
+- Der Hauptprozess ersetzt nur den bisherigen Stand desselben Typs und Pfads in der Umgebung des Absenderfensters. Benannte Stände, Entwürfe und die jeweils andere Basis bleiben erhalten. Die Prüfstände zählen nicht zum Kontingent der automatischen Historie.
+
+Die Auswahl eines Vergleichsstands allein schreibt weder in das Projekt noch einen neuen Prüfstand.

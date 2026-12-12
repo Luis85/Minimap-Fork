@@ -9,7 +9,7 @@ import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ path: string; text: string }>()
-const emit = defineEmits<{ restore: [text: string]; close: [] }>()
+const emit = defineEmits<{ restore: [text: string]; close: []; compare: [] }>()
 const t = useMessages()
 const labels = computed(() => t.value.files.history)
 const editing = useEditingStore()
@@ -62,6 +62,9 @@ function configure() {
   <ModalDialog class="modal-dialog version-dialog" :aria-label="labels.title" return-focus @close="emit('close')">
     <header>
       <h2>{{ labels.title }}</h2>
+      <button type="button" class="button compare-document" @click="emit('compare')">
+        {{ t.files.comparison.title }}
+      </button>
       <button
         class="button quiet square"
         type="button"

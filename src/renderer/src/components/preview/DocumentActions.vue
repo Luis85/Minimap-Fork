@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import type { ComparisonBase } from '../../composables/use-comparison-base'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import ReaderButton from './ReaderButton.vue'
 import HistoryButton from './HistoryButton.vue'
 defineProps<{
+  opening: ComparisonBase | undefined
   asMarkdown: boolean
   modeSwitch: boolean
   deferred: boolean
@@ -17,7 +19,13 @@ const t = useMessages()
 </script>
 <template>
   <ReaderButton v-if="asMarkdown && (modeSwitch || deferred)" />
-  <HistoryButton v-if="editable && text !== undefined" :text="text" :path="path" @restore="emit('restore', $event)" />
+  <HistoryButton
+    :opening="opening"
+    v-if="editable && text !== undefined"
+    :text="text"
+    :path="path"
+    @restore="emit('restore', $event)"
+  />
   <button
     v-if="navigation?.available"
     type="button"
