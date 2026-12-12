@@ -54,7 +54,7 @@ function apply(index: Index, entry: Entry): boolean {
   return true
 }
 
-export function restorePublications(journal: InboxJournal): Index | JournalRefusal {
+export function restorePublications(journal: Pick<InboxJournal, 'lines'>): Index | JournalRefusal {
   const index: Index = { records: new Map(), terminals: new Set() }
   for (const line of journal.lines) {
     const parsed = v.safeParse(entrySchema, parsedJson(line))

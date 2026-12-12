@@ -143,3 +143,41 @@
   font-size: var(--text-s);
   font-weight: 600;
 }
+
+.inbox-action-menu {
+  position: fixed;
+  inset: auto;
+  position-try-fallbacks: flip-block;
+  position-try-order: most-height;
+  max-height: calc(100% - 10px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 4px 0 4px auto;
+  padding: 4px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-m);
+}
+.inbox-action-menu:popover-open {
+  display: grid;
+}
+.inbox-action-menu button {
+  justify-content: flex-start;
+}
+
+.inbox-select {
+  max-width: 100%;
+  padding: 8px;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-m);
+  font: inherit;
+}
+
+.inbox-settings-heading {
+  margin: 24px 0 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-base);
+}

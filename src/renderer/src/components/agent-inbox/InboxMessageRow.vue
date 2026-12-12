@@ -151,7 +151,7 @@ function time(timestamp: string): string {
       <div
         :id="id"
         ref="panel"
-        class="actions"
+        class="actions inbox-action-menu"
         :style="`position-anchor: ${anchor}`"
         popover="auto"
         @toggle="opened"
@@ -278,25 +278,7 @@ pre {
   user-select: text;
 }
 .actions {
-  position: fixed;
-  inset: auto;
   position-area: bottom span-left;
-  position-try-fallbacks: flip-block;
-  position-try-order: most-height;
-  max-height: calc(100% - 10px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  margin: 4px 0 4px auto;
-  padding: 4px;
-  background: var(--surface);
-  color: var(--text);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
-}
-.actions:popover-open {
-  display: grid;
-}
-.actions button {
-  justify-content: flex-start;
 }
 </style>

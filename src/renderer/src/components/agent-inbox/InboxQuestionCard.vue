@@ -155,7 +155,7 @@ async function act(action: QuestionAction['action'], next = false): Promise<void
           ref="panel"
           :id="id"
           popover="auto"
-          class="question-menu"
+          class="question-menu inbox-action-menu"
           :style="`position-anchor: ${anchor}`"
           @toggle="opened"
           @keydown.up="move"
@@ -242,26 +242,8 @@ p {
   margin-left: auto;
 }
 .question-menu {
-  position: fixed;
-  inset: auto;
   position-area: top span-left;
-  position-try-fallbacks: flip-block;
-  position-try-order: most-height;
-  max-height: calc(100% - 10px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  margin: 4px 0 4px auto;
-  padding: 4px;
-  background: var(--surface);
-  color: var(--text);
   border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
-.question-menu:popover-open {
-  display: grid;
-}
-.question-menu button {
-  justify-content: flex-start;
 }
 .options label:has(:checked) {
   background: var(--selected);

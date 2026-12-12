@@ -22,7 +22,7 @@ async function run(action: 'preview' | 'abort' | 'confirm') {
 }
 </script>
 <template>
-  <button class="button" :disabled="busy" @click="run('preview')">{{ words.migrate }}</button>
+  <button class="button" data-preview-migration :disabled="busy" @click="run('preview')">{{ words.migrate }}</button>
   <p v-if="result && 'reason' in result" role="alert">{{ words.errors[result.reason] }}</p>
   <p v-else-if="result?.state === 'migrated'" role="status">{{ words.migrated }}</p>
   <ModalDialog

@@ -133,8 +133,11 @@ function profileAddress(command: InboxProfileWrite) {
 export async function previewInboxProfile(
   files: InboxProfileFiles,
   root: AbsolutePath,
-  command: InboxProfileWrite
+  input: unknown
 ): Promise<InboxProfilePreview> {
+  const parsed = v.safeParse(profileWriteSchema, input)
+  if (!parsed.success) return { reason: 'invalid-fields' }
+  const command = parsed.output
   const id = profileAddress(command)
   const entry = inboxProfileFile(id)
   if (!entry || command.fields.allowedTargets.includes('agent:' + id)) return { reason: 'invalid-fields' }
@@ -148,7 +151,7 @@ export async function previewInboxProfile(
     old = read.text
   }
   const next = revisedProfile(command, root, id, old)
-  if ('reason' in next) return next
+  if (next.reason) return { reason: next.reason }
   return { ok: true, id, markdown: next.content, approval: next.approval }
 }
 
