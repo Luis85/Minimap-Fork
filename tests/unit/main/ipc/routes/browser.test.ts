@@ -35,7 +35,12 @@ function memoryAppData(): AppData {
 function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const host = fakeBrowserHost(options)
   const scopes = createWindowScopes(vi.fn())
-  const studio = createBrowserStudio({ host, appData: memoryAppData(), scopeOf: scopes.scopeOf, logError: vi.fn() })
+  const studio = createBrowserStudio({
+    host,
+    appData: memoryAppData(),
+    scopeOf: scopes.scopeOf,
+    log: { error: vi.fn() }
+  })
   const route = routeHarness<Page>((router) =>
     routeBrowser(router, studio, { environmentOf: (page) => (page.id === 1 ? ({ path: root } as never) : null) })
   )

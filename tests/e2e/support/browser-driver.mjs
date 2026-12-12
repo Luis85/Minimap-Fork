@@ -1,0 +1,160 @@
+// Teil des Treibers (`driver.mjs`) für die Gäste des Studios (design-studio/10).
+/**
+ * Die Gäste des Studios (design-studio/10): Der E2E-Einstieg legt den Browser-Host
+ * unter `globalThis.__minimapBrowserHost` ab (`tests/e2e/build/main-real.ts`). Ein
+ * Gast wird über den Anfang seiner Adresse gefunden.
+ *
+ * @param {(fn: (electron: typeof import('electron'), arg: any) => unknown, arg?: unknown) => Promise<any>} main
+ *   führt `fn` im Hauptprozess aus (`driver.mjs`)
+ * @param {(page: import('@playwright/test').Page) => Promise<number>} windowIdOf
+ * @returns {import('./host.d.ts').Host['browser']}
+ */
+export function browserDriver(main, windowIdOf) {
+  return {
+    /** Die WebContents der Gäste: ID, Adresse, ob der Debugger hängt und ob sie den Fokus haben. */
+    guests: () =>
+      main((electron) => {
+        const browserHost = globalThis.__minimapBrowserHost
+        return electron.webContents
+          .getAllWebContents()
+          .filter((contents) => !contents.isDestroyed() && browserHost.isGuest(contents))
+          .map((contents) => ({
+            id: contents.id,
+            url: contents.getURL(),
+            attached: contents.debugger.isAttached(),
+            focused: contents.isFocused()
+          }))
+      }),
+
+    /** Die IDs aller WebContents und die Zahl der Renderer (`app.getAppMetrics`, Art `Tab`). */
+    census: () =>
+      main((electron) => ({
+        ids: electron.webContents
+          .getAllWebContents()
+          .map((contents) => contents.id)
+          .sort((a, b) => a - b),
+        renderers: electron.app.getAppMetrics().filter((metric) => metric.type === 'Tab').length
+      })),
+
+    /** Führt `script` im Gast aus, dessen Adresse mit `url` beginnt. */
+    run: (url, script) =>
+      main(
+        (electron, [url, script]) => {
+          const browserHost = globalThis.__minimapBrowserHost
+          const contents = electron.webContents
+            .getAllWebContents()
+            .find((found) => !found.isDestroyed() && browserHost.isGuest(found) && found.getURL().startsWith(url))
+          return contents ? contents.executeJavaScript(script, true) : undefined
+        },
+        [url, script]
+      ),
+
+    /**
+     * Am Gast, dessen Adresse mit `url` beginnt: `crash` (`forcefullyCrashRenderer`),
+     * `detach` und `attach` am Debugger (liefert den Fehlertext oder `''`), `escape` und
+     * `click` (bei 10, 10) als Eingabe wie von der Tastatur oder Maus, `bounds` der View.
+     */
+    act: (url, action) =>
+      main(
+        async (electron, [url, action]) => {
+          const browserHost = globalThis.__minimapBrowserHost
+          const contents = electron.webContents
+            .getAllWebContents()
+            .find((found) => !found.isDestroyed() && browserHost.isGuest(found) && found.getURL().startsWith(url))
+          if (!contents) return 'kein Gast'
+          switch (action) {
+            case 'crash':
+              contents.forcefullyCrashRenderer()
+              return ''
+            case 'detach':
+              contents.debugger.detach()
+              return ''
+            case 'attach':
+              try {
+                contents.debugger.attach('1.3')
+                return ''
+              } catch (error) {
+                return String(error instanceof Error ? error.message : error)
+              }
+            case 'escape':
+              contents.focus()
+              contents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' })
+              contents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' })
+              return ''
+            case 'click':
+              contents.focus()
+              contents.sendInputEvent({ type: 'mouseDown', x: 10, y: 10, button: 'left', clickCount: 1 })
+              contents.sendInputEvent({ type: 'mouseUp', x: 10, y: 10, button: 'left', clickCount: 1 })
+              return ''
+            case 'bounds': {
+              const view = electron.BaseWindow.getAllWindows()
+                .flatMap((window) => window.contentView.children)
+                .find((child) => child instanceof electron.WebContentsView && child.webContents.id === contents.id)
+              return view ? JSON.stringify(view.getBounds()) : ''
+            }
+          }
+          return 'unbekannt'
+        },
+        [url, action]
+      ),
+
+    /** `hitTest` und `describe` des Browser-Hosts (Port `BrowserHost`). */
+    hitTest: (document, point) =>
+      main(
+        (_electron, [document, point]) => globalThis.__minimapBrowserHost.hitTest(document, point),
+        [document, point]
+      ),
+    describe: (node) => main((_electron, node) => globalThis.__minimapBrowserHost.describe(node), node),
+
+    /** Setzt den Zoom der Seite `page` (wie Strg + Plus). */
+    zoom: async (page, factor) => {
+      const id = await windowIdOf(page)
+      await main(
+        (electron, [id, factor]) => electron.BrowserWindow.fromId(id)?.webContents.setZoomFactor(factor),
+        [id, factor]
+      )
+    },
+
+    /** Ob die Seite `page` den Fokus hat. */
+    appFocused: async (page) => {
+      const id = await windowIdOf(page)
+      return main((electron, id) => electron.BrowserWindow.fromId(id)?.webContents.isFocused() ?? false, id)
+    },
+
+    /**
+     * Zählt im Bild des Fensters `page`, wie das System es zusammensetzt (`desktopCapturer`,
+     * mit den Views), die magentafarbenen Pixel: die unbedeckte Gastfläche (Spike 03).
+     */
+    magentaPixels: async (page) => {
+      const id = await windowIdOf(page)
+      return main(async (electron, id) => {
+        const window = electron.BrowserWindow.fromId(id)
+        if (!window) return -1
+        const scale = electron.screen.getDisplayMatching(window.getBounds()).scaleFactor
+        const [width = 0, height = 0] = window.getSize()
+        const sources = await electron.desktopCapturer.getSources({
+          types: ['window'],
+          thumbnailSize: { width: Math.round(width * scale), height: Math.round(height * scale) }
+        })
+        const source = sources.find((found) => found.id === window.getMediaSourceId())
+        if (!source || source.thumbnail.isEmpty()) return -1
+        const bitmap = source.thumbnail.toBitmap()
+        let count = 0
+        // BGRA
+        for (let index = 0; index + 3 < bitmap.length; index += 4)
+          if ((bitmap[index + 2] ?? 0) > 200 && (bitmap[index + 1] ?? 255) < 60 && (bitmap[index] ?? 0) > 200)
+            count += 1
+        return count
+      }, id)
+    },
+
+    /** Die Skalierung des Bildschirms, auf dem `page` liegt. */
+    scaleFactor: async (page) => {
+      const id = await windowIdOf(page)
+      return main((electron, id) => {
+        const window = electron.BrowserWindow.fromId(id)
+        return window ? electron.screen.getDisplayMatching(window.getBounds()).scaleFactor : 0
+      }, id)
+    }
+  }
+}

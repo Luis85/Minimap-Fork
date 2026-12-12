@@ -201,8 +201,7 @@ function build(
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (technik/177).
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
-  const browserHost = parts.browserHost(log)
-  const browserStudio = own(createBrowserStudio({ host: browserHost, appData, scopeOf, logError: log.error }))
+  const browserStudio = own(createBrowserStudio({ host: parts.browserHost(log), appData, scopeOf, log }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     attachSession: attach,
@@ -419,9 +418,9 @@ function build(
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (technik/182).
   // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
-  own(guardEveryPage(shell, browserHost.isGuest))
+  own(guardEveryPage(shell, browserStudio.isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
-  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browserHost.isGuest }))
+  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browserStudio.isGuest }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
   const drain = terminalDrain({

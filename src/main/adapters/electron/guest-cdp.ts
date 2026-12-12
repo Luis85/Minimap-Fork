@@ -16,7 +16,7 @@ export const isRefused = (value: unknown): value is Refused<BrowserReason> =>
   typeof value === 'object' && value !== null && 'reason' in value
 
 /** Laufende Aufrufe an einen Gast, die ein Absturz oder das Schließen beendet. */
-export interface CdpGate {
+interface CdpGate {
   /** `start` mit Zeitgrenze; scheitert er, ist das `failed`, läuft er zu lange, `timeout`. */
   run<T extends object>(start: () => Promise<T>, limitMs: number): Promise<T | Refused<BrowserReason>>
   /** Beendet jeden laufenden Aufruf sofort mit `reason`. */
@@ -60,7 +60,7 @@ export interface AxNode {
 }
 
 /** Was `describe` von CDP sammelt. */
-export interface ElementAnswers {
+interface ElementAnswers {
   backendNodeId: number
   /** `DOM.describeNode`: Name und Attribute als Liste aus Name und Wert. */
   node: { localName?: string; attributes?: string[] }

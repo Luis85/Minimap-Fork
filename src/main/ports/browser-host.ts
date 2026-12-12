@@ -29,7 +29,7 @@ export interface CssPoint {
   x: number
   y: number
 }
-export interface Size {
+interface Size {
   width: number
   height: number
 }
@@ -61,9 +61,7 @@ export interface CaptureBytes {
 
 export type Geometry = { generation: number; rect: CssRect } | { generation: number; shown: false }
 
-export type BrowserNavigation =
-  | { kind: 'load'; address: GuestAddress }
-  | { kind: 'back' | 'forward' | 'reload' | 'stop' }
+type BrowserNavigation = { kind: 'load'; address: GuestAddress } | { kind: 'back' | 'forward' | 'reload' | 'stop' }
 
 export interface BrowserHost {
   open(

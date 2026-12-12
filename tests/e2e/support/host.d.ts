@@ -155,6 +155,29 @@ export interface Host {
   /** Beendet die App wie Cmd+Q. */
   quit(): Promise<void>
 
+  /** Die Gäste des Studios (design-studio/10); ein Gast wird über den Anfang seiner Adresse gefunden. */
+  browser: {
+    guests(): Promise<{ id: number; url: string; attached: boolean; focused: boolean }[]>
+    /** Die IDs aller WebContents und die Zahl der Renderer. */
+    census(): Promise<{ ids: number[]; renderers: number }>
+    /** Führt `script` im Gast aus; `undefined` ohne Gast. */
+    run(url: string, script: string): Promise<unknown>
+    /** Eine Handlung am Gast; liefert einen Fehlertext, `''` oder bei `bounds` das Rechteck als JSON. */
+    act(url: string, action: 'crash' | 'detach' | 'attach' | 'escape' | 'click' | 'bounds'): Promise<string>
+    /** Eine `NodeRef` oder `{ reason }`. */
+    hitTest(
+      document: { tabId: string; documentEpoch: number },
+      point: { x: number; y: number }
+    ): Promise<{ reason?: string; [key: string]: unknown }>
+    /** Die Fakten des Elements oder `{ reason }`. */
+    describe(node: object): Promise<{ reason?: string; [key: string]: unknown }>
+    zoom(page: Page, factor: number): Promise<void>
+    appFocused(page: Page): Promise<boolean>
+    /** Magentafarbene Pixel im zusammengesetzten Bild des Fensters; `-1` ohne Bild. */
+    magentaPixels(page: Page): Promise<number>
+    scaleFactor(page: Page): Promise<number>
+  }
+
   /** Hilfsprozesse der App. */
   process: {
     /** Beendet den Hilfsprozess mit diesem Namen; liefert, ob es ihn gab. */

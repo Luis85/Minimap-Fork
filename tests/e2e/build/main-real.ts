@@ -9,4 +9,16 @@ import { hostParts, hostShell } from '../../../src/main/app/host-parts'
 import { replaceableSystemHost } from '../../fakes/system-host'
 
 const parts = hostParts()
-compose({ ...parts, logged: (log) => ({ ...parts.logged(log), ...replaceableSystemHost(log) }) }, hostShell)
+compose(
+  {
+    ...parts,
+    // Für den Treiber (`host.browser`, design-studio/10): der echte Browser-Host, abgelegt.
+    browserHost: (log) => {
+      const browserHost = parts.browserHost(log)
+      ;(globalThis as { __minimapBrowserHost?: unknown }).__minimapBrowserHost = browserHost
+      return browserHost
+    },
+    logged: (log) => ({ ...parts.logged(log), ...replaceableSystemHost(log) })
+  },
+  hostShell
+)

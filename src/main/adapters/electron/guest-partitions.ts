@@ -5,7 +5,7 @@
  * darum wiederverwendet statt je Öffnen neu. Ohne Electron: Das Leeren kommt als
  * Funktion herein.
  */
-export interface GuestPartitions {
+interface GuestPartitions {
   /** Ein Tab nutzt die Partition. */
   acquire(partition: string): void
   /** Wartet, bis ein laufendes Leeren fertig ist; erst dann lädt ein neuer Gast. */
