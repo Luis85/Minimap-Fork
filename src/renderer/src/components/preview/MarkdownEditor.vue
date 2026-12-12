@@ -1,0 +1,139 @@
+<script setup lang="ts">
+/** Der Editor kennt nur den Entwurf. Speichern und Konflikte bleiben bei FilePreview. */
+import { onMounted, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { Compartment, EditorState, Transaction } from '@codemirror/state'
+import { EditorView, highlightWhitespace } from '@codemirror/view'
+import { openSearchPanel } from '@codemirror/search'
+import { toLf } from '../../../../shared/text-shape'
+import { useMessages } from '../../composables/use-i18n'
+import { markdownExtensions, placeSelection } from '../../preview/markdown-editor'
+import type { LineTarget } from '../../preview/line-target'
+
+const props = defineProps<{ text: string; editable: boolean }>()
+const emit = defineEmits<{ input: [text: string] }>()
+const t = useMessages()
+const host = useTemplateRef<HTMLElement>('host')
+const whitespace = ref(false)
+const spaces = new Compartment()
+const options = new Compartment()
+const preferences = () => [
+  EditorState.readOnly.of(!props.editable),
+  EditorView.editable.of(props.editable),
+  EditorView.contentAttributes.of({
+    'aria-label': t.value.files.editing.textArea,
+    'aria-readonly': String(!props.editable),
+    spellcheck: 'false'
+  }),
+  EditorState.phrases.of(t.value.files.codeMirror.phrases)
+]
+let view: EditorView | undefined
+
+onMounted(() => {
+  view = new EditorView({
+    parent: host.value!,
+    doc: toLf(props.text),
+    extensions: [
+      markdownExtensions(),
+      options.of(preferences()),
+      spaces.of([]),
+      EditorView.updateListener.of((update) => {
+        if (
+          update.docChanged &&
+          props.editable &&
+          !update.transactions.some((tr) => tr.annotation(Transaction.remote))
+        ) {
+          emit('input', update.state.doc.toString())
+        }
+      })
+    ]
+  })
+})
+watch(
+  () => toLf(props.text),
+  (text) => {
+    if (!view || view.state.doc.toString() === text) return
+    const selection = view.state.selection.main
+    const limit = (pos: number) => Math.min(pos, text.length)
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: text },
+      selection: { anchor: limit(selection.anchor), head: limit(selection.head) },
+      annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)]
+    })
+  }
+)
+watch([() => props.editable, t], () => view?.dispatch({ effects: options.reconfigure(preferences()) }))
+watch(whitespace, (on) => view?.dispatch({ effects: spaces.reconfigure(on ? highlightWhitespace() : []) }))
+onBeforeUnmount(() => view?.destroy())
+
+function find(): void {
+  if (view) openSearchPanel(view)
+}
+function place(target: LineTarget): void {
+  if (view) placeSelection(view, target)
+}
+function cursor() {
+  if (!view) return undefined
+  const { anchor, head } = view.state.selection.main
+  return { anchor, head, line: view.state.doc.lineAt(head).number, scrollTop: view.scrollDOM.scrollTop }
+}
+defineExpose({ place, cursor, focus: () => view?.focus() })
+</script>
+<template>
+  <div class="markdown-editor">
+    <div class="source-tools">
+      <button class="button" type="button" @click="find">{{ t.files.codeMirror.search }}</button>
+      <label><input v-model="whitespace" type="checkbox" /> {{ t.files.codeMirror.whitespace }}</label>
+    </div>
+    <div ref="host" class="source-editor"></div>
+  </div>
+</template>
+<style scoped>
+.markdown-editor {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.source-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-s);
+}
+.source-tools label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.source-editor {
+  flex: 1;
+  min-height: 0;
+}
+.source-editor :deep(.cm-editor) {
+  height: 100%;
+  font-size: var(--text-m);
+}
+.source-editor :deep(.cm-scroller) {
+  font-family: var(--mono);
+}
+.source-editor :deep(.cm-gutters),
+.source-editor :deep(.cm-panels) {
+  background: var(--inset);
+  color: inherit;
+  border-color: var(--line);
+}
+.source-editor :deep(.cm-activeLine),
+.source-editor :deep(.cm-activeLineGutter) {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.source-editor :deep(.cm-content) {
+  caret-color: currentColor;
+}
+.source-editor :deep(.cm-editor.cm-focused) {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+</style>

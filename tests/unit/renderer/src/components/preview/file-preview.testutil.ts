@@ -1,3 +1,4 @@
+import { EditorView } from '@codemirror/view'
 /**
  * Gemeinsames für die Tests von `FilePreview.vue`: eine Vorschau als Text
  * und das Öffnen der Ansicht mit ihrer ersten Vorschau. Den Arbeits-Thread
@@ -52,4 +53,16 @@ export async function open(
   await send(preview)
   const area = () => mounted.wrapper.get('textarea').element as HTMLTextAreaElement
   return { ...mounted, send, area }
+}
+
+/** Wartet auf den dynamisch geladenen Markdown-Editor. */
+export async function sourceEditor(wrapper: Awaited<ReturnType<typeof open>>['wrapper']) {
+  return vi.waitFor(
+    () => {
+      const view = EditorView.findFromDOM(wrapper.get('.cm-editor').element as HTMLElement)
+      if (!view) throw new Error('Editor lädt')
+      return view
+    },
+    { timeout: 10000 }
+  )
 }

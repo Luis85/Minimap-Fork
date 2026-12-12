@@ -98,7 +98,7 @@ nordlicht(({ openProject }) => {
       await expect(find('article h1', preview())).toHaveText('Nordlicht', innerText)
       await expect(gutter()).not.toBeAttached()
       await find('button=Quelltext').click()
-      await expect(gutter()).toHaveText('1\n2\n3', innerText)
+      await expect(find('.cm-lineNumbers', preview())).toContainText('3', innerText)
     } finally {
       await Promise.all([plain, code, markdown].map((file) => rm(file, { force: true })))
     }
@@ -115,7 +115,8 @@ nordlicht(({ openProject }) => {
         `<img src="x" onerror="${script}">`,
         '![Bild aus dem Netz](https://example.invalid/pixel.png)',
         '[Netzlink](https://example.invalid/seite)',
-        '[Dateilink](README.md)'
+        '[Dateilink](README.md)',
+        '[Ausweg](../ausserhalb.md)'
       ].join('\n\n')
     )
     await writeFile(
@@ -131,7 +132,13 @@ nordlicht(({ openProject }) => {
       await explorerRow('Fremd.md').click()
       await expect(find('article', preview())).toContainText('<script>', innerText)
       await expect(find('article img', preview())).not.toBeAttached()
+      // Lokale Ziele wechseln das Feld, verlassen aber nie das Fenster (dateien/59).
       await find('a=Dateilink', preview()).click()
+      await expect(find('article h1', preview())).toHaveText('Nordlicht', innerText)
+      expect(await external.calls()).toEqual([])
+      await explorerRow('Fremd.md').click()
+      await find('a=Ausweg', preview()).click()
+      await expect(find('a=Netzlink', preview())).toBeVisible()
       await find('a=Netzlink', preview()).click()
       await waitUntil(async () => (await external.calls()).length > 0, {
         timeoutMsg: 'Der Netzlink ging nicht an den Browser.'
