@@ -130,6 +130,20 @@ async function pruneAndVerify(environmentPath: string, path: string, sources: Cl
   )
 }
 
+/** Ohne .git würde ein Status das übergeordnete Repo lesen. Dann prüfen wir stattdessen, was prune erfasst. */
+async function inspectRetry(
+  environmentPath: string,
+  entry: WorktreeEntry | undefined,
+  others: readonly WorktreeEntry[],
+  sources: CleanUpSources,
+  memory: Pick<WorktreeMemory, 'isOwn'>
+) {
+  const linked = !!entry && (await sources.files.kind(`${entry.path}/.git`)) !== undefined
+  const status = linked ? await removalStatus(entry.path, sources) : undefined
+  const affectsOthers = !!entry && !linked && (await otherPrunable(environmentPath, others, sources, memory))
+  return { linked, status, affectsOthers }
+}
+
 /**
  * Der neue Versuch nach dem Zeitlimit: frisch nachsehen, dann den Schritt aus
  * `retryStep`. Ist der Worktree danach weg, merkt das Gedächtnis ihn als entfernt.
@@ -146,12 +160,11 @@ export async function retryRemoval(
   if (list === NOT_MAIN) return { ok: false, reason: 'unknown' }
   const entry = list.linked.find((linked) => sameFolder(linked.path, path, sources.platform))
   const others = list.linked.filter((linked) => linked !== entry)
-  const linked = !!entry && (await sources.files.kind(`${entry.path}/.git`)) !== undefined
-  const status = linked ? await removalStatus(entry.path, sources) : undefined
+  const { linked, status, affectsOthers } = await inspectRetry(environmentPath, entry, others, sources, memory)
   const step = retryStep({
     listed: !!entry,
     linked,
-    otherPrunable: !!entry && !linked && (await otherPrunable(environmentPath, others, sources, memory)),
+    otherPrunable: affectsOthers,
     deletions: status ? unstagedDeletions(status) : null,
     // Zuletzt nach den Sessions sehen: Schon während des Status kann eine starten.
     held: !!entry && heldAtAll(await guard.holds(entry.path))
