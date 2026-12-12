@@ -18,7 +18,7 @@ import { useViewStore, type ViewChange } from '../stores/view'
 import { useViewHistoryStore } from '../stores/view-history'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorktreesStore } from '../stores/worktrees'
-import { contentsOf, historyView, type View } from '../frame/view-history'
+import { contentsOf, historyView, viewKey, type HistoryEntry, type View } from '../frame/view-history'
 import { useDomEvent } from './use-dom-event'
 import { useKeys, type KeyContext } from './use-keys'
 
@@ -114,8 +114,9 @@ export function useViewHistory(): void {
    * Führt der Schritt aus der Anordnung heraus, bleibt sie behalten wie bei
    * Zurück zum Raster und fragt nichts.
    */
-  async function show(view: View): Promise<boolean> {
+  async function show({ reading, ...view }: HistoryEntry): Promise<boolean> {
     drag.closePicker()
+    if (reading && viewKey(view) === viewKey(shown.view)) return true
     // Beim letzten Schritt gibt der nun deaktivierte Knopf die Tastatur ab.
     const stillWanted = terminals.newFocusIntent(true, (focused) =>
       focused.matches('button.history-back:disabled, button.history-forward:disabled')
@@ -126,6 +127,7 @@ export function useViewHistory(): void {
     const valid = (): boolean =>
       stillWanted() && shown.view === origin && shown.parked === parked && shown.maximized === zoom
     const target = await restored(view)
+    if (reading && !contentsOf(target).some((item) => item.kind === 'file' && item.path === reading.path)) return false
     if (!valid() || (await shownElsewhere(target, valid))) return false
     if (!valid()) return false
     return shown.navigate({ type: 'restore', view: target }, { valid })
