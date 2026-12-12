@@ -153,18 +153,24 @@ describe('Am Gast (S16)', () => {
 
   it('WebRTC nur über den Proxy, keine Pop-ups, Navigation und Redirects nach der Policy', () => {
     const { contents, events } = fakeContents()
-    policy.prepareGuest(contents as never, dev)
+    const blocked = vi.fn()
+    policy.prepareGuest(contents as never, dev, blocked)
     expect(contents.setWebRTCIPHandlingPolicy).toHaveBeenCalledWith('disable_non_proxied_udp')
     const open = contents.setWindowOpenHandler.mock.calls[0]![0] as () => object
     expect(open()).toEqual({ action: 'deny' })
     for (const name of ['will-navigate', 'will-frame-navigate', 'will-redirect']) {
-      const inside = { url: 'http://127.0.0.1:5173/b', preventDefault: vi.fn() }
-      const outside = { url: 'mailto:niemand@example.invalid', preventDefault: vi.fn() }
+      const inside = { url: 'http://127.0.0.1:5173/b', isMainFrame: true, preventDefault: vi.fn() }
+      const outside = { url: 'mailto:niemand@example.invalid', isMainFrame: true, preventDefault: vi.fn() }
+      const subframe = { url: 'https://example.com/', isMainFrame: false, preventDefault: vi.fn() }
       events.emit(name, inside)
       events.emit(name, outside)
+      events.emit(name, subframe)
       expect(inside.preventDefault, name).not.toHaveBeenCalled()
       expect(outside.preventDefault, name).toHaveBeenCalledOnce()
+      expect(subframe.preventDefault, name).toHaveBeenCalledOnce()
     }
+    // Nur der angehaltene Hauptrahmen beendet die laufende Navigation als blocked-origin.
+    expect(blocked).toHaveBeenCalledTimes(3)
   })
 
   it('fängt Dateiauswahl und JS-Dialoge über CDP ab; hört nach erneutem Anhängen nur einmal', async () => {

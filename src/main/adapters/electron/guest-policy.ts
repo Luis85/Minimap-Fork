@@ -40,7 +40,8 @@ export interface GuestPolicy {
    */
   prepareSession(session: Session, address: GuestAddress): Promise<Refused<BrowserReason> | undefined>
   /** Je Gast vor dem ersten Laden, der Debugger hängt schon (S16). */
-  prepareGuest(contents: WebContents, address: GuestAddress): void
+  /** `blocked`: Eine Hauptrahmen-Navigation wurde angehalten (die laufende endet als `blocked-origin`). */
+  prepareGuest(contents: WebContents, address: GuestAddress, blocked: () => void): void
   /** Nach jedem Anhängen des Debuggers, auch nach dem Lösen und Neuladen: CDP-Abfangregeln; das Laden wartet darauf. */
   debuggerAttached(contents: WebContents): Promise<void>
 }
@@ -125,11 +126,13 @@ export function createSourcePolicy({ files, proxy }: PolicyParts): GuestPolicy {
       }
       return undefined
     },
-    prepareGuest(contents, address) {
+    prepareGuest(contents, address, blocked) {
       contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
       contents.setWindowOpenHandler(() => ({ action: 'deny' }))
-      const guard = (event: { url: string; preventDefault(): void }) => {
-        if (!allowsGuestRequest(address, event.url)) event.preventDefault()
+      const guard = (event: { url: string; isMainFrame: boolean; preventDefault(): void }) => {
+        if (allowsGuestRequest(address, event.url)) return
+        event.preventDefault()
+        if (event.isMainFrame) blocked()
       }
       contents.on('will-navigate', guard)
       contents.on('will-frame-navigate', guard)

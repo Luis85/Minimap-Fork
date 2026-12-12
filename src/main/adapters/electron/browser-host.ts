@@ -66,7 +66,7 @@ export function electronBrowserHost({ log, policy, windowOf = browserWindowOf }:
         onDebuggerAttached: (contents) => policy.debuggerAttached(contents)
       })
     }
-    policy.prepareGuest(tab.guest.contents, address)
+    policy.prepareGuest(tab.guest.contents, address, () => tab.guest.blockNavigation())
     return tab
   }
 

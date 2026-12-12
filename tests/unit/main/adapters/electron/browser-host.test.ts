@@ -23,7 +23,7 @@ describe('View-Adapter: Öffnen und Partition (S9, S16)', () => {
     expect(view().webContents.order).toEqual(['attach', 'load http://localhost:5173/'])
     expect(policy.prepareSession).toHaveBeenCalledOnce()
     expect(policy.prepareSession).toHaveBeenCalledWith(electron.sessions.get('studio:1:http://localhost:5173'), dev)
-    expect(policy.prepareGuest).toHaveBeenCalledWith(view().webContents, dev)
+    expect(policy.prepareGuest).toHaveBeenCalledWith(view().webContents, dev, expect.any(Function))
     expect(events).toContainEqual({
       kind: 'document',
       document: { tabId: 't1', documentEpoch: 1 },
@@ -73,6 +73,24 @@ describe('View-Adapter: Öffnen und Partition (S9, S16)', () => {
     await vi.waitFor(() => expect(view().webContents.loadURL).toHaveBeenCalled())
     view().webContents.navigateTo('http://localhost:5173/')
     expect(await opened).toEqual({ tabId: 't1', documentEpoch: 1 })
+  })
+
+  it('ein Redirect des ersten Ladens auf eine andere Herkunft endet als „Adresse blockiert“, nicht als leere Seite', async () => {
+    const { host, view, policy } = setup()
+    const opened = host.open(owner, { tabId: 't1', slot: 0, address: dev })
+    await vi.waitFor(() => expect(view().webContents.loadURL).toHaveBeenCalled())
+    // Die Policy hält den Redirect an; Chromium bricht ab (ERR_ABORTED) und hört auf zu laden.
+    const blocked = policy.prepareGuest.mock.calls[0]![2] as () => void
+    blocked()
+    view().webContents.emit('did-fail-load', {}, -3, 'ERR_ABORTED', 'https://example.com/', true)
+    view().webContents.emit('did-stop-loading')
+    expect(await opened).toEqual({ reason: 'blocked-origin' })
+    expect(view().webContents.close).toHaveBeenCalledOnce()
+    // Ohne laufende Navigation bleibt das Anhalten folgenlos.
+    const second = setup()
+    await second.open()
+    ;(second.policy.prepareGuest.mock.calls[0]![2] as () => void)()
+    expect(second.view().webContents.close).not.toHaveBeenCalled()
   })
 
   it('meldet jedes Anhängen des Debuggers an die Policy (Abfangregeln aus Ticket 11)', async () => {
