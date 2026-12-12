@@ -42,6 +42,7 @@
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.332",
+    "@xmldom/xmldom": "0.8.15",
     "chokidar": "6.0.0",
     "node-pty": "1.2.0-beta.19",
     "valibot": "1.6.0",
