@@ -29,6 +29,11 @@ const kinds: Record<InboxAttentionItem['kind'], NoticeKind> = {
   failed: 'failure',
   uncertain: 'failure'
 }
+function addressed(message: InboxSnapshot['threads'][number]['messages'][number]) {
+  if (!message.isNew || message.from === 'human:owner' || !message.to.includes('human:owner')) return false
+  return message.kind !== 'decision_request' && message.kind !== 'question'
+}
+
 function events(scan: InboxSnapshot, delivery: DeliverySnapshot | undefined, attention: InboxAttentionItem[]) {
   const items: Item[] = attention.map((item) => ({
     key: item.kind + ':' + item.id,
@@ -38,8 +43,7 @@ function events(scan: InboxSnapshot, delivery: DeliverySnapshot | undefined, att
   for (const thread of scan.threads) {
     if (thread.lifecycle !== 'open') continue
     for (const message of thread.messages) {
-      if (!message.isNew || message.from === 'human:owner' || !message.to.includes('human:owner')) continue
-      if (message.kind === 'decision_request' || message.kind === 'question') continue
+      if (!addressed(message)) continue
       items.push({ key: 'message:' + message.id, threadId: thread.id, kind: 'message' })
     }
   }

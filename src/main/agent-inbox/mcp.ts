@@ -1,6 +1,6 @@
 import { waitForReply } from './wait'
 import { createInboxDispatch } from './dispatch'
-import { createInboxScanner, scanProfiles } from './scan'
+import { createInboxScanner, scanProfiles, type InboxScan } from './scan'
 import {
   admitted,
   requiredProfiles,
@@ -100,7 +100,6 @@ async function execute(
   request: Exclude<ToolCall, { name: 'register_agent' | 'wait_for_reply' }>,
   dispatch: Dispatcher
 ) {
-  const { parts, peer } = session
   switch (request.name) {
     case 'get_inbox_info':
       return inboxInfo(session)
@@ -111,32 +110,77 @@ async function execute(
       return publish(session, request)
     case 'list_threads':
       return read(session, request, [])
-    case 'list_agents': {
-      const records = await parts.coordinator.inspectJournal?.('claims', peer.root)
-      if (!records || 'reason' in records) return unavailable
-      const current = activeClaims(records.value, peer, Date.now())
-      return 'reason' in current ? current : read(session, request, current.value)
-    }
-    case 'read_thread': {
-      const current = await parts.claims.list(peer.context)
-      return 'reason' in current ? current : read(session, request, current.value)
-    }
-    case 'claim_delivery':
-    case 'acknowledge':
-    case 'list_messages':
-    case 'delivery_status':
-      break
+    case 'list_agents':
+      return directory(session, request)
+    case 'read_thread':
+      return withClaims(session, request)
+    default:
+      return deliver(session, request, dispatch)
   }
-  const eligible = await dispatch.offer(peer.context)
+}
+
+async function directory(session: Session, request: Extract<ToolCall, { name: 'list_agents' }>) {
+  const { parts, peer } = session
+  const records = await parts.coordinator.inspectJournal?.('claims', peer.root)
+  if (!records || 'reason' in records) return unavailable
+  const current = activeClaims(records.value, peer, Date.now())
+  return 'reason' in current ? current : read(session, request, current.value)
+}
+
+type DeliveryQuery = Extract<ToolCall, { name: 'list_messages' | 'delivery_status' }>
+
+async function withClaims(session: Session, request: DeliveryQuery | Extract<ToolCall, { name: 'read_thread' }>) {
+  const rows = await session.parts.claims.list(session.peer.context)
+  return 'reason' in rows ? rows : read(session, request, rows.value)
+}
+
+async function deliver(session: Session, request: Request | DeliveryQuery, dispatch: Dispatcher) {
+  const eligible = await dispatch.offer(session.peer.context)
   if ('reason' in eligible) return eligible
   if (request.name === 'claim_delivery' || request.name === 'acknowledge')
     return claim(session, request, eligible.value)
-  const rows = await parts.claims.list(peer.context)
-  return 'reason' in rows ? rows : read(session, request, rows.value)
+  return withClaims(session, request)
+}
+
+async function inventory(parts: McpParts, peer: Peer, request: ToolCall) {
+  let only: string[] | undefined
+  if (request.name !== 'register_agent' && request.name !== 'get_inbox_info') {
+    const grant = admitted(parts, peer)
+    if ('reason' in grant) return grant
+    if (request.name === 'send_message') only = requiredProfiles(grant.value)
+  }
+  const profilesOnly = [
+    'get_inbox_info',
+    'list_agents',
+    'register_agent',
+    'claim_delivery',
+    'acknowledge',
+    'send_message'
+  ].includes(request.name)
+  return profilesOnly
+    ? (await scanProfiles(parts.files, peer.root, only)).scan.result
+    : await createInboxScanner(parts.files, peer.root)()
 }
 
 export function createInboxMcp(parts: McpParts) {
   const dispatch = createInboxDispatch(parts.coordinator, parts.claims, parts.access, parts.files)
+  async function authorized(
+    peer: Peer,
+    scan: InboxScan,
+    request: Exclude<ToolCall, { name: 'register_agent' }>,
+    started: number
+  ) {
+    const current = authenticate(parts, peer, scan)
+    if ('reason' in current) {
+      if (request.name === 'get_inbox_info' && current.reason === 'unauthorized')
+        return { value: { version: 2, registration_required: true } }
+      return current
+    }
+    if (request.name === 'wait_for_reply') return await waitForReply(current.value, request.arguments, started)
+    const result = await execute(current.value, request, dispatch)
+    return 'reason' in result ? refusal(result.reason) : result
+  }
+
   async function handle(peer: Peer, input: unknown) {
     try {
       const started = Date.now()
@@ -145,34 +189,11 @@ export function createInboxMcp(parts: McpParts) {
       if (request.name === 'get_inbox_info' && request.arguments.versions && !request.arguments.versions.includes(2))
         return { reason: 'unsupported_version' }
       if (peer.managed) return parts.managed ? await parts.managed.handle(peer, request) : unauthorized
-      let only: string[] | undefined
-      if (request.name !== 'register_agent' && request.name !== 'get_inbox_info') {
-        const grant = admitted(parts, peer)
-        if ('reason' in grant) return grant
-        if (request.name === 'send_message') only = requiredProfiles(grant.value)
-      }
-      const directory = [
-        'get_inbox_info',
-        'list_agents',
-        'register_agent',
-        'claim_delivery',
-        'acknowledge',
-        'send_message'
-      ].includes(request.name)
-      const scan = directory
-        ? (await scanProfiles(parts.files, peer.root, only)).scan.result
-        : await createInboxScanner(parts.files, peer.root)()
+      const scan = await inventory(parts, peer, request)
+      if ('reason' in scan) return scan
       if (!scan.complete) return unavailable
       if (request.name === 'register_agent') return await register(parts, peer, scan, request.arguments)
-      const current = authenticate(parts, peer, scan)
-      if ('reason' in current) {
-        if (request.name === 'get_inbox_info' && current.reason === 'unauthorized')
-          return { value: { version: 2, registration_required: true } }
-        return current
-      }
-      if (request.name === 'wait_for_reply') return await waitForReply(current.value, request.arguments, started)
-      const result = await execute(current.value, request, dispatch)
-      return 'reason' in result ? refusal(result.reason) : result
+      return await authorized(peer, scan, request, started)
     } catch {
       return unavailable
     }
