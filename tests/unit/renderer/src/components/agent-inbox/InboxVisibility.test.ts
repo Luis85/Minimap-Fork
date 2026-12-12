@@ -1,5 +1,5 @@
 import { afterEach, it, expect, vi } from 'vitest'
-import { observeInboxMessages } from '@src/renderer/src/agent-inbox/visibility'
+import { observeInboxMessages } from '@src/renderer/src/composables/use-inbox-visibility'
 
 afterEach(() => {
   vi.useRealTimers()

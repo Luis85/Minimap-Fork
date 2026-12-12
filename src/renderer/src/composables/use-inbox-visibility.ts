@@ -1,3 +1,6 @@
+import { effectScope } from 'vue'
+import { useDomEvent } from './use-dom-event'
+
 /** Eine Sekunde am Stück im Vordergrund. Ein verdeckter Eintrag bleibt ungelesen. */
 export function observeInboxMessages(
   box: HTMLElement,
@@ -55,16 +58,17 @@ export function observeInboxMessages(
     { root: box, threshold: [0, 0.25, 1] }
   )
   messages.forEach((el) => observer.observe(el))
-  window.addEventListener('focus', refresh)
-  window.addEventListener('blur', reset)
-  document.addEventListener('visibilitychange', refresh)
+  const scope = effectScope()
+  scope.run(() => {
+    useDomEvent('window', 'focus', refresh)
+    useDomEvent('window', 'blur', reset)
+    useDomEvent('document', 'visibilitychange', refresh)
+  })
   box.addEventListener('scroll', refresh, { passive: true })
   return () => {
     observer.disconnect()
     reset()
-    window.removeEventListener('focus', refresh)
-    window.removeEventListener('blur', reset)
-    document.removeEventListener('visibilitychange', refresh)
+    scope.stop()
     box.removeEventListener('scroll', refresh)
   }
 }
