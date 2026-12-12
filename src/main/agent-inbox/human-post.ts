@@ -28,7 +28,12 @@ function canReceive(snapshot: InboxSnapshot, id: string, inboxId: string, data?:
   return (
     'value' in access &&
     access.value.grants.some(
-      (g) => g.state === 'approved' && g.requested.actor === id && g.requested.rights.includes('read')
+      (g) =>
+        g.state === 'approved' &&
+        g.requested.provider === 'temporary' &&
+        g.requested.until !== undefined &&
+        g.requested.actor === id &&
+        g.requested.rights.includes('read')
     )
   )
 }

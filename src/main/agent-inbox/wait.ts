@@ -65,7 +65,13 @@ function response(scan: InboxScan, actor: string, id: string) {
   )
   const parent = thread?.messages.find((m) => m.id === id)
   if (!thread || !parent) return missing
-  const reply = thread.messages.find((m) => m.replyTo === id && m.to.includes(actor) && parent.to.includes(m.from))
+  const reply = thread.messages.find(
+    (m) =>
+      (m.kind === 'response' || m.kind === 'decision') &&
+      m.replyTo === id &&
+      m.to.includes(actor) &&
+      parent.to.includes(m.from)
+  )
   if (reply) return { value: { message_id: reply.id, thread_id: thread.id } }
 }
 
@@ -83,6 +89,7 @@ export async function waitForReply(session: Session, args: ArgumentsOf<'wait_for
   const { peer, grant, parts, actor } = session
   const deadline = Math.min(started + args.timeout_ms, grant.requested.until ?? Number.MAX_SAFE_INTEGER)
   if (deadline <= Date.now()) return expired
+  if (peer.signal?.aborted) return unavailable
   const immediate = response(session.scan, actor, args.parent_id)
   if (immediate) return immediate
   const watcher = parts.watcher

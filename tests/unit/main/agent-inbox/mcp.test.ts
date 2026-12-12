@@ -220,6 +220,86 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     expect(await next('revoke', { actor: builder })).toEqual({ reason: 'invalid_input' })
   })
 
+  it('bietet einem genehmigten temporären Agenten ein temporäres Postfach ohne Profildatei', async () => {
+    const actor = 'agent:temp'
+    const call = await start(actor, builder)
+    const binding = await coordinator.resolve(root)
+    if ('reason' in binding) throw new Error(binding.reason)
+    const receipt = await coordinator.publish(
+      root,
+      {
+        actor: 'human:owner',
+        inboxId: binding.value.id,
+        to: [actor],
+        body: 'Prüfen',
+        kind: 'assignment',
+        idempotencyKey: 'test',
+        expectsResponse: true,
+        references: []
+      },
+      async () => true
+    )
+    expect(receipt).toHaveProperty('ok', true)
+    const item = first(await call('list_messages'))
+    const delivery_id = field(item, 'delivery_id')
+    expect(delivery_id).toEqual(expect.any(String))
+    const result = await call('claim_delivery', {
+      delivery_id,
+      expected_revision: field(item, 'revision'),
+      idempotency_key: 'wählen'
+    })
+    expect(value(result)).toHaveProperty('claim_id')
+  })
+
+  it('zählt einen Zwischenstand nicht als Antwort', async () => {
+    const a = await start(builder, reviewer)
+    const b = await start(reviewer, builder)
+    const request = value(
+      await a('send_message', {
+        idempotency_key: 'anfrage',
+        title: 'Test',
+        body: 'Bitte prüfen',
+        to: [reviewer],
+        kind: 'question'
+      })
+    )
+    const parent_id = field(request, 'message_id')
+    const sent = value(await b('reply', { parent_id, body: 'Noch in Arbeit', idempotency_key: 'status' }))
+    const path = join(
+      root,
+      '.minimap',
+      'chats',
+      String(field(sent, 'thread_id')),
+      String(field(sent, 'message_id')) + '.md'
+    )
+    const text = await readFile(path, 'utf8')
+    expect(text).toContain('kind: response')
+    await writeFile(path, text.replace('kind: response', 'kind: status'))
+    expect(await a('wait_for_reply', { parent_id, timeout_ms: 500 })).toEqual({ reason: 'expired' })
+  })
+
+  it('begrenzt die Wartezeit schon beim ersten Lesen', async () => {
+    const a = await start(builder, reviewer)
+    let resume = () => {}
+    const gate = new Promise<void>((resolve) => {
+      resume = resolve
+    })
+    const read = vi.spyOn(files, 'readText').mockImplementationOnce(async () => {
+      await gate
+      return { reason: 'missing' }
+    })
+    const timer = setTimeout(resume, 1500)
+    try {
+      const answer = await a('wait_for_reply', { parent_id: 'cf72d00b-f385-4c33-9efb-a84986ca25fa', timeout_ms: 100 })
+      expect(answer).toEqual({ reason: 'expired' })
+      expect(read.mock.settledResults[0]?.type).toBe('incomplete')
+    } finally {
+      clearTimeout(timer)
+      resume()
+      read.mockRestore()
+    }
+  })
+
   it('wartet nur auf eigene Antworten und beendet beim Entzug sowie beim Trennen die Beobachtung', async () => {
     const a = await start(builder, reviewer)
     const b = await start(reviewer, builder)

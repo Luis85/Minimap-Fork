@@ -1,4 +1,4 @@
-import { waitForReply } from './wait'
+import { waitForEvent, waitForReply } from './wait'
 import { createInboxDispatch } from './dispatch'
 import { createInboxScanner, scanProfiles, type InboxScan } from './scan'
 import {
@@ -165,6 +165,22 @@ async function inventory(parts: McpParts, peer: Peer, request: ToolCall) {
     : await createInboxScanner(parts.files, peer.root)()
 }
 
+async function initialInventory(parts: McpParts, peer: Peer, request: ToolCall, started: number) {
+  if (request.name !== 'wait_for_reply') return inventory(parts, peer, request)
+  const grant = admitted(parts, peer)
+  if ('reason' in grant) return grant
+  const deadline = Math.min(
+    started + request.arguments.timeout_ms,
+    grant.value.requested.until ?? Number.MAX_SAFE_INTEGER
+  )
+  return waitForEvent(
+    deadline - Date.now(),
+    peer.signal,
+    () => () => {},
+    () => inventory(parts, peer, request)
+  )
+}
+
 export function createInboxMcp(parts: McpParts) {
   const dispatch = createInboxDispatch(parts.coordinator, parts.claims, parts.access, parts.files)
   async function authorized(
@@ -192,7 +208,7 @@ export function createInboxMcp(parts: McpParts) {
       if (request.name === 'get_inbox_info' && request.arguments.versions && !request.arguments.versions.includes(2))
         return { reason: 'unsupported_version' }
       if (peer.managed) return parts.managed ? await parts.managed.handle(peer, request) : unauthorized
-      const scan = await inventory(parts, peer, request)
+      const scan = await initialInventory(parts, peer, request, started)
       if ('reason' in scan) return scan
       if (!scan.complete) return unavailable
       if (request.name === 'register_agent') return await register(parts, peer, scan, request.arguments)
