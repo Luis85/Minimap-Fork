@@ -37,3 +37,44 @@ AssertionError: expected '' to contain 'Persistenzgrenze erreicht'
 Test Files  3 failed | 804 passed (807)
 Tests  3 failed | 9253 passed | 36 skipped (9292)
 ```
+
+12.12.2026 · Zweiter gemeinsamer Lauf `npm run check` fehlgeschlagen (e2f5e337d). Die vorherigen Fehler traten nicht erneut auf. Die erste typbasierte ESLint-Prüfung überschritt ihre Zeitgrenze.
+
+```text
+FAIL |lint| tests/lint/typbasiert.test.ts:53:17
+TestTimeoutError: Test timed out in 120000ms.
+Test Files  1 failed | 813 passed (814)
+Tests  1 failed | 9324 passed | 34 skipped (9359)
+```
+
+12.12.2026 · Dritter gemeinsamer Lauf `npm run check` fehlgeschlagen (23af981ba). Keine erneute Abweichung im typbasierten Test. Zeitgrenzen und Wartebedingungen werden unverändert noch einmal ohne parallele E2E geprüft.
+
+```text
+FAIL |lint| tests/lint/offene-dialoge.test.ts
+TestTimeoutError: Test timed out in 30000ms.
+FAIL |dom| tests/unit/renderer/src/components/frame/EnvironmentView.drawer.test.ts:276:23
+AssertionError: expected null not to be null
+FAIL |node| tests/unit/main/workflow/templates.test.ts (2 Tests)
+FAIL |node| tests/unit/main/workflow/workflow.test.ts (1 Test)
+TestTimeoutError: Test timed out in 5000ms.
+Test Files  4 failed | 810 passed (814)
+Tests  5 failed | 9320 passed | 34 skipped (9359)
+```
+
+12.12.2026 · Vierter Lauf `npm run check` nach erneutem Fehler beim Warten auf die Workspace-Auswahl vorzeitig beendet. Isoliert mit einem Worker bestanden danach alle 97 Tests der sechs betroffenen Dateien im Ausgangsstand und im Arbeitszweig.
+
+```text
+FAIL |dom| tests/unit/renderer/src/components/frame/EnvironmentView.drawer.test.ts
+× öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlung
+```
+
+13.12.2026 · Fünfter Lauf `npm run check` mit einem Worker. Alle ausgeführten Tests grün. Vitest konnte sechs Testdateien nicht starten. Separater Nachlauf aller sechs Dateien erfolgreich (46 Tests).
+
+```text
+Error: [vitest-pool]: Failed to start threads worker for test files
+FolderSwitcher.test.ts, EmptyPane.test.ts, InboxProfileDialogs.test.ts, NewTicketImages.test.ts, SidePanel.test.ts, ArchiveList.test.ts
+Caused by: Error: [vitest-pool-runner]: Timeout waiting for worker to respond
+Test Files  808 passed (808)
+Tests  9279 passed | 34 skipped (9313)
+Errors  6 errors
+```
