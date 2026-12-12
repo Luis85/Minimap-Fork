@@ -26,7 +26,7 @@ export const missing = { reason: 'missing' } as const
 const scope: readonly InboxRight[] = ['read', 'send', 'create', 'delegate', 'activate', 'claim', 'round']
 const channelFor = (peer: Peer): InboxChannel => ({
   inboxId: peer.id,
-  principalId: peer.principalId,
+  ...(peer.ephemeral ? {} : { principalId: peer.principalId }),
   connectionId: peer.connectionId,
   client: 'MCP',
   scope
