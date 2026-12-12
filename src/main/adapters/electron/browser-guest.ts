@@ -27,7 +27,7 @@ import {
   pngSize,
   type AxNode
 } from './guest-cdp'
-import { coverBounds, isNewerGeometry } from './guest-geometry'
+import { isNewerGeometry, placementOf, type DeviceMetrics } from './guest-geometry'
 
 /** So lange wartet eine Navigation auf ihr Dokument; ein langsamer Dev-Server braucht Zeit. */
 const NAVIGATION_LIMIT_MS = 30_000
@@ -97,6 +97,13 @@ export function createGuest(options: GuestOptions): Guest {
   let frozenCount = 0
   /** Die Generation, für die DOM und CSS eingeschaltet und das Dokument geholt sind. */
   let domEpoch = -1
+  /**
+   * Die Emulation, die der Gast hat (design-studio/12): `none` ohne, sonst ihre
+   * Parameter als Text; `undefined`, wenn sie unbekannt ist (nach Absturz oder
+   * abgewiesenem Aufruf), dann wird sie beim nächsten Mal gesetzt.
+   */
+  let emulated: string | undefined = 'none'
+  let metrics: DeviceMetrics | undefined
 
   const ref = (): DocumentRef => ({ tabId, documentEpoch: epoch })
 
@@ -127,7 +134,29 @@ export function createGuest(options: GuestOptions): Guest {
       options.emit({ kind: 'debugger-detached', tabId })
       return
     }
+    // Ein neuer Debugger hat keine Emulation: Das Lösen hebt sie auf.
+    emulated = 'none'
     options.onDebuggerAttached(contents)
+    emulate()
+  }
+
+  /**
+   * Bringt die Emulation des Gastes auf `metrics` (Weg und Begründung:
+   * `placementOf` in `guest-geometry.ts`). Nicht nach einem Absturz (der Aufruf
+   * hinge) und nicht ohne Debugger; beides setzt sie danach neu.
+   */
+  function emulate(): void {
+    const wanted = metrics ? JSON.stringify(metrics) : 'none'
+    if (ended || crashed || !debuggerReady || emulated === wanted) return
+    emulated = wanted
+    const [method, params] = metrics
+      ? (['Emulation.setDeviceMetricsOverride', metrics] as const)
+      : (['Emulation.clearDeviceMetricsOverride', {}] as const)
+    void gate
+      .run(() => contents.debugger.sendCommand(method, params) as Promise<object>, CDP_LIMIT_MS)
+      .then((answer) => {
+        if (isRefused(answer) && emulated === wanted) emulated = undefined
+      })
   }
 
   function focusHost(): void {
@@ -144,6 +173,7 @@ export function createGuest(options: GuestOptions): Guest {
     epoch += 1
     crashed = false
     emitDocument(url)
+    emulate()
   })
   contents.on('did-navigate-in-page', (_event, url, isMainFrame) => {
     if (isMainFrame) emitDocument(url)
@@ -156,6 +186,7 @@ export function createGuest(options: GuestOptions): Guest {
     crashed = true
     epoch += 1
     frozen = undefined
+    emulated = undefined
     gate.abort('crashed')
     options.emit({ kind: 'crashed', tabId })
   })
@@ -219,7 +250,10 @@ export function createGuest(options: GuestOptions): Guest {
       placed = false
       return
     }
-    view.setBounds(coverBounds(placement.rect, window.webContents.getZoomFactor()))
+    const placing = placementOf(placement.rect, window.webContents.getZoomFactor(), placement.layout)
+    view.setBounds(placing.bounds)
+    metrics = placing.metrics
+    emulate()
     if (!placed) window.contentView.addChildView(view)
     placed = true
   }

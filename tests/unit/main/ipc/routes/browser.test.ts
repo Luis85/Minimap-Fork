@@ -181,6 +181,15 @@ describe('Browser-Tabs im Hauptprozess', () => {
     expect(host.calls.filter((call) => !call.startsWith('open'))).toEqual(['freeze t1', 'hide t1 f1', 'thaw t1'])
   })
 
+  it('gibt die Layoutgröße eines Viewports mit dem Rechteck an den Host (design-studio/12)', async () => {
+    const { route, host } = setup()
+    const page = fakePage(1)
+    await route.call(browser.openTab, { tabId: 't1', source: dev }, page)
+    const rect = { x: 0, y: 80, width: 864, height: 540 }
+    route.send(browser.reportBounds, { tabId: 't1', generation: 1, rect, layout: { width: 1440, height: 900 } }, page)
+    expect(host.placements('t1')).toEqual([{ generation: 1, rect, layout: { width: 1440, height: 900 } }])
+  })
+
   it('schließt die Gäste, wenn der Fensterbereich endet', async () => {
     const { route, host, scopes } = setup()
     const page = fakePage(1)

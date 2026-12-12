@@ -5,7 +5,15 @@
  * Gründe als geschlossene Menge (`BrowserReason` in `src/shared/browser.ts`), nie
  * Ausnahme oder Text.
  */
-import type { BrowserHostEvent, BrowserReason, DocumentRef, NodeRef, TabId, TabSource } from '../../shared/browser'
+import type {
+  BrowserHostEvent,
+  BrowserReason,
+  DocumentRef,
+  NodeRef,
+  TabId,
+  TabSource,
+  ViewportSize
+} from '../../shared/browser'
 import type { Refused } from '../../shared/file-problem'
 import type { Disposable } from './disposable'
 import type { Page } from './page'
@@ -59,7 +67,15 @@ export interface CaptureBytes {
   size: Size
 }
 
-export type Geometry = { generation: number; rect: CssRect } | { generation: number; shown: false }
+/**
+ * Wo die View steht. `layout` ist die Layoutgröße der Seite in CSS-Pixeln
+ * (Viewport-Preset, design-studio/12); ohne sie folgt die Seite der Größe der
+ * View („An Fläche anpassen“). Ist das Rechteck kleiner als `layout`, zeigt die
+ * View die Seite verkleinert.
+ */
+export type Geometry =
+  | { generation: number; rect: CssRect; layout?: ViewportSize }
+  | { generation: number; shown: false }
 
 type BrowserNavigation = { kind: 'load'; address: GuestAddress } | { kind: 'back' | 'forward' | 'reload' | 'stop' }
 

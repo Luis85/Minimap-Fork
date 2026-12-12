@@ -6,6 +6,7 @@
  * außen steht die View höchstens 1 DIP über. Ohne Electron, damit es sich ohne
  * Fenster prüfen lässt.
  */
+import type { ViewportSize } from '../../../shared/browser'
 import type { CssRect, Geometry } from '../../ports/browser-host'
 
 /** Ganze DIP, wie `View.setBounds` sie nimmt. */
@@ -31,4 +32,51 @@ export function coverBounds(rect: CssRect, zoom: number): Bounds {
 /** Die letzte Meldung gewinnt: eine gleiche oder ältere Generation wird verworfen. */
 export function isNewerGeometry(last: Geometry | undefined, next: Geometry): boolean {
   return !last || next.generation > last.generation
+}
+
+/** Die Parameter von `Emulation.setDeviceMetricsOverride`. */
+export interface DeviceMetrics {
+  width: number
+  height: number
+  /** 0: die Skalierung des Bildschirms bleibt (`devicePixelRatio` unverändert). */
+  deviceScaleFactor: 0
+  mobile: false
+  scale: number
+}
+
+/**
+ * Bounds und Emulation einer View (design-studio/12). Ohne Layoutgröße wie
+ * bisher nach außen gerundet. Mit Layoutgröße zeigt die View die Seite über
+ * `Emulation.setDeviceMetricsOverride`: Die Seite sieht genau die Layoutgröße
+ * (`innerWidth`, Media Queries), `scale` verkleinert nur das Bild.
+ *
+ * Gewählt statt `setZoomFactor` am Gast (S16), weil der Zoom in Chromium je
+ * Herkunft in der Session gilt (zwei Tabs derselben Quelle teilen die Partition,
+ * könnten also keinen eigenen Maßstab haben), `devicePixelRatio` der Seite
+ * ändert und `innerWidth` nur als Quotient aus View und Zoom träfe. Gemessen
+ * mit Electron 45.7.0 (Skalierung 2): `innerWidth` genau die Layoutbreite, das
+ * Bild füllt die View, die Emulation bleibt über Neuladen und Wechsel der
+ * Herkunft bestehen. Nach Absturz und neuem Anhängen setzt der Gast sie neu.
+ *
+ * Die Kanten werden hier gerundet statt nach außen: Bei ganzen Maßen ergibt das
+ * genau den Maßstab 1, sonst wäre die Seite um ein DIP gestreckt und unscharf.
+ * Der Rahmen um eine verkleinerte Seite hat die Farbe der Fläche; ein halbes DIP
+ * an seinem Rand fällt nicht auf. Der größere der beiden Maßstäbe lässt das Bild
+ * die View ganz decken.
+ */
+export function placementOf(
+  rect: CssRect,
+  zoom: number,
+  layout?: ViewportSize
+): { bounds: Bounds; metrics?: DeviceMetrics } {
+  if (!layout) return { bounds: coverBounds(rect, zoom) }
+  const left = Math.round(settle(rect.x * zoom))
+  const top = Math.round(settle(rect.y * zoom))
+  const width = Math.round(settle((rect.x + rect.width) * zoom)) - left
+  const height = Math.round(settle((rect.y + rect.height) * zoom)) - top
+  const scale = Math.max(width / layout.width, height / layout.height)
+  return {
+    bounds: { x: left, y: top, width, height },
+    metrics: { width: layout.width, height: layout.height, deviceScaleFactor: 0, mobile: false, scale }
+  }
 }

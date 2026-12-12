@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coverBounds, isNewerGeometry } from '@src/main/adapters/electron/guest-geometry'
+import { coverBounds, isNewerGeometry, placementOf } from '@src/main/adapters/electron/guest-geometry'
 
 describe('Lage eines Gastes (Spike 03)', () => {
   it('rechnet das Rechteck mit dem Zoom der App-Seite', () => {
@@ -45,5 +45,41 @@ describe('Lage eines Gastes (Spike 03)', () => {
     expect(isNewerGeometry(shown, { generation: 4, shown: false })).toBe(true)
     expect(isNewerGeometry(shown, { generation: 3, shown: false })).toBe(false)
     expect(isNewerGeometry(shown, { generation: 2, shown: false })).toBe(false)
+  })
+})
+
+describe('Lage eines Gastes mit Viewport (design-studio/12)', () => {
+  const desktop = { width: 1440, height: 900 }
+
+  it('ohne Layoutgröße (An Fläche anpassen): nach außen gerundet, keine Emulation', () => {
+    expect(placementOf({ x: 250.5, y: 40.3, width: 999.3, height: 600.2 }, 1.25)).toEqual({
+      bounds: { x: 313, y: 50, width: 1250, height: 751 }
+    })
+  })
+
+  it('Maßstab 1 bei Zoom 1: View in DIP gleich Layoutbreite, auch bei halben Pixeln der Lage', () => {
+    const placed = placementOf({ x: 100.5, y: 40.5, width: 390, height: 844 }, 1, { width: 390, height: 844 })
+    expect(placed.bounds).toEqual({ x: 101, y: 41, width: 390, height: 844 })
+    expect(placed.metrics).toEqual({ width: 390, height: 844, deviceScaleFactor: 0, mobile: false, scale: 1 })
+  })
+
+  it('verkleinert: die Seite sieht die Preset-Größe, das Bild füllt die View', () => {
+    const placed = placementOf({ x: 20, y: 20, width: 864, height: 540 }, 1, desktop)
+    expect(placed.bounds).toEqual({ x: 20, y: 20, width: 864, height: 540 })
+    expect(placed.metrics).toMatchObject({ width: 1440, height: 900, scale: 0.6 })
+  })
+
+  it('rechnet den Zoom der App in den Maßstab: Bei Zoom 1,25 erscheint ein passendes Preset 1,25-fach', () => {
+    const placed = placementOf({ x: 40, y: 60, width: 390, height: 844 }, 1.25, { width: 390, height: 844 })
+    expect(placed.bounds).toEqual({ x: 50, y: 75, width: 488, height: 1055 })
+    expect(placed.metrics?.scale).toBeCloseTo(488 / 390, 9)
+  })
+
+  it('wählt bei gerundeten Kanten den größeren Maßstab: Das Bild deckt die View ganz', () => {
+    const { bounds, metrics } = placementOf({ x: 0, y: 0, width: 700.4, height: 437.9 }, 1, desktop)
+    expect(bounds).toEqual({ x: 0, y: 0, width: 700, height: 438 })
+    expect(metrics!.scale).toBe(438 / 900)
+    expect(desktop.width * metrics!.scale).toBeGreaterThanOrEqual(bounds.width)
+    expect(desktop.height * metrics!.scale).toBeGreaterThanOrEqual(bounds.height)
   })
 })

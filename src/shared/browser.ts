@@ -67,20 +67,64 @@ export const tabSourceSchema = v.variant('kind', [
   })
 ])
 
-/** Die Größe, mit der der Tab die Seite zeigt (Ticket 12 setzt sie um). */
+/**
+ * Die Größe, mit der der Tab die Seite zeigt (design-studio/12): „An Fläche
+ * anpassen“ folgt der Fläche, die anderen geben der Seite eine feste Layoutgröße
+ * in CSS-Pixeln.
+ */
 const VIEWPORT_PRESETS = ['fit', 'desktop', 'tablet', 'mobile'] as const
 export type Viewport =
   | { preset: (typeof VIEWPORT_PRESETS)[number] }
   | { preset: 'custom'; width: number; height: number }
+
+/** Eine Layoutgröße in CSS-Pixeln. */
+export interface ViewportSize {
+  width: number
+  height: number
+}
+
+/** Die Grenzen der eigenen Größe (Konzept, Viewport-Steuerung). */
+export const CUSTOM_VIEWPORT_LIMITS = { width: { min: 320, max: 1920 }, height: { min: 320, max: 1440 } } as const
+
+/** Die Maße der festen Presets (Konzept und Clickdummy). */
+export const VIEWPORT_SIZES: Readonly<Record<'desktop' | 'tablet' | 'mobile', ViewportSize>> = {
+  desktop: { width: 1440, height: 900 },
+  tablet: { width: 768, height: 1024 },
+  mobile: { width: 390, height: 844 }
+}
+
 const viewportSchema = v.variant('preset', [
   v.object({ preset: v.picklist(VIEWPORT_PRESETS) }),
   v.object({
     preset: v.literal('custom'),
-    width: v.pipe(v.number(), v.integer(), v.minValue(320), v.maxValue(1920)),
-    height: v.pipe(v.number(), v.integer(), v.minValue(320), v.maxValue(1440))
+    width: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(CUSTOM_VIEWPORT_LIMITS.width.min),
+      v.maxValue(CUSTOM_VIEWPORT_LIMITS.width.max)
+    ),
+    height: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(CUSTOM_VIEWPORT_LIMITS.height.min),
+      v.maxValue(CUSTOM_VIEWPORT_LIMITS.height.max)
+    )
   })
 ])
-export const DEFAULT_VIEWPORT: Viewport = { preset: 'desktop' }
+
+/**
+ * Neue Tabs starten mit „An Fläche anpassen“: Entscheidung aus Runde 1 des
+ * abgenommenen Clickdummys (Ticket 02); Desktop ließe neben beiden Seitenleisten
+ * nur rund 28 %.
+ */
+export const DEFAULT_VIEWPORT: Viewport = { preset: 'fit' }
+
+/** Die feste Layoutgröße eines Viewports; `undefined` bei „An Fläche anpassen“. */
+export function viewportSize(viewport: Viewport): ViewportSize | undefined {
+  if (viewport.preset === 'fit') return undefined
+  if (viewport.preset === 'custom') return { width: viewport.width, height: viewport.height }
+  return VIEWPORT_SIZES[viewport.preset]
+}
 
 /** Ein Pfad relativ zur Umgebung: nicht leer, ohne Laufwerk, ohne führenden Trenner, ohne `..`. */
 function isRelativeFilePath(path: string): boolean {
