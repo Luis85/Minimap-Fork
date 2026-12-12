@@ -66,8 +66,8 @@ describe('Rückmeldungen auf „Zur Prüfung“ (Q15, N11)', () => {
 })
 
 describe('Auftrag über die ID finden (S8)', () => {
-  const env = absolutePath(process.platform === 'win32' ? 'C:\\projekt' : '/projekt')
-  const tree = process.platform === 'win32' ? 'C:\\projekt-wt' : '/projekt-wt'
+  const env = absolutePath('/projekt')
+  const tree = '/projekt-wt'
 
   it('aktiver Worktree vor dem Hauptordner, auch unter der heutigen ID der Session', () => {
     const later = sid('9f2a9c1e-1b2c-4d5e-8f90-1234567890ab')

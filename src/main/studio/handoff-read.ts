@@ -44,7 +44,8 @@ export function createHandoffReader({ files, words, wait = sleep }: HandoffReade
   async function once(root: AbsolutePath, entry: EntryPath, id: string): Promise<Attempt> {
     const read = await files.readText(root, entry)
     if ('reason' in read) {
-      if (read.reason === 'not-text' || read.reason === 'too-large') return { id, frozen: [], problem: 'invalid-format' }
+      if (read.reason === 'not-text' || read.reason === 'too-large')
+        return { id, frozen: [], problem: 'invalid-format' }
       return 'again'
     }
     const parsed = readHandoffText(read.text, words())
@@ -71,7 +72,9 @@ export function createHandoffReader({ files, words, wait = sleep }: HandoffReade
       if ('reason' in found) continue
       listed.set(
         root,
-        new Map(found.filter(({ kind, name }) => kind === 'file' && HANDOFF_FILE.test(name)).map((f) => [f.name, f.stamp]))
+        new Map(
+          found.filter(({ kind, name }) => kind === 'file' && HANDOFF_FILE.test(name)).map((f) => [f.name, f.stamp])
+        )
       )
     }
     return listed

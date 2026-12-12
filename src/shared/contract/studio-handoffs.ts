@@ -30,7 +30,9 @@ const result = schemaOf<HandoffResult>()(
   ])
 )
 
-const snapshot = schemaOf<HandoffsSnapshot>()(v.object({ revision, handoffs: v.array(handoffRecordSchema), files: v.optional(v.array(handoffViewSchema)) }))
+const snapshot = schemaOf<HandoffsSnapshot>()(
+  v.object({ revision, handoffs: v.array(handoffRecordSchema), files: v.optional(v.array(handoffViewSchema)) })
+)
 const byId = v.object({ id: handoffIdSchema })
 
 export const studioHandoffs = {

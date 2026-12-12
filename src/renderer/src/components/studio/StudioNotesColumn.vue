@@ -24,6 +24,23 @@ const handoffs = useStudioHandoffsStore()
 const t = useMessages()
 
 const words = computed(() => t.value.studio.notes)
+/**
+ * Das Wort neben dem Status (N4, N11): an „Zur Prüfung“ die Prüfung oder
+ * „Keine Agentennotiz“, an „Zugewiesen“ ein unterbrochener oder unbekannter Lauf.
+ */
+function resultWord(note: (typeof store.visible)[number]): string | undefined {
+  if (note.kind !== 'editable') return undefined
+  const words = t.value.studio.handoff
+  if (note.review === 'in-review') {
+    const result = handoffs.results.get(note.id)
+    if (!result) return undefined
+    if (!result.agent) return words.noAgentNote
+    return result.checkedInTab ? words.checked.tab : words.checked.none
+  }
+  const outcome = note.review === 'open' && handoffs.assigned.has(note.id) ? handoffs.outcomes.get(note.id) : undefined
+  return outcome && words.outcome[outcome]
+}
+
 /** Eine Zeile je Rückmeldung; eine Datei ohne lesbare ID bekommt keine Nummer und kein Häkchen. */
 const rows = computed(() =>
   store.visible.map((note) => {
@@ -37,7 +54,8 @@ const rows = computed(() =>
       saved: store.saved === id,
       current: store.current === id,
       replaced: store.replaced.has(id),
-      assigned: handoffs.assigned.has(id)
+      assigned: handoffs.assigned.has(id),
+      resultWord: resultWord(note)
     }
   })
 )
@@ -75,6 +93,7 @@ const filtered = computed(() => store.filter.query.trim() !== '' || store.filter
           :saved="row.saved"
           :replaced="row.replaced"
           :assigned="row.assigned"
+          :result-word="row.resultWord"
           @open="store.edit(row.id)"
           @toggle="store.toggle(row.id)"
           @restore-mine="store.restoreMine(row.id)"

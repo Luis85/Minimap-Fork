@@ -5,6 +5,7 @@
  */
 import type { Session } from '../../../shared/session'
 import type { HandoffRecord, HandoffState } from '../../../shared/studio/handoff'
+import { agentNoteFor, type AgentNote, type HandoffView } from '../../../shared/studio/handoff-result'
 
 /** `send`: frei, gleich hinaus; `enqueue`: läuft oder braucht dich, „Wartet“; `resume`: erst fortsetzen. */
 type PreviewAction = 'send' | 'enqueue' | 'resume'
@@ -51,4 +52,54 @@ export function handoffStrip(record: HandoffRecord, session: SessionNow): Handof
   if (state === 'waiting') return { id, word: state, strong: true, actions: ['hold'] }
   if (state === 'held') return { id, word: state, strong: false, actions: ['discard', 'deliver'] }
   return { id, word: state, strong: false, actions: [] }
+}
+
+/** Die Agentennotiz an einer Rückmeldung (N3, N4): aus welchem Auftrag, was der Agent schrieb, ob die App es prüfte. */
+export interface NoteResult {
+  handoff: string
+  /** `undefined`: „Keine Agentennotiz“. */
+  agent: AgentNote | undefined
+  /** „im Prüftab geprüft“ erst mit Belegen aus dem Prüftab; auf dem Dateiweg nie (Q15). */
+  checkedInTab: boolean
+}
+
+/**
+ * Je Rückmeldung die Notiz des jüngsten Auftrags, nach dem sie zur Prüfung
+ * ging (`reviewed` im Journal). Die Aufträge kommen der jüngste zuerst.
+ */
+export function noteResults(
+  handoffs: readonly HandoffRecord[],
+  files: readonly HandoffView[]
+): ReadonlyMap<string, NoteResult> {
+  const results = new Map<string, NoteResult>()
+  for (const { id, reviewed = [] } of handoffs) {
+    const result = files.find((file) => file.id === id)?.result
+    for (const note of reviewed)
+      if (!results.has(note)) results.set(note, { handoff: id, agent: agentNoteFor(result, note), checkedInTab: false })
+  }
+  return results
+}
+
+/**
+ * Wie der Lauf ausging, an Rückmeldungen, die „Zugewiesen“ bleiben (N11): nur
+ * *unterbrochen* und *unbekannt*; ein laufender oder erfolgreicher Lauf
+ * braucht hier kein Wort.
+ */
+export function runOutcomes(handoffs: readonly HandoffRecord[]): ReadonlyMap<string, 'interrupted' | 'unknown'> {
+  const outcomes = new Map<string, 'interrupted' | 'unknown'>()
+  for (const { state, outcome, notes, reviewed = [] } of handoffs) {
+    if (state !== 'sent' || (outcome !== 'interrupted' && outcome !== 'unknown')) continue
+    for (const note of notes) if (!reviewed.includes(note) && !outcomes.has(note)) outcomes.set(note, outcome)
+  }
+  return outcomes
+}
+
+/** Was jetzt zur Prüfung ging und vorher nicht: die Prototypen, deren Vorschau neu lädt. */
+export function newlyReviewed(before: readonly HandoffRecord[], after: readonly HandoffRecord[]): Set<string> {
+  const seen = new Set(before.flatMap(({ id, reviewed = [] }) => reviewed.map((note) => `${id}:${note}`)))
+  return new Set(
+    after
+      .filter(({ id, reviewed = [] }) => reviewed.some((note) => !seen.has(`${id}:${note}`)))
+      .map(({ prototype }) => prototype)
+  )
 }

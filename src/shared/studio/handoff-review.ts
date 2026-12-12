@@ -16,7 +16,10 @@ import { agentNoteFor, type AgentResult } from './handoff-result'
  * nach Enter kann die Liste noch das alte *frei* zeigen. Beendet ohne Ende
  * heißt *unbekannt*. Ein Ausgang bleibt, wie er ist.
  */
-export function outcomeAfter(outcome: RunOutcome | undefined, status: SessionStatus | undefined): RunOutcome | undefined {
+export function outcomeAfter(
+  outcome: RunOutcome | undefined,
+  status: SessionStatus | undefined
+): RunOutcome | undefined {
   if (outcome && outcome !== 'running') return outcome
   if (status === 'running' || status === 'needs-you') return 'running'
   if (status === 'free') return outcome === 'running' ? 'done' : outcome

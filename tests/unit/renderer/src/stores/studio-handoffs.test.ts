@@ -20,6 +20,7 @@ import type { FakeApi } from '../../../fake-api'
 const proto = 'pr-01m9fh5nt0garhjtdh'
 const first = 'an-01m9j631vryj1tbam6'
 const handoff = 'ho-01m9k10000000000aa'
+const other = 'ho-01m9k10000000000bb'
 const kunde = sid('kunde')
 
 const note = (id: string, createdAt: string): NoteEntry => ({
@@ -144,5 +145,27 @@ describe('Auftrag in der Oberfläche (design-studio/17)', () => {
     await store.resumeAndSend(handoff)
     expect(api.sessions.resume).toHaveBeenCalledWith(kunde)
     expect(api.studioHandoffs.deliver).toHaveBeenCalledWith({ id: handoff })
+  })
+
+  it('ein neues Ergebnis lädt die Vorschau des Prototyps einmal neu, der erste Stand nicht (design-studio/18)', async () => {
+    api.browser.navigate.mockResolvedValue({ documentEpoch: 2 })
+    const reviewed = record({ state: 'sent', reviewed: [first] })
+    api.emit('studioHandoffs.snapshot', { ...emptyHandoffs(1), handoffs: [reviewed] })
+    await flushPromises()
+    expect(api.browser.navigate).not.toHaveBeenCalled()
+    api.emit('studioHandoffs.snapshot', {
+      ...emptyHandoffs(2),
+      handoffs: [record({ id: other, state: 'sent' }), reviewed]
+    })
+    await flushPromises()
+    expect(api.browser.navigate).not.toHaveBeenCalled()
+    const later = record({ id: other, state: 'sent', reviewed: [first] })
+    api.emit('studioHandoffs.snapshot', { ...emptyHandoffs(3), handoffs: [later, reviewed] })
+    await flushPromises()
+    expect(api.browser.navigate).toHaveBeenCalledTimes(1)
+    expect(api.browser.navigate).toHaveBeenCalledWith(expect.objectContaining({ action: { kind: 'reload' } }))
+    api.emit('studioHandoffs.snapshot', { ...emptyHandoffs(4), handoffs: [later, reviewed] })
+    await flushPromises()
+    expect(api.browser.navigate).toHaveBeenCalledTimes(1)
   })
 })

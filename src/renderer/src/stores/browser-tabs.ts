@@ -352,6 +352,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     reportFrame,
     escape,
     nextGeneration: () => ++generation,
+    /** Neu laden wie nach dem Speichern der Datei, etwa nach einem Ergebnis des Agenten (design-studio/18). */
+    sourceChanged: onSourceChanged,
     setDraft
   }
 })

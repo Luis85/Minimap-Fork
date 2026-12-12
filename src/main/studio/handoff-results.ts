@@ -49,7 +49,8 @@ export interface HandoffResultsParts {
 }
 
 /** Zählt ein Ereignis an diesem Pfad? Nur Aufträge nach dem ID-Muster und der Ordner selbst. */
-const counts = (folder: string, path: string): boolean => path === folder || HANDOFF_FILE.test(path.split(/[\\/]/).pop()!)
+const counts = (folder: string, path: string): boolean =>
+  path === folder || HANDOFF_FILE.test(path.split(/[\\/]/).pop()!)
 
 /**
  * Setzt eine Rückmeldung von „offen“ auf „Zur Prüfung“, gegen den eben
@@ -90,7 +91,11 @@ class HandoffsOfEnvironment implements Disposable {
   constructor(environment: AbsolutePath, parts: HandoffResultsParts) {
     this.environment = environment
     this.parts = parts
-    this.reader = createHandoffReader({ files: parts.files, words: parts.words, ...(parts.wait && { wait: parts.wait }) })
+    this.reader = createHandoffReader({
+      files: parts.files,
+      words: parts.words,
+      ...(parts.wait && { wait: parts.wait })
+    })
     this.runs = poll({
       look: () => this.look(),
       apply: async () => {
@@ -199,7 +204,8 @@ export function createHandoffResults(parts: HandoffResultsParts) {
     views: (environment: AbsolutePath): HandoffView[] => environments.get(environment)?.views ?? [],
     /** Das Journal hat sich geändert: gesammelt neu lesen. */
     touch: (environment: AbsolutePath): void => environments.get(environment)?.touch(),
-    refresh: (environment: AbsolutePath): Promise<void> => environments.get(environment)?.refresh() ?? Promise.resolve(),
+    refresh: (environment: AbsolutePath): Promise<void> =>
+      environments.get(environment)?.refresh() ?? Promise.resolve(),
     /** Nur noch diese Umgebungen beobachten; die übrigen enden. */
     keep(shown: ReadonlySet<AbsolutePath>): void {
       for (const [environment, watch] of environments)

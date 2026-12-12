@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { messagesFor } from '@src/shared/i18n'
 import { splitHead } from '@src/shared/frontmatter'
@@ -12,10 +10,14 @@ const words = [de, en]
 const first = 'an-01m9j631vryj1tbam6'
 const second = 'an-01m9j6fccr5vx1ywcy'
 
-const fixture = readFileSync(
-  join(__dirname, '../../../../fixtures/design-studio/studio/handoffs/ho-01m9j8wh4r6m9wcn36.md'),
-  'utf8'
-)
+const fixture =
+  Object.values(
+    import.meta.glob<string>('../../../../fixtures/design-studio/studio/handoffs/*.md', {
+      query: '?raw',
+      import: 'default',
+      eager: true
+    })
+  )[0] ?? ''
 const bodyOf = (text: string): string => splitHead(text)!.body
 
 const content = (comment = 'Beschriftung ausschreiben.'): HandoffContent => ({
@@ -25,7 +27,10 @@ const content = (comment = 'Beschriftung ausschreiben.'): HandoffContent => ({
   instruction: 'Überarbeite die Kundenliste.',
   items: [
     { no: '01', note: { id: first, revision: 2, route: '/kunden', viewport: { width: 1440, height: 900 }, comment } },
-    { no: '02', note: { id: second, revision: 1, route: '/kunden', viewport: { width: 390, height: 844 }, comment: 'Filter.' } }
+    {
+      no: '02',
+      note: { id: second, revision: 1, route: '/kunden', viewport: { width: 390, height: 844 }, comment: 'Filter.' }
+    }
   ]
 })
 

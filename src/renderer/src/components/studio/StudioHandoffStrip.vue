@@ -4,13 +4,18 @@
  * Q10, N5, Clickdummy C07, C12): ID, Zustand als Wort und was jetzt geht.
  * „Wartet“ hervorgehoben mit „Zurückhalten“; „Zurückgehalten“ mit „Verwerfen“
  * und „Senden“; an einer beendeten Session „Verwerfen“ und „Fortsetzen und senden“.
+ * Die ID klappt das Auftragsdetail auf (design-studio/18): je Rückmeldung die
+ * gesendete Revision aus der eingefrorenen Kopie und ein Link zur aktuellen.
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { StripAction } from '../../studio/handoffs'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
+import { useStudioNotesStore } from '../../stores/studio-notes'
 
 const store = useStudioHandoffsStore()
+const notes = useStudioNotesStore()
+const open = ref(false)
 const t = useMessages()
 
 const words = computed(() => t.value.studio.handoff)
@@ -37,7 +42,16 @@ function run(action: StripAction, id: string): void {
 
 <template>
   <div v-if="strip" class="handoff-strip" data-handoff-strip>
-    <span class="mono">{{ strip.id }}</span>
+    <button
+      type="button"
+      class="text-button mono"
+      :aria-expanded="open"
+      :aria-label="words.sentItems"
+      data-handoff-detail-toggle
+      @click="open = !open"
+    >
+      {{ strip.id }}
+    </button>
     <span class="word" :class="{ strong: strip.strong }" data-handoff-state>{{ word }}</span>
     <span class="grow" />
     <button
@@ -51,6 +65,25 @@ function run(action: StripAction, id: string): void {
     >
       {{ labels[action] }}
     </button>
+    <div v-if="open && store.stripItems" class="detail" data-handoff-detail>
+      <span v-if="store.stripItems.missing" class="word">{{ words.missingFile }}</span>
+      <div v-for="item in store.stripItems.items" :key="item.note" class="item" data-handoff-item>
+        <span class="line">
+          <span class="mono">{{ item.no }}</span>
+          <span>{{ words.sentRevision(item.revision) }}</span>
+          <button
+            v-if="item.current !== undefined"
+            type="button"
+            class="text-button action"
+            data-handoff-current
+            @click="notes.edit(item.note)"
+          >
+            {{ words.current(item.current) }}
+          </button>
+        </span>
+        <p class="frozen">{{ item.comment }}</p>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -81,5 +114,35 @@ function run(action: StripAction, id: string): void {
 
 .grow {
   flex: 1;
+}
+
+.detail {
+  display: grid;
+  flex-basis: 100%;
+  gap: 6px;
+}
+
+.item {
+  display: grid;
+  gap: 2px;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  color: var(--muted);
+}
+
+.frozen {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-m);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  color: var(--accent);
 }
 </style>
