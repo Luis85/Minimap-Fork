@@ -325,3 +325,21 @@
 .markdown-view :deep(.callout > :not(.callout-title)) {
   margin-block: 0.5em 0;
 }
+
+/* Die Gleichung darf für sich rollen, auch in einer schmalen Listenzeile. */
+.markdown-view :deep(.katex-display) {
+  max-width: min(100%, var(--reader-width, 100%));
+  overflow-x: auto;
+  padding-block: 4px;
+  margin-inline: auto;
+  text-align: center;
+}
+.markdown-view :deep(.katex-display > .katex) {
+  width: max-content;
+  min-width: 100%;
+}
+.markdown-view :deep(.math-source) {
+  color: var(--amber);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
