@@ -164,7 +164,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(find('#session-tree li.kind-ticket')).not.toBeAttached({ timeout: 20_000 })
   })
 
-  test('Strg+F öffnet die Suche mit „Sessions“; im Feature Backlog fokussiert es den Filter der Seite (suche/07, Q13)', async () => {
+  test('Strg+F öffnet die Suche mit „Sessions“; im Feature Backlog fokussiert es den Filter der Seite, aus der Seitenleiste die Suche (suche/07, Q13)', async () => {
     const ctrlF = () => keys(process.platform === 'darwin' ? Key.Meta : Key.Control, 'f')
     const appSearch = () => find('dialog.app-search')
     // Aus dem Raster, mit dem Explorer offen: die Suche unter „Sessions“; der Reiter bleibt.
@@ -177,8 +177,8 @@ test.describe('Session-Baum (sessions/42)', () => {
     await keys(Key.Escape)
     await expect(appSearch()).not.toBeAttached()
 
-    // Im Feature Backlog fokussiert Strg+F den Filter der Seite (das Suchfeld gibt es erst mit einem Feature),
-    // auch mit dem Fokus in der Seitenleiste.
+    // Im Feature Backlog fokussiert Strg+F den Filter der Seite (das Suchfeld gibt es erst mit einem Feature);
+    // mit dem Fokus in der Seitenleiste öffnet es die Suche unter „Sessions“ (abgenommener Klickdummy).
     try {
       await seedTicket()
       await goTo('go-features')
@@ -191,7 +191,9 @@ test.describe('Session-Baum (sessions/42)', () => {
       await expect(featureSearch).toBeFocused()
       await tab('explorer').click()
       await ctrlF()
-      await expect(featureSearch).toBeFocused()
+      await expect(appSearch()).toBeVisible()
+      await expect(find('[role="tab"][aria-selected="true"]', appSearch())).toHaveText('Sessions', innerText)
+      await keys(Key.Escape)
       await expect(appSearch()).not.toBeAttached()
       await backToGrid()
     } finally {
