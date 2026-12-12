@@ -13,7 +13,8 @@ export function routeProviders(
   scopeOf: ScopeOf,
   policy?: ProviderPolicy,
   preferences?: ProviderPreferencesPort,
-  dialog?: DialogHost
+  dialog?: DialogHost,
+  settingsChanged?: () => void
 ) {
   const rootOf = (page: Page) => (page.isDestroyed() ? undefined : windows.environmentOf(page)?.path)
   const missing = { reason: 'missing-environment' } as const
@@ -25,7 +26,10 @@ export function routeProviders(
     },
     savePreferences: (input, page) => {
       const root = rootOf(page)
-      return root && preferences ? preferences.save(root, input) : unavailable
+      if (!root || !preferences) return unavailable
+      const saved = preferences.save(root, input)
+      if ('value' in saved) settingsChanged?.()
+      return saved
     },
     remember: (target, page) => {
       const root = rootOf(page)

@@ -92,6 +92,10 @@ export type SessionOverviews = Record<string, SessionOverview>
 export interface SessionList {
   revision: number
   sessions: Session[]
+  /** Eine fehlgeschlagene Suche ist kein leeres Inventar. */
+  unavailable?: true | undefined
+  /** Nur ausdrücklich vom Anbieter bestätigte Löschungen. */
+  deleted?: SessionId[] | undefined
 }
 
 /** Eine Session der Umgebung, so wie ihre Kachel sie zeigt. */

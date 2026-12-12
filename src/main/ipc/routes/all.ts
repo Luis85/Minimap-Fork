@@ -161,7 +161,16 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeNative(router, parts.nativeSessions, registry, scopeOf),
-      routeProviders(router, parts.providers, registry, scopeOf, parts.policy, parts.preferences, system.dialog),
+      routeProviders(
+        router,
+        parts.providers,
+        registry,
+        scopeOf,
+        parts.policy,
+        parts.preferences,
+        system.dialog,
+        list?.invalidateSessionMetadata
+      ),
       routeNewSession(router, {
         terminalAllowed: parts.policy?.terminal,
         platform,

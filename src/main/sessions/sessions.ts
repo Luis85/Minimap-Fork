@@ -48,6 +48,7 @@ interface ListState {
 
 /** Was die Sessions-Daten von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface SessionSources {
+  enabled?(): boolean
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'listAgents'>
   data: ClaudeData
@@ -103,6 +104,7 @@ export function createSessions({
   isStopping,
   recentEnvironments,
   knownInboxSessions,
+  enabled = () => true,
   worktreeRootsOf,
   removedWorktreesOf = () => [],
   sessionCwdsChanged = () => {},
@@ -196,7 +198,7 @@ export function createSessions({
     if (!activity) {
       const created = watchActivity(
         { cli, data, log },
-        hasOpenWindow,
+        () => hasOpenWindow() && enabled(),
         schedulePush,
         isAttached,
         isStopping,
@@ -291,7 +293,9 @@ export function createSessions({
   /** Die Sessions der Umgebung samt Zähler, für die Anfrage des Fensters. */
   async function environmentList(environmentPath: AbsolutePath): Promise<SessionList> {
     const counted = ++revision
-    return { revision: counted, sessions: await environmentSessions(environmentPath) }
+    if (!enabled()) return { revision: counted, sessions: [], unavailable: true }
+    const sessions = await environmentSessions(environmentPath)
+    return enabled() ? { revision: counted, sessions } : { revision: counted, sessions: [], unavailable: true }
   }
 
   /**
@@ -340,6 +344,7 @@ export function createSessions({
   }
 
   async function sessionOverviews(): Promise<SessionOverviews> {
+    if (!enabled()) return {}
     // Neue Sessions ändern die Zahl auf der Startseite.
     const watched = await watchedTranscripts()
     const desktop = await watchedDesktopArchive()
@@ -380,10 +385,26 @@ export function createSessions({
 
   /** Liest den Stand jedes offenen Fensters; ohne offenes Fenster nichts. */
   async function readListState(): Promise<ListState | undefined> {
-    const targets = registry.environmentPages()
     if (!hasOpenWindow()) return undefined
     // Vor dem Lesen vergeben (technik/149), siehe `revision`.
     const counted = ++revision
+    try {
+      if (enabled()) {
+        const state = await readEnabled(counted)
+        if (enabled()) return state
+      }
+    } catch (error) {
+      log.error('Sessions neu lesen', error)
+    }
+    if (!disposed)
+      for (const { page } of registry.environmentPages()) {
+        if (!page.isDestroyed()) publish(page, contract.changed, { revision: counted, sessions: [], unavailable: true })
+      }
+    return undefined
+  }
+
+  async function readEnabled(counted: number): Promise<ListState> {
+    const targets = registry.environmentPages()
     const watched = await watchedTranscripts()
     const desktop = await watchedDesktopArchive()
     const all = await sessionList.read()
