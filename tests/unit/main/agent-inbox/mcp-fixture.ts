@@ -36,3 +36,11 @@ export async function humanAssignment(coordinator: InboxCoordinator, root: Absol
   )
   return receipt
 }
+
+export function barrier() {
+  let release = () => {}
+  const reached = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  return { reached, release }
+}
