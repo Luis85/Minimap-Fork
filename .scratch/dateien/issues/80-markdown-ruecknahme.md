@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 80: Änderungen prüfen oder gezielt zurücknehmen
 
 **What to build:** Sichtung, Sammelprüfung und Rücknahme sind getrennte Aktionen.
@@ -16,3 +20,5 @@ M5 · Dokumentänderungen · [Spezifikation, Q45](../specs/markdown-experience.m
 - [ ] Zwischenzeitlichen Schreibzugriff und Rückgängig testen. Nur die ausgewählte Änderung darf zurückgesetzt werden.
 
 ## Comments
+
+- 6d16b39fc gebaut in Welle 10, Prüfung am Ende.
