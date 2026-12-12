@@ -1,11 +1,12 @@
 // Der gemeinsame Ablauf der Rauchtests der Pakete (smoke-win-package.mjs,
-// smoke-linux-package.mjs): ein nachgebautes `claude`, eine Umgebung öffnen,
+// smoke-linux-package.mjs, smoke-mac-package.mjs): ein nachgebautes `claude`, eine Umgebung öffnen,
 // ein Terminal anhängen und eine Zeile lesen, dann beenden und prüfen, dass
 // kein Prozess bleibt. Was je System anders ist, geben die Skripte hinein.
-import { mkdirSync, rmSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { devtools, until } from './devtools.mjs'
+import { emptyLoginHome } from './login-home.mjs'
 
 /** Die Zeile, die das nachgebaute `claude attach` ausgibt und der Test im Terminal sucht. */
 const LINE = 'Rauchzeichen aus dem Paket'
@@ -44,6 +45,26 @@ export function workFolders(work) {
   }
   for (const dir of Object.values(folders)) mkdirSync(dir, { recursive: true })
   return folders
+}
+
+/** Linux und macOS suchen claude über die Login-Shell. Sie bekommt ein eigenes Zuhause. */
+export function unixSmokeProfile(work, breakTerminal) {
+  const folders = workFolders(work)
+  const { bin, project, profile, claudeHome } = folders
+  // Die Oberfläche öffnet nur bekannte Umgebungen. Den Einrichtungsdialog dabei überspringen.
+  writeFileSync(join(profile, 'environments.json'), JSON.stringify([{ path: project, openedAt: Date.now() }]))
+  writeFileSync(join(profile, 'settings.json'), JSON.stringify({ setupAutoOffer: false }))
+
+  // Mit festem node: Ein node aus nvm stünde in der Login-Shell nicht sicher im PATH.
+  writeFileSync(join(bin, 'claude'), `#!${process.execPath}\n${fakeClaude({ project, breakTerminal })}`, {
+    mode: 0o755
+  })
+  const env = {
+    ...emptyLoginHome(join(work, 'home')),
+    CLAUDE_CONFIG_DIR: claudeHome,
+    MINIMAP_LANGUAGE: 'de'
+  }
+  return { bin, project, profile, env }
 }
 
 /**
@@ -119,7 +140,11 @@ async function tiles(targets, connect) {
 export async function finish({ app, leftover, work, failure, signal = 'SIGTERM', settle = 1000 }) {
   const ended = await until(() => app.exitCode !== null || app.signalCode !== null, Boolean, 15_000)
   const left = await settledLeftover(leftover)
-  if (!ended || left.length) stop([app.pid, ...left.map((p) => p.pid)], signal)
+  if (app.exitCode === null && app.signalCode === null) app.kill(signal)
+  stop(
+    left.filter((p) => p.pid !== app.pid).map((p) => p.pid),
+    signal
+  )
   await pause(settle)
   removeWork(work)
   const problem = problemOf(failure, ended, left)

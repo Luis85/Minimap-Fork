@@ -1,5 +1,5 @@
 // Die Seiten einer gestarteten App über das Chrome DevTools Protocol, für die
-// Rauchtests der Pakete (smoke-win-package.mjs, smoke-linux-package.mjs). Die
+// Rauchtests der Pakete unter Windows, macOS und Linux. Die
 // App läuft mit `--remote-debugging-port=<port>`.
 import { setTimeout as pause } from 'node:timers/promises'
 

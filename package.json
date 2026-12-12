@@ -37,7 +37,7 @@
     "test:e2e": "npm run build:e2e && node tests/e2e/run.mjs",
     "test:mutation": "stryker run",
     "screenshots": "npm run build:e2e && node tests/e2e/run.mjs --screenshots",
-    "install-app": "npm run build && electron-builder --mac --arm64 && node scripts/install/install-app.mjs",
+    "install-app": "npm run build:mac && node scripts/install/install-app.mjs",
     "postinstall": "install-electron && node scripts/install/fix-node-pty.mjs"
   },
   "dependencies": {
