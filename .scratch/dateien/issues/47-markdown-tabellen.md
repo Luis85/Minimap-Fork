@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 47: Breite Tabellen sortieren und exportieren
 
 **What to build:** Tabellen erhalten einen festen Kopf, lokale Sortierung und Kopieraktionen.
@@ -16,3 +20,5 @@ M2 · Markdown-Elemente · [Spezifikation, Q15, Q74](../specs/markdown-experienc
 - [ ] Trennzeichen, Anführungszeichen und leere Zellen testen. Sortieren lässt die Quelldatei unverändert.
 
 ## Comments
+
+- c478f1f03 gebaut in Welle 8, Prüfung am Ende.
