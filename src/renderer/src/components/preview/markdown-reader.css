@@ -1,0 +1,111 @@
+.markdown-view[data-profile='file'] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 24px clamp(16px, 6cqw, 36px) 42vh;
+  color: var(--reader-text, var(--text));
+  font-size: var(--reader-size, var(--text-reader));
+  line-height: var(--reader-leading, 1.52);
+  overflow-wrap: anywhere;
+}
+
+/* Nur der Fließtext folgt der gewählten Spalte. Breite Blöcke nutzen das Feld. */
+.markdown-view[data-profile='file'] :deep(> *) {
+  margin: 0 auto 1em;
+  max-width: var(--reader-width, 100%);
+}
+
+.markdown-view[data-profile='file'] :deep(:is(h1, h2, h3, h4, h5, h6)) {
+  margin-block: 1.65em 0.55em;
+  padding: 0;
+  font-weight: 650;
+  line-height: 1.27;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  border: none;
+}
+
+.markdown-view[data-profile='file'] :deep(h1) {
+  font-size: 2em;
+  letter-spacing: -0.035em;
+}
+
+.markdown-view[data-profile='file'] :deep(h2) {
+  font-size: 1.5em;
+}
+
+.markdown-view[data-profile='file'] :deep(h3) {
+  font-size: 1.25em;
+}
+
+.markdown-view[data-profile='file'] :deep(h4) {
+  font-size: 1.125em;
+}
+
+.markdown-view[data-profile='file'] :deep(:is(h5, h6)) {
+  font-size: 1em;
+}
+
+.markdown-view[data-profile='file'] :deep(> :first-child) {
+  margin-top: 0;
+}
+
+.markdown-view[data-profile='file'] :deep(a) {
+  color: var(--reader-link, var(--accent));
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.markdown-view[data-profile='file'] :deep(:is(ul, ol)) {
+  padding-inline-start: 1.6em;
+}
+
+.markdown-view[data-profile='file'] :deep(li) {
+  margin-block: 5px;
+}
+
+.markdown-view[data-profile='file'] :deep(blockquote) {
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: var(--reader-wash, var(--inset));
+  border-inline-start: 2px solid var(--line-strong);
+}
+
+.markdown-view[data-profile='file'] :deep(blockquote > :first-child) {
+  margin-block-start: 0;
+}
+
+.markdown-view[data-profile='file'] :deep(blockquote > :last-child) {
+  margin-block-end: 0;
+}
+
+.markdown-view[data-profile='file'] :deep(:is(pre, code)) {
+  font: 0.89em/1.65 var(--mono);
+}
+
+.markdown-view[data-profile='file'] :deep(pre code) {
+  font: inherit;
+}
+
+.markdown-view[data-profile='file'] :deep(:is(table, pre, .diagram, img)) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.markdown-view[data-profile='file'] :deep(table) {
+  display: block;
+  overflow-x: auto;
+  font-size: 0.93em;
+}
+
+.markdown-view[data-profile='file'] :deep(:is(th, td)) {
+  min-width: 7ch;
+  padding: 7px 10px;
+  text-align: start;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.markdown-view[data-profile='file'] :deep(:is(th, tr:hover)) {
+  background: var(--reader-wash, var(--inset));
+}

@@ -306,3 +306,5 @@ function followLink(event: MouseEvent): void {
   border-radius: var(--radius-s);
 }
 </style>
+
+<style scoped src="./markdown-reader.css"></style>
