@@ -45,7 +45,7 @@ Die HTML-Datei lokal im Desktop-Browser öffnen. Keine Installation oder Verbind
 ## Dialoge und Einstellungen
 
 - [Ansicht](clickdummy.html#dialog=filters) · [Ansicht unter Last, hell](clickdummy.html#stress&light&dialog=filters). Filter oder Schnellsuche öffnen die Treffer sofort. Dichte und Breite wirken direkt und gelten auch unter „Allgemein“. „Alle als gelesen markieren“ verlangt eine Bestätigung.
-- [Neue Unterhaltung mit 20 Agenten](clickdummy.html#stress&dialog=new). Nach Namen suchen, Teilnehmer auswählen, die Suche ändern und die Anzahl prüfen.
+- [Neue Unterhaltung](clickdummy.html#dialog=new) · [Mit 20 Agenten](clickdummy.html#stress&dialog=new). Direkt die Nachricht schreiben, dann nach Namen suchen und Teilnehmer auswählen. Unter „Titel und Referenzen“ bei Bedarf einen Titel vergeben und Tickets verknüpfen.
 - [Agent anlegen](clickdummy.html#dialog=template) · [Profil bearbeiten](clickdummy.html#dialog=agent:reviewer) · [Externes Postfach](clickdummy.html#dialog=agent:builder). Die Markdown-Vorschau folgt dem Entwurf. Modell und Vorlage stehen bei ausführbaren Profilen zur Verfügung.
 - [Team](clickdummy.html#dialog=team) · [Kontaktmatrix](clickdummy.html#dialog=matrix) · [Zustellung](clickdummy.html#chat=runde&dialog=delivery) · [Weitergeben](clickdummy.html#chat=review&dialog=forward) · [Erledigen](clickdummy.html#chat=review&dialog=dismiss).
 - [Allgemein](clickdummy.html#tab=settings) · [Ausführung und Grenzen](clickdummy.html#tab=settings&section=limits) · [Kommunikation](clickdummy.html#permissions&tab=settings&section=rights) · [Benachrichtigungen](clickdummy.html#tab=settings&section=alerts).

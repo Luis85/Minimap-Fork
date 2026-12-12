@@ -986,8 +986,40 @@ summary{cursor:pointer;font-weight:600}
  .agent-options[open] summary{margin-bottom:14px}
  .agent-options .triple{margin-bottom:12px}
  .ib-dialog .dialog-body .check-list:has(input[data-ag-target]){grid-template-columns:repeat(2,minmax(0,1fr))}
- .ib-dialog .check-list:has(input[data-nc-part]){max-height:min(172px,24vh)}
- .ib-dialog #participant-search+.check-list{height:min(172px,24vh)}
+/* Neue Unterhaltung: Schreiben, Empfänger wählen, Zustellung festlegen. */
+.new-thread #nc-text {
+  min-height: 100px;
+  height: clamp(112px, 18vh, 180px);
+  padding: 12px;
+  line-height: 1.55;
+}
+.new-thread .message-label { font-weight: 600; }
+.new-thread .check-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  max-height: min(160px, 25vh);
+}
+.new-thread #participant-search + .check-list { height: min(160px, 25vh); }
+.new-thread .check-list label { min-height: 36px; }
+.new-thread .check-list .sub { text-align: right; }
+.new-thread .list-empty { grid-column: 1/-1; }
+.new-thread .delivery-options {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr auto;
+  align-items: end;
+  gap: 12px;
+}
+.new-thread .delivery-options :is(.toggle-row,.radio-row) { min-height: 38px; }
+.new-thread .radio-row { gap: 12px; }
+.new-thread .optional-fields { border-top: 1px solid var(--line); padding-top: 12px; }
+.new-thread .optional-fields summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.new-thread .optional-fields summary:hover { color: var(--text); }
+.new-thread .optional-fields .dfield { margin-top: 12px; }
+@container (max-width: 580px) {
+  .new-thread .check-list { grid-template-columns: minmax(0, 1fr); }
+  .new-thread .delivery-options { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .new-thread #nc-act:empty { display: none; }
+}
  .ib-dialog .check-list li[hidden],.chat-item .snip[hidden]{display:none}
  .ib-dialog .check-list .list-empty{padding:10px}
  .ib-dialog .button:disabled,.light .ib-dialog .button:disabled{opacity:1;color:var(--muted);background:var(--inset);border-color:var(--line)}
@@ -1968,20 +2000,54 @@ function updateNewMessage(){
  $('[data-act=nc-send]').disabled=!d.text.trim()||!d.parts.length
 }
 function newChatDialog() {
-  const d = S.dialogDraft || (S.dialogDraft = { title: '', parts: S.agents.length===1?['agent:'+S.agents[0].id]:[], mode: 'addressed', kind: 'question', expects: true, refs: [], rq: '', ra: 0, text: '' })
-
-  const act=activationText({}, {...d,to:d.parts})
+  const preset = S.dialogArg || {}
+  const only = S.agents.length === 1 ? S.agents[0] : null
+  const recipient = preset.recipient || (only && 'agent:' + only.id)
+  const d = S.dialogDraft ||= {
+    title: '', text: '', parts: recipient && canAddress(agentOf(recipient)) ? [recipient] : [],
+    mode: 'addressed', kind: preset.kind || 'question', expects: true, refs: [], rq: '', ra: 0
+  }
+  function canAddress(agent) { return agent && !agent.invalid && agent.activation !== 'disabled' }
+  const participants = S.agents.map(agent => {
+    const id = 'agent:' + agent.id
+    const status = agent.invalid ? 'Profil ungültig' : agent.mailbox ? 'Nur Postfach' : ACTIVATION[agent.activation]
+    return `<li><label>
+      <input type="checkbox" data-nc-part="${esc(id)}" ${d.parts.includes(id) ? 'checked' : ''} ${canAddress(agent) ? '' : 'disabled'}>
+      <span>${esc(agent.name)}</span><span class="sub">${esc(status)}</span>
+    </label></li>`
+  }).join('')
   frame('Neue Unterhaltung', '', `<div class="fields">
-    <label class="dfield"><span class="caption">Titel <small>optional</small></span><input type="text" id="nc-title" autofocus value="${esc(d.title)}" placeholder="aus der ersten Nachricht"></label>
-    <div class="dfield"><div class="field-title"><span class="caption">Teilnehmer</span><span id="nc-count">${d.parts.length} ausgewählt</span></div>
-    ${S.agents.length>6?'<input type="search" id="participant-search" aria-label="Agenten suchen" placeholder="Agenten suchen">':''}<ul class="check-list">${S.agents.map((a) => `<li><label><input type="checkbox" data-nc-part="agent:${a.id}" ${d.parts.includes(`agent:${a.id}`) ? 'checked' : ''} ${a.activation === 'disabled' || a.invalid ? 'disabled' : ''}><span>${esc(a.name)}</span><span class="sub">${a.invalid ? 'Profil ungültig' : a.mailbox?'Nur Postfach':ACTIVATION[a.activation]}</span></label></li>`).join('')}<li class="list-empty" hidden>Keine Treffer</li></ul></div>
-    <div class="pair"><div class="dfield"><span class="caption">Modus</span><div class="radio-row"><label><input type="radio" name="nc-mode" value="addressed" ${d.mode === 'addressed' ? 'checked' : ''}> Adressiert</label><label><input type="radio" name="nc-mode" value="round" ${d.mode === 'round' ? 'checked' : ''}> Runde</label></div></div>
-    <label class="dfield"><span class="caption">Art</span><select id="nc-kind">${['message', 'question', 'assignment', 'handoff'].map((x) => `<option value="${x}" ${d.kind === x ? 'selected' : ''}>${KIND[x]}</option>`).join('')}</select></label></div>
-    <label class="dfield"><span class="caption">Nachricht</span><textarea id="nc-text" rows="5">${esc(d.text)}</textarea></label>
-    <label class="toggle-row"><input type="checkbox" id="nc-expects" ${d.expects ? 'checked' : ''}> Antwort erwartet</label>
-    <div class="dfield"><span class="caption">Referenzen <small>optional</small></span><div class="nc-refs" id="nc-refs"></div></div>
-  </div>`, `<span class="mode-note left" id="nc-act">${esc(act)}</span><button type="button" class="button" data-act="close-dialog">Abbrechen</button><button type="button" class="button primary" data-act="nc-send" ${d.text.trim() && d.parts.length ? '' : 'disabled'}>Senden</button>`)
+    <label class="dfield"><span class="message-label">Nachricht</span>
+      <textarea id="nc-text" rows="6" autofocus>${esc(d.text)}</textarea>
+    </label>
+    <div class="dfield" role="group" aria-labelledby="participants-label">
+      <div class="field-title"><span class="caption" id="participants-label">Teilnehmer</span><span id="nc-count" aria-live="polite"></span></div>
+      ${S.agents.length>6?'<input type="search" id="participant-search" aria-label="Agenten suchen" placeholder="Agenten suchen">':''}
+      <ul class="check-list">${participants}<li class="list-empty" hidden>Keine Treffer</li></ul>
+    </div>
+    <div class="delivery-options">
+      <label class="dfield"><span class="caption">Art</span>
+        <select id="nc-kind">${['message','question','assignment','handoff'].map(kind=>`<option value="${kind}" ${d.kind===kind?'selected':''}>${KIND[kind]}</option>`).join('')}</select>
+      </label>
+      <div class="dfield" role="group" aria-labelledby="mode-label">
+        <span class="caption" id="mode-label">Modus</span>
+        <div class="radio-row">
+          <label><input type="radio" name="nc-mode" value="addressed" ${d.mode==='addressed'?'checked':''}> Adressiert</label>
+          <label><input type="radio" name="nc-mode" value="round" ${d.mode==='round'?'checked':''}> Runde</label>
+        </div>
+      </div>
+      <label class="toggle-row"><input type="checkbox" id="nc-expects" ${d.expects?'checked':''}> Antwort erwartet</label>
+    </div>
+    <details class="optional-fields">
+      <summary>Titel und Referenzen</summary>
+      <label class="dfield"><span class="caption">Titel <small>optional</small></span><input type="text" id="nc-title" value="${esc(d.title)}" placeholder="aus der ersten Nachricht"></label>
+      <div class="dfield"><span class="caption" id="refs-label">Referenzen <small>optional</small></span><div class="nc-refs" id="nc-refs"></div></div>
+    </details>
+  </div>`, `<span class="mode-note left" id="nc-act"></span>
+    <button class="button" data-act="close-dialog">Abbrechen</button>
+    <button class="button primary" data-act="nc-send" disabled>Senden</button>`, 'new-thread')
   renderNcRefs()
+  updateNewMessage()
 }
 
 /* UI06 Agenten */
@@ -1992,7 +2058,7 @@ function renderNcRefs() {
   const rows = refRows(d.rq); const n = rows.filter((x) => x.ref).length
   d.ra = Math.max(0, Math.min(d.ra, n - 1))
   const summary = d.refs.length ? plural(d.refs.length, 'Referenz', 'Referenzen') : 'Keine'
-  box.innerHTML = `<button type="button" class="ref-trigger" data-act="nc-ref-toggle" aria-expanded="${!!d.rOpen}" aria-controls="nc-rpanel"><span>${esc(summary)}</span>${icon('down')}</button>
+  box.innerHTML = `<button type="button" class="ref-trigger" data-act="nc-ref-toggle" aria-describedby="refs-label" aria-expanded="${!!d.rOpen}" aria-controls="nc-rpanel"><span>${esc(summary)}</span>${icon('down')}</button>
     ${d.refs.length ? `<div class="nc-rchips">${d.refs.map((r) => `<span class="rcpt"><span class="kind">${esc(refTitle(r) && refKind(r) !== 'ticket' ? refTitle(r) : '')}</span>${esc(ticketLabel(r))}<button type="button" data-ncref="${r}" aria-label="${esc(ticketLabel(r))} entfernen">${icon('close')}</button></span>`).join('')}</div>` : ''}
     ${d.rOpen ? `<div class="ref-pick inline" id="nc-rpanel"><div class="rp-search"><input id="nc-rq" type="search" placeholder="Epics, Features, Tickets" aria-label="Referenzen durchsuchen" autocomplete="off" value="${esc(d.rq)}"></div><div class="rp-list" id="nc-rlist" role="listbox" aria-multiselectable="true" aria-label="Referenzen">${refListHtml(rows, d.refs, d.rq || d.nav ? d.ra : -1, 'data-ncref')}</div></div>` : ''}`
   const act = box.querySelector('.rp-item.active'); if (act) act.scrollIntoView({ block: 'nearest' })
@@ -2899,8 +2965,8 @@ function v2Action(action,id){
     btn('Bearbeiten','edit',id)+btn('Neue Unterhaltung','write',id,true));return
   }
   case 'edit':closeDialog();openDialog('agent:'+id);return
-  case 'write':closeDialog();openDialog('new');S.dialogDraft.parts=['agent:'+id];buildDialog();$('#nc-text').focus();return
-  case 'assign':openDialog('new');S.dialogDraft.kind='assignment';buildDialog();$('#nc-title').focus();return
+  case 'write':closeDialog();openDialog('new',{recipient:'agent:'+id});return
+  case 'assign':openDialog('new',{kind:'assignment'});return
   case 'job':{
    const [thread,mid]=id.split('|')
    goToThread(thread,mid);openDialog('delivery',mid);return
