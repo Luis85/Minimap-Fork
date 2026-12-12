@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 46: Codeblöcke bedienen und kopieren
 
 **What to build:** Leser können Code lokalisieren, aufklappen und unverfälscht kopieren.
@@ -16,3 +20,5 @@ M2 · Markdown-Elemente · [Spezifikation, Q13, Q14, Q71, Q72](../specs/markdown
 - [ ] 29, 30 und 31 Zeilen prüfen. Kopie enthält den gesamten Code ohne Nummern. Tastaturzugang verschiebt keine Zeile.
 
 ## Comments
+
+- 379d1a20b gebaut in Welle 8, Prüfung am Ende.

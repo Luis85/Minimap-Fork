@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 75: Externe Änderungen im Reader verfolgen
 
 **What to build:** Die Vorschau folgt externen Änderungen und markiert betroffene Abschnitte.
@@ -16,3 +20,5 @@ M5 · Dokumentänderungen · [Spezifikation, Q42](../specs/markdown-experience.m
 - [ ] Schreibserie, umbenannte und gelöschte Dateien prüfen. Lokale Eingaben bleiben erhalten und die Automatik pausiert im Konflikt.
 
 ## Comments
+
+- acc03fc53 gebaut in Welle 8, Prüfung am Ende.

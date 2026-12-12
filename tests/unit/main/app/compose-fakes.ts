@@ -237,6 +237,7 @@ export function parts(id: PlatformId = 'linux') {
     files: memoryFiles({}),
     inboxJournal: () => async () => ({ reason: 'unavailable' }),
     watcher: fakeFileWatcher(),
+    imageNetwork: async () => ({ reason: 'blocked' as const }),
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),

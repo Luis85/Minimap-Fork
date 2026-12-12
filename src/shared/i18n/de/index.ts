@@ -1,8 +1,10 @@
 /** Der deutsche Katalog. Er ist die Quelle: Sein Typ ist `Messages`. */
+import { codeBlocks } from './code-blocks'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
 import { imageInsert } from './imageInsert'
+import { externalImages } from './externalImages'
 import { files } from './files'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
@@ -22,9 +24,11 @@ export const de = {
   start,
   menu,
   dialogs,
+  codeBlocks,
   failures,
   environment,
   files,
+  externalImages,
   imageInsert,
   sessionDialogs,
   workflow,

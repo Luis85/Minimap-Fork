@@ -62,6 +62,15 @@ const fileSaveResult = schemaOf<FileSaveResult>()(
 )
 
 export const preview = {
+  externalImage: request('preview.external-image', {
+    reads: true,
+    in: v.object({ address: filledPath, once: v.boolean() }),
+    out: v.union([
+      v.object({ data: bytes, mimeType: v.string() }),
+      v.object({ redirect: v.string() }),
+      v.object({ reason: v.picklist(['approval', 'blocked', 'failed', 'too-large', 'type']) })
+    ])
+  }),
   markdownHistory: request('preview.markdown-history', { in: historyAction, out: historyReply }),
   saveDocumentImage: request('preview.save-document-image', {
     in: v.object({

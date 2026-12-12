@@ -36,9 +36,11 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     expect(fresh().all()).toEqual({
       ...stored,
       rightSidebarWidth: null,
+      markdownImageAccess: {},
       markdownPositions: {},
       markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
       markdownFolds: {},
+      markdownShortCode: true,
       markdownShare: 50,
       markdownMode: 'read',
       markdownDoubleClick: true,

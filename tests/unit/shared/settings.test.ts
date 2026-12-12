@@ -5,9 +5,11 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
   it('Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an', () => {
     expect(settingDefaults()).toEqual({
       autoSave: false,
+      markdownImageAccess: {},
       markdownPositions: {},
       markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
       markdownFolds: {},
+      markdownShortCode: true,
       markdownShare: 50,
       markdownMode: 'read',
       markdownDoubleClick: true,
