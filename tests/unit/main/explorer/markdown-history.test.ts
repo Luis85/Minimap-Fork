@@ -122,6 +122,14 @@ describe('Lokale Markdown-Historie', () => {
     expect(archive.run(root, { action: 'open', path, id: list()[0]!.id })).toMatchObject({ text: 'Zweite Prüfung' })
   })
 
+  it('überschreibt keinen neueren Prüfstand aus einer anderen Ansicht', () => {
+    const { archive, list } = setup()
+    const input = { action: 'checkpoint', kind: 'review', path, text: 'A', expected: null } as const
+    archive.run(root, input)
+    const previous = list()
+    expect(archive.run(root, { ...input, text: 'B' })).toEqual({ reason: 'missing' })
+    expect(list()).toEqual(previous)
+  })
   it('bricht die Wiederherstellung ab, wenn die lokale Sicherung scheitert', () => {
     const { archive, list, data } = setup()
     archive.run(root, { action: 'name', path, name: 'A', text: 'Alt' })

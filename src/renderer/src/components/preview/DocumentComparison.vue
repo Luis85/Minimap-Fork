@@ -4,10 +4,11 @@ import { useComparisonBase, type ComparisonDocument } from '../../composables/us
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import ChangeReview from './ChangeReview.vue'
 import ComparisonView from './ComparisonView.vue'
 
 const props = defineProps<ComparisonDocument>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; replace: [text: string] }>()
 const t = useMessages()
 const labels = computed(() => t.value.files.comparison)
 const dates = computed(() => new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'medium', timeStyle: 'medium' }))
@@ -43,7 +44,17 @@ const { choice, named, id, version, reason, busy } = useComparisonBase(props)
     </div>
     <p v-if="busy" role="status">{{ t.files.history.loading }}</p>
     <p v-else-if="reason" class="base-unavailable" role="status">{{ labels.missing[reason] }}</p>
-    <ComparisonView v-else-if="version" :key="version.revision" :base="version.text" :current="text" />
+    <ComparisonView v-else-if="version" :key="version.revision" :base="version.text" :current="text">
+      <template #review="{ diff, change }">
+        <ChangeReview
+          :path="path"
+          :disk-hash="diskHash"
+          :diff="diff"
+          :change="change"
+          @replace="emit('replace', $event)"
+        />
+      </template>
+    </ComparisonView>
   </ModalDialog>
 </template>
 <style scoped>
