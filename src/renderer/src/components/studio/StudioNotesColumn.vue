@@ -9,7 +9,10 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useStudioNotesStore } from '../../stores/studio-notes'
+import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
 import AppIcon from '../ui/AppIcon.vue'
+import StudioHandoffPreview from './StudioHandoffPreview.vue'
+import StudioHandoffStrip from './StudioHandoffStrip.vue'
 import StudioNoteEditor from './StudioNoteEditor.vue'
 import StudioNoteProblems from './StudioNoteProblems.vue'
 import StudioNoteRow from './StudioNoteRow.vue'
@@ -17,6 +20,7 @@ import StudioNotesFilter from './StudioNotesFilter.vue'
 
 const props = withDefaults(defineProps<{ inSidebar?: boolean }>(), { inSidebar: false })
 const store = useStudioNotesStore()
+const handoffs = useStudioHandoffsStore()
 const t = useMessages()
 
 const words = computed(() => t.value.studio.notes)
@@ -32,7 +36,8 @@ const rows = computed(() =>
       checked: store.checked.includes(id),
       saved: store.saved === id,
       current: store.current === id,
-      replaced: store.replaced.has(id)
+      replaced: store.replaced.has(id),
+      assigned: handoffs.assigned.has(id)
     }
   })
 )
@@ -55,6 +60,8 @@ const filtered = computed(() => store.filter.query.trim() !== '' || store.filter
     </div>
     <StudioNoteEditor v-if="store.draftNote" :key="store.draftNote.id" />
     <template v-else>
+      <StudioHandoffStrip />
+      <StudioHandoffPreview />
       <StudioNotesFilter />
       <StudioNoteProblems />
       <ul v-if="rows.length" class="note-list">
@@ -67,6 +74,7 @@ const filtered = computed(() => store.filter.query.trim() !== '' || store.filter
           :current="row.current"
           :saved="row.saved"
           :replaced="row.replaced"
+          :assigned="row.assigned"
           @open="store.edit(row.id)"
           @toggle="store.toggle(row.id)"
           @restore-mine="store.restoreMine(row.id)"
@@ -75,6 +83,16 @@ const filtered = computed(() => store.filter.query.trim() !== '' || store.filter
       <div v-else class="empty">{{ filtered ? words.noMatch : words.empty }}</div>
       <div class="foot">
         <span class="selected" aria-live="polite">{{ words.selected(store.selection.length) }}</span>
+        <button
+          v-if="!handoffs.preview"
+          type="button"
+          class="button"
+          :disabled="!handoffs.canCreate"
+          data-handoff-create
+          @click="handoffs.open()"
+        >
+          {{ t.studio.handoff.create }}
+        </button>
       </div>
     </template>
   </section>

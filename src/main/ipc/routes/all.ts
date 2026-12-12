@@ -50,6 +50,7 @@ import { routeSetup } from './setup'
 import { routeShell } from './shell'
 import { routeStudio } from './studio'
 import { routeStudioNotes } from './studio-notes'
+import { routeStudioHandoffs } from './studio-handoffs'
 import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
 
@@ -260,7 +261,16 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         sessionsOf: (environment) => list.environmentSessions(environment),
         log
       }),
-      routeStudioNotes(router, { files, watcher, registry, scopeOf, log })
+      routeStudioNotes(router, { files, watcher, registry, scopeOf, log }),
+      routeStudioHandoffs(router, {
+        files,
+        appData,
+        registry,
+        sessions: list,
+        terminals,
+        platform: pathPlatformFor(host),
+        log
+      })
     ],
     log
   )

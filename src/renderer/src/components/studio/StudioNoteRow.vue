@@ -17,6 +17,8 @@ const props = defineProps<{
   current: boolean
   saved: boolean
   replaced: boolean
+  /** In einem wartenden oder gesendeten Auftrag (aus dem Zustelljournal, S5). */
+  assigned?: boolean
 }>()
 const emit = defineEmits<{ open: []; toggle: []; restoreMine: [] }>()
 const t = useMessages()
@@ -76,7 +78,9 @@ function keydown(event: KeyboardEvent): void {
           class="word"
           :class="{ 'review-open': editable.review === 'open', 'review-in-review': editable.review === 'in-review' }"
           data-review
-          >{{ words.review[editable.review] }}</span
+          >{{
+            assigned && editable.review === 'open' ? t.studio.handoff.assigned : words.review[editable.review]
+          }}</span
         >
         <span v-for="detail in details" :key="detail" class="detail">{{ detail }}</span>
       </template>

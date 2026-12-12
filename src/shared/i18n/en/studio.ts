@@ -108,6 +108,52 @@ export const studio: StudioMessages = {
       restore: 'Restore'
     }
   },
+  /** Request and delivery to a terminal session (design-studio/17, Q10, N2, N5). */
+  handoff: {
+    create: 'Create request …',
+    heading: 'Request',
+    back: 'Back to the list',
+    session: 'Session',
+    noSession: 'No session assigned',
+    file: 'File',
+    instruction: 'Instruction',
+    defaultInstruction: (name: string) => `Revise ${name} according to these notes.`,
+    items: (count: number) => `Notes (${count})`,
+    tooMany: (count: number) => `At most 10 notes per request (${count} selected)`,
+    text: 'Text of the file',
+    cancel: 'Cancel',
+    send: 'Send',
+    enqueue: 'Queue',
+    resumeAndSend: 'Resume and send',
+    hold: 'Hold back',
+    discard: 'Discard',
+    ended: 'Session ended',
+    assigned: 'Assigned',
+    state: { waiting: 'Waiting', sent: 'Sent', held: 'Held back', discarded: 'Discarded' },
+    reasons: {
+      queued: 'A request is already waiting',
+      changed: 'Note changed in the meantime',
+      gone: 'No longer there',
+      other: 'Not created'
+    },
+    /** The text of the request file and the typed reference. */
+    document: {
+      title: (name: string) => `Request: ${name}`,
+      prototype: (name: string, source: string) => `Prototype: ${name} (${source})`,
+      prototypeWithout: (name: string) => `Prototype: ${name}`,
+      instruction: 'Instruction',
+      notes: 'Notes',
+      result: 'Result',
+      resultHint:
+        'For each note, write your change under `### <ID>` here: the files, how you checked it and what is still open.',
+      commit: 'Commit this request file together with your work.',
+      area: (width: number, height: number) => `Area ${width} × ${height}`,
+      target: (role: string, name: string) => `${role} “${name}”`,
+      more: (count: number) => `and ${count} more`,
+      viewport: (width: number, height: number) => `${width} × ${height}`,
+      prompt: (path: string) => `Work on the request ${path}`
+    }
+  },
   openInStudio: 'Open in Studio',
   failed: 'Studio',
   reasons: {
