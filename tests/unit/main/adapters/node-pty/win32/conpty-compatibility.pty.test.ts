@@ -1,6 +1,8 @@
+import { once } from 'node:events'
 import { Socket } from 'node:net'
 import { spawn } from 'node-pty'
 import { describe, expect, it, vi } from 'vitest'
+import { ptyHost, type PtyMessage } from '@src/main/adapters/node-pty/win32/host'
 import { DA1_ANSWER } from '@src/main/adapters/node-pty/win32/da1'
 import { withSocketErrors } from '@src/main/adapters/node-pty/win32/socket-errors'
 import { asObject } from '@src/shared/util/as-object'
@@ -51,12 +53,32 @@ async function waitForOutput(pty: ReturnType<typeof spawn>): Promise<void> {
   }
 }
 
+/** Erst nach der Startausgabe anmelden. Die DA1-Abfrage hat der Test schon beantwortet. */
+function watchHostExit(pty: LiveTerminal) {
+  const exits: PtyMessage[] = []
+  const host = ptyHost({
+    spawn: () => pty,
+    conpty: () => ({ present: true, path: 'conpty.dll' }),
+    killProcess: vi.fn(),
+    batchMs: 5,
+    send(message) {
+      if (message.kind === 'exit') exits.push(message)
+    }
+  })
+  host.handle({ kind: 'start', id: 1, file: process.execPath, args: ['-e', PROGRAM], options: {} })
+  return exits
+}
+
 describe.skipIf(process.platform !== 'win32')('Mitgeliefertes ConPTY (terminal/72)', () => {
   it('meldet das Socket-Ende, bevor der verspätete native Rückruf den Exit-Code setzt', async () => {
     await withTerminal(async (pty, agent, output) => {
       const notify = agent['_$onProcessExit']
       if (typeof notify !== 'function') throw new Error('node-pty erwartet keinen nativen Exit-Rückruf')
-      const pending = vi.fn<(code: number) => void>()
+      let received!: (code: number) => void
+      const result = new Promise<number>((resolve) => {
+        received = resolve
+      })
+      const pending = vi.fn(received)
       const exits = vi.fn()
       const closed = vi.fn()
       // Nur den JavaScript-Teil des echten nativen Rückrufs zurückhalten.
@@ -65,14 +87,25 @@ describe.skipIf(process.platform !== 'win32')('Mitgeliefertes ConPTY (terminal/7
         pty.onExit(exits)
         output.once('close', closed)
         await waitForOutput(pty)
+        // Die Nachprüfung des Helfers erst nach dem echten Prozess-Rückruf freigeben.
+        const reported = watchHostExit(pty)
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        const end = once(output, 'close')
         pty.write('\r')
-        await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce(), { timeout: 6000 })
+        const [code] = await Promise.all([result, end])
+        expect(closed).toHaveBeenCalledOnce()
         expect(exits).toHaveBeenCalledExactlyOnceWith({ exitCode: undefined, signal: undefined })
-        await vi.waitFor(() => expect(pending).toHaveBeenCalledExactlyOnceWith(3), { timeout: 6000 })
-        notify.call(agent, pending.mock.calls[0]![0])
+        expect(pending).toHaveBeenCalledExactlyOnceWith(3)
+        expect(pty.readExitCode()).toBeUndefined()
+        expect(reported).toEqual([])
+        notify.call(agent, code)
         expect(agent['exitCode']).toBe(3)
+        expect(pty.readExitCode()).toBe(3)
+        vi.advanceTimersByTime(500)
+        expect(reported).toMatchObject([{ kind: 'exit', id: 1, exitCode: 3 }])
         expect(exits).toHaveBeenCalledOnce()
       } finally {
+        vi.useRealTimers()
         agent['_$onProcessExit'] = notify
       }
     })
