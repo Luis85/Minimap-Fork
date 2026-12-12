@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 34: Referenzdokumente für die Vorschau
 
 **What to build:** Eine Galerie unter fixtures/markdown/ macht Änderungen an typischen Projektdateien vergleichbar.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q91, Q92, Q100](../specs/markdown-experience.md)
 - [ ] Ein Test lädt die Galerie ohne Netz und prüft gültige sowie absichtlich fehlerhafte Fälle getrennt.
 
 ## Comments
+
+- c190c9ef gebaut in Welle 1, Prüfung am Ende.

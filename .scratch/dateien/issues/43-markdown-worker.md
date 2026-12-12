@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 43: Renderaufträge begrenzen und wiederverwenden
 
 **What to build:** Unveränderte Ergebnisse bleiben begrenzt im RAM und veraltete Aufträge werden verworfen.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q77, Q79, Q80, Q90](../specs/markdown-experience
 - [ ] Worker-Fehler, Zeitlimit und vertauschte Antwortreihenfolge testen. Aufwand vor und nach Wiederverwendung messen.
 
 ## Comments
+
+- 232045f2 gebaut in Welle 1, Prüfung am Ende.
