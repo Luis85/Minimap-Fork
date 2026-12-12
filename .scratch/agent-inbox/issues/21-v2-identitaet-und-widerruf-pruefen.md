@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [Plan](../specs/agent-inbox-v2.md), Q75,86,106,178 · [V2-21](../specs/inbox-v2-lieferplan.md) · [Vertrag](../specs/inbox-v2-vertrag.md)
 

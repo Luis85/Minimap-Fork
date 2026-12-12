@@ -210,3 +210,4 @@ V1 bleibt für bestehende Daten maßgeblich. Bei Überschneidungen gelten die fo
 - **Q199** Inbox koordiniert Kommunikation. Autopilot verwaltet Tickets und Worktrees. Beide teilen die zentrale Schreibreservierung.
 - **Q200** V1 lesbar erhalten, sichere Journalmigration, offene Fragen erhalten. Keine stille Wiederholung, Rechteausweitung oder destruktive Migration.
 - **Q201** Agentensimulator mit Akteur, Schnittstelle, Aktion, Ziel, Markdown, MCP-Nutzdaten und Ereignissen separat vom Produktoberflächenteil.
+- **Q202** Für die Bauentscheidung von 20 und den Beginn von 27 genügt der nachgewiesene Start des Windows-Pakets ohne System-Node. Der gleichwertige Nachweis auf macOS arm64 bleibt vor Freigabe verpflichtend. Q178 gilt im Übrigen unverändert.

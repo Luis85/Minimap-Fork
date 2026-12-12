@@ -6,7 +6,7 @@
 
 **Blocked by:** 30, 35
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [Plan](../specs/agent-inbox-v2.md), Q50–62,139–143,194,195 · [V2-36](../specs/inbox-v2-lieferplan.md) · [Vertrag](../specs/inbox-v2-vertrag.md)
 
