@@ -25,7 +25,7 @@ export const SOURCE_ORDER = [
   'folders'
 ] as const
 /** „Text“ steht nur in seinem Reiter, nicht unter „Alle“ (Q5). */
-export type SourceId = (typeof SOURCE_ORDER)[number] | 'text'
+export type SourceId = (typeof SOURCE_ORDER)[number] | 'text' | 'chat-text'
 
 /** Der Reiter jeder Quelle. Worktrees und Terminals erscheinen nur unter „Alle“ (Q12). */
 const SOURCE_TAB: Readonly<Record<SourceId, SearchTab | undefined>> = {
@@ -37,7 +37,9 @@ const SOURCE_TAB: Readonly<Record<SourceId, SearchTab | undefined>> = {
   worktrees: undefined,
   shells: undefined,
   folders: undefined,
-  text: 'text'
+  text: 'text',
+  // Nachrichten der Inbox-Chats (suche/08): eine zweite Quelle im Reiter „Text“.
+  'chat-text': 'text'
 }
 
 /** Höchstens so viele Treffer je Gruppe unter „Alle“; die volle Liste im Reiter. */
@@ -190,9 +192,15 @@ export function sourcesFor<S extends Pick<SearchSource, 'id'>>(tab: SearchTab, s
   )
 }
 
+/**
+ * Die Quellen im Reiter „Text“ in fester Folge (suche/08): die Chats vor den
+ * Dateien wie im Klickdummy; so springt die Liste nicht, während ripgrep streamt.
+ */
+const TEXT_ORDER: readonly SourceId[] = ['chat-text', 'text']
+
 /** Die Gruppen zu den Treffern je Quelle: unter „Alle“ in fester Folge und gekürzt, sonst die des Reiters ganz. */
 export function groupResults(tab: SearchTab, results: ReadonlyMap<SourceId, readonly SearchHit[]>): SearchGroup[] {
-  if (tab === 'text') return headedGroups([...results.values()].flat())
+  if (tab === 'text') return headedGroups(TEXT_ORDER.flatMap((id) => results.get(id) ?? []))
   if (tab !== 'all') {
     return sourcesFor(
       tab,

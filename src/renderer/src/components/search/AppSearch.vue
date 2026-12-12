@@ -171,7 +171,7 @@ onMounted(() => field.value?.focus())
       </p>
       <p v-else-if="search.text.value?.kind === 'busy'" class="hint" role="status">{{ t.search.textBusy }}</p>
       <p v-else-if="search.text.value?.kind === 'found'" class="hint" role="status">
-        {{ t.search.textFound(search.text.value.lines, search.text.value.files) }}
+        {{ t.search.textFound(search.text.value.lines, search.text.value.files, search.text.value.chats) }}
       </p>
       <p v-else-if="search.noMatch.value" class="hint" role="status">
         {{ t.search.noMatch(search.query.value) }}

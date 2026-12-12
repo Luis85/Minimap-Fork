@@ -1,4 +1,5 @@
 import type { SearchSource } from '../search/app-search'
+import { chatTextSource } from '../search/sources/chat-text'
 import { chatSource } from '../search/sources/chats'
 import { sessionSource } from '../search/sources/sessions'
 import { shellSource } from '../search/sources/shells'
@@ -18,13 +19,15 @@ import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorktreesStore } from '../stores/worktrees'
 import { shellStateWord } from '../terminal/shell-facts'
 import { useMessages } from './use-i18n'
+import { useInboxReferences } from './use-inbox-references'
 import { useSidebarActions } from './use-sidebar-actions'
 
 /**
  * Die Quellen aus den Stores des offenen Ordners (suche/03): Sessions, Tickets,
- * Chats, Worktrees und Terminals. Jede liest den Stand erst beim Suchen, damit
- * eine Änderung in einem Store (etwa der Status einer Session) die offene Suche
- * und ihre Markierung nicht neu beginnt. Öffnen tut, was ein Klick tut (Q19).
+ * Chats, Worktrees und Terminals, dazu die Nachrichten der Chats (suche/08).
+ * Jede liest den Stand erst beim Suchen, damit eine Änderung in einem Store
+ * (etwa der Status einer Session) die offene Suche und ihre Markierung nicht
+ * neu beginnt. Öffnen tut, was ein Klick tut (Q19).
  */
 export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const t = useMessages()
@@ -40,6 +43,7 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const view = useViewStore()
   const drawer = useDrawerStore()
   const sidebar = useSidebarActions()
+  const references = useInboxReferences()
 
   const toWorkspace = (shown: boolean): void => {
     if (shown) drawer.close({ focusWorkspace: true })
@@ -84,6 +88,19 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
       open: (threadId) => {
         drawer.close()
         void chatOpen.openChat(threadId)
+      }
+    }),
+    // suche/08: Nachrichten der Chats im Reiter „Text“, aus dem Speicher der Inbox.
+    chatTextSource({
+      read: () => ({
+        messages: t.value,
+        threads: inbox.rows.map(({ thread }) => thread),
+        profiles: inbox.profiles,
+        referenceText: references.searchLabel
+      }),
+      open: (threadId, messageId) => {
+        drawer.close()
+        void chatOpen.openChat(threadId, messageId)
       }
     }),
     worktreeSource({

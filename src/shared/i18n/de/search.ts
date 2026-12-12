@@ -18,10 +18,16 @@ export const search = {
   textBusy: 'Suche läuft …',
   textFailed: 'Die Textsuche ist ausgefallen.',
   textMissing: 'Die Textsuche ist ausgefallen: ripgrep fehlt.',
-  textFound: (lines: number, files: number) =>
-    `${lines === 1 ? '1 Fundstelle' : `${lines} Fundstellen`} in ${files === 1 ? '1 Datei' : `${files} Dateien`}`,
+  /** Mit Chats (suche/08): „in 2 Dateien und 1 Chat“; ohne Dateien nur die Chats. */
+  textFound: (lines: number, files: number, chats = 0) =>
+    `${lines === 1 ? '1 Fundstelle' : `${lines} Fundstellen`} in ${[
+      ...(files || !chats ? [files === 1 ? '1 Datei' : `${files} Dateien`] : []),
+      ...(chats ? [chats === 1 ? '1 Chat' : `${chats} Chats`] : [])
+    ].join(' und ')}`,
   /** Vor der Zeilennummer einer Fundstelle, für Screenreader. */
   textLine: (line: number) => `Zeile ${line}`,
+  /** Statt der Zeile bei einem Chat (suche/08): die wievielte Nachricht. */
+  textMessage: (index: number) => `Nachricht ${index}`,
   tabs: {
     all: 'Alle',
     sessions: 'Sessions',
