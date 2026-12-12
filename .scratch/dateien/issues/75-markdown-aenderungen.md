@@ -22,3 +22,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q42](../specs/markdown-experience.m
 ## Comments
 
 - acc03fc53 gebaut in Welle 8, Prüfung am Ende.
+- 51 gezielte Tests bestanden. Bei mehreren Änderungen bleibt die erste sichtbare erhaltene Textstelle der Bezug für die Position.

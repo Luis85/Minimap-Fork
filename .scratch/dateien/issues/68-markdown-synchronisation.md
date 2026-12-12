@@ -23,3 +23,4 @@ M4 · Editor · [Spezifikation, Q50](../specs/markdown-experience.md) · [Umsetz
 
 - e43c6de27 gebaut in Welle 8, Prüfung am Ende.
 - 32 gezielte Tests nach dem Abgleich. Scrollkopplung in beiden Richtungen, Entkopplung und nachträgliche Größenänderung mit Chromium und WebKit geprüft.
+- 9306b71c1 behebt die ESLint-Befunde no-undef für document und requestAnimationFrame in markdown-scroll.web.mjs, Zeilen 32 und 48.

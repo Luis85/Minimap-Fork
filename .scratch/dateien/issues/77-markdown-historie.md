@@ -22,3 +22,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q60, Q87](../specs/markdown-experie
 ## Comments
 
 - ed76be43e gebaut in Welle 7, Prüfung am Ende.
+- 10 gezielte Tests nach dem Merge bestanden. Benannte Versionen und Rücknahmesicherungen zählen nicht zum automatischen Limit. Zwischenbefund in runAction mit kognitiver Komplexität 17.

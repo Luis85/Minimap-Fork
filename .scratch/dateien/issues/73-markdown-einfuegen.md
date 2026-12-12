@@ -22,3 +22,4 @@ M4 · Editor · [Spezifikation, Q56, Q83](../specs/markdown-experience.md) · [U
 ## Comments
 
 - a07365c46 gebaut in Welle 9, Prüfung am Ende.
+- 52c6ad251 und 155ba46bb. 29 gezielte Tests nach der Integration mit Entwürfen. Den Ordner merkt sich die offene Editorinstanz. Der Browsertest des Verlaufs mit Bild erreicht wieder 180 px.

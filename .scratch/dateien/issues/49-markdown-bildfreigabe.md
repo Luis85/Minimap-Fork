@@ -22,3 +22,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q16, Q82, Q84](../specs/markdown-expe
 ## Comments
 
 - a52870b78 gebaut in Welle 9, Prüfung am Ende.
+- 68 Node-, acht UI- und fünf Adapterfälle mit simuliertem Netz bestanden. HTTPS auf Port 443 mit öffentlichen Zielen, Rasterbildern bis 20 MiB und maximal fünf Schritten. Der Zwischenaudit meldet loadExternalImage mit kognitiver Komplexität 22.

@@ -22,3 +22,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q15, Q74](../specs/markdown-experienc
 ## Comments
 
 - c478f1f03 gebaut in Welle 8, Prüfung am Ende.
+- 11 gezielte Integrationstests sowie Chromium und WebKit bestanden. Export verwendet die sichtbare Reihenfolge, die Datei bleibt unverändert.
