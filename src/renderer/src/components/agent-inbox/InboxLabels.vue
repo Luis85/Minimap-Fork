@@ -39,7 +39,9 @@ function filter(label: string) {
     <h3 class="inbox-detail-heading">{{ t.inbox.view.labels }}</h3>
     <div class="assigned">
       <div v-for="item in labels" :key="item.name" class="label">
-        <button class="button quiet" :data-accent="item.accent" @click="filter(item.name)">{{ item.name }}</button>
+        <button class="button quiet inbox-accent" :data-accent="item.accent" @click="filter(item.name)">
+          {{ item.name }}
+        </button>
         <button
           class="icon-button"
           :aria-label="t.inbox.searchTools.remove(item.name)"
@@ -65,19 +67,23 @@ function filter(label: string) {
   </section>
 </template>
 <style scoped>
-.assigned,
-.label {
+.assigned {
   display: flex;
-  align-items: center;
-  gap: 4px;
   flex-wrap: wrap;
+  gap: 4px;
 }
 .label {
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   max-width: 100%;
 }
 .label .button {
+  min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
   min-height: 26px;
@@ -85,7 +91,7 @@ function filter(label: string) {
 }
 form {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
   margin-block: 8px;
 }

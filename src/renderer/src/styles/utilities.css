@@ -165,6 +165,19 @@
   justify-content: flex-start;
 }
 
+.inbox-accent[data-accent='teal'] {
+  color: var(--stage-teal);
+}
+.inbox-accent[data-accent='violet'] {
+  color: var(--stage-violet);
+}
+.inbox-accent[data-accent='moss'] {
+  color: var(--stage-moss);
+}
+.inbox-accent[data-accent='stone'] {
+  color: var(--stage-stone);
+}
+
 .inbox-select {
   max-width: 100%;
   padding: 8px;

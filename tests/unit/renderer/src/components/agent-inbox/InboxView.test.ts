@@ -75,7 +75,10 @@ let mounted: VueWrapper | undefined
 
 async function show(snapshot: InboxSnapshot, language: 'de' | 'en' = 'de') {
   const { wrapper, pinia, api } = mountWithApp(InboxView, {
-    api: { inbox: { list: vi.fn().mockResolvedValue(snapshot) } },
+    api: {
+      inbox: { list: vi.fn().mockResolvedValue(snapshot) },
+      inboxExchange: { run: vi.fn().mockResolvedValue({ state: 'templates', items: [] }) }
+    },
     language
   })
   mounted = wrapper
@@ -94,11 +97,14 @@ describe('Inbox lesen', () => {
     const { wrapper, api } = await show(example)
     expect(api.inbox.archiveInactive).not.toHaveBeenCalled()
     await wrapper.get('.conversation button[aria-expanded]').trigger('click')
+    await wrapper.get('.labels select').setValue('violet')
     for (const name of ['Freigabe', 'Prüfen']) {
       await wrapper.get('[name=label]').setValue(name)
       await wrapper.get('.labels form').trigger('submit')
     }
     expect(wrapper.findAll('.labels .label')).toHaveLength(2)
+    expect(wrapper.get('.label button.inbox-accent').attributes('data-accent')).toBe('violet')
+    expect(wrapper.get('.chat-item .inbox-accent[data-accent=violet]').text()).toContain('Freigabe')
     await wrapper.get('.label button').trigger('click')
     expect(wrapper.get('.extra').text()).toContain('Freigabe')
     await wrapper.get('.view-options').trigger('click')
