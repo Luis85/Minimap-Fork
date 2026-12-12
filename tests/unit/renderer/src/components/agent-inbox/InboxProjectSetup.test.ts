@@ -30,7 +30,7 @@ describe('Einrichtung und Verbindung', () => {
   it('prüft die Verbindung auf Wunsch und kopiert die Konfiguration unverändert', async () => {
     const config = '{"mcpServers":{}}'
     const configuration = vi.fn(async ({ verify }: { verify: boolean }) => ({
-      value: { configuration: config, environment: 'Test', version: 2, verified: verify, installed: true }
+      value: { configuration: config, environment: 'Test', version: 2 as const, verified: verify, installed: true }
     }))
     const writeText = vi.fn().mockResolvedValue({ ok: true })
     const list = vi.fn().mockResolvedValue({ value: { grants: [], trust: 'approval' } })
