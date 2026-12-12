@@ -35,5 +35,6 @@ export const markdown: typeof de = {
     external: 'External image awaiting approval',
     base: 'No unambiguous file path'
   },
+  diagramPosition: (line, column) => (column > 0 ? `Line ${line}, column ${column} · ` : `Line ${line} · `),
   diagramFailed: (error) => `Could not draw the diagram: ${error}`
 }

@@ -9,7 +9,7 @@ import { picturePng } from '../../preview/image-copy'
 import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
-const props = defineProps<{ images: DocumentImage[]; initial: DocumentImage }>()
+const props = defineProps<{ images: DocumentImage[]; initial: DocumentImage; fullscreen?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const title = useId()
 const messages = useMessages()
@@ -74,6 +74,7 @@ function reveal() {
 <template>
   <ModalDialog
     class="modal-dialog image-viewer"
+    :class="{ fullscreen }"
     :aria-labelledby="title"
     return-focus
     @close="emit('close')"
@@ -149,6 +150,14 @@ function reveal() {
   </ModalDialog>
 </template>
 <style scoped>
+.image-viewer.fullscreen[open] {
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  max-height: 100vh;
+  border: none;
+  border-radius: 0;
+}
 .image-viewer[open] {
   display: flex;
   flex-direction: column;

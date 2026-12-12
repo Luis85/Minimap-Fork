@@ -175,3 +175,65 @@
 .markdown-view[data-profile='file'][data-editable='false'] :deep(.empty-hint) {
   display: none;
 }
+
+.markdown-view :deep(.diagram-tools) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
+  text-align: left;
+  font: var(--text-m)/1.4 var(--sans);
+}
+.markdown-view :deep(.diagram-tools :is(select, button)) {
+  color: var(--text);
+  background-color: var(--surface);
+  min-height: 28px;
+  max-width: 100%;
+  border-color: var(--line-strong);
+}
+.markdown-view :deep(.diagram-tools button) {
+  padding: 4px 8px;
+}
+.markdown-view :deep(.diagram-tools button:hover) {
+  background: var(--hover);
+}
+.markdown-view :deep(.diagram pre) {
+  text-align: left;
+  white-space: pre-wrap;
+}
+.markdown-view :deep(.diagram[data-tone] > svg) {
+  background: var(--pele-bg);
+}
+
+/* Diagramme aus Mermaid-Blöcken; Pele färbt über diese Variablen. */
+.markdown-view :deep(.diagram) {
+  margin: 16px 0;
+  padding: 16px;
+  overflow-x: auto;
+  text-align: center;
+  background: var(--inset);
+  border-radius: var(--radius-m);
+}
+
+.markdown-view :deep(.pele) {
+  --pele-bg: var(--drawing-bg, var(--inset));
+  --pele-fg: var(--drawing-text, var(--text));
+  --pele-muted: var(--drawing-line, var(--muted));
+  --pele-line: var(--drawing-line, var(--hidden));
+  --pele-surface: var(--drawing-surface, var(--surface));
+  --pele-surface-alt: var(--drawing-bg, var(--hover));
+  --pele-border: var(--drawing-line, var(--line-strong));
+  --pele-accent: var(--drawing-accent, var(--accent));
+  --pele-font: var(--sans);
+  --pele-font-mono: var(--mono);
+  --pele-radius: 4px;
+}
+
+.markdown-view :deep(.diagram-error) {
+  margin-top: -8px;
+  color: var(--red);
+  font-family: var(--mono);
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+}

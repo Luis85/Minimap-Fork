@@ -68,6 +68,8 @@ function closeImage() {
   opened.value = undefined
   void nextTick(() => target?.focus({ preventScroll: true }))
 }
+const DiagramTools = defineAsyncComponent(() => import('./DiagramTools.vue'))
+const diagrams = useDocumentBlocks(article, props, 'diagram')
 const codeBlocks = useDocumentBlocks(article, props, 'markdown-code')
 const tables = useDocumentBlocks(article, props, 'markdown-table')
 const {
@@ -132,6 +134,7 @@ function followLink(event: MouseEvent): void {
   ></article>
   <ImageViewer v-if="opened" :images="gallery" :initial="opened" @close="closeImage" />
   <ExternalImage v-for="item in remote" :key="item.id" :item="item" />
+  <DiagramTools v-for="diagram in diagrams" :key="diagram.id" :block="diagram.element" :path="context.path" />
   <CodeBlockTools v-for="block in codeBlocks" :key="block.id" :block="block.element" />
   <TableTools v-for="({ element }, index) in tables" :key="index" :block="element" />
   <details ref="overview" v-if="problems.length" class="wiki-issues" :open="!!selected">
@@ -252,38 +255,6 @@ function followLink(event: MouseEvent): void {
   padding-left: 12px;
   color: var(--muted);
   border-left: 3px solid var(--line-strong);
-}
-
-/* Diagramme aus Mermaid-Blöcken; Pele färbt über diese Variablen. */
-.markdown-view :deep(.diagram) {
-  margin: 16px 0;
-  padding: 16px;
-  overflow-x: auto;
-  text-align: center;
-  background: var(--inset);
-  border-radius: var(--radius-m);
-}
-
-.markdown-view :deep(.pele) {
-  --pele-bg: var(--inset);
-  --pele-fg: var(--text);
-  --pele-muted: var(--muted);
-  --pele-line: var(--hidden);
-  --pele-surface: var(--surface);
-  --pele-surface-alt: var(--hover);
-  --pele-border: var(--line-strong);
-  --pele-accent: var(--accent);
-  --pele-font: var(--sans);
-  --pele-font-mono: var(--mono);
-  --pele-radius: 4px;
-}
-
-.markdown-view :deep(.diagram-error) {
-  margin-top: -8px;
-  color: var(--red);
-  font-family: var(--mono);
-  font-size: var(--text-s);
-  white-space: pre-wrap;
 }
 
 /* Die Eigenschaften aus dem Kopf der Datei, nach dem Vorbild von Obsidian. */

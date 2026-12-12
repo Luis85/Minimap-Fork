@@ -36,5 +36,7 @@ export const markdown = {
     external: 'Externes Bild wartet auf Freigabe',
     base: 'Kein eindeutiger Dateipfad'
   },
+  diagramPosition: (line: number, column: number) =>
+    column > 0 ? `Zeile ${line}, Spalte ${column} · ` : `Zeile ${line} · `,
   diagramFailed: (error: string) => `Diagramm nicht darstellbar: ${error}`
 }
