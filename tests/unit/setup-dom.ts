@@ -1,5 +1,6 @@
 /** Vor jedem Test im Projekt `dom`: frische Fake-API, Sprache Deutsch. */
-import { beforeEach } from 'vitest'
+import { beforeEach, vi } from 'vitest'
+import { FakeSearchWorker } from '../fakes/search-worker'
 import { setLanguage } from '../../src/renderer/src/composables/use-i18n'
 import { useFakeApi } from './api-module'
 import { createFakeApi } from './fake-api'
@@ -19,6 +20,9 @@ if (!('autofocus' in HTMLElement.prototype)) {
 }
 
 beforeEach(() => {
+  // Die Suche in einer Umgebung startet den Arbeits-Thread der Dateisuche (suche/04).
+  FakeSearchWorker.all = []
+  vi.stubGlobal('Worker', FakeSearchWorker)
   useFakeApi(createFakeApi())
   setLanguage('de')
 })
