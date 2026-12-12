@@ -93,6 +93,20 @@ afterEach(() => {
 })
 
 describe('Inbox lesen', () => {
+  it('zeigt die Vorschau als Text und eine Ticketreferenz nur einmal je Entscheidung', async () => {
+    const data = structuredClone(example)
+    const thread = data.threads[0]!
+    const item = thread.messages[0]!
+    item.kind = 'decision_request'
+    item.references = [...thread.references]
+    const { wrapper } = await show(data)
+    const preview = wrapper.get('.chat-item .snippet').text()
+    expect(preview).toContain('Dieser Inhalt')
+    expect(preview).not.toMatch(/\*\*|!\[|https:\/\/|<img/)
+    expect(wrapper.get('.message-body strong').text()).toBe('Dieser Inhalt')
+    expect(wrapper.findAll('.timeline .reference')).toHaveLength(1)
+    expect(wrapper.find('.inbox-question .reference').exists()).toBe(true)
+  })
   it('speichert mehrere Labels und Filter und bietet verlinkte lokale Zähler ohne Modell an', async () => {
     const { wrapper, api } = await show(example)
     expect(api.inbox.archiveInactive).not.toHaveBeenCalled()

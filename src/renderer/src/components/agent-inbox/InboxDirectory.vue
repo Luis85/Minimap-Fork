@@ -174,11 +174,25 @@ select {
   min-width: 0;
   max-width: 100%;
   font: inherit;
-  padding: 8px;
+  padding-block: 8px;
   color: var(--text);
-  background: var(--inset);
+  background-color: var(--inset);
   border: 1px solid var(--field-line);
   border-radius: var(--radius-m);
+}
+input[type='search'] {
+  flex: 1 1 152px;
+  max-width: min(100%, 260px);
+}
+@container inbox (max-width:900px) {
+  .controls {
+    gap: 6px;
+    font-size: var(--text-m);
+  }
+  .controls .button {
+    padding-inline: 7px;
+    font-size: inherit;
+  }
 }
 .state {
   color: var(--muted);

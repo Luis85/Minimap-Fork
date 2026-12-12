@@ -1,4 +1,5 @@
 export const inboxJobs = {
+  search: 'Aufträge durchsuchen',
   continuation: 'Fortsetzung',
   conditions: { all: 'Alle Ergebnisse', first: 'Erstes Ergebnis', none: 'Keine Fortsetzung' },
   result: 'Ergebnis',

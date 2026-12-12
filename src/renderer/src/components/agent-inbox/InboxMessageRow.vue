@@ -19,6 +19,7 @@ const props = defineProps<{
   message: InboxMessage
   reply?: InboxMessage | undefined
   profiles: AgentProfile[]
+  referencesInCard?: boolean
   continued?: boolean
   writable?: boolean
 }>()
@@ -86,7 +87,8 @@ function follow(event: MouseEvent) {
 }
 const sessions = useSessionsStore()
 const linked = computed(() => sessions.sessions?.find(({ id }) => id === props.message.sessionId))
-const hasLinks = computed(() => Boolean(props.message.references.length || linked.value))
+const links = computed(() => (props.referencesInCard ? [] : props.message.references))
+const hasLinks = computed(() => Boolean(links.value.length || linked.value))
 const canReply = computed(() => canRespond.value && props.message.from !== INBOX_OWNER)
 const role = computed(() => sender.value?.description)
 const recipients = computed(() =>
@@ -173,7 +175,7 @@ function time(timestamp: string): string {
     </button>
     <p v-if="unavailable" role="status">{{ words.lost }}</p>
     <InboxMessageBody :message="message" @follow="follow" />
-    <InboxReferences v-if="hasLinks" class="message-references" :entries="message.references" :session="linked" />
+    <InboxReferences v-if="hasLinks" class="message-references" :entries="links" :session="linked" />
     <slot />
   </article>
 </template>

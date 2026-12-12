@@ -128,10 +128,10 @@ select {
   select {
     display: block;
     width: 100%;
-    background: var(--inset);
+    background-color: var(--inset);
     color: var(--text);
     font: inherit;
-    padding: 8px;
+    padding-block: 8px;
     border: 1px solid var(--field-line);
     border-radius: var(--radius-m);
   }

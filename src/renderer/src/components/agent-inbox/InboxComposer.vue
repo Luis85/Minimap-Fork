@@ -352,6 +352,21 @@ textarea.expanded {
   flex-wrap: wrap;
 }
 @container inbox (max-width:560px) {
+  .composer {
+    padding: 8px 12px;
+    gap: 6px;
+    max-height: min(45vh, 360px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  textarea:not(.expanded) {
+    min-height: 38px;
+    max-height: 16vh;
+  }
+  .composer-foot {
+    gap: 4px;
+  }
+
   kbd {
     display: none;
   }

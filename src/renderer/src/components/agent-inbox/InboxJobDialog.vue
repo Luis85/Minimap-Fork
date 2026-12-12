@@ -198,7 +198,7 @@ label {
 }
 .inbox-select {
   min-width: 0;
-  padding-inline: 10px;
+  padding-inline-start: 10px;
 }
 [role='alert'] {
   color: var(--red);

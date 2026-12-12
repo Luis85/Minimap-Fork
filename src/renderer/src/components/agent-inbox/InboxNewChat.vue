@@ -351,8 +351,9 @@ select {
   min-width: 0;
   max-width: 100%;
   color: var(--text);
-  background: var(--inset);
-  padding: 8px 10px;
+  background-color: var(--inset);
+  padding-block: 8px;
+  padding-inline-start: 10px;
   border: 1px solid var(--field-line);
   border-radius: var(--radius-m);
   font: inherit;
