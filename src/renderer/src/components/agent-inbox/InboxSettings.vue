@@ -4,6 +4,7 @@ import { inboxSections, type InboxPreferences as Preferences } from '../../../..
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import InboxCommunicationSettings from './InboxCommunicationSettings.vue'
+import InboxAlerts from './InboxAlerts.vue'
 import InboxDiagnosis from './InboxDiagnosis.vue'
 import InboxPreferences from './InboxPreferences.vue'
 import InboxConnections from './InboxConnections.vue'
@@ -18,7 +19,7 @@ const section = computed({
   get: () => memory.preferences.section,
   set: (section: Preferences['section']) => memory.configure({ section })
 })
-const available = inboxSections.filter((id) => id !== 'alerts')
+const available = inboxSections
 </script>
 <template>
   <div class="settings-layout">
@@ -52,6 +53,7 @@ const available = inboxSections.filter((id) => id !== 'alerts')
           <h3 class="inbox-settings-heading">{{ words.migration }}</h3>
           <InboxMigration />
         </template>
+        <InboxAlerts v-else-if="section === 'alerts'" />
         <InboxDiagnosis v-else-if="section === 'diagnosis'" />
       </div>
     </div>

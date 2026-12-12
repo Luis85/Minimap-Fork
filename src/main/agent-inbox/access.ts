@@ -243,11 +243,27 @@ export function createAccessStore(data: AppData, clock: () => number = Date.now)
 // Alle schreibenden Zugriffe laufen beim bestätigten Besitzer. Niemals aus einem laufenden
 // run-Aufruf erneut einreihen. Die Prüfung vor der Wirkung ist synchron und liest nur.
 export function createInboxAccess(data: AppData, coordinator: Pick<InboxCoordinator, 'run' | 'resolve'>) {
+  const listeners = new Map<string, Set<() => void>>()
+  function onChange(id: string, listener: () => void) {
+    const group = listeners.get(id) ?? new Set()
+    listeners.set(id, group)
+    group.add(listener)
+    return () => {
+      group.delete(listener)
+      if (!group.size) listeners.delete(id)
+    }
+  }
+  function changed(id: string) {
+    listeners.get(id)?.forEach((listener) => listener())
+  }
   const store = createAccessStore(data)
   async function request(channel: InboxChannel & { context: AbsolutePath }, registration: unknown, rules: InboxRules) {
-    return coordinator.run(channel.context, async (root) =>
-      root.id === channel.inboxId ? store.request(channel, registration, rules) : unauthorized
-    )
+    return coordinator.run(channel.context, async (root) => {
+      if (root.id !== channel.inboxId) return unauthorized
+      const result = store.request(channel, registration, rules)
+      if ('value' in result && result.value.state === 'pending') changed(root.id)
+      return result
+    })
   }
   async function review(
     context: AbsolutePath,
@@ -258,13 +274,23 @@ export function createInboxAccess(data: AppData, coordinator: Pick<InboxCoordina
       const root = await coordinator.resolve(context)
       return 'value' in root && live() ? store.list(root.value.id) : unavailable
     }
-    const result = await coordinator.run(context, async (root) =>
-      live() ? store.decide(root.id, decision) : unavailable
-    )
+    const result = await coordinator.run(context, async (root) => {
+      if (!live()) return unavailable
+      const decisionResult = store.decide(root.id, decision)
+      if ('value' in decisionResult) changed(root.id)
+      return decisionResult
+    })
     if ('reason' in result) return result.reason === 'busy' ? unavailable : { reason: result.reason }
     return result
   }
-  return { request, review, authorize: store.authorize, classifyFile: store.classifyFile, identity: store.identity }
+  return {
+    onChange,
+    request,
+    review,
+    authorize: store.authorize,
+    classifyFile: store.classifyFile,
+    identity: store.identity
+  }
 }
 
 export type InboxAccess = ReturnType<typeof createInboxAccess>

@@ -8,7 +8,13 @@ export type InboxIdentity = {
   publicKey: string
   sign: (challenge: string) => string
 }
-export type InboxPeer = { managed?: boolean; ephemeral?: boolean; connectionId: string; principalId: string }
+export type InboxPeer = {
+  signal?: AbortSignal
+  managed?: boolean
+  ephemeral?: boolean
+  connectionId: string
+  principalId: string
+}
 export type InboxHandler = (peer: InboxPeer, request: unknown) => Promise<unknown>
 export type InboxConnection = { request: (input: unknown) => Promise<unknown>; close: () => void }
 type InboxFailure = { reason: 'unavailable' | 'busy' | 'conflict' | 'unauthorized' }

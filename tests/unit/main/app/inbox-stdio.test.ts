@@ -103,7 +103,7 @@ describe('MCP über zwei getrennte stdio-Prozesse', { timeout: 90000 }, () => {
       })
     )
     const tools = await client.listTools()
-    if (!turn) expect(tools.tools).toHaveLength(13)
+    if (!turn) expect(tools.tools).toHaveLength(14)
     return async (name: string, args: Record<string, unknown> = {}) => {
       const result = await client.callTool({ name, arguments: args })
       expect(isRecord(result.structuredContent)).toBe(true)

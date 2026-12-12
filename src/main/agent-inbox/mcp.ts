@@ -1,3 +1,4 @@
+import { waitForReply } from './wait'
 import { createInboxDispatch } from './dispatch'
 import { createInboxScanner, scanProfiles } from './scan'
 import {
@@ -92,7 +93,11 @@ function inboxInfo(session: Session) {
   }
 }
 
-async function execute(session: Session, request: Exclude<ToolCall, { name: 'register_agent' }>, dispatch: Dispatcher) {
+async function execute(
+  session: Session,
+  request: Exclude<ToolCall, { name: 'register_agent' | 'wait_for_reply' }>,
+  dispatch: Dispatcher
+) {
   const { parts, peer } = session
   switch (request.name) {
     case 'get_inbox_info':
@@ -109,6 +114,11 @@ async function execute(session: Session, request: Exclude<ToolCall, { name: 'reg
       const current = await parts.claims.list(peer.context)
       return 'reason' in current ? current : read(session, request, current.value)
     }
+    case 'claim_delivery':
+    case 'acknowledge':
+    case 'list_messages':
+    case 'delivery_status':
+      break
   }
   const eligible = await dispatch.offer(peer.context)
   if ('reason' in eligible) return eligible
@@ -122,6 +132,7 @@ export function createInboxMcp(parts: McpParts) {
   const dispatch = createInboxDispatch(parts.coordinator, parts.claims, parts.access, parts.files)
   async function handle(peer: Peer, input: unknown) {
     try {
+      const started = Date.now()
       const request = parseCall(input)
       if (!request) return invalid
       if (request.name === 'get_inbox_info' && request.arguments.versions && !request.arguments.versions.includes(2))
@@ -141,6 +152,7 @@ export function createInboxMcp(parts: McpParts) {
           return { value: { version: 2, registration_required: true } }
         return current
       }
+      if (request.name === 'wait_for_reply') return await waitForReply(current.value, request.arguments, started)
       const result = await execute(current.value, request, dispatch)
       return 'reason' in result ? refusal(result.reason) : result
     } catch {

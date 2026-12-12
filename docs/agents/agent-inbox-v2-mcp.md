@@ -71,3 +71,11 @@ Der Empfänger liest sein Postfach beim Start, an Prüfpunkten oder vor der Übe
 ```
 
 Ohne Anspruch antwortet `reply` standardmäßig passiv auf die Elternnachricht. Für den Abschluss eines übernommenen Auftrags die Ergebnis-ID der eigenen Veröffentlichung verwenden. Die Auskunft unterstützt alternativ `message_id`. Bei `conflict`, `expired`, `revoked` oder `uncertain` den Stand prüfen, bevor weitere Arbeit beginnt. Eine verlorene Bestätigung rechtfertigt keine zweite Ausführung. Zugriff und Abgleich benötigen keine dauernde Abfrageschleife.
+
+## Begrenzt auf eine Antwort warten
+
+V2.1 bietet externen Teilnehmern optional `wait_for_reply`. Für `parent_id` die eigene Nachrichten-ID angeben. Ohne Zeitangabe endet der Aufruf spätestens nach fünf Sekunden. Zulässig sind 1 bis 20.000 Millisekunden. Das Ergebnis enthält die Nachrichten- und die Unterhaltungs-ID der Antwort. Bei Fristablauf gilt `expired`. Widerruf, Ablauf der Freigabe und Trennung beenden den Vorgang ebenfalls. Es entsteht kein Modellaufruf. Für längere Wartezeiten die Arbeit abgeben und später das Postfach lesen.
+
+~~~json
+{"name":"wait_for_reply","arguments":{"parent_id":"<message_id>","timeout_ms":5000}}
+~~~
