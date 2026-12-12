@@ -1,6 +1,6 @@
 # Workflows
 
-Stand 12.12.2026 · Bestätigte Gesprächsrunden, keine Umsetzungsfreigabe. Die [Recherche](../../docs/research/feature-research/workflows/dossier.md) hält den früheren Kenntnisstand fest.
+Stand 12.12.2026 · Clickdummy geprüft und freigegeben. Die [Recherche](../../docs/research/feature-research/workflows/dossier.md) hält den früheren Kenntnisstand fest.
 
 ## Runde 1 · Gegenstand (Q1–6)
 
@@ -101,4 +101,8 @@ Entwurfsstand aus der Übergabe der Agent-Inbox-Session vom 12.12.2026. Grundlag
 - **Q86–87** Knoten anlegen, bewegen und verbinden, Aufgaben konfigurieren, validieren und veröffentlichen. Die Simulation bietet neun Szenarien, Geschwindigkeitswahl, Pause und Einzelschritte. Keine echten Agenten oder Projektaktionen.
 - **Q88–90** Simulierte KI mit Änderungsvorschau, fünf Beispiele (Feature-Entwicklung, Fehlerbehebung, Code-Review, Release und Autopilot) sowie Sprachwechsel Deutsch und Englisch.
 
-[Clickdummy öffnen](prototype/workflows/clickdummy.html) · [Rundgang und Grenzen](prototype/workflows/README.md)
+## Abnahme
+
+- **Q91** Der Nutzer hat den überarbeiteten [Clickdummy](prototype/workflows/clickdummy.html) aus Commit `07f9632a6` am 12.12.2026 geprüft und freigegeben. Diese Fassung ist die Referenz für die Bedienung und die Dialoge. Die Freigabe betrifft den Entwurf. Die Entscheidung über den Umsetzungsweg steht aus.
+
+[Rundgang und Grenzen](prototype/workflows/README.md) · [Produktprüfung](prototype/workflows/review.md)

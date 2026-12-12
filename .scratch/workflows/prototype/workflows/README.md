@@ -1,5 +1,7 @@
 # Workflows im Canvas
 
+**Freigegeben am 12.12.2026** · Geprüfte Fassung `07f9632a6` · [Abnahme Q91](../../spec.md#abnahme)
+
 [Clickdummy öffnen](clickdummy.html) · [Entscheidungen Q1–90](../../spec.md) · [Produktprüfung und Messwerte](review.md)
 
 Die HTML-Datei läuft direkt im Desktop-Browser, ohne Server oder Installation. Oben rechts zwischen Deutsch und Englisch wechseln. „Prototyp“ öffnet die Beispieldaten, die Liste simulierter Schreibvorgänge und „Zurücksetzen“. Neu laden verwirft Änderungen. Nur die Wahl zwischen Liste und Galerie bleibt im Browser erhalten.
