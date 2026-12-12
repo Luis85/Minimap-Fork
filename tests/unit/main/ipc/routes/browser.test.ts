@@ -8,7 +8,7 @@ import type { Page } from '@src/main/ports/page'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { StoredBrowserTabs } from '@src/shared/browser'
 import { fakeCaptureStore } from '@tests/fakes/capture-store'
-import { fakeBrowserHost } from '@tests/fakes/browser-host'
+import { FAKE_PAGE, fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage, type FakePage } from '@tests/fakes/page'
 import { routeHarness } from '@tests/support/route-harness'
@@ -249,6 +249,37 @@ describe('Browser-Tabs im Hauptprozess', () => {
       reason: 'stale-document'
     })
     expect(host.calls).toContain('hit t1 10,10')
+  })
+
+  it('findet die Ziele auf der Generation des Bildes wieder; verborgen ohne Box, veraltet nach Neuladen (design-studio/19)', async () => {
+    const { route, host } = setup()
+    const page = fakePage(1)
+    await route.call(browser.openTab, { tabId: 't1', source: dev }, page)
+    route.send(
+      browser.reportBounds,
+      { tabId: 't1', generation: 1, rect: { x: 0, y: 0, width: 800, height: 600 } },
+      page
+    )
+    const seen = { tabId: 't1', documentEpoch: 1 }
+    const facts = async (backendNodeId: number) => {
+      const marked = await route.call(browser.pickNode, { ...seen, backendNodeId }, page)
+      if ('reason' in marked) throw new Error(marked.reason)
+      const { styles: _styles, keys, ...anchor } = marked.anchor
+      return { ...anchor, pageKeys: keys }
+    }
+    const anchors = [await facts(1), { ...(await facts(2)), testId: undefined }]
+    expect(await route.call(browser.reanchor, { ...seen, anchors }, page)).toMatchObject([
+      { state: 'attached', hidden: false, candidates: [{ backendNodeId: 1, score: 100 }] },
+      { state: 'suggested', candidates: [{ backendNodeId: 2 }] }
+    ])
+    host.setPage([{ ...FAKE_PAGE[0]!, hidden: true }, FAKE_PAGE[1]!])
+    const [hidden] = (await route.call(browser.reanchor, { ...seen, anchors }, page)) as { hidden: boolean }[]
+    expect(hidden).toMatchObject({ state: 'attached', hidden: true })
+    expect(await route.call(browser.reanchor, { ...seen, anchors }, fakePage(2))).toEqual({ reason: 'gone' })
+    expect(await route.call(browser.reanchor, { ...seen, anchors: [] }, page)).toEqual([])
+    await route.call(browser.navigate, { tabId: 't1', action: { kind: 'reload' } }, page)
+    expect(await route.call(browser.reanchor, { ...seen, anchors }, page)).toEqual({ reason: 'stale-document' })
+    expect(host.calls.filter((call) => call === 'facts t1')).toHaveLength(2)
   })
 
   it('gibt die Layoutgröße eines Viewports mit dem Rechteck an den Host (design-studio/12)', async () => {

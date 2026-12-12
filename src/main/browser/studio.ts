@@ -23,6 +23,7 @@ import {
 import type { CaptureResult } from '../../shared/browser-capture'
 import type { ElementCandidate, MarkedElement, PageRect } from '../../shared/browser-marking'
 import type { AbsolutePath } from '../../shared/brands'
+import type { AnchorFacts, TargetMatch } from '../../shared/studio/reanchor'
 import { browser } from '../../shared/contract/browser'
 import type { Refused } from '../../shared/file-problem'
 import { isRecord } from '../../shared/util/as-object'
@@ -88,6 +89,8 @@ export interface BrowserStudio extends Disposable {
     node: { tabId: TabId; documentEpoch: number; backendNodeId: number }
   ): Promise<Answer<MarkedElement>>
   candidates(owner: Owner, document: DocumentRef): Promise<Answer<ElementCandidate[]>>
+  /** Die Ziele der Rückmeldungen wiederfinden (design-studio/19). */
+  reanchor(owner: Owner, document: DocumentRef & { anchors: AnchorFacts[] }): Promise<Answer<TargetMatch[]>>
   /** Aufnahme eines Bereichs in die lokale Ablage der Umgebung `root` (design-studio/14). */
   capture(
     owner: Owner,
@@ -286,6 +289,8 @@ export function createBrowserStudio({
       owned(owner, tabId) ? marking.pickNode(tabId, documentEpoch, backendNodeId) : gone,
     candidates: async (owner, { tabId, documentEpoch }) =>
       owned(owner, tabId) ? marking.candidates(tabId, documentEpoch) : gone,
+    reanchor: async (owner, { tabId, documentEpoch, anchors }) =>
+      owned(owner, tabId) ? marking.reanchor(tabId, documentEpoch, anchors) : gone,
     capture: async (owner, root, { tabId, documentEpoch, rect }) => {
       if (!owned(owner, tabId)) return gone
       return captures ? captures.capture(root, { tabId, documentEpoch }, rect) : { reason: 'unavailable' }

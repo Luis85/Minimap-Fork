@@ -33,7 +33,7 @@ const element: MarkedElement = {
     testId: 'create-customer',
     classes: [],
     ancestors: [],
-    path: ['main', 'header'],
+    path: ['header', 'main'],
     box: { x: 10, y: 20, width: 80, height: 32 },
     styles: {},
     keys: ['create-customer', 'search']

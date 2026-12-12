@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 19: Markierungen nach Änderungen wiederfinden
 
 **What to build:** Elementziele nach Reload und HMR neu bestimmen, mit den Schwellen und Regeln aus Spike 05; Mehrdeutiges und Vorschläge zeigen und Neuzuordnung als neue Revision speichern (S3, S11).
@@ -28,3 +32,4 @@ Bezug: [Spec](../spec.md) (S3, S11), [Konzept](../specs/design-studio.md) §7, [
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Zahlen aus Spike 05 (Empfehlung 90 / 30 / 45, gelaufen in Edge 158, Rolle und Name dort aus DOM-Regeln). Nicht gedeckt vom Korpus: HMR und SPA-Routenwechsel, Iframes, Leistung bei großen Seiten (im Korpus unter 150 Kandidaten je Art). Offen: ob ein vorhandenes, aber unsichtbares Ziel (`display: none`, Fassungen 20 und 21) „Ziel gefunden“ heißen soll; im Spike gilt es als Vorschlag ohne Geometrie.
 - 2026-12-12: Entscheidungen S12–S16 des Nutzers eingearbeitet.
+- 2026-12-12: gebaut in Welle 6 (Branch feature/design-studio-19, Commits 164ec3948, 3b8467028, d5e893760, d6656fc1d, b63200d3d; Merge 118c30630), Prüfung am Ende. Korpus über Electron-Fakten: 0 falsche Automatik, 0 falsche Vorschläge, Q-04 100 %, mehrdeutig 3/3, fehlt 21/21. Offen: Sicherheitsrand Q-04-Seite nur 8,4 Punkte (Soll ≥ 10; Fassung 21, Zeilen ohne AX-Namen); HMR ohne neues Dokument sucht erst beim Einfrieren oder einer Änderung neu; kein Neu-Markieren für „Ziel fehlt“. Korrektur in 15: Pfad außen→innen. E2E geschrieben, nicht gelaufen.

@@ -20,6 +20,7 @@ import { useShellsStore } from '../stores/shells'
 import { useSidebarStore } from '../stores/sidebar'
 import { useStudioStore } from '../stores/studio'
 import { useStudioNotesStore } from '../stores/studio-notes'
+import { useStudioAnchoringStore } from '../stores/studio-anchoring'
 import { useStudioHandoffsStore } from '../stores/studio-handoffs'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
@@ -80,6 +81,8 @@ function laterFollowers() {
     // Die Rückmeldungen des Studios und „Kommentar hinzufügen“ (design-studio/15).
     useStudioNotesStore(),
     // Aufträge und ihr Zustelljournal (design-studio/17).
-    useStudioHandoffsStore()
+    useStudioHandoffsStore(),
+    // Ihre Ziele auf dem Dokument des aktiven Tabs wiederfinden (design-studio/19).
+    useStudioAnchoringStore()
   ]
 }

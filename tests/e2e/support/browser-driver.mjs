@@ -36,6 +36,35 @@ export function browserDriver(main, windowIdOf) {
         renderers: electron.app.getAppMetrics().filter((metric) => metric.type === 'Tab').length
       })),
 
+    /**
+     * Die backendNodeIds der Elemente, die `expression` im Gast unter `url` als Liste liefert
+     * (design-studio/19), über den Debugger des Gastes; `null` für keinen Treffer.
+     */
+    nodeIds: (url, expression) =>
+      main(
+        async (electron, [url, expression]) => {
+          const browserHost = globalThis.__minimapBrowserHost
+          const contents = electron.webContents
+            .getAllWebContents()
+            .find((found) => !found.isDestroyed() && browserHost.isGuest(found) && found.getURL().startsWith(url))
+          if (!contents) return []
+          const send = (method, params) => contents.debugger.sendCommand(method, params)
+          const list = await send('Runtime.evaluate', { expression: `Array.from(${expression})` })
+          const { result: items } = await send('Runtime.getProperties', {
+            objectId: list.result.objectId,
+            ownProperties: true
+          })
+          const ids = []
+          for (const item of items.filter((property) => /^\d+$/u.test(property.name))) {
+            const objectId = item.value?.objectId
+            ids[Number(item.name)] = objectId ? (await send('DOM.describeNode', { objectId })).node.backendNodeId : null
+          }
+          await send('Runtime.releaseObject', { objectId: list.result.objectId })
+          return ids
+        },
+        [url, expression]
+      ),
+
     /** Führt `script` im Gast aus, dessen Adresse mit `url` beginnt. */
     run: (url, script) =>
       main(

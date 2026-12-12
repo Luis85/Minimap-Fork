@@ -100,6 +100,14 @@ describe('Marker', () => {
     const { scroll: _scroll, ...unscrolled } = page
     expect(noteMarkers([area], numbers, unscrolled)).toEqual([])
   })
+
+  it('mit wiedergefundenen Zielen: ein Elementziel nur dort, auch in anderem Viewport (design-studio/19)', () => {
+    const [one] = [note(a.id!, { review: 'open' })]
+    const located = new Map([[a.id!, { x: 300, y: 500, width: 40, height: 20 }]])
+    const narrow = { ...page, viewport: { width: 390, height: 844 } }
+    expect(noteMarkers([one!], numbers, narrow, located)).toMatchObject([{ id: a.id, x: 340, y: 400 }])
+    expect(noteMarkers([one!], numbers, page, new Map())).toEqual([])
+  })
 })
 
 describe('Von außen ersetzter eigener Stand (Spike 07 §3.1 Punkt 6)', () => {
@@ -128,7 +136,7 @@ describe('Ziel aus der Auswahl', () => {
         testId: 'create-customer',
         classes: [],
         ancestors: [{ role: 'banner', name: '' }],
-        path: ['main', 'header'],
+        path: ['header', 'main'],
         box: { x: 10, y: 20, width: 80, height: 32 },
         styles: { display: 'block' },
         keys: ['create-customer']
