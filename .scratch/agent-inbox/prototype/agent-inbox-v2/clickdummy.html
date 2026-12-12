@@ -699,9 +699,26 @@ button, input, select, textarea { font: inherit; }
 .ref-pick .rp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--text-s); }
 .ref-pick .rp-foot .button { min-height: 28px; }
 
-.ref-pick.inline { position: static; width: auto; max-width: none; background: var(--inset); border-color: var(--field-line); }
-.ref-pick.inline { margin-top: 6px; }
-.ref-pick.inline .rp-list { height: 220px; }
+/* Die Auswahl liegt über dem Dialog und verändert dessen Höhe nicht. */
+.nc-refs { anchor-name: --references; display: flex; align-items: center; gap: 8px; height: 36px; }
+.nc-refs .ref-trigger { flex: 1 0 max-content; gap: 12px; }
+#nc-rpanel {
+  position-anchor: --references;
+  position-area: top;
+  position-try-fallbacks: flip-block;
+  position-try-order: most-height;
+  inset: auto;
+  width: anchor-size(width);
+  max-height: calc(100% - 12px);
+  margin: 6px 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  box-shadow: 0 4px 16px var(--backdrop);
+}
+#nc-rpanel:not(:popover-open) { display: none; }
+#nc-rpanel .rp-list { min-height: 0; height: 240px; }
+#nc-rpanel .rp-search { flex: none; }
 .ref-pick .rp-item.feat .ttl { font-weight: 600; }
 .ref-pick .rp-item.sub { padding-inline-start: 22px; grid-template-columns: 16px 34px minmax(0, 1fr); }
 .ref-pick .rp-item:not(.sub) .num { font-family: inherit; }
@@ -709,10 +726,10 @@ button, input, select, textarea { font: inherit; }
 .ref-trigger:hover { border-color: var(--line-hover); }
 .ref-trigger .ui-icon { width: 14px; height: 14px; color: var(--muted); transition: transform 0.12s; }
 .ref-trigger[aria-expanded='true'] .ui-icon { transform: rotate(180deg); }
-.nc-refs .nc-rchips { padding: 8px 0 0; border: 0; }
+.nc-rchips { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.nc-rchips:empty { display: none; }
+.nc-rchips .rcpt { flex: none; white-space: nowrap; }
 .rcpt .kind:not(:empty) { margin-inline-end: 4px; color: var(--muted); }
-.ref-pick.inline .rp-search input { background: var(--base); }
-.nc-rchips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
 
 /* Leerer Zustand (UI01, Q27): nur die zwei Handlungen, kein Erklärtext. */
 .inbox-empty { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; padding: 24px; }
@@ -2041,29 +2058,68 @@ function newChatDialog() {
     <details class="optional-fields">
       <summary>Titel und Referenzen</summary>
       <label class="dfield"><span class="caption">Titel <small>optional</small></span><input type="text" id="nc-title" value="${esc(d.title)}" placeholder="aus der ersten Nachricht"></label>
-      <div class="dfield"><span class="caption" id="refs-label">Referenzen <small>optional</small></span><div class="nc-refs" id="nc-refs"></div></div>
+      <div class="dfield"><span class="caption" id="refs-label">Referenzen <small>optional</small></span><div class="nc-refs">
+        <button type="button" class="ref-trigger" data-act="nc-ref-toggle" popovertarget="nc-rpanel" aria-describedby="refs-label" aria-expanded="false" aria-controls="nc-rpanel"><span></span>${icon('down')}</button>
+        <div class="ref-pick" id="nc-rpanel" popover="auto">
+          <div class="rp-search"><input id="nc-rq" type="search" placeholder="Epics, Features, Tickets" aria-label="Referenzen durchsuchen" aria-controls="nc-rlist" autocomplete="off"></div>
+          <div class="rp-list" id="nc-rlist" role="listbox" aria-multiselectable="true" aria-label="Referenzen"></div>
+        </div>
+        <div class="nc-rchips"></div>
+      </div></div>
     </details>
   </div>`, `<span class="mode-note left" id="nc-act"></span>
     <button class="button" data-act="close-dialog">Abbrechen</button>
     <button class="button primary" data-act="nc-send" disabled>Senden</button>`, 'new-thread')
-  renderNcRefs()
+  const picker = $('#nc-rpanel')
+  picker.addEventListener('beforetoggle', event => {
+    const opening = event.newState === 'open'
+    $('.ref-trigger').setAttribute('aria-expanded', String(opening))
+    if (opening) renderNcRefs()
+  })
+  picker.addEventListener('toggle', () => {
+    if (picker.matches(':popover-open')) $('#nc-rq').focus({preventScroll:true})
+  })
+  renderNcSelection()
   updateNewMessage()
 }
 
 /* UI06 Agenten */
 function ncRefMatches(d) { return refRows(d.rq).filter((x) => x.ref).map((x) => [x.ref]) }
-/* Tickets im Dialog „Neue Unterhaltung“: dieselbe Auswahl wie am Knopf „Referenz“, hier fest im Dialog. */
-function renderNcRefs() {
-  const d = S.dialogDraft; const box = $('#nc-refs'); if (!d || !box) return
-  const rows = refRows(d.rq); const n = rows.filter((x) => x.ref).length
-  d.ra = Math.max(0, Math.min(d.ra, n - 1))
-  const summary = d.refs.length ? plural(d.refs.length, 'Referenz', 'Referenzen') : 'Keine'
-  box.innerHTML = `<button type="button" class="ref-trigger" data-act="nc-ref-toggle" aria-describedby="refs-label" aria-expanded="${!!d.rOpen}" aria-controls="nc-rpanel"><span>${esc(summary)}</span>${icon('down')}</button>
-    ${d.refs.length ? `<div class="nc-rchips">${d.refs.map((r) => `<span class="rcpt"><span class="kind">${esc(refTitle(r) && refKind(r) !== 'ticket' ? refTitle(r) : '')}</span>${esc(ticketLabel(r))}<button type="button" data-ncref="${r}" aria-label="${esc(ticketLabel(r))} entfernen">${icon('close')}</button></span>`).join('')}</div>` : ''}
-    ${d.rOpen ? `<div class="ref-pick inline" id="nc-rpanel"><div class="rp-search"><input id="nc-rq" type="search" placeholder="Epics, Features, Tickets" aria-label="Referenzen durchsuchen" autocomplete="off" value="${esc(d.rq)}"></div><div class="rp-list" id="nc-rlist" role="listbox" aria-multiselectable="true" aria-label="Referenzen">${refListHtml(rows, d.refs, d.rq || d.nav ? d.ra : -1, 'data-ncref')}</div></div>` : ''}`
-  const act = box.querySelector('.rp-item.active'); if (act) act.scrollIntoView({ block: 'nearest' })
+function renderNcSelection() {
+  const d = S.dialogDraft
+  $('.ref-trigger span').textContent = d.refs.length ? plural(d.refs.length, 'Referenz', 'Referenzen') : 'Keine'
+  $('.nc-rchips').innerHTML = d.refs.map((r) => `<span class="rcpt"><span class="kind">${esc(refTitle(r) && refKind(r) !== 'ticket' ? refTitle(r) : '')}</span>${esc(ticketLabel(r))}<button type="button" data-ncref="${r}" aria-label="${esc(ticketLabel(r))} entfernen">${icon('close')}</button></span>`).join('')
 }
-function toggleNcRef(r) { const d = S.dialogDraft; const q = document.activeElement && document.activeElement.id === 'nc-rq'; d.refs = d.refs.includes(r) ? d.refs.filter((x) => x !== r) : [...d.refs, r]; renderNcRefs(); if (q) { const el = $('#nc-rq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length) } }
+
+/* Nur die Trefferliste scrollt. Suchfeld und Dialog behalten Fokus und Position. */
+function renderNcRefs() {
+  const d = S.dialogDraft
+  const list = $('#nc-rlist')
+  const rows = refRows(d.rq)
+  const index = d.rq || d.nav ? d.ra : -1
+  list.innerHTML = refListHtml(rows, d.refs, index, 'data-ncref')
+  const active = list.querySelector('.active')
+  if (!active) { list.scrollTop = 0; return }
+  const item = active.getBoundingClientRect()
+  const bounds = list.getBoundingClientRect()
+  if (item.top < bounds.top) list.scrollTop += item.top - bounds.top
+  else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom
+}
+
+function toggleNcRef(ref) {
+  const d = S.dialogDraft
+  const selected = !d.refs.includes(ref)
+  d.refs = selected ? [...d.refs, ref] : d.refs.filter(r => r !== ref)
+  renderNcSelection()
+  const item = $('#nc-rlist').querySelector(`[data-ncref="${CSS.escape(ref)}"]`)
+  if (item) {
+    item.setAttribute('aria-checked', String(selected))
+    item.setAttribute('aria-selected', String(selected))
+    item.firstElementChild.outerHTML = selected ? icon('check') : '<span></span>'
+  }
+  if ($('#nc-rpanel').matches(':popover-open')) $('#nc-rq').focus({preventScroll:true})
+  else $('.ref-trigger').focus({preventScroll:true})
+}
 
 function agentsDialog() {
   frame('Agenten', `${S.agents.length} in <span class="mono">.minimap/agents/</span>`, `<div class="group"><ul class="agent-list">${S.agents.map((a) => `<li class="agent-row">
@@ -2340,7 +2396,6 @@ function action(act, t) {
     } break
     case 'add-ref': if (S.refPick) closeRefPick(); else openRefPick(t); break
     case 'rp-done': closeRefPick(); break
-    case 'nc-ref-toggle': { const d = S.dialogDraft; d.rOpen = !d.rOpen; renderNcRefs(); if (d.rOpen) $('#nc-rq').focus(); else $('[data-act=nc-ref-toggle]').focus() } break
     case 'add-part': openMenu(t, S.agents.filter((a) => !c.participants.includes(`agent:${a.id}`) && !a.invalid).map((a) => ({ id: `part:agent:${a.id}`, label: a.name, sub: ACTIVATION[a.activation] }))); break
     case 'unarchive': c.lifecycle = 'open'; S.filter = 'all'; log(`.minimap/chats/${c.uuid}/thread.md`, 'lifecycle: "open"'); render(); break
     case 'delete': openDialog('delete'); break
@@ -2471,7 +2526,7 @@ function agentSave() {
 
 /* Eingaben: Entwurf im Zustand, ohne die Ansicht neu zu bauen, außer wo sich Knöpfe ändern. */
 document.addEventListener('input', (ev) => {
-  if (ev.target.id === 'nc-rq' && S.dialogDraft) { S.dialogDraft.rq = ev.target.value; S.dialogDraft.ra = 0; S.dialogDraft.nav = false; renderNcRefs(); const el = $('#nc-rq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); return }
+  if (ev.target.id === 'nc-rq' && S.dialogDraft) { S.dialogDraft.rq = ev.target.value; S.dialogDraft.ra = 0; S.dialogDraft.nav = false; $('#nc-rlist').scrollTop = 0; renderNcRefs(); return }
   const t = ev.target
   const c = chatOf(S.chatId)
   if(t.id==='lookup'){S.query=t.value;render();return}
@@ -2530,9 +2585,14 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && !$('#menu').hidden) { ev.preventDefault(); closeMenu(); S.menuAnchor?.focus(); return }
   if (ev.target.id === 'nc-rq' && S.dialogDraft) {
-    if (ev.key === 'Escape') { ev.preventDefault(); S.dialogDraft.rOpen = false; renderNcRefs(); $('[data-act=nc-ref-toggle]').focus(); return }
+    if (ev.key === 'Escape') {
+      ev.preventDefault()
+      $('#nc-rpanel').hidePopover()
+      $('.ref-trigger').focus({preventScroll:true})
+      return
+    }
     const d = S.dialogDraft; const n = ncRefMatches(d).length
-    if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && n) { ev.preventDefault(); d.ra = d.nav ? (d.ra + (ev.key === 'ArrowDown' ? 1 : -1) + n) % n : 0; d.nav = true; renderNcRefs(); $('#nc-rq').focus(); return }
+    if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && n) { ev.preventDefault(); d.ra = d.nav ? (d.ra + (ev.key === 'ArrowDown' ? 1 : -1) + n) % n : 0; d.nav = true; renderNcRefs(); return }
     if (ev.key === 'Enter') { ev.preventDefault(); const hit = ncRefMatches(d)[d.ra]; if (hit) toggleNcRef(hit[0]); return }
   }
   if (S.refPick) {
