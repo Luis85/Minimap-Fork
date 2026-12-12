@@ -6,6 +6,7 @@ import { preview } from '../../../shared/contract/preview'
 import type { AppData } from '../../ports/app-data'
 import {
   createMarkdownHistory,
+  saveDocumentImage,
   readMarkdownDraft,
   writeMarkdownDraft,
   readDocumentImage,
@@ -48,6 +49,7 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
   })
   return router.area(preview, {
     markdownHistory: (input, sender) => history.run(environmentPathOf(sender), input),
+    saveDocumentImage: (request, sender) => saveDocumentImage(files, environmentPathOf(sender), request),
     readMarkdownDraft: (path, sender) => readMarkdownDraft(parts.appData, environmentPathOf(sender), path),
     writeMarkdownDraft: (change, sender) => writeMarkdownDraft(parts.appData, environmentPathOf(sender), change),
     documentImage: (path, sender) => readDocumentImage(files, environmentPathOf(sender), path),

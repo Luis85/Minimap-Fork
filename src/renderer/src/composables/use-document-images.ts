@@ -45,15 +45,18 @@ export function useDocumentImages(
   const messages = useMessages()
   const images = shallowRef<DocumentImage[]>([])
   watch(
-    [article, () => props.html, () => props.context.path, () => props.context.profile, messages],
-    ([root, html, path, profile, t], _, cleanup) => {
+    [article, () => props.context.path, () => props.context.profile, messages],
+    ([root, path, profile, t], _, cleanup) => {
       images.value = []
-      if (!root || profile === 'inbox' || !html.includes('data-image-source=')) return
+      if (!root || profile === 'inbox') return
+      const container = root
       const texts = t.files.markdown
       const controller = new AbortController()
       const records: DocumentImage[] = []
+      const requested = new WeakSet<HTMLElement>()
       let remaining = totalLimit
       cleanup(() => {
+        stop()
         controller.abort()
         for (const { element, url, alt } of records) {
           const note = element.parentElement
@@ -70,10 +73,10 @@ export function useDocumentImages(
         const result = await documentImage(node.dataset['imageSource']!, path, (address) =>
           api.preview.documentImage(address)
         )
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted || !container.contains(node)) return
         if ('reason' in result) return fallback(node, texts, result.reason)
+        if (remaining < result.data.byteLength || records.length >= maxImages) return fallback(node, texts, 'too-large')
         remaining -= result.data.byteLength
-        if (remaining < 0) return fallback(node, texts, 'too-large')
         const blob = new Blob([Uint8Array.from(result.data)], { type: result.mimeType })
         const url = URL.createObjectURL(blob)
         const image: DocumentImage = {
@@ -95,11 +98,30 @@ export function useDocumentImages(
       async function loadAll(nodes: NodeListOf<HTMLElement>) {
         for (const [index, node] of nodes.entries()) {
           if (controller.signal.aborted) break
+          if (requested.has(node) || !container.contains(node)) continue
+          requested.add(node)
           if (index >= maxImages || remaining <= 0) fallback(node, texts, 'too-large')
           else await load(node)
         }
       }
-      void loadAll(root.querySelectorAll<HTMLElement>('.image-note[data-image-source]'))
+      // Nur entfernte Elemente verlieren ihre Blob-Adresse. Dieselbe Datei
+      // mit geändertem Absatz behält auch noch laufende Bildanfragen.
+      const stop = watch(
+        () => props.html,
+        (html) => {
+          for (let i = records.length - 1; i >= 0; i--) {
+            const record = records[i]!
+            if (container.contains(record.element)) continue
+            remaining += record.blob.size
+            URL.revokeObjectURL(record.url)
+            records.splice(i, 1)
+          }
+          images.value = records.filter((record) => record.element.dataset['loaded'] === 'true')
+          if (html.includes('data-image-source='))
+            void loadAll(container.querySelectorAll<HTMLElement>('[data-image-source]'))
+        },
+        { immediate: true, flush: 'post' }
+      )
     },
     { flush: 'post' }
   )

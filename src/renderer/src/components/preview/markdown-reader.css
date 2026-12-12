@@ -1,5 +1,7 @@
 .markdown-view[data-profile='file'] {
   box-sizing: border-box;
+  /* Der Verlauf setzt die Lesestelle. Nachgeladene Bilder dürfen sie nicht erneut verschieben. */
+  overflow-anchor: none;
   width: 100%;
   min-height: 100%;
   background: var(--reader-ground, var(--base));

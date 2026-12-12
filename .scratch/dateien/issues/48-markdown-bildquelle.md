@@ -22,3 +22,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q16, Q81, Q83](../specs/markdown-expe
 ## Comments
 
 - 0586baf7c gebaut in Welle 8, Prüfung am Ende.
+- 138 gezielte Tests bestanden, vier bestehende Windows-Skips. Ein zusätzlicher Test für verspätete Antworten ist grün. Neue Aufnahmen und Laufzeiten mit lokaler Grafik im [Prüfbericht](../specs/markdown-experience-reader.md).

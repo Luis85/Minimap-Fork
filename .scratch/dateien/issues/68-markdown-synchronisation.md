@@ -22,3 +22,4 @@ M4 · Editor · [Spezifikation, Q50](../specs/markdown-experience.md) · [Umsetz
 ## Comments
 
 - e43c6de27 gebaut in Welle 8, Prüfung am Ende.
+- 32 gezielte Tests nach dem Abgleich. Scrollkopplung in beiden Richtungen, Entkopplung und nachträgliche Größenänderung mit Chromium und WebKit geprüft.

@@ -9,7 +9,8 @@ import { useDocumentImages } from '../../composables/use-document-images'
 import { useDocumentLinks } from '../../composables/use-document-links'
 import { useMessages } from '../../composables/use-i18n'
 import { useWikiLinks } from '../../composables/use-wiki-links'
-import { computed, watch, useTemplateRef } from 'vue'
+import { patchMarkdown } from '../../preview/markdown-patch'
+import { computed, watch, useTemplateRef, onBeforeUpdate } from 'vue'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import { api } from '../../app/api'
 import { followLinkAction } from '../../preview/link'
@@ -25,6 +26,19 @@ const features = computed(() => markdownFeatures(props.context))
 const { follow, menu, failed, close, openWiki } = useDocumentLinks(() => props.context)
 
 const article = useTemplateRef<HTMLElement>('article')
+// Vue setzt nur die erste Fassung. Im selben Dokument bleiben unveränderte Blöcke stehen.
+const initial = props.html
+let shown = initial
+let path = props.context.path
+const markup = computed(() => (props.context.profile === 'file' ? initial : props.html))
+onBeforeUpdate(() => {
+  const root = article.value
+  if (!root || props.context.profile !== 'file' || shown === props.html) return
+  if (path === props.context.path) patchMarkdown(root, shown, props.html)
+  else root.innerHTML = props.html
+  path = props.context.path
+  shown = props.html
+})
 useDocumentImages(article, props)
 const {
   problems,
@@ -81,7 +95,7 @@ function followLink(event: MouseEvent): void {
     @contextmenu="followLink"
     @click="followLink"
     @auxclick="followLink"
-    v-html="html"
+    v-html="markup"
   ></article>
   <details ref="overview" v-if="problems.length" class="wiki-issues" :open="!!selected">
     <summary>{{ t.files.markdown.issues }} ({{ problems.length }})</summary>

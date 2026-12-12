@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
 import { currentLanguage } from './use-i18n'
 import { htmlFor, isRenderPending, renderJobOf, type Rendered } from '../preview/file-view'
+import { createDraftRenderer } from '../preview/render-draft'
 import { createRenderer } from '../preview/renderer'
 
 /**
@@ -45,9 +46,11 @@ export function useRenderedPreview(
   const pending = computed(() => isRenderPending(rendered.value, job.value))
 
   const renderer = createRenderer((request, result) => {
+    if (request.kind === 'markdown' && (request.text !== text.value || !asMarkdown.value)) return
     if (text.value !== undefined)
       rendered.value = { kind: request.kind, source: request.kind === 'markdown' ? request.text : undefined, ...result }
-  })
+  }, profile === 'file')
+  const drafts = createDraftRenderer(renderer.render)
   watch(
     // Auch die Sprache: Die Darstellung fügt eigenen Text ein (Eigenschaften, Bild).
     // Auch der Wechsel zum Quelltext bei HTML: Erst dann gibt es Code einzufärben.
@@ -55,10 +58,13 @@ export function useRenderedPreview(
     () => {
       // Ist die Datei weg oder kein Text mehr, gilt auch das Dargestellte nicht mehr.
       if (text.value === undefined) rendered.value = undefined
-      if (job.value) renderer.render(job.value)
+      drafts.submit(job.value)
     }
   )
-  onBeforeUnmount(() => renderer.close())
+  onBeforeUnmount(() => {
+    drafts.dispose()
+    renderer.close()
+  })
 
   return {
     html,

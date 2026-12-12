@@ -22,3 +22,4 @@ M3 · Navigation · [Spezifikation, Q9, Q10, Q73](../specs/markdown-experience.m
 ## Comments
 
 - 6176d58a3 gebaut in Welle 5, Prüfung am Ende.
+- 2c6bad018, 432131518 und 6176d58a3. 67 gezielte Tests und drei Chromium-Prüfungen nach Editorintegration. Über das echte Glossar mit doppelten Zielen, schmalem Feld und Tastatur geprüft.

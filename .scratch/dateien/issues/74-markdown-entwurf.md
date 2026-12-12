@@ -22,3 +22,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q58, Q87](../specs/markdown-experie
 ## Comments
 
 - 0e6a3f495 gebaut in Welle 6, Prüfung am Ende.
+- 21 gezielte Prüfungen nach dem Zusammenführen. Der Zwischenlauf von ESLint meldete max-lines für die Kataloge files.ts (425/417). 067097623 lagert die Texte der Markdown-Vorschau aus.

@@ -22,3 +22,4 @@ M4 · Editor · [Spezifikation, Q49, Q73](../specs/markdown-experience.md) · [U
 ## Comments
 
 - 058c464d2 gebaut in Welle 7, Prüfung am Ende.
+- 67 gezielte Tests nach dem Abgleich. Chromium und WebKit mit 200 % CSS-Zoom, Maus, Tastatur, Tausch und Maximierung geprüft. Strg/Cmd+Umschalt+P wechselt den Modus. Strg/Cmd+E formatiert Inline-Code.

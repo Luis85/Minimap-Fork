@@ -3,6 +3,7 @@
  * sonst die Oberfläche und die Terminals.
  */
 import type { RenderJob, RenderResult, RenderRequest, RenderReply } from './render-job'
+import { parkRenderWorker, takeRenderWorker } from './idle-render-worker'
 import { reportError } from '../errors/report-error'
 
 /** Danach gibt die App auf und zeigt den reinen Text. */
@@ -33,11 +34,11 @@ function fits(key: string, result: RenderResult): boolean {
   return remaining > 0 && JSON.stringify(metadata).length <= remaining
 }
 
-export function createRenderer(done: (job: RenderJob, result: RenderResult) => void): PreviewRenderer {
+let serial = 0
+export function createRenderer(done: (job: RenderJob, result: RenderResult) => void, reuse = false): PreviewRenderer {
   const cache = new Map<RenderJob['kind'], { key: string; result: RenderResult }>()
   let worker: Worker | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
-  let serial = 0
   let running: RenderRequest | undefined
   let waiting: RenderJob | undefined
 
@@ -73,7 +74,9 @@ export function createRenderer(done: (job: RenderJob, result: RenderResult) => v
     running = { id: ++serial, job: waiting }
     waiting = undefined
     if (!worker) {
-      const current = new Worker(new URL('./render.worker.ts', import.meta.url), { type: 'module' })
+      const current =
+        (reuse ? takeRenderWorker() : undefined) ??
+        new Worker(new URL('./render.worker.ts', import.meta.url), { type: 'module' })
       worker = current
       current.onmessage = ({ data }: MessageEvent<RenderReply>) => finish(data)
       current.onerror = (event) => {
@@ -101,6 +104,10 @@ export function createRenderer(done: (job: RenderJob, result: RenderResult) => v
     close() {
       waiting = undefined
       cache.clear()
+      if (reuse && worker && !running) {
+        parkRenderWorker(worker)
+        worker = undefined
+      }
       stop()
     }
   }
