@@ -16,7 +16,3 @@ export function initialRecipients(thread: InboxThread, available: string[]) {
   if (last) return [last.from]
   return available.length === 1 ? [...available] : []
 }
-
-export function activationCount(to: string[], expectsResponse: boolean, profiles: readonly AgentProfile[]): number {
-  return expectsResponse ? to.filter((id) => profileOf(id, profiles)?.activation === 'addressed').length : 0
-}

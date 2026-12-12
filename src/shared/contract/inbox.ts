@@ -69,13 +69,13 @@ export const inbox = {
   ignoreOffered: request('inbox.ignore-offered', { in: none, out: v.boolean(), reads: true }),
   ignoreChats: request('inbox.ignore-chats', { in: none, out: ignoreChatResultSchema }),
   chatDraft: request('inbox.chat-draft', {
-    in: v.object({ threadId: inboxIdSchema }),
+    in: v.object({ threadId: v.union([inboxIdSchema, v.literal('new')]) }),
     out: v.nullable(chatDraftSchema),
     reads: true
   }),
   answerQuestion: request('inbox.answer-question', { in: questionActionSchema, out: chatWriteResultSchema }),
   saveChatDraft: request('inbox.save-chat-draft', {
-    in: v.object({ threadId: inboxIdSchema, draft: v.nullable(chatDraftSchema) }),
+    in: v.object({ threadId: v.union([inboxIdSchema, v.literal('new')]), draft: v.nullable(chatDraftSchema) }),
     out: ignoreChatResultSchema
   })
 }

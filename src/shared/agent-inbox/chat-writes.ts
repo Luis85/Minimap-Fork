@@ -16,6 +16,8 @@ const composeFields = {
 
 export const chatDraftSchema = v.object({
   replyTo: v.optional(inboxIdSchema),
+  title: v.optional(v.pipe(v.string(), v.maxLength(1000))),
+  mode: v.optional(v.picklist(['addressed', 'round'])),
   ...composeFields,
   body: v.pipe(v.string(), v.maxLength(65_536)),
   to: v.pipe(v.array(v.string()), v.maxLength(100))

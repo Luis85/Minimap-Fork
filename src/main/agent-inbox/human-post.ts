@@ -38,7 +38,7 @@ export async function postFromInbox(parts: Context, input: Input): Promise<ChatW
   if (!coordinator) return 'threadId' in input ? writer.send(context, input) : writer.create(context, input)
   if (!snapshot) return unavailable
   const current = 'threadId' in input ? validatedParent(snapshot, input) : undefined
-  if (current && 'reason' in current) return current
+  if (current?.reason) return { reason: current.reason }
   const binding = await coordinator.resolve(context)
   if ('reason' in binding || !live()) return unavailable
   if ('threadId' in input && current?.thread.schemaVersion !== 2) return writer.send(binding.value.root, input)
