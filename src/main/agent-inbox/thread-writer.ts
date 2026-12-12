@@ -10,7 +10,7 @@ import type { EnvironmentFiles, ReadTextResult } from '../ports/environment-file
 import { readMessage, readThread } from './markdown'
 import { completeHandoff } from './handoff'
 import { messageText, threadText, type PublicationDocument } from './publication-document'
-import { createPublisher, type PublicationRequest } from './publication'
+import { createPublisher, type BeforeReservation, type PublicationRequest } from './publication'
 import type { InboxJournal } from '../ports/inbox-journal'
 
 type Files = Pick<
@@ -393,14 +393,19 @@ export function createInboxThreadWriter(files: Files) {
       journal: InboxJournal,
       command: PublicationRequest,
       live: () => Promise<boolean>,
-      checks?: { witness: (() => Promise<boolean>) | undefined; replay: () => void }
+      checks?: { witness: (() => Promise<boolean>) | undefined; before: BeforeReservation }
     ) =>
       serialize(root, async () => {
         if (checks?.witness && !(await checks.witness())) return { reason: 'missing' } as const
-        return publish(journal, command, live, (docs, phase) => {
-          if (phase === 'published') checks?.replay()
-          return savePublication(files, root, docs, phase, live)
-        })
+        return publish(
+          journal,
+          command,
+          live,
+          (docs, phase) => {
+            return savePublication(files, root, docs, phase, live)
+          },
+          checks?.before
+        )
       }),
     create: (root: AbsolutePath, input: NewChatInput) => serialize(root, () => createChat(files, root, input)),
     send: (root: AbsolutePath, input: SendChatMessage) =>

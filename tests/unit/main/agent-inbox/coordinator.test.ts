@@ -17,7 +17,7 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
   const worktrees: AbsolutePath[] = []
   let tracked = ''
   const services: ReturnType<typeof createInboxCoordinator>[] = []
-  function start(desktop: boolean) {
+  function start(desktop: boolean, failReceipt = () => false) {
     const host = inboxHost((...names) => absolutePath(join(base, 'userdata', ...names)))
     const listWorktrees = async () => ({
       stdout: [root, ...worktrees]
@@ -27,7 +27,24 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
       exitCode: 0
     })
     const service = createInboxCoordinator({
-      host,
+      host: {
+        ...host,
+        journal(kind) {
+          const open = host.journal(kind)
+          if (kind !== 'checkpoint') return open
+          return async (root) => {
+            const log = await open(root)
+            if ('reason' in log) return log
+            return {
+              ...log,
+              async append(line) {
+                if (line.startsWith('{"version":2,') && failReceipt()) return { reason: 'unavailable' } as const
+                return log.append(line)
+              }
+            }
+          }
+        }
+      },
       desktop,
       gitFiles,
       listWorktrees,
@@ -63,6 +80,41 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
     await Promise.all(services.splice(0).map((service) => service.dispose()))
     await rm(base, { recursive: true, force: true })
   })
+
+  it('repariert ausschließlich die noch ausstehende Bestätigung nach einem Schreibfehler', async () => {
+    let fail = true
+    const desktop = start(true, () => fail)
+    const found = await desktop.resolve(root)
+    if ('reason' in found) throw new Error(found.reason)
+    expect(await desktop.scan(root)).toEqual({ value: [] })
+    const send = () =>
+      desktop.publish(
+        root,
+        {
+          actor: 'human:owner',
+          inboxId: found.value.id,
+          idempotencyKey: 'abbruch',
+          to: ['agent:tester'],
+          kind: 'assignment',
+          title: 'Korrektur',
+          body: 'Bitte prüfen',
+          expectsResponse: true,
+          references: []
+        },
+        async () => true
+      )
+    expect(await send()).toHaveProperty('reason')
+    expect(await desktop.scan(root)).toEqual({ value: [] })
+    fail = false
+    const post = await send()
+    if ('reason' in post) throw new Error(post.reason)
+    const scan = await desktop.scan(root)
+    expect(scan).toMatchObject({ value: [{ id: post.messageId, origin: 'verified' }] })
+    if ('reason' in scan) throw new Error(scan.reason)
+    expect(await desktop.acknowledge(root, scan.value[0]!)).toEqual({ ok: true })
+    expect(await send()).toEqual(post)
+    expect(await desktop.scan(root)).toEqual({ value: [] })
+  }, 30000)
 
   it('teilt die Inbox zwischen Fenstern und prüft die Git-Gegenrichtung erneut', async () => {
     const desktop = start(true)

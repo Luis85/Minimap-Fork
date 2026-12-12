@@ -19,6 +19,7 @@ const checkpoint = v.strictObject({
   inboxId: v.pipe(v.string(), v.uuid()),
   checkout: v.nullable(v.string()),
   initial: v.optional(v.literal(true)),
+  intents: v.optional(v.array(identity)),
   known: v.array(identity),
   receipts: v.array(identity),
   pending: v.array(pending)
@@ -42,9 +43,10 @@ function unique(items: Seen[]) {
   return items.length === new Set(items.map((item) => item.id)).size
 }
 
-const eventSchema = v.variant('version', [checkpoint, receiptEvent])
+const intentEvent = v.strictObject({ ...receiptEvent.entries, version: v.literal(3) })
+const eventSchema = v.variant('version', [checkpoint, receiptEvent, intentEvent])
 
-function initialCheckpoint(entry: v.InferOutput<typeof receiptEvent>): Checkpoint {
+function initialCheckpoint(entry: v.InferOutput<typeof receiptEvent | typeof intentEvent>): Checkpoint {
   return {
     version: 1,
     inboxId: entry.inboxId,
@@ -58,8 +60,14 @@ function initialCheckpoint(entry: v.InferOutput<typeof receiptEvent>): Checkpoin
 
 /** Vor dem ersten vollständigen Dateiabgleich gelten nur die hier belegten Publikationen.
  * Der Schreiber hängt eine Quittung an, ohne alle schon bekannten IDs zu kopieren. */
-export function appendReceipt(journal: InboxJournal, root: InboxRoot, initial: boolean, receipt: Seen) {
-  const event = { version: 2, inboxId: root.id, checkout: root.checkout, initial, receipt }
+export function appendReceipt(
+  journal: InboxJournal,
+  root: InboxRoot,
+  initial: boolean,
+  receipt: Seen,
+  version: 2 | 3 = 2
+) {
+  const event = { version, inboxId: root.id, checkout: root.checkout, initial, receipt }
   return journal.append(JSON.stringify(event))
 }
 
@@ -75,10 +83,15 @@ export function previousCheckpoint(
     if (entry.version === 1) last = entry
     else {
       if (!last || last.checkout !== entry.checkout) last = initialCheckpoint(entry)
-      last.receipts.push(entry.receipt)
+      if (entry.version === 3) (last.intents ??= []).push(entry.receipt)
+      else {
+        if (last.intents) last.intents = last.intents.filter((item) => key(item) !== key(entry.receipt))
+        last.receipts.push(entry.receipt)
+      }
     }
   }
-  if (last && ![last.known, last.receipts, last.pending].every(unique)) return { reason: 'damaged' } as const
+  if (last && ![last.known, last.receipts, last.pending, last.intents ?? []].every(unique))
+    return { reason: 'damaged' } as const
   return { value: last }
 }
 
@@ -107,12 +120,16 @@ export function reconcile(
   old?: Checkpoint
 ): Checkpoint {
   const prior = old?.checkout === root.checkout ? old : undefined
+  // Unbestätigte Veröffentlichungen bleiben bis zur Quittung außerhalb der
+  // Dateierkennung. Ein verlorener Abgleich stellt keinen Auftrag wieder her.
+  const intents = new Set(prior?.intents?.map((item) => item.id))
   const known = new Map(prior?.known.map((row) => [row.id, row]))
   const receipts = new Map(prior?.receipts.map((row) => [row.id, row]))
   const waiting = new Map(prior?.pending.map((row) => [row.id, row]))
   const pending: PendingPublication[] = []
   for (const thread of scan.threads) {
     for (const message of thread.messages) {
+      if (intents.has(message.id)) continue
       const row = { id: message.id, threadId: thread.id, actor: message.from, fingerprint: message.fingerprint }
       const seen = known.get(row.id)
       const receipt = receipts.get(row.id)
@@ -127,6 +144,7 @@ export function reconcile(
     version: 1,
     inboxId: root.id,
     checkout: root.checkout,
+    ...(prior?.intents?.length ? { intents: prior.intents } : {}),
     known: [...known.values()],
     receipts: [...receipts.values()],
     pending
