@@ -32,6 +32,7 @@ import { useEnvironmentStore } from './environment'
  * Filter, keiner Benachrichtigung und keinen Kosten.
  */
 export interface ShellEntry {
+  agent?: string
   /** Die Nummer, die dieses Fenster vergab (`shell.open`, `shellIdPrefix`). */
   id: string
   /** `ended`: Die Shell endete nicht mit Code 0 oder startete nicht; die Kachel bleibt (terminal/43). */
@@ -125,7 +126,7 @@ export const useShellsStore = defineStore('shells', () => {
         // Der Hauptprozess kann auch Shells dieser Seite nennen. Nur die alten sind für die Anordnung ein Beleg.
         const kept = answer.filter(({ shellId }) => !issuedHere(shellId))
         shells.value = [
-          ...kept.map(({ shellId, shell, folder, ended, number, title: raw, name }): ShellEntry => {
+          ...kept.map(({ shellId, shell, folder, ended, number, title: raw, name, agent }): ShellEntry => {
             // Der Ordner aus „Terminal hier öffnen“ (terminal/46) für Titel und Ordner der Kachel (terminal/47).
             const startIn = startInOf(folder, environment.environment?.path)
             // Der Titel schon vor dem Puffer, damit die Nummer für denselben Schlüssel gilt wie vorher.
@@ -139,6 +140,7 @@ export const useShellsStore = defineStore('shells', () => {
               shell,
               folder,
               fromReload: true,
+              ...(agent && { agent }),
               ...(startIn ? { startIn } : {}),
               ...(title === undefined ? {} : { title }),
               ...(name === undefined ? {} : { name })
@@ -160,6 +162,32 @@ export const useShellsStore = defineStore('shells', () => {
   function openNew(startIn?: string): void {
     if (view.arrangement?.fixed) return void openFixed(undefined, startIn)
     void view.open({ kind: 'shell', shell: create(startIn) })
+  }
+
+  async function startAgent(input: {
+    instanceId: string
+    prompt: string
+    folder?: string | undefined
+    name?: string | undefined
+  }): Promise<boolean> {
+    const { name, folder, instanceId, prompt } = input
+    const result = await api.shell.startAgent({ instanceId, prompt, ...(folder && { folder }) }).catch(() => undefined)
+    if (!result || 'reason' in result) return false
+    const { shellId: id, folder: cwd, agent } = result.value
+    const entry: ShellEntry = {
+      id,
+      shell: agent,
+      agent,
+      folder: cwd,
+      state: 'open',
+      connected: false,
+      fromReload: true,
+      ...(folder && { startIn: folder })
+    }
+    if (!byId(id)) shells.value = [...shells.value, entry]
+    if (name) rename(id, name)
+    await view.open({ kind: 'shell', shell: id })
+    return true
   }
 
   /** Hört auf das Menü der App und den Explorer, solange das Fenster offen ist (terminal/46). */
@@ -292,7 +320,7 @@ export const useShellsStore = defineStore('shells', () => {
    */
   function reopen(id: string): void {
     const old = byId(id)
-    if (old?.state !== 'ended') return
+    if (old?.state !== 'ended' || old.agent) return
     api.shell.forget({ shellId: id })
     sentNumbers.delete(id)
     const entry = { ...fresh(old.startIn), ...(old.name ? { name: old.name } : {}) }
@@ -408,6 +436,7 @@ export const useShellsStore = defineStore('shells', () => {
     restore,
     create,
     openNew,
+    startAgent,
     openAt,
     follow,
     openInto,

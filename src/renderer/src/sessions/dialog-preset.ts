@@ -1,3 +1,5 @@
+import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
+
 /** Welches Ticket eine neue Session bekommt und in welche Spalte es dabei wechselt. */
 export interface TicketLink {
   path: string
@@ -19,6 +21,8 @@ export const isFeatureLink = (link: SessionLink): link is FeatureLink => 'featur
  * Prompt aus einer Vorlage ohne Feature (session-templates/07 und 08).
  */
 export interface DialogPreset {
+  target?: ProviderTarget | undefined
+  templateTarget?: ProviderTarget | undefined
   name: string
   prompt: string
   ticket?: {

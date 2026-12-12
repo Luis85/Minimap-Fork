@@ -16,7 +16,7 @@
  *
  * Solange die Schublade offen ist, ist alles außer ihrem Knopf `inert`.
  */
-import { computed, onMounted, onScopeDispose, ref, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onScopeDispose, ref, useTemplateRef } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { altAlone } from '../../terminal/alt-alone'
 import { api } from '../../app/api'
@@ -35,6 +35,8 @@ import ProjectSetup from '../setup/ProjectSetup.vue'
 defineProps<{ environment?: Environment | undefined }>()
 
 const t = useMessages()
+const SessionPreferences = defineAsyncComponent(() => import('../dialogs/SessionPreferences.vue'))
+const preferences = ref(false)
 const drawer = useDrawerStore()
 const sidebar = useSidebarStore()
 const attention = useInboxAttentionStore()
@@ -160,6 +162,18 @@ if (!mac) {
       <span class="space"></span>
       <!-- Hinweis und Dialog „Projekt einrichten …“ (setup-onboarding/01). -->
       <ProjectSetup :environment-name="environment.name" />
+      <button
+        type="button"
+        class="bar-button provider-settings"
+        :aria-label="t.providerSettings.title"
+        :title="t.providerSettings.title"
+        aria-haspopup="dialog"
+        :inert="drawerOpen"
+        @click="preferences = true"
+      >
+        <AppIcon name="settings" />
+      </button>
+      <SessionPreferences v-if="preferences" @close="preferences = false" />
     </div>
     <button
       v-if="environment"
