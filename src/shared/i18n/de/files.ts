@@ -357,6 +357,16 @@ export const files = {
     reset: 'Zurücksetzen',
     done: 'Fertig'
   },
+  documentSplit: {
+    layout: 'Teilung anpassen',
+    swap: 'Seiten tauschen',
+    stack: 'Untereinander',
+    beside: 'Nebeneinander',
+    source: 'Quelle maximieren',
+    reader: 'Vorschau maximieren',
+    restore: 'Teilung zeigen',
+    divider: 'Teilung mit Pfeiltasten ändern, mit Eingabe oder Doppelklick halbieren'
+  },
   markdown: {
     editBlock: 'Absatz bearbeiten',
     modeLabel: 'Markdown öffnen in',

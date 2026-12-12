@@ -6,6 +6,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     expect(settingDefaults()).toEqual({
       autoSave: false,
       markdownFolds: {},
+      markdownShare: 50,
       markdownMode: 'read',
       markdownDoubleClick: true,
       markdownReader: {

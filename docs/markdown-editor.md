@@ -24,10 +24,15 @@ Die folgenden Kürzel gelten am CodeMirror-Textfeld. Sie verwenden unter Windows
 | Kursiv | Strg+I | Cmd+I |
 | Link | Strg+K | Cmd+K |
 | Inline-Code | Strg+E | Cmd+E |
+| Zwischen Lesen und dem letzten Bearbeitungsmodus wechseln | Strg+Umschalt+P | Cmd+Umschalt+P |
 | Überschrift 1 bis 6 | Strg+Alt+1 bis 6 | Cmd+Alt+1 bis 6 |
 
-`markdown-format.test.ts` vergleicht die Kombinationen je Plattform mit dem App-Menü und den UI-Befehlen. Keine dieser Kombinationen ist dort belegt. CodeMirror belegt Mod+I normalerweise mit der Auswahl des übergeordneten Syntaxelements. Im Markdown-Editor erhält Kursiv Vorrang. Die Tasten des Fensters und die Belegung im Terminal bleiben unverändert.
+`markdown-format.test.ts` vergleicht die Kombinationen je Plattform mit dem App-Menü und den UI-Befehlen. Die Formatkürzel sind dort frei. Den Moduswechsel übernimmt die Dateivorschau über den Fensterbefehl `document-edit`. CodeMirror belegt Mod+I normalerweise mit der Auswahl des übergeordneten Syntaxelements. Im Markdown-Editor erhält Kursiv Vorrang. Die Tasten des Fensters und die Belegung im Terminal bleiben unverändert.
 
 ## Blockauswahl
 
 Ein einzelnes `/` am Anfang einer leeren Zeile öffnet die Vorlagen. Der Text dahinter filtert die Liste. Die Pfeiltasten wählen einen Eintrag, Enter übernimmt ihn. Tab und Umschalt+Tab wechseln die Platzhalter. Escape schließt die Liste und lässt den eingegebenen Text stehen. Die Auswahl lässt sich in „Schreibhilfen“ abschalten. Eingefügte Pfade und Codeblöcke lösen sie nicht aus.
+
+## Geteilte Ansicht
+
+Im Modus „Geteilt“ steht der Editor zunächst links. Unter 600 Pixeln Feldbreite stehen beide Seiten untereinander. Die Schaltflächen über der Teilung tauschen die Seiten, ändern die Anordnung oder vergrößern eine Seite vorübergehend. Der Trenner reagiert auf Ziehen und auf die Pfeiltasten der jeweiligen Achse. Pos1 und Ende setzen den Anteil der ersten Seite auf 20 bzw. 80 Prozent. Eingabe und Doppelklick halbieren die Ansicht. Gemerkt wird der Anteil des Editors.
