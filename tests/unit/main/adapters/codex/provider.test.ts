@@ -7,6 +7,14 @@ import { createCodex } from '@src/main/adapters/codex/provider'
 import { open, config, bound, setup } from './test-server'
 const input = v.parse(nativeStart, { sessionId: open.sessionId, runId: 'one', prompt: 'Test', references: [], config })
 
+it('prüft bei gleichem Zugang erneut, ob das Konto das gewählte Modell verwenden darf', async () => {
+  const { provider, models, emit, latest } = setup()
+  await provider.open(open, emit)
+  models.mockResolvedValue({ value: [] })
+  expect(await provider.start(input)).toEqual({ reason: 'unsupported' })
+  expect(latest().sent.some((event) => event['method'] === 'turn/start')).toBe(false)
+})
+
 it('startet mit bestätigtem Anbieter, streamt und wartet nach dem Interrupt auf das Ende', async () => {
   const { provider, events, emit, latest } = setup()
   const result = await provider.open(open, emit)

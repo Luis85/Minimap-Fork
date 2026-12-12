@@ -13,9 +13,11 @@ import type { Logger } from '../ports/logger'
 import type { Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 import { appAutopilotQuestions } from './inbox-autopilot'
+import type { ProviderPolicy } from '../providers'
 import { inboxTurnContext } from './inbox-turn-context'
 
 type Parts = {
+  policy: ProviderPolicy
   files: EnvironmentFiles
   gitFiles: GitFiles
   watcher: FileWatcher
@@ -39,7 +41,9 @@ export function createAppInbox(
   const inboxDelivery = createInboxDelivery({
     openJournal,
     watchInbox: inbox.subscribe,
-    provider: agentProvider,
+    provider: agentProvider.turns
+      ? { ...agentProvider, turns: parts.policy.turns(agentProvider.turns) }
+      : agentProvider,
     ...inboxTurnContext(files, appFiles, inboxWriter, branchOf),
     sessionBusy: async (id) => terminals.isAttached(id) || Boolean(await sessions().listedAfresh(id)),
     now: Date.now,
@@ -51,7 +55,8 @@ export function createAppInbox(
     inbox,
     runs,
     sessions,
-    providerSessions: agentProvider.sessions
+    providerSessions: agentProvider.sessions,
+    automation: parts.policy.automation
   })
   const watchInbox = (root: AbsolutePath, show: (ids: string[]) => void) =>
     watchInboxAttention(root, inbox, inboxDelivery, show, log, autopilotInbox)

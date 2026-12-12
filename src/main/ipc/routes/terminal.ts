@@ -60,12 +60,15 @@ function attach(
       // Was dieses Fenster nicht selbst gestartet oder fortgesetzt hat, muss in seiner
       // Umgebung stehen: sonst könnte ein Fenster in eine fremde Session schreiben (Nachlauf 01).
       if (!own && !(await sessions.sessionInEnvironment(environment.path, sessionId))) return notInBackground()
+      if (dependencies.terminalAllowed && !dependencies.terminalAllowed(environment.path))
+        return { kind: 'invalid-input', message: messages().failures.common.executionDenied }
       return { id: sessionId, attachId, cwd: environment.path }
     }
   })
 }
 
 export interface TerminalDependencies {
+  terminalAllowed?: (root: string) => boolean
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment'> &
     Partial<Pick<Sessions, 'isInboxSession'>>

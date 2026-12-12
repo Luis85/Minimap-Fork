@@ -19,6 +19,14 @@ it('gibt die angebotene Modellwahl als getrennte Argumente weiter', async () => 
 it('prüft den zusätzlichen Chat getrennt und blockiert ihn ohne bestätigte Sandbox', async () => {
   const registry = createProviderRegistry()
   const native = fakeNativeProvider()
+  vi.spyOn(native, 'capabilities').mockResolvedValue({
+    value: {
+      version: '1',
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
+      profiles: ['read-only'],
+      features: { stream: 'confirmed', sandbox: 'unconfirmed' }
+    }
+  })
   const signIn = vi.spyOn(native, 'signIn')
   const open = vi.spyOn(native, 'open')
   registry.register({ ...directProvider(true), native })

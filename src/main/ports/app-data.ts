@@ -17,6 +17,7 @@ export const APP_FILES = {
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
   nativeSessions: 'native-sessions.json',
+  providerPolicy: 'provider-policy.json',
   inboxDrafts: 'inbox-drafts.json'
 } as const
 
