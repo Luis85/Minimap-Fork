@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
+import { useInboxDelivery } from '@src/renderer/src/stores/inbox-delivery'
 import { useInboxDraftStore } from '@src/renderer/src/stores/inbox-drafts'
 import InboxComposer from '@src/renderer/src/components/agent-inbox/InboxComposer.vue'
 import InboxNewChat from '@src/renderer/src/components/agent-inbox/InboxNewChat.vue'
@@ -15,6 +16,70 @@ afterEach(() => {
 })
 
 describe('Nachrichten veröffentlichen', () => {
+  it.each([
+    { props: { assignment: true }, slot: 'new:assignment' },
+    { props: { recipient: 'agent:tester' }, slot: 'new:agent:tester' }
+  ])('stellt $slot getrennt wieder her und löscht nur diesen Entwurf', async ({ props, slot }) => {
+    const draft = {
+      body: 'Vorbereitet',
+      to: ['agent:tester'],
+      kind: 'assignment',
+      expectsResponse: true,
+      references: []
+    }
+    const { wrapper, pinia, api } = mountWithApp(InboxNewChat, {
+      props,
+      api: {
+        inbox: {
+          chatDraft: vi.fn().mockResolvedValue(draft),
+          saveChatDraft: vi.fn().mockResolvedValue({ ok: true }),
+          createChat: vi.fn().mockResolvedValue({ ok: true, id: message(2).id })
+        }
+      }
+    })
+    mounted = wrapper
+    useInboxStore(pinia).snapshot = snapshot([message(1)])
+    const drafts = useInboxDraftStore(pinia)
+    drafts.values.set('new', { ...draft, kind: 'question', body: 'Anderer Entwurf' })
+    await flushPromises()
+    expect(wrapper.get('textarea').element.value).toBe('Vorbereitet')
+    await wrapper.get('textarea').setValue('Fertig')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.inbox.saveChatDraft).toHaveBeenLastCalledWith({ threadId: slot, draft: null })
+    expect(drafts.values.get('new')?.body).toBe('Anderer Entwurf')
+  })
+  it('zeigt die Pause eines Empfängers und setzt Antworten auf passiv zurück', async () => {
+    const source = message(1, { from: 'agent:tester', to: ['human:owner'], kind: 'status' })
+    const data = snapshot([source])
+    const thread = { ...data.threads[0]!, schemaVersion: 2 as const }
+    const { wrapper, pinia, api } = mountWithApp(InboxComposer, {
+      props: { thread },
+      api: {
+        inbox: {
+          chatDraft: vi.fn().mockResolvedValue(null),
+          saveChatDraft: vi.fn().mockResolvedValue({ ok: true }),
+          sendMessage: vi.fn().mockResolvedValue({ ok: true, id: message(2).id })
+        }
+      }
+    })
+    mounted = wrapper
+    useInboxStore(pinia).snapshot = data
+    const delivery = useInboxDelivery(pinia)
+    delivery.snapshot = { ...delivery.snapshot, pausedAgents: ['tester'] }
+    await flushPromises()
+    expect(wrapper.get('.activation').text()).toContain('Startet keinen Agenten')
+    await wrapper.get('button[aria-expanded]').trigger('click')
+    await wrapper.get('input[type=checkbox]').setValue(true)
+    expect(wrapper.get('.activation').text()).toMatch(/pausiert/i)
+    await wrapper.vm.reply(source, false)
+    await wrapper.get('textarea').setValue('Danke')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.inbox.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ expectsResponse: false, replyTo: source.id })
+    )
+  })
   it('beginnt mit dem Text und adressiert ein externes Postfach ohne Aktivierung', async () => {
     const data = snapshot([message(1)])
     data.profiles[0]!.provider = 'mailbox'

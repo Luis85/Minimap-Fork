@@ -16,6 +16,8 @@ import InboxAgentMark from './InboxAgentMark.vue'
 import InboxActivation from './InboxActivation.vue'
 const props = defineProps<{ assignment?: boolean; recipient?: string | undefined }>()
 const store = useInboxDraftStore()
+const slot = props.recipient ? 'new:' + props.recipient : props.assignment ? 'new:assignment' : 'new'
+
 const query = ref('')
 const key = ref(crypto.randomUUID().toString())
 const ready = ref(false)
@@ -40,13 +42,20 @@ const draft = ref<NewChatInput>({
   references: [],
   mode: 'addressed'
 })
+const kind = computed({
+  get: () => draft.value.kind,
+  set: (value: NewChatInput['kind']) => {
+    draft.value.kind = value
+    if (value === 'message') draft.value.expectsResponse = false
+  }
+})
 const busy = ref(false)
 const failed = ref(false)
 const canSend = computed(() => ready.value && !busy.value && !!draft.value.body.trim() && draft.value.to.length > 0)
 
 onMounted(async () => {
-  const existing = await store.load('new')
-  if (existing && !props.recipient && !props.assignment) {
+  const existing = await store.load(slot)
+  if (existing) {
     const { title: savedTitle, mode, ...data } = existing
     key.value = data.idempotencyKey ?? key.value
     title.value = savedTitle ?? ''
@@ -60,7 +69,7 @@ watch(
     if (!ready.value || busy.value) return
     key.value = crypto.randomUUID()
     const value = draft.value
-    store.set('new', {
+    store.set(slot, {
       ...value,
       idempotencyKey: key.value,
       references: [...value.references],
@@ -71,7 +80,7 @@ watch(
   { deep: true, flush: 'sync' }
 )
 onBeforeUnmount(() => {
-  if (!busy.value) void store.save('new')
+  if (!busy.value) void store.save(slot)
 })
 
 function shortcut(event: KeyboardEvent) {
@@ -84,7 +93,7 @@ async function send(): Promise<void> {
   const first = inbox.snapshot.threads.length === 0
   busy.value = true
   failed.value = false
-  await store.save('new')
+  await store.save(slot)
   const result = await writes.create({
     ...draft.value,
     idempotencyKey: key.value,
@@ -95,7 +104,7 @@ async function send(): Promise<void> {
     failed.value = true
     return
   }
-  await store.clear('new')
+  await store.clear(slot)
   emit('created', result.id)
   await offerIgnore(first)
 }
@@ -168,7 +177,7 @@ async function offerIgnore(first: boolean): Promise<void> {
         <div class="delivery-options">
           <label class="field"
             >{{ words.kind }}
-            <select v-model="draft.kind" :disabled="busy">
+            <select v-model="kind" :disabled="busy">
               <option v-for="kind in authoredMessageKinds" :key="kind" :value="kind">{{ t.inbox.kinds[kind] }}</option>
             </select>
           </label>

@@ -6,6 +6,7 @@ export const chatWrites = {
   sendMany: (n: number) => 'An ' + n + ' Agenten senden',
   noStart: 'Startet keinen Agenten',
   waiting: 'Wartet auf Anbieter',
+  paused: (count: number) => count + ' pausiert',
   starts: (a: number, m: number, p: number) =>
     [a + ' automatisch', m + ' manuell', ...(p ? [p + ' nur Postfach'] : [])].join(' · '),
   draft: 'Entwurf',
