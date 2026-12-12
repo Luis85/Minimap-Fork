@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 27: Gemeinsamen Protokollkern und Migration bauen
 
 **What to build:** V2.0 · V1-Fixtures bleiben lesbar, V2-Schemas und Beispiele werden gemeinsam validiert.
@@ -18,3 +22,6 @@
 ## Comments
 
 - 12.12.2026 · Für 20 gilt die gesonderte Baufreigabe nach Q202. Die übrigen Abhängigkeiten bleiben bestehen.
+
+- 12.12.2026 · eedeb7fe, 64bc0b5e, b1551bb4, 21914b88, be39105d · Gebaut in Welle 1, Prüfung am Ende. Versionierte Leser, JSON-Schemas, Schutz vor V1-Aktivierung, atomare Publikation und Migration mit Sicherung. Gezielte Prüfungen für Lesen und Rechte (42), Schreiben und Dateiadapter (48, zusätzlich 3 POSIX-Fälle übersprungen) sowie Migration und Zustellung (24) bestanden. Die Sätze überschneiden sich.
+- Ausgangsfehler im isolierten Lauf von `delivery-crash.test.ts:60` unter Last. Auf `e31303e0` und im Leserzweig jeweils `4 failed | 17 passed (21)`. Nach acht Sekunden fehlte `Persistenzgrenze erreicht`. Basis betroffen bei before-running, after-running, permission:before-approval und before-completed, im Leserzweig bei permission:after-awaiting_approval und drei Delegationsgrenzen. Zeitlimits und Assertions unverändert.
