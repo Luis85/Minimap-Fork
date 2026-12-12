@@ -10,6 +10,8 @@ export const markdownPath = v.pipe(
 )
 
 const revision = v.pipe(v.string(), v.nonEmpty(), v.maxLength(100))
+export const draftReference = v.strictObject({ path: markdownPath, revision })
+export type DraftReference = v.InferOutput<typeof draftReference>
 const content = {
   text: v.pipe(v.string(), v.maxLength(2 * PREVIEW_TEXT_BYTES)),
   // Bei älteren Sicherungen ist nur der Hash bekannt.
