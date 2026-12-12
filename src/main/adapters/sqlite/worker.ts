@@ -65,12 +65,16 @@ function createSchema(db: DatabaseSync) {
   }
 }
 
-function initialize(db: DatabaseSync): StorageReason | undefined {
+function prepareVersion(db: DatabaseSync): StorageReason | undefined {
   const version = db.prepare('PRAGMA user_version').get()?.['user_version']
   if (typeof version !== 'number' || version < 0) return 'corrupt'
   if (version > 1) return 'unsupported-version'
   if (db.prepare('PRAGMA quick_check').get()?.['quick_check'] !== 'ok') return 'corrupt'
-  const failure = version === 0 ? createSchema(db) : undefined
+  return version === 0 ? createSchema(db) : undefined
+}
+
+function initialize(db: DatabaseSync): StorageReason | undefined {
+  const failure = prepareVersion(db)
   if (failure) return failure
   if (!matchesSchema(db)) return 'corrupt'
   if (db.prepare('PRAGMA foreign_key_check').get()) return 'corrupt'
@@ -147,15 +151,8 @@ function write(db: DatabaseSync, changes: readonly StorageChange[], migrate: boo
 }
 
 const overview = "SELECT 'session' AS kind,sessionId,generation,data FROM sessions"
-function read(db: DatabaseSync, q: StorageRequest) {
+function page(db: DatabaseSync, q: Extract<StorageRequest, { limit: number }>) {
   switch (q.op) {
-    case 'commit':
-    case 'migrate':
-      return write(db, q.changes, q.op === 'migrate')
-    case 'migrated':
-      return migrated(db)
-    case 'session':
-      return db.prepare(overview + ' WHERE sessionId=?').get(q.id)
     case 'page':
       return db.prepare(overview + ' ORDER BY rowid LIMIT ? OFFSET ?').all(q.limit, q.offset)
     case 'relations':
@@ -168,6 +165,17 @@ function read(db: DatabaseSync, q: StorageRequest) {
           "SELECT 'event' AS kind,* FROM events WHERE sessionId=? AND generation=? AND sequence>? ORDER BY sequence LIMIT ?"
         )
         .all(q.id, q.generation, q.after, q.limit)
+  }
+}
+
+function execute(db: DatabaseSync, q: StorageRequest) {
+  if ('limit' in q) return page(db, q)
+  if ('changes' in q) return write(db, q.changes, q.op === 'migrate')
+  switch (q.op) {
+    case 'migrated':
+      return migrated(db)
+    case 'session':
+      return db.prepare(overview + ' WHERE sessionId=?').get(q.id)
     case 'payload':
     case 'cache':
       return db.prepare('SELECT data FROM ' + q.op + ' WHERE sessionId=?').get(q.id)?.['data']
@@ -199,7 +207,7 @@ export function database(path: string) {
           if (!connection) db.close()
         }
       }
-      const result = read(connection, request)
+      const result = execute(connection, request)
       if (request.op === 'close') connection = undefined
       return result
     } catch (error) {
