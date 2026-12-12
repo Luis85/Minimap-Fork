@@ -41,7 +41,10 @@ export function routeProviders(
         () => scope.alive && rootOf(page) === root
       )
     },
-    targets: (_, page) => (rootOf(page) ? registry.targets() : []),
+    targets: (which, page) => {
+      if (!rootOf(page)) return []
+      return which === 'all' && preferences ? preferences.registered() : registry.targets()
+    },
     offer: async (input, page) => {
       const root = rootOf(page)
       if (!root) return missing
