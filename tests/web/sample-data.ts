@@ -6,6 +6,9 @@
  * mit einigen Tickets. Bewusst nicht: Terminals mit Ausgabe, Wächter, Schreiben
  * von Tickets, mehrere Fenster. Alles andere bekommt `undefined`.
  */
+import section from '../../fixtures/markdown/section.md?raw'
+import spec from '../../fixtures/markdown/spec.md?raw'
+import invalidDiagram from '../../fixtures/markdown/invalid-diagram.md?raw'
 import glossary from '../../GLOSSARY.md?raw'
 import readme from '../../fixtures/markdown/README.md?raw'
 import typography from '../../fixtures/markdown/typography.md?raw'
@@ -135,6 +138,10 @@ const tree: Record<string, ExplorerEntry[]> = {
   docs: [
     file('aufbau.md'),
     file('GLOSSARY.md'),
+    file('Pegelbuch.md'),
+    file('Messregeln.md'),
+    file('Fehler.md'),
+    file('1000-Zeilen.md'),
     file('leseprobe.md'),
     file('Übersicht-der-Messwerte-und-Betriebsbedingungen-an-der-Flussstation-im-Dezember.md'),
     file('Detailed-overview-of-the-measurements-and-operating-conditions-at-the-river-station-in-December.md')
@@ -145,6 +152,10 @@ const texts: Record<string, string> = {
   'README.md': '# Nordlicht\n\nBeispielprojekt für den Browser-Modus.\n',
   'docs/leseprobe.md': sample,
   'docs/GLOSSARY.md': glossary,
+  'docs/Pegelbuch.md': readme,
+  'docs/Messregeln.md': spec,
+  'docs/Fehler.md': invalidDiagram,
+  'docs/1000-Zeilen.md': section.replaceAll('\r\n', '\n').repeat(100),
   'docs/Übersicht-der-Messwerte-und-Betriebsbedingungen-an-der-Flussstation-im-Dezember.md': sample,
   'docs/Detailed-overview-of-the-measurements-and-operating-conditions-at-the-river-station-in-December.md': sample,
   'docs/aufbau.md': '# Aufbau\n\nZwei Ordner, eine Idee.\n',
