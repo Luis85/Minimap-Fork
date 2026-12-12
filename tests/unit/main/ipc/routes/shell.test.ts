@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { shell } from '@src/shared/contract/shell'
 import type { Page } from '@src/main/ports/page'
-import { absolutePath, entryPath } from '@src/shared/brands'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'
 import { routeShell } from '@src/main/ipc/routes/shell'
 import { createTerminals, type Terminals } from '@src/main/terminal'
@@ -10,11 +9,7 @@ import type { EntryKind, Resolved } from '@src/main/ports/environment-files'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/page'
 import { fakePtyPort } from '@tests/fakes/pty'
-import { createProviderRegistry, createSessionOwnership } from '@src/main/providers'
-import { sessionIdFrom } from '@src/shared/brands'
-
-const command = { file: 'C:\\Program Files\\PowerShell\\7\\pwsh.exe', args: [], env: {}, name: 'pwsh' }
-const environment = { name: 'Nordlicht', path: absolutePath('D:\\nordlicht') } as OpenEnvironment
+import { command, environment, files } from './shell-environment'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -24,32 +19,6 @@ function deferred<T>() {
     reject = refuse
   })
   return { promise, resolve, reject }
-}
-
-/** Die Umgebung `D:\nordlicht`: Ordner `src` und `docs`, Datei `README.md`, Verweis `nach-src` auf `src`, `raus` nach draußen. */
-const entries: Record<string, { kind: EntryKind; target?: string }> = {
-  '': { kind: 'folder' },
-  src: { kind: 'folder' },
-  docs: { kind: 'folder' },
-  'README.md': { kind: 'file' },
-  'nach-src': { kind: 'folder', target: 'D:\\nordlicht\\src' }
-}
-const files = {
-  resolve: vi.fn(async (_environment: string, entry: unknown): Promise<Resolved> => {
-    if (entry === 'raus') return { kind: 'link', path: absolutePath('D:\\nordlicht\\raus'), to: 'outside' }
-    if (entry === '../anderswo') return { kind: 'outside' }
-    const found = entries[entry as string]
-    const path = absolutePath(`D:\\nordlicht\\${entry as string}`)
-    return found
-      ? {
-          kind: 'entry',
-          path,
-          target: found.target === undefined ? path : absolutePath(found.target),
-          entry: entryPath(entry as string)
-        }
-      : { kind: 'absent', path }
-  }),
-  kind: vi.fn(async (_environment: string, entry: string) => entries[entry]?.kind ?? { reason: 'missing' as const })
 }
 
 function harness(environmentOf: (page: Page) => OpenEnvironment | null, fileChecks = files) {
@@ -83,95 +52,6 @@ function harness(environmentOf: (page: Page) => OpenEnvironment | null, fileChec
 }
 
 const page = { id: 7, isDestroyed: () => false } as Page
-
-it('öffnet die direkte CLI genau einmal und liefert ihre Ausgabe vor und nach dem Neuladen', async () => {
-  const owner = fakePage(7)
-  const ptys = fakePtyPort()
-  const scopes = createWindowScopes(vi.fn())
-  const terminals = createTerminals({
-    attachSession: vi.fn(),
-    pty: ptys.port,
-    log: { info: vi.fn() },
-    scopeOf: scopes.scopeOf
-  })
-  const providers = createProviderRegistry()
-  const ownership = createSessionOwnership()
-  const allows = vi.fn(() => true)
-  providers.register({
-    instanceId: 'local',
-    terminal: {
-      strategy: 'direct',
-      availability: async () => ({ value: { models: [] } }),
-      launch: async (_cwd, _options, prompt) => ({
-        value: { file: 'cli.exe', args: prompt ? ['--', prompt] : [], env: {}, startMarker: null }
-      })
-    }
-  })
-  const route = routeHarness<Page>((router) =>
-    routeShell(router, {
-      platform: { shellTerminal: () => command },
-      terminals,
-      registry: { environmentOf: () => environment },
-      files,
-      worktrees: { reserveShellFolder: () => ({ dispose() {} }) },
-      scopeOf: scopes.scopeOf,
-      direct: { providers, ownership, policy: { allows } }
-    })
-  )
-  const request = { instanceId: 'local', folder: 'nach-src', prompt: '--äh & x' }
-  const start = () => route.call(shell.startAgent, request, owner)
-  try {
-    allows.mockReturnValueOnce(false)
-    expect(await start()).toEqual({ reason: 'permission-required' })
-    expect(await route.call(shell.startAgent, { ...request, folder: 'raus' }, owner)).toEqual({ reason: 'no-folder' })
-    expect(await route.call(shell.startAgent, { ...request, instanceId: 'unknown' }, owner)).toEqual({
-      reason: 'unavailable'
-    })
-    expect(ptys.spawned).toHaveLength(0)
-    const reply = await start()
-    if ('reason' in reply) throw new Error(reply.reason)
-    const { shellId } = reply.value
-    const id = sessionIdFrom(shellId.slice('agent-'.length))!
-    expect(ownership.reserve(id)).toBeUndefined()
-    const pty = ptys.last()
-    expect(pty.request).toMatchObject({ file: 'cli.exe', args: ['--', request.prompt], cwd: 'D:\\nordlicht\\src' })
-    const old = '11c32579-2b7c-42d7-9e97-181c3100ec84'
-    const current = '555b2a25-1a71-4b13-83e4-4d40e5463299'
-    const reconnect = (connection: string, page = owner) =>
-      route.call(shell.open, { shellId, retained: true, connection, size: { cols: 90, rows: 30 } }, page)
-    const cancelled = { ok: false, reason: 'cancelled' }
-    expect(await reconnect(old, fakePage(8))).toEqual(cancelled)
-    expect(await route.call(shell.open, { shellId, retained: true, size: { cols: 90, rows: 30 } }, owner)).toEqual(
-      cancelled
-    )
-    pty.output('Anfang')
-    await reconnect(old)
-    expect(owner.send).toHaveBeenCalledWith('shell.data', { shellId, phase: 'replay', data: 'Anfang', connection: old })
-    scopes.endScopeOf(owner, 'reload')
-    pty.output(' Ende')
-    expect(await route.call(shell.kept, undefined, owner)).toMatchObject([{ shellId, agent: 'local' }])
-    await reconnect(current)
-    expect(owner.send).toHaveBeenCalledWith('shell.data', {
-      shellId,
-      phase: 'replay',
-      data: 'Anfang Ende',
-      connection: current
-    })
-    expect(await reconnect(old)).toEqual(cancelled)
-    route.send(shell.write, { shellId, connection: old, data: 'alt' }, owner)
-    route.send(shell.write, { shellId, data: 'unbelegt' }, owner)
-    route.send(shell.write, { shellId, connection: current, data: 'neu' }, owner)
-    expect(pty.written).toEqual(['neu'])
-    expect(await route.call(shell.program, { shellId }, owner)).toEqual({ running: true, command: 'local' })
-    pty.exit()
-    expect(ownership.reserve(id)).toBeDefined()
-    expect(await reconnect(current)).toEqual(cancelled)
-    expect(ptys.spawned).toHaveLength(1)
-  } finally {
-    scopes.dispose()
-    for (const pty of ptys.spawned) pty.exit({ killed: true })
-  }
-})
 
 it.each(['Fristablauf', 'Ende mit Code 0'])('öffnet nach %s aus einer alten Liste keine neue Shell', async (how) => {
   vi.useFakeTimers()
