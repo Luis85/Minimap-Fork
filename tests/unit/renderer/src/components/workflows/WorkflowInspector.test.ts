@@ -103,3 +103,17 @@ describe('Aufgabeninspektor', () => {
     wrapper.unmount()
   })
 })
+
+it('zeigt die geerbte Isolation des umgebenden Teilprozesses auch bei lokaler Abweichung', async () => {
+  const { wrapper, doc } = inspect('service')
+  const node = doc.value.nodes[1]!
+  node.parentId = 'teil'
+  node.settings = { isolation: 'worktree' }
+  doc.value = {
+    ...doc.value,
+    nodes: [...doc.value.nodes, { ...box, id: 'teil', kind: 'subprocess', settings: { isolation: 'workspace' } }]
+  }
+  await flushPromises()
+  expect(wrapper.get('select[name=isolation] option').text()).toContain('Arbeitsordner')
+  wrapper.unmount()
+})

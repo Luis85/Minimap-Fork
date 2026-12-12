@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workflowIsolation } from '../../../../../shared/workflows/git'
 import { computed } from 'vue'
 import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/workflows/model'
 import { setting, completions, completionRules } from '../../../workflows/forms'
@@ -38,6 +39,7 @@ const defaults = computed(() => ({
   isolation: 'worktree'
 }))
 function inherited(key: keyof typeof defaults.value) {
+  if (key === 'isolation' && props.node) return workflowIsolation(props.doc, { ...props.node, settings: undefined })
   return (props.node && setting(props.doc.settings, key)) || defaults.value[key]
 }
 function caption(key: keyof typeof options) {
