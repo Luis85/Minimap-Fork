@@ -47,6 +47,7 @@ const checkpoint = v.object({
   questionId: v.optional(id),
   outcome: v.optional(v.picklist(['completed', 'failed'])),
   targetId: v.optional(id),
+  decision: v.optional(v.picklist(['accept', 'reject', 'revise'])),
   blockedBy: v.optional(holdReasonSchema),
   issued: v.array(sequence),
   state: engineStateSchema

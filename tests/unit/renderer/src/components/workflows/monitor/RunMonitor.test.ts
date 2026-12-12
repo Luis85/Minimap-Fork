@@ -106,3 +106,18 @@ it('zeigt ein Ende ohne Live-Hinweis und markiert Handlungsbedarf', async () => 
   await wrapper.setProps({ point: { ...point, state: { ...point.state, status: 'waiting' as const } } })
   expect(wrapper.get('[role=status]').attributes('data-state')).toBe('waiting')
 })
+
+it('führt Entscheidung und Überarbeitungsziel in beiden Berichten auf', () => {
+  const data = item()
+  const start = data.run.checkpoints[0]
+  if (!start) throw new Error('Prüfpunkt fehlt')
+  data.run.checkpoints.push(
+    { ...start, sequence: 2, kind: 'answer', decision: 'revise', targetId: 'approval', questionId: 'privat' },
+    { ...start, sequence: 3, kind: 'revise', targetId: 'approval' }
+  )
+  const report = runReport(data, de.workflows)
+  expect(report.markdown).toContain('Überarbeiten · approval')
+  expect(report.markdown).toContain('Überarbeitung · approval')
+  expect(JSON.parse(report.json).steps[1]).toMatchObject({ decision: 'revise', targetId: 'approval' })
+  expect(report.json).not.toContain('privat')
+})

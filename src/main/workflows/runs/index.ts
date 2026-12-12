@@ -1,3 +1,4 @@
+import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import type { AbsolutePath } from '../../../shared/brands'
 import {
   startWorkflow,
@@ -23,6 +24,29 @@ type Step =
   | { kind: 'start' | 'restart' | 'fork' | 'recover' }
 type Origin = Pick<WorkflowRun, 'definition' | 'source' | 'approved' | 'occurrence'>
 
+/** Nur die belegte Auswahl und die geprüfte Ziel-ID, nie den Freitext übernehmen. */
+function resolution(
+  origin: Origin,
+  prior: WorkflowCheckpoint[],
+  step: Step
+): Pick<WorkflowCheckpoint, 'decision' | 'targetId'> {
+  if (step.kind === 'revise') return { targetId: step.targetId }
+  if (step.kind !== 'answer') return {}
+  const pending = prior.at(-1)?.state.pending.find((p) => p.invocationId === step.invocationId)
+  const node = origin.definition.nodes.find((n) => n.id === pending?.nodeId)
+  if (!node) return {}
+  if (node.kind === 'service') {
+    if (step.answer === 'confirm') return { decision: 'accept' }
+    return step.answer === 'reject' ? { decision: 'reject' } : {}
+  }
+  const id = readDecisionId(step.questionId)
+  if (!id || id.runId !== step.runId || id.revision !== step.revision || id.nodeId !== node.id) return {}
+  const run = { ...origin, runId: step.runId, checkpoints: prior }
+  const result = readDecision(run, node, step.questionId, step.answer)
+  if (!result) return {}
+  if (result.kind === 'revise') return { decision: 'revise', targetId: result.targetId }
+  return { decision: result.kind === 'complete' ? 'accept' : 'reject' }
+}
 function record(
   origin: Origin,
   prior: WorkflowCheckpoint[],
@@ -42,7 +66,7 @@ function record(
     issued: commands.map((cmd) => cmd.invocationId),
     invocationId: 'invocationId' in step ? step.invocationId : undefined,
     questionId: 'questionId' in step ? step.questionId : undefined,
-    targetId: 'targetId' in step ? step.targetId : undefined,
+    ...resolution(origin, prior, step),
     outcome: 'outcome' in step ? step.outcome : undefined
   }
   return {

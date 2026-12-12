@@ -13,7 +13,10 @@ export function activity(run: WorkflowRun, entry: WorkflowCheckpoint, labels: La
   const id = previous?.state.pending.find((p) => p.invocationId === entry.invocationId)?.nodeId
   const reason = entry.blockedBy ? labels.monitor.errors[entry.blockedBy] : ''
   const result = entry.outcome ? labels.canvas.simulation.states[entry.outcome] : ''
-  return [labels.monitor.kinds[entry.kind], id && taskName(run, id), result, reason].filter(Boolean).join(' · ')
+  const decision = entry.decision && labels.decision[entry.decision]
+  return [labels.monitor.kinds[entry.kind], id && taskName(run, id), decision, entry.targetId, result, reason]
+    .filter(Boolean)
+    .join(' · ')
 }
 export function nodeStatuses(state: EngineState, labels: Labels) {
   const words = labels.canvas.simulation.states
@@ -39,6 +42,9 @@ export function runReport(item: MonitoredRun, labels: Labels) {
     sequence: entry.sequence,
     time: new Date(entry.at).toISOString(),
     kind: entry.kind,
+    decision: entry.decision,
+    targetId: entry.targetId,
+    outcome: entry.outcome,
     detail: activity(run, entry, labels),
     invocationId: entry.invocationId,
     issued: entry.issued,
