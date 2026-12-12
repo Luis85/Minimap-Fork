@@ -14,6 +14,7 @@
  * Hauptprozess oder `useSettingsStore` in der Oberfläche (`docs/howto/gespeicherte-einstellung.md`).
  */
 import * as v from 'valibot'
+import { historyPolicy } from './markdown-history'
 import { SIDEBAR_TABS } from './contract/app'
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
@@ -71,6 +72,7 @@ export const SETTINGS = {
     v.pipe(v.record(v.string(), v.pipe(v.number(), v.minValue(0))), v.maxEntries(MARKDOWN_POSITION_FILES)),
     () => ({})
   ),
+  markdownHistory: v.optional(historyPolicy, () => ({ enabled: true, days: 30, perFile: 50, mib: 250 })),
   markdownFolds: v.optional(
     v.pipe(v.record(v.string(), listOf(v.string())), v.maxEntries(MARKDOWN_FOLD_FILES)),
     () => ({})

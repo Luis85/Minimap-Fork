@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 77: Lokale Historie begrenzen und wiederherstellen
 
 **What to build:** Automatische und benannte Stände außerhalb des Repositorys lassen sich vergleichen, löschen und wiederherstellen.
@@ -16,3 +20,5 @@ M5 · Dokumentänderungen · [Spezifikation, Q60, Q87](../specs/markdown-experie
 - [ ] Grenzen mit kontrollierter Uhr und kleinem Budget prüfen. Alte automatische Stände weichen vor benannten Sicherungen und Entwürfen.
 
 ## Comments
+
+- ed76be43e gebaut in Welle 7, Prüfung am Ende.

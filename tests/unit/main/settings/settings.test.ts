@@ -38,6 +38,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       rightSidebarWidth: null,
       markdownImageAccess: {},
       markdownPositions: {},
+      markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
       markdownFolds: {},
       markdownShare: 50,
       markdownMode: 'read',

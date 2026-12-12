@@ -49,6 +49,7 @@ import FilePreviewNotices from './FilePreviewNotices.vue'
 import FilePreviewBar from './FilePreviewBar.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import DocumentLayout from './DocumentLayout.vue'
+import HistoryButton from './HistoryButton.vue'
 import ReaderButton from './ReaderButton.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
 import { api } from '../../app/api'
@@ -345,6 +346,7 @@ onBeforeUnmount(() => {
     >
       <template #document-actions>
         <ReaderButton v-if="asMarkdown && (modeSwitch || paged === 'deferred')" />
+        <HistoryButton v-if="editable && text !== undefined" :text="text" :path="path" @restore="session.input" />
         <button
           v-if="navigation?.available"
           type="button"
@@ -358,6 +360,7 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </FilePreviewBar>
+    <p v-if="model.historyFailed.value" class="notice-banner" role="alert">{{ t.files.history.saveFailed }}</p>
     <DraftNotice v-if="backup" :backup="backup" />
     <FilePreviewNotices
       :truncated="truncated"

@@ -1,3 +1,4 @@
+import { history } from './markdown-history'
 import { readerMessages } from './markdown-reader'
 import { markdown } from './markdown'
 
@@ -315,6 +316,7 @@ export const files = {
     cancel: 'Abbrechen'
   },
   ...readerMessages,
+  history,
   markdown,
   reading: {
     /** Der Ort, am Anfang des Bereichs über dem Verlauf. Kein Statuswort: „läuft“ ist ein Status. */

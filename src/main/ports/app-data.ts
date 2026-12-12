@@ -20,7 +20,9 @@ export const APP_FILES = {
   inboxDrafts: 'inbox-drafts.json'
 } as const
 
-export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]
+export type HistoryFile = `markdown-history/${string}/v-${string}.json`
+export type HistoryIndex = `markdown-history/${string}/index.json`
+export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES] | HistoryFile | HistoryIndex
 
 /** Für Aufrufer, die nur bei einer belegbar leeren Datei einen neuen Stand annehmen dürfen. */
 type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: Record<string, unknown> }
@@ -34,6 +36,8 @@ type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: 
 type CheckedAppData = { ok: true; value: unknown } | { ok: false; reason: 'corrupt' | 'unsupported-version' }
 
 export interface AppData {
+  /** Entfernt genau eine vom Index freigegebene lokale Markdown-Version. */
+  removeHistoryVersion(file: HistoryFile): void
   /**
    * Der Inhalt der Datei, ohne `version`; `undefined`, wenn es sie nicht gibt oder sie kein JSON enthält.
    * Ist sie nicht lesbar, wirft der Aufruf: Nicht lesbar heißt nicht leer.

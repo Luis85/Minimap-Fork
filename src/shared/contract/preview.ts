@@ -1,4 +1,5 @@
 /** Vertrag für den Bereich Vorschau. */
+import { historyAction, historyReply } from '../markdown-history'
 import { FILE_REASONS } from '../file-problem'
 import { markdownPath, draftRead, draftWrite, draftWritten } from '../markdown-draft'
 import { reviewSaved, reviewChange, reviewPath, reviewList } from '../review-notes'
@@ -55,7 +56,7 @@ const previewLinkRequest = schemaOf<PreviewLinkRequest>()(
 
 const fileSaveResult = schemaOf<FileSaveResult>()(
   v.variant('ok', [
-    v.object({ ok: v.literal(true), hash: v.string() }),
+    v.object({ ok: v.literal(true), hash: v.string(), historyFailed: v.exactOptional(v.literal(true)) }),
     v.object({ ok: v.literal(false), reason: v.picklist(['changed', 'failed']), message: v.string() })
   ])
 )
@@ -70,6 +71,7 @@ export const preview = {
       v.object({ reason: v.picklist(['approval', 'blocked', 'failed', 'too-large', 'type']) })
     ])
   }),
+  markdownHistory: request('preview.markdown-history', { in: historyAction, out: historyReply }),
   saveDocumentImage: request('preview.save-document-image', {
     in: v.object({
       path: filledEntry,

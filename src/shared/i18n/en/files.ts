@@ -1,3 +1,4 @@
+import { history } from './markdown-history'
 import { readerMessages } from './markdown-reader'
 import { markdown } from './markdown'
 
@@ -302,6 +303,7 @@ export const files: FilesMessages = {
     cancel: 'Cancel'
   },
   ...readerMessages,
+  history,
   markdown,
   reading: {
     place: {

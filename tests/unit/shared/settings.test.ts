@@ -7,6 +7,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       autoSave: false,
       markdownImageAccess: {},
       markdownPositions: {},
+      markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
       markdownFolds: {},
       markdownShare: 50,
       markdownMode: 'read',

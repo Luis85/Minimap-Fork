@@ -59,6 +59,26 @@ describe('saveFile', () => {
     expect(result).toEqual({ ok: true, hash: preview.kind === 'text' ? preview.hash : '' })
   })
 
+  it('übernimmt nur nach erfolgreichem Ersetzen den vorigen Text in die lokale Historie', async () => {
+    const path = entryPath('Stand.md')
+    const hash = await load(path, '\ufeffAlt\r\n')
+    const saved: string[] = []
+    const remember = (text: string) => {
+      saved.push(text)
+      return false
+    }
+    expect(await saveFile(environmentFiles, environment, path, 'Neu', 'falsch', false, remember)).toMatchObject({
+      reason: 'changed'
+    })
+    expect(saved).toEqual([])
+    expect(await saveFile(environmentFiles, environment, path, 'Neu', hash, false, remember)).toMatchObject({
+      ok: true,
+      historyFailed: true
+    })
+    expect(saved).toEqual(['Alt\n'])
+    expect(await onDisk(path)).toBe('\ufeffNeu')
+  })
+
   it('schreibt in einen Unterordner', async () => {
     const hash = await load(entryPath('docs/b.txt'), 'alt')
     expect((await saveFile(environmentFiles, environment, entryPath('docs/b.txt'), 'neu', hash, false)).ok).toBe(true)
