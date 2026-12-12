@@ -53,6 +53,16 @@ export async function saveCheckpoint(journal: InboxJournal, current: Checkpoint,
   return journal.append(line)
 }
 
+type Source = InboxScan['threads'][number]['messages'][number]
+function eligible(thread: InboxScan['threads'][number], message: Source, tracked: ReadonlySet<string>) {
+  return (
+    message.schemaVersion === 2 &&
+    thread.lifecycle === 'open' &&
+    message.expectsResponse &&
+    !tracked.has('.minimap/chats/' + thread.id + '/' + message.id + '.md')
+  )
+}
+
 /** Bekannte IDs bleiben auch nach Entfernen einer Datei belegt. Ein lokaler Beleg
  * ist nur im selben Checkout und für genau die veröffentlichten Bytes gültig. */
 export function reconcile(
@@ -73,9 +83,7 @@ export function reconcile(
       const receipt = receipts.get(row.id)
       receipts.delete(row.id)
       if (!seen) known.set(row.id, row)
-      if (!prior || message.schemaVersion !== 2 || thread.lifecycle !== 'open' || !message.expectsResponse) continue
-      const path = '.minimap/chats/' + thread.id + '/' + row.id + '.md'
-      if (tracked.has(path)) continue
+      if (!prior || !eligible(thread, message, tracked)) continue
       const status = classify(row, seen, receipt, waiting.get(row.id))
       if (status) pending.push({ ...row, origin: status })
     }

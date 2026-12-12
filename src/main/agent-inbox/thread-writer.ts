@@ -259,6 +259,24 @@ async function prepareFolder(
   if ('reason' in loaded || loaded.text !== text) return { reason: 'exists' } as const
 }
 
+async function verifyPublished(
+  files: Files,
+  root: AbsolutePath,
+  folder: EntryPath,
+  message: Message,
+  text: string
+): Promise<ChatWriteResult> {
+  const path = childEntry(folder, message.id + '.md')
+  if (
+    !path ||
+    !(await safeFolders(files, root, folder)) ||
+    (await files.kind(root, path, { follow: false })) !== 'file'
+  )
+    return { reason: 'exists' }
+  const current = await files.readText(root, path, { maxBytes })
+  return !('reason' in current) && current.text === text ? { ok: true, id: message.id } : { reason: 'exists' }
+}
+
 async function savePublication(
   files: Files,
   root: AbsolutePath,
@@ -270,17 +288,7 @@ async function savePublication(
   const text = messageText(message)
   if (!fits(text)) return { reason: 'too-large' }
   if (!folder || 'reason' in readMessage(text)) return { reason: 'invalid-fields' }
-  if (phase === 'published') {
-    const path = childEntry(folder, message.id + '.md')
-    if (
-      !path ||
-      !(await safeFolders(files, root, folder)) ||
-      (await files.kind(root, path, { follow: false })) !== 'file'
-    )
-      return { reason: 'exists' }
-    const current = await files.readText(root, path, { maxBytes })
-    return !('reason' in current) && current.text === text ? { ok: true, id: message.id } : { reason: 'exists' }
-  }
+  if (phase === 'published') return verifyPublished(files, root, folder, message, text)
   const references = message.context?.artifacts ?? []
   for (const path of references) if (!(await files.checkReference(root, path))) return { reason: 'unsafe-reference' }
   if (thread) {

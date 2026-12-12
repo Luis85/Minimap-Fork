@@ -22,22 +22,29 @@ function referenceText(path: string) {
   return match ? path + ' ' + match[1] + ' #' + match[2] + ' ' + match[1] + '/' + match[2] : path
 }
 
-function project(thread: Thread, message: InboxMessage | undefined, names: Names) {
+function destinations(thread: Thread, message?: InboxMessage) {
   const links = [...thread.references, ...(message?.references ?? [])]
   const artifacts = [
     ...(message?.context?.artifacts ?? []),
     ...links.filter((l) => l.kind === 'artifact').map((l) => l.path)
   ]
   const locations = links.map((l) => (l.kind === 'epic' ? l.id : referenceText(l.path)))
+  return { artifacts, locations }
+}
+
+function questionText(question: InboxMessage['question']) {
+  return question ? [question.reason, question.impact, ...question.options] : []
+}
+
+function project(thread: Thread, message: InboxMessage | undefined, names: Names) {
+  const { artifacts, locations } = destinations(thread, message)
   const from = address(message?.from ?? thread.createdBy, names)
   const to = (message?.to ?? []).map((id) => address(id, names))
   const agents = thread.participants.map((id) => address(id, names))
   const parts = [
     message?.body,
     thread.title,
-    message?.question?.reason,
-    message?.question?.impact,
-    ...(message?.question?.options ?? []),
+    ...questionText(message?.question),
     from,
     ...to,
     ...agents,
@@ -73,6 +80,10 @@ function stateMatches(row: Row, value: string, info: Dynamic) {
   return value === 'deferred' && !!info.deferred[row.id]
 }
 
+function kindMatches(kind: Row['kind'], value: string) {
+  return kind === value || (value === 'decision' && kind === 'decision_request')
+}
+
 function matches(row: Row, { key, value }: Term, info: Dynamic): boolean {
   switch (key) {
     case 'from':
@@ -84,7 +95,7 @@ function matches(row: Row, { key, value }: Term, info: Dynamic): boolean {
     case 'ticket':
       return row.ticket.includes(value)
     case 'type':
-      return row.kind === value || (value === 'decision' && row.kind === 'decision_request')
+      return kindMatches(row.kind, value)
     case 'has':
       return value === 'artifact' ? row.artifact : value === 'reference' && row.reference
     case 'status':

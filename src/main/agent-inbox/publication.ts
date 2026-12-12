@@ -118,6 +118,16 @@ export function createPublisher(hash: Sha256OfText) {
     if ('reason' in index) return index
     const plan = reserve(parsed.output, index, hash)
     if (!plan) return { reason: 'conflict' }
+    return publish(journal, index, plan, live, save)
+  }
+
+  async function publish(
+    journal: InboxJournal,
+    index: Index,
+    plan: NonNullable<ReturnType<typeof reserve>>,
+    live: () => Promise<boolean>,
+    save: Save
+  ): Promise<PublicationResult> {
     const { row, docs, prior } = plan
     if (!prior) {
       const refusal = await persist(journal, index, row)
