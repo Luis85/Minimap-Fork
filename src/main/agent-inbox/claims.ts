@@ -88,7 +88,7 @@ function replay(claims: Claims, row: InboxClaimRow, key: string, content: string
   const previous = claims.receipts.get(key)
   if (!previous) return
   if (previous.operation?.content !== content) return conflict
-  if (previous.row.claimId !== row.claimId) return expired
+  if (previous.row.claimId !== row.claimId || row.decision?.action.kind === 'resolve') return expired
   if (row.state === 'uncertain') return { reason: 'uncertain' }
   return { value: row }
 }
