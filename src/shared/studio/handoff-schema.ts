@@ -5,7 +5,7 @@
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { HANDOFF_STATES, MAX_HANDOFF_ITEMS } from './handoff'
+import { HANDOFF_STATES, MAX_HANDOFF_ITEMS, RUN_OUTCOMES } from './handoff'
 import { isStudioId, type StudioIdPrefix } from './ids'
 
 const studioIdOf = (prefix: StudioIdPrefix) =>
@@ -27,5 +27,8 @@ export const handoffRecordSchema = v.object({
   state: v.picklist(HANDOFF_STATES),
   path: v.pipe(v.string(), v.maxLength(2000)),
   where: v.picklist(['session', 'window']),
-  updatedAt: v.pipe(v.string(), v.maxLength(64))
+  updatedAt: v.pipe(v.string(), v.maxLength(64)),
+  // Neu mit design-studio/18; was nicht passt, gilt als nicht gesetzt, der Eintrag bleibt.
+  outcome: v.fallback(v.optional(v.picklist(RUN_OUTCOMES)), undefined),
+  reviewed: v.fallback(v.optional(v.pipe(v.array(noteIdSchema), v.maxLength(MAX_HANDOFF_ITEMS))), undefined)
 })
