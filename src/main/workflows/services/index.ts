@@ -1,3 +1,4 @@
+import { serviceTiming } from './timing'
 import { taskEffect } from '../../../shared/workflows/effects'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 import {
@@ -43,7 +44,8 @@ async function perform(
   ports: Services,
   input: WorkflowExecution,
   action: ServiceAction,
-  values: string
+  values: string,
+  retries: number
 ): Promise<Performed> {
   switch (action.kind) {
     case 'file':
@@ -51,7 +53,7 @@ async function perform(
       return writeLocal(ports, { ...input, environment: input.cwd ?? input.environment }, action)
     case 'command':
     case 'script':
-      return launch(ports, { ...input, environment: input.cwd ?? input.environment }, action, values)
+      return launch(ports, { ...input, environment: input.cwd ?? input.environment }, action, values, retries)
     case 'message':
     case 'workflow': {
       const delegate = ports[action.kind]
@@ -77,13 +79,21 @@ async function timed(
   values: string
 ): Promise<WorkflowOutcome> {
   if (input.signal?.aborted) return { kind: 'timeout' }
+  const limits = serviceTiming(input, action.timeoutMs)
+  if (!limits) return { kind: 'reject' }
   const stop = new AbortController()
   const signal = input.signal ? AbortSignal.any([input.signal, stop.signal]) : stop.signal
-  const timer = setTimeout(() => stop.abort(), action.timeoutMs)
+  const timer = setTimeout(() => stop.abort(), limits.timeoutMs)
   try {
     // Der Aufrufer hält den Arbeitsordner bis zur Rückkehr reserviert. Ein
     // Signal fordert den Abbruch an, bestätigt aber noch kein Prozessende.
-    const result = await perform(ports, { ...input, signal }, action, values)
+    const result = await perform(
+      ports,
+      { ...input, signal },
+      { ...action, timeoutMs: limits.timeoutMs },
+      values,
+      limits.retries
+    )
     return signal.aborted ? { kind: 'unknown' } : checked(input, result)
   } catch {
     return { kind: 'unknown' }

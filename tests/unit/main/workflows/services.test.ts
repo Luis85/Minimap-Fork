@@ -225,3 +225,67 @@ it('gibt den Worktree erst nach dem tatsächlichen Ende der abgebrochenen Shell 
     vi.useRealTimers()
   }
 })
+
+it('übernimmt Zeitlimit und Wiederholungen des Ablaufs nur für belegte Fehlstarts', async () => {
+  const input = execution({ kind: 'command', target: 'build' })
+  input.run.definition.settings = { timeout: 2, retries: 1 }
+  const run = vi
+    .fn<WorkflowExecutionShell>()
+    .mockResolvedValueOnce({ reason: 'missing' })
+    .mockResolvedValue({ exitCode: 0 })
+  const allowed = vi.fn(async () => true)
+  const service = createServiceExecutor({ files: memoryFiles({}), shell: { run } })
+  expect(await service.execute({ ...input, stillAllowed: allowed })).toEqual({ value: { kind: 'complete' } })
+  expect(run).toHaveBeenCalledTimes(2)
+  expect(run.mock.calls[0]?.[1].timeoutMs).toBe(120000)
+  expect(allowed).toHaveBeenCalled()
+})
+
+it('beachtet die engere Aufgabenfrist und stoppt bei unsicherer Wirkung oder Widerruf', async () => {
+  const input = execution({ kind: 'command', target: 'build', timeoutMs: 100000 }, { timeout: 1, retries: 2 })
+  input.run.definition.settings = { timeout: 3, retries: 4 }
+  const run = vi
+    .fn<WorkflowExecutionShell>()
+    .mockResolvedValueOnce({ reason: 'missing' })
+    .mockResolvedValue({ reason: 'timeout' })
+  const service = createServiceExecutor({ files: memoryFiles({}), shell: { run } })
+  expect(await service.execute({ ...input, stillAllowed: async () => true })).toEqual({ value: { kind: 'unknown' } })
+  expect(run).toHaveBeenCalledTimes(2)
+  expect(run.mock.calls[0]?.[1].timeoutMs).toBe(60000)
+  run.mockClear().mockResolvedValue({ reason: 'missing' })
+  await service.execute({ ...input, stillAllowed: async () => run.mock.calls.length === 0 })
+  expect(run).toHaveBeenCalledTimes(1)
+})
+
+type WorkflowExecutionShell = import('@src/main/ports/setup-shell').SetupShell['run']
+
+it('prüft nach dem Auflösen des Ordners vor dem Shell-Start erneut', async () => {
+  const { service, shell, files } = setup()
+  const cwd = absolutePath('/projekt/out')
+  let allowed = true
+  files.resolve = async () => {
+    allowed = false
+    return { kind: 'entry', target: cwd, path: cwd, entry: entryPath('out') }
+  }
+  const input = execution({ ...command, cwd: 'out' })
+  const reply = await service.execute({ ...input, stillAllowed: async () => allowed })
+  expect(reply.value.kind).toBe('reject')
+  expect(shell.calls).toHaveLength(0)
+})
+it('verhindert das spätere Schreiben nach Widerruf in einem erneuten Aktualisierungsversuch', async () => {
+  const { service, files } = setup()
+  const write = vi.spyOn(files, 'writeText').mockResolvedValueOnce({ reason: 'changed' })
+  const input = execution({ kind: 'ticket', target, text: 'Später' }, { rights: 'edit' })
+  const reply = await service.execute({ ...input, stillAllowed: async () => write.mock.calls.length === 0 })
+  expect(reply.value.kind).toBe('reject')
+  expect(write).toHaveBeenCalledOnce()
+  expect(new TextDecoder().decode(files.contents().get(target))).not.toContain('Später')
+})
+it('verhindert die Dateianlage bei Widerruf zwischen Prüfung und Schreiben', async () => {
+  const { service, files } = setup()
+  const allowed = vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false)
+  const input = execution({ kind: 'file', target: 'out/new.md', text: 'Fertig' }, { rights: 'edit' })
+  const reply = await service.execute({ ...input, stillAllowed: allowed })
+  expect(reply.value.kind).toBe('reject')
+  expect(files.contents().has('out/new.md')).toBe(false)
+})

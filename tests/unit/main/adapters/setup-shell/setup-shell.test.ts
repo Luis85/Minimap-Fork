@@ -107,3 +107,18 @@ it('startet keine Shell nach Abbruch während der Anmeldung', async () => {
     await shell.run('exit 0', { cwd: tmpdir(), env: {}, timeoutMs: 2000, signal: controller.signal, output: () => {} })
   ).toEqual({ reason: 'cancelled' })
 })
+
+it('holt die letzte Freigabe erst nach Auflösung des Anmeldepfads ein', async () => {
+  let allowed = true
+  const shell = setupShellOn({
+    id: 'linux',
+    shellVariables: async () => {
+      allowed = false
+      return {}
+    }
+  })
+  const canLaunch = vi.fn(async () => allowed)
+  const result = await shell.run('exit 0', { cwd: tmpdir(), env: {}, timeoutMs: 1000, canLaunch, output: () => {} })
+  expect(canLaunch).toHaveBeenCalledOnce()
+  expect(result).toEqual({ reason: 'cancelled' })
+})
