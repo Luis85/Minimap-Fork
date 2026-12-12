@@ -1,10 +1,23 @@
-import { nextTick, useId, useTemplateRef } from 'vue'
+import { computed, onUnmounted, nextTick, useId, useTemplateRef } from 'vue'
 import { placeWithoutAnchor } from '../terminal/anchor-placement'
 
 /** Eine Auswahl schwebt in der obersten Ebene. Der Dialog behält seine Größe. */
-export function useInboxPopover() {
+export function useInboxPopover(
+  area: 'top' | 'top span-left' | 'bottom span-left',
+  matchWidth?: () => boolean | undefined
+) {
   const id = useId()
   const anchor = '--inbox-' + id.replace(/[^a-zA-Z0-9_-]/g, '')
+  const triggerStyle = 'anchor-name: ' + anchor
+  const panelStyle = computed(() =>
+    [
+      'position-anchor: ' + anchor,
+      'position-area: ' + area,
+      'position-try-fallbacks: flip-block',
+      'position-try-order: most-height',
+      matchWidth?.() ? 'width: anchor-size(width)' : ''
+    ].join(';')
+  )
   const trigger = useTemplateRef<HTMLButtonElement>('trigger')
   const panel = useTemplateRef<HTMLElement>('panel')
   function close() {
@@ -17,10 +30,31 @@ export function useInboxPopover() {
     event.preventDefault()
     close()
   }
+  function place() {
+    placeWithoutAnchor(panel.value, trigger.value, {
+      align: area === 'top' ? 'start' : 'end',
+      side: area === 'bottom span-left' ? 'bottom' : 'top',
+      matchWidth: matchWidth?.() ?? false
+    })
+  }
+  function stopTracking() {
+    window.removeEventListener('resize', place)
+    document.removeEventListener('scroll', follow, true)
+  }
+  function follow(event: Event) {
+    if (event.target instanceof Node && panel.value?.contains(event.target)) return
+    place()
+  }
+  onUnmounted(stopTracking)
   async function opened(event: ToggleEvent) {
+    stopTracking()
     if (event.newState !== 'open') return
-    placeWithoutAnchor(panel.value, trigger.value, { align: 'start' })
     await nextTick()
+    place()
+    if (panel.value?.classList.contains('anchor-fallback')) {
+      window.addEventListener('resize', place)
+      document.addEventListener('scroll', follow, true)
+    }
     panel.value?.querySelector<HTMLElement>('input,button:not(:disabled)')?.focus({ preventScroll: true })
   }
   function move(event: KeyboardEvent) {
@@ -31,5 +65,5 @@ export function useInboxPopover() {
     event.preventDefault()
     options[(index + next + options.length) % options.length]?.focus()
   }
-  return { id, anchor, panel, trigger, close, escape, move, opened }
+  return { id, triggerStyle, panelStyle, panel, trigger, close, escape, move, opened }
 }

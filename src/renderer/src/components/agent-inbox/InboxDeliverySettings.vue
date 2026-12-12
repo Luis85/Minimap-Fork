@@ -14,7 +14,8 @@ import ModalDialog from '../ui/ModalDialog.vue'
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
 const delivery = useInboxDelivery()
-const initial = { hourly: 0, perAgent: 0, queue: 0, activeChains: 0, ...delivery.snapshot.settings }
+const saved = delivery.snapshot.settings
+const initial = { hourly: 0, perAgent: 0, queue: 0, activeChains: 0, ...saved }
 const draft = ref<DeliverySettings>({ ...initial })
 const provider = ref<DeliveryProvider>()
 const busy = ref(false)
@@ -41,7 +42,10 @@ async function apply(): Promise<void> {
   if (busy.value || !values.success || !changed.value) return
   busy.value = true
   failed.value = false
-  const result = await delivery.configure(values.output)
+  // Unbelegte Grenzen erscheinen als 0. Ohne Änderung bleiben sie im Journal unbelegt.
+  const settings = { ...values.output }
+  for (const key of optionalLimits) if (saved[key] === undefined && settings[key] === 0) delete settings[key]
+  const result = await delivery.configure(settings)
   busy.value = false
   if ('reason' in result) failed.value = true
   else emit('close')
@@ -89,6 +93,7 @@ onMounted(async () => {
             <label v-for="field in limits" :key="field.key">
               <span>{{ t.inbox.delivery.settings.fields[field.key] }}</span>
               <input
+                :name="field.key"
                 v-model.number="draft[field.key]"
                 type="number"
                 :min="field.min"
@@ -105,7 +110,15 @@ onMounted(async () => {
           <div class="limits">
             <label v-for="key in optionalLimits" :key="key">
               <span>{{ t.inbox.delivery.settings.fields[key] }}</span>
-              <input v-model.number="draft[key]" type="number" min="0" max="10000" :disabled="busy" required />
+              <input
+                :name="key"
+                v-model.number="draft[key]"
+                type="number"
+                min="0"
+                max="10000"
+                :disabled="busy"
+                required
+              />
             </label>
           </div>
         </section>

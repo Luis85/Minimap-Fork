@@ -29,7 +29,7 @@ const words = computed(() => t.value.inbox.chatWrites)
 const openFile = useOpenFile()
 const references = useInboxReferences()
 const delivery = useInboxDelivery()
-const { id, anchor, trigger, close, escape, move, opened } = useInboxPopover()
+const { id, triggerStyle, panelStyle, trigger, close, escape, move, opened } = useInboxPopover('bottom span-left')
 const element = useTemplateRef('element')
 const failed = ref(false)
 const source = computed(() => '.minimap/chats/' + props.message.threadId + '/' + props.message.id + '.md')
@@ -135,7 +135,7 @@ function time(timestamp: string): string {
         type="button"
         :popovertarget="id"
         :aria-label="words.moreActions"
-        :style="`anchor-name: ${anchor}`"
+        :style="triggerStyle"
       >
         <AppIcon name="more" />
       </button>
@@ -143,7 +143,7 @@ function time(timestamp: string): string {
         :id="id"
         ref="panel"
         class="actions inbox-action-menu"
-        :style="`position-anchor: ${anchor}`"
+        :style="panelStyle"
         popover="auto"
         @toggle="opened"
         @keydown.down="move"
@@ -233,7 +233,6 @@ time {
   font-size: var(--text-s);
 }
 .actions {
-  position-area: bottom span-left;
   border: 1px solid var(--line-strong);
 }
 </style>

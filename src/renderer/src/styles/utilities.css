@@ -147,8 +147,6 @@
 .inbox-action-menu {
   position: fixed;
   inset: auto;
-  position-try-fallbacks: flip-block;
-  position-try-order: most-height;
   max-height: calc(100% - 10px);
   overflow: auto;
   overscroll-behavior: contain;
