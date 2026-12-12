@@ -1,3 +1,4 @@
+import { createRoleAuthority } from './role-authority'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import {
@@ -248,7 +249,11 @@ export function createAccessStore(data: AppData, clock: () => number = Date.now)
 
 // Alle schreibenden Zugriffe laufen beim bestätigten Besitzer. Niemals aus einem laufenden
 // run-Aufruf erneut einreihen. Die Prüfung vor der Wirkung ist synchron und liest nur.
-export function createInboxAccess(data: AppData, coordinator: Pick<InboxCoordinator, 'run' | 'resolve'>) {
+export function createInboxAccess(
+  data: AppData,
+  coordinator: Pick<InboxCoordinator, 'run' | 'resolve'>,
+  templateOf?: Parameters<typeof createRoleAuthority>[1]
+) {
   const listeners = new Map<string, Set<() => void>>()
   function onChange(id: string, listener: () => void) {
     const group = listeners.get(id) ?? new Set()
@@ -290,6 +295,7 @@ export function createInboxAccess(data: AppData, coordinator: Pick<InboxCoordina
     return result
   }
   return {
+    roles: createRoleAuthority(data, templateOf),
     onChange,
     request,
     review,

@@ -1,4 +1,12 @@
 export const inboxProfile = {
+  roles: 'Rollenfreigaben',
+  reviewHint: 'Geänderte Rollen und Anbieter unter Kommunikation für die Ausführung freigeben.',
+  reviewed: 'Keine ungeprüften Rollen.',
+  reviewFailed: 'Rollen konnten nicht bestätigt werden. Bitte neu laden.',
+  before: 'Bisher freigegeben',
+  after: 'Neue Rolle',
+  includeOpen: 'Diese Rechte auch für offene Aufträge übernehmen',
+  approveRole: 'Rolle freigeben',
   none: 'Keine Vorlage',
   external: 'Extern · MCP',
   mailbox: 'Nur Postfach',

@@ -70,21 +70,37 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     await coordinator.dispose()
     await rm(root, { recursive: true, force: true })
   })
+  const authority = () =>
+    createInboxAccess(
+      createAppData((...names) => absolutePath(join(root, 'data', ...names))),
+      coordinator
+    ).roles
   const dispatch = () =>
     createInboxDispatch(
       coordinator,
       claims,
       {
+        roles: authority(),
         classifyFile: () => ({ value: trust }),
         review: async () => ({ value: { trust, grants: [] } })
       },
       files
     )
-  async function profile(provider = 'claude-code', activation = 'addressed') {
+  async function approveRole() {
+    const roles = authority()
+    const pending = await roles.review(files, root, inboxId, () => true)
+    if ('reason' in pending) throw new Error('Rollen fehlen')
+    for (const { after, token } of pending.value)
+      expect(
+        await roles.review(files, root, inboxId, () => true, { id: after.profile.id, token, includeOpen: true })
+      ).toHaveProperty('value')
+  }
+  async function profile(provider = 'claude-code', activation = 'addressed', approve = true) {
     await writeFile(
       join(root, '.minimap', 'agents', 'reviewer.md'),
       `---\nschema_version: 2\nid: reviewer\nname: Prüfung\nprovider: ${provider}\nactivation: ${activation}\ncapability_profile: read-only\nallowed_targets: [human:owner]\n---\nPrüfe.\n`
     )
+    if (approve) await approveRole()
   }
   async function publish(expectsResponse = true) {
     const result = await coordinator.publish(
@@ -152,6 +168,34 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     await service.observe(v.parse(inboxSnapshotSchema, { ...scan, revision: 1, baseline: 1, threads, checkout }))
   }
 
+  it('sperrt den geprüften Auftrag bei Rollenänderung bis zur neuen Zustimmung', async () => {
+    await profile('claude-code', 'manual')
+    await publish()
+    const service = await engine()
+    await observe(service)
+    expect(starts).toEqual([])
+    await profile('claude-code', 'addressed', false)
+    await observe(service)
+    expect(service.snapshot().deliveries[0]).toMatchObject({ status: 'blocked', reason: 'unauthorized' })
+    expect(starts).toEqual([])
+    const pending = await authority().review(files, root, inboxId, () => true)
+    if (!('value' in pending) || !pending.value[0]) throw new Error('Rollenprüfung fehlt')
+    const { token } = pending.value[0]
+    expect(pending.value[0]).toMatchObject({
+      before: { profile: { activation: 'manual' } },
+      after: { profile: { activation: 'addressed' } }
+    })
+    const path = join(root, '.minimap', 'agents', 'reviewer.md')
+    await writeFile(path, (await readFile(path, 'utf8')).replace('Prüfe.', 'Andere Aufgabe.'))
+    expect(
+      await authority().review(files, root, inboxId, () => true, { id: 'reviewer', token, includeOpen: true })
+    ).toHaveProperty('reason', 'changed')
+    await observe(service)
+    expect(starts).toEqual([])
+    await approveRole()
+    await observe(service)
+    await vi.waitFor(() => expect(starts).toHaveLength(1), { timeout: 10000 })
+  }, 45000)
   it('startet im Git-Stamm mit bestätigtem Commit trotz symbolischem HEAD im V1-Lesemodell', async () => {
     await coordinator.dispose()
     await rm(join(root, 'data'), { recursive: true })

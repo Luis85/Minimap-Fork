@@ -19,23 +19,7 @@ import {
 } from '@src/main/agent-inbox'
 import type { InboxIdentity, InboxConnection } from '@src/main/ports/inbox-host'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { isRecord } from '@src/shared/util/as-object'
-
-function field(data: unknown, key: string): unknown {
-  if (!isRecord(data)) throw new Error('Objekt erwartet: ' + JSON.stringify(data))
-  return data[key]
-}
-function value(data: unknown) {
-  const result = field(data, 'value')
-  if (result === undefined) throw new Error('Ergebnis erwartet: ' + JSON.stringify(data))
-  return result
-}
-function first(data: unknown) {
-  const items = field(value(data), 'items')
-  if (!Array.isArray(items)) throw new Error('Liste erwartet')
-  return items[0]
-}
-
+import { field, first, value, humanAssignment } from './mcp-fixture'
 // Echte lokale Verbindungen, synchronisierte Journaldateien und mehrere vollständige Auftragsfolgen.
 describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
   let root: AbsolutePath
@@ -223,22 +207,7 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
   it('bietet einem genehmigten temporären Agenten ein temporäres Postfach ohne Profildatei', async () => {
     const actor = 'agent:temp'
     const call = await start(actor, builder)
-    const binding = await coordinator.resolve(root)
-    if ('reason' in binding) throw new Error(binding.reason)
-    const receipt = await coordinator.publish(
-      root,
-      {
-        actor: 'human:owner',
-        inboxId: binding.value.id,
-        to: [actor],
-        body: 'Prüfen',
-        kind: 'assignment',
-        idempotencyKey: 'test',
-        expectsResponse: true,
-        references: []
-      },
-      async () => true
-    )
+    const receipt = await humanAssignment(coordinator, root, actor)
     expect(receipt).toHaveProperty('ok', true)
     const item = first(await call('list_messages'))
     const delivery_id = field(item, 'delivery_id')

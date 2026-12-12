@@ -14,6 +14,7 @@ export type DispatchSource = {
   profile: AgentProfile
   thread: Thread
   manual: boolean
+  reviewRequired?: boolean
   resumeOf?: string
 }
 export type Candidate = DispatchSource & { claim: InboxClaimRow }
@@ -127,13 +128,18 @@ function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'],
 }
 function queuedState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
   const { profile, publication, manual } = candidate
+  if (candidate.reviewRequired) return { status: 'blocked', reason: 'unauthorized' }
   if (profile.provider === 'mailbox') return { status: 'blocked', reason: 'mailbox' }
   if (!old?.approved) {
     if (publication.origin === 'approval' && trust !== 'trusted')
       return { status: 'awaiting_approval', reason: 'file-approval' }
     if (manual) return { status: 'awaiting_approval', reason: 'manual' }
   }
-  if (old?.status === 'blocked' && old.reason && !['mailbox', 'claimed', 'received'].includes(old.reason))
+  if (
+    old?.status === 'blocked' &&
+    old.reason &&
+    !['mailbox', 'claimed', 'received', 'unauthorized'].includes(old.reason)
+  )
     return { status: 'blocked', reason: old.reason }
   return { status: 'queued' }
 }

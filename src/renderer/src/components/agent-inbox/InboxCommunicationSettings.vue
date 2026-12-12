@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { inboxTrust, type InboxAccessDecision } from '../../../../shared/agent-inbox/access'
+import InboxRoleReview from './InboxRoleReview.vue'
 import InboxTeamDialog from './InboxTeamDialog.vue'
 import InboxGrantRow from './InboxGrantRow.vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -39,6 +40,7 @@ onMounted(() => load())
       {{ messages.inboxProfile.matrix }}
     </button>
     <InboxTeamDialog v-if="matrix" mode="matrix" @close="matrix = false" />
+    <InboxRoleReview v-if="!connectionsOnly" />
     <header class="control-row">
       <h3>{{ text.heading }}</h3>
       <button class="button" type="button" :disabled="busy" @click="load()">{{ text.reload }}</button>

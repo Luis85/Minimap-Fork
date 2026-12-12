@@ -62,6 +62,14 @@ function changeTargets() {
         </select>
       </label>
     </div>
+    <label class="field"
+      ><span class="caption">{{ t.inboxProfile.provider }}</span>
+      <select v-model="fields.provider">
+        <option value="mailbox">{{ t.inboxProfile.mailbox }}</option>
+        <option value="claude-code">{{ t.inboxProfile.claude }}</option>
+      </select>
+    </label>
+    <p>{{ t.inboxProfile.reviewHint }}</p>
     <p v-if="mailbox">{{ t.inboxProfile.external }} · {{ t.inboxProfile.mailbox }}</p>
     <template v-else>
       <label class="field">

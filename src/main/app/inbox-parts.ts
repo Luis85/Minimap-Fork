@@ -49,10 +49,14 @@ type Parts = {
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
 }
 
-function desktopHandlers(parts: Parts, inboxCoordinator: ReturnType<typeof createInboxCoordinator> | undefined) {
+function desktopHandlers(
+  parts: Parts,
+  inboxCoordinator: ReturnType<typeof createInboxCoordinator> | undefined,
+  templateOf: ReturnType<typeof inboxTurnContext>['templateOf']
+) {
   if (!inboxCoordinator) return { inboxAccess: undefined, dispatch: undefined, managed: undefined }
   const { files, terminals, watcher } = parts
-  const inboxAccess = createInboxAccess(parts.data, inboxCoordinator)
+  const inboxAccess = createInboxAccess(parts.data, inboxCoordinator, templateOf)
   const claims = createInboxClaims(inboxCoordinator)
   const dispatch = createInboxDispatch(inboxCoordinator, claims, inboxAccess, files)
   const managed =
@@ -109,17 +113,18 @@ export function createAppInbox(
     branchOf,
     ...(inboxCoordinator ? { reconcile: inboxCoordinator.scan } : {})
   })
-  const { inboxAccess, dispatch, managed } = desktopHandlers(parts, inboxCoordinator)
+  const turnContext = inboxTurnContext(files, appFiles, inboxWriter, async (root) => {
+    if (inboxCoordinator && (await inboxCoordinator.writable(root)) !== root) return
+    return branchOf(root)
+  })
+  const { inboxAccess, dispatch, managed } = desktopHandlers(parts, inboxCoordinator, turnContext.templateOf)
   const inboxDelivery = createInboxDelivery({
     ...(dispatch ? { dispatch } : {}),
     ...(managed ? { managed } : {}),
     openJournal: inboxCoordinator?.openDelivery ?? openJournal,
     watchInbox: inbox.subscribe,
     provider: agentProvider,
-    ...inboxTurnContext(files, appFiles, inboxWriter, async (root) => {
-      if (inboxCoordinator && (await inboxCoordinator.writable(root)) !== root) return
-      return branchOf(root)
-    }),
+    ...turnContext,
     sessionBusy: async (id) => terminals.isAttached(id) || Boolean(await sessions().listedAfresh(id)),
     now: Date.now,
     uuid: () => crypto.randomUUID(),

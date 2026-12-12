@@ -1,3 +1,5 @@
+import { createRoleAuthority } from '@src/main/agent-inbox/role-authority'
+import { createAppData } from '@src/main/adapters/app-data'
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -34,6 +36,69 @@ describe('Agentenprofile schreiben', () => {
 
   afterEach(async () => {
     await rm(temp, { recursive: true, force: true })
+  })
+
+  it('bindet den Anbieterwechsel an Profilversion und Entscheidung über offene Aufträge', async () => {
+    const id = 'code-pruefer'
+    const roles = createRoleAuthority(createAppData((...parts) => absolutePath(join(temp, 'data', ...parts))))
+    await saveInboxProfile(environmentFiles, root, { kind: 'new', fields: { ...fields, provider: 'mailbox' } })
+    const previous = await readEditableInboxProfile(environmentFiles, root, id)
+    if ('reason' in previous || !previous.profile) throw new Error('Profil fehlt')
+    const pending = await roles.review(environmentFiles, root, 'inbox', () => true)
+    if ('reason' in pending) throw new Error('Prüfung fehlt')
+    await roles.review(environmentFiles, root, 'inbox', () => true, {
+      id,
+      token: pending.value[0]!.token,
+      includeOpen: true
+    })
+    const edit = { kind: 'edit', id, version: previous.version, fields: { ...fields, provider: 'claude-code' } }
+    const preview = await previewInboxProfile(environmentFiles, root, edit)
+    if ('reason' in preview) throw new Error('Vorschau fehlt')
+    expect(await saveInboxProfile(environmentFiles, root, edit)).toEqual({ reason: 'denied' })
+    expect(await saveInboxProfile(environmentFiles, root, { ...edit, approval: preview.approval })).toEqual({
+      ok: true,
+      id
+    })
+    const next = await readEditableInboxProfile(environmentFiles, root, id)
+    if ('reason' in next || !next.profile) throw new Error('Profil fehlt')
+    expect(next.profile.provider).toBe('claude-code')
+    expect(await roles.allowed('inbox', root, next.profile)).toBe(false)
+    const review = await roles.review(environmentFiles, root, 'inbox', () => true)
+    if ('reason' in review) throw new Error('Prüfung fehlt')
+    expect(review.value[0]).toMatchObject({
+      before: { profile: { provider: 'mailbox' } },
+      after: { profile: { provider: 'claude-code' } }
+    })
+    await roles.review(environmentFiles, root, 'inbox', () => true, {
+      id,
+      token: review.value[0]!.token,
+      includeOpen: true
+    })
+    expect(await roles.allowed('inbox', root, next.profile)).toBe(true)
+  })
+  it('bindet die Zustimmung an den wirksamen Vorlagentext und alle Kontakte', async () => {
+    const id = 'code-pruefer'
+    let template = 'Lies die Unterlagen.'
+    const roles = createRoleAuthority(
+      createAppData((...parts) => absolutePath(join(temp, 'data', ...parts))),
+      async () => template
+    )
+    await saveInboxProfile(environmentFiles, root, { kind: 'new', fields: { ...fields, provider: 'claude-code' } })
+    const edit = await readEditableInboxProfile(environmentFiles, root, id)
+    if ('reason' in edit || !edit.profile) throw new Error('Profil fehlt')
+    const pending = await roles.review(environmentFiles, root, 'inbox', () => true)
+    if ('reason' in pending) throw new Error('Prüfung fehlt')
+    await roles.review(environmentFiles, root, 'inbox', () => true, {
+      id,
+      token: pending.value[0]!.token,
+      includeOpen: true
+    })
+    expect(await roles.allowed('inbox', root, edit.profile)).toBe(true)
+    expect(
+      await roles.allowed('inbox', root, { ...edit.profile, allowedTargets: ['human:owner', 'agent:other'] })
+    ).toBe(false)
+    template = 'Andere Arbeit'
+    expect(await roles.allowed('inbox', root, edit.profile)).toBe(false)
   })
 
   it('legt ein V2-Postfach ohne Ausführung an und gibt dieselbe Vorschau wieder', async () => {

@@ -70,6 +70,18 @@ async function setup(root: AbsolutePath) {
   const claims = createInboxClaims(coordinator)
   const data = createAppData(file)
   const access = createInboxAccess(data, coordinator)
+  const binding = await coordinator.resolve(root)
+  if ('reason' in binding) throw new Error(binding.reason)
+  const roles = await access.roles.review(files, root, binding.value.id, () => true)
+  if ('reason' in roles) throw new Error(roles.reason)
+  for (const { after, token } of roles.value)
+    expect(
+      await access.roles.review(files, root, binding.value.id, () => true, {
+        id: after.profile.id,
+        token,
+        includeOpen: true
+      })
+    ).toHaveProperty('value')
   const parts = { coordinator, claims, access, files, data }
   const managed = createManagedInbox({ ...parts, issue: host.issueTurn!, lease: async (_, work) => work() })
   const dispatch = createInboxDispatch(coordinator, claims, access, files)

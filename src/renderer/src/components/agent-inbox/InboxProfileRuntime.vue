@@ -18,12 +18,6 @@ function selectTemplate(event: Event): void {
     <summary>{{ t.inboxProfile.advanced }}</summary>
     <div class="triple">
       <label class="field">
-        <span class="caption">{{ t.inboxProfile.provider }}</span>
-        <select disabled>
-          <option>{{ t.inboxProfile.claude }}</option>
-        </select>
-      </label>
-      <label class="field">
         <span class="caption">{{ t.inboxProfile.model }}</span>
         <select v-model="fields.model">
           <option v-for="model in inboxProfileModels" :key="model" :value="model">
@@ -59,7 +53,7 @@ function selectTemplate(event: Event): void {
 .triple {
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 details {
   padding-block: 10px;

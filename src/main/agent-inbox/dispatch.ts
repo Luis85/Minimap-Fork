@@ -8,12 +8,12 @@ import { returnRoute } from './return-route'
 import type { InboxCoordinator } from './coordinator'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { createInboxScanner } from './scan'
+import { createInboxScanner, scanProfiles } from './scan'
 import { candidates, project, type Candidate, type DispatchSource } from './dispatch-plan'
 import { answerTarget, type InboxAnswer, type DeliveryRuntime } from './delivery-turn'
 import type { DeliveryStatus } from '../../shared/agent-inbox/delivery'
 
-type Access = Pick<InboxAccess, 'review' | 'classifyFile'>
+type Access = Pick<InboxAccess, 'review' | 'classifyFile' | 'roles'>
 const unavailable = { reason: 'unavailable' } as const
 const active = async () => true
 
@@ -42,6 +42,12 @@ export function createInboxDispatch(
       found.push(
         ...(await resumable(resolved.value, scan, coordinator.claimProof, rows.value, policy.value, pending.value))
       )
+    }
+    const checked = new Map<string, boolean>()
+    for (const item of found) {
+      const actor = item.profile.id
+      if (!checked.has(actor)) checked.set(actor, await access.roles.allowed(id, root, item.profile))
+      item.reviewRequired = !checked.get(actor)
     }
     return { value: { id, root, verifiedCheckout, trust: policy.value.trust, found } }
   }
@@ -74,7 +80,7 @@ export function createInboxDispatch(
   async function offer(context: AbsolutePath) {
     const result = await collect(context)
     if ('reason' in result) return result
-    return { value: result.value.rows.map((item) => item.claim) }
+    return { value: result.value.rows.filter((item) => !item.reviewRequired).map((item) => item.claim) }
   }
 
   async function reconcile(
@@ -116,9 +122,26 @@ export function createInboxDispatch(
       return false
     const { trust, found } = result.value
     const source = found.find((item) => item.message.id === row.messageId && item.profile.id === row.recipient)
-    if (!source || profileHash(source) !== managed.profileHash || source.profile.provider === 'mailbox') return false
+    if (
+      !source ||
+      source.reviewRequired ||
+      profileHash(source) !== managed.profileHash ||
+      source.profile.provider === 'mailbox'
+    )
+      return false
     if (row.approved) return true
     return !source.manual && (source.publication.origin === 'verified' || trust === 'trusted')
+  }
+
+  async function unchanged(context: AbsolutePath, row: DeliveryRecord) {
+    if (!row.managed) return false
+    const { scan } = await scanProfiles(files, context, ['agent:' + row.recipient])
+    const current = scan.result.profiles.find((item) => item.id === row.recipient)
+    if (!current || !scan.result.complete) return false
+    return (
+      files.hash.sha256OfText(JSON.stringify(current)) === row.managed.profileHash &&
+      access.roles.allowed(row.managed.inboxId, context, current)
+    )
   }
 
   async function begin(context: AbsolutePath, row: DeliveryRecord, deadline: number, live: () => boolean) {
@@ -127,7 +150,7 @@ export function createInboxDispatch(
     const managed = row.managed
     const check = async () => {
       const policy = access.classifyFile(managed.inboxId)
-      if (!live() || 'reason' in policy) return false
+      if (!live() || 'reason' in policy || !(await unchanged(context, row))) return false
       if (managed.origin === 'verified') return true
       return policy.value === 'trusted' || (policy.value === 'approval' && row.approved)
     }
@@ -162,7 +185,8 @@ export function createInboxDispatch(
       if (!input || !(await current(context, row))) return { reason: 'unauthorized' }
       const route = await returnRoute(context, row, answer, { coordinator, claims, access, files })
       if (route) input.to = [route.recipient]
-      const allowed = async () => (await live()) && (!route || (await route.current()))
+      const allowed = async () =>
+        (await live()) && (await unchanged(context, row)) && (!route || (await route.current()))
       const published = await coordinator.publish(context, input, allowed)
       if ('reason' in published) return { reason: 'failed' }
       resultId = published.messageId
