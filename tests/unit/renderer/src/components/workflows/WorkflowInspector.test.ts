@@ -117,3 +117,80 @@ it('zeigt die geerbte Isolation des umgebenden Teilprozesses auch bei lokaler Ab
   expect(wrapper.get('select[name=isolation] option').text()).toContain('Arbeitsordner')
   wrapper.unmount()
 })
+
+it('behält 0 und false als Vorgabewerte, meldet falsche Zahlen und entfernt leere Eingaben', async () => {
+  const { wrapper, section, doc } = inspect('human', 's')
+  const fields = section('Startformular')
+  const row = fields.get('.row')
+  const values = () => doc.value.settings?.['startFields']
+  await row.get('select').setValue('number')
+  const input = row.findAll('input').at(-1)!
+  await input.setValue('0')
+  expect(values()).toEqual([{ name: 'feature', type: 'number', default: 0 }])
+  await input.setValue('keine Zahl')
+  expect(fields.find('[role=alert]').exists()).toBe(true)
+  expect(validateWorkflow(doc.value).canStart).toBe(false)
+  await input.setValue('')
+  expect(values()).toEqual([{ name: 'feature', type: 'number' }])
+  expect(fields.find('[role=alert]').exists()).toBe(false)
+  await row.get('select').setValue('boolean')
+  await row.findAll('select').at(-1)!.setValue('false')
+  expect(values()).toEqual([{ name: 'feature', type: 'boolean', default: false }])
+  wrapper.unmount()
+})
+
+it('trennt Inhalt, Git-Ziel und Zugangsdaten beim Wechsel der Dienstaktion', async () => {
+  const { wrapper, settings } = inspect('service')
+  const kind = wrapper.get('[name=service-kind]')
+  await kind.setValue('file')
+  expect(settings()?.['action']).toEqual({ kind: 'file', target: '', timeoutMs: 60000, text: '' })
+  await wrapper.get('[name=service-target]').setValue('bericht.md')
+  await wrapper.get('[name=service-timeout]').setValue('5000')
+  expect(settings()?.['action']).toMatchObject({ target: 'bericht.md', timeoutMs: 5000 })
+  await kind.setValue('http')
+  await wrapper.get('[name=http-mode]').setValue('pull')
+  await wrapper.get('[name=credential-name]').setValue('  github  ')
+  expect(settings()?.['secretRefs']).toEqual(['github'])
+  await wrapper.get('[name=credential-name]').setValue('   ')
+  expect(settings()).not.toHaveProperty('secretRefs')
+  await wrapper.get('[name=credential-name]').setValue('github')
+  await kind.setValue('git')
+  expect(settings()).not.toHaveProperty('secretRefs')
+  expect(settings()?.['action']).toEqual({ kind: 'git', target: 'compare:' })
+  await kind.setValue('command')
+  expect(settings()?.['action']).toEqual({ kind: 'command', target: '', timeoutMs: 60000 })
+  expect(settings()?.['custom']).toBe(3)
+  wrapper.unmount()
+})
+
+it('zeigt den vorbereiteten HTTPS-Inhalt, verwaltet die Kompensation und leert den Inhalt bei GET', async () => {
+  const { wrapper, settings, doc } = inspect('service')
+  doc.value = { ...doc.value, nodes: [...doc.value.nodes, { ...box, id: 'prior', name: 'Vorher', kind: 'service' }] }
+  await flushPromises()
+  await wrapper.get('[name=service-kind]').setValue('http')
+  expect(settings()?.['action']).toEqual({
+    kind: 'http',
+    mode: 'request',
+    method: 'GET',
+    body: '',
+    target: '',
+    timeoutMs: 30000
+  })
+  await wrapper.get('[name=http-target]').setValue('https://service.example/review')
+  await wrapper.get('[name=http-method]').setValue('POST')
+  await wrapper.get('textarea').setValue('{"review":true}')
+  expect(wrapper.get('.outgoing pre').text()).toBe('{"review":true}')
+  const timeout = wrapper.get('[name=service-timeout]')
+  expect(timeout.attributes('max')).toBe('120000')
+  await timeout.setValue('2500')
+  const compensation = wrapper.get('[name=compensates]')
+  expect(compensation.findAll('option').map((o) => o.attributes('value'))).toEqual(['', 'prior'])
+  await compensation.setValue('prior')
+  expect(settings()?.['action']).toMatchObject({ method: 'POST', compensates: 'prior', timeoutMs: 2500 })
+  await compensation.setValue('')
+  expect(settings()?.['action']).not.toHaveProperty('compensates')
+  await wrapper.get('[name=http-method]').setValue('GET')
+  expect(settings()?.['action']).toMatchObject({ method: 'GET', body: '', timeoutMs: 2500 })
+  expect(wrapper.find('textarea').exists()).toBe(false)
+  wrapper.unmount()
+})
