@@ -50,8 +50,8 @@ export function unixProcesses(output, group, work) {
     const command = match[3] ?? ''
     if (
       Number(match[2]) === group ||
-      command.includes(` ${work}/bin/claude `) ||
-      command.includes(`--user-data-dir=${work}/`)
+      command.startsWith(`${process.execPath} ${work}/bin/claude `) ||
+      command.startsWith(`${work}/bin/claude `)
     ) {
       found.push({ pid: Number(match[1]), name: command.split(' ')[0] })
     }
@@ -66,17 +66,6 @@ function leftover(group, work) {
     timeout: 5000
   })
   return unixProcesses(output, group, work)
-}
-
-function stopLeftover(left, appPid) {
-  for (const { pid } of left) {
-    if (pid === appPid) continue
-    try {
-      process.kill(pid, 'SIGKILL')
-    } catch {
-      /* schon weg */
-    }
-  }
 }
 
 /** macOS behält die App ohne Fenster im Dock. Nur diese PID zum Beenden auffordern. */
@@ -143,8 +132,7 @@ export async function runUnixSmoke(program, breakTerminal, platform) {
       work,
       failure,
       signal: 'SIGKILL',
-      settle: 500,
-      stopLeftover
+      settle: 500
     })
   } finally {
     cleanup(app, work)

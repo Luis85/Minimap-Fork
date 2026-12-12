@@ -135,15 +135,13 @@ async function tiles(targets, connect) {
 }
 
 /**
- * Wartet, bis die App endet und kein Prozess des Laufs bleibt, beendet sonst
- * die übrigen, löscht den Arbeitsordner und endet mit dem Ergebnis.
- * `leftover()` gibt die Prozesse des Laufs als `{ pid, name }`.
+ * Beendet nur die selbst gestartete App über ihr Prozessobjekt. Die PIDs aus
+ * `leftover()` können schon neu vergeben sein und dienen nur der Fehlermeldung.
  */
-export async function finish({ app, leftover, work, failure, signal = 'SIGTERM', settle = 1000, stopLeftover }) {
+export async function finish({ app, leftover, work, failure, signal = 'SIGTERM', settle = 1000 }) {
   const ended = await until(() => !running(app), Boolean, 15_000)
   const left = await settledLeftover(leftover)
   if (running(app)) app.kill(signal)
-  stopLeftover?.(left, app.pid)
   await pause(settle)
   removeWork(work)
   const problem = problemOf(failure, ended, left, app)

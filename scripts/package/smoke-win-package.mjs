@@ -53,4 +53,4 @@ const app = spawn(exe, [`--user-data-dir=${profile}`, '--remote-debugging-port=0
 })
 await once(app, 'spawn')
 const failure = await attachAndClose(app, projectPath)
-await finish({ app, leftover, work, failure, stopLeftover: undefined })
+await finish({ app, leftover, work, failure })
