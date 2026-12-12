@@ -41,7 +41,7 @@ import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import { allowClose, nativeFoldersFor } from './native-lifecycle'
-import { appProviders } from './provider-registry'
+import { appProviders, backgroundProvider } from './provider-registry'
 import { createProviderPolicy, createSessionOwnership } from '../providers'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { gitFolder } from '../../shared/git/worktrees'
@@ -185,11 +185,14 @@ function build(
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
   own(logUncaught(process, log))
-  const { agentProvider, sessionPreferences, dialog, shell: systemShell, clipboard } = logged(log)
-  const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
+  const { agentProvider: background, sessionPreferences, dialog, shell: systemShell, clipboard } = logged(log)
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
+  const nativeProvider = own(parts.nativeProvider(appFiles))
+  const providers = appProviders(background, nativeProvider, () => claudeStatus.status())
+  const agentProvider = backgroundProvider(providers, background.id)
+  const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
   const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id)
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
@@ -323,7 +326,6 @@ function build(
   })
   own(sessions)
   const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
-  const nativeProvider = own(parts.nativeProvider(appFiles))
   const nativeSessions = own(
     createNativeSessions(appData, nativeProvider, nativeFolders, files, policy.allows, ownership)
   )
@@ -367,7 +369,7 @@ function build(
         terminals,
         sessions: actions,
         nativeSessions,
-        providers: appProviders(agentProvider, nativeProvider, claudeStatus.status),
+        providers,
         policy,
         windows: {
           showStartPage: windows.showStartWindow,

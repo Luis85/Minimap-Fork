@@ -61,7 +61,7 @@ async function bounded(read: () => Promise<ProviderOffer>): Promise<ProviderOffe
   }
 }
 
-export function createProviderRegistry() {
+export function createProviderRegistry(active: (id: string) => boolean = () => true) {
   const instances = new Map<ProviderTarget['instanceId'], ProviderInstance>()
   function register(instance: ProviderInstance) {
     const parsed = v.safeParse(instanceId, instance.instanceId)
@@ -70,19 +70,27 @@ export function createProviderRegistry() {
     instances.set(parsed.output, { ...instance })
     return { value: true } as const
   }
+  /** Nur intern im Hauptprozess. Bereits laufende Arbeit bleibt auch nach Deaktivierung steuerbar. */
+  function resolve(id: string, purpose: 'start' | 'existing' = 'start') {
+    const parsed = v.safeParse(instanceId, id)
+    if (!parsed.success || (purpose === 'start' && !active(id))) return undefined
+    return instances.get(parsed.output)
+  }
   function targets() {
     const all: ProviderTarget[] = []
     for (const [instanceId, instance] of instances) {
+      if (!active(instanceId)) continue
       if (instance.terminal) all.push({ instanceId, kind: 'terminal' })
       if (instance.native) all.push({ instanceId, kind: 'native' })
     }
     return all
   }
   async function offer(input: OfferRequest): Promise<ProviderOffer> {
-    const instance = instances.get(input.instanceId)
+    const instance = resolve(input.instanceId)
     if (!instance?.[input.kind]) return { reason: 'unknown-target' }
-    return bounded(() => probe(input, instance))
+    const result = await bounded(() => probe(input, instance))
+    return active(input.instanceId) ? result : { reason: 'unknown-target' }
   }
-  return { register, targets, offer }
+  return { register, targets, offer, resolve }
 }
 export type ProviderRegistry = ReturnType<typeof createProviderRegistry>
