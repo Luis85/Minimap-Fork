@@ -68,6 +68,30 @@ async function binding(path: string) {
   if (parsed.success) return parsed.output
 }
 
+async function confirmedBinding(
+  path: string,
+  expected: v.InferOutput<typeof bindingSchema>,
+  confirmed: boolean,
+  primary?: string
+): Promise<InboxResult<string>> {
+  let stored = await binding(path)
+  if (!stored && confirmed) {
+    const linked = await install(path, expected)
+    if (linked === undefined) return unavailable
+    stored = await binding(path)
+  }
+  if (!stored) return unavailable
+  if (
+    stored.root !== expected.root ||
+    stored.context !== expected.context ||
+    stored.git !== expected.git ||
+    stored.identity !== expected.identity
+  )
+    return conflict
+  if (primary && stored.id !== primary) return conflict
+  return { value: stored.id }
+}
+
 async function bind(
   file: InboxFile,
   context: AbsolutePath,
@@ -84,17 +108,12 @@ async function bind(
     const primary = await binding(join(directory, hash(root)))
     if (context !== root && (!primary || primary.root !== root || primary.identity !== identity || !primary.git))
       return conflict
-    let stored = await binding(path)
-    if (!stored && confirmed) {
-      const linked = await install(path, { root, context, git, identity, id: primary?.id ?? randomUUID() })
-      if (linked === undefined) return unavailable
-      stored = await binding(path)
-    }
-    if (!stored) return unavailable
-    if (stored.root !== root || stored.context !== context || stored.git !== git || stored.identity !== identity)
-      return conflict
-    if (primary && stored.id !== primary.id) return conflict
-    return { value: stored.id }
+    return await confirmedBinding(
+      path,
+      { root, context, git, identity, id: primary?.id ?? randomUUID() },
+      confirmed,
+      primary?.id
+    )
   } catch {
     return unavailable
   }

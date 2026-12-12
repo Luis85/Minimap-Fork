@@ -122,19 +122,13 @@ function nextGrant(
   }
 }
 
-function propose(
-  state: State,
+function repeatProposal(
+  record: RecordEntry | undefined,
   channel: InboxChannel,
-  request: InboxScope,
-  rules: InboxRules,
+  requested: InboxGrant['requested'],
   now: number
-): GrantResult {
-  const requested = { ...request, provider: rules.provider, role: rules.role }
-  if (request.rights.some((r) => !channel.scope.includes(r) || !rules.rights.includes(r))) return unauthorized
-  if (request.targets.some((t) => t === request.actor || !rules.targets.includes(t))) return unauthorized
-  const record = state.entries.find((entry) => bound(entry, channel))
+): GrantResult | undefined {
   const old = record?.grant
-  if (old && old.requested.actor !== requested.actor) return unauthorized
   if (record?.registration && record.registration.key === channel.registration?.key) {
     if (record.registration.digest !== channel.registration.digest) return { reason: 'conflict' }
     if (record.grant.state === 'pending') record.connectionId = channel.connectionId
@@ -148,6 +142,23 @@ function propose(
   ) {
     return { value: current(old, now) }
   }
+}
+
+function propose(
+  state: State,
+  channel: InboxChannel,
+  request: InboxScope,
+  rules: InboxRules,
+  now: number
+): GrantResult {
+  const requested = { ...request, provider: rules.provider, role: rules.role }
+  if (request.rights.some((r) => !channel.scope.includes(r) || !rules.rights.includes(r))) return unauthorized
+  if (request.targets.some((t) => t === request.actor || !rules.targets.includes(t))) return unauthorized
+  const record = state.entries.find((entry) => bound(entry, channel))
+  const old = record?.grant
+  if (old && old.requested.actor !== requested.actor) return unauthorized
+  const previousResult = repeatProposal(record, channel, requested, now)
+  if (previousResult) return previousResult
   const previous = old?.state === 'approved' || old?.state === 'revoked' ? old.requested : old?.previous
   const parsed = v.safeParse(recordSchema, {
     connectionId: channel.connectionId,

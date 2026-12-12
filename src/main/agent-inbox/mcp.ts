@@ -77,21 +77,26 @@ async function claim(session: Session, request: Request, eligible: InboxClaimRow
   return { value: { ...status(result.value), claim_id: result.value.claimId } }
 }
 
+function inboxInfo(session: Session) {
+  const { parts, peer } = session
+  return {
+    value: {
+      version: 2,
+      environment: peer.id,
+      actor: session.actor,
+      capabilities: session.grant.requested.capabilities ?? [],
+      rights: session.grant.requested.rights.filter((r) => session.permits(r)),
+      kinds: ['message', 'question', 'decision_request', 'assignment', 'handoff', 'response', 'decision', 'status'],
+      dispatcher: parts.desktop ? 'desktop' : 'offline'
+    }
+  }
+}
+
 async function execute(session: Session, request: Exclude<ToolCall, { name: 'register_agent' }>, dispatch: Dispatcher) {
   const { parts, peer } = session
   switch (request.name) {
     case 'get_inbox_info':
-      return {
-        value: {
-          version: 2,
-          environment: peer.id,
-          actor: session.actor,
-          capabilities: session.grant.requested.capabilities ?? [],
-          rights: session.grant.requested.rights.filter((r) => session.permits(r)),
-          kinds: ['message', 'question', 'decision_request', 'assignment', 'handoff', 'response', 'decision', 'status'],
-          dispatcher: parts.desktop ? 'desktop' : 'offline'
-        }
-      }
+      return inboxInfo(session)
     case 'send_message':
     case 'reply':
     case 'ask_human':
@@ -104,11 +109,6 @@ async function execute(session: Session, request: Exclude<ToolCall, { name: 'reg
       const current = await parts.claims.list(peer.context)
       return 'reason' in current ? current : read(session, request, current.value)
     }
-    case 'claim_delivery':
-    case 'acknowledge':
-    case 'list_messages':
-    case 'delivery_status':
-      break
   }
   const eligible = await dispatch.offer(peer.context)
   if ('reason' in eligible) return eligible
