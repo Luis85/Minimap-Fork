@@ -1,12 +1,13 @@
 # Abnahme und Kompatibilität
 
-Planstand 12. Dezember 2026, Basis 92ec2dfb. Die Tabelle erfasst Implementierung und offene Nachweise. Eine bestandene Probe in der Entwicklung ist keine Paketfreigabe.
+Stand 12. Dezember 2026, [Prüfzweig](pruefzweig.md) mit den nativen Vorarbeiten. Die Tabelle erfasst Implementierung und offene Nachweise. Eine bestandene Probe in der Entwicklung ist keine Paketfreigabe.
 
 | Weg | Vorhanden | Nächster Nachweis |
 | --- | --- | --- |
 | Claude Code · Terminal | Hintergrundstart, Attach, Verlauf und Erkennung | Regression pro Plattform einschließlich Übernahme, /clear und /bg |
 | Codex · Chat | App Server, eigene Anmeldung, Chat und Wiederherstellung auf der Basis | [Paketabnahme 13](../../native-agent-sessions/issues/13-codex-paketabnahme.md), Windows x64 und macOS arm64 getrennt, Linux vor Aktivierung |
-| Codex · Terminal | Entwurf | Start, exakte Thread-ID, Ende, Erkennung und Besitz getrennt prüfen |
+| Codex · Terminal | Windows x64, experimentell und standardmäßig aus. Test-App mit Ersatzprogramm hat Start, Übergabe eines Arguments, Wiederanbindung an dieselbe PTY und Schließen geprüft. [CLI-Probe 0.175.0](../research/codex/README.md) mit temporärem Profil separat. | Reale Aufträge, exakte Thread-ID vor der ersten Nachricht, Threadwechsel in der CLI, macOS und Linux bleiben offen. |
+| Codex · Weitere Verläufe | Nur lesend, mit dem bereits verbundenen isolierten Chatprofil und geprüftem Konto. Protokoll und Oberfläche mit Testdaten geprüft. | Kein automatischer Zugriff auf einen fremden CLI-Datenbestand. Tatsächliche Herkunft und Besitz sind durch eine Liste allein nicht belegt. |
 | Codex · Wechsel | Offen | Gleiches Gespräch und exklusive Freigabe in beiden Richtungen |
 | Claude Code · Chat | Offen | native-agent-sessions/15 |
 | Weitere Laufzeit mit ACP | Offen | native-agent-sessions/14 und gemeinsame Suite |

@@ -21,6 +21,8 @@ stage: build
 
 ## Comments
 
+12. Dezember 2026 · Im dritten Lauf von `npm run check` scheiterten vier ESLint-Fälle in offene-dialoge, provider-grenzen, speicher-der-oberflaeche und v-html-abgesichert sowie setup.test.ts am Zeitlimit (30.000 bzw. 5.000 ms). Bei einem Worker bestanden alle 47 Fälle der fünf Dateien. Die gemeinsame Suite prüft mit cbe3e2585 auch gemischte Anbieter und den unabhängigen Ausfall beider Arten.
+
 12. Dezember 2026 · Welle 2, dc7144a0 und 549ad2ad. 18 gezielte Tests und 122 Lint-Fälle grün. Gemeinsame Prüfung folgt.
 
 12. Dezember 2026 · Welle 2 im freigegebenen Integrationslauf. Prüfungen auf dem gemeinsamen Stand folgen.

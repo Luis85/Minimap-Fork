@@ -21,4 +21,6 @@ stage: build
 
 ## Comments
 
+12. Dezember 2026 · 3aef60ff4 prüft den Zugang vor Login und Fähigkeitsabfrage und die Freigabe nochmals nach dem Warten. c8c886486 prüft beim Anhängen den tatsächlichen Arbeitsordner und das bestätigte Modell, blockiert veraltete Einstellungen aus dem zweiten Fenster. Für den Helfer gilt mit 6c1f9ffcc wieder der Hauptordner, damit das Anhängen einen Worktree unter Windows nicht festhält. 39 gezielte Tests grün.
+
 12. Dezember 2026 · Welle 3, a38bb4d4. 160 gezielte Tests grün. Gemeinsame Prüfung folgt.

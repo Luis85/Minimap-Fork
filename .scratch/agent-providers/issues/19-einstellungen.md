@@ -21,4 +21,6 @@ stage: build
 
 ## Comments
 
+12. Dezember 2026 · Bei konkurrierenden Einstellungen muss die erwartete Fassung noch aktuell sein. Getestet mit veralteter Speicheranfrage und neuen Sperren. Die Vorschau zeigt lokale Angaben. Die Prüfung des Direktstarts ist auf den Programmpfad begrenzt.
+
 12. Dezember 2026 · Welle 4, 89b75f2b2 und 5c09faef7. 32 Node- und zwei DOM-Tests. Der eigene Pfad gilt für das direkte Terminal. Der native Adapter behält den qualifizierten Zugang. Gemeinsame Prüfung folgt.

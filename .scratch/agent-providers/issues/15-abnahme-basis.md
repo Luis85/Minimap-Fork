@@ -16,3 +16,5 @@
 - [ ] Ein Altprofil ohne Codex, ein Profil ohne Claude und beide zusammen behalten Arbeit, Ticketverweise und Anordnung. Abweichungen sind als Befund erfasst.
 
 ## Comments
+
+12. Dezember 2026 · Die native Paketprüfung 13 bleibt offen. Windows-Probe im isolierten Profil zweimal mit demselben Bestand gestartet, jeweils Exit-Code 0, eine Sicherung, eine Migrationsmarke und zwei auflösbare Aliase. Dies ist keine Freigabe für persönliche Profile.

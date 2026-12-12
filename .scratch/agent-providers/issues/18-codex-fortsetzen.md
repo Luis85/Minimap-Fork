@@ -21,6 +21,8 @@ stage: build
 
 ## Comments
 
+12. Dezember 2026 · `npm run check` auf 7bec64f1e scheiterte in channels.test.ts mit „AssertionError: expected [ 'shell.startAgent' ] to deeply equal []“. 27bcddf3a verwendet `shell.start-agent` im IPC. Die Aufrufschnittstelle bleibt gleich.
+
 12. Dezember 2026 · Erster gemeinsamer Lauf `npm run check`, Schritt typecheck in `src/main/ipc/routes/shell.ts`. Ausgabe vor Korrektur 3aef60ff4
 
 ```text

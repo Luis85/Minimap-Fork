@@ -22,6 +22,8 @@ stage: build
 
 ## Comments
 
+12. Dezember 2026 · `npm run check` auf 7bec64f1e scheiterte bei fünf SessionTreeParts-Fällen („getActivePinia() was called but there was no active Pinia“) und der Ausgabe von EnvironmentView, SessionTile und SessionHeader (zusätzliches „quick-choices“, fehlendes „empty status-word“). 84ffa3e91 entkoppelt die Zeile vom Shell-Store. 27bcddf3a trennt fehlenden Status und nicht erreichbare Quelle. 29 Baumtests und 25 gezielte Nachtests grün.
+
 12. Dezember 2026 · Zweiter gemeinsamer Lauf `npm run check`, Schritt lint vor e5a4b4ac2
 
 ```text
