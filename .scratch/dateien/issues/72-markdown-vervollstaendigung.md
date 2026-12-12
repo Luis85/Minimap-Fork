@@ -1,0 +1,18 @@
+# 72: Links und Sprachen vervollständigen
+
+**What to build:** Beim Schreiben erscheinen passende Pfade, Überschriften, Bilder und Codeblocksprachen.
+
+**Type:** task
+
+**Blocked by:** 62, 65
+
+**Status:** ready-for-agent
+
+M4 · Editor · [Spezifikation, Q57, Q83](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Wikilinks und relative Verweise nutzen die aktuelle Datei als Basis. Vorschläge berücksichtigen den Index und die Umgebung.
+- [ ] Doppelte Titel, Leerzeichen, fehlende Pfadbasis und Änderung des Index während der Eingabe testen.
+
+## Comments

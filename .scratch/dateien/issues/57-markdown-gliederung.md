@@ -1,0 +1,18 @@
+# 57: Gliederung und Abschnittspfad
+
+**What to build:** Die rechte Leiste folgt dem aktuellen Abschnitt und springt zu Überschriften.
+
+**Type:** task
+
+**Blocked by:** 35, 38
+
+**Status:** ready-for-agent
+
+M3 · Navigation · [Spezifikation, Q9, Q10, Q73](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Kurze Dokumente starten ohne Leiste. Schmale Felder nutzen ein Overlay. Pfad, Fortschritt und Sprung zum Anfang bleiben erreichbar.
+- [ ] Doppelte Titel, übersprungene Ebenen und Größenwechsel im Glossar prüfen.
+
+## Comments

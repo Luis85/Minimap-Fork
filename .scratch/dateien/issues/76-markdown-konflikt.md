@@ -1,0 +1,18 @@
+# 76: Abweichende Fassungen zusammenführen
+
+**What to build:** Die gemeinsame Basis, der lokale Entwurf und der externe Stand ermöglichen einen Drei-Wege-Vergleich.
+
+**Type:** task
+
+**Blocked by:** 74, 75
+
+**Status:** ready-for-agent
+
+M5 · Dokumentänderungen · [Spezifikation, Q59](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Getrennte Änderungen zur Übernahme anbieten. Bei Überschneidungen Ergebnis bearbeiten lassen und vor Schreiben erneut prüfen.
+- [ ] Gleiche Zeile, erneute externe Änderung, Löschung und eindeutige Umbenennung testen. Abbrechen erhält beide Fassungen.
+
+## Comments

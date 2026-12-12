@@ -1,0 +1,18 @@
+# 64: Text und Überschriften durchsuchen
+
+**What to build:** Die Suche unterscheidet gerenderten Inhalt, Quelle und Überschriften.
+
+**Type:** task
+
+**Blocked by:** 46, 58, 60
+
+**Status:** ready-for-agent
+
+M3 · Navigation · [Spezifikation, Q30, Q31](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Strg/Cmd+F bietet Optionen, Zähler, Markierungen, Trefferwechsel und Öffnen gefalteter Blöcke. Überschriftensuche erlaubt unscharfe Vorschau.
+- [ ] Treffer in eingeklapptem Code, ungültigen Ausdruck und Rückkehr per Esc zur Ausgangsposition prüfen.
+
+## Comments

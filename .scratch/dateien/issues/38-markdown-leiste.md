@@ -1,0 +1,18 @@
+# 38: Dokumentaktionen in einer Leiste bündeln
+
+**What to build:** Pfad, Modus und Aktionen bleiben in schmalen Feldern erreichbar.
+
+**Type:** task
+
+**Blocked by:** 37
+
+**Status:** ready-for-agent
+
+M1 · Reader · [Spezifikation, Q4, Q62, Q63, Q71, Q72, Q73](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Bei Platzmangel wechseln nachrangige Aktionen ins Menü. Speicherzustand und Tastaturfokus bleiben sichtbar.
+- [ ] Bei 320, 600, 900 und 1200 px mit langen deutschen und englischen Dateinamen prüfen, dass Hover den Text nicht verschiebt.
+
+## Comments

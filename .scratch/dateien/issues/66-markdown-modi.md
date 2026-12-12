@@ -1,0 +1,18 @@
+# 66: Zwischen Lesen, Split und Quelle wechseln
+
+**What to build:** Der Wechsel hält den Bezug zum gerade gelesenen Absatz.
+
+**Type:** task
+
+**Blocked by:** 65
+
+**Status:** ready-for-agent
+
+M4 · Editor · [Spezifikation, Q47, Q48](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Lesen ist voreingestellt. Modusvorgabe, abschaltbarer Doppelklick, Kürzel und Kontextmenü berücksichtigen den letzten Bearbeitungsmodus.
+- [ ] Absatz mit YAML-Versatz in beiden Richtungen prüfen. Doppelklick auf Links, Checkboxen und Codeaktionen wechselt keinen Modus.
+
+## Comments

@@ -1,0 +1,18 @@
+# 68: Scrollposition an Textblöcken ausrichten
+
+**What to build:** Editor und Vorschau folgen dem jeweils aktiv bedienten Block.
+
+**Type:** task
+
+**Blocked by:** 67
+
+**Status:** ready-for-agent
+
+M4 · Editor · [Spezifikation, Q50](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Absätze, Überschriften und Code dienen als Anker. Aktiver Absatz ist sichtbar. Kopplung lässt sich ausschalten.
+- [ ] Langsam ladendes Bild und ungleich hohe Blöcke testen. Kein Zurückspringen oder gegenseitiges Aufschaukeln.
+
+## Comments

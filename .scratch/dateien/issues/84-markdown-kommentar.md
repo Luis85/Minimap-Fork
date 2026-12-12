@@ -1,0 +1,18 @@
+# 84: Rückmeldung direkt am Text schreiben
+
+**What to build:** Eine Textauswahl öffnet die Eingabe mit Kommentar als Vorgabe.
+
+**Type:** task
+
+**Blocked by:** 81, 83
+
+**Status:** ready-for-agent
+
+M6 · Agenten-Review · [Spezifikation, Q33, Q34, Q35](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Art wählen, speichern und zwischen Randindikator, Markierung und Rückmeldung springen. Abbrechen hinterlässt keine Datei.
+- [ ] Überlappende Zitate und mehrzeilige Auswahl per Tastatur testen. Die Leseposition bleibt erhalten.
+
+## Comments

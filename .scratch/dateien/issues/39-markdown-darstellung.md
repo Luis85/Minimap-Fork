@@ -1,0 +1,18 @@
+# 39: Schrift und Lesebreite einstellen
+
+**What to build:** Über Aa lassen sich Schriftfamilie, Größe, Breite und Zeilenhöhe lokal einstellen.
+
+**Type:** task
+
+**Blocked by:** 38
+
+**Status:** ready-for-agent
+
+M1 · Reader · [Spezifikation, Q7, Q8, Q12, Q67, Q84](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Alle drei Breiten, Schriften und Zeilenabstände sowie 13–22 px sind wählbar. Zurücksetzen stellt B wieder her.
+- [ ] Neustart, ungültige Einstellungen und Offlinebetrieb testen. Lizenz und Paketgröße lokaler Fonts dokumentieren. Chat bleibt unverändert.
+
+## Comments

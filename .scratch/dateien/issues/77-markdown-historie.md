@@ -1,0 +1,18 @@
+# 77: Lokale Historie begrenzen und wiederherstellen
+
+**What to build:** Automatische und benannte Stände außerhalb des Repositorys lassen sich vergleichen, löschen und wiederherstellen.
+
+**Type:** task
+
+**Blocked by:** 74
+
+**Status:** ready-for-agent
+
+M5 · Dokumentänderungen · [Spezifikation, Q60, Q87](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Grenzen aus Q87 sind einstellbar. Vor Wiederherstellung wird der aktuelle Stand gesichert. Abschalten ist möglich.
+- [ ] Grenzen mit kontrollierter Uhr und kleinem Budget prüfen. Alte automatische Stände weichen vor benannten Sicherungen und Entwürfen.
+
+## Comments

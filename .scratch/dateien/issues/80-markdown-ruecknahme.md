@@ -1,0 +1,18 @@
+# 80: Änderungen prüfen oder gezielt zurücknehmen
+
+**What to build:** Sichtung, Sammelprüfung und Rücknahme sind getrennte Aktionen.
+
+**Type:** task
+
+**Blocked by:** 76, 79
+
+**Status:** ready-for-agent
+
+M5 · Dokumentänderungen · [Spezifikation, Q45](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Prüfen schreibt nichts in die Datei. Rücknahme prüft die aktuelle Version, erhält andere Änderungen und ist umkehrbar.
+- [ ] Zwischenzeitlichen Schreibzugriff und Rückgängig testen. Nur die ausgewählte Änderung darf zurückgesetzt werden.
+
+## Comments

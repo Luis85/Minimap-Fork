@@ -1,0 +1,18 @@
+# 78: Vergleichsstände je Dokument auswählen
+
+**What to build:** Öffnen, letzte Prüfung, Übergabe, Git HEAD und benannte Stände stehen als Vergleichsbasis bereit.
+
+**Type:** task
+
+**Blocked by:** 77
+
+**Status:** ready-for-agent
+
+M5 · Dokumentänderungen · [Spezifikation, Q44](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Datei und Version sind eindeutig zugeordnet. Fehlende oder noch nicht angelegte Stände sind erklärt.
+- [ ] Neue Datei ohne Git, gelöschter Stand und gleichnamige Dateien in getrennten Umgebungen liefern keine falsche Basis.
+
+## Comments

@@ -1,0 +1,18 @@
+# 87: Rückmeldungen bewusst an Claude übergeben
+
+**What to build:** Die Übergabe unterstützt bestehende oder neue Session, Prompt-Kopie und direkte Frage zum Absatz.
+
+**Type:** task
+
+**Blocked by:** 78, 86
+
+**Status:** ready-for-agent
+
+M6 · Agenten-Review · [Spezifikation, Q26, Q40, Q46, Q85](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Ziel und Auftrag vor der Aktion prüfen. Nur bestätigte Übergabe merkt den Vergleichsstand. Kontext aus Überschrift oder Auswahl übernehmen.
+- [ ] Abbruch, blockierte Session und Doppelklick testen. Keine konkurrierenden Schreibprozesse, keine Nachricht bei reiner Kopie.
+
+## Comments

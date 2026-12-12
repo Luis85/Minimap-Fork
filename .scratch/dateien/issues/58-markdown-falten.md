@@ -1,0 +1,18 @@
+# 58: Abschnitte ein- und ausklappen
+
+**What to build:** Überschriften erhalten Aktionen für Faltung, Kopie und Quelltextsprung.
+
+**Type:** task
+
+**Blocked by:** 57
+
+**Status:** ready-for-agent
+
+M3 · Navigation · [Spezifikation, Q26, Q27, Q72](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Einzeln, vollständig und bis zur Ebene falten. Verborgene Abschnitte zählen und den Zustand je Datei merken.
+- [ ] Geschachtelte Überschriften per Tastatur bedienen. Abschnittskopie enthält verborgene Inhalte und Sprünge öffnen die Vorfahren.
+
+## Comments

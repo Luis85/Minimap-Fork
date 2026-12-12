@@ -1,0 +1,18 @@
+# 86: Prüfbaren Auftrag aus Rückmeldungen erstellen
+
+**What to build:** Aus der aktuellen Auswahl entsteht ein editierbarer Prompt mit Pfad, Abschnitt, Zeilen und zitiertem Kontext.
+
+**Type:** task
+
+**Blocked by:** 85
+
+**Status:** ready-for-agent
+
+M6 · Agenten-Review · [Spezifikation, Q41, Q85](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Fragen und Änderungswünsche erhalten unterschiedliche Aufträge. Ergänzungen bleiben sichtbar. Zitate sind vom Nutzerauftrag getrennt.
+- [ ] Mehrzeilige Zitate mit Anweisungen und fehlende Anker prüfen. Die Vorschau löst keine Agentenaktion aus.
+
+## Comments

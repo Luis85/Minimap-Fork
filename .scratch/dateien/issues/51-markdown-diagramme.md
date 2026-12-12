@@ -1,0 +1,18 @@
+# 51: Mermaid lesen und exportieren
+
+**What to build:** Diagramme lassen sich vergrößern, verschieben und als Quelle prüfen.
+
+**Type:** task
+
+**Blocked by:** 45
+
+**Status:** ready-for-agent
+
+M2 · Markdown-Elemente · [Spezifikation, Q18, Q81, Q84](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Theme, Vollbild, Quellkopie sowie SVG- und PNG-Export sind verfügbar. Fehler zeigen Grund und verfügbare Position.
+- [ ] Gültige, ungültige und sehr breite Diagramme offline prüfen. Aktive Inhalte und externe Abrufe bleiben gesperrt.
+
+## Comments

@@ -1,0 +1,18 @@
+# 82: Rückmeldungen separat im Projekt speichern
+
+**What to build:** Jede Rückmeldung erhält eine eigene Markdown-Datei und einen nutzergesteuerten Status.
+
+**Type:** task
+
+**Blocked by:** 35
+
+**Status:** ready-for-agent
+
+M6 · Agenten-Review · [Spezifikation, Q35, Q36, Q37](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Vor erstem Speichern auf mögliche Git-Weitergabe hinweisen. Fünf Arten, drei Zustände und Wiederöffnen unterstützen. Nur Nutzer schließen ab.
+- [ ] Abbruch, ungültige Daten und konkurrierende Aktualisierung prüfen. Das Originaldokument bleibt unverändert.
+
+## Comments

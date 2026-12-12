@@ -1,0 +1,18 @@
+# 54: Mathematik offline mit KaTeX anzeigen
+
+**What to build:** Inline- und Blockformeln bleiben auch ohne Verbindung lesbar.
+
+**Type:** task
+
+**Blocked by:** 45
+
+**Status:** ready-for-agent
+
+M2 · Markdown-Elemente · [Spezifikation, Q21, Q84, Q90](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] KaTeX wird nur bei Bedarf geladen. Lizenz und Einstiegskosten sind geprüft. Fehler lassen die Quelle sichtbar.
+- [ ] Fehlerhafte Formel, Währungszeichen, Code und große Gleichung im schmalen Feld testen.
+
+## Comments

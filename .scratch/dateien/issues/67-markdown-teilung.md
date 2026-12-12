@@ -1,0 +1,18 @@
+# 67: Geteilte Ansicht anpassen
+
+**What to build:** Editor und Reader teilen ein Feld in frei einstellbarem Verhältnis.
+
+**Type:** task
+
+**Blocked by:** 66
+
+**Status:** ready-for-agent
+
+M4 · Editor · [Spezifikation, Q49, Q73](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Seiten tauschen, stapeln, temporär maximieren und per Doppelklick halbieren. Verhältnis merken.
+- [ ] Bei Größenwechsel und 200 % Zoom bleiben beide Seiten erreichbar. Trenner mit Tastatur bedienen.
+
+## Comments

@@ -1,0 +1,18 @@
+# 48: Projektbilder innerhalb der Umgebung laden
+
+**What to build:** Die Vorschau löst relative Bilder gegen die Dokumentdatei auf.
+
+**Type:** task
+
+**Blocked by:** 45
+
+**Status:** ready-for-agent
+
+M2 · Markdown-Elemente · [Spezifikation, Q16, Q81, Q83](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Lokale und größenbegrenzte eingebettete Bilder zeigen Alternativtext bei Fehlern. Die tatsächliche Datei bleibt innerhalb der Umgebung.
+- [ ] Fehlende, übergroße und falsch typisierte Bilder sowie Verweise über symbolische Links außerhalb der Umgebung testen.
+
+## Comments

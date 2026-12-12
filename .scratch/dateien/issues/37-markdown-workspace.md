@@ -1,0 +1,18 @@
+# 37: Lesefläche im Stil von Workspace gestalten
+
+**What to build:** Die Datei öffnet mit der kompakten Typografie und den Abständen von B.
+
+**Type:** task
+
+**Blocked by:** 34, 36
+
+**Status:** ready-for-agent
+
+M1 · Reader · [Spezifikation, Q1, Q6, Q7, Q8, Q61, Q64, Q66, Q69, Q74, Q99](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Ohne eigene Einstellungen gelten volle Breite, 15 px, Zeilenhöhe 1,52 und oben 24 px. Überschriften sind abgestuft und ohne Trennlinien.
+- [ ] Bei 320 und 1280 px prüfen, dass lange Pfade und breite Blöcke keine horizontale Bewegung des ganzen Feldes erzeugen.
+
+## Comments

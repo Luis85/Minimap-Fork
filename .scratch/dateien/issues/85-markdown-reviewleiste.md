@@ -1,0 +1,18 @@
+# 85: Rückmeldungen filtern und auswählen
+
+**What to build:** Gliederung und Review teilen sich die rechte Seitenleiste.
+
+**Type:** task
+
+**Blocked by:** 57, 84
+
+**Status:** ready-for-agent
+
+M6 · Agenten-Review · [Spezifikation, Q39](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Zähler, Filter nach Art und Status sowie einzelne oder alle offenen Punkte auswählen. Im schmalen Feld als Overlay bedienen.
+- [ ] Leere Liste, Filterwechsel und erledigte Punkte testen. Keine verborgene Rückmeldung versehentlich zur Übergabe auswählen.
+
+## Comments

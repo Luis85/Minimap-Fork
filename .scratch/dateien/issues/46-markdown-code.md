@@ -1,0 +1,18 @@
+# 46: Codeblöcke bedienen und kopieren
+
+**What to build:** Leser können Code lokalisieren, aufklappen und unverfälscht kopieren.
+
+**Type:** task
+
+**Blocked by:** 45
+
+**Status:** ready-for-agent
+
+M2 · Markdown-Elemente · [Spezifikation, Q13, Q14, Q71, Q72](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Sprache, Dateiname, Nummern, Umbruch und Großansicht sind bedienbar. Ab 30 Zeilen bleiben zunächst 15 sichtbar, sofern aktiviert.
+- [ ] 29, 30 und 31 Zeilen prüfen. Kopie enthält den gesamten Code ohne Nummern. Tastaturzugang verschiebt keine Zeile.
+
+## Comments

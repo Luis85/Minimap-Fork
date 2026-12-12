@@ -1,0 +1,18 @@
+# 59: Lokale Links und Zeilenbereiche öffnen
+
+**What to build:** Dokumentlinks öffnen Dateien, Ordner, Überschriften oder Codebereiche am richtigen Ziel.
+
+**Type:** task
+
+**Blocked by:** 35, 36
+
+**Status:** ready-for-agent
+
+M3 · Navigation · [Spezifikation, Q23, Q24, Q83](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Klick, Strg/Cmd-Klick, Mittelklick und Kontextmenü behandeln Feld und Fokus nach Q24. Bereits geöffnete Dateien berücksichtigen.
+- [ ] Relative Ziele, Leerzeichen, #L42-L60 und Ordner testen. Ungespeicherte Eingaben und Umgebungsgrenzen bleiben geschützt.
+
+## Comments

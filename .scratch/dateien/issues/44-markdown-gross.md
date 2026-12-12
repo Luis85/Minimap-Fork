@@ -1,0 +1,18 @@
+# 44: Große Markdown-Dateien abgestuft lesen
+
+**What to build:** Große Dokumente bleiben im Lesemodus zugänglich und kennzeichnen gekürzten Inhalt.
+
+**Type:** task
+
+**Blocked by:** 35, 43
+
+**Status:** ready-for-agent
+
+M1 · Reader · [Spezifikation, Q76, Q77, Q78, Q79](../specs/markdown-experience.md) · [Umsetzungsplan](../specs/markdown-experience-plan.md) · [Referenz B · Workspace](../prototype/markdown-experience/index.html)
+
+## Abnahmekriterien
+
+- [ ] Die Schwellen 1, 5 und 20 MiB aus Q78 greifen nur für Markdown. Die Schreibgrenze bleibt zunächst bei 1 MiB.
+- [ ] Jeweils unter, auf und über der Schwelle testen. UTF-8-Grenzen, Suche und Abbruch beim Dateiwechsel prüfen.
+
+## Comments
