@@ -5,7 +5,7 @@ import type { InboxChannel, InboxAccess, InboxRules } from './access'
 import type { InboxRoot } from './inbox-root'
 import type { InboxCoordinator } from './coordinator'
 import type { InboxClaims } from './claims'
-import type { InboxScan } from './scan'
+import { scanProfiles, type InboxScan } from './scan'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { AppData } from '../ports/app-data'
 import type { ArgumentsOf } from './mcp-tools'
@@ -52,6 +52,7 @@ function policy(profiles: AgentProfile[], actor: string): InboxRules {
 export async function register(parts: McpParts, peer: Peer, scan: InboxScan, args: ArgumentsOf<'register_agent'>) {
   const actor = 'agent:' + (args.agent_id ?? 'temp-' + peer.principalId.slice(0, 20))
   const rules = policy(scan.profiles, actor)
+  if (!args.rights.includes('read')) return invalid
   const duration = args.duration_ms ?? (rules.provider === 'temporary' ? 3600000 : undefined)
   const hash = parts.files.hash.sha256OfText
   const result = await parts.access.request(
@@ -96,4 +97,13 @@ export function authenticate(parts: McpParts, peer: Peer, scan: InboxScan) {
   if (access.value.state !== 'approved') return unauthorized
   const current = session(parts, peer, scan, access.value)
   return current.permits('read') ? { value: current } : unauthorized
+}
+
+// Die Profile vor jeder Wirkung neu lesen, ohne den gesamten Verlauf erneut zu laden.
+export async function fresh(session: Session) {
+  const { parts, peer, grant } = session
+  const { scan } = await scanProfiles(parts.files, peer.root)
+  if (!scan.result.complete) return
+  const current = authenticate(parts, peer, scan.result)
+  if ('value' in current && current.value.grant.generation === grant.generation) return current.value
 }

@@ -146,6 +146,21 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     expect(await second('list_agents')).toEqual({ reason: 'revoked' })
   })
 
+  it('bindet den offenen Antrag nach erneutem Identitätsnachweis an genau die neue Verbindung', async () => {
+    const identity = newInboxIdentity()
+    const first = await connect(identity)
+    const request = register(builder, reviewer)
+    expect(await first('register_agent', request)).toMatchObject({ value: { state: 'pending' } })
+    const next = await connect(identity)
+    expect(await next('register_agent', request)).toMatchObject({ value: { state: 'pending' } })
+    const pending = await access.review(root, () => true)
+    if ('reason' in pending) throw new Error(pending.reason)
+    expect(pending.value.grants).toHaveLength(1)
+    await access.review(root, () => true, { kind: 'once', generation: pending.value.grants[0]!.generation })
+    expect(await first('list_agents')).toEqual({ reason: 'unauthorized' })
+    expect(await next('list_agents')).toHaveProperty('value')
+    expect(await next('revoke', { actor: builder })).toEqual({ reason: 'invalid_input' })
+  })
   it('trennt Postfächer und Cursor und weist fremde Absender, Zielorte und verborgene Verläufe ab', async () => {
     const a = await start(builder, reviewer)
     const b = await start(reviewer, builder)

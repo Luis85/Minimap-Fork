@@ -1,7 +1,8 @@
 import { createInboxDispatch } from './dispatch'
-import { createInboxScanner } from './scan'
+import { createInboxScanner, scanProfiles } from './scan'
 import {
   authenticate,
+  fresh,
   invalid,
   unavailable,
   missing,
@@ -43,7 +44,10 @@ function refusal(reason: string) {
 async function claim(session: Session, request: Request, eligible: InboxClaimRow[]) {
   const { actor, parts, peer } = session
   const { delivery_id, idempotency_key } = request.arguments
-  const live = async () => session.permits('claim')
+  const live = async () => {
+    const current = await fresh(session)
+    return current?.permits('claim') === true
+  }
   if (!(await live())) return unauthorized
   if (!eligible.some((row) => row.deliveryId === delivery_id && row.recipient === actor)) return missing
   const common = { deliveryId: delivery_id, actor, holder: peer.principalId, idempotencyKey: idempotency_key }
@@ -113,7 +117,12 @@ export function createInboxMcp(parts: McpParts) {
       if (!request) return invalid
       if (request.name === 'get_inbox_info' && request.arguments.versions && !request.arguments.versions.includes(2))
         return { reason: 'unsupported_version' }
-      const scan = await createInboxScanner(parts.files, peer.root)()
+      const directory = ['get_inbox_info', 'list_agents', 'register_agent', 'claim_delivery', 'acknowledge'].includes(
+        request.name
+      )
+      const scan = directory
+        ? (await scanProfiles(parts.files, peer.root)).scan.result
+        : await createInboxScanner(parts.files, peer.root)()
       if (!scan.complete) return unavailable
       if (request.name === 'register_agent') return await register(parts, peer, scan, request.arguments)
       const current = authenticate(parts, peer, scan)

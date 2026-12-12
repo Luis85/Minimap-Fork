@@ -139,6 +139,9 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
         if (request.resultId && request.resultId !== (await proof.result(root, row))) return conflict
       }
       if (!(await proof.source(root, row))) return conflict
+      const current = await coordinator.resolve(context)
+      if ('reason' in current || current.value.id !== root.id || current.value.checkout !== root.checkout)
+        return conflict
       if (!(await live())) return unauthorized
       const result = 'phase' in request ? acknowledge(row, request, now()) : reserve(row, request, claims, now())
       if ('reason' in result) return result

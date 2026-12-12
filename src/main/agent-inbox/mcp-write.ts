@@ -2,12 +2,10 @@ import type { InboxRight } from '../../shared/agent-inbox/access'
 import type { PublicationRequest } from './publication'
 import type { ToolCall } from './mcp-tools'
 import type { Session } from './mcp-scope'
-import { invalid, missing, unauthorized } from './mcp-scope'
+import { fresh, invalid, missing, unauthorized } from './mcp-scope'
 import { visible } from './mcp-read'
 import { messagesFor } from '../../shared/i18n'
 import { relativePath } from '../../shared/workflow/paths'
-import { createInboxScanner } from './scan'
-import { authenticate } from './mcp-scope'
 
 type Write = Extract<ToolCall, { name: 'send_message' | 'delegate' | 'reply' | 'ask_human' }>
 type Task = Extract<Write, { name: 'delegate' }>['arguments']
@@ -107,7 +105,7 @@ function rights(command: PublicationRequest) {
 }
 
 export async function publish(session: Session, call: Write) {
-  const { parts, peer, actor, grant } = session
+  const { parts, peer, actor } = session
   const result = plan(session, call)
   if ('reason' in result) return result
   const { command, parent } = result
@@ -115,16 +113,15 @@ export async function publish(session: Session, call: Write) {
   const allowed = (current: Session) => required.every((right) => current.permits(right, command.to))
   if (!allowed(session)) return unauthorized
   async function live() {
+    const current = await fresh(session)
+    if (!current) return false
     if (
       command.executionId &&
       parent &&
       !(await parts.claims.owns(peer, actor, peer.principalId, command.executionId, parent))
     )
       return false
-    const scan = await createInboxScanner(parts.files, peer.root)()
-    if (!scan.complete) return false
-    const current = authenticate(parts, peer, scan)
-    return 'value' in current && current.value.grant.generation === grant.generation && allowed(current.value)
+    return allowed(current)
   }
   const written = await parts.coordinator.publish(peer.context, command, live)
   if ('reason' in written) return written
