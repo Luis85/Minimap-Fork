@@ -19,7 +19,9 @@ export const APP_FILES = {
   inboxDrafts: 'inbox-drafts.json',
   browserTabs: 'browser-tabs.json',
   /** Die Zuordnung Prototyp → Session je Umgebung (design-studio/08, N14). */
-  studio: 'studio.json'
+  studio: 'studio.json',
+  /** Das Zustelljournal der Aufträge je Umgebung (design-studio/17, S5, N5). */
+  studioHandoffs: 'studio-handoffs.json'
 } as const
 
 export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]

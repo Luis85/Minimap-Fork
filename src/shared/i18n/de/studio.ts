@@ -114,6 +114,52 @@ export const studio = {
       restore: 'Wiederherstellen'
     }
   },
+  /** Auftrag und Zustellung an eine Terminal-Session (design-studio/17, Q10, N2, N5). */
+  handoff: {
+    create: 'Auftrag erstellen …',
+    heading: 'Auftrag',
+    back: 'Zurück zur Liste',
+    session: 'Session',
+    noSession: 'Keine Session zugeordnet',
+    file: 'Datei',
+    instruction: 'Anweisung',
+    defaultInstruction: (name: string) => `Überarbeite ${name} nach diesen Rückmeldungen.`,
+    items: (count: number) => `Rückmeldungen (${count})`,
+    tooMany: (count: number) => `Höchstens 10 Rückmeldungen je Auftrag (${count} gewählt)`,
+    text: 'Text der Datei',
+    cancel: 'Abbrechen',
+    send: 'Senden',
+    enqueue: 'Einreihen',
+    resumeAndSend: 'Fortsetzen und senden',
+    hold: 'Zurückhalten',
+    discard: 'Verwerfen',
+    ended: 'Session beendet',
+    assigned: 'Zugewiesen',
+    state: { waiting: 'Wartet', sent: 'Gesendet', held: 'Zurückgehalten', discarded: 'Verworfen' },
+    reasons: {
+      queued: 'Es wartet schon ein Auftrag',
+      changed: 'Rückmeldung inzwischen geändert',
+      gone: 'Nicht mehr da',
+      other: 'Nicht angelegt'
+    },
+    /** Der Text der Auftragsdatei und der getippte Verweis. */
+    document: {
+      title: (name: string) => `Auftrag: ${name}`,
+      prototype: (name: string, source: string) => `Prototyp: ${name} (${source})`,
+      prototypeWithout: (name: string) => `Prototyp: ${name}`,
+      instruction: 'Anweisung',
+      notes: 'Rückmeldungen',
+      result: 'Ergebnis',
+      resultHint:
+        'Schreibe hier je Rückmeldung unter `### <ID>` deine Änderung, die Dateien, wie du es geprüft hast und was offen ist.',
+      commit: 'Committe diese Auftragsdatei mit deiner Arbeit.',
+      area: (width: number, height: number) => `Bereich ${width} × ${height}`,
+      target: (role: string, name: string) => `${role} „${name}“`,
+      more: (count: number) => `und ${count} weitere`,
+      viewport: (width: number, height: number) => `${width} × ${height}`,
+      prompt: (path: string) => `Bearbeite den Auftrag ${path}`
+    }
+  },
   /** „Im Studio öffnen“ im Explorer und am Ticket. */
   openInStudio: 'Im Studio öffnen',
   failed: 'Studio',
