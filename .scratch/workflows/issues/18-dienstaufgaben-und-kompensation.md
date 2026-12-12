@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 18: Dienstaufgaben und Kompensation
 
 **What to build:** Typisierte lokale Aktionen für Shell, Skript, Datei, Ticket, Nachricht und Teilworkflow beachten Rechte, Arbeitsordner, Zeitlimit und Ausgabeprüfung.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 08be75db3 · gebaut in Welle 6, Prüfung am Ende.

@@ -399,7 +399,7 @@ function build(
       log,
       startReport
     }
-    own(routeAll(router, withWorkflowActors(routes, setupShell)))
+    own(routeAll(router, withWorkflowActors(routes, setupShell, gitFiles)))
   }
 
   shell.useDarkTheme()

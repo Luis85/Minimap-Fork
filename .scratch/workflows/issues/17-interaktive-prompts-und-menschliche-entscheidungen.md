@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 17: Interaktive Prompts und menschliche Entscheidungen
 
 **What to build:** Promptaufgaben verwenden die bestehende Session-Reservierung. Neue, vorherige, benannte und gewählte Sessions erlauben nie zwei Schreiber.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · ce21ee605, 9313dea57, 21e70737f · gebaut in Welle 6, Prüfung am Ende.
