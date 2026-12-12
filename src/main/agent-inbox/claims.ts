@@ -1,3 +1,4 @@
+import { sameBranch } from './inbox-root'
 import { priorDeliveries } from './delivery-journal'
 import { randomUUID } from 'node:crypto'
 import { withSummary, resumeProof } from './continuation'
@@ -71,9 +72,13 @@ async function recover(row: InboxClaimRow, root: InboxRoot, proof: Proof): Promi
 
 async function reconcile(claims: Claims, root: InboxRoot, proof: Proof, now: number) {
   for (const { row, checkout, holder } of claims.deliveries.values()) {
-    if (checkout !== root.checkout || !row.expiresAt || row.expiresAt > now) continue
+    if (!row.expiresAt || row.expiresAt > now) continue
     if (row.state !== 'claimed' && row.state !== 'running') continue
-    const next = await recover(row, root, proof)
+    const current = sameBranch(checkout, root.checkout)
+    const next =
+      current || row.state === 'claimed'
+        ? await recover(row, root, proof)
+        : { ...row, revision: row.revision + 1, state: 'uncertain' as const }
     const result = await claims.append(await withSummary(claims, root, proof, next), next.claimId ? holder : undefined)
     if ('reason' in result) return result
   }
@@ -148,7 +153,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
   function decide(context: AbsolutePath, command: JobCommand, live: Live, receipt?: JobDecision) {
     return run<InboxClaimRow>(context, async (root, claims) => {
       const event = claims.deliveries.get(command.deliveryId)
-      if (!event || event.checkout !== root.checkout) return { reason: 'missing' }
+      if (!event || !sameBranch(event.checkout, root.checkout)) return { reason: 'missing' }
       const row = event.row
       if (row.state === 'uncertain') return { reason: 'uncertain' }
       if (row.state === 'claimed' || row.state === 'running') return { reason: 'busy' }
@@ -188,7 +193,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
   function list(context: AbsolutePath, actor?: string) {
     return run<InboxClaimRow[]>(context, async (root, claims) => ({
       value: [...claims.deliveries.values()]
-        .filter((entry) => entry.checkout === root.checkout && (!actor || entry.row.recipient === actor))
+        .filter((entry) => sameBranch(entry.checkout, root.checkout) && (!actor || entry.row.recipient === actor))
         .map((entry) => entry.row)
     }))
   }
@@ -212,7 +217,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
   function command(context: AbsolutePath, request: Command, live: Live) {
     return run<InboxClaimRow>(context, async (root, claims) => {
       const entry = claims.deliveries.get(request.deliveryId)
-      if (!entry || entry.checkout !== root.checkout) return { reason: 'missing' }
+      if (!entry || !sameBranch(entry.checkout, root.checkout)) return { reason: 'missing' }
       const { row } = entry
       if (row.recipient !== request.actor || !(await live())) return unauthorized
       const holder = proof.hash(JSON.stringify([request.actor, request.holder ?? null]))
@@ -239,7 +244,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
       const binding = proof.hash(JSON.stringify([actor, holder]))
       return [...claims.deliveries.values()].some(
         (entry) =>
-          entry.checkout === root.checkout &&
+          sameBranch(entry.checkout, root.checkout) &&
           entry.holder === binding &&
           entry.row.claimId === claimId &&
           entry.row.messageId === messageId &&

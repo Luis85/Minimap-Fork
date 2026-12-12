@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { inboxHost, newInboxIdentity } from '@src/main/adapters/app-data/inbox-host'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
-import { createInboxCoordinator, createInboxThreadWriter } from '@src/main/agent-inbox'
+import { createInboxClaims, createInboxCoordinator, createInboxThreadWriter } from '@src/main/agent-inbox'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 
 describe('Ein Schreiber pro bestätigter Inbox', () => {
@@ -114,6 +114,59 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
     expect(await desktop.acknowledge(root, scan.value[0]!)).toEqual({ ok: true })
     expect(await send()).toEqual(post)
     expect(await desktop.scan(root)).toEqual({ value: [] })
+  }, 30000)
+
+  it('behält eine offene Zustellung nach einem Commit und gibt eine unbelegte Sperre auf einem anderen Branch frei', async () => {
+    const desktop = start(true)
+    const found = await desktop.resolve(root)
+    if ('reason' in found) throw new Error(found.reason)
+    const actor = 'agent:tester'
+    const post = await desktop.publish(
+      root,
+      {
+        actor: 'human:owner',
+        inboxId: found.value.id,
+        idempotencyKey: 'wechsel',
+        to: [actor],
+        kind: 'assignment',
+        title: 'Korrektur',
+        body: 'Bitte prüfen',
+        expectsResponse: true,
+        references: []
+      },
+      async () => true
+    )
+    if ('reason' in post) throw new Error(post.reason)
+    expect(await desktop.scan(root)).toMatchObject({ value: [{ id: post.messageId, origin: 'verified' }] })
+    let now = 1000
+    const claims = createInboxClaims(desktop, () => now)
+    const offered = await claims.offer(root, {
+      messageId: post.messageId,
+      threadId: post.threadId,
+      fingerprint: post.fingerprint,
+      recipient: actor
+    })
+    if ('reason' in offered) throw new Error(offered.reason)
+    head = 'b'.repeat(40)
+    expect(await desktop.scan(root)).toMatchObject({ value: [{ id: post.messageId, origin: 'verified' }] })
+    const reservation = {
+      actor,
+      deliveryId: offered.value.deliveryId,
+      via: 'automatic' as const,
+      leaseMs: 1000,
+      expectedRevision: 1,
+      idempotencyKey: 'reservieren'
+    }
+    expect(await claims.reserve(root, reservation, async () => true)).toMatchObject({ value: { state: 'claimed' } })
+    branch = 'andere'
+    await writeFile(join(common, 'HEAD'), 'ref: refs/heads/andere')
+    now += 2000
+    expect(await desktop.scan(root)).toEqual({ value: [] })
+    expect(await claims.list(root)).toEqual({ value: [] })
+    branch = 'main'
+    await writeFile(join(common, 'HEAD'), 'ref: refs/heads/main')
+    now = 1000
+    expect(await claims.list(root)).toMatchObject({ value: [{ state: 'queued', revision: 3 }] })
   }, 30000)
 
   it('teilt die Inbox zwischen Fenstern und prüft die Git-Gegenrichtung erneut', async () => {

@@ -1,3 +1,4 @@
+import { sameBranch } from './inbox-root'
 import * as v from 'valibot'
 import { randomUUID } from 'node:crypto'
 import { continuationSummary, jobDecision, jobState } from '../../shared/agent-inbox/jobs'
@@ -123,7 +124,7 @@ export function activeClaims(lines: readonly string[], root: InboxRoot, now: num
   if ('reason' in index) return index
   return {
     value: [...index.deliveries.values()].flatMap(({ checkout, row }) =>
-      checkout === root.checkout && row.expiresAt && row.expiresAt > now ? [row] : []
+      sameBranch(checkout, root.checkout) && row.expiresAt && row.expiresAt > now ? [row] : []
     )
   }
 }
@@ -133,7 +134,14 @@ export function readClaims(journal: InboxJournal, root: InboxRoot) {
   if ('reason' in index) return index
   const { deliveries, targets, receipts, remember } = index
   async function append(row: InboxClaimRow, holder?: string, operation?: ClaimOperation): Promise<ClaimResult> {
-    const event: Event = { version: 1, inboxId: root.id, checkout: root.checkout, row, holder, operation }
+    const event: Event = {
+      version: 1,
+      inboxId: root.id,
+      checkout: deliveries.get(row.deliveryId)?.checkout ?? root.checkout,
+      row,
+      holder,
+      operation
+    }
     if (!remember(event)) return damaged
     const saved = await journal.append(JSON.stringify(event))
     return 'reason' in saved ? saved : { value: row }
@@ -144,7 +152,7 @@ export function readClaims(journal: InboxJournal, root: InboxRoot) {
     const saved = deliveries.get(deliveryId)
     if (
       !saved ||
-      saved.checkout !== root.checkout ||
+      !sameBranch(saved.checkout, root.checkout) ||
       saved.row.threadId !== source.threadId ||
       saved.row.resumeOf !== resumeOf ||
       saved.row.fingerprint !== source.fingerprint

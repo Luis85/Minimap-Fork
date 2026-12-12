@@ -1,3 +1,4 @@
+import { sameBranch } from './inbox-root'
 import * as v from 'valibot'
 import { inboxIdSchema, messageSchema } from '../../shared/agent-inbox/model'
 import { parsedJson } from '../../shared/workflow/repo-config'
@@ -82,7 +83,7 @@ export function previousCheckpoint(
     const entry = parsed.output
     if (entry.version === 1) last = entry
     else {
-      if (!last || last.checkout !== entry.checkout) last = initialCheckpoint(entry)
+      if (!last || !sameBranch(last.checkout, entry.checkout)) last = initialCheckpoint(entry)
       if (entry.version === 3) (last.intents ??= []).push(entry.receipt)
       else {
         if (last.intents) last.intents = last.intents.filter((item) => key(item) !== key(entry.receipt))
@@ -119,7 +120,7 @@ export function reconcile(
   tracked: ReadonlySet<string>,
   old?: Checkpoint
 ): Checkpoint {
-  const prior = old?.checkout === root.checkout ? old : undefined
+  const prior = sameBranch(old?.checkout, root.checkout) ? old : undefined
   // Unbestätigte Veröffentlichungen bleiben bis zur Quittung außerhalb der
   // Dateierkennung. Ein verlorener Abgleich stellt keinen Auftrag wieder her.
   const intents = new Set(prior?.intents?.map((item) => item.id))
@@ -137,6 +138,7 @@ export function reconcile(
       if (!seen) known.set(row.id, row)
       if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked)) continue
       const status = classify(row, seen, receipt, waiting.get(row.id))
+      if (prior.checkout !== root.checkout && status !== 'verified') continue
       if (status) pending.push({ ...row, origin: status })
     }
   }

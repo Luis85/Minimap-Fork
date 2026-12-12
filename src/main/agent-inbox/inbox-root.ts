@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import { gitdirTarget, locateGit, repositoryRootOf } from '../../shared/git/git-location'
 import { parseWorktreeList } from '../../shared/git/worktree-output'
@@ -72,4 +73,18 @@ export async function resolveInboxRoot(parts: RootDependencies, path: AbsolutePa
   const checkout = located ? await gitCheckout(parts, root, context) : null
   if (checkout === undefined) return unavailable
   return { value: { id: bound.value, context, root, checkout } }
+}
+
+// Für laufende Schreibvorgänge prüfen wir weiterhin den vollständigen HEAD.
+// Eine Bindung im lokalen Journal übersteht nur Commits auf demselben Branch.
+const gitIdentity = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.strictTuple([v.pipe(v.string(), v.nonEmpty()), v.pipe(v.string(), v.regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/))])
+)
+export function sameBranch(before: string | null | undefined, after: string | null | undefined) {
+  if (before === after) return before !== undefined
+  const old = v.safeParse(gitIdentity, before)
+  const current = v.safeParse(gitIdentity, after)
+  return old.success && current.success && old.output[0] === current.output[0]
 }
