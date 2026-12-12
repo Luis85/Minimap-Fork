@@ -118,7 +118,7 @@ defineExpose({ focusList })
     </div>
     <div ref="list" class="scroller" @keydown="onKeydown">
       <p v-if="!rows.length && !unset.length" class="empty">{{ t.studio.empty }}</p>
-      <ul v-if="rows.length" class="items" :aria-label="t.studio.heading">
+      <ul v-if="rows.length" class="side-items" :aria-label="t.studio.heading">
         <StudioPrototypeRow
           v-for="row in rows"
           :key="row.id"
@@ -129,8 +129,8 @@ defineExpose({ focusList })
         />
       </ul>
       <template v-if="unset.length">
-        <h3 id="studio-unset" class="section">{{ t.studio.unset(unset.length) }}</h3>
-        <ul class="items" aria-labelledby="studio-unset">
+        <h3 id="studio-unset" class="side-section">{{ t.studio.unset(unset.length) }}</h3>
+        <ul class="side-items" aria-labelledby="studio-unset">
           <li
             v-for="clickdummy in unset"
             :key="clickdummy.path"
@@ -146,8 +146,8 @@ defineExpose({ focusList })
         </ul>
       </template>
       <template v-if="problems.length">
-        <h3 id="studio-problems" class="section">{{ t.studio.problems(problems.length) }}</h3>
-        <ul class="items" aria-labelledby="studio-problems">
+        <h3 id="studio-problems" class="side-section">{{ t.studio.problems(problems.length) }}</h3>
+        <ul class="side-items" aria-labelledby="studio-problems">
           <li v-for="problem in problems" :key="problem.file" class="problem">
             <span class="path" :title="problem.file">{{ problem.file }}</span>
             <span class="reason">{{ t.studio.problem[problem.reason] }}</span>
@@ -202,23 +202,6 @@ defineExpose({ focusList })
   padding: 24px;
   color: var(--muted);
   text-align: center;
-}
-
-.items {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-  margin: 0;
-  padding: 0 8px 12px;
-  list-style: none;
-}
-
-.section {
-  margin: 12px 0 4px;
-  padding: 0 20px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 600;
 }
 
 .unset,

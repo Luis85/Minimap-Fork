@@ -87,7 +87,7 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
   it('neueste zuerst, zusammengeführte unter „Zusammengeführt (n)“', async () => {
     const { wrapper } = await list()
     expect(names(wrapper)).toEqual(['board-12', 'alt', 'fertig'])
-    expect(wrapper.get('.section').text()).toBe('Zusammengeführt (1)')
+    expect(wrapper.get('.side-section').text()).toBe('Zusammengeführt (1)')
   })
 
   it('filtert nach Pfad und Branch, auch bei zusammengeführten Worktrees', async () => {
@@ -96,11 +96,11 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
     await search.setValue('  REPO.WORKTREES/BOARD-12  ')
     expect(names(wrapper)).toEqual(['board-12'])
     expect(wrapper.get('.caption').text()).toBe('1 Worktree')
-    expect(wrapper.find('.section').exists()).toBe(false)
+    expect(wrapper.find('.side-section').exists()).toBe(false)
 
     await search.setValue('stable')
     expect(names(wrapper)).toEqual(['fertig'])
-    expect(wrapper.get('.section').text()).toBe('Zusammengeführt (1)')
+    expect(wrapper.get('.side-section').text()).toBe('Zusammengeführt (1)')
 
     await search.setValue('unbekannt')
     expect(wrapper.get('[role="status"]').text()).toBe('Kein Worktree passt zu „unbekannt“.')

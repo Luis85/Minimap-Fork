@@ -248,8 +248,8 @@ defineExpose({ focusList })
         />
         <WorktreeListEmpty :state="emptyState" :query="query.trim()" @clear="clearSearch" />
         <template v-for="group in groups" :key="group.id">
-          <h3 v-if="group.heading" :id="group.id" class="section">{{ group.heading }}</h3>
-          <ul class="items" v-bind="group.aria">
+          <h3 v-if="group.heading" :id="group.id" class="side-section">{{ group.heading }}</h3>
+          <ul class="side-items" v-bind="group.aria">
             <WorktreeItem
               v-for="worktree in group.worktrees"
               :key="worktree.path"
@@ -305,22 +305,5 @@ defineExpose({ focusList })
   flex: 1;
   min-height: 0;
   overflow: auto;
-}
-
-.items {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-  margin: 0;
-  padding: 0 8px 12px;
-  list-style: none;
-}
-
-.section {
-  margin: 12px 0 4px;
-  padding: 0 20px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 600;
 }
 </style>
