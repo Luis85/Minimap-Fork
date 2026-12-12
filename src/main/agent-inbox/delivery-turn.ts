@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import type { InboxDispatch } from './dispatch'
 import { turnEventSchema, type TurnDecision, type TurnEvent, type TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
@@ -99,6 +100,7 @@ export type InboxAnswer = {
 }
 
 export interface DeliveryRuntime {
+  dispatch?: InboxDispatch
   provider: Pick<AgentProvider, 'turns' | 'authStatus'>
   writeAnswer?(
     root: AbsolutePath,
@@ -284,7 +286,7 @@ function answerAllowed(
     const recipient = profileOf(target.slice('agent:'.length))
     if (
       !recipient ||
-      recipient.activation === 'disabled' ||
+      (recipient.activation === 'disabled' && recipient.provider !== 'mailbox') ||
       target !== 'agent:' + recipient.id ||
       recipient.id === profile.id
     )
@@ -316,4 +318,30 @@ export function turnTemplate(
 
 export async function readProviderStatus(provider: DeliveryRuntime['provider']) {
   return provider.turns ? provider.authStatus().catch(() => 'unknown' as const) : 'unavailable'
+}
+
+/** V2 veröffentlicht den Abschluss mit dem reservierten Anspruch. Ein fehlender
+ * Beleg nach möglicher Wirkung lässt keine automatische Wiederholung zu. */
+export async function completeTurn(
+  runtime: DeliveryRuntime,
+  journal: DeliveryJournal,
+  row: DeliveryRecord,
+  turn: ActiveTurn,
+  now: () => number,
+  details: Omit<FinishedTurn, 'row' | 'stop'>
+) {
+  const stop = () => turnStop(turn, now())
+  const saved = await reserveApproval(journal, runtime.uuid, row, details.outcome, stop())
+  if (!saved) return
+  const managed = row.managed ? runtime.dispatch?.outcome(details.root, saved) : undefined
+  const final = await finalizeTurn(managed ? { ...runtime, writeAnswer: managed.writeAnswer } : runtime, {
+    ...details,
+    row: saved,
+    stop,
+    live: () => !stop() && details.live()
+  })
+  if (!managed) return { row: saved, ...final }
+  const receipt = await managed.confirm(final.status)
+  if (!receipt) return { row: saved, status: 'uncertain', reason: final.reason ?? 'interrupted' } as const
+  return { row: { ...saved, responseId: receipt.resultId ?? saved.responseId }, ...final }
 }

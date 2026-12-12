@@ -316,3 +316,5 @@ export { createInboxCoordinator, type InboxCoordinator } from './coordinator'
 
 export { createInboxClaims, type InboxClaims } from './claims'
 export type { InboxClaimRow } from './claim-ledger'
+
+export { createInboxDispatch, type InboxDispatch } from './dispatch'

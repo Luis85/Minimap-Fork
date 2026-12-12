@@ -27,6 +27,15 @@ const recordSchema = v.object({
   round: v.boolean(),
   approved: v.boolean(),
   firstStartedAt: v.optional(clock),
+  managed: v.optional(
+    v.object({
+      inboxId: inboxIdSchema,
+      revision: clock,
+      profileHash: v.string(),
+      origin: v.picklist(['verified', 'approval']),
+      deadline: v.optional(clock)
+    })
+  ),
   runId: v.optional(inboxIdSchema)
 })
 
@@ -196,13 +205,26 @@ export async function loadDeliveryJournal(
 }
 export function deliveryView(row: DeliveryRecord, text?: string): Delivery {
   const { id, threadId, messageId, recipient, status, reason, attempt, updatedAt, sessionId } = row
-  return { id, threadId, messageId, recipient, status, reason, attempt, updatedAt, sessionId, text }
+  return {
+    id,
+    threadId,
+    messageId,
+    recipient,
+    status,
+    reason,
+    attempt,
+    updatedAt,
+    sessionId,
+    text,
+    ...(row.managed ? { coordinated: true } : {})
+  }
 }
 
 export function previousSession(row: DeliveryRecord, deliveries: Iterable<DeliveryRecord>): SessionId | undefined {
   let latest: DeliveryRecord | undefined
   for (const entry of deliveries) {
     if (
+      Boolean(entry.managed) !== Boolean(row.managed) ||
       entry.threadId !== row.threadId ||
       entry.recipient !== row.recipient ||
       entry.checkout !== row.checkout ||

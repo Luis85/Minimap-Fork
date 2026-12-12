@@ -1,0 +1,139 @@
+import type { InboxSnapshot, AgentProfile } from '../../shared/agent-inbox/model'
+import type { InboxAccessSnapshot } from '../../shared/agent-inbox/access'
+import type { Delivery } from '../../shared/agent-inbox/delivery'
+import type { InboxClaimRow } from './claim-ledger'
+import type { DeliveryRecord } from './delivery-journal'
+import type { PendingPublication } from './checkpoint'
+import type { InboxScan } from './scan'
+
+type Thread = InboxScan['threads'][number]
+type Source = Thread['messages'][number]
+export type DispatchSource = {
+  publication: PendingPublication
+  message: Source
+  profile: AgentProfile
+  thread: Thread
+  manual: boolean
+}
+export type Candidate = DispatchSource & { claim: InboxClaimRow }
+type State = Pick<Delivery, 'status' | 'reason'>
+
+function senderPolicy(input: InboxAccessSnapshot, profiles: AgentProfile[], message: Source, target: string) {
+  if (message.from === 'human:owner') return 'allowed'
+  const sender = profiles.find((profile) => 'agent:' + profile.id === message.from)
+  if (sender && !sender.allowedTargets.includes(target)) return 'denied'
+  const grants = input.grants.filter((grant) => grant.requested.actor === message.from)
+  const granted = grants.some(
+    ({ state, requested }) =>
+      state === 'approved' && requested.rights.includes('activate') && requested.targets.includes(target)
+  )
+  if (granted) return 'allowed'
+  return grants.length || !sender ? 'denied' : 'manual'
+}
+
+/** Ein Dateiname oder die Angabe human:owner im Markdown ersetzt keine lokale Freigabe. */
+export function candidates(snapshot: InboxScan, publications: PendingPublication[], access: InboxAccessSnapshot) {
+  const found: DispatchSource[] = []
+  const pending = new Map(publications.map((p) => [p.id, p]))
+  for (const thread of snapshot.threads) {
+    if (thread.lifecycle !== 'open') continue
+    for (const message of thread.messages) {
+      const publication = pending.get(message.id)
+      if (!publication || publication.fingerprint !== message.fingerprint || publication.origin === 'conflict') continue
+      if (publication.origin === 'approval' && access.trust === 'verified') continue
+      if (!message.expectsResponse || !thread.participants.includes(message.from)) continue
+      for (const target of message.to) {
+        const choice = recipient(snapshot.profiles, message, target, access)
+        if (choice && thread.participants.includes(target)) found.push({ ...choice, thread, message, publication })
+      }
+    }
+  }
+  return found
+}
+
+function recipient(profiles: AgentProfile[], message: Source, target: string, access: InboxAccessSnapshot) {
+  if (message.from === target || !target.startsWith('agent:')) return
+  const profile = profiles.find((p) => 'agent:' + p.id === target)
+  if (!profile || (profile.activation === 'disabled' && profile.provider !== 'mailbox')) return
+  const permission = senderPolicy(access, profiles, message, target)
+  if (permission === 'denied') return
+  // Bei einer neuen externen Kette ist die erste Aktivierung eine Entscheidung.
+  const externalRoot = message.from !== 'human:owner' && !message.replyTo
+  return {
+    profile,
+    manual:
+      permission === 'manual' ||
+      externalRoot ||
+      profile.activation === 'manual' ||
+      profile.capabilityProfile !== 'read-only'
+  }
+}
+
+function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
+  const { claim, publication, profile, manual } = candidate
+  if (claim.state === 'completed' || claim.state === 'failed' || claim.state === 'uncertain')
+    return { status: claim.state }
+  if (claim.via === 'mailbox') {
+    return {
+      status: claim.state === 'running' ? 'running' : 'blocked',
+      reason: claim.receivedAt === undefined ? 'claimed' : 'received'
+    }
+  }
+  if (claim.state === 'running')
+    return old?.status === 'running' ? { status: 'running' } : { status: 'uncertain', reason: 'interrupted' }
+  if (claim.state === 'claimed') return { status: 'blocked', reason: 'claimed' }
+  if (profile.provider === 'mailbox') return { status: 'blocked', reason: 'mailbox' }
+  if (!old?.approved) {
+    if (publication.origin === 'approval' && trust !== 'trusted')
+      return { status: 'awaiting_approval', reason: 'file-approval' }
+    if (manual) return { status: 'awaiting_approval', reason: 'manual' }
+  }
+  if (old?.status === 'blocked' && old.reason === 'provider-unavailable')
+    return { status: 'blocked', reason: 'provider-unavailable' }
+  return { status: 'queued' }
+}
+
+type Projection = {
+  inboxId: string
+  checkout: InboxSnapshot['checkout']
+  profileHash: string
+  now: number
+  uuid: () => string
+  trust: InboxAccessSnapshot['trust']
+}
+
+export function project(candidate: Candidate, context: Projection, old?: DeliveryRecord): DeliveryRecord | undefined {
+  const { message, profile, claim, publication, thread } = candidate
+  const { checkout, inboxId, profileHash, now, uuid, trust } = context
+  if (checkout === undefined || publication.origin === 'conflict') return
+  const current = old?.managed?.profileHash === profileHash ? old : undefined
+  const state = projectState(candidate, trust, current)
+  if (
+    current?.managed?.revision === claim.revision &&
+    current.status === state.status &&
+    current.reason === state.reason
+  )
+    return
+  const before = thread.messages.slice(0, thread.messages.indexOf(message)).slice(-49)
+  return {
+    id: claim.deliveryId,
+    threadId: thread.id,
+    messageId: message.id,
+    recipient: profile.id,
+    managed: { inboxId, revision: claim.revision, origin: publication.origin, profileHash },
+    fingerprint: message.fingerprint,
+    correlationId: message.correlationId,
+    responseId: claim.resultId ?? old?.responseId ?? uuid(),
+    approved: current?.approved ?? false,
+    checkout,
+    delegated: message.from.startsWith('agent:'),
+    round: message.round === true || thread.mode === 'round',
+    history: before.map(({ id, fingerprint }) => ({ id, fingerprint })),
+    sessionId: current?.sessionId,
+    runId: claim.claimId,
+    attempt: old?.attempt ?? 0,
+    firstStartedAt: old?.firstStartedAt,
+    updatedAt: now,
+    ...state
+  }
+}

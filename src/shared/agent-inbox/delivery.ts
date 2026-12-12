@@ -22,6 +22,10 @@ const deliveryReasonSchema = v.union([
   turnFailureReasonSchema,
   v.picklist([
     'manual',
+    'file-approval',
+    'claimed',
+    'received',
+    'mailbox',
     'activation-limit',
     'delegation-limit',
     'chain-timeout',
@@ -59,6 +63,7 @@ export const deliverySchema = v.object({
   messageId: inboxIdSchema,
   recipient: profileIdSchema,
   status: deliveryStatusSchema,
+  coordinated: v.optional(v.boolean()),
   reason: v.optional(deliveryReasonSchema),
   attempt: timestamp,
   updatedAt: instant,

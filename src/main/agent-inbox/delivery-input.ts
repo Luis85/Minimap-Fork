@@ -55,13 +55,24 @@ export class DeliveryInput {
   readonly profiles: InboxSnapshot['profiles']
   readonly checkout: InboxSnapshot['checkout']
 
+  readonly snapshot: InboxSnapshot
+  private readonly coordinated = new Map<string, DeliverySource>()
+
   constructor(snapshot: InboxSnapshot) {
+    this.snapshot = snapshot
     this.checkout = snapshot.checkout
     this.profiles = snapshot.profiles
     for (const candidate of snapshot.threads) {
       // Der alte Zusteller kennt keine V2-Berechtigungsbelege. Auch der Verlauf
       // eines laufenden V1-Auftrags darf keine ungeprüften V2-Daten übernehmen.
-      if (candidate.schemaVersion === 2) continue
+      for (const message of candidate.messages) {
+        if (message.schemaVersion === 2) this.coordinated.set(message.id, { thread: candidate, message })
+      }
+      if (candidate.schemaVersion === 2) {
+        this.threads.add(candidate.id)
+        if (candidate.lifecycle === 'archived') this.archivedThreads.add(candidate.id)
+        continue
+      }
       const thread = { ...candidate, messages: candidate.messages.filter((message) => message.schemaVersion !== 2) }
       this.threads.add(thread.id)
       if (thread.lifecycle === 'archived') this.archivedThreads.add(thread.id)
@@ -69,8 +80,12 @@ export class DeliveryInput {
     }
   }
 
+  get hasCoordinated() {
+    return this.coordinated.size > 0
+  }
+
   source(row: DeliveryRecord): DeliverySource | undefined {
-    const source = this.messages.get(row.messageId)
+    const source = (row.managed ? this.coordinated : this.messages).get(row.messageId)
     return this.checkout !== undefined &&
       this.checkout === row.checkout &&
       source?.message.fingerprint === row.fingerprint &&
@@ -102,6 +117,16 @@ export class DeliveryInput {
 
   canDeliver(row: DeliveryRecord, journal: JournalRows): boolean {
     const source = this.source(row)
+    if (row.managed) {
+      const current = this.profile(row.recipient)
+      return (
+        !!source &&
+        !source.message.archivedHistory &&
+        !!current &&
+        current.provider !== 'mailbox' &&
+        current.activation !== 'disabled'
+      )
+    }
     const seed = journal.seeds.get(row.correlationId)
     return (
       source !== undefined &&
@@ -239,6 +264,7 @@ export class DeliveryInput {
   }
 
   private recoverRow(row: DeliveryRecord, resetThreads: ReadonlySet<string>, now: number) {
+    if (row.managed) return
     if (row.status === 'uncertain' && this.publishedResponse(row)) return transition(row, 'completed', now)
     if (pending.includes(row.status) && (row.checkout !== this.checkout || this.archived(row.threadId, row.messageId)))
       return transition(row, 'canceled', now, 'source-changed')

@@ -12,6 +12,11 @@ export const delivery: typeof German = {
     canceled: 'canceled'
   },
   reasons: {
+    'file-approval': 'Local file · Approval required',
+    claimed: 'Claimed',
+    received: 'Receipt acknowledged',
+    mailbox: 'Mailbox only',
+
     'not-installed': 'Claude Code missing',
     'signed-out': 'Signed out',
     offline: 'Offline',

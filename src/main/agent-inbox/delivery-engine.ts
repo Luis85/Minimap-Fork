@@ -24,13 +24,11 @@ import {
 } from './delivery-policy'
 import {
   collectWithRebuild,
-  finalizeTurn,
+  completeTurn,
   prepareTurnInput,
   readProviderStatus,
-  reserveApproval,
   sourceIsCurrent,
   sameTurnProfile,
-  turnStop,
   turnTemplate,
   withinTurnDeadline,
   type ActiveTurn,
@@ -113,6 +111,9 @@ export class DeliveryEngine {
     await this.serial(async () => {
       if (!this.enabled || input !== this.input) return
       await input.reconcile(this.journal, this.runtime.uuid, this.now())
+      if (snapshot.checkout !== undefined && input.hasCoordinated) {
+        await this.runtime.dispatch?.reconcile(this.root, snapshot, this.journal, this.now(), this.runtime.uuid)
+      }
       for (const turn of this.active.values()) {
         if (input.checkout === undefined) continue
         const current = input.profile(turn.row.recipient)
@@ -129,6 +130,7 @@ export class DeliveryEngine {
   }
 
   refresh(): Promise<void> {
+    if (this.runtime.dispatch && this.input.hasCoordinated) return this.observe(this.input.snapshot)
     return this.serial(() => this.pump())
   }
 
@@ -309,7 +311,16 @@ export class DeliveryEngine {
       await this.set(row, 'blocked', 'chain-timeout')
       return undefined
     }
-    const run = { sessionId, runId: this.runtime.uuid() }
+    const runId = row.managed
+      ? await this.runtime.dispatch?.begin(
+          this.root,
+          row,
+          turnDeadline(row, this.journal, now).at,
+          () => this.enabled && this.input.canDeliver(row, this.journal)
+        )
+      : this.runtime.uuid()
+    if (!runId) return
+    const run = { sessionId, runId }
     const saved = await this.set(
       { ...row, ...run, attempt: row.attempt + 1, firstStartedAt: row.firstStartedAt ?? now },
       'running'
@@ -393,6 +404,7 @@ export class DeliveryEngine {
 
   private canRebuild(row: DeliveryRecord, turn: ActiveTurn, input: TurnInput): boolean {
     return (
+      !row.managed &&
       row.status === 'running' &&
       row.runId === input.runId &&
       !turn.controller.signal.aborted &&
@@ -409,20 +421,15 @@ export class DeliveryEngine {
   ): Promise<void> {
     const row = this.journal.deliveries.get(turn.row.id)
     if (row?.status !== 'running' || row.runId !== turn.row.runId) return
-    const stop = () => turnStop(turn, this.now())
-    const saved = await reserveApproval(this.journal, this.runtime.uuid, row, outcome, stop())
-    if (!saved) return
-    const { status, reason } = await finalizeTurn(this.runtime, {
+    const result = await completeTurn(this.runtime, this.journal, row, turn, () => this.now(), {
       root: this.root,
-      row: saved,
       outcome,
       profile,
-      profileOf: (id) => this.input.profile(id),
       message,
-      stop,
-      live: () => !stop() && this.isCurrent(saved, profile)
+      profileOf: (id) => this.input.profile(id),
+      live: () => this.isCurrent(row, profile)
     })
-    await this.set(saved, status, reason)
+    if (result) await this.set(result.row, result.status, result.reason)
   }
 
   private async set(row: DeliveryRecord, status: DeliveryRecord['status'], reason?: DeliveryReason) {

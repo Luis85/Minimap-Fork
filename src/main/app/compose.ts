@@ -12,7 +12,6 @@
  * Alles steht in einer Liste (`lifecycle.ts`, technik/163); das Beenden der App
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
-import { createInboxAccess } from '../agent-inbox'
 import { createAppFiles, type AppFiles, type SystemHost } from '../host'
 import {
   createCanvasWatch,
@@ -206,25 +205,26 @@ function build(
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
-  const { inbox, inboxDelivery, inboxWriter, autopilotInbox, watchInbox, inboxCoordinator } = createAppInbox(
-    {
-      files,
-      watcher,
-      log,
-      gitFiles,
-      appFiles,
-      agentProvider,
-      terminals,
-      platform: platform.id,
-      gitCli,
-      host: parts.inboxHost?.(appFiles.file)
-    },
-    parts.inboxJournal(appFiles.file),
-    () => sessions,
-    parts.autopilotQuestions
-  )
+  const { inbox, inboxDelivery, inboxWriter, autopilotInbox, watchInbox, inboxCoordinator, inboxAccess } =
+    createAppInbox(
+      {
+        files,
+        watcher,
+        log,
+        gitFiles,
+        appFiles,
+        agentProvider,
+        terminals,
+        platform: platform.id,
+        gitCli,
+        host: parts.inboxHost?.(appFiles.file),
+        appData
+      },
+      parts.inboxJournal(appFiles.file),
+      () => sessions,
+      parts.autopilotQuestions
+    )
   if (inboxCoordinator) own(inboxCoordinator)
-  const inboxAccess = inboxCoordinator && createInboxAccess(appData, inboxCoordinator)
   own(inbox)
   own(inboxDelivery)
   const startReport = createStartReport(log, startClock)

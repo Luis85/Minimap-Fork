@@ -7,7 +7,12 @@ export function chatDeliveryStatus(deliveries: readonly Delivery[]): DeliverySta
   return priority.find((status) => deliveries.some((delivery) => delivery.status === status))
 }
 
-export function deliveryActions({ status, reason }: Delivery): readonly DeliveryControl['action'][] {
+export function deliveryActions({ status, reason, coordinated }: Delivery): readonly DeliveryControl['action'][] {
+  if (coordinated) {
+    if (status === 'awaiting_approval') return ['run']
+    if (status === 'running' && !reason) return ['stop']
+    return []
+  }
   switch (status) {
     case 'running':
       return ['stop']
