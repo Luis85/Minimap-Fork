@@ -242,7 +242,7 @@ export function parts(id: PlatformId = 'linux') {
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
     appData: createAppData,
-    nativeProvider: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }),
+    native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
     menus: fakeMenus(),
     menu: fakeMenu,

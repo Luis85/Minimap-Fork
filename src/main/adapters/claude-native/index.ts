@@ -64,7 +64,7 @@ async function run(print: Print, session: Session, input: NativeStart, stdin: st
   return output.end(result)
 }
 
-export function claudeProvider(
+export function nativeClaudeProvider(
   platform: Place,
   policy = claudeTurnSettings(platform)
 ): NativeAgentProvider & Disposable {

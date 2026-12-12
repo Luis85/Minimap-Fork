@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
-import { claudeProvider } from '@src/main/adapters/claude-native'
+import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import { readOutput } from '@src/main/adapters/claude-native/output'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import { nativeOpen, nativeResume, nativeStart } from '@src/shared/sessions/native-provider'
@@ -44,7 +44,7 @@ function setup(
     return exit
   })
   const policy = { available: vi.fn(async () => true), permissions: async () => ({}) }
-  const provider = claudeProvider(
+  const provider = nativeClaudeProvider(
     { printClaude: print, claudeDir: () => '', managedSettingsDir: () => '', shellVariables: async () => ({}) },
     policy
   )

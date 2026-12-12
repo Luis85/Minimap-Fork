@@ -4,6 +4,8 @@ Entwurf für die Meilensteine 6 und 7. Abgleich vom 12. Dezember 2026 mit [PR 36
 
 ## Zuständigkeiten
 
+Nachtrag zum [Studio-Stand cc91f8b](https://github.com/MichaelKayos/Minimap/commit/cc91f8b92bd8d6b9f7e91802229018e78f9e0b6e). Nach Übernahme der neuen Feldanordnung aus PR 37 und Gruppierung der Anbieter in `AppParts.native` ist der lokale Git-Zusammenführungstest konfliktfrei. Die Tests für 380 px prüfen das Chatfeld mit Testdaten. Die vollständige Zustellung aus dem Studio bleibt Aufgabe von Ticket 23.
+
 - Das Studio besitzt Browser, Viewports, Aufnahmen, Anker, Rückmeldungen, Prüftab und Freigabe. Die WebContentsView aus ADR 0020 bleibt die einzige Live-Vorschau. Der Chat lädt weder Projekt-HTML noch Entwicklungsadressen aus einer Antwort.
 - Die native Session besitzt den Anbieter-Thread, den geöffneten Arbeitsordner, Entwurf, Auftrag, Freigaben, Unterbrechung und Verlauf. Minimap startet für eine Zustellung keinen zweiten Prozess für dieselbe Session.
 - Die Dateivorschau öffnet belegte Ergebnisse im Projekt. Ein anklickbarer Verweis braucht einen geprüften relativen Pfad und die Zuordnung zum richtigen Arbeitsordner. Vom Modell genannte Dateinamen allein reichen nicht. Externe Anhänge bleiben im Verlauf als Namen sichtbar.

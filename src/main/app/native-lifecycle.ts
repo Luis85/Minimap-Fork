@@ -14,8 +14,8 @@ import type { createTerminals } from '../terminal'
 import type { AppParts } from './compose'
 
 export interface NativeParts {
-  nativeProvider(appFiles: AppFiles): NativeAgentProvider & Disposable
-  nativeClaude?(): NativeAgentProvider & Disposable
+  codex(appFiles: AppFiles): NativeAgentProvider & Disposable
+  claude?(): NativeAgentProvider & Disposable
 }
 
 export function nativeRegistry(
@@ -26,8 +26,8 @@ export function nativeRegistry(
   folders: NativeFolders,
   files: AppParts['files']
 ) {
-  const others = parts.nativeClaude ? [own(parts.nativeClaude())] : []
-  return own(createNativeSessions(appData, own(parts.nativeProvider(appFiles)), folders, files, others))
+  const others = parts.claude ? [own(parts.claude())] : []
+  return own(createNativeSessions(appData, own(parts.codex(appFiles)), folders, files, others))
 }
 
 interface ActiveRuns {
