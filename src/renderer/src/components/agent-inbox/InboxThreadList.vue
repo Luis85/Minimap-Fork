@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageFilter } from '../../composables/use-page-filter'
 import { computed, useTemplateRef } from 'vue'
 import { commandKeys } from '../../../../shared/commands'
 import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
@@ -81,6 +82,9 @@ const items = computed(() =>
 )
 const empty = computed(() => !props.rows.length && !props.diagnostics.length)
 const emptyLabel = computed(() => (search.value ? t.value.inbox.noMatches : t.value.inbox.noChats))
+
+// Solange das Feld zu sehen ist, nimmt es Strg+F (suche/07, Q13).
+usePageFilter('inbox')
 </script>
 
 <template>

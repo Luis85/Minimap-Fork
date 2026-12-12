@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { usePageFiltersStore } from '@src/renderer/src/stores/page-filters'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
@@ -241,19 +242,44 @@ describe('EnvironmentView: Strg+F öffnet die Suche mit „Sessions“, „Alle 
     expect(api.settings.set).not.toHaveBeenCalledWith({ key: 'sidebarCollapsed', value: false })
   })
 
-  it('lässt Strg+F auf Feature Backlog und Inbox dem Filter der Seite, auch mit dem Fokus in der Seitenleiste', async () => {
-    const { wrapper } = await view()
+  it('lässt Strg+F auf Feature Backlog und Inbox dem Filter der Seite, solange er zu sehen ist', async () => {
+    await view()
     const actions = useSidebarActions()
     actions.features()
     await flushPromises()
+    const hide = usePageFiltersStore().show('features')
     ctrlF()
-    ctrlF(wrapper.get('#environment-explorer').element)
     await actions.inbox()
+    await flushPromises()
+    expect(useViewStore().page).toBe('inbox')
+    const hideInbox = usePageFiltersStore().show('inbox')
+    ctrlF()
+    await flushPromises()
+    expect(useDialogsStore().open).toBeUndefined()
+    hide()
+    hideInbox()
+  })
+
+  it('mit dem Fokus in der Seitenleiste öffnet Strg+F die Suche mit „Sessions“, auch über einem Filter (Klickdummy)', async () => {
+    const { wrapper } = await view()
+    useSidebarActions().features()
+    await flushPromises()
+    const hide = usePageFiltersStore().show('features')
+    const event = ctrlF(wrapper.get('#environment-explorer').element)
+    await flushPromises()
+    expect(event.defaultPrevented).toBe(true)
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'sessions' })
+    hide()
+  })
+
+  it('ohne Filter auf der Seite (Inbox nicht geladen) öffnet Strg+F die Suche mit „Sessions“', async () => {
+    await view()
+    await useSidebarActions().inbox()
     await flushPromises()
     expect(useViewStore().page).toBe('inbox')
     ctrlF()
     await flushPromises()
-    expect(useDialogsStore().open).toBeUndefined()
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'sessions' })
   })
 
   it('„Alle Sessions“ führt aus den Features ins Raster, „Features“ in die Übersicht', async () => {

@@ -59,3 +59,20 @@ export function pageResolves(view: PageView, facts: PageFacts): boolean {
  */
 export const hasPageFilter = (kind: PageKind | undefined): boolean =>
   kind === 'board' || kind === 'features' || kind === 'inbox'
+
+/**
+ * Nimmt der Filter der Seite Strg+F (suche/07, Q13)? Nur, wenn die Seite ihr Feld
+ * gerade zeigt und der Fokus nicht in der Seitenleiste liegt; sonst öffnet die
+ * Taste die Suche mit „Sessions“ (Klickdummy).
+ */
+export function pageFilterTakesKey({
+  page,
+  filterShown,
+  inSidebar
+}: {
+  page: PageKind | undefined
+  filterShown: boolean
+  inSidebar: boolean
+}): boolean {
+  return !inSidebar && filterShown && hasPageFilter(page)
+}

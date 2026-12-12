@@ -144,12 +144,19 @@ watch(
   { immediate: true }
 )
 
-/** Ein Chat von außerhalb, etwa aus der Suche (suche/03): Filter und Suche weichen nur, wenn sie ihn verbergen. */
+/**
+ * Ein Chat von außerhalb, etwa aus der Suche (suche/03): Filter und Suche weichen nur, wenn sie ihn verbergen.
+ * Fehlt der Chat in der geladenen Inbox (inzwischen gelöscht), verfällt die Bitte; sonst griffe sie später.
+ */
 watch(
-  () => [chatOpen.request, store.rows] as const,
-  async ([request, rows]) => {
-    const row = request && rows.find(({ thread }) => thread.id === request.threadId)
-    if (!request || !row) return
+  () => [chatOpen.request, store.rows, store.loaded] as const,
+  async ([request, rows, loaded]) => {
+    if (!request) return
+    const row = rows.find(({ thread }) => thread.id === request.threadId)
+    if (!row) {
+      if (loaded) chatOpen.settle(request)
+      return
+    }
     chatOpen.settle(request)
     const archived = row.thread.lifecycle === 'archived'
     if (archived !== (filter.value === 'archive')) filter.value = archived ? 'archive' : 'all'

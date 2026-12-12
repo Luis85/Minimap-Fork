@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { hasPageFilter, isSimplePage, pageOf, pageResolves, type PageFacts } from '@src/renderer/src/frame/pages'
+import {
+  hasPageFilter,
+  pageFilterTakesKey,
+  isSimplePage,
+  pageOf,
+  pageResolves,
+  type PageFacts
+} from '@src/renderer/src/frame/pages'
 
 /** Das Register der Seiten (technik/178). */
 
@@ -33,5 +40,13 @@ describe('Seiten mit eigenem Filter (suche/07, Q13)', () => {
     expect(hasPageFilter('archive')).toBe(false)
     expect(hasPageFilter('ended')).toBe(false)
     expect(hasPageFilter(undefined)).toBe(false)
+  })
+
+  it('der Filter nimmt Strg+F nur, wenn er zu sehen ist und der Fokus nicht in der Seitenleiste liegt', () => {
+    expect(pageFilterTakesKey({ page: 'board', filterShown: true, inSidebar: false })).toBe(true)
+    expect(pageFilterTakesKey({ page: 'board', filterShown: false, inSidebar: false })).toBe(false)
+    expect(pageFilterTakesKey({ page: 'inbox', filterShown: true, inSidebar: true })).toBe(false)
+    expect(pageFilterTakesKey({ page: 'archive', filterShown: true, inSidebar: false })).toBe(false)
+    expect(pageFilterTakesKey({ page: undefined, filterShown: true, inSidebar: false })).toBe(false)
   })
 })

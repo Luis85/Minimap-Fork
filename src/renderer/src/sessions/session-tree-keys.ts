@@ -84,6 +84,18 @@ function table<R extends KeyRow>(): ReadonlyMap<string, Handler<R>> {
 }
 
 /**
+ * `/` irgendwo im Reiter „Work“ öffnet die Suche mit „Sessions“ (suche/07, Q27),
+ * auch auf „Neue Session“ eines leeren Baums; nicht beim Tippen in einem Feld.
+ * Umschalt zählt nicht mit: Auf deutscher Tastatur ist `/` Umschalt+7.
+ */
+export function slashOpensSearch(
+  press: Pick<TreePress, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'isComposing'>,
+  typing: boolean
+): boolean {
+  return press.key === '/' && !press.altKey && !press.ctrlKey && !press.metaKey && !press.isComposing && !typing
+}
+
+/**
  * Die Tastatur des Baums an der Zeile mit dem Schlüssel `activeKey`. `typing`: Der Mensch tippt gerade
  * ein Wort; dann gehört auch ein Leerzeichen zum Titel, sonst rollt es nicht die Leiste.
  */

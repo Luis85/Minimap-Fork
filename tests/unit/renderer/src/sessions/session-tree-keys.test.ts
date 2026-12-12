@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { treeKey, type KeyRow, type TreePress } from '@src/renderer/src/sessions/session-tree-keys'
+import { slashOpensSearch, treeKey, type KeyRow, type TreePress } from '@src/renderer/src/sessions/session-tree-keys'
 
 const press = (key: string, more: Partial<TreePress> = {}): TreePress => ({
   key,
@@ -92,5 +92,30 @@ describe('Tasten im Baum der Sessions', () => {
 
   it('Namen der Object-Eigenschaften sind keine Tasten', () => {
     expect(treeKey(press('constructor'), rows, 's1', calm)).toBeUndefined()
+  })
+})
+
+describe('`/` im Reiter „Work“ (suche/07, Q27)', () => {
+  const press = (key: string, fields: Partial<TreePress> = {}) => ({
+    key,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    isComposing: false,
+    ...fields
+  })
+
+  it('öffnet die Suche, auch mit Umschalt (deutsche Tastatur), nicht beim Tippen', () => {
+    expect(slashOpensSearch(press('/'), false)).toBe(true)
+    expect(slashOpensSearch(press('/', { shiftKey: true }), false)).toBe(true)
+    expect(slashOpensSearch(press('/'), true)).toBe(false)
+  })
+
+  it('nicht mit Strg, Cmd oder Alt, nicht beim Zusammensetzen und nicht mit anderen Tasten', () => {
+    expect(slashOpensSearch(press('/', { ctrlKey: true }), false)).toBe(false)
+    expect(slashOpensSearch(press('/', { metaKey: true }), false)).toBe(false)
+    expect(slashOpensSearch(press('/', { altKey: true }), false)).toBe(false)
+    expect(slashOpensSearch(press('/', { isComposing: true }), false)).toBe(false)
+    expect(slashOpensSearch(press('7'), false)).toBe(false)
   })
 })

@@ -19,6 +19,9 @@ import { api } from '../../app/api'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { isTypingTarget } from '../../canvas/interaction'
+import { slashOpensSearch } from '../../sessions/session-tree-keys'
+import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
 import { useExplorerStore } from '../../stores/explorer'
 import { useSidebarStore } from '../../stores/sidebar'
@@ -41,6 +44,15 @@ const explorer = useExplorerStore()
 const sidebar = useSidebarStore()
 const drawer = useDrawerStore()
 const actions = useSidebarActions()
+const dialogs = useDialogsStore()
+
+/** `/` im Reiter „Work“ (suche/07, Q27); der Baum nimmt die Taste an seinen Zeilen schon selbst. */
+function slashSearch(event: KeyboardEvent): void {
+  const target = event.target instanceof HTMLElement ? event.target : null
+  if (event.defaultPrevented || !slashOpensSearch(event, isTypingTarget(target))) return
+  event.preventDefault()
+  dialogs.openAppSearch('sessions')
+}
 const sessionTree = useTemplateRef('sessionTree')
 const head = useTemplateRef('head')
 const worktreeList = useTemplateRef('worktreeList')
@@ -155,6 +167,7 @@ defineExpose({ show, reveal, focusCurrent })
       class="tab-panel"
       role="tabpanel"
       aria-labelledby="sidebar-tab-sessions"
+      @keydown="slashSearch"
     >
       <SessionTree
         ref="sessionTree"

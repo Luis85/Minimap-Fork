@@ -107,4 +107,10 @@ describe('Inbox: Chat von außerhalb öffnen (suche/03)', () => {
     expect(document.activeElement?.getAttribute('data-inbox-message')).toBe(later)
     expect(chats.request).toBeUndefined()
   })
+
+  it('eine Bitte um einen Chat, den es in der geladenen Inbox nicht gibt, verfällt und greift nicht später', async () => {
+    const gone = '0b8f4a52-4a8e-4d55-9a5e-0c7b8f1f2a99'
+    const { chats } = await show({ threadId: gone })
+    expect(chats.request).toBeUndefined()
+  })
 })

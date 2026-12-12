@@ -3,6 +3,7 @@
  * Werkzeugleiste des Boards: Suche, „Nur offene“, „Archiv zeigen“ und Board oder Liste. `focus` springt
  * in die Suche (`/` und Strg+F, suche/07); Strg+F steht als Taste im leeren Feld wie im Feature Backlog.
  */
+import { usePageFilter } from '../../composables/use-page-filter'
 import { ref } from 'vue'
 import { commandKeys } from '../../../../shared/commands'
 import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
@@ -22,6 +23,9 @@ const shortcuts = `${filterKey} ${ariaKeys(searchKeys)}`
 
 const search = ref<HTMLInputElement>()
 defineExpose({ focus: () => search.value?.focus() })
+
+// Solange das Feld zu sehen ist, nimmt es Strg+F (suche/07, Q13).
+usePageFilter('board')
 </script>
 
 <template>

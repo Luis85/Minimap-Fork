@@ -4,6 +4,7 @@
  * (die Übersicht öffnet den ersten Treffer); `focus` und `select` setzen den
  * Fokus von außen in die Suche (Strg/Cmd+F).
  */
+import { usePageFilter } from '../../composables/use-page-filter'
 import { computed, useTemplateRef } from 'vue'
 import { commandKeys } from '../../../../shared/commands'
 import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
@@ -26,6 +27,9 @@ defineExpose({
   focus: (): void => input.value?.focus(),
   select: (): void => input.value?.select()
 })
+
+// Solange das Feld zu sehen ist, nimmt es Strg+F (suche/07, Q13).
+usePageFilter('features')
 </script>
 
 <template>
