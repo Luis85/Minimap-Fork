@@ -57,8 +57,6 @@ async function jump(id: string) {
   focus(id)
   emit('reveal', mark.element)
   revealCodeMatch(mark.element)
-  const details = mark.element.closest('details')
-  if (details) details.open = true
   await nextTick()
   mark.element.scrollIntoView({ block: 'center' })
   mark.element.querySelector<HTMLButtonElement>(':scope > .review-pin')?.focus({ preventScroll: true })

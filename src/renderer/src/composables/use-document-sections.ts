@@ -42,6 +42,13 @@ export function useDocumentSections(doc: SectionDocument, entries: Ref<OutlineEn
   }
 
   function reveal(target: Element) {
+    for (
+      let details = target.closest('details');
+      details;
+      details = details.parentElement?.closest('details') ?? null
+    ) {
+      details.open = true
+    }
     if (!folded.value.size) return
     const next = new Set(folded.value)
     for (const section of containingSections(sections.value, target)) next.delete(section.anchor)

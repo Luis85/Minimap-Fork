@@ -6,7 +6,7 @@ export const markdown = {
   modeLabel: 'Markdown öffnen in',
   doubleClick: 'Absatz mit Doppelklick bearbeiten',
   modes: { read: 'Lesen', split: 'Geteilt', source: 'Quelltext' },
-  issues: 'Ungeklärte Wikilinks',
+  issues: 'Ungeklärte Links',
   ambiguous: 'Mehrere Treffer. Ziel auswählen.',
   incomplete: 'Die Dateiliste ist unvollständig.',
   createTitle: 'Leere Markdown-Datei anlegen?',

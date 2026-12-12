@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { defineAsyncComponent, computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { linkOverview } from '../../composables/use-wiki-links'
+import { provide, defineAsyncComponent, computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useDocumentReviews } from '../../composables/use-document-reviews'
 import ReviewAnchors from './ReviewAnchors.vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
@@ -33,6 +34,8 @@ function ask(selection: DocumentSelection) {
 const t = useMessages()
 const reviews = useDocumentReviews(props)
 const reviewActions = useTemplateRef('reviewActions')
+const linkIssues = shallowRef<{ count: number; show(): void }>()
+provide(linkOverview, linkIssues)
 const review = ref(false)
 const openCount = computed(() => reviews.notes.value.filter((item) => item.note.status === 'open').length)
 const history = useViewHistoryStore()
@@ -179,6 +182,15 @@ async function jump(entry?: OutlineEntry): Promise<void> {
         <AppIcon name="close" />
       </button>
     </div>
+    <button
+      v-if="linkIssues"
+      class="button quiet link-issues"
+      type="button"
+      :title="t.files.markdown.issues"
+      @click="linkIssues.show()"
+    >
+      {{ t.files.markdown.issues }} ({{ linkIssues.count }})
+    </button>
     <ReviewAnchors :reviews="reviews" />
     <button class="button quiet review-toggle" type="button" :aria-expanded="reviewOpen" @click="toggle(true)">
       {{ t.reviewNotes.panel.open(openCount) }}

@@ -85,8 +85,6 @@ export function useDocumentFind(props: SearchDocument, reveal: (element: HTMLEle
       cleanup(highlightMatches(all, hit))
       reveal(hit.target)
       revealCodeMatch(hit.target)
-      const details = hit.target.closest('details')
-      if (details) details.open = true
       void nextTick(() => {
         if (props.body && opened.value && current.value === hit) showHit(props.body, hit)
       })
