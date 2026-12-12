@@ -29,7 +29,7 @@ test('Editor und Reader folgen dem aktiven Absatz, auch nach einem späten Bild'
   const sourcePosition = await editor.evaluate((element) => element.scrollTop)
   // Ein Bild erhält erst nach der ersten Darstellung seine Höhe. Keine Netzanforderung.
   await reader.evaluate((element) => {
-    const image = document.createElement('img')
+    const image = globalThis.document.createElement('img')
     image.alt = ''
     image.style.display = 'block'
     image.style.height = '300px'
@@ -45,7 +45,9 @@ test('Editor und Reader folgen dem aktiven Absatz, auch nach einem späten Bild'
     element.scrollTop = 0
   })
   await expect(active).toHaveCount(0)
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await page.evaluate(
+    () => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done)))
+  )
   expect(await reader.evaluate((element) => element.scrollTop)).toBe(still)
   await sync.check()
   await expect.poll(() => reader.evaluate((element) => element.scrollTop)).toBe(0)
