@@ -143,10 +143,18 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
 
   const routeOf = (url: string | undefined): string => (url ? canonicalRoute(url) : '/')
 
-  /** „Kommentar hinzufügen“ aus der Modusleiste (design-studio/13, 14). */
+  /**
+   * „Kommentar hinzufügen“ aus der Modusleiste (design-studio/13, 14). Steht schon
+   * ein Entwurf, bleibt er mit Text und Aufnahme (S2): Die neue Markierung zählt
+   * nicht, die Spalte zeigt den offenen Entwurf. Mehrere Ziele wählt die Auswahl.
+   */
   function fromRequest(request: CommentRequest): void {
     const tab = tabs.tabs.find((one) => one.id === request.tabId)
     const page = useBrowserMarkingStore().seen
+    if (tabs.draft?.note) {
+      show()
+      return unused(request)
+    }
     if (!tab?.prototypeId || !page) return unused(request)
     const { route = routeOf(tab.guest?.url), ...target } = requestTarget(request, page.scroll?.y ?? 0)
     begin({ id: newId(), prototype: tab.prototypeId, route, viewport: page.viewport, ...target })
@@ -274,7 +282,15 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     if (!note) return
     problem.value = undefined
     const result = await api.studioNotes.change({ id, version: note.version, review }).catch(failed('Status'))
-    settle(id, result, note.comment, review)
+    if (settle(id, result, note.comment, review) && result && 'ok' in result) rebase(id, note.version, result)
+  }
+
+  /** Der eigene Status ändert den Text nicht: Ein Entwurf auf dem alten Stand gilt für den neuen. */
+  function rebase(id: string, from: string, written: { version: string; revision: number }): void {
+    const current = tabs.draft
+    const fields = current?.note
+    if (!current || fields?.id !== id || fields.baseVersion !== from) return
+    tabs.setDraft(current.text, { ...fields, baseVersion: written.version, baseRevision: written.revision })
   }
 
   /** „Meine Fassung wiederherstellen“: der eigene Stand als neue Revision gegen den aktuellen. */
@@ -288,10 +304,16 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     settle(id, result, own.comment, own.review)
   }
 
-  /** Löschen nach Rückfrage, nur gegen den gelesenen Stand; sonst bleibt die Datei. */
+  /**
+   * Löschen nach Rückfrage, nur gegen den gelesenen Stand (im Entwurf der, den der
+   * Editor zeigt); sonst bleibt die Datei. Danach ist der Entwurf der Rückmeldung zu.
+   */
   async function remove(id: string): Promise<void> {
     const note = find(id)
     if (!note) return
+    const fields = tabs.draft?.note
+    const editing = fields?.id === id && fields.editing ? fields : undefined
+    const version = editing?.baseVersion ?? note.version
     const words = m().studio.notes.remove
     const no = numbers.value.get(id) ?? ''
     const confirmed = await useDialogsStore().confirm({
@@ -301,10 +323,14 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     })
     if (!confirmed) return
     problem.value = undefined
-    const result = await api.studioNotes.remove({ id, version: note.version }).catch(failed('Löschen'))
+    const result = await api.studioNotes.remove({ id, version }).catch(failed('Löschen'))
     if (!result) return
-    if ('ok' in result) checked.value = checked.value.filter((one) => one !== id)
-    else problem.value = 'current' in result ? 'changed' : result.reason
+    if (!('ok' in result)) {
+      problem.value = 'current' in result ? 'changed' : result.reason
+      return
+    }
+    checked.value = checked.value.filter((one) => one !== id)
+    if (tabs.draft?.note?.id === id) close()
   }
 
   function toggle(id: string): void {
