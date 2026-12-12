@@ -2,7 +2,7 @@
 import type { FileSearchChunk } from '../explorer'
 import * as v from 'valibot'
 import { event, message, none, request, schemaOf } from './define'
-import { requestId } from './values'
+import { entry, filledEntry, requestId } from './values'
 
 const fileSearchChunk = schemaOf<FileSearchChunk>()(
   v.object({
@@ -14,7 +14,34 @@ const fileSearchChunk = schemaOf<FileSearchChunk>()(
   })
 )
 
+const line = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+const reference = v.object({
+  source: v.string(),
+  target: v.string(),
+  context: v.string(),
+  kind: v.picklist(['wiki', 'link']),
+  line
+})
 export const search = {
+  linkExcerpt: request('search.link-excerpt', {
+    reads: true,
+    in: v.object({
+      path: entry,
+      line: v.optional(line),
+      endLine: v.optional(line),
+      heading: v.optional(v.pipe(v.string(), v.maxLength(4096)))
+    }),
+    out: v.variant('kind', [
+      v.object({ kind: v.literal('text'), text: v.string() }),
+      v.object({ kind: v.literal('folder'), names: v.array(v.string()) }),
+      v.object({ kind: v.literal('missing') })
+    ])
+  }),
+  markdownLinks: request('search.markdown-links', {
+    reads: true,
+    in: filledEntry,
+    out: v.object({ incoming: v.array(reference), outgoing: v.array(reference), truncated: v.boolean() })
+  }),
   markdownSuggestions: request('search.markdown-suggestions', {
     in: none,
     reads: true,

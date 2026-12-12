@@ -1,17 +1,4 @@
-import { relativePath } from '../../../shared/workflow/paths'
-import { documentLink } from './document-link'
-
-const fold = (value: string) => value.normalize('NFC').toLowerCase()
-const stem = (value: string) => fold(value).replace(/\.(?:md|markdown)$/, '')
-const basename = (path: string) => path.slice(path.lastIndexOf('/') + 1)
-
-function candidate(name: string, source: string) {
-  const filename = /\.(md|markdown)$/i.test(name) ? name : name + '.md'
-  if (name.includes('\\') || name.startsWith('/')) return undefined
-  if (name.includes('/') && !name.startsWith('.')) return relativePath(filename)
-  return documentLink(source, encodeURIComponent(filename))?.path
-}
-
+import { stem, basename, candidate } from '../../../shared/markdown-address'
 /** Ein Pfad ist eindeutig, ein bloßer Dokumentname kann in mehreren Ordnern vorkommen. */
 export function wikiTarget(address: string, source: string, paths: readonly string[]) {
   const at = address.indexOf('#')
