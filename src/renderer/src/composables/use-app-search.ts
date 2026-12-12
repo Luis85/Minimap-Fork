@@ -29,7 +29,7 @@ import { useSearchSources } from './use-search-sources'
  */
 export function useAppSearch(initialTab: SearchTab) {
   const dialogs = useDialogsStore()
-  const { sources, inEnvironment, quick, recent, recentOpener, noteOpened } = useSearchSources()
+  const { sources, inEnvironment, quick, recent, noteOpened } = useSearchSources()
   const input = ref('')
   const tabs = computed(() => tabsFor(inEnvironment.value))
   const chosenTab = ref<SearchTab>(tabs.value.includes(initialTab) ? initialTab : 'all')
@@ -163,7 +163,7 @@ export function useAppSearch(initialTab: SearchTab) {
   async function open(hit: SearchHit | undefined, mode: OpenMode): Promise<void> {
     if (hit?.more) return chooseTab(hit.more)
     if (!hit && pending.value) enterMode = mode
-    const source = hit && (recentOpener(hit) ?? sources.value.find(({ id }) => id === hit.source))
+    const source = hit && sources.value.find(({ id }) => id === hit.source)
     if (!hit || !source) return
     dialogs.close('app-search')
     await nextTick()

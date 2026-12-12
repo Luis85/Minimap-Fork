@@ -43,8 +43,7 @@ export const search: SearchMessages = {
     chats: 'Chats',
     worktrees: 'Worktrees',
     shells: 'Terminals',
-    folders: 'Folders',
-    text: 'Text'
+    folders: 'Folders'
   },
   /** Zustand als Wort und Kontext der Treffer aus Sessions und Tickets (suche/03). */
   hit: {

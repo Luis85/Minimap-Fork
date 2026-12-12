@@ -9,7 +9,7 @@ import { computed, useTemplateRef, watch } from 'vue'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useAppSearch } from '../../composables/use-app-search'
-import { activeHitId, appSearchKey } from '../../search/app-search-keys'
+import { activeHitId, appSearchKey, opensBeside } from '../../search/app-search-keys'
 import { cycleTab, type SearchGroup, type SearchHit, type SearchTab } from '../../search/app-search'
 import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
@@ -88,7 +88,7 @@ function keydown(event: KeyboardEvent): void {
 }
 
 function picked(hit: SearchHit, event: MouseEvent): void {
-  void search.open(hit, (api.host.id === 'darwin' ? event.metaKey : event.ctrlKey) ? 'beside' : 'here')
+  void search.open(hit, opensBeside(event, api.host.id) ? 'beside' : 'here')
 }
 </script>
 
@@ -182,6 +182,15 @@ function picked(hit: SearchHit, event: MouseEvent): void {
 .hit.faded :deep(.name),
 .hit.more {
   color: var(--muted);
+}
+
+/* „Alle …“ unter einer gekürzten Gruppe: leiser als die Treffer, wie der Link im Kopf des Klickdummys. */
+.hit.more {
+  font-size: var(--text-s);
+}
+
+.hit.more.highlighted {
+  color: var(--text);
 }
 
 .hint {

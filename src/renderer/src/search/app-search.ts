@@ -56,8 +56,6 @@ export type SearchIcon =
   | 'layers'
   | 'app'
   | 'arrow'
-  | 'back'
-  | 'left'
   | 'close'
   | 'play'
   | 'stop'
@@ -65,7 +63,6 @@ export type SearchIcon =
   | 'branch'
   | 'chat'
   | 'ticket'
-  | 'list'
 
 /** Eine Zeile der Treffer: Daten, kein HTML (Q7). */
 export interface SearchHit {
@@ -74,6 +71,8 @@ export interface SearchHit {
   source: SourceId
   /** Der Titel, die Stellen zur Eingabe markiert. */
   parts: readonly TextPart[]
+  /** Vor dem Titel die Nummer eines Tickets („#07“), markiert, wenn die Eingabe sie traf. */
+  number?: TextPart | undefined
   icon: SearchIcon
   /**
    * Statt des Symbols: das einer Datei nach ihrem Namen (`FileGlyph.vue`) oder ein

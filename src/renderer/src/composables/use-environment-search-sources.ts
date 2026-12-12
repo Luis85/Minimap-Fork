@@ -1,3 +1,5 @@
+import type { Session } from '../../../shared/session'
+import type { InboxThread } from '../agent-inbox/threads'
 import type { SearchSource } from '../search/app-search'
 import { chatTextSource } from '../search/sources/chat-text'
 import { chatSource } from '../search/sources/chats'
@@ -45,6 +47,9 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const sidebar = useSidebarActions()
   const references = useInboxReferences()
 
+  const openable = (session: Session): boolean => canOpen(session) || terminals.openIds.includes(session.id)
+  const threads = (): InboxThread[] => inbox.rows.map(({ thread }) => thread)
+
   const toWorkspace = (shown: boolean): void => {
     if (shown) drawer.close({ focusWorkspace: true })
   }
@@ -57,11 +62,11 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
         tickets: workflow.tickets,
         features: workflow.features,
         now: Date.now(),
-        openable: (session) => canOpen(session) || terminals.openIds.includes(session.id)
+        openable
       }),
       open: (session, mode) => {
         if (mode === 'beside') sidebar.openBeside(session)
-        else if (canOpen(session) || terminals.openIds.includes(session.id)) void sidebar.open(session)
+        else if (openable(session)) void sidebar.open(session)
       }
     }),
     ticketSource({
@@ -84,7 +89,7 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
       }
     }),
     chatSource({
-      read: () => ({ messages: t.value, threads: inbox.rows.map(({ thread }) => thread), profiles: inbox.profiles }),
+      read: () => ({ messages: t.value, threads: threads(), profiles: inbox.profiles }),
       open: (threadId) => {
         drawer.close()
         void chatOpen.openChat(threadId)
@@ -94,7 +99,7 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
     chatTextSource({
       read: () => ({
         messages: t.value,
-        threads: inbox.rows.map(({ thread }) => thread),
+        threads: threads(),
         profiles: inbox.profiles,
         referenceText: references.searchLabel
       }),

@@ -9,10 +9,10 @@
 import type { AgentProfile } from '../../../../shared/agent-inbox/model'
 import type { Messages } from '../../../../shared/i18n'
 import { TEXT_SEARCH_LIMITS, type TextRange } from '../../../../shared/text-search'
-import { INBOX_OWNER, nameOf, type InboxReference, type InboxThread } from '../../agent-inbox/threads'
+import { agentNames, nameOf, type InboxReference, type InboxThread } from '../../agent-inbox/threads'
 import type { HitGroup, SearchHit, SearchProgress, SearchSource } from '../app-search'
 import type { TextPart } from '../match'
-import { pause, snippetParts, TEXT_DELAY_MS } from './text'
+import { markedParts, pause, snippetParts, TEXT_DELAY_MS } from './text'
 
 /** So viele Chats durchsucht die Quelle, bevor sie die Oberfläche wieder freigibt. */
 export const CHAT_SLICE = 25
@@ -71,23 +71,13 @@ function lineWith(lines: readonly string[], pattern: RegExp): Line | undefined {
 
 /** Der Absender mit seinen Stellen, dahinter der Ausschnitt (Q22). */
 function messageParts(sender: string, pattern: RegExp, line: Line): TextPart[] {
-  const parts: TextPart[] = []
-  let at = 0
-  for (const { start, end } of rangesIn(sender, pattern)) {
-    if (start > at) parts.push({ text: sender.slice(at, start), match: false })
-    parts.push({ text: sender.slice(start, end), match: true })
-    at = end
-  }
-  if (at < sender.length) parts.push({ text: sender.slice(at), match: false })
-  return [...parts, { text: ': ', match: false }, ...snippetParts(line)]
+  return [...markedParts(sender, rangesIn(sender, pattern)), { text: ': ', match: false }, ...snippetParts(line)]
 }
 
 function chatHead(thread: ChatTextThread, data: ChatTextData): HitGroup {
-  const agents = thread.participants
-    .filter((one) => one !== INBOX_OWNER)
-    .map((one) => nameOf(one, data.profiles, data.messages.inbox.owner))
+  const agents = agentNames(thread.participants, data.profiles, data.messages.inbox.owner)
   const archived = thread.lifecycle === 'archived' ? [data.messages.inbox.states.archived] : []
-  const context = [agents.join(', '), ...archived].filter(Boolean).join(' · ')
+  const context = [agents, ...archived].filter(Boolean).join(' · ')
   return {
     key: `chat:${thread.id}`,
     parts: [{ text: thread.title, match: false }],

@@ -8,7 +8,7 @@ import { isArchived, isClosed } from '../../../../shared/workflow/board'
 import type { Feature, Ticket, WorkflowEpic } from '../../../../shared/workflow/model'
 import type { Messages } from '../../../../shared/i18n'
 import type { SearchHit, SearchIcon, SearchSource } from '../app-search'
-import { fadedLast, rankedHits } from './ranked'
+import { endedHit, fadedLast, rankedHits } from './ranked'
 
 export interface TicketSearchData {
   messages: Messages
@@ -66,10 +66,11 @@ function hitOf(item: Item, parts: SearchHit['parts'], messages: Messages, number
   return {
     id: hitId(item),
     source: 'tickets',
-    parts: item.number ? [{ text: `#${item.number} `, match: numberMatched }, ...parts] : parts,
+    parts,
+    ...(item.number && { number: { text: `#${item.number}`, match: numberMatched } }),
     icon: ICONS[item.kind],
     context: item.context,
-    ...(item.closed && { status: { word: messages.search.hit.closed, tone: 'status-ended' }, faded: true })
+    ...(item.closed && endedHit(messages.search.hit.closed))
   }
 }
 

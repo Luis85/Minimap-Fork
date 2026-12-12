@@ -104,8 +104,8 @@ function enter(): void {
   else enterPending = outcome.pending
 }
 
+/** Nach `useFileFeed`, das `state` schon gesetzt hat. */
 function received(next: SearchState): void {
-  state.value = next
   if (next.input === query.value && queryStartedAt !== undefined && (next.done || next.hits.length)) {
     measureAfterPaint('minimap.search.results', queryStartedAt)
     queryStartedAt = undefined

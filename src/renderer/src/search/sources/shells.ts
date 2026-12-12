@@ -4,7 +4,7 @@
  * Mod+Enter öffnet eine Shell daneben (Q19).
  */
 import type { OpenMode, SearchSource } from '../app-search'
-import { rankedHits } from './ranked'
+import { endedHit, rankedHits } from './ranked'
 
 interface ShellSearchItem {
   id: string
@@ -35,7 +35,7 @@ export function shellSource(input: ShellSourceInput): SearchSource {
           icon: 'terminal',
           ...(folder && { context: folder }),
           beside: true,
-          ...(ended && { status: { word: ended, tone: 'status-ended' }, faded: true })
+          ...(ended && endedHit(ended))
         })
       ),
     open: (hit, mode) => input.open(hit.id, mode)

@@ -59,6 +59,7 @@ export function useSidebarActions() {
   const board = useWorkflowBoardStore()
   const newSessions = useNewSessionStore()
   const workflowDialogs = useWorkflowDialogsStore()
+  const recent = useRecentItemsStore()
   const quickStartHere = useQuickStartHere()
   const { openSession: open, focus: focusItem } = useItemDetail()
 
@@ -118,11 +119,11 @@ export function useSidebarActions() {
     /**
      * Eine Datei aus dem Explorer ist in der Vorschau offen. Die Schublade schließt
      * und gibt den Fokus an den Hauptbereich; die feste Seitenleiste behält ihn im
-     * Baum, damit Pfeile und Umschalt+Pfeil dort weiter wählen (dateien/24).
+     * Baum, damit Pfeile und Umschalt+Pfeil dort weiter wählen (dateien/24). Sie
+     * zählt als zuletzt verwendet (suche/05).
      */
-    /** Eine Datei aus dem Explorer: Sie zählt als zuletzt verwendet (suche/05). */
     openedFile(path: string): void {
-      useRecentItemsStore().note('file', path)
+      recent.note('file', path)
       drawer.close(intoWorkspace)
     },
     async workspace(): Promise<void> {

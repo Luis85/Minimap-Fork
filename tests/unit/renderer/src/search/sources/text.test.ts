@@ -71,9 +71,12 @@ describe('Quelle „Text“ (suche/06, Q22, Q23)', () => {
     runs[0]!.found([lineMatch('src/search/a.ts', 4, 'const suche = 1', 'suche')])
     expect(report.partial).toHaveBeenLastCalledWith([expect.objectContaining({ line: 4 })])
     runs[0]!.found([lineMatch('.scratch/suche/issues/06-text.md', 2, 'Die Suche läuft', 'suche')])
+    runs[0]!.found([lineMatch('src/b\u0007/c‮d.ts', 1, 'suche', 'suche')])
     runs[0]!.end()
     const hits = await found
-    expect(hits).toHaveLength(2)
+    expect(hits).toHaveLength(3)
+    // Dateinamen sind nicht vertrauenswürdig: Steuerzeichen wie unter „Dateien“ als „�“.
+    expect(hits[2]!.group).toMatchObject({ parts: [{ text: 'c�d.ts' }], context: 'src/b�' })
     expect(hits[0]).toMatchObject({
       source: 'text',
       line: 4,

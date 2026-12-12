@@ -14,6 +14,8 @@ import MarkedText from './MarkedText.vue'
 import { useMessages } from '../../composables/use-i18n'
 
 const props = defineProps<{ hit: SearchHit }>()
+/** Die Nummer eines Tickets vor dem Titel, mit Abstand; sonst leer. */
+const numberParts = computed(() => (props.hit.number ? [props.hit.number, { text: ' ', match: false }] : []))
 const t = useMessages()
 
 /** Für Screenreader: Zeile einer Datei oder Nummer der Nachricht eines Chats. */
@@ -44,7 +46,7 @@ const dot = computed(() => (props.hit.glyph && 'dot' in props.hit.glyph ? props.
       <AppIcon v-else :name="hit.icon" />
     </span>
     <span class="label">
-      <MarkedText class="name" :parts="hit.parts" />
+      <span class="name"><MarkedText class="number" :parts="numberParts" /><MarkedText :parts="hit.parts" /></span>
       <span v-if="hit.status" class="state status-word" :class="hit.status.tone">{{ hit.status.word }}</span>
     </span>
     <kbd v-if="hit.keys" class="key-hint">{{ hit.keys }}</kbd>
@@ -64,6 +66,12 @@ const dot = computed(() => (props.hit.glyph && 'dot' in props.hit.glyph ? props.
 .name {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Die Nummer eines Tickets wie auf dem Board (`.ticket-id`): schmal und zurückgenommen. */
+.number {
+  color: var(--muted);
+  font-family: var(--mono);
 }
 
 .state {

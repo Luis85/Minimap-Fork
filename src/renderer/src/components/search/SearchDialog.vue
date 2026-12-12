@@ -136,6 +136,8 @@ input::placeholder {
  * Höhen, Abstände innen und die Fußzeile im Einzelnen setzt jede Suche selbst.
  */
 :slotted(.results) {
+  /* Bezug für `.visually-hidden` in den Zeilen: Sonst rollen sie nicht mit und lassen den ganzen Dialog rollen. */
+  position: relative;
   padding: 5px;
   overflow: auto;
 }

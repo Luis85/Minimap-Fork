@@ -9,6 +9,7 @@
  */
 import type { RecentItem, RecentKind } from '../../../../shared/recent-items'
 import { GROUP_LIMIT, type SearchGroup, type SearchHit, type SourceId } from '../app-search'
+import { fileHit } from './files'
 
 /** Die Quellen, deren Treffer „Zuletzt verwendet“ übernimmt. */
 type RecentSource = Extract<SourceId, 'sessions' | 'tickets' | 'chats'>
@@ -16,19 +17,8 @@ type RecentSource = Extract<SourceId, 'sessions' | 'tickets' | 'chats'>
 /** Die Treffer einer Quelle ohne Eingabe, wie sie selbst sie zeigt. */
 export type RecentHitsOf = (source: RecentSource) => readonly SearchHit[]
 
-/** Die Datei mit ihrem Namen, der Ordner als Kontext; ob es sie gibt, prüft schon der Hauptprozess. */
-function fileHit(path: string): SearchHit {
-  const cut = path.lastIndexOf('/')
-  return {
-    id: path,
-    source: 'files',
-    parts: [{ text: path.slice(cut + 1), match: false }],
-    icon: 'file',
-    glyph: { file: path.slice(cut + 1) },
-    ...(cut > 0 && { context: path.slice(0, cut) }),
-    beside: true
-  }
-}
+/** Die Datei wie unter „Dateien“; ob es sie gibt, prüft schon der Hauptprozess. */
+const recentFile = (path: string): SearchHit => fileHit({ path, name: path.slice(path.lastIndexOf('/') + 1) }, [])
 
 /** Die Gruppen und welche Arten in sie gehören, in fester Folge. */
 const GROUPS: readonly { id: SourceId & SearchGroup['id']; kinds: readonly RecentKind[] }[] = [
@@ -50,7 +40,7 @@ function hitKey(item: RecentItem): { source: RecentSource; id: string } | undefi
 export function recentGroups(items: readonly RecentItem[], hitsOf: RecentHitsOf): SearchGroup[] {
   const known = new Map<RecentSource, ReadonlyMap<string, SearchHit>>()
   const hitOf = (item: RecentItem): SearchHit | undefined => {
-    if (item.kind === 'file') return fileHit(item.id)
+    if (item.kind === 'file') return recentFile(item.id)
     const key = hitKey(item)
     if (!key) return undefined
     let byId = known.get(key.source)

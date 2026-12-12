@@ -40,8 +40,8 @@ interface ActionSourceInput {
   run(id: RunnableCommandId): void
 }
 
-/** „Datei suchen …“ ist die Suche selbst; Sprache und Häkchen nimmt `app.runCommand` nicht. */
-const NOT_HERE: ReadonlySet<AppMenuCommandId> = new Set(['file-search', 'language', 'auto-save'])
+/** „Datei suchen …“ ist die Suche selbst. Sprache und Häkchen nimmt `app.runCommand` nicht (`isRunnable`). */
+const NOT_HERE: ReadonlySet<AppMenuCommandId> = new Set(['file-search'])
 
 /** „Speichern“ nur mit offener Datei, „Startseite“ nur außerhalb von ihr (Klickdummy). */
 function meaningful(id: AppMenuCommandId, { state, fileOpen }: ActionState): boolean {
@@ -94,14 +94,11 @@ const isRunnable = (id: string): id is RunnableCommandId => (runnableCommandIds 
 
 function actionsOf(input: ActionState, run: ActionSourceInput['run']): Action[] {
   const { messages, state, ui } = input
-  const menu = menuEntries(appMenuCommands, messages, state, state.host)
-    .filter(({ id, enabled }) => enabled && !NOT_HERE.has(id) && isRunnable(id) && meaningful(id, input))
-    .map(({ id, label, keys }) => ({
-      id,
-      title: label,
-      keys,
-      run: () => isRunnable(id) && run(id)
-    }))
+  const menu = menuEntries(appMenuCommands, messages, state, state.host).flatMap(({ id, enabled, label, keys }) =>
+    enabled && !NOT_HERE.has(id) && isRunnable(id) && meaningful(id, input)
+      ? [{ id, title: label, keys, run: () => run(id) }]
+      : []
+  )
   const own = (Object.keys(ui) as UiCommandId[]).flatMap((id) => {
     const handler = ui[id]
     if (!handler) return []

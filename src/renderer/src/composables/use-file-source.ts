@@ -6,12 +6,12 @@ import { useFileFeed } from './use-file-feed'
 import { useOpenFile } from './use-open-file'
 
 /**
- * Öffnet eine Datei aus der Suche (suche/04), für die Quelle „Dateien“ und für
- * „Zuletzt verwendet“: Enter wie bisher die Dateisuche (Vorschau, dazu im Baum),
- * mit `target` in dem leeren Feld, aus dem „Datei wählen“ kam; Mod+Enter daneben.
- * Als zuletzt verwendet zählen `showFile`, `showFileBeside` und `useOpenFile` selbst.
+ * Öffnet eine Datei aus der Suche (suche/04), auch aus „Zuletzt verwendet“:
+ * Enter wie bisher die Dateisuche (Vorschau, dazu im Baum), mit `target` in dem
+ * leeren Feld, aus dem „Datei wählen“ kam; Mod+Enter daneben. Als zuletzt
+ * verwendet zählen `showFile`, `showFileBeside` und `useOpenFile` selbst.
  */
-export function useFileOpener(target?: SearchTarget): (path: string, mode: OpenMode) => void {
+function useFileOpener(target: SearchTarget | undefined): (path: string, mode: OpenMode) => void {
   const mainView = useViewStore()
   const openFile = useOpenFile()
   return (path, mode) => {

@@ -85,8 +85,11 @@ describe('TitleBar (app-rahmen/28)', () => {
     expect(lupe.attributes('aria-label')).toBe('Suchen')
     expect(lupe.attributes('title')).toBe('Suchen (Ctrl+K)')
     expect(lupe.attributes('aria-haspopup')).toBe('dialog')
+    expect(lupe.attributes('aria-expanded')).toBe('false')
     await lupe.trigger('click')
     expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+    // Hervorgehoben wie die Seitenleisten, solange die Suche offen ist (Klickdummy).
+    expect(lupe.attributes('aria-expanded')).toBe('true')
   })
 
   it('die Lupe gibt es auch auf der Startseite, unter macOS mit Cmd (suche/02, Q26)', () => {

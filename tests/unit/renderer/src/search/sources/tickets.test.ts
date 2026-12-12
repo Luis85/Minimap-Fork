@@ -24,7 +24,8 @@ function source(fields: Partial<TicketSearchData> = {}) {
   return { open, tickets: ticketSource({ read: () => data, open }) }
 }
 const run = (query: string): SearchHit[] => source().tickets.search(query, signal) as SearchHit[]
-const text = ({ parts }: SearchHit): string => parts.map((part) => part.text).join('')
+const text = ({ number, parts }: SearchHit): string =>
+  (number ? `${number.text} ` : '') + parts.map((part) => part.text).join('')
 
 describe('Quelle „Tickets“ (suche/03, Q12, Q25)', () => {
   it('findet Epics, Features und Tickets über den Titel; archivierte Tickets fehlen, geschlossene stehen hinten', () => {
@@ -44,7 +45,7 @@ describe('Quelle „Tickets“ (suche/03, Q12, Q25)', () => {
   it('eine Zahl trifft die Nummer in jedem Feature, numerisch verglichen', () => {
     expect(run('42').map(({ id }) => id)).toEqual(['ticket:t/board/42.md', 'ticket:t/suche/42.md'])
     expect(run('3').map(({ id }) => id)).toEqual(['ticket:t/suche/03.md'])
-    expect(run('3')[0]!.parts[0]).toEqual({ text: '#03 ', match: true })
+    expect(run('3')[0]!.number).toEqual({ text: '#03', match: true })
   })
 
   it('öffnet wie ein Klick: Ticket über den Pfad, Feature im Board, Epic auf seiner Seite', () => {

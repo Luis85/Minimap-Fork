@@ -92,11 +92,10 @@ export const useDialogsStore = defineStore('dialogs', () => {
 
   /** Die Suche der App steht im Stapel als Suche, nicht als Dialog. */
   const searching = (): boolean => open.value?.kind === 'app-search'
-  useOverlay('dialog', () => !!open.value && !searching())
-  useOverlay('search', searching)
-
   /** Ein Dialog außer der Suche ist offen: Darunter wechselt nichts. */
   const busy = (): boolean => !!open.value && !searching()
+  useOverlay('dialog', busy)
+  useOverlay('search', searching)
 
   /**
    * Öffnet `next`, wenn kein anderer Dialog offen ist und keine Rückfrage

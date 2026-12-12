@@ -4,8 +4,14 @@
  * Zeichen und nach einer kurzen Pause; jede neue Eingabe bricht die Suche ab.
  * Die Treffer kommen gestreamt, je Datei gruppiert, Tickets mit Nummer und Titel.
  */
-import { TEXT_SEARCH_LIMITS, type TextLineMatch, type TextSearchFailure } from '../../../../shared/text-search'
+import {
+  TEXT_SEARCH_LIMITS,
+  type TextLineMatch,
+  type TextRange,
+  type TextSearchFailure
+} from '../../../../shared/text-search'
 import type { HitGroup, OpenMode, SearchHit, SearchProgress, SearchSource } from '../app-search'
+import { visibleName } from '../../terminal/mention'
 import type { TextPart } from '../match'
 
 /** So lange wartet die Quelle nach der letzten Eingabe. */
@@ -72,28 +78,34 @@ export function snippetParts({ text, ranges }: Pick<TextLineMatch, 'text' | 'ran
     const space = text.indexOf(' ', from)
     if (space >= 0 && space < first) from = space + 1
   }
-  const shown = text.slice(0, text.trimEnd().length)
-  const parts: TextPart[] = from > 0 ? [{ text: '…', match: false }] : []
+  const lead: TextPart[] = from > 0 ? [{ text: '…', match: false }] : []
+  return [...lead, ...markedParts(text.slice(0, text.trimEnd().length), ranges, from)]
+}
+
+/** Der Text ab `from` in Stücken, die Stellen in `ranges` markiert. */
+export function markedParts(text: string, ranges: readonly TextRange[], from = 0): TextPart[] {
+  const parts: TextPart[] = []
   let at = from
   for (const { start, end } of ranges) {
     if (start < at) continue
-    if (start > at) parts.push({ text: shown.slice(at, start), match: false })
-    parts.push({ text: shown.slice(start, end), match: true })
+    if (start > at) parts.push({ text: text.slice(at, start), match: false })
+    parts.push({ text: text.slice(start, end), match: true })
     at = end
   }
-  if (at < shown.length) parts.push({ text: shown.slice(at), match: false })
+  if (at < text.length) parts.push({ text: text.slice(at), match: false })
   return parts.filter(({ text: piece }) => piece.length)
 }
 
+/** Der Kopf einer Datei, Name und Ordner wie unter „Dateien“: Dateinamen sind nicht vertrauenswürdig. */
 function fileHead(path: string): HitGroup {
   const slash = path.lastIndexOf('/')
   const name = path.slice(slash + 1)
   return {
     key: path,
-    parts: [{ text: name, match: false }],
+    parts: [{ text: visibleName(name), match: false }],
     icon: 'file',
     glyph: { file: name },
-    ...(slash > 0 && { context: path.slice(0, slash) })
+    ...(slash > 0 && { context: visibleName(path.slice(0, slash)) })
   }
 }
 

@@ -18,6 +18,11 @@ export function rankedHits<T>(
   return fadedLast(hits)
 }
 
+/** Ein beendetes Element (archiviert, geschlossen, gemergt): das Wort dazu, ausgeblendet (Q16). */
+export function endedHit(word: string): Required<Pick<SearchHit, 'status' | 'faded'>> {
+  return { status: { word, tone: 'status-ended' }, faded: true }
+}
+
 /** Die ausgeblendeten Treffer hinter die anderen; sonst bleibt die Folge (Q16). */
 export function fadedLast(hits: readonly SearchHit[]): SearchHit[] {
   return [...hits.filter(({ faded }) => !faded), ...hits.filter(({ faded }) => faded)]

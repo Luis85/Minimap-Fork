@@ -73,7 +73,12 @@ function fieldKey(event: AppSearchKeyPress, host: HostInfo['id']): Taken | undef
   if (event.key === 'ArrowUp') return take('previous')
   if (event.key !== 'Enter') return undefined
   if (event.repeat) return take(undefined)
-  return take((host === 'darwin' ? event.metaKey : event.ctrlKey) ? 'open-beside' : 'open')
+  return take(opensBeside(event, host) ? 'open-beside' : 'open')
+}
+
+/** Mod an Enter oder am Klick: Der Treffer öffnet daneben (Q19). */
+export function opensBeside(press: Pick<AppSearchKeyPress, 'ctrlKey' | 'metaKey'>, host: HostInfo['id']): boolean {
+  return host === 'darwin' ? press.metaKey : press.ctrlKey
 }
 
 /**

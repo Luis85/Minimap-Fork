@@ -45,6 +45,7 @@ const attention = useInboxAttentionStore()
 const viewHistory = useViewHistoryStore()
 const dialogs = useDialogsStore()
 /** Die Lupe: nur der Name und das Kürzel, keine Erklärung (suche/02). */
+const searching = computed(() => dialogs.open?.kind === 'app-search')
 const searchTitle = computed(() => t.value.search.openTitle(keyLabel(commandKeys(api.host.id, 'app-search'))))
 /** Unter macOS steht das Menü in der Menüleiste des Systems, links die Ampel. */
 const mac = api.host.id === 'darwin'
@@ -184,6 +185,7 @@ if (!mac) {
       :aria-label="t.search.open"
       :title="searchTitle"
       aria-haspopup="dialog"
+      :aria-expanded="searching"
       :inert="drawerOpen"
       @click="dialogs.openAppSearch()"
     >
@@ -302,6 +304,7 @@ if (!mac) {
   transform: scaleX(-1);
 }
 
+.app-search-toggle[aria-expanded='true'],
 .right-sidebar-toggle[aria-expanded='true'] {
   background: var(--hover);
 }

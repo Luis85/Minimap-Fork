@@ -11,7 +11,7 @@ import AppSearch from '@src/renderer/src/components/search/AppSearch.vue'
 import type { SearchTab } from '@src/renderer/src/search/app-search'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
-import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useDialogsStore, type SearchTarget } from '@src/renderer/src/stores/dialogs'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
@@ -25,7 +25,8 @@ async function mountSearch({
   items = [] as RecentItem[],
   inEnvironment = true,
   tab = 'all' as SearchTab,
-  sessions = [session({ id: 's1', title: 'Suche bauen' })]
+  sessions = [session({ id: 's1', title: 'Suche bauen' })],
+  target = undefined as SearchTarget | undefined
 } = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -41,7 +42,7 @@ async function mountSearch({
   useWorkflowStateStore().snapshot = snapshot({
     tickets: [ticket({ path: '.scratch/alpha/issues/05-zuletzt.md', title: 'Zuletzt verwendet', feature: 'alpha' })]
   })
-  useDialogsStore().openAppSearch(tab)
+  useDialogsStore().openAppSearch(tab, target)
   const mounted = mountWithApp(AppSearch, { attach: true, pinia, props: { tab }, api })
   await flushPromises()
   return mounted
@@ -76,6 +77,21 @@ describe('AppSearch: zuletzt verwendet (suche/05)', () => {
     await option(mounted, 'files:docs/plan.md').trigger('click')
     await flushPromises()
     expect(showFile).toHaveBeenCalledWith('docs/plan.md', undefined)
+    mounted.wrapper.unmount()
+  })
+
+  it('aus „Datei wählen“ füllt auch eine zuletzt verwendete Datei das leere Feld', async () => {
+    // Die Kennung der Felder steht vor dem Öffnen fest; `mountSearch` legt die Stores neu an.
+    const target = { pane: 'p2', owner: 0 }
+    const mounted = await mountSearch({ items: [opened('file', 'docs/plan.md', 1)], tab: 'files', target })
+    const view = useViewStore()
+    expect(view.restorations).toBe(target.owner)
+    const fillPane = vi.spyOn(view, 'fillPane').mockResolvedValue(true)
+    const showFile = vi.spyOn(view, 'showFile').mockResolvedValue()
+    await option(mounted, 'files:docs/plan.md').trigger('click')
+    await flushPromises()
+    expect(fillPane).toHaveBeenCalledExactlyOnceWith('p2', { kind: 'file', path: 'docs/plan.md' })
+    expect(showFile).not.toHaveBeenCalled()
     mounted.wrapper.unmount()
   })
 

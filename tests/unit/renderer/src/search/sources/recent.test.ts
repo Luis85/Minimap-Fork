@@ -74,6 +74,15 @@ describe('recentGroups (suche/05)', () => {
     ])
   })
 
+  it('zeigt Steuerzeichen in Name und Ordner wie unter „Dateien“ als „�“', () => {
+    const [files] = recentGroups([item('file', 'do\u0007cs/a‮b.md', 1)], hitsOf)
+    expect(files!.hits[0]).toMatchObject({
+      id: 'do\u0007cs/a‮b.md',
+      parts: [{ text: 'a�b.md', match: false }],
+      context: 'do�cs'
+    })
+  })
+
   it('fragt jede Quelle höchstens einmal und nur, wenn sie gebraucht wird', () => {
     const spy = vi.fn(hitsOf)
     recentGroups([item('session', 's1', 3), item('session', 'weg', 2), item('file', 'a.md', 1)], spy)

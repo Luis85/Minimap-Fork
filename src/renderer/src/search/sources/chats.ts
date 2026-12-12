@@ -5,9 +5,9 @@
  */
 import type { AgentProfile } from '../../../../shared/agent-inbox/model'
 import type { Messages } from '../../../../shared/i18n'
-import { INBOX_OWNER, nameOf, type InboxThread } from '../../agent-inbox/threads'
+import { agentNames, type InboxThread } from '../../agent-inbox/threads'
 import type { SearchSource } from '../app-search'
-import { rankedHits } from './ranked'
+import { endedHit, rankedHits } from './ranked'
 
 export interface ChatSearchData {
   messages: Messages
@@ -31,18 +31,14 @@ export function chatSource(input: ChatSourceInput): SearchSource {
         threads,
         ({ title }) => title,
         query,
-        ({ id, participants, lifecycle }, parts) => {
-          const agents = participants.filter((one) => one !== INBOX_OWNER)
-          const archived = lifecycle === 'archived'
-          return {
-            id,
-            source: 'chats',
-            parts,
-            icon: 'chat',
-            context: agents.map((one) => nameOf(one, profiles, messages.inbox.owner)).join(', '),
-            ...(archived && { status: { word: messages.inbox.states.archived, tone: 'status-ended' }, faded: true })
-          }
-        }
+        ({ id, participants, lifecycle }, parts) => ({
+          id,
+          source: 'chats',
+          parts,
+          icon: 'chat',
+          context: agentNames(participants, profiles, messages.inbox.owner),
+          ...(lifecycle === 'archived' && endedHit(messages.inbox.states.archived))
+        })
       )
     },
     open: (hit) => input.open(hit.id)

@@ -25,8 +25,6 @@ interface SearchSources {
   quick(): SearchHit[]
   /** Je Kategorie, was zuletzt verwendet wurde (Q24); auf der Startseite die Ordner (Q26). */
   recent(): SearchGroup[]
-  /** Wer eine Datei aus `recent` öffnet; die übrigen Treffer öffnet ihre Quelle. */
-  recentOpener(hit: SearchHit): Pick<SearchSource, 'open'> | undefined
   /** Nach dem Öffnen über die Suche: zählt, wo kein Store es selbst meldet (suche/05). */
   noteOpened(hit: SearchHit): void
 }
@@ -104,7 +102,6 @@ export function useSearchSources(): SearchSources {
     inEnvironment,
     quick: () => actions.quick(),
     recent: () => recentSearch.groups(),
-    recentOpener: (hit) => recentSearch.opener(hit),
     noteOpened: (hit) => recentSearch.noteOpened(hit)
   }
 }

@@ -57,6 +57,16 @@ describe('SearchHitRow (suche/02, Q7)', () => {
     expect(chat.get('.visually-hidden').text()).toBe('Nachricht 2')
   })
 
+  it('ein Ticket: die Nummer eigens vor dem Titel, markiert, wenn die Eingabe sie traf', () => {
+    const ticket = mountWithApp(SearchHitRow, {
+      props: {
+        hit: hit({ source: 'tickets', number: { text: '#42', match: true }, parts: [{ text: 'Ziel', match: false }] })
+      }
+    }).wrapper
+    expect(ticket.get('.name').text()).toBe('#42 Ziel')
+    expect(ticket.get('.name .number mark').text()).toBe('#42')
+  })
+
   it('„Alle …“ unter einer gekürzten Gruppe nennt den Reiter', () => {
     const more = mountWithApp(SearchHitRow, {
       props: { hit: hit({ source: 'sessions', parts: [], icon: 'arrow', more: 'sessions' }) }

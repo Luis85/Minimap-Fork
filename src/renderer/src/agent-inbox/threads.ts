@@ -29,6 +29,14 @@ export function nameOf(participant: string, profiles: readonly AgentProfile[], o
     : (profileOf(participant, profiles)?.name ?? participant.split(':')[1] ?? participant)
 }
 
+/** Die Namen der Agenten eines Chats, ohne den Besitzer der Inbox. */
+export function agentNames(participants: readonly string[], profiles: readonly AgentProfile[], owner: string): string {
+  return participants
+    .filter((one) => one !== INBOX_OWNER)
+    .map((one) => nameOf(one, profiles, owner))
+    .join(', ')
+}
+
 export function referenceKey(reference: InboxReference): string {
   return reference.kind === 'epic' ? reference.id : reference.path
 }

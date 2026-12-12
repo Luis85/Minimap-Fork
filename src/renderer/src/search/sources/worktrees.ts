@@ -6,7 +6,7 @@
 import { worktreeName, type WorktreeView } from '../../../../shared/git/worktrees'
 import type { Messages } from '../../../../shared/i18n'
 import type { SearchSource } from '../app-search'
-import { rankedHits } from './ranked'
+import { endedHit, rankedHits } from './ranked'
 
 export interface WorktreeSearchData {
   messages: Messages
@@ -62,10 +62,7 @@ export function worktreeSource(input: WorktreeSourceInput): SearchSource {
           parts,
           icon: 'branch',
           ...(branch && { context: branch }),
-          ...(merged && {
-            status: { word: data.messages.environment.worktree.states.merged, tone: 'status-ended' },
-            faded: true
-          })
+          ...(merged && endedHit(data.messages.environment.worktree.states.merged))
         })
       )
     },

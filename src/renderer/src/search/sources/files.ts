@@ -17,8 +17,11 @@ interface FileSourceInput {
   open(path: string, mode: OpenMode): void
 }
 
-/** Eine Zeile: der Name mit Hervorhebung, rechts der Ordner; ohne Kontext im Ordner der Umgebung. */
-function hitOf({ path, name }: FileHit, pieces: readonly string[]): SearchHit {
+/**
+ * Eine Zeile: der Name mit Hervorhebung, rechts der Ordner; ohne Kontext im
+ * Ordner der Umgebung. Auch für „Zuletzt verwendet“ (`recent.ts`).
+ */
+export function fileHit({ path, name }: Pick<FileHit, 'path' | 'name'>, pieces: readonly string[]): SearchHit {
   const folder = visibleName(path.slice(0, Math.max(0, path.lastIndexOf('/'))))
   return {
     id: path,
@@ -36,7 +39,7 @@ export function fileSource({ find, open }: FileSourceInput): SearchSource {
     id: 'files',
     search: async (query, signal) => {
       const pieces = queryPieces(query)
-      return (await find(query, signal)).map((hit) => hitOf(hit, pieces))
+      return (await find(query, signal)).map((hit) => fileHit(hit, pieces))
     },
     open: (hit, mode) => open(hit.id, mode)
   }
