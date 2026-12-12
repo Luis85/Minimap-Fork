@@ -60,12 +60,14 @@ const handle = usePaneHandle(() => props.pane)
 const name = entryName(props.path)
 const label = visibleName(name)
 const isMarkdown = isMarkdownName(name)
+// Eine fremde Worktree-Datei hat keine Pfadbasis in der aktuellen Umgebung.
+const profile = props.worktreeFile ? 'file' : 'ticket'
 
 const preview = shallowRef<FilePreview>()
 const text = computed(() =>
   preview.value?.kind === 'text' && !preview.value.markdownMode ? preview.value.text : undefined
 )
-const { html, pending } = useRenderedPreview(text, ref(isMarkdown), name)
+const { html, pending } = useRenderedPreview(text, ref(isMarkdown), name, profile)
 
 // Esc wie in der Vorschau einer Datei (app-rahmen/41, 42): erst das Vergrößern, dann zurück zum Raster.
 useWindowKey((event) => {
@@ -124,9 +126,9 @@ onBeforeUnmount(() => {
     <div class="body" tabindex="0" :aria-label="t.files.preview.content">
       <FilePreviewContent
         :preview="preview"
-        :editable="false"
         :label="label"
         :text="text"
+        :context="{ profile }"
         :as-markdown="isMarkdown"
         :html="html"
         :pending="pending"

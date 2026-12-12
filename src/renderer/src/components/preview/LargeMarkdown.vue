@@ -2,9 +2,10 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useRenderedPreview } from '../../composables/use-rendered-preview'
+import type { MarkdownContext } from '../../preview/markdown-profile'
 import MarkdownView from './MarkdownView.vue'
 
-const props = defineProps<{ text: string; mode: 'deferred' | 'large'; truncated: boolean }>()
+const props = defineProps<{ context: MarkdownContext; text: string; mode: 'deferred' | 'large'; truncated: boolean }>()
 const t = useMessages()
 const labels = computed(() => t.value.files.preview)
 const page = ref(0)
@@ -28,7 +29,12 @@ const start = computed(() => boundary(page.value))
 const end = computed(() => boundary(page.value + 1))
 const section = computed(() => props.text.slice(start.value, end.value))
 const requested = ref<string>()
-const { html, pending } = useRenderedPreview(requested, ref(true), '')
+const { html, pending } = useRenderedPreview(
+  requested,
+  ref(true),
+  '',
+  props.context.profile === 'file' ? 'file' : 'ticket'
+)
 const matchText = computed(() => {
   const offset = hit.value
   if (offset === undefined || offset < 0) return undefined
@@ -95,7 +101,7 @@ async function find(): Promise<void> {
       <span v-if="pending" role="status">{{ labels.rendering }}</span>
     </form>
     <div ref="body" class="part" tabindex="0">
-      <MarkdownView v-if="requested && html !== undefined" :html="html" />
+      <MarkdownView v-if="requested && html !== undefined" :html="html" :context="context" />
       <pre v-else-if="matchText">{{ matchText.before }}<mark ref="mark">{{ query }}</mark>{{ matchText.after }}</pre>
       <pre v-else>{{ section }}</pre>
     </div>

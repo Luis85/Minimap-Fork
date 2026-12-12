@@ -87,6 +87,7 @@ export function useCanvasContent({ pane, path, doc, nodes, view }: CanvasContent
       }
       const job: RenderJob = {
         kind: 'markdowns',
+        profile: 'canvas',
         texts: sources.value.map(([, text]) => text),
         uiLanguage: currentLanguage()
       }

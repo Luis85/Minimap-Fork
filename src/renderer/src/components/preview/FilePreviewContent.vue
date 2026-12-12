@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { PREVIEW_IMAGE_BYTES, type FilePreview } from '../../../../shared/explorer'
 import { useMessages } from '../../composables/use-i18n'
 import { canOpenExternally, isImageShown, nothingOf } from '../../preview/file-view'
+import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import type { LineTarget } from '../../preview/line-target'
 import FilePreviewCode from './FilePreviewCode.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -15,13 +16,12 @@ import LargeMarkdown from './LargeMarkdown.vue'
 
 const props = defineProps<{
   preview: FilePreview | undefined
-  /** Der Text ist der Editor; dann zeigt die Vorschau ihn auch, wenn die Datei kein Text mehr ist. */
-  editable: boolean
   /** Der Name der Datei, als Alternativtext eines Bildes. */
   label: string
   text: string | undefined
   /** Markdown wird dargestellt, nicht als Quelltext gezeigt. */
   asMarkdown: boolean
+  context: MarkdownContext
   /** Das HTML der Darstellung oder der eingefärbte Code. */
   html: string | undefined
   /** Die Darstellung steht noch aus. */
@@ -36,6 +36,7 @@ const props = defineProps<{
 const emit = defineEmits<{ open: []; input: [text: string] }>()
 
 const t = useMessages()
+const editable = computed(() => markdownFeatures(props.context).editable)
 const code = useTemplateRef('code')
 /**
  * Das Textfeld des Editors, damit die Vorschau beim Nachladen die Schreibmarke halten kann, und der
@@ -72,7 +73,7 @@ onBeforeUnmount(dropImage)
 const nothing = computed(() =>
   nothingOf({
     preview: props.preview,
-    editable: props.editable,
+    editable: editable.value,
     imageBroken: imageBroken.value,
     imageLimit: PREVIEW_IMAGE_BYTES,
     htmlTooLarge: props.htmlTooLarge,
@@ -81,7 +82,7 @@ const nothing = computed(() =>
 )
 const canOpen = computed(() => !props.readOnly && canOpenExternally(props.preview))
 const openLabel = computed(() => (props.opening ? t.value.files.preview.opening : t.value.files.preview.openExternally))
-const isImage = computed(() => isImageShown(props.preview, props.editable))
+const isImage = computed(() => isImageShown(props.preview, editable.value))
 </script>
 
 <template>
@@ -108,9 +109,10 @@ const isImage = computed(() => isImageShown(props.preview, props.editable))
     :key="preview.hash"
     :text="preview.text"
     :mode="preview.markdownMode"
+    :context="context"
     :truncated="preview.truncated"
   />
-  <MarkdownView v-else-if="asMarkdown && html !== undefined" class="markdown" :html="html" />
+  <MarkdownView v-else-if="asMarkdown && html !== undefined" class="markdown" :html="html" :context="context" />
   <LoadingNotice v-else-if="asMarkdown && pending" class="notice" :label="t.files.preview.rendering" />
   <FilePreviewCode v-else ref="code" :text="text" :html="html" :editable="editable" @input="emit('input', $event)" />
 </template>

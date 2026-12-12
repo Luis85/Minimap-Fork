@@ -103,12 +103,14 @@ export { isMarkdownName } from '../../../shared/explorer'
 /** `undefined`: Es gibt nichts einzufärben oder darzustellen. */
 export function renderJobOf(input: {
   text: string | undefined
+  profile: 'file' | 'ticket'
   asMarkdown: boolean
   fileName: string
   uiLanguage: Language
 }): RenderJob | undefined {
   if (input.text === undefined) return undefined
-  if (input.asMarkdown) return { kind: 'markdown', text: input.text, uiLanguage: input.uiLanguage }
+  if (input.asMarkdown)
+    return { kind: 'markdown', profile: input.profile, text: input.text, uiLanguage: input.uiLanguage }
   return { kind: 'code', text: input.text, fileName: input.fileName }
 }
 

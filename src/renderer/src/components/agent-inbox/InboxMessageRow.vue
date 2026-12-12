@@ -39,7 +39,7 @@ function time(timestamp: string): string {
     <p v-if="reply" class="reply">
       <span aria-hidden="true">↪</span> {{ t.inbox.reply(name(reply.from), time(reply.createdAt)) }}
     </p>
-    <MarkdownView class="message-body" :html="html" />
+    <MarkdownView class="message-body" :html="html" :context="{ profile: 'inbox' }" />
     <InboxReferences v-if="hasLinks" class="message-references" :entries="message.references" :session="linked" />
     <slot />
   </article>
