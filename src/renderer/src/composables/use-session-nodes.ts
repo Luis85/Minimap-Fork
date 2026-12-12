@@ -26,7 +26,12 @@ export function useSessionNodes(query: Ref<string>) {
         titleOf,
         shells: shells.shells
           .filter(filters.acceptsShell)
-          .map(({ id, state }) => ({ id, title: shells.titleOf(id), ended: state !== 'open' })),
+          .map(({ id, state, agent }) => ({
+            id,
+            title: shells.titleOf(id),
+            ended: state !== 'open',
+            ...(agent && { agent })
+          })),
         query: query.value,
         now: now.value
       },

@@ -32,6 +32,20 @@ describe('MarkedText', () => {
 })
 
 describe('SessionTreeRow', () => {
+  it('zeigt Anbieter und Zustand einer direkten CLI allein aus der Baumzeile', async () => {
+    const node: TreeNode<Session> = {
+      kind: 'shell',
+      key: 'sh:1',
+      shell: { id: '1', title: 'Projekt', ended: false, agent: 'codex' },
+      title: 'Projekt',
+      hit: false,
+      children: []
+    }
+    const html = squeeze(await renderHtml(SessionTreeRow, { row: row(node), query: '', active: false, current: false }))
+    expect(html).toContain('aria-label="Codex')
+    expect(html).toContain('Terminal offen')
+  })
+
   it('markiert das Gesuchte im Titel einer Session', async () => {
     const html = squeeze(
       await renderHtml(SessionTreeRow, { row: row(sessionNode()), query: 'prüf', active: true, current: false })
