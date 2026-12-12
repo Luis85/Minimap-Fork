@@ -34,9 +34,12 @@ export const turnDecisionSchema = v.variant('kind', [
 ])
 export type TurnDecision = v.InferOutput<typeof turnDecisionSchema>
 
-const turnSessionSchema = v.object({ kind: v.picklist(['new', 'resume']), id: sessionIdSchema })
+export const managedInboxTools = ['get_inbox_info', 'list_agents', 'read_thread', 'send_message'] as const
+const managedMcp = v.strictObject({ handle: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)) })
+const turnSessionSchema = v.strictObject({ kind: v.picklist(['new', 'resume']), id: sessionIdSchema })
 
-export const turnInputSchema = v.object({
+export const turnInputSchema = v.strictObject({
+  managedMcp: v.optional(managedMcp),
   cwd: v.custom<AbsolutePath>((value) => typeof value === 'string' && /^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(value)),
   threadId: nonEmptyText,
   agentId: nonEmptyText,
