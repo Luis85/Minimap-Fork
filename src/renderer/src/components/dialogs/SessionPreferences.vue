@@ -6,6 +6,7 @@ import { sameTarget, targets, type SavePreferences } from '../../../../shared/pr
 import type { ProviderTarget } from '../../../../shared/sessions/provider-offer'
 import ModalDialog from '../ui/ModalDialog.vue'
 import ProviderConnections from './ProviderConnections.vue'
+import ProviderDiagnostics from './ProviderDiagnostics.vue'
 
 const emit = defineEmits<{ close: [] }>()
 const store = useProviderSettingsStore()
@@ -112,8 +113,9 @@ async function save(confirmed = false) {
               · {{ draft.disabled.includes(id) ? words.inactive : words.active }}</label
             >
           </div>
-          <label><input v-model="draft.direct" type="checkbox" />{{ words.direct }}</label>
+          <label v-if="store.supportsDirect"><input v-model="draft.direct" type="checkbox" />{{ words.direct }}</label>
           <ProviderConnections />
+          <ProviderDiagnostics />
         </section>
         <section>
           <h2>{{ words.trust }}</h2>

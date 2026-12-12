@@ -51,5 +51,26 @@ export const providerSettings = {
   inactive: 'Deaktiviert',
   pathNote: 'Eine geprüfte Dateiwahl gilt sofort für neue Terminals.',
   terminal: 'Terminal',
+  diagnostics: 'Lokale Diagnose',
+  inspect: 'Lokal prüfen',
+  preview: 'Bericht ansehen',
+  hidePreview: 'Bericht ausblenden',
+  privateNote:
+    'Die letzten zwei Prüfungen sind nur hier sichtbar. Nichts wird verschickt. Prüfe den Inhalt vor dem Kopieren.',
+  localNote:
+    'Prüft den CLI-Pfad und zeigt die gespeicherte Ordnerregel sowie die letzten Verbindungsprüfungen. Kein Modellaufruf. Aktualisiere bei Bedarf zuerst die Chat-Verbindung.',
+  capabilities: 'Chat-Protokoll und Fähigkeiten',
+  signInAgain: 'Melde dich für den Chat an und prüfe die Verbindung erneut.',
+  expired: 'Die Anmeldung ist abgelaufen. Melde dich erneut an.',
+  entitlement: 'Prüfe, ob dein Konto Zugriff auf Codex hat.',
+  wrongAccount: 'Wechsle zu dem Konto zurück, mit dem du diese Session begonnen hast.',
+  quota: 'Das Limit ist erreicht. Warte bis zur Freigabe und prüfe den letzten Auftrag vor einem neuen Versuch.',
+  lost: 'Die Verbindung ist abgebrochen. Prüfe das Netzwerk und den letzten bestätigten Stand, bevor du erneut sendest.',
+  uncertain: 'Prüfe, ob der Auftrag noch läuft. Warte auf die bestätigte Freigabe.',
+  permissions: 'Prüfe die Regeln für diesen Ordner und die erlaubte Zugriffsart.',
+  checkFolder: 'Öffne den ursprünglichen Projektordner oder stelle den Worktree wieder her.',
+  checkSession: 'Prüfe das ursprüngliche Konto und den zugehörigen Verlauf.',
+  protocol: 'Prüfe die CLI-Version und die Unterstützung für Streaming, Sandbox und Modelle.',
+  retryConnection: 'Prüfe die Verbindung erneut und kontrolliere die Installation.',
   native: 'Chat'
 }
