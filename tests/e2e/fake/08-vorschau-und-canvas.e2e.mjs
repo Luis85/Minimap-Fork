@@ -35,7 +35,7 @@ nordlicht(({ openProject }) => {
     await find('button=Quelltext').click()
     await expect(preview()).toContainText('# Nordlicht', innerText)
     await expect(find('.cm-content .cm-line:first-child span', preview()).first()).toBeVisible()
-    await find('button=Gerendert').click()
+    await find('button=Lesen').click()
     await expect(find('article h1', preview())).toHaveText('Nordlicht', innerText)
     await keys(Key.Escape)
     await expectGrid()
@@ -295,7 +295,7 @@ nordlicht(({ openProject }) => {
           fills: article.getBoundingClientRect().width >= body.clientWidth - 2,
           inner: Math.round(inner),
           heading: width('h1'),
-          paragraph: width('p'),
+          paragraph: width('p[data-source-block]'),
           list: width('ul'),
           code: width('pre')
         }

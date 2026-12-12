@@ -137,6 +137,7 @@ nordlicht(({ openProject }) => {
       await expect(find('article h1', preview())).toHaveText('Nordlicht', innerText)
       expect(await external.calls()).toEqual([])
       await explorerRow('Fremd.md').click()
+      await closeOtherFields()
       await find('a=Ausweg', preview()).click()
       await expect(find('a=Netzlink', preview())).toBeVisible()
       await find('a=Netzlink', preview()).click()
