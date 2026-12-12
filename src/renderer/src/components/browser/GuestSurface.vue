@@ -91,6 +91,7 @@ watch(
   height: 100%;
   min-width: 0;
   min-height: 0;
+  box-sizing: border-box;
   padding: 16px 16px 8px;
   background: var(--inset);
 }
