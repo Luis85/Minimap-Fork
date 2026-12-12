@@ -30,6 +30,7 @@ import {
   lifecyclePerformers,
   openAttachPty,
   openShellPty,
+  shellOpeningEvent,
   pendingExitsOf,
   trackPty,
   type Performers,
@@ -468,11 +469,9 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       size: TerminalSize,
       opening: ShellOpening
     ): { shell: string; folder: string } {
-      const { command, cwd, connection } = opening
-      dispatchTerminal(
-        { type: 'shell-open', owner: owner.id, shellId, size, ...(connection !== undefined && { connection }) },
-        (effect) =>
-          openShellPty(ptyParts, { owner, shellId, opening }, effect, () => runtimes.get(effect.pty), dispatchTerminal)
+      const { command, cwd } = opening
+      dispatchTerminal(shellOpeningEvent(owner, shellId, size, opening), (effect) =>
+        openShellPty(ptyParts, { owner, shellId, opening }, effect, () => runtimes.get(effect.pty), dispatchTerminal)
       )
       endWithWindow(owner)
       // Eine schon offene behält, womit und wo sie startete.

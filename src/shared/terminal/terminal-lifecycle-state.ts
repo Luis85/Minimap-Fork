@@ -143,6 +143,7 @@ export type LifecycleEvent =
   /** Das Fenster öffnet eine Shell; läuft die Nummer dort schon, startet nichts, die Flusskontrolle beginnt neu. */
   | {
       readonly type: 'shell-open'
+      readonly awaitView?: true
       readonly owner: number
       readonly shellId: string
       readonly size: TerminalSize

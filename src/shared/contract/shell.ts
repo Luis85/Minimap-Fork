@@ -13,6 +13,7 @@ import { cleanShellName, SHELL_NAME_MAX } from '../terminal/shell-name'
 import { event, message, none, request, schemaOf } from './define'
 import { ptyExit } from './terminal'
 import { entry, size, terminalText } from './values'
+import { instanceId } from '../sessions/provider-offer'
 
 /** Die Nummer einer Shell in ihrem Fenster. */
 const shellId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64))
@@ -36,6 +37,21 @@ const program = schemaOf<ShellProgram>()(
 )
 
 export const shell = {
+  startAgent: request('shell.startAgent', {
+    in: v.strictObject({
+      instanceId,
+      prompt: v.pipe(
+        v.string(),
+        v.maxLength(30000),
+        v.check((value) => !value.includes('\0'))
+      ),
+      folder: v.optional(entry)
+    }),
+    out: v.union([
+      v.strictObject({ value: v.strictObject({ shellId, folder: v.string(), agent: instanceId }) }),
+      v.strictObject({ reason: v.picklist(['unavailable', 'no-environment', 'no-folder', 'permission-required']) })
+    ])
+  }),
   /**
    * Startet die Shell des Systems im Wurzelordner der Umgebung dieses Fensters,
    * in dieser Größe. Die Ausgabe kommt über `data`, darum vorher dort anmelden.
@@ -58,6 +74,7 @@ export const shell = {
       schemaOf<ShellKept>()(
         v.object({
           shellId: v.string(),
+          agent: v.exactOptional(v.string()),
           shell: v.string(),
           folder: v.string(),
           ended: v.boolean(),
