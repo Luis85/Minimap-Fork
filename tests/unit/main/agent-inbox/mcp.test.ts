@@ -1,6 +1,5 @@
 import type { FileWatcher } from '@src/main/ports/file-watcher'
-import { vi } from 'vitest'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { vi, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -189,6 +188,8 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     expect(await a('wait_for_reply', { parent_id, timeout_ms: 20001 })).toEqual({ reason: 'invalid_input' })
     const waiting = a('wait_for_reply', { parent_id, timeout_ms: 20000 })
     await vi.waitFor(() => expect(watcher.watch).toHaveBeenCalledTimes(1), { timeout: 10000 })
+    expect(await a('wait_for_reply', { parent_id, timeout_ms: 20000 })).toEqual({ reason: 'busy' })
+    expect(await send('nebenläufig')).toEqual(expect.any(String))
     const reply = value(await b('reply', { idempotency_key: 'antwort', parent_id, body: 'OK' }))
     watcher.watch.mock.calls[0]![2]({ kind: 'rescan' })
     expect(await waiting).toEqual({

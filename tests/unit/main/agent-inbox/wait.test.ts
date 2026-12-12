@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { waitForEvent } from '@src/main/agent-inbox/wait'
 describe('Ereignisgebundene Antwortfrist', () => {
-  beforeEach(() => vi.useFakeTimers())
-  afterEach(() => vi.useRealTimers())
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
   function setup() {
     const connection = new AbortController()
     let wake = () => {}
