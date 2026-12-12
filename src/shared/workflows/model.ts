@@ -1,7 +1,10 @@
 import * as v from 'valibot'
 
 const id = v.pipe(v.string(), v.regex(/^\S+$/))
-const coordinate = v.pipe(v.number(), v.check(Number.isFinite))
+const coordinate = v.pipe(
+  v.number(),
+  v.check((value: number) => Number.isFinite(value))
+)
 const length = v.pipe(coordinate, v.gtValue(0))
 const point = { x: coordinate, y: coordinate }
 const label = { id, name: v.optional(v.string()) }
