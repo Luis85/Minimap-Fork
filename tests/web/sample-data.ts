@@ -138,6 +138,7 @@ const tree: Record<string, ExplorerEntry[]> = {
   docs: [
     file('aufbau.md'),
     file('GLOSSARY.md'),
+    file('spec.md'),
     file('Pegelbuch.md'),
     file('Messregeln.md'),
     file('Fehler.md'),
@@ -152,6 +153,8 @@ const texts: Record<string, string> = {
   'README.md': '# Nordlicht\n\nBeispielprojekt für den Browser-Modus.\n',
   'docs/leseprobe.md': sample,
   'docs/GLOSSARY.md': glossary,
+  'docs/spec.md':
+    '# Messreihe\n\n[Zur Auswertung](#auswertung)\n\n' + section.repeat(8) + '\n## Auswertung\n\n' + section.repeat(6),
   'docs/Pegelbuch.md': readme,
   'docs/Messregeln.md': spec,
   'docs/Fehler.md': invalidDiagram,
@@ -296,6 +299,8 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(workflow.checkRoot, same(null))
   answer(workflow.existing, same({}))
 
+  answer(app.missingFiles, (paths) => paths.filter((path) => !Object.hasOwn(texts, path)))
+  answer(explorer.linkTarget, (path) => (Object.hasOwn(texts, path) ? { path, kind: 'file' as const } : null))
   answer(explorer.showFolders, (folders) => {
     for (const path of folders) {
       const listing: ExplorerListing = { folder: path, revision: ++revision, entries: tree[path] ?? [] }
