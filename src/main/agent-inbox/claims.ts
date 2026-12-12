@@ -98,10 +98,13 @@ async function decideOnce(claims: Claims, row: InboxClaimRow, command: JobComman
   if (row.decision?.revision === revision) {
     return JSON.stringify(row.decision.action) === JSON.stringify(action) ? { value: row } : conflict
   }
-  if (row.revision !== revision || !['queued', 'declined', 'blocked', 'question'].includes(row.state)) return conflict
+  if (row.revision !== revision) return conflict
+  const resolving = action.kind === 'resolve'
+  if (resolving ? row.state !== 'uncertain' : !['queued', 'declined', 'blocked', 'question'].includes(row.state))
+    return conflict
   if (row.decision && !row.decision.notificationId) return conflict
   const decision = { id: randomUUID(), revision, action, language: processLanguage(), at }
-  return claims.append({ ...row, state: 'blocked', revision: revision + 1, decision })
+  return claims.append({ ...row, state: resolving ? 'failed' : 'blocked', revision: revision + 1, decision })
 }
 
 async function consistentDesktop(coordinator: InboxCoordinator, root: InboxRoot, claims: Claims) {
@@ -155,13 +158,14 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
       const event = claims.deliveries.get(command.deliveryId)
       if (!event || !sameBranch(event.checkout, root.checkout)) return { reason: 'missing' }
       const row = event.row
-      if (row.state === 'uncertain') return { reason: 'uncertain' }
+      if (row.state === 'uncertain' && command.action.kind !== 'resolve') return { reason: 'uncertain' }
       if (row.state === 'claimed' || row.state === 'running') return { reason: 'busy' }
       if (!(await live()) || !(await proof.source(root, row))) return unauthorized
       if (receipt) {
         if (row.decision?.id !== receipt.id) return conflict
         if (row.decision.notificationId) return { value: row }
         const outcomes = {
+          resolve: 'failed',
           complete: 'completed',
           decline: 'declined',
           block: 'blocked',
@@ -208,6 +212,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
     if ('phase' in request) {
       if (!holderMatches) return unauthorized
       if (request.resultId && request.resultId !== (await proof.result(root, row))) return conflict
+      if (request.phase === 'completed' && !request.resultId && (await proof.order(root, row))) return conflict
     }
     if (!(await proof.source(root, row))) return conflict
     const current = await coordinator.resolve(context)

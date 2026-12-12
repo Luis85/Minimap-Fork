@@ -68,6 +68,15 @@ const damaged = { reason: 'damaged' } as const
 
 const keyOf = (row: Offer) => JSON.stringify([row.messageId, row.recipient])
 
+function permittedSuccessor(old: InboxClaimRow, row: InboxClaimRow) {
+  if (old.state !== 'uncertain') return !['completed', 'failed', 'reassigned'].includes(old.state)
+  return (
+    row.state === 'failed' &&
+    row.claimId === old.claimId &&
+    row.decision?.revision === old.revision &&
+    row.decision.action.kind === 'resolve'
+  )
+}
 function consistent(event: Event, previous?: Event) {
   const { row } = event
   if (!previous) return row.revision === 1 && row.state === 'queued'
@@ -78,7 +87,7 @@ function consistent(event: Event, previous?: Event) {
     keyOf(old) === keyOf(row) &&
     old.threadId === row.threadId &&
     old.fingerprint === row.fingerprint &&
-    !['completed', 'failed', 'uncertain', 'reassigned'].includes(old.state)
+    permittedSuccessor(old, row)
   )
 }
 
