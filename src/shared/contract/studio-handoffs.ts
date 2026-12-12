@@ -13,7 +13,7 @@ import { event, none, nothing, request, schemaOf } from './define'
 import { revision, sessionId } from './values'
 
 /** Warum ein Auftrag nicht angelegt oder zugestellt wurde. `queued`: Für die Session wartet schon einer. */
-export const HANDOFF_REASONS = [...STUDIO_WRITE_REASONS, 'queued', 'no-session'] as const
+const HANDOFF_REASONS = [...STUDIO_WRITE_REASONS, 'queued', 'no-session'] as const
 export type HandoffReason = StudioWriteReason | 'queued' | 'no-session'
 
 export type HandoffResult = { ok: true; state: (typeof HANDOFF_STATES)[number] } | Refused<HandoffReason>

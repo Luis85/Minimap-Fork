@@ -16,10 +16,10 @@ import { readNoteText } from './note-file'
 import { noteEntry } from './notes'
 import { prototypeEntry, STUDIO_FOLDER } from './read'
 
-export const HANDOFFS_FOLDER = childEntry(STUDIO_FOLDER, 'handoffs')
+const HANDOFFS_FOLDER = childEntry(STUDIO_FOLDER, 'handoffs')
 
 /** Die Datei eines Auftrags; `undefined` für eine ID, die die App nicht schreibt. */
-export function handoffEntry(id: string): EntryPath | undefined {
+function handoffEntry(id: string): EntryPath | undefined {
   return isStudioId('ho', id) ? childEntry(HANDOFFS_FOLDER, `${id}.md`) : undefined
 }
 
@@ -32,7 +32,7 @@ export interface HandoffRequest {
 }
 
 /** `changed`: Eine Rückmeldung hat inzwischen einen anderen Stand; `gone`: Prototyp oder Rückmeldung fehlt. */
-export type HandoffWrite = { ok: true } | Refused<StudioWriteReason>
+type HandoffWrite = { ok: true } | Refused<StudioWriteReason>
 
 async function prototypeOf(files: EnvironmentFiles, environment: AbsolutePath, id: string) {
   const entry = prototypeEntry(id)

@@ -35,7 +35,7 @@ import type { HandoffJournal } from './handoff-journal'
 import { freezeHandoff, type HandoffRequest } from './handoff-write'
 
 /** Das `claude attach` einer Session in der App, genau das, was beim Fragen lief. */
-export interface HandoffTerminal {
+interface HandoffTerminal {
   screen(): Promise<TerminalScreen | undefined>
   /** `false`: Dieses `attach` läuft nicht mehr. */
   write(data: string): boolean
@@ -94,9 +94,10 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
 
   function save(environment: AbsolutePath, record: HandoffRecord, state: HandoffState): HandoffRecord {
     const next = { ...record, state, updatedAt: parts.now().toISOString() }
-    journal.put(environment, next)
+    // Erst `live`, dann das Journal: Scheitert das Schreiben nach Enter, tippt die App nie ein zweites Mal.
     if (state === 'waiting') live.set(record.id, environment)
     else live.delete(record.id)
+    journal.put(environment, next)
     parts.changed(environment)
     syncPoller()
     return next

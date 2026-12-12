@@ -138,7 +138,7 @@ describe('Auftrag in der Oberfläche (design-studio/17)', () => {
     const store = useStudioHandoffsStore()
     api.emit('studioHandoffs.snapshot', { ...emptyHandoffs(1), handoffs: [record()] })
     await flushPromises()
-    expect(store.strip).toMatchObject({ word: 'ended', actions: ['resume'] })
+    expect(store.strip).toMatchObject({ word: 'ended', actions: ['discard', 'resume'] })
     api.answer(sessionsContract.resume, () => ({ outcome: 'resumed' }))
     api.answer(studioHandoffs.deliver, () => ({ ok: true, state: 'waiting' }))
     await store.resumeAndSend(handoff)

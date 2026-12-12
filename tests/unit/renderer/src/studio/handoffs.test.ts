@@ -19,10 +19,12 @@ describe('Knopf der Vorschau', () => {
   it('„Senden“ bei frei, „Einreihen“ bei läuft und braucht dich, sonst erst fortsetzen', () => {
     expect(previewAction({ status: 'free', location: 'app' })).toBe('send')
     expect(previewAction({ status: 'running', location: 'app' })).toBe('enqueue')
-    expect(previewAction({ status: 'needs-you', location: 'background' })).toBe('enqueue')
+    expect(previewAction({ status: 'needs-you', location: 'app' })).toBe('enqueue')
     expect(previewAction({ status: 'ended', location: 'nowhere' })).toBe('resume')
     expect(previewAction({ status: 'free', location: 'terminal' })).toBe('resume')
     expect(previewAction(undefined)).toBe('resume')
+    // Frei, aber im Hintergrund ohne die App: Getippt wird nur in ein angehängtes Terminal.
+    expect(previewAction({ status: 'free', location: 'background' })).toBe('resume')
   })
 })
 
@@ -37,10 +39,13 @@ describe('Zeile über der Liste', () => {
     expect(handoffStrip(record({ state: 'sent' }), running)).toMatchObject({ word: 'sent', actions: [] })
   })
 
-  it('ein wartender Auftrag an einer beendeten Session bietet „Fortsetzen und senden“', () => {
+  it('ein wartender Auftrag an einer beendeten oder nicht angehängten Session: „Verwerfen“, „Fortsetzen und senden“', () => {
     expect(handoffStrip(record(), { status: 'ended', location: 'nowhere' })).toMatchObject({
       word: 'ended',
-      actions: ['resume']
+      actions: ['discard', 'resume']
+    })
+    expect(handoffStrip(record(), { status: 'free', location: 'background' })).toMatchObject({
+      actions: ['discard', 'resume']
     })
   })
 

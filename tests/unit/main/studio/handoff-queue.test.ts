@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { createHandoffJournal, createHandoffQueue, type HandoffQueue } from '@src/main/studio'
-import type { HandoffQueueParts } from '@src/main/studio/handoff-queue'
+import { createHandoffJournal, createHandoffQueue } from '@src/main/studio'
+import type { HandoffQueue, HandoffQueueParts } from '@src/main/studio/handoff-queue'
 import type { HandoffRequest } from '@src/main/studio/handoff-write'
 import { APP_FILES, type AppData, type AppFile } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath, type SessionId } from '@src/shared/brands'
@@ -253,6 +253,22 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
     expect(world.appData.stored.get(APP_FILES.studioHandoffs)).toMatchObject({
       [world.env]: { [handoff]: { state: 'discarded', session: kunde } }
     })
+  })
+
+  it('scheitert das Journal nach Enter, tippt die App kein zweites Mal', async () => {
+    world.listed[kunde] = running
+    const queue = make()
+    await queue.send(world.env, await request(), kunde)
+    const update = world.appData.update
+    world.appData.update = () => {
+      throw new Error('App-Daten gesperrt')
+    }
+    world.listed[kunde] = free
+    await expect(queue.deliver(world.env, handoff)).rejects.toThrow('App-Daten gesperrt')
+    world.appData.update = update
+    await new Promise((done) => setTimeout(done, 40))
+    expect(world.terminals[kunde]!.written.filter((data) => data !== '\r')).toHaveLength(1)
+    expect(queue.of(world.env)[0]?.state).toBe('held')
   })
 
   it('die Datei nennt weder Session noch Arbeitsordner der Session', async () => {

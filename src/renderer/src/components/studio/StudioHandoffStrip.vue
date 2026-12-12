@@ -2,8 +2,8 @@
 /**
  * Die Zeile über der Liste zum letzten Auftrag des Prototyps (design-studio/17,
  * Q10, N5, Clickdummy C07, C12): ID, Zustand als Wort und was jetzt geht.
- * „Wartet“ in Amber mit „Zurückhalten“; „Zurückgehalten“ mit „Verwerfen“ und
- * „Senden“; an einer beendeten Session „Fortsetzen und senden“.
+ * „Wartet“ hervorgehoben mit „Zurückhalten“; „Zurückgehalten“ mit „Verwerfen“
+ * und „Senden“; an einer beendeten Session „Verwerfen“ und „Fortsetzen und senden“.
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -71,11 +71,12 @@ function run(action: StripAction, id: string): void {
 }
 
 .word {
-  color: var(--text);
+  color: var(--muted);
 }
 
 .word.strong {
-  color: var(--amber);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .grow {

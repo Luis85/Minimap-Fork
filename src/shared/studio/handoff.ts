@@ -21,9 +21,6 @@ export const MAX_INSTRUCTION = 2000
 /** Der Ordner der Aufträge, relativ zum Arbeitsordner, mit `/`. */
 export const HANDOFFS_PATH = '.minimap/studio/handoffs'
 
-/** Der Dateiname eines Auftrags, wie die App ihn schreibt. */
-export const HANDOFF_FILE = /^ho-[0-9a-hjkmnp-tv-z]{18}\.md$/
-
 /**
  * Der Zustellstand im Journal (S5): „Wartet“, „Gesendet“, „Zurückgehalten“,
  * verworfen. Ein „Wartet“ aus einem früheren Lauf der App gilt als
@@ -196,7 +193,7 @@ export function handoffPath(id: string, cwdEntry: string): string {
 }
 
 /** Was die Session gerade sagt: Status und Ort aus der Liste, ob die App an ihr hängt und ob sie geändert wird. */
-export interface DeliveryFacts {
+interface DeliveryFacts {
   listed?: { status?: SessionStatus | undefined; location?: SessionLocation | undefined } | undefined
   /** Ein `claude attach` der App hängt an ihr; nur dort tippt die App. */
   attached: boolean

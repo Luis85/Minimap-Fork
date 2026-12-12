@@ -5,7 +5,7 @@
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { HANDOFF_STATES, MAX_HANDOFF_ITEMS, type HandoffRecord } from './handoff'
+import { HANDOFF_STATES, MAX_HANDOFF_ITEMS } from './handoff'
 import { isStudioId, type StudioIdPrefix } from './ids'
 
 const studioIdOf = (prefix: StudioIdPrefix) =>
@@ -28,4 +28,4 @@ export const handoffRecordSchema = v.object({
   path: v.pipe(v.string(), v.maxLength(2000)),
   where: v.picklist(['session', 'window']),
   updatedAt: v.pipe(v.string(), v.maxLength(64))
-}) satisfies v.GenericSchema<unknown, HandoffRecord>
+})
