@@ -110,6 +110,14 @@ interface MarkdownOptions {
   language?: Language
 }
 
+/** Der erste reguläre Auftrag lädt die Erweiterungen. Gleichzeitige Aufträge teilen einen Parser. */
+function lazyDocumentParser() {
+  let loaded: Promise<InstanceType<typeof MarkdownIt>> | undefined
+  return () => (loaded ??= import('./markdown-extensions').then((module) => module.documentParser(markdown)))
+}
+
+const loadParser = lazyDocumentParser()
+
 /** Nachrichten werden ohne Diagramme oder nachladende Syntaxhervorhebung dargestellt. */
 export function renderMessageMarkdown(source: string, language: Language): string {
   return markdown.render(source, { texts: messagesFor(language).files.markdown } satisfies RenderEnv)
@@ -127,7 +135,8 @@ async function renderDocument(source: string, options: MarkdownOptions, withBloc
   const texts = messagesFor(options.language ?? 'de').files.markdown
   const head = options.frontmatter ? splitFrontmatter(source) : undefined
   const body = head?.body ?? source
-  const tokens = markdown.parse(body, { texts })
+  const parser = await loadParser()
+  const tokens = parser.parse(body, { texts })
   const blocks = withBlocks ? markBlocks(tokens, source, body) : []
   if (withBlocks) {
     if (!source.trim()) {
@@ -175,10 +184,11 @@ async function renderBody(tokens: Token[], texts: RenderEnv['texts'], deferDiagr
       highlighters.set(language, await highlighterFor(language || undefined))
     }
   }
-  return markdown.renderer.render(
+  const parser = await loadParser()
+  return parser.renderer.render(
     tokens,
     {
-      ...markdown.options,
+      ...parser.options,
       highlight: (code, info) => {
         // Leer heißt: markdown-it maskiert den Text selbst.
         if (!code) return ''

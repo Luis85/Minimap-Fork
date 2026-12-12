@@ -36,5 +36,7 @@ export const markdown: typeof de = {
     base: 'No unambiguous file path'
   },
   diagramPosition: (line, column) => (column > 0 ? `Line ${line}, column ${column} · ` : `Line ${line} · `),
+  footnote: (number) => `Footnote ${number}`,
+  backToNote: (number) => `Back to reference for footnote ${number}`,
   diagramFailed: (error) => `Could not draw the diagram: ${error}`
 }
