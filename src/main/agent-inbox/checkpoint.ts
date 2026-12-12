@@ -33,7 +33,10 @@ function unique(items: Seen[]) {
   return items.length === new Set(items.map((item) => item.id)).size
 }
 
-export function previousCheckpoint(journal: InboxJournal, root: InboxRoot) {
+export function previousCheckpoint(
+  journal: InboxJournal,
+  root: InboxRoot
+): { value: Checkpoint | undefined } | { reason: 'damaged' } {
   let last: Checkpoint | undefined
   for (const line of journal.lines) {
     const parsed = v.safeParse(checkpoint, parsedJson(line))

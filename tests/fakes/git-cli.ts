@@ -26,6 +26,7 @@ const WORKTREE_COMMANDS = Object.keys({
   listBranches: true,
   addWorktree: true,
   listWorktrees: true,
+  trackedInbox: true,
   countCommits: true,
   committedPaths: true,
   commitLog: true,

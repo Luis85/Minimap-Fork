@@ -3,6 +3,7 @@ import { link, lstat, mkdir, readFile, readdir, realpath, stat, unlink, writeFil
 import { join } from 'node:path'
 import * as v from 'valibot'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
+import type { OpenInboxJournal } from '../../ports/inbox-journal'
 import type { InboxFile, InboxHandler, InboxHost, InboxLease, InboxResult } from '../../ports/inbox-host'
 import { inboxJournal } from './inbox-journal'
 import { endpoint, lease, listen } from './inbox-pipe'
@@ -130,6 +131,33 @@ async function elect(folder: string, receive: InboxHandler): Promise<InboxResult
   return unavailable
 }
 
+// Ein verlorenes Publikations- oder Anspruchsjournal darf niemals als leeres
+// Journal wieder öffnen. Die getrennte Bindung bleibt beim Löschen erhalten.
+function protectedJournal(file: InboxFile, kind: 'claims' | 'publication'): OpenInboxJournal {
+  const open = inboxJournal((...names) => file('inbox-' + kind, ...names))
+  return async (root) => {
+    const folder = file('inbox-identities')
+    const name = hash(root)
+    const marker = join(folder, kind + '-' + name)
+    const path = file('inbox-' + kind, 'agent-inbox', name + '.jsonl')
+    const journal = await open(root)
+    if ('reason' in journal) return journal
+    try {
+      if (await ensurePrivate(folder)) {
+        const current = await lstat(path, { bigint: true })
+        const identity = String(current.dev) + ':' + String(current.ino)
+        const previous = await readFile(marker, 'utf8').catch(() => undefined)
+        const same = previous === undefined ? await install(marker, identity) : previous === JSON.stringify(identity)
+        if (current.isFile() && same) return journal
+      }
+    } catch {
+      /* Nicht beweisbarer Dateibesitz sperrt alle weiteren Änderungen. */
+    }
+    await journal.close()
+    return { reason: 'damaged' }
+  }
+}
+
 export function inboxHost(file: InboxFile): InboxHost {
   return {
     canonical: async (path) =>
@@ -141,6 +169,9 @@ export function inboxHost(file: InboxFile): InboxHost {
       v.is(v.pipe(v.string(), v.uuid()), id)
         ? elect(file('inbox-owners', id), receive).catch(() => unavailable)
         : unavailable,
-    journal: (kind) => inboxJournal(kind === 'delivery' ? file : (...names) => file('inbox-' + kind, ...names))
+    journal: (kind) =>
+      kind === 'publication' || kind === 'claims'
+        ? protectedJournal(file, kind)
+        : inboxJournal(kind === 'delivery' ? file : (...names) => file('inbox-' + kind, ...names))
   }
 }
