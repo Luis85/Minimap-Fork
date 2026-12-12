@@ -6,8 +6,12 @@ import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowSimulation } from '../../composables/use-workflow-simulation'
 import SimulationTools from './simulation/SimulationTools.vue'
 import SimulationInspector from './simulation/SimulationInspector.vue'
+import RunStartDialog from './monitor/RunStartDialog.vue'
+import { useWorkflowsStore } from '../../stores/workflows'
 import WorkflowCanvas from './WorkflowCanvas.vue'
 
+const store = useWorkflowsStore()
+const starting = ref(false)
 const props = defineProps<{ definition: WorkflowDefinition; active: boolean; editable: boolean }>()
 const emit = defineEmits<{ change: [definition: WorkflowDefinition] }>()
 const history = shallowRef<WorkflowHistory>({ present: props.definition, past: [], future: [] })
@@ -46,8 +50,19 @@ const sampleHistory = computed<WorkflowHistory>(() => ({ present: doc.value, pas
       <button class="button quiet" type="button" :aria-pressed="enabled" data-mode="simulate" @click="enabled = true">
         {{ labels.simulate }}
       </button>
+      <button
+        v-if="definition.version && !enabled"
+        type="button"
+        data-action="run"
+        class="button primary"
+        :disabled="!store.canStart || !active"
+        @click="starting = true"
+      >
+        {{ t.workflows.monitor.start }}
+      </button>
       <span v-if="enabled">{{ labels.testData }}</span>
     </div>
+    <RunStartDialog v-if="starting" :definition="definition" @close="starting = false" />
     <SimulationTools v-if="enabled" :simulation="simulation" />
     <WorkflowCanvas
       v-show="!showingSample"

@@ -17,7 +17,10 @@ export type SimplePage = (typeof simplePages)[number]
 export type PageKind = SimplePage | 'features' | 'board' | 'workflows'
 
 /** Eine Auswahl gehört zum Verlauf. Ein neuer Entwurf hat erst nach der Anlage eine ID. */
-export type WorkflowTarget = { definition?: string; create?: never } | { create: true; definition?: never }
+export type WorkflowTarget =
+  | { definition?: string; create?: never; run?: never }
+  | { create: true; definition?: never; run?: never }
+  | { run: string; definition?: never; create?: never }
 
 /** Was Zurück und Vor wissen müssen, um zu prüfen, ob es eine Seite noch gibt. */
 export interface PageFacts {

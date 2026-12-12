@@ -1,0 +1,93 @@
+import { it, expect } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { mountWithApp } from '@tests/unit/mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { workflowRuns, type MonitoredRun } from '@src/shared/contract/workflow-runs'
+import type { WorkflowDefinition } from '@src/shared/workflows/model'
+import { startWorkflow } from '@src/shared/workflows/engine'
+import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
+import { runReport, nodeStatuses } from '@src/renderer/src/workflows/run-report'
+import { de } from '@src/shared/i18n/de'
+import RunStartDialog from '@src/renderer/src/components/workflows/monitor/RunStartDialog.vue'
+import RunMonitor from '@src/renderer/src/components/workflows/monitor/RunMonitor.vue'
+
+const shape = { x: 1, y: 0, width: 40, height: 40 }
+const definition: WorkflowDefinition = {
+  id: 'review',
+  name: 'Review',
+  version: 'published',
+  lanes: [],
+  nodes: [
+    { ...shape, id: 's', kind: 'start' },
+    { ...shape, id: 'approval', kind: 'human', settings: { completion: 'confirmation' } },
+    { ...shape, id: 'e', kind: 'end' }
+  ],
+  flows: [
+    { id: 'one', sourceId: 's', targetId: 'approval' },
+    { id: 'two', sourceId: 'approval', targetId: 'e' }
+  ]
+}
+function item(): MonitoredRun {
+  const started = startWorkflow(definition, 'run')
+  if ('reason' in started) throw new Error(started.reason)
+  const { state, commands } = started
+  return {
+    run: {
+      runId: 'run',
+      definition,
+      checkpoints: [{ sequence: 1, issued: commands.map((cmd) => cmd.invocationId), kind: 'start', at: 10, state }]
+    },
+    usage: [{ nodeId: 'approval', invocationId: 3, estimate: { cost: 5 }, measured: { cost: 3 } }]
+  }
+}
+it('fordert pro Recht eine ausdrückliche Auswahl vor dem Start', async () => {
+  const api = createFakeApi()
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  api.answer(workflowRuns.preview, () => ({
+    plan: {
+      id: 'review',
+      version: 'published',
+      file: 'f',
+      permissions: [
+        { right: 'human', key: 'k', target: 'human:local', nodeIds: ['approval'], level: 'read-only', selected: false }
+      ]
+    }
+  }))
+  const { wrapper } = mountWithApp(RunStartDialog, { props: { definition }, api, attach: true, language: 'de' })
+  await flushPromises()
+  expect(wrapper.get('button.primary').attributes('disabled')).toBeDefined()
+  await wrapper.get('input[type=checkbox]').setValue(true)
+  expect(wrapper.get('button.primary').attributes('disabled')).toBeUndefined()
+  expect(wrapper.text()).toContain('human:local')
+})
+it('zeigt den echten Lauf mit Quellfassung und ohne Zurücksetzen der Simulation', async () => {
+  const api = createFakeApi()
+  api.answer(workflowRuns.list, () => ({ items: [item()] }))
+  const { wrapper } = mountWithApp(RunMonitor, {
+    props: { runId: 'run', active: true },
+    api,
+    stubs: { WorkflowCanvas: true },
+    language: 'en'
+  })
+  await flushPromises()
+  expect(useWorkflowRunsStore().items).toHaveLength(1)
+  expect(wrapper.text()).toContain('Source version published')
+  expect(wrapper.text()).toContain('Running')
+  expect(wrapper.text()).not.toContain('Reset')
+  expect(wrapper.find('[data-mode="simulate"]').exists()).toBe(false)
+})
+it('behält offene Aufgaben und die Unterscheidung zwischen Schätzung und Messwert in beiden Berichten', () => {
+  const data = item()
+  const report = runReport(data, de.workflows)
+  expect(report.markdown).toContain('Schätzung')
+  expect(report.markdown).toContain('Messwert')
+  expect(report.markdown).toContain('approval')
+  expect(JSON.parse(report.json)).toMatchObject({
+    steps: [{ kind: 'start' }],
+    usage: [{ measured: { cost: 3 } }],
+    open: [{ task: 'approval' }]
+  })
+  const state = data.run.checkpoints[0]?.state
+  if (!state) throw new Error('Zustand fehlt')
+  expect(nodeStatuses(state, de.workflows)).toEqual({ approval: 'Läuft' })
+})

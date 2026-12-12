@@ -6,6 +6,8 @@ import { useViewStore } from '../../stores/view'
 import { libraryError } from '../../workflows/library'
 import AppIcon from '../ui/AppIcon.vue'
 import WorkflowLibrary from './WorkflowLibrary.vue'
+import RunMonitor from './monitor/RunMonitor.vue'
+import RunHistory from './monitor/RunHistory.vue'
 import WorkflowEditorActions from './WorkflowEditorActions.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
 import WorkflowTransferDialog from './transfer/WorkflowTransferDialog.vue'
@@ -73,7 +75,8 @@ function back() {
 }
 </script>
 <template>
-  <section class="page has-back workflows">
+  <RunMonitor v-if="target?.run" :key="target.run" :run-id="target.run" active @close="go()" />
+  <section v-else class="page has-back workflows">
     <header>
       <button class="button quiet back-link" type="button" @click="back"><AppIcon name="back" />{{ backLabel }}</button>
       <div class="title-row">
@@ -96,6 +99,7 @@ function back() {
       </p>
       <p v-else-if="alert" role="alert" class="notice">{{ alert }}</p>
     </header>
+    <RunHistory v-if="!selected" />
     <WorkflowEditor
       v-if="selected"
       :key="editorKey"

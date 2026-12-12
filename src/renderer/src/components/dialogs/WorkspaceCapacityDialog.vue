@@ -25,6 +25,7 @@ const choice = computed<CapacityChoice | undefined>(() => {
 })
 
 function title(content: Content): string {
+  if (content.kind === 'workflowRun') return content.title
   if (content.kind === 'shell') return shells.titleOf(content.shell)
   // Datei, Worktree-Kopie oder Datei eines Worktrees: ihr Pfad.
   if ('path' in content) return content.path

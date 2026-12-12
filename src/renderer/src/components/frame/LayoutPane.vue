@@ -25,6 +25,7 @@ import ShellPane from '../terminal/ShellPane.vue'
 import ReadingView from '../sessions/ReadingView.vue'
 
 /** Ein leeres Feld lädt erst, wenn es eins gibt (Budget für den Einstieg, technik/142). */
+const RunMonitor = defineAsyncComponent(() => import('../workflows/monitor/RunMonitor.vue'))
 const EmptyPane = defineAsyncComponent(() => import('./EmptyPane.vue'))
 const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 /** Die Worktree-Kopie eines Tickets (worktree-management/23) lädt erst, wenn es eine gibt. */
@@ -127,6 +128,13 @@ function typeAhead(event: KeyboardEvent): void {
       :active="hasKeys"
       shared-toolbar
       @back="emit('back')"
+      @close="terminals.closePane(pane.id)"
+    />
+    <RunMonitor
+      v-else-if="pane.content?.kind === 'workflowRun'"
+      :run-id="pane.content.runId"
+      :active="hasKeys"
+      embedded
       @close="terminals.closePane(pane.id)"
     />
     <TicketCopyPreview

@@ -1,7 +1,9 @@
+import { workflowMonitor } from './workflow-monitor'
 import { workflowLibrary } from './workflow-library'
 import { workflowCanvas } from './workflow-canvas'
 
 export const workflows = {
+  monitor: workflowMonitor,
   library: workflowLibrary,
   canvas: workflowCanvas,
   title: 'Workflows',
