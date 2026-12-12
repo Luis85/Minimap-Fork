@@ -31,6 +31,18 @@ const helper = (index = 0): Helper => forks[index] as Helper
 const lastId = (of = helper()) => requests(of, 'start').at(-1)!.id
 
 describe('Ein Helfer für alle Terminals', () => {
+  it.each([
+    { kind: 'exit-unconfirmed' },
+    { ...exited(0), exitCode: undefined },
+    { ...exited(0), exitCode: NaN },
+    { ...exited(0), signal: Infinity }
+  ])('liefert bei %o keine Schreibfreigabe', (message) => {
+    const observed = vi.fn()
+    spawn().onExit(observed)
+    helper().emit('message', { ...message, id: lastId() })
+    helper().emit('message', { ...exited(0), id: lastId() })
+    expect(observed).toHaveBeenCalledExactlyOnceWith({ kind: 'host-lost' }, undefined)
+  })
   it('liest nur stderr des Helfers; stdout geht nirgends hin und kann nicht volllaufen (Nachlauf 02)', () => {
     forkOptions.length = 0
     port.warmUp()

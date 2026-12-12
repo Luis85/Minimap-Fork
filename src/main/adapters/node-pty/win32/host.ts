@@ -2,6 +2,7 @@ import type { IPtyForkOptions } from 'node-pty'
 import type { PtyProcess } from '../../../ports/pty'
 import { outputBatcher, type OutputBatcher } from '../../../../shared/terminal/terminal-output'
 import { conptyPrologue, DA1_ANSWER } from './da1'
+import { confirmExit } from './exit-code'
 import type { ContainedJob, JobProcess, JobsUnavailable, ProcessJobs } from './job-object'
 
 /** Nachrichten an den Helfer. `id` ist die Nummer des Terminals. */
@@ -32,6 +33,7 @@ export type PtyMessage =
   /** Die Wurzel war nachweislich in einem Job dieses Helfers. */
   | { kind: 'contained'; id: number; pid: number }
   | { kind: 'data'; id: number; data: string }
+  | { kind: 'exit-unconfirmed'; id: number }
   /**
    * `beforeOutput`: Der Prozess endete vor seiner ersten Ausgabe (der Vorspann des
    * ConPTY zählt nicht). `killed`: Der Hauptprozess hat das Ende verlangt (`kill`
@@ -81,7 +83,8 @@ export interface FakeablePty {
   resume(): void
   kill(): void
   onData(listener: (data: string) => void): unknown
-  onExit(listener: (exit: { exitCode: number; signal?: number }) => void): unknown
+  lateExitCode?: (() => number | undefined) | undefined
+  onExit(listener: (exit: { exitCode: number | undefined; signal?: number }) => void): unknown
   /**
    * Fehler an der Leitung zur PTY (etwa ECONNRESET, wenn `claude` abstürzt). node-pty
    * wirft ihn weiter, solange niemand zuhört, und das beendete den ganzen Helfer.
@@ -210,6 +213,7 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
         killOnce(id, terminal)
       })
       pty.onExit((exit) => {
+        if (running.get(id) !== terminal) return
         running.delete(id)
         terminal.closing?.()
         // Von selbst geendet: Was es gestartet hat, bleibt. Nach einem Beenden der App endet es mit dem Zeitgeber.
@@ -217,7 +221,18 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
         // Das letzte Stück geht sofort, vor dem Ende.
         terminal.batch.end()
         const swallowed = Object.keys(terminal.swallowed).length ? { swallowed: terminal.swallowed } : {}
-        send({ kind: 'exit', id, ...exit, beforeOutput: !terminal.output, killed: terminal.killed, ...swallowed })
+        confirmExit(exit.exitCode, pty.lateExitCode, (exitCode) => {
+          if (exitCode === undefined) return send({ kind: 'exit-unconfirmed', id })
+          send({
+            kind: 'exit',
+            id,
+            ...exit,
+            exitCode,
+            beforeOutput: !terminal.output,
+            killed: terminal.killed,
+            ...swallowed
+          })
+        })
       })
       send({ kind: 'started', id })
     } catch (error) {
