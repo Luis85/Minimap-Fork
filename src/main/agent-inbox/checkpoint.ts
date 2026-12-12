@@ -72,6 +72,19 @@ export function appendReceipt(
   return journal.append(JSON.stringify(event))
 }
 
+function applyEvent(previous: Checkpoint | undefined, entry: v.InferOutput<typeof eventSchema>): Checkpoint {
+  if (entry.version === 1) return entry
+  const current = previous && sameBranch(previous.checkout, entry.checkout) ? previous : initialCheckpoint(entry)
+  if (entry.version === 3) {
+    current.intents ??= []
+    current.intents.push(entry.receipt)
+    return current
+  }
+  if (current.intents) current.intents = current.intents.filter((item) => key(item) !== key(entry.receipt))
+  current.receipts.push(entry.receipt)
+  return current
+}
+
 export function previousCheckpoint(
   journal: InboxJournal,
   root: InboxRoot
@@ -80,16 +93,7 @@ export function previousCheckpoint(
   for (const line of journal.lines) {
     const parsed = v.safeParse(eventSchema, parsedJson(line))
     if (!parsed.success || parsed.output.inboxId !== root.id) return { reason: 'damaged' }
-    const entry = parsed.output
-    if (entry.version === 1) last = entry
-    else {
-      if (!last || !sameBranch(last.checkout, entry.checkout)) last = initialCheckpoint(entry)
-      if (entry.version === 3) (last.intents ??= []).push(entry.receipt)
-      else {
-        if (last.intents) last.intents = last.intents.filter((item) => key(item) !== key(entry.receipt))
-        last.receipts.push(entry.receipt)
-      }
-    }
+    last = applyEvent(last, parsed.output)
   }
   if (last && ![last.known, last.receipts, last.pending, last.intents ?? []].every(unique))
     return { reason: 'damaged' } as const
@@ -112,6 +116,30 @@ function eligible(thread: InboxScan['threads'][number], message: Source, tracked
   )
 }
 
+function inventory(root: InboxRoot, tracked: ReadonlySet<string>, prior?: Checkpoint) {
+  // Unbestätigte Veröffentlichungen bleiben bis zur Quittung außerhalb der
+  // Dateierkennung. Ein verlorener Abgleich stellt keinen Auftrag wieder her.
+  const intents = new Set(prior?.intents?.map((item) => item.id))
+  const known = new Map(prior?.known.map((row) => [row.id, row]))
+  const receipts = new Map(prior?.receipts.map((row) => [row.id, row]))
+  const waiting = new Map(prior?.pending.map((row) => [row.id, row]))
+  const pending: PendingPublication[] = []
+
+  function visit(thread: InboxScan['threads'][number], message: Source) {
+    if (intents.has(message.id)) return
+    const row = { id: message.id, threadId: thread.id, actor: message.from, fingerprint: message.fingerprint }
+    const seen = known.get(row.id)
+    const receipt = receipts.get(row.id)
+    receipts.delete(row.id)
+    if (!seen) known.set(row.id, row)
+    if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked)) return
+    const status = classify(row, seen, receipt, waiting.get(row.id))
+    if (prior.checkout !== root.checkout && status !== 'verified') return
+    if (status) pending.push({ ...row, origin: status })
+  }
+  return { visit, pending, known, receipts }
+}
+
 /** Bekannte IDs bleiben auch nach Entfernen einer Datei belegt. Ein lokaler Beleg
  * ist nur im selben Checkout und für genau die veröffentlichten Bytes gültig. */
 export function reconcile(
@@ -121,26 +149,9 @@ export function reconcile(
   old?: Checkpoint
 ): Checkpoint {
   const prior = sameBranch(old?.checkout, root.checkout) ? old : undefined
-  // Unbestätigte Veröffentlichungen bleiben bis zur Quittung außerhalb der
-  // Dateierkennung. Ein verlorener Abgleich stellt keinen Auftrag wieder her.
-  const intents = new Set(prior?.intents?.map((item) => item.id))
-  const known = new Map(prior?.known.map((row) => [row.id, row]))
-  const receipts = new Map(prior?.receipts.map((row) => [row.id, row]))
-  const waiting = new Map(prior?.pending.map((row) => [row.id, row]))
-  const pending: PendingPublication[] = []
+  const { visit, pending, known, receipts } = inventory(root, tracked, prior)
   for (const thread of scan.threads) {
-    for (const message of thread.messages) {
-      if (intents.has(message.id)) continue
-      const row = { id: message.id, threadId: thread.id, actor: message.from, fingerprint: message.fingerprint }
-      const seen = known.get(row.id)
-      const receipt = receipts.get(row.id)
-      receipts.delete(row.id)
-      if (!seen) known.set(row.id, row)
-      if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked)) continue
-      const status = classify(row, seen, receipt, waiting.get(row.id))
-      if (prior.checkout !== root.checkout && status !== 'verified') continue
-      if (status) pending.push({ ...row, origin: status })
-    }
+    for (const message of thread.messages) visit(thread, message)
   }
   return {
     version: 1,

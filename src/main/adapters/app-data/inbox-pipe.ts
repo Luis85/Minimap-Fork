@@ -89,18 +89,30 @@ async function readFrame(source: Lines, secret: string, context: string) {
   return { value: parsedJson(packet.payload) }
 }
 
-// Der Besitzwechsel liegt außerhalb der MCP-Nutzdaten. Nur der lokale
-// Adapter kennt das Generationsgeheimnis für diesen separaten Handschlag.
-export async function requestTransfer(path: string, secret: string, candidate: string) {
+async function openChannel(path: string, secret: string) {
   const socket = createConnection(path)
   socket.on('error', () => socket.destroy())
   try {
     const input = lines(socket)
     const server = await next(input, greeting)
-    if (!server || !same(server.mac, mac(secret, 'server', server.nonce))) return false
-    send(socket, { candidate, mac: mac(secret, 'transfer', server.nonce, candidate) })
+    if (server && same(server.mac, mac(secret, 'server', server.nonce)))
+      return { socket, input, challenge: server.nonce }
+  } catch {
+    /* Auch ein abgebrochener Handschlag schließt den Kanal. */
+  }
+  socket.destroy()
+}
+
+// Der Besitzwechsel liegt außerhalb der MCP-Nutzdaten. Nur der lokale
+// Adapter kennt das Generationsgeheimnis für diesen separaten Handschlag.
+export async function requestTransfer(path: string, secret: string, candidate: string) {
+  const channel = await openChannel(path, secret)
+  if (!channel) return false
+  const { socket, input, challenge } = channel
+  try {
+    send(socket, { candidate, mac: mac(secret, 'transfer', challenge, candidate) })
     const receipt = await next(input, hex)
-    return !!receipt && same(receipt, mac(secret, 'transferred', server.nonce, candidate))
+    return !!receipt && same(receipt, mac(secret, 'transferred', challenge, candidate))
   } catch {
     return false
   } finally {
@@ -226,27 +238,24 @@ function connection(socket: Socket, input: Lines, secret: string, challenge: str
 }
 
 async function dial(path: string, secret: string, identity: InboxIdentity): Promise<InboxResult<InboxConnection>> {
-  const socket = createConnection(path)
-  socket.on('error', () => socket.destroy())
+  const channel = await openChannel(path, secret)
+  if (!channel) return refused
+  const { socket, input, challenge } = channel
   try {
-    const input = lines(socket)
-    const server = await next(input, greeting)
-    if (server && same(server.mac, mac(secret, 'server', server.nonce))) {
-      const key = identity.publicKey
-      const ephemeral = identity.ephemeral ?? false
-      const managed = identity.managed ?? false
-      send(socket, {
-        key,
-        ephemeral,
-        managed,
-        signature: identity.sign(server.nonce + ':' + String(ephemeral) + ':' + String(managed)),
-        mac: mac(secret, 'client', server.nonce, key, String(ephemeral) + ':' + String(managed))
-      })
-      const ready = await next(input, hex)
-      if (ready && same(ready, mac(secret, 'ready', server.nonce))) {
-        socket.setTimeout(0)
-        return { value: connection(socket, input, secret, server.nonce) }
-      }
+    const key = identity.publicKey
+    const ephemeral = identity.ephemeral ?? false
+    const managed = identity.managed ?? false
+    send(socket, {
+      key,
+      ephemeral,
+      managed,
+      signature: identity.sign(challenge + ':' + String(ephemeral) + ':' + String(managed)),
+      mac: mac(secret, 'client', challenge, key, String(ephemeral) + ':' + String(managed))
+    })
+    const ready = await next(input, hex)
+    if (ready && same(ready, mac(secret, 'ready', challenge))) {
+      socket.setTimeout(0)
+      return { value: connection(socket, input, secret, challenge) }
     }
   } catch {
     /* Kanalaufbau fehlgeschlagen. */

@@ -52,7 +52,7 @@ input {
 p {
   color: var(--muted);
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: var(--text-s);
   line-height: 1.5;
 }
 p[role='alert'] {
