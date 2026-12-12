@@ -113,7 +113,8 @@ defineExpose({ reader })
   overflow-anchor: none;
 }
 .split-reader :deep([data-current-block]) {
-  box-shadow: inset 3px 0 var(--accent);
+  outline: 1px solid var(--line-accent);
+  outline-offset: -1px;
   background-color: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .source-layout {
@@ -127,6 +128,8 @@ defineExpose({ reader })
 }
 .split-tools {
   display: flex;
+  flex-wrap: wrap;
+  max-height: 40%;
   flex: none;
   gap: 4px;
   padding: 4px 8px;

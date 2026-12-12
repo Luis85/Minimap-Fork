@@ -154,3 +154,40 @@ test('Klappbare Hinweise bleiben in allen Lesethemes per Tastatur bedienbar', as
     await expect(file.locator('[role=note]')).toContainText('Erfolg')
   }
 })
+
+test('Quelltext zeigt Linkziele und Auswahl mit Kontrast und lokalisiert den Zeilensprung', async ({ page }) => {
+  test.slow()
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('/')
+  await page.getByRole('treeitem', { name: 'docs', exact: true }).click()
+  await page.getByRole('treeitem', { name: 'Pegelbuch.md', exact: true }).click()
+  const file = page.locator('.file-preview')
+  await file.locator('[data-mode=source]').click()
+  const source = file.locator('.cm-content')
+  await source.click()
+  await source.press('ControlOrMeta+a')
+  await page.keyboard.insertText('[Link](ziel.md) Text')
+  const target = source.getByText('ziel.md', { exact: true })
+  await expect(target).toBeVisible()
+  await source.press('ControlOrMeta+a')
+  const selection = file.locator('.cm-selectionBackground').first()
+  await expect(selection).toBeVisible()
+  const colors = await target.evaluate((node) => ({
+    background: getComputedStyle(node.closest('.cm-editor')).backgroundColor,
+    link: getComputedStyle(node).color,
+    text: getComputedStyle(node.closest('.cm-content')).color
+  }))
+  const highlight = await selection.evaluate((node) => getComputedStyle(node).backgroundColor)
+  for (const ink of [colors.link, colors.text]) {
+    expect.soft(contrast(ink, colors.background)).toBeGreaterThanOrEqual(4.5)
+    expect.soft(contrast(ink, highlight)).toBeGreaterThanOrEqual(4.5)
+  }
+  expect(contrast(highlight, colors.background)).toBeGreaterThanOrEqual(3)
+  await source.press('ControlOrMeta+Alt+g')
+  await expect(file.locator('.cm-dialog')).toContainText('Gehe zu Zeile')
+  await expect(file.locator('.cm-dialog button[type=submit]')).toHaveText('Springen')
+  const sizes = await file
+    .locator('.cm-dialog :is(label, input, button)')
+    .evaluateAll((nodes) => nodes.map((node) => parseFloat(getComputedStyle(node).fontSize)))
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12)
+})
