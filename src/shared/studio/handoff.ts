@@ -124,6 +124,8 @@ export interface HandoffWords {
   result: string
   /** Bittet den Agenten um sein Ergebnis je Rückmeldung unter `## Ergebnis`. */
   resultHint: string
+  /** Statt `resultHint`, wenn die Session das Werkzeug `report_result` hat (design-studio/24, S8). */
+  toolHint: string
   /** Die Zeilen, die der Agent je Rückmeldung unter `## Ergebnis` schreibt (`readHandoffBody`). */
   fields: { change: string; files: string; check: string; open: string }
   /** Bittet den Agenten, die Auftragsdatei mit seiner Arbeit zu committen (Spike 07 §5). */

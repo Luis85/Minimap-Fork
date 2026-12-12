@@ -13,7 +13,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
 import type { PathPlatform } from '../../shared/path-containment'
-import type { HandoffRecord } from '../../shared/studio/handoff'
+import type { HandoffRecord, ResultWay } from '../../shared/studio/handoff'
 import type { HandoffBodyWords } from '../../shared/studio/handoff-result'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import { studioMcpConfig } from '../../shared/studio/studio-tool'
@@ -39,9 +39,6 @@ const toolSessionSchema = v.object({
   root: absolute
 })
 type ToolSession = v.InferOutput<typeof toolSessionSchema>
-
-/** Warum ein Auftrag auf dem Dateiweg bleibt (N15), als Wort in der Oberfläche. */
-export type FileWayReason = 'not-studio-started' | 'unavailable'
 
 /** Ein Start mit Werkzeug: die Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`. */
 export interface ToolStart {
@@ -198,9 +195,9 @@ export function createStudioTool(parts: StudioToolParts) {
       if (entry) await issue(entry, session)
     },
     /** Wie das Ergebnis eines Auftrags an diese Session zurückkommt (Q15, N4, N15). */
-    resultWay(session: SessionId): { via: 'tool' } | { via: 'file'; reason: FileWayReason } {
-      if (!sessions()[session]) return { via: 'file', reason: 'not-studio-started' }
-      return host?.server ? { via: 'tool' } : { via: 'file', reason: 'unavailable' }
+    resultWay(session: SessionId): ResultWay {
+      if (!sessions()[session]) return { kind: 'file', reason: 'not-studio-started' }
+      return host?.server ? { kind: 'tool' } : { kind: 'file', reason: 'unavailable' }
     },
     /** Das Journal einer Umgebung hat sich geändert (eine Abweisung steht im Verlauf). */
     onChanged(listener: (environment: AbsolutePath) => void): Disposable {

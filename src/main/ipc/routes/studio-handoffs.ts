@@ -10,7 +10,7 @@ import { studioHandoffs, type HandoffResult } from '../../../shared/contract/stu
 import { messages } from '../../../shared/i18n/current'
 import { LANGUAGES, messagesFor } from '../../../shared/i18n'
 import type { PathPlatform } from '../../../shared/path-containment'
-import { createHandoffJournal, createHandoffQueue, createHandoffResults } from '../../studio'
+import { createHandoffJournal, createHandoffQueue, createHandoffResults, type StudioTool } from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import { publish } from '../../page/publish'
@@ -32,6 +32,8 @@ export interface StudioHandoffsParts {
   sessions: Pick<Sessions, 'environmentSessions' | 'listedNow' | 'listedAfresh'>
   terminals: Pick<Terminals, 'terminalForRenaming' | 'isChanging' | 'beginRename' | 'endRename'>
   platform: PathPlatform
+  /** Das Studio-Werkzeug (design-studio/24): Weg des Ergebnisses je Session, Abweisungen im Verlauf. */
+  tool?: Pick<StudioTool, 'resultWay' | 'onChanged'> | undefined
   log: Pick<Logger, 'error'>
   /** Die Uhr beim Anlegen; im Test fest. */
   now?: () => Date
@@ -92,6 +94,7 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     endTyping: (id) => terminals.endRename(id),
     platform: parts.platform,
     words: () => messages().studio.handoff.document,
+    ...(parts.tool && { resultWay: parts.tool.resultWay }),
     now: parts.now ?? (() => new Date()),
     pause: parts.pause ?? ((ms) => pause(ms)),
     changed(environment) {
@@ -125,8 +128,11 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     discard: ({ id }, sender) => inEnvironment(sender, (environment) => queue.discard(environment, id))
   })
 
+  const refusals = parts.tool?.onChanged(publishAll)
+
   return {
     dispose() {
+      refusals?.dispose()
       area.dispose()
       queue.dispose()
       results.dispose()
