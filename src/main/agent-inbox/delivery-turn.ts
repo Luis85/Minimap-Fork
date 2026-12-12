@@ -281,7 +281,8 @@ async function writeDecision(
   decision: TurnDecision
 ): Promise<FinalTurn> {
   if (decision.kind === 'no_reply') return { status: 'completed' }
-  if (!answerAllowed(decision, message, profile, profileOf)) return { status: 'failed', reason: 'unauthorized' }
+  if (!answerAllowed(decision, message, profile, profileOf, !!row.managed))
+    return { status: 'failed', reason: 'unauthorized' }
   const saved = await runtime
     .writeAnswer?.(
       root,
@@ -301,29 +302,28 @@ async function writeDecision(
   return { status: 'uncertain', reason: 'answer-unconfirmed' }
 }
 
-export function answerTarget(decision: InboxAnswer['decision'], message: InboxMessage): string {
-  if (decision.kind === 'delegate') return decision.target
-  return decision.kind === 'request_human' ? 'human:owner' : message.from
+export function answerTargets(decision: InboxAnswer['decision'], message: InboxMessage): string[] {
+  if (decision.kind === 'delegate') return 'targets' in decision ? decision.targets : [decision.target]
+  return [decision.kind === 'request_human' ? 'human:owner' : message.from]
 }
 
 function answerAllowed(
   decision: InboxAnswer['decision'],
   message: InboxMessage,
   profile: AgentProfile,
-  profileOf: FinishedTurn['profileOf']
+  profileOf: FinishedTurn['profileOf'],
+  managed: boolean
 ): boolean {
-  const target = answerTarget(decision, message)
-  if (decision.kind === 'delegate') {
+  const targets = answerTargets(decision, message)
+  if (targets.length > 1 && (!managed || !message.continuation)) return false
+  const allowed = profileOf(profile.id)?.allowedTargets ?? []
+  return targets.every((target) => {
+    if (!profile.allowedTargets.includes(target) || !allowed.includes(target)) return false
+    if (decision.kind !== 'delegate') return true
     const recipient = profileOf(target.slice('agent:'.length))
-    if (
-      !recipient ||
-      (recipient.activation === 'disabled' && recipient.provider !== 'mailbox') ||
-      target !== 'agent:' + recipient.id ||
-      recipient.id === profile.id
-    )
-      return false
-  }
-  return profile.allowedTargets.includes(target) && profileOf(profile.id)?.allowedTargets.includes(target) === true
+    if (!recipient || target !== 'agent:' + recipient.id || recipient.id === profile.id) return false
+    return recipient.provider === 'mailbox' || recipient.activation !== 'disabled'
+  })
 }
 
 async function reserveApproval(

@@ -10,7 +10,7 @@ import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createInboxScanner, scanProfiles } from './scan'
 import { candidates, project, type Candidate, type DispatchSource } from './dispatch-plan'
-import { answerTarget, type InboxAnswer, type DeliveryRuntime } from './delivery-turn'
+import { answerTargets, type InboxAnswer, type DeliveryRuntime } from './delivery-turn'
 import type { DeliveryStatus } from '../../shared/agent-inbox/delivery'
 
 type Access = Pick<InboxAccess, 'review' | 'classifyFile' | 'roles'>
@@ -217,6 +217,7 @@ export function createInboxDispatch(
 function publication(row: DeliveryRecord, answer: InboxAnswer) {
   if (!row.managed || !row.runId) return
   const { message, decision } = answer
+  const to = answerTargets(decision, message)
   const kind: 'question' | 'assignment' | 'response' =
     decision.kind === 'request_human' ? 'question' : decision.kind === 'delegate' ? 'assignment' : 'response'
   return {
@@ -230,7 +231,8 @@ function publication(row: DeliveryRecord, answer: InboxAnswer) {
     body: decision.body,
     kind,
     continuation: decision.kind === 'delegate' ? message.continuation : undefined,
-    to: [answerTarget(decision, message)],
+    to,
+    round: to.length > 1 || undefined,
     expectsResponse: kind !== 'response',
     correlationId: row.correlationId,
     references: message.references

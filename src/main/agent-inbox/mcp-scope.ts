@@ -19,6 +19,7 @@ export interface McpParts {
   files: EnvironmentFiles
   data: AppData
   desktop?: boolean
+  readDelivery?: import('./delivery-service').InboxDelivery['read']
   managed?: { handle(peer: Peer, request: ToolCall): Promise<unknown> } | undefined
 }
 export const unauthorized = { reason: 'unauthorized' } as const
