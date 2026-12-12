@@ -270,11 +270,15 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   expect(switcher.anchor).toEqual({ origin: opener, element: heading, align: 'start' })
   expect(keyboard.defaultPrevented).toBe(true)
   expect(fieldHandler).not.toHaveBeenCalled()
-  const search = await vi.waitFor(() => {
-    const field = document.querySelector<HTMLInputElement>('.workspace-picker input[type="search"]')
-    expect(field).not.toBeNull()
-    return field!
-  })
+  // Der Umschalter lädt beim ersten Öffnen nach; unter Last dauert das länger als eine Sekunde.
+  const search = await vi.waitFor(
+    () => {
+      const field = document.querySelector<HTMLInputElement>('.workspace-picker input[type="search"]')
+      expect(field).not.toBeNull()
+      return field!
+    },
+    { timeout: 5000 }
+  )
   expect(document.activeElement).toBe(search)
   search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   await flushPromises()

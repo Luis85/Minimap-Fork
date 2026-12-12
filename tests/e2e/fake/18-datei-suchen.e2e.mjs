@@ -5,6 +5,7 @@ import {
   Key,
   expect,
   find,
+  findAll,
   holdKey,
   inPage,
   innerText,
@@ -16,7 +17,7 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project } from './support/shared.mjs'
+import { isMac, project } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -67,6 +68,26 @@ nordlicht(({ openProject }) => {
       await expect(search()).not.toBeAttached()
       await expect(find('header .path')).toHaveText('viele/zuletzt-ziel.txt', innerText)
       await waitForMarkedRow('viele/zuletzt-ziel.txt')
+    })
+
+    test('öffnet aus dem Menü mit „Dateien“; Strg+Enter öffnet die Datei daneben (suche/04)', async () => {
+      await openProject()
+      await find('button[aria-label="Datei suchen"]').click()
+      await field().fill('zulziel')
+      await expect(firstHit()).toHaveText('zuletzt-ziel.txt', innerText)
+      await keys(Key.Enter)
+      await expect(find('header .path')).toHaveText('viele/zuletzt-ziel.txt', innerText)
+
+      await chooseInMenu()
+      await expect(field()).toBeFocused()
+      await expect(find('[role="tab"][aria-selected="true"]', search())).toHaveText('Dateien', innerText)
+      await keys('eintrag-149')
+      await expect(firstHit()).toHaveText('eintrag-149.txt', innerText)
+      await keys(isMac ? Key.Meta : Key.Ctrl, Key.Enter)
+      await expect(search()).not.toBeAttached()
+      await expect(findAll('.file-preview')).toHaveCount(2)
+      await expect(find('section.field:nth-of-type(1) .file-preview h1')).toContainText('zuletzt-ziel.txt', innerText)
+      await expect(find('section.field:nth-of-type(2) .file-preview h1')).toContainText('eintrag-149.txt', innerText)
     })
 
     test('öffnet sich nicht über einem Dialog', async () => {
