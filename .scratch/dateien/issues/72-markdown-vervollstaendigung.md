@@ -22,3 +22,4 @@ M4 · Editor · [Spezifikation, Q57, Q83](../specs/markdown-experience.md) · [U
 ## Comments
 
 - 936f637f7 gebaut in Welle 6, Prüfung am Ende.
+- 29 gezielte Tests, nach dem Zusammenführen 20 weitere erfolgreiche Prüfungen. Vorschläge greifen maximal drei Sekunden auf die vorhandene Antwort zurück, sofern keine beobachtete Änderung sie verwirft.

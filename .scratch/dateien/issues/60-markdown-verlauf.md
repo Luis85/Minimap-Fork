@@ -22,3 +22,4 @@ M3 · Navigation · [Spezifikation, Q10, Q24](../specs/markdown-experience.md) �
 ## Comments
 
 - 1af3d8e54 gebaut in Welle 6, Prüfung am Ende.
+- f40ddb4da bündelt die Explorer-Navigation. 68 gezielte Tests sowie die Browsernavigation zwischen zwei Dokumenten und einem Abschnitt bestanden. Der spätere Bildtest zeigte eine Verschiebung der Leseposition, siehe Ticket 48.
