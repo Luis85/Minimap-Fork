@@ -1,3 +1,4 @@
+import type { Refused } from '../file-problem'
 import * as v from 'valibot'
 
 export const setupGroups = ['protocol', 'schemas', 'examples', 'skill', 'profiles', 'ignore'] as const
@@ -17,25 +18,26 @@ export const setupCommand = v.union([
     token
   })
 ])
+const setupReason = v.picklist(['stale', 'unavailable', 'failed'])
 export const setupResult = v.union([
   v.object({ state: v.literal('preview'), token, files: v.array(file) }),
   v.object({ state: v.literal('done'), count: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }),
-  v.object({ reason: v.picklist(['stale', 'unavailable', 'failed']) })
+  v.object({ reason: setupReason })
 ])
-export const configurationResult = v.union([
-  v.object({
-    value: v.object({
-      configuration: v.string(),
-      environment: v.string(),
-      version: v.literal(2),
-      installed: v.boolean(),
-      verified: v.boolean()
-    })
-  }),
-  v.object({ reason: v.literal('unavailable') })
-])
+const configuration = v.object({
+  value: v.object({
+    configuration: v.string(),
+    environment: v.string(),
+    version: v.literal(2),
+    installed: v.boolean(),
+    verified: v.boolean()
+  })
+})
+export const configurationResult = v.union([configuration, v.object({ reason: v.literal('unavailable') })])
 export type InboxSetupGroup = (typeof setupGroups)[number]
 export type InboxSetupCommand = v.InferOutput<typeof setupCommand>
-export type InboxSetupResult = v.InferOutput<typeof setupResult>
+export type InboxSetupResult =
+  | Extract<v.InferOutput<typeof setupResult>, { state: string }>
+  | Refused<v.InferOutput<typeof setupReason>>
 export type InboxSetupFile = v.InferOutput<typeof file>
-export type InboxConfigurationResult = v.InferOutput<typeof configurationResult>
+export type InboxConfigurationResult = v.InferOutput<typeof configuration> | Refused<'unavailable'>

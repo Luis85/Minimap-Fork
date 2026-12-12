@@ -1,3 +1,4 @@
+import type { Refused } from '../file-problem'
 import * as v from 'valibot'
 import { inboxIdSchema } from './model'
 
@@ -7,6 +8,7 @@ export const migrationCommand = v.variant('action', [
   v.strictObject({ action: v.literal('preview') }),
   v.strictObject({ action: v.picklist(['confirm', 'abort']), token: migrationHash })
 ])
+const migrationReason = v.picklist(['unavailable', 'unsupported-version', 'invalid', 'stale', 'busy', 'backup-failed'])
 export const migrationResult = v.union([
   v.object({
     state: v.literal('preview'),
@@ -22,7 +24,9 @@ export const migrationResult = v.union([
   }),
   v.object({ state: v.literal('aborted') }),
   v.object({ state: v.literal('migrated'), token: migrationHash }),
-  v.object({ reason: v.picklist(['unavailable', 'unsupported-version', 'invalid', 'stale', 'busy', 'backup-failed']) })
+  v.object({ reason: migrationReason })
 ])
 export type MigrationCommand = v.InferOutput<typeof migrationCommand>
-export type MigrationResult = v.InferOutput<typeof migrationResult>
+export type MigrationResult =
+  | Extract<v.InferOutput<typeof migrationResult>, { state: string }>
+  | Refused<v.InferOutput<typeof migrationReason>>

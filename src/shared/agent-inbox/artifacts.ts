@@ -1,3 +1,4 @@
+import type { Refused } from '../file-problem'
 import * as v from 'valibot'
 import { inboxIdSchema } from './model'
 import { relativePath } from '../workflow/paths'
@@ -10,22 +11,19 @@ const reason = v.strictObject({
 })
 export const copyArtifactInput = v.strictObject({ threadId: inboxIdSchema, source: path })
 export const previewArtifactInput = v.strictObject({ path })
-export const copyArtifactResult = v.union([
-  reason,
-  v.strictObject({ value: v.strictObject({ kind: v.literal('artifact'), path }) })
-])
-export const previewArtifactResult = v.union([
-  reason,
-  v.strictObject({
-    value: v.strictObject({
-      size: v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(artifactLimit)),
-      text: v.optional(v.pipe(v.string(), v.maxLength(previewLimit)))
-    })
+const copySuccess = v.strictObject({ value: v.strictObject({ kind: v.literal('artifact'), path }) })
+export const copyArtifactResult = v.union([reason, copySuccess])
+const previewSuccess = v.strictObject({
+  value: v.strictObject({
+    size: v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(artifactLimit)),
+    text: v.optional(v.pipe(v.string(), v.maxLength(previewLimit)))
   })
-])
+})
+export const previewArtifactResult = v.union([reason, previewSuccess])
+type ArtifactRefusal = Refused<v.InferOutput<typeof reason>['reason']>
 export type CopyArtifactInput = v.InferOutput<typeof copyArtifactInput>
-export type CopyArtifactResult = v.InferOutput<typeof copyArtifactResult>
-export type PreviewArtifactResult = v.InferOutput<typeof previewArtifactResult>
+export type CopyArtifactResult = v.InferOutput<typeof copySuccess> | ArtifactRefusal
+export type PreviewArtifactResult = v.InferOutput<typeof previewSuccess> | ArtifactRefusal
 
 export function managedArtifact(path: string) {
   const entry = relativePath(path)

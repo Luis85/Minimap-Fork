@@ -1,3 +1,4 @@
+import type { Refused } from '../../shared/file-problem'
 import type { AbsolutePath } from '../../shared/brands'
 import type { JournalRefusal, OpenInboxJournal } from './inbox-journal'
 
@@ -17,8 +18,8 @@ export type InboxPeer = {
 }
 export type InboxHandler = (peer: InboxPeer, request: unknown) => Promise<unknown>
 export type InboxConnection = { request: (input: unknown) => Promise<unknown>; close: () => void }
-type InboxFailure = { reason: 'unavailable' | 'busy' | 'conflict' | 'unauthorized' }
-export type InboxResult<T> = { value: T } | InboxFailure
+type InboxFailure = 'unavailable' | 'busy' | 'conflict' | 'unauthorized'
+export type InboxResult<T> = { value: T } | Refused<InboxFailure>
 export type InboxLease = {
   readonly owner: boolean
   stale?: () => Promise<boolean>

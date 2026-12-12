@@ -1,3 +1,4 @@
+import type { Refused } from '../../shared/file-problem'
 import { sameBranch } from './inbox-root'
 import * as v from 'valibot'
 import { randomUUID } from 'node:crypto'
@@ -59,10 +60,16 @@ type ClaimOperation = v.InferOutput<typeof operation>
 export type Offer = v.InferOutput<typeof offerSchema>
 export type Reservation = v.InferOutput<typeof reserveSchema>
 export type Acknowledgment = v.InferOutput<typeof acknowledgmentSchema>
-type ClaimError =
-  | JournalRefusal
-  | { reason: 'conflict' | 'unauthorized' | 'invalid_input' | 'expired' | 'missing' | 'uncertain' | 'busy' }
-export type ClaimResult<T = InboxClaimRow> = { value: T } | ClaimError
+type ClaimReason =
+  | JournalRefusal['reason']
+  | 'conflict'
+  | 'unauthorized'
+  | 'invalid_input'
+  | 'expired'
+  | 'missing'
+  | 'uncertain'
+  | 'busy'
+export type ClaimResult<T = InboxClaimRow> = { value: T } | Refused<ClaimReason>
 export const conflict = { reason: 'conflict' } as const
 const damaged = { reason: 'damaged' } as const
 
