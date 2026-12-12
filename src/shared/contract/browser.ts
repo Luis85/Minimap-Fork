@@ -8,6 +8,7 @@ import * as v from 'valibot'
 import {
   browserReasonSchema,
   guestStateSchema,
+  prototypeIdSchema,
   storedBrowserTabsSchema,
   tabIdSchema,
   tabSourceSchema
@@ -36,7 +37,11 @@ export const browser = {
   restore: request('browser.restore', { in: none, out: storedBrowserTabsSchema, reads: true }),
   /** Merkt die Tabs der Umgebung; ein Scheitern verliert nur die Wiederherstellung. */
   save: message('browser.save', { in: storedBrowserTabsSchema }),
-  openTab: request('browser.open-tab', { in: v.object({ tabId: tabIdSchema, source: tabSourceSchema }), out: opened }),
+  /** `prototypeId`: Der Tab zeigt einen Prototyp; eine Datei gilt dann im Arbeitsordner seiner Session (S12). */
+  openTab: request('browser.open-tab', {
+    in: v.object({ tabId: tabIdSchema, source: tabSourceSchema, prototypeId: v.exactOptional(prototypeIdSchema) }),
+    out: opened
+  }),
   navigate: request('browser.navigate', {
     in: v.object({
       tabId: tabIdSchema,
@@ -71,5 +76,7 @@ export const browser = {
   /** Esc im Gast; die Oberfläche behandelt es wie Esc in der App. */
   escape: event('browser.escape', tab),
   /** Der Gast ist weg (geschlossen oder das Fenster endet). */
-  closed: event('browser.closed', tab)
+  closed: event('browser.closed', tab),
+  /** Die Datei des Tabs wurde gespeichert (gebündelt); die Oberfläche lädt neu oder zeigt „Neue Version verfügbar“. */
+  sourceChanged: event('browser.source-changed', tab)
 }
