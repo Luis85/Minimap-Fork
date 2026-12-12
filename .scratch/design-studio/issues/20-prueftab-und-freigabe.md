@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 20: Stufe 3: Prüftab mit Freigabe
 
 **What to build:** Einen isolierten Prüftab, den die Session des Prototyps nach Freigabe beobachten oder bedienen darf, über das Gateway und den MCP-Server „studio“ aus 24 (Q19, S4, S10).
@@ -23,3 +27,4 @@ Bezug: [Spec](../spec.md) (S4, S9, S10), [Konzept](../specs/design-studio.md) §
 ## Comments
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Spike 06 ist für Claude und Codex grün (S4); das Kriterium „Entfällt, wenn 06 nicht grün ist“ ist damit gegenstandslos und entfernt. Neu: Blocker 24 (Gateway und Identität entstehen dort), die drei offenen Messungen aus Spike 06 als erstes Kriterium.
+- 2026-12-12: gebaut in Welle 9 (Branch feature/design-studio-20, Commits 5ebd12526, d3056e32b, a811ac66d, 0a3a6c9d8, eb0cc8724; Merge 47d0bc25c), Prüfung am Ende. Messung Kriterium 1 mit claude 2.1.346 (Windows): attach behält --mcp-config, frisches Token eingelöst; fehlt die Konfigurationsdatei beim Wecken, endet die Session (anders als Spike 06 §2.3), darum wird die Datei einer gebundenen Session nie gelöscht, ein leeres Token beendet den Zugang; im nativen Flag-Satz steht mcp__studio__* in init.tools, --allowedTools filtert die Liste nicht, nur das Gateway sperrt. Abweichungen: 8 statt fünf Tabs (S14), zusätzliche Gründe outside-scope und no-check-tab; eine geschlossene Pipe widerruft die Identität. Offen: Werkzeuge antworten hidden, solange der Prüftab nicht vorne ist; press und isolierter Speicher nur gegen den Fake; Claude nativ und Codex nach #34.
