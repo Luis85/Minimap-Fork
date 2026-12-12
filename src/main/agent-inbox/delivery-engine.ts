@@ -23,7 +23,7 @@ import {
   turnDeadline
 } from './delivery-policy'
 import {
-  collectWithRebuild,
+  runInboxTurn,
   completeTurn,
   prepareTurnInput,
   readProviderStatus,
@@ -343,24 +343,11 @@ export class DeliveryEngine {
       this.markUncertain(turn, deadline.reason)
     }
     turn.completion = withinTurnDeadline(deadline.at - now, expire, async () => {
-      const collect = (candidate: TurnInput) =>
-        collectWithRebuild(
-          turns,
-          candidate,
-          turn.controller.signal,
-          (chunk) => {
-            if (row.managed) return
-            turn.prefix = (turn.prefix + chunk).slice(0, 65_536)
-            this.changed()
-          },
-          () => this.serial(() => this.rebuild(turn, input))
-        )
-      const result: TurnOutcome = row.managed
-        ? ((await this.runtime.managed?.execute(
-            { input, row, profile, signal: turn.controller.signal, live: () => this.isCurrent(row, profile) },
-            collect
-          )) ?? { reason: 'permission-required' })
-        : await collect(input)
+      const result = await runInboxTurn(this.runtime, turns, input, turn, {
+        live: () => this.isCurrent(row, profile),
+        rebuild: () => this.serial(() => this.rebuild(turn, input)),
+        changed: () => this.changed()
+      })
       clearTimeout(turn.grace)
       await this.serial(async () => {
         try {
