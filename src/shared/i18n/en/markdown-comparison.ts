@@ -1,5 +1,16 @@
 import type { comparison as de } from '../de/markdown-comparison'
 export const comparison: typeof de = {
+  mode: 'Comparison view',
+  words: 'Word comparison',
+  source: 'Source',
+  previousChange: 'Previous',
+  nextChange: 'Next',
+  number: (index, total) => `Change ${index} of ${total}`,
+  kinds: { removed: 'Removed', added: 'Inserted', changed: 'Changed', moved: 'Moved' },
+  before: 'Before',
+  after: 'Now',
+  limited: 'The word comparison shows an excerpt. The source view includes every line.',
+  markup: 'The visible text is unchanged. Check the source view for changes to the markup.',
   title: 'Compare document',
   base: 'Compare against',
   pick: 'Choose a named version',
