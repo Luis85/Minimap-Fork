@@ -60,6 +60,12 @@ const badge = computed(() => {
   if (!item) return undefined
   return { symbol: providerName(providerOf(item), labels).slice(0, 2), label: providerLabel(item, labels) }
 })
+const statusWord = computed(() => {
+  const row = node.value
+  if (row.kind === 'session') return sessionStatusWord(row.session.status) || t.value.providerSettings.unknown
+  if (row.kind !== 'shell' || !badge.value) return ''
+  return row.shell.ended ? t.value.environment.shell.ended : t.value.environment.shell.agentOpen
+})
 /** Eine beendete Session oder Shell: Titel und Punkt treten zurück. */
 const ended = computed(
   () =>
@@ -156,12 +162,7 @@ function ticketClicked(event: MouseEvent): void {
       <template v-else>{{ node.title }}</template>
     </span>
     <span v-if="busy" class="busy-label"><span class="spinner" aria-hidden="true"></span>{{ busy }}</span>
-    <span v-else-if="node.kind === 'session'" class="row-status">{{
-      sessionStatusWord(node.session.status) || t.providerSettings.unknown
-    }}</span>
-    <span v-else-if="node.kind === 'shell' && badge" class="row-status">{{
-      node.shell.ended ? t.environment.shell.ended : t.environment.shell.agentOpen
-    }}</span>
+    <span v-else-if="statusWord" class="row-status">{{ statusWord }}</span>
     <span v-if="dotClass" :class="dotClass" aria-hidden="true"></span>
     <button
       v-if="node.kind === 'terminals'"
