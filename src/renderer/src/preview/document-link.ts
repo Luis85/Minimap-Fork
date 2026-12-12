@@ -19,6 +19,16 @@ function localPath(source: string, address: string) {
   return relativePath(parts.join('/'), true)
 }
 
+/** Auch Leerzeichen, Klammern und ein # gehören beim Einfügen zum Dateinamen. */
+export function markdownAddress(path: string) {
+  return path
+    .split('/')
+    .map((part) => encodeURIComponent(part))
+    .join('/')
+    .replaceAll('(', '%28')
+    .replaceAll(')', '%29')
+}
+
 /** Erst das Fragment abtrennen, damit ein kodiertes # zum Dateinamen gehört. */
 export function documentLink(source: string, address: string): { path: string; target?: LineTarget } | undefined {
   try {

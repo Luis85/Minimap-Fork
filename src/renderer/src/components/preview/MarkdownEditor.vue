@@ -5,6 +5,8 @@ import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, highlightWhitespace } from '@codemirror/view'
 import { openSearchPanel } from '@codemirror/search'
 import { toLf } from '../../../../shared/text-shape'
+import { useImageInsertion } from '../../composables/use-image-insertion'
+import ImageInsertDialog from './ImageInsertDialog.vue'
 import { useMarkdownSuggestions } from '../../composables/use-markdown-suggestions'
 import { useMessages } from '../../composables/use-i18n'
 import { api } from '../../app/api'
@@ -43,6 +45,10 @@ const preferences = () => [
   EditorState.phrases.of(t.value.files.codeMirror.phrases)
 ]
 let view: EditorView | undefined
+const { pending, folder, dragOver, receive, insert, close } = useImageInsertion(
+  () => (props.editable ? props.path : undefined),
+  () => view
+)
 
 onMounted(() => {
   view = new EditorView({
@@ -117,7 +123,23 @@ defineExpose({ scrollSource, place, cursor, focus: () => view?.focus() })
     <span v-if="blocked || incomplete" role="status" class="notice">{{
       blocked ? t.files.markdown.missingTarget : t.files.markdown.incomplete
     }}</span>
-    <div ref="host" class="source-editor"></div>
+    <div
+      ref="host"
+      class="source-editor"
+      @paste.capture="receive"
+      @dragover.capture="dragOver"
+      @drop.capture="receive"
+    ></div>
+    <ImageInsertDialog
+      v-if="pending"
+      :key="pending.id"
+      :file="pending.file"
+      :path="pending.path"
+      :folder="folder"
+      :current="pending.current"
+      @close="close"
+      @insert="insert"
+    />
   </div>
 </template>
 <style scoped>

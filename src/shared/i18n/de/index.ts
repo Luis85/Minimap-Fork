@@ -2,6 +2,7 @@
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
+import { imageInsert } from './imageInsert'
 import { files } from './files'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
@@ -24,6 +25,7 @@ export const de = {
   failures,
   environment,
   files,
+  imageInsert,
   sessionDialogs,
   workflow,
   workspace,

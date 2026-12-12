@@ -2,6 +2,7 @@
 import { preview } from '../../../shared/contract/preview'
 import type { AppData } from '../../ports/app-data'
 import {
+  saveDocumentImage,
   readMarkdownDraft,
   writeMarkdownDraft,
   readDocumentImage,
@@ -38,6 +39,7 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
   const { files, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
   return router.area(preview, {
+    saveDocumentImage: (request, sender) => saveDocumentImage(files, environmentPathOf(sender), request),
     readMarkdownDraft: (path, sender) => readMarkdownDraft(parts.appData, environmentPathOf(sender), path),
     writeMarkdownDraft: (change, sender) => writeMarkdownDraft(parts.appData, environmentPathOf(sender), change),
     documentImage: (path, sender) => readDocumentImage(files, environmentPathOf(sender), path),

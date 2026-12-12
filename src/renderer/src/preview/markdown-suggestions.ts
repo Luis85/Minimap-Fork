@@ -5,7 +5,7 @@ import type { OutputOf } from '../../../shared/contract/define'
 import type { search } from '../../../shared/contract/search'
 import { previewClassOf } from '../../../shared/explorer'
 import { relativePath } from '../../../shared/workflow/paths'
-import { documentLink, headingIds } from './document-link'
+import { documentLink, headingIds, markdownAddress } from './document-link'
 import { wikiTarget } from './wiki-links'
 import { inCode } from './markdown-slash'
 
@@ -48,13 +48,7 @@ function pathOptions(index: SuggestionIndex, source: string, kind: Kind): Comple
       if (/[#|[\]]/.test(name)) continue
       options.push({ label: name, apply: wikiAddress(name) })
     } else {
-      const encoded = name
-        .split('/')
-        .map((part) => encodeURIComponent(part))
-        .join('/')
-        .replaceAll('(', '%28')
-        .replaceAll(')', '%29')
-      options.push({ label: name, apply: encoded })
+      options.push({ label: name, apply: markdownAddress(name) })
     }
   }
   return options
