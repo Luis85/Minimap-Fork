@@ -7,6 +7,7 @@
  * von Tickets, mehrere Fenster. Alles andere bekommt `undefined`.
  */
 import glossary from '../../GLOSSARY.md?raw'
+import readme from '../../fixtures/markdown/README.md?raw'
 import typography from '../../fixtures/markdown/typography.md?raw'
 import technical from '../../fixtures/markdown/technical.md?raw'
 import edges from '../../fixtures/markdown/edges.md?raw'
@@ -119,6 +120,7 @@ const sample = [
   typography,
   edges,
   technical,
+  readme,
   [row('Station'), row('---'), row('Nordufer')].join('\n'),
   '~~~\n' + 'ordner/'.repeat(90) + '\n~~~'
 ].join('\n\n')

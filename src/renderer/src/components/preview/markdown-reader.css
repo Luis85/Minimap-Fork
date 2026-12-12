@@ -1,6 +1,10 @@
 .markdown-view[data-profile='file'] {
   box-sizing: border-box;
   width: 100%;
+  min-height: 100%;
+  background: var(--reader-ground, var(--base));
+  --selection: var(--reader-selection);
+  --selection-text: var(--reader-selected-text);
   min-width: 0;
   padding: 24px clamp(16px, 6cqw, 36px) 42vh;
   color: var(--reader-text, var(--text));
@@ -8,6 +12,17 @@
   font-size: var(--reader-size, var(--text-reader));
   line-height: var(--reader-leading, 1.52);
   overflow-wrap: anywhere;
+}
+
+/* Shiki liefert dark-plus mit festen Zeichenfarben. Seine Codeblöcke behalten den dunklen Grund. */
+.markdown-view[data-profile='file'] :deep(pre.shiki) {
+  background: var(--reader-code-ground, var(--inset)) !important;
+  --selection: var(--reader-code-selection);
+  --selection-text: var(--reader-code-ink);
+}
+
+.markdown-view[data-profile='file'] :deep(a:focus-visible) {
+  outline-offset: 3px;
 }
 
 /* Nur der Fließtext folgt der gewählten Spalte. Breite Blöcke nutzen das Feld. */

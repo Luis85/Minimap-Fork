@@ -270,6 +270,8 @@ export const files = {
   },
   reader: {
     button: 'Aa',
+    theme: 'Lesetheme',
+    themes: { minimap: 'Minimap', light: 'Light', paper: 'Paper' },
     title: 'Lesedarstellung',
     font: 'Schrift',
     fonts: { sans: 'Sans · Inter', serif: 'Serif · Source Serif 4', mono: 'Mono · JetBrains Mono' },
