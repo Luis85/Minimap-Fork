@@ -19,7 +19,8 @@ export const APP_FILES = {
   inboxDrafts: 'inbox-drafts.json'
 } as const
 
-export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]
+// Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.
+export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES] | `inbox-access-${string}.json`
 
 /** Für Aufrufer, die nur bei einer belegbar leeren Datei einen neuen Stand annehmen dürfen. */
 type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: Record<string, unknown> }

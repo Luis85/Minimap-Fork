@@ -12,6 +12,7 @@
  * Alles steht in einer Liste (`lifecycle.ts`, technik/163); das Beenden der App
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
+import { createInboxAccess } from '../agent-inbox'
 import { createAppFiles, type AppFiles, type SystemHost } from '../host'
 import {
   createCanvasWatch,
@@ -223,6 +224,7 @@ function build(
     parts.autopilotQuestions
   )
   if (inboxCoordinator) own(inboxCoordinator)
+  const inboxAccess = inboxCoordinator && createInboxAccess(appData, inboxCoordinator)
   own(inbox)
   own(inboxDelivery)
   const startReport = createStartReport(log, startClock)
@@ -393,6 +395,7 @@ function build(
         system,
         menus: parts.menus,
         appData,
+        inboxAccess,
         appFiles,
         list: sessions,
         opener,

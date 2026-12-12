@@ -44,6 +44,8 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
 import { routeInbox } from './inbox'
+import { routeInboxAccess } from './inbox-access'
+import type { InboxAccess } from '../../agent-inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { routePreview } from './preview'
 import { routeSearch } from './search'
@@ -114,6 +116,7 @@ export interface RouteDependencies {
   /** Kontextmenüs (Port `MenuHost`, technik/169). */
   menus: MenuHost
   appData: AppData
+  inboxAccess: InboxAccess | undefined
   appFiles: AppFiles
   list: Sessions
   opener: EnvironmentOpener
@@ -158,6 +161,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   return disposeAll(
     [
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
+      routeInboxAccess(router, parts),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeNewSession(router, {
