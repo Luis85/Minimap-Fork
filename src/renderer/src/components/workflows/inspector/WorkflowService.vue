@@ -1,25 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { asObject } from '../../../../../shared/util/as-object'
-import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/workflows/model'
 import { serviceAction, serviceCompletion } from '../../../../../shared/workflows/service'
-import { useMessages } from '../../../composables/use-i18n'
+import { useWorkflowServiceFields, type ServiceFieldProps } from '../../../composables/use-workflow-service-fields'
 import { setting } from '../../../workflows/forms'
 import WorkflowExternal from './WorkflowExternal.vue'
 import WorkflowGitFields from './WorkflowGitFields.vue'
 import WorkflowServicePreview from './WorkflowServicePreview.vue'
 
-const props = defineProps<{ node: WorkflowNode; doc: WorkflowDefinition }>()
+const props = defineProps<ServiceFieldProps>()
 const emit = defineEmits<{ patch: [settings: Record<string, unknown>] }>()
-const t = useMessages()
-const labels = computed(() => t.value.workflows.service)
+const { t, labels, raw, previous } = useWorkflowServiceFields(props)
 const kinds = ['command', 'script', 'file', 'ticket', 'message', 'workflow', 'git', 'http'] as const
-const raw = computed(() => asObject(props.node.settings?.['action']))
 const kind = computed(() => setting(raw.value, 'kind'))
 const shell = computed(() => ['command', 'script'].includes(kind.value))
 const content = computed(() => ['file', 'ticket', 'message'].includes(kind.value))
 const action = computed(() => serviceAction(props.node))
-const previous = computed(() => props.doc.nodes.filter((n) => n.kind === 'service' && n.id !== props.node.id))
 const warning = computed(() => {
   if (!action.value) return labels.value.action
   return serviceCompletion(props.node, action.value) ? '' : labels.value.completion
@@ -102,7 +97,7 @@ function choose(next: string) {
         @change="update('compensates', ($event.target as HTMLSelectElement).value)"
       >
         <option value="">{{ labels.none }}</option>
-        <option v-for="item in previous" :key="item.id" :value="item.id">{{ item.name || item.id }}</option>
+        <option v-for="item in previous" :key="item.id" :value="item.id">{{ item.title }}</option>
       </select>
     </label>
     <p v-if="raw['compensates']" class="hint">{{ labels.confirm }}</p>

@@ -55,11 +55,16 @@ function firstFollowers() {
   ]
 }
 
+function workflowFollower() {
+  const runs = useWorkflowRunsStore()
+  return { follow: () => runs.follow() }
+}
+
 function laterFollowers() {
   return [
     useEntryMenuStore(),
     useWorkflowBoardStore(),
-    useWorkflowRunsStore(),
+    workflowFollower(),
     // Die Worktrees der Umgebung: Erst mit ihnen gehören Sessions neben dem Ordner dazu (worktree-management/08).
     useWorktreesStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).

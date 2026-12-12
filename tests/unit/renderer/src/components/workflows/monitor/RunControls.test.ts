@@ -49,4 +49,11 @@ it('bietet nach dem Abgleich nur die konfigurierte Rücknahme an und führt sie 
   await wrapper.get('[data-action=compensate]').trigger('click')
   expect(confirm).toHaveBeenCalledOnce()
   expect(change).not.toHaveBeenCalled()
+  expect(wrapper.text()).toContain('Neu starten')
+  expect(wrapper.text()).toContain('Abzweigen')
+  const singleTask = { ...run, testNodeId: 'job' }
+  await wrapper.setProps({ run: singleTask })
+  expect(wrapper.find('[data-action=compensate]').exists()).toBe(false)
+  expect(wrapper.text()).not.toContain('Neu starten')
+  expect(wrapper.text()).not.toContain('Abzweigen')
 })
