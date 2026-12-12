@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 31: Unter Linux verlieren Kacheln ab 17 Sessions ihren WebGL-Kontext und ändern die Größe der PTY
 
 **What to build:** Ein Zeichner und eine Größenregel für Kacheln auf allen Systemen, damit kein Verlust eines WebGL-Kontexts die Spaltenzahl einer Session ändert.
@@ -31,3 +35,5 @@ Vorschlag aus terminal/30: Linux zeichnet Kacheln wie Windows im DOM (`terminalD
 - 2026-12-12, Abgleich mit `origin/main` (`324d9e2c`): [`terminalDrawingFor`](../../../src/renderer/src/terminal/terminal-look.ts) aktiviert WebGL weiterhin unter Linux und macOS. Der Kommentar zum Kontextverlust steht seit der Auslagerung in `use-xterm.ts`. Die Messung nach Kontextverlust bleibt offen.
 
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Linux verwendet für Kacheln wie Windows die DOM-Darstellung, damit verlorene WebGL-Kontexte die Geometrie nicht ändern. 2. macOS bleibt bis zur Messung unverändert.
+
+- 2026-12-12, Gebaut in Welle 3, Prüfung am Ende. `245f135ef`. Linux zeichnet wie Windows im DOM. 16 gezielte Unit-Tests, ESLint und Typprüfung der E2E-Fälle grün. Linux-Ausführung mit 20 Terminals und macOS-Gegenprobe weiter offen.

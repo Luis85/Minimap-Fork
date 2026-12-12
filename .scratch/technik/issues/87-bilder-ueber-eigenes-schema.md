@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 87: Bilder über ein eigenes Schema statt als Bytes über IPC
 
 **What to build:** Bilder gehen heute als `Uint8Array` über IPC: Vorschau (bis 20 MB), Canvas (bis zu 50 Vorschauen in einem Ereignis), Ticket-Bilder (bis 10 MB) und das Anlegen eines Tickets (bis 5 × 10 MB). Sie werden über ein eigenes Schema ausgeliefert, das nur innerhalb der Umgebung auflöst.
@@ -31,3 +35,5 @@ Bezug: [Review](../../../docs/review/tauri-readiness.md), Abschnitt E1. Plan: [T
 ## Comments
 
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Bilder beim Lesen über fenstergebundene Ressourcen mit geprüften Pfaden, Typen und Größen bereitstellen. 2. Keine weiteren Rechte beim Wechsel von Umgebung oder Worktree. Uploads bleiben Byte-Anfragen. 3. Abhängigkeiten technik/71 und dateien/15 sind auf der Basis implementiert und werden mitgeprüft.
+
+- 2026-12-12, Gebaut in Welle 2, Prüfung am Ende. `de096a68a`, `459c481c6`, `35ac03887`, `11a823e2f`. Vorschau, Canvas und Ticketbilder erhalten widerrufbare Ressourcenadressen. Die Zuordnung gilt im ausstellenden Fenster-Bereich und wird beim Abruf erneut geprüft. Der Handler kennt nur die geheime URL, keine unabhängig bestätigte Absender-ID. Uploads bleiben Byte-Anfragen. Tests für die Zuordnung, Typen, SVG, Inhaltsgrenzen und Widerruf sowie ein Verzeichnislink unter Windows bestanden.

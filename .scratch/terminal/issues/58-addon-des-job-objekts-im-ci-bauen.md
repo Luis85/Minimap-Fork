@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 58: Addon des Job-Objekts im CI bauen statt als Datei im Repository
 
 **What to build:** Das Addon `native/job-object/` entsteht im Windows-Lauf des CI aus dem Quelltext und kommt von dort ins Paket, statt als gebaute Datei im Repository zu liegen, die niemand gegen den Quelltext prüfen kann.
@@ -21,3 +25,5 @@ ADR: [0018](../../../docs/adr/0018-der-prozessbaum-eines-terminals-endet-ganz.md
 - 2026-12-10, angelegt aus `terminal/25`: Der Prebuild für win32-x64 entstand dort mit den Build Tools von Visual Studio 2019 und node-gyp 12 gegen die Header von Node 24 (Node-API 8; lädt unverändert in Electron 45.5.0).
 
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Windows-CI und Paket aus frisch gebautem Job-Objekt prüfen, node-gyp ausdrücklich als Entwicklungsabhängigkeit. 2. Für lokale Installationen den bestehenden Weg erhalten und die Herkunft des Prebuilds prüfbar machen.
+
+- 2026-12-12, Gebaut in Welle 2, Prüfung am Ende. `c737a18e4`, `ecc9c6d00`. Lokaler Vergleich mit demselben Werkzeugstand, 5/5 Paketprüfungen und 5/5 native Job-Tests mit Neubau bestanden. Änderungen an Quelle oder vorhandenem Prebuild wurden zurückgewiesen. Der Quellstand und das vorhandene Binärpaket sind per Prüfsumme gebunden. CI baut die ausgelieferte Datei neu. Kein veröffentlichter Lauf.
