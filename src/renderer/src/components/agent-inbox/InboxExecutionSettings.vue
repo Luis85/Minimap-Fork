@@ -5,13 +5,27 @@ import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useDialogsStore } from '../../stores/dialogs'
 import InboxDeliverySettings from './InboxDeliverySettings.vue'
 
+import { useInboxStore } from '../../stores/inbox'
+const inbox = useInboxStore()
 const delivery = useInboxDelivery()
 const dialogs = useDialogsStore()
 const t = useMessages()
 const words = computed(() => t.value.inbox.view)
 const active = computed(() => delivery.snapshot.deliveries.filter((d) => d.status === 'running'))
 const settings = computed(() => delivery.snapshot.settings)
-const fields = ['concurrent', 'activations', 'delegations', 'turnMinutes', 'chainMinutes'] as const
+const labels = computed(() => t.value.inbox.delivery.settings)
+const uncertain = computed(() => delivery.snapshot.deliveries.filter((d) => d.status === 'uncertain'))
+const fields = [
+  'hourly',
+  'perAgent',
+  'queue',
+  'activeChains',
+  'concurrent',
+  'activations',
+  'delegations',
+  'turnMinutes',
+  'chainMinutes'
+] as const
 const edit = ref(false)
 const failed = ref(false)
 const busy = ref(false)
@@ -21,20 +35,29 @@ async function pause() {
   failed.value = 'reason' in (await delivery.configure({ ...settings.value, paused: !settings.value.paused }))
   busy.value = false
 }
+async function stopAgent(recipient: string) {
+  busy.value = true
+  failed.value =
+    'reason' in
+    (await delivery.manage({
+      action: 'agent',
+      recipient,
+      paused: !delivery.snapshot.pausedAgents?.includes(recipient)
+    }))
+  busy.value = false
+}
 async function stop() {
-  const running = active.value
   if (
     !(await dialogs.confirm({
-      title: words.value.confirmStop,
-      body: words.value.current + ' · ' + running.length,
+      title: labels.value.emergency,
+      body: labels.value.stopDetail,
       action: t.value.inbox.delivery.actions.stop,
       name: 'inbox-stop-all'
     }))
   )
     return
   busy.value = true
-  const results = await Promise.all(running.map(({ id }) => delivery.control({ id, action: 'stop' })))
-  failed.value = results.some((result) => 'reason' in result)
+  failed.value = 'reason' in (await delivery.manage({ action: 'emergency' }))
   busy.value = false
 }
 </script>
@@ -47,11 +70,21 @@ async function stop() {
   </div>
   <div class="row">
     {{ words.current }} · {{ active.length }}
-    <button class="button" :disabled="busy || !active.length" @click="stop">{{ words.stop }}</button>
+    <button class="button" :disabled="busy" @click="stop">{{ labels.emergency }}</button>
+  </div>
+  <p v-for="row in uncertain" :key="row.id" role="status">
+    {{ labels.uncertain }} · {{ row.recipient }} · {{ t.inbox.delivery.status.uncertain }}
+  </p>
+  <h3 class="inbox-settings-heading">{{ labels.agents }}</h3>
+  <div v-for="profile in inbox.profiles.filter((p) => p.provider !== 'mailbox')" :key="profile.id" class="row">
+    {{ profile.name }}
+    <button class="button" :disabled="busy" @click="stopAgent(profile.id)">
+      {{ delivery.snapshot.pausedAgents?.includes(profile.id) ? words.resume : words.pause }}
+    </button>
   </div>
   <h3 class="inbox-settings-heading">{{ t.inbox.delivery.settings.limits }}</h3>
   <div v-for="key in fields" :key="key" class="row">
-    <span>{{ t.inbox.delivery.settings.fields[key] }}</span>{{ settings[key] }}
+    <span>{{ t.inbox.delivery.settings.fields[key] }}</span>{{ settings[key] ?? 0 }}
   </div>
   <button class="button" @click="edit = true">{{ words.editLimits }}</button>
   <InboxDeliverySettings v-if="edit" @close="edit = false" />
