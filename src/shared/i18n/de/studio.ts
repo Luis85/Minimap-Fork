@@ -162,6 +162,16 @@ export const studio = {
     discard: 'Verwerfen',
     ended: 'Session beendet',
     assigned: 'Zugewiesen',
+    /** Ergebnis an der Rückmeldung (design-studio/18, N3, N4, N11). */
+    agentNote: (handoff: string) => `Agentennotiz · ${handoff}`,
+    noAgentNote: 'Keine Agentennotiz',
+    checked: { tab: 'im Prüftab geprüft', none: 'nicht geprüft' },
+    result: { change: 'Änderung', files: 'Dateien', check: 'Prüfung', open: 'Offen' },
+    outcome: { interrupted: 'Lauf unterbrochen', unknown: 'Ergebnis unbekannt' },
+    sentItems: 'Rückmeldungen im Auftrag',
+    sentRevision: (revision: number) => `gesendet r${revision}`,
+    current: (revision: number) => `Aktuelle Fassung · r${revision}`,
+    missingFile: 'Datei nicht gefunden',
     state: { waiting: 'Wartet', sent: 'Gesendet', held: 'Zurückgehalten', discarded: 'Verworfen' },
     reasons: {
       queued: 'Es wartet schon ein Auftrag',
@@ -178,7 +188,8 @@ export const studio = {
       notes: 'Rückmeldungen',
       result: 'Ergebnis',
       resultHint:
-        'Schreibe hier je Rückmeldung unter `### <ID>` deine Änderung, die Dateien, wie du es geprüft hast und was offen ist.',
+        'Schreibe hier je Rückmeldung unter `### <ID>` die Zeilen `- Änderung:`, `- Dateien:`, `- Prüfung:` und `- Offen:`.',
+      fields: { change: 'Änderung', files: 'Dateien', check: 'Prüfung', open: 'Offen' },
       commit: 'Committe diese Auftragsdatei mit deiner Arbeit.',
       area: (width: number, height: number) => `Bereich ${width} × ${height}`,
       target: (role: string, name: string) => `${role} „${name}“`,

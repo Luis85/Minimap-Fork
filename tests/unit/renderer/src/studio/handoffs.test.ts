@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { HandoffRecord } from '@src/shared/studio/handoff'
-import { handoffStrip, latestHandoff, previewAction } from '@src/renderer/src/studio/handoffs'
+import {
+  handoffStrip,
+  latestHandoff,
+  newlyReviewed,
+  noteResults,
+  previewAction,
+  runOutcomes
+} from '@src/renderer/src/studio/handoffs'
 import { sid } from '@tests/fakes/session-id'
 
 const record = (fields: Partial<HandoffRecord> = {}): HandoffRecord => ({
@@ -53,5 +60,33 @@ describe('Zeile über der Liste', () => {
     const newest = record({ id: 'ho-01m9k10000000000bb', state: 'discarded' })
     expect(latestHandoff([newest, record()], 'pr-01m9fh5nt0garhjtdh')?.id).toBe('ho-01m9k10000000000aa')
     expect(latestHandoff([record()], 'pr-01m9fht620fjwa6c2v')).toBeUndefined()
+  })
+})
+
+describe('Ergebnis an der Rückmeldung (design-studio/18)', () => {
+  const note = 'an-01m9j631vryj1tbam6'
+  const older = record({ id: 'ho-01m9k00000000000aa', state: 'sent', reviewed: [note] })
+  const newer = record({ state: 'sent', reviewed: [note] })
+
+  it('die Notiz des jüngsten Auftrags, nach dem sie zur Prüfung ging; nie im Prüftab geprüft auf dem Dateiweg', () => {
+    const files = [{ id: newer.id, frozen: [], result: { notes: [{ note, agent: { change: 'neu' } }] } }]
+    expect(noteResults([newer, older], files).get(note)).toEqual({
+      handoff: newer.id,
+      agent: { change: 'neu' },
+      checkedInTab: false
+    })
+    expect(noteResults([older], []).get(note)).toEqual({ handoff: older.id, agent: undefined, checkedInTab: false })
+    expect(noteResults([record({ state: 'sent' })], files).has(note)).toBe(false)
+  })
+
+  it('Ausgang als Wort nur an zugewiesenen Rückmeldungen nach unterbrochenem oder unbekanntem Lauf', () => {
+    expect(runOutcomes([record({ state: 'sent', outcome: 'interrupted' })]).get(note)).toBe('interrupted')
+    expect(runOutcomes([record({ state: 'sent', outcome: 'done' })]).size).toBe(0)
+    expect(runOutcomes([record({ state: 'sent', outcome: 'unknown', reviewed: [note] })]).size).toBe(0)
+  })
+
+  it('neu geprüft: die Prototypen, deren Vorschau neu lädt', () => {
+    expect([...newlyReviewed([record({ state: 'sent' })], [newer])]).toEqual([newer.prototype])
+    expect(newlyReviewed([newer], [newer]).size).toBe(0)
   })
 })

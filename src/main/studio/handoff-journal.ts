@@ -29,6 +29,11 @@ export interface HandoffJournal {
   of(environment: AbsolutePath): HandoffRecord[]
   /** Legt einen Eintrag an oder ersetzt ihn. Wirft, wenn die Datei nicht geht. */
   put(environment: AbsolutePath, record: HandoffRecord): void
+  /**
+   * Ändert einen Eintrag am Stand der Datei, nicht an einem gelesenen; ohne
+   * Eintrag nichts (design-studio/18). Behält `updatedAt` und damit die Reihenfolge.
+   */
+  patch(environment: AbsolutePath, id: string, change: (record: HandoffRecord) => HandoffRecord): void
 }
 
 export function createHandoffJournal(appData: AppData): HandoffJournal {
@@ -50,5 +55,17 @@ export function createHandoffJournal(appData: AppData): HandoffJournal {
     })
   }
 
-  return { of, put }
+  function patch(environment: AbsolutePath, id: string, change: (record: HandoffRecord) => HandoffRecord): void {
+    appData.update(APP_FILES.studioHandoffs, (current) => {
+      const all = isRecord(current) ? current : {}
+      const records = readRecords(all[environment])
+      if (!records.some((record) => record.id === id)) return undefined
+      const own = Object.fromEntries(
+        records.map((record) => [record.id, record.id === id ? { ...change(record), id } : record])
+      )
+      return { ...all, [environment]: own }
+    })
+  }
+
+  return { of, put, patch }
 }

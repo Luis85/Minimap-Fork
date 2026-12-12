@@ -264,6 +264,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log }),
       routeStudioHandoffs(router, {
         files,
+        watcher,
         appData,
         registry,
         sessions: list,

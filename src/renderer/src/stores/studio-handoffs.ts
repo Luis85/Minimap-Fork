@@ -14,7 +14,7 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { reportError } from '../errors/report-error'
-import { handoffStrip, latestHandoff, previewAction } from '../studio/handoffs'
+import { handoffStrip, latestHandoff, newlyReviewed, noteResults, previewAction, runOutcomes } from '../studio/handoffs'
 import { useBrowserTabsStore } from './browser-tabs'
 import { useSessionsStore } from './sessions'
 import { useStudioStore } from './studio'
@@ -69,8 +69,28 @@ export const useStudioHandoffsStore = defineStore('studio-handoffs', () => {
     return { ...handoffStrip(record, of), session: record.session }
   })
 
+  /** Je Rückmeldung die Agentennotiz und, wo sie zugewiesen bleibt, der Ausgang des Laufs (N3, N11). */
+  const results = computed(() => noteResults(snapshot.value.handoffs, snapshot.value.files ?? []))
+  const outcomes = computed(() => runOutcomes(snapshot.value.handoffs))
+  /** Die eingefrorenen Kopien des Auftrags in der Zeile, je mit der Revision von jetzt (Auftragsdetail). */
+  const stripItems = computed(() => {
+    const id = strip.value?.id
+    const file = snapshot.value.files?.find((one) => one.id === id)
+    if (!file) return undefined
+    return {
+      missing: file.problem === 'missing',
+      items: file.frozen.map((item) => ({ ...item, current: notes.find(item.note)?.revision }))
+    }
+  })
+
   function apply(next: HandoffsSnapshot): void {
-    if (next.revision > snapshot.value.revision) snapshot.value = next
+    if (next.revision <= snapshot.value.revision) return
+    const before = snapshot.value
+    snapshot.value = next
+    // Ein neues Ergebnis lädt die Vorschau des Prototyps neu; der erste Stand nach dem Öffnen nicht.
+    if (before.revision === 0) return
+    const reload = newlyReviewed(before.handoffs, next.handoffs)
+    for (const tab of tabs.tabs) if (tab.prototypeId && reload.has(tab.prototypeId)) tabs.sourceChanged(tab.id)
   }
 
   function open(): void {
@@ -159,6 +179,9 @@ export const useStudioHandoffsStore = defineStore('studio-handoffs', () => {
     canCreate,
     assigned,
     strip,
+    results,
+    outcomes,
+    stripItems,
     follow,
     open,
     close,

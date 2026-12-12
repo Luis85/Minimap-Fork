@@ -21,6 +21,8 @@ const props = defineProps<{
   replaced: boolean
   /** In einem wartenden oder gesendeten Auftrag (aus dem Zustelljournal, S5). */
   assigned?: boolean
+  /** Zur Prüfung: die Prüfung als Wort oder „Keine Agentennotiz“; zugewiesen: der Ausgang des Laufs (N4, N11). */
+  resultWord?: string | undefined
 }>()
 const emit = defineEmits<{ open: []; toggle: []; restoreMine: [] }>()
 const t = useMessages()
@@ -91,6 +93,7 @@ function keydown(event: KeyboardEvent): void {
             assigned && editable.review === 'open' ? t.studio.handoff.assigned : words.review[editable.review]
           }}</span
         >
+        <span v-if="!saved && resultWord" class="word" data-result-word>{{ resultWord }}</span>
         <span v-for="detail in details" :key="detail" class="detail">{{ detail }}</span>
       </template>
       <span v-else class="word">{{ words.newer }}</span>

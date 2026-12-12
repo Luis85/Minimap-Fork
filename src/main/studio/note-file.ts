@@ -84,8 +84,8 @@ interface Head {
   body: string
 }
 
-/** Frontmatter wie die Inbox: YAML-Core, eindeutige Schlüssel, keine Aliase. */
-function headOf(source: string): Head | undefined {
+/** Frontmatter wie die Inbox: YAML-Core, eindeutige Schlüssel, keine Aliase. Auch für Aufträge (`handoff-file.ts`). */
+export function headOf(source: string): Head | undefined {
   const head = splitHead(source)
   if (!head) return undefined
   try {

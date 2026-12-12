@@ -5,7 +5,8 @@
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { HANDOFF_STATES, MAX_HANDOFF_ITEMS } from './handoff'
+import { HANDOFF_STATES, MAX_HANDOFF_ITEMS, RUN_OUTCOMES } from './handoff'
+import { MAX_AGENT_FIELD, MAX_AGENT_TEXT, MAX_RESULT_NOTES } from './handoff-result'
 import { isStudioId, type StudioIdPrefix } from './ids'
 
 const studioIdOf = (prefix: StudioIdPrefix) =>
@@ -27,5 +28,41 @@ export const handoffRecordSchema = v.object({
   state: v.picklist(HANDOFF_STATES),
   path: v.pipe(v.string(), v.maxLength(2000)),
   where: v.picklist(['session', 'window']),
-  updatedAt: v.pipe(v.string(), v.maxLength(64))
+  updatedAt: v.pipe(v.string(), v.maxLength(64)),
+  // Neu mit design-studio/18; was nicht passt, gilt als nicht gesetzt, der Eintrag bleibt.
+  outcome: v.fallback(v.optional(v.picklist(RUN_OUTCOMES)), undefined),
+  reviewed: v.fallback(v.optional(v.pipe(v.array(noteIdSchema), v.maxLength(MAX_HANDOFF_ITEMS))), undefined)
+})
+
+const textOf = (max: number) => v.pipe(v.string(), v.maxLength(max))
+
+const field = v.optional(textOf(MAX_AGENT_FIELD))
+const agentNoteSchema = v.object({
+  change: field,
+  files: field,
+  check: field,
+  open: field,
+  text: v.optional(textOf(MAX_AGENT_TEXT))
+})
+
+/** Was die Oberfläche aus einer Auftragsdatei zeigt (design-studio/18): eingefrorene Kopien und Agentennotizen. */
+export const handoffViewSchema = v.object({
+  id: handoffIdSchema,
+  frozen: v.pipe(
+    v.array(
+      v.object({
+        no: textOf(4),
+        note: noteIdSchema,
+        revision: v.pipe(v.number(), v.integer(), v.minValue(0)),
+        comment: textOf(MAX_AGENT_TEXT)
+      })
+    ),
+    v.maxLength(MAX_RESULT_NOTES)
+  ),
+  result: v.optional(
+    v.object({
+      notes: v.pipe(v.array(v.object({ note: noteIdSchema, agent: agentNoteSchema })), v.maxLength(MAX_RESULT_NOTES))
+    })
+  ),
+  problem: v.optional(v.picklist(['missing', 'conflicted', 'invalid-format', 'invalid-fields']))
 })

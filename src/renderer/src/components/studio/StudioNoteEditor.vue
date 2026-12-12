@@ -9,6 +9,7 @@ import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import { MAX_COMMENT, commentOf } from '../../../../shared/studio/note'
 import { useMessages } from '../../composables/use-i18n'
 import { useStudioNotesStore } from '../../stores/studio-notes'
+import StudioNoteResult from './StudioNoteResult.vue'
 import StudioNoteTargets from './StudioNoteTargets.vue'
 
 const store = useStudioNotesStore()
@@ -82,6 +83,7 @@ function keydown(event: KeyboardEvent): void {
       <dd>{{ target || '–' }}</dd>
     </dl>
     <StudioNoteTargets v-if="editing" :note-id="editing.id" />
+    <StudioNoteResult v-if="editing" :note-id="editing.id" />
     <div v-if="conflict" class="conflict" role="alert" data-note-conflict>
       <strong>{{ conflict.title }}</strong>
       <p v-if="conflict.comment" class="comment">{{ conflict.comment }}</p>

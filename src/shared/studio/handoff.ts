@@ -10,6 +10,7 @@
  */
 import type { SessionId } from '../brands'
 import type { SessionLocation, SessionStatus } from '../session'
+import type { HandoffView } from './handoff-result'
 import type { Note } from './note'
 import type { PrototypeSource } from './source'
 
@@ -29,6 +30,14 @@ export const HANDOFFS_PATH = '.minimap/studio/handoffs'
 export const HANDOFF_STATES = ['waiting', 'sent', 'held', 'discarded'] as const
 export type HandoffState = (typeof HANDOFF_STATES)[number]
 
+/**
+ * Wie der Lauf nach dem Zustellen ausging (N11, design-studio/18), nur im
+ * Journal: `running` gesehen, `done` danach wieder *frei*, `interrupted`
+ * abgebrochen, `unknown` ohne erkennbares Ende (Session beendet).
+ */
+export const RUN_OUTCOMES = ['running', 'done', 'interrupted', 'unknown'] as const
+export type RunOutcome = (typeof RUN_OUTCOMES)[number]
+
 /** Ein Eintrag des Zustelljournals, je Auftrag; nur lokal (S5). */
 export interface HandoffRecord {
   id: string
@@ -46,6 +55,10 @@ export interface HandoffRecord {
   where: 'session' | 'window'
   /** ISO-Zeitpunkt der letzten Änderung. */
   updatedAt: string
+  /** Der Ausgang des Laufs nach dem Senden; fehlt, solange keiner zu sehen war. */
+  outcome?: RunOutcome | undefined
+  /** Die Rückmeldungen, die nach dem Ergebnis schon auf „Zur Prüfung“ standen oder gesetzt wurden; nie zweimal. */
+  reviewed?: string[] | undefined
 }
 
 export interface HandoffsSnapshot {
@@ -53,18 +66,24 @@ export interface HandoffsSnapshot {
   revision: number
   /** Die Aufträge der Umgebung, der neueste zuerst. */
   handoffs: HandoffRecord[]
+  /** Was in ihren Dateien steht, gefunden über die ID (design-studio/18, S8). */
+  files?: HandoffView[] | undefined
 }
 
 export const emptyHandoffs = (revision = 0): HandoffsSnapshot => ({ revision, handoffs: [] })
 
 /**
  * „Zugewiesen“ (S5): Rückmeldungen in einem Auftrag, der gesendet ist oder
- * wartet. Ein zurückgehaltener oder verworfener Auftrag weist nichts zu.
+ * wartet. Ein zurückgehaltener oder verworfener Auftrag weist nichts zu, eine
+ * Rückmeldung, die nach dem Ergebnis zur Prüfung ging, auch nicht mehr (N11).
  */
-export function assignedNotes(handoffs: readonly Pick<HandoffRecord, 'notes' | 'state'>[]): ReadonlySet<string> {
+export function assignedNotes(
+  handoffs: readonly Pick<HandoffRecord, 'notes' | 'state' | 'reviewed'>[]
+): ReadonlySet<string> {
   const assigned = new Set<string>()
-  for (const { notes, state } of handoffs)
-    if (state === 'sent' || state === 'waiting') notes.forEach((id) => assigned.add(id))
+  for (const { notes, state, reviewed = [] } of handoffs)
+    if (state === 'sent' || state === 'waiting')
+      notes.filter((id) => !reviewed.includes(id)).forEach((id) => assigned.add(id))
   return assigned
 }
 
@@ -93,6 +112,8 @@ export interface HandoffWords {
   result: string
   /** Bittet den Agenten um sein Ergebnis je Rückmeldung unter `## Ergebnis`. */
   resultHint: string
+  /** Die Zeilen, die der Agent je Rückmeldung unter `## Ergebnis` schreibt (`readHandoffBody`). */
+  fields: { change: string; files: string; check: string; open: string }
   /** Bittet den Agenten, die Auftragsdatei mit seiner Arbeit zu committen (Spike 07 §5). */
   commit: string
   area: (width: number, height: number) => string
