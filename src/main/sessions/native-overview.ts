@@ -1,19 +1,18 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionList } from '../../shared/session'
-import { nativeStatus } from '../../shared/sessions/native-session'
+import { nativeStatus, type NativeEvent } from '../../shared/sessions/native-session'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
 
-function recentText(turn: NativeEntry['conversation']['history'][number] | undefined) {
-  if (!turn) return []
+/** Von hinten lesen, damit lange Antworten nur bis zum Vorschaulimit Arbeit machen. */
+function recentText(events: readonly NativeEvent[] = []) {
   const text: string[] = []
-  let size = 0
-  for (let i = turn.events.length - 1; i >= 0 && size < 800; i--) {
-    const event = turn.events[i]
-    if (event?.kind === 'text-delta') {
-      text.unshift(event.text.slice(size - 800))
-      size += event.text.length
-    }
+  let remaining = 800
+  for (let i = events.length - 1; i >= 0 && remaining > 0; i--) {
+    const event = events[i]
+    if (event?.kind !== 'text-delta') continue
+    text.unshift(event.text.slice(-remaining))
+    remaining -= event.text.length
   }
   return text.length ? [text.join('')] : []
 }
@@ -39,7 +38,7 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
     lastActivity: entry.lastActivity ?? 0,
     title: entry.title || history[0]?.prompt.slice(0, 100),
     lastMessage,
-    recentMessages: snapshot.phase === 'active' ? [] : recentText(turn)
+    recentMessages: snapshot.phase === 'active' ? [] : recentText(turn?.events)
   }
 }
 

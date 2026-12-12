@@ -48,32 +48,44 @@ function advance(
   return undefined
 }
 
-function apply(state: State, item: StorageChange): StorageReason | undefined {
-  const { sessionId } = item
-  if (item.kind === 'session') return unique(state.sessions, sessionId, item)
-  if (item.kind === 'cache' && item.data === null) {
+function content(state: State, item: Change<'payload' | 'cache'>): StorageReason | undefined {
+  const { sessionId, data } = item
+  if (data === null) {
     state.cache.delete(sessionId)
     return undefined
   }
+  if (!state.sessions.has(sessionId)) return 'conflict'
+  state[item.kind].set(sessionId, data)
+  return undefined
+}
+
+function apply(state: State, item: StorageChange): StorageReason | undefined {
+  const { sessionId } = item
+  if (item.kind === 'session') return unique(state.sessions, sessionId, item)
+  if (item.kind === 'payload' || item.kind === 'cache') return content(state, item)
   const session = state.sessions.get(sessionId)
   if (!session) return 'conflict'
-  switch (item.kind) {
-    case 'event':
-    case 'update':
-      return advance(state, session, item)
-    case 'alias':
-      return unique(state.aliases, key(item.alias), sessionId)
-    case 'relation':
-      if (!state.sessions.has(item.target)) return 'conflict'
-      return unique(state.relations, JSON.stringify([sessionId, item.target, item.relation]), item)
-    case 'payload':
-    case 'cache':
-      if (item.data !== null) state[item.kind].set(sessionId, item.data)
-      return undefined
+  if (item.kind === 'alias') return unique(state.aliases, key(item.alias), sessionId)
+  if (item.kind === 'relation') {
+    if (!state.sessions.has(item.target)) return 'conflict'
+    return unique(state.relations, JSON.stringify([sessionId, item.target, item.relation]), item)
+  }
+  return advance(state, session, item)
+}
+
+function page(state: State, q: Extract<StorageRequest, { limit: number }>) {
+  switch (q.op) {
+    case 'page':
+      return [...state.sessions.values()].slice(q.offset, q.offset + q.limit)
+    case 'relations':
+      return [...state.relations.values()].filter((item) => item.sessionId === q.id).slice(q.offset, q.offset + q.limit)
+    case 'events':
+      return (state.events.get(JSON.stringify([q.id, q.generation])) ?? []).slice(q.after, q.after + q.limit)
   }
 }
 
 function read(state: State, q: Exclude<StorageRequest, { op: 'commit' | 'migrate' | 'close' }>) {
+  if ('limit' in q) return page(state, q)
   switch (q.op) {
     case 'migrated':
       return state.migrated
@@ -81,12 +93,6 @@ function read(state: State, q: Exclude<StorageRequest, { op: 'commit' | 'migrate
       return state.sessions.get(q.id)
     case 'resolve':
       return state.aliases.get(key(q.key))
-    case 'page':
-      return [...state.sessions.values()].slice(q.offset, q.offset + q.limit)
-    case 'relations':
-      return [...state.relations.values()].filter((item) => item.sessionId === q.id).slice(q.offset, q.offset + q.limit)
-    case 'events':
-      return (state.events.get(JSON.stringify([q.id, q.generation])) ?? []).slice(q.after, q.after + q.limit)
     case 'payload':
     case 'cache':
       return state[q.op].get(q.id)
