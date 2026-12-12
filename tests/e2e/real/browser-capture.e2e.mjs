@@ -7,7 +7,7 @@
 import { readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { expect, inPage, page, test, waitUntil, windows } from '../support/harness.mjs'
+import { expect, inPage, page, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { closeProject, openProject, projectFolder } from '../support/project-window.mjs'
 import { registerSources } from '../support/source-fixtures.mjs'
@@ -19,7 +19,6 @@ const block = { x: 100, y: 80, width: 200, height: 100 }
 const api = (name, input) => inPage(([name, input]) => window.minimap.browser[name](input), [name, input])
 let origin = ''
 let server
-let start
 let generation = 3_000_000
 let tabCount = 0
 
@@ -57,17 +56,16 @@ test.describe('Aufnahmen in Gerätepixeln (design-studio/14)', () => {
     const address = server.address()
     origin = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`
     await registerSources(projectFolder, [{ kind: 'url', origin, route: '/' }], { first: 401 })
-    start = windows()[0]
-    await openProject(start)
+    await openProject()
   })
   test.afterAll(async () => {
-    await closeProject(start)
+    await closeProject()
     await rm(join(projectFolder, '.minimap'), { recursive: true, force: true })
     server?.closeAllConnections()
     server?.close()
   })
   test.afterEach(async () => {
-    await openProject(start)
+    await openProject()
     for (let index = 1; index <= tabCount; index++)
       await api('closeTab', { tabId: `cp-tab-${index}` }).catch(() => undefined)
     await host.browser.zoom(page(), 1)

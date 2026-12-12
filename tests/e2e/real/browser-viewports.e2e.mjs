@@ -8,7 +8,7 @@
 import { readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { expect, inPage, page, pause, test, waitUntil, windows } from '../support/harness.mjs'
+import { expect, inPage, page, pause, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { closeProject, openProject, projectFolder } from '../support/project-window.mjs'
 import { registerSources } from '../support/source-fixtures.mjs'
@@ -31,8 +31,6 @@ let b = ''
 const servers = []
 let generation = 1_000_000
 let tabCount = 0
-/** Die Startseite; die Fälle laufen im Fenster der Umgebung. */
-let start
 
 const api = (name, input) => inPage(([name, input]) => window.minimap.browser[name](input), [name, input])
 const sourceOf = (url) => {
@@ -112,11 +110,10 @@ test.describe('Viewports: Layoutbreite über CDP-Emulation (design-studio/12)', 
       ],
       { first: 201 }
     )
-    start = windows()[0]
-    await openProject(start)
+    await openProject()
   })
   test.afterAll(async () => {
-    await closeProject(start)
+    await closeProject()
     await rm(join(projectFolder, '.minimap'), { recursive: true, force: true })
     for (const server of servers) {
       server.closeAllConnections()
@@ -124,7 +121,7 @@ test.describe('Viewports: Layoutbreite über CDP-Emulation (design-studio/12)', 
     }
   })
   test.afterEach(async () => {
-    await openProject(start)
+    await openProject()
     await removeSurface()
     for (let index = 1; index <= tabCount; index++)
       await api('closeTab', { tabId: `vp-${index}` }).catch(() => undefined)

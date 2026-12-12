@@ -7,7 +7,7 @@
 import { readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { expect, inPage, test, waitUntil, windows } from '../support/harness.mjs'
+import { expect, inPage, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { closeProject, openProject, projectFolder } from '../support/project-window.mjs'
 import { registerSources } from '../support/source-fixtures.mjs'
@@ -31,7 +31,6 @@ let a = ''
 let b = ''
 let generation = 2_000_000
 let tabCount = 0
-let start
 const rect = { x: 40, y: 60, width: 600, height: 500 }
 
 async function openShown(url) {
@@ -63,11 +62,10 @@ test.describe('Elementauswahl über CDP (design-studio/13)', () => {
       ],
       { first: 301 }
     )
-    start = windows()[0]
-    await openProject(start)
+    await openProject()
   })
   test.afterAll(async () => {
-    await closeProject(start)
+    await closeProject()
     await rm(join(projectFolder, '.minimap'), { recursive: true, force: true })
     for (const server of servers) {
       server.closeAllConnections()
@@ -75,7 +73,7 @@ test.describe('Elementauswahl über CDP (design-studio/13)', () => {
     }
   })
   test.afterEach(async () => {
-    await openProject(start)
+    await openProject()
     for (let index = 1; index <= tabCount; index++)
       await api('closeTab', { tabId: `mk-${index}` }).catch(() => undefined)
     await waitUntil(async () => (await host.browser.guests()).length === 0, { timeoutMsg: 'Ein Gast blieb übrig.' })
