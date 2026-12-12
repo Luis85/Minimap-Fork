@@ -1,4 +1,10 @@
-import { createInboxDelivery, createInboxReadModel, createInboxThreadWriter, watchInboxAttention } from '../agent-inbox'
+import {
+  createInboxCoordinator,
+  createInboxDelivery,
+  createInboxReadModel,
+  createInboxThreadWriter,
+  watchInboxAttention
+} from '../agent-inbox'
 import type { AbsolutePath } from '../../shared/brands'
 import { readInboxCheckout } from '../git'
 import type { AppFiles } from '../host'
@@ -6,6 +12,9 @@ import type { AgentProvider } from '../ports/agent-provider'
 import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
+import type { GitCli } from '../ports/git-cli'
+import type { InboxHost } from '../ports/inbox-host'
+import type { Disposable } from '../ports/disposable'
 import type { GitFiles } from '../ports/git-files'
 import type { PlatformId } from '../ports/host-platform'
 import type { OpenInboxJournal } from '../ports/inbox-journal'
@@ -18,6 +27,8 @@ import { inboxTurnContext } from './inbox-turn-context'
 type Parts = {
   files: EnvironmentFiles
   gitFiles: GitFiles
+  gitCli: GitCli
+  host: InboxHost | undefined
   watcher: FileWatcher
   log: Logger
   appFiles: AppFiles
@@ -34,13 +45,33 @@ export function createAppInbox(
 ) {
   const { files, watcher, log, gitFiles, appFiles, agentProvider, terminals } = parts
   const branchOf = (root: AbsolutePath) => readInboxCheckout(root, gitFiles)
-  const inbox = createInboxReadModel({ files, watcher, log, branchOf })
   const inboxWriter = createInboxThreadWriter(files)
+  const inboxCoordinator =
+    parts.host &&
+    createInboxCoordinator({
+      files,
+      gitFiles,
+      host: parts.host,
+      desktop: true,
+      writer: inboxWriter,
+      listWorktrees: parts.gitCli.listWorktrees,
+      trackedInbox: parts.gitCli.trackedInbox
+    })
+  const inbox = createInboxReadModel({
+    files,
+    watcher,
+    log,
+    branchOf,
+    ...(inboxCoordinator ? { reconcile: inboxCoordinator.scan } : {})
+  })
   const inboxDelivery = createInboxDelivery({
-    openJournal,
+    openJournal: inboxCoordinator?.openDelivery ?? openJournal,
     watchInbox: inbox.subscribe,
     provider: agentProvider,
-    ...inboxTurnContext(files, appFiles, inboxWriter, branchOf),
+    ...inboxTurnContext(files, appFiles, inboxWriter, async (root) => {
+      if (inboxCoordinator && (await inboxCoordinator.writable(root)) !== root) return
+      return branchOf(root)
+    }),
     sessionBusy: async (id) => terminals.isAttached(id) || Boolean(await sessions().listedAfresh(id)),
     now: Date.now,
     uuid: () => crypto.randomUUID(),
@@ -53,7 +84,24 @@ export function createAppInbox(
     sessions,
     providerSessions: agentProvider.sessions
   })
-  const watchInbox = (root: AbsolutePath, show: (ids: string[]) => void) =>
-    watchInboxAttention(root, inbox, inboxDelivery, show, log, autopilotInbox)
-  return { inbox, inboxWriter, inboxDelivery, autopilotInbox, watchInbox }
+  function watchInbox(context: AbsolutePath, show: (ids: string[]) => void): Disposable {
+    const start = (root: AbsolutePath) => watchInboxAttention(root, inbox, inboxDelivery, show, log, autopilotInbox)
+    if (!inboxCoordinator) return start(context)
+    let watch: Disposable | undefined
+    let disposed = false
+    void inboxCoordinator
+      .writable(context)
+      .then((root) => {
+        if (!root || disposed) return
+        watch = start(root)
+      })
+      .catch((error: unknown) => log.error('Inbox-Stamm prüfen', error))
+    return {
+      dispose() {
+        disposed = true
+        watch?.dispose()
+      }
+    }
+  }
+  return { inbox, inboxWriter, inboxDelivery, autopilotInbox, watchInbox, inboxCoordinator }
 }
