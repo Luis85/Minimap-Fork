@@ -26,8 +26,18 @@ export function createWorkflowInteractive(parts: Parts) {
     terminals: parts.terminals,
     scopeOf: parts.scopeOf,
     project: (page) => parts.registry.environmentOf(page)?.path,
-    start: ({ environment, page, signal }, input) =>
-      startNewSession(parts.start, environment, input, page, undefined, undefined, undefined, undefined, signal),
+    start: ({ environment, page, signal, cwd }, input) =>
+      startNewSession(
+        parts.start,
+        environment,
+        input,
+        page,
+        undefined,
+        undefined,
+        cwd ? { kind: 'existing', path: cwd } : undefined,
+        undefined,
+        signal
+      ),
     resume: ({ environment, page }, id) => resumeSession(parts.resume, environment, id, page)
   })
   return createInteractiveExecutor(port)

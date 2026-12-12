@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RunPendingActions from './RunPendingActions.vue'
 import { computed } from 'vue'
 import type { WorkflowRun, WorkflowCheckpoint } from '../../../../../shared/workflows/journal'
 import type { RunControl } from '../../../../../shared/contract/workflow-runs'
@@ -16,6 +17,14 @@ const live = computed(() => props.run.checkpoints.length === props.point.sequenc
 const ended = computed(() => ['completed', 'stopped', 'cancelled'].includes(props.point.state.status))
 const repeat = computed(() => ended.value || ['failed', 'rejected'].includes(props.point.state.status))
 const reference = computed(() => ({ runId: props.run.runId, sequence: props.point.sequence }))
+const commands = computed(() => {
+  const list: Array<'pause' | 'resume' | 'stop' | 'cancel' | 'restart' | 'fork'> = []
+  if (live.value && !ended.value)
+    list.push(props.point.state.status === 'paused' ? 'resume' : 'pause', 'stop', 'cancel')
+  if (live.value && repeat.value) list.push('restart')
+  list.push('fork')
+  return list
+})
 async function ask(input: RunControl) {
   if (input.kind === 'answer') return
   const labels = l.value
@@ -64,90 +73,29 @@ async function revoke() {
 </script>
 <template>
   <div class="commands" role="group" :aria-label="l.controls">
-    <template v-if="live && !ended">
-      <button
-        v-for="kind in ['pause', 'resume', 'stop', 'cancel'] as const"
-        v-show="
-          kind === 'pause' ? point.state.status !== 'paused' : kind !== 'resume' || point.state.status === 'paused'
-        "
-        :key="kind"
-        class="button"
-        type="button"
-        :disabled="store.busy"
-        @click="ask({ ...reference, kind })"
-      >
-        {{ l.kinds[kind] }}
-      </button>
-    </template>
     <button
-      v-if="live && repeat"
-      type="button"
+      v-for="kind in commands"
+      :key="kind"
       class="button"
+      type="button"
       :disabled="store.busy"
-      @click="ask({ ...reference, kind: 'restart' })"
+      @click="ask({ ...reference, kind })"
     >
-      {{ l.kinds.restart }}
-    </button>
-    <button type="button" class="button" :disabled="store.busy" @click="ask({ ...reference, kind: 'fork' })">
-      {{ l.kinds.fork }}
+      {{ l.kinds[kind] }}
     </button>
     <button v-if="run.approved" type="button" class="button quiet" :disabled="store.busy" @click="revoke">
       {{ l.revoke }}
     </button>
   </div>
-  <template v-if="live">
-    <div v-for="p in point.state.pending" :key="p.invocationId">
-      <div
-        class="commands"
-        v-if="p.status === 'unknown' || (ended && (p.status === 'running' || p.status === 'waiting'))"
-      >
-        <strong>{{ p.nodeId }} · {{ l.reconcile }}</strong>
-        <button
-          v-for="outcome in ['completed', 'failed'] as const"
-          :key="outcome"
-          type="button"
-          class="button"
-          :disabled="store.busy"
-          @click="ask({ ...reference, kind: 'reconcile', invocationId: p.invocationId, outcome })"
-        >
-          {{ outcome === 'completed' ? l.succeeded : l.failed }}
-        </button>
-      </div>
-      <button
-        v-if="!ended && (p.status === 'failed' || p.status === 'rejected')"
-        class="button"
-        type="button"
-        :disabled="store.busy"
-        @click="ask({ ...reference, kind: 'retry', invocationId: p.invocationId })"
-      >
-        {{ p.nodeId }} · {{ l.retry }}
-      </button>
-      <div
-        class="commands"
-        v-if="!ended && p.status === 'waiting' && p.questionId === 'confirm-compensation:' + p.nodeId"
-      >
-        <strong>{{ p.nodeId }} · {{ l.compensate }}</strong>
-        <button
-          v-for="answer in ['confirm', 'reject']"
-          :key="answer"
-          class="button"
-          type="button"
-          :disabled="store.busy"
-          @click="
-            store.change({
-              ...reference,
-              kind: 'answer',
-              invocationId: p.invocationId,
-              questionId: p.questionId,
-              answer
-            })
-          "
-        >
-          {{ answer === 'confirm' ? l.confirm : l.reject }}
-        </button>
-      </div>
-    </div>
-  </template>
+  <template v-if="live"
+    ><RunPendingActions
+      v-for="pending in point.state.pending"
+      :key="pending.invocationId"
+      :pending="pending"
+      :ended="ended"
+      :source="reference"
+      @ask="ask"
+  /></template>
 </template>
 <style scoped>
 .commands {

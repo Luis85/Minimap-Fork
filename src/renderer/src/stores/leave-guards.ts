@@ -104,3 +104,14 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     hasGuardedUnsaved
   }
 })
+
+/** Nur die Prüfungen beim Seitenwechsel. An- und Abmelden gehört den jeweiligen Ansichten. */
+export function useNavigationGuards() {
+  const guards = useLeaveGuardsStore()
+  return {
+    hasUnsaved: guards.hasUnsaved,
+    confirm: guards.confirm,
+    prepare: guards.prepare,
+    confirmPage: guards.confirmPage
+  }
+}

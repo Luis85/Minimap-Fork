@@ -1,7 +1,12 @@
+import type { WorktreeFiles } from '../ports/git-files'
+import { readCheckout } from '../git'
+import { gitAction } from '../../shared/workflows/git'
 import type { RouteDependencies } from '../ipc/routes/all'
 import type { SetupShell } from '../ports/setup-shell'
 import {
+  createWorkflowGit,
   createServiceExecutor,
+  type WorkflowExecutor,
   type WorkflowExecution,
   type WorkflowOutcome,
   type WorkflowAuthority
@@ -37,7 +42,54 @@ function localAuthority(parts: RouteDependencies): WorkflowAuthority {
   }
 }
 
-export function withWorkflowActors(parts: RouteDependencies, shell: SetupShell): RouteDependencies {
+function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPath'>) {
+  const { gitCli: cli, worktrees, list, terminals } = parts
+  return createWorkflowGit({
+    cli,
+    data: parts.appData,
+    hash: (text) => parts.files.hash.sha256OfText(text),
+    status: (folder) => readCheckout(folder, { cli, files: parts.gitFiles }),
+    real: (path) => gitFiles.realPath(path),
+    async create(root, base, short, signal) {
+      const tree = await worktrees.create(root, { kind: 'new', base, short }, signal)
+      return 'path' in tree ? tree : undefined
+    },
+    async remove(root, folder) {
+      const result = await worktrees.removeWorktree(root, folder, {
+        sessions: list,
+        terminals,
+        end: async () => 'failed'
+      })
+      return result.ok
+    }
+  })
+}
+
+/** Das normale Aufräumen beachtet dieselbe Reservierung wie bei einer laufenden Shell. */
+function guarded(executor: WorkflowExecutor, parts: RouteDependencies): WorkflowExecutor {
+  return {
+    available: executor.available,
+    async execute(input) {
+      if (!input.cwd || input.cwd === input.environment || gitAction(input.node)?.operation === 'cleanup')
+        return executor.execute(input)
+      const hold = await parts.worktrees.reserveWorktreeShell(input.cwd)
+      if (!hold) return { value: { kind: 'reject' } }
+      try {
+        if (input.stillAllowed && !(await input.stillAllowed())) return { value: { kind: 'reject' } }
+        return await executor.execute(input)
+      } finally {
+        hold.dispose()
+      }
+    }
+  }
+}
+
+export function withWorkflowActors(
+  parts: RouteDependencies,
+  shell: SetupShell,
+  gitFiles: Pick<WorktreeFiles, 'realPath'>
+): RouteDependencies {
+  const git = gitFor(parts, gitFiles)
   const { platform, cli, data, files, sessionIdOf, terminals, worktrees, list, scopes, registry } = parts
   const interactive = createWorkflowInteractive({
     start: { platform, cli, data, files, sessionIdOf, terminals, worktrees },
@@ -53,5 +105,12 @@ export function withWorkflowActors(parts: RouteDependencies, shell: SetupShell):
     message: (input) => localMessage(parts, input),
     workflow: async (input) => (input.callChild ? input.callChild(input) : { kind: 'reject' })
   })
-  return { ...parts, workflowActors: { executors: [interactive, services], authority: localAuthority(parts) } }
+  return {
+    ...parts,
+    workflowActors: {
+      executors: [interactive, services, git.executor].map((actor) => guarded(actor, parts)),
+      prepareWorkspace: git.prepareWorkspace,
+      authority: localAuthority(parts)
+    }
+  }
 }
