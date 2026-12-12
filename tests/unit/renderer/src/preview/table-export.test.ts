@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { exportTable } from '@src/renderer/src/preview/table-export'
+import { cellText, exportTable } from '@src/renderer/src/preview/table-export'
 
 it('maskiert Trennzeichen, Anführungszeichen und Zeilenumbrüche für CSV und TSV', () => {
   const rows = [
@@ -20,4 +20,15 @@ it('behält leere Zellen und maskiert senkrechte Striche und Rückstriche in Mar
       'markdown'
     )
   ).toBe('| A | B |\n| --- | --- |\n| x\\|y\\\\z |  |')
+})
+
+it('kopiert Umbrüche und Alternativtexte ohne Freigabeknöpfe und lässt die sichtbare Zelle unverändert', () => {
+  const cell = document.createElement('td')
+  cell.innerHTML =
+    'Pegel<br><span data-image-source="bild" data-alt="Nord"><img alt="Nord"></span>' +
+    '<span><span class="remote-controls"><button>Einmal laden</button></span></span>' +
+    '<span data-image-source="leer">kein Alternativtext</span><br><img alt="Süd">'
+  const original = cell.innerHTML
+  expect(cellText(cell)).toBe('Pegel\nNord\nSüd')
+  expect(cell.innerHTML).toBe(original)
 })

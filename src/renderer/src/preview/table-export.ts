@@ -24,13 +24,15 @@ export function exportTable(rows: string[][], format: TableFormat) {
 
 /** Die Originalzellen erhalten keine Schaltflächentexte. Ein Bild zählt mit seinem Alternativtext. */
 export function cellText(cell: HTMLTableCellElement) {
-  if (!cell.querySelector('img,br,[data-image-source]')) return cell.textContent ?? ''
+  if (!cell.querySelector('img,br,[data-image-source],.remote-controls')) return cell.textContent
   const copy = cell.cloneNode(true)
   if (!(copy instanceof Element)) return ''
   for (const image of copy.querySelectorAll<HTMLElement>('[data-image-source]'))
     image.replaceWith(image.dataset['alt'] ?? '')
+  for (const controls of copy.querySelectorAll('.remote-controls')) controls.remove()
+  for (const image of copy.querySelectorAll('img')) image.replaceWith(image.alt)
   for (const br of copy.querySelectorAll('br')) br.replaceWith('\n')
-  return copy.textContent ?? ''
+  return copy.textContent
 }
 
 export function tableRows(table: HTMLTableElement) {
