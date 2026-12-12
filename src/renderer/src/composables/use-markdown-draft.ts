@@ -18,7 +18,7 @@ export function useMarkdownDraft(path: string, session: Session, preview: Readon
     const current = preview.value
     if (!current) return false
     return current.kind === 'text'
-      ? current.truncated || !!current.markdownMode
+      ? !!current.readOnly || current.truncated || !!current.markdownMode
       : current.kind !== 'unavailable' || current.reason !== 'missing'
   })
   const canRestore = computed(
