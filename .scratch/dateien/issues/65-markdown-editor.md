@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 65: Markdown-Quelltext in CodeMirror bearbeiten
 
 **What to build:** Den Dateieditor für Markdown mit CodeMirror 6 und den vorhandenen Speicherwegen verbinden.
@@ -16,3 +20,5 @@ M4 · Editor · [Spezifikation, Q5, Q52, Q90](../specs/markdown-experience.md) �
 - [ ] Mehrfachauswahl, Suchen und Ersetzen, Rückgängig, Faltung und schreibgeschützte Dateien testen.
 
 ## Comments
+
+- 03a7d9ad1 gebaut in Welle 5, Prüfung am Ende.
