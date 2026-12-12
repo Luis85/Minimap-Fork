@@ -16,6 +16,12 @@ Die sechs Aufnahmen zeigen dieselbe [README](../../../fixtures/markdown/README.m
 
 In beiden Breiten bleiben die Überschriften unterscheidbar. Bei 1030 px bricht der erste Absatz auf zwei Zeilen um. Die lange Befehlszeile scrollt innerhalb des Codeblocks. Fensterrahmen und Dateileiste bleiben beim Themewechsel dunkel. Die Oberfläche zeigt den Speicherzustand als Wort.
 
+## Bildbetrachter und aktualisierte Messgrafik
+
+Für [Ticket 50](../issues/50-markdown-bildbetrachter.md) wurden die sechs Aufnahmen erneut geprüft und ersetzt. Alle drei Wasserstände sind an der Kurve beschriftet. Der höchste Wert bleibt vollständig sichtbar. Der [Bildbetrachter](../assets/markdown-experience/bildbetrachter.png) zeigt das zweite freigegebene Bild mit seinem Titel.
+
+Die drei Chromium-Tests für Galerie, Leseverlauf und Bildbetrachter bestanden. Die Bildfolge enthält zwei lokale Bilder und eine gesperrte externe Quelle dazwischen. Geprüft wurden Tastaturwechsel, Fokus nach Escape, Einpassen, Originalgröße, Zoom, Verschieben per Maus, Kopie und Explorer-Sprung. Der Web-Transport prüft PNG-Daten und berührt die echte Zwischenablage nicht. Die früheren Messungen unten gehören zum damaligen Stand der Grafik.
+
 ## Nachprüfung mit Projektbild
 
 Die sechs Aufnahmen wurden für [Ticket 48](../issues/48-markdown-bildquelle.md) mit der lokalen [Grafik](../../../fixtures/markdown/chart.svg) erneuert und visuell geprüft. Das Bild erscheint in allen drei Lesethemes mit dem Alternativtext „Messverlauf“. Es bleibt bei 1030 und 1280 px innerhalb der Lesefläche. Der Absatz davor bricht bei 1030 px auf zwei Zeilen um. Die drei Tests in [markdown-reader.web.mjs](../../../tests/web/markdown-reader.web.mjs) bestanden in Chromium 159.0.8154.6.

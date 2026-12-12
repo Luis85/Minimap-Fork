@@ -23,6 +23,7 @@ export function fakeSystemHost() {
     },
     clipboard: {
       readText: vi.fn<ClipboardHost['readText']>(async () => ''),
+      writeImage: vi.fn<ClipboardHost['writeImage']>(async () => {}),
       writeText: vi.fn<ClipboardHost['writeText']>(async () => {}),
       readPaste: vi.fn<ClipboardHost['readPaste']>(async () => ({ kind: 'nothing' }))
     }

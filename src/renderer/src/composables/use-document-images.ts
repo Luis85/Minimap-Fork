@@ -3,19 +3,9 @@ import { imageAddress } from '../../../shared/external-image'
 import { PREVIEW_IMAGE_BYTES } from '../../../shared/explorer'
 import type { FilesMessages } from '../../../shared/i18n/de/files'
 import { api } from '../app/api'
-import { documentImage } from '../preview/document-image'
+import { documentImage, type DocumentImage } from '../preview/document-image'
 import type { MarkdownContext } from '../preview/markdown-profile'
 import { useMessages } from './use-i18n'
-
-/** Die Ansicht besitzt die Blob-Adresse. Ein Betrachter kann diese Daten bis zum Dokumentwechsel benutzen. */
-export interface DocumentImage {
-  element: HTMLImageElement
-  url: string
-  alt: string
-  title: string
-  path?: string
-  blob: Blob
-}
 
 type Picture = { data: Uint8Array; mimeType: string; path?: string }
 export interface RemoteTarget {
@@ -30,8 +20,13 @@ type Labels = FilesMessages['markdown']
 const maxImages = 64
 const totalLimit = PREVIEW_IMAGE_BYTES * 2
 
+function resetTrigger(node: HTMLElement) {
+  for (const name of ['tabindex', 'aria-label', 'role', 'aria-haspopup']) node.removeAttribute(name)
+}
+
 function fallback(node: HTMLElement, texts: Labels, reason: keyof Labels['imageProblem']) {
   const alt = node.dataset['alt'] || node.title
+  resetTrigger(node)
   node.className = 'image-note'
   node.textContent = texts.image(alt) + ' · ' + texts.imageProblem[reason]
 }
@@ -75,6 +70,7 @@ export function useDocumentImages(
         for (const { element, url, alt } of records) {
           const note = element.parentElement
           if (note) {
+            resetTrigger(note)
             note.className = 'image-note'
             note.textContent = texts.image(alt || note.title)
           }
@@ -120,6 +116,7 @@ export function useDocumentImages(
             reset: () => {
               const at = records.findIndex((record) => record.element.parentElement === node)
               if (at >= 0) release(at)
+              resetTrigger(node)
               node.className = 'image-note'
               node.textContent = texts.image(node.dataset['alt'] || url.hostname)
             }
@@ -144,6 +141,10 @@ export function useDocumentImages(
         show(node, image, texts, controller.signal, () => {
           if (controller.signal.aborted || !container.contains(image.element)) return
           image.element.dataset['loaded'] = 'true'
+          node.tabIndex = 0
+          node.setAttribute('role', 'button')
+          node.setAttribute('aria-haspopup', 'dialog')
+          node.setAttribute('aria-label', t.imageViewer.open(image.alt || image.title || t.imageViewer.title))
           images.value = records.filter((record) => record.element.dataset['loaded'] === 'true')
         })
       }

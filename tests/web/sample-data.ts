@@ -141,6 +141,7 @@ const tree: Record<string, ExplorerEntry[]> = {
     file('GLOSSARY.md'),
     file('spec.md'),
     file('Pegelbuch.md'),
+    file('Bildfolge.md'),
     file('chart.svg'),
     file('Messregeln.md'),
     file('Fehler.md'),
@@ -158,6 +159,8 @@ const texts: Record<string, string> = {
   'docs/spec.md':
     '# Messreihe\n\n[Zur Auswertung](#auswertung)\n\n' + section.repeat(8) + '\n## Auswertung\n\n' + section.repeat(6),
   'docs/Pegelbuch.md': readme,
+  'docs/Bildfolge.md':
+    '# Bildfolge\n\n![Pegel 1](chart.svg "Wasserstand am Steg")\n\n![Gesperrt](https://example.invalid/gesperrt.png)\n\n![Pegel 2](chart.svg "Wasserstand am Ufer")',
   'docs/Messregeln.md': spec,
   'docs/Fehler.md': invalidDiagram,
   'docs/1000-Zeilen.md': section.replaceAll('\r\n', '\n').repeat(100),
@@ -277,6 +280,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   let revision = 0
   answer(app.claudeStatus, same({ state: 'ok' }))
   answer(app.recheckClaude, same({ state: 'ok' }))
+  answer(clipboard.writeImage, (bytes) => ({ ok: bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 }))
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))
   answer(app.language, same(language))
