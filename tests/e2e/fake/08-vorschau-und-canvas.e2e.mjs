@@ -34,7 +34,7 @@ nordlicht(({ openProject }) => {
     await expect(find('article h1', preview())).toHaveText('Nordlicht', innerText)
     await find('button=Quelltext').click()
     await expect(preview()).toContainText('# Nordlicht', innerText)
-    await expect(coloredCode()).toBeVisible()
+    await expect(find('.cm-content .cm-line:first-child span', preview()).first()).toBeVisible()
     await find('button=Gerendert').click()
     await expect(find('article h1', preview())).toHaveText('Nordlicht', innerText)
     await keys(Key.Escape)

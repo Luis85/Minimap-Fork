@@ -3,7 +3,7 @@
  * Der Inhalt der Vorschau außer einer Canvas: lädt, „Keine Vorschau“, Bild, Markdown oder Text mit
  * Zeilennummern. Die Wurzel liegt direkt in `.body` der Vorschau.
  */
-import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { PREVIEW_IMAGE_BYTES, type FilePreview } from '../../../../shared/explorer'
 import { useMessages } from '../../composables/use-i18n'
 import { canOpenExternally, isImageShown, nothingOf } from '../../preview/file-view'
@@ -14,6 +14,8 @@ import LoadingNotice from '../ui/LoadingNotice.vue'
 import MarkdownView from './MarkdownView.vue'
 import LargeMarkdown from './LargeMarkdown.vue'
 
+const MarkdownEditor = defineAsyncComponent(() => import('./MarkdownEditor.vue'))
+
 const props = defineProps<{
   preview: FilePreview | undefined
   /** Der Name der Datei, als Alternativtext eines Bildes. */
@@ -21,6 +23,7 @@ const props = defineProps<{
   text: string | undefined
   /** Markdown wird dargestellt, nicht als Quelltext gezeigt. */
   asMarkdown: boolean
+  markdownSource?: boolean
   context: MarkdownContext
   /** Das HTML der Darstellung oder der eingefärbte Code. */
   html: string | undefined
@@ -38,13 +41,31 @@ const emit = defineEmits<{ open: []; input: [text: string] }>()
 const t = useMessages()
 const editable = computed(() => markdownFeatures(props.context).editable)
 const code = useTemplateRef('code')
+const editor = useTemplateRef('editor')
+let pendingJump: LineTarget | undefined
+watch(editor, (ready) => {
+  if (ready && pendingJump) ready.place(pendingJump)
+  pendingJump = undefined
+})
+watch(
+  () => props.markdownSource,
+  (active) => {
+    if (!active) pendingJump = undefined
+  }
+)
+function place(target: LineTarget) {
+  if (!props.markdownSource) return code.value?.place(target)
+  if (editor.value) editor.value.place(target)
+  else pendingJump = target
+  return undefined
+}
 /**
  * Das Textfeld des Editors, damit die Vorschau beim Nachladen die Schreibmarke halten kann, und der
  * Sprung zur Zeile (terminal/60): ohne Editor `undefined`.
  */
 defineExpose({
   area: computed(() => code.value?.area ?? null),
-  place: (target: LineTarget) => code.value?.place(target)
+  place
 })
 
 /** Das Bild als Adresse für `<img>`. Darin läuft auch in einem SVG kein Skript. */
@@ -114,7 +135,23 @@ const isImage = computed(() => isImageShown(props.preview, editable.value))
   />
   <MarkdownView v-else-if="asMarkdown && html !== undefined" class="markdown" :html="html" :context="context" />
   <LoadingNotice v-else-if="asMarkdown && pending" class="notice" :label="t.files.preview.rendering" />
-  <FilePreviewCode v-else ref="code" :text="text" :html="html" :editable="editable" @input="emit('input', $event)" />
+  <FilePreviewCode
+    v-else-if="!markdownSource"
+    ref="code"
+    :text="text"
+    :html="html"
+    :editable="editable"
+    @input="emit('input', $event)"
+  />
+  <KeepAlive>
+    <MarkdownEditor
+      v-if="markdownSource && text !== undefined"
+      ref="editor"
+      :text="text"
+      :editable="editable && !readOnly"
+      @input="emit('input', $event)"
+    />
+  </KeepAlive>
 </template>
 
 <style scoped>

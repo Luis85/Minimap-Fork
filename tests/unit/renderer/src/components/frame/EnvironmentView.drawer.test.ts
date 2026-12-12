@@ -1,3 +1,4 @@
+import { EditorView } from '@codemirror/view'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -92,9 +93,10 @@ describe('Fokusmodus der Markdown-Datei', () => {
     const terminal = wrapper.get('terminal-pane-stub').element
     const layout = main.arrangement
     await wrapper.findAll('.file-preview .modes button')[1]!.trigger('click')
-    const editor = wrapper.get('textarea')
-    await editor.setValue('Ungespeichert')
-    editor.element.focus()
+    await vi.dynamicImportSettled()
+    const editor = EditorView.findFromDOM(wrapper.get<HTMLElement>('.cm-editor').element)!
+    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: 'Ungespeichert' } })
+    editor.focus()
     key('Y', true)
     await flushPromises()
     expect(main.maximized).toBe(main.activePane)
@@ -112,8 +114,9 @@ describe('Fokusmodus der Markdown-Datei', () => {
     expect(main.maximized).toBeUndefined()
     expect(wrapper.get('#environment-explorer').isVisible()).toBe(true)
     expect(main.arrangement).toBe(layout)
-    expect(document.activeElement).toBe(editor.element)
-    expect(wrapper.get('textarea').element.value).toBe('Ungespeichert')
+    expect(document.activeElement).toBe(editor.contentDOM)
+    expect(editor.state.doc.toString()).toBe('Ungespeichert')
+    expect(wrapper.get('.file-preview .dirty').exists()).toBe(true)
     expect(terminals.openIds).toBe(ids)
     expect(wrapper.get('terminal-pane-stub').element).toBe(terminal)
   })

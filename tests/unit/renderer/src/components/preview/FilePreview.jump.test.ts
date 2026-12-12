@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lineTop } from '@src/renderer/src/preview/line-target'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { worker } from './file-preview-worker.testutil'
-import { open, text } from './file-preview.testutil'
+import { open, text, sourceEditor } from './file-preview.testutil'
 
 vi.mock('@src/renderer/src/preview/renderer', async () => (await import('./file-preview-worker.testutil')).rendererMock)
 
@@ -96,7 +96,7 @@ describe('FilePreview: zur Zeile springen (terminal/60)', () => {
 
     // Auch der Quelltext springt danach nicht mehr.
     await wrapper.findAll('.modes button')[1]!.trigger('click')
-    expect((wrapper.get('textarea').element as HTMLTextAreaElement).selectionStart).not.toBe('# Titel\n\n'.length)
+    expect((await sourceEditor(wrapper)).state.selection.main.head).not.toBe('# Titel\n\n'.length)
   })
 
   it('übergeht die Zeile bei einem Bild, ohne Meldung', async () => {

@@ -117,6 +117,7 @@ const content = useTemplateRef('content')
 const paged = computed(() => preview.value?.kind === 'text' && preview.value.markdownMode)
 const text = computed(() => (paged.value ? undefined : shownText(editable.value, model.draft.value, preview.value)))
 const asMarkdown = computed(() => isMarkdown && !showSource.value)
+const markdownSource = computed(() => isMarkdown && showSource.value && !paged.value)
 /** Bei HTML: Rahmen, „zu groß“ oder Quelltext; sonst `undefined`. */
 const htmlMode = computed(() => (isHtml ? htmlModeOf(preview.value, showSource.value) : undefined))
 /** Die Adresse des Rahmens, solange er zu sehen ist. */
@@ -222,7 +223,13 @@ async function jumpToLine(): Promise<void> {
 }
 
 // Bei HTML erst mit dem Quelltext: Erst dann gibt es Code einzufärben.
-const { html: renderedHtml, pending } = useRenderedPreview(text, asMarkdown, name, 'file', showsText)
+const { html: renderedHtml, pending } = useRenderedPreview(
+  text,
+  asMarkdown,
+  name,
+  'file',
+  computed(() => showsText.value && !markdownSource.value)
+)
 watch([jump, preview, pending], () => void jumpToLine(), { immediate: true })
 
 // Der Rahmen zeigt die ganze Datei, „zu groß“ sagt selbst warum.
@@ -370,6 +377,7 @@ onBeforeUnmount(() => {
           :text="text"
           :context="{ profile: 'file', path, editable, pane }"
           :as-markdown="asMarkdown"
+          :markdown-source="markdownSource"
           :html="renderedHtml"
           :pending="pending"
           :html-too-large="htmlTooLarge"
