@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, toRaw } from 'vue'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
+import { useSettingsStore } from '../../stores/settings'
 import { useMessages } from '../../composables/use-i18n'
 import ProviderDefaults from './ProviderDefaults.vue'
 import { providerName } from '../../sessions/session-identity'
@@ -12,6 +13,8 @@ import ProviderDiagnostics from './ProviderDiagnostics.vue'
 
 const emit = defineEmits<{ close: [] }>()
 const store = useProviderSettingsStore()
+const settings = useSettingsStore()
+const actions = ref({ ...settings.values.providerActions })
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
 const draft = ref<SavePreferences>()
@@ -55,8 +58,10 @@ async function save(confirmed = false) {
   saving.value = true
   try {
     const reason = await store.save({ ...input, confirm: confirmed })
-    if (!reason) emit('close')
-    else if (reason === 'confirm-disable') confirm.value = true
+    if (!reason) {
+      settings.set('providerActions', toRaw(actions.value))
+      emit('close')
+    } else if (reason === 'confirm-disable') confirm.value = true
     else problem.value = reason === 'invalid-options' ? words.value.invalid : words.value.failed
   } catch {
     problem.value = words.value.failed
@@ -77,7 +82,7 @@ async function save(confirmed = false) {
       <p v-if="problem" role="alert">{{ problem }}</p>
       <template v-if="draft">
         <p class="hint">{{ words.notice }}</p>
-        <ProviderDefaults v-model="draft" />
+        <ProviderDefaults v-model="draft" v-model:actions="actions" />
         <section>
           <h2>{{ words.installations }}</h2>
           <div class="instances">

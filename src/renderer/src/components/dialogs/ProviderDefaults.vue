@@ -1,10 +1,18 @@
 <script setup lang="ts">
+import { providerSlots } from '../../../../shared/settings'
+import { commandKeys } from '../../../../shared/commands'
+import { keyLabel } from '../../../../shared/command-keys'
+import { api } from '../../app/api'
+import type { useSettingsStore } from '../../stores/settings'
 import { computed } from 'vue'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useMessages } from '../../composables/use-i18n'
 import { sameTarget, targets, type SavePreferences } from '../../../../shared/provider-settings'
 import type { ProviderTarget } from '../../../../shared/sessions/provider-offer'
 import { providerName } from '../../sessions/session-identity'
+const actions = defineModel<ReturnType<typeof useSettingsStore>['values']['providerActions']>('actions', {
+  required: true
+})
 const draft = defineModel<SavePreferences>({ required: true })
 const store = useProviderSettingsStore()
 const t = useMessages()
@@ -33,6 +41,18 @@ const choices = computed(() => store.choices.filter((item) => draft.value.direct
       </label>
     </div>
     <label><input v-model="draft.remember" type="checkbox" />{{ words.remember }}</label>
+    <details>
+      <summary>{{ words.shortcuts }}</summary>
+      <label v-for="slot in providerSlots" :key="slot">
+        <kbd>{{ keyLabel(commandKeys(api.host.id, slot)) }}</kbd>
+        <select v-model="actions[slot]">
+          <option :value="undefined">{{ words.unset }}</option>
+          <option value="dialog">{{ t.sessionDialogs.newSession.title }}</option>
+          <option value="settings">{{ words.title }}</option>
+          <option v-for="item in choices" :key="label(item)" :value="item">{{ label(item) }}</option>
+        </select>
+      </label>
+    </details>
   </section>
 </template>
 <style scoped src="./provider-preferences.css"></style>

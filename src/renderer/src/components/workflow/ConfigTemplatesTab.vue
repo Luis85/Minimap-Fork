@@ -24,6 +24,7 @@ import TemplateInvalidFiles from './TemplateInvalidFiles.vue'
 import TemplateList from './TemplateList.vue'
 import TemplateSeedSection from './TemplateSeedSection.vue'
 import TemplateTargetField from './TemplateTargetField.vue'
+import TemplateAgentField from './TemplateAgentField.vue'
 
 const nameInput = useTemplateRef('nameInput')
 /** Der Zustand des Reiters; `reactive`, damit die Vorlage seine Werte ohne `.value` liest und setzt. */
@@ -146,6 +147,7 @@ defineExpose({
             />
           </label>
 
+          <TemplateAgentField :value="drafts.draft.agent" @change="drafts.edit({ ...drafts.draft, agent: $event })" />
           <fieldset class="field entries">
             <legend class="caption">{{ drafts.words.entries }}</legend>
             <TemplateEntryRow

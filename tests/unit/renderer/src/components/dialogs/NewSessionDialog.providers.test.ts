@@ -6,6 +6,7 @@ import { conversation, native } from '@src/shared/contract/native'
 import { session } from '@tests/unit/builders'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
+import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { mountDialog, startButton } from './new-session-dialog-fakes'
 import type { FakeApiOverrides } from '@tests/unit/fake-api'
 
@@ -19,6 +20,36 @@ const initial = {
   file: null,
   policy: null
 }
+it('verweigert eine portable Lesevorlage im Terminal auch per Tastatur', async () => {
+  const { wrapper, api } = await mountDialog({
+    name: 'Prüfung',
+    prompt: 'Text',
+    agent: { mode: 'portable', requires: ['read-only'] }
+  })
+  expect(wrapper.text()).toContain('Die Vorlage erfordert')
+  await wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
+  expect(wrapper.emitted('start')).toBeUndefined()
+  expect(api.newSession.start).not.toHaveBeenCalled()
+  expect(api.workflow.saveTemplate).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+it('bestätigt die Rechte der Vorlage neu, wenn eine vorige Wahl zurückkehrt', async () => {
+  const { wrapper, api } = await mountDialog({
+    name: 'Prüfung',
+    prompt: 'Text',
+    agent: { mode: 'bound', target: targets.background }
+  })
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  await wrapper.get('label.move-ticket input').setValue(true)
+  expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
+  await wrapper.get('select.session-provider').setValue('codex')
+  await wrapper.get('select.session-provider').setValue('claude')
+  await flushPromises()
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Text')
+  expect(api.workflow.saveTemplate).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
 const providers: FakeApiOverrides['providers'] = {
   preferences: async () => ({ value: initial }),
   targets: async () => Object.values(targets),
@@ -33,6 +64,25 @@ const providers: FakeApiOverrides['providers'] = {
   remember: async () => ({ value: initial })
 }
 
+it('prüft das Angebot bei abgeschlossener Startprüfung neu und verwirft die verspätete Antwort', async () => {
+  let finish = () => {}
+  const pending = new Promise<{ reason: 'checking' }>((resolve) => {
+    finish = () => resolve({ reason: 'checking' })
+  })
+  const offer = vi.fn(providers.offer!).mockReturnValueOnce(pending)
+  const { wrapper, pinia, api } = await mountDialog(
+    { name: '', prompt: '', target: targets.background },
+    { providers: { ...providers, offer } }
+  )
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  useStartupStore(pinia).claude = { state: 'ok' }
+  await flushPromises()
+  finish()
+  await flushPromises()
+  expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
+  expect(structuredClone(api.providers.offer.mock.calls[0]?.[0])).toEqual(targets.background)
+  wrapper.unmount()
+})
 it('beachtet ausdrückliche Wahl, Vorlage, Ordner und globale Vorgabe in dieser Reihenfolge', async () => {
   for (const [preset, folder, expected] of [
     [{ target: targets.background, templateTarget: targets.direct }, targets.chat, 'terminal'],
