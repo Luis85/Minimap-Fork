@@ -183,6 +183,16 @@ describe('saveFile', () => {
     })
   })
 
+  it('legt eine während des Markdown-Vergleichs gelöschte Datei nicht ungefragt neu an', async () => {
+    const path = entryPath('Vergleich.md')
+    const hash = await load(path, 'Alt')
+    await rm(join(environment, path))
+    expect(await saveFile(environmentFiles, environment, path, 'Lokal', hash, false)).toMatchObject({
+      reason: 'changed'
+    })
+    await expect(onDisk(path)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   it('legt eine gelöschte Datei an ihrem Pfad neu an', async () => {
     const hash = await load(entryPath('weg.txt'), 'alt')
     await rm(join(environment, 'weg.txt'))

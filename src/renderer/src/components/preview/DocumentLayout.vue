@@ -5,19 +5,24 @@ import SectionActions from './SectionActions.vue'
 import { observeDocumentSize } from '../../preview/document-size'
 import { useReadingPositionsStore } from '../../stores/reading-positions'
 import { useViewHistoryStore } from '../../stores/view-history'
+import { useChangeMarks, type ExternalChange } from '../../composables/use-markdown-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { outlineOf, sectionAt, type OutlineEntry } from '../../preview/document-outline'
+import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import OutlineList from './OutlineList.vue'
 
-const props = defineProps<SectionDocument & { body: HTMLElement | null; html: string | undefined }>()
-const emit = defineEmits<{ source: [line: number] }>()
+const props = defineProps<
+  SectionDocument & { body: HTMLElement | null; html: string | undefined; change: ExternalChange | undefined }
+>()
+const emit = defineEmits<{ source: [line: number]; acknowledge: [] }>()
 const t = useMessages()
 const history = useViewHistoryStore()
 const positions = useReadingPositionsStore()
 const layout = useTemplateRef('layout')
 const entries = shallowRef<OutlineEntry[]>([])
 const { sections, folded, visible, toggle: toggleSection, foldTo, reveal } = useDocumentSections(props, entries)
+const { count, next } = useChangeMarks(props, reveal)
 const indexes = computed(() => new Map(entries.value.map((entry, index) => [entry, index])))
 const current = ref(0)
 const progress = ref(0)
@@ -114,6 +119,28 @@ async function jump(entry?: OutlineEntry): Promise<void> {
         {{ entry.title }}
       </button>
     </nav>
+    <div v-if="count" class="change-tools">
+      <button
+        type="button"
+        class="button quiet next-change"
+        :title="t.files.outline.nextChange"
+        @click="
+          history.jump();
+          next()
+        "
+      >
+        {{ t.files.outline.changed(count) }}
+      </button>
+      <button
+        type="button"
+        class="button quiet dismiss-changes"
+        :aria-label="t.files.outline.dismiss"
+        :title="t.files.outline.dismiss"
+        @click="emit('acknowledge')"
+      >
+        <AppIcon name="close" />
+      </button>
+    </div>
     <progress :value="progress" max="100" :aria-label="t.files.outline.progress" />
     <button type="button" class="button quiet document-start" @click="jump()">{{ t.files.outline.top }}</button>
   </div>
@@ -223,5 +250,27 @@ progress {
 }
 .document-start {
   flex: none;
+}
+.reading-layout :deep([data-external-change]) {
+  outline: 2px solid var(--reader-link, var(--accent));
+  outline-offset: 3px;
+}
+.change-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.change-tools .next-change {
+  color: var(--accent);
+}
+@container (width < 500px) {
+  .reading-position {
+    flex-wrap: wrap;
+  }
+  .change-tools {
+    flex-basis: 100%;
+    order: 1;
+  }
 }
 </style>

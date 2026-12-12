@@ -107,7 +107,7 @@ export type FilePreview =
    * Es gibt nichts zu lesen und nichts zu öffnen. `outside`: ein Verweis auf ein
    * Ziel außerhalb der Umgebung.
    */
-  | { kind: 'unavailable'; reason: 'missing' | 'outside' | 'unreadable' }
+  | { kind: 'unavailable'; reason: 'missing' | 'outside' | 'unreadable'; movedTo?: string }
 
 /** Der Stand der offenen Vorschau. */
 export interface PreviewUpdate {

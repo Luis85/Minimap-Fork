@@ -17,7 +17,7 @@ it('sichert den Entwurf bei ausgeschalteter Automatik und entfernt ihn erst nach
   await flushPromises()
   expect(api.preview.writeMarkdownDraft).toHaveBeenCalledWith({
     path,
-    draft: { text: draft.text, baseHash: 'h1' },
+    draft: { text: draft.text, baseHash: 'h1', baseText: 'Datei' },
     expected: null
   })
   expect(api.preview.save).not.toHaveBeenCalled()
@@ -61,7 +61,7 @@ it('wiederholt eine gescheiterte Sicherung und ändert die Datei dabei nicht', a
   expect(wrapper.find('.draft-failure').exists()).toBe(false)
   expect(api.preview.writeMarkdownDraft).toHaveBeenLastCalledWith({
     path,
-    draft: { text: 'Neu Datei', baseHash: 'h1' },
+    draft: { text: 'Neu Datei', baseHash: 'h1', baseText: 'Datei' },
     expected: null
   })
   expect(api.preview.save).not.toHaveBeenCalled()

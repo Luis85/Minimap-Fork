@@ -1,5 +1,6 @@
 /** Der englische Katalog. Fehlt ein Eintrag aus `de`, scheitert die Typprüfung. */
 import type { Messages } from '../de'
+import { tables } from './tables'
 import { codeBlocks } from './code-blocks'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
@@ -27,6 +28,7 @@ export const en: Messages = {
   menu,
   dialogs,
   codeBlocks,
+  tables,
   failures,
   environment,
   files,

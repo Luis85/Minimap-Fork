@@ -36,6 +36,7 @@ import {
 import { headingFor } from '../../preview/document-link'
 import { jumpScroll, type CaretSpot } from '../../preview/line-target'
 import ContextMenu from '../ui/ContextMenu.vue'
+import { useExternalChanges } from '../../composables/use-markdown-changes'
 import { useMarkdownMode } from '../../composables/use-markdown-mode'
 import { useRenderedPreview } from '../../composables/use-rendered-preview'
 import { htmlModeOf } from '../../preview/html-mode'
@@ -44,6 +45,7 @@ import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useViewHistoryStore } from '../../stores/view-history'
 import { useViewStore } from '../../stores/view'
 import { useMarkdownDraft } from '../../composables/use-markdown-draft'
+import DocumentConflict from './DocumentConflict.vue'
 import DraftNotice from './DraftNotice.vue'
 import FilePreviewNotices from './FilePreviewNotices.vue'
 import FilePreviewBar from './FilePreviewBar.vue'
@@ -114,6 +116,7 @@ const session = createEditorSession({
   autoSave: () => edits.autoSave
 })
 const { model, guard, saveNow } = session
+const external = useExternalChanges(model)
 // Eine Canvas schreibt nur die Canvas-Ansicht, nie der Texteditor: sonst schrieben zwei in dieselbe Datei.
 const editable = computed(() => !isCanvas && model.editing.value)
 const dirty = model.dirty
@@ -183,6 +186,7 @@ function received(update: FilePreview): void {
 
 const body = useTemplateRef<HTMLElement>('body')
 const navigation = useTemplateRef('navigation')
+const conflict = useTemplateRef('conflict')
 /** Ein Sprung zur Zeile, der auf dieses Feld wartet (terminal/60). */
 const jump = computed(() => mainView.jumpOf(props.pane))
 
@@ -306,7 +310,7 @@ onMounted(() => {
   // Nur das aktive Feld reagiert auf Cmd+S.
   unsubscribeSave = followCommands({
     save: () => {
-      if (savesOnRequest(props.active, editable.value)) void saveNow()
+      if (!conflict.value?.open && savesOnRequest(props.active, editable.value)) void saveNow()
     }
   })
   previewSlots.claim(props.pane, guard)
@@ -374,8 +378,11 @@ onBeforeUnmount(() => {
       @reload="session.reloadFromDisk"
       @keep="session.keepMine"
     />
+    <DocumentConflict v-if="isMarkdown" ref="conflict" :model="model" :pane="pane" />
     <DocumentLayout
       ref="navigation"
+      :change="isMarkdown ? external : undefined"
+      @acknowledge="external = undefined"
       :blocks="blocks"
       :source="renderedSource"
       :path="path"

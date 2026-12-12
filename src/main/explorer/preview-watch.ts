@@ -14,10 +14,11 @@ import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { Page } from '../ports/page'
 import { preview as contract } from '../../shared/contract/preview'
 import { publish } from '../page/publish'
-import { isHtmlFile, type FilePreview, type PreviewUpdate } from '../../shared/explorer'
+import { isMarkdownName, isHtmlFile, type FilePreview, type PreviewUpdate } from '../../shared/explorer'
 import { framed } from '../../shared/preview-frame'
 import type { PaneId } from '../../shared/pane'
 import { timeOperation } from '../../shared/util/timing'
+import { renamedMarkdown } from './renamed-markdown'
 import { readPreview } from './preview'
 import type { PreviewTickets, TicketTarget } from './preview-tickets'
 import { poll } from '../../shared/util/follow'
@@ -55,21 +56,31 @@ export function watchPreview(
   log: Pick<Logger, 'error'>,
   checkMs = CHECK_MS
 ): () => void {
-  const poller = poll<{ state: string; stamp: number }>({
+  let previousIdentity: string | undefined
+  const poller = poll<{ state: string; stamp: number; identity?: string }>({
     // Vor dem Lesen: Was sich währenddessen ändert, fällt beim nächsten Mal auf.
     // Während die App selbst schreibt, bliebe ein Lesen vielleicht halb.
     async look() {
       const { busy, stamp } = files.writing(environmentPath)
-      return busy ? undefined : { state: await stateOf(files, environmentPath, entry), stamp }
+      if (busy) return undefined
+      const found = await files.stat(environmentPath, entry)
+      return 'reason' in found
+        ? { state: found.reason, stamp }
+        : { state: found.stamp, stamp, identity: found.identity }
     },
     same: (previous, next) => previous.state === next.state,
-    async apply({ stamp }, live) {
+    async apply({ stamp, identity }, live) {
       const preview = await timeOperation('explorer.preview', () => readPreview(files, environmentPath, entry))
+      const movedTo =
+        preview.kind === 'unavailable' && preview.reason === 'missing' && previousIdentity && isMarkdownName(entry)
+          ? await renamedMarkdown(files, environmentPath, entry, previousIdentity)
+          : undefined
       // Hat die App dabei geschrieben, gilt dieses Lesen nicht. Der Stand
       // ändert sich dann ohnehin: Beim nächsten Mal wird neu gelesen.
       const writing = files.writing(environmentPath)
       if (writing.busy || writing.stamp !== stamp) return false
-      if (live()) show(preview)
+      previousIdentity = preview.kind === 'text' ? identity : undefined
+      if (live()) show(movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview)
       return true
     },
     ms: checkMs,

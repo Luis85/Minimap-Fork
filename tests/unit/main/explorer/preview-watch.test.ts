@@ -1,5 +1,5 @@
 import { absolutePath, type AbsolutePath, entryPath, type EntryPath } from '@src/shared/brands'
-import { mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { link, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -65,6 +65,27 @@ async function replace(from: string, to: string): Promise<void> {
 }
 
 describe('watchPreview', () => {
+  it('erkennt genau einen umbenannten Markdown-Nachbarn anhand der Dateikennung', async () => {
+    await writeFile(join(environment, 'alt.md'), 'Inhalt')
+    await writeFile(join(environment, 'gleich.md'), 'Inhalt')
+    watch(entryPath('alt.md'))
+    await shows('Inhalt')
+    await replace(join(environment, 'alt.md'), join(environment, 'neu.md'))
+    await shows('missing')
+    expect(seen.at(-1)).toMatchObject({ movedTo: 'neu.md' })
+  })
+
+  it('bietet bei mehreren harten Verweisen kein geratenes Ziel an', async () => {
+    const old = join(environment, 'alt.md')
+    await writeFile(old, 'Original')
+    await link(old, join(environment, 'zweite.md'))
+    watch(entryPath('alt.md'))
+    await shows('Original')
+    await replace(old, join(environment, 'neue.md'))
+    await shows('missing')
+    expect(seen.at(-1)).not.toHaveProperty('movedTo')
+  })
+
   it('meldet den Inhalt und jede Änderung, sonst nichts', async () => {
     await writeFile(join(environment, 'a.txt'), 'eins')
     watch(entryPath('a.txt'))

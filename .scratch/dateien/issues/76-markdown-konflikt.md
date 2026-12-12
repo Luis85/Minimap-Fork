@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 76: Abweichende Fassungen zusammenführen
 
 **What to build:** Die gemeinsame Basis, der lokale Entwurf und der externe Stand ermöglichen einen Drei-Wege-Vergleich.
@@ -16,3 +20,5 @@ M5 · Dokumentänderungen · [Spezifikation, Q59](../specs/markdown-experience.m
 - [ ] Gleiche Zeile, erneute externe Änderung, Löschung und eindeutige Umbenennung testen. Abbrechen erhält beide Fassungen.
 
 ## Comments
+
+- 0315ef92b gebaut in Welle 9, Prüfung am Ende.

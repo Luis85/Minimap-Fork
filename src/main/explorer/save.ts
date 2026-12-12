@@ -5,7 +5,7 @@
  * Stand. Ein harter Verweis auf sie zeigt danach auf den alten Stand (dateien/25).
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
-import { PREVIEW_TEXT_BYTES, type FileSaveResult } from '../../shared/explorer'
+import { isMarkdownName, PREVIEW_TEXT_BYTES, type FileSaveResult } from '../../shared/explorer'
 import type { FileReason } from '../../shared/file-problem'
 import { messages } from '../../shared/i18n/current'
 import { saveProblemText } from '../../shared/explorer/save-problem'
@@ -14,6 +14,16 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 
 const failed = (message: string): FileSaveResult => ({ ok: false, reason: 'failed', message })
 const changed = (): FileSaveResult => ({ ok: false, reason: 'changed', message: messages().failures.save.changed })
+
+/** Eine seit dem Vergleich gelöschte Markdown-Datei erst nach Bestätigung neu anlegen. */
+function conflicts(
+  files: EnvironmentFiles,
+  entry: EntryPath,
+  before: Uint8Array | undefined,
+  expected: string | null
+): boolean {
+  return before ? files.hash.sha1OfBytes(before) !== expected : expected !== null && isMarkdownName(entry)
+}
 
 /** Der erste Zeilenumbruch gibt vor, welcher gilt. Ohne einen: LF (`editorShape`). */
 export const lineEndingOf = (text: string): LineEnding => editorShape.shapeOf(text).eol
@@ -94,7 +104,7 @@ export async function saveFile(
       // Gelesen als UTF-8 ohne Verlust: die Bytes der Datei, auch mit BOM.
       const before = current === undefined ? undefined : Buffer.from(current, 'utf8')
       refused = undefined
-      if (before && overwrite !== true && files.hash.sha1OfBytes(before) !== expectedHash) {
+      if (overwrite !== true && conflicts(files, entry, before, expectedHash)) {
         refused = 'changed'
         return undefined
       }

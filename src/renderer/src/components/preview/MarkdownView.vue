@@ -5,7 +5,8 @@
  */
 import ExternalImage from './ExternalImage.vue'
 import CodeBlockTools from './CodeBlockTools.vue'
-import { useCodeBlocks } from '../../composables/use-code-blocks'
+import { useDocumentBlocks } from '../../composables/use-document-blocks'
+import TableTools from './TableTools.vue'
 import WikiIssue from './WikiIssue.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { useDocumentImages } from '../../composables/use-document-images'
@@ -67,7 +68,8 @@ function closeImage() {
   opened.value = undefined
   void nextTick(() => target?.focus({ preventScroll: true }))
 }
-const codeBlocks = useCodeBlocks(article, props)
+const codeBlocks = useDocumentBlocks(article, props, 'markdown-code')
+const tables = useDocumentBlocks(article, props, 'markdown-table')
 const {
   problems,
   selected,
@@ -131,6 +133,7 @@ function followLink(event: MouseEvent): void {
   <ImageViewer v-if="opened" :images="gallery" :initial="opened" @close="closeImage" />
   <ExternalImage v-for="item in remote" :key="item.id" :item="item" />
   <CodeBlockTools v-for="block in codeBlocks" :key="block.id" :block="block.element" />
+  <TableTools v-for="({ element }, index) in tables" :key="index" :block="element" />
   <details ref="overview" v-if="problems.length" class="wiki-issues" :open="!!selected">
     <summary>{{ t.files.markdown.issues }} ({{ problems.length }})</summary>
     <p v-if="incomplete">{{ t.files.markdown.incomplete }}</p>
