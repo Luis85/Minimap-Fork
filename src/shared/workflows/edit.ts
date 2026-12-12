@@ -36,7 +36,7 @@ function moveEnds(flow: WorkflowFlow, key: string, delta: Point) {
   return { ...flow, waypoints }
 }
 
-function move(doc: WorkflowDefinition, change: Move) {
+export function moveWorkflowElement(doc: WorkflowDefinition, change: Move) {
   const { x, y, id, laneId } = change
   const node = doc.nodes.find((n) => n.id === id)
   if (!node) {
@@ -70,7 +70,7 @@ function descendants(doc: WorkflowDefinition, id: string) {
   return removed
 }
 
-function remove(doc: WorkflowDefinition, id: string) {
+export function removeWorkflowElement(doc: WorkflowDefinition, id: string) {
   if (![...doc.nodes, ...doc.lanes, ...doc.flows].some((item) => item.id === id)) return undefined
   const removed = descendants(doc, id)
   const nodes = doc.nodes
@@ -95,9 +95,9 @@ function applyChange(doc: WorkflowDefinition, change: Change): WorkflowDefinitio
     case 'connect':
       return { ...doc, flows: [...doc.flows, change.flow] }
     case 'move':
-      return move(doc, change) ?? { reason: 'invalidReference', id: change.id }
+      return moveWorkflowElement(doc, change) ?? { reason: 'invalidReference', id: change.id }
     case 'remove':
-      return remove(doc, change.id) ?? { reason: 'invalidReference', id: change.id }
+      return removeWorkflowElement(doc, change.id) ?? { reason: 'invalidReference', id: change.id }
   }
 }
 
@@ -118,7 +118,16 @@ export function editWorkflow(
   }
   const updated = applyChange(present, change)
   if ('reason' in updated) return updated
+  return replaceWorkflow(history, updated)
+}
+
+/** Mehrere zusammengehörige Änderungen bilden einen geprüften Schritt im Verlauf desselben Dokuments. */
+export function replaceWorkflow(
+  history: WorkflowHistory,
+  updated: WorkflowDefinition
+): WorkflowHistory | WorkflowProblem {
+  if (updated.id !== history.present.id) return { reason: 'invalidReference', id: updated.id }
   const checked = readWorkflow(updated)
   if ('reason' in checked) return checked
-  return { past: [...past, present], present: checked.definition, future: [] }
+  return { past: [...history.past, history.present], present: checked.definition, future: [] }
 }

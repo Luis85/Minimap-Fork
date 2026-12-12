@@ -1,4 +1,7 @@
+import { workflowCanvas } from './workflow-canvas'
+
 export const workflows = {
+  canvas: workflowCanvas,
   title: 'Workflows',
   newWorkflow: 'New workflow',
   name: 'Name',
