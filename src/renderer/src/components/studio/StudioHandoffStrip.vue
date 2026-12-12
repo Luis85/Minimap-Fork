@@ -12,11 +12,10 @@ import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { StripAction } from '../../studio/handoffs'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
-import { useStudioNotesStore } from '../../stores/studio-notes'
 import StudioCheckLine from './StudioCheckLine.vue'
+import StudioHandoffDetail from './StudioHandoffDetail.vue'
 
 const store = useStudioHandoffsStore()
-const notes = useStudioNotesStore()
 const open = ref(false)
 const t = useMessages()
 
@@ -34,9 +33,8 @@ const way = computed(() => {
   if (via.kind === 'tool') return words.value.way.tool
   return `${words.value.way.file} · ${words.value.fileReasons[via.reason]}`
 })
-const refusals = computed(() =>
-  (strip.value?.refusals ?? []).map((reason) => words.value.refused(words.value.refusals[reason]))
-)
+/** Das Auftragsdetail, sobald es etwas zu zeigen hat: gesendete Rückmeldungen oder den Rückweg. */
+const detail = computed(() => open.value && (!!store.stripItems || !!way.value))
 const labels = computed<Record<StripAction, string>>(() => ({
   hold: words.value.hold,
   discard: words.value.discard,
@@ -78,29 +76,7 @@ function run(action: StripAction, id: string): void {
       {{ labels[action] }}
     </button>
     <StudioCheckLine v-if="strip.word === 'sent'" />
-    <div v-if="open && (store.stripItems || way)" class="detail" data-handoff-detail>
-      <span v-if="way" class="word" data-handoff-way>{{ way }}</span>
-      <ul v-if="refusals.length" class="refusals" data-handoff-refusals>
-        <li v-for="(refusal, index) in refusals" :key="index">{{ refusal }}</li>
-      </ul>
-      <span v-if="store.stripItems?.missing" class="word">{{ words.missingFile }}</span>
-      <div v-for="item in store.stripItems?.items ?? []" :key="item.note" class="item" data-handoff-item>
-        <span class="line">
-          <span class="mono">{{ item.no }}</span>
-          <span>{{ words.sentRevision(item.revision) }}</span>
-          <button
-            v-if="item.current !== undefined"
-            type="button"
-            class="text-button action"
-            data-handoff-current
-            @click="notes.edit(item.note)"
-          >
-            {{ words.current(item.current) }}
-          </button>
-        </span>
-        <p class="frozen">{{ item.comment }}</p>
-      </div>
-    </div>
+    <StudioHandoffDetail v-if="detail" :way="way" />
   </div>
 </template>
 
@@ -131,42 +107,5 @@ function run(action: StripAction, id: string): void {
 
 .grow {
   flex: 1;
-}
-
-.detail {
-  display: grid;
-  flex-basis: 100%;
-  gap: 6px;
-}
-
-.item {
-  display: grid;
-  gap: 2px;
-}
-
-.line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-  color: var(--muted);
-}
-
-.frozen {
-  margin: 0;
-  color: var(--text);
-  font-size: var(--text-m);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.action {
-  color: var(--accent);
-}
-
-.refusals {
-  margin: 0;
-  padding: 0;
-  color: var(--muted);
-  list-style: none;
 }
 </style>

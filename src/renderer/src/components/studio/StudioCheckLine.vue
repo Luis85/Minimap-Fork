@@ -12,6 +12,7 @@ import { useStudioStore } from '../../stores/studio'
 import { useStudioCheckStore } from '../../stores/studio-check'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
 import StudioCheckDialog from './StudioCheckDialog.vue'
+import StudioCheckRelease from './StudioCheckRelease.vue'
 
 const t = useMessages()
 const check = useStudioCheckStore()
@@ -54,15 +55,7 @@ function newSession(): void {
       <button type="button" class="button" @click="check.show()">{{ words.show }}</button>
       <button type="button" class="button danger" data-check-revoke @click="check.revoke()">{{ words.revoke }}</button>
     </template>
-    <template v-else>
-      <span v-if="check.current" class="word" data-check-state="ended">
-        {{ words.ended }} · {{ words.ends[check.current.end ?? 'revoked'] }}
-      </span>
-      <span class="grow" />
-      <button type="button" class="button" data-check-open @click="check.open()">
-        {{ check.current ? words.again : words.open }}
-      </button>
-    </template>
+    <StudioCheckRelease v-else />
     <StudioCheckDialog v-if="check.dialogOpen" />
   </div>
 </template>
