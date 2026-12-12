@@ -41,7 +41,7 @@ export const studio: StudioMessages = {
     save: 'Save',
     cancel: 'Cancel',
     reasons: {
-      invalid: 'Not an http or https address',
+      invalid: 'Not an http address',
       'not-loopback': 'Only localhost or 127.0.0.1',
       credentials: 'Without user name and password',
       query: 'Without query and fragment'

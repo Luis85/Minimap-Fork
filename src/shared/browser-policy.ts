@@ -30,8 +30,8 @@ export type GuestSource = (
 /** Warum eine Quelle nicht geladen wird. */
 type SourceReason = 'invalid-address' | 'blocked-origin'
 
-/** Die Hosts, die als lokal gelten; `0.0.0.0` und `*.localhost` nicht. */
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
+/** Die Hosts, die als lokal gelten; `0.0.0.0` und `*.localhost` nicht. Auch die Dev-URL eines Prototyps nimmt nur sie. */
+export const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
 function parse(url: string): URL | undefined {
   try {
