@@ -1,12 +1,13 @@
 /**
  * Stellt Markdown dar. Der Inhalt ist nicht vertrauenswürdig: HTML darin
- * erscheint als Text, Bilder lädt die App nicht, und nur Adressen aus dem Netz
+ * erscheint als Text, Bilder bleiben inaktive Platzhalter, und nur Adressen aus dem Netz
  * bleiben Ziel eines Links. Mermaid-Blöcke werden zu Diagrammen.
  */
 import MarkdownIt, { type Token } from 'markdown-it'
 import { messagesFor, type Language } from '../../../shared/i18n'
 import type { FilesMessages } from '../../../shared/i18n/de/files'
 import { type Diagram, isDiagram, renderDiagram } from './diagram'
+import { oversized } from './document-image'
 import { documentHeader } from './document-header'
 import { renderProperties, splitFrontmatter } from './frontmatter'
 import { highlighterFor } from './highlight'
@@ -41,8 +42,11 @@ markdown.renderer.rules['image'] = (tokens, index, options, env, renderer) => {
   const alt = renderer.renderInlineAsText(token.children ?? [], options, env)
   const source = String(token.attrGet('src') ?? '')
   // Eingebettete Daten sind als Text nur lang.
-  const shown = source.startsWith('data:') ? texts.embedded : source
-  return `<span class="image-note" title="${markdown.utils.escapeHtml(shown)}">${texts.image(markdown.utils.escapeHtml(alt || shown))}</span>`
+  const escape = markdown.utils.escapeHtml
+  const shown = /^data:/i.test(source) ? texts.embedded : source
+  const caption = String(token.attrGet('title') ?? '')
+  const address = oversized(source) ? 'data-image-source="" data-oversize' : `data-image-source="${escape(source)}"`
+  return `<span class="image-note" title="${escape(shown)}" ${address} data-alt="${escape(alt)}" data-caption="${escape(caption)}">${texts.image(escape(alt || shown))}</span>`
 }
 
 const defaultFence = markdown.renderer.rules['fence']!

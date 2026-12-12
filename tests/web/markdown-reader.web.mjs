@@ -19,6 +19,9 @@ test('Reader der Galerie in drei Themes und zwei Fenstergrößen', async ({ page
   const article = file.locator('article[data-profile="file"]')
   await expect(article.locator('h1')).toHaveText('Pegelbuch')
   await expect(article.locator('pre.shiki')).toBeVisible()
+  const chart = article.getByRole('img', { name: 'Messverlauf' })
+  await expect(chart).toHaveAttribute('data-loaded', 'true')
+  await expect(chart).toHaveAttribute('src', /^blob:/)
   for (const width of [1280, 1030]) {
     await page.setViewportSize({ width, height: 900 })
     for (const theme of ['minimap', 'paper', 'light']) {
@@ -30,6 +33,8 @@ test('Reader der Galerie in drei Themes und zwei Fenstergrößen', async ({ page
       await expect(aa).toBeFocused()
       await expect(file.locator('.body')).toHaveAttribute('data-reader-theme', theme)
       await expect(file.locator('.preview-bar [role="status"]')).toHaveText('gespeichert')
+      await expect(chart).toBeVisible()
+      expect(await article.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
       await expect(aa).toHaveCSS('outline-style', 'solid')
       await article.evaluate((el) => el.ownerDocument.fonts.ready.then(() => undefined))
       const name = theme + '-' + width + '.png'
@@ -98,9 +103,12 @@ test('Aufwand für Öffnen und Moduswechsel protokollieren', async ({ page, brow
   const modes = file.locator('.modes button')
   const results = []
   for (let run = 1; run <= 6; run++) {
-    const open = await measure(documentFile(page, 'Pegelbuch.md'), '.file-preview article pre.shiki')
-    const source = await measure(modes.last(), '.file-preview .cm-content[contenteditable="true"]')
-    const read = await measure(modes.first(), '.file-preview article pre.shiki')
+    const open = await measure(documentFile(page, 'Pegelbuch.md'), '.file-preview article img[data-loaded]')
+    const source = await measure(
+      file.locator('[data-mode="source"]'),
+      '.file-preview .cm-content[contenteditable="true"]'
+    )
+    const read = await measure(modes.first(), '.file-preview article img[data-loaded]')
     const large = await measure(documentFile(page, '1000-Zeilen.md'), '.file-preview article h2:nth-of-type(100)')
     results.push({ run, open, source, read, large })
   }
