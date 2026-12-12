@@ -1,0 +1,42 @@
+# 39 · Interoperabilität der Agent Inbox
+
+Übersicht für [Ticket 39](../../issues/39-v2-interoperabilitaet-und-v20-abnahme.md) und die [Systemprüfung](../../specs/inbox-v2-lieferplan.md#leitfall-und-systemprüfung). Q203 trennt die Bauentscheidung nach der Windows-Prüfung von der Freigabe auf beiden Plattformen.
+
+## Windows x64, 12. Dezember 2026
+
+Der ergänzende Lauf im eigenen Arbeitsbaum mit Node 24.20.0 bestand alle drei Fälle aus [interoperability.test.ts](../../../../tests/unit/main/agent-inbox/interoperability.test.ts). Laufzeit der Tests 35,122 Sekunden. Der erste Lauf fand eine fehlende Herkunftsangabe im Postfach. Der zweite Lauf prüfte nach der Korrektur auch eine geänderte Datei. Die Laufzeit des Testprogramms enthält Auf- und Abbau. Für die Latenzziele des Messplans ist eine gesonderte Messreihe nötig.
+
+| Weg | Geprüftes Verhalten |
+|---|---|
+| Direkte Markdown-Datei → Postfach | Eine neue lokale Datei erscheint passiv. Der Dienst kennzeichnet eine durch das Publikationsjournal belegte Nachricht als verifiziert und eine nachträglich veränderte Nachricht als unbekannt. Kein Anspruch, kein Start. |
+| Mensch → externes Postfach | Der Schreibweg der App veröffentlicht. Derselbe Client verbindet sich mit eigenem Schlüsselnachweis vor und nach Arbeitsbeginn erneut. Derselbe Schlüssel für Übernahme und Antwort erzeugt jeweils nur eine Wirkung. Das Ergebnis schließt den Auftrag gesondert ab. |
+| Verwalteter Agent → externes Postfach → verwalteter Agent | Der erste verwaltete Prüflauf delegiert an das Postfach. Der externe Teilnehmer übernimmt, beginnt, antwortet und bestätigt. Die Rückgabe erreicht den Prüfer, dessen Ergebnis im Postfach ankommt. Zwei verschiedene Ausführungs-IDs, kein dritter Start nach erneutem Einlesen. |
+
+Alle drei Fälle nutzen echte lokale Dateien, ein isoliertes Benutzerverzeichnis und die signierte lokale Verbindung zum MCP-Befehlshandler. Die Aufrufe erfolgen direkt über diese Verbindung. Das [separate SDK-Szenario über stdio](../../../../tests/unit/main/app/inbox-stdio.test.ts) deckt den Clienttransport und den Leitfall Q174 ab. Die verwalteten Turns verwenden einen Ersatzprovider. Keine Live-Provider und keine Änderungen an der Benutzerkonfiguration.
+
+## Zuordnung der Gegenproben
+
+Die Tabelle benennt die ausführbaren Nachweise für den integrierten Lauf. Dessen Ergebnis und Abweichungen stehen unter „Comments“ im Ticket. Die drei oben protokollierten Fälle allein reichen für die Bauentscheidung nicht aus.
+
+| Risiko | Test und Beobachtungskriterium |
+|---|---|
+| Doppelte Publikation, abgebrochener Schreibvorgang, falscher Hash | [publication.test.ts](../../../../tests/unit/main/agent-inbox/publication.test.ts) prüft Parallelaufrufe und Wiederanlauf nach geschriebenen Metadaten oder verlorener Abschlussquittung. Keine zweite Nachricht und kein Überschreiben. |
+| Automatischer Start gegen Postfach, parallele Übernahme, veraltete Revision | [claims.test.ts](../../../../tests/unit/main/agent-inbox/claims.test.ts) und [dispatch.test.ts](../../../../tests/unit/main/agent-inbox/dispatch.test.ts) erwarten genau einen Gewinner. Ein übernommener Auftrag startet keinen automatischen Turn. |
+| Ablauf vor und nach Beginn, verlorene Bestätigung | [claims.test.ts](../../../../tests/unit/main/agent-inbox/claims.test.ts) unterscheidet erneute Freigabe, unklaren Ausgang und bereits nachweisbares Ergebnis. Die Empfangsbestätigung beendet keine Arbeit. |
+| Verbindungsverlust, Wiederverbindung, neue Identität | [interoperability.test.ts](../../../../tests/unit/main/agent-inbox/interoperability.test.ts) trennt zweimal die Verbindung, [mcp.test.ts](../../../../tests/unit/main/agent-inbox/mcp.test.ts) prüft den erneuten Nachweis derselben Identität, fremde Postfächer und Cursor. |
+| Widerruf, Ablauf, gewechselter Anbieter, unzulässige Ziele | [access.test.ts](../../../../tests/unit/main/agent-inbox/access.test.ts) prüft erneut gelesene lokale Rechte, Identität, Laufzeit und Änderungsvorschau. [publication.test.ts](../../../../tests/unit/main/agent-inbox/publication.test.ts) widerruft während einer Reservierung. |
+| Versionswechsel und Wiederanlauf | [migration.test.ts](../../../../tests/unit/main/agent-inbox/migration.test.ts) und [protocol.test.ts](../../../../tests/unit/main/agent-inbox/protocol.test.ts) prüfen versionierte Dateien, Sicherung und unterbrochene Bestätigung. V1 bleibt lesbar, unbekannte Versionen starten keine Zustellung. |
+| Fremder Worktree, Branchwechsel, Journalverlust, Betrieb ohne Desktop | [coordinator.test.ts](../../../../tests/unit/main/agent-inbox/coordinator.test.ts) prüft Git-Gegenverweise, wechselnde Checkouts, Offline-Belege, verlorene Journale und konkurrierende Besitzer. Die Worktree-Liste ist kontrolliert vorgegeben. [Versuch 23](23-inbox-stamm.md) ergänzt die Git-Prüfung. |
+| Unbeabsichtigte Ausführung durch Wiederherstellung | [diagnosis.test.ts](../../../../tests/unit/main/agent-inbox/diagnosis.test.ts) prüft die Trennung von Diagnose, Abgleich und Suchindex vom Zusteller sowie den bereinigten Export. |
+| Rechte des verwalteten Prozesses | [turns.test.ts](../../../../tests/unit/main/adapters/claude-provider/turns.test.ts), [dispatch.test.ts](../../../../tests/unit/main/agent-inbox/dispatch.test.ts) und [managed-context.test.ts](../../../../tests/unit/main/agent-inbox/managed-context.test.ts) prüfen den Einmalnachweis, die Schreibreservierung und den begrenzten Kontext mit Ersatz-CLI. |
+
+## Integrierter Lauf
+
+Im Projektstamm mit installierten Abhängigkeiten und ausgeschalteten Live-Proben ausführen.
+
+~~~powershell
+$env:VITEST_MAX_WORKERS='1'
+node node_modules/vitest/vitest.mjs run --project node --maxWorkers=1 tests/unit/main/agent-inbox tests/unit/main/app/inbox-stdio.test.ts tests/unit/main/adapters/claude-provider/turns.test.ts
+~~~
+
+Bei großen Beständen sind wiederholte Vollscans vor Zustellung und Übernahme sowie das wiederholte Einlesen des Anspruchsjournals je Ziel ein mögliches Latenzrisiko. Ohne die 20 Einzelmessungen je Latenz und den Lastbestand lassen sich daraus keine p95-Werte ableiten. Die macOS-Matrix und die zehn Aufgaben der persönlichen Bedienprobe bleiben separate Freigabekriterien.
