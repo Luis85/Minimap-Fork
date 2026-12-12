@@ -1,3 +1,4 @@
+import { sampleHandoff } from './sample-handoff'
 /**
  * Feste Beispieldaten für `npm run dev:web` (technik/85): ein Transport ohne
  * Hauptprozess, der die Oberfläche in einem Browser zeigt. Er beantwortet nur,
@@ -330,7 +331,13 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
       later(() => emit(explorer.listing, listing))
     }
   })
-  sampleReviews(fake)
+  const saveReview = sampleReviews(fake)
+  const simulation =
+    new URLSearchParams(location.search).get('simulateReview') === '1'
+      ? sampleHandoff(fake, saveReview, (session) =>
+          emit(sessionRoutes.changed, { revision: ++revision, sessions: [session, ...sessions] })
+        )
+      : undefined
   answer(preview.readMarkdownDraft, () => ({ draft: null }))
   answer(preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'web' : null }))
   answer(preview.exportDiagram, (request) => {
@@ -344,7 +351,9 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   )
   answer(preview.show, (input) => {
     const { slot, path } = input
+    const simulated = simulation?.(slot, path)
     if (path === undefined) return
+    if (simulated) return later(() => emit(preview.update, { slot, path, preview: simulated }))
     if (path === 'docs/chart.svg') {
       later(() =>
         emit(preview.update, {

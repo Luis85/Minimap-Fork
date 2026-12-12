@@ -34,4 +34,5 @@ export function sampleReviews({ answer }: FakeTransport) {
     invalid: 0
   }))
   answer(preview.saveReviewNote, save)
+  return save
 }

@@ -3,16 +3,16 @@ import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { DocumentDiff, DocumentChange, DiffSpan } from '../../preview/document-diff'
 
-const props = defineProps<{ diff: DocumentDiff; change: DocumentChange | undefined }>()
+const props = defineProps<{ diff: DocumentDiff; change: DocumentChange | undefined; line?: number | undefined }>()
 const t = useMessages()
 const labels = computed(() => t.value.files.comparison)
 const size = 60
 const left = ref(0)
 const right = ref(0)
 watch(
-  () => props.change,
-  (change) => {
-    left.value = Math.max(0, (change?.left.start ?? 0) - 3)
+  [() => props.change, () => props.line],
+  ([change, line]) => {
+    left.value = Math.max(0, (line === undefined ? (change?.left.start ?? 0) : line - 1) - 3)
     right.value = Math.max(0, (change?.right.start ?? 0) - 3)
   },
   { immediate: true }

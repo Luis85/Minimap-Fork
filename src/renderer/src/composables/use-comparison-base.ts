@@ -7,6 +7,7 @@ import { useEditingStore } from '../stores/editing'
 export interface ComparisonBase {
   path: string
   revision: string
+  notes?: LocalVersion['notes']
   text: string
 }
 export interface ComparisonDocument {
@@ -56,7 +57,12 @@ export function useComparisonBase(doc: ComparisonDocument) {
       !opened.entries.some((entry) => entry.path === path && entry.id === item.id && entry.kind === kind)
     )
       return { reason: 'deleted' } as const
-    return { path, revision: item.id, text: opened.text }
+    return {
+      path,
+      revision: item.id,
+      text: opened.text,
+      ...(kind === 'handoff' && item.notes?.length ? { notes: item.notes } : {})
+    }
   }
 
   async function load(kind: Choice, selection: string): Promise<Resolution> {

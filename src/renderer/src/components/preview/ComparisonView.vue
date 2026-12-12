@@ -10,13 +10,21 @@ const t = useMessages()
 const labels = computed(() => t.value.files.comparison)
 const words = ref(false)
 const index = ref(0)
+const line = ref<number>()
 const diff = computed(() => documentDiff(props.base, props.current))
 const count = computed(() => diff.value.changes.length)
 const active = computed(() => diff.value.changes[index.value])
 watch(count, (n) => {
   index.value = Math.max(0, Math.min(index.value, n - 1))
 })
+function locate(start: number, end: number) {
+  const found = diff.value.changes.findIndex(({ left }) => start <= left.end && end > left.start)
+  if (found >= 0) index.value = found
+  else words.value = false
+  line.value = start
+}
 function move(step: number) {
+  line.value = undefined
   index.value = (index.value + step + count.value) % count.value
 }
 </script>
@@ -39,9 +47,9 @@ function move(step: number) {
     </div>
   </div>
   <p v-else role="status">{{ t.files.history.identical }}</p>
-  <slot name="review" :diff="diff" :change="active" />
+  <slot name="review" :diff="diff" :change="active" :locate="locate" />
   <ComparisonProse v-if="active && words" :change="active" :diff="diff" :key="'words-' + index" />
-  <ComparisonSource v-else :change="active" :diff="diff" :key="'source-' + index" />
+  <ComparisonSource v-else :line="line" :change="active" :diff="diff" :key="'source-' + index" />
 </template>
 <style scoped>
 .difference-tools,
