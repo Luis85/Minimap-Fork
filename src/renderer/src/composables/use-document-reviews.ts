@@ -12,6 +12,14 @@ interface SavedReview {
 
 export function useDocumentReviews(doc: { path: string; source: string | undefined }) {
   const editing = useEditingStore()
+  const focused = ref<string>()
+  function focus(id: string | undefined) {
+    focused.value = id
+  }
+  watch(
+    () => doc.path,
+    () => focus(undefined)
+  )
   const notes = shallowRef<SavedReview[]>([])
   const locations = shallowRef(new Map<string, ReviewLocation>())
   const failed = ref(false)
@@ -92,5 +100,5 @@ export function useDocumentReviews(doc: { path: string; source: string | undefin
     }
   }
 
-  return { notes, locations, refresh, failed, invalid, unresolved, assign, busy, conflict }
+  return { focused, focus, notes, locations, refresh, failed, invalid, unresolved, assign, busy, conflict }
 }
