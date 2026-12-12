@@ -56,6 +56,7 @@ export type WorkflowCheckpoint = v.InferOutput<typeof checkpoint>
 const snapshot = v.object({
   runId: id,
   approved: v.optional(effectPlanSchema),
+  occurrence: v.optional(v.object({ key: id, lineage: v.array(id) })),
   definition: workflowDefinitionSchema,
   source: v.optional(v.object({ runId: id, sequence })),
   checkpoints: v.pipe(v.array(checkpoint), v.nonEmpty())

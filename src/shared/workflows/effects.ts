@@ -1,3 +1,4 @@
+import { waitSchema } from './triggers'
 import * as v from 'valibot'
 import { capabilityProfileSchema, type CapabilityProfile } from '../agent-provider'
 import type { WorkflowDefinition, WorkflowNode } from './model'
@@ -29,7 +30,7 @@ const configuration = v.looseObject({
   secretRefs: v.optional(v.array(secretName), [])
 })
 type Config = v.InferOutput<typeof configuration>
-export type WorkflowRight = v.InferOutput<typeof serviceRight> | 'prompt' | 'human' | 'agent'
+export type WorkflowRight = v.InferOutput<typeof serviceRight> | 'prompt' | 'human' | 'agent' | 'wait'
 export interface TaskEffect {
   right: WorkflowRight
   target: string
@@ -59,6 +60,15 @@ function destination(
     case 'subprocess':
       return undefined
     case 'human':
+      if (local['wait'] !== undefined) {
+        const wait = v.safeParse(waitSchema, local['wait'])
+        if (!wait.success || local.assignee) return undefined
+        const event = wait.output
+        return {
+          right: 'wait',
+          target: event.kind === 'timer' ? String(event.minutes) + ' min' : event.kind === 'git' ? 'HEAD' : event.path
+        }
+      }
       return { right: 'human', target: !local.assignee || local.assignee === 'human:local' ? 'human:local' : undefined }
     case 'agent':
       return { right: 'agent', target: node.agentId?.match(/^agent:[a-z0-9]+(?:-[a-z0-9]+)*$/)?.[0] }
@@ -96,7 +106,7 @@ export function taskEffect(definition: WorkflowDefinition, node: WorkflowNode): 
 
 const permissionSchema = v.object({
   key: text,
-  right: v.picklist([...serviceRight.options, 'prompt', 'agent', 'human', 'secret']),
+  right: v.picklist([...serviceRight.options, 'prompt', 'agent', 'human', 'wait', 'secret']),
   target: text,
   level: capabilityProfileSchema,
   nodeIds: v.array(text),

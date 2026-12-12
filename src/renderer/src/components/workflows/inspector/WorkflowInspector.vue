@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import { applySettings } from '../../../workflows/forms'
 import { useMessages } from '../../../composables/use-i18n'
+import TriggerEditor from '../triggers/TriggerEditor.vue'
 import WorkflowFields from './WorkflowFields.vue'
 import WorkflowExecution from './WorkflowExecution.vue'
 import WorkflowTask from './WorkflowTask.vue'
@@ -17,6 +18,14 @@ const task = computed(() =>
   node.value && ['agent', 'prompt', 'human', 'service', 'call'].includes(node.value.kind) ? node.value : undefined
 )
 
+function trigger(next: unknown) {
+  if (props.editable && node.value?.kind === 'start')
+    emit('change', applySettings(props.doc, node.value.id, { trigger: next }))
+}
+function configureWait(wait: unknown) {
+  const completion = task.value?.settings?.['completion']
+  patch(wait && completion === undefined ? { wait, completion: 'result' } : { wait })
+}
 function patch(settings: Record<string, unknown>) {
   if (!props.editable) return
   const id = definition.value ? props.doc.id : props.selectedId
@@ -30,6 +39,12 @@ function reference(key: 'agentId' | 'calledWorkflowId' | 'calledVersion', value:
 </script>
 <template>
   <fieldset v-if="definition || task" class="workflow-fields" :disabled="!editable">
+    <TriggerEditor
+      v-if="node?.kind === 'start' && !node.parentId"
+      :value="node.settings?.['trigger']"
+      @change="trigger"
+    />
+    <TriggerEditor v-if="task?.kind === 'human'" wait :value="task.settings?.['wait']" @change="configureWait" />
     <template v-if="definition">
       <WorkflowFields
         v-for="key in ['startFields', 'variables'] as const"

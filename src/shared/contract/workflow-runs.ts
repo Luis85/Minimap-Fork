@@ -49,6 +49,18 @@ const start = v.pipe(
   }),
   v.check((value) => JSON.stringify(value).length <= 1000000)
 )
+const activation = v.object({
+  id: key,
+  version: key,
+  file: key,
+  status: v.picklist(['waiting', 'active', 'paused']),
+  next: v.number(),
+  missed: v.number()
+})
+const triggerStatus = v.object({ actor: key, entries: v.array(activation) })
+const catchUp = v.object({ file: key, next: v.number(), decision: v.picklist(['latest', 'bounded', 'skip']) })
+export type CatchUp = v.InferOutput<typeof catchUp>
+export type TriggerStatus = v.InferOutput<typeof triggerStatus>
 export type RunReason = v.InferOutput<typeof reason>
 export type RunControl = v.InferOutput<typeof control>
 export type RunStart = v.InferOutput<typeof start>
@@ -71,5 +83,9 @@ export const workflowRuns = {
     in: v.object({ name: secretName, value: v.pipe(text, v.nonEmpty()) }),
     out: ok
   }),
+  triggers: request('workflow-runs.triggers', { in: none, out: v.union([triggerStatus, issue]) }),
+  activate: request('workflow-runs.activate', { in: start, out: ok }),
+  deactivate: request('workflow-runs.deactivate', { in: v.object({ file: key }), out: ok }),
+  catchUp: request('workflow-runs.catch-up', { in: catchUp, out: ok }),
   changed: event('workflow-runs.changed', v.string())
 }

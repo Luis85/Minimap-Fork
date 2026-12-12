@@ -1,3 +1,7 @@
+import { createTriggers, assigned } from '../triggers'
+import { createActivations } from '../triggers/storage'
+import { automaticQuestion, waitExecutor } from '../triggers/wait'
+import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { RunControl, RunStart, RunReason, MonitoredRun } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
@@ -15,6 +19,7 @@ import { createWorkflowRuns } from '../runs'
 import { createDispatch } from './dispatch'
 
 interface Parts {
+  triggers?: TriggerSources
   data: AppData
   environment: AbsolutePath
   owns?: (page: Page | undefined) => boolean
@@ -55,9 +60,19 @@ function controlEvent(input: RunControl, revision: number): EngineEvent | undefi
 }
 
 export function createRunMonitor(parts: Parts) {
-  const { data, environment, library, executors } = parts
+  const { data, environment, library } = parts
+  const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
+  const executors = [waitExecutor(source), ...parts.executors]
+  const actors = createActivations(data, environment)
   const runs = createWorkflowRuns(data, environment)
-  const policy = createWorkflowPolicy({ ...parts, runs })
+  const policy = createWorkflowPolicy({
+    ...parts,
+    runs,
+    authority: (input) =>
+      assigned(input.definition, actors.read()?.actor)
+        ? parts.authority(input)
+        : { allowed: false, connected: false, level: 'read-only' }
+  })
   const children = createChildCalls({
     library,
     policy,
@@ -69,6 +84,7 @@ export function createRunMonitor(parts: Parts) {
     ...parts,
     runs,
     policy,
+    executors,
     callChild: children.invoke,
     changed: (id) => {
       children.observe(id)
@@ -81,6 +97,7 @@ export function createRunMonitor(parts: Parts) {
   async function preview(version: { id: string; version: string }): Promise<{ plan: EffectPlan } | Problem> {
     const doc = await library.version(version)
     if ('reason' in doc) return { reason: 'changed' }
+    if (!assigned(doc.definition, actors.read()?.actor)) return { reason: 'denied' }
     const ready = doc.definition.nodes.every(
       (n) =>
         ['start', 'end', 'parallel', 'exclusive', 'subprocess'].includes(n.kind) ||
@@ -119,6 +136,7 @@ export function createRunMonitor(parts: Parts) {
 
   function control(input: RunControl, page?: Page): Changed {
     const { runId, sequence, kind } = input
+    if (input.kind === 'answer' && automaticQuestion(input.questionId)) return { reason: 'denied' }
     if (kind === 'fork') return delivery.accept(runs.fork(runId, sequence, crypto.randomUUID()), page)
     if (kind === 'restart') return delivery.accept(runs.restart(runId, sequence, crypto.randomUUID()), page)
     const current = runs.get(runId)
@@ -134,5 +152,15 @@ export function createRunMonitor(parts: Parts) {
     }
     return changed
   }
-  return { list, preview, start, control, saveSecret: policy.saveSecret, revoke: policy.revoke }
+  const triggers = createTriggers({ ...parts, source, runs, preview, policy, accept: delivery.accept })
+  return {
+    triggers,
+    tick: triggers.tick,
+    list,
+    preview,
+    start,
+    control,
+    saveSecret: policy.saveSecret,
+    revoke: policy.revoke
+  }
 }

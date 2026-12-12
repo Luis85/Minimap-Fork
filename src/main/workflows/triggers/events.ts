@@ -1,0 +1,64 @@
+import type { WorkflowRun } from '../../../shared/workflows/journal'
+import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import { detects, scheduleDue, type Trigger } from '../../../shared/workflows/triggers'
+import { serviceAction } from '../../../shared/workflows/service'
+import type { Activation } from './storage'
+import type { TriggerSources } from './sources'
+
+function finished(all: WorkflowRun[], workflowId: string) {
+  return all.filter((run) => run.definition.id === workflowId && run.checkpoints.at(-1)?.state.status === 'completed')
+}
+
+export function circular(trigger: Trigger, doc: WorkflowDefinition) {
+  if (trigger.kind === 'completion') return trigger.workflowId === doc.id
+  if (!('path' in trigger)) return false
+  return doc.nodes.some((n) => serviceAction(n)?.target === trigger.path)
+}
+
+export async function baseline(trigger: Trigger, source: TriggerSources, all: WorkflowRun[]) {
+  const stamp = trigger.kind === 'git' || 'path' in trigger ? await source.read(trigger) : ''
+  if (stamp === undefined) return undefined
+  const completed = trigger.kind === 'completion' ? finished(all, trigger.workflowId).map((r) => r.runId) : []
+  const next = trigger.kind === 'schedule' ? source.now() + trigger.minutes * 60000 : 0
+  return { stamp, completed, next }
+}
+
+type Occurrence = { key: string; lineage: string[] }
+type Update = { patch: Partial<Activation>; events: Occurrence[] }
+
+function completions(row: Activation, workflowId: string, all: WorkflowRun[]): Update | undefined {
+  const fresh = finished(all, workflowId).filter((run) => !row.completed.includes(run.runId))
+  if (!fresh.length) return undefined
+  const events = fresh.flatMap((run) => {
+    const lineage = [...(run.occurrence?.lineage ?? []), workflowId]
+    if (lineage.includes(row.id) || lineage.length > 32) return []
+    return [{ key: run.runId, lineage }]
+  })
+  return { patch: { completed: [...row.completed, ...fresh.map((r) => r.runId)] }, events }
+}
+
+export async function collectEvents(
+  row: Activation,
+  source: TriggerSources,
+  all: WorkflowRun[],
+  decision?: 'latest' | 'bounded' | 'skip'
+): Promise<Update | undefined> {
+  const { trigger } = row
+  if (trigger.kind === 'manual') return undefined
+  if (trigger.kind === 'completion') return completions(row, trigger.workflowId, all)
+  if (trigger.kind === 'schedule') {
+    // Die Zustimmung gilt nur für die gerade gezeigten Termine.
+    const until = decision ? row.next + row.missed * trigger.minutes * 60000 - 1 : source.now()
+    const due = scheduleDue({ ...trigger, missed: decision ?? trigger.missed }, row.next, until)
+    if (!due.missed && due.next === row.next) return undefined
+    return {
+      patch: { next: due.next, missed: due.missed, status: due.missed ? 'waiting' : 'active' },
+      events: due.times.map((time) => ({ key: String(time), lineage: [] }))
+    }
+  }
+  const stamp = await source.read(trigger)
+  if (stamp === undefined) return { patch: { status: 'paused' }, events: [] }
+  if (row.stamp === stamp) return undefined
+  const events = detects(trigger.kind, row.stamp, stamp) ? [{ key: stamp, lineage: [] }] : []
+  return { patch: { stamp }, events }
+}

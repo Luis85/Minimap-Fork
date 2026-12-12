@@ -6,6 +6,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowSimulation } from '../../composables/use-workflow-simulation'
 import SimulationTools from './simulation/SimulationTools.vue'
 import SimulationInspector from './simulation/SimulationInspector.vue'
+import Activation from './triggers/Activation.vue'
 import RunStartDialog from './monitor/RunStartDialog.vue'
 import { useWorkflowsStore } from '../../stores/workflows'
 import WorkflowCanvas from './WorkflowCanvas.vue'
@@ -60,6 +61,11 @@ const sampleHistory = computed<WorkflowHistory>(() => ({ present: doc.value, pas
       >
         {{ t.workflows.monitor.start }}
       </button>
+      <Activation
+        v-if="definition.version && !enabled"
+        :definition="definition"
+        :disabled="!store.canStart || !active"
+      />
       <span v-if="enabled">{{ labels.testData }}</span>
     </div>
     <RunStartDialog v-if="starting" :definition="definition" @close="starting = false" />

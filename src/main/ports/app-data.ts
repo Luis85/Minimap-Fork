@@ -18,6 +18,7 @@ export const APP_FILES = {
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
+  workflowTriggers: 'workflow-triggers.json',
   inboxDrafts: 'inbox-drafts.json'
 } as const
 
