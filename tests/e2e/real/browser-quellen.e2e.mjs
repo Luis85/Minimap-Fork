@@ -6,7 +6,7 @@
 // das Fenster der Umgebung wieder zu.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, inPage, pause, test, waitUntil, windows } from '../support/harness.mjs'
+import { expect, inPage, pause, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { closeProject, openProject, projectFolder } from '../support/project-window.mjs'
 import { probePage, registerSources, startDevServer, startListeners, titledPage } from '../support/source-fixtures.mjs'
@@ -14,7 +14,6 @@ import { probePage, registerSources, startDevServer, startListeners, titledPage 
 const SCHEME = 'minimap-studio://page'
 let listeners
 let dev
-let start
 let tabCount = 0
 const nextTab = () => `quelle-${++tabCount}`
 
@@ -40,6 +39,12 @@ async function probed(url) {
   return JSON.parse(String(await host.browser.run(url, 'JSON.stringify(window.__results)')))
 }
 
+/**
+ * Die Adresse des ersten Gasts ohne Fragment: Die Probe `a-ping` klickt einen Link auf `#ping`, ein
+ * Sprung im selben Dokument. Ob die Seite blieb, entscheidet die Adresse davor.
+ */
+const guestPage = async () => (await host.browser.guests())[0]?.url.split('#', 1)[0]
+
 /** Kein Lauscher hat etwas gesehen; sonst nennt die Meldung, was ankam. */
 function expectSilence(what) {
   expect(listeners.hits, `${what}: erreichte einen Lauscher`).toEqual([])
@@ -57,20 +62,19 @@ test.describe('Quellen des Studios: Projekt-HTML und Dev-URL (design-studio/11)'
     await writeFile(join(folder, 'seite.html'), titledPage('Fassung 1'))
     // Nur die Dev-Herkunft ist registriert; 127.0.0.1 und localhost gelten getrennt.
     await registerSources(projectFolder, [{ kind: 'url', origin: dev.origin, route: '/' }], { first: 101 })
-    start = windows()[0]
-    await openProject(start)
+    await openProject()
   })
   test.beforeEach(async () => {
     expect(await listeners.selfCheck(), 'Der Lauscher antwortet dem Testprozess').toBe('canary')
   })
   test.afterEach(async () => {
-    await openProject(start)
+    await openProject()
     for (let index = 1; index <= tabCount; index++)
       await api('closeTab', { tabId: `quelle-${index}` }).catch(() => undefined)
     await waitUntil(async () => (await host.browser.guests()).length === 0, { timeoutMsg: 'Ein Gast blieb übrig.' })
   })
   test.afterAll(async () => {
-    await closeProject(start)
+    await closeProject()
     dev?.close()
     listeners?.close()
     await rm(join(projectFolder, 'studio-e2e'), { recursive: true, force: true })
@@ -98,7 +102,7 @@ test.describe('Quellen des Studios: Projekt-HTML und Dev-URL (design-studio/11)'
     ])
       await host.browser.run(url, `${script}; 'los'`)
     await pause(1500)
-    expect((await host.browser.guests())[0]?.url).toBe(url)
+    expect(await guestPage()).toBe(url)
     expectSilence('Projekt-HTML')
   })
 
@@ -179,6 +183,14 @@ test.describe('Quellen des Studios: Projekt-HTML und Dev-URL (design-studio/11)'
         dev.origin,
         `Promise.race([Promise.resolve().then(() => ${code}).then((v) => 'ok:' + v, (e) => 'err:' + e.name + ' ' + e.message), new Promise((r) => setTimeout(() => r('timeout'), 5000))])`
       )
+      // Electron beantwortet ein abgelehntes Vollbild nicht (`OnEnterFullscreenModeForTab` kehrt ohne
+      // Rückmeldung an die Seite zurück): Das Versprechen bleibt offen. Abgelehnt heißt hier, dass kein
+      // Element und kein Fenster im Vollbild ist.
+      if (name === 'fullscreen' && answer === 'timeout') {
+        expect(await host.browser.run(dev.origin, 'document.fullscreenElement === null'), name).toBe(true)
+        expect(await host.window.anyFullScreen(), name).toBe(false)
+        continue
+      }
       expect(answer, name).toMatch(/^err:/)
     }
     // Ohne Abfangen hinge `alert` am nativen Dialog und `run` käme nie zurück.
@@ -191,14 +203,14 @@ test.describe('Quellen des Studios: Projekt-HTML und Dev-URL (design-studio/11)'
       )
     ).toBe('geklickt')
     await pause(500)
-    expect((await host.browser.guests())[0]?.url).toBe(`${dev.origin}/`)
+    expect(await guestPage()).toBe(`${dev.origin}/`)
     expectSilence('Gastrechte')
   })
 
   test('Speichern der Datei meldet sich gebündelt; Neuladen zeigt die neue Fassung mit neuer Generation', async () => {
     await inPage(() => {
       window.__sourceChanged = []
-      window.minimap.browser.sourceChanged((value) => window.__sourceChanged.push(value.tabId))
+      window.minimap.browser.onSourceChanged((value) => window.__sourceChanged.push(value.tabId))
     })
     const { tabId, opened } = await open(fileSource('studio-e2e/seite.html'))
     const url = `${SCHEME}/seite.html`

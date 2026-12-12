@@ -297,6 +297,10 @@ export const host = {
     /** Wie viele Fenster offen sind. */
     count: () => main((electron) => electron.BrowserWindow.getAllWindows().length),
 
+    /** Ob ein Fenster der App im Vollbild ist. */
+    anyFullScreen: () =>
+      main((electron) => electron.BrowserWindow.getAllWindows().some((window) => window.isFullScreen())),
+
     /**
      * Das nächste neue Fenster, auf das `predicate` passt. Ohne `async`: Wer davor
      * `windows()` liest, verpasst kein Fenster, das dazwischen entsteht.

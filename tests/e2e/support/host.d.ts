@@ -102,6 +102,8 @@ export interface Host {
     /** Die Titel aller Fenster ohne „(2) “ davor und „ – Minimap“ dahinter, sortiert. */
     titles(): Promise<string[]>
     count(): Promise<number>
+    /** Ob ein Fenster der App im Vollbild ist. */
+    anyFullScreen(): Promise<boolean>
     /** Das nächste neue Fenster, auf das `predicate` passt (ohne `async`, damit keins verpasst wird). */
     next(options: { predicate?: (page: Page) => boolean; timeout?: number }): Promise<Page>
     /** Größe `[Breite, Höhe]`; `undefined` ohne passendes Fenster. */
