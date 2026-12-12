@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 10: View-Adapter: WebContentsView, IPC und Lebenszyklus
 
 **What to build:** Electron-Adapter für den Port `BrowserHost` aus 09 (`src/main/adapters/electron/browser-host.ts`) mit `WebContentsView` je Tab und `webContents.debugger`, typisierter Vertrag `browser.*` und Abbau an den Fensterbereich gebunden (S6, ADR 0020).
@@ -32,3 +36,4 @@ Bezug: [Spec](../spec.md) (S6, S9), [Konzept](../specs/design-studio.md), [Spike
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Kriterien aus dem Adaptervertrag und dem Lebenszyklus von Spike 03. Partition je registrierter Quelle nach Spike 04 (S9) statt je Fenster und Platz (Vorschlag aus Spike 03); beide Spikes wollen sie wiederverwenden statt je Öffnen neu anlegen (etwa 0,7 MB je Partition bis zum Ende der App). Ob `clearStorageData()` zum Leeren reicht, ist nicht geprüft. Vor dem nativen E2E `node_modules/electron` im Checkout prüfen: Binärdatei und `v8_context_snapshot.bin` passen dort nicht zusammen (Spike 03 und 04, Renderer stürzen ab; `npm ci` sollte es beheben).
 - 2026-12-12: Entscheidungen S12–S16 des Nutzers eingearbeitet. Debugger ab dem ersten Laden (S16).
+- 2026-12-12: gebaut in Welle 2 (Branch feature/design-studio-10, Commits dd68226f, c5a5cdb8, f369bfce, 498b8401; Merge 1d6aa3b7), Prüfung am Ende. Native E2E geschrieben (tests/e2e/real/browser-host.e2e.mjs, 11 Fälle), noch nicht gelaufen. Dateiquelle und Quellpolicy folgen in 11.
