@@ -15,6 +15,27 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('teilt parallele Abfragen und ruft bei Deaktivierung weder Inventar noch CLI erneut auf', async () => {
+  vi.useFakeTimers()
+  let enabled = true
+  const path = absolutePath('/a')
+  const load = vi.fn(async () => [])
+  const { sessions, listAgents } = sessionsWithFakes(
+    () => [{ environment: { path, name: 'a' }, page: { isDestroyed: () => true } } as EnvironmentPage],
+    load,
+    { enabled: () => enabled }
+  )
+  await Promise.all([sessions.environmentList(path), sessions.environmentList(path)])
+  expect(load).toHaveBeenCalledOnce()
+  enabled = false
+  const count = listAgents.mock.calls.length
+  await vi.advanceTimersByTimeAsync(40000)
+  expect(await sessions.environmentList(path)).toMatchObject({ unavailable: true })
+  expect(load).toHaveBeenCalledOnce()
+  expect(listAgents).toHaveBeenCalledTimes(count)
+  sessions.dispose()
+})
+
 it('nach dispose läuft kein Zeitgeber der Sessions mehr: Abfrage, Melden und Titel', async () => {
   vi.useFakeTimers()
   const { sessions, transcripts, archive, listAgents, changed } = sessionsWithFakes()

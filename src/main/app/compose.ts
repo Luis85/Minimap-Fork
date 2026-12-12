@@ -38,7 +38,12 @@ import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import { allowClose, nativeFoldersFor } from './native-lifecycle'
 import { appProviders, backgroundProvider, registeredChat } from './provider-registry'
-import { createProviderPolicy, createSessionOwnership, createProviderPreferences } from '../providers'
+import {
+  createProviderPolicy,
+  createSessionOwnership,
+  createProviderPreferences,
+  type ProviderRegistry
+} from '../providers'
 import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { gitFolder } from '../../shared/git/worktrees'
@@ -138,7 +143,7 @@ function build(
     parts.resolveCodex
   )
   const nativeProvider = own(parts.nativeProvider(appFiles))
-  const providers = appProviders(
+  const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     () => claudeStatus.status(),
@@ -261,6 +266,7 @@ function build(
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   const sessions = createSessions({
+    enabled: () => preferences.active(background.id),
     platform,
     cli,
     data: claudeData,
@@ -325,6 +331,7 @@ function build(
         providers,
         preferences,
         policy,
+        ownership,
         windows: {
           showStartPage: windows.showStartWindow,
           showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

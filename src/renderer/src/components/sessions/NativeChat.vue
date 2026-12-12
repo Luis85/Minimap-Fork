@@ -20,6 +20,7 @@ import SplitSessionButton from './SplitSessionButton.vue'
 import NativeTranscript from './NativeTranscript.vue'
 import NativeRunStatus from './NativeRunStatus.vue'
 import NativeReview from './NativeReview.vue'
+import ProfileHistory from './ProfileHistory.vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 
 const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; pane?: PaneId }>()
@@ -69,6 +70,16 @@ async function leaveReview(line?: NativeDraft['references'][number]) {
   else if (returnTo?.isConnected) returnTo.focus()
   else history.value?.focus()
 }
+const browsing = ref(false)
+const browseButton = useTemplateRef<HTMLButtonElement>('browseButton')
+async function leaveHistory() {
+  browsing.value = false
+  await nextTick()
+  browseButton.value?.focus()
+}
+watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
+  browsing.value = false
+})
 const atEnd = ref(true)
 function scroll() {
   if (history.value) atEnd.value = isAtEnd(history.value)
@@ -93,7 +104,10 @@ function quote(text: string) {
 <template>
   <section
     class="native-chat"
-    :class="{ inspecting: reviewing !== undefined, receiving: drag.dragging === 'file' && view.activePane === pane }"
+    :class="{
+      inspecting: reviewing !== undefined || browsing,
+      receiving: drag.dragging === 'file' && view.activePane === pane
+    }"
   >
     <header v-bind="handle">
       <h1 class="truncate" :title="title">{{ title }}</h1>
@@ -102,6 +116,16 @@ function quote(text: string) {
         status ? messages.status.session[status] : t.loading
       }}</span>
       <NativeContext v-if="snapshot" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
+      <button
+        v-if="snapshot?.phase === 'free' && !disconnected && reviewing === undefined"
+        ref="browseButton"
+        class="button"
+        type="button"
+        :aria-expanded="browsing"
+        @click="browsing = !browsing"
+      >
+        {{ t.discovery.label }}
+      </button>
       <SplitSessionButton :pane="pane" />
       <MaximizeButton :pane="pane" />
       <PaneCloseButton :pane="pane" :show-close="view.isSplit" @close="terminals.closePane(pane)" />
@@ -145,6 +169,7 @@ function quote(text: string) {
         />
       </div>
     </footer>
+    <ProfileHistory v-if="browsing && reviewing === undefined" :session-id="sessionId" @close="leaveHistory" />
     <NativeReview
       v-if="reviewing !== undefined"
       :key="reviewing"

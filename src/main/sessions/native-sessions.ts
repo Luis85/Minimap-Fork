@@ -8,6 +8,7 @@ import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-pro
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { AppData } from '../ports/app-data'
+import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
@@ -80,7 +81,7 @@ export function createNativeSessions(
 
   const overview = nativeOverview(() => {
     const all = registry()
-    return 'reason' in all ? [] : Array.from(all.value.values(), (item) => item.entry)
+    return 'reason' in all ? undefined : Array.from(all.value.values(), (item) => item.entry)
   }, save)
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
@@ -95,6 +96,24 @@ export function createNativeSessions(
     if ('reason' in all) return all
     const found = all.value.get(id)
     return found?.entry.environment === root ? { value: found } : { reason: 'missing' }
+  }
+
+  async function discover(root: AbsolutePath, id: SessionId, query: HistoryQuery): Promise<NativeReply<HistoryPage>> {
+    const found = find(root, id)
+    if ('reason' in found) return found
+    const item = found.value
+    if (!provider.discover || item.snapshot.providerId !== provider.id) return { reason: 'unsupported' }
+    const permitted = () => !disposed && allowed(root, item.entry.cwd)
+    if (!permitted()) return { reason: 'permission-required' }
+    const all = registry()
+    if ('reason' in all) return all
+    const known = new Set<string>()
+    for (const entry of all.value.values()) {
+      const state = entry.snapshot
+      if (state.providerId === provider.id && state.accountId === item.snapshot.accountId) known.add(state.threadId)
+    }
+    const reply = await provider.discover(id, query, known)
+    return permitted() ? reply : { reason: 'permission-required' }
   }
 
   async function open(root: AbsolutePath, key?: string): Promise<NativeReply<Current>> {
@@ -187,6 +206,7 @@ export function createNativeSessions(
     overview,
     provider,
     list,
+    discover,
     find,
     open,
     dispose,

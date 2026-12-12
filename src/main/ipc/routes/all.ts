@@ -114,6 +114,7 @@ export interface RouteDependencies {
   nativeSessions: NativeSessions
   providers: ProviderRegistry
   policy: ProviderPolicy
+  ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort
   list: Sessions
   opener: EnvironmentOpener
@@ -161,7 +162,16 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeNative(router, parts.nativeSessions, registry, scopeOf),
-      routeProviders(router, parts.providers, registry, scopeOf, parts.policy, parts.preferences, system.dialog),
+      routeProviders(
+        router,
+        parts.providers,
+        registry,
+        scopeOf,
+        parts.policy,
+        parts.preferences,
+        system.dialog,
+        list?.invalidateSessionMetadata
+      ),
       routeNewSession(router, {
         terminalAllowed: parts.policy?.terminal,
         platform,
@@ -245,7 +255,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log,
         terminalAllowed: parts.policy?.terminal
       }),
-      routeShell(router, { platform, terminals, registry, files, scopeOf, worktrees: parts.worktrees }),
+      routeShell(router, { platform, terminals, registry, files, scopeOf, worktrees: parts.worktrees, direct: parts }),
       routeSessions(router, {
         ...sessions,
         resume: { ...sessions?.resume, terminalAllowed: parts.policy?.terminal },
