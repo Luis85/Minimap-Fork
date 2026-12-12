@@ -64,6 +64,7 @@ export function createAppInbox(
       trackedInbox: parts.gitCli.trackedInbox
     })
   const inbox = createInboxReadModel({
+    data: parts.appData,
     files,
     watcher,
     log,

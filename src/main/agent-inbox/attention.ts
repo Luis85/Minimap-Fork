@@ -6,7 +6,9 @@ import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { AutopilotQuestions } from './autopilot-questions'
 import type { InboxDelivery } from './delivery-service'
+import type { Deferrals } from './deferrals'
 type InboxObserver = {
+  reminders?: Deferrals
   subscribe(
     root: AbsolutePath,
     listener: (snapshot: InboxSnapshot) => void
@@ -24,12 +26,15 @@ export function watchInboxAttention(
   let inboxSnapshot: InboxSnapshot | undefined
   let deliverySnapshot: DeliverySnapshot | undefined
   let live = true
+  const reminders = inbox.reminders?.watch(root, notify)
   function notify(): void {
-    if (live && inboxSnapshot) show(inboxAttention(inboxSnapshot, deliverySnapshot).map(({ id }) => id))
+    if (live && inboxSnapshot)
+      show(inboxAttention(inboxSnapshot, deliverySnapshot, reminders?.read().entries).map(({ id }) => id))
   }
   function receive(snapshot: InboxSnapshot): void {
     if (inboxSnapshot && snapshot.revision < inboxSnapshot.revision) return
     inboxSnapshot = snapshot
+    inbox.reminders?.reconcile(root, snapshot)
     notify()
   }
   const watched = inbox.subscribe(root, receive)
@@ -45,6 +50,7 @@ export function watchInboxAttention(
   return {
     dispose() {
       live = false
+      reminders?.dispose()
       questions?.dispose()
       watched.dispose()
       deliveries.dispose()

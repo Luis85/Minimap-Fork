@@ -48,16 +48,11 @@ const detailRow = computed(() => (state.value.details ? selection.value : undefi
 const empty = computed(() => !store.rows.length && !diagnostics.value.length)
 const profileProblems = computed(() => store.snapshot.diagnostics.filter(({ kind }) => kind === 'profile'))
 const action = computed(() => {
-  switch (state.value.tab) {
-    case 'agents':
-      return t.value.inbox.newAgent
-    case 'jobs':
-      return store.profiles.length ? t.value.inbox.view.newJob : undefined
-    case 'messages':
-      return !empty.value && store.profiles.length ? t.value.inbox.newChat : undefined
-    case 'settings':
-      return undefined
-  }
+  const tab = state.value.tab
+  if (tab === 'agents') return t.value.inbox.newAgent
+  if (tab === 'jobs' && store.profiles.length) return t.value.inbox.view.newJob
+  if (tab === 'messages' && !empty.value && store.profiles.length) return t.value.inbox.newChat
+  return undefined
 })
 function profile(id?: string) {
   editId.value = id
