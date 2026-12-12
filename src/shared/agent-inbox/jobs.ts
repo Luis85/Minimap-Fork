@@ -5,6 +5,7 @@ import { inboxAgentAddress as agent } from './access'
 const note = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
 const revision = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const action = v.variant('kind', [
+  v.strictObject({ kind: v.literal('resolve'), confirmed: v.literal(true), note }),
   v.strictObject({ kind: v.literal('complete'), note }),
   v.strictObject({ kind: v.literal('decline'), note }),
   v.strictObject({ kind: v.literal('block'), note }),
