@@ -3,6 +3,7 @@
  * Gerendertes Markdown, etwa einer Datei oder einer Nachricht. Das HTML kommt
  * maskiert aus `preview/markdown.ts`; der Inhalt ist nicht vertrauenswürdig.
  */
+import ExternalImage from './ExternalImage.vue'
 import CodeBlockTools from './CodeBlockTools.vue'
 import { useCodeBlocks } from '../../composables/use-code-blocks'
 import WikiIssue from './WikiIssue.vue'
@@ -41,7 +42,7 @@ onBeforeUpdate(() => {
   path = props.context.path
   shown = props.html
 })
-useDocumentImages(article, props)
+const { remote } = useDocumentImages(article, props)
 const codeBlocks = useCodeBlocks(article, props)
 const {
   problems,
@@ -100,6 +101,7 @@ function followLink(event: MouseEvent): void {
     @auxclick="followLink"
     v-html="markup"
   ></article>
+  <ExternalImage v-for="item in remote" :key="item.id" :item="item" />
   <CodeBlockTools v-for="block in codeBlocks" :key="block.id" :block="block.element" />
   <details ref="overview" v-if="problems.length" class="wiki-issues" :open="!!selected">
     <summary>{{ t.files.markdown.issues }} ({{ problems.length }})</summary>
