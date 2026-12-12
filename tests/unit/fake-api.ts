@@ -78,8 +78,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   const fake = createFakeTransport()
   // Die Einstellungen liest fast jedes Fenster; ohne Vorgabe des Tests gelten die Vorgaben der Liste.
   fake.answer(contract.settings.all, settingDefaults)
-  fake.answer(contract.inbox.viewMemory, initialMemory())
-  fake.answer(contract.inbox.updateView, true)
+  fake.answer(contract.inbox.viewMemory, initialMemory)
+  fake.answer(contract.inbox.updateView, () => true)
   const real = createApi(fake.transport)
 
   // Anmeldungen zählt die Hülle: `createApi` meldet sich je Kanal nur einmal beim Transport an.

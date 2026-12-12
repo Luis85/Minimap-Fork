@@ -1,7 +1,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { isIncoming, type InboxRow } from '../agent-inbox/threads'
 import { useInboxViewStore } from '../stores/inbox-view'
-import { observeInboxMessages } from '../agent-inbox/visibility'
+import { observeInboxMessages } from './use-inbox-visibility'
 
 /** Beim Zurücklesen verschieben neue Nachrichten weder Leseposition noch Fokus. */
 export function useInboxTimeline(timeline: Ref<HTMLElement | null>, row: () => InboxRow) {
