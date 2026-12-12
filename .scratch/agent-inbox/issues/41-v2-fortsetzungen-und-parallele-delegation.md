@@ -24,3 +24,5 @@ stage: build
 - 12.12.2026 · fcf739517, 730c977fa, 7823c166f · Gebaut in Welle 9, Prüfung am Ende. Wahl von alle, erstes oder kein Ergebnis in der Oberfläche. Drei Fälle mit Wiederholung und Neustart bestanden. Fünf ausgewählte MCP-, Protokoll- und Fortsetzungsfälle sowie ein Oberflächentest bestanden. Die Fortsetzung verwendet einen verifizierten Ergebnisbeleg. Es wird keine künstliche Agentenidentität erzeugt.
 
 - 12.12.2026 · 64b0953d0 · Zweite Gesamtprüfung. Verwaltete Delegation mit mehreren zugelassenen Zielen erprobt, einschließlich doppelter Bestätigungen.
+
+- 12.12.2026 · ce7a09833 · Gesamtprüfung und Korrekturlauf. Drei Fälle der parallelen Delegation hatten im Gesamtlauf 120 s überschritten. In der Testumgebung ohne Git entfallen Suchen in Elternordnern. Unabhängige Postfächer werden parallel gelesen. Alle sieben Interoperabilitätsfälle bestanden bei unveränderten Zeitgrenzen.

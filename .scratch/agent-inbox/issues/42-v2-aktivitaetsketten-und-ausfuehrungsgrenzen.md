@@ -26,3 +26,5 @@ stage: build
 - 12.12.2026 · 254d2cf74 (Wiederholung) · Serielle Nachprüfung der Kettensteuerung. Im kombinierten Lauf bestanden 46 von 51 Tests, 5 Fälle in claims.test.ts brachen nach Zeitüberschreitungen ab. Im unveränderten Einzelaufruf auf der Integration bestanden anschließend 12 von 12 Fällen in 45,46 s. Kein Test- oder Prozesslimit geändert.
 
 - 12.12.2026 · 1c82f2faf · Erste vollständige Fake-Stufe. Eine bestätigte Beendigung wurde beim Lesen fälschlich als gescheitert dargestellt. Die Nachprüfung derselben automatischen Übernahme erhält den Abbruchstatus.
+
+- 12.12.2026 · a2f8b0b58 · Gesamtprüfung und Korrekturlauf. Unbelegte optionale Grenzen wurden fälschlich als Nullwerte gespeichert. Nach der Korrektur bleiben sie ungesetzt. 6/6 gezielte Tests bestanden.

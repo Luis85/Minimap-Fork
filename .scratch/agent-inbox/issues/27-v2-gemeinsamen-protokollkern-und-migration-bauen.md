@@ -31,3 +31,5 @@ stage: build
 - 12.12.2026 · 3cee8be2 · Zwischenprüfung unter hoher Last. Der integrierte Lauf `npm run check:fast -- 3e83b09e` erreichte Vitest. Unter erheblicher Nebenlast schlugen read-model (2/7), publication (2/7), delivery-crash (20/21), EnvironmentView.drawer, explorer/watch, setup sowie mehrere Workflow-Suiten fehl. Den überholten Lauf nach weiteren Integrationen abgebrochen, Protokoll lokal in `v2-fast-1.log`. Außer den separat verglichenen Fällen keine Zuordnung zur Basis. Erneute Prüfung am Ende.
 
 - 12.12.2026 · 689bbff4e · Serielle Nachprüfung. `vitest run` mit einem Worker, 68 von 68 Tests in neun Dateien bestanden, darunter delivery-crash (21), read-model (7), publication (7) und Migration. Keine angepassten Fristen. Protokoll lokal in `v2-integrated-node.log`.
+
+- 12.12.2026 · 2a1e9bef2, f0862d9c4 · Gesamtprüfung und Korrekturlauf. Elf Rückgabetypen folgen nun Refused. Der nächste Gesamtlauf meldete TS2322 in claims.ts:138. Den Rückgabetyp direkt an der Prüfung präzisiert. Node- und E2E-Typecheck bestanden danach.
