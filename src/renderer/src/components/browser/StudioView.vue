@@ -10,6 +10,7 @@ import { surfaceOf } from '../../browser/tabs'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
+import { useStudioStore } from '../../stores/studio'
 import BrowserModeBar from './BrowserModeBar.vue'
 import BrowserNavBar from './BrowserNavBar.vue'
 import BrowserTabBar from './BrowserTabBar.vue'
@@ -19,6 +20,7 @@ import GuestSurface from './GuestSurface.vue'
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
 defineEmits<{ back: [] }>()
 const store = useBrowserTabsStore()
+const studio = useStudioStore()
 const t = useMessages()
 const nav = useTemplateRef('nav')
 
@@ -67,6 +69,14 @@ useKeys({ 'studio-escape': () => !props.hidden && store.escape() })
     <div v-else class="stage-state">
       <div class="state-card">
         <h2>{{ t.browser.empty.title }}</h2>
+        <div class="row-buttons">
+          <button type="button" class="button primary open-prototype" @click="studio.showList()">
+            {{ t.browser.empty.open }}
+          </button>
+          <button type="button" class="button create-prototype" @click="studio.createWithSession()">
+            {{ t.studio.menu.create }}
+          </button>
+        </div>
       </div>
     </div>
   </section>

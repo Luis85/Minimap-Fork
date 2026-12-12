@@ -27,7 +27,8 @@ export const browser: BrowserMessages = {
   leaveMode: 'Stop marking',
   loading: 'Loading',
   empty: {
-    title: 'No tab open'
+    title: 'No tab open',
+    open: 'Open prototype'
   },
   problem: {
     unreachable: 'Dev server not reachable',
