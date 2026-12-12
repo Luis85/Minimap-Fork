@@ -18,3 +18,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q1–Q7, Q12, Q19–Q27.
 - [ ] Der Nutzer hat den Dummy durchgeklickt; seine Entscheidungen stehen in der Spezifikation.
 
 ## Comments
+- 2026-12-12, Runde 1: [Clickdummy](../prototype/suche/clickdummy.html), [README](../prototype/suche/README.md) mit Hash-Links. Echte Features, Tickets und Dateien dieses Repos, Befehle aus dem Register; Sessions, Chats, Worktrees erfunden. Im Browser durchgeklickt (1280 und 700 px): Lupe, Strg+K, Strg+P, Gruppen unter „Alle“, Präfixe `#42` und `>`, Reiter „Text“ mit Sprung an die Zeile, Startseite. Nicht geklickt: Strg+Tab (fängt der Browser ab, im Dummy Alt+→/←). Wartet auf die Abnahme durch Luis.
