@@ -3,7 +3,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import type { AgentProfile, InboxMessage } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER, nameOf, profileOf } from '../../agent-inbox/threads'
 import { currentLanguage, currentLocale, useMessages } from '../../composables/use-i18n'
-import { renderMessageMarkdown } from '../../preview/markdown'
+import { handoffSections, renderMessageMarkdown } from '../../preview/markdown'
 import { useSessionsStore } from '../../stores/sessions'
 import MarkdownView from '../preview/MarkdownView.vue'
 import { api } from '../../app/api'
@@ -45,7 +45,9 @@ function answer(forward = false) {
 }
 async function copy(kind: 'text' | 'markdown' | 'link') {
   close()
-  const plain = element.value?.querySelector('.message-body')?.textContent
+  const plain = Array.from(element.value?.querySelectorAll('.message-body') ?? [], (node) => node.textContent).join(
+    '\n\n'
+  )
   const text = kind === 'link' ? source.value : kind === 'text' ? plain || props.message.body : props.message.body
   failed.value = !(await api.clipboard.writeText(text)).ok
 }
@@ -91,6 +93,12 @@ const sessions = useSessionsStore()
 const linked = computed(() => sessions.sessions?.find(({ id }) => id === props.message.sessionId))
 const hasLinks = computed(() => Boolean(props.message.references.length || linked.value))
 const role = computed(() => profileOf(props.message.from, props.profiles)?.description)
+const sections = computed(() =>
+  handoffSections(props.message.body).map((section) => ({
+    title: section.title,
+    html: renderMessageMarkdown(section.body, currentLanguage())
+  }))
+)
 const html = computed(() => renderMessageMarkdown(props.message.body, currentLanguage()))
 
 function name(participant: string): string {
@@ -177,7 +185,13 @@ function time(timestamp: string): string {
     <p v-if="failed || (message.replyTo && !reply)" role="status">{{ words.lost }}</p>
     <details v-if="message.kind === 'handoff'" class="handoff">
       <summary>{{ t.inbox.kinds.handoff }} · {{ message.body.replace(/^#+/, '').slice(0, 90) }}</summary>
-      <MarkdownView class="message-body" :html="html" @click.capture="follow" />
+      <template v-for="(section, index) in sections" :key="index">
+        <details v-if="section.title" :open="index === 0 || index === sections.length - 1">
+          <summary>{{ section.title }}</summary>
+          <MarkdownView class="message-body" :html="section.html" @click.capture="follow" />
+        </details>
+        <MarkdownView v-else class="message-body" :html="section.html" @click.capture="follow" />
+      </template>
       <details>
         <summary>{{ words.showSource }}</summary>
         <pre>{{ message.body }}</pre>
