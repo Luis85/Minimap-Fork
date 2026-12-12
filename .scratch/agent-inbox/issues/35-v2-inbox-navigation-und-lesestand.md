@@ -24,3 +24,5 @@ stage: build
 - 12.12.2026 · 74c20419d, d56f73f57 · Gebaut in Welle 2, Prüfung am Ende. Navigation, Lesestand und Einstellungen samt Migration. Erste 19 DOM- und drei IPC-Tests bestanden. Die Prüfung aller Fenstergrößen folgt mit der integrierten Oberfläche.
 
 - 12.12.2026 · 5e63339af, 8dc93b923 · Nachprüfung der zweiten Welle. Die typisierten API-Fakes sind berichtigt. `npm run check:fast` meldete `InboxView.vue:50:25 vue(return-in-computed-property)`. Der Rückgabepfad ist explizit, der gezielte Lintlauf bestanden.
+
+- 12.12.2026 · 1d2eb60f0, 5f3aff937, 8a066159b · Erste vollständige Fake-Stufe. Gespeicherte Bereiche und Einzelansicht bei schmalem Fenster im Test berücksichtigt. Vor der Wiederherstellung darf ein Bedienelement nicht aus dem Dokument verschwinden.

@@ -32,3 +32,5 @@ stage: build
 - 12.12.2026 · 226ba0889, f4e1a59f1 · Gebaut in Welle 8, Prüfung am Ende. Gezielte Abfrage und Publikationsbeleg ohne vollständigen Scan. [Nachmessung](../research/agent-inbox-v2/39-matrix.md) auf 16c7c58e7 ohne Abbruch. Beide MCP-Latenzziele verfehlt.
 
 - 12.12.2026 · e46524b37, c6fdc8e5e · Gebaut in Welle 10, Prüfung am Ende. [Windows-Nachmessung](../research/agent-inbox-v2/39-mcp-windows-begrenzt.json) auf e685bef79. Je 20 warme Aufrufe erfolgreich. Agentensuche 81,18 ms p95 im Ziel, Publikation 974,42 ms p95 über dem Ziel von 250 ms. Die Berechtigungsprüfung bleibt auch bei wartender Publikation wirksam.
+
+- 12.12.2026 · 82df33a6e · Erste vollständige Fake-Stufe. `node tests/e2e/run.mjs --stage=fake` auf dem ersten E2E-Build: 199 bestanden, 14 fehlgeschlagen (39,7 min). Timeout/Prüffehler in 07 (3), 28 (1), 41 (2), 42 Zustellung, 43 Verlauf, 44 Übergabe (2), 45 Härtung (3), 46 Vertagen. `Ereignis terminal.exit passt nicht zum Vertrag: exit.code: erwartet number`. Basis e31303e0 separat: 07 7/7 und 28 5/5 bestanden, daher keine Zuordnung als Basisfehler.

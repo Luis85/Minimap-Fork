@@ -24,3 +24,5 @@ stage: build
 - 12.12.2026 · c23d7f463, 1870f13a4, 832b7a2bb, 254d2cf74 · Gebaut in Welle 10, Prüfung am Ende. Kettenübergreifende Begrenzungen, Einzelsteuerung und Notstopp. Erste 31 Zustellprüfungen, vier Integrationsfälle und eine DOM-Prüfung bestanden. Nachprüfung zu unsicherem Stopp und Wartegrenzen läuft.
 
 - 12.12.2026 · 254d2cf74 (Wiederholung) · Serielle Nachprüfung der Kettensteuerung. Im kombinierten Lauf bestanden 46 von 51 Tests, 5 Fälle in claims.test.ts brachen nach Zeitüberschreitungen ab. Im unveränderten Einzelaufruf auf der Integration bestanden anschließend 12 von 12 Fällen in 45,46 s. Kein Test- oder Prozesslimit geändert.
+
+- 12.12.2026 · 1c82f2faf · Erste vollständige Fake-Stufe. Eine bestätigte Beendigung wurde beim Lesen fälschlich als gescheitert dargestellt. Die Nachprüfung derselben automatischen Übernahme erhält den Abbruchstatus.
