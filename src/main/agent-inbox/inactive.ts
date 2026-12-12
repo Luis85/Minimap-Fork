@@ -1,4 +1,4 @@
-import { type AbsolutePath, entryPath, childEntry } from '../../shared/brands'
+import { type AbsolutePath, ROOT_ENTRY, childEntry } from '../../shared/brands'
 import { INBOX_OWNER } from '../../shared/agent-inbox/questions'
 import type { InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { DeliverySnapshot } from '../../shared/agent-inbox/delivery'
@@ -46,7 +46,8 @@ function hasDraft(data: AppData, path: AbsolutePath, id: string) {
 }
 
 async function unchanged(files: EnvironmentFiles, root: AbsolutePath, thread: Conversation) {
-  const dir = entryPath('.minimap', 'chats', thread.id)
+  const dir = childEntry(childEntry(childEntry(ROOT_ENTRY, '.minimap'), 'chats'), thread.id)
+  if (!dir) return false
   for (const message of thread.messages) {
     const path = childEntry(dir, message.id + '.md')
     if (!path) return false
