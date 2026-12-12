@@ -163,3 +163,31 @@ describe('Lokales Laufjournal', () => {
     }
   )
 })
+
+it.each(['accept', 'reject', 'revise'] as const)(
+  'merkt nur die geprüfte Wahl %s, ohne Antworttext oder Nachweis',
+  (choice) => {
+    const api = fresh()
+    const doc: WorkflowDefinition = {
+      ...def,
+      nodes: [...def.nodes, { ...box, id: 'review', kind: 'human', settings: { completion: 'confirmation' } }],
+      flows: [
+        { id: 'one', sourceId: 's', targetId: 'job' },
+        { id: 'two', sourceId: 'job', targetId: 'review' },
+        { id: 'three', sourceId: 'review', targetId: 'e' }
+      ]
+    }
+    const start = value(api.start(doc, 'r')).commands[0]
+    if (!start) throw new Error('Auftrag fehlt')
+    const review = value(api.apply({ ...start, kind: 'complete' }, 1)).commands[0]
+    if (!review) throw new Error('Prüfung fehlt')
+    const questionId = JSON.stringify({ runId: 'r', nodeId: 'review', revision: 0, invocationId: review.invocationId })
+    value(api.apply({ ...review, kind: 'ask', questionId }, 2))
+    const answer = JSON.stringify({ choice, questionId, targetId: 'job', evidence: 'privat', values: {} })
+    value(api.apply({ ...review, kind: 'answer', questionId, answer }, 3))
+    const point = value(fresh().get('r')).run.checkpoints[3]
+    expect(point?.decision).toBe(choice)
+    expect(point?.targetId).toBe(choice === 'revise' ? 'job' : undefined)
+    expect(readFileSync(file(), 'utf8')).not.toContain('privat')
+  }
+)

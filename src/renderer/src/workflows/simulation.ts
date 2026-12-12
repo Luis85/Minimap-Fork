@@ -67,6 +67,7 @@ export function revisionTarget({ state, doc }: Simulation) {
 }
 
 export function atBreakpoint(run: Simulation, points: ReadonlySet<string>) {
+  if (run.state.trace?.some((id) => points.has(id))) return true
   return run.state.tokens.some((t) => points.has(t.nodeId) || (t.via !== undefined && points.has(t.via)))
 }
 

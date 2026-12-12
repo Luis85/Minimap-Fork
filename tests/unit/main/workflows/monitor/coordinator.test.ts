@@ -239,3 +239,76 @@ it(
     expect(requests).toHaveLength(1)
   }
 )
+
+it('hält eine abgewiesene Fortsetzung als Frage offen und sendet den Prompt nicht erneut', async () => {
+  const prompts: string[] = []
+  let available = true
+  const actor: WorkflowExecutor = {
+    available: () => available,
+    async execute({ command, node }) {
+      if (node.id === 'b') return { value: { kind: 'complete' } }
+      prompts.push(command.kind)
+      return command.kind === 'execute' ? { value: { kind: 'ask', questionId: 'q' } } : { value: { kind: 'complete' } }
+    }
+  }
+  const published: WorkflowDefinition = {
+    ...definition,
+    nodes: definition.nodes.map((n) =>
+      n.id === 'a' ? { ...box, id: 'a', kind: 'prompt', settings: { completion: 'confirmation' } } : n
+    )
+  }
+  const { monitor, start, list, state } = setup([actor], undefined, published)
+  const { runId } = await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
+  const pending = state()?.pending[0]
+  if (!pending) throw new Error('Frage fehlt')
+  available = false
+  value(
+    monitor.control({
+      kind: 'answer',
+      runId,
+      sequence: 2,
+      invocationId: pending.invocationId,
+      questionId: 'q',
+      answer: 'privat'
+    })
+  )
+  await vi.waitFor(() => expect(state()?.status).toBe('blocked'))
+  expect(state()?.pending[0]).toMatchObject({ status: 'waiting', questionId: 'q' })
+  expect(JSON.stringify(list())).not.toContain('privat')
+  const id = state()?.pending[0]?.invocationId ?? 0
+  expect(monitor.control({ kind: 'retry', runId, sequence: 4, invocationId: id })).toHaveProperty('reason')
+  available = true
+  value(monitor.control({ kind: 'answer', runId, sequence: 4, invocationId: id, questionId: 'q', answer: 'privat' }))
+  await vi.waitFor(() => expect(state()?.status).toBe('completed'))
+  expect(prompts).toEqual(['execute', 'resume'])
+})
+it('berücksichtigt lokale Schritte mit Nullkosten, unbekannte Ausführung bleibt gesperrt', async () => {
+  const calls: string[] = []
+  const actor: WorkflowExecutor = {
+    available: () => true,
+    async execute({ node }) {
+      calls.push(node.id)
+      return { value: { kind: 'complete' } }
+    }
+  }
+  const { start, list, state } = setup([actor], undefined, {
+    ...definition,
+    settings: { budget: { cost: 0, tokens: 0 } }
+  })
+  await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('blocked'))
+  expect(calls).toEqual(['a'])
+  expect(list()[0]?.usage).toMatchObject([{ nodeId: 'a', estimate: { tokens: 0, cost: 0 } }])
+  expect(list()[0]?.run.checkpoints.at(-1)?.blockedBy).toBe('budget')
+})
+it('behält bei Neustart und Abzweigung die ursprüngliche Freigabe zur Anzeige und zum Entzug', async () => {
+  const actor: WorkflowExecutor = { available: () => true, execute: async () => ({ value: { kind: 'reject' } }) }
+  const { monitor, start, list, state } = setup([actor])
+  const { runId } = await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('rejected'))
+  value(monitor.control({ kind: 'fork', runId, sequence: 2 }))
+  value(monitor.control({ kind: 'restart', runId, sequence: 2 }))
+  await vi.waitFor(() => expect(state()?.status).toBe('rejected'))
+  expect(list().map((item) => item.run.approved?.file)).toEqual(['snapshot', 'snapshot', 'snapshot'])
+})

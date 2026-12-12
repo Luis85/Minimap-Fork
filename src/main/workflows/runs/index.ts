@@ -1,3 +1,4 @@
+import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import type { AbsolutePath } from '../../../shared/brands'
 import {
   startWorkflow,
@@ -23,6 +24,29 @@ type Step =
   | { kind: 'start' | 'restart' | 'fork' | 'recover' }
 type Origin = Pick<WorkflowRun, 'definition' | 'source' | 'approved' | 'occurrence'>
 
+/** Nur die belegte Auswahl und die geprüfte Ziel-ID, nie den Freitext übernehmen. */
+function resolution(
+  origin: Origin,
+  prior: WorkflowCheckpoint[],
+  step: Step
+): Pick<WorkflowCheckpoint, 'decision' | 'targetId'> {
+  if (step.kind === 'revise') return { targetId: step.targetId }
+  if (step.kind !== 'answer') return {}
+  const pending = prior.at(-1)?.state.pending.find((p) => p.invocationId === step.invocationId)
+  const node = origin.definition.nodes.find((n) => n.id === pending?.nodeId)
+  if (!node) return {}
+  if (node.kind === 'service') {
+    if (step.answer === 'confirm') return { decision: 'accept' }
+    return step.answer === 'reject' ? { decision: 'reject' } : {}
+  }
+  const id = readDecisionId(step.questionId)
+  if (!id || id.runId !== step.runId || id.revision !== step.revision || id.nodeId !== node.id) return {}
+  const run = { ...origin, runId: step.runId, checkpoints: prior }
+  const result = readDecision(run, node, step.questionId, step.answer)
+  if (!result) return {}
+  if (result.kind === 'revise') return { decision: 'revise', targetId: result.targetId }
+  return { decision: result.kind === 'complete' ? 'accept' : 'reject' }
+}
 function record(
   origin: Origin,
   prior: WorkflowCheckpoint[],
@@ -42,7 +66,7 @@ function record(
     issued: commands.map((cmd) => cmd.invocationId),
     invocationId: 'invocationId' in step ? step.invocationId : undefined,
     questionId: 'questionId' in step ? step.questionId : undefined,
-    targetId: 'targetId' in step ? step.targetId : undefined,
+    ...resolution(origin, prior, step),
     outcome: 'outcome' in step ? step.outcome : undefined
   }
   return {
@@ -121,7 +145,11 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
   function restart(runId: string, expected: number, newRunId: string): Change {
     const last = latest(runId, expected)
     if ('reason' in last) return last
-    const origin = { definition: last.run.definition, source: { runId, sequence: expected } }
+    const origin = {
+      definition: last.run.definition,
+      approved: last.run.approved,
+      source: { runId, sequence: expected }
+    }
     const transition = restartWorkflow(origin.definition, last.state, newRunId)
     return storage.commit(record(origin, [], now(), { kind: 'restart' }, transition), 0)
   }
@@ -131,7 +159,7 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     if ('reason' in parent) return parent
     const point = parent.run.checkpoints[sequence - 1]
     if (!point) return { reason: 'missing' }
-    const origin = { definition: parent.run.definition, source: { runId, sequence } }
+    const origin = { definition: parent.run.definition, approved: parent.run.approved, source: { runId, sequence } }
     const state = uncertain(point.state, newRunId)
     return storage.commit(record(origin, [], now(), { kind: 'fork' }, { state, commands: [] }), 0)
   }
@@ -142,7 +170,14 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     const state = structuredClone(last.state)
     const pending = state.pending.find((p) => p.invocationId === invocationId)
     if (!pending || pending.status !== 'running') return { reason: 'stale' }
-    pending.status = 'failed'
+    // Die Antwort selbst bleibt flüchtig. Bei verweigerter Fortsetzung erneut
+    // dieselbe Frage zeigen, statt beim nächsten Versuch den Prompt neu zu senden.
+    const source = last.run.checkpoints.find((point) => point.kind === 'answer' && point.issued[0] === invocationId)
+    const node = last.run.definition.nodes.find((n) => n.id === pending.nodeId)
+    if (source?.questionId && !node?.settings?.['wait']) {
+      pending.status = 'waiting'
+      pending.questionId = source.questionId
+    } else pending.status = 'failed'
     state.status = 'blocked'
     const step: Step = { kind: 'blocked', invocationId, blockedBy }
     return storage.commit(record(last.run, last.run.checkpoints, now(), step, { state, commands: [] }), expected)

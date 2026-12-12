@@ -197,3 +197,31 @@ describe('Lokale Dienstaufgaben', () => {
     expect(delegate).toHaveBeenCalledTimes(2)
   })
 })
+
+it('gibt den Worktree erst nach dem tatsächlichen Ende der abgebrochenen Shell frei', async () => {
+  vi.useFakeTimers()
+  try {
+    let close = () => {}
+    const shell = {
+      run: vi.fn(
+        () =>
+          new Promise<{ exitCode: number }>((resolve) => {
+            close = () => resolve({ exitCode: 0 })
+          })
+      )
+    }
+    const service = createServiceExecutor({ files: memoryFiles({}), shell })
+    const settled = vi.fn()
+    const result = service.execute(execution({ ...command, timeoutMs: 100 })).then((value) => {
+      settled()
+      return value
+    })
+    await vi.advanceTimersByTimeAsync(110)
+    expect(shell.run).toHaveBeenCalledOnce()
+    expect(settled).not.toHaveBeenCalled()
+    close()
+    expect(await result).toEqual({ value: { kind: 'unknown' } })
+  } finally {
+    vi.useRealTimers()
+  }
+})

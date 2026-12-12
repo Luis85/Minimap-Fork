@@ -97,3 +97,15 @@ describe('Simulation über die Ablaufsteuerung', () => {
     })
   })
 })
+
+it('hält auch an der durchlaufenen Kante vor einer parallelen Verzweigung', () => {
+  const initial = begin('parallel', 2)
+  const edge = initial.doc.flows.find((flow) => flow.targetId === 'split')
+  if (!edge) throw new Error('Verzweigung fehlt')
+  const points = new Set([edge.id])
+  expect(atBreakpoint(initial, points)).toBe(false)
+  const next = simulate(initial, 'step')
+  expect(atBreakpoint(next, points)).toBe(true)
+  expect(atBreakpoint(next, new Set(['split']))).toBe(true)
+  expect(atBreakpoint(simulate(next, 'step'), points)).toBe(false)
+})

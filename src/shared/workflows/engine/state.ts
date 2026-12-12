@@ -57,6 +57,8 @@ export const engineStateSchema = v.object({
     'failed',
     'rejected'
   ]),
+  // Nur die zuletzt durchlaufenen Kanten und Knoten, auch zwischen zwei Aufgaben.
+  trace: v.optional(v.array(id)),
   completed: v.array(id),
   tokens: v.array(token),
   pending: v.array(pending)
