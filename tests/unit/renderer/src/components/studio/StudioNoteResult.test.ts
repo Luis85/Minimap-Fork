@@ -149,4 +149,29 @@ describe('Ergebnis an der Rückmeldung (design-studio/18, N3, N4, N11, C11)', ()
     await items[0]!.find('[data-handoff-current]').trigger('click')
     expect(wrapper.find('[data-note-editor] h2').text()).toBe('Rückmeldung 01 bearbeiten')
   })
+
+  it('Auftragsdetail: Weg des Ergebnisses und Abweisungen des Studio-Werkzeugs als Wort (design-studio/24)', async () => {
+    const { wrapper } = await mountColumn([
+      record({
+        via: { kind: 'tool' },
+        refusals: [
+          { reason: 'replay', at: '2026-12-12T10:00:00.000Z' },
+          { reason: 'outside-environment', at: '2026-12-12T10:01:00.000Z' }
+        ]
+      })
+    ])
+    await wrapper.find('[data-handoff-detail-toggle]').trigger('click')
+    expect(wrapper.find('[data-handoff-way]').text()).toBe('Ergebnis über report_result')
+    expect(wrapper.findAll('[data-handoff-refusals] li').map((item) => item.text())).toEqual([
+      'abgewiesen: Token schon eingelöst',
+      'abgewiesen: Datei außerhalb der Umgebung'
+    ])
+  })
+
+  it('Dateiweg mit Grund (Q15, N15)', async () => {
+    const { wrapper } = await mountColumn([record({ via: { kind: 'file', reason: 'not-studio-started' } })])
+    await wrapper.find('[data-handoff-detail-toggle]').trigger('click')
+    expect(wrapper.find('[data-handoff-way]').text()).toBe('Ergebnis über die Datei · nicht aus dem Studio gestartet')
+    expect(wrapper.find('[data-handoff-refusals]').exists()).toBe(false)
+  })
 })

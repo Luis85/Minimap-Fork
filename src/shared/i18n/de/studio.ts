@@ -4,6 +4,7 @@ import type { NoteReview } from '../../studio/note'
 import type { GroupWord, TargetWord } from '../../studio/reanchor'
 import type { StudioFileReason } from '../../studio/prototype-file'
 import type { DevUrlReason } from '../../studio/source'
+import type { StudioRefusal } from '../../studio/studio-refusal'
 
 export const studio = {
   heading: 'Prototypen',
@@ -171,6 +172,27 @@ export const studio = {
     sentItems: 'Rückmeldungen im Auftrag',
     sentRevision: (revision: number) => `gesendet r${revision}`,
     current: (revision: number) => `Aktuelle Fassung · r${revision}`,
+    /** Wie das Ergebnis zurückkommt und warum ein Aufruf abgewiesen wurde (design-studio/24, N4, N15). */
+    way: { tool: 'Ergebnis über report_result', file: 'Ergebnis über die Datei' },
+    fileReasons: { 'not-studio-started': 'nicht aus dem Studio gestartet', unavailable: 'Werkzeug nicht verfügbar' },
+    refused: (reason: string) => `abgewiesen: ${reason}`,
+    refusals: {
+      'unknown-token': 'Token unbekannt',
+      'no-token': 'ohne Token',
+      replay: 'Token schon eingelöst',
+      'already-bound': 'schon verbunden',
+      'not-bound': 'nicht eingelöst',
+      expired: 'Token abgelaufen',
+      revoked: 'widerrufen',
+      superseded: 'ersetzt',
+      'wrong-environment': 'andere Umgebung',
+      'foreign-session': 'fremde Session',
+      'outside-environment': 'Datei außerhalb der Umgebung',
+      invalid: 'ungültige Angaben',
+      'unknown-tool': 'unbekanntes Werkzeug',
+      'gateway-unreachable': 'Minimap nicht erreichbar',
+      'gateway-gone': 'Verbindung zu Minimap beendet'
+    } satisfies Record<StudioRefusal, string>,
     missingFile: 'Datei nicht gefunden',
     state: { waiting: 'Wartet', sent: 'Gesendet', held: 'Zurückgehalten', discarded: 'Verworfen' },
     reasons: {
