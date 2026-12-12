@@ -48,6 +48,7 @@ async function authorized(parts: Parts, run: Run, peer: Peer) {
   if (
     !scan.result.complete ||
     !profile ||
+    !(await parts.access.roles.allowed(peer.id, peer.root, profile)) ||
     parts.files.hash.sha256OfText(JSON.stringify(profile)) !== row.managed?.profileHash
   )
     return false

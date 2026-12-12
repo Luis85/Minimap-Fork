@@ -86,6 +86,7 @@ const delivery = v.strictObject({
 const receipt = v.strictObject({
   thread_id: inboxIdSchema,
   message_id: inboxIdSchema,
+  action_id: v.optional(inboxIdSchema),
   published: v.literal(true),
   deliveries: v.array(delivery)
 })

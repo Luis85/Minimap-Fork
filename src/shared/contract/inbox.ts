@@ -1,3 +1,4 @@
+import { roleDecision, roleReport } from '../agent-inbox/role-review'
 import { diagnosisAction, diagnosisResult } from '../agent-inbox/diagnosis'
 import * as v from 'valibot'
 import {
@@ -43,10 +44,20 @@ const transcriptResult = schemaOf<InboxTranscriptResult>()(
   v.union([v.object({ ok: v.literal(true), history: sessionHistorySchema }), v.object({ reason: transcriptReason })])
 )
 
+const draftSlot = v.union([
+  inboxIdSchema,
+  v.literal('new'),
+  v.literal('new:assignment'),
+  v.pipe(v.string(), v.maxLength(110), v.regex(/^new:agent:[a-z0-9]+(?:-[a-z0-9]+)*$/))
+])
 export const inbox = {
   deferrals: request('inbox.deferrals', { in: none, out: deferralSnapshot, reads: true }),
   deferralsChanged: event('inbox.deferrals-changed', deferralSnapshot),
   defer: request('inbox.defer', { in: deferCommand, out: v.boolean() }),
+  reviewRoles: request('inbox.review-roles', {
+    in: v.strictObject({ decision: v.optional(roleDecision) }),
+    out: roleReport
+  }),
   background: request('inbox.background', {
     in: v.strictObject({ enabled: v.optional(v.boolean()) }),
     out: v.picklist(['on', 'off', 'unavailable'])
@@ -87,13 +98,13 @@ export const inbox = {
   ignoreOffered: request('inbox.ignore-offered', { in: none, out: v.boolean(), reads: true }),
   ignoreChats: request('inbox.ignore-chats', { in: none, out: ignoreChatResultSchema }),
   chatDraft: request('inbox.chat-draft', {
-    in: v.object({ threadId: v.union([inboxIdSchema, v.literal('new')]) }),
+    in: v.object({ threadId: draftSlot }),
     out: v.nullable(chatDraftSchema),
     reads: true
   }),
   answerQuestion: request('inbox.answer-question', { in: questionActionSchema, out: chatWriteResultSchema }),
   saveChatDraft: request('inbox.save-chat-draft', {
-    in: v.object({ threadId: v.union([inboxIdSchema, v.literal('new')]), draft: v.nullable(chatDraftSchema) }),
+    in: v.object({ threadId: draftSlot, draft: v.nullable(chatDraftSchema) }),
     out: ignoreChatResultSchema
   })
 }

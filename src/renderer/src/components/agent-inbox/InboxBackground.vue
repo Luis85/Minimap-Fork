@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { inbox } from '../../../../shared/contract/inbox'
-import { api } from '../../app/api'
-import { inboxRequest } from '../../agent-inbox/ipc'
+import { useInboxStore } from '../../stores/inbox'
 import { useMessages } from '../../composables/use-i18n'
 
+const store = useInboxStore()
 const messages = useMessages()
 const text = computed(() => messages.value.inboxBackground)
 const enabled = ref(false)
@@ -13,12 +12,7 @@ const failed = ref(false)
 async function update(next?: boolean) {
   if (busy.value) return
   busy.value = true
-  const status = await inboxRequest(
-    inbox.background.input,
-    next === undefined ? {} : { enabled: next },
-    api.inbox.background,
-    { invalid: 'unavailable', failed: 'unavailable' }
-  )
+  const status = await store.background(next)
   failed.value = status === 'unavailable'
   enabled.value = status === 'on'
   busy.value = false

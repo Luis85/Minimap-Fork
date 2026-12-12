@@ -42,6 +42,18 @@ describe('Agentenverzeichnis', () => {
     expect(wrapper.emitted('write')).toEqual([['agent:builder']])
     expect(useInboxDelivery(pinia).snapshot.deliveries).toHaveLength(0)
   })
+  it('zeigt bei einer Einzelpause nur den betroffenen Agenten pausiert', async () => {
+    const { wrapper, pinia } = mountWithApp(InboxDirectory, {
+      api: { inboxAccess: { list: vi.fn().mockResolvedValue({ value: { trust: 'approval', grants: [] } }) } }
+    })
+    mounted = wrapper
+    useInboxStore(pinia).snapshot = snapshot([message(1)])
+    const delivery = useInboxDelivery(pinia)
+    delivery.snapshot = { ...delivery.snapshot, pausedAgents: ['tester'] }
+    await flushPromises()
+    expect(wrapper.findAll('[data-state=paused]')).toHaveLength(1)
+    expect(wrapper.get('[data-state=paused]').element.closest('tr')?.textContent).toContain('tester')
+  })
   it('trennt Verfügbarkeit, lokale Zeichen und gewünschte Rechte', () => {
     const agent = snapshot([message(1)]).profiles[0]!
     expect(displayState(agent, false, false, false)).toBe('available')

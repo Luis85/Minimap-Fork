@@ -43,7 +43,7 @@ const draft = computed<ChatDraft>(
       body: '',
       to: initialRecipients(props.thread, all.value),
       kind: 'message',
-      expectsResponse: true,
+      expectsResponse: false,
       references: []
     }
 )
@@ -66,7 +66,11 @@ function patch(change: Partial<ChatDraft>): void {
 
 const continuation = computed({ get: () => draft.value.continuation, set: (value) => patch({ continuation: value }) })
 const body = computed({ get: () => draft.value.body, set: (value) => patch({ body: value }) })
-const kind = computed({ get: () => draft.value.kind, set: (value) => patch({ kind: value }) })
+const kind = computed({
+  get: () => draft.value.kind,
+  set: (value) =>
+    patch(value === 'message' ? { kind: value, expectsResponse: false, continuation: 'none' } : { kind: value })
+})
 const expects = computed({ get: () => draft.value.expectsResponse, set: (value) => patch({ expectsResponse: value }) })
 
 function removeRecipient(id: string): void {
@@ -96,6 +100,9 @@ async function reply(message: InboxMessage, forward = false) {
   const target = options.value.includes(message.from) ? [message.from] : []
   patch({
     replyTo: message.id,
+    expectsResponse: false,
+    continuation: 'none',
+    kind: 'message',
     to: forward ? [] : target,
     round: false,
     body: forward ? [body.value, message.body].filter(Boolean).join('\n\n') : body.value
@@ -147,7 +154,7 @@ const showKind = computed(() => advanced.value || kind.value !== 'message')
 const showContinuation = computed(
   () => props.thread.schemaVersion === 2 && expects.value && (kind.value === 'assignment' || kind.value === 'handoff')
 )
-const showExpectation = computed(() => advanced.value || !expects.value)
+const showExpectation = computed(() => advanced.value || expects.value)
 const expansionLabel = computed(() => (expanded.value ? words.value.collapse : words.value.expand))
 const sendLabel = computed(() =>
   receivers.value.length > 1 ? words.value.sendMany(receivers.value.length) : words.value.send

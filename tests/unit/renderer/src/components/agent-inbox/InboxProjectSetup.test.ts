@@ -27,6 +27,24 @@ describe('Einrichtung und Verbindung', () => {
     expect(setup).toHaveBeenLastCalledWith({ action: 'install', token, groups: ['skill'] })
     wrapper.unmount()
   })
+  it('bestätigt bei fehlendem Programm nur die Antwort des Koordinators', async () => {
+    const configuration = vi.fn().mockResolvedValue({
+      value: { configuration: '{}', environment: 'Test', version: 2, verified: false, installed: false }
+    })
+    const list = vi.fn().mockResolvedValue({ value: { grants: [], trust: 'approval' } })
+    const { wrapper } = mountWithApp(InboxConnections, {
+      language: 'en',
+      api: { inboxAccess: { configuration, list } }
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('MCP executable missing')
+    expect(wrapper.text()).not.toContain('Coordinator verified')
+    await wrapper.get('[data-verify]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Coordinator verified')
+    expect(wrapper.text()).not.toContain('Connection verified')
+    wrapper.unmount()
+  })
   it('prüft die Verbindung auf Wunsch und kopiert die Konfiguration unverändert', async () => {
     const config = '{"mcpServers":{}}'
     const configuration = vi.fn(async ({ verify }: { verify: boolean }) => ({
@@ -45,7 +63,7 @@ describe('Einrichtung und Verbindung', () => {
     await wrapper.get('[data-verify]').trigger('click')
     await flushPromises()
     expect(configuration).toHaveBeenLastCalledWith({ verify: true })
-    expect(wrapper.text()).toContain('Connection verified')
+    expect(wrapper.text()).toContain('Coordinator verified · MCP executable found')
     wrapper.unmount()
   })
 })

@@ -58,7 +58,7 @@ function markdownFor(
   concurrent: number,
   previous: Record<string, unknown> = {}
 ): string {
-  const provider = previous['provider'] ?? fields.provider ?? 'claude-code'
+  const provider = fields.provider ?? previous['provider'] ?? 'claude-code'
   const mailbox = provider === 'mailbox'
   const header = stringify({
     ...previous,
@@ -99,6 +99,7 @@ export async function readEditableInboxProfile(
 }
 
 function widerRights(current: AgentProfile | undefined, fields: InboxProfileFields) {
+  if (current && fields.provider && current.provider !== fields.provider) return true
   const rank = { 'read-only': 0, edit: 1, full: 2 }
   const targets = current?.allowedTargets ?? ['human:owner']
   if (fields.allowedTargets.some((target) => !targets.includes(target))) return true
@@ -119,7 +120,8 @@ function revisedProfile(command: InboxProfileWrite, root: AbsolutePath, id: stri
   const document = old === undefined ? undefined : readDocument('profile', old)
   if (document && 'reason' in document) return { reason: 'invalid-fields' } as const
   const current = old === undefined ? undefined : sameProfile(old, id)
-  if (current && fields.provider && current.provider !== fields.provider) return { reason: 'invalid-fields' } as const
+  if (current && fields.provider && current.provider !== fields.provider && current.schemaVersion !== 2)
+    return { reason: 'invalid-fields' } as const
   const content = markdownFor(fields, id, current?.maxConcurrentRuns ?? 1, document?.data)
   if (Buffer.byteLength(content) > limits.maxBytes) return { reason: 'too-large' } as const
   if (!sameProfile(content, id)) return { reason: 'invalid-fields' } as const

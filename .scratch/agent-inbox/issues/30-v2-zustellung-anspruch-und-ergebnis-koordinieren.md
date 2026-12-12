@@ -26,3 +26,5 @@ stage: build
 - 12.12.2026 · ccad590ce (Nachlauf) · Zwischenprüfung unter hoher Last. Unter Last meldeten 5 Anspruchstests und 4 Dispatch-Tests Zeitüberschreitungen, 20 Zustelltests bestanden. Der vorherige fokussierte Lauf bestand mit 29/29. Statische Prüfung im Nachlauf erfolgreich. Erneute integrierte Prüfung am Ende.
 
 - 12.12.2026 · 689bbff4e · Serielle Nachprüfung. Serieller Integrationslauf mit Tickets 16, 27–30, 35 bestanden, einschließlich Ansprüchen (5) und Dispatch (4). Typecheck und Oxlint der integrierten dritten Welle bestanden.
+
+- 12.12.2026 · 052774378 · Erste Gesamtprüfung. Kürzen des Journals ohne Wechsel der Datei konnte erneute Zustellung ermöglichen. Ein unabhängiger Nachweis für Größe und Hash sperrt nicht belegte Zustände. 15 gezielte Tests bestanden.

@@ -14,6 +14,7 @@ export type DispatchSource = {
   profile: AgentProfile
   thread: Thread
   manual: boolean
+  reviewRequired?: boolean
   resumeOf?: string
 }
 export type Candidate = DispatchSource & { claim: InboxClaimRow }
@@ -60,9 +61,39 @@ export function candidates(snapshot: InboxScan, publications: PendingPublication
   return found
 }
 
+function temporaryMailbox(access: InboxAccessSnapshot, target: string): AgentProfile | undefined {
+  const grant = access.grants.find(
+    ({ state, requested }) =>
+      state === 'approved' &&
+      requested.actor === target &&
+      requested.provider === 'temporary' &&
+      requested.role === 'mailbox' &&
+      requested.rights.includes('read') &&
+      requested.until !== undefined &&
+      requested.until > Date.now()
+  )
+  if (!grant) return
+  const { name, capabilities, targets } = grant.requested
+  return {
+    id: target.slice(6),
+    name,
+    description: '',
+    schemaVersion: 2,
+    provider: 'mailbox',
+    model: 'default',
+    effort: 'default',
+    activation: 'manual',
+    capabilityProfile: 'read-only',
+    maxConcurrentRuns: 1,
+    body: '',
+    allowedTargets: targets,
+    capabilities
+  }
+}
+
 function recipient(profiles: AgentProfile[], message: Source, target: string, access: InboxAccessSnapshot) {
   if (message.from === target || !target.startsWith('agent:')) return
-  const profile = profiles.find((p) => 'agent:' + p.id === target)
+  const profile = profiles.find((p) => 'agent:' + p.id === target) ?? temporaryMailbox(access, target)
   if (!profile || (profile.activation === 'disabled' && profile.provider !== 'mailbox')) return
   const permission = senderPolicy(access, profiles, message, target)
   if (permission === 'denied') return
@@ -97,13 +128,18 @@ function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'],
 }
 function queuedState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
   const { profile, publication, manual } = candidate
+  if (candidate.reviewRequired) return { status: 'blocked', reason: 'unauthorized' }
   if (profile.provider === 'mailbox') return { status: 'blocked', reason: 'mailbox' }
   if (!old?.approved) {
     if (publication.origin === 'approval' && trust !== 'trusted')
       return { status: 'awaiting_approval', reason: 'file-approval' }
     if (manual) return { status: 'awaiting_approval', reason: 'manual' }
   }
-  if (old?.status === 'blocked' && old.reason && !['mailbox', 'claimed', 'received'].includes(old.reason))
+  if (
+    old?.status === 'blocked' &&
+    old.reason &&
+    !['mailbox', 'claimed', 'received', 'unauthorized'].includes(old.reason)
+  )
     return { status: 'blocked', reason: old.reason }
   return { status: 'queued' }
 }

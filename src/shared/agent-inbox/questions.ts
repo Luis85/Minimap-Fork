@@ -78,13 +78,22 @@ export function personalApproval(question: InboxMessage, rows: readonly Delivery
   )
 }
 
-function deliveryAttentionKind({ status, reason, attempt }: Delivery): InboxAttentionItem['kind'] | undefined {
+function needsIntervention(status: Delivery['status']) {
+  return status === 'failed' || status === 'uncertain'
+}
+
+function deliveryAttentionKind({
+  status,
+  reason,
+  attempt,
+  coordinated
+}: Delivery): InboxAttentionItem['kind'] | undefined {
   if (status === 'awaiting_approval') {
     if (reason === 'permission-contact-unavailable') return 'permission-required'
     return reason === 'permission-required' ? undefined : 'approval'
   }
   if (status === 'blocked' && isChainLimit(reason)) return 'limit'
-  if (attempt > 0 && (status === 'failed' || status === 'uncertain')) return status
+  if ((attempt > 0 || coordinated) && needsIntervention(status)) return status
   return undefined
 }
 

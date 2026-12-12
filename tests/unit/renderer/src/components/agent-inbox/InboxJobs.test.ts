@@ -68,11 +68,28 @@ it('öffnet die Auftragsdetails und verlangt einen Grund vor der Ablehnung', asy
   wrapper.unmount()
 })
 
-it('zeigt bei unklarem Ausgang nur den Sprung zum Ursprung', async () => {
+it('löst den unklaren Ausgang nur mit begründeter Bestätigung auf', async () => {
+  const { wrapper, change } = show('uncertain')
+  await flushPromises()
+  await wrapper.get('tbody button').trigger('click')
+  expect(wrapper.find('dialog select').exists()).toBe(false)
+  await wrapper.get('dialog textarea').setValue('Ausführung beendet')
+  expect(wrapper.get('[data-apply]').attributes('disabled')).toBeDefined()
+  await wrapper.get('dialog input[type=checkbox]').setValue(true)
+  await wrapper.get('[data-apply]').trigger('click')
+  await flushPromises()
+  expect(change).toHaveBeenCalledWith({
+    deliveryId,
+    revision: 1,
+    action: { kind: 'resolve', confirmed: true, note: 'Ausführung beendet' }
+  })
+  wrapper.unmount()
+})
+it('behält bei unklarem Ausgang den Sprung zum Ursprung', async () => {
   const { wrapper } = show('uncertain')
   await flushPromises()
   await wrapper.get('tbody button').trigger('click')
-  expect(wrapper.find('[data-apply]').exists()).toBe(false)
+  expect(wrapper.get('[data-apply]').attributes('disabled')).toBeDefined()
   await wrapper.get('[data-origin]').trigger('click')
   expect(wrapper.emitted('open')).toEqual([[threadId, messageId]])
   wrapper.unmount()
