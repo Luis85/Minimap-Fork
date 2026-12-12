@@ -69,7 +69,8 @@ summary {
   cursor: pointer;
   font-weight: 600;
 }
-details[open] > * + * {
+.triple,
+details > .field {
   margin-top: 10px;
 }
 

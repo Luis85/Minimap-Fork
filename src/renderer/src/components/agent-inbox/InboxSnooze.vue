@@ -38,7 +38,7 @@ async function set(until: number | null) {
 }
 </script>
 <template>
-  <div v-if="until" class="waiting">
+  <div v-if="until" class="control-row waiting">
     <span>{{ words.waiting(formatted) }}</span>
     <button class="button" :disabled="busy" @click="set(null)">{{ words.wake }}</button>
     <button class="button quiet" @click="open">{{ words.change }}</button>
@@ -53,7 +53,7 @@ async function set(until: number | null) {
     :busy="busy"
     @close="opened = false"
   >
-    <header class="dialog-heading">
+    <header class="control-row dialog-heading">
       <h1 id="defer-title">{{ words.until }}</h1>
       <button class="button quiet close" :aria-label="t.inbox.delivery.close" :disabled="busy" @click="opened = false">
         <AppIcon name="close" />
@@ -73,7 +73,7 @@ async function set(until: number | null) {
     </div>
     <label>{{ words.date }}<input type="datetime-local" v-model="custom" :disabled="busy" step="1" /></label>
     <p v-if="failed" role="alert">{{ t.inbox.chatWrites.failed }}</p>
-    <footer>
+    <footer class="control-row">
       <button class="button" :disabled="busy" @click="opened = false">{{ t.inbox.view.cancel }}</button>
       <button class="button primary" :disabled="busy || !(selected > now)" @click="set(selected)">
         {{ words.accept }}
@@ -82,14 +82,6 @@ async function set(until: number | null) {
   </ModalDialog>
 </template>
 <style scoped>
-.waiting,
-header,
-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 .waiting {
   font-size: var(--text-m);
   color: var(--muted);

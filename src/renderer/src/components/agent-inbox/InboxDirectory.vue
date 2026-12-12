@@ -86,7 +86,7 @@ function write() {
 </script>
 <template>
   <div class="agent-directory">
-    <div class="controls">
+    <div class="control-row controls">
       <input type="search" v-model="query" :aria-label="words.search" :placeholder="words.search" />
       <select v-model="provider" :aria-label="words.provider">
         <option value="">{{ words.allProviders }}</option>
@@ -154,7 +154,7 @@ function write() {
           <dd>{{ details.count }}</dd>
         </dl>
       </section>
-      <footer>
+      <footer class="control-row">
         <button class="button" @click="edit">{{ details.temporary ? words.promote : words.edit }}</button>
         <button class="button primary" :disabled="details.status === 'disabled'" @click="write">
           {{ t.inbox.newChat }}
@@ -168,13 +168,6 @@ function write() {
   overflow: auto;
   flex: 1;
   padding: 20px var(--page-inline);
-}
-.controls,
-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 input,
 select {
