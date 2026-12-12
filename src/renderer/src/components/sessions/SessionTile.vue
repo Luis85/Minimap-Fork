@@ -149,7 +149,13 @@ const placedText = computed(() =>
   inSidebar.value ? t.value.sidebar.inRightSidebar : t.value.environment.view.inLayout
 )
 /** Die Herkunft; fehlt, wenn sich nichts sagen lässt (sessions/40). */
-const origin = computed(() => (props.session.kind === 'native' ? '' : tileOrigin(props.session, !!props.provisional)))
+const origin = computed(() => {
+  const { session, provisional } = props
+  if (session.kind === 'native') return undefined
+  const icon = originIcon(session)
+  const text = tileOrigin(session, !!provisional)
+  return icon && text ? { icon, text, title: originTitle(session) } : undefined
+})
 /** Nur der Name des Worktrees, direkt nach dem Status (Q27), oder „Worktree entfernt“; leer im Hauptordner und ohne Git. */
 const worktree = computed(() => (props.withoutWorktree ? '' : tileWorktree(props.session)))
 
@@ -223,9 +229,9 @@ function retry(): void {
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
       <span v-if="!provisional" class="truncate">{{ providerLabel(session, t.providerSettings) }}</span>
-      <p v-if="origin" class="location" :title="originTitle(session)">
-        <AppIcon v-if="originIcon(session)" :name="originIcon(session)!" />
-        {{ origin }}
+      <p v-if="origin" class="location" :title="origin.title">
+        <AppIcon :name="origin.icon" />
+        {{ origin.text }}
       </p>
       <!-- Die Subagents vor dem Ticket: „Verknüpfen“ steht so immer ganz rechts. -->
       <SubagentList :subagents="session.subagents" compact />
