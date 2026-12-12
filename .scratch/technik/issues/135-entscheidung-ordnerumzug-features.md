@@ -24,3 +24,5 @@ Bezug: [Review](../../../docs/review/foundation-review.md), Abschnitt 7. Plan: [
 
 - 2026-12-08, angelegt aus dem Review `docs/review/foundation-review.md`, Abschnitt 7.
 - 2026-12-09, **Entscheidung (Luis, in der Befragung zum Plan [Politur](../specs/politur.md)): kein Umzug nach `features/`**, weder im Hauptprozess noch in der Oberfläche. Stattdessen werden die vorhandenen Ordner unter `src/main` Funktionen mit einer Einstiegsdatei, geprüft durch fallow (Politur 2.8). Die Oberfläche bekommt eine geschriebene Ordnerregel (Politur 3.10, Ausblick). Die ruhenden Regeln für `src/main/features/*` entfallen mit Politur 0.4; `docs/review/spec.md` Abschnitt 2.2 wird mit Politur 0.5 als überholt gekennzeichnet. Damit sind die beiden Kriterien abgedeckt; abgehakt werden sie, wenn diese Pakete fertig sind.
+
+- 2026-12-12, Welle 0. Abschnitt 2.2 in docs/review/spec.md ist als überholt gekennzeichnet. docs/architecture.md beschreibt die bestehende Ordnerregel, eslint.config.js enthält keine Regeln für die verworfenen features-Ordner mehr.

@@ -1,0 +1,20 @@
+# 193: Attach vor dem ersten Bild reproduzierbar prüfen
+
+**What to build:** Unter Last wird die Fehlermeldung im Test zum ersten Bild, bevor das Ende des Prozesses eintrifft. Die Fälle 07:90 und 07:130 scheiterten auch auf der Basis von PR 35.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+## Entscheidungen
+
+1. Nur für die beiden Fixtures zum frühen Ende die Reihenfolge von Ausgabe und Exit deterministisch machen. 2. Die echten Bytes, Exit-Nachweise und erneuten Versuche erhalten. Der späte Fehler bleibt ein eigener Fall.
+
+## Abnahmekriterien
+
+- [ ] Die Fälle zum frühen und späten Ende unterscheiden sich reproduzierbar.
+- [ ] Die bisherigen Assertions, Produktfristen und die echte PTY bleiben erhalten.
+
+## Comments
+
+- 2026-12-12, Welle 0. Aus den Nachprüfungen von PR 35, Basis `47ca5910c`.

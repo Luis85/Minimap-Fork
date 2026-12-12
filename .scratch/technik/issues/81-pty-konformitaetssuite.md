@@ -56,3 +56,5 @@ Bezug: [Review](../../../docs/review/tauri-readiness.md), Abschnitt C4. Plan: [T
 - Nicht geprüft: Lauf von `npm run test:pty` unter macOS (sollte wie unter Linux gehen) und der Windows-Adapter gegen die Suite (braucht Electron; der Treiber mit `cmd.exe`-Programmen fehlt noch; Ticket 91). E2E nicht ausgeführt.
 - `npm run check` grün (3915 Tests bestanden, 15 übersprungen; fallow nur berichtend: `conformance.ts` taucht in der Komplexitätsliste auf).
 - 108 (Review, 2026-12-08): Umsetzung (`61144a7`) ist im Stand von `fund/technik-108` vorhanden. Kein `stage` gesetzt, richtig: das Kriterium zu `scripts/measure-pty-start.mjs` und `scripts/measure-terminal.mjs` ist offen (Messung unter Windows, Ticket 91). Status bleibt `ready-for-agent`.
+
+- 2026-12-12, Welle 0. Die Pfade lauten inzwischen scripts/measure/measure-pty-start.mjs und scripts/measure/measure-terminal.mjs. Beide starten eine eigene Claude-Session unter Windows in einem bereits vertrauten Ordner. Ein Linux-Ausgangswert lässt sich damit nicht gewinnen. Den nativen Windows-Nachweis führen terminal/55 und technik/91.

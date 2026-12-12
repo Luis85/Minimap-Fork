@@ -47,3 +47,5 @@ Die Shell-Anmeldung im Main vor dem ersten Warten an Scope, Shell-ID und Versuch
 - 2026-12-11, Windows-x64-Paket auf `4b0781fb`: Acht Schließvorgänge erreichten den echten ConPTY-Helfer vor bekannter PID und bestätigter Job-Zuordnung. Alle acht PTYs meldeten Exit und keine der acht anschließend erfassten PIDs lebte noch. Das ergänzt die Routentests zum Widerruf vor dem Spawn und prüft das Beenden nach bereits begonnener PTY-Erzeugung. Zeitvorgabe und übrige Plattformabnahme siehe [terminal/57](57-prozessbaum-von-hand-pruefen.md).
 
 - 2026-12-11, vollständiges `npm run check` auf Windows x64 für `8297be3e` mit vier Vitest-Workern bestanden (7.947 Tests bestanden, 31 übersprungen). Protokoll und Plattformstand in [terminal/57](57-prozessbaum-von-hand-pruefen.md).
+
+- 2026-12-12, Welle 0, Abgleich mit 47ca5910c. Alle Kriterien sind bereits belegt. Die erneute Prüfung erfolgt mit dem integrierten Stand.

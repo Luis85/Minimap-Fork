@@ -47,3 +47,5 @@ In `nextAccess` den letzten gültigen Versuch und die Stop-Runde atomar gegen di
 - 2026-12-11, Windows-x64-Paketnachlauf mit echter Claude-Hintergrundsession und aktiver Attach-PTY. Auf der Paketbasis und im neuen Paket durchlief „Session beenden“ die Phasen Rückfrage, Trennen, erneute Abfrage und Beenden. Nach dem erfolgreichen IPC-Ergebnis war die Session auch in der aktiven CLI-Liste weg. Der korrigierte Test verwendete die vollständige Session-ID und wartete auf die erste sichtbare Attach-Ausgabe. Dafür war keine Produktänderung nötig. Die übrige Plattformabnahme steht in [terminal/57](../../terminal/issues/57-prozessbaum-von-hand-pruefen.md).
 
 - 2026-12-11, vollständiges `npm run check` auf Windows x64 für `8297be3e` mit vier Vitest-Workern bestanden (7.947 Tests bestanden, 31 übersprungen). Protokoll und Plattformstand in [terminal/57](../../terminal/issues/57-prozessbaum-von-hand-pruefen.md).
+
+- 2026-12-12, Welle 0, Abgleich mit 47ca5910c. Alle Kriterien waren bereits belegt. Die Schreibersperre bleibt erhalten. Erneute Prüfung nach Integration zusammen mit terminal/70.
