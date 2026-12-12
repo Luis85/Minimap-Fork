@@ -134,3 +134,12 @@ export function createPublisher(hash: Sha256OfText) {
     return { ok: true, threadId, messageId, createdAt, fingerprint }
   }
 }
+
+export function terminalPublication(journal: InboxJournal, hash: Sha256OfText, inboxId: string, executionId: string) {
+  const state = restore(journal)
+  if ('reason' in state) return
+  const expected = hash(JSON.stringify([inboxId, executionId]))
+  for (const { row, published } of state.records.values()) {
+    if (published && row.terminal && row.execution === expected) return row
+  }
+}

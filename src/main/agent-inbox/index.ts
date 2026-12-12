@@ -313,3 +313,6 @@ export {
 export { createInboxAccess, type InboxAccess, type InboxChannel, type InboxRules } from './access'
 
 export { createInboxCoordinator, type InboxCoordinator } from './coordinator'
+
+export { createInboxClaims, type InboxClaims } from './claims'
+export type { InboxClaimRow } from './claim-ledger'

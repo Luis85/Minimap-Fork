@@ -1,3 +1,4 @@
+import { claimProof } from './claim-proof'
 import type { AbsolutePath } from '../../shared/brands'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { InboxIdentity, InboxLease, InboxPeer, InboxResult } from '../ports/inbox-host'
@@ -208,6 +209,7 @@ export function createInboxCoordinator(parts: Parts) {
   }
 
   return {
+    claimProof: claimProof(parts.files, parts.writer, publications),
     run,
     resolve,
     writable,
