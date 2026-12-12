@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { editWorkflow, type WorkflowEdit, type WorkflowHistory } from '@src/shared/workflows/edit'
+import { replaceWorkflow, editWorkflow, type WorkflowEdit, type WorkflowHistory } from '@src/shared/workflows/edit'
 
 const box = { x: 4, y: 5, width: 80, height: 20 }
 const empty: WorkflowHistory = {
@@ -32,6 +32,16 @@ const connected = apply(start, {
 })
 
 describe('editWorkflow', () => {
+  it('begrenzt eine Sammeländerung auf das geöffnete Dokument und prüft die Verweise', () => {
+    expect(replaceWorkflow(empty, { ...empty.present, id: 'andere' })).toEqual({
+      reason: 'invalidReference',
+      id: 'andere'
+    })
+    expect(replaceWorkflow(connected, { ...connected.present, nodes: [] })).toEqual({
+      reason: 'invalidReference',
+      id: 'f'
+    })
+  })
   it('verschiebt mit Anschluss, bewahrt explizite Zuweisung und Einstellungen und stellt den alten Stand wieder her', () => {
     const moved = apply(connected, { kind: 'move', id: 'a', x: 10, y: 15, laneId: 'lane' })
     expect(moved.present.nodes[0]).toEqual({ ...agent.present.nodes[0], x: 10, y: 15, laneId: 'lane' })
