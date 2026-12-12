@@ -1,12 +1,13 @@
 import type {
   DeliveryChain,
+  DeliverySnapshot,
   DeliveryControl,
   DeliveryReason,
   DeliverySettings,
   DeliveryStatus
 } from '../../shared/agent-inbox/delivery'
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
-import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
+import { deliveryView, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
 
 type Chat = InboxSnapshot['threads'][number]
 
@@ -50,7 +51,7 @@ export function authorized(
   prior: Iterable<DeliveryRecord>,
   checkout: string | null
 ): recipient is AgentProfile {
-  // V2 benötigt einen eigenen Herkunfts- und Rechtebeleg des Koordinators.
+  // V2 benÃ¶tigt einen eigenen Herkunfts- und Rechtebeleg des Koordinators.
   if (message.schemaVersion === 2 || thread.schemaVersion === 2 || !legacyProfile(recipient)) return false
   if (!thread.participants.includes(message.from) || !thread.participants.includes(actor(recipient))) return false
   if (message.to.some((name) => !thread.participants.includes(name))) return false
@@ -68,7 +69,7 @@ export function authorized(
   )
 }
 
-/** Zähler für das Read-Model aus denselben reservierten Versuchen wie die Grenzen. */
+/** ZÃ¤hler fÃ¼r das Read-Model aus denselben reservierten Versuchen wie die Grenzen. */
 export function deliveryChains(records: Iterable<DeliveryRecord>, now: number): DeliveryChain[] {
   const chains = new Map<string, DeliveryChain>()
   for (const { correlationId, attempt, delegated, firstStartedAt } of records) {
@@ -140,7 +141,7 @@ export function turnPrompt(
     .filter(({ id, fingerprint }) => fingerprints.get(id) === fingerprint)
     .map(({ from, body }) => from + '\n' + body)
     .join('\n\n')
-  // Die adressierte Nachricht hat Vorrang. Pfade werden für den Turn nicht gelesen.
+  // Die adressierte Nachricht hat Vorrang. Pfade werden fÃ¼r den Turn nicht gelesen.
   const references = message.references.map((reference) => ('path' in reference ? reference.path : reference.id))
   const details = references.length ? '\nReferences: ' + references.join(', ') : ''
   const assignment = toBytes('Assignment from ' + message.from + ':\n' + message.body + details).subarray(
@@ -204,4 +205,24 @@ export function interruptedDeliveries(rows: Iterable<DeliveryRecord>, now: numbe
     const next = row.status === 'running' ? transition(row, 'uncertain', now, 'interrupted') : undefined
     return next ? [next] : []
   })
+}
+
+export function deliverySnapshot(
+  journal: DeliveryJournal,
+  active: ReadonlyMap<string, { prefix: string }>,
+  revision: number,
+  authStatus: DeliverySnapshot['authStatus'],
+  now: number
+): DeliverySnapshot {
+  return {
+    revision,
+    deliveries: Array.from(journal.deliveries.values(), (row) =>
+      deliveryView(row, row.managed ? undefined : active.get(row.id)?.prefix)
+    ),
+    settings: journal.settings,
+    pausedThreads: journal.pausedThreads,
+    authStatus,
+    journalAvailable: journal.available,
+    chains: deliveryChains(journal.deliveries.values(), now)
+  }
 }

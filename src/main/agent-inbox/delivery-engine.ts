@@ -9,14 +9,14 @@ import {
 } from '../../shared/agent-inbox/delivery'
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AgentTurns } from '../ports/agent-provider'
-import { deliveryView, previousSession, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
+import { previousSession, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
 import { createMigration } from './migration'
 import { DeliveryInput } from './delivery-input'
 import {
   chainDeadline,
   chainLimit,
   controlledDelivery,
-  deliveryChains,
+  deliverySnapshot,
   interruptedDeliveries,
   nextCandidate,
   transition,
@@ -85,17 +85,7 @@ export class DeliveryEngine {
   }
 
   snapshot(): DeliverySnapshot {
-    return {
-      revision: this.revision,
-      deliveries: Array.from(this.journal.deliveries.values(), (row) =>
-        deliveryView(row, this.active.get(row.id)?.prefix)
-      ),
-      settings: this.journal.settings,
-      pausedThreads: this.journal.pausedThreads,
-      authStatus: this.authStatus,
-      journalAvailable: this.journal.available,
-      chains: deliveryChains(this.journal.deliveries.values(), this.now())
-    }
+    return deliverySnapshot(this.journal, this.active, this.revision, this.authStatus, this.now())
   }
 
   readonly runningCount = () => this.active.size
@@ -357,6 +347,7 @@ export class DeliveryEngine {
         input,
         turn.controller.signal,
         (chunk) => {
+          if (row.managed) return
           turn.prefix = (turn.prefix + chunk).slice(0, 65_536)
           this.changed()
         },
