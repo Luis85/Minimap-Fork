@@ -14,30 +14,6 @@ function run(script: string) {
 }
 
 describe('Starttest des Windows-Pakets (technik/198)', () => {
-  it('fragt nur den gemeldeten Port ab und verwirft Fenster nach einem Wechsel der Instanz', () => {
-    const result = run(`
-      import { PassThrough } from 'node:stream'
-      import { devtools } from './scripts/lib/devtools.mjs'
-      const stderr = new PassThrough()
-      const { targets } = devtools({ stderr, exitCode: null, signalCode: null })
-      const own = 'ws://127.0.0.1:51312/devtools/browser/eigene'
-      let endpoint = own
-      globalThis.fetch = async url => {
-        console.log(url)
-        const data = url.endsWith('/list') ? [{ type: 'page' }] : { webSocketDebuggerUrl: endpoint }
-        return Response.json(data)
-      }
-      stderr.write('DevTools listening on ' + own + '\\r\\n')
-      console.log((await targets()).length)
-      endpoint = 'ws://127.0.0.1:51312/devtools/browser/fremde'
-      await targets()
-    `)
-    expect(result.stdout).toContain('http://127.0.0.1:51312/json/list')
-    expect(result.stdout.split(/\r?\n/)).toContain('1')
-    expect(result.status).toBe(1)
-    expect(result.stderr).toContain('DevTools-Port gehört nicht mehr zur gestarteten App')
-  })
-
   it('erfasst nur die eigene von zwei Instanzen derselben ausführbaren Datei', ({ skip }) => {
     if (process.platform !== 'win32') return skip('Das Job-Objekt gibt es unter Windows.')
     // Auch der Testläufer ist eine Instanz derselben node.exe außerhalb des Jobs.

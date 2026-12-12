@@ -47,12 +47,13 @@ function browserAddress(app) {
 export function devtools(app) {
   const address = browserAddress(app)
   const exited = () => app.exitCode !== null || app.signalCode !== null
+  const liveBrowser = () => (exited() ? undefined : address())
   /** Offene Verbindungen zu den Seiten, nach Ziel. */
   const connections = new Map()
 
   async function targets() {
-    const browser = address()
-    if (!browser || exited()) throw new Error('Die gestartete App ist nicht erreichbar.')
+    const browser = liveBrowser()
+    if (!browser) throw new Error('Die gestartete App ist nicht erreichbar.')
     const base = `http://${browser.host}/json`
     const list = v.parse(targetsSchema, await (await fetch(`${base}/list`)).json())
     // Nach dem Lesen prüfen: Der Port könnte inzwischen neu vergeben sein.
@@ -65,7 +66,7 @@ export function devtools(app) {
   async function waitForPort() {
     const started = Date.now()
     await until(() => address() || exited(), Boolean, 30_000)
-    if (!address() || exited()) throw new Error('Das Paket hat keinen nutzbaren DevTools-Port gemeldet.')
+    if (!liveBrowser()) throw new Error('Das Paket hat keinen nutzbaren DevTools-Port gemeldet.')
     // Unter Windows gilt die Startfrist für Port und erstes Fenster zusammen.
     return process.platform === 'win32' ? started + 30_000 - Date.now() : 30_000
   }

@@ -1,0 +1,21 @@
+// Typen für die Pakettests und tests/unit/scripts/devtools.test.ts.
+import type { ChildProcess } from 'node:child_process'
+
+type Target = { type: string; [key: string]: unknown }
+type View = {
+  id: unknown
+  evaluate(expression: string): Promise<unknown>
+  close(): Promise<unknown>
+}
+
+export declare function until<T>(
+  probe: () => T | Promise<T>,
+  ok: (value: T) => boolean,
+  timeout: number
+): Promise<T | undefined>
+
+export declare function devtools(app: Pick<ChildProcess, 'stderr' | 'exitCode' | 'signalCode'>): {
+  targets(): Promise<Target[]>
+  page(wanted: (target: Target) => boolean): Promise<View>
+  connect(target: Target): Promise<View>
+}
