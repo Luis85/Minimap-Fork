@@ -6,6 +6,7 @@ import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { safeVersion } from '../sessions/provider-diagnostics'
+import { supportsChat } from '../sessions/native-options'
 import { sameTarget } from '../../../shared/provider-settings'
 import { api } from '../app/api'
 import { useSettingsStore } from './settings'
@@ -70,9 +71,7 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
       return
     }
     version.value = safeVersion(data.value.version) ?? ''
-    const { features, models } = data.value
-    capabilities.value =
-      features.stream === 'confirmed' && features.sandbox === 'confirmed' && models.length ? 'ready' : 'unsupported'
+    capabilities.value = supportsChat(data.value) ? 'ready' : 'unsupported'
   }
   async function access(method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn') {
     const request = ++generation
@@ -87,10 +86,9 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
       login.value = false
       if (state.state === 'ready') await loadCapabilities(request)
     } catch {
-      if (request === generation)
-        connection.value = { state: 'unavailable', subscription: false, reason: 'unavailable' }
-    } finally {
-      if (request === generation) login.value = false
+      if (request !== generation) return
+      connection.value = { state: 'unavailable', subscription: false, reason: 'unavailable' }
+      login.value = false
     }
   }
   async function inspectCli() {

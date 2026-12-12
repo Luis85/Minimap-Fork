@@ -1,6 +1,10 @@
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../../shared/contract/native'
 
+export function supportsChat({ features, models }: NativeCapabilities) {
+  return features.stream === 'confirmed' && features.sandbox === 'confirmed' && models.length > 0
+}
+
 export function selectModel(model: NativeCapabilities['models'][number], previous: string | null) {
   const effort = previous && model.efforts.includes(previous) ? previous : model.defaultEffort
   return { model: model.id, effort, adjusted: previous !== null && previous !== effort }

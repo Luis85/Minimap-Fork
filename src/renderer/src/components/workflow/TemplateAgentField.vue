@@ -27,6 +27,7 @@ function chooseEffort(event: Event) {
   if (current) configure(current.id, (event.target as HTMLSelectElement).value || null)
 }
 const offered = computed(() => models.value.find((model) => model.id === config.value?.model))
+const portable = ['read-only', 'native', 'terminal'] as const
 const selection = computed({
   get() {
     if (!props.value) return ''
@@ -35,8 +36,8 @@ const selection = computed({
   },
   set(next: string) {
     if (next === '') return emit('change', undefined)
-    if (next === 'read-only' || next === 'native' || next === 'terminal')
-      return emit('change', { mode: 'portable', requires: [next] })
+    const requirement = portable.find((item) => item === next)
+    if (requirement) return emit('change', { mode: 'portable', requires: [requirement] })
     const chosen = list.value[Number(next)]
     if (chosen) emit('change', { mode: 'bound', target: { ...chosen } })
   }
@@ -44,14 +45,18 @@ const selection = computed({
 onMounted(async () => {
   list.value = await api.providers.targets().catch(() => [])
 })
+let generation = 0
 watch(selection, () => {
+  generation++
   models.value = []
 })
 async function load() {
   const selected = target.value
   if (!selected) return
-  const reply = await api.providers.offer({ ...selected }).catch(() => undefined)
-  if (reply && 'value' in reply && selected === target.value) models.value = reply.value.options.models
+  const request = ++generation
+  const reply = await api.providers.offer({ ...selected }).catch(() => ({ reason: 'unavailable' as const }))
+  if (request !== generation || selected !== target.value) return
+  models.value = 'value' in reply ? reply.value.options.models : []
 }
 function configure(model: string, effort: string | null = null) {
   const selected = target.value

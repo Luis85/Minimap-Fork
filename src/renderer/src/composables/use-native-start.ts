@@ -6,14 +6,16 @@ import { useNativeStartStore } from '../stores/native-start'
 import { api } from '../app/api'
 import { useMessages } from './use-i18n'
 import type { TemplateAgent } from '../../../shared/workflow/template-agent'
+import { supportsChat } from '../sessions/native-options'
 
 type Folder = { key: string; path: string; busy: boolean }
 
 function supportsTemplate(data: NativeCapabilities, rule: TemplateAgent) {
-  if (data.features.sandbox !== 'confirmed' || data.features.stream !== 'confirmed') return false
+  if (!supportsChat(data)) return false
   if (rule.mode !== 'configured') return true
   const selected = data.models.find((item) => item.id === rule.model)
-  return !!selected && (!rule.effort || selected.efforts.includes(rule.effort))
+  if (!selected) return false
+  return rule.effort === null || selected.efforts.includes(rule.effort)
 }
 
 function chosenFolder(folders: Folder[], initial: string | undefined, previous: string) {
@@ -69,27 +71,37 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
         return labels.checking
     }
   })
+  function chooseModel(data: NativeCapabilities) {
+    if (!data.profiles.includes('read-only')) return false
+    if (requirement && !supportsTemplate(data, requirement)) {
+      error.value = t.value.providerSettings.incompatibleTemplate
+      return false
+    }
+    models.value = data.models.map((item) => item.id)
+    const wanted = config?.model ?? model.value
+    model.value = models.value.includes(wanted) ? wanted : (models.value[0] ?? '')
+    return !!model.value
+  }
+  function chooseFolder(items: Folder[]) {
+    folders.value = items
+    const selected = chosenFolder(items, initialFolder, folder.value)
+    folder.value = selected?.key ?? ''
+    if (!selected && initialFolder) error.value = t.value.providerSettings.worktreeUnavailable
+    return !!selected
+  }
   async function loadChoices(current: number) {
     const [available, locations] = await Promise.all([api.native.capabilities(provider), api.native.folders()])
     if (current !== generation) return
-    if ('reason' in available || 'reason' in locations || !available.value.profiles.includes('read-only')) {
-      if ('reason' in available) reason.value = available.reason
-      connection.value = 'unavailable'
+    connection.value = 'unavailable'
+    if ('reason' in available) {
+      reason.value = available.reason
       return
     }
-    if (requirement && !supportsTemplate(available.value, requirement)) {
-      error.value = t.value.providerSettings.incompatibleTemplate
-      connection.value = 'unavailable'
+    if ('reason' in locations) {
+      reason.value = locations.reason
       return
     }
-    models.value = available.value.models.map((item) => item.id)
-    if (config) model.value = config.model
-    folders.value = locations.value
-    if (!models.value.includes(model.value)) model.value = models.value[0] ?? ''
-    const selected = chosenFolder(folders.value, initialFolder, folder.value)
-    folder.value = selected?.key ?? ''
-    if (!selected && initialFolder) error.value = t.value.providerSettings.worktreeUnavailable
-    connection.value = folder.value && model.value ? 'ready' : 'unavailable'
+    if (chooseModel(available.value) && chooseFolder(locations.value)) connection.value = 'ready'
   }
 
   async function check(method: 'connection' | 'signIn' | 'cancelSignIn' = 'connection') {

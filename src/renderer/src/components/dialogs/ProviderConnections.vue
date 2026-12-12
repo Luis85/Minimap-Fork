@@ -12,14 +12,12 @@ const t = useMessages()
 const words = computed(() => t.value.providerSettings)
 const native = computed(() => t.value.sessionDialogs.newSession.native)
 const status = computed(() => {
-  const state = store.connection?.state
+  const state = store.connection
   if (store.login) return native.value.signingIn
   if (!state) return words.value.idle
-  if (state === 'sign-in-required') return native.value.login
-  if (state === 'signing-in') return native.value.signingIn
-  if (state === 'unavailable' && store.connection?.state === 'unavailable' && store.connection.reason === 'busy')
-    return native.value.busy
-  return native.value[state]
+  if (state.state === 'unavailable' && state.reason === 'busy') return native.value.busy
+  const labels = { ...native.value, 'sign-in-required': native.value.login, 'signing-in': native.value.signingIn }
+  return labels[state.state]
 })
 const advice = computed(() => {
   if (store.connection && store.connection.state !== 'ready') return recovery(store.connection.reason)
