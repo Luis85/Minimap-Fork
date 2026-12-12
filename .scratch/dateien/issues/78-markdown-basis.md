@@ -23,3 +23,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q44](../specs/markdown-experience.m
 
 - f133fd1f1 gebaut in Welle 8, Prüfung am Ende.
 - 82837c9a8 behebt TS2322 in markdown-head.ts:28. Node-Typprüfung und Git-Tests 4/4 grün. Siehe [Vergleich](../../../docs/markdown-vergleich.md) und ADR 0020.
+- npm run check auf 98800e622 meldete in tests/unit/shared/contract/client.test.ts:260 AssertionError zur Liste der Git-Funktionen. 6b411ec28 prüft auch markdownHead, gezielter Nachtest 21/21.

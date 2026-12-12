@@ -23,3 +23,4 @@ M4 · Editor · [Spezifikation, Q47, Q48](../specs/markdown-experience.md) · [U
 
 - f0a5926dc gebaut in Welle 6, Prüfung am Ende.
 - 138 gezielte Tests bestanden mit verlängerter Testfrist. Die kognitiven Komplexitätsbefunde der Vorlagen wurden durch Aufteilung behoben. quality:change am 79f6003dc meldet noch den Explorer-Doppelblock, readPreview und Schätzwerte ohne Coverage.
+- Der erste Electron-Lauf erwartete noch „Gerendert“ und maß einen versteckten Absatz. 23cc2323e prüft den Lesemodus und den sichtbaren Inhalt. Im zweiten Lauf bestanden die Fälle 46 und 50 bei gleicher Breitentoleranz.

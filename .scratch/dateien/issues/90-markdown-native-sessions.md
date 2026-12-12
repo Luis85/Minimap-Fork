@@ -27,3 +27,4 @@ Ergänzung zu Q40, Q46 und Q85 nach der Entscheidung des Nutzers, PR 34 lokal mi
 - Lokale Zusammenführung von [PR 34](https://github.com/MichaelKayos/Minimap/pull/34) am Stand ca887adc7 in 917d0b5f0. Kein Push oder GitHub-Merge.
 
 - 07f0c553b gebaut in Welle 15, Prüfung am Ende.
+- aa3758bbb prüft Berechtigungsprofil und vollständigen Entwurf vor dem Versand. 41 gezielte Tests sowie die Browserwege für Terminal und Codex mit simulierten Sessions bestanden. npm run check auf 35861350f brach bei ESLint max-lines in compose.ts (404), TerminalPane.vue (402), new-session.ts (405) ab. 38440cfe4 teilte die Komponenten auf. Nächster Lauf auf c43c643f0 mit 9646 bestanden, 34 übersprungen und zwei TestTimeoutError nach 5000 ms in EnvironmentView.drawer.test.ts und FilePreview.external.test.ts. Nach 70fa47638 bestanden beide Dateien gezielt.
