@@ -73,6 +73,10 @@ export const inbox = {
   pauseThread: request('inbox.pause-thread', { in: pauseThreadSchema, out: deliveryCommandResultSchema }),
   createChat: request('inbox.create-chat', { in: newChatSchema, out: chatWriteResultSchema }),
   sendMessage: request('inbox.send-message', { in: sendChatMessageSchema, out: chatWriteResultSchema }),
+  archiveInactive: request('inbox.archive-inactive', {
+    in: v.nullable(inboxIdSchema),
+    out: v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+  }),
   changeChat: request('inbox.change-chat', { in: changeChatSchema, out: chatWriteResultSchema }),
   ignoreOffered: request('inbox.ignore-offered', { in: none, out: v.boolean(), reads: true }),
   ignoreChats: request('inbox.ignore-chats', { in: none, out: ignoreChatResultSchema }),

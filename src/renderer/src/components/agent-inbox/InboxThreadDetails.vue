@@ -7,6 +7,7 @@ import type { AgentProfile } from '../../../../shared/agent-inbox/model'
 import { nameOf, profileOf, type InboxRow } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
+import InboxLabels from './InboxLabels.vue'
 import InboxReferences from './InboxReferences.vue'
 
 const props = defineProps<{ row: InboxRow; profiles: AgentProfile[] }>()
@@ -47,6 +48,7 @@ function toggle(key: 'rights' | 'metadata' | 'chain', event: Event) {
         }}</span>
       </li>
     </ul>
+    <InboxLabels :thread="row.thread.id" :key="row.thread.id" />
     <h3 class="inbox-detail-heading">{{ t.inbox.chatWrites.tasks }}</h3>
     <ul class="participants">
       <li v-for="entry in entries" :key="entry.id">

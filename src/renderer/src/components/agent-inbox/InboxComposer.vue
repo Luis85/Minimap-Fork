@@ -12,6 +12,7 @@ import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { useInboxPopover } from '../../composables/use-inbox-popover'
 import InboxActivation from './InboxActivation.vue'
 import AppIcon from '../ui/AppIcon.vue'
+import InboxArtifact from './InboxArtifact.vue'
 import InboxReferenceChips from './InboxReferenceChips.vue'
 import InboxReferencePicker from './InboxReferencePicker.vue'
 
@@ -230,6 +231,11 @@ function shortcutSend(event: KeyboardEvent): void {
         <option v-for="kind in authoredMessageKinds" :key="kind" :value="kind">{{ t.inbox.kinds[kind] }}</option>
       </select>
       <label v-if="advanced || !expects"><input v-model="expects" type="checkbox" />{{ words.expects }}</label>
+      <InboxArtifact
+        v-if="advanced"
+        :thread-id="thread.id"
+        @copied="patch({ references: [...draft.references, $event] })"
+      />
       <InboxReferencePicker :model-value="draft.references" @update:model-value="patch({ references: $event })" />
       <span class="spacer"></span>
       <InboxActivation :to="receivers" :expects="expects" :thread-id="thread.id" />

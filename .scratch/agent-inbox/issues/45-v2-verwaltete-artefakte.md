@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 45: Verwaltete Artefakte
 
 **What to build:** V2.1 · Explizite Kopie unter artifacts mit Größenlimit und relativem Pfad nachweisen.
@@ -16,3 +20,5 @@
 - [ ] Symlinks nach außen und Ausführung verhindern.
 
 ## Comments
+
+- 12.12.2026 · f92825cb0, 5555cb320, e1f2bc810 · Gebaut in Welle 8, Prüfung am Ende. Verwaltete Kopien nur nach ausdrücklicher Auswahl, 10 MiB pro Datei. Inerte Vorschau bis 256 KiB Text, für Binärdateien nur Größe. Fünf IPC- und Komponententests bestanden.
