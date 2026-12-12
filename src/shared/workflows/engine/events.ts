@@ -92,6 +92,11 @@ export function receive(ctx: Context, event: TaskEvent): EngineReason | undefine
 }
 function deliver(ctx: Context, t: Token, p: Pending, event: TaskEvent): EngineReason | undefined {
   switch (event.kind) {
+    case 'retry':
+    case 'revise':
+    case 'answer':
+    case 'reconcile':
+      return 'invalidTransition'
     case 'ask':
       if (!event.questionId) return 'invalidTransition'
       p.questionId = event.questionId
