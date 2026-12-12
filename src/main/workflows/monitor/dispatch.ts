@@ -1,7 +1,7 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineCommand } from '../../../shared/workflows/engine'
 import type { WorkflowRun, HoldReason } from '../../../shared/workflows/journal'
-import { taskEffect } from '../../../shared/workflows/effects'
+import { taskEffect, type TaskEffect } from '../../../shared/workflows/effects'
 import type { Page } from '../../ports/page'
 import type { PrepareWorkspace, WorkflowExecutor, WorkflowOutcome, WorkflowExecution } from '../executor'
 import type { createWorkflowPolicy } from '../policy'
@@ -21,6 +21,14 @@ interface Delivery {
 
 type Reply = { value: WorkflowOutcome } | { reason: HoldReason }
 
+/** Nur Schritte ohne externen Verbrauch dürfen mit Null veranschlagt werden. */
+function localCost(effect: TaskEffect, command: EngineCommand) {
+  const local = ['human', 'wait', 'file', 'ticket', 'git'].includes(effect.right)
+  const message = effect.right === 'message' && effect.target === 'human:local'
+  const confirmation = effect.right === 'prompt' && command.kind === 'resume'
+  return local || message || confirmation ? { estimate: { tokens: 0, cost: 0 } } : {}
+}
+
 export function createDispatch(parts: Delivery) {
   const { environment, executors, runs, policy, changed } = parts
   const paused = new Map<string, EngineCommand[]>()
@@ -29,6 +37,8 @@ export function createDispatch(parts: Delivery) {
   function accept(result: Change, page?: Page) {
     if ('reason' in result) return result
     const { run, commands } = result
+    // Ein abgebrochener Aufruf stoppt auch noch laufende Kindaufträge.
+    if (run.checkpoints.at(-1)?.kind === 'cancel') stop(run.runId)
     changed(run.runId)
     for (const command of commands) void launch(command, page)
     return { runId: run.runId }
@@ -46,7 +56,7 @@ export function createDispatch(parts: Delivery) {
     const { right, target } = effect
     const questionId = run.checkpoints.find((c) => c.issued.includes(command.invocationId))?.questionId
     return policy.perform<WorkflowOutcome>(
-      { command, checkpoint: checkpoint.sequence, right, target },
+      { command, checkpoint: checkpoint.sequence, right, target, ...localCost(effect, command) },
       async ({ node, run, secrets, stillAllowed }) => {
         if (parts.owns && !parts.owns(page)) return { value: { kind: 'unknown' } }
         const prepare = right === 'wait' ? undefined : parts.prepareWorkspace

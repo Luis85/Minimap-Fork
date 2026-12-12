@@ -121,7 +121,11 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
   function restart(runId: string, expected: number, newRunId: string): Change {
     const last = latest(runId, expected)
     if ('reason' in last) return last
-    const origin = { definition: last.run.definition, source: { runId, sequence: expected } }
+    const origin = {
+      definition: last.run.definition,
+      approved: last.run.approved,
+      source: { runId, sequence: expected }
+    }
     const transition = restartWorkflow(origin.definition, last.state, newRunId)
     return storage.commit(record(origin, [], now(), { kind: 'restart' }, transition), 0)
   }
@@ -131,7 +135,7 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     if ('reason' in parent) return parent
     const point = parent.run.checkpoints[sequence - 1]
     if (!point) return { reason: 'missing' }
-    const origin = { definition: parent.run.definition, source: { runId, sequence } }
+    const origin = { definition: parent.run.definition, approved: parent.run.approved, source: { runId, sequence } }
     const state = uncertain(point.state, newRunId)
     return storage.commit(record(origin, [], now(), { kind: 'fork' }, { state, commands: [] }), 0)
   }
@@ -142,7 +146,14 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     const state = structuredClone(last.state)
     const pending = state.pending.find((p) => p.invocationId === invocationId)
     if (!pending || pending.status !== 'running') return { reason: 'stale' }
-    pending.status = 'failed'
+    // Die Antwort selbst bleibt flüchtig. Bei verweigerter Fortsetzung erneut
+    // dieselbe Frage zeigen, statt beim nächsten Versuch den Prompt neu zu senden.
+    const source = last.run.checkpoints.find((point) => point.kind === 'answer' && point.issued[0] === invocationId)
+    const node = last.run.definition.nodes.find((n) => n.id === pending.nodeId)
+    if (source?.questionId && !node?.settings?.['wait']) {
+      pending.status = 'waiting'
+      pending.questionId = source.questionId
+    } else pending.status = 'failed'
     state.status = 'blocked'
     const step: Step = { kind: 'blocked', invocationId, blockedBy }
     return storage.commit(record(last.run, last.run.checkpoints, now(), step, { state, commands: [] }), expected)
