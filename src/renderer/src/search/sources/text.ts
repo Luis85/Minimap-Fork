@@ -79,11 +79,11 @@ export function snippetParts({ text, ranges }: Pick<TextLineMatch, 'text' | 'ran
     if (space >= 0 && space < first) from = space + 1
   }
   const lead: TextPart[] = from > 0 ? [{ text: '…', match: false }] : []
-  return [...lead, ...markedParts(text.slice(0, text.trimEnd().length), ranges, from)]
+  return [...lead, ...markedRanges(text.slice(0, text.trimEnd().length), ranges, from)]
 }
 
 /** Der Text ab `from` in Stücken, die Stellen in `ranges` markiert. */
-export function markedParts(text: string, ranges: readonly TextRange[], from = 0): TextPart[] {
+export function markedRanges(text: string, ranges: readonly TextRange[], from = 0): TextPart[] {
   const parts: TextPart[] = []
   let at = from
   for (const { start, end } of ranges) {

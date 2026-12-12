@@ -12,7 +12,7 @@ import { TEXT_SEARCH_LIMITS, type TextRange } from '../../../../shared/text-sear
 import { agentNames, nameOf, type InboxReference, type InboxThread } from '../../agent-inbox/threads'
 import type { HitGroup, SearchHit, SearchProgress, SearchSource } from '../app-search'
 import type { TextPart } from '../match'
-import { markedParts, pause, snippetParts, TEXT_DELAY_MS } from './text'
+import { markedRanges, pause, snippetParts, TEXT_DELAY_MS } from './text'
 
 /** So viele Chats durchsucht die Quelle, bevor sie die Oberfläche wieder freigibt. */
 export const CHAT_SLICE = 25
@@ -71,7 +71,7 @@ function lineWith(lines: readonly string[], pattern: RegExp): Line | undefined {
 
 /** Der Absender mit seinen Stellen, dahinter der Ausschnitt (Q22). */
 function messageParts(sender: string, pattern: RegExp, line: Line): TextPart[] {
-  return [...markedParts(sender, rangesIn(sender, pattern)), { text: ': ', match: false }, ...snippetParts(line)]
+  return [...markedRanges(sender, rangesIn(sender, pattern)), { text: ': ', match: false }, ...snippetParts(line)]
 }
 
 function chatHead(thread: ChatTextThread, data: ChatTextData): HitGroup {

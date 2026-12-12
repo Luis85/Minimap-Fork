@@ -270,6 +270,15 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 5. Esc schließt nur die Suche.
 6. Canvas und Ticket-Referenzen wählen Dateien weiter in einer eigenen Auswahl mit derselben Rangfolge.
 
+## 17a. Suche der App
+
+1. Die Lupe in der Titelzeile (vor dem Knopf der rechten Seitenleiste) oder Cmd+K öffnet die Suche mit dem Reiter **Alle**, auch aus dem Terminal und auf der Startseite. Solange sie offen ist, ist die Lupe hervorgehoben.
+2. Ohne Eingabe stehen oben die Schnellaktionen, darunter je Kategorie die fünf zuletzt verwendeten Elemente des Ordners. Auf der Startseite gibt es nur **Alle** und **Aktionen**, dazu die zuletzt geöffneten Ordner.
+3. Mit Eingabe stehen unter **Alle** die Gruppen Sessions, Tickets, Dateien, Aktionen, Chats, Worktrees und Terminals, je höchstens fünf Treffer; eine gekürzte Gruppe endet mit **Alle …**, das in ihren Reiter wechselt. Archivierte und geschlossene Elemente stehen hinten und tragen ihr Wort.
+4. Reiter: **Sessions**, **Aktionen**, **Tickets**, **Dateien**, **Chats**, **Text**. Ctrl+Tab und Ctrl+Shift+Tab wechseln sie. `>` vor der Eingabe wechselt zu **Aktionen**, `#` zu **Tickets** (`#42` findet Ticket 42).
+5. **Text** durchsucht ab zwei Zeichen die Inhalte der Dateien (ripgrep, auch `.scratch/`) und die Nachrichten der Inbox-Chats, gruppiert je Datei, Ticket oder Chat, mit Zeilennummer. Darunter steht, wie viele Fundstellen es sind, während der Suche **Suche läuft …**, ohne ripgrep ein Fehler.
+6. Enter oder Klick öffnet wie ein Klick auf das Element; eine Fundstelle öffnet die Vorschau an der Zeile, bei Tickets und Chats das Element. Cmd+Enter öffnet Sessions, Dateien und Terminals daneben. Esc schließt die Suche, der Fokus kehrt zurück.
+
 ## 18. Datei-Vorschau
 
 1. Die Kopfzeile zeigt **← Raster**, Dateiname (mit `*`, solange es ungespeicherte Änderungen gibt), Pfad, bei Markdown und HTML **Gerendert** und **Quelltext**, dazu **Daneben**, **⋯** und in einer Hälfte ✕. **⋯** öffnet dasselbe Menü wie der Rechtsklick im Explorer: **In Session einfügen**, **Im Standardprogramm öffnen**, **Im Finder zeigen** (Windows: **Im Datei-Explorer zeigen**), **Pfad kopieren**.
@@ -358,6 +367,7 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | --- | --- | --- | --- | --- |
 | Cmd+N | Ctrl+N | Datei | Umgebungsfenster | Neue Session per Schnellstart |
 | Cmd+Shift+N | Ctrl+Shift+N | Datei | Umgebungsfenster, auch aus dem Terminal | Dialog „Neue Session“ |
+| Cmd+K | Ctrl+K | – | Jedes Fenster, auch aus dem Terminal | Suche mit dem Reiter **Alle** |
 | Cmd+P | Ctrl+P | Datei | Umgebungsfenster | Suche mit dem Reiter **Dateien** |
 | Cmd+F | Ctrl+F | – | Umgebungsfenster, auch aus dem Terminal | Suche mit dem Reiter **Sessions**; auf Board, Feature Backlog und Inbox der Filter der Seite |
 | Cmd+O | Ctrl+Shift+O | Datei | Jedes Fenster, auch aus dem Terminal | Ordner öffnen (wie **Ordner wechseln**) |
@@ -380,7 +390,8 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | `/` | `/` | – | Session-Baum | Suche mit dem Reiter **Sessions** |
 | `/` | `/` | – | Board | Fokus in den Filter des Boards |
 | Pfeiltasten, Enter | dieselben | – | Suche, Dateiauswahl, Startordner im Dialog | Treffer wählen und öffnen |
-| Cmd+Enter | Ctrl+Enter | – | Suche | Datei daneben in einem neuen Feld öffnen |
+| Cmd+Enter | Ctrl+Enter | – | Suche | Session, Datei oder Terminal daneben in einem neuen Feld öffnen |
+| Ctrl+Tab, Ctrl+Shift+Tab | dieselben | – | Suche | Nächster und voriger Reiter |
 | Esc | Esc | – | Suche, Dateiauswahl, Dialoge, Popup | Schließen |
 | Esc | Esc | – | Leseansicht, Datei-Vorschau | Ein vergrößertes Feld wiederherstellen, sonst zurück ins Raster, ohne Rückfrage; die Anordnung bleibt. Esc schließt nie ein Feld |
 | Esc | Esc | – | Rückfrage „Speichern, Verwerfen, Abbrechen“ | Abbrechen |
