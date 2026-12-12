@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+export { createProviderPreferences, type ProviderPreferencesPort, type ResolveExecutable } from './preferences'
 export { createProviderPolicy, type ProviderPolicy } from './policy'
 import { nativeCapabilities } from '../../shared/sessions/native-provider'
 import {
