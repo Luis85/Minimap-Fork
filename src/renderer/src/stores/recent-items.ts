@@ -14,13 +14,21 @@ import { reportError } from '../errors/report-error'
 export const useRecentItemsStore = defineStore('recent-items', () => {
   const items = shallowRef<readonly RecentItem[]>([])
   const folders = shallowRef<readonly RecentEnvironment[]>([])
+  /** Der Ordner, dessen Liste `items` hält. */
+  let shownFor: string | undefined
   let latest = 0
 
-  /** Holt die Liste neu; eine ältere Antwort, die später kommt, gilt nicht mehr. */
-  async function load(inEnvironment: boolean): Promise<void> {
+  /**
+   * Holt die Liste neu: mit `environment` die des Ordners, ohne die Ordner der
+   * Startseite. Ein anderer Ordner beginnt leer, damit nichts aus dem vorigen
+   * aufblitzt; eine ältere Antwort, die später kommt, gilt nicht mehr.
+   */
+  async function load(environment: string | undefined): Promise<void> {
     const ticket = ++latest
+    if (environment !== shownFor) items.value = []
+    shownFor = environment
     try {
-      if (inEnvironment) {
+      if (environment !== undefined) {
         const list = await api.recent.list()
         if (ticket === latest) items.value = list
       } else {

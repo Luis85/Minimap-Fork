@@ -39,7 +39,7 @@ export function useSearchSources(): SearchSources {
   const commands = useAppCommandsStore()
   const view = useViewStore()
   const inEnvironment = computed(() => !!environments.environment)
-  const recentSearch = useRecentSearch(inEnvironment)
+  const recentSearch = useRecentSearch(inEnvironment, () => environments.environment?.path)
 
   const actions = computed(() =>
     actionSource({

@@ -13,10 +13,7 @@ export type SearchTab = (typeof SEARCH_TABS)[number]
 /** Auf der Startseite gibt es nur Aktionen (Q26). */
 export const START_TABS: readonly SearchTab[] = ['all', 'actions']
 
-/**
- * Die Gruppen unter „Alle“ in fester Folge (Q21); jede ist eine Quelle. „Ordner“
- * gibt es nur auf der Startseite (Q26, suche/05).
- */
+/** Die Gruppen unter „Alle“ in fester Folge (Q21); jede ist eine Quelle. */
 export const SOURCE_ORDER = [
   'sessions',
   'tickets',

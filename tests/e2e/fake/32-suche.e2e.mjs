@@ -16,7 +16,7 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, isMac, backToGrid } from './support/shared.mjs'
+import { project, isMac, backToGrid, explorerRow, sidebarTab } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 // Die Suche der App (suche/02): Lupe und Mod+K, auch aus dem Terminal, eine Aktion ausführen, Esc.
@@ -123,11 +123,13 @@ nordlicht(({ openProject, startPage }) => {
 
     test('zuletzt verwendet: eine im Explorer geöffnete Datei steht nach dem Neustart oben unter „Dateien“ (suche/05)', async () => {
       const recentFile = join(e2eRoot, 'profile', 'recent-items.json')
-      const fileRow = (name) => find(`[role="treeitem"][title="${name}"]`)
       await openProject()
-      await fileRow('docs').click()
-      await fileRow('Konzept.md').click()
-      await fileRow('README.md').click()
+      await sidebarTab('explorer').click()
+      // Zugeklappt beginnen: Ein Klick auf „docs“ klappt dann sicher auf.
+      await find('#sidebar-panel-explorer button[aria-label="Alle zuklappen"]').click()
+      await explorerRow('docs').click()
+      await explorerRow('Konzept.md').click()
+      await explorerRow('README.md').click()
       await waitUntil(
         async () => {
           const stored = await readFile(recentFile, 'utf8').catch(() => '')

@@ -92,13 +92,13 @@ export interface RecentSearch {
   noteOpened(hit: SearchHit): void
 }
 
-export function useRecentSearch(inEnvironment: ComputedRef<boolean>): RecentSearch {
+export function useRecentSearch(inEnvironment: ComputedRef<boolean>, environment: () => string | undefined): RecentSearch {
   const recent = useRecentItemsStore()
   const lookup = useRecentLookup()
   const openers = useRecentOpeners()
   /** Die Treffer aus `groups`: Nur sie öffnet diese Datei selbst. */
   const own = new WeakSet<SearchHit>()
-  void recent.load(inEnvironment.value)
+  void recent.load(environment())
 
   const folders = computed(() =>
     folderSource({
