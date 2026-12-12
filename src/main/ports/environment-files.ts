@@ -210,6 +210,9 @@ export interface EntryStat {
 }
 
 export interface EnvironmentFiles {
+  /** Dateinamen direkter Unterordner, ohne Verweisen zu folgen oder Inhalte zu lesen. */
+  childNames?(environment: AbsolutePath, folder: EntryPath, children: readonly string[]): Promise<Set<string> | Refused>
+
   /**
    * Die Kennzeichen, die der Hauptprozess außerhalb der Adapter braucht: SHA-1
    * der Bytes für Vorschau und Editor, SHA-256 des Textes für `setup.json`.

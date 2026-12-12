@@ -2,6 +2,7 @@ import { waitForReply } from './wait'
 import { createInboxDispatch } from './dispatch'
 import { createInboxScanner, scanProfiles } from './scan'
 import {
+  admitted,
   authenticate,
   fresh,
   invalid,
@@ -16,7 +17,7 @@ import {
 import { parseCall, type ToolCall } from './mcp-tools'
 import { publish } from './mcp-write'
 import { read, status } from './mcp-read'
-import type { InboxClaimRow } from './claim-ledger'
+import { activeClaims, type InboxClaimRow } from './claim-ledger'
 
 type Request = Extract<ToolCall, { name: 'acknowledge' | 'claim_delivery' }>
 type Dispatcher = ReturnType<typeof createInboxDispatch>
@@ -109,7 +110,12 @@ async function execute(
       return publish(session, request)
     case 'list_threads':
       return read(session, request, [])
-    case 'list_agents':
+    case 'list_agents': {
+      const records = await parts.coordinator.inspectJournal?.('claims', peer.root)
+      if (!records || 'reason' in records) return unavailable
+      const current = activeClaims(records.value, peer, Date.now())
+      return 'reason' in current ? current : read(session, request, current.value)
+    }
     case 'read_thread': {
       const current = await parts.claims.list(peer.context)
       return 'reason' in current ? current : read(session, request, current.value)
@@ -138,6 +144,10 @@ export function createInboxMcp(parts: McpParts) {
       if (request.name === 'get_inbox_info' && request.arguments.versions && !request.arguments.versions.includes(2))
         return { reason: 'unsupported_version' }
       if (peer.managed) return parts.managed ? await parts.managed.handle(peer, request) : unauthorized
+      if (request.name !== 'register_agent' && request.name !== 'get_inbox_info') {
+        const grant = admitted(parts, peer)
+        if ('reason' in grant) return grant
+      }
       const directory = [
         'get_inbox_info',
         'list_agents',
