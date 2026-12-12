@@ -35,8 +35,9 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
   }
   async function remember(target: ProviderTarget) {
     if (!current.value?.remember) return
-    const reply = await api.providers.remember(target)
-    if ('value' in reply) current.value = reply.value
+    // Ein erfolgreicher Start bleibt auch bei einem Speicherfehler erfolgreich.
+    const reply = await api.providers.remember(target).catch(() => undefined)
+    if (reply && 'value' in reply) current.value = reply.value
   }
   async function executable(action: 'choose' | 'test' | 'reset') {
     const reply = await api.providers.executable(action)

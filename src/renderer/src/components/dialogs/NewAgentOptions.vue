@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useNativeStart } from '../../composables/use-native-start'
-const props = defineProps<{ initialFolder?: string | undefined }>()
+const props = defineProps<{ initialFolder?: string | undefined; instanceId: string }>()
 const { words, ownsLogin, connection, models, model, folders, folder, status, pending, error, check, start, canStart } =
-  useNativeStart(props.initialFolder)
+  useNativeStart(props.initialFolder, props.instanceId)
 defineExpose({ start, canStart, pending })
 </script>
 <template>
@@ -10,7 +10,7 @@ defineExpose({ start, canStart, pending })
     <div class="access">
       <div class="field">
         <span class="caption">{{ words.provider }}</span>
-        <strong>{{ words.codex }}</strong>
+        <strong>{{ props.instanceId }}</strong>
         <span role="status">{{ status }}</span>
       </div>
       <button v-if="connection === 'sign-in-required'" class="button sign-in" type="button" @click="check('signIn')">

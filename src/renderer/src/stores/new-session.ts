@@ -16,6 +16,8 @@ import { useDrawerStore } from './drawer'
 import { useNoticesStore } from './notices'
 import type { Session } from '../../../shared/session'
 import { useSettingsStore } from './settings'
+import { targets } from '../../../shared/provider-settings'
+import { useProviderSettingsStore } from './provider-settings'
 import { useStartupStore } from './startup'
 import { useTerminalsStore, type NewSessionState, type SessionPlacement } from './terminals'
 import { sameContent, type Pane } from '../frame/layout'
@@ -61,6 +63,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   /** Ohne Claude Code öffnen Start und Fortsetzen das Fenster zur Fehlerbehebung (app-rahmen/32). */
   const startup = useStartupStore()
   const settings = useSettingsStore()
+  const providerSettings = useProviderSettingsStore()
   const notices = useNoticesStore()
   let requestId = 0
   /** Leere Felder, in denen gerade eine neue Session startet („Neue Session“ im Feld). */
@@ -161,6 +164,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     }
     // Auch wenn man inzwischen woanders ist: Sonst ginge der Fehler verloren.
     if (!result.ok) return showNewSession(failedStart(current, result, performance.now()))
+    void providerSettings.remember(targets.background)
     // Die Schritte bleiben stehen: Das Terminal setzt sie fort, auch eines, das
     // die Session schon im Hintergrund angehängt hat.
     terminals.builds.set(
@@ -223,6 +227,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
       steps.continueWith(state.build, terminals.builds.get(result.sessionId), performance.now())
     )
     terminals.add(result.sessionId)
+    void providerSettings.remember(targets.background)
     return { kind: 'started', sessionId: result.sessionId }
   }
 

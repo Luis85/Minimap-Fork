@@ -1,5 +1,9 @@
 export const providerSettings = {
   title: 'Providers',
+  autoKind: 'The available session type was selected.',
+  blocked: 'This target is unavailable. Check provider settings or choose another target.',
+  directFailed: 'Could not start the terminal. Your draft is still here.',
+  linkUnsupported: 'This terminal cannot yet be linked to a ticket, feature or worktree.',
   defaults: 'Defaults',
   global: 'All folders',
   folder: 'This folder',

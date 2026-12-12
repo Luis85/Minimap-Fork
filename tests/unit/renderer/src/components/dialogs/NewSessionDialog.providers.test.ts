@@ -1,0 +1,135 @@
+import { it, expect, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { targets } from '@src/shared/provider-settings'
+import { parse } from 'valibot'
+import { conversation, native } from '@src/shared/contract/native'
+import { session } from '@tests/unit/builders'
+import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
+import { useShellsStore } from '@src/renderer/src/stores/shells'
+import { mountDialog, startButton } from './new-session-dialog-fakes'
+import type { FakeApiOverrides } from '@tests/unit/fake-api'
+
+const initial = {
+  primary: targets.background,
+  folder: targets.chat,
+  last: null,
+  remember: true,
+  direct: true,
+  disabled: [],
+  file: null,
+  policy: null
+}
+const providers: FakeApiOverrides['providers'] = {
+  preferences: async () => ({ value: initial }),
+  targets: async () => Object.values(targets),
+  offer: async (input) => ({
+    value: {
+      target: input.instanceId === targets.direct.instanceId ? targets.direct : targets.background,
+      state: 'ready',
+      actions: ['start'],
+      options: { models: [], profiles: [] }
+    }
+  }),
+  remember: async () => ({ value: initial })
+}
+
+it('beachtet ausdrückliche Wahl, Vorlage, Ordner und globale Vorgabe in dieser Reihenfolge', async () => {
+  for (const [preset, folder, expected] of [
+    [{ target: targets.background, templateTarget: targets.direct }, targets.chat, 'terminal'],
+    [{ templateTarget: targets.direct }, targets.chat, 'terminal:codex'],
+    [{}, targets.chat, 'native'],
+    [{}, null, 'terminal']
+  ] as const) {
+    const { wrapper } = await mountDialog(
+      { name: '', prompt: '', ...preset },
+      { providers: { ...providers, preferences: async () => ({ value: { ...initial, folder } }) } }
+    )
+    expect(wrapper.get<HTMLSelectElement>('select.session-kind').element.value).toBe(expected)
+    wrapper.unmount()
+  }
+})
+it('startet das direkte Terminal nur ausdrücklich und ohne die Rechte der vorigen Wahl', async () => {
+  const { wrapper, pinia, api } = await mountDialog(
+    { name: 'Entwurf', prompt: 'Test', target: targets.background },
+    { providers }
+  )
+  const start = vi.spyOn(useShellsStore(pinia), 'startAgent').mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  await wrapper.findAll('#new-session-options select')[2]!.setValue('bypassPermissions')
+  await wrapper.get('select.session-provider').setValue('codex')
+  await flushPromises()
+  expect(start).not.toHaveBeenCalled()
+  expect(wrapper.find('#new-session-options').exists()).toBe(false)
+  const submit = () => wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
+  await submit()
+  await flushPromises()
+  expect(start).toHaveBeenCalledWith({ instanceId: 'codex', name: 'Entwurf', prompt: 'Test' })
+  expect(api.providers.remember).not.toHaveBeenCalled()
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Test')
+  await submit()
+  await flushPromises()
+  expect(api.providers.remember).toHaveBeenCalledWith(targets.direct)
+  expect(wrapper.emitted('cancel')).toHaveLength(1)
+  wrapper.unmount()
+})
+it('fällt bei gesperrtem Ziel nicht auf eine andere Session zurück', async () => {
+  const { wrapper, api } = await mountDialog(
+    { name: '', prompt: 'Test', target: targets.direct },
+    { providers: { ...providers, preferences: async () => ({ value: { ...initial, direct: false } }) } }
+  )
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  await wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
+  expect(wrapper.emitted('start')).toBeUndefined()
+  expect(api.native.open).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
+it('öffnet nach dem Anmelden erst mit Strg+Enter den Chat und behält die Nachricht beim Wechsel', async () => {
+  const { wrapper, api, pinia } = await mountDialog(
+    { name: '', prompt: 'Auftrag', target: targets.background },
+    { providers }
+  )
+  const id = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
+  const value = parse(conversation, {
+    snapshot: {
+      phase: 'free',
+      sessionId: id,
+      providerId: 'codex',
+      accountId: 'one',
+      threadId: id,
+      sequence: 0,
+      lastRun: null
+    },
+    history: []
+  })
+  api.answer(native.connection, () => ({ state: 'sign-in-required', subscription: false, reason: 'signed-out' }))
+  api.answer(native.signIn, () => ({ state: 'ready', subscription: true, accountId: value.snapshot.accountId }))
+  api.answer(native.capabilities, () => ({
+    value: {
+      version: '1',
+      features: { stream: 'confirmed', sandbox: 'confirmed' },
+      profiles: ['read-only'],
+      models: [{ id: 'm', efforts: [], defaultEffort: null }]
+    }
+  }))
+  api.answer(native.folders, () => ({ value: [{ key: 'root', path: '/repo', busy: false }] }))
+  api.answer(native.open, () => ({ value }))
+  api.answer(native.start, () => ({ value }))
+  api.answer(native.overview, () => ({ revision: 1, sessions: [session({ id })] }))
+  const show = vi.spyOn(useNewSessionStore(pinia), 'showAgent').mockImplementation(() => {})
+  await wrapper.get('select.session-provider').setValue('codex')
+  await wrapper.get('select.session-kind').setValue('native')
+  await flushPromises()
+  await wrapper.get('button.sign-in').trigger('click')
+  await flushPromises()
+  expect(api.native.open).not.toHaveBeenCalled()
+  await wrapper.get('select.session-kind').setValue('terminal:codex')
+  await wrapper.get('select.session-kind').setValue('native')
+  await flushPromises()
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Auftrag')
+  await wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
+  await flushPromises()
+  expect(api.native.start).toHaveBeenCalledWith(expect.objectContaining({ prompt: 'Auftrag' }))
+  expect(show).toHaveBeenCalledOnce()
+  expect(api.providers.remember).toHaveBeenCalledWith(targets.chat)
+  wrapper.unmount()
+})
