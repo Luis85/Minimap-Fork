@@ -171,6 +171,21 @@ describe('Start im Worktree (worktree-management/04)', () => {
     }
   })
 
+  it('während des Entfernens startet keine Session in einem vorhandenen Worktree', async () => {
+    const owner = { id: pageId(), isDestroyed: () => false } as Page
+    const path = tmpdir()
+    const viaTerminal = vi.fn(started)
+    const deps = withWorktrees(vi.fn(), [path])
+    deps.worktrees.reserveWorktreeShell = async () => undefined
+    const result = await startNewSession(deps, folder, { folder: '' }, owner, () => {}, viaTerminal, {
+      kind: 'existing',
+      path
+    })
+    expect(result).toMatchObject({ ok: false, failure: { kind: 'busy' } })
+    expect(viaTerminal).not.toHaveBeenCalled()
+    expect(deps.worktrees.noteUsed).not.toHaveBeenCalled()
+  })
+
   it('einen Ordner, der kein Worktree der Umgebung ist, nimmt es nicht', async () => {
     const owner = { id: pageId(), isDestroyed: () => false } as Page
     const viaTerminal = vi.fn(started)
