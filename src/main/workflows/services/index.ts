@@ -80,12 +80,11 @@ async function timed(
   const stop = new AbortController()
   const signal = input.signal ? AbortSignal.any([input.signal, stop.signal]) : stop.signal
   const timer = setTimeout(() => stop.abort(), action.timeoutMs)
-  const expired = new Promise<Performed>((resolve) => {
-    signal.addEventListener('abort', () => resolve({ kind: 'unknown' }), { once: true })
-  })
   try {
-    const result = await Promise.race([perform(ports, { ...input, signal }, action, values), expired])
-    return checked(input, result)
+    // Der Aufrufer hält den Arbeitsordner bis zur Rückkehr reserviert. Ein
+    // Signal fordert den Abbruch an, bestätigt aber noch kein Prozessende.
+    const result = await perform(ports, { ...input, signal }, action, values)
+    return signal.aborted ? { kind: 'unknown' } : checked(input, result)
   } catch {
     return { kind: 'unknown' }
   } finally {

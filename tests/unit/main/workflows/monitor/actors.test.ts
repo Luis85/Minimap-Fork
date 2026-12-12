@@ -32,7 +32,7 @@ function ok(result: object) {
   if ('reason' in result) throw new Error(String(result.reason))
   return result
 }
-function setup(pin = 'child.published.bpmn') {
+function setup(pin = 'child.published.bpmn', abortDuringCheck = false) {
   const child = build('child', { ...box, id: 'review', kind: 'human', settings: { completion: 'confirmation' } })
   const parent = build('parent', {
     ...box,
@@ -46,7 +46,19 @@ function setup(pin = 'child.published.bpmn') {
   const service = createServiceExecutor({
     files: memoryFiles({}),
     shell: { run: async () => ({ reason: 'failed' }) },
-    workflow: async (input) => (input.callChild ? input.callChild(input) : { kind: 'reject' })
+    workflow: async (input) => {
+      if (!input.callChild) return { kind: 'reject' }
+      if (!abortDuringCheck) return input.callChild(input)
+      const controller = new AbortController()
+      return input.callChild({
+        ...input,
+        signal: controller.signal,
+        stillAllowed: async () => {
+          controller.abort()
+          return true
+        }
+      })
+    }
   })
   const monitor = createRunMonitor({
     data: createAppData((name) => join(directory, name)),
@@ -85,7 +97,7 @@ function setup(pin = 'child.published.bpmn') {
     ok(monitor.control({ kind: 'answer', runId, sequence: point.sequence, questionId, invocationId, answer }))
     await vi.waitFor(() => expect(last(runId).state.status).toBe('completed'), { timeout: 5000 })
   }
-  return { start, last, answer, all }
+  return { start, last, answer, all, monitor }
 }
 it('schließt den Aufruf erst nach der ausdrücklichen Abnahme im angehefteten Teilprozess ab', async () => {
   const { start, answer, last, all } = setup()
@@ -109,5 +121,46 @@ it('verweigert den Wechsel der angehefteten Fassung trotz bestehender Freigabe',
   await answer(await start('child'))
   const id = await start('parent')
   await vi.waitFor(() => expect(last(id).state.status).toBe('rejected'), { timeout: 5000 })
+  expect(all()).toHaveLength(2)
+}, 10000)
+
+it('bricht den wartenden Teilprozess mit dem Elternlauf ab', async () => {
+  const { monitor, start, answer, all, last } = setup()
+  await answer(await start('child'))
+  const parent = await start('parent')
+  await vi.waitFor(() => expect(all()).toHaveLength(3), { timeout: 5000 })
+  const child = all().find((r) => r.source?.runId === parent)
+  if (!child) throw new Error('Teilprozess fehlt')
+  await vi.waitFor(() => expect(last(child.runId).state.status).toBe('waiting'))
+  ok(monitor.control({ kind: 'cancel', runId: parent, sequence: last(parent).sequence }))
+  await vi.waitFor(() => expect(last(child.runId).state.status).toBe('cancelled'))
+  expect(monitor.control({ kind: 'resume', runId: child.runId, sequence: last(child.runId).sequence })).toHaveProperty(
+    'reason'
+  )
+}, 10000)
+
+it('stoppt den Teilprozess auch bei Zeitablauf des Aufrufs', async () => {
+  const { start, answer, all, last } = setup()
+  await answer(await start('child'))
+  vi.useFakeTimers()
+  try {
+    const parent = await start('parent')
+    await vi.advanceTimersByTimeAsync(1)
+    const child = all().find((r) => r.source?.runId === parent)
+    if (!child) throw new Error('Teilprozess fehlt')
+    expect(last(child.runId).state.status).toBe('waiting')
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(last(child.runId).state.status).toBe('cancelled')
+    expect(last(parent).state.pending[0]?.status).toBe('unknown')
+  } finally {
+    vi.useRealTimers()
+  }
+}, 10000)
+
+it('verhindert einen verspäteten Start bei Abbruch während der letzten Rechteprüfung', async () => {
+  const { start, answer, all, last } = setup(undefined, true)
+  await answer(await start('child'))
+  const parent = await start('parent')
+  await vi.waitFor(() => expect(last(parent).state.status).toBe('rejected'))
   expect(all()).toHaveLength(2)
 }, 10000)

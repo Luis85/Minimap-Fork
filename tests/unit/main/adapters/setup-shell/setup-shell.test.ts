@@ -93,3 +93,17 @@ describe('setupShellOn mit der echten Shell', () => {
     ).toEqual({ reason: 'cancelled' })
   }, 30_000)
 })
+
+it('startet keine Shell nach Abbruch während der Anmeldung', async () => {
+  const controller = new AbortController()
+  const shell = setupShellOn({
+    id: 'linux',
+    shellVariables: async () => {
+      controller.abort()
+      return {}
+    }
+  })
+  expect(
+    await shell.run('exit 0', { cwd: tmpdir(), env: {}, timeoutMs: 2000, signal: controller.signal, output: () => {} })
+  ).toEqual({ reason: 'cancelled' })
+})

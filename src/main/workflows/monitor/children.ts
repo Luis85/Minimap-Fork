@@ -71,7 +71,7 @@ export function createChildCalls(parts: Parts) {
     if ('reason' in approved || approved.plan.file !== doc.file || !parts.policy.granted(approved.plan))
       return { kind: 'reject' }
     if (signal?.aborted || !input.stillAllowed || !(await input.stillAllowed())) return { kind: 'reject' }
-    if (!parts.policy.granted(approved.plan)) return { kind: 'reject' }
+    if (signal?.aborted || !parts.policy.granted(approved.plan)) return { kind: 'reject' }
     const runId = crypto.randomUUID()
     const start = parts.runs.start(doc.definition, runId, fields, undefined, approved.plan, {
       runId: run.runId,
@@ -81,7 +81,14 @@ export function createChildCalls(parts: Parts) {
     // Ein Eingang im Journal ist noch kein Abschluss. Ohne belegtes Ende bleibt
     // der übergeordnete Auftrag ungeklärt, auch bei Zeitablauf oder Abbruch.
     return new Promise((resolve) => {
-      const abort = () => finish({ kind: 'unknown' })
+      const abort = () => {
+        finish({ kind: 'unknown' })
+        const current = parts.runs.get(runId)
+        if ('reason' in current) return
+        const point = current.run.checkpoints.at(-1)
+        if (!point) return
+        parts.accept(parts.runs.apply({ kind: 'cancel', runId, revision: point.state.revision }, point.sequence), page)
+      }
       function finish(result: WorkflowOutcome) {
         signal?.removeEventListener('abort', abort)
         waiting.delete(runId)

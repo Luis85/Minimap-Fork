@@ -19,6 +19,8 @@ export interface SetupCommand {
   timeoutMs: number
   /** Bricht ab, samt allem, was er startete: `cancelled`. */
   signal?: AbortSignal | undefined
+  /** Der aufrufende Workflow darf den Arbeitsordner erst nach Prozessende freigeben. */
+  waitForClose?: boolean
   /** stdout und stderr in der Reihenfolge, in der sie kommen. */
   output(chunk: string): void
 }

@@ -87,6 +87,7 @@ export async function launch(
     cwd,
     env,
     signal: input.signal,
+    waitForClose: true,
     timeoutMs: action.timeoutMs,
     output(chunk) {
       if (data.length <= maxOutput) data += chunk.slice(0, maxOutput + 1 - data.length)
