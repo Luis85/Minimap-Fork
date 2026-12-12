@@ -274,19 +274,22 @@ export function routeInbox(
       return root && appData ? readDraft(appData, draftKey(root, threadId)) : null
     },
     answerQuestion: async (input, sender) => {
+      const context = registry.environmentOf(sender)?.path
       const root = await rootOf(sender)
-      if (!root || !writer) return { reason: 'unavailable' as const }
+      if (!context || !root || !writer) return { reason: 'unavailable' as const }
       const subscription = subscriptions.of(scopeOf(sender), () =>
         model.subscribe(root, (snapshot) => publish(sender, inbox.changed, snapshot))
       )
-      const context = registry.environmentOf(sender)?.path
+      const live = () => !sender.isDestroyed() && registry.environmentOf(sender)?.path === context
       const status = await delivery?.read(root)
-      if (!context || !(await sameEnvironment(sender, root))) return { reason: 'unavailable' as const }
-      return answerInboxQuestion(writer, root, await subscription.read(), input, autopilot, {
+      const snapshot = await subscription.read()
+      // Auch bei V1 kann das Fenster während des letzten Lesens gewechselt haben.
+      if (!(await sameEnvironment(sender, root)) || !live()) return { reason: 'unavailable' as const }
+      return answerInboxQuestion(writer, root, snapshot, input, autopilot, {
         coordinator,
         context,
         deliveries: status?.deliveries ?? [],
-        live: () => !sender.isDestroyed() && registry.environmentOf(sender)?.path === context
+        live
       })
     },
     saveChatDraft: async ({ threadId, draft }, sender) => {
