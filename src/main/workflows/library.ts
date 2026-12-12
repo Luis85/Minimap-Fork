@@ -1,3 +1,4 @@
+import { workflowPreview } from '../../shared/workflows/preview'
 import type { AbsolutePath } from '../../shared/brands'
 import type { LibraryProblem, WorkflowDocument, WorkflowListing } from '../../shared/contract/workflows'
 import { readBpmn, writeBpmn, type BpmnMetadata } from '../../shared/workflows/bpmn'
@@ -19,20 +20,7 @@ const failed = (entry: string, reason: LibraryProblem['reason']): LibraryProblem
 
 function summary({ file, revision, definition }: WorkflowDocument) {
   const { id, name, version } = definition
-  // Nur die Geometrie der obersten Ebene. Keine Prompts oder internen Einstellungen in der Galerie.
-  const positions = new Map<string, number>()
-  const nodes = definition.nodes
-    .filter((n) => !n.parentId)
-    .map(({ id, kind, x, y, width, height }, index) => {
-      positions.set(id, index)
-      return { kind, x, y, width, height }
-    })
-  const flows = definition.flows.flatMap((flow) => {
-    const from = positions.get(flow.sourceId)
-    const to = positions.get(flow.targetId)
-    return from === undefined || to === undefined ? [] : [{ from, to }]
-  })
-  return { file, revision, id, name, version, archived: archived(definition), preview: { nodes, flows } }
+  return { file, revision, id, name, version, archived: archived(definition), preview: workflowPreview(definition) }
 }
 
 /** Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. */
