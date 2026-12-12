@@ -21,7 +21,7 @@ const writes = useInboxChatWrites()
 const dialogs = useDialogsStore()
 const store = useInboxStore()
 const delivery = useInboxDelivery()
-const { id, anchor, close, escape, move, opened } = useInboxPopover()
+const { id, triggerStyle, panelStyle, close, escape, move, opened } = useInboxPopover('bottom span-left')
 const memory = useInboxViewStore()
 const muted = computed(() => memory.preferences.muted?.includes(props.thread.id) ?? false)
 function toggleMute() {
@@ -148,7 +148,7 @@ const renameDisabled = computed(() => !title.value.trim() || busy.value)
       :aria-label="t.inbox.menu"
       ref="trigger"
       :popovertarget="id"
-      :style="`anchor-name: ${anchor}`"
+      :style="triggerStyle"
     >
       <AppIcon name="more" />
     </button>
@@ -156,7 +156,7 @@ const renameDisabled = computed(() => !title.value.trim() || busy.value)
       :id="id"
       ref="panel"
       class="chat-menu"
-      :style="`position-anchor: ${anchor}`"
+      :style="panelStyle"
       popover="auto"
       @toggle="opened"
       @keydown.down="move"
@@ -212,9 +212,6 @@ const renameDisabled = computed(() => !title.value.trim() || busy.value)
 .chat-menu {
   position: fixed;
   inset: auto;
-  position-area: bottom span-left;
-  position-try-fallbacks: flip-block;
-  position-try-order: most-height;
   max-height: calc(100% - 10px);
   overflow: auto;
   overscroll-behavior: contain;

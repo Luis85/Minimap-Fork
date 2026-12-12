@@ -14,11 +14,13 @@ interface AnchorPlacement {
   align: 'start' | 'end'
   /** Versatz der Kante nach außen in px (das Statusmenü rückt 6px nach links). */
   inset?: number
+  side?: 'top' | 'bottom'
+  matchWidth?: boolean
 }
 
 /** Kennt der Browser `anchor-name`? */
 function supportsAnchorPositioning(): boolean {
-  return CSS.supports('anchor-name', '--a')
+  return CSS.supports('anchor-name', '--a') && CSS.supports('position-area', 'bottom')
 }
 
 /**
@@ -33,17 +35,37 @@ export function placeWithoutAnchor(
   if (supportsAnchorPositioning()) return
   const anchorRect = anchor?.getBoundingClientRect()
   if (!box || !anchorRect) return
-  const { height, width } = box.getBoundingClientRect()
-  const below = anchorRect.bottom + GAP
-  const above = anchorRect.top - GAP - height
-  const fitsBelow = below + height <= window.innerHeight
   const viewportWidth = document.documentElement.clientWidth
-  box.classList.add('anchor-fallback')
-  box.style.top = `${fitsBelow || above < 0 ? below : above}px`
-  if (placement.align === 'end') {
-    box.style.right = `${viewportWidth - anchorRect.right}px`
-    return
+  if (box.classList.contains('anchor-fallback')) {
+    box.style.maxHeight = ''
+    box.style.maxWidth = ''
+    box.style.minWidth = ''
   }
-  const left = anchorRect.left - (placement.inset ?? 0)
-  box.style.left = `${Math.max(0, Math.min(left, viewportWidth - width))}px`
+  box.classList.add('anchor-fallback')
+  if (placement.matchWidth) box.style.width = Math.min(anchorRect.width, viewportWidth) + 'px'
+  if (box.getBoundingClientRect().width > viewportWidth) {
+    box.style.maxWidth = viewportWidth + 'px'
+    box.style.minWidth = '0'
+  }
+  const { height, width } = box.getBoundingClientRect()
+  verticalPosition(box, anchorRect, height, placement.side)
+  const maxOffset = Math.max(0, viewportWidth - width)
+  if (placement.align === 'end') {
+    box.style.right = Math.max(0, Math.min(viewportWidth - anchorRect.right, maxOffset)) + 'px'
+  } else {
+    const left = anchorRect.left - (placement.inset ?? 0)
+    box.style.left = Math.max(0, Math.min(left, maxOffset)) + 'px'
+  }
+}
+
+function verticalPosition(box: HTMLElement, anchorRect: DOMRect, height: number, side: AnchorPlacement['side']) {
+  const above = Math.max(0, Math.min(window.innerHeight, anchorRect.top) - 2 * GAP)
+  const below = Math.max(0, window.innerHeight - Math.max(0, anchorRect.bottom) - 2 * GAP)
+  const upwards = side === 'top' ? height <= above || above > below : height > below && above > below
+  const space = upwards ? above : below
+  if (height > space) box.style.maxHeight = space + 'px'
+  const top = upwards
+    ? Math.min(window.innerHeight, anchorRect.top) - GAP - Math.min(space, height)
+    : anchorRect.bottom + GAP
+  box.style.top = Math.max(GAP, top) + 'px'
 }

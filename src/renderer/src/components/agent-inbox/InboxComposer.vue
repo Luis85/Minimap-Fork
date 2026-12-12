@@ -23,7 +23,7 @@ const words = computed(() => t.value.inbox.chatWrites)
 const inbox = useInboxStore()
 const store = useInboxDraftStore()
 const writes = useInboxChatWrites()
-const { panel, id: pickerId, anchor, move, escape, opened, close } = useInboxPopover()
+const { panel, id: pickerId, triggerStyle, panelStyle, move, escape, opened, close } = useInboxPopover('top')
 const editor = useTemplateRef('editor')
 const advanced = ref(false)
 const expanded = ref(false)
@@ -193,7 +193,7 @@ const sendLabel = computed(() =>
           class="button"
           ref="trigger"
           :popovertarget="pickerId"
-          :style="`anchor-name: ${anchor}`"
+          :style="triggerStyle"
           @click="mention = undefined"
         >
           <AppIcon name="plus" />{{ words.recipient }}
@@ -202,7 +202,7 @@ const sendLabel = computed(() =>
           ref="panel"
           :id="pickerId"
           class="recipient-menu"
-          :style="`position-anchor: ${anchor}`"
+          :style="panelStyle"
           popover="auto"
           @toggle="opened"
           @keydown.down="move"
@@ -317,9 +317,6 @@ p {
 .recipient-menu {
   position: fixed;
   inset: auto;
-  position-area: top;
-  position-try-fallbacks: flip-block;
-  position-try-order: most-height;
   margin: 6px 0;
   max-height: calc(100% - 12px);
   max-width: calc(100vw - 20px);

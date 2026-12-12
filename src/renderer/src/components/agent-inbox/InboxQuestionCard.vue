@@ -15,7 +15,7 @@ import InboxSnooze from './InboxSnooze.vue'
 import { useInboxDeferrals } from '../../stores/inbox-deferrals'
 const reminders = useInboxDeferrals()
 const delivery = useInboxDelivery()
-const { id, anchor, move, escape, opened, close } = useInboxPopover()
+const { id, triggerStyle, panelStyle, move, escape, opened, close } = useInboxPopover('top span-left')
 const props = defineProps<{ message: InboxMessage; thread: InboxThread; profiles: AgentProfile[] }>()
 const t = useMessages()
 const words = computed(() => t.value.inbox.questions)
@@ -141,7 +141,7 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
           :aria-label="words.more"
           :disabled="busy"
           :popovertarget="id"
-          :style="`anchor-name: ${anchor}`"
+          :style="triggerStyle"
         >
           <AppIcon name="more" />
         </button>
@@ -150,7 +150,7 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
           :id="id"
           popover="auto"
           class="question-menu inbox-action-menu"
-          :style="`position-anchor: ${anchor}`"
+          :style="panelStyle"
           @toggle="opened"
           @keydown.up="move"
           @keydown.down="move"
@@ -236,7 +236,6 @@ p {
   margin-left: auto;
 }
 .question-menu {
-  position-area: top span-left;
   border: 1px solid var(--line);
 }
 .option:has(:checked) {

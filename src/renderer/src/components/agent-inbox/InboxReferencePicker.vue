@@ -11,7 +11,7 @@ const selection = defineModel<InboxReference[]>({ required: true })
 const t = useMessages()
 const workflow = useWorkflowStateStore()
 const query = ref('')
-const { id, anchor, escape, move, opened } = useInboxPopover()
+const { id, triggerStyle, panelStyle, escape, move, opened } = useInboxPopover('top', () => props.inline)
 const rows = computed<Row[]>(() => [
   ...(workflow.config?.epics ?? []).map(({ id, title }): Row => ({ reference: { kind: 'epic', id }, label: title })),
   ...workflow.features.flatMap(({ id, path, title }): Row[] => [
@@ -62,20 +62,13 @@ function summary(): string {
       class="button"
       :class="{ quiet: !inline }"
       type="button"
-      :style="`anchor-name: ${anchor}`"
+      :style="triggerStyle"
       :aria-controls="id"
       :popovertarget="id"
     >
       {{ summary() }}
     </button>
-    <div
-      :id="id"
-      ref="panel"
-      class="reference-options"
-      popover="auto"
-      :style="`position-anchor: ${anchor}`"
-      @toggle="opened"
-    >
+    <div :id="id" ref="panel" class="reference-options" popover="auto" :style="panelStyle" @toggle="opened">
       <input
         v-model="query"
         type="search"
@@ -109,9 +102,6 @@ function summary(): string {
 .reference-options {
   position: fixed;
   inset: auto;
-  position-area: top;
-  position-try-fallbacks: flip-block;
-  position-try-order: most-height;
   margin: 6px 0;
   max-height: calc(100% - 12px);
   width: min(380px, calc(100vw - 24px));
@@ -122,9 +112,6 @@ function summary(): string {
   background: var(--surface);
   padding: 8px;
   border-radius: 8px;
-}
-.inline .reference-options {
-  width: anchor-size(width);
 }
 .reference-options:popover-open {
   display: flex;
