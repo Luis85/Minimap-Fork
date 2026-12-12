@@ -126,6 +126,14 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
     })
   })
 
+  it('startet im Entwicklungsbetrieb ohne lokales Serverprogramm keinen verwalteten Turn', async () => {
+    const print = vi.fn(fakePrint)
+    const adapter = claudeTurns(print, { ...policy, inboxCommand: async () => undefined })
+    const managedMcp = { handle: 'a'.repeat(64) }
+    expect(await events({ managedMcp }, undefined, adapter)).toEqual([{ kind: 'failure', reason: 'invalid-input' }])
+    expect(print).not.toHaveBeenCalled()
+  })
+
   it('verweigert fremde Startoptionen, Befehle und ungeprüfte Wiederaufnahme vor dem CLI-Aufruf', async () => {
     const print = vi.fn(fakePrint)
     const adapter = claudeTurns(print, policy)
