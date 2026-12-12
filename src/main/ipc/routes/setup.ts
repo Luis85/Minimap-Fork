@@ -25,6 +25,7 @@ type FolderKey = 'setupHintDismissed' | 'setupOffered'
 
 /** Was die Routen der Einrichtung brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface SetupParts {
+  setupAllowed?: (root: string) => boolean
   files: EnvironmentFiles
   settings: Pick<Settings, 'get' | 'set'>
   appFiles: Pick<AppFiles, 'file' | 'info'>
@@ -72,6 +73,14 @@ export function routeSetup(router: AppRouter, parts: SetupParts): Disposable {
     plan: ({ root, language }, sender) => planSetup(files, environmentPathOf(sender), root, context(parts, language)),
     run: async ({ root, language }, sender) => {
       const environmentPath = environmentPathOf(sender)
+      if (parts.setupAllowed && !parts.setupAllowed(environmentPath))
+        return {
+          kind: 'failed' as const,
+          path: environmentPath,
+          reason: 'error' as const,
+          fileReason: 'denied' as const,
+          created: []
+        }
       const result = await runSetup(files, environmentPath, root, context(parts, language))
       if (result.kind === 'failed')
         parts.log.error(

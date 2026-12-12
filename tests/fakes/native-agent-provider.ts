@@ -73,6 +73,7 @@ export function fakeNativeProvider(mode: 'question' | 'complete' | 'wait' = 'que
           profiles: ['read-only'],
           features: {
             stream: 'confirmed',
+            sandbox: 'confirmed',
             interrupt: 'confirmed',
             resume: 'confirmed',
             history: 'confirmed',

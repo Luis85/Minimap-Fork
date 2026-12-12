@@ -110,7 +110,11 @@ export function runtime(backend: Backend, account: string, observe: (message: Me
     if ('reason' in state) return state
     if (account !== state.account) return { reason: 'wrong-account' } as const
     if (closed) return { reason: 'connection-lost' } as const
-    if (current?.token === state.token) return { ...current, reused: true }
+    if (current?.token === state.token) {
+      // Das Konto kann bei unverändertem Token Modelle verlieren.
+      const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
+      return { ...current, capabilities: { ...current.capabilities, models }, reused: true }
+    }
     const previous = current
     current = undefined
     previous?.rpc.close()

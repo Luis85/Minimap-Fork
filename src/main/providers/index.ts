@@ -1,10 +1,12 @@
 import * as v from 'valibot'
+export { createProviderPolicy, type ProviderPolicy } from './policy'
 import { nativeCapabilities } from '../../shared/sessions/native-provider'
 import {
   acceptsOptions,
   instanceId,
   providerOffer,
-  terminalCatalogue,
+  terminalModels,
+  terminalSources,
   type OfferRequest,
   type ProviderOffer,
   type ProviderTarget
@@ -29,8 +31,10 @@ async function nativeOptions(native: NativeAgentProvider) {
 async function terminalOptions(terminal: NonNullable<ProviderInstance['terminal']>) {
   const reply = await terminal.availability()
   if ('reason' in reply) return reply
-  const parsed = v.safeParse(terminalCatalogue, reply.value)
-  return parsed.success ? { ...parsed.output, profiles: [] } : ({ reason: 'invalid-result' } as const)
+  const parsed = v.safeParse(terminalSources, reply.value)
+  return parsed.success
+    ? { models: terminalModels(parsed.output), profiles: [] }
+    : ({ reason: 'invalid-result' } as const)
 }
 
 async function probe(input: OfferRequest, instance: ProviderInstance): Promise<ProviderOffer> {

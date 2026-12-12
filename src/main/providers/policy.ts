@@ -1,0 +1,74 @@
+import * as v from 'valibot'
+import { containsPath, type PathPlatform } from '../../shared/path-containment'
+import {
+  environmentPolicy,
+  permitsProvider,
+  limitOffer,
+  type EnvironmentPolicy,
+  type ProviderUse
+} from '../../shared/sessions/provider-policy'
+import type { OfferRequest, ProviderOffer } from '../../shared/sessions/provider-offer'
+import type { AgentTurns } from '../ports/agent-provider'
+import { APP_FILES, type AppData } from '../ports/app-data'
+
+const denied: EnvironmentPolicy = { trusted: false }
+
+// Nur der Nutzerdatenordner der App darf Vertrauen erteilen. Eine unlesbare
+// Regel sperrt den Start, ohne das Öffnen des Projekts oder den Verlauf zu sperren.
+function localRules(data: Pick<AppData, 'inspect'>, platform: PathPlatform, root: string, cwd: string) {
+  const read = data.inspect(APP_FILES.providerPolicy)
+  if (read.kind === 'missing') return []
+  if (read.kind !== 'read') return [denied]
+  const rules: EnvironmentPolicy[] = []
+  for (const [folder, raw] of Object.entries(read.value)) {
+    if (!containsPath(folder, folder, platform)) return [denied]
+    if (!containsPath(folder, root, platform) && !containsPath(folder, cwd, platform)) continue
+    const parsed = v.safeParse(environmentPolicy, raw)
+    rules.push(parsed.success ? parsed.output : denied)
+  }
+  return rules
+}
+
+export function createProviderPolicy(data: Pick<AppData, 'inspect'>, platform: PathPlatform, backgroundId: string) {
+  const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd)
+  const allows = (root: string, use: ProviderUse, cwd = root) =>
+    rules(root, cwd).every((rule) => permitsProvider(rule, use))
+  const terminal = (root: string, cwd = root, model?: string) =>
+    allows(root, { instanceId: backgroundId, kind: 'terminal', model }, cwd)
+  const automation = (root: string, cwd: string) =>
+    allows(root, { instanceId: backgroundId, kind: 'terminal', autonomous: true }, cwd)
+  function turns(provider: AgentTurns): AgentTurns {
+    return {
+      async *startTurn(input, signal) {
+        if (!allows(input.cwd, { instanceId: backgroundId, kind: 'turn', model: input.model, autonomous: true })) {
+          yield { kind: 'failure', reason: 'permission-required' }
+          return
+        }
+        yield* provider.startTurn(input, signal)
+      }
+    }
+  }
+  async function offer(root: string, input: OfferRequest, probe: () => Promise<ProviderOffer>): Promise<ProviderOffer> {
+    const use = {
+      instanceId: input.instanceId,
+      kind: input.kind,
+      model: input.options?.model,
+      profile: input.kind === 'native' ? input.options?.profile : undefined,
+      preview: !input.options
+    }
+    if (!allows(root, use)) return { reason: 'permission-required' }
+    const reply = await probe()
+    const current = rules(root)
+    if (!current.every((rule) => permitsProvider(rule, use))) return { reason: 'permission-required' }
+    return limitOffer(current, input, reply)
+  }
+  return {
+    allows,
+    terminal,
+    automation,
+    turns,
+    offer,
+    setup: (root: string) => rules(root).every((rule) => rule.trusted && !rule.readOnly)
+  }
+}
+export type ProviderPolicy = ReturnType<typeof createProviderPolicy>

@@ -42,7 +42,7 @@ import { routeNative } from './native'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
-import type { ProviderRegistry } from '../../providers'
+import type { ProviderRegistry, ProviderPolicy } from '../../providers'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
@@ -113,6 +113,7 @@ export interface RouteDependencies {
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
+  policy: ProviderPolicy
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
@@ -159,8 +160,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeNative(router, parts.nativeSessions, registry, scopeOf),
-      routeProviders(router, parts.providers, registry, scopeOf),
+      routeProviders(router, parts.providers, registry, scopeOf, parts.policy),
       routeNewSession(router, {
+        terminalAllowed: parts.policy?.terminal,
         platform,
         cli,
         data,
@@ -224,12 +226,28 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopeOf,
         log
       }),
-      routeSetup(router, { files, settings: parts.settings, appFiles, registry, log }),
+      routeSetup(router, {
+        files,
+        settings: parts.settings,
+        appFiles,
+        registry,
+        log,
+        setupAllowed: parts.policy?.setup
+      }),
       routeSettings(router, parts.settings),
-      routeTerminal(router, { data, sessions: list, registry, terminals, scopes, log }),
+      routeTerminal(router, {
+        data,
+        sessions: list,
+        registry,
+        terminals,
+        scopes,
+        log,
+        terminalAllowed: parts.policy?.terminal
+      }),
       routeShell(router, { platform, terminals, registry, files, scopeOf, worktrees: parts.worktrees }),
       routeSessions(router, {
         ...sessions,
+        resume: { ...sessions?.resume, terminalAllowed: parts.policy?.terminal },
         quit: parts.quit,
         list,
         registry,

@@ -18,7 +18,7 @@ type Conversation = NativeEntry['conversation']
 type Save = (later?: boolean) => NativeReply<true>
 
 import { nativeEvents } from './native-events'
-import { approvalAllowed, bounded, checkedAnswer, recoverActive, sameThread } from './native-recovery'
+import { startAllowed, bounded, checkedAnswer, recoverActive, sameThread } from './native-recovery'
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
@@ -28,7 +28,8 @@ export function createNativeConversation(
   folders: NativeFolders,
   changed: (root: NativeEntry['environment']) => void,
   ownership: SessionOwnership,
-  contextFiles?: ContextFiles
+  contextFiles?: ContextFiles,
+  allowed?: (root: string, cwd: string, options?: NativeDraft['options']) => boolean
 ) {
   const events = nativeEvents(entry)
   const { subscribe, replay, refresh } = events
@@ -196,6 +197,7 @@ export function createNativeConversation(
     return persist()
   }
   async function resume(): Promise<NativeReply<Conversation>> {
+    if (allowed && !allowed(entry.environment, entry.cwd)) return { reason: 'permission-required' }
     if (binding || closing) return { reason: 'busy' }
     binding = true
     try {
@@ -235,10 +237,9 @@ export function createNativeConversation(
         const result = await resume()
         if ('reason' in result) return result
       }
-      if (draft.options.profile === 'approval') {
-        const result = await approvalAllowed(provider)
-        if ('reason' in result) return result
-      }
+      if (allowed && !allowed(entry.environment, entry.cwd, draft.options)) return { reason: 'permission-required' }
+      const result = await startAllowed(provider, current(), draft.options)
+      if ('reason' in result) return result
       const checked = await claim(draft.options.profile === 'approval')
       if ('reason' in checked) return checked
       lease = checked.value
@@ -258,6 +259,10 @@ export function createNativeConversation(
     if (!attached || closing) {
       release()
       return { reason: 'connection-lost' }
+    }
+    if (allowed && !allowed(entry.environment, entry.cwd, options)) {
+      release()
+      return { reason: 'permission-required' }
     }
     expected = parse(runId, randomUUID())
     history.push({ commandId, prompt, references, events: [] })
@@ -308,6 +313,11 @@ export function createNativeConversation(
     answering.add(input.requestId)
     // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen.
     if (input.decision === 'approve') {
+      const state = current()
+      if (allowed && state.phase === 'active' && !allowed(entry.environment, entry.cwd, state.config)) {
+        answering.delete(input.requestId)
+        return { reason: 'permission-required' }
+      }
       const checkedFolder = await claim(false)
       if ('reason' in checkedFolder) {
         answering.delete(input.requestId)

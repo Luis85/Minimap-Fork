@@ -3,6 +3,7 @@ import { parse } from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { applyNativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
+import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
@@ -38,8 +39,12 @@ export function createNativeSessions(
   provider: NativeAgentProvider,
   folders: NativeFolders,
   files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
+  allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership()
 ) {
+  function allowed(root: string, cwd: string, options?: Pick<ProviderUse, 'profile' | 'model'>) {
+    return !allows || allows(root, { instanceId: provider.id, kind: 'native', preview: !options, ...options }, cwd)
+  }
   let loaded: NativeReply<Registry> | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let disposed = false
@@ -67,7 +72,7 @@ export function createNativeSessions(
     for (const entry of read.value)
       value.set(
         entry.conversation.snapshot.sessionId,
-        createNativeConversation(restored(entry), provider, save, folders, overview.changed, ownership, files)
+        createNativeConversation(restored(entry), provider, save, folders, overview.changed, ownership, files, allowed)
       )
     loaded = { value }
     return loaded
@@ -93,6 +98,7 @@ export function createNativeSessions(
   }
 
   async function open(root: AbsolutePath, key?: string): Promise<NativeReply<Current>> {
+    if (!allowed(root, root)) return { reason: 'permission-required' }
     const claim = await folders.claim(root, key, false)
     if ('reason' in claim) return claim
     try {
@@ -103,6 +109,7 @@ export function createNativeSessions(
   }
 
   async function openBound(root: AbsolutePath, cwd: AbsolutePath, folder: string): Promise<NativeReply<Current>> {
+    if (!allowed(root, cwd)) return { reason: 'permission-required' }
     const all = registry()
     if ('reason' in all) return all
     const access = await provider.connection()
@@ -131,7 +138,8 @@ export function createNativeSessions(
       folders,
       overview.changed,
       ownership,
-      files
+      files,
+      allowed
     )
     if (!item.attach(snapshot)) {
       await provider.close(id)

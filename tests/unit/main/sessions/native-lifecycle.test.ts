@@ -27,7 +27,7 @@ async function setup() {
   const folders = fakeNativeFolders()
   const readText = vi.fn(async () => ({ text: 'alt', version: '1' }))
   const ownership = createSessionOwnership()
-  const registry = createNativeSessions(data, provider, folders, { readText }, ownership)
+  const registry = createNativeSessions(data, provider, folders, { readText }, undefined, ownership)
   const opened = await registry.open(root)
   if ('reason' in opened) throw Error(opened.reason)
   const { sessionId } = opened.value.snapshot
@@ -56,7 +56,10 @@ it('lässt dieselbe UUID nur lesen, bis der Anbieter die alte Bindung freigibt',
   const { item, data, sessionId, ownership } = await setup()
   const other = fakeNativeProvider()
   const resume = vi.spyOn(other, 'resume')
-  const second = createNativeSessions(data, other, fakeNativeFolders(), undefined, ownership).find(root, sessionId)
+  const second = createNativeSessions(data, other, fakeNativeFolders(), undefined, undefined, ownership).find(
+    root,
+    sessionId
+  )
   if ('reason' in second) throw Error(second.reason)
   expect(await second.value.resume()).toEqual({ reason: 'busy' })
   expect(resume).not.toHaveBeenCalled()
@@ -73,14 +76,42 @@ it('behält nach unbestätigtem Verbindungsverlust die Schreibsperre', async () 
   expect(ownership.reserve(sessionId)).toBeUndefined()
 })
 
+it('prüft vor dem Senden und Wiederverbinden das gebundene Konto erneut', async () => {
+  const { provider, item, draft, start, send, emit, sessionId } = await setup()
+  const changed = { state: 'ready', subscription: true, accountId: parse(accountId, 'another') } as const
+  const access = vi.spyOn(provider, 'connection').mockResolvedValueOnce(changed)
+  expect(await item.start(draft)).toEqual({ reason: 'wrong-account' })
+  expect(start).not.toHaveBeenCalled()
+  await send()
+  access.mockResolvedValue(changed)
+  provider.recover = vi.fn()
+  emit({ kind: 'connection-lost', sessionId, sequence: 3 })
+  await vi.waitFor(() => expect(item.snapshot.phase).not.toBe('active'))
+  expect(provider.recover).not.toHaveBeenCalled()
+})
+
+it('verweigert einen Leseauftrag ohne bestätigte Sandbox', async () => {
+  const { provider, item, draft, start } = await setup()
+  vi.spyOn(provider, 'capabilities').mockResolvedValue({
+    value: { version: '1', models: [], profiles: ['read-only'], features: { sandbox: 'unconfirmed' } }
+  })
+  expect(await item.start(draft)).toEqual({ reason: 'unsupported' })
+  expect(start).not.toHaveBeenCalled()
+})
+
 async function fileApproval() {
   const { provider, item, sessionId, draft, emit, folders, readText } = await setup()
   provider.capabilities = async () => ({
     value: {
       version: '1',
-      models: [],
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
       profiles: ['approval'],
-      features: { sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed' }
+      features: {
+        stream: 'confirmed',
+        sandbox: 'confirmed',
+        'file-approval': 'confirmed',
+        'command-approval': 'confirmed'
+      }
     }
   })
   await item.start({ ...draft, options: { ...draft.options, profile: 'approval' } })
