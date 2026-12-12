@@ -4,6 +4,7 @@ import { tables } from './tables'
 import { codeBlocks } from './code-blocks'
 import { documentFind } from './document-find'
 import { documentLinks } from './document-links'
+import { selectionActions } from './selection-actions'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
@@ -30,6 +31,7 @@ export const en: Messages = {
   start,
   menu,
   dialogs,
+  selectionActions,
   documentLinks,
   documentFind,
   codeBlocks,

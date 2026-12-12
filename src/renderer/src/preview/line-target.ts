@@ -7,6 +7,8 @@ import { lineCount } from './line-count'
 
 /** Zeile und Spalte, ab 1, etwa aus `pfad:42:7` im Terminal. Ohne Spalte der Anfang der Zeile. */
 export interface LineTarget {
+  /** Originalauswahl aus der Vorschau, UTF-16, Ende exklusiv. */
+  offsets?: { start: number; end: number }
   endLine?: number
   heading?: string
   background?: boolean

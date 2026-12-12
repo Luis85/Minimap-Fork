@@ -1,4 +1,15 @@
 export const readerMessages = {
+  anchors: {
+    title: 'Zitate zuordnen',
+    count: (n: number) => `${n} Zitate prüfen`,
+    removed: 'Zitat nicht mehr im Dokument',
+    ambiguous: 'Mehrere mögliche Stellen',
+    similar: 'Ähnliche Stelle gefunden',
+    prompt: 'Wähle die passende Stelle aus den Vorschlägen. Erst die Wahl ändert die Zuordnung.',
+    choose: (start: number, end: number) =>
+      start === end ? `Zeile ${start} zuordnen` : `Zeilen ${start}–${end} zuordnen`,
+    conflict: 'Die Rückmeldung konnte nicht aktualisiert werden. Bitte prüfe den aktuellen Stand.'
+  },
   merge: {
     compare: 'Fassungen zusammenführen',
     mine: 'Lokaler Entwurf',

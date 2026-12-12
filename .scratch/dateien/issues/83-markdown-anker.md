@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 83: Rückmeldungen nach Änderungen wiederfinden
 
 **What to build:** Zitat, Kontext, Abschnitt, Zeilen und Version verankern eine Rückmeldung.
@@ -16,3 +20,5 @@ M6 · Agenten-Review · [Spezifikation, Q38](../specs/markdown-experience.md) ·
 - [ ] Verschieben, Ersetzen, Verdoppeln und Löschen mit demselben Ausgangstext testen.
 
 ## Comments
+
+- 90f15a240 gebaut in Welle 9, Prüfung am Ende.

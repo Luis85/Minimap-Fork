@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useDocumentReviews } from '../../composables/use-document-reviews'
+import ReviewAnchors from './ReviewAnchors.vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
 import DocumentFind from './DocumentFind.vue'
+import type { DocumentSelection } from '../../preview/document-selection'
+import SelectionActions from './SelectionActions.vue'
 import SectionActions from './SectionActions.vue'
 import { observeDocumentSize } from '../../preview/document-size'
 import { useReadingPositionsStore } from '../../stores/reading-positions'
@@ -21,8 +25,9 @@ const props = defineProps<
     change: ExternalChange | undefined
   }
 >()
-const emit = defineEmits<{ source: [line: number]; acknowledge: [] }>()
+const emit = defineEmits<{ source: [target: number | DocumentSelection]; acknowledge: [] }>()
 const t = useMessages()
+const reviews = useDocumentReviews(props)
 const history = useViewHistoryStore()
 const positions = useReadingPositionsStore()
 const layout = useTemplateRef('layout')
@@ -147,11 +152,13 @@ async function jump(entry?: OutlineEntry): Promise<void> {
         <AppIcon name="close" />
       </button>
     </div>
+    <ReviewAnchors :reviews="reviews" />
     <progress :value="progress" max="100" :aria-label="t.files.outline.progress" />
     <button type="button" class="button quiet document-start" @click="jump()">{{ t.files.outline.top }}</button>
   </div>
   <div ref="layout" :class="html !== undefined ? 'reading-layout' : 'plain-layout'">
     <slot />
+    <SelectionActions v-if="html !== undefined" :doc="props" @source="emit('source', $event)" />
     <DocumentFind
       v-if="html !== undefined"
       :active="active"

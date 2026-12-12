@@ -65,6 +65,7 @@ export const SETTINGS = {
     ),
     () => ({})
   ),
+  markdownSelection: v.optional(v.boolean(), true),
   markdownLinkPreview: v.optional(v.boolean(), true),
   markdownShortCode: v.optional(v.boolean(), true),
   markdownShare: v.optional(v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(80)), 50),

@@ -202,7 +202,11 @@ export const useEditingStore = defineStore('editing', () => {
 
   /** Die Freigabe gilt für diese Umgebung bis zum Schließen des Fensters. */
   let reviewsConfirmed = false
-  async function saveReviewNote(change: Parameters<typeof api.preview.saveReviewNote>[0]) {
+  const reviewRevision = shallowRef(0)
+  async function saveReviewNote(
+    change: Parameters<typeof api.preview.saveReviewNote>[0],
+    current: () => boolean = () => true
+  ) {
     const text = m().files.editing
     if (!reviewsConfirmed) {
       const choice = await ask({
@@ -218,7 +222,10 @@ export const useEditingStore = defineStore('editing', () => {
       if (choice !== 'save') return { reason: 'cancelled' } as const
       reviewsConfirmed = true
     }
-    return api.preview.saveReviewNote(change)
+    if (!current()) return { reason: 'changed' } as const
+    const saved = await api.preview.saveReviewNote(change)
+    if (saved && 'note' in saved) reviewRevision.value++
+    return saved
   }
 
   /** Speichert eine Canvas; Argumente und Antwort gehen unverändert durch. */
@@ -246,6 +253,7 @@ export const useEditingStore = defineStore('editing', () => {
     writeDraft: (change: Parameters<typeof api.preview.writeMarkdownDraft>[0]) =>
       api.preview.writeMarkdownDraft(change),
     saveReviewNote,
+    reviewRevision,
     saveCanvas,
     follow
   }

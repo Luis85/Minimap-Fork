@@ -1,6 +1,16 @@
 import type { readerMessages as de } from '../de/markdown-reader'
 
 export const readerMessages: typeof de = {
+  anchors: {
+    title: 'Match quotes',
+    count: (n) => `Check ${n} quotes`,
+    removed: 'Quote no longer in the document',
+    ambiguous: 'Multiple possible matches',
+    similar: 'Similar text found',
+    prompt: 'Select the correct passage to update the link. Suggestions are never applied automatically.',
+    choose: (start, end) => (start === end ? `Use line ${start}` : `Use lines ${start}–${end}`),
+    conflict: 'Could not update the feedback. Check the latest version.'
+  },
   merge: {
     compare: 'Merge versions',
     mine: 'Local draft',

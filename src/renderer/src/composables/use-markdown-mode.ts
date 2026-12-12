@@ -2,6 +2,7 @@ import { nextTick, shallowRef, watch, type Ref } from 'vue'
 import { commandKeys } from '../../../shared/commands'
 import type { SettingValue } from '../../../shared/settings'
 import type { MarkdownBlock } from '../preview/markdown-blocks'
+import type { DocumentSelection } from '../preview/document-selection'
 import type { LineTarget } from '../preview/line-target'
 import type { MenuItem } from '../menus/menu-items'
 import { useSettingsStore } from '../stores/settings'
@@ -71,7 +72,8 @@ export function useMarkdownMode(options: Options) {
   }
   watch(options.blocks, restore, { flush: 'post' })
 
-  function switchTo(next: Mode, line?: number) {
+  function switchTo(next: Mode, target?: number | DocumentSelection) {
+    const line = typeof target === 'number' ? target : target?.startLine
     if (next === mode.value && line === undefined) return
     if (mode.value !== 'read') last = mode.value
     const fromReader = mode.value === 'read'
@@ -81,7 +83,9 @@ export function useMarkdownMode(options: Options) {
     destination = next === 'source' ? undefined : origin
     void nextTick(() => {
       if (next !== mode.value) return
-      if (next !== 'read' && origin && (fromReader || line)) options.place({ line: origin })
+      if (typeof target === 'object')
+        options.place({ line: target.startLine, offsets: { start: target.start, end: target.end } })
+      else if (next !== 'read' && origin && (fromReader || line)) options.place({ line: origin })
       restore()
     })
   }

@@ -40,6 +40,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       markdownPositions: {},
       markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
       markdownFolds: {},
+      markdownSelection: true,
       markdownLinkPreview: true,
       markdownShortCode: true,
       markdownShare: 50,
