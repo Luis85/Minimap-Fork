@@ -1,17 +1,7 @@
 import * as v from 'valibot'
 import { inboxIdSchema, messageSchema, profileIdSchema } from './model'
 
-export const inboxRights = [
-  'read',
-  'send',
-  'create',
-  'delegate',
-  'claim',
-  'activate',
-  'continue',
-  'round',
-  'execute'
-] as const
+const inboxRights = ['read', 'send', 'create', 'delegate', 'claim', 'activate', 'continue', 'round', 'execute'] as const
 export const inboxTrust = ['approval', 'verified', 'trusted'] as const
 const label = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(128))
 const time = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(8640000000000000))
@@ -44,7 +34,7 @@ export const accessGrantSchema = v.strictObject({
   previous: v.optional(desired)
 })
 const trust = v.picklist(inboxTrust)
-export const accessSnapshotSchema = v.strictObject({ grants: v.array(accessGrantSchema), trust })
+const accessSnapshotSchema = v.strictObject({ grants: v.array(accessGrantSchema), trust })
 export const accessDecisionSchema = v.variant('kind', [
   v.strictObject({ kind: v.literal('trust'), trust }),
   v.strictObject({ kind: v.picklist(['once', 'always', 'reject', 'revoke']), generation: inboxIdSchema })

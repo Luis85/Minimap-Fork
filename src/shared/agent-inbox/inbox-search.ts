@@ -15,7 +15,7 @@ export const deferralSnapshot = v.object({
 export type DeferCommand = v.InferOutput<typeof deferCommand>
 export type DeferralSnapshot = v.InferOutput<typeof deferralSnapshot>
 export const searchInput = v.object({ query: v.pipe(v.string(), v.maxLength(1000)) })
-export const hitSchema = v.object({
+const hitSchema = v.object({
   threadId: inboxIdSchema,
   messageId: v.optional(inboxIdSchema),
   excerpt: v.pipe(v.string(), v.maxLength(256))
@@ -24,7 +24,6 @@ export const searchResult = v.array(hitSchema)
 export type InboxHit = v.InferOutput<typeof hitSchema>
 
 const operators = ['from', 'to', 'agent', 'status', 'type', 'ticket', 'has', 'is', 'before'] as const
-export type Operator = (typeof operators)[number]
 export function queryTerms(query: string) {
   return query
     .trim()

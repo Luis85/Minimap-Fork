@@ -304,7 +304,6 @@ export function createInboxReadModel(parts: InboxDependencies) {
 }
 
 export type InboxReadModel = ReturnType<typeof createInboxReadModel>
-export { readInboxDeferrals } from './deferrals'
 export { diagnoseInbox } from './diagnosis'
 export { createInboxSearch } from './search'
 export { readEditableInboxProfile, saveInboxProfile } from './profile-writer'
@@ -321,14 +320,14 @@ export {
   type AutopilotQuestions,
   type AutopilotQuestionSessions
 } from './autopilot-questions'
-export { createInboxAccess, type InboxAccess, type InboxChannel, type InboxRules } from './access'
+export { createInboxAccess, type InboxAccess } from './access'
 
 export { createInboxCoordinator, type InboxCoordinator } from './coordinator'
 
 export { createInboxClaims, type InboxClaims } from './claims'
 export type { InboxClaimRow } from './claim-ledger'
 
-export { createInboxDispatch, type InboxDispatch } from './dispatch'
+export { createInboxDispatch } from './dispatch'
 export { postFromInbox } from './human-post'
 
 export { createManagedInbox } from './managed'

@@ -11,7 +11,7 @@ export type InboxIdentity = {
 export type InboxPeer = { managed?: boolean; ephemeral?: boolean; connectionId: string; principalId: string }
 export type InboxHandler = (peer: InboxPeer, request: unknown) => Promise<unknown>
 export type InboxConnection = { request: (input: unknown) => Promise<unknown>; close: () => void }
-export type InboxFailure = { reason: 'unavailable' | 'busy' | 'conflict' | 'unauthorized' }
+type InboxFailure = { reason: 'unavailable' | 'busy' | 'conflict' | 'unauthorized' }
 export type InboxResult<T> = { value: T } | InboxFailure
 export type InboxLease = {
   owner: boolean
