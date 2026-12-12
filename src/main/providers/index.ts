@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+export { createProviderPreferences, type ProviderPreferencesPort, type ResolveExecutable } from './preferences'
 export { createProviderPolicy, type ProviderPolicy } from './policy'
 import { nativeCapabilities } from '../../shared/sessions/native-provider'
 import {
@@ -76,10 +77,10 @@ export function createProviderRegistry(active: (id: string) => boolean = () => t
     if (!parsed.success || (purpose === 'start' && !active(id))) return undefined
     return instances.get(parsed.output)
   }
-  function targets() {
+  function targets(purpose: 'start' | 'all' = 'start') {
     const all: ProviderTarget[] = []
     for (const [instanceId, instance] of instances) {
-      if (!active(instanceId)) continue
+      if (purpose === 'start' && !active(instanceId)) continue
       if (instance.terminal) all.push({ instanceId, kind: 'terminal' })
       if (instance.native) all.push({ instanceId, kind: 'native' })
     }
