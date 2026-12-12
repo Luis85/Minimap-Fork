@@ -6,6 +6,9 @@
  * mit einigen Tickets. Bewusst nicht: Terminals mit Ausgabe, Wächter, Schreiben
  * von Tickets, mehrere Fenster. Alles andere bekommt `undefined`.
  */
+import typography from '../../fixtures/markdown/typography.md?raw'
+import technical from '../../fixtures/markdown/technical.md?raw'
+import edges from '../../fixtures/markdown/edges.md?raw'
 import { contract } from '../../src/shared/contract'
 import type { Environment, RecentEnvironment } from '../../src/shared/environment'
 import type { ExplorerEntry, ExplorerListing, PreviewUpdate } from '../../src/shared/explorer'
@@ -110,6 +113,15 @@ const sessions: Session[] = [
   }))
 ]
 
+const row = (cell: string) => '|' + (cell + '|').repeat(24)
+const sample = [
+  typography,
+  edges,
+  technical,
+  [row('Station'), row('---'), row('Nordufer')].join('\n'),
+  '~~~\n' + 'ordner/'.repeat(90) + '\n~~~'
+].join('\n\n')
+
 const folder = (name: string): ExplorerEntry => ({ name, kind: 'folder' })
 const file = (name: string): ExplorerEntry => ({ name, kind: 'file' })
 const tree: Record<string, ExplorerEntry[]> = {
@@ -117,11 +129,12 @@ const tree: Record<string, ExplorerEntry[]> = {
   '.scratch': [folder('anmeldung')],
   '.scratch/anmeldung': [folder('issues'), file('spec.md')],
   '.scratch/anmeldung/issues': [file('01-formular.md'), file('02-sitzung.md'), file('03-fehler.md')],
-  docs: [file('aufbau.md')],
+  docs: [file('aufbau.md'), file('leseprobe.md')],
   src: [file('index.ts')]
 }
 const texts: Record<string, string> = {
   'README.md': '# Nordlicht\n\nBeispielprojekt für den Browser-Modus.\n',
+  'docs/leseprobe.md': sample,
   'docs/aufbau.md': '# Aufbau\n\nZwei Ordner, eine Idee.\n',
   'src/index.ts': 'export const nordlicht = 1\n'
 }
