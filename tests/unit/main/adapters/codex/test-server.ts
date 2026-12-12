@@ -27,6 +27,11 @@ function fixture() {
       sent.push(data)
       if (!data['id'] || !data['method']) return
       let result: unknown = {}
+      if (data['method'] === 'thread/list')
+        result = {
+          data: [{ id: 'ext', cwd: open.cwd, name: 'Beispiel', modelProvider: 'openai_chatgpt_plan' }],
+          nextCursor: null
+        }
       if (data['method'] === 'model/list')
         result = {
           data: [
@@ -58,7 +63,7 @@ function fixture() {
   return { pipe, sent, send, end: () => end() }
 }
 export const bound = { threadId: 'thread', turnId: 'turn' }
-export function setup(approval = false) {
+export function setup(approval = false, isolatedProfile?: (account: string, token: string) => Promise<boolean>) {
   const instances: ReturnType<typeof fixture>[] = []
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
@@ -71,6 +76,7 @@ export function setup(approval = false) {
     return server.pipe
   })
   const provider = createCodex({
+    ...(isolatedProfile && { isolatedProfile }),
     access: {
       current,
       signIn: current,
@@ -85,6 +91,7 @@ export function setup(approval = false) {
   })
   return {
     provider,
+    connect,
     models,
     events,
     emit,

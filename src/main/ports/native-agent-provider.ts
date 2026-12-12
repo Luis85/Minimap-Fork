@@ -1,4 +1,5 @@
 import type { SessionId } from '../../shared/brands'
+import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import type { Refused } from '../../shared/file-problem'
 import type {
   NativeConnection,
@@ -18,6 +19,8 @@ type Acknowledgement = Promise<NativeReply<true>>
 
 /** Pro Gespräch genau eine Quelle. Erst das bestätigte Ereignis beendet einen Lauf. */
 export interface NativeAgentProvider {
+  /** Ausschließlich über eine vorhandene Verbindung im isolierten Profil. */
+  discover?(sessionId: SessionId, query: HistoryQuery, known: ReadonlySet<string>): Promise<NativeReply<HistoryPage>>
   readonly id: NativeSnapshot['providerId']
   connection(): Promise<NativeConnection>
   signIn(): Promise<NativeConnection>

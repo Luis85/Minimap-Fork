@@ -8,8 +8,10 @@ import { createCodex } from '../codex/provider'
 import { electronShell } from './shell'
 
 export function codexProvider(platform: string, root: string, version: string) {
+  const credentials = protectedStore(root, safeStorage)
   return createCodex({
-    access: createAccess(protectedStore(root, safeStorage), planLogin(electronShell.openUrl)),
+    access: createAccess(credentials, planLogin(electronShell.openUrl)),
+    isolatedProfile: credentials.matches,
     models: planModels,
     server: localServer(platform, root),
     version,

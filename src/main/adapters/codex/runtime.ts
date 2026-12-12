@@ -9,6 +9,7 @@ import { capabilities } from './catalogue'
 
 type Server = { version: string; connect(account: string, token: string): Promise<Pipe> }
 export interface Backend {
+  isolatedProfile?(account: string, token: string): Promise<boolean>
   server(): Promise<{ reason: NativeReason } | Server>
   access: CodexAccess
   models(token: string): Promise<NativeReply<string[]>>
