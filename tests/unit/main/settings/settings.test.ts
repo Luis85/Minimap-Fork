@@ -36,6 +36,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     expect(fresh().all()).toEqual({
       ...stored,
       rightSidebarWidth: null,
+      markdownMode: 'read',
+      markdownDoubleClick: true,
       markdownReader: settingDefaults().markdownReader,
       sessionTreeCollapsed: {},
       sessionsLayout: 'cards'

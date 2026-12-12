@@ -312,6 +312,10 @@ export const files: FilesMessages = {
     done: 'Done'
   },
   markdown: {
+    editBlock: 'Edit paragraph',
+    modeLabel: 'Open Markdown in',
+    doubleClick: 'Double-click a paragraph to edit',
+    modes: { read: 'Read', split: 'Split', source: 'Source' },
     issues: 'Unresolved wiki links',
     ambiguous: 'Multiple matches. Choose a destination.',
     incomplete: 'The file list is incomplete.',

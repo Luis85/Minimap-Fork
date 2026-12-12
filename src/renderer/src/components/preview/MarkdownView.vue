@@ -3,6 +3,7 @@
  * Gerendertes Markdown, etwa einer Datei oder einer Nachricht. Das HTML kommt
  * maskiert aus `preview/markdown.ts`; der Inhalt ist nicht vertrauenswürdig.
  */
+import WikiIssue from './WikiIssue.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { useDocumentLinks } from '../../composables/use-document-links'
 import { useMessages } from '../../composables/use-i18n'
@@ -84,27 +85,16 @@ function followLink(event: MouseEvent): void {
     <summary>{{ t.files.markdown.issues }} ({{ problems.length }})</summary>
     <p v-if="incomplete">{{ t.files.markdown.incomplete }}</p>
     <p v-if="createFailed" role="alert">{{ t.files.markdown.createFailed }}</p>
-    <div v-for="[address, target] in problems" :key="address" :class="{ selected: selected === address }" tabindex="-1">
-      <strong>{{ address }}</strong> ·
-      {{ target.matches.length ? t.files.markdown.ambiguous : t.files.markdown.missingTarget }}
-      <button
-        v-for="path in target.matches.length ? target.matches : target.suggestions"
-        :key="path"
-        type="button"
-        class="button"
-        @click="choose(address, path)"
-      >
-        {{ path }}
-      </button>
-      <button
-        v-if="!target.matches.length && target.create && !incomplete && context.profile === 'file'"
-        type="button"
-        class="button"
-        @click="create(address)"
-      >
-        {{ t.files.markdown.create }} · {{ target.create }}
-      </button>
-    </div>
+    <WikiIssue
+      v-for="[address, target] in problems"
+      :key="address"
+      :class="{ selected: selected === address }"
+      :address="address"
+      :target="target"
+      :allow-create="!incomplete && context.profile === 'file'"
+      @choose="choose"
+      @create="create"
+    />
   </details>
   <p v-if="failed" role="alert">{{ t.files.markdown.missingTarget }}</p>
   <Teleport v-if="menu" to="body"
@@ -119,15 +109,6 @@ function followLink(event: MouseEvent): void {
 .wiki-issues {
   padding: 8px 12px;
   overflow-wrap: anywhere;
-}
-.wiki-issues div {
-  padding: 6px;
-}
-.wiki-issues .selected {
-  background: var(--inset);
-}
-.wiki-issues button {
-  margin: 4px;
 }
 .markdown-view :deep(a[data-state]) {
   cursor: pointer;

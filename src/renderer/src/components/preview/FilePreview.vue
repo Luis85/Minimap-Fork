@@ -10,7 +10,7 @@ import {
   useTemplateRef,
   watch
 } from 'vue'
-import { entryName, isHtmlFile, PREVIEW_TEXT_BYTES, type FilePreview } from '../../../../shared/explorer'
+import { entryName, isHtmlFile, type FilePreview } from '../../../../shared/explorer'
 import type { PaneId } from '../../../../shared/pane'
 import { previewSlots } from '../../frame/pane-slots'
 import { useSettingsStore } from '../../stores/settings'
@@ -28,7 +28,6 @@ import {
   isMarkdownName,
   isOwnUpdate,
   isTruncated,
-  megabytes,
   savesOnRequest,
   shownText,
   showsCanvas,
@@ -36,11 +35,14 @@ import {
 } from '../../preview/file-view'
 import { headingFor } from '../../preview/document-link'
 import { jumpScroll, type CaretSpot } from '../../preview/line-target'
+import ContextMenu from '../ui/ContextMenu.vue'
+import { useMarkdownMode } from '../../composables/use-markdown-mode'
 import { useRenderedPreview } from '../../composables/use-rendered-preview'
 import { htmlModeOf } from '../../preview/html-mode'
 import { useEditingStore } from '../../stores/editing'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useViewStore } from '../../stores/view'
+import FilePreviewNotices from './FilePreviewNotices.vue'
 import FilePreviewBar from './FilePreviewBar.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import DocumentLayout from './DocumentLayout.vue'
@@ -116,8 +118,9 @@ const content = useTemplateRef('content')
 // Große Markdown-Dateien liest FilePreviewContent abschnittsweise, nie als ganzen Auftrag.
 const paged = computed(() => preview.value?.kind === 'text' && preview.value.markdownMode)
 const text = computed(() => (paged.value ? undefined : shownText(editable.value, model.draft.value, preview.value)))
-const asMarkdown = computed(() => isMarkdown && !showSource.value)
-const markdownSource = computed(() => isMarkdown && showSource.value && !paged.value)
+const mode = ref(settings.values.markdownMode)
+const asMarkdown = computed((): boolean => isMarkdown && (mode.value !== 'source' || !!paged.value))
+const markdownSource = computed((): boolean => isMarkdown && mode.value !== 'read' && !paged.value)
 /** Bei HTML: Rahmen, „zu groß“ oder Quelltext; sonst `undefined`. */
 const htmlMode = computed(() => (isHtml ? htmlModeOf(preview.value, showSource.value) : undefined))
 /** Die Adresse des Rahmens, solange er zu sehen ist. */
@@ -203,33 +206,50 @@ function scrollToCaret(spot: CaretSpot): void {
  * zurück. Ohne Editor (Leseansicht, Bild, Canvas, nur zum Lesen) verfällt das
  * Ziel still.
  */
+function showHeading(root: HTMLElement, fragment: string) {
+  const heading = headingFor(root, fragment)
+  if (heading) heading.scrollIntoView({ block: 'start' })
+  else openFailure.value = t.value.files.markdown.missingHeading
+}
+
 async function jumpToLine(): Promise<void> {
   const target = jump.value
   if (target?.path !== props.path || !preview.value) return
-  if (target.heading && isMarkdown) showSource.value = false
-  if (target.endLine !== undefined && (isMarkdown || isHtml)) showSource.value = true
+  if (target.heading && isMarkdown && !asMarkdown.value) mode.value = 'read'
+  if (target.endLine !== undefined && isMarkdown && !markdownSource.value) mode.value = 'source'
+  if (target.endLine !== undefined && isHtml) showSource.value = true
   await nextTick()
   if (target.heading && asMarkdown.value && pending.value) return
   if (jump.value !== target) return
   mainView.takeJump(props.pane, target)
   if (target.heading && body.value) {
-    const heading = headingFor(body.value, target.heading)
-    if (heading) heading.scrollIntoView({ block: 'start' })
-    else openFailure.value = t.value.files.markdown.missingHeading
-    return
+    return showHeading(body.value, target.heading)
   }
   const spot = content.value?.place(target)
   if (spot) scrollToCaret(spot)
 }
 
 // Bei HTML erst mit dem Quelltext: Erst dann gibt es Code einzufärben.
-const { html: renderedHtml, pending } = useRenderedPreview(
+const {
+  html: renderedHtml,
+  pending,
+  blocks
+} = useRenderedPreview(
   text,
   asMarkdown,
   name,
   'file',
-  computed(() => showsText.value && !markdownSource.value)
+  computed(() => showsText.value && (!isMarkdown || asMarkdown.value))
 )
+const { switchTo, fromReader, menu } = useMarkdownMode({
+  mode,
+  enabled: () => isMarkdown && modeSwitch.value && !paged.value,
+  active: () => props.active,
+  blocks,
+  body,
+  place: (target) => content.value?.place(target),
+  cursor: () => content.value?.cursor()
+})
 watch([jump, preview, pending], () => void jumpToLine(), { immediate: true })
 
 // Der Rahmen zeigt die ganze Datei, „zu groß“ sagt selbst warum.
@@ -297,6 +317,8 @@ onBeforeUnmount(() => {
   <div class="file-preview">
     <FilePreviewBar
       v-model:show-source="showSource"
+      :mode="mode"
+      @update:mode="switchTo"
       :path="path"
       :pane="pane"
       :name="name"
@@ -327,29 +349,27 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </FilePreviewBar>
-    <p v-if="truncated" class="banner notice-banner">
-      {{ t.files.preview.truncated(megabytes(PREVIEW_TEXT_BYTES)) }}
-      <button type="button" class="button" :disabled="opening" :aria-busy="opening" @click="openFile">
-        {{ openLabel }}
-      </button>
-    </p>
-    <p v-if="openFailure" class="banner notice-banner" role="alert">{{ t.files.preview.openFailed(openFailure) }}</p>
-    <p v-if="model.notice.value" class="banner notice-banner" role="alert">
-      {{ noticeText }}
-      <button type="button" class="button" @click="session.reloadFromDisk">{{ t.files.editing.reload }}</button>
-      <button type="button" class="button" @click="session.keepMine">{{ t.files.editing.keepMine }}</button>
-    </p>
-    <p v-if="model.failure.value" class="banner notice-banner failure" role="alert">
-      {{ t.files.editing.saveFailed(model.failure.value) }}
-    </p>
-    <p v-if="canvasBanner" class="banner notice-banner">{{ canvasBanner }}</p>
-    <DocumentLayout ref="navigation" :body="body" :html="asMarkdown ? renderedHtml : undefined">
+    <FilePreviewNotices
+      :truncated="truncated"
+      :opening="opening"
+      :open-label="openLabel"
+      :open-failure="openFailure"
+      :notice-text="noticeText"
+      :failure="model.failure.value"
+      :canvas-banner="canvasBanner"
+      @open="openFile"
+      @reload="session.reloadFromDisk"
+      @keep="session.keepMine"
+    />
+    <DocumentLayout ref="navigation" :body="content?.splitReader ?? body" :html="asMarkdown ? renderedHtml : undefined">
       <div
         ref="body"
         class="body"
+        @dblclick="fromReader"
+        @contextmenu="fromReader"
         :data-reader-theme="asMarkdown ? settings.values.markdownReader.theme : undefined"
         :style="asMarkdown ? readerStyle(settings.values.markdownReader) : undefined"
-        :class="{ 'has-canvas': showCanvas, 'has-frame': frameUrl }"
+        :class="{ 'markdown-split': markdownSource && asMarkdown, 'has-canvas': showCanvas, 'has-frame': frameUrl }"
         tabindex="0"
         :aria-label="t.files.preview.content"
       >
@@ -388,52 +408,15 @@ onBeforeUnmount(() => {
         />
       </div>
     </DocumentLayout>
+    <Teleport v-if="menu" to="body"
+      ><ContextMenu
+        :items="menu.items"
+        :label="t.files.markdown.editBlock"
+        :x="menu.x"
+        :y="menu.y"
+        @close="menu = undefined"
+    /></Teleport>
   </div>
 </template>
 
-<style scoped>
-.file-preview {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  container-type: inline-size;
-  background: var(--base);
-}
-
-.body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
-/* Die Canvas pannt und zoomt selbst, der Rahmen rollt selbst. */
-.body.has-canvas,
-.body.has-frame {
-  overflow: hidden;
-}
-
-.notice {
-  margin: 0;
-  color: var(--muted);
-}
-
-.body > .notice {
-  padding: 16px;
-}
-
-.banner .button {
-  white-space: normal;
-}
-
-.banner.failure {
-  color: var(--red);
-}
-
-@container (max-width: 280px) {
-  .banner {
-    margin-inline: 8px;
-    padding-inline: 8px;
-  }
-}
-</style>
+<style scoped src="./file-preview.css"></style>

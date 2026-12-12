@@ -15,6 +15,7 @@ import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
 import SplitSessionButton from '../sessions/SplitSessionButton.vue'
+import FilePreviewModes from './FilePreviewModes.vue'
 import FilePaneMenu from './FilePaneMenu.vue'
 
 /**
@@ -42,8 +43,14 @@ const emit = defineEmits<{ leave: [how: 'back' | 'close'] }>()
 /** Bei Markdown und HTML: der Quelltext statt der Darstellung. */
 const showSource = defineModel<boolean>('showSource', { required: true })
 
+const mode = defineModel<'read' | 'split' | 'source'>('mode', { default: 'read' })
 const handle = usePaneHandle(() => props.pane)
 const t = useMessages()
+const saveStatus = computed(() => {
+  const labels = t.value.files.editing
+  if (props.saving) return labels.savingWord
+  return props.dirty ? labels.unsavedWord : labels.savedWord
+})
 const focus = useDocumentFocusStore()
 const drawer = useDrawerStore()
 const focused = computed(() => focus.pane === props.pane)
@@ -92,23 +99,14 @@ onBeforeUnmount(() => {
           >
         </h1>
         <p class="path-line">
-          <span v-if="markdown && editable" role="status" :class="{ unsaved: dirty }">{{
-            saving ? t.files.editing.savingWord : dirty ? t.files.editing.unsavedWord : t.files.editing.savedWord
-          }}</span>
+          <span v-if="markdown && editable" role="status" :class="{ unsaved: dirty }">{{ saveStatus }}</span>
           <span v-else-if="dirty" class="unsaved">{{ t.files.editing.unsavedWord }} ·</span>
           <bdi class="path" :title="pathLabel">{{ pathLabel }}</bdi>
         </p>
       </div>
     </div>
     <div class="preview-actions">
-      <div v-if="modeSwitch" class="modes" role="group" :aria-label="t.files.preview.view">
-        <button type="button" class="button" :aria-pressed="!showSource" @click="showSource = false">
-          {{ t.files.preview.rendered }}
-        </button>
-        <button type="button" class="button" :aria-pressed="showSource" @click="showSource = true">
-          {{ t.files.preview.source }}
-        </button>
-      </div>
+      <FilePreviewModes v-if="modeSwitch" v-model:mode="mode" v-model:show-source="showSource" :markdown="markdown" />
       <div class="tools">
         <slot v-if="markdown" name="document-actions" />
         <button
@@ -126,19 +124,20 @@ onBeforeUnmount(() => {
             <path v-else d="M2 6V2h4m4 0h4v4M2 10v4h4m4 0h4v-4" />
           </svg>
         </button>
-        <div v-if="!focused" class="pane-buttons">
-          <SplitSessionButton :pane="pane" />
-          <MaximizeButton :pane="pane" />
-        </div>
-        <div v-if="markdown && !focused" class="compact-pane"><PaneMenu :pane="pane" icon="panel" /></div>
-        <FilePaneMenu v-if="!focused" :path="path" :pane="pane" />
-        <PaneCloseButton
-          v-if="!focused"
-          :pane="pane"
-          :show-close="!!split"
-          class="quiet square close"
-          @close="emit('leave', 'close')"
-        />
+        <template v-if="!focused">
+          <div class="pane-buttons">
+            <SplitSessionButton :pane="pane" />
+            <MaximizeButton :pane="pane" />
+          </div>
+          <div v-if="markdown" class="compact-pane"><PaneMenu :pane="pane" icon="panel" /></div>
+          <FilePaneMenu :path="path" :pane="pane" />
+          <PaneCloseButton
+            :pane="pane"
+            :show-close="!!split"
+            class="quiet square close"
+            @close="emit('leave', 'close')"
+          />
+        </template>
       </div>
     </div>
   </header>
@@ -212,33 +211,6 @@ onBeforeUnmount(() => {
 /* Gegen das Polster der Zeile: Schließen bleibt quadratisch (.square). */
 .preview-actions .close {
   padding: 0;
-}
-
-.modes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
-
-.modes .button {
-  min-height: 0;
-  padding: 3px 6px;
-  color: var(--muted);
-  background: transparent;
-  border-color: transparent;
-}
-
-.modes .button:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
-.modes .button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--selected);
 }
 
 @container (max-width: 280px) {

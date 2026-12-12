@@ -1,3 +1,4 @@
+import type { MarkdownBlock } from './markdown-blocks'
 /**
  * Was die Dateivorschau zeigt und wann: Hinweise, Umschalter, Canvas oder Text,
  * Zeilennummern und der Auftrag an den Arbeits-Thread. Reine Entscheidungen
@@ -116,6 +117,7 @@ export function renderJobOf(input: {
 
 /** Das letzte Ergebnis. */
 export interface Rendered {
+  blocks?: MarkdownBlock[]
   kind: RenderJob['kind']
   html?: string
 }
