@@ -100,7 +100,12 @@ export function createInboxJobs(coordinator: InboxCoordinator, claims: InboxClai
     const found = await claims.list(context)
     if ('reason' in found) return refusal(found.reason)
     const parsed = v.safeParse(v.array(jobSummary), found.value)
-    return parsed.success ? { value: parsed.output } : unavailable
+    if (!parsed.success) return unavailable
+    const summaries = new Map(
+      parsed.output.flatMap((row) => (row.summary ? [[row.messageId, row.summary] as const] : []))
+    )
+    for (const job of parsed.output) job.summary = summaries.get(job.messageId)
+    return { value: parsed.output }
   }
 
   async function change(context: AbsolutePath, input: JobCommand, live: () => boolean): Promise<JobResult> {

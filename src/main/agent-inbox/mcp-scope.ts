@@ -25,7 +25,7 @@ export const unauthorized = { reason: 'unauthorized' } as const
 export const invalid = { reason: 'invalid_input' } as const
 export const unavailable = { reason: 'unavailable' } as const
 export const missing = { reason: 'missing' } as const
-const scope: readonly InboxRight[] = ['read', 'send', 'create', 'delegate', 'activate', 'claim', 'round']
+const scope: readonly InboxRight[] = ['read', 'send', 'create', 'delegate', 'activate', 'claim', 'round', 'continue']
 const channelFor = (peer: Peer): InboxChannel => ({
   inboxId: peer.id,
   ...(peer.ephemeral ? {} : { principalId: peer.principalId }),

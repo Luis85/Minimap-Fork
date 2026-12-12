@@ -53,6 +53,8 @@ function commandFor(inboxId: string, input: Input, parent?: InboxMessage): Publi
     body: input.body,
     kind: input.kind,
     expectsResponse: input.expectsResponse,
+    continuation:
+      input.expectsResponse && ['assignment', 'handoff'].includes(input.kind) ? input.continuation : undefined,
     round: 'threadId' in input ? input.round : input.mode === 'round',
     references: input.references,
     replyTo: parent?.id ?? null,

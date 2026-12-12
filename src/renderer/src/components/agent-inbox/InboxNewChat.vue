@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InboxContinuation from './InboxContinuation.vue'
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { authoredMessageKinds, type NewChatInput } from '../../../../shared/agent-inbox/chat-writes'
 import { useMessages } from '../../composables/use-i18n'
@@ -182,6 +183,10 @@ async function offerIgnore(first: boolean): Promise<void> {
             ><input v-model="draft.expectsResponse" type="checkbox" :disabled="busy" />{{ words.expects }}</label
           >
         </div>
+        <InboxContinuation
+          v-if="draft.expectsResponse && (draft.kind === 'assignment' || draft.kind === 'handoff')"
+          v-model="draft.continuation"
+        />
         <details>
           <summary>{{ words.more }}</summary>
           <label class="field"

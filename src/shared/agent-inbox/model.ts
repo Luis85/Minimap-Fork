@@ -68,6 +68,7 @@ export const messageSchema = v.object({
   ...timeAndId,
   threadId: inboxIdSchema,
   context: v.optional(context),
+  continuation: v.optional(v.picklist(['all', 'first', 'none'])),
   from: participant,
   to: v.pipe(participants, v.minLength(1)),
   kind: messageKind,

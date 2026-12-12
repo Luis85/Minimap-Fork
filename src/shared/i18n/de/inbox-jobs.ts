@@ -1,4 +1,8 @@
 export const inboxJobs = {
+  continuation: 'Fortsetzung',
+  conditions: { all: 'Alle Ergebnisse', first: 'Erstes Ergebnis', none: 'Keine Fortsetzung' },
+  result: 'Ergebnis',
+  waiting: 'Wartet auf Ergebnisse',
   title: 'Auftrag',
   origin: 'Zum Ursprung',
   next: 'Zur Neuzuweisung',

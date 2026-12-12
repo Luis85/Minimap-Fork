@@ -34,6 +34,15 @@ export const jobState = v.picklist([
   'question',
   'reassigned'
 ])
+export const continuationSummary = v.strictObject({
+  orderId: id,
+  condition: v.picklist(['all', 'first']),
+  recipient: v.string(),
+  triggerId: id,
+  results: v.pipe(v.array(id), v.minLength(1), v.maxLength(100))
+})
+export type ContinuationSummary = v.InferOutput<typeof continuationSummary>
+
 export const jobSummary = v.object({
   deliveryId: id,
   revision,
@@ -42,7 +51,8 @@ export const jobSummary = v.object({
   recipient: agent,
   state: jobState,
   fingerprint: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)),
-  decision: v.optional(jobDecision)
+  decision: v.optional(jobDecision),
+  summary: v.optional(continuationSummary)
 })
 const refusal = v.object({
   reason: v.picklist(['busy', 'conflict', 'unavailable', 'unauthorized', 'missing', 'uncertain', 'invalid_input'])

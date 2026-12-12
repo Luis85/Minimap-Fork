@@ -1,5 +1,9 @@
 import type { inboxJobs as German } from '../de/inbox-jobs'
 export const inboxJobs: typeof German = {
+  continuation: 'Continuation',
+  conditions: { all: 'All results', first: 'First result', none: 'No continuation' },
+  result: 'Result',
+  waiting: 'Waiting for results',
   title: 'Assignment',
   origin: 'Go to source',
   next: 'Go to reassignment',

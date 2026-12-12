@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { withSummary, resumeProof } from './continuation'
 import { processLanguage } from '../../shared/i18n/current'
 import * as v from 'valibot'
 import type { JobCommand, JobDecision } from '../../shared/agent-inbox/jobs'
@@ -28,6 +29,7 @@ const expired = { reason: 'expired' } as const
 
 function reserve(row: InboxClaimRow, command: Reservation, claims: Claims, now: number): ClaimResult {
   if (row.revision !== command.expectedRevision) return conflict
+  if (row.resumeOf && command.via !== 'automatic') return unauthorized
   if (command.via === 'mailbox' && !command.holder) return unauthorized
   const expiresAt = Math.min(now + command.leaseMs, command.deadline ?? Number.MAX_SAFE_INTEGER)
   if (expiresAt <= now) return expired
@@ -59,8 +61,8 @@ function acknowledge(row: InboxClaimRow, command: Acknowledgment, now: number): 
 async function recover(row: InboxClaimRow, root: InboxRoot, proof: Proof): Promise<InboxClaimRow> {
   const revision = row.revision + 1
   if (row.state === 'claimed') {
-    const { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt } = row
-    return { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt, revision, state: 'queued' }
+    const { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt, resumeOf } = row
+    return { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt, resumeOf, revision, state: 'queued' }
   }
   const resultId = await proof.result(root, row)
   return { ...row, revision, state: resultId ? 'completed' : 'uncertain', resultId }
@@ -71,7 +73,7 @@ async function reconcile(claims: Claims, root: InboxRoot, proof: Proof, now: num
     if (checkout !== root.checkout || !row.expiresAt || row.expiresAt > now) continue
     if (row.state !== 'claimed' && row.state !== 'running') continue
     const next = await recover(row, root, proof)
-    const result = await claims.append(next, next.claimId ? holder : undefined)
+    const result = await claims.append(await withSummary(claims, root, proof, next), next.claimId ? holder : undefined)
     if ('reason' in result) return result
   }
 }
@@ -150,12 +152,14 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
     })
   }
 
-  function offer(context: AbsolutePath, item: Offer) {
+  function offer(context: AbsolutePath, item: Offer, resumeOf?: string) {
     return run<InboxClaimRow>(context, async (root, claims) => {
       const parsed = v.safeParse(offerSchema, item)
       if (!parsed.success) return invalid
-      if (!(await proof.source(root, parsed.output))) return conflict
-      return claims.offer(parsed.output)
+      if (resumeOf) {
+        if (!(await resumeProof(root, claims, proof, parsed.output, resumeOf))) return conflict
+      } else if (!(await proof.source(root, parsed.output))) return conflict
+      return claims.offer(parsed.output, resumeOf)
     })
   }
 
@@ -199,7 +203,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
       if (!(await live())) return unauthorized
       const result = 'phase' in request ? acknowledge(row, request, now()) : reserve(row, request, claims, now())
       if ('reason' in result) return result
-      return claims.append(result.value, holder, { key, content })
+      return claims.append(await withSummary(claims, root, proof, result.value), holder, { key, content })
     })
   }
 

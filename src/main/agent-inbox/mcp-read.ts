@@ -1,3 +1,4 @@
+import type { ContinuationSummary } from '../../shared/agent-inbox/jobs'
 import type { InboxClaimRow } from './claim-ledger'
 import type { ToolCall } from './mcp-tools'
 import type { Session } from './mcp-scope'
@@ -149,7 +150,14 @@ async function origins(session: Reader, claims: InboxClaimRow[]): Promise<(messa
   }
 }
 
-function letter(session: Reader, m: Message, origin: Origin, row: InboxClaimRow | undefined, until?: number) {
+function letter(
+  session: Reader,
+  m: Message,
+  origin: Origin,
+  row: InboxClaimRow | undefined,
+  until?: number,
+  summary?: ContinuationSummary
+) {
   const state = until ? 'waiting' : (row?.state ?? (m.expectsResponse ? 'pending_reconciliation' : 'passive'))
   const to = m.from === session.actor ? m.to : [session.actor]
   return {
@@ -165,6 +173,16 @@ function letter(session: Reader, m: Message, origin: Origin, row: InboxClaimRow 
       to,
       reply_to: m.replyTo,
       expects_response: m.expectsResponse,
+      continuation: m.continuation,
+      ...(summary
+        ? {
+            continuation_summary: {
+              order_id: summary.orderId,
+              condition: summary.condition,
+              result_ids: summary.results
+            }
+          }
+        : {}),
       body: m.body,
       context: m.context,
       references: m.references,
@@ -173,6 +191,15 @@ function letter(session: Reader, m: Message, origin: Origin, row: InboxClaimRow 
       deferred_until: until ? new Date(until).toISOString() : undefined
     }
   }
+}
+
+function visibleSummaries(rows: InboxClaimRow[], actor: string, ids: Set<string>) {
+  const result = new Map<string, ContinuationSummary>()
+  for (const { summary } of rows) {
+    if (summary?.recipient === actor && ids.has(summary.orderId) && summary.results.every((id) => ids.has(id)))
+      result.set(summary.triggerId, summary)
+  }
+  return result
 }
 
 async function messages(
@@ -186,6 +213,8 @@ async function messages(
   const own = new Map(rows.filter((r) => r.recipient === session.actor).map((row) => [row.messageId, row]))
   const origin = await origins(session, rows)
   if (!session.permits('read')) return unauthorized
+  const visibleIds = new Set(threads.flatMap((thread) => thread.messages.map((message) => message.id)))
+  const summaries = visibleSummaries(rows, session.actor, visibleIds)
   const deferred = readInboxDeferrals(session.parts.data, session.peer.root, Date.now())
   const items = threads
     .filter((t) => !threadId || t.id === threadId)
@@ -200,7 +229,8 @@ async function messages(
             m,
             origin(m),
             row?.fingerprint === m.fingerprint ? row : undefined,
-            questions.has(m.id) ? deferred[m.id] : undefined
+            questions.has(m.id) ? deferred[m.id] : undefined,
+            summaries.get(m.id)
           )
         })
     })
