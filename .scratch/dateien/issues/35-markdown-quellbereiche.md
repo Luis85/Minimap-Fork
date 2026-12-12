@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 35: Markdown-Blöcke den Quellzeilen zuordnen
 
 **What to build:** Ein gemeinsames Dokumentmodell verbindet Überschriften, Absätze und Code im Worker mit der Quelle.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q88, Q90](../specs/markdown-experience.md) · [U
 - [ ] Tests mit CRLF, Umlauten, doppelten Überschriften und verschachtelten Listen treffen jeweils den richtigen Text.
 
 ## Comments
+
+- 62b4f5a9 gebaut in Welle 1, Prüfung am Ende.
