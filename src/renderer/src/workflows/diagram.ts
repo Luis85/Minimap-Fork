@@ -28,7 +28,12 @@ function dimensions(kind: ElementKind) {
     case 'exclusive':
     case 'parallel':
       return { width: 64, height: 64 }
-    default:
+    case 'human':
+    case 'agent':
+    case 'prompt':
+    case 'service':
+    case 'call':
+    case 'subprocess':
       return { width: 168, height: 86 }
   }
 }
