@@ -43,6 +43,7 @@ interface InboxDependencies {
   watcher: FileWatcher
   /** Der Branch oder der abgelöste Commit des Ordners. Außerhalb eines Repositorys leer. */
   branchOf(root: AbsolutePath): Promise<string | null | undefined>
+  reconcile?(root: AbsolutePath): Promise<unknown>
   log: Pick<Logger, 'error'>
 }
 
@@ -145,6 +146,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     if (published === encoded) return
     published = encoded
     snapshot = { ...content, revision: snapshot.revision + 1 }
+    if (snapshot.checkout !== undefined) void parts.reconcile?.(root).catch(failed)
     for (const listener of listeners) listener(snapshot)
   }
 

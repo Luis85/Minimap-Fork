@@ -18,5 +18,5 @@ export interface InboxHost {
   canonical(path: string): Promise<AbsolutePath | undefined>
   bind(context: AbsolutePath, root: AbsolutePath, git: boolean, confirmed: boolean): Promise<InboxResult<string>>
   elect(id: string, receive: InboxHandler): Promise<InboxResult<InboxLease>>
-  journal(kind: 'delivery' | 'publication' | 'checkpoint'): OpenInboxJournal
+  journal(kind: 'delivery' | 'publication' | 'checkpoint' | 'claims'): OpenInboxJournal
 }

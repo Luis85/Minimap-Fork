@@ -60,6 +60,7 @@ import { sessionParts } from './session-parts'
 import { failStart, type StartFailure } from './start-failure'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
+import type { InboxHost } from '../ports/inbox-host'
 import type { OpenInboxJournal } from '../ports/inbox-journal'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { GitCli } from '../ports/git-cli'
@@ -84,6 +85,7 @@ export interface AppParts {
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
   watcher: FileWatcher
+  inboxHost?(file: AppFiles['file']): InboxHost
   inboxJournal(file: AppFiles['file']): OpenInboxJournal
   autopilotQuestions?: AutopilotQuestionRuns
   gitFiles: GitFiles & WorktreeFiles & PreparationFiles
@@ -204,13 +206,25 @@ function build(
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
-  const { inbox, inboxDelivery, inboxWriter, autopilotInbox, watchInbox } = createAppInbox(
-    { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, platform: platform.id },
+  const { inbox, inboxDelivery, inboxWriter, autopilotInbox, watchInbox, inboxCoordinator } = createAppInbox(
+    {
+      files,
+      watcher,
+      log,
+      gitFiles,
+      appFiles,
+      agentProvider,
+      terminals,
+      platform: platform.id,
+      gitCli,
+      host: parts.inboxHost?.(appFiles.file)
+    },
     parts.inboxJournal(appFiles.file),
     () => sessions,
     parts.autopilotQuestions
   )
-  const inboxAccess = createInboxAccess(appData, inboxCoordinator)
+  if (inboxCoordinator) own(inboxCoordinator)
+  const inboxAccess = inboxCoordinator && createInboxAccess(appData, inboxCoordinator)
   own(inbox)
   own(inboxDelivery)
   const startReport = createStartReport(log, startClock)
@@ -364,6 +378,7 @@ function build(
         watcher,
         board,
         inbox,
+        inboxCoordinator,
         inboxDelivery,
         inboxWriter,
         autopilotInbox,

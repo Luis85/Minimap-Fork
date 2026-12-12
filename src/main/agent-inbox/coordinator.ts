@@ -70,6 +70,11 @@ export function createInboxCoordinator(parts: Parts) {
     const found = await acquire(context)
     return 'reason' in found ? found : { value: found.value }
   }
+  async function writable(context: AbsolutePath) {
+    const found = await acquire(context)
+    return 'value' in found && found.lease.owner ? found.value.root : undefined
+  }
+
   async function connect(context: AbsolutePath, identity?: InboxIdentity) {
     const found = await acquire(context)
     if ('reason' in found) return found
@@ -77,6 +82,14 @@ export function createInboxCoordinator(parts: Parts) {
     if ('reason' in connected && !found.lease.owner) leases.delete(found.value.id)
     return connected
   }
+  function journal(kind: 'claims'): OpenInboxJournal {
+    const open = parts.host.journal(kind)
+    return async (context) => {
+      const root = await writable(context)
+      return root ? open(root) : unavailable
+    }
+  }
+
   const openDelivery: OpenInboxJournal = async (context) => {
     const found = await acquire(context)
     if ('reason' in found || !parts.desktop || !found.lease.owner) return unavailable
@@ -197,6 +210,8 @@ export function createInboxCoordinator(parts: Parts) {
   return {
     run,
     resolve,
+    writable,
+    journal,
     openDelivery,
     connect,
     scan,
