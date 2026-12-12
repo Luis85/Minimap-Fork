@@ -62,6 +62,7 @@ async function close(id: string): Promise<void> {
       @keydown="onKey($event, index)"
     >
       <span class="label">{{ labelOf(tab) }}</span>
+      <span v-if="tab.check" class="state" data-check-tab>{{ t.browser.checkTab }}</span>
       <span v-if="tab.guest?.loading" class="state">{{ t.browser.loading }}</span>
       <button type="button" class="icon-button" :aria-label="t.browser.closeTab" @click.stop="close(tab.id)">
         <AppIcon name="close" />

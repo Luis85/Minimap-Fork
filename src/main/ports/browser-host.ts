@@ -115,6 +115,8 @@ export interface BrowserHost {
   /** Die Seite für das Wiederfinden der Ziele (design-studio/19): nur Elemente der gesuchten Arten und Schlüssel. */
   pageFacts(document: DocumentRef, wanted: PageWanted): Promise<PageFacts | Refused<BrowserReason>>
   capture(document: DocumentRef, clip: CssRect): Promise<CaptureBytes | Refused<BrowserReason>>
+  /** Ein Klick auf einen Knoten im Prüftab (design-studio/20); nur für seine Dokumentgeneration. */
+  press(node: NodeRef): Promise<true | Refused<BrowserReason>>
   focusHost(tabId: TabId): void
   close(tabId: TabId): Promise<void>
   /** Alle Tabs eines Fensters schließen (Ende des Fensterbereichs). */

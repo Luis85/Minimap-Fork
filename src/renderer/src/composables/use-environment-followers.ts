@@ -22,6 +22,7 @@ import { useStudioStore } from '../stores/studio'
 import { useStudioNotesStore } from '../stores/studio-notes'
 import { useStudioAnchoringStore } from '../stores/studio-anchoring'
 import { useStudioHandoffsStore } from '../stores/studio-handoffs'
+import { useStudioCheckStore } from '../stores/studio-check'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -82,6 +83,8 @@ function laterFollowers() {
     useStudioNotesStore(),
     // Aufträge und ihr Zustelljournal (design-studio/17).
     useStudioHandoffsStore(),
+    // Der Prüftab und seine Freigabe (design-studio/20).
+    useStudioCheckStore(),
     // Ihre Ziele auf dem Dokument des aktiven Tabs wiederfinden (design-studio/19).
     useStudioAnchoringStore()
   ]

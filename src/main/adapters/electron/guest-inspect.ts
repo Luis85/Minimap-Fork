@@ -11,7 +11,11 @@ import { elementFacts, isRefused, type AxNode } from './guest-cdp'
 type Answer<T> = T | Refused<BrowserReason>
 
 /** Ein CDP-Befehl an das Dokument; abgewiesen, wenn es nicht mehr gilt. */
-type GuestCommand = <T extends object>(document: DocumentRef, method: string, params: object) => Promise<Answer<T>>
+export type GuestCommand = <T extends object>(
+  document: DocumentRef,
+  method: string,
+  params: object
+) => Promise<Answer<T>>
 
 export function createInspector(command: GuestCommand): {
   describe(node: NodeRef): Promise<Answer<ElementFacts>>

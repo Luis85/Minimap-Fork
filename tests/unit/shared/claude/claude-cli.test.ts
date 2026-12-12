@@ -111,7 +111,7 @@ describe('Argumente für eine neue Claude-Session', () => {
     expect(newSessionArguments({ folder: '' })).toEqual(['--bg'])
   })
 
-  it('aus dem Studio: nur der Server „studio“ und nur report_result, vor dem Prompt (design-studio/24)', () => {
+  it('aus dem Studio: nur der Server „studio“ und nur seine Werkzeuge, vor dem Prompt (design-studio/24, 20)', () => {
     expect(
       newSessionArguments({
         folder: '',
@@ -128,6 +128,11 @@ describe('Argumente für eine neue Claude-Session', () => {
       '--strict-mcp-config',
       '--allowedTools',
       'mcp__studio__report_result',
+      'mcp__studio__check_snapshot',
+      'mcp__studio__check_expect',
+      'mcp__studio__check_capture',
+      'mcp__studio__check_open',
+      'mcp__studio__check_click',
       '--',
       'Los '
     ])

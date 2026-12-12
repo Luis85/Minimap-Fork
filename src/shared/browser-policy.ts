@@ -19,9 +19,13 @@ export const GUEST_SCHEME = 'minimap-studio'
  * oder eine registrierte Dev-Herkunft mit Route und, wenn registriert, dem Port
  * ihres HMR-WebSockets.
  */
-export type GuestSource =
+export type GuestSource = (
   | { kind: 'file'; root: string; entry: EntryPath }
   | { kind: 'url'; origin: string; route: string; hmrPort?: number | undefined }
+) & {
+  /** Der Prüftab (design-studio/20, S9): eine eigene Partition je Prüftab, nie die der anderen Tabs. */
+  isolation?: string | undefined
+}
 
 /** Warum eine Quelle nicht geladen wird. */
 type SourceReason = 'invalid-address' | 'blocked-origin'
@@ -114,11 +118,12 @@ export function proxyBypassOf(source: GuestSource): string {
 /**
  * Der Schlüssel der Quelle für ihre Partition: Was die Policy einer Session
  * bestimmt (Wurzel und Datei, Herkunft und HMR-Port), steht darin. Eine andere
- * Wurzel ist eine andere Quelle.
+ * Wurzel ist eine andere Quelle; ein Prüftab hat seine eigene.
  */
 export function sourceKeyOf(source: GuestSource): string {
-  if (source.kind === 'file') return `file:${source.root}|${source.entry}`
-  return source.hmrPort === undefined ? source.origin : `${source.origin}+hmr:${source.hmrPort}`
+  const own = source.isolation === undefined ? '' : `|check:${source.isolation}`
+  if (source.kind === 'file') return `file:${source.root}|${source.entry}${own}`
+  return `${source.hmrPort === undefined ? source.origin : `${source.origin}+hmr:${source.hmrPort}`}${own}`
 }
 
 /** Chromium: von einem Haken abgebrochen, am Proxy abgewiesen, Proxy nicht erreichbar. */

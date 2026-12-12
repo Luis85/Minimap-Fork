@@ -73,10 +73,28 @@ describe('Ergebnis an der Rückmeldung (design-studio/18)', () => {
     expect(noteResults([newer, older], files).get(note)).toEqual({
       handoff: newer.id,
       agent: { change: 'neu' },
-      checkedInTab: false
+      checkedInTab: false,
+      checks: []
     })
-    expect(noteResults([older], []).get(note)).toEqual({ handoff: older.id, agent: undefined, checkedInTab: false })
+    expect(noteResults([older], []).get(note)).toEqual({
+      handoff: older.id,
+      agent: undefined,
+      checkedInTab: false,
+      checks: []
+    })
     expect(noteResults([record({ state: 'sent' })], files).has(note)).toBe(false)
+  })
+
+  it('im Prüftab geprüft erst mit einem Beleg aus dem Prüftab am Auftrag (design-studio/20)', () => {
+    const evidence = {
+      finding: { kind: 'route' as const, route: '/kunden' },
+      passed: true,
+      origin: 'http://localhost:5173',
+      at: '2026-12-12T10:00:00.000Z',
+      viewport: { width: 390, height: 844 }
+    }
+    const checked = record({ state: 'sent', reviewed: [note], checks: [evidence] })
+    expect(noteResults([checked], []).get(note)).toMatchObject({ checkedInTab: true, checks: [evidence] })
   })
 
   it('Ausgang als Wort nur an zugewiesenen Rückmeldungen nach unterbrochenem oder unbekanntem Lauf', () => {

@@ -1,10 +1,12 @@
 /**
  * Der Server „studio“ als MCP über stdio (design-studio/24): JSON-RPC 2.0, eine
- * Nachricht je Zeile. Nur `initialize`, `ping`, `tools/list` und `tools/call`;
+ * Nachricht je Zeile, mit `report_result` und den Werkzeugen des Prüftabs
+ * (design-studio/20). Nur `initialize`, `ping`, `tools/list` und `tools/call`;
  * Benachrichtigungen bleiben ohne Antwort. Jeder Aufruf geht an das Gateway
  * (`call`); der Server selbst entscheidet nichts und schreibt nichts.
  */
 import { isRecord } from '../util/as-object'
+import { checkToolList } from './check-tab'
 import type { StudioRefusal } from './studio-refusal'
 import { REPORT_RESULT, reportResultInputSchema } from './studio-tool'
 
@@ -23,7 +25,8 @@ const tools = [
     description:
       'Reports your result for one note of a Minimap Studio request. Call it once per note instead of editing the request file.',
     inputSchema: reportResultInputSchema
-  }
+  },
+  ...checkToolList
 ]
 
 type Id = string | number

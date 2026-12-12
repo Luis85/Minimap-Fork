@@ -181,7 +181,7 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
     },
 
     async open(owner: BrowserOwner, { tabId, slot, address }) {
-      calls.push(`open ${tabId}`)
+      calls.push(`open ${tabId}${address.isolation === undefined ? '' : ` isolated ${address.isolation}`}`)
       if (tabs.has(tabId)) return refused('failed')
       const own = [...tabs.values()].filter((tab) => tab.owner === owner.id)
       if (own.length >= MAX_BROWSER_TABS) return refused('limit')
@@ -313,6 +313,11 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
               scale: 2
             }
       ),
+    press: (node) =>
+      cdp(node, () => {
+        calls.push(`press ${node.tabId} ${node.backendNodeId}`)
+        return elementOf(node.backendNodeId) ? true : refused<BrowserReason>('failed')
+      }),
     focusHost(tabId) {
       calls.push(`focus ${tabId}`)
     },

@@ -22,7 +22,7 @@ function started(exitCode = 0) {
 }
 
 describe('Start aus dem Studio (design-studio/24)', () => {
-  it('erster Start mit --mcp-config, --strict-mcp-config und nur mcp__studio__report_result; danach gebunden', async () => {
+  it('erster Start mit --mcp-config, --strict-mcp-config und nur den Werkzeugen von „studio“ (24, 20); danach gebunden', async () => {
     const { calls, tool, studioTool, deps } = started()
     const owner = { id: pageId(), isDestroyed: () => false } as Page
     const result = await startNewSession(deps, folder, { folder: '', studio: true, prompt: 'Baue den Prototyp' }, owner)
@@ -36,6 +36,11 @@ describe('Start aus dem Studio (design-studio/24)', () => {
       '--strict-mcp-config',
       '--allowedTools',
       'mcp__studio__report_result',
+      'mcp__studio__check_snapshot',
+      'mcp__studio__check_expect',
+      'mcp__studio__check_capture',
+      'mcp__studio__check_open',
+      'mcp__studio__check_click',
       '--',
       'Baue den Prototyp'
     ])

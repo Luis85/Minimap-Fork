@@ -1,6 +1,7 @@
 /**
  * Die Gründe, aus denen das Studio-Werkzeug abweist (design-studio/24, Spike 06 §3.8),
- * ohne die Gründe der Prüftab-Freigabe (Ticket 20). Eine geschlossene Menge; die
+ * mit denen der Prüftab-Freigabe (design-studio/20): keine, abgelaufen, widerrufen,
+ * außerhalb ihres Umfangs, kein Prüftab offen. Eine geschlossene Menge; die
  * Oberfläche zeigt jeden als Wort.
  */
 export const STUDIO_REFUSALS = [
@@ -18,6 +19,11 @@ export const STUDIO_REFUSALS = [
   'invalid',
   'unknown-tool',
   'gateway-unreachable',
-  'gateway-gone'
+  'gateway-gone',
+  'no-approval',
+  'approval-expired',
+  'approval-revoked',
+  'outside-scope',
+  'no-check-tab'
 ] as const
 export type StudioRefusal = (typeof STUDIO_REFUSALS)[number]

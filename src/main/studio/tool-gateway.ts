@@ -5,6 +5,12 @@
  * Autorität. Widerruf (`revoked`, `superseded`) beendet sie. Jede Abweisung hat
  * einen Grund aus `STUDIO_REFUSALS`. Die Zeit und das Token kommen von außen.
  *
+ * Die Prüftab-Freigabe (design-studio/20, Spike 06 §3.5) hängt an einem
+ * eingelösten Grant mit offener Verbindung: Umfang und Ablauf (höchstens 15
+ * Minuten), erneuerbar ohne Neustart. Prüftab-Werkzeuge brauchen sie,
+ * `report_result` nicht. Endet die Identität (Widerruf, neuer Start, die
+ * Verbindung bricht ab), endet die Freigabe mit ihr.
+ *
  * Eine `sessionId` in der Eingabe wird nur abgeglichen. Die `ppid`, die der
  * MCP-Prozess meldet, prüft das Gateway einmal gegen die PID der Session
  * (Plausibilität, denn die Angabe stammt vom Prozess selbst).
@@ -21,6 +27,15 @@ import {
   type PipeReply,
   type ReportResultInput
 } from '../../shared/studio/studio-tool'
+import {
+  APPROVAL_MAX_MS,
+  checkInputSchemas,
+  isCheckTool,
+  scopeAllows,
+  type ApprovalEnd,
+  type CheckScope,
+  type CheckTool
+} from '../../shared/studio/check-tab'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import type { StudioPipePeer } from '../ports/studio-tool'
 
@@ -45,7 +60,15 @@ export interface ToolGrant {
 
 type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
 
-interface ToolGatewayParts {
+/** Eine Prüftab-Freigabe auf einem Grant; eine beendete bleibt mit ihrem Ende stehen. */
+interface ToolApproval {
+  scope: CheckScope
+  expiresAt: number
+  state: 'active' | 'ended'
+  end?: ApprovalEnd | undefined
+}
+
+export interface ToolGatewayParts {
   now(): number
   /** Ein neues Token: 32 zufällige Bytes. */
   token(): string
@@ -54,6 +77,10 @@ interface ToolGatewayParts {
   pidOf(session: SessionId): Promise<number | undefined>
   /** `report_result` nach allen Prüfungen der Identität. */
   report(grant: ToolGrant & { session: SessionId }, input: ReportResultInput): Promise<Answer>
+  /** Ein Prüftab-Werkzeug nach allen Prüfungen von Identität und Freigabe. */
+  check?: ((grant: ToolGrant & { session: SessionId }, tool: CheckTool, input: unknown) => Promise<Answer>) | undefined
+  /** Eine Freigabe endete (Ablauf wird erst beim nächsten Blick darauf bemerkt). */
+  approvalEnded?: ((grant: ToolGrant, end: ApprovalEnd) => void) | undefined
   /** Ein Grant wurde eingelöst (etwa: Token aus der Datei nehmen). */
   redeemed?: ((grant: ToolGrant) => void) | undefined
   /** Für den Verlauf: eine Abweisung, mit Grant, wenn einer bekannt ist, und dem genannten Auftrag. */
@@ -65,7 +92,37 @@ export function createToolGateway(parts: ToolGatewayParts) {
   const byId = new Map<string, ToolGrant>()
   /** Offene Verbindungen je eingelöstem Grant. */
   const open = new Map<string, number>()
+  /** Die Prüftab-Freigabe je Grant. */
+  const approvals = new Map<string, ToolApproval>()
   let counter = 0
+
+  function endApproval(grant: ToolGrant, end: ApprovalEnd): void {
+    const approval = approvals.get(grant.id)
+    if (approval?.state !== 'active') return
+    approval.state = 'ended'
+    approval.end = end
+    parts.approvalEnded?.(grant, end)
+  }
+
+  /** Die Freigabe jetzt; eine abgelaufene endet hier als `expired`. */
+  function approvalOf(grant: ToolGrant): ToolApproval | undefined {
+    const approval = approvals.get(grant.id)
+    if (approval?.state === 'active' && parts.now() > approval.expiresAt) endApproval(grant, 'expired')
+    return approval
+  }
+
+  function revoke(grant: ToolGrant, why: 'revoked' | 'superseded'): void {
+    if (grant.state !== 'revoked' && grant.state !== 'superseded') grant.state = why
+    endApproval(grant, 'identity')
+  }
+
+  /** Was die Freigabe zu diesem Werkzeug sagt: nichts, wenn sie es trägt. */
+  function approvalRefusal(grant: ToolGrant, tool: CheckTool): StudioRefusal | undefined {
+    const approval = approvalOf(grant)
+    if (!approval) return 'no-approval'
+    if (approval.state === 'ended') return approval.end === 'expired' ? 'approval-expired' : 'approval-revoked'
+    return scopeAllows(approval.scope, tool) ? undefined : 'outside-scope'
+  }
 
   function check(grant: ToolGrant): StudioRefusal | undefined {
     if (grant.state === 'revoked' || grant.state === 'superseded') return grant.state
@@ -104,6 +161,7 @@ export function createToolGateway(parts: ToolGatewayParts) {
     if (!grant) return { reason: 'not-bound' }
     const revoked = check(grant)
     if (revoked) return { reason: revoked }
+    if (isCheckTool(tool)) return callCheck(tool, input, grant)
     if (tool !== REPORT_RESULT) return { reason: 'unknown-tool' }
     const read = v.safeParse(reportResultSchema, input)
     if (!read.success) return { reason: 'invalid' }
@@ -113,6 +171,20 @@ export function createToolGateway(parts: ToolGatewayParts) {
     if (!(await plausible(grant, session))) return { reason: 'foreign-session' }
     if (!files.every((file) => fileInside(grant.root, file, parts.platform))) return { reason: 'outside-environment' }
     return parts.report({ ...grant, session }, read.output)
+  }
+
+  /** Ein Prüftab-Werkzeug: Freigabe, Umfang, Eingabe, Session; dann der Prüftab selbst. */
+  async function callCheck(tool: CheckTool, input: unknown, grant: ToolGrant): Promise<Answer> {
+    const refused = approvalRefusal(grant, tool)
+    if (refused) return { reason: refused }
+    const read = v.safeParse(checkInputSchemas[tool], input)
+    if (!read.success) return { reason: 'invalid' }
+    const { session } = grant
+    if (!session || (read.output.sessionId !== undefined && read.output.sessionId !== session))
+      return { reason: 'foreign-session' }
+    if (!(await plausible(grant, session))) return { reason: 'foreign-session' }
+    if (!parts.check) return { reason: 'no-check-tab' }
+    return parts.check({ ...grant, session }, tool, read.output)
   }
 
   /** Eine Verbindung an der Pipe: erst einlösen, dann aufrufen. */
@@ -141,7 +213,12 @@ export function createToolGateway(parts: ToolGatewayParts) {
         return { id, ...answer } satisfies PipeReply
       },
       closed() {
-        if (bound) open.set(bound.id, (open.get(bound.id) ?? 1) - 1)
+        if (bound) {
+          const left = (open.get(bound.id) ?? 1) - 1
+          open.set(bound.id, left)
+          // Die Verbindung ist die Autorität: Bricht sie ab (Crash, Ende der Session), endet die Freigabe.
+          if (left <= 0) endApproval(bound, 'identity')
+        }
         bound = undefined
       }
     }
@@ -170,7 +247,42 @@ export function createToolGateway(parts: ToolGatewayParts) {
     /** Beendet die Identität: `revoked` (Nutzer, gescheiterter Start), `superseded` (neuer Start, neues Token). */
     revoke(id: string, why: 'revoked' | 'superseded'): void {
       const grant = byId.get(id)
-      if (grant && grant.state !== 'revoked' && grant.state !== 'superseded') grant.state = why
+      if (grant) revoke(grant, why)
+    },
+    /**
+     * Eine neue Prüftab-Freigabe auf einer gebundenen Identität (eingelöst, mit
+     * Session und offener Verbindung); sie ersetzt die bisherige, auch mit
+     * anderem Umfang. Höchstens 15 Minuten.
+     */
+    approve(id: string, scope: CheckScope, duration = APPROVAL_MAX_MS): ToolApproval | { reason: StudioRefusal } {
+      const grant = byId.get(id)
+      if (!grant) return { reason: 'not-bound' }
+      const refused = check(grant)
+      if (refused) return { reason: refused }
+      if (grant.state !== 'bound' || !grant.session || (open.get(id) ?? 0) <= 0) return { reason: 'not-bound' }
+      const approval: ToolApproval = {
+        scope,
+        expiresAt: parts.now() + Math.min(Math.max(duration, 0), APPROVAL_MAX_MS),
+        state: 'active'
+      }
+      approvals.set(id, approval)
+      return { ...approval }
+    },
+    /** Beendet die Freigabe (Nutzer, Prüftab zu); die Identität bleibt. */
+    endApproval(id: string, end: ApprovalEnd): void {
+      const grant = byId.get(id)
+      if (grant) endApproval(grant, end)
+    },
+    /** Die Freigabe jetzt, als Kopie; eine abgelaufene als beendet. */
+    approval(id: string): ToolApproval | undefined {
+      const grant = byId.get(id)
+      const approval = grant && approvalOf(grant)
+      return approval && { ...approval }
+    },
+    /** Direkt vor jeder Eingabe in den Prüftab: trägt die Freigabe dieses Werkzeug noch? */
+    allows(id: string, tool: CheckTool): boolean {
+      const grant = byId.get(id)
+      return !!grant && !check(grant) && approvalRefusal(grant, tool) === undefined
     },
     /**
      * Ob der Grant jetzt trägt: ausgegeben und in der Frist, oder eingelöst mit

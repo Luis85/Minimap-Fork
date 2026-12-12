@@ -237,6 +237,32 @@ describe('report_result schreibt über den Hauptprozess (S8)', () => {
     expect(changed).toHaveBeenCalledWith(env)
   })
 
+  it('Prüftab (design-studio/20): Freigabe am jüngsten Grant der Session, Beleg am Auftrag', async () => {
+    const tool = toolWith()
+    const changed = vi.fn()
+    tool.onChanged(changed)
+    ;(await tool.start(env, env))!.bind(session)
+    await sentHandoff()
+    await redeem('token-1')
+    const grant = tool.grantOf(session)!
+    expect(tool.grantOf(stranger)).toBeUndefined()
+    expect(tool.approvals.approve(grant, 'observe')).toMatchObject({ scope: 'observe', state: 'active' })
+    const evidence = {
+      finding: { kind: 'route' as const, route: '/' },
+      passed: true,
+      origin: 'index.html',
+      at: new Date(1_000).toISOString(),
+      viewport: { width: 800, height: 600 }
+    }
+    tool.recordCheck(
+      { id: grant, key: 'k', environment: env, root: env, session, expiresAt: 0, state: 'bound' },
+      task,
+      evidence
+    )
+    expect(createHandoffJournal(appData).of(env)[0]?.checks).toEqual([evidence])
+    expect(changed).toHaveBeenCalledWith(env)
+  })
+
   it('Auftrag im Worktree der Session: dieselbe Datei, die die Warteschlange schrieb', async () => {
     const worktree = absolutePath(join(directory, 'projekt.worktrees', 'feature'))
     await mkdir(join(worktree, 'app'), { recursive: true })

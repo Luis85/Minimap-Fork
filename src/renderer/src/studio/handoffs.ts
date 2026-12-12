@@ -6,6 +6,7 @@
 import type { Session } from '../../../shared/session'
 import type { HandoffRecord, HandoffState, ResultWay } from '../../../shared/studio/handoff'
 import type { StudioRefusal } from '../../../shared/studio/studio-refusal'
+import type { CheckEvidence } from '../../../shared/studio/check-tab'
 import { agentNoteFor, type AgentNote, type HandoffView } from '../../../shared/studio/handoff-result'
 
 /** `send`: frei, gleich hinaus; `enqueue`: läuft oder braucht dich, „Wartet“; `resume`: erst fortsetzen. */
@@ -72,8 +73,10 @@ interface NoteOutcome {
   handoff: string
   /** `undefined`: „Keine Agentennotiz“. */
   agent: AgentNote | undefined
-  /** „im Prüftab geprüft“ erst mit Belegen aus dem Prüftab; auf dem Dateiweg nie (Q15). */
+  /** „im Prüftab geprüft“ erst mit Belegen aus dem Prüftab während des Laufs (design-studio/20); auf dem Dateiweg nie (Q15). */
   checkedInTab: boolean
+  /** Die App-geprüften Belege des Auftrags mit Herkunft, Zeit und Viewport, der jüngste zuletzt. */
+  checks: readonly CheckEvidence[]
 }
 
 /**
@@ -85,10 +88,11 @@ export function noteResults(
   files: readonly HandoffView[]
 ): ReadonlyMap<string, NoteOutcome> {
   const results = new Map<string, NoteOutcome>()
-  for (const { id, reviewed = [] } of handoffs) {
+  for (const { id, reviewed = [], checks = [] } of handoffs) {
     const result = files.find((file) => file.id === id)?.result
     for (const note of reviewed)
-      if (!results.has(note)) results.set(note, { handoff: id, agent: agentNoteFor(result, note), checkedInTab: false })
+      if (!results.has(note))
+        results.set(note, { handoff: id, agent: agentNoteFor(result, note), checkedInTab: checks.length > 0, checks })
   }
   return results
 }

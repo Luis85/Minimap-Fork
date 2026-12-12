@@ -103,7 +103,13 @@ export const browser = {
   save: message('browser.save', { in: storedBrowserTabsSchema }),
   /** `prototypeId`: Der Tab zeigt einen Prototyp; eine Datei gilt dann im Arbeitsordner seiner Session (S12). */
   openTab: request('browser.open-tab', {
-    in: v.object({ tabId: tabIdSchema, source: tabSourceSchema, prototypeId: v.exactOptional(prototypeIdSchema) }),
+    in: v.object({
+      tabId: tabIdSchema,
+      source: tabSourceSchema,
+      prototypeId: v.exactOptional(prototypeIdSchema),
+      // Der Prüftab (design-studio/20): eigene flüchtige Partition, zählt zu den 8 Tabs.
+      check: v.exactOptional(v.literal(true))
+    }),
     out: opened
   }),
   navigate: request('browser.navigate', {

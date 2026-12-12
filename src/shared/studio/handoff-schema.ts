@@ -8,6 +8,7 @@ import { sessionIdSchema } from '../brands'
 import { FILE_WAY_REASONS, HANDOFF_STATES, MAX_HANDOFF_ITEMS, RUN_OUTCOMES } from './handoff'
 import { MAX_AGENT_FIELD, MAX_AGENT_TEXT, MAX_RESULT_NOTES } from './handoff-result'
 import { isStudioId, type StudioIdPrefix } from './ids'
+import { checkEvidenceSchema, MAX_CHECKS } from './check-tab'
 import { STUDIO_REFUSALS } from './studio-refusal'
 
 const studioIdOf = (prefix: StudioIdPrefix) =>
@@ -51,7 +52,9 @@ export const handoffRecordSchema = v.object({
       )
     ),
     undefined
-  )
+  ),
+  // Neu mit design-studio/20, ebenso nachsichtig.
+  checks: v.fallback(v.optional(v.pipe(v.array(checkEvidenceSchema), v.maxLength(MAX_CHECKS))), undefined)
 })
 
 const textOf = (max: number) => v.pipe(v.string(), v.maxLength(max))

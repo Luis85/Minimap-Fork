@@ -13,13 +13,18 @@ const task = 'ho-01m9j8wh4r6m9wcn36'
 const feedback = 'an-01m9j631vryj1tbam6'
 
 describe('Schalter und Konfiguration für Claude im Terminal (S4)', () => {
-  it('nur der Server „studio“ und nur report_result', () => {
+  it('nur der Server „studio“ und nur seine Werkzeuge, einzeln genannt (design-studio/20)', () => {
     expect(studioStartArguments('C:\\daten\\studio-tool\\k.json')).toEqual([
       '--mcp-config',
       'C:\\daten\\studio-tool\\k.json',
       '--strict-mcp-config',
       '--allowedTools',
-      'mcp__studio__report_result'
+      'mcp__studio__report_result',
+      'mcp__studio__check_snapshot',
+      'mcp__studio__check_expect',
+      'mcp__studio__check_capture',
+      'mcp__studio__check_open',
+      'mcp__studio__check_click'
     ])
   })
 
@@ -122,7 +127,14 @@ describe('MCP über stdio', () => {
     const listed = (await ask({ jsonrpc: '2.0', id: 3, method: 'tools/list' })) as {
       result: { tools: { name: string }[] }
     }
-    expect(listed.result.tools.map(({ name }) => name)).toEqual(['report_result'])
+    expect(listed.result.tools.map(({ name }) => name)).toEqual([
+      'report_result',
+      'check_snapshot',
+      'check_expect',
+      'check_capture',
+      'check_open',
+      'check_click'
+    ])
   })
 
   it('reicht Aufrufe weiter und zeigt eine Abweisung als Wort', async () => {

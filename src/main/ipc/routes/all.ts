@@ -5,7 +5,7 @@
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio } from '../../browser'
-import type { StudioTool } from '../../studio'
+import type { CheckApprovals, StudioTool } from '../../studio'
 import type { AutopilotQuestions, InboxDelivery, InboxReadModel, InboxThreadWriter } from '../../agent-inbox'
 import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
@@ -52,6 +52,7 @@ import { routeShell } from './shell'
 import { routeStudio } from './studio'
 import { routeStudioNotes } from './studio-notes'
 import { routeStudioHandoffs } from './studio-handoffs'
+import { routeStudioCheck } from './studio-check'
 import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
 
@@ -140,8 +141,8 @@ export interface RouteDependencies {
   startReport: StartReporter
   /** Die Browser-Tabs des Studios (design-studio/09). */
   browser: BrowserStudio
-  /** Das Studio-Werkzeug `report_result` (design-studio/24). */
-  studioTool: StudioTool
+  /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
+  studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (technik/123). */
@@ -287,7 +288,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         platform: pathPlatformFor(host),
         tool: parts.studioTool,
         log
-      })
+      }),
+      routeStudioCheck(router, () => parts.studioTool.checks)
     ],
     log
   )

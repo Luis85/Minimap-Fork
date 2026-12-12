@@ -7,6 +7,8 @@ export const browser = {
   /** Ein neunter Tab (S14). */
   limit: 'Höchstens 8 Tabs',
   untitled: 'Neuer Tab',
+  /** Der Tab, den die Session nach Freigabe prüfen darf (design-studio/20). */
+  checkTab: 'Prüftab',
   back: 'Zurück',
   forward: 'Vorwärts',
   reload: 'Neu laden',

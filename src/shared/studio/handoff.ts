@@ -13,6 +13,7 @@ import type { SessionLocation, SessionStatus } from '../session'
 import type { HandoffView } from './handoff-result'
 import type { Note } from './note'
 import type { PrototypeSource } from './source'
+import type { CheckEvidence } from './check-tab'
 import type { StudioRefusal } from './studio-refusal'
 
 /** So viele Rückmeldungen nimmt ein Auftrag höchstens (Spike 07 §1). */
@@ -67,6 +68,8 @@ export interface HandoffRecord {
   via?: ResultWay | undefined
   /** Abweisungen des Studio-Werkzeugs für diesen Auftrag, die jüngste zuletzt (design-studio/24). */
   refusals?: { reason: StudioRefusal; at: string }[] | undefined
+  /** App-geprüfte Belege aus dem Prüftab während des Laufs, der jüngste zuletzt (design-studio/20, N4). */
+  checks?: CheckEvidence[] | undefined
 }
 
 /** Warum ein Auftrag auf dem Dateiweg bleibt (N15): nicht aus dem Studio gestartet, oder dieser Build hat kein Werkzeug. */

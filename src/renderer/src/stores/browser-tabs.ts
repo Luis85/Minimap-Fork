@@ -61,9 +61,11 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     tabs.value = tabs.value.map((tab) => (tab.id === id ? change(tab) : tab))
   }
 
-  /** Nur Tabs mit Quelle kommen zurück; ein leerer Tab ist nach dem Neustart nichts wert. */
+  /** Nur Tabs mit Quelle kommen zurück; ein leerer Tab ist nach dem Neustart nichts wert, ein Prüftab auch nicht. */
   function stored(): StoredBrowserTabs {
-    const kept = tabs.value.filter((tab): tab is BrowserTab & { source: TabSource } => tab.source !== undefined)
+    const kept = tabs.value.filter(
+      (tab): tab is BrowserTab & { source: TabSource } => tab.source !== undefined && !tab.check
+    )
     const draftTab = draft.value ? tabs.value[draft.value.tab] : undefined
     return {
       tabs: kept.map(({ source, prototypeId, viewport }) => ({
@@ -103,7 +105,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     const result = await api.browser.openTab({
       tabId: id,
       source: tab.source,
-      ...(tab.prototypeId !== undefined && { prototypeId: tab.prototypeId })
+      ...(tab.prototypeId !== undefined && { prototypeId: tab.prototypeId }),
+      ...(tab.check && { check: true as const })
     })
     // Ohne Gast (abgewiesen, nicht erreichbar) öffnet „Erneut versuchen“ ihn neu.
     if ('reason' in result) patch(id, (item) => ({ ...item, opened: false }))
@@ -140,8 +143,10 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   async function openTab(source: TabSource, options: OpenOptions = {}): Promise<Opened | undefined> {
     await restore()
     await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
-    const existing = tabs.value.find((tab) =>
-      options.prototypeId === undefined ? sameSource(tab.source, source) : tab.prototypeId === options.prototypeId
+    const existing = tabs.value.find(
+      (tab) =>
+        !tab.check &&
+        (options.prototypeId === undefined ? sameSource(tab.source, source) : tab.prototypeId === options.prototypeId)
     )
     if (existing) {
       await activate(existing.id)
@@ -165,6 +170,31 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     const result = await openGuest(tab.id)
     if (result && 'reason' in result && result.reason === 'limit') limited.value = true
     return result
+  }
+
+  /**
+   * Der Prüftab (design-studio/20): ein eigener Tab neben denen des Nutzers, höchstens
+   * einer je Fenster, mit derselben Grenze von `MAX_BROWSER_TABS`. Seine Kennung oder ein Grund.
+   */
+  async function openCheckTab(source: TabSource, prototypeId: string): Promise<string | { reason: BrowserReason }> {
+    await restore()
+    const existing = tabs.value.find((tab) => tab.check)
+    if (existing && existing.prototypeId === prototypeId && sameSource(existing.source, source)) {
+      await activate(existing.id)
+      return existing.id
+    }
+    // Ein Prüftab mit anderer Quelle wird nicht still umgewidmet: Der Dialog nennt die neue.
+    if (existing) await closeTab(existing.id)
+    if (tabs.value.length >= MAX_BROWSER_TABS) {
+      limited.value = true
+      return { reason: 'limit' }
+    }
+    const tab: BrowserTab = { id: newId(), source, viewport: DEFAULT_VIEWPORT, opened: false, prototypeId, check: true }
+    tabs.value = [...tabs.value, tab]
+    activeId.value = tab.id
+    mode.value = 'browse'
+    const result = await openGuest(tab.id)
+    return result && 'reason' in result ? result : tab.id
   }
 
   /** „Neuer Tab“: ein leerer Tab, dessen Adressfeld den Fokus bekommt (Konzept §4). */
@@ -340,6 +370,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     restore,
     activate,
     openTab,
+    openCheckTab,
     newTab,
     closeTab,
     load,
