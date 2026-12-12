@@ -1,19 +1,23 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Handle, Position } from '@xyflow/vue'
 import type { ShapeData } from '../../workflows/graph'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import WorkflowMark from './WorkflowMark.vue'
 defineOptions({ inheritAttrs: false })
-defineProps<{ id: string; data: ShapeData; selected?: boolean }>()
+const props = defineProps<{ id: string; data: ShapeData; selected?: boolean }>()
+const gateway = computed(() => ['exclusive', 'parallel'].includes(props.data.kind))
+const external = computed(() => gateway.value || ['start', 'end'].includes(props.data.kind))
 const t = useMessages()
 const sides = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left }
 </script>
 <template>
-  <div class="shape" :class="[data.kind, { selected }]">
+  <div class="shape" :class="[data.kind, { selected, gateway, external }]">
     <button
       type="button"
       class="body"
+      :class="{ diamond: gateway }"
       :data-workflow-element="id"
       :aria-label="data.label"
       :aria-pressed="selected"
@@ -21,7 +25,7 @@ const sides = { top: Position.Top, right: Position.Right, bottom: Position.Botto
       @keydown.enter.stop.prevent="data.actions.select(id)"
       @keydown.space.stop.prevent="data.actions.select(id)"
     >
-      <WorkflowMark v-if="data.kind !== 'start' && data.kind !== 'end'" :kind="data.kind" />
+      <WorkflowMark class="symbol" v-if="data.kind !== 'start' && data.kind !== 'end'" :kind="data.kind" />
       <span class="caption">{{ data.title }}</span>
       <span v-if="data.status" class="status">{{ data.status }}</span>
     </button>
@@ -108,13 +112,11 @@ const sides = { top: Position.Top, right: Position.Right, bottom: Position.Botto
   border-width: 5px;
   border-color: var(--accent);
 }
-.exclusive .body,
-.parallel .body {
+.diamond {
   border: 0;
   background: transparent;
 }
-.exclusive .body::before,
-.parallel .body::before {
+.diamond::before {
   content: '';
   position: absolute;
   inset: 15%;
@@ -122,18 +124,17 @@ const sides = { top: Position.Top, right: Position.Right, bottom: Position.Botto
   border: 2px solid var(--line-accent);
   transform: rotate(45deg);
 }
-.exclusive .symbol,
-.parallel .symbol {
+.gateway .symbol {
   position: relative;
   font-size: var(--text-display);
 }
-:is(.start, .end, .exclusive, .parallel) .caption,
-:is(.start, .end, .exclusive, .parallel) .status {
+.external .caption,
+.external .status {
   position: absolute;
   top: calc(100% + 6px);
   max-width: 160px;
 }
-:is(.start, .end, .exclusive, .parallel) .status {
+.external .status {
   top: calc(100% + 24px);
 }
 .selected .body {
@@ -150,8 +151,8 @@ const sides = { top: Position.Top, right: Position.Right, bottom: Position.Botto
 .anchor.target {
   pointer-events: none;
 }
-.shape:hover .anchor.source,
-.selected .anchor.source {
+.shape:hover .source,
+.selected .source {
   opacity: 1;
 }
 .append {
