@@ -93,7 +93,7 @@ function validateAccess(
   grant: InboxGrant,
   channel: InboxChannel,
   rules: InboxRules,
-  right: InboxRight,
+  right: InboxRight | readonly InboxRight[],
   targets: readonly string[]
 ) {
   if (grant.state === 'expired') return { reason: 'expired' } as const
@@ -102,7 +102,9 @@ function validateAccess(
   const approved = grant.requested
   if (approved.provider !== rules.provider || approved.role !== rules.role) return unauthorized
   const scopes = [channel.scope, rules.rights, approved.rights]
-  if (!scopes.every((rights) => rights.includes(right))) return unauthorized
+  const required = typeof right === 'string' ? [right] : right
+  if (!required.length || !scopes.every((rights) => required.every((item) => rights.includes(item))))
+    return unauthorized
   if (!targets.every((target) => approved.targets.includes(target) && rules.targets.includes(target)))
     return unauthorized
   return { value: approved.actor }
@@ -221,7 +223,7 @@ export function createAccessStore(data: AppData, clock: () => number = Date.now)
     channel: InboxChannel,
     generation: string,
     rules: InboxRules,
-    right: InboxRight,
+    right: InboxRight | readonly InboxRight[],
     targets: readonly string[] = []
   ) {
     const state = stored(data, channel.inboxId)

@@ -31,7 +31,7 @@ function plan(session: Session, call: Write): Plan | typeof missing | typeof inv
   const threads = visible(session)
   if (call.name === 'reply') return planReply(call.arguments, threads, common)
   const { thread_id } = call.arguments
-  if (thread_id && !threads.some((t) => t.id === thread_id)) return missing
+  if (call.name !== 'send_message' && thread_id && !threads.some((t) => t.id === thread_id)) return missing
   const base = { ...common, threadId: thread_id, context: call.arguments.context }
   if (call.name === 'ask_human') {
     const { reason, impact, question, options, recommendation, priority, waiting } = call.arguments
@@ -124,16 +124,14 @@ function rights(command: PublicationRequest) {
 
 export async function publish(session: Session, call: Write) {
   const { parts, peer, actor } = session
-  if (call.name === 'send_message' && call.arguments.thread_id) {
-    const thread = await visibleThread(parts.files, peer.root, call.arguments.thread_id, actor)
-    if (!thread) return missing
-    session.scan.threads.push(thread)
-  }
+  // Die Sichtbarkeit erst beim Eintritt in die Schreibwarteschlange belegen.
+  const target = call.name === 'send_message' ? call.arguments.thread_id : undefined
+  const witness = target ? async () => !!(await visibleThread(parts.files, peer.root, target, actor)) : undefined
   const result = plan(session, call)
   if ('reason' in result) return result
   const { command, parent } = result
   const required = rights(command)
-  const allowed = (current: Session) => required.every((right) => current.permits(right, command.to))
+  const allowed = (current: Session) => current.permits(required, command.to)
   if (!allowed(session)) return unauthorized
   async function live() {
     const current = await fresh(session)
@@ -146,7 +144,7 @@ export async function publish(session: Session, call: Write) {
       return false
     return allowed(current)
   }
-  const written = await parts.coordinator.publish(peer.context, command, live)
+  const written = await parts.coordinator.publish(peer.context, command, live, witness)
   if ('reason' in written) return written
   return {
     value: {

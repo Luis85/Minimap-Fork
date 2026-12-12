@@ -338,11 +338,13 @@ function reusableThread(result: InboxScan): boolean {
   )
 }
 
-export async function scanProfiles(files: ReadFiles, root: AbsolutePath) {
+export async function scanProfiles(files: ReadFiles, root: AbsolutePath, only?: readonly string[]) {
   const scan = new Scan(files, root)
   const metadata = await scan.folder(metadataDir)
   if (metadata.some(({ name }) => name === 'agents')) {
-    for (const entry of filesWithSuffix(await scan.folder(profileDir))) await scan.profile(entry)
+    for (const entry of filesWithSuffix(await scan.folder(profileDir))) {
+      if (!only || only.includes('agent:' + entry.name.slice(0, -3))) await scan.profile(entry)
+    }
   }
   return { scan, metadata }
 }

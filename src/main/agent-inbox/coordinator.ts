@@ -5,7 +5,7 @@ import type { InboxIdentity, InboxLease, InboxPeer, InboxResult } from '../ports
 import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../ports/inbox-journal'
 import type { GitCli } from '../ports/git-cli'
 import type { InboxThreadWriter } from './thread-writer'
-import { restorePublications, type PublicationRequest } from './publication'
+import type { PublicationRequest } from './publication'
 import { resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
 import { createInboxScanner, type InboxScan } from './scan'
 import { appendReceipt, previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
@@ -185,7 +185,12 @@ export function createInboxCoordinator(parts: Parts) {
     return Array.isArray(entries) ? { initial: entries.length > 0 } : unavailable
   }
 
-  async function publish(context: AbsolutePath, command: PublicationRequest, live: () => Promise<boolean>) {
+  async function publish(
+    context: AbsolutePath,
+    command: PublicationRequest,
+    live: () => Promise<boolean>,
+    witness?: () => Promise<boolean>
+  ) {
     return run(context, (root) =>
       withCheckpoint(root, async (journal) => {
         if (command.inboxId !== root.id) return conflict
@@ -194,17 +199,18 @@ export function createInboxCoordinator(parts: Parts) {
         const log = await publications(root.root)
         if ('reason' in log) return log
         try {
-          const history = restorePublications(log)
-          if ('reason' in history) return history
+          let known = false
           const active = async () =>
             !closed && sameCheckout(root, await resolveInboxRoot(parts, context)) && (await live())
-          const result = await parts.writer.publish(root.root, log, command, active)
+          const result = await parts.writer.publish(root.root, log, command, active, {
+            witness,
+            replay: () => {
+              known = true
+            }
+          })
           if ('reason' in result) return result
           // Eine Wiederholung darf auch nach Journalverlust oder Branchwechsel
           // keinen bereits verbrauchten Beleg wieder in den Abgleich einstellen.
-          const known = Array.from(history.records.values()).some(
-            (record) => record.published && record.row.messageId === result.messageId
-          )
           if (known) return result
           const receipt = {
             id: result.messageId,
