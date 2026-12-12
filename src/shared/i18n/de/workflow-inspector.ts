@@ -44,7 +44,14 @@ export const workflowInspector = {
   missingAgent: 'Kein passendes Profil im Projekt.',
   session: 'Session',
   unverifiedSession:
-    'Der aktuelle Berechtigungsmodus dieser Session ist nicht prüfbar. Wähle eine neue Session für den automatischen Versand.',
+    'Für die Wiederverwendung ist Vollzugriff direkt an der Aufgabe und eine Bestätigung vor jedem Versand erforderlich. Die aktuelle Berechtigung der Session ist unbekannt.',
+  reuseWarning:
+    'Die Session kann ohne weitere Nachfrage Änderungen ausführen. Die Zustimmung gilt nur für diese Anweisung und gewährt keine neuen Sessionrechte.',
+  reuseTitle: 'Anweisung an bestehende Session senden?',
+  reuseFolder: 'Arbeitsordner',
+  reuseTask: 'Lauf / Aufgabe / Aufruf',
+  reuseCancel: 'Abbrechen',
+  reuseConfirm: 'Einmal senden',
   sessionName: 'Name oder Session-ID',
   model: 'Modell',
   effort: 'Aufwand',

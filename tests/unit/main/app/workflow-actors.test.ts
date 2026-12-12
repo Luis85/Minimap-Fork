@@ -56,6 +56,8 @@ function setup() {
   const parts = {
     registry: { environmentPages: () => pages, environmentOf: () => active },
     sessions: {},
+    platform: { id: 'win32' },
+    system: { dialog: { message: vi.fn() } },
     scopes: {},
     appData: fakeAppData(),
     files: memoryFiles({}),
@@ -88,7 +90,16 @@ describe('Ausführer im Hauptprozess', () => {
     ready.mockReturnValue(false)
     expect(authorize(prompt).connected).toBe(false)
     ready.mockReturnValue(true)
-    expect(authorize({ ...prompt, settings: { session: 'previous' } }).connected).toBe(false)
+    for (const mode of ['previous', 'named', 'selected']) {
+      const settings = { session: mode, sessionName: 'review' }
+      expect(authorize({ ...prompt, settings }).connected).toBe(false)
+      expect(authorize({ ...prompt, settings: { ...settings, rights: 'edit' } }).connected).toBe(false)
+      expect(authorize({ ...prompt, settings: { ...settings, rights: 'full' } })).toEqual({
+        allowed: true,
+        connected: true,
+        level: 'full'
+      })
+    }
     expect(authorize({ ...shape, id: 'a', kind: 'agent', agentId: 'agent:reviewer' }).allowed).toBe(false)
     expect(authorize(message('agent:reviewer').node).allowed).toBe(false)
     expect(authorize(message().node, absolutePath('/other')).allowed).toBe(false)

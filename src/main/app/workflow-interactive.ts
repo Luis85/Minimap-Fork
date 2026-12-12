@@ -1,3 +1,5 @@
+import type { DialogHost } from '../ports/host-dialog'
+import { pathPlatformFor } from '../../shared/path-containment'
 import type { ScopeOf } from '../page/window-scope'
 import type { WindowRegistry } from '../ports/window-registry'
 import {
@@ -12,6 +14,7 @@ import { createInteractiveExecutor } from '../workflows'
 import { createPromptPort } from './workflow-session-delivery'
 
 interface Parts {
+  dialog: Pick<DialogHost, 'message'>
   start: NewSessionDependencies
   resume: ResumeDependencies
   list: Pick<Sessions, 'environmentSessions' | 'isInboxSession' | 'listedAfresh' | 'schedulePush'>
@@ -23,6 +26,8 @@ interface Parts {
 export function createWorkflowInteractive(parts: Parts) {
   const port = createPromptPort({
     list: parts.list,
+    dialog: parts.dialog,
+    platform: pathPlatformFor(parts.start.platform.id),
     terminals: parts.terminals,
     scopeOf: parts.scopeOf,
     project: (page) => parts.registry.environmentOf(page)?.path,

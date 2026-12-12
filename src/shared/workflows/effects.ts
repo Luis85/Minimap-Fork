@@ -40,11 +40,32 @@ export interface TaskEffect {
   runBudget: WorkflowUsage | undefined
 }
 
+/** Eine lokale Zielangabe darf den geerbten Modus ergänzen. Ein Moduswechsel übernimmt keinen fremden Namen. */
+export function sessionTargetName(
+  mode: string,
+  localName: string | undefined,
+  baseMode: string | undefined,
+  baseName: string | undefined
+) {
+  return localName || (mode === baseMode ? baseName : undefined)
+}
+
 function promptTarget(local: Config, base: Config) {
   const mode = local.session ?? base.session ?? 'new'
   if (mode === 'new' || mode === 'previous') return mode
-  const name = local.session ? local.sessionName : base.sessionName
+  const name = sessionTargetName(mode, local.sessionName, base.session, base.sessionName)
   return name ? mode + ':' + name : undefined
+}
+
+/** Bei bestehenden Sessions zählt ausschließlich Vollzugriff direkt an der Aufgabe. */
+export function permitsSessionReuse(node: WorkflowNode, effect: TaskEffect) {
+  return (
+    node.kind === 'prompt' &&
+    effect.right === 'prompt' &&
+    effect.target !== 'new' &&
+    effect.level === 'full' &&
+    node.settings?.['rights'] === 'full'
+  )
 }
 
 type Destination = { right: WorkflowRight; target: string | undefined }
