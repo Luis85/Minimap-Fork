@@ -163,6 +163,19 @@ describe('Dateien im Hauptbereich', () => {
     view.showFileBeside('c.md')
     expect(view.panes.map(({ content }) => content)).toEqual([file('c.md')])
   })
+
+  it('„Daneben öffnen“ mit Zeile: das neue Feld springt dorthin, auch ohne Anordnung (suche/06)', async () => {
+    view.showFileBeside('src/c.ts', 'right', { line: 9, column: 2 })
+    await vi.waitFor(() => expect(view.paneOfFile('src/c.ts')).toBeDefined())
+    expect(view.paneOfFile('a.md')).toBeDefined()
+    await vi.waitFor(() =>
+      expect(view.jumpOf(view.paneOfFile('src/c.ts')!)).toEqual({ path: 'src/c.ts', line: 9, column: 2 })
+    )
+
+    await view.navigate({ type: 'leave' }, { ask: false })
+    view.showFileBeside('d.ts', 'right', { line: 4 })
+    await vi.waitFor(() => expect(view.jumpOf(view.paneOfFile('d.ts')!)).toEqual({ path: 'd.ts', line: 4 }))
+  })
 })
 
 describe('Workspace wechseln', () => {

@@ -2,6 +2,7 @@ import { computed, type ComputedRef } from 'vue'
 import { api } from '../app/api'
 import type { SearchGroup, SearchHit, SearchSource } from '../search/app-search'
 import { actionSource } from '../search/sources/actions'
+import { textSource } from '../search/sources/text'
 import { useAppCommandsStore } from '../stores/app-commands'
 import { useEnvironmentStore } from '../stores/environment'
 import { useStartupStore } from '../stores/startup'
@@ -12,6 +13,7 @@ import { useFileSource } from './use-file-source'
 import { useMessages } from './use-i18n'
 import { useRecentSearch } from './use-recent-search'
 import { showWorkspaceSwitcher } from './use-workspace-switcher'
+import { useTextSearchRun } from './use-text-search'
 
 /** Was die Suche aus den Stores bekommt: ihre Quellen und was sie ohne Eingabe zeigt. */
 export interface SearchSources {
@@ -67,12 +69,18 @@ export function useSearchSources(): SearchSources {
   // Kein reaktiver Zustand: Der Index der Dateien gehört zu dieser Suche (suche/04).
   const files = useFileSource(inEnvironment.value)
 
+  // Fundstellen im Ordner (suche/06): ripgrep im Hauptprozess, Tickets nach dem Board.
+  const text = textSource({
+    run: useTextSearchRun(),
+    links: () => import('./use-text-links').then(({ textLinks }) => textLinks())
+  })
+
   // Die Quellen einer Umgebung kommen hinter `inEnvironment` dazu (suche/03–06).
   // suche/03: Sessions, Tickets, Chats, Worktrees und Terminals.
   const environmentSources = useEnvironmentSearchSources()
   const sources = computed<readonly SearchSource[]>(() => [
     actions.value,
-    ...(inEnvironment.value ? [...environmentSources, ...(files ? [files] : [])] : [recentSearch.folders.value])
+    ...(inEnvironment.value ? [...environmentSources, ...(files ? [files] : []), text] : [recentSearch.folders.value])
   ])
 
   return {

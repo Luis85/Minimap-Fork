@@ -1,31 +1,47 @@
 <script setup lang="ts">
 /**
  * Der Inhalt einer Zeile der Suche (suche/02, Q7): Symbol, Titel mit
- * Hervorhebung, ein Wort zum Stand, rechts der Kontext oder das Kürzel.
+ * Hervorhebung, ein Wort zum Stand, rechts der Kontext oder das Kürzel. Eine
+ * Fundstelle im Reiter „Text“ (suche/06): Zeilennummer und Ausschnitt.
  */
 import type { SearchHit } from '../../search/app-search'
 import AppIcon from '../ui/AppIcon.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
+import { useMessages } from '../../composables/use-i18n'
 
 defineProps<{ hit: SearchHit }>()
+const t = useMessages()
 </script>
 
 <template>
-  <span class="glyph">
-    <FileGlyph v-if="hit.glyph && 'file' in hit.glyph" :name="hit.glyph.file" />
-    <span v-else-if="hit.glyph && 'dot' in hit.glyph" class="status-dot" :class="hit.glyph.dot" aria-hidden="true" />
-    <AppIcon v-else :name="hit.icon" />
-  </span>
-  <span class="label">
-    <bdi class="name">
+  <template v-if="hit.line !== undefined">
+    <span class="line-number"
+      ><span class="visually-hidden">{{ t.search.textLine(hit.line) }}</span
+      ><span aria-hidden="true">{{ hit.line }}</span></span
+    >
+    <bdi class="snippet">
       <template v-for="({ text, match }, part) in hit.parts" :key="part">
         <mark v-if="match">{{ text }}</mark><template v-else>{{ text }}</template>
       </template>
     </bdi>
-    <span v-if="hit.status" class="state status-word" :class="hit.status.tone">{{ hit.status.word }}</span>
-  </span>
-  <kbd v-if="hit.keys" class="key-hint">{{ hit.keys }}</kbd>
-  <bdi v-else-if="hit.context" class="context">{{ hit.context }}</bdi>
+  </template>
+  <template v-else>
+    <span class="glyph">
+      <FileGlyph v-if="hit.glyph && 'file' in hit.glyph" :name="hit.glyph.file" />
+      <span v-else-if="hit.glyph && 'dot' in hit.glyph" class="status-dot" :class="hit.glyph.dot" aria-hidden="true" />
+      <AppIcon v-else :name="hit.icon" />
+    </span>
+    <span class="label">
+      <bdi class="name">
+        <template v-for="({ text, match }, part) in hit.parts" :key="part">
+          <mark v-if="match">{{ text }}</mark><template v-else>{{ text }}</template>
+        </template>
+      </bdi>
+      <span v-if="hit.status" class="state status-word" :class="hit.status.tone">{{ hit.status.word }}</span>
+    </span>
+    <kbd v-if="hit.keys" class="key-hint">{{ hit.keys }}</kbd>
+    <bdi v-else-if="hit.context" class="context">{{ hit.context }}</bdi>
+  </template>
 </template>
 
 <style scoped>
@@ -68,6 +84,22 @@ defineProps<{ hit: SearchHit }>()
 .key-hint {
   flex: none;
   margin-inline-start: auto;
+}
+
+.line-number {
+  flex: none;
+  width: 40px;
+  color: var(--hidden);
+  font: var(--text-s) / 1.5 var(--mono);
+  text-align: right;
+}
+
+.snippet {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--text-m) / 1.5 var(--mono);
 }
 
 mark {
