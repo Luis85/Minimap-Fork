@@ -164,7 +164,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(find('li.kind-fold')).not.toBeAttached()
     await keys('/')
     await expect(field()).toBeFocused()
-    await field().setValue('startseite')
+    await keys('startseite')
     await expect(find('[role="option"][aria-selected="true"] .name', appSearch())).toHaveText(
       sessionTitles.finished,
       innerText
