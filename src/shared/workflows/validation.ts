@@ -2,12 +2,20 @@ import { triggerSchema, waitSchema } from './triggers'
 import * as v from 'valibot'
 import { parseCondition, templateReferences } from './bindings'
 import { readWorkflow, type WorkflowDefinition, type WorkflowNode, type WorkflowProblem } from './model'
-import { definitionSettingsSchema, taskSettingsSchema, type TaskSettings, type WorkflowField } from './settings'
+import {
+  confirmedPrompt,
+  definitionSettingsSchema,
+  taskSettingsSchema,
+  type TaskSettings,
+  type WorkflowField
+} from './settings'
 
 type FindingCode =
   | WorkflowProblem['reason']
   | 'missingName'
   | 'missingStart'
+  | 'multipleStarts'
+  | 'unsupportedCompletion'
   | 'missingEnd'
   | 'unreachable'
   | 'openPath'
@@ -40,6 +48,20 @@ function reachable(seeds: string[], edges: Edges) {
   return seen
 }
 
+function checkEvents(def: WorkflowDefinition, starts: WorkflowNode[], ends: WorkflowNode[], report: Report) {
+  const started = new Set<string | undefined>()
+  for (const start of starts) {
+    if (started.has(start.parentId)) report(start.parentId ?? def.id, 'multipleStarts')
+    started.add(start.parentId)
+  }
+  const ended = new Set(ends.map((n) => n.parentId))
+  const scopes = [undefined, ...def.nodes.filter((n) => n.kind === 'subprocess').map((n) => n.id)]
+  for (const parent of scopes) {
+    if (!started.has(parent)) report(parent ?? def.id, 'missingStart')
+    if (!ended.has(parent)) report(parent ?? def.id, 'missingEnd')
+  }
+}
+
 function checkPaths(def: WorkflowDefinition, report: Report) {
   const forward: Edges = new Map()
   const backward: Edges = new Map()
@@ -49,13 +71,7 @@ function checkPaths(def: WorkflowDefinition, report: Report) {
   }
   const starts = def.nodes.filter((n) => n.kind === 'start')
   const ends = def.nodes.filter((n) => n.kind === 'end')
-  const started = new Set(starts.map((n) => n.parentId))
-  const ended = new Set(ends.map((n) => n.parentId))
-  const scopes = [undefined, ...def.nodes.filter((n) => n.kind === 'subprocess').map((n) => n.id)]
-  for (const parent of scopes) {
-    if (!started.has(parent)) report(parent ?? def.id, 'missingStart')
-    if (!ended.has(parent)) report(parent ?? def.id, 'missingEnd')
-  }
+  checkEvents(def, starts, ends, report)
   const reached = reachable(
     starts.map((n) => n.id),
     forward
@@ -123,8 +139,19 @@ function checkTask(node: WorkflowNode, settings: TaskSettings, report: Report) {
   else dependencies(taskList, (_, code) => report(node.id, code))
 }
 
+function checkTaskRules(node: WorkflowNode, settings: TaskSettings, sources: Map<string, string>, report: Report) {
+  if (node.kind === 'prompt' && settings.completion && !confirmedPrompt(settings.completion))
+    report(node.id, 'unsupportedCompletion')
+  for (const field of ['onError', 'onTimeout']) {
+    const flow = settings[field]
+    if (flow !== undefined && (typeof flow !== 'string' || sources.get(flow) !== node.id))
+      report(node.id, 'invalidReference')
+  }
+}
+
 function readTasks(def: WorkflowDefinition, fields: Fields, report: Report) {
   const tasks = new Map<string, TaskSettings>()
+  const sources = new Map(def.flows.map((flow) => [flow.id, flow.sourceId]))
   for (const node of def.nodes) {
     const read = v.safeParse(taskSettingsSchema, node.settings ?? {})
     if (!read.success) {
@@ -134,6 +161,7 @@ function readTasks(def: WorkflowDefinition, fields: Fields, report: Report) {
     const settings = read.output
     tasks.set(node.id, settings)
     checkTask(node, settings, report)
+    checkTaskRules(node, settings, sources, report)
     if (settings.outputs.length && ['start', 'vars'].includes(node.id)) report(node.id, 'invalidReference')
     else addFields(fields, node.id, settings.outputs)
   }

@@ -60,3 +60,11 @@ export const taskSettingsSchema = v.looseObject({
   taskList: v.optional(v.array(task), [])
 })
 export type TaskSettings = v.InferOutput<typeof taskSettingsSchema>
+
+/** Interaktive Prompts haben keinen unabhängigen Prüfpfad für Artefakte, Befehle oder Tickets. */
+export function confirmedPrompt(completion: unknown): boolean {
+  return (
+    completion === 'confirmation' ||
+    (Array.isArray(completion) && completion.length === 1 && completion[0] === 'confirmation')
+  )
+}
