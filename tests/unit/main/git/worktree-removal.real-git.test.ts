@@ -85,6 +85,24 @@ describe('Echtes Git mit status.showUntrackedFiles=no (worktree-management/26)',
     expect(await readFile(file, 'utf8')).toBe('bleibt')
   }, 30000)
 
+  it('eine beim Entsperren hinzugekommene Datei bleibt stehen, die Sperre kommt zurück', async () => {
+    const { repo, path, cli, file, draft, memory, removal, activity } = await setup()
+    memory.remember(repo, path, { owner: { kind: 'none' }, base: 'main' })
+    expect(await cli.lockWorktree(repo, path)).toMatchObject({ exitCode: 0 })
+    vi.spyOn(cli, 'removeWorktree').mockResolvedValueOnce({ reason: 'timeout' })
+    expect(await removal.removeWorktree(repo, path, activity)).toEqual({ ok: false, reason: 'timeout' })
+    await unlink(join(path, 'alt.txt'))
+    const unlock = cli.unlockWorktree
+    vi.spyOn(cli, 'unlockWorktree').mockImplementationOnce(async (...args) => {
+      const result = await unlock(...args)
+      await draft()
+      return result
+    })
+    expect(await removal.removeWorktree(repo, path, activity)).toEqual({ ok: false, reason: 'changed' })
+    expect(await readFile(file, 'utf8')).toBe('bleibt')
+    expect(await cli.listWorktrees(repo)).toMatchObject({ stdout: expect.stringContaining('locked') })
+  }, 30000)
+
   it('nach Zeitlimit verhindern neue Dateien neben gelöschten jedes Erzwingen', async () => {
     const { repo, path, cli, file, draft, removal, activity } = await setup()
     vi.spyOn(cli, 'removeWorktree').mockResolvedValueOnce({ reason: 'timeout' })

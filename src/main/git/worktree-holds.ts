@@ -85,13 +85,23 @@ export interface WorktreeGuard {
   confirmed: readonly SessionId[]
 }
 
+/** Auch der letzte Blick nach dem Status darf eine gerade gestartete Vorbereitung nicht übersehen. */
+export interface RemovalGuard extends WorktreeGuard {
+  startingIn(path: string): boolean
+}
+
 export function guardOf(
   environmentPath: string,
   activity: WorktreeActivity,
   platform: PathPlatform,
   confirmed: readonly SessionId[]
-): WorktreeGuard {
-  return { holds: holdsIn(environmentPath, activity, platform), end: (id) => activity.end(id), confirmed }
+): RemovalGuard {
+  return {
+    startingIn: (path) => activity.terminals.isStartingIn(path),
+    holds: holdsIn(environmentPath, activity, platform),
+    end: (id) => activity.end(id),
+    confirmed
+  }
 }
 
 /** Nach dem Entsperren hält auch jede inzwischen freie Session den Worktree. */

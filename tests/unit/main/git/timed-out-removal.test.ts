@@ -121,6 +121,41 @@ describe('Erneut versuchen nach dem Zeitlimit', () => {
     expect(commands()).not.toContain('deleteBranch')
   })
 
+  it('ein erst beim letzten Status gemeldeter Start verhindert das Erzwingen', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup()
+    await timeOut()
+    vi.spyOn(cli, 'status')
+      .mockResolvedValueOnce(HALF)
+      .mockImplementationOnce(async () => {
+        activity.terminals.isStartingIn = () => true
+        return HALF
+      })
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'running' })
+    expect(commands()).not.toContain('forceRemoveWorktree')
+    expect(commands().at(-1)).toBe('lockWorktree')
+  })
+
+  it('eine neue Datei während der letzten Sessionprüfung verhindert --force', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup()
+    await timeOut()
+    activity.sessions.environmentSessions = async () => {
+      vi.spyOn(cli, 'status').mockResolvedValue(NEW_FILE)
+      return []
+    }
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'changed' })
+    expect(commands()).not.toContain('forceRemoveWorktree')
+    expect(commands().at(-1)).toBe('lockWorktree')
+  })
+
+  it('schlägt der Status unmittelbar vor dem Erzwingen fehl, bleibt alles gesperrt', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup()
+    await timeOut()
+    vi.spyOn(cli, 'status').mockResolvedValueOnce(HALF).mockResolvedValueOnce({ reason: 'failed' })
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'changed' })
+    expect(commands()).not.toContain('forceRemoveWorktree')
+    expect(commands().at(-1)).toBe('lockWorktree')
+  })
+
   it('ohne .git verhindert ein Start beim Entsperren auch prune', async () => {
     const { cli, activity, removal, timeOut, commands } = setup({ gitFile: false })
     await timeOut()

@@ -230,7 +230,7 @@ export async function deleteBranchOf(
  * nur für den halb angelegten Worktree (`discardIncomplete`, Q42) und nach einem
  * Zeitlimit (`retryRemoval`).
  */
-export async function removeFolder<B extends 'running' | 'used'>(
+export async function removeFolder<B extends 'running' | 'used' | 'changed'>(
   environmentPath: string,
   entry: WorktreeEntry,
   own: boolean,
@@ -241,10 +241,10 @@ export async function removeFolder<B extends 'running' | 'used'>(
   const unlocked = own ? await unlockOwn(environmentPath, entry, sources.cli) : false
   if (unlocked === 'failed') return { ok: false, reason: 'git' }
   // Während Git entsperrt, kann eine Session starten oder fortgesetzt werden.
-  // Ohne eigene Sperre ging dem Aufruf schon die letzte Prüfung unmittelbar voraus.
+  // Vor --force gilt die letzte Prüfung auch für einen Worktree ohne eigene Sperre.
   let removed: GitRun | undefined
   try {
-    const busy = own && (await check(entry.path))
+    const busy = (own || force) && (await check(entry.path))
     if (busy) return { ok: false, reason: busy }
     removed = await (force ? sources.cli.forceRemoveWorktree : sources.cli.removeWorktree)(environmentPath, entry.path)
   } finally {
