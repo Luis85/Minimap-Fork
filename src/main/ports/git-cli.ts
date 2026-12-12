@@ -41,7 +41,7 @@ export interface GitCli {
   /** `git worktree list --porcelain`. */
   listWorktrees(repo: string): Promise<GitRun>
   /** Vom Index erfasste Inbox-Dateien. Die Herkunft darf nie aus der Dateizeit folgen. */
-  trackedInbox?(repo: string): Promise<GitRun>
+  trackedInbox(repo: string): Promise<GitRun>
   /**
    * `git rev-list --count <base>..<branch> --`: Commits des Branches, die der
    * Basis fehlen; mit vertauschten Namen die der Basis, die dem Branch fehlen.
