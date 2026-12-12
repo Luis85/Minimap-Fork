@@ -61,6 +61,17 @@ function replacements(block: MarkdownBlock, raw: string, decode: (text: string) 
   }
 }
 
+function markToken(tokens: Token[], index: number, id: number) {
+  const token = tokens[index]!
+  if (token.type === 'fence') {
+    token.meta = { ...token.meta, blockId: id }
+    return
+  }
+  // Enge Listen haben kein <p>. Der Listeneintrag trägt dann den Bezug.
+  const element = token.hidden ? tokens[index - 1]! : token
+  element.attrSet('data-source-block', String(id))
+}
+
 /** Markdown-it zählt ab dem Rumpf und vereinheitlicht die Zeilenenden vor dem Parsen. */
 export function markBlocks(
   tokens: Token[],
@@ -99,10 +110,7 @@ export function markBlocks(
       start: starts[first]!,
       end: ends[after - 1]!
     })
-    // Enge Listen haben kein <p>. Der Listeneintrag trägt dann den Bezug.
-    const element = token.hidden ? tokens[index - 1]! : token
-    if (token.type === 'fence') token.meta = { ...token.meta, blockId: id }
-    else element.attrSet('data-source-block', String(id))
+    markToken(tokens, index, id)
   }
   for (const block of blocks) replacements(block, source.slice(block.start, block.end), decode)
   return blocks
