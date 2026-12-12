@@ -15,6 +15,7 @@ import {
   newChatSchema,
   sendChatMessageSchema
 } from '../agent-inbox/chat-writes'
+import { migrationCommand, migrationResult } from '../agent-inbox/migration'
 import { questionActionSchema } from '../agent-inbox/questions'
 import { inboxIdSchema, inboxSnapshotSchema } from '../agent-inbox/model'
 import {
@@ -38,6 +39,7 @@ const transcriptResult = schemaOf<InboxTranscriptResult>()(
 )
 
 export const inbox = {
+  migrate: request('inbox.migrate', { in: migrationCommand, out: migrationResult }),
   openProfile: request('inbox.open-profile', { in: profileOpenSchema, out: profileOpenResultSchema, reads: true }),
   saveProfile: request('inbox.save-profile', { in: profileWriteSchema, out: profileWriteResultSchema }),
   list: request('inbox.list', { in: none, out: inboxSnapshotSchema, reads: true }),

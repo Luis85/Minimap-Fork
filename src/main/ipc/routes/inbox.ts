@@ -98,6 +98,10 @@ export function routeInbox(
   }
 
   return router.area(inbox, {
+    migrate: (command, sender) => {
+      const root = rootOf(sender)
+      return root && files && delivery ? delivery.migrate(root, files, command) : { reason: 'unavailable' as const }
+    },
     openProfile: ({ id }, sender) => {
       const root = rootOf(sender)
       return files && root ? readEditableInboxProfile(files, root, id) : { reason: 'failed' }

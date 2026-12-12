@@ -10,6 +10,7 @@ import {
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AgentTurns } from '../ports/agent-provider'
 import { deliveryView, previousSession, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
+import { createMigration } from './migration'
 import { DeliveryInput } from './delivery-input'
 import {
   chainDeadline,
@@ -40,6 +41,7 @@ import {
 
 const emptyInput = new DeliveryInput({ baseline: 0, revision: 0, threads: [], profiles: [], diagnostics: [] })
 export class DeliveryEngine {
+  readonly migrate: ReturnType<typeof createMigration>
   private work: Promise<unknown> = Promise.resolve()
   private active = new Map<string, ActiveTurn>()
   private input = emptyInput
@@ -64,6 +66,7 @@ export class DeliveryEngine {
     this.journal = journal
     this.runtime = runtime
     this.publish = publish
+    this.migrate = createMigration(root, journal, (job) => this.serial(job))
   }
 
   private serial<T>(job: () => Promise<T>): Promise<T> {
@@ -97,9 +100,7 @@ export class DeliveryEngine {
     }
   }
 
-  runningCount(): number {
-    return this.active.size
-  }
+  readonly runningCount = () => this.active.size
 
   private changed(): void {
     this.revision++

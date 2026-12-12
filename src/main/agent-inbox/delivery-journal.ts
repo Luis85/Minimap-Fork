@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { migrationHash } from '../../shared/agent-inbox/migration'
 import * as v from 'valibot'
 import {
   deliverySchema,
@@ -28,8 +30,22 @@ const recordSchema = v.object({
   runId: v.optional(inboxIdSchema)
 })
 
+const migration = v.strictObject({
+  token: migrationHash,
+  previous: migrationHash,
+  ids: v.array(inboxIdSchema),
+  checksum: migrationHash
+})
+
+function checksum(token: string, previous: string, ids: string[]): string {
+  return createHash('sha256')
+    .update(JSON.stringify([token, previous, ids]))
+    .digest('hex')
+}
+
 const entrySchema = v.object({
-  version: v.literal(1),
+  version: v.picklist([1, 2]),
+  migration: v.optional(migration),
   deliveries: v.optional(v.array(recordSchema), []),
   seeds: v.optional(v.array(seed), []),
   archivedResponses: v.optional(v.array(inboxIdSchema)),
@@ -39,7 +55,7 @@ const entrySchema = v.object({
 
 export type DeliveryRecord = v.InferOutput<typeof recordSchema>
 type JournalEntry = v.InferOutput<typeof entrySchema>
-type Changes = Omit<v.InferInput<typeof entrySchema>, 'version'>
+type Changes = Omit<v.InferInput<typeof entrySchema>, 'version' | 'migration'>
 type Seed = v.InferOutput<typeof seed>
 
 function decodeEntry(line: string) {
@@ -66,6 +82,29 @@ export class DeliveryJournal {
   settings = defaultDeliverySettings
   pausedThreads: string[] = []
   available = true
+  private readonly hash = createHash('sha256')
+  private checkpoint: string | undefined
+  private blank = true
+
+  get migrated() {
+    return this.checkpoint
+  }
+  get empty() {
+    return this.blank
+  }
+  digest(): string {
+    return this.hash.copy().digest('hex')
+  }
+
+  async backup(token: string, documents: readonly { entry: string; text: string }[]): Promise<boolean> {
+    return this.file.backup?.(token, documents, this.digest()) ?? false
+  }
+
+  async upgrade(token: string, ids: string[]): Promise<boolean> {
+    if (this.checkpoint || !this.available) return false
+    const previous = this.digest()
+    return this.write({ version: 2, migration: { token, previous, ids, checksum: checksum(token, previous, ids) } })
+  }
 
   private readonly file: InboxJournal
   private readonly remember: (id: SessionId) => void
@@ -75,7 +114,29 @@ export class DeliveryJournal {
     this.remember = remember
   }
 
-  private apply(entry: JournalEntry): void {
+  private validMigration(entry: JournalEntry): boolean {
+    const marker = entry.migration
+    if (!marker) return entry.version === (this.checkpoint ? 2 : 1)
+    if (entry.version !== 2 || this.checkpoint || marker.previous !== this.digest()) return false
+    if (
+      entry.deliveries.length ||
+      entry.seeds.length ||
+      entry.settings ||
+      entry.pausedThreads ||
+      entry.archivedResponses
+    )
+      return false
+    return marker.checksum === checksum(marker.token, marker.previous, marker.ids)
+  }
+
+  private apply(entry: JournalEntry, line: string): void {
+    this.hash.update(line + '\n')
+    this.blank = false
+    if (entry.migration) {
+      this.checkpoint = entry.migration.token
+      // Vorhandene Dateien bleiben lesbar, begründen aber keine neue Zustellung.
+      for (const id of entry.migration.ids) this.archivedResponses.add(id)
+    }
     for (const id of entry.archivedResponses ?? []) this.archivedResponses.add(id)
     for (const seed of entry.seeds) this.seeds.set(seed.id, seed)
     for (const row of entry.deliveries) {
@@ -91,8 +152,8 @@ export class DeliveryJournal {
   recover(): boolean {
     for (const line of this.file.lines) {
       const decoded = decodeEntry(line)
-      if (!decoded.success) return false
-      this.apply(decoded.output)
+      if (!decoded.success || !this.validMigration(decoded.output)) return false
+      this.apply(decoded.output, line)
     }
     return true
   }
@@ -100,14 +161,19 @@ export class DeliveryJournal {
   /** Eine Reservierung ist erst nach dem Synchronisieren der Zeile sichtbar. */
   async append(change: Changes): Promise<boolean> {
     if (!this.available) return false
-    const entry = v.safeParse(entrySchema, { version: 1, ...change })
+    return this.write({ version: this.checkpoint ? 2 : 1, ...change })
+  }
+
+  private async write(change: v.InferInput<typeof entrySchema>): Promise<boolean> {
+    const entry = v.safeParse(entrySchema, change)
     if (!entry.success) return false
-    const durable = await this.file.append(JSON.stringify(entry.output))
+    const line = JSON.stringify(entry.output)
+    const durable = await this.file.append(line, entry.output.migration?.previous)
     if ('reason' in durable) {
       this.available = false
       return false
     }
-    this.apply(entry.output)
+    this.apply(entry.output, line)
     return true
   }
 
