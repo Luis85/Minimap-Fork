@@ -330,6 +330,7 @@ function build(
         providers,
         preferences,
         policy,
+        ownership,
         windows: {
           showStartPage: windows.showStartWindow,
           showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

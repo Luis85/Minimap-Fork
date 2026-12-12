@@ -9,7 +9,10 @@ type Terminal = {
   availability(): Promise<NativeReply<Catalogue> | { reason: 'checking' }>
 } & (
   | { strategy: 'background'; jobs: AgentSessions }
-  | { strategy: 'direct'; launch(cwd: AbsolutePath, options: TerminalOptions): Promise<NativeReply<TerminalCommand>> }
+  | {
+      strategy: 'direct'
+      launch(cwd: AbsolutePath, options: TerminalOptions, prompt?: string): Promise<NativeReply<TerminalCommand>>
+    }
 )
 
 export interface ProviderInstance {
