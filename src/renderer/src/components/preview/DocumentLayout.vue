@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
+import DocumentFind from './DocumentFind.vue'
 import SectionActions from './SectionActions.vue'
 import { observeDocumentSize } from '../../preview/document-size'
 import { useReadingPositionsStore } from '../../stores/reading-positions'
@@ -13,7 +14,12 @@ import ModalDialog from '../ui/ModalDialog.vue'
 import OutlineList from './OutlineList.vue'
 
 const props = defineProps<
-  SectionDocument & { body: HTMLElement | null; html: string | undefined; change: ExternalChange | undefined }
+  SectionDocument & {
+    active: boolean
+    body: HTMLElement | null
+    html: string | undefined
+    change: ExternalChange | undefined
+  }
 >()
 const emit = defineEmits<{ source: [line: number]; acknowledge: [] }>()
 const t = useMessages()
@@ -146,6 +152,14 @@ async function jump(entry?: OutlineEntry): Promise<void> {
   </div>
   <div ref="layout" :class="html !== undefined ? 'reading-layout' : 'plain-layout'">
     <slot />
+    <DocumentFind
+      v-if="html !== undefined"
+      :active="active"
+      :body="body"
+      :entries="entries"
+      :html="html"
+      @reveal="reveal"
+    />
     <SectionActions
       v-if="sections.length && source !== undefined"
       :sections="sections"
@@ -182,6 +196,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
   display: contents;
 }
 .reading-layout {
+  position: relative;
   display: flex;
   flex: 1;
   min-width: 0;

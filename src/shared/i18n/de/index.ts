@@ -1,6 +1,7 @@
 /** Der deutsche Katalog. Er ist die Quelle: Sein Typ ist `Messages`. */
 import { tables } from './tables'
 import { codeBlocks } from './code-blocks'
+import { documentFind } from './document-find'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
@@ -25,6 +26,7 @@ export const de = {
   start,
   menu,
   dialogs,
+  documentFind,
   codeBlocks,
   tables,
   failures,

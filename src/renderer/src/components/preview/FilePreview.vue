@@ -380,6 +380,7 @@ onBeforeUnmount(() => {
     />
     <DocumentConflict v-if="isMarkdown" ref="conflict" :model="model" :pane="pane" />
     <DocumentLayout
+      :active="active"
       ref="navigation"
       :change="isMarkdown ? external : undefined"
       @acknowledge="external = undefined"
