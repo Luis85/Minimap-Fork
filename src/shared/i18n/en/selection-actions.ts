@@ -1,4 +1,5 @@
 export const selectionActions = {
+  close: 'Close selection toolbar',
   enable: 'Show actions after selecting text',
   title: 'Selection actions',
   plain: 'Copy text',
