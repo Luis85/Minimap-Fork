@@ -8,9 +8,9 @@
 import { readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { expect, inPage, page, pause, switchTo, test, waitUntil, windows } from '../support/harness.mjs'
+import { expect, inPage, page, pause, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { closeProject, openProject, projectFolder } from '../support/project-window.mjs'
+import { closeProject, openProject, projectFolder, showStartPage } from '../support/project-window.mjs'
 import { registerSources } from '../support/source-fixtures.mjs'
 
 const clickdummy = join(import.meta.dirname, '..', '..', '..', 'docs', 'clickdummy.html')
@@ -60,8 +60,6 @@ async function devServer() {
 
 let a = ''
 let b = ''
-/** Die Startseite; die Fälle laufen im Fenster der Umgebung. */
-let start
 const servers = []
 let generation = 0
 let tabCount = 0
@@ -109,11 +107,10 @@ test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => 
       { kind: 'url', origin: a, route: '/' },
       { kind: 'url', origin: b, route: '/' }
     ])
-    start = windows()[0]
-    await openProject(start)
+    await openProject()
   })
   test.afterAll(async () => {
-    await closeProject(start)
+    await closeProject()
     await rm(join(projectFolder, '.minimap'), { recursive: true, force: true })
     for (const server of servers) {
       server.closeAllConnections()
@@ -121,7 +118,7 @@ test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => 
     }
   })
   test.afterEach(async () => {
-    await openProject(start)
+    await openProject()
     const tabs = Array.from({ length: tabCount }, (_, index) => `e2e-${index + 1}`)
     for (const tabId of tabs) await api('closeTab', { tabId }).catch(() => undefined)
     await host.browser.zoom(page(), 1)
@@ -150,7 +147,7 @@ test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => 
   test('nimmt den Verlauf aus dem Gast und verwirft eine Referenz nach einem Link in der Seite (stale-document)', async () => {
     await inPage(() => {
       window.__snapshots = []
-      window.minimap.browser.snapshotChanged((value) => window.__snapshots.push(value.guest))
+      window.minimap.browser.onSnapshotChanged((value) => window.__snapshots.push(value.guest))
     })
     const { document } = await openShown(`${a}/`)
     const button = await host.browser.hitTest(document, { x: 60, y: 35 })
@@ -228,7 +225,7 @@ test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => 
   test('gibt Esc im Gast an die App weiter', async () => {
     await inPage(() => {
       window.__escapes = []
-      window.minimap.browser.escape((value) => window.__escapes.push(value.tabId))
+      window.minimap.browser.onEscape((value) => window.__escapes.push(value.tabId))
     })
     const { tabId } = await openShown(`${a}/`)
     await host.browser.act(a, 'escape')
@@ -339,10 +336,11 @@ test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => 
     await openShown(`${a}/`)
     await openShown(`${b}/b`)
     expect(await host.browser.guests()).toHaveLength(2)
+    // Mit der Startseite daneben: Schließt das letzte Fenster, endet die App (`window-all-closed`).
+    await showStartPage()
     await host.window.close('Polarstern')
     await noGuests()
     // Der nächste Fall öffnet die Umgebung wieder (afterEach).
-    await switchTo(start)
   })
 
   test('hinterlässt nach 20 Zyklen (8 Absturz, 8 Schließen, 4 beforeunload) keine WebContents und keinen Renderer', async () => {
