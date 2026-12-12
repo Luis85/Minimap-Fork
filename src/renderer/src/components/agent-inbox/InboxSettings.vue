@@ -5,6 +5,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import InboxCommunicationSettings from './InboxCommunicationSettings.vue'
 import InboxAlerts from './InboxAlerts.vue'
+import InboxExchange from './InboxExchange.vue'
 import InboxDiagnosis from './InboxDiagnosis.vue'
 import InboxOrganization from './InboxOrganization.vue'
 import InboxPreferences from './InboxPreferences.vue'
@@ -54,6 +55,7 @@ const available = inboxSections
           <InboxProjectSetup />
           <h3 class="inbox-settings-heading">{{ words.migration }}</h3>
           <InboxMigration />
+          <InboxExchange />
         </template>
         <InboxAlerts v-else-if="section === 'alerts'" />
         <InboxDiagnosis v-else-if="section === 'diagnosis'" />
