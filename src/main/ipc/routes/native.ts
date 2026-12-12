@@ -42,7 +42,17 @@ export function routeNative(
   const controls = new Map<SessionId, Page>()
   const observing = (page: Page, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Page) => (page.isDestroyed() ? undefined : registry.environmentOf(page)?.path)
-  const allowed = (page: Page, id: ProviderId) => rootOf(page) && sessions.provider.id === id
+  const providerRoot = (page: Page, id: ProviderId) => (sessions.provider.id === id ? rootOf(page) : undefined)
+
+  function capabilities(page: Page, id: ProviderId) {
+    const root = providerRoot(page, id)
+    if (!root) return missing
+    if (!sessions.canProbe(root)) return { reason: 'permission-required' } as const
+    return within(page, async () => {
+      const result = await sessions.provider.capabilities()
+      return sessions.canProbe(root) ? result : { reason: 'permission-required' as const }
+    })
+  }
 
   let owner: ReturnType<ScopeOf> | undefined
   function access(
@@ -50,7 +60,10 @@ export function routeNative(
     id: ProviderId,
     method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn'
   ): NativeConnection | Promise<NativeConnection> {
-    if (!allowed(page, id)) return { state: 'unavailable', subscription: false, reason: 'unsupported' }
+    const root = providerRoot(page, id)
+    if (!root) return { state: 'unavailable', subscription: false, reason: 'unsupported' }
+    if ((method === 'connection' || method === 'signIn') && !sessions.canProbe(root))
+      return { state: 'unavailable', subscription: false, reason: 'permission-required' }
     if (method === 'signOut' && sessions.runningCount())
       return { state: 'unavailable', subscription: false, reason: 'busy' }
     if (method === 'connection') return sessions.provider.connection()
@@ -123,7 +136,7 @@ export function routeNative(
     signIn: (id, page) => access(page, id, 'signIn'),
     signOut: (id, page) => access(page, id, 'signOut'),
     cancelSignIn: (id, page) => access(page, id, 'cancelSignIn'),
-    capabilities: (id, page) => (allowed(page, id) ? sessions.provider.capabilities() : missing),
+    capabilities: (id, page) => capabilities(page, id),
     overview: (_, page) => {
       const root = rootOf(page)
       if (!root) return { revision: 0, sessions: [] }

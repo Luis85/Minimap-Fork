@@ -25,7 +25,7 @@ function memory() {
   }
   return data
 }
-function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = memory()) {
+function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = memory(), allows?: () => boolean) {
   const a = page(1),
     b = page(2),
     other = page(3)
@@ -35,7 +35,7 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = memory())
   }
   const scopes = createWindowScopes(vi.fn())
   const provider = fakeNativeProvider(mode)
-  const sessions = createNativeSessions(data, provider, fakeNativeFolders())
+  const sessions = createNativeSessions(data, provider, fakeNativeFolders(), undefined, allows)
   const { call, send } = routeHarness<Page>((router) => routeNative(router, sessions, registry, scopes.scopeOf))
   async function open() {
     const result = await call(native.open, 'fake', a)
@@ -52,6 +52,21 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = memory())
   return { a, b, other, data, provider, open, call, send, scopes, sessions }
 }
 describe('Native Sessions am Router', () => {
+  it('startet bei gesperrtem Zugriff weder Verbindungsprobe noch Anmeldung oder Fähigkeitsabfrage', async () => {
+    const { a, provider, call } = setup('wait', memory(), () => false)
+    const connection = vi.spyOn(provider, 'connection')
+    const login = vi.spyOn(provider, 'signIn')
+    const capabilities = vi.spyOn(provider, 'capabilities')
+    expect(await call(native.connection, 'fake', a)).toMatchObject({
+      state: 'unavailable',
+      reason: 'permission-required'
+    })
+    expect(await call(native.signIn, 'fake', a)).toMatchObject({ state: 'unavailable', reason: 'permission-required' })
+    expect(await call(native.capabilities, 'fake', a)).toEqual({ reason: 'permission-required' })
+    expect(connection).not.toHaveBeenCalled()
+    expect(login).not.toHaveBeenCalled()
+    expect(capabilities).not.toHaveBeenCalled()
+  })
   it('lässt das zweite Fenster lesen und sperrt dort Schreiben, Fortsetzen und Unterbrechen', async () => {
     const { a, b, call, open, provider, send } = setup()
     const draft = await open()
@@ -306,17 +321,20 @@ it('meldet Titel und Status nur den Übersichten der eigenen Umgebung', async ()
   expect(await call(native.rename, { sessionId: draft.sessionId, name: 'Fremd' }, other)).toEqual({ reason: 'missing' })
 })
 it('lässt nur das anfragende Fenster die Anmeldung abbrechen', async () => {
-  const { a, b, call, provider } = setup()
+  let allowed = true
+  const { a, b, call, provider } = setup('wait', memory(), () => allowed)
   let done!: () => void
   const finish = new Promise<void>((resolve) => {
     done = resolve
   })
-  provider.signIn = async () => {
+  provider.signIn = vi.fn(async () => {
     await finish
     return provider.connection()
-  }
+  })
   const cancel = vi.spyOn(provider, 'cancelSignIn')
   const signing = call(native.signIn, 'fake', a)
+  await vi.waitFor(() => expect(provider.signIn).toHaveBeenCalledOnce())
+  allowed = false
   await call(native.cancelSignIn, 'fake', b)
   expect(cancel).not.toHaveBeenCalled()
   await call(native.cancelSignIn, 'fake', a)

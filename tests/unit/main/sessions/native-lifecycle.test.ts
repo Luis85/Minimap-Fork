@@ -20,14 +20,14 @@ function memory() {
   }
   return data
 }
-async function setup() {
+async function setup(allows?: () => boolean) {
   const data = memory()
   const provider = fakeNativeProvider('wait')
   const source = vi.spyOn(provider, 'open')
   const folders = fakeNativeFolders()
   const readText = vi.fn(async () => ({ text: 'alt', version: '1' }))
   const ownership = createSessionOwnership()
-  const registry = createNativeSessions(data, provider, folders, { readText }, undefined, ownership)
+  const registry = createNativeSessions(data, provider, folders, { readText }, allows, ownership)
   const opened = await registry.open(root)
   if ('reason' in opened) throw Error(opened.reason)
   const { sessionId } = opened.value.snapshot
@@ -115,8 +115,8 @@ it('verweigert einen Leseauftrag ohne bestätigte Sandbox', async () => {
   expect(start).not.toHaveBeenCalled()
 })
 
-async function fileApproval() {
-  const { provider, item, sessionId, draft, emit, folders, readText } = await setup()
+async function fileApproval(allows?: () => boolean) {
+  const { provider, item, sessionId, draft, emit, folders, readText } = await setup(allows)
   provider.capabilities = async () => ({
     value: {
       version: '1',
@@ -152,6 +152,20 @@ async function fileApproval() {
   const end = () => emit({ ...run, sequence: 5, kind: 'interrupted' })
   return { approve, answer, folders, readText, end }
 }
+
+it('prüft entzogene Rechte nach der Dateiprüfung erneut und gibt die Anfrage wieder frei', async () => {
+  let allowed = true
+  const { approve, answer, readText } = await fileApproval(() => allowed)
+  readText.mockImplementationOnce(async () => {
+    allowed = false
+    return { text: 'alt', version: '1' }
+  })
+  expect(await approve()).toEqual({ reason: 'permission-required' })
+  expect(answer).not.toHaveBeenCalled()
+  allowed = true
+  expect(await approve()).toEqual({ value: true })
+  expect(answer).toHaveBeenCalledOnce()
+})
 
 it('erlaubt nach fehlender Ordnerbindung einen neuen Versuch und sendet die Freigabe nur einmal', async () => {
   const { approve, answer, folders, readText } = await fileApproval()
