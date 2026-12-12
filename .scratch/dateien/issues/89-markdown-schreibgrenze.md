@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 89: Schreibgrenze für große Markdown-Dateien prüfen
 
 **What to build:** Eine gemessene Entscheidung bestimmt, ob Markdown bis 5 MiB bearbeitbar wird.
@@ -16,3 +20,5 @@ M5 · Dokumentänderungen · [Spezifikation, Q77, Q78](../specs/markdown-experie
 - [ ] Grenzfälle in UTF-8 und Abbruch beim Speichern prüfen. Bei ungenügenden Ergebnissen bleibt 1 MiB mit begründetem Hinweis bestehen.
 
 ## Comments
+
+- c9b3c05b3 gebaut in Welle 10, Prüfung am Ende.
