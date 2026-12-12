@@ -17,6 +17,11 @@ import {
   type InboxCoordinator,
   type InboxClaims
 } from '@src/main/agent-inbox'
+import { createInboxMcp, createInboxAccess, createManagedInbox } from '@src/main/agent-inbox'
+import { issueManagedInboxIdentity, clientIdentity } from '@src/main/adapters/app-data/inbox-identity'
+import { createAppData } from '@src/main/adapters/app-data'
+import type { InboxConnection } from '@src/main/ports/inbox-host'
+import type { TurnInput } from '@src/shared/agent-provider'
 import { createInboxScanner } from '@src/main/agent-inbox/scan'
 import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
 import { DeliveryEngine } from '@src/main/agent-inbox/delivery-engine'
@@ -92,16 +97,40 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     if ('reason' in result) throw new Error(result.reason)
     return result
   }
-  async function engine() {
+  async function engine(inspect?: (input: TurnInput) => Promise<void>, busy = false) {
     const journal = await loadDeliveryJournal(coordinator.openDelivery, root)
     if ('reason' in journal) throw new Error(journal.reason)
     const runtime = fixtureRuntime({
       async *startTurn(input) {
         starts.push(input.runId)
+        await inspect?.(input)
         yield { kind: 'result', decision: { kind: 'reply', body: 'Geprüft' } }
       }
     })
-    const service = new DeliveryEngine(root, journal, { ...runtime, dispatch: dispatch(), now: Date.now }, () => {})
+    const file = (...names: string[]) => absolutePath(join(root, 'data', ...names))
+    const data = createAppData(file)
+    const access = createInboxAccess(data, coordinator)
+    const managed = createManagedInbox({
+      coordinator,
+      claims,
+      access,
+      files,
+      data,
+      async issue(id, until) {
+        const result = await issueManagedInboxIdentity(file, id, until)
+        return 'reason' in result
+          ? result
+          : { value: { ...result.value, command: absolutePath(join(root, 'minimap-inbox')) } }
+      },
+      lease: async (_, work) => (busy ? undefined : work())
+    })
+    coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, managed }).handle)
+    const service = new DeliveryEngine(
+      root,
+      journal,
+      { ...runtime, managed, dispatch: dispatch(), now: Date.now },
+      () => {}
+    )
     engines.push(service)
     await service.initialize()
     service.resume()
@@ -115,6 +144,70 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     }))
     await service.observe(v.parse(inboxSnapshotSchema, { ...scan, revision: 1, baseline: 1, threads, checkout: null }))
   }
+
+  it(
+    'bindet das MCP an Auftrag und laufende Freigabe und trennt Zwischenmeldung und Ergebnis',
+    { timeout: 60000 },
+    async () => {
+      await profile()
+      const post = await publish()
+      const file = (...names: string[]) => absolutePath(join(root, 'data', ...names))
+      let open: InboxConnection | undefined
+      const reports: unknown[] = []
+      const service = await engine(async (input) => {
+        if (!input.managedMcp) throw new Error('Kein Auftrag')
+        const identity = await clientIdentity(file, inboxId, undefined, input.managedMcp.handle)
+        if ('reason' in identity) throw new Error('Kein temporärer Nachweis')
+        reports.push(await clientIdentity(file, inboxId, undefined, input.managedMcp.handle))
+        const connected = await coordinator.connect(root, identity.value)
+        if ('reason' in connected) throw new Error('Keine Verbindung')
+        open = connected.value
+        const call = (name: string, args: unknown = {}) => connected.value.request({ name, arguments: args })
+        reports.push(await call('get_inbox_info'))
+        reports.push(await call('read_thread', { thread_id: randomUUID() }))
+        reports.push(
+          await call('register_agent', { name: 'Andere', targets: [], rights: ['read'], idempotency_key: 'other' })
+        )
+        const status = {
+          thread_id: post.threadId,
+          idempotency_key: 'hinweis',
+          to: [owner],
+          kind: 'status',
+          body: 'In Prüfung'
+        }
+        reports.push(await call('send_message', { ...status, expects_response: true }))
+        reports.push(await call('send_message', status))
+        reports.push(await call('send_message', status))
+      })
+      try {
+        await observe(service)
+        await vi.waitFor(() => expect(service.snapshot().deliveries[0]?.status).toBe('completed'), { timeout: 45000 })
+        expect(reports).toEqual([
+          { reason: 'unavailable' },
+          { value: expect.objectContaining({ actor: target, thread_id: post.threadId }) },
+          { reason: 'unauthorized' },
+          { reason: 'unauthorized' },
+          { reason: 'unauthorized' },
+          { value: expect.objectContaining({ published: true }) },
+          { value: expect.objectContaining({ published: true }) }
+        ])
+        expect(reports[5]).toEqual(reports[6])
+        const scan = await createInboxScanner(files, root)()
+        expect(scan.threads[0]?.messages.map((m) => m.body)).toEqual(['Prüfen', 'In Prüfung', 'Geprüft'])
+        expect(await open?.request({ name: 'get_inbox_info', arguments: {} })).toEqual({ reason: 'unauthorized' })
+      } finally {
+        open?.close()
+      }
+    }
+  )
+  it('startet bei belegter zentraler Schreibreservierung keinen weiteren Prozess', { timeout: 20000 }, async () => {
+    await profile()
+    await publish()
+    const service = await engine(undefined, true)
+    await observe(service)
+    await vi.waitFor(() => expect(service.snapshot().deliveries[0]?.status).not.toBe('running'), { timeout: 15000 })
+    expect(starts).toEqual([])
+  })
   it('startet genau einmal, veröffentlicht das Ergebnis passiv und erkennt es nach Neustart', async () => {
     await profile()
     const post = await publish()

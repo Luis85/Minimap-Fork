@@ -246,7 +246,8 @@ export class DeliveryEngine {
     const candidate = await this.startable(original)
     if (!candidate) return
     const { row, turns, profile, source } = candidate
-    const bound = previousSession(row, this.journal.deliveries.values())
+    // Für V2 gibt es keinen Nachweis über geerbte Startoptionen. Der Kontext kommt aus dem Verlauf.
+    const bound = row.managed ? undefined : previousSession(row, this.journal.deliveries.values())
     if (!(await this.canStart(row, profile, bound))) return
     const id = bound ?? sessionIdFrom(this.runtime.uuid())
     if (!id) return
@@ -342,17 +343,24 @@ export class DeliveryEngine {
       this.markUncertain(turn, deadline.reason)
     }
     turn.completion = withinTurnDeadline(deadline.at - now, expire, async () => {
-      const result = await collectWithRebuild(
-        turns,
-        input,
-        turn.controller.signal,
-        (chunk) => {
-          if (row.managed) return
-          turn.prefix = (turn.prefix + chunk).slice(0, 65_536)
-          this.changed()
-        },
-        () => this.serial(() => this.rebuild(turn, input))
-      )
+      const collect = (candidate: TurnInput) =>
+        collectWithRebuild(
+          turns,
+          candidate,
+          turn.controller.signal,
+          (chunk) => {
+            if (row.managed) return
+            turn.prefix = (turn.prefix + chunk).slice(0, 65_536)
+            this.changed()
+          },
+          () => this.serial(() => this.rebuild(turn, input))
+        )
+      const result: TurnOutcome = row.managed
+        ? ((await this.runtime.managed?.execute(
+            { input, row, profile, signal: turn.controller.signal, live: () => this.isCurrent(row, profile) },
+            collect
+          )) ?? { reason: 'permission-required' })
+        : await collect(input)
       clearTimeout(turn.grace)
       await this.serial(async () => {
         try {

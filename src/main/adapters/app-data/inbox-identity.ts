@@ -99,6 +99,7 @@ export async function clientIdentity(
     if (key.asymmetricKeyType !== 'ed25519') return unavailable
     return {
       value: {
+        managed,
         publicKey: createPublicKey(key).export({ format: 'der', type: 'spki' }).toString('base64'),
         sign: (challenge) => sign(null, Buffer.from(challenge), key).toString('base64')
       }

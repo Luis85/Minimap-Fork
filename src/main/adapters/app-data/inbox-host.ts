@@ -6,6 +6,7 @@ import * as v from 'valibot'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import type { OpenInboxJournal } from '../../ports/inbox-journal'
 import type { InboxFile, InboxHandler, InboxHost, InboxLease, InboxResult } from '../../ports/inbox-host'
+import { issueManagedInboxIdentity } from './inbox-identity'
 import { inboxJournal } from './inbox-journal'
 import { endpoint, lease, listen } from './inbox-pipe'
 export { newInboxIdentity } from './inbox-pipe'
@@ -161,6 +162,7 @@ function protectedJournal(file: InboxFile, kind: 'claims' | 'publication'): Open
 
 export function inboxHost(file: InboxFile): InboxHost {
   return {
+    issueTurn: (id, until) => issueManagedInboxIdentity(file, id, until),
     canonical: async (path) =>
       realpath(path)
         .then(absolutePath)
