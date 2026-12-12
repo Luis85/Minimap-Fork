@@ -71,7 +71,12 @@ export function agentMark(id: string, mailbox: boolean): InboxMark {
   const sum = [...id].reduce((n, c) => n + c.charCodeAt(0), 0)
   return { symbol: mailbox ? '◆' : agentSymbols[sum % agentSymbols.length]!, accent: 'neutral' }
 }
-export function displayState(agent: AgentProfile, paused: boolean, busy: boolean, offline: boolean) {
+export function displayState(
+  agent: AgentProfile,
+  paused: boolean,
+  busy: boolean,
+  offline: boolean
+): keyof Messages['inboxProfile']['availability'] {
   if (agent.provider === 'mailbox') return 'mailbox'
   if (agent.activation === 'disabled') return 'disabled'
   if (busy) return 'busy'
