@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 58: Abschnitte ein- und ausklappen
 
 **What to build:** Überschriften erhalten Aktionen für Faltung, Kopie und Quelltextsprung.
@@ -16,3 +20,5 @@ M3 · Navigation · [Spezifikation, Q26, Q27, Q72](../specs/markdown-experience.
 - [ ] Geschachtelte Überschriften per Tastatur bedienen. Abschnittskopie enthält verborgene Inhalte und Sprünge öffnen die Vorfahren.
 
 ## Comments
+
+- 227344c0a gebaut in Welle 6, Prüfung am Ende.
