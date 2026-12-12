@@ -8,6 +8,10 @@ export const providers = {
   savePreferences: request('providers.save-preferences', { in: savePreferences, out: preferencesReply }),
   remember: request('providers.remember', { in: providerTarget, out: preferencesReply }),
   executable: request('providers.executable', { in: executableAction, out: executableReply }),
-  targets: request('providers.targets', { in: none, out: v.array(providerTarget), reads: true }),
+  targets: request('providers.targets', {
+    in: v.optional(v.literal('all')),
+    out: v.array(providerTarget),
+    reads: true
+  }),
   offer: request('providers.offer', { in: offerRequest, out: providerOffer, reads: true })
 }
