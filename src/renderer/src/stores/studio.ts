@@ -195,7 +195,12 @@ export const useStudioStore = defineStore('studio', () => {
   /** Hört auf den Hauptprozess, solange die Umgebung steht. */
   const follow = followOnce(() => {
     snapshot.value = emptyStudio()
-    const stops = [api.studio.onSnapshot(apply), useNewSessionStore().onSessionLaunched(launched)]
+    const stops = [
+      api.studio.onSnapshot(apply),
+      useNewSessionStore().onSessionLaunched(launched),
+      // „Im Studio öffnen“ im Menü einer HTML-Datei im Explorer.
+      api.explorer.onStudioChosen((path) => void openFile(path))
+    ]
     api.studio.show().catch((error: unknown) => reportError('Studio zeigen', error))
     return stops
   })

@@ -68,6 +68,7 @@ Unter `components/` liegt kein TypeScript, nur `.vue` und ihr CSS. `assets/` (Sc
 | `sessions` | Sessions: Liste, Baum, Raster und Kacheln, Status, Leseansicht, neue Session, Aufbau einer Session bis zum ersten Bild |
 | `terminal` | das Terminal einer Session (xterm): Tasten, Größe, Links, Einfügen, Aussehen; dazu die Shell („Neues Terminal“, terminal/42): Kachel, Feld, Zustand als Wort |
 | `workflow` | das Board: Tickets, Features, Epics, Vorlagen, Einstellungen des Boards |
+| `studio` | das Design-Studio: Reiter „Studio“ mit Prototypen, ihren Quellen, Sessions und offenen Rückmeldungen (design-studio/08); Ablage unter `.minimap/studio/` im Hauptprozess `src/main/studio/` |
 | `setup` | „Projekt einrichten“ |
 | `start` | die Startseite: zuletzt geöffnete Umgebungen, Ordner wechseln |
 | `frame` | der Rahmen des Fensters: was Fenster und Hauptbereich zeigen, Verlauf mit Zurück und Vor, „Gehe zu“, Titelzeile, Seitenleiste, Teiler, Hinweise des Hauptprozesses ans Fenster |

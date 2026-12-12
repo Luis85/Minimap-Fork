@@ -80,6 +80,40 @@ describe('Speicher des Reiters „Studio“ (design-studio/08)', () => {
     expect(api.studio.assign).toHaveBeenCalledTimes(1)
   })
 
+  it('öffnet eine HTML-Datei aus dem Explorer im Studio: der vorhandene Prototyp, sonst ein neuer', async () => {
+    const studio = useStudioStore()
+    studio.follow()
+    api.emit('explorer.studioChosen', 'web/start.html')
+    await flushPromises()
+    expect(api.studio.create).toHaveBeenCalledWith({
+      id: expect.any(String),
+      name: 'start',
+      source: { kind: 'file', path: 'web/start.html' }
+    })
+    api.emit(
+      'studio.snapshot',
+      snapshot({
+        revision: 2,
+        prototypes: [
+          {
+            kind: 'editable',
+            file: 'f',
+            version: 'v',
+            id: 'pr-01m9k00000000000aa',
+            name: 'Liste',
+            createdAt: '2026-12-12T09:00:00.000Z',
+            source: { kind: 'file', path: clickdummy.path },
+            openNotes: 0
+          }
+        ]
+      })
+    )
+    api.emit('explorer.studioChosen', clickdummy.path)
+    await flushPromises()
+    expect(api.studio.create).toHaveBeenCalledTimes(1)
+    expect(studio.selected).toBe('pr-01m9k00000000000aa')
+  })
+
   it('meldet einen abgewiesenen Schreibvorgang als Wort', async () => {
     const studio = useStudioStore()
     api.studio.assign.mockResolvedValueOnce({ reason: 'gone' })
