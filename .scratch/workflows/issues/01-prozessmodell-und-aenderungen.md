@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 01: Prozessmodell und Änderungen
 
 **What to build:** Eine Definition mit stabilen IDs bildet Start, Ende, die vier Aufgabentypen, Gateways, Teilprozesse, Bahnen und gerichtete Kanten ab.
@@ -16,3 +20,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · e6be70725 · gebaut in Welle 1, Prüfung am Ende.

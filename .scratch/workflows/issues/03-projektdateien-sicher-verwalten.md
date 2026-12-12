@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Projektdateien sicher verwalten
 
 **What to build:** Der Hauptprozess listet und liest ausschließlich zugehörige .bpmn-Dateien unter .minimap/workflows im gewählten Projekt über den Dateiport.
@@ -16,3 +20,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 2943a27ec · gebaut in Welle 1, Prüfung am Ende.

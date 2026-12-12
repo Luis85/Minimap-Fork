@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Canvas-Bedienung gemeinsam nutzen
 
 **What to build:** Die vorhandene Canvas-Zeichenfläche stellt Navigation, Ausschnitt, Auswahl und Bewegungen über eine wiederverwendbare Schnittstelle bereit.
@@ -16,3 +20,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · d36ff268d · gebaut in Welle 1, Prüfung am Ende.
