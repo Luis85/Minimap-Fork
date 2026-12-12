@@ -60,6 +60,10 @@ export const useSessionsStore = defineStore('sessions', () => {
     if (loadingLists.value) return 'checking'
     return failure.value ? 'unavailable' : 'missing'
   }
+  /** Ein fehlendes Statuswort allein ist kein Nachweis für einen Ausfall. */
+  function statusFallback(id: SessionId | '' | undefined): string {
+    return id && availability(id) === 'unavailable' ? m().providerSettings.unknown : ''
+  }
   function visible(state: ReturnType<typeof source>) {
     if (!state.pending && !state.error) return state.rows
     // Frühere Aktivität ist weder eine Freigabe noch ein belegter aktueller Ort.
@@ -140,5 +144,17 @@ export const useSessionsStore = defineStore('sessions', () => {
     return api.sessions.rename(request)
   }
 
-  return { sessions, loadingLists, availability, inRaster, ended, archived, failure, follow, archive, rename }
+  return {
+    sessions,
+    loadingLists,
+    availability,
+    statusFallback,
+    inRaster,
+    ended,
+    archived,
+    failure,
+    follow,
+    archive,
+    rename
+  }
 })

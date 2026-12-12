@@ -16,6 +16,7 @@ import type { PaneId } from '../../../../shared/pane'
 import { originTitle, originWord, statusClass, statusHint } from '../../sessions/status'
 import { providerLabel } from '../../sessions/session-identity'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
+import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { sessionWorktree } from '../../sessions/worktree-facts'
@@ -48,6 +49,7 @@ const props = defineProps<{
 defineEmits<{ 'take-over': [] }>()
 
 const terminals = useTerminalsStore()
+const inventory = useSessionsStore()
 
 const mainView = useViewStore()
 const worktrees = useWorktreesStore()
@@ -72,7 +74,7 @@ const statusText = computed(
     startStatusText(session.value?.status, build.value, {
       starting: starting.value,
       failed: failed.value
-    }) || t.value.providerSettings.unknown
+    }) || inventory.statusFallback(props.sessionId)
 )
 /** Der gewünschte Name, sonst „Neue Session“, bleibt, bis die Session einen Titel hat. */
 const titleText = computed(() => startTitle(session.value, build.value, starting.value))

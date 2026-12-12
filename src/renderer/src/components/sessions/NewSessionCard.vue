@@ -147,12 +147,12 @@ onBeforeUnmount(() => stopChoices?.())
       <span class="new-icon"><AppIcon name="plus" /></span>
       {{ t.environment.common.newSession }}
       <!-- Was der Schnellstart nimmt, wenn es vom Standard abweicht (U10). -->
-      <small v-if="agent" class="quick-choices">{{ targetLabel }}</small>
+      <small v-if="agent && providers.preferred" class="quick-choices">{{ targetLabel }}</small>
       <small v-else-if="startup.claudeUnavailable" class="claude-unavailable">{{
         t.environment.background.claudeUnavailable
       }}</small>
       <small v-else-if="startup.claudePending" class="claude-pending">{{ t.environment.background.claude }}</small>
-      <small v-else-if="quickChoices" class="quick-choices truncate">{{ quickChoices }}</small>
+      <small v-else-if="!agent && quickChoices" class="quick-choices truncate">{{ quickChoices }}</small>
     </button>
     <WorktreeSwitch
       v-if="worktree === undefined && !agent"
