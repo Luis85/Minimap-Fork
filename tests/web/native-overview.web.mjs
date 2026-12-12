@@ -29,7 +29,7 @@ test('Agenten- und Terminal-Session teilen und nach dem Neuladen wiederherstelle
   await page.reload()
   await page.getByRole('button', { name: 'Workspace öffnen', exact: true }).click()
   await expect(workspace.locator('section.field')).toHaveCount(2)
-  await expect(chat).toContainText('Agenten-Session')
+  await expect(chat).toContainText('Codex · Chat')
   await expect(workspace).toContainText('Anmeldung prüfen')
   await page.screenshot({ path: info.outputPath('workspace.png') })
 })

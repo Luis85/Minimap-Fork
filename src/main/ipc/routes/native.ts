@@ -38,6 +38,9 @@ export function routeNative(
 ) {
   const overviews = new WindowPart<Disposable>()
   const follows = new WindowPart<ReturnType<typeof subscriptions>>()
+  // Nur die Bedienung der Ansicht endet mit dem Abonnement. Der Auftrag bleibt beim Session-Manager.
+  const controls = new Map<SessionId, Page>()
+  const observing = (page: Page, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Page) => (page.isDestroyed() ? undefined : registry.environmentOf(page)?.path)
   const allowed = (page: Page, id: ProviderId) => rootOf(page) && sessions.provider.id === id
 
@@ -87,22 +90,31 @@ export function routeNative(
     })
   }
 
+  function write<T>(page: Page, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
+    return run<T>(page, id, (item) => (observing(page, id) ? { reason: 'busy' } : action(item)))
+  }
+
   function watch(page: Page, item: Item) {
     const scope = scopeOf(page)
     const { listeners } = follows.of(scope, subscriptions)
     const { sessionId } = item.snapshot
-    if (!listeners.has(sessionId))
-      listeners.set(
-        sessionId,
-        item.subscribe(
-          (event) => {
-            if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.updated, event)
-          },
-          (state) => {
-            if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.resynced, state)
-          }
-        )
+    if (!controls.has(sessionId)) controls.set(sessionId, page)
+    if (!listeners.has(sessionId)) {
+      const subscription = item.subscribe(
+        (event) => {
+          if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.updated, event)
+        },
+        (state) => {
+          if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.resynced, state)
+        }
       )
+      listeners.set(sessionId, {
+        dispose() {
+          subscription.dispose()
+          if (controls.get(sessionId) === page) controls.delete(sessionId)
+        }
+      })
+    }
   }
 
   return router.area(native, {
@@ -132,18 +144,22 @@ export function routeNative(
         sessions.provider.id === id ? sessions.open(root, folder) : { reason: 'unsupported' }
       )
     },
-    resume: (id, page) => run(page, id, (item) => item.resume()),
-    start: (draft, page) => run(page, draft.sessionId, (item) => item.start(draft)),
-    interrupt: (input, page) => run(page, input.sessionId, (item) => item.interrupt(input)),
-    answer: (input, page) => run(page, input.sessionId, (item) => item.answer(input)),
-    close: (id, page) => run(page, id, (item) => item.close()),
+    resume: (id, page) => write(page, id, (item) => item.resume()),
+    start: (draft, page) => write(page, draft.sessionId, (item) => item.start(draft)),
+    interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
+    answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
+    close: (id, page) => write(page, id, (item) => item.close()),
     files: (id, page) => run(page, id, (item) => item.files()),
-    skills: (id, page) => run(page, id, (item) => item.skills()),
+    skills: (id, page) => write(page, id, (item) => item.skills()),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),
     snapshot: (id, page) =>
       run(page, id, (item) => {
         watch(page, item)
-        return { value: item.entry.conversation }
+        return {
+          value: observing(page, id)
+            ? { ...item.entry.conversation, observing: true as const }
+            : item.entry.conversation
+        }
       }),
     replay: ({ sessionId, after }, page) =>
       run(page, sessionId, (item) => {

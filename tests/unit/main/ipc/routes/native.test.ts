@@ -52,6 +52,26 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = memory())
   return { a, b, other, data, provider, open, call, send, scopes, sessions }
 }
 describe('Native Sessions am Router', () => {
+  it('lässt das zweite Fenster lesen und sperrt dort Schreiben, Fortsetzen und Unterbrechen', async () => {
+    const { a, b, call, open, provider, send } = setup()
+    const draft = await open()
+    const id = draft.sessionId
+    await call(native.snapshot, id, a)
+    expect(await call(native.snapshot, id, b)).toMatchObject({ value: { observing: true } })
+    const start = vi.spyOn(provider, 'start')
+    expect(await call(native.start, draft, b)).toEqual({ reason: 'busy' })
+    expect(await call(native.resume, id, b)).toEqual({ reason: 'busy' })
+    expect(start).not.toHaveBeenCalled()
+    const result = await call(native.start, draft, a)
+    if ('reason' in result || result.value.snapshot.phase !== 'active') throw Error('Lauf fehlt')
+    expect(await call(native.interrupt, { sessionId: id, runId: result.value.snapshot.runId }, b)).toEqual({
+      reason: 'busy'
+    })
+    expect(b.send).toHaveBeenCalled()
+    send(native.unsubscribe, id, a)
+    expect(await call(native.snapshot, id, b)).not.toHaveProperty('value.observing')
+    expect(start).toHaveBeenCalledOnce()
+  })
   it('lässt nur bestätigte Ordner und Profile zu', async () => {
     const { a, open, call, provider } = setup()
     expect(await call(native.folders, undefined, a)).toEqual({ value: [{ key: 'root', path: '/root', busy: false }] })

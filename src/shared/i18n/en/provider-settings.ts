@@ -71,5 +71,18 @@ export const providerSettings = {
   checkSession: 'Check the original account and its conversation history.',
   protocol: 'Check the CLI version and support for streaming, sandboxing and models.',
   retryConnection: 'Check the connection again and verify the installation.',
+  filters: 'Filter',
+  filtered: 'Filter active',
+  provider: 'Provider',
+  account: 'Account',
+  kind: 'Type',
+  state: 'Status',
+  group: 'Group by',
+  original: 'Default',
+  clear: 'Clear filters',
+  unknown: 'Unknown',
+  all: 'All',
+  observing: 'Read only · Another window controls this session.',
+  recheckOwner: 'Check access',
   native: 'Chat'
 }

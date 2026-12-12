@@ -41,6 +41,8 @@ const session = schemaOf<Session>()(
   v.pipe(
     v.object({
       kind: v.optional(v.picklist(['terminal', 'native'])),
+      providerId: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
+      accountNumber: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
       id: sessionId,
       cwd: v.string(),
       worktree: v.optional(v.string()),

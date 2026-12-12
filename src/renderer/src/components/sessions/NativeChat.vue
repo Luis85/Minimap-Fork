@@ -30,6 +30,7 @@ const terminals = useTerminalsStore()
 const handle = usePaneHandle(() => props.pane)
 const {
   snapshot,
+  observing,
   draft,
   capabilities,
   profileRefused,
@@ -96,8 +97,10 @@ function quote(text: string) {
     :class="{ inspecting: reviewing !== undefined, receiving: drag.dragging === 'file' && view.activePane === pane }"
   >
     <header v-bind="handle">
-      <h1 class="truncate" :title="title">{{ title }}</h1>
-      <span class="truncate">{{ messages.sessionDialogs.newSession.native.native }}</span>
+      <div class="identity">
+        <h1 class="truncate" :title="title">{{ title }}</h1>
+        <span class="truncate">{{ messages.providerSettings.chat }}</span>
+      </div>
       <span class="state" role="status" :class="statusClass(status)">{{
         status ? messages.status.session[status] : t.loading
       }}</span>
@@ -119,7 +122,14 @@ function quote(text: string) {
     <footer>
       <div class="column">
         <button v-if="!atEnd" type="button" class="button latest" @click="latest">{{ t.latest }}</button>
+        <p v-if="observing" role="status">
+          {{ messages.providerSettings.observing }}
+          <button type="button" class="button quiet" @click="retry">
+            {{ messages.providerSettings.recheckOwner }}
+          </button>
+        </p>
         <NativeRunStatus
+          v-else
           :snapshot="snapshot"
           :reason="reason"
           :busy="busy"
@@ -129,9 +139,9 @@ function quote(text: string) {
           @retry="retry"
           @resume="resume"
         />
-        <NativeDecision v-if="snapshot?.phase === 'active' && !snapshot.control" :snapshot="snapshot" />
+        <NativeDecision v-if="!observing && snapshot?.phase === 'active' && !snapshot.control" :snapshot="snapshot" />
         <NativeComposer
-          v-if="status !== 'ended'"
+          v-if="!observing && status !== 'ended'"
           ref="field"
           :session-id="sessionId"
           :cwd="cwd"
@@ -202,13 +212,24 @@ header {
   min-width: 0;
 }
 header {
-  flex: none;
+  box-sizing: border-box;
+  flex: 0 0 var(--header-height);
+  height: var(--header-height);
   padding: 6px 12px;
   min-height: var(--header-height);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
+.identity {
+  min-width: 0;
+  margin-inline-end: auto;
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
 h1 {
+  color: var(--text);
   font-size: var(--text-base);
   font-weight: 650;
   margin: 0 auto 0 0;

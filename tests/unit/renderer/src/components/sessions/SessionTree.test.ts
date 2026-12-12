@@ -149,7 +149,7 @@ describe('SessionTree', () => {
       style: '--depth:1;'
     })
     expect(rowHtml(html, 'data-key="s:a"')).toMatch(
-      /> <span class="chevron" aria-hidden="true"> <svg class="icon" viewBox="0 0 20 20"> <path d="m5 8 5 5 5-5"> <\/path> <\/svg> <\/span> <span class="title">Titel a<\/span> <span class="dot status-dot" aria-hidden="true"> <\/span> <\/li>$/
+      /> <span class="chevron" aria-hidden="true"> <svg class="icon" viewBox="0 0 20 20"> <path d="m5 8 5 5 5-5"> <\/path> <\/svg> <\/span> <span class="provider" role="img" aria-label="Claude Code · Terminal" title="Claude Code · Terminal">Cl<\/span> <span class="title">Titel a<\/span> <span class="row-status">braucht dich<\/span> <span class="dot status-dot" aria-hidden="true"> <\/span> <\/li>$/
     )
 
     // Ohne Kinder: kein Pfeil, kein aria-expanded; Subagents im Namen.
@@ -161,7 +161,7 @@ describe('SessionTree', () => {
     })
     expect(child).not.toHaveProperty('aria-expanded')
     expect(rowHtml(html, 'data-key="s:b"')).toContain(
-      '<span class="chevron" aria-hidden="true"> </span> <span class="title">Titel b</span> <span class="dot status-dot" aria-hidden="true"> </span> </li>'
+      '<span class="chevron" aria-hidden="true"> </span> <span class="provider" role="img" aria-label="Claude Code · Terminal" title="Claude Code · Terminal">Cl</span> <span class="title">Titel b</span> <span class="row-status">läuft</span> <span class="dot status-dot" aria-hidden="true"> </span> </li>'
     )
     // „Ohne Ticket“: aufgeklappt ohne Punkt; das Wort zur freien Session darunter steht im Namen.
     expect(attributesOf(html, 'data-key="f:loose"')).toMatchObject({

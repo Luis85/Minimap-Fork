@@ -23,6 +23,7 @@ function useConversation(sessionId: SessionId) {
   const store = useNativeChatStore()
   const snapshot = shallowRef<NativeSnapshot>()
   const disconnected = ref(false)
+  const observing = ref(false)
   let disposed = false
   const backlog: NativeEvent[] = []
   let loading = false
@@ -56,6 +57,7 @@ function useConversation(sessionId: SessionId) {
   async function reload() {
     const result = await api.native.snapshot(sessionId)
     if ('reason' in result || disposed) return false
+    observing.value = !!result.value.observing
     reset(result.value)
     return true
   }
@@ -101,7 +103,7 @@ function useConversation(sessionId: SessionId) {
     store.unsubscribe(sessionId)
   })
   void sync()
-  return { ...stream, snapshot, reset, disconnected, sync }
+  return { ...stream, snapshot, reset, disconnected, sync, observing }
 }
 
 export function useNativeChat(sessionId: SessionId) {
@@ -120,6 +122,7 @@ export function useNativeChat(sessionId: SessionId) {
   const canSend = computed(
     () =>
       status.value === 'free' &&
+      !feed.observing.value &&
       !busy.value &&
       !disconnected.value &&
       !!draft.text.trim() &&
@@ -129,7 +132,7 @@ export function useNativeChat(sessionId: SessionId) {
 
   async function loadOptions() {
     const state = snapshot.value
-    if (!state) return
+    if (!state || feed.observing.value) return
     try {
       const result = await api.native.capabilities(state.providerId)
       if ('reason' in result) {
@@ -232,6 +235,7 @@ export function useNativeChat(sessionId: SessionId) {
   }
   return {
     snapshot,
+    observing: feed.observing,
     draft,
     capabilities,
     profileRefused,

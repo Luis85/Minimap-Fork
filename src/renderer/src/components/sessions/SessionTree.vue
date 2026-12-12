@@ -47,6 +47,8 @@ import SessionTreeRowError from './SessionTreeRowError.vue'
 import SessionTreeSearch from './SessionTreeSearch.vue'
 import SessionTreeTip from './SessionTreeTip.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
+import SessionFilters from './SessionFilters.vue'
+import { useSessionFilters } from '../../stores/session-filters'
 
 type TreeNode = AnyTreeNode<Session>
 type TreeRow = AnyTreeRow<Session>
@@ -68,6 +70,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useSessionsStore()
+const filters = useSessionFilters()
 /** Nur für die Gruppe „Terminals“: Shells zählen nirgends mit (Entscheidung 12). */
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
@@ -93,11 +96,13 @@ const failures = ref(0)
 const nodes = computed(() =>
   sessionTree<Session>(
     {
-      sessions: store.sessions ?? [],
+      sessions: (store.sessions ?? []).filter(filters.accepts),
       tickets: board.tickets,
       features: board.features,
       titleOf,
-      shells: shells.shells.map(({ id, state }) => ({ id, title: shells.titleOf(id), ended: state !== 'open' })),
+      shells: shells.shells
+        .filter(filters.acceptsShell)
+        .map(({ id, state }) => ({ id, title: shells.titleOf(id), ended: state !== 'open' })),
       query: query.value,
       now: now.value
     },
@@ -380,6 +385,7 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
     <SessionTreeSearch ref="search" v-model="query" @keydown="searchKeydown">
       <slot name="beside-search" />
     </SessionTreeSearch>
+    <SessionFilters v-if="store.sessions?.length || shells.shells.length || filters.active" />
     <!-- Zwischen Suche und Baum: „Alle Sessions“ und „Features“ der Seitenleiste (SidePanel.vue). -->
     <slot name="above-tree" />
     <div class="scroller" @scroll="scrolled">

@@ -9,12 +9,16 @@ import { useEnvironmentStore } from '../../stores/environment'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { referenceLabel } from '../../sessions/native-options'
 import ModalDialog from '../ui/ModalDialog.vue'
+import { providerLabel } from '../../sessions/session-identity'
+import { useSessionsStore } from '../../stores/sessions'
 
 const props = defineProps<{ snapshot: NativeSnapshot; draft: Draft; cwd?: string | undefined }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeOptions)
 const open = ref(false)
 const environment = useEnvironmentStore()
+const sessions = useSessionsStore()
+const account = computed(() => sessions.sessions?.find((row) => row.id === props.snapshot.sessionId)?.accountNumber)
 const git = useGitBranchStore()
 const worktrees = useWorktreesStore()
 const current = computed(() =>
@@ -49,7 +53,9 @@ function summary(config: NativeDraft['options'] | undefined | null) {
       <dt>{{ t.branch }}</dt>
       <dd>{{ branch ?? t.unknown }}</dd>
       <dt>{{ t.provider }}</dt>
-      <dd>{{ snapshot.providerId }}</dd>
+      <dd>{{ providerLabel({ kind: 'native', providerId: snapshot.providerId }, messages.providerSettings) }}</dd>
+      <dt>{{ messages.providerSettings.account }}</dt>
+      <dd>{{ account ?? t.unknown }}</dd>
       <dt>{{ t.phase }}</dt>
       <dd role="status">{{ messages.status.session[nativeStatus(snapshot)] }}</dd>
       <dt>{{ snapshot.phase === 'active' ? t.current : t.previous }}</dt>
