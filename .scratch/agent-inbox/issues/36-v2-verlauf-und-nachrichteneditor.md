@@ -24,3 +24,5 @@ stage: build
 - 12.12.2026 · 7fc808df7, 0ba3cb872, e99cd3d5f · Gebaut in Welle 4, Prüfung am Ende. 20 gezielte Prüfungen für Nachrichten und Verlauf sowie 14 für Oberfläche und Entwürfe bestanden. Die visuelle Gegenprüfung folgt im integrierten Aufbau.
 
 - 12.12.2026 · 06c51482f, d0d50e6b2 · Nachprüfung der vierten Welle. Menüs und gruppierte Details ergänzt. Der Web-Typecheck meldete TS2591 wegen importierter Node-Testdaten. Der Testaufbau für den Renderer liegt separat. Die übrigen zuvor betroffenen Suiten aus der ersten Welle bestanden im seriellen Nachlauf. Explorer/watch bestand bei Wiederholung einzeln auf Basis und Integration jeweils 10/10.
+
+- 12.12.2026 · 0b8791b98 · Korrekturen aus der ersten unabhängigen Prüfung. Neue Unterhaltung, gezieltes Schreiben und Auftrag sichern getrennte Entwürfe. Normale Antworten beginnen passiv. Externe Fehlschläge zählen auch bei null eigenen Versuchen.

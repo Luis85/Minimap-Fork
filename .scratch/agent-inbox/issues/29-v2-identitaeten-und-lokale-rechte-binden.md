@@ -24,3 +24,5 @@ stage: build
 - 12.12.2026 · 0edc259eb, bbca5a928, b00e8b2c2 · Gebaut in Welle 2, Prüfung am Ende. Registrierung, Freigaben, Rechteänderungen und Widerruf je logischem Stamm. 16 gezielte Tests nach Integration mit 28 bestanden.
 
 - 12.12.2026 · 912350b2f · Nachprüfung der zweiten Welle. Die Manifestprüfung beanstandete die kombinierte Präfix- und Regexprüfung. Dieselbe begrenzte Adressprüfung gilt nun für das IPC-Manifest und Ansprüche. 20 Tests zu Manifest, Ansprüchen und Freigaben bestanden.
+
+- 12.12.2026 · 9c9cba861 · Korrekturen aus der ersten unabhängigen Prüfung. Ein manuell bestätigtes Profil ließ sich durch nachträgliche Änderung in der Projektdatei unbemerkt aktivieren. Jetzt gilt ein lokal bestätigter Fingerabdruck für Profil, Rolle und Ziele. Die Gegenprobe bestand nach der Korrektur.

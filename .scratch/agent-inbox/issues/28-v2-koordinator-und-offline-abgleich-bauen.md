@@ -22,3 +22,5 @@ stage: build
 ## Comments
 
 - 12.12.2026 · 41842553e, 7558bc20e, fc4291a0f · Gebaut in Welle 2, Prüfung am Ende. Stammprüfung, Fensterbindung, Offline-Abgleich und Besitzwechsel. Erste drei Integrationstests mit Windows-Pipe bestanden. Typkonflikte im Git-Ersatz und bei der Checkpoint-Prüfung in fc4291a0f behoben.
+
+- 12.12.2026 · 3fef8d19d, 40ca62576 · Korrekturen aus der ersten unabhängigen Prüfung. Die Desktop-App übernimmt eine bereits offline gestartete Inbox nach authentifizierter Übergabe. Der verbundene SDK-Prozess blieb beim Öffnen, Freigeben und Beenden der App nutzbar.

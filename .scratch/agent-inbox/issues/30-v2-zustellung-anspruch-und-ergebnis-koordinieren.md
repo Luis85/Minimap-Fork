@@ -28,3 +28,5 @@ stage: build
 - 12.12.2026 · 689bbff4e · Serielle Nachprüfung. Serieller Integrationslauf mit Tickets 16, 27–30, 35 bestanden, einschließlich Ansprüchen (5) und Dispatch (4). Typecheck und Oxlint der integrierten dritten Welle bestanden.
 
 - 12.12.2026 · 052774378 · Erste Gesamtprüfung. Kürzen des Journals ohne Wechsel der Datei konnte erneute Zustellung ermöglichen. Ein unabhängiger Nachweis für Größe und Hash sperrt nicht belegte Zustände. 15 gezielte Tests bestanden.
+
+- 12.12.2026 · 07013e8e5, 105fad11e, 314d07463 · Korrekturen aus der ersten unabhängigen Prüfung. Neuer Commit auf demselben Branch lässt den Anspruch bestehen. Unklare Ausgänge erfordern eine menschliche Bestätigung und einen Grund. Eine alte Quittung darf den geklärten Zustand nicht ersetzen.

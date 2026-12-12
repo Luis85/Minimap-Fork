@@ -22,3 +22,5 @@ stage: build
 ## Comments
 
 - 12.12.2026 · a34a26c80, a17f64869, 3c30bfc40, a056a925d · Gebaut in Welle 8, Prüfung am Ende. Zustellschutz, Auftragsentscheidungen, Ursprung und Neuzuweisung. Zwei UI-Tests und vier neue Domänentests bestanden. Beim alten Ablauf-Fall Zeitüberschreitung unter Last. Den Fehler im Import von messagesFor korrigiert.
+
+- 12.12.2026 · 0f5611f00 · Korrekturen aus der ersten unabhängigen Prüfung. Die Oberfläche fordert für eine Klärung das bestätigte Arbeitsende und eine Notiz.
