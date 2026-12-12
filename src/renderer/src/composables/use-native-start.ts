@@ -5,11 +5,13 @@ import type { Session } from '../../../shared/session'
 import { useNativeStartStore } from '../stores/native-start'
 import { api } from '../app/api'
 import { useMessages } from './use-i18n'
+import type { TemplateAgent } from '../../../shared/workflow/template-agent'
 
 type Folder = { key: string; path: string; busy: boolean }
 
 /** Eine Anmeldung gehört zum Dialog. Der Auftrag gehört nach dem Start dem Hauptprozess. */
-export function useNativeStart(initialFolder: string | undefined, provider: string) {
+export function useNativeStart(initialFolder: string | undefined, provider: string, requirement?: TemplateAgent) {
+  const config = requirement?.mode === 'configured' ? requirement : undefined
   const actions = useNativeStartStore()
   const t = useMessages()
   const words = computed(() => t.value.sessionDialogs.newSession.native)
@@ -64,6 +66,20 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
       return
     }
     models.value = available.value.models.map((item) => item.id)
+    if (requirement) {
+      const selected = available.value.models.find((item) => item.id === config?.model)
+      const supported = !config || (selected && (!config.effort || selected.efforts.includes(config.effort)))
+      if (
+        !supported ||
+        available.value.features.sandbox !== 'confirmed' ||
+        available.value.features.stream !== 'confirmed'
+      ) {
+        error.value = t.value.providerSettings.incompatibleTemplate
+        connection.value = 'unavailable'
+        return
+      }
+      if (config) model.value = config.model
+    }
     folders.value = locations.value
     if (!models.value.includes(model.value)) model.value = models.value[0] ?? ''
     const selected = folders.value.find((item) => item.key === folder.value || item.path === initialFolder)
@@ -97,7 +113,7 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
 
   async function send(item: Opened, prompt: string) {
     item.commandId ??= crypto.randomUUID()
-    const result = await actions.start(item.id, item.commandId, prompt, model.value)
+    const result = await actions.start(item.id, item.commandId, prompt, model.value, config?.effort ?? null)
     if ('reason' in result) {
       if (result.reason !== 'unclear') delete item.commandId
       error.value = explanation(result.reason) ?? words.value.startFailed

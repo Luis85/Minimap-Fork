@@ -38,6 +38,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       rightSidebarWidth: null,
       sessionTreeCollapsed: {},
       preferredSessionKind: 'terminal',
+      providerActions: {},
+      recentSessionTemplates: [],
       sessionsLayout: 'cards'
     })
     expect(log.info).not.toHaveBeenCalled()

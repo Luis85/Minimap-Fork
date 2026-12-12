@@ -20,6 +20,36 @@ const initial = {
   file: null,
   policy: null
 }
+it('verweigert eine portable Lesevorlage im Terminal auch per Tastatur', async () => {
+  const { wrapper, api } = await mountDialog({
+    name: 'Prüfung',
+    prompt: 'Text',
+    agent: { mode: 'portable', requires: ['read-only'] }
+  })
+  expect(wrapper.text()).toContain('Die Vorlage erfordert')
+  await wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
+  expect(wrapper.emitted('start')).toBeUndefined()
+  expect(api.newSession.start).not.toHaveBeenCalled()
+  expect(api.workflow.saveTemplate).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+it('bestätigt die Rechte der Vorlage neu, wenn eine vorige Wahl zurückkehrt', async () => {
+  const { wrapper, api } = await mountDialog({
+    name: 'Prüfung',
+    prompt: 'Text',
+    agent: { mode: 'bound', target: targets.background }
+  })
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  await wrapper.get('label.move-ticket input').setValue(true)
+  expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
+  await wrapper.get('select.session-provider').setValue('codex')
+  await wrapper.get('select.session-provider').setValue('claude')
+  await flushPromises()
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Text')
+  expect(api.workflow.saveTemplate).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
 const providers: FakeApiOverrides['providers'] = {
   preferences: async () => ({ value: initial }),
   targets: async () => Object.values(targets),

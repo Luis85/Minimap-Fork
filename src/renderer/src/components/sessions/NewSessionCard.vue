@@ -29,6 +29,10 @@ import TemplateSplitButton from '../workflow/TemplateSplitButton.vue'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { NO_WORKTREE } from '../../sessions/worktree-choice'
 import WorktreeSwitch from './WorktreeSwitch.vue'
+import ProviderQuickStart from './ProviderQuickStart.vue'
+import { templatePreset } from '../../sessions/dialog-preset'
+import { targets, sameTarget } from '../../../../shared/provider-settings'
+import { useProviderSettingsStore } from '../../stores/provider-settings'
 
 const props = defineProps<{
   /** Der Worktree der Ansicht, in dem die Session startet; `NO_WORKTREE` der Hauptordner, ohne ihn das ganze Raster. */
@@ -47,7 +51,12 @@ const freeSession = {}
 /** Solange Claude Code nicht bereit ist, ist die Karte aus und sagt warum (app-rahmen/32). */
 const startup = useStartupStore()
 const settings = useSettingsStore()
-const agent = computed(() => settings.values.preferredSessionKind === 'native')
+const providers = useProviderSettingsStore()
+const agent = computed(() =>
+  providers.preferred
+    ? !sameTarget(providers.preferred, targets.background)
+    : settings.values.preferredSessionKind === 'native'
+)
 const t = useMessages()
 
 /** Aus: Claude Code ist nicht bereit, oder der Worktree der Ansicht fehlt oder nimmt keine Session. */
@@ -71,6 +80,13 @@ function openDialog(prompt?: string): void {
 /** Mit Alt öffnet sich der Dialog, sonst startet sofort eine Session. */
 function newSessionClicked(event: MouseEvent): void {
   if (event.altKey || agent.value) return openDialog()
+  quickBackground()
+}
+function quickBackground() {
+  if (startup.sessionBlock || agent.value) {
+    newSessions.openDialog({ name: '', prompt: '', target: targets.background, worktree: props.worktree })
+    return
+  }
   // Im Worktree der Ansicht, oder mit Schalter: erst Basis und Name des neuen Worktrees, dann der Start (05).
   if (worktrees.quickStartIn(props.worktree, workflowState.config?.worktreeDefault ?? false)) return
   // Der Rahmen soll unter 100 ms stehen: in einer Aufzeichnung zu sehen.
@@ -85,10 +101,20 @@ function newSessionClicked(event: MouseEvent): void {
  * Ordner, Worktree und Modell wählt man dort.
  */
 function continueWithTemplate(choice: TemplateChoice): void {
-  openDialog(workflowTemplates.promptOf(choice, { kind: 'session' }))
+  const { id, agent } = choice.template
+  settings.set(
+    'recentSessionTemplates',
+    [id, ...settings.values.recentSessionTemplates.filter((item) => item !== id)].slice(0, 3)
+  )
+  const prompt = workflowTemplates.promptOf(choice, { kind: 'session' })
+  if (!agent) return openDialog(prompt)
+  newSessions.openDialog({ name: '', prompt, worktree: props.worktree, ...templatePreset(agent) })
 }
 
 onMounted(() => {
+  void providers.load().catch(() => {
+    providers.current = undefined
+  })
   stopChoices = followValue(
     api.newSession.onChoicesChanged,
     api.newSession.choices,
@@ -137,11 +163,16 @@ onBeforeUnmount(() => stopChoices?.())
       <button
         type="button"
         class="button quiet new-options"
-        :disabled="disabled && !startup.claudeUnavailable"
+        :disabled="disabled && !startup.sessionBlock"
         @click="openDialog()"
       >
         {{ t.environment.view.withOptions }}
       </button>
+      <ProviderQuickStart
+        :worktree="worktree"
+        @template="continueWithTemplate({ template: $event })"
+        @background="quickBackground"
+      />
       <TemplateSplitButton
         class="new-template"
         entry="session"
@@ -150,7 +181,7 @@ onBeforeUnmount(() => stopChoices?.())
         :label="t.workflow.templates.picker.withTemplate"
         :start-label="t.workflow.templates.picker.continue"
         :picker-title="t.workflow.templates.picker.sessionTitle"
-        :disabled="disabled"
+        :disabled="disabled && !startup.sessionBlock"
         @start="continueWithTemplate"
       />
       <!-- Eine Shell braucht kein Claude: Nichts, was Sessions sperrt, sperrt sie (terminal/42). -->

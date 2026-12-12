@@ -17,6 +17,7 @@ import * as v from 'valibot'
 import { SIDEBAR_TABS } from './contract/app'
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
+import { providerTarget } from './sessions/provider-offer'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
 
 /** Ein Ordner als Schlüssel eines Objekts je Ordner. */
@@ -35,6 +36,10 @@ const sidebarWidth = v.optional(
   null
 )
 
+export const providerSlots = ['provider-first', 'provider-second', 'provider-third'] as const
+const providerActions = v.partial(
+  v.strictObject(v.entriesFromList(providerSlots, v.union([providerTarget, v.picklist(['settings', 'dialog'])])))
+)
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
 export const SETTINGS = {
   /** „Automatisch speichern“ (Menü Datei). */
@@ -49,6 +54,8 @@ export const SETTINGS = {
   /** Der zuletzt gewählte Reiter der Seitenleiste je Ordner (technik/144). */
   sidebarTabs: v.optional(perFolder(v.picklist(SIDEBAR_TABS)), () => ({})),
   preferredSessionKind: v.optional(v.picklist(['terminal', 'native']), 'terminal'),
+  providerActions: v.optional(providerActions, () => ({})),
+  recentSessionTemplates: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(60))), v.maxLength(3)), () => []),
   /** Die Darstellung der Übersicht „Alle Sessions“. */
   sessionsLayout: v.optional(v.picklist(['cards', 'table']), 'cards'),
   /** Die eingeklappten Abschnitte des Feature Backlogs je Umgebung (workflow-board/49). */

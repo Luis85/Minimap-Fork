@@ -1,5 +1,17 @@
 export const providerSettings = {
   title: 'Anbieter',
+  incompatibleTemplate:
+    'Die Vorlage erfordert ein anderes Ziel, Modell oder Zugriffsprofil. Wähle eine passende Kombination. Der Entwurf bleibt erhalten.',
+  confirmRead: 'Nur Lesezugriff für diese Vorlage bestätigen',
+  confirmTerminal: 'Terminalrechte für diese Vorlage bestätigen. Es gilt keine Lesesperre.',
+  quick: 'Schnellstart',
+  shortcuts: 'Tastenkürzel',
+  unset: 'Nicht belegt',
+  recent: 'Zuletzt gewählte Vorlagen',
+  template: 'Anbietervorgabe',
+  portable: 'Portabel',
+  bound: 'An Ziel gebunden',
+  configured: 'Vollständig konfiguriert',
   autoKind: 'Die verfügbare Session-Art wurde ausgewählt.',
   blocked: 'Dieses Ziel ist nicht verfügbar. Prüfe die Anbietereinstellungen oder wähle ein anderes Ziel.',
   directFailed: 'Das Terminal konnte nicht gestartet werden. Dein Entwurf bleibt erhalten.',
