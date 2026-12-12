@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createWindowScopes } from '@src/main/page/window-scope'
+import { createSessionOwnership } from '@src/main/providers'
 import { createTerminals } from '@src/main/terminal/terminals'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import { fakePage } from '@tests/fakes/page'
@@ -29,7 +30,9 @@ function world({
   const ptys = fakePtyPort(options)
   const scopes = createWindowScopes(vi.fn())
   const log = { info: vi.fn() }
+  const ownership = createSessionOwnership()
   const terminals = createTerminals({
+    ownership,
     attachSession: (id) =>
       claudeTerminal?.(['attach', id]) ?? { file: 'claude', args: [], env: {}, startMarker: wrapper ? 'MARKE' : null },
     pty: ptys.port,
@@ -44,10 +47,23 @@ function world({
       lookUp: async () => target.attachId,
       check: async () => target
     })
-  return { ptys, scopes, terminals, a, b, attach, log }
+  return { ptys, scopes, terminals, a, b, attach, log, ownership }
 }
 
 describe('Schreibfreigabe nach Beendigung (terminal/70)', () => {
+  it('reserviert vor der ersten Abfrage und hält die Bindung über das Fensterende hinaus', async () => {
+    const app = world()
+    const pending = app.attach()
+    expect(app.ownership.reserve(sessionId)).toBeUndefined()
+    await expect(pending).resolves.toEqual(attached)
+    await expect(app.attach(app.b)).resolves.toEqual({ ok: true, attached: false })
+    app.scopes.endScopeOf(app.a)
+    expect(app.ownership.reserve(sessionId)).toBeUndefined()
+    app.ptys.last().exit()
+    expect(app.ownership.reserve(sessionId)).toBeDefined()
+    await expect(app.attach(app.b)).resolves.toEqual({ ok: true, attached: false })
+    expect(app.ptys.spawned).toHaveLength(1)
+  })
   it('beendet das Warten begrenzt und lässt erst nach dem tatsächlichen Exit einen neuen Schreiber zu', async () => {
     vi.useFakeTimers()
     try {
@@ -84,6 +100,7 @@ describe('Schreibfreigabe nach Beendigung (terminal/70)', () => {
     const app = world()
     await app.attach()
     app.ptys.last().exit({ kind })
+    expect(app.ownership.reserve(sessionId)).toBeUndefined()
     expect(app.terminals.isAttached(sessionId)).toBe(false)
     await expect(app.attach(app.b)).resolves.toMatchObject({ ok: false, failure: busy })
     expect(app.ptys.spawned).toHaveLength(1)

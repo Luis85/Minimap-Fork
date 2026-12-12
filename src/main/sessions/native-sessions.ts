@@ -9,6 +9,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { AppData } from '../ports/app-data'
 import { nativeOverview } from './native-overview'
+import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeStore, saveNative, type NativeEntry } from './native-store'
 
@@ -38,7 +39,8 @@ export function createNativeSessions(
   provider: NativeAgentProvider,
   folders: NativeFolders,
   files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
-  allows?: (root: string, use: ProviderUse, cwd?: string) => boolean
+  allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
+  ownership = createSessionOwnership()
 ) {
   function allowed(root: string, cwd: string, options?: Pick<ProviderUse, 'profile' | 'model'>) {
     return !allows || allows(root, { instanceId: provider.id, kind: 'native', preview: !options, ...options }, cwd)
@@ -70,7 +72,7 @@ export function createNativeSessions(
     for (const entry of read.value)
       value.set(
         entry.conversation.snapshot.sessionId,
-        createNativeConversation(restored(entry), provider, save, folders, overview.changed, files, allowed)
+        createNativeConversation(restored(entry), provider, save, folders, overview.changed, ownership, files, allowed)
       )
     loaded = { value }
     return loaded
@@ -135,15 +137,19 @@ export function createNativeSessions(
       save,
       folders,
       overview.changed,
+      ownership,
       files,
       allowed
     )
-    item.attach(snapshot)
+    if (!item.attach(snapshot)) {
+      await provider.close(id)
+      return { reason: 'busy' }
+    }
     all.value.set(id, item)
     const saved = save()
     if ('reason' in saved) {
+      await item.close()
       all.value.delete(id)
-      await provider.close(id)
       return saved
     }
     overview.changed(root)
