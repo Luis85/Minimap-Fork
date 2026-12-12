@@ -1,3 +1,5 @@
+import { createAccessStore } from './access'
+import type { AppData } from '../ports/app-data'
 import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ChatWriteResult, NewChatInput, SendChatMessage } from '../../shared/agent-inbox/chat-writes'
@@ -14,12 +16,21 @@ type Context = {
   writer: Pick<InboxThreadWriter, 'create' | 'send'>
   coordinator: Pick<InboxCoordinator, 'resolve' | 'publish'> | undefined
   live: () => boolean
+  appData?: AppData | undefined
 }
 const unavailable = { reason: 'unavailable' } as const
 
-function canReceive(snapshot: InboxSnapshot, id: string) {
+function canReceive(snapshot: InboxSnapshot, id: string, inboxId: string, data?: AppData) {
   const profile = snapshot.profiles.find((agent) => 'agent:' + agent.id === id)
-  return !!profile && (profile.provider === 'mailbox' || profile.activation !== 'disabled')
+  if (profile) return profile.provider === 'mailbox' || profile.activation !== 'disabled'
+  if (!data) return false
+  const access = createAccessStore(data).list(inboxId)
+  return (
+    'value' in access &&
+    access.value.grants.some(
+      (g) => g.state === 'approved' && g.requested.actor === id && g.requested.rights.includes('read')
+    )
+  )
 }
 
 function validatedParent(snapshot: InboxSnapshot, input: SendChatMessage) {
@@ -71,9 +82,10 @@ export async function postFromInbox(parts: Context, input: Input): Promise<ChatW
   const binding = await coordinator.resolve(context)
   if ('reason' in binding || !live()) return unavailable
   if ('threadId' in input && current?.thread.schemaVersion !== 2) return writer.send(binding.value.root, input)
-  if (!input.to.every((id) => canReceive(snapshot, id))) return { reason: 'invalid-recipients' }
+  const permitted = () => input.to.every((id) => canReceive(snapshot, id, binding.value.id, parts.appData))
+  if (!permitted()) return { reason: 'invalid-recipients' }
   const receipt = await coordinator.publish(context, commandFor(binding.value.id, input, current?.parent), async () =>
-    live()
+    live() && permitted()
   )
   if ('reason' in receipt) return refusal(receipt)
   return { ok: true, id: 'threadId' in input ? receipt.messageId : receipt.threadId }

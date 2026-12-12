@@ -11,6 +11,7 @@ import InboxReferenceChips from './InboxReferenceChips.vue'
 import InboxReferencePicker from './InboxReferencePicker.vue'
 
 import { useInboxDraftStore } from '../../stores/inbox-drafts'
+import InboxAgentMark from './InboxAgentMark.vue'
 import InboxActivation from './InboxActivation.vue'
 const props = defineProps<{ assignment?: boolean; recipient?: string | undefined }>()
 const store = useInboxDraftStore()
@@ -18,7 +19,7 @@ const query = ref('')
 const key = ref(crypto.randomUUID().toString())
 const ready = ref(false)
 const filtered = computed(() =>
-  inbox.profiles.filter((profile) =>
+  inbox.recipients.filter((profile) =>
     [profile.id, profile.name].some((value) => value.toLowerCase().includes(query.value.toLowerCase()))
   )
 )
@@ -139,7 +140,7 @@ async function offerIgnore(first: boolean): Promise<void> {
           <legend>{{ t.inbox.labels.participants }}</legend>
           <span class="selected-count" aria-live="polite">{{ words.count(selection) }}</span>
           <input
-            v-if="inbox.profiles.length > 6"
+            v-if="inbox.recipients.length > 6"
             v-model="query"
             type="search"
             :aria-label="words.searchAgents"
@@ -153,7 +154,9 @@ async function offerIgnore(first: boolean): Promise<void> {
                 :value="'agent:' + profile.id"
                 :disabled="busy || (profile.provider !== 'mailbox' && profile.activation === 'disabled')"
               />
-              <span>{{ profile.name }}</span>
+              <span
+                ><InboxAgentMark :id="profile.id" :mailbox="profile.provider === 'mailbox'" />{{ profile.name }}</span
+              >
               <small>{{
                 profile.provider === 'mailbox' ? t.inbox.view.mailbox : t.inbox.involvement[profile.activation]
               }}</small>

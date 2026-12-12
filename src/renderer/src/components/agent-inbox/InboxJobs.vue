@@ -5,6 +5,7 @@ import { useInboxStore } from '../../stores/inbox'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import { useMessages } from '../../composables/use-i18n'
 import { nameOf } from '../../agent-inbox/threads'
+import InboxDataTable from './InboxDataTable.vue'
 import InboxDeliveryStatus from './InboxDeliveryStatus.vue'
 defineEmits<{ open: [threadId: string, messageId: string] }>()
 const store = useInboxStore()
@@ -53,7 +54,7 @@ const visible = computed(() => {
         <option v-for="s in states" :key="s" :value="s">{{ t.inbox.delivery.status[s] }}</option>
       </select>
     </div>
-    <table>
+    <InboxDataTable>
       <thead>
         <tr>
           <th>
@@ -80,7 +81,7 @@ const visible = computed(() => {
           <td><InboxDeliveryStatus :status="row.status" /></td>
         </tr>
       </tbody>
-    </table>
+    </InboxDataTable>
     <p v-if="!visible.length">{{ query || status ? t.inbox.noMatches : t.inbox.view.jobsEmpty }}</p>
   </div>
 </template>
@@ -106,75 +107,9 @@ select {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
 }
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-m);
-}
-td,
-th {
-  padding: 12px 8px;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-  overflow-wrap: anywhere;
-  max-width: 320px;
-}
-th,
-small {
-  font-size: var(--text-s);
-  font-weight: 400;
-  color: var(--muted);
-}
-small {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-button {
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-  padding: 6px 0;
-  text-align: left;
-}
-tbody tr {
-  position: relative;
-}
-tbody button::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-tbody button:focus-visible {
-  outline: none;
-}
-tbody tr:hover,
-tbody tr:has(:focus-visible) {
-  background: var(--hover);
-}
-tbody tr:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-@container inbox (max-width:799px) {
-  td:nth-child(2),
-  th:nth-child(2) {
-    display: none;
-  }
-}
 @container inbox (max-width:560px) {
   .jobs {
     padding: 12px;
-  }
-  table {
-    table-layout: fixed;
-  }
-  td:nth-child(3),
-  th:nth-child(3) {
-    display: none;
   }
 }
 </style>

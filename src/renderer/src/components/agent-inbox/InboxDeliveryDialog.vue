@@ -9,6 +9,7 @@ import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxStore } from '../../stores/inbox'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import InboxAgentMark from './InboxAgentMark.vue'
 import InboxDeliveryStatus from './InboxDeliveryStatus.vue'
 
 defineProps<{ message: InboxMessage; deliveries: Delivery[] }>()
@@ -94,7 +95,16 @@ async function act(row: Delivery, action: DeliveryControl['action']): Promise<vo
         <tbody>
           <tr v-for="row in deliveries" :key="row.id">
             <th scope="row">
-              {{ nameOf('agent:' + row.recipient, inbox.profiles, t.inbox.owner) }}
+              <InboxAgentMark
+                :id="row.recipient"
+                :mailbox="inbox.recipients.some((p) => p.id === row.recipient && p.provider === 'mailbox')"
+              />
+              {{ nameOf('agent:' + row.recipient, inbox.recipients, t.inbox.owner) }}
+              <small v-if="inbox.recipients.some((p) => p.id === row.recipient)">{{
+                inbox.recipients.find((p) => p.id === row.recipient)?.provider === 'mailbox'
+                  ? t.inboxProfile.external
+                  : t.inboxProfile.claude
+              }}</small>
               <code v-if="row.sessionId" class="session-id" :title="row.sessionId">{{
                 row.sessionId.slice(0, 8)
               }}</code>

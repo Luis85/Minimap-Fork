@@ -1,9 +1,19 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, onMounted } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, onMounted, onBeforeUnmount, watch } from 'vue'
+import { profilePresets, presetRights, type ProfilePreset } from '../../../../shared/agent-inbox/profile-presets'
+import type { InboxProfilePreview, InboxProfileWrite } from '../../../../shared/agent-inbox/profile-edit'
+import type { InboxGrant } from '../../../../shared/agent-inbox/access'
+import { useInboxViewStore } from '../../stores/inbox-view'
 import type { InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import { inboxProfileDir, inboxProfileFile, inboxProfileId } from '../../../../shared/agent-inbox/profile-edit'
 import { mergeTemplates } from '../../../../shared/workflow/templates'
-import { editableProfile, profileProblem, profileTargets, type ProfileDialog } from '../../agent-inbox/profiles'
+import {
+  agentMark,
+  editableProfile,
+  profileProblem,
+  profileTargets,
+  type ProfileDialog
+} from '../../agent-inbox/profiles'
 import { useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
 import { useInboxStore } from '../../stores/inbox'
@@ -13,7 +23,7 @@ import ModalDialog from '../ui/ModalDialog.vue'
 import InboxProfileFields from './InboxProfileFields.vue'
 import InboxProfileList from './InboxProfileList.vue'
 
-const props = defineProps<{ initial: 'list' | 'new'; editId?: string | undefined }>()
+const props = defineProps<{ initial: 'list' | 'new'; editId?: string | undefined; grant?: InboxGrant | undefined }>()
 const emit = defineEmits<{ close: [] }>()
 
 const t = useMessages()
@@ -25,10 +35,107 @@ const busy = ref(false)
 const error = ref<InboxDiagnostic['reason']>()
 const fields = ref(editableProfile())
 const form = useTemplateRef('form')
+const memory = useInboxViewStore()
+const prep = ref(props.initial === 'new' && !props.grant)
+const preset = ref<ProfilePreset | ''>('')
+const mark = ref(agentMark('', false))
+const preview = ref<Extract<InboxProfilePreview, { ok: true }>>()
+const review = ref(false)
+const requested = props.grant?.requested
+if (requested) {
+  fields.value = {
+    ...editableProfile(),
+    name: requested.name,
+    provider: 'mailbox',
+    activation: 'disabled',
+    capabilities: requested.capabilities ?? [],
+    allowedTargets: ['human:owner']
+  }
+  mark.value = agentMark(requested.actor.slice(6), true)
+}
+const canContinue = computed(() => !!fields.value.name.trim() || !!preset.value)
+const external = computed(() => fields.value.provider === 'mailbox')
+function prepare() {
+  const name = fields.value.name.trim()
+  const role = preset.value
+  if (!name && !role) return
+  if (role) {
+    const [label, prompt] = t.value.inboxProfile.presets[role]
+    fields.value.name = name || label || role
+    fields.value.description = label ?? ''
+    fields.value.body = prompt ?? ''
+    fields.value.capabilities = [...profilePresets[role]]
+    fields.value.capabilityProfile = presetRights(role)
+  }
+  if (external.value) {
+    fields.value.activation = 'disabled'
+    fields.value.capabilityProfile = 'read-only'
+    fields.value.body = ''
+  }
+  mark.value = agentMark(inboxProfileId(fields.value.name), external.value)
+  prep.value = false
+  void focusName()
+}
+function cancel() {
+  if (review.value) {
+    review.value = false
+    return
+  }
+  if (props.initial === 'new' || props.editId) emit('close')
+  else showList()
+}
+function command(): InboxProfileWrite | undefined {
+  const active = dialog.value
+  if (active.kind === 'list' || !fields.value.name.trim()) return
+  return { ...active, ...(requested ? { id: requested.actor.slice(6) } : {}), fields: { ...fields.value } }
+}
+let revision = 0
+watch(
+  fields,
+  () => {
+    revision++
+    preview.value = undefined
+    review.value = false
+  },
+  { deep: true, flush: 'sync' }
+)
+const previewOpen = ref(false)
+let refresh: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(refresh))
+watch(
+  fields,
+  () => {
+    if (!previewOpen.value) return
+    clearTimeout(refresh)
+    refresh = setTimeout(() => void showPreview(), 200)
+  },
+  { deep: true }
+)
+function togglePreview(event: Event) {
+  if (!(event.target instanceof HTMLDetailsElement)) return
+  previewOpen.value = event.target.open
+  if (previewOpen.value) void showPreview()
+}
+async function showPreview() {
+  const value = command()
+  if (!value) return
+  const version = ++revision
+  const result = await inbox.previewProfile(value)
+  if (version !== revision) return
+  if ('reason' in result) {
+    error.value = result.reason
+    return
+  }
+  error.value = undefined
+  preview.value = result
+}
 
 const id = computed(() => (dialog.value.kind === 'edit' ? dialog.value.id : undefined))
 const shownId = computed(
-  () => id.value ?? (fields.value.name.trim() ? inboxProfileId(fields.value.name) : t.value.inboxProfile.newId)
+  () =>
+    requested?.actor.slice(6) ??
+    id.value ??
+    (fields.value.name.trim() ? inboxProfileId(fields.value.name) : t.value.inboxProfile.newId)
 )
 const diagnostics = computed(() => inbox.snapshot.diagnostics.filter(({ kind }) => kind === 'profile'))
 const total = computed(() => inbox.profiles.length + diagnostics.value.length)
@@ -52,6 +159,8 @@ async function focusName(): Promise<void> {
 function newProfile(): void {
   fields.value = editableProfile()
   error.value = undefined
+  prep.value = true
+  preset.value = ''
   dialog.value = { kind: 'new' }
   void focusName()
 }
@@ -67,18 +176,46 @@ async function editProfile(profileId: string): Promise<void> {
     return
   }
   fields.value = editableProfile(loaded.profile, profileId)
+  prep.value = false
+  mark.value = {
+    ...(memory.preferences.marks?.[profileId] ?? agentMark(profileId, loaded.profile?.provider === 'mailbox'))
+  }
   dialog.value = { kind: 'edit', id: profileId, version: loaded.version }
   await focusName()
 }
 
 async function save(): Promise<void> {
-  const active = dialog.value
-  if (active.kind === 'list' || busy.value || !fields.value.name.trim()) return
+  if (prep.value) {
+    prepare()
+    return
+  }
+  const input = command()
+  if (!input || busy.value) return
+  clearTimeout(refresh)
   busy.value = true
   error.value = undefined
-  const saved = await inbox.saveProfile({ ...active, fields: { ...fields.value } })
+  if (!review.value) {
+    await showPreview()
+    if (!preview.value) {
+      busy.value = false
+      return
+    }
+    if (preview.value.approval) {
+      busy.value = false
+      review.value = true
+      return
+    }
+  }
+  const approval = preview.value?.approval
+  const saved = await inbox.saveProfile(approval ? { ...input, approval } : input)
   busy.value = false
-  if ('reason' in saved) error.value = saved.reason
+  if ('reason' in saved) {
+    error.value = saved.reason
+    review.value = false
+    return
+  }
+  memory.configure({ marks: { ...memory.preferences.marks, [saved.id]: { ...mark.value } } })
+  if (props.editId || props.initial === 'new') emit('close')
   else showList()
 }
 
@@ -93,7 +230,7 @@ function editFile(): void {
 <template>
   <ModalDialog
     class="modal-dialog form-dialog profile-dialog"
-    :class="{ wide: dialog.kind === 'list' }"
+    :class="{ narrow: prep, wide: dialog.kind === 'list' }"
     aria-labelledby="inbox-profile-title"
     :busy="busy"
     return-focus
@@ -108,7 +245,7 @@ function editFile(): void {
           <p v-if="dialog.kind === 'list'" class="subtitle">
             {{ t.inboxProfile.countIn(total) }} <span class="path">{{ inboxProfileDir }}/</span>
           </p>
-          <p v-else class="subtitle path">{{ inboxProfileFile(shownId) }}</p>
+          <p v-else-if="!prep" class="subtitle path">{{ inboxProfileFile(shownId) }}</p>
         </div>
         <button
           class="button quiet close"
@@ -128,7 +265,57 @@ function editFile(): void {
           :busy="busy"
           @edit="editProfile"
         />
-        <InboxProfileFields v-else v-model="fields" :id="shownId" :targets="targets" :templates="templates" />
+        <div v-else-if="prep" class="preset">
+          <label
+            >{{ t.inboxProfile.name
+            }}<input name="agent-name" type="text" v-model="fields.name" maxlength="1000" autofocus
+          /></label>
+          <label
+            >{{ t.inboxProfile.template
+            }}<select name="agent-preset" v-model="preset">
+              <option value="">{{ t.inboxProfile.none }}</option>
+              <option v-for="(_, key) in profilePresets" :key="key" :value="key">
+                {{ t.inboxProfile.presets[key][0] }}
+              </option>
+            </select></label
+          >
+          <label
+            >{{ t.inboxProfile.provider
+            }}<select name="agent-provider" v-model="fields.provider">
+              <option value="claude-code">{{ t.inboxProfile.claude }}</option>
+              <option value="mailbox">{{ t.inboxProfile.external }}</option>
+            </select></label
+          >
+          <label v-if="!external"
+            >{{ t.inboxProfile.activation
+            }}<select name="agent-activation" v-model="fields.activation">
+              <option v-for="key in ['manual', 'addressed', 'disabled'] as const" :key="key" :value="key">
+                {{ t.inbox.involvement[key] }}
+              </option>
+            </select></label
+          >
+          <p v-else>{{ t.inboxProfile.mailbox }}</p>
+        </div>
+        <template v-else-if="review">
+          <strong>{{ t.inboxProfile.rightsTitle }}</strong>
+          <p>
+            {{ t.inboxProfile.capabilities[fields.capabilityProfile] }} · {{ t.inbox.involvement[fields.activation] }}
+          </p>
+          <p>{{ t.inboxProfile.targets }} · {{ fields.allowedTargets.join(', ') }}</p>
+        </template>
+        <template v-else>
+          <InboxProfileFields
+            v-model="fields"
+            v-model:mark="mark"
+            :id="shownId"
+            :targets="targets"
+            :templates="templates"
+          />
+          <details @toggle="togglePreview">
+            <summary>{{ t.inboxProfile.preview }}</summary>
+            <pre v-if="preview">{{ preview.markdown }}</pre>
+          </details>
+        </template>
         <p v-if="error" class="error" role="alert">{{ profileProblem(error, t) }}</p>
       </div>
       <footer v-if="dialog.kind === 'list'" class="actions">
@@ -138,12 +325,12 @@ function editFile(): void {
         <button class="button" type="button" :disabled="busy" @click="emit('close')">{{ t.inboxProfile.close }}</button>
       </footer>
       <footer v-else class="actions">
-        <button v-if="id" class="button quiet left" type="button" :disabled="busy" @click="editFile">
+        <button v-if="id && !review" class="button quiet left" type="button" :disabled="busy" @click="editFile">
           <AppIcon name="file" />{{ t.inboxProfile.openFile }}
         </button>
-        <button class="button" type="button" :disabled="busy" @click="showList">{{ t.inboxProfile.cancel }}</button>
-        <button class="button primary" type="submit" :disabled="busy || !fields.name.trim()">
-          {{ t.inboxProfile.save }}
+        <button class="button" type="button" :disabled="busy" @click="cancel">{{ t.inboxProfile.cancel }}</button>
+        <button class="button primary" type="submit" :disabled="busy || !canContinue">
+          {{ prep ? t.inboxProfile.continue : review ? t.inboxProfile.allow : t.inboxProfile.save }}
         </button>
       </footer>
     </form>
@@ -188,5 +375,43 @@ function editFile(): void {
 
 .left {
   margin-inline-end: auto;
+}
+.profile-dialog.narrow {
+  width: min(480px, calc(100vw - 24px));
+}
+.preset,
+.preset label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.preset {
+  gap: 16px;
+}
+.preset label {
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+.preset input,
+.preset select {
+  width: 100%;
+  min-height: 36px;
+  color: var(--text);
+  background: var(--inset);
+  padding: 8px 10px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-m);
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  background: var(--inset);
+  padding: 12px;
+  font-size: var(--text-s);
 }
 </style>

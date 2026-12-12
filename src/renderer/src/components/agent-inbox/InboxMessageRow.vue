@@ -12,6 +12,7 @@ import { useInboxReferences } from '../../composables/use-inbox-references'
 import { useInboxPopover } from '../../composables/use-inbox-popover'
 import { relativePath } from '../../../../shared/workflow/paths'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
+import InboxAgentMark from './InboxAgentMark.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import InboxReferences from './InboxReferences.vue'
 
@@ -32,12 +33,7 @@ const { id, anchor, trigger, close, escape, move, opened } = useInboxPopover()
 const element = useTemplateRef('element')
 const failed = ref(false)
 const source = computed(() => '.minimap/chats/' + props.message.threadId + '/' + props.message.id + '.md')
-const symbol = computed(() => {
-  const profile = profileOf(props.message.from, props.profiles)
-  if (!profile) return ''
-  const code = [...profile.id].reduce((sum, c) => sum + c.charCodeAt(0), 0)
-  return profile.provider === 'mailbox' ? '◆' : ['◇', '□', '△', '○'][code % 4]
-})
+const sender = computed(() => profileOf(props.message.from, props.profiles))
 const canRespond = computed(() => props.writable && !['decision_request', 'question'].includes(props.message.kind))
 function answer(forward = false) {
   close()
@@ -122,7 +118,9 @@ function time(timestamp: string): string {
   >
     <header class="message-head message-byline">
       <strong v-if="!continued" class="who"
-        ><span v-if="symbol" aria-hidden="true">{{ symbol }} </span>{{ name(message.from) }}</strong
+        ><InboxAgentMark v-if="sender" :id="sender.id" :mailbox="sender.provider === 'mailbox'" />{{
+          name(message.from)
+        }}</strong
       >
       <span v-if="role && !continued" class="role">{{ role }}</span>
       <span v-if="!continued" class="kind">{{ t.inbox.kinds[message.kind] }}</span>

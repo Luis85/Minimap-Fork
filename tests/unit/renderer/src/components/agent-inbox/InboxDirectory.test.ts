@@ -1,0 +1,61 @@
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { mountWithApp } from '@tests/unit/mount'
+import { message, snapshot } from '@tests/fakes/inbox-snapshot'
+import { useInboxStore } from '@src/renderer/src/stores/inbox'
+import { useInboxDelivery } from '@src/renderer/src/stores/inbox-delivery'
+import { agentMark, displayState } from '@src/renderer/src/agent-inbox/profiles'
+import InboxDirectory from '@src/renderer/src/components/agent-inbox/InboxDirectory.vue'
+import { profilePresets, presetRights } from '@src/shared/agent-inbox/profile-presets'
+let mounted: VueWrapper | undefined
+afterEach(() => mounted?.unmount())
+describe('Agentenverzeichnis', () => {
+  it('führt ein genehmigtes temporäres Postfach, filtert und öffnet eine adressierte Unterhaltung', async () => {
+    const request = {
+      actor: 'agent:builder',
+      provider: 'Codex',
+      role: 'Bau',
+      name: 'Build',
+      capabilities: ['build'],
+      targets: ['human:owner'],
+      rights: ['read']
+    }
+    const grants = [
+      { state: 'approved', requested: request },
+      { state: 'revoked', requested: { ...request, actor: 'agent:old' } }
+    ]
+    const { wrapper, pinia } = mountWithApp(InboxDirectory, {
+      api: { inboxAccess: { list: vi.fn().mockResolvedValue({ value: { trust: 'approval', grants } }) } }
+    })
+    mounted = wrapper
+    useInboxStore(pinia).snapshot = snapshot([message(1)])
+    await flushPromises()
+    expect(wrapper.findAll('tbody tr')).toHaveLength(4)
+    expect(wrapper.get('tbody button').text()).toContain('architekt')
+    await wrapper.get('th button').trigger('click')
+    expect(wrapper.get('tbody button').text()).toContain('tester')
+    await wrapper.get('select').setValue('Codex')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+    await wrapper.get('tbody button').trigger('click')
+    expect(wrapper.get('.agent-detail').text()).toContain('Nur Postfach')
+    await wrapper.get('.agent-detail .primary').trigger('click')
+    expect(wrapper.emitted('write')).toEqual([['agent:builder']])
+    expect(useInboxDelivery(pinia).snapshot.deliveries).toHaveLength(0)
+  })
+  it('trennt Verfügbarkeit, lokale Zeichen und gewünschte Rechte', () => {
+    const agent = snapshot([message(1)]).profiles[0]!
+    expect(displayState(agent, false, false, false)).toBe('available')
+    expect(displayState(agent, true, false, false)).toBe('paused')
+    expect(displayState(agent, false, true, false)).toBe('busy')
+    expect(displayState(agent, false, false, true)).toBe('offline')
+    expect(displayState({ ...agent, activation: 'manual' }, false, false, false)).toBe('manual')
+    expect(displayState({ ...agent, activation: 'disabled' }, false, false, false)).toBe('disabled')
+    expect(agentMark('builder', true)).toEqual({ symbol: '◆', accent: 'neutral' })
+    expect(Object.keys(profilePresets)).toHaveLength(7)
+    expect(
+      (
+        ['architecture', 'review', 'test', 'implementation', 'research', 'documentation', 'coordination'] as const
+      ).filter((key) => presetRights(key) === 'edit')
+    ).toEqual(['implementation', 'documentation'])
+  })
+})
