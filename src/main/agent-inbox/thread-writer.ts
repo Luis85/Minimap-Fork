@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
-import { parseDocument, stringify } from 'yaml'
+import { parseDocument } from 'yaml'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type {
   ChangeChat,
@@ -14,10 +14,13 @@ import { splitHead } from '../../shared/frontmatter'
 import type { EnvironmentFiles, ReadTextResult } from '../ports/environment-files'
 import { readMessage, readThread } from './markdown'
 import { completeHandoff } from './handoff'
+import { messageText, threadText, type PublicationDocument } from './publication-document'
+import { createPublisher, type PublicationRequest } from './publication'
+import type { InboxJournal } from '../ports/inbox-journal'
 
 type Files = Pick<
   EnvironmentFiles,
-  'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive' | 'remove' | 'checkReference'
+  'hash' | 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive' | 'remove' | 'checkReference'
 >
 type Message = v.InferOutput<typeof messageSchema>
 type LoadedThread = { path: EntryPath; thread: Thread; text: string; version: string }
@@ -27,37 +30,6 @@ const ignoreFile = childEntry(ROOT_ENTRY, '.gitignore')
 const owner = 'human:owner'
 const outside = { reason: 'outside' } as const
 const maxBytes = 65_536
-
-function markdown(fields: object, body: string): string {
-  return `---\n${stringify({ schema_version: 1, ...fields }, { aliasDuplicateObjects: false })}---\n${body.trimEnd()}\n`
-}
-
-function threadText(thread: Thread): string {
-  const { createdAt, createdBy, body, ...fields } = thread
-  return markdown({ ...fields, created_at: createdAt, created_by: createdBy }, body)
-}
-
-function messageText(message: Message): string {
-  return markdown(
-    {
-      id: message.id,
-      thread_id: message.threadId,
-      created_at: message.createdAt,
-      from: message.from,
-      to: message.to,
-      kind: message.kind,
-      reply_to: message.replyTo,
-      correlation_id: message.correlationId,
-      expects_response: message.expectsResponse,
-      ...(message.round ? { round: true } : {}),
-      ...(message.question ? { question: message.question } : {}),
-      ...(message.questionAction ? { question_action: message.questionAction } : {}),
-      references: message.references,
-      ...(message.sessionId ? { session_id: message.sessionId } : {})
-    },
-    message.body
-  )
-}
 
 function folderFor(threadId: string): EntryPath | undefined {
   return v.is(inboxIdSchema, threadId) ? childEntry(chats, threadId) : undefined
@@ -138,9 +110,13 @@ async function putMessage(
   const path = childEntry(folder, `${message.id}.md`)
   const text = messageText(message)
   if (!path || !fits(text)) return { reason: 'too-large' }
-  const written = live
-    ? await files.createExclusive(root, path, text, live)
-    : await files.update(root, path, () => text, { expect: 'absent' })
+  const written = await files.createExclusive(
+    root,
+    path,
+    text,
+    live,
+    message.schemaVersion === 2 ? 'atomic' : undefined
+  )
   if ('reason' in written) return written
   return { ok: true, id: message.id }
 }
@@ -158,7 +134,9 @@ async function publishMessage(
   if ('reason' in current) return current
   const refused = await publicationProblem(files, root, folder, message, current.thread)
   if (refused) return refused
-  return putMessageOnce(files, root, folder, message, live)
+  const next =
+    current.thread.schemaVersion === 2 ? { ...message, schemaVersion: current.thread.schemaVersion } : message
+  return putMessageOnce(files, root, folder, next, live)
 }
 
 async function publicationProblem(
@@ -187,8 +165,7 @@ async function putMessageOnce(
   if (!path || (await files.kind(root, path, { follow: false })) !== 'file') return result
   const saved = await files.readText(root, path, { maxBytes })
   if ('reason' in saved) return saved
-  const parsed = readMessage(saved.text)
-  return !('reason' in parsed) && messageText(parsed) === messageText(message) ? { ok: true, id: message.id } : result
+  return saved.text === messageText(message) ? { ok: true, id: message.id } : result
 }
 
 async function hasReply(files: Files, root: AbsolutePath, folder: EntryPath, message: Message): Promise<boolean> {
@@ -250,11 +227,68 @@ async function publishNewChat(
 ): Promise<ChatWriteResult> {
   const made = await files.makeFolder(root, folder)
   if (made !== 'created') return typeof made === 'string' ? { reason: made } : made
+  const written = await files.createExclusive(root, childEntry(folder, 'thread.md'), text)
+  if ('reason' in written) return written
   const result = await putMessage(files, root, folder, message)
-  if ('reason' in result) return result
-  // Erst die atomar geschriebene Metadatei macht den vollständigen Chat sichtbar.
-  const written = await files.update(root, childEntry(folder, 'thread.md'), () => text, { expect: 'absent' })
-  return 'reason' in written ? written : { ok: true, id: message.threadId }
+  return 'reason' in result ? result : { ok: true, id: message.threadId }
+}
+
+async function prepareFolder(
+  files: Files,
+  root: AbsolutePath,
+  folder: EntryPath,
+  thread: Thread,
+  live: () => Promise<boolean>,
+  recover: boolean
+) {
+  const text = threadText(thread)
+  if (!fits(text)) return { reason: 'too-large' } as const
+  if ('reason' in readThread(text)) return { reason: 'invalid-fields' } as const
+  if (!(await safeReferences(files, root, thread.references))) return { reason: 'unsafe-reference' } as const
+  const unavailable = await ensureChatDirectory(files, root)
+  if (unavailable) return unavailable
+  const made = await files.makeFolder(root, folder)
+  if (typeof made !== 'string') return made
+  if (made !== 'created' && !recover) return { reason: 'exists' } as const
+  if (!(await safeFolders(files, root, folder))) return outside
+  const path = childEntry(folder, 'thread.md')
+  const saved = await files.createExclusive(root, path, text, live, 'atomic')
+  if (!('reason' in saved)) return
+  if (!recover || saved.reason !== 'exists') return saved
+  const loaded = await loadThread(files, root, folder, thread.id)
+  if ('reason' in loaded || loaded.text !== text) return { reason: 'exists' } as const
+}
+
+async function savePublication(
+  files: Files,
+  root: AbsolutePath,
+  { message, thread }: PublicationDocument,
+  phase: 'new' | 'recover' | 'published',
+  live: () => Promise<boolean>
+): Promise<ChatWriteResult> {
+  const folder = folderFor(message.threadId)
+  const text = messageText(message)
+  if (!fits(text)) return { reason: 'too-large' }
+  if (!folder || 'reason' in readMessage(text)) return { reason: 'invalid-fields' }
+  if (phase === 'published') {
+    const path = childEntry(folder, message.id + '.md')
+    if (
+      !path ||
+      !(await safeFolders(files, root, folder)) ||
+      (await files.kind(root, path, { follow: false })) !== 'file'
+    )
+      return { reason: 'exists' }
+    const current = await files.readText(root, path, { maxBytes })
+    return !('reason' in current) && current.text === text ? { ok: true, id: message.id } : { reason: 'exists' }
+  }
+  const references = message.context?.artifacts ?? []
+  for (const path of references) if (!(await files.checkReference(root, path))) return { reason: 'unsafe-reference' }
+  if (thread) {
+    if (message.replyTo || !recipientsAllowed(message, thread)) return { reason: 'invalid-recipients' }
+    const refusal = await prepareFolder(files, root, folder, thread, live, phase === 'recover')
+    if (refusal) return refusal
+  }
+  return publishMessage(files, root, message, live)
 }
 
 async function changeChat(
@@ -339,6 +373,7 @@ const ignoreLine = '/.minimap/chats/'
 export function createInboxThreadWriter(files: Files) {
   // Archivieren, Wiederöffnen, Löschen und Senden laufen je Umgebung geordnet.
   const queue = new Map<AbsolutePath, Promise<unknown>>()
+  const publish = createPublisher(files.hash.sha256OfText)
 
   async function serialize<T>(root: AbsolutePath, work: () => Promise<T>): Promise<T> {
     const next = (queue.get(root) ?? Promise.resolve()).then(work)
@@ -351,6 +386,10 @@ export function createInboxThreadWriter(files: Files) {
   }
 
   return {
+    publish: (root: AbsolutePath, journal: InboxJournal, command: PublicationRequest, live: () => Promise<boolean>) =>
+      serialize(root, () =>
+        publish(journal, command, live, (docs, phase) => savePublication(files, root, docs, phase, live))
+      ),
     create: (root: AbsolutePath, input: NewChatInput) => serialize(root, () => createChat(files, root, input)),
     send: (root: AbsolutePath, input: SendChatMessage) =>
       serialize(root, () => publishMessage(files, root, localMessage(randomUUID(), input.threadId, input))),
