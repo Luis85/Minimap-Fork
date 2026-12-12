@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 23: Anbieterfehler und Diagnose verständlich machen
 
 **What to build:** Geschlossene Fehlerarten, lokale Prüfungen, konkrete Abhilfe und Berichtsvorschau einführen.
@@ -16,3 +20,5 @@
 - [ ] Tests mit markierten Geheimnissen, Konten, Texten und Pfaden belegen die Bereinigung. Standardprüfung löst keine Modellanfrage aus.
 
 ## Comments
+
+12. Dezember 2026 · Welle 5, 2dac5d877. 16 gezielte Tests bestanden. Keine Modellaufrufe und keine automatische Anmeldung zur Diagnose. Gemeinsame Prüfung folgt.

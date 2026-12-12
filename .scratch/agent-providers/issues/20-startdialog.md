@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 20: Gemeinsamen Startdialog erweitern
 
 **What to build:** Anbieter, Art, Konfigurationszeile und Entwurfserhalt in den vorhandenen Dialog einbauen.
@@ -16,3 +20,5 @@
 - [ ] Ein UI-Test öffnet mit Fakes Claude-Terminal, Codex-Terminal und Codex-Chat. Start bleibt ausdrücklich und vollständig per Tastatur möglich.
 
 ## Comments
+
+12. Dezember 2026 · Welle 7, 285fa057c, 59acc75ab und 0b915ce32. Chromium mit Testtransport hat den Wechsel Chat → Terminal → Chat mit erhaltenem Namen sowie das Wiederöffnen des geteilten Workspace geprüft. Gemeinsame Prüfung folgt.
