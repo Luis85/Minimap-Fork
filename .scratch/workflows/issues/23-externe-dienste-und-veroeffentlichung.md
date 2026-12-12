@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 23: Externe Dienste und Veröffentlichung
 
 **What to build:** HTTP-Aktionen und Pull Requests verwenden ausgewählte Ziele und lokal zugelassene Verbindungen. Ausgehende Daten sind vorab prüfbar.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · a41b77014, 84a7646b1 · gebaut in Welle 8, Prüfung am Ende.
