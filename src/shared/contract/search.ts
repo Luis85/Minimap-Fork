@@ -1,7 +1,7 @@
 /** Vertrag für den Bereich Suche. */
 import type { FileSearchChunk } from '../explorer'
 import * as v from 'valibot'
-import { event, message, none, schemaOf } from './define'
+import { event, message, none, request, schemaOf } from './define'
 import { requestId } from './values'
 
 const fileSearchChunk = schemaOf<FileSearchChunk>()(
@@ -15,6 +15,11 @@ const fileSearchChunk = schemaOf<FileSearchChunk>()(
 )
 
 export const search = {
+  markdownPaths: request('search.markdown-paths', {
+    in: none,
+    reads: true,
+    out: v.object({ paths: v.array(v.string()), truncated: v.boolean() })
+  }),
   /**
    * Liest alle Dateien der Umgebung. Sie kommen in Stücken über `files`, darum
    * vorher dort anmelden. Eine frühere Liste dieses Fensters endet.

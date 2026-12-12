@@ -234,6 +234,12 @@ export const files = {
   },
   /** Im HTML aus dem Arbeits-Thread der Vorschau (`preview/markdown.ts`). */
   markdown: {
+    issues: 'Ungeklärte Wikilinks',
+    ambiguous: 'Mehrere Treffer. Ziel auswählen.',
+    incomplete: 'Die Dateiliste ist unvollständig.',
+    createTitle: 'Leere Markdown-Datei anlegen?',
+    create: 'Datei anlegen',
+    createFailed: 'Datei konnte nicht angelegt werden.',
     openHere: 'Im Feld öffnen',
     openBeside: 'Daneben öffnen',
     openBackground: 'Daneben im Hintergrund öffnen',

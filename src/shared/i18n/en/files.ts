@@ -220,6 +220,12 @@ export const files: FilesMessages = {
     cancel: 'Cancel'
   },
   markdown: {
+    issues: 'Unresolved wiki links',
+    ambiguous: 'Multiple matches. Choose a destination.',
+    incomplete: 'The file list is incomplete.',
+    createTitle: 'Create an empty Markdown file?',
+    create: 'Create file',
+    createFailed: 'Could not create the file.',
     openHere: 'Open in pane',
     openBeside: 'Open beside',
     openBackground: 'Open beside in background',

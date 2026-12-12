@@ -49,16 +49,28 @@ export function useDocumentLinks(context: () => MarkdownContext) {
     menu.value = undefined
   }
 
-  function follow(event: MouseEvent, link: HTMLElement) {
+  async function openWiki(path: string, heading: string, mode: LinkMode) {
+    const source = context().path
+    if (!source) return
+    const base = source
+      .split('/')
+      .slice(0, -1)
+      .map(() => '../')
+      .join('')
+    await open(base + encodeURIComponent(path) + (heading ? '#' + encodeURIComponent(heading) : ''), mode)
+  }
+
+  function follow(event: MouseEvent, link: HTMLElement, wiki: (address: string, mode: LinkMode) => Promise<void>) {
     const address = link.getAttribute('title')
     if (!address || link.hasAttribute('href') || !context().path || context().profile === 'inbox') return
+    const visit = link.dataset['wiki'] ? wiki : open
     event.preventDefault()
     if (event.type === 'contextmenu') {
       event.stopPropagation()
       const item = (id: 'link-open' | 'link-beside' | 'link-background', mode: LinkMode): MenuItem => ({
         id,
         label: commandTitle(m(), id),
-        run: () => void open(address, mode)
+        run: () => void visit(address, mode)
       })
       menu.value = {
         x: event.clientX,
@@ -67,8 +79,8 @@ export function useDocumentLinks(context: () => MarkdownContext) {
         link,
         items: [item('link-open', 'here'), item('link-beside', 'beside'), item('link-background', 'background')]
       }
-    } else if (event.button === 0 || event.button === 1) void open(address, linkMode(event))
+    } else if (event.button === 0 || event.button === 1) void visit(address, linkMode(event))
   }
 
-  return { follow, menu, failed, close }
+  return { follow, menu, failed, close, openWiki }
 }
