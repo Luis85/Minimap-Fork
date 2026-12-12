@@ -36,6 +36,19 @@ describe('CanvasView', () => {
     wrapper.unmount()
   })
 
+  it('speichert nach dem Ziehen die neue Position mit dem inzwischen von außen geänderten Text', async () => {
+    vi.useFakeTimers()
+    const { wrapper, vueFlow, update, api } = await open()
+    const drag = (x: number) => ({ nodes: [{ id: 'a', position: { x, y: 0 } }] })
+    vueFlow().vm.$emit('nodeDragStart', drag(0))
+    await update({ kind: 'text', text: TEXT.replace('Eins', 'Neu'), hash: 'extern' })
+    vueFlow().vm.$emit('nodeDragStop', drag(42))
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
+    expect(api.canvas.save).toHaveBeenCalledWith(expect.objectContaining({ baseHash: 'extern' }))
+    expect(written(api).nodes[0]).toMatchObject({ id: 'a', x: 42, text: 'Neu' })
+    wrapper.unmount()
+  })
+
   it('beachtet nur Meldungen der eigenen Hälfte und Datei', async () => {
     const { wrapper, update, api, vueFlow } = await open()
     await update({ kind: 'text', text: JSON.stringify({ nodes: [], edges: [] }), hash: 'z' }, 'p2')
