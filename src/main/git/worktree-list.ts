@@ -47,8 +47,12 @@ export async function listOf(
  * Konflikte, auch neue Dateien) und ihre Pfade relativ zum Worktree.
  * `null` bei einem Fehler, nie „keine“.
  */
-async function statusIn(folder: string, cli: GitCli): Promise<{ changes: number; paths: string[] } | null> {
-  const run = await cli.status(folder)
+async function statusIn(
+  folder: string,
+  cli: GitCli,
+  purpose?: 'removal'
+): Promise<{ changes: number; paths: string[] } | null> {
+  const run = await cli.status(folder, purpose)
   if ('reason' in run || run.exitCode !== 0) return null
   const counts = parseCheckoutStatus(run.stdout)
   const paths = statusPaths(run.stdout)
@@ -172,6 +176,7 @@ export async function committedIn(
  * was schon bekannt ist. Das Aufräumen gibt einen leeren `cache`: Es zählt frisch.
  */
 export interface StateInputs {
+  purpose?: 'removal'
   environmentPath: string
   main: WorktreeEntry | undefined
   cli: GitCli
@@ -188,13 +193,13 @@ export async function stateOf(
   entry: WorktreeEntry,
   folder: boolean,
   base: string | null,
-  { environmentPath, main, cli, memory, cache }: StateInputs
+  { environmentPath, main, cli, memory, cache, purpose }: StateInputs
 ): Promise<{ state: WorktreeState | null; changed: string[] | null }> {
   if (!folder) return { state: { kind: 'missing' }, changed: null }
   const baseHead = base === main?.branch ? (main?.head ?? null) : null
   // Unabhängig voneinander: `status` im Worktree, `rev-list` im Hauptordner.
   const [status, ahead] = await Promise.all([
-    statusIn(entry.path, cli),
+    statusIn(entry.path, cli, purpose),
     aheadOf(environmentPath, entry, { name: base, head: baseHead }, cli, cache)
   ])
   const gained = typeof ahead === 'number' && ahead > 0

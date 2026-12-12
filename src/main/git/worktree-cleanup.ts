@@ -10,6 +10,7 @@
  */
 import type { GitRunReason } from '../../shared/git/git-availability'
 import { gitMessageOf } from '../../shared/git/git-message'
+import { uncommittedOf } from '../../shared/git/worktree-details'
 import { mergedOf, type WorktreeEntry } from '../../shared/git/worktree-output'
 import { heldBack } from '../../shared/git/worktree-holds'
 import {
@@ -42,7 +43,7 @@ export interface CleanUpSources {
 
 /** Was die Rückfrage beim Aufräumen nennt (Q18, Q25); die Sessions kennt die Seite selbst. */
 type CleanUpPreview =
-  | { ok: true; path: string; branch: string | null; ignored: string[] }
+  | { ok: true; path: string; branch: string | null; ignored: string[]; untracked: string[] }
   | { ok: false; reason: 'unknown' | 'git' }
 
 /**
@@ -94,7 +95,7 @@ export async function findWorktree(
   return entry ? { main: list.main, entry } : { reason: 'unknown' }
 }
 
-/** Die Rückfrage beim Aufräumen: Ordner, Branch und die ignorierten Dateien im Worktree, die verloren gehen. */
+/** Die Rückfrage beim Aufräumen: Ordner, Branch und die ignorierten und nicht verfolgten Dateien im Worktree. */
 export async function cleanUpPreview(
   environmentPath: string,
   path: string,
@@ -103,9 +104,17 @@ export async function cleanUpPreview(
   const found = await findWorktree(environmentPath, path, sources)
   if ('reason' in found) return { ok: false, reason: found.reason }
   // Im Ordner des Worktrees, nicht im Hauptordner: Dessen `.env` bleibt.
-  const run = await sources.cli.listIgnored(found.entry.path)
-  if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: 'git' }
-  return { ok: true, path: found.entry.path, branch: found.entry.branch, ignored: ignoredFilesOf(run.stdout) }
+  const { entry } = found
+  const [ignored, status] = await Promise.all([
+    sources.cli.listIgnored(entry.path),
+    sources.cli.status(entry.path, 'removal')
+  ])
+  if ('reason' in ignored || ignored.exitCode !== 0 || 'reason' in status || status.exitCode !== 0)
+    return { ok: false, reason: 'git' }
+  const changes = uncommittedOf(status.stdout)
+  if (!changes) return { ok: false, reason: 'git' }
+  const untracked = changes.files.filter((file) => file.change === 'untracked').map((file) => file.path)
+  return { ok: true, path: entry.path, branch: entry.branch, ignored: ignoredFilesOf(ignored.stdout), untracked }
 }
 
 /** Die Basis wie im Beobachter: gemerkt, sonst der Branch des Hauptordners. */
@@ -138,7 +147,7 @@ export async function freshState(
 ): Promise<WorktreeState | null> {
   const folder = (await sources.files.kind(entry.path)) === 'directory'
   const base = baseOf(environmentPath, { main, entry }, memory)
-  const inputs = { environmentPath, main, cli: sources.cli, memory, cache: new Map() }
+  const inputs = { environmentPath, main, cli: sources.cli, memory, cache: new Map(), purpose: 'removal' as const }
   return (await stateOf(entry, folder, base, inputs)).state
 }
 

@@ -41,7 +41,8 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
     refs.every(isSafeRefName) ? run() : Promise.resolve(REFUSED)
   return {
     version: () => platform.runGit(['--version'], { timeoutMs: GIT_TIMEOUT_MS }),
-    status: (folder) => platform.runGit(STATUS_ARGS, { cwd: folder, timeoutMs: GIT_TIMEOUT_MS }),
+    status: (folder, purpose) =>
+      inRepo(folder, purpose === 'removal' ? [...STATUS_ARGS, '--untracked-files=all'] : STATUS_ARGS),
     head: (repo) => inRepo(repo, ['rev-parse', '--verify', '--quiet', 'HEAD']),
     currentBranch: (repo) => inRepo(repo, ['symbolic-ref', '--quiet', '--short', 'HEAD']),
     listBranches: (repo) => inRepo(repo, ['for-each-ref', '--format=%(refname)', 'refs/heads']),
@@ -118,7 +119,13 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
           ),
     unlockWorktree: (repo, path) => inRepo(repo, [...WORKTREE, 'unlock', '--', path]),
     lockWorktree: (repo, path) => inRepo(repo, [...WORKTREE, 'lock', '--', path]),
-    removeWorktree: (repo, path) => inRepo(repo, [...WORKTREE, 'remove', '--', path], WORKTREE_WRITE_TIMEOUT_MS),
+    // Auch Git selbst muss Dateien sehen, die seit unserer Prüfung dazugekommen sind.
+    removeWorktree: (repo, path) =>
+      inRepo(
+        repo,
+        ['-c', 'status.showUntrackedFiles=all', ...WORKTREE, 'remove', '--', path],
+        WORKTREE_WRITE_TIMEOUT_MS
+      ),
     // Nur für einen selbst halb angelegten Worktree ohne eigene Commits (worktree-management/17, Q42).
     forceRemoveWorktree: (repo, path) =>
       inRepo(repo, [...WORKTREE, 'remove', '--force', '--', path], WORKTREE_WRITE_TIMEOUT_MS),
