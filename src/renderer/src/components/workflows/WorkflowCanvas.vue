@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, markRaw, ref } from 'vue'
 import type { WorkflowHistory } from '../../../../shared/workflows/edit'
-import { validateWorkflow } from '../../../../shared/workflows/validation'
+import WorkflowInspector from './inspector/WorkflowInspector.vue'
+import WorkflowSelection from './WorkflowSelection.vue'
+import WorkflowTools from './WorkflowTools.vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowEditor } from '../../composables/use-workflow-editor'
 import { elements, type ElementKind } from '../../workflows/diagram'
@@ -21,49 +23,45 @@ const history = defineModel<WorkflowHistory>('history', { required: true })
 const selectedId = defineModel<string | undefined>('selectedId')
 const t = useMessages()
 const labels = computed(() => t.value.workflows.canvas)
-const {
-  root,
-  inspector,
-  palette,
-  inspecting,
-  checking,
-  invalid,
-  source,
-  appending,
-  doc,
-  parent,
-  node,
-  marker,
-  controller,
-  chosen,
-  contents,
-  clipboard,
-  commit,
-  step,
-  remove,
-  append,
-  connect,
-  add,
-  fit,
-  showScope,
-  open,
-  focusElement,
-  layout,
-  copy,
-  paste,
-  key,
-  cancel
-} = useWorkflowEditor({
+const editor = useWorkflowEditor({
   history,
   selectedId,
   editable: () => props.editable,
   active: () => props.active,
   statuses: () => props.statuses
 })
+const {
+  root,
+  inspector,
+  palette,
+  inspecting,
+  invalid,
+  source,
+  appending,
+  doc,
+  marker,
+  controller,
+  commit,
+  add,
+  fit,
+  open,
+  focusElement,
+  key,
+  cancel
+} = editor
+const notice = computed(() =>
+  invalid.value
+    ? labels.value.invalid
+    : appending.value
+      ? labels.value.append
+      : source.value
+        ? labels.value.target
+        : undefined
+)
+const disabled = (kind: ElementKind) => appending.value && (kind === 'start' || kind === 'lane')
 const nodeTypes = { process: markRaw(WorkflowShape) }
 const edgeTypes = { sequence: markRaw(WorkflowSequence) }
 const zoom = computed(() => controller.flow.viewport.value.zoom)
-const findings = computed(() => validateWorkflow(doc.value).findings)
 const dragging = ref<ElementKind>()
 function drag(event: DragEvent, kind: ElementKind) {
   dragging.value = kind
@@ -75,51 +73,11 @@ function drop(event: DragEvent) {
   void add(dragging.value, point)
   dragging.value = undefined
 }
-function findingName(id: string) {
-  const item = doc.value.nodes.find((n) => n.id === id)
-  return item?.name || (item ? labels.value.kinds[item.kind] : doc.value.name)
-}
 defineExpose({ focusElement, fit })
 </script>
 <template>
   <section ref="root" class="editor" tabindex="-1" :aria-label="t.workflows.title" @keydown="key">
-    <div class="strip">
-      <button v-if="parent" class="button quiet" type="button" @click="showScope(parent.parentId)">
-        <AppIcon name="back" />{{ parent.name || labels.kinds.subprocess }}
-      </button>
-      <template v-if="editable">
-        <button type="button" class="button quiet" :aria-pressed="palette" @click="palette = !palette">
-          <AppIcon name="panel" />{{ labels.elements }}
-        </button>
-        <button type="button" class="button quiet" :disabled="!history.past.length" @click="step('undo')">
-          {{ labels.undo }}
-        </button>
-        <button type="button" class="button quiet" :disabled="!history.future.length" @click="step('redo')">
-          {{ labels.redo }}
-        </button>
-        <button type="button" class="button quiet" :disabled="!contents.length" @click="layout">
-          {{ labels.layout }}
-        </button>
-        <button type="button" class="button quiet" :aria-pressed="checking" @click="checking = !checking">
-          {{ labels.validate }}
-        </button>
-      </template>
-      <button type="button" class="button quiet" :aria-pressed="inspecting" @click="inspecting = !inspecting">
-        <AppIcon name="settings" />{{ labels.inspector }}
-      </button>
-    </div>
-    <div v-if="checking" class="checks">
-      <span v-if="!findings.length" role="status">{{ labels.valid }}</span>
-      <button
-        v-for="issue in findings"
-        :key="issue.elementId + issue.code"
-        type="button"
-        class="button quiet"
-        @click="focusElement(issue.elementId)"
-      >
-        {{ findingName(issue.elementId) }} · {{ labels.findings[issue.code] }}
-      </button>
-    </div>
+    <WorkflowTools :editor="editor" :history="history" :editable="editable" />
     <div class="shell">
       <aside v-if="palette && editable" class="palette" :aria-label="labels.elements">
         <strong>{{ appending ? labels.append : labels.elements }}</strong>
@@ -130,7 +88,7 @@ defineExpose({ focusElement, fit })
           class="button quiet"
           :data-kind="kind"
           draggable="true"
-          :disabled="appending && (kind === 'start' || kind === 'lane')"
+          :disabled="disabled(kind)"
           @dragstart="drag($event, kind)"
           @dragend="dragging = undefined"
           @click="add(kind)"
@@ -155,8 +113,8 @@ defineExpose({ focusElement, fit })
             </svg>
           </template>
         </CanvasSurface>
-        <div v-if="source || invalid" class="message" role="status">
-          {{ invalid ? labels.invalid : appending ? labels.append : labels.target }}
+        <div v-if="notice" class="message" role="status">
+          {{ notice }}
           <button class="button quiet" type="button" :aria-label="labels.close" @click="cancel">
             <AppIcon name="close" />
           </button>
@@ -180,19 +138,7 @@ defineExpose({ focusElement, fit })
         :aria-label="labels.inspector"
       >
         <strong>{{ labels.inspector }}</strong>
-        <div v-if="editable" class="actions">
-          <template v-if="node && node.kind !== 'end'">
-            <button class="button" type="button" :aria-label="labels.append" @click="append(node.id)">
-              <AppIcon name="plus" />
-            </button>
-            <button class="button" type="button" @click="connect">{{ labels.connect }}</button>
-          </template>
-          <button class="button quiet" type="button" :disabled="!chosen.length" @click="copy">{{ labels.copy }}</button>
-          <button class="button quiet" type="button" :disabled="!clipboard" @click="paste">{{ labels.paste }}</button>
-          <button class="button quiet" type="button" :disabled="!chosen.length" @click="remove">
-            {{ labels.remove }}
-          </button>
-        </div>
+        <WorkflowSelection v-if="editable" :editor="editor" />
         <WorkflowElementFields
           :doc="doc"
           :selected-id="selectedId"
@@ -200,9 +146,9 @@ defineExpose({ focusElement, fit })
           @change="commit"
           @open="open"
         />
-        <slot name="inspector" :selected-id="selectedId"
-          ><p v-if="!selectedId" class="hint">{{ labels.select }}</p></slot
-        >
+        <slot name="inspector" :selected-id="selectedId">
+          <WorkflowInspector :doc="doc" :selected-id="selectedId" :editable="editable" @change="commit" />
+        </slot>
       </aside>
     </div>
   </section>
@@ -220,25 +166,12 @@ defineExpose({ focusElement, fit })
   flex-direction: column;
   container-type: inline-size;
 }
-.strip,
-.checks,
-.actions,
 .message,
 .zoom {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-}
-.strip,
-.checks {
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--sidebar);
-}
-.checks {
-  max-height: 100px;
-  overflow: auto;
 }
 .stage {
   position: relative;
