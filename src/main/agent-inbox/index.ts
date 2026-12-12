@@ -309,3 +309,5 @@ export {
   type AutopilotQuestionSessions
 } from './autopilot-questions'
 export { createInboxAccess, type InboxAccess, type InboxChannel, type InboxRules } from './access'
+
+export { createInboxCoordinator, type InboxCoordinator } from './coordinator'
