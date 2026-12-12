@@ -1,16 +1,3 @@
-.body.markdown-split {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
-  overflow: hidden;
-}
-@container (max-width:599px) {
-  .body.markdown-split {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .file-preview {
   display: flex;
   flex-direction: column;

@@ -79,7 +79,7 @@ describe('Lesen und Bearbeiten von Markdown (dateien/66)', () => {
     await wrapper.get('[data-command="document-edit"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('.markdown-split').exists()).toBe(true)
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', ctrlKey: true, cancelable: true }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'P', ctrlKey: true, shiftKey: true, cancelable: true }))
     await flushPromises()
     expect(wrapper.find('.markdown-split').exists()).toBe(false)
     wrapper.unmount()

@@ -5,6 +5,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
   it('Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an', () => {
     expect(settingDefaults()).toEqual({
       autoSave: false,
+      markdownFolds: {},
+      markdownShare: 50,
       markdownMode: 'read',
       markdownDoubleClick: true,
       markdownReader: {
@@ -31,6 +33,11 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupOffered: [],
       setupAutoOffer: true
     })
+  })
+
+  it('behält gültige Faltungen, wenn ein anderer Dateieintrag beschädigt ist', () => {
+    const { values } = readSettings({ markdownFolds: { plan: ['ziel'], alt: false } })
+    expect(values.markdownFolds).toEqual({ plan: ['ziel'] })
   })
 
   it.each([

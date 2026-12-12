@@ -312,6 +312,22 @@ export const files = {
     cancel: 'Abbrechen'
   },
   /** Im HTML aus dem Arbeits-Thread der Vorschau (`preview/markdown.ts`). */
+  sections: {
+    fold: (title: string) => `Abschnitt „${title}“ umschalten`,
+    hidden: (count: number) => `${count} Unterabschnitte verborgen`,
+    actions: (title: string) => `Aktionen für „${title}“`,
+    copy: 'Abschnitt als Markdown kopieren',
+    link: 'Abschnittslink kopieren',
+    source: 'Zum Quelltext',
+    session: 'Zeilenverweis in Session einfügen',
+    copied: 'Kopiert',
+    failed: 'Kopieren fehlgeschlagen',
+    inserted: 'Eingefügt',
+    unavailable: 'Keine passende Session verfügbar',
+    all: 'Alle einklappen',
+    none: 'Alle ausklappen',
+    level: 'Einklappen ab Ebene'
+  },
   outline: {
     title: 'Gliederung',
     close: 'Gliederung schließen',
@@ -340,6 +356,16 @@ export const files = {
     metadata: 'Wortzahl und Lesezeit anzeigen',
     reset: 'Zurücksetzen',
     done: 'Fertig'
+  },
+  documentSplit: {
+    layout: 'Teilung anpassen',
+    swap: 'Seiten tauschen',
+    stack: 'Untereinander',
+    beside: 'Nebeneinander',
+    source: 'Quelle maximieren',
+    reader: 'Vorschau maximieren',
+    restore: 'Teilung zeigen',
+    divider: 'Teilung mit Pfeiltasten ändern, mit Eingabe oder Doppelklick halbieren'
   },
   markdown: {
     editBlock: 'Absatz bearbeiten',

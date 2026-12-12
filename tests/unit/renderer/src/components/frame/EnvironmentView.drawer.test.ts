@@ -116,7 +116,7 @@ describe('Fokusmodus der Markdown-Datei', () => {
     expect(main.arrangement).toBe(layout)
     expect(document.activeElement).toBe(editor.contentDOM)
     expect(editor.state.doc.toString()).toBe('Ungespeichert')
-    expect(wrapper.get('.file-preview .dirty').exists()).toBe(true)
+    expect(wrapper.find('.file-preview .dirty').exists()).toBe(true)
     expect(terminals.openIds).toBe(ids)
     expect(wrapper.get('terminal-pane-stub').element).toBe(terminal)
   })

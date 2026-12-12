@@ -62,11 +62,17 @@ export function headingIds() {
   }
 }
 
-export function headingFor(container: Element, fragment: string): Element | undefined {
-  const wanted = slug(fragment)
+export function headingAnchors(container: Element): Map<Element, string> {
+  const result = new Map<Element, string>()
   const nextId = headingIds()
   for (const heading of container.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
-    if (wanted && wanted === nextId(heading.textContent ?? '')) return heading
+    result.set(heading, nextId(heading.textContent ?? ''))
   }
+  return result
+}
+
+export function headingFor(container: Element, fragment: string): Element | undefined {
+  const wanted = slug(fragment)
+  if (wanted) for (const [heading, id] of headingAnchors(container)) if (wanted === id) return heading
   return undefined
 }

@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
+import SectionActions from './SectionActions.vue'
+import { observeDocumentSize } from '../../preview/document-size'
 import { useMessages } from '../../composables/use-i18n'
 import { outlineOf, sectionAt, type OutlineEntry } from '../../preview/document-outline'
 import ModalDialog from '../ui/ModalDialog.vue'
 import OutlineList from './OutlineList.vue'
 
-const props = defineProps<{ body: HTMLElement | null; html: string | undefined }>()
+const props = defineProps<SectionDocument & { body: HTMLElement | null; html: string | undefined }>()
+const emit = defineEmits<{ source: [line: number] }>()
 const t = useMessages()
 const layout = useTemplateRef('layout')
 const entries = shallowRef<OutlineEntry[]>([])
+const { sections, folded, visible, toggle: toggleSection, foldTo, reveal } = useDocumentSections(props, entries)
+const indexes = computed(() => new Map(entries.value.map((entry, index) => [entry, index])))
 const current = ref(0)
 const progress = ref(0)
 const wide = ref(false)
@@ -26,7 +32,7 @@ function toggle(): void {
   if (wide.value) pinned.value = !expanded.value
   else overlay.value = !overlay.value
 }
-defineExpose({ available, expanded, toggle })
+defineExpose({ available, expanded, toggle, reveal })
 
 function readPosition(): void {
   const view = props.body
@@ -34,9 +40,9 @@ function readPosition(): void {
   const distance = view.scrollHeight - view.clientHeight
   const bottom = distance > 0 && view.scrollTop >= distance - 1
   progress.value = distance > 0 ? Math.round((view.scrollTop * 100) / distance) : 0
-  current.value = bottom
-    ? Math.max(0, entries.value.length - 1)
-    : sectionAt(entries.value, view.getBoundingClientRect().top + 24)
+  const shown = visible.value
+  const index = bottom ? shown.length - 1 : sectionAt(shown, view.getBoundingClientRect().top + 24)
+  current.value = indexes.value.get(shown[index]!) ?? 0
 }
 
 function measure(): void {
@@ -58,13 +64,10 @@ watch(
       return
     }
     measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(layout.value)
-    observer.observe(article)
-    observer.observe(body)
+    const stop = observeDocumentSize(measure, layout.value, article, body)
     body.addEventListener('scroll', readPosition, { passive: true })
     cleanup(() => {
-      observer.disconnect()
+      stop()
       body.removeEventListener('scroll', readPosition)
     })
   },
@@ -73,6 +76,7 @@ watch(
 
 async function jump(entry?: OutlineEntry): Promise<void> {
   overlay.value = false
+  if (entry) reveal(entry.element)
   await nextTick()
   const view = props.body
   if (!view) return
@@ -102,6 +106,16 @@ async function jump(entry?: OutlineEntry): Promise<void> {
   </div>
   <div ref="layout" :class="html !== undefined ? 'reading-layout' : 'plain-layout'">
     <slot />
+    <SectionActions
+      v-if="sections.length && source !== undefined"
+      :sections="sections"
+      :folded="folded"
+      :path="path"
+      :source="source"
+      @fold="toggleSection"
+      @level="foldTo"
+      @source="emit('source', $event)"
+    />
     <aside v-if="expanded && wide" class="document-rail" :aria-label="t.files.outline.title">
       <OutlineList :entries="entries" :current="current" @jump="jump" @close="toggle" />
     </aside>
@@ -118,6 +132,12 @@ async function jump(entry?: OutlineEntry): Promise<void> {
 </template>
 
 <style scoped>
+.reading-layout :deep([data-section-hidden]) {
+  display: none !important;
+}
+.reading-layout :deep(:is(h1, h2, h3, h4, h5, h6)[data-source-block]) {
+  position: relative;
+}
 .plain-layout {
   display: contents;
 }

@@ -298,6 +298,22 @@ export const files: FilesMessages = {
     overwrite: 'Overwrite',
     cancel: 'Cancel'
   },
+  sections: {
+    fold: (title) => `Toggle section “${title}”`,
+    hidden: (count) => `${count} subsections hidden`,
+    actions: (title) => `Actions for “${title}”`,
+    copy: 'Copy section as Markdown',
+    link: 'Copy section link',
+    source: 'Go to source',
+    session: 'Insert line reference into session',
+    copied: 'Copied',
+    failed: 'Copy failed',
+    inserted: 'Inserted',
+    unavailable: 'No suitable session available',
+    all: 'Collapse all',
+    none: 'Expand all',
+    level: 'Collapse from level'
+  },
   outline: {
     title: 'Outline',
     close: 'Close outline',
@@ -326,6 +342,16 @@ export const files: FilesMessages = {
     metadata: 'Show word count and reading time',
     reset: 'Reset',
     done: 'Done'
+  },
+  documentSplit: {
+    layout: 'Adjust split',
+    swap: 'Swap sides',
+    stack: 'Stack',
+    beside: 'Side by side',
+    source: 'Maximize source',
+    reader: 'Maximize preview',
+    restore: 'Restore split',
+    divider: 'Adjust split with arrow keys, press Enter or double-click to reset'
   },
   markdown: {
     editBlock: 'Edit paragraph',

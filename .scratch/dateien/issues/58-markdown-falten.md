@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 58: Abschnitte ein- und ausklappen
 
 **What to build:** Überschriften erhalten Aktionen für Faltung, Kopie und Quelltextsprung.
@@ -16,3 +20,6 @@ M3 · Navigation · [Spezifikation, Q26, Q27, Q72](../specs/markdown-experience.
 - [ ] Geschachtelte Überschriften per Tastatur bedienen. Abschnittskopie enthält verborgene Inhalte und Sprünge öffnen die Vorfahren.
 
 ## Comments
+
+- 227344c0a gebaut in Welle 6, Prüfung am Ende.
+- c42acf069 behebt TS2339 aus dem gemeinsamen Typcheck für EnvironmentView.drawer.test.ts:119. Die 16 Drawer-Tests, 12 Einstellungstests und beide Chromium-Prüfungen bestanden.

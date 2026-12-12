@@ -5,6 +5,7 @@ import type { LineTarget } from '../../preview/line-target'
 import type { MarkdownContext } from '../../preview/markdown-profile'
 import FilePreviewCode from './FilePreviewCode.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import MarkdownSplit from './MarkdownSplit.vue'
 import MarkdownView from './MarkdownView.vue'
 
 const MarkdownEditor = defineAsyncComponent(() => import('./MarkdownEditor.vue'))
@@ -42,22 +43,26 @@ function place(target: LineTarget) {
  * Das Textfeld des Editors, damit die Vorschau beim Nachladen die Schreibmarke halten kann, und der
  * Sprung zur Zeile (terminal/60): ohne Editor `undefined`.
  */
-const splitReader = useTemplateRef<HTMLElement>('splitReader')
+const layout = useTemplateRef('layout')
 defineExpose({
-  splitReader,
+  splitReader: computed(() => layout.value?.reader ?? null),
   area: computed(() => code.value?.area ?? null),
   place,
   cursor: () => editor.value?.cursor()
 })
 </script>
 <template>
-  <div v-if="asMarkdown && markdownSource" ref="splitReader" class="split-reader" tabindex="0">
-    <MarkdownView v-if="html !== undefined" class="markdown" :html="html" :context="context" />
-    <LoadingNotice v-else-if="pending" class="notice" :label="t.files.preview.rendering" />
-    <pre v-else>{{ text }}</pre>
-  </div>
-  <MarkdownView v-else-if="asMarkdown && html !== undefined" class="markdown" :html="html" :context="context" />
-  <LoadingNotice v-else-if="asMarkdown && pending" class="notice" :label="t.files.preview.rendering" />
+  <MarkdownView
+    v-if="asMarkdown && !markdownSource && html !== undefined"
+    class="markdown"
+    :html="html"
+    :context="context"
+  />
+  <LoadingNotice
+    v-else-if="asMarkdown && !markdownSource && pending"
+    class="notice"
+    :label="t.files.preview.rendering"
+  />
   <FilePreviewCode
     v-else-if="!markdownSource"
     ref="code"
@@ -67,25 +72,23 @@ defineExpose({
     @input="emit('input', $event)"
   />
   <KeepAlive>
-    <MarkdownEditor
-      v-if="markdownSource && text !== undefined"
-      ref="editor"
-      :path="context.path"
-      :text="text"
-      :editable="editable"
-      @input="emit('input', $event)"
-    />
+    <MarkdownSplit v-if="markdownSource && text !== undefined" ref="layout" :split="asMarkdown">
+      <MarkdownEditor
+        ref="editor"
+        :path="context.path"
+        :text="text"
+        :editable="editable"
+        @input="emit('input', $event)"
+      />
+      <template #reader>
+        <MarkdownView v-if="html !== undefined" class="markdown" :html="html" :context="context" />
+        <LoadingNotice v-else-if="pending" class="notice" :label="t.files.preview.rendering" />
+        <pre v-else>{{ text }}</pre>
+      </template>
+    </MarkdownSplit>
   </KeepAlive>
 </template>
 <style scoped>
-.split-reader {
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  order: 1;
-  border-inline-start: 1px solid var(--line);
-}
-
 .markdown {
   padding: 16px clamp(16px, 4vw, 40px) 24px;
 }
