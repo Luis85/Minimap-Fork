@@ -15,6 +15,8 @@ export const workflowLibrary = {
   requirements: 'Abhängigkeiten',
   agent: 'Agent',
   skill: 'Skill',
+  secret: 'Lokaler Geheimnisname',
+  workflow: 'Auslösender Workflow',
   file: 'Datei',
   mapping: 'Prüfe die Zuordnung aller Abhängigkeiten in diesem Projekt.',
   activation: 'Aktiviere die Vorlage für dieses Projekt.',

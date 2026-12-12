@@ -12,6 +12,7 @@ const hostApps: Record<HostApp, string> = {
 
 export const failures = {
   common: {
+    launchDenied: 'Die Startfreigabe gilt nicht mehr.',
     /** Ein Fehler ohne Text. */
     unknown: 'Unbekannter Fehler.',
     /** Ein Fehler ohne Art (`unexpected`): Der Router hat ihn protokolliert, sein Text steht unter „Details“. */

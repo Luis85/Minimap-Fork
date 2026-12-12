@@ -54,6 +54,8 @@ export const workflowCanvas = {
     duplicateId: 'Duplicate ID',
     invalidReference: 'Invalid reference',
     missingName: 'Missing name',
+    multipleStarts: 'Only one start event is allowed per process',
+    unsupportedCompletion: 'Prompt tasks require explicit confirmation as their sole completion rule',
     missingStart: 'Missing start',
     missingEnd: 'Missing end',
     unreachable: 'Unreachable',

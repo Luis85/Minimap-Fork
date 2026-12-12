@@ -93,6 +93,18 @@ describe('Warten auf offene Starts (sessions/46)', () => {
     return Promise.race([attached, new Promise<'wartet'>((resolve) => setTimeout(() => resolve('wartet'), 50))])
   }
 
+  it('prüft eine verwaltete Startfreigabe nach der Ordnerwahl direkt vor dem CLI-Aufruf', async () => {
+    const owner = page()
+    const cli = vi.fn(async () => ({ stdout: '', stderr: '', exitCode: 1 }))
+    const deps = { ...dependencies(cli), canLaunch: vi.fn(async () => false) }
+    expect(await startNewSession(deps, environmentA, { folder: '' }, owner)).toMatchObject({
+      ok: false,
+      failure: { kind: 'gone' }
+    })
+    expect(deps.canLaunch).toHaveBeenCalledOnce()
+    expect(cli).not.toHaveBeenCalled()
+    releaseNewSessionsOf(owner)
+  })
   it('ein Start in Fenster A hält das Anhängen in Fenster B einer anderen Umgebung nicht auf', async () => {
     const a = page()
     const b = page()

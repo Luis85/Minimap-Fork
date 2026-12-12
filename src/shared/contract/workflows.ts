@@ -66,7 +66,7 @@ export type WorkflowListing = v.InferOutput<typeof listing>
 
 export const maxTransferBytes = 4_000_000
 const data = v.pipe(v.string(), v.nonEmpty(), v.maxLength(maxTransferBytes))
-const kind = v.picklist(['agent', 'skill', 'file'])
+const kind = v.picklist(['agent', 'skill', 'file', 'secret', 'workflow'])
 const requirement = v.object({ kind, source: path })
 const summaryImport = v.object({
   name: v.string(),

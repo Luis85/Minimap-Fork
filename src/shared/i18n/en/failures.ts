@@ -8,6 +8,7 @@ const hostApps: Record<HostApp, string> = {
 
 export const failures: FailuresMessages = {
   common: {
+    launchDenied: 'Launch approval is no longer valid.',
     unknown: 'Unknown error.',
     unexpected: 'That did not work. The log has details.',
     details: 'Details',

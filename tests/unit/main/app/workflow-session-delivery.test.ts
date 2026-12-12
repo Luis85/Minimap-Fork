@@ -25,7 +25,14 @@ function setup(attach = true) {
     schedulePush: vi.fn()
   }
   const port = createPromptPort({ start, resume, scopeOf: () => scope, project: () => environment, terminals, list })
-  const request = { environment, page, prompt: 'Lies README.md', target: 'new', readOnly: true }
+  const request = {
+    environment,
+    page,
+    prompt: 'Lies README.md',
+    target: 'new',
+    readOnly: true,
+    stillAllowed: vi.fn(async () => true)
+  }
   return { port, request, scope, terminals, start, resume }
 }
 describe('Interaktive Zustellung im Fenster', () => {
@@ -33,15 +40,18 @@ describe('Interaktive Zustellung im Fenster', () => {
     const { port, request, start } = setup()
     expect(await port.send(request)).toEqual({ sessionId })
     expect(start).toHaveBeenCalledWith(
-      request,
+      expect.objectContaining({ target: request.target, page: request.page }),
       expect.objectContaining({ permissionMode: 'plan', prompt: 'Lies README.md' })
     )
     expect(request.page.send).toHaveBeenCalledWith('terminal.show', sessionId)
   })
   it('bestätigt einen Start nach Fensterverlust nicht', async () => {
     const { port, request, scope, start } = setup()
+    start.mockImplementationOnce(async () => {
+      scope.alive = false
+      return { ok: true as const, sessionId }
+    })
     const pending = port.send(request)
-    scope.alive = false
     expect(await pending).toEqual({ reason: 'unknown' })
     expect(start).toHaveBeenCalledTimes(1)
     expect(request.page.send).not.toHaveBeenCalled()
@@ -52,18 +62,41 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(await port.send({ ...request, prompt: 'text\rmehr' })).toEqual({ reason: 'fail' })
     expect(start).not.toHaveBeenCalled()
   })
+  it('lehnt Leserechte ohne aktuellen Nachweis des Sessionmodus ab', async () => {
+    const { port, request, resume, terminals } = setup(false)
+    expect(await port.send({ ...request, target: 'selected:abc' })).toEqual({ reason: 'fail' })
+    expect(terminals.beginPrompt).not.toHaveBeenCalled()
+    expect(resume).not.toHaveBeenCalled()
+  })
+  it('prüft vor dem Start und nach dem Laden der Session erneut', async () => {
+    const { port, request, resume, start } = setup(false)
+    request.stillAllowed.mockResolvedValue(false)
+    expect(await port.send(request)).toEqual({ reason: 'fail' })
+    expect(start).not.toHaveBeenCalled()
+    request.stillAllowed.mockResolvedValueOnce(true)
+    expect(await port.send({ ...request, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
+    expect(resume).not.toHaveBeenCalled()
+  })
+  it('verweigert auch bei Schreibrechten eine Session außerhalb des zugeteilten Worktrees', async () => {
+    const { port, request, resume, terminals } = setup(false)
+    expect(
+      await port.send({ ...request, readOnly: false, target: 'selected:abc', cwd: absolutePath('/a/worktree') })
+    ).toEqual({ reason: 'fail' })
+    expect(terminals.beginPrompt).not.toHaveBeenCalled()
+    expect(resume).not.toHaveBeenCalled()
+  })
   it('setzt vor der Zustellung fort und gibt die Eingabe bei ungewissem Ausgang frei', async () => {
     const { port, request, resume, terminals } = setup(false)
-    expect(await port.send({ ...request, target: 'selected:abc' })).toEqual({ reason: 'unknown' })
+    expect(await port.send({ ...request, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'unknown' })
     expect(resume).toHaveBeenCalledTimes(1)
     expect(terminals.endPrompt).toHaveBeenCalledWith(sessionId)
   })
   it('erzwingt bei Name und Auswahl dieselbe Reservierung und schreibt nie in ein anderes Fenster', async () => {
     const { port, request, terminals, resume } = setup()
     terminals.beginPrompt.mockReturnValueOnce(false)
-    expect(await port.send({ ...request, target: 'named:Review' })).toEqual({ reason: 'fail' })
+    expect(await port.send({ ...request, readOnly: false, target: 'named:Review' })).toEqual({ reason: 'fail' })
     terminals.terminalOwner = () => fakePage(2)
-    expect(await port.send({ ...request, target: 'selected:abc' })).toEqual({ reason: 'fail' })
+    expect(await port.send({ ...request, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
     expect(terminals.beginPrompt.mock.calls).toEqual([[sessionId], [sessionId]])
     expect(terminals.endPrompt).toHaveBeenCalledTimes(1)
     expect(resume).not.toHaveBeenCalled()

@@ -11,6 +11,7 @@ interface Connection {
 }
 interface Access {
   current(): boolean
+  stillAllowed(): Promise<boolean>
   connection(): Connection | undefined
   listed(): Promise<ListedNow | undefined>
   pause?: (ms: number) => Promise<void>
@@ -27,11 +28,17 @@ export function targetSession(sessions: Session[], target: string): SessionId | 
 }
 
 /** Das Anhängen kann nach dem Öffnen noch laufen. Nur die Anzeige wird erneut geprüft, nie die Eingabe gesendet. */
+async function allowed(access: Access) {
+  return access.current() && (await access.stillAllowed()) && access.current()
+}
+
 async function waitFor<T>(access: Access, read: () => Promise<T | undefined>) {
   const pause = access.pause ?? delay
   for (let i = 0; i < 30 && access.current(); i++) {
     await pause(150)
+    if (!(await allowed(access))) return undefined
     const result = await read()
+    if (!(await allowed(access))) return undefined
     if (result !== undefined && access.current()) return result
   }
   return undefined
@@ -42,13 +49,14 @@ async function ready(access: Access) {
   if (!connection) return undefined
   const listed = await access.listed()
   if (listed?.status !== 'free' || listed.location !== 'background') return undefined
+  if (!(await allowed(access))) return undefined
   const before = await connection.screen()
   return before && showsEmptyPrompt(before, listed.name) ? { connection, name: listed.name } : undefined
 }
 
 export async function deliverPrompt(access: Access, prompt: string) {
   const slot = await waitFor(access, () => ready(access))
-  if (!slot) return false
+  if (!slot || !access.current()) return false
   const { connection, name } = slot
   // Das Terminal verarbeitet Zeilenumbrüche nur innerhalb eines eingefügten Blocks als Text.
   if (!connection.write('\x1b[200~' + prompt + '\x1b[201~')) return false

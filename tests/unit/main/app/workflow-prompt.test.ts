@@ -35,6 +35,7 @@ describe('Zustellung an eine bestehende Session', () => {
     })
     const port = {
       current: () => held,
+      stillAllowed: vi.fn(async () => true),
       connection: () => ({ screen, write }),
       listed: async () => ({ location: 'background' as const, status: 'free' as const }),
       pause: async () => {}
@@ -51,6 +52,29 @@ describe('Zustellung an eine bestehende Session', () => {
     const { port, write } = fake()
     expect(await deliverPrompt(port, 'Prüfen')).toBe(true)
     expect(write.mock.calls).toEqual([['\x1b[200~Prüfen\x1b[201~'], ['\r']])
+  })
+  it('sendet nach Widerruf zwischen Einfügen und Enter keine weitere Eingabe', async () => {
+    const { port, write } = fake()
+    write.mockImplementationOnce(() => {
+      port.stillAllowed.mockResolvedValue(false)
+      return true
+    })
+    expect(await deliverPrompt(port, 'Test')).toBe(false)
+    expect(port.stillAllowed).toHaveBeenCalled()
+    expect(write).toHaveBeenCalledTimes(1)
+  })
+  it('prüft nach dem Lesen der Eingabe erneut und hält bei Widerruf an', async () => {
+    const { port, write } = fake()
+    const original = port.connection()
+    port.connection = () => ({
+      ...original,
+      screen: async () => {
+        port.stillAllowed.mockResolvedValue(false)
+        return original.screen()
+      }
+    })
+    expect(await deliverPrompt(port, 'Test')).toBe(false)
+    expect(write).not.toHaveBeenCalled()
   })
   it('lässt fremde Eingaben unberührt und sendet bei verlorenem Fenster kein Enter', async () => {
     const busy = fake('Nicht verlieren')

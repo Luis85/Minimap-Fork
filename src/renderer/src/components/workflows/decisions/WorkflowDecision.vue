@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch, reactive } from 'vue'
 import type { WorkflowRun } from '../../../../../shared/workflows/journal'
-import { decisionFields, readDecision, readDecisionId, revisionChoices } from '../../../../../shared/workflows/decision'
+import {
+  type DecisionReceipt,
+  decisionFields,
+  readDecision,
+  readDecisionId,
+  revisionChoices
+} from '../../../../../shared/workflows/decision'
 import { useMessages } from '../../../composables/use-i18n'
 import { setting, exampleValue } from '../../../workflows/forms'
 
 const props = defineProps<{ run: WorkflowRun; invocationId: number; questionId: string; busy?: boolean }>()
-const emit = defineEmits<{ answer: [input: { answer: string }] }>()
+const emit = defineEmits<{ answer: [input: { answer: string }, settle: (receipt: DecisionReceipt) => void] }>()
 const t = useMessages()
 const labels = computed(() => t.value.workflows.decision)
 const state = computed(() => props.run.checkpoints.at(-1)?.state)
@@ -30,14 +36,15 @@ const values = reactive(new Map<string, string>())
 const evidence = ref('')
 const choice = ref('')
 const targetId = ref('')
-const sent = ref(false)
+const receipt = ref<DecisionReceipt | 'pending'>('refused')
+const buttonLabel = computed(() => (receipt.value === 'refused' ? labels.value.submit : labels.value[receipt.value]))
 const artifact = computed(() => setting(node.value?.settings, 'artifact') || labels.value.none)
 const reason = computed(
   () => setting(node.value?.settings, 'reason') || setting(node.value?.settings, 'prompt') || labels.value.defaultReason
 )
 const impact = computed(() => setting(node.value?.settings, 'impact') || labels.value.defaultImpact)
 const rows = computed(() => (choice.value === 'accept' ? fields.value : []))
-const disabled = computed(() => !answer.value || props.busy || sent.value)
+const disabled = computed(() => !answer.value || props.busy || receipt.value !== 'refused')
 const title = computed(() => node.value?.name || (node.value ? t.value.workflows.canvas.kinds[node.value.kind] : ''))
 const targetsNamed = computed(() => targets.value.map((target) => ({ id: target.id, name: target.name || target.id })))
 const answer = computed(() => {
@@ -60,16 +67,19 @@ const answer = computed(() => {
   return readDecision(props.run, node.value, props.questionId, raw) ? raw : undefined
 })
 watch([() => props.questionId, () => props.invocationId], () => {
-  sent.value = false
+  receipt.value = 'refused'
   values.clear()
   evidence.value = ''
   choice.value = ''
   targetId.value = ''
 })
 function submit() {
-  if (!answer.value || props.busy || sent.value) return
-  sent.value = true
-  emit('answer', { answer: answer.value })
+  if (!answer.value || props.busy || receipt.value !== 'refused') return
+  receipt.value = 'pending'
+  const { questionId, invocationId } = props
+  emit('answer', { answer: answer.value }, (next) => {
+    if (props.questionId === questionId && props.invocationId === invocationId) receipt.value = next
+  })
 }
 </script>
 <template>
@@ -117,7 +127,7 @@ function submit() {
       ><textarea data-decision="evidence" rows="3" v-model="evidence" required />
     </label>
     <button data-decision="submit" type="submit" class="button primary" :disabled="disabled">
-      {{ sent ? labels.done : labels.submit }}
+      {{ buttonLabel }}
     </button>
   </form>
   <p v-else role="status">{{ labels.stale }}</p>

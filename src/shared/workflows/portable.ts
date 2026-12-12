@@ -1,4 +1,6 @@
-import { externalSchema } from './external'
+import { triggerSchema, waitSchema } from './triggers'
+import { secretName, usageSchema } from './effects'
+import { externalSchema, externalRequest } from './external'
 import { gitActionSchema } from './git'
 import { serviceActionSchema, workflowCall } from './service'
 import * as v from 'valibot'
@@ -26,6 +28,12 @@ const completion = v.picklist(['confirmation', 'result', 'artifact', 'command', 
 // Nur deklarative Angaben. Insbesondere keine Feldwerte, Freigaben, Sitzungen, Schlüssel oder Laufstände.
 const settings = v.object({
   action: v.optional(v.union([serviceActionSchema, gitActionSchema, externalSchema])),
+  trigger: v.optional(triggerSchema),
+  wait: v.optional(waitSchema),
+  budget: v.optional(usageSchema),
+  secretRefs: v.optional(v.array(secretName)),
+  timeout: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
+  retries: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
   startFields: fields,
   variables: fields,
   inputs: fields,
@@ -58,11 +66,24 @@ export function portable(input: unknown): WorkflowDefinition | undefined {
     const projected = v.safeParse(settings, part.settings)
     if (!projected.success) return undefined
     part.settings = projected.output
+    if (projected.output.action?.kind === 'http' && (!('kind' in part) || !externalRequest(part))) return undefined
   }
   return doc
 }
 
 type Requirement = ImportSummary['requirements'][number]
+function settingRequirements(raw: unknown, add: (kind: Requirement['kind'], source: unknown) => void) {
+  const result = v.safeParse(settings, raw)
+  if (!result.success) return
+  const { skill, file, secretRefs, trigger, wait } = result.output
+  add('skill', skill)
+  add('file', file)
+  for (const key of secretRefs ?? []) add('secret', key)
+  for (const event of [trigger, wait]) {
+    if (event && 'path' in event) add('file', event.path)
+    if (event?.kind === 'completion') add('workflow', event.workflowId)
+  }
+}
 export function requirements(doc: WorkflowDefinition) {
   const result: Requirement[] = []
   const add = (kind: Requirement['kind'], source: unknown) => {
@@ -72,8 +93,7 @@ export function requirements(doc: WorkflowDefinition) {
   for (const lane of doc.lanes) add('agent', lane.suggestedAgentId)
   for (const node of doc.nodes) if (node.kind === 'agent') add('agent', node.agentId)
   for (const part of [doc, ...doc.nodes]) {
-    add('skill', part.settings?.['skill'])
-    add('file', part.settings?.['file'])
+    if (part.settings) settingRequirements(part.settings, add)
   }
   return result
 }

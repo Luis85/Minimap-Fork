@@ -25,6 +25,27 @@ const findings = (definition: WorkflowDefinition) =>
   validateWorkflow(definition).findings.map((f) => [f.elementId, f.code])
 
 describe('Prüfung vor Veröffentlichung und produktivem Start', () => {
+  it('verlangt genau einen Start im Hauptprozess und in jedem Teilprozess', () => {
+    const duplicate = { ...start, id: 's2' }
+    expect(findings({ ...graph, nodes: [...graph.nodes, duplicate] })).toContainEqual(['workflow', 'multipleStarts'])
+    const sub = { ...box, id: 'review', kind: 'subprocess' } as const
+    const nested = [
+      { ...start, id: 'i', parentId: 'review' },
+      { ...duplicate, parentId: 'review' }
+    ]
+    expect(findings({ ...graph, nodes: [start, end, sub, ...nested] })).toContainEqual(['review', 'multipleStarts'])
+  })
+  it.each(['onError', 'onTimeout'])('verlangt für %s eine eigene ausgehende Kante', (key) => {
+    for (const value of ['weg', 's-review', 123])
+      expect(findings(withTask({ ...completed, [key]: value }))).toContainEqual(['review', 'invalidReference'])
+    expect(findings(withTask({ ...completed, [key]: 'review-e' }))).not.toContainEqual(['review', 'invalidReference'])
+  })
+  it.each(['artifact', 'command', 'ticket'])('verweigert %s als ungeprüftes Prompt-Kriterium', (rule) => {
+    expect(findings(withTask({ completion: ['confirmation', rule] }, 'prompt'))).toContainEqual([
+      'review',
+      'unsupportedCompletion'
+    ])
+  })
   it('lässt einen vollständigen Ablauf und Hinweise allein zu', () => {
     expect(validateWorkflow(graph)).toEqual({ findings: [], canPublish: true, canStart: true })
     expect(validateWorkflow({ ...graph, name: '' })).toEqual({

@@ -50,6 +50,7 @@ async function setup(doc = definition) {
   const files = memoryFiles({
     '.minimap/workflows/README.md': 'README',
     'docs/test.md': 'Test',
+    'README.md': 'Einstieg',
     '.claude/skills/review/SKILL.md': 'Skill'
   })
   const library = createWorkflowLibrary(files, root)
@@ -60,6 +61,96 @@ async function setup(doc = definition) {
 }
 const destination = { file: 'Import.bpmn', id: 'neu', activateFor: '', mappings: [] }
 describe('Workflow-Übertragung', () => {
+  it('erhält Auslöser, Wartezustand und Budget und bindet Projektpfade ausdrücklich neu', async () => {
+    const trigger = { kind: 'schedule', minutes: 30, limit: 1, missed: 'skip' }
+    const wait = { kind: 'file', path: 'docs/test.md' }
+    const budget = { cost: 5, tokens: 300 }
+    const start = { ...box, id: 's', kind: 'start' as const, settings: { trigger } }
+    const hold = { ...box, id: 'reviewer', kind: 'human' as const, settings: { wait, completion: 'result', budget } }
+    const { transfer, request } = await setup({
+      ...definition,
+      settings: { budget },
+      nodes: [start, hold, definition.nodes[2]!]
+    })
+    const { text } = value(await transfer.exportFile({ ...request, format: 'package' }))
+    expect(value(transfer.inspect(text)).requirements).toContainEqual({ kind: 'file', source: 'docs/test.md' })
+    expect(await transfer.importDraft({ ...destination, text })).toMatchObject({ reason: 'mapping' })
+    const imported = value(
+      await transfer.importDraft({
+        ...destination,
+        text,
+        mappings: [{ kind: 'file', source: 'docs/test.md', target: 'README.md' }]
+      })
+    ).definition
+    expect(imported.settings?.['budget']).toEqual(budget)
+    expect(imported.nodes[0]?.settings?.['trigger']).toEqual(trigger)
+    expect(imported.nodes[1]?.settings).toMatchObject({ wait: { kind: 'file', path: 'README.md' }, budget })
+  })
+  it('fordert für einen Workflow-Auslöser eine neue Bindung und bewahrt Timer', async () => {
+    const trigger = { kind: 'completion', workflowId: 'review-alt' }
+    const wait = { kind: 'timer', minutes: 10 }
+    const start = { ...box, id: 's', kind: 'start' as const, settings: { trigger } }
+    const hold = { ...box, id: 'reviewer', kind: 'human' as const, settings: { wait, completion: 'result' } }
+    const { transfer, request } = await setup({ ...definition, nodes: [start, hold, definition.nodes[2]!] })
+    const { text } = value(await transfer.exportFile({ ...request, format: 'package' }))
+    expect(await transfer.importDraft({ ...destination, text })).toMatchObject({ reason: 'mapping' })
+    const result = value(
+      await transfer.importDraft({
+        ...destination,
+        text,
+        mappings: [{ kind: 'workflow', source: 'review-alt', target: 'review-neu' }]
+      })
+    )
+    expect(result.definition.nodes[0]?.settings?.['trigger']).toEqual({ kind: 'completion', workflowId: 'review-neu' })
+    expect(result.definition.nodes[1]?.settings?.['wait']).toEqual(wait)
+  })
+  it('exportiert nur den Geheimnisnamen und verlangt vor der Übernahme eine gültige lokale Zuordnung', async () => {
+    const action = {
+      kind: 'http',
+      mode: 'pull',
+      target: 'https://api.github.com/repos/a/b/pulls',
+      head: 'feature',
+      base: 'main',
+      title: 'Review',
+      body: ''
+    }
+    const task = {
+      ...box,
+      kind: 'service' as const,
+      id: 'reviewer',
+      settings: { action, completion: 'result', secretRefs: ['GitHub'], credentials: 'privat' }
+    }
+    const { transfer, request } = await setup({
+      ...definition,
+      nodes: [definition.nodes[0]!, task, definition.nodes[2]!]
+    })
+    const { text } = value(await transfer.exportFile({ ...request, format: 'package' }))
+    expect(text).not.toContain('privat')
+    expect(value(transfer.inspect(text)).requirements).toEqual([{ kind: 'secret', source: 'GitHub' }])
+    const map = (target: string) =>
+      transfer.importDraft({ ...destination, text, mappings: [{ kind: 'secret', source: 'GitHub', target }] })
+    expect(await map('../privat')).toMatchObject({ reason: 'mapping' })
+    expect(await transfer.importDraft({ ...destination, text })).toMatchObject({ reason: 'mapping' })
+    const imported = value(await map('ProjektToken'))
+    expect(imported.definition.nodes[1]?.settings?.['secretRefs']).toEqual(['ProjektToken'])
+  })
+  it('verweigert den Export unvollständiger externer Aufrufe', async () => {
+    const action = {
+      kind: 'http',
+      mode: 'pull',
+      target: 'https://api.github.com/repos/a/b/pulls',
+      head: 'feature',
+      base: 'main',
+      title: 'Review',
+      body: ''
+    }
+    const task = { ...box, kind: 'service' as const, id: 'reviewer', settings: { action, completion: 'result' } }
+    const { transfer, request } = await setup({
+      ...definition,
+      nodes: [definition.nodes[0]!, task, definition.nodes[2]!]
+    })
+    expect(await transfer.exportFile({ ...request, format: 'package' })).toHaveProperty('reason')
+  })
   it('trennt nicht ausführbares Standard-BPMN und das Paket mit Manifest und Dokumentation', async () => {
     const { transfer, request } = await setup()
     const xml = value(await transfer.exportFile({ ...request, format: 'xml' })).text

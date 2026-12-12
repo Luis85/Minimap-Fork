@@ -2,7 +2,9 @@ import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import type { WorkflowNode } from './model'
 import type { WorkflowRun } from './journal'
-import { taskSettingsSchema, validFieldValue, type WorkflowField } from './settings'
+import { confirmedPrompt, taskSettingsSchema, validFieldValue, type WorkflowField } from './settings'
+
+export type DecisionReceipt = 'done' | 'refused' | 'uncertain'
 
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty())
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
@@ -64,6 +66,7 @@ export function readDecision(run: WorkflowRun, node: WorkflowNode, questionId: s
     const target = revisionChoices(run, node).find((n) => n.id === response.targetId)
     return target ? ({ kind: 'revise', targetId: target.id, safeToRepeat: true } as const) : undefined
   }
+  if (node.kind === 'prompt' && !confirmedPrompt(node.settings?.['completion'])) return undefined
   const fields = decisionFields(node)
   if (!fields) return undefined
   const names = new Set(fields.map((f) => f.name))

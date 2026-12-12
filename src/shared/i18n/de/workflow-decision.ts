@@ -17,6 +17,8 @@ export const workflowDecision = {
   revise: 'Überarbeiten',
   submit: 'Entscheidung abgeben',
   stale: 'Diese Anfrage ist nicht mehr offen.',
+  pending: 'Entscheidung wird übermittelt …',
+  uncertain: 'Übermittlung unklar. Bitte den Lauf prüfen.',
   done: 'Entscheidung übermittelt',
   required: 'Pflichtfeld'
 }

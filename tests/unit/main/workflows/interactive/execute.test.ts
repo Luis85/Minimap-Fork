@@ -42,6 +42,7 @@ function setup(kind: 'prompt' | 'human', settings: Record<string, unknown> = {})
     },
     command,
     secrets: new Map(),
+    stillAllowed: async () => true,
     page: fakePage(1)
   }
   const send = vi.fn(async () => ({ sessionId: sid('abc') }))

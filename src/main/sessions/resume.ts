@@ -22,6 +22,7 @@ import type { Terminals } from '../terminal'
 import type { Page } from '../ports/page'
 
 export interface ResumeDependencies {
+  canLaunch?: () => Promise<boolean>
   cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove'>
   /** Prüft den Arbeitsordner der Session. */
   files: Pick<EnvironmentFiles, 'folderAt'>
@@ -102,11 +103,13 @@ async function resume(
     throw new Failed('elsewhere', messages().failures.resume.newId)
   }
   if (found.stoppedAttachId) {
+    if (deps.canLaunch && !(await deps.canLaunch())) throw new Failed('gone', messages().failures.common.launchDenied)
     // `claude attach` weckt sie gleich; ihr Prozess startet erst dann.
     deps.holdStarting(found.stoppedAttachId, sessionId)
     return { attachId: found.stoppedAttachId }
   }
   const worktree = await deps.worktreeOf(environmentPath, cwd)
+  if (deps.canLaunch && !(await deps.canLaunch())) throw new Failed('gone', messages().failures.common.launchDenied)
   await resumeInBackground(deps, sessionId, cwd, worktree && worktreeEnvironment(worktree))
   return {}
 }
