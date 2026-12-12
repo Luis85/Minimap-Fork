@@ -233,6 +233,25 @@ export const files = {
     cancel: 'Abbrechen'
   },
   /** Im HTML aus dem Arbeits-Thread der Vorschau (`preview/markdown.ts`). */
+  reader: {
+    button: 'Aa',
+    title: 'Lesedarstellung',
+    font: 'Schrift',
+    fonts: { sans: 'Sans · Inter', serif: 'Serif · Source Serif 4', mono: 'Mono · JetBrains Mono' },
+    size: (pixels: number) => `Größe · ${pixels} px`,
+    width: 'Lesebreite',
+    widths: { narrow: 'Schmal', normal: 'Normal', full: 'Volle Breite' },
+    leading: 'Zeilenabstand',
+    spacings: {
+      workspace: 'Workspace · 1,52',
+      compact: 'Kompakt · 1,45',
+      normal: 'Normal · 1,7',
+      relaxed: 'Weit · 1,9'
+    },
+    metadata: 'Wortzahl und Lesezeit anzeigen',
+    reset: 'Zurücksetzen',
+    done: 'Fertig'
+  },
   markdown: {
     issues: 'Ungeklärte Wikilinks',
     ambiguous: 'Mehrere Treffer. Ziel auswählen.',

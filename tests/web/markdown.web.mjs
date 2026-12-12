@@ -32,3 +32,38 @@ test('Workspace: Lesefläche in schmalen und breiten Feldern', async ({ page }) 
     await style.evaluate((element) => element.remove())
   }
 })
+
+test('Aa lädt alle Leseschriften lokal und lässt die Bedienelemente in der App-Schrift', async ({ page }) => {
+  const foreign = []
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (route) => {
+    foreign.push(route.request().url())
+    return route.abort()
+  })
+  await page.goto('/')
+  await page.getByRole('treeitem', { name: 'docs', exact: true }).click()
+  await page.getByRole('treeitem', { name: 'leseprobe.md' }).click()
+  const article = page.locator('.file-preview article[data-profile="file"]')
+  await expect(article.locator('h1').first()).toHaveText('Am Fluss')
+  const button = page.getByRole('button', { name: 'Lesedarstellung' })
+  await button.click()
+  const dialog = page.getByRole('dialog', { name: 'Lesedarstellung' })
+  for (const [choice, family] of Object.entries({ sans: 'Inter', serif: 'Source Serif 4', mono: 'JetBrains Mono' })) {
+    await dialog.locator('select[name=font]').selectOption(choice)
+    await expect(article).toHaveCSS('font-family', new RegExp(family))
+    const loaded = await article.evaluate(async (element, face) => {
+      const fonts = element.ownerDocument.fonts
+      const styles = await Promise.all(['normal', 'italic'].map((style) => fonts.load(style + ' 15px "' + face + '"')))
+      return styles.every((list) => list.some((font) => font.status === 'loaded'))
+    }, family)
+    expect(loaded).toBe(true)
+    await expect(dialog).not.toHaveCSS('font-family', new RegExp(family))
+  }
+  await dialog.getByRole('checkbox').check()
+  await expect(article.locator('.reading-stats')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Zurücksetzen' }).click()
+  await expect(article.locator('.reading-stats')).toBeHidden()
+  await expect(article).toHaveCSS('font-family', /Inter/)
+  await page.keyboard.press('Escape')
+  await expect(button).toBeFocused()
+  expect(foreign).toEqual([])
+})

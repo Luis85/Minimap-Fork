@@ -35,8 +35,25 @@ const sidebarWidth = v.optional(
   null
 )
 
+const readerSchema = v.object({
+  font: v.picklist(['sans', 'serif', 'mono']),
+  size: v.pipe(v.number(), v.integer(), v.minValue(13), v.maxValue(22)),
+  width: v.picklist(['narrow', 'normal', 'full']),
+  leading: v.picklist(['workspace', 'compact', 'normal', 'relaxed']),
+  metadata: v.boolean(),
+  theme: v.picklist(['minimap', 'light', 'paper'])
+})
+
+export type ReaderSettings = v.InferOutput<typeof readerSchema>
+
+/** Workspace ist der Ausgangspunkt der Dateivorschau und das Ziel von „Zurücksetzen“. */
+export function readerDefaults(): ReaderSettings {
+  return { font: 'sans', size: 15, leading: 'workspace', width: 'full', metadata: false, theme: 'minimap' }
+}
+
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
 export const SETTINGS = {
+  markdownReader: v.optional(readerSchema, readerDefaults),
   /** „Automatisch speichern“ (Menü Datei). */
   autoSave: v.optional(v.boolean(), false),
   /** Die Sprache aus dem Menü; `system`: wie das System. */

@@ -4,6 +4,7 @@
   min-width: 0;
   padding: 24px clamp(16px, 6cqw, 36px) 42vh;
   color: var(--reader-text, var(--text));
+  font-family: var(--reader-font, var(--reader-sans));
   font-size: var(--reader-size, var(--text-reader));
   line-height: var(--reader-leading, 1.52);
   overflow-wrap: anywhere;
@@ -80,7 +81,7 @@
 }
 
 .markdown-view[data-profile='file'] :deep(:is(pre, code)) {
-  font: 0.89em/1.65 var(--mono);
+  font: 0.89em/1.65 var(--reader-mono);
 }
 
 .markdown-view[data-profile='file'] :deep(pre code) {

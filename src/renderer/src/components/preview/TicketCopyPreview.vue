@@ -16,6 +16,8 @@ import type { EntryPath } from '../../../../shared/brands'
 import { entryName, type FilePreview } from '../../../../shared/explorer'
 import type { PaneId } from '../../../../shared/pane'
 import { api } from '../../app/api'
+import { useSettingsStore } from '../../stores/settings'
+import { readerStyle } from '../../preview/reader-style'
 import { useMessages } from '../../composables/use-i18n'
 import { useRenderedPreview } from '../../composables/use-rendered-preview'
 import { usePaneHandle } from '../../composables/use-pane-handle'
@@ -52,6 +54,7 @@ const props = withDefaults(
 const emit = defineEmits<{ back: []; close: [] }>()
 
 const t = useMessages()
+const settings = useSettingsStore()
 const mainView = useViewStore()
 const workflowBoard = useWorkflowBoardStore()
 /** Der Worktree im Titel: der, aus dem der Hauptprozess liest. */
@@ -123,7 +126,12 @@ onBeforeUnmount(() => {
         <PaneCloseButton :pane="pane" :show-close="split" class="quiet square close" @close="emit('close')" />
       </div>
     </header>
-    <div class="body" tabindex="0" :aria-label="t.files.preview.content">
+    <div
+      class="body"
+      :style="isMarkdown && profile === 'file' ? readerStyle(settings.values.markdownReader) : undefined"
+      tabindex="0"
+      :aria-label="t.files.preview.content"
+    >
       <FilePreviewContent
         :preview="preview"
         :label="label"

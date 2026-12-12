@@ -13,6 +13,8 @@ import {
 import { entryName, isHtmlFile, PREVIEW_TEXT_BYTES, type FilePreview } from '../../../../shared/explorer'
 import type { PaneId } from '../../../../shared/pane'
 import { previewSlots } from '../../frame/pane-slots'
+import { useSettingsStore } from '../../stores/settings'
+import { readerStyle } from '../../preview/reader-style'
 import { useMessages } from '../../composables/use-i18n'
 import { visibleName } from '../../terminal/mention'
 import type { CanvasMode } from '../../canvas/notice'
@@ -39,6 +41,7 @@ import { htmlModeOf } from '../../preview/html-mode'
 import { useEditingStore } from '../../stores/editing'
 import { useViewStore } from '../../stores/view'
 import FilePreviewBar from './FilePreviewBar.vue'
+import ReaderButton from './ReaderButton.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
 import { api } from '../../app/api'
 import { useExternalOpen } from '../../composables/use-external-open'
@@ -72,6 +75,7 @@ const props = withDefaults(
 const emit = defineEmits<{ back: []; close: [] }>()
 
 const t = useMessages()
+const settings = useSettingsStore()
 const mainView = useViewStore()
 const edits = useEditingStore()
 const name = entryName(props.path)
@@ -295,7 +299,11 @@ onBeforeUnmount(() => {
       :active="active"
       :shared-toolbar="sharedToolbar"
       @leave="leave"
-    />
+    >
+      <template #document-actions>
+        <ReaderButton v-if="asMarkdown && (modeSwitch || paged === 'deferred')" />
+      </template>
+    </FilePreviewBar>
     <p v-if="truncated" class="banner notice-banner">
       {{ t.files.preview.truncated(megabytes(PREVIEW_TEXT_BYTES)) }}
       <button type="button" class="button" :disabled="opening" :aria-busy="opening" @click="openFile">
@@ -315,6 +323,7 @@ onBeforeUnmount(() => {
     <div
       ref="body"
       class="body"
+      :style="asMarkdown ? readerStyle(settings.values.markdownReader) : undefined"
       :class="{ 'has-canvas': showCanvas, 'has-frame': frameUrl }"
       tabindex="0"
       :aria-label="t.files.preview.content"
