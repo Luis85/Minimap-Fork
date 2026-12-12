@@ -58,6 +58,7 @@ export function readerDefaults(): ReaderSettings {
 
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
 export const SETTINGS = {
+  markdownShortCode: v.optional(v.boolean(), true),
   markdownShare: v.optional(v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(80)), 50),
   markdownMode: v.optional(v.picklist(['read', 'split', 'source']), 'read'),
   markdownDoubleClick: v.optional(v.boolean(), true),
