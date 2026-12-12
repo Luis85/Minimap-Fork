@@ -22,3 +22,4 @@ M1 · Reader · [Spezifikation, Q7, Q8, Q12, Q67, Q84](../specs/markdown-experie
 ## Comments
 
 - 75d1a8d45 gebaut in Welle 5, Prüfung am Ende.
+- Offline-Fonts einschließlich kursiver Varianten 285928 Bytes. FilePreviewContent.test.ts sortiert die Klassennamen. Alle sechs Fälle in dieser Datei bestanden beim Wiederholen.

@@ -22,3 +22,4 @@ M1 · Reader · [Spezifikation, Q11, Q63, Q70, Q75](../specs/markdown-experience
 ## Comments
 
 - 7a37633a1 gebaut in Welle 5, Prüfung am Ende.
+- 7a37633a1. EnvironmentView.drawer.test.ts prüft drei neue Fokusfälle. Der bestehende Umschalter-Test wartet auf dynamische Importe. Der Nachtest mit --testTimeout=30000 bestand 16/16, die normale Frist bleibt zu prüfen.

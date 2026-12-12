@@ -22,3 +22,4 @@ M1 · Reader · [Spezifikation, Q4, Q62, Q63, Q71, Q72, Q73](../specs/markdown-e
 ## Comments
 
 - 484d53761 gebaut in Welle 4, Prüfung am Ende.
+- 48 Unit-Tests und vier Browserläufe über DE und EN mit je vier Breiten grün. 495f98090 korrigiert die Typisierung im Browsertest. Zwischenstand quality:change am 5a90d908b meldet FilePreviewBar.vue:71, kognitive Komplexität 22.

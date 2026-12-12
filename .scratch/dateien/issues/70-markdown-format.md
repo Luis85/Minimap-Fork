@@ -22,3 +22,4 @@ M4 · Editor · [Spezifikation, Q53, Q54](../specs/markdown-experience.md) · [U
 ## Comments
 
 - 295619fcd gebaut in Welle 6, Prüfung am Ende.
+- 34 gezielte Tests grün. Die Hilfen gelten pro Editorinstanz. Mod+I hat im Markdown-Editor Vorrang vor der CodeMirror-Syntaxauswahl.
