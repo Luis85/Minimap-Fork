@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 37: Lesefläche im Stil von Workspace gestalten
 
 **What to build:** Die Datei öffnet mit der kompakten Typografie und den Abständen von B.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q1, Q6, Q7, Q8, Q61, Q64, Q66, Q69, Q74, Q99](..
 - [ ] Bei 320 und 1280 px prüfen, dass lange Pfade und breite Blöcke keine horizontale Bewegung des ganzen Feldes erzeugen.
 
 ## Comments
+
+- bf04faaf2 gebaut in Welle 3, Prüfung am Ende.
