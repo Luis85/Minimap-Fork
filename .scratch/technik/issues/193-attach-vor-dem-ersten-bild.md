@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 193: Attach vor dem ersten Bild reproduzierbar prüfen
 
 **What to build:** Unter Last wird die Fehlermeldung im Test zum ersten Bild, bevor das Ende des Prozesses eintrifft. Die Fälle 07:90 und 07:130 scheiterten auch auf der Basis von PR 35.
@@ -18,3 +22,5 @@
 ## Comments
 
 - 2026-12-12, Welle 0. Aus den Nachprüfungen von PR 35, Basis `47ca5910c`.
+
+- 2026-12-12, Gebaut in Welle 4, Prüfung am Ende. `bd7a1fd7c`. Der Fake-Einstieg legt ausschließlich für die beiden Fixtures zum frühen Attach-Ende die letzte Ausgabe direkt vor die echte Exit-Meldung. 35 fokussierte Tests bestanden. Keine Änderung der Produktfristen.

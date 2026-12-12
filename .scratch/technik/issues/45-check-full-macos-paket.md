@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 45: `check:full` prüft das macOS-Paket
 
 **What to build:** `npm run check:full` baut unter macOS das Paket, prüft seinen Inhalt und startet es kurz, wie unter Windows (`check-win-package.mjs`, `smoke-win-package.mjs`).
@@ -27,3 +31,5 @@
 - 2026-12-10, Hinweis aus technik/184: Das erste Kriterium ist teilweise vorbereitet. `scripts/package/check-mac-package.mjs` prüft die Fuses des Programms in `Minimap.app/Contents/MacOS`, es gibt `build:mac`, und `check-package.mjs` hat einen Eintrag `darwin` ohne Starttest. Der Rest der Inhaltsprüfung (node-pty, Lizenzen, asar), der Starttest und der Lauf auf einem Mac fehlen. Nichts abgehakt.
 
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Die vorhandene Paketprüfung für Apple Silicon in check:full einbinden und das Paket mit isoliertem Profil kurz starten. 2. Keine Installation oder Änderung der Nutzerdaten. Ausführung auf dem Mac bleibt getrennt nachzuweisen.
+
+- 2026-12-12, Gebaut in Welle 4, Prüfung am Ende. `d8b8bfcc4`, `e3a73833c`, `72bb8601c`. Paketinhalt und Start im eigenen Profil sind verdrahtet. 14 Windows-Tests mit Modellpaketen bestanden, Unix-Ausführrechte wurden übersprungen. Echte Ausführung auf Apple Silicon und Linux erforderlich.
