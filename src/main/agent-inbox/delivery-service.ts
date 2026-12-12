@@ -6,6 +6,8 @@ import {
   type DeliverySettings,
   type DeliverySnapshot
 } from '../../shared/agent-inbox/delivery'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import type { MigrationCommand, MigrationResult } from '../../shared/agent-inbox/migration'
 import type { InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AgentProvider } from '../ports/agent-provider'
@@ -183,6 +185,11 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     subscribe,
     async read(root: AbsolutePath): Promise<DeliverySnapshot> {
       return (await environments.get(root)?.engine)?.snapshot() ?? emptyDeliverySnapshot
+    },
+    async migrate(root: AbsolutePath, files: EnvironmentFiles, command: MigrationCommand): Promise<MigrationResult> {
+      const engine = await environments.get(root)?.engine
+      if (!engine || ending) return { reason: 'unavailable' }
+      return engine.migrate(files, command)
     },
     async control(root: AbsolutePath, command: DeliveryControl): Promise<DeliveryCommandResult> {
       return (await environments.get(root)?.engine)?.control(command) ?? unavailable
