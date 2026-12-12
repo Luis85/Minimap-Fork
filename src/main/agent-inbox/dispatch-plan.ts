@@ -14,6 +14,7 @@ export type DispatchSource = {
   profile: AgentProfile
   thread: Thread
   manual: boolean
+  resumeOf?: string
 }
 export type Candidate = DispatchSource & { claim: InboxClaimRow }
 type State = Pick<Delivery, 'status' | 'reason'>

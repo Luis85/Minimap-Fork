@@ -79,3 +79,13 @@ V2.1 bietet externen Teilnehmern optional `wait_for_reply`. Für `parent_id` die
 ~~~json
 {"name":"wait_for_reply","arguments":{"parent_id":"<message_id>","timeout_ms":5000}}
 ~~~
+
+## Parallele Aufträge und Fortsetzung
+
+Bei `delegate` legt `continuation` die Ergebnisbedingung fest. `none` ist die Vorgabe. Für `first` und `all` beantrage die zusätzliche Freigabe `continue`. Mehrere Ziele erfordern `round`. Jeder Empfänger übernimmt separat, veröffentlicht mit seiner eigenen `claim_id` eine passive Antwort und bestätigt diese mit `acknowledge`, Phase `completed` und `result_id`. Eine Eingangsbestätigung, eine Statusmeldung oder eine unbelegte Datei erfüllt die Bedingung nicht.
+
+~~~json
+{"name":"delegate","arguments":{"idempotency_key":"vergleich-1","title":"Vergleich","to":["agent:reviewer","agent:tester"],"goal":"Änderung prüfen","source":"Vorlage","decisions":[],"artifacts":[],"open_questions":[],"next_step":"Ergebnis veröffentlichen","continuation":"all"}}
+~~~
+
+Der Auslöser in `list_messages` trägt einmalig `continuation_summary` mit `order_id`, `condition` und `result_ids`. Im Auftragsdialog führen die Verweise zu den tatsächlichen Nachrichten. Weitere Ergebnisse bleiben in der Historie. An ein Postfach oder einen Menschen geht die Übersicht ohne neuen Modellaufruf. Ein verwalteter Agent darf nur mit belegter eigener Weitergabe, gültiger Freigabe und passendem Profil einmal weiterarbeiten.

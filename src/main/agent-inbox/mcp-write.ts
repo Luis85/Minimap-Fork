@@ -104,6 +104,7 @@ function planTask(
       ...destinations,
       kind: 'handoff',
       body: handoff(args),
+      continuation: args.continuation,
       expectsResponse: true,
       ...(parent ? { correlationId: parent.correlationId, replyTo: thread_id ? parent.id : null } : {}),
       references: [...references, ...artifacts.map((path) => ({ kind: 'artifact' as const, path }))]
@@ -117,6 +118,7 @@ function rights(command: PublicationRequest) {
   if (command.kind === 'handoff' || command.kind === 'assignment') required.push('delegate')
   if (command.expectsResponse && command.to.some((to) => to !== 'human:owner')) required.push('activate')
   if (command.round) required.push('round')
+  if (command.continuation && command.continuation !== 'none') required.push('continue')
   return required
 }
 

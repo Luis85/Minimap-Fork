@@ -3,7 +3,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { InboxThreadWriter } from './thread-writer'
 import type { OpenInboxJournal } from '../ports/inbox-journal'
 import type { InboxRoot } from './inbox-root'
-import { terminalPublication } from './publication'
+import { restorePublications, terminalPublication } from './publication'
 import { childEntry, ROOT_ENTRY } from '../../shared/brands'
 import { readMessage } from './markdown'
 
@@ -24,11 +24,14 @@ export function claimProof(files: EnvironmentFiles, writer: InboxThreadWriter, p
       return
     return parsed
   }
-  async function source(root: InboxRoot, row: Offer) {
+  async function source(root: InboxRoot, row: Offer & { resumeOf?: string | undefined }) {
     const item = await message(root, row)
-    return Boolean(item?.expectsResponse && item.to.includes(row.recipient))
+    if (!item || !item.to.includes(row.recipient)) return false
+    return row.resumeOf
+      ? item.replyTo === row.resumeOf && item.kind === 'response' && !item.expectsResponse
+      : item.expectsResponse
   }
-  async function result(root: InboxRoot, row: InboxClaimRow) {
+  async function reply(root: InboxRoot, row: InboxClaimRow) {
     if (!row.claimId) return
     const log = await publications(root.root)
     if ('reason' in log) return
@@ -36,10 +39,41 @@ export function claimProof(files: EnvironmentFiles, writer: InboxThreadWriter, p
       const receipt = terminalPublication(log, files.hash.sha256OfText, root.id, row.claimId)
       if (!receipt || receipt.threadId !== row.threadId) return
       const reply = await message(root, receipt)
-      if (reply?.from === row.recipient && reply.replyTo === row.messageId) return receipt.messageId
+      if (reply?.from === row.recipient && reply.replyTo === row.messageId)
+        return { ...reply, fingerprint: receipt.fingerprint }
     } finally {
       await log.close()
     }
   }
-  return { source, result, hash: files.hash.sha256OfText }
+  async function order(root: InboxRoot, row: InboxClaimRow) {
+    const item = await message(root, row)
+    if (
+      !item?.continuation ||
+      item.continuation === 'none' ||
+      !item.expectsResponse ||
+      !['assignment', 'handoff'].includes(item.kind)
+    )
+      return
+    const log = await publications(root.root)
+    if ('reason' in log) return
+    try {
+      const ledger = restorePublications(log)
+      if ('reason' in ledger) return
+      for (const entry of ledger.records.values()) {
+        if (
+          entry.published &&
+          entry.row.messageId === row.messageId &&
+          entry.row.threadId === row.threadId &&
+          entry.row.fingerprint === row.fingerprint
+        )
+          return item
+      }
+    } finally {
+      await log.close()
+    }
+  }
+  async function result(root: InboxRoot, row: InboxClaimRow) {
+    return (await reply(root, row))?.id
+  }
+  return { source, result, reply, order, hash: files.hash.sha256OfText }
 }

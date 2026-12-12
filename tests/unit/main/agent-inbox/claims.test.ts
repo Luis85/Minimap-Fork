@@ -268,4 +268,92 @@ describe('Ein Anspruch je Zustellung', () => {
     expect(completed.state).toBe('completed')
     expect(await reserve()).toHaveProperty('reason')
   }, 30000)
+
+  it.each(['first', 'all', 'none'] as const)(
+    'reserviert bei %s auch nach erneutem Öffnen nur die belegte Fortsetzung',
+    async (condition) => {
+      const targets = [actor, target]
+      const command = {
+        actor: owner,
+        inboxId,
+        kind: 'assignment' as const,
+        to: targets,
+        expectsResponse: true,
+        body: 'Gemeinsam prüfen',
+        references: [],
+        idempotencyKey: 'parallel',
+        continuation: condition
+      }
+      const post = await coordinator.publish(context, command, live)
+      if ('reason' in post) throw new Error(post.reason)
+      const { threadId, messageId, fingerprint } = post
+      async function summary() {
+        return accepted(await claims().list(context))
+          .filter((item) => item.messageId === messageId)
+          .flatMap((item) => (item.summary ? [item.summary] : []))
+      }
+      for (const recipient of targets)
+        accepted(await claims().offer(context, { threadId, messageId, fingerprint, recipient }))
+      expect(await summary()).toEqual([])
+      const results: string[] = []
+      for (const recipient of targets.toReversed()) {
+        const item = accepted(await claims().list(context)).find(
+          (delivery) => delivery.messageId === messageId && delivery.recipient === recipient
+        )!
+        const taken = accepted(
+          await claims().reserve(
+            context,
+            {
+              actor: recipient,
+              via: 'mailbox',
+              holder,
+              deliveryId: item.deliveryId,
+              expectedRevision: 1,
+              idempotencyKey: 'anspruch',
+              leaseMs: 1000
+            },
+            live
+          )
+        )
+        const delivery = { actor: recipient, holder, deliveryId: item.deliveryId, claimId: taken.claimId! }
+        accepted(await claims().acknowledge(context, { ...delivery, phase: 'started', idempotencyKey: 'start' }, live))
+        const reply = await coordinator.publish(
+          context,
+          {
+            inboxId,
+            actor: recipient,
+            threadId,
+            replyTo: messageId,
+            correlationId: messageId,
+            kind: 'response',
+            to: [owner],
+            body: 'Ergebnis',
+            expectsResponse: false,
+            executionId: taken.claimId,
+            terminal: true,
+            idempotencyKey: 'ergebnis',
+            references: []
+          },
+          live
+        )
+        if ('reason' in reply) throw new Error(reply.reason)
+        results.push(reply.messageId)
+        const final = { ...delivery, phase: 'completed' as const, resultId: reply.messageId, idempotencyKey: 'fertig' }
+        const saved = accepted(await claims().acknowledge(context, final, live))
+        expect(accepted(await claims().acknowledge(context, final, live))).toEqual(saved)
+        const ready = condition === 'first' || (condition === 'all' && results.length === targets.length)
+        const events = await summary()
+        expect(events).toHaveLength(ready ? 1 : 0)
+        if (ready)
+          expect(events[0]).toMatchObject({
+            orderId: messageId,
+            condition,
+            recipient: owner,
+            triggerId: condition === 'first' ? results[0] : results[1],
+            results: condition === 'first' ? [results[0]] : expect.arrayContaining(results)
+          })
+      }
+    },
+    60000
+  )
 })

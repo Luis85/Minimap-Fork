@@ -3,6 +3,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { InboxAccess } from './access'
 import type { InboxClaims } from './claims'
+import { resumable } from './continuation'
 import { returnRoute } from './return-route'
 import type { InboxCoordinator } from './coordinator'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
@@ -35,6 +36,13 @@ export function createInboxDispatch(
     const scan = await createInboxScanner(files, root)()
     if (!scan.complete) return unavailable
     const found = candidates(scan, pending.value, policy.value)
+    if (scan.threads.some((thread) => thread.messages.some((m) => m.continuation && m.continuation !== 'none'))) {
+      const rows = await claims.list(context)
+      if ('reason' in rows) return rows
+      found.push(
+        ...(await resumable(resolved.value, scan, coordinator.claimProof, rows.value, policy.value, pending.value))
+      )
+    }
     return { value: { id, root, verifiedCheckout, trust: policy.value.trust, found } }
   }
 
@@ -45,12 +53,16 @@ export function createInboxDispatch(
     const rows: Candidate[] = []
     for (const item of found) {
       const { thread, message, profile } = item
-      const offer = await claims.offer(root, {
-        threadId: thread.id,
-        messageId: message.id,
-        recipient: 'agent:' + profile.id,
-        fingerprint: message.fingerprint
-      })
+      const offer = await claims.offer(
+        root,
+        {
+          threadId: thread.id,
+          messageId: message.id,
+          recipient: 'agent:' + profile.id,
+          fingerprint: message.fingerprint
+        },
+        item.resumeOf
+      )
       if ('reason' in offer) {
         if (offer.reason === 'conflict') continue
         return offer
@@ -193,6 +205,7 @@ function publication(row: DeliveryRecord, answer: InboxAnswer) {
     replyTo: row.messageId,
     body: decision.body,
     kind,
+    continuation: decision.kind === 'delegate' ? message.continuation : undefined,
     to: [answerTarget(decision, message)],
     expectsResponse: kind !== 'response',
     correlationId: row.correlationId,

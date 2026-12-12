@@ -185,6 +185,14 @@
       },
       "required": []
     },
+    "continuation": {
+      "enum": [
+        "all",
+        "first",
+        "none"
+      ],
+      "type": "string"
+    },
     "round": {
       "type": "boolean"
     },

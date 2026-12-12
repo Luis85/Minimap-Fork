@@ -29,6 +29,7 @@ export function messageText(message: Message): string {
       ...(message.questionAction ? { question_action: message.questionAction } : {}),
       references: message.references,
       ...(message.schemaVersion === 2 && message.context ? { context: message.context } : {}),
+      ...(message.schemaVersion === 2 && message.continuation ? { continuation: message.continuation } : {}),
       ...(!message.schemaVersion && message.sessionId ? { session_id: message.sessionId } : {})
     },
     message.body,
@@ -58,6 +59,7 @@ export const publicationSchema = v.strictObject({
   references: fields.references,
   question: fields.question,
   questionAction: fields.questionAction,
+  continuation: fields.continuation,
   context: fields.context
 })
 
@@ -85,6 +87,7 @@ export function publicationDocument(
     references: input.references,
     question: input.question,
     questionAction: input.questionAction,
+    continuation: input.continuation,
     context: input.context
   }
   if (input.threadId) return { message }

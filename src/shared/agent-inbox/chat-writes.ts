@@ -6,6 +6,7 @@ import { inboxIdSchema, messageSchema, threadSchema } from './model'
 export const authoredMessageKinds = ['message', 'question', 'assignment', 'handoff'] as const
 const composeFields = {
   idempotencyKey: v.optional(inboxIdSchema),
+  continuation: messageSchema.entries.continuation,
   body: messageSchema.entries.body,
   to: messageSchema.entries.to,
   kind: v.picklist(authoredMessageKinds),

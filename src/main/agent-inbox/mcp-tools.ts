@@ -85,6 +85,7 @@ const tools = [
   tool('delegate', 'Strukturierte Übergabe an zugelassene Ziele veröffentlichen.', {
     ...destination,
     parent_id: v.optional(id),
+    continuation: fields.continuation,
     goal: text,
     source: text,
     decisions: strings,

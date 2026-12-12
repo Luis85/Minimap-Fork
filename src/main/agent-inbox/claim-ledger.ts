@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { randomUUID } from 'node:crypto'
-import { jobDecision, jobState } from '../../shared/agent-inbox/jobs'
+import { continuationSummary, jobDecision, jobState } from '../../shared/agent-inbox/jobs'
 import { inboxAgentAddress as agent } from '../../shared/agent-inbox/access'
 import { inboxIdSchema as id } from '../../shared/agent-inbox/model'
 import { parsedJson } from '../../shared/workflow/repo-config'
@@ -17,6 +17,8 @@ const rowSchema = v.strictObject({
   revision: time,
   state: jobState,
   decision: v.optional(jobDecision),
+  summary: v.optional(continuationSummary),
+  resumeOf: v.optional(id),
   claimId: v.optional(id),
   via: v.optional(via),
   expiresAt: v.optional(time),
@@ -84,6 +86,7 @@ export function readClaims(journal: InboxJournal, root: InboxRoot) {
   const deliveries = new Map<string, Event>()
   const targets = new Map<string, string>()
   const receipts = new Map<string, Event>()
+  const resumed = new Set<string>()
   function remember(event: Event) {
     const { row, operation } = event
     const target = keyOf(row)
@@ -91,6 +94,16 @@ export function readClaims(journal: InboxJournal, root: InboxRoot) {
     if (deliveryId && deliveryId !== row.deliveryId) return false
     if (operation && receipts.has(operation.key)) return false
     if (!consistent(event, deliveries.get(row.deliveryId))) return false
+    if (row.summary) {
+      if (
+        row.state !== 'completed' ||
+        row.summary.orderId !== row.messageId ||
+        row.summary.triggerId !== row.resultId ||
+        resumed.has(row.messageId)
+      )
+        return false
+      resumed.add(row.messageId)
+    }
     targets.set(target, row.deliveryId)
     deliveries.set(row.deliveryId, event)
     if (operation) receipts.set(operation.key, event)
@@ -107,14 +120,15 @@ export function readClaims(journal: InboxJournal, root: InboxRoot) {
     const saved = await journal.append(JSON.stringify(event))
     return 'reason' in saved ? saved : { value: row }
   }
-  async function offer(source: Offer): Promise<ClaimResult> {
+  async function offer(source: Offer, resumeOf?: string): Promise<ClaimResult> {
     const deliveryId = targets.get(keyOf(source))
-    if (!deliveryId) return append({ ...source, deliveryId: randomUUID(), revision: 1, state: 'queued' })
+    if (!deliveryId) return append({ ...source, resumeOf, deliveryId: randomUUID(), revision: 1, state: 'queued' })
     const saved = deliveries.get(deliveryId)
     if (
       !saved ||
       saved.checkout !== root.checkout ||
       saved.row.threadId !== source.threadId ||
+      saved.row.resumeOf !== resumeOf ||
       saved.row.fingerprint !== source.fingerprint
     )
       return conflict

@@ -32,6 +32,7 @@ const messageDocument = v.looseObject({
   correlation_id: inboxIdSchema,
   expects_response: message.expectsResponse,
   context: message.context,
+  continuation: message.continuation,
   round: message.round,
   question: message.question,
   question_action: message.questionAction

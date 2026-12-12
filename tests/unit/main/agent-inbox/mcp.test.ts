@@ -46,7 +46,7 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
   const connections: InboxConnection[] = []
   const builder = 'agent:builder',
     reviewer = 'agent:reviewer'
-  const rights = ['read', 'send', 'create', 'delegate', 'activate', 'claim']
+  const rights = ['read', 'send', 'create', 'delegate', 'activate', 'claim', 'continue']
   async function connect(identity: InboxIdentity = newInboxIdentity()) {
     const link = await coordinator.connect(root, identity)
     if ('reason' in link) throw new Error(link.reason)
@@ -265,6 +265,7 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     const b = await start(reviewer, builder)
     const delegate = {
       idempotency_key: 'auftrag',
+      continuation: 'first',
       title: 'Review',
       to: [reviewer],
       goal: 'Prüfen',
@@ -296,7 +297,11 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
       value(await b('acknowledge', { delivery_id, claim_id, phase: 'completed', result_id, idempotency_key: 'ende' }))
     ).toMatchObject({ state: 'completed' })
     expect(value(await a('delivery_status', { delivery_id }))).toMatchObject({ state: 'completed', attempts: 1 })
-    expect(first(await a('list_messages'))).toMatchObject({ body: 'Freigegeben', reply_to: parent_id })
+    expect(first(await a('list_messages'))).toMatchObject({
+      body: 'Freigegeben',
+      reply_to: parent_id,
+      continuation_summary: { order_id: parent_id, condition: 'first', result_ids: [result_id] }
+    })
   })
 
   it('liest beim Senden nur das Ziel und verweigert verborgene und doppelte Herkunft', async () => {

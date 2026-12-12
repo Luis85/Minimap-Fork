@@ -100,6 +100,7 @@ export function readMessage(source: string): v.InferOutput<typeof messageSchema>
       expectsResponse: data['expects_response'],
       questionAction: data['question_action'],
       context: data['schema_version'] === 2 ? data['context'] : undefined,
+      continuation: data['schema_version'] === 2 ? data['continuation'] : undefined,
       sessionId: data['schema_version'] === 1 ? data['session_id'] : undefined
     }))
   )
