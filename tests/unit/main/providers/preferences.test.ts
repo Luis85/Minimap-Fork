@@ -10,7 +10,8 @@ const root = absolutePath('/a')
 const chat = parse(providerTarget, { instanceId: 'codex', kind: 'native' })
 const direct = parse(providerTarget, { instanceId: 'codex', kind: 'terminal' })
 const primary = parse(providerTarget, { instanceId: 'claude', kind: 'terminal' })
-const initial = { primary, folder: null, policy: null, remember: false, direct: false, disabled: [], confirm: false }
+const baseline = { primary, folder: null, policy: null, remember: false, direct: false, disabled: [] }
+const initial = { ...baseline, expected: baseline, confirm: false }
 function setup() {
   const saved = new Map<string, Record<string, unknown>>()
   const data: Pick<AppData, 'inspect' | 'setKey'> = {
@@ -33,6 +34,14 @@ function setup() {
 }
 const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
 describe('Lokale Anbietereinstellungen', () => {
+  it('lässt einen alten Entwurf im zweiten Fenster keine neuere Sperre überschreiben', () => {
+    const { preferences } = setup()
+    const first = { ...initial, policy: { trusted: false }, disabled: [chat.instanceId], confirm: true }
+    expect(preferences.save(root, first)).toHaveProperty('value')
+    expect(preferences.save(root, { ...initial, remember: true, confirm: true })).toEqual({ reason: 'stale' })
+    expect(preferences.get(root)).toMatchObject({ value: { policy: { trusted: false }, disabled: [chat.instanceId] } })
+    expect(safeParse(providers.savePreferences.input, { ...baseline, confirm: false }).success).toBe(false)
+  })
   it('akzeptiert weitere registrierte Ziele ohne eine eigene Liste in den Einstellungen', () => {
     const { preferences } = setup()
     expect(preferences.save(root, { ...initial, primary: extra })).toMatchObject({ value: { primary: extra } })
@@ -52,7 +61,7 @@ describe('Lokale Anbietereinstellungen', () => {
     expect(preferences.save(root, { ...initial, remember: true })).toHaveProperty('value')
     expect(preferences.remember(root, chat)).toMatchObject({ value: { last: chat } })
     expect(preferences.get(absolutePath('/b'))).toMatchObject({ value: { last: null } })
-    const disable = { ...initial, disabled: [chat.instanceId] }
+    const disable = { ...initial, expected: { ...baseline, remember: true }, disabled: [chat.instanceId] }
     expect(preferences.save(root, disable)).toEqual({ reason: 'confirm-disable' })
     expect(preferences.enabled(chat)).toBe(true)
     expect(preferences.save(root, { ...disable, confirm: true })).toHaveProperty('value')

@@ -1,4 +1,6 @@
 export const providerSettings = {
+  stale:
+    'Die Einstellungen wurden in einem anderen Fenster geändert. Schließe diesen Dialog und öffne ihn erneut, um die aktuellen Regeln zu laden.',
   title: 'Anbieter',
   incompatibleTemplate:
     'Die Vorlage erfordert ein anderes Ziel, Modell oder Zugriffsprofil. Wähle eine passende Kombination. Der Entwurf bleibt erhalten.',

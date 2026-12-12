@@ -288,7 +288,7 @@ async function start(
   progress: (phase: StartPhase) => void,
   viaTerminal: RunInTerminal | undefined,
   place: () => Promise<Place>
-): Promise<{ sessionId: SessionId; attachId: AttachId }> {
+): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath }> {
   const { platform, cli, data, files, sessionIdOf } = dependencies
   const { path: root, worktree } = await place()
   const cwd = await resolveFolder(files, root, input.folder)
@@ -313,7 +313,7 @@ async function start(
     const found = await timeOperation('sessions:start.job-state', () =>
       data.startedSessionId(attachId, cwd, launchedAt)
     )
-    if (found) return { sessionId: found, attachId }
+    if (found) return { sessionId: found, attachId, cwd }
   }
   const sessionId = await timeOperation('sessions:start.identify', () => sessionIdOf(attachId)).catch(
     (error: unknown) => {
@@ -321,7 +321,7 @@ async function start(
     }
   )
   if (!sessionId) throw new Failed('cli-failed', `${text.notListed(attachId)}\n${output}`)
-  return { sessionId, attachId }
+  return { sessionId, attachId, cwd }
 }
 
 /**
@@ -378,8 +378,8 @@ export function startNewSession(
   const notes: StartNotes = {}
   const place = () => placeWithWorktree(dependencies, environmentPath, worktree, { progress, output }, notes)
   return start(dependencies, environmentPath, input, progress, viaTerminal, place).then(
-    ({ sessionId, attachId }): StartSessionResult => {
-      done({ id: sessionId, attachId })
+    ({ sessionId, attachId, cwd }): StartSessionResult => {
+      done({ id: sessionId, attachId, launch: { root: environmentPath, cwd, model: input.model } })
       return { ok: true, sessionId }
     },
     (error: unknown): StartSessionResult => {

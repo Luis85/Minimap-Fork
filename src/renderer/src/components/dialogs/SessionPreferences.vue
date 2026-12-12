@@ -27,7 +27,12 @@ onMounted(async () => {
     const value = await store.load()
     if (value) {
       const { file: _file, last: _last, ...input } = value
-      draft.value = { ...structuredClone(input), confirm: false }
+      const copy = structuredClone(input)
+      if (copy.policy) {
+        copy.policy.autonomous ??= true
+        copy.policy.handoffs ??= true
+      }
+      draft.value = { ...copy, expected: input, confirm: false }
     } else problem.value = words.value.failed
   } catch {
     problem.value = words.value.failed
@@ -62,7 +67,11 @@ async function save(confirmed = false) {
       settings.set('providerActions', toRaw(actions.value))
       emit('close')
     } else if (reason === 'confirm-disable') confirm.value = true
-    else problem.value = reason === 'invalid-options' ? words.value.invalid : words.value.failed
+    else {
+      confirm.value = false
+      problem.value =
+        reason === 'stale' ? words.value.stale : reason === 'invalid-options' ? words.value.invalid : words.value.failed
+    }
   } catch {
     problem.value = words.value.failed
   } finally {

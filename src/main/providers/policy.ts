@@ -70,6 +70,14 @@ export function createProviderPolicy(
   return {
     allows,
     terminal,
+    attach(root: string, cwd?: string, model?: string) {
+      if (!cwd) {
+        const policies = data.inspect(APP_FILES.providerPolicy)
+        if (policies.kind === 'unavailable' || (policies.kind === 'read' && Object.keys(policies.value).length))
+          return false
+      }
+      return terminal(root, cwd, model)
+    },
     automation,
     turns,
     offer,

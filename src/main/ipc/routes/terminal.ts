@@ -14,6 +14,7 @@ import type { WindowScopes } from '../../page/window-scope'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
+import type { ListedNow } from '../../../shared/sessions/listed-activity'
 import { terminalWindowFocus } from './terminal-focus'
 
 /** Die Session läuft nicht im Hintergrund dieser Umgebung: Dieses Fenster hängt sie nicht an. */
@@ -33,16 +34,17 @@ function attach(
   const { sessions, data, registry, terminals, log } = dependencies
   if (asking.isDestroyed()) return Promise.resolve({ ok: false, failure: notInBackground() })
   const environmentOfAsking = () => (asking.isDestroyed() ? undefined : registry.environmentOf(asking))
+  let live: ListedNow | undefined
   return terminals.attachSession(sessionId, size, asking, {
     ...(connection !== undefined && { connection }),
     environment: environmentOfAsking()?.path,
     // Eine gestoppte Session ist noch nicht gelistet. Erst `attach` weckt sie.
-    lookUp: async () =>
-      (await sessions.listedNow(sessionId))?.attachId ??
-      // Die gemeinsame Abfrage kann begonnen haben, bevor die Session lief.
-      (await sessions.listedAfresh(sessionId))?.attachId ??
-      (await data.liveJobAttachId(sessionId)),
-    async check({ attachId, own }) {
+    async lookUp() {
+      const current = await sessions.listedNow(sessionId)
+      live = current?.attachId ? current : await sessions.listedAfresh(sessionId)
+      return live?.attachId ?? data.liveJobAttachId(sessionId)
+    },
+    async check({ attachId, own, launch }) {
       if (await sessions.isInboxSession?.(sessionId)) return notInBackground()
       // Erst nach dem Warten: Das Fenster kann inzwischen zu sein.
       const environment = environmentOfAsking()
@@ -60,17 +62,33 @@ function attach(
       // Was dieses Fenster nicht selbst gestartet oder fortgesetzt hat, muss in seiner
       // Umgebung stehen: sonst könnte ein Fenster in eine fremde Session schreiben (Nachlauf 01).
       if (!own && !(await sessions.sessionInEnvironment(environment.path, sessionId))) return notInBackground()
-      if (dependencies.terminalAllowed && !dependencies.terminalAllowed(environment.path))
-        return { kind: 'invalid-input', message: messages().failures.common.executionDenied }
-      return { id: sessionId, attachId, cwd: environment.path }
+      const root = environment.path
+      if (launch && launch.root !== root) return notInBackground()
+      const currentCwd = !own && live?.attachId === attachId ? live.cwd : undefined
+      const cwd = launch?.cwd ?? (await sessions.attachCwd(root, sessionId, currentCwd))
+      const permission = () =>
+        attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, cwd, launch?.model)
+      return permission() ?? { id: sessionId, attachId, cwd: cwd ?? root, permission }
     }
   })
 }
 
+function attachFailure(
+  allowed: TerminalDependencies['terminalAllowed'],
+  current: string | undefined,
+  root: string,
+  cwd?: string,
+  model?: string
+): Failure | undefined {
+  if (current !== root) return notInBackground()
+  if (allowed && !allowed(root, cwd, model))
+    return { kind: 'invalid-input', message: messages().failures.common.executionDenied }
+}
+
 export interface TerminalDependencies {
-  terminalAllowed?: (root: string) => boolean
+  terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
   data: Pick<ClaudeData, 'liveJobAttachId'>
-  sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment'> &
+  sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &
     Partial<Pick<Sessions, 'isInboxSession'>>
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'pages'>
   scopes: Pick<WindowScopes, 'scopeOf'>

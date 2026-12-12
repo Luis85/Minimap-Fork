@@ -29,7 +29,7 @@ export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => voi
 const id = aid
 
 /** Der Zusammenbau für einen Fall: echte Bausteine, Attrappen nur für die Ports. */
-export function world() {
+export function world(terminalAllowed?: TerminalDependencies['terminalAllowed']) {
   const scopes = createWindowScopes(vi.fn())
   const ptys = fakePtyPort()
   const log = { error: vi.fn(), info: vi.fn() }
@@ -39,6 +39,7 @@ export function world() {
   const pages = new Set<Page>()
   const registry = { environmentOf, focusPage, pages: () => [...pages] }
   const sessions = {
+    attachCwd: vi.fn(async (): Promise<string | undefined> => ENVIRONMENT),
     listedNow: vi.fn<TerminalDependencies['sessions']['listedNow']>(async () => undefined),
     listedAfresh: vi.fn<TerminalDependencies['sessions']['listedAfresh']>(async () => undefined),
     sessionInEnvironment: vi.fn<TerminalDependencies['sessions']['sessionInEnvironment']>(async () => true)
@@ -54,7 +55,15 @@ export function world() {
     log,
     scopeOf: scopes.scopeOf
   })
-  const dependencies: TerminalDependencies = { data: { liveJobAttachId }, sessions, registry, scopes, terminals, log }
+  const dependencies: TerminalDependencies = {
+    data: { liveJobAttachId },
+    sessions,
+    registry,
+    scopes,
+    terminals,
+    log,
+    ...(terminalAllowed && { terminalAllowed })
+  }
   const route = routeHarness<Page>((router) => routeTerminal(router, dependencies))
 
   /** Kurze IDs aus Starts, nach denen `sessionIdOf` die Session nennt. */
@@ -88,7 +97,7 @@ export function world() {
     /** Die kurze ID, mit der die letzte PTY anhängt. */
     attachedWith: (): string | undefined => ptys.spawned.at(-1)?.request.args[1],
     /** Ein Start im Fenster; er läuft, bis `finish` ihm Session und kurze ID gibt. */
-    start(owner: Page, environment = ENVIRONMENT) {
+    start(owner: Page, environment = ENVIRONMENT, model?: 'sonnet') {
       const launched = deferred<Backgrounded>()
       const result = startNewSession(
         {
@@ -107,7 +116,7 @@ export function world() {
           }
         },
         environment,
-        { folder: '' },
+        { folder: '', ...(model && { model }) },
         owner
       )
       return {

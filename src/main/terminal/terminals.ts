@@ -41,6 +41,7 @@ import {
   type Spawn
 } from './terminal-runtime'
 import type { SessionId } from '../../shared/brands'
+import type { StartedJob } from '../../shared/sessions/session-access-model'
 import type { SessionOwnership } from '../providers'
 import { terminalOwnership } from './terminal-ownership'
 
@@ -219,7 +220,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
     environment: string,
     pathPlatform: PathPlatform,
     also: readonly string[] = []
-  ): (session?: { id: SessionId; attachId: AttachId }) => void {
+  ): (session?: StartedJob) => void {
     const start = ++lastId
     openStarts.set(start, { folders: also, platform: pathPlatform })
     dispatch({

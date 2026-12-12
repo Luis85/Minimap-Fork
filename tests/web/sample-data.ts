@@ -239,7 +239,9 @@ function sampleProviders({ answer }: FakeTransport) {
   }
   answer(providers.targets, () => Object.values(targets))
   answer(providers.preferences, () => ({ value }))
-  answer(providers.savePreferences, ({ confirm: _confirm, ...input }) => save({ ...value, ...input }))
+  answer(providers.savePreferences, ({ confirm: _confirm, expected: _expected, ...input }) =>
+    save({ ...value, ...input })
+  )
   answer(providers.remember, (target) => save({ ...value, last: value.remember ? target : null }))
   answer(providers.executable, (action) => {
     const file = action === 'reset' ? null : 'C:/Programme/Codex/codex.exe'

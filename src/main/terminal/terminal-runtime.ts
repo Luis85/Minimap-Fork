@@ -81,6 +81,7 @@ export type Performers<E extends { kind: string }> = {
 
 /** Die Session, wie `claude attach` sie startet. */
 export interface AttachTarget {
+  permission?: () => import('../../shared/failure').Failure | undefined
   id: SessionId
   attachId: AttachId
   cwd: string

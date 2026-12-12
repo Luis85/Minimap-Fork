@@ -253,7 +253,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         terminals,
         scopes,
         log,
-        terminalAllowed: parts.policy?.terminal
+        terminalAllowed: parts.policy?.attach
       }),
       routeShell(router, { platform, terminals, registry, files, scopeOf, worktrees: parts.worktrees, direct: parts }),
       routeSessions(router, {

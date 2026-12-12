@@ -1,4 +1,5 @@
 export const providerSettings = {
+  stale: 'Settings changed in another window. Close this dialog and reopen it to load the current rules.',
   title: 'Providers',
   incompatibleTemplate:
     'The template requires a different target, model or access profile. Choose a compatible combination. Your draft is preserved.',

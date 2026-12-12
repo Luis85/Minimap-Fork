@@ -4,6 +4,7 @@ import { sessions as contract } from '../../shared/contract/sessions'
 import { publish } from '../page/publish'
 import type { HistoryEntry, Session, SessionList, SessionOverviews } from '../../shared/session'
 import { inEnvironment } from '../../shared/git/worktrees'
+import { containsPath } from '../../shared/path-containment'
 import { pathPlatform } from '../adapters/platform'
 import { timeOperation } from '../../shared/util/timing'
 import { follow } from '../../shared/util/follow'
@@ -476,6 +477,13 @@ export function createSessions({
     listedAfresh,
     whereabouts,
     cwdInEnvironment,
+    async attachCwd(root: AbsolutePath, id: SessionId, live?: AbsolutePath): Promise<string | undefined> {
+      const cwd = live ?? (await cwdInEnvironment(root, id))
+      if (!cwd || inRemovedWorktree(root, cwd)) return
+      return [root, ...worktreeRootsOf(root)].some((folder) => containsPath(folder, cwd, pathPlatform))
+        ? cwd
+        : undefined
+    },
     inRemovedWorktree,
     continuationOf,
     sessionIdOfAttachId,

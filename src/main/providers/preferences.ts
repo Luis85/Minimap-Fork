@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { isDeepStrictEqual } from 'node:util'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import {
   executableFile,
@@ -69,7 +70,10 @@ export function createProviderPreferences(
   function save(root: AbsolutePath, input: SavePreferences): Reply {
     const previous = get(root)
     if ('reason' in previous) return previous
-    const { folder, policy, confirm, ...next } = input
+    // Dateiwahl und letzte Auswahl werden separat gespeichert und hier nie überschrieben.
+    const { file: _file, last: _last, ...baseline } = previous.value
+    const { folder, policy, confirm, expected, ...next } = input
+    if (!isDeepStrictEqual(expected, baseline)) return { reason: 'stale' }
     if (!known(next.primary) || (folder && !known(folder))) return invalid
     if (!next.direct && [next.primary, folder].some((target) => target && sameTarget(target, targets.direct)))
       return invalid

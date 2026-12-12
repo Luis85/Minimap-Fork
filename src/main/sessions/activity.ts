@@ -291,8 +291,8 @@ export function watchActivity(
     }
     const listed = (await shared).get(sessionId)
     if (!listed) return undefined
-    const { status, location, hostApp, name, attachId } = listed
-    return { status, location, hostApp, name, attachId }
+    const { status, location, hostApp, name, attachId, cwd } = listed
+    return { status, location, hostApp, name, attachId, ...(cwd && { cwd }) }
   }
 
   function detailsOf(sessionId: SessionId): ListedDetails {

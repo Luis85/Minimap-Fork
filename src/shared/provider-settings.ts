@@ -21,7 +21,7 @@ const fields = {
   folder: v.nullable(providerTarget),
   policy: v.nullable(environmentPolicy)
 }
-export const savePreferences = v.strictObject({ ...fields, confirm: v.boolean() })
+export const savePreferences = v.strictObject({ ...fields, expected: v.strictObject(fields), confirm: v.boolean() })
 export type SavePreferences = v.InferOutput<typeof savePreferences>
 export const executableFile = v.pipe(
   v.string(),
@@ -36,6 +36,7 @@ export const preferences = v.strictObject({
 })
 export type ProviderPreferences = v.InferOutput<typeof preferences>
 const settingsReason = v.picklist([
+  'stale',
   'storage',
   'invalid-options',
   'confirm-disable',

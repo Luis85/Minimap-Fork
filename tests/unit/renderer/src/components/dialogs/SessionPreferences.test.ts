@@ -16,14 +16,14 @@ const initial = {
   disabled: []
 }
 const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
-async function setup() {
+async function setup(policy: { trusted: boolean } | null = null) {
   const savePreferences = vi.fn(async () => ({ value: initial }))
   const executable = vi.fn(async () => ({ value: '/usr/bin/codex' }))
   const mounted = mountWithApp(SessionPreferences, {
     attach: true,
     api: {
       providers: {
-        preferences: async () => ({ value: initial }),
+        preferences: async () => ({ value: { ...initial, policy } }),
         targets: async () => [...Object.values(targets), extra],
         savePreferences,
         executable
@@ -33,6 +33,20 @@ async function setup() {
   await flushPromises()
   return { ...mounted, savePreferences, executable }
 }
+it('zeigt nicht gesetzte Rechte als erlaubt und bewahrt die geladene Fassung beim Speichern', async () => {
+  const { wrapper, savePreferences } = await setup({ trusted: true })
+  const options = wrapper.findAll<HTMLInputElement>('section:last-of-type .fields input')
+  expect(options.map((item) => item.element.checked)).toEqual([true, false, true, true])
+  await wrapper.get('button.save').trigger('click')
+  await flushPromises()
+  expect(savePreferences).toHaveBeenCalledWith(
+    expect.objectContaining({
+      policy: { trusted: true, autonomous: true, handoffs: true },
+      expected: expect.objectContaining({ policy: { trusted: true } })
+    })
+  )
+  wrapper.unmount()
+})
 it('zeigt weitere Ziele und lässt sich ohne Installation oder Anmeldung überspringen', async () => {
   const { wrapper, api, savePreferences } = await setup()
   expect(wrapper.text()).toContain('extra')
