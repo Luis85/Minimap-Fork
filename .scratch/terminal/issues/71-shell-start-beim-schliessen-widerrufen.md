@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 71: Ausstehenden Shell-Start beim Schließen widerrufen
@@ -49,3 +49,5 @@ Die Shell-Anmeldung im Main vor dem ersten Warten an Scope, Shell-ID und Versuch
 - 2026-12-11, vollständiges `npm run check` auf Windows x64 für `8297be3e` mit vier Vitest-Workern bestanden (7.947 Tests bestanden, 31 übersprungen). Protokoll und Plattformstand in [terminal/57](57-prozessbaum-von-hand-pruefen.md).
 
 - 2026-12-12, Welle 0, Abgleich mit 47ca5910c. Alle Kriterien sind bereits belegt. Die erneute Prüfung erfolgt mit dem integrierten Stand.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

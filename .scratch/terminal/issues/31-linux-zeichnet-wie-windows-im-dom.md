@@ -25,8 +25,8 @@ Vorschlag aus terminal/30: Linux zeichnet Kacheln wie Windows im DOM (`terminalD
 ## Abnahmekriterien
 
 - [ ] Mit 20 Sessions unter Linux bekommt jede PTY dieselbe Spaltenzahl, auch nach einer Änderung der Fenstergröße (E2E-Fall, der auf `onContextLoss` oder die Warnung wartet statt fest zu pausieren).
-- [ ] ADR 0003 nennt die Entscheidung für Linux; macOS steht als offene Frage darin.
-- [ ] Der Kommentar „bis zum nächsten Vollbild“ bei `onContextLoss` in [`use-xterm.ts`](../../../src/renderer/src/composables/use-xterm.ts) stimmt mit dem Verhalten (in terminal/30 bezweifelt).
+- [x] ADR 0003 nennt die Entscheidung für Linux; macOS steht als offene Frage darin.
+- [x] Der Kommentar „bis zum nächsten Vollbild“ bei `onContextLoss` in [`use-xterm.ts`](../../../src/renderer/src/composables/use-xterm.ts) stimmt mit dem Verhalten (in terminal/30 bezweifelt).
 
 ## Comments
 
@@ -37,3 +37,5 @@ Vorschlag aus terminal/30: Linux zeichnet Kacheln wie Windows im DOM (`terminalD
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Linux verwendet für Kacheln wie Windows die DOM-Darstellung, damit verlorene WebGL-Kontexte die Geometrie nicht ändern. 2. macOS bleibt bis zur Messung unverändert.
 
 - 2026-12-12, Gebaut in Welle 3, Prüfung am Ende. `245f135ef`. Linux zeichnet wie Windows im DOM. 16 gezielte Unit-Tests, ESLint und Typprüfung der E2E-Fälle grün. Linux-Ausführung mit 20 Terminals und macOS-Gegenprobe weiter offen.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

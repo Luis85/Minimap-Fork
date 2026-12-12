@@ -1,5 +1,5 @@
 ---
-stage: "verify"
+stage: verify
 ---
 
 # 59: Dateipfade im Terminal anklickbar
@@ -53,3 +53,5 @@ Aus dem Grilling vom 2026-12-10 (Fragen Q1 bis Q12, Q17).
   - Bekannte Grenzen: OSC-8-Links mit anderem Schema (`mailto:`, `vscode:`) und `file://` außerhalb der Umgebung sind wegen `allowNonHttpProtocols` unterstrichen, tun aber nichts. Kein Zwischenspeicher für die Prüfung beim Darüberfahren (eine Anfrage je Zeile). Breite Zeichen am Umbruch können einen Pfad trennen. `samePlace` in `src/main/explorer/existing-files.ts` faltet mit Unicode-Kleinschreibung, `path-containment.ts` nur A–Z (betrifft nur die übernommene Schreibweise). Schreibweise auf der Platte unter macOS und der Fall Dateiverweis (Symlink) unter Windows ungetestet.
   - Von Hand prüfen: unter macOS ein Pfad in anderer Groß-/Kleinschreibung; eine Session im Worktree unter `.claude/worktrees/`; Cmd+P setzt den Fokus wie zuvor.
 - 2026-12-10, umnummeriert (55/56 waren auf dem PR-Branch vergeben) und mit dem PR-Branch (aaccac08) zusammengeführt (f83f2439, 2f7d1109): `npm run check` grün (595 Testdateien, 6839 Tests, lange Dateien 27 von 27), `npm run quality:change -- --base feature/new-areas-codebase-quality-session-templates` ohne neuen Befund, E2E-Stufe `fake` 169 von 169. Shell-Terminals (`ShellTerminal.vue`) haben keine Dateilinks; der Arbeitsordner einer Shell ist nicht bekannt (eigene Entscheidung).
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

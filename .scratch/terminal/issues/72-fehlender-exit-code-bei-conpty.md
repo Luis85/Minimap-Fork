@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 72: Fehlenden Exit-Code unter Windows klären
@@ -24,9 +24,9 @@ Windows x64, Fake-Electron-Lauf mit echtem ConPTY. In [26-shell-ende-schliessen]
 
 ## Abnahmekriterien
 
-- [ ] Die Reihenfolge von Prozessende, Schließen der Ausgabeleitung und Exit-Meldung ist mit einem gezielten Test belegt.
-- [ ] Bei `exit 3` zeigen Feld und Kachel Code 3, auch nach erneutem Öffnen. Bei fehlendem Code erscheint keine erfundene Zahl.
-- [ ] Eine fehlende Prozessbestätigung hebt keine Schreibersperre auf (terminal/70).
+- [x] Die Reihenfolge von Prozessende, Schließen der Ausgabeleitung und Exit-Meldung ist mit einem gezielten Test belegt.
+- [x] Bei `exit 3` zeigen Feld und Kachel Code 3, auch nach erneutem Öffnen. Bei fehlendem Code erscheint keine erfundene Zahl.
+- [x] Eine fehlende Prozessbestätigung hebt keine Schreibersperre auf (terminal/70).
 
 ## Comments
 
@@ -45,3 +45,7 @@ Windows x64, Fake-Electron-Lauf mit echtem ConPTY. In [26-shell-ende-schliessen]
 - 2026-12-12, Gebaut in Welle 1, Prüfung am Ende. `a7e904b35`. Drei echte ConPTY-Fälle belegen die voneinander unabhängigen Zeitpunkte von Socket-Ende und Prozessmeldung sowie die getrennten Fehlerkanäle der installierten node-pty-Version. Ohne bestätigten Code keine Freigabe.
 
 - 2026-12-12, `a0e204804` liest bei fehlendem Code nach 250 ms einmal den Zustand desselben PTY-Agenten. Eine wiederverwendete PID ist keine Quelle für einen Exit-Code. Unbekannte Ergebnisse bleiben ohne Prozessnachweis.
+
+- 2026-12-12, Nachprüfung `eccb046de`. Der Helfer liest den Status desselben Agenten alle 5 ms bis höchstens 250 ms nach, längstens bis zur Bestätigung. Solange der Prozess unbekannt bleibt, ist sein belegtes Job-Objekt für Beenden und Shutdown erreichbar. Keine Freigabe über eine erneut aufgelöste PID. 148 fokussierte Unit-Tests, 58 native Windows-Tests und der E2E-Fall zu `exit 3` bestanden. Im ersten Schnelllauf war die leere Destrukturierung im Vitest-Treiber ein Lint-Fehler, behoben in `05be268d1`.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code. Der erste Gesamtlauf meldete viermal `Failed to start threads worker` bei 8.965 bestandenen Tests. Die vier Dateien bestanden auf Basis und Zweig mit je 83/83. Die sechs Zeitüberschreitungen im Schnelllauf betrafen Setup, Epics und die Unix-Simulation. Die drei Dateien bestanden auf beiden Ständen mit je 66/66. Die vier verletzten Testgrenzen und die auffälligen Funktionen im ersten Audit wurden korrigiert.

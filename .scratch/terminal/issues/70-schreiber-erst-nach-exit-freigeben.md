@@ -53,3 +53,5 @@ In Terminal-Lifecycle und Session-Zugriff den Ablauf einer Wartefrist vom Prozes
 - 2026-12-12, Windows x64, Paketprobe dieses Zweigs. Reload und Close siehe terminal/57. Eine Shell mit Kindprozess belegt weder das Verhalten beim Beenden einer angehängten Session noch das Verhalten des unabhängigen Dienstes auf macOS oder Linux. Das plattformübergreifende Kriterium bleibt offen.
 
 - 2026-12-12, Nachtrag `36f6d446` zu terminal/72. Wenn der Helfer das Ende ohne gültige Zahl meldet, liefert der Adapter keinen Nachweis `root-exited`. Eine verspätete oder fehlende Zahl darf keinen weiteren Schreiber zulassen.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.
