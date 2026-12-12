@@ -26,8 +26,8 @@ label {
 select {
   font: inherit;
   color: var(--text);
-  background: var(--inset);
-  padding: 6px 10px;
+  background-color: var(--inset);
+  padding-inline-start: 10px;
   border: 1px solid var(--field-line);
   border-radius: var(--radius-m);
 }

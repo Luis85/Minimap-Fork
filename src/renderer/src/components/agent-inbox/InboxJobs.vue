@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { messagePreview } from '../../agent-inbox/lists'
 import { ref, computed, shallowRef, watch } from 'vue'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxStore } from '../../stores/inbox'
@@ -91,7 +92,7 @@ function open(threadId: string, messageId: string) {
 <template>
   <div class="jobs">
     <div class="controls">
-      <input type="search" v-model="query" :placeholder="t.inbox.search" :aria-label="t.inbox.search" />
+      <input type="search" v-model="query" :placeholder="t.inboxJobs.search" :aria-label="t.inboxJobs.search" />
       <select v-model="status" :aria-label="t.inbox.filterLabel">
         <option value="">{{ t.inbox.filters.all }}</option>
         <option v-for="s in states" :key="s" :value="s">{{ label(s) }}</option>
@@ -117,7 +118,7 @@ function open(threadId: string, messageId: string) {
         <tr v-for="{ id, job, thread, message, from, to, state } in visible" :key="id">
           <td>
             <button @click="job ? (selected = id) : open(thread.id, message.id)">{{ thread.title }}</button
-            ><small>{{ message.body }}</small>
+            ><small>{{ messagePreview(message.body) }}</small>
           </td>
           <td>{{ from }}</td>
           <td>{{ to }}</td>
@@ -188,13 +189,25 @@ select {
   min-width: 0;
   max-width: 100%;
   font: inherit;
-  padding: 8px;
+  padding-block: 8px;
   color: var(--text);
-  background: var(--base);
+  background-color: var(--base);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
 }
+input[type='search'] {
+  flex: 1 1 202px;
+  max-width: min(100%, 260px);
+}
 @container inbox (max-width:560px) {
+  .controls {
+    gap: 6px;
+    font-size: var(--text-m);
+  }
+  .controls input {
+    flex-basis: 174px;
+  }
+
   .jobs {
     padding: 12px;
   }

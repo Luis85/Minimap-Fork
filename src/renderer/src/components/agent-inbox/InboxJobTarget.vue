@@ -36,6 +36,6 @@ const targetOptions = computed(() => {
 <style scoped>
 .inbox-select {
   min-width: 0;
-  padding-inline: 10px;
+  padding-inline-start: 10px;
 }
 </style>

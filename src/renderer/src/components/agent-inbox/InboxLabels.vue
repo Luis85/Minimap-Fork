@@ -101,9 +101,8 @@ input {
 input,
 select {
   min-width: 0;
-  padding: 6px 8px;
   color: var(--text);
-  background: var(--inset);
+  background-color: var(--inset);
   border: 1px solid var(--field-line);
   border-radius: var(--radius-m);
   font: inherit;

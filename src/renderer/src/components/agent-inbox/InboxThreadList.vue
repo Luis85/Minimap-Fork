@@ -8,7 +8,7 @@ import { chatDeliveryStatus } from '../../agent-inbox/delivery-state'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxThreadFacts from './InboxThreadFacts.vue'
 import { useInboxViewStore } from '../../stores/inbox-view'
-import { highlight, type ListRow } from '../../agent-inbox/lists'
+import { messagePreview, highlight, type ListRow } from '../../agent-inbox/lists'
 import InboxFilters from './InboxFilters.vue'
 import { nameOf, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
@@ -69,7 +69,7 @@ function snippet(row: InboxRow) {
   if (!row.latest) return undefined
   return {
     sender: nameOf(row.latest.from, props.profiles, t.value.inbox.owner),
-    body: row.latest.body.slice(0, 256).replace(/\s+/g, ' ').trim()
+    body: messagePreview(row.latest.body)
   }
 }
 
@@ -89,7 +89,7 @@ const items = computed(() =>
       selected: row.key === props.selectedId ? ('true' as const) : undefined,
       timestamp,
       time: time(timestamp),
-      excerpt: highlight(terms.value, row.excerpt),
+      excerpt: highlight(terms.value, row.excerpt && messagePreview(row.excerpt)),
       snippet: memory.preferences.compact ? undefined : snippet(row),
       group: search.value.trim() ? undefined : row.group,
       facts: factsFor(row)

@@ -180,12 +180,7 @@
 
 .inbox-select {
   max-width: 100%;
-  padding: 8px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  font: inherit;
+  padding-block: 8px;
 }
 
 .inbox-settings-heading {

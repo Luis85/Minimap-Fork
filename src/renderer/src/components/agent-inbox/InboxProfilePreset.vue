@@ -57,8 +57,9 @@ const preset = defineModel<ProfilePreset | ''>('preset', { required: true })
   width: 100%;
   min-height: 36px;
   color: var(--text);
-  background: var(--inset);
-  padding: 8px 10px;
+  background-color: var(--inset);
+  padding-block: 8px;
+  padding-inline-start: 10px;
   border: 1px solid var(--field-line);
   border-radius: var(--radius-m);
 }

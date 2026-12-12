@@ -225,8 +225,8 @@ section + section {
 .body :deep(textarea),
 .body :deep(select) {
   width: 100%;
-  padding: 8px;
-  background: var(--inset);
+  padding-block: 8px;
+  background-color: var(--inset);
   color: var(--text);
   border: 1px solid var(--field-line);
   border-radius: var(--radius-m);

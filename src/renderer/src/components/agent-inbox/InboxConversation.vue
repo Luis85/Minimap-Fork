@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
+import { useInboxDeferrals } from '../../stores/inbox-deferrals'
 import { useInboxTimeline } from '../../composables/use-inbox-timeline'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import { openQuestions } from '../../../../shared/agent-inbox/questions'
@@ -19,6 +20,7 @@ const t = useMessages()
 const timeline = useTemplateRef('timeline')
 const heading = useTemplateRef('heading')
 const byId = computed(() => new Map(props.row.thread.messages.map((message) => [message.id, message])))
+const reminders = useInboxDeferrals()
 const questions = computed(
   () =>
     new Set(props.row.thread.lifecycle === 'open' ? openQuestions(props.row.thread.messages).map(({ id }) => id) : [])
@@ -58,6 +60,9 @@ const groups = computed(() => {
     }
   })
 })
+function referencesInCard(id: string) {
+  return questions.value.has(id) && !reminders.entries[id]
+}
 function replyOf(message: InboxMessage) {
   return message.replyTo ? byId.value.get(message.replyTo) : undefined
 }
@@ -108,6 +113,7 @@ defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ pre
           <InboxMessageRow
             :message="message"
             :continued="continued"
+            :references-in-card="referencesInCard(message.id)"
             :writable="row.thread.lifecycle === 'open'"
             @jump="focusMessage"
             @respond="reply"
@@ -241,6 +247,11 @@ defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ pre
 }
 
 @container inbox (max-width: 560px) {
+  .timeline {
+    padding-inline: 12px;
+    scroll-padding-block: 10px;
+  }
+
   .header-refs {
     display: none;
   }

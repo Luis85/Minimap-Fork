@@ -115,6 +115,19 @@ export function inboxLists(
   return lists
 }
 
+// Die Vorschau bleibt Text. Auch bei langen Verläufen nur einen kurzen
+// Ausschnitt lesen und weder HTML erzeugen noch externe Inhalte laden.
+export function messagePreview(body: string) {
+  return body
+    .slice(0, 256)
+    .replace(/<[/a-zA-Z][^>]*>/g, '')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|~~|\x60)(.+?)\1/g, '$2')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export function highlight(terms: readonly { value: string }[], text?: string) {
   if (!text) return
   const lower = text.toLowerCase()

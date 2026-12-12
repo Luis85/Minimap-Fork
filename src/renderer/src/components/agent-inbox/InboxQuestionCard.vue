@@ -250,4 +250,31 @@ p {
   font-size: var(--text-m);
   padding: 4px 8px;
 }
+@container inbox (max-width:560px) {
+  .inbox-question {
+    margin-top: 8px;
+    padding: 10px;
+  }
+  .options {
+    margin: 8px 0;
+    min-width: 0;
+  }
+  .option {
+    overflow-wrap: anywhere;
+    padding-block: 5px;
+  }
+  textarea {
+    display: block;
+    field-sizing: content;
+    min-height: 38px;
+    max-height: 18vh;
+  }
+  .ask-actions {
+    margin-top: 8px;
+    gap: 4px;
+  }
+  .ask-actions > .button {
+    padding-inline: 6px;
+  }
+}
 </style>
