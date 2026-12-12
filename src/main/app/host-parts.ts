@@ -4,6 +4,7 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
  */
+import { notifyInbox } from '../adapters/electron/inbox-notice'
 import { inboxHost } from '../adapters/app-data/inbox-host'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { createAppData } from '../adapters/app-data'
@@ -43,6 +44,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     watcher: fileWatcher,
     inboxJournal,
     inboxHost,
+    notifyInbox,
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),

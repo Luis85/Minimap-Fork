@@ -13,22 +13,13 @@ import { createDeferrals } from './deferrals'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { FileWatcher, WatchRule } from '../ports/file-watcher'
+import { inboxWatchRule } from './watch-rule'
+import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import { createInboxScanner, type InboxScan } from './scan'
 
 const reconciliationMs = 120_000
 const undecidedCheckout = Symbol('checkout')
-
-const rule: WatchRule = {
-  depth: 3,
-  keep: [
-    { depth: 0, name: '.minimap' },
-    { depth: 1, name: 'chats' },
-    { depth: 1, name: 'agents' },
-    { depth: 3, suffix: '.md' }
-  ]
-}
 
 export const emptyInboxSnapshot: InboxSnapshot = {
   revision: 0,
@@ -208,7 +199,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     }, reconciliationMs)
   }
 
-  const watch = parts.watcher.watch(root, rule, (event) => {
+  const watch = parts.watcher.watch(root, inboxWatchRule, (event) => {
     const chat = event.kind === 'touched' ? touchedChat(root, event.path) : undefined
     if (chat === undefined) dirtyChats = undefined
     else dirtyChats?.add(chat)
@@ -335,3 +326,5 @@ export { createInboxMcp } from './mcp'
 export { inboxMcpTools } from './mcp-tools'
 
 export { projectSetup } from './project-setup'
+
+export { readInboxMemory, createInboxNotices } from './notices'

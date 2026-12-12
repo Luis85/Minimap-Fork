@@ -1,5 +1,7 @@
 import {
   createInboxCoordinator,
+  createInboxNotices,
+  readInboxMemory,
   createInboxClaims,
   createInboxMcp,
   createManagedInbox,
@@ -33,6 +35,8 @@ import type { AppData } from '../ports/app-data'
 
 type Parts = {
   data: AppData
+  focused: () => AbsolutePath | undefined
+  notify: ((count: number) => void) | undefined
   files: EnvironmentFiles
   gitFiles: GitFiles
   gitCli: GitCli
@@ -94,6 +98,7 @@ export function createAppInbox(
   if (inboxCoordinator && inboxAccess && claims) {
     inboxCoordinator.onCommand(
       createInboxMcp({
+        watcher,
         coordinator: inboxCoordinator,
         access: inboxAccess,
         claims,
@@ -126,8 +131,16 @@ export function createAppInbox(
     sessions,
     providerSessions: agentProvider.sessions
   })
+  const notices =
+    parts.notify &&
+    createInboxNotices({
+      show: parts.notify,
+      focused: parts.focused,
+      read: (root) => readInboxMemory(parts.data, root)
+    })
   function watchInbox(context: AbsolutePath, show: (ids: string[]) => void): Disposable {
-    const start = (root: AbsolutePath) => watchInboxAttention(root, inbox, inboxDelivery, show, log, autopilotInbox)
+    const start = (root: AbsolutePath) =>
+      watchInboxAttention(root, inbox, inboxDelivery, show, log, autopilotInbox, notices?.attach(root, context))
     if (!inboxCoordinator) return start(context)
     let watch: Disposable | undefined
     let disposed = false

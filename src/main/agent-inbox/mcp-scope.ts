@@ -12,6 +12,7 @@ import type { ToolCall, ArgumentsOf } from './mcp-tools'
 
 export type Peer = InboxRoot & InboxPeer
 export interface McpParts {
+  watcher?: import('../ports/file-watcher').FileWatcher
   coordinator: InboxCoordinator
   claims: InboxClaims
   access: InboxAccess

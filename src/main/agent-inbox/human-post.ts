@@ -84,8 +84,10 @@ export async function postFromInbox(parts: Context, input: Input): Promise<ChatW
   if ('threadId' in input && current?.thread.schemaVersion !== 2) return writer.send(binding.value.root, input)
   const permitted = () => input.to.every((id) => canReceive(snapshot, id, binding.value.id, parts.appData))
   if (!permitted()) return { reason: 'invalid-recipients' }
-  const receipt = await coordinator.publish(context, commandFor(binding.value.id, input, current?.parent), async () =>
-    live() && permitted()
+  const receipt = await coordinator.publish(
+    context,
+    commandFor(binding.value.id, input, current?.parent),
+    async () => live() && permitted()
   )
   if ('reason' in receipt) return refusal(receipt)
   return { ok: true, id: 'threadId' in input ? receipt.messageId : receipt.threadId }

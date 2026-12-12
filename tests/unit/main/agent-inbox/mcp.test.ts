@@ -1,3 +1,5 @@
+import type { FileWatcher } from '@src/main/ports/file-watcher'
+import { vi } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -40,6 +42,8 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
   let root: AbsolutePath
   let coordinator: InboxCoordinator
   let access: InboxAccess
+  const closeWatch = vi.fn()
+  const watcher = { watch: vi.fn<FileWatcher['watch']>(() => ({ close: closeWatch })) }
   const connections: InboxConnection[] = []
   const builder = 'agent:builder',
     reviewer = 'agent:reviewer'
@@ -73,6 +77,8 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     return call
   }
   beforeEach(async () => {
+    watcher.watch.mockClear()
+    closeWatch.mockClear()
     root = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'inbox-mcp-'))))
     const profile = join(root, '.minimap', 'agents')
     await mkdir(profile, { recursive: true })
@@ -109,7 +115,7 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     const data = createAppData(file)
     access = createInboxAccess(data, coordinator)
     const claims = createInboxClaims(coordinator)
-    coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data }).handle)
+    coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, watcher }).handle)
   })
   afterEach(async () => {
     for (const connection of connections.splice(0)) connection.close()
@@ -117,8 +123,8 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  it('liefert für alle 13 Werkzeuge Eingabeschemata und bindet dauerhafte Zustimmung an denselben Schlüssel', async () => {
-    expect(inboxMcpTools).toHaveLength(13)
+  it('liefert für alle 14 Werkzeuge Eingabeschemata und bindet dauerhafte Zustimmung an denselben Schlüssel', async () => {
+    expect(inboxMcpTools).toHaveLength(14)
     expect(
       inboxMcpTools.every(
         (tool) => tool.inputSchema.type === 'object' && tool.inputSchema.additionalProperties === false
@@ -160,6 +166,55 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     expect(await first('list_agents')).toEqual({ reason: 'unauthorized' })
     expect(await next('list_agents')).toHaveProperty('value')
     expect(await next('revoke', { actor: builder })).toEqual({ reason: 'invalid_input' })
+  })
+
+  it('wartet nur auf eigene Antworten und beendet beim Entzug sowie beim Trennen die Beobachtung', async () => {
+    const a = await start(builder, reviewer)
+    const b = await start(reviewer, builder)
+    const send = async (key: string) =>
+      field(
+        value(
+          await a('send_message', {
+            idempotency_key: key,
+            title: 'Prüfung',
+            body: key,
+            kind: 'message',
+            to: [reviewer]
+          })
+        ),
+        'message_id'
+      )
+    const parent_id = await send('eins')
+    expect(await b('wait_for_reply', { parent_id, timeout_ms: 20000 })).toEqual({ reason: 'missing' })
+    expect(await a('wait_for_reply', { parent_id, timeout_ms: 20001 })).toEqual({ reason: 'invalid_input' })
+    const waiting = a('wait_for_reply', { parent_id, timeout_ms: 20000 })
+    await vi.waitFor(() => expect(watcher.watch).toHaveBeenCalledTimes(1), { timeout: 10000 })
+    const reply = value(await b('reply', { idempotency_key: 'antwort', parent_id, body: 'OK' }))
+    watcher.watch.mock.calls[0]![2]({ kind: 'rescan' })
+    expect(await waiting).toEqual({
+      value: { message_id: field(reply, 'message_id'), thread_id: field(reply, 'thread_id') }
+    })
+    const next = await send('zwei')
+    const revoked = a('wait_for_reply', { parent_id: next, timeout_ms: 20000 })
+    await vi.waitFor(() => expect(watcher.watch).toHaveBeenCalledTimes(2), { timeout: 10000 })
+    const current = await access.review(root, () => true)
+    if ('reason' in current) throw new Error(current.reason)
+    await access.review(root, () => true, {
+      kind: 'revoke',
+      generation: current.value.grants.find((g) => g.requested.actor === builder)!.generation
+    })
+    expect(await revoked).toEqual({ reason: 'revoked' })
+    const own = field(
+      value(
+        await b('send_message', { idempotency_key: 'drei', title: 'Neu', body: 'Neu', kind: 'message', to: [builder] })
+      ),
+      'message_id'
+    )
+    const lost = b('wait_for_reply', { parent_id: own, timeout_ms: 20000 })
+    await vi.waitFor(() => expect(watcher.watch).toHaveBeenCalledTimes(3), { timeout: 10000 })
+    connections.at(-1)?.close()
+    await lost
+    await vi.waitFor(() => expect(closeWatch).toHaveBeenCalledTimes(3), { timeout: 3000 })
   })
   it('trennt Postfächer und Cursor und weist fremde Absender, Zielorte und verborgene Verläufe ab', async () => {
     const a = await start(builder, reviewer)

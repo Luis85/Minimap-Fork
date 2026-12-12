@@ -40,3 +40,11 @@ node node_modules/vitest/vitest.mjs run --project node --maxWorkers=1 tests/unit
 ~~~
 
 Bei großen Beständen sind wiederholte Vollscans vor Zustellung und Übernahme sowie das wiederholte Einlesen des Anspruchsjournals je Ziel ein mögliches Latenzrisiko. Ohne die 20 Einzelmessungen je Latenz und den Lastbestand lassen sich daraus keine p95-Werte ableiten. Die macOS-Matrix und die zehn Aufgaben der persönlichen Bedienprobe bleiben separate Freigabekriterien.
+
+## Windows-Nachweis auf 2640068f2
+
+Am 12.12.2026 bestanden im integrierten Stand alle 27 ausgewählten Testdateien mit 172 bestandenen Tests in 370,46 s. Ausschließlich der echte CLI-Test blieb ohne Opt-in ausgelassen. Lokales Protokoll im Arbeitsbaum `v2-interop-windows.log`. Dies umfasst beide Q174-Proben über getrennte stdio-Prozesse. Der Leitfall liefert das Ergebnis an den ursprünglichen Auftraggeber und erhält die Markdown-Historie. Eine kopierte Frage ohne passenden Beleg kann den Rückweg nicht ändern.
+
+## Messung mit 10.000 Nachrichten
+
+Erster Lauf auf 2640068f2 unter Windows x64, bestehende Verbindung, 100 Unterhaltungen. [Rohdaten](39-mcp-windows-vorher.json). Die erste Agentensuche dauerte 131,19 ms. Die erste Publikation endete nach 30.026,14 ms mit `unavailable`. Danach scheiterten alle 20 Paare auf der Verbindung. Ein p95 lässt sich daraus nicht ableiten. Das Testprogramm protokolliert auch bei Abbrüchen und bewertet die Messziele nicht durch seinen Exitcode.
