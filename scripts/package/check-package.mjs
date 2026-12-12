@@ -2,14 +2,14 @@
 // Systems, auf dem er läuft, prüft seinen Inhalt und startet es einmal.
 //   Windows: build:win (prüft danach mit check-win-package.mjs), smoke-win-package.mjs
 //   Linux:   build:linux (prüft danach mit check-linux-package.mjs), smoke-linux-package.mjs
-//   macOS:   build:mac (prüft danach mit check-mac-package.mjs: Fuses), noch kein Starttest (technik/45)
+//   macOS:   build:mac (prüft danach mit check-mac-package.mjs), smoke-mac-package.mjs
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 
 const steps = {
   win32: { build: 'build:win', smoke: 'smoke-win-package.mjs' },
   linux: { build: 'build:linux', smoke: 'smoke-linux-package.mjs' },
-  darwin: { build: 'build:mac' }
+  darwin: { build: 'build:mac', smoke: 'smoke-mac-package.mjs' }
 }[process.platform]
 
 if (!steps) {
@@ -25,4 +25,4 @@ function run(command, args) {
 }
 
 run('npm', ['run', steps.build])
-if (steps.smoke) run(process.execPath, [join(import.meta.dirname, steps.smoke)])
+run(process.execPath, [join(import.meta.dirname, steps.smoke)])
