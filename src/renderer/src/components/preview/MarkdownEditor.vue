@@ -5,6 +5,7 @@ import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, highlightWhitespace } from '@codemirror/view'
 import { openSearchPanel } from '@codemirror/search'
 import { toLf } from '../../../../shared/text-shape'
+import { useMarkdownSuggestions } from '../../composables/use-markdown-suggestions'
 import { useMessages } from '../../composables/use-i18n'
 import { api } from '../../app/api'
 import { blockCompletion } from '../../preview/markdown-slash'
@@ -14,8 +15,8 @@ import MarkdownWriting from './MarkdownWriting.vue'
 import { markdownExtensions, placeSelection } from '../../preview/markdown-editor'
 import type { LineTarget } from '../../preview/line-target'
 
-const props = defineProps<{ text: string; editable: boolean }>()
-const emit = defineEmits<{ input: [text: string] }>()
+const props = defineProps<{ text: string; editable: boolean; path?: string | undefined }>()
+const emit = defineEmits<{ input: [text: string]; cursor: [line: number] }>()
 const t = useMessages()
 const host = useTemplateRef<HTMLElement>('host')
 const whitespace = ref(false)
@@ -25,8 +26,12 @@ const writing = ref(writingDefaults())
 function format(action: FormatAction) {
   if (view) applyFormat(view, action)
 }
+const { suggestions, blocked, incomplete } = useMarkdownSuggestions(
+  () => props.path,
+  () => view
+)
 const preferences = () => [
-  props.editable ? blockCompletion(t.value.files.writing, writing.value.slash) : [],
+  props.editable ? blockCompletion(t.value.files.writing, writing.value.slash, suggestions) : [],
   props.editable ? writingExtensions(writing.value, api.host.id) : [],
   EditorState.readOnly.of(!props.editable),
   EditorView.editable.of(props.editable),
@@ -48,6 +53,8 @@ onMounted(() => {
       options.of(preferences()),
       spaces.of([]),
       EditorView.updateListener.of((update) => {
+        if (update.selectionSet && update.view.hasFocus)
+          emit('cursor', update.state.doc.lineAt(update.state.selection.main.head).number)
         if (
           update.docChanged &&
           props.editable &&
@@ -87,7 +94,18 @@ function cursor() {
   const { anchor, head } = view.state.selection.main
   return { anchor, head, line: view.state.doc.lineAt(head).number, scrollTop: view.scrollDOM.scrollTop }
 }
-defineExpose({ place, cursor, focus: () => view?.focus() })
+function scrollSource() {
+  const editor = view
+  if (!editor) return undefined
+  return {
+    scroller: editor.scrollDOM,
+    lineTop: (line: number) => {
+      const doc = editor.state.doc
+      return editor.lineBlockAt(doc.line(Math.min(doc.lines, line)).from).top + editor.documentPadding.top
+    }
+  }
+}
+defineExpose({ scrollSource, place, cursor, focus: () => view?.focus() })
 </script>
 <template>
   <div class="markdown-editor">
@@ -96,6 +114,9 @@ defineExpose({ place, cursor, focus: () => view?.focus() })
       <label><input v-model="whitespace" type="checkbox" /> {{ t.files.codeMirror.whitespace }}</label>
       <MarkdownWriting v-if="editable" v-model="writing" @format="format" />
     </div>
+    <span v-if="blocked || incomplete" role="status" class="notice">{{
+      blocked ? t.files.markdown.missingTarget : t.files.markdown.incomplete
+    }}</span>
     <div ref="host" class="source-editor"></div>
   </div>
 </template>

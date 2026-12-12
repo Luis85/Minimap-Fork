@@ -1,0 +1,160 @@
+import type { MarkdownBlock } from './markdown-blocks'
+import { observeDocumentSize } from './document-size'
+
+type Position = { index: number; fraction: number }
+type Top = (index: number) => number
+type Side = 'reader' | 'source'
+
+/** Obere Kante des Abschnitts und Anteil bis zur nächsten Kante.
+ * Die binäre Suche misst auch bei langen Dokumenten nur wenige Zeilen. */
+export function positionAt(count: number, top: Top, offset: number): Position {
+  let low = 0
+  let high = count
+  while (low + 1 < high) {
+    const middle = Math.floor((low + high) / 2)
+    if (top(middle) <= offset) low = middle
+    else high = middle
+  }
+  const start = top(low)
+  const height = low + 1 < count ? top(low + 1) - start : 0
+  return { index: low, fraction: height > 0 ? Math.max(0, (offset - start) / height) : 0 }
+}
+
+export function offsetAt(count: number, top: Top, position: Position): number {
+  const { index, fraction } = position
+  const start = top(index)
+  return index + 1 < count ? start + fraction * (top(index + 1) - start) : start
+}
+
+type Source = { scroller: HTMLElement; lineTop: (line: number) => number }
+type Anchor = { element: HTMLElement; line: number }
+
+function anchorsOf(reader: HTMLElement, blocks: readonly MarkdownBlock[]): Anchor[] {
+  const anchors: Anchor[] = []
+  for (const element of reader.querySelectorAll<HTMLElement>('article [data-source-block]')) {
+    const block = blocks[Number(element.dataset['sourceBlock'])]
+    if (block && !element.closest('[hidden]')) anchors.push({ element, line: block.startLine })
+  }
+  return anchors
+}
+
+/** Nur selbst gesetzte Scrollpositionen ignorieren. Eine manuelle Bewegung
+ * gewinnt sofort, ohne zeitliche Sperre für den Richtungswechsel. */
+function watchScroll(element: HTMLElement, lead: () => void) {
+  let expected: number | undefined
+  function scroll() {
+    if (expected === undefined || Math.abs(element.scrollTop - expected) > 1) lead()
+    expected = undefined
+  }
+  element.addEventListener('scroll', scroll, { passive: true })
+  return {
+    move(top: number) {
+      if (Math.abs(element.scrollTop - top) < 1) return
+      element.scrollTop = top
+      expected = element.scrollTop
+    },
+    stop: () => element.removeEventListener('scroll', scroll)
+  }
+}
+
+export function connectMarkdownScroll(source: Source, reader: HTMLElement, blocks: () => readonly MarkdownBlock[]) {
+  const article = reader.querySelector('article')
+  let anchors: Anchor[] = []
+  let leader: Side = 'source'
+  let marked: HTMLElement | undefined
+  let frame: number | undefined
+  let position: Position | undefined
+  let cursorLine: number | undefined
+  const scrollers = { source: source.scroller, reader }
+  const listeners = {
+    source: watchScroll(source.scroller, () => schedule('source')),
+    reader: watchScroll(reader, () => schedule('reader'))
+  }
+
+  function topOf(side: Side): Top {
+    if (side === 'source') return (index) => source.lineTop(anchors[index]!.line)
+    const origin = reader.getBoundingClientRect().top - reader.scrollTop
+    return (index) => anchors[index]!.element.getBoundingClientRect().top - origin
+  }
+
+  function mark(element: HTMLElement | undefined) {
+    if (marked === element) return
+    marked?.removeAttribute('data-current-block')
+    element?.setAttribute('data-current-block', '')
+    marked = element
+  }
+
+  /** Mit Abstand zum oberen Rand bleibt auch der Absatz vor einem großen Außenabstand sichtbar. */
+  function inset(side: Side) {
+    return Math.min(120, scrollers[side].clientHeight / 4)
+  }
+
+  function align() {
+    frame = undefined
+    if (!anchors.length || !reader.clientHeight || !source.scroller.clientHeight) return
+    if (cursorLine !== undefined) {
+      showCursor(cursorLine)
+      return
+    }
+    const other = leader === 'reader' ? 'source' : 'reader'
+    const from = scrollers[leader]
+    const top = from.scrollTop
+    position = positionAt(anchors.length, topOf(leader), top + inset(leader))
+    mark(anchors[position.index]!.element)
+    const offset = offsetAt(anchors.length, topOf(other), position)
+    listeners[other].move(top <= 0 ? 0 : offset - inset(other))
+  }
+
+  function schedule(side: Side) {
+    cursorLine = undefined
+    leader = side
+    frame ??= requestAnimationFrame(align)
+  }
+
+  function refresh() {
+    const old = position && anchors[position.index]
+    anchors = anchorsOf(reader, blocks())
+    if (!anchors.length) mark(undefined)
+    // Bleibt die führende Vorschau stehen, muss ein Bild oberhalb des
+    // Ankers auch dort ausgeglichen werden. Ein neuer Text hat neue Elemente.
+    if (
+      leader === 'reader' &&
+      old &&
+      position &&
+      anchors[position.index]?.element === old.element &&
+      frame === undefined
+    ) {
+      listeners.reader.move(offsetAt(anchors.length, topOf('reader'), position) - inset('reader'))
+    }
+    frame ??= requestAnimationFrame(align)
+  }
+
+  function showCursor(line: number) {
+    if (!anchors.length || !reader.clientHeight) return
+    const position = positionAt(anchors.length, (index) => anchors[index]!.line, line)
+    const element = anchors[position.index]!.element
+    mark(element)
+    const box = element.getBoundingClientRect()
+    const bounds = reader.getBoundingClientRect()
+    if (box.top < bounds.top || box.top > bounds.bottom) listeners.reader.move(reader.scrollTop + box.top - bounds.top)
+  }
+  function cursor(line: number) {
+    leader = 'source'
+    cursorLine = line
+    frame ??= requestAnimationFrame(align)
+  }
+
+  const stop = observeDocumentSize(refresh, reader, source.scroller, article ?? reader)
+  refresh()
+  return {
+    refresh,
+    cursor,
+    dispose() {
+      stop()
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      listeners.reader.stop()
+      listeners.source.stop()
+      mark(undefined)
+    }
+  }
+}

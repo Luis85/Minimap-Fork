@@ -8,6 +8,7 @@ import { PREVIEW_IMAGE_BYTES, type FilePreview } from '../../../../shared/explor
 import { useMessages } from '../../composables/use-i18n'
 import { canOpenExternally, isImageShown, nothingOf } from '../../preview/file-view'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
+import type { MarkdownBlock } from '../../preview/markdown-blocks'
 import type { LineTarget } from '../../preview/line-target'
 import FilePreviewText from './FilePreviewText.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -20,6 +21,7 @@ const props = defineProps<{
   text: string | undefined
   /** Markdown wird dargestellt, nicht als Quelltext gezeigt. */
   asMarkdown: boolean
+  blocks?: MarkdownBlock[] | undefined
   markdownSource?: boolean
   context: MarkdownContext
   /** Das HTML der Darstellung oder der eingefärbte Code. */
@@ -118,6 +120,7 @@ const isImage = computed(() => isImageShown(props.preview, editable.value))
     :html="html"
     :pending="pending"
     :markdown-source="!!markdownSource"
+    :blocks="blocks"
     :as-markdown="asMarkdown"
     @input="emit('input', $event)"
   />

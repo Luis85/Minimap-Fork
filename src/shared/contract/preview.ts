@@ -61,6 +61,14 @@ const fileSaveResult = schemaOf<FileSaveResult>()(
 export const preview = {
   readMarkdownDraft: request('preview.read-markdown-draft', { in: markdownPath, out: draftRead, reads: true }),
   writeMarkdownDraft: request('preview.write-markdown-draft', { in: draftWrite, out: draftWritten }),
+  documentImage: request('preview.document-image', {
+    in: filledEntry,
+    reads: true,
+    out: v.union([
+      v.object({ data: bytes, mimeType: v.string() }),
+      v.object({ reason: v.picklist(['missing', 'not-a-file', 'outside', 'too-large', 'failed', 'type']) })
+    ])
+  }),
   reviewNotes: request('preview.review-notes', { in: reviewPath, out: reviewList, reads: true }),
   saveReviewNote: request('preview.save-review-note', { in: reviewChange, out: reviewSaved }),
   /**

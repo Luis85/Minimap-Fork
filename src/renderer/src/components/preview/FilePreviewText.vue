@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, useTemplateRef, watch } from 'vue'
+import { ref, computed, defineAsyncComponent, useTemplateRef, watch } from 'vue'
+import { connectMarkdownScroll } from '../../preview/markdown-scroll'
 import { useMessages } from '../../composables/use-i18n'
+import type { MarkdownBlock } from '../../preview/markdown-blocks'
 import type { LineTarget } from '../../preview/line-target'
 import type { MarkdownContext } from '../../preview/markdown-profile'
 import FilePreviewCode from './FilePreviewCode.vue'
@@ -17,6 +19,7 @@ const props = defineProps<{
   pending: boolean
   markdownSource: boolean
   asMarkdown: boolean
+  blocks?: MarkdownBlock[] | undefined
 }>()
 const emit = defineEmits<{ input: [text: string] }>()
 const t = useMessages()
@@ -44,6 +47,29 @@ function place(target: LineTarget) {
  * Sprung zur Zeile (terminal/60): ohne Editor `undefined`.
  */
 const layout = useTemplateRef('layout')
+const coupled = ref(true)
+let sync: ReturnType<typeof connectMarkdownScroll> | undefined
+watch(
+  [editor, () => layout.value?.reader, coupled, () => props.html !== undefined],
+  ([instance, reader, enabled, ready], _previous, cleanup) => {
+    const source = instance?.scrollSource()
+    if (!enabled || !reader || !source || !ready) return
+    sync = connectMarkdownScroll(source, reader, () => props.blocks ?? [])
+    cleanup(() => {
+      sync?.dispose()
+      sync = undefined
+    })
+  },
+  { flush: 'post' }
+)
+watch(
+  () => props.blocks,
+  () => sync?.refresh(),
+  { flush: 'post' }
+)
+function cursorMoved(line: number) {
+  sync?.cursor(line)
+}
 defineExpose({
   splitReader: computed(() => layout.value?.reader ?? null),
   area: computed(() => code.value?.area ?? null),
@@ -72,8 +98,20 @@ defineExpose({
     @input="emit('input', $event)"
   />
   <KeepAlive>
-    <MarkdownSplit v-if="markdownSource && text !== undefined" ref="layout" :split="asMarkdown">
-      <MarkdownEditor ref="editor" :text="text" :editable="editable" @input="emit('input', $event)" />
+    <MarkdownSplit
+      v-if="markdownSource && text !== undefined"
+      ref="layout"
+      v-model:coupled="coupled"
+      :split="asMarkdown"
+    >
+      <MarkdownEditor
+        ref="editor"
+        @cursor="cursorMoved"
+        :path="context.path"
+        :text="text"
+        :editable="editable"
+        @input="emit('input', $event)"
+      />
       <template #reader>
         <MarkdownView v-if="html !== undefined" class="markdown" :html="html" :context="context" />
         <LoadingNotice v-else-if="pending" class="notice" :label="t.files.preview.rendering" />

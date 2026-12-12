@@ -4,6 +4,7 @@ import type { AppData } from '../../ports/app-data'
 import {
   readMarkdownDraft,
   writeMarkdownDraft,
+  readDocumentImage,
   type PreviewWatch,
   openEntry,
   saveFile,
@@ -39,6 +40,7 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
   return router.area(preview, {
     readMarkdownDraft: (path, sender) => readMarkdownDraft(parts.appData, environmentPathOf(sender), path),
     writeMarkdownDraft: (change, sender) => writeMarkdownDraft(parts.appData, environmentPathOf(sender), change),
+    documentImage: (path, sender) => readDocumentImage(files, environmentPathOf(sender), path),
     reviewNotes: (path, sender) => readReviewNotes(files, environmentPathOf(sender), path),
     saveReviewNote: (change, sender) => saveReviewNote(files, environmentPathOf(sender), change, 'user'),
     show: ({ slot, path }, sender) => {

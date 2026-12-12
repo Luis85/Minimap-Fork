@@ -91,7 +91,11 @@ describe('Lokaler Markdown-Index (dateien/61)', () => {
     ])
     const read = vi.spyOn(files, 'readText')
     const { markdownOf } = createFileSearch()
-    expect(await markdownOf(files, root, new WindowScope(vi.fn()))).toEqual({ documents: [], truncated: true })
+    expect(await markdownOf(files, root, new WindowScope(vi.fn()))).toEqual({
+      documents: [],
+      files: [],
+      truncated: true
+    })
     expect(read).toHaveBeenCalledTimes(1)
   })
 })

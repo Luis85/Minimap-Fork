@@ -5,6 +5,7 @@
  */
 import WikiIssue from './WikiIssue.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
+import { useDocumentImages } from '../../composables/use-document-images'
 import { useDocumentLinks } from '../../composables/use-document-links'
 import { useMessages } from '../../composables/use-i18n'
 import { useWikiLinks } from '../../composables/use-wiki-links'
@@ -24,6 +25,7 @@ const features = computed(() => markdownFeatures(props.context))
 const { follow, menu, failed, close, openWiki } = useDocumentLinks(() => props.context)
 
 const article = useTemplateRef<HTMLElement>('article')
+useDocumentImages(article, props)
 const {
   problems,
   selected,
@@ -379,6 +381,13 @@ function followLink(event: MouseEvent): void {
   opacity: 1;
 }
 
+.markdown-view :deep(.document-image img) {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+  border-radius: var(--radius-s);
+}
 .markdown-view :deep(.image-note) {
   padding: 1px 6px;
   color: var(--muted);

@@ -4,6 +4,7 @@ import { observeDocumentSize } from '../../preview/document-size'
 import { useMessages } from '../../composables/use-i18n'
 import { useDocumentDivider } from '../../composables/use-document-divider'
 
+const coupled = defineModel<boolean>('coupled', { default: true })
 const props = defineProps<{ split: boolean }>()
 const labels = computed(() => messages.value.files.documentSplit)
 const messages = useMessages()
@@ -45,6 +46,7 @@ defineExpose({ reader })
 <template>
   <div ref="root" class="source-layout" :class="{ divided: split }">
     <div v-if="split" class="split-tools" role="group" :aria-label="labels.layout">
+      <label class="coupling"><input v-model="coupled" type="checkbox" name="scroll-sync" />{{ labels.sync }}</label>
       <button class="button swap" type="button" @click="swapped = !swapped">{{ labels.swap }}</button>
       <button
         class="button stack"
@@ -100,6 +102,20 @@ defineExpose({ reader })
   </div>
 </template>
 <style scoped>
+.coupling {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: var(--text-s);
+}
+.split-reader {
+  overflow-anchor: none;
+}
+.split-reader :deep([data-current-block]) {
+  box-shadow: inset 3px 0 var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 8%, transparent);
+}
 .source-layout {
   height: 100%;
   display: flex;

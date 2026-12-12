@@ -6,6 +6,7 @@
  * mit einigen Tickets. Bewusst nicht: Terminals mit Ausgabe, Wächter, Schreiben
  * von Tickets, mehrere Fenster. Alles andere bekommt `undefined`.
  */
+import chart from '../../fixtures/markdown/chart.svg?raw'
 import section from '../../fixtures/markdown/section.md?raw'
 import spec from '../../fixtures/markdown/spec.md?raw'
 import invalidDiagram from '../../fixtures/markdown/invalid-diagram.md?raw'
@@ -140,6 +141,7 @@ const tree: Record<string, ExplorerEntry[]> = {
     file('GLOSSARY.md'),
     file('spec.md'),
     file('Pegelbuch.md'),
+    file('chart.svg'),
     file('Messregeln.md'),
     file('Fehler.md'),
     file('1000-Zeilen.md'),
@@ -309,9 +311,24 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   })
   answer(preview.readMarkdownDraft, () => ({ draft: null }))
   answer(preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'web' : null }))
+  answer(preview.documentImage, (path) =>
+    path === 'docs/chart.svg'
+      ? { mimeType: 'image/svg+xml', data: new TextEncoder().encode(chart) }
+      : { reason: 'missing' as const }
+  )
   answer(preview.show, (input) => {
     const { slot, path } = input
     if (path === undefined) return
+    if (path === 'docs/chart.svg') {
+      later(() =>
+        emit(preview.update, {
+          slot,
+          path,
+          preview: { kind: 'image', mimeType: 'image/svg+xml', data: new TextEncoder().encode(chart) }
+        })
+      )
+      return
+    }
     const text = texts[path]
     const update: PreviewUpdate['preview'] =
       text === undefined ? { kind: 'none' } : { kind: 'text', text, truncated: false, hash: path }

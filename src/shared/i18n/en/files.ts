@@ -354,6 +354,7 @@ export const files: FilesMessages = {
     done: 'Done'
   },
   documentSplit: {
+    sync: 'Sync scrolling',
     layout: 'Adjust split',
     swap: 'Swap sides',
     stack: 'Stack',
@@ -388,6 +389,16 @@ export const files: FilesMessages = {
     empty: 'Empty',
     image: (name) => `Image: ${name}`,
     embedded: 'embedded',
+    imageProblem: {
+      missing: 'File not found',
+      'not-a-file': 'Not a file',
+      outside: 'Target outside the environment or blocked',
+      'too-large': 'Image too large or image limit reached',
+      type: 'Unsupported or mismatched image type',
+      failed: 'Cannot display image',
+      external: 'External image awaiting approval',
+      base: 'No unambiguous file path'
+    },
     diagramFailed: (error) => `Could not draw the diagram: ${error}`
   },
   reading: {

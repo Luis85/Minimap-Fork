@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 72: Links und Sprachen vervollständigen
 
 **What to build:** Beim Schreiben erscheinen passende Pfade, Überschriften, Bilder und Codeblocksprachen.
@@ -16,3 +20,5 @@ M4 · Editor · [Spezifikation, Q57, Q83](../specs/markdown-experience.md) · [U
 - [ ] Doppelte Titel, Leerzeichen, fehlende Pfadbasis und Änderung des Index während der Eingabe testen.
 
 ## Comments
+
+- 936f637f7 gebaut in Welle 6, Prüfung am Ende.

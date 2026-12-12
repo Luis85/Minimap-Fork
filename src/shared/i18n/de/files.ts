@@ -368,6 +368,7 @@ export const files = {
     done: 'Fertig'
   },
   documentSplit: {
+    sync: 'Scrollen koppeln',
     layout: 'Teilung anpassen',
     swap: 'Seiten tauschen',
     stack: 'Untereinander',
@@ -404,6 +405,16 @@ export const files = {
     empty: 'Leer',
     image: (name: string) => `Bild: ${name}`,
     embedded: 'eingebettet',
+    imageProblem: {
+      missing: 'Datei nicht gefunden',
+      'not-a-file': 'Keine Datei',
+      outside: 'Ziel außerhalb der Umgebung oder gesperrt',
+      'too-large': 'Bild zu groß oder Grenze für Bilder erreicht',
+      type: 'Bildtyp nicht unterstützt oder unpassend',
+      failed: 'Bild nicht lesbar',
+      external: 'Externes Bild wartet auf Freigabe',
+      base: 'Kein eindeutiger Dateipfad'
+    },
     diagramFailed: (error: string) => `Diagramm nicht darstellbar: ${error}`
   },
   reading: {

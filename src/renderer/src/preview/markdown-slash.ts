@@ -34,7 +34,7 @@ const invoked = StateField.define<boolean>({
   }
 })
 
-function inCode(state: EditorState, position: number) {
+export function inCode(state: EditorState, position: number) {
   let node = syntaxTree(state).resolve(position, -1)
   for (;;) {
     if (['FencedCode', 'CodeBlock', 'InlineCode'].includes(node.name)) return true
@@ -77,7 +77,7 @@ function slashSource(labels: Labels): CompletionSource {
   }
 }
 
-export function blockCompletion(labels: Labels, enabled: boolean) {
+export function blockCompletion(labels: Labels, enabled: boolean, suggestions: CompletionSource) {
   return [
     invoked,
     Prec.highest(
@@ -93,7 +93,7 @@ export function blockCompletion(labels: Labels, enabled: boolean) {
       ])
     ),
     autocompletion({
-      override: enabled ? [slashSource(labels)] : [],
+      override: enabled ? [slashSource(labels), suggestions] : [suggestions],
       interactionDelay: 0,
       activateOnTypingDelay: 60,
       icons: false

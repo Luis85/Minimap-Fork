@@ -15,6 +15,15 @@ const fileSearchChunk = schemaOf<FileSearchChunk>()(
 )
 
 export const search = {
+  markdownSuggestions: request('search.markdown-suggestions', {
+    in: none,
+    reads: true,
+    out: v.object({
+      documents: v.array(v.object({ path: v.string(), headings: v.array(v.string()) })),
+      files: v.array(v.string()),
+      truncated: v.boolean()
+    })
+  }),
   markdownPaths: request('search.markdown-paths', {
     in: none,
     reads: true,

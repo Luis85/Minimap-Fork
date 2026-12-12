@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 48: Projektbilder innerhalb der Umgebung laden
 
 **What to build:** Die Vorschau löst relative Bilder gegen die Dokumentdatei auf.
@@ -16,3 +20,5 @@ M2 · Markdown-Elemente · [Spezifikation, Q16, Q81, Q83](../specs/markdown-expe
 - [ ] Fehlende, übergroße und falsch typisierte Bilder sowie Verweise über symbolische Links außerhalb der Umgebung testen.
 
 ## Comments
+
+- 0586baf7c gebaut in Welle 8, Prüfung am Ende.

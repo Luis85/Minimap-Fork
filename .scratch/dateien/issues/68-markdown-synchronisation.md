@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 68: Scrollposition an Textblöcken ausrichten
 
 **What to build:** Editor und Vorschau folgen dem jeweils aktiv bedienten Block.
@@ -16,3 +20,5 @@ M4 · Editor · [Spezifikation, Q50](../specs/markdown-experience.md) · [Umsetz
 - [ ] Langsam ladendes Bild und ungleich hohe Blöcke testen. Kein Zurückspringen oder gegenseitiges Aufschaukeln.
 
 ## Comments
+
+- e43c6de27 gebaut in Welle 8, Prüfung am Ende.
