@@ -83,6 +83,23 @@ export interface CaretSpot {
   left: number | undefined
 }
 
+/** Rollt die Vorschau so, dass die Marke im oberen Drittel steht; gemessen wird hier, gerechnet in `jumpScroll`. */
+export function scrollToCaret(spot: CaretSpot, area: HTMLElement | null | undefined, view: HTMLElement | null): void {
+  const field = area?.getBoundingClientRect()
+  if (!field || !view) return
+  const frame = view.getBoundingClientRect()
+  const scroll = jumpScroll(spot, field, {
+    top: frame.top,
+    left: frame.left,
+    scrollTop: view.scrollTop,
+    scrollLeft: view.scrollLeft,
+    width: view.clientWidth,
+    height: view.clientHeight
+  })
+  view.scrollTop = scroll.top
+  view.scrollLeft = scroll.left
+}
+
 /** Die linke obere Ecke im Fenster, wie `getBoundingClientRect` sie misst. */
 interface Corner {
   top: number

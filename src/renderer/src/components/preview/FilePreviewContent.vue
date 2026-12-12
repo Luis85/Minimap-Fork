@@ -41,7 +41,9 @@ const emit = defineEmits<{ open: []; input: [text: string] }>()
 const t = useMessages()
 const editable = computed(() => markdownFeatures(props.context).editable)
 const source = useTemplateRef('source')
+const large = useTemplateRef('large')
 defineExpose({
+  jumpPage: (target: LineTarget) => large.value?.jump(target),
   changeTask: (change: TaskChange) => source.value?.changeTask(change),
   area: computed(() => source.value?.area ?? null),
   splitReader: computed(() => source.value?.splitReader ?? null),
@@ -106,6 +108,7 @@ const isImage = computed(() => isImageShown(props.preview, editable.value))
     <img v-if="imageUrl" :src="imageUrl" :alt="label" draggable="false" @error="imageBroken = true" />
   </div>
   <LargeMarkdown
+    ref="large"
     v-else-if="preview.kind === 'text' && preview.markdownMode"
     :key="preview.hash"
     :text="preview.text"

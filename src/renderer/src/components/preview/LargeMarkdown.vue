@@ -3,6 +3,8 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useRenderedPreview } from '../../composables/use-rendered-preview'
 import type { MarkdownContext } from '../../preview/markdown-profile'
+import type { LineTarget } from '../../preview/line-target'
+import { pagedTarget } from '../../preview/paged-target'
 import MarkdownView from './MarkdownView.vue'
 
 const props = defineProps<{ context: MarkdownContext; text: string; mode: 'deferred' | 'large'; truncated: boolean }>()
@@ -11,6 +13,8 @@ const labels = computed(() => t.value.files.preview)
 const page = ref(0)
 const query = ref('')
 const hit = ref<number>()
+const destination = ref<{ start: number; end: number }>()
+const missing = ref('')
 const mark = useTemplateRef('mark')
 const body = useTemplateRef('body')
 
@@ -36,11 +40,12 @@ const { html, pending } = useRenderedPreview(
   props.context.profile === 'file' ? 'file' : 'ticket'
 )
 const matchText = computed(() => {
-  const offset = hit.value
+  const offset = destination.value?.start ?? hit.value
   if (offset === undefined || offset < 0) return undefined
   return {
     before: props.text.slice(start.value, offset),
-    after: props.text.slice(offset + query.value.length, end.value)
+    marked: destination.value ? props.text.slice(offset, Math.min(destination.value.end, end.value)) : query.value,
+    after: props.text.slice(destination.value?.end ?? offset + query.value.length, end.value)
   }
 })
 
@@ -49,21 +54,39 @@ watch(query, () => {
 })
 
 function move(index: number): void {
+  missing.value = ''
+  destination.value = undefined
   requested.value = undefined
   hit.value = undefined
   page.value = index
   if (body.value) body.value.scrollTop = 0
 }
 
+function showOffset(offset: number) {
+  const index = Math.floor(offset / span)
+  move(Math.min(count.value - 1, offset >= boundary(index + 1) ? index + 1 : index))
+}
+function jump(target: LineTarget) {
+  const range = pagedTarget(props.text, target)
+  if (!range) {
+    const labels = t.value.files.markdown
+    missing.value = props.truncated ? labels.limitedTarget : target.heading ? labels.missingHeading : labels.missingLine
+    return
+  }
+  showOffset(range.start)
+  destination.value = range
+  void nextTick(() => mark.value?.scrollIntoView({ block: 'center' }))
+}
+defineExpose({ jump })
+
 async function find(): Promise<void> {
   if (!query.value) return
   const from = hit.value === undefined ? 0 : hit.value + 1
   const next = props.text.indexOf(query.value, from)
   const match = next < 0 && from > 0 ? props.text.indexOf(query.value) : next
-  if (match >= 0) {
-    const index = Math.floor(match / span)
-    move(match >= boundary(index + 1) ? index + 1 : index)
-  }
+  destination.value = undefined
+  missing.value = ''
+  if (match >= 0) showOffset(match)
   hit.value = match
   await nextTick()
   mark.value?.scrollIntoView({ block: 'center' })
@@ -98,11 +121,15 @@ async function find(): Promise<void> {
       />
       <button type="submit" class="button" :disabled="!query">{{ labels.nextMatch }}</button>
       <span v-if="hit === -1" role="status">{{ labels.noMatch }}</span>
+      <span v-if="missing" role="alert">{{ missing }}</span>
       <span v-if="pending" role="status">{{ labels.rendering }}</span>
     </form>
     <div ref="body" class="part" tabindex="0">
       <MarkdownView v-if="requested && html !== undefined" :html="html" :context="context" />
-      <pre v-else-if="matchText">{{ matchText.before }}<mark ref="mark">{{ query }}</mark>{{ matchText.after }}</pre>
+      <pre
+        v-else-if="
+          matchText
+        ">{{ matchText.before }}<mark ref="mark">{{ matchText.marked }}</mark>{{ matchText.after }}</pre>
       <pre v-else>{{ section }}</pre>
     </div>
   </section>
@@ -132,6 +159,12 @@ async function find(): Promise<void> {
   flex: 1;
   overflow: auto;
   padding: 12px 20px;
+}
+mark:empty {
+  display: inline-block;
+  vertical-align: text-bottom;
+  width: 2px;
+  height: 1em;
 }
 pre {
   margin: 0;

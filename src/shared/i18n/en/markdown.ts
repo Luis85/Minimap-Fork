@@ -16,6 +16,8 @@ export const markdown: typeof de = {
   openHere: 'Open in pane',
   openBeside: 'Open beside',
   openBackground: 'Open beside in background',
+  limitedTarget: 'The target is missing from this truncated preview. Open the full file in the default application.',
+  missingLine: 'Line not found.',
   missingHeading: 'Heading not found.',
   missingTarget: 'The target is missing or outside this environment.',
   properties: 'Properties',
