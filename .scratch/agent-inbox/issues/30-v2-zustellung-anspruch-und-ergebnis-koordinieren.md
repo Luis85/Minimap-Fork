@@ -22,3 +22,5 @@ stage: build
 ## Comments
 
 - 12.12.2026 · fb9c3c86d, 20b8dff4e, c5f35e07f, ccad590ce · Gebaut in Welle 3, Prüfung am Ende. Anspruch und automatische Zustellung am selben Journal abgeglichen. Fünf Tests zum Anspruch und 29 gezielte Tests zur Zustellung bestanden. Der Test mit unabhängigen MCP-Prozessen folgt im integrierten Aufbau.
+
+- 12.12.2026 · ccad590ce (Nachlauf) · Zwischenprüfung unter hoher Last. Unter Last meldeten 5 Anspruchstests und 4 Dispatch-Tests Zeitüberschreitungen, 20 Zustelltests bestanden. Der vorherige fokussierte Lauf bestand mit 29/29. Statische Prüfung im Nachlauf erfolgreich. Erneute integrierte Prüfung am Ende.
