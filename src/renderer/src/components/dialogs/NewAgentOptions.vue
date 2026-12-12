@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { useNativeStart } from '../../composables/use-native-start'
-const props = defineProps<{ initialFolder?: string | undefined; instanceId: string }>()
+import type { TemplateAgent } from '../../../../shared/workflow/template-agent'
+const props = defineProps<{
+  initialFolder?: string | undefined
+  instanceId: string
+  requirement?: TemplateAgent | undefined
+}>()
 const { words, ownsLogin, connection, models, model, folders, folder, status, pending, error, check, start, canStart } =
-  useNativeStart(props.initialFolder, props.instanceId)
+  useNativeStart(props.initialFolder, props.instanceId, props.requirement)
 defineExpose({ start, canStart, pending })
 </script>
 <template>
@@ -24,7 +29,7 @@ defineExpose({ start, canStart, pending })
     <template v-if="connection === 'ready'">
       <label class="field">
         <span class="caption">{{ words.model }} · {{ words.readOnly }}</span>
-        <select v-model="model" :disabled="pending">
+        <select v-model="model" :disabled="pending || requirement?.mode === 'configured'">
           <option v-for="id in models" :key="id" :value="id">{{ id }}</option>
         </select>
       </label>

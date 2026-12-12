@@ -1,5 +1,17 @@
 export const providerSettings = {
   title: 'Providers',
+  incompatibleTemplate:
+    'The template requires a different target, model or access profile. Choose a compatible combination. Your draft is preserved.',
+  confirmRead: 'Confirm read-only access for this template',
+  confirmTerminal: 'Confirm terminal permissions for this template. Read-only access is not enforced.',
+  quick: 'Quick start',
+  shortcuts: 'Keyboard shortcuts',
+  unset: 'Unassigned',
+  recent: 'Recently selected templates',
+  template: 'Provider preference',
+  portable: 'Portable',
+  bound: 'Bound to target',
+  configured: 'Fully configured',
   autoKind: 'The available session type was selected.',
   blocked: 'This target is unavailable. Check provider settings or choose another target.',
   directFailed: 'Could not start the terminal. Your draft is still here.',

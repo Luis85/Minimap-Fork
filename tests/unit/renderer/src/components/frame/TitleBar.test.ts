@@ -3,6 +3,9 @@ import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Environment } from '@src/shared/environment'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { targets } from '@src/shared/provider-settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewHistoryStore } from '@src/renderer/src/stores/view-history'
 import type { View } from '@src/renderer/src/frame/view-history'
@@ -35,6 +38,15 @@ const key = (type: 'keydown' | 'keyup', init: KeyboardEventInit): void => {
 }
 
 describe('TitleBar (app-rahmen/28)', () => {
+  it('nimmt ein Anbieterkürzel erst nach der Belegung und öffnet das gewählte Ziel', () => {
+    mountBar({ environment })
+    const action = () => key('keydown', { key: 'F7', ctrlKey: true })
+    action()
+    expect(useDialogsStore().open).toBeFalsy()
+    useSettingsStore().set('providerActions', { 'provider-second': targets.chat })
+    action()
+    expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { target: targets.chat } })
+  })
   it('lässt die Einrichtung ohne installierten Anbieter öffnen und überspringen', async () => {
     await import('@src/renderer/src/components/dialogs/SessionPreferences.vue')
     const { wrapper, api } = mountBar({ environment })

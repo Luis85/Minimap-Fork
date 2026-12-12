@@ -24,7 +24,7 @@ import RenameDialog from './RenameDialog.vue'
 import LinkTicketDialog from '../workflow/LinkTicketDialog.vue'
 import TemplatePicker from '../workflow/TemplatePicker.vue'
 import type { NewSessionRequest } from '../../../../shared/new-session'
-import { presetSubject, type SessionLink } from '../../sessions/dialog-preset'
+import { presetSubject, templatePreset, type SessionLink } from '../../sessions/dialog-preset'
 
 // Die Dateisuche erst beim ersten Öffnen laden: Sie gehört nicht zum ersten Bild (Budget des Einstiegs).
 const FileSearch = defineAsyncComponent(() => import('../search/FileSearch.vue'))
@@ -52,7 +52,11 @@ const open = computed(() => dialogs.open)
 function continueWithFile(choice: TemplateChoice): void {
   const file = open.value?.kind === 'file-session' ? open.value.mention : undefined
   dialogs.close()
-  newSessions.openDialog({ name: '', prompt: workflowTemplates.promptOf(choice, { kind: 'session', file }) })
+  newSessions.openDialog({
+    name: '',
+    prompt: workflowTemplates.promptOf(choice, { kind: 'session', file }),
+    ...templatePreset(choice.template.agent)
+  })
 }
 
 /**

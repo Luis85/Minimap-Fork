@@ -1,5 +1,6 @@
 /** Die Session-Vorlagen im Bereich Workflow (`workflow.ts`, session-templates/03): Eingaben und Ergebnisse. */
 import * as v from 'valibot'
+import { templateAgent } from '../workflow/template-agent'
 import {
   isTemplateId,
   MAX_TEMPLATE_DESCRIPTION,
@@ -30,6 +31,7 @@ export const templateContent = schemaOf<TemplateContent>()(
     defaults: templateEntryList,
     /** Fehlt: `sessionTarget` der Konfiguration; `''`: Das Ticket bleibt stehen. */
     target: v.optional(columnId),
+    agent: v.optional(templateAgent),
     prompt: text(MAX_TEMPLATE_PROMPT)
   })
 )
@@ -43,6 +45,7 @@ const sessionTemplate = schemaOf<SessionTemplate>()(
     entries: v.array(v.picklist(templateEntries)),
     defaults: v.array(v.picklist(templateEntries)),
     target: v.optional(v.string()),
+    agent: v.optional(templateAgent),
     prompt: v.string(),
     hash: v.optional(v.string())
   })

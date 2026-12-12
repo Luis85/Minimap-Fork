@@ -20,6 +20,10 @@ const providers = computed(() => [...new Set(props.choices.map((item) => item.in
 const kinds = computed(() => props.choices.filter((item) => item.instanceId === props.selected?.instanceId))
 const preferences = ref(false)
 const adjusted = ref(false)
+const hint = computed(() => [adjusted.value ? words.value.autoKind : '', props.status].filter(Boolean).join(' '))
+const only = computed(() =>
+  providers.value.length === 1 && props.selected ? name(props.selected.instanceId) : undefined
+)
 function name(id: string) {
   if (id === targets.background.instanceId) return words.value.claude
   if (id === targets.chat.instanceId) return words.value.codex
@@ -41,7 +45,7 @@ const provider = computed({
   <div class="target-row">
     <label class="field">
       <span class="caption">{{ t.sessionDialogs.newSession.native.provider }}</span>
-      <strong v-if="providers.length === 1 && selected">{{ name(selected.instanceId) }}</strong>
+      <strong v-if="only">{{ only }}</strong>
       <select v-else-if="providers.length" v-model="provider" class="session-provider" :disabled="disabled">
         <option v-if="!selected" disabled value="">{{ words.idle }}</option>
         <option v-for="id in providers" :key="id" :value="id">{{ name(id) }}</option>
@@ -72,7 +76,7 @@ const provider = computed({
       <AppIcon name="settings" />
     </button>
   </div>
-  <small v-if="adjusted || status" role="status">{{ adjusted ? words.autoKind : '' }} {{ status }}</small>
+  <small v-if="hint" role="status">{{ hint }}</small>
   <SessionPreferences
     v-if="preferences"
     @keydown.stop

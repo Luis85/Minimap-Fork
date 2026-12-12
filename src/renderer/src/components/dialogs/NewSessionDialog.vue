@@ -1,32 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
-import {
-  type ClaudeDefaults,
-  type Effort,
-  type FolderList,
-  type Model,
-  type NewSessionRequest,
-  type PermissionMode
-} from '../../../../shared/new-session'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { acceptsTemplate, templateProfile } from '../../../../shared/workflow/template-agent'
+import { type Effort, type Model, type NewSessionRequest, type PermissionMode } from '../../../../shared/new-session'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { differsFromStandard, newSessionOptions } from '../../sessions/new-session-options'
-import {
-  isStartShortcut,
-  optionSummary as summarize,
-  startRequest,
-  ticketLinkFor
-} from '../../sessions/new-session-form'
-import { readableError, type ReadableError } from '../../errors/readable-error'
+import { useTerminalDraft } from '../../composables/use-terminal-draft'
+import { isStartShortcut, startRequest, ticketLinkFor } from '../../sessions/new-session-form'
 import { shortcutsFor } from '../../menus/shortcuts'
 import AppIcon from '../ui/AppIcon.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
-import FolderSearch from '../search/FolderSearch.vue'
+import SessionStartFolder from './SessionStartFolder.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import LinkSearch from '../sessions/LinkSearch.vue'
 import TicketPreset from '../sessions/TicketPreset.vue'
-import { reportError } from '../../errors/report-error'
-import { useEnvironmentStore } from '../../stores/environment'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useStartupStore } from '../../stores/startup'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -38,7 +24,6 @@ import NewAgentOptions from './NewAgentOptions.vue'
 import SessionTargetChoice from './SessionTargetChoice.vue'
 import NewSessionSummary from './NewSessionSummary.vue'
 import NewSessionSettings from './NewSessionSettings.vue'
-import NewSessionWorktree from './NewSessionWorktree.vue'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
 
@@ -54,10 +39,8 @@ const { kind, key, choices, selected, loaded, native, direct, reload, status, av
 )
 const providers = useProviderSettingsStore()
 const shells = useShellsStore()
-const directFolder = ref('')
 const directPending = ref(false)
 const directFailed = ref(false)
-const directSearch = useTemplateRef('directSearch')
 const agent = useTemplateRef('agent')
 const folderSearch = useTemplateRef('folderSearch')
 const linkSearch = useTemplateRef('linkSearch')
@@ -78,112 +61,54 @@ const moveTicket = ref(props.preset?.ticket?.defaultMove ?? false)
 const link = ref<SessionLink | undefined>(props.preset?.ticket ? undefined : props.preset?.link)
 const board = useWorkflowStateStore()
 const linkField = computed(() => !props.preset?.ticket && anyLinkable(board.features))
-const environmentName = ref('')
-const folders = ref<FolderList>()
-const defaults = ref<ClaudeDefaults>({})
-/** Erst mit den gemerkten Werten darf der Dialog starten. */
-const ready = ref(false)
-const failure = ref<ReadableError>()
+const {
+  options,
+  folders,
+  environmentName,
+  ready,
+  failure,
+  optionSummary,
+  pickedMode,
+  invalidChoice,
+  bypass,
+  changed,
+  reset,
+  optionsOpen
+} = useTerminalDraft(input, props.preset, offer, direct)
 const shortcut = shortcutsFor(api.host)
-const environments = useEnvironmentStore()
-/**
- * Mit Ticket-Vorgabe zählen Ticket und Auftrag: Modell, Aufwand und Rechte
- * stehen eingeklappt in einer Zeile, die sich aufklappen lässt (workflow-board/38).
- * Mit einem Prompt aus einer Vorlage ohne Ticket bleiben sie offen.
- */
-const optionsOpen = ref(!props.preset?.ticket)
-
 const t = useMessages()
 /** „Starten“ ist aus, solange Claude Code nicht bereit ist (app-rahmen/32). */
 const startup = useStartupStore()
 // Worktree, Basis und der Absatz für den Agenten (worktree-management/04, 05, 07).
 const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree } = useNewSessionWorktree(props.preset, input)
-/** Werte für `claude`, in jeder Sprache gleich; nur die Beschriftung folgt ihr. */
-const options = computed(() => {
-  const all = newSessionOptions(t.value, defaults.value)
-  if (!offer.value || !('value' in offer.value) || direct.value) return all
-  const models = offer.value.value.options.models
-  const model = models.find((item) => item.id === input.model)
-  return {
-    ...all,
-    models: all.models.filter((item) => !item.value || models.some((offered) => offered.id === item.value)),
-    efforts: all.efforts.filter((item) => !item.value || !model || model.efforts.includes(item.value))
-  }
-})
-
-// Die Einstellungen eines Projekts hängen am Startordner, der Effort auch am
-// Model. Erst wenn die gemerkte Wahl da ist, steht beides fest.
-watch([ready, () => input.folder, () => input.model], async ([isReady, folder, model], _previous, onCleanup) => {
-  if (!isReady) return
-  let outdated = false
-  onCleanup(() => (outdated = true))
-  defaults.value = {}
-  const found = await api.newSession.claudeDefaults({ folder, model: model || undefined }).catch((error: unknown) => {
-    reportError('Claude-Einstellungen lesen', error)
-    return {}
-  })
-  if (!outdated) defaults.value = found
-})
-
-async function load(): Promise<void> {
-  const [form, environment] = await Promise.all([api.newSession.form(), environments.load()])
-  environmentName.value = environment?.name ?? ''
-  input.folder = form.choices.folder
-  input.model = form.choices.model ?? ''
-  input.effort = form.choices.effort ?? ''
-  input.permissionMode = form.choices.permissionMode ?? ''
-  ready.value = true
-}
-
-onMounted(() => {
-  load().catch((error: unknown) => (failure.value = readableError(error)))
-  api.newSession
-    .folders()
-    .then((list) => (folders.value = list))
-    .catch((error: unknown) => (failure.value = readableError(error)))
-})
-
-/** Die eingeklappte Zeile: je Einstellung Name und Wahl, „Modell Standard“. */
-const optionSummary = computed(() => summarize(options.value, input, t.value.sessionDialogs.newSession.standardShort))
-/** Die gewählte Berechtigung mit ihrer Erklärung für die Zeile unter der Auswahl. */
-const pickedMode = computed(() => options.value.permissionModes.find((option) => option.value === input.permissionMode))
-/** „Alles erlauben“ bleibt auch eingeklappt rot sichtbar. */
-/** Starten erst, wenn die Vorgaben gelesen sind und Claude Code bereitsteht. */
-const invalidChoice = computed(
-  () =>
-    !options.value.models.some((item) => item.value === input.model) ||
-    !options.value.efforts.some((item) => item.value === input.effort)
-)
 const directLink = computed(() => !!(props.preset?.ticket || props.preset?.worktree || link.value))
+const requirement = props.preset?.agent
+const ticket = props.preset?.ticket
+const moveTitle = ticket?.moveTo?.title
+const subtitle = computed(() =>
+  ticket?.phase ? t.value.workflow.start.subtitle(ticket.phase.action, ticket.label) : undefined
+)
+const rows = props.preset ? 9 : 4
+const busy = computed(() => !loaded.value || !!agent.value?.pending || directPending.value)
+const background = computed(() => !native.value && !direct.value)
+const chat = computed(() => (native.value && available.value && !incompatible.value ? selected.value : undefined))
+const confirmLabel = computed(() =>
+  native.value ? t.value.providerSettings.confirmRead : t.value.providerSettings.confirmTerminal
+)
+const confirmed = ref(false)
+watch([kind, () => input.permissionMode], () => (confirmed.value = false))
+const incompatible = computed(() => {
+  if (!requirement || !selected.value) return false
+  if (!acceptsTemplate(requirement, selected.value) || templateProfile(requirement) === 'approval') return true
+  if (requirement.mode !== 'configured' || native.value) return false
+  return direct.value || input.model !== requirement.model || (input.effort || null) !== requirement.effort
+})
 const startBlocked = computed(() => {
-  if (!available.value) return true
+  if (!available.value || incompatible.value || (requirement && !confirmed.value)) return true
   if (native.value) return !agent.value?.canStart
   if (direct.value) return directPending.value || directLink.value
   return !ready.value || !!startup.sessionBlock || invalidChoice.value
 })
-const bypass = computed(() => input.permissionMode === 'bypassPermissions')
-
-/** Weicht die Wahl im Dialog vom Standard ab, lässt sie sich zurücksetzen (U10). */
-const changed = computed(() =>
-  differsFromStandard({
-    folder: input.folder,
-    model: input.model || undefined,
-    effort: input.effort || undefined,
-    permissionMode: input.permissionMode || undefined
-  })
-)
-
-/** Zurück auf „Standard“, auch für den Schnellstart: Die gemerkte Wahl ist vergessen. */
-async function reset(): Promise<void> {
-  input.folder = ''
-  input.model = ''
-  input.effort = ''
-  input.permissionMode = ''
-  await useNewSessionStore()
-    .resetChoices()
-    .catch((error: unknown) => (failure.value = readableError(error)))
-}
-
 async function startAgent() {
   if (!agent.value || !agent.value.canStart || linkSearch.value?.settle() === false) return
   const started = await agent.value.start(input.name, input.prompt)
@@ -194,7 +119,7 @@ async function startAgent() {
 }
 async function startDirect() {
   const target = selected.value
-  if (!target || !directSearch.value?.settle()) return
+  if (!target || !folderSearch.value?.settle()) return
   directPending.value = true
   directFailed.value = false
   try {
@@ -202,7 +127,7 @@ async function startDirect() {
       instanceId: target.instanceId,
       name: input.name,
       prompt: input.prompt,
-      ...(directFolder.value && { folder: directFolder.value })
+      ...(input.folder && { folder: input.folder })
     })
     if (!started) {
       directFailed.value = true
@@ -265,9 +190,7 @@ function keydown(event: KeyboardEvent): void {
       <div class="heading-text">
         <h1 id="new-session-title">{{ t.sessionDialogs.newSession.title }}</h1>
         <!-- Was die Session mit dem Ticket tut: „Triagieren · #02“ (workflow-board/32). -->
-        <p v-if="preset?.ticket?.phase" class="subtitle">
-          {{ t.workflow.start.subtitle(preset.ticket.phase.action, preset.ticket.label) }}
-        </p>
+        <p v-if="subtitle" class="subtitle">{{ subtitle }}</p>
       </div>
       <button
         type="button"
@@ -279,7 +202,7 @@ function keydown(event: KeyboardEvent): void {
       </button>
     </header>
     <div class="fields">
-      <TicketPreset v-if="preset?.ticket" :ticket="preset.ticket" />
+      <TicketPreset v-if="ticket" :ticket="ticket" />
       <div v-if="terminalFailure" class="failure" role="alert">
         {{ terminalFailure.text }}
         <ErrorDetails :error="terminalFailure" />
@@ -297,28 +220,29 @@ function keydown(event: KeyboardEvent): void {
         v-model="kind"
         :choices="choices"
         :selected="selected"
-        :disabled="!loaded || !!agent?.pending || directPending"
+        :disabled="busy"
         :key-of="key"
         :status="status"
         @reload="reload()"
       />
       <KeepAlive>
         <NewAgentOptions
-          v-if="native && available && selected"
-          :key="selected.instanceId"
+          v-if="chat"
+          :key="chat.instanceId"
           ref="agent"
-          :instance-id="selected.instanceId"
+          :requirement="requirement"
+          :instance-id="chat.instanceId"
           :initial-folder="preset?.worktree"
         />
       </KeepAlive>
-      <template v-if="!native && !direct">
+      <p v-if="incompatible" class="failure" role="alert">{{ t.providerSettings.incompatibleTemplate }}</p>
+      <label v-else-if="requirement" class="move-ticket">
+        <input v-model="confirmed" type="checkbox" />
+        {{ confirmLabel }}
+      </label>
+      <template v-if="background">
         <small v-if="invalidChoice" role="alert">{{ t.providerSettings.blocked }}</small>
-        <NewSessionSummary
-          v-if="preset?.ticket"
-          v-model="optionsOpen"
-          :option-summary="optionSummary"
-          :bypass="bypass"
-        />
+        <NewSessionSummary v-if="ticket" v-model="optionsOpen" :option-summary="optionSummary" :bypass="bypass" />
         <NewSessionSettings
           v-show="optionsOpen"
           v-model:model="input.model"
@@ -334,7 +258,7 @@ function keydown(event: KeyboardEvent): void {
         <span class="caption"
           >{{ t.sessionDialogs.newSession.prompt }} <small>{{ t.sessionDialogs.newSession.optional }}</small></span
         >
-        <textarea v-model="input.prompt" :rows="preset ? 9 : 4" autofocus></textarea>
+        <textarea v-model="input.prompt" :rows="rows" autofocus></textarea>
       </label>
 
       <div v-if="linkField" class="field">
@@ -345,29 +269,25 @@ function keydown(event: KeyboardEvent): void {
       </div>
 
       <!-- Nur wenn die Session das Ticket nach rechts bringt (`sessionMove`). -->
-      <label v-if="preset?.ticket?.moveTo" class="move-ticket">
+      <label v-if="moveTitle" class="move-ticket">
         <input v-model="moveTicket" type="checkbox" />
-        {{ t.workflow.start.move(preset.ticket.moveTo.title) }}
+        {{ t.workflow.start.move(moveTitle) }}
       </label>
 
-      <hr v-if="!native" class="divider" />
-      <h2 v-if="!native">{{ t.sessionDialogs.newSession.native.options }}</h2>
-      <div v-if="direct" class="field">
-        <span class="caption">{{ t.sessionDialogs.newSession.folder }}</span>
-        <FolderSearch ref="directSearch" v-model="directFolder" :list="folders" :environment-name="environmentName" />
-        <small>{{ t.providerSettings.terminalLogin }}</small>
-        <span v-if="directLink" role="alert">{{ t.providerSettings.linkUnsupported }}</span>
-        <span v-if="directFailed" role="alert">{{ t.providerSettings.directFailed }}</span>
-      </div>
-      <template v-else-if="!native">
-        <div class="field">
-          <span class="caption">{{ t.sessionDialogs.newSession.folder }}</span>
-          <FolderSearch ref="folderSearch" v-model="input.folder" :list="folders" :environment-name="environmentName" />
-        </div>
-
-        <!-- Unter dem Startordner: wo die Session arbeitet (worktree-management/04). -->
-        <NewSessionWorktree v-model:choice="worktreeChoice" v-model:base="worktreeBase" :info="worktreeInfo" />
-      </template>
+      <SessionStartFolder
+        v-if="!native"
+        ref="folderSearch"
+        v-model="input.folder"
+        :key="kind"
+        v-model:choice="worktreeChoice"
+        v-model:base="worktreeBase"
+        :info="worktreeInfo"
+        :folders="folders"
+        :environment-name="environmentName"
+        :direct="direct"
+        :linked="directLink"
+        :failed="directFailed"
+      />
     </div>
 
     <div class="actions">
@@ -435,13 +355,6 @@ function keydown(event: KeyboardEvent): void {
   margin: 0;
   color: var(--red);
   overflow-wrap: anywhere;
-}
-
-.divider {
-  width: 100%;
-  margin: 3px 0;
-  border: 0;
-  border-top: 1px solid var(--line);
 }
 
 .reset {

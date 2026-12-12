@@ -35,7 +35,7 @@ export const preferences = v.strictObject({
   file: v.nullable(executableFile)
 })
 export type ProviderPreferences = v.InferOutput<typeof preferences>
-export const settingsReason = v.picklist([
+const settingsReason = v.picklist([
   'storage',
   'invalid-options',
   'confirm-disable',

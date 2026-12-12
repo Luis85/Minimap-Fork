@@ -6,6 +6,7 @@ import { de } from '@src/shared/i18n/de'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import NewSessionCard from '@src/renderer/src/components/sessions/NewSessionCard.vue'
@@ -70,7 +71,7 @@ describe('NewSessionCard ohne Claude Code (app-rahmen/32)', () => {
     await flushPromises()
     expect(wrapper.get('.claude-pending').text()).toBe(de.environment.background.claude)
     expect(wrapper.get('button.new-session').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('button.new-options').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button.new-options').attributes('disabled')).toBeUndefined()
     api.emit('app.claudeStatusChanged', { state: 'ok' })
     await flushPromises()
     expect(wrapper.find('.claude-pending').exists()).toBe(false)
@@ -79,6 +80,22 @@ describe('NewSessionCard ohne Claude Code (app-rahmen/32)', () => {
 })
 
 describe('NewSessionCard: Schalter „Worktree“ (worktree-management/05)', () => {
+  it('zeigt ohne verfügbare CLI die Zielwahl und öffnet bei Ausfall den Dialog statt eines Ersatzstarts', async () => {
+    const { wrapper, api } = mountCard()
+    useStartupStore().follow()
+    api.providers.offer.mockResolvedValue({ reason: 'not-installed' })
+    await wrapper.get('button.quick-arrow').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Codex · Chat')
+    await wrapper.get('.quick-targets .list button').trigger('click')
+    await flushPromises()
+    expect(useDialogsStore().open).toMatchObject({
+      kind: 'new-session',
+      preset: { target: { instanceId: 'claude', kind: 'terminal' } }
+    })
+    expect(api.newSession.start).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
   it('ohne Git aus mit dem Wort; mit Git umgelegt startet „Neue Session“ in einem neuen Worktree', async () => {
     const { wrapper, api } = mountCard({ state: 'ok' })
     useStartupStore().follow()
