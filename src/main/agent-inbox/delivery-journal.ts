@@ -90,6 +90,17 @@ export async function inspectSessionIds(
   }
 }
 
+// Auch beim Verlust beider Anspruchsdateien darf der Desktop denselben
+// Auftrag nicht unter einer neuen Zustellungs-ID erneut ausführen.
+export function priorDeliveries(lines: readonly string[]) {
+  const rows = new Map<string, DeliveryRecord>()
+  for (const line of lines) {
+    const parsed = decodeEntry(line)
+    if (!parsed.success) return
+    for (const row of parsed.output.deliveries) if (row.managed) rows.set(row.id, row)
+  }
+  return rows.values()
+}
 export class DeliveryJournal {
   readonly sessionIds = new Set<SessionId>()
   readonly deliveries = new Map<string, DeliveryRecord>()

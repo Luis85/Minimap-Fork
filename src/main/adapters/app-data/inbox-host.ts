@@ -1,10 +1,10 @@
 import { platform } from '../platform'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { link, lstat, mkdir, readFile, readdir, realpath, stat, unlink, writeFile } from 'node:fs/promises'
+import { link, lstat, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
-import type { OpenInboxJournal } from '../../ports/inbox-journal'
+import type { InboxJournal, OpenInboxJournal } from '../../ports/inbox-journal'
 import type { JournalKind, InboxFile, InboxHandler, InboxHost, InboxLease, InboxResult } from '../../ports/inbox-host'
 import { issueManagedInboxIdentity } from './inbox-identity'
 import { inboxJournal } from './inbox-journal'
@@ -152,8 +152,54 @@ async function elect(folder: string, receive: InboxHandler): Promise<InboxResult
   return unavailable
 }
 
-// Ein verlorenes Publikations- oder Anspruchsjournal darf niemals als leeres
-// Journal wieder öffnen. Die getrennte Bindung bleibt beim Löschen erhalten.
+function watermark(identity: string, bytes: Buffer) {
+  return { identity, size: bytes.length, digest: createHash('sha256').update(bytes).digest('hex') }
+}
+
+// Eine Quittung ist erst nach beiden Schreibvorgängen gültig. Ein Absturz
+// dazwischen sperrt den Stamm, statt einen älteren Stand erneut zu verwenden.
+async function replaceMarker(marker: string, state: ReturnType<typeof watermark>) {
+  const path = marker + '.' + randomUUID() + '.tmp'
+  await writeFile(path, JSON.stringify(state), { flag: 'wx', flush: true, mode: 0o600 })
+  try {
+    await rename(path, marker)
+  } finally {
+    await unlink(path).catch(() => undefined)
+  }
+}
+
+function guardedAppend(
+  journal: InboxJournal,
+  marker: string,
+  initial: ReturnType<typeof watermark>,
+  bytes: Buffer
+): InboxJournal {
+  const running = createHash('sha256').update(bytes)
+  let state = initial
+  return {
+    ...journal,
+    async append(line, digest) {
+      try {
+        if (digest && digest !== state.digest) return unavailable
+        if ((await readFile(marker, 'utf8')) !== JSON.stringify(state)) return unavailable
+        const result = await journal.append(line, state.digest)
+        if ('reason' in result) return result
+        const chunk = Buffer.from(line + '\n')
+        const next = {
+          identity: state.identity,
+          size: state.size + chunk.length,
+          digest: running.update(chunk).copy().digest('hex')
+        }
+        await replaceMarker(marker, next)
+        state = next
+        return result
+      } catch {
+        return unavailable
+      }
+    }
+  }
+}
+
 function protectedJournal(file: InboxFile, kind: 'claims' | 'publication'): OpenInboxJournal {
   const open = inboxJournal((...names) => file('inbox-' + kind, ...names))
   return async (root) => {
@@ -168,8 +214,12 @@ function protectedJournal(file: InboxFile, kind: 'claims' | 'publication'): Open
         const current = await lstat(path, { bigint: true })
         const identity = String(current.dev) + ':' + String(current.ino)
         const previous = await readFile(marker, 'utf8').catch(() => undefined)
-        const same = previous === undefined ? await install(marker, identity) : previous === JSON.stringify(identity)
-        if (current.isFile() && same) return journal
+        const bytes = Buffer.from(Array.from(journal.lines, (line) => line + '\n').join(''))
+        const state = watermark(identity, bytes)
+        const same =
+          previous === undefined ? !bytes.length && (await install(marker, state)) : previous === JSON.stringify(state)
+        if (current.isFile() && current.nlink === 1n && same && current.size === BigInt(bytes.length))
+          return guardedAppend(journal, marker, state, bytes)
       }
     } catch {
       /* Nicht beweisbarer Dateibesitz sperrt alle weiteren Änderungen. */
@@ -198,8 +248,9 @@ async function inspectJournal(file: InboxFile, kind: JournalKind, root: Absolute
     })
     if (!info) return marker === undefined ? { value: [] } : damaged
     if (!info.isFile() || info.nlink !== 1n) return damaged
-    if (guarded && marker !== JSON.stringify(String(info.dev) + ':' + String(info.ino))) return damaged
     const bytes = await readFile(path)
+    if (guarded && marker !== JSON.stringify(watermark(String(info.dev) + ':' + String(info.ino), bytes)))
+      return damaged
     if (!bytes.length) return { value: [] }
     if (bytes.at(-1) !== 10) return damaged
     return { value: bytes.subarray(0, -1).toString('utf8').split('\n') }
