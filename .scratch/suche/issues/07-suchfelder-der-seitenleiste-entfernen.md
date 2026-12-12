@@ -1,0 +1,22 @@
+# 07: Suchfelder der Seitenleiste entfernen
+
+**What to build:** Die Suchfelder in den Reitern „Work“ und „Worktrees“ entfallen; Mod+F und `/` im Session-Baum öffnen die Suche mit „Sessions“, und aus einem Reiter geöffnet ist dessen Filter vorgewählt.
+
+**Type:** task
+
+**Blocked by:** 03, 04
+
+**Status:** ready-for-agent
+
+Plan: [App-Suche](../specs/app-suche.md), Q2, Q13, Q14, Q27. Ersetzt das Suchfeld aus [sessions/42](../../sessions/issues/42-session-baum-in-der-seitenleiste.md); [technik/174](../../technik/issues/174-e2e-session-suche-esc-reihenfolgeabhaengig.md) geht hierin auf.
+
+## Abnahmekriterien
+
+- [ ] `SessionTreeSearch` und das Feld in `WorktreeList.vue` entfernt, samt Suchlogik in `sessions/session-tree.ts`, die sonst niemand nutzt; `SidebarSearch.vue` entfällt, wenn ungenutzt.
+- [ ] Mod+F (`sessions-search`) öffnet die Suche mit „Sessions“; auf Board, Feature Backlog und Inbox fokussiert Mod+F weiter den Filter der Seite.
+- [ ] `/` im Session-Baum öffnet die Suche mit „Sessions“; die Buchstabensuche im Baum bleibt.
+- [ ] Aus einem Reiter der Seitenleiste geöffnet ist dessen Filter vorgewählt (Work → Sessions, Files → Dateien).
+- [ ] Filter auf Board, Feature Backlog und Inbox unverändert.
+- [ ] `GLOSSARY.md`, `docs/user-flows.md` und Kürzel-Hilfen nachgeführt; E2E `22-session-baum` angepasst, auch der Fall aus technik/174.
+
+## Comments

@@ -9,7 +9,7 @@ references:
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** wontfix
 
 ## Ausgangslage
 
@@ -21,3 +21,7 @@ references:
 - [ ] Ursache gefunden und im Ticket beschrieben (Test oder App).
 - [ ] Der Fall besteht einzeln, mit `MINIMAP_E2E_GREP="Esc"` und im kompletten Lauf, je dreimal.
 - [ ] `npm run check` grün.
+
+## Comments
+
+- 2026-12-12: Aufgegangen in [suche/07](../../suche/issues/07-suchfelder-der-seitenleiste-entfernen.md). Das Suchfeld im Session-Baum entfällt mit der App-Suche, der E2E-Fall wird dort angepasst.
