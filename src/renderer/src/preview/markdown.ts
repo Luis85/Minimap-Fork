@@ -3,7 +3,7 @@
  * erscheint als Text, Bilder lädt die App nicht, und nur Adressen aus dem Netz
  * bleiben Ziel eines Links. Mermaid-Blöcke werden zu Diagrammen.
  */
-import MarkdownIt from 'markdown-it'
+import MarkdownIt, { type Token } from 'markdown-it'
 import { messagesFor, type Language } from '../../../shared/i18n'
 import type { FilesMessages } from '../../../shared/i18n/de/files'
 import { type Diagram, isDiagram, renderDiagram } from './diagram'
@@ -11,6 +11,7 @@ import { renderProperties, splitFrontmatter } from './frontmatter'
 import { highlighterFor } from './highlight'
 import { languageOfAlias } from './language'
 import { lineDigits } from './line-count'
+import { markBlocks } from './markdown-blocks'
 
 const isWebAddress = (address: string): boolean => /^https?:\/\//i.test(address)
 
@@ -46,9 +47,11 @@ const defaultFence = markdown.renderer.rules['fence']!
 // Ein Diagramm erscheint als Bild. Kann Pele es nicht zeichnen, bleibt der Code
 // stehen, darunter der Grund.
 markdown.renderer.rules['fence'] = (tokens, index, options, env, renderer) => {
-  const diagram = (tokens[index]!.meta as { diagram?: Diagram } | null)?.diagram
-  if (diagram && 'svg' in diagram) return `<figure class="diagram">${diagram.svg}</figure>\n`
-  const code = defaultFence(tokens, index, options, env, renderer)
+  const meta = tokens[index]!.meta as { diagram?: Diagram; blockId?: number } | null
+  const diagram = meta?.diagram
+  const reference = meta?.blockId === undefined ? '' : ` data-source-block="${meta.blockId}"`
+  if (diagram && 'svg' in diagram) return `<figure class="diagram"${reference}>${diagram.svg}</figure>\n`
+  const code = defaultFence(tokens, index, options, env, renderer).replace(/^<pre/, '<pre' + reference)
   if (!diagram) return code
   return `${code}<p class="diagram-error">${(env as RenderEnv).texts.diagramFailed(markdown.utils.escapeHtml(diagram.error))}</p>\n`
 }
@@ -68,17 +71,29 @@ export function renderMessageMarkdown(source: string, language: Language): strin
   return markdown.render(source, { texts: messagesFor(language).files.markdown } satisfies RenderEnv)
 }
 
+export function renderMarkdownFile(source: string, language: Language) {
+  return renderDocument(source, { frontmatter: true, language }, true)
+}
+
 export async function renderMarkdown(source: string, options: MarkdownOptions = {}): Promise<string> {
+  return (await renderDocument(source, options, false)).html
+}
+
+async function renderDocument(source: string, options: MarkdownOptions, withBlocks: boolean) {
   const texts = messagesFor(options.language ?? 'de').files.markdown
   const head = options.frontmatter ? splitFrontmatter(source) : undefined
-  if (!head) return renderBody(source, texts)
+  const body = head?.body ?? source
+  const tokens = markdown.parse(body, { texts })
+  const blocks = withBlocks ? markBlocks(tokens, source, body) : []
+  const html = await renderBody(tokens, texts)
+  if (!head) return { html, blocks }
   // Was die App nicht versteht, zeigt sie als YAML, statt es zu verlieren.
   const properties = head.properties
     ? head.properties.length
       ? renderProperties(head.properties, { escape: markdown.utils.escapeHtml, isWebAddress, texts })
       : ''
-    : await renderBody(yamlFence(head.yaml), texts)
-  return properties + (await renderBody(head.body, texts))
+    : await renderBody(markdown.parse(yamlFence(head.yaml), { texts }), texts)
+  return { html: properties + html, blocks }
 }
 
 /** Ein Code-Block, dessen Zaun länger ist als jede Folge von Backticks im Text. */
@@ -88,9 +103,8 @@ function yamlFence(yaml: string): string {
   return `${fence}yaml\n${yaml}\n${fence}\n`
 }
 
-async function renderBody(source: string, texts: RenderEnv['texts']): Promise<string> {
+async function renderBody(tokens: Token[], texts: RenderEnv['texts']): Promise<string> {
   const env: RenderEnv = { texts }
-  const tokens = markdown.parse(source, env)
   // Die Sprachen laden nach, darstellen muss markdown-it in einem Zug. Ohne
   // bekannte Sprache bleibt der Code ohne Farben, ist aber in Zeilen geteilt.
   const highlighters = new Map<string, Awaited<ReturnType<typeof highlighterFor>>>()
