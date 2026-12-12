@@ -3,6 +3,7 @@ import { parse } from 'valibot'
 import { accountId, actionId, nativeRequestId as requestId, threadId } from '@src/shared/sessions/native-values'
 import { absolutePath } from '@src/shared/brands'
 import { createNativeSessions } from '@src/main/sessions'
+import { createSessionOwnership } from '@src/main/providers'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
@@ -25,7 +26,8 @@ async function setup() {
   const source = vi.spyOn(provider, 'open')
   const folders = fakeNativeFolders()
   const readText = vi.fn(async () => ({ text: 'alt', version: '1' }))
-  const registry = createNativeSessions(data, provider, folders, { readText })
+  const ownership = createSessionOwnership()
+  const registry = createNativeSessions(data, provider, folders, { readText }, undefined, ownership)
   const opened = await registry.open(root)
   if ('reason' in opened) throw Error(opened.reason)
   const { sessionId } = opened.value.snapshot
@@ -46,9 +48,33 @@ async function setup() {
     if (item.snapshot.phase !== 'active') throw Error('Lauf fehlt')
     return item.snapshot.runId
   }
-  return { provider, registry, item, sessionId, draft, data, send, start, emit, folders, readText }
+  return { provider, registry, item, sessionId, draft, data, send, start, emit, folders, readText, ownership }
 }
 afterEach(() => vi.useRealTimers())
+
+it('lässt dieselbe UUID nur lesen, bis der Anbieter die alte Bindung freigibt', async () => {
+  const { item, data, sessionId, ownership } = await setup()
+  const other = fakeNativeProvider()
+  const resume = vi.spyOn(other, 'resume')
+  const second = createNativeSessions(data, other, fakeNativeFolders(), undefined, undefined, ownership).find(
+    root,
+    sessionId
+  )
+  if ('reason' in second) throw Error(second.reason)
+  expect(await second.value.resume()).toEqual({ reason: 'busy' })
+  expect(resume).not.toHaveBeenCalled()
+  expect(await item.close()).toEqual({ value: true })
+  expect(await second.value.resume()).toHaveProperty('value')
+  expect(resume).toHaveBeenCalledOnce()
+})
+
+it('behält nach unbestätigtem Verbindungsverlust die Schreibsperre', async () => {
+  const { ownership, emit, sessionId, send, item } = await setup()
+  await send()
+  item.subscribe(() => {}).dispose()
+  emit({ kind: 'connection-lost', sessionId, sequence: 3 })
+  expect(ownership.reserve(sessionId)).toBeUndefined()
+})
 
 it('prüft vor dem Senden und Wiederverbinden das gebundene Konto erneut', async () => {
   const { provider, item, draft, start, send, emit, sessionId } = await setup()

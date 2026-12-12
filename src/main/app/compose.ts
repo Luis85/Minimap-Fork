@@ -42,7 +42,7 @@ import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import { allowClose, nativeFoldersFor } from './native-lifecycle'
 import { appProviders } from './provider-registry'
-import { createProviderPolicy } from '../providers'
+import { createProviderPolicy, createSessionOwnership } from '../providers'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { gitFolder } from '../../shared/git/worktrees'
 import { createLayoutStore, createLeave, createWorkspaceLibrary, type AppWindows, type WindowParts } from '../windows'
@@ -201,7 +201,9 @@ function build(
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
+  const ownership = createSessionOwnership()
   const terminals = createTerminals({
+    ownership,
     attachSession: attach,
     pty,
     log,
@@ -322,7 +324,9 @@ function build(
   own(sessions)
   const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const nativeProvider = own(parts.nativeProvider(appFiles))
-  const nativeSessions = own(createNativeSessions(appData, nativeProvider, nativeFolders, files, policy.allows))
+  const nativeSessions = own(
+    createNativeSessions(appData, nativeProvider, nativeFolders, files, policy.allows, ownership)
+  )
   // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
   const actions = sessionActions(sessions, {
     platform,

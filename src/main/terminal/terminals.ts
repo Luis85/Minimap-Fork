@@ -40,6 +40,8 @@ import {
   type Spawn
 } from './terminal-runtime'
 import type { SessionId } from '../../shared/brands'
+import type { SessionOwnership } from '../providers'
+import { terminalOwnership } from './terminal-ownership'
 
 /** Ein Fortsetzen, bis sein Ergebnis da ist. */
 interface ResumeRun {
@@ -50,6 +52,7 @@ interface ResumeRun {
 
 /** Was die Terminals von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface TerminalParts extends PtyParts {
+  ownership?: SessionOwnership
   /** Der Bereich eines Fensters: Was es hält, endet mit ihm (`page/window-scope.ts`). */
   scopeOf: ScopeOf
   /**
@@ -65,9 +68,10 @@ export type Terminals = ReturnType<typeof createTerminals>
 const detachIncomplete = (): Failure => ({ kind: 'busy', message: messages().failures.stop.detachIncomplete })
 
 /** Die Terminals und der Zugang zu den Sessions eines Prozesses. */
-export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyParts }: TerminalParts) {
+export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => [], ...ptyParts }: TerminalParts) {
   /** Der Zugang zu allen Sessions, mit dem Lebenszyklus der Terminals darin. */
   let state = noAccess
+  const writers = terminalOwnership(() => state, ownership)
   /** Die PTYs, die der Lebenszyklus kennt, nach ihrer Nummer. */
   const runtimes = new Map<number, Runtime>()
   /** Was ein Fenster hält, endet mit seinem Bereich. */
@@ -108,6 +112,7 @@ export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyPar
     for (const effect of step.effects)
       (perform[effect.kind] as (effect: AccessEffect, spawn?: Spawn) => void)(effect, spawn)
     forgetUnknown(runtimes, state.terminals)
+    if (event.type !== 'terminal' || event.event.type === 'exit') writers.reconcile()
     return step.effects
   }
 
@@ -137,7 +142,6 @@ export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyPar
   }
 
   const isAttached = (sessionId: SessionId): boolean => sessionId in state.terminals.attached
-  const backgroundLeases = new Set<SessionId>()
   const hasTerminalWork = (sessionId: SessionId): boolean =>
     isAttached(sessionId) || endingOf(state.terminals, sessionId).length > 0
 
@@ -157,7 +161,7 @@ export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyPar
     asking: Page,
     steps: AttachSteps
   ): Promise<AttachSessionResult> {
-    if (backgroundLeases.has(sessionId)) return Promise.resolve({ ok: true, attached: false })
+    if (!writers.enter(sessionId)) return Promise.resolve({ ok: true, attached: false })
     const attempt = ++lastId
     // Der Seitenaufruf, der fragt, vor allem Warten: Lädt die Seite neu, ist er zu Ende (terminal/23).
     const scope = scopeOf(asking)
@@ -227,7 +231,7 @@ export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyPar
     })
     return (session) => {
       openStarts.delete(start)
-      const keep = session && !owner.isDestroyed()
+      const keep = session && !owner.isDestroyed() && writers.enter(session.id)
       dispatch({ type: 'start-done', start, ...(keep && { session }) })
       if (keep) endWithWindow(owner)
     }
@@ -242,7 +246,7 @@ export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyPar
     const failBusy = (): ResumeSessionResult => ({ outcome: 'failed', failure: detachIncomplete() })
     const scope = scopeOf(owner)
     if (!scope.alive) return Promise.resolve(failBusy())
-    if (backgroundLeases.has(sessionId)) return Promise.resolve({ outcome: 'elsewhere' })
+    if (!writers.enter(sessionId)) return Promise.resolve({ outcome: 'elsewhere' })
     const id = ++lastId
     let resolve!: (value: ResumeSessionResult | Promise<ResumeSessionResult>) => void
     const result = new Promise<ResumeSessionResult>((complete) => (resolve = complete))
@@ -279,7 +283,7 @@ export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyPar
    * kein Anhängen dazwischen. Läuft schon ein Beenden, gilt dessen Ergebnis.
    */
   function stopSession(sessionId: SessionId, run: () => Promise<StopSessionResult>): Promise<StopSessionResult> {
-    if (backgroundLeases.has(sessionId)) return Promise.resolve({ ok: false, failure: detachIncomplete() })
+    if (!writers.enter(sessionId)) return Promise.resolve({ ok: false, failure: detachIncomplete() })
     const effects = dispatch({ type: 'stop-begin', sessionId })
     if (effects.some((effect) => effect.kind === 'stop-joined')) return stops.get(sessionId)!
     if (effects.some((effect) => effect.kind === 'stop-refused'))
@@ -304,17 +308,6 @@ export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyPar
     return result
   }
 
-  // Nur im unbenutzten Hintergrund. Reserviert vor dem ersten Warten auch gegen lokales Anhängen.
-  async function withBackgroundLease<T>(id: SessionId, work: () => Promise<T>): Promise<T | undefined> {
-    if (backgroundLeases.has(id) || hasTerminalWork(id) || isChanging(state, id)) return undefined
-    backgroundLeases.add(id)
-    try {
-      return await work()
-    } finally {
-      backgroundLeases.delete(id)
-    }
-  }
-
   const keptShells = (owner: Page): ShellKept[] => keptShellsOf(state.terminals.shells, runtimes, owner)
 
   return {
@@ -322,7 +315,7 @@ export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyPar
     beginStart,
     beginResume,
     stopSession,
-    withBackgroundLease,
+    withBackgroundLease: writers.withBackgroundLease,
 
     /**
      * `listener` hört, wenn eine Session in der App auf- oder zugeht. Hat sich ihr
@@ -364,7 +357,10 @@ export function createTerminals({ scopeOf, worktreeRootsOf = () => [], ...ptyPar
     },
     /** `false`: Die Session wird schon umbenannt. Dann bleibt es beim laufenden. */
     beginRename(sessionId: SessionId): boolean {
-      return !dispatch({ type: 'rename-begin', sessionId }).some((effect) => effect.kind === 'rename-refused')
+      return (
+        writers.enter(sessionId) &&
+        !dispatch({ type: 'rename-begin', sessionId }).some((effect) => effect.kind === 'rename-refused')
+      )
     },
     endRename(sessionId: SessionId): void {
       dispatch({ type: 'rename-done', sessionId })

@@ -13,6 +13,7 @@ import {
 } from '../../shared/sessions/provider-offer'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
+export { createSessionOwnership, type SessionOwnership, type WriterLease } from './ownership'
 
 async function nativeOptions(native: NativeAgentProvider) {
   const reply = await native.capabilities()
