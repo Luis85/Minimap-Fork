@@ -104,8 +104,14 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
     const settled = target.kind === 'open' && target.restoreShares ? exactHistoryView(now) : historyView(now)
     if (!settled) return
     const { reading } = target
-    if (reading) positions.restore(reading)
-    history.value = replaceCurrent(history.value, reading ? { ...settled, reading } : settled)
+    const entry: HistoryEntry = settled
+    if (reading && (entry.kind === 'open' || entry.kind === 'detail')) {
+      positions.restore(reading)
+      const positioned: HistoryEntry = { ...entry, reading }
+      history.value = replaceCurrent(history.value, positioned)
+      return
+    }
+    history.value = replaceCurrent(history.value, entry)
   }
 
   /** Ein Schritt zurück. */
