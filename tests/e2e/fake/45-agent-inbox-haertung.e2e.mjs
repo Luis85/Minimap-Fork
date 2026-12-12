@@ -14,7 +14,7 @@ import {
   windows
 } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
-import { environmentReady, openFolder, pick, showStartPage, switchToNewWindow, withDialogs } from './support/shared.mjs'
+import { environmentReady, pick, switchToNewWindow, withDialogs } from './support/shared.mjs'
 import {
   changeLimits,
   chatRoot,
@@ -29,6 +29,18 @@ import {
   selectInboxMessages,
   waitForDelivery
 } from './support/inbox-fixture.mjs'
+
+// Der Umschalter der Titelleiste öffnet den gewählten Ordner neben Nordlicht.
+// Das ursprüngliche Fenster bleibt für die anschließende Gegenprobe offen.
+async function openBeside(folder) {
+  await withDialogs(async ({ choose }) => {
+    await pick(choose, folder)
+    const known = windows()
+    await find('.folder-switcher .switch').click()
+    await find('.folder-switcher').getByRole('menuitem', { name: 'Ordner öffnen …', exact: true }).click()
+    await switchToNewWindow(known, environmentReady)
+  })
+}
 
 const started = (messageId) => waitForDelivery(messageId, 'running')
 const completed = (messageId) => waitForDelivery(messageId, 'completed')
@@ -116,13 +128,7 @@ nordlicht(({ openProject }) => {
         join(agents, id + '.md'),
         inboxMarkdown({ id, name: id, activation: 'addressed', allowed_targets: [owner] })
       )
-      await showStartPage()
-      await withDialogs(async ({ choose }) => {
-        await pick(choose, root)
-        const known = windows()
-        await openFolder().click()
-        await switchToNewWindow(known, '#sidebar-tab-sessions')
-      })
+      await openBeside(root)
       await openInbox()
       const initial = await snapshot()
       expect(initial.checkout).toBe('ref: refs/heads/inbox-vorher')
@@ -238,13 +244,7 @@ nordlicht(({ openProject }) => {
         )
       ).toEqual([])
 
-      await showStartPage()
-      await withDialogs(async ({ choose }) => {
-        await pick(choose, foreign)
-        const known = windows()
-        await openFolder().click()
-        await switchToNewWindow(known, environmentReady)
-      })
+      await openBeside(foreign)
       await openInbox()
       expect((await snapshot()).threads.map(({ id }) => id)).toEqual([outside.id])
       expect((await deliverySnapshot()).deliveries).toEqual([])
