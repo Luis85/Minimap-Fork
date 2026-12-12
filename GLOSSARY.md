@@ -13,9 +13,21 @@ _Avoid_: Workspace, Projekt, Repo
 _English_: Environment (im Code). _Not_: Workspace, Project
 
 **Session**:
-Eine lokale Claude-Code-Unterhaltung, die in einer Umgebung gestartet wurde, egal ob aus der App oder von außerhalb.
+Eine dauerhaft identifizierbare Arbeitseinheit in Minimap. Sie kann von außerhalb stammen und mehrere Prozesse überleben. Bisherige Claude-Sessions behalten ihre Verweise.
 _Avoid_: Agent, Chat, Konversation
 _English_: Session. _Not_: Chat, Conversation
+
+**Agentenanbieter** (_English_: provider):
+Agentenlaufzeit wie Claude Code oder Codex. Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Das **Konto** bezeichnet die angemeldete Identität. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
+
+**Gespräch** (_English_: conversation):
+Verlauf beim Anbieter, etwa ein Codex-Thread. Seine externe Kennung ist von der Minimap-ID getrennt. Die **Bindung** hält die Zuordnung fest.
+
+**Session-Art** (_English_: interface):
+Terminal oder nativer Chat. Eine **Ansicht** zeigt die Session steuernd oder beobachtend. Eine **Laufzeit** ist die konkrete Ausführung, ein **Turn** ein einzelner Auftrag darin.
+
+**Übergabe zwischen Anbietern** (_English_: handoff):
+Ausgewählter Kontext geht an eine neue verknüpfte Session. Ein Wechsel der Session-Art behält bei bestätigter Übernahme dasselbe Gespräch. Siehe [ADR 0020](docs/adr/0020-agent-provider.md).
 
 **Gestartet aus**:
 Eine Session, die eine andere mit `claude --bg` gestartet hat, ist deren *startende Session*. Minimap liest das aus ihrem Transkript (der Aufruf und die Antwort „backgrounded · <kurze ID>“) und merkt es sich; der Session-Baum hängt die gestartete eingerückt darunter. Hat nichts mit *Subagent* zu tun. Im Code `startedFrom`.

@@ -1,0 +1,20 @@
+# 05: Gemeinsamen Start und Anbieterwahl erproben
+
+**What to build:** Den nativen Clickdummy um die ersten fünf Szenen des Prototypplans erweitern.
+
+**Type:** prototype
+
+**Blocked by:** 01
+
+**Status:** needs-triage
+
+[Grundlage](../prototype/plan.md) · [Lieferplan](../specs/lieferplan.md) · Grundlage
+
+## Abnahmekriterien
+
+- [ ] Im schmalen und breiten Fenster bleibt der Entwurf bei Anbieterwechsel, fehlender Anmeldung und Abbruch erhalten.
+- [ ] Tastatur, Fokus, DE und EN sind geprüft. Sichtung, Rückmeldungen und Entscheidungen sind vor Freigabe der abhängigen UI-Tickets dokumentiert.
+
+## Comments
+
+12. Dezember 2026 · [Clickdummy](../prototype/anbieter/clickdummy.html#scene=login) und [Rundgang mit offener Sichtung](../prototype/anbieter/README.md) auf dem Zweig `codex/agent-providers`. Abnahme durch den Nutzer steht aus.

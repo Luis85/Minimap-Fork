@@ -1,5 +1,7 @@
 # Architektur im Überblick
 
+Zum beschlossenen Umbau der Sessions siehe [ADR 0020](adr/0020-agent-provider.md), [Vertrag und Schichten](../.scratch/agent-providers/specs/architektur.md) und [Migrationsplan](../.scratch/agent-providers/specs/migration.md). Die gemeinsame Registrierung, Zugriffskontrolle und SQLite-Speicherung sind Zielzustand. Die native Integration bringt bereits einen eigenen Port und JSON-Speicher mit.
+
 Stand: 10. Dezember 2026 (Branch feature/fundament, nach codebase-quality/80). Beschreibt den Ist-Zustand, nicht das Zielbild. Gründe: [ADR 0015](adr/0015-hauptprozess-als-duenne-schicht.md) (dünner Hauptprozess, Ports), [ADR 0014](adr/0014-ausgaben-und-ereignisse-als-schemas.md) (Vertrag als Schemas), [ADR 0010](adr/0010-komponententests-mit-happy-dom.md) (Logik außerhalb der Komponente; wo sie liegt, sagt die [Ordnerregel der Oberfläche](#ordnerregel-der-oberfläche)). Rezepte für häufige Änderungen: [docs/howto/](howto/README.md). Begriffe: [GLOSSARY.md](../GLOSSARY.md), Abschnitt „Für Entwickler“.
 
 Kein Umzug in Ordner `features`: Die Ordner bleiben, wie sie sind (Entscheidung in `.scratch/technik/issues/135-entscheidung-ordnerumzug-features.md`).

@@ -1,0 +1,18 @@
+# 09: Claude- und native Bestände rücksetzbar übernehmen
+
+**What to build:** Den Ablauf aus dem Migrationsplan einschließlich Backup, Probe und atomarer Umschaltung implementieren.
+
+**Type:** task
+
+**Blocked by:** 08, native-agent-sessions/05
+
+**Status:** needs-triage
+
+[Grundlage](../specs/migration.md) · [Lieferplan](../specs/lieferplan.md) · Grundlage
+
+## Abnahmekriterien
+
+- [ ] Native UUIDs, Ereignisse, Claude-Aliase, Vorlagen und Layouts bleiben auflösbar. Ticketdateien bleiben bytegleich.
+- [ ] Abbruch an jeder Stufe, erneuter Start, Kollision, beschädigte Quelle und Rücksicherung sind getestet. Keine Nachricht oder Freigabe wird wiederholt.
+
+## Comments
