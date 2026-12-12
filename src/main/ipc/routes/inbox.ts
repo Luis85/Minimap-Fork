@@ -209,6 +209,10 @@ export function routeInbox(
       const root = await followDelivery(sender)
       return root && delivery ? delivery.configure(root, settings) : unavailable
     },
+    manageChain: async (command, sender) => {
+      const root = await followDelivery(sender)
+      return root && delivery ? delivery.manage(root, command) : unavailable
+    },
     pauseThread: async ({ threadId, paused }, sender) => {
       const root = await followDelivery(sender)
       return root && delivery ? delivery.pauseThread(root, threadId, paused) : unavailable

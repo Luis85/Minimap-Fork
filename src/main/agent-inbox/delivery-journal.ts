@@ -2,12 +2,14 @@ import { createHash } from 'node:crypto'
 import { migrationHash } from '../../shared/agent-inbox/migration'
 import * as v from 'valibot'
 import {
+  chainRuleSchema,
+  type ChainRule,
   deliverySchema,
   deliverySettingsSchema,
   defaultDeliverySettings,
   type Delivery
 } from '../../shared/agent-inbox/delivery'
-import { inboxIdSchema } from '../../shared/agent-inbox/model'
+import { inboxIdSchema, profileIdSchema } from '../../shared/agent-inbox/model'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { parsedJson } from '../../shared/workflow/repo-config'
 import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../ports/inbox-journal'
@@ -19,6 +21,8 @@ const recordSchema = v.object({
   ...deliverySchema.entries,
   correlationId: inboxIdSchema,
   responseId: inboxIdSchema,
+  task: v.optional(v.string()),
+  starts: v.optional(v.array(clock)),
   approvalId: v.optional(inboxIdSchema),
   fingerprint: v.string(),
   history: v.optional(v.array(v.object({ id: inboxIdSchema, fingerprint: v.string() })), []),
@@ -60,6 +64,8 @@ const entrySchema = v.object({
   seeds: v.optional(v.array(seed), []),
   archivedResponses: v.optional(v.array(inboxIdSchema)),
   settings: v.optional(deliverySettingsSchema),
+  chain: v.optional(chainRuleSchema),
+  pausedAgents: v.optional(v.array(profileIdSchema)),
   pausedThreads: v.optional(v.array(inboxIdSchema))
 })
 
@@ -89,6 +95,8 @@ export class DeliveryJournal {
   readonly deliveries = new Map<string, DeliveryRecord>()
   readonly seeds = new Map<string, Seed>()
   readonly archivedResponses = new Set<string>()
+  readonly chains = new Map<string, ChainRule>()
+  pausedAgents: string[] = []
   settings = defaultDeliverySettings
   pausedThreads: string[] = []
   available = true
@@ -131,6 +139,8 @@ export class DeliveryJournal {
     if (
       entry.deliveries.length ||
       entry.seeds.length ||
+      entry.chain ||
+      entry.pausedAgents ||
       entry.settings ||
       entry.pausedThreads ||
       entry.archivedResponses
@@ -155,6 +165,8 @@ export class DeliveryJournal {
       this.sessionIds.add(row.sessionId)
       this.remember(row.sessionId)
     }
+    if (entry.chain) this.chains.set(entry.chain.correlationId, entry.chain)
+    this.pausedAgents = entry.pausedAgents ?? this.pausedAgents
     this.settings = entry.settings ?? this.settings
     this.pausedThreads = entry.pausedThreads ?? this.pausedThreads
   }
@@ -207,6 +219,11 @@ export async function loadDeliveryJournal(
 export function deliveryView(row: DeliveryRecord, text?: string): Delivery {
   const { id, threadId, messageId, recipient, status, reason, attempt, updatedAt, sessionId } = row
   return {
+    correlationId: row.correlationId,
+    sender: row.sender,
+    origin: row.managed?.origin ?? 'legacy',
+    startedAt: row.firstStartedAt,
+    resultId: row.responseId,
     id,
     threadId,
     messageId,

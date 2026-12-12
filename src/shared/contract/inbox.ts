@@ -6,6 +6,7 @@ import {
   deliveryProviderSchema,
   deliverySettingsSchema,
   deliverySnapshotSchema,
+  manageChainSchema,
   pauseThreadSchema
 } from '../agent-inbox/delivery'
 import {
@@ -70,6 +71,7 @@ export const inbox = {
     in: v.object({ settings: deliverySettingsSchema }),
     out: deliveryCommandResultSchema
   }),
+  manageChain: request('inbox.manage-chain', { in: manageChainSchema, out: deliveryCommandResultSchema }),
   pauseThread: request('inbox.pause-thread', { in: pauseThreadSchema, out: deliveryCommandResultSchema }),
   createChat: request('inbox.create-chat', { in: newChatSchema, out: chatWriteResultSchema }),
   sendMessage: request('inbox.send-message', { in: sendChatMessageSchema, out: chatWriteResultSchema }),

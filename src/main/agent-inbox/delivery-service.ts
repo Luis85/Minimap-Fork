@@ -1,5 +1,6 @@
 import {
   defaultDeliverySettings,
+  type ManageChain,
   type DeliveryCommandResult,
   type DeliveryControl,
   type DeliveryProvider,
@@ -152,6 +153,14 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     }
   }
 
+  async function emergency(): Promise<DeliveryCommandResult> {
+    const results = await Promise.all(
+      [...environments.values()].map(
+        async ({ engine }) => (await engine)?.manage({ action: 'emergency' }) ?? unavailable
+      )
+    )
+    return results.some((result) => 'reason' in result) ? unavailable : { ok: true }
+  }
   const unavailable: DeliveryCommandResult = { reason: 'unavailable' }
   return {
     name: 'inbox.shutdown',
@@ -193,6 +202,11 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     },
     async control(root: AbsolutePath, command: DeliveryControl): Promise<DeliveryCommandResult> {
       return (await environments.get(root)?.engine)?.control(command) ?? unavailable
+    },
+    emergency,
+    async manage(root: AbsolutePath, command: ManageChain): Promise<DeliveryCommandResult> {
+      if (command.action === 'emergency') return emergency()
+      return (await environments.get(root)?.engine)?.manage(command) ?? unavailable
     },
     async configure(root: AbsolutePath, settings: DeliverySettings): Promise<DeliveryCommandResult> {
       return (await environments.get(root)?.engine)?.configure(settings) ?? unavailable

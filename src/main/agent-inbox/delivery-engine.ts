@@ -1,10 +1,10 @@
+import { createDeliveryControls } from './delivery-controls'
+import { additionalLimit, effectiveLimits, reservedTask } from './chain-controls'
 import type { ProviderAuthStatus, TurnInput } from '../../shared/agent-provider'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import {
   type DeliveryCommandResult,
-  type DeliveryControl,
   type DeliveryReason,
-  type DeliverySettings,
   type DeliverySnapshot
 } from '../../shared/agent-inbox/delivery'
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
@@ -15,7 +15,6 @@ import { DeliveryInput } from './delivery-input'
 import {
   chainDeadline,
   chainLimit,
-  controlledDelivery,
   deliverySnapshot,
   interruptedDeliveries,
   nextCandidate,
@@ -33,7 +32,6 @@ import {
   withinTurnDeadline,
   type ActiveTurn,
   type DeliveryRuntime,
-  type Stop,
   type TurnOutcome
 } from './delivery-turn'
 
@@ -54,6 +52,11 @@ export class DeliveryEngine {
   private readonly runtime: DeliveryRuntime
   private readonly publish: (snapshot: DeliverySnapshot) => void
 
+  private readonly controls: ReturnType<typeof createDeliveryControls>
+  readonly control
+  readonly configure
+  readonly manage
+  readonly pauseThread
   constructor(
     root: AbsolutePath,
     journal: DeliveryJournal,
@@ -64,6 +67,19 @@ export class DeliveryEngine {
     this.journal = journal
     this.runtime = runtime
     this.publish = publish
+    this.controls = createDeliveryControls({
+      journal,
+      active: this.active,
+      threads: () => this.input.threads,
+      now: () => this.now(),
+      serial: (job) => this.serial(job),
+      saveChanges: (change) => this.saveChanges(change),
+      markUncertain: (active) => this.markUncertain(active, 'interrupted')
+    })
+    this.control = this.controls.control
+    this.configure = this.controls.configure
+    this.manage = this.controls.manage
+    this.pauseThread = this.controls.pauseThread
     this.migrate = createMigration(root, journal, (job) => this.serial(job))
   }
 
@@ -112,7 +128,7 @@ export class DeliveryEngine {
           current?.capabilityProfile !== turn.profile.capabilityProfile ||
           turn.profile.allowedTargets.some((target) => !current.allowedTargets.includes(target))
         )
-          this.abort(turn, 'shutdown')
+          this.controls.abort(turn, 'shutdown')
       }
       this.changed()
       await this.pump()
@@ -131,7 +147,7 @@ export class DeliveryEngine {
   suspend(): Promise<void> {
     this.enabled = false
     this.input = emptyInput
-    for (const turn of this.active.values()) this.abort(turn, 'shutdown')
+    for (const turn of this.active.values()) this.controls.abort(turn, 'shutdown')
     return this.serial(async () => {
       const deliveries = interruptedDeliveries(this.journal.deliveries.values(), this.now())
       if (deliveries.length) await this.journal.append({ deliveries })
@@ -144,48 +160,6 @@ export class DeliveryEngine {
     // Die Beendigung begrenzt diese Wartezeit. Bis dahin kann der Worker das Kind beenden.
     await Promise.all(Array.from(this.active.values(), ({ completion }) => completion))
     await this.journal.close()
-  }
-
-  private abort(turn: ActiveTurn, cause: Stop): void {
-    turn.stop ??= cause
-    turn.controller.abort()
-  }
-
-  control({ id, action }: DeliveryControl): Promise<DeliveryCommandResult> {
-    const active = this.active.get(id)
-    if (action === 'stop' && active) {
-      this.abort(active, 'user')
-      // Nach der Prozessbestätigung bleibt Zeit für die Rückmeldung des Workers.
-      active.grace ??= setTimeout(() => this.markUncertain(active, 'interrupted'), 5_000)
-      active.grace.unref()
-      return Promise.resolve({ ok: true })
-    }
-    return this.serial(async () => {
-      const row = this.journal.deliveries.get(id)
-      if (!row) return { reason: 'missing' }
-      if (!this.journal.available) return { reason: 'unavailable' }
-      const updated = controlledDelivery(row, action, this.now())
-      if (!updated) return { reason: 'invalid-transition' }
-      return this.saveChanges({ deliveries: [updated] })
-    })
-  }
-
-  configure(settings: DeliverySettings): Promise<DeliveryCommandResult> {
-    return this.serial(() => this.saveChanges({ settings }))
-  }
-
-  pauseThread(threadId: string, paused: boolean): Promise<DeliveryCommandResult> {
-    return this.serial(async () => {
-      if (
-        !this.input.threads.has(threadId) &&
-        ![...this.journal.deliveries.values()].some((row) => row.threadId === threadId)
-      )
-        return { reason: 'missing' }
-      const next = new Set(this.journal.pausedThreads)
-      if (paused) next.add(threadId)
-      else next.delete(threadId)
-      return this.saveChanges({ pausedThreads: [...next] })
-    })
   }
 
   private async saveChanges(change: Parameters<DeliveryJournal['append']>[0]): Promise<DeliveryCommandResult> {
@@ -209,7 +183,7 @@ export class DeliveryEngine {
       inspected.add(row.id)
       const refusal = this.startRefusal(row)
       if (refusal) {
-        await this.set(row, refusal === 'source-changed' ? 'canceled' : 'blocked', refusal)
+        if (row.reason !== refusal) await this.set(row, refusal === 'source-changed' ? 'canceled' : 'blocked', refusal)
         continue
       }
       if (!authChecked) {
@@ -232,7 +206,11 @@ export class DeliveryEngine {
 
   private startRefusal(row: DeliveryRecord): DeliveryReason | undefined {
     if (!this.input.canDeliver(row, this.journal)) return 'source-changed'
-    return chainLimit(row, this.journal.deliveries.values(), this.journal.settings, this.now())
+    const now = this.now()
+    return (
+      chainLimit(row, this.journal.deliveries.values(), effectiveLimits(this.journal, row.correlationId), now) ??
+      additionalLimit(this.journal, row, this.input.source(row)?.message, now)
+    )
   }
 
   private async refreshAuthStatus(): Promise<void> {
@@ -298,7 +276,11 @@ export class DeliveryEngine {
 
   private async reserve(row: DeliveryRecord, sessionId: SessionId) {
     const now = this.now()
-    if (chainDeadline(row, this.journal.deliveries.values(), this.journal.settings, now) <= now) {
+    const source = this.input.source(row)
+    if (!source) return
+    if (
+      chainDeadline(row, this.journal.deliveries.values(), effectiveLimits(this.journal, row.correlationId), now) <= now
+    ) {
       await this.set(row, 'blocked', 'chain-timeout')
       return undefined
     }
@@ -311,7 +293,7 @@ export class DeliveryEngine {
         )
       : this.runtime.uuid()
     if (!runId) return
-    const run = { sessionId, runId }
+    const run = { sessionId, runId, ...reservedTask(source.message, row, now) }
     const saved = await this.set(
       { ...row, ...run, attempt: row.attempt + 1, firstStartedAt: row.firstStartedAt ?? now },
       'running'
@@ -339,7 +321,7 @@ export class DeliveryEngine {
     this.changed()
     const expire = () => {
       if (turn.stop) return
-      this.abort(turn, deadline.reason)
+      this.controls.abort(turn, deadline.reason)
       this.markUncertain(turn, deadline.reason)
     }
     turn.completion = withinTurnDeadline(deadline.at - now, expire, async () => {
@@ -395,7 +377,7 @@ export class DeliveryEngine {
       row.runId === input.runId &&
       !turn.controller.signal.aborted &&
       this.isCurrent(row, turn.profile) &&
-      !chainLimit(row, this.journal.deliveries.values(), this.journal.settings, this.now())
+      !this.startRefusal(row)
     )
   }
 

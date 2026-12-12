@@ -26,6 +26,14 @@ const deliveryReasonSchema = v.union([
     'claimed',
     'received',
     'mailbox',
+    'repeated-task',
+    'repeated-failure',
+    'cycle',
+    'hour-limit',
+    'agent-limit',
+    'queue-limit',
+    'active-limit',
+    'chain-ended',
     'activation-limit',
     'delegation-limit',
     'chain-timeout',
@@ -40,6 +48,10 @@ const deliveryReasonSchema = v.union([
 ])
 
 export const deliverySettingsSchema = v.object({
+  hourly: v.optional(count(0, 10000)),
+  perAgent: v.optional(count(0, 10000)),
+  queue: v.optional(count(0, 10000)),
+  activeChains: v.optional(count(0, 10000)),
   paused: v.boolean(),
   activations: count(1, 100),
   delegations: count(0, 100),
@@ -63,6 +75,11 @@ export const deliverySchema = v.object({
   messageId: inboxIdSchema,
   recipient: profileIdSchema,
   status: deliveryStatusSchema,
+  correlationId: v.optional(inboxIdSchema),
+  origin: v.optional(v.picklist(['verified', 'approval', 'legacy'])),
+  sender: v.optional(v.string()),
+  resultId: v.optional(inboxIdSchema),
+  startedAt: v.optional(instant),
   coordinated: v.optional(v.boolean()),
   reason: v.optional(deliveryReasonSchema),
   attempt: timestamp,
@@ -71,10 +88,33 @@ export const deliverySchema = v.object({
   text: v.optional(v.string())
 })
 
+const limits = v.pick(deliverySettingsSchema, ['activations', 'delegations', 'chainMinutes', 'turnMinutes'])
+export const chainRuleSchema = v.object({
+  correlationId: inboxIdSchema,
+  paused: v.boolean(),
+  ended: v.boolean(),
+  extra: v.partial(limits)
+})
+export type ChainRule = v.InferOutput<typeof chainRuleSchema>
+export const manageChainSchema = v.variant('action', [
+  v.object({ action: v.picklist(['pause', 'resume', 'end']), correlationId: inboxIdSchema }),
+  v.object({
+    action: v.literal('extend'),
+    correlationId: inboxIdSchema,
+    limit: v.keyof(limits),
+    expected: count(0, 1440)
+  }),
+  v.object({ action: v.literal('agent'), recipient: profileIdSchema, paused: v.boolean() }),
+  v.object({ action: v.literal('emergency') })
+])
+export type ManageChain = v.InferOutput<typeof manageChainSchema>
 const deliveryChainSchema = v.object({
   correlationId: inboxIdSchema,
   activations: timestamp,
   delegations: timestamp,
+  limits: v.optional(limits),
+  paused: v.optional(v.boolean()),
+  ended: v.optional(v.boolean()),
   minutes: timestamp
 })
 
@@ -87,6 +127,7 @@ export const deliverySnapshotSchema = v.object({
   revision: timestamp,
   deliveries: v.array(deliverySchema),
   settings: deliverySettingsSchema,
+  pausedAgents: v.optional(v.array(profileIdSchema)),
   pausedThreads: v.array(inboxIdSchema),
   authStatus: providerAuthStatusSchema,
   journalAvailable: v.boolean(),
