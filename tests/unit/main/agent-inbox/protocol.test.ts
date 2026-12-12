@@ -33,6 +33,13 @@ describe('Dateivertrag V2', () => {
     expect(readMessage(source + 'ä'.repeat(33000))).toEqual({ reason: 'too-large' })
     expect(readMessage(source.replace('branch: feature/recovery', 'artifacts: [../außen]'))).toHaveProperty('reason')
   })
+  it('erlaubt für ask_human nur gültige Aktionskennungen im strikten Beleg', () => {
+    const id = 'c7214167-1c9a-4203-8f5c-f945d169af2d'
+    const value = { thread_id: id, message_id: id, action_id: id, published: true, deliveries: [] }
+    expect(v.is(inboxProtocolV2.receipt, { value })).toBe(true)
+    expect(v.is(inboxProtocolV2.receipt, { value: { ...value, action_id: '?' } })).toBe(false)
+    expect(v.is(inboxProtocolV2.receipt, { value: { ...value, extension: '?' } })).toBe(false)
+  })
   it('prüft Belege und Ergebnisse mit den Schemas, die den JSON-Vertrag erzeugen', () => {
     for (const name of ['receipt', 'result'] as const) {
       const sample: unknown = JSON.parse(fixture('v2/' + name + '.json'))
