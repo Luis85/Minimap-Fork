@@ -17,6 +17,7 @@ import { uiErrorReporter, type FolderLog, type StartReporter } from '../../diagn
 import type { Quit } from '../../quit'
 import type { Page } from '../../ports/page'
 import type { ShellHost } from '../../ports/host-shell'
+import type { AppCommands } from '../../ports/menu-host'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
@@ -37,6 +38,8 @@ export interface AppWindowShell {
 export interface AppRouteDependencies {
   claude: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
   windows: AppWindowShell
+  /** Befehle des App-Menüs aus der Suche (suche/02). */
+  commands: AppCommands
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage'>
   /** Die Grenzen je Fenster (`page/window-scope.ts`). */
   scopes: Pick<WindowScopes, 'rateLimitPerPage' | 'scopeOf'>
@@ -113,6 +116,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
       ),
     focusWindow: (_input, sender) => registry.focusPage(sender.id),
     showMenu: (point, sender) => windows.showMenu(sender, point),
+    runCommand: (id, sender) => dependencies.commands.run(sender, id),
     answerQuit: ({ requestId, choice }, sender) => dependencies.quit.quitAnswerReceived(requestId, choice, sender)
   })
 }
