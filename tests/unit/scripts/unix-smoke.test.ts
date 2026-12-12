@@ -2,8 +2,31 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { unixProcesses, macSmokeProfile } from '../../../scripts/lib/unix-smoke.mjs'
+import { describe, expect, it, vi } from 'vitest'
+import { unixProcesses, macSmokeProfile, runUnixSmoke } from '../../../scripts/lib/unix-smoke.mjs'
+
+// Die Vorprüfung darf den Testläufer nicht mit process.exit beenden.
+vi.mock('../../../scripts/lib/smoke.mjs', async (original) => ({
+  ...(await original<object>()),
+  fail(message: string) {
+    throw new Error(message)
+  }
+}))
+
+describe('Vor dem Start des Unix-Pakets (technik/45)', () => {
+  it('nennt für ein fehlendes Paket den passenden Baubefehl', async () => {
+    const missing = join(process.execPath, 'fehlt')
+    await expect(runUnixSmoke(missing, false, 'darwin')).rejects.toThrow('npm run build:mac')
+    await expect(runUnixSmoke(missing, false, 'linux')).rejects.toThrow('npm run build:linux')
+  })
+
+  it('weist ein vorhandenes Programm für ein anderes System vor der Fuse-Prüfung zurück', async () => {
+    const platform = process.platform === 'darwin' ? 'linux' : 'darwin'
+    await expect(runUnixSmoke(process.execPath, false, platform)).rejects.toThrow(
+      platform === 'darwin' ? 'Der Starttest braucht macOS.' : 'Der Starttest braucht Linux.'
+    )
+  })
+})
 
 describe('Starttest des macOS-Pakets (technik/45)', () => {
   it('öffnet nur das Testprojekt und findet das nachgebaute claude auch nach dem Login', ({ onTestFinished }) => {

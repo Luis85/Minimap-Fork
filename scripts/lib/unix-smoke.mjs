@@ -105,18 +105,29 @@ async function exercise(app, project) {
   return failure ?? quitFailure
 }
 
-export async function runUnixSmoke(program, breakTerminal, platform) {
-  const mac = platform === 'darwin'
-  if (!existsSync(program)) fail(`${program} fehlt. Erst „npm run build:${mac ? 'mac' : 'linux'}“.`)
-  if (platform !== process.platform) fail(`Der Starttest braucht ${mac ? 'macOS' : 'Linux'}.`)
+function checkProgram(program, platform, { build, system }) {
+  if (!existsSync(program)) fail(`${program} fehlt. Erst „npm run build:${build}“.`)
+  if (platform !== process.platform) fail(`Der Starttest braucht ${system}.`)
   const problems = fuseProblems(program)
   if (problems.length) fail(problems.join('; '))
+}
 
+// Bei Fehlern vor dem regulären Aufräumen, etwa bei fehlendem Ausführrecht.
+function cleanup(app, work) {
+  if (app?.exitCode === null && app.signalCode === null) app.kill('SIGKILL')
+  rmSync(work, { recursive: true, force: true })
+}
+
+export async function runUnixSmoke(program, breakTerminal, platform) {
+  const target =
+    platform === 'darwin'
+      ? { build: 'mac', system: 'macOS', prepare: macSmokeProfile }
+      : { build: 'linux', system: 'Linux', prepare: linuxSmokeProfile }
+  checkProgram(program, platform, target)
   const work = realpathSync(mkdtempSync(join(tmpdir(), 'minimap-smoke-')))
   let app
   try {
-    const prepare = mac ? macSmokeProfile : linuxSmokeProfile
-    const { env, profile, project } = prepare(work, breakTerminal)
+    const { env, profile, project } = target.prepare(work, breakTerminal)
     // Ohne WebGL steht die Terminalzeile im DOM. Allein --disable-webgl reichte unter Linux nicht.
     app = spawn(
       program,
@@ -136,8 +147,6 @@ export async function runUnixSmoke(program, breakTerminal, platform) {
       stopLeftover
     })
   } finally {
-    // Bei Fehlern vor dem regulären Aufräumen, etwa bei fehlendem Ausführrecht.
-    if (app?.exitCode === null && app.signalCode === null) app.kill('SIGKILL')
-    rmSync(work, { recursive: true, force: true })
+    cleanup(app, work)
   }
 }
