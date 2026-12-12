@@ -114,6 +114,20 @@ export function contentsOf(view: View): Content[] {
   return panes(view.layout).flatMap((pane) => (pane.content ? [pane.content] : []))
 }
 
+/** Fehlende Dateien verlieren ihre Lesestelle. Fällt die Anordnung auf den nächsten
+ * Verlaufseintrag zusammen, gilt dessen Lesestelle auch für den gemeinsamen Eintrag. */
+export function restoredReading(history: History, view: View, direction: -1 | 1): ReadingPosition | undefined {
+  const target = history.entries[history.index]
+  if (!target) return undefined
+  const reading = target.reading
+  if (reading && contentsOf(view).some((item) => item.kind === 'file' && item.path === reading.path)) return reading
+  if (viewKey(target) === viewKey(view)) return undefined
+  const neighbor = history.entries[history.index + direction]
+  if (!neighbor?.reading) return undefined
+  const { reading: position, ...adjacent } = neighbor
+  return sameEntry(adjacent, view) ? position : undefined
+}
+
 /**
  * Der aktuelle Eintrag zeigt jetzt `view`; das „Vor“ bleibt. Gleicht er danach
  * einem Nachbarn, etwa weil beim Wiederherstellen Inhalte wegfielen, bleibt

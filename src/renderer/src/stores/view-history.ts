@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import {
   remember,
+  restoredReading,
   addJump,
   type HistoryEntry,
   canBack,
@@ -95,15 +96,15 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
       history.value = before
       return
     }
-    settle(target.view, attached.current())
+    settle(target.view, attached.current(), direction)
   }
 
   /** Behalte nur die tatsächlich wiederhergestellten Inhalte und ihre Lesestelle (app-rahmen/44). */
-  function settle(target: HistoryEntry, now: View | undefined): void {
+  function settle(target: HistoryEntry, now: View | undefined, direction: -1 | 1): void {
     if (!now) return
     const settled = target.kind === 'open' && target.restoreShares ? exactHistoryView(now) : historyView(now)
     if (!settled) return
-    const { reading } = target
+    const reading = restoredReading(history.value, settled, direction)
     const entry: HistoryEntry = settled
     if (reading && (entry.kind === 'open' || entry.kind === 'detail')) {
       positions.restore(reading)

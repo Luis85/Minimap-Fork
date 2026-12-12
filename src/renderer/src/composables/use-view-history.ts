@@ -127,7 +127,8 @@ export function useViewHistory(): void {
     const valid = (): boolean =>
       stillWanted() && shown.view === origin && shown.parked === parked && shown.maximized === zoom
     const target = await restored(view)
-    if (reading && !contentsOf(target).some((item) => item.kind === 'file' && item.path === reading.path)) return false
+    // Fällt das einzige Leseziel weg, bleibt die aktuelle Ansicht. Andere Felder dürfen weiter aufgehen.
+    if (reading && target.kind !== 'open' && target.kind !== 'detail') return false
     if (!valid() || (await shownElsewhere(target, valid))) return false
     if (!valid()) return false
     return shown.navigate({ type: 'restore', view: target }, { valid })

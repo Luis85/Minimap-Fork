@@ -104,6 +104,40 @@ describe('useViewHistory (app-rahmen/30)', () => {
     expect(shown.panes).toHaveLength(2)
   })
 
+  it.each([true, false])(
+    'entfernt beim Zurück nur die gelöschte Datei und behält die Lesestelle ihres Nachbarn (gelöschte Vorschau fertig: %s)',
+    async (ready) => {
+      const { shown, history } = await start({ app: { missingFiles: async () => ['weg.md'] } })
+      const positions = useReadingPositionsStore()
+      const open = useOpenFile()
+      await shown.showFile('A.md')
+      const reader = document.createElement('div')
+      positions.attach('A.md', reader)
+      reader.scrollTop = 135
+      await open('weg.md', undefined, shown.activePane, 'beside')
+      const gone = document.createElement('div')
+      if (ready) positions.attach('weg.md', gone)
+      gone.scrollTop = 246
+      await open('C.md', undefined, shown.activePane, 'beside')
+      expect(shown.panes).toHaveLength(3)
+      reader.scrollTop = 0
+      gone.scrollTop = 0
+      await history.back()
+      expect(shown.panes).toHaveLength(1)
+      expect(shown.activeFile).toBe('A.md')
+      expect(reader.scrollTop).toBe(135)
+      expect(gone.scrollTop).toBe(0)
+      await history.back()
+      expect(shown.view.kind).toBe('grid')
+      await history.forward()
+      expect(shown.activeFile).toBe('A.md')
+      await history.forward()
+      expect(shown.panes).toHaveLength(2)
+      expect(shown.activeFile).toBe('C.md')
+      expect(shown.paneOfFile('weg.md')).toBeUndefined()
+    }
+  )
+
   it('behält das aktuelle Dokument, falls der frühere Lesestand nicht mehr existiert', async () => {
     const { shown, history } = await start({ app: { missingFiles: async () => ['A.md'] } })
     await shown.showFile('A.md')
