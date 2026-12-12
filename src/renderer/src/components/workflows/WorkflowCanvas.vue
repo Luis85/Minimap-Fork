@@ -5,6 +5,7 @@ import WorkflowInspector from './inspector/WorkflowInspector.vue'
 import WorkflowSelection from './WorkflowSelection.vue'
 import WorkflowTools from './WorkflowTools.vue'
 import { useMessages } from '../../composables/use-i18n'
+import { useWorkflowFit } from '../../composables/use-workflow-fit'
 import { useWorkflowEditor } from '../../composables/use-workflow-editor'
 import { elements, type ElementKind } from '../../workflows/diagram'
 import CanvasSurface from '../canvas/CanvasSurface.vue'
@@ -61,6 +62,7 @@ const notice = computed(() =>
 const disabled = (kind: ElementKind) => appending.value && (kind === 'start' || kind === 'lane')
 const nodeTypes = { process: markRaw(WorkflowShape) }
 const edgeTypes = { sequence: markRaw(WorkflowSequence) }
+const { manual, reset } = useWorkflowFit(controller, fit)
 const zoom = computed(() => controller.flow.viewport.value.zoom)
 const dragging = ref<ElementKind>()
 function drag(event: DragEvent, kind: ElementKind) {
@@ -87,16 +89,26 @@ defineExpose({ focusElement, fit })
           type="button"
           class="button quiet"
           :data-kind="kind"
+          :title="labels.kinds[kind]"
+          :aria-label="labels.kinds[kind]"
           draggable="true"
           :disabled="disabled(kind)"
           @dragstart="drag($event, kind)"
           @dragend="dragging = undefined"
           @click="add(kind)"
         >
-          <WorkflowMark :kind="kind" /> {{ labels.kinds[kind] }}
+          <WorkflowMark :kind="kind" /><span class="element-label">{{ labels.kinds[kind] }}</span>
         </button>
       </aside>
-      <div class="stage" :class="{ compact: zoom < 0.65 }" @dragover.prevent @drop.prevent="drop">
+      <div
+        class="stage"
+        :style="{ '--workflow-zoom': zoom }"
+        @wheel.capture="manual"
+        @pointermove.capture="manual"
+        :class="{ compact: zoom < 0.65 }"
+        @dragover.prevent
+        @drop.prevent="drop"
+      >
         <CanvasSurface
           :controller="controller"
           :node-types="nodeTypes"
@@ -120,14 +132,30 @@ defineExpose({ focusElement, fit })
           </button>
         </div>
         <div class="zoom">
-          <button type="button" class="button quiet" :aria-label="labels.zoomOut" @click="controller.flow.zoomOut()">
+          <button
+            type="button"
+            class="button quiet"
+            :aria-label="labels.zoomOut"
+            @click="
+              manual($event);
+              controller.flow.zoomOut()
+            "
+          >
             −
           </button>
           <span>{{ Math.round(zoom * 100) }}%</span>
-          <button type="button" class="button quiet" :aria-label="labels.zoomIn" @click="controller.flow.zoomIn()">
+          <button
+            type="button"
+            class="button quiet"
+            :aria-label="labels.zoomIn"
+            @click="
+              manual($event);
+              controller.flow.zoomIn()
+            "
+          >
             <AppIcon name="plus" />
           </button>
-          <button type="button" class="button quiet" @click="fit">{{ labels.fit }}</button>
+          <button type="button" class="button quiet" @click="reset">{{ labels.fit }}</button>
         </div>
       </div>
       <aside
@@ -225,6 +253,35 @@ defineExpose({ focusElement, fit })
   background: transparent;
   border: 0;
   color: inherit;
+}
+.compact :deep(.status) {
+  position: absolute;
+  top: calc(100% + 6px);
+  max-width: none;
+  overflow: visible;
+  background: var(--base);
+  padding-inline: 3px;
+}
+@container (max-width: 980px) {
+  .palette {
+    width: 38px;
+    align-items: center;
+    padding: 8px;
+    gap: 3px;
+  }
+  .palette button {
+    padding: 7px;
+    justify-content: center;
+    font-size: var(--text-l);
+    flex-shrink: 0;
+  }
+  .palette strong,
+  .element-label {
+    display: none;
+  }
+  .inspector {
+    width: 228px;
+  }
 }
 @container (max-width:760px) {
   .shell {

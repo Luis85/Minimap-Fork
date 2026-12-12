@@ -13,7 +13,7 @@ const t = useMessages()
 const sides = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left }
 </script>
 <template>
-  <div class="shape" :class="[data.kind, { selected, gateway, external }]">
+  <div class="shape" :class="[data.kind, { selected, gateway, external, locked: !data.editable }]">
     <button
       type="button"
       class="body"
@@ -37,7 +37,8 @@ const sides = { top: Position.Top, right: Position.Right, bottom: Position.Botto
           type="source"
           :is-connectable="data.editable"
           :is-connectable-end="false"
-          class="anchor source"
+          class="anchor"
+          :class="{ grabbable: data.editable }"
         />
         <Handle
           :id="side"
@@ -90,6 +91,9 @@ const sides = { top: Position.Top, right: Position.Right, bottom: Position.Botto
 }
 .symbol {
   font-size: var(--text-l);
+}
+.status {
+  font-size: clamp(var(--text-s), calc(12px / var(--workflow-zoom, 1)), 28px);
 }
 .status,
 .symbol {
@@ -148,11 +152,15 @@ const sides = { top: Position.Top, right: Position.Right, bottom: Position.Botto
   background: var(--accent);
   border: 1px solid var(--base);
 }
+.locked .body {
+  cursor: pointer;
+}
+.locked .anchor,
 .anchor.target {
   pointer-events: none;
 }
-.shape:hover .source,
-.selected .source {
+.shape:hover .grabbable,
+.selected .grabbable {
   opacity: 1;
 }
 .append {

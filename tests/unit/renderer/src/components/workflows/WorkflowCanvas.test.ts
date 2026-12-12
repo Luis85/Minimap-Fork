@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { defineComponent, h, shallowRef } from 'vue'
+import { defineComponent, h, shallowRef, reactive } from 'vue'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import type { WorkflowHistory } from '@src/shared/workflows/edit'
 import { mountWithApp } from '@tests/unit/mount'
@@ -50,6 +50,26 @@ function setup() {
 }
 
 describe('Workflow-Canvas ohne Datei', () => {
+  it('zeichnet runde Import-Ereignisse und passt bei weniger Platz nur den automatischen Ausschnitt an', async () => {
+    flow.fitView.mockClear()
+    flow.store.dimensions = reactive({ width: 840, height: 500 })
+    const { wrapper, history } = setup()
+    const item = { id: 's', kind: 'start' as const, x: 0, y: 0, width: 90, height: 60 }
+    history.value = { ...history.value, present: { ...history.value.present, nodes: [item] } }
+    await flushPromises()
+    expect(wrapper.getComponent({ name: 'VueFlow' }).props('nodes')).toMatchObject([
+      { position: { x: 15, y: 0 }, width: 60, height: 60 }
+    ])
+    expect(item.width).toBe(90)
+    flow.store.dimensions.width = 420
+    await flushPromises()
+    expect(flow.fitView).toHaveBeenCalledOnce()
+    await wrapper.get('.stage').trigger('wheel')
+    flow.store.dimensions.width = 380
+    await flushPromises()
+    expect(flow.fitView).toHaveBeenCalledOnce()
+    flow.store.dimensions = { width: 0, height: 0 }
+  })
   it('fügt am Plus ein verbundenes Element hinzu, verschiebt es und geht schrittweise zurück', async () => {
     const { wrapper, history, click, action } = setup()
     await click('[data-kind=start]')
