@@ -1,11 +1,13 @@
 /** Der englische Katalog. Fehlt ein Eintrag aus `de`, scheitert die Typprüfung. */
 import type { Messages } from '../de'
+import { tables } from './tables'
 import { codeBlocks } from './code-blocks'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
 import { imageInsert } from './imageInsert'
 import { externalImages } from './externalImages'
+import { imageViewer } from './imageViewer'
 import { files } from './files'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
@@ -26,9 +28,11 @@ export const en: Messages = {
   menu,
   dialogs,
   codeBlocks,
+  tables,
   failures,
   environment,
   files,
+  imageViewer,
   externalImages,
   imageInsert,
   sessionDialogs,
