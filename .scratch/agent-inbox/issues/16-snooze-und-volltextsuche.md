@@ -30,3 +30,5 @@ Plan: [spec.md](../spec.md), Q26, D12, MI-17.
 - In [V2.0](../specs/agent-inbox-v2.md) übernommen, Q119–120 und Q123–124. Die Triage bleibt erhalten.
 
 - 12.12.2026 · 73cb26144, ff37acb31 · Gebaut in Welle 3, Prüfung am Ende. 22 gezielte Tests bestanden, einschließlich Projektion über 10.000 Nachrichten, Fälligkeit nach Neustart und Auswahl von Suchtreffern. Ersatz-E2E 46 angelegt, Durchführung im Gesamtlauf.
+
+- 12.12.2026 · 8a6102202 · Nachprüfung der Fake-Stufe. Fake-E2E 46 erfolgreich. Suche und Rückkehr genau eines fälligen Eintrags geprüft.
