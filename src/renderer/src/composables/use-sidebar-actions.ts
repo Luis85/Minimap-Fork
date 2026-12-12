@@ -3,6 +3,7 @@ import { isFullscreen } from '../frame/workspace-view'
 import { useDragStore } from '../stores/drag'
 import { useDrawerStore } from '../stores/drawer'
 import { useNewSessionStore } from '../stores/new-session'
+import { useRecentItemsStore } from '../stores/recent-items'
 import { useSessionsStore } from '../stores/sessions'
 import { useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
@@ -119,7 +120,9 @@ export function useSidebarActions() {
      * und gibt den Fokus an den Hauptbereich; die feste Seitenleiste behält ihn im
      * Baum, damit Pfeile und Umschalt+Pfeil dort weiter wählen (dateien/24).
      */
-    openedFile(): void {
+    /** Eine Datei aus dem Explorer: Sie zählt als zuletzt verwendet (suche/05). */
+    openedFile(path: string): void {
+      useRecentItemsStore().note('file', path)
       drawer.close(intoWorkspace)
     },
     async workspace(): Promise<void> {

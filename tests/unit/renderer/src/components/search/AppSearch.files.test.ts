@@ -7,6 +7,7 @@ import { fakeApi } from '@tests/unit/api-module'
 import { mountWithApp } from '@tests/unit/mount'
 import AppSearch from '@src/renderer/src/components/search/AppSearch.vue'
 import type { SearchTarget } from '@src/renderer/src/stores/dialogs'
+import { recentOpensFollower } from '@src/renderer/src/composables/use-recent-opens'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useExplorerStore } from '@src/renderer/src/stores/explorer'
@@ -186,6 +187,56 @@ describe('Dateien in der Suche (suche/04)', () => {
     const mounted = mountWithApp(AppSearch, { attach: true, pinia, props: { tab: 'all' }, api: fakeApi() })
     expect(FakeSearchWorker.all).toHaveLength(0)
     expect(mounted.api.search.start).not.toHaveBeenCalled()
+    mounted.wrapper.unmount()
+  })
+})
+
+describe('Dateien aus der Suche zählen als zuletzt verwendet (suche/04 mit 05)', () => {
+  /** Die Suche mit echten Aktionen der Ansicht; nur das Füllen eines Feldes ist ersetzt. */
+  function mountCounting(target?: SearchTarget) {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useEnvironmentStore().environment = { name: 'Minimap', path: absolutePath('/repo') }
+    recentOpensFollower().follow()
+    useDialogsStore().openAppSearch('files', target)
+    const mainView = useViewStore()
+    vi.spyOn(mainView, 'fillPane').mockResolvedValue(true)
+    const mounted = mountWithApp(AppSearch, { attach: true, pinia, props: { tab: 'files' }, api: fakeApi() })
+    const worker = FakeSearchWorker.all.at(-1)!
+    const field = mounted.wrapper.get('input').element as HTMLInputElement
+    const fileNotes = () => mounted.api.recent.note.mock.calls.filter(([item]) => item.kind === 'file')
+    return { ...mounted, mainView, worker, field, fileNotes }
+  }
+
+  async function openPlan(mounted: ReturnType<typeof mountCounting>, init: KeyboardEventInit = {}): Promise<void> {
+    await mounted.wrapper.get('input').setValue('plan')
+    mounted.worker.reply({ input: 'plan', hits: [hit('docs/plan.md')] })
+    await flushPromises()
+    press(mounted.field, 'Enter', init)
+    await flushPromises()
+  }
+
+  it('Enter zählt die Datei genau einmal', async () => {
+    const mounted = mountCounting()
+    await openPlan(mounted)
+    expect(mounted.fileNotes()).toEqual([[{ kind: 'file', id: 'docs/plan.md' }]])
+    mounted.wrapper.unmount()
+  })
+
+  it('Strg+Enter zählt die Datei daneben genau einmal', async () => {
+    const mounted = mountCounting()
+    await openPlan(mounted, { ctrlKey: true })
+    expect(mounted.fileNotes()).toEqual([[{ kind: 'file', id: 'docs/plan.md' }]])
+    mounted.wrapper.unmount()
+  })
+
+  it('die Datei für ein leeres Feld zählt genau einmal', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const mounted = mountCounting({ pane: 'p2', owner: useViewStore().restorations })
+    await openPlan(mounted)
+    expect(mounted.mainView.fillPane).toHaveBeenCalledOnce()
+    expect(mounted.fileNotes()).toEqual([[{ kind: 'file', id: 'docs/plan.md' }]])
     mounted.wrapper.unmount()
   })
 })

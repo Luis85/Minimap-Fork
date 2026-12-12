@@ -4,6 +4,7 @@ import { matchesFilter, nameOf, type InboxFilter, type InboxRow } from '../../ag
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useInboxReferences } from '../../composables/use-inbox-references'
 import { useInboxAttentionStore } from '../../stores/inbox-attention'
+import { useInboxChatOpenStore } from '../../stores/inbox-chat-open'
 import { useInboxStore } from '../../stores/inbox'
 import AppIcon from '../ui/AppIcon.vue'
 import InboxDeliveryLimits from './InboxDeliveryLimits.vue'
@@ -21,6 +22,7 @@ import InboxToolbar from './InboxToolbar.vue'
 
 const store = useInboxStore()
 const attention = useInboxAttentionStore()
+const chatOpen = useInboxChatOpenStore()
 const t = useMessages()
 const references = useInboxReferences()
 const filter = ref<InboxFilter>('all')
@@ -123,7 +125,7 @@ async function details(): Promise<void> {
 }
 
 onMounted(() => {
-  if (!attention.target) root.value?.querySelector('h1')?.focus({ preventScroll: true })
+  if (!attention.target && !chatOpen.request) root.value?.querySelector('h1')?.focus({ preventScroll: true })
 })
 
 watch(
@@ -138,6 +140,24 @@ watch(
     await select(row)
     await nextTick()
     await conversation.value?.focusMessage(target.messageId)
+  },
+  { immediate: true }
+)
+
+/** Ein Chat von außerhalb, etwa aus der Suche (suche/03): Filter und Suche weichen nur, wenn sie ihn verbergen. */
+watch(
+  () => [chatOpen.request, store.rows] as const,
+  async ([request, rows]) => {
+    const row = request && rows.find(({ thread }) => thread.id === request.threadId)
+    if (!request || !row) return
+    chatOpen.settle(request)
+    const archived = row.thread.lifecycle === 'archived'
+    if (archived !== (filter.value === 'archive')) filter.value = archived ? 'archive' : 'all'
+    if (!matchesSearch(row)) search.value = ''
+    await select(row)
+    if (request.messageId === undefined) return
+    await nextTick()
+    await conversation.value?.focusMessage(request.messageId)
   },
   { immediate: true }
 )

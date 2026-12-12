@@ -7,8 +7,10 @@ import { useEnvironmentStore } from '../stores/environment'
 import { useStartupStore } from '../stores/startup'
 import { useViewStore } from '../stores/view'
 import { useWorkspaceSwitcherStore } from '../stores/workspace-switcher'
+import { useEnvironmentSearchSources } from './use-environment-search-sources'
 import { useFileSource } from './use-file-source'
 import { useMessages } from './use-i18n'
+import { useRecentSearch } from './use-recent-search'
 import { showWorkspaceSwitcher } from './use-workspace-switcher'
 
 /** Was die Suche aus den Stores bekommt: ihre Quellen und was sie ohne Eingabe zeigt. */
@@ -18,8 +20,12 @@ export interface SearchSources {
   inEnvironment: ComputedRef<boolean>
   /** Die Schnellaktionen über allem, ohne Eingabe (Q4). */
   quick(): SearchHit[]
-  /** Je Kategorie, was zuletzt verwendet wurde (Q24); füllt suche/05. */
+  /** Je Kategorie, was zuletzt verwendet wurde (Q24); auf der Startseite die Ordner (Q26). */
   recent(): SearchGroup[]
+  /** Wer einen Treffer aus `recent` öffnet; für Treffer einer Quelle `undefined`. */
+  recentOpener(hit: SearchHit): Pick<SearchSource, 'open'> | undefined
+  /** Nach dem Öffnen über die Suche: zählt, wo kein Store es selbst meldet (suche/05). */
+  noteOpened(hit: SearchHit): void
 }
 
 /**
@@ -35,6 +41,7 @@ export function useSearchSources(): SearchSources {
   const commands = useAppCommandsStore()
   const view = useViewStore()
   const inEnvironment = computed(() => !!environments.environment)
+  const recentSearch = useRecentSearch(inEnvironment, () => environments.environment?.path)
 
   const actions = computed(() =>
     actionSource({
@@ -61,12 +68,19 @@ export function useSearchSources(): SearchSources {
   const files = useFileSource(inEnvironment.value)
 
   // Die Quellen einer Umgebung kommen hinter `inEnvironment` dazu (suche/03–06).
-  const sources = computed<readonly SearchSource[]>(() => [actions.value, ...(files ? [files] : [])])
+  // suche/03: Sessions, Tickets, Chats, Worktrees und Terminals.
+  const environmentSources = useEnvironmentSearchSources()
+  const sources = computed<readonly SearchSource[]>(() => [
+    actions.value,
+    ...(inEnvironment.value ? [...environmentSources, ...(files ? [files] : [])] : [recentSearch.folders.value])
+  ])
 
   return {
     sources,
     inEnvironment,
     quick: () => actions.value.quick(),
-    recent: () => []
+    recent: () => recentSearch.groups(),
+    recentOpener: (hit) => recentSearch.opener(hit),
+    noteOpened: (hit) => recentSearch.noteOpened(hit)
   }
 }

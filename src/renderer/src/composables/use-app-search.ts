@@ -25,7 +25,7 @@ import { useSearchSources } from './use-search-sources'
  */
 export function useAppSearch(initialTab: SearchTab) {
   const dialogs = useDialogsStore()
-  const { sources, inEnvironment, quick, recent } = useSearchSources()
+  const { sources, inEnvironment, quick, recent, recentOpener, noteOpened } = useSearchSources()
   const input = ref('')
   const tabs = computed(() => tabsFor(inEnvironment.value))
   const chosenTab = ref<SearchTab>(tabs.value.includes(initialTab) ? initialTab : 'all')
@@ -101,11 +101,12 @@ export function useAppSearch(initialTab: SearchTab) {
   /** Schließt die Suche und öffnet dann den Treffer: Der Fokus ist dann schon zurück. */
   async function open(hit: SearchHit | undefined, mode: OpenMode): Promise<void> {
     if (!hit && pending.value) enterMode = mode
-    const source = hit && sources.value.find(({ id }) => id === hit.source)
+    const source = hit && (recentOpener(hit) ?? sources.value.find(({ id }) => id === hit.source))
     if (!hit || !source) return
     dialogs.close('app-search')
     await nextTick()
     source.open(hit, mode === 'beside' && hit.beside ? 'beside' : 'here')
+    noteOpened(hit)
   }
 
   return {
