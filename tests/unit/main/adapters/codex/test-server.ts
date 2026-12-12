@@ -63,6 +63,7 @@ export function setup(approval = false) {
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
   let token = 'opaque'
+  const models = vi.fn(async () => ({ value: [config.model] }))
   const current = async () => ({ token, account: 'one' })
   const connect = vi.fn(async () => {
     const server = fixture()
@@ -79,11 +80,12 @@ export function setup(approval = false) {
     },
     server: async () => ({ version: '0.175.0', connect }),
     version: 'version',
-    models: async () => ({ value: [config.model] }),
+    models,
     approval
   })
   return {
     provider,
+    models,
     events,
     emit,
     latest: () => instances.at(-1)!,

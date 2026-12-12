@@ -15,6 +15,23 @@ export const offerRequest = v.variant('kind', [
 export type OfferRequest = v.InferOutput<typeof offerRequest>
 
 export const terminalCatalogue = v.strictObject({ models: nativeCapabilities.entries.models })
+const versioned = v.strictObject({ version: identifier, ...terminalCatalogue.entries })
+export const terminalSources = v.union([
+  terminalCatalogue,
+  v.strictObject({
+    version: identifier,
+    models: v.optional(nativeCapabilities.entries.models),
+    cache: v.optional(versioned),
+    catalogue: v.optional(versioned)
+  })
+])
+
+// Eine aktuelle, auch leere Liste schlägt den Cache. Nur die ausdrückliche
+// Modellwahl braucht einen Nachweis, die Anbietervorgabe bleibt möglich.
+export function terminalModels(source: v.InferOutput<typeof terminalSources>) {
+  if (!('version' in source) || source.models) return source.models ?? []
+  return [source.cache, source.catalogue].find((item) => item?.version === source.version)?.models ?? []
+}
 const choices = v.strictObject({ ...terminalCatalogue.entries, profiles: v.array(profile) })
 const reason = v.picklist([
   ...nativeReason.options,

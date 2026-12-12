@@ -20,6 +20,7 @@ export const failures = {
     details: 'Details',
     unexpectedId: (id: string) => `Unerwartete ID: ${id}`,
     notInBackground: 'Die Session läuft nicht im Hintergrund.',
+    executionDenied: 'Die lokalen Regeln dieses Ordners erlauben diese Ausführung nicht.',
     noEnvironment: 'Dieses Fenster zeigt keinen Ordner.',
     /** `command` ist der Befehl, etwa `claude --bg`. */
     commandFailed: (command: string, exitCode: number | null) =>

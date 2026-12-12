@@ -42,6 +42,7 @@ import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import { allowClose, nativeFoldersFor } from './native-lifecycle'
 import { appProviders } from './provider-registry'
+import { createProviderPolicy } from '../providers'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { gitFolder } from '../../shared/git/worktrees'
 import { createLayoutStore, createLeave, createWorkspaceLibrary, type AppWindows, type WindowParts } from '../windows'
@@ -189,6 +190,7 @@ function build(
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
+  const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id)
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
   // unter Windows den Helfer).
@@ -208,7 +210,7 @@ function build(
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
   const { inbox, inboxDelivery, inboxWriter, autopilotInbox, watchInbox } = createAppInbox(
-    { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, platform: platform.id },
+    { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, platform: platform.id, policy },
     parts.inboxJournal(appFiles.file),
     () => sessions,
     parts.autopilotQuestions
@@ -320,7 +322,7 @@ function build(
   own(sessions)
   const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const nativeProvider = own(parts.nativeProvider(appFiles))
-  const nativeSessions = own(createNativeSessions(appData, nativeProvider, nativeFolders, files))
+  const nativeSessions = own(createNativeSessions(appData, nativeProvider, nativeFolders, files, policy.allows))
   // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
   const actions = sessionActions(sessions, {
     platform,
@@ -362,6 +364,7 @@ function build(
         sessions: actions,
         nativeSessions,
         providers: appProviders(agentProvider, nativeProvider, claudeStatus.status),
+        policy,
         windows: {
           showStartPage: windows.showStartWindow,
           showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

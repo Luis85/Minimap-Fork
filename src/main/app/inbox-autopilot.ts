@@ -12,6 +12,7 @@ import type { Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 
 type Parts = {
+  automation?: (root: string, cwd: string) => boolean
   runs?: AutopilotQuestionRuns | undefined
   providerSessions?: AgentSessions | undefined
   files: Pick<EnvironmentFiles, 'folderAt'>
@@ -119,7 +120,7 @@ async function confirmResume(
 }
 
 function backgroundSessions(
-  { files, platform, sessions, terminals }: Parts,
+  { files, platform, sessions, terminals, automation }: Parts,
   provider: Pick<AgentSessions, 'listAgents'>,
   background: InboxBackgroundControl
 ): AutopilotQuestionSessions {
@@ -137,10 +138,15 @@ function backgroundSessions(
       return 'value' in (await background.stop(attachId, run.cwd))
     },
     async resume(root, run, live) {
+      if (automation && !automation(root, run.cwd)) return false
       const { stoppedId, answer } = run
       if (!answer || !stoppedId) return false
       const result = await background.resume(run.sessionId, stoppedId, run.cwd, answer.body, () =>
-        stillStopped(() => inspect(root, run), stoppedId, live)
+        stillStopped(
+          () => inspect(root, run),
+          stoppedId,
+          () => live() && (!automation || automation(root, run.cwd))
+        )
       )
       return 'reason' in result ? false : confirmResume(sessions, background, run, result.value)
     }

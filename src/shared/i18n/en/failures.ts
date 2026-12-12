@@ -13,6 +13,7 @@ export const failures: FailuresMessages = {
     details: 'Details',
     unexpectedId: (id) => `Unexpected ID: ${id}`,
     notInBackground: 'The session is not running in the background.',
+    executionDenied: 'Local rules for this folder prevent this action.',
     noEnvironment: 'This window shows no folder.',
     commandFailed: (command, exitCode) => `"${command}" failed (exit code ${exitCode}).`,
     exitCode: (exitCode) => `Exit code ${exitCode}.`,

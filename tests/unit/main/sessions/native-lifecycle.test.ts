@@ -50,14 +50,42 @@ async function setup() {
 }
 afterEach(() => vi.useRealTimers())
 
+it('prüft vor dem Senden und Wiederverbinden das gebundene Konto erneut', async () => {
+  const { provider, item, draft, start, send, emit, sessionId } = await setup()
+  const changed = { state: 'ready', subscription: true, accountId: parse(accountId, 'another') } as const
+  const access = vi.spyOn(provider, 'connection').mockResolvedValueOnce(changed)
+  expect(await item.start(draft)).toEqual({ reason: 'wrong-account' })
+  expect(start).not.toHaveBeenCalled()
+  await send()
+  access.mockResolvedValue(changed)
+  provider.recover = vi.fn()
+  emit({ kind: 'connection-lost', sessionId, sequence: 3 })
+  await vi.waitFor(() => expect(item.snapshot.phase).not.toBe('active'))
+  expect(provider.recover).not.toHaveBeenCalled()
+})
+
+it('verweigert einen Leseauftrag ohne bestätigte Sandbox', async () => {
+  const { provider, item, draft, start } = await setup()
+  vi.spyOn(provider, 'capabilities').mockResolvedValue({
+    value: { version: '1', models: [], profiles: ['read-only'], features: { sandbox: 'unconfirmed' } }
+  })
+  expect(await item.start(draft)).toEqual({ reason: 'unsupported' })
+  expect(start).not.toHaveBeenCalled()
+})
+
 async function fileApproval() {
   const { provider, item, sessionId, draft, emit, folders, readText } = await setup()
   provider.capabilities = async () => ({
     value: {
       version: '1',
-      models: [],
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
       profiles: ['approval'],
-      features: { sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed' }
+      features: {
+        stream: 'confirmed',
+        sandbox: 'confirmed',
+        'file-approval': 'confirmed',
+        'command-approval': 'confirmed'
+      }
     }
   })
   await item.start({ ...draft, options: { ...draft.options, profile: 'approval' } })

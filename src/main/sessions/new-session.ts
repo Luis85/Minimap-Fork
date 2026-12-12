@@ -32,6 +32,7 @@ export type { StartInput }
 
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface NewSessionDependencies {
+  terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'startInBackground'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
@@ -282,6 +283,7 @@ async function placeWithWorktree(
 
 async function start(
   dependencies: NewSessionDependencies,
+  environmentPath: AbsolutePath,
   input: StartInput,
   progress: (phase: StartPhase) => void,
   viaTerminal: RunInTerminal | undefined,
@@ -293,6 +295,8 @@ async function start(
   if (!cwd) {
     throw new Failed('invalid-input', messages().failures.newSession.notAFolder(input.folder))
   }
+  if (dependencies.terminalAllowed && !dependencies.terminalAllowed(environmentPath, cwd, input.model))
+    throw new Failed('invalid-input', messages().failures.common.executionDenied)
   // Was der Agent über seinen Worktree erfährt: Platzhalter jeder Vorlage, ohne Worktree leer, und die Variablen.
   const env = worktree && worktreeEnvironment(worktree)
   const filled: StartInput =
@@ -355,6 +359,15 @@ export function startNewSession(
   worktree?: WorktreeRequest,
   output: (text: string) => void = () => {}
 ): Promise<StartSessionResult> {
+  const allowed = dependencies.terminalAllowed
+  if (
+    allowed &&
+    !allowed(environmentPath, worktree?.kind === 'existing' ? worktree.path : environmentPath, input.model)
+  )
+    return Promise.resolve({
+      ok: false,
+      failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied }
+    })
   // Vor dem ersten `await`: Anhängen in der Umgebung und am Ort des Worktrees wartet ab jetzt.
   const done = dependencies.terminals.beginStart(
     owner,
@@ -364,7 +377,7 @@ export function startNewSession(
   )
   const notes: StartNotes = {}
   const place = () => placeWithWorktree(dependencies, environmentPath, worktree, { progress, output }, notes)
-  return start(dependencies, input, progress, viaTerminal, place).then(
+  return start(dependencies, environmentPath, input, progress, viaTerminal, place).then(
     ({ sessionId, attachId }): StartSessionResult => {
       done({ id: sessionId, attachId })
       return { ok: true, sessionId }
