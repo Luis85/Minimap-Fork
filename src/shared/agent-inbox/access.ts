@@ -37,7 +37,8 @@ const trust = v.picklist(inboxTrust)
 const accessSnapshotSchema = v.strictObject({ grants: v.array(accessGrantSchema), trust })
 export const accessDecisionSchema = v.variant('kind', [
   v.strictObject({ kind: v.literal('trust'), trust }),
-  v.strictObject({ kind: v.picklist(['once', 'always', 'reject', 'revoke']), generation: inboxIdSchema })
+  v.strictObject({ kind: v.picklist(['once', 'always']), generation: inboxIdSchema, rights: v.optional(rights) }),
+  v.strictObject({ kind: v.picklist(['reject', 'revoke']), generation: inboxIdSchema })
 ])
 export const accessResultSchema = v.union([
   v.strictObject({ value: accessSnapshotSchema }),

@@ -31,6 +31,18 @@ describe('Kommunikation in der Inbox', () => {
     expect(wrapper.find('[data-decision]').exists()).toBe(false)
     wrapper.unmount()
   })
+  it('übergibt nur die einzeln ausgewählten Befugnisse', async () => {
+    const decide = vi.fn().mockResolvedValue({ value: { ...snapshot, grants: [] } })
+    const { wrapper } = mountWithApp(InboxCommunicationSettings, {
+      api: { inboxAccess: { list: vi.fn().mockResolvedValue({ value: snapshot }), decide } }
+    })
+    await flushPromises()
+    await wrapper.get('input[value="send"]').setValue(false)
+    await wrapper.get('[data-decision="once"]').trigger('click')
+    await flushPromises()
+    expect(decide).toHaveBeenCalledWith({ kind: 'once', generation, rights: ['read'] })
+    wrapper.unmount()
+  })
   it('bietet ohne stabile Bindung keine dauerhafte Zustimmung an', async () => {
     const list = vi.fn().mockResolvedValue({ value: { ...snapshot, grants: [{ ...grant, canPersist: false }] } })
     const { wrapper } = mountWithApp(InboxCommunicationSettings, { language: 'en', api: { inboxAccess: { list } } })

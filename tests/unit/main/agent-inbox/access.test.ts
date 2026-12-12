@@ -46,6 +46,18 @@ describe('Lokale Inbox-Freigaben', () => {
     if ('reason' in result) throw new Error(result.reason)
     return result.value.grants[0]!.generation
   }
+  it('schränkt einen Antrag auf einzeln bestätigte Rechte ein, erweitert ihn aber nie', () => {
+    const access = service()
+    const pending = access.request(channel, request, rules)
+    if ('reason' in pending) throw new Error(pending.reason)
+    const generation = pending.value.generation
+    expect(access.decide(channel.inboxId, { kind: 'once', generation, rights: ['delegate'] })).toEqual(denied)
+    const allowed = access.decide(channel.inboxId, { kind: 'once', generation, rights: ['read'] })
+    if ('reason' in allowed) throw new Error(allowed.reason)
+    const id = allowed.value.grants[0]!.generation
+    expect(access.authorize(channel, id, rules, 'read')).toEqual({ value: request.actor })
+    expect(access.authorize(channel, id, rules, 'send', request.targets)).toEqual(denied)
+  })
   it('bindet dauerhafte Freigaben an die bestätigte Inbox und das überprüfte Gegenüber', () => {
     const generation = grant()
     const access = service()

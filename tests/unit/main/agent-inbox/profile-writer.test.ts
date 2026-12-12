@@ -94,6 +94,20 @@ describe('Agentenprofile schreiben', () => {
     expect(await readFile(profile, 'utf8')).toContain('capability_profile: read-only')
   })
 
+  it('verlangt vor Änderung einer automatischen Rolle eine neue Freigabe', async () => {
+    await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
+    const loaded = await readEditableInboxProfile(environmentFiles, root, 'code-pruefer')
+    if ('reason' in loaded) throw new Error(loaded.reason)
+    const update = {
+      kind: 'edit',
+      id: 'code-pruefer',
+      version: loaded.version,
+      fields: { ...fields, body: 'Andere Aufgabe' }
+    }
+    expect(await saveInboxProfile(environmentFiles, root, update)).toEqual({ reason: 'denied' })
+    expect(await previewInboxProfile(environmentFiles, root, update)).toMatchObject({ approval: expect.any(String) })
+  })
+
   it('erhält fremde Felder und die Version, ohne ein externes Postfach zu aktivieren', async () => {
     await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
     const current = (await readFile(profile, 'utf8'))
