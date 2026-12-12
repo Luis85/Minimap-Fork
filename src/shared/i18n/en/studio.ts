@@ -144,8 +144,8 @@ export const studio: StudioMessages = {
       instruction: 'Instruction',
       notes: 'Notes',
       result: 'Result',
-      resultHint:
-        'For each note, write your change under `### <ID>` here: the files, how you checked it and what is still open.',
+      resultHint: 'For each note, write the lines `- Change:`, `- Files:`, `- Check:` and `- Open:` under `### <ID>` here.',
+      fields: { change: 'Change', files: 'Files', check: 'Check', open: 'Open' },
       commit: 'Commit this request file together with your work.',
       area: (width: number, height: number) => `Area ${width} × ${height}`,
       target: (role: string, name: string) => `${role} “${name}”`,

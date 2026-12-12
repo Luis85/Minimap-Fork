@@ -151,7 +151,8 @@ export const studio = {
       notes: 'Rückmeldungen',
       result: 'Ergebnis',
       resultHint:
-        'Schreibe hier je Rückmeldung unter `### <ID>` deine Änderung, die Dateien, wie du es geprüft hast und was offen ist.',
+        'Schreibe hier je Rückmeldung unter `### <ID>` die Zeilen `- Änderung:`, `- Dateien:`, `- Prüfung:` und `- Offen:`.',
+      fields: { change: 'Änderung', files: 'Dateien', check: 'Prüfung', open: 'Offen' },
       commit: 'Committe diese Auftragsdatei mit deiner Arbeit.',
       area: (width: number, height: number) => `Bereich ${width} × ${height}`,
       target: (role: string, name: string) => `${role} „${name}“`,

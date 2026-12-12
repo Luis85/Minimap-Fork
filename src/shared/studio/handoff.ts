@@ -93,6 +93,8 @@ export interface HandoffWords {
   result: string
   /** Bittet den Agenten um sein Ergebnis je Rückmeldung unter `## Ergebnis`. */
   resultHint: string
+  /** Die Zeilen, die der Agent je Rückmeldung unter `## Ergebnis` schreibt (`readHandoffBody`). */
+  fields: { change: string; files: string; check: string; open: string }
   /** Bittet den Agenten, die Auftragsdatei mit seiner Arbeit zu committen (Spike 07 §5). */
   commit: string
   area: (width: number, height: number) => string
