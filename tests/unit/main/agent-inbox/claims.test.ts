@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, it, expect } from 'vitest'
 import { join } from 'node:path'
-import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
+import type { JobAction } from '@src/shared/agent-inbox/jobs'
+import { createInboxScanner } from '@src/main/agent-inbox/scan'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
 import {
   createInboxClaims,
+  createInboxJobs,
   createInboxCoordinator,
   createInboxThreadWriter,
   type InboxCoordinator,
@@ -187,4 +190,82 @@ describe('Ein Anspruch je Zustellung', () => {
       resultId: post.messageId
     })
   })
+
+  const jobs = () => createInboxJobs(coordinator, claims(), files)
+  const target = 'agent:tester'
+  const transfer = { kind: 'reassign', target, note: 'Übernehmen', confirmed: true } as const
+  async function recipient() {
+    const agents = join(context, '.minimap', 'agents')
+    await mkdir(agents, { recursive: true })
+    await writeFile(
+      join(agents, 'tester.md'),
+      '---\nschema_version: 2\nid: tester\nname: Test\nprovider: mailbox\nactivation: mailbox\ncapability_profile: read-only\nallowed_targets: [human:owner]\n---\n'
+    )
+  }
+  function change(action: JobAction, revision = row.revision) {
+    return jobs().change(context, { deliveryId: row.deliveryId, revision, action }, () => true)
+  }
+  it('stellt bei gleichzeitigem Anspruch entweder exklusiv zu oder weist genau einmal neu zu', async () => {
+    await recipient()
+    const [claimed, moved] = await Promise.all([reserve(), change(transfer)])
+    expect([claimed, moved].filter((reply) => 'value' in reply)).toHaveLength(1)
+    const snapshot = await createInboxScanner(files, context)()
+    const copies = snapshot.threads.flatMap((t) => t.messages).filter((m) => m.to.includes(target))
+    expect(copies).toHaveLength('value' in moved ? 1 : 0)
+  }, 30000)
+
+  it('sperrt laufende und unklare Arbeit auch nach Verbindungsverlust', async () => {
+    await recipient()
+    const taken = accepted(await reserve())
+    expect(await change(transfer, taken.revision)).toHaveProperty('reason', 'busy')
+    const started = accepted(await ack(taken, 'started'))
+    expect(await change(transfer, started.revision)).toHaveProperty('reason', 'busy')
+    now += 2000
+    const uncertain = accepted(await claims().list(context))[0]!
+    expect(uncertain.state).toBe('uncertain')
+    expect(await change(transfer, uncertain.revision)).toHaveProperty('reason', 'uncertain')
+    expect((await createInboxScanner(files, context)()).threads).toHaveLength(1)
+  }, 30000)
+
+  it('erhält Quelle und Ticket, meldet Entscheidungen passiv und startet nach Ablehnung keinen Ersatz', async () => {
+    const ticket = join(context, '.scratch', 'probe', 'issues')
+    await mkdir(ticket, { recursive: true })
+    const path = join(ticket, '01-auftrag.md')
+    await writeFile(path, '**Status:** ready-for-agent')
+    await recipient()
+    expect(await change({ kind: 'decline', note: ' ' })).toHaveProperty('reason')
+    expect(await change({ ...transfer, target: 'agent:fehlt' })).toHaveProperty('reason')
+    const block = accepted(await change({ kind: 'block', note: 'Freigabe fehlt' }))
+    expect(block.decision?.action.kind).toBe('block')
+    expect(await reserve()).toHaveProperty('reason')
+    const ask = accepted(await change({ kind: 'ask', note: 'Welches Ziel?' }, block.revision))
+    const declined = accepted(await change({ kind: 'decline', note: 'Kein Zugriff' }, ask.revision))
+    const scan = createInboxScanner(files, context)
+    const state = await scan()
+    expect(state.threads).toHaveLength(1)
+    expect(state.threads[0]!.messages.slice(1).every((m) => !m.expectsResponse)).toBe(true)
+    const moved = accepted(await change(transfer, declined.revision))
+    expect(moved.decision?.replacementId).toBeTruthy()
+    expect(await change(transfer, declined.revision)).toEqual({ value: moved })
+    expect(await change({ kind: 'complete', note: 'Fertig' }, moved.revision)).toHaveProperty('reason')
+    const all = (await scan()).threads.flatMap((t) => t.messages)
+    const replacement = all.filter((m) => m.to.includes(target))
+    expect(replacement).toHaveLength(1)
+    expect(replacement[0]).toMatchObject({
+      kind: 'assignment',
+      correlationId: state.threads[0]!.messages[0]!.correlationId
+    })
+    expect(replacement[0]!.body).toContain('Prüfen')
+    expect(all.find((m) => m.id === moved.decision?.notificationId)).toMatchObject({
+      replyTo: row.messageId,
+      to: [actor],
+      expectsResponse: false
+    })
+    expect(await readFile(path, 'utf8')).toBe('**Status:** ready-for-agent')
+  }, 60000)
+  it('sperrt die erledigte Zustellung nach Neustart für weitere Starts', async () => {
+    const completed = accepted(await change({ kind: 'complete', note: 'Geprüft' }))
+    expect(completed.state).toBe('completed')
+    expect(await reserve()).toHaveProperty('reason')
+  }, 30000)
 })
