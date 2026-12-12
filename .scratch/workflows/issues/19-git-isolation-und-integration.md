@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 19: Git-Isolation und Integration
 
 **What to build:** Isolation wird vererbt. Änderungen erhalten standardmäßig einen eigenen Worktree, parallele Zweige kollidieren nicht.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 0e4080ee7, f5283d2c3 · gebaut in Welle 7, Prüfung am Ende.

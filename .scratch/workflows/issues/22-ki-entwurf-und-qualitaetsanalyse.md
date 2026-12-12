@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 22: KI-Entwurf und Qualitätsanalyse
 
 **What to build:** Freitext erzeugt über eine autorisierte Session einen geprüften Entwurf. Unbekannte Zuordnungen bleiben sichtbar und lösen nichts aus.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · f81d03a24, 46f28b1ba, 56b79aa40, 84903543a, ff63284a4, 6be046adc · gebaut in Welle 7, Prüfung am Ende.
