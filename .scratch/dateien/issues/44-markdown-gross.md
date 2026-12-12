@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 44: Große Markdown-Dateien abgestuft lesen
 
 **What to build:** Große Dokumente bleiben im Lesemodus zugänglich und kennzeichnen gekürzten Inhalt.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q76, Q77, Q78, Q79](../specs/markdown-experience
 - [ ] Jeweils unter, auf und über der Schwelle testen. UTF-8-Grenzen, Suche und Abbruch beim Dateiwechsel prüfen.
 
 ## Comments
+
+- 013f2da0d gebaut in Welle 2, Prüfung am Ende.
