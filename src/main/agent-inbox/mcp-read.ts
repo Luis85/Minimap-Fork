@@ -1,3 +1,4 @@
+import { agentAvailability } from './agent-availability'
 import type { ContinuationSummary } from '../../shared/agent-inbox/jobs'
 import type { InboxClaimRow } from './claim-ledger'
 import type { ToolCall } from './mcp-tools'
@@ -47,7 +48,9 @@ function page(session: Reader, query: Exclude<Query, { name: 'delivery_status' }
   return { value: { items, next_cursor } }
 }
 
-function agents(session: Reader, query: Extract<Query, { name: 'list_agents' }>, claims: InboxClaimRow[]) {
+async function agents(session: Reader, query: Extract<Query, { name: 'list_agents' }>, claims: InboxClaimRow[]) {
+  const delivery = await session.parts.readDelivery?.(session.peer.root)
+  if (!session.permits('read')) return unauthorized
   const busy = new Set(
     claims.filter((row) => row.state === 'running' || row.state === 'claimed').map((row) => row.recipient)
   )
@@ -69,11 +72,13 @@ function agents(session: Reader, query: Extract<Query, { name: 'list_agents' }>,
           description,
           activation,
           provider: profile.provider,
-          availability: busy.has(address)
-            ? 'busy'
-            : activation === 'disabled' || activation === 'manual'
-              ? activation
-              : 'available',
+          availability: agentAvailability(
+            profile.id,
+            activation,
+            busy.has(address),
+            session.parts.desktop === true,
+            delivery
+          ),
           capabilities: profile.capabilities ?? []
         }
       }

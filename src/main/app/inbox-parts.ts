@@ -52,7 +52,8 @@ type Parts = {
 function desktopHandlers(
   parts: Parts,
   inboxCoordinator: ReturnType<typeof createInboxCoordinator> | undefined,
-  templateOf: ReturnType<typeof inboxTurnContext>['templateOf']
+  templateOf: ReturnType<typeof inboxTurnContext>['templateOf'],
+  readDelivery: ReturnType<typeof createInboxDelivery>['read']
 ) {
   if (!inboxCoordinator) return { inboxAccess: undefined, dispatch: undefined, managed: undefined }
   const { files, terminals, watcher } = parts
@@ -67,6 +68,8 @@ function desktopHandlers(
       access: inboxAccess,
       files,
       data: parts.data,
+      readDelivery,
+      desktop: true,
       issue: parts.host.issueTurn,
       lease: terminals.withBackgroundLease
     })
@@ -79,6 +82,7 @@ function desktopHandlers(
       files,
       data: parts.data,
       managed,
+      readDelivery,
       desktop: true
     }).handle
   )
@@ -117,7 +121,13 @@ export function createAppInbox(
     if (inboxCoordinator && (await inboxCoordinator.writable(root)) !== root) return
     return branchOf(root)
   })
-  const { inboxAccess, dispatch, managed } = desktopHandlers(parts, inboxCoordinator, turnContext.templateOf)
+  const readDelivery: ReturnType<typeof createInboxDelivery>['read'] = (root) => inboxDelivery.read(root)
+  const { inboxAccess, dispatch, managed } = desktopHandlers(
+    parts,
+    inboxCoordinator,
+    turnContext.templateOf,
+    readDelivery
+  )
   const inboxDelivery = createInboxDelivery({
     ...(dispatch ? { dispatch } : {}),
     ...(managed ? { managed } : {}),
