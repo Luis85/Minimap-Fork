@@ -1,4 +1,27 @@
 export const workflowService = {
+  http: 'HTTPS and pull request',
+  outgoing: 'Outgoing data',
+  request: 'HTTPS request',
+  pull: 'Draft GitHub pull request',
+  pullHint: 'Uses an existing branch without pushing. Only https://api.github.com/repos/owner/repo/pulls is supported.',
+  title: 'Title',
+  base: 'Base branch',
+  head: 'Head branch',
+  endpoint: 'Destination URL (HTTPS)',
+  method: 'Method',
+  payload: 'JSON object',
+  credential: 'Name of local GitHub token',
+  body: 'Description',
+  confirmExternal: 'Send data now',
+  requestHint:
+    'Public HTTPS destinations only. No credentials, query strings or redirects. Writes require full access.',
+  empty: 'No request body',
+  externalHint:
+    'The local connection and this action are checked separately before sending. Select result for completion.',
+  invalidExternal: 'Check destination and payload. Keep credentials in local storage only.',
+  undoExternal: 'Explicit compensation for',
+  uncertain: 'Outcome unknown. Check the destination for an existing result first.',
+
   git: 'Project Git',
   operation: 'Git operation',
   compare: 'Compare changes',

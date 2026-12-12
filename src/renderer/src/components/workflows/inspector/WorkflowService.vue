@@ -5,6 +5,7 @@ import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/wor
 import { serviceAction, serviceCompletion } from '../../../../../shared/workflows/service'
 import { useMessages } from '../../../composables/use-i18n'
 import { setting } from '../../../workflows/forms'
+import WorkflowExternal from './WorkflowExternal.vue'
 import WorkflowGitFields from './WorkflowGitFields.vue'
 import WorkflowServicePreview from './WorkflowServicePreview.vue'
 
@@ -12,7 +13,7 @@ const props = defineProps<{ node: WorkflowNode; doc: WorkflowDefinition }>()
 const emit = defineEmits<{ patch: [settings: Record<string, unknown>] }>()
 const t = useMessages()
 const labels = computed(() => t.value.workflows.service)
-const kinds = ['command', 'script', 'file', 'ticket', 'message', 'workflow', 'git'] as const
+const kinds = ['command', 'script', 'file', 'ticket', 'message', 'workflow', 'git', 'http'] as const
 const raw = computed(() => asObject(props.node.settings?.['action']))
 const kind = computed(() => setting(raw.value, 'kind'))
 const shell = computed(() => ['command', 'script'].includes(kind.value))
@@ -37,14 +38,19 @@ function update(key: string, value: string) {
 }
 function choose(next: string) {
   if (next === kind.value) return
-  if (next === 'git') return emit('patch', { action: { kind: 'git', target: 'compare:' } })
+  if (next === 'http')
+    return emit('patch', {
+      action: { kind: 'http', mode: 'request', method: 'GET', body: '', target: '', timeoutMs: 30000 },
+      secretRefs: undefined
+    })
+  if (next === 'git') return emit('patch', { action: { kind: 'git', target: 'compare:' }, secretRefs: undefined })
   const action = {
     kind: next,
     target: '',
     timeoutMs: 60000,
     ...(['file', 'ticket', 'message'].includes(next) && { text: '' })
   }
-  emit('patch', { action })
+  emit('patch', { action, secretRefs: undefined })
 }
 </script>
 <template>
@@ -56,6 +62,7 @@ function choose(next: string) {
     </select>
   </label>
   <WorkflowGitFields v-if="kind === 'git'" :action="raw" @change="emit('patch', { action: $event })" />
+  <WorkflowExternal v-else-if="kind === 'http'" :node="node" :doc="doc" @patch="emit('patch', $event)" />
   <template v-else-if="kind">
     <label class="field"
       ><span class="caption">{{ labels.target }}</span>

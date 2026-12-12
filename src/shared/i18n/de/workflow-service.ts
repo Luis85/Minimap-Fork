@@ -1,4 +1,28 @@
 export const workflowService = {
+  http: 'HTTPS und Pull Request',
+  outgoing: 'Ausgehende Daten',
+  request: 'HTTPS-Anfrage',
+  pull: 'GitHub Pull Request als Entwurf',
+  pullHint:
+    'Ein vorhandener Branch wird verwendet. Es findet kein Push statt. Nur https://api.github.com/repos/Eigentümer/Repo/pulls ist zulässig.',
+  title: 'Titel',
+  base: 'Zielbranch',
+  head: 'Quellbranch',
+  endpoint: 'Zieladresse (HTTPS)',
+  method: 'Methode',
+  payload: 'JSON-Objekt',
+  credential: 'Name des lokal gespeicherten GitHub-Tokens',
+  body: 'Beschreibung',
+  confirmExternal: 'Daten jetzt senden',
+  requestHint:
+    'Nur öffentliche HTTPS-Ziele ohne Zugangsdaten, Suchparameter oder Weiterleitungen. Schreibende Aktionen erfordern Vollzugriff.',
+  empty: 'Kein Anfrageinhalt',
+  externalHint:
+    'Vor dem Versand werden die lokale Verbindung und diese Aktion einzeln geprüft. Als Abschluss „Ergebnis“ wählen.',
+  invalidExternal: 'Ziel oder Nutzdaten prüfen. Zugangsdaten gehören ausschließlich in den lokalen Speicher.',
+  undoExternal: 'Ausdrückliche Kompensation für',
+  uncertain: 'Unklarer Ausgang. Zuerst beim Ziel prüfen, ob die Aktion bereits erfolgt ist.',
+
   git: 'Git im Projekt',
   operation: 'Git-Aktion',
   compare: 'Änderungen vergleichen',

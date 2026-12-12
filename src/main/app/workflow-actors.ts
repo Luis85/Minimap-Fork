@@ -1,3 +1,4 @@
+import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
 import { readCheckout } from '../git'
 import { gitAction } from '../../shared/workflows/git'
@@ -5,6 +6,7 @@ import type { RouteDependencies } from '../ipc/routes/all'
 import type { SetupShell } from '../ports/setup-shell'
 import {
   createWorkflowGit,
+  createExternalExecutor,
   createServiceExecutor,
   type WorkflowExecutor,
   type WorkflowExecution,
@@ -87,7 +89,8 @@ function guarded(executor: WorkflowExecutor, parts: RouteDependencies): Workflow
 export function withWorkflowActors(
   parts: RouteDependencies,
   shell: SetupShell,
-  gitFiles: Pick<WorktreeFiles, 'realPath'>
+  gitFiles: Pick<WorktreeFiles, 'realPath'>,
+  http?: WorkflowHttp
 ): RouteDependencies {
   const git = gitFor(parts, gitFiles)
   const { platform, cli, data, files, sessionIdOf, terminals, worktrees, list, scopes, registry } = parts
@@ -105,10 +108,12 @@ export function withWorkflowActors(
     message: (input) => localMessage(parts, input),
     workflow: async (input) => (input.callChild ? input.callChild(input) : { kind: 'reject' })
   })
+  const actors = [interactive, services, git.executor]
+  if (http) actors.push(createExternalExecutor(http, (text) => files.hash.sha256OfText(text)))
   return {
     ...parts,
     workflowActors: {
-      executors: [interactive, services, git.executor].map((actor) => guarded(actor, parts)),
+      executors: actors.map((actor) => guarded(actor, parts)),
       prepareWorkspace: git.prepareWorkspace,
       authority: localAuthority(parts)
     }

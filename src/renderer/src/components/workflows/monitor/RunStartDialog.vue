@@ -6,6 +6,7 @@ import { useViewStore } from '../../../stores/view'
 import { exampleValue, readRows } from '../../../workflows/forms'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import type { EngineValues } from '../../../../../shared/workflows/engine'
+import WorkflowOutgoing from '../WorkflowOutgoing.vue'
 import ModalDialog from '../../ui/ModalDialog.vue'
 
 const props = defineProps<{ definition: WorkflowDefinition }>()
@@ -91,6 +92,7 @@ onMounted(() => {
           ></label
         >
         <div class="hint">{{ t.workflows.canvas.fields.choices[p.level] }} · {{ p.nodeIds.map(title).join(', ') }}</div>
+        <WorkflowOutgoing v-if="p.right === 'http'" :node="definition.nodes.find((n) => n.id === p.nodeIds[0])" />
         <template v-if="p.right === 'secret'">
           <label class="field"
             ><span>{{ l.secretHint }}</span

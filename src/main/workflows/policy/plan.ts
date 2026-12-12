@@ -1,3 +1,4 @@
+import { externalRequest } from '../../../shared/workflows/external'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { CapabilityProfile } from '../../../shared/agent-provider'
 import { taskEffect, type TaskEffect, type EffectPlan } from '../../../shared/workflows/effects'
@@ -38,7 +39,8 @@ function add(
   fingerprint: string,
   nodeId: string
 ) {
-  const key = JSON.stringify([right, target, level, fingerprint])
+  // Ausgehende Aktionen und Kompensationen benötigen je Aufgabe eine eigene lokale Freigabe.
+  const key = JSON.stringify([right, target, level, fingerprint, ...(right === 'http' ? [nodeId] : [])])
   const existing = permissions.find((item) => item.key === key)
   if (existing) existing.nodeIds.push(nodeId)
   else permissions.push({ key, right, target, level, selected: false, nodeIds: [nodeId] })
@@ -60,6 +62,11 @@ export function buildPlan(
     const required = requirements(environment, definition, node, authority)
     if ('reason' in required) return required
     const { effect, fingerprint } = required
+    if (effect.right === 'http') {
+      const outgoing = externalRequest(node)
+      if (!outgoing) return { reason: 'target' }
+      add(permissions, 'connection', outgoing.method + ' ' + outgoing.target, effect.level, fingerprint, node.id)
+    }
     add(permissions, effect.right, effect.target, effect.level, fingerprint, node.id)
     for (const name of effect.secretRefs) add(permissions, 'secret', name, effect.level, fingerprint, node.id)
   }

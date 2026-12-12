@@ -5,6 +5,7 @@
  * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
  */
 import { safeStorage } from 'electron'
+import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { createAppData } from '../adapters/app-data'
@@ -53,6 +54,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
         ? windowsPty(log, jobObjectAddon({ packaged: appFiles.info().packaged, bundled: appFiles.bundled }))
         : unixPty(log),
     appData: createAppData,
+    workflowHttp,
     workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
     windows: (parts) =>
       createWindows(

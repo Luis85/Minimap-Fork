@@ -1,3 +1,4 @@
+export { createExternalExecutor } from './external'
 export { createWorkflowGit } from './git'
 export { createInteractiveExecutor, type PromptRequest } from './interactive'
 export { createServiceExecutor } from './services'

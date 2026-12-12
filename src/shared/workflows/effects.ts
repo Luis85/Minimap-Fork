@@ -96,7 +96,7 @@ export function taskEffect(definition: WorkflowDefinition, node: WorkflowNode): 
 
 export const permissionSchema = v.object({
   key: text,
-  right: v.picklist([...serviceRight.options, 'prompt', 'agent', 'human', 'secret']),
+  right: v.picklist([...serviceRight.options, 'prompt', 'agent', 'human', 'secret', 'connection']),
   target: text,
   level: capabilityProfileSchema,
   nodeIds: v.array(text),

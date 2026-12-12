@@ -52,6 +52,7 @@ import { quitsWhenAllClosed, showsStartOnActivate } from './window-lifecycle'
 import { folderLog, logUncaught, createStartReport, processStartClock, type StartClock } from '../diagnostics'
 import { checkClaude, createClaudeReady, claudeStatusKeeper } from '../claude-check'
 import { app as appContract } from '../../shared/contract/app'
+import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorkflowCipher } from '../ports/workflow-cipher'
 import type { AppData } from '../ports/app-data'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
@@ -81,6 +82,7 @@ import { createBoard, followWorkflow, workflowState } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts {
+  workflowHttp?: WorkflowHttp
   workflowCipher?: WorkflowCipher
   platform: HostPlatform
   files: EnvironmentFiles
@@ -399,7 +401,7 @@ function build(
       log,
       startReport
     }
-    own(routeAll(router, withWorkflowActors(routes, setupShell, gitFiles)))
+    own(routeAll(router, withWorkflowActors(routes, setupShell, gitFiles, parts.workflowHttp)))
   }
 
   shell.useDarkTheme()

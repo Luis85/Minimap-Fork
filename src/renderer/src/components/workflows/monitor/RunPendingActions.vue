@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import WorkflowOutgoing from '../WorkflowOutgoing.vue'
+import type { WorkflowNode } from '../../../../../shared/workflows/model'
 import type { WorkflowCheckpoint } from '../../../../../shared/workflows/journal'
 import type { RunControl } from '../../../../../shared/contract/workflow-runs'
 import { gitQuestion } from '../../../../../shared/workflows/git'
@@ -7,6 +9,7 @@ import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useMessages } from '../../../composables/use-i18n'
 import RunGitQuestion from './RunGitQuestion.vue'
 const props = defineProps<{
+  node?: WorkflowNode | undefined
   pending: WorkflowCheckpoint['state']['pending'][number]
   ended: boolean
   source: { runId: string; sequence: number }
@@ -21,13 +24,19 @@ const reconcile = computed(
 )
 const retry = computed(() => !props.ended && ['failed', 'rejected'].includes(props.pending.status))
 const git = computed(() => gitQuestion(props.pending.questionId))
+const external = computed(
+  () => props.node?.settings?.['action'] && props.pending.questionId?.startsWith('confirm-external:')
+)
 const question = computed(
   () =>
     !props.ended &&
     props.pending.status === 'waiting' &&
-    (git.value || props.pending.questionId === 'confirm-compensation:' + props.pending.nodeId)
+    (external.value || git.value || props.pending.questionId === 'confirm-compensation:' + props.pending.nodeId)
 )
-const confirm = computed(() => (git.value?.blocked ? t.value.workflows.service.checkAgain : l.value.confirm))
+const confirm = computed(() => {
+  if (external.value) return t.value.workflows.service.confirmExternal
+  return git.value?.blocked ? t.value.workflows.service.checkAgain : l.value.confirm
+})
 function answer(answer: string) {
   const questionId = props.pending.questionId
   if (questionId) void store.change({ ...reference.value, kind: 'answer', questionId, answer })
@@ -57,7 +66,8 @@ function answer(answer: string) {
     {{ pending.nodeId }} · {{ l.retry }}
   </button>
   <div v-else-if="question">
-    <RunGitQuestion v-if="git" :question="git" />
+    <WorkflowOutgoing v-if="external" :node="node" />
+    <RunGitQuestion v-else-if="git" :question="git" />
     <strong v-else>{{ pending.nodeId }} · {{ l.compensate }}</strong>
     <div class="actions">
       <button type="button" class="button" :disabled="store.busy" @click="answer('reject')">{{ l.reject }}</button>

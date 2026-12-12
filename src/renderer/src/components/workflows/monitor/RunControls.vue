@@ -92,6 +92,7 @@ async function revoke() {
       v-for="pending in point.state.pending"
       :key="pending.invocationId"
       :pending="pending"
+      :node="run.definition.nodes.find((n) => n.id === pending.nodeId)"
       :ended="ended"
       :source="reference"
       @ask="ask"
