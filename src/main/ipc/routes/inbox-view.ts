@@ -29,7 +29,14 @@ export function inboxViewRoutes(
       try {
         const next = changeMemory(readInboxMemory(data, path), change)
         data.setKey(APP_FILES.inboxView, path, next)
-        if (change.kind === 'read' || change.kind === 'pin' || change.kind === 'notices') {
+        if (
+          change.kind === 'read' ||
+          change.kind === 'pin' ||
+          change.kind === 'notices' ||
+          change.kind === 'labels' ||
+          change.kind === 'saved' ||
+          change.kind === 'archiveDays'
+        ) {
           for (const { page } of registry.environmentPages?.() ?? []) {
             if (page.id !== sender.id && (await rootOf(page)) === path && !page.isDestroyed())
               publish(page, inbox.viewChanged, change)

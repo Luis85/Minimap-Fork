@@ -7,6 +7,7 @@ import { isIncoming } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
 import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
+import InboxSavedViews from './InboxSavedViews.vue'
 import InboxPreferences from './InboxPreferences.vue'
 defineProps<{ filter: InboxFilter; counts: Record<InboxFilter, number> }>()
 const emit = defineEmits<{ close: []; choose: [filter: InboxFilter]; search: [query: string] }>()
@@ -72,6 +73,7 @@ function markAll() {
           </option>
         </select>
       </label>
+      <InboxSavedViews @close="emit('close')" />
       <InboxPreferences />
     </div>
     <footer>

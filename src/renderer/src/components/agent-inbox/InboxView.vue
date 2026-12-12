@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { watch, computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxNavigation, inboxShortcut } from '../../composables/use-inbox-navigation'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
@@ -20,6 +20,7 @@ import InboxNewChat from './InboxNewChat.vue'
 import InboxProfileDialogs from './InboxProfileDialogs.vue'
 import InboxThreadDetails from './InboxThreadDetails.vue'
 import InboxThreadList from './InboxThreadList.vue'
+import InboxOverview from './InboxOverview.vue'
 import InboxToolbar from './InboxToolbar.vue'
 
 const store = useInboxStore()
@@ -123,6 +124,13 @@ function keydown(event: KeyboardEvent) {
   else if (command === 'End') conversation.value?.end()
   else void move(command)
 }
+watch(
+  ready,
+  (loaded) => {
+    if (loaded && memory.state.archiveDays) void memory.archiveInactive(selection.value?.thread.id ?? null)
+  },
+  { immediate: true }
+)
 let delay: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
   delay = setTimeout(() => {
@@ -140,6 +148,7 @@ onBeforeUnmount(() => clearTimeout(delay))
     :style="{ '--list-width': state.width + 'px', '--detail-width': state.detailWidth + 'px' }"
   >
     <InboxToolbar :current="state.tab" :action="ready ? action : undefined" @tab="switchTab" @create="create" />
+    <InboxOverview v-if="ready && state.tab === 'messages'" :lists="lists" @choose="changeFilter" />
     <p v-if="memory.failed" class="problem" role="status">{{ t.inbox.view.saveFailed }}</p>
     <div v-if="store.unavailable" class="empty" role="status">{{ t.inbox.unavailable }}</div>
     <template v-else-if="!ready"
