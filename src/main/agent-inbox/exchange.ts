@@ -58,6 +58,12 @@ async function absent(work: Work, path: EntryPath) {
   return typeof kind !== 'string' && kind.reason === 'missing'
 }
 
+async function checkDestination(work: Work, destination: EntryPath) {
+  const parent = childEntry(ROOT_ENTRY, ...destination.split('/').slice(0, -1))
+  if (parent === undefined || (parent && !(await folderSafe(work.files, work.root, parent)))) return outside
+  if (!(await absent(work, destination))) return exists
+}
+
 async function exportHistory(
   work: Work,
   command: Extract<ExchangeAction, { threadId: string }>
@@ -66,9 +72,8 @@ async function exportHistory(
   const destination = projectPath(command.path)
   if (!folder || !destination) return outside
   if (command.kind === 'markdown' && !destination.endsWith('.md')) return invalid
-  const parent = childEntry(ROOT_ENTRY, ...destination.split('/').slice(0, -1))
-  if (parent === undefined || (parent && !(await folderSafe(work.files, work.root, parent)))) return outside
-  if (!(await absent(work, destination))) return exists
+  const refusal = await checkDestination(work, destination)
+  if (refusal) return refusal
   const input = await readHistory(work.files, work.root, folder)
   if ('reason' in input) return input
   const { history } = input
@@ -117,6 +122,10 @@ async function importHistory(
   const preview = approval(work, command, source, history.thread.title, history.messages.length, collision)
   if (preview) return preview
   if (!command.token || !backup(work.data, command.token, source)) return failed
+  return importCopy(work, history)
+}
+
+async function importCopy(work: Work, history: Parameters<typeof portableFolder>[0]): Promise<ExchangeResult> {
   const copy = portableFolder(history, true)
   const destination = historyFolder(copy.threadId)
   const chats = childEntry(ROOT_ENTRY, '.minimap', 'chats')

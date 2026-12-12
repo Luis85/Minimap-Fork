@@ -39,6 +39,14 @@ export async function folderSafe(files: EnvironmentFiles, root: AbsolutePath, pa
   return true
 }
 
+async function readDocument(files: EnvironmentFiles, root: AbsolutePath, folder: EntryPath, name: string) {
+  const path = childEntry(folder, name)
+  if (!path || !name.endsWith('.md')) return invalid
+  const read = await files.readText(root, path, { maxBytes: maximum })
+  if ('reason' in read) return read.reason === 'too-large' ? large : invalid
+  return { name, text: read.text }
+}
+
 async function source(files: EnvironmentFiles, root: AbsolutePath, folder: EntryPath) {
   if (!(await folderSafe(files, root, folder))) return outside
   const entries = await files.list(root, folder)
@@ -49,13 +57,11 @@ async function source(files: EnvironmentFiles, root: AbsolutePath, folder: Entry
   for (const entry of entries) {
     if (entry.kind === 'folder' && entry.name === 'artifacts') continue
     if (entry.kind !== 'file') return outside
-    const path = childEntry(folder, entry.name)
-    if (!path || !entry.name.endsWith('.md')) return invalid
-    const read = await files.readText(root, path, { maxBytes: maximum })
-    if ('reason' in read) return read.reason === 'too-large' ? large : invalid
+    const read = await readDocument(files, root, folder, entry.name)
+    if ('reason' in read) return read
     bytes += Buffer.byteLength(read.text)
     if (bytes > limit) return large
-    documents.push({ name: entry.name, text: read.text })
+    documents.push(read)
   }
   return { documents: documents.sort((a, b) => a.name.localeCompare(b.name)) }
 }

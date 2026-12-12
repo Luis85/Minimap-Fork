@@ -82,7 +82,7 @@ function consistent(event: Event, previous?: Event) {
 }
 
 // Jeder Eintrag enthält eine einzige neue Revision einschließlich der zugehörigen Quittung.
-function claimsIndex(lines: readonly string[], root: InboxRoot) {
+function claimsIndex(lines: Iterable<string>, root: InboxRoot) {
   const deliveries = new Map<string, Event>()
   const targets = new Map<string, string>()
   const receipts = new Map<string, Event>()
