@@ -1,4 +1,4 @@
-import { showInbox, snapshot } from './support/inbox-fixture.mjs'
+import { showInboxMessages, selectInboxMessages, snapshot } from './support/inbox-fixture.mjs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, test } from '../support/harness.mjs'
@@ -22,8 +22,8 @@ nordlicht(({ openProject }) => {
     await writeFile(profilePath, profile)
     try {
       await openProject()
-      await showInbox()
-      await find('button=Neue Unterhaltung', find('.inbox')).click()
+      await showInboxMessages()
+      await find('.inbox').getByRole('button', { name: 'Neue Unterhaltung', exact: true }).click()
       await expect(find('.new-inbox-chat textarea')).toBeFocused()
       await find('.new-inbox-chat textarea').fill('Erste Frage')
       await find('.new-inbox-chat summary').click()
@@ -41,8 +41,11 @@ nordlicht(({ openProject }) => {
       await expect(find('.participant*=Prüfer', find('.new-inbox-chat'))).toBeVisible()
       await find('.participant*=Prüfer', find('.new-inbox-chat')).locator('input').check()
       await find('button=Senden', find('.new-inbox-chat')).click()
-      await expect(find('.chat-item*=Erste Frage')).toBeVisible()
-      await find('button*=Abbrechen', find('.chat-ignore-question')).click()
+      await find('.chat-ignore-question').getByRole('button', { name: 'Abbrechen', exact: true }).click()
+      await selectInboxMessages()
+      const row = find('.chat-list').getByRole('button', { name: /Erste Frage/ })
+      await expect(row).toBeVisible()
+      await row.click()
       const created = (await snapshot()).threads.find((t) => t.title === 'Erste Frage')
       expect(created?.schemaVersion).toBe(2)
       expect(created?.messages[0]?.from).toBe('human:owner')
@@ -52,12 +55,15 @@ nordlicht(({ openProject }) => {
       await find('.chat-actions button[aria-label="Weitere Aktionen"]').click()
       await find('button=Archivieren …', find('.chat-menu')).click()
       await find('button=Archivieren', find('.chat-archive-question')).click()
+      await selectInboxMessages()
       await find('.view-options').click()
       await find('[data-filter=archive]').click()
-      await expect(find('.chat-item*=Erste Frage')).toBeVisible()
+      await expect(row).toBeVisible()
+      await row.click()
       await find('button=Löschen …', find('.archive-actions')).click()
       await find('button=Endgültig löschen', find('.chat-delete-question')).click()
       await expect(find('.chat-item*=Erste Frage')).not.toBeAttached()
+      await expect.poll(async () => (await snapshot()).threads.some((t) => t.id === created?.id)).toBe(false)
     } finally {
       await rm(profilePath, { force: true })
     }

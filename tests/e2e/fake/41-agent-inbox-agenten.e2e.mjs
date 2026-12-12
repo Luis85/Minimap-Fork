@@ -1,4 +1,4 @@
-import { showInbox } from './support/inbox-fixture.mjs'
+import { openInbox } from './support/inbox-fixture.mjs'
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, restartApp, test } from '../support/harness.mjs'
@@ -10,9 +10,13 @@ const profile = (id) => join(agents, `${id}.md`)
 const dialog = () => find('.profile-dialog')
 
 async function openProfiles() {
-  await showInbox()
-  await find('button=Agenten', find('.inbox')).click()
-  await find('button=Profile verwalten', find('.inbox')).click()
+  await openInbox()
+  const inbox = find('.inbox')
+  const agentsTab = inbox.getByRole('button', { name: 'Agenten', exact: true })
+  await agentsTab.click()
+  await expect(agentsTab).toHaveAttribute('aria-current', 'page')
+  await inbox.getByRole('button', { name: 'Profile verwalten', exact: true }).click()
+  await expect(dialog().getByRole('heading', { name: 'Agenten', exact: true })).toBeVisible()
 }
 
 async function createProfile(name, id) {

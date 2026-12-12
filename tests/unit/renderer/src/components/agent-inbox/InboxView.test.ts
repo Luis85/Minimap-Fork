@@ -1,6 +1,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
+import { initialMemory, type InboxMemory } from '@src/shared/agent-inbox/view-memory'
 import InboxView from '@src/renderer/src/components/agent-inbox/InboxView.vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { mountWithApp } from '@tests/unit/mount'
@@ -93,6 +94,31 @@ afterEach(() => {
 })
 
 describe('Inbox lesen', () => {
+  it('lässt die Navigation erst nach der Wiederherstellung der Ansicht zu', async () => {
+    let restore!: (value: InboxMemory) => void
+    const viewMemory = vi.fn(
+      () =>
+        new Promise<InboxMemory>((resolve) => {
+          restore = resolve
+        })
+    )
+    const { wrapper, pinia } = mountWithApp(InboxView, {
+      api: {
+        inbox: { list: vi.fn().mockResolvedValue(example), viewMemory },
+        inboxAccess: { list: vi.fn().mockResolvedValue({ value: { trust: 'approval', grants: [] } }) }
+      }
+    })
+    mounted = wrapper
+    useInboxStore(pinia).follow()
+    await flushPromises()
+    const agents = wrapper.get('[data-inbox-tab=agents]')
+    expect(agents.attributes('disabled')).toBeDefined()
+    restore(initialMemory())
+    await flushPromises()
+    expect(agents.attributes('disabled')).toBeUndefined()
+    await agents.trigger('click')
+    expect(wrapper.find('.agent-directory').exists()).toBe(true)
+  })
   it('zeigt die Vorschau als Text und eine Ticketreferenz nur einmal je Entscheidung', async () => {
     const data = structuredClone(example)
     const thread = data.threads[0]!

@@ -2,7 +2,7 @@
 import { inboxTabs, type InboxPreferences } from '../../../../shared/agent-inbox/view-memory'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
-defineProps<{ current: InboxPreferences['tab']; action: string | undefined }>()
+defineProps<{ ready: boolean; current: InboxPreferences['tab']; action: string | undefined }>()
 defineEmits<{ tab: [tab: InboxPreferences['tab']]; create: [] }>()
 const t = useMessages()
 </script>
@@ -19,6 +19,7 @@ const t = useMessages()
         v-for="name in inboxTabs"
         :key="name"
         :data-inbox-tab="name"
+        :disabled="!ready"
         :aria-current="current === name ? 'page' : undefined"
         @click="$emit('tab', name)"
       >
@@ -58,7 +59,7 @@ nav button {
   outline-offset: -2px;
 }
 nav button[aria-current],
-nav button:hover {
+nav button:hover:enabled {
   color: var(--text);
 }
 nav button[aria-current] {
