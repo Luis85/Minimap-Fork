@@ -61,6 +61,17 @@ export const useWorkflowsStore = defineStore('workflows', () => {
     return found
   }
 
+  function selectResult(result: WorkflowDocument, local: WorkflowDefinition | undefined): Outcome {
+    const newer = draft.value !== local ? draft.value : undefined
+    // Eine späte Antwort darf keine zwischenzeitlich bearbeitete andere Datei verdrängen.
+    if (newer && (newer.id !== result.definition.id || result.definition.version)) {
+      return { reason: 'conflict', entry: base.value?.file ?? '' }
+    }
+    adopt(result)
+    if (newer) edit(newer)
+    return result
+  }
+
   async function request(run: () => Promise<Outcome>, select = true, saving = false): Promise<Outcome> {
     if ((dirty.value && !saving) || busy.value || conflict.value)
       return { reason: 'conflict', entry: base.value?.file ?? '' }
@@ -71,15 +82,8 @@ export const useWorkflowsStore = defineStore('workflows', () => {
       if ('reason' in result) {
         problem.value = result
         if (base.value) await compare()
-      } else if (select) {
-        const newer = draft.value !== local ? draft.value : undefined
-        // Eine späte Antwort darf keine zwischenzeitlich bearbeitete andere Datei verdrängen.
-        if (newer && (newer.id !== result.definition.id || result.definition.version)) {
-          return { reason: 'conflict', entry: base.value?.file ?? '' }
-        }
-        adopt(result)
-        if (newer) edit(newer)
-      } else problem.value = undefined
+      } else if (select) return selectResult(result, local)
+      else problem.value = undefined
       return result
     } finally {
       busy.value = false
