@@ -7,6 +7,7 @@ import { session } from '@tests/unit/builders'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
+import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { mountDialog, startButton } from './new-session-dialog-fakes'
 import type { FakeApiOverrides } from '@tests/unit/fake-api'
 
@@ -83,6 +84,102 @@ it('prüft das Angebot bei abgeschlossener Startprüfung neu und verwirft die ve
   expect(structuredClone(api.providers.offer.mock.calls[0]?.[0])).toEqual(targets.background)
   wrapper.unmount()
 })
+it('verhindert einen Start im Hauptordner beim Wechsel mit neu gewähltem Worktree und behält den Entwurf', async () => {
+  const worktreeForm = {
+    base: 'main',
+    bases: ['main'],
+    short: 'a',
+    dirty: false,
+    names: { name: 'x', branch: 'b', path: '/tree' }
+  }
+  const { wrapper, api } = await mountDialog(
+    { name: '', prompt: 'Text', target: targets.background },
+    { providers, newSession: { worktreeForm: async () => worktreeForm } }
+  )
+  await wrapper.get('select.worktree-choice').setValue('new')
+  await wrapper.get('textarea').setValue('Mein bearbeiteter Auftrag')
+  await wrapper.get('select.session-provider').setValue('codex')
+  await flushPromises()
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  await wrapper.get('select.session-kind').setValue('native')
+  await flushPromises()
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  expect(wrapper.text()).toContain('Worktree')
+  await wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
+  expect(api.native.open).not.toHaveBeenCalled()
+  expect(api.shell.startAgent).not.toHaveBeenCalled()
+  await wrapper.get('select.session-provider').setValue('claude')
+  expect(wrapper.get<HTMLSelectElement>('select.worktree-choice').element.value).toBe('new')
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Mein bearbeiteter Auftrag')
+  wrapper.unmount()
+})
+it('erlaubt den Direktstart bei ausdrücklich gewähltem Hauptordner', async () => {
+  const { wrapper } = await mountDialog(
+    { name: '', prompt: '', worktree: 'none', target: targets.direct },
+    { providers }
+  )
+  expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
+  wrapper.unmount()
+})
+it.each([true, false])(
+  'behält den Worktree im Chat und fällt bei fehlender Bindung nie auf den Hauptordner zurück (%s)',
+  async (known) => {
+    const worktreeForm = { base: 'main', bases: ['main'], short: 'a', dirty: false }
+    const { wrapper, pinia, api } = await mountDialog(
+      { name: '', prompt: 'Text', target: targets.background },
+      { providers, newSession: { worktreeForm: async () => worktreeForm } }
+    )
+    useWorktreesStore(pinia).worktrees = [
+      {
+        path: '/linked',
+        branch: 'b',
+        base: 'main',
+        owner: { kind: 'feature', feature: 'x' },
+        state: { kind: 'clean' },
+        since: 0
+      }
+    ]
+    const id = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
+    const value = parse(conversation, {
+      snapshot: {
+        phase: 'free',
+        sessionId: id,
+        providerId: 'codex',
+        accountId: 'one',
+        threadId: id,
+        sequence: 0,
+        lastRun: null
+      },
+      history: []
+    })
+    api.answer(native.connection, () => ({ state: 'ready', subscription: true, accountId: value.snapshot.accountId }))
+    api.answer(native.capabilities, () => ({
+      value: {
+        version: '1',
+        features: { stream: 'confirmed', sandbox: 'confirmed' },
+        profiles: ['read-only'],
+        models: [{ id: 'm', efforts: [], defaultEffort: null }]
+      }
+    }))
+    api.answer(native.folders, () => ({
+      value: [
+        { key: 'root', path: '/repo', busy: false },
+        ...(known ? [{ key: 'linked', path: '/linked', busy: false }] : [])
+      ]
+    }))
+    api.answer(native.open, () => ({ reason: 'busy' }))
+    await flushPromises()
+    await wrapper.get('select.worktree-choice').setValue('/linked')
+    await wrapper.get('select.session-provider').setValue('codex')
+    await wrapper.get('select.session-kind').setValue('native')
+    await flushPromises()
+    await wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
+    await flushPromises()
+    if (known) expect(api.native.open).toHaveBeenCalledWith({ providerId: 'codex', folder: 'linked' })
+    else expect(api.native.open).not.toHaveBeenCalled()
+    wrapper.unmount()
+  }
+)
 it('beachtet ausdrückliche Wahl, Vorlage, Ordner und globale Vorgabe in dieser Reihenfolge', async () => {
   for (const [preset, folder, expected] of [
     [{ target: targets.background, templateTarget: targets.direct }, targets.chat, 'terminal'],

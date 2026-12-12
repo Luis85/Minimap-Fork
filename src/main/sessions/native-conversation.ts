@@ -305,6 +305,10 @@ export function createNativeConversation(
     return result
   }
 
+  function approvalAllowed(state: NativeSnapshot) {
+    return state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
+  }
+
   async function answer(input: NativeAnswer): Promise<NativeReply<true>> {
     const checked = checkedAnswer(current(), input)
     if ('reason' in checked) return checked
@@ -313,8 +317,7 @@ export function createNativeConversation(
     answering.add(input.requestId)
     // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen.
     if (input.decision === 'approve') {
-      const state = current()
-      if (allowed && state.phase === 'active' && !allowed(entry.environment, entry.cwd, state.config)) {
+      if (!approvalAllowed(current())) {
         answering.delete(input.requestId)
         return { reason: 'permission-required' }
       }
@@ -329,14 +332,14 @@ export function createNativeConversation(
         checkedFolder.value.dispose()
       }
       const latest = entry.conversation.snapshot
-      if (
-        latest.phase !== 'active' ||
-        latest.control ||
-        latest.runId !== input.runId ||
-        !latest.pending.includes(pending)
-      ) {
+      const again = checkedAnswer(latest, input)
+      if ('reason' in again || again.value !== pending) {
         answering.delete(input.requestId)
-        return { reason: 'wrong-request' }
+        return { reason: 'reason' in again && again.reason === 'expired' ? 'expired' : 'wrong-request' }
+      }
+      if (!approvalAllowed(latest)) {
+        answering.delete(input.requestId)
+        return { reason: 'permission-required' }
       }
     }
     return provider.answer(input)

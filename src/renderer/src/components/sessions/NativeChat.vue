@@ -4,22 +4,16 @@ import type { SessionId } from '../../../../shared/brands'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
-import { usePaneHandle } from '../../composables/use-pane-handle'
 import { isAtEnd } from '../../sessions/reading'
-import { statusClass } from '../../sessions/status'
 import { useViewStore } from '../../stores/view'
-import { useTerminalsStore } from '../../stores/terminals'
-import MaximizeButton from '../frame/MaximizeButton.vue'
-import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import NativeDecision from './NativeDecision.vue'
-import NativeContext from './NativeContext.vue'
 import NativeComposer from './NativeComposer.vue'
 import { addReference } from '../../sessions/native-references'
 import { useDragStore } from '../../stores/drag'
-import SplitSessionButton from './SplitSessionButton.vue'
 import NativeTranscript from './NativeTranscript.vue'
 import NativeRunStatus from './NativeRunStatus.vue'
 import NativeReview from './NativeReview.vue'
+import NativeChatHeader from './NativeChatHeader.vue'
 import ProfileHistory from './ProfileHistory.vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 
@@ -27,8 +21,6 @@ const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; p
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
 const view = useViewStore()
-const terminals = useTerminalsStore()
-const handle = usePaneHandle(() => props.pane)
 const {
   snapshot,
   observing,
@@ -72,11 +64,19 @@ async function leaveReview(line?: NativeDraft['references'][number]) {
   else history.value?.focus()
 }
 const browsing = ref(false)
-const browseButton = useTemplateRef<HTMLButtonElement>('browseButton')
+const header = useTemplateRef<InstanceType<typeof NativeChatHeader>>('header')
+const canBrowse = computed(
+  () => snapshot.value?.phase === 'free' && !disconnected.value && reviewing.value === undefined
+)
+const decision = computed(() => {
+  const state = snapshot.value
+  if (observing.value || state?.phase !== 'active' || state.control) return undefined
+  return state
+})
 async function leaveHistory() {
   browsing.value = false
   await nextTick()
-  browseButton.value?.focus()
+  header.value?.focusHistory()
 }
 watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
   browsing.value = false
@@ -110,29 +110,18 @@ function quote(text: string) {
       receiving: drag.dragging === 'file' && view.activePane === pane
     }"
   >
-    <header v-bind="handle">
-      <div class="identity">
-        <h1 class="truncate" :title="title">{{ title }}</h1>
-        <span class="truncate">{{ messages.providerSettings.chat }}</span>
-      </div>
-      <span class="state" role="status" :class="statusClass(status)">{{
-        status ? messages.status.session[status] : t.loading
-      }}</span>
-      <NativeContext v-if="snapshot" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
-      <button
-        v-if="snapshot?.phase === 'free' && !disconnected && reviewing === undefined"
-        ref="browseButton"
-        class="button"
-        type="button"
-        :aria-expanded="browsing"
-        @click="browsing = !browsing"
-      >
-        {{ t.discovery.label }}
-      </button>
-      <SplitSessionButton :pane="pane" />
-      <MaximizeButton :pane="pane" />
-      <PaneCloseButton :pane="pane" :show-close="view.isSplit" @close="terminals.closePane(pane)" />
-    </header>
+    <NativeChatHeader
+      ref="header"
+      :title="title"
+      :pane="pane"
+      :status="status"
+      :snapshot="snapshot"
+      :draft="draft"
+      :cwd="cwd"
+      :can-browse="canBrowse"
+      :browsing="browsing"
+      @browse="browsing = !browsing"
+    />
     <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
       <NativeTranscript
         :rows="rows"
@@ -163,7 +152,7 @@ function quote(text: string) {
           @retry="retry"
           @resume="resume"
         />
-        <NativeDecision v-if="!observing && snapshot?.phase === 'active' && !snapshot.control" :snapshot="snapshot" />
+        <NativeDecision v-if="decision" :snapshot="decision" />
         <NativeComposer
           v-if="!observing && status !== 'ended'"
           ref="field"
@@ -230,40 +219,6 @@ function quote(text: string) {
     visibility: hidden;
   }
 }
-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-header {
-  box-sizing: border-box;
-  flex: 0 0 var(--header-height);
-  height: var(--header-height);
-  padding: 6px 12px;
-  min-height: var(--header-height);
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
-}
-.identity {
-  min-width: 0;
-  margin-inline-end: auto;
-  display: grid;
-  gap: 2px;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-h1 {
-  color: var(--text);
-  font-size: var(--text-base);
-  font-weight: 650;
-  margin: 0 auto 0 0;
-}
-.state {
-  font-size: var(--text-m);
-  white-space: nowrap;
-  color: var(--status-color, var(--muted));
-}
 .history {
   min-height: 0;
   flex: 1;
@@ -293,10 +248,6 @@ footer {
 @container (max-width:340px) {
   .history {
     scrollbar-gutter: auto;
-  }
-  header {
-    padding-inline: 6px;
-    gap: 4px;
   }
 }
 </style>

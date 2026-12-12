@@ -26,6 +26,7 @@ import NewSessionSummary from './NewSessionSummary.vue'
 import NewSessionSettings from './NewSessionSettings.vue'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
+import { NO_WORKTREE, NEW_WORKTREE } from '../../sessions/worktree-choice'
 
 /**
  * Der Dialog „Neue Session“, als Fenster über dem Raster. Mit `preset` für ein
@@ -81,7 +82,9 @@ const t = useMessages()
 const startup = useStartupStore()
 // Worktree, Basis und der Absatz für den Agenten (worktree-management/04, 05, 07).
 const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree } = useNewSessionWorktree(props.preset, input)
-const directLink = computed(() => !!(props.preset?.ticket || props.preset?.worktree || link.value))
+const directLink = computed(() => !!(props.preset?.ticket || worktreeChoice.value !== NO_WORKTREE || link.value))
+const chatFolder = computed(() => (worktreeChoice.value === NO_WORKTREE ? undefined : worktreeChoice.value))
+const chatBlocked = computed(() => native.value && worktreeChoice.value === NEW_WORKTREE)
 const requirement = props.preset?.agent
 const ticket = props.preset?.ticket
 const moveTitle = ticket?.moveTo?.title
@@ -91,7 +94,9 @@ const subtitle = computed(() =>
 const rows = props.preset ? 9 : 4
 const busy = computed(() => !loaded.value || !!agent.value?.pending || directPending.value)
 const background = computed(() => !native.value && !direct.value)
-const chat = computed(() => (native.value && available.value && !incompatible.value ? selected.value : undefined))
+const chat = computed(() =>
+  native.value && !chatBlocked.value && available.value && !incompatible.value ? selected.value : undefined
+)
 const confirmLabel = computed(() =>
   native.value ? t.value.providerSettings.confirmRead : t.value.providerSettings.confirmTerminal
 )
@@ -105,7 +110,7 @@ const incompatible = computed(() => {
 })
 const startBlocked = computed(() => {
   if (!available.value || incompatible.value || (requirement && !confirmed.value)) return true
-  if (native.value) return !agent.value?.canStart
+  if (native.value) return chatBlocked.value || !agent.value?.canStart
   if (direct.value) return directPending.value || directLink.value
   return !ready.value || !!startup.sessionBlock || invalidChoice.value
 })
@@ -228,13 +233,14 @@ function keydown(event: KeyboardEvent): void {
       <KeepAlive>
         <NewAgentOptions
           v-if="chat"
-          :key="chat.instanceId"
+          :key="JSON.stringify([chat.instanceId, chatFolder])"
           ref="agent"
           :requirement="requirement"
           :instance-id="chat.instanceId"
-          :initial-folder="preset?.worktree"
+          :initial-folder="chatFolder"
         />
       </KeepAlive>
+      <p v-if="chatBlocked" class="failure" role="alert">{{ t.providerSettings.worktreeUnavailable }}</p>
       <p v-if="incompatible" class="failure" role="alert">{{ t.providerSettings.incompatibleTemplate }}</p>
       <label v-else-if="requirement" class="move-ticket">
         <input v-model="confirmed" type="checkbox" />

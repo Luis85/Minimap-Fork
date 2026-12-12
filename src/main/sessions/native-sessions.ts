@@ -218,6 +218,7 @@ export function createNativeSessions(
     shutdown,
     stop,
     runningCount,
+    canProbe: (root: AbsolutePath) => !disposed && allowed(root, root),
     overview,
     provider,
     list,

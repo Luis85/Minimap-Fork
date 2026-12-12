@@ -5,6 +5,7 @@ import type { HistoryMessage, HistoryPage, HistoryQuery } from '../../../../shar
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { groupHistory } from '../../sessions/reading'
+import ProfileHistoryList from './ProfileHistoryList.vue'
 import ReadingRow from './ReadingRow.vue'
 
 const props = defineProps<{ sessionId: SessionId }>()
@@ -18,6 +19,7 @@ const failed = ref(false)
 const list = shallowRef<Extract<HistoryPage, { kind: 'list' }>>()
 const history = shallowRef<Extract<HistoryPage, { kind: 'history' }>>()
 const next = computed(() => (history.value ? history.value.next : list.value?.next))
+const empty = computed(() => !next.value && !(history.value ?? list.value)?.items.length)
 const plain = new Map<string, string | null>()
 
 function row(item: HistoryMessage) {
@@ -74,40 +76,16 @@ onMounted(() => {
       <strong>{{ t.title }}</strong>
     </div>
     <p>{{ t.detail }}</p>
-    <div v-if="!history" class="bar">
-      <button
-        v-for="choice in [false, true]"
-        :key="String(choice)"
-        class="button"
-        type="button"
-        :aria-pressed="choice === archived"
-        :disabled="busy"
-        @click="load({ kind: 'list', archived: choice })"
-      >
-        {{ choice ? t.archive : t.active }}
-      </button>
-    </div>
     <div v-if="history">
       <template v-for="(record, index) in rows" :key="index">
         <ReadingRow v-if="record.reading" :row="record.reading" :rendered="plain" :assistant="t.assistant" />
         <p v-else>{{ record.notice }}</p>
       </template>
     </div>
-    <template v-else>
-      <button
-        v-for="entry in list?.items"
-        :key="entry.key"
-        type="button"
-        class="button entry"
-        :disabled="busy"
-        @click="load({ kind: 'page', key: entry.key })"
-      >
-        {{ entry.title || t.fallback }}
-      </button>
-    </template>
+    <ProfileHistoryList v-else :list="list" :busy="busy" :archived="archived" @load="load" />
     <p v-if="busy" role="status">{{ messages.nativeChat.loading }}</p>
     <p v-else-if="failed" role="alert">{{ t.unavailable }}</p>
-    <p v-else-if="!next && !(history ?? list)?.items.length">{{ t.empty }}</p>
+    <p v-else-if="empty">{{ t.empty }}</p>
     <button v-if="next" type="button" class="button" :disabled="busy" @click="load({ kind: 'page', key: next })">
       {{ t.more }}
     </button>
@@ -135,17 +113,5 @@ onMounted(() => {
 p {
   color: var(--muted);
   line-height: 1.5;
-}
-.button[aria-pressed='true'] {
-  background: var(--selected);
-  color: var(--accent);
-}
-.entry {
-  display: block;
-  width: 100%;
-  text-align: left;
-  margin-bottom: 6px;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 </style>

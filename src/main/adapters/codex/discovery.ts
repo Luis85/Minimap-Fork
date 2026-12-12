@@ -58,6 +58,18 @@ function rows(data: v.InferOutput<typeof turns>['data'], seen: Set<string>) {
 function initial(): Cursor {
   return { previous: new Set(), seen: new Set() }
 }
+function checkedPage<T extends { nextCursor: string | null }>(
+  page: Cursor,
+  schema: v.GenericSchema<unknown, T>,
+  result: NativeReply<unknown>
+) {
+  if ('reason' in result) return result
+  const parsed = v.safeParse(schema, result.value)
+  if (!parsed.success) return invalid
+  const { nextCursor } = parsed.output
+  if (nextCursor && page.previous.has(nextCursor)) return invalid
+  return { value: parsed.output, seen: new Set(page.seen) }
+}
 function usable(parent: string, entry: Thread, known: ReadonlySet<string>) {
   return (
     entry.modelProvider === 'openai_chatgpt_plan' && !known.has(entry.id) && containsPath(parent, entry.cwd, 'win32')
@@ -86,12 +98,12 @@ export function createDiscovery(parent: string, read: Rpc['inspect']) {
       useStateDbOnly: true,
       modelProviders: ['openai_chatgpt_plan']
     })
-    if ('reason' in result) return result
-    const parsed = v.safeParse(listResult, result.value)
-    if (!parsed.success) return invalid
-    const { data, nextCursor } = parsed.output
-    if (nextCursor && page.previous.has(nextCursor)) return invalid
-    const seen = new Set(page.seen)
+    const parsed = checkedPage(page, listResult, result)
+    if ('reason' in parsed) return parsed
+    const {
+      value: { data, nextCursor },
+      seen
+    } = parsed
     const items = []
     for (const entry of data) {
       if (!usable(parent, entry, known) || seen.has(entry.id)) continue
@@ -116,12 +128,12 @@ export function createDiscovery(parent: string, read: Rpc['inspect']) {
       cursor: page.cursor,
       sortDirection: 'asc'
     })
-    if ('reason' in resultPage) return resultPage
-    const parsed = v.safeParse(turns, resultPage.value)
-    if (!parsed.success) return invalid
-    const { data, nextCursor } = parsed.output
-    if (nextCursor && page.previous.has(nextCursor)) return invalid
-    const seen = new Set(page.seen)
+    const parsed = checkedPage(page, turns, resultPage)
+    if ('reason' in parsed) return parsed
+    const {
+      value: { data, nextCursor },
+      seen
+    } = parsed
     const items = rows(data, seen)
     if (items.length > 500 || JSON.stringify(items).length > 1048576) return invalid
     return { value: { kind: 'history', items, next: next(page, nextCursor, seen) } }

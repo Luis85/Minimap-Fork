@@ -1,6 +1,8 @@
 export const providerSettings = {
   stale: 'Settings changed in another window. Close this dialog and reopen it to load the current rules.',
   title: 'Providers',
+  worktreeUnavailable:
+    'The selected worktree is unavailable for chat. Choose an existing worktree or the main folder in the terminal options.',
   incompatibleTemplate:
     'The template requires a different target, model or access profile. Choose a compatible combination. Your draft is preserved.',
   confirmRead: 'Confirm read-only access for this template',

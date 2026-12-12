@@ -2,6 +2,8 @@ export const providerSettings = {
   stale:
     'Die Einstellungen wurden in einem anderen Fenster geändert. Schließe diesen Dialog und öffne ihn erneut, um die aktuellen Regeln zu laden.',
   title: 'Anbieter',
+  worktreeUnavailable:
+    'Der gewählte Worktree ist für den Chat nicht verfügbar. Wähle im Terminal einen vorhandenen Worktree oder den Hauptordner.',
   incompatibleTemplate:
     'Die Vorlage erfordert ein anderes Ziel, Modell oder Zugriffsprofil. Wähle eine passende Kombination. Der Entwurf bleibt erhalten.',
   confirmRead: 'Nur Lesezugriff für diese Vorlage bestätigen',
