@@ -22,42 +22,37 @@ function change(patch: { name?: string; laneId?: string | undefined; suggestedAg
 }
 </script>
 <template>
-  <template v-if="item">
-    <label class="field"
-      ><span class="caption">{{ t.workflows.name }}</span>
-      <input
-        :value="item.name"
-        :disabled="!editable"
-        @change="change({ name: ($event.target as HTMLInputElement).value })"
-      />
-    </label>
-    <WorkflowFlowFields v-if="edge" :doc="doc" :edge="edge" :editable="editable" @change="emit('change', $event)" />
-    <template v-if="node">
-      <button v-if="node.kind === 'subprocess'" type="button" class="button" @click="emit('open', node.id)">
-        {{ labels.open }}
-      </button>
-      <label v-if="lanes.length" class="field"
-        ><span class="caption">{{ labels.lane }}</span>
-        <select
-          :disabled="!editable"
-          :value="node.laneId ?? ''"
-          @change="change({ laneId: ($event.target as HTMLSelectElement).value || undefined })"
-        >
-          <option value="">{{ labels.none }}</option>
-          <option v-for="l in lanes" :key="l.id" :value="l.id">
-            {{ l.name || labels.lane }} · {{ l.id.slice(-5) }}
-          </option>
-        </select>
-      </label>
-      <p v-if="assigned" class="hint">{{ labels.assigned }} · {{ assigned }}</p>
-    </template>
-    <label v-if="lane" class="field"
-      ><span class="caption">{{ labels.suggestion }}</span>
-      <input
-        :value="lane.suggestedAgentId"
-        :disabled="!editable"
-        @change="change({ suggestedAgentId: ($event.target as HTMLInputElement).value.trim() || undefined })"
-      />
-    </label>
-  </template>
+  <label v-if="item" class="field"
+    ><span class="caption">{{ t.workflows.name }}</span>
+    <input
+      :value="item.name"
+      :disabled="!editable"
+      @change="change({ name: ($event.target as HTMLInputElement).value })"
+    />
+  </label>
+  <WorkflowFlowFields v-if="edge" :doc="doc" :edge="edge" :editable="editable" @change="emit('change', $event)" />
+
+  <button v-if="node?.kind === 'subprocess'" type="button" class="button" @click="emit('open', node.id)">
+    {{ labels.open }}
+  </button>
+  <label v-if="node && lanes.length" class="field"
+    ><span class="caption">{{ labels.lane }}</span>
+    <select
+      :disabled="!editable"
+      :value="node.laneId ?? ''"
+      @change="change({ laneId: ($event.target as HTMLSelectElement).value || undefined })"
+    >
+      <option value="">{{ labels.none }}</option>
+      <option v-for="l in lanes" :key="l.id" :value="l.id">{{ l.name || labels.lane }} · {{ l.id.slice(-5) }}</option>
+    </select>
+  </label>
+  <p v-if="assigned" class="hint">{{ labels.assigned }} · {{ assigned }}</p>
+  <label v-if="lane" class="field"
+    ><span class="caption">{{ labels.suggestion }}</span>
+    <input
+      :value="lane.suggestedAgentId"
+      :disabled="!editable"
+      @change="change({ suggestedAgentId: ($event.target as HTMLInputElement).value.trim() || undefined })"
+    />
+  </label>
 </template>

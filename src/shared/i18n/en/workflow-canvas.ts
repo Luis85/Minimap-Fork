@@ -1,4 +1,7 @@
+import { workflowInspector } from './workflow-inspector'
+
 export const workflowCanvas = {
+  fields: workflowInspector,
   close: 'Close',
   elements: 'Elements',
   kinds: {

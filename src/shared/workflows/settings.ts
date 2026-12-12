@@ -48,6 +48,7 @@ const completion = v.union([rule, v.pipe(v.array(rule), v.nonEmpty())])
 export const definitionSettingsSchema = v.looseObject({ startFields: fields, variables: fields })
 export const taskSettingsSchema = v.looseObject({
   inputs,
+  humanFields: v.optional(fields),
   outputs: fields,
   prompt: v.optional(template),
   completion: v.optional(completion),

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, markRaw, ref } from 'vue'
 import type { WorkflowHistory } from '../../../../shared/workflows/edit'
+import WorkflowInspector from './inspector/WorkflowInspector.vue'
+import WorkflowSelection from './WorkflowSelection.vue'
 import WorkflowTools from './WorkflowTools.vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowEditor } from '../../composables/use-workflow-editor'
@@ -37,24 +39,26 @@ const {
   source,
   appending,
   doc,
-  node,
   marker,
   controller,
-  chosen,
-  clipboard,
   commit,
-  remove,
-  append,
-  connect,
   add,
   fit,
   open,
   focusElement,
-  copy,
-  paste,
   key,
   cancel
 } = editor
+const notice = computed(() =>
+  invalid.value
+    ? labels.value.invalid
+    : appending.value
+      ? labels.value.append
+      : source.value
+        ? labels.value.target
+        : undefined
+)
+const disabled = (kind: ElementKind) => appending.value && (kind === 'start' || kind === 'lane')
 const nodeTypes = { process: markRaw(WorkflowShape) }
 const edgeTypes = { sequence: markRaw(WorkflowSequence) }
 const zoom = computed(() => controller.flow.viewport.value.zoom)
@@ -84,7 +88,7 @@ defineExpose({ focusElement, fit })
           class="button quiet"
           :data-kind="kind"
           draggable="true"
-          :disabled="appending && (kind === 'start' || kind === 'lane')"
+          :disabled="disabled(kind)"
           @dragstart="drag($event, kind)"
           @dragend="dragging = undefined"
           @click="add(kind)"
@@ -109,8 +113,8 @@ defineExpose({ focusElement, fit })
             </svg>
           </template>
         </CanvasSurface>
-        <div v-if="source || invalid" class="message" role="status">
-          {{ invalid ? labels.invalid : appending ? labels.append : labels.target }}
+        <div v-if="notice" class="message" role="status">
+          {{ notice }}
           <button class="button quiet" type="button" :aria-label="labels.close" @click="cancel">
             <AppIcon name="close" />
           </button>
@@ -134,19 +138,7 @@ defineExpose({ focusElement, fit })
         :aria-label="labels.inspector"
       >
         <strong>{{ labels.inspector }}</strong>
-        <div v-if="editable" class="actions">
-          <template v-if="node && node.kind !== 'end'">
-            <button class="button" type="button" :aria-label="labels.append" @click="append(node.id)">
-              <AppIcon name="plus" />
-            </button>
-            <button class="button" type="button" @click="connect">{{ labels.connect }}</button>
-          </template>
-          <button class="button quiet" type="button" :disabled="!chosen.length" @click="copy">{{ labels.copy }}</button>
-          <button class="button quiet" type="button" :disabled="!clipboard" @click="paste">{{ labels.paste }}</button>
-          <button class="button quiet" type="button" :disabled="!chosen.length" @click="remove">
-            {{ labels.remove }}
-          </button>
-        </div>
+        <WorkflowSelection v-if="editable" :editor="editor" />
         <WorkflowElementFields
           :doc="doc"
           :selected-id="selectedId"
@@ -154,9 +146,9 @@ defineExpose({ focusElement, fit })
           @change="commit"
           @open="open"
         />
-        <slot name="inspector" :selected-id="selectedId"
-          ><p v-if="!selectedId" class="hint">{{ labels.select }}</p></slot
-        >
+        <slot name="inspector" :selected-id="selectedId">
+          <WorkflowInspector :doc="doc" :selected-id="selectedId" :editable="editable" @change="commit" />
+        </slot>
       </aside>
     </div>
   </section>
@@ -174,7 +166,6 @@ defineExpose({ focusElement, fit })
   flex-direction: column;
   container-type: inline-size;
 }
-.actions,
 .message,
 .zoom {
   display: flex;
