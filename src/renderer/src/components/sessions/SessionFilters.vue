@@ -21,7 +21,7 @@ const accounts = computed(
 <template>
   <details class="session-filters">
     <summary>{{ filters.active ? words.filtered : words.filters }}</summary>
-    <div class="filter-options">
+    <div class="session-filter-options">
       <label
         >{{ words.provider
         }}<select v-model="filters.selection.provider">
@@ -80,7 +80,7 @@ summary {
   cursor: pointer;
   width: fit-content;
 }
-.filter-options {
+.session-filter-options {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
