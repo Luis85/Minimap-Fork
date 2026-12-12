@@ -49,10 +49,8 @@ import DocumentConflict from './DocumentConflict.vue'
 import DraftNotice from './DraftNotice.vue'
 import FilePreviewNotices from './FilePreviewNotices.vue'
 import FilePreviewBar from './FilePreviewBar.vue'
-import AppIcon from '../ui/AppIcon.vue'
+import DocumentActions from './DocumentActions.vue'
 import DocumentLayout from './DocumentLayout.vue'
-import HistoryButton from './HistoryButton.vue'
-import ReaderButton from './ReaderButton.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
 import { api } from '../../app/api'
 import { useExternalOpen } from '../../composables/use-external-open'
@@ -185,6 +183,11 @@ function received(update: FilePreview): void {
 }
 
 const body = useTemplateRef<HTMLElement>('body')
+const readerPresentation = computed(() =>
+  asMarkdown.value
+    ? { style: readerStyle(settings.values.markdownReader), 'data-reader-theme': settings.values.markdownReader.theme }
+    : {}
+)
 const navigation = useTemplateRef('navigation')
 const conflict = useTemplateRef('conflict')
 /** Ein Sprung zur Zeile, der auf dieses Feld wartet (terminal/60). */
@@ -349,19 +352,16 @@ onBeforeUnmount(() => {
       @leave="leave"
     >
       <template #document-actions>
-        <ReaderButton v-if="asMarkdown && (modeSwitch || paged === 'deferred')" />
-        <HistoryButton v-if="editable && text !== undefined" :text="text" :path="path" @restore="session.input" />
-        <button
-          v-if="navigation?.available"
-          type="button"
-          class="button quiet square outline-toggle"
-          :aria-label="t.files.outline.title"
-          :title="t.files.outline.title"
-          :aria-expanded="navigation.expanded"
-          @click="navigation?.toggle()"
-        >
-          <AppIcon name="list" />
-        </button>
+        <DocumentActions
+          :as-markdown="asMarkdown"
+          :mode-switch="modeSwitch"
+          :deferred="paged === 'deferred'"
+          :editable="editable"
+          :text="text"
+          :path="path"
+          :navigation="navigation"
+          @restore="session.input"
+        />
       </template>
     </FilePreviewBar>
     <p v-if="model.historyFailed.value" class="notice-banner" role="alert">{{ t.files.history.saveFailed }}</p>
@@ -395,8 +395,7 @@ onBeforeUnmount(() => {
         class="body"
         @dblclick="fromReader"
         @contextmenu="fromReader"
-        :data-reader-theme="asMarkdown ? settings.values.markdownReader.theme : undefined"
-        :style="asMarkdown ? readerStyle(settings.values.markdownReader) : undefined"
+        v-bind="readerPresentation"
         :class="{ 'markdown-split': markdownSource && asMarkdown, 'has-canvas': showCanvas, 'has-frame': frameUrl }"
         tabindex="0"
         :aria-label="t.files.preview.content"
