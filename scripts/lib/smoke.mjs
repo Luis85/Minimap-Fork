@@ -100,10 +100,10 @@ async function openEnvironment(start, project) {
 
 /** Wartet, bis ein angehängtes Terminal in einem der Fenster `LINE` zeigt. */
 function terminalShowsLine(targets, connect) {
-  const anyShows = async () => {
-    for (const target of await targets()) {
+  const anyShows = async (end) => {
+    for (const target of await targets(end)) {
       const text = await (
-        await connect(target)
+        await connect(target, end)
       ).evaluate(`document.querySelector('article.has-live .xterm-rows')?.innerText ?? ''`)
       if (text.includes(LINE)) return true
     }
@@ -113,17 +113,19 @@ function terminalShowsLine(targets, connect) {
 }
 
 async function closeAll(targets, connect) {
-  const pages = await targets()
+  const end = Date.now() + 5_000
+  const pages = await targets(end)
   if (!pages.length) throw new Error('Das Paket hat vor dem Schließen kein Fenster mehr.')
-  for (const target of pages) await (await connect(target)).close()
+  for (const target of pages) await (await connect(target, end)).close()
 }
 
 /** Was die Kacheln zeigen, gekürzt: für die Meldung, wenn der Lauf scheitert. */
 async function tiles(targets, connect) {
   const texts = []
-  for (const target of await targets().catch(() => [])) {
+  const end = Date.now() + 5_000
+  for (const target of await targets(end).catch(() => [])) {
     const text = await (
-      await connect(target)
+      await connect(target, end)
     )
       .evaluate(
         "[...document.querySelectorAll('article')].map((a) => a.className + ': ' + a.innerText).join(' // ') || document.body.innerText"

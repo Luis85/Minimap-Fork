@@ -13,14 +13,49 @@ export async function until(probe, ok, timeout) {
   const end = Date.now() + timeout
   while (Date.now() < end) {
     try {
-      const value = await probe()
+      const value = await probe(end)
       if (ok(value)) return value
     } catch {
       /* noch nicht bereit */
     }
-    await pause(250)
+    await pauseBeforeRetry(end)
   }
   return undefined
+}
+
+async function pauseBeforeRetry(end) {
+  const left = end - Date.now()
+  if (left > 0) await pause(Math.min(250, left))
+}
+
+/** Auch der Antwortkörper und der Verbindungsaufbau müssen in die laufende Frist passen. */
+async function within(end, run) {
+  const left = end - Date.now()
+  if (left <= 0) throw new Error('Die DevTools-Frist ist abgelaufen.')
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(new Error('Die DevTools-Frist ist abgelaufen.')), left)
+  try {
+    return await run(controller.signal)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function json(url, end) {
+  return within(end, async (signal) => (await fetch(url, { signal, redirect: 'error' })).json())
+}
+
+function waitForOpen(socket, end) {
+  return within(
+    end,
+    (signal) =>
+      new Promise((done, broke) => {
+        signal.addEventListener('abort', () => broke(signal.reason), { once: true })
+        socket.onopen = done
+        socket.onerror = broke
+        socket.onclose = broke
+      })
+  )
 }
 
 /** Der Wert einer Antwort auf `Runtime.evaluate`; eine Ausnahme in der Seite wird zum Fehler. */
@@ -51,15 +86,23 @@ export function devtools(app) {
   /** Offene Verbindungen zu den Seiten, nach Ziel. */
   const connections = new Map()
 
-  async function targets() {
+  function currentBrowser() {
     const browser = liveBrowser()
     if (!browser) throw new Error('Die gestartete App ist nicht erreichbar.')
-    const base = `http://${browser.host}/json`
-    const list = v.parse(targetsSchema, await (await fetch(`${base}/list`)).json())
-    // Nach dem Lesen prüfen: Der Port könnte inzwischen neu vergeben sein.
-    const version = v.parse(browserSchema, await (await fetch(`${base}/version`)).json())
+    return browser
+  }
+
+  // Nach dem Lesen oder Verbinden prüfen: Der Port könnte inzwischen neu vergeben sein.
+  async function verify(browser, end) {
+    const version = v.parse(browserSchema, await json(`http://${browser.host}/json/version`, end))
     if (exited() || version.webSocketDebuggerUrl !== browser.href)
       throw new Error('Der DevTools-Port gehört nicht mehr zur gestarteten App.')
+  }
+
+  async function targets(end = Date.now() + 5_000) {
+    const browser = currentBrowser()
+    const list = v.parse(targetsSchema, await json(`http://${browser.host}/json/list`, end))
+    await verify(browser, end)
     return list.filter((target) => target.type === 'page')
   }
 
@@ -68,24 +111,36 @@ export function devtools(app) {
     await until(() => address() || exited(), Boolean, 30_000)
     if (!liveBrowser()) throw new Error('Das Paket hat keinen nutzbaren DevTools-Port gemeldet.')
     // Unter Windows gilt die Startfrist für Port und erstes Fenster zusammen.
-    return process.platform === 'win32' ? started + 30_000 - Date.now() : 30_000
+    return (process.platform === 'win32' ? started : Date.now()) + 30_000
   }
 
   /** Wartet auf eine Seite und gibt `evaluate` dafür. */
   async function page(wanted) {
-    const remaining = await waitForPort()
-    const target = await until(async () => (await targets()).find(wanted), Boolean, remaining)
+    const end = await waitForPort()
+    const target = await until(async () => (await targets(end)).find(wanted), Boolean, end - Date.now())
     if (!target) throw new Error('Kein Fenster der App erschienen.')
-    return connect(target)
+    return connect(target, end)
   }
 
-  async function connect(target) {
+  async function openSocket(target, end) {
+    const browser = currentBrowser()
+    const url = new URL(target.webSocketDebuggerUrl)
+    if (url.origin !== browser.origin) throw new Error('Das Fenster gehört nicht zum DevTools-Port der App.')
+    const socket = new WebSocket(url)
+    try {
+      await waitForOpen(socket, end)
+      await verify(browser, end)
+      if (socket.readyState !== WebSocket.OPEN) throw new Error('Die Seite wurde bereits geschlossen.')
+      return socket
+    } catch (error) {
+      socket.close()
+      throw error
+    }
+  }
+
+  async function connect(target, end = Date.now() + 5_000) {
     if (connections.has(target.id)) return connections.get(target.id)
-    const socket = new WebSocket(target.webSocketDebuggerUrl)
-    await new Promise((done, broke) => {
-      socket.onopen = done
-      socket.onerror = broke
-    })
+    const socket = await openSocket(target, end)
     let id = 0
     const pending = new Map()
     socket.onmessage = (event) => {
