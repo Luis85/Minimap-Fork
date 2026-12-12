@@ -16,6 +16,7 @@ import {
   sendChatMessageSchema
 } from '../agent-inbox/chat-writes'
 import { inboxMemory, memoryChange } from '../agent-inbox/view-memory'
+import { deferralSnapshot, deferCommand, searchInput, searchResult } from '../agent-inbox/inbox-search'
 import { migrationCommand, migrationResult } from '../agent-inbox/migration'
 import { questionActionSchema } from '../agent-inbox/questions'
 import { inboxIdSchema, inboxSnapshotSchema } from '../agent-inbox/model'
@@ -40,6 +41,10 @@ const transcriptResult = schemaOf<InboxTranscriptResult>()(
 )
 
 export const inbox = {
+  deferrals: request('inbox.deferrals', { in: none, out: deferralSnapshot, reads: true }),
+  deferralsChanged: event('inbox.deferrals-changed', deferralSnapshot),
+  defer: request('inbox.defer', { in: deferCommand, out: v.boolean() }),
+  search: request('inbox.search', { in: searchInput, out: searchResult, reads: true }),
   viewMemory: request('inbox.view-memory', { in: none, out: inboxMemory, reads: true }),
   updateView: request('inbox.update-view', { in: memoryChange, out: v.boolean() }),
   viewChanged: event('inbox.view-changed', memoryChange),

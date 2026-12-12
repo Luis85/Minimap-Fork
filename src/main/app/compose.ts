@@ -208,6 +208,7 @@ function build(
   })
   const { inbox, inboxDelivery, inboxWriter, autopilotInbox, watchInbox, inboxCoordinator } = createAppInbox(
     {
+      data: appData,
       files,
       watcher,
       log,

@@ -7,6 +7,7 @@ import {
 } from '../agent-inbox'
 import type { AbsolutePath } from '../../shared/brands'
 import { readInboxCheckout } from '../git'
+import type { AppData } from '../ports/app-data'
 import type { AppFiles } from '../host'
 import type { AgentProvider } from '../ports/agent-provider'
 import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
@@ -25,6 +26,7 @@ import { appAutopilotQuestions } from './inbox-autopilot'
 import { inboxTurnContext } from './inbox-turn-context'
 
 type Parts = {
+  data: AppData
   files: EnvironmentFiles
   gitFiles: GitFiles
   gitCli: GitCli
@@ -58,6 +60,7 @@ export function createAppInbox(
       trackedInbox: parts.gitCli.trackedInbox
     })
   const inbox = createInboxReadModel({
+    data: parts.data,
     files,
     watcher,
     log,
