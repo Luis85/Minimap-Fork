@@ -1,12 +1,12 @@
 import * as v from 'valibot'
 import { randomUUID } from 'node:crypto'
-import { inboxIdSchema as id, messageSchema } from '../../shared/agent-inbox/model'
+import { inboxAgentAddress as agent } from '../../shared/agent-inbox/access'
+import { inboxIdSchema as id } from '../../shared/agent-inbox/model'
 import { parsedJson } from '../../shared/workflow/repo-config'
 import type { InboxJournal, JournalRefusal } from '../ports/inbox-journal'
 import type { InboxRoot } from './inbox-root'
 
 const digest = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
-const agent = v.pipe(messageSchema.entries.from, v.startsWith('agent:'))
 const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const via = v.picklist(['automatic', 'mailbox'])
 export const offerSchema = v.strictObject({ threadId: id, messageId: id, recipient: agent, fingerprint: digest })
