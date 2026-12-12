@@ -16,6 +16,7 @@ const emit = defineEmits<{
   submit: [name: string, example: string]
   choose: [action: LibraryAction]
   accept: []
+  transfer: []
 }>()
 const store = useWorkflowsStore()
 const t = useMessages()
@@ -56,16 +57,10 @@ const menu = computed<LibraryAction[]>(() => {
   return ['rename', 'copy', 'compare', 'archive', 'remove']
 })
 function initialName() {
-  switch (props.action) {
-    case 'create':
-      return examples.value.find((d) => d.id === example.value)?.name ?? ''
-    case 'publish':
-      return 'v' + (versions.value.length + 1)
-    case 'rename':
-      return sourceName
-    default:
-      return sourceName + ' ' + l.value.copySuffix
-  }
+  if (props.action === 'create') return examples.value.find((d) => d.id === example.value)?.name ?? ''
+  if (props.action === 'publish') return 'v' + (versions.value.length + 1)
+  if (props.action === 'rename') return sourceName
+  return sourceName + ' ' + l.value.copySuffix
 }
 watch(example, () => {
   name.value = initialName()
@@ -144,6 +139,9 @@ watch(
       </header>
       <div class="content">
         <div v-if="action === 'menu'" class="choices">
+          <button type="button" class="button" data-action="transfer" :disabled="busy" @click="emit('transfer')">
+            {{ l.transfer }}
+          </button>
           <button
             v-for="item in items"
             :key="item.action"

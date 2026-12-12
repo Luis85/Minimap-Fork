@@ -124,6 +124,17 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     )
   }
 
+  async function finishPanes(leaving: readonly PaneId[], current: () => boolean) {
+    const decisions = await guards.prepare(leaving, current)
+    if (!decisions) return false
+    for (const decision of decisions) {
+      if (!current() || (decision.save && !(await decision.save()))) return false
+    }
+    if (!current()) return false
+    for (const decision of decisions) decision.finish?.()
+    return true
+  }
+
   async function confirmWorkspace(
     before: Frame,
     after: Frame,
@@ -135,15 +146,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     if (!current()) return false
     const answer = guards.confirmPage?.(after.view)
     if (answer && (!(await answer) || !current())) return false
-    if (guards.hasUnsaved(leaving)) {
-      const decisions = await guards.prepare(leaving, current)
-      if (!decisions) return false
-      for (const decision of decisions) {
-        if (!current() || (decision.save && !(await decision.save()))) return false
-      }
-      if (!current()) return false
-      for (const decision of decisions) decision.finish?.()
-    }
+    if (guards.hasUnsaved(leaving) && !(await finishPanes(leaving, current))) return false
     accept()
     return true
   }

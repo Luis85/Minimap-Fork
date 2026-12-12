@@ -2,7 +2,8 @@ import { workflows } from '../../../shared/contract/workflows'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Page } from '../../ports/page'
-import { createWorkflowLibrary } from '../../workflows'
+import { createWorkflowLibrary, createWorkflowTransfer } from '../../workflows'
+import { readEditableInboxProfile } from '../../agent-inbox'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 
@@ -26,7 +27,20 @@ export function routeWorkflows(
     pending.set(root, tail)
     return result
   }
+  function transfer(sender: Page) {
+    const root = path(sender)
+    return createWorkflowTransfer(files, root, async (id) => {
+      const result = await readEditableInboxProfile(files, root, id)
+      return 'profile' in result && !!result.profile
+    })
+  }
   return router.area(workflows, {
+    inspect: ({ text }, sender) => transfer(sender).inspect(text),
+    exportFile: (input, sender) => transfer(sender).exportFile(input),
+    importDraft: (input, sender) => {
+      const service = transfer(sender)
+      return change(sender, () => service.importDraft(input))
+    },
     list: (_, sender) => project(sender).list(),
     open: (input, sender) => project(sender).open(input),
     version: (input, sender) => project(sender).version(input),

@@ -3,7 +3,7 @@ import { FILE_REASONS } from '../file-problem'
 import { workflowDefinitionSchema } from '../workflows/model'
 import type { BpmnMetadata } from '../workflows/bpmn'
 import { none, request, schemaOf } from './define'
-import { name } from './values'
+import { name, path } from './values'
 
 const key = v.pipe(name, v.regex(/^\S+$/))
 const file = v.pipe(name, v.nonEmpty())
@@ -24,7 +24,10 @@ const problem = v.object({
     'archived',
     'binding',
     'referenced',
-    'conflict'
+    'conflict',
+    'mapping',
+    'activation',
+    'sensitive'
   ]),
   created: v.optional(v.string())
 })
@@ -61,7 +64,41 @@ export type WorkflowDocument = v.InferOutput<typeof document>
 export type LibraryProblem = v.InferOutput<typeof problem>
 export type WorkflowListing = v.InferOutput<typeof listing>
 
+export const maxTransferBytes = 4_000_000
+const data = v.pipe(v.string(), v.nonEmpty(), v.maxLength(maxTransferBytes))
+const kind = v.picklist(['agent', 'skill', 'file'])
+const requirement = v.object({ kind, source: path })
+const summaryImport = v.object({
+  name: v.string(),
+  personal: v.boolean(),
+  requirements: v.array(requirement),
+  calls: v.array(v.object({ id: v.string(), version: v.string() }))
+})
+const mapping = v.object({ kind, source: path, target: path })
+const exportRequest = v.object({ ...base, personal: v.boolean(), format: v.picklist(['xml', 'package', 'markdown']) })
+const importRequest = v.object({
+  text: data,
+  file,
+  id: key,
+  activateFor: path,
+  mappings: v.pipe(v.array(mapping), v.maxLength(500))
+})
+export type ImportSummary = v.InferOutput<typeof summaryImport>
+export type ExportRequest = v.InferOutput<typeof exportRequest>
+export type ImportRequest = v.InferOutput<typeof importRequest>
+
 export const workflows = {
+  inspect: request('workflows.inspect', {
+    in: v.object({ text: data }),
+    out: v.union([summaryImport, problem]),
+    reads: true
+  }),
+  exportFile: request('workflows.export-file', {
+    in: exportRequest,
+    out: v.union([v.object({ text: v.string() }), problem]),
+    reads: true
+  }),
+  importDraft: request('workflows.import-draft', { in: importRequest, out: outcome }),
   list: request('workflows.list', { in: none, out: v.union([listing, problem]), reads: true }),
   open: request('workflows.open', { in: v.object({ file }), out: outcome, reads: true }),
   version: request('workflows.version', { in: v.object({ id: key, version: key }), out: outcome, reads: true }),

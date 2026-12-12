@@ -19,7 +19,7 @@ const privateField =
   /(^|[.\-_])(authorization|password|passwd|secret|credentials?|(?:api|private)[_-]?key|(?:access|refresh|auth|bearer)?[_-]?token|cookie)$/i
 const credentials =
   /(?:\b(?:Bearer|Basic)\s+\S+|-----BEGIN [\w ]*PRIVATE KEY-----|:\/\/[^/\s:]+:[^/\s]+@|\b(?:sk-[\w-]{16,}|gh[pousr]_\w{20,}))/i
-function sensitive(input: unknown, containsSecret: ContainsSecret): boolean {
+export function sensitive(input: unknown, containsSecret: ContainsSecret): boolean {
   if (typeof input === 'string') return credentials.test(input) || containsSecret(input)
   if (Array.isArray(input)) return input.some((value) => sensitive(value, containsSecret))
   if (!isRecord(input)) return false

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, ref, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useWorkflowLibrary } from '../../composables/use-workflow-library'
 import { useMessages } from '../../composables/use-i18n'
 import { useViewStore } from '../../stores/view'
@@ -8,6 +8,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import WorkflowLibrary from './WorkflowLibrary.vue'
 import WorkflowEditorActions from './WorkflowEditorActions.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
+import WorkflowTransferDialog from './transfer/WorkflowTransferDialog.vue'
 import WorkflowActionDialog from './WorkflowActionDialog.vue'
 
 const props = defineProps<{ environmentPath: string }>()
@@ -35,6 +36,16 @@ const {
   refresh,
   accept
 } = useWorkflowLibrary(() => props.environmentPath)
+const transfer = ref<'import' | 'export'>()
+function exportCurrent() {
+  close()
+  transfer.value = 'export'
+}
+function imported(file: string) {
+  transfer.value = undefined
+  void go(file)
+}
+const editorActive = computed(() => !action.value && !transfer.value)
 const heading = useTemplateRef('heading')
 function focus() {
   if (!action.value) heading.value?.focus({ preventScroll: true })
@@ -71,9 +82,14 @@ function back() {
           <span v-if="status" class="status">{{ status }}</span>
         </div>
         <WorkflowEditorActions v-if="selected" :busy="busy" :frozen="frozen" @show="show" @save="save" />
-        <button v-else type="button" class="button primary" @click="view.navigate({ type: 'workflows', create: true })">
-          <AppIcon name="plus" />{{ t.workflows.newWorkflow }}
-        </button>
+        <div v-else class="actions">
+          <button type="button" class="button" data-action="import" @click="transfer = 'import'">
+            {{ l.importTitle }}
+          </button>
+          <button type="button" class="button primary" @click="view.navigate({ type: 'workflows', create: true })">
+            <AppIcon name="plus" />{{ t.workflows.newWorkflow }}
+          </button>
+        </div>
       </div>
       <p v-if="conflict" role="alert" class="conflict">
         {{ l.change }} <button class="button" @click="show('compare')">{{ l.compare }}</button>
@@ -85,7 +101,7 @@ function back() {
       :key="editorKey"
       :definition="selected"
       :editable="!frozen"
-      :active="!action"
+      :active="editorActive"
       @change="store.edit"
     />
     <div v-else class="body">
@@ -103,6 +119,13 @@ function back() {
         @refresh="refresh"
       />
     </div>
+    <WorkflowTransferDialog
+      v-if="transfer"
+      :mode="transfer"
+      :environment="environmentPath"
+      @close="transfer = undefined"
+      @imported="imported"
+    />
     <WorkflowActionDialog
       v-if="action"
       :key="action"
@@ -110,6 +133,7 @@ function back() {
       :example="example"
       :busy="busy"
       :error="error"
+      @transfer="exportCurrent"
       @choose="show"
       @accept="accept"
       @submit="submit"
