@@ -29,6 +29,8 @@ const proof = v.strictObject({
   signature: v.pipe(v.string(), v.maxLength(120)),
   mac: hex
 })
+type Transfer = (candidate: string) => Promise<boolean>
+const handover = v.strictObject({ candidate: v.pipe(v.string(), v.maxLength(512)), mac: hex })
 const greeting = v.strictObject({ nonce: hex, mac: hex })
 const frame = v.strictObject({ payload: v.string(), mac: hex })
 
@@ -87,11 +89,36 @@ async function readFrame(source: Lines, secret: string, context: string) {
   return { value: parsedJson(packet.payload) }
 }
 
-async function serve(socket: Socket, secret: string, receive: InboxHandler) {
+// Der Besitzwechsel liegt außerhalb der MCP-Nutzdaten. Nur der lokale
+// Adapter kennt das Generationsgeheimnis für diesen separaten Handschlag.
+export async function requestTransfer(path: string, secret: string, candidate: string) {
+  const socket = createConnection(path)
+  socket.on('error', () => socket.destroy())
+  try {
+    const input = lines(socket)
+    const server = await next(input, greeting)
+    if (!server || !same(server.mac, mac(secret, 'server', server.nonce))) return false
+    send(socket, { candidate, mac: mac(secret, 'transfer', server.nonce, candidate) })
+    const receipt = await next(input, hex)
+    return !!receipt && same(receipt, mac(secret, 'transferred', server.nonce, candidate))
+  } catch {
+    return false
+  } finally {
+    socket.destroy()
+  }
+}
+
+async function authenticate(socket: Socket, secret: string, transfer?: Transfer) {
   const input = lines(socket)
   const challenge = nonce()
   send(socket, { nonce: challenge, mac: mac(secret, 'server', challenge) })
-  const answer = await next(input, proof)
+  const answer = await next(input, v.union([proof, handover]))
+  if (answer && 'candidate' in answer) {
+    const { candidate } = answer
+    if (transfer && same(answer.mac, mac(secret, 'transfer', challenge, candidate)) && (await transfer(candidate)))
+      send(socket, mac(secret, 'transferred', challenge, candidate))
+    return
+  }
   if (
     !answer ||
     !same(
@@ -122,6 +149,13 @@ async function serve(socket: Socket, secret: string, receive: InboxHandler) {
   }
   send(socket, mac(secret, 'ready', challenge))
   socket.setTimeout(0)
+  return { peer, input, challenge }
+}
+
+async function serve(socket: Socket, secret: string, receive: InboxHandler, transfer?: Transfer) {
+  const established = await authenticate(socket, secret, transfer)
+  if (!established) return
+  const { peer, input, challenge } = established
   let waiting = false
   let response = 0
   function reply(request: number, value: unknown) {
@@ -226,13 +260,13 @@ export function endpoint(id: string) {
   return platform.id === 'win32' ? '\\\\.\\pipe\\' + name : join(tmpdir(), name)
 }
 
-export async function listen(path: string, secret: string, receive: InboxHandler) {
+export async function listen(path: string, secret: string, receive: InboxHandler, transfer?: Transfer) {
   const sockets = new Set<Socket>()
   const server = createServer((socket) => {
     sockets.add(socket)
     socket.on('close', () => sockets.delete(socket))
     socket.on('error', () => socket.destroy())
-    void serve(socket, secret, receive)
+    void serve(socket, secret, receive, transfer)
       .catch(() => undefined)
       .finally(() => socket.destroy())
   })

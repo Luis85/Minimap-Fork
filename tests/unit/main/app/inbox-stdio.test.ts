@@ -48,13 +48,7 @@ describe('MCP über zwei getrennte stdio-Prozesse', { timeout: 90000 }, () => {
   let coordinator: InboxCoordinator
   let access: InboxAccess
   const clients: Client[] = []
-  beforeEach(async () => {
-    directory = await realpath(await mkdtemp(join(tmpdir(), 'minimap-stdio-')))
-    root = absolutePath(join(directory, 'Projekt mit Leerzeichen'))
-    const user = join(directory, 'Profil')
-    const profile = join(user, ...(platform.id === 'darwin' ? ['Library', 'Application Support'] : []), 'Minimap')
-    file = (...names: string[]) => absolutePath(join(profile, ...names))
-    await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
+  async function startDesktop() {
     coordinator = createInboxCoordinator({
       host: inboxHost(file),
       desktop: true,
@@ -69,6 +63,25 @@ describe('MCP über zwei getrennte stdio-Prozesse', { timeout: 90000 }, () => {
       createInboxMcp({ coordinator, access, claims: createInboxClaims(coordinator), files, data, desktop: true }).handle
     )
     expect(await coordinator.resolve(root)).toHaveProperty('value')
+  }
+  function provision() {
+    const slot = execFileSync(binary, [...prefix, 'provision', '--environment', root], {
+      encoding: 'utf8',
+      env,
+      windowsHide: true
+    }).trim()
+    expect(slot).toMatch(/^[a-f0-9]{64}$/)
+
+    return slot
+  }
+  beforeEach(async () => {
+    directory = await realpath(await mkdtemp(join(tmpdir(), 'minimap-stdio-')))
+    root = absolutePath(join(directory, 'Projekt mit Leerzeichen'))
+    const user = join(directory, 'Profil')
+    const profile = join(user, ...(platform.id === 'darwin' ? ['Library', 'Application Support'] : []), 'Minimap')
+    file = (...names: string[]) => absolutePath(join(profile, ...names))
+    await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
+    await startDesktop()
     binary = process.env['INBOX_BINARY'] ?? process.execPath
     prefix = []
     if (!process.env['INBOX_BINARY']) {
@@ -118,12 +131,7 @@ describe('MCP über zwei getrennte stdio-Prozesse', { timeout: 90000 }, () => {
       const text = `---\nschema_version: 2\nid: ${id}\nname: ${id}\nprovider: mailbox\nactivation: mailbox\nallowed_targets: [agent:${target}]\ncapability_profile: read-only\n---\n`
       await writeFile(join(root, '.minimap', 'agents', id + '.md'), text)
     }
-    const slot = execFileSync(binary, [...prefix, 'provision', '--environment', root], {
-      encoding: 'utf8',
-      env,
-      windowsHide: true
-    }).trim()
-    expect(slot).toMatch(/^[a-f0-9]{64}$/)
+    const slot = provision()
     const [a, b] = await Promise.all([connect(slot), connect()])
     const request = (id: string, target: string) => ({
       agent_id: id,
@@ -204,6 +212,45 @@ describe('MCP über zwei getrennte stdio-Prozesse', { timeout: 90000 }, () => {
     ).toHaveProperty('value')
   }
 
+  it('übergibt eine offline beantragte Freigabe an den Desktop und behält denselben SDK-Prozess', async () => {
+    await sampleProfile('builder', ['build'], [owner])
+    const slot = provision()
+    await coordinator.dispose()
+    const call = await connect(slot)
+    expect(
+      await call('register_agent', {
+        agent_id: 'builder',
+        name: 'builder',
+        rights: ['read', 'send', 'create'],
+        targets: [owner],
+        idempotency_key: 'offline'
+      })
+    ).toMatchObject({ value: { state: 'pending' } })
+    await startDesktop()
+    expect(await coordinator.writable(root)).toBe(root)
+    const review = await access.review(root, () => true)
+    if ('reason' in review) throw new Error(review.reason)
+    const [grant] = review.value.grants
+    if (!grant?.canPersist) throw new Error('Bestätigung fehlt')
+    expect(await access.review(root, () => true, { kind: 'always', generation: grant.generation })).toHaveProperty(
+      'value'
+    )
+    expect(await call('get_inbox_info')).toMatchObject({ value: { actor: builder } })
+    expect(
+      await call('send_message', {
+        title: 'Übergabe',
+        to: [owner],
+        kind: 'message',
+        body: 'Nachricht nach Übernahme',
+        expects_response: false,
+        idempotency_key: 'übergeben'
+      })
+    ).toMatchObject({ value: { published: true } })
+    const scan = await createInboxScanner(files, root)()
+    expect(scan.threads).toMatchObject([{ messages: [{ body: 'Nachricht nach Übernahme', from: builder }] }])
+    await coordinator.dispose()
+    expect(await call('get_inbox_info')).toMatchObject({ value: { actor: builder } })
+  }, 90000)
   async function approvedBuilder() {
     await sampleProfile('architect', profilePresets.architecture, [owner])
     await sampleProfile('reviewer', profilePresets.review, [owner, builder])

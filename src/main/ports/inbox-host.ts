@@ -20,18 +20,20 @@ export type InboxConnection = { request: (input: unknown) => Promise<unknown>; c
 type InboxFailure = { reason: 'unavailable' | 'busy' | 'conflict' | 'unauthorized' }
 export type InboxResult<T> = { value: T } | InboxFailure
 export type InboxLease = {
-  owner: boolean
+  readonly owner: boolean
+  stale?: () => Promise<boolean>
   connect: (identity?: InboxIdentity) => Promise<InboxResult<InboxConnection>>
   dispose: () => Promise<void>
 }
 
+export type InboxElection = { desktop: boolean; drain: () => Promise<void> }
 export type JournalKind = 'delivery' | 'publication' | 'checkpoint' | 'claims'
 export interface InboxHost {
   inspectJournal?(kind: JournalKind, root: AbsolutePath): Promise<{ value: string[] } | JournalRefusal>
   issueTurn?: IssueInboxTurn
   canonical(path: string): Promise<AbsolutePath | undefined>
   bind(context: AbsolutePath, root: AbsolutePath, git: boolean, confirmed: boolean): Promise<InboxResult<string>>
-  elect(id: string, receive: InboxHandler): Promise<InboxResult<InboxLease>>
+  elect(id: string, receive: InboxHandler, policy?: InboxElection): Promise<InboxResult<InboxLease>>
   journal(kind: JournalKind): OpenInboxJournal
 }
 
