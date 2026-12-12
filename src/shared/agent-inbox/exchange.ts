@@ -1,3 +1,4 @@
+import type { Refused } from '../file-problem'
 import * as v from 'valibot'
 import { inboxIdSchema, profileIdSchema, agentProfileSchema } from './model'
 
@@ -20,6 +21,7 @@ export const globalTemplate = v.strictObject({
   description: agentProfileSchema.entries.description,
   capabilities: agentProfileSchema.entries.capabilities
 })
+const exchangeReason = v.picklist(['outside', 'invalid', 'exists', 'stale', 'too-large', 'unavailable', 'failed'])
 export const exchangeResult = v.union([
   v.strictObject({ state: v.literal('templates'), items: v.array(v.strictObject({ id: profileIdSchema, name })) }),
   v.strictObject({
@@ -32,10 +34,12 @@ export const exchangeResult = v.union([
   }),
   v.strictObject({ state: v.literal('done'), id: v.string() }),
   v.strictObject({
-    reason: v.picklist(['outside', 'invalid', 'exists', 'stale', 'too-large', 'unavailable', 'failed'])
+    reason: exchangeReason
   })
 ])
 export type ExchangeCommand = v.InferOutput<typeof exchangeCommand>
-export type ExchangeResult = v.InferOutput<typeof exchangeResult>
+export type ExchangeResult =
+  | Extract<v.InferOutput<typeof exchangeResult>, { state: string }>
+  | Refused<v.InferOutput<typeof exchangeReason>>
 export type ExchangeAction = Exclude<ExchangeCommand, { kind: 'templates' }>
 export type GlobalTemplate = v.InferOutput<typeof globalTemplate>

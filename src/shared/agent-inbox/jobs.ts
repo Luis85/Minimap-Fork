@@ -1,3 +1,4 @@
+import type { Refused } from '../file-problem'
 import * as v from 'valibot'
 import { inboxIdSchema as id } from './model'
 import { inboxAgentAddress as agent } from './access'
@@ -65,4 +66,4 @@ export type JobSummary = v.InferOutput<typeof jobSummary>
 export type JobAction = v.InferOutput<typeof action>
 export type JobCommand = v.InferOutput<typeof jobCommand>
 export type JobDecision = v.InferOutput<typeof jobDecision>
-export type JobResult = v.InferOutput<typeof jobResult>
+export type JobResult = { value: JobSummary } | Refused<v.InferOutput<typeof refusal>['reason']>

@@ -1,3 +1,4 @@
+import type { Refused } from '../file-problem'
 import * as v from 'valibot'
 import { providerAuthStatusSchema } from '../agent-provider'
 
@@ -18,10 +19,11 @@ const diagnosisSummary = v.strictObject({
   pending: count,
   records: v.strictObject({ delivery: count, publication: count, checkpoint: count, claims: count })
 })
+const diagnosisReason = v.picklist(['unavailable', 'conflict', 'busy'])
 export const diagnosisResult = v.union([
   v.strictObject({ value: diagnosisSummary }),
-  v.strictObject({ reason: v.picklist(['unavailable', 'conflict', 'busy']) })
+  v.strictObject({ reason: diagnosisReason })
 ])
 export type DiagnosisAction = v.InferOutput<typeof diagnosisAction>
-export type DiagnosisResult = v.InferOutput<typeof diagnosisResult>
+export type DiagnosisResult = { value: DiagnosisSummary } | Refused<v.InferOutput<typeof diagnosisReason>>
 export type DiagnosisSummary = v.InferOutput<typeof diagnosisSummary>

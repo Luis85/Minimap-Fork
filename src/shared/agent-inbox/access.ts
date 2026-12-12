@@ -1,3 +1,4 @@
+import type { Refused } from '../file-problem'
 import * as v from 'valibot'
 import { inboxIdSchema, messageSchema, profileIdSchema } from './model'
 
@@ -40,10 +41,11 @@ export const accessDecisionSchema = v.variant('kind', [
   v.strictObject({ kind: v.picklist(['once', 'always']), generation: inboxIdSchema, rights: v.optional(rights) }),
   v.strictObject({ kind: v.picklist(['reject', 'revoke']), generation: inboxIdSchema })
 ])
+const accessReason = v.picklist(['unauthorized', 'invalid_input', 'conflict', 'unavailable', 'expired', 'revoked'])
 export const accessResultSchema = v.union([
   v.strictObject({ value: accessSnapshotSchema }),
   v.strictObject({
-    reason: v.picklist(['unauthorized', 'invalid_input', 'conflict', 'unavailable', 'expired', 'revoked'])
+    reason: accessReason
   })
 ])
 export type InboxRight = (typeof inboxRights)[number]
@@ -51,4 +53,4 @@ export type InboxScope = v.InferOutput<typeof registrationSchema>
 export type InboxAccessDecision = v.InferOutput<typeof accessDecisionSchema>
 export type InboxGrant = v.InferOutput<typeof accessGrantSchema>
 export type InboxAccessSnapshot = v.InferOutput<typeof accessSnapshotSchema>
-export type InboxAccessResult = v.InferOutput<typeof accessResultSchema>
+export type InboxAccessResult = { value: InboxAccessSnapshot } | Refused<v.InferOutput<typeof accessReason>>

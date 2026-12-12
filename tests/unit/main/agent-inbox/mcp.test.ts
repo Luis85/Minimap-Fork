@@ -6,7 +6,6 @@ import { join } from 'node:path'
 import { inboxHost, newInboxIdentity } from '@src/main/adapters/app-data/inbox-host'
 import { createAppData } from '@src/main/adapters/app-data'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
 import {
   createInboxCoordinator,
   createInboxThreadWriter,
@@ -19,7 +18,7 @@ import {
 } from '@src/main/agent-inbox'
 import type { InboxIdentity, InboxConnection } from '@src/main/ports/inbox-host'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { field, first, value, humanAssignment } from './mcp-fixture'
+import { barrier, field, first, value, humanAssignment } from './mcp-fixture'
 // Echte lokale Verbindungen, synchronisierte Journaldateien und mehrere vollständige Auftragsfolgen.
 describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
   let root: AbsolutePath
@@ -91,7 +90,9 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
       host,
       desktop: true,
       files,
-      gitFiles,
+      // Der Teststamm ist kein Repository. Bei jedem Auftrag bis zum Laufwerksstamm
+      // nach .git zu suchen, würde die Laufzeit vom Inhalt des Testrechners abhängig machen.
+      gitFiles: { kind: async () => undefined, readText: async () => undefined },
       listWorktrees: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
       writer: createInboxThreadWriter(files)
     })
@@ -249,22 +250,23 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
 
   it('begrenzt die Wartezeit schon beim ersten Lesen', async () => {
     const a = await start(builder, reviewer)
-    let resume = () => {}
-    const gate = new Promise<void>((resolve) => {
-      resume = resolve
-    })
+    const entered = barrier()
+    const blocked = barrier()
     const read = vi.spyOn(files, 'readText').mockImplementationOnce(async () => {
-      await gate
+      entered.release()
+      await blocked.reached
       return { reason: 'missing' }
     })
-    const timer = setTimeout(resume, 1500)
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
     try {
-      const answer = await a('wait_for_reply', { parent_id: 'cf72d00b-f385-4c33-9efb-a84986ca25fa', timeout_ms: 100 })
-      expect(answer).toEqual({ reason: 'expired' })
+      const answer = a('wait_for_reply', { parent_id: 'cf72d00b-f385-4c33-9efb-a84986ca25fa', timeout_ms: 100 })
+      await entered.reached
+      await vi.advanceTimersByTimeAsync(100)
+      expect(await answer).toEqual({ reason: 'expired' })
       expect(read.mock.settledResults[0]?.type).toBe('incomplete')
     } finally {
-      clearTimeout(timer)
-      resume()
+      vi.useRealTimers()
+      blocked.release()
       read.mockRestore()
     }
   })
