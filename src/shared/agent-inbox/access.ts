@@ -20,8 +20,9 @@ const rights = v.pipe(
   v.maxLength(inboxRights.length),
   v.check((values) => new Set(values).size === values.length)
 )
+export const inboxAgentAddress = v.pipe(v.string(), v.maxLength(106), v.regex(/^agent:[a-z0-9]+(?:-[a-z0-9]+)*$/))
 export const registrationSchema = v.strictObject({
-  actor: v.pipe(messageSchema.entries.from, v.startsWith('agent:')),
+  actor: inboxAgentAddress,
   name: label,
   rights,
   targets: v.pipe(
