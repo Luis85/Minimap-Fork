@@ -81,7 +81,12 @@ const isRunnable = (id: string): id is RunnableCommandId => (runnableCommandIds 
 function actionsOf({ messages, state, ui, run }: ActionSourceInput): Action[] {
   const menu = menuEntries(appMenuCommands, messages, state, state.host)
     .filter(({ id, enabled }) => enabled && !NOT_HERE.has(id) && isRunnable(id))
-    .map(({ id, label, keys }) => ({ id, title: label, keys, run: () => isRunnable(id) && run(id) }))
+    .map(({ id, label, keys }) => ({
+      id,
+      title: label,
+      keys,
+      run: () => isRunnable(id) && run(id)
+    }))
   const own = (Object.keys(ui) as UiCommandId[]).flatMap((id) => {
     const handler = ui[id]
     if (!handler) return []
@@ -91,7 +96,10 @@ function actionsOf({ messages, state, ui, run }: ActionSourceInput): Action[] {
   return [...menu, ...own]
 }
 
-export function actionSource(input: ActionSourceInput): SearchSource & { quick(): SearchHit[] } {
+export function actionSource(input: ActionSourceInput): Omit<SearchSource, 'search'> & {
+  search(query: string, signal?: AbortSignal): SearchHit[]
+  quick(): SearchHit[]
+} {
   const actions = actionsOf(input)
   const hitOf = (action: Action, parts: SearchHit['parts']): SearchHit => ({
     id: action.id,

@@ -1,5 +1,10 @@
 /** Vertrag für das, was zum Fenster und zur App gehört. */
-import { runnableCommandIds, windowCommandIds, type RunnableCommandId, type WindowCommandId } from '../app-menu-commands'
+import {
+  runnableCommandIds,
+  windowCommandIds,
+  type RunnableCommandId,
+  type WindowCommandId
+} from '../app-menu-commands'
 import type { ClaudeStatus } from '../claude-check'
 import type { Environment } from '../environment'
 import type { Language } from '../i18n'

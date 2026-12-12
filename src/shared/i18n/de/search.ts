@@ -30,7 +30,8 @@ export const search = {
     actions: 'Aktionen',
     chats: 'Chats',
     worktrees: 'Worktrees',
-    shells: 'Terminals'
+    shells: 'Terminals',
+    text: 'Text'
   },
   /** Der Link einer Gruppe unter „Alle“ in ihren Reiter. */
   more: (group: string) => `Alle ${group}`

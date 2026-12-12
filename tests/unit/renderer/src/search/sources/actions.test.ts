@@ -14,7 +14,13 @@ const state = (fields: Partial<AppMenuState> = {}): AppMenuState => ({
 const signal = new AbortController().signal
 
 function source(fields: Partial<ActionSourceInput> = {}) {
-  const input: ActionSourceInput = { messages: de, state: state(), ui: {}, run: vi.fn(), ...fields }
+  const input: ActionSourceInput = {
+    messages: de,
+    state: state(),
+    ui: {},
+    run: vi.fn(),
+    ...fields
+  }
   return { input, actions: actionSource(input) }
 }
 const ids = (hits: readonly { id: string }[]): string[] => hits.map(({ id }) => id)
@@ -22,7 +28,7 @@ const ids = (hits: readonly { id: string }[]): string[] => hits.map(({ id }) => 
 describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
   it('zeigt die freigegebenen Befehle des Menüs mit Titel und Kürzel, ohne die Suche selbst', () => {
     const { actions } = source()
-    const hits = actions.search('', signal) as readonly { id: string; keys?: string; icon: string }[]
+    const hits = actions.search('', signal)
     expect(ids(hits)).toContain('new-session')
     expect(ids(hits)).toContain('go-features')
     expect(ids(hits)).toContain('open-folder')
@@ -40,14 +46,17 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
 
   it('gesperrte Befehle stehen nicht da: ohne Claude Code keine neue Session', () => {
     const { actions } = source({ state: state({ claudeReady: false }) })
-    const found = ids(actions.search('', signal) as readonly { id: string }[])
+    const found = ids(actions.search('', signal))
     expect(found).not.toContain('new-session')
     expect(found).toContain('new-terminal')
   })
 
   it('auf der Startseite nur, was ohne Ordner geht', () => {
-    const { actions } = source({ state: state({ inEnvironment: false }), ui: {} })
-    const found = ids(actions.search('', signal) as readonly { id: string }[])
+    const { actions } = source({
+      state: state({ inEnvironment: false }),
+      ui: {}
+    })
+    const found = ids(actions.search('', signal))
     expect(found).toContain('open-folder')
     expect(found).toContain('zoom-in')
     expect(found).not.toContain('go-features')
@@ -56,14 +65,19 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
 
   it('Befehle der Oberfläche nur mit Handler, mit ihrem Kürzel', () => {
     const { actions } = source({ ui: { 'workspace-switcher': vi.fn() } })
-    const hits = actions.search('workspace', signal) as readonly { id: string; keys?: string }[]
-    expect(hits).toEqual([expect.objectContaining({ id: 'workspace-switcher', keys: 'Ctrl+Shift+L' })])
-    expect(ids(source().actions.search('workspace', signal) as readonly { id: string }[])).toEqual([])
+    const hits = actions.search('workspace', signal)
+    expect(hits).toEqual([
+      expect.objectContaining({
+        id: 'workspace-switcher',
+        keys: 'Ctrl+Shift+L'
+      })
+    ])
+    expect(ids(source().actions.search('workspace', signal))).toEqual([])
   })
 
   it('findet unscharf und markiert den Treffer', () => {
     const { actions } = source()
-    const hits = actions.search('teil', signal) as readonly { id: string; parts: { text: string; match: boolean }[] }[]
+    const hits = actions.search('teil', signal)
     // Am Stück vor verstreut: „Neues Terminal“ passt auch (t…e…i…l), steht aber dahinter.
     expect(ids(hits)).toEqual(['go-splitRight', 'go-splitDown', 'new-terminal'])
     expect(hits[0]!.parts).toEqual([
@@ -75,10 +89,18 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
 
   it('Enter führt den Befehl aus: Menübefehle über den Hauptprozess, die der Oberfläche über ihren Handler', () => {
     const switcher = vi.fn()
-    const { actions, input } = source({ ui: { 'workspace-switcher': switcher } })
-    const hits = actions.search('', signal) as readonly { id: string }[]
-    actions.open(hits.find(({ id }) => id === 'go-features') as never, 'here')
-    actions.open(hits.find(({ id }) => id === 'workspace-switcher') as never, 'beside')
+    const { actions, input } = source({
+      ui: { 'workspace-switcher': switcher }
+    })
+    const hits = actions.search('', signal)
+    actions.open(
+      hits.find(({ id }) => id === 'go-features')!,
+      'here'
+    )
+    actions.open(
+      hits.find(({ id }) => id === 'workspace-switcher')!,
+      'beside'
+    )
     expect(input.run).toHaveBeenCalledExactlyOnceWith('go-features')
     expect(switcher).toHaveBeenCalledOnce()
   })
@@ -91,6 +113,6 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
       'go-features'
     ])
     const start = source({ state: state({ inEnvironment: false }) }).actions
-    expect(ids(start.quick())).toEqual(ids(start.search('', signal) as readonly { id: string }[]))
+    expect(ids(start.quick())).toEqual(ids(start.search('', signal)))
   })
 })

@@ -109,7 +109,13 @@ describe('Gruppen (suche/02, Q21, Q4)', () => {
   })
 
   it('eine Liste für Pfeiltasten und `aria-activedescendant`: Gruppe für Gruppe', () => {
-    const groups = groupResults('all', new Map([['actions', many('actions', 2)], ['sessions', many('sessions', 1)]]))
+    const groups = groupResults(
+      'all',
+      new Map([
+        ['actions', many('actions', 2)],
+        ['sessions', many('sessions', 1)]
+      ])
+    )
     expect(flatHits(groups).map(({ id }) => id)).toEqual(['sessions-0', 'actions-0', 'actions-1'])
   })
 })

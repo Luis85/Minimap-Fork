@@ -1,0 +1,112 @@
+import { computed, nextTick, ref, shallowRef, watch, type Ref } from 'vue'
+import { reportError } from '../errors/report-error'
+import {
+  emptyGroups,
+  flatHits,
+  groupResults,
+  parseQuery,
+  sourcesFor,
+  tabsFor,
+  withTab,
+  type OpenMode,
+  type SearchHit,
+  type SearchTab,
+  type SourceId
+} from '../search/app-search'
+import { steppedIndex } from '../search/app-search-keys'
+import { useDialogsStore } from '../stores/dialogs'
+import { useSearchSources } from './use-search-sources'
+
+/**
+ * Der Stand der Suche im Overlay (suche/02): Eingabe, Reiter, die Treffer je
+ * Quelle und die Markierung. Jede neue Eingabe bricht die vorige Suche ab; jede
+ * Quelle meldet ihre Treffer, sobald sie sie hat.
+ */
+export function useAppSearch(initialTab: SearchTab) {
+  const dialogs = useDialogsStore()
+  const { sources, inEnvironment, quick, recent } = useSearchSources()
+  const input = ref('')
+  const tabs = computed(() => tabsFor(inEnvironment.value))
+  const chosenTab = ref<SearchTab>(tabs.value.includes(initialTab) ? initialTab : 'all')
+  const parsed = computed(() => parseQuery(input.value, chosenTab.value, tabs.value))
+  const results = shallowRef<ReadonlyMap<SourceId, readonly SearchHit[]>>(new Map())
+  /** Quellen, deren Treffer zur Eingabe noch fehlen. */
+  const pending = ref(0)
+  const highlighted = ref(0)
+  let controller: AbortController | undefined
+
+  /** Ohne Eingabe unter „Alle“ fragt die Suche keine Quelle (Q4). */
+  const browsing = computed(() => parsed.value.tab === 'all' && !parsed.value.query)
+
+  watch(
+    [() => parsed.value.tab, () => parsed.value.query, sources, browsing],
+    ([tab, query, all, idle]) => {
+      controller?.abort()
+      controller = new AbortController()
+      const { signal } = controller
+      highlighted.value = 0
+      results.value = new Map()
+      const asked = idle ? [] : sourcesFor(tab, all)
+      pending.value = asked.length
+      for (const source of asked) {
+        const settle = (hits: readonly SearchHit[]): void => {
+          if (signal.aborted) return
+          results.value = new Map(results.value).set(source.id, hits)
+          pending.value--
+        }
+        const failed = (error: unknown): void => {
+          reportError(`Suche: Quelle ${source.id}`, error)
+          settle([])
+        }
+        try {
+          const found = source.search(query, signal)
+          if (Array.isArray(found)) settle(found)
+          else void Promise.resolve(found).then(settle, failed)
+        } catch (error) {
+          failed(error)
+        }
+      }
+    },
+    { immediate: true }
+  )
+
+  const groups = computed(() =>
+    browsing.value ? emptyGroups({ quick: quick(), recent: recent() }) : groupResults(parsed.value.tab, results.value)
+  )
+  const hits = computed(() => flatHits(groups.value))
+  const noMatch = computed(() => !!parsed.value.query && !pending.value && !hits.value.length)
+
+  function move(step: number): void {
+    highlighted.value = steppedIndex(hits.value.length, highlighted.value, step)
+  }
+
+  function chooseTab(tab: SearchTab): void {
+    const next = withTab(input.value, tab, tabs.value)
+    input.value = next.input
+    chosenTab.value = next.tab
+  }
+
+  /** Schließt die Suche und öffnet dann den Treffer: Der Fokus ist dann schon zurück. */
+  async function open(hit: SearchHit | undefined, mode: OpenMode): Promise<void> {
+    const source = hit && sources.value.find(({ id }) => id === hit.source)
+    if (!hit || !source) return
+    dialogs.close('app-search')
+    await nextTick()
+    source.open(hit, mode === 'beside' && hit.beside ? 'beside' : 'here')
+  }
+
+  return {
+    input: input as Ref<string>,
+    tabs,
+    tab: computed(() => parsed.value.tab),
+    groups,
+    hits,
+    highlighted,
+    noMatch,
+    query: computed(() => parsed.value.query),
+    inEnvironment,
+    move,
+    chooseTab,
+    open
+  }
+}

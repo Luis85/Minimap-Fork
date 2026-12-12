@@ -221,18 +221,15 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
   }
 
   function buildMenu(): void {
-    menus.setAppMenu(
-      actions,
-      {
-        messages: messages(),
-        language: language.languageSetting(),
-        recording: diagnostics.diagnosticsRecording(),
-        inEnvironment: focusedIsEnvironment(),
-        packaged: appFiles.info().packaged,
-        autoSave: settings.get('autoSave'),
-        sidebarCollapsed: settings.get('sidebarCollapsed')
-      }
-    )
+    menus.setAppMenu(actions, {
+      messages: messages(),
+      language: language.languageSetting(),
+      recording: diagnostics.diagnosticsRecording(),
+      inEnvironment: focusedIsEnvironment(),
+      packaged: appFiles.info().packaged,
+      autoSave: settings.get('autoSave'),
+      sidebarCollapsed: settings.get('sidebarCollapsed')
+    })
     updateEnvironmentItems()
   }
 

@@ -56,6 +56,27 @@ describe('Der offene Dialog ist ein Zustand (app-rahmen/52)', () => {
     expect(dialogs.open).toEqual({ kind: 'search' })
   })
 
+  it('öffnet die Suche der App mit Reiter, als Suche im Stapel; sie und die Dateisuche sind nie zugleich offen (suche/02)', () => {
+    expect(dialogs.openAppSearch()).toBe(true)
+    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'all' })
+    expect(overlays.stack.map(({ kind }) => kind)).toEqual(['search'])
+    expect(dialogs.busy()).toBe(false)
+    // Über der offenen Suche geht keine zweite auf, auch nicht die Dateisuche.
+    dialogs.openSearch()
+    expect(dialogs.openAppSearch('files')).toBe(false)
+    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'all' })
+    dialogs.close('app-search')
+    dialogs.openSearch()
+    expect(dialogs.openAppSearch()).toBe(false)
+    expect(dialogs.open).toEqual({ kind: 'search' })
+    dialogs.close()
+    // Jeder Dialog tritt an ihre Stelle; über einem Dialog geht sie nicht auf.
+    dialogs.openAppSearch('actions')
+    dialogs.show({ kind: 'new-session' })
+    expect(dialogs.open).toEqual({ kind: 'new-session' })
+    expect(dialogs.openAppSearch()).toBe(false)
+  })
+
   it('schließt mit einer Art nur den Dialog dieser Art', () => {
     dialogs.show({ kind: 'new-session' })
     dialogs.close('search')
@@ -99,5 +120,9 @@ describe('Rückfrage `confirm` (app-rahmen/52)', () => {
     dialogs.answer(true)
     await flushPromises()
     expect(api.sessions.answerStop).toHaveBeenCalledWith({ requestId: 7, confirmed: true })
+    // Auch die Suche der App macht Platz (suche/02).
+    expect(dialogs.openAppSearch()).toBe(true)
+    api.emit('sessions.stopQuestion', { requestId: 8, message: 'Beenden?', detail: '' })
+    expect(dialogs.open).toBeUndefined()
   })
 })

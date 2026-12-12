@@ -30,11 +30,7 @@ describe('Unscharfer Abgleich mit Hervorhebung (suche/02, Q5)', () => {
   it('reiht nach Punkten: Wortanfang und am Stück vor verstreut; gleiche Punkte behalten die Folge', () => {
     const titles = ['Unten teilen', 'Neue Session', 'Neues Terminal', 'Neue Session mit Optionen …']
     const ranked = rankByMatch(titles, (title) => title, queryPieces('neu'))
-    expect(ranked.map(({ item }) => item)).toEqual([
-      'Neue Session',
-      'Neues Terminal',
-      'Neue Session mit Optionen …'
-    ])
+    expect(ranked.map(({ item }) => item)).toEqual(['Neue Session', 'Neues Terminal', 'Neue Session mit Optionen …'])
     expect(rankByMatch(titles, (title) => title, queryPieces('ses')).map(({ item }) => item)).toEqual([
       'Neue Session',
       'Neue Session mit Optionen …'

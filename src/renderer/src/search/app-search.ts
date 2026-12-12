@@ -112,9 +112,10 @@ export function parseQuery(
   tab: SearchTab,
   tabs: readonly SearchTab[]
 ): { tab: SearchTab; query: string; prefix?: '>' | '#' } {
-  const prefix = input.trimStart()[0]
-  const prefixed = prefix === '>' ? 'actions' : prefix === '#' ? 'tickets' : undefined
-  if (prefixed && tabs.includes(prefixed)) {
+  const first = input.trimStart()[0]
+  const prefix = first === '>' || first === '#' ? first : undefined
+  const prefixed = prefix && (prefix === '>' ? 'actions' : 'tickets')
+  if (prefix && prefixed && tabs.includes(prefixed)) {
     return { tab: prefixed, query: input.trimStart().slice(1).trim(), prefix }
   }
   return { tab, query: input.trim() }
@@ -141,7 +142,10 @@ export function sourcesFor<S extends Pick<SearchSource, 'id'>>(tab: SearchTab, s
 /** Die Gruppen zu den Treffern je Quelle: unter „Alle“ in fester Folge und gekürzt, sonst die des Reiters ganz. */
 export function groupResults(tab: SearchTab, results: ReadonlyMap<SourceId, readonly SearchHit[]>): SearchGroup[] {
   if (tab !== 'all') {
-    return sourcesFor(tab, [...results.keys()].map((id) => ({ id })))
+    return sourcesFor(
+      tab,
+      [...results.keys()].map((id) => ({ id }))
+    )
       .map(({ id }) => ({ id, hits: results.get(id) ?? [] }))
       .filter(({ hits }) => hits.length)
   }

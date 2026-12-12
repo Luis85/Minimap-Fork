@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { activeHitId, appSearchKey, steppedIndex, type AppSearchKeyPress } from '@src/renderer/src/search/app-search-keys'
+import {
+  activeHitId,
+  appSearchKey,
+  steppedIndex,
+  type AppSearchKeyPress
+} from '@src/renderer/src/search/app-search-keys'
 
 const press = (fields: Partial<AppSearchKeyPress>): AppSearchKeyPress => ({
   key: 'a',
@@ -15,7 +20,10 @@ const press = (fields: Partial<AppSearchKeyPress>): AppSearchKeyPress => ({
 
 describe('Tasten der Suche (suche/02, Q6)', () => {
   it('Esc schließt überall im Dialog; Mod+K schließt sie wieder', () => {
-    expect(appSearchKey(press({ key: 'Escape', inField: false }), 'win32')).toEqual({ action: 'close', swallowed: true })
+    expect(appSearchKey(press({ key: 'Escape', inField: false }), 'win32')).toEqual({
+      action: 'close',
+      swallowed: true
+    })
     expect(appSearchKey(press({ key: 'k', ctrlKey: true }), 'win32').action).toBe('close')
     expect(appSearchKey(press({ key: 'k', metaKey: true }), 'darwin').action).toBe('close')
     expect(appSearchKey(press({ key: 'k', ctrlKey: true }), 'darwin').action).toBeUndefined()

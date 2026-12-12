@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { appMenuCommands, appMenuKeys, menuLettersWithCtrlShift, runnableCommandIds } from '@src/shared/app-menu-commands'
+import {
+  appMenuCommands,
+  appMenuKeys,
+  menuLettersWithCtrlShift,
+  runnableCommandIds
+} from '@src/shared/app-menu-commands'
 import {
   boardNewMenuCommands,
   folderMenuCommands,
