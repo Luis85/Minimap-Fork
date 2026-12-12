@@ -8,6 +8,7 @@ import type { TaskChange } from '../../preview/document-tasks'
 import { openSearchPanel } from '@codemirror/search'
 import { toLf } from '../../../../shared/text-shape'
 import { useImageInsertion } from '../../composables/use-image-insertion'
+import AppIcon from '../ui/AppIcon.vue'
 import ImageInsertDialog from './ImageInsertDialog.vue'
 import { useMarkdownSuggestions } from '../../composables/use-markdown-suggestions'
 import { useMessages } from '../../composables/use-i18n'
@@ -127,7 +128,15 @@ defineExpose({ changeTask, scrollSource, place, cursor, focus: () => view?.focus
 <template>
   <div class="markdown-editor">
     <div class="source-tools">
-      <button class="button" type="button" @click="find">{{ t.files.codeMirror.search }}</button>
+      <button
+        class="icon-button"
+        type="button"
+        :title="t.files.codeMirror.search"
+        :aria-label="t.files.codeMirror.search"
+        @click="find"
+      >
+        <AppIcon name="search" />
+      </button>
       <label><input v-model="whitespace" type="checkbox" /> {{ t.files.codeMirror.whitespace }}</label>
       <MarkdownWriting v-if="editable" v-model="writing" @format="format" />
     </div>
@@ -166,16 +175,25 @@ defineExpose({ changeTask, scrollSource, place, cursor, focus: () => view?.focus
   overflow: auto;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   flex-wrap: wrap;
-  padding: 6px 12px;
+  padding: 4px 8px;
+  color: var(--muted);
   border-bottom: 1px solid var(--line);
   font-size: var(--text-s);
 }
-.source-tools label {
+.source-tools :deep(label) {
   display: flex;
-  gap: 5px;
+  gap: 4px;
+  min-height: 28px;
+  cursor: pointer;
   align-items: center;
+}
+.source-tools :deep(input[type='checkbox']) {
+  margin: 0;
+}
+.source-tools :deep(.icon-button) {
+  outline-offset: 1px;
 }
 .source-editor {
   flex: 1;

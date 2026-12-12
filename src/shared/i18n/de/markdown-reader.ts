@@ -85,6 +85,7 @@ export const readerMessages = {
   },
   documentSplit: {
     sync: 'Scrollen koppeln',
+    panes: { source: 'Quelle', reader: 'Vorschau' },
     layout: 'Teilung anpassen',
     swap: 'Seiten tauschen',
     stack: 'Untereinander',

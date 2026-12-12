@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, onDeactivated, ref, useTemplateRef, watch } from 'vue'
+import AppIcon from '../ui/AppIcon.vue'
 import { observeDocumentSize } from '../../preview/document-size'
 import { useMessages } from '../../composables/use-i18n'
 import { useDocumentDivider } from '../../composables/use-document-divider'
@@ -41,32 +42,49 @@ watch(
 function maximize(side: 'reader' | 'source') {
   maximized.value = maximized.value === side ? undefined : side
 }
+const direction = computed(() => (vertical.value ? labels.value.stack : labels.value.beside))
+function maximizeLabel(side: 'reader' | 'source') {
+  return maximized.value === side ? labels.value.panes[side] + ' · ' + labels.value.restore : labels.value[side]
+}
 defineExpose({ reader })
 </script>
 <template>
   <div ref="root" class="source-layout" :class="{ divided: split }">
     <div v-if="split" class="split-tools" role="group" :aria-label="labels.layout">
       <label class="coupling"><input v-model="coupled" type="checkbox" name="scroll-sync" />{{ labels.sync }}</label>
-      <button class="button swap" type="button" @click="swapped = !swapped">{{ labels.swap }}</button>
       <button
-        class="button stack"
+        class="icon-button swap"
+        type="button"
+        :aria-label="labels.swap"
+        :title="labels.swap"
+        @click="swapped = !swapped"
+      >
+        <AppIcon name="swap" :class="{ rotated: !vertical }" />
+      </button>
+      <button
+        class="icon-button stack"
+        :aria-label="direction"
+        :title="direction"
         type="button"
         :disabled="narrow"
         :aria-pressed="!vertical"
         @click="stacked = !stacked"
       >
-        {{ vertical ? labels.stack : labels.beside }}
+        <AppIcon name="split" :class="{ rotated: vertical }" />
       </button>
       <button
         v-for="side in ['source', 'reader'] as const"
         :key="side"
         type="button"
-        class="button"
+        class="button quiet maximize"
+        :aria-label="maximizeLabel(side)"
+        :title="maximizeLabel(side)"
         :class="'maximize-' + side"
         :aria-pressed="maximized === side"
         @click="maximize(side)"
       >
-        {{ maximized === side ? labels.restore : labels[side] }}
+        <AppIcon class="small" :name="maximized === side ? 'restore' : 'expand'" />
+        {{ labels.panes[side] }}
       </button>
     </div>
     <div
@@ -104,10 +122,18 @@ defineExpose({ reader })
 <style scoped>
 .coupling {
   display: flex;
+  min-height: 28px;
+  cursor: pointer;
   align-items: center;
   gap: 4px;
   white-space: nowrap;
   font-size: var(--text-s);
+}
+.coupling input {
+  margin: 0;
+}
+.rotated {
+  transform: rotate(90deg);
 }
 .split-reader {
   overflow-anchor: none;
@@ -128,6 +154,8 @@ defineExpose({ reader })
 }
 .split-tools {
   display: flex;
+  align-items: center;
+  color: var(--muted);
   flex-wrap: wrap;
   max-height: 40%;
   flex: none;
@@ -137,10 +165,20 @@ defineExpose({ reader })
   border-bottom: 1px solid var(--line);
 }
 .split-tools button {
-  white-space: nowrap;
-  flex: none;
+  outline-offset: 1px;
+}
+.maximize {
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 4px;
   font-size: var(--text-s);
-  padding: 3px 6px;
+}
+.maximize-source {
+  margin-inline-start: auto;
+}
+.maximize[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selected);
 }
 .split-panes {
   display: grid;

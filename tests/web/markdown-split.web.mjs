@@ -51,7 +51,11 @@ test('Teilung bleibt bei 200 Prozent Zoom und mit Tastatur bedienbar', async ({ 
     await expect(part).toBeInViewport()
   }
   for (const toolbar of ['.split-tools', '.source-tools']) {
-    const overflow = await file.locator(toolbar).evaluate((row) => row.scrollWidth - row.clientWidth)
+    const { overflow, height } = await file.locator(toolbar).evaluate((row) => ({
+      overflow: row.scrollWidth - row.clientWidth,
+      height: row.scrollHeight
+    }))
+    expect(height, toolbar).toBeLessThanOrEqual(40)
     expect(overflow, toolbar).toBeLessThanOrEqual(1)
   }
   await source.click()

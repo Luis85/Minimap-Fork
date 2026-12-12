@@ -86,6 +86,7 @@ export const readerMessages: typeof de = {
   },
   documentSplit: {
     sync: 'Sync scrolling',
+    panes: { source: 'Source', reader: 'Preview' },
     layout: 'Adjust split',
     swap: 'Swap sides',
     stack: 'Stack',

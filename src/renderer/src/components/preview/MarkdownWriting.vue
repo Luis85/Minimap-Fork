@@ -5,6 +5,7 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { shortcuts, type FormatAction } from '../../preview/markdown-format'
 import type { WritingOptions } from '../../preview/markdown-writing'
+import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const options = defineModel<WritingOptions>({ required: true })
@@ -21,8 +22,15 @@ function keys(action: FormatAction) {
 </script>
 <template>
   <label><input v-model="toolbar" name="toolbar" type="checkbox" />{{ labels.toolbar }}</label>
-  <button type="button" class="button writing-options" aria-haspopup="dialog" @click="open = true">
-    {{ labels.options }}
+  <button
+    type="button"
+    class="icon-button writing-options"
+    :aria-label="labels.options"
+    :title="labels.options"
+    aria-haspopup="dialog"
+    @click="open = true"
+  >
+    <AppIcon name="settings" />
   </button>
   <div v-if="toolbar" class="format-actions" role="group" :aria-label="labels.toolbar">
     <button

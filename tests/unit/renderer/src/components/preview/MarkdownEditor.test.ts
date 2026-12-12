@@ -45,6 +45,9 @@ describe('Markdown-Quelltext (dateien/65)', () => {
 
   it('faltet Abschnitte und zeigt auf Wunsch Leerzeichen', async () => {
     const { view, wrapper } = editor()
+    const tools = wrapper.findAll('.source-tools button')
+    expect(tools.map((button) => button.attributes('aria-label'))).toEqual(['Suchen', 'Schreibhilfen'])
+    for (const tool of tools) expect(tool.attributes('title')).toBe(tool.attributes('aria-label'))
     expect(foldCode(view)).toBe(true)
     expect(foldedRanges(view.state).size).toBe(1)
     await wrapper.get('input[type=checkbox]').setValue(true)

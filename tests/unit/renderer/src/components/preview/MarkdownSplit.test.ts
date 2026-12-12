@@ -4,6 +4,10 @@ import MarkdownSplit from '@src/renderer/src/components/preview/MarkdownSplit.vu
 
 it('ändert die Teilung mit der Tastatur, merkt das Verhältnis und halbiert es auf Doppelklick', async () => {
   const { wrapper, api } = mountWithApp(MarkdownSplit, { props: { split: true } })
+  for (const button of wrapper.findAll('.split-tools button')) {
+    expect(button.attributes('title')).toBeTruthy()
+    expect(button.attributes('aria-label')).toBe(button.attributes('title'))
+  }
   const handle = wrapper.get('[role=separator]')
   expect(handle.attributes('aria-valuenow')).toBe('50')
   await handle.trigger('keydown', { key: 'ArrowRight' })
@@ -19,6 +23,7 @@ it('ändert die Teilung mit der Tastatur, merkt das Verhältnis und halbiert es 
   expect(handle.attributes('aria-valuenow')).toBe('55')
   await wrapper.get('.maximize-reader').trigger('click')
   expect(handle.attributes('style')).toContain('display: none')
+  expect(wrapper.get('.maximize-reader').attributes('aria-label')).toContain('Teilung zeigen')
   await wrapper.get('.maximize-reader').trigger('click')
   expect(handle.attributes('style') ?? '').not.toContain('display: none')
   wrapper.unmount()
