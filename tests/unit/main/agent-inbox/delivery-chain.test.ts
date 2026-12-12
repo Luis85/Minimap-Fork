@@ -86,3 +86,53 @@ it('pausiert einen Agenten, prüft das Stundenlimit und hält alle neuen Starts 
   await engine.manage({ action: 'emergency' })
   expect(engine.snapshot().settings.paused).toBe(true)
 })
+
+it('lässt beim Notstopp einen unbestätigten Abbruch unklar und startet die Warteschlange nicht', async () => {
+  const reopen = fixture(
+    fixtureRuntime({
+      async *startTurn(_input, signal) {
+        if (!signal.aborted)
+          await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+        yield { kind: 'failure', reason: 'offline' }
+      }
+    })
+  )
+  const { engine } = await reopen()
+  await engine.observe(snapshot([initial, message(8)]))
+  expect(engine.runningCount()).toBe(1)
+  expect(await engine.manage({ action: 'emergency' })).toEqual({ ok: true })
+  await vi.waitFor(() => expect(engine.snapshot().deliveries[0]?.status).toBe('uncertain'))
+  await engine.close()
+  const { engine: next } = await reopen()
+  expect(next.snapshot().settings.paused).toBe(true)
+  expect(next.snapshot().deliveries[1]?.attempt).toBe(0)
+})
+
+it('begrenzt Starts eines Agenten über zwei unabhängige Ketten hinweg', async () => {
+  const { engine } = await fixture()()
+  await engine.configure({ ...defaultDeliverySettings, perAgent: 1 })
+  await engine.observe(snapshot([initial, message(11)]))
+  await done(engine)
+  await engine.refresh()
+  expect(engine.snapshot().deliveries[1]).toMatchObject({ attempt: 0, reason: 'agent-limit' })
+})
+
+it.each([
+  ['activeChains', 'active-limit'],
+  ['queue', 'queue-limit']
+] as const)('prüft %s vor dem zweiten Start', async (key, reason) => {
+  const { engine } = await fixture(
+    fixtureRuntime({
+      async *startTurn(_input, signal) {
+        if (!signal.aborted)
+          await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+        yield { kind: 'failure', reason: 'canceled' }
+      }
+    })
+  )()
+  await engine.configure({ ...defaultDeliverySettings, [key]: 1 })
+  if (key === 'queue') await engine.manage({ action: 'agent', recipient: 'architekt', paused: true })
+  await engine.observe(snapshot([initial, message(9, { threadId: uid(304), to: ['agent:tester'] })]))
+  expect(engine.snapshot().deliveries[1]).toMatchObject({ attempt: 0, reason })
+  await engine.close()
+})

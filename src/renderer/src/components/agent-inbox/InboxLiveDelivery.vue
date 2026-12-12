@@ -41,9 +41,19 @@ const chain = computed(() =>
       <InboxDeliveryStatus status="blocked" />
       <span>{{ t.inbox.delivery.chain.reached }}</span>
       <span v-if="chain">
-        {{ t.inbox.delivery.chain.usage(chain.activations, delivery.snapshot.settings.activations) }}
+        {{
+          t.inbox.delivery.chain.usage(
+            chain.activations,
+            chain.limits?.activations ?? delivery.snapshot.settings.activations
+          )
+        }}
         {{ t.inbox.delivery.chain.activations }} ·
-        {{ t.inbox.delivery.chain.minutes(chain.minutes, delivery.snapshot.settings.chainMinutes) }}
+        {{
+          t.inbox.delivery.chain.minutes(
+            chain.minutes,
+            chain.limits?.chainMinutes ?? delivery.snapshot.settings.chainMinutes
+          )
+        }}
       </span>
     </div>
   </div>

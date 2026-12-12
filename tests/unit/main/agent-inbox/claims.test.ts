@@ -269,6 +269,53 @@ describe('Ein Anspruch je Zustellung', () => {
     expect(await reserve()).toHaveProperty('reason')
   }, 30000)
 
+  async function replyOnce(recipient: string, threadId: string, messageId: string) {
+    const item = accepted(await claims().list(context)).find(
+      (delivery) => delivery.messageId === messageId && delivery.recipient === recipient
+    )!
+    const taken = accepted(
+      await claims().reserve(
+        context,
+        {
+          actor: recipient,
+          via: 'mailbox',
+          holder,
+          deliveryId: item.deliveryId,
+          expectedRevision: 1,
+          idempotencyKey: 'anspruch',
+          leaseMs: 1000
+        },
+        live
+      )
+    )
+    const delivery = { actor: recipient, holder, deliveryId: item.deliveryId, claimId: taken.claimId! }
+    accepted(await claims().acknowledge(context, { ...delivery, phase: 'started', idempotencyKey: 'start' }, live))
+    const reply = await coordinator.publish(
+      context,
+      {
+        inboxId,
+        actor: recipient,
+        threadId,
+        replyTo: messageId,
+        correlationId: messageId,
+        kind: 'response',
+        to: [owner],
+        body: 'Ergebnis',
+        expectsResponse: false,
+        executionId: taken.claimId,
+        terminal: true,
+        idempotencyKey: 'ergebnis',
+        references: []
+      },
+      live
+    )
+    if ('reason' in reply) throw new Error(reply.reason)
+    const final = { ...delivery, phase: 'completed' as const, resultId: reply.messageId, idempotencyKey: 'fertig' }
+    const saved = accepted(await claims().acknowledge(context, final, live))
+    expect(accepted(await claims().acknowledge(context, final, live))).toEqual(saved)
+    return reply.messageId
+  }
+
   it.each(['first', 'all', 'none'] as const)(
     'reserviert bei %s auch nach erneutem Öffnen nur die belegte Fortsetzung',
     async (condition) => {
@@ -297,50 +344,7 @@ describe('Ein Anspruch je Zustellung', () => {
       expect(await summary()).toEqual([])
       const results: string[] = []
       for (const recipient of targets.toReversed()) {
-        const item = accepted(await claims().list(context)).find(
-          (delivery) => delivery.messageId === messageId && delivery.recipient === recipient
-        )!
-        const taken = accepted(
-          await claims().reserve(
-            context,
-            {
-              actor: recipient,
-              via: 'mailbox',
-              holder,
-              deliveryId: item.deliveryId,
-              expectedRevision: 1,
-              idempotencyKey: 'anspruch',
-              leaseMs: 1000
-            },
-            live
-          )
-        )
-        const delivery = { actor: recipient, holder, deliveryId: item.deliveryId, claimId: taken.claimId! }
-        accepted(await claims().acknowledge(context, { ...delivery, phase: 'started', idempotencyKey: 'start' }, live))
-        const reply = await coordinator.publish(
-          context,
-          {
-            inboxId,
-            actor: recipient,
-            threadId,
-            replyTo: messageId,
-            correlationId: messageId,
-            kind: 'response',
-            to: [owner],
-            body: 'Ergebnis',
-            expectsResponse: false,
-            executionId: taken.claimId,
-            terminal: true,
-            idempotencyKey: 'ergebnis',
-            references: []
-          },
-          live
-        )
-        if ('reason' in reply) throw new Error(reply.reason)
-        results.push(reply.messageId)
-        const final = { ...delivery, phase: 'completed' as const, resultId: reply.messageId, idempotencyKey: 'fertig' }
-        const saved = accepted(await claims().acknowledge(context, final, live))
-        expect(accepted(await claims().acknowledge(context, final, live))).toEqual(saved)
+        results.push(await replyOnce(recipient, threadId, messageId))
         const ready = condition === 'first' || (condition === 'all' && results.length === targets.length)
         const events = await summary()
         expect(events).toHaveLength(ready ? 1 : 0)

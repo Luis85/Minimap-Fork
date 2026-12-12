@@ -114,21 +114,23 @@ async function apply() {
       <fieldset v-else-if="editable" :disabled="busy">
         <label
           >{{ words.title }}
-          <select v-model="kind">
+          <select class="inbox-select" v-model="kind">
             <option v-for="(label, id) in words.action" :key="id" :value="id">{{ label }}</option>
           </select>
         </label>
         <template v-if="kind === 'reassign'">
           <label
             >{{ words.target }}
-            <select v-model="target" :disabled="!targets.length">
+            <select class="inbox-select" v-model="target" :disabled="!targets.length">
               <option v-for="agent in targetOptions" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
             </select>
           </label>
 
           <label class="confirm"><input type="checkbox" v-model="confirmed" />{{ words.confirm }}</label>
         </template>
-        <label>{{ words.note }}<textarea v-model="note" rows="3" maxlength="4000" required /></label>
+        <label
+          >{{ words.note }}<textarea class="inbox-select" v-model="note" rows="3" maxlength="4000" required />
+        </label>
       </fieldset>
       <p v-if="errors" role="alert">{{ errors }}</p>
     </div>
@@ -198,16 +200,9 @@ label {
   display: flex;
   align-items: center;
 }
-select,
-textarea {
+.inbox-select {
   min-width: 0;
-  max-width: 100%;
-  padding: 8px 10px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  font: inherit;
+  padding-inline: 10px;
 }
 [role='alert'] {
   color: var(--red);

@@ -61,7 +61,7 @@ function markAll() {
             emit('close')
           "
         >
-          <AppIcon name="check" />{{ t.inbox.filters[key] }}<span>{{ counts[key] }}</span>
+          <AppIcon name="check" class="check" />{{ t.inbox.filters[key] }}<span class="count">{{ counts[key] }}</span>
         </button>
       </div>
       <label class="quick"
@@ -159,10 +159,10 @@ h2 {
   background: var(--selected);
   font-weight: 600;
 }
-.choices button[aria-pressed='false'] :deep(svg) {
+[aria-pressed='false'] .check {
   visibility: hidden;
 }
-.choices button span {
+.count {
   margin-left: auto;
   color: var(--muted);
 }

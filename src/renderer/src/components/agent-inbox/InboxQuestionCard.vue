@@ -100,7 +100,7 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
     </header>
     <InboxQuestionFacts :question="message.question" :references="references" />
     <fieldset v-if="options.length" :aria-label="words.options" class="options">
-      <label v-for="(label, index) in choices" :key="index">
+      <label class="option" v-for="(label, index) in choices" :key="index">
         <input v-model="option" type="radio" :name="'question-' + message.id" :value="index" :disabled="busy" />
         <span>{{ label }}</span>
       </label>
@@ -210,7 +210,7 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
   margin: 10px 0;
   border: 0;
 }
-.options label {
+.option {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -239,11 +239,11 @@ p {
   position-area: top span-left;
   border: 1px solid var(--line);
 }
-.options label:has(:checked) {
+.option:has(:checked) {
   background: var(--selected);
   border-color: var(--line-accent);
 }
-.options label:has(:focus-visible) {
+.option:has(:focus-visible) {
   outline: 2px solid var(--accent);
 }
 .ask-actions > .button {

@@ -9,7 +9,7 @@ const drafts = useInboxDraftStore()
 const t = useMessages()
 </script>
 <template>
-  <span class="title truncate"
+  <span class="truncate"
     ><span v-if="row.action?.priority" class="priority">{{ t.inbox.questions.priority[row.action.priority] }} · </span>
     <span v-if="memory.preferences.muted?.includes(row.thread.id)" class="draft">{{ t.inbox.questions.muted }} · </span
     ><span v-if="drafts.values.get(row.thread.id)?.body" class="draft">{{ t.inbox.chatWrites.draft }} · </span
