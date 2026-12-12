@@ -36,12 +36,15 @@ export interface PtyProcess {
   readonly command: string
 }
 
+/** Was der Adapter für die Prozessinstanz dieses Handles belegen kann. */
+export type PtyProcessEnd = 'root-exited' | 'never-started'
+
 export interface PtyHandle {
   /**
    * true: Der Adapter hat den Prozess angelegt; Eingabe, Größe und `force`
    * erreichen ihn. Scheitert das Programm danach noch (etwa weil es fehlt),
-   * kommt das als `exited` mit `beforeOutput`. false: Es gab nie einen Prozess;
-   * das Ende ist dann `open-failed`, `start-timeout` oder `host-lost`.
+   * kommt das als `exited` mit `beforeOutput`. false: Der Adapter konnte den
+   * Start nicht bestätigen. Ob ein Prozess entstand, belegt nur `onExit`.
    * Erfüllt sich immer, spätestens mit dem Ende.
    */
   readonly started: Promise<boolean>
@@ -113,17 +116,24 @@ export interface PtyHandle {
    * `killed`: Die App hat das Ende mit `kill` verlangt. Beendet der Adapter
    * selbst eine PTY, etwa nach einem Fehler an ihrer Leitung, zählt das nicht.
    */
-  onExit(listener: (exit: PtyExit) => void): Disposable
+  /**
+   * Der optionale Prozessnachweis gilt genau für dieses Handle. `root-exited`
+   * bestätigt nur die Wurzel der PTY; ein überlebender Kindprozess ist möglich.
+   */
+  onExit(listener: (exit: PtyExit, processEnd?: PtyProcessEnd) => void): Disposable
 }
 
 export interface PtyPort {
   /**
    * Startet den Prozess. Wirft nie: Lässt sich die PTY gar nicht anlegen, kommt
-   * ein Handle mit `started: false`, dessen Ende `open-failed` ist.
+   * ein Handle mit `started: false`, dessen Ende `open-failed` ist oder bei
+   * gesperrtem Helfer `host-lost` mit `restartBlocked`.
    */
   spawn(request: PtySpawnRequest): PtyHandle
   /** Bereitet vor, was das erste Terminal sonst abwarten müsste. */
   warmUp(): void
+  /** Nur mit Helfer: „Neu verbinden“ hebt die Neustartsperre auf und startet den Helfer einmal. */
+  reconnect?(): void
   /**
    * Ob das Beenden der App auf das Ende der Terminals warten muss (Frist:
    * `quitWaitMs` in `app/quit-drain.ts`). Bei beiden Adaptern ja: Erst danach
@@ -137,7 +147,7 @@ export interface PtyPort {
    * (terminal/54). Was dazu zählt, legt eine Momentaufnahme hier fest, je nach
    * `PtySpawnRequest.tree` wie bei `kill` (terminal/25, ADR 0018): bei
    * `descendants` nie, wer sich gelöst hat, also nie der Hintergrunddienst von
-   * Claude Code. Windows: ohne Wirkung; das Job-Objekt des Terminals trägt die
+   * Claude Code. Windows: keine Neustarts mehr; das Job-Objekt des Terminals trägt die
    * Zusage.
    */
   beginQuit(): void

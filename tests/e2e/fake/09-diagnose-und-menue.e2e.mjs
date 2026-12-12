@@ -1,7 +1,18 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
-import { expect, find, inPage, launchedAt, switchTo, test, waitUntil, windows, e2eRoot } from '../support/harness.mjs'
+import {
+  expect,
+  find,
+  inPage,
+  launchedAt,
+  restartApp,
+  switchTo,
+  test,
+  waitUntil,
+  windows,
+  e2eRoot
+} from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import {
   project,
@@ -15,11 +26,20 @@ import {
 } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
-nordlicht(({ openProject }) => {
+nordlicht(({ openProject, start }) => {
   test('speichert eine Diagnoseaufzeichnung mit Prozesswerten und Session-Zeitmessungen', async () => {
-    const directory = await recordDiagnostics()
+    test.setTimeout(90_000)
+    // Der vollständige Chromium-Export braucht eine App ohne Teilnehmer aus vorigen Fällen.
+    await restartApp()
+    await expect(find('h1=Startseite')).toBeVisible({ timeout: 20_000 })
+    start.window = windows()[0]
     await openProject()
     await expect(sessionHeading(sessionTitles.review)).toBeVisible()
+    // Das Startfenster ist jetzt geschlossen. Während des Trace bleibt derselbe
+    // Renderer beteiligt, auch wenn Chromium einen Fensterwechsel langsam abbaut.
+    const directory = await recordDiagnostics()
+    const count = await inPage(async () => (await window.minimap.sessions.list()).sessions.length)
+    expect(count).toBeGreaterThan(0)
     const { trace, events } = await saveDiagnostics(directory)
     expect(events.some((event) => event.kind === 'sample' && event.processes.length > 0)).toBe(true)
     expect(events.some((event) => event.kind === 'span' && event.operation === 'sessions:list')).toBe(true)

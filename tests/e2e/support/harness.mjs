@@ -22,7 +22,7 @@ const stage = process.env.MINIMAP_E2E_STAGE ?? 'fake'
 const real = stage === 'real' || stage === 'latenz'
 
 /** Wie bisher `waitforTimeout`: so lange warten Selektoren und `waitUntil`. */
-export const defaultTimeout = 10_000
+const defaultTimeout = 10_000
 
 // ---------------------------------------------------------------------------
 // App und Fenster
@@ -59,7 +59,8 @@ async function launch() {
   forwardLogs(app)
   session.app = app
   await fixWindowSize(app)
-  const first = await app.firstWindow()
+  // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (codebase-quality/60).
+  const first = await app.firstWindow({ timeout: process.platform === 'win32' ? 60_000 : 30_000 })
   session.current = first
   await first.bringToFront()
   return app
@@ -73,7 +74,13 @@ async function shutdown() {
   pressed.keys.clear()
   pressed.buttons.clear()
   if (!app) return
-  const process = app.process()
+  let process
+  try {
+    process = app.process()
+  } catch {
+    // Nach einem Absturz des Hauptprozesses ist auch die Verbindung fort: nichts mehr zu beenden.
+    return
+  }
   // Ein abgestürzter Hauptprozess (`host.process.crashMain`) ist fort: nichts zu fragen, nichts zu schließen.
   const ended = () => process.exitCode !== null || process.signalCode !== null
   if (ended()) return
@@ -225,7 +232,14 @@ export async function clickClosingWindow(locator) {
 export const launchedAt = () => session.launchedAt
 
 /** Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`). */
-export async function restartApp() {
+export async function restartApp({ afterCrash = false } = {}) {
+  if (afterCrash) {
+    const process = electronApp().process()
+    await waitUntil(() => process.exitCode !== null || process.signalCode !== null, {
+      timeout: 20_000,
+      timeoutMsg: 'Der absichtlich abgestürzte Hauptprozess wurde nicht beendet.'
+    })
+  }
   await shutdown()
   await launch()
 }
@@ -551,11 +565,14 @@ export const test = base.extend(
     minimapApp: [
       // oxlint-disable-next-line no-empty-pattern -- Playwright liest die Fixture-Abhängigkeiten aus dem Muster.
       async ({}, use) => {
-        await launch()
-        await use(session)
-        await shutdown()
+        try {
+          await launch()
+          await use(session)
+        } finally {
+          await shutdown()
+        }
       },
-      { scope: 'worker', auto: true, timeout: 60_000 }
+      { scope: 'worker', auto: true, timeout: process.platform === 'win32' ? 100_000 : 60_000 }
     ],
     // Je Fall: gesehene Texte (MINIMAP_E2E_SEEN, Feinschliff 23) und bei einem Fehler
     // ein Bild. Der Abbau läuft nach den afterEach der Describe-Blöcke, wie früher `afterTest`.

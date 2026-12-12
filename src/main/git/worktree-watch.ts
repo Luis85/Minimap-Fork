@@ -25,6 +25,7 @@ import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
+import { createWorktreeUse } from './worktree-use'
 import { createWorktreeMemory, type WorktreeMemory } from './worktree-memory'
 import {
   committedIn,
@@ -357,7 +358,9 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     }
   }
   const memory = createWorktreeMemory(appData, sources.log, sources.platform)
-  const { noteCreated, discardCancelled, ...removal } = createWorktreeRemoval(sources, memory, changed)
+  const use = createWorktreeUse(sources.platform, sources.files.realPath)
+  const removalSources = { ...sources, reserveCleanup: use.reserveCleanup }
+  const { noteCreated, discardCancelled, ...removal } = createWorktreeRemoval(removalSources, memory, changed)
   const windows = new WindowPart<WorktreesOfWindow>()
   /** Die Ordner je Beobachter; je Umgebung gelten die aller ihrer Fenster. */
   const watched = new Map<WorktreesOfWindow, { environmentPath: string; paths: string[] }>()
@@ -496,6 +499,8 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
 
   return {
     rootsOf,
+    reserveShellFolder: use.reserveShellFolder,
+    reserveWorktreeShell: use.reserveWorktreeShell,
     show,
     sessionsChanged,
     create,
