@@ -15,6 +15,8 @@ import WorkflowCanvas from './WorkflowCanvas.vue'
 const assistant = ref(false)
 const store = useWorkflowsStore()
 const starting = ref(false)
+const sourceFile = computed(() => store.base?.file ?? '')
+const blocked = computed(() => !store.canStart || !props.active || enabled.value)
 const props = defineProps<{ definition: WorkflowDefinition; active: boolean; editable: boolean }>()
 const emit = defineEmits<{ change: [definition: WorkflowDefinition] }>()
 const history = shallowRef<WorkflowHistory>({ present: props.definition, past: [], future: [] })
@@ -93,11 +95,18 @@ function locate(id: string) {
       <TriggerActivation
         v-if="definition.version && !enabled"
         :definition="definition"
-        :disabled="!store.canStart || !active"
+        :file="sourceFile"
+        :disabled="blocked"
       />
       <span v-if="enabled">{{ labels.testData }}</span>
     </div>
-    <RunStartDialog v-if="starting" :definition="definition" @close="starting = false" />
+    <RunStartDialog
+      v-if="starting"
+      :definition="definition"
+      :file="sourceFile"
+      :disabled="blocked"
+      @close="starting = false"
+    />
     <SimulationTools v-if="enabled" :simulation="simulation" />
     <WorkflowCanvas
       v-show="!showingSample"

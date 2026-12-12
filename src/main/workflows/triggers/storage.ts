@@ -62,9 +62,14 @@ export function createActivations(data: AppData, environment: AbsolutePath) {
     if (!current || current.actor) return current
     return write(() => true) ? read() : undefined
   }
-  function register(entry: Activation) {
+  function register(entry: Activation, expected: Activation[]) {
     return write((current) => {
       if (current.actor !== entry.actor) return false
+      // Die Zyklusprüfung gilt nur für die gerade gelesene Menge. Zwei Fenster
+      // dürfen gemeinsam keinen Kreis aus zwei einzeln erlaubten Regeln bauen.
+      const currentProject = current.entries.filter((e) => e.environment === environment)
+      if (currentProject.length !== expected.length || currentProject.some((e, i) => expected[i]?.nonce !== e.nonce))
+        return false
       current.entries = current.entries.filter((item) => item.environment !== environment || item.id !== entry.id)
       current.entries.push(entry)
       return true

@@ -81,7 +81,11 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     activate: (input, sender) => monitor(sender).triggers.activate(input),
     deactivate: (input, sender) => monitor(sender).triggers.deactivate(input.file),
     catchUp: (input, sender) => monitor(sender).triggers.catchUp(input, sender),
-    list: (_, sender) => monitor(sender).list(),
+    list: async (_, sender) => {
+      const local = monitor(sender)
+      await local.ready
+      return local.list()
+    },
     preview: (input, sender) => monitor(sender).preview(input),
     start: (input, sender) => monitor(sender).start(input, sender),
     control: (input, sender) => monitor(sender).control(input, sender),

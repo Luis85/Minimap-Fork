@@ -1,18 +1,10 @@
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { detects, scheduleDue, type Trigger } from '../../../shared/workflows/triggers'
-import { serviceAction } from '../../../shared/workflows/service'
 import type { Activation } from './storage'
 import type { TriggerSources } from './sources'
 
 function finished(all: WorkflowRun[], workflowId: string) {
   return all.filter((run) => run.definition.id === workflowId && run.checkpoints.at(-1)?.state.status === 'completed')
-}
-
-export function circular(trigger: Trigger, doc: WorkflowDefinition) {
-  if (trigger.kind === 'completion') return trigger.workflowId === doc.id
-  if (!('path' in trigger)) return false
-  return doc.nodes.some((n) => serviceAction(n)?.target === trigger.path)
 }
 
 export async function baseline(trigger: Trigger, source: TriggerSources, all: WorkflowRun[]) {

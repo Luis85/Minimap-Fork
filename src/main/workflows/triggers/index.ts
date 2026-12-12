@@ -13,19 +13,21 @@ import { inputs } from '../monitor/inputs'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
-import { baseline, circular, collectEvents } from './events'
+import { circular } from './cycles'
+import { baseline, collectEvents } from './events'
 
 type Failure = { reason: RunReason }
 type Outcome = { ok: true } | Failure
 interface Parts {
   environment: AbsolutePath
   data: AppData
+  ready?: Promise<void> | undefined
   owns?: ((page: Page | undefined) => boolean) | undefined
   library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>
   policy: ReturnType<typeof createWorkflowPolicy>
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
-  preview: (target: { id: string; version: string }) => Promise<{ plan: EffectPlan } | Failure>
+  preview: (target: { id: string; version: string; file: string }) => Promise<{ plan: EffectPlan } | Failure>
   source: TriggerSources
   changed: (runId: string) => void
 }
@@ -53,14 +55,26 @@ export function createTriggers(parts: Parts) {
     return { actor: state.actor, entries }
   }
 
+  async function safeGraph(definition: WorkflowDefinition, rows: Activation[]) {
+    const others: WorkflowDefinition[] = []
+    for (const entry of rows) {
+      if (entry.status === 'paused' || entry.id === definition.id) continue
+      const doc = await parts.library.version({ id: entry.id, version: entry.version })
+      if ('reason' in doc || doc.file !== entry.file) continue
+      others.push(doc.definition)
+    }
+    return !circular(definition, others)
+  }
+
   async function activate(input: RunStart): Promise<Outcome> {
+    await parts.ready
     const { id, version, file } = input.plan
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' }
     const doc = await parts.library.version({ id, version })
     if ('reason' in doc || doc.file !== file) return { reason: 'changed' }
     const trigger = triggerOf(doc.definition)
-    if (!trigger || trigger.kind === 'manual' || circular(trigger, doc.definition))
+    if (!trigger || trigger.kind === 'manual' || !(await safeGraph(doc.definition, state.entries)))
       return { reason: 'invalidDefinition' }
     if (!assigned(doc.definition, state.actor)) return { reason: 'denied' }
     if (!inputs(doc.definition, {}) || Object.keys(input.values).length) return { reason: 'inputs' }
@@ -68,7 +82,7 @@ export function createTriggers(parts: Parts) {
     if ('reason' in all) return all
     const initial = await baseline(trigger, source, all.runs)
     if (!initial) return { reason: 'unavailable' }
-    const live = await parts.preview({ id, version })
+    const live = await parts.preview({ id, version, file })
     if ('reason' in live) return live
     if (live.plan.file !== file) return { reason: 'changed' }
     if (!live.plan.permissions.length) return { reason: 'denied' }
@@ -88,7 +102,7 @@ export function createTriggers(parts: Parts) {
       status: 'active',
       nonce: crypto.randomUUID()
     }
-    if (!storage.register(row)) return { reason: 'unavailable' }
+    if (!storage.register(row, state.entries)) return { reason: 'conflict' }
     parts.changed('')
     return { ok: true }
   }
@@ -102,7 +116,9 @@ export function createTriggers(parts: Parts) {
     const target = { id: row.id, version: row.version }
     const doc = await parts.library.version(target)
     if ('reason' in doc || doc.file !== row.file || !assigned(doc.definition, row.actor)) return undefined
-    const result = await parts.preview(target)
+    const state = storage.read()
+    if (!state || !(await safeGraph(doc.definition, state.entries))) return undefined
+    const result = await parts.preview({ ...target, file: row.file })
     if ('reason' in result || result.plan.file !== row.file) return undefined
     const { plan } = result
     if (!plan.permissions.length) return undefined

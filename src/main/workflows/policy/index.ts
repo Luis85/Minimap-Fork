@@ -26,6 +26,8 @@ interface Services {
   library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>
   runs: Pick<ReturnType<typeof createWorkflowRuns>, 'get'>
   cipher?: WorkflowCipher | undefined
+  containsSecret?: (text: string) => boolean
+  rememberSecret?: (name: string, value: string) => void
   authority: WorkflowAuthority
 }
 interface EffectRequest {
@@ -149,13 +151,18 @@ function usageEntry(request: EffectRequest) {
 
 export function createWorkflowPolicy(parts: Services) {
   const ledger = createLedger(parts.data, parts.environment)
-  async function preview(version: { id: string; version: string }): Promise<{ plan: EffectPlan } | Problem> {
+  async function preview(version: {
+    id: string
+    version: string
+    file?: string
+  }): Promise<{ plan: EffectPlan } | Problem> {
     const doc = await parts.library.version(version)
-    if ('reason' in doc) return { reason: 'changed' }
+    if ('reason' in doc || (version.file !== undefined && doc.file !== version.file)) return { reason: 'changed' }
+    if (parts.containsSecret && sensitive(doc.definition, parts.containsSecret)) return { reason: 'sensitive' }
     return buildPlan(parts.environment, doc.definition, doc.file, parts.authority)
   }
   async function approve(plan: EffectPlan, keys: string[]): Promise<{ ok: true } | Problem> {
-    const result = await preview({ id: plan.id, version: plan.version })
+    const result = await preview({ id: plan.id, version: plan.version, file: plan.file })
     if ('reason' in result) return result
     if (result.plan.file !== plan.file) return { reason: 'changed' }
     if (keys.some((key) => !result.plan.permissions.some((p) => p.key === key))) return { reason: 'denied' }
@@ -165,11 +172,13 @@ export function createWorkflowPolicy(parts: Services) {
     if (!v.is(secretName, name) || !value || !parts.cipher) return { reason: 'unavailable' }
     const encrypted = await parts.cipher.seal(value)
     if ('reason' in encrypted || encrypted.value === value) return { reason: 'unavailable' }
-    return ledger.update((project) => {
+    const saved = ledger.update((project) => {
       project.secrets = project.secrets.filter((s) => s.name !== name)
       project.secrets.push({ name, ciphertext: encrypted.value })
       return undefined
     })
+    if ('ok' in saved) parts.rememberSecret?.(name, value)
+    return saved
   }
   async function perform<T>(input: EffectRequest, action: Action<T>): Promise<{ value: T } | Problem> {
     const request = structuredClone(input)
@@ -216,7 +225,12 @@ export function createWorkflowPolicy(parts: Services) {
         const usage = v.safeParse(usageSchema, result.measured)
         if (!usage.success || 'reason' in ledger.measure(entry, usage.output)) return { reason: 'uncertain' }
       }
-      if (sensitive(result.value, (text) => privateValues.some((secret) => text.includes(secret))))
+      if (
+        sensitive(
+          result.value,
+          (text) => !!parts.containsSecret?.(text) || privateValues.some((secret) => text.includes(secret))
+        )
+      )
         return { reason: 'sensitive' }
       return { value: result.value }
     } catch {

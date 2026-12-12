@@ -1,4 +1,6 @@
 export const workflowMonitor = {
+  yes: 'Ja',
+  no: 'Nein',
   triggers: {
     title: 'Automatik',
     start: 'Startauslöser',

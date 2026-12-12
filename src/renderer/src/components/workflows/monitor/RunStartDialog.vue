@@ -9,14 +9,14 @@ import type { EngineValues } from '../../../../../shared/workflows/engine'
 import RunPermissions from './RunPermissions.vue'
 import ModalDialog from '../../ui/ModalDialog.vue'
 
-const props = defineProps<{ definition: WorkflowDefinition }>()
+const props = defineProps<{ definition: WorkflowDefinition; file: string; disabled: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const store = useWorkflowRunsStore()
 const view = useViewStore()
 const t = useMessages()
 const l = computed(() => t.value.workflows.monitor)
 const checked = ref<string[]>([])
-const raw = ref<Record<string, string>>({})
+const raw = ref<Record<string, string | number>>({})
 const fields = computed(() =>
   (readRows(props.definition.settings?.['startFields']) ?? []).filter(
     (f) => !f['secret'] && !f['sensitive'] && !f['secretRef']
@@ -24,12 +24,19 @@ const fields = computed(() =>
 )
 const permissionList = computed(() => store.plan?.permissions ?? [])
 const missing = computed(() => permissionList.value.some((p) => !checked.value.includes(p.key)))
+const blocked = computed(
+  () => props.disabled || !store.plan || store.plan.file !== props.file || missing.value || store.busy
+)
+function booleanCaption(value: unknown) {
+  if (typeof value !== 'boolean') return t.value.workflows.canvas.none
+  return value ? l.value.yes : l.value.no
+}
 async function start() {
-  if (!store.plan || missing.value) return
+  if (!store.plan || blocked.value) return
   const values: EngineValues = {}
   for (const row of fields.value) {
-    const text = raw.value[row.name]
-    if (text === undefined || !text.trim()) continue
+    const text = String(raw.value[row.name] ?? '')
+    if (!text.trim()) continue
     const parsed = exampleValue(row.type, text)
     if (parsed === undefined) {
       store.problem = 'inputs'
@@ -44,7 +51,7 @@ async function start() {
   }
 }
 onMounted(() => {
-  if (props.definition.version) void store.preview(props.definition.id, props.definition.version)
+  if (props.definition.version) void store.preview(props.definition.id, props.definition.version, props.file)
 })
 </script>
 <template>
@@ -61,8 +68,9 @@ onMounted(() => {
       <label v-for="field in fields" :key="field.name" class="field"
         ><span class="caption">{{ field.name }}{{ field.required ? ' *' : '' }}</span>
         <select v-if="field.type === 'boolean'" v-model="raw[field.name]">
-          <option value="">{{ field['default'] ?? t.workflows.canvas.none }}</option>
-          <option v-for="value in ['true', 'false']" :key="value" :value="value">{{ value }}</option>
+          <option value="">{{ booleanCaption(field['default']) }}</option>
+          <option value="true">{{ l.yes }}</option>
+          <option value="false">{{ l.no }}</option>
         </select>
         <input
           v-else
@@ -76,7 +84,7 @@ onMounted(() => {
     </div>
     <footer>
       <button class="button" type="button" :disabled="store.busy" @click="emit('close')">{{ l.close }}</button
-      ><button type="button" class="button primary" :disabled="!store.plan || store.busy || missing" @click="start">
+      ><button type="button" class="button primary" :disabled="blocked" @click="start">
         {{ l.approve }}
       </button>
     </footer>

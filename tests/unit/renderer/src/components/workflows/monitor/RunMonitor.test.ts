@@ -54,7 +54,12 @@ it('fordert pro Recht eine ausdrückliche Auswahl vor dem Start', async () => {
       ]
     }
   }))
-  const { wrapper } = mountWithApp(RunStartDialog, { props: { definition }, api, attach: true, language: 'de' })
+  const { wrapper } = mountWithApp(RunStartDialog, {
+    props: { definition, file: 'f', disabled: false },
+    api,
+    attach: true,
+    language: 'de'
+  })
   await flushPromises()
   expect(wrapper.get('button.primary').attributes('disabled')).toBeDefined()
   await wrapper.get('input[type=checkbox]').setValue(true)
@@ -105,4 +110,52 @@ it('zeigt ein Ende ohne Live-Hinweis und markiert Handlungsbedarf', async () => 
   expect(wrapper.get('[role=status]').text()).toBe('Completed')
   await wrapper.setProps({ point: { ...point, state: { ...point.state, status: 'waiting' as const } } })
   expect(wrapper.get('[role=status]').attributes('data-state')).toBe('waiting')
+})
+
+it.each([0, 42])('übermittelt die Zahl %i und zeigt die boolesche Auswahl auf Deutsch', async (n) => {
+  const api = createFakeApi()
+  const plan = { id: definition.id, version: 'published', file: 'f', permissions: [] }
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  api.answer(workflowRuns.preview, () => ({ plan }))
+  api.answer(workflowRuns.start, () => ({ reason: 'denied' }))
+  const doc = {
+    ...definition,
+    settings: {
+      startFields: [
+        { name: 'anzahl', type: 'number' },
+        { name: 'ok', type: 'boolean', default: false }
+      ]
+    }
+  }
+  const { wrapper } = mountWithApp(RunStartDialog, {
+    props: { definition: doc, file: 'f', disabled: false },
+    api,
+    attach: true,
+    language: 'de'
+  })
+  await flushPromises()
+  expect(wrapper.get('select').text()).toContain('Nein')
+  expect(wrapper.get('select').text()).toContain('Ja')
+  await wrapper.get('input[type=number]').setValue(String(n))
+  await wrapper.get('button.primary').trigger('click')
+  await flushPromises()
+  expect(api.workflowRuns.start).toHaveBeenCalledWith(expect.objectContaining({ values: { 'start.anzahl': n } }))
+  wrapper.unmount()
+})
+it('sperrt den Start bei vertauschter Datei trotz gleicher ID und Version', async () => {
+  const api = createFakeApi()
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  api.answer(workflowRuns.preview, () => ({
+    plan: { id: definition.id, version: 'published', file: 'fremd', permissions: [] }
+  }))
+  const { wrapper } = mountWithApp(RunStartDialog, {
+    props: { definition, file: 'f', disabled: false },
+    api,
+    attach: true
+  })
+  await flushPromises()
+  expect(api.workflowRuns.preview).toHaveBeenCalledWith({ id: definition.id, version: 'published', file: 'f' })
+  expect(wrapper.get('button.primary').attributes('disabled')).toBeDefined()
+  expect(useWorkflowRunsStore().problem).toBe('changed')
+  wrapper.unmount()
 })

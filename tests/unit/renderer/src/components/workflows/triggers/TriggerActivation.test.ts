@@ -47,7 +47,7 @@ it('öffnet die Aktivierung ohne Vorwahl und sendet erst nach Auswahl der Rechte
     ]
   }
   const { wrapper } = mountWithApp(TriggerActivation, {
-    props: { definition, disabled: false },
+    props: { definition, disabled: false, file: 'published' },
     api,
     attach: true,
     language: 'de'
@@ -60,4 +60,26 @@ it('öffnet die Aktivierung ohne Vorwahl und sendet erst nach Auswahl der Rechte
   await wrapper.get('button.primary').trigger('click')
   await flushPromises()
   expect(activate).toHaveBeenCalledOnce()
+})
+
+it('sperrt eine bereits offene Aktivierung bei nachträglichem Konflikt', async () => {
+  const api = createFakeApi()
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  api.answer(workflowRuns.triggers, () => ({ actor: 'human:here', entries: [] }))
+  api.answer(workflowRuns.preview, () => ({ plan: { id: 'demo', version: '1', file: 'original', permissions: [] } }))
+  const definition: WorkflowDefinition = {
+    id: 'demo',
+    name: 'Demo',
+    version: '1',
+    nodes: [{ id: 's', x: 0, y: 0, width: 20, height: 20, kind: 'start', settings: { trigger: { kind: 'git' } } }],
+    flows: [],
+    lanes: []
+  }
+  const { wrapper } = mountWithApp(TriggerActivation, { api, props: { definition, file: 'original', disabled: false } })
+  await wrapper.get('[data-action=activate]').trigger('click')
+  await flushPromises()
+  expect(api.workflowRuns.preview).toHaveBeenCalledWith({ id: 'demo', version: '1', file: 'original' })
+  await wrapper.setProps({ disabled: true })
+  expect(wrapper.get('button.primary').attributes('disabled')).toBeDefined()
+  wrapper.unmount()
 })

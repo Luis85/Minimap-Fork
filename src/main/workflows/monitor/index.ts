@@ -14,6 +14,8 @@ import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { PrepareWorkspace, WorkflowExecutor } from '../executor'
 import type { createWorkflowLibrary } from '../library'
 import { createWorkflowPolicy } from '../policy'
+import { createSecretGuard } from '../policy/secret-guard'
+import { sensitive } from '../runs/storage'
 import type { WorkflowAuthority } from '../policy/plan'
 import { createWorkflowRuns } from '../runs'
 import { createDispatch } from './dispatch'
@@ -64,10 +66,13 @@ export function createRunMonitor(parts: Parts) {
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
   const executors = [waitExecutor(source), ...parts.executors]
   const actors = createActivations(data, environment)
-  const runs = createWorkflowRuns(data, environment)
+  const secrets = createSecretGuard(data, environment, parts.cipher)
+  const runs = createWorkflowRuns(data, environment, { containsSecret: secrets.contains })
   const policy = createWorkflowPolicy({
     ...parts,
     runs,
+    containsSecret: secrets.contains,
+    rememberSecret: secrets.remember,
     authority: (input) =>
       assigned(input.definition, actors.read()?.actor)
         ? parts.authority(input)
@@ -91,25 +96,42 @@ export function createRunMonitor(parts: Parts) {
       parts.changed(id)
     }
   })
-  const existing = runs.list()
-  if ('runs' in existing) for (const run of existing.runs) runs.recover(run.runId, run.checkpoints.length)
+  function recover() {
+    if (!secrets.available()) return
+    const existing = runs.list()
+    if ('runs' in existing) for (const run of existing.runs) runs.recover(run.runId, run.checkpoints.length)
+  }
+  const ready = secrets.ready?.then(recover)
+  if (!ready) recover()
 
-  async function preview(version: { id: string; version: string }): Promise<{ plan: EffectPlan } | Problem> {
+  async function saveSecret(name: string, value: string) {
+    await ready
+    if (!secrets.available()) return { reason: 'unavailable' } as const
+    return policy.saveSecret(name, value)
+  }
+
+  async function preview(version: {
+    id: string
+    version: string
+    file?: string
+  }): Promise<{ plan: EffectPlan } | Problem> {
+    await ready
+    if (!secrets.available()) return { reason: 'unavailable' }
     const doc = await library.version(version)
-    if ('reason' in doc) return { reason: 'changed' }
+    if ('reason' in doc || (version.file !== undefined && doc.file !== version.file)) return { reason: 'changed' }
     if (!assigned(doc.definition, actors.read()?.actor)) return { reason: 'denied' }
-    const ready = doc.definition.nodes.every(
+    const executable = doc.definition.nodes.every(
       (n) =>
         ['start', 'end', 'parallel', 'exclusive', 'subprocess'].includes(n.kind) ||
         executors.some((e) => e.available(n))
     )
-    if (!ready) return { reason: 'unavailable' }
-    return policy.preview(version)
+    if (!executable) return { reason: 'unavailable' }
+    return policy.preview({ ...version, file: doc.file })
   }
 
   async function start(input: RunStart, page?: Page): Promise<Changed> {
     const { id, version } = input.plan
-    const ready = await preview({ id, version })
+    const ready = await preview({ id, version, file: input.plan.file })
     if ('reason' in ready) return ready
     if (ready.plan.file !== input.plan.file) return { reason: 'changed' }
     if (!ready.plan.permissions.every((p) => input.keys.includes(p.key))) return { reason: 'denied' }
@@ -117,12 +139,14 @@ export function createRunMonitor(parts: Parts) {
     if ('reason' in doc || doc.file !== ready.plan.file) return { reason: 'changed' }
     const fields = inputs(doc.definition, input.values)
     if (!fields) return { reason: 'inputs' }
+    if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
     const grant = await policy.approve(ready.plan, input.keys)
     if ('reason' in grant) return grant
     return delivery.accept(runs.start(doc.definition, crypto.randomUUID(), fields, undefined, ready.plan), page)
   }
 
   function list(): { items: MonitoredRun[] } | Problem {
+    if (!secrets.available()) return { reason: 'unavailable' }
     const result = runs.list()
     if ('reason' in result) return result
     const items: MonitoredRun[] = []
@@ -135,8 +159,16 @@ export function createRunMonitor(parts: Parts) {
   }
 
   function control(input: RunControl, page?: Page): Changed {
+    if (!secrets.available()) return { reason: 'unavailable' }
+    if (input.kind === 'answer') {
+      if (secrets.contains(input.answer)) return { reason: 'sensitive' }
+      if (automaticQuestion(input.questionId)) return { reason: 'denied' }
+    }
+    return applyControl(input, page)
+  }
+
+  function applyControl(input: RunControl, page?: Page): Changed {
     const { runId, sequence, kind } = input
-    if (input.kind === 'answer' && automaticQuestion(input.questionId)) return { reason: 'denied' }
     if (kind === 'fork') return delivery.accept(runs.fork(runId, sequence, crypto.randomUUID()), page)
     if (kind === 'restart') return delivery.accept(runs.restart(runId, sequence, crypto.randomUUID()), page)
     const current = runs.get(runId)
@@ -152,15 +184,19 @@ export function createRunMonitor(parts: Parts) {
     }
     return changed
   }
-  const triggers = createTriggers({ ...parts, source, runs, preview, policy, accept: delivery.accept })
+  const triggers = createTriggers({ ...parts, source, runs, preview, policy, accept: delivery.accept, ready })
   return {
     triggers,
-    tick: triggers.tick,
+    ready,
+    tick: async (page?: Page) => {
+      await ready
+      if (secrets.available()) await triggers.tick(page)
+    },
     list,
     preview,
     start,
     control,
-    saveSecret: policy.saveSecret,
+    saveSecret,
     revoke: policy.revoke
   }
 }

@@ -72,7 +72,7 @@ export const workflowRuns = {
     reads: true
   }),
   preview: request('workflow-runs.preview', {
-    in: v.object({ id: key, version: key }),
+    in: v.object({ id: key, version: key, file: key }),
     out: v.union([v.object({ plan: effectPlanSchema }), issue]),
     reads: true
   }),

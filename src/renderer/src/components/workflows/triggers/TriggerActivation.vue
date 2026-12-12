@@ -8,7 +8,7 @@ import ModalDialog from '../../ui/ModalDialog.vue'
 import RunPermissions from '../monitor/RunPermissions.vue'
 import MissedOccurrences from './MissedOccurrences.vue'
 
-const props = defineProps<{ definition: WorkflowDefinition; disabled: boolean }>()
+const props = defineProps<{ definition: WorkflowDefinition; disabled: boolean; file: string }>()
 const store = useWorkflowRunsStore()
 const t = useMessages()
 const l = computed(() => t.value.workflows.monitor.triggers)
@@ -17,7 +17,12 @@ const checked = ref<string[]>([])
 const trigger = computed(() => triggerOf(props.definition))
 const current = computed(() => store.automation?.entries.find((row) => row.id === props.definition.id))
 const blocked = computed(
-  () => store.busy || !store.plan || store.plan.permissions.some((p) => !checked.value.includes(p.key))
+  () =>
+    props.disabled ||
+    store.busy ||
+    !store.plan ||
+    store.plan.file !== props.file ||
+    store.plan.permissions.some((p) => !checked.value.includes(p.key))
 )
 const detail = computed(() => {
   const value = trigger.value
@@ -30,7 +35,7 @@ const detail = computed(() => {
 async function show() {
   checked.value = []
   visible.value = true
-  if (props.definition.version) await store.preview(props.definition.id, props.definition.version)
+  if (props.definition.version) await store.preview(props.definition.id, props.definition.version, props.file)
   await store.loadTriggers()
 }
 async function activate() {
@@ -72,7 +77,7 @@ onMounted(() => {
             {{ l.disable }}
           </button>
           <MissedOccurrences
-            v-if="current.missed && current.version === definition.version"
+            v-if="current.missed && current.file === file && !disabled"
             :row="current"
             :trigger="trigger"
           />

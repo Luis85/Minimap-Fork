@@ -48,8 +48,10 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     try {
       const result = await api.workflowRuns.list()
       if (generation !== ticket) return
-      if ('reason' in result) problem.value = result.reason
-      else items.value = result.items
+      if ('reason' in result) {
+        items.value = []
+        problem.value = result.reason
+      } else items.value = result.items
     } catch {
       if (generation === ticket) problem.value = 'unavailable'
     }
@@ -76,11 +78,13 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
       busy.value = false
     }
   }
-  async function preview(id: string, version: string) {
+  async function preview(id: string, version: string, file: string) {
     plan.value = undefined
-    const response = await perform(() => api.workflowRuns.preview({ id, version }))
+    const response = await perform(() => api.workflowRuns.preview({ id, version, file }))
     if (!response) return
     if ('reason' in response) problem.value = response.reason
+    else if (response.plan.file !== file || response.plan.id !== id || response.plan.version !== version)
+      problem.value = 'changed'
     else plan.value = response.plan
   }
   async function change(input: RunStart | RunControl) {
