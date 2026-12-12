@@ -20,6 +20,7 @@ import {
   createFileSearch,
   createPreviewTickets,
   createPreviewWatch,
+  writeMarkdownDraft,
   guardPreviewFrames,
   handlePreviewScheme
 } from '../explorer'
@@ -215,7 +216,9 @@ function build(
   own(inboxDelivery)
   const startReport = createStartReport(log, startClock)
   // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (technik/170).
-  const leave = createLeave()
+  const leave = createLeave((root, { path, revision }) => {
+    writeMarkdownDraft(appData, root, { path, expected: revision, draft: null })
+  })
   const quit = createQuit(leave)
   const board = createBoard({
     files,

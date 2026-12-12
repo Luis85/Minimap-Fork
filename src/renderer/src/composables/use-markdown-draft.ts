@@ -29,6 +29,8 @@ export function useMarkdownDraft(path: string, session: Session, preview: Readon
   let discarded = false
   let timer: ReturnType<typeof setTimeout> | undefined
   let queued = false
+  let pending: Promise<unknown> | undefined
+  let closingRevision: string | undefined
 
   function wanted(): DraftWrite['draft'] {
     const base = model.base.value
@@ -65,7 +67,8 @@ export function useMarkdownDraft(path: string, session: Session, preview: Readon
       return
     }
     queued = false
-    if ((await write(draft)) && queued) await flush()
+    pending = write(draft)
+    if ((await pending) && queued) await flush()
   }
 
   async function load(): Promise<void> {
@@ -107,6 +110,18 @@ export function useMarkdownDraft(path: string, session: Session, preview: Readon
     else void flush()
   }
 
+  // Das Fenster bleibt bis zur letzten Rückfrage bedienbar. Eine spätere Änderung
+  // bekommt sofort eine neue Revision, auf die sich das Verwerfen nicht bezieht.
+  guard.draftRevision = async () => {
+    const current = wanted()
+    if (!current || offer.value) return undefined
+    await pending
+    await flush()
+    if (stored?.text !== current.text || stored.baseHash !== current.baseHash || offer.value) return undefined
+    closingRevision = stored.revision
+    return closingRevision
+  }
+
   guard.discardDraft = () => {
     discarded = true
     void flush()
@@ -114,14 +129,16 @@ export function useMarkdownDraft(path: string, session: Session, preview: Readon
 
   // Erste Änderung und Speichern sofort. Weitere Eingaben bündeln, ohne eine Schreibpause abzuwarten.
   watch([model.draft, model.base], () => {
-    if (!model.dirty.value || !stored) void flush()
+    if (!model.dirty.value || !stored || closingRevision === stored.revision) void flush()
     else if (timer === undefined)
       timer = setTimeout(() => {
         timer = undefined
         void flush()
       }, 250)
   })
-  onMounted(() => void load())
+  onMounted(() => {
+    pending = load()
+  })
   onScopeDispose(() => void flush())
 
   return { offer, failure, busy, readOnly, canRestore, restore, discardOffer, retry }
