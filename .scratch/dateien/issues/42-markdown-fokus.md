@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 42: Fokusmodus mit sicherer Rückkehr
 
 **What to build:** Eine Taste oder die Leiste blendet andere Felder vorübergehend aus.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q11, Q63, Q70, Q75](../specs/markdown-experience
 - [ ] Mit laufender Session und ungespeichertem Entwurf prüfen, dass kein Prozess neu startet und kein Text verloren geht.
 
 ## Comments
+
+- 7a37633a1 gebaut in Welle 5, Prüfung am Ende.
