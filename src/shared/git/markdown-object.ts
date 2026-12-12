@@ -9,7 +9,10 @@ export const markdownHead = v.union([
 export type MarkdownHead = v.InferOutput<typeof markdownHead>
 
 /** Nur eine reguläre Datei am exakt angeforderten Pfad. Git nennt die Länge in Bytes. */
-export function markdownObject(output: string, path: string) {
+export function markdownObject(
+  output: string,
+  path: string
+): { id: string; size: number } | { reason: 'untracked' | 'unavailable' | 'tooLarge' } {
   if (!output) return { reason: 'untracked' } as const
   const match = /^100(?:644|755) blob ([a-f0-9]{40}(?:[a-f0-9]{24})?) +(\d+)\t([^\0]+)\0$/.exec(output)
   if (!match || match[3] !== path) return { reason: 'unavailable' } as const
