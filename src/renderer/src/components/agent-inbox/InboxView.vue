@@ -8,7 +8,8 @@ import { useInboxViewStore } from '../../stores/inbox-view'
 import AppIcon from '../ui/AppIcon.vue'
 import InboxSettings from './InboxSettings.vue'
 import InboxJobs from './InboxJobs.vue'
-import InboxProfileList from './InboxProfileList.vue'
+import type { InboxGrant } from '../../../../shared/agent-inbox/access'
+import InboxDirectory from './InboxDirectory.vue'
 import InboxDeliveryLimits from './InboxDeliveryLimits.vue'
 import InboxLiveDelivery from './InboxLiveDelivery.vue'
 import InboxMessageDeliveries from './InboxMessageDeliveries.vue'
@@ -48,15 +49,31 @@ const {
 } = useInboxNavigation(root, conversation)
 const profileDialog = ref<'list' | 'new'>()
 const editId = ref<string>()
+const grant = ref<InboxGrant>()
+const recipient = ref<string>()
+function promote(entry: InboxGrant) {
+  grant.value = entry
+  profileDialog.value = 'new'
+}
+function writeTo(actor: string) {
+  recipient.value = actor
+  newChat.value = true
+}
+function clearChat() {
+  recipient.value = undefined
+  newChat.value = false
+}
+function showRights() {
+  memory.configure({ tab: 'settings', section: 'rights' })
+}
 const slow = ref(false)
 const detailRow = computed(() => (state.value.details ? selection.value : undefined))
 const empty = computed(() => !store.rows.length && !diagnostics.value.length)
-const profileProblems = computed(() => store.snapshot.diagnostics.filter(({ kind }) => kind === 'profile'))
 const action = computed(() => {
   const tab = state.value.tab
   if (tab === 'agents') return t.value.inbox.newAgent
-  if (tab === 'jobs' && store.profiles.length) return t.value.inbox.view.newJob
-  if (tab === 'messages' && !empty.value && store.profiles.length) return t.value.inbox.newChat
+  if (tab === 'jobs' && store.recipients.length) return t.value.inbox.view.newJob
+  if (tab === 'messages' && !empty.value && store.recipients.length) return t.value.inbox.newChat
   return undefined
 })
 function profile(id?: string) {
@@ -64,7 +81,7 @@ function profile(id?: string) {
   profileDialog.value = id ? 'list' : 'new'
 }
 function create() {
-  if (state.value.tab === 'agents' || !store.profiles.length) profile()
+  if (state.value.tab === 'agents' || !store.recipients.length) profile()
   else newChat.value = true
 }
 async function openJob(threadId: string, messageId: string) {
@@ -129,13 +146,17 @@ onBeforeUnmount(() => clearTimeout(delay))
     >
     <InboxSettings v-else-if="state.tab === 'settings'" />
     <InboxJobs v-else-if="state.tab === 'jobs'" @open="openJob" />
-    <div v-else-if="state.tab === 'agents'" class="directory">
-      <button class="button" @click="profileDialog = 'list'">{{ t.inbox.view.openProfiles }}</button>
-      <InboxProfileList :profiles="store.profiles" :diagnostics="profileProblems" :busy="false" @edit="profile" />
-    </div>
+    <InboxDirectory
+      v-else-if="state.tab === 'agents'"
+      @rights="showRights"
+      @promote="promote"
+      @manage="profileDialog = 'list'"
+      @edit="profile"
+      @write="writeTo"
+    />
     <div v-else-if="empty" class="empty">
       <button class="button primary" @click="create">
-        <AppIcon name="plus" />{{ store.profiles.length ? t.inbox.newChat : t.inbox.newAgent }}
+        <AppIcon name="plus" />{{ store.recipients.length ? t.inbox.newChat : t.inbox.newAgent }}
       </button>
     </div>
     <div v-else class="inbox-body">
@@ -145,7 +166,7 @@ onBeforeUnmount(() => clearTimeout(delay))
         :lists="lists"
         :class="{ 'narrow-hidden': state.conversation && !!selection }"
         :rows="visible"
-        :profiles="store.profiles"
+        :profiles="store.recipients"
         :selected-id="selection?.key"
         :diagnostics="diagnostics"
         @select="select"
@@ -158,7 +179,7 @@ onBeforeUnmount(() => clearTimeout(delay))
         @reply="reply"
         :class="{ 'narrow-hidden': !state.conversation }"
         :row="selection"
-        :profiles="store.profiles"
+        :profiles="store.recipients"
         :details-open="state.details"
         @back="back"
         @details="details"
@@ -188,18 +209,31 @@ onBeforeUnmount(() => clearTimeout(delay))
         </template>
       </InboxConversation>
       <div v-else class="conversation empty narrow-hidden">{{ t.inbox.noSelection }}</div>
-      <InboxThreadDetails v-if="detailRow" :row="detailRow" :profiles="store.profiles" @close="details">
+      <InboxThreadDetails v-if="detailRow" :row="detailRow" :profiles="store.recipients" @close="details">
         <template #default="{ thread }"><InboxDeliveryLimits :thread="thread" /></template>
       </InboxThreadDetails>
     </div>
 
-    <InboxNewChat v-if="newChat" :assignment="state.tab === 'jobs'" @close="newChat = false" @created="created" />
+    <InboxNewChat
+      v-if="newChat"
+      :assignment="state.tab === 'jobs'"
+      :recipient="recipient"
+      @close="clearChat"
+      @created="
+        (id) => {
+          clearChat()
+          created(id)
+        }
+      "
+    />
     <InboxProfileDialogs
       v-if="profileDialog"
       :initial="profileDialog"
       :edit-id="editId"
+      :grant="grant"
       @close="
         profileDialog = undefined;
+        grant = undefined;
         editId = undefined
       "
     />
@@ -215,14 +249,6 @@ onBeforeUnmount(() => clearTimeout(delay))
   font-size: var(--text-s);
   padding: 4px 8px;
   min-height: 28px;
-}
-.directory {
-  overflow: auto;
-  flex: 1;
-  padding: 20px var(--page-inline);
-}
-.directory .button {
-  margin-bottom: 16px;
 }
 .inbox {
   display: flex;

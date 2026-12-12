@@ -123,7 +123,7 @@ export function routeInbox(
     const root = await rootOf(sender)
     if (!context || !root || !writer) return { reason: 'unavailable' } as const
     const live = () => !sender.isDestroyed() && registry.environmentOf(sender)?.path === context
-    return postFromInbox({ context, snapshot: model.current(root), writer, coordinator, live }, input)
+    return postFromInbox({ context, snapshot: model.current(root), writer, coordinator, live, appData }, input)
   }
   const views = inboxViewRoutes(rootOf, registry, appData)
   return router.area(inbox, {

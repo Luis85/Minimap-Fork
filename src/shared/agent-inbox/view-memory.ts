@@ -1,11 +1,15 @@
 import * as v from 'valibot'
-import { inboxIdSchema } from './model'
+import { inboxIdSchema, profileIdSchema } from './model'
 
 export const inboxTabs = ['messages', 'jobs', 'agents', 'settings'] as const
 export const inboxFilters = ['needs', 'unread', 'all', 'running', 'failed', 'later', 'halted', 'archive'] as const
 export const inboxSections = ['general', 'limits', 'rights', 'alerts', 'mcp', 'files', 'diagnosis'] as const
 const offset = v.pipe(v.number(), v.minValue(0), v.maxValue(1_000_000_000))
 const ids = v.array(inboxIdSchema)
+export const agentSymbols = ['◇', '□', '△', '○', '◆'] as const
+export const agentAccents = ['neutral', 'teal', 'violet', 'stone', 'moss'] as const
+const mark = v.object({ symbol: v.picklist(agentSymbols), accent: v.picklist(agentAccents) })
+export type InboxMark = v.InferOutput<typeof mark>
 const preference = v.object({
   tab: v.picklist(inboxTabs),
   section: v.picklist(inboxSections),
@@ -14,6 +18,7 @@ const preference = v.object({
   selected: v.nullable(inboxIdSchema),
   action: v.nullable(v.pipe(v.string(), v.maxLength(256))),
   details: v.boolean(),
+  marks: v.optional(v.record(profileIdSchema, mark)),
   muted: v.optional(ids),
   expanded: v.optional(v.array(v.picklist(['rights', 'chain', 'metadata']))),
   conversation: v.boolean(),

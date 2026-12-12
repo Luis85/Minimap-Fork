@@ -30,7 +30,7 @@ const emit = defineEmits<{ jump: [id: string] }>()
 const quote = computed(() => props.thread.messages.find((m) => m.id === draft.value.replyTo))
 const busy = ref(false)
 const failed = ref(false)
-const all = computed(() => activeRecipients(props.thread, inbox.profiles))
+const all = computed(() => activeRecipients(props.thread, inbox.recipients))
 const options = computed(() => [
   ...all.value,
   ...props.thread.participants.filter((id) => id.startsWith('human:') && id !== INBOX_OWNER)
@@ -50,7 +50,7 @@ const receivers = computed(() =>
 )
 const canSend = computed(() => !busy.value && !!draft.value.body.trim() && receivers.value.length > 0)
 
-const name = (id: string) => nameOf(id, inbox.profiles, t.value.inbox.owner)
+const name = (id: string) => nameOf(id, inbox.recipients, t.value.inbox.owner)
 const shortcut = computed(() => (api.host.id === 'darwin' ? words.value.shortcut.mac : words.value.shortcut.other))
 const placeholder = computed(() =>
   words.value.toPlaceholder(

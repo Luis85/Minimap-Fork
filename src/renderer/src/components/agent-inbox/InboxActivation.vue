@@ -16,7 +16,7 @@ const label = computed(() => {
   if (!props.expects) return words.noStart
   if (state.settings.paused || (props.threadId && state.pausedThreads.includes(props.threadId)))
     return t.value.inbox.delivery.settings.paused
-  const profiles = props.to.map((id) => profileOf(id, store.profiles))
+  const profiles = props.to.map((id) => profileOf(id, store.recipients))
   const mailbox = profiles.filter((a) => a?.provider === 'mailbox').length
   const automatic = profiles.filter(
     (a) => a?.provider === 'claude-code' && a.activation === 'addressed' && a.capabilityProfile === 'read-only'

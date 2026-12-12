@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
-import type { InboxSnapshot } from '../../../shared/agent-inbox/model'
+import type { AgentProfile, InboxSnapshot } from '../../../shared/agent-inbox/model'
 import type {
+  InboxProfilePreview,
   InboxProfileOpenResult,
   InboxProfileWrite,
   InboxProfileWriteResult
@@ -10,6 +11,7 @@ import { inbox } from '../../../shared/contract/inbox'
 import { inboxRequest, inboxWriteRefusals } from '../agent-inbox/ipc'
 import { followValue } from '../../../shared/contract/follow-value'
 import { useInboxDeferrals } from './inbox-deferrals'
+import { useInboxAccess } from './inbox-access'
 import { useInboxViewStore } from './inbox-view'
 import { inboxRows, matchesFilter } from '../agent-inbox/threads'
 import { api } from '../app/api'
@@ -23,6 +25,31 @@ export const useInboxStore = defineStore('inbox', () => {
   const memory = useInboxViewStore()
   const reminders = useInboxDeferrals()
   const profiles = computed(() => snapshot.value.profiles)
+  const access = useInboxAccess()
+  const recipients = computed(() => {
+    const known = new Map(profiles.value.map((p) => [p.id, p]))
+    for (const grant of access.snapshot?.grants ?? []) {
+      const { actor, name, capabilities, role, targets, rights } = grant.requested
+      const id = actor.slice(6)
+      if (known.has(id) || grant.state !== 'approved' || !rights.includes('read')) continue
+      const mailbox: AgentProfile = {
+        id,
+        name,
+        capabilities,
+        description: role,
+        provider: 'mailbox',
+        model: 'default',
+        effort: 'default',
+        activation: 'disabled',
+        capabilityProfile: 'read-only',
+        maxConcurrentRuns: 1,
+        body: '',
+        allowedTargets: targets
+      }
+      known.set(id, mailbox)
+    }
+    return [...known.values()]
+  })
   const rows = computed(() => inboxRows(snapshot.value, memory.seen))
   const openCount = computed(() => rows.value.filter((row) => matchesFilter(row, 'all')).length)
   const loaded = shallowRef(false)
@@ -57,9 +84,25 @@ export const useInboxStore = defineStore('inbox', () => {
     return inboxRequest(inbox.openProfile.input, { id }, api.inbox.openProfile, inboxWriteRefusals)
   }
 
+  function previewProfile(command: InboxProfileWrite): Promise<InboxProfilePreview> {
+    return inboxRequest(inbox.previewProfile.input, command, api.inbox.previewProfile, inboxWriteRefusals)
+  }
+
   function saveProfile(command: InboxProfileWrite): Promise<InboxProfileWriteResult> {
     return inboxRequest(inbox.saveProfile.input, command, api.inbox.saveProfile, inboxWriteRefusals)
   }
 
-  return { snapshot, unavailable, loaded, profiles, rows, openCount, follow, openProfile, saveProfile }
+  return {
+    snapshot,
+    unavailable,
+    loaded,
+    profiles,
+    recipients,
+    rows,
+    openCount,
+    follow,
+    openProfile,
+    previewProfile,
+    saveProfile
+  }
 })
