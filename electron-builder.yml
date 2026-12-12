@@ -33,14 +33,23 @@ nativeModules:
   npmRebuild: false
 # Eine Liste je Plattform ersetzt die allgemeine: Gemessen mit electron-builder
 # 26 unter Windows kam mit einer Liste nur aus Ausschlüssen das ganze Repository
-# ins Paket. Darum steht unter win die volle Liste. Die Liste für macOS ist
-# unverändert und auf einem Mac nicht geprüft (Feinschliff 22).
+# ins Paket. Darum steht bei jedem System die volle Liste.
 mac:
   # macOS-Raster: Logo auf 824 von 1024 Pixeln, Quelle docs/brand/minimap-logo.svg.
   icon: build/icon-mac.png
   fileOptions:
     files:
-      - "!node_modules/node-pty/prebuilds/{win32-*,darwin-x64}/**"
+      - out/**
+      - package.json
+      - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+      - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
+      - "!node_modules/node-pty/prebuilds/{win32-*,linux-*,darwin-x64}/**"
+      - "!node_modules/node-pty/build/**"
+      - "!node_modules/**/*.{pdb,map}"
+      - "!node_modules/node-pty/lib/**/*.test.js"
+    extraResources:
+      - from: build/licenses
+        to: licenses
   target:
     - target: dir
       arch: arm64
