@@ -11,10 +11,16 @@
  * Getippt wird wie beim Umbenennen (`src/main/rename/index.ts`): erst wenn die
  * Eingabe leer ist, Enter getrennt und erst, wenn genau der Verweis darin steht.
  * Während getippt wird, hält die App dieselbe Sperre wie `/rename`.
+ *
+ * Geht das Journal nicht zu schreiben, antwortet die Warteschlange mit `failed`,
+ * nie mit einer Ausnahme. Ein Stand, der schon gilt (der Verweis ging hinaus,
+ * der Nutzer hielt zurück), bleibt für diesen Lauf im Speicher; ein „Wartet“
+ * ohne Journal geht nie hinaus.
  */
 import { gitFolder } from '../../shared/git/worktrees'
 import { entryInside, type PathPlatform } from '../../shared/path-containment'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { Refused } from '../../shared/file-problem'
 import type { HandoffResult } from '../../shared/contract/studio-handoffs'
 import { holdsCommand, showsEmptyPrompt } from '../../shared/rename/prompt-screen'
 import { sessionByAnyId, type Session } from '../../shared/session'
@@ -89,24 +95,44 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   const creating = new Set<string>()
   /** Der laufende Versuch je Auftrag: Nie zwei zugleich, sonst tippte die App den Verweis zweimal. */
   const inflight = new Map<string, Promise<boolean>>()
+  /** Was in diesem Lauf gilt, aber nicht ins Journal kam: nach Enter „Gesendet“, nie ein zweites Tippen. */
+  const unsaved = new Map<string, HandoffState>()
   let poller: ReturnType<typeof poll> | undefined
 
   const recordOf = (environment: AbsolutePath, id: string): HandoffRecord | undefined =>
     journal.of(environment).find((record) => record.id === id)
 
   /** Der Stand, wie die Oberfläche ihn sieht: ein „Wartet“ aus einem früheren Lauf ist „Zurückgehalten“. */
-  const shown = (record: HandoffRecord): HandoffRecord =>
-    record.state === 'waiting' && !live.has(record.id) ? { ...record, state: 'held' } : record
+  function shown(record: HandoffRecord): HandoffRecord {
+    const kept = unsaved.get(record.id)
+    if (kept) return { ...record, state: kept }
+    return record.state === 'waiting' && !live.has(record.id) ? { ...record, state: 'held' } : record
+  }
 
-  function save(environment: AbsolutePath, record: HandoffRecord, state: HandoffState): HandoffRecord {
+  function save(
+    environment: AbsolutePath,
+    record: HandoffRecord,
+    state: HandoffState
+  ): HandoffRecord | Refused<'failed'> {
     const next = { ...record, state, updatedAt: parts.now().toISOString() }
     // Erst `live`, dann das Journal: Scheitert das Schreiben nach Enter, tippt die App nie ein zweites Mal.
     if (state === 'waiting') live.set(record.id, environment)
     else live.delete(record.id)
-    journal.put(environment, next)
+    const put = journal.put(environment, next)
+    if ('reason' in put) {
+      log.error('Studio: Zustelljournal schreiben', `${record.id}: ${state}`)
+      // Ein „Wartet“ ohne Journal geht nicht hinaus; was nicht mehr wartet, gilt in diesem Lauf.
+      if (state === 'waiting') live.delete(record.id)
+      else unsaved.set(record.id, state)
+    } else unsaved.delete(record.id)
     parts.changed(environment)
     syncPoller()
-    return next
+    return 'reason' in put ? put : next
+  }
+
+  /** Der Stand nach einer Aktion des Nutzers für die Oberfläche; `failed`, wenn das Journal nicht ging. */
+  function answer(saved: HandoffRecord | Refused<'failed'>): HandoffResult {
+    return 'reason' in saved ? saved : { ok: true, state: saved.state }
   }
 
   /** Die Session unter ihrer heutigen ID: Nach `/bg` oder `/clear` läuft sie unter einer neuen weiter. */
@@ -150,7 +176,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     const environment = live.get(id)
     if (!environment) return true
     const record = recordOf(environment, id)
-    if (record?.state !== 'waiting') {
+    if (!record || shown(record).state !== 'waiting') {
       live.delete(id)
       return true
     }
@@ -165,6 +191,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       parts.endTyping(session)
     }
     if (typed === 'wait') return false
+    // Zurückgehalten oder verworfen, während getippt wurde: Der Nutzer hat schon entschieden.
+    if (typed === 'stuck' && !live.has(id)) return true
     // Getippt, aber Enter ging nicht: nie ein zweites Mal tippen, der Nutzer entscheidet.
     save(environment, recordOf(environment, id) ?? record, typed === 'sent' ? 'sent' : 'held')
     return true
@@ -192,7 +220,14 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
 
   async function attemptAll(): Promise<boolean> {
     let done = true
-    for (const id of [...live.keys()]) done = (await attempt(id)) && done
+    for (const id of [...live.keys()]) {
+      // Eine Ausnahme bei einem Auftrag hält die übrigen nicht auf.
+      const one = await attempt(id).catch((error: unknown) => {
+        log.error('Studio: Auftrag zustellen', error)
+        return false
+      })
+      done = one && done
+    }
     return done
   }
 
@@ -202,8 +237,9 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     for (const [id, environment] of live) {
       const record = recordOf(environment, id)
       if (!record) continue
-      const session = (await sessionNow(environment, record.session))?.id ?? record.session
-      const listed = await parts.listedNow(session)
+      const session = (await sessionNow(environment, record.session).catch(() => undefined))?.id ?? record.session
+      // Was sich nicht abfragen lässt, zählt als unbekannt; die übrigen Aufträge gehen weiter.
+      const listed = await parts.listedNow(session).catch(() => undefined)
       seen.push(`${id}:${listed?.status}:${listed?.location}:${!!parts.terminalOf(session)}`)
     }
     return seen.join('|')
@@ -257,7 +293,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       // S8: nur einer schreibt in die Datei; mit Werkzeug der Hauptprozess, nicht der Agent.
       words: via?.kind === 'tool' ? { ...words, resultHint: words.toolHint } : words
     })
-    if ('reason' in written) return written
+    // `exists` ohne Eintrag im Journal: Ein voriger Versuch mit derselben ID legte die Datei an, das Journal scheiterte.
+    if ('reason' in written && written.reason !== 'exists') return written
     const notes = request.items.map(({ note }) => note)
     const record: HandoffRecord = {
       id: request.id,
@@ -270,7 +307,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       updatedAt: createdAt,
       ...(via && { via })
     }
-    save(environment, record, 'waiting')
+    const saved = save(environment, record, 'waiting')
+    if ('reason' in saved) return saved
     await attempt(record.id, true)
     return { ok: true, state: shown(recordOf(environment, record.id) ?? record).state }
   }
@@ -301,10 +339,12 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
      */
     async deliver(environment: AbsolutePath, id: string): Promise<HandoffResult> {
       const record = recordOf(environment, id)
-      if (!record || record.state === 'sent' || record.state === 'discarded') return { reason: 'gone' }
+      const state = record && shown(record).state
+      if (!record || state === 'sent' || state === 'discarded') return { reason: 'gone' }
       if (!live.has(id)) {
         if (waitingFor(environment, record.session, id)) return { reason: 'queued' }
-        save(environment, record, 'waiting')
+        const saved = save(environment, record, 'waiting')
+        if ('reason' in saved) return saved
       }
       await attempt(id, true)
       poller?.now()
@@ -315,20 +355,22 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     hold(environment: AbsolutePath, id: string): HandoffResult {
       const record = recordOf(environment, id)
       if (!record || shown(record).state !== 'waiting') return { reason: 'gone' }
-      return { ok: true, state: save(environment, record, 'held').state }
+      return answer(save(environment, record, 'held'))
     },
 
     /** „Verwerfen“: nur im Journal; die Datei bleibt, wie sie ist (S8). */
     discard(environment: AbsolutePath, id: string): HandoffResult {
       const record = recordOf(environment, id)
-      if (!record || record.state === 'sent' || record.state === 'discarded') return { reason: 'gone' }
-      return { ok: true, state: save(environment, record, 'discarded').state }
+      const state = record && shown(record).state
+      if (!record || state === 'sent' || state === 'discarded') return { reason: 'gone' }
+      return answer(save(environment, record, 'discarded'))
     },
 
     dispose(): void {
       poller?.close()
       poller = undefined
       live.clear()
+      unsaved.clear()
     }
   }
 }
