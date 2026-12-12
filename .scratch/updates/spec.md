@@ -11,7 +11,7 @@ Wird auf GitHub ein neues Release von Minimap veröffentlicht, erfährt die inst
 ## Ausgangslage
 
 - Pakete: electron-builder 27 (`electron-builder.yml`), macOS arm64 als `dir`-Ziel (keine `.dmg`, keine `.zip`), Windows x64 als `--dir`, Linux als `dir` und AppImage. Alle Builds mit `--publish never`.
-- Signieren: macOS ad hoc, ohne Hardened Runtime und Notarisierung; Windows unsigniert. Die Entscheidung steht in `technik/107` aus und bestimmt, was ein Auto-Update auf macOS überhaupt kann.
+- Signieren: macOS ad hoc, ohne Hardened Runtime und Notarisierung; Windows unsigniert. Die Entscheidung steht in `technik/107` aus; bis dahin gilt unter macOS nur der Hinweis (Entscheidung 2).
 - Veröffentlichung: `release/02` (Pakete auf GitHub Releases mit SHA256) und `release/01` (Release-Stand) sind offen.
 - Version: `package.json` trägt `0.1.0`; es gibt noch keine Tags und keine Releases.
 
@@ -38,6 +38,19 @@ Runde 2, 2026-12-12.
 14. **Nur Release-Builds prüfen.** Der Updater ist nur in Paketen aus dem Release-Workflow an, über eine Kennung beim Bauen. `npm run dev`, `npm run install-app` und lokale `build:*` prüfen nicht; „Über Minimap“ zeigt dort „Updates: aus (lokaler Build)“.
 15. **Kein Überspringen, kein Downgrade, nur AppImage.** Kein „Diese Version überspringen“, kein Zurückgehen auf eine ältere Version. Unter Linux aktualisiert sich nur das AppImage; liegt es in einem Ordner ohne Schreibrecht, gilt der Hinweis-Weg wie unter macOS. Keine `.deb`/`.rpm`.
 
+Runde 3, 2026-12-12.
+
+16. **Release-Workflow getrennt.** Versionsschema, Changelog und Secrets klärt das Feature [Release-Workflow](../release-workflow/spec.md) in seinem eigenen Grilling ([release-workflow/01](../release-workflow/issues/01-grilling-release-workflow.md)).
+17. **Kein Clickdummy.** Der Update-Eintrag folgt den vorhandenen Einträgen im Kopf und dem Design-System.
+18. **ADR.** [ADR 0020](../../docs/adr/0020-selbst-aktualisieren-mit-electron-updater.md) hält Mechanismus und den macOS-Weg fest.
+
 ## Tickets
 
-[issues/](issues/)
+| # | Typ | Inhalt | Wartet auf |
+|---|---|---|---|
+| [02](issues/02-pakete-mit-update-feed.md) | task | Pakete mit Update-Feed und Release-Kennung | release-workflow/01 |
+| [03](issues/03-update-logik-im-hauptprozess.md) | task | Update-Logik im Hauptprozess | 02 |
+| [04](issues/04-app-menue-und-ueber-minimap.md) | task | App-Menü und „Über Minimap“ | 03 |
+| [05](issues/05-update-eintrag-und-details.md) | task | Update-Eintrag im Kopf und Details | 03 |
+| [06](issues/06-e2e-update-gegen-lokalen-feed.md) | task | E2E gegen einen lokalen Feed | 03, 05 |
+| [07](issues/07-pruefung-mit-echtem-release.md) | review | Prüfung mit einem echten Release | 04, 05, 06, release-workflow/01 |
