@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import { FakeSearchWorker } from '@tests/unit/fake-search-worker'
 import { fakeApi } from '@tests/unit/api-module'
 import { mountWithApp } from '@tests/unit/mount'
 import AppSearch from '@src/renderer/src/components/search/AppSearch.vue'
@@ -77,6 +78,9 @@ describe('AppSearch (suche/02)', () => {
     expect(mounted.wrapper.get('[role="option"] mark').text()).toBe('teil')
     expect(mounted.wrapper.get('[role="option"] kbd.key-hint').text()).toMatch(/\+Shift\+D$/)
     await type(mounted, 'xyzxyz')
+    // „Nichts passt“ erst, wenn auch der Index der Dateien fertig ist (suche/04).
+    FakeSearchWorker.all[0]!.reply({ input: 'xyzxyz' })
+    await flushPromises()
     expect(mounted.wrapper.findAll('[role="option"]')).toHaveLength(0)
     expect(mounted.wrapper.get('.hint').text()).toBe('Nichts passt zu „xyzxyz“.')
     mounted.wrapper.unmount()

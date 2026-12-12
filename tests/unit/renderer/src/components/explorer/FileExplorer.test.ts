@@ -182,7 +182,7 @@ describe('FileExplorer: Suche und Ziehen (dateien/23)', () => {
     // Oben, über dem Baum.
     expect(wrapper.html().indexOf('search-trigger')).toBeLessThan(wrapper.html().indexOf('role="tree"'))
     await trigger.trigger('click')
-    expect(dialogs.open?.kind === 'search').toBe(true)
+    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files' })
   })
 
   it('schreibt das Kürzel unter macOS mit Cmd', async () => {

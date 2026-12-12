@@ -58,10 +58,10 @@ const props = withDefaults(
 )
 const store = useTerminalsStore()
 const dialogs = useDialogsStore()
-/** „Umbenennen“ und die Dateisuche behalten die Tastatur: Das Terminal nimmt sie ihnen nicht. */
+/** „Umbenennen“ und die Suche behalten die Tastatur: Das Terminal nimmt sie ihnen nicht. */
 const holdsKeys = computed(() => {
   const kind = dialogs.open?.kind
-  return kind === 'rename' || kind === 'rename-shell' || kind === 'search'
+  return kind === 'rename' || kind === 'rename-shell' || kind === 'app-search'
 })
 const drag = useDragStore()
 const entryMenu = useEntryMenuStore()

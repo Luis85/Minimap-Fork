@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { measureAfterPaint } from '../../util/performance'
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { MAX_SEARCH_FILES } from '../../../../shared/explorer'
 import { queryPieces } from '../../explorer/fuzzy'
+import { useFileFeed } from '../../composables/use-file-feed'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { visibleName } from '../../terminal/mention'
 import { SHOWN_FILE_HITS, type FileHit } from '../../search/file-index'
@@ -20,24 +21,31 @@ import {
   steppedChoice
 } from '../../search/file-search-logic'
 import { nameParts } from '../../search/name-parts'
-import type { SearchRequest, SearchState } from '../../search/search-messages'
+import type { SearchState } from '../../search/search-messages'
 import AppIcon from '../ui/AppIcon.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
-import { reportError } from '../../errors/report-error'
-import { api } from '../../app/api'
 
 /**
- * Die Suche nach Dateinamen, wie Cmd+P in VS Code. Bei jedem Öffnen liest die
- * App die Dateien neu. Dateinamen sind nicht vertrauenswürdig.
+ * Die Auswahl einer Datei nach ihrem Namen, für Canvas und Ticket-Referenzen;
+ * die Suche der App findet Dateien über denselben Index (`use-file-feed.ts`,
+ * suche/04). Bei jedem Öffnen liest die App die Dateien neu. Dateinamen sind
+ * nicht vertrauenswürdig.
  */
 const emit = defineEmits<{ close: []; open: [path: string] }>()
 
 const query = ref('')
-const state = shallowRef<SearchState>()
-/** Der Arbeits-Thread der Suche ist ausgefallen. */
-const failed = ref(false)
+const {
+  state,
+  failed,
+  query: ask
+} = useFileFeed({
+  received,
+  failed: () => {
+    enterPending = false
+  }
+})
 const t = useMessages()
 const current = computed(() => (state.value?.input === query.value ? state.value : undefined))
 const hits = computed(() => current.value?.hits ?? [])
@@ -78,14 +86,11 @@ watch(
   { flush: 'post' }
 )
 
-let worker: Worker | undefined
-const ask = (request: SearchRequest): void => worker?.postMessage(request)
-
 watch(query, (input) => {
   queryStartedAt = performance.now()
   chosen.value = undefined
   enterPending = false
-  ask({ kind: 'query', input })
+  ask(input)
 })
 
 function pick(hit: FileHit): void {
@@ -146,30 +151,7 @@ function clicked(event: MouseEvent): void {
   if (event.target === event.currentTarget) emit('close')
 }
 
-let unsubscribe: (() => void) | undefined
-/** Trennt die Stücke dieser Suche von denen einer früheren. */
-const searchId = Date.now()
-
-onMounted(() => {
-  field.value!.focus()
-  worker = new Worker(new URL('../../search/search.worker.ts', import.meta.url), { type: 'module' })
-  worker.onmessage = ({ data }: MessageEvent<SearchState>) => received(data)
-  worker.onerror = (event) => {
-    reportError('Arbeits-Thread der Suche', event.message)
-    enterPending = false
-    failed.value = true
-  }
-  unsubscribe = api.search.onFiles((chunk) => {
-    if (chunk.searchId !== searchId) return
-    ask({ kind: 'files', ...chunk })
-  })
-  api.search.start(searchId)
-})
-onBeforeUnmount(() => {
-  api.search.stop()
-  unsubscribe?.()
-  worker?.terminate()
-})
+onMounted(() => field.value!.focus())
 </script>
 
 <template>

@@ -23,7 +23,7 @@ function chooseSession(kind?: 'session' | 'shell'): void {
 
 function chooseFile(): void {
   mainView.activate(props.pane)
-  dialogs.openSearchIn(props.pane, mainView.restorations)
+  dialogs.openAppSearch('files', { pane: props.pane, owner: mainView.restorations })
 }
 </script>
 

@@ -27,7 +27,7 @@ import { useViewStore } from '../stores/view'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useItemDetail } from './use-item-detail'
-import { useOpenFile } from './use-open-file'
+import { useFileOpener } from './use-file-source'
 
 function useRecentLookup(): RecentLookup {
   const sessions = useSessionsStore()
@@ -67,7 +67,7 @@ function useRecentOpeners(): RecentOpeners {
   const navigation = useWorkflowNavigationStore()
   const chats = useInboxChatOpenStore()
   const { openSession } = useItemDetail()
-  const openFile = useOpenFile()
+  const openFile = useFileOpener()
   return {
     session: (id, mode) => {
       const session = sessions.sessions?.find((one) => one.id === id)
@@ -77,7 +77,7 @@ function useRecentOpeners(): RecentOpeners {
     },
     ticket: (path) => navigation.openTicket(path),
     feature: (id) => navigation.showBoard(id),
-    file: (path, mode) => (mode === 'beside' ? view.showFileBeside(path) : void openFile(path)),
+    file: openFile,
     chat: (id) => void chats.openChat(id)
   }
 }

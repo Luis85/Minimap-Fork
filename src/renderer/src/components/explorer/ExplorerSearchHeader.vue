@@ -15,14 +15,14 @@ const searchShortcut = shortcutsFor(api.host).command('file-search')
 
 <template>
   <header>
-    <!-- Wie „Session suchen“ im anderen Reiter: öffnet die Dateisuche (Strg+P). -->
+    <!-- Wie „Session suchen“ im anderen Reiter: öffnet die Suche mit „Dateien“ (Strg+P, suche/04). -->
     <div class="search-row">
       <button
         class="search-trigger"
         type="button"
         :aria-label="t.files.explorer.searchFile"
         :title="t.files.explorer.searchFileShortcut(searchShortcut)"
-        @click="dialogs.openSearch"
+        @click="dialogs.openAppSearch('files')"
       >
         <svg class="line-icon" viewBox="0 0 20 20" aria-hidden="true">
           <circle cx="8.5" cy="8.5" r="4.7" />
