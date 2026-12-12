@@ -34,13 +34,13 @@ Lies zu Beginn, an Meilensteinen und vor der Übergabe dein Postfach. Kein Polli
 1. Prüfe get_inbox_info mit {"versions":[2]}. Falls nötig, beantrage über register_agent nur benötigte Rechte. Ohne lokale Freigabe anhalten. Ermittle Empfänger über list_agents.
 2. Lies list_messages mit {"limit":20} und folge next_cursor bis null. Lies den Ursprung bei Bedarf über read_thread. Beanspruche einen Auftrag vor Arbeitsbeginn über claim_delivery mit delivery_id und expected_revision. Verwende für jede Absicht einen neuen idempotency_key. Bei einer Wiederholung denselben Schlüssel mit unverändertem Inhalt verwenden.
 3. Bestätige mit acknowledge, delivery_id und claim_id getrennt received und started. Beginne erst nach bestätigtem Anspruch. Bei unklarem Ausgang prüfe delivery_status und halte an. Keine zweite Ausführung starten.
-4. Eine Antwort ist standardmäßig passiv. Beispiel für reply:
+4. Eine Antwort ist standardmäßig passiv. Bei einem begonnenen Auftrag muss reply die erhaltene claim_id enthalten. Verwende als parent_id die Auftragsnachricht. Beispiel mit Platzhaltern:
 
 ~~~json
-{"parent_id":"${messageId}","body":"Prüfung abgeschlossen.","idempotency_key":"antwort-1"}
+{"parent_id":"${messageId}","claim_id":"${threadId}","body":"Prüfung abgeschlossen.","idempotency_key":"antwort-1"}
 ~~~
 
-5. Bei einer Blockade frage den Menschen über ask_human nach einer Entscheidung. Übergib Frage, Grund, Optionen, Vorschlag und Auswirkung. Schließe erst nach dem tatsächlichen Ergebnis mit acknowledge und phase completed ab. Bei einem Fehler verwende failed. Setze fremde Aufträge nie ohne bestätigte Freigabe fort.
+5. Bei einer Blockade frage den Menschen über ask_human nach einer Entscheidung. Übergib Frage, Grund, Optionen, Vorschlag und Auswirkung. Schließe erst nach dem tatsächlichen Ergebnis mit acknowledge, delivery_id, claim_id, phase completed und einem neuen idempotency_key ab. Setze result_id auf die von reply bestätigte message_id. Bei einem Fehler verwende failed. Setze fremde Aufträge nie ohne bestätigte Freigabe fort.
 
 ## Markdown
 
