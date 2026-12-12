@@ -52,6 +52,7 @@ import FilePreviewBar from './FilePreviewBar.vue'
 import { toLf } from '../../../../shared/text-shape'
 import type { ComparisonBase } from '../../composables/use-comparison-base'
 import DocumentActions from './DocumentActions.vue'
+import TaskProgress from './TaskProgress.vue'
 import DocumentLayout from './DocumentLayout.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
 import { api } from '../../app/api'
@@ -262,6 +263,8 @@ const {
   'file',
   computed(() => showsText.value && (!isMarkdown || asMarkdown.value))
 )
+const readerBody = computed(() => content.value?.splitReader ?? body.value)
+const taskSource = computed(() => (asMarkdown.value && renderedHtml.value ? renderedSource.value : undefined))
 const { switchTo, fromReader, menu } = useMarkdownMode({
   mode,
   enabled: () => isMarkdown && modeSwitch.value && !paged.value,
@@ -387,6 +390,13 @@ onBeforeUnmount(() => {
       @keep="session.keepMine"
     />
     <DocumentConflict v-if="isMarkdown" ref="conflict" :model="model" :pane="pane" />
+    <TaskProgress
+      :body="readerBody"
+      :source="taskSource"
+      :session="session"
+      :blocks="blocks"
+      :edit="content?.changeTask"
+    />
     <DocumentLayout
       :active="active"
       ref="navigation"
@@ -396,7 +406,7 @@ onBeforeUnmount(() => {
       :source="renderedSource"
       :path="path"
       @source="switchTo('source', $event)"
-      :body="content?.splitReader ?? body"
+      :body="readerBody"
       :html="asMarkdown ? renderedHtml : undefined"
     >
       <div

@@ -57,7 +57,7 @@ export function watchPreview(
   checkMs = CHECK_MS
 ): () => void {
   let previousIdentity: string | undefined
-  const poller = poll<{ state: string; stamp: number; identity?: string }>({
+  const poller = poll<{ state: string; stamp: number; identity?: string; writable?: boolean }>({
     // Vor dem Lesen: Was sich währenddessen ändert, fällt beim nächsten Mal auf.
     // Während die App selbst schreibt, bliebe ein Lesen vielleicht halb.
     async look() {
@@ -66,10 +66,10 @@ export function watchPreview(
       const found = await files.stat(environmentPath, entry)
       return 'reason' in found
         ? { state: found.reason, stamp }
-        : { state: found.stamp, stamp, identity: found.identity }
+        : { state: found.stamp, stamp, identity: found.identity, writable: found.writable }
     },
-    same: (previous, next) => previous.state === next.state,
-    async apply({ stamp, identity }, live) {
+    same: (previous, next) => previous.state === next.state && previous.writable === next.writable,
+    async apply({ stamp, identity, writable }, live) {
       const preview = await timeOperation('explorer.preview', () => readPreview(files, environmentPath, entry))
       const movedTo =
         preview.kind === 'unavailable' && preview.reason === 'missing' && previousIdentity && isMarkdownName(entry)
@@ -80,7 +80,9 @@ export function watchPreview(
       const writing = files.writing(environmentPath)
       if (writing.busy || writing.stamp !== stamp) return false
       previousIdentity = preview.kind === 'text' ? identity : undefined
-      if (live()) show(movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview)
+      if (!live()) return true
+      if (preview.kind === 'text' && writable === false && isMarkdownName(entry)) show({ ...preview, readOnly: true })
+      else show(movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview)
       return true
     },
     ms: checkMs,

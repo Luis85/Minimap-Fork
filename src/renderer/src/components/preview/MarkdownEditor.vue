@@ -3,6 +3,8 @@
 import { onMounted, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, highlightWhitespace } from '@codemirror/view'
+import { isolateHistory } from '@codemirror/commands'
+import type { TaskChange } from '../../preview/document-tasks'
 import { openSearchPanel } from '@codemirror/search'
 import { toLf } from '../../../../shared/text-shape'
 import { useImageInsertion } from '../../composables/use-image-insertion'
@@ -111,7 +113,15 @@ function scrollSource() {
     }
   }
 }
-defineExpose({ scrollSource, place, cursor, focus: () => view?.focus() })
+function changeTask(change: TaskChange) {
+  if (!view || view.state.readOnly || view.state.doc.toString() !== props.text) return false
+  view.dispatch({
+    changes: { from: change.offset, to: change.offset + 1, insert: change.to },
+    annotations: isolateHistory.of('full')
+  })
+  return true
+}
+defineExpose({ changeTask, scrollSource, place, cursor, focus: () => view?.focus() })
 </script>
 <template>
   <div class="markdown-editor">
