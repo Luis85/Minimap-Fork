@@ -23,3 +23,4 @@ M4 · Editor · [Spezifikation, Q5, Q52, Q90](../specs/markdown-experience.md) �
 
 - 03a7d9ad1 gebaut in Welle 5, Prüfung am Ende.
 - 78 gezielte Tests und vier Browserläufe bestanden. Zwischenstand quality:change meldet FilePreview.vue:299 und FilePreviewContent.vue:110 mit kognitiver Komplexität 16 und 20.
+- 669f94ff4 verbessert Kontrast und Tastaturfokus der Quelle, lokalisiert die Suche und lässt die Split-Leiste bei wenig Platz umbrechen. 23 Unit-Tests und vier Browserprüfungen erfolgreich.

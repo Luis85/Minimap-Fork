@@ -22,3 +22,4 @@ M6 · Agenten-Review · [Spezifikation, Q2, Q36, Q43, Q45, Q100](../specs/markdo
 ## Comments
 
 - eac3f57cd gebaut in Welle 14, Prüfung am Ende.
+- eac3f57cd. Simulierter Weg über den Web-Transport mit Auswahl, Rückmeldung, Übergabe, externer Änderung, Prüfung und Wiederöffnen bestand in Chromium. 24 Unit-Tests, zwei im Nachtest. Ohne Notiz-IDs wird keine Zuordnung angenommen. Alte Notiztexte werden nicht rekonstruiert.
