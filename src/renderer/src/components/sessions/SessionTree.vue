@@ -88,7 +88,14 @@ const failedId = ref<string>()
 /** Zählt die Fehlschläge, damit Vorleser auch einen wiederholten melden. */
 const failures = ref(0)
 
-const nodes = useSessionNodes(query)
+const nodes = useSessionNodes(query, () =>
+  shells.shells.filter(filters.acceptsShell).map(({ id, state, agent }) => ({
+    id,
+    title: shells.titleOf(id),
+    ended: state !== 'open',
+    ...(agent && { agent })
+  }))
+)
 const { collapsed, openFolds, setOpen, toggle, collapseAll } = useSessionTreeFolds(
   () => props.environmentPath,
   nodes,
@@ -365,7 +372,10 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
     <SessionTreeSearch ref="search" v-model="query" @keydown="searchKeydown">
       <slot name="beside-search" />
     </SessionTreeSearch>
-    <SessionFilters v-if="store.sessions?.length || shells.shells.length || filters.active" />
+    <SessionFilters
+      v-if="store.sessions?.length || shells.shells.length || filters.active"
+      :terminal-providers="shells.agentIds"
+    />
     <!-- Zwischen Suche und Baum: „Alle Sessions“ und „Features“ der Seitenleiste (SidePanel.vue). -->
     <slot name="above-tree" />
     <div class="scroller" @scroll="scrolled">

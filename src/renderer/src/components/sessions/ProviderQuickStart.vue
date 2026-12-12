@@ -7,7 +7,7 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useNewSessionStore } from '../../stores/new-session'
-import { useShellsStore } from '../../stores/shells'
+import { useDirectStart } from '../../composables/use-direct-start'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import { useSettingsStore } from '../../stores/settings'
 import { NO_WORKTREE } from '../../sessions/worktree-choice'
@@ -21,7 +21,7 @@ const settings = useSettingsStore()
 const store = useProviderSettingsStore()
 const templates = useWorkflowTemplatesStore()
 const sessions = useNewSessionStore()
-const shells = useShellsStore()
+const launchDirect = useDirectStart()
 const open = ref(false)
 const pending = ref(false)
 const preferences = ref(false)
@@ -57,8 +57,7 @@ async function choose(target: ProviderTarget) {
     if ('reason' in reply || target.kind === 'native') return dialog()
     if (sameTarget(target, targets.background)) return emit('background')
     if (props.worktree && props.worktree !== NO_WORKTREE) return dialog()
-    if (await shells.startAgent({ instanceId: target.instanceId, prompt: '' })) void store.remember(target)
-    else dialog()
+    if (!(await launchDirect(target, { prompt: '' }))) dialog()
   } catch {
     open.value = false
     dialog()

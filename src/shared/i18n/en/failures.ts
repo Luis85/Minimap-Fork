@@ -7,6 +7,12 @@ const hostApps: Record<HostApp, string> = {
 }
 
 export const failures: FailuresMessages = {
+  profileFileType: 'Unexpected file type in the profile.',
+  providerRegistry: {
+    chat: 'The chat instance is missing.',
+    background: 'The background instance is missing.',
+    invalid: 'A provider instance is invalid or registered twice.'
+  },
   common: {
     unknown: 'Unknown error.',
     unexpected: 'That did not work. The log has details.',

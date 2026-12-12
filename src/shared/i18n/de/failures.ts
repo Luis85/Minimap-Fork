@@ -11,6 +11,12 @@ const hostApps: Record<HostApp, string> = {
 }
 
 export const failures = {
+  profileFileType: 'Unerwarteter Dateityp im Profil.',
+  providerRegistry: {
+    chat: 'Die Chat-Instanz fehlt.',
+    background: 'Die Hintergrundinstanz fehlt.',
+    invalid: 'Eine Anbieterinstanz ist ungültig oder doppelt registriert.'
+  },
   common: {
     /** Ein Fehler ohne Text. */
     unknown: 'Unbekannter Fehler.',

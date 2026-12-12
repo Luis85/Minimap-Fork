@@ -255,7 +255,7 @@ defineExpose({
       @toggle="toggleFilter"
       @show-all="showAll"
     />
-    <SessionFilters v-if="!rasterEmpty || filters.active" grouping />
+    <SessionFilters v-if="!rasterEmpty || filters.active" grouping :terminal-providers="shells.agentIds" />
     <InboxAttentionLinks v-if="showAttention" />
     <div class="raster" :class="{ empty: rasterEmpty, 'table-mode': tableMode }" @keydown="moveInRaster">
       <NewSessionCard :worktree="newSessionWorktree" :compact="tableMode" />

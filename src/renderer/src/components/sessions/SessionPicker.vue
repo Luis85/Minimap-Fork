@@ -299,7 +299,7 @@ onMounted(() => {
           <span class="title"><AppIcon :name="card.icon" /> {{ card.label }}</span>
         </PickerCard>
       </div>
-      <SessionFilters />
+      <SessionFilters :terminal-providers="shells.agentIds" />
       <div v-if="hasGrid" class="grid">
         <PickerSessionGroup
           v-if="sessionRows.length"

@@ -18,7 +18,7 @@ import { useStartupStore } from '../../stores/startup'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { anyLinkable } from '../../workflow/link-ticket'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
-import { useShellsStore } from '../../stores/shells'
+import { useDirectStart } from '../../composables/use-direct-start'
 import { useSessionTarget } from '../../composables/use-session-target'
 import NewAgentOptions from './NewAgentOptions.vue'
 import SessionStartApproval from './SessionStartApproval.vue'
@@ -40,7 +40,7 @@ const { kind, key, choices, selected, loaded, native, direct, reload, status, av
   props.preset
 )
 const providers = useProviderSettingsStore()
-const shells = useShellsStore()
+const launchDirect = useDirectStart()
 const directPending = ref(false)
 const directFailed = ref(false)
 const agent = useTemplateRef('agent')
@@ -130,8 +130,7 @@ async function startDirect() {
   directPending.value = true
   directFailed.value = false
   try {
-    const started = await shells.startAgent({
-      instanceId: target.instanceId,
+    const started = await launchDirect(target, {
       name: input.name,
       prompt: input.prompt,
       ...(input.folder && { folder: input.folder })
@@ -140,7 +139,6 @@ async function startDirect() {
       directFailed.value = true
       return
     }
-    void providers.remember(target)
     emit('cancel')
   } catch {
     directFailed.value = true

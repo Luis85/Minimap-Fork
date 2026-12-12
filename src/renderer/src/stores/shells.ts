@@ -78,6 +78,8 @@ export const useShellsStore = defineStore('shells', () => {
 
   /** Die Nummern der Shells des Fensters, für Zurück und Vor (`resolveWith`). */
   const ids = computed(() => new Set(shells.value.map(({ id }) => id)))
+  /** Für die Anbieterwahl zählen nur Direktstarts. Gewöhnliche Shells bleiben außen vor. */
+  const agentIds = computed(() => shells.value.flatMap(({ agent }) => (agent ? [agent] : [])))
   /** Die Shells in der Anordnung, gezeigt oder behalten: Ihre Kacheln tragen „in der Anordnung“. */
   const inArrangement = computed(() => new Set(view.arrangementPanes.flatMap(({ content }) => shellOf(content) ?? [])))
 
@@ -427,6 +429,7 @@ export const useShellsStore = defineStore('shells', () => {
   return {
     shells,
     ids,
+    agentIds,
     inArrangement,
     byId,
     titleOf,

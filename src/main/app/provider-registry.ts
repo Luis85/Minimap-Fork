@@ -1,4 +1,5 @@
 import { efforts, models } from '../../shared/new-session'
+import { messages } from '../../shared/i18n/current'
 import type { ClaudeStatus } from '../../shared/claude-check'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
@@ -9,7 +10,7 @@ import { createProviderRegistry, type ProviderRegistry, type ProviderPolicy } fr
  * Vor einem neuen Auftrag müssen Register und Richtlinie erneut zustimmen. */
 export function registeredChat(registry: ProviderRegistry, id: string, permitted: ProviderPolicy['allows']) {
   const provider = registry.resolve(id, 'existing')?.native
-  if (!provider) throw new Error('Chat-Instanz fehlt')
+  if (!provider) throw new Error(messages().failures.providerRegistry.chat)
   const allows: ProviderPolicy['allows'] = (root, use, cwd) =>
     use.kind === 'native' &&
     use.instanceId === id &&
@@ -25,7 +26,8 @@ export function backgroundProvider(
   id: string
 ): AgentProvider & { sessions: AgentSessions } {
   const instance = registry.resolve(id, 'existing')
-  if (instance?.terminal?.strategy !== 'background' || !instance.authStatus) throw new Error('Hintergrundinstanz fehlt')
+  if (instance?.terminal?.strategy !== 'background' || !instance.authStatus)
+    throw new Error(messages().failures.providerRegistry.background)
   return {
     id: instance.instanceId,
     sessions: instance.terminal.jobs,
@@ -59,7 +61,6 @@ export function appProviders(
   })
   const chat = providers.register({ instanceId: native.id, native, ...(direct ? { terminal: direct } : {}) })
   // Bei den festen Instanzen bedeutet eine Kollision einen Fehler im Zusammenbau.
-  if ('reason' in background || 'reason' in chat)
-    throw new Error('Ungültige oder doppelte Anbieterinstanz im Zusammenbau')
+  if ('reason' in background || 'reason' in chat) throw new Error(messages().failures.providerRegistry.invalid)
   return providers
 }
