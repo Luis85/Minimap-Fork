@@ -38,6 +38,8 @@ export type { StartInput }
 
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface NewSessionDependencies {
+  /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
+  canLaunch?: () => Promise<boolean>
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'startInBackground'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
@@ -380,6 +382,8 @@ async function start(
   const env = worktree && worktreeEnvironment(worktree)
   const filled: StartInput =
     input.prompt === undefined ? input : { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
+  if (dependencies.canLaunch && !(await dependencies.canLaunch()))
+    throw new Failed('gone', messages().failures.common.launchDenied)
   progress('launching')
   const launchedAt = Date.now()
   const { attachId, output } = await timeOperation('sessions:start.cli', () =>

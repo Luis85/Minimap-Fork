@@ -31,11 +31,18 @@ function instruction(request: PromptRequest) {
   return request.skill ? 'Skill ' + request.skill + '\n' + text : text
 }
 
-async function sendExisting(parts: Parts, request: PromptRequest, id: SessionId, text: string, alive: () => boolean) {
+type Current = () => boolean
+
+/** Die Freigabe und das Fenster müssen beide noch gelten, auch nach der asynchronen Prüfung. */
+async function allowed(request: PromptRequest, current: Current) {
+  return current() && (await request.stillAllowed()) && current()
+}
+
+async function sendExisting(parts: Parts, request: PromptRequest, id: SessionId, text: string, alive: Current) {
   const { terminals, list } = parts
   const { page } = request
   if (await list.isInboxSession(id)) return failed
-  if (!alive() || !terminals.beginPrompt(id)) return failed
+  if (!(await allowed(request, alive)) || !terminals.beginPrompt(id)) return failed
   try {
     const owner = terminals.terminalOwner(id)
     if (owner && owner.id !== page.id) return failed
@@ -43,11 +50,12 @@ async function sendExisting(parts: Parts, request: PromptRequest, id: SessionId,
       const result = await parts.resume(request, id)
       if (result.outcome !== 'resumed') return result.outcome === 'elsewhere' ? failed : uncertain
     }
-    if (!alive()) return uncertain
+    if (!(await allowed(request, alive))) return uncertain
     publish(page, terminal.show, id)
     const delivered = await deliverPrompt(
       {
         current: () => alive() && !terminals.isStopping(id),
+        stillAllowed: request.stillAllowed,
         connection: () => (terminals.terminalOwner(id)?.id === page.id ? terminals.terminalForInput(id) : undefined),
         listed: () => list.listedAfresh(id)
       },
@@ -57,6 +65,18 @@ async function sendExisting(parts: Parts, request: PromptRequest, id: SessionId,
   } finally {
     terminals.endPrompt(id)
   }
+}
+
+async function existing(parts: Parts, request: PromptRequest, prompt: string, alive: Current) {
+  // Die aktuelle Berechtigungsstufe einer fremden Session ist nicht belegt.
+  // Ein gespeicherter Startmodus würde spätere Änderungen nicht ausschließen.
+  if (request.readOnly) return failed
+  const all = await parts.list.environmentSessions(request.environment, { fresh: true })
+  if (!(await allowed(request, alive))) return failed
+  const id = targetSession(all, request.target)
+  if (!id) return failed
+  if (request.cwd && all.find((s) => s.id === id)?.worktree !== request.cwd) return failed
+  return sendExisting(parts, request, id, prompt, alive)
 }
 
 /** Verwendet dieselbe Fensterbindung, Startreservierung und Fortsetzung wie die manuellen Sessions. */
@@ -72,21 +92,17 @@ export function createPromptPort(parts: Parts) {
         !page.isLoading() &&
         parts.project(page) === environment
       const prompt = instruction(request)
-      if (!prompt || !alive()) return failed
-      if (target !== 'new') {
-        const all = await parts.list.environmentSessions(environment, { fresh: true })
-        const id = targetSession(all, target)
-        if (request.cwd && all.find((s) => s.id === id)?.worktree !== request.cwd) return failed
-        return id ? sendExisting(parts, request, id, prompt, alive) : failed
-      }
-      const result = await parts.start(request, {
+      if (!prompt || !(await allowed(request, alive))) return failed
+      const guarded = { ...request, stillAllowed: () => allowed(request, alive) }
+      if (target !== 'new') return existing(parts, guarded, prompt, alive)
+      const result = await parts.start(guarded, {
         folder: '',
         model,
         effort,
         prompt,
         permissionMode: request.readOnly ? 'plan' : 'manual'
       })
-      if (!result.ok || !alive()) return uncertain
+      if (!result.ok || !(await allowed(request, alive))) return uncertain
       parts.list.schedulePush()
       publish(page, terminal.show, result.sessionId)
       return { sessionId: result.sessionId }

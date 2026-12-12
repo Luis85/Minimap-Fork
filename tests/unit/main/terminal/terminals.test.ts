@@ -35,6 +35,29 @@ const attachTerminal = attachVia(
   () => terminals
 )
 
+it('sperrt manuelle Eingaben während einer reservierten Anweisung und gibt danach nur den Besitzer frei', async () => {
+  const sessionId = sid('prompt-lock')
+  const ptys = fakePtyPort({ onKill: (pty) => pty.exit() })
+  const owner = fakePage(pageId())
+  await attachTerminal(
+    platform,
+    { id: sessionId, attachId: checkedAttachId('abc'), cwd: '' },
+    { cols: 80, rows: 24 },
+    owner,
+    ptys.port,
+    log
+  )
+  expect(terminals.beginPrompt(sessionId)).toBe(true)
+  const slot = terminals.terminalForInput(sessionId)!
+  slot.write('Anweisung')
+  terminals.writeTerminal(sessionId, 'fremd', owner)
+  slot.write('\r')
+  terminals.endPrompt(sessionId)
+  terminals.writeTerminal(sessionId, 'falsches Fenster', fakePage(pageId()))
+  terminals.writeTerminal(sessionId, 'wieder frei', owner)
+  expect(ptys.last().written).toEqual(['Anweisung', '\r', 'wieder frei'])
+  scopes.endScopeOf(owner)
+})
 it('lässt eine Trennung erst nach dem tatsächlichen Terminalende als abgeschlossen gelten', async () => {
   vi.useFakeTimers()
   const sessionId = sid('trennung-test')

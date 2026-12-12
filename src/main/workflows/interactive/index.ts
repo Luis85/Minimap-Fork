@@ -3,6 +3,7 @@ import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { efforts, models } from '../../../shared/new-session'
 import { templateReferences } from '../../../shared/workflows/bindings'
 import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
+import { confirmedPrompt } from '../../../shared/workflows/settings'
 import { taskEffect } from '../../../shared/workflows/effects'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { Page } from '../../ports/page'
@@ -20,6 +21,7 @@ export interface PromptRequest extends v.InferOutput<typeof options> {
   prompt: string
   target: string
   readOnly: boolean
+  stillAllowed: () => Promise<boolean>
   signal?: AbortSignal | undefined
 }
 interface Port {
@@ -61,6 +63,7 @@ function answer(input: WorkflowExecution): WorkflowOutcome {
 }
 async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {
   const { node, run, page, environment, signal } = input
+  if (node.kind === 'prompt' && !confirmedPrompt(node.settings?.['completion'])) return { kind: 'reject' }
   if (input.command.kind === 'resume') return answer(input)
   const effect = taskEffect(run.definition, node)
   if ('reason' in effect) return { kind: 'fail' }
@@ -68,6 +71,7 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
   const prompt = promptOf(input)
   const config = v.safeParse(options, { ...run.definition.settings, ...node.settings })
   if (effect.right !== 'prompt' || !page || !prompt || !config.success || signal?.aborted) return { kind: 'fail' }
+  if (!input.stillAllowed) return { kind: 'reject' }
   const prior = effect.target === 'previous' ? previous(run) : undefined
   if (effect.target === 'previous' && !prior) return { kind: 'fail' }
   const target = prior ? 'selected:' + prior : effect.target
@@ -78,6 +82,7 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
     page,
     prompt,
     target,
+    stillAllowed: input.stillAllowed,
     readOnly: effect.level === 'read-only',
     signal
   })
