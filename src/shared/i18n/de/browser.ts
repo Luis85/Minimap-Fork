@@ -39,6 +39,8 @@ export const browser = {
     changeAddress: 'Adresse ändern'
   },
   frozen: 'Eingefrorene Seite',
+  /** Die Datei wurde gespeichert, während ein Entwurf oder eine Markierung offen ist (BR-06). */
+  newVersion: 'Neue Version verfügbar',
   /** Viewport-Auswahl und Rahmen der Seite (design-studio/12). */
   viewport: {
     label: 'Viewport',

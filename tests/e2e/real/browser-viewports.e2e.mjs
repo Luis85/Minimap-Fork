@@ -2,12 +2,16 @@
 // CDP-Emulation in den Gast (`placementOf` in guest-geometry.ts). Die Fälle rufen den
 // Vertrag `browser.*` aus der Seite wie die Gastfläche (Rechteck plus `layout`) und
 // lesen im Gast `innerWidth` und das Media-Query-Paar bei 600 px aus
-// `fixtures/design-studio/viewport/media-query.html`. Jeder Fall schließt seine Tabs.
-import { readFile } from 'node:fs/promises'
+// `fixtures/design-studio/viewport/media-query.html`. Gäste laden nur im Fenster einer
+// Umgebung und nur registrierte Dev-Herkünfte (design-studio/11): Beide Server sind als
+// Prototypen der Umgebung „Polarstern“ registriert. Jeder Fall schließt seine Tabs.
+import { readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { expect, find, inPage, page, pause, test, waitUntil } from '../support/harness.mjs'
+import { expect, inPage, page, pause, test, waitUntil, windows } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
+import { closeProject, openProject, projectFolder } from '../support/project-window.mjs'
+import { registerSources } from '../support/source-fixtures.mjs'
 
 const fixture = join(import.meta.dirname, '..', '..', '..', 'fixtures', 'design-studio', 'viewport', 'media-query.html')
 
@@ -27,6 +31,8 @@ let b = ''
 const servers = []
 let generation = 1_000_000
 let tabCount = 0
+/** Die Startseite; die Fälle laufen im Fenster der Umgebung. */
+let start
 
 const api = (name, input) => inPage(([name, input]) => window.minimap.browser[name](input), [name, input])
 const sourceOf = (url) => {
@@ -98,14 +104,27 @@ test.describe('Viewports: Layoutbreite über CDP-Emulation (design-studio/12)', 
     servers.push(first.server, second.server)
     a = first.origin
     b = second.origin
+    await registerSources(
+      projectFolder,
+      [
+        { kind: 'url', origin: a, route: '/' },
+        { kind: 'url', origin: b, route: '/' }
+      ],
+      { first: 201 }
+    )
+    start = windows()[0]
+    await openProject(start)
   })
   test.afterAll(async () => {
+    await closeProject(start)
+    await rm(join(projectFolder, '.minimap'), { recursive: true, force: true })
     for (const server of servers) {
       server.closeAllConnections()
       server.close()
     }
   })
   test.afterEach(async () => {
+    await openProject(start)
     await removeSurface()
     for (let index = 1; index <= tabCount; index++)
       await api('closeTab', { tabId: `vp-${index}` }).catch(() => undefined)
@@ -114,7 +133,6 @@ test.describe('Viewports: Layoutbreite über CDP-Emulation (design-studio/12)', 
   })
 
   test('innerWidth ist die gewählte Breite; die Media Query bei 600 px schaltet bei 390 und zurück bei 1245, auch nach Neuladen und Herkunftswechsel', async () => {
-    await expect(find('h1=Startseite')).toBeVisible()
     const mobile = { width: 390, height: 844 }
     const tabId = await openShown(`${a}/`, { x: 40, y: 60, width: 390, height: 844 }, mobile)
     await sees(a, { width: 390, height: 844, narrow: true, after: '"mobile"' }, 'Mobil 390 schaltet nicht')

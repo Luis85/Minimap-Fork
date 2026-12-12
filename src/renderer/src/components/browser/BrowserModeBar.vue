@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Die Modusleiste (design-studio/09): Durchsuchen, Elemente oder Bereich markieren (Tickets 13, 14). */
+/**
+ * Die Modusleiste (design-studio/09): Durchsuchen, Elemente oder Bereich markieren (Tickets 13, 14).
+ * Rechts „Neue Version verfügbar“, wenn die Datei während eines Entwurfs gespeichert wurde (design-studio/11).
+ */
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserTabsStore, type BrowserMode } from '../../stores/browser-tabs'
 
@@ -21,6 +24,10 @@ const modes: BrowserMode[] = ['browse', 'elements', 'area']
       >
         {{ t.browser.mode[mode] }}
       </button>
+    </div>
+    <div v-if="store.active?.newVersion" class="new-version" role="status">
+      <span>{{ t.browser.newVersion }}</span>
+      <button type="button" class="button" @click="store.reload()">{{ t.browser.reload }}</button>
     </div>
   </div>
 </template>
@@ -65,6 +72,15 @@ const modes: BrowserMode[] = ['browse', 'elements', 'area']
 
 .modes button:disabled {
   cursor: default;
+}
+
+.new-version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--amber);
+  font-size: var(--text-m);
 }
 
 .modes button[aria-pressed='true'] {

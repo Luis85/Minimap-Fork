@@ -1,13 +1,17 @@
 // Der View-Adapter des Studios (design-studio/10, Spike 03): echte WebContentsView je
 // Tab mit Debugger, gegen zwei lokale Dev-Server auf verschiedenen Ports (zwei
 // Herkünfte). Die Fälle rufen den Vertrag `browser.*` aus der Seite wie die
-// Oberfläche und sehen über `host.browser` in den Hauptprozess. Jeder Fall schließt
+// Oberfläche und sehen über `host.browser` in den Hauptprozess. Seit design-studio/11
+// laden Gäste nur im Fenster einer Umgebung und nur registrierte Dev-Herkünfte: Beide
+// Server sind als Prototypen der Umgebung „Polarstern“ registriert. Jeder Fall schließt
 // seine Tabs wieder: Die Stufe teilt eine App (start.e2e.mjs läuft danach).
-import { readFile } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { expect, find, inPage, page, pause, switchTo, test, waitUntil, windows } from '../support/harness.mjs'
+import { expect, inPage, page, pause, switchTo, test, waitUntil, windows } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
+import { closeProject, openProject, projectFolder } from '../support/project-window.mjs'
+import { registerSources } from '../support/source-fixtures.mjs'
 
 const clickdummy = join(import.meta.dirname, '..', '..', '..', 'docs', 'clickdummy.html')
 
@@ -16,15 +20,15 @@ const html = (title, body) =>
   '<style>html,body{margin:0;height:100%;background:#0c0}</style></head>' +
   `<body>${body}</body></html>`
 
-/** Die Seiten beider Dev-Server; `other` ist die Herkunft des anderen. */
-function pageOf(path, other) {
+/** Die Seiten beider Dev-Server; ein Link in der Seite bleibt auf derselben Herkunft (Quellpolicy). */
+function pageOf(path) {
   switch (path) {
     case '/':
       return html(
         'Start',
         '<button data-testid="kunde-anlegen" style="position:absolute;left:20px;top:20px;width:200px;height:40px">Kunde anlegen</button>' +
           '<input aria-label="Passwort" value="geheim" style="position:absolute;left:20px;top:100px;width:200px;height:30px">' +
-          `<a id="weiter" href="${other}/" style="position:absolute;left:20px;top:160px">Weiter</a>`
+          '<a id="weiter" href="/b" style="position:absolute;left:20px;top:160px">Weiter</a>'
       )
     case '/b':
       return html('Zweite', '<p>B</p>')
@@ -41,11 +45,11 @@ function pageOf(path, other) {
 }
 
 /** Ein Dev-Server auf 127.0.0.1; `/slow` antwortet erst nach 10 s. */
-async function devServer(other) {
+async function devServer() {
   const server = createServer(async (request, response) => {
     const path = new URL(request.url ?? '/', 'http://x').pathname
     if (path === '/slow') return void setTimeout(() => response.end(html('Langsam', '')), 10_000)
-    const body = path === '/clickdummy' ? await readFile(clickdummy, 'utf8') : pageOf(path, other())
+    const body = path === '/clickdummy' ? await readFile(clickdummy, 'utf8') : pageOf(path)
     response.writeHead(body === undefined ? 404 : 200, { 'content-type': 'text/html; charset=utf-8' })
     response.end(body ?? '')
   })
@@ -56,6 +60,8 @@ async function devServer(other) {
 
 let a = ''
 let b = ''
+/** Die Startseite; die Fälle laufen im Fenster der Umgebung. */
+let start
 const servers = []
 let generation = 0
 let tabCount = 0
@@ -94,19 +100,28 @@ async function openShown(url, tabId = nextTab()) {
 
 test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => {
   test.beforeAll(async () => {
-    const first = await devServer(() => b)
-    const second = await devServer(() => a)
+    const first = await devServer()
+    const second = await devServer()
     servers.push(first.server, second.server)
     a = first.origin
     b = second.origin
+    await registerSources(projectFolder, [
+      { kind: 'url', origin: a, route: '/' },
+      { kind: 'url', origin: b, route: '/' }
+    ])
+    start = windows()[0]
+    await openProject(start)
   })
   test.afterAll(async () => {
+    await closeProject(start)
+    await rm(join(projectFolder, '.minimap'), { recursive: true, force: true })
     for (const server of servers) {
       server.closeAllConnections()
       server.close()
     }
   })
   test.afterEach(async () => {
+    await openProject(start)
     const tabs = Array.from({ length: tabCount }, (_, index) => `e2e-${index + 1}`)
     for (const tabId of tabs) await api('closeTab', { tabId }).catch(() => undefined)
     await host.browser.zoom(page(), 1)
@@ -114,7 +129,6 @@ test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => 
   })
 
   test('lädt, geht zurück und vor, lädt neu, bricht ab und schließt; der Debugger hängt ab dem ersten Laden', async () => {
-    await expect(find('h1=Startseite')).toBeVisible()
     const { tabId } = await openShown(`${a}/`)
     const [guest] = await host.browser.guests()
     expect(guest).toMatchObject({ url: `${a}/`, attached: true })
@@ -133,7 +147,7 @@ test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => 
     await noGuests()
   })
 
-  test('nimmt den Verlauf aus dem Gast und verwirft eine Referenz nach Wechsel der Herkunft (stale-document)', async () => {
+  test('nimmt den Verlauf aus dem Gast und verwirft eine Referenz nach einem Link in der Seite (stale-document)', async () => {
     await inPage(() => {
       window.__snapshots = []
       window.minimap.browser.snapshotChanged((value) => window.__snapshots.push(value.guest))
@@ -152,14 +166,14 @@ test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => 
     expect(facts).toMatchObject({ role: 'textbox', name: 'Passwort' })
     expect(JSON.stringify(facts)).not.toContain('geheim')
 
-    // Ein Link in der Seite auf die andere Herkunft: neues Dokument, gleiche Zahl wäre ein anderer Knoten.
+    // Ein Link in der Seite: neues Dokument, gleiche Zahl wäre ein anderer Knoten.
     await host.browser.run(a, 'document.getElementById("weiter").click()')
-    await waitUntil(async () => (await host.browser.guests()).some((guest) => guest.url.startsWith(b)), {
-      timeoutMsg: 'Der Link in der Seite führte nicht auf die andere Herkunft.'
+    await waitUntil(async () => (await host.browser.guests()).some((guest) => guest.url === `${a}/b`), {
+      timeoutMsg: 'Der Link in der Seite führte nicht weiter.'
     })
     expect(await host.browser.describe(button)).toEqual({ reason: 'stale-document' })
     expect(await host.browser.hitTest(document, { x: 60, y: 35 })).toEqual({ reason: 'stale-document' })
-    await waitUntil(async () => (await inPage(() => window.__snapshots.at(-1))).url.startsWith(b), {
+    await waitUntil(async () => (await inPage(() => window.__snapshots.at(-1))).url === `${a}/b`, {
       timeoutMsg: 'Der Stand nennt die neue Adresse nicht.'
     })
     expect(await inPage(() => window.__snapshots.at(-1))).toMatchObject({ canGoBack: true, documentEpoch: 2 })
@@ -322,22 +336,13 @@ test.describe('View-Adapter: WebContentsView mit CDP (design-studio/10)', () => 
   })
 
   test('schließt die Gäste mit ihrem Fenster (Ende des Fensterbereichs)', async () => {
-    const start = page()
-    const known = windows()
-    await find('button*=Polarstern').click()
-    const project = await waitUntil(() => windows().find((candidate) => !known.includes(candidate)), {
-      timeoutMsg: 'Die Umgebung öffnete kein Fenster.'
-    })
-    await switchTo(project)
-    try {
-      await openShown(`${a}/`)
-      await openShown(`${b}/b`)
-      expect(await host.browser.guests()).toHaveLength(2)
-      await host.window.close('Polarstern')
-      await noGuests()
-    } finally {
-      await switchTo(start)
-    }
+    await openShown(`${a}/`)
+    await openShown(`${b}/b`)
+    expect(await host.browser.guests()).toHaveLength(2)
+    await host.window.close('Polarstern')
+    await noGuests()
+    // Der nächste Fall öffnet die Umgebung wieder (afterEach).
+    await switchTo(start)
   })
 
   test('hinterlässt nach 20 Zyklen (8 Absturz, 8 Schließen, 4 beforeunload) keine WebContents und keinen Renderer', async () => {
