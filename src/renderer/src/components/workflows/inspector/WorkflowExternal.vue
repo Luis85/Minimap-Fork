@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { setting } from '../../../workflows/forms'
 import { useWorkflowServiceFields, type ServiceFieldProps } from '../../../composables/use-workflow-service-fields'
+import WorkflowServiceOptions from './WorkflowServiceOptions.vue'
 import WorkflowOutgoing from '../WorkflowOutgoing.vue'
 
 const props = defineProps<ServiceFieldProps>()
 const emit = defineEmits<{ patch: [settings: Record<string, unknown>] }>()
-const { labels, raw: action, previous } = useWorkflowServiceFields(props)
+const { labels, raw: action } = useWorkflowServiceFields(props)
 const pull = computed(() => action.value['mode'] === 'pull')
 const refs = computed(() => props.node.settings?.['secretRefs'])
 const credential = computed(() => (Array.isArray(refs.value) && typeof refs.value[0] === 'string' ? refs.value[0] : ''))
@@ -21,12 +22,12 @@ function choose(event: Event) {
 function update(key: string, event: Event) {
   const value = (event.target as HTMLInputElement).value
   if (key === 'credential') {
-    emit('patch', { secretRefs: value ? [value.trim()] : undefined })
+    const name = value.trim()
+    emit('patch', { secretRefs: name ? [name] : undefined })
     return
   }
-  const next = { ...action.value, [key]: key === 'timeoutMs' ? Number(value) : value }
+  const next = { ...action.value, [key]: value }
   if (key === 'method' && value === 'GET') next['body'] = ''
-  if (key === 'compensates' && !value) delete next['compensates']
   emit('patch', { action: next })
 }
 </script>
@@ -55,7 +56,7 @@ function update(key: string, event: Event) {
   </template>
   <label v-else class="field"
     ><span class="caption">{{ labels.method }}</span>
-    <select :value="setting(action, 'method')" @change="update('method', $event)">
+    <select name="http-method" :value="setting(action, 'method')" @change="update('method', $event)">
       <option v-for="m in ['GET', 'POST', 'PUT']" :key="m" :value="m">{{ m }}</option>
     </select>
   </label>
@@ -63,23 +64,7 @@ function update(key: string, event: Event) {
     ><span class="caption">{{ bodyLabel }}</span>
     <textarea rows="4" :value="setting(action, 'body')" @change="update('body', $event)" />
   </label>
-  <label class="field"
-    ><span class="caption">{{ labels.timeout }}</span>
-    <input
-      type="number"
-      min="1"
-      max="120000"
-      :value="setting(action, 'timeoutMs')"
-      @change="update('timeoutMs', $event)"
-    />
-  </label>
-  <label class="field"
-    ><span class="caption">{{ labels.compensates }}</span>
-    <select :value="setting(action, 'compensates')" @change="update('compensates', $event)">
-      <option value="">{{ labels.none }}</option>
-      <option v-for="item in previous" :key="item.id" :value="item.id">{{ item.title }}</option>
-    </select>
-  </label>
+  <WorkflowServiceOptions :node="node" :doc="doc" @patch="emit('patch', $event)" />
   <p class="hint">{{ labels.externalHint }}</p>
   <WorkflowOutgoing :node="node" />
 </template>

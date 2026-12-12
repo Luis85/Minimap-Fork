@@ -3,13 +3,14 @@ import { computed } from 'vue'
 import { serviceAction, serviceCompletion } from '../../../../../shared/workflows/service'
 import { useWorkflowServiceFields, type ServiceFieldProps } from '../../../composables/use-workflow-service-fields'
 import { setting } from '../../../workflows/forms'
+import WorkflowServiceOptions from './WorkflowServiceOptions.vue'
 import WorkflowExternal from './WorkflowExternal.vue'
 import WorkflowGitFields from './WorkflowGitFields.vue'
 import WorkflowServicePreview from './WorkflowServicePreview.vue'
 
 const props = defineProps<ServiceFieldProps>()
 const emit = defineEmits<{ patch: [settings: Record<string, unknown>] }>()
-const { t, labels, raw, previous } = useWorkflowServiceFields(props)
+const { t, labels, raw } = useWorkflowServiceFields(props)
 const kinds = ['command', 'script', 'file', 'ticket', 'message', 'workflow', 'git', 'http'] as const
 const kind = computed(() => setting(raw.value, 'kind'))
 const shell = computed(() => ['command', 'script'].includes(kind.value))
@@ -19,7 +20,6 @@ const warning = computed(() => {
   if (!action.value) return labels.value.action
   return serviceCompletion(props.node, action.value) ? '' : labels.value.completion
 })
-const timeout = computed(() => setting(raw.value, 'timeoutMs') || 60000)
 const hint = computed(() => {
   if (shell.value) return labels.value.shellHint
   if (kind.value === 'ticket' || kind.value === 'file') return labels.value.writeHint
@@ -27,8 +27,8 @@ const hint = computed(() => {
 })
 function update(key: string, value: string) {
   const next = { ...raw.value }
-  if (!value && (key === 'cwd' || key === 'compensates')) delete next[key]
-  else next[key] = key === 'timeoutMs' ? Number(value) : value
+  if (!value && key === 'cwd') delete next[key]
+  else next[key] = value
   emit('patch', { action: next })
 }
 function choose(next: string) {
@@ -80,27 +80,7 @@ function choose(next: string) {
         @change="update('text', ($event.target as HTMLTextAreaElement).value)"
       />
     </label>
-    <label class="field"
-      ><span class="caption">{{ labels.timeout }}</span>
-      <input
-        type="number"
-        min="1"
-        :value="timeout"
-        @change="update('timeoutMs', ($event.target as HTMLInputElement).value)"
-      />
-    </label>
-    <label class="field"
-      ><span class="caption">{{ labels.compensates }}</span>
-      <select
-        name="compensates"
-        :value="setting(raw, 'compensates')"
-        @change="update('compensates', ($event.target as HTMLSelectElement).value)"
-      >
-        <option value="">{{ labels.none }}</option>
-        <option v-for="item in previous" :key="item.id" :value="item.id">{{ item.title }}</option>
-      </select>
-    </label>
-    <p v-if="raw['compensates']" class="hint">{{ labels.confirm }}</p>
+    <WorkflowServiceOptions :node="node" :doc="doc" @patch="emit('patch', $event)" />
     <p v-if="warning" class="error" role="status">{{ warning }}</p>
     <WorkflowServicePreview :node="node" />
   </template>
