@@ -270,6 +270,13 @@ export function createGuest(options: GuestOptions): Guest {
     viewport: pageViewport
   })
 
+  /** Der Rollweg der Seite für die Marker der Rückmeldungen; ohne Debugger oder bei einer Ablehnung keiner. */
+  async function scrollNow(document: DocumentRef): Promise<{ x: number; y: number } | undefined> {
+    if (!debuggerReady) return undefined
+    const scrolled = await scrollOfPage(command, document)
+    return isRefused(scrolled) ? undefined : scrolled
+  }
+
   return {
     id,
     contents,
@@ -314,7 +321,7 @@ export function createGuest(options: GuestOptions): Guest {
       // Mit dem Bild der Rollweg: Die Marker der Rückmeldungen liegen in Dokumentkoordinaten
       // (design-studio/15). Gleichzeitig, damit ein langsamer Debugger das Einfrieren nicht verzögert.
       const [scrolled, captured] = await Promise.all([
-        debuggerReady ? scrollOfPage(command, document) : undefined,
+        scrollNow(document),
         gate.run(() => contents.capturePage(), CAPTURE_LIMIT_MS)
       ])
       if (isRefused(captured)) return captured
@@ -329,7 +336,7 @@ export function createGuest(options: GuestOptions): Guest {
         size: image.getSize(),
         viewport: pageViewport(),
         jpeg: new Uint8Array(image.toJPEG(JPEG_QUALITY)),
-        scroll: scrolled && !isRefused(scrolled) ? scrolled : undefined
+        scroll: scrolled
       }
     },
     hide(frozenId) {

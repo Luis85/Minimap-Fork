@@ -105,5 +105,3 @@ export function createNotesReader({ files, wait = sleep }: NotesReaderParts) {
 
   return { read }
 }
-
-export type NotesReader = ReturnType<typeof createNotesReader>
