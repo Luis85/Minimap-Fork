@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 21: Schnellstart und portable Vorlagen anschließen
 
 **What to build:** Split-Button, konfigurierbare Befehle und die drei Vorlagentypen an denselben Startweg anbinden.
@@ -16,3 +20,5 @@
 - [ ] Zielwechsel erhält Kontext und zeigt Rechteunterschiede. Keine Vorlage wird ohne ausdrückliches Speichern geändert.
 
 ## Comments
+
+12. Dezember 2026 · Welle 8, 6e1a58941. 217 gezielte Tests in 18 Dateien. Die Zusammenführung der Vorgaben mit Ticket 22 folgt im gemeinsamen Prüflauf.
