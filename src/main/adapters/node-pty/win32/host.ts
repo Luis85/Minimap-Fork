@@ -41,7 +41,7 @@ export type PtyMessage =
   | {
       kind: 'exit'
       id: number
-      exitCode: number
+      exitCode: number | undefined
       signal?: number
       beforeOutput: boolean
       killed: boolean
@@ -81,12 +81,14 @@ export interface FakeablePty {
   resume(): void
   kill(): void
   onData(listener: (data: string) => void): unknown
-  onExit(listener: (exit: { exitCode: number; signal?: number }) => void): unknown
+  onExit(listener: (exit: { exitCode: number | undefined; signal?: number }) => void): unknown
   /**
    * Fehler an der Leitung zur PTY (etwa ECONNRESET, wenn `claude` abstürzt). node-pty
    * wirft ihn weiter, solange niemand zuhört, und das beendete den ganzen Helfer.
    */
   onError(listener: (error: Error) => void): unknown
+  /** Der native Rückruf kann erst nach dem Ende der Ausgabeleitung eintreffen. */
+  readExitCode?(): number | undefined
 }
 
 interface PtyHostDependencies {
@@ -106,6 +108,19 @@ interface PtyHostDependencies {
  * keine, war die Leitung leer, und es schließt trotzdem.
  */
 export const DRAIN_LIMIT_MS = 250
+
+/**
+ * Die Leitung ist zu, aber der Prozess-Rückruf von node-pty fehlt noch (terminal/72).
+ * Erst nach dem Entfernen aus running und dem letzten Batch einmal nachsehen.
+ * Ohne bestätigten Code meldet der Hauptprozess weiter Verbindungsverlust.
+ */
+const LATE_EXIT_MS = 250
+
+function sendExit(send: PtyHostDependencies['send'], pty: FakeablePty, exit: Extract<PtyMessage, { kind: 'exit' }>) {
+  const read = pty.readExitCode
+  if (exit.exitCode !== undefined || !read) return send(exit)
+  setTimeout(() => send({ ...exit, exitCode: read() }), LATE_EXIT_MS)
+}
 
 interface Running {
   pty: FakeablePty
@@ -222,7 +237,14 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
         // Das letzte Stück geht sofort, vor dem Ende.
         terminal.batch.end()
         const swallowed = Object.keys(terminal.swallowed).length ? { swallowed: terminal.swallowed } : {}
-        send({ kind: 'exit', id, ...exit, beforeOutput: !terminal.output, killed: terminal.killed, ...swallowed })
+        sendExit(send, pty, {
+          kind: 'exit',
+          id,
+          ...exit,
+          beforeOutput: !terminal.output,
+          killed: terminal.killed,
+          ...swallowed
+        })
       })
       send({ kind: 'started', id })
     } catch (error) {
