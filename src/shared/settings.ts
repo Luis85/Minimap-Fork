@@ -37,6 +37,7 @@ const sidebarWidth = v.optional(
 
 /** Zuletzt gefaltete Dokumente. Der Schlüssel enthält Umgebung und relativen Dateinamen. */
 export const MARKDOWN_FOLD_FILES = 100
+export const MARKDOWN_POSITION_FILES = 100
 
 const readerSchema = v.object({
   font: v.picklist(['sans', 'serif', 'mono']),
@@ -59,6 +60,10 @@ export const SETTINGS = {
   markdownShare: v.optional(v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(80)), 50),
   markdownMode: v.optional(v.picklist(['read', 'split', 'source']), 'read'),
   markdownDoubleClick: v.optional(v.boolean(), true),
+  markdownPositions: v.optional(
+    v.pipe(v.record(v.string(), v.pipe(v.number(), v.minValue(0))), v.maxEntries(MARKDOWN_POSITION_FILES)),
+    () => ({})
+  ),
   markdownFolds: v.optional(
     v.pipe(v.record(v.string(), listOf(v.string())), v.maxEntries(MARKDOWN_FOLD_FILES)),
     () => ({})

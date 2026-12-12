@@ -10,6 +10,8 @@ export interface LineTarget {
   endLine?: number
   heading?: string
   background?: boolean
+  /** Ein Link innerhalb derselben Datei zählt erst, wenn die Überschrift gefunden ist. */
+  withinDocument?: boolean
   line: number
   column?: number | undefined
 }

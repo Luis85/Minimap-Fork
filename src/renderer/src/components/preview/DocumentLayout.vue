@@ -3,6 +3,8 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
 import SectionActions from './SectionActions.vue'
 import { observeDocumentSize } from '../../preview/document-size'
+import { useReadingPositionsStore } from '../../stores/reading-positions'
+import { useViewHistoryStore } from '../../stores/view-history'
 import { useMessages } from '../../composables/use-i18n'
 import { outlineOf, sectionAt, type OutlineEntry } from '../../preview/document-outline'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -11,6 +13,8 @@ import OutlineList from './OutlineList.vue'
 const props = defineProps<SectionDocument & { body: HTMLElement | null; html: string | undefined }>()
 const emit = defineEmits<{ source: [line: number] }>()
 const t = useMessages()
+const history = useViewHistoryStore()
+const positions = useReadingPositionsStore()
 const layout = useTemplateRef('layout')
 const entries = shallowRef<OutlineEntry[]>([])
 const { sections, folded, visible, toggle: toggleSection, foldTo, reveal } = useDocumentSections(props, entries)
@@ -74,8 +78,17 @@ watch(
   { flush: 'post' }
 )
 
+watch(
+  [() => props.body, () => props.html !== undefined],
+  ([body, reading], _old, cleanup) => {
+    if (body && reading) cleanup(positions.attach(props.path, body))
+  },
+  { flush: 'post' }
+)
+
 async function jump(entry?: OutlineEntry): Promise<void> {
   overlay.value = false
+  if (entry || props.body?.scrollTop) history.jump()
   if (entry) reveal(entry.element)
   await nextTick()
   const view = props.body

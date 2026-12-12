@@ -4,6 +4,10 @@ import { computed, ref, shallowRef, triggerRef, watch } from 'vue'
 import { childPath, sortEntries, type ExplorerEntry, type ExplorerListing } from '../../../shared/explorer'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
+import { useDrawerStore } from './drawer'
+import { useEnvironmentStore } from './environment'
+import { useDocumentFocusStore } from './document-focus'
+import { useSidebarStore } from './sidebar'
 import { currentLocale } from '../composables/use-i18n'
 
 /** So lange wartet der Baum höchstens darauf, eine Datei zeigen zu können. */
@@ -71,6 +75,19 @@ export const useExplorerStore = defineStore('explorer', () => {
     revealTimer = setTimeout(endReveal, REVEAL_MS)
   }
 
+  /** Auf ausdrücklichen Wunsch den Explorer einblenden und das Ziel zeigen. */
+  function showEntry(path: string, folder = false): void {
+    const environment = useEnvironmentStore().environment
+    if (!environment) return
+    useDocumentFocusStore().exit(false)
+    const sidebar = useSidebarStore()
+    const drawer = useDrawerStore()
+    sidebar.setTab(environment.path, 'explorer')
+    if (drawer.narrow) drawer.open = true
+    else sidebar.setCollapsed(false)
+    reveal(path, folder)
+  }
+
   /** Erledigt, oder der Nutzer will inzwischen etwas anderes sehen. */
   function endReveal(): void {
     clearTimeout(revealTimer)
@@ -129,6 +146,7 @@ export const useExplorerStore = defineStore('explorer', () => {
     complete: computed(() => tree.value.complete),
     revealPath,
     reveal,
+    showEntry,
     endReveal,
     toggle,
     collapseAll,

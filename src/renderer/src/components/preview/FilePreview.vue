@@ -41,6 +41,7 @@ import { useRenderedPreview } from '../../composables/use-rendered-preview'
 import { htmlModeOf } from '../../preview/html-mode'
 import { useEditingStore } from '../../stores/editing'
 import { useDocumentFocusStore } from '../../stores/document-focus'
+import { useViewHistoryStore } from '../../stores/view-history'
 import { useViewStore } from '../../stores/view'
 import FilePreviewNotices from './FilePreviewNotices.vue'
 import FilePreviewBar from './FilePreviewBar.vue'
@@ -206,9 +207,10 @@ function scrollToCaret(spot: CaretSpot): void {
  * zurück. Ohne Editor (Leseansicht, Bild, Canvas, nur zum Lesen) verfällt das
  * Ziel still.
  */
-function showHeading(root: HTMLElement, fragment: string) {
+function showHeading(root: HTMLElement, fragment: string, withinDocument = false) {
   const heading = headingFor(root, fragment)
   if (heading) {
+    if (withinDocument) useViewHistoryStore().jump()
     navigation.value?.reveal(heading)
     heading.scrollIntoView({ block: 'start' })
   } else openFailure.value = t.value.files.markdown.missingHeading
@@ -225,7 +227,7 @@ async function jumpToLine(): Promise<void> {
   if (jump.value !== target) return
   mainView.takeJump(props.pane, target)
   if (target.heading && body.value) {
-    return showHeading(body.value, target.heading)
+    return showHeading(body.value, target.heading, target.withinDocument)
   }
   const spot = content.value?.place(target)
   if (spot) scrollToCaret(spot)
