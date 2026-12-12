@@ -52,3 +52,10 @@ export function pageResolves(view: PageView, facts: PageFacts): boolean {
   const kind = pageOf(view)
   return !kind || (resolvers[kind]?.(view, facts) ?? true)
 }
+
+/**
+ * Seiten mit eigenem Filter (Board, Feature Backlog, Inbox): Dort fokussiert Strg+F den Filter
+ * der Seite statt die Suche mit „Sessions“ zu öffnen (suche/07, Q13).
+ */
+export const hasPageFilter = (kind: PageKind | undefined): boolean =>
+  kind === 'board' || kind === 'features' || kind === 'inbox'

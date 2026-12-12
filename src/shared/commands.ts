@@ -122,7 +122,6 @@ export interface TreeHeadingState {
   kind: 'fold' | 'ticket' | 'feature' | 'loose' | 'terminals' | 'other'
   /** `undefined`: nicht klappbar. */
   expanded: boolean | undefined
-  searching: boolean
   count: number
   archiving: boolean
   startBlocked: string | undefined
@@ -148,7 +147,6 @@ export const treeHeadingCommands = {
   'tree-toggle': {
     title: (m, s) => (s.expanded ? m.sidebar.menu.collapse : m.sidebar.menu.expand),
     visible: (s) => s.expanded !== undefined,
-    enabled: (s) => !s.searching,
     section: 'toggle'
   }
 } as const satisfies Group<string, TreeHeadingState>
@@ -330,7 +328,7 @@ type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
  * Knöpfe und Kürzel der Oberfläche; Tasten in einem Widget (Baum, Liste, Menü)
  * sind keine Befehle. `scope` sagt, wo die Taste gilt: `window` im ganzen Fenster,
  * die übrigen in einer Ansicht oder an einem Element. Ein engerer Bereich darf
- * eine Taste des Fensters für sich nehmen (Strg+F in der Feature-Übersicht).
+ * eine Taste des Fensters für sich nehmen (Strg+F auf Board, Feature Backlog und Inbox).
  */
 export const uiCommands = {
   // Die Suche (suche/02, Q13, Q20): auch auf der Startseite und vor dem Terminal; Strg+K der Shell geht dafür verloren.
@@ -340,8 +338,11 @@ export const uiCommands = {
   'board-new-ticket': { title: (m) => m.workflow.board.newTicket, keys: 'N', scope: 'board' },
   'board-filter': { title: (m) => m.workflow.board.search, keys: '/', scope: 'board' },
   'ticket-status': { title: (m) => m.workflow.statusMenu.label },
-  'sessions-search': { title: (m) => m.sidebar.search, keys: 'Mod+F', scope: 'window' },
+  // Die Suche mit „Sessions“ (suche/07, Q13); auf Board, Feature Backlog und Inbox der Filter der Seite.
+  'sessions-search': { title: (m) => m.search.openSessions, keys: 'Mod+F', scope: 'window' },
   'features-search': { title: (m) => m.workflow.features.search, keys: 'Mod+F', scope: 'features' },
+  'board-search': { title: (m) => m.workflow.board.search, keys: 'Mod+F', scope: 'board' },
+  'inbox-search': { title: (m) => m.inbox.search, keys: 'Mod+F', scope: 'inbox' },
   'history-back': {
     title: (m) => m.environment.titleBar.back,
     keys: { darwin: 'Command+[', other: 'Alt+Left' },

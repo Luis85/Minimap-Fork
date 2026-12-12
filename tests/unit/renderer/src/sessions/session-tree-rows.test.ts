@@ -12,7 +12,6 @@ describe('rowStarts', () => {
       key: 'sh:1',
       shell: { id: '1', title: 'Shell', ended: false },
       title: 'Shell',
-      hit: false,
       children: []
     }
     const group: TreeNode = {
@@ -20,7 +19,6 @@ describe('rowStarts', () => {
       key: 'loose',
       title: 'Ohne Ticket',
       activity: undefined,
-      hit: false,
       children: []
     }
     expect(rowStarts(shell, ended)).toEqual(['Shell'])
@@ -34,7 +32,6 @@ describe('rowStarts', () => {
       ticket: { path: entryPath('.scratch/a/issues/01-x.md'), number: '01', title: 'Erstes' },
       featureTitle,
       activity: undefined,
-      hit: false,
       children: []
     })
     expect(rowStarts(ticket('Feature'), ended)).toEqual(['Feature', '01', 'Erstes'])

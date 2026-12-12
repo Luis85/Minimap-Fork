@@ -87,24 +87,10 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
     expect(wrapper.get('.section').text()).toBe('Zusammengeführt (1)')
   })
 
-  it('filtert nach Pfad und Branch, auch bei zusammengeführten Worktrees', async () => {
-    const { wrapper } = await list({ worktrees: [old, board, { ...done, branch: 'release/stable' }] })
-    const search = wrapper.get('input[type="search"]')
-    await search.setValue('  REPO.WORKTREES/BOARD-12  ')
-    expect(names(wrapper)).toEqual(['board-12'])
-    expect(wrapper.get('.caption').text()).toBe('1 Worktree')
-    expect(wrapper.find('.section').exists()).toBe(false)
-
-    await search.setValue('stable')
-    expect(names(wrapper)).toEqual(['fertig'])
-    expect(wrapper.get('.section').text()).toBe('Zusammengeführt (1)')
-
-    await search.setValue('unbekannt')
-    expect(wrapper.get('[role="status"]').text()).toBe('Kein Worktree passt zu „unbekannt“.')
-    expect(wrapper.find('[data-worktree-item]').exists()).toBe(false)
-    await wrapper.get('.empty button').trigger('click')
-    expect(names(wrapper)).toEqual(['board-12', 'alt', 'fertig'])
-    expect(document.activeElement).toBe(search.element)
+  it('hat kein Suchfeld mehr und keinen Ersatz dafür (suche/07, Q14, Q27)', async () => {
+    const { wrapper } = await list()
+    expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
   })
 
   it('je Worktree Zustand · Besitzer und Branch ← Basis', async () => {
@@ -154,21 +140,6 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
 })
 
 describe('Tastatur im Reiter „Worktrees“', () => {
-  it('die Suche verschiebt die Tab-Stelle auf einen sichtbaren Eintrag', async () => {
-    const { wrapper } = await list()
-    const search = wrapper.get('input[type="search"]')
-    await wrapper.get(`[data-path="${old.path}"]`).trigger('focusin')
-    await search.setValue('fertig')
-    const result = wrapper.get(`[data-path="${done.path}"]`)
-    expect(wrapper.findAll('[tabindex="0"]').map((row) => row.element)).toEqual([result.element])
-    await search.trigger('keydown', { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(result.element)
-    await search.trigger('keydown', { key: 'Enter' })
-    expect(wrapper.emitted('open-worktree')).toEqual([[done.path]])
-    await search.trigger('keydown', { key: 'Escape' })
-    expect(names(wrapper)).toEqual(['board-12', 'alt', 'fertig'])
-  })
-
   it('eine Tab-Stelle; ↑/↓, Pos1 und Ende wandern, Enter öffnet', async () => {
     const { wrapper } = await list()
     const focusable = wrapper.findAll('[tabindex="0"]')

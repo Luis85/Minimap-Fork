@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import { commandKeys } from '../../../../shared/commands'
+import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
+import { api } from '../../app/api'
+import { useKeys } from '../../composables/use-keys'
+import { useViewStore } from '../../stores/view'
 import type { AgentProfile, InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import { chatDeliveryStatus } from '../../agent-inbox/delivery-state'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
@@ -22,6 +27,19 @@ const emit = defineEmits<{ select: [row: InboxRow] }>()
 const t = useMessages()
 const delivery = useInboxDelivery()
 const references = useInboxReferences()
+const mainView = useViewStore()
+const searchField = useTemplateRef('searchField')
+const searchKeys = commandKeys(api.host.id, 'inbox-search')
+const searchKey = keyLabel(searchKeys)
+
+/* Strg+F setzt den Fokus in die Suche, solange die Inbox vorn liegt (suche/07, Q13). */
+useKeys({
+  'inbox-search': () => {
+    if (mainView.page !== 'inbox' || !searchField.value) return false
+    searchField.value.focus()
+    searchField.value.select()
+  }
+})
 
 function time(timestamp: string): string {
   const date = new Date(timestamp)
@@ -80,7 +98,18 @@ const emptyLabel = computed(() => (search.value ? t.value.inbox.noMatches : t.va
           <span class="count" :class="{ needs: name === 'needs' && counts[name] }">{{ counts[name] }}</span>
         </button>
       </div>
-      <input v-model="search" class="search" type="search" :placeholder="t.inbox.search" :aria-label="t.inbox.search" />
+      <span class="search-field">
+        <input
+          ref="searchField"
+          v-model="search"
+          class="search"
+          type="search"
+          :placeholder="t.inbox.search"
+          :aria-label="t.inbox.search"
+          :aria-keyshortcuts="ariaKeys(searchKeys)"
+        />
+        <kbd v-if="!search" class="key-hint" aria-hidden="true">{{ searchKey }}</kbd>
+      </span>
     </div>
     <ul class="chat-list" :aria-label="t.inbox.chats">
       <li v-for="item in items" :key="item.row.thread.id">
@@ -171,11 +200,17 @@ const emptyLabel = computed(() => (search.value ? t.value.inbox.noMatches : t.va
   font-weight: 600;
 }
 
+.search-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
 .search {
   min-width: 0;
   width: 100%;
   min-height: 34px;
-  padding: 6px 8px;
+  padding: 6px 64px 6px 8px;
   border: 1px solid var(--field-line);
   border-radius: var(--radius-m);
   color: var(--text);
@@ -185,6 +220,20 @@ const emptyLabel = computed(() => (search.value ? t.value.inbox.noMatches : t.va
 
 .search::placeholder {
   color: var(--muted);
+}
+
+/* Aussehen der Taste: `.key-hint` in styles/components.css; wie im Feature Backlog (FeatureFilters.vue). */
+.search-field kbd {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search:focus + kbd {
+  display: none;
 }
 
 .chat-list {

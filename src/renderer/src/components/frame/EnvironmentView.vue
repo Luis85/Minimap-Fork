@@ -17,6 +17,7 @@ import { useEnvironmentFollowers } from '../../composables/use-environment-follo
 import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
+import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
 import { useViewHistory } from '../../composables/use-view-history'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
@@ -171,6 +172,7 @@ async function backToGrid(): Promise<void> {
 useViewHistory()
 useWorkspaceSwitcherKey()
 useNewTerminalKey(() => shells.openNew())
+useSessionSearchKey()
 
 // Der Dialog liegt über dem Raster; eine Liste statt des Rasters geht dafür.
 watch(newSessionOpen, (open) => {

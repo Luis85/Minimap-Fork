@@ -218,7 +218,6 @@ describe('Befehls-Register (technik/140)', () => {
     const heading = (fields: Partial<TreeHeadingState>): TreeHeadingState => ({
       kind: 'other',
       expanded: true,
-      searching: false,
       count: 2,
       archiving: false,
       startBlocked: undefined,
@@ -245,7 +244,6 @@ describe('Befehls-Register (technik/140)', () => {
     expect(
       menuEntries(treeHeadingCommands, en, heading({ kind: 'terminals', expanded: undefined }), 'win32')
     ).toMatchObject([{ id: 'tree-new-terminal', label: 'New terminal', enabled: true }])
-    expect(menuEntries(treeHeadingCommands, de, heading({ searching: true }), 'win32')[0]?.enabled).toBe(false)
   })
 
   it('das Menü einer Shell im Baum bietet Umbenennen und Schließen, bei beendeter Shell auch Neu öffnen', () => {

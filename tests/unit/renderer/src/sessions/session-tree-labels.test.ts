@@ -24,7 +24,6 @@ const sessionNode = (id: string, children: TreeNode<Session>[] = []): Extract<Tr
     key: `s:${id}`,
     session: session({ id, status: 'free' }),
     title: `Titel ${id}`,
-    hit: false,
     children
   }) as Extract<TreeNode<Session>, { kind: 'session' }>
 
@@ -52,7 +51,6 @@ describe('rowLabel', () => {
       key: 'sh:1',
       shell: { id: '1', title: 'Shell', ended: false },
       title: 'Shell',
-      hit: false,
       children: []
     }
     expect(rowLabel(row(shell), facts({ shellInField: () => true }))).toBe(
@@ -75,7 +73,6 @@ describe('rowLabel', () => {
       ticket: { path: entryPath('.scratch/a/issues/01-x.md'), number: '01', title: 'Erstes' },
       featureTitle: 'Alpha',
       activity: undefined,
-      hit: false,
       children: []
     }
     expect(rowLabel(row(ticket), facts())).toBe(`Alpha, ${words.sidebar.ticket('01', 'Erstes')}`)
@@ -84,7 +81,6 @@ describe('rowLabel', () => {
       key: 'loose',
       title: 'Ohne Ticket',
       activity: undefined,
-      hit: false,
       children: []
     }
     expect(rowLabel(row(loose), facts())).toBe('Ohne Ticket')
@@ -100,7 +96,6 @@ describe('busyWordOf', () => {
       key: 'loose',
       title: 'Ohne Ticket',
       activity: undefined,
-      hit: false,
       children: []
     }
     expect(busyWordOf(loose, facts())).toBeUndefined()
