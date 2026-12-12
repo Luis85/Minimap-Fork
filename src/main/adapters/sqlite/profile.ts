@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import { APP_FILES } from '../../ports/app-data'
+import { messages } from '../../../shared/i18n/current'
 import { templateIdOf } from '../../../shared/workflow/templates'
 import type { StorageReply } from '../../ports/session-storage'
 
@@ -22,7 +23,7 @@ async function regular(path: string, folder = false) {
     throw error
   })
   if (!stat) return false
-  if (!(folder ? stat.isDirectory() : stat.isFile())) throw Error('Ungültiger Dateityp')
+  if (!(folder ? stat.isDirectory() : stat.isFile())) throw Error(messages().failures.profileFileType)
   return true
 }
 

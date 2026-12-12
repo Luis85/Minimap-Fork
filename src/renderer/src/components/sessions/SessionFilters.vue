@@ -3,22 +3,16 @@ import { computed } from 'vue'
 import { sessionStatuses } from '../../../../shared/session'
 import { useSessionFilters } from '../../stores/session-filters'
 import { useSessionsStore } from '../../stores/sessions'
-import { useShellsStore } from '../../stores/shells'
 import { useMessages } from '../../composables/use-i18n'
 import { providerOf, providerName } from '../../sessions/session-identity'
 
-defineProps<{ grouping?: boolean }>()
+const props = defineProps<{ grouping?: boolean; terminalProviders?: readonly string[] }>()
 const filters = useSessionFilters()
 const sessions = useSessionsStore()
-const shells = useShellsStore()
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
 const providers = computed(
-  () =>
-    new Set([
-      ...(sessions.sessions ?? []).map(providerOf),
-      ...shells.shells.flatMap((row) => (row.agent ? [row.agent] : []))
-    ])
+  () => new Set([...(sessions.sessions ?? []).map(providerOf), ...(props.terminalProviders ?? [])])
 )
 const accounts = computed(
   () => new Set((sessions.sessions ?? []).flatMap((row) => (row.accountNumber ? [row.accountNumber] : [])))
