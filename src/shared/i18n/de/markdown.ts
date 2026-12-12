@@ -1,5 +1,7 @@
+import { callouts } from './callouts'
 /** Texte im HTML aus dem Arbeits-Thread der Vorschau. */
 export const markdown = {
+  callouts,
   editBlock: 'Absatz bearbeiten',
   modeLabel: 'Markdown öffnen in',
   doubleClick: 'Absatz mit Doppelklick bearbeiten',

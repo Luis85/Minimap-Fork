@@ -7,6 +7,7 @@ import { sub } from '@mdit/plugin-sub'
 import { sup } from '@mdit/plugin-sup'
 import { tasklist } from '@mdit/plugin-tasklist'
 import type { FilesMessages } from '../../../shared/i18n/de/files'
+import { addCallouts } from './markdown-callouts'
 import { addWikiSyntax } from './wiki-syntax'
 
 type Labels = FilesMessages['markdown']
@@ -61,6 +62,7 @@ export function documentParser(base: Parser) {
   const parser = new MarkdownIt({ html: false, linkify: true })
   addWikiSyntax(parser)
   Object.assign(parser.renderer.rules, base.renderer.rules)
+  addCallouts(parser)
   // Ein Dateiname wie README.md ist keine Webadresse.
   parser.linkify.set({ fuzzyLink: false, fuzzyEmail: false })
   parser

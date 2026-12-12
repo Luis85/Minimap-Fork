@@ -136,7 +136,7 @@ async function renderDocument(source: string, options: MarkdownOptions, withBloc
   const head = options.frontmatter ? splitFrontmatter(source) : undefined
   const body = head?.body ?? source
   const parser = await loadParser()
-  const tokens = parser.parse(body, { texts })
+  const tokens = parser.parse(body, { texts, calloutLanguage: withBlocks ? options.language : undefined })
   const blocks = withBlocks ? markBlocks(tokens, source, body) : []
   if (withBlocks) {
     if (!source.trim()) {
