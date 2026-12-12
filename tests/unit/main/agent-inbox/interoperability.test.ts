@@ -9,7 +9,6 @@ import { inboxSnapshotSchema } from '@src/shared/agent-inbox/model'
 import { isRecord } from '@src/shared/util/as-object'
 import { createAppData } from '@src/main/adapters/app-data'
 import { inboxHost, newInboxIdentity } from '@src/main/adapters/app-data/inbox-host'
-import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import {
   createInboxCoordinator,
@@ -64,7 +63,9 @@ async function setup(root: AbsolutePath) {
     host,
     desktop: true,
     files,
-    gitFiles,
+    // Das temporäre Projekt hat kein Git. Der Zustand der übergeordneten
+    // Ordner des Rechners spielt in diesen Postfachfällen keine Rolle.
+    gitFiles: { kind: async () => undefined, readText: async () => undefined },
     writer,
     listWorktrees: async () => ({ reason: 'missing' })
   })
@@ -269,11 +270,19 @@ describe('Windows-Matrix der Inbox-Wege mit isoliertem Profil', { timeout: 12000
           expect(engine.snapshot().deliveries.find((row) => row.messageId === assignment)?.status).toBe('completed'),
         { timeout: 30000 }
       )
-      const done = async (call: typeof app.call, name: string) => {
+      // Beide Postfächer lesen denselben veröffentlichten Auftrag. Erst dann
+      // beginnen die Antworten, damit ihre Reihenfolge für die Fortsetzung feststeht.
+      const assigned = async (call: typeof app.call) => {
         const list = item(await call('list_messages'))['items']
         if (!Array.isArray(list)) throw new Error('Zustellung fehlt')
         const task = list.find((row) => isRecord(row) && row['body'] === 'Parallel prüfen')
         if (!isRecord(task)) throw new Error('Auftrag fehlt')
+        return task
+      }
+      const [buildTask, testTask] = await Promise.all([assigned(app.call), assigned(tester)])
+      expect(buildTask['message_id']).toBe(testTask['message_id'])
+      expect(buildTask['delivery_id']).not.toBe(testTask['delivery_id'])
+      const done = async (call: typeof app.call, task: typeof buildTask, name: string) => {
         const delivery_id = task['delivery_id']
         const claim = item(
           await call('claim_delivery', { delivery_id, expected_revision: task['revision'], idempotency_key: 'nehmen' })
@@ -290,13 +299,14 @@ describe('Windows-Matrix der Inbox-Wege mit isoliertem Profil', { timeout: 12000
         )
         const end = { ...common, idempotency_key: 'ende', phase: 'completed', result_id: reply['message_id'] }
         const receipt = item(await call('acknowledge', end))
+        expect(receipt).toHaveProperty('state', 'completed')
         expect(item(await call('acknowledge', end))).toEqual(receipt)
         await app.observe()
       }
-      await done(app.call, 'Build')
+      await done(app.call, buildTask, 'Build')
       if (condition === 'first') await vi.waitFor(() => expect(app.starts).toHaveLength(2), { timeout: 10000 })
       else expect(app.starts).toHaveLength(1)
-      await done(tester, 'Test')
+      await done(tester, testTask, 'Test')
       if (condition !== 'none') await vi.waitFor(() => expect(app.starts).toHaveLength(2), { timeout: 10000 })
       await app.observe()
       expect(app.starts).toHaveLength(condition === 'none' ? 1 : 2)
