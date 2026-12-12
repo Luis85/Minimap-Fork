@@ -274,6 +274,14 @@ describe('createExclusive, makeFolder, remove, list', () => {
     }
   )
 
+  it('verweigert eine atomare Veröffentlichung ohne harte Verweise und räumt die Temp-Datei auf', async () => {
+    vi.mocked(fs.link).mockRejectedValue(busy('ENOTSUP'))
+    expect(await files.createExclusive(folder, entryPath('neu.md'), 'eins', undefined, 'atomic')).toEqual({
+      reason: 'failed'
+    })
+    expect(await readdir(folder)).toEqual([])
+  })
+
   it('legt ohne harte Verweise mit `wx` an und räumt die Temp-Datei weg', async () => {
     vi.mocked(fs.link).mockRejectedValue(busy('EPERM'))
     expect(await files.createExclusive(folder, entryPath('neu.md'), 'eins')).toEqual({ version: sha256('eins') })
