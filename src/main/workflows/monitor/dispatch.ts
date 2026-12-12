@@ -1,3 +1,4 @@
+import { caller, inheritedEnd, descendants } from '../runs/family'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineCommand } from '../../../shared/workflows/engine'
 import type { WorkflowRun, HoldReason } from '../../../shared/workflows/journal'
@@ -37,15 +38,27 @@ export function createDispatch(parts: Delivery) {
   function accept(result: Change, page?: Page) {
     if ('reason' in result) return result
     const { run, commands } = result
-    // Ein abgebrochener Aufruf stoppt auch noch laufende Kindaufträge.
-    if (run.checkpoints.at(-1)?.kind === 'cancel') stop(run.runId)
+    // Der Abbruch steht für alle beteiligten Läufe bereits im Journal.
+    if (result.interrupted) {
+      for (const id of result.interrupted) stop(id)
+      for (const id of result.interrupted) changed(id)
+    }
+    const kind = run.checkpoints.at(-1)?.kind
+    if (kind === 'stop' || kind === 'cancel') stop(run.runId)
     changed(run.runId)
     for (const command of commands) void launch(command, page)
     return { runId: run.runId }
   }
 
+  function terminated(run: WorkflowRun, signal: AbortSignal) {
+    if (signal.aborted) return true
+    if (!caller(run)) return false
+    const list = runs.list()
+    return 'reason' in list || !!inheritedEnd(run, list.runs)
+  }
+
   async function perform(run: WorkflowRun, command: EngineCommand, signal: AbortSignal, page?: Page): Promise<Reply> {
-    if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
+    if (terminated(run, signal) || (parts.owns && !parts.owns(page))) return { reason: 'denied' }
     const node = run.definition.nodes.find((n) => n.id === command.nodeId)
     const checkpoint = run.checkpoints.at(-1)
     if (!node || !checkpoint) return { reason: 'stale' }
@@ -57,7 +70,9 @@ export function createDispatch(parts: Delivery) {
     const questionId = run.checkpoints.find((c) => c.issued.includes(command.invocationId))?.questionId
     return policy.perform<WorkflowOutcome>(
       { command, checkpoint: checkpoint.sequence, right, target, ...localCost(effect, command) },
-      async ({ node, run, secrets, stillAllowed }) => {
+      async ({ node, run, secrets, stillAllowed: check }) => {
+        const stillAllowed = async () => (await check()) && !terminated(run, signal)
+        if (terminated(run, signal)) return { value: { kind: 'unknown' } }
         if (parts.owns && !parts.owns(page)) return { value: { kind: 'unknown' } }
         const asking = run.checkpoints.at(-1)?.state.compensating === node.id && command.kind === 'execute'
         const prepare = right === 'wait' || asking ? undefined : parts.prepareWorkspace
@@ -147,17 +162,14 @@ export function createDispatch(parts: Delivery) {
   function active(runId: string) {
     const ledger = runs.list()
     if ('reason' in ledger) return true
-    const family = new Set([runId])
-    for (const id of family) {
-      if (controllers.get(id)?.size) return true
-      for (const child of ledger.runs) {
-        if (child.source?.runId !== id || child.checkpoints[0]?.kind !== 'start') continue
-        const state = child.checkpoints.at(-1)?.state
-        if (state?.pending.some((p) => ['unknown', 'running', 'waiting'].includes(p.status))) return true
-        family.add(child.runId)
-      }
-    }
-    return false
+    if (controllers.get(runId)?.size) return true
+    return descendants(runId, ledger.runs).some((child) => {
+      const state = child.checkpoints.at(-1)?.state
+      return (
+        !!controllers.get(child.runId)?.size ||
+        !!state?.pending.some((p) => ['unknown', 'running', 'waiting'].includes(p.status))
+      )
+    })
   }
   return { accept, resume, stop, active }
 }

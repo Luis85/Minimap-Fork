@@ -3,7 +3,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAppData } from '@src/main/adapters/app-data'
-import { createRunMonitor, createInteractiveExecutor, createServiceExecutor } from '@src/main/workflows'
+import {
+  createRunMonitor,
+  createInteractiveExecutor,
+  createServiceExecutor,
+  type PrepareWorkspace
+} from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
@@ -32,7 +37,12 @@ function ok(result: object) {
   if ('reason' in result) throw new Error(String(result.reason))
   return result
 }
-function setup(pin = 'child.published.bpmn', abortDuringCheck = false, custom?: WorkflowDefinition) {
+function setup(
+  pin = 'child.published.bpmn',
+  abortDuringCheck = false,
+  custom?: WorkflowDefinition,
+  prepareWorkspace?: PrepareWorkspace
+) {
   const child =
     custom ?? build('child', { ...box, id: 'review', kind: 'human', settings: { completion: 'confirmation' } })
   const parent = build('parent', {
@@ -75,6 +85,7 @@ function setup(pin = 'child.published.bpmn', abortDuringCheck = false, custom?: 
     },
     authority: () => ({ allowed: true, level: 'full', connected: true }),
     executors: [interactive, service],
+    prepareWorkspace,
     changed: () => {}
   })
   const all = () => ok(monitor.list()).items.map((item) => item.run)
@@ -236,3 +247,74 @@ it('startet eine konfigurierte Rücknahme bei entzogenem Recht nicht', async () 
   await vi.waitFor(() => expect(last(runId).blockedBy).toBe('denied'), { timeout: 5000 })
   expect(files.contents().has('two.txt')).toBe(false)
 }, 10000)
+
+it('beendet nach einem unklaren Teilzweig auch die noch offene parallele Frage', async () => {
+  const nodes: WorkflowNode[] = [
+    { ...box, id: 'start', kind: 'start' },
+    { ...box, id: 'split', kind: 'parallel' },
+    { ...box, id: 'review', kind: 'human', settings: { completion: 'confirmation' } },
+    {
+      ...box,
+      id: 'job',
+      kind: 'service',
+      settings: { completion: 'result', rights: 'full', action: { kind: 'command', target: 'build' } }
+    },
+    { ...box, id: 'end', kind: 'end' }
+  ]
+  const pairs = [
+    ['start', 'split'],
+    ['split', 'review'],
+    ['split', 'job'],
+    ['review', 'end'],
+    ['job', 'end']
+  ] as const
+  const child: WorkflowDefinition = {
+    id: 'child',
+    name: 'Kind',
+    version: 'v1',
+    nodes,
+    lanes: [],
+    flows: pairs.map(([sourceId, targetId], index) => ({ id: 'f' + index, sourceId, targetId }))
+  }
+  const { start, monitor, all, last } = setup(undefined, false, child)
+  const independent = await start('child')
+  await vi.waitFor(() => expect(last(independent).state.status).toBe('blocked'), { timeout: 5000 })
+  const parent = await start('parent')
+  await vi.waitFor(() => expect(last(parent).state.status).toBe('blocked'), { timeout: 5000 })
+  const linked = all().find((item) => item.source?.runId === parent)
+  if (!linked) throw new Error('Aufruf fehlt')
+  await vi.waitFor(() => expect(last(linked.runId).state.pending.some((p) => p.status === 'waiting')).toBe(true), {
+    timeout: 5000
+  })
+  ok(monitor.control({ kind: 'cancel', runId: parent, sequence: last(parent).sequence }))
+  expect(last(linked.runId).state.status).toBe('cancelled')
+  expect(last(independent).state.status).toBe('blocked')
+}, 20000)
+
+it('stoppt während der Arbeitsordnerprüfung und lässt danach keine neue Wirkung zu', async () => {
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let active: AbortSignal | undefined
+  const checked = vi.fn()
+  const { start, answer, all, monitor, last } = setup(undefined, false, undefined, async (input) => {
+    if (input.run.source) {
+      active = input.signal
+      await gate
+      checked(await input.stillAllowed?.())
+    }
+    return { cwd: input.environment }
+  })
+  await answer(await start('child'))
+  const parent = await start('parent')
+  await vi.waitFor(() => expect(active).toBeDefined(), { timeout: 5000 })
+  const child = all().find((r) => r.source?.runId === parent)
+  if (!child) throw new Error('Aufruf fehlt')
+  ok(monitor.control({ kind: 'stop', runId: parent, sequence: last(parent).sequence }))
+  release()
+  await vi.waitFor(() => expect(checked).toHaveBeenCalledWith(false), { timeout: 5000 })
+  expect(active?.aborted).toBe(true)
+  expect(last(child.runId).state.status).toBe('stopped')
+  expect(last(child.runId).sequence).toBe(2)
+}, 15000)

@@ -1,3 +1,4 @@
+import { caller } from '../runs/family'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { EngineValues } from '../../../shared/workflows/engine'
 import { serviceInputs, workflowCall } from '../../../shared/workflows/service'
@@ -39,8 +40,9 @@ function recursive(runs: Parts['runs'], parent: WorkflowRun, child: string) {
   for (;;) {
     if (seen.has(current.definition.id)) return true
     seen.add(current.definition.id)
-    if (!current.source || current.checkpoints[0]?.kind !== 'start') return false
-    const prior = runs.get(current.source.runId)
+    const parent = caller(current)
+    if (!parent) return false
+    const prior = runs.get(parent)
     if ('reason' in prior) return true
     current = prior.run
   }
@@ -86,7 +88,7 @@ export function createChildCalls(parts: Parts) {
         const current = parts.runs.get(runId)
         if ('reason' in current) return
         const point = current.run.checkpoints.at(-1)
-        if (!point) return
+        if (!point || ['cancelled', 'stopped', 'completed'].includes(point.state.status)) return
         parts.accept(parts.runs.apply({ kind: 'cancel', runId, revision: point.state.revision }, point.sequence), page)
       }
       function finish(result: WorkflowOutcome) {

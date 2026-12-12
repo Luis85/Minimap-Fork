@@ -1,3 +1,4 @@
+import { caller, inheritedEnd } from './family'
 import { testGraph } from './service-test'
 import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -113,7 +114,13 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     if (!definition.version || definition.settings?.['archived'] === true) return { reason: 'invalidDefinition' }
     const transition = startWorkflow(definition, runId, values, limits)
     return storage.commit(
-      record({ definition, approved, source, occurrence }, [], now(), { kind: 'start' }, transition),
+      record(
+        { definition, approved, source: source && { ...source, kind: 'call' }, occurrence },
+        [],
+        now(),
+        { kind: 'start' },
+        transition
+      ),
       0
     )
   }
@@ -152,6 +159,12 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
   function recover(runId: string, expected: number): Change {
     const last = latest(runId, expected)
     if ('reason' in last) return last
+    if (caller(last.run) && !['stopped', 'cancelled', 'completed'].includes(last.state.status)) {
+      const listed = storage.list()
+      if ('reason' in listed) return listed
+      const end = inheritedEnd(last.run, listed.runs)
+      if (end) return apply({ kind: end, runId, revision: last.state.revision }, expected)
+    }
     if (!last.state.pending.some((p) => p.status === 'running')) return { run: last.run, commands: [] }
     const state = uncertain(last.state, runId)
     return storage.commit(
@@ -167,7 +180,7 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     const origin = {
       definition: last.run.definition,
       approved: last.run.approved,
-      source: { runId, sequence: expected }
+      source: { runId, sequence: expected, kind: 'restart' as const }
     }
     const transition = restartWorkflow(origin.definition, last.state, newRunId)
     return storage.commit(record(origin, [], now(), { kind: 'restart' }, transition), 0)
@@ -179,7 +192,11 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     if (parent.run.testNodeId) return { reason: 'unsafeRestart' }
     const point = parent.run.checkpoints[sequence - 1]
     if (!point) return { reason: 'missing' }
-    const origin = { definition: parent.run.definition, approved: parent.run.approved, source: { runId, sequence } }
+    const origin = {
+      definition: parent.run.definition,
+      approved: parent.run.approved,
+      source: { runId, sequence, kind: 'fork' as const }
+    }
     const state = uncertain(point.state, newRunId)
     return storage.commit(record(origin, [], now(), { kind: 'fork' }, { state, commands: [] }), 0)
   }

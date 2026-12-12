@@ -61,7 +61,7 @@ const snapshot = v.object({
   approved: v.optional(effectPlanSchema),
   occurrence: v.optional(v.object({ key: id, lineage: v.array(id) })),
   definition: workflowDefinitionSchema,
-  source: v.optional(v.object({ runId: id, sequence })),
+  source: v.optional(v.object({ runId: id, sequence, kind: v.optional(v.picklist(['call', 'fork', 'restart'])) })),
   checkpoints: v.pipe(v.array(checkpoint), v.nonEmpty())
 })
 export type WorkflowRun = v.InferOutput<typeof snapshot>
@@ -79,6 +79,8 @@ function validCheckpoint(run: WorkflowRun, entry: WorkflowCheckpoint, index: num
 export const workflowRunSchema = v.pipe(
   snapshot,
   v.check((run) => {
+    const origin = run.source?.kind
+    if (origin && run.checkpoints[0]?.kind !== (origin === 'call' ? 'start' : origin)) return false
     if (!run.definition.version || 'reason' in readWorkflow(run.definition)) return false
     if (run.testNodeId && !run.definition.nodes.some((node) => node.id === run.testNodeId && node.kind === 'service'))
       return false

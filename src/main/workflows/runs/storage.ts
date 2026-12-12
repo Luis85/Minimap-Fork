@@ -1,3 +1,4 @@
+import { caller, inheritedEnd, interruptChildren } from './family'
 import * as v from 'valibot'
 import { isRecord } from '../../../shared/util/as-object'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -10,7 +11,7 @@ const file = APP_FILES.workflowRuns
 export type Problem = {
   reason: EngineReason | 'conflict' | 'missing' | 'exists' | 'unavailable' | 'corrupt' | 'sensitive'
 }
-export type Change = { run: WorkflowRun; commands: EngineCommand[] } | Problem
+export type Change = { run: WorkflowRun; commands: EngineCommand[]; interrupted?: string[] } | Problem
 export type ContainsSecret = (text: string) => boolean
 
 // Benannte Referenzen bleiben im Modell. Aufgelöste Werte dürfen nie in eine Datei.
@@ -35,6 +36,13 @@ function decode(value: unknown) {
   if (!read.success) return undefined
   const keys = read.output.runs.map(({ environment, run }) => JSON.stringify([environment, run.runId]))
   return keys.length === new Set(keys).size ? read.output.runs : undefined
+}
+
+function allowed(run: WorkflowRun, all: WorkflowRun[]) {
+  const point = run.checkpoints.at(-1)
+  if (!point) return false
+  if (['stopped', 'cancelled'].includes(point.state.status)) return true
+  return !caller(run) || !inheritedEnd(run, all)
 }
 
 export function createRunStorage(data: AppData, environment: AbsolutePath, containsSecret: ContainsSecret) {
@@ -77,10 +85,20 @@ export function createRunStorage(data: AppData, environment: AbsolutePath, conta
           result = { reason: expected === 0 ? 'exists' : 'conflict' }
           return undefined
         }
+        const local = entries.filter((item) => item.environment === environment).map((item) => item.run)
+        if (!allowed(run, local)) {
+          result = { reason: 'invalidTransition' }
+          return undefined
+        }
+        const interrupted = interruptChildren(run, local)
+        if (!interrupted) {
+          result = { reason: 'invalidState' }
+          return undefined
+        }
         const entry = { environment, run }
         if (index < 0) entries.push(entry)
         else entries[index] = entry
-        result = { run, commands: change.commands }
+        result = { run, commands: change.commands, ...(interrupted.length ? { interrupted } : {}) }
         return { runs: entries }
       })
       return result
