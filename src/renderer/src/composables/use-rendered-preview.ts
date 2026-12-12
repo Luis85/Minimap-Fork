@@ -13,13 +13,20 @@ export function useRenderedPreview(
   text: Readonly<Ref<string | undefined>>,
   asMarkdown: Readonly<Ref<boolean>>,
   fileName: string,
+  profile: 'file' | 'ticket',
   /** Ob der Text zu sehen ist; bei HTML in der Vorschau etwa nicht, dann gibt es nichts darzustellen. */
   showsText: Readonly<Ref<boolean>> = computed(() => true)
 ): { html: ComputedRef<string | undefined>; pending: ComputedRef<boolean> } {
   /** `undefined`: Es gibt nichts einzufärben oder darzustellen. */
   const job = computed(() =>
     showsText.value
-      ? renderJobOf({ text: text.value, asMarkdown: asMarkdown.value, fileName, uiLanguage: currentLanguage() })
+      ? renderJobOf({
+          profile,
+          text: text.value,
+          asMarkdown: asMarkdown.value,
+          fileName,
+          uiLanguage: currentLanguage()
+        })
       : undefined
   )
 

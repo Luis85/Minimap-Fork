@@ -3,14 +3,16 @@
  * Gerendertes Markdown, etwa einer Datei oder einer Nachricht. Das HTML kommt
  * maskiert aus `preview/markdown.ts`; der Inhalt ist nicht vertrauenswürdig.
  */
+import { computed } from 'vue'
+import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import { api } from '../../app/api'
 import { followLinkAction } from '../../preview/link'
 
-defineProps<{
+const props = defineProps<{
   html: string
-  /** Code-Blöcke bekommen Zeilennummern, die nicht mitkopiert werden. */
-  lineNumbers?: boolean
+  context: MarkdownContext
 }>()
+const features = computed(() => markdownFeatures(props.context))
 
 // Ein Link darf das Fenster nie wegführen (`preview/link.ts`).
 function followLink(event: MouseEvent): void {
@@ -24,7 +26,10 @@ function followLink(event: MouseEvent): void {
 <template>
   <article
     class="markdown-view"
-    :class="{ 'line-numbers': lineNumbers }"
+    :class="{ 'line-numbers': context.profile === 'chat' }"
+    :data-profile="context.profile"
+    :data-editable="features.editable"
+    :data-local="features.local"
     @click="followLink"
     @auxclick="followLink"
     v-html="html"
