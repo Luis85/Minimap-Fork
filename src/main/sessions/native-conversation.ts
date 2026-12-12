@@ -309,6 +309,17 @@ export function createNativeConversation(
     return state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
   }
 
+  function recheckApproval(
+    input: NativeAnswer,
+    pending: Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
+  ): 'expired' | 'wrong-request' | 'permission-required' | undefined {
+    const latest = current()
+    const again = checkedAnswer(latest, input)
+    if ('reason' in again) return again.reason === 'expired' ? 'expired' : 'wrong-request'
+    if (again.value !== pending) return 'wrong-request'
+    if (!approvalAllowed(latest)) return 'permission-required'
+  }
+
   async function answer(input: NativeAnswer): Promise<NativeReply<true>> {
     const checked = checkedAnswer(current(), input)
     if ('reason' in checked) return checked
@@ -331,15 +342,10 @@ export function createNativeConversation(
       } finally {
         checkedFolder.value.dispose()
       }
-      const latest = entry.conversation.snapshot
-      const again = checkedAnswer(latest, input)
-      if ('reason' in again || again.value !== pending) {
+      const reason = recheckApproval(input, pending)
+      if (reason) {
         answering.delete(input.requestId)
-        return { reason: 'reason' in again && again.reason === 'expired' ? 'expired' : 'wrong-request' }
-      }
-      if (!approvalAllowed(latest)) {
-        answering.delete(input.requestId)
-        return { reason: 'permission-required' }
+        return { reason }
       }
     }
     return provider.answer(input)

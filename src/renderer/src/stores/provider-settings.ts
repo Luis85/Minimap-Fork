@@ -62,6 +62,18 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     if ('value' in reply && current.value && action !== 'test') current.value = { ...current.value, file: reply.value }
     return reply
   }
+  async function loadCapabilities(request: number) {
+    const data = await api.native.capabilities(targets.chat.instanceId)
+    if (request !== generation) return
+    if ('reason' in data) {
+      capabilities.value = data.reason
+      return
+    }
+    version.value = safeVersion(data.value.version) ?? ''
+    const { features, models } = data.value
+    capabilities.value =
+      features.stream === 'confirmed' && features.sandbox === 'confirmed' && models.length ? 'ready' : 'unsupported'
+  }
   async function access(method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn') {
     const request = ++generation
     login.value = method === 'signIn'
@@ -73,19 +85,7 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
       if (request !== generation) return
       connection.value = state
       login.value = false
-      if (state.state === 'ready') {
-        const data = await api.native.capabilities(targets.chat.instanceId)
-        if (request !== generation) return
-        if ('reason' in data) capabilities.value = data.reason
-        else {
-          version.value = safeVersion(data.value.version) ?? ''
-          const { features, models } = data.value
-          capabilities.value =
-            features.stream === 'confirmed' && features.sandbox === 'confirmed' && models.length
-              ? 'ready'
-              : 'unsupported'
-        }
-      }
+      if (state.state === 'ready') await loadCapabilities(request)
     } catch {
       if (request === generation)
         connection.value = { state: 'unavailable', subscription: false, reason: 'unavailable' }

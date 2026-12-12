@@ -67,6 +67,10 @@ export function createProviderPreferences(
     })
     return parsed.success ? { value: parsed.output } : storage
   }
+  function validTargets({ primary, folder, direct }: SavePreferences) {
+    if (!known(primary) || (folder && !known(folder))) return false
+    return direct || ![primary, folder].some((target) => target && sameTarget(target, targets.direct))
+  }
   function save(root: AbsolutePath, input: SavePreferences): Reply {
     const previous = get(root)
     if ('reason' in previous) return previous
@@ -74,9 +78,7 @@ export function createProviderPreferences(
     const { file: _file, last: _last, ...baseline } = previous.value
     const { folder, policy, confirm, expected, ...next } = input
     if (!isDeepStrictEqual(expected, baseline)) return { reason: 'stale' }
-    if (!known(next.primary) || (folder && !known(folder))) return invalid
-    if (!next.direct && [next.primary, folder].some((target) => target && sameTarget(target, targets.direct)))
-      return invalid
+    if (!validTargets(input)) return invalid
     const disables =
       next.disabled.some((id) => !previous.value.disabled.includes(id)) || (!next.direct && previous.value.direct)
     if (disables && !confirm) return { reason: 'confirm-disable' }
