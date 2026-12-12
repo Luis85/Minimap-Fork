@@ -1,4 +1,5 @@
 /** Vertrag für den Bereich Vorschau. */
+import { markdownPath, draftRead, draftWrite, draftWritten } from '../markdown-draft'
 import { reviewSaved, reviewChange, reviewPath, reviewList } from '../review-notes'
 import * as v from 'valibot'
 import {
@@ -58,6 +59,8 @@ const fileSaveResult = schemaOf<FileSaveResult>()(
 )
 
 export const preview = {
+  readMarkdownDraft: request('preview.read-markdown-draft', { in: markdownPath, out: draftRead, reads: true }),
+  writeMarkdownDraft: request('preview.write-markdown-draft', { in: draftWrite, out: draftWritten }),
   reviewNotes: request('preview.review-notes', { in: reviewPath, out: reviewList, reads: true }),
   saveReviewNote: request('preview.save-review-note', { in: reviewChange, out: reviewSaved }),
   /**

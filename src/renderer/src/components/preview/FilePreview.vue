@@ -43,6 +43,8 @@ import { useEditingStore } from '../../stores/editing'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useViewHistoryStore } from '../../stores/view-history'
 import { useViewStore } from '../../stores/view'
+import { useMarkdownDraft } from '../../composables/use-markdown-draft'
+import DraftNotice from './DraftNotice.vue'
 import FilePreviewNotices from './FilePreviewNotices.vue'
 import FilePreviewBar from './FilePreviewBar.vue'
 import AppIcon from '../ui/AppIcon.vue'
@@ -288,6 +290,7 @@ function onKeydown(event: KeyboardEvent): void {
 // Rückte ihr Feld an einen anderen Platz, gelten ihre Änderungen weiter.
 const held = edits.take(props.path)
 if (held) model.restore(held)
+const backup = isMarkdown ? useMarkdownDraft(props.path, session, preview) : undefined
 
 let unsubscribe: (() => void) | undefined
 let unsubscribeSave: (() => void) | undefined
@@ -355,6 +358,7 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </FilePreviewBar>
+    <DraftNotice v-if="backup" :backup="backup" />
     <FilePreviewNotices
       :truncated="truncated"
       :opening="opening"

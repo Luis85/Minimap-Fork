@@ -200,6 +200,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         previews: parts.previews
       }),
       routePreview(router, {
+        appData,
         host,
         files,
         registry,

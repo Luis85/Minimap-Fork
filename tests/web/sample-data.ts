@@ -307,6 +307,8 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
       later(() => emit(explorer.listing, listing))
     }
   })
+  answer(preview.readMarkdownDraft, () => ({ draft: null }))
+  answer(preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'web' : null }))
   answer(preview.show, (input) => {
     const { slot, path } = input
     if (path === undefined) return

@@ -312,6 +312,16 @@ export const files = {
     cancel: 'Abbrechen'
   },
   /** Im HTML aus dem Arbeits-Thread der Vorschau (`preview/markdown.ts`). */
+  draft: {
+    available: 'Für diese Datei gibt es einen lokalen Entwurf.',
+    restore: 'Entwurf wiederherstellen',
+    discard: 'Lokalen Entwurf löschen',
+    readOnly: 'Die Datei lässt sich gerade nicht bearbeiten. Der Entwurf bleibt gesichert.',
+    busy: 'Lokale Sicherung pausiert. Vor dem Wiederherstellen die aktuellen Änderungen speichern.',
+    unavailable: 'Die lokale Sicherung ist fehlgeschlagen. Die Datei lässt sich weiterhin von Hand speichern.',
+    changed: 'Ein anderer Stand des Entwurfs liegt vor. Die Sicherung bleibt erhalten.',
+    retry: 'Erneut versuchen'
+  },
   sections: {
     fold: (title: string) => `Abschnitt „${title}“ umschalten`,
     hidden: (count: number) => `${count} Unterabschnitte verborgen`,
