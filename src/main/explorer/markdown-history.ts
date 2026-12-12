@@ -88,7 +88,7 @@ function filesOf(data: AppData, root: AbsolutePath) {
 
 type Action = HistoryAction | { action: 'automatic'; path: string; text: string }
 
-function prepare(request: Extract<Action, { action: 'name' | 'restore' | 'automatic' }>, now: number) {
+function prepare(request: Extract<Action, { action: 'name' | 'restore' | 'automatic' | 'checkpoint' }>, now: number) {
   const { action, path } = request
   const body = action === 'restore' ? request.current : request.text
   const entry: LocalVersion = {
@@ -96,10 +96,26 @@ function prepare(request: Extract<Action, { action: 'name' | 'restore' | 'automa
     path,
     at: now,
     bytes: Buffer.byteLength(body, 'utf8'),
-    kind: action === 'name' ? 'named' : action === 'restore' ? 'before' : 'automatic',
+    kind:
+      request.action === 'checkpoint'
+        ? request.kind
+        : action === 'name'
+          ? 'named'
+          : action === 'restore'
+            ? 'before'
+            : 'automatic',
     name: action === 'name' ? request.name : null
   }
   return { body, entry }
+}
+
+function selectVersion(files: ReturnType<typeof filesOf>, entries: LocalVersion[], request: Action) {
+  if (!('id' in request)) return { entries }
+  const item = entries.find((entry) => entry.id === request.id && entry.path === request.path)
+  if (!item) return missing
+  if (request.action === 'remove') return { entries: entries.filter((entry) => entry !== item) }
+  const text = files.load(item.id)
+  return text === undefined ? unavailable : { entries, text }
 }
 
 function runAction(data: AppData, root: AbsolutePath, request: Action, limits: Limits, now: number): HistoryReply {
@@ -107,19 +123,13 @@ function runAction(data: AppData, root: AbsolutePath, request: Action, limits: L
   const files = filesOf(data, root)
   const previous = files.read()
   if (!previous) return unavailable
-  let entries = retain(previous, limits, now)
-  let text: string | undefined
-  if ('id' in request) {
-    const item = entries.find((entry) => entry.id === request.id && entry.path === path)
-    if (!item) return missing
-    if (action === 'remove') entries = entries.filter((entry) => entry !== item)
-    else {
-      text = files.load(item.id)
-      if (text === undefined) return unavailable
-    }
-  }
+  const selection = selectVersion(files, retain(previous, limits, now), request)
+  if ('reason' in selection) return selection
+  let entries = selection.entries
+  const text = 'text' in selection ? selection.text : undefined
 
-  if (action === 'name' || action === 'restore' || action === 'automatic') {
+  if (action === 'checkpoint') entries = entries.filter((item) => item.path !== path || item.kind !== request.kind)
+  if (action === 'name' || action === 'restore' || action === 'automatic' || action === 'checkpoint') {
     const { body, entry } = prepare(request, now)
     entries = retain([entry, ...entries], limits, now)
     if (!entries.includes(entry)) return { reason: 'full' }

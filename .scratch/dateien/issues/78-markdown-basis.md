@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 78: Vergleichsstände je Dokument auswählen
 
 **What to build:** Öffnen, letzte Prüfung, Übergabe, Git HEAD und benannte Stände stehen als Vergleichsbasis bereit.
@@ -16,3 +20,5 @@ M5 · Dokumentänderungen · [Spezifikation, Q44](../specs/markdown-experience.m
 - [ ] Neue Datei ohne Git, gelöschter Stand und gleichnamige Dateien in getrennten Umgebungen liefern keine falsche Basis.
 
 ## Comments
+
+- f133fd1f1 gebaut in Welle 8, Prüfung am Ende.

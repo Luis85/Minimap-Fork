@@ -24,13 +24,14 @@ export const localVersion = v.strictObject({
   path,
   at: integer(0, Number.MAX_SAFE_INTEGER),
   bytes: integer(0, 8 * PREVIEW_TEXT_BYTES),
-  kind: v.picklist(['automatic', 'named', 'before']),
+  kind: v.picklist(['automatic', 'named', 'before', 'review', 'handoff']),
   name: v.nullable(name)
 })
 export type LocalVersion = v.InferOutput<typeof localVersion>
 
 export const historyAction = v.variant('action', [
   v.strictObject({ action: v.literal('list'), path }),
+  v.strictObject({ action: v.literal('checkpoint'), path, kind: v.picklist(['review', 'handoff']), text: versionText }),
   v.strictObject({ action: v.literal('open'), path, id }),
   v.strictObject({ action: v.literal('name'), path, name, text: versionText }),
   v.strictObject({ action: v.literal('restore'), path, id, current: versionText }),

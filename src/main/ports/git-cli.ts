@@ -34,6 +34,9 @@ export interface GitCli {
   status(folder: string): Promise<GitRun>
   /** `git rev-parse --verify --quiet HEAD`: der Commit von `HEAD`; Exit 1 ohne Commit, 128 ohne Repo. */
   head(repo: string): Promise<GitRun>
+  /** Nur für den expliziten Markdown-Vergleich (ADR 0020). */
+  headEntry(repo: string, path: string): Promise<GitRun>
+  readBlob(repo: string, object: string): Promise<GitRun>
   /** `git symbolic-ref --quiet --short HEAD`: der ausgecheckte Branch, die Basis eines neuen Worktrees; Exit 1 ohne Branch. */
   currentBranch(repo: string): Promise<GitRun>
   /** `git for-each-ref --format=%(refname) refs/heads`: die lokalen Branches, zur Wahl der Basis. */
