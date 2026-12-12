@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 07: Konformität und Architektur automatisiert prüfen
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Der Fake benötigt weder Authentifizierung noch Attach oder Verlauf. Je gemeldeter Fähigkeit greifen zusätzliche Tests.
-- [ ] Negative Lint-Tests blockieren SDK- und Adapterimporte außerhalb ihrer Schicht und Anbieternamen in gemeinsamen Zugriffsentscheidungen.
+- [x] Der Fake benötigt weder Authentifizierung noch Attach oder Verlauf. Je gemeldeter Fähigkeit greifen zusätzliche Tests.
+- [x] Negative Lint-Tests blockieren SDK- und Adapterimporte außerhalb ihrer Schicht und Anbieternamen in gemeinsamen Zugriffsentscheidungen.
 
 ## Comments
 
@@ -26,3 +26,5 @@ stage: build
 12. Dezember 2026 · Welle 2, dc7144a0 und 549ad2ad. 18 gezielte Tests und 122 Lint-Fälle grün. Gemeinsame Prüfung folgt.
 
 12. Dezember 2026 · Welle 2 im freigegebenen Integrationslauf. Prüfungen auf dem gemeinsamen Stand folgen.
+
+13. Dezember 2026 · Welle 2 mit dc7144a0, 549ad2ad, cbe3e2585. [Gesamtprüfung, Fehlläufe und Nachlauf](../specs/abnahme-2026-12-13.md). `npm run check` und beide Änderungsprüfungen bestanden. Fake-Stufe in vier Gruppen, letzte Gruppe nach Inbox-Fehler wiederholt, danach 216/216. Der minimale Direktanbieter und ein gemischter Adapter nutzen dieselbe Suite. Weitere Anbieter müssen ihre eigenen Fähigkeiten belegen.

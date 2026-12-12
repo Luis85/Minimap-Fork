@@ -38,6 +38,8 @@ Die unveröffentlichten Entwürfe im Bereich Sessions gehen ohne doppelte Karten
 
 ### Integrationslauf ab 12. Dezember 2026
 
+Nachtrag vom 13. Dezember 2026. [PR 34](https://github.com/MichaelKayos/Minimap/pull/34) mit Stand ca887adc7 ist integriert. Für den geprüften Umfang, Nachläufe und ausstehende Plattformfreigaben gilt die [Übergabe](abnahme-2026-12-13.md).
+
 Der Nutzer hat alle machbaren Wellen und die Rückführung des geprüften Stands nach `codex/agent-providers` freigegeben. Der Arbeitszweig `codex/agent-providers-build` übernimmt die vorhandenen nativen Implementierungen bis d5b9d7dd. Vergleichsbasis nach dem Zusammenführen der Vorarbeiten ist 1264867b. Die nativen Tickets 03, 05, 07, 09 und 12 werden hier auf ihren vorhandenen Code geprüft. Ihr eigener Board-Status bleibt unverändert. Die Paketfreigabe 13 und die Arbeit an 14 und 16 ersetzt das nicht.
 
 | Welle | Tickets | Berührte Stellen und Vorbedingungen |
