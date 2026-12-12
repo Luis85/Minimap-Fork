@@ -6,6 +6,7 @@ import { useViewStore } from '../../../stores/view'
 import { exampleValue, readRows } from '../../../workflows/forms'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import type { EngineValues } from '../../../../../shared/workflows/engine'
+import RunPermissions from './RunPermissions.vue'
 import ModalDialog from '../../ui/ModalDialog.vue'
 
 const props = defineProps<{ definition: WorkflowDefinition }>()
@@ -16,8 +17,6 @@ const t = useMessages()
 const l = computed(() => t.value.workflows.monitor)
 const checked = ref<string[]>([])
 const raw = ref<Record<string, string>>({})
-const secrets = ref<Record<string, string>>({})
-const saved = ref<string[]>([])
 const fields = computed(() =>
   (readRows(props.definition.settings?.['startFields']) ?? []).filter(
     (f) => !f['secret'] && !f['sensitive'] && !f['secretRef']
@@ -25,17 +24,6 @@ const fields = computed(() =>
 )
 const permissionList = computed(() => store.plan?.permissions ?? [])
 const missing = computed(() => permissionList.value.some((p) => !checked.value.includes(p.key)))
-function title(id: string) {
-  return props.definition.nodes.find((n) => n.id === id)?.name || id
-}
-async function remember(name: string) {
-  const value = secrets.value[name]
-  if (!value) return
-  if (await store.saveSecret(name, value)) {
-    delete secrets.value[name]
-    saved.value.push(name)
-  }
-}
 async function start() {
   if (!store.plan || missing.value) return
   const values: EngineValues = {}
@@ -83,25 +71,7 @@ onMounted(() => {
           :type="field.type === 'number' ? 'number' : 'text'"
         />
       </label>
-      <p v-if="permissionList.length" class="hint">{{ l.noGrant }}</p>
-      <div v-for="p in permissionList" :key="p.key" class="grant">
-        <label class="check-toggle"
-          ><input v-model="checked" type="checkbox" :value="p.key" /><strong
-            >{{ l.rights[p.right] }} · {{ p.target }}</strong
-          ></label
-        >
-        <div class="hint">{{ t.workflows.canvas.fields.choices[p.level] }} · {{ p.nodeIds.map(title).join(', ') }}</div>
-        <template v-if="p.right === 'secret'">
-          <label class="field"
-            ><span>{{ l.secretHint }}</span
-            ><input type="password" autocomplete="new-password" v-model="secrets[p.target]"
-          /></label>
-          <button type="button" class="button" :disabled="store.busy || !secrets[p.target]" @click="remember(p.target)">
-            {{ l.secrets }}
-          </button>
-          <span v-if="saved.includes(p.target)" role="status">{{ l.stored }}</span>
-        </template>
-      </div>
+      <RunPermissions v-model="checked" :definition="definition" />
       <p v-if="store.problem" role="alert">{{ l.errors[store.problem] }}</p>
     </div>
     <footer>
@@ -121,25 +91,18 @@ onMounted(() => {
   flex-direction: column;
 }
 .body,
-.grant,
 footer {
   display: flex;
   gap: 12px;
   padding: 14px;
   min-width: 0;
 }
-.body,
-.grant {
+.body {
   flex-direction: column;
   overflow-wrap: anywhere;
 }
 .body {
   overflow: auto;
-}
-.grant {
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-  gap: 6px;
 }
 footer {
   justify-content: flex-end;

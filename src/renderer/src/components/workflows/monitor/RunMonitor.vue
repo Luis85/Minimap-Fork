@@ -5,6 +5,7 @@ import { useViewStore } from '../../../stores/view'
 import { useMessages } from '../../../composables/use-i18n'
 import { nodeStatuses } from '../../../workflows/run-report'
 import WorkflowCanvas from '../WorkflowCanvas.vue'
+import RunBar from './RunBar.vue'
 import RunControls from './RunControls.vue'
 import RunInspector from './RunInspector.vue'
 
@@ -32,21 +33,16 @@ onMounted(() => {
 </script>
 <template>
   <section class="run-monitor" :aria-label="l.title">
-    <div class="bar">
-      <button class="button quiet" type="button" @click="$emit('close')">{{ embedded ? l.close : l.return }}</button>
-      <template v-if="run && point">
-        <strong>{{ run.definition.name }} · {{ l.source }} {{ run.definition.version }}</strong>
-        <span class="status" role="status"
-          >{{ snapshot ? l.snapshot + ' ' + snapshot : l.live }} ·
-          {{ t.workflows.canvas.simulation.states[point.state.status] }}</span
-        >
-        <button v-if="snapshot" type="button" class="button" @click="snapshot = undefined">{{ l.live }}</button>
-        <button v-if="!embedded" class="button" type="button" @click="openPane">{{ l.workspace }}</button>
-        <button v-else class="button" type="button" @click="view.navigate({ type: 'workflows', run: runId })">
-          {{ l.title }}
-        </button>
-      </template>
-    </div>
+    <RunBar
+      :run="run"
+      :point="point"
+      :run-id="runId"
+      :snapshot="snapshot"
+      :embedded="!!embedded"
+      @live="snapshot = undefined"
+      @close="$emit('close')"
+      @open="openPane"
+    />
     <div class="bar" v-if="run && point"><RunControls :run="run" :point="point" /></div>
     <p role="alert" v-if="store.problem">{{ l.errors[store.problem] }}</p>
     <p role="alert" v-if="point?.blockedBy">{{ l.errors[point.blockedBy] }}</p>
@@ -85,11 +81,6 @@ onMounted(() => {
   font-size: var(--text-m);
   overflow: auto;
   max-height: 28%;
-}
-.status {
-  color: var(--accent);
-  font-weight: 600;
-  margin-right: auto;
 }
 p {
   padding: 6px 12px;
