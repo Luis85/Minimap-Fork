@@ -5,6 +5,7 @@ import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { settingDefaults, type SettingValues } from '@src/shared/settings'
 
 /** Die Fake-API dieses Tests (`tests/unit/setup-dom.ts` legt je Test eine frische an). */
@@ -171,5 +172,71 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     const sidebar = useSidebarStore()
     sidebar.setTab('/projekte/c', 'worktrees')
     expect(sidebar.tabOf('/projekte/c')).toBe('worktrees')
+  })
+})
+
+describe('Seitenleisten im Studio (design-studio/16, N6)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    setActivePinia(createPinia())
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  const windowOf = (innerWidth: number) =>
+    vi.stubGlobal('window', { innerWidth, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+  const toStudio = () => useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+
+  it('klappt die linke Leiste unter 1440 px ein, ohne die Einstellung zu überschreiben', async () => {
+    windowOf(1280)
+    const sidebar = useSidebarStore()
+    follow(sidebar)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sidebar.collapsed).toBe(false)
+    await toStudio()
+    expect(sidebar.collapsed).toBe(true)
+    // Aufklappen und wieder Einklappen gilt nur für diesen Aufenthalt.
+    sidebar.setCollapsed(false)
+    expect(sidebar.collapsed).toBe(false)
+    sidebar.setCollapsed(true)
+    expect(api.settings.set).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'sidebarCollapsed' }))
+    await useViewStore().navigate({ type: 'grid' })
+    expect(sidebar.collapsed).toBe(false)
+    // Beim nächsten Besuch ist sie wieder eingeklappt.
+    await toStudio()
+    expect(sidebar.collapsed).toBe(true)
+  })
+
+  it('lässt die linke Leiste ab 1440 px, wie sie eingestellt ist', async () => {
+    windowOf(1600)
+    const sidebar = useSidebarStore()
+    follow(sidebar)
+    await vi.advanceTimersByTimeAsync(0)
+    await toStudio()
+    expect(sidebar.collapsed).toBe(false)
+    sidebar.setCollapsed(true)
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'sidebarCollapsed', value: true })
+  })
+
+  it('macht die rechte Leiste im Studio ohne gemerkte Breite 380 px breit', async () => {
+    windowOf(1280)
+    const sidebar = useSidebarStore()
+    follow(sidebar)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sidebar.right.shown).toBe(252)
+    await toStudio()
+    expect(sidebar.right.shown).toBe(380)
+    await useViewStore().navigate({ type: 'grid' })
+    expect(sidebar.right.shown).toBe(252)
+
+    setActivePinia(createPinia())
+    stored({ rightSidebarWidth: 300 })
+    const again = useSidebarStore()
+    follow(again)
+    await vi.advanceTimersByTimeAsync(0)
+    await toStudio()
+    expect(again.right.shown).toBe(300)
   })
 })
