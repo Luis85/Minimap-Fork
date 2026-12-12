@@ -84,6 +84,30 @@ export interface SearchHit {
   beside?: boolean | undefined
   /** Ausgeblendet (archiviert, geschlossen): hinten und zurückgenommen. */
   faded?: boolean | undefined
+  /** Eine Fundstelle (Reiter „Text“, suche/06): die Zeile, ab 1; `parts` ist dann der Ausschnitt. */
+  line?: number | undefined
+  /** Im Reiter „Text“: die Datei, das Ticket oder der Chat, unter dem die Zeile steht. */
+  group?: HitGroup | undefined
+}
+
+/** Der Kopf einer Gruppe im Reiter „Text“ (suche/06): je Datei, Ticket oder Chat einer. */
+export interface HitGroup {
+  /** Gleicher Schlüssel, gleiche Gruppe. */
+  key: string
+  parts: readonly TextPart[]
+  icon: SearchIcon
+  glyph?: { file: string } | undefined
+  /** Rechts: Ordner oder Feature. */
+  context?: string | undefined
+}
+
+/**
+ * Was eine Quelle meldet, bevor sie fertig ist (Text, suche/06): die Treffer bis
+ * jetzt, gestreamt; oder dass sie ausfiel (dann zeigt der Reiter einen Fehler).
+ */
+export interface SearchProgress {
+  partial(hits: readonly SearchHit[]): void
+  failed(): void
 }
 
 /**
@@ -94,17 +118,24 @@ export interface SearchHit {
  */
 export interface SearchSource {
   id: SourceId
-  search(query: string, signal: AbortSignal): readonly SearchHit[] | Promise<readonly SearchHit[]>
+  search(
+    query: string,
+    signal: AbortSignal,
+    progress?: SearchProgress
+  ): readonly SearchHit[] | Promise<readonly SearchHit[]>
   open(hit: SearchHit, mode: OpenMode): void
 }
 
-export type GroupId = 'quick' | 'recent' | SourceId
+/** `in-<n>`: eine Gruppe je Datei im Reiter „Text“ (suche/06). */
+export type GroupId = 'quick' | 'recent' | SourceId | `in-${number}`
 
 export interface SearchGroup {
   id: GroupId
   hits: readonly SearchHit[]
   /** Unter „Alle“, wenn die Gruppe mehr hat: der Reiter mit allen. */
   more?: SearchTab
+  /** Statt des Namens der Gruppe: Datei, Ticket oder Chat (Reiter „Text“). */
+  head?: HitGroup
 }
 
 export function tabsFor(inEnvironment: boolean): readonly SearchTab[] {
@@ -146,6 +177,7 @@ export function sourcesFor<S extends Pick<SearchSource, 'id'>>(tab: SearchTab, s
 
 /** Die Gruppen zu den Treffern je Quelle: unter „Alle“ in fester Folge und gekürzt, sonst die des Reiters ganz. */
 export function groupResults(tab: SearchTab, results: ReadonlyMap<SourceId, readonly SearchHit[]>): SearchGroup[] {
+  if (tab === 'text') return headedGroups([...results.values()].flat())
   if (tab !== 'all') {
     return sourcesFor(
       tab,
@@ -179,4 +211,20 @@ export function emptyGroups({
 /** Alle Treffer in der Folge der Gruppen: für die Pfeiltasten und `aria-activedescendant`. */
 export function flatHits(groups: readonly SearchGroup[]): SearchHit[] {
   return groups.flatMap(({ hits }) => hits)
+}
+
+/** Im Reiter „Text“ (Q22): die Treffer je Datei, Ticket oder Chat, in der Folge ihres ersten Treffers. */
+export function headedGroups(hits: readonly SearchHit[]): SearchGroup[] {
+  const groups = new Map<string, { head: HitGroup; hits: SearchHit[] }>()
+  for (const hit of hits) {
+    if (!hit.group) continue
+    const group = groups.get(hit.group.key)
+    if (group) group.hits.push(hit)
+    else groups.set(hit.group.key, { head: hit.group, hits: [hit] })
+  }
+  return [...groups.values()].map(({ head, hits: inGroup }, index) => ({
+    id: `in-${index}` as const,
+    head,
+    hits: inGroup
+  }))
 }

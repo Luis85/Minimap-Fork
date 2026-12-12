@@ -12,6 +12,13 @@ export const search = {
   hits: 'Treffer',
   filters: 'Filter',
   noMatch: (query: string) => `Nichts passt zu „${query}“.`,
+  /** Reiter „Text“ (suche/06): unter den Fundstellen. */
+  textBusy: 'Suche läuft …',
+  textFailed: 'Die Textsuche ist ausgefallen.',
+  textFound: (lines: number, files: number) =>
+    `${lines === 1 ? '1 Fundstelle' : `${lines} Fundstellen`} in ${files === 1 ? '1 Datei' : `${files} Dateien`}`,
+  /** Vor der Zeilennummer einer Fundstelle, für Screenreader. */
+  textLine: (line: number) => `Zeile ${line}`,
   tabs: {
     all: 'Alle',
     sessions: 'Sessions',

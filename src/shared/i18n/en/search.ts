@@ -11,6 +11,11 @@ export const search: SearchMessages = {
   hits: 'Results',
   filters: 'Filters',
   noMatch: (query: string) => `Nothing matches “${query}”.`,
+  textBusy: 'Searching …',
+  textFailed: 'Text search failed.',
+  textFound: (lines: number, files: number) =>
+    `${lines === 1 ? '1 match' : `${lines} matches`} in ${files === 1 ? '1 file' : `${files} files`}`,
+  textLine: (line: number) => `Line ${line}`,
   tabs: {
     all: 'All',
     sessions: 'Sessions',

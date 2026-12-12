@@ -1,4 +1,4 @@
-import { computed, nextTick, ref, shallowRef, watch, type Ref } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { reportError } from '../errors/report-error'
 import {
   emptyGroups,
@@ -14,6 +14,7 @@ import {
   type SourceId
 } from '../search/app-search'
 import { steppedIndex } from '../search/app-search-keys'
+import { textStatus } from '../search/text-status'
 import { useDialogsStore } from '../stores/dialogs'
 import { useSearchSources } from './use-search-sources'
 
@@ -32,6 +33,8 @@ export function useAppSearch(initialTab: SearchTab) {
   const results = shallowRef<ReadonlyMap<SourceId, readonly SearchHit[]>>(new Map())
   /** Quellen, deren Treffer zur Eingabe noch fehlen. */
   const pending = ref(0)
+  /** Quellen, die zur Eingabe ausfielen (Text ohne ripgrep, suche/06). */
+  const failedSources = shallowRef<ReadonlySet<SourceId>>(new Set())
   const highlighted = ref(0)
   let controller: AbortController | undefined
 
@@ -46,6 +49,7 @@ export function useAppSearch(initialTab: SearchTab) {
       const { signal } = controller
       highlighted.value = 0
       results.value = new Map()
+      failedSources.value = new Set()
       const asked = idle ? [] : sourcesFor(tab, all)
       pending.value = asked.length
       for (const source of asked) {
@@ -58,8 +62,17 @@ export function useAppSearch(initialTab: SearchTab) {
           reportError(`Suche: Quelle ${source.id}`, error)
           settle([])
         }
+        // Gestreamt (Text, suche/06): Treffer bis jetzt, oder die Quelle fiel aus.
+        const progress = {
+          partial: (hits: readonly SearchHit[]): void => {
+            if (!signal.aborted) results.value = new Map(results.value).set(source.id, hits)
+          },
+          failed: (): void => {
+            if (!signal.aborted) failedSources.value = new Set(failedSources.value).add(source.id)
+          }
+        }
         try {
-          const found = source.search(query, signal)
+          const found = source.search(query, signal, progress)
           if (Array.isArray(found)) settle(found)
           else void Promise.resolve(found).then(settle, failed)
         } catch (error) {
@@ -69,12 +82,27 @@ export function useAppSearch(initialTab: SearchTab) {
     },
     { immediate: true }
   )
+  // Schließt die Suche, endet auch eine laufende Textsuche im Hauptprozess.
+  onScopeDispose(() => controller?.abort())
 
   const groups = computed(() =>
     browsing.value ? emptyGroups({ quick: quick(), recent: recent() }) : groupResults(parsed.value.tab, results.value)
   )
   const hits = computed(() => flatHits(groups.value))
-  const noMatch = computed(() => !!parsed.value.query && !pending.value && !hits.value.length)
+  /** Im Reiter „Text“ (suche/06): was unter den Treffern steht; sonst nichts. */
+  const text = computed(() =>
+    parsed.value.tab === 'text'
+      ? textStatus({
+          query: parsed.value.query,
+          busy: pending.value > 0,
+          failed: failedSources.value.has('text'),
+          groups: groups.value
+        })
+      : undefined
+  )
+  const noMatch = computed(() =>
+    text.value ? text.value.kind === 'none' : !!parsed.value.query && !pending.value && !hits.value.length
+  )
 
   function move(step: number): void {
     highlighted.value = steppedIndex(hits.value.length, highlighted.value, step)
@@ -103,6 +131,7 @@ export function useAppSearch(initialTab: SearchTab) {
     hits,
     highlighted,
     noMatch,
+    text,
     query: computed(() => parsed.value.query),
     inEnvironment,
     move,

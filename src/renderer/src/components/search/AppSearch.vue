@@ -10,11 +10,12 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useAppSearch } from '../../composables/use-app-search'
 import { activeHitId, appSearchKey } from '../../search/app-search-keys'
-import { cycleTab, type SearchHit, type SearchTab } from '../../search/app-search'
+import { cycleTab, type SearchGroup, type SearchHit, type SearchTab } from '../../search/app-search'
 import { useEnvironmentStore } from '../../stores/environment'
 import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import SearchHitRow from './SearchHitRow.vue'
+import FileGlyph from '../explorer/FileGlyph.vue'
 
 const props = defineProps<{ tab: SearchTab }>()
 const emit = defineEmits<{ close: [] }>()
@@ -34,6 +35,9 @@ const activeDescendant = computed(() => activeHitId(search.hits.value.length, hi
 /** Der Platz jedes Treffers in der Liste über alle Gruppen. */
 const indexOf = computed(() => new Map(search.hits.value.map((hit, index) => [hit, index])))
 const at = (hit: SearchHit): number => indexOf.value.get(hit) ?? -1
+/** Der Name einer Gruppe; eine Gruppe je Datei (Reiter „Text“) hat stattdessen ihren Kopf. */
+const groupName = (group: SearchGroup): string =>
+  group.id.startsWith('in-') ? '' : t.value.search.groups[group.id as keyof typeof t.value.search.groups]
 
 // Die Markierung bleibt im Blick, auch nach neuer Eingabe.
 watch(activeDescendant, (id) => id && list.value?.querySelector(`#${id}`)?.scrollIntoView({ block: 'nearest' }), {
@@ -119,8 +123,16 @@ onMounted(() => field.value?.focus())
       <div class="results">
         <ul id="app-search-hits" ref="list" role="listbox" :aria-label="t.search.hits">
           <li v-for="group in search.groups.value" :key="group.id" role="presentation">
-            <div :id="`app-search-group-${group.id}`" class="group-head">
-              <span>{{ t.search.groups[group.id] }}</span>
+            <div :id="`app-search-group-${group.id}`" class="group-head" :class="{ file: group.head }">
+              <template v-if="group.head">
+                <span class="glyph">
+                  <FileGlyph v-if="group.head.glyph" :name="group.head.glyph.file" />
+                  <AppIcon v-else :name="group.head.icon" />
+                </span>
+                <bdi class="head-name">{{ group.head.parts.map(({ text }) => text).join('') }}</bdi>
+                <bdi v-if="group.head.context" class="folder">{{ group.head.context }}</bdi>
+              </template>
+              <span v-else>{{ groupName(group) }}</span>
               <button
                 v-if="group.more"
                 type="button"
@@ -140,7 +152,8 @@ onMounted(() => field.value?.focus())
                 class="hit"
                 :class="{
                   highlighted: at(hit) === highlighted,
-                  faded: hit.faded
+                  faded: hit.faded,
+                  line: hit.line !== undefined
                 }"
                 :aria-selected="at(hit) === highlighted"
                 :data-hit="`${hit.source}:${hit.id}`"
@@ -153,7 +166,12 @@ onMounted(() => field.value?.focus())
           </li>
         </ul>
       </div>
-      <p v-if="search.noMatch.value" class="hint" role="status">
+      <p v-if="search.text.value?.kind === 'failed'" class="hint failure" role="alert">{{ t.search.textFailed }}</p>
+      <p v-else-if="search.text.value?.kind === 'busy'" class="hint" role="status">{{ t.search.textBusy }}</p>
+      <p v-else-if="search.text.value?.kind === 'found'" class="hint" role="status">
+        {{ t.search.textFound(search.text.value.lines, search.text.value.files) }}
+      </p>
+      <p v-else-if="search.noMatch.value" class="hint" role="status">
         {{ t.search.noMatch(search.query.value) }}
       </p>
       <div class="search-footer" role="tablist" :aria-label="t.search.filters">
@@ -257,6 +275,34 @@ ul {
   font-weight: 600;
 }
 
+.group-head.file {
+  gap: 9px;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--text-m);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.group-head.file .glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  color: var(--muted);
+}
+
+.group-head.file .head-name,
+.group-head.file .folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.group-head.file .folder {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
 .group-head .more {
   min-height: 0;
   margin-inline-start: auto;
@@ -292,6 +338,10 @@ ul {
   padding: 8px 13px 10px;
   color: var(--muted);
   font-size: var(--text-s);
+}
+
+.hint.failure {
+  color: var(--red);
 }
 
 .search-footer {

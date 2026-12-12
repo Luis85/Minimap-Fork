@@ -119,3 +119,15 @@ describe('Gruppen (suche/02, Q21, Q4)', () => {
     expect(flatHits(groups).map(({ id }) => id)).toEqual(['sessions-0', 'actions-0', 'actions-1'])
   })
 })
+
+describe('Gruppen im Reiter „Text“ (suche/06, Q22)', () => {
+  it('gruppiert die Fundstellen je Datei in der Folge ihres ersten Treffers, ohne die Grenze unter „Alle“', () => {
+    const head = (key: string) => ({ key, parts: [{ text: key, match: false }], icon: 'file' as const })
+    const line = (key: string, id: string): SearchHit => ({ ...hit('text', id), line: 1, group: head(key) })
+    const hits = [line('b.ts', 'b1'), line('a.ts', 'a1'), line('b.ts', 'b2'), ...many('text', 0)]
+    expect(groupResults('text', new Map([['text', hits]]))).toEqual([
+      { id: 'in-0', head: head('b.ts'), hits: [hits[0], hits[2]] },
+      { id: 'in-1', head: head('a.ts'), hits: [hits[1]] }
+    ])
+  })
+})
