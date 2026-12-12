@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { inboxTrust, type InboxGrant, type InboxAccessDecision } from '../../../../shared/agent-inbox/access'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useInboxAccess } from '../../stores/inbox-access'
+defineProps<{ connectionsOnly?: boolean }>()
 const messages = useMessages()
 const text = computed(() => messages.value.inboxAccess)
 const access = useInboxAccess()
@@ -31,7 +32,7 @@ onMounted(() => load())
 
 <template>
   <section class="inbox-access" :aria-busy="busy">
-    <label v-if="snapshot" class="trust">
+    <label v-if="snapshot && !connectionsOnly" class="trust">
       {{ text.trust }}
       <select :value="snapshot.trust" :disabled="busy" @change="changeTrust">
         <option v-for="key in inboxTrust" :value="key" :key="key">{{ text.options[key] }}</option>

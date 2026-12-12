@@ -8,7 +8,7 @@ export function useInboxPopover() {
   const trigger = useTemplateRef<HTMLButtonElement>('trigger')
   const panel = useTemplateRef<HTMLElement>('panel')
   function close() {
-    panel.value?.hidePopover()
+    panel.value?.hidePopover?.()
     trigger.value?.focus({ preventScroll: true })
   }
   function escape(event: KeyboardEvent) {

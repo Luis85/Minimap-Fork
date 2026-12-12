@@ -1,10 +1,11 @@
 import * as v from 'valibot'
-import type { Delivery, DeliverySnapshot } from './delivery'
+import { isChainLimit, type Delivery, type DeliverySnapshot } from './delivery'
 import { inboxIdSchema, type InboxMessage, type InboxSnapshot } from './model'
 
 export const INBOX_OWNER = 'human:owner'
 const note = v.pipe(v.string(), v.trim(), v.maxLength(8_000))
 
+const recipient = v.pipe(v.string(), v.regex(/^agent:[a-z0-9]+(?:-[a-z0-9]+)*$/))
 export const questionActionSchema = v.object({
   threadId: inboxIdSchema,
   messageId: inboxIdSchema,
@@ -14,11 +15,8 @@ export const questionActionSchema = v.object({
       option: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
       note
     }),
-    v.object({
-      kind: v.literal('forward'),
-      recipient: v.pipe(v.string(), v.regex(/^agent:[a-z0-9]+(?:-[a-z0-9]+)*$/)),
-      note
-    }),
+    v.object({ kind: v.literal('forward'), recipient, note }),
+    v.object({ kind: v.literal('advice'), recipient, note }),
     v.object({ kind: v.literal('dismiss'), reason: v.pipe(note, v.nonEmpty()), inform: v.boolean() })
   ])
 })
@@ -30,7 +28,8 @@ export interface InboxAttentionItem {
   id: string
   threadId: string
   messageId: string
-  kind: 'question' | 'decision_request' | 'permission-required' | 'failed' | 'uncertain'
+  kind: 'question' | 'decision_request' | 'permission-required' | 'failed' | 'uncertain' | 'approval' | 'limit'
+  priority?: 'urgent' | 'normal' | 'low' | undefined
   title: string
 }
 
@@ -61,14 +60,28 @@ export function openQuestions(messages: readonly InboxMessage[], recipient = INB
 export function forwardTargets(thread: Chat, question: InboxMessage, profiles: InboxSnapshot['profiles']): string[] {
   return profiles
     .filter(
-      ({ id, activation }) =>
-        activation !== 'disabled' && thread.participants.includes('agent:' + id) && 'agent:' + id !== question.from
+      ({ id, activation, provider }) =>
+        (activation !== 'disabled' || provider === 'mailbox') &&
+        thread.participants.includes('agent:' + id) &&
+        'agent:' + id !== question.from
     )
     .map(({ id }) => 'agent:' + id)
 }
 
+export function personalApproval(question: InboxMessage, rows: readonly Delivery[]) {
+  return rows.some(
+    (row) =>
+      row.reason === 'permission-required' &&
+      row.threadId === question.threadId &&
+      row.messageId === question.replyTo &&
+      'agent:' + row.recipient === question.from
+  )
+}
+
 function deliveryAttentionKind({ status, reason, attempt }: Delivery): InboxAttentionItem['kind'] | undefined {
   if (status === 'awaiting_approval' && reason === 'permission-contact-unavailable') return 'permission-required'
+  if (status === 'awaiting_approval' && reason !== 'permission-required') return 'approval'
+  if (status === 'blocked' && isChainLimit(reason)) return 'limit'
   if (attempt > 0 && (status === 'failed' || status === 'uncertain')) return status
   return undefined
 }
@@ -86,6 +99,7 @@ export function inboxAttention(
       .filter((m) => !deferred[m.id])
       .map((question): InboxAttentionItem => ({
         id: 'question:' + question.id + ':' + INBOX_OWNER,
+        priority: question.question?.priority,
         threadId: thread.id,
         messageId: question.id,
         kind: question.kind === 'decision_request' ? 'decision_request' : 'question',
@@ -100,5 +114,6 @@ export function inboxAttention(
     if (thread?.id !== threadId) continue
     items.push({ id: 'delivery:' + id, threadId, messageId, kind, title: thread.title })
   }
-  return items
+  const rank = { urgent: 0, normal: 1, low: 2 }
+  return items.sort((a, b) => rank[a.priority ?? 'normal'] - rank[b.priority ?? 'normal'])
 }

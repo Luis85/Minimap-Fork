@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 33: Portablen Skill und Einrichtung anbieten
 
 **What to build:** V2.0 · Vorschau, Auswahl, erneute Einrichtung und Widerruf bewahren Nutzerdateien.
@@ -16,3 +20,5 @@
 - [ ] Skill demonstriert Datei- und MCP-Weg mit Abholung, Antwort, Eskalation und Prüfpunkten ohne Polling.
 
 ## Comments
+
+- 12.12.2026 · 1f473666f, 9895b5bd5 · Gebaut in Welle 5, Prüfung am Ende. Projektinstallation mit Vorschau, Widerruf, portablem Skill und MCP-Verbindungsprüfung integriert. Vier Server-, zwei Oberflächen- und ein IPC-Test bestanden.

@@ -1,6 +1,36 @@
 import type { inboxAccess as German } from '../de/inbox-access'
 
 export const inboxAccess: typeof German = {
+  setup: {
+    project: 'Set up project',
+    open: 'Set up project …',
+    groups: {
+      protocol: 'Protocol',
+      schemas: 'JSON schemas',
+      examples: 'Examples',
+      skill: 'Agent skill',
+      profiles: 'Sample profiles',
+      ignore: 'Git rule'
+    },
+    status: { missing: 'New', append: 'Append', managed: 'Installed', preserved: 'Kept' },
+    apply: 'Apply selection',
+    revoke: 'Remove setup …',
+    remove: 'Remove selection',
+    cancel: 'Cancel',
+    removed: (count: number) => count + ' files reverted',
+    saved: (count: number) => count + ' files installed',
+    stale: 'Files changed. Open the preview again.',
+    failed: 'Setup failed.',
+    unavailable: 'Inbox unavailable.',
+    configuration: 'MCP configuration',
+    verify: 'Check connection',
+    verified: 'Protocol 2 · Connection verified',
+    missing: 'MCP executable missing',
+    copy: 'Copy configuration',
+    copied: 'Copied',
+    copyError: 'Copy failed.',
+    environment: 'Main folder'
+  },
   trust: 'Direct Markdown messages',
   options: { approval: 'Require approval', verified: 'Verified agents only', trusted: 'Trusted' },
   heading: 'Access',

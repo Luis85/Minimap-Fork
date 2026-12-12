@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 37: Aktionswarteschlange und Entscheidungen
 
 **What to build:** V2.0 · Zwei Fragen desselben Threads getrennt beantworten, weitergeben, vertagen oder Rat einholen.
@@ -16,3 +20,5 @@
 - [ ] Keine Doppelzählung nach Neustart. Freitext und Delegation gewähren keine Systemrechte.
 
 ## Comments
+
+- 12.12.2026 · ac918e8b3, 8ceb91b33 · Gebaut in Welle 5, Prüfung am Ende. 13 Tests für die Oberfläche, 28 für Fragen, Zustellung und Schemas sowie zwei für Abschnittsüberschriften bestanden. Ein MCP-Fall überschritt unter Last 60 s, Wiederholung unverändert in 20,86 s bestanden.

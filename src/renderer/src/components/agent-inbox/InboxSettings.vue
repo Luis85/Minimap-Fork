@@ -8,6 +8,8 @@ import { useDialogsStore } from '../../stores/dialogs'
 import InboxCommunicationSettings from './InboxCommunicationSettings.vue'
 import InboxDiagnosis from './InboxDiagnosis.vue'
 import InboxPreferences from './InboxPreferences.vue'
+import InboxConnections from './InboxConnections.vue'
+import InboxProjectSetup from './InboxProjectSetup.vue'
 import InboxMigration from './InboxMigration.vue'
 import InboxDeliverySettings from './InboxDeliverySettings.vue'
 
@@ -20,9 +22,7 @@ const section = computed({
   get: () => memory.preferences.section,
   set: (section: Preferences['section']) => memory.configure({ section })
 })
-const available = inboxSections.filter(
-  (id) => id === 'general' || id === 'limits' || id === 'rights' || id === 'files' || id === 'diagnosis'
-)
+const available = inboxSections.filter((id) => id !== 'alerts')
 const active = computed(() => delivery.snapshot.deliveries.filter((d) => d.status === 'running'))
 const settings = computed(() => delivery.snapshot.settings)
 const fields = ['concurrent', 'activations', 'delegations', 'turnMinutes', 'chainMinutes'] as const
@@ -74,6 +74,7 @@ async function stop() {
         <template v-if="section === 'general'">
           <h3>{{ words.messages }}</h3>
           <InboxPreferences />
+          <InboxProjectSetup />
         </template>
         <template v-else-if="section === 'limits'">
           <div class="row">
@@ -95,7 +96,9 @@ async function stop() {
           <p v-if="failed" role="alert">{{ t.inbox.delivery.commandFailed }}</p>
         </template>
         <InboxCommunicationSettings v-else-if="section === 'rights'" />
+        <InboxConnections v-else-if="section === 'mcp'" />
         <template v-else-if="section === 'files'">
+          <InboxProjectSetup />
           <h3>{{ words.migration }}</h3>
           <InboxMigration />
         </template>

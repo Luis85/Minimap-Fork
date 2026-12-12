@@ -229,7 +229,15 @@ export function routeInbox(
       const subscription = subscriptions.of(scopeOf(sender), () =>
         model.subscribe(root, (snapshot) => publish(sender, inbox.changed, snapshot))
       )
-      return answerInboxQuestion(writer, root, await subscription.read(), input, autopilot)
+      const context = registry.environmentOf(sender)?.path
+      const status = await delivery?.read(root)
+      if (!context || !(await sameEnvironment(sender, root))) return { reason: 'unavailable' as const }
+      return answerInboxQuestion(writer, root, await subscription.read(), input, autopilot, {
+        coordinator,
+        context,
+        deliveries: status?.deliveries ?? [],
+        live: () => !sender.isDestroyed() && registry.environmentOf(sender)?.path === context
+      })
     },
     saveChatDraft: async ({ threadId, draft }, sender) => {
       const root = await rootOf(sender)
