@@ -61,7 +61,31 @@ const fileSaveResult = schemaOf<FileSaveResult>()(
   ])
 )
 
+const diagramExportFields = { path: filledEntry, name: v.pipe(v.string(), v.nonEmpty(), v.maxLength(140)) }
+const drawingPart = v.union([
+  v.null(),
+  v.string(),
+  v.object({ tag: v.string(), attributes: v.record(v.string(), v.string()) })
+])
 export const preview = {
+  exportDiagram: request('preview.export-diagram', {
+    in: v.variant('format', [
+      v.object({
+        ...diagramExportFields,
+        format: v.literal('svg'),
+        parts: v.pipe(v.array(drawingPart), v.maxLength(50_000))
+      }),
+      v.object({
+        ...diagramExportFields,
+        format: v.literal('png'),
+        data: v.pipe(
+          bytes,
+          v.check((data) => data.byteLength > 0 && data.byteLength <= PREVIEW_IMAGE_BYTES)
+        )
+      })
+    ]),
+    out: v.union([v.object({ path: v.string() }), v.object({ reason: v.picklist([...FILE_REASONS, 'invalid']) })])
+  }),
   externalImage: request('preview.external-image', {
     reads: true,
     in: v.object({ address: filledPath, once: v.boolean() }),

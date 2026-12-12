@@ -2,12 +2,14 @@
 import { tables } from './tables'
 import { codeBlocks } from './code-blocks'
 import { documentFind } from './document-find'
+import { documentLinks } from './document-links'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
 import { imageInsert } from './imageInsert'
 import { externalImages } from './externalImages'
 import { imageViewer } from './imageViewer'
+import { diagrams } from './diagrams'
 import { files } from './files'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
@@ -27,12 +29,14 @@ export const de = {
   start,
   menu,
   dialogs,
+  documentLinks,
   documentFind,
   codeBlocks,
   tables,
   failures,
   environment,
   files,
+  diagrams,
   imageViewer,
   externalImages,
   imageInsert,

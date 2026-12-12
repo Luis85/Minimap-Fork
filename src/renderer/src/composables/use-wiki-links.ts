@@ -90,5 +90,12 @@ export function useWikiLinks(
     }
     await choose(address, path)
   }
-  return { problems, selected, failed, incomplete, followWiki, choose, create }
+  async function resolveWiki(address: string) {
+    await pending
+    const resolution = targets.value.get(address)
+    if (resolution?.matches.length !== 1) return undefined
+    const path = resolution.matches[0]!
+    return resolution.heading ? { path, target: { line: 1, heading: resolution.heading } } : { path }
+  }
+  return { problems, selected, failed, incomplete, followWiki, choose, create, resolveWiki }
 }

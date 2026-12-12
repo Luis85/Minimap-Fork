@@ -15,6 +15,7 @@ import readme from '../../fixtures/markdown/README.md?raw'
 import typography from '../../fixtures/markdown/typography.md?raw'
 import technical from '../../fixtures/markdown/technical.md?raw'
 import edges from '../../fixtures/markdown/edges.md?raw'
+import { staticSvg } from '../../src/shared/diagram-file'
 import { contract } from '../../src/shared/contract'
 import type { Environment, RecentEnvironment } from '../../src/shared/environment'
 import type { ExplorerEntry, ExplorerListing, PreviewUpdate } from '../../src/shared/explorer'
@@ -141,6 +142,7 @@ const tree: Record<string, ExplorerEntry[]> = {
     file('GLOSSARY.md'),
     file('spec.md'),
     file('Pegelbuch.md'),
+    file('Diagramme.md'),
     file('Bildfolge.md'),
     file('chart.svg'),
     file('Messregeln.md'),
@@ -159,6 +161,10 @@ const texts: Record<string, string> = {
   'docs/spec.md':
     '# Messreihe\n\n[Zur Auswertung](#auswertung)\n\n' + section.repeat(8) + '\n## Auswertung\n\n' + section.repeat(6),
   'docs/Pegelbuch.md': readme,
+  'docs/Diagramme.md':
+    '~~~mermaid\nflowchart LR\n' +
+    Array.from({ length: 24 }, (_, n) => 'A' + n).join(' --> ') +
+    '\nclick A2 "https://example.invalid"\n~~~',
   'docs/Bildfolge.md':
     '# Bildfolge\n\n![Pegel 1](chart.svg "Wasserstand am Steg")\n\n![Gesperrt](https://example.invalid/gesperrt.png)\n\n![Pegel 2](chart.svg "Wasserstand am Ufer")',
   'docs/Messregeln.md': spec,
@@ -315,6 +321,10 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   })
   answer(preview.readMarkdownDraft, () => ({ draft: null }))
   answer(preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'web' : null }))
+  answer(preview.exportDiagram, (request) => {
+    const valid = request.format === 'svg' ? staticSvg(request.parts) : request.data[0] === 137
+    return valid ? { path: 'docs/' + request.name + '.' + request.format } : { reason: 'invalid' as const }
+  })
   answer(preview.documentImage, (path) =>
     path === 'docs/chart.svg'
       ? { mimeType: 'image/svg+xml', data: new TextEncoder().encode(chart) }

@@ -187,6 +187,10 @@ export const useEditingStore = defineStore('editing', () => {
     })
   ])
 
+  function exportDiagram(request: Parameters<typeof api.preview.exportDiagram>[0]) {
+    return api.preview.exportDiagram(request)
+  }
+
   function saveDocumentImage(request: Parameters<typeof api.preview.saveDocumentImage>[0]) {
     return api.preview.saveDocumentImage(request)
   }
@@ -235,6 +239,7 @@ export const useEditingStore = defineStore('editing', () => {
     hasUnsaved,
     confirmLeave,
     prepareLeave,
+    exportDiagram,
     saveDocumentImage,
     savePreview,
     history: (request: Parameters<typeof api.preview.markdownHistory>[0]) => api.preview.markdownHistory(request),

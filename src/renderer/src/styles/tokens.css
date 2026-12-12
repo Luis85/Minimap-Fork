@@ -202,3 +202,26 @@
   --amber: #794000;
   --red: #98211b;
 }
+
+/* Das Lesetheme liefert die Vorgabe. Ein lokales Diagrammtheme ändert nur die Zeichnung. */
+.diagram[data-tone='light'] {
+  --drawing-bg: #fff;
+  --drawing-text: #202636;
+  --drawing-surface: #eef3f8;
+  --drawing-accent: #2954a2;
+  --drawing-line: #52617a;
+}
+.diagram[data-tone='paper'] {
+  --drawing-bg: #f6efdf;
+  --drawing-text: #3b3226;
+  --drawing-surface: #ecdec2;
+  --drawing-accent: #244f88;
+  --drawing-line: #69584a;
+}
+.diagram[data-tone='dark'] {
+  --drawing-bg: #13171d;
+  --drawing-text: #ebeff5;
+  --drawing-surface: #242c36;
+  --drawing-accent: #b7ceff;
+  --drawing-line: #a4afbf;
+}

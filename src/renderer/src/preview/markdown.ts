@@ -54,7 +54,7 @@ markdown.renderer.rules['image'] = (tokens, index, options, env, renderer) => {
 for (const type of ['table_open', 'table_close']) {
   markdown.renderer.rules[type] = (tokens, index, options, _env, renderer) => {
     const html = renderer.renderToken(tokens, index, options)
-    if (!tokens[index]!.meta?.documentTable) return html
+    if (!tokens[index]!.meta?.['documentTable']) return html
     return type === 'table_open'
       ? '<div class="markdown-table"><div class="table-tools"></div>' + html
       : html + '</div>\n'
@@ -69,12 +69,25 @@ markdown.renderer.rules['fence'] = (tokens, index, options, env, renderer) => {
   const meta = tokens[index]!.meta as { diagram?: Diagram; blockId?: number } | null
   const diagram = meta?.diagram
   const reference = meta?.blockId === undefined ? '' : ` data-source-block="${meta.blockId}"`
-  if (diagram && 'svg' in diagram) return `<figure class="diagram"${reference}>${diagram.svg}</figure>\n`
+  if (diagram && 'svg' in diagram) {
+    const tools = reference ? '<div class="diagram-tools"></div>' : ''
+    const source = reference
+      ? '<pre hidden><code>' + markdown.utils.escapeHtml(tokens[index]!.content) + '</code></pre>'
+      : ''
+    return `<figure class="diagram"${reference}>${tools}${diagram.svg}${source}</figure>\n`
+  }
   const pre = defaultFence(tokens, index, options, env, renderer)
   const code =
     meta?.blockId === undefined ? pre : codeBlock(tokens[index]!, meta.blockId, pre, markdown.utils.escapeHtml)
   if (!diagram) return code
-  return `${code}<p class="diagram-error">${(env as RenderEnv).texts.diagramFailed(markdown.utils.escapeHtml(diagram.error))}</p>\n`
+  const texts = (env as RenderEnv).texts
+  const position = diagram.line > 0 ? texts.diagramPosition(diagram.line, diagram.column) : ''
+  return (
+    code +
+    '<p class="diagram-error">' +
+    texts.diagramFailed(markdown.utils.escapeHtml(position + diagram.error)) +
+    '</p>\n'
+  )
 }
 
 const defaultIndented = markdown.renderer.rules['code_block']!
@@ -153,7 +166,7 @@ async function renderBody(tokens: Token[], texts: RenderEnv['texts'], deferDiagr
   for (const token of tokens) {
     if (token.type !== 'fence' && token.type !== 'code_block') continue
     if (!deferDiagrams && isDiagram(token.info)) {
-      const diagram = await renderDiagram(token.content)
+      const diagram = await renderDiagram(token.content, token.meta?.['blockId'] !== undefined)
       token.meta = { ...token.meta, diagram }
       if ('svg' in diagram) continue
     }

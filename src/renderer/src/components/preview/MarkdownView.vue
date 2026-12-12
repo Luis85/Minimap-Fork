@@ -3,11 +3,12 @@
  * Gerendertes Markdown, etwa einer Datei oder einer Nachricht. Das HTML kommt
  * maskiert aus `preview/markdown.ts`; der Inhalt ist nicht vertrauenswürdig.
  */
+import DocumentReferences from './DocumentReferences.vue'
 import ExternalImage from './ExternalImage.vue'
 import CodeBlockTools from './CodeBlockTools.vue'
 import { useDocumentBlocks } from '../../composables/use-document-blocks'
 import TableTools from './TableTools.vue'
-import WikiIssue from './WikiIssue.vue'
+import WikiIssues from './WikiIssues.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { useDocumentImages } from '../../composables/use-document-images'
 import { useDocumentLinks } from '../../composables/use-document-links'
@@ -15,7 +16,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useWikiLinks } from '../../composables/use-wiki-links'
 import { patchMarkdown } from '../../preview/markdown-patch'
 import type { DocumentImage } from '../../preview/document-image'
-import { computed, watch, useTemplateRef, onBeforeUpdate, defineAsyncComponent, shallowRef, nextTick } from 'vue'
+import { computed, useTemplateRef, onBeforeUpdate, defineAsyncComponent, shallowRef, nextTick } from 'vue'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import { api } from '../../app/api'
 import { followLinkAction } from '../../preview/link'
@@ -28,7 +29,7 @@ const props = defineProps<{
 }>()
 const features = computed(() => markdownFeatures(props.context))
 
-const { follow, menu, failed, close, openWiki } = useDocumentLinks(() => props.context)
+const { follow, menu, failed, close, openWiki, openLink } = useDocumentLinks(() => props.context)
 
 const article = useTemplateRef<HTMLElement>('article')
 // Vue setzt nur die erste Fassung. Im selben Dokument bleiben unveränderte Blöcke stehen.
@@ -68,6 +69,8 @@ function closeImage() {
   opened.value = undefined
   void nextTick(() => target?.focus({ preventScroll: true }))
 }
+const DiagramTools = defineAsyncComponent(() => import('./DiagramTools.vue'))
+const diagrams = useDocumentBlocks(article, props, 'diagram')
 const codeBlocks = useDocumentBlocks(article, props, 'markdown-code')
 const tables = useDocumentBlocks(article, props, 'markdown-table')
 const {
@@ -75,25 +78,15 @@ const {
   selected,
   failed: createFailed,
   incomplete,
+  resolveWiki,
   followWiki,
   choose,
   create
 } = useWikiLinks(article, props, openWiki)
 
-const overview = useTemplateRef<HTMLElement>('overview')
-watch(
-  selected,
-  (key) => {
-    if (!key) return
-    const row = overview.value?.querySelector<HTMLElement>('.selected')
-    row?.focus()
-  },
-  { flush: 'post' }
-)
-
 function keyboard(event: KeyboardEvent) {
   if (viewImage(event)) return
-  const link = (event.target as Element).closest<HTMLElement>('a[data-wiki]')
+  const link = (event.target as Element).closest<HTMLElement>('a[title]:not([href])')
   if (link) {
     event.preventDefault()
     link.click()
@@ -132,23 +125,28 @@ function followLink(event: MouseEvent): void {
   ></article>
   <ImageViewer v-if="opened" :images="gallery" :initial="opened" @close="closeImage" />
   <ExternalImage v-for="item in remote" :key="item.id" :item="item" />
+  <DiagramTools v-for="diagram in diagrams" :key="diagram.id" :block="diagram.element" :path="context.path" />
   <CodeBlockTools v-for="block in codeBlocks" :key="block.id" :block="block.element" />
   <TableTools v-for="({ element }, index) in tables" :key="index" :block="element" />
-  <details ref="overview" v-if="problems.length" class="wiki-issues" :open="!!selected">
-    <summary>{{ t.files.markdown.issues }} ({{ problems.length }})</summary>
-    <p v-if="incomplete">{{ t.files.markdown.incomplete }}</p>
-    <p v-if="createFailed" role="alert">{{ t.files.markdown.createFailed }}</p>
-    <WikiIssue
-      v-for="[address, target] in problems"
-      :key="address"
-      :class="{ selected: selected === address }"
-      :address="address"
-      :target="target"
-      :allow-create="!incomplete && context.profile === 'file'"
-      @choose="choose"
-      @create="create"
-    />
-  </details>
+  <WikiIssues
+    :problems="problems"
+    :selected="selected"
+    :incomplete="incomplete"
+    :create-failed="createFailed"
+    :file="context.profile === 'file'"
+    @choose="choose"
+    @create="create"
+  />
+  <DocumentReferences
+    v-if="article && context.profile === 'file' && context.path"
+    :path="context.path"
+    :html="html"
+    :article="article"
+    :resolve-wiki="resolveWiki"
+    :open-wiki="openWiki"
+    :open-link="openLink"
+    :follow-wiki="followWiki"
+  />
   <p v-if="failed" role="alert">{{ t.files.markdown.missingTarget }}</p>
   <Teleport v-if="menu" to="body"
     ><ContextMenu :items="menu.items" :label="menu.label" :x="menu.x" :y="menu.y" @close="close"
@@ -159,10 +157,6 @@ function followLink(event: MouseEvent): void {
 <style scoped src="./markdown-reader.css"></style>
 
 <style scoped>
-.wiki-issues {
-  padding: 8px 12px;
-  overflow-wrap: anywhere;
-}
 .markdown-view :deep(a[data-state]) {
   cursor: pointer;
 }
@@ -252,38 +246,6 @@ function followLink(event: MouseEvent): void {
   padding-left: 12px;
   color: var(--muted);
   border-left: 3px solid var(--line-strong);
-}
-
-/* Diagramme aus Mermaid-Blöcken; Pele färbt über diese Variablen. */
-.markdown-view :deep(.diagram) {
-  margin: 16px 0;
-  padding: 16px;
-  overflow-x: auto;
-  text-align: center;
-  background: var(--inset);
-  border-radius: var(--radius-m);
-}
-
-.markdown-view :deep(.pele) {
-  --pele-bg: var(--inset);
-  --pele-fg: var(--text);
-  --pele-muted: var(--muted);
-  --pele-line: var(--hidden);
-  --pele-surface: var(--surface);
-  --pele-surface-alt: var(--hover);
-  --pele-border: var(--line-strong);
-  --pele-accent: var(--accent);
-  --pele-font: var(--sans);
-  --pele-font-mono: var(--mono);
-  --pele-radius: 4px;
-}
-
-.markdown-view :deep(.diagram-error) {
-  margin-top: -8px;
-  color: var(--red);
-  font-family: var(--mono);
-  font-size: var(--text-s);
-  white-space: pre-wrap;
 }
 
 /* Die Eigenschaften aus dem Kopf der Datei, nach dem Vorbild von Obsidian. */

@@ -7,6 +7,7 @@ import type { Settings } from '../../settings'
 import type { AppData } from '../../ports/app-data'
 import {
   createMarkdownHistory,
+  exportDiagram,
   saveDocumentImage,
   readMarkdownDraft,
   writeMarkdownDraft,
@@ -56,6 +57,7 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
       return loadExternalImage(parts.imageNetwork, request, () => parts.settings.get('markdownImageAccess')[root] ?? {})
     },
     markdownHistory: (input, sender) => history.run(environmentPathOf(sender), input),
+    exportDiagram: (request, sender) => exportDiagram(files, environmentPathOf(sender), request),
     saveDocumentImage: (request, sender) => saveDocumentImage(files, environmentPathOf(sender), request),
     readMarkdownDraft: (path, sender) => readMarkdownDraft(parts.appData, environmentPathOf(sender), path),
     writeMarkdownDraft: (change, sender) => writeMarkdownDraft(parts.appData, environmentPathOf(sender), change),
