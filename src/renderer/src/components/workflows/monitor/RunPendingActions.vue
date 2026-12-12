@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { externalRequest } from '../../../../../shared/workflows/external'
 import WorkflowOutgoing from '../WorkflowOutgoing.vue'
 import type { WorkflowNode } from '../../../../../shared/workflows/model'
 import type { WorkflowCheckpoint } from '../../../../../shared/workflows/journal'
@@ -24,9 +25,7 @@ const reconcile = computed(
 )
 const retry = computed(() => !props.ended && ['failed', 'rejected'].includes(props.pending.status))
 const git = computed(() => gitQuestion(props.pending.questionId))
-const external = computed(
-  () => props.node?.settings?.['action'] && props.pending.questionId?.startsWith('confirm-external:')
-)
+const external = computed(() => !!props.node && !!externalRequest(props.node))
 const question = computed(
   () =>
     !props.ended &&
@@ -45,6 +44,7 @@ function answer(answer: string) {
 <template>
   <div v-if="reconcile" class="actions">
     <strong>{{ pending.nodeId }} · {{ l.reconcile }}</strong>
+    <p v-if="external">{{ t.workflows.service.uncertain }}</p>
     <button
       v-for="outcome in ['completed', 'failed'] as const"
       :key="outcome"

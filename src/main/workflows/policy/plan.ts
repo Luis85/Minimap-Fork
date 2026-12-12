@@ -46,6 +46,18 @@ function add(
   else permissions.push({ key, right, target, level, selected: false, nodeIds: [nodeId] })
 }
 
+function addPermissions(permissions: Permission[], node: WorkflowNode, effect: TaskEffect, fingerprint: string) {
+  if (effect.right === 'http') {
+    const outgoing = externalRequest(node)
+    if (!outgoing) return false
+    add(permissions, 'connection', outgoing.method + ' ' + outgoing.target, effect.level, fingerprint, node.id)
+  }
+  add(permissions, effect.right, effect.target, effect.level, fingerprint, node.id)
+  for (const name of effect.secretRefs) add(permissions, 'secret', name, effect.level, fingerprint, node.id)
+
+  return true
+}
+
 export function buildPlan(
   environment: AbsolutePath,
   definition: WorkflowDefinition,
@@ -62,13 +74,7 @@ export function buildPlan(
     const required = requirements(environment, definition, node, authority)
     if ('reason' in required) return required
     const { effect, fingerprint } = required
-    if (effect.right === 'http') {
-      const outgoing = externalRequest(node)
-      if (!outgoing) return { reason: 'target' }
-      add(permissions, 'connection', outgoing.method + ' ' + outgoing.target, effect.level, fingerprint, node.id)
-    }
-    add(permissions, effect.right, effect.target, effect.level, fingerprint, node.id)
-    for (const name of effect.secretRefs) add(permissions, 'secret', name, effect.level, fingerprint, node.id)
+    if (!addPermissions(permissions, node, effect, fingerprint)) return { reason: 'target' }
   }
   return { plan: { id: definition.id, version: definition.version, file, permissions } }
 }

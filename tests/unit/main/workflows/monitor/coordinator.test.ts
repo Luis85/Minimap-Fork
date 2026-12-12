@@ -3,7 +3,14 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAppData } from '@src/main/adapters/app-data'
-import { createRunMonitor, type WorkflowExecutor, type PrepareWorkspace } from '@src/main/workflows'
+import { fakeWorkflowHttp } from '@tests/fakes/workflow-http'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import {
+  createExternalExecutor,
+  createRunMonitor,
+  type WorkflowExecutor,
+  type PrepareWorkspace
+} from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 
@@ -189,3 +196,46 @@ it('verbucht zwei gleichzeitig fertige Zweige und verlässt das Gateway genau ei
   expect(seen.sort()).toEqual(['a', 'b'])
   expect(list()[0]?.run.checkpoints.map((entry) => entry.kind)).toEqual(['start', 'complete', 'complete'])
 })
+
+it(
+  'fordert Verbindung und Versand einzeln an und lässt eine unsichere Zustellung bis zum Abgleich stehen',
+  { timeout: 15000 },
+  async () => {
+    const { port, requests } = fakeWorkflowHttp(202)
+    const executor = createExternalExecutor(port, memoryFiles({}).hash.sha256OfText)
+    const action = { kind: 'http', mode: 'request', method: 'POST', target: 'https://test.example/publish', body: '{}' }
+    const published: WorkflowDefinition = {
+      ...definition,
+      nodes: [
+        { ...box, id: 's', kind: 'start' },
+        { ...box, id: 'b', kind: 'service', settings: { rights: 'full', action, completion: 'result' } },
+        { ...box, id: 'end', kind: 'end' }
+      ],
+      flows: [
+        { id: 'one', sourceId: 's', targetId: 'b' },
+        { id: 'two', sourceId: 'b', targetId: 'end' }
+      ]
+    }
+    const { monitor, start, state } = setup([executor], undefined, published)
+    const { plan } = value(await monitor.preview(version))
+    const keys = plan.permissions.filter((p) => p.right !== 'connection').map((p) => p.key)
+    expect(await monitor.start({ plan, keys, values: {} })).toEqual({ reason: 'denied' })
+    const { runId } = await start()
+    await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
+    const pending = state()?.pending[0]
+    if (!pending?.questionId) throw new Error('Bestätigung fehlt')
+    expect(requests).toHaveLength(0)
+    const reply = {
+      kind: 'answer' as const,
+      runId,
+      sequence: 2,
+      invocationId: pending.invocationId,
+      questionId: pending.questionId,
+      answer: 'confirm'
+    }
+    value(await monitor.control(reply))
+    await vi.waitFor(() => expect(state()?.pending[0]?.status).toBe('unknown'))
+    expect(await monitor.control(reply)).toHaveProperty('reason')
+    expect(requests).toHaveLength(1)
+  }
+)

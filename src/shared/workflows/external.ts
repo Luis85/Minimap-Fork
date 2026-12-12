@@ -31,7 +31,7 @@ const common = {
   timeoutMs: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(120000)), 30000),
   compensates: v.optional(v.pipe(v.string(), v.nonEmpty()))
 }
-export const externalSchema = v.variant('mode', [
+const actionSchema = v.variant('mode', [
   v.strictObject({ ...common, mode: v.literal('request'), method: v.picklist(['GET', 'POST', 'PUT']) }),
   v.strictObject({
     ...common,
@@ -42,9 +42,9 @@ export const externalSchema = v.variant('mode', [
   })
 ])
 
-type Action = v.InferOutput<typeof externalSchema>
+type Action = v.InferOutput<typeof actionSchema>
 const credentials =
-  /(?:bearer\s+\S+|basic\s+\S+|-----BEGIN [\w ]*PRIVATE KEY|(?:password|authorization|access[_-]?token|secret|api[_-]?key|cookie)["']?\s*[:=])/i
+  /(?:bearer\s+\S+|basic\s+\S+|-----BEGIN [\w ]*PRIVATE KEY|\b(?:sk-[\w-]{16,}|gh[pousr]_\w{20,})|(?:password|passwd|authorization|(?:access[_-]?|refresh[_-]?)?token|secret|api[_-]?key|cookie)["']?\s*[:=])/i
 function payload(action: Action) {
   if (action.mode === 'pull') {
     if (!pullsEndpoint.test(action.target) || action.head === action.base) return undefined
@@ -61,6 +61,14 @@ function payload(action: Action) {
   }
 }
 
+export const externalSchema = v.pipe(
+  actionSchema,
+  v.check((action) => {
+    const data = payload(action)
+    return data !== undefined && !credentials.test(data)
+  })
+)
+
 /** Nur feste Nutzdaten. Der öffentliche Prüfstand enthält weder Header noch entschlüsselte Werte. */
 export function externalRequest(node: WorkflowNode) {
   if (node.kind !== 'service') return undefined
@@ -70,7 +78,7 @@ export function externalRequest(node: WorkflowNode) {
   const refs = v.safeParse(v.array(secretName), node.settings?.['secretRefs'] ?? [])
   if (!refs.success || refs.output.length !== (action.mode === 'pull' ? 1 : 0)) return undefined
   const data = payload(action)
-  if (data === undefined || credentials.test(data)) return undefined
+  if (data === undefined) return undefined
   const { target, timeoutMs, mode, compensates } = action
   const method = action.mode === 'pull' ? ('POST' as const) : action.method
   return { target, method, body: data, timeoutMs, mode, compensates }
