@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SimulationValues from './SimulationValues.vue'
 import { computed } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import type { useWorkflowSimulation } from '../../../composables/use-workflow-simulation'
@@ -22,7 +23,6 @@ const {
 const t = useMessages()
 const labels = computed(() => t.value.workflows.canvas.simulation)
 const canRevise = computed(() => ready.value && !playing.value && revision.value)
-const values = computed(() => Object.entries(state.value?.values ?? {}))
 </script>
 <template>
   <strong>{{ sample ? labels.sample : labels.testData }}</strong>
@@ -55,10 +55,7 @@ const values = computed(() => Object.entries(state.value?.values ?? {}))
     >
       {{ name(item.nodeId) }} · {{ statuses[item.nodeId] }}
     </button>
-    <details open>
-      <summary>{{ labels.variables }}</summary>
-      <p v-for="[key, value] in values" :key="key" class="hint">{{ key }} · {{ value }}</p>
-    </details>
+    <SimulationValues :simulation="simulation" />
     <details>
       <summary>{{ labels.history }}</summary>
       <button v-for="id in state.completed" :key="id" class="button quiet" type="button" @click="emit('focus', id)">
