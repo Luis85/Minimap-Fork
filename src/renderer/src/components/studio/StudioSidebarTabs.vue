@@ -26,7 +26,7 @@ function keydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="studio-tabs" role="tablist" :aria-label="t.studio.notes.tabs" @keydown="keydown">
+  <div v-if="store.inSidebar" class="studio-tabs" role="tablist" :aria-label="t.studio.notes.tabs" @keydown="keydown">
     <button
       v-for="tab in tabs"
       :key="tab.key"
@@ -40,7 +40,7 @@ function keydown(event: KeyboardEvent): void {
       {{ tab.label }}
     </button>
   </div>
-  <StudioNotesColumn v-if="store.sidebarTab === 'notes'" in-sidebar />
+  <StudioNotesColumn v-if="store.inSidebar && store.sidebarTab === 'notes'" in-sidebar />
 </template>
 
 <style scoped>

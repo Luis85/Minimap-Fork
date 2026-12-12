@@ -4,7 +4,7 @@ import NoteMarkers from '@src/renderer/src/components/browser/NoteMarkers.vue'
 import { useBrowserMarkingStore } from '@src/renderer/src/stores/browser-marking'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { useStudioNotesStore } from '@src/renderer/src/stores/studio-notes'
-import { emptyNotes, type NoteEntry } from '@src/shared/studio/note'
+import { emptyNotes, type NoteEntry, type NoteReview } from '@src/shared/studio/note'
 import { mountWithApp } from '@tests/unit/mount'
 
 let mounted: { unmount(): void } | undefined
@@ -15,7 +15,7 @@ afterEach(() => {
 
 const proto = 'pr-01m9fh5nt0garhjtdh'
 const page = { viewport: { width: 1440, height: 900 }, scroll: { x: 0, y: 100 } }
-const note = (id: string, review: NoteEntry['review'] & string): NoteEntry => ({
+const note = (id: string, review: NoteReview): NoteEntry => ({
   kind: 'editable',
   file: `${id}.md`,
   version: 'v',

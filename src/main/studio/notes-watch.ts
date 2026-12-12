@@ -107,5 +107,3 @@ export function createNotesWatch(parts: NotesWatchParts) {
     }
   }
 }
-
-export type NotesWatch = ReturnType<typeof createNotesWatch>

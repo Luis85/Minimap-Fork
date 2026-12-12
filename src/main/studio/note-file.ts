@@ -30,7 +30,7 @@ import {
 } from '../../shared/studio/prototype-file'
 import { MAX_PAGE_KEYS, MAX_TARGETS } from '../../shared/browser-marking'
 
-export type NoteRead = { kind: 'ok'; note: Note } | { kind: 'newer'; preview: NotePreview } | Refused<StudioFileReason>
+type NoteRead = { kind: 'ok'; note: Note } | { kind: 'newer'; preview: NotePreview } | Refused<StudioFileReason>
 
 /** Warum eine Änderung nicht geschrieben wird: die Gründe des Lesens, dazu `newer-version`. */
 export type NotePatchReason = StudioFileReason | 'newer-version'

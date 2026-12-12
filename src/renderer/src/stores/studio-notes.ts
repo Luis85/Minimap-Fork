@@ -140,19 +140,20 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     tabs.setDraft(text, fields)
   }
 
+  const routeOf = (url: string | undefined): string => (url ? canonicalRoute(url) : '/')
+
   /** „Kommentar hinzufügen“ aus der Modusleiste (design-studio/13, 14). */
   function fromRequest(request: CommentRequest): void {
-    const marking = useBrowserMarkingStore()
     const tab = tabs.tabs.find((one) => one.id === request.tabId)
-    const page = marking.seen
-    if (!tab?.prototypeId || !page) {
-      // Rückmeldungen gehören zu einem Prototyp; die Aufnahme eines Bereichs bliebe sonst liegen.
-      if (request.kind === 'area') api.browser.discardCapture({ captureId: request.capture.captureId })
-      return
-    }
-    const { route, ...target } = requestTarget(request, page.scroll?.y ?? 0)
-    const fallback = tab.guest?.url ? canonicalRoute(tab.guest.url) : '/'
-    begin({ id: newId(), prototype: tab.prototypeId, route: route ?? fallback, viewport: page.viewport, ...target })
+    const page = useBrowserMarkingStore().seen
+    if (!tab?.prototypeId || !page) return unused(request)
+    const { route = routeOf(tab.guest?.url), ...target } = requestTarget(request, page.scroll?.y ?? 0)
+    begin({ id: newId(), prototype: tab.prototypeId, route, viewport: page.viewport, ...target })
+  }
+
+  /** Rückmeldungen gehören zu einem Prototyp; die Aufnahme eines Bereichs bliebe sonst liegen. */
+  function unused(request: CommentRequest): void {
+    if (request.kind === 'area') api.browser.discardCapture({ captureId: request.capture.captureId })
   }
 
   /** „Bearbeiten“: der Entwurf übernimmt Text, Ziel und den gelesenen Stand. */

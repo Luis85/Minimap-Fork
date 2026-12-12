@@ -23,6 +23,14 @@ const t = useMessages()
 
 const words = computed(() => t.value.studio.notes)
 const editable = computed(() => (props.note.kind === 'editable' ? props.note : undefined))
+/** Ziel, Viewport und ab der zweiten Revision `rN`, mit Punkt getrennt. */
+const details = computed(() => {
+  const note = editable.value
+  if (!note) return []
+  const size = t.value.browser.viewport.size(note.viewport.width, note.viewport.height)
+  const revision = note.revision > 1 ? words.value.revision(note.revision) : undefined
+  return [target.value, size, revision].filter((detail): detail is string => !!detail)
+})
 const target = computed(() => {
   const note = editable.value
   if (!note) return undefined
@@ -70,9 +78,7 @@ function keydown(event: KeyboardEvent): void {
           data-review
           >{{ words.review[editable.review] }}</span
         >
-        <span v-if="target">{{ target }}</span>
-        <span>{{ t.browser.viewport.size(editable.viewport.width, editable.viewport.height) }}</span>
-        <span v-if="editable.revision > 1">{{ words.revision(editable.revision) }}</span>
+        <span v-for="detail in details" :key="detail" class="detail">{{ detail }}</span>
       </template>
       <span v-else class="word">{{ words.newer }}</span>
     </span>
@@ -150,7 +156,7 @@ function keydown(event: KeyboardEvent): void {
   font-size: var(--text-s);
 }
 
-.meta > span + span::before {
+.detail::before {
   margin-inline-end: 8px;
   color: var(--hidden);
   content: '·';

@@ -213,7 +213,7 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
   it('bei 1030 px nur im Studio als Reiter der rechten Leiste; ein Entwurf wählt den Reiter „Rückmeldungen“', async () => {
     const store = useStudioNotesStore()
     useSidebarStore().windowWidth = 1030
-    useSidebarStore().collapsed = true
+    useSidebarStore().setCollapsed(true)
     useDrawerStore().revealRight()
     await useViewStore().navigate({ type: 'workspace' })
     expect(store.placement).toBe('sidebar')

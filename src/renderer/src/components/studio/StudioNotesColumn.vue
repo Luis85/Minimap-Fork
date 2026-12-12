@@ -7,19 +7,17 @@
  * Dort trägt der Reiter die Zahl.
  */
 import { computed } from 'vue'
-import { childEntry, ROOT_ENTRY } from '../../../../shared/brands'
 import { useMessages } from '../../composables/use-i18n'
-import { useOpenFile } from '../../composables/use-open-file'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import AppIcon from '../ui/AppIcon.vue'
 import StudioNoteEditor from './StudioNoteEditor.vue'
+import StudioNoteProblems from './StudioNoteProblems.vue'
 import StudioNoteRow from './StudioNoteRow.vue'
 import StudioNotesFilter from './StudioNotesFilter.vue'
 
 const props = withDefaults(defineProps<{ inSidebar?: boolean }>(), { inSidebar: false })
 const store = useStudioNotesStore()
 const t = useMessages()
-const openFile = useOpenFile()
 
 const words = computed(() => t.value.studio.notes)
 /** Eine Zeile je Rückmeldung; eine Datei ohne lesbare ID bekommt keine Nummer und kein Häkchen. */
@@ -38,12 +36,6 @@ const rows = computed(() =>
   })
 )
 const filtered = computed(() => store.filter.query.trim() !== '' || store.filter.status !== 'active')
-const problemWords = computed<Record<string, string>>(() => t.value.studio.problem)
-
-function openProblem(file: string): void {
-  const entry = childEntry(ROOT_ENTRY, '.minimap', 'studio', 'notes', file)
-  if (entry) void openFile(entry)
-}
 </script>
 
 <template>
@@ -63,15 +55,7 @@ function openProblem(file: string): void {
     <StudioNoteEditor v-if="store.draftNote" :key="store.draftNote.id" />
     <template v-else>
       <StudioNotesFilter />
-      <ul v-if="store.problems.length" class="problems">
-        <li v-for="problem in store.problems" :key="problem.file" data-note-problem-file>
-          <span class="file">{{ problem.file }}</span>
-          <span class="word">{{ problemWords[problem.reason] }}</span>
-          <button type="button" class="text-button action" @click="openProblem(problem.file)">
-            {{ words.openInEditor }}
-          </button>
-        </li>
-      </ul>
+      <StudioNoteProblems />
       <ul v-if="rows.length" class="note-list">
         <StudioNoteRow
           v-for="row in rows"
@@ -123,31 +107,6 @@ function openProblem(file: string): void {
   font-size: var(--text-base);
 }
 
-.problems {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0 10px 8px;
-  list-style: none;
-  font-size: var(--text-s);
-}
-
-.problems li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-}
-
-.problems .file {
-  font-family: var(--mono);
-  overflow-wrap: anywhere;
-}
-
-.problems .word {
-  color: var(--text);
-  font-weight: 600;
-}
-
 .note-list {
   flex: 1;
   min-height: 0;
@@ -179,9 +138,5 @@ function openProblem(file: string): void {
   flex: 1;
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-.action {
-  color: var(--accent);
 }
 </style>

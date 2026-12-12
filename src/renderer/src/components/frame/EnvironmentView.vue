@@ -303,7 +303,7 @@ onBeforeUnmount(() => {
       :inert="drag.picker === 'open'"
     >
       <!-- Im Studio bei wenig Platz: Reiter „Chat“ und „Rückmeldungen (n)“ (design-studio/15, N6). -->
-      <StudioSidebarTabs v-if="studioNotes.inSidebar" />
+      <StudioSidebarTabs />
       <RightSidebarContent v-show="!notesInSidebar" ref="rightSidebar" :sessions="sessions" />
       <SidebarResizer
         v-if="drawer.rightExpanded"

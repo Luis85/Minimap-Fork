@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import StudioNotesColumn from '@src/renderer/src/components/studio/StudioNotesColumn.vue'
 import StudioSidebarTabs from '@src/renderer/src/components/studio/StudioSidebarTabs.vue'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useStudioNotesStore } from '@src/renderer/src/stores/studio-notes'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { emptyNotes, type NoteEntry } from '@src/shared/studio/note'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -125,6 +128,12 @@ describe('Spalte „Rückmeldungen“ (design-studio/15, C10)', () => {
 describe('Rechte Leiste mit Reitern bei 1030 px (N6)', () => {
   it('Reiter „Chat“ und „Rückmeldungen (n)“; Pfeiltaste wechselt', async () => {
     const { wrapper, store } = await mountColumn(StudioSidebarTabs)
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    useSidebarStore().windowWidth = 1030
+    useSidebarStore().setCollapsed(true)
+    useDrawerStore().revealRight()
+    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    await flushPromises()
     const tabs = wrapper.findAll('[role="tab"]')
     expect(tabs.map((tab) => tab.text())).toEqual(['Chat', 'Rückmeldungen (3)'])
     expect(tabs[0]!.attributes('aria-selected')).toBe('true')
