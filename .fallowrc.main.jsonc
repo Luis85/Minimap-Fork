@@ -54,6 +54,7 @@
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
       { "name": "windows", "patterns": ["src/main/windows/**"], "publicFiles": ["src/main/windows/index.ts"] },
       { "name": "workflow", "patterns": ["src/main/workflow/**"], "publicFiles": ["src/main/workflow/index.ts"] },
+      { "name": "workflows", "patterns": ["src/main/workflows/**"], "publicFiles": ["src/main/workflows/index.ts"] },
       // Was der Hauptprozess von einer Seite weiß: keine Funktion, jede Datei darf importiert werden.
       { "name": "page", "patterns": ["src/main/page/**"] },
       // Zusammenbau, IPC und der Einstieg src/main/index.ts: kennen jede Funktion über ihren Einstieg.
@@ -73,6 +74,7 @@
       { "from": "settings", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflow", "allow": ["lifecycle", "page"] },
+      { "from": "workflows", "allow": [] },
       // Board und Einrichtung nichts aus dem Explorer (technik/71): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
       { "from": "terminal", "allow": ["page", "rename"] },
@@ -107,6 +109,7 @@
           "terminal",
           "windows",
           "workflow",
+          "workflows",
           "page"
         ]
       }
