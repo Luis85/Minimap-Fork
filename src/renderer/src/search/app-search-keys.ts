@@ -47,11 +47,22 @@ export function appSearchKey(
 type Taken = { action: AppSearchAction | undefined; swallowed: true }
 const take = (action: AppSearchAction | undefined): Taken => ({ action, swallowed: true })
 
+/** Kürzel aus den Registern, die im Dialog etwas anderes tun als draußen. */
+const dialogCommands = [
+  [uiCommands['app-search'].keys, 'close'],
+  [uiCommands['sessions-search'].keys, 'sessions-tab'],
+  [appMenuCommands['file-search'].keys, 'files-tab']
+] as const
+
 /** Tasten, die überall im Dialog gelten. */
 function dialogKey(event: AppSearchKeyPress, host: HostInfo['id']): Taken | undefined {
-  if (event.key === 'Escape' || matchesKeys(event, uiCommands['app-search'].keys, host)) return take('close')
-  if (matchesKeys(event, uiCommands['sessions-search'].keys, host)) return take('sessions-tab')
-  if (matchesKeys(event, appMenuCommands['file-search'].keys, host)) return take('files-tab')
+  if (event.key === 'Escape') return take('close')
+  const command = dialogCommands.find(([keys]) => matchesKeys(event, keys, host))
+  return command ? take(command[1]) : tabKey(event)
+}
+
+/** Strg+Tab und Strg+Umschalt+Tab, auch unter macOS mit Strg. */
+function tabKey(event: AppSearchKeyPress): Taken | undefined {
   if (event.key !== 'Tab' || !event.ctrlKey || event.altKey || event.metaKey) return undefined
   return take(event.shiftKey ? 'previous-tab' : 'next-tab')
 }
