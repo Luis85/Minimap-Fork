@@ -106,3 +106,6 @@ export function createImageResources({ files, registry, scopeOf, rootsOf }: Imag
     respond: async (url: string): Promise<SchemeResponse> => readers.get(url)?.() ?? missing
   }
 }
+
+export type ImageResources = ReturnType<typeof createImageResources>
+export type ImageOwner = ReturnType<ImageResources['forPage']>

@@ -106,7 +106,7 @@ describe('Fake-Transport gegen den Vertrag', () => {
     fake.emit(contract.preview.update, {
       slot: 'p1',
       path: 'a.png',
-      preview: { kind: 'image', mimeType: 'image/png', data }
+      preview: { kind: 'image', url: 'minimap-image://bild/' }
     })
 
     expect(image).toEqual({ kind: 'image', mimeType: 'image/png', data })
