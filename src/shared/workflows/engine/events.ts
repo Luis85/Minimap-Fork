@@ -19,7 +19,7 @@ function fail(ctx: Context, t: Token, p: Pending, timeout: boolean) {
   const id = timeout ? config?.onTimeout : config?.onError
   const flow = ctx.def.flows.find((f) => f.id === id && f.sourceId === t.nodeId)
   // Andere laufende Listeneinträge dürfen nicht durch einen Fehlerpfad verschwinden.
-  if (!flow || ctx.state.pending.some((other) => other !== p && other.tokenId === t.id)) {
+  if (ctx.state.compensating || !flow || ctx.state.pending.some((other) => other !== p && other.tokenId === t.id)) {
     p.status = 'failed'
     return
   }

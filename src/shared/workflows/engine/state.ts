@@ -59,6 +59,7 @@ export const engineStateSchema = v.object({
   ]),
   // Nur die zuletzt durchlaufenen Kanten und Knoten, auch zwischen zwei Aufgaben.
   trace: v.optional(v.array(id)),
+  compensating: v.optional(id),
   completed: v.array(id),
   tokens: v.array(token),
   pending: v.array(pending)
@@ -78,7 +79,10 @@ export type TaskEvent = Correlation & { invocationId: number } & (
     | { kind: 'retry'; safeToRepeat: true }
     | { kind: 'revise'; targetId: string; safeToRepeat: true }
   )
-export type EngineEvent = TaskEvent | (Correlation & { kind: 'pause' | 'resume' | 'stop' | 'cancel' })
+export type EngineEvent =
+  | TaskEvent
+  | (Correlation & { kind: 'compensate'; targetId: string })
+  | (Correlation & { kind: 'pause' | 'resume' | 'stop' | 'cancel' })
 export type EngineReason = 'invalidDefinition' | 'invalidState' | 'stale' | 'unsafeRestart' | 'invalidTransition'
 export type Transition = { state: EngineState; commands: EngineCommand[] } | { reason: EngineReason }
 

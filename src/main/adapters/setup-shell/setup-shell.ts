@@ -69,10 +69,11 @@ export function setupShellOn(platform: Pick<HostPlatform, 'id' | 'shellVariables
     return loginPath
   }
   return {
-    async run(command, { cwd, env, timeoutMs, signal, output, waitForClose }) {
+    async run(command, { cwd, env, timeoutMs, signal, output, waitForClose, canLaunch }) {
       if (signal?.aborted) return { reason: 'cancelled' }
       const environment = setupEnvironment(process.env, await pathOfLoginShell(), { ...env })
       if (signal?.aborted) return { reason: 'cancelled' }
+      if (canLaunch && (!(await canLaunch()) || signal?.aborted)) return { reason: 'cancelled' }
       const launch = shellLaunch(platform.id, command, process.env['ComSpec'])
       return new Promise<SetupRun>((resolve) => {
         let settled = false

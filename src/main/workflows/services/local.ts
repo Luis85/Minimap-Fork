@@ -36,6 +36,11 @@ async function direct(
   return true
 }
 
+async function allowed(input: WorkflowExecution) {
+  if (input.signal?.aborted) return false
+  if (input.stillAllowed && !(await input.stillAllowed())) return false
+  return !input.signal?.aborted
+}
 export async function writeLocal(
   { files }: LocalPorts,
   input: WorkflowExecution,
@@ -45,10 +50,19 @@ export async function writeLocal(
   const expected = action.kind === 'file' ? 'missing' : 'file'
   if (!entry || !(await direct(files, input, entry, expected))) return { kind: 'fail' }
   if (input.signal?.aborted) return { kind: 'timeout' }
-  const result =
-    action.kind === 'file'
-      ? await files.update(input.environment, entry, () => action.text, { expect: 'absent' })
-      : await files.update(input.environment, entry, (markdown) => appendComment(markdown, action.text))
+  if (!(await allowed(input))) return { kind: 'reject' }
+  let denied = false
+  async function change(markdown: string | undefined) {
+    if (!(await allowed(input))) {
+      denied = true
+      return undefined
+    }
+    if (action.kind === 'file') return action.text
+    return markdown === undefined ? undefined : appendComment(markdown, action.text)
+  }
+  const options = action.kind === 'file' ? { expect: 'absent' as const } : {}
+  const result = await files.update(input.environment, entry, change, options)
+  if (denied) return { kind: 'reject' }
   if ('reason' in result) return { kind: 'fail' }
   return { data: { path: entry } }
 }
@@ -74,7 +88,8 @@ export async function launch(
   { files, shell }: LocalPorts,
   input: WorkflowExecution,
   action: ShellAction,
-  inputs: string
+  inputs: string,
+  retries: number
 ): Promise<Performed> {
   const cwd = await folder(files, input, action)
   const command = await line(files, input, action)
@@ -83,18 +98,28 @@ export async function launch(
   const env: Record<string, string> = { MINIMAP_INPUTS: inputs }
   for (const [name, value] of input.secrets) env['MINIMAP_SECRET_' + name] = value
   let data = ''
-  const result = await shell.run(command, {
-    cwd,
-    env,
-    signal: input.signal,
-    waitForClose: true,
-    timeoutMs: action.timeoutMs,
-    output(chunk) {
-      if (data.length <= maxOutput) data += chunk.slice(0, maxOutput + 1 - data.length)
-    }
-  })
+  const invoke = () =>
+    shell.run(command, {
+      cwd,
+      env,
+      signal: input.signal,
+      waitForClose: true,
+      canLaunch: input.stillAllowed,
+      timeoutMs: action.timeoutMs,
+      output(chunk) {
+        if (data.length <= maxOutput) data += chunk.slice(0, maxOutput + 1 - data.length)
+      }
+    })
+  if (!(await allowed(input))) return { kind: 'reject' }
+  let result = await invoke()
+  // Nur ein belegter Fehlstart vor jeder Ausführung ist sicher wiederholbar.
+  for (let n = 0; n < retries; n++) {
+    if (!('reason' in result) || result.reason !== 'missing' || data.length || !input.stillAllowed) break
+    if (!(await allowed(input))) return { kind: 'reject' }
+    result = await invoke()
+  }
   // Nach einem Start sagt ein Fehler oder Zeitablauf nichts über schon erfolgte Wirkungen.
-  if ('reason' in result) return { kind: result.reason === 'missing' ? 'fail' : 'unknown' }
+  if ('reason' in result) return { kind: result.reason === 'missing' && !data ? 'fail' : 'unknown' }
   if (result.exitCode !== 0 || data.length > maxOutput) return { kind: 'unknown' }
   return { data }
 }

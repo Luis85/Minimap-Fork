@@ -84,6 +84,7 @@ export const workflowMonitor = {
   retry: 'Retry',
   unknown: 'Unknown',
   kinds: {
+    compensate: 'Review compensation',
     start: 'Started',
     pause: 'Pause',
     resume: 'Resume',
@@ -105,6 +106,8 @@ export const workflowMonitor = {
     blocked: 'Blocked'
   },
   impacts: {
+    compensate:
+      'Request only this configured compensation. It requires its own permission and separate confirmation. The cancelled run stays closed.',
     pause: 'New work pauses. Running tasks may still finish.',
     resume: 'Ready tasks will start.',
     stop: 'Ends this run and keeps completed work.',

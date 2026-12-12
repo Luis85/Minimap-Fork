@@ -8,7 +8,15 @@ export function node(
   settings: Record<string, unknown> = {},
   parentId?: string
 ): WorkflowNode {
-  const shape = { id, x: 0, y: 0, width: 20, height: 30, parentId, settings: { completion: 'result', ...settings } }
+  const shape = {
+    id,
+    x: 0,
+    y: 0,
+    width: 20,
+    height: 30,
+    parentId,
+    settings: { completion: kind === 'prompt' ? 'confirmation' : 'result', ...settings }
+  }
   if (kind === 'agent') return { ...shape, kind, agentId: 'agent:test' }
   if (kind === 'call') return { ...shape, kind, calledWorkflowId: 'other', calledVersion: '1' }
   return { ...shape, kind }

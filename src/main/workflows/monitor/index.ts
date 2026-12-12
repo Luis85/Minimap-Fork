@@ -38,6 +38,8 @@ type Changed = { runId: string } | Problem
 function controlEvent(input: RunControl, revision: number): EngineEvent | undefined {
   const address = { runId: input.runId, revision }
   switch (input.kind) {
+    case 'compensate':
+      return { ...address, kind: 'compensate', targetId: input.targetId }
     case 'fork':
     case 'restart':
       return undefined
@@ -175,6 +177,11 @@ export function createRunMonitor(parts: Parts) {
     if ('reason' in current) return current
     const last = current.run.checkpoints.at(-1)
     if (!last || last.sequence !== sequence) return { reason: 'conflict' }
+    if (input.kind === 'compensate' && 'testNodeId' in current.run && current.run.testNodeId)
+      return { reason: 'invalidTransition' }
+    if (input.kind === 'compensate' || (input.kind === 'reconcile' && last.state.status === 'cancelled')) {
+      if (delivery.active(runId)) return { reason: 'unsafeRestart' }
+    }
     const event = controlEvent(input, last.state.revision)
     if (!event) return { reason: 'invalidTransition' }
     const changed = delivery.accept(runs.apply(event, sequence), page)

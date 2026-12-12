@@ -32,8 +32,9 @@ function ok(result: object) {
   if ('reason' in result) throw new Error(String(result.reason))
   return result
 }
-function setup(pin = 'child.published.bpmn', abortDuringCheck = false) {
-  const child = build('child', { ...box, id: 'review', kind: 'human', settings: { completion: 'confirmation' } })
+function setup(pin = 'child.published.bpmn', abortDuringCheck = false, custom?: WorkflowDefinition) {
+  const child =
+    custom ?? build('child', { ...box, id: 'review', kind: 'human', settings: { completion: 'confirmation' } })
   const parent = build('parent', {
     ...box,
     id: 'call',
@@ -43,8 +44,9 @@ function setup(pin = 'child.published.bpmn', abortDuringCheck = false) {
     settings: { calledFile: pin }
   })
   const interactive = createInteractiveExecutor({ send: async () => ({ reason: 'fail' }) })
+  const files = memoryFiles({})
   const service = createServiceExecutor({
-    files: memoryFiles({}),
+    files,
     shell: { run: async () => ({ reason: 'failed' }) },
     workflow: async (input) => {
       if (!input.callChild) return { kind: 'reject' }
@@ -97,7 +99,7 @@ function setup(pin = 'child.published.bpmn', abortDuringCheck = false) {
     ok(monitor.control({ kind: 'answer', runId, sequence: point.sequence, questionId, invocationId, answer }))
     await vi.waitFor(() => expect(last(runId).state.status).toBe('completed'), { timeout: 5000 })
   }
-  return { start, last, answer, all, monitor }
+  return { start, last, answer, all, monitor, files }
 }
 it('schließt den Aufruf erst nach der ausdrücklichen Abnahme im angehefteten Teilprozess ab', async () => {
   const { start, answer, last, all } = setup()
@@ -163,4 +165,74 @@ it('verhindert einen verspäteten Start bei Abbruch während der letzten Rechtep
   const parent = await start('parent')
   await vi.waitFor(() => expect(last(parent).state.status).toBe('rejected'))
   expect(all()).toHaveLength(2)
+}, 10000)
+
+function cancelModel() {
+  const service = (id: string, target: string, compensates?: string): WorkflowNode => ({
+    ...box,
+    id,
+    kind: 'service',
+    settings: { rights: 'edit', completion: 'result', action: { kind: 'file', target, text: 'test', compensates } }
+  })
+  const nodes: WorkflowNode[] = [
+    { ...box, id: 'start', kind: 'start' },
+    service('first', 'one.txt'),
+    { ...box, id: 'review', kind: 'human', settings: { completion: 'confirmation' } },
+    service('undo', 'two.txt', 'first'),
+    service('after', 'after.txt'),
+    { ...box, id: 'end', kind: 'end' }
+  ]
+  return {
+    id: 'child',
+    name: 'Test',
+    version: 'v1',
+    lanes: [],
+    nodes,
+    flows: nodes.slice(1).map((node, i) => ({ id: 'f' + i, sourceId: nodes[i]?.id ?? '', targetId: node.id }))
+  }
+}
+it('fordert nach dem Abbruch zuerst Abgleich und danach die gesonderte Zustimmung zur Rücknahme', async () => {
+  const { monitor, start, last, files } = setup(undefined, false, cancelModel())
+  const runId = await start('child')
+  await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
+  const ref = () => ({ runId, sequence: last(runId).sequence })
+  const pending = last(runId).state.pending[0]
+  if (!pending) throw new Error('Frage fehlt')
+  ok(monitor.control({ kind: 'cancel', ...ref() }))
+  expect(monitor.control({ kind: 'compensate', targetId: 'undo', ...ref() })).toHaveProperty('reason')
+  ok(monitor.control({ kind: 'reconcile', invocationId: pending.invocationId, outcome: 'failed', ...ref() }))
+  expect(monitor.control({ kind: 'compensate', targetId: 'after', ...ref() })).toHaveProperty('reason')
+  ok(monitor.control({ kind: 'compensate', targetId: 'undo', ...ref() }))
+  await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
+  expect(files.contents().has('two.txt')).toBe(false)
+  const question = last(runId).state.pending[0]
+  if (!question?.questionId) throw new Error('Freigabe fehlt')
+  ok(
+    monitor.control({
+      kind: 'answer',
+      invocationId: question.invocationId,
+      questionId: question.questionId,
+      answer: 'confirm',
+      ...ref()
+    })
+  )
+  await vi.waitFor(() => expect(last(runId).state.status).toBe('cancelled'), { timeout: 5000 })
+  expect(files.contents().has('two.txt')).toBe(true)
+  expect(files.contents().has('after.txt')).toBe(false)
+  expect(monitor.control({ kind: 'compensate', targetId: 'undo', ...ref() })).toHaveProperty('reason')
+}, 15000)
+
+it('startet eine konfigurierte Rücknahme bei entzogenem Recht nicht', async () => {
+  const { monitor, start, last, files } = setup(undefined, false, cancelModel())
+  const runId = await start('child')
+  await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
+  const pending = last(runId).state.pending[0]
+  if (!pending) throw new Error('Frage fehlt')
+  const ref = () => ({ runId, sequence: last(runId).sequence })
+  ok(monitor.control({ kind: 'cancel', ...ref() }))
+  ok(monitor.control({ kind: 'reconcile', invocationId: pending.invocationId, outcome: 'failed', ...ref() }))
+  ok(monitor.revoke('child.published.bpmn'))
+  ok(monitor.control({ kind: 'compensate', targetId: 'undo', ...ref() }))
+  await vi.waitFor(() => expect(last(runId).blockedBy).toBe('denied'), { timeout: 5000 })
+  expect(files.contents().has('two.txt')).toBe(false)
 }, 10000)

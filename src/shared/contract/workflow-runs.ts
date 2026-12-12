@@ -9,6 +9,7 @@ const index = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const reference = { runId: key, sequence: index }
 const text = v.pipe(v.string(), v.maxLength(100000))
 const control = v.variant('kind', [
+  v.object({ ...reference, kind: v.literal('compensate'), targetId: key }),
   v.object({ ...reference, kind: v.picklist(['pause', 'resume', 'stop', 'cancel', 'restart', 'fork']) }),
   v.object({ ...reference, kind: v.literal('answer'), invocationId: index, questionId: text, answer: text }),
   v.object({ ...reference, kind: v.literal('retry'), invocationId: index }),

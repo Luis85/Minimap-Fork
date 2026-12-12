@@ -84,6 +84,7 @@ export const workflowMonitor = {
   retry: 'Erneut versuchen',
   unknown: 'Ungeklärt',
   kinds: {
+    compensate: 'Rücknahme prüfen',
     start: 'Gestartet',
     pause: 'Pausieren',
     resume: 'Fortsetzen',
@@ -105,6 +106,8 @@ export const workflowMonitor = {
     blocked: 'Blockiert'
   },
   impacts: {
+    compensate:
+      'Nur diese konfigurierte Rücknahme anfordern. Die Aktion benötigt ihre eigene Freigabe und eine gesonderte Bestätigung. Der abgebrochene Lauf wird nicht fortgesetzt.',
     pause: 'Keine neuen Starts. Laufende Aufgaben dürfen antworten.',
     resume: 'Bereite Aufgaben werden gestartet.',
     stop: 'Beendet den Lauf und erhält erledigte Arbeit.',
