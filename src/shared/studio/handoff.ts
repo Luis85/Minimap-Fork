@@ -10,6 +10,7 @@
  */
 import type { SessionId } from '../brands'
 import type { SessionLocation, SessionStatus } from '../session'
+import type { HandoffView } from './handoff-result'
 import type { Note } from './note'
 import type { PrototypeSource } from './source'
 
@@ -65,6 +66,8 @@ export interface HandoffsSnapshot {
   revision: number
   /** Die Aufträge der Umgebung, der neueste zuerst. */
   handoffs: HandoffRecord[]
+  /** Was in ihren Dateien steht, gefunden über die ID (design-studio/18, S8). */
+  files?: HandoffView[] | undefined
 }
 
 export const emptyHandoffs = (revision = 0): HandoffsSnapshot => ({ revision, handoffs: [] })

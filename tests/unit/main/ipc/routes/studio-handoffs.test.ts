@@ -9,6 +9,7 @@ import type { Page } from '@src/main/ports/page'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { studioHandoffs } from '@src/shared/contract/studio-handoffs'
 import type { HandoffsSnapshot } from '@src/shared/studio/handoff'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/page'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
@@ -42,6 +43,7 @@ describe('Route der Aufträge', () => {
     return routeHarness<Page>((router) => {
       routes = routeStudioHandoffs(router, {
         files: environmentFiles,
+        watcher: fakeFileWatcher(),
         appData: memoryAppData(),
         registry: { environmentOf: () => (env ? ({ path: env } as never) : null) },
         // Die Session läuft: Der Auftrag wartet, getippt wird nichts.

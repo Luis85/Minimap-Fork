@@ -11,6 +11,10 @@
  * enthalten kann. Eine Zeile `=======` ist Markdown, kein Konflikt.
  */
 
+import type { StudioFileReason } from './prototype-file'
+
+/** So viele Agentennotizen und eingefrorene Kopien liest die App je Auftrag höchstens. */
+export const MAX_RESULT_NOTES = 20
 /** So lang wird ein Feld der Agentennotiz höchstens übernommen; der Rest fällt weg. */
 export const MAX_AGENT_FIELD = 2000
 /** So lang wird der übrige Text einer Agentennotiz höchstens übernommen. */
@@ -25,7 +29,7 @@ export type AgentField = (typeof AGENT_FIELDS)[number]
  * ist, was der Agent über seine Prüfung schreibt; ob die App das geprüft hat,
  * steht daneben als Wort (N4), nie hier.
  */
-export type AgentNote = Partial<Record<AgentField, string>> & {
+export type AgentNote = { [field in AgentField]?: string | undefined } & {
   /** Was unter der Rückmeldung sonst steht. */
   text?: string | undefined
 }
@@ -41,6 +45,17 @@ export interface FrozenItem {
 /** Das Ergebnis eines Auftrags: je Rückmeldung die Agentennotiz, die es zu ihr gibt. */
 export interface AgentResult {
   notes: { note: string; agent: AgentNote }[]
+}
+
+/**
+ * Was die Oberfläche zu einem Auftrag aus seiner Datei zeigt. `problem`:
+ * `missing`, wenn sie an keinem Ort liegt; sonst warum sie ausfällt.
+ */
+export interface HandoffView {
+  id: string
+  frozen: FrozenItem[]
+  result?: AgentResult | undefined
+  problem?: 'missing' | StudioFileReason | undefined
 }
 
 export interface HandoffBody {
@@ -92,7 +107,7 @@ function frozenOf(lines: readonly string[]): FrozenItem[] {
     } else current?.body.push(line)
   }
   close()
-  return items
+  return items.slice(0, MAX_RESULT_NOTES)
 }
 
 /** Eine Zeile `- Änderung: …` (auch `*`, fett oder ohne Strich) in beiden Sprachen; sonst `undefined`. */
@@ -145,11 +160,13 @@ function resultOf(
   const shared = agentNoteOf(general, words)
   const ids = [...new Set([...notes, ...own.keys()])]
   return {
-    notes: ids.flatMap((note) => {
-      const lines = own.get(note)
-      const agent = lines ? agentNoteOf(lines, words) : shared
-      return agent ? [{ note, agent }] : []
-    })
+    notes: ids
+      .flatMap((note) => {
+        const lines = own.get(note)
+        const agent = lines ? agentNoteOf(lines, words) : shared
+        return agent ? [{ note, agent }] : []
+      })
+      .slice(0, MAX_RESULT_NOTES)
   }
 }
 

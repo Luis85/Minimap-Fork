@@ -7,7 +7,13 @@
 import * as v from 'valibot'
 import type { Refused } from '../file-problem'
 import { HANDOFF_STATES, MAX_HANDOFF_ITEMS, MAX_INSTRUCTION, type HandoffsSnapshot } from '../studio/handoff'
-import { handoffIdSchema, handoffRecordSchema, noteIdSchema, prototypeIdSchema } from '../studio/handoff-schema'
+import {
+  handoffIdSchema,
+  handoffRecordSchema,
+  handoffViewSchema,
+  noteIdSchema,
+  prototypeIdSchema
+} from '../studio/handoff-schema'
 import { STUDIO_WRITE_REASONS, type StudioWriteReason } from '../studio/model'
 import { event, none, nothing, request, schemaOf } from './define'
 import { revision, sessionId } from './values'
@@ -24,7 +30,7 @@ const result = schemaOf<HandoffResult>()(
   ])
 )
 
-const snapshot = schemaOf<HandoffsSnapshot>()(v.object({ revision, handoffs: v.array(handoffRecordSchema) }))
+const snapshot = schemaOf<HandoffsSnapshot>()(v.object({ revision, handoffs: v.array(handoffRecordSchema), files: v.optional(v.array(handoffViewSchema)) }))
 const byId = v.object({ id: handoffIdSchema })
 
 export const studioHandoffs = {

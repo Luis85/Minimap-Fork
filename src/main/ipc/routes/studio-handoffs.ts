@@ -8,14 +8,16 @@ import { setTimeout as pause } from 'node:timers/promises'
 import type { AbsolutePath } from '../../../shared/brands'
 import { studioHandoffs, type HandoffResult } from '../../../shared/contract/studio-handoffs'
 import { messages } from '../../../shared/i18n/current'
+import { LANGUAGES, messagesFor } from '../../../shared/i18n'
 import type { PathPlatform } from '../../../shared/path-containment'
-import { createHandoffJournal, createHandoffQueue } from '../../studio'
+import { createHandoffJournal, createHandoffQueue, createHandoffResults } from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import { publish } from '../../page/publish'
 import type { AppData } from '../../ports/app-data'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { FileWatcher } from '../../ports/file-watcher'
 import type { Logger } from '../../ports/logger'
 import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -23,6 +25,8 @@ import type { AppRouter } from '../sender'
 
 export interface StudioHandoffsParts {
   files: EnvironmentFiles
+  /** Beobachtet `handoffs/` im Ordner des Fensters und in aktiven Worktrees (design-studio/18). */
+  watcher: FileWatcher
   appData: AppData
   registry: Pick<WindowRegistry, 'environmentOf'>
   sessions: Pick<Sessions, 'environmentSessions' | 'listedNow' | 'listedAfresh'>
@@ -33,6 +37,8 @@ export interface StudioHandoffsParts {
   now?: () => Date
   /** Wartet zwischen zwei Blicken auf den Bildschirm; im Test sofort. */
   pause?: (ms: number) => Promise<void>
+  /** Abstand des Nachsehens nach dem Ausgang eines Laufs; im Test klein. */
+  pollMs?: number
 }
 
 const noEnvironment: HandoffResult = { reason: 'no-environment' }
@@ -45,12 +51,38 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
 
   function publishTo(page: Page, environment: AbsolutePath): void {
     revision += 1
-    publish(page, studioHandoffs.snapshot, { revision, handoffs: queue.of(environment) })
+    publish(page, studioHandoffs.snapshot, {
+      revision,
+      handoffs: queue.of(environment),
+      files: results.views(environment)
+    })
   }
+
+  /** Jedes Fenster dieser Umgebung bekommt den Stand; geschlossene fallen weg, ihre Umgebung endet. */
+  function publishAll(environment: AbsolutePath): void {
+    for (const [id, { page, environment: of }] of shown) {
+      if (page.isDestroyed()) shown.delete(id)
+      else if (of === environment) publishTo(page, of)
+    }
+    results.keep(new Set([...shown.values()].map(({ environment: of }) => of)))
+  }
+
+  const journal = createHandoffJournal(parts.appData)
+  const results = createHandoffResults({
+    files: parts.files,
+    watcher: parts.watcher,
+    journal,
+    sessionsOf: (environment) => sessions.environmentSessions(environment),
+    words: () => LANGUAGES.map((language) => messagesFor(language).studio.handoff.document),
+    changed: publishAll,
+    log: parts.log,
+    ...(parts.pause && { wait: parts.pause }),
+    ...(parts.pollMs !== undefined && { pollMs: parts.pollMs })
+  })
 
   const queue = createHandoffQueue({
     files: parts.files,
-    journal: createHandoffJournal(parts.appData),
+    journal,
     sessionsOf: (environment) => sessions.environmentSessions(environment),
     listedNow: (id) => sessions.listedNow(id),
     listedAfresh: (id) => sessions.listedAfresh(id),
@@ -63,10 +95,8 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     now: parts.now ?? (() => new Date()),
     pause: parts.pause ?? ((ms) => pause(ms)),
     changed(environment) {
-      for (const [id, { page, environment: of }] of shown) {
-        if (page.isDestroyed()) shown.delete(id)
-        else if (of === environment) publishTo(page, of)
-      }
+      publishAll(environment)
+      results.touch(environment)
     },
     log: parts.log
   })
@@ -85,6 +115,7 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
       const environment = registry.environmentOf(sender)?.path
       if (!environment) return
       shown.set(sender.id, { page: sender, environment })
+      results.show(environment)
       publishTo(sender, environment)
     },
     send: ({ session, ...request }, sender) =>
@@ -98,6 +129,7 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     dispose() {
       area.dispose()
       queue.dispose()
+      results.dispose()
       shown.clear()
     }
   }
