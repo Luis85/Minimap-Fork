@@ -127,8 +127,7 @@ async function importHistory(
 
 function library(data: AppData) {
   const state = data.inspect(APP_FILES.inboxTemplates)
-  if (state.kind === 'unavailable') return
-  if (state.kind === 'missing') return []
+  if (state.kind !== 'read') return state.kind === 'missing' ? [] : undefined
   const parsed = v.safeParse(v.array(globalTemplate), state.value['items'])
   if (parsed.success) return parsed.output
 }
