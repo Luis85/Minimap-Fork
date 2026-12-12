@@ -59,9 +59,13 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
 
   return {
     removeHistoryVersion(file) {
-      if (!/^markdown-history\/[a-f0-9]{64}\/v-[a-f0-9-]{36}\.json$/.test(file))
-        throw new TypeError('Ungültige Versionsdatei')
-      rmSync(pathOf(file), { force: true })
+      if (!/^markdown-history\/[a-f0-9]{64}\/v-[a-f0-9-]{36}\.json$/.test(file)) return { reason: 'unavailable' }
+      try {
+        rmSync(pathOf(file), { force: true })
+        return undefined
+      } catch {
+        return { reason: 'unavailable' }
+      }
     },
     read: (file) => withoutVersion(normalised(file, readJsonFileChecked(pathOf(file)).value)),
     inspect(file) {

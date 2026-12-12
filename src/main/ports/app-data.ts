@@ -37,7 +37,7 @@ type CheckedAppData = { ok: true; value: unknown } | { ok: false; reason: 'corru
 
 export interface AppData {
   /** Entfernt genau eine vom Index freigegebene lokale Markdown-Version. */
-  removeHistoryVersion(file: HistoryFile): void
+  removeHistoryVersion(file: HistoryFile): { reason: 'unavailable' } | undefined
   /**
    * Der Inhalt der Datei, ohne `version`; `undefined`, wenn es sie nicht gibt oder sie kein JSON enthält.
    * Ist sie nicht lesbar, wirft der Aufruf: Nicht lesbar heißt nicht leer.

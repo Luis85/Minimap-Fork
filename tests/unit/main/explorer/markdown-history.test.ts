@@ -141,3 +141,14 @@ describe('Lokale Markdown-Historie', () => {
     expect(list()).toHaveLength(1)
   })
 })
+
+it('behält eine fehlgeschlagene Löschung bis zum nächsten Zugriff im Index', () => {
+  const { archive, list, data } = setup()
+  archive.automatic(root, path, 'A')
+  const id = list()[0]!.id
+  const remove = vi.spyOn(data, 'removeHistoryVersion').mockReturnValueOnce({ reason: 'unavailable' })
+  expect(archive.run(root, { action: 'remove', path, id })).toEqual({ reason: 'unavailable' })
+  expect(list()).toEqual([])
+  expect(remove).toHaveBeenCalledTimes(2)
+  expect(remove.mock.calls[0]).toEqual(remove.mock.calls[1])
+})

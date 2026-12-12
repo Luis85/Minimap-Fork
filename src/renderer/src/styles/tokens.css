@@ -94,6 +94,13 @@
   --danger-fill-hover: #ffc4c6;
   --on-danger: #3a1214;
   --button-line-hover: #46546a;
+  /* Suchtreffer und Rückmeldungen im Dokument. */
+  --find-match: #ffe291;
+  --find-match-text: #1f242d;
+  --find-current: #ec9a48;
+  --find-current-text: #131619;
+  --review-quote: rgba(222, 167, 40, 0.22);
+  --review-active: rgba(222, 167, 40, 0.42);
   /* Markierter Text. */
   --selection-text: white;
   --selection: #355484;

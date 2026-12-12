@@ -56,20 +56,24 @@ function filesOf(data: AppData, root: AbsolutePath) {
     const { entries, pending } = parsed.output
     if (pending.length) {
       if (pending.some((id) => entries.some((entry) => entry.id === id))) return undefined
-      purge(entries, pending)
+      if (!purge(entries, pending)) return undefined
     }
     return entries
   }
 
   function purge(entries: LocalVersion[], pending: string[]) {
-    for (const id of pending) data.removeHistoryVersion(file(id))
+    for (const id of pending) if (data.removeHistoryVersion(file(id))) return false
     data.setKey(index, 'catalog', { entries, pending: [] })
+    return true
   }
 
-  function commit(entries: LocalVersion[], pending: string[]) {
+  function commit(previous: LocalVersion[], entries: LocalVersion[]) {
+    const retained = new Set(entries)
+    const pending = previous.filter((entry) => !retained.has(entry)).map((entry) => entry.id)
+    if (!pending.length && previous.length === entries.length) return true
     // Ein Abbruch zwischen Index und Löschung wird beim nächsten Zugriff aufgeholt.
     data.setKey(index, 'catalog', { entries, pending })
-    if (pending.length) purge(entries, pending)
+    return !pending.length || purge(entries, pending)
   }
 
   function load(id: string) {
@@ -139,9 +143,7 @@ function runAction(data: AppData, root: AbsolutePath, request: Action, limits: L
     if (!entries.includes(entry)) return { reason: 'full' }
     files.store(previous, entry.id, body)
   }
-  const retained = new Set(entries)
-  const removed = previous.filter((entry) => !retained.has(entry)).map((entry) => entry.id)
-  if (removed.length || previous.length !== entries.length) files.commit(entries, removed)
+  if (!files.commit(previous, entries)) return unavailable
   const result = { entries: entries.filter((entry) => entry.path === path) }
   return text === undefined ? result : { ...result, text }
 }

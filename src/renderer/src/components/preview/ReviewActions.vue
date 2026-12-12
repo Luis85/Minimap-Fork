@@ -177,11 +177,11 @@ watch([marks, focused], ([current, id], _, cleanup) => cleanup(highlightReviews(
   top: 32px;
 }
 ::highlight(review-quote) {
-  background-color: rgba(222, 167, 40, 0.22);
+  background-color: var(--review-quote);
   text-decoration: underline;
 }
 ::highlight(review-active) {
-  background-color: rgba(222, 167, 40, 0.42);
+  background-color: var(--review-active);
   text-decoration: underline;
 }
 </style>

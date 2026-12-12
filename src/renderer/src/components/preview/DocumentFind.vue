@@ -180,11 +180,11 @@ useKeys(
 </style>
 <style>
 ::highlight(document-matches) {
-  background-color: #ffe291;
-  color: #1f242d;
+  background-color: var(--find-match);
+  color: var(--find-match-text);
 }
 ::highlight(document-current) {
-  background-color: #ec9a48;
-  color: #131619;
+  background-color: var(--find-current);
+  color: var(--find-current-text);
 }
 </style>

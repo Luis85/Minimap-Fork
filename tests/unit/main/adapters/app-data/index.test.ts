@@ -168,3 +168,10 @@ describe('App-Daten über JSON-Dateien', () => {
     expect(readdirSync(folder)).toEqual([])
   })
 })
+
+it('verweigert ungültige Versionspfade vor dem Zugriff auf das Dateisystem', () => {
+  const pathOf = vi.fn(() => settingsFile())
+  const store = createAppData(pathOf)
+  expect(store.removeHistoryVersion('markdown-history/../v-falsch.json')).toEqual({ reason: 'unavailable' })
+  expect(pathOf).not.toHaveBeenCalled()
+})
