@@ -6,6 +6,7 @@ import { conversation, native } from '@src/shared/contract/native'
 import { session } from '@tests/unit/builders'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
+import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { mountDialog, startButton } from './new-session-dialog-fakes'
 import type { FakeApiOverrides } from '@tests/unit/fake-api'
 
@@ -33,6 +34,25 @@ const providers: FakeApiOverrides['providers'] = {
   remember: async () => ({ value: initial })
 }
 
+it('prüft das Angebot bei abgeschlossener Startprüfung neu und verwirft die verspätete Antwort', async () => {
+  let finish = () => {}
+  const pending = new Promise<{ reason: 'checking' }>((resolve) => {
+    finish = () => resolve({ reason: 'checking' })
+  })
+  const offer = vi.fn(providers.offer!).mockReturnValueOnce(pending)
+  const { wrapper, pinia, api } = await mountDialog(
+    { name: '', prompt: '', target: targets.background },
+    { providers: { ...providers, offer } }
+  )
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  useStartupStore(pinia).claude = { state: 'ok' }
+  await flushPromises()
+  finish()
+  await flushPromises()
+  expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
+  expect(structuredClone(api.providers.offer.mock.calls[0]?.[0])).toEqual(targets.background)
+  wrapper.unmount()
+})
 it('beachtet ausdrückliche Wahl, Vorlage, Ordner und globale Vorgabe in dieser Reihenfolge', async () => {
   for (const [preset, folder, expected] of [
     [{ target: targets.background, templateTarget: targets.direct }, targets.chat, 'terminal'],

@@ -50,7 +50,13 @@ const provider = computed({
     </label>
     <label class="field">
       <span class="caption">{{ t.sessionDialogs.newSession.native.kind }}</span>
-      <select v-model="kind" class="session-kind" :disabled="disabled || !selected" @change="adjusted = false">
+      <select
+        :key="selected?.instanceId"
+        v-model="kind"
+        class="session-kind"
+        :disabled="disabled || !selected"
+        @change="adjusted = false"
+      >
         <option v-if="!selected" :value="kind" disabled>{{ words.idle }}</option>
         <option v-for="item in kinds" :key="keyOf(item)" :value="keyOf(item)">{{ words[item.kind] }}</option>
       </select>

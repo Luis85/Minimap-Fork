@@ -36,9 +36,10 @@ const key = (type: 'keydown' | 'keyup', init: KeyboardEventInit): void => {
 
 describe('TitleBar (app-rahmen/28)', () => {
   it('lässt die Einrichtung ohne installierten Anbieter öffnen und überspringen', async () => {
+    await import('@src/renderer/src/components/dialogs/SessionPreferences.vue')
     const { wrapper, api } = mountBar({ environment })
     await wrapper.get('button.provider-settings').trigger('click')
-    await vi.waitFor(() => expect(wrapper.find('button.skip').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('button.skip').exists()).toBe(true), { timeout: 5000 })
     expect(api.native.connection).not.toHaveBeenCalled()
     await wrapper.get('button.skip').trigger('click')
     expect(wrapper.find('dialog').exists()).toBe(false)

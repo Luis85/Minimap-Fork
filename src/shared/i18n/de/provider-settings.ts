@@ -41,7 +41,7 @@ export const providerSettings = {
   missing: 'Programm nicht gefunden. Prüfe den Pfad oder installiere die CLI.',
   incompatible: 'Diese Installation ist nicht kompatibel. Prüfe Version und Plattform.',
   install: 'Installation in deiner Shell',
-  terminalLogin: 'Die Anmeldung fürs Terminal läuft getrennt über die Codex-CLI.',
+  terminalLogin: 'Anmeldung · Codex CLI',
   codexInstall: 'npm install -g @openai/codex',
   codexLogin: 'codex login',
   claudeInstall: 'npm install -g @anthropic-ai/claude-code',
