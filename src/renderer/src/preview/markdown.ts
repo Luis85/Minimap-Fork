@@ -69,6 +69,7 @@ const fenceLanguage = (info: string): string | undefined => languageOfAlias(info
 interface MarkdownOptions {
   /** Ein Kopf aus YAML am Anfang zeigt die Eigenschaften der Datei. */
   frontmatter?: boolean
+  deferDiagrams?: boolean
   /** Für Text, den die Darstellung selbst einfügt. Ohne Angabe Deutsch. */
   language?: Language
 }
@@ -78,8 +79,8 @@ export function renderMessageMarkdown(source: string, language: Language): strin
   return markdown.render(source, { texts: messagesFor(language).files.markdown } satisfies RenderEnv)
 }
 
-export function renderMarkdownFile(source: string, language: Language) {
-  return renderDocument(source, { frontmatter: true, language }, true)
+export function renderMarkdownFile(source: string, language: Language, deferDiagrams = false) {
+  return renderDocument(source, { frontmatter: true, language, deferDiagrams }, true)
 }
 
 export async function renderMarkdown(source: string, options: MarkdownOptions = {}): Promise<string> {
@@ -101,7 +102,7 @@ async function renderDocument(source: string, options: MarkdownOptions, withBloc
     }
     const header = documentHeader(tokens, head, { escape: markdown.utils.escapeHtml, isWebAddress, texts })
     const title = header.titleTokens.length ? await renderBody(header.titleTokens, texts) : ''
-    return { html: title + header.html + (await renderBody(tokens, texts)), blocks }
+    return { html: title + header.html + (await renderBody(tokens, texts, options.deferDiagrams)), blocks }
   }
   const html = await renderBody(tokens, texts)
   if (!head) return { html, blocks }
@@ -121,14 +122,14 @@ function yamlFence(yaml: string): string {
   return `${fence}yaml\n${yaml}\n${fence}\n`
 }
 
-async function renderBody(tokens: Token[], texts: RenderEnv['texts']): Promise<string> {
+async function renderBody(tokens: Token[], texts: RenderEnv['texts'], deferDiagrams = false): Promise<string> {
   const env: RenderEnv = { texts }
   // Die Sprachen laden nach, darstellen muss markdown-it in einem Zug. Ohne
   // bekannte Sprache bleibt der Code ohne Farben, ist aber in Zeilen geteilt.
   const highlighters = new Map<string, Awaited<ReturnType<typeof highlighterFor>>>()
   for (const token of tokens) {
     if (token.type !== 'fence') continue
-    if (isDiagram(token.info)) {
+    if (!deferDiagrams && isDiagram(token.info)) {
       const diagram = await renderDiagram(token.content)
       token.meta = { ...token.meta, diagram }
       if ('svg' in diagram) continue

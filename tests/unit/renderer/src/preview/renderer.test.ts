@@ -14,7 +14,7 @@ class RenderWorker {
   }
 }
 
-function setup() {
+function setup(reuse = false) {
   const workers: RenderWorker[] = []
   vi.stubGlobal(
     'Worker',
@@ -26,7 +26,7 @@ function setup() {
     }
   )
   const done = vi.fn()
-  const renderer = createRenderer(done)
+  const renderer = createRenderer(done, reuse)
   return { renderer, done, workers }
 }
 
@@ -143,4 +143,26 @@ describe('Wiederverwendung in der Dateivorschau', () => {
     expect(done).toHaveBeenCalledTimes(2)
     expect(done).toHaveBeenLastCalledWith(documentJob, result)
   })
+})
+
+it('übernimmt nur einen freien Worker und trennt Antworten und Cache der nächsten Datei', () => {
+  const { renderer, done, workers } = setup(true)
+  renderer.render(documentJob)
+  const worker = workers[0]!
+  worker.reply(result)
+  renderer.close()
+  expect(worker.terminate).not.toHaveBeenCalled()
+  const nextDone = vi.fn()
+  const next = createRenderer(nextDone, true)
+  next.render(documentJob)
+  expect(workers).toHaveLength(1)
+  expect(worker.postMessage).toHaveBeenCalledTimes(2)
+  worker.reply({ html: 'verspätet' }, 0)
+  expect(nextDone).not.toHaveBeenCalled()
+  worker.reply(result, 1)
+  expect(nextDone).toHaveBeenCalledExactlyOnceWith(documentJob, result)
+  expect(done).toHaveBeenCalledOnce()
+  next.close()
+  vi.advanceTimersByTime(16000)
+  expect(worker.terminate).toHaveBeenCalledOnce()
 })

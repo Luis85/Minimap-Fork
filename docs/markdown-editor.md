@@ -50,3 +50,22 @@ Im Modus „Geteilt“ steht der Editor zunächst links. Unter 600 Pixeln Feldbr
 Im Markdown-Quelltext öffnet ein eingefügtes oder abgelegtes Bild den Dialog „Bild einfügen“. Der Name ohne Endung dient als Alternativtext. Die App erkennt PNG, JPEG, GIF und WebP anhand der Dateidaten. Die Größe ist wie bei der Bildvorschau auf 20 MiB begrenzt.
 
 Bei `docs/Mein Plan.md` lautet der vorgeschlagene Unterordner `assets/Mein Plan`. Der Dialog merkt sich abweichende Ordner für die offene Editorinstanz. Bereits belegte Dateinamen erhalten eine Nummer ab 2. Mehrere Bilder werden nacheinander bestätigt. Erst nach dem Speichern der Kopie setzt die App den relativen Link. Rückgängig oder Löschen des Links lässt die Datei auf der Festplatte.
+
+## Live-Vorschau und Messung am 12. Dezember 2026
+
+Die geteilte Ansicht zeigt den lokalen Entwurf, bevor er gespeichert ist. Unveränderte Blöcke bleiben im DOM, damit aufgeklappte Eigenschaften, die Auswahl und bereits geladene Bilder erhalten bleiben. Während der Eingabe zeigt die Vorschau Mermaid zunächst als Code. Nach 280 ms ohne weitere Änderung rendert der Worker die Diagramme. Der letzte freie Worker des Fensters bleibt bis zu 15 Sekunden für das Öffnen einer weiteren Datei verfügbar. Ein laufender Auftrag wird beim Schließen beendet, Ergebnisse und Rückrufe gehören jeweils nur zur aktuellen Ansicht.
+
+Gemessen unter Windows auf dem Rechner der [Reader-Prüfung](../.scratch/dateien/specs/markdown-experience-reader.md), Chromium 159.0.8154.6 über den lokalen Vite-Server, 1280 × 900 CSS-Pixel, ein Playwright-Worker. Vor dem Lauf meldete Windows 100 % CPU-Last und rund 23,6 GiB freien Speicher. Die Messung läuft im Browser ab dem Ereignis `beforeinput` bis zum nächsten Animationsframe nach dem ersten Frame mit der geänderten Überschrift. Die Ergebnisse sind Näherungen für die sichtbare Reaktion im Browser. Echte Datei- und Datenbankzugriffe sowie die paketierte App sind nicht Teil der Web-Vorschau.
+
+| Eingabe bis Vorschau | Runde 1 in ms | Runden 2–6 in ms | Median 2–6 in ms |
+| --- | ---: | --- | ---: |
+| Pegelbuch, 30 Zeilen | 66 | 88, 43, 30, 56, 34 | 43 |
+| 1000 Zeilen | 113 | 101, 100, 94, 83, 73 | 94 |
+
+Die README blieb in allen sechs Durchläufen unter dem Ziel von 100 ms. Bei 1000 Zeilen erreichten drei von sechs Eingaben dieses Ziel. Das erneute Öffnen der README dauerte im Median 83 ms, das der 1000 Zeilen 129 ms. Beim ersten Öffnen der README waren es 645 ms. Der Wechsel zum Quelltext dauerte zuerst 376 ms und danach im Median 52 ms. Die Rückkehr zur Darstellung dauerte im Median 54 ms.
+
+Zum Wiederholen mit freiem Port 5174:
+
+~~~sh
+npm run test:web -- --project=chromium --workers=1 markdown-live.web.mjs markdown-reader.web.mjs -g "Eingabe bis|Aufwand für Öffnen"
+~~~
