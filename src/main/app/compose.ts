@@ -84,6 +84,7 @@ export interface AppParts {
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
   watcher: FileWatcher
+  notifyInbox?(count: number): void
   inboxHost?(file: AppFiles['file']): InboxHost
   inboxJournal(file: AppFiles['file']): OpenInboxJournal
   autopilotQuestions?: AutopilotQuestionRuns
@@ -218,6 +219,11 @@ function build(
         platform: platform.id,
         gitCli,
         host: parts.inboxHost?.(appFiles.file),
+        notify: parts.notifyInbox,
+        focused: () => {
+          const page = registry.focusedPage()
+          return page ? registry.environmentOf(page)?.path : undefined
+        },
         data: appData
       },
       parts.inboxJournal(appFiles.file),
