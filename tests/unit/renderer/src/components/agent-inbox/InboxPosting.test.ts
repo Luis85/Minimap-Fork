@@ -5,7 +5,7 @@ import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { useInboxDraftStore } from '@src/renderer/src/stores/inbox-drafts'
 import InboxComposer from '@src/renderer/src/components/agent-inbox/InboxComposer.vue'
 import InboxNewChat from '@src/renderer/src/components/agent-inbox/InboxNewChat.vue'
-import { snapshot, message } from '../../../../main/agent-inbox/delivery-fixture'
+import { snapshot, message } from '@tests/fakes/inbox-snapshot'
 
 let mounted: VueWrapper | undefined
 afterEach(() => {
