@@ -15,13 +15,15 @@ export function projectEvents(
   files: EnvironmentFiles,
   git: Pick<GitCli, 'head'>
 ): TriggerSources {
+  async function readHead() {
+    const result = await git.head(environment)
+    if ('reason' in result) return undefined
+    if (result.exitCode === 1) return 'missing'
+    return result.exitCode === 0 ? result.stdout.trim() : undefined
+  }
+
   async function read(event: WatchedEvent) {
-    if (event.kind === 'git') {
-      const result = await git.head(environment)
-      if ('reason' in result) return undefined
-      if (result.exitCode === 1) return 'missing'
-      return result.exitCode === 0 ? result.stdout.trim() : undefined
-    }
+    if (event.kind === 'git') return readHead()
     const path = relativePath(event.path)
     if (!path) return undefined
     const info = await files.stat(environment, path)

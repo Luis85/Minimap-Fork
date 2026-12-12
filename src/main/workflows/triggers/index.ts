@@ -66,6 +66,17 @@ export function createTriggers(parts: Parts) {
     return !circular(definition, others)
   }
 
+  async function approveActivation(input: RunStart): Promise<Outcome> {
+    const { id, version, file } = input.plan
+    const live = await parts.preview({ id, version, file })
+    if ('reason' in live) return live
+    if (live.plan.file !== file) return { reason: 'changed' }
+    if (!live.plan.permissions.length) return { reason: 'denied' }
+    if (!live.plan.permissions.every((p) => input.keys.includes(p.key))) return { reason: 'denied' }
+
+    return policy.approve(live.plan, input.keys)
+  }
+
   async function activate(input: RunStart): Promise<Outcome> {
     await parts.ready
     const { id, version, file } = input.plan
@@ -82,12 +93,7 @@ export function createTriggers(parts: Parts) {
     if ('reason' in all) return all
     const initial = await baseline(trigger, source, all.runs)
     if (!initial) return { reason: 'unavailable' }
-    const live = await parts.preview({ id, version, file })
-    if ('reason' in live) return live
-    if (live.plan.file !== file) return { reason: 'changed' }
-    if (!live.plan.permissions.length) return { reason: 'denied' }
-    if (!live.plan.permissions.every((p) => input.keys.includes(p.key))) return { reason: 'denied' }
-    const grant = await policy.approve(live.plan, input.keys)
+    const grant = await approveActivation(input)
     if ('reason' in grant) return grant
     const row: Activation = {
       id,

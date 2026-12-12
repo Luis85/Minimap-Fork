@@ -169,6 +169,13 @@ export function createRunMonitor(parts: Parts) {
     return applyControl(input, page)
   }
 
+  /** Eine Kompensation oder Klärung nach Abbruch muss das Ende laufender Wirkungen abwarten. */
+  function interruption(kind: RunControl['kind'], run: MonitoredRun['run'], cancelled: boolean): Problem | undefined {
+    if (kind === 'compensate' && 'testNodeId' in run && run.testNodeId) return { reason: 'invalidTransition' }
+    const waitForEnd = kind === 'compensate' || (kind === 'reconcile' && cancelled)
+    return waitForEnd && delivery.active(run.runId) ? { reason: 'unsafeRestart' } : undefined
+  }
+
   function applyControl(input: RunControl, page?: Page): Changed {
     const { runId, sequence, kind } = input
     if (kind === 'fork') return delivery.accept(runs.fork(runId, sequence, crypto.randomUUID()), page)
@@ -177,11 +184,8 @@ export function createRunMonitor(parts: Parts) {
     if ('reason' in current) return current
     const last = current.run.checkpoints.at(-1)
     if (!last || last.sequence !== sequence) return { reason: 'conflict' }
-    if (input.kind === 'compensate' && 'testNodeId' in current.run && current.run.testNodeId)
-      return { reason: 'invalidTransition' }
-    if (input.kind === 'compensate' || (input.kind === 'reconcile' && last.state.status === 'cancelled')) {
-      if (delivery.active(runId)) return { reason: 'unsafeRestart' }
-    }
+    const blocked = interruption(kind, current.run, last.state.status === 'cancelled')
+    if (blocked) return blocked
     const event = controlEvent(input, last.state.revision)
     if (!event) return { reason: 'invalidTransition' }
     const changed = delivery.accept(runs.apply(event, sequence), page)

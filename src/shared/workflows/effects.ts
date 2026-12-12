@@ -47,11 +47,20 @@ function promptTarget(local: Config, base: Config) {
   return name ? mode + ':' + name : undefined
 }
 
-function destination(
-  node: WorkflowNode,
-  local: Config,
-  base: Config
-): { right: WorkflowRight; target: string | undefined } | undefined {
+type Destination = { right: WorkflowRight; target: string | undefined }
+
+function humanDestination(local: Config): Destination | undefined {
+  if (local['wait'] === undefined) {
+    return { right: 'human', target: !local.assignee || local.assignee === 'human:local' ? 'human:local' : undefined }
+  }
+  const wait = v.safeParse(waitSchema, local['wait'])
+  if (!wait.success || local.assignee) return undefined
+  const event = wait.output
+  if (event.kind === 'timer') return { right: 'wait', target: String(event.minutes) + ' min' }
+  return { right: 'wait', target: event.kind === 'git' ? 'HEAD' : event.path }
+}
+
+function destination(node: WorkflowNode, local: Config, base: Config): Destination | undefined {
   switch (node.kind) {
     case 'start':
     case 'end':
@@ -60,16 +69,7 @@ function destination(
     case 'subprocess':
       return undefined
     case 'human':
-      if (local['wait'] !== undefined) {
-        const wait = v.safeParse(waitSchema, local['wait'])
-        if (!wait.success || local.assignee) return undefined
-        const event = wait.output
-        return {
-          right: 'wait',
-          target: event.kind === 'timer' ? String(event.minutes) + ' min' : event.kind === 'git' ? 'HEAD' : event.path
-        }
-      }
-      return { right: 'human', target: !local.assignee || local.assignee === 'human:local' ? 'human:local' : undefined }
+      return humanDestination(local)
     case 'agent':
       return { right: 'agent', target: node.agentId?.match(/^agent:[a-z0-9]+(?:-[a-z0-9]+)*$/)?.[0] }
     case 'prompt':

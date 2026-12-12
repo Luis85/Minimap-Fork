@@ -16,6 +16,11 @@ const visible = ref(false)
 const checked = ref<string[]>([])
 const trigger = computed(() => triggerOf(props.definition))
 const current = computed(() => store.automation?.entries.find((row) => row.id === props.definition.id))
+const automatic = computed(() => (trigger.value?.kind === 'manual' ? undefined : trigger.value))
+const status = computed(() => (current.value ? l.value[current.value.status] : l.value.disabled))
+const owner = computed(() => automatic.value?.owner || l.value.personal)
+const missed = computed(() => current.value?.missed && current.value.file === props.file && !props.disabled)
+const nextDate = computed(() => (current.value?.next ? new Date(current.value.next).toLocaleString() : ''))
 const blocked = computed(
   () =>
     props.disabled ||
@@ -47,9 +52,9 @@ onMounted(() => {
 })
 </script>
 <template>
-  <template v-if="trigger && trigger.kind !== 'manual'">
+  <template v-if="automatic">
     <button type="button" class="button" data-action="activate" :disabled="disabled" @click="show">
-      {{ l.title }} · {{ current ? l[current.status] : l.disabled }}
+      {{ l.title }} · {{ status }}
     </button>
     <ModalDialog
       v-if="visible"
@@ -63,11 +68,11 @@ onMounted(() => {
         <h1 id="activation-title">{{ l.title }} · {{ definition.name }} · {{ definition.version }}</h1>
       </header>
       <div class="content">
-        <strong>{{ l[trigger.kind] }} {{ detail }}</strong>
-        <span>{{ trigger.owner || l.personal }}</span>
+        <strong>{{ l[automatic.kind] }} {{ detail }}</strong>
+        <span>{{ owner }}</span>
         <p class="hint">{{ l.hint }}</p>
         <section v-if="current" class="existing">
-          <strong>{{ current.version }} · {{ l[current.status] }}</strong>
+          <strong>{{ current.version }} · {{ status }}</strong>
           <button
             class="button quiet"
             type="button"
@@ -76,12 +81,8 @@ onMounted(() => {
           >
             {{ l.disable }}
           </button>
-          <MissedOccurrences
-            v-if="current.missed && current.file === file && !disabled"
-            :row="current"
-            :trigger="trigger"
-          />
-          <p class="hint" v-else-if="current.next">{{ l.next }} · {{ new Date(current.next).toLocaleString() }}</p>
+          <MissedOccurrences v-if="missed" :row="current" :trigger="automatic" />
+          <p class="hint" v-else-if="nextDate">{{ l.next }} · {{ nextDate }}</p>
         </section>
         <p class="hint">{{ l.change }}</p>
         <RunPermissions v-model="checked" :definition="definition" />

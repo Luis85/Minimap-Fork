@@ -52,7 +52,7 @@ export function workflowIsolation(doc: WorkflowDefinition, node: WorkflowNode) {
   return doc.settings?.['isolation'] === 'workspace' ? 'workspace' : 'worktree'
 }
 
-export const questionSchema = v.object({
+const questionSchema = v.object({
   kind: v.literal('workflow-git'),
   nodeId: v.string(),
   operation,
