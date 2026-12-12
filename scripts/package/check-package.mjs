@@ -20,7 +20,10 @@ if (!steps) {
 /** Ein Schritt; scheitert er, endet der Lauf mit seinem Exit-Code. */
 function run(command, args) {
   // npm ist unter Windows eine .cmd-Datei: Die startet Node nur über die Shell.
-  const result = spawnSync(command, args, { stdio: 'inherit', shell: process.platform === 'win32' })
+  const result = spawnSync(command, args, {
+    stdio: 'inherit',
+    shell: command === 'npm' && process.platform === 'win32'
+  })
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
