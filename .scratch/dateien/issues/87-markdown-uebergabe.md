@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 87: Rückmeldungen bewusst an Claude übergeben
 
 **What to build:** Die Übergabe unterstützt bestehende oder neue Session, Prompt-Kopie und direkte Frage zum Absatz.
@@ -16,3 +20,5 @@ M6 · Agenten-Review · [Spezifikation, Q26, Q40, Q46, Q85](../specs/markdown-ex
 - [ ] Abbruch, blockierte Session und Doppelklick testen. Keine konkurrierenden Schreibprozesse, keine Nachricht bei reiner Kopie.
 
 ## Comments
+
+- b8c5c5af0 gebaut in Welle 13, Prüfung am Ende.
