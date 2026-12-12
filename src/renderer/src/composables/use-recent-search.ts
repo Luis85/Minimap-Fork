@@ -92,7 +92,10 @@ export interface RecentSearch {
   noteOpened(hit: SearchHit): void
 }
 
-export function useRecentSearch(inEnvironment: ComputedRef<boolean>, environment: () => string | undefined): RecentSearch {
+export function useRecentSearch(
+  inEnvironment: ComputedRef<boolean>,
+  environment: () => string | undefined
+): RecentSearch {
   const recent = useRecentItemsStore()
   const lookup = useRecentLookup()
   const openers = useRecentOpeners()
