@@ -41,7 +41,7 @@ export const providerSettings = {
   missing: 'Executable not found. Check the path or install the CLI.',
   incompatible: 'This installation is incompatible. Check the version and platform.',
   install: 'Install in your shell',
-  terminalLogin: 'Sign in to the terminal separately via the Codex CLI.',
+  terminalLogin: 'Sign-in · Codex CLI',
   codexInstall: 'npm install -g @openai/codex',
   codexLogin: 'codex login',
   claudeInstall: 'npm install -g @anthropic-ai/claude-code',
