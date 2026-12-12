@@ -29,11 +29,3 @@ function open(id: SessionId) {
   </button>
   <span v-else-if="entry.id">{{ l.unknown }} · {{ entry.id }}</span>
 </template>
-<style scoped>
-button {
-  max-width: 100%;
-  height: auto;
-  white-space: normal;
-  text-align: start;
-}
-</style>

@@ -105,6 +105,17 @@ it('öffnet die bekannte Session nur lesend und nur deklarierte relative Dateien
   expect(file).toHaveBeenCalledWith('docs/check.md')
   wrapper.unmount()
 })
+it('zeigt Artefakte isolierter Worktrees ohne Verweis auf eine gleichnamige Projektdatei', async () => {
+  const { wrapper } = open('result.md')
+  const { run } = wrapper.props()
+  const nodes = run.definition.nodes.map((n) =>
+    n.id === job.id ? { ...job, settings: { ...job.settings, isolation: 'worktree', rights: 'edit' } } : n
+  )
+  await wrapper.setProps({ run: { ...run, definition: { ...run.definition, nodes } } })
+  expect(wrapper.text()).toContain('Datei im isolierten Worktree · result.md')
+  expect(wrapper.find('[data-run-file]').exists()).toBe(false)
+  wrapper.unmount()
+})
 it('bietet bei der Wiederaufnahme nur Hinweise und startet keine abwesende Session', async () => {
   const { wrapper } = open('missing.txt', false)
   useSessionsStore().sessions = []
