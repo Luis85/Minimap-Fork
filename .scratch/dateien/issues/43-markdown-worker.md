@@ -22,3 +22,5 @@ M1 · Reader · [Spezifikation, Q77, Q79, Q80, Q90](../specs/markdown-experience
 ## Comments
 
 - 232045f2 gebaut in Welle 1, Prüfung am Ende.
+- 8 gezielte Tests bestanden. Wiederholung desselben Wechsels zwischen Quelle und Markdown brauchte im Fake keinen weiteren Auftrag nach den ersten beiden. Dies misst Aufträge, keine Laufzeit.
+- In der gemeinsamen Schnellprüfung änderten sich die Quellen durch nachfolgende Merges. Lauf gestoppt. file-view.test.ts, TicketCopyPreview.test.ts und editing.test.ts bestanden mit den Tests für Blockzuordnung und Workerauftrag auf festem Stand (69/69). EnvironmentView.drawer.test.ts:276 meldete „expected null not to be null“ beim Workspace-Umschalter, auch im separaten Worktree mit unverändertem 1c8990e5.

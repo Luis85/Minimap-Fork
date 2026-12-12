@@ -12,11 +12,13 @@ import { renderProperties, splitFrontmatter } from './frontmatter'
 import { highlighterFor } from './highlight'
 import { languageOfAlias } from './language'
 import { lineDigits } from './line-count'
+import { addWikiSyntax } from './wiki-syntax'
 import { markBlocks } from './markdown-blocks'
 
 const isWebAddress = (address: string): boolean => /^https?:\/\//i.test(address)
 
 const markdown = new MarkdownIt({ html: false })
+addWikiSyntax(markdown)
 
 /** Was die Regeln beim Darstellen brauchen: die Texte der Oberfläche. */
 type RenderEnv = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FilePreview } from '@src/shared/explorer'
-import { renderHtml } from '../render.testutil'
+import { renderHtml, sortClasses } from '../render.testutil'
 import FilePreviewContent from '@src/renderer/src/components/preview/FilePreviewContent.vue'
 
 const textPreview = (text: string): FilePreview => ({ kind: 'text', text, truncated: false, hash: 'h' })
@@ -62,8 +62,8 @@ describe('FilePreviewContent', () => {
     expect(image).toMatch(/<div class="image">\n<img src="blob:[^"]+" alt="a\.png" draggable="false">/)
 
     const markdown = await render({ preview: textPreview('# x'), asMarkdown: true, html: '<h1>x</h1>' })
-    expect(markdown).toBe(
-      '<article class="markdown-view markdown" data-profile="file" data-editable="false" data-local="true">\n<h1>x</h1>\n</article>'
+    expect(sortClasses(markdown)).toBe(
+      '<article class="markdown markdown-view" data-profile="file" data-editable="false" data-local="true">\n<h1>x</h1>\n</article>'
     )
 
     const colored = await render({ preview: textPreview('a\nb'), text: 'a\nb', html: '<pre>c</pre>' })

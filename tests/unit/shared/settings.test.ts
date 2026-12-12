@@ -5,6 +5,14 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
   it('Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an', () => {
     expect(settingDefaults()).toEqual({
       autoSave: false,
+      markdownReader: {
+        font: 'sans',
+        size: 15,
+        leading: 'workspace',
+        width: 'full',
+        metadata: false,
+        theme: 'minimap'
+      },
       language: 'system',
       sidebarWidth: null,
       rightSidebarWidth: null,
@@ -21,6 +29,21 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupOffered: [],
       setupAutoOffer: true
     })
+  })
+
+  it.each([
+    { size: 12 },
+    { size: 23 },
+    { size: 15.5 },
+    { width: 'breit' },
+    { font: 'url()' },
+    { leading: 2 },
+    { metadata: 'ja' }
+  ])('verwirft ungültige Leserwerte %j', (invalid) => {
+    const defaults = settingDefaults()
+    const result = readSettings({ markdownReader: { ...defaults.markdownReader, ...invalid } })
+    expect(result.invalid).toEqual(['markdownReader'])
+    expect(result.values.markdownReader).toEqual(defaults.markdownReader)
   })
 
   it('jede Vorgabe ist ein neues Objekt: Ändern an einer Stelle ändert keine andere', () => {

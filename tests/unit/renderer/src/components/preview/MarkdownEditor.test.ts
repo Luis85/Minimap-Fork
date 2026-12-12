@@ -31,6 +31,16 @@ describe('Markdown-Quelltext (dateien/65)', () => {
     expect(redo(view)).toBe(true)
     wrapper.unmount()
   })
+  it('begrenzt die Auswahl beim Nachladen eines kürzeren CRLF-Dokuments auf den normalisierten Text', async () => {
+    const { view, wrapper } = editor(false)
+    view.dispatch({ selection: { anchor: view.state.doc.length } })
+    await wrapper.setProps({ text: 'a\r\nb\r\n' })
+    expect(view.state.doc.toString()).toBe('a\nb\n')
+    expect(view.state.selection.main.head).toBe(4)
+    expect(wrapper.emitted('input')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('faltet Abschnitte und zeigt auf Wunsch Leerzeichen', async () => {
     const { view, wrapper } = editor()
     expect(foldCode(view)).toBe(true)

@@ -4,6 +4,7 @@ import { onMounted, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, highlightWhitespace } from '@codemirror/view'
 import { openSearchPanel } from '@codemirror/search'
+import { toLf } from '../../../../shared/text-shape'
 import { useMessages } from '../../composables/use-i18n'
 import { markdownExtensions, placeSelection } from '../../preview/markdown-editor'
 import type { LineTarget } from '../../preview/line-target'
@@ -30,7 +31,7 @@ let view: EditorView | undefined
 onMounted(() => {
   view = new EditorView({
     parent: host.value!,
-    doc: props.text,
+    doc: toLf(props.text),
     extensions: [
       markdownExtensions(),
       options.of(preferences()),
@@ -48,7 +49,7 @@ onMounted(() => {
   })
 })
 watch(
-  () => props.text,
+  () => toLf(props.text),
   (text) => {
     if (!view || view.state.doc.toString() === text) return
     const selection = view.state.selection.main
