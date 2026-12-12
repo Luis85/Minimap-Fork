@@ -18,6 +18,14 @@ Fehlt die gewählte Fassung, erklärt der Dialog den Grund. Bei einem schnellen 
 
 Die Quellansicht hebt die betroffenen Zeilen hervor. Der Wortvergleich zeigt die jeweilige Stelle in der vorherigen und aktuellen Fassung mit Überschriften, Absätzen, Listen und Tabellen. Er verwendet nur Text und ausgewählte Strukturelemente. Links, Bilder und eingebettetes HTML werden nicht ausgeführt oder geladen. Damit die Ansicht auch bei großen Änderungen bedienbar bleibt, umfasst eine Probe höchstens 80 Zeilen und 8192 UTF-16-Einheiten pro Seite. Ein Hinweis macht den Ausschnitt kenntlich. Alle Zeilen sind in der Quellansicht verfügbar.
 
+## Prüfen, kommentieren und zurücknehmen
+
+„Als geprüft markieren“ übernimmt nur die ausgewählte Änderung in den lokalen Prüfstand. Bei einer Verschiebung gehören Ausgangs- und Zielstelle zusammen. Frühere geprüfte Änderungen bleiben erhalten. Überschneiden sie sich mit der Auswahl, lässt sich die letzte Prüfung als neue Basis wählen. „Alle als geprüft markieren“ übernimmt den gesamten verglichenen Text. Beide Aktionen schreiben ausschließlich die lokale Historie. Ein inzwischen geänderter Prüfstand wird durch das Feld `expected` vor einem veralteten Schreibauftrag geschützt.
+
+„Kommentieren“ legt nach Freigabe über den bestehenden Rückmeldungsdialog eine Projektnotiz an. Bei einer Löschung stammt das Zitat aus der Vergleichsbasis, sonst aus der aktuellen Fassung.
+
+„Änderung zurücknehmen“ liest die Datei erneut und prüft den Hash, den geöffneten Entwurf und die Auswahl. Nur bei Übereinstimmung wird der Entwurf geändert. Die übliche Speicherautomatik gilt weiterhin. „Rückgängig“ stellt die letzte Rücknahme in derselben offenen Datei nach erneuter Prüfung wieder her. Sobald eine andere Bearbeitung hinzukommt, wird der ältere Entwurf nicht über diese Bearbeitung geschrieben.
+
 ## Prüfstände und Übergaben erzeugen
 
 Die aufrufende Ansicht hält vor dem Start das Paar aus relativem Pfad und tatsächlich geprüftem oder übergebenem Text fest. Erst nach bestätigter Aktion ruft sie die Historie des Editors auf.

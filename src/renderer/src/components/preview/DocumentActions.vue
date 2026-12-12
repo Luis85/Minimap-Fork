@@ -6,6 +6,7 @@ import ReaderButton from './ReaderButton.vue'
 import HistoryButton from './HistoryButton.vue'
 defineProps<{
   opening: ComparisonBase | undefined
+  diskHash: string | null
   asMarkdown: boolean
   modeSwitch: boolean
   deferred: boolean
@@ -21,6 +22,7 @@ const t = useMessages()
   <ReaderButton v-if="asMarkdown && (modeSwitch || deferred)" />
   <HistoryButton
     :opening="opening"
+    :disk-hash="diskHash"
     v-if="editable && text !== undefined"
     :text="text"
     :path="path"

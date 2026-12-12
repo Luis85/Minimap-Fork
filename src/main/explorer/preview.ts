@@ -14,6 +14,17 @@ import {
 import { decodeText, stripBom } from '../../shared/text-shape'
 import type { BytesRefusal, EnvironmentFiles } from '../ports/environment-files'
 
+/** Prüft bei einer gezielten Rücknahme erneut den vollständigen Dateistand einschließlich BOM. */
+export async function markdownCurrent(
+  files: EnvironmentFiles,
+  root: AbsolutePath,
+  path: EntryPath,
+  expected: string
+): Promise<boolean> {
+  const read = await files.readBytes(root, path, PREVIEW_TEXT_BYTES)
+  return !('reason' in read) && read.size === read.data.length && files.hash.sha1OfBytes(read.data) === expected
+}
+
 const missing: FilePreview = { kind: 'unavailable', reason: 'missing' }
 const noPreview: FilePreview = { kind: 'none' }
 

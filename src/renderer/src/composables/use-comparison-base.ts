@@ -10,6 +10,7 @@ export interface ComparisonBase {
   text: string
 }
 export interface ComparisonDocument {
+  diskHash: string | null
   path: string
   text: string
   opening: ComparisonBase | undefined

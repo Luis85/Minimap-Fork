@@ -6,6 +6,7 @@ import type { ImageNetwork } from '../../ports/image-network'
 import type { Settings } from '../../settings'
 import type { AppData } from '../../ports/app-data'
 import {
+  markdownCurrent,
   createMarkdownHistory,
   exportDiagram,
   saveDocumentImage,
@@ -52,6 +53,8 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
     return { ...policy, bytes: policy.mib * 1024 * 1024 }
   })
   return router.area(preview, {
+    markdownCurrent: ({ path, expectedHash }, sender) =>
+      markdownCurrent(files, environmentPathOf(sender), path, expectedHash),
     externalImage: (request, sender) => {
       const root = environmentPathOf(sender)
       return loadExternalImage(parts.imageNetwork, request, () => parts.settings.get('markdownImageAccess')[root] ?? {})

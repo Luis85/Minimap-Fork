@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { defineAsyncComponent, ref } from 'vue'
+import { defineAsyncComponent, provide, shallowRef, ref } from 'vue'
+import { reviewUndo } from '../../composables/use-review-undo'
 import type { ComparisonDocument } from '../../composables/use-comparison-base'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
@@ -9,6 +10,8 @@ const emit = defineEmits<{ restore: [text: string] }>()
 const dialog = ref<'history' | 'comparison'>()
 const DocumentComparison = defineAsyncComponent(() => import('./DocumentComparison.vue'))
 const t = useMessages()
+// Bleibt beim Wechsel der Vergleichsbasis und beim erneuten Öffnen derselben Datei in diesem Feld bestehen.
+provide(reviewUndo, shallowRef())
 const DocumentHistory = defineAsyncComponent(() => import('./DocumentHistory.vue'))
 </script>
 
@@ -32,6 +35,14 @@ const DocumentHistory = defineAsyncComponent(() => import('./DocumentHistory.vue
       @close="dialog = undefined"
       @restore="emit('restore', $event)"
     />
-    <DocumentComparison v-else :path="path" :text="text" :opening="opening" @close="dialog = undefined" />
+    <DocumentComparison
+      v-else
+      :path="path"
+      :text="text"
+      :opening="opening"
+      :disk-hash="diskHash"
+      @replace="emit('restore', $event)"
+      @close="dialog = undefined"
+    />
   </Teleport>
 </template>

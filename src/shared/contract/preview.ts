@@ -68,6 +68,11 @@ const drawingPart = v.union([
   v.object({ tag: v.string(), attributes: v.record(v.string(), v.string()) })
 ])
 export const preview = {
+  markdownCurrent: request('preview.markdown-current', {
+    in: v.object({ path: v.pipe(markdownPath, v.brand('EntryPath')), expectedHash: hash }),
+    out: v.boolean(),
+    reads: true
+  }),
   exportDiagram: request('preview.export-diagram', {
     in: v.variant('format', [
       v.object({

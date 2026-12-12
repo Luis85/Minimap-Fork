@@ -128,7 +128,11 @@ function runAction(data: AppData, root: AbsolutePath, request: Action, limits: L
   let entries = selection.entries
   const text = 'text' in selection ? selection.text : undefined
 
-  if (action === 'checkpoint') entries = entries.filter((item) => item.path !== path || item.kind !== request.kind)
+  if (action === 'checkpoint') {
+    const current = entries.find((item) => item.path === path && item.kind === request.kind)
+    if (request.expected !== undefined && request.expected !== (current?.id ?? null)) return missing
+    entries = entries.filter((item) => item !== current)
+  }
   if (action === 'name' || action === 'restore' || action === 'automatic' || action === 'checkpoint') {
     const { body, entry } = prepare(request, now)
     entries = retain([entry, ...entries], limits, now)

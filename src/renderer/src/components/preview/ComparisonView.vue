@@ -39,8 +39,9 @@ function move(step: number) {
     </div>
   </div>
   <p v-else role="status">{{ t.files.history.identical }}</p>
+  <slot name="review" :diff="diff" :change="active" />
   <ComparisonProse v-if="active && words" :change="active" :diff="diff" :key="'words-' + index" />
-  <ComparisonSource v-else :change="active" :diff="diff" :key="index" />
+  <ComparisonSource v-else :change="active" :diff="diff" :key="'source-' + index" />
 </template>
 <style scoped>
 .difference-tools,
