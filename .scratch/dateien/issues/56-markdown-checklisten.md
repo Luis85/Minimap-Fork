@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 56: Aufgaben in der Vorschau abhaken
 
 **What to build:** Nutzer können einzelne Aufgaben ändern und den Fortschritt je Liste sehen.
@@ -16,3 +20,5 @@ M2 · Markdown-Elemente · [Spezifikation, Q20, Q89](../specs/markdown-experienc
 - [ ] Verschachtelung, doppelte Texte, veraltete Dateifassung und schreibgeschützte oder gekürzte Ansichten prüfen. In Chat und Canvas bleibt die Liste passiv.
 
 ## Comments
+
+- dc87f6d8d gebaut in Welle 9, Prüfung am Ende.
