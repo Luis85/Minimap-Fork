@@ -1,0 +1,160 @@
+/**
+ * Port `BrowserHost` mit Electron (design-studio/10, ADR 0020, Spike 03): je Tab
+ * ein Gast (`browser-guest.ts`) in der flüchtigen Partition seiner registrierten
+ * Quelle (S9), Debugger ab dem ersten Laden (S16). Das Fenster nimmt seine Gäste
+ * nicht mit: `closeScope` schließt sie am Ende des Fensterbereichs. Die
+ * Quellpolicy greift über `GuestPolicy` (Ticket 11).
+ */
+import { session } from 'electron'
+import { MAX_BROWSER_TABS, type BrowserHostEvent, type BrowserReason, type TabId } from '../../../shared/browser'
+import type { Refused } from '../../../shared/file-problem'
+import type { BrowserHost, BrowserOwner, DocumentRef, GuestAddress } from '../../ports/browser-host'
+import type { Logger } from '../../ports/logger'
+import { createGuest, type Guest, type GuestOptions } from './browser-guest'
+import { createGuestPartitions } from './guest-partitions'
+import { defaultGuestPolicy, type GuestPolicy } from './guest-policy'
+import { browserWindowOf } from './windows'
+
+interface BrowserHostOptions {
+  log: Pick<Logger, 'error'>
+  policy?: GuestPolicy
+  /** Das Fenster der Seite, die den Tab hält; `undefined`, wenn es weg ist. */
+  windowOf?: GuestOptions['windowOf']
+}
+
+interface Tab {
+  owner: BrowserOwner
+  guest: Guest
+  partition: string
+}
+
+const refused = <R extends BrowserReason>(reason: R): Refused<R> => ({ reason })
+
+/** Baut nichts von Electron beim Anlegen: `hostParts()` läuft vor „bereit“. */
+export function electronBrowserHost({
+  log,
+  policy = defaultGuestPolicy,
+  windowOf = browserWindowOf
+}: BrowserHostOptions): BrowserHost {
+  const tabs = new Map<TabId, Tab>()
+  const listeners = new Set<(event: BrowserHostEvent) => void>()
+  const partitions = createGuestPartitions((name) => session.fromPartition(name).clearStorageData(), log.error)
+  /** Partitionen, deren Session ihre Haken schon hat: Electron gibt je Name dieselbe Session. */
+  const prepared = new Set<string>()
+
+  const emit = (event: BrowserHostEvent): void => {
+    for (const listener of [...listeners]) listener(event)
+  }
+
+  /** Ein Gast in der Partition der Quelle; registriert, bevor er lädt (Rechteck vor dem ersten Dokument). */
+  function mount(owner: BrowserOwner, tabId: TabId, address: GuestAddress, startEpoch: number): Tab {
+    const partition = policy.partitionOf(owner, address)
+    const guestSession = session.fromPartition(partition)
+    if (!prepared.has(partition)) {
+      prepared.add(partition)
+      policy.prepareSession(guestSession)
+    }
+    partitions.acquire(partition)
+    const tab: Tab = {
+      owner,
+      partition,
+      guest: createGuest({
+        tabId,
+        owner,
+        session: guestSession,
+        startEpoch,
+        windowOf,
+        emit,
+        onGone: () => void ended(tabId, tab)
+      })
+    }
+    policy.prepareGuest(tab.guest.contents)
+    return tab
+  }
+
+  /** Der Gast endete von selbst: wie Schließen, ohne Abbau. */
+  async function ended(tabId: TabId, tab: Tab): Promise<void> {
+    if (tabs.get(tabId) !== tab) return
+    tabs.delete(tabId)
+    await partitions.release(tab.partition)
+    emit({ kind: 'closed', tabId })
+  }
+
+  /** Abbau in fester Reihenfolge, dann die Partition freigeben (der letzte Tab leert sie). */
+  async function retire(tab: Tab): Promise<void> {
+    await tab.guest.close()
+    await partitions.release(tab.partition)
+  }
+
+  async function load(tabId: TabId, tab: Tab, url: string): Promise<DocumentRef | Refused<BrowserReason>> {
+    await partitions.ready(tab.partition)
+    if (tabs.get(tabId) !== tab) return refused('gone')
+    return tab.guest.load(url)
+  }
+
+  /** Eine andere Quelle braucht eine andere Partition: Eine WebContents wechselt sie nicht, der Gast wird ersetzt. */
+  async function replace(tabId: TabId, tab: Tab, address: GuestAddress): Promise<Tab> {
+    const next = mount(tab.owner, tabId, address, tab.guest.epoch())
+    const geometry = tab.guest.geometry()
+    tabs.set(tabId, next)
+    await retire(tab)
+    if (geometry) next.guest.place(geometry)
+    return next
+  }
+
+  async function close(tabId: TabId): Promise<void> {
+    const tab = tabs.get(tabId)
+    if (!tab) return
+    tabs.delete(tabId)
+    await retire(tab)
+    emit({ kind: 'closed', tabId })
+  }
+
+  const tabOf = (tabId: TabId): Tab | undefined => tabs.get(tabId)
+
+  return {
+    async open(owner, { tabId, address }) {
+      if (tabs.has(tabId)) return refused('failed')
+      if ([...tabs.values()].filter((tab) => tab.owner.id === owner.id).length >= MAX_BROWSER_TABS)
+        return refused('limit')
+      const url = policy.urlOf(owner, address)
+      if (typeof url !== 'string') return url
+      if (!windowOf(owner)) return refused('gone')
+      const tab = mount(owner, tabId, address, 0)
+      tabs.set(tabId, tab)
+      return load(tabId, tab, url)
+    },
+    async navigate(tabId, action) {
+      const tab = tabOf(tabId)
+      if (!tab) return refused('gone')
+      if (action.kind !== 'load') return tab.guest.navigate(action.kind)
+      const url = policy.urlOf(tab.owner, action.address)
+      if (typeof url !== 'string') return url
+      const target =
+        policy.partitionOf(tab.owner, action.address) === tab.partition
+          ? tab
+          : await replace(tabId, tab, action.address)
+      return load(tabId, target, url)
+    },
+    place: (tabId, geometry) => tabOf(tabId)?.guest.place(geometry),
+    freeze: (tabId) => tabOf(tabId)?.guest.freeze() ?? Promise.resolve(refused('gone')),
+    hide: (tabId, frozenId) => tabOf(tabId)?.guest.hide(frozenId),
+    thaw: (tabId) => tabOf(tabId)?.guest.thaw(),
+    hitTest: (document, point) =>
+      tabOf(document.tabId)?.guest.hitTest(document, point) ?? Promise.resolve(refused('gone')),
+    describe: (node) => tabOf(node.tabId)?.guest.describe(node) ?? Promise.resolve(refused('gone')),
+    capture: (document, clip) =>
+      tabOf(document.tabId)?.guest.capture(document, clip) ?? Promise.resolve(refused('gone')),
+    focusHost: (tabId) => tabOf(tabId)?.guest.focusHost(),
+    close,
+    async closeScope(owner) {
+      const own = [...tabs].filter(([, tab]) => tab.owner.id === owner.id).map(([tabId]) => tabId)
+      await Promise.all(own.map(close))
+    },
+    on(listener) {
+      listeners.add(listener)
+      return { dispose: () => void listeners.delete(listener) }
+    },
+    isGuest: (page) => [...tabs.values()].some((tab) => tab.guest.id === page.id)
+  }
+}

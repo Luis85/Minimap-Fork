@@ -9,6 +9,7 @@ import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { electronAppShell } from '../adapters/electron/app-shell'
+import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
@@ -26,7 +27,6 @@ import { platform as systemPlatform } from '../adapters/platform'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
-import { unavailableBrowserHost } from '../browser'
 import type { AppShell } from '../ports/app-shell'
 import type { HostPlatform } from '../ports/host-platform'
 import { createWindows } from '../windows'
@@ -60,8 +60,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    // Bis zum Electron-Adapter (design-studio/10) weist der Host jeden Tab ab.
-    browserHost: unavailableBrowserHost(),
+    browserHost: (log) => electronBrowserHost({ log }),
     logged: (log) => {
       const data = claudeData(platform, log, fileWatcher)
       return {

@@ -139,7 +139,15 @@ export interface NodeRef extends DocumentRef {
 
 /** Was der Gast eines Tabs meldet (Port `BrowserHost`, Ereignis `on`). */
 export type BrowserHostEvent =
-  | { kind: 'document'; document: DocumentRef; url: string; title: string }
+  | {
+      kind: 'document'
+      document: DocumentRef
+      url: string
+      title: string
+      /** Der Verlauf des Gastes, auch nach Links in der Seite. */
+      canGoBack: boolean
+      canGoForward: boolean
+    }
   | { kind: 'loading'; tabId: TabId; loading: boolean }
   | { kind: 'crashed'; tabId: TabId }
   | { kind: 'debugger-detached'; tabId: TabId }
@@ -149,8 +157,8 @@ export type BrowserHostEvent =
 /**
  * Der Stand eines Gastes, wie die Oberfläche ihn zeigt. `crashed` bleibt stehen,
  * bis ein neues Dokument kommt (bewusstes Neuladen); ein Aufruf, der danach in
- * eine Zeitgrenze läuft, ändert daran nichts. Zurück und Vorwärts zählt der
- * Hauptprozess selbst mit, der Port meldet keinen Verlauf.
+ * eine Zeitgrenze läuft, ändert daran nichts. Zurück und Vorwärts meldet der
+ * Gast mit jedem Dokument, auch nach Links in der Seite (design-studio/10).
  */
 export interface GuestState {
   tabId: TabId
@@ -195,7 +203,9 @@ export function applyHostEvent(state: GuestState, event: BrowserHostEvent): Gues
         documentEpoch: event.document.documentEpoch,
         url: event.url,
         title: event.title,
-        crashed: false
+        crashed: false,
+        canGoBack: event.canGoBack,
+        canGoForward: event.canGoForward
       }
     case 'loading':
       return state.loading === event.loading ? undefined : { ...state, loading: event.loading }

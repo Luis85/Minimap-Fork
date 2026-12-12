@@ -1,8 +1,8 @@
 /**
  * Die Browser-Tabs des Studios im Hauptprozess (design-studio/09): welcher Tab
- * welchem Fenster gehört, welcher Platz (Partition je Fenster und Platz, Spike 03)
- * frei ist, der Stand je Gast mit Sequenznummer und was nach einem Neustart
- * zurückkommt. Electron kennt nur der Host (Port `BrowserHost`).
+ * welchem Fenster gehört, welcher Platz frei ist, der Stand je Gast mit
+ * Sequenznummer (Verlauf aus dem Gast, design-studio/10) und was nach einem
+ * Neustart zurückkommt. Electron kennt nur der Host (Port `BrowserHost`).
  */
 import {
   MAX_BROWSER_TABS,
@@ -32,9 +32,6 @@ interface OwnedTab {
   owner: Owner
   slot: number
   guest: GuestState
-  /** Der Verlauf, so weit der Hauptprozess ihn mitzählt: Der Port meldet keinen. */
-  index: number
-  length: number
 }
 
 type Opened = { documentEpoch: number } | Refused<BrowserReason>
@@ -73,7 +70,6 @@ export function createBrowserStudio({ host, appData, scopeOf, logError }: Depend
   let seq = 0
 
   function send(tab: OwnedTab): void {
-    tab.guest = { ...tab.guest, canGoBack: tab.index > 0, canGoForward: tab.index < tab.length - 1 }
     publish(tab.owner, browser.snapshotChanged, { seq: ++seq, guest: tab.guest })
   }
 
@@ -128,7 +124,7 @@ export function createBrowserStudio({ host, appData, scopeOf, logError }: Depend
       const slot = freeSlot(owner)
       if (slot === undefined) return { reason: 'limit' }
       track(owner)
-      const tab: OwnedTab = { owner, slot, guest: emptyGuest(tabId), index: 0, length: 1 }
+      const tab: OwnedTab = { owner, slot, guest: emptyGuest(tabId) }
       tabs.set(tabId, tab)
       const result = await host.open(owner, { tabId, slot, address: source })
       if ('reason' in result) tabs.delete(tabId)
@@ -141,20 +137,12 @@ export function createBrowserStudio({ host, appData, scopeOf, logError }: Depend
         tabId,
         action.kind === 'load' ? { kind: 'load', address: action.source } : action
       )
-      if (action.kind === 'load' && !('reason' in result)) {
-        tab.index += 1
-        tab.length = tab.index + 1
-      }
       return settle(tab, result)
     },
     async history(owner, tabId, direction) {
       const tab = owned(owner, tabId)
       if (!tab) return gone
-      const target = tab.index + (direction === 'back' ? -1 : 1)
-      if (target < 0 || target >= tab.length) return { reason: 'failed' }
-      const result = await host.navigate(tabId, { kind: direction })
-      if (!('reason' in result)) tab.index = target
-      return settle(tab, result)
+      return settle(tab, await host.navigate(tabId, { kind: direction }))
     },
     async closeTab(owner, tabId) {
       if (!owned(owner, tabId)) return

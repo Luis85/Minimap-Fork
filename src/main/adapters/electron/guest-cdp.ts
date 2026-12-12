@@ -1,0 +1,168 @@
+/**
+ * Was der Adapter an CDP und Aufnahme braucht, ohne Electron (design-studio/10,
+ * Spike 03): jeder Aufruf mit Zeitgrenze, nach einem Absturz oder beim Schließen
+ * sofort beendet (sonst hängt er), und aus den Antworten die Fakten eines
+ * Elements ohne Eingabewert.
+ */
+import type { BrowserReason } from '../../../shared/browser'
+import type { Refused } from '../../../shared/file-problem'
+import type { ElementFacts } from '../../ports/browser-host'
+
+/** Zeitgrenzen in ms: CDP 2 s, Aufnahme (`capturePage`, `Page.captureScreenshot`) 3 s. */
+export const CDP_LIMIT_MS = 2000
+export const CAPTURE_LIMIT_MS = 3000
+
+export const isRefused = (value: unknown): value is Refused<BrowserReason> =>
+  typeof value === 'object' && value !== null && 'reason' in value
+
+/** Laufende Aufrufe an einen Gast, die ein Absturz oder das Schließen beendet. */
+export interface CdpGate {
+  /** `start` mit Zeitgrenze; scheitert er, ist das `failed`, läuft er zu lange, `timeout`. */
+  run<T extends object>(start: () => Promise<T>, limitMs: number): Promise<T | Refused<BrowserReason>>
+  /** Beendet jeden laufenden Aufruf sofort mit `reason`. */
+  abort(reason: BrowserReason): void
+}
+
+export function createCdpGate(): CdpGate {
+  const running = new Set<(refused: Refused<BrowserReason>) => void>()
+  return {
+    run<T extends object>(start: () => Promise<T>, limitMs: number) {
+      return new Promise<T | Refused<BrowserReason>>((resolve) => {
+        const finish = (value: T | Refused<BrowserReason>) => {
+          if (!running.delete(abort)) return
+          clearTimeout(timer)
+          resolve(value)
+        }
+        const abort = (refused: Refused<BrowserReason>) => finish(refused)
+        running.add(abort)
+        const timer = setTimeout(() => finish({ reason: 'timeout' }), limitMs)
+        try {
+          start().then(finish, () => finish({ reason: 'failed' }))
+        } catch {
+          finish({ reason: 'failed' })
+        }
+      })
+    },
+    abort(reason) {
+      for (const abort of [...running]) abort({ reason })
+    }
+  }
+}
+
+/** Ein Knoten aus `Accessibility.getPartialAXTree`, soweit gelesen; `value` wird nie gelesen. */
+export interface AxNode {
+  nodeId: string
+  parentId?: string
+  ignored?: boolean
+  role?: { value?: unknown }
+  name?: { value?: unknown }
+  backendDOMNodeId?: number
+}
+
+/** Was `describe` von CDP sammelt. */
+export interface ElementAnswers {
+  backendNodeId: number
+  /** `DOM.describeNode`: Name und Attribute als Liste aus Name und Wert. */
+  node: { localName?: string; attributes?: string[] }
+  axNodes: AxNode[]
+  /** `DOM.getBoxModel`, Rand als Viereck aus acht Zahlen. */
+  border: number[]
+  /** `CSS.getComputedStyleForNode`. */
+  computed: { name: string; value: string }[]
+}
+
+/** Der Layout-Stilsatz, den `describe` meldet. */
+const LAYOUT_STYLES = new Set([
+  'display',
+  'position',
+  'box-sizing',
+  'width',
+  'height',
+  'margin-top',
+  'margin-right',
+  'margin-bottom',
+  'margin-left',
+  'padding-top',
+  'padding-right',
+  'padding-bottom',
+  'padding-left',
+  'border-top-width',
+  'border-right-width',
+  'border-bottom-width',
+  'border-left-width',
+  'gap',
+  'flex-direction',
+  'align-items',
+  'justify-content',
+  'font-size',
+  'font-weight',
+  'line-height',
+  'color',
+  'background-color'
+])
+
+const MAX_NAME = 120
+const MAX_ANCESTORS = 3
+/** Rollen, die nur Struktur sind und keinen Vorfahren benennen. */
+const PLAIN_ROLES = new Set(['none', 'generic', 'RootWebArea', 'presentation'])
+
+const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+const shortened = (name: string): string => (name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name)
+
+function attribute(attributes: string[] | undefined, wanted: string): string | undefined {
+  const list = attributes ?? []
+  for (let index = 0; index + 1 < list.length; index += 2) if (list[index] === wanted) return list[index + 1]
+  return undefined
+}
+
+/** Bis zu drei benannte Vorfahren, von innen nach außen; ignorierte und reine Struktur übersprungen. */
+function ancestorsOf(start: AxNode | undefined, byId: Map<string, AxNode>): ElementFacts['ancestors'] {
+  const ancestors: ElementFacts['ancestors'] = []
+  const seen = new Set<string>()
+  let current = start?.parentId ? byId.get(start.parentId) : undefined
+  while (current && ancestors.length < MAX_ANCESTORS && !seen.has(current.nodeId)) {
+    seen.add(current.nodeId)
+    const role = text(current.role?.value)
+    if (!current.ignored && role && !PLAIN_ROLES.has(role))
+      ancestors.push({ role, name: shortened(text(current.name?.value)) })
+    current = current.parentId ? byId.get(current.parentId) : undefined
+  }
+  return ancestors
+}
+
+function boxOf(border: number[]): ElementFacts['box'] {
+  const xs = border.filter((_, index) => index % 2 === 0)
+  const ys = border.filter((_, index) => index % 2 === 1)
+  if (!xs.length || !ys.length) return { x: 0, y: 0, width: 0, height: 0 }
+  const x = Math.min(...xs)
+  const y = Math.min(...ys)
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+}
+
+/**
+ * Rolle, Name (gekürzt), Test-ID, bis zu drei Vorfahren, Box-Modell und
+ * Layout-Stilsatz. Den Wert eines Eingabefelds liefert der Accessibility-Baum mit
+ * (Spike 03); er wird nie gelesen.
+ */
+export function elementFacts(answers: ElementAnswers): ElementFacts {
+  const byId = new Map(answers.axNodes.map((node) => [node.nodeId, node]))
+  const own = answers.axNodes.find((node) => node.backendDOMNodeId === answers.backendNodeId)
+  const testId = attribute(answers.node.attributes, 'data-testid')
+  return {
+    role: text(own?.role?.value) || text(answers.node.localName),
+    name: shortened(text(own?.name?.value)),
+    ...(testId === undefined ? {} : { testId }),
+    ancestors: ancestorsOf(own, byId),
+    box: boxOf(answers.border),
+    styles: Object.fromEntries(
+      answers.computed.filter(({ name }) => LAYOUT_STYLES.has(name)).map(({ name, value }) => [name, value])
+    )
+  }
+}
+
+/** Breite und Höhe aus dem Kopf einer PNG-Datei (IHDR); ohne Kopf 0 × 0. */
+export function pngSize(png: Uint8Array): { width: number; height: number } {
+  if (png.length < 24) return { width: 0, height: 0 }
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength)
+  return { width: view.getUint32(16), height: view.getUint32(20) }
+}

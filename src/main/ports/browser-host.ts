@@ -1,8 +1,7 @@
 /**
  * Port „Browser-Host“: Gastseiten des Studios in nativen Views je Tab, mit CDP
  * (ADR 0020, Adaptervertrag aus Spike 03). Electron-Objekte bleiben im Adapter
- * (Ticket 10, `src/main/adapters/electron/browser-host.ts`); bis dahin setzt der
- * Zusammenbau einen Host ein, der alles mit `capability-unavailable` abweist.
+ * (`src/main/adapters/electron/browser-host.ts`, design-studio/10).
  * Gründe als geschlossene Menge (`BrowserReason` in `src/shared/browser.ts`), nie
  * Ausnahme oder Text.
  */
@@ -20,17 +19,17 @@ export type BrowserOwner = Pick<Page, 'id'>
 export type GuestAddress = TabSource
 
 /** Ein Rechteck in CSS-Pixeln des Fensters, ohne Zoom (den rechnet der Adapter). */
-interface CssRect {
+export interface CssRect {
   x: number
   y: number
   width: number
   height: number
 }
-interface CssPoint {
+export interface CssPoint {
   x: number
   y: number
 }
-interface Size {
+export interface Size {
   width: number
   height: number
 }
@@ -38,7 +37,7 @@ interface Size {
 export type FrozenId = string
 
 /** Die Aufnahme vor dem Verbergen: JPEG, mit der Dokumentgeneration, zu der sie gehört. */
-interface FrozenView {
+export interface FrozenView {
   frozenId: FrozenId
   document: DocumentRef
   size: Size
@@ -46,7 +45,7 @@ interface FrozenView {
 }
 
 /** Rolle, Name (gekürzt), Test-ID, bis zu drei Vorfahren, Box-Modell, Layout-Stilsatz; nie `value`. */
-interface ElementFacts {
+export interface ElementFacts {
   role: string
   name: string
   testId?: string
@@ -55,14 +54,16 @@ interface ElementFacts {
   styles: Record<string, string>
 }
 
-interface CaptureBytes {
+export interface CaptureBytes {
   png: Uint8Array
   size: Size
 }
 
 export type Geometry = { generation: number; rect: CssRect } | { generation: number; shown: false }
 
-type BrowserNavigation = { kind: 'load'; address: GuestAddress } | { kind: 'back' | 'forward' | 'reload' | 'stop' }
+export type BrowserNavigation =
+  | { kind: 'load'; address: GuestAddress }
+  | { kind: 'back' | 'forward' | 'reload' | 'stop' }
 
 export interface BrowserHost {
   open(
@@ -84,4 +85,10 @@ export interface BrowserHost {
   /** Alle Tabs eines Fensters schließen (Ende des Fensterbereichs). */
   closeScope(owner: BrowserOwner): Promise<void>
   on(listener: (event: BrowserHostEvent) => void): Disposable
+  /**
+   * Ob die Seite ein Gast dieses Hosts ist: Den Schutz der App-Seiten
+   * (`guardEveryPage`, `guardPreviewFrames`) bekommt ein Gast nicht, seine
+   * Quellpolicy setzt der Adapter (S9, Ticket 11).
+   */
+  isGuest(page: Pick<Page, 'id'>): boolean
 }

@@ -114,8 +114,8 @@ export interface AppParts {
   logged(log: Logger): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (technik/151). */
   startClock?: StartClock
-  /** Die Gastseiten des Studios (Port `BrowserHost`, design-studio/09); den Electron-Adapter baut Ticket 10. */
-  browserHost: BrowserHost
+  /** Die Gastseiten des Studios (Port `BrowserHost`, design-studio/09 und 10). */
+  browserHost(log: Pick<Logger, 'error'>): BrowserHost
 }
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */
@@ -201,7 +201,8 @@ function build(
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (technik/177).
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
-  const browserStudio = own(createBrowserStudio({ host: parts.browserHost, appData, scopeOf, logError: log.error }))
+  const browserHost = parts.browserHost(log)
+  const browserStudio = own(createBrowserStudio({ host: browserHost, appData, scopeOf, logError: log.error }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     attachSession: attach,
@@ -417,9 +418,10 @@ function build(
   // Was eine Seite belegt, endet mit ihr: siehe `page/window-scope.ts`.
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (technik/182).
-  own(guardEveryPage(shell))
+  // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
+  own(guardEveryPage(shell, browserHost.isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
-  own(guardPreviewFrames(shell, { tickets: previewTickets, log }))
+  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browserHost.isGuest }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
   const drain = terminalDrain({

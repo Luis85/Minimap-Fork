@@ -42,6 +42,8 @@ export interface FakeBrowserHost extends BrowserHost {
   escape(tabId: string): void
   /** Der Debugger löst sich. */
   detach(tabId: string): void
+  /** Ein Link in der Seite: ein neues Dokument im Verlauf des Gastes, ohne Aufruf von außen. */
+  follow(tabId: string, address: GuestAddress): void
 }
 
 interface FakeOptions {
@@ -70,7 +72,14 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
     const document = { tabId, documentEpoch: tab.epoch }
     const address = tab.history[tab.index]
     emit({ kind: 'loading', tabId, loading: true })
-    emit({ kind: 'document', document, url: address ? addressOf(address) : '', title: '' })
+    emit({
+      kind: 'document',
+      document,
+      url: address ? addressOf(address) : '',
+      title: '',
+      canGoBack: tab.index > 0,
+      canGoForward: tab.index < tab.history.length - 1
+    })
     emit({ kind: 'loading', tabId, loading: false })
     return document
   }
@@ -104,6 +113,13 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
     },
     escape: (tabId) => emit({ kind: 'escape', tabId }),
     detach: (tabId) => emit({ kind: 'debugger-detached', tabId }),
+    follow(tabId, address) {
+      const tab = tabs.get(tabId)
+      if (!tab) return
+      tab.history = [...tab.history.slice(0, tab.index + 1), address]
+      tab.index = tab.history.length - 1
+      commit(tabId, tab)
+    },
 
     async open(owner: BrowserOwner, { tabId, slot, address }) {
       calls.push(`open ${tabId}`)
@@ -212,6 +228,7 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
     on(listener) {
       listeners.add(listener)
       return { dispose: () => void listeners.delete(listener) }
-    }
+    },
+    isGuest: () => false
   }
 }
