@@ -1,4 +1,23 @@
 export const reviewNotes = {
+  panel: {
+    title: 'Feedback',
+    view: 'Sidebar view',
+    close: 'Close feedback',
+    status: 'Status',
+    allKinds: 'All types',
+    allStatuses: 'All statuses',
+    open: (n: number) => `Review · ${n} open`,
+    count: (shown: number, total: number, selected: number) => `${shown} of ${total} visible · ${selected} selected`,
+    select: 'Select all visible open items',
+    clear: 'Clear selection',
+    pick: (text: string) => `Select “${text}”`,
+    pickLabel: 'Select',
+    noMatch: 'No feedback matches the filters.',
+    empty: 'No feedback for this file.',
+    failed: 'Could not load feedback.',
+    invalid: (n: number) => `Skipped ${n} invalid entries.`,
+    refresh: 'Reload'
+  },
   add: 'Feedback',
   title: 'Feedback on selection',
   kind: 'Type',

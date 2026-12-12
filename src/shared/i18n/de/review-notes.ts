@@ -1,4 +1,24 @@
 export const reviewNotes = {
+  panel: {
+    title: 'Rückmeldungen',
+    view: 'Ansicht der Seitenleiste',
+    close: 'Rückmeldungen schließen',
+    status: 'Status',
+    allKinds: 'Alle Arten',
+    allStatuses: 'Alle Status',
+    open: (n: number) => `Review · ${n} offen`,
+    count: (shown: number, total: number, selected: number) =>
+      `${shown} von ${total} sichtbar · ${selected} ausgewählt`,
+    select: 'Alle sichtbaren offenen auswählen',
+    clear: 'Auswahl aufheben',
+    pick: (text: string) => `„${text}“ auswählen`,
+    pickLabel: 'Auswählen',
+    noMatch: 'Keine Rückmeldung passt zu den Filtern.',
+    empty: 'Keine Rückmeldungen zu dieser Datei.',
+    failed: 'Rückmeldungen konnten nicht geladen werden.',
+    invalid: (n: number) => `${n} ungültige Einträge wurden übersprungen.`,
+    refresh: 'Neu laden'
+  },
   add: 'Rückmeldung',
   title: 'Rückmeldung zur Auswahl',
   kind: 'Art',

@@ -14,8 +14,7 @@ import { useChangeMarks, type ExternalChange } from '../../composables/use-markd
 import { useMessages } from '../../composables/use-i18n'
 import { outlineOf, sectionAt, type OutlineEntry } from '../../preview/document-outline'
 import AppIcon from '../ui/AppIcon.vue'
-import ModalDialog from '../ui/ModalDialog.vue'
-import OutlineList from './OutlineList.vue'
+import DocumentRail from './DocumentRail.vue'
 
 const props = defineProps<
   SectionDocument & {
@@ -29,6 +28,8 @@ const emit = defineEmits<{ source: [target: number | DocumentSelection]; acknowl
 const t = useMessages()
 const reviews = useDocumentReviews(props)
 const reviewActions = useTemplateRef('reviewActions')
+const review = ref(false)
+const openCount = computed(() => reviews.notes.value.filter((item) => item.note.status === 'open').length)
 const history = useViewHistoryStore()
 const positions = useReadingPositionsStore()
 const layout = useTemplateRef('layout')
@@ -43,15 +44,35 @@ const long = ref(false)
 const pinned = ref<boolean>()
 const overlay = ref(false)
 const available = computed(() => entries.value.length > 0)
-const expanded = computed(() => available.value && (wide.value ? (pinned.value ?? long.value) : overlay.value))
+const railOpen = computed(
+  () =>
+    props.html !== undefined &&
+    (review.value || available.value) &&
+    (wide.value ? (pinned.value ?? long.value) : overlay.value)
+)
+const expanded = computed(() => railOpen.value && !review.value)
+const reviewOpen = computed(() => railOpen.value && review.value)
 const trail = computed(() => {
   const item = entries.value[current.value]
   return item ? [...item.parents.map((parent) => entries.value[parent]!), item] : []
 })
 
-function toggle(): void {
-  if (wide.value) pinned.value = !expanded.value
-  else overlay.value = !overlay.value
+function toggle(showReviews = false): void {
+  const opening = !railOpen.value || review.value !== showReviews
+  review.value = showReviews
+  if (wide.value) pinned.value = opening
+  else overlay.value = opening
+}
+
+function closeRail() {
+  if (wide.value) pinned.value = false
+  else overlay.value = false
+}
+
+async function jumpReview(id: string) {
+  overlay.value = false
+  await nextTick()
+  await reviewActions.value?.jump(id)
 }
 defineExpose({ available, expanded, toggle, reveal, jumpReview: (id: string) => reviewActions.value?.jump(id) })
 
@@ -154,6 +175,9 @@ async function jump(entry?: OutlineEntry): Promise<void> {
       </button>
     </div>
     <ReviewAnchors :reviews="reviews" />
+    <button class="button quiet review-toggle" type="button" :aria-expanded="reviewOpen" @click="toggle(true)">
+      {{ t.reviewNotes.panel.open(openCount) }}
+    </button>
     <progress :value="progress" max="100" :aria-label="t.files.outline.progress" />
     <button type="button" class="button quiet document-start" @click="jump()">{{ t.files.outline.top }}</button>
   </div>
@@ -185,18 +209,17 @@ async function jump(entry?: OutlineEntry): Promise<void> {
       @level="foldTo"
       @source="emit('source', $event)"
     />
-    <aside v-if="expanded && wide" class="document-rail" :aria-label="t.files.outline.title">
-      <OutlineList :entries="entries" :current="current" @jump="jump" @close="toggle" />
-    </aside>
-    <ModalDialog
-      v-if="expanded && !wide"
-      class="modal-dialog outline-dialog"
-      :aria-label="t.files.outline.title"
-      return-focus
-      @close="overlay = false"
-    >
-      <OutlineList :entries="entries" :current="current" @jump="jump" @close="overlay = false" />
-    </ModalDialog>
+    <DocumentRail
+      v-if="railOpen"
+      v-model:review="review"
+      :wide="wide"
+      :entries="entries"
+      :current="current"
+      :reviews="reviews"
+      @jump="jump"
+      @jump-review="jumpReview"
+      @close="closeRail"
+    />
   </div>
 </template>
 
@@ -220,22 +243,12 @@ async function jump(entry?: OutlineEntry): Promise<void> {
 .reading-layout :slotted(.body) {
   min-width: 0;
 }
-.document-rail,
-.outline-dialog[open] {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--sidebar);
-}
-.document-rail {
+.reading-position .review-toggle {
   flex: none;
-  width: clamp(210px, 23%, 300px);
-  border-inline-start: 1px solid var(--line);
 }
-.outline-dialog {
-  width: min(360px, calc(100vw - 32px));
-  max-height: 80vh;
-  padding: 0;
+.review-toggle[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--selected);
 }
 .reading-position,
 .section-path {
