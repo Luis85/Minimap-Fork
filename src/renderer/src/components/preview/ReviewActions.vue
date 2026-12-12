@@ -32,8 +32,14 @@ function show(id: string) {
   selection.value = undefined
   focus(id)
   shown.value = true
-  void nextTick(() => panel.value?.focus({ preventScroll: true }))
 }
+watch(
+  [shown, item],
+  () => {
+    if (shown.value) panel.value?.focus({ preventScroll: true })
+  },
+  { flush: 'post' }
+)
 function next() {
   const at = ids.value.indexOf(focused.value ?? '')
   const id = ids.value[(at + 1) % ids.value.length]

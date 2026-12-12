@@ -17,6 +17,7 @@ describe('Große Markdown-Dateien', () => {
     const render = worker.render.mockClear()
     const { wrapper } = await open(preview, { path })
     expect(wrapper.text()).toContain('Nur lesen')
+    expect(wrapper.text()).toContain('1 MiB')
     expect(wrapper.text()).toContain('Start')
     expect(wrapper.text()).not.toContain('Ende')
     expect(wrapper.find('textarea').exists()).toBe(false)

@@ -21,5 +21,5 @@ export const reviewNotes = {
   statuses: { open: 'Offen', review: 'Zur Prüfung', done: 'Erledigt' },
   actions: { open: 'Wieder öffnen', review: 'Zur Prüfung vorlegen', done: 'Erledigen' },
   jump: (start: number, end: number) => 'Zum Text · Zeile ' + start + (start === end ? '' : '–' + end),
-  pin: (count: number) => count + ' Rückmeldung(en) zum Text'
+  pin: (count: number) => (count === 1 ? 'Eine Rückmeldung zum Text' : count + ' Rückmeldungen zum Text')
 }

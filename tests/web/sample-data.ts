@@ -8,6 +8,7 @@
  */
 import chart from '../../fixtures/markdown/chart.svg?raw'
 import formulas from '../../fixtures/markdown/formulas.md?raw'
+import { sampleReviews } from './sample-reviews'
 import section from '../../fixtures/markdown/section.md?raw'
 import spec from '../../fixtures/markdown/spec.md?raw'
 import invalidDiagram from '../../fixtures/markdown/invalid-diagram.md?raw'
@@ -265,6 +266,13 @@ function later(run: () => void): void {
   setTimeout(run, 0)
 }
 
+function sampleMarkdown(mib: number): string {
+  const title = '# Lastprobe\n\n'
+  const line = 'An der Bruecke liegt der Pegel zwischen 20 und 35 cm. '
+  const paragraph = line.repeat(10).slice(0, 510) + '\n\n'
+  return title + paragraph.repeat(mib * 2048).slice(title.length)
+}
+
 export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de'): FakeTransport {
   const fake = createFakeTransport({ host: { id: 'linux' }, language })
   const { answer, emit } = fake
@@ -322,7 +330,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
       later(() => emit(explorer.listing, listing))
     }
   })
-  answer(preview.reviewNotes, () => ({ notes: [], invalid: 0 }))
+  sampleReviews(fake)
   answer(preview.readMarkdownDraft, () => ({ draft: null }))
   answer(preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'web' : null }))
   answer(preview.exportDiagram, (request) => {
@@ -347,7 +355,13 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
       )
       return
     }
-    const text = texts[path]
+    // Die optionale Messreihe simuliert nur im Browser den vollständigen Text im Editor.
+    // Es gibt hier weder einen Dateipfad auf dem Rechner noch einen schreibenden Hauptprozess.
+    const size = new URLSearchParams(location.search).get('markdownSize')
+    const text =
+      path === 'docs/aufbau.md' && (size === '1' || size === '2' || size === '5')
+        ? sampleMarkdown(Number(size))
+        : texts[path]
     const update: PreviewUpdate['preview'] =
       text === undefined ? { kind: 'none' } : { kind: 'text', text, truncated: false, hash: path }
     later(() => emit(preview.update, { slot, path, preview: update }))

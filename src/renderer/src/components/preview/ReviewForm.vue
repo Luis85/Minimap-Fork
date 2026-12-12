@@ -33,6 +33,7 @@ async function save() {
   failed.value = false
   try {
     const anchor = await createReviewAnchor(original, { ...props.selection, quote: props.selection.markdown })
+    if (!alive || !current.value) return
     const result = await editing.saveReviewNote(
       { action: 'create', path, kind: kind.value, body: body.value, anchor },
       () => alive && current.value

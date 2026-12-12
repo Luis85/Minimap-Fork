@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 55: Ausgewählte HTML-Elemente zulassen
 
 **What to build:** Details, Summary und Tastenkappen funktionieren in fremden Dokumenten.
@@ -16,3 +20,5 @@ M2 · Markdown-Elemente · [Spezifikation, Q21, Q81, Q90](../specs/markdown-expe
 - [ ] Gemischte HTML- und Markdown-Beispiele in allen Profilen testen. Bei unklarer Struktur bleibt lesbarer Text.
 
 ## Comments
+
+- 3f46ce77a gebaut in Welle 8, Prüfung am Ende.

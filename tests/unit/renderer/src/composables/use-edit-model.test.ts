@@ -10,12 +10,12 @@ const text = (content: string, hash: string, truncated = false): FilePreview => 
   hash
 })
 
-function setup(save?: (...args: unknown[]) => Promise<FileSaveResult>) {
+function setup(save?: (...args: unknown[]) => Promise<FileSaveResult>, path = 'a.txt') {
   const shown: FilePreview[] = []
   const saveFile = vi.fn(save ?? (async () => ({ ok: true as const, hash: 'neu' })))
   const confirmOverwrite = vi.fn(async () => true)
   const model = createEditModel({
-    path: 'a.txt',
+    path,
     save: saveFile as never,
     confirmOverwrite,
     show: (preview) => shown.push(preview)
@@ -30,6 +30,35 @@ function edited(content = 'eins') {
   parts.model.draft.value = content
   return parts
 }
+
+describe('Schreibgrenze der Markdown-Vorschau', () => {
+  it('lässt 5 MiB, große Abschnitte und gekürzte Fassungen auch bei einem Speicheraufruf unverändert', async () => {
+    const { model, saveFile } = setup(undefined, 'Plan.md')
+    for (const markdownMode of ['deferred', 'large'] as const) {
+      model.accept({ kind: 'text', text: 'a'.repeat(5 * 1024 * 1024), markdownMode, truncated: false, hash: 'groß' })
+      expect(model.editing.value).toBe(false)
+      await model.save({ silent: true })
+    }
+    model.accept(text('Ausschnitt', 'gekürzt', true))
+    await model.save()
+    expect(saveFile).not.toHaveBeenCalled()
+  })
+
+  it('behält beim Abbrechen nach einem Konflikt den kompletten Entwurf an der Schreibgrenze', async () => {
+    const { model, saveFile, confirmOverwrite } = setup(
+      async () => ({ ok: false, reason: 'changed', message: 'Geändert' }),
+      'Plan.md'
+    )
+    model.accept(text('Datei', 'h1'))
+    const draft = 'a'.repeat(1024 * 1024 - 4) + '🌊'
+    model.draft.value = draft
+    confirmOverwrite.mockResolvedValue(false)
+    expect(await model.save()).toBe(false)
+    expect(saveFile).toHaveBeenCalledOnce()
+    expect(model.draft.value).toBe(draft)
+    expect(model.dirty.value).toBe(true)
+  })
+})
 
 describe('toLf', () => {
   it('macht jedes Zeilenende zu LF', () => {
