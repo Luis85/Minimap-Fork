@@ -1,0 +1,41 @@
+import type { BrowserMessages } from '../de/browser'
+
+/** Texts: see ../index.ts. Section `browser`: the Studio browser view (design-studio/09). */
+export const browser: BrowserMessages = {
+  heading: 'Studio',
+  tabs: 'Tabs',
+  newTab: 'New tab',
+  closeTab: 'Close tab',
+  limit: 'At most 8 tabs',
+  untitled: 'New tab',
+  back: 'Back',
+  forward: 'Forward',
+  reload: 'Reload',
+  stop: 'Stop',
+  address: 'Address',
+  origin: {
+    file: 'Local file',
+    'local-server': 'Local server',
+    external: 'External'
+  },
+  modes: 'Mode',
+  mode: {
+    browse: 'Browse',
+    elements: 'Mark elements',
+    area: 'Mark area'
+  },
+  loading: 'Loading',
+  empty: {
+    title: 'No tab open'
+  },
+  problem: {
+    unreachable: 'Dev server not reachable',
+    blocked: 'Address blocked',
+    crashed: 'Browser tab was terminated',
+    unavailable: 'Browser not available',
+    failed: 'Page not loaded',
+    retry: 'Try again',
+    changeAddress: 'Change address'
+  },
+  frozen: 'Frozen page'
+}

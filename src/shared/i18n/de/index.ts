@@ -1,4 +1,5 @@
 /** Der deutsche Katalog. Er ist die Quelle: Sein Typ ist `Messages`. */
+import { browser } from './browser'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
@@ -30,7 +31,8 @@ export const de = {
   setup,
   inbox,
   inboxProfile,
-  sidebar
+  sidebar,
+  browser
 }
 
 export type Messages = typeof de
