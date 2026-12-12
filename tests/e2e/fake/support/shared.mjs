@@ -232,6 +232,8 @@ export async function recordDiagnostics() {
 }
 
 export async function saveDiagnostics(directory) {
+  const log = join(await host.paths.logs(), 'main.log')
+  const since = Date.now()
   await host.menu.clickId('diagnostics-stop')
   await waitUntil(() => diagnosticsReady('diagnostics-start'), {
     timeout: diagnosticsTimeout,
@@ -250,7 +252,15 @@ export async function saveDiagnostics(directory) {
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line))
-  return { trace, events }
+  // Das Menü wird auch nach einem Fehler freigegeben. Der Hauptprozess schreibt ihn vorher ins Protokoll.
+  const failure = (await readFile(log, 'utf8'))
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+    .findLast((entry) => entry.operation === 'diagnostics.stop' && Date.parse(entry.at) >= since)
+  if (failure) return { kind: /** @type {const} */ ('failed'), message: failure.message, events }
+  const chromium = await readFile(join(trace, 'chromium.pftrace'))
+  return { kind: /** @type {const} */ ('complete'), chromium, events }
 }
 
 /** Bilder für ein Ticket unter `.scratch`, nur mit MINIMAP_E2E_ASSETS. */
