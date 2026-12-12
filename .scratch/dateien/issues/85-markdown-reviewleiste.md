@@ -22,3 +22,4 @@ M6 · Agenten-Review · [Spezifikation, Q39](../specs/markdown-experience.md) ·
 ## Comments
 
 - c01380363 gebaut in Welle 11, Prüfung am Ende.
+- 14 gezielte Tests und zwei Chromium-Prüfungen mit Filterwechsel, Status und schmalem Feld bestanden. Nur sichtbare offene Punkte bleiben für die Übergabe ausgewählt.

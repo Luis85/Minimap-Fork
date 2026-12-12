@@ -24,3 +24,4 @@ M3 · Navigation · [Spezifikation, Q23, Q24, Q83](../specs/markdown-experience.
 - 0d4e23619 gebaut in Welle 3, Prüfung am Ende.
 - Zwischenprüfung bis 24fd08087 mit Vitest über die Vorschau, Links und Speicherwege. 414 bestanden, 4 Windows-Skips. FilePreviewContent.test.ts:65 meldet die vertauschte Reihenfolge der Klassen markdown und markdown-view. Der Test wird in Ticket 39 auf beide Klassen geprüft.
 - Zwischenstand quality:change am 5a90d908b meldet FilePreview.vue:206 jumpToLine mit kognitiver Komplexität 16 sowie eine Doppelung in use-document-links.ts:14–21 und inbox-chat-writes.ts:31–38.
+- e388e010f ergänzt Sprünge in den großen Lesemodus und den Rückweg aus einer Quellzeile. Vier neue Regressionstests und insgesamt 30 gezielte Tests grün. Die große Ansicht erkennt Überschriften zeilenweise. Komplex verschachtelte Syntax kann von der vollständigen Darstellung abweichen.

@@ -23,3 +23,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q58, Q87](../specs/markdown-experie
 
 - 0e6a3f495 gebaut in Welle 6, Prüfung am Ende.
 - 21 gezielte Prüfungen nach dem Zusammenführen. Der Zwischenlauf von ESLint meldete max-lines für die Kataloge files.ts (425/417). 067097623 lagert die Texte der Markdown-Vorschau aus.
+- 044f7ba38 verschiebt das endgültige Verwerfen bis zum tatsächlichen Schließen des Fensters. Damit bleibt die Sicherung nach einem abgebrochenen Beenden erhalten. 72 gezielte Tests, davon 30 nach dem Aufteilen erneut erfolgreich.

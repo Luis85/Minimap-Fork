@@ -23,3 +23,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q60, Q87](../specs/markdown-experie
 
 - ed76be43e gebaut in Welle 7, Prüfung am Ende.
 - 10 gezielte Tests nach dem Merge bestanden. Benannte Versionen und Rücknahmesicherungen zählen nicht zum automatischen Limit. Zwischenbefund in runAction mit kognitiver Komplexität 17.
+- 819116bbf gibt bei nicht möglicher Versionslöschung einen geschlossenen Fehlergrund zurück. Der nächste Zugriff wiederholt die ausstehende Bereinigung. Test feste-texte und Gestaltungsprüfung sowie die beiden betroffenen Unit-Suiten bestanden.

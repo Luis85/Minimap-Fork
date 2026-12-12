@@ -22,3 +22,4 @@ M6 · Agenten-Review · [Spezifikation, Q41, Q85](../specs/markdown-experience.m
 ## Comments
 
 - 39af5d614 gebaut in Welle 12, Prüfung am Ende.
+- 14 gezielte Tests bestanden. 10a7e968f verschiebt die Texte des Auftrags nach einem Befund in feste-texte.test.ts aus review-prompt.ts in die Sprachkataloge. Gezielte Nachprüfung erfolgreich.

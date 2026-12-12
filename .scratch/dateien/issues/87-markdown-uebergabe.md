@@ -22,3 +22,4 @@ M6 · Agenten-Review · [Spezifikation, Q26, Q40, Q46, Q85](../specs/markdown-ex
 ## Comments
 
 - b8c5c5af0 gebaut in Welle 13, Prüfung am Ende.
+- 54 gezielte Tests und weitere neun nach dem Abgleich erfolgreich. Nur simulierte Sessions. Bei bestehenden Sessions wird der Text eingefügt und das Senden bleibt manuell. Eine Kopie allein erzeugt keinen Prüfstand. Keine echte Nachricht versendet.
