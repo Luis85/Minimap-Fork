@@ -38,7 +38,7 @@ const switcher = useWorkspaceSwitcherStore()
 
 /** Welche Übersicht der Hauptbereich zeigt, für `aria-current`. */
 const place = computed(() => {
-  if (mainView.page === 'inbox') return 'inbox'
+  if (mainView.page === 'inbox' || mainView.page === 'workflows') return mainView.page
   if (mainView.view.kind === 'open') return 'workspace'
   if (isFullscreen(mainView) || isSimplePage(mainView.page) || mainView.worktree) return undefined
   return mainView.workflowView ? 'features' : 'grid'
@@ -116,6 +116,25 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
         :aria-label="t.sidebar.nav.newFeature"
         :title="t.sidebar.nav.newFeature"
         @click="actions.newFeature()"
+      >
+        <AppIcon name="plus" />
+      </button>
+    </div>
+    <div class="view-line">
+      <button
+        type="button"
+        class="view-row"
+        :aria-current="place === 'workflows' ? 'page' : undefined"
+        @click="actions.workflows()"
+      >
+        <span class="name truncate">{{ t.workflows.title }}</span>
+      </button>
+      <button
+        type="button"
+        class="view-add add-workflow"
+        :aria-label="t.workflows.newWorkflow"
+        :title="t.workflows.newWorkflow"
+        @click="actions.workflows(true)"
       >
         <AppIcon name="plus" />
       </button>

@@ -13,8 +13,11 @@
 const simplePages = ['archive', 'ended', 'inbox'] as const
 export type SimplePage = (typeof simplePages)[number]
 
-/** Jede Seite: die ohne Angaben und das Board mit Feature Backlog und Epic. */
-export type PageKind = SimplePage | 'features' | 'board'
+/** Alle Hauptseiten einschließlich Board und Workflow-Bibliothek. */
+export type PageKind = SimplePage | 'features' | 'board' | 'workflows'
+
+/** Eine Auswahl gehört zum Verlauf. Ein neuer Entwurf hat erst nach der Anlage eine ID. */
+export type WorkflowTarget = { definition?: string; create?: never } | { create: true; definition?: never }
 
 /** Was Zurück und Vor wissen müssen, um zu prüfen, ob es eine Seite noch gibt. */
 export interface PageFacts {
@@ -40,7 +43,8 @@ const resolvers: Partial<Record<PageKind, (view: PageView, facts: PageFacts) => 
 export const isSimplePage = (kind: string | undefined): kind is SimplePage =>
   (simplePages as readonly (string | undefined)[]).includes(kind)
 
-const isPage = (kind: string): kind is PageKind => kind === 'features' || kind === 'board' || isSimplePage(kind)
+const isPage = (kind: string): kind is PageKind =>
+  kind === 'features' || kind === 'board' || kind === 'workflows' || isSimplePage(kind)
 
 /** Die Seite der Ansicht, oder `undefined` für Raster, Anordnung und Start. */
 export function pageOf(view: { kind: string }): PageKind | undefined {
