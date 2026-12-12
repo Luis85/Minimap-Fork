@@ -9,6 +9,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       markdownPositions: {},
       markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
       markdownFolds: {},
+      markdownLinkPreview: true,
       markdownShortCode: true,
       markdownShare: 50,
       markdownMode: 'read',

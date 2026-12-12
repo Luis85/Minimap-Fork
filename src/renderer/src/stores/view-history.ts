@@ -95,18 +95,17 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
       history.value = before
       return
     }
-    // Der Eintrag hält, was jetzt zu sehen ist: ohne Inhalte, die es nicht mehr gibt (app-rahmen/44).
-    const now = attached.current()
-    if (now) {
-      const settled =
-        target.view.kind === 'open' && target.view.restoreShares ? exactHistoryView(now) : historyView(now)
-      if (settled) {
-        const reading = target.view.reading
-        if (reading) positions.restore(reading)
-        const entry: HistoryEntry = reading ? { ...settled, reading } : settled
-        history.value = replaceCurrent(history.value, entry)
-      }
-    }
+    settle(target.view, attached.current())
+  }
+
+  /** Behalte nur die tatsächlich wiederhergestellten Inhalte und ihre Lesestelle (app-rahmen/44). */
+  function settle(target: HistoryEntry, now: View | undefined): void {
+    if (!now) return
+    const settled = target.kind === 'open' && target.restoreShares ? exactHistoryView(now) : historyView(now)
+    if (!settled) return
+    const { reading } = target
+    if (reading) positions.restore(reading)
+    history.value = replaceCurrent(history.value, reading ? { ...settled, reading } : settled)
   }
 
   /** Ein Schritt zurück. */

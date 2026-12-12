@@ -22,6 +22,10 @@ function choice<K extends keyof ReaderSettings>(key: K) {
 }
 
 const theme = choice('theme')
+const linkPreview = computed({
+  get: () => settings.values.markdownLinkPreview,
+  set: (value) => settings.set('markdownLinkPreview', value)
+})
 const shortCode = computed({
   get: () => settings.values.markdownShortCode,
   set: (value) => settings.set('markdownShortCode', value)
@@ -115,6 +119,9 @@ const metadata = choice('metadata')
       >
       <label class="metadata"
         ><input v-model="shortCode" type="checkbox" name="short-code" />{{ messages.codeBlocks.shorten }}</label
+      >
+      <label class="metadata"
+        ><input v-model="linkPreview" type="checkbox" name="link-preview" />{{ messages.documentLinks.enable }}</label
       >
     </div>
     <footer class="actions">

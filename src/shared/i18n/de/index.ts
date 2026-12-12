@@ -2,6 +2,7 @@
 import { tables } from './tables'
 import { codeBlocks } from './code-blocks'
 import { documentFind } from './document-find'
+import { documentLinks } from './document-links'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
@@ -28,6 +29,7 @@ export const de = {
   start,
   menu,
   dialogs,
+  documentLinks,
   documentFind,
   codeBlocks,
   tables,

@@ -68,5 +68,5 @@ export function useDocumentLinks(context: () => MarkdownContext) {
     } else if (event.button === 0 || event.button === 1) void visit(address, linkMode(event))
   }
 
-  return { follow, menu, failed, close, openWiki }
+  return { follow, menu, failed, close, openWiki, openLink: open }
 }

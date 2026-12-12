@@ -1,6 +1,6 @@
 /** Anfragen des Bereichs Suche. */
 import { search } from '../../../shared/contract/search'
-import type { FileSearch } from '../../explorer'
+import { linkExcerpt, linksOf, type FileSearch } from '../../explorer'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Logger } from '../../ports/logger'
@@ -17,6 +17,15 @@ export function routeSearch(
   searches: FileSearch
 ): Disposable {
   return router.area(search, {
+    linkExcerpt: async (input, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? linkExcerpt(files, environment.path, input) : { kind: 'missing' as const }
+    },
+    markdownLinks: async (path, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (!environment) return { incoming: [], outgoing: [], truncated: true }
+      return linksOf(path, await searches.markdownOf(files, environment.path, scopeOf(sender)))
+    },
     markdownSuggestions: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { documents: [], files: [], truncated: true }

@@ -65,6 +65,7 @@ export const SETTINGS = {
     ),
     () => ({})
   ),
+  markdownLinkPreview: v.optional(v.boolean(), true),
   markdownShortCode: v.optional(v.boolean(), true),
   markdownShare: v.optional(v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(80)), 50),
   markdownMode: v.optional(v.picklist(['read', 'split', 'source']), 'read'),
