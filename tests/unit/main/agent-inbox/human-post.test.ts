@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { fakeAppData } from '@tests/fakes/claude-data'
 import { absolutePath } from '@src/shared/brands'
 import { postFromInbox } from '@src/main/agent-inbox/human-post'
 import { message, snapshot, uid } from './delivery-fixture'
@@ -65,6 +66,77 @@ describe('Veröffentlichung aus dem Desktop', () => {
     expect(coordinator.publish).toHaveBeenCalledTimes(1)
     expect(writer.create).not.toHaveBeenCalled()
   })
+  it.each([
+    ['conflict', 'changed'],
+    ['unsafe-reference', 'unsafe-reference'],
+    ['invalid-fields', 'invalid-fields'],
+    ['archived', 'archived'],
+    ['invalid-recipients', 'invalid-recipients'],
+    ['damaged', 'unavailable']
+  ])('übersetzt die Ablehnung %s und startet keinen zweiten Schreibversuch', async (reason, expected) => {
+    const { post, coordinator, writer } = fixture()
+    coordinator.publish.mockResolvedValueOnce({ reason })
+    expect(await post({})).toEqual({ reason: expected })
+    expect(coordinator.publish).toHaveBeenCalledOnce()
+    expect(writer.create).not.toHaveBeenCalled()
+  })
+
+  it('prüft Identität, Laufzeit und Leserecht eines temporären Empfängers bis zum Schreiben', async () => {
+    const { writer, coordinator, live, data } = fixture()
+    const id = uid(508)
+    const actor = 'agent:temp'
+    const until = Date.now() + 60000
+    coordinator.resolve.mockResolvedValue({ value: { root, context, id, checkout: null } })
+    const appData = fakeAppData()
+    const grant = {
+      generation: uid(509),
+      client: 'MCP',
+      state: 'approved',
+      persistent: false,
+      canPersist: false,
+      requested: {
+        actor,
+        provider: 'temporary',
+        role: 'mailbox',
+        name: 'Temporär',
+        rights: ['read'],
+        targets: [],
+        until
+      }
+    }
+    appData.inspect = () => ({
+      kind: 'read',
+      value: { [id]: { trust: 'approval', entries: [{ connectionId: 'test', grant }] } }
+    })
+    const post = () =>
+      postFromInbox(
+        { context, writer, coordinator, snapshot: data, live, appData },
+        { ...input, mode: 'addressed', to: [actor] }
+      )
+    for (const patch of [
+      { actor: 'agent:other' },
+      { until: 1 },
+      { until: undefined },
+      { rights: ['send'] },
+      { provider: 'mailbox' }
+    ]) {
+      const previous = grant.requested
+      Object.assign(grant, { requested: { ...previous, ...patch } })
+      expect(await post()).toEqual({ reason: 'invalid-recipients' })
+      grant.requested = previous
+    }
+    expect(coordinator.publish).not.toHaveBeenCalled()
+    coordinator.publish.mockImplementationOnce(async (_path, _command, active: () => Promise<boolean>) => {
+      expect(await active()).toBe(true)
+      grant.state = 'revoked'
+      expect(await active()).toBe(false)
+      return { reason: 'unauthorized' }
+    })
+    expect(await post()).toEqual({ reason: 'unavailable' })
+    grant.state = 'approved'
+    expect(await post()).toEqual({ ok: true, id: threadId })
+  })
+
   it('erhält bestehende V1-Unterhaltungen und schützt das Archiv', async () => {
     const { post, coordinator, thread, writer } = fixture()
     delete thread.schemaVersion
