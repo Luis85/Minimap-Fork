@@ -38,6 +38,10 @@ export function routeRecipients(message: InboxMessage, thread: Chat): string[] {
 
 const actor = (profile: AgentProfile) => 'agent:' + profile.id
 
+function legacyProfile(profile: AgentProfile | undefined): profile is AgentProfile {
+  return !!profile && profile.schemaVersion !== 2 && profile.provider !== 'mailbox' && profile.activation !== 'disabled'
+}
+
 export function authorized(
   message: InboxMessage,
   thread: Chat,
@@ -46,13 +50,13 @@ export function authorized(
   prior: Iterable<DeliveryRecord>,
   checkout: string | null
 ): recipient is AgentProfile {
-  if (!recipient || recipient.activation === 'disabled') return false
+  // V2 benötigt einen eigenen Herkunfts- und Rechtebeleg des Koordinators.
+  if (message.schemaVersion === 2 || thread.schemaVersion === 2 || !legacyProfile(recipient)) return false
   if (!thread.participants.includes(message.from) || !thread.participants.includes(actor(recipient))) return false
   if (message.to.some((name) => !thread.participants.includes(name))) return false
   if (message.from.startsWith('human:')) return message.from === 'human:owner'
   const sender = profiles.find((profile) => actor(profile) === message.from)
-  if (!sender || sender.activation === 'disabled' || !message.to.every((name) => sender.allowedTargets.includes(name)))
-    return false
+  if (!legacyProfile(sender) || !message.to.every((name) => sender.allowedTargets.includes(name))) return false
   // Nur eine von einem Menschen begonnene Kette mit einem Turn dieses Absenders darf weiterlaufen.
   return Array.from(prior).some(
     (row) =>

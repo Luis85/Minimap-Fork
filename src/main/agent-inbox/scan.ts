@@ -41,6 +41,15 @@ function filesWithSuffix(entries: FolderEntry[]): FolderEntry[] {
   return entries.filter(({ name }) => name.endsWith('.md') && !name.startsWith('.'))
 }
 
+type Referenced = Pick<Thread, 'references'> & Pick<InboxMessage, 'context'>
+
+function pathsOf(item: Referenced) {
+  return [
+    ...item.references.flatMap((reference) => (reference.kind === 'epic' ? [] : [reference.path])),
+    ...(item.context?.artifacts ?? [])
+  ]
+}
+
 class Scan {
   readonly result: InboxScan = {
     threads: [],
@@ -104,13 +113,9 @@ class Scan {
     return { value, fingerprint: text.version }
   }
 
-  async safeReferences(
-    entry: EntryPath,
-    kind: 'thread' | 'message',
-    data: Pick<Thread, 'references'>
-  ): Promise<boolean> {
-    for (const reference of data.references) {
-      if (reference.kind !== 'epic' && (await this.files.checkReference(this.root, reference.path)) === undefined) {
+  async safeReferences(entry: EntryPath, kind: 'thread' | 'message', data: Referenced): Promise<boolean> {
+    for (const path of pathsOf(data)) {
+      if ((await this.files.checkReference(this.root, path)) === undefined) {
         this.problem(entry, kind, 'unsafe-reference')
         return false
       }
@@ -248,8 +253,7 @@ function relationshipProblem(
   return undefined
 }
 
-const hasFileReference = (item: Pick<Thread, 'references'>): boolean =>
-  item.references.some((reference) => reference.kind !== 'epic')
+const hasFileReference = (item: Referenced): boolean => pathsOf(item).length > 0
 
 function reusableThread(result: InboxScan): boolean {
   const thread = result.threads[0]

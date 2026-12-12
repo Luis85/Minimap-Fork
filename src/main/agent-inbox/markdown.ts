@@ -16,13 +16,11 @@ function validVersion(kind: DocumentKind, data: Record<string, unknown>): ReadPr
   if (version === 1)
     return kind === 'profile' && data['provider'] === 'mailbox' ? { reason: 'invalid-fields' } : undefined
   if (version !== 2) return { reason: 'unsupported-version' }
-  const parsed = v.safeParse(inboxProtocolV2[kind], data)
-  if (!parsed.success) return { reason: 'invalid-fields' }
   if (kind === 'message') {
     const message = v.safeParse(inboxProtocolV2.message, data)
-    if (message.success && message.output.context?.artifacts?.some((path) => !relativePath(path)))
-      return { reason: 'unsafe-reference' }
-  }
+    if (!message.success) return { reason: 'invalid-fields' }
+    if (message.output.context?.artifacts?.some((path) => !relativePath(path))) return { reason: 'unsafe-reference' }
+  } else if (!v.is(inboxProtocolV2[kind], data)) return { reason: 'invalid-fields' }
 }
 
 export function readDocument(

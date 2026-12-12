@@ -58,7 +58,11 @@ export class DeliveryInput {
   constructor(snapshot: InboxSnapshot) {
     this.checkout = snapshot.checkout
     this.profiles = snapshot.profiles
-    for (const thread of snapshot.threads) {
+    for (const candidate of snapshot.threads) {
+      // Der alte Zusteller kennt keine V2-Berechtigungsbelege. Auch der Verlauf
+      // eines laufenden V1-Auftrags darf keine ungeprüften V2-Daten übernehmen.
+      if (candidate.schemaVersion === 2) continue
+      const thread = { ...candidate, messages: candidate.messages.filter((message) => message.schemaVersion !== 2) }
       this.threads.add(thread.id)
       if (thread.lifecycle === 'archived') this.archivedThreads.add(thread.id)
       for (const message of thread.messages) this.messages.set(message.id, { thread, message })
