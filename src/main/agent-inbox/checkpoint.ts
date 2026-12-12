@@ -1,0 +1,99 @@
+import * as v from 'valibot'
+import { inboxIdSchema, messageSchema } from '../../shared/agent-inbox/model'
+import { parsedJson } from '../../shared/workflow/repo-config'
+import type { InboxJournal } from '../ports/inbox-journal'
+import type { InboxRoot } from './inbox-root'
+import type { InboxScan } from './scan'
+
+const digest = v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/))
+const identity = v.strictObject({
+  id: inboxIdSchema,
+  threadId: inboxIdSchema,
+  actor: messageSchema.entries.from,
+  fingerprint: digest
+})
+const origin = v.picklist(['verified', 'approval', 'conflict'])
+const pending = v.strictObject({ ...identity.entries, origin })
+const checkpoint = v.strictObject({
+  version: v.literal(1),
+  inboxId: v.pipe(v.string(), v.uuid()),
+  checkout: v.nullable(v.string()),
+  known: v.array(identity),
+  receipts: v.array(identity),
+  pending: v.array(pending)
+})
+type Seen = v.InferOutput<typeof identity>
+type Checkpoint = v.InferOutput<typeof checkpoint>
+export type PendingPublication = v.InferOutput<typeof pending>
+
+function key(item: Seen) {
+  return JSON.stringify([item.id, item.threadId, item.actor, item.fingerprint])
+}
+function unique(items: Seen[]) {
+  return items.length === new Set(items.map((item) => item.id)).size
+}
+
+export function previousCheckpoint(journal: InboxJournal, root: InboxRoot) {
+  let last: Checkpoint | undefined
+  for (const line of journal.lines) {
+    const parsed = v.safeParse(checkpoint, parsedJson(line))
+    if (!parsed.success || parsed.output.inboxId !== root.id) return { reason: 'damaged' } as const
+    last = parsed.output
+  }
+  if (last && ![last.known, last.receipts, last.pending].every(unique)) return { reason: 'damaged' } as const
+  return { value: last }
+}
+
+export async function saveCheckpoint(journal: InboxJournal, current: Checkpoint, previous?: Checkpoint) {
+  const line = JSON.stringify(current)
+  if (line === JSON.stringify(previous)) return { ok: true } as const
+  return journal.append(line)
+}
+
+/** Bekannte IDs bleiben auch nach Entfernen einer Datei belegt. Ein lokaler Beleg
+ * ist nur im selben Checkout und für genau die veröffentlichten Bytes gültig. */
+export function reconcile(
+  root: InboxRoot,
+  scan: InboxScan,
+  tracked: ReadonlySet<string>,
+  old?: Checkpoint
+): Checkpoint {
+  const prior = old?.checkout === root.checkout ? old : undefined
+  const known = new Map(prior?.known.map((row) => [row.id, row]))
+  const receipts = new Map(prior?.receipts.map((row) => [row.id, row]))
+  const waiting = new Map(prior?.pending.map((row) => [row.id, row]))
+  const pending: PendingPublication[] = []
+  for (const thread of scan.threads) {
+    for (const message of thread.messages) {
+      const row = { id: message.id, threadId: thread.id, actor: message.from, fingerprint: message.fingerprint }
+      const seen = known.get(row.id)
+      const receipt = receipts.get(row.id)
+      receipts.delete(row.id)
+      if (!seen) known.set(row.id, row)
+      if (!prior || message.schemaVersion !== 2 || thread.lifecycle !== 'open' || !message.expectsResponse) continue
+      const path = '.minimap/chats/' + thread.id + '/' + row.id + '.md'
+      if (tracked.has(path)) continue
+      const status = classify(row, seen, receipt, waiting.get(row.id))
+      if (status) pending.push({ ...row, origin: status })
+    }
+  }
+  return {
+    version: 1,
+    inboxId: root.id,
+    checkout: root.checkout,
+    known: [...known.values()],
+    receipts: [...receipts.values()],
+    pending
+  }
+}
+
+function classify(
+  row: Seen,
+  seen?: Seen,
+  receipt?: Seen,
+  waiting?: PendingPublication
+): PendingPublication['origin'] | undefined {
+  if ((seen && key(seen) !== key(row)) || (receipt && key(receipt) !== key(row))) return 'conflict'
+  if (seen) return waiting?.origin
+  return receipt ? 'verified' : 'approval'
+}
