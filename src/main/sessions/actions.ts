@@ -37,6 +37,8 @@ interface ActionSources {
     rootsOf(environmentPath: string): readonly string[]
     agentWorktreeOf(environmentPath: string, worktreePath: string): Promise<AgentWorktree>
   }
+  /** Vor dem Wecken einer Session: das Token ihres Studio-Werkzeugs tauschen (design-studio/24). */
+  wake?: ResumeDependencies['wake']
 }
 
 /**
@@ -89,7 +91,8 @@ export function sessionActions(sessions: Sessions, sources: ActionSources): Sess
       holdStarting: sessions.holdStarting,
       continuationOf,
       worktreeOf: worktreeOfCwd(sources),
-      terminals
+      terminals,
+      wake: sources.wake
     },
     stop: { ...stop, dialog, scopeOf },
     rename: {

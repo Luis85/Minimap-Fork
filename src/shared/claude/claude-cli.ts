@@ -8,6 +8,7 @@ import { sessionIdFrom } from '../brands'
 import { Failed } from '../failure'
 import type { Messages } from '../i18n'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
+import { studioStartArguments } from '../studio/studio-tool'
 
 export type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
 import { stripVTControlCharacters } from '../terminal/vt-control'
@@ -89,7 +90,7 @@ export function isAttachHelp(output: string): boolean {
   return /^Usage: claude attach\b/m.test(output)
 }
 
-/** Argumente für `claude --bg`. Ohne Wahl fehlt der Schalter. */
+/** Argumente für `claude --bg`. Ohne Wahl fehlt der Schalter. Mit `mcpConfig` nur der Server „studio“. */
 export function newSessionArguments(input: StartInput): string[] {
   // Ein Nullzeichen passt in keinen Befehl.
   const clean = (text = ''): string => text.replaceAll('\0', '')
@@ -101,7 +102,9 @@ export function newSessionArguments(input: StartInput): string[] {
     ...option('--effort', input.effort),
     ...option('--permission-mode', input.permissionMode),
     // `-n` in der Langform: Mit „=“ gilt auch ein Name mit „-“ am Anfang als Name.
-    ...option('--name', clean(input.name).trim())
+    ...option('--name', clean(input.name).trim()),
+    // Nur beim ersten Start einer Session aus dem Studio; Fortsetzen geht ohne (Spike 06 §2.3).
+    ...(input.mcpConfig ? studioStartArguments(input.mcpConfig) : [])
   ]
   if (prompt.trim()) {
     // Nach „--“ ist auch ein Text mit „-“ am Anfang kein Schalter. Ein
