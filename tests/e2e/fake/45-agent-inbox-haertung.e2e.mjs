@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { host } from '../support/driver.mjs'
 import {
@@ -14,20 +14,13 @@ import {
   windows
 } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
-import {
-  environmentReady,
-  openFolder,
-  pick,
-  project,
-  showStartPage,
-  switchToNewWindow,
-  withDialogs
-} from './support/shared.mjs'
+import { environmentReady, openFolder, pick, showStartPage, switchToNewWindow, withDialogs } from './support/shared.mjs'
 import {
   changeLimits,
   chatRoot,
   deliverySnapshot,
   inboxFixture,
+  inboxMarkdown,
   openInbox,
   owner,
   qaAgent,
@@ -81,21 +74,70 @@ nordlicht(({ openProject }) => {
   })
 
   test('behandelt mit dem Branch geladene Nachrichten als Historie', async () => {
+    const primary = await openProject()
+    await openInbox()
     const files = inboxFixture()
-    const git = join(project, '.git')
-    await mkdir(git)
+    // Nordlicht bleibt ein bestätigter Ordner ohne Git. Die zweite Umgebung
+    // besitzt ihr eigenes Repository bereits vor der ersten Registrierung.
+    const root = await realpath(await mkdtemp(join(e2eRoot, 'inbox-checkout-')))
+    const git = join(root, '.git')
+    const agents = join(root, '.minimap', 'agents')
     const indexLock = join(git, 'index.lock')
+    const answers = join(e2eRoot, 'git-antworten.json')
+    let installed = false
+    async function checkout(branch, head, tracked = '') {
+      await writeFile(join(git, 'HEAD'), 'ref: refs/heads/' + branch + '\n')
+      const recorded = JSON.stringify([
+        { args: ['--version'], stdout: 'git version 2.48.1\n' },
+        {
+          cwd: root,
+          args: ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain'],
+          stdout: `worktree ${root.replaceAll('\\', '/')}\nHEAD ${head}\nbranch refs/heads/${branch}\n\n`
+        },
+        { cwd: root, args: ['ls-files', '--cached', '-z', '--', '.minimap/chats/'], stdout: tracked }
+      ])
+      if (!installed) {
+        await writeFile(answers, recorded, { flag: 'wx' })
+        installed = true
+        return
+      }
+      const staging = join(git, 'wechsel.tmp')
+      await writeFile(staging, recorded, { flag: 'wx' })
+      await rename(staging, answers)
+    }
     try {
-      await writeFile(join(git, 'HEAD'), 'ref: refs/heads/inbox-vorher\n')
-      await files.profile(qaAgent)
-      await openProject()
+      await mkdir(git)
+      await checkout('inbox-vorher', 'a'.repeat(40))
+      await mkdir(agents, { recursive: true })
+      const id = qaAgent.slice('agent:'.length)
+      await writeFile(
+        join(agents, id + '.md'),
+        inboxMarkdown({ id, name: id, activation: 'addressed', allowed_targets: [owner] })
+      )
+      await showStartPage()
+      await withDialogs(async ({ choose }) => {
+        await pick(choose, root)
+        const known = windows()
+        await openFolder().click()
+        await switchToNewWindow(known, '#sidebar-tab-sessions')
+      })
       await openInbox()
       const initial = await snapshot()
-      // Der Fake bildet die Sperre und die Reihenfolge eines Checkouts am Dateisystem ab.
+      expect(initial.checkout).toBe('ref: refs/heads/inbox-vorher')
+      expect((await deliverySnapshot()).journalAvailable).toBe(true)
       await writeFile(indexLock, '', { flag: 'wx' })
-      const thread = await files.thread('Mit dem anderen Branch geladen')
+      const thread = await files.thread('Mit dem anderen Branch geladen', {}, join(root, '.minimap', 'chats'))
       const imported = await files.message(thread, 'INBOX_REPLY aus dem Checkout')
-      await writeFile(join(git, 'HEAD'), 'ref: refs/heads/inbox-nachher\n')
+      // Den gesperrten Zwischenstand tatsächlich vom laufenden Wächter lesen lassen.
+      await waitUntil(async () => {
+        const model = await snapshot()
+        return (
+          model.checkout === undefined &&
+          model.threads.some((chat) => chat.messages.some((message) => message.id === imported && !message.isNew))
+        )
+      })
+      const folder = '.minimap/chats/' + thread.id + '/'
+      await checkout('inbox-nachher', 'b'.repeat(40), folder + 'thread.md\0' + folder + imported + '.md\0')
       await unlink(indexLock)
       await waitUntil(async () => {
         const model = await snapshot()
@@ -105,15 +147,16 @@ nordlicht(({ openProject }) => {
           model.threads.some((chat) => chat.messages.some(({ id, isNew }) => id === imported && !isNew))
         )
       })
+      await selectInboxMessages()
       await expect(find('.chat-item*=Mit dem anderen Branch geladen')).toBeVisible()
+      expect((await deliverySnapshot()).deliveries.some(({ messageId }) => messageId === imported)).toBe(false)
       const fresh = await files.message(thread, 'INBOX_REPLY nach dem Checkout')
       await completed(fresh)
       expect((await deliverySnapshot()).deliveries.some(({ messageId }) => messageId === imported)).toBe(false)
     } finally {
-      await files.cleanup()
-      await rm(git, { recursive: true, force: true })
-      // Ohne Repository beginnt eine neue Grundlinie. Bis die Inbox das gesehen hat, würde sie
-      // Nachrichten des nächsten Falls als Historie übernehmen und nicht zustellen.
+      if (installed) await rm(answers, { force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 })
+      await switchTo(primary)
       await waitUntil(async () => (await snapshot()).checkout === null)
     }
   })
