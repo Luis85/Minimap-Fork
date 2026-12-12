@@ -35,7 +35,7 @@ export type AgentNote = { [field in AgentField]?: string | undefined } & {
 }
 
 /** Eine Rückmeldung, wie sie eingefroren im Auftrag steht: Nummer, ID, gesendete Revision, Kommentar. */
-export interface FrozenItem {
+interface FrozenItem {
   no: string
   note: string
   revision: number

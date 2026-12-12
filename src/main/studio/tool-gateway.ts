@@ -45,7 +45,7 @@ export interface ToolGrant {
 
 type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
 
-export interface ToolGatewayParts {
+interface ToolGatewayParts {
   now(): number
   /** Ein neues Token: 32 zufällige Bytes. */
   token(): string
@@ -184,5 +184,3 @@ export function createToolGateway(parts: ToolGatewayParts) {
     connect
   }
 }
-
-export type ToolGateway = ReturnType<typeof createToolGateway>

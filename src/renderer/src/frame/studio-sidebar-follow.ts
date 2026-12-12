@@ -9,7 +9,7 @@ import type { SessionId } from '../../../shared/brands'
 import { sessionByAnyId, type Session } from '../../../shared/session'
 import type { StudioEntry } from '../../../shared/studio/model'
 
-export type StudioSidebar =
+type StudioSidebar =
   /** Von Hand belegt: Es gilt, was der Nutzer hineingelegt hat. */
   | { kind: 'off' }
   /** Kein Tab, ein Tab ohne Prototyp oder noch nichts geladen: leer. */

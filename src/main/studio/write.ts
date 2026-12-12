@@ -22,7 +22,7 @@ import {
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { PROTOTYPES_FOLDER, prototypeEntry } from './read'
 
-export type StudioWrite = { ok: true; version: string } | Refused<StudioWriteReason>
+type StudioWrite = { ok: true; version: string } | Refused<StudioWriteReason>
 
 /** Legt einen Prototyp an; nie über eine vorhandene Datei. */
 export async function createPrototype(

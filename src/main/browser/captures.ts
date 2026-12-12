@@ -62,5 +62,3 @@ export function createCaptures({
     }
   }
 }
-
-export type Captures = ReturnType<typeof createCaptures>

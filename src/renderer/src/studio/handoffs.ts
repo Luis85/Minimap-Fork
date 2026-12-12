@@ -68,7 +68,7 @@ function stripState({ id, state }: HandoffRecord, session: SessionNow): HandoffS
 }
 
 /** Die Agentennotiz an einer Rückmeldung (N3, N4): aus welchem Auftrag, was der Agent schrieb, ob die App es prüfte. */
-export interface NoteOutcome {
+interface NoteOutcome {
   handoff: string
   /** `undefined`: „Keine Agentennotiz“. */
   agent: AgentNote | undefined

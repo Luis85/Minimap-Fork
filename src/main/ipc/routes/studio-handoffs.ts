@@ -23,7 +23,7 @@ import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
-export interface StudioHandoffsParts {
+interface StudioHandoffsParts {
   files: EnvironmentFiles
   /** Beobachtet `handoffs/` im Ordner des Fensters und in aktiven Worktrees (design-studio/18). */
   watcher: FileWatcher

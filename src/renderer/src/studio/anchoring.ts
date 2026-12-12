@@ -39,7 +39,7 @@ interface SearchPlace {
 }
 
 /** Die Anker der Rückmeldungen dieser Seite in einer Liste, dazu je Rückmeldung, wie viele es sind. */
-export interface PageAnchors {
+interface PageAnchors {
   anchors: AnchorFacts[]
   owners: { id: string; count: number }[]
 }

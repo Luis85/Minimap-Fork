@@ -29,7 +29,7 @@ export interface Prototype {
 }
 
 /** Was sich aus einer neueren Fassung zeigen lässt; was nicht passt, fehlt. */
-export interface PrototypePreview {
+interface PrototypePreview {
   schemaVersion: number
   id?: string | undefined
   name?: string | undefined
@@ -44,7 +44,7 @@ export interface PrototypePreview {
  */
 export type StudioFileReason = 'conflicted' | 'invalid-format' | 'invalid-fields'
 
-export type PrototypeRead =
+type PrototypeRead =
   | { kind: 'ok'; prototype: Prototype }
   | { kind: 'newer'; preview: PrototypePreview }
   | Refused<StudioFileReason>

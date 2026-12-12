@@ -127,7 +127,7 @@ export const SEMANTIC_ROLES: ReadonlySet<string> = new Set([
 
 export const axText = (value: unknown): string => (typeof value === 'string' ? value : '')
 const text = axText
-export const shortened = (name: string): string => (name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name)
+const shortened = (name: string): string => (name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name)
 
 export function attribute(attributes: string[] | undefined, wanted: string): string | undefined {
   const list = attributes ?? []

@@ -19,7 +19,7 @@ import type { StudioRefusal } from '../../../shared/studio/studio-refusal'
 
 type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
 
-export interface ServerIo {
+interface ServerIo {
   /** Die Umgebung des Prozesses; das Token wird daraus gelöscht. */
   env: Record<string, string | undefined>
   stdin: Readable

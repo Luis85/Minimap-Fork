@@ -10,9 +10,9 @@ import type { AnchorAncestor, PageRect } from '../browser-marking'
 import type { Note, NoteTarget } from './note'
 
 /** Gewichte (Konzept §7, S3): Summe der Höchstwerte 145, die Punktzahl wird auf 0–100 begrenzt. */
-export const WEIGHTS = { key: 80, roleName: 25, ancestors: 20, selector: 15, geometry: 5 } as const
+const WEIGHTS = { key: 80, roleName: 25, ancestors: 20, selector: 15, geometry: 5 } as const
 /** Eindeutiger Schlüssel auf passender Elementart: mindestens so viele Punkte. */
-export const KEY_SHORTCUT = 95
+const KEY_SHORTCUT = 95
 /** Schwellen (S3): automatisch ab 90 mit 30 Abstand zum Zweiten, Vorschlag ab 45. */
 export const THRESHOLDS = { auto: 90, gap: 30, suggest: 45 } as const
 /** So viele Ziele sucht eine Anfrage höchstens (Rückmeldungen einer Seite mal acht Ziele). */
@@ -76,7 +76,7 @@ export const wantedBy = (anchors: readonly AnchorFacts[]): PageWanted => ({
 })
 
 /** Warum ein Schlüssel nicht voll zählt oder abzieht (Spike 05, S3, S11). */
-export type KeyFlag = 'duplicate' | 'kind' | 'name-conflict' | 'conflict'
+type KeyFlag = 'duplicate' | 'kind' | 'name-conflict' | 'conflict'
 
 export interface ScoredElement {
   element: PageElement
@@ -92,7 +92,7 @@ export interface ScoredElement {
  * da, `unsupported` womöglich in einem Teil der Seite, den das Studio nicht
  * durchsucht (geschlossene Shadow Roots, Canvas).
  */
-export type TargetState = 'attached' | 'suggested' | 'ambiguous' | 'missing' | 'unsupported'
+type TargetState = 'attached' | 'suggested' | 'ambiguous' | 'missing' | 'unsupported'
 
 /** Das Wort je Ziel: ein gefundenes, aber nicht gerendertes Ziel heißt „verborgen“ (S13). */
 export type TargetWord = TargetState | 'hidden'

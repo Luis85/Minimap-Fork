@@ -15,7 +15,7 @@ import { followOnce } from '../composables/use-followers'
 import { useBrowserTabsStore } from './browser-tabs'
 
 /** Was die Fläche gerade zeigt: das eingefrorene Bild eines Dokuments und die Layoutgröße der Seite. */
-export interface SeenPage {
+interface SeenPage {
   tabId: string
   documentEpoch: number
   viewport: ViewportSize
@@ -29,7 +29,7 @@ export type CommentRequest =
   | { seq: number; tabId: string; documentEpoch: number; kind: 'area'; area: PageRect; capture: CaptureInfo }
 
 /** Was als Wort in der Modusleiste steht, wenn das Markieren nicht geht. */
-export type MarkingProblem = 'limit' | 'unavailable' | 'too-large' | 'over-budget'
+type MarkingProblem = 'limit' | 'unavailable' | 'too-large' | 'over-budget'
 
 /**
  * Elemente und Bereich markieren im Studio (design-studio/13, 14): die Auswahl am

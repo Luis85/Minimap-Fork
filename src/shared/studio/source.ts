@@ -18,7 +18,7 @@ export type PrototypeSource =
   | { kind: 'url'; origin: string; route: string; hmr_port?: number }
 
 /** So lang darf ein Pfad oder eine Route werden. */
-export const MAX_SOURCE_TEXT = 2_000
+const MAX_SOURCE_TEXT = 2_000
 
 /** Die Hosts, die als lokal gelten. `[::1]` ist wie `127.0.0.1` Loopback. */
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -30,13 +30,13 @@ export function isSourcePath(path: string): boolean {
 }
 
 /** Nur Herkunft: Schema, Loopback-Host, Port; keine Anmeldedaten, kein Pfad. */
-export function isLoopbackOrigin(value: string): boolean {
+function isLoopbackOrigin(value: string): boolean {
   const url = parseUrl(value)
   return !!url && url.origin === value && PROTOCOLS.has(url.protocol) && LOOPBACK_HOSTS.has(url.hostname)
 }
 
 /** Eine Route: beginnt mit `/`, ohne Query und Fragment. */
-export function isRoute(value: string): boolean {
+function isRoute(value: string): boolean {
   return value.startsWith('/') && !value.startsWith('//') && !/[?#\s]/.test(value) && value.length <= MAX_SOURCE_TEXT
 }
 

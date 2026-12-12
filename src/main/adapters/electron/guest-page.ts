@@ -26,7 +26,7 @@ export interface DomNode {
 }
 
 /** Was eine Seite für das Wiederfinden ausmacht, bevor die Boxen geholt sind. */
-export interface PageScan {
+interface PageScan {
   route: string
   keys: string[]
   /** Alle Elemente, die die Seite selbst sehen kann, ohne Box. */

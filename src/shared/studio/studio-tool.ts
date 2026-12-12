@@ -15,7 +15,7 @@ import { isStudioId } from './ids'
 import { STUDIO_REFUSALS, type StudioRefusal } from './studio-refusal'
 
 /** Der Name des MCP-Servers in der Konfiguration und im Werkzeugnamen. */
-export const STUDIO_SERVER = 'studio'
+const STUDIO_SERVER = 'studio'
 export const REPORT_RESULT = 'report_result'
 /** So heißt das Werkzeug für `--allowedTools`. */
 export const REPORT_RESULT_TOOL = `mcp__${STUDIO_SERVER}__${REPORT_RESULT}`
@@ -116,7 +116,6 @@ export const pipeRequestSchema = v.variant('op', [
   }),
   v.object({ id: v.number(), op: v.literal('call'), tool: v.pipe(v.string(), v.maxLength(200)), input: v.unknown() })
 ])
-export type PipeRequest = v.InferOutput<typeof pipeRequestSchema>
 
 /** Die Antwort des Gateways; `id` wie in der Anfrage, `null` bei einer unlesbaren Zeile. */
 export type PipeReply = { id: number | null } & ({ ok: true; result?: unknown } | { reason: StudioRefusal })

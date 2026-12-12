@@ -12,7 +12,7 @@ import { devOriginOf, guestUrlOf, type GuestSource } from '../../shared/browser-
 import type { Refused } from '../../shared/file-problem'
 import type { Page } from '../ports/page'
 
-export interface SourceLookups {
+interface SourceLookups {
   /** Die Umgebung des Fensters; ohne Umgebung lädt kein Tab. */
   environmentOf(page: Pick<Page, 'id'>): AbsolutePath | undefined
   /** Die registrierte Dev-Herkunft mit HMR-Port, oder `undefined`. */

@@ -34,7 +34,7 @@ const MAX_READ = 50
 
 type SessionFacts = Pick<Session, 'id' | 'replaces' | 'status' | 'worktree' | 'worktreeRemoved'>
 
-export interface HandoffResultsParts {
+interface HandoffResultsParts {
   files: EnvironmentFiles
   watcher: FileWatcher
   journal: HandoffJournal

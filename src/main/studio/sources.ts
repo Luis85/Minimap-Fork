@@ -19,7 +19,7 @@ const MAX_PROTOTYPES = 500
 
 type UrlSource = Extract<PrototypeSource, { kind: 'url' }>
 
-export interface StudioSources {
+interface StudioSources {
   /** Die registrierte Dev-Herkunft mit ihrem HMR-Port, oder `undefined`, wenn kein Prototyp sie nennt. */
   registeredOrigin(environment: AbsolutePath, origin: string): Promise<{ hmrPort?: number } | undefined>
   /** Die Wurzel einer Dateiquelle des Prototyps (S12); ohne Prototyp oder Session der Ordner des Fensters. */

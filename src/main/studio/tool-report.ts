@@ -20,7 +20,7 @@ import { HANDOFFS_FOLDER } from './handoff-read'
 
 type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
 
-export interface ReportParts {
+interface ReportParts {
   files: EnvironmentFiles
   journal: Pick<HandoffJournal, 'of'>
   /** Die Wörter, mit denen die Zeilen entstehen, und alle, in denen die Datei entstanden sein kann. */

@@ -30,7 +30,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { ScopeOf } from '../../page/window-scope'
 import type { AppRouter } from '../sender'
 
-export interface StudioParts {
+interface StudioParts {
   files: EnvironmentFiles
   watcher: FileWatcher
   appData: AppData

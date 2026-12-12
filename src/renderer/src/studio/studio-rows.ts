@@ -30,7 +30,7 @@ export interface StudioRow {
 }
 
 /** Die Quelle als Text: Pfad, Adresse oder „ohne Quelle“. */
-export function sourceText(source: PrototypeSource | null): string {
+function sourceText(source: PrototypeSource | null): string {
   if (!source) return m().studio.noSource
   return source.kind === 'file' ? source.path : sourceUrl(source)
 }

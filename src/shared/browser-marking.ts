@@ -16,7 +16,7 @@ export const MAX_TARGET_NAME = 120
 /** So viele benannte Kandidaten zeigt die Elementliste höchstens. */
 export const MAX_CANDIDATES = 200
 /** Ein Bereich ist mindestens so groß, in CSS-Pixeln der Seite (Konzept, Clickdummy C04). */
-export const MIN_AREA = 8
+const MIN_AREA = 8
 
 /** Ein Rechteck in CSS-Pixeln der Seite. */
 export interface PageRect {
@@ -80,7 +80,7 @@ const nodeId = v.pipe(v.number(), v.integer(), v.minValue(0))
 export const pageRectSchema = v.object({ x: coordinate, y: coordinate, width: length, height: length })
 const viewportSizeSchema = v.object({ width: length, height: length })
 
-export const elementAnchorSchema = v.object({
+const elementAnchorSchema = v.object({
   route: text(2048),
   viewport: viewportSizeSchema,
   tag: text(64),
@@ -176,7 +176,7 @@ export function areaFromDrag(
 }
 
 /** Warum die eingegebenen Zahlen kein Bereich sind. */
-export type AreaFieldProblem = 'not-a-number' | 'too-small' | 'outside'
+type AreaFieldProblem = 'not-a-number' | 'too-small' | 'outside'
 
 const wholeNumber = (field: string): number | undefined => {
   const trimmed = field.trim()

@@ -41,7 +41,7 @@ interface HostOptions {
 }
 
 /** Wie `claude` den MCP-Prozess startet: das Programm der App als Node mit dem gebündelten Skript. */
-export function studioServerCommand(execPath: string, script: string): StudioServerCommand {
+function studioServerCommand(execPath: string, script: string): StudioServerCommand {
   return { command: execPath, args: [script], env: { ELECTRON_RUN_AS_NODE: '1' } }
 }
 

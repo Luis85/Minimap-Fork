@@ -8,7 +8,7 @@
 import type { HandoffBodyWords } from './handoff-result'
 
 /** Was der Agent zu einer Rückmeldung gemeldet hat, schon geprüft. */
-export interface ReportedNote {
+interface ReportedNote {
   note: string
   change: string
   files?: readonly string[] | undefined

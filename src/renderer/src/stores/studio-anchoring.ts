@@ -25,7 +25,7 @@ interface Found {
 }
 
 /** Warum eine Neuzuordnung nicht gespeichert ist: die Gründe des Schreibens oder die Seite antwortet nicht. */
-export type AssignProblem = StudioWriteReason | 'unavailable'
+type AssignProblem = StudioWriteReason | 'unavailable'
 
 /**
  * Ziele der Rückmeldungen wiederfinden (design-studio/19, S3, S13): nach jedem

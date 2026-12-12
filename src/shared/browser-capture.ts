@@ -21,7 +21,7 @@ export const MAX_ENVIRONMENT_CAPTURE_BYTES = 100 * 1024 * 1024
  * Ältere Aufnahmen werden dafür nie still gelöscht: Sie können zu Rückmeldungen gehören.
  */
 const CAPTURE_REASONS = ['too-large', 'over-budget', 'unavailable'] as const
-export type CaptureReason = (typeof CAPTURE_REASONS)[number]
+type CaptureReason = (typeof CAPTURE_REASONS)[number]
 
 /** Ob eine Aufnahme mit `bytes` neben `used` belegten Bytes gespeichert werden darf. */
 export function captureRefusal(bytes: number, used: number): CaptureReason | undefined {

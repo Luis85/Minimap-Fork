@@ -7,7 +7,7 @@
  */
 
 /** Ab dieser Fensterbreite bleibt die linke Seitenleiste im Studio, wie sie eingestellt ist. */
-export const STUDIO_WIDE_WINDOW = 1440
+const STUDIO_WIDE_WINDOW = 1440
 
 /** Die Breite der rechten Leiste im Studio, solange der Nutzer keine gemerkt hat. */
 export const STUDIO_RIGHT_WIDTH = 380

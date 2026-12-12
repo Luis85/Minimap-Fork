@@ -57,7 +57,7 @@ async function filesIn(
  * Konfliktmarken oder ohne lesbares Frontmatter zählt nicht. Ticket 15 liest
  * Rückmeldungen ganz.
  */
-export async function openNoteCounts(files: EnvironmentFiles, environment: AbsolutePath): Promise<Map<string, number>> {
+async function openNoteCounts(files: EnvironmentFiles, environment: AbsolutePath): Promise<Map<string, number>> {
   const counts = new Map<string, number>()
   for (const name of await filesIn(files, environment, NOTES_FOLDER, /^an-.+\.md$/)) {
     const read = await files.readText(environment, childEntry(NOTES_FOLDER, name)!)
@@ -83,7 +83,7 @@ async function foldersIn(files: EnvironmentFiles, environment: AbsolutePath, fol
 }
 
 /** Die Clickdummies nach der Konvention `.scratch/<bereich>/prototype/<thema>/clickdummy.html`. */
-export async function findClickdummies(files: EnvironmentFiles, environment: AbsolutePath): Promise<Clickdummy[]> {
+async function findClickdummies(files: EnvironmentFiles, environment: AbsolutePath): Promise<Clickdummy[]> {
   const root = childEntry(ROOT_ENTRY, CLICKDUMMY_ROOT)
   const found: Clickdummy[] = []
   for (const area of await foldersIn(files, environment, root)) {

@@ -5,7 +5,7 @@
 import type { Group } from './command-types'
 
 /** Was das Menü eines Prototyps weiß. */
-export interface StudioMenuState {
+interface StudioMenuState {
   /** Fassung 1, gültig: Ändern und Löschen gehen. Eine neuere Fassung ist nur lesbar. */
   editable: boolean
   /** Eine Session ist zugeordnet: „Session wechseln …“ statt „Session zuordnen …“. */

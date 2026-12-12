@@ -37,7 +37,7 @@ import { useViewStore } from './view'
 type Editable = Extract<NoteEntry, { kind: 'editable' }>
 
 /** Was über dem Entwurf steht, wenn Speichern abgelehnt wurde (Clickdummy C10). */
-export type NoteConflict = { kind: 'changed'; version: string; revision: number; comment: string } | { kind: 'gone' }
+type NoteConflict = { kind: 'changed'; version: string; revision: number; comment: string } | { kind: 'gone' }
 
 /** Eine neue ID je Entwurf, nicht je Klick (S7): Ein zweiter Klick bekommt `exists`. */
 const newId = (): string => studioId('an', Date.now(), crypto.getRandomValues(new Uint8Array(STUDIO_ID_RANDOM_BYTES)))

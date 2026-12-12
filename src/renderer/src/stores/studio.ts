@@ -26,7 +26,7 @@ import { useWorkflowTemplatesStore } from './workflow-templates'
 type Editable = Extract<StudioEntry, { kind: 'editable' }>
 
 /** Der Dialog des Reiters, den gerade einer zeigt. */
-export type StudioDialog = { kind: 'dev-url'; id: string } | { kind: 'assign'; id: string }
+type StudioDialog = { kind: 'dev-url'; id: string } | { kind: 'assign'; id: string }
 
 /** Eine neue ID je Absicht (Dialog, Zeile), nicht je Klick (S7). */
 const newId = (): string => studioId('pr', Date.now(), crypto.getRandomValues(new Uint8Array(STUDIO_ID_RANDOM_BYTES)))

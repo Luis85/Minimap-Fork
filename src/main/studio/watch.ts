@@ -123,5 +123,3 @@ export function createStudioWatch(parts: StudioWatchParts) {
     }
   }
 }
-
-export type StudioWatch = ReturnType<typeof createStudioWatch>

@@ -18,7 +18,7 @@ export const NOTE_REVIEWS = ['open', 'in-review', 'resolved'] as const
 export type NoteReview = (typeof NOTE_REVIEWS)[number]
 
 /** Ein semantischer Vorfahr des Ziels, wie der Anker ihn kennt (Ticket 19). */
-export interface NoteAncestor {
+interface NoteAncestor {
   role: string
   name: string
   key?: string | undefined

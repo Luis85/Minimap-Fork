@@ -41,13 +41,13 @@ const toolSessionSchema = v.object({
 type ToolSession = v.InferOutput<typeof toolSessionSchema>
 
 /** Ein Start mit Werkzeug: die Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`. */
-export interface ToolStart {
+interface ToolStart {
   config: AbsolutePath
   bind(session: SessionId): void
   cancel(): void
 }
 
-export interface StudioToolParts {
+interface StudioToolParts {
   host: StudioToolHost | undefined
   appData: AppData
   files: EnvironmentFiles
