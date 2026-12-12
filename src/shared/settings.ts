@@ -66,6 +66,7 @@ export const SETTINGS = {
   /** Board: „Nur offene“. */
   workflowOpenOnly: v.optional(v.boolean(), false),
   /** Board: Spalten oder Liste. */
+  workflowLibraryLayout: v.optional(v.picklist(['gallery', 'list']), 'gallery'),
   workflowLayout: v.optional(v.picklist(['board', 'list']), 'board'),
   /** Letzte Wahl „Danach gleich eine Session starten“ in „Neues Ticket“; ohne Wahl gilt die Konfiguration. */
   workflowTicketSession: v.optional(v.boolean()),

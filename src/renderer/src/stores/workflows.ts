@@ -133,6 +133,7 @@ export const useWorkflowsStore = defineStore('workflows', () => {
   }
 
   return {
+    peek: (file: string) => api.workflows.open({ file }),
     listing,
     base,
     draft,
