@@ -9,6 +9,7 @@ import { tex } from '@mdit/plugin-tex'
 import type { typesetter } from './markdown-math'
 import { tasklist } from '@mdit/plugin-tasklist'
 import type { FilesMessages } from '../../../shared/i18n/de/files'
+import { addSafeElements } from './markdown-safe-elements'
 import { addCallouts } from './markdown-callouts'
 import { addWikiSyntax } from './wiki-syntax'
 
@@ -65,6 +66,7 @@ export function documentParser(base: Parser) {
   addWikiSyntax(parser)
   Object.assign(parser.renderer.rules, base.renderer.rules)
   addCallouts(parser)
+  addSafeElements(parser)
   // Ein Dateiname wie README.md ist keine Webadresse.
   parser.linkify.set({ fuzzyLink: false, fuzzyEmail: false })
   parser.use(tex, {
