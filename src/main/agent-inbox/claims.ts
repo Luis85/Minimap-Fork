@@ -1,0 +1,162 @@
+import { randomUUID } from 'node:crypto'
+import * as v from 'valibot'
+import type { AbsolutePath } from '../../shared/brands'
+import type { InboxRoot } from './inbox-root'
+import type { InboxCoordinator } from './coordinator'
+import {
+  readClaims,
+  offerSchema,
+  reserveSchema,
+  acknowledgmentSchema,
+  conflict,
+  type InboxClaimRow,
+  type Claims,
+  type ClaimResult,
+  type Acknowledgment,
+  type Reservation,
+  type Offer
+} from './claim-ledger'
+
+type Live = () => Promise<boolean>
+type Command = Reservation | Acknowledgment
+type Proof = InboxCoordinator['claimProof']
+const unauthorized = { reason: 'unauthorized' } as const
+const invalid = { reason: 'invalid_input' } as const
+const expired = { reason: 'expired' } as const
+
+function reserve(row: InboxClaimRow, command: Reservation, claims: Claims, now: number): ClaimResult {
+  if (row.revision !== command.expectedRevision) return conflict
+  if (command.via === 'mailbox' && !command.holder) return unauthorized
+  const expiresAt = Math.min(now + command.leaseMs, command.deadline ?? Number.MAX_SAFE_INTEGER)
+  if (expiresAt <= now) return expired
+  for (const entry of claims.deliveries.values()) {
+    if (entry.row.recipient === row.recipient && ['claimed', 'running', 'uncertain'].includes(entry.row.state))
+      return { reason: 'busy' }
+  }
+  if (row.state !== 'queued') return conflict
+  return {
+    value: { ...row, state: 'claimed', revision: row.revision + 1, claimId: randomUUID(), via: command.via, expiresAt }
+  }
+}
+
+function acknowledge(row: InboxClaimRow, command: Acknowledgment, now: number): ClaimResult {
+  if (!row.expiresAt || row.expiresAt <= now) return expired
+  if (row.claimId !== command.claimId) return conflict
+  const next = { ...row, revision: row.revision + 1 }
+  if (command.resultId && command.phase !== 'completed') return invalid
+  if (command.phase === 'received' && ['claimed', 'running'].includes(row.state))
+    return { value: { ...next, receivedAt: row.receivedAt ?? now } }
+  if (command.phase === 'started' && row.state === 'claimed')
+    return { value: { ...next, state: 'running', startedAt: now } }
+  if (row.state === 'running' && (command.phase === 'completed' || command.phase === 'failed')) {
+    return { value: { ...next, state: command.phase, resultId: command.resultId } }
+  }
+  return conflict
+}
+
+async function recover(row: InboxClaimRow, root: InboxRoot, proof: Proof): Promise<InboxClaimRow> {
+  const revision = row.revision + 1
+  if (row.state === 'claimed') {
+    const { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt } = row
+    return { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt, revision, state: 'queued' }
+  }
+  const resultId = await proof.result(root, row)
+  return { ...row, revision, state: resultId ? 'completed' : 'uncertain', resultId }
+}
+
+async function reconcile(claims: Claims, root: InboxRoot, proof: Proof, now: number) {
+  for (const { row, checkout, holder } of claims.deliveries.values()) {
+    if (checkout !== root.checkout || !row.expiresAt || row.expiresAt > now) continue
+    if (row.state !== 'claimed' && row.state !== 'running') continue
+    const next = await recover(row, root, proof)
+    const result = await claims.append(next, next.claimId ? holder : undefined)
+    if ('reason' in result) return result
+  }
+}
+
+function replay(claims: Claims, row: InboxClaimRow, key: string, content: string): ClaimResult | undefined {
+  const previous = claims.receipts.get(key)
+  if (!previous) return
+  if (previous.operation?.content !== content) return conflict
+  if (previous.row.claimId !== row.claimId) return expired
+  if (row.state === 'uncertain') return { reason: 'uncertain' }
+  return { value: row }
+}
+
+export function createInboxClaims(coordinator: InboxCoordinator, now: () => number = Date.now) {
+  const open = coordinator.journal('claims')
+  const proof = coordinator.claimProof
+
+  async function run<T>(
+    context: AbsolutePath,
+    work: (root: InboxRoot, claims: Claims) => Promise<ClaimResult<T>>
+  ): Promise<ClaimResult<T>> {
+    return coordinator.run(context, async (root) => {
+      const journal = await open(root.root)
+      if ('reason' in journal) return journal
+      try {
+        const claims = readClaims(journal, root)
+        if ('reason' in claims) return claims
+        const refusal = await reconcile(claims, root, proof, now())
+        if (refusal) return refusal
+        return await work(root, claims)
+      } finally {
+        await journal.close()
+      }
+    })
+  }
+
+  function offer(context: AbsolutePath, item: Offer) {
+    return run<InboxClaimRow>(context, async (root, claims) => {
+      const parsed = v.safeParse(offerSchema, item)
+      if (!parsed.success) return invalid
+      if (!(await proof.source(root, parsed.output))) return conflict
+      return claims.offer(parsed.output)
+    })
+  }
+
+  function list(context: AbsolutePath, actor?: string) {
+    return run<InboxClaimRow[]>(context, async (root, claims) => ({
+      value: [...claims.deliveries.values()]
+        .filter((entry) => entry.checkout === root.checkout && (!actor || entry.row.recipient === actor))
+        .map((entry) => entry.row)
+    }))
+  }
+
+  function command(context: AbsolutePath, request: Command, live: Live) {
+    return run<InboxClaimRow>(context, async (root, claims) => {
+      const entry = claims.deliveries.get(request.deliveryId)
+      if (!entry || entry.checkout !== root.checkout) return { reason: 'missing' }
+      const { row } = entry
+      if (row.recipient !== request.actor || !(await live())) return unauthorized
+      const holder = proof.hash(JSON.stringify([request.actor, request.holder ?? null]))
+      const key = proof.hash(JSON.stringify([request.actor, request.idempotencyKey]))
+      const content = proof.hash(JSON.stringify(request))
+      const prior = replay(claims, row, key, content)
+      if (prior) return prior
+      if ('phase' in request) {
+        if (entry.holder !== holder) return unauthorized
+        if (request.resultId && request.resultId !== (await proof.result(root, row))) return conflict
+      }
+      if (!(await proof.source(root, row))) return conflict
+      if (!(await live())) return unauthorized
+      const result = 'phase' in request ? acknowledge(row, request, now()) : reserve(row, request, claims, now())
+      if ('reason' in result) return result
+      return claims.append(result.value, holder, { key, content })
+    })
+  }
+
+  return {
+    list,
+    offer,
+    async reserve(context: AbsolutePath, request: Reservation, live: Live): Promise<ClaimResult> {
+      const parsed = v.safeParse(reserveSchema, request)
+      return parsed.success ? command(context, parsed.output, live) : invalid
+    },
+    async acknowledge(context: AbsolutePath, request: Acknowledgment, live: Live): Promise<ClaimResult> {
+      const parsed = v.safeParse(acknowledgmentSchema, request)
+      return parsed.success ? command(context, parsed.output, live) : invalid
+    }
+  }
+}
+export type InboxClaims = ReturnType<typeof createInboxClaims>
