@@ -219,6 +219,25 @@ export const files: FilesMessages = {
     overwrite: 'Overwrite',
     cancel: 'Cancel'
   },
+  reader: {
+    button: 'Aa',
+    title: 'Reading preferences',
+    font: 'Font',
+    fonts: { sans: 'Sans · Inter', serif: 'Serif · Source Serif 4', mono: 'Mono · JetBrains Mono' },
+    size: (pixels) => `Size · ${pixels} px`,
+    width: 'Reading width',
+    widths: { narrow: 'Narrow', normal: 'Normal', full: 'Full width' },
+    leading: 'Line spacing',
+    spacings: {
+      workspace: 'Workspace · 1.52',
+      compact: 'Compact · 1.45',
+      normal: 'Normal · 1.7',
+      relaxed: 'Wide · 1.9'
+    },
+    metadata: 'Show word count and reading time',
+    reset: 'Reset',
+    done: 'Done'
+  },
   markdown: {
     openHere: 'Open in pane',
     openBeside: 'Open beside',

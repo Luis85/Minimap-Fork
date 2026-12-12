@@ -36,6 +36,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     expect(fresh().all()).toEqual({
       ...stored,
       rightSidebarWidth: null,
+      markdownReader: settingDefaults().markdownReader,
       sessionTreeCollapsed: {},
       sessionsLayout: 'cards'
     })
@@ -49,6 +50,12 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     const before = onDisk()
     fresh().set('workflowLayout', 'board')
     expect(onDisk()).toEqual({ ...before, workflowLayout: 'board' })
+  })
+
+  it('merkt die Wahl im Lesemenü über einen Neustart', () => {
+    const choice = { ...settingDefaults().markdownReader, font: 'mono', size: 13, metadata: true } as const
+    fresh().set('markdownReader', choice)
+    expect(fresh().get('markdownReader')).toEqual(choice)
   })
 
   it('ohne Datei gelten die Vorgaben', () => {
