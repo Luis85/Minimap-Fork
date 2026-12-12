@@ -36,7 +36,7 @@ const locked = computed(() => props.busy || !!store.conflict)
     </button>
     <button
       v-else-if="store.draft?.version"
-      class="button primary"
+      class="button"
       type="button"
       :disabled="busy"
       @click="$emit('show', 'restore')"
