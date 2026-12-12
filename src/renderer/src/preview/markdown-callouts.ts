@@ -1,4 +1,3 @@
-import { messagesFor } from '../../../shared/i18n'
 import type { MarkdownIt, Token } from 'markdown-it'
 import type { callouts } from '../../../shared/i18n/de/callouts'
 
@@ -83,9 +82,7 @@ function convert(tokens: Token[], index: number, labels: typeof callouts, escape
 
 export function addCallouts(parser: MarkdownIt) {
   parser.core.ruler.before('inline', 'document-callouts', (state) => {
-    const language = state.env['calloutLanguage']
-    if (language !== 'de' && language !== 'en') return
-    const labels = messagesFor(language).files.markdown.callouts
+    const { callouts: labels } = state.env['texts'] as { callouts: typeof callouts }
     for (const [index, token] of state.tokens.entries()) {
       if (token.type === 'blockquote_open') convert(state.tokens, index, labels, parser.utils.escapeHtml)
     }
