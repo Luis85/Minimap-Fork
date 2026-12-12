@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { InboxAccessDecision, InboxAccessSnapshot } from '../../../shared/agent-inbox/access'
+import type { InboxSetupCommand } from '../../../shared/agent-inbox/project-setup'
 import { inboxAccess } from '../../../shared/contract/inbox-access'
 import { inboxRequest } from '../agent-inbox/ipc'
 import { api } from '../app/api'
@@ -25,5 +26,11 @@ export const useInboxAccess = defineStore('inbox-access', () => {
     busy.value = false
   }
 
-  return { snapshot, busy, failed, load }
+  function setup(command: InboxSetupCommand) {
+    return inboxRequest(inboxAccess.setup.input, command, api.inboxAccess.setup, { invalid: failure, failed: failure })
+  }
+  function configuration(verify: boolean) {
+    return api.inboxAccess.configuration({ verify }).catch(() => failure)
+  }
+  return { snapshot, busy, failed, load, setup, configuration }
 })

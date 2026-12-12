@@ -331,3 +331,5 @@ export { createInboxDispatch, type InboxDispatch } from './dispatch'
 
 export { createInboxMcp } from './mcp'
 export { inboxMcpTools } from './mcp-tools'
+
+export { projectSetup } from './project-setup'
