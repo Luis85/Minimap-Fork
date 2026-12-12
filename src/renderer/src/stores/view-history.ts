@@ -5,7 +5,7 @@ import {
   remember,
   restoredReading,
   addJump,
-  type HistoryEntry,
+  type ViewHistoryEntry,
   canBack,
   canForward,
   empty,
@@ -28,7 +28,7 @@ export interface ViewHistoryHost {
    * Zeigt die Ansicht, so wie es sie heute noch gibt. `true`: Der Wechsel ist
    * durch; `false`: Er kam nicht zustande, etwa nach „Abbrechen“ in der Rückfrage.
    */
-  show(view: HistoryEntry): Promise<boolean>
+  show(view: ViewHistoryEntry): Promise<boolean>
   /** Die Ansicht, die jetzt zu sehen ist. */
   current(): View | undefined
 }
@@ -100,15 +100,15 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
   }
 
   /** Behalte nur die tatsächlich wiederhergestellten Inhalte und ihre Lesestelle (app-rahmen/44). */
-  function settle(target: HistoryEntry, now: View | undefined, direction: -1 | 1): void {
+  function settle(target: ViewHistoryEntry, now: View | undefined, direction: -1 | 1): void {
     if (!now) return
     const settled = target.kind === 'open' && target.restoreShares ? exactHistoryView(now) : historyView(now)
     if (!settled) return
     const reading = restoredReading(history.value, settled, direction)
-    const entry: HistoryEntry = settled
+    const entry: ViewHistoryEntry = settled
     if (reading && (entry.kind === 'open' || entry.kind === 'detail')) {
       positions.restore(reading)
-      const positioned: HistoryEntry = { ...entry, reading }
+      const positioned: ViewHistoryEntry = { ...entry, reading }
       history.value = replaceCurrent(history.value, positioned)
       return
     }

@@ -51,10 +51,10 @@ export interface ReadingPosition {
 }
 
 /** Nur der Verlauf merkt sich die Position. Die Anordnung bleibt davon unabhängig. */
-export type HistoryEntry = View & { reading?: ReadingPosition }
+export type ViewHistoryEntry = View & { reading?: ReadingPosition }
 
 export interface History {
-  entries: readonly HistoryEntry[]
+  entries: readonly ViewHistoryEntry[]
   /** Die Ansicht, die gerade zu sehen ist: ein Index in `entries`. */
   index: number
 }
@@ -92,7 +92,7 @@ function sharesOf(node: LayoutNode): unknown {
   return node.kind === 'pane' ? null : [node.shares, node.children.map(sharesOf)]
 }
 
-function sameEntry(a: HistoryEntry, b: HistoryEntry): boolean {
+function sameEntry(a: ViewHistoryEntry, b: ViewHistoryEntry): boolean {
   if (a.reading?.path !== b.reading?.path || a.reading?.top !== b.reading?.top) return false
   if (a.reading?.source?.anchor !== b.reading?.source?.anchor || a.reading?.source?.head !== b.reading?.source?.head)
     return false
@@ -210,7 +210,7 @@ export function go(
   history: History,
   step: -1 | 1,
   resolves: Resolves
-): { history: History; view: HistoryEntry } | undefined {
+): { history: History; view: ViewHistoryEntry } | undefined {
   const index = reachable(history, step, resolves)
   if (index === undefined) return undefined
   return { history: { ...history, index }, view: history.entries[index]! }
