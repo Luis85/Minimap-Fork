@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { randomUUID } from 'node:crypto'
+import { jobDecision, jobState } from '../../shared/agent-inbox/jobs'
 import { inboxAgentAddress as agent } from '../../shared/agent-inbox/access'
 import { inboxIdSchema as id } from '../../shared/agent-inbox/model'
 import { parsedJson } from '../../shared/workflow/repo-config'
@@ -14,7 +15,8 @@ const rowSchema = v.strictObject({
   ...offerSchema.entries,
   deliveryId: id,
   revision: time,
-  state: v.picklist(['queued', 'claimed', 'running', 'completed', 'failed', 'uncertain']),
+  state: jobState,
+  decision: v.optional(jobDecision),
   claimId: v.optional(id),
   via: v.optional(via),
   expiresAt: v.optional(time),
@@ -73,7 +75,7 @@ function consistent(event: Event, previous?: Event) {
     keyOf(old) === keyOf(row) &&
     old.threadId === row.threadId &&
     old.fingerprint === row.fingerprint &&
-    !['completed', 'failed', 'uncertain'].includes(old.state)
+    !['completed', 'failed', 'uncertain', 'reassigned'].includes(old.state)
   )
 }
 

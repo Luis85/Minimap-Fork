@@ -1,0 +1,48 @@
+export const inboxJobs = {
+  title: 'Auftrag',
+  origin: 'Zum Ursprung',
+  next: 'Zur Neuzuweisung',
+  target: 'Zuweisen an',
+  note: 'Grund oder Ergebnis',
+  apply: 'Übernehmen',
+  close: 'Schließen',
+  retry: 'Veröffentlichung wiederholen',
+  confirm: 'Neu zuweisen und bisherigen Empfänger benachrichtigen',
+  missing: 'Keine weiteren Empfänger',
+  pending: 'Veröffentlichung ausstehend',
+  action: {
+    complete: 'Erledigen',
+    decline: 'Ablehnen',
+    block: 'Blockieren',
+    ask: 'Rückfrage',
+    reassign: 'Neu zuweisen'
+  },
+  outcome: {
+    complete: 'Erledigt',
+    decline: 'Abgelehnt',
+    block: 'Blockiert',
+    ask: 'Rückfrage',
+    reassign: 'Weitergegeben'
+  },
+  state: {
+    queued: 'Wartet',
+    claimed: 'Übernommen',
+    running: 'In Arbeit',
+    completed: 'Erledigt',
+    failed: 'Gescheitert',
+    uncertain: 'Unklar',
+    declined: 'Abgelehnt',
+    blocked: 'Blockiert',
+    question: 'Rückfrage',
+    reassigned: 'Weitergegeben'
+  },
+  error: {
+    busy: 'Bereits übernommen',
+    conflict: 'Auftrag wurde geändert',
+    unavailable: 'Auftrag nicht verfügbar',
+    unauthorized: 'Keine Freigabe',
+    missing: 'Auftrag nicht gefunden',
+    uncertain: 'Ausgang unklar',
+    invalid_input: 'Ungültige Eingabe'
+  }
+}

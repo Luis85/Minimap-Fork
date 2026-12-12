@@ -98,7 +98,8 @@ export async function waitForReply(session: Session, args: ArgumentsOf<'wait_for
       const root = await parts.coordinator.resolve(peer.context)
       if ('reason' in root || root.value.id !== peer.id || root.value.checkout !== peer.checkout) return unavailable
       const current = authenticate(parts, peer, scan)
-      if ('reason' in current || current.value.grant.generation !== grant.generation) return unauthorized
+      if ('reason' in current) return current
+      if (current.value.grant.generation !== grant.generation) return unauthorized
       if (Date.now() >= deadline) return expired
       return response(scan, actor, args.parent_id)
     }

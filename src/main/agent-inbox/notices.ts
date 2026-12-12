@@ -64,6 +64,7 @@ function bundle(root: AbsolutePath, parts: Parts) {
   let observedDelivery = false
   let baseline: number | undefined
   function eligible(items: Item[]) {
+    if (!items.length) return []
     const focus = parts.focused()
     if (focus && contexts.has(focus)) return []
     try {

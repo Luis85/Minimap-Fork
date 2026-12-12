@@ -1,14 +1,14 @@
 import { claimProof } from './claim-proof'
-import type { AbsolutePath } from '../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { InboxIdentity, InboxLease, InboxPeer, InboxResult } from '../ports/inbox-host'
 import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../ports/inbox-journal'
 import type { GitCli } from '../ports/git-cli'
 import type { InboxThreadWriter } from './thread-writer'
-import type { PublicationRequest } from './publication'
+import { restorePublications, type PublicationRequest } from './publication'
 import { resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
 import { createInboxScanner, type InboxScan } from './scan'
-import { previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
+import { appendReceipt, previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
 
 interface Parts extends RootDependencies {
   files: EnvironmentFiles
@@ -169,29 +169,50 @@ export function createInboxCoordinator(parts: Parts) {
     )
   }
 
+  async function publicationBaseline(
+    root: InboxRoot,
+    journal: InboxJournal
+  ): Promise<{ initial: boolean } | JournalRefusal> {
+    const previous = previousCheckpoint(journal, root)
+    if ('reason' in previous) return previous
+    if (previous.value?.checkout === root.checkout) return { initial: !!previous.value.initial }
+    const chats = childEntry(ROOT_ENTRY, '.minimap', 'chats')
+    const kind = await parts.files.kind(root.root, chats, { follow: false })
+    // Bei einem nachweislich leeren Stamm ist die leere Baseline bereits vollständig.
+    if (typeof kind !== 'string') return kind.reason === 'missing' ? { initial: false } : unavailable
+    if (kind !== 'folder') return unavailable
+    const entries = await parts.files.list(root.root, chats)
+    return Array.isArray(entries) ? { initial: entries.length > 0 } : unavailable
+  }
+
   async function publish(context: AbsolutePath, command: PublicationRequest, live: () => Promise<boolean>) {
     return run(context, (root) =>
       withCheckpoint(root, async (journal) => {
         if (command.inboxId !== root.id) return conflict
-        const status = await refresh(root, journal)
+        const status = await publicationBaseline(root, journal)
         if ('reason' in status) return status
         const log = await publications(root.root)
         if ('reason' in log) return log
         try {
+          const history = restorePublications(log)
+          if ('reason' in history) return history
           const active = async () =>
             !closed && sameCheckout(root, await resolveInboxRoot(parts, context)) && (await live())
           const result = await parts.writer.publish(root.root, log, command, active)
           if ('reason' in result) return result
-          const current = status.value
-          if (current.known.some((row) => row.id === result.messageId)) return result
+          // Eine Wiederholung darf auch nach Journalverlust oder Branchwechsel
+          // keinen bereits verbrauchten Beleg wieder in den Abgleich einstellen.
+          const known = Array.from(history.records.values()).some(
+            (record) => record.published && record.row.messageId === result.messageId
+          )
+          if (known) return result
           const receipt = {
             id: result.messageId,
             threadId: result.threadId,
             actor: command.actor,
             fingerprint: result.fingerprint
           }
-          const receipts = [...current.receipts.filter((row) => row.id !== receipt.id), receipt]
-          const saved = await saveCheckpoint(journal, { ...current, receipts }, current)
+          const saved = await appendReceipt(journal, root, status.initial, receipt)
           return 'reason' in saved ? saved : result
         } finally {
           // Auch nach einem unklaren Append beim nächsten Auftrag das Journal neu lesen.

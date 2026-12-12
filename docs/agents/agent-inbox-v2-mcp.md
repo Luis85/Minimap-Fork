@@ -74,7 +74,7 @@ Ohne Anspruch antwortet `reply` standardmäßig passiv auf die Elternnachricht. 
 
 ## Begrenzt auf eine Antwort warten
 
-V2.1 bietet externen Teilnehmern optional `wait_for_reply`. Für `parent_id` die eigene Nachrichten-ID angeben. Ohne Zeitangabe endet der Aufruf spätestens nach fünf Sekunden. Zulässig sind 1 bis 20.000 Millisekunden. Das Ergebnis enthält die Nachrichten- und die Unterhaltungs-ID der Antwort. Bei Fristablauf gilt `expired`. Widerruf, Ablauf der Freigabe und Trennung beenden den Vorgang ebenfalls. Es entsteht kein Modellaufruf. Für längere Wartezeiten die Arbeit abgeben und später das Postfach lesen.
+V2.1 bietet externen Teilnehmern optional `wait_for_reply`. Für `parent_id` die eigene Nachrichten-ID angeben. Ohne Zeitangabe endet der Aufruf spätestens nach fünf Sekunden. Zulässig sind 1 bis 20.000 Millisekunden. Je Verbindung ist ein Warteaufruf gleichzeitig möglich. Weitere Warteaufrufe melden `busy`. Währenddessen bleiben andere Befehle auf derselben Verbindung verfügbar. Das Ergebnis enthält die Nachrichten- und die Unterhaltungs-ID der Antwort. Bei Fristablauf gilt `expired`. Widerruf, Ablauf der Freigabe und Trennung beenden den Vorgang ebenfalls. Es entsteht kein Modellaufruf. Für längere Wartezeiten die Arbeit abgeben und später das Postfach lesen.
 
 ~~~json
 {"name":"wait_for_reply","arguments":{"parent_id":"<message_id>","timeout_ms":5000}}
