@@ -85,21 +85,22 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
     expect(document.activeElement).toBe(origin)
   })
 
-  it('bietet bei zu kleiner Vorlage zuerst eine erneute Auswahl an', async () => {
+  it('übernimmt mehr Inhalte, als die Vorlage Plätze hat, in zusätzliche Felder', async () => {
     const { wrapper } = await setup()
     const main = useViewStore()
     await main.open({ kind: 'file', path: 'a.md' })
     await main.open({ kind: 'file', path: 'b.md' })
     const choice = wrapper.findAll('.workspace-row-choice').find((row) => row.text().includes(preset.name))
     await choice!.trigger('click')
-    expect(wrapper.get('.workspace-apply .primary').text()).toBe('Andere Vorlage wählen …')
-    expect(wrapper.get('.workspace-capacity-message').text()).toContain('2 belegt')
+    expect(wrapper.find('.workspace-capacity-message').exists()).toBe(false)
+    expect(wrapper.get('.workspace-apply .primary').text()).toBe('Inhalte übernehmen')
     await wrapper.get('.workspace-apply .primary').trigger('click')
     await flushPromises()
-    expect(document.activeElement).toBe(
-      wrapper.findAll('.workspace-row-choice').find((row) => row.text().includes(preset.name))?.element
-    )
-    expect(main.arrangementPanes).toHaveLength(2)
+    expect(main.arrangementPanes.map(({ content }) => content)).toEqual([
+      { kind: 'file', path: 'a.md' },
+      { kind: 'file', path: 'b.md' }
+    ])
+    expect(main.arrangement?.durable).toBe(true)
   })
 
   it('speichert die gewählte Vorlagenform und fokussiert den Auslöser', async () => {
@@ -129,7 +130,7 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
     await flushPromises()
     expect(main.activePane).toBe(pane)
     expect(main.activeFile).toBe('arbeit.md')
-    expect(main.arrangement?.fixed).toBe(true)
+    expect(main.arrangement?.durable).toBe(true)
     expect(wrapper.find('.workspace-picker').exists()).toBe(false)
     expect(api.app.changeWorkspace.mock.calls.filter(([change]) => change.kind === 'open-draft')).toHaveLength(1)
 

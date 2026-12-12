@@ -285,12 +285,12 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   expect(document.activeElement).toBe(opener)
 })
 
-describe('Datei im festen Platz wählen (app-rahmen/58)', () => {
-  async function pickInFixedPane() {
+describe('Datei im freien Platz einer Vorlage wählen (app-rahmen/58)', () => {
+  async function pickInSlot() {
     const { wrapper } = await view()
     const main = useViewStore()
     const dialogs = useDialogsStore()
-    await main.switchWorkspace({ ...single('p1'), fixed: true })
+    await main.switchWorkspace({ ...single('p1'), durable: true })
     const pane = main.activePane!
     const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
     await chooser.trigger('click')
@@ -304,13 +304,13 @@ describe('Datei im festen Platz wählen (app-rahmen/58)', () => {
   }
 
   it('füllt den Platz, in dem die Dateisuche geöffnet wurde', async () => {
-    const { main, pane, chooseFile } = await pickInFixedPane()
+    const { main, pane, chooseFile } = await pickInSlot()
     await chooseFile()
     expect(main.panes).toEqual([{ kind: 'pane', id: pane, content: { kind: 'file', path: 'plan.md' } }])
   })
 
   it('verwirft das verspätete Ergebnis nach dem Wechsel der Ansichtszuordnung', async () => {
-    const { main, pane, chooseFile } = await pickInFixedPane()
+    const { main, pane, chooseFile } = await pickInSlot()
     const previous = main.restorations
     // Beim Speichern als Ansicht kann dieselbe Feld-ID eine neue Zuordnung bekommen.
     main.retainWorkspaceSlots()
