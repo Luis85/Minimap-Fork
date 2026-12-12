@@ -33,7 +33,7 @@ export function useMarkdownDraft(path: string, session: Session, preview: Readon
   function wanted(): DraftWrite['draft'] {
     const base = model.base.value
     if (discarded || !base || !model.dirty.value) return null
-    return { text: model.draft.value, baseHash: base.hash }
+    return { text: model.draft.value, baseHash: base.hash, ...(base.text === undefined ? {} : { baseText: base.text }) }
   }
 
   async function write(draft: DraftWrite['draft']): Promise<boolean> {
@@ -88,7 +88,7 @@ export function useMarkdownDraft(path: string, session: Session, preview: Readon
     const saved = offer.value
     if (!saved || !canRestore.value || !preview.value) return
     offer.value = undefined
-    model.restore({ draft: saved.text, base: { hash: saved.baseHash, text: undefined } })
+    model.restore({ draft: saved.text, base: { hash: saved.baseHash, text: saved.baseText } })
     // Der vorhandene Konfliktweg prüft den letzten Stand, auch bei Löschen und Umbenennen.
     model.accept(preview.value)
   }

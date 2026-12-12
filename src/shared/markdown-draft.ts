@@ -12,6 +12,8 @@ export const markdownPath = v.pipe(
 const revision = v.pipe(v.string(), v.nonEmpty(), v.maxLength(100))
 const content = {
   text: v.pipe(v.string(), v.maxLength(2 * PREVIEW_TEXT_BYTES)),
+  // Bei älteren Sicherungen ist nur der Hash bekannt.
+  baseText: v.exactOptional(v.pipe(v.string(), v.maxLength(2 * PREVIEW_TEXT_BYTES))),
   baseHash: v.nullable(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)))
 }
 

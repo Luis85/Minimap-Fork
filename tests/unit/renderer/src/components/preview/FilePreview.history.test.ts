@@ -32,7 +32,7 @@ it('vergleicht den Stand mit dem Editor und sichert vor dem Übernehmen den aktu
   expect(api.preview.save).not.toHaveBeenCalled()
   expect(wrapper.find('.file-preview .dirty').exists()).toBe(true)
   expect(api.preview.writeMarkdownDraft).toHaveBeenCalledWith(
-    expect.objectContaining({ draft: { text: 'Früher', baseHash: 'h1' } })
+    expect.objectContaining({ draft: { text: 'Früher', baseHash: 'h1', baseText: 'Heute' } })
   )
 })
 it('behält den Text bei gescheiterter Sicherung und verlangt vor dem Löschen eine Bestätigung', async () => {

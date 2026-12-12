@@ -1,4 +1,19 @@
 export const readerMessages = {
+  merge: {
+    compare: 'Fassungen zusammenführen',
+    mine: 'Lokaler Entwurf',
+    base: 'Gemeinsame Basis',
+    theirs: 'Datei auf dem Datenträger',
+    result: 'Ergebnis bearbeiten',
+    save: 'Ergebnis speichern',
+    unknown: 'Für diese ältere Sicherung ist keine gemeinsame Basis verfügbar.',
+    combined: 'Getrennte Änderungen sind im Vorschlag zusammengeführt. Prüfe das Ergebnis vor dem Speichern.',
+    overlap: (n: number) =>
+      `Prüfe ${n} überlappende Änderungen. Das Ergebnis enthält dort zunächst den lokalen Text. Ergänze fehlende Änderungen von außen vor dem Speichern.`,
+    failed: 'Das Ergebnis wurde nicht gespeichert. Der Entwurf bleibt erhalten. Prüfe die Datei erneut.',
+    stale: 'Eine Fassung hat sich erneut geändert. Sichere bei Bedarf deinen Vorschlag und öffne den Vergleich erneut.',
+    renamed: (path: string) => `„${path}“ daneben öffnen`
+  },
   draft: {
     available: 'Für diese Datei gibt es einen lokalen Entwurf.',
     restore: 'Entwurf wiederherstellen',

@@ -1,6 +1,21 @@
 import type { readerMessages as de } from '../de/markdown-reader'
 
 export const readerMessages: typeof de = {
+  merge: {
+    compare: 'Merge versions',
+    mine: 'Local draft',
+    base: 'Common base',
+    theirs: 'File on disk',
+    result: 'Edit result',
+    save: 'Save result',
+    unknown: 'No common base is available for this older backup.',
+    combined: 'The proposal combines independent changes. Review the result before saving.',
+    overlap: (n) =>
+      `Review ${n} overlapping edits. The result starts with the local text in those places. Include any missing external changes before saving.`,
+    failed: 'Could not save the result. Your draft is intact. Check the file again.',
+    stale: 'A version changed again. Copy your proposal if needed and reopen the comparison.',
+    renamed: (path) => `Open “${path}” beside this file`
+  },
   draft: {
     available: 'A local draft is available for this file.',
     restore: 'Restore draft',

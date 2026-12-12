@@ -44,7 +44,7 @@ export const filePreview = schemaOf<FilePreview>()(
     }),
     v.object({ kind: v.literal('image'), mimeType: v.string(), data: bytes }),
     v.object({ kind: v.literal('none'), tooLarge: v.exactOptional(v.boolean()) }),
-    v.object({ kind: v.literal('unavailable'), reason: unavailableReason })
+    v.object({ kind: v.literal('unavailable'), reason: unavailableReason, movedTo: v.exactOptional(markdownPath) })
   ])
 )
 
