@@ -23,7 +23,7 @@ function route() {
   const files = {
     kind: async (_root: AbsolutePath, entry: EntryPath): Promise<EntryKind> => (existing.has(entry) ? 'file' : 'other')
   }
-  const registry = { environmentOf: (page: Page) => (page === inFolder ? { path: root, name: 'minimap' } : undefined) }
+  const registry = { environmentOf: (page: Page) => (page === inFolder ? { path: root, name: 'minimap' } : null) }
   return routeHarness<Page>((router) => routeRecent(router, data, files, registry, log))
 }
 

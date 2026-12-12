@@ -13,8 +13,20 @@ export type SearchTab = (typeof SEARCH_TABS)[number]
 /** Auf der Startseite gibt es nur Aktionen (Q26). */
 export const START_TABS: readonly SearchTab[] = ['all', 'actions']
 
-/** Die Gruppen unter „Alle“ in fester Folge (Q21); jede ist eine Quelle. */
-export const SOURCE_ORDER = ['sessions', 'tickets', 'files', 'actions', 'chats', 'worktrees', 'shells'] as const
+/**
+ * Die Gruppen unter „Alle“ in fester Folge (Q21); jede ist eine Quelle. „Ordner“
+ * gibt es nur auf der Startseite (Q26, suche/05).
+ */
+export const SOURCE_ORDER = [
+  'sessions',
+  'tickets',
+  'files',
+  'actions',
+  'chats',
+  'worktrees',
+  'shells',
+  'folders'
+] as const
 /** „Text“ steht nur in seinem Reiter, nicht unter „Alle“ (Q5). */
 export type SourceId = (typeof SOURCE_ORDER)[number] | 'text'
 
@@ -27,6 +39,7 @@ const SOURCE_TAB: Readonly<Record<SourceId, SearchTab | undefined>> = {
   chats: 'chats',
   worktrees: undefined,
   shells: undefined,
+  folders: undefined,
   text: 'text'
 }
 

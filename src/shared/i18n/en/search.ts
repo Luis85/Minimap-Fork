@@ -30,6 +30,7 @@ export const search: SearchMessages = {
     chats: 'Chats',
     worktrees: 'Worktrees',
     shells: 'Terminals',
+    folders: 'Folders',
     text: 'Text'
   },
   more: (group: string) => `All ${group.toLowerCase()}`

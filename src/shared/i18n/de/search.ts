@@ -31,6 +31,7 @@ export const search = {
     chats: 'Chats',
     worktrees: 'Worktrees',
     shells: 'Terminals',
+    folders: 'Ordner',
     text: 'Text'
   },
   /** Der Link einer Gruppe unter „Alle“ in ihren Reiter. */

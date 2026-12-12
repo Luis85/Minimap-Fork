@@ -10,6 +10,7 @@ import {
   innerText,
   keys,
   pause,
+  restartApp,
   test,
   waitUntil,
   e2eRoot
@@ -118,6 +119,31 @@ nordlicht(({ openProject, startPage }) => {
       } finally {
         await writeFile(agentsFile, agents)
       }
+    })
+
+    test('zuletzt verwendet: eine im Explorer geöffnete Datei steht nach dem Neustart oben unter „Dateien“ (suche/05)', async () => {
+      const recentFile = join(e2eRoot, 'profile', 'recent-items.json')
+      const fileRow = (name) => find(`[role="treeitem"][title="${name}"]`)
+      await openProject()
+      await fileRow('docs').click()
+      await fileRow('Konzept.md').click()
+      await fileRow('README.md').click()
+      await waitUntil(
+        async () => {
+          const stored = await readFile(recentFile, 'utf8').catch(() => '')
+          return stored.indexOf('README.md') >= 0 && stored.indexOf('README.md') < stored.indexOf('Konzept.md')
+        },
+        { timeoutMsg: 'recent-items.json hat die geöffneten Dateien nicht.' }
+      )
+
+      await restartApp()
+      await openProject()
+      await lupe().click()
+      await expect(find('.group-head*=Dateien', search())).toBeVisible()
+      const files = findAll('[role="group"][aria-labelledby="app-search-group-files"] [role="option"] .name', search())
+      expect((await files.allInnerTexts()).map((name) => name.trim()).slice(0, 2)).toEqual(['README.md', 'Konzept.md'])
+      await keys(Key.Escape)
+      await expect(search()).not.toBeAttached()
     })
   })
 })
