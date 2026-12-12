@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { shallowReactive } from 'vue'
 import type { NewSessionRequest } from '../../../shared/new-session'
 import type { PaneId } from '../../../shared/pane'
+import type { StartSessionResult } from '../../../shared/session'
 import type { SessionProgress } from '../../../shared/session-progress'
 import type { TerminalSize } from '../../../shared/terminal'
 import { api } from '../app/api'
@@ -11,7 +12,7 @@ import { m } from '../composables/use-i18n'
 import { readableFailure } from '../errors/readable-error'
 import * as steps from '../sessions/start-steps'
 import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
-import { failedStart, progressed, type BackgroundStart } from './new-session-outcome'
+import { failedStart, progressed } from './new-session-outcome'
 import { createStartFollowUps } from './new-session-follow-ups'
 import { useDialogsStore } from './dialogs'
 import { useDrawerStore } from './drawer'
@@ -25,6 +26,13 @@ import type { SessionId } from '../../../shared/brands'
 import { retryRequest } from '../sessions/new-session-form'
 
 type StartDestination = Pick<NewSessionState, 'placement' | 'onStarted'>
+type StartFailure = Extract<StartSessionResult, { ok: false }>
+
+/** Direkt ins Ziel, solange es noch passt. Nach einer Rückfrage gilt das Ziel des Vollbildstarts. */
+interface BackgroundTarget extends StartDestination {
+  wanted(): boolean
+  place(id: SessionId): void
+}
 
 /**
  * Der Start einer neuen Session: aus dem Dialog, als Schnellstart oder aus dem
@@ -89,6 +97,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
     return startNewSessionNow(request, ticket)
   }
 
+  function initialStart(request?: NewSessionRequest, ticket?: SessionLink): NewSessionState {
+    return { requestId: ++requestId, request, ticket, build: steps.startBuild(performance.now(), request) }
+  }
+
   async function startNewSessionNow(
     request?: NewSessionRequest,
     ticket?: SessionLink,
@@ -103,12 +115,9 @@ export const useNewSessionStore = defineStore('newSession', () => {
     const destination = reserve ? await reserveFixed() : placement
     if (reserve && !destination) return
     const state: NewSessionState = {
-      requestId: ++requestId,
-      request,
-      ticket,
+      ...initialStart(request, ticket),
       placement: destination,
-      ...(onStarted && { onStarted }),
-      build: steps.startBuild(performance.now(), request)
+      ...(onStarted && { onStarted })
     }
     showNewSession(state)
     await launch(state)
@@ -162,44 +171,45 @@ export const useNewSessionStore = defineStore('newSession', () => {
     await launch(launched)
   }
 
-  /** Startet und zeigt danach die Session oder den Fehler. */
-  async function launch(state: NewSessionState, terminal?: TerminalSize): Promise<void> {
+  /** Eine gestartete Session behält Aufbau und Ticket, auch wenn ihr Ziel inzwischen belegt ist. */
+  async function launch(state: NewSessionState, terminal?: TerminalSize, target?: BackgroundTarget): Promise<void> {
     const result = await api.newSession
       .start({ request: state.request, requestId: state.requestId, terminal })
       .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
-    const shown = terminals.newSession?.requestId === state.requestId ? terminals.newSession : state
-    const current = { ...shown, request: retryRequest(shown.request, result) }
+    const current = terminals.newSession?.requestId === state.requestId ? terminals.newSession : state
+    if (!result.ok) {
+      if (target) return backgroundFailed(current, result, target)
+      return fullscreenFailed(current, result, terminal)
+    }
+    const { sessionId } = result
+    // Ein schon angehängtes Terminal setzt seine Schritte fort.
+    terminals.builds.set(
+      sessionId,
+      steps.continueWith(current.build, terminals.builds.get(sessionId), performance.now())
+    )
+    if (!target) terminals.newSession = undefined
+    terminals.add(sessionId)
+    if (!target) showStartedSession(sessionId, current)
+    // Erst jetzt: Abbruch oder Fehler lassen das Ticket, wie es ist.
+    if (current.ticket) linkTicket?.(current.ticket, sessionId)
+    if (target?.wanted()) target.place(sessionId)
+  }
+
+  function fullscreenFailed(state: NewSessionState, result: StartFailure, terminal?: TerminalSize): void {
+    const current = { ...state, request: retryRequest(state.request, result) }
     // Verlangt Claude Code eine Bestätigung, geht es gleich ins Terminal: Dort
     // fragt es selbst. Scheitert schon der Start im Terminal, bleibt der Fehler.
     // Wie ein Fehler kommt die Frage nach vorn, auch wenn man woanders ist. Der
     // Schritt „Session gestartet“ läuft dabei weiter.
-    if (
-      !result.ok &&
-      confirmsInTerminal(result.failure) &&
-      !terminal &&
-      terminals.newSession?.requestId === state.requestId
-    ) {
+    if (confirmsInTerminal(result.failure) && !terminal && terminals.newSession?.requestId === state.requestId) {
       return showNewSession({ ...current, requestId: ++requestId, inTerminal: true })
     }
     // Auch wenn man inzwischen woanders ist: Sonst ginge der Fehler verloren.
-    if (!result.ok)
-      return showNewSession(failedStart(current, result, performance.now(), blockedRequest === state.requestId))
-    // Die Schritte bleiben stehen: Das Terminal setzt sie fort, auch eines, das
-    // die Session schon im Hintergrund angehängt hat.
-    terminals.builds.set(
-      result.sessionId,
-      steps.continueWith(current.build, terminals.builds.get(result.sessionId), performance.now())
-    )
-    terminals.newSession = undefined
-    // Vielleicht hat sie schon ein Terminal, weil sie im Hintergrund läuft.
-    terminals.add(result.sessionId)
-    if (current.onStarted) current.onStarted(result.sessionId)
-    else showStartedSession(result.sessionId, current.placement)
-    // Erst jetzt: Abbruch oder Fehler lassen das Ticket, wie es ist.
-    if (current.ticket) linkTicket?.(current.ticket, result.sessionId)
+    showNewSession(failedStart(current, result, performance.now(), blockedRequest === state.requestId))
   }
 
-  function showStartedSession(id: SessionId, placement: SessionPlacement | undefined): void {
+  function showStartedSession(id: SessionId, { placement, onStarted }: StartDestination): void {
+    if (onStarted) return onStarted(id)
     if (!view.newSessionShown) return
     if (!placement) {
       // Freie Anordnungen bekommen wie bisher ein neues Feld (terminal/35).
@@ -213,55 +223,31 @@ export const useNewSessionStore = defineStore('newSession', () => {
     else void view.park()
   }
 
-  /**
-   * Startet eine Schnellstart-Session, ohne die Ansicht zu wechseln: für
-   * `startInPane`. Verlangt Claude Code eine Bestätigung, kommt der Start doch
-   * ins Vollbild, weil es dort selbst fragt (`confirm`). Läuft gerade ein Start
-   * im Vollbild oder ist ein Dialog offen, bleibt es bei dem: `busy`.
-   */
-  async function startInBackground(
-    wanted: () => boolean,
-    request?: NewSessionRequest,
-    ticket?: SessionLink,
-    destination: StartDestination = {}
-  ): Promise<BackgroundStart> {
-    const state: NewSessionState = {
-      requestId: ++requestId,
-      request,
-      build: steps.startBuild(performance.now(), request)
+  /** Rückfragen und halbe Worktrees brauchen das Vollbild. Ein laufender Start behält es. */
+  function backgroundFailed(state: NewSessionState, result: StartFailure, target: BackgroundTarget): void {
+    if (confirmsInTerminal(result.failure)) {
+      if (!target.wanted() || dialogs.busy() || isStarting()) return
+      if (target.onStarted) useDrawerStore().closeRightDrawer()
+      return showConfirmInTerminal(retryRequest(state.request, result), state.ticket, target)
     }
-    const result = await api.newSession
-      .start({ request, requestId: state.requestId })
-      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
-    if (!result.ok) {
-      if (result.failure.kind === 'worktree-incomplete') return showIncomplete({ ...state, ticket }, result)
-      if (!confirmsInTerminal(result.failure)) return { kind: 'failed', message: result.failure.message }
-      if (!wanted() || dialogs.busy() || isStarting()) return { kind: 'busy' }
-      // Das Vollbild legt die Anordnung nur beiseite: Es verlässt kein Feld, also fragt nichts.
-      if (destination.onStarted) useDrawerStore().closeRightDrawer()
-      showConfirmInTerminal(retryRequest(request, result), ticket, destination)
-      return { kind: 'confirm' }
-    }
-    terminals.builds.set(
-      result.sessionId,
-      steps.continueWith(state.build, terminals.builds.get(result.sessionId), performance.now())
-    )
-    terminals.add(result.sessionId)
-    return { kind: 'started', sessionId: result.sessionId }
+    // „Entfernen“ und „Erneut anlegen“ bleiben auch bei geändertem Ziel verfügbar (worktree-management/17).
+    if (result.failure.kind === 'worktree-incomplete' && !dialogs.busy() && !isStarting())
+      return showNewSession(failedStart(state, result, performance.now()))
+    notices.showNotice(m().environment.pane.startFailed, result.failure.message)
   }
 
   /** Schnellstart für die rechte Seitenleiste. Nur bei einer Rückfrage wechselt der Hauptbereich. */
   async function startForSidebar(place: (id: SessionId, confirmed: boolean) => void): Promise<void> {
     if (!startup.requireClaude() || dialogs.busy() || isStarting()) return
     const workspaceShown = view.view.kind === 'open'
-    const started = await startInBackground(() => true, undefined, undefined, {
+    await launch(initialStart(), undefined, {
+      wanted: () => true,
+      place: (id) => place(id, false),
       onStarted: (id) => {
         if (view.newSessionShown) void (workspaceShown ? view.unpark() : view.navigate({ type: 'leave' }))
         place(id, true)
       }
     })
-    if (started.kind === 'failed') notices.showNotice(m().environment.pane.startFailed, started.message)
-    if (started.kind === 'started') place(started.sessionId, false)
   }
 
   /**
@@ -409,30 +395,15 @@ export const useNewSessionStore = defineStore('newSession', () => {
     const wanted = (): boolean =>
       owner === view.restorations && !!shownIn() && sameContent(shownIn()?.content, origin?.content)
     startingPanes.add(pane)
-    const started = await startInBackground(wanted, request, ticket, { placement })
-    startingPanes.delete(pane)
-    if (started.kind === 'failed') notices.showNotice(m().environment.pane.startFailed, started.message)
-    if (started.kind !== 'started') return
-    // Erst jetzt: Abbruch oder Fehler lassen das Ticket, wie es ist.
-    if (ticket) linkTicket?.(ticket, started.sessionId)
-    // Nur wenn das Feld noch da ist, auch hinter dem Raster, und zeigt, was es beim Start zeigte; sonst läuft die Session weiter, ohne ein Feld zu nehmen.
-    if (wanted()) {
-      terminals.replaceWithSession(pane, started.sessionId)
+    try {
+      await launch(initialStart(request, ticket), undefined, {
+        wanted,
+        placement,
+        place: (id) => terminals.replaceWithSession(pane, id)
+      })
+    } finally {
+      startingPanes.delete(pane)
     }
-  }
-
-  /**
-   * Ein Start im Hintergrund, dessen Worktree halb steht (worktree-management/17):
-   * ins Vollbild, dort „Entfernen“ und „Erneut anlegen“; nie ein neuer Versuch
-   * daneben. Ist das Vollbild belegt, bleibt es bei der Meldung im Feld.
-   */
-  function showIncomplete(
-    state: NewSessionState,
-    result: { failure: Failure; incomplete?: string | undefined; gitMessage?: string | undefined }
-  ): BackgroundStart {
-    if (dialogs.busy() || isStarting()) return { kind: 'failed', message: result.failure.message }
-    showNewSession(failedStart(state, result, performance.now()))
-    return { kind: 'incomplete' }
   }
 
   const followUps = createStartFollowUps({

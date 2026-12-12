@@ -148,6 +148,29 @@ describe('„In Minimap bestätigen“', () => {
   })
 })
 
+describe('Gleichzeitige Starts', () => {
+  it('die Session in der rechten Seitenleiste lässt den laufenden Start im Vollbild unberührt', async () => {
+    const sidebar = useRightSidebarStore()
+    let finish!: () => void
+    api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('rechts') }).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve({ ok: true, sessionId: sid('mitte') })
+      })
+    )
+    const right = sidebar.createSession()
+    const main = newSessions.startNewSession()
+    const requestId = terminals.newSession!.requestId
+    await right
+    expect(sidebar.terminalId).toBe('rechts')
+    expect(mainView.newSessionShown).toBe(true)
+    expect(terminals.newSession?.requestId).toBe(requestId)
+    finish()
+    await main
+    expect(mainView.activeTerminal).toBe('mitte')
+    expect(sidebar.terminalId).toBe('rechts')
+  })
+})
+
 describe('Fortschritt des Starts', () => {
   it('rückt den Schritt der laufenden Anfrage vor, andere bleiben', async () => {
     newSessions.follow()
@@ -313,13 +336,18 @@ describe('Neue Session bekommt ein neues Feld neben dem aktiven (terminal/35)', 
     expect(mainView.activeTerminal).toBe('neu')
   })
 
-  it('füllt man das neue Feld inzwischen anders, bleibt die Session im Hintergrund', async () => {
+  it('ist das neue Feld inzwischen belegt, bleibt die Session mit ihrem Ticket im Hintergrund', async () => {
+    const link = vi.fn()
+    newSessions.onTicketSessionStarted(link)
     api.newSession.start.mockResolvedValue({ ok: true, sessionId: sid('neu') })
-    const started = newSessions.startNewSession()
+    const started = newSessions.startNewSession({ folder: '', name: 'Neu', prompt: '' }, ticket)
     void mainView.navigate({ type: 'replace', pane: 'p3', content: { kind: 'file', path: 'c.md' } })
+    expect(link).not.toHaveBeenCalled()
     await started
     expect(mainView.contentOf('p3')).toEqual({ kind: 'file', path: 'c.md' })
     expect(terminals.openIds).toEqual(['neu'])
+    expect(terminals.builds.has(sid('neu'))).toBe(true)
+    expect(link).toHaveBeenCalledExactlyOnceWith(ticket, 'neu')
   })
 
   it('scheitert ein Start, nachdem die Anordnung wieder geöffnet wurde, bleibt sie behalten', async () => {
