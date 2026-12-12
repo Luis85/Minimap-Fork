@@ -185,6 +185,9 @@ export const files: FilesMessages = {
     refused: 'is outside the folder'
   },
   editing: {
+    reviewTitle: 'Save feedback in the project?',
+    reviewGit:
+      'Minimap stores feedback in .minimap/reviews/notes/. Sharing these files through Git also shares comments and quoted text. The original file stays unchanged.',
     textArea: 'Text of the file',
     unsavedMark: 'Unsaved changes',
     unsavedWord: 'unsaved',

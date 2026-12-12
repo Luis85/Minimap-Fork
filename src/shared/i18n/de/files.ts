@@ -197,6 +197,9 @@ export const files = {
     refused: 'liegt außerhalb des Ordners'
   },
   editing: {
+    reviewTitle: 'Rückmeldung im Projekt speichern?',
+    reviewGit:
+      'Minimap legt Rückmeldungen unter .minimap/reviews/notes/ ab. Wer diese Dateien über Git teilt, gibt auch Kommentare und Textauszüge weiter. Die Originaldatei bleibt unverändert.',
     textArea: 'Text der Datei',
     unsavedMark: 'Ungespeicherte Änderungen',
     /** In der Kopfzeile des Feldes vor dem Pfad (app-rahmen/38). */
