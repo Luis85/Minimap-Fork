@@ -248,6 +248,8 @@ export const files: FilesMessages = {
   },
   reader: {
     button: 'Aa',
+    theme: 'Reading theme',
+    themes: { minimap: 'Minimap', light: 'Light', paper: 'Paper' },
     title: 'Reading preferences',
     font: 'Font',
     fonts: { sans: 'Sans · Inter', serif: 'Serif · Source Serif 4', mono: 'Mono · JetBrains Mono' },

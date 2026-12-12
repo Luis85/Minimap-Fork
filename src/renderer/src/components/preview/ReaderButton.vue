@@ -21,6 +21,7 @@ function choice<K extends keyof ReaderSettings>(key: K) {
   })
 }
 
+const theme = choice('theme')
 const font = choice('font')
 const size = choice('size')
 const width = choice('width')
@@ -58,6 +59,12 @@ const metadata = choice('metadata')
       </button>
     </header>
     <div class="choices">
+      <label>
+        {{ labels.theme }}
+        <select v-model="theme" name="theme">
+          <option v-for="(label, value) in labels.themes" :key="value" :value="value">{{ label }}</option>
+        </select>
+      </label>
       <label
         >{{ labels.font }}
         <select v-model="font" name="font" autofocus>

@@ -128,6 +128,7 @@ onBeforeUnmount(() => {
     </header>
     <div
       class="body"
+      :data-reader-theme="isMarkdown && profile === 'file' ? settings.values.markdownReader.theme : undefined"
       :style="isMarkdown && profile === 'file' ? readerStyle(settings.values.markdownReader) : undefined"
       tabindex="0"
       :aria-label="t.files.preview.content"
