@@ -15,6 +15,8 @@ export interface BrowserTab {
   guest?: GuestState
   /** Warum das letzte Laden scheiterte; ein neues Dokument räumt es weg. */
   problem?: BrowserReason
+  /** Der abgewiesene Text des Adressfelds (`invalid-address`); die Fehlerfläche nennt ihn statt der alten Adresse. */
+  rejected?: string
   /** Der Gast ist geöffnet; nach einem Neustart erst, wenn der Tab sichtbar wird. */
   opened: boolean
 }

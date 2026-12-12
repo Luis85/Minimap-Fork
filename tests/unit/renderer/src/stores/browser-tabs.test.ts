@@ -124,6 +124,18 @@ describe('Browser-Tabs des Studios', () => {
     expect(surfaceOf(store.active!)).toBe('crashed')
   })
 
+  it('zeigt „beendet“, auch wenn ein Aufruf nach dem Absturz nie antwortet', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    await store.openTab(dev)
+    fakeApi().answer(browser.navigate, () => new Promise<never>(() => {}))
+    void store.reload()
+    guest(store.activeId!, { documentEpoch: 1, crashed: true })
+    await Promise.resolve()
+    expect(surfaceOf(store.active!)).toBe('crashed')
+  })
+
   it('verwirft ältere Stände und folgt der Route auf derselben Herkunft', async () => {
     answerOpen()
     const store = useBrowserTabsStore()

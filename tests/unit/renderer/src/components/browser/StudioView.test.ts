@@ -116,6 +116,7 @@ describe('Studio-Ansicht (design-studio/09)', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(wrapper.find('h2').text()).toBe('Adresse blockiert')
+    expect(wrapper.find('.addr').text()).toBe('kein:ziel')
   })
 
   it('zeigt „Browser-Tab wurde beendet“ nach einem Absturz, mit „Neu laden“ und „Tab schließen“', async () => {

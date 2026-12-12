@@ -201,7 +201,7 @@ function build(
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (technik/177).
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
-  const browserStudio = own(createBrowserStudio({ host: parts.browserHost, appData, scopeOf, log: log.error }))
+  const browserStudio = own(createBrowserStudio({ host: parts.browserHost, appData, scopeOf, logError: log.error }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     attachSession: attach,

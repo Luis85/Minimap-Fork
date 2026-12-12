@@ -77,10 +77,11 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   }
 
   /** Das Ergebnis eines Ladens: ein Grund bleibt am Tab, bis ein neues Dokument kommt. */
-  function settle(id: string, result: Opened): Opened {
+  function settle(id: string, result: Opened, rejected?: string): Opened {
     patch(id, (tab) => {
-      const { problem: _problem, ...rest } = tab
-      return 'reason' in result ? { ...rest, problem: result.reason } : rest
+      const { problem: _problem, rejected: _rejected, ...rest } = tab
+      if (!('reason' in result)) return rest
+      return { ...rest, problem: result.reason, ...(rejected !== undefined && { rejected }) }
     })
     return result
   }
@@ -186,7 +187,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     const tab = active.value
     if (!tab) return undefined
     const source = sourceFromAddress(text)
-    if (source === 'invalid-address') return settle(tab.id, { reason: 'invalid-address' })
+    if (source === 'invalid-address') return settle(tab.id, { reason: 'invalid-address' }, text.trim())
     patch(tab.id, (item) => ({ ...item, source }))
     persist()
     if (!tab.opened) return openGuest(tab.id)

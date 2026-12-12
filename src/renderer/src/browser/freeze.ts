@@ -64,7 +64,16 @@ export function createFreezer(effects: FreezeEffects): Freezer {
       return state.kind !== 'idle'
     },
     async cover(tabId) {
-      if (state.kind !== 'idle') return
+      const current = state
+      if (current.kind !== 'idle' && current.tabId === tabId) {
+        // Wieder bedeckt, bevor die Aufnahme kam: Sie gilt doch.
+        if (current.kind === 'freezing') current.cancelled = false
+        return
+      }
+      // Ein anderer Tab ist jetzt sichtbar: den alten auftauen, den neuen einfrieren.
+      if (current.kind === 'freezing') current.cancelled = true
+      if (current.kind === 'frozen') effects.thaw(current.tabId)
+      if (current.kind === 'concealed') effects.reveal(current.tabId)
       state = { kind: 'freezing', tabId, cancelled: false }
       await settle(tabId, await effects.freeze(tabId))
     },

@@ -35,7 +35,7 @@ function memoryAppData(): AppData {
 function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const host = fakeBrowserHost(options)
   const scopes = createWindowScopes(vi.fn())
-  const studio = createBrowserStudio({ host, appData: memoryAppData(), scopeOf: scopes.scopeOf, log: vi.fn() })
+  const studio = createBrowserStudio({ host, appData: memoryAppData(), scopeOf: scopes.scopeOf, logError: vi.fn() })
   const route = routeHarness<Page>((router) =>
     routeBrowser(router, studio, { environmentOf: (page) => (page.id === 1 ? ({ path: root } as never) : null) })
   )
@@ -125,6 +125,27 @@ describe('Browser-Tabs im Hauptprozess', () => {
     expect(snapshots(page).at(-1)).toMatchObject({ guest: { crashed: true } })
     expect(page.send).toHaveBeenCalledWith(browser.escape.channel, { tabId: 't1' })
     expect(other.send).not.toHaveBeenCalled()
+  })
+
+  it('meldet den Absturz, auch wenn CDP danach nicht mehr antwortet; Neuladen und Schließen gehen weiter', async () => {
+    const { route, host, snapshots } = setup({ hangsAfterCrash: true })
+    const page = fakePage(1)
+    await route.call(browser.openTab, { tabId: 't1', source: dev }, page)
+    route.send(browser.reportBounds, { tabId: 't1', generation: 1, rect: { x: 0, y: 0, width: 10, height: 10 } }, page)
+    host.crash('t1')
+    let answered = false
+    void route.call(browser.freeze, { tabId: 't1' }, page).then(() => {
+      answered = true
+    })
+    await new Promise((done) => setTimeout(done, 5))
+    expect(answered).toBe(false)
+    expect(snapshots(page).at(-1)).toMatchObject({ guest: { crashed: true } })
+    expect(await route.call(browser.navigate, { tabId: 't1', action: { kind: 'reload' } }, page)).toEqual({
+      documentEpoch: 2
+    })
+    expect(snapshots(page).at(-1)).toMatchObject({ guest: { crashed: false, documentEpoch: 2 } })
+    await route.call(browser.closeTab, { tabId: 't1' }, page)
+    expect(host.tabs()).toEqual([])
   })
 
   it('friert ein, verbirgt und taut auf in dieser Reihenfolge; die Aufnahme ist JPEG', async () => {

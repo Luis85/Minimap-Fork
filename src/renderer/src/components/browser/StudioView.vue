@@ -23,7 +23,7 @@ const t = useMessages()
 const nav = useTemplateRef('nav')
 
 const surface = computed(() => (store.active ? surfaceOf(store.active) : undefined))
-const address = computed(() => (store.active?.source ? addressOf(store.active.source) : ''))
+const address = computed(() => store.active?.rejected ?? (store.active?.source ? addressOf(store.active.source) : ''))
 
 onMounted(async () => {
   await store.restore()

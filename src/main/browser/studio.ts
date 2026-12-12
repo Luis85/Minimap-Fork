@@ -61,12 +61,12 @@ interface Dependencies {
   host: BrowserHost
   appData: AppData
   scopeOf(page: Pick<Page, 'id' | 'isDestroyed'>): WindowScope
-  log(operation: string, error: unknown): void
+  logError(operation: string, error: unknown): void
 }
 
 const gone: Refused<'gone'> = { reason: 'gone' }
 
-export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencies): BrowserStudio {
+export function createBrowserStudio({ host, appData, scopeOf, logError }: Dependencies): BrowserStudio {
   const tabs = new Map<TabId, OwnedTab>()
   /** Fenster, deren Bereich schon das Schließen ihrer Tabs trägt. */
   const tracked = new WeakSet<WindowScope>()
@@ -110,7 +110,7 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
     scope.own({
       dispose: () => {
         for (const [tabId, tab] of [...tabs]) if (tab.owner.id === owner.id) tabs.delete(tabId)
-        host.closeScope(owner).catch((error: unknown) => log('Browser-Tabs des Fensters schließen', error))
+        host.closeScope(owner).catch((error: unknown) => logError('Browser-Tabs des Fensters schließen', error))
       }
     })
   }
@@ -181,7 +181,7 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
         const stored: unknown = appData.read(APP_FILES.browserTabs)
         return readStoredBrowserTabs(isRecord(stored) ? stored[root] : undefined)
       } catch (error) {
-        log('Browser-Tabs lesen', error)
+        logError('Browser-Tabs lesen', error)
         return readStoredBrowserTabs(undefined)
       }
     },
@@ -189,7 +189,7 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
       try {
         appData.setKey(APP_FILES.browserTabs, root, stored.tabs.length ? stored : undefined)
       } catch (error) {
-        log('Browser-Tabs merken', error)
+        logError('Browser-Tabs merken', error)
       }
     },
     dispose: () => listening.dispose()
