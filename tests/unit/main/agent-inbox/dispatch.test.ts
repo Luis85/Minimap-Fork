@@ -120,14 +120,15 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     if ('reason' in result) throw new Error(result.reason)
     return result
   }
-  async function engine(inspect?: (input: TurnInput) => Promise<void>, busy = false) {
+  async function engine(inspect?: (input: TurnInput, signal: AbortSignal) => Promise<void>, busy = false) {
     const journal = await loadDeliveryJournal(coordinator.openDelivery, root)
     if ('reason' in journal) throw new Error(journal.reason)
     const runtime = fixtureRuntime({
-      async *startTurn(input) {
+      async *startTurn(input, signal) {
         starts.push(input.runId)
-        await inspect?.(input)
-        yield { kind: 'result', decision: { kind: 'reply', body: 'Geprüft' } }
+        await inspect?.(input, signal)
+        if (signal.aborted) yield { kind: 'failure', reason: 'canceled' }
+        else yield { kind: 'result', decision: { kind: 'reply', body: 'Geprüft' } }
       }
     })
     const file = (...names: string[]) => absolutePath(join(root, 'data', ...names))
@@ -168,6 +169,26 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     await service.observe(v.parse(inboxSnapshotSchema, { ...scan, revision: 1, baseline: 1, threads, checkout }))
   }
 
+  it('behält den bestätigten Stopp beim erneuten Abgleich und verweigert Wiederholung im selben Anspruch', async () => {
+    await profile()
+    await publish()
+    const service = await engine(
+      async (_input, signal) =>
+        new Promise<void>((resolve) => {
+          if (signal.aborted) resolve()
+          else signal.addEventListener('abort', () => resolve(), { once: true })
+        })
+    )
+    await observe(service)
+    await vi.waitFor(() => expect(starts).toHaveLength(1), { timeout: 10000 })
+    const row = service.snapshot().deliveries[0]!
+    expect(await service.control({ id: row.id, action: 'stop' })).toEqual({ ok: true })
+    await vi.waitFor(() => expect(service.snapshot().deliveries[0]?.status).toBe('canceled'), { timeout: 10000 })
+    await observe(service)
+    expect(service.snapshot().deliveries[0]).toMatchObject({ status: 'canceled', reason: 'canceled', attempt: 1 })
+    expect(await service.control({ id: row.id, action: 'retry' })).toEqual({ reason: 'invalid-transition' })
+    expect(starts).toHaveLength(1)
+  }, 45000)
   it('sperrt den geprüften Auftrag bei Rollenänderung bis zur neuen Zustimmung', async () => {
     await profile('claude-code', 'manual')
     await publish()
