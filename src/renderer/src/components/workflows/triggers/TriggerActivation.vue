@@ -6,7 +6,7 @@ import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import { triggerOf } from '../../../../../shared/workflows/triggers'
 import ModalDialog from '../../ui/ModalDialog.vue'
 import RunPermissions from '../monitor/RunPermissions.vue'
-import Missed from './Missed.vue'
+import MissedOccurrences from './MissedOccurrences.vue'
 
 const props = defineProps<{ definition: WorkflowDefinition; disabled: boolean }>()
 const store = useWorkflowRunsStore()
@@ -71,7 +71,11 @@ onMounted(() => {
           >
             {{ l.disable }}
           </button>
-          <Missed v-if="current.missed && current.version === definition.version" :row="current" :trigger="trigger" />
+          <MissedOccurrences
+            v-if="current.missed && current.version === definition.version"
+            :row="current"
+            :trigger="trigger"
+          />
           <p class="hint" v-else-if="current.next">{{ l.next }} · {{ new Date(current.next).toLocaleString() }}</p>
         </section>
         <p class="hint">{{ l.change }}</p>

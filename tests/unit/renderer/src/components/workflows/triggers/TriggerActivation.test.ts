@@ -4,7 +4,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { workflowRuns } from '@src/shared/contract/workflow-runs'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
-import Activation from '@src/renderer/src/components/workflows/triggers/Activation.vue'
+import TriggerActivation from '@src/renderer/src/components/workflows/triggers/TriggerActivation.vue'
 
 it('öffnet die Aktivierung ohne Vorwahl und sendet erst nach Auswahl der Rechte', async () => {
   const api = createFakeApi()
@@ -46,7 +46,7 @@ it('öffnet die Aktivierung ohne Vorwahl und sendet erst nach Auswahl der Rechte
       }
     ]
   }
-  const { wrapper } = mountWithApp(Activation, {
+  const { wrapper } = mountWithApp(TriggerActivation, {
     props: { definition, disabled: false },
     api,
     attach: true,

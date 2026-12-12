@@ -38,8 +38,7 @@ const events = [
   }),
   v.strictObject({ kind: v.literal('git'), owner })
 ]
-const eventSchema = v.variant('kind', events)
-export type WatchedEvent = v.InferOutput<typeof eventSchema>
+export type WatchedEvent = v.InferOutput<(typeof events)[number]>
 export const triggerSchema = v.variant('kind', [
   ...events,
   v.strictObject({ kind: v.literal('manual'), owner }),
