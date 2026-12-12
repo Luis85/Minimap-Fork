@@ -5,6 +5,7 @@ import type { MarkdownBlock } from '../preview/markdown-blocks'
 import type { DocumentSelection } from '../preview/document-selection'
 import type { LineTarget } from '../preview/line-target'
 import type { MenuItem } from '../menus/menu-items'
+import { useReadingPositionsStore } from '../stores/reading-positions'
 import { useSettingsStore } from '../stores/settings'
 import { useDrawerStore } from '../stores/drawer'
 import { api } from '../app/api'
@@ -13,6 +14,7 @@ import { m } from './use-i18n'
 
 type Mode = SettingValue<'markdownMode'>
 interface Options {
+  path: string
   mode: Ref<Mode>
   enabled: () => boolean
   active: () => boolean
@@ -20,7 +22,7 @@ interface Options {
   blocks: Readonly<Ref<MarkdownBlock[] | undefined>>
   reveal: (element: Element) => void
   place: (target: LineTarget) => void
-  cursor: () => { line: number } | undefined
+  cursor: () => { anchor: number; head: number; line: number } | undefined
 }
 
 const ignore = 'a,button,input,textarea,select,summary,[role="button"],[contenteditable]'
@@ -38,6 +40,29 @@ export function useMarkdownMode(options: Options) {
   const mode = options.mode
   let last: Exclude<Mode, 'read'> = mode.value === 'split' ? 'split' : 'source'
   let destination: number | undefined
+
+  const positions = useReadingPositionsStore()
+  watch(
+    options.enabled,
+    (enabled, _old, cleanup) => {
+      if (!enabled) return
+      cleanup(
+        positions.bindMode(options.path, {
+          capture() {
+            const cursor = mode.value === 'source' ? options.cursor() : undefined
+            return cursor ? { anchor: cursor.anchor, head: cursor.head } : undefined
+          },
+          restore(source) {
+            destination = undefined
+            mode.value = source ? 'source' : 'read'
+            if (source)
+              void nextTick(() => options.place({ line: 1, offsets: { start: source.anchor, end: source.head } }))
+          }
+        })
+      )
+    },
+    { immediate: true }
+  )
 
   function lineOf(element: HTMLElement | null | undefined) {
     return element ? options.blocks.value?.[Number(element.dataset['sourceBlock'])]?.startLine : undefined

@@ -37,7 +37,7 @@ export interface WindowParts {
   dialog: Pick<DialogHost, 'message'>
   scopeOf: ScopeOf
   /** Die Rückfrage vor dem Schließen; ihren Zustand baut der Zusammenbau (`createLeave`). */
-  leave: Pick<Leave, 'askToLeave'>
+  leave: Pick<Leave, 'askToLeave' | 'closed'>
   /**
    * Nach der Frage nach ungespeicherten Änderungen: `true`, wenn das Fenster schließen darf,
    * obwohl in seinen Shells Programme laufen; ohne solche ohne Frage (terminal/44).
@@ -90,9 +90,11 @@ export function createWindows(
    * Ein Wechsel der Umgebung fragt nach den Shells schon vor dem Öffnen
    * (Entscheidung 18) und schließt dann mit `shellsAsked` (`closePage`).
    */
-  function askBeforeClosing(window: AppWindow): void {
+  function askBeforeClosing(window: AppWindow, root: AbsolutePath): void {
+    const pageId = window.page.id
     let confirmed = false
     let asking = false
+    window.on('closed', () => leave.closed(pageId, confirmed || quitting() ? root : undefined))
     window.on('close', (event) => {
       if (quitting() || confirmed) return
       event.preventDefault()
@@ -202,7 +204,7 @@ export function createWindows(
     const state = windowStateOf(appData, environment.path, workAreas(), log)
     const window = createWindow(windowTitle(environment.name, 0), state)
     rememberWindowState(appData, environment.path, window, log)
-    askBeforeClosing(window)
+    askBeforeClosing(window, environment.path)
     environmentWindows.set(environment.path, { window, environment })
     const inbox = onEnvironmentOpen?.(environment.path)
     window.on('closed', () => {

@@ -104,7 +104,8 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     },
     reportError: (report, sender) => reportUiError(errorsOf(sender), report),
     reportStart: (report, sender) => dependencies.startReport.rendered(sender.id, report),
-    answerLeave: ({ requestId, allowed }, sender) => dependencies.leave.answerLeave(requestId, allowed, sender),
+    answerLeave: ({ requestId, allowed, drafts }, sender) =>
+      dependencies.leave.answerLeave(requestId, allowed, sender, drafts),
     openExternal: ({ url }, sender) =>
       openOutside(
         url,

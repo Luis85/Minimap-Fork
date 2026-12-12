@@ -1,3 +1,4 @@
+import type { DraftReference } from '../../../shared/markdown-draft'
 import { defineStore } from 'pinia'
 import { computed, shallowReactive, shallowRef } from 'vue'
 import { api } from '../app/api'
@@ -31,6 +32,11 @@ export interface Ask {
 /** Rückfrage „Speichern, Verwerfen, Abbrechen“. */
 type UnsavedChoice = 'save' | 'discard' | 'cancel'
 
+async function rememberDiscard(guard: EditGuard, drafts: DraftReference[]) {
+  const revision = await guard.draftRevision?.()
+  if (revision) drafts.push({ path: guard.path, revision })
+}
+
 /**
  * Die Dateien im Editor und was beim Verlassen mit ihren ungespeicherten
  * Änderungen geschieht. Jede offene Datei meldet sich mit der ID ihres Feldes an.
@@ -55,9 +61,9 @@ export const useEditingStore = defineStore('editing', () => {
   }
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
-  async function confirmWindowLeave(): Promise<boolean> {
+  async function confirmWindowLeave(drafts: DraftReference[]): Promise<boolean> {
     for (const check of leaveChecks) if (!(await check())) return false
-    return confirmLeave()
+    return confirmLeave('all', drafts)
   }
 
   function register(pane: PaneId, guard: EditGuard): void {
@@ -141,7 +147,7 @@ export const useEditingStore = defineStore('editing', () => {
    * entschieden sind, wird gespeichert und verworfen: Mit „Abbrechen“ bleibt
    * alles, wie es war.
    */
-  async function confirmLeave(panes: PaneScope = 'all'): Promise<boolean> {
+  async function confirmLeave(panes: PaneScope = 'all', drafts?: DraftReference[]): Promise<boolean> {
     const open = inScope(guards.keys(), panes).flatMap((pane) => {
       const guard = guards.get(pane)
       return guard?.isDirty() ? [guard] : []
@@ -153,6 +159,7 @@ export const useEditingStore = defineStore('editing', () => {
       const choice = await askUnsaved(guard.name)
       if (choice === 'cancel') return false
       if (choice === 'save') toSave.push(guard)
+      else if (drafts) await rememberDiscard(guard, drafts)
       else discarded.push(guard)
     }
     for (const guard of toSave) if (!(await guard.save())) return false
@@ -181,9 +188,10 @@ export const useEditingStore = defineStore('editing', () => {
   const follow = followOnce(() => [
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
     api.app.onLeaveRequested((requestId) => {
-      void confirmWindowLeave()
+      const drafts: DraftReference[] = []
+      void confirmWindowLeave(drafts)
         .catch(() => false)
-        .then((allowed) => api.app.answerLeave({ requestId, allowed }))
+        .then((allowed) => api.app.answerLeave({ requestId, allowed, ...(allowed && drafts.length ? { drafts } : {}) }))
     })
   ])
 

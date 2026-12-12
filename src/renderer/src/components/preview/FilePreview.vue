@@ -34,7 +34,7 @@ import {
   showsModeSwitch
 } from '../../preview/file-view'
 import { headingFor } from '../../preview/document-link'
-import { jumpScroll, type CaretSpot } from '../../preview/line-target'
+import { scrollToCaret, type LineTarget } from '../../preview/line-target'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { useExternalChanges } from '../../composables/use-markdown-changes'
 import { useMarkdownMode } from '../../composables/use-markdown-mode'
@@ -200,29 +200,20 @@ const conflict = useTemplateRef('conflict')
 /** Ein Sprung zur Zeile, der auf dieses Feld wartet (terminal/60). */
 const jump = computed(() => mainView.jumpOf(props.pane))
 
-/** Rollt die Vorschau so, dass die Marke im oberen Drittel steht; gemessen wird hier, gerechnet in `jumpScroll`. */
-function scrollToCaret(spot: CaretSpot): void {
-  const field = content.value?.area?.getBoundingClientRect()
-  const view = body.value
-  if (!field || !view) return
-  const frame = view.getBoundingClientRect()
-  const scroll = jumpScroll(spot, field, {
-    top: frame.top,
-    left: frame.left,
-    scrollTop: view.scrollTop,
-    scrollLeft: view.scrollLeft,
-    width: view.clientWidth,
-    height: view.clientHeight
-  })
-  view.scrollTop = scroll.top
-  view.scrollLeft = scroll.left
+function prepareJump(target: LineTarget) {
+  if (target.heading && isMarkdown && !asMarkdown.value) mode.value = 'read'
+  if (target.endLine === undefined || paged.value) return
+  if (isMarkdown && !markdownSource.value) {
+    if (target.withinDocument) useViewHistoryStore().jump()
+    mode.value = 'source'
+  }
+  if (isHtml) showSource.value = true
 }
 
 /**
  * Springt zur Zeile, sobald die Vorschau dieser Datei steht, und nur einmal:
  * Danach bewegt sich die Schreibmarke frei, und ein Neuladen springt nicht
- * zurück. Ohne Editor (Leseansicht, Bild, Canvas, nur zum Lesen) verfällt das
- * Ziel still.
+ * zurück. Große Dokumente haben eine eigene abschnittsweise Navigation.
  */
 function showHeading(root: HTMLElement, fragment: string, withinDocument = false) {
   const heading = headingFor(root, fragment)
@@ -236,18 +227,17 @@ function showHeading(root: HTMLElement, fragment: string, withinDocument = false
 async function jumpToLine(): Promise<void> {
   const target = jump.value
   if (target?.path !== props.path || !preview.value) return
-  if (target.heading && isMarkdown && !asMarkdown.value) mode.value = 'read'
-  if (target.endLine !== undefined && isMarkdown && !markdownSource.value) mode.value = 'source'
-  if (target.endLine !== undefined && isHtml) showSource.value = true
+  prepareJump(target)
   await nextTick()
   if (target.heading && asMarkdown.value && pending.value) return
   if (jump.value !== target) return
   mainView.takeJump(props.pane, target)
+  if (paged.value) return content.value?.jumpPage(target)
   if (target.heading && body.value) {
     return showHeading(body.value, target.heading, target.withinDocument)
   }
   const spot = content.value?.place(target)
-  if (spot) scrollToCaret(spot)
+  if (spot) scrollToCaret(spot, content.value?.area, body.value)
 }
 
 // Bei HTML erst mit dem Quelltext: Erst dann gibt es Code einzufärben.
@@ -266,6 +256,7 @@ const {
 const readerBody = computed(() => content.value?.splitReader ?? body.value)
 const taskSource = computed(() => (asMarkdown.value && renderedHtml.value ? renderedSource.value : undefined))
 const { switchTo, fromReader, menu } = useMarkdownMode({
+  path: props.path,
   mode,
   enabled: () => isMarkdown && modeSwitch.value && !paged.value,
   active: () => props.active,

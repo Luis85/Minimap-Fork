@@ -1,3 +1,4 @@
+import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { flushPromises } from '@vue/test-utils'
 import { it, expect, vi } from 'vitest'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
@@ -91,5 +92,51 @@ it('lässt bei fehlgeschlagener Löschung den Entwurf zur Wiederherstellung steh
   await flushPromises()
   expect(wrapper.find('.recover-draft').exists()).toBe(true)
   expect(wrapper.get('.draft-failure').text()).toBeTruthy()
+  expect(api.preview.writeMarkdownDraft).toHaveBeenCalledWith({ path, draft: null, expected: 'alt' })
+})
+
+it('behält beim später abgebrochenen Beenden die Sicherung und sichert weitere Eingaben', async () => {
+  const { wrapper, api } = await open(text('Datei'), { path })
+  const editing = useEditingStore()
+  editing.follow()
+  api.preview.writeMarkdownDraft.mockResolvedValue({ revision: 'eins' })
+  await wrapper.get('[data-mode=source]').trigger('click')
+  await vi.dynamicImportSettled()
+  const editor = await sourceEditor(wrapper)
+  editor.dispatch({ changes: { from: 0, insert: 'A' } })
+  await flushPromises()
+  api.emit('app.leaveRequested', 1)
+  await flushPromises()
+  editing.asking!.resolve('discard')
+  await flushPromises()
+  expect(api.preview.writeMarkdownDraft).toHaveBeenCalledTimes(1)
+  expect(api.app.answerLeave).toHaveBeenCalledWith({
+    requestId: 1,
+    allowed: true,
+    drafts: [{ path, revision: 'eins' }]
+  })
+  // Eine spätere Rückfrage hält das Fenster offen.
+  vi.useFakeTimers()
+  editor.dispatch({ changes: { from: 0, insert: 'B' } })
+  await vi.advanceTimersByTimeAsync(300)
+  expect(api.preview.writeMarkdownDraft).toHaveBeenLastCalledWith({
+    path,
+    draft: { text: 'BADatei', baseHash: 'h1', baseText: 'Datei' },
+    expected: 'eins'
+  })
+  expect(api.preview.save).not.toHaveBeenCalled()
+})
+
+it('entfernt beim Verwerfen für einen Feldwechsel weiterhin die Sicherung', async () => {
+  const { wrapper, api } = await open(text('Datei'), {
+    path,
+    api: { preview: { readMarkdownDraft: async () => ({ draft }) } }
+  })
+  await wrapper.get('.recover-draft').trigger('click')
+  const editing = useEditingStore()
+  const allowed = editing.confirmLeave()
+  await flushPromises()
+  editing.asking!.resolve('discard')
+  expect(await allowed).toBe(true)
   expect(api.preview.writeMarkdownDraft).toHaveBeenCalledWith({ path, draft: null, expected: 'alt' })
 })

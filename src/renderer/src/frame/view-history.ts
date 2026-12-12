@@ -45,6 +45,7 @@ export type View =
 export const MAX_ENTRIES = 50
 
 export interface ReadingPosition {
+  source?: { anchor: number; head: number }
   path: string
   top: number
 }
@@ -93,6 +94,8 @@ function sharesOf(node: LayoutNode): unknown {
 
 function sameEntry(a: HistoryEntry, b: HistoryEntry): boolean {
   if (a.reading?.path !== b.reading?.path || a.reading?.top !== b.reading?.top) return false
+  if (a.reading?.source?.anchor !== b.reading?.source?.anchor || a.reading?.source?.head !== b.reading?.source?.head)
+    return false
   if (viewKey(a) !== viewKey(b)) return false
   if (a.kind !== 'open' || b.kind !== 'open' || !a.restoreShares || !b.restoreShares) return true
   return JSON.stringify(sharesOf(a.layout.root)) === JSON.stringify(sharesOf(b.layout.root))
