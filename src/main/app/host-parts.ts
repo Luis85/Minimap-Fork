@@ -4,6 +4,8 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
  */
+import { safeStorage } from 'electron'
+import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
@@ -51,6 +53,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
         ? windowsPty(log, jobObjectAddon({ packaged: appFiles.info().packaged, bundled: appFiles.bundled }))
         : unixPty(log),
     appData: createAppData,
+    workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
     windows: (parts) =>
       createWindows(
         electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),

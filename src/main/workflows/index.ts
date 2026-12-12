@@ -1,3 +1,6 @@
 export { createWorkflowFiles } from './files'
 export { createWorkflowLibrary } from './library'
 export { createWorkflowRuns } from './runs'
+export { createWorkflowPolicy } from './policy'
+export type { WorkflowAuthority } from './policy/plan'
+export { taskEffect } from '../../shared/workflows/effects'

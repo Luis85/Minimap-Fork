@@ -10,6 +10,7 @@ import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation
 import type { ClaudeReady, ClaudeStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentOpener } from '../../environment'
+import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -52,6 +53,7 @@ import { routeWorkflows } from './workflows'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
+  workflowCipher?: WorkflowCipher | undefined
   platform: HostPlatform
   cli: ClaudeCli
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
