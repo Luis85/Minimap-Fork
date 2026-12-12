@@ -36,6 +36,7 @@ import {
 import { headingFor } from '../../preview/document-link'
 import { jumpScroll, type CaretSpot } from '../../preview/line-target'
 import ContextMenu from '../ui/ContextMenu.vue'
+import { useExternalChanges } from '../../composables/use-markdown-changes'
 import { useMarkdownMode } from '../../composables/use-markdown-mode'
 import { useRenderedPreview } from '../../composables/use-rendered-preview'
 import { htmlModeOf } from '../../preview/html-mode'
@@ -114,6 +115,7 @@ const session = createEditorSession({
   autoSave: () => edits.autoSave
 })
 const { model, guard, saveNow } = session
+const external = useExternalChanges(model)
 // Eine Canvas schreibt nur die Canvas-Ansicht, nie der Texteditor: sonst schrieben zwei in dieselbe Datei.
 const editable = computed(() => !isCanvas && model.editing.value)
 const dirty = model.dirty
@@ -376,6 +378,8 @@ onBeforeUnmount(() => {
     />
     <DocumentLayout
       ref="navigation"
+      :change="isMarkdown ? external : undefined"
+      @acknowledge="external = undefined"
       :blocks="blocks"
       :source="renderedSource"
       :path="path"
