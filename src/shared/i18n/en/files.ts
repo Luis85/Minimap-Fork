@@ -344,6 +344,7 @@ export const files: FilesMessages = {
     done: 'Done'
   },
   documentSplit: {
+    sync: 'Sync scrolling',
     layout: 'Adjust split',
     swap: 'Swap sides',
     stack: 'Stack',

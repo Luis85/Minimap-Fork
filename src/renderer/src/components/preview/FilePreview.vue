@@ -411,6 +411,7 @@ onBeforeUnmount(() => {
           :context="{ profile: 'file', path, editable, pane }"
           :as-markdown="asMarkdown"
           :markdown-source="markdownSource"
+          :blocks="blocks"
           :html="renderedHtml"
           :pending="pending"
           :html-too-large="htmlTooLarge"

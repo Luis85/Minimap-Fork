@@ -15,7 +15,7 @@ import { markdownExtensions, placeSelection } from '../../preview/markdown-edito
 import type { LineTarget } from '../../preview/line-target'
 
 const props = defineProps<{ text: string; editable: boolean }>()
-const emit = defineEmits<{ input: [text: string] }>()
+const emit = defineEmits<{ input: [text: string]; cursor: [line: number] }>()
 const t = useMessages()
 const host = useTemplateRef<HTMLElement>('host')
 const whitespace = ref(false)
@@ -48,6 +48,8 @@ onMounted(() => {
       options.of(preferences()),
       spaces.of([]),
       EditorView.updateListener.of((update) => {
+        if (update.selectionSet && update.view.hasFocus)
+          emit('cursor', update.state.doc.lineAt(update.state.selection.main.head).number)
         if (
           update.docChanged &&
           props.editable &&
@@ -87,7 +89,18 @@ function cursor() {
   const { anchor, head } = view.state.selection.main
   return { anchor, head, line: view.state.doc.lineAt(head).number, scrollTop: view.scrollDOM.scrollTop }
 }
-defineExpose({ place, cursor, focus: () => view?.focus() })
+function scrollSource() {
+  const editor = view
+  if (!editor) return undefined
+  return {
+    scroller: editor.scrollDOM,
+    lineTop: (line: number) => {
+      const doc = editor.state.doc
+      return editor.lineBlockAt(doc.line(Math.min(doc.lines, line)).from).top + editor.documentPadding.top
+    }
+  }
+}
+defineExpose({ scrollSource, place, cursor, focus: () => view?.focus() })
 </script>
 <template>
   <div class="markdown-editor">

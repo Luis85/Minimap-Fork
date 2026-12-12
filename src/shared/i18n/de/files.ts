@@ -358,6 +358,7 @@ export const files = {
     done: 'Fertig'
   },
   documentSplit: {
+    sync: 'Scrollen koppeln',
     layout: 'Teilung anpassen',
     swap: 'Seiten tauschen',
     stack: 'Untereinander',
