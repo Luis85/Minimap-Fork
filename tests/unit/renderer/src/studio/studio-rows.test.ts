@@ -53,13 +53,9 @@ describe('Zeilen des Reiters „Studio“ (design-studio/08, Q17)', () => {
     expect(row).toMatchObject({ name: 'Neu', source: 'Mit neuerer Version gespeichert', readOnly: true })
   })
 
-  it('belegt „Neue Session“ mit Name und Quelle vor, „Prototyp erstellen“ ohne Quelle', () => {
+  it('belegt „Neue Session“ mit Name und Quelle vor', () => {
     expect(sessionPresetFor(entry()).prompt).toContain('.scratch/kunden/prototype/liste/clickdummy.html')
     expect(sessionPresetFor(entry()).name).toBe('Kundenliste')
-    expect(sessionPresetFor(undefined)).toEqual({
-      name: 'Prototyp',
-      prompt: expect.stringContaining('clickdummy.html')
-    })
   })
 })
 

@@ -53,14 +53,9 @@ export function studioRow(entry: StudioEntry, sessions: readonly Session[]): Stu
   }
 }
 
-/** Name und Startauftrag einer neuen Session für einen Prototyp, oder für „Prototyp erstellen“ ohne ihn. */
-export function sessionPresetFor(entry: Extract<StudioEntry, { kind: 'editable' }> | undefined): {
-  name: string
-  prompt: string
-} {
-  const words = m().studio.start
-  if (!entry?.source) return { name: entry?.name ?? words.createName, prompt: words.createPrompt }
-  return { name: entry.name, prompt: words.prompt(entry.name, sourceText(entry.source)) }
+/** Name und Startauftrag einer neuen Session für einen Prototyp. */
+export function sessionPresetFor(entry: Extract<StudioEntry, { kind: 'editable' }>): { name: string; prompt: string } {
+  return { name: entry.name, prompt: m().studio.start.prompt(entry.name, sourceText(entry.source)) }
 }
 
 /**

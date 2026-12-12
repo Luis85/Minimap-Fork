@@ -54,7 +54,6 @@ export const studio = {
   },
   start: {
     createName: 'Prototyp',
-    createPrompt: 'Baue einen Clickdummy unter .scratch/<bereich>/prototype/<thema>/clickdummy.html.',
     prompt: (name: string, source: string) => `Arbeite am Prototyp „${name}“ (${source}).`
   },
   /** „Im Studio öffnen“ im Explorer und am Ticket. */

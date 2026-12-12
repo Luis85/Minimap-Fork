@@ -118,6 +118,10 @@ export const settings = {
       'worktree-zusammenfuehren': {
         name: 'Worktree zusammenführen',
         description: 'Basis übernehmen, Konflikte lösen, prüfen, dann mergen oder PR öffnen.'
+      },
+      clickdummy: {
+        name: 'Clickdummy',
+        description: 'Klickbaren HTML-Prototyp im Stil der App unter .scratch/ bauen.'
       }
     },
     // Split-Button und Auswahl der Vorlage an jedem Einstieg (session-templates/05).

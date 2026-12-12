@@ -51,7 +51,6 @@ export const studio: StudioMessages = {
   },
   start: {
     createName: 'Prototype',
-    createPrompt: 'Build a clickdummy at .scratch/<area>/prototype/<topic>/clickdummy.html.',
     prompt: (name, source) => `Work on the prototype “${name}” (${source}).`
   },
   openInStudio: 'Open in Studio',

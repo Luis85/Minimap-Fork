@@ -6,11 +6,12 @@ import type { NewSessionRequest } from '../../../shared/new-session'
 import { areaOfSource, clickdummyAt, clickdummyName, type Clickdummy } from '../../../shared/studio/clickdummy'
 import { STUDIO_ID_RANDOM_BYTES, studioId } from '../../../shared/studio/ids'
 import { emptyStudio, type StudioEntry, type StudioSnapshot } from '../../../shared/studio/model'
+import { CLICKDUMMY_TEMPLATE_ID, clickdummyPrompt } from '../../../shared/workflow/builtin-templates'
 import { MAX_PROTOTYPE_NAME } from '../../../shared/studio/prototype-file'
 import { devUrlSource, type DevUrlReason, type PrototypeSource } from '../../../shared/studio/source'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
-import { m } from '../composables/use-i18n'
+import { currentLanguage, m } from '../composables/use-i18n'
 import { reportError } from '../errors/report-error'
 import { sessionPresetFor } from '../studio/studio-rows'
 import { useDialogsStore } from './dialogs'
@@ -19,6 +20,7 @@ import { useEnvironmentStore } from './environment'
 import { useNewSessionStore } from './new-session'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useSidebarStore } from './sidebar'
+import { useWorkflowTemplatesStore } from './workflow-templates'
 
 type Editable = Extract<StudioEntry, { kind: 'editable' }>
 
@@ -54,6 +56,8 @@ export const useStudioStore = defineStore('studio', () => {
    * des Dialogs: Zugeordnet wird nur der Start mit genau diesem Namen und Prompt. Ein gescheiterter
    * oder abgebrochener Start lässt so keine Marke zurück, die einen späteren Start fängt.
    */
+  /** Die IDs aus „Prototyp erstellen“, deren Datei erst nach dem Start der Session entsteht. */
+  const toCreate = new Set<string>()
   let pendingStart: { prototype: string; name: string; prompt: string } | undefined
 
   const prototypes = computed(() => snapshot.value.prototypes)
@@ -163,19 +167,28 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   /** „Prototyp erstellen …“: ein Prototyp ohne Quelle und „Neue Session“ für ihn (Q8). */
-  async function createWithSession(): Promise<void> {
+  /**
+   * „Prototyp erstellen …“: „Neue Session“ mit der Vorlage „Clickdummy“. Die Datei des Prototyps
+   * entsteht erst, wenn die Session läuft; Abbrechen oder ein gescheiterter Start hinterlassen nichts.
+   */
+  function createWithSession(): void {
     const id = newId()
-    if (await create(id, m().studio.start.createName, null)) {
-      open(id)
-      newSessionFor(id, true)
-    }
+    toCreate.add(id)
+    useNewSessionStore().openDialog({ ...clickdummyPreset(), prototype: id })
+  }
+
+  /** Name und Prompt der Vorlage „Clickdummy“: die Datei-Vorlage mit dieser ID, sonst die eingebaute. */
+  function clickdummyPreset(): { name: string; prompt: string } {
+    const own = useWorkflowTemplatesStore()
+      .templatesOf('session')
+      .find(({ id }) => id === CLICKDUMMY_TEMPLATE_ID)
+    return { name: m().studio.start.createName, prompt: own?.prompt ?? clickdummyPrompt(currentLanguage()) }
   }
 
   /** „Neue Session …“ mit vorbelegtem Startauftrag; nach dem Start ist sie dem Prototyp zugeordnet. */
-  function newSessionFor(id: string, created = false): void {
+  function newSessionFor(id: string): void {
     const entry = editable.value.find((one) => one.id === id)
-    if (!entry && !created) return
-    useNewSessionStore().openDialog({ ...sessionPresetFor(entry), prototype: id })
+    if (entry) useNewSessionStore().openDialog({ ...sessionPresetFor(entry), prototype: id })
   }
 
   /** Der Dialog „Neue Session“ startet: für diesen Prototyp, oder für keinen (`undefined`). */
@@ -187,7 +200,16 @@ export const useStudioStore = defineStore('studio', () => {
     const pending = pendingStart
     if (!pending || request?.name !== pending.name || request.prompt !== pending.prompt) return
     pendingStart = undefined
-    void assign(pending.prototype, sessionId)
+    void assignLaunched(pending.prototype, sessionId)
+  }
+
+  /** Nach dem Start: erst jetzt anlegen, wenn „Prototyp erstellen“ ihn wollte, dann zuordnen. */
+  async function assignLaunched(id: string, sessionId: SessionId): Promise<void> {
+    if (toCreate.delete(id)) {
+      if (!(await create(id, m().studio.start.createName, null))) return
+      open(id)
+    }
+    await assign(id, sessionId)
   }
 
   async function assign(id: string, session: SessionId | null): Promise<boolean> {
