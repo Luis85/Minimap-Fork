@@ -166,10 +166,10 @@ const canReview = computed(
     </div>
     <footer>
       <button class="button" :disabled="pending" @click="back">{{ words.cancel }}</button>
-      <button v-if="reviewing" class="button primary apply" :disabled="pending" @click="apply">
+      <button v-if="reviewing" class="button primary" data-team-apply :disabled="pending" @click="apply">
         {{ words.applyTeam }}
       </button>
-      <button v-else class="button primary review" :disabled="!canReview" @click="inspect">
+      <button v-else class="button primary" data-team-review :disabled="!canReview" @click="inspect">
         {{ words.reviewTeam }}
       </button>
     </footer>

@@ -55,31 +55,35 @@ onMounted(() => run('check'))
 <template>
   <section class="inbox-diagnosis" :aria-busy="busy">
     <h3>{{ text.files }}</h3>
-    <div v-for="item in totals" :key="item.name" class="row">{{ text[item.name] }}<span>{{ item.value }}</span></div>
-    <div class="row">
+    <div v-for="item in totals" :key="item.name" class="control-row row">
+      {{ text[item.name] }}<span>{{ item.value }}</span>
+    </div>
+    <div class="control-row row">
       <span v-if="failed" role="alert">{{ text.unavailable }}</span>
       <span v-else-if="report" :class="{ warning: report.invalid }">{{ status }}</span>
       <button class="button" type="button" :disabled="busy" @click="run('check')">{{ text.check }}</button>
     </div>
     <template v-if="report">
       <h3>{{ text.status }}</h3>
-      <div class="row">
+      <div class="control-row row">
         {{ text.provider
         }}<span :class="{ warning: report.provider !== 'signed-in' }">{{ text.auth[report.provider] }}</span>
       </div>
-      <div v-for="{ name, value } in rows" :key="name" class="row">{{ text[name] }}<span>{{ value }}</span></div>
-      <div class="row">
+      <div v-for="{ name, value } in rows" :key="name" class="control-row row">
+        {{ text[name] }}<span>{{ value }}</span>
+      </div>
+      <div class="control-row row">
         {{ text.journal
         }}<span :class="{ warning: report.journal !== 'healthy' }">{{ text.health[report.journal] }}</span>
       </div>
       <details>
         <summary>{{ text.records }}</summary>
-        <div v-for="(count, name) in report.records" :key="name" class="row">
+        <div v-for="(count, name) in report.records" :key="name" class="control-row row">
           {{ text.events[name] }}<span>{{ count }}</span>
         </div>
       </details>
       <h3>{{ text.recovery }}</h3>
-      <div class="choices">
+      <div class="control-row choices">
         <button
           v-for="action in actions"
           :key="action"
@@ -103,7 +107,7 @@ onMounted(() => run('check'))
     >
       <h1 id="diagnosis-title">{{ text.result.export }}</h1>
       <pre>{{ preview }}</pre>
-      <div class="choices">
+      <div class="control-row choices">
         <span v-if="copyStatus" role="status">{{ copyStatus }}</span>
         <button class="button" type="button" @click="preview = ''">{{ text.close }}</button>
         <button class="button primary" type="button" @click="copy">{{ text.copy }}</button>
@@ -115,13 +119,6 @@ onMounted(() => run('check'))
 <style scoped>
 .inbox-diagnosis {
   max-width: 690px;
-}
-.row,
-.choices {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 .row {
   justify-content: space-between;

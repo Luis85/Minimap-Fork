@@ -122,7 +122,7 @@ const emptyLabel = computed(() => {
           :aria-current="item.selected"
           @click="emit('select', item.row)"
         >
-          <InboxListTitle :row="item.row" />
+          <InboxListTitle class="title" :row="item.row" />
           <time :datetime="item.timestamp">{{ item.time }}</time>
           <span v-if="item.excerpt" class="snippet truncate"
             >{{ item.excerpt.before }}<mark>{{ item.excerpt.match }}</mark>{{ item.excerpt.after }}</span
