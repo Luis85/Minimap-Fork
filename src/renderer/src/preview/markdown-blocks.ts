@@ -41,6 +41,7 @@ export function markBlocks(tokens: Token[], source: string, body: string): Markd
 
   const blocks: MarkdownBlock[] = []
   for (const [index, token] of tokens.entries()) {
+    if (token.type === 'table_open' || token.type === 'table_close') token.meta = { ...token.meta, documentTable: true }
     const kind = blockKind(token.type)
     if (!kind || !token.map) continue
     const [first, after] = token.map

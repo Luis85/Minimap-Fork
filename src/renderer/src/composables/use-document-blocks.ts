@@ -1,9 +1,10 @@
 import { shallowRef, watch, type Ref } from 'vue'
 import type { MarkdownContext } from '../preview/markdown-profile'
 
-export function useCodeBlocks(
+export function useDocumentBlocks(
   article: Readonly<Ref<HTMLElement | null>>,
-  props: { html: string; context: MarkdownContext }
+  props: { html: string; context: MarkdownContext },
+  className: string
 ) {
   const blocks = shallowRef<{ id: number; element: HTMLElement }[]>([])
   const ids = new WeakMap<HTMLElement, number>()
@@ -12,8 +13,8 @@ export function useCodeBlocks(
     [article, () => props.html, () => props.context.profile],
     ([root, html, profile]) => {
       const elements =
-        profile === 'file' && html.includes('markdown-code')
-          ? root?.querySelectorAll<HTMLElement>('.markdown-code')
+        profile === 'file' && html.includes(className)
+          ? root?.querySelectorAll<HTMLElement>('.' + className)
           : undefined
       blocks.value = Array.from(elements ?? [], (element) => {
         const id = ids.get(element) ?? ++serial

@@ -50,6 +50,17 @@ markdown.renderer.rules['image'] = (tokens, index, options, env, renderer) => {
   return `<span class="image-note" title="${escape(shown)}" ${address} data-alt="${escape(alt)}" data-caption="${escape(caption)}">${texts.image(escape(alt || shown))}</span>`
 }
 
+// Nur die Dokumentansicht bekommt einen Platz für lokale Tabellenaktionen.
+for (const type of ['table_open', 'table_close']) {
+  markdown.renderer.rules[type] = (tokens, index, options, _env, renderer) => {
+    const html = renderer.renderToken(tokens, index, options)
+    if (!tokens[index]!.meta?.documentTable) return html
+    return type === 'table_open'
+      ? '<div class="markdown-table"><div class="table-tools"></div>' + html
+      : html + '</div>\n'
+  }
+}
+
 const defaultFence = markdown.renderer.rules['fence']!
 
 // Ein Diagramm erscheint als Bild. Kann Pele es nicht zeichnen, bleibt der Code
