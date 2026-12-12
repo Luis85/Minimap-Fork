@@ -1,8 +1,8 @@
 import { computed, nextTick, ref, watch, type Ref } from 'vue'
-import { nameOf, type InboxRow, type InboxFilter } from '../agent-inbox/threads'
+import { type InboxFilter } from '../agent-inbox/threads'
 import { inboxLists, type ListRow } from '../agent-inbox/lists'
-import { currentLocale, useMessages } from './use-i18n'
-import { useInboxReferences } from './use-inbox-references'
+import { currentLocale } from './use-i18n'
+import { useInboxDeferrals, useInboxSearch } from '../stores/inbox-deferrals'
 import { useInboxStore } from '../stores/inbox'
 import { useInboxViewStore } from '../stores/inbox-view'
 import { useInboxAttentionStore } from '../stores/inbox-attention'
@@ -20,9 +20,9 @@ export function useInboxNavigation(root: Ref<HTMLElement | null>, conversation: 
   const memory = useInboxViewStore()
   const attention = useInboxAttentionStore()
   const delivery = useInboxDelivery()
-  const references = useInboxReferences()
-  const t = useMessages()
-  const ready = computed(() => inbox.loaded && memory.ready)
+  const search = useInboxSearch()
+  const reminders = useInboxDeferrals()
+  const ready = computed(() => inbox.loaded && memory.ready && reminders.ready)
   const state = computed(() => memory.preferences)
   const lists = computed(() =>
     inboxLists(
@@ -30,22 +30,44 @@ export function useInboxNavigation(root: Ref<HTMLElement | null>, conversation: 
       attention.items,
       delivery.snapshot.deliveries,
       delivery.snapshot.pausedThreads,
-      memory.pinned
+      memory.pinned,
+      attention.deferred
     )
   )
   const filter = computed<InboxFilter>(() => state.value.filter ?? (lists.value.needs.length ? 'needs' : 'all'))
   const query = computed(() => state.value.search.trim().toLocaleLowerCase(currentLocale()))
-  function matchesSearch({ thread }: InboxRow): boolean {
-    if (!query.value) return true
-    const fields = [
-      thread.title,
-      ...thread.participants.map((id) => nameOf(id, inbox.profiles, t.value.inbox.owner)),
-      ...thread.references.map(references.searchLabel),
-      ...thread.messages.flatMap(({ references: links }) => links.map(references.searchLabel))
-    ]
-    return fields.some((field) => field.toLocaleLowerCase(currentLocale()).includes(query.value))
-  }
-  const visible = computed(() => lists.value[filter.value].filter(matchesSearch))
+  watch(
+    [
+      query,
+      ready,
+      () => inbox.snapshot.revision,
+      () => delivery.snapshot.revision,
+      () => reminders.entries,
+      () => memory.state.seen
+    ],
+    ([value, loaded]) => {
+      if (loaded) void search.run(value)
+    },
+    { immediate: true }
+  )
+  const byId = computed(() => new Map(inbox.rows.map((row) => [row.thread.id, row])))
+  const visible = computed<ListRow[]>(() => {
+    if (!query.value) return lists.value[filter.value]
+    return search.hits.flatMap((hit) => {
+      const row = byId.value.get(hit.threadId)
+      if (!row) return []
+      const latest = hit.messageId ? row.thread.messages.find((m) => m.id === hit.messageId) : row.latest
+      return [
+        {
+          ...row,
+          latest,
+          key: 'hit:' + (hit.messageId ?? hit.threadId),
+          excerpt: hit.excerpt,
+          ...(hit.messageId ? { target: hit.messageId } : {})
+        }
+      ]
+    })
+  })
   const selection = computed(() => {
     const { selected, action } = state.value
     const exact = visible.value.find((row) => row.key === (action ?? selected))
@@ -98,7 +120,7 @@ export function useInboxNavigation(root: Ref<HTMLElement | null>, conversation: 
     memory.configure({
       tab: 'messages',
       selected: row.thread.id,
-      action: row.action?.id ?? null,
+      action: row.target ? row.key : null,
       conversation: true,
       details: same && state.value.details
     })

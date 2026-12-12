@@ -1,5 +1,6 @@
 import type { inbox as German } from '../de/inbox'
 
+import { searchTools } from './inbox-search'
 import { view } from './inbox-view'
 import { chatWrites } from './inbox-chat-writes'
 import { delivery } from './inbox-delivery'
@@ -7,6 +8,7 @@ import { delivery } from './inbox-delivery'
 import { questions } from './inbox-questions'
 
 export const inbox: typeof German = {
+  searchTools,
   view,
   chatWrites,
   delivery,

@@ -4,6 +4,8 @@ import { inboxAttention, type InboxAttentionItem, type QuestionAction } from '..
 import { inbox as inboxContract } from '../../../shared/contract/inbox'
 import { inboxRequest, inboxWriteRefusals } from '../agent-inbox/ipc'
 import { api } from '../app/api'
+import type { DeferCommand } from '../../../shared/agent-inbox/inbox-search'
+import { useInboxDeferrals } from './inbox-deferrals'
 import { useInboxStore } from './inbox'
 import { useInboxDelivery } from './inbox-delivery'
 import { useSessionsStore } from './sessions'
@@ -15,7 +17,16 @@ export const useInboxAttentionStore = defineStore('inbox-attention', () => {
   const view = useViewStore()
   const delivery = useInboxDelivery()
   const target = shallowRef<InboxAttentionItem>()
-  const items = computed(() => inboxAttention(inbox.snapshot, delivery.snapshot))
+  const reminders = useInboxDeferrals()
+  const items = computed(() => inboxAttention(inbox.snapshot, delivery.snapshot, reminders.entries))
+  const deferred = computed(() => inboxAttention(inbox.snapshot).filter((item) => !!reminders.entries[item.messageId]))
+  async function defer(command: DeferCommand) {
+    try {
+      return await api.inbox.defer(command)
+    } catch {
+      return false
+    }
+  }
   const total = computed(
     () =>
       items.value.length +
@@ -36,5 +47,5 @@ export const useInboxAttentionStore = defineStore('inbox-attention', () => {
     return inboxRequest(inboxContract.answerQuestion.input, command, api.inbox.answerQuestion, inboxWriteRefusals)
   }
 
-  return { items, total, target, visit, acknowledge, act }
+  return { items, total, target, visit, acknowledge, act, deferred, defer }
 })

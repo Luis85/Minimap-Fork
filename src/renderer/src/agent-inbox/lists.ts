@@ -8,6 +8,8 @@ export interface ListRow extends InboxRow {
   group?: Group
   target?: string
   action?: InboxAttentionItem
+  excerpt?: string
+  deferred?: boolean
 }
 
 function groupOf(row: InboxRow, running: Set<string>, pinned: Set<string>): Group {
@@ -32,7 +34,8 @@ export function inboxLists(
   items: InboxAttentionItem[],
   deliveries: Delivery[],
   paused: string[],
-  pinned: Set<string>
+  pinned: Set<string>,
+  deferred: InboxAttentionItem[] = []
 ) {
   const actions = new Map<string, InboxAttentionItem[]>()
   for (const item of items) {
@@ -78,6 +81,19 @@ export function inboxLists(
         target: action.messageId,
         action,
         latest: source.thread.messages.find((m) => m.id === action.messageId)
+      })
+  }
+  const byThread = new Map(lists.all.map((row) => [row.thread.id, row]))
+  for (const action of deferred) {
+    const row = byThread.get(action.threadId)
+    if (row)
+      lists.later.push({
+        ...row,
+        key: action.id,
+        target: action.messageId,
+        action,
+        deferred: true,
+        latest: row.thread.messages.find((m) => m.id === action.messageId)
       })
   }
   lists.all = grouped(lists.all, active, pinned)

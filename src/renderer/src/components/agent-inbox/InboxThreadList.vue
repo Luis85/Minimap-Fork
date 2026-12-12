@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { queryTerms } from '../../../../shared/agent-inbox/inbox-search'
+import { useInboxSearch } from '../../stores/inbox-deferrals'
 import { computed, ref, onMounted, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import type { AgentProfile, InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import { chatDeliveryStatus } from '../../agent-inbox/delivery-state'
@@ -27,6 +29,23 @@ const emit = defineEmits<{ select: [row: ListRow] }>()
 const t = useMessages()
 const options = ref(false)
 const memory = useInboxViewStore()
+const lookup = useInboxSearch()
+const terms = computed(() => queryTerms(search.value))
+function remove(index: number) {
+  search.value = terms.value
+    .filter((_, i) => i !== index)
+    .map((term) => term.raw)
+    .join(' ')
+}
+function highlight(text?: string) {
+  if (!text) return
+  const lower = text.toLowerCase()
+  const term = terms.value.find((t) => lower.includes(t.value))
+  if (!term) return { before: text, match: '', after: '' }
+  const start = lower.indexOf(term.value)
+  const end = start + term.value.length
+  return { before: text.slice(0, start), match: text.slice(start, end), after: text.slice(end) }
+}
 const list = useTemplateRef('list')
 const basic = inboxFilters.slice(0, 3)
 const counts = computed(() => ({
@@ -69,10 +88,10 @@ function time(timestamp: string): string {
   return new Intl.DateTimeFormat(currentLocale(), options).format(date)
 }
 
-function state({ invalid, questions, thread }: InboxRow): 'invalid' | 'archived' | 'needs' | undefined {
+function state({ invalid, questions, thread, attention }: InboxRow): 'invalid' | 'archived' | 'needs' | undefined {
   if (invalid) return 'invalid'
   if (thread.lifecycle === 'archived') return 'archived'
-  return questions > 0 ? 'needs' : undefined
+  return (attention ?? questions) > 0 ? 'needs' : undefined
 }
 
 function snippet(row: InboxRow) {
@@ -95,6 +114,7 @@ const items = computed(() =>
       selected: row.key === props.selectedId ? ('true' as const) : undefined,
       timestamp,
       time: time(timestamp),
+      excerpt: highlight(row.excerpt),
       snippet: snippet(row),
       facts: { local, status, unread: row.unread, reference: link && references.label(link) },
       hasFacts: Boolean(local || status || row.unread || link)
@@ -125,6 +145,7 @@ const emptyLabel = computed(() =>
         :counts="counts"
         @close="options = false"
         @choose="filter = $event"
+        @search="search = $event"
       />
       <input
         maxlength="1000"
@@ -134,6 +155,18 @@ const emptyLabel = computed(() =>
         :placeholder="t.inbox.search"
         :aria-label="t.inbox.search"
       />
+      <div v-if="terms.some((term) => term.key)" class="chips">
+        <template v-for="(term, index) in terms" :key="index">
+          <button
+            v-if="term.key"
+            class="button quiet"
+            :aria-label="t.inbox.searchTools.remove(term.raw)"
+            @click="remove(index)"
+          >
+            {{ term.raw }}<AppIcon name="close" />
+          </button>
+        </template>
+      </div>
       <button v-if="!basic.includes(filter)" class="button quiet extra" @click="filter = 'all'">
         {{ t.inbox.filters[filter] }} <AppIcon name="close" />
       </button>
@@ -151,10 +184,15 @@ const emptyLabel = computed(() =>
         >
           <span class="title truncate">{{ item.row.thread.title }}</span>
           <time :datetime="item.timestamp">{{ item.time }}</time>
-          <span v-if="item.snippet && !memory.preferences.compact" class="snippet truncate">
+          <span v-if="item.excerpt" class="snippet truncate"
+            >{{ item.excerpt.before }}<mark v-if="item.excerpt.match">{{ item.excerpt.match }}</mark
+            >{{ item.excerpt.after }}</span
+          >
+          <span v-else-if="item.snippet && !memory.preferences.compact" class="snippet truncate">
             <b>{{ item.snippet.sender }}:</b> {{ item.snippet.body }}
           </span>
-          <InboxThreadFacts v-if="item.hasFacts" class="facts" v-bind="item.facts" />
+          <span v-if="item.row.deferred" class="facts">{{ t.inbox.filters.later }}</span>
+          <InboxThreadFacts v-else-if="item.hasFacts" class="facts" v-bind="item.facts" />
         </button>
       </li>
       <li
@@ -164,7 +202,9 @@ const emptyLabel = computed(() =>
       >
         <InboxThreadFacts local="invalid" :reference="diagnostic.entry" :reference-title="diagnostic.entry" />
       </li>
-      <li v-if="empty" class="list-empty">{{ emptyLabel }}</li>
+      <li v-if="empty" class="list-empty">
+        {{ lookup.failed ? t.inbox.searchTools.failed : lookup.pending ? t.inbox.searchTools.searching : emptyLabel }}
+      </li>
     </ul>
   </div>
 </template>
@@ -352,5 +392,25 @@ time {
   .filter-options .count {
     display: block;
   }
+}
+mark {
+  background: var(--selected);
+  color: var(--text);
+  font-weight: 600;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.chips button {
+  font-size: var(--text-s);
+  min-height: 26px;
+  padding: 4px 6px;
+  border-color: var(--line);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 </style>
