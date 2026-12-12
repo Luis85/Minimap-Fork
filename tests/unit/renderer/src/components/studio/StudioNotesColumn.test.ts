@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import StudioNotesColumn from '@src/renderer/src/components/studio/StudioNotesColumn.vue'
 import StudioSidebarTabs from '@src/renderer/src/components/studio/StudioSidebarTabs.vue'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
@@ -124,6 +124,24 @@ describe('Spalte „Rückmeldungen“ (design-studio/15, C10)', () => {
     expect(wrapper.find('[data-note-conflict]').text()).toContain('Inzwischen gelöscht')
     expect(wrapper.find('[data-note-conflict]').text()).toContain('Wiederherstellen')
     expect(wrapper.find('[data-note-problem]').text()).toBe('Gesperrt')
+  })
+})
+
+describe('Tastatur im Editor einer Rückmeldung (design-studio/15)', () => {
+  it('speichert mit Strg+Enter, bricht mit Escape ab und lässt andere Tasten durch', async () => {
+    const { wrapper, store } = await mountColumn()
+    await wrapper.findAll('[data-note-row]')[0]!.trigger('click')
+    const save = vi.spyOn(store, 'save').mockResolvedValue()
+    const cancel = vi.spyOn(store, 'cancel')
+    const field = wrapper.get('[data-note-editor] textarea')
+    await field.trigger('keydown', { key: 'Enter' })
+    await field.trigger('keydown', { key: 'x', ctrlKey: true })
+    expect(save).not.toHaveBeenCalled()
+    await field.trigger('keydown', { key: 'Enter', ctrlKey: true })
+    await field.trigger('keydown', { key: 'Enter', metaKey: true })
+    expect(save).toHaveBeenCalledTimes(2)
+    await field.trigger('keydown', { key: 'Escape' })
+    expect(cancel).toHaveBeenCalledTimes(1)
   })
 })
 

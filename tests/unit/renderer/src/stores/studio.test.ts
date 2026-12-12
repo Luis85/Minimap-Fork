@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyStudio, type StudioSnapshot } from '@src/shared/studio/model'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
@@ -157,5 +158,65 @@ describe('Prototyp im Studio öffnen (design-studio/16)', () => {
     expect(studio.selected).toBe('pr-b')
     expect(api.browser.openTab).not.toHaveBeenCalled()
     expect(useViewStore().page).toBeUndefined()
+  })
+})
+
+describe('Prototyp entfernen (design-studio/08)', () => {
+  const entry = {
+    kind: 'editable' as const,
+    file: 'f-pr-a',
+    version: 'v3',
+    id: 'pr-a',
+    name: 'Kunden',
+    createdAt: '2026-12-12T09:00:00.000Z',
+    source: null,
+    openNotes: 0
+  }
+
+  it('fragt nach, entfernt mit Version und hebt die Auswahl auf', async () => {
+    const studio = useStudioStore()
+    studio.snapshot = snapshot({ prototypes: [entry] })
+    studio.selected = 'pr-a'
+    const asked: unknown[] = []
+    useDialogsStore().confirm = async (question) => {
+      asked.push(question)
+      return true
+    }
+    api.studio.remove.mockResolvedValueOnce({ ok: true })
+    await studio.remove('pr-a')
+    expect(asked).toEqual([expect.objectContaining({ destructive: true })])
+    expect(api.studio.remove).toHaveBeenCalledWith({ id: 'pr-a', version: 'v3' })
+    expect(studio.selected).toBeUndefined()
+  })
+
+  it('lässt die Auswahl eines anderen Prototyps stehen', async () => {
+    const studio = useStudioStore()
+    studio.snapshot = snapshot({ prototypes: [entry] })
+    studio.selected = 'pr-b'
+    useDialogsStore().confirm = async () => true
+    api.studio.remove.mockResolvedValueOnce({ ok: true })
+    await studio.remove('pr-a')
+    expect(studio.selected).toBe('pr-b')
+  })
+
+  it('entfernt nichts ohne Zustimmung und nichts Unbekanntes', async () => {
+    const studio = useStudioStore()
+    studio.snapshot = snapshot({ prototypes: [entry] })
+    studio.selected = 'pr-a'
+    useDialogsStore().confirm = async () => false
+    await studio.remove('pr-a')
+    await studio.remove('pr-unbekannt')
+    expect(api.studio.remove).not.toHaveBeenCalled()
+    expect(studio.selected).toBe('pr-a')
+  })
+
+  it('behält die Auswahl, wenn der Hauptprozess ablehnt', async () => {
+    const studio = useStudioStore()
+    studio.snapshot = snapshot({ prototypes: [entry] })
+    studio.selected = 'pr-a'
+    useDialogsStore().confirm = async () => true
+    api.studio.remove.mockResolvedValueOnce({ reason: 'changed' })
+    await studio.remove('pr-a')
+    expect(studio.selected).toBe('pr-a')
   })
 })

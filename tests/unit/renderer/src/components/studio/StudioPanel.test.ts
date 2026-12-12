@@ -107,3 +107,54 @@ describe('Reiter „Studio“ (design-studio/08, Q17)', () => {
     ).toBe(true)
   })
 })
+
+describe('Tastatur im Reiter „Studio“', () => {
+  it('wandert mit den Pfeiltasten durch Prototypen und nicht eingerichtete Clickdummies', async () => {
+    const { wrapper } = await panel()
+    const items = wrapper.findAll<HTMLElement>('[data-studio-prototype], [data-studio-unset]')
+    items[0]!.element.focus()
+    await items[0]!.trigger('keydown', { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(items[0]!.element)
+    await items[0]!.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(items[1]!.element)
+    await items[1]!.trigger('keydown', { key: 'ArrowDown' })
+    await items[2]!.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(items[2]!.element)
+    await items[2]!.trigger('keydown', { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(items[1]!.element)
+  })
+
+  it('lässt andere Tasten und einen Fokus außerhalb der Liste in Ruhe', async () => {
+    const { wrapper } = await panel()
+    const first = wrapper.find<HTMLElement>('[data-studio-prototype]')
+    first.element.focus()
+    await first.trigger('keydown', { key: 'Home' })
+    expect(document.activeElement).toBe(first.element)
+    first.element.blur()
+    const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
+    first.element.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('öffnet einen Prototyp mit Enter und Leertaste und zeigt sein Menü mit der Kontextmenütaste', async () => {
+    const { wrapper, api } = await panel()
+    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
+    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
+    const row = wrapper.find('[data-studio-prototype]')
+    await row.trigger('keydown', { key: 'Enter' })
+    expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
+    useStudioStore().selected = undefined
+    await row.trigger('keydown', { key: ' ' })
+    expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
+    await row.trigger('keydown', { key: 'a' })
+    expect(document.querySelector('[role="menuitem"]')).toBeNull()
+    await row.trigger('keydown', { key: 'F10', shiftKey: true })
+    expect(document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0)
+  })
+
+  it('öffnet das Menü auch mit der Taste „Kontextmenü“', async () => {
+    const { wrapper } = await panel()
+    await wrapper.find('[data-studio-prototype]').trigger('keydown', { key: 'ContextMenu' })
+    expect(document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0)
+  })
+})

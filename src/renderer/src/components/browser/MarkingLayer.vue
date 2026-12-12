@@ -21,8 +21,8 @@ const layer = useTemplateRef<HTMLElement>('layer')
 /** Die Größe der Fläche in Pixeln der App; ändert sich mit dem Rahmen. */
 const size = shallowRef({ width: 0, height: 0 })
 const observer = new ResizeObserver(() => {
-  const box = layer.value?.getBoundingClientRect()
-  size.value = { width: box?.width ?? 0, height: box?.height ?? 0 }
+  const { width, height } = layer.value?.getBoundingClientRect() ?? { width: 0, height: 0 }
+  size.value = { width, height }
 })
 watch(layer, (element, before) => {
   if (before) observer.unobserve(before)
