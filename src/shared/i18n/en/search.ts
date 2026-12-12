@@ -14,9 +14,13 @@ export const search: SearchMessages = {
   textBusy: 'Searching …',
   textFailed: 'Text search failed.',
   textMissing: 'Text search failed: ripgrep is missing.',
-  textFound: (lines: number, files: number) =>
-    `${lines === 1 ? '1 match' : `${lines} matches`} in ${files === 1 ? '1 file' : `${files} files`}`,
+  textFound: (lines: number, files: number, chats = 0) =>
+    `${lines === 1 ? '1 match' : `${lines} matches`} in ${[
+      ...(files || !chats ? [files === 1 ? '1 file' : `${files} files`] : []),
+      ...(chats ? [chats === 1 ? '1 chat' : `${chats} chats`] : [])
+    ].join(' and ')}`,
   textLine: (line: number) => `Line ${line}`,
+  textMessage: (index: number) => `Message ${index}`,
   tabs: {
     all: 'All',
     sessions: 'Sessions',

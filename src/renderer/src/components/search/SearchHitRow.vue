@@ -2,7 +2,8 @@
 /**
  * Der Inhalt einer Zeile der Suche (suche/02, Q7): Symbol, Titel mit
  * Hervorhebung, ein Wort zum Stand, rechts der Kontext oder das Kürzel. Eine
- * Fundstelle im Reiter „Text“ (suche/06): Zeilennummer und Ausschnitt.
+ * Fundstelle im Reiter „Text“ (suche/06): Zeilennummer und Ausschnitt; bei
+ * einem Chat (suche/08) die Nummer der Nachricht.
  */
 import type { SearchHit } from '../../search/app-search'
 import AppIcon from '../ui/AppIcon.vue'
@@ -16,7 +17,9 @@ const t = useMessages()
 <template>
   <template v-if="hit.line !== undefined">
     <span class="line-number"
-      ><span class="visually-hidden">{{ t.search.textLine(hit.line) }}</span
+      ><span class="visually-hidden">{{
+        hit.source === 'chat-text' ? t.search.textMessage(hit.line) : t.search.textLine(hit.line)
+      }}</span
       ><span aria-hidden="true">{{ hit.line }}</span></span
     >
     <bdi class="snippet">

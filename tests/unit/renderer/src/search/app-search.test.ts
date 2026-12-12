@@ -95,10 +95,11 @@ describe('Gruppen (suche/02, Q21, Q4)', () => {
   })
 
   it('fragt unter „Alle“ die Quellen der Gruppen, im Reiter nur seine', () => {
-    const sources = [source('text'), source('actions'), source('sessions'), source('shells')]
+    const sources = [source('text'), source('chat-text'), source('actions'), source('sessions'), source('shells')]
     expect(sourcesFor('all', sources).map(({ id }) => id)).toEqual(['actions', 'sessions', 'shells'])
     expect(sourcesFor('actions', sources).map(({ id }) => id)).toEqual(['actions'])
-    expect(sourcesFor('text', sources).map(({ id }) => id)).toEqual(['text'])
+    // Die Nachrichten der Chats nur im Reiter „Text“, nicht unter „Alle“ (suche/08).
+    expect(sourcesFor('text', sources).map(({ id }) => id)).toEqual(['text', 'chat-text'])
   })
 
   it('ohne Eingabe oben die Schnellaktionen, darunter, was zuletzt verwendet wurde', () => {
@@ -129,5 +130,19 @@ describe('Gruppen im Reiter „Text“ (suche/06, Q22)', () => {
       { id: 'in-0', head: head('b.ts'), hits: [hits[0], hits[2]] },
       { id: 'in-1', head: head('a.ts'), hits: [hits[1]] }
     ])
+  })
+
+  it('die Chats vor den Dateien, gleich welche Quelle zuerst meldet (suche/08)', () => {
+    const head = (key: string) => ({ key, parts: [{ text: key, match: false }], icon: 'file' as const })
+    const file = { ...hit('text', 'f'), line: 1, group: head('a.ts') }
+    const chat: SearchHit = { ...hit('chat-text', 'c'), line: 2, group: { ...head('chat:x'), icon: 'chat' } }
+    const groups = groupResults(
+      'text',
+      new Map<SourceId, SearchHit[]>([
+        ['text', [file]],
+        ['chat-text', [chat]]
+      ])
+    )
+    expect(groups.map(({ head: shown }) => shown?.key)).toEqual(['chat:x', 'a.ts'])
   })
 })

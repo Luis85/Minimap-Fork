@@ -46,7 +46,7 @@ export interface TextSourceInput {
 }
 
 /** Wartet `ms`, außer die Eingabe ändert sich vorher: dann `false`. */
-function pause(ms: number, signal: AbortSignal): Promise<boolean> {
+export function pause(ms: number, signal: AbortSignal): Promise<boolean> {
   return new Promise((resolve) => {
     if (signal.aborted) return resolve(false)
     const timer = setTimeout(() => {
