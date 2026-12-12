@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { open } from './file-preview.testutil'
 const worker = vi.hoisted(() => ({ render: vi.fn(), close: vi.fn() }))
 vi.mock('@src/renderer/src/preview/renderer', () => ({ createRenderer: () => worker }))
@@ -13,6 +15,41 @@ const preview = {
 } as const
 
 describe('Große Markdown-Dateien', () => {
+  it.each(['large', 'deferred'] as const)(
+    'springt in %s über Abschnittsgrenzen zu Zeilen und eindeutigen Überschriften',
+    async (markdownMode) => {
+      const text =
+        '## Ziel\r\n' +
+        ('x'.repeat(260) + '\r\n').repeat(4198) +
+        'Anfang\r\nEnde\r\n' +
+        '~~~\r\n## Ziel\r\n~~~\r\n' +
+        'z'.repeat(66000) +
+        '\r\n## **Ziel**\r\n'
+      const { wrapper, pinia } = await open({ ...preview, text, markdownMode }, { path })
+      const view = useViewStore(pinia)
+      view.queueJump('p1', path, { line: 4200, endLine: 4201 })
+      await flushPromises()
+      expect(wrapper.get('mark').text()).toMatch(/^Anfang\r?\nEnde$/)
+      expect(wrapper.get('pre').text().length).toBeLessThanOrEqual(65536)
+      expect(wrapper.find('textarea').exists()).toBe(false)
+      view.queueJump('p1', path, { line: 1, heading: 'ziel-1' })
+      await flushPromises()
+      expect(wrapper.get('mark').text()).toBe('## **Ziel**')
+      expect(view.jumpOf('p1')).toBeUndefined()
+    }
+  )
+  it('erklärt unerreichbare Sprünge bei gekürzter Vorschau', async () => {
+    const { wrapper, pinia } = await open({ ...preview, truncated: true }, { path })
+    for (const target of [
+      { line: 4200, endLine: 4200 },
+      { line: 1, heading: 'weg' }
+    ]) {
+      useViewStore(pinia).queueJump('p1', path, target)
+      await flushPromises()
+      expect(wrapper.get('.large-markdown [role="alert"]').text()).toContain('gekürzten Vorschau')
+      expect(wrapper.find('mark').exists()).toBe(false)
+    }
+  })
   it('sucht auch außerhalb des sichtbaren Abschnitts und lässt keine Bearbeitung zu', async () => {
     const render = worker.render.mockClear()
     const { wrapper } = await open(preview, { path })

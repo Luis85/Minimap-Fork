@@ -15,6 +15,8 @@ export const markdown = {
   openHere: 'Im Feld öffnen',
   openBeside: 'Daneben öffnen',
   openBackground: 'Daneben im Hintergrund öffnen',
+  limitedTarget: 'Das Sprungziel fehlt in der gekürzten Vorschau. Öffne die vollständige Datei im Standardprogramm.',
+  missingLine: 'Zeile nicht gefunden.',
   missingHeading: 'Überschrift nicht gefunden.',
   missingTarget: 'Das Ziel fehlt oder liegt außerhalb der Umgebung.',
   /** Überschrift der Eigenschaften aus dem Kopf (Frontmatter). */
