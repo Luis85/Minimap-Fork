@@ -17,4 +17,6 @@
 
 ## Comments
 
+12. Dezember 2026 · [Lokaler Verlust und Wiederherstellung](../prototype/anbieter/clickdummy.html#scene=loss) sowie [zweite Sichtung](../prototype/anbieter/projekt-review.md). Fester Prüfstand, Richtung und mehrere Rückgaben durchgespielt. Rückmeldung offen.
+
 12. Dezember 2026 · [Clickdummy](../prototype/anbieter/clickdummy.html#scene=hand) und [Rundgang mit offener Sichtung](../prototype/anbieter/README.md) auf dem Zweig `codex/agent-providers`. Abnahme durch den Nutzer steht aus.

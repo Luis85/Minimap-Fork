@@ -1762,7 +1762,7 @@ textarea,
 body{margin:0;font:var(--text-base)/1.5 var(--sans);background:var(--base);color:var(--text)}
 h1,h2,h3,p,pre{margin:0;overflow-wrap:anywhere}h1{font-size:var(--text-display);letter-spacing:-.6px}h2{font-size:var(--text-l);letter-spacing:-.3px}h3{font-size:var(--text-l)}p+p{margin-top:8px}strong,b,summary{font-weight:620}
 svg{width:17px;height:17px;flex:none;vertical-align:middle}
-button,input,textarea,select{font:inherit;color:inherit;background:var(--inset);padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius)}
+button{font:inherit;color:inherit;background:var(--inset);padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius)}
 button,summary,select,input[type=checkbox]{cursor:pointer}
 button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:550;line-height:1.35;padding:7px 11px;background:var(--surface);text-align:left}
 button:hover,summary:hover{background:var(--hover);color:var(--text)}
@@ -1779,7 +1779,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.55}input[type=checkbox]{w
 .line{justify-content:space-between}.actions{flex-wrap:wrap;justify-content:flex-end}.check{padding:5px 0;cursor:pointer;color:var(--text);font-weight:400}
 .wrap{flex-wrap:wrap}.grow{flex:1}.push{margin-left:auto}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stack{display:grid;gap:15px;align-content:start}.pair,.trio,.tiles{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
-#app{display:grid;height:100dvh;grid-template:44px minmax(0,1fr) 42px / 254px minmax(0,1fr)}
+#app{display:grid;height:100dvh;grid-template:var(--title-bar-height) minmax(0,1fr) 30px / 252px minmax(0,1fr)}
 header,footer{grid-column:1/-1;background:var(--sidebar);display:flex;align-items:center;padding:0 12px;gap:8px}
 header{border-bottom:1px solid var(--line);font-size:13px}header b{font-size:14px}header .project{margin-left:7px}
 .logo{color:var(--accent);display:inline-flex}.logo svg{width:24px;height:24px}
@@ -1833,18 +1833,18 @@ code{background:var(--hover);padding:2px 4px;border-radius:4px}
 
 
 .tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:15px}
-.tile,.result{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:13px;align-content:start}
-.tile{text-align:left;justify-content:stretch;font-weight:400;line-height:1.5}
-.tile.wait{background:#251f18;border-color:#9c764c}.tile:hover{border-color:var(--accent)}
-.tile p{color:var(--muted);min-height:40px}
-.tiles .tile .tile-name{font-size:var(--text-l);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:20px;min-height:40px}
-.tiles .tile{gap:7px;min-height:0;padding:14px}
-.tiles .tile .line{flex-wrap:wrap}
-.tiles .tile:focus-visible .tile-name{display:block;overflow:visible;-webkit-line-clamp:unset}
+.result{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:13px;align-content:start}
+
+
+
+
+
+
+
 .panes .bar .title:focus-visible{outline-offset:-2px}
 #dialogTitle:focus{outline:none}
-.listitem{display:grid;grid-template-columns:2fr 1.1fr 1fr 1fr auto;width:100%;padding:14px 10px;border:0;border-bottom:1px solid var(--line);background:transparent;border-radius:0;align-items:center;gap:12px}
-.listitem>span:first-child{font-size:14px}
+
+
 dialog{background:var(--surface);color:var(--text);width:min(552px,96vw);max-width:none;max-height:92dvh;border:1px solid #45536b;border-radius:12px;padding:0;overflow:auto}
 dialog.wide{width:min(760px,96vw)}
 dialog::backdrop{background:#090d14b8}
@@ -1862,16 +1862,16 @@ dl{margin:0;display:grid;grid-template-columns:1fr 1.4fr;gap:9px}dt{color:var(--
 #note:empty{display:none}
 @media(min-width:1450px){.flow{padding:26px}}
 @media(max-width:1140px){#app{grid-template-columns:218px minmax(0,1fr)}.flow{padding:13px}.tabs{gap:1px}.hide-mid{display:none}}
-@media(max-width:980px){#app{grid-template-columns:0 1fr}aside{display:none}aside.show{position:fixed;top:44px;bottom:42px;left:0;display:flex;width:250px;z-index:3;border-right:1px solid var(--border)}}
+@media(max-width:980px){#app{grid-template-columns:0 1fr}aside{display:none}aside.show{position:fixed;top:var(--title-bar-height);bottom:30px;left:0;display:flex;width:250px;z-index:3;border-right:1px solid var(--border)}}
 @media(min-width:981px){#app.folded{grid-template-columns:0 1fr}#app.folded aside{display:none}}
-@media(max-width:750px){.smallhide{display:none}.pair,.trio{grid-template-columns:1fr}.listitem{grid-template-columns:1.8fr 1fr}.listitem .muted{display:none}.body{padding:14px}.head,.foot{padding:12px}header,footer{padding:0 7px;gap:4px}.switch button:nth-child(2){min-width:76px}.switch button{padding:4px}footer button{padding:5px}.actions{gap:5px}.start-mobile{display:inline-flex}dl{font-size:13px}}
+@media(max-width:750px){.smallhide{display:none}.pair,.trio{grid-template-columns:1fr}.body{padding:14px}.head,.foot{padding:12px}header,footer{padding:0 7px;gap:4px}.switch button:nth-child(2){min-width:76px}.switch button{padding:4px}footer button{padding:5px}.actions{gap:5px}.start-mobile{display:inline-flex}dl{font-size:13px}}
 
 dialog.panel{inset:0 0 0 auto;margin:0;height:100dvh;max-height:100dvh;width:min(410px,100vw);border-radius:0}
 
 
 .body .segment button{white-space:normal}.panel .line{flex-wrap:wrap}
 .term .row{flex-wrap:wrap}
-:root .tile{min-height:178px}.tile h3,.result h3{overflow-wrap:anywhere}
+.result h3{overflow-wrap:anywhere}
 .page>header{background:var(--base);border:0}.page>.body{padding:10px var(--page-inline) 24px}
 :root section.page{padding:0}.page>header .title-row{width:100%}
 .sidebottom .nav{font-weight:500}.menuitem>span{display:block}
@@ -1881,7 +1881,7 @@ dialog .body .actions{padding:0;border:0}
 .modal-dialog:not(.panel){max-height:92dvh}
 dialog .body{font-size:14px}
 @media(min-width:751px){footer .switch{position:absolute;left:50%;transform:translateX(-50%)}}
-@media(max-width:750px){.listitem .provider,.listitem>small{display:none}.listitem>.status{justify-self:end}}
+@media(max-width:750px){}
 main{grid-column:2;grid-row:2}
 aside{grid-column:1;grid-row:2}
 .treeentry{padding-block:5px}.sidebottom{padding-top:6px}
@@ -1900,7 +1900,7 @@ dialog[open].new-session-dialog .fields{flex-shrink:0}
 #app>header,#app>footer{flex-wrap:nowrap}
 
 @media(max-width:750px){.page .actions{flex-wrap:wrap}}
-select[data-key]{appearance:auto}
+
 @media(min-height:840px){.treeentry{padding-block:4px}aside{gap:9px}}
 @media(max-width:750px){dialog .trio{grid-template-columns:repeat(3,minmax(0,1fr))}dialog .pair{grid-template-columns:1fr 1fr}}
 @media(max-width:540px){dialog .trio,dialog .pair{grid-template-columns:1fr}#app>header>.logo{display:none}.page .title-row{gap:8px}}
@@ -2231,6 +2231,926 @@ select[data-key]{appearance:auto}
  .panes .composer{margin:5px}.panes .composer textarea{height:36px;min-height:32px}
  .panes .pending{padding:7px;margin:6px}
 }
+
+/* Die Begrenzung auf die Szene ersetzt die Kapselung der Vue-Komponenten. */
+@scope (main:has(.overview)) {
+/* src/renderer/src/components/sessions/SessionOverview.vue */
+
+.overview {
+  --overview-padding: var(--page-inline);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  /* Kommt oder geht die Scrollleiste, etwa mit einem Filter, bleibt das Raster stehen (F27). */
+  scrollbar-gutter: stable;
+}
+
+.overview.hidden {
+  --status-motion: paused;
+  visibility: hidden;
+}
+
+/* Breite und Abstände teilt das Raster mit dem Kopf (OverviewTop.vue). */
+.raster {
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline: var(--overview-padding);
+}
+
+/* Nur unsichtbar: Die Kachel bleibt im Raster, ihr Terminal angehängt. */
+.raster > .filtered-out {
+  display: none;
+}
+
+/*
+ * So viele Spalten, wie Platz ist (U6). 428 px: Mit dem Maßstab 0,64 der
+ * Vorschau (TerminalPane.vue) zeigt eine Kachel 80 Spalten des Terminals
+ * (80 × 7,62 px × 0,64 + Ränder), und bei 1200 × 800 bleiben es zwei Spalten.
+ */
+.raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(428px, 100%), 1fr));
+  /* Alle Zeilen so hoch wie die höchste Kachel: Die Karte „Neue Session“ gibt die erste vor, die anderen folgen. */
+  grid-auto-rows: minmax(240px, 1fr);
+  align-content: start;
+  gap: 14px;
+  padding-bottom: 36px;
+}
+
+/* Noch keine Sessions: eine Spalte, die Karte so breit wie eine Kachel und nur so hoch wie nötig, der Hinweis darunter. */
+.raster.empty {
+  grid-template-columns: minmax(0, 428px);
+  grid-auto-rows: auto;
+}
+
+.raster.table-mode {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.filter-empty {
+  grid-column: 1 / -1;
+  align-self: start;
+  margin: 0;
+  color: var(--muted);
+}
+
+@container (max-width: 560px) {
+  .overview {
+    --overview-padding: 14px;
+  }
+  .raster {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+}
+
+/* src/renderer/src/components/sessions/OverviewTop.vue */
+
+.overview-title {
+  margin-bottom: 14px;
+}
+
+.overview-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.overview-controls :deep(.counts) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.view-switch {
+  display: flex;
+  gap: 2px;
+  margin-inline-start: auto;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--inset);
+}
+
+.view-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-s);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-switch button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.view-switch button[aria-pressed='true'] {
+  border-color: var(--line-accent);
+  background: var(--selected);
+  color: var(--text);
+}
+
+@container (max-width: 480px) {
+  .view-switch {
+    margin-inline-start: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .view-switch button[aria-pressed='true'] {
+    border-color: Highlight;
+    color: Highlight;
+  }
+}
+
+.workspace-split {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.workspace-split .open-layout {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.workspace-options {
+  width: 34px;
+  justify-content: center;
+  margin-inline-start: -1px;
+  padding-inline: 5px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.workspace-options .ui-icon {
+  width: 14px;
+  height: 14px;
+  transform: rotate(90deg);
+}
+
+.workspace-options[aria-expanded='true'] {
+  background: var(--accent-bg);
+}
+
+.mini-layout {
+  flex: none;
+  width: 22px;
+  height: 15px;
+}
+
+.mini-layout rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.mini-layout rect.on {
+  fill: var(--accent);
+  fill-opacity: 0.45;
+  stroke: var(--accent);
+}
+
+/* src/renderer/src/components/sessions/StatusCounts.vue */
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 17px;
+  margin: 0 0 20px;
+  padding: 0 0 17px;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+/* „Alle zeigen“: hinter den Zählern, ohne Punkt, im Ton des Texts. */
+.show-all .count-filter {
+  color: var(--text);
+}
+
+.counts strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* src/renderer/src/components/sessions/overview-top.css */
+/* Titelzeile über dem Raster: im ganzen Raster (OverviewTop.vue) und in der Ansicht eines Worktrees (WorktreeTop.vue). Den Abstand darunter setzt jede selbst. */
+.overview-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.overview-title h1 {
+  font-weight: 690;
+}
+
+.list-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* src/renderer/src/components/sessions/overview-table.css */
+.table-wrap {
+  container-type: inline-size;
+  margin: 0 var(--overview-padding) 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.overview-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.terminal-table caption {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-weight: 650;
+  font-size: var(--text-m);
+  text-align: start;
+}
+
+.terminal-table .state {
+  overflow-wrap: anywhere;
+}
+
+th,
+td {
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+thead th {
+  color: var(--muted);
+  background: var(--inset);
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-align: start;
+}
+
+thead th:first-child {
+  border-start-start-radius: var(--radius-m);
+}
+thead th:last-child {
+  border-start-end-radius: var(--radius-m);
+}
+
+tbody:last-child tr:last-child > * {
+  border-bottom: 0;
+}
+tbody tr:is(:hover, :focus-within) {
+  background: var(--hover);
+}
+
+th[scope='row'] {
+  font-weight: 400;
+  text-align: start;
+}
+.state {
+  width: 9rem;
+}
+.context {
+  width: 10rem;
+}
+.activity {
+  width: 9rem;
+}
+.actions {
+  width: 3.25rem;
+}
+.has-terminals .actions {
+  width: 5rem;
+}
+.has-ended-terminal .actions {
+  width: 6.75rem;
+}
+
+.activity {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.row-title {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+}
+
+button.row-title {
+  cursor: pointer;
+}
+button.row-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.secondary {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.row-meta:not(:empty) {
+  margin-top: 3px;
+}
+
+.message {
+  flex: 1 1 14ch;
+  min-width: 0;
+}
+
+.compact-facts {
+  display: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.context-value {
+  display: block;
+}
+.narrow-context,
+.narrow-activity {
+  display: none;
+}
+
+.status-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.status-word.failed {
+  --status-color: var(--red);
+  color: var(--red);
+}
+
+.row-actions,
+td.actions {
+  text-align: end;
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@container (max-width: 820px) {
+  .context {
+    display: none;
+  }
+  .compact-facts {
+    display: flex;
+  }
+  .compact-facts:empty {
+    display: none;
+  }
+  .narrow-context {
+    display: block;
+  }
+  .state,
+  .activity {
+    width: 7.5rem;
+  }
+}
+
+@container (max-width: 500px) {
+  th,
+  td {
+    padding-inline: 8px;
+  }
+  .activity {
+    display: none;
+  }
+  .narrow-activity {
+    display: block;
+  }
+  .state {
+    width: 7rem;
+  }
+  .actions {
+    width: 2.75rem;
+  }
+  .has-terminals .actions {
+    width: 4.5rem;
+  }
+  .has-ended-terminal .actions {
+    width: 6.25rem;
+  }
+}
+
+/* src/renderer/src/components/sessions/NewSessionCard.vue */
+
+/* Grundform in styles/components.css; hier die Knopfzeile darunter. */
+.new-card {
+  gap: 7px;
+  /* Die Knopfzeile hält Abstand zum Rand, auch wenn die schmale Kachel knapp wird. */
+  padding-bottom: 16px;
+}
+
+.new-card.compact {
+  flex-direction: row;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  min-height: 0;
+  gap: 8px 12px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.compact .new-session {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  max-width: 100%;
+  min-height: 34px;
+  gap: 7px;
+  padding: 6px 11px;
+  color: var(--on-primary);
+  background: var(--primary-fill);
+  border-radius: var(--radius-m);
+  font-size: var(--text-m);
+}
+
+.compact .new-session:hover:not(:disabled) {
+  background: var(--primary-fill-hover);
+}
+
+.compact .new-session::after {
+  content: none;
+}
+
+.compact .new-session:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.compact .new-icon {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+  color: inherit;
+}
+
+.compact .quick-choices,
+.compact .claude-unavailable,
+.compact .claude-pending {
+  color: inherit;
+}
+
+.compact .new-actions {
+  justify-content: flex-start;
+  margin: 0;
+}
+
+.quick-choices {
+  max-width: 100%;
+  color: var(--muted);
+  font: 400 var(--text-s) var(--mono);
+}
+
+.new-actions {
+  /* Über der Fläche von „Neue Session“ (::after): Ein Klick hier startet keine Session. */
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: -2px;
+}
+
+/* Über der Fläche von „Neue Session“ (::after), mittig unter dem Knopf; ein Klick schaltet nur. */
+.new-worktree {
+  position: relative;
+  margin: -14px 0 4px;
+}
+
+.compact .new-worktree {
+  margin: 0;
+}
+
+.new-options,
+.new-actions :deep(.arrow) {
+  min-height: 26px;
+  font-size: var(--text-s);
+}
+
+.new-options {
+  padding: 3px 10px;
+}
+
+.new-terminal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.new-terminal :deep(svg) {
+  width: 13px;
+  height: 13px;
+}
+
+.claude-pending {
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
+.claude-unavailable {
+  color: var(--red);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
+
+/* src/renderer/src/sessions/status.css */
+/*
+ * Die Statusfarben, überall dieselben. Ein Element mit der Klasse
+ * `status-<status>` bekommt seine Farbe in `--status-color`.
+ */
+.status-needs-you {
+  --status-color: var(--amber);
+}
+
+.status-free {
+  --status-color: var(--green);
+}
+
+.status-running {
+  --status-color: var(--blue);
+}
+
+.status-ended {
+  --status-color: var(--muted);
+}
+
+/* Der Punkt in der Farbe des Status, immer neben dem Wort. */
+.status-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-round);
+  background: var(--status-color, var(--muted));
+}
+
+/*
+ * Der Punkt einer laufenden Session pulsiert, alle im selben Takt (`pulse-sync.ts`).
+ * Nur Deckkraft, damit Chromium nichts neu anordnet.
+ */
+.status-running .status-dot,
+.status-dot.status-running {
+  animation: status-dot-pulse 2.8s ease-in-out infinite;
+  animation-play-state: var(--status-motion, running);
+}
+
+@keyframes status-dot-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-running .status-dot,
+  .status-dot.status-running {
+    animation: none;
+  }
+}
+
+/* Im Kontrastmodus von Windows fällt die Füllung weg; der Rand hält den Punkt sichtbar (U25). */
+@media (forced-colors: active) {
+  .status-dot {
+    border: 1px solid CanvasText;
+  }
+}
+
+.status-word {
+  color: var(--status-color, inherit);
+  font-weight: 600;
+}
+
+/* Subagents bekommen keine Rahmenfarbe, nur ihr Status-Wort eine Farbe. */
+.subagent-running {
+  color: var(--blue);
+}
+
+.subagent-finished {
+  /* Gedämpft: Grün heißt „frei“ und gehört der Session (app-rahmen/21, F6). */
+  color: var(--muted);
+}
+
+.subagent-unknown {
+  font-style: italic;
+}
+
+/*
+ * Die Stufen-Töne der Spalten im Workflow-Board. Ein Element mit der Klasse
+ * `stage-<ton>` bekommt seinen Ton in `--stage-color`. Kein Status: dafür gibt
+ * es die Klassen oben.
+ */
+.stage-slate {
+  --stage-color: var(--stage-slate);
+}
+
+.stage-violet {
+  --stage-color: var(--stage-violet);
+}
+
+.stage-teal {
+  --stage-color: var(--stage-teal);
+}
+
+.stage-orchid {
+  --stage-color: var(--stage-orchid);
+}
+
+.stage-moss {
+  --stage-color: var(--stage-moss);
+}
+
+.stage-stone {
+  --stage-color: var(--stage-stone);
+}
+
+}
+@scope (.tile) {
+/* src/renderer/src/components/sessions/TileFacts.vue */
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: baseline;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+/* Mit Worktree eine Spalte mehr, direkt nach dem Status; ohne bleibt die Zeile wie zuvor. */
+.facts.with-worktree {
+  grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto;
+}
+
+.status-word {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.status-word::before {
+  /* Im Flex ohne Wirkung; mit Worktree (inline, unten) braucht der Punkt sie für seine Größe. */
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: currentColor;
+  border-radius: 50%;
+  content: '';
+}
+
+/* Ohne Statuswort auch kein Punkt, mit und ohne Worktree: Die Farbe steht nie allein. */
+.status-word.empty::before {
+  display: none;
+}
+
+/*
+ * Mit Worktree inline statt Flex: So teilt das Statuswort die Grundlinie mit
+ * dem Namen des Worktrees. Ein Flex-Element mit dem Punkt als erstem Kind nähme
+ * dessen Unterkante als Grundlinie, dann stünde es tiefer. Ohne Worktree bricht
+ * das Statuswort um wie zuvor.
+ */
+.with-worktree .status-word {
+  display: inline;
+  white-space: nowrap;
+}
+
+.with-worktree .status-word::before {
+  margin-inline-end: 5px;
+  vertical-align: 1px;
+}
+
+time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Model und Zeit sind zwei Angaben, nicht eine (F13). */
+.model:not(:empty) + time::before {
+  margin-inline-end: 8px;
+  content: '·';
+}
+
+.model {
+  max-width: 100%;
+  text-align: right;
+}
+
+/* Im Kontrastmodus von Windows fällt die Füllung weg; der Rand hält den Punkt sichtbar (U25). */
+@media (forced-colors: active) {
+  .status-word::before {
+    border: 1px solid CanvasText;
+  }
+}
+
+
+}
+@scope (main:has(.session-list)) {
+/* src/renderer/src/components/sessions/SessionListPage.vue */
+
+.session-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Dieselbe Kante wie „Sessions“ im Raster (app-rahmen/21, F17). */
+  --list-padding: var(--page-inline);
+}
+
+header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: var(--page-top-back) var(--list-padding) 0;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 17px var(--list-padding);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.notice {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+li {
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+/* src/renderer/src/components/sessions/session-list-title.css */
+/* Der Knopf `.title` je Eintrag in „Archiv“ und „Beendet“: gleiche Schrift, Farbe und Fläche; Maße und Abstand setzt jede Liste selbst. */
+.archive .title,
+.ended .title {
+  font: inherit;
+  font-weight: 630;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+
+/* src/renderer/src/components/sessions/ArchiveList.vue */
+
+.title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  /* Ohne seitlichen Abstand: Der Text steht an der Kante der Überschrift (F18). */
+  padding: 8px 0;
+}
+
+.row-arrow {
+  color: var(--muted);
+}
+
+.title:hover .row-arrow {
+  color: var(--accent);
+}
+
+
+}
+/* Anbieter, Bedienart und Vorgänge in Nordlicht */
+#app{grid-template-rows:var(--title-bar-height) minmax(0,1fr) 30px}
+#app>footer{padding:0 15px}
+footer .switch{border:0;background:transparent}
+footer .switch button,footer button{height:26px;padding:3px 6px}
+footer .switch button:nth-child(2){min-width:0}
+main{container-type:inline-size}
+.overview,.session-list{height:100%}
+.overview .overview-controls .counts{padding:0;margin:0;border:0}
+.overview .view-switch button{font-size:var(--text-s);font-weight:600;height:28px}
+.overview .count-filter{min-height:28px}
+.overview .count-filter .status-word{color:var(--status-color)}
+.overview .new-card.compact{gap:10px}
+.overview .new-card.compact .new-session{border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.overview .new-card.compact .new-session:hover{background:var(--hover)}
+.overview .new-card.compact .quick-choices{color:var(--muted)}
+.overview .session .open-session{line-height:1.3;font:inherit;display:block;padding:0;color:inherit;background:transparent;text-align:left;width:100%;border:0}
+.overview .session .title span{-webkit-line-clamp:2}
+.overview .session:focus-within .title span{-webkit-line-clamp:unset}
+.overview .session .tile-meta{margin-top:auto;justify-content:space-between;color:var(--muted);font-size:var(--text-s)}
+.overview .session .heading-actions .icon{min-height:28px}
+.overview .tile .provider,.overview-table .provider{font-size:var(--text-s)}
+.overview .session .live{display:grid;align-content:center;padding:10px 12px;font:var(--text-s)/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.overview .session .chat-preview{display:grid;align-content:start;gap:6px;padding:6px 0;font-size:var(--text-m)}
+.overview .session .chat-preview p{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:pre-line}
+.overview .session .live span{display:-webkit-box;overflow:hidden;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.overview .session .status-unknown{color:var(--muted)}
+.overview .session .title{letter-spacing:normal}
+.overview-table .row-title{overflow-wrap:anywhere}
+.overview-table :is(th,td).actions{display:table-cell}
+.overview-table .context{width:12rem}
+@container (max-width:820px){.overview-table .context{display:none}}
+.overview .session .title .open-session::after{content:'';position:absolute;inset:0}
+.overview .session .heading-actions{position:relative}
+.overview .filter-row,.session-list .filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.session-list header{background:var(--base);border:0}
+.session-list .title .row-arrow{flex:none}
+.session-list .title .provider{margin-top:4px}
+.session-list .body{display:block}
+.ticket-stack{display:grid;gap:6px;grid-template-rows:repeat(2,34px)}
+.ticket-stack button{justify-content:start;padding-inline:0}
+.ticket-stack .status{margin-left:auto}
+.ticket-children{height:260px;overflow:auto}
+.sidebottom .nav{min-height:32px}
+#matches .result-group{font-weight:650;font-size:var(--text-s);margin:10px 0 3px;color:var(--muted)}
+#matches .menuitem b{overflow-wrap:anywhere}
+#matches .menuitem{padding:8px 6px}
+.treeentry .cut{display:block}
+.treeentry .line{gap:4px}
+div.start button+button{background:var(--surface);color:var(--text);border-color:var(--line-strong)}
+#app:has(+dialog[open]) .primary{background:var(--surface);border-color:var(--line);color:var(--muted)}
+@media(max-width:750px){#app>footer{padding:0 6px}.overview .new-card.compact .new-session{max-width:100%}.session-list .filter-row{gap:5px}}
+
+#app>header button,footer button{border:0}
+#app>header .icon{min-height:28px}
+#app>footer .switch{display:none}
+#app>footer .quiet{color:var(--muted)}
+main>.overview .new-session{line-height:1.4}
+.result .ticket-stack .quiet{max-width:100%}
+#app:not(.folded) .compact-start{display:none}
+@media(max-width:980px){#app:not(.folded) .compact-start{display:inline-flex}}
+.overview .raster .title .open-session{overflow-wrap:anywhere;white-space:normal}
+.desk .bar.active-pane{box-shadow:none;background:var(--accent-bg);border-top:2px solid var(--accent)}
+.sidebottom .nav{padding:5px 8px}
+.treeentry .status{color:var(--s,var(--muted))}
+.filter{background:transparent;appearance:auto;padding:2px 4px;min-height:26px}
+.field-note{font-size:var(--text-s);color:var(--muted)}
+#matches .result-group{padding-inline:6px}
 </style>
 <body><div id="app"></div><dialog id="dialog"></dialog><div role="status" id="note"></div>
 <script>
@@ -2283,7 +3203,7 @@ const S={lang:new URLSearchParams(location.search).get('lang')==='en'?'en':'de',
 const t=(de,en)=>S.lang==='en'?en:de
 const providers={claude:'Claude Code',codex:'Codex'}
 const kinds=()=>({terminal:'Terminal',chat:'Chat'})
-const words=()=>({ready:t('Frei','Ready'),wait:t('Braucht dich','Needs you'),running:t('Läuft','Running'),lost:t('Unbekannt','Unknown'),ended:t('Beendet','Ended'),external:t('Läuft · Extern','Running · External'),released:t('Freigegeben','Released')})
+const words=()=>({ready:t('Frei','Ready'),wait:t('Braucht dich','Needs you'),running:t('Läuft','Running'),lost:t('Unbekannt','Unknown'),ended:t('Beendet','Ended'),external:t('Läuft · Extern','Running · External'),released:t('Zugriff frei','Control released')})
 function reset(dataset='small'){
  const seed=[
  ['codex','chat','wait','Anmeldung prüfen','Review sign-in','42','auth/login','Vor dem Schreiben steht eine Freigabe aus.','Waiting for permission to edit.'],
@@ -2298,7 +3218,7 @@ function reset(dataset='small'){
  if(dataset==='archive')items.forEach(x=>x.archived=true)
  if(dataset==='empty')items=[]
  const v=['A','B','C'].includes(S.v)?S.v:'A'
- Object.assign(S,{items,dataset,ratio:50,saved:null,focus:0,opened:items.length?[0,1]:[],view:dataset==='small'?v:'B',v,tab:'work',provider:'all',filter:'all',query:'',mode:'',panel:false,nav:false,folded:false,logs:[],draft:{},settings:{def:'claude',kind:'terminal',remember:false,cache:'demand',path:'C:\\Tools\\codex.exe',active:true},account:'Personal',auth:true,installed:true,verified:true,cache:324,diagnosed:false,inputs:{},picked:{},archive:false,offline:false,entry:'',wrong:false,checked:false,localCopy:false,compareSource:1,compareTarget:0})
+ Object.assign(S,{items,dataset,ended:false,drafts:{},draftKey:'',locationKey:'',restore:false,loss:false,ratio:50,reviewId:-1,saved:null,focus:0,opened:items.length?[0,1]:[],view:dataset==='small'?v:'B',v,tab:'work',provider:'all',filter:'all',query:'',mode:'',panel:false,nav:false,folded:false,logs:[],draft:{},settings:{def:'claude',kind:'terminal',remember:false,cache:'demand',path:'C:\\Tools\\codex.exe',active:true},account:'Personal',auth:true,installed:true,verified:true,cache:324,diagnosed:false,inputs:{},picked:{},archive:false,offline:false,entry:'',wrong:false,checked:false,localCopy:false,compareSource:1,compareTarget:0})
 }
 function item(id=S.focus){return S.items.find(x=>x.id===Number(id))}
 const title=x=>e(t(x.de,x.en)),summary=x=>e(t(x.a,x.b)),status=k=>`<span class="status ${k}">${words()[k]}</span>`
@@ -2317,21 +3237,21 @@ const optionsFor=d=>d.p==='claude'?d.claude:d.k==='chat'?d.native:d.codex
 const mark=x=>`<span class="provider">${I(x.p)}${providers[x.p]} · ${kinds()[x.k]}</span>`
 function available(){return S.installed&&S.settings.active}
 function names(){return available()?providers:{claude:'Claude Code'}}
-function filtered(){
- return S.items.filter(x=>x.archived===S.archive&&(S.provider==='all'||x.p===S.provider)&&(S.filter==='all'||x.status===S.filter)&&(/^#\d+$/.test(S.query.trim())?x.issue===S.query.trim().slice(1):[t(x.de,x.en),x.issue,x.branch,providers[x.p]].join(' ').toLowerCase().includes(S.query.trim().toLowerCase())))
+function filtered(ignoreStatus=false){
+ return S.items.filter(x=>x.archived===S.archive&&(S.archive||S.ended===(x.status==='ended'))&&(S.provider==='all'||x.p===S.provider)&&(ignoreStatus||S.filter==='all'||x.status===S.filter||S.filter==='running'&&x.status==='external')&&(/^#\d+$/.test(S.query.trim())?x.issue===S.query.trim().slice(1):[t(x.de,x.en),x.issue,x.branch,providers[x.p]].join(' ').toLowerCase().includes(S.query.trim().toLowerCase())))
 }
 function log(message){S.logs.unshift(message)}
 function say(msg){clearTimeout(S.timer);$('#note').textContent=msg;S.timer=setTimeout(()=>$('#note').textContent='',2500)}
-const variants=()=>({A:'Workspace',B:t('Raster','Grid'),C:t('Liste','List')})
+const variants=()=>({A:'Workspace',B:t('Raster','Grid'),C:t('Tabelle','Table')})
 const newText=()=>t('Neue Session','New session')
 function sidebar(){
  const tree=filtered()
  return `<aside class="${S.nav?'show':''}"><div class="tabs">${[['work','Work'],['files',t('Dateien','Files')],['trees','Worktrees']].map(([key,l])=>button('tab:'+key,l,'','quiet '+(S.tab===key?'on':''))).join('')}</div>
- <div class="start">${button('new',newText(),'plus','button primary')}${button('quick',`<span aria-label="${t('Schnellstart','Quick start')}">${I('chevron')}</span>`,'','button primary')}</div>
- ${S.tab==='work'?`<div>${[['A','Workspace','split',S.opened.filter(i=>item(i)).length],['B',t('Alle Sessions','All sessions'),'grid',S.items.filter(x=>!x.archived).length],['board','Board','board','']].map(([k,l,g,n])=>button('view:'+k,`${l}<small>${n}</small>`,g,'nav '+(S.view===k&&!S.archive?'selected':''))).join('')}</div>
+ <div class="start">${button('new',newText(),'plus','button primary')}${button('quick',`<span aria-label="${t('Schnellstart','Quick start')}">${I('chevron')}</span>`,'','button')}</div>
+ ${S.tab==='work'?`<div>${[['A','Workspace','split',S.opened.filter(i=>item(i)).length],['B',t('Alle Sessions','All sessions'),'grid',S.items.filter(x=>!x.archived&&x.status!=='ended').length],['board','Board','board','']].map(([k,l,g,n])=>button('view:'+k,`${l}<small>${n}</small>`,g,'nav '+((S.view===k||S.view==='C'&&k==='B')&&!S.archive&&!S.ended?'selected':''))).join('')}</div>
  <div class="group"><div class="line"><b>Sessions</b>${select('provider',{all:t('Alle Anbieter','All providers'),...providers},S.provider,t('Anbieter','Provider'),'filter')}</div>
  <div style="margin:6px 0">${button('search',`${t('Suchen','Search')}<kbd class="push">Ctrl F</kbd>`,'search','nav muted')}</div>
- ${tree.map(x=>button('open:'+x.id,`<span><span class="cut">${title(x)}</span><span class="line">${status(x.status)}<small class="muted">${x.issue?'#'+e(x.issue):kinds()[x.k]}</small></span></span>`,x.p,'treeentry '+(S.focus===x.id&&S.view==='A'?'selected':''))).join('')||`<p class="muted">${t('Keine Sessions','No sessions')}</p>`}</div>`:
+ ${tree.map(x=>button('open:'+x.id,`<span><span class="cut">${title(x)}</span><span class="line">${status(x.status)}<small class="muted">${x.issue==='?'?t('Unbekannt','Unknown'):x.issue?'#'+e(x.issue):kinds()[x.k]}</small></span></span>`,x.p,'treeentry '+(S.focus===x.id&&S.view==='A'?'selected':''))).join('')||`<p class="muted">${t('Keine Sessions','No sessions')}</p>`}</div>`:
  `<div>${(S.tab==='files'?['src/auth.ts','tests/auth.test.ts','README.md']:['main','auth/login','import/csv']).map((f,i)=>button('file:'+i,f,S.tab==='files'?'file':'branch','nav')).join('')}</div>`}
  <div class="sidebottom group">${button('archive',t('Archiv','Archive'),'archive','nav '+(S.archive?'selected':''))}${button('settings',t('Anbieter','Providers'),'settings','nav')}${button('storage',t('Speicher','Storage'),'disk','nav')}</div></aside>`
 }
@@ -2345,7 +3265,8 @@ function activity(x,event){
 }
 function content(x){
  let body=''
- if(x.id===0)body=`<div class="msg"><div class="by">${t('Du','You')} · 10:24</div>${t('Prüfe den Login nach längerer Inaktivität. Was passiert, wenn das Token abläuft?','Review sign-in after a long break. What happens when the token expires?')}</div>
+ if(x.k==='terminal'&&x.id!==1)body=terminalView(x)
+ else if(x.id===0)body=`<div class="msg"><div class="by">${t('Du','You')} · 10:24</div>${t('Prüfe den Login nach längerer Inaktivität. Was passiert, wenn das Token abläuft?','Review sign-in after a long break. What happens when the token expires?')}</div>
  <div class="msg"><div class="by row">${I('codex')} Codex · 10:26</div>
  <details><summary>${t('2 Arbeitsschritte','2 steps')}</summary><code>src/auth.ts</code><br><code>tests/auth.test.ts</code></details>
  <p>${t('Der Login prüft nur, ob ein Token da ist. Ist es abgelaufen, erhält der erste Aufruf einen Fehler. Ich würde das Token vorher einmal erneuern.','Sign-in only checks for a token. If it has expired, the first request fails. I would refresh it once before the request.')}</p>${diff()}</div>`
@@ -2366,14 +3287,14 @@ function content(x){
 function pane(x){
  const ro=readOnly(x)
 const active=S.focus===x.id
- return `<article data-pane="${x.id}" aria-label="${title(x)}" class="field pane ${active?'active':''}"><div class="bar ${active?'active-pane':''}"><div class="bar-content">
+ return `<article id="pane-${x.id}" data-pane="${x.id}" aria-label="${title(x)}" class="field pane ${active?'active':''}"><div class="bar ${active?'active-pane':''}"><div class="bar-content">
  <div class="identity"><button class="title" data-a="info:${x.id}" aria-label="${t('Session-Informationen','Session information')} · ${title(x)}" title="${title(x)}">${I(x.p)}<bdi class="cut">${title(x)}</bdi></button>
  <div class="facts"><span class="status-word ${x.status}">${words()[x.status]}</span><span class="fact provider-name">${providers[x.p]}</span><span class="fact kind">${kinds()[x.k]}</span>${x.issue?`<span class="fact ticket">#${e(x.issue)}</span>`:''}</div></div>
  <div class="actions">${ib('hand:'+x.id,'hand',t('Übergeben','Hand off')).replace('class="icon"','class="icon optional"')}${x.p==='codex'?ib('switch:'+x.id,x.k==='chat'?'terminal':'chat',t('Wechseln zu ','Switch to ')+(x.k==='chat'?'Terminal':'Chat')).replace('class="icon"','class="icon optional"'):''}${ib('more:'+x.id,'more',t('Weitere Aktionen','More actions'))}${S.opened.length>1?ib('closepane:'+x.id,'close',t('Feld schließen','Close pane')):''}</div>
  </div></div>
- <div class="flow ${x.k==='terminal'?'term':''}" data-flow="${x.id}">${content(x)}${x.queued?`<div class="box"><b>Inbox · ${t('Vorgemerkt','Queued')}</b><pre>${e(x.queued)}</pre></div>`:''}</div>
+ <div class="flow ${x.k==='terminal'?'term':''}" data-flow="${x.id}">${content(x)}${(x.queued||[]).map((text,i)=>`<div class="box"><b>Inbox · ${t('Vorgemerkt','Queued')} ${i+1}</b><pre>${e(text)}</pre></div>`).join('')}</div>
  ${x.status==='wait'&&!ro?`<div class="callout pending"><h3>${t('src/auth.ts ändern?','Edit src/auth.ts?')}</h3><div class="row wrap" style="margin-top:8px">${button('allow:'+x.id,t('Einmal erlauben','Allow once'),'check','',readOnly(x))}${button('deny:'+x.id,t('Ablehnen','Decline'),'','',readOnly(x))}</div></div>`:ro?`<div class="box line">${t('Nur lesen','Read only')}${button('check:'+x.id,x.status==='released'?t('Übernehmen','Take over'):t('Zugriff prüfen','Check access'))}</div>`:`<div class="composer"><textarea rows="2" data-key="msg.${x.id}" aria-label="${e(t('Nachricht','Message'))}" placeholder="${x.k==='chat'?t('Nachricht an Codex','Message Codex'):'❯ '+t('Eingabe','Input')}">${e(S.inputs[x.id])}</textarea>
- <div class="line"><small class="muted cut">${x.model||(x.p==='codex'?'Codex':'Sonnet')} · ${e(x.branch)}</small>${x.status==='running'?ib('stop:'+x.id,'stop',t('Unterbrechen','Interrupt')):button('send:'+x.id,I('send')+`<span>${t('Senden','Send')}</span>`,'','',x.status==='wait')}</div></div>`}
+ <div class="line"><small class="muted cut">${x.model||(x.p==='codex'?'Codex':'Sonnet')} · ${e(x.scope||x.branch)}</small>${x.status==='running'?ib('stop:'+x.id,'stop',t('Unterbrechen','Interrupt')):button('send:'+x.id,I('send')+`<span>${t('Senden','Send')}</span>`,'','',x.status==='wait')}</div></div>`}
  </article>`
 }
 
@@ -2382,24 +3303,86 @@ const active=S.focus===x.id
 function main(){
  let list=filtered(),v=S.view
 
- if(v==='A'&&S.opened.some(i=>item(i)))return `<div class="desk"><div class="panes ${S.opened.length===1?'single':''}" style="--left:${S.ratio}%">${S.opened.map(i=>pane(item(i))).join('')}${S.opened.length===2?`<div class="divider" role="separator" aria-label="${t('Felder teilen','Resize panes')}" aria-valuenow="${S.ratio}" tabindex="0"></div>`:''}</div></div>`
+ if(v==='A'&&S.opened.some(i=>item(i)))return `<div class="desk"><div class="panes ${S.opened.length===1?'single':''}" style="--left:${S.ratio}%">${S.opened.map(i=>pane(item(i))).join('')}${S.opened.length===2?`<div class="divider" role="separator" aria-controls="pane-${S.opened[0]}" aria-label="${t('Felder teilen','Resize panes')}" aria-valuenow="${S.ratio}" tabindex="0"></div>`:''}</div></div>`
 
 
- let content='',name=S.archive?t('Archiv','Archive'):'Sessions'
- if(v==='board'){
- name='Board'
- content=`<div class="tiles">${['42','58','61'].map((n,i)=>`<article class="result"><small>#${n} · ${i?t('In Arbeit','In progress'):t('Prüfung','Review')}</small><h3>${[t('Anmeldung erneuern','Refresh sign-in'),t('CSV importieren','CSV import'),t('Suche optimieren','Optimize search')][i]}</h3>${S.items.filter(x=>x.issue===n).map(x=>button('open:'+x.id,title(x),x.p)).join('')}${button('new:'+n,newText(),'plus','quiet')}</article>`).join('')}</div>`
- }else content=`<div class="row wrap">${select('provider',{all:t('Alle Anbieter','All providers'),...providers},S.provider,t('Anbieter','Provider'))}${select('filter',{all:t('Jeder Status','All statuses'),...words()},S.filter,'Status')}${button('search',t('Suchen','Search'),'search','quiet')}<span class="push muted">${list.length}</span></div>
- ${S.query||S.provider!=='all'||S.filter!=='all'?`<div class="row wrap">${S.query?button('unquery',e(S.query),'close'):''}${button('resetfilter',t('Alle Filter löschen','Clear all filters'),'','quiet')}</div>`:''}
- <div class="${v==='C'?'':'tiles'}">${list.map(x=>v==='C'?button('open:'+x.id,`<span class="cut">${title(x)}</span>${mark(x)}<span class="muted cut">${e(x.branch)}</span>${status(x.status)}<small>${x.issue?'#'+x.issue:'–'}</small>`,'','listitem'):button('open:'+x.id,`<span class="line">${mark(x)}${status(x.status)}</span><strong class="cut tile-name">${title(x)}</strong><p>${summary(x)}</p><span class="line muted"><small>${I('branch')} ${e(x.branch)}</small><small>${x.issue?'#'+x.issue:t('Ohne Ticket','No ticket')}</small></span>`,'','tile openable '+x.status)).join('')||`<p>${S.query||S.provider!=='all'||S.filter!=='all'?t('Keine Treffer','No matches'):t('Keine Sessions','No sessions')}</p>`}</div>`
- return `<section class="page"><header><div class="title-row"><h1 class="page-title">${name}</h1>${button('new',newText(),'plus')}</div></header><div class="body stack">${content}</div></section>`
+ if(v==='board')return `<section class="page"><header><div class="title-row"><h1 class="page-title">Board</h1></div></header><div class="body tiles">${Object.keys(tickets()).map(boardCard).join('')}</div></section>`
+ return S.archive||S.ended?past(list):overview(list)
 }
+
+const statusClass=k=>({ready:'free',wait:'needs-you',running:'running',external:'running',ended:'ended',lost:'unknown',released:'released'})[k]
+const ticketName=x=>x.issue==='?'?t('Unbekannter Bezug','Unknown reference'):x.issue?'#'+e(x.issue):t('Ohne Ticket','No ticket')
+function tilePreview(x){
+ const last=x.log.at(-1)?.text||x.prompt
+ if(last)return e(last)
+ if(x.id===0&&x.status==='wait')return t('src/auth.ts ändern?','Edit src/auth.ts?')
+ if(x.id===1&&x.status==='ready')return '✓ tests/auth.test.ts\n  8 passed · 421 ms'
+ if(x.id===2&&x.status==='running')return '❯ npm test -- import\n  tests/import.test.ts · 12/16'
+ if(x.id>=7&&x.issue==='84')return t('Navigation mit Tab und Umschalt+Tab prüfen','Review Tab and Shift+Tab navigation')
+ return summary(x)
+}
+function tile(x){
+ const name=title(x),term=x.k==='terminal'
+ return `<article class="tile session openable status-${statusClass(x.status)}">
+ <div class="heading"><h2 class="title"><button class="open-session" data-a="open:${x.id}" title="${name}"><span>${name}</span></button></h2>
+ <div class="heading-actions">${ib('more:'+x.id,'more',t('Aktionen','Actions')+' · '+name)}</div></div>
+ <div class="facts"><span class="status-word">${words()[x.status]}</span><span class="cut">${I('branch')} ${e(x.branch)}</span><span>${ticketName(x)}</span></div>
+ ${term?`<div class="live"><span>${tilePreview(x)}</span></div>`:`<div class="chat-preview"><p>${tilePreview(x)}</p></div>`}
+ <div class="tile-meta">${mark(x)}${S.opened.includes(x.id)?'<span class="in-layout">Workspace</span>':''}</div></article>`
+}
+function sessionTable(list){
+ return `<div class="table-wrap"><table class="overview-table sessions-table"><thead><tr><th>Session</th><th class="state">Status</th><th class="context">${t('Anbieter','Provider')}</th><th class="activity">Worktree</th><th class="actions"><span class="visually-hidden">${t('Aktionen','Actions')}</span></th></tr></thead>
+ <tbody>${list.map(x=>`<tr><th scope="row"><button class="row-title" data-a="open:${x.id}">${title(x)}</button><div class="row-meta">${ticketName(x)}<div class="compact-facts">${mark(x)}</div><span class="narrow-activity">${e(x.branch)}</span></div></th><td class="state">${status(x.status)}</td><td class="context">${mark(x)}</td><td class="activity">${e(x.branch)}</td><td class="actions">${ib('more:'+x.id,'more',t('Aktionen','Actions')+' · '+title(x))}</td></tr>`).join('')}</tbody></table></div>`
+}
+function filters(){
+ return `<div class="filter-row">${select('provider',{all:t('Alle Anbieter','All providers'),...providers},S.provider,t('Anbieter','Provider'))}
+ ${button('search',t('Suchen','Search'),'search','button quiet')}
+ ${S.query?button('unquery',e(S.query),'close'):''}
+ ${S.query||S.provider!=='all'||S.filter!=='all'?button('resetfilter',t('Alle zeigen','Show all'),'','button quiet'):''}
+ <small class="push" role="status">${filtered().length} ${t('angezeigt','shown')}</small></div>`
+}
+function overview(list){
+ const base=filtered(true),table=S.view==='C'
+ const counts=['wait','running','ready','lost','released'].map(k=>{
+ const n=base.filter(x=>x.status===k||k==='running'&&x.status==='external').length
+ if(!n&&S.filter!==k)return ''
+ return `<li class="status-${statusClass(k)}"><button class="count-filter" data-a="status:${k}" aria-pressed="${S.filter===k}"><span class="status-dot"></span><span><strong class="status-word">${n}</strong> ${t(({wait:n===1?'braucht dich':'brauchen dich',running:n===1?'läuft':'laufen',ready:'frei',lost:'unbekannt',released:'Zugriff frei'})[k],words()[k])}</span></button></li>`
+ }).join('')
+ const nEnded=S.items.filter(x=>!x.archived&&x.status==='ended').length,nArc=S.items.filter(x=>x.archived).length
+ const head=`<div class="top raster-top">
+ <div class="overview-title"><h1 class="page-title" tabindex="-1">Sessions</h1><div class="list-buttons">
+ ${button('view:A','Workspace','split','button',!S.opened.length)}
+ ${button('ended',t('Beendet','Ended')+` (${nEnded})`,'clock','button',!nEnded)}
+ ${button('archive',t('Archiv','Archive')+` (${nArc})`,'archive','button',!nArc)}</div></div>
+ <div class="overview-controls"><ul class="counts">${counts}</ul>
+ <div class="view-switch"><button data-a="view:B" aria-pressed="${!table}">${I('grid')} ${t('Kacheln','Cards')}</button><button data-a="view:C" aria-pressed="${table}">${I('menu')} ${t('Tabelle','Table')}</button></div></div>
+ ${filters()}</div>`
+ const start=`<div class="new-card ${table?'compact':''}">
+ <button class="new-session" data-a="new"><span class="new-icon">${I('plus')}</span>${newText()}<span class="quick-choices">${providers[S.settings.def]} · ${kinds()[S.settings.kind]}</span></button>
+ <div class="new-actions">${button('quick',t('Schnellstart','Quick start'),'chevron','button new-options')}</div></div>`
+ const empty=S.query||S.provider!=='all'||S.filter!=='all'?t('Keine Treffer','No matches'):nArc?t('Keine aktiven Sessions','No active sessions'):t('Keine Sessions','No sessions')
+ return `<section class="overview">${head}<div class="raster ${table?'table-mode':''} ${!list.length?'empty':''}">${start}${table?'':list.map(tile).join('')}${!list.length?`<p class="filter-empty">${empty}</p>`:''}</div>${table&&list.length?sessionTable(list):''}</section>`
+}
+function past(list){
+ return `<section class="session-list ${S.archive?'archive':'ended'}"><header>${button('view:B',t('Zum Raster','Back to grid'),'arrow','button quiet back back-link')}<h1 class="page-title">${S.archive?t('Archiv','Archive'):t('Beendet','Ended')}</h1></header>
+ <div class="body">${filters()}${list.length?`<ul>${list.map(x=>`<li>${button('open:'+x.id,`<span>${title(x)}${mark(x)}</span><span class="row-arrow">${I('next')}</span>`,'','title')}</li>`).join('')}</ul>`:`<p class="notice">${S.query||S.provider!=='all'?t('Keine Treffer','No matches'):S.archive?t('Archiv leer','Archive empty'):t('Keine beendeten Sessions','No ended sessions')}</p>`}</div></section>`
+}
+const tickets=()=>({'42':t('Anmeldung erneuern','Refresh sign-in'),'58':t('CSV importieren','CSV import'),'61':t('Suche optimieren','Optimize search'),...(S.dataset==='stress'?{'84':t('Tastaturnavigation','Keyboard navigation'),'95':t('Dokumentation','Documentation')}:{})})
+function boardCard(n){
+ const kids=S.items.filter(x=>x.issue===n&&!x.archived)
+ const active=kids.filter(x=>x.status==='wait'||x.status==='running'||x.status==='external').sort((a,b)=>Number(b.status==='wait')-Number(a.status==='wait'))
+ return `<article class="result"><div class="line"><small>#${n} · ${n==='42'?t('Prüfung','Review'):t('In Arbeit','In progress')}</small><small>${kids.length} ${kids.length===1?'Session':'Sessions'}</small></div>
+ <h2>${tickets()[n]}</h2><div class="ticket-stack">${active.slice(0,2).map(x=>button('open:'+x.id,`<span class="cut">${title(x)}</span>${status(x.status)}`,x.p,'quiet')).join('')}</div>
+ <div class="line">${button('children:'+n,kids.length>Math.min(2,active.length)?`+${kids.length-Math.min(2,active.length)} · `+t('Alle zeigen','Show all'):t('Sessions','Sessions'),'','quiet',!kids.length)}${button('new:'+n,newText(),'plus','button')}</div></article>`
+}
+
+
 function draw(){
  document.documentElement.lang=S.lang
  app.className=S.folded?'folded':''
- app.innerHTML=`<header>${ib('nav','menu',t('Seitenleiste','Sidebar'))}<span class="logo">${I('logo')}</span><b>Minimap</b><span class="sep"></span><span class="row project">${I('folder')} Nordlicht</span><span class="muted smallhide">/</span><span class="muted smallhide">${S.archive?t('Archiv','Archive'):variants()[S.view]||'Board'}</span><div class="push"></div>${S.view==='A'&&S.opened.length===2?button('compare',t('Vergleichen','Compare'),'split','quiet'):''}${ib('search','search',t('Session suchen','Find session'))}${ib('settings','settings',t('Anbieter verwalten','Manage providers'))}${ib('new','plus',newText())}</header>
+ app.innerHTML=`<header>${ib('nav','menu',t('Seitenleiste','Sidebar'))}<span class="logo">${I('logo')}</span><b>Minimap</b><span class="sep"></span><span class="row project">${I('folder')} Nordlicht</span><span class="muted smallhide">/</span><span class="muted smallhide">${S.archive?t('Archiv','Archive'):S.ended?t('Beendet','Ended'):variants()[S.view]||'Board'}</span><div class="push"></div>${S.view==='A'&&S.opened.length===2?button('compare',t('Vergleichen','Compare'),'split','quiet'):''}${ib('search','search',t('Session suchen','Find session')).replace('class="icon"','class="icon compact-start"')}${ib('settings','settings',t('Anbieter verwalten','Manage providers'))}${ib('new','plus',newText()).replace('class="icon"','class="icon compact-start"')}</header>
  ${sidebar()}<main>${main()}</main><footer><span class="row smallhide">${I('branch')} <span id="active-branch">${e(item()?.branch||'main')}</span><span class="sep"></span>${t('Lokal','Local')}</span>
- <div class="switch">${ib('prev','prev',t('Zurück','Back'))}${button('variants',`${S.v} · ${variants()[S.v]}`,'','quiet')}${ib('next','next',t('Weiter','Next'))}</div><div class="row push">${button('lang',S.lang==='de'?'EN':'DE','','quiet')}${button('panel',t('Prototyp','Prototype'),'settings')}</div></footer>`
+ <div class="switch">${ib('prev','prev',t('Zurück','Back'))}${button('variants',`${S.v} · ${variants()[S.v]}`,'','quiet')}${ib('next','next',t('Weiter','Next'))}</div><div class="row push">${button('lang',S.lang==='de'?'EN':'DE','','quiet')}${button('panel',t('Prototyp','Prototype'),'settings','quiet')}</div></footer>`
  divider()
 }
 
@@ -2425,7 +3408,7 @@ function divider(){
  bar.className='divider '+(horizontal?'horizontal':'vertical')
  bar.setAttribute('aria-orientation',horizontal?'horizontal':'vertical')
  const size=bar.parentElement.getBoundingClientRect()
- const min=Math.min(49,Math.ceil(100*(horizontal?290:265)/(horizontal?size.height:size.width)))
+ const min=Math.min(49,Math.ceil(100*(horizontal?160:240)/(horizontal?size.height:size.width)))
  function resize(n){
  S.ratio=Math.max(min,Math.min(100-min,Math.round(n)))
  bar.parentElement.style.setProperty('--left',S.ratio+'%')
@@ -2434,7 +3417,8 @@ function divider(){
  bar.setAttribute('aria-valuemin',min)
  bar.setAttribute('aria-valuemax',100-min)
  resize(S.ratio)
- bar.onpointerdown=ev=>{bar.setPointerCapture(ev.pointerId);bar.classList.add('moving')}
+ bar.onmousedown=ev=>ev.preventDefault()
+ bar.onpointerdown=ev=>{if(ev.button!==0||ev.ctrlKey)return;bar.setPointerCapture(ev.pointerId);bar.classList.add('moving')}
  bar.onlostpointercapture=()=>bar.classList.remove('moving')
  bar.onpointermove=ev=>{
  if(bar.hasPointerCapture(ev.pointerId))resize(100*(horizontal?(ev.clientY-size.y)/size.height:(ev.clientX-size.x)/size.width))
@@ -2442,8 +3426,9 @@ function divider(){
  bar.ondblclick=()=>resize(50)
  bar.onkeydown=ev=>{
  const keys=horizontal?['ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']
+ if(ev.key==='Home'||ev.key==='End'){ev.preventDefault();resize(ev.key==='Home'?min:100-min);return}
  if(!keys.includes(ev.key))return
- ev.stopPropagation();ev.preventDefault();resize(S.ratio+(keys.indexOf(ev.key)?5:-5))
+ ev.stopPropagation();ev.preventDefault();resize(S.ratio+(keys.indexOf(ev.key)?3:-3))
  }
 }
 window.addEventListener('resize',divider)
@@ -2454,7 +3439,7 @@ function dismiss(){
  S.mode=''
  modal.close()
  modal.innerHTML=''
- if(S.entry)app.querySelector(`[data-a="${CSS.escape(S.entry)}"]`)?.focus({preventScroll:true})
+
 }
 const cancel=()=>button('cancel',t('Abbrechen','Cancel'),'','quiet')
 const primary=(a,label,off=false)=>button(a,label,'','button primary',off)
@@ -2479,21 +3464,66 @@ function startDialog(){
  <div class="pair">${field(t('Anbieter','Provider'),'draft.p',providers,p)}
  <div><label>${t('Oberfläche','Interface')}</label><div class="segment" style="margin-top:6px">${Object.entries(kinds()).map(([k,v])=>button('kind:'+k,v,k,'quiet '+(k===d.k?'selected':''),!cod&&k==='chat')).join('')}</div></div></div>
  ${d.changed?`<small>${t('Claude Code · Nur Terminal verfügbar','Claude Code · Terminal only')}</small>`:''}
- ${denied?`<div class="warning line wrap">${!cod?t('Claude Code nicht verfügbar','Claude Code unavailable'):!available()?t('Codex nicht verfügbar','Codex unavailable'):!S.verified?t('Chat-Version ungeprüft','Chat version unverified'):S.wrong?t('Anderes Konto','Different account'):t('Chat abgemeldet','Chat signed out')}${button('resolve',(!cod||!available())?t('Einrichten','Set up'):!S.verified?t('Version prüfen','Check version'):t('Anmelden','Sign in'))}</div>`:`<div class="provider">${I(p)} ${providers[p]} · ${accountOf(d)} · ${e(d.branch)}</div>`}
+ ${denied?`<div class="warning line wrap">${!cod?t('Claude Code nicht installiert','Claude Code not installed'):unavailable()}${button('resolve',!cod?t('Einrichten','Set up'):fixLabel())}</div>`:`<div class="provider">${I(p)} ${providers[p]} · ${accountOf(d)}</div>`}
  <div class="trio">${field(t('Modell','Model'),'opt.model',cod?{'':def,'GPT-5.4':'GPT-5.4','GPT-5.3-Codex':'GPT-5.3-Codex'}:{'':def,Sonnet:'Sonnet',Opus:'Opus'},c.model)}
  ${field(t('Aufwand','Effort'),'opt.effort',{'':def,medium:t('Mittel','Medium'),high:t('Hoch','High')},c.effort)}
  ${field(t('Rechte','Permissions'),'opt.rights',{read:t('Nur lesen','Read only'),ask:t('Nachfragen','Ask first'),...(cod?{work:t('Arbeitsordner','Workspace')}:{plan:t('Planen','Plan')})},c.rights)}</div>
  ${input(t('Erste Nachricht','First message'),'draft.first',d.first,true)}
- <details id="options" ${d.advanced?'open':''}><summary>${t('Optionen und Verknüpfung','Options and link')} · ${e(d.branch)} ${d.issue?' · #'+e(d.issue):''}</summary><div class="pair">${field('Worktree','draft.branch',{main:'main','auth/login':'auth/login','import/csv':'import/csv'},d.branch)}${field('Ticket','draft.issue',{'':t('Ohne Ticket','No ticket'),'42':'#42 · Login','58':'#58 · Import','61':'#61 · '+t('Suche','Search')},d.issue)}</div></details>`,
- cancel()+primary('start',t('Session starten','Start session'),denied),'new-session-dialog')
+ <details id="options" ${d.advanced?'open':''}><summary>${t('Optionen und Verknüpfung','Options and link')} · ${e(d.branch)} ${d.issue?' · #'+e(d.issue):''}</summary><div class="pair">${field('Worktree','draft.branch',{main:'main','auth/login':'auth/login','import/csv':'import/csv'},d.branch)}${field('Ticket','draft.issue',{'':t('Ohne Ticket','No ticket'),'42':'#42 · Login','58':'#58 · Import','61':'#61 · '+t('Suche','Search'),...(S.dataset==='stress'?{'84':'#84 · Navigation','95':'#95 · Docs'}:{})},d.issue)}</div></details>`,
+ button('discard',t('Entwurf verwerfen','Discard draft'),'','quiet reset')+cancel()+primary('start',t('Session starten','Start session'),denied),'new-session-dialog')
 }
 function settings(){
  const q=S.settings
  layout(t('Anbieter','Providers'),`<div class="pair">${field(t('Standardanbieter','Default provider'),'settings.def',names(),q.def)}${field(t('Oberfläche','Interface'),'settings.kind',q.def==='claude'?{terminal:'Terminal'}:kinds(),q.kind)}</div>${check(t('Letzte Auswahl pro Ordner merken','Remember last choice per folder'),'settings.remember',q.remember)}
- <div class="stack group">${menu('claude','claude','Claude Code','Nordlicht · Terminal · '+t('Bereit','Ready'))}${menu('codex','codex','Codex',!S.installed?t('Nicht installiert','Not installed'):!q.active?t('Deaktiviert','Disabled'):`Terminal · ${t('Bereit','Ready')} / Chat · ${conn()}`)}</div>
- ${menu('storage','disk',t('Speicher','Storage'),(196+S.cache)+' MB')}`,button('cancel',t('Fertig','Done')))
+ <div class="stack group">${menu('claude','claude','Claude Code',S.offline?t('Nicht installiert','Not installed'):'Nordlicht · Terminal · '+t('Bereit','Ready'))}${menu('codex','codex','Codex',!S.installed?t('Nicht installiert','Not installed'):!q.active?t('Deaktiviert','Disabled'):`Terminal · ${t('Bereit','Ready')} / Chat · ${conn()}`)}</div>
+ ${menu('storage','disk',t('Speicher','Storage'),((S.loss?48:S.restore?184:196)+S.cache)+' MB')}`,button('cancel',t('Fertig','Done')))
 }
 function conn(){return !S.verified?t('Ungeprüft','Unverified'):!S.auth?t('Abgemeldet','Signed out'):S.wrong?t('Falsches Konto','Account mismatch'):t('Bereit','Ready')}
+
+function unavailable(){
+ return !S.installed?t('Nicht installiert','Not installed'):!S.settings.active?t('Codex deaktiviert','Codex disabled'):!S.verified?t('Chat-Version ungeprüft','Unverified chat version'):S.wrong?t('Anderes Konto','Account mismatch'):!S.auth?t('Chat abgemeldet','Chat signed out'):''
+}
+function fixLabel(){
+ return !S.installed?t('Einrichten','Set up'):!S.settings.active?t('Codex aktivieren','Enable Codex'):!S.verified?t('Version prüfen','Check version'):t('Mit Personal anmelden','Sign in as Personal')
+}
+function inspect(x,m){
+ const access=m==='access',missing=x.p==='codex'&&x.k==='chat'&&(!S.installed||!S.auth||S.wrong||!S.verified)
+ const who=x.archived?t('Archiv · Nur lesen','Archive · Read only'):x.observer?t('Besitzer · Fenster 1','Owner · Window 1'):x.status==='external'?t('Extern · Nur lesen','External · Read only'):x.status==='released'?t('Freigegeben','Released'):x.status==='lost'?(x.checked?t('Nur lesen','Read only'):t('Kein Freigabenachweis','No release confirmed')):x.status==='ended'?t('Verlauf','History'):missing?t('Nur lesen','Read only'):t('Eigenes Fenster','This window')
+ const unknown=t('Unbekannt','Unknown')
+ const data=[['Session','MM–'+(204+x.id)],[t('Anbieter','Provider'),mark(x)],[t('Konto','Account'),x.account||accountOf(x)],['Status',x.status==='released'?unknown:status(x.status==='external'?'running':x.status)],[t('Zugriff','Access'),who],[t('Verbindung','Connection'),missing?unavailable():readOnly(x)?t('Nicht verbunden','Disconnected'):t('Verbunden','Connected')],[t('Gestartet','Started'),x.started||unknown],['Worktree',e(x.branch)],['Ticket',ticketName(x)]]
+ if(x.scope)data.push([t('Prüfstand','Review scope'),e(x.scope)])
+ const chosen=!!x.started
+ const conf=[[t('Modell','Model'),e(x.model||(chosen?t('Standard','Default'):unknown))],[t('Aufwand','Effort'),({medium:t('Mittel','Medium'),high:t('Hoch','High')})[x.effort]||(chosen?t('Standard','Default'):unknown)],[t('Rechte','Permissions'),rights()[x.rights]||unknown]]
+ const issue=x.status==='lost'&&x.checked?t('Erneut geprüft · Kein Freigabenachweis','Checked again · No release confirmed'):''
+ const remedy=x.observer?primary('owner',t('Fenster 1 öffnen','Focus window 1')):x.archived?button('archiveone:'+x.id,t('Wiederherstellen','Restore')):missing?button('recoverChat',fixLabel()):x.status==='lost'?button('recheck',t('Erneut prüfen','Check again')):x.p==='codex'?button('codex',t('Anbieter','Provider')):''
+ layout(title(x),details(data)+`<div class="group stack"><b>${chosen?t('Angefordert','Requested'):t('Laufdetails','Runtime details')}</b>${details(conf)}</div>`+(issue&&access?`<div class="warning">${issue}</div>`:''),button('cancel',t('Schließen','Close'))+remedy)
+}
+function resultFor(x){
+ if(x.id===0)return [t('Abgelaufenes Token einmal erneuern.','Refresh an expired token once.'),t('Fehlgeschlagene Erneuerung testen.','Test a failed refresh.')]
+ if(x.id===1)return [t('Acht Tests bestanden.','Eight tests passed.'),t('Gültige Tokens bleiben erhalten.','Valid tokens are preserved.')]
+ if(x.from!==undefined&&x.status==='ready'&&x.reviewDone)return [x.aReview,x.bReview]
+ return []
+}
+function selectResults(){
+ S.findings=resultFor(item(S.compareTarget))
+ S.picked={a:!!S.findings.length,b:false}
+}
+function scopeOf(h,x){
+ return h.branch==='snapshot'?t('Fester Stand','Snapshot')+' · a8c01b2':h.branch==='live'?t('Live','Live')+' · '+x.branch:t('Worktree','Worktree')+' · review/login'
+}
+function resultsBody(b){
+ return `<div><div class="line"><h2>${t('Befunde','Findings')} · ${providers[b.p]}</h2><small>${Object.values(S.picked).filter(Boolean).length} ${t('ausgewählt','selected')}</small></div>
+ ${S.findings.length?S.findings.map((label,i)=>check(label,i?'picked.b':'picked.a',i?S.picked.b:S.picked.a)).join(''):`<p class="muted">${t('Keine abgeschlossene Prüfung','No completed review')}</p>`}</div>`
+}
+function searchResults(){
+ const list=filtered()
+ return `<div class="line"><small role="status">${list.length} ${t('Treffer','matches')}</small></div>`+['wait','running','external','ready','lost','released','ended'].map(k=>{
+ const group=list.filter(x=>x.status===k)
+ return group.length?`<section><h2 class="result-group">${words()[k]} · ${group.length}</h2>${group.map(x=>menu('open:'+x.id,x.p,title(x),[ticketName(x),e(x.branch),providers[x.p],kinds()[x.k]].join(' · '))).join('')}</section>`:''
+ }).join('')
+}
+
+
 function renderModal(){
  const m=S.mode,x=item(),d=S.draft
  if(!m)return
@@ -2509,39 +3539,39 @@ function renderModal(){
  modal.querySelector('input').focus();return
  }
  if(m==='welcome')return layout(t('Willkommen bei Minimap','Welcome to Minimap'),`<h3>Nordlicht</h3>${menu('claude','claude','Claude Code',t('Nicht installiert','Not installed'))}${menu('codex','codex','Codex',t('Nicht installiert','Not installed'))}`,button('skip',t('Überspringen','Skip'))+primary('codex',t('Codex einrichten','Set up Codex')))
- if(m==='claude')return layout('Claude Code',S.offline?`<code>claude --version</code>${button('installclaude',t('Installation prüfen','Check installation'))}`:details([['Terminal',t('Bereit','Ready')],['Chat',t('Nicht verfügbar','Unavailable')],[t('Konto','Account'),'Nordlicht'],[t('Programm','Executable'),'claude.exe']]),button('settings',t('Anbieter','Providers')))
+ if(m==='claude')return layout('Claude Code',S.offline?`<h2>Installation</h2><code>npm install -g @anthropic-ai/claude-code</code>${button('installclaude',t('Installation prüfen','Check installation'))}`:details([['Terminal',t('Bereit','Ready')],['Chat',t('Nicht verfügbar','Unavailable')],[t('Konto','Account'),'Nordlicht'],[t('Programm','Executable'),'claude.exe']]),button('settings',t('Anbieter','Providers')))
  if(m==='codex')return layout('Codex',!S.installed?`<h3>${t('Installation','Installation')}</h3><code>npm install -g @openai/codex</code>${button('install',t('Installation prüfen','Check installation'))}`:`
  ${check(t('Aktiviert','Enabled'),'settings.active',S.settings.active)}
  ${input(t('Programm','Executable'),'settings.path',S.settings.path||'C:\\Tools\\codex.exe')}
- ${details([['Version','0.175.0'],['Terminal',t('Bereit','Ready')+' · Personal'],['Chat',conn()+' · '+S.account],['Profil',S.wrong?'Company':'Personal']])}
+ ${details([['Version','0.175.0'],['Terminal',t('Bereit','Ready')+' · Personal'],['Chat',conn()+' · '+S.account],[t('Profil','Profile'),S.wrong?'Company':'Personal']])}
  <div class="row wrap">${button('account',S.wrong?'Personal':'Company','reply')}${button('auth',S.auth?t('Chat abmelden','Sign out of chat'):t('Chat anmelden','Sign in to chat'))}${button('diagnose',t('Diagnose','Diagnostics'),'settings')}</div>
  ${S.diagnosed?`<div class="box stack">${details([['CLI',S.settings.path.endsWith('codex.exe')?'✓ 0.175.0':t('Pfad fehlt','Missing path')],['App Server',S.verified?'✓ stdio':t('Ungeprüft','Unverified')],[t('Übernahme','Takeover'),t('Nicht bestätigt','Unconfirmed')]])}${!S.verified?button('verify',t('Version prüfen','Check version')):''}</div>`:''}`,
  button('settings',t('Anbieter','Providers'))+button('cancel',t('Fertig','Done')))
  if(m==='disable')return layout(t('Codex deaktivieren?','Disable Codex?'),`<b>${S.items.filter(x=>x.p==='codex'&&['running','wait'].includes(x.status)).length} ${t('aktive Sessions','active sessions')}</b>`,cancel()+primary('disableNow',t('Nur neue Starts sperren','Block new starts only')))
  if(m==='signin')return layout(t('Bei Codex anmelden','Sign in to Codex'),details([[t('Konto','Account'),'Personal'],[t('Speicher','Storage'),'Minimap / Personal'],[t('Oberfläche','Interface'),'Chat']]),button('newback',t('Zurück','Back'))+primary('signed',t('Anmeldung abschließen','Complete sign-in')))
- if(m==='storage')return layout(t('Speicher','Storage'),`${details([[t('Register','Registry'),'12 MB'],[t('Native Gespräche','Native conversations'),'148 MB'],[t('Externer Verlauf','External history'),S.cache+' MB'],[t('Sicherungen','Backups'),'36 MB'],[t('Gesamt','Total'),(196+S.cache)+' MB']])}
+ if(m==='restore')return layout(t('Sicherung wiederherstellen?','Restore backup?'),details([[t('Stand','As of'),'12.12.2026 · 09:00'],[t('Wiederherstellbar','Recoverable'),t('6 Gespräche','6 conversations')],[t('Bleibt verloren','Still missing'),t('1 lokales Gespräch','1 local conversation')],[t('Beim Anbieter','At provider'),t('Unverändert','Unchanged')]]),button('storage',t('Zurück','Back'))+primary('restoreNow',t('6 Gespräche wiederherstellen','Restore 6 conversations')))
+ if(m==='storage')return layout(t('Speicher','Storage'),`${S.loss?lossView():S.restore?`<div class="box">${t('6 Gespräche wiederhergestellt · 1 Gespräch fehlt','6 conversations restored · 1 missing')}</div>`:''}${details([[t('Register','Registry'),'12 MB'],[t('Native Gespräche','Native conversations'),(S.loss?0:S.restore?136:148)+' MB'],[t('Externer Verlauf','External history'),S.cache+' MB'],[t('Sicherungen','Backups'),'36 MB'],[t('Gesamt','Total'),((S.loss?48:S.restore?184:196)+S.cache)+' MB']])}
  ${field(t('Verlauf speichern','Cache history'),'settings.cache',{meta:t('Nur Metadaten','Metadata only'),demand:t('Beim Öffnen','On demand'),all:t('Vollständig','Full')},S.settings.cache)}
  <div class="row wrap">${button('wipe',t('Cache leeren','Clear cache'),'','',!S.cache)}${button('backup',t('Sicherungen','Backups'))}${button('import',t('Importieren','Import'))}</div>
  ${S.localCopy?`<div class="box">login.minimap · ${t('Nur lesen','Read only')}</div>`:''}`,button('settings',t('Anbieter','Providers'))+button('cancel',t('Fertig','Done')))
  if(['backup','import','wipe'].includes(m))return layout(m==='wipe'?t('Cache leeren?','Clear cache?'):m==='import'?t('Importieren','Import'):t('Sicherungen','Backups'),m==='wipe'?details([[t('Entfernen','Remove'),S.cache+' MB'],[t('Native Gespräche','Native conversations'),t('Bleiben erhalten','Preserved')],[t('Beim Anbieter','At provider'),t('Unverändert','Unchanged')]]):m==='import'?`<div class="box">login.minimap · 2 ${t('Nachrichten','messages')} · ${t('Nur lesen','Read only')}</div>`:`<div class="box">Nordlicht · 12.12.2026 · 36 MB</div>`,button('storage',t('Zurück','Back'))+(m==='backup'?'':primary(m==='wipe'?'wipeNow':'importNow',m==='wipe'?t('Cache leeren','Clear cache'):t('Importieren','Import'))))
  if(m==='file')return layout(e(S.file),S.file==='src/auth.ts'?diff():`<pre>${S.file==='README.md'?'# Nordlicht\n\nnpm test':'it("refreshes an expired token", …)'}</pre>`,button('cancel',t('Schließen','Close')))
  if(!x)return
- if(m==='more')return layout(title(x),menu('info:'+x.id,'info',t('Session-Informationen','Session information'))+(x.p==='codex'?menu('switch:'+x.id,x.k==='chat'?'terminal':'chat',t('Oberfläche wechseln','Switch interface')):'')+menu('observe:'+x.id,'split',t('Im zweiten Fenster ansehen','Observe in second window'))+menu('hand:'+x.id,'hand',t('Übergeben','Hand off'))+menu('archiveone:'+x.id,'archive',x.archived?t('Wiederherstellen','Restore'):t('Lokal archivieren','Archive locally')))
- if(m==='info'||m==='access')return layout(title(x),`${details([['Session','MM–'+(204+x.id)],[t('Anbieter','Provider'),mark(x)],[t('Konto','Account'),x.account||accountOf(x)],['Status',status(x.status)],[t('Zugriff','Access'),readOnly(x)?t('Nur lesen','Read only'):t('Eigenes Fenster','This window')],['Worktree',e(x.branch)],['Ticket',x.issue?'#'+e(x.issue):'–'],[t('Modell','Model'),e(x.model||t('Standard','Default'))],[t('Rechte','Permissions'),rights()[x.rights]||rights().ask]])}
- ${m==='access'?`<div class="warning">${x.status==='external'?t('Extern · Nur lesen','External · Read only'):x.observer?t('Besitzer · Fenster 1','Owner · Window 1'):S.wrong?t('Konto stimmt nicht überein','Account mismatch'):x.checked?t('Erneut geprüft · Kein Freigabenachweis','Checked again · No release confirmed'):t('Exklusiver Zugriff nicht bestätigt','Exclusive access unconfirmed')}</div>`:''}`,button('cancel',t('Schließen','Close'))+(x.observer?primary('owner',t('Fenster 1 öffnen','Focus window 1')):x.status==='lost'?button('recheck',t('Erneut prüfen','Check again')):x.p==='codex'?button('codex',t('Anbieter','Provider')):''))
+ if(m==='more')return layout(title(x),menu('info:'+x.id,'info',t('Session-Informationen','Session information'))+(x.p==='codex'?menu('switch:'+x.id,x.k==='chat'?'terminal':'chat',t('Oberfläche wechseln','Switch interface')):'')+menu('observe:'+x.id,'split',t('Im zweiten Fenster ansehen','Observe in second window'))+menu('hand:'+x.id,'hand',t('Übergeben','Hand off'))+(!x.archived&&['running','wait'].includes(x.status)?menu('open:'+x.id,'forward',t('Aktive Session öffnen','Open active session')):menu('archiveone:'+x.id,'archive',x.archived?t('Wiederherstellen','Restore'):t('Lokal archivieren','Archive locally'))))
+ if(m==='info'||m==='access')return inspect(x,m)
  if(m==='switch'){
- const blocked=readOnly(x)||!S.auth||!S.verified||S.wrong
- return layout(t('Oberfläche wechseln','Switch interface'),details([['Session','MM–'+(204+x.id)],['Codex',x.k==='chat'?'Chat → Terminal':'Terminal → Chat'],['Status',status(x.status)]])+`<div class="${blocked?'warning':'box'}">${blocked?t('Übernahme gesperrt','Takeover unavailable'):x.status==='wait'?t('Offene Freigabe · src/auth.ts','Pending approval · src/auth.ts'):x.status==='running'?t('Auftrag läuft','Task in progress'):t('Identität bestätigt · Personal','Identity confirmed · Personal')}</div>`,cancel()+(blocked?button('check:'+x.id,t('Zugriff prüfen','Check access')):x.status==='wait'?button('rejectSwitch',t('Änderung ablehnen','Decline edit')):x.status==='running'?button('interruptSwitch',t('Unterbrechen','Interrupt')):primary('release',t('Steuerung freigeben','Release control'))))
+ const blocked=readOnly(x)||!!unavailable()
+ return layout(t('Oberfläche wechseln','Switch interface'),details([['Session','MM–'+(204+x.id)],['Codex',x.k==='chat'?'Chat → Terminal':'Terminal → Chat'],['Status',status(x.status)]])+`<div class="${blocked?'warning':'box'}">${blocked?(unavailable()||t('Übernahme gesperrt','Takeover unavailable')):x.status==='wait'?t('Offene Freigabe · src/auth.ts','Pending approval · src/auth.ts'):x.status==='running'?t('Auftrag läuft','Task in progress'):t('Identität bestätigt · Personal','Identity confirmed · Personal')}</div>`,cancel()+(blocked?(!available()?button('codex',t('Anbieter','Provider')):unavailable()?button('recoverChat',fixLabel()):button('check:'+x.id,t('Zugriff prüfen','Check access'))):x.status==='wait'?button('rejectSwitch',t('Änderung ablehnen','Decline edit')):x.status==='running'?button('interruptSwitch',t('Unterbrechen','Interrupt')):primary('release',t('Steuerung freigeben','Release control'))))
  }
- if(m==='release'&&(!available()||S.wrong||!S.auth||!S.verified))return layout(t('Übernahme gesperrt','Takeover unavailable'),conn(),cancel()+button('codex','Codex'))
+ if(m==='release'&&(!available()||S.wrong||!S.auth||!S.verified))return layout(t('Übernahme gesperrt','Takeover unavailable'),unavailable(),cancel()+button('codex','Codex'))
  if(m==='release')return layout(t('Steuerung freigegeben','Control released'),details([['Session','MM–'+(204+x.id)],['Codex',x.k==='chat'?'Terminal':'Chat']]),button('uncertain',t('Verbindung verloren','Connection lost'))+primary('take',t('Übernehmen','Take over')))
 }
-function matches(){return filtered().map(x=>menu('open:'+x.id,x.p,title(x),providers[x.p]+' · '+words()[x.status])).join('')||t('Keine Treffer','No matches')}
+function matches(){return searchResults()}
 
 
 
 function prepHand(x){
- S.hand={dest:x.p==='codex'?'claude':'codex',intent:'review',branch:'snapshot',ticket:!!x.issue,files:true,diff:false,messages:false,text:t('Prüfe die Anmeldung bei abgelaufenem Token.','Review sign-in with an expired token.'),redacted:false}
+ S.hand={dest:x.p==='codex'?'claude':'codex',intent:'review',branch:'snapshot',ticket:!!x.issue&&x.issue!=='?',files:true,diff:false,messages:false,text:t('Prüfe die Anmeldung bei abgelaufenem Token.','Review sign-in with an expired token.'),redacted:false}
 }
 function handoff(){
  const h=S.hand,x=item(),preview=S.mode==='preview'
@@ -2550,28 +3580,53 @@ function handoff(){
  const choices=`${input(t('Auftrag','Task'),'hand.text',h.text,true)}
  <div class="pair">${field(t('Ziel','Destination'),'hand.dest',providers,h.dest)}${field(t('Absicht','Intent'),'hand.intent',intents,h.intent)}</div>
  ${field(t('Prüfstand','Review scope'),'hand.branch',{snapshot:t('Fester Stand','Snapshot')+' · a8c01b2',live:t('Aktueller Worktree','Live worktree')+' · '+x.branch,new:t('Neuer Worktree','New worktree')+' · review/login'},h.branch)}
- <div>${x.issue?check('Ticket #'+x.issue,'hand.ticket',h.ticket):''}${check(t('Dateiverweise','File references'),'hand.files',h.files)}${check('Git diff','hand.diff',h.diff)}${check(t('Letzte Nachricht','Last message'),'hand.messages',h.messages)}</div>`
- const output=`<div class="box stack"><p>${intents[h.intent]} · ${e(h.branch==='snapshot'?'a8c01b2':h.branch==='live'?x.branch:'review/login')}</p><pre>${e(h.text)}</pre>
+ <div>${x.issue&&x.issue!=='?'?check('Ticket #'+x.issue,'hand.ticket',h.ticket):''}${check(t('Dateiverweise','File references'),'hand.files',h.files)}${check('Git diff','hand.diff',h.diff)}${check(t('Letzte Nachricht','Last message'),'hand.messages',h.messages)}</div>`
+ const output=`<div class="box stack"><p>${intents[h.intent]} · ${e(scopeOf(h,x))}</p><pre>${e(h.text)}</pre>
  ${h.ticket?`<p>Ticket #${e(x.issue)} · ${title(x)}</p>`:''}${h.files?'<code>src/auth.ts · tests/auth.test.ts</code>':''}${h.diff?diff():''}
  ${h.messages?`<pre>${summary(x)}\nDEMO_KEY=${h.redacted?'••••••':'FAKE-1234'}</pre>`:''}</div>`
  const blocked=h.dest==='claude'?S.offline:(!available()||!S.auth||!S.verified||S.wrong)
  layout(preview?t('Vorschau','Preview'):t('Übergeben an …','Hand off to…'),`<div class="row wrap">${I(x.p)}<b class="cut">${title(x)}</b><b>MM–${x.id+204}</b></div><div class="row wrap">${I(h.dest)}<b>${t('Neue Session','New session')}</b> · ${providers[h.dest]} · ${h.dest==='codex'?'Chat · Personal':'Terminal · Nordlicht'} · ${rights().read}</div>
- ${preview?output:choices}${attached?`<div class="warning line">${t('Möglicher Schlüssel','Possible secret')} · DEMO_KEY ${button('redact',t('Schwärzen','Redact'))}</div>`:''}${blocked?`<div class="warning line wrap">${h.dest==='claude'||!available()?t('Anbieter nicht verfügbar','Provider unavailable'):conn()}${button('handFix',h.dest==='claude'||!available()?t('Einrichten','Set up'):!S.verified?t('Version prüfen','Check version'):t('Mit Personal anmelden','Sign in as Personal'))}</div>`:''}`,
- preview?button('editHand',t('Bearbeiten','Edit'))+primary('deliver',t('Als neue Session übergeben','Hand off to new session'),attached||blocked||!h.text.trim()):cancel()+primary('preview',t('Vorschau','Preview')))
+ ${preview?output:choices}${attached?`<div class="warning line">${t('Möglicher Schlüssel','Possible secret')} · DEMO_KEY ${button('redact',t('Schwärzen','Redact'))}</div>`:''}${blocked?`<div class="warning line wrap">${h.dest==='claude'?t('Nicht installiert','Not installed'):unavailable()}${button('handFix',h.dest==='claude'?t('Einrichten','Set up'):fixLabel())}</div>`:''}`,
+ preview?button('editHand',t('Bearbeiten','Edit'))+primary('deliver',t('Als neue Session übergeben','Hand off to new session'),attached||blocked||!h.text.trim()):cancel()+primary('preview',t('Vorschau','Preview'),!h.text.trim()))
 }
 function compare(){
  const ret=S.mode==='return',a=item(S.compareSource),b=item(S.compareTarget)
  const f=S.findings
  layout(ret?t('Befunde zurückgeben','Return findings'):t('Ergebnisse vergleichen','Compare results'),ret?`<div class="stack"><b>${providers[b.p]} · ${title(b)} · MM–${b.id+204}</b><b>→ ${providers[a.p]} · ${title(a)} · MM–${a.id+204}</b></div>${input(t('Nachricht','Message'),'backtext',S.backtext,true)}`:
- `<div class="pair">${[a,b].map(x=>`<div class="result">${mark(x)}<h3>${title(x)}</h3><p>${summary(x)}</p><small>${x.p==='claude'?'tests/auth.test.ts · 8/8':'src/auth.ts · +3 −1'}</small></div>`).join('')}</div>
- <div class="line wrap"><b>${t('Rückgabe an','Return to')} ${providers[a.p]} · ${title(a)} · MM–${a.id+204}</b>${S.linked?'':button('reverse',t('Richtung wechseln','Reverse'),'reply')}</div><div><h3>${t('Befunde','Findings')} · ${providers[b.p]}</h3>${check(f[0],'picked.a',S.picked.a)}${check(f[1],'picked.b',S.picked.b)}</div>`,
+ `<div class="pair">${[a,b].map(x=>`<div class="result">${mark(x)}<h3>${title(x)}</h3><p>${summary(x)}</p><small>${e(x.scope||x.branch)} · MM–${x.id+204}</small></div>`).join('')}</div>
+ <div class="line wrap"><b>${t('Rückgabe an','Return to')} ${providers[a.p]} · ${title(a)} · MM–${a.id+204}</b>${S.linked?'':button('reverse',t('Richtung wechseln','Reverse'),'reply')}</div>${resultsBody(b)}`,
  ret?button('compareback',t('Zurück','Back'))+primary('returnNow',t('An Inbox übergeben','Send to Inbox')):cancel()+primary('return',t('Zurückgeben','Return findings'),!S.picked.a&&!S.picked.b),'wide')
 }
+
+function lossView(){
+ return `<div class="warning stack"><h2>${t('Lokaler Verlauf fehlt','Local history missing')}</h2>
+ ${details([[t('Letzte Sicherung','Latest backup'),'12.12.2026 · 09:00'],[t('Gesichert','Backed up'),t('6 Gespräche · 136 MB','6 conversations · 136 MB')],[t('Nicht gesichert','No backup'),t('1 Gespräch · ab 09:00','1 conversation · since 09:00')]])}
+ ${button('restore',t('Sicherung prüfen','Review backup'))}</div>`
+}
+function terminalView(x){
+ const text=x.id===0?t('Anmeldung prüfen\nÄnderung an src/auth.ts','Review sign-in\nEdit src/auth.ts'):title(x)
+ return `<div class="row"><b>${providers[x.p]}</b> · <span class="muted">${e(x.scope||x.branch)}</span></div><div class="prompt">❯ ${x.handoff||e(x.prompt)||text}</div>
+ <pre>${tilePreview({...x,prompt:''})}</pre>`
+}
+function finishReview(){
+ const x=item(S.reviewId)
+ if(!x||x.from===undefined||x.status!=='running')return
+ x.reviewDone=true
+ x.status='ready'
+ x.aReview=t('Prüfstand bestätigen','Confirm review scope')+' · '+x.scope
+ x.bReview=t('Test für abgelaufene Tokens ergänzen.','Add an expired-token test.')
+ x.a='Prüfung abgeschlossen.';x.b='Review complete.'
+ x.log.push({who:providers[x.p],text:x.aReview+'\n'+x.bReview})
+ log('sessions.sqlite · MM–'+(204+x.id)+' · turn/completed')
+}
+
+
 function panel(){
- const entries=[['welcome','folder','Erststart','First launch'],['new','plus','Neue Session','New session'],['settings','settings','Anbieter','Providers'],['login','codex','Entwurf und Anmeldung','Draft and sign-in'],['version','settings','Ungeprüfte Version','Unverified version'],['account','codex','Anderes Konto','Account mismatch'],['workspace','split','Gemischter Workspace','Mixed workspace'],['observe','split','Zweites Fenster','Second window'],['switch','reply','Wechsel mit Freigabe','Switch with approval'],['running','terminal','Laufendes Terminal','Running terminal'],['lost','info','Unklarer Zugriff','Uncertain access'],['hand','hand','Übergabe mit Schlüssel','Handoff with secret'],['compare','grid','Vergleich und Rückgabe','Compare and return'],['storage','disk','Speicher','Storage']]
+ const entries=[['welcome','folder','Erststart','First launch'],['new','plus','Neue Session','New session'],['settings','settings','Anbieter','Providers'],['login','codex','Entwurf und Anmeldung','Draft and sign-in'],['version','settings','Ungeprüfte Version','Unverified version'],['account','codex','Anderes Konto','Account mismatch'],['workspace','split','Gemischter Workspace','Mixed workspace'],['observe','split','Zweites Fenster','Second window'],['switch','reply','Wechsel mit Freigabe','Switch with approval'],['running','terminal','Laufendes Terminal','Running terminal'],['lost','info','Unklarer Zugriff','Uncertain access'],['hand','hand','Übergabe mit Schlüssel','Handoff with secret'],['compare','grid','Vergleich und Rückgabe','Compare and return'],['storage','disk','Speicher','Storage'],['loss','disk','Lokaler Verlust','Local loss']]
  layout(t('Prototyp','Prototype'),`<small>${t('Nordlicht · Beispieldaten. Alle Aktionen sind simuliert. Ein Szenenwechsel setzt die Daten zurück.','Nordlicht · Fictional data. All actions are simulated. Changing scenes resets the data.')}</small>
  ${field(t('Datensatz','Dataset'),'dataset',{small:t('7 Sessions','7 sessions'),stress:t('55 Sessions · lange Namen','55 sessions · long titles'),empty:t('Leeres Projekt','Empty project'),archive:t('Alles archiviert','All archived')},S.dataset)}
- <div class="row wrap">${button('lang',S.lang==='de'?'English':'Deutsch')}${button('reset',t('Zurücksetzen','Reset'),'reply')}</div>
+ <div class="row wrap">${button('variants',t('Ansicht','View'),'grid')}${button('lang',S.lang==='de'?'English':'Deutsch')}${button('reset',t('Zurücksetzen','Reset'),'reply')}</div>
+ ${item(S.reviewId)?.status==='running'?button('finishReview',t('Prüfung abschließen','Complete review')+' · MM–'+(S.reviewId+204),'check'):''}
  <div>${entries.map(([a,g,de,en])=>menu('scene:'+a,g,t(de,en))).join('')}</div>
  <b>${t('Simulierte Änderungen','Simulated changes')} · ${S.logs.length}</b><div class="box">${S.logs.map(e).join('<br>')||'–'}</div>`, '', 'panel')
 }
@@ -2585,99 +3640,132 @@ function open(id,mode='single'){
  }
  if(mode==='add')S.saved=null
  if(mode==='add')S.opened=[...S.opened.filter(i=>i!==x.id).slice(0,1),x.id]
- S.archive=x.archived
+ S.archive=x.archived;S.ended=!x.archived&&x.status==='ended'
 }
 function create(d,from){
  const id=Math.max(6,...S.items.map(x=>x.id))+1,name=d.name||`${providers[d.p]} · ${id+1}`
- const x={id,p:d.p,k:d.k,de:name,en:name,a:'Auftrag eingegangen.',b:'Task received.',issue:d.issue,branch:d.branch,prompt:d.first,handoff:d.handoff,status:d.first?'running':'ready',model:optionsFor(d)?.model,account:accountOf(d),rights:optionsFor(d)?.rights||d.rights,log:[],archived:false,from}
+ const x={id,p:d.p,k:d.k,de:name,en:name,a:'Auftrag eingegangen.',b:'Task received.',issue:d.issue,branch:d.branch,prompt:d.first,handoff:d.handoff,status:d.first?'running':'ready',model:optionsFor(d)?.model,started:'10:32',effort:optionsFor(d)?.effort,scope:d.scope,account:accountOf(d),rights:optionsFor(d)?.rights||d.rights,log:[],archived:false,from}
+ if(from!==undefined)S.reviewId=id
  S.items.unshift(x);S.query='';S.provider=S.filter='all'
- if(S.settings.remember){S.settings.def=x.p;S.settings.kind=x.k}
+ if(S.settings.remember){S.settings.def=x.p;S.settings.kind=x.k;log('settings.json · Nordlicht · '+x.p+' / '+x.k)}
  open(id,from===undefined?'single':'add')
  log(`sessions.sqlite · MM–${204+id} · ${providers[x.p]} · ${x.k}`)
- if(x.issue)log(`.scratch/auth/issues/${x.issue}.md · sessions[]`)
+ if(x.issue&&x.issue!=='?')log(`.scratch/nordlicht/issues/${x.issue}.md · sessions[]`)
 }
 function compareStart(){
+ if(S.items.length<2)return
  const two=S.opened.length===2?S.opened:[0,1]
  const child=two.map(i=>item(i)).find(x=>two.includes(x.from))
  S.compareSource=child?child.from:two[1];S.compareTarget=child?child.id:two[0]
- S.linked=!!child;S.picked={a:true,b:false}
- S.findings=[t('Abgelaufenes Token einmal erneuern.','Refresh an expired token once.'),t('Fehlgeschlagene Erneuerung testen.','Test a failed refresh.')]
+ S.linked=!!child;selectResults()
  show('compare')
 }
-function scene(key){
- reset(['stress','empty','archive'].includes(key)?key:'small')
+function scene(key,data){
+ reset(data||(['stress','empty','archive'].includes(key)?key:'small'))
  S.mode=''
  switch(key){
  case 'new': draft();S.mode='new';break
  case 'login':draft('42');Object.assign(S.draft,{p:'codex',k:'chat',name:t('Login prüfen','Check sign-in'),branch:'auth/login',first:t('Prüfe die Anmeldung nach einer Pause.','Review sign-in after a break.')});S.auth=false;S.mode='new';break
  case 'welcome':S.offline=true;S.installed=false;S.items=[];S.opened=[];S.view='board';S.mode='welcome';break
- case 'workspace':S.v=S.view='A';break
+ case 'workspace':S.v=S.view=S.opened.length?'A':'B';break
  case 'grid':S.v=S.view='B';break
  case 'list':S.v=S.view='C';break
- case 'preview':S.focus=1;prepHand(item());S.hand.diff=true;S.mode='preview';break
- case 'observe':open(1);item().observer=true;break
+ case 'preview':if(!item(1))break;S.focus=1;prepHand(item());S.hand.diff=true;S.mode='preview';break
+ case 'observe':open(1);if(item())item().observer=true;break
  case 'running':open(2);S.mode='switch';break
  case 'settings':case 'storage':case 'switch':case 'panel':S.mode=key;break
+ case 'search':S.searchOrigin={query:'',provider:'all',filter:'all'};S.mode='search';break
  case 'version':S.verified=false;S.mode='codex';S.diagnosed=true;break
  case 'account':S.wrong=true;S.account='Company';S.mode='codex';break
  case 'lost':open(5);S.mode='access';break
- case 'hand':S.focus=1;prepHand(item());S.hand.messages=true;S.mode='hand';break
+ case 'hand':if(!item(1))break;S.focus=1;prepHand(item());S.hand.messages=true;S.mode='hand';break
  case 'compare':compareStart();break
- case 'archive':S.archive=true;break
+ case 'archive':case 'archiveList':S.archive=true;S.view=S.v='B';break
+ case 'ended':S.ended=true;S.view=S.v='B';break
+ case 'board':S.view='board';break
+ case 'loss':S.loss=true;S.mode='storage';break
  case 'stress':case 'empty':S.v=S.view='B';break
  }
 }
+
 function url(){
  const u=new URL(location.href)
  u.searchParams.set('variant',S.v)
  u.searchParams.set('lang',S.lang)
- u.hash=`scene=${S.scene||'workspace'}${S.mode==='panel'?'&panel':''}`
+ const base=S.archive?'archiveList':S.ended?'ended':S.view==='board'?'board':S.view==='B'?'grid':S.view==='C'?'list':'workspace'
+ const dialogScenes={new:'new',settings:'settings',storage:S.loss?'loss':'storage',switch:'switch',compare:'compare',search:'search',welcome:'welcome'}
+ const key=S.scene==='login'&&S.mode==='new'?'login':S.mode==='codex'&&S.wrong?'account':S.mode==='codex'&&!S.verified?'version':S.mode==='hand'&&S.focus===1?'hand':S.mode==='preview'&&S.focus===1?'preview':dialogScenes[S.mode]||base
+ const h=new URLSearchParams({scene:key})
+ if(S.dataset!=='small')h.set('data',S.dataset)
+ if(S.provider!=='all')h.set('provider',S.provider)
+ if(S.filter!=='all')h.set('status',S.filter)
+ if(/^#\d+$/.test(S.query))h.set('ticket',S.query.slice(1))
+ u.hash=h.toString()+(S.mode==='panel'?'&panel':'')
  try{history.replaceState(null,'',u.href)}catch{}
 }
 function load(){
  const h=new URLSearchParams(location.hash.slice(1))
- S.scene=h.get('scene')||(['A','B','C'].includes(S.v)?'home':'workspace')
- scene(S.scene);if(h.has('panel'))S.mode='panel'
+ S.v=new URLSearchParams(location.search).get('variant')||'A'
+ S.scene=h.get('scene')||'home'
+ const data=h.get('data')
+ scene(S.scene,['small','stress','empty','archive'].includes(data)?data:undefined)
+ if(Object.hasOwn(providers,h.get('provider')))S.provider=h.get('provider')
+ if(Object.hasOwn(words(),h.get('status')))S.filter=h.get('status')
+ if(/^\d+$/.test(h.get('ticket')))S.query='#'+h.get('ticket')
+ if(h.has('panel'))S.mode='panel'
  draw();renderModal()
 }
+
 const modalActions=['panel','quick','search','settings','storage','backup','import','wipe','codex','claude','variants','preview']
 function act(action){
  let [a,v]=action.split(':'),x=item(v??S.focus),d=S.draft
- if(!modal.open)S.entry=action
+ if(!modal.open){
+ S.entry=action
+ const matches=[...app.querySelectorAll('[data-a]')].filter(el=>el.dataset.a===action)
+ S.occurrence=Math.max(0,matches.indexOf(S.returnTarget))
+ S.returnTarget=null
+ }
+ if(a==='search')S.searchOrigin={query:S.query,provider:S.provider,filter:S.filter}
  if(v!==undefined&&['info','more','switch','check','hand'].includes(a))S.focus=+v
- if(modalActions.includes(a)){show(a);if(a==='panel')url();return}
+ if(modalActions.includes(a)){show(a);url();return}
  let next='',scroll
  switch(a){
- case 'cancel':if(S.mode==='search')S.query=S.beforeQuery||'';break
+ case 'cancel':if(S.mode==='new'&&(S.draft.name||S.draft.first||S.draft.issue))S.drafts[S.draftKey||'free']=S.draft;if(S.mode==='search')Object.assign(S,S.searchOrigin);break
  case 'lang':S.lang=S.lang==='de'?'en':'de';next=S.mode;break
  case 'reset':S.v='A';S.scene='workspace';scene('workspace');try{localStorage.removeItem('minimap-proto-providers-fold')}catch{};break
  case 'scene':S.scene=v;scene(v);next=S.mode;break
  case 'nav':if(innerWidth<=980)S.nav=!S.nav;else{S.folded=!S.folded;try{localStorage.setItem('minimap-proto-providers-fold',String(S.folded))}catch{}}break
  case 'tab':S.tab=v;break
- case 'file':if(S.tab==='trees'){S.query=['main','auth/login','import/csv'][v];S.view='B';S.tab='work';S.nav=false}else{S.file=['src/auth.ts','tests/auth.test.ts','README.md'][v];next='file'}break
+ case 'file':if(S.tab==='trees'){S.query=['main','auth/login','import/csv'][v];S.view=S.v='B';S.archive=S.ended=false;S.tab='work';S.nav=false}else{S.file=['src/auth.ts','tests/auth.test.ts','README.md'][v];next='file'}break
  case 'prev':case 'next':v='ABC'[('ABC'.indexOf(S.v)+(a==='next'?1:2))%3]
- case 'view':if(v==='A'&&S.saved?.length===2){S.opened=S.saved;S.focus=S.opened[0];S.saved=null}S.view=v;if(v!=='board')S.v=v;S.archive=false;S.filter='all';S.query='';S.nav=false;S.scene=S.dataset==='small'?'home':S.dataset;break
- case 'archive':S.archive=true;S.view='B';S.provider=S.filter='all';S.query='';S.nav=false;break
- case 'open':open(v,S.entry==='search'&&S.view==='A'&&!S.opened.includes(+v)?'add':'single');break
+ case 'view':if(v==='A'&&!S.opened.length)v='B';if(v==='A'&&S.saved?.length===2){S.opened=S.saved;S.focus=S.opened[0];S.saved=null}S.view=v;if(v!=='board')S.v=v;S.archive=S.ended=false;S.nav=false;S.scene=v==='board'?'board':S.dataset==='small'?'home':S.dataset;break
+ case 'status':S.filter=S.filter===v?'all':v;break
+ case 'children':S.query='#'+v;S.archive=S.ended=false;S.provider=S.filter='all';S.view=S.v='C';S.scene='home';break
+ case 'ended':case 'archive':S.ended=a==='ended';S.archive=!S.ended;S.view=S.v='B';S.scene=S.ended?'ended':'archiveList';S.provider=S.filter='all';S.query='';S.nav=false;break
+ case 'open':if(S.mode==='search')Object.assign(S,S.searchOrigin);open(v,S.entry==='search'&&S.view==='A'&&!S.opened.includes(+v)?'add':'single');break
  case 'unquery':S.query='';break
  case 'resetfilter':S.query='';S.provider=S.filter='all';break
- case 'apply':S.view=S.v='B';S.nav=false;break
+ case 'apply':S.view=S.v='B';S.scene='home';S.nav=false;break
  case 'clear':S.query='';S.provider=S.filter='all';next='search';break
  case 'closepane':S.saved=null;S.opened=S.opened.filter(i=>i!==+v);S.focus=S.opened[0];break
- case 'new':draft(v);next='new';break
- case 'quickstart':draft();S.draft.p=v==='claude'?v:'codex';S.draft.k=v==='chat'?'chat':'terminal';if((v==='claude'&&S.offline)||v==='chat'&&(!S.auth||!S.verified||S.wrong))next='new';else create(S.draft);break
+ case 'new':S.draftKey=v||'free';if(S.drafts[S.draftKey])S.draft=S.drafts[S.draftKey];else draft(v);next='new';break
+ case 'discard':delete S.drafts[S.draftKey||'free'];break
+ case 'quickstart':S.draftKey='quick';draft();S.draft.p=v==='claude'?v:'codex';S.draft.k=v==='chat'?'chat':'terminal';if((v==='claude'&&S.offline)||v==='chat'&&(!S.auth||!S.verified||S.wrong))next='new';else create(S.draft);break
  case 'newback':case 'kind':if(v)d.k=v;next='new';break
  case 'resolve':if(d.p==='claude'){S.offline=false;next='new'}else if(!available()){S.installed=true;S.settings.active=true;next='new'}else if(!S.verified){S.verified=true;next='new'}else next='signin';break
  case 'signed':S.wrong=false;S.account='Personal';S.auth=true;next='new';log('Codex · Personal · Chat ✓');break
- case 'start':create(d);break
+ case 'start':delete S.drafts[S.draftKey||'free'];create(d);break
  case 'skip':S.view='board';break
- case 'install':S.installed=true;S.auth=false;S.settings.def='codex';next='codex';break
+ case 'install':log('Codex · 0.175.0');S.installed=true;S.auth=false;S.settings.def='codex';next='codex';break
  case 'installclaude':S.offline=false;next='claude';break
  case 'auth':S.auth=!S.auth;log('Codex · Chat · '+conn());next='codex';break
- case 'account':S.wrong=!S.wrong;S.account=S.wrong?'Company':'Personal';next='codex';break
+ case 'account':S.wrong=!S.wrong;S.account=S.wrong?'Company':'Personal';log('Codex · '+S.account);next='codex';break
  case 'diagnose':S.diagnosed=true;next='codex';break
+ case 'recoverChat':if(!available()){next='codex';break}if(!S.verified)S.verified=true;else{S.account='Personal';S.wrong=false;S.auth=true}log('Codex · '+conn());next=S.mode;break
  case 'verify':S.verified=true;next='codex';break
  case 'disableNow':S.settings.active=false;S.settings.def='claude';S.settings.kind='terminal';next='codex';log('settings.json · codex.enabled = false');break
+ case 'restore':next='restore';break
+ case 'restoreNow':S.loss=false;S.restore=true;log('sessions.sqlite · restore · 136 MB');next='storage';break
  case 'wipeNow':S.cache=0;log('sessions.sqlite · cache −324 MB');next='storage';break
  case 'importNow':S.localCopy=true;log('sessions.sqlite · login.minimap → read-only');next='storage';break
  case 'info':case 'more':case 'switch':next=a;break
@@ -2685,28 +3773,29 @@ function act(action){
  case 'recheck':x.checked=true;log('MM–'+(204+x.id)+' · '+t('Zugriff geprüft','Access checked'));next='access';break
  case 'owner':item().observer=false;if(S.saved){S.opened=S.saved;S.saved=null}break
  case 'check':next=x.status==='released'?'release':'access';break
- case 'archiveone':x.archived=!x.archived;S.archive=false;S.view='B';log(`sessions.sqlite · ${x.id} · archived=${x.archived}`);break
+ case 'archiveone':if(!x.archived&&['running','wait'].includes(x.status)){open(x.id);break}x.archived=!x.archived;S.archive=S.ended=false;S.view=S.v='B';log(`sessions.sqlite · ${x.id} · archived=${x.archived}`);break
  case 'rejectSwitch':case 'interruptSwitch':x.status='ready';activity(x,a==='rejectSwitch'?'deny':'stop');log(`MM–${204+x.id} · ${a}`);next='switch';break
- case 'release':x.status='released';next='release';break
+ case 'release':x.status='released';log('sessions.sqlite · MM–'+(204+x.id)+' · release');next='release';break
  case 'take':x.status='ready';x.k=x.k==='terminal'?'chat':'terminal';log(`MM–${204+x.id} → ${x.k}`);break
  case 'uncertain':x.status='lost';x.a='Besitz nicht bestätigt.';x.b='Ownership unconfirmed.';next='access';break
- case 'allow':case 'deny':case 'stop':x.status=a==='allow'?'running':'ready';activity(x,a);x.log.push({who:providers[x.p],text:a==='allow'?t('Änderung erlaubt.','Edit allowed.'):a==='deny'?t('Änderung abgelehnt.','Edit declined.'):t('Unterbrochen.','Interrupted.')});if(a==='allow')log('src/auth.ts · +3 −1');scroll=x.id;break
+ case 'allow':case 'deny':case 'stop':x.status=a==='allow'?'running':'ready';activity(x,a);x.log.push({who:providers[x.p],text:a==='allow'?t('Änderung erlaubt.','Edit allowed.'):a==='deny'?t('Änderung abgelehnt.','Edit declined.'):t('Unterbrochen.','Interrupted.')});if(a==='allow')log('src/auth.ts · +3 −1');log('sessions.sqlite · MM–'+(204+x.id)+' · '+a);scroll=x.id;break
  case 'send':if(!S.inputs[v]?.trim()||x.status!=='ready'||readOnly(x))return;x.log.push({who:t('Du','You'),text:S.inputs[v]});S.inputs[v]='';x.status='running';activity(x,'send');scroll=x.id;log(`MM–${204+x.id} · turn/start`);break
  case 'hand':prepHand(x);next='hand';break
  case 'handFix':if(S.hand.dest==='claude')S.offline=false;else if(!available()){S.installed=true;S.settings.active=true}else if(!S.verified)S.verified=true;else{S.account='Personal';S.wrong=false;S.auth=true}next='hand';break
  case 'redact':S.hand.redacted=true;next=S.mode;break
  case 'editHand':next='hand';break
- case 'deliver':{let h=S.hand;open(x.id);S.opened=[x.id];create({p:h.dest,k:h.dest==='codex'?'chat':'terminal',name:t('Übergabe','Handoff')+' · '+t(x.de,x.en),first:modal.querySelector('.body .box').innerText,handoff:modal.querySelector('.body .box').innerHTML,rights:'read',issue:h.ticket?x.issue:'',branch:h.branch==='new'?'review/login':x.branch},x.id);log(`sessions.sqlite · MM–${204+x.id} → MM–${S.focus+204}`);break}
- case 'compare':compareStart();return
- case 'reverse':[S.compareSource,S.compareTarget]=[S.compareTarget,S.compareSource];S.picked={a:true,b:false};next='compare';break
+ case 'deliver':{let h=S.hand;open(x.id);S.opened=[x.id];create({p:h.dest,k:h.dest==='codex'?'chat':'terminal',name:t('Übergabe','Handoff')+' · '+t(x.de,x.en),first:modal.querySelector('.body .box').innerText,handoff:modal.querySelector('.body .box').innerHTML,rights:'read',scope:scopeOf(h,x),issue:h.ticket?x.issue:'',branch:h.branch==='new'?'review/login':x.branch},x.id);log(`sessions.sqlite · MM–${204+x.id} → MM–${S.focus+204}`);break}
+ case 'compare':compareStart();url();return
+ case 'reverse':[S.compareSource,S.compareTarget]=[S.compareTarget,S.compareSource];selectResults();next='compare';break
  case 'compareback':next='compare';break
  case 'return':S.backtext=S.findings.filter((_,i)=>i?S.picked.b:S.picked.a).join('\n');next='return';break
- case 'returnNow':if(!S.backtext.trim())return;log(`Inbox → MM–${S.compareSource+204}`);item(S.compareSource).queued=S.backtext;say(t('In der Inbox vorgemerkt','Queued in Inbox'));break
+ case 'finishReview':finishReview();break
+ case 'returnNow':if(!S.backtext.trim())return;log(`Inbox → MM–${S.compareSource+204}`);(item(S.compareSource).queued??=[]).push(S.backtext);say(t('In der Inbox vorgemerkt','Queued in Inbox'));break
  }
  const backLogin=a==='cancel'&&S.mode==='signin';if(backLogin)next='new'
  if(!next)dismiss()
  draw()
- if(!next&&S.entry)app.querySelector(`[data-a="${CSS.escape(S.entry)}"]`)?.focus({preventScroll:true})
+ if(!next&&S.entry){const trigger=[...app.querySelectorAll('[data-a]')].filter(el=>el.dataset.a===S.entry)[S.occurrence];if(trigger?.clientHeight)trigger.focus({preventScroll:true})}
  if(next)show(next)
  if(backLogin)modal.querySelector('[data-a="resolve"]')?.focus()
  if(a==='kind')modal.querySelector('[data-a="kind:'+v+'"]')?.focus()
@@ -2723,7 +3812,7 @@ function act(action){
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button[data-a]')
  if(!b)return
- if(b.dataset.a==='search')S.beforeQuery=S.query
+ if(!modal.open)S.returnTarget=b
  act(b.dataset.a)
 })
 modal.addEventListener('cancel',ev=>{ev.preventDefault();act('cancel')})
@@ -2738,8 +3827,10 @@ document.addEventListener('input',ev=>{
  else if(group==='msg')S.inputs[prop]=val
  else if(prop)S[group][prop]=val
  else S[group]=val
- if(group==='settings')log(`settings.json · ${prop} = ${val}`)
- if(key==='query'){$('#matches').innerHTML=matches();return}
+ if(group==='settings'&&prop!=='path')log(`settings.json · ${prop} = ${val}`)
+ if(key==='backtext'){modal.querySelector('[data-a="returnNow"]').disabled=!val.trim();return}
+ if(key==='hand.text'){modal.querySelector('[data-a="preview"]').disabled=!val.trim();return}
+ if(key==='query'){$('#matches').innerHTML=matches();$('#matches').scrollTop=0;return}
  if(el.type!=='checkbox'&&el.tagName!=='SELECT')return
  if(key==='settings.active'&&!val){S.settings.def='claude';S.settings.kind='terminal'}
  if(key==='settings.def'&&val==='claude')S.settings.kind='terminal'
@@ -2752,7 +3843,7 @@ document.addEventListener('input',ev=>{
  const parent=modal.open?modal:app
  const y=modal.scrollTop
  if(modal.open)renderModal()
- else{S.view='B';draw()}
+ else{draw();url()}
  parent.querySelector(`[data-key="${key}"]`)?.focus({preventScroll:true})
  if(modal.open)modal.scrollTop=y
 })
@@ -2762,7 +3853,7 @@ document.addEventListener('keydown',ev=>{
  if(modal.open||ev.target.matches('input,textarea,select,[contenteditable]'))return
  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='f'){ev.preventDefault();S.beforeQuery=S.query;act('search')}
  if(ev.key==='ArrowRight'||ev.key==='ArrowLeft')act(ev.key==='ArrowRight'?'next':'prev')
- if(ev.key==='Escape'&&S.nav){S.nav=false;draw()}
+ if(ev.key==='Escape'&&S.nav){S.nav=false;draw()}else if(ev.key==='Escape'&&S.filter!=='all')act('resetfilter')
 })
 window.addEventListener('hashchange',()=>{dismiss();load()})
 load()

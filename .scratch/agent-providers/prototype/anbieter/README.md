@@ -2,6 +2,8 @@
 
 [Clickdummy öffnen](clickdummy.html) · [Direkt zur Szenenauswahl](clickdummy.html#scene=workspace&panel) · [English](clickdummy.html?lang=en#scene=workspace)
 
+[Zweite Sichtung nach der Projektregel ui-clickdummy](projekt-review.md) · [Stressraster](clickdummy.html#scene=stress) · [Tabelle für Ticket 84](clickdummy.html#scene=list&data=stress&ticket=84) · [Lokaler Datenverlust](clickdummy.html#scene=loss)
+
 Die HTML-Datei läuft direkt im Desktop-Browser. Das Beispielprojekt Nordlicht, die Konten Personal und Company, Sessions, Modellbezeichnungen, Quoten und Dateien sind erfunden. Es laufen weder CLI noch Chatdienst. Die Anmeldung, ein zweites Fenster, Freigaben, Terminalausgabe, Datenbank, Import und Zustellungen sind simuliert. Nur die eingeklappte Seitenleiste merkt sich der Browser lokal. **Prototyp → Zurücksetzen** entfernt auch diesen Wert.
 
 ## Rundgang
@@ -11,17 +13,19 @@ Die HTML-Datei läuft direkt im Desktop-Browser. Das Beispielprojekt Nordlicht, 
 3. [Erststart](clickdummy.html#scene=welcome) überspringen, Board öffnen und **Anbieter → Codex → Installation prüfen** wählen. In [Anbieter](clickdummy.html#scene=settings) Standard und letzte Auswahl ausprobieren. [Ungeprüfte Version](clickdummy.html#scene=version) prüfen oder im [anderen Profil](clickdummy.html#scene=account) auf Personal zurückwechseln.
 4. [Offene Freigabe](clickdummy.html#scene=switch) ablehnen oder [laufenden Auftrag](clickdummy.html#scene=running) unterbrechen. Steuerung freigeben, übernehmen und die ID vergleichen. Beim zweiten Versuch **Verbindung verloren** wählen. [Ungeklärter Zugriff](clickdummy.html#scene=lost) und [Beobachtung](clickdummy.html#scene=observe) zeigen unterschiedliche Leserechte. Der positive Wechsel ist ein Zielbild. Der [technische Nachweis](../../research/codex/README.md) reicht noch nicht für die reale Freigabe.
 5. [Übergabe](clickdummy.html#scene=hand) mit einer erfundenen sensiblen Passage öffnen. Schlüssel schwärzen, Diff einschließen, Vorschau prüfen, bearbeiten und erneut prüfen. [Vorschau](clickdummy.html#scene=preview) zeigt den Zielinhalt. Übergeben öffnet eine verknüpfte neue Session.
-6. [Vergleich](clickdummy.html#scene=compare) aufrufen, Befunde auswählen und den Rücktext vor dem Einreihen in die Inbox ändern. Unter **Prototyp** die simulierten Schreibziele kontrollieren.
+6. Nach einer Übergabe unter **Prototyp → Prüfung abschließen** das Ergebnis simulieren und **Vergleichen** wählen. Alternativ im [Vergleich](clickdummy.html#scene=compare) zwischen zwei unabhängigen Sessions die Richtung wechseln. Befunde auswählen, Rücktext bearbeiten und zweimal in die Inbox einreihen. Unter **Prototyp** die simulierten Schreibziele kontrollieren.
 7. [Speicher](clickdummy.html#scene=storage) öffnen. Vor und nach dem Leeren des Caches die Größe der nativen Gespräche vergleichen. Sicherungen ansehen und einen lesenden Import simulieren.
 
 ## Ansichten und Grenzfälle
 
-Mit den Pfeilen unten oder den Pfeiltasten außerhalb von Eingabefeldern zwischen [A · Workspace](clickdummy.html?variant=A), [B · Raster](clickdummy.html?variant=B) und [C · Liste](clickdummy.html?variant=C) wechseln. Im Raster nach Anbieter, Status und Suchtext filtern. Escape schließt Dialoge. Die Szenenauswahl startet jeweils mit neuen Beispieldaten.
+Über **Prototyp → Ansicht** oder mit den Pfeiltasten außerhalb von Eingabefeldern zwischen [A · Workspace](clickdummy.html?variant=A), [B · Raster](clickdummy.html?variant=B) und [C · Tabelle](clickdummy.html?variant=C) wechseln. Im Raster nach Anbieter, Status und Suchtext filtern. Die Umschaltung zwischen Kacheln und Tabelle erhält die Filter. Escape schließt Dialoge und erhält Name und Nachricht je Ticket oder freiem Start im Speicher. **Entwurf verwerfen** löscht sie. Die Szenenauswahl startet jeweils mit neuen Beispieldaten.
 
-- [Viele Sessions](clickdummy.html#scene=stress) enthält 55 Einträge, lange Titel, zwölf Sessions zu #84 und einen unbekannten Bezug.
+- [Viele Sessions](clickdummy.html#scene=stress) enthält 55 Einträge, davon eine beendete Session. [Zehn wartende Sessions](clickdummy.html#scene=grid&data=stress&status=wait) und [Suche nach #84](clickdummy.html#scene=search&data=stress&ticket=84) führen direkt in die Auswahl.
+- [Board mit Gruppen](clickdummy.html#scene=board&data=stress) zeigt zwölf Sessions zu #84 und die leere Gruppe #95. [Unbekannter Bezug](clickdummy.html#scene=list&data=stress&provider=codex) und lange Namen sind Teil der Beispieldaten.
+- [Verlust](clickdummy.html#scene=loss) simuliert fehlenden lokalen Verlauf. **Sicherung prüfen** zeigt den Stand und die verbleibende Lücke. Die Wiederherstellung ist nur eine Simulation in der Speicheransicht.
 - [Leerer Ordner](clickdummy.html#scene=empty) und [alles archiviert](clickdummy.html#scene=archive) prüfen die Randfälle.
 
-## [Impeccable-Review und Nachprüfung](review.md)
+## [Erste Impeccable-Sichtung](review.md)
 
 Die Felder liegen nach Q135 ohne Abstand direkt nebeneinander. Unter 641 px Breite stehen sie direkt übereinander. Schmale Kopfzeilen bündeln Übergabe und Wechsel im Menü **…**. Bei einer Rückgabe zählt die Beziehung zur Quelle. Bei unabhängigen Sessions lässt sich die Richtung wechseln.
 

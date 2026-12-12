@@ -18,6 +18,8 @@
 
 ## Comments
 
+12. Dezember 2026 · [Zweite Sichtung nach ui-clickdummy](../prototype/anbieter/projekt-review.md). Entwurf bei Abbruch, Freigabe vor einem Wechsel und Filter im geteilten Workspace geprüft. Rückmeldung offen.
+
 12. Dezember 2026 · [Sichtung und Nachprüfung](../prototype/anbieter/review.md). Entscheidung Q135 übernommen.
 
 12. Dezember 2026 · [Clickdummy](../prototype/anbieter/clickdummy.html#scene=login) und [Rundgang mit offener Sichtung](../prototype/anbieter/README.md) auf dem Zweig `codex/agent-providers`. Abnahme durch den Nutzer steht aus.
