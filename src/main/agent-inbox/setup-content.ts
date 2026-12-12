@@ -1,5 +1,6 @@
 import { toJsonSchema } from '@valibot/to-json-schema'
 import { stringify } from 'yaml'
+import { profilePresets } from '../../shared/agent-inbox/profile-presets'
 import { inboxProtocolV2 } from '../../shared/agent-inbox/protocol'
 import type { InboxSetupFile } from '../../shared/agent-inbox/project-setup'
 
@@ -80,7 +81,7 @@ function profile(id: string, name: string, body: string) {
       activation: 'manual',
       capability_profile: 'read-only',
       allowed_targets: [owner],
-      capabilities: [id]
+      capabilities: id === 'reviewer' ? profilePresets.review : profilePresets.architecture
     },
     body
   )

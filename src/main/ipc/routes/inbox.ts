@@ -8,6 +8,7 @@ import {
   createInboxThreadWriter,
   emptyDeliverySnapshot,
   emptyInboxSnapshot,
+  previewInboxProfile,
   readEditableInboxProfile,
   saveInboxProfile,
   type AutopilotQuestions,
@@ -157,6 +158,12 @@ export function routeInbox(
     openProfile: async ({ id }, sender) => {
       const root = await rootOf(sender)
       return files && root ? readEditableInboxProfile(files, root, id) : { reason: 'failed' }
+    },
+    previewProfile: async (input, sender) => {
+      const root = await rootOf(sender)
+      if (!files || !root) return { reason: 'failed' as const }
+      const result = await previewInboxProfile(files, root, input)
+      return (await sameEnvironment(sender, root)) ? result : { reason: 'failed' as const }
     },
     saveProfile: async (input, sender) => {
       const root = await rootOf(sender)

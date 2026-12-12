@@ -306,7 +306,7 @@ export function createInboxReadModel(parts: InboxDependencies) {
 export type InboxReadModel = ReturnType<typeof createInboxReadModel>
 export { readInboxDeferrals } from './deferrals'
 export { createInboxSearch } from './search'
-export { readEditableInboxProfile, saveInboxProfile } from './profile-writer'
+export { previewInboxProfile, readEditableInboxProfile, saveInboxProfile } from './profile-writer'
 
 export { createInboxDelivery, type InboxDelivery } from './delivery-service'
 export { createInboxThreadWriter, type InboxThreadWriter } from './thread-writer'

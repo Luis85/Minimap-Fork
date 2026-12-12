@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { readEditableInboxProfile, saveInboxProfile } from '@src/main/agent-inbox/profile-writer'
+import { previewInboxProfile, readEditableInboxProfile, saveInboxProfile } from '@src/main/agent-inbox/profile-writer'
 import { profileWriteSchema, type InboxProfileFields } from '@src/shared/agent-inbox/profile-edit'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import * as v from 'valibot'
@@ -34,6 +34,52 @@ describe('Agentenprofile schreiben', () => {
 
   afterEach(async () => {
     await rm(temp, { recursive: true, force: true })
+  })
+
+  it('legt ein V2-Postfach ohne Ausführung an und gibt dieselbe Vorschau wieder', async () => {
+    const command = {
+      kind: 'new',
+      fields: { ...fields, provider: 'mailbox', activation: 'disabled', capabilities: ['review'] }
+    }
+    const preview = await previewInboxProfile(environmentFiles, root, command)
+    if ('reason' in preview) throw new Error(preview.reason)
+    expect(preview.markdown).toContain('schema_version: 2')
+    expect(preview.markdown).toContain('activation: mailbox')
+    expect(await saveInboxProfile(environmentFiles, root, command)).toEqual({ ok: true, id: 'code-pruefer' })
+    expect(await readFile(profile, 'utf8')).toBe(preview.markdown)
+    expect(await readEditableInboxProfile(environmentFiles, root, 'code-pruefer')).toMatchObject({
+      profile: { id: 'code-pruefer', activation: 'disabled', provider: 'mailbox', capabilities: ['review'] }
+    })
+  })
+
+  it('bindet die Freigabe erweiterter Rechte an die aktuelle Fassung und alle Ziele', async () => {
+    const create = { kind: 'new', fields: { ...fields, provider: 'claude-code', activation: 'manual' } }
+    expect(await saveInboxProfile(environmentFiles, root, create)).toHaveProperty('ok')
+    const before = await readEditableInboxProfile(environmentFiles, root, 'code-pruefer')
+    if ('reason' in before) throw new Error(before.reason)
+    const update = {
+      kind: 'edit',
+      id: 'code-pruefer',
+      version: before.version,
+      fields: { ...create.fields, capabilityProfile: 'edit', allowedTargets: ['human:owner', 'agent:architekt'] }
+    }
+    expect(await saveInboxProfile(environmentFiles, root, update)).toEqual({ reason: 'denied' })
+    const review = await previewInboxProfile(environmentFiles, root, update)
+    if ('reason' in review) throw new Error(review.reason)
+    expect(review.approval).toBeTruthy()
+    expect(
+      await saveInboxProfile(environmentFiles, root, {
+        ...update,
+        approval: review.approval,
+        fields: { ...update.fields, capabilityProfile: 'full' }
+      })
+    ).toEqual({ reason: 'denied' })
+    expect(await saveInboxProfile(environmentFiles, root, { ...update, approval: review.approval })).toHaveProperty(
+      'ok'
+    )
+    expect(await saveInboxProfile(environmentFiles, root, { ...update, approval: review.approval })).toEqual({
+      reason: 'changed'
+    })
   })
 
   it('legt ein Profil exklusiv an und liest die deklarierten Felder wieder', async () => {

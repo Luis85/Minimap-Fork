@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { stringify } from 'yaml'
 import * as v from 'valibot'
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
@@ -10,6 +11,8 @@ import {
   profileWriteSchema,
   type InboxProfileFields,
   type InboxProfileOpenResult,
+  type InboxProfilePreview,
+  type InboxProfileWrite,
   type InboxProfileWriteResult
 } from '../../shared/agent-inbox/profile-edit'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
@@ -55,19 +58,22 @@ function markdownFor(
   concurrent: number,
   previous: Record<string, unknown> = {}
 ): string {
+  const provider = previous['provider'] ?? fields.provider ?? 'claude-code'
+  const mailbox = provider === 'mailbox'
   const header = stringify({
     ...previous,
-    schema_version: previous['schema_version'] ?? 1,
+    schema_version: previous['schema_version'] ?? (fields.provider ? 2 : 1),
     id,
     name: fields.name,
     description: fields.description,
-    provider: previous['provider'] ?? 'claude-code',
+    provider,
+    capabilities: fields.capabilities ?? previous['capabilities'],
     model: fields.model,
     effort: fields.effort,
     template: fields.template || undefined,
-    activation: previous['activation'] === 'mailbox' ? 'mailbox' : fields.activation,
+    activation: mailbox ? 'mailbox' : fields.activation,
     allowed_targets: fields.allowedTargets,
-    capability_profile: fields.capabilityProfile,
+    capability_profile: mailbox ? 'read-only' : fields.capabilityProfile,
     max_concurrent_runs: concurrent
   })
   return `---\n${header}---\n${fields.body}\n`
@@ -92,13 +98,58 @@ export async function readEditableInboxProfile(
   return { ok: true, version: read.version, ...(profile ? { profile } : {}) }
 }
 
-function revisedProfile(fields: InboxProfileFields, id: string, old: string | undefined) {
+function widerRights(current: AgentProfile | undefined, fields: InboxProfileFields) {
+  const rank = { 'read-only': 0, edit: 1, full: 2 }
+  const targets = current?.allowedTargets ?? ['human:owner']
+  if (fields.allowedTargets.some((target) => !targets.includes(target))) return true
+  if ((current?.provider ?? fields.provider) === 'mailbox') return false
+  if (rank[fields.capabilityProfile] > rank[current?.capabilityProfile ?? 'read-only']) return true
+  if (!current) return false
+  return fields.activation === 'addressed' && current.activation !== 'addressed'
+}
+
+function revisedProfile(command: InboxProfileWrite, root: AbsolutePath, id: string, old: string | undefined) {
+  const fields = command.fields
   const document = old === undefined ? undefined : readDocument('profile', old)
   if (document && 'reason' in document) return { reason: 'invalid-fields' } as const
   const current = old === undefined ? undefined : sameProfile(old, id)
+  if (current && fields.provider && current.provider !== fields.provider) return { reason: 'invalid-fields' } as const
   const content = markdownFor(fields, id, current?.maxConcurrentRuns ?? 1, document?.data)
   if (Buffer.byteLength(content) > limits.maxBytes) return { reason: 'too-large' } as const
-  return { content }
+  if (!sameProfile(content, id)) return { reason: 'invalid-fields' } as const
+  const version = command.kind === 'edit' ? command.version : null
+  const approval = widerRights(current, fields)
+    ? createHash('sha256')
+        .update(JSON.stringify([root, version, id, content]))
+        .digest('hex')
+    : undefined
+  return { content, approval }
+}
+
+function profileAddress(command: InboxProfileWrite) {
+  return command.id ?? inboxProfileId(command.fields.name)
+}
+
+export async function previewInboxProfile(
+  files: InboxProfileFiles,
+  root: AbsolutePath,
+  command: InboxProfileWrite
+): Promise<InboxProfilePreview> {
+  const id = profileAddress(command)
+  const entry = inboxProfileFile(id)
+  if (!entry || command.fields.allowedTargets.includes('agent:' + id)) return { reason: 'invalid-fields' }
+  let old: string | undefined
+  if (command.kind === 'edit') {
+    const opened = await readEditableInboxProfile(files, root, id)
+    if ('reason' in opened) return opened
+    const read = await files.readText(root, entry, limits)
+    if ('reason' in read) return read
+    if (read.version !== command.version || opened.version !== command.version) return { reason: 'changed' }
+    old = read.text
+  }
+  const next = revisedProfile(command, root, id, old)
+  if ('reason' in next) return next
+  return { ok: true, id, markdown: next.content, approval: next.approval }
 }
 
 export async function saveInboxProfile(
@@ -110,7 +161,7 @@ export async function saveInboxProfile(
   if (!parsed.success) return { reason: 'invalid-fields' }
   const command = parsed.output
   const fields = command.fields
-  const id = command.kind === 'new' ? inboxProfileId(fields.name) : command.id
+  const id = profileAddress(command)
   const entry = inboxProfileFile(id)
   if (!entry || fields.allowedTargets.includes(`agent:${id}`)) return { reason: 'invalid-fields' }
   if (Buffer.byteLength(markdownFor(fields, id, 1)) > limits.maxBytes) return { reason: 'too-large' }
@@ -121,14 +172,18 @@ export async function saveInboxProfile(
   if (typeof kind === 'string' && kind !== 'file') return { reason: kind === 'link' ? 'outside' : 'not-a-file' }
   if (typeof kind !== 'string' && kind.reason !== 'missing') return kind
 
-  let refusal: 'too-large' | 'invalid-fields' | undefined
+  let refusal: 'too-large' | 'invalid-fields' | 'denied' | undefined
   const result = await files.update(
     root,
     entry,
     (old) => {
-      const revision = revisedProfile(fields, id, old)
+      const revision = revisedProfile(command, root, id, old)
       if ('reason' in revision) {
         refusal = revision.reason
+        return undefined
+      }
+      if (revision.approval && revision.approval !== command.approval) {
+        refusal = 'denied'
         return undefined
       }
       return revision.content
