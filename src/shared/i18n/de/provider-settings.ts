@@ -84,5 +84,18 @@ export const providerSettings = {
   checkSession: 'Prüfe das ursprüngliche Konto und den zugehörigen Verlauf.',
   protocol: 'Prüfe die CLI-Version und die Unterstützung für Streaming, Sandbox und Modelle.',
   retryConnection: 'Prüfe die Verbindung erneut und kontrolliere die Installation.',
+  filters: 'Filtern',
+  filtered: 'Filter aktiv',
+  provider: 'Anbieter',
+  account: 'Konto',
+  kind: 'Art',
+  state: 'Status',
+  group: 'Gruppieren',
+  original: 'Standard',
+  clear: 'Filter löschen',
+  unknown: 'Unbekannt',
+  all: 'Alle',
+  observing: 'Nur lesen · Die Bedienung liegt in einem anderen Fenster.',
+  recheckOwner: 'Zugriff prüfen',
   native: 'Chat'
 }

@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, toRaw } from 'vue'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
-import { providerSlots } from '../../../../shared/settings'
-import { commandKeys } from '../../../../shared/commands'
-import { keyLabel } from '../../../../shared/command-keys'
-import { api } from '../../app/api'
 import { useSettingsStore } from '../../stores/settings'
 import { useMessages } from '../../composables/use-i18n'
-import { sameTarget, targets, type SavePreferences } from '../../../../shared/provider-settings'
+import ProviderDefaults from './ProviderDefaults.vue'
+import { providerName } from '../../sessions/session-identity'
+import { type SavePreferences } from '../../../../shared/provider-settings'
 import type { ProviderTarget } from '../../../../shared/sessions/provider-offer'
 import ModalDialog from '../ui/ModalDialog.vue'
 import ProviderConnections from './ProviderConnections.vue'
@@ -24,15 +22,6 @@ const problem = ref('')
 const saving = ref(false)
 const confirm = ref(false)
 const instances = computed(() => [...new Set(store.choices.map((item) => item.instanceId))])
-function name(id: string) {
-  if (id === targets.chat.instanceId) return words.value.codex
-  if (id === targets.background.instanceId) return words.value.claude
-  return id
-}
-function label(target: ProviderTarget) {
-  return name(target.instanceId) + ' · ' + words.value[target.kind]
-}
-const choices = computed(() => store.choices.filter((item) => draft.value?.direct || !sameTarget(item, targets.direct)))
 onMounted(async () => {
   try {
     const value = await store.load()
@@ -93,43 +82,13 @@ async function save(confirmed = false) {
       <p v-if="problem" role="alert">{{ problem }}</p>
       <template v-if="draft">
         <p class="hint">{{ words.notice }}</p>
-        <section>
-          <h2>{{ words.defaults }}</h2>
-          <div class="fields">
-            <label class="field"
-              ><span class="caption">{{ words.global }}</span>
-              <select v-model="draft.primary">
-                <option v-for="item in choices" :key="label(item)" :value="item">{{ label(item) }}</option>
-              </select>
-            </label>
-            <label class="field"
-              ><span class="caption">{{ words.folder }}</span>
-              <select v-model="draft.folder">
-                <option :value="null">{{ words.inherit }}</option>
-                <option v-for="item in choices" :key="label(item)" :value="item">{{ label(item) }}</option>
-              </select>
-            </label>
-          </div>
-          <label><input v-model="draft.remember" type="checkbox" />{{ words.remember }}</label>
-          <details>
-            <summary>{{ words.shortcuts }}</summary>
-            <label v-for="slot in providerSlots" :key="slot">
-              <kbd>{{ keyLabel(commandKeys(api.host.id, slot)) }}</kbd>
-              <select v-model="actions[slot]">
-                <option :value="undefined">{{ words.unset }}</option>
-                <option value="dialog">{{ t.sessionDialogs.newSession.title }}</option>
-                <option value="settings">{{ words.title }}</option>
-                <option v-for="item in choices" :key="label(item)" :value="item">{{ label(item) }}</option>
-              </select>
-            </label>
-          </details>
-        </section>
+        <ProviderDefaults v-model="draft" v-model:actions="actions" />
         <section>
           <h2>{{ words.installations }}</h2>
           <div class="instances">
             <label v-for="id in instances" :key="id"
               ><input type="checkbox" class="instance" :checked="!draft.disabled.includes(id)" @change="toggle(id)" />{{
-                name(id)
+                providerName(id, words)
               }}
               · {{ draft.disabled.includes(id) ? words.inactive : words.active }}</label
             >
@@ -168,54 +127,4 @@ async function save(confirmed = false) {
     </div>
   </ModalDialog>
 </template>
-<style scoped>
-.preferences {
-  width: min(630px, calc(100vw - 24px));
-}
-.content {
-  padding: 0 18px;
-  overflow: auto;
-  max-height: calc(100vh - 200px);
-}
-section {
-  display: grid;
-  gap: 12px;
-  padding: 15px 0;
-  border-top: 1px solid var(--line);
-}
-h2 {
-  font-size: inherit;
-  margin: 0;
-}
-label,
-.instances {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-label.field {
-  align-items: stretch;
-}
-.instances,
-.actions {
-  flex-wrap: wrap;
-}
-.instances {
-  column-gap: 24px;
-}
-.fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
-  gap: 10px;
-}
-select {
-  max-width: 100%;
-  width: 100%;
-}
-.hint {
-  color: var(--muted);
-}
-[role='alert'] {
-  color: var(--red);
-}
-</style>
+<style scoped src="./provider-preferences.css"></style>

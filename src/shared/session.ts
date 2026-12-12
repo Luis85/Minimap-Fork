@@ -102,6 +102,9 @@ export interface SessionList {
 export interface Session {
   /** Ohne Art ist es eine bestehende Terminal-Session. */
   kind?: 'native' | 'terminal' | undefined
+  providerId?: string | undefined
+  /** Lokale Nummer für die Filter der App. Keine Kontokennung. */
+  accountNumber?: number | undefined
   id: SessionId
   /** Arbeitsordner. */
   cwd: string

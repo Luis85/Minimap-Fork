@@ -13,6 +13,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
 import { useShellsStore, type ShellEntry } from '../../stores/shells'
 import { shellStateWord } from '../../terminal/shell-facts'
+import { providerLabel } from '../../sessions/session-identity'
 import AppIcon from '../ui/AppIcon.vue'
 import PaneActions from '../frame/PaneActions.vue'
 
@@ -43,7 +44,9 @@ defineExpose({ stage })
         </h1>
         <p class="facts">
           <span class="state-word" :class="shell.state">{{ stateWord }}</span>
-          <span v-if="shell.shell" class="fact">{{ shell.shell }}</span>
+          <span v-if="shell.shell" class="fact">{{
+            shell.agent ? providerLabel({ providerId: shell.agent }, t.providerSettings) : shell.shell
+          }}</span>
           <span v-if="folder" class="fact folder truncate" :title="shell.folder">{{ folder }}</span>
         </p>
       </div>

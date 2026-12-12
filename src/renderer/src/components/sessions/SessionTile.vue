@@ -19,6 +19,7 @@ import {
 } from '../../sessions/session-facts'
 import { runsElsewhere } from '../../../../shared/session'
 import { originIcon, originTitle, statusClass, sessionStatusTitle } from '../../sessions/status'
+import { providerLabel } from '../../sessions/session-identity'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionMenuStore } from '../../stores/session-menu'
@@ -138,11 +139,7 @@ const placedText = computed(() =>
   inSidebar.value ? t.value.sidebar.inRightSidebar : t.value.environment.view.inLayout
 )
 /** Die Herkunft; fehlt, wenn sich nichts sagen lässt (sessions/40). */
-const origin = computed(() =>
-  props.session.kind === 'native'
-    ? t.value.sessionDialogs.newSession.native.native
-    : tileOrigin(props.session, !!props.provisional)
-)
+const origin = computed(() => (props.session.kind === 'native' ? '' : tileOrigin(props.session, !!props.provisional)))
 /** Nur der Name des Worktrees, direkt nach dem Status (Q27), oder „Worktree entfernt“; leer im Hauptordner und ohne Git. */
 const worktree = computed(() => (props.withoutWorktree ? '' : tileWorktree(props.session)))
 
@@ -214,6 +211,7 @@ function retry(): void {
     </div>
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
+      <span v-if="!provisional" class="truncate">{{ providerLabel(session, t.providerSettings) }}</span>
       <p v-if="origin" class="location" :title="originTitle(session)">
         <AppIcon v-if="originIcon(session)" :name="originIcon(session)!" />
         {{ origin }}

@@ -14,6 +14,7 @@ import {
 } from '../../sessions/session-facts'
 import type { PaneId } from '../../../../shared/pane'
 import { originTitle, originWord, statusClass, statusHint } from '../../sessions/status'
+import { providerLabel } from '../../sessions/session-identity'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { useWorktreesStore } from '../../stores/worktrees'
@@ -117,6 +118,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
         </h1>
         <p class="facts">
           <span class="status-word" :class="{ empty: !statusText }" :title="statusTitle">{{ statusText }}</span>
+          <span v-if="session" class="fact">{{ providerLabel(session, t.providerSettings) }}</span>
           <SessionWorktree v-if="worktree" class="fact" :worktree="worktree" />
           <span v-if="session?.model" class="fact" :title="t.environment.sessionHeader.model">{{ session.model }}</span>
           <span v-if="originText" class="fact" :title="originTitle(session ?? {})">

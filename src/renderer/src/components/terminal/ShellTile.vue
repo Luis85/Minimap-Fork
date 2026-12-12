@@ -14,6 +14,7 @@ import { useRightSidebarStore } from '../../stores/right-sidebar'
 import type { ShellEntry } from '../../stores/shells'
 import { useShellsStore } from '../../stores/shells'
 import { shellStateWord } from '../../terminal/shell-facts'
+import { providerLabel } from '../../sessions/session-identity'
 import AppIcon from '../ui/AppIcon.vue'
 import ShellRowMenu from './ShellRowMenu.vue'
 
@@ -97,7 +98,9 @@ function close(): void {
     </div>
     <p class="facts">
       <span class="state-word">{{ stateWord }}</span>
-      <span v-if="shell.shell" class="kind">{{ shell.shell }}</span>
+      <span v-if="shell.shell" class="kind">{{
+        shell.agent ? providerLabel({ providerId: shell.agent }, t.providerSettings) : shell.shell
+      }}</span>
     </p>
     <p v-if="folder" class="folder truncate" :title="shell.folder">{{ folder }}</p>
     <div ref="slot" class="live"></div>

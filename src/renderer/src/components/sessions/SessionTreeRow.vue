@@ -11,7 +11,9 @@ import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import type { TreeNode, TreeRow } from '../../sessions/session-tree'
 import { collapsedSessionActivity } from '../../sessions/tree-activity'
-import { statusClass } from '../../sessions/status'
+import { statusClass, sessionStatusWord } from '../../sessions/status'
+import { providerLabel, providerName, providerOf } from '../../sessions/session-identity'
+import { useShellsStore } from '../../stores/shells'
 import MarkedText from './MarkedText.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
@@ -49,6 +51,15 @@ const KIND_CLASS = {
 } as const satisfies Record<TreeNode['kind'], string>
 
 const node = computed(() => props.row.node)
+const shells = useShellsStore()
+const badge = computed(() => {
+  const row = node.value
+  const labels = t.value.providerSettings
+  const agent = row.kind === 'shell' ? shells.byId(row.shell.id)?.agent : undefined
+  const item = row.kind === 'session' ? row.session : agent ? { providerId: agent } : undefined
+  if (!item) return
+  return { symbol: providerName(providerOf(item), labels).slice(0, 2), label: providerLabel(item, labels) }
+})
 /** Eine beendete Session oder Shell: Titel und Punkt treten zurück. */
 const ended = computed(
   () =>
@@ -125,6 +136,9 @@ function ticketClicked(event: MouseEvent): void {
       </svg>
     </span>
     <AppIcon v-if="node.kind === 'shell'" name="terminal" class="shell-icon small" />
+    <span v-if="badge" class="provider" role="img" :aria-label="badge.label" :title="badge.label">{{
+      badge.symbol
+    }}</span>
     <span class="title">
       <template v-if="entryTitle !== undefined">
         <MarkedText :text="entryTitle" :query="query" />
@@ -142,6 +156,12 @@ function ticketClicked(event: MouseEvent): void {
       <template v-else>{{ node.title }}</template>
     </span>
     <span v-if="busy" class="busy-label"><span class="spinner" aria-hidden="true"></span>{{ busy }}</span>
+    <span v-else-if="node.kind === 'session'" class="row-status">{{
+      sessionStatusWord(node.session.status) || t.providerSettings.unknown
+    }}</span>
+    <span v-else-if="node.kind === 'shell' && badge" class="row-status">{{
+      node.shell.ended ? t.environment.shell.ended : t.environment.shell.agentOpen
+    }}</span>
     <span v-if="dotClass" :class="dotClass" aria-hidden="true"></span>
     <button
       v-if="node.kind === 'terminals'"
@@ -161,6 +181,16 @@ function ticketClicked(event: MouseEvent): void {
 .row {
   height: 30px;
   margin-bottom: 1px;
+}
+.provider,
+.row-status {
+  font-size: var(--text-s);
+  color: var(--muted);
+  white-space: nowrap;
+  flex: none;
+}
+.provider {
+  font-weight: 650;
 }
 
 .row.kind-terminals {

@@ -91,7 +91,11 @@ export const native = {
     out: reply(nativeReview),
     reads: true
   }),
-  snapshot: request('native.snapshot', { in: sessionId, out: current, reads: true }),
+  snapshot: request('native.snapshot', {
+    in: sessionId,
+    out: reply(v.strictObject({ ...conversation.entries, observing: v.exactOptional(v.literal(true)) })),
+    reads: true
+  }),
   replay: request('native.replay', {
     in: v.strictObject({ sessionId, after: sequence }),
     out: reply(v.union([conversation, v.strictObject({ events })])),
