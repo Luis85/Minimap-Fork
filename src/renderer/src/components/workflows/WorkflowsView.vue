@@ -6,11 +6,12 @@ import { useViewStore } from '../../stores/view'
 import { libraryError } from '../../workflows/library'
 import AppIcon from '../ui/AppIcon.vue'
 import WorkflowLibrary from './WorkflowLibrary.vue'
+import WorkflowEditorActions from './WorkflowEditorActions.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
 import WorkflowActionDialog from './WorkflowActionDialog.vue'
 
 const props = defineProps<{ environmentPath: string }>()
-defineEmits<{ back: [] }>()
+const emit = defineEmits<{ back: [] }>()
 const view = useViewStore()
 const t = useMessages()
 const l = computed(() => t.value.workflows.library)
@@ -44,74 +45,44 @@ watch([target, selected], async ([next, doc], [previous, before]) => {
   await nextTick()
   focus()
 })
+const backLabel = computed(() => (selected.value ? t.value.workflows.title : t.value.sessionDialogs.lists.grid))
+const pageTitle = computed(() => selected.value?.name || t.value.workflows.title)
+const editorKey = computed(() => store.base?.file ?? '')
+const status = computed(() => {
+  if (!selected.value) return ''
+  if (selected.value.version) return l.value.published + ' · ' + selected.value.version
+  if (archived.value) return l.value.archived
+  return store.dirty ? l.value.dirty : l.value.draft
+})
+const conflict = computed(() => !!selected.value && !!store.conflict)
+const alert = computed(() => (!action.value && (selected.value || !target.value?.definition) ? error.value : ''))
+function back() {
+  if (selected.value) void go()
+  else emit('back')
+}
 </script>
 <template>
   <section class="page has-back workflows">
     <header>
-      <button class="button quiet back-link" type="button" @click="selected ? go() : $emit('back')">
-        <AppIcon name="back" />{{ selected ? t.workflows.title : t.sessionDialogs.lists.grid }}
-      </button>
+      <button class="button quiet back-link" type="button" @click="back"><AppIcon name="back" />{{ backLabel }}</button>
       <div class="title-row">
         <div class="identity">
-          <h1 ref="heading" class="page-title" tabindex="-1">{{ selected?.name || t.workflows.title }}</h1>
-          <span v-if="selected" class="status">{{
-            selected.version || (archived ? l.archived : store.dirty ? l.dirty : l.draft)
-          }}</span>
+          <h1 ref="heading" class="page-title" tabindex="-1">{{ pageTitle }}</h1>
+          <span v-if="status" class="status">{{ status }}</span>
         </div>
-        <div v-if="selected" class="actions">
-          <button
-            v-if="!frozen"
-            class="button"
-            type="button"
-            data-action="save"
-            :disabled="!store.dirty || busy || !!store.conflict"
-            @click="save"
-          >
-            <AppIcon name="save" />{{ l.save }}
-          </button>
-          <button
-            v-if="!frozen"
-            class="button primary"
-            type="button"
-            data-action="publish"
-            :disabled="store.dirty || busy || !!store.conflict"
-            @click="show('publish')"
-          >
-            {{ l.publish }}
-          </button>
-          <button
-            v-else-if="selected.version"
-            class="button primary"
-            type="button"
-            :disabled="busy"
-            @click="show('restore')"
-          >
-            {{ l.restore }}
-          </button>
-          <button
-            class="button"
-            type="button"
-            :aria-label="l.more"
-            :title="l.more"
-            :disabled="busy || store.dirty"
-            @click="show('menu')"
-          >
-            <AppIcon name="more" />
-          </button>
-        </div>
+        <WorkflowEditorActions v-if="selected" :busy="busy" :frozen="frozen" @show="show" @save="save" />
         <button v-else type="button" class="button primary" @click="view.navigate({ type: 'workflows', create: true })">
           <AppIcon name="plus" />{{ t.workflows.newWorkflow }}
         </button>
       </div>
-      <p v-if="selected && store.conflict" role="alert" class="conflict">
+      <p v-if="conflict" role="alert" class="conflict">
         {{ l.change }} <button class="button" @click="show('compare')">{{ l.compare }}</button>
       </p>
-      <p v-else-if="error && !action && !target?.definition" role="alert" class="notice">{{ error }}</p>
-      <p v-else-if="selected && error && !action" role="alert" class="notice">{{ error }}</p>
+      <p v-else-if="alert" role="alert" class="notice">{{ alert }}</p>
     </header>
     <WorkflowEditor
       v-if="selected"
-      :key="store.base?.file ?? selected.id"
+      :key="editorKey"
       :definition="selected"
       :editable="!frozen"
       :active="!action"
