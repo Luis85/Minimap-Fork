@@ -88,7 +88,10 @@ describe('App-Daten über JSON-Dateien', () => {
       ok: true,
       value: { entries: [{ path: '/a', openedAt: 1 }] }
     })
-    expect(data.inspect(APP_FILES.environments)).toEqual({ kind: 'read', value: { entries: [{ path: '/a', openedAt: 1 }] } })
+    expect(data.inspect(APP_FILES.environments)).toEqual({
+      kind: 'read',
+      value: { entries: [{ path: '/a', openedAt: 1 }] }
+    })
     data.update(APP_FILES.environments, (current) => current)
     expect(JSON.parse(readFileSync(join(folder, 'environments.json'), 'utf8'))).toEqual({
       version: 1,
