@@ -4,7 +4,7 @@
  * sofort beendet (sonst hängt er), und aus den Antworten die Fakten eines
  * Elements ohne Eingabewert.
  */
-import type { BrowserReason } from '../../../shared/browser'
+import type { BrowserReason, DocumentRef, NodeRef } from '../../../shared/browser'
 import type { Refused } from '../../../shared/file-problem'
 import type { ElementFacts } from '../../ports/browser-host'
 
@@ -180,6 +180,32 @@ export function elementFacts(answers: ElementAnswers): ElementFacts {
     box: boxOf(answers.border),
     styles: layoutStyles(answers.computed)
   }
+}
+
+/** Beschreibung, Accessibility-Knoten und Rahmen eines Knotens: gemeinsam für Inspektor und Anker (design-studio/10, 13). */
+export async function nodeAnswers(
+  command: <T extends object>(
+    document: DocumentRef,
+    method: string,
+    params: object
+  ) => Promise<T | Refused<BrowserReason>>,
+  node: NodeRef
+): Promise<Omit<ElementAnswers, 'backendNodeId' | 'computed'> | Refused<BrowserReason>> {
+  const params = { backendNodeId: node.backendNodeId }
+  const described = await command<{ node: { localName?: string; attributes?: string[] } }>(
+    node,
+    'DOM.describeNode',
+    params
+  )
+  if (isRefused(described)) return described
+  const ax = await command<{ nodes: AxNode[] }>(node, 'Accessibility.getPartialAXTree', {
+    ...params,
+    fetchRelatives: true
+  })
+  if (isRefused(ax)) return ax
+  const box = await command<{ model: { border: number[] } }>(node, 'DOM.getBoxModel', params)
+  if (isRefused(box)) return box
+  return { node: described.node, axNodes: ax.nodes, border: box.model.border }
 }
 
 /** Der Layout-Stilsatz aus `CSS.getComputedStyleForNode`. */

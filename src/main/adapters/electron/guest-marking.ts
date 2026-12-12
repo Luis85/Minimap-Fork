@@ -14,7 +14,7 @@ import type { Refused } from '../../../shared/file-problem'
 import type { PageFacts, PageWanted } from '../../../shared/studio/reanchor'
 import type { CssPoint } from '../../ports/browser-host'
 import { PAGE_FACTS, anchorOf, ancestorNodes, namedCandidates, pageFactsSchema, type FullAxNode } from './guest-anchor'
-import { boxOf, isRefused, type AxNode } from './guest-cdp'
+import { boxOf, isRefused, nodeAnswers, type AxNode } from './guest-cdp'
 import { pageFactsOf, scanPage, wantedElements, type DomNode } from './guest-page'
 
 type Answer<T> = T | Refused<BrowserReason>
@@ -122,25 +122,13 @@ export function createMarking({ command, computedStyle, url, viewport }: Marking
 
     /** Der Anker zum Wiederfinden (Spike 05) und der Rahmen im Viewport. */
     async anchor(node: NodeRef): Promise<Answer<{ anchor: ElementAnchor; box: PageRect }>> {
-      const params = { backendNodeId: node.backendNodeId }
-      const described = await command<{ node: { localName?: string; attributes?: string[] } }>(
-        node,
-        'DOM.describeNode',
-        params
-      )
-      if (isRefused(described)) return described
-      const ax = await command<{ nodes: AxNode[] }>(node, 'Accessibility.getPartialAXTree', {
-        ...params,
-        fetchRelatives: true
-      })
-      if (isRefused(ax)) return ax
-      const box = await command<{ model: { border: number[] } }>(node, 'DOM.getBoxModel', params)
-      if (isRefused(box)) return box
+      const answers = await nodeAnswers(command, node)
+      if (isRefused(answers)) return answers
       const scroll = await scrollOf(node)
       if (isRefused(scroll)) return scroll
       const computed = await computedStyle(node)
       if (isRefused(computed)) return computed
-      const page = await pageFacts(node, ancestorNodes(node.backendNodeId, ax.nodes))
+      const page = await pageFacts(node, ancestorNodes(node.backendNodeId, answers.axNodes))
       if (isRefused(page)) return page
       const anchor = anchorOf({
         backendNodeId: node.backendNodeId,
@@ -148,13 +136,13 @@ export function createMarking({ command, computedStyle, url, viewport }: Marking
         viewport: viewport(),
         scroll,
         // Nur die Attribute, die der Anker liest; `value` und alle anderen gehen nicht weiter.
-        node: { localName: described.node.localName ?? '', attributes: described.node.attributes ?? [] },
-        axNodes: ax.nodes,
-        border: box.model.border,
+        node: { localName: answers.node.localName ?? '', attributes: answers.node.attributes ?? [] },
+        axNodes: answers.axNodes,
+        border: answers.border,
         computed,
         page
       })
-      return { anchor, box: boxOf(box.model.border) }
+      return { anchor, box: boxOf(answers.border) }
     },
 
     /**

@@ -6,7 +6,7 @@
 import type { BrowserReason, NodeRef } from '../../../shared/browser'
 import type { Refused } from '../../../shared/file-problem'
 import type { DocumentRef, ElementFacts } from '../../ports/browser-host'
-import { elementFacts, isRefused, type AxNode } from './guest-cdp'
+import { elementFacts, isRefused, nodeAnswers } from './guest-cdp'
 
 type Answer<T> = T | Refused<BrowserReason>
 
@@ -58,29 +58,11 @@ export function createInspector(command: GuestCommand): {
   return {
     computedStyle,
     async describe(node) {
-      const params = { backendNodeId: node.backendNodeId }
-      const described = await command<{ node: { localName?: string; attributes?: string[] } }>(
-        node,
-        'DOM.describeNode',
-        params
-      )
-      if (isRefused(described)) return described
-      const ax = await command<{ nodes: AxNode[] }>(node, 'Accessibility.getPartialAXTree', {
-        ...params,
-        fetchRelatives: true
-      })
-      if (isRefused(ax)) return ax
-      const box = await command<{ model: { border: number[] } }>(node, 'DOM.getBoxModel', params)
-      if (isRefused(box)) return box
+      const answers = await nodeAnswers(command, node)
+      if (isRefused(answers)) return answers
       const computed = await computedStyle(node)
       if (isRefused(computed)) return computed
-      return elementFacts({
-        backendNodeId: node.backendNodeId,
-        node: described.node,
-        axNodes: ax.nodes,
-        border: box.model.border,
-        computed
-      })
+      return elementFacts({ backendNodeId: node.backendNodeId, ...answers, computed })
     }
   }
 }
