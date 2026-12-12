@@ -1,0 +1,85 @@
+import type { InboxAttentionItem } from '../../../shared/agent-inbox/questions'
+import type { Delivery } from '../../../shared/agent-inbox/delivery'
+import { matchesFilter, type InboxRow, type InboxFilter } from './threads'
+
+export type Group = 'pinned' | 'needs' | 'running' | 'others'
+export interface ListRow extends InboxRow {
+  key: string
+  group?: Group
+  target?: string
+  action?: InboxAttentionItem
+}
+
+function groupOf(row: InboxRow, running: Set<string>, pinned: Set<string>): Group {
+  if (pinned.has(row.thread.id)) return 'pinned'
+  if (row.attention) return 'needs'
+  if (running.has(row.thread.id)) return 'running'
+  return 'others'
+}
+
+function grouped(rows: ListRow[], running: Set<string>, pinned: Set<string>) {
+  const groups: Record<Group, ListRow[]> = { pinned: [], needs: [], running: [], others: [] }
+  for (const row of rows) {
+    const group = groupOf(row, running, pinned)
+    if (groups[group].length) groups[group].push(row)
+    else groups[group].push({ ...row, group })
+  }
+  return Object.values(groups).flat()
+}
+
+export function inboxLists(
+  rows: InboxRow[],
+  items: InboxAttentionItem[],
+  deliveries: Delivery[],
+  paused: string[],
+  pinned: Set<string>
+) {
+  const actions = new Map<string, InboxAttentionItem[]>()
+  for (const item of items) {
+    const group = actions.get(item.threadId) ?? []
+    group.push(item)
+    actions.set(item.threadId, group)
+  }
+  const lists: Record<InboxFilter, ListRow[]> = {
+    all: [],
+    archive: [],
+    unread: [],
+    needs: [],
+    running: [],
+    failed: [],
+    halted: [],
+    later: []
+  }
+  const active = new Set<string>()
+  const failed = new Set<string>()
+  const halted = new Set(paused)
+  for (const row of deliveries) {
+    if (row.status === 'running') active.add(row.threadId)
+    if (row.status === 'failed' || row.status === 'uncertain') failed.add(row.threadId)
+    if (row.status === 'blocked') halted.add(row.threadId)
+  }
+  for (const source of rows) {
+    const key = source.thread.id
+    const pending = actions.get(key) ?? []
+    const row = { ...source, key, attention: pending.length }
+    if (matchesFilter(row, 'archive')) {
+      lists.archive.push(row)
+      continue
+    }
+    lists.all.push(row)
+    if (row.unread) lists.unread.push(row)
+    if (active.has(key)) lists.running.push(row)
+    if (failed.has(key)) lists.failed.push(row)
+    if (halted.has(key)) lists.halted.push(row)
+    for (const action of pending)
+      lists.needs.push({
+        ...row,
+        key: action.id,
+        target: action.messageId,
+        action,
+        latest: source.thread.messages.find((m) => m.id === action.messageId)
+      })
+  }
+  lists.all = grouped(lists.all, active, pinned)
+  return lists
+}

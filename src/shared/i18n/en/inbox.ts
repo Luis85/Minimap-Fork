@@ -1,11 +1,13 @@
 import type { inbox as German } from '../de/inbox'
 
+import { view } from './inbox-view'
 import { chatWrites } from './inbox-chat-writes'
 import { delivery } from './inbox-delivery'
 
 import { questions } from './inbox-questions'
 
 export const inbox: typeof German = {
+  view,
   chatWrites,
   delivery,
   transcript: {
@@ -33,15 +35,24 @@ export const inbox: typeof German = {
   title: 'Inbox',
   agents: 'Agents',
   settings: 'Settings',
-  newChat: 'New chat',
+  newChat: 'New conversation',
   newAgent: 'Create agent',
-  filters: { needs: 'Needs you', unread: 'Unread', all: 'All', archive: 'Archive' },
+  filters: {
+    running: 'In progress',
+    failed: 'Failed',
+    later: 'Deferred',
+    halted: 'Paused',
+    needs: 'Needs you',
+    unread: 'Unread',
+    all: 'All',
+    archive: 'Archive'
+  },
   filterLabel: 'Filter',
-  search: 'Search chats',
+  search: 'Search messages',
   noMatches: 'No matches',
-  noChats: 'No chats',
-  noSelection: 'No chat selected',
-  chats: 'Chats',
+  noChats: 'No conversations',
+  noSelection: 'No conversation selected',
+  chats: 'Conversations',
   back: 'Back to list',
   details: 'Details',
   closeDetails: 'Close details',

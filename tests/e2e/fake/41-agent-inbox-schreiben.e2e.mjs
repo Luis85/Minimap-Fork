@@ -23,7 +23,7 @@ nordlicht(({ openProject }) => {
     try {
       await openProject()
       await showInbox()
-      await find('button=Neuer Chat', find('.inbox')).click()
+      await find('button=Neue Unterhaltung', find('.inbox')).click()
       await expect(find('.participant*=Prüfer', find('.new-inbox-chat'))).toBeVisible()
       await find('.participant*=Prüfer', find('.new-inbox-chat')).locator('input').check()
       await find('.new-inbox-chat textarea').fill('Erste Frage')
@@ -36,7 +36,8 @@ nordlicht(({ openProject }) => {
       await find('.chat-actions button[aria-label="Weitere Aktionen"]').click()
       await find('button=Archivieren …', find('.chat-menu')).click()
       await find('button=Archivieren', find('.chat-archive-question')).click()
-      await find('button*=Archiv', find('.filter-options')).click()
+      await find('.view-options').click()
+      await find('[data-filter=archive]').click()
       await expect(find('.chat-item*=Erste Frage')).toBeVisible()
       await find('button=Löschen …', find('.archive-actions')).click()
       await find('button=Endgültig löschen', find('.chat-delete-question')).click()

@@ -11,7 +11,8 @@ const dialog = () => find('.profile-dialog')
 
 async function openProfiles() {
   await showInbox()
-  await find('button*=Agenten (', find('.inbox')).click()
+  await find('button=Agenten', find('.inbox')).click()
+  await find('button=Profile verwalten', find('.inbox')).click()
 }
 
 async function createProfile(name, id) {

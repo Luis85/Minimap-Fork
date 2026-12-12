@@ -88,7 +88,7 @@ describe('Zustellungen in der Inbox', () => {
     expect(wrapper.get('tbody button').text()).toBe('Stoppt …')
   })
 
-  it('hält die laufende Antwort beim Wachsen an derselben Stelle und zeigt die erreichte Grenze', async () => {
+  it('zeigt nur den Ausführungszustand und die erreichte Grenze ohne Teilantwort', async () => {
     const { wrapper, pinia } = mountWithApp(InboxLiveDelivery, { props: { thread } })
     mounted = wrapper
     const store = useInboxDelivery(pinia)
@@ -102,7 +102,7 @@ describe('Zustellungen in der Inbox', () => {
     update('Erster Teil und zweiter Teil')
     await flushPromises()
     expect(wrapper.get('.live-answer').element).toBe(article)
-    expect(wrapper.get('.live-answer').text()).toContain('Erster Teil und zweiter Teil')
+    expect(wrapper.get('.live-answer').text()).not.toContain('Erster Teil')
     store.snapshot = {
       ...snapshot,
       deliveries: [{ ...row, status: 'blocked', reason: 'activation-limit' }],
