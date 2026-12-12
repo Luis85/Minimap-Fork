@@ -56,6 +56,19 @@ describe('Große Markdown-Dateien', () => {
     expect(worker.close).toHaveBeenCalledTimes(2)
   })
 
+  it('beginnt nach externer Verkürzung wieder mit dem ersten Abschnitt als Text', async () => {
+    const initial = { ...preview, markdownMode: 'deferred' } as const
+    const { wrapper, send } = await open(initial, { path })
+    await wrapper.get('input[type="search"]').setValue('Ende')
+    await wrapper.get('form').trigger('submit')
+    await wrapper.get('.large-markdown .render').trigger('click')
+    expect(wrapper.get('.large-markdown .render').text()).toBe('Quelltext')
+    await send({ ...initial, text: 'Neue Fassung', hash: 'neuer Stand' })
+    expect(wrapper.get('pre').text()).toBe('Neue Fassung')
+    expect(wrapper.get('.large-markdown .render').text()).toBe('Abschnitt darstellen')
+    expect(wrapper.text()).toContain('Abschnitt 1 von 1')
+  })
+
   it('kennzeichnet den Abbruch nach 20 MiB', async () => {
     const { wrapper } = await open({ ...preview, truncated: true }, { path })
     expect(wrapper.text()).toContain('20 MiB')
