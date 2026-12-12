@@ -31,7 +31,7 @@ interface Base {
   hash: string | null
 }
 
-export interface MergeChoice {
+interface MergeChoice {
   text: string
   mine: string
   hash: string
@@ -133,6 +133,26 @@ export function createEditModel(options: EditModelOptions) {
     return notice.value === 'changed' && isEditable(remote) && remote.hash === merge.hash && draft.value === merge.mine
   }
 
+  async function write(text: string, hash: string | null, ask: boolean): Promise<FileSaveResult | undefined> {
+    const result = await options.save(options.path, text, hash, false)
+    if (result.ok || result.reason !== 'changed') return result
+    // Ein veralteter Vergleich und die Automatik dürfen nie still überschreiben.
+    if (!ask) {
+      notice.value = 'changed'
+      return undefined
+    }
+    if (!(await options.confirmOverwrite())) return undefined
+    return options.save(options.path, text, hash, true)
+  }
+
+  function finishSaving(): void {
+    saving.value = false
+    if (deferred && latest.value) {
+      deferred = false
+      accept(latest.value)
+    }
+  }
+
   async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {
     if (merge && !canMerge(merge)) return false
     const current = base.value
@@ -141,16 +161,8 @@ export function createEditModel(options: EditModelOptions) {
     failure.value = ''
     try {
       const text = merge?.text ?? draft.value
-      let result = await options.save(options.path, text, merge?.hash ?? current.hash, false)
-      if (!result.ok && result.reason === 'changed') {
-        // Von selbst überschreibt die App nichts. Der Nutzer wählt im Hinweis.
-        if (silent || merge) {
-          notice.value = 'changed'
-          return false
-        }
-        if (!(await options.confirmOverwrite())) return false
-        result = await options.save(options.path, text, current.hash, true)
-      }
+      const result = await write(text, merge?.hash ?? current.hash, !silent && !merge)
+      if (!result) return false
       if (!result.ok) {
         failure.value = result.message
         return false
@@ -164,11 +176,7 @@ export function createEditModel(options: EditModelOptions) {
       failure.value = error instanceof Error ? error.message : String(error)
       return false
     } finally {
-      saving.value = false
-      if (deferred && latest.value) {
-        deferred = false
-        accept(latest.value)
-      }
+      finishSaving()
     }
   }
 

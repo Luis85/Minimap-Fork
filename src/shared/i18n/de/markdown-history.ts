@@ -4,6 +4,8 @@ export const history = {
   create: 'Stand sichern',
   loading: 'Historie wird gelesen …',
   empty: 'Keine lokalen Stände vorhanden.',
+  review: 'Letzte Prüfung',
+  handoff: 'Letzte Übergabe',
   automatic: 'Automatisch gesichert',
   before: 'Vor Wiederherstellung',
   named: 'Benannter Stand',

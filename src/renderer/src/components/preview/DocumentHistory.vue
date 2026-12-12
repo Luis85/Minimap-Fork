@@ -4,30 +4,22 @@ import type { HistoryAction, LocalVersion } from '../../../../shared/markdown-hi
 import { useMessages, currentLocale } from '../../composables/use-i18n'
 import { useEditingStore } from '../../stores/editing'
 import { useSettingsStore } from '../../stores/settings'
+import HistoryComparison from './HistoryComparison.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ path: string; text: string }>()
-const emit = defineEmits<{ restore: [text: string]; close: [] }>()
+const emit = defineEmits<{ restore: [text: string]; close: []; compare: [] }>()
 const t = useMessages()
 const labels = computed(() => t.value.files.history)
 const editing = useEditingStore()
 const settings = useSettingsStore()
 const policy = ref({ ...settings.values.markdownHistory })
 const busy = ref(false)
-const deleting = ref(false)
 const name = ref('')
 const entries = shallowRef<LocalVersion[]>([])
 const selected = ref<string>()
 const version = ref<string>()
-/** Auch bei langen, anfangs gleichen Fassungen die erste Abweichung benennen. */
-const difference = computed(() => {
-  const saved = version.value
-  if (saved === undefined || saved === props.text) return undefined
-  let line = 1
-  for (let i = 0; i < saved.length && saved[i] === props.text[i]; i++) if (saved[i] === '\n') line++
-  return line
-})
 const error = ref<'unavailable' | 'missing' | 'full' | 'changed'>()
 const dates = computed(() => new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'medium', timeStyle: 'medium' }))
 let requestId = 0
@@ -37,7 +29,6 @@ async function run(input: HistoryAction) {
   const request = ++requestId
   busy.value = true
   error.value = undefined
-  deleting.value = false
   const result = await editing.history(input).catch(() => undefined)
   if (request !== requestId) return
   busy.value = false
@@ -71,6 +62,9 @@ function configure() {
   <ModalDialog class="modal-dialog version-dialog" :aria-label="labels.title" return-focus @close="emit('close')">
     <header>
       <h2>{{ labels.title }}</h2>
+      <button type="button" class="button compare-document" @click="emit('compare')">
+        {{ t.files.comparison.title }}
+      </button>
       <button
         class="button quiet square"
         type="button"
@@ -109,44 +103,15 @@ function configure() {
         <span>{{ dates.format(entry.at) }}</span>
       </button>
     </div>
-    <template v-if="selected && version !== undefined">
-      <p v-if="difference">{{ labels.firstChange(difference) }}</p>
-      <div class="comparison">
-        <section>
-          <strong>{{ labels.saved }}</strong>
-          <pre tabindex="0">{{ version }}</pre>
-        </section>
-        <section>
-          <strong>{{ labels.current }}</strong>
-          <pre tabindex="0">{{ text }}</pre>
-        </section>
-      </div>
-      <p>{{ version === text ? labels.identical : labels.safety }}</p>
-      <div v-if="!deleting" class="actions">
-        <button type="button" class="button version-delete" :disabled="busy" @click="deleting = true">
-          {{ labels.remove }}
-        </button>
-        <button
-          type="button"
-          class="button primary version-restore"
-          :disabled="busy || version === text"
-          @click="run({ action: 'restore', path, id: selected, current: text })"
-        >
-          {{ labels.restore }}
-        </button>
-      </div>
-      <div v-else class="actions">
-        <span>{{ labels.confirm }}</span>
-        <button type="button" class="button" @click="deleting = false">{{ t.files.editing.cancel }}</button>
-        <button
-          type="button"
-          class="button danger confirm-remove"
-          @click="run({ action: 'remove', path, id: selected })"
-        >
-          {{ labels.remove }}
-        </button>
-      </div>
-    </template>
+    <HistoryComparison
+      v-if="selected && version !== undefined"
+      :key="selected"
+      :busy="busy"
+      :version="version"
+      :text="text"
+      @restore="run({ action: 'restore', path, id: selected, current: text })"
+      @remove="run({ action: 'remove', path, id: selected })"
+    />
     <details>
       <summary>{{ labels.settings }}</summary>
       <form class="retention" @submit.prevent="configure">
@@ -173,7 +138,6 @@ function configure() {
 }
 header,
 form,
-.actions,
 .version-row {
   display: flex;
   gap: 8px;
@@ -213,23 +177,6 @@ h2 {
 .version-row[aria-pressed='true'] {
   color: var(--accent);
   background: var(--selected);
-}
-.comparison {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 10px;
-}
-.comparison section {
-  min-width: 0;
-}
-pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding: 10px;
-  background: var(--base);
-  height: 22vh;
-  overflow: auto;
-  font: var(--text-s)/1.6 var(--mono);
 }
 details {
   margin-top: 16px;
