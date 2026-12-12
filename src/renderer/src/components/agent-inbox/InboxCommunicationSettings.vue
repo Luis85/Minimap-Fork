@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { inboxTrust, type InboxAccessDecision } from '../../../../shared/agent-inbox/access'
+import InboxTeamDialog from './InboxTeamDialog.vue'
 import InboxGrantRow from './InboxGrantRow.vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxAccess } from '../../stores/inbox-access'
@@ -10,6 +11,7 @@ const messages = useMessages()
 const text = computed(() => messages.value.inboxAccess)
 const access = useInboxAccess()
 const { snapshot, busy, failed } = storeToRefs(access)
+const matrix = ref(false)
 const confirm = ref<string>()
 async function load(command?: InboxAccessDecision) {
   confirm.value = undefined
@@ -33,6 +35,10 @@ onMounted(() => load())
         <option v-for="key in inboxTrust" :value="key" :key="key">{{ text.options[key] }}</option>
       </select>
     </label>
+    <button v-if="!connectionsOnly" class="button" type="button" @click="matrix = true">
+      {{ messages.inboxProfile.matrix }}
+    </button>
+    <InboxTeamDialog v-if="matrix" mode="matrix" @close="matrix = false" />
     <header class="control-row">
       <h3>{{ text.heading }}</h3>
       <button class="button" type="button" :disabled="busy" @click="load()">{{ text.reload }}</button>
