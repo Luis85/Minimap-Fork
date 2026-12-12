@@ -21,6 +21,9 @@ import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkspaceSwitcherStore } from '@src/renderer/src/stores/workspace-switcher'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import EnvironmentView from '@src/renderer/src/components/frame/EnvironmentView.vue'
+// Die erste Modultransformation gehört zur Testeinrichtung. Die Ansicht lädt weiterhin asynchron.
+import '@src/renderer/src/components/frame/EmptyPane.vue'
+import '@src/renderer/src/components/frame/WorkspaceSwitcher.vue'
 
 /** Was eigene Tests hat oder happy-dom nicht kann (xterm), bleibt außen vor; die Übersicht ist echt. */
 const stubs = {

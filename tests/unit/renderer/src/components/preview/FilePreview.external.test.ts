@@ -6,6 +6,8 @@ import FilePreview from '@src/renderer/src/components/preview/FilePreview.vue'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { renderMarkdownFile } from '@src/renderer/src/preview/markdown'
 import { sourceEditor, text } from './file-preview.testutil'
+// Die erste Modultransformation gehört zur Testeinrichtung. Die Ansicht lädt weiterhin asynchron.
+import '@src/renderer/src/components/preview/MarkdownEditor.vue'
 
 // Schon die erste Darstellung lädt Erweiterungen asynchron. Ein einzelnes
 // flushPromises wartet nicht auf diese Importe.
