@@ -101,6 +101,7 @@ export const studio = {
       route: 'Route',
       viewport: 'Viewport',
       target: 'Ziel',
+      targetNamed: (role: string, name: string) => `${role} „${name}“`,
       comment: 'Kommentar',
       chars: (count: number) => `${count} / 2.000`,
       save: 'Speichern',

@@ -72,6 +72,14 @@ export function createNotesReader({ files, wait = sleep }: NotesReaderParts) {
     return read
   }
 
+  /** Unveränderter Stempel: der gemerkte Stand; gerade nicht lesbar: der zuletzt gelesene, bis es wieder geht. */
+  async function current(environment: AbsolutePath, name: string, stamp: string | undefined): Promise<Read> {
+    const cached = cache.get(name)
+    if (cached && stamp !== undefined && cached.stamp === stamp) return cached.read
+    const found = await settled(environment, name)
+    return found === 'unreadable' ? (cached?.read ?? found) : found
+  }
+
   async function read(environment: AbsolutePath): Promise<ReadNotes> {
     if (environment !== shown) cache = new Map()
     shown = environment
@@ -85,11 +93,7 @@ export function createNotesReader({ files, wait = sleep }: NotesReaderParts) {
     const notes: NoteEntry[] = []
     const problems: NoteProblem[] = []
     for (const { name, stamp } of named) {
-      const cached = cache.get(name)
-      let found: Read =
-        cached && stamp !== undefined && cached.stamp === stamp ? cached.read : await settled(environment, name)
-      // Gerade nicht lesbar: der zuletzt gelesene Stand bleibt, bis es wieder geht.
-      if (found === 'unreadable') found = cached?.read ?? 'unreadable'
+      const found = await current(environment, name, stamp)
       if (typeof found === 'string') continue
       if (stamp !== undefined) next.set(name, { stamp, read: found })
       if ('reason' in found) problems.push(found)

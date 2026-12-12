@@ -12,7 +12,7 @@ import { Document, isMap, parseDocument, visit } from 'yaml'
 import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import { isRecord } from '../../shared/util/as-object'
-import { isStudioId } from '../../shared/studio/ids'
+import { noteParts } from '../../shared/studio/note-schema'
 import {
   MAX_COMMENT,
   NOTE_REVIEWS,
@@ -22,7 +22,12 @@ import {
   type NoteReview,
   type NoteTarget
 } from '../../shared/studio/note'
-import { hasConflictMarkers, STUDIO_SCHEMA_VERSION, type StudioFileReason } from '../../shared/studio/prototype-file'
+import {
+  hasConflictMarkers,
+  loose,
+  STUDIO_SCHEMA_VERSION,
+  type StudioFileReason
+} from '../../shared/studio/prototype-file'
 import { MAX_PAGE_KEYS, MAX_TARGETS } from '../../shared/browser-marking'
 
 export type NoteRead = { kind: 'ok'; note: Note } | { kind: 'newer'; preview: NotePreview } | Refused<StudioFileReason>
@@ -30,14 +35,8 @@ export type NoteRead = { kind: 'ok'; note: Note } | { kind: 'newer'; preview: No
 /** Warum eine Änderung nicht geschrieben wird: die Gründe des Lesens, dazu `newer-version`. */
 export type NotePatchReason = StudioFileReason | 'newer-version'
 
-const id = (prefix: 'an' | 'pr') =>
-  v.pipe(
-    v.string(),
-    v.check((value) => isStudioId(prefix, value))
-  )
-const text = (max: number) => v.pipe(v.string(), v.maxLength(max))
+const { id, text, length } = noteParts
 const coordinate = v.pipe(v.number(), v.minValue(-1_000_000), v.maxValue(1_000_000))
-const length = v.pipe(v.number(), v.minValue(0), v.maxValue(1_000_000))
 const rect = { x: coordinate, y: coordinate, width: length, height: length }
 /** Eine kanonische Route (S11): Pfad oder Hash-Route, ohne Query und Fragment. */
 const route = v.pipe(
@@ -47,16 +46,9 @@ const route = v.pipe(
 )
 
 const targetSchema = v.object({
-  role: text(64),
-  name: text(200),
+  ...noteParts.target,
   testid: v.optional(text(256)),
   html_id: v.optional(text(256)),
-  tag: v.optional(text(64)),
-  classes: v.optional(v.pipe(v.array(text(256)), v.maxLength(64))),
-  ancestors: v.optional(
-    v.pipe(v.array(v.object({ role: text(64), name: text(200), key: v.optional(text(256)) })), v.maxLength(3))
-  ),
-  path: v.optional(text(500)),
   box: v.optional(v.object(rect))
 })
 
@@ -76,8 +68,6 @@ const fileSchema = v.looseObject({
   body: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_COMMENT))
 })
 
-/** Jedes Feld einzeln; ein unpassendes fällt weg, nie ein Fehler. */
-const loose = <const T extends v.GenericSchema>(schema: T) => v.fallback(v.optional(schema), undefined)
 const previewSchema = v.object({
   schema_version: v.number(),
   id: loose(text(200)),

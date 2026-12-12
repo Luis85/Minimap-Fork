@@ -15,7 +15,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { ScopeOf } from '../../page/window-scope'
 import type { AppRouter } from '../sender'
 
-export interface StudioNotesParts {
+interface StudioNotesParts {
   files: EnvironmentFiles
   watcher: FileWatcher
   registry: Pick<WindowRegistry, 'environmentOf'>
@@ -67,6 +67,6 @@ export function routeStudioNotes(router: AppRouter, parts: StudioNotesParts): Di
     change: ({ id, version, comment, review }, sender) =>
       write(sender, (environment) => changeNote(files, environment, id, version, { comment, review })),
     restore: (note, sender) => write(sender, (environment) => restoreNote(files, environment, note)),
-    remove: ({ id, version }, sender) => write(sender, (environment) => removeNote(files, environment, id, version))
+    remove: ({ id, version }, sender) => write(sender, (environment) => removeNote(files, environment, { id, version }))
   })
 }

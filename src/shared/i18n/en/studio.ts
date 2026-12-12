@@ -95,6 +95,7 @@ export const studio: StudioMessages = {
       route: 'Route',
       viewport: 'Viewport',
       target: 'Target',
+      targetNamed: (role: string, name: string) => `${role} “${name}”`,
       comment: 'Comment',
       chars: (count) => `${count} / 2,000`,
       save: 'Save',

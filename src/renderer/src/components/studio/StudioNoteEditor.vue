@@ -26,7 +26,9 @@ const target = computed(() => {
   const now = fields.value
   if (!now) return ''
   if (now.area) return words.value.editor.areaAt(now.area.width, now.area.height, now.area.x, now.area.y)
-  return (now.targets ?? []).map(({ role, name }) => (name ? `${role} „${name}“` : role)).join(', ')
+  return (now.targets ?? [])
+    .map(({ role, name }) => (name ? words.value.editor.targetNamed(role, name) : role))
+    .join(', ')
 })
 const reason = computed(() => {
   const why = store.problem
@@ -34,6 +36,20 @@ const reason = computed(() => {
   const reasons: Partial<Record<string, string>> = t.value.studio.reasons
   return reasons[why] ?? t.value.studio.reasons.other
 })
+/** „Inzwischen geändert · r{n}“ mit dem aktuellen Text oder „Inzwischen gelöscht“ (C10). */
+const conflict = computed(() => {
+  const now = store.conflict
+  const editor = words.value.editor
+  if (now?.kind === 'changed')
+    return {
+      title: editor.changed(now.revision),
+      comment: now.comment,
+      first: { label: editor.loadCurrent, run: store.loadCurrent }
+    }
+  if (now?.kind === 'gone') return { title: editor.gone, first: { label: editor.restore, run: store.restore } }
+  return undefined
+})
+const nextReview = computed(() => (editing.value?.review === 'resolved' ? 'open' : 'resolved'))
 const canSave = computed(() => commentOf(text.value) !== undefined && !store.saving)
 
 onMounted(async () => {
@@ -64,18 +80,11 @@ function keydown(event: KeyboardEvent): void {
       <dt>{{ words.editor.target }}</dt>
       <dd>{{ target || '–' }}</dd>
     </dl>
-    <div v-if="store.conflict?.kind === 'changed'" class="conflict" role="alert" data-note-conflict>
-      <strong>{{ words.editor.changed(store.conflict.revision) }}</strong>
-      <p class="comment">{{ store.conflict.comment }}</p>
+    <div v-if="conflict" class="conflict" role="alert" data-note-conflict>
+      <strong>{{ conflict.title }}</strong>
+      <p v-if="conflict.comment" class="comment">{{ conflict.comment }}</p>
       <div class="row-buttons">
-        <button type="button" class="button" @click="store.loadCurrent()">{{ words.editor.loadCurrent }}</button>
-        <button type="button" class="button" @click="store.saveAsNew()">{{ words.editor.saveAsNew }}</button>
-      </div>
-    </div>
-    <div v-else-if="store.conflict?.kind === 'gone'" class="conflict" role="alert" data-note-conflict>
-      <strong>{{ words.editor.gone }}</strong>
-      <div class="row-buttons">
-        <button type="button" class="button" @click="store.restore()">{{ words.editor.restore }}</button>
+        <button type="button" class="button" @click="conflict.first.run()">{{ conflict.first.label }}</button>
         <button type="button" class="button" @click="store.saveAsNew()">{{ words.editor.saveAsNew }}</button>
       </div>
     </div>
@@ -93,12 +102,8 @@ function keydown(event: KeyboardEvent): void {
     <span class="chars">{{ words.editor.chars(text.length) }}</span>
     <div class="actions">
       <template v-if="editing">
-        <button
-          type="button"
-          class="button"
-          @click="store.setReview(editing.id, editing.review === 'resolved' ? 'open' : 'resolved')"
-        >
-          {{ editing.review === 'resolved' ? words.reopen : words.resolve }}
+        <button type="button" class="button" @click="store.setReview(editing.id, nextReview)">
+          {{ nextReview === 'open' ? words.reopen : words.resolve }}
         </button>
         <button type="button" class="button danger" @click="store.remove(editing.id)">{{ words.delete }}</button>
       </template>

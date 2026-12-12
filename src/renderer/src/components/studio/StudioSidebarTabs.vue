@@ -7,6 +7,7 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useStudioNotesStore } from '../../stores/studio-notes'
+import StudioNotesColumn from './StudioNotesColumn.vue'
 
 const store = useStudioNotesStore()
 const t = useMessages()
@@ -39,6 +40,7 @@ function keydown(event: KeyboardEvent): void {
       {{ tab.label }}
     </button>
   </div>
+  <StudioNotesColumn v-if="store.sidebarTab === 'notes'" in-sidebar />
 </template>
 
 <style scoped>

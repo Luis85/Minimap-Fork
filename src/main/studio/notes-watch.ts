@@ -99,12 +99,11 @@ class NotesOfWindow implements Disposable {
 /** Die Wächter der Rückmeldungen, einer je Fenster. */
 export function createNotesWatch(parts: NotesWatchParts) {
   const windows = new WindowPart<NotesOfWindow>()
+  const ofWindow = (contents: Page) => windows.of(parts.scopeOf(contents), () => new NotesOfWindow(contents, parts))
   return {
-    show(environment: AbsolutePath, contents: Page): void {
-      windows.of(parts.scopeOf(contents), () => new NotesOfWindow(contents, parts)).show(environment)
-    },
-    refresh(contents: Page): Promise<void> {
-      return windows.find(parts.scopeOf(contents))?.refresh() ?? Promise.resolve()
+    show: (environment: AbsolutePath, contents: Page): void => ofWindow(contents).show(environment),
+    async refresh(contents: Page): Promise<void> {
+      await windows.find(parts.scopeOf(contents))?.refresh()
     }
   }
 }

@@ -5,9 +5,9 @@
  * Die Anzeigenummer kommt aus `displayNumbers` über alle Rückmeldungen eines
  * Prototyps; Marker und Auswahl verweisen auf die ID.
  */
-import type { PageRect } from '../../../shared/browser-marking'
-import type { MarkedElement } from '../../../shared/browser-marking'
+import type { MarkedElement, PageRect } from '../../../shared/browser-marking'
 import type { NoteEntry, NoteReview, NoteTarget } from '../../../shared/studio/note'
+import type { NoteDraftFields } from '../../../shared/studio/note-schema'
 
 export type NotesScope = 'page' | 'prototype' | 'all'
 export type NotesStatus = 'active' | 'done' | 'all'
@@ -21,7 +21,7 @@ export interface NotesFilter {
 export const defaultFilter = (): NotesFilter => ({ scope: 'page', status: 'active', query: '' })
 
 /** Wo der aktive Tab steht: Prototyp und kanonische Route der Seite. */
-export interface NotesPlace {
+interface NotesPlace {
   prototypeId?: string | undefined
   route?: string | undefined
 }
@@ -29,7 +29,7 @@ export interface NotesPlace {
 const reviewOf = (note: NoteEntry): NoteReview | undefined => (note.kind === 'editable' ? note.review : undefined)
 
 /** Offen und zur Prüfung zählen als „aktiv“; eine neuere Fassung ohne lesbaren Status auch. */
-export const isDone = (note: NoteEntry): boolean => reviewOf(note) === 'resolved'
+const isDone = (note: NoteEntry): boolean => reviewOf(note) === 'resolved'
 
 /** Die Rückmeldungen, die der Filter zeigt, in der Reihenfolge der Anzeigenummern. */
 export function visibleNotes(
@@ -40,15 +40,20 @@ export function visibleNotes(
 ): NoteEntry[] {
   const query = filter.query.trim().toLocaleLowerCase()
   return notes
-    .filter((note) => {
-      if (filter.scope !== 'all' && note.prototype !== place.prototypeId) return false
-      if (filter.scope === 'page' && note.route !== place.route) return false
-      if (filter.status === 'active' && isDone(note)) return false
-      if (filter.status === 'done' && !isDone(note)) return false
-      return !query || (note.comment ?? '').toLocaleLowerCase().includes(query)
-    })
+    .filter((note) => inScope(note, filter.scope, place) && hasStatus(note, filter.status) && matches(note, query))
     .sort((a, b) => order(a, numbers).localeCompare(order(b, numbers)))
 }
+
+function inScope(note: NoteEntry, scope: NotesScope, place: NotesPlace): boolean {
+  if (scope === 'all') return true
+  return note.prototype === place.prototypeId && (scope === 'prototype' || note.route === place.route)
+}
+
+const hasStatus = (note: NoteEntry, status: NotesStatus): boolean =>
+  status === 'all' || isDone(note) === (status === 'done')
+
+const matches = (note: NoteEntry, query: string): boolean =>
+  !query || (note.comment ?? '').toLocaleLowerCase().includes(query)
 
 const order = (note: NoteEntry, numbers: ReadonlyMap<string, string>): string =>
   `${note.prototype ?? ''}:${(note.id && numbers.get(note.id)) ?? '99'}:${note.id ?? note.file}`
@@ -58,7 +63,7 @@ export const openCount = (notes: readonly NoteEntry[], prototypeId: string | und
   notes.filter((note) => note.prototype === prototypeId && !isDone(note)).length
 
 /** Ein Marker in CSS-Pixeln der Seite (Viewport beim Einfrieren). */
-export interface NoteMarker {
+interface NoteMarker {
   id: string
   no: string
   /** Weitere Rückmeldungen an derselben Stelle („+n“). */
@@ -71,7 +76,7 @@ export interface NoteMarker {
 }
 
 /** Die gefrorene Seite: Prototyp, Route, Layoutgröße und wie weit gerollt. */
-export interface FrozenPlace extends NotesPlace {
+interface FrozenPlace extends NotesPlace {
   viewport: { width: number; height: number }
   scroll?: { x: number; y: number } | undefined
 }
@@ -87,7 +92,9 @@ export function noteMarkers(
   numbers: ReadonlyMap<string, string>,
   page: FrozenPlace
 ): NoteMarker[] {
-  const scroll = page.scroll ?? { x: 0, y: 0 }
+  // Ohne Rollweg (Debugger nicht bereit) stünde jeder Marker womöglich daneben: dann keiner.
+  const scroll = page.scroll
+  if (!scroll) return []
   const markers = new Map<string, NoteMarker>()
   for (const note of notes) {
     if (note.kind !== 'editable' || note.review === 'resolved') continue
@@ -117,7 +124,7 @@ function spot(
 ): { x: number; y: number; area?: PageRect } | undefined {
   if (area) {
     const top = area.y + (area.scrollY ?? 0) - scroll.y
-    const rect = { x: area.x - scroll.x, y: top, width: area.width, height: area.height }
+    const rect = { x: area.x, y: top, width: area.width, height: area.height }
     return { x: rect.x, y: rect.y, area: rect }
   }
   const box = target?.box
@@ -156,4 +163,24 @@ export interface OwnWrite {
 export function replacedFromOutside(own: OwnWrite | undefined, note: NoteEntry): boolean {
   if (!own || note.kind !== 'editable' || note.version === own.version) return false
   return note.revision < own.revision
+}
+
+/**
+ * Ziel eines neuen Entwurfs aus „Kommentar hinzufügen“: Elemente mit den
+ * Schlüsseln der Seite und der Route des ersten Ankers, oder ein Bereich mit
+ * dem Rollweg beim Einfrieren und der Aufnahme, die lokal bleibt (S5).
+ */
+export function requestTarget(
+  request:
+    | { kind: 'elements'; targets: readonly MarkedElement[] }
+    | { kind: 'area'; area: PageRect; capture: { captureId: string } },
+  scrollY: number
+): Pick<NoteDraftFields, 'targets' | 'pageKeys' | 'area' | 'captureId'> & { route?: string } {
+  if (request.kind === 'area') return { area: { ...request.area, scrollY }, captureId: request.capture.captureId }
+  const anchor = request.targets[0]?.anchor
+  return {
+    targets: request.targets.map(noteTarget),
+    ...(anchor && { route: anchor.route }),
+    ...(anchor?.keys.length && { pageKeys: anchor.keys })
+  }
 }

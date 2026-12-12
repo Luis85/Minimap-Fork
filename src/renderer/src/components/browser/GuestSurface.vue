@@ -98,8 +98,8 @@ watch(
         :style="{ width: `${frame.width}px`, height: `${frame.height}px` }"
       >
         <img v-if="image" class="frozen" :src="image" :alt="t.browser.frozen" />
-        <NoteMarkers v-if="image && seen" :page="seen" />
         <MarkingLayer />
+        <NoteMarkers v-if="image && seen" :page="seen" />
       </div>
     </div>
     <p class="frame-meta">{{ meta }}</p>

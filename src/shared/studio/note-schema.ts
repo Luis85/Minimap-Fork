@@ -17,17 +17,27 @@ const text = (max: number) => v.pipe(v.string(), v.maxLength(max))
 const length = v.pipe(v.number(), v.minValue(0), v.maxValue(1_000_000))
 const noteRevision = v.pipe(v.number(), v.integer(), v.minValue(1))
 
-export const noteTargetSchema = v.object({
-  role: text(64),
-  name: text(200),
+/** Was Datei und Vertrag gleich prüfen; die Datei nennt nur einige Schlüssel anders. */
+export const noteParts = {
+  id,
+  text,
+  length,
+  target: {
+    role: text(64),
+    name: text(200),
+    tag: v.optional(text(64)),
+    classes: v.optional(v.pipe(v.array(text(256)), v.maxLength(64))),
+    ancestors: v.optional(
+      v.pipe(v.array(v.object({ role: text(64), name: text(200), key: v.optional(text(256)) })), v.maxLength(3))
+    ),
+    path: v.optional(text(500))
+  }
+}
+
+const noteTargetSchema = v.object({
+  ...noteParts.target,
   testId: v.optional(text(256)),
   htmlId: v.optional(text(256)),
-  tag: v.optional(text(64)),
-  classes: v.optional(v.pipe(v.array(text(256)), v.maxLength(64))),
-  ancestors: v.optional(
-    v.pipe(v.array(v.object({ role: text(64), name: text(200), key: v.optional(text(256)) })), v.maxLength(3))
-  ),
-  path: v.optional(text(500)),
   box: v.optional(pageRectSchema)
 })
 

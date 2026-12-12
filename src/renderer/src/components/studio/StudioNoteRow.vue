@@ -63,9 +63,13 @@ function keydown(event: KeyboardEvent): void {
     <span class="meta">
       <template v-if="editable">
         <span v-if="saved" class="word">{{ words.saved }}</span>
-        <span v-else class="word" :class="`review-${editable.review}`" data-review>{{
-          words.review[editable.review]
-        }}</span>
+        <span
+          v-else
+          class="word"
+          :class="{ 'review-open': editable.review === 'open', 'review-in-review': editable.review === 'in-review' }"
+          data-review
+          >{{ words.review[editable.review] }}</span
+        >
         <span v-if="target">{{ target }}</span>
         <span>{{ t.browser.viewport.size(editable.viewport.width, editable.viewport.height) }}</span>
         <span v-if="editable.revision > 1">{{ words.revision(editable.revision) }}</span>
@@ -74,7 +78,9 @@ function keydown(event: KeyboardEvent): void {
     </span>
     <span v-if="replaced" class="meta replaced">
       <span class="word">{{ words.replaced }}</span>
-      <button type="button" class="link-button" @click.stop="emit('restoreMine')">{{ words.restoreMine }}</button>
+      <button type="button" class="text-button action" @click.stop="emit('restoreMine')">
+        {{ words.restoreMine }}
+      </button>
     </span>
   </li>
 </template>
@@ -170,12 +176,7 @@ function keydown(event: KeyboardEvent): void {
   font-weight: 600;
 }
 
-.link-button {
-  padding: 0;
+.action {
   color: var(--accent);
-  background: none;
-  border: 0;
-  font: inherit;
-  cursor: pointer;
 }
 </style>

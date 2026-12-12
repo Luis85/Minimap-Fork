@@ -130,5 +130,8 @@ describe('Rechte Leiste mit Reitern bei 1030 px (N6)', () => {
     expect(tabs[0]!.attributes('aria-selected')).toBe('true')
     await wrapper.find('[role="tablist"]').trigger('keydown', { key: 'ArrowRight' })
     expect(store.sidebarTab).toBe('notes')
+    // Der Reiter zeigt die Spalte ohne eigenen Kopf; die Zahl trägt der Reiter.
+    expect(wrapper.find('[data-notes-scope]').exists()).toBe(true)
+    expect(wrapper.find('.column-head').exists()).toBe(false)
   })
 })

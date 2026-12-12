@@ -10,6 +10,9 @@ import { emptyNotes, type NoteEntry } from '@src/shared/studio/note'
 import { useBrowserMarkingStore } from '@src/renderer/src/stores/browser-marking'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { useStudioNotesStore } from '@src/renderer/src/stores/studio-notes'
 import { fakeApi } from '../../../api-module'
 
@@ -194,6 +197,31 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
     store.cancel()
     expect(fakeApi().browser.discardCapture).toHaveBeenCalledWith({ captureId: 'cp-01m9k00000000000aa' })
     expect(store.draft).toBeNull()
+  })
+
+  it('ein neuer Entwurf macht die zugeklappte Spalte sichtbar und verwirft die Aufnahme des alten', async () => {
+    const store = useStudioNotesStore()
+    request('area')
+    await flushPromises()
+    store.columnClosed = true
+    store.edit(known)
+    expect(store.columnClosed).toBe(false)
+    expect(fakeApi().browser.discardCapture).toHaveBeenCalledWith({ captureId: 'cp-01m9k00000000000aa' })
+    expect(store.draftNote?.id).toBe(known)
+  })
+
+  it('bei 1030 px nur im Studio als Reiter der rechten Leiste; ein Entwurf wählt den Reiter „Rückmeldungen“', async () => {
+    const store = useStudioNotesStore()
+    useSidebarStore().windowWidth = 1030
+    useSidebarStore().collapsed = true
+    useDrawerStore().revealRight()
+    await useViewStore().navigate({ type: 'workspace' })
+    expect(store.placement).toBe('sidebar')
+    expect(store.inSidebar).toBe(false)
+    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    expect(store.inSidebar).toBe(true)
+    store.edit(known)
+    expect(store.sidebarTab).toBe('notes')
   })
 
   it('Löschen nur gegen den gelesenen Stand; changed lässt die Rückmeldung stehen', async () => {

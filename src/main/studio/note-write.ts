@@ -16,13 +16,13 @@ import { noteText, patchNoteText, readNoteText, type NotePatch, type NotePatchRe
 import { NOTES_FOLDER, noteEntry } from './notes'
 
 /** Der Stand, der statt des erwarteten in der Datei steht. */
-export interface CurrentNote {
+interface CurrentNote {
   version: string
   revision: number
   comment: string
 }
 
-export type NoteWrite =
+type NoteWrite =
   | { ok: true; version: string; revision: number }
   | { reason: 'changed'; current: CurrentNote }
   | Refused<StudioWriteReason>
@@ -104,13 +104,12 @@ export async function restoreNote(files: EnvironmentFiles, environment: Absolute
 export async function removeNote(
   files: EnvironmentFiles,
   environment: AbsolutePath,
-  id: string,
-  version: string
+  { id, version }: { id: string; version: string }
 ): Promise<NoteWrite> {
   const entry = noteEntry(id)
-  if (!entry) return { reason: 'gone' }
-  const read = await files.readText(environment, entry)
+  const read = entry ? await files.readText(environment, entry) : { reason: 'missing' as const }
   if ('reason' in read) return read.reason === 'missing' ? { reason: 'gone' } : read
+  if (!entry) return { reason: 'gone' }
   if (read.version !== version) return currentOf(files, environment, entry)
   const parsed = readNoteText(read.text)
   if ('reason' in parsed) return parsed

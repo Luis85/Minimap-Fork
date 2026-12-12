@@ -26,9 +26,9 @@ export function leftCollapsed(persisted: boolean, folds: boolean, toggled: boole
 }
 
 /** Die Spalte „Rückmeldungen“ im Studio (design-studio/15, N6). */
-export const STUDIO_NOTES_WIDTH = 300
+const STUDIO_NOTES_WIDTH = 300
 /** So breit bleibt die Seite neben der Spalte mindestens; sonst teilt sich die Spalte die rechte Leiste. */
-export const STUDIO_PAGE_MIN = 560
+const STUDIO_PAGE_MIN = 560
 
 /**
  * Wo die Rückmeldungen stehen (N6): als Spalte zwischen Seite und rechter

@@ -60,6 +60,8 @@ describe('View-Adapter: Lage, Tabwechsel und Einfrieren', () => {
       jpeg: new Uint8Array([0xff, 0xd8, 85])
     })
     expect(await host.freeze('t1')).toEqual({ reason: 'busy' })
+    // Beim Einfrieren fragt der Adapter den Rollweg ab (design-studio/15); ab hier zählt nur die Aufnahme.
+    view().webContents.debugger.sendCommand.mockClear()
     host.hide('t1', 'anders')
     expect(view().setVisible).not.toHaveBeenCalled()
     host.hide('t1', 'f1')
@@ -72,11 +74,7 @@ describe('View-Adapter: Lage, Tabwechsel und Einfrieren', () => {
       size: { width: 159, height: 219 },
       viewport: { width: 126, height: 64 }
     })
-    // Beim Einfrieren fragt der Adapter nur den Rollweg ab (design-studio/15), nie die Aufnahme.
-    expect(view().webContents.debugger.sendCommand).not.toHaveBeenCalledWith(
-      'Page.captureScreenshot',
-      expect.anything()
-    )
+    expect(view().webContents.debugger.sendCommand).not.toHaveBeenCalled()
     // Hit-Test geht auf der eingefrorenen Aufnahme weiter.
     answer(view().webContents, { 'DOM.getNodeForLocation': { backendNodeId: 3 } })
     expect(await host.hitTest(document, { x: 4.6, y: 5 })).toEqual({ ...document, backendNodeId: 3 })

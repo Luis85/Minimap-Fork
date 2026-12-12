@@ -9,7 +9,6 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
-import { useBrowserTabsStore } from '../../stores/browser-tabs'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import { noteMarkers } from '../../studio/notes'
 
@@ -17,7 +16,6 @@ const props = defineProps<{
   page: { viewport: { width: number; height: number }; scroll?: { x: number; y: number } }
 }>()
 const notes = useStudioNotesStore()
-const tabs = useBrowserTabsStore()
 const marking = useBrowserMarkingStore()
 const t = useMessages()
 
@@ -37,7 +35,8 @@ const markers = computed(() => {
     }
   }))
 })
-const selecting = computed(() => tabs.mode !== 'browse' && marking.page !== undefined)
+// Solange etwas gewählt ist, gehören Klicks der Auswahl: Marker gedämpft und durchlässig.
+const selecting = computed(() => marking.hasSelection)
 </script>
 
 <template>

@@ -20,7 +20,7 @@ import { reportError } from '../errors/report-error'
 import { notesPlacement } from '../frame/studio-layout'
 import {
   defaultFilter,
-  noteTarget,
+  requestTarget,
   openCount,
   replacedFromOutside,
   visibleNotes,
@@ -145,22 +145,14 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     const marking = useBrowserMarkingStore()
     const tab = tabs.tabs.find((one) => one.id === request.tabId)
     const page = marking.seen
-    if (!tab?.prototypeId || !page) return
-    const anchor = request.kind === 'elements' ? request.targets[0]?.anchor : undefined
-    const route = anchor?.route ?? (tab.guest?.url ? canonicalRoute(tab.guest.url) : '/')
-    const base = { id: newId(), prototype: tab.prototypeId, route, viewport: page.viewport }
-    if (request.kind === 'elements')
-      begin({
-        ...base,
-        targets: request.targets.map(noteTarget),
-        pageKeys: anchor?.keys.length ? anchor.keys : undefined
-      })
-    else
-      begin({
-        ...base,
-        area: { ...request.area, scrollY: page.scroll?.y ?? 0 },
-        captureId: request.capture.captureId
-      })
+    if (!tab?.prototypeId || !page) {
+      // Rückmeldungen gehören zu einem Prototyp; die Aufnahme eines Bereichs bliebe sonst liegen.
+      if (request.kind === 'area') api.browser.discardCapture({ captureId: request.capture.captureId })
+      return
+    }
+    const { route, ...target } = requestTarget(request, page.scroll?.y ?? 0)
+    const fallback = tab.guest?.url ? canonicalRoute(tab.guest.url) : '/'
+    begin({ id: newId(), prototype: tab.prototypeId, route: route ?? fallback, viewport: page.viewport, ...target })
   }
 
   /** „Bearbeiten“: der Entwurf übernimmt Text, Ziel und den gelesenen Stand. */
@@ -216,14 +208,8 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     saving.value = true
     problem.value = undefined
     try {
-      const review = fields.review ?? 'open'
-      const result =
-        fields.editing && fields.baseVersion
-          ? await api.studioNotes
-              .change({ id: fields.id, version: fields.baseVersion, comment })
-              .catch(failed('Speichern'))
-          : await api.studioNotes.create({ ...createInput(fields), comment }).catch(failed('Anlegen'))
-      if (settle(fields.id, result, comment, review)) {
+      const result = await send(fields, comment)
+      if (settle(fields.id, result, comment, fields.review ?? 'open')) {
         // Die Aufnahme gehört jetzt zur Rückmeldung und bleibt lokal (S5); markiert wird nicht mehr.
         close()
         if (tabs.mode !== 'browse') tabs.setMode('browse')
@@ -231,6 +217,14 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     } finally {
       saving.value = false
     }
+  }
+
+  /** Ändern gegen den gelesenen Stand, sonst neu anlegen mit der ID des Entwurfs. */
+  function send(fields: NoteDraftFields, comment: string) {
+    const { id, baseVersion } = fields
+    if (fields.editing && baseVersion)
+      return api.studioNotes.change({ id, version: baseVersion, comment }).catch(failed('Speichern'))
+    return api.studioNotes.create({ ...createInput(fields), comment }).catch(failed('Anlegen'))
   }
 
   function createInput(fields: NoteDraftFields) {
@@ -312,6 +306,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
   }
 
   function toggle(id: string): void {
+    if (!id) return
     checked.value = checked.value.includes(id) ? checked.value.filter((one) => one !== id) : [...checked.value, id]
   }
 

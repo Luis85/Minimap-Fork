@@ -46,7 +46,6 @@ import MainPages from './MainPages.vue'
 import OperationStack from './OperationStack.vue'
 import RightSidebarContent from './RightSidebarContent.vue'
 import RightSidebarDrop from './RightSidebarDrop.vue'
-import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
 import StudioSidebarTabs from '../studio/StudioSidebarTabs.vue'
 import SidebarResizer from './SidebarResizer.vue'
 import SessionOverview from '../sessions/SessionOverview.vue'
@@ -305,7 +304,6 @@ onBeforeUnmount(() => {
     >
       <!-- Im Studio bei wenig Platz: Reiter „Chat“ und „Rückmeldungen (n)“ (design-studio/15, N6). -->
       <StudioSidebarTabs v-if="studioNotes.inSidebar" />
-      <StudioNotesColumn v-if="notesInSidebar" in-sidebar />
       <RightSidebarContent v-show="!notesInSidebar" ref="rightSidebar" :sessions="sessions" />
       <SidebarResizer
         v-if="drawer.rightExpanded"

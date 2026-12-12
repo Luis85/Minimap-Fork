@@ -96,6 +96,9 @@ describe('Marker', () => {
     expect(noteMarkers([area], numbers, { ...page, viewport: { width: 390, height: 844 } })).toEqual([])
     expect(noteMarkers([{ ...area, review: 'resolved' } as NoteEntry], numbers, page)).toEqual([])
     expect(noteMarkers([area], numbers, { ...page, route: '/x' })).toEqual([])
+    // Ohne Rollweg (Debugger nicht bereit) lieber kein Marker als einer an falscher Stelle.
+    const { scroll: _scroll, ...unscrolled } = page
+    expect(noteMarkers([area], numbers, unscrolled)).toEqual([])
   })
 })
 

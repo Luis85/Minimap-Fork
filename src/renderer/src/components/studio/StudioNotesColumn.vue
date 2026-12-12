@@ -8,13 +8,13 @@
  */
 import { computed } from 'vue'
 import { childEntry, ROOT_ENTRY } from '../../../../shared/brands'
-import type { NotesScope, NotesStatus } from '../../studio/notes'
 import { useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import AppIcon from '../ui/AppIcon.vue'
 import StudioNoteEditor from './StudioNoteEditor.vue'
 import StudioNoteRow from './StudioNoteRow.vue'
+import StudioNotesFilter from './StudioNotesFilter.vue'
 
 const props = withDefaults(defineProps<{ inSidebar?: boolean }>(), { inSidebar: false })
 const store = useStudioNotesStore()
@@ -22,8 +22,21 @@ const t = useMessages()
 const openFile = useOpenFile()
 
 const words = computed(() => t.value.studio.notes)
-const scopes: NotesScope[] = ['page', 'prototype', 'all']
-const statuses: NotesStatus[] = ['active', 'done', 'all']
+/** Eine Zeile je Rückmeldung; eine Datei ohne lesbare ID bekommt keine Nummer und kein Häkchen. */
+const rows = computed(() =>
+  store.visible.map((note) => {
+    const id = note.id ?? ''
+    return {
+      key: note.id ?? note.file,
+      id,
+      note,
+      no: store.numbers.get(id) ?? '–',
+      checked: store.checked.includes(id),
+      saved: store.saved === id,
+      replaced: store.replaced.has(id)
+    }
+  })
+)
 const filtered = computed(() => store.filter.query.trim() !== '' || store.filter.status !== 'active')
 const problemWords = computed<Record<string, string>>(() => t.value.studio.problem)
 
@@ -49,56 +62,29 @@ function openProblem(file: string): void {
     </div>
     <StudioNoteEditor v-if="store.draftNote" :key="store.draftNote.id" />
     <template v-else>
-      <div class="tools">
-        <select
-          :value="store.filter.scope"
-          :aria-label="words.scope.label"
-          data-notes-scope
-          @change="store.setFilter({ scope: ($event.target as HTMLSelectElement).value as NotesScope })"
-        >
-          <option v-for="scope in scopes" :key="scope" :value="scope">{{ words.scope[scope] }}</option>
-        </select>
-        <select
-          :value="store.filter.status"
-          :aria-label="words.status.label"
-          data-notes-status
-          @change="store.setFilter({ status: ($event.target as HTMLSelectElement).value as NotesStatus })"
-        >
-          <option v-for="status in statuses" :key="status" :value="status">{{ words.status[status] }}</option>
-        </select>
-        <input
-          type="search"
-          :value="store.filter.query"
-          :placeholder="words.search"
-          :aria-label="words.searchLabel"
-          data-notes-search
-          @input="store.setFilter({ query: ($event.target as HTMLInputElement).value })"
-        />
-      </div>
-      <div class="count">
-        {{ words.count(store.visible.length)
-        }}<template v-if="store.hiddenSelected"> · {{ words.hiddenSelected(store.hiddenSelected) }}</template>
-      </div>
+      <StudioNotesFilter />
       <ul v-if="store.problems.length" class="problems">
         <li v-for="problem in store.problems" :key="problem.file" data-note-problem-file>
           <span class="file">{{ problem.file }}</span>
           <span class="word">{{ problemWords[problem.reason] }}</span>
-          <button type="button" class="link-button" @click="openProblem(problem.file)">{{ words.openInEditor }}</button>
+          <button type="button" class="text-button action" @click="openProblem(problem.file)">
+            {{ words.openInEditor }}
+          </button>
         </li>
       </ul>
-      <ul v-if="store.visible.length" class="note-list">
+      <ul v-if="rows.length" class="note-list">
         <StudioNoteRow
-          v-for="note in store.visible"
-          :key="note.id ?? note.file"
-          :note="note"
-          :no="(note.id && store.numbers.get(note.id)) || '–'"
-          :checked="!!note.id && store.checked.includes(note.id)"
+          v-for="row in rows"
+          :key="row.key"
+          :note="row.note"
+          :no="row.no"
+          :checked="row.checked"
           :current="false"
-          :saved="store.saved === note.id"
-          :replaced="!!note.id && store.replaced.has(note.id)"
-          @open="note.id && store.edit(note.id)"
-          @toggle="note.id && store.toggle(note.id)"
-          @restore-mine="note.id && store.restoreMine(note.id)"
+          :saved="row.saved"
+          :replaced="row.replaced"
+          @open="store.edit(row.id)"
+          @toggle="store.toggle(row.id)"
+          @restore-mine="store.restoreMine(row.id)"
         />
       </ul>
       <div v-else class="empty">{{ filtered ? words.noMatch : words.empty }}</div>
@@ -135,35 +121,6 @@ function openProblem(file: string): void {
 .column-head h2 {
   margin: 0;
   font-size: var(--text-base);
-}
-
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 10px 8px;
-}
-
-.tools select,
-.tools input {
-  min-height: 28px;
-  padding: 2px 8px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  font-size: var(--text-s);
-}
-
-.tools input {
-  flex: 1 1 120px;
-  min-width: 0;
-}
-
-.count {
-  padding: 0 20px 6px;
-  color: var(--hidden);
-  font-size: var(--text-s);
 }
 
 .problems {
@@ -224,12 +181,7 @@ function openProblem(file: string): void {
   font-size: var(--text-s);
 }
 
-.link-button {
-  padding: 0;
+.action {
   color: var(--accent);
-  background: none;
-  border: 0;
-  font: inherit;
-  cursor: pointer;
 }
 </style>

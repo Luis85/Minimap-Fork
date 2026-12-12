@@ -63,7 +63,7 @@ const fileSchema = v.looseObject({
 })
 
 /** Jedes Feld einzeln; ein unpassendes fällt weg, nie ein Fehler. */
-const loose = <const T extends v.GenericSchema>(schema: T) => v.fallback(v.optional(schema), undefined)
+export const loose = <const T extends v.GenericSchema>(schema: T) => v.fallback(v.optional(schema), undefined)
 const previewSchema = v.object({
   schema_version: v.number(),
   id: loose(v.string()),

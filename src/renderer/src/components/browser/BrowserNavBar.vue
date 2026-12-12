@@ -128,7 +128,7 @@ defineExpose({ focusAddress: () => input.value?.focus() })
       <option v-for="choice in choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
     </select>
     <button
-      v-if="notes.columnClosed && store.active?.prototypeId"
+      v-if="notes.columnClosed && notes.placement === 'column' && store.active?.prototypeId"
       type="button"
       class="button notes-toggle"
       @click="notes.columnClosed = false"
