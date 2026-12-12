@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 40: Minimap, Light und Paper für Dokumente
 
 **What to build:** Das Lesetheme ändert nur den Dokumentbereich.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q64, Q65, Q66, Q75](../specs/markdown-experience
 - [ ] Kontraste messen und Themewechsel bei 200 % Zoom ohne Verlust der Lesestelle prüfen.
 
 ## Comments
+
+- d3805903f gebaut in Welle 6, Prüfung am Ende.
