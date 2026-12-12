@@ -110,6 +110,7 @@
           "sessions",
           "settings",
           "setup",
+          "studio",
           "terminal",
           "windows",
           "workflow",
@@ -128,6 +129,8 @@
         "src/renderer/**",
         "tests/**",
         "scripts/**",
+        // Seiten des Studio-Korpus (design-studio/05, 19): HTML, kein Code des Hauptprozesses.
+        "fixtures/**",
         "*.*"
       ]
     }
