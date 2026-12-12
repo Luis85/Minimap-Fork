@@ -96,6 +96,8 @@ export function inboxLists(
         latest: row.thread.messages.find((m) => m.id === action.messageId)
       })
   }
+  const priority = { urgent: 0, normal: 1, low: 2 }
+  lists.needs.sort((a, b) => priority[a.action?.priority ?? 'normal'] - priority[b.action?.priority ?? 'normal'])
   lists.all = grouped(lists.all, active, pinned)
   return lists
 }

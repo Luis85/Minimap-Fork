@@ -185,6 +185,11 @@ const emptyLabel = computed(() =>
           @click="emit('select', item.row)"
         >
           <span class="title truncate"
+            ><span v-if="item.row.action?.priority" class="priority"
+              >{{ t.inbox.questions.priority[item.row.action.priority] }} ·
+            </span>
+            <span v-if="memory.preferences.muted?.includes(item.row.thread.id)" class="draft"
+              >{{ t.inbox.questions.muted }} · </span
             ><span v-if="drafts.values.get(item.row.thread.id)?.body" class="draft"
               >{{ t.inbox.chatWrites.draft }} · </span
             >{{ item.row.thread.title }}</span
@@ -418,6 +423,9 @@ mark {
   white-space: normal;
   overflow-wrap: anywhere;
   max-width: 100%;
+}
+.priority {
+  color: var(--amber);
 }
 .draft {
   color: var(--muted);

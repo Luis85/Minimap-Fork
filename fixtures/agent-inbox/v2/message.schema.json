@@ -199,6 +199,27 @@
           "type": "string",
           "maxLength": 8000
         },
+        "recommendation": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "priority": {
+          "enum": [
+            "urgent",
+            "normal",
+            "low"
+          ],
+          "type": "string"
+        },
+        "waiting": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1
+          },
+          "maxItems": 20
+        },
         "options": {
           "type": "array",
           "items": {
@@ -216,6 +237,7 @@
       "enum": [
         "answer",
         "forward",
+        "advice",
         "dismiss"
       ],
       "type": "string"

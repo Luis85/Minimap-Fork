@@ -21,7 +21,8 @@ const pending: readonly DeliveryRecord['status'][] = ['queued', 'blocked', 'awai
 function opensChain(message: InboxMessage): boolean {
   if (!message.isNew || message.archivedHistory || message.from !== 'human:owner') return false
   if (message.id === message.correlationId) return true
-  const activates = message.questionAction === 'answer' || message.questionAction === 'forward'
+  const activates =
+    message.questionAction === 'answer' || message.questionAction === 'forward' || message.questionAction === 'advice'
   return message.expectsResponse && Boolean(message.replyTo) && activates
 }
 

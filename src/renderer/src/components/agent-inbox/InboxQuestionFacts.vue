@@ -10,7 +10,9 @@ const t = useMessages()
 const description = computed(() =>
   [
     { label: t.value.inbox.questions.reason, text: props.question?.reason },
-    { label: t.value.inbox.questions.impact, text: props.question?.impact }
+    { label: t.value.inbox.questions.recommendation, text: props.question?.recommendation },
+    { label: t.value.inbox.questions.impact, text: props.question?.impact },
+    { label: t.value.inbox.questions.waiting, text: props.question?.waiting?.join(', ') }
   ].filter(({ text }) => Boolean(text))
 )
 const detailsVisible = computed(() => Boolean(description.value.length || props.references.length))
