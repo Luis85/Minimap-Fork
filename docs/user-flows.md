@@ -252,12 +252,12 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 
 ## 16a. Seitenleiste und Session-Baum
 
-1. Oben in der Seitenleiste schaltet **Explorer | Sessions** zwischen Datei-Baum und Session-Baum um, rechts daneben steht **Alle zuklappen** für den offenen Reiter. Den zuletzt gewählten Reiter merkt sich die Seitenleiste je Ordner, auch über einen Neustart. Cmd+Shift+E öffnet den Explorer, Cmd+Shift+S die Sessions, beide mit dem Fokus im Baum.
+1. Oben in der Seitenleiste schaltet **Explorer | Sessions** zwischen Datei-Baum und Session-Baum um; **Alle zuklappen** steht darunter rechts im offenen Reiter. Den zuletzt gewählten Reiter merkt sich die Seitenleiste je Ordner, auch über einen Neustart. Cmd+Shift+E öffnet den Explorer, Cmd+Shift+S die Sessions, beide mit dem Fokus im Baum.
 2. Im Reiter **Sessions** stehen die Sessions des Ordners als Baum: Feature und Ticket als Überschriften (hat ein Feature nur ein Ticket, eine gemeinsame „Feature › Nummer Titel“), darunter die Sessions des Tickets; Sessions ohne Ticket unter **Ohne Ticket**. Eine Session, die eine andere mit `claude --bg` gestartet hat, trägt diese eingerückt unter sich. Archivierte Sessions fehlen; beendete der letzten sieben Tage ohne laufende Nachkommen stehen je Ebene in einer Zeile „n beendet“, die sich aufklappen lässt.
 3. Jede Session-Zeile zeigt den Titel und rechts den Status-Punkt; das Status-Wort steht im Tooltip (nach 500 ms, auch bei Tastaturfokus) mit Zahl der Subagents und letzter Nachricht. Überschriften tragen einen amber Punkt, wenn darunter eine Session dich braucht.
 4. Klick oder Enter auf eine Session öffnet sie im Vollbild, aus jeder Ansicht; die offene ist markiert. Im schmalen Fenster schließt sich danach die Schublade. Klick auf den Pfeil klappt, Klick auf einen Ticket-Titel öffnet das Ticket im Board. Lässt sich eine Session nicht öffnen, nennt die Zeile den Grund mit **Erneut versuchen**.
-5. Tastatur im Baum: ↑ ↓, ← → (zuklappen, zur Überschrift, aufklappen), Pos1/Ende, `*` klappt die Geschwister auf, Buchstaben springen, `/` springt ins Suchfeld.
-6. **Session suchen** filtert den Baum nach Titeln; passende Sessions stehen mit ihren Überschriften, alles aufgeklappt, Treffer markiert. Passt ein Ticket (Nummer, Titel) oder Feature, erscheinen alle seine Sessions. ↓ geht in den Baum, Enter öffnet den ersten Treffer, Esc leert das Feld. Cmd+F mit dem Fokus in der Seitenleiste springt ins Feld.
+5. Tastatur im Baum: ↑ ↓, ← → (zuklappen, zur Überschrift, aufklappen), Pos1/Ende, `*` klappt die Geschwister auf, Buchstaben springen, `/` öffnet die Suche mit dem Reiter **Sessions**.
+6. Ein Suchfeld hat der Baum nicht, auch der Reiter **Worktrees** nicht. Sessions findet die Suche der App: Cmd+F öffnet sie überall im Umgebungsfenster mit dem Reiter **Sessions**, außer auf Board, Feature Backlog und Inbox; dort springt Cmd+F in den Filter der Seite. Esc schließt die Suche, der Fokus kehrt zurück.
 7. Rechtsklick, Umschalt+F10 oder die Menütaste öffnen das Kontextmenü. Session: **Öffnen**, **Daneben öffnen**, **Umbenennen …**, **Archivieren**, **Ticket öffnen** (nur mit Ticket), **Beenden …** (fragt wie an der Kachel) bzw. **Fortsetzen**. Ticket: **Ticket öffnen**, **Neue Session zum Ticket …**, **Aufklappen**/**Zuklappen**. Feature und **Ohne Ticket**: **Aufklappen**/**Zuklappen**. Pfeiltasten, Pos1/Ende und Buchstaben gehen durchs Menü; Esc und Tab schließen es.
 8. Am rechten Rand der Seitenleiste ändert ein Griff die Breite: ziehen, ← → (mit Umschalt größer), Pos1/Ende für Minimum und Maximum, Enter oder Doppelklick für den Standard (252 px). Die Breite gilt für beide Reiter, alle Ordner und Fenster und bleibt über einen Neustart. Im schmalen Fenster gibt es keinen Griff; die Schublade nimmt die gemerkte Breite.
 
@@ -359,6 +359,7 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Cmd+N | Ctrl+N | Datei | Umgebungsfenster | Neue Session per Schnellstart |
 | Cmd+Shift+N | Ctrl+Shift+N | Datei | Umgebungsfenster, auch aus dem Terminal | Dialog „Neue Session“ |
 | Cmd+P | Ctrl+P | Datei | Umgebungsfenster | Suche mit dem Reiter **Dateien** |
+| Cmd+F | Ctrl+F | – | Umgebungsfenster, auch aus dem Terminal | Suche mit dem Reiter **Sessions**; auf Board, Feature Backlog und Inbox der Filter der Seite |
 | Cmd+O | Ctrl+Shift+O | Datei | Jedes Fenster, auch aus dem Terminal | Ordner öffnen (wie **Ordner wechseln**) |
 | Cmd+S | Ctrl+S | Datei | Umgebungsfenster | Datei der aktiven Hälfte speichern |
 | Cmd+Shift+G | Ctrl+Shift+G | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Zurück zum Raster |
@@ -376,6 +377,8 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Enter, Leertaste | Enter, Leertaste | – | Kachel, Explorer | Öffnen, Ordner auf- oder zuklappen |
 | Pfeiltasten, Pos1, Ende | dieselben | – | Raster, Fokus auf einer Kachel | Zur Kachel daneben, darüber oder darunter, zur ersten oder letzten |
 | Umschalt+F10, Kontextmenü-Taste | dieselben | – | Explorer | Menü des Eintrags |
+| `/` | `/` | – | Session-Baum | Suche mit dem Reiter **Sessions** |
+| `/` | `/` | – | Board | Fokus in den Filter des Boards |
 | Pfeiltasten, Enter | dieselben | – | Suche, Dateiauswahl, Startordner im Dialog | Treffer wählen und öffnen |
 | Cmd+Enter | Ctrl+Enter | – | Suche | Datei daneben in einem neuen Feld öffnen |
 | Esc | Esc | – | Suche, Dateiauswahl, Dialoge, Popup | Schließen |

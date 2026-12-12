@@ -29,6 +29,6 @@ Für „Gehe zu“ (`menu: 'go'`) statt 1 und 3: `go('name', abschnitt, tasten)`
 
 ## Kürzel der Oberfläche (ohne Menüeintrag)
 
-Ein Kürzel, das nur im Fenster gilt (etwa Strg+F für die Session-Suche): Eintrag in `uiCommands` in `src/shared/commands.ts` mit `keys` und `scope`, Titel im Katalog, und der Handler in `useKeys({ 'kennung': ({ target }) => … })` (`src/renderer/src/composables/use-keys.ts`). Der Handler prüft die Taste nicht selbst (Lint, `tests/lint/tasten-aus-dem-register.test.ts`); `false` heißt „nehme ich gerade nicht“. `useWindowKey` mit eigener Prüfung der Taste bleibt den Eingabefeldern in `ownWindowKeys` (`eslint.config.js`).
+Ein Kürzel, das nur im Fenster gilt (etwa Strg+Umschalt+L für den Wechsel des Workspace): Eintrag in `uiCommands` in `src/shared/commands.ts` mit `keys` und `scope`, Titel im Katalog, und der Handler in `useKeys({ 'kennung': ({ target }) => … })` (`src/renderer/src/composables/use-keys.ts`). Der Handler prüft die Taste nicht selbst (Lint, `tests/lint/tasten-aus-dem-register.test.ts`); `false` heißt „nehme ich gerade nicht“. `useWindowKey` mit eigener Prüfung der Taste bleibt den Eingabefeldern in `ownWindowKeys` (`eslint.config.js`).
 
 Dateien: vor app-rahmen/49 8 im Quelltext („Gehe zu“) bzw. 9 (eigenes Ereignis), dazu 1 Test mit fester Liste. Nachgezählt nach app-rahmen/49: **4** im Quelltext auf jedem Weg (Register, Titel zweifach, Handler; „Gehe zu“ mit einer neuen Art von Plan 5), dazu wie bisher 1 Test mit fester Liste (`app-menu-items.test.ts`, nur mit `inEnvironment`).

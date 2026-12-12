@@ -22,8 +22,6 @@ export const sidebar: SidebarMessages = {
   sessions: 'Sessions',
   worktreeList: {
     label: 'Worktrees',
-    search: 'Search worktrees',
-    noMatch: (query) => `No worktree matches “${query}”.`,
     count: (count) => (count === 1 ? '1 worktree' : `${count} worktrees`),
     mainFolder: 'Main folder',
     mainLabel: (branch, sessions) =>
@@ -92,9 +90,6 @@ export const sidebar: SidebarMessages = {
     newFeature: 'New feature …'
   },
   collapseAll: 'Collapse all',
-  search: 'Search sessions',
-  noMatch: (query) => `No session matches “${query}”.`,
-  clearSearch: 'Clear search',
   empty: 'No sessions are running in this folder.',
   newSession: 'New session',
   loose: 'No ticket',

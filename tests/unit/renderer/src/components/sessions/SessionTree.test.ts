@@ -57,33 +57,14 @@ describe('SessionTree', () => {
     setActivePinia(createPinia())
   })
 
-  it('zeigt das Suchfeld mit Tastenkürzel und beim Laden die Terminal-Gruppe', async () => {
+  it('zeigt kein Suchfeld mehr, oben nur den Platz für „Alle zuklappen“, und beim Laden die Terminal-Gruppe (suche/07)', async () => {
     const html = await render()
-    expect(html).toMatch(
-      /^<div class="session-tree-panel"> <div class="tools"> <label class="search-field"> <svg class="line-icon" viewBox="0 0 20 20" aria-hidden="true"> <circle cx="8.5" cy="8.5" r="4.7"> <\/circle> <path d="m12 12 4 4"> <\/path> <\/svg>/
-    )
-    expect(attributesOf(html, 'type="search"')).toEqual({
-      value: '',
-      type: 'search',
-      placeholder: 'Session suchen',
-      'aria-label': 'Session suchen',
-      'aria-controls': 'session-tree',
-      'aria-keyshortcuts': 'Control+F',
-      autocomplete: 'off',
-      spellcheck: 'false'
-    })
-    expect(html).toContain(
-      '<kbd class="key-hint" aria-hidden="true">Ctrl+F</kbd> </label> </div> <div class="scroller">'
-    )
+    expect(html).toMatch(/^<div class="session-tree-panel"> <div class="tools"> <\/div> <div class="scroller">/)
+    expect(html).not.toContain('type="search"')
+    expect(html).not.toContain('key-hint')
     expect(html).toContain('role="tree"')
     expect(html).toContain('data-key="f:terminals"')
     expect(html).not.toContain('class="empty"')
-  })
-
-  it('nennt auf dem Mac das Kürzel mit Befehlstaste', async () => {
-    fakeApi().host = { id: 'darwin' }
-    const html = await render()
-    expect(attributesOf(html, 'type="search"')['aria-keyshortcuts']).toBe('Meta+F')
   })
 
   it('zeigt ohne Sessions den Hinweis und den Knopf „Neue Session“', async () => {

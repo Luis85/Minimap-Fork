@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSimplePage, pageOf, pageResolves, type PageFacts } from '@src/renderer/src/frame/pages'
+import { hasPageFilter, isSimplePage, pageOf, pageResolves, type PageFacts } from '@src/renderer/src/frame/pages'
 
 /** Das Register der Seiten (technik/178). */
 
@@ -24,5 +24,14 @@ describe('pages', () => {
     expect(pageResolves({ kind: 'board', feature: 'f', epic: 'e' }, facts)).toBe(true)
     expect(pageResolves({ kind: 'board', feature: 'weg' }, facts)).toBe(false)
     expect(pageResolves({ kind: 'board' }, facts)).toBe(false)
+  })
+})
+
+describe('Seiten mit eigenem Filter (suche/07, Q13)', () => {
+  it('Board, Feature Backlog und Inbox haben einen Filter, die anderen Seiten und das Raster nicht', () => {
+    expect((['board', 'features', 'inbox'] as const).every(hasPageFilter)).toBe(true)
+    expect(hasPageFilter('archive')).toBe(false)
+    expect(hasPageFilter('ended')).toBe(false)
+    expect(hasPageFilter(undefined)).toBe(false)
   })
 })

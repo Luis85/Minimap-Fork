@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
@@ -15,7 +16,7 @@ import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialo
 import EnvironmentView from '@src/renderer/src/components/frame/EnvironmentView.vue'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { settingDefaults } from '@src/shared/settings'
-import { environment, finished, searchSessions, stubs, viewFor } from './EnvironmentView.testutil'
+import { environment, finished, stubs, viewFor } from './EnvironmentView.testutil'
 
 // Das Board lädt die Umgebung erst beim Öffnen nach (defineAsyncComponent); ein Stub nach Namen greift dort nicht.
 vi.mock('@src/renderer/src/components/workflow/WorkflowView.vue', () => ({
@@ -221,34 +222,38 @@ describe('EnvironmentView: „Neues Terminal“ per Kürzel und Menü (terminal/
   })
 })
 
-describe('EnvironmentView: Strg+F sucht Sessions, „Alle Sessions“ und „Features“ über dem Baum', () => {
-  const ctrlF = (target: EventTarget = window) =>
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true }))
+describe('EnvironmentView: Strg+F öffnet die Suche mit „Sessions“, „Alle Sessions“ und „Features“ über dem Baum', () => {
+  const ctrlF = (target: EventTarget = window) => {
+    const event = new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
 
-  it('Strg+F klappt die Seitenleiste auf und setzt den Fokus in die Session-Suche', async () => {
-    searchSessions.mockClear()
+  it('Strg+F öffnet die Suche mit „Sessions“ und klappt die Seitenleiste nicht auf (suche/07, Q13)', async () => {
     const { api } = await view()
     useSidebarStore().setCollapsed(true)
     await nextTick()
-    const event = new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true })
-    window.dispatchEvent(event)
+    api.settings.set.mockClear()
+    const event = ctrlF()
     await flushPromises()
     expect(event.defaultPrevented).toBe(true)
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'sidebarCollapsed', value: false })
-    expect(searchSessions).toHaveBeenCalledOnce()
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'sessions' })
+    expect(api.settings.set).not.toHaveBeenCalledWith({ key: 'sidebarCollapsed', value: false })
   })
 
-  it('lässt Strg+F in der Feature-Übersicht deren Suche, außer der Fokus steht in der Seitenleiste', async () => {
-    searchSessions.mockClear()
+  it('lässt Strg+F auf Feature Backlog und Inbox dem Filter der Seite, auch mit dem Fokus in der Seitenleiste', async () => {
     const { wrapper } = await view()
-    useWorkflowNavigationStore().showFeatures()
-    await nextTick()
+    const actions = useSidebarActions()
+    actions.features()
+    await flushPromises()
+    ctrlF()
+    ctrlF(wrapper.get('#environment-explorer').element)
+    await actions.inbox()
+    await flushPromises()
+    expect(useViewStore().page).toBe('inbox')
     ctrlF()
     await flushPromises()
-    expect(searchSessions).not.toHaveBeenCalled()
-    ctrlF(wrapper.get('#environment-explorer').element)
-    await flushPromises()
-    expect(searchSessions).toHaveBeenCalledOnce()
+    expect(useDialogsStore().open).toBeUndefined()
   })
 
   it('„Alle Sessions“ führt aus den Features ins Raster, „Features“ in die Übersicht', async () => {

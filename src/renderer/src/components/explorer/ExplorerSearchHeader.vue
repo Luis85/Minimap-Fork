@@ -15,7 +15,7 @@ const searchShortcut = shortcutsFor(api.host).command('file-search')
 
 <template>
   <header>
-    <!-- Wie „Session suchen“ im anderen Reiter: öffnet die Suche mit „Dateien“ (Strg+P, suche/04). -->
+    <!-- Öffnet die Suche mit „Dateien“ (Strg+P, suche/04). -->
     <div class="search-row">
       <button
         class="search-trigger"
@@ -43,7 +43,7 @@ header {
   flex-shrink: 0;
 }
 
-/* Sieht aus wie das Suchfeld im Session-Baum (SessionTreeSearch.vue). */
+/* Sieht aus wie ein Suchfeld, öffnet aber die Suche der App. */
 .search-row {
   display: flex;
   align-items: center;

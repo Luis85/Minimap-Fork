@@ -2,6 +2,8 @@
 export const search = {
   /** Titel des Befehls und Name der Lupe. */
   open: 'Suchen',
+  /** Strg+F (suche/07): die Suche mit „Sessions“. */
+  openSessions: 'Sessions suchen',
   /** Tooltip der Lupe: nur der Name und das Kürzel. */
   openTitle: (keys: string) => `Suchen (${keys})`,
   label: 'Suche',

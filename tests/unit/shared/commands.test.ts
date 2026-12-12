@@ -218,7 +218,6 @@ describe('Befehls-Register (technik/140)', () => {
     const heading = (fields: Partial<TreeHeadingState>): TreeHeadingState => ({
       kind: 'other',
       expanded: true,
-      searching: false,
       count: 2,
       archiving: false,
       startBlocked: undefined,
@@ -245,7 +244,6 @@ describe('Befehls-Register (technik/140)', () => {
     expect(
       menuEntries(treeHeadingCommands, en, heading({ kind: 'terminals', expanded: undefined }), 'win32')
     ).toMatchObject([{ id: 'tree-new-terminal', label: 'New terminal', enabled: true }])
-    expect(menuEntries(treeHeadingCommands, de, heading({ searching: true }), 'win32')[0]?.enabled).toBe(false)
   })
 
   it('das Menü einer Shell im Baum bietet Umbenennen und Schließen, bei beendeter Shell auch Neu öffnen', () => {
@@ -460,6 +458,22 @@ describe('Tasten aus dem Register (app-rahmen/49)', () => {
       keys: 'Control+K'
     })
     expect(uiCommands['app-search'].title(en)).toBe('Search')
+  })
+
+  it('Strg+F sucht Sessions im ganzen Fenster; Board, Feature Backlog und Inbox nehmen die Taste für ihren Filter (suche/07, Q13)', () => {
+    expect(uiCommands['sessions-search']).toMatchObject({ keys: 'Mod+F', scope: 'window' })
+    expect(uiCommands['sessions-search'].title(de)).toBe('Sessions suchen')
+    expect(uiCommands['sessions-search'].title(en)).toBe('Search sessions')
+    for (const host of hosts) {
+      const keys = acceleratorOf('Mod+F', host)
+      const taking = scoped.filter((one) => one.host === host && one.keys === keys)
+      expect(taking.map(({ id, scope }) => `${id}@${scope}`)).toEqual([
+        'sessions-search@window',
+        'features-search@features',
+        'board-search@board',
+        'inbox-search@inbox'
+      ])
+    }
   })
 
   it('aus der Suche ausführbar ist jeder Befehl des Menüs außer Untermenü und Häkchen (suche/02)', () => {

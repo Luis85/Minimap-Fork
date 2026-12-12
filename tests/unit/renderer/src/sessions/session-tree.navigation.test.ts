@@ -3,31 +3,23 @@ import {
   canOpenBeside,
   ancestorKeys,
   carriedKeys,
-  firstOpenable,
-  highlight,
   HOSTED_KEY,
   LOOSE_KEY,
   TERMINALS_KEY,
-  matches,
   renamedKeys,
   typeAheadIndex,
   visibleRows,
-  type Expansion,
-  type TreeNode
+  type Expansion
 } from '@src/renderer/src/sessions/session-tree'
 import { sid } from '@tests/fakes/session-id'
 import { type TestSession, build, features, find, outline, session, ticket } from './session-tree.testutil'
 
-const sessionIdOf = (node: TreeNode<TestSession> | undefined): string | undefined =>
-  node?.kind === 'session' ? node.session.id : undefined
-
-describe('Vorfahren und erste Session', () => {
+describe('Vorfahren', () => {
   const tree = build({
     sessions: [session('s1'), session('s2', { startedFrom: sid('s1') }), session('s3'), session('lose')],
     tickets: [ticket('1', 'a', ['s1']), ticket('2', 'a', ['s3'])],
     features
   })
-  const closed: Expansion = { collapsed: new Set(), openFolds: new Set(), searching: false }
 
   it('ancestorKeys nennt die Schlüssel von oben nach unten ohne die Session selbst', () => {
     expect(ancestorKeys(tree, 's:s2')).toEqual(['f:a', 't:tickets/a/1.md', 's:s1'])
@@ -43,21 +35,6 @@ describe('Vorfahren und erste Session', () => {
   it('ancestorKeys ist undefined für Unbekanntes', () => {
     expect(ancestorKeys(tree, 's:nope')).toBeUndefined()
     expect(ancestorKeys([], 's:s1')).toBeUndefined()
-  })
-
-  it('firstOpenable ist die erste Session in Baumfolge', () => {
-    expect(sessionIdOf(firstOpenable(visibleRows(tree, closed)))).toBe('s1')
-  })
-
-  it('firstOpenable überspringt Überschriften und zugeklappte Sessions bleiben sichtbar', () => {
-    const rows = visibleRows(tree, { ...closed, collapsed: new Set(['f:a']) })
-    expect(sessionIdOf(firstOpenable(rows))).toBe('lose')
-  })
-
-  it('firstOpenable ist undefined ohne Sessions in den Zeilen', () => {
-    expect(firstOpenable([])).toBeUndefined()
-    const onlyHeading = visibleRows(tree, { ...closed, collapsed: new Set(['f:a', LOOSE_KEY]) })
-    expect(firstOpenable(onlyHeading)).toBeUndefined()
   })
 })
 
@@ -103,75 +80,15 @@ describe('Gruppe „Terminals“ (terminal/45)', () => {
     expect(row?.kind === 'shell' && row.title).toBe('npm run dev')
   })
 
-  it('die Suche findet Shells nach Titel, ohne Groß- und Kleinschreibung', () => {
-    const tree = build({ sessions: [session('a', { title: 'Etwas anderes' })], shells, query: 'NPM' })
-    expect(outline(tree)).toEqual([`terminals:${TERMINALS_KEY}`, '  shell:sh:2'])
-    const row = find(tree, 'sh:2')
-    expect(row?.kind === 'shell' && row.hit).toBe(true)
-  })
-
-  it('die Überschrift bleibt ohne passende Shells stehen', () => {
-    expect(outline(build({ shells, query: 'Terminals' }))).toEqual([`terminals:${TERMINALS_KEY}`])
-    expect(outline(build({ shells, query: 'nichts' }))).toEqual([`terminals:${TERMINALS_KEY}`])
-  })
-
-  it('zuklappen wie die anderen Gruppen; firstOpenable findet auch eine Shell', () => {
+  it('zuklappen wie die anderen Gruppen', () => {
     const tree = build({ shells })
-    const open: Expansion = { collapsed: new Set(), openFolds: new Set(), searching: false }
+    const open: Expansion = { collapsed: new Set(), openFolds: new Set() }
     expect(visibleRows(tree, open).map(({ node, expanded }) => [node.key, expanded])).toEqual([
       [TERMINALS_KEY, true],
       ['sh:1', undefined],
       ['sh:2', undefined]
     ])
     expect(visibleRows(tree, { ...open, collapsed: new Set([TERMINALS_KEY]) })).toHaveLength(1)
-    expect(firstOpenable(visibleRows(tree, open))?.key).toBe('sh:1')
-  })
-})
-
-describe('Markieren des Gesuchten', () => {
-  const marked = (text: string, query: string): string =>
-    highlight(text, query)
-      .map((part) => (part.hit ? `[${part.text}]` : part.text))
-      .join('')
-
-  it('markiert die erste Stelle ohne Groß- und Kleinschreibung', () => {
-    expect(marked('Datei löschen, Datei', 'DATEI')).toBe('[Datei] löschen, Datei')
-    expect(highlight('Abc', 'b')).toEqual([
-      { text: 'A', hit: false },
-      { text: 'b', hit: true },
-      { text: 'c', hit: false }
-    ])
-  })
-
-  it('ohne Suche oder ohne Treffer bleibt der Text ein Stück', () => {
-    expect(highlight('Abc', '')).toEqual([{ text: 'Abc', hit: false }])
-    expect(highlight('Abc', '   ')).toEqual([{ text: 'Abc', hit: false }])
-    expect(highlight('Abc', undefined)).toEqual([{ text: 'Abc', hit: false }])
-    expect(highlight('Abc', 'x')).toEqual([{ text: 'Abc', hit: false }])
-  })
-
-  it('Sonderzeichen gelten wörtlich', () => {
-    expect(marked('Fix (a) [b] \\x *c*', '(a) [b]')).toBe('Fix [(a) [b]] \\x *c*')
-    expect(marked('Fix (a) [b] \\x *c*', '\\x *')).toBe('Fix (a) [b] [\\x *]c*')
-    expect(marked('a.b', '.')).toBe('a[.]b')
-  })
-
-  it('bleibt auf den Zeichen des Originals, auch wenn Kleinschreibung sie verlängert', () => {
-    // „İ“ wird klein zu zwei Zeichen.
-    expect(marked('İstanbul Test', 'test')).toBe('İstanbul [Test]')
-    expect(marked('xİy', 'y')).toBe('xİ[y]')
-    expect(marked('Emoji 🙂 Ende', 'ende')).toBe('Emoji 🙂 [Ende]')
-    expect(marked('Emoji 🙂 Ende', '🙂')).toBe('Emoji [🙂] Ende')
-  })
-
-  it('passt zu matches: was matches findet, markiert highlight', () => {
-    for (const [text, query] of [
-      ['Größe ändern', 'GRÖSSE'],
-      ['Größe ändern', 'größe'],
-      ['ÄÖÜ', 'äöü']
-    ] as const) {
-      expect(highlight(text, query).some((part) => part.hit)).toBe(matches(text, query))
-    }
   })
 })
 

@@ -2,6 +2,7 @@ import type { SearchMessages } from '../de/search'
 
 export const search: SearchMessages = {
   open: 'Search',
+  openSessions: 'Search sessions',
   openTitle: (keys: string) => `Search (${keys})`,
   label: 'Search',
   field: 'Search',

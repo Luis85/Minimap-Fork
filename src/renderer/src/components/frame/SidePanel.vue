@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Die Seitenleiste (sessions/42, app-rahmen/31): oben eine Zeile mit dem
- * Umschalter „Work | Dateien | Worktrees“ über die volle Breite und „Alle zuklappen“
- * für den offenen Reiter, darunter sein Inhalt. Suche und
+ * Umschalter „Work | Dateien | Worktrees“ über die volle Breite, darunter der
+ * Inhalt des offenen Reiters mit „Alle zuklappen“ oben rechts. Suche und
  * Ordnerwechsel stehen in der Titelzeile. Welcher Reiter offen ist, merkt sie sich
  * je Ordner. Am rechten Rand lässt sich die Breite ändern, außer im schmalen
  * Fenster: Dort ist sie eine Schublade. Über dem Session-Baum stehen „Alle
@@ -93,13 +93,6 @@ function collapseAll(): void {
   else if (tab.value === 'sessions') sessionTree.value?.collapseAll()
 }
 
-/** Strg+F (`use-sidebar-drawer.ts`): der Reiter „Sessions“ mit dem Fokus in seiner Suche. */
-async function searchSessions(): Promise<void> {
-  await show('sessions')
-  await nextTick()
-  sessionTree.value?.focusSearch()
-}
-
 /** Strg+Umschalt+A: Ist der Reiter „Sessions“ offen, deckt er die Session auf. */
 function reveal(sessionId: SessionId): void {
   if (tab.value === 'sessions') void sessionTree.value?.reveal(sessionId)
@@ -111,7 +104,7 @@ async function focusCurrent(): Promise<void> {
   focusTree(tab.value)
 }
 
-defineExpose({ show, reveal, focusCurrent, searchSessions })
+defineExpose({ show, reveal, focusCurrent })
 </script>
 
 <template>
@@ -174,7 +167,7 @@ defineExpose({ show, reveal, focusCurrent, searchSessions })
         @new-feature-session="actions.newFeatureSession"
         @new-session="actions.newSession"
       >
-        <template #beside-search>
+        <template #tools>
           <button
             class="icon-button square collapse"
             type="button"
