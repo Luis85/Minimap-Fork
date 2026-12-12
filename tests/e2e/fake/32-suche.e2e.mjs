@@ -10,12 +10,13 @@ import {
   innerText,
   keys,
   pause,
+  restartApp,
   test,
   waitUntil,
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, isMac, backToGrid } from './support/shared.mjs'
+import { project, isMac, backToGrid, explorerRow, sidebarTab } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 // Die Suche der App (suche/02): Lupe und Mod+K, auch aus dem Terminal, eine Aktion ausführen, Esc.
@@ -118,6 +119,33 @@ nordlicht(({ openProject, startPage }) => {
       } finally {
         await writeFile(agentsFile, agents)
       }
+    })
+
+    test('zuletzt verwendet: eine im Explorer geöffnete Datei steht nach dem Neustart oben unter „Dateien“ (suche/05)', async () => {
+      const recentFile = join(e2eRoot, 'profile', 'recent-items.json')
+      await openProject()
+      await sidebarTab('explorer').click()
+      // Zugeklappt beginnen: Ein Klick auf „docs“ klappt dann sicher auf.
+      await find('#sidebar-panel-explorer button[aria-label="Alle zuklappen"]').click()
+      await explorerRow('docs').click()
+      await explorerRow('Konzept.md').click()
+      await explorerRow('README.md').click()
+      await waitUntil(
+        async () => {
+          const stored = await readFile(recentFile, 'utf8').catch(() => '')
+          return stored.indexOf('README.md') >= 0 && stored.indexOf('README.md') < stored.indexOf('Konzept.md')
+        },
+        { timeoutMsg: 'recent-items.json hat die geöffneten Dateien nicht.' }
+      )
+
+      await restartApp()
+      await openProject()
+      await lupe().click()
+      await expect(find('.group-head*=Dateien', search())).toBeVisible()
+      const files = findAll('[role="group"][aria-labelledby="app-search-group-files"] [role="option"] .name', search())
+      expect((await files.allInnerTexts()).map((name) => name.trim()).slice(0, 2)).toEqual(['README.md', 'Konzept.md'])
+      await keys(Key.Escape)
+      await expect(search()).not.toBeAttached()
     })
   })
 })

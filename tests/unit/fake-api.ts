@@ -77,6 +77,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   const fake = createFakeTransport()
   // Die Einstellungen liest fast jedes Fenster; ohne Vorgabe des Tests gelten die Vorgaben der Liste.
   fake.answer(contract.settings.all, settingDefaults)
+  // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.
+  fake.answer(contract.recent.list, () => [])
+  fake.answer(contract.environments.recent, () => [])
   const real = createApi(fake.transport)
 
   // Anmeldungen zählt die Hülle: `createApi` meldet sich je Kanal nur einmal beim Transport an.
