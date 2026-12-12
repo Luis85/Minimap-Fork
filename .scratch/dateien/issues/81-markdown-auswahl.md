@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 81: Textauswahl mit Aktionen ergänzen
 
 **What to build:** Eine abschaltbare Leiste am markierten Text bietet Kopie und Quelltextsprung sowie Platz für Review-Aktionen.
@@ -16,3 +20,5 @@ M6 · Agenten-Review · [Spezifikation, Q26, Q33](../specs/markdown-experience.m
 - [ ] Über mehrere formatierte Absätze auswählen und per Tastatur bedienen. Keine Verschiebung des Dokuments.
 
 ## Comments
+
+- 5c593bdf4 gebaut in Welle 7, Prüfung am Ende.

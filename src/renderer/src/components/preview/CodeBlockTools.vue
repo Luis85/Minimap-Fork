@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, ref, watchEffect, useTemplateRef, watch } from 'vue'
 import { api } from '../../app/api'
 import { useSettingsStore } from '../../stores/settings'
 import { useMessages } from '../../composables/use-i18n'
@@ -23,6 +23,10 @@ const expanded = ref(false)
 const wrapped = ref(false)
 const numbered = ref(false)
 const large = ref(false)
+const full = useTemplateRef<HTMLElement>('full')
+watch(full, (host) => {
+  if (host) host.replaceChildren(pre.cloneNode(true))
+})
 const feedback = ref<'copied' | 'failed'>()
 let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -87,12 +91,7 @@ async function copy() {
       <button class="button" type="button" @click="copy">{{ feedback ? labels[feedback] : labels.copy }}</button>
       <button class="button" type="button" autofocus @click="large = false">{{ labels.close }}</button>
     </header>
-    <div
-      class="code-full"
-      :data-wrap="wrapped || undefined"
-      :data-numbers="numbered || undefined"
-      v-html="pre.outerHTML"
-    ></div>
+    <div class="code-full" :data-wrap="wrapped || undefined" :data-numbers="numbered || undefined" ref="full"></div>
   </ModalDialog>
 </template>
 <style src="./code-block.css"></style>

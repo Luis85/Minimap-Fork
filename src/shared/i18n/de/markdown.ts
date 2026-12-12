@@ -40,5 +40,7 @@ export const markdown = {
   },
   diagramPosition: (line: number, column: number) =>
     column > 0 ? `Zeile ${line}, Spalte ${column} · ` : `Zeile ${line} · `,
+  footnote: (number: number) => `Fußnote ${number}`,
+  backToNote: (number: number) => `Zurück zum Verweis auf Fußnote ${number}`,
   diagramFailed: (error: string) => `Diagramm nicht darstellbar: ${error}`
 }

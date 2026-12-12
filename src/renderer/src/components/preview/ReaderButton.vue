@@ -22,6 +22,10 @@ function choice<K extends keyof ReaderSettings>(key: K) {
 }
 
 const theme = choice('theme')
+const selection = computed({
+  get: () => settings.values.markdownSelection,
+  set: (value) => settings.set('markdownSelection', value)
+})
 const linkPreview = computed({
   get: () => settings.values.markdownLinkPreview,
   set: (value) => settings.set('markdownLinkPreview', value)
@@ -122,6 +126,11 @@ const metadata = choice('metadata')
       >
       <label class="metadata"
         ><input v-model="linkPreview" type="checkbox" name="link-preview" />{{ messages.documentLinks.enable }}</label
+      >
+      <label class="metadata"
+        ><input v-model="selection" type="checkbox" name="selection-actions" />{{
+          messages.selectionActions.enable
+        }}</label
       >
     </div>
     <footer class="actions">

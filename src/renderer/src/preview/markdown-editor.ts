@@ -44,8 +44,14 @@ export function placeSelection(view: EditorView, target: LineTarget): void {
   const doc = view.state.doc
   const at = (line: number) => doc.line(Math.max(1, Math.min(doc.lines, line)))
   const line = at(target.line)
-  const anchor = Math.min(line.to, line.from + Math.max(0, (target.column ?? 1) - 1))
-  const head = target.endLine ? at(target.endLine).to : anchor
+  const anchor = target.offsets
+    ? Math.min(doc.length, target.offsets.start)
+    : Math.min(line.to, line.from + Math.max(0, (target.column ?? 1) - 1))
+  const head = target.offsets
+    ? Math.min(doc.length, target.offsets.end)
+    : target.endLine
+      ? at(target.endLine).to
+      : anchor
   view.dispatch({ selection: { anchor, head }, effects: EditorView.scrollIntoView(anchor, { y: 'center' }) })
   if (!target.background) view.focus()
 }

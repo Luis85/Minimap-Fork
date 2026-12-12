@@ -4,6 +4,8 @@ import { useDocumentReviews } from '../../composables/use-document-reviews'
 import ReviewAnchors from './ReviewAnchors.vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
 import DocumentFind from './DocumentFind.vue'
+import type { DocumentSelection } from '../../preview/document-selection'
+import SelectionActions from './SelectionActions.vue'
 import SectionActions from './SectionActions.vue'
 import { observeDocumentSize } from '../../preview/document-size'
 import { useReadingPositionsStore } from '../../stores/reading-positions'
@@ -23,7 +25,7 @@ const props = defineProps<
     change: ExternalChange | undefined
   }
 >()
-const emit = defineEmits<{ source: [line: number]; acknowledge: [] }>()
+const emit = defineEmits<{ source: [target: number | DocumentSelection]; acknowledge: [] }>()
 const t = useMessages()
 const reviews = useDocumentReviews(props)
 const history = useViewHistoryStore()
@@ -156,6 +158,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
   </div>
   <div ref="layout" :class="html !== undefined ? 'reading-layout' : 'plain-layout'">
     <slot />
+    <SelectionActions v-if="html !== undefined" :doc="props" @source="emit('source', $event)" />
     <DocumentFind
       v-if="html !== undefined"
       :active="active"

@@ -50,3 +50,15 @@ it('zeigt eine gefundene Zeile vollständig und behält die Wahl beim Bearbeiten
   expect(block.attributes('data-wrap')).toBeDefined()
   wrapper.unmount()
 })
+
+it('übernimmt die farbigen Zeilen in die Großansicht ohne das Original zu verschieben', async () => {
+  const { wrapper } = await open(31)
+  const original = wrapper.get('.markdown-code pre').element
+  await wrapper.get('.code-large').trigger('click')
+  await flushPromises()
+  const clone = wrapper.get('.code-full pre').element
+  expect(clone).not.toBe(original)
+  expect(clone.isEqualNode(original)).toBe(true)
+  expect(wrapper.get('.markdown-code pre').element).toBe(original)
+  wrapper.unmount()
+})
