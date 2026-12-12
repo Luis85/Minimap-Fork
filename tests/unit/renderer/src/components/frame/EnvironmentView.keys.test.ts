@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { targets } from '@src/shared/provider-settings'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
@@ -35,6 +37,16 @@ describe('EnvironmentView: Tastatur im Raster (sessions/40)', () => {
     target.dispatchEvent(event)
     return event
   }
+
+  it('nimmt ein Anbieterkürzel erst nach der Belegung und öffnet das gewählte Ziel', async () => {
+    const { wrapper } = await view()
+    const action = () => press(wrapper.element, 'F7', { ctrlKey: true })
+    expect(action().defaultPrevented).toBe(false)
+    expect(useDialogsStore().open).toBeFalsy()
+    useSettingsStore().set('providerActions', { 'provider-second': targets.chat })
+    expect(action().defaultPrevented).toBe(true)
+    expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { target: targets.chat } })
+  })
 
   it('Pfeile, Pos1 und Ende führen von Kachel zu Kachel; mit Umschalt geschieht nichts', async () => {
     const { wrapper } = await view()

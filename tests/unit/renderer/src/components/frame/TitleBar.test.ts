@@ -38,14 +38,11 @@ const key = (type: 'keydown' | 'keyup', init: KeyboardEventInit): void => {
 }
 
 describe('TitleBar (app-rahmen/28)', () => {
-  it('nimmt ein Anbieterkürzel erst nach der Belegung und öffnet das gewählte Ziel', () => {
-    mountBar({ environment })
-    const action = () => key('keydown', { key: 'F7', ctrlKey: true })
-    action()
-    expect(useDialogsStore().open).toBeFalsy()
+  it('öffnet ohne geladene Umgebung auch bei belegtem Kürzel keinen Session-Dialog', () => {
+    mountBar()
     useSettingsStore().set('providerActions', { 'provider-second': targets.chat })
-    action()
-    expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { target: targets.chat } })
+    key('keydown', { key: 'F7', ctrlKey: true })
+    expect(useDialogsStore().open).toBeFalsy()
   })
   it('lässt die Einrichtung ohne installierten Anbieter öffnen und überspringen', async () => {
     await import('@src/renderer/src/components/dialogs/SessionPreferences.vue')

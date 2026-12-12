@@ -22,9 +22,6 @@ import { altAlone } from '../../terminal/alt-alone'
 import { api } from '../../app/api'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useWindowKey } from '../../composables/use-window-key'
-import { useKeys } from '../../composables/use-keys'
-import { useSettingsStore } from '../../stores/settings'
-import { useNewSessionStore } from '../../stores/new-session'
 import { historyShortcut } from '../../frame/history-keys'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxAttentionStore } from '../../stores/inbox-attention'
@@ -35,23 +32,11 @@ import AppIcon from '../ui/AppIcon.vue'
 import FolderSwitcher from '../start/FolderSwitcher.vue'
 import ProjectSetup from '../setup/ProjectSetup.vue'
 
-const props = defineProps<{ environment?: Environment | undefined }>()
+defineProps<{ environment?: Environment | undefined }>()
 
 const t = useMessages()
 const SessionPreferences = defineAsyncComponent(() => import('../dialogs/SessionPreferences.vue'))
 const preferences = ref(false)
-const settings = useSettingsStore()
-function run(slot: keyof typeof settings.values.providerActions) {
-  const action = settings.values.providerActions[slot]
-  if (!props.environment || !action) return false
-  if (action === 'settings') preferences.value = true
-  else useNewSessionStore().openDialog(action === 'dialog' ? undefined : { name: '', prompt: '', target: action })
-}
-useKeys({
-  'provider-first': () => run('provider-first'),
-  'provider-second': () => run('provider-second'),
-  'provider-third': () => run('provider-third')
-})
 const drawer = useDrawerStore()
 const sidebar = useSidebarStore()
 const attention = useInboxAttentionStore()
