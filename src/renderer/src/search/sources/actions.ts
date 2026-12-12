@@ -1,0 +1,112 @@
+/**
+ * Die Quelle „Aktionen“ (suche/02, Q3): Die Suche ist auch Befehlspalette. Die
+ * Befehle kommen aus dem Register, mit Titel und Kürzel; gesperrte und solche, die
+ * hier nichts bedeuten, stehen nicht da. Ein Befehl des Menüs läuft über den
+ * Hauptprozess (`app.runCommand`) wie aus Menü und Kürzel, einer der Oberfläche
+ * über seinen Handler.
+ */
+import {
+  appMenuCommands,
+  runnableCommandIds,
+  type AppMenuCommandId,
+  type AppMenuState,
+  type RunnableCommandId
+} from '../../../../shared/app-menu-commands'
+import { keyLabel } from '../../../../shared/command-keys'
+import { menuEntries, uiCommands, type UiCommandId } from '../../../../shared/commands'
+import type { Messages } from '../../../../shared/i18n'
+import { api } from '../../app/api'
+import { queryPieces } from '../../explorer/fuzzy'
+import type { SearchHit, SearchIcon, SearchSource } from '../app-search'
+import { rankByMatch } from '../match'
+
+export interface ActionSourceInput {
+  messages: Messages
+  /** Wie das Menü des Fensters den Stand sieht; danach sind Befehle frei oder gesperrt. */
+  state: AppMenuState
+  /** Die Befehle der Oberfläche, die sich von hier starten lassen, mit ihrem Handler. */
+  ui: Partial<Record<UiCommandId, () => void>>
+  /** Führt einen Befehl des Menüs aus; in der App `runAppCommand`. */
+  run(id: RunnableCommandId): void
+}
+
+/** Der Weg in den Hauptprozess, derselbe wie Menü und Kürzel. */
+export const runAppCommand = (id: RunnableCommandId): void => api.app.runCommand(id)
+
+/** „Datei suchen …“ ist die Suche selbst; Sprache und Häkchen nimmt `app.runCommand` nicht. */
+const NOT_HERE: ReadonlySet<AppMenuCommandId> = new Set(['file-search', 'language', 'auto-save'])
+
+/** Ohne Eingabe oben unter „Alle“ (Q4). */
+const QUICK: readonly string[] = ['new-session', 'new-terminal', 'open-folder', 'go-features']
+
+const ICONS: Partial<Record<AppMenuCommandId | UiCommandId, SearchIcon>> = {
+  'new-session': 'plus',
+  'new-session-dialog': 'plus',
+  'new-terminal': 'terminalPlus',
+  'open-folder': 'folder',
+  'project-setup': 'settings',
+  save: 'save',
+  'start-page': 'history',
+  'sidebar-toggle': 'panel',
+  'zoom-reset': 'settings',
+  'zoom-in': 'settings',
+  'zoom-out': 'settings',
+  'go-backToGrid': 'cards',
+  'go-features': 'board',
+  'go-explorer': 'folder',
+  'go-sessions': 'app',
+  'go-splitRight': 'panel',
+  'go-splitDown': 'panel',
+  'go-maximize': 'panel',
+  'go-closePane': 'close',
+  about: 'app',
+  'log-folder': 'folder',
+  'diagnostics-start': 'play',
+  'diagnostics-stop': 'stop',
+  'diagnostics-folder': 'folder',
+  'diagnostics-crash-folder': 'folder',
+  'diagnostics-devtools': 'code',
+  'workspace-switcher': 'cards'
+}
+
+interface Action {
+  id: string
+  title: string
+  keys: string | undefined
+  run(): void
+}
+
+const isRunnable = (id: string): id is RunnableCommandId => (runnableCommandIds as readonly string[]).includes(id)
+
+function actionsOf({ messages, state, ui, run }: ActionSourceInput): Action[] {
+  const menu = menuEntries(appMenuCommands, messages, state, state.host)
+    .filter(({ id, enabled }) => enabled && !NOT_HERE.has(id) && isRunnable(id))
+    .map(({ id, label, keys }) => ({ id, title: label, keys, run: () => isRunnable(id) && run(id) }))
+  const own = (Object.keys(ui) as UiCommandId[]).flatMap((id) => {
+    const handler = ui[id]
+    if (!handler) return []
+    const entry = menuEntries({ [id]: uiCommands[id] }, messages, undefined, state.host)[0]
+    return entry ? [{ id, title: entry.label, keys: entry.keys, run: handler }] : []
+  })
+  return [...menu, ...own]
+}
+
+export function actionSource(input: ActionSourceInput): SearchSource & { quick(): SearchHit[] } {
+  const actions = actionsOf(input)
+  const hitOf = (action: Action, parts: SearchHit['parts']): SearchHit => ({
+    id: action.id,
+    source: 'actions',
+    parts,
+    icon: ICONS[action.id as AppMenuCommandId] ?? 'arrow',
+    keys: action.keys && keyLabel(action.keys)
+  })
+  const plain = (action: Action): SearchHit => hitOf(action, [{ text: action.title, match: false }])
+  return {
+    id: 'actions',
+    search: (query) =>
+      rankByMatch(actions, ({ title }) => title, queryPieces(query)).map(({ item, match }) => hitOf(item, match.parts)),
+    open: (hit) => actions.find(({ id }) => id === hit.id)?.run(),
+    // Auf der Startseite sind es ohnehin wenige: alle (Klickdummy).
+    quick: () => (input.state.inEnvironment ? actions.filter(({ id }) => QUICK.includes(id)) : actions).map(plain)
+  }
+}

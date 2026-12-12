@@ -1,0 +1,96 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { AppMenuState } from '@src/shared/app-menu-commands'
+import { messagesFor } from '@src/shared/i18n'
+import { actionSource, type ActionSourceInput } from '@src/renderer/src/search/sources/actions'
+
+const de = messagesFor('de')
+const state = (fields: Partial<AppMenuState> = {}): AppMenuState => ({
+  host: 'win32',
+  inEnvironment: true,
+  claudeReady: true,
+  recording: false,
+  ...fields
+})
+const signal = new AbortController().signal
+
+function source(fields: Partial<ActionSourceInput> = {}) {
+  const input: ActionSourceInput = { messages: de, state: state(), ui: {}, run: vi.fn(), ...fields }
+  return { input, actions: actionSource(input) }
+}
+const ids = (hits: readonly { id: string }[]): string[] => hits.map(({ id }) => id)
+
+describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
+  it('zeigt die freigegebenen Befehle des Menüs mit Titel und Kürzel, ohne die Suche selbst', () => {
+    const { actions } = source()
+    const hits = actions.search('', signal) as readonly { id: string; keys?: string; icon: string }[]
+    expect(ids(hits)).toContain('new-session')
+    expect(ids(hits)).toContain('go-features')
+    expect(ids(hits)).toContain('open-folder')
+    for (const hidden of ['file-search', 'language', 'auto-save', 'diagnostics-stop']) {
+      expect([hidden, ids(hits).includes(hidden)]).toEqual([hidden, false])
+    }
+    expect(hits.find(({ id }) => id === 'new-session')).toMatchObject({
+      source: 'actions',
+      parts: [{ text: 'Neue Session', match: false }],
+      keys: 'Ctrl+N',
+      icon: 'plus'
+    })
+    expect(hits.find(({ id }) => id === 'open-folder')?.keys).toBe('Ctrl+Shift+O')
+  })
+
+  it('gesperrte Befehle stehen nicht da: ohne Claude Code keine neue Session', () => {
+    const { actions } = source({ state: state({ claudeReady: false }) })
+    const found = ids(actions.search('', signal) as readonly { id: string }[])
+    expect(found).not.toContain('new-session')
+    expect(found).toContain('new-terminal')
+  })
+
+  it('auf der Startseite nur, was ohne Ordner geht', () => {
+    const { actions } = source({ state: state({ inEnvironment: false }), ui: {} })
+    const found = ids(actions.search('', signal) as readonly { id: string }[])
+    expect(found).toContain('open-folder')
+    expect(found).toContain('zoom-in')
+    expect(found).not.toContain('go-features')
+    expect(found).not.toContain('new-terminal')
+  })
+
+  it('Befehle der Oberfläche nur mit Handler, mit ihrem Kürzel', () => {
+    const { actions } = source({ ui: { 'workspace-switcher': vi.fn() } })
+    const hits = actions.search('workspace', signal) as readonly { id: string; keys?: string }[]
+    expect(hits).toEqual([expect.objectContaining({ id: 'workspace-switcher', keys: 'Ctrl+Shift+L' })])
+    expect(ids(source().actions.search('workspace', signal) as readonly { id: string }[])).toEqual([])
+  })
+
+  it('findet unscharf und markiert den Treffer', () => {
+    const { actions } = source()
+    const hits = actions.search('teil', signal) as readonly { id: string; parts: { text: string; match: boolean }[] }[]
+    // Am Stück vor verstreut: „Neues Terminal“ passt auch (t…e…i…l), steht aber dahinter.
+    expect(ids(hits)).toEqual(['go-splitRight', 'go-splitDown', 'new-terminal'])
+    expect(hits[0]!.parts).toEqual([
+      { text: 'Rechts ', match: false },
+      { text: 'teil', match: true },
+      { text: 'en', match: false }
+    ])
+  })
+
+  it('Enter führt den Befehl aus: Menübefehle über den Hauptprozess, die der Oberfläche über ihren Handler', () => {
+    const switcher = vi.fn()
+    const { actions, input } = source({ ui: { 'workspace-switcher': switcher } })
+    const hits = actions.search('', signal) as readonly { id: string }[]
+    actions.open(hits.find(({ id }) => id === 'go-features') as never, 'here')
+    actions.open(hits.find(({ id }) => id === 'workspace-switcher') as never, 'beside')
+    expect(input.run).toHaveBeenCalledExactlyOnceWith('go-features')
+    expect(switcher).toHaveBeenCalledOnce()
+  })
+
+  it('Schnellaktionen: in einem Ordner die vier häufigsten, auf der Startseite alles, was geht', () => {
+    expect(ids(source().actions.quick())).toEqual(['new-session', 'new-terminal', 'open-folder', 'go-features'])
+    expect(ids(source({ state: state({ claudeReady: false }) }).actions.quick())).toEqual([
+      'new-terminal',
+      'open-folder',
+      'go-features'
+    ])
+    const start = source({ state: state({ inEnvironment: false }) }).actions
+    expect(ids(start.quick())).toEqual(ids(start.search('', signal) as readonly { id: string }[]))
+  })
+})
