@@ -141,19 +141,34 @@ export function createNativeSessions(
     )
     if ('reason' in reply) return reply
     const snapshot = reply.value
-    if (!allowed(root, cwd)) {
+    const refused = checkBinding(snapshot, id, access.accountId, allowed(root, cwd))
+    if (refused) {
       await provider.close(id)
-      return { reason: 'permission-required' }
+      return { reason: refused }
     }
-    if (
-      snapshot.accountId !== access.accountId ||
-      snapshot.sessionId !== id ||
-      snapshot.providerId !== provider.id ||
-      disposed
-    ) {
-      await provider.close(id)
-      return { reason: 'wrong-session' }
-    }
+    return register(all.value, snapshot, root, cwd, folder)
+  }
+
+  function checkBinding(
+    snapshot: NativeSnapshot,
+    id: SessionId,
+    account: NativeSnapshot['accountId'],
+    permitted: boolean
+  ): 'wrong-session' | 'permission-required' | undefined {
+    if (!permitted) return 'permission-required'
+    if (disposed || snapshot.accountId !== account || snapshot.sessionId !== id || snapshot.providerId !== provider.id)
+      return 'wrong-session'
+    return undefined
+  }
+
+  async function register(
+    all: Registry,
+    snapshot: NativeSnapshot,
+    root: AbsolutePath,
+    cwd: AbsolutePath,
+    folder: string
+  ): Promise<NativeReply<Current>> {
+    const id = snapshot.sessionId
     const conversation: Current = { snapshot, history: [] }
     const item = createNativeConversation(
       { kind: 'native', environment: root, cwd, folder, conversation, lastActivity: Date.now() },
@@ -169,11 +184,11 @@ export function createNativeSessions(
       await provider.close(id)
       return { reason: 'busy' }
     }
-    all.value.set(id, item)
+    all.set(id, item)
     const saved = save()
     if ('reason' in saved) {
       await item.close()
-      all.value.delete(id)
+      all.delete(id)
       return saved
     }
     overview.changed(root)

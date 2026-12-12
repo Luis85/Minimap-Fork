@@ -46,6 +46,21 @@ async function verify(store: SessionStorage, changes: StorageChange[]): Promise<
   }
 }
 
+async function rehearse(
+  root: string,
+  files: Map<string, Buffer>,
+  options: MigrationOptions
+): Promise<StorageReply<string>> {
+  const saved = await backupProfile(root, files)
+  if ('reason' in saved) return saved
+  await options.checkpoint?.('backed-up')
+  const probe = await restoreCopy(saved.value)
+  if ('reason' in probe) return probe
+  if (!isDeepStrictEqual(await profileFiles(probe.value), files)) return { reason: 'corrupt' }
+  await options.checkpoint?.('restored')
+  return saved
+}
+
 async function prepare(
   root: string,
   options: MigrationOptions
@@ -54,13 +69,8 @@ async function prepare(
   const plan = migrationPlan(files, options.claude)
   if ('reason' in plan) return plan
   await options.checkpoint?.('checked')
-  const saved = await backupProfile(root, files)
+  const saved = await rehearse(root, files, options)
   if ('reason' in saved) return saved
-  await options.checkpoint?.('backed-up')
-  const probe = await restoreCopy(saved.value)
-  if ('reason' in probe) return probe
-  if (!isDeepStrictEqual(await profileFiles(probe.value), files)) return { reason: 'corrupt' }
-  await options.checkpoint?.('restored')
   const stage = join(saved.value, 'staging')
   await mkdir(stage, { mode: 0o700 })
   const verified = await verify(options.open(join(stage, 'sessions.sqlite')), plan.value)
