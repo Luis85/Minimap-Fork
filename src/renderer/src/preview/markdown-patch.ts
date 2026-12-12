@@ -1,31 +1,53 @@
-/** Ausschließlich HTML aus dem abgeschotteten Markdown-Renderer. Verglichen
- * wird die Ausgabe des Workers, nicht der durch Faltung oder Bilder veränderte DOM. */
+/** Nur HTML aus dem abgeschotteten Markdown-Renderer. Verglichen wird die
+ * Ausgabe des Workers, nicht der durch Faltung oder Bilder veränderte DOM. */
 function parse(html: string) {
   const template = document.createElement('template')
   template.innerHTML = html
   return [...template.content.childNodes]
 }
 
-function sameBlock(previous: ChildNode, current: ChildNode): boolean {
-  if (previous.isEqualNode(current)) return true
-  if (!(previous instanceof HTMLElement && current instanceof HTMLElement)) return false
-  if (!previous.hasAttribute('data-source-block') || !current.hasAttribute('data-source-block')) return false
-  const id = current.dataset['sourceBlock']!
-  current.dataset['sourceBlock'] = previous.dataset['sourceBlock']!
-  const equal = previous.isEqualNode(current)
-  current.dataset['sourceBlock'] = id
-  return equal
+/** Eine neue Zeile weiter oben kann die Nummer ändern. Die verschachtelten
+ * Nummern einer Liste gehören dagegen zum vollständigen Vergleich. */
+function key(node: ChildNode) {
+  if (!(node instanceof Element)) return node.nodeValue
+  return node.outerHTML.replace(/^(<[^>]*?) data-source-block="\d+"/, '$1')
 }
 
-function keepNumber(node: ChildNode, after: ChildNode) {
+function retained(before: ChildNode[], after: ChildNode[], shown: ChildNode[]) {
+  const positions = new Map<string | null, number[]>()
+  for (let index = before.length - 1; index >= 0; index--) {
+    const id = key(before[index]!)
+    const list = positions.get(id) ?? []
+    list.push(index)
+    positions.set(id, list)
+  }
+  let previous = -1
+  return after.map((node) => {
+    // Zeilenumbrüche hinter unveränderten Elementen bleiben ebenfalls stehen.
+    if (!(node instanceof Element)) {
+      if (!before[previous + 1]?.isEqualNode(node)) return undefined
+      return shown[++previous]
+    }
+    const list = positions.get(key(node))
+    while (list?.length) {
+      const index = list.pop()!
+      if (index <= previous) continue
+      previous = index
+      return shown[index]
+    }
+    return undefined
+  })
+}
+
+function updateNumber(node: ChildNode, after: ChildNode) {
   if (node instanceof HTMLElement && after instanceof HTMLElement && after.hasAttribute('data-source-block')) {
     const id = after.dataset['sourceBlock']!
     if (node.dataset['sourceBlock'] !== id) node.dataset['sourceBlock'] = id
   }
 }
 
-/** Einfügungen und Löschungen lassen Anfang und Ende stehen, einschließlich
- * Auswahl, geladener Medien und offenem Eigenschaftenkopf. */
+/** Vorhandene Elemente bleiben an Ort und Stelle. Auch bei einer geänderten
+ * Wortzahl vor dem bearbeiteten Absatz behalten Bilder und Auswahl ihre Knoten. */
 export function patchMarkdown(root: HTMLElement, previous: string, current: string) {
   const before = parse(previous)
   const after = parse(current)
@@ -34,22 +56,20 @@ export function patchMarkdown(root: HTMLElement, previous: string, current: stri
     root.replaceChildren(...after)
     return
   }
-  let start = 0
-  while (start < before.length && start < after.length && sameBlock(before[start]!, after[start]!)) {
-    keepNumber(shown[start]!, after[start]!)
-    start++
+  const reuse = retained(before, after, shown)
+  const keep = new Set(reuse)
+  const details = [...root.querySelectorAll('details')].map((element) => element.open)
+  for (const node of shown) if (!keep.has(node)) node.remove()
+  let boundary = root.firstChild
+  for (const [index, node] of after.entries()) {
+    const existing = reuse[index]
+    if (existing) {
+      updateNumber(existing, node)
+      boundary = existing.nextSibling
+    } else root.insertBefore(node, boundary)
   }
-  let end = before.length
-  let limit = after.length
-  while (end > start && limit > start && sameBlock(before[end - 1]!, after[limit - 1]!)) {
-    keepNumber(shown[--end]!, after[--limit]!)
-  }
-  const boundary = shown[end] ?? null
-  for (let index = start; index < end; index++) shown[index]!.remove()
-  for (let index = start; index < limit; index++) {
-    const node = after[index]!
-    const original = shown[index]
-    if (node instanceof HTMLDetailsElement && original instanceof HTMLDetailsElement) node.open = original.open
-    root.insertBefore(node, boundary)
-  }
+  root.querySelectorAll('details').forEach((element, index) => {
+    const open = details[index]
+    if (open !== undefined && !keep.has(element)) element.open = open
+  })
 }

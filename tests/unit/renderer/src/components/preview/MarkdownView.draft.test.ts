@@ -21,3 +21,18 @@ it('behält offene Abschnitte und die markierte Zeile neben einer Änderung', as
   expect(wrapper.text()).toContain('neu')
   wrapper.unmount()
 })
+
+it('erhält zugeklappte Absätze auch wenn sich davor Nummerierung und Lesedauer ändern', async () => {
+  const context = { profile: 'file' as const, path: 'plan.md' }
+  const make = (count: number) =>
+    '<p class="reading-stats">' + count + '</p><p data-source-block="' + count + '">Verdeckt</p>\n<p>' + count + '</p>'
+  const { wrapper } = mountWithApp(MarkdownView, { props: { html: make(1), context } })
+  const closed = wrapper.get<HTMLElement>('[data-source-block]').element
+  closed.hidden = true
+  closed.dataset['sectionHidden'] = ''
+  await wrapper.setProps({ html: make(2) })
+  expect(wrapper.get('[data-source-block="2"]').element).toBe(closed)
+  expect(closed.hidden).toBe(true)
+  expect(closed.hasAttribute('data-section-hidden')).toBe(true)
+  wrapper.unmount()
+})
