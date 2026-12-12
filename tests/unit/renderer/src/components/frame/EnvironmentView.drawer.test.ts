@@ -7,7 +7,6 @@ import { mountWithApp } from '@tests/unit/mount'
 import type { Environment } from '@src/shared/environment'
 import { single } from '@src/renderer/src/frame/layout'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
-import EnvironmentDialogs from '@src/renderer/src/components/dialogs/EnvironmentDialogs.vue'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { startSessionDrag } from '@src/renderer/src/explorer/file-drag'
 import { useDragStore } from '@src/renderer/src/stores/drag'
@@ -283,8 +282,9 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   expect(document.activeElement).toBe(opener)
 })
 
+// Was die Suche mit dem Ziel tut, prüft `AppSearch.files.test.ts` (suche/04).
 describe('Datei im festen Platz wählen (app-rahmen/58)', () => {
-  async function pickInFixedPane() {
+  it('öffnet die Suche mit „Dateien“ und dem Platz als Ziel', async () => {
     const { wrapper } = await view()
     const main = useViewStore()
     const dialogs = useDialogsStore()
@@ -292,30 +292,6 @@ describe('Datei im festen Platz wählen (app-rahmen/58)', () => {
     const pane = main.activePane!
     const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
     await chooser.trigger('click')
-    expect(dialogs.open).toEqual({ kind: 'search', target: { pane, owner: main.restorations } })
-    const chooseFile = async () => {
-      wrapper.getComponent(EnvironmentDialogs).vm.$emit('openFound', 'plan.md')
-      await flushPromises()
-      expect(dialogs.open).toBeUndefined()
-    }
-    return { main, pane, chooseFile }
-  }
-
-  it('füllt den Platz, in dem die Dateisuche geöffnet wurde', async () => {
-    const { main, pane, chooseFile } = await pickInFixedPane()
-    await chooseFile()
-    expect(main.panes).toEqual([{ kind: 'pane', id: pane, content: { kind: 'file', path: 'plan.md' } }])
-  })
-
-  it('verwirft das verspätete Ergebnis nach dem Wechsel der Ansichtszuordnung', async () => {
-    const { main, pane, chooseFile } = await pickInFixedPane()
-    const previous = main.restorations
-    // Beim Speichern als Ansicht kann dieselbe Feld-ID eine neue Zuordnung bekommen.
-    main.retainWorkspaceSlots()
-    expect(main.restorations).toBeGreaterThan(previous)
-    expect(main.activePane).toBe(pane)
-
-    await chooseFile()
-    expect(main.panes).toEqual([{ kind: 'pane', id: pane }])
+    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files', target: { pane, owner: main.restorations } })
   })
 })

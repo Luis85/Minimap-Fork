@@ -7,6 +7,7 @@ import { useEnvironmentStore } from '../stores/environment'
 import { useStartupStore } from '../stores/startup'
 import { useViewStore } from '../stores/view'
 import { useWorkspaceSwitcherStore } from '../stores/workspace-switcher'
+import { useFileSource } from './use-file-source'
 import { useMessages } from './use-i18n'
 import { showWorkspaceSwitcher } from './use-workspace-switcher'
 
@@ -56,8 +57,11 @@ export function useSearchSources(): SearchSources {
     })
   )
 
+  // Kein reaktiver Zustand: Der Index der Dateien gehört zu dieser Suche (suche/04).
+  const files = useFileSource(inEnvironment.value)
+
   // Die Quellen einer Umgebung kommen hinter `inEnvironment` dazu (suche/03–06).
-  const sources = computed<readonly SearchSource[]>(() => [actions.value])
+  const sources = computed<readonly SearchSource[]>(() => [actions.value, ...(files ? [files] : [])])
 
   return {
     sources,

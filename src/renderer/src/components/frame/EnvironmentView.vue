@@ -15,7 +15,6 @@ import { useMessages } from '../../composables/use-i18n'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useEnvironmentFollowers } from '../../composables/use-environment-followers'
 import { useGoCommands } from '../../composables/use-go-commands'
-import { useOpenFile } from '../../composables/use-open-file'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
@@ -141,16 +140,6 @@ const {
   leave: leaveWorkspace,
   drop: dropInWorkspace
 } = useWorkspaceSidebarDrop()
-
-const openFile = useOpenFile()
-
-/** Aus der Suche: die Vorschau öffnen und die Datei im Baum zeigen; der Fokus folgt der Vorschau. */
-async function openFound(path: string): Promise<void> {
-  const search = dialogs.open?.kind === 'search' ? dialogs.open.target : undefined
-  dialogs.close('search')
-  if (search && search.owner !== mainView.restorations) return
-  await openFile(path, undefined, search?.pane)
-}
 
 /**
  * „Workspace öffnen“ (app-rahmen/43): die behaltene Anordnung, wie sie war; die
@@ -280,7 +269,7 @@ onBeforeUnmount(() => {
           @stage="(pane, stage) => setSlot(paneStages, pane, stage)"
         />
         <SessionPicker v-if="drag.pickerOpen" :sessions="store.inRaster ?? []" :opener="pickerOpener" />
-        <EnvironmentDialogs @open-found="openFound" />
+        <EnvironmentDialogs />
         <DropPreview v-if="workspaceDropShown" class="workspace-sidebar-drop" :label="t.sidebar.dropWorkspace" />
       </div>
     </main>
