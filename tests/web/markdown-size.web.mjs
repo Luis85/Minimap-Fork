@@ -63,9 +63,13 @@ if (process.env.MARKDOWN_SIZE_STUDY === '1') {
             () => {
               const start = win.performance.now()
               let input
-              const frame = () => {
+              const measureInput = () => {
                 if (!input && element.querySelector('.cm-line')?.textContent?.includes(token))
                   input = Math.round(win.performance.now() - start)
+              }
+
+              const frame = () => {
+                measureInput()
                 const heading = element.ownerDocument.querySelector('.split-reader article h1')
                 if (input && heading?.textContent?.includes(token)) {
                   win.requestAnimationFrame(() =>

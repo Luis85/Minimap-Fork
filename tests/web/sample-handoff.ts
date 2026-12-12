@@ -39,31 +39,35 @@ export function sampleHandoff(
   })
 
   function revise(entry: LocalVersion, base: string) {
+    if (!pending) return
     pending = false
     const text = base.replace('jede Probe lokal', 'jede Probe mit Uhrzeit lokal')
     updated.set(entry.path, text)
     for (const item of entry.notes ?? [])
       saveNote({ action: 'status', id: item.id, version: item.version, status: 'review' })
+    notifySlots(entry.path, text)
+  }
+
+  function notifySlots(revised: string, text: string) {
     for (const [slot, path] of slots) {
-      if (path !== entry.path) continue
+      if (path !== revised) continue
       fake.emit(preview.update, { slot, path, preview: { kind: 'text', text, hash, truncated: false } })
     }
   }
 
-  function history(input: HistoryAction): HistoryReply {
-    const { path } = input
-    const entries = () => [...versions.values()].map((item) => item.entry).filter((entry) => entry.path === path)
-    if (input.action === 'list') return { entries: entries() }
-    if (input.action === 'open') {
-      const stored = versions.get(input.id)
-      return stored?.entry.path === path ? { entries: entries(), text: stored.text } : { reason: 'missing' }
-    }
-    if (input.action !== 'checkpoint') return { reason: 'unavailable' }
-    const { kind, text, notes } = input
-    const old = entries().find((item) => item.kind === kind)
-    if (input.expected !== undefined && input.expected !== (old?.id ?? null)) return { reason: 'missing' }
-    if (old) versions.delete(old.id)
-    const entry: LocalVersion = {
+  type Checkpoint = Extract<HistoryAction, { action: 'checkpoint' }>
+
+  function entries(path: string) {
+    return [...versions.values()].map((item) => item.entry).filter((entry) => entry.path === path)
+  }
+
+  function openVersion(path: string, id: string): HistoryReply {
+    const stored = versions.get(id)
+    return stored?.entry.path === path ? { entries: entries(path), text: stored.text } : { reason: 'missing' }
+  }
+
+  function versionOf({ path, kind, text, notes }: Checkpoint): LocalVersion {
+    return {
       path,
       id: crypto.randomUUID(),
       kind,
@@ -72,9 +76,28 @@ export function sampleHandoff(
       name: null,
       ...(notes ? { notes } : {})
     }
+  }
+
+  function canReplace(expected: Checkpoint['expected'], old: LocalVersion | undefined) {
+    return expected === undefined || expected === (old?.id ?? null)
+  }
+
+  function checkpoint(input: Checkpoint): HistoryReply {
+    const { path, kind, text } = input
+    const old = entries(path).find((item) => item.kind === kind)
+    if (!canReplace(input.expected, old)) return { reason: 'missing' }
+    if (old) versions.delete(old.id)
+    const entry = versionOf(input)
     versions.set(entry.id, { entry, text })
-    if (kind === 'handoff' && pending) revise(entry, text)
-    return { entries: entries() }
+    if (kind === 'handoff') revise(entry, text)
+    return { entries: entries(path) }
+  }
+
+  function history(input: HistoryAction): HistoryReply {
+    if (input.action === 'list') return { entries: entries(input.path) }
+    if (input.action === 'open') return openVersion(input.path, input.id)
+    if (input.action === 'checkpoint') return checkpoint(input)
+    return { reason: 'unavailable' }
   }
   fake.answer(preview.markdownHistory, history)
   fake.answer(preview.markdownCurrent, ({ path, expectedHash }) => updated.has(path) && expectedHash === hash)

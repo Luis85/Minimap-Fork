@@ -11,6 +11,14 @@ async function openDocs(page) {
   return page.locator('.file-preview')
 }
 
+async function captureTheme(page, info, theme, width) {
+  const name = theme + '-' + width + '.png'
+  const path =
+    process.env.MARKDOWN_REVIEW === '1' && info.project.name === 'chromium' ? join(folder, name) : info.outputPath(name)
+  await page.screenshot({ path, animations: 'disabled' })
+  await info.attach(name, { path, contentType: 'image/png' })
+}
+
 test('Reader der Galerie in drei Themes und zwei Fenstergrößen', async ({ page }, info) => {
   test.slow()
   const file = await openDocs(page)
@@ -37,13 +45,7 @@ test('Reader der Galerie in drei Themes und zwei Fenstergrößen', async ({ page
       expect(await article.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
       await expect(aa).toHaveCSS('outline-style', 'solid')
       await article.evaluate((el) => el.ownerDocument.fonts.ready.then(() => undefined))
-      const name = theme + '-' + width + '.png'
-      const path =
-        process.env.MARKDOWN_REVIEW === '1' && info.project.name === 'chromium'
-          ? join(folder, name)
-          : info.outputPath(name)
-      await page.screenshot({ path, animations: 'disabled' })
-      await info.attach(name, { path, contentType: 'image/png' })
+      await captureTheme(page, info, theme, width)
     }
   }
 })
