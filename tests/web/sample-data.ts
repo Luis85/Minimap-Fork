@@ -309,6 +309,8 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
       later(() => emit(explorer.listing, listing))
     }
   })
+  answer(preview.readMarkdownDraft, () => ({ draft: null }))
+  answer(preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'web' : null }))
   answer(preview.documentImage, (path) =>
     path === 'docs/chart.svg'
       ? { mimeType: 'image/svg+xml', data: new TextEncoder().encode(chart) }

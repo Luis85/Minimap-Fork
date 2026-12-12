@@ -147,13 +147,16 @@ export const useEditingStore = defineStore('editing', () => {
       return guard?.isDirty() ? [guard] : []
     })
     const toSave: EditGuard[] = []
+    const discarded: EditGuard[] = []
     for (const guard of open) {
       if (autoSave.value && guard.canAutoSave() && (await guard.autoSave())) continue
       const choice = await askUnsaved(guard.name)
       if (choice === 'cancel') return false
       if (choice === 'save') toSave.push(guard)
+      else discarded.push(guard)
     }
     for (const guard of toSave) if (!(await guard.save())) return false
+    for (const guard of discarded) guard.discardDraft?.()
     return true
   }
 
@@ -169,6 +172,7 @@ export const useEditingStore = defineStore('editing', () => {
       // Ein Konflikt nach der Rückfrage bricht den Wechsel ab, ohne eine Datei zu überschreiben.
       if (choice === 'save')
         decisions.push({ save: () => (guards.get(pane) === guard ? guard.autoSave() : Promise.resolve(false)) })
+      else if (guard.discardDraft) decisions.push({ finish: guard.discardDraft })
     }
     return decisions
   }
@@ -233,6 +237,8 @@ export const useEditingStore = defineStore('editing', () => {
     prepareLeave,
     saveDocumentImage,
     savePreview,
+    writeDraft: (change: Parameters<typeof api.preview.writeMarkdownDraft>[0]) =>
+      api.preview.writeMarkdownDraft(change),
     saveReviewNote,
     saveCanvas,
     follow

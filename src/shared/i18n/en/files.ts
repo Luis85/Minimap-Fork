@@ -298,6 +298,16 @@ export const files: FilesMessages = {
     overwrite: 'Overwrite',
     cancel: 'Cancel'
   },
+  draft: {
+    available: 'A local draft is available for this file.',
+    restore: 'Restore draft',
+    discard: 'Delete local draft',
+    readOnly: 'The file cannot be edited right now. The draft stays backed up.',
+    busy: 'Local backup paused. Save current changes before restoring.',
+    unavailable: 'Local backup failed. You can still save the file manually.',
+    changed: 'The local draft has changed. Its backup has been kept.',
+    retry: 'Try again'
+  },
   sections: {
     fold: (title) => `Toggle section “${title}”`,
     hidden: (count) => `${count} subsections hidden`,

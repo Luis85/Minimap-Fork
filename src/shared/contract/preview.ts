@@ -1,5 +1,6 @@
 /** Vertrag für den Bereich Vorschau. */
 import { FILE_REASONS } from '../file-problem'
+import { markdownPath, draftRead, draftWrite, draftWritten } from '../markdown-draft'
 import { reviewSaved, reviewChange, reviewPath, reviewList } from '../review-notes'
 import * as v from 'valibot'
 import {
@@ -75,6 +76,8 @@ export const preview = {
       v.object({ reason: v.picklist([...FILE_REASONS, 'type', 'invalid']) })
     ])
   }),
+  readMarkdownDraft: request('preview.read-markdown-draft', { in: markdownPath, out: draftRead, reads: true }),
+  writeMarkdownDraft: request('preview.write-markdown-draft', { in: draftWrite, out: draftWritten }),
   documentImage: request('preview.document-image', {
     in: filledEntry,
     reads: true,

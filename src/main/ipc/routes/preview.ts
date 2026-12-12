@@ -1,7 +1,10 @@
 /** Anfragen des Bereichs Vorschau. */
 import { preview } from '../../../shared/contract/preview'
+import type { AppData } from '../../ports/app-data'
 import {
   saveDocumentImage,
+  readMarkdownDraft,
+  writeMarkdownDraft,
   readDocumentImage,
   type PreviewWatch,
   openEntry,
@@ -21,6 +24,7 @@ import { environmentPathIn } from './window'
 
 /** Was die Routen der Vorschau brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 interface PreviewParts {
+  appData: AppData
   host: PlatformId
   files: EnvironmentFiles
   registry: Pick<WindowRegistry, 'environmentOf'>
@@ -36,6 +40,8 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
   const environmentPathOf = environmentPathIn(registry)
   return router.area(preview, {
     saveDocumentImage: (request, sender) => saveDocumentImage(files, environmentPathOf(sender), request),
+    readMarkdownDraft: (path, sender) => readMarkdownDraft(parts.appData, environmentPathOf(sender), path),
+    writeMarkdownDraft: (change, sender) => writeMarkdownDraft(parts.appData, environmentPathOf(sender), change),
     documentImage: (path, sender) => readDocumentImage(files, environmentPathOf(sender), path),
     reviewNotes: (path, sender) => readReviewNotes(files, environmentPathOf(sender), path),
     saveReviewNote: (change, sender) => saveReviewNote(files, environmentPathOf(sender), change, 'user'),
