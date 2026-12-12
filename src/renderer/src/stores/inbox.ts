@@ -81,6 +81,12 @@ export const useInboxStore = defineStore('inbox', () => {
     ]
   })
 
+  function background(next?: boolean) {
+    return inboxRequest(inbox.background.input, next === undefined ? {} : { enabled: next }, api.inbox.background, {
+      invalid: 'unavailable',
+      failed: 'unavailable'
+    })
+  }
   function changeJob(command: JobCommand): Promise<JobResult> {
     return inboxRequest(jobCommand, command, api.inboxJobs.change, {
       invalid: { reason: 'invalid_input' },
@@ -109,6 +115,7 @@ export const useInboxStore = defineStore('inbox', () => {
     rows,
     openCount,
     follow,
+    background,
     changeJob,
     openProfile,
     previewProfile,
