@@ -23,10 +23,20 @@ function setup() {
     }
   }
   const resolve = vi.fn(async (file?: string) => ({ value: file ?? '/auto/codex' }))
-  const preferences = createProviderPreferences(data, () => primary, resolve)
+  const preferences = createProviderPreferences(
+    data,
+    () => primary,
+    () => [primary, direct, chat, extra],
+    resolve
+  )
   return { preferences, saved, resolve }
 }
+const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
 describe('Lokale Anbietereinstellungen', () => {
+  it('akzeptiert weitere registrierte Ziele ohne eine eigene Liste in den Einstellungen', () => {
+    const { preferences } = setup()
+    expect(preferences.save(root, { ...initial, primary: extra })).toMatchObject({ value: { primary: extra } })
+  })
   it('belässt die alte Vorgabe und sperrt das experimentelle Terminal bis zur Freigabe', () => {
     const { preferences } = setup()
     expect(preferences.get(root)).toMatchObject({ value: { primary, folder: null, remember: false, direct: false } })

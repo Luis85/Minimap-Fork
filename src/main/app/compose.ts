@@ -195,6 +195,7 @@ function build(
   const preferences = createProviderPreferences(
     appData,
     () => (settings.get('preferredSessionKind') === 'native' ? targets.chat : targets.background),
+    () => providers.targets(),
     parts.resolveCodex
   )
   const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id, preferences.enabled)
@@ -353,6 +354,7 @@ function build(
   )
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
+  const providers = appProviders(agentProvider, nativeProvider, claudeStatus.status)
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, (sender, error) =>
     showNotice(dialog, sender, { message: messages().failures.router.messageFailed, detail: detailOf(error) })
   )
@@ -370,7 +372,7 @@ function build(
         terminals,
         sessions: actions,
         nativeSessions,
-        providers: appProviders(agentProvider, nativeProvider, claudeStatus.status),
+        providers,
         preferences,
         policy,
         windows: {

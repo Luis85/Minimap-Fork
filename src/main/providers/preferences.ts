@@ -25,7 +25,6 @@ const storage = { reason: 'storage' } as const
 const invalid = { reason: 'invalid-options' } as const
 const canceled = { reason: 'canceled' } as const
 const file = APP_FILES.providerSettings
-const known = (target: ProviderTarget) => Object.values(targets).some((item) => sameTarget(item, target))
 function permitted(settings: Defaults, target: Pick<ProviderUse, 'instanceId' | 'kind'>) {
   if (settings.disabled.some((id) => id === target.instanceId)) return false
   return target.kind !== 'terminal' || target.instanceId !== targets.direct.instanceId || settings.direct
@@ -41,7 +40,13 @@ function defaults(raw: Record<string, unknown>, fallback: () => ProviderTarget):
   if (result.success) return result.output
 }
 
-export function createProviderPreferences(data: Data, fallback: () => ProviderTarget, resolve?: ResolveExecutable) {
+export function createProviderPreferences(
+  data: Data,
+  fallback: () => ProviderTarget,
+  registered: () => ProviderTarget[],
+  resolve?: ResolveExecutable
+) {
+  const known = (target: ProviderTarget) => registered().some((item) => sameTarget(item, target))
   const current = () => {
     const raw = read(data, file)
     return raw && defaults(raw, fallback)
@@ -133,6 +138,6 @@ export function createProviderPreferences(data: Data, fallback: () => ProviderTa
       return { reason: 'unavailable' }
     }
   }
-  return { get, save, remember, enabled, active, codexTerminal, executable }
+  return { get, save, remember, enabled, active, codexTerminal, executable, registered }
 }
 export type ProviderPreferencesPort = ReturnType<typeof createProviderPreferences>
