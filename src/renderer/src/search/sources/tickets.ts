@@ -17,7 +17,7 @@ export interface TicketSearchData {
   tickets: readonly Pick<Ticket, 'path' | 'feature' | 'number' | 'title' | 'status'>[]
 }
 
-export interface TicketSourceInput {
+interface TicketSourceInput {
   read(): TicketSearchData
   /** Wie ein Klick: das Ticket in den Ticket-Details, das Feature im Board, das Epic auf seiner Seite. */
   open: { ticket(path: string): void; feature(id: string): void; epic(id: string): void }

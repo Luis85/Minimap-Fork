@@ -16,7 +16,7 @@ export interface ChatSearchData {
   profiles: readonly AgentProfile[]
 }
 
-export interface ChatSourceInput {
+interface ChatSourceInput {
   read(): ChatSearchData
   /** Wie ein Klick: der Chat in der Inbox. */
   open(threadId: string): void

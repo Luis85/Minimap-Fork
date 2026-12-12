@@ -17,7 +17,7 @@ export interface WorktreeSearchData {
   worktrees: readonly Pick<WorktreeView, 'path' | 'branch' | 'state'>[]
 }
 
-export interface WorktreeSourceInput {
+interface WorktreeSourceInput {
   read(): WorktreeSearchData
   /** Wie ein Klick im Reiter „Worktrees“; `null` ist der Hauptordner. */
   open(path: string | null): void

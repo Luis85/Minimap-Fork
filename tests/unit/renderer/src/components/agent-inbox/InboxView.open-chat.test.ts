@@ -1,9 +1,10 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
 import InboxView from '@src/renderer/src/components/agent-inbox/InboxView.vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
-import { useInboxChatOpenStore } from '@src/renderer/src/stores/inbox-chat-open'
+import { useInboxChatOpenStore, type ChatOpenRequest } from '@src/renderer/src/stores/inbox-chat-open'
 import { mountWithApp } from '@tests/unit/mount'
 
 const open = 'c7214167-1c9a-4203-8f5c-f945d169af2d'
@@ -60,10 +61,14 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function show() {
-  const { wrapper, pinia } = mountWithApp(InboxView, {
+async function show(before?: ChatOpenRequest) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  if (before) useInboxChatOpenStore(pinia).request = before
+  const { wrapper } = mountWithApp(InboxView, {
     api: { inbox: { list: vi.fn().mockResolvedValue(snapshot) } },
-    attach: true
+    attach: true,
+    pinia
   })
   mounted = wrapper
   useInboxStore(pinia).follow()
@@ -94,5 +99,12 @@ describe('Inbox: Chat von außerhalb öffnen (suche/03)', () => {
     expect(wrapper.get('.conversation').attributes('aria-label')).toBe('Offener Chat')
     expect(pressed(wrapper)).not.toContain('Archiv')
     expect((wrapper.get('input[type="search"]').element as HTMLInputElement).value).toBe('Offen')
+  })
+
+  it('wie aus der Suche: Die Bitte steht schon, bevor die Inbox aufgeht; sie wählt Chat und Nachricht', async () => {
+    const { wrapper, chats } = await show({ threadId: archived, messageId: later })
+    expect(wrapper.get('.conversation').attributes('aria-label')).toBe('Alter Chat')
+    expect(document.activeElement?.getAttribute('data-inbox-message')).toBe(later)
+    expect(chats.request).toBeUndefined()
   })
 })

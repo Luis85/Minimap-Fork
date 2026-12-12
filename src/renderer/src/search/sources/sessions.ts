@@ -25,13 +25,13 @@ export interface SessionSearchData {
   openable(session: Session): boolean
 }
 
-export interface SessionSourceInput {
+interface SessionSourceInput {
   read(): SessionSearchData
   open(session: Session, mode: OpenMode): void
 }
 
 /** Ausgeblendet wie im Baum: archiviert oder vor mehr als sieben Tagen beendet. */
-export function fadedSession(session: Pick<Session, 'archived' | 'status' | 'lastActivity'>, now: number): boolean {
+function fadedSession(session: Pick<Session, 'archived' | 'status' | 'lastActivity'>, now: number): boolean {
   return session.archived || (session.status === 'ended' && now - session.lastActivity > RECENT_ENDED_MS)
 }
 

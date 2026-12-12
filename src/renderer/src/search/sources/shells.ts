@@ -6,7 +6,7 @@
 import type { OpenMode, SearchSource } from '../app-search'
 import { rankedHits } from './ranked'
 
-export interface ShellSearchItem {
+interface ShellSearchItem {
   id: string
   title: string
   /** Der Startordner, klein rechts. */
@@ -15,7 +15,7 @@ export interface ShellSearchItem {
   ended: string | undefined
 }
 
-export interface ShellSourceInput {
+interface ShellSourceInput {
   read(): readonly ShellSearchItem[]
   open(id: string, mode: OpenMode): void
 }
