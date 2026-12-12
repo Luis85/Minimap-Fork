@@ -295,6 +295,7 @@ export function createInboxReadModel(parts: InboxDependencies) {
 }
 
 export type InboxReadModel = ReturnType<typeof createInboxReadModel>
+export { copyArtifact, previewArtifact } from './artifacts'
 export { diagnoseInbox } from './diagnosis'
 export { createInboxSearch } from './search'
 export { previewInboxProfile, readEditableInboxProfile, saveInboxProfile } from './profile-writer'

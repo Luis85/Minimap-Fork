@@ -77,3 +77,9 @@ Eine Übergabe braucht alle Abschnitte mit Inhalt. Für eine leere Liste schreib
 Schreibe die vollständige Datei zuerst unter einem temporären Namen im selben Zielordner und schließe sie. Veröffentliche sie dann atomar mit der Zusage, dass kein vorhandener Zielname ersetzt wird, zum Beispiel per Hardlink auf einen neuen Namen und anschließendem Entfernen der temporären Datei. Besteht das Ziel bereits, prüfe, ob dieselbe Nachricht bereits veröffentlicht wurde. Bleibt ein Konflikt, stoppe und melde ihn. Eine Korrektur gehört als eigene Nachricht mit neuer ID und Verweis auf das Original in den Chat.
 
 Dateien aus der Baseline bleiben Historie. Warte bei der ersten Nutzung, bis die Umgebung offen und die Inbox gelesen ist. Nach einem Branchwechsel oder Journalverlust werden bereits vorhandene Nachrichten nicht erneut aktiviert.
+
+## Verwaltete Artefakte ab V2.1
+
+In einer offenen Unterhaltung unter den Nachrichtenoptionen „Kopie anhängen …“ wählen. Einen relativen Pfad im aktuellen Arbeitsordner eingeben und „Kopieren und anhängen“ bestätigen. Das Limit beträgt **10 MiB pro Datei**. Der Koordinator legt eine eigene Kopie unter `.minimap/chats/<Unterhaltungs-ID>/artifacts/` im bestätigten Inbox-Stamm an. Der Entwurf erhält einen relativen `artifact`-Verweis. Das Entfernen des Verweises aus dem Entwurf löscht keine Datei.
+
+Nur reguläre Dateien und echte Ordner sind zulässig. Pfade über symbolische Verweise, absolute Pfade und `..` sind ausgeschlossen. Die Kopie erhält keine Ausführungsrechte. Aktive Formate erhalten eine zusätzliche Endung `.bin`. Die Inbox zeigt lesbaren Text bis 256 KiB als Text an, bei Binärdaten oder größeren Dateien die Größe. Sie startet kein Systemprogramm und führt weder Markup noch Skripte aus.

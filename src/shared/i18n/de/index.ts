@@ -1,5 +1,6 @@
 /** Der deutsche Katalog. Er ist die Quelle: Sein Typ ist `Messages`. */
 import { dialogs } from './dialogs'
+import { inboxArtifacts } from './inbox-artifacts'
 import { inboxAlerts } from './inbox-alerts'
 import { inboxDiagnosis } from './inbox-diagnosis'
 import { environment } from './environment'
@@ -25,6 +26,7 @@ export const de = {
   menu,
   dialogs,
   inboxAlerts,
+  inboxArtifacts,
   inboxDiagnosis,
   failures,
   environment,
