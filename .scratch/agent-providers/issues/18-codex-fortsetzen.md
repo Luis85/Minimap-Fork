@@ -21,4 +21,14 @@ stage: build
 
 ## Comments
 
+12. Dezember 2026 · Erster gemeinsamer Lauf `npm run check`, Schritt typecheck in `src/main/ipc/routes/shell.ts`. Ausgabe vor Korrektur 3aef60ff4
+
+```text
+src/main/ipc/routes/shell.ts(125,28): error TS2304: Cannot find name 'Page'.
+src/main/ipc/routes/shell.ts(127,23): error TS2304: Cannot find name 'Page'.
+src/main/ipc/routes/shell.ts(139,28): error TS2304: Cannot find name 'Page'.
+```
+
+Der Typimport ist ergänzt. Nachlauf der Typprüfung erfolgreich. Tests für Direktstarts in 87eb05794 getrennt.
+
 12. Dezember 2026 · Welle 8, 7e52e6b68. 55 gezielte Tests. Direkte Terminal-IDs sind beim Übernehmen und Fortsetzen gesperrt. Wiederanbindung nur mit dem aktuellen Schlüssel an dieselbe PTY. Externer Threadwechsel und Resume nicht freigegeben. Gemeinsame Prüfung folgt.

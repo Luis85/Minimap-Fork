@@ -22,4 +22,12 @@ stage: build
 
 ## Comments
 
+12. Dezember 2026 · Zweiter gemeinsamer Lauf `npm run check`, Schritt lint vor e5a4b4ac2
+
+```text
+src/renderer/src/components/sessions/SessionTreeRow.vue:55:24: error vue(return-in-computed-property): Expected to return a value in computed property. help: All code paths inside a computed getter must return a value.
+```
+
+Nachlauf der Typprüfung und Lint erfolgreich. 4ee391449 hält den Chatkopf bei schmalen Feldern auf 62 px. Chromium hat den geteilten Workspace nach dem Neuladen bei 1280 und 1030 px wiederhergestellt.
+
 12. Dezember 2026 · Welle 8, 3a8a41bcb, bfdf0d0c7 und 32494205f. 50 gezielte Tests im Nachlauf grün. Bestätigte Sessiondaten bleiben von direkten PTYs getrennt. Gemeinsame Prüfung folgt.

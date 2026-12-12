@@ -7,6 +7,8 @@ description: "Claude Code, Codex und weitere Agenten in einer Umgebung starten, 
 
 [Clickdummy öffnen](prototype/anbieter/clickdummy.html) · [Szenen und Sichtung](prototype/anbieter/README.md) · [Technische Befunde](research/README.md)
 
+[Anbieter in der App ausprobieren und Grenzen des Prüfzweigs](specs/pruefzweig.md)
+
 Am 12. Dezember 2026 in neun Runden beschlossen. Die 134 Entscheidungen aus dem Entwurf und die Ergänzungen aus der Sichtung beschreiben das Ziel. Die [Kompatibilitätsmatrix](specs/kompatibilitaet.md) trennt vorhandenen Code von geprüften Fähigkeiten. Der [Lieferplan](specs/lieferplan.md) ordnet die Tickets nach Abhängigkeiten.
 
 Eine Entwicklerin beginnt in Claude Code, öffnet parallel ein Codex-Terminal und lässt Codex später eine feste Fassung prüfen. Sie sieht, wer gerade schreibt, welche Daten an welches Konto gehen und wie sie die Ergebnisse zurückgeben kann. Auch bei einer fehlenden CLI bleibt ihr Projekt bedienbar.

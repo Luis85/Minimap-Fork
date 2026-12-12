@@ -1,6 +1,6 @@
 # Einen Agentenanbieter ergänzen
 
-Zielrezept zu [ADR 0020](../adr/0020-agent-provider.md). Das gemeinsame Register und die Suite entstehen mit Agent Providers. Bis zur Umstellung sind [AgentProvider](../../src/main/ports/agent-provider.ts) und [NativeAgentProvider](../../src/main/ports/native-agent-provider.ts) die vorhandenen Ports.
+Rezept zu [ADR 0020](../adr/0020-agent-provider.md). [ProviderInstance](../../src/main/ports/provider-instance.ts) bündelt die Module. Das [Register](../../src/main/providers/index.ts) entsteht im [Zusammenbau](../../src/main/app/provider-registry.ts). Die bestehenden Ports [AgentProvider](../../src/main/ports/agent-provider.ts) und [NativeAgentProvider](../../src/main/ports/native-agent-provider.ts) liefern den Hintergrundweg, Turns und Chat. [Konformitätsprüfung](../../tests/agent-providers/conformance.ts) und [gemischte Instanz](../../tests/unit/main/providers/conformance.test.ts) zeigen das Vorgehen.
 
 1. Im [Vertrag](../../.scratch/agent-providers/specs/architektur.md) die kleinste unterstützte Kombination bestimmen. Beispiel für den Referenz-Fake unter tests/fakes ist eine lokale CLI mit fester ID, konfigurierbarer Verfügbarkeit und direktem Terminal. Ohne Konto, Attach, Verlauf oder Resume.
 2. Installation im Adapter auflösen. Version, konfigurierten Pfad und Kompatibilität prüfen. Die Probe darf keine Anmeldung oder Modellanfrage auslösen.
