@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Workflow-Modus im Canvas modellieren
 
 **What to build:** Start, Aufgaben, Verzweigungen und Ende lassen sich per Palette, Tastatur und Kontext-Plus anlegen und verbinden. Verschieben allein verändert keine Folge.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · c676e06bc · gebaut in Welle 3, Prüfung am Ende.

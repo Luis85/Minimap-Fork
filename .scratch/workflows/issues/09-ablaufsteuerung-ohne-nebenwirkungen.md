@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Ablaufsteuerung ohne Nebenwirkungen
 
 **What to build:** Ein deterministischer Zustandsübergang liefert Folgeaufträge für Aufgaben, exklusive Entscheidungen, parallele Verzweigungen, Zusammenführung und Teilprozesse.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · dedaa43a1 · gebaut in Welle 3, Prüfung am Ende.
