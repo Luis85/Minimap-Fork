@@ -6,7 +6,7 @@
 
 **Blocked by:** 08, 09
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Bezug: [Spec](../spec.md), [Konzept](../specs/design-studio.md)
 
@@ -18,3 +18,5 @@ Bezug: [Spec](../spec.md), [Konzept](../specs/design-studio.md)
 - [ ] Von Hand belegte Seitenleiste bleibt bis zum nächsten Tabwechsel.
 
 ## Comments
+
+- 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Die Spikes ändern hier kein Kriterium; liegt die rechte Leiste über der Seite, gilt das Einfrieren aus Ticket 09.

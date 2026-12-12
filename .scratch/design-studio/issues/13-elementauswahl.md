@@ -1,20 +1,24 @@
 # 13: Elemente markieren
 
-**What to build:** Einzel- und Mehrfachauswahl von 1–8 Elementen ohne Seitenaktionen, mit Tastaturpfad über eine Elementliste.
+**What to build:** Einzel- und Mehrfachauswahl von 1–8 Elementen ohne Seitenaktionen, über CDP-Hit-Test auf der View oder der eingefrorenen Aufnahme, mit Tastaturpfad über eine Elementliste; erfasst den Anker für das Wiederfinden (S6, S11).
 
 **Type:** task
 
 **Blocked by:** 10, 12
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Bezug: [Spec](../spec.md), [Konzept](../specs/design-studio.md)
+Bezug: [Spec](../spec.md) (S3, S6, S11), [Konzept](../specs/design-studio.md), [Spike 03](../research/spikes/03-webcontentsview-cdp.md) Messung 3, [Spike 05](../research/spikes/05-anker-korpus.md) „Algorithmus“ und „Folgen für Ticket 19“.
 
 ## Abnahmekriterien
 
-- [ ] Markieren löst keine Klicks oder Navigation der Seite aus.
-- [ ] Rolle, Name, Test-ID und ausgewählte Layoutwerte erfasst, keine Eingabewerte.
-- [ ] Tastaturpfad über benannte Kandidaten; Esc leert, zweites Esc verlässt den Modus.
-- [ ] Referenzen einer älteren Dokumentgeneration abgewiesen.
+- [ ] Markieren löst keine Klicks, Fokuswechsel oder Navigation der Seite aus: der Treffer kommt aus `DOM.getNodeForLocation` über eine Fläche der App, die Seite bekommt keine Eingabe (E2E mit Zähler in der Seite).
+- [ ] Erfasst werden Rolle und Name aus `Accessibility.getPartialAXTree` (Name auf 120 Zeichen gekürzt), Test-ID, HTML-`id`, Klassen, bis zu drei semantische Vorfahren mit Rolle, Name und eigenem Schlüssel, Pfad aus drei Vorfahren-Tags, Box in Dokumentkoordinaten und der Layout-Stilsatz; nie `value` oder andere Eingabewerte (Test mit gefülltem Feld).
+- [ ] Der Anker speichert zusätzlich die Schlüsselliste der Seite (höchstens 200 Werte von `data-testid`) und die kanonische Route (Hash-Route ohne Query, S11).
+- [ ] Tastaturpfad über benannte Kandidaten; Esc leert, zweites Esc verlässt den Modus, auch wenn der Fokus im Gast liegt (Ereignis `escape`).
+- [ ] Referenzen einer älteren Dokumentgeneration werden mit `stale-document` abgewiesen; nach Reload oder Navigation auf andere Herkunft wird neu getroffen, nie über die alte `backendNodeId` (E2E).
+- [ ] Im eingefrorenen Zustand (Dialog offen) trifft der Hit-Test weiter dieselbe Dokumentgeneration wie das Bild.
 
 ## Comments
+
+- 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Aus Spike 03: Hit-Test ohne Klick der Seite, `value` verwerfen, Dokumentgeneration ist nötig (dieselbe `backendNodeId` bezeichnet nach Prozesswechsel einen anderen Knoten). Aus Spike 05: Felder des Ankers, die Ticket 19 braucht; der Spike hat Rolle und Name aus DOM-Regeln angenähert, hier kommen sie aus dem AX-Baum.

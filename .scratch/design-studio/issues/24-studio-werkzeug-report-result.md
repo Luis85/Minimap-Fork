@@ -1,20 +1,30 @@
 # 24: Studio-Werkzeug report_result
 
-**What to build:** Ein Minimap-eigener MCP-Server „Studio“ je Start mit dem Werkzeug `report_result`, über das der Agent sein Ergebnis je Rückmeldung meldet (N4).
+**What to build:** Das Gateway im Hauptprozess mit Identität je Start und ein Minimap-eigener Stdio-MCP-Server „studio“ mit dem Werkzeug `report_result`, über das der Agent sein Ergebnis je Rückmeldung meldet (N4, S4, S10). Die Prüftab-Freigabe baut Ticket 20 darauf.
 
 **Type:** task
 
 **Blocked by:** 06, 18
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Bezug: [Spec](../spec.md), [Recherche](../research/README.md), Konzept „Native Agenten-Sessions“ (PR 20, `.scratch/native-agent-sessions/spec.md`)
+Bezug: [Spec](../spec.md) (S4, S8, S10), [Recherche](../research/README.md), [Spike 06](../research/spikes/06-mcp-config.md) §3, §7, §8, [Spike 07](../research/spikes/07-ablage-studio.md) §3.1 und §7, Konzept „Native Agenten-Sessions“ (PR 20, `.scratch/native-agent-sessions/spec.md`).
 
 ## Abnahmekriterien
 
-- [ ] `report_result` nimmt Auftrag, Rückmeldung, Änderung, Dateien, offene Punkte und Prüfung (geprüft im Prüftab / nicht geprüft) entgegen, validiert mit Valibot.
-- [ ] Ergebnis setzt die Rückmeldung auf „Zur Prüfung“ und schreibt `## Ergebnis` in die Auftragsdatei mit.
-- [ ] Je Anbieter nur, wenn Spike 06 für ihn grün ist; sonst bleibt der Dateiweg.
-- [ ] Ungültige oder fremde Aufrufe werden abgewiesen und im Verlauf als Wort gezeigt.
+- [ ] Ein Token je Start (32 zufällige Bytes) mit Grant (Umgebung, Session, Einlösefrist); es steht nur in der `env` der Konfigurationsdatei in einem privaten Verzeichnis der App-Daten (Modus 0600), nie in Argumenten oder im Projekt.
+- [ ] Der MCP-Adapter löst das Token beim Start einmal über eine lokale Pipe ein (`\\.\pipe\minimap-studio-<uuid>` nur für den eigenen Nutzer, unter Unix Socket 0600), schickt `pid`, `ppid`, `cwd` und löscht das Token aus seiner Umgebung; die Verbindung ist danach die Autorität.
+- [ ] Abgewiesen mit Grund aus geschlossener Menge (`unknown-token`, `no-token`, `replay`, `already-bound`, `not-bound`, `expired`, `revoked`, `superseded`, `wrong-environment`, `foreign-session`, `outside-environment`, `invalid`, `unknown-tool`, `gateway-unreachable`, `gateway-gone`) und im Verlauf als Wort gezeigt; Tests wie `negative.mjs` aus Spike 06: zweites Einlösen, Aufruf nach Widerruf, Token nach Frist, Adapter in anderer Umgebung, Pipe ohne Einlösen, fremde `sessionId` in der Eingabe, Datei außerhalb der Umgebung.
+- [ ] Eine `sessionId` in der Werkzeug-Eingabe wird nur abgeglichen, autorisiert nie.
+- [ ] Die vom Adapter gemeldete `ppid` wird gegen die bekannte PID der Session geprüft (Plausibilität).
+- [ ] `report_result` nimmt Auftrag, Rückmeldung, Änderung, Dateien, offene Punkte und Prüfung entgegen, validiert im Gateway mit Valibot; es braucht nur die Identität, keine Prüftab-Freigabe; ohne gültige Freigabe während des Laufs steht die Prüfung auf „nicht geprüft“.
+- [ ] Der MCP-Prozess schreibt nie selbst unter `.minimap/studio/`; der Hauptprozess setzt die Rückmeldung auf „Zur Prüfung“ und schreibt `## Ergebnis` in die Auftragsdatei über `update` mit `expect`. Für einen Auftrag auf diesem Weg schreibt der Agent die Datei nicht (S8).
+- [ ] Claude im Terminal: Sessions, die das Studio startet, bekommen beim ersten Start `--mcp-config <fester Pfad je Session> --strict-mcp-config --allowedTools mcp__studio__…`; Fortsetzen ohne diese Flags; vor jedem Wecken schreibt Minimap nur den Inhalt der Datei mit neuem Token neu und widerruft den alten Grant (`superseded`) (E2E mit einer Fake-`claude` oder Test am Aufrufbau).
+- [ ] Terminal-Sessions, die nicht das Studio gestartet hat, und Antigravity bleiben auf dem Dateiweg `## Ergebnis` (Q15); der Grund steht als Wort (N15).
+- [ ] Claude nativ: `--mcp-config` je Zug mit neuem Token, `--strict-mcp-config` bleibt, statt `--disallowedTools mcp__*` nur `mcp__studio__*` erlaubt (`src/main/adapters/claude-provider/turns.ts`); fremde Server bleiben gesperrt.
+- [ ] Codex App Server: `config.mcp_servers.studio` in `thread/start` und `thread/resume`, mit `approval_mode: "approve"` für die Studio-Werkzeuge; kein `mcpServerStatus/list` ohne `serverName` während des Starts; der Server wird je Thread genau einmal eingelöst (Test).
+- [ ] Keine Datei unter `~/.claude`, `.claude/` oder `~/.codex/config.toml` geändert (Hash vorher/nachher im E2E).
 
 ## Comments
+
+- 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Bindung und Anbieter aus Spike 06 (S4, S10), ein Schreiber aus Spike 07. Das Gateway mit Identität entsteht hier, weil `report_result` keine Prüftab-Freigabe braucht; Ticket 20 hängt deshalb an 24. Der Teil für Claude nativ und Codex braucht deren Anbieter aus PR 20 (N15: zuerst Terminal-Weg). Restrisiko aus Spike 06: Bis zum Einlösen kann jeder Prozess desselben Nutzers das Token lesen.

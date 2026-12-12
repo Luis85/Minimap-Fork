@@ -1,23 +1,27 @@
 # 18: Ergebnis lesen und Rückmeldungen prüfen
 
-**What to build:** Das Ergebnis des Agenten aus `## Ergebnis` der Auftragsdatei lesen und den Nutzer erledigen oder wieder öffnen lassen (Q15).
+**What to build:** Das Ergebnis des Agenten aus `## Ergebnis` der Auftragsdatei lesen, im Hauptordner und in aktiven Worktrees, und den Nutzer erledigen oder wieder öffnen lassen (Q15, S5, S8).
 
 **Type:** task
 
 **Blocked by:** 17
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Bezug: [Spec](../spec.md), [Konzept](../specs/design-studio.md)
+Bezug: [Spec](../spec.md) (S2, S5, S8), [Konzept](../specs/design-studio.md), [Spike 07](../research/spikes/07-ablage-studio.md) §3.1, §5.
 
 ## Abnahmekriterien
 
-- [ ] Ergebnis zu einer Rückmeldung setzt sie auf „Zur Prüfung“ und lädt die Vorschau neu.
-- [ ] Erfolgreicher Lauf ohne Ergebnis: „Zur Prüfung“ mit „Keine Agentennotiz“; Lauf *unterbrochen* oder *unbekannt*: bleibt „Zugewiesen“, Ausgang als Wort (N11).
+- [ ] Das Studio beobachtet `handoffs/` im Hauptordner und in jedem aktiven Worktree, in dem eine Prototyp-Session arbeitet; ein Auftrag wird über seine ID gefunden, bei derselben ID an zwei Orten gilt der aktive Worktree vor dem Hauptordner (Test).
+- [ ] Ergebnis zu einer Rückmeldung setzt sie auf „Zur Prüfung“ (`review: in-review`, geschrieben über `update` mit `expect`) und lädt die Vorschau neu.
+- [ ] Wächter sammelt etwa 200 ms; vorübergehende Gründe (`missing`, `failed`, halber Text) führen zu erneutem Lesen, nicht zu „fehlerhaft“; eine Zeile `=======` im `## Ergebnis` ist kein Konflikt (Test).
+- [ ] Erfolgreicher Lauf ohne Ergebnis: „Zur Prüfung“ mit „Keine Agentennotiz“; Lauf *unterbrochen* oder *unbekannt*: bleibt „Zugewiesen“ (aus dem lokalen Journal, S5), Ausgang als Wort (N11).
 - [ ] Angaben des Agenten heißen „Agentennotiz“ und stehen an der Rückmeldung neben der Seite; der Chat zeigt nur Lauf und Ende (N3).
 - [ ] Jede Agentennotiz nennt die Prüfung als Wort: „im Prüftab geprüft“ oder „nicht geprüft“ (N4).
 - [ ] „Erledigen“ ist kein Primärknopf (N3).
 - [ ] Erledigen und Wiederöffnen nur durch den Nutzer.
-- [ ] Auftragsdetail zeigt gesendete Revision und Link zur aktuellen.
+- [ ] Auftragsdetail zeigt die gesendete Revision aus der eingefrorenen Kopie und einen Link zur aktuellen.
 
 ## Comments
+
+- 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Aus Spike 07: Aufträge auch in Worktrees finden (S8), Wächter und vorübergehende Gründe, „Zugewiesen“ lokal (S5). Nach einem Merge kann dieselbe Rückmeldung einen Stand zeigen, den niemand geschrieben hat (Merge-Fall 3); verlässlich ist nur die eingefrorene Kopie im Auftrag.

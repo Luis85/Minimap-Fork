@@ -1,24 +1,34 @@
 # 08: Prototypen erkennen, festhalten und im Reiter „Studio“ zeigen
 
-**What to build:** Prototypen als `.minimap/studio/prototypes/<id>.json`, Erkennung der Clickdummies, Reiter „Studio“ und die Zuordnung oder den Start ihrer Session (Q7, Q8, Q17).
+**What to build:** Prototypen als `.minimap/studio/prototypes/pr-<id>.json`, Erkennung der Clickdummies, Reiter „Studio“ und die Zuordnung oder den Start ihrer Session (Q7, Q8, Q17, S7, S8).
 
 **Type:** task
 
 **Blocked by:** 02, 07
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Bezug: [Spec](../spec.md), [Konzept](../specs/design-studio.md)
+Bezug: [Spec](../spec.md) (S2, S4, S7, S8), [Konzept](../specs/design-studio.md), [Spike 07](../research/spikes/07-ablage-studio.md) §1, §2, §5; Beispieldateien `fixtures/design-studio/studio/prototypes/`, `fixtures/design-studio/newer/`, `fixtures/design-studio/cases.json`.
 
 ## Abnahmekriterien
 
 - [ ] Clickdummies unter `.scratch/<bereich>/prototype/<thema>/clickdummy.html` erscheinen als „nicht eingerichtet“; erstes Öffnen legt den Prototyp an.
-- [ ] „Dev-URL hinzufügen“ legt einen Prototyp mit lokaler URL an.
+- [ ] „Dev-URL hinzufügen“ legt einen Prototyp mit lokaler URL an; gespeichert wird nur eine Loopback-Herkunft (`127.0.0.1`, `localhost`) plus Route ohne Query und Fragment, alles andere wird abgewiesen.
+- [ ] Prototyp-JSON nach den Beispieldateien: `schema_version`, `id`, `name`, `created_at`, `source` (`null`, `{ kind: file, path }` relativ ohne `..`, `{ kind: url, origin, route }`); snake_case; gelesen mit Valibot; die Fälle aus `cases.json` für Prototypen lesen sich wie erwartet (Test).
+- [ ] ID `pr-` plus 10 Zeichen Zeit und 8 Zeichen Zufall (Crockford-Base32), einmal beim Anlegen erzeugt; Anlegen mit `createExclusive`, ein zweiter Aufruf mit derselben ID bekommt `exists` und legt keine zweite Datei an (Test).
+- [ ] Ändern über `update` mit `expect: { version }` (SHA-256 des gelesenen Inhalts), nur im Hauptprozess; fremde Schlüssel bleiben erhalten (S2).
+- [ ] Prototyp mit neuerer `schema_version` erscheint read-only mit „Mit neuerer Version gespeichert“; Ändern und Löschen im Studio sind aus, die Datei bleibt byte-gleich (Test mit `fixtures/design-studio/newer/`).
+- [ ] Eine ungültige oder konfliktbehaftete Prototyp-Datei verhindert die übrigen nicht (Test mit `fixtures/design-studio/broken/`).
+- [ ] Das Studio liest und schreibt nur die `.minimap/studio/` der Umgebung des Fensters; Kopien in Worktrees erscheinen nicht im Reiter (S8, Test mit einem Worktree, der eine abweichende Kopie trägt).
+- [ ] Die Quelle vom Typ Datei wird gegen den Arbeitsordner der zugeordneten Session aufgelöst; arbeitet sie in einem Worktree, zeigt die Vorschau dessen Fassung (Test).
 - [ ] Ein Prototyp ohne Session bekommt eine zugeordnet (vorbelegt aus `sessions:` des Bereichs) oder startet eine über „Neue Session“ mit vorbelegtem Startauftrag.
 - [ ] „Prototyp erstellen“ startet eine Session ohne Quelle.
 - [ ] Neue Sessions folgen der bevorzugten Session-Art, im Dialog für den einzelnen Start änderbar (N9).
-- [ ] Zuordnung Prototyp → Session lokal in den App-Daten je Umgebung; die JSON-Datei enthält keine Session-, Lauf- oder Konto-ID (N14).
+- [ ] Zuordnung Prototyp → Session lokal in den App-Daten je Umgebung; die JSON-Datei enthält keine Session-, Lauf- oder Konto-ID, keine absoluten Pfade und keine Query (N14; Scan wie `01-schema.mjs` aus Spike 07 als Test).
 - [ ] Reiter zeigt Name, Quelle, Session und offene Rückmeldungen; DE/EN aus dem Katalog.
 - [ ] „Im Studio öffnen“ im Explorer und am Board.
 
 ## Comments
+
+- 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Neu aus Spike 07: Dateiname und Felder (S7), Schreiben über `update` mit Hash (S2), neuere Fassung read-only, Worktree-Regel (S8). Die Auflösung der Dateiquelle gegen den Worktree der Session ist eine Folgerung aus Spike 07 §5, nicht gemessen.
+- 2026-12-12: Entscheidungen S12–S16 des Nutzers eingearbeitet. Dateiquelle gegen den Arbeitsordner der Session ist entschieden (S12).

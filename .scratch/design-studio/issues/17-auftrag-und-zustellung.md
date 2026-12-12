@@ -1,21 +1,28 @@
 # 17: Auftrag erstellen und an die Session zustellen
 
-**What to build:** Ausgewählte Rückmeldungen als `.minimap/studio/handoffs/<id>.md` einfrieren, die Studio-Warteschlange (N5) und die Zustellung an eine Terminal-Session: kurzen Verweis ins Terminal tippen (Q10, N1). Die Zustellung im Agenten-Chat ist Ticket 23.
+**What to build:** Ausgewählte Rückmeldungen als `.minimap/studio/handoffs/ho-<id>.md` im Arbeitsordner der empfangenden Session einfrieren, die Studio-Warteschlange mit lokalem Zustelljournal (N5, S5) und die Zustellung an eine Terminal-Session: kurzen Verweis ins Terminal tippen (Q10, N1). Die Zustellung im Agenten-Chat ist Ticket 23.
 
 **Type:** task
 
 **Blocked by:** 15, 16
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Bezug: [Spec](../spec.md), [Konzept](../specs/design-studio.md)
+Bezug: [Spec](../spec.md) (S2, S5, S7, S8), [Konzept](../specs/design-studio.md), [Spike 07](../research/spikes/07-ablage-studio.md) §1, §5 und §7; Beispieldatei `fixtures/design-studio/studio/handoffs/`.
 
 ## Abnahmekriterien
 
 - [ ] Vorschau über der Liste zeigt Session, Anweisung, Revisionen und Belege vor dem Senden; kein eigener Dialog (N2).
+- [ ] Die ID `ho-` (Zeit und Zufall) entsteht einmal beim Öffnen der Vorschau; Anlegen mit `createExclusive`; Doppelklick auf „Senden“ ergibt genau eine Datei (Test).
+- [ ] Der Auftrag entsteht genau einmal im Arbeitsordner der empfangenden Session (Hauptordner oder Worktree), nie an zwei Orten; der getippte Verweis nennt den relativen Pfad dorthin (Test mit Session im Worktree).
+- [ ] Frontmatter nur `schema_version`, `id`, `prototype`, `created_at`, `items` (je `note` und `revision`, 1–10); im Text Anweisung, je Rückmeldung eine eingefrorene Kopie mit der Nummer zum Zeitpunkt des Auftrags und `## Ergebnis`; keine Session-, Lauf-, Konto-ID, kein Profil und kein Zustellstand (S5, N14; Scan als Test).
+- [ ] Der Auftragstext bittet den Agenten, die Auftragsdatei mit seiner Arbeit zu committen.
+- [ ] Zustellstand („Wartet“, „Gesendet“, „Zurückgehalten“, verworfen), Session und Lauf stehen im lokalen Zustelljournal je Umgebung in den App-Daten; „Zugewiesen“ an der Rückmeldung leitet sich daraus ab (S5).
 - [ ] Session *frei*: Verweis-Prompt wird getippt und mit Enter gesendet; Zustellung „Gesendet“ (N10).
 - [ ] Session *läuft* oder *braucht dich*: Auftrag steht als „Wartet“ und geht raus, sobald sie *frei* ist; „Zurückhalten“ bricht ab. Höchstens ein wartender Auftrag je Session; nach Neustart „Zurückgehalten“, nie automatisch gesendet (N5).
 - [ ] Beendete oder anderswo laufende Session: „Fortsetzen und senden“ nach `nextAccess`.
-- [ ] Doppelklick erzeugt genau einen Auftrag; nie zwei schreibende Prozesse.
+- [ ] Nach dem Anlegen schreibt die App nicht mehr in die Auftragsdatei, solange der Dateiweg gilt (S8); nie zwei schreibende Prozesse.
 
 ## Comments
+
+- 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Aus Spike 07: Ort im Arbeitsordner der Session (Worktree-Fälle a, c, e), Frontmatter ohne Zustellstand (S5; der Clickdummy schreibt „verworfen“ noch in die Datei), ID mit der Vorschau statt je Klick. Committet der Agent die Datei nicht, zeigt der Worktree „ungespeicherte Änderungen“ und „Aufräumen“ geht nicht: gewollt sichtbar.

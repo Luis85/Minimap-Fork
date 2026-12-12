@@ -1,21 +1,27 @@
 # 09: Browser-Ansicht mit Tableiste
 
-**What to build:** Die Studio-Ansicht im Hauptbereich mit Tableiste, Navigation, Modusleiste, Fehlerzuständen und Wiederherstellung nach Neustart (Q2, Q18); setzt die rechte Seitenleiste aus PR 20 voraus.
+**What to build:** Die Studio-Ansicht im Hauptbereich mit Tableiste, Navigation, Modusleiste, Gastfläche, Fehlerzuständen und Wiederherstellung nach Neustart (Q2, Q18), gebaut gegen den Port `BrowserHost` und seinen Fake; setzt die rechte Seitenleiste aus PR 20 voraus.
 
 **Type:** task
 
-**Blocked by:** 02
+**Blocked by:** 02 (die rechte Seitenleiste aus PR 20 ist im Branch)
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Bezug: [Spec](../spec.md), [Konzept](../specs/design-studio.md)
+Bezug: [Spec](../spec.md) (S6), [Konzept](../specs/design-studio.md), [Spike 03](../research/spikes/03-webcontentsview-cdp.md) „Minimaler Adaptervertrag“ und „Folgen für die Tickets 09–14“, [ADR 0020](../../../docs/adr/0020-design-studio-zeigt-seiten-in-einer-webcontentsview-mit-cdp.md).
 
 ## Abnahmekriterien
 
-- [ ] Tabs öffnen, wechseln, schließen; Tastatur nach Konzept §4.
-- [ ] Zurück, Vorwärts, Neu laden, Stopp und Adressfeld am Fake-Vertrag.
-- [ ] Fehlerflächen „Dev-Server nicht erreichbar“, „Adresse blockiert“, „Browser-Tab wurde beendet“ per Fake auslösbar.
-- [ ] Offene Tabs und ein Kommentar-Entwurf kommen nach Neustart je Umgebung zurück, Gastzustand nicht.
-- [ ] Blockiert durch PR 20 (rechte Seitenleiste), bis er in `main` ist.
+- [ ] Port `BrowserHost` (`src/main/ports/browser-host.ts`) mit `BrowserReason`, `DocumentRef`/`NodeRef` (`documentEpoch`) und `BrowserHostEvent` wie im Adaptervertrag aus Spike 03; Fake unter `tests/fakes/` mit denselben Gründen und Generationen.
+- [ ] Tabs öffnen, wechseln, schließen; Tastatur nach Konzept §4; höchstens 8 Tabs je Fenster, ein neunter ergibt `limit` als Wort.
+- [ ] Zurück, Vorwärts, Neu laden, Stopp und Adressfeld am Fake.
+- [ ] Die Gastfläche meldet ihr Rechteck in CSS-Pixeln mit steigender Generation bei `ResizeObserver`, `resize` und Wechsel von `devicePixelRatio`, ohne Zoom (Komponententest).
+- [ ] Jede HTML-Fläche der App über der Gastfläche (Dialog, HTML-Menü, überlagernde Leiste) läuft über `freeze` → Bild malen → `hide`, beim Schließen `thaw` und das Bild zwei Frames später weg; native Menüs (Kontextmenü, App-Menü) nicht (Test am Fake).
+- [ ] Fehlerflächen „Dev-Server nicht erreichbar“, „Adresse blockiert“ (`invalid-address`, `blocked-origin`), „Browser-Tab wurde beendet“ (`crashed`, auch wenn CDP danach nicht antwortet) per Fake auslösbar.
+- [ ] Esc im Gast (Ereignis `escape`) wirkt wie Esc in der App.
+- [ ] Offene Tabs (Prototyp, Route, Viewport) und ein Kommentar-Entwurf kommen nach Neustart je Umgebung aus den App-Daten zurück; Gastzustand (Cookies, Speicher) nicht.
 
 ## Comments
+
+- 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Neu aus Spike 03: Port und Fake entstehen hier (Ticket 10 baut den Electron-Adapter dazu), Meldung des Rechtecks mit Generation, Einfrieren für jede HTML-Fläche über der Seite statt nur für die Schublade aus Q11 (ersetzt durch N6). „Blockiert durch PR 20“ steht jetzt unter `Blocked by`.
+- 2026-12-12: Entscheidungen S12–S16 des Nutzers eingearbeitet. Tabgrenze 8 (S14).

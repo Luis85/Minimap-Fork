@@ -1,19 +1,23 @@
 # 14: Bereich markieren und Aufnahmen
 
-**What to build:** Rechteck auf eingefrorener Aufnahme ziehen oder als Zahlen eingeben; Aufnahmen lokal in den App-Daten.
+**What to build:** Rechteck auf eingefrorener Aufnahme ziehen oder als Zahlen eingeben; Aufnahmen lokal in den App-Daten (S6).
 
 **Type:** task
 
 **Blocked by:** 10, 12
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Bezug: [Spec](../spec.md), [Konzept](../specs/design-studio.md)
+Bezug: [Spec](../spec.md) (S6, S7), [Konzept](../specs/design-studio.md), [Spike 03](../research/spikes/03-webcontentsview-cdp.md) Messungen 2 und 3.
 
 ## Abnahmekriterien
 
-- [ ] Ausschnitt stimmt mit der Vorschau überein (100 % und 150 %).
+- [ ] Aufnahme nur bei sichtbarer View (`Page.captureScreenshot` mit `clip` oder `capturePage`); im eingefrorenen Zustand wird aus dem Bild von `freeze` geschnitten; bei verborgener View kein CDP-Screenshot (`hidden`).
+- [ ] Das Bild ist in Gerätepixeln (Skalierung 2 → doppelte Kantenlänge) und trägt Dokumentgeneration, Viewport und Skalierung.
+- [ ] Ausschnitt stimmt mit der Vorschau überein, getrennt geprüft bei Bildschirm-Skalierung 1 und 1,5 und bei App-Zoom 1 und 1,5 (Windows, E2E mit Passmarken).
 - [ ] Eingabe x/y/Breite/Höhe mit Vorschau, Mindestgröße 8 × 8.
-- [ ] Aufnahmen höchstens 2 MiB, 100 MiB je Umgebung; nie unter `.minimap/`.
+- [ ] Aufnahmen höchstens 2 MiB, 100 MiB je Umgebung; nie unter `.minimap/`; in eingecheckten Dateien steht keine Aufnahme-ID (S7).
 
 ## Comments
+
+- 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Aus Spike 03: Aufnahme vor dem Verbergen, `Page.captureScreenshot` hängt bei verborgener View; die Skalierung 1,5 ist dort nur erzwungen (`--force-device-scale-factor`) gemessen, auf etwa 1 DIP genau.
