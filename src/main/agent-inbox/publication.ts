@@ -36,6 +36,9 @@ type PublicationResult =
   | Exclude<ChatWriteResult, { ok: true }>
   | JournalRefusal
   | { reason: 'conflict' | 'unauthorized' }
+export type BeforeReservation = (
+  receipt: Pick<Reservation, 'messageId' | 'threadId' | 'fingerprint'>
+) => Promise<boolean>
 type Save = (docs: PublicationDocument, phase: 'new' | 'recover' | 'published') => Promise<ChatWriteResult>
 
 function apply(index: Index, entry: Entry): boolean {
@@ -108,7 +111,8 @@ export function createPublisher(hash: Sha256OfText) {
     journal: InboxJournal,
     command: PublicationRequest,
     live: () => Promise<boolean>,
-    save: Save
+    save: Save,
+    before?: BeforeReservation
   ): Promise<PublicationResult> => {
     const parsed = v.safeParse(publicationSchema, command)
     if (!parsed.success || (parsed.output.terminal && !parsed.output.executionId)) return { reason: 'invalid-fields' }
@@ -118,6 +122,7 @@ export function createPublisher(hash: Sha256OfText) {
     if ('reason' in index) return index
     const plan = reserve(parsed.output, index, hash)
     if (!plan) return { reason: 'conflict' }
+    if (!plan.prior && before && !(await before(plan.row))) return { reason: 'unavailable' }
     return publish(journal, index, plan, live, save)
   }
 

@@ -10,6 +10,7 @@ import { resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox
 import { createInboxScanner, type InboxScan } from './scan'
 import { appendReceipt, previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
 
+type PendingPublicationBase = Omit<PendingPublication, 'origin'>
 interface Parts extends RootDependencies {
   files: EnvironmentFiles
   writer: InboxThreadWriter
@@ -172,10 +173,11 @@ export function createInboxCoordinator(parts: Parts) {
   async function publicationBaseline(
     root: InboxRoot,
     journal: InboxJournal
-  ): Promise<{ initial: boolean } | JournalRefusal> {
+  ): Promise<{ initial: boolean; intents?: PendingPublicationBase[] | undefined } | JournalRefusal> {
     const previous = previousCheckpoint(journal, root)
     if ('reason' in previous) return previous
-    if (previous.value?.checkout === root.checkout) return { initial: !!previous.value.initial }
+    if (previous.value?.checkout === root.checkout)
+      return { initial: !!previous.value.initial, intents: previous.value.intents }
     const chats = childEntry(ROOT_ENTRY, '.minimap', 'chats')
     const kind = await parts.files.kind(root.root, chats, { follow: false })
     // Bei einem nachweislich leeren Stamm ist die leere Baseline bereits vollständig.
@@ -199,19 +201,34 @@ export function createInboxCoordinator(parts: Parts) {
         const log = await publications(root.root)
         if ('reason' in log) return log
         try {
-          let known = false
+          let prepared = false
           const active = async () =>
             !closed && sameCheckout(root, await resolveInboxRoot(parts, context)) && (await live())
           const result = await parts.writer.publish(root.root, log, command, active, {
             witness,
-            replay: () => {
-              known = true
+            before: async ({ messageId: id, threadId, fingerprint }) => {
+              const event = await appendReceipt(
+                journal,
+                root,
+                status.initial,
+                { id, threadId, fingerprint, actor: command.actor },
+                3
+              )
+              prepared = 'ok' in event
+              return prepared
             }
           })
           if ('reason' in result) return result
           // Eine Wiederholung darf auch nach Journalverlust oder Branchwechsel
           // keinen bereits verbrauchten Beleg wieder in den Abgleich einstellen.
-          if (known) return result
+          const pending = status.intents?.some(
+            (item) =>
+              item.id === result.messageId &&
+              item.threadId === result.threadId &&
+              item.actor === command.actor &&
+              item.fingerprint === result.fingerprint
+          )
+          if (!prepared && !pending) return result
           const receipt = {
             id: result.messageId,
             threadId: result.threadId,
