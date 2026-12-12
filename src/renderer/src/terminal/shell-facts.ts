@@ -21,12 +21,14 @@ export type ShellEnd =
 
 /** Was eine Shell zeigt: ihr Startordner, ob sie noch läuft und wie sie endete. */
 interface ShellFacts {
+  agent?: string
   state: 'open' | 'ended'
   folder?: string | undefined
   end?: ShellEnd | undefined
 }
 
 interface ShellTexts {
+  agentOpen?: string
   open: string
   ended: string
   endedCode: (code: number) => string
@@ -58,7 +60,7 @@ export function shellEndOf(exit: PtyExit): ShellEnd | undefined {
 
 /** Der Zustand als Wort, nie als Farbe allein (Entscheidung 8). */
 export function shellStateWord(shell: ShellFacts, texts: ShellTexts): string {
-  if (shell.state === 'open') return texts.open
+  if (shell.state === 'open') return shell.agent && texts.agentOpen ? texts.agentOpen : texts.open
   switch (shell.end?.kind) {
     case 'code':
       return texts.endedCode(shell.end.code)

@@ -7,10 +7,9 @@ import { api } from '../app/api'
 import { useMessages } from './use-i18n'
 
 type Folder = { key: string; path: string; busy: boolean }
-const provider = 'codex'
 
 /** Eine Anmeldung gehört zum Dialog. Der Auftrag gehört nach dem Start dem Hauptprozess. */
-export function useNativeStart(initialFolder: string | undefined) {
+export function useNativeStart(initialFolder: string | undefined, provider: string) {
   const actions = useNativeStartStore()
   const t = useMessages()
   const words = computed(() => t.value.sessionDialogs.newSession.native)
@@ -79,7 +78,7 @@ export function useNativeStart(initialFolder: string | undefined) {
     ownsLogin.value = method === 'signIn'
     connection.value = method === 'signIn' ? 'signing-in' : undefined
     try {
-      const answer = await actions.connect(method)
+      const answer = await actions.connect(method, provider)
       if (current !== generation) return
       ownsLogin.value = false
       if (answer.state !== 'ready') {
@@ -111,7 +110,7 @@ export function useNativeStart(initialFolder: string | undefined) {
     const key = folder.value
     if (opened?.folder !== key) {
       opened = undefined
-      const reply = await actions.open(key)
+      const reply = await actions.open(key, provider)
       if ('reason' in reply) return undefined
       opened = { folder: key, id: reply.value.snapshot.sessionId }
     }
@@ -141,7 +140,7 @@ export function useNativeStart(initialFolder: string | undefined) {
   onMounted(() => void check())
   onBeforeUnmount(() => {
     generation++
-    if (ownsLogin.value) void actions.connect('cancelSignIn')
+    if (ownsLogin.value) void actions.connect('cancelSignIn', provider)
   })
   return {
     words,

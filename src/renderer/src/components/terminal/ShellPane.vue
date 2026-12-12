@@ -48,7 +48,12 @@ defineExpose({ stage })
         </p>
       </div>
       <div class="end">
-        <button v-if="shell.state === 'ended'" type="button" class="button reopen" @click="shells.reopen(shellId)">
+        <button
+          v-if="shell.state === 'ended' && !shell.agent"
+          type="button"
+          class="button reopen"
+          @click="shells.reopen(shellId)"
+        >
           {{ t.environment.shellClose.reopen }}
         </button>
         <PaneActions ref="actions" :pane="pane" beside />

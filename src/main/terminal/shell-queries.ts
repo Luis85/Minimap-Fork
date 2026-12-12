@@ -87,9 +87,15 @@ export function shellProgramsOf(shells: Shells, runtimes: Runtimes, which: Shell
       (which.shellId === undefined || shellId === which.shellId)
   )
   return Promise.all(
-    open.flatMap(([pty, { shellId }]) => {
+    open.flatMap<Promise<ShellProgramOf>>(([pty, { shellId }]) => {
       const own = runtimes.get(Number(pty))
       if (!own) return []
+      if (own.shellInfo?.agent)
+        return Promise.resolve({
+          owner: own.owner,
+          shellId,
+          program: { running: true as const, command: own.shellInfo.agent }
+        })
       return processesWithin(own.pty, which.limitMs).then((below) => ({
         owner: own.owner,
         shellId,

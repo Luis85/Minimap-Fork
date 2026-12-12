@@ -20,6 +20,8 @@ import { nameOf, type Entry, type EventEntry } from '../../src/shared/contract/d
 import type { HostInfo } from '../../src/shared/host'
 import type { Language } from '../../src/shared/i18n'
 import { settingDefaults } from '../../src/shared/settings'
+import { targets } from '../../src/shared/provider-settings'
+import { models, efforts } from '../../src/shared/new-session'
 
 type Section = keyof typeof contract
 type Contract = typeof contract
@@ -78,6 +80,27 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   // Die Einstellungen liest fast jedes Fenster; ohne Vorgabe des Tests gelten die Vorgaben der Liste.
   fake.answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   fake.answer(contract.settings.all, settingDefaults)
+  fake.answer(contract.providers.preferences, () => ({
+    value: {
+      primary: targets.background,
+      folder: null,
+      last: null,
+      direct: false,
+      remember: false,
+      disabled: [],
+      file: null,
+      policy: null
+    }
+  }))
+  fake.answer(contract.providers.targets, () => [targets.background, targets.chat])
+  fake.answer(contract.providers.offer, () => ({
+    value: {
+      target: targets.background,
+      state: 'ready',
+      actions: ['start'],
+      options: { models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null })), profiles: [] }
+    }
+  }))
   const real = createApi(fake.transport)
 
   // Anmeldungen zählt die Hülle: `createApi` meldet sich je Kanal nur einmal beim Transport an.

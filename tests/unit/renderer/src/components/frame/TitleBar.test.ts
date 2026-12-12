@@ -35,6 +35,16 @@ const key = (type: 'keydown' | 'keyup', init: KeyboardEventInit): void => {
 }
 
 describe('TitleBar (app-rahmen/28)', () => {
+  it('lässt die Einrichtung ohne installierten Anbieter öffnen und überspringen', async () => {
+    const { wrapper, api } = mountBar({ environment })
+    await wrapper.get('button.provider-settings').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('button.skip').exists()).toBe(true))
+    expect(api.native.connection).not.toHaveBeenCalled()
+    await wrapper.get('button.skip').trigger('click')
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.get('.sidebar-toggle').attributes('disabled')).toBeUndefined()
+    expect(api.providers.savePreferences).not.toHaveBeenCalled()
+  })
   it('Startseite, Laden, Hinweis: nur ☰ und Ziehfläche, ohne die Teile einer Umgebung', () => {
     const { wrapper } = mountBar()
     const menu = wrapper.get('button[aria-haspopup="menu"]')

@@ -48,7 +48,7 @@ export interface Pipe {
   listen(line: (line: string) => void, end: () => void): void
 }
 
-async function findBinary() {
+export async function findBinary() {
   const directories = (process.env['PATH'] ?? '').split(';').filter(isAbsolute)
   const appData = process.env['APPDATA']
   if (appData)

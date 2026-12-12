@@ -11,8 +11,10 @@ import type { Terminals } from '../../terminal'
 import type { Worktrees } from '../../git'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
+import { startDirect, type DirectParts } from './start-direct'
 
-interface ShellDependencies {
+export interface ShellDependencies {
+  direct?: DirectParts
   platform: Pick<HostPlatform, 'shellTerminal'>
   terminals: Pick<
     Terminals,
@@ -116,12 +118,11 @@ async function startFolder(
   return found.kind === 'entry' ? found.target : undefined
 }
 
-export function routeShell(
-  router: AppRouter,
-  { platform, terminals, registry, files, scopeOf, worktrees }: ShellDependencies
-): Disposable {
+export function routeShell(router: AppRouter, parts: ShellDependencies): Disposable {
+  const { platform, terminals, registry, files, scopeOf, worktrees } = parts
   const pending = new WindowPart<ReturnType<typeof shellOpenings>>()
   return router.area(shell, {
+    startAgent: (input, sender) => startDirect(parts, sender, input),
     /** Im Wurzelordner der Umgebung des Fensters oder in einem ihrer Ordner; ohne Umgebung keine Shell. */
     open: async ({ shellId, size, folder, connection, retained }, sender): Promise<ShellOpened> => {
       const environment = sender.isDestroyed() ? null : registry.environmentOf(sender)
@@ -141,7 +142,7 @@ export function routeShell(
 
       // Eine Shell, die schon läuft (etwa nach dem Neuladen, terminal/48), bleibt mit ihrem Ordner; nur eine neue prüft ihn.
       if (terminals.shellsOf(sender).some((kept) => kept.shellId === shellId)) return spawn(environment.path)
-      if (retained) return CANCELLED
+      if (retained || shellId.startsWith('agent-')) return CANCELLED
 
       return pending.of(scope, shellOpenings).open(shellId, connection, async (isCurrent, attempt) => {
         const current = (): boolean => isCurrent() && scope.alive && !sender.isDestroyed()

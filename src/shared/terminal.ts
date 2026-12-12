@@ -133,6 +133,8 @@ type ShellRefusal = 'no-environment' | 'no-folder' | 'cancelled'
  * endete von selbst; ihr Ende kommt beim Öffnen nach dem Puffer.
  */
 export interface ShellKept {
+  /** Direkter Anbieter im Terminal, ohne bestätigte externe Gesprächs-ID. */
+  agent?: string
   shellId: string
   shell: string
   folder: string
