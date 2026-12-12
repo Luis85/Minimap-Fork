@@ -230,7 +230,22 @@ export const files = {
       fence: 'Codeblock',
       table: 'Tabelle'
     },
+    blocks: {
+      heading: 'Überschrift',
+      title: 'Titel',
+      text: 'Text',
+      target: 'Ziel',
+      alt: 'Bildbeschreibung',
+      path: 'Pfad',
+      language: 'Sprache',
+      first: 'Spalte 1',
+      second: 'Spalte 2',
+      value: 'Wert',
+      notice: 'Hinweis',
+      rule: 'Trennlinie'
+    },
     helpers: {
+      slash: 'Blöcke mit / einfügen',
       lists: 'Listen fortsetzen',
       numbers: 'Nummerierung fortsetzen',
       tasks: 'Aufgaben fortsetzen',
@@ -246,6 +261,7 @@ export const files = {
     search: 'Suchen',
     whitespace: 'Leerzeichen anzeigen',
     phrases: {
+      Completions: 'Vorschläge',
       Find: 'Suchen',
       Replace: 'Ersetzen',
       next: 'Weiter',

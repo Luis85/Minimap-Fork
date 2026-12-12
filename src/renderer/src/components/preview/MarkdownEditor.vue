@@ -7,6 +7,7 @@ import { openSearchPanel } from '@codemirror/search'
 import { toLf } from '../../../../shared/text-shape'
 import { useMessages } from '../../composables/use-i18n'
 import { api } from '../../app/api'
+import { blockCompletion } from '../../preview/markdown-slash'
 import { applyFormat, type FormatAction } from '../../preview/markdown-format'
 import { writingDefaults, writingExtensions } from '../../preview/markdown-writing'
 import MarkdownWriting from './MarkdownWriting.vue'
@@ -25,6 +26,7 @@ function format(action: FormatAction) {
   if (view) applyFormat(view, action)
 }
 const preferences = () => [
+  props.editable ? blockCompletion(t.value.files.writing, writing.value.slash) : [],
   props.editable ? writingExtensions(writing.value, api.host.id) : [],
   EditorState.readOnly.of(!props.editable),
   EditorView.editable.of(props.editable),
@@ -148,5 +150,18 @@ defineExpose({ place, cursor, focus: () => view?.focus() })
 .source-editor :deep(.cm-editor.cm-focused) {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
+}
+.source-editor :deep(.cm-tooltip-autocomplete) {
+  max-width: 100%;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  font-family: var(--sans);
+}
+.source-editor :deep(.cm-tooltip-autocomplete ul li[aria-selected]) {
+  color: var(--accent);
+  background: var(--selected);
 }
 </style>

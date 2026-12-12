@@ -9,6 +9,7 @@ import { applyFormat, formatShortcut, surround } from './markdown-format'
 
 export function writingDefaults() {
   return {
+    slash: true,
     lists: true,
     numbers: true,
     tasks: true,
