@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 74: Ungespeicherte Entwürfe wiederherstellen
 
 **What to build:** Lokale Sicherungen erlauben die Wiederaufnahme nach einem Absturz.
@@ -16,3 +20,5 @@ M5 · Dokumentänderungen · [Spezifikation, Q58, Q87](../specs/markdown-experie
 - [ ] Neustart mit veränderter Datei, ausgeschalteter Automatik und fehlgeschlagener Sicherung testen. Keine stille Löschung.
 
 ## Comments
+
+- 0e6a3f495 gebaut in Welle 6, Prüfung am Ende.

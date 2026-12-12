@@ -8,6 +8,17 @@ import { preview } from '@src/shared/contract/preview'
 const accepts = (schema: v.GenericSchema, input: unknown): boolean => v.safeParse(schema, input).success
 
 describe('Vertrag Vorschau', () => {
+  it('nimmt lokale Entwürfe nur mit gültigem Markdown-Pfad, Revision und begrenztem Text an', () => {
+    const draft = { text: 'Text', baseHash: 'h1' }
+    const change = { path: 'docs/Entwurf.MD', expected: null, draft }
+    const input = preview.writeMarkdownDraft.input
+    expect(accepts(input, change)).toBe(true)
+    for (const path of ['../Plan.md', '/Plan.md', 'Plan.txt', ''])
+      expect(accepts(input, { ...change, path })).toBe(false)
+    expect(accepts(input, { ...change, expected: 3 })).toBe(false)
+    expect(accepts(input, { ...change, draft: { ...draft, text: 'a'.repeat(2 * PREVIEW_TEXT_BYTES + 1) } })).toBe(false)
+  })
+
   it('nimmt als Slot nur eine Feld-ID (app-rahmen/46)', () => {
     expect(accepts(preview.show.input, { slot: 'p1', path: 'a.txt' })).toBe(true)
     expect(accepts(preview.show.input, { slot: 'p123456789' })).toBe(true)
