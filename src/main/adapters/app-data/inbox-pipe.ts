@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import type { InboxConnection, InboxHandler, InboxIdentity, InboxLease, InboxResult } from '../../ports/inbox-host'
+import { isRecord } from '../../../shared/util/as-object'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 
 const refused = { reason: 'unavailable' } as const
@@ -53,12 +54,13 @@ async function* lines(socket: Socket) {
   let rest = ''
   for await (const part of socket) {
     rest += String(part)
+    for (let at = rest.indexOf('\n'); at >= 0; at = rest.indexOf('\n')) {
+      const line = rest.slice(0, at)
+      if (Buffer.byteLength(line) + 1 > maxBytes) return
+      rest = rest.slice(at + 1)
+      yield line
+    }
     if (Buffer.byteLength(rest) > maxBytes) return
-    const at = rest.indexOf('\n')
-    if (at < 0) continue
-    if (at !== rest.length - 1) return
-    yield rest.slice(0, at)
-    rest = ''
   }
 }
 
@@ -120,42 +122,72 @@ async function serve(socket: Socket, secret: string, receive: InboxHandler) {
   }
   send(socket, mac(secret, 'ready', challenge))
   socket.setTimeout(0)
+  let waiting = false
+  let response = 0
+  function reply(request: number, value: unknown) {
+    if (!socket.destroyed && !writeFrame(socket, secret, challenge + ':reply:' + response++, { request, value }))
+      socket.destroy()
+  }
+  // Ein einziges begrenztes Warten darf neben den weiterhin geordneten Befehlen laufen.
   for (let seq = 0; !socket.destroyed; seq++) {
     const request = await readFrame(input, secret, challenge + ':request:' + seq)
     if (!request) return
-    const reply = await receive(peer, request.value)
-    if (!writeFrame(socket, secret, challenge + ':reply:' + seq, reply)) return
+    if (isRecord(request.value) && request.value['name'] === 'wait_for_reply') {
+      if (waiting) {
+        reply(seq, { reason: 'busy' })
+        continue
+      }
+      waiting = true
+      void receive(peer, request.value)
+        .catch(() => refused)
+        .then((result) => {
+          waiting = false
+          reply(seq, result)
+        })
+    } else reply(seq, await receive(peer, request.value))
   }
 }
 
+const responseSchema = v.strictObject({
+  request: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  value: v.unknown()
+})
 function connection(socket: Socket, input: Lines, secret: string, challenge: string): InboxConnection {
   let seq = 0
-  let tail = Promise.resolve<unknown>(undefined)
-  async function exchange(value: unknown) {
-    const current = seq++
-    if (socket.destroyed || !writeFrame(socket, secret, challenge + ':request:' + current, value)) {
-      socket.destroy()
-      return refused
-    }
-    socket.setTimeout(30000)
-    const result = await readFrame(input, secret, challenge + ':reply:' + current)
-    socket.setTimeout(0)
-    if (!result) socket.destroy()
-    return result?.value ?? refused
+  const pending = new Map<number, (value: unknown) => void>()
+  function close() {
+    socket.destroy()
+    for (const resolve of pending.values()) resolve(refused)
+    pending.clear()
   }
-  return {
-    request(value) {
-      tail = tail
-        .then(() => exchange(value))
-        .catch(() => {
-          socket.destroy()
-          return refused
-        })
-      return tail
-    },
-    close: () => {
-      socket.destroy()
+  // MAC und laufende Nummer schützen die Zustellreihenfolge. Die signierte
+  // Anfragenummer ordnet eine spätere Antwort dem richtigen Aufrufer zu.
+  async function replies() {
+    for (let n = 0; !socket.destroyed; n++) {
+      const frame = await readFrame(input, secret, challenge + ':reply:' + n)
+      const parsed = v.safeParse(responseSchema, frame?.value)
+      if (!parsed.success) return
+      const { request, value } = parsed.output
+      const resolve = pending.get(request)
+      if (!resolve) return
+      pending.delete(request)
+      if (!pending.size) socket.setTimeout(0)
+      resolve(value)
     }
+  }
+  void replies().then(close, close)
+  return {
+    async request(value) {
+      if (socket.destroyed) return refused
+      if (pending.size >= 16) return { reason: 'busy' }
+      const current = seq++
+      return new Promise<unknown>((resolve) => {
+        pending.set(current, resolve)
+        socket.setTimeout(30000)
+        if (!writeFrame(socket, secret, challenge + ':request:' + current, value)) close()
+      })
+    },
+    close
   }
 }
 

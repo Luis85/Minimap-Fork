@@ -18,7 +18,9 @@ describe('Desktop-Hinweise für die Inbox', () => {
     memory = initialMemory()
     focused = false
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+  })
   function setup() {
     const notices = createInboxNotices({ show, focused: () => (focused ? root : undefined), read: () => memory })
     const observer = notices.attach(root, root)
