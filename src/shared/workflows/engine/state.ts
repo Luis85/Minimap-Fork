@@ -27,7 +27,7 @@ const pending = v.object({
   status: v.picklist(['running', 'waiting', 'unknown', 'failed', 'rejected']),
   questionId: v.optional(id)
 })
-const fork = v.object({ id: positive, count: positive, parentId: v.optional(id) })
+const fork = v.object({ id: positive, count: positive, branch: v.optional(id), parentId: v.optional(id) })
 const token = v.object({
   id: positive,
   nodeId: id,

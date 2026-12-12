@@ -33,5 +33,5 @@ export interface WorkflowExecutor {
 }
 
 export type PrepareWorkspace = (
-  input: Pick<WorkflowExecution, 'environment' | 'run' | 'node' | 'command'>
-) => Promise<{ cwd: AbsolutePath } | { reason: string }>
+  input: Pick<WorkflowExecution, 'environment' | 'run' | 'node' | 'command' | 'stillAllowed' | 'signal'>
+) => Promise<{ cwd: AbsolutePath } | { reason: 'unavailable' | 'changed' | 'denied' }>

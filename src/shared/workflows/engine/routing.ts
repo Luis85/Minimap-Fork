@@ -29,13 +29,12 @@ function leave(ctx: Context, token: Token, node: WorkflowNode) {
   )
   const flows = node.kind === 'parallel' ? outgoing : choose(state, outgoing)
   if (!flows.length || (node.kind !== 'parallel' && flows.length !== 1)) return false
-  let forks = token.forks
-  if (flows.length > 1) {
-    const frame = { id: ++state.sequence, count: flows.length, parentId: node.parentId }
-    forks = [...forks, frame]
-  }
+  const frame = flows.length > 1 ? { id: ++state.sequence, count: flows.length, parentId: node.parentId } : undefined
   removeToken(state, token)
-  for (const flow of flows) enter(state, flow.targetId, forks, flow.id)
+  for (const flow of flows) {
+    const stack = frame ? [...token.forks, { ...frame, branch: flow.id }] : token.forks
+    enter(state, flow.targetId, stack, flow.id)
+  }
   return true
 }
 
