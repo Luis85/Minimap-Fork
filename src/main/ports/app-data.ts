@@ -17,6 +17,7 @@ export const APP_FILES = {
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
   inboxDeferrals: 'inbox-deferrals.json',
+  inboxBackground: 'inbox-background.json',
   inboxView: 'inbox-view.json',
   inboxTemplates: 'inbox-templates.json',
   inboxDrafts: 'inbox-drafts.json'
