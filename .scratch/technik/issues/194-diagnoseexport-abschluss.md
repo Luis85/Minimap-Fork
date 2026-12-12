@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 194: Abschluss des Diagnoseexports prüfen
@@ -16,11 +16,13 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Der Zeitablauf lässt operations.jsonl lesbar und verhindert überlappende Aufnahmen.
-- [ ] Erfolg verlangt einen lesbaren Chromium-Trace und die erwarteten Ereignisse.
+- [x] Der Zeitablauf lässt operations.jsonl lesbar und verhindert überlappende Aufnahmen.
+- [x] Erfolg verlangt einen lesbaren Chromium-Trace und die erwarteten Ereignisse.
 
 ## Comments
 
 - 2026-12-12, Welle 0. Aus den Nachprüfungen von PR 35, Basis `47ca5910c`.
 
 - 2026-12-12, Gebaut in Welle 4, Prüfung am Ende. `7695971e1`. Der E2E-Treiber prüft das Fehlerprotokoll des aktuellen Stopps und liest im Erfolgsfall den Chromium-Trace. 5 Diagnose-Tests bestanden. Der Produktcode und dessen Frist bleiben unverändert.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

@@ -18,9 +18,9 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Paketprüfung für macOS (Inhalt der `.app`, wie unter Windows).
-- [ ] Starttest für macOS.
-- [ ] `check:full` nutzt beide unter macOS; die README nennt sie.
+- [x] Paketprüfung für macOS (Inhalt der `.app`, wie unter Windows).
+- [x] Starttest für macOS.
+- [x] `check:full` nutzt beide unter macOS; die README nennt sie.
 - [ ] Auf einem Mac gelaufen; das Ergebnis steht unter Comments.
 
 ## Comments
@@ -33,3 +33,7 @@ stage: build
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Die vorhandene Paketprüfung für Apple Silicon in check:full einbinden und das Paket mit isoliertem Profil kurz starten. 2. Keine Installation oder Änderung der Nutzerdaten. Ausführung auf dem Mac bleibt getrennt nachzuweisen.
 
 - 2026-12-12, Gebaut in Welle 4, Prüfung am Ende. `d8b8bfcc4`, `e3a73833c`, `72bb8601c`. Paketinhalt und Start im eigenen Profil sind verdrahtet. 14 Windows-Tests mit Modellpaketen bestanden, Unix-Ausführrechte wurden übersprungen. Echte Ausführung auf Apple Silicon und Linux erforderlich.
+
+- 2026-12-12, Die neue Prozessprüfung meldet Restprozesse und schlägt fehl. `9281bc68e` entfernt Signale an fremde oder neu vergebene PIDs aus einer vorigen ps-Momentaufnahme. `eb47cf13e` trennt Paketprüfung und Aufräumen nach dem ersten Befund des Quality-Audits.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code. Der erste Gesamtlauf meldete viermal `Failed to start threads worker` bei 8.965 bestandenen Tests. Die vier Dateien bestanden auf Basis und Zweig mit je 83/83. Die sechs Zeitüberschreitungen im Schnelllauf betrafen Setup, Epics und die Unix-Simulation. Die drei Dateien bestanden auf beiden Ständen mit je 66/66. Die vier verletzten Testgrenzen und die auffälligen Funktionen im ersten Audit wurden korrigiert.

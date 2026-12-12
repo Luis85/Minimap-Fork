@@ -26,12 +26,14 @@ references:
 
 ## Kriterien (Entwurf)
 
-- [ ] Ein Weg für „Session im Hintergrund starten, danach in ein Ziel“; kein privater Doppelgänger in `new-session.ts`.
+- [x] Ein Weg für „Session im Hintergrund starten, danach in ein Ziel“; kein privater Doppelgänger in `new-session.ts`.
 - [ ] Verhalten der Felder unverändert (E2E app-rahmen/38, 39, 43 grün).
-- [ ] `npm run check` und `npm run quality:change` grün.
+- [x] `npm run check` und `npm run quality:change` grün.
 
 ## Comments
 
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Gemeinsamer Hintergrundstart für die vorhandenen Ziele. 2. Ändert sich das Ziel, bleibt eine bereits gestartete Session ohne Zuordnung zum alten Feld erhalten. Keine Änderung der Bedienung oder der Behandlung unvollständiger Worktrees.
 
 - 2026-12-12, Gebaut in Welle 2, Prüfung am Ende. `329a97399`, `24c819046`. Die gemeinsame Funktion launch registriert die gestartete Session und verknüpft das Ticket unabhängig davon, ob das Zielfeld noch passt. 87 Tests in sechs Dateien bestanden.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code. Der erste Gesamtlauf meldete viermal `Failed to start threads worker` bei 8.965 bestandenen Tests. Die vier Dateien bestanden auf Basis und Zweig mit je 83/83. Die sechs Zeitüberschreitungen im Schnelllauf betrafen Setup, Epics und die Unix-Simulation. Die drei Dateien bestanden auf beiden Ständen mit je 66/66. Die vier verletzten Testgrenzen und die auffälligen Funktionen im ersten Audit wurden korrigiert.

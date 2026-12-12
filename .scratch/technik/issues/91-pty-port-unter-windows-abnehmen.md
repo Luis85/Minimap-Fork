@@ -20,7 +20,7 @@ Bezug: [Review](../../../docs/review/tauri-readiness.md), Abschnitt C. Plan: [Ta
 ## Abnahmekriterien
 
 - [ ] `npm run check:full` unter Windows grün; die Ausgabe steht unter „Comments“.
-- [ ] Die Konformitätssuite läuft gegen den Windows-Adapter grün.
+- [x] Die Konformitätssuite läuft gegen den Windows-Adapter grün.
 - [ ] Die Punkte von Hand sind geprüft und unter „Comments“ festgehalten.
 - [ ] Die Messwerte liegen innerhalb der bisherigen Streuung.
 
@@ -31,3 +31,7 @@ Koordinator, 8. Dezember 2026: Seit technik/53 schickt das Start-Terminal unter 
 - 2026-12-12, Windows x64, Node 24, node-pty 1.2.0-beta.19, Claude Code 2.1.346. Vor der Integration des neuen Helfers unter CPU-Volllast im bereits vertrauten Minimap-Ordner. Erste Programmausgabe mit eingebautem ConPTY 3.588 ms, mit mitgeliefertem ConPTY 2.888 ms. Zehn Wiederholungen mit `measure-pty-start` ergaben 10/10 mit Ausgabe, Skriptmedian 6.811 ms und Maximum 9.395 ms. Die beiden eigens gestarteten Sessions wurden mit Exit-Code 0 gestoppt und erschienen danach nicht mehr in der Liste. Lokale Skriptkopien mit eindeutigen Namen und Prüfung der Startantwort. Keine Aussage über die Streuung bei Leerlauf. Protokolle unter `artifacts/waves/live-*.log`.
 
 - 2026-12-12, Das zuvor vollständig übersprungene Windows-ConPTY-Modul führte im Arbeitsbaum von terminal/55 50 Fälle gegen den echten Helfer aus. Alle 50 bestanden einschließlich getrennter Prozessbäume mit unabhängigem Testdienst. Der Testdienst ist kein Claude-Dienst. Die vollständige Paketabnahme bleibt getrennt.
+
+- 2026-12-12, Nachlauf auf Windows x64, gleicher vertrauenswürdiger Minimap-Ordner, Claude Code 2.1.346. Das Messskript startet node-pty direkt. Erste Programmausgabe mit systemeigenem ConPTY 3.189 ms und mitgeliefertem ConPTY 2.543 ms. Zehn Wiederholungen mit DA1: Skriptmedian 4.717 ms, Maximum 5.548 ms, 10/10 mit Ausgabe. Die unterschiedlichen Nebenlasten vor und nach dem Umbau erlauben keinen Schluss auf einen Geschwindigkeitsgewinn. Alle 24 eigenen Test-IDs aus beiden Paaren und beiden Zehnerläufen waren nach dem Stoppen nicht mehr unter `claude agents --json` gelistet. Kein Beenden des gemeinsam genutzten Diensts.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 195: Neustart im Inbox-Test vom vorherigen Fenster lösen
@@ -16,11 +16,13 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Beide Profile und die unveränderte ID sind nach einem echten Neustart geprüft.
-- [ ] Kein global höheres Zeitlimit, kein Retry, keine ausgelassene Prüfung.
+- [x] Beide Profile und die unveränderte ID sind nach einem echten Neustart geprüft.
+- [x] Kein global höheres Zeitlimit, kein Retry, keine ausgelassene Prüfung.
 
 ## Comments
 
 - 2026-12-12, Welle 0. Aus den Nachprüfungen von PR 35, Basis `47ca5910c`.
 
 - 2026-12-12, Gebaut in Welle 4, Prüfung am Ende. `be3e46693`. Neustart und beide Profile bleiben echte Prüfschritte. Der Test wartet auf das neue Startfenster, die Projektkarte, die Inbox und den Dialog. Nur dieser Fall erhält wie der zweite Inbox-Neustartfall 75 s statt 45 s. Keine Änderung der globalen Fristen.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 193: Attach vor dem ersten Bild reproduzierbar prüfen
@@ -16,11 +16,13 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Die Fälle zum frühen und späten Ende unterscheiden sich reproduzierbar.
-- [ ] Die bisherigen Assertions, Produktfristen und die echte PTY bleiben erhalten.
+- [x] Die Fälle zum frühen und späten Ende unterscheiden sich reproduzierbar.
+- [x] Die bisherigen Assertions, Produktfristen und die echte PTY bleiben erhalten.
 
 ## Comments
 
 - 2026-12-12, Welle 0. Aus den Nachprüfungen von PR 35, Basis `47ca5910c`.
 
 - 2026-12-12, Gebaut in Welle 4, Prüfung am Ende. `bd7a1fd7c`. Der Fake-Einstieg legt ausschließlich für die beiden Fixtures zum frühen Attach-Ende die letzte Ausgabe direkt vor die echte Exit-Meldung. 35 fokussierte Tests bestanden. Keine Änderung der Produktfristen.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.
