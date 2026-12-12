@@ -11,6 +11,8 @@ export const inboxJobs = {
   apply: 'Übernehmen',
   close: 'Schließen',
   retry: 'Veröffentlichung wiederholen',
+  resolve: 'Als gescheitert abschließen',
+  confirmEnd: 'Die Ausführung ist nachweislich beendet',
   confirm: 'Neu zuweisen und bisherigen Empfänger benachrichtigen',
   missing: 'Keine weiteren Empfänger',
   pending: 'Veröffentlichung ausstehend',
@@ -22,6 +24,7 @@ export const inboxJobs = {
     reassign: 'Neu zuweisen'
   },
   outcome: {
+    resolve: 'Ende bestätigt',
     complete: 'Erledigt',
     decline: 'Abgelehnt',
     block: 'Blockiert',

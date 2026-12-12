@@ -4,6 +4,7 @@ import { type InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { JobAction, JobSummary, JobResult } from '../../../../shared/agent-inbox/jobs'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
+import InboxJobTarget from './InboxJobTarget.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import InboxJobContinuation from './InboxJobContinuation.vue'
 
@@ -24,7 +25,11 @@ const emit = defineEmits<{
 const store = useInboxStore()
 const t = useMessages()
 const words = computed(() => t.value.inboxJobs)
-const kind = ref<JobAction['kind']>('complete')
+const kind = ref<Exclude<JobAction['kind'], 'resolve'>>('complete')
+const resolution = computed(() => props.job.state === 'uncertain')
+const reassign = computed(() => !resolution.value && kind.value === 'reassign')
+const requiresConfirmation = computed(() => resolution.value || reassign.value)
+const confirmation = computed(() => (resolution.value ? words.value.confirmEnd : words.value.confirm))
 const target = ref('')
 const note = ref('')
 const confirmed = ref(false)
@@ -32,25 +37,22 @@ const error = ref<Extract<JobResult, { reason: string }>['reason']>()
 const busy = ref(false)
 const revision = props.job.revision
 const pending = computed(() =>
-  props.job.decision && !props.job.decision.notificationId ? props.job.decision : undefined
+  !resolution.value &&
+  props.job.decision &&
+  props.job.decision.action.kind !== 'resolve' &&
+  !props.job.decision.notificationId
+    ? props.job.decision
+    : undefined
 )
 const editable = computed(
-  () => !props.archived && ['queued', 'declined', 'blocked', 'question'].includes(props.job.state)
+  () => !props.archived && ['queued', 'declined', 'blocked', 'question', 'uncertain'].includes(props.job.state)
 )
-const targets = computed(() =>
-  store.profiles.filter((agent) => {
-    const id = 'agent:' + agent.id
-    if (props.message.to.includes(id) || id === props.message.from) return false
-    if (agent.activation === 'disabled' && agent.provider !== 'mailbox') return false
-    return (
-      props.message.from === 'human:owner' ||
-      store.profiles.some((sender) => 'agent:' + sender.id === props.message.from && sender.allowedTargets.includes(id))
-    )
-  })
-)
-const valid = computed(
-  () => !!pending.value || (!!note.value.trim() && (kind.value !== 'reassign' || (!!target.value && confirmed.value)))
-)
+const valid = computed(() => {
+  if (pending.value) return true
+  if (!note.value.trim()) return false
+  if (resolution.value) return confirmed.value
+  return kind.value !== 'reassign' || (!!target.value && confirmed.value)
+})
 function jump() {
   const decision = props.job.decision
   if (decision?.replacementThread && decision.replacementId)
@@ -60,15 +62,15 @@ const decisionLabel = computed(() => {
   const decision = props.job.decision
   return decision ? words.value.outcome[decision.action.kind] + ' · ' + decision.action.note : undefined
 })
-const targetOptions = computed(() => {
-  const choices = targets.value.map((agent) => ({ name: agent.name, id: 'agent:' + agent.id }))
-  return choices.length ? choices : [{ name: words.value.missing, id: '' }]
+const submitLabel = computed(() => {
+  if (pending.value) return words.value.retry
+  return resolution.value ? words.value.resolve : words.value.apply
 })
-const submitLabel = computed(() => (pending.value ? words.value.retry : words.value.apply))
 const canApply = computed(() => editable.value && valid.value && !busy.value)
 const errors = computed(() => (error.value ? words.value.error[error.value] : undefined))
 const replacement = computed(() => props.job.decision?.replacementId)
 function actionForJob(): JobAction {
+  if (resolution.value) return { kind: 'resolve', confirmed: true, note: note.value }
   return (
     pending.value?.action ??
     (kind.value === 'reassign'
@@ -112,22 +114,16 @@ async function apply() {
       <button v-if="replacement" class="button quiet" @click="jump">{{ words.next }}</button>
       <p v-if="pending" role="status">{{ words.pending }}</p>
       <fieldset v-else-if="editable" :disabled="busy">
-        <label
+        <label v-if="!resolution"
           >{{ words.title }}
           <select class="inbox-select" v-model="kind">
             <option v-for="(label, id) in words.action" :key="id" :value="id">{{ label }}</option>
           </select>
         </label>
-        <template v-if="kind === 'reassign'">
-          <label
-            >{{ words.target }}
-            <select class="inbox-select" v-model="target" :disabled="!targets.length">
-              <option v-for="agent in targetOptions" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
-            </select>
-          </label>
-
-          <label class="confirm"><input type="checkbox" v-model="confirmed" />{{ words.confirm }}</label>
-        </template>
+        <InboxJobTarget v-if="reassign" v-model="target" :message="message" />
+        <label v-if="requiresConfirmation" class="confirm"
+          ><input type="checkbox" v-model="confirmed" />{{ confirmation }}</label
+        >
         <label
           >{{ words.note }}<textarea class="inbox-select" v-model="note" rows="3" maxlength="4000" required />
         </label>
