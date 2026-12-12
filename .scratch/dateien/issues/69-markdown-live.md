@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 69: Entwürfe unmittelbar darstellen
 
 **What to build:** Die Vorschau zeigt lokale Eingaben ohne Speichern und verwirft veraltete Ergebnisse.
@@ -16,3 +20,5 @@ M4 · Editor · [Spezifikation, Q51, Q77, Q79](../specs/markdown-experience.md) 
 - [ ] Schnelle Eingabefolge mit vertauschten Worker-Antworten testen und die Latenz am Referenzdokument messen.
 
 ## Comments
+
+- 84472b041 gebaut in Welle 7, Prüfung am Ende.
