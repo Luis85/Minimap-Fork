@@ -866,28 +866,28 @@ summary{cursor:pointer;font-weight:600}
 .vpage td{max-width:320px}
 .vpage td:first-child .button{padding-left:0}
 
-/* Der Titel öffnet die Zustellung über die gesamte Auftragszeile. */
-.job-list tbody tr { position: relative; }
-.job-list .button.quiet,
-.job-list .button.quiet:hover:not(:disabled) {
+/* Die ganze Zeile öffnet die Zustellung oder das Agentenprofil. */
+.inbox-table tbody tr { position: relative; }
+.inbox-table .button.quiet,
+.inbox-table .button.quiet:hover:not(:disabled) {
   padding-inline: 0;
   border-color: transparent;
   background: transparent;
 }
-.job-list [data-v2=job]::after { content: ''; position: absolute; inset: 0; }
-.job-list [data-v2=job]:focus-visible { outline: none; }
-.job-list tbody tr:has(:focus-visible) {
+.inbox-table tbody button::after { content: ''; position: absolute; inset: 0; }
+.inbox-table tbody button:focus-visible { outline: none; }
+.inbox-table tbody tr:has(:focus-visible) {
   background: var(--hover);
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-.job-list th .button.quiet { color: var(--muted); }
+.inbox-table th .button.quiet { color: var(--muted); }
 @media (hover: hover) {
-  .job-list tbody tr:hover { background: var(--hover); }
-  .job-list th .button.quiet:hover:not(:disabled) { color: var(--text); }
+  .inbox-table tbody tr:hover { background: var(--hover); }
+  .inbox-table th .button.quiet:hover:not(:disabled) { color: var(--text); }
 }
-.job-list tbody tr:has(:active) { background: var(--selected); }
-.list-buttons [data-v2=assign]:hover:not(:disabled) { border-color: transparent; }
+.inbox-table tbody tr:has(:active) { background: var(--selected); }
+.list-buttons :is([data-v2=assign],[data-v2=template]):hover:not(:disabled) { border-color: transparent; }
 .vpage td small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .light .button.primary{color:#fff;background:#315b94}
 .light .vpage select,.light input,.light textarea,.light select{color-scheme:light}
@@ -2546,7 +2546,7 @@ function otherView(){
  return `<div class="vpage"><div class="vrow"><input type="search" id="lookup" aria-label="Durchsuchen" placeholder="Durchsuchen" value="${esc(S.query)}">
  <select id="group" aria-label="Filter"><option value="">${directory?'Alle Anbieter':'Alle Zustände'}</option>${choices.map(x=>`<option ${x===S.provider?'selected':''}>${esc(x)}</option>`).join('')}</select>
  ${directory?btn('Kommunikation','matrix')+btn('Team anlegen','team'):''}</div>
- <table class="${directory?'agent-listing':'job-list'}"><thead><tr><th>${btn((directory?'Agent':'Auftrag')+' ↕','sort')}</th><th class="optional">${directory?'Anbieter':'Von'}</th><th>${directory?'Aktivierung':'An'}</th><th>Status</th></tr></thead><tbody>
+ <table class="inbox-table"><thead><tr><th>${btn((directory?'Agent':'Auftrag')+' ↕','sort')}</th><th class="optional">${directory?'Anbieter':'Von'}</th><th>${directory?'Aktivierung':'An'}</th><th>Status</th></tr></thead><tbody>
  ${visible.map(([label,desc,from,to,status,id,symbol,state])=>`<tr><td>${btn(symbol+' '+label,directory?'profile':'job',id)}<small>${esc(desc)}</small></td><td class="optional">${esc(from)}</td><td>${esc(to)}</td><td><span class="dword d-${state||({'Beschäftigt':'running','Ungültig':'invalid','Nicht verbunden':'uncertain','Nicht verfügbar':'failed'})[status]||'queued'}">${esc(status)}</span></td></tr>`).join('')}
  </tbody></table>${visible.length?'':'Keine Treffer'}</div>`
 }
@@ -2628,8 +2628,9 @@ function popup(title,body,foot='',cls='narrow'){
  dlg().querySelector('[autofocus], .dialog-stack input:not([type=checkbox]), .dialog-stack select, .dialog-stack button, .dialog-stack summary, .actions button')?.focus()
 }
 function templateDialog(){
- popup('Agent anlegen',`<label>Vorlage <select id="preset">${['Architekt','Prüfer','Tester','Implementierer','Recherche','Dokumentation','Koordinator'].map(x=>`<option>${x}</option>`).join('')}</select></label>
- <label>Name <input type="text" id="agentname" placeholder="Anzeigename"></label><label>Anbieter <select id="provider"><option>Claude Code</option><option>Extern · MCP</option></select></label>
+ popup('Agent anlegen',`<label>Name <input type="text" id="agentname" placeholder="Anzeigename"></label>
+ <label>Vorlage <select id="preset"><option value="">Keine Vorlage</option>${['Architekt','Prüfer','Tester','Implementierer','Recherche','Dokumentation','Koordinator'].map(x=>`<option>${x}</option>`).join('')}</select></label>
+ <label>Anbieter <select id="provider"><option>Claude Code</option><option>Extern · MCP</option></select></label>
  <label>Aktivierung <select id="activation"><option value="manual">Manuell</option><option value="addressed">Bei Adressierung</option><option value="mailbox">Nur Postfach</option></select></label>`,btn('Abbrechen','close')+btn('Profil bearbeiten','editTemplate','',true))
 }
 function observeUnread(c,box){
@@ -2986,7 +2987,7 @@ function v2Action(action,id){
   case 'editTemplate':{
    const preset=$('#preset').value, name=$('#agentname').value.trim()||preset, provider=$('#provider').value, activation=$('#activation').value
    closeDialog();openDialog('agent:new')
-   Object.assign(S.dialogDraft,{name,desc:preset,provider,mailbox:provider!=='Claude Code'||activation==='mailbox',activation:activation==='mailbox'?'manual':activation,rights:['Implementierer','Dokumentation'].includes(preset)?'edit':'read-only',prompt:'Übernimm die Rolle „'+preset+'“ im Projekt und veröffentliche das Ergebnis.'})
+   Object.assign(S.dialogDraft,{name,desc:preset,provider,mailbox:provider!=='Claude Code'||activation==='mailbox',activation:activation==='mailbox'?'manual':activation,rights:['Implementierer','Dokumentation'].includes(preset)?'edit':'read-only',prompt:preset?'Übernimm die Rolle „'+preset+'“ im Projekt und veröffentliche das Ergebnis.':''})
    buildDialog();$('[data-ag=name]').focus();return
   }
   case 'setup':popup('Projekt einrichten',['.minimap/inbox/PROTOCOL.md','.minimap/inbox/schemas/','Agenten-Skill','Beispielprofile','/.minimap/chats/ in .gitignore'].map(x=>`<label><input type="checkbox" ${x==='Beispielprofile'?'':'checked'} data-setup="${x}"> ${x}</label>`).join(''),btn('Abbrechen','close')+btn('Auswahl übernehmen','applySetup','',true));return
