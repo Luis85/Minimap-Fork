@@ -205,6 +205,32 @@ export const files = {
     failedEntry: (path: string, reason: string) => `${path}: ${reason}`,
     refused: 'liegt außerhalb des Ordners'
   },
+  codeMirror: {
+    search: 'Suchen',
+    whitespace: 'Leerzeichen anzeigen',
+    phrases: {
+      Find: 'Suchen',
+      Replace: 'Ersetzen',
+      next: 'Weiter',
+      previous: 'Zurück',
+      all: 'Alle',
+      'match case': 'Groß-/Kleinschreibung',
+      regexp: 'Regulärer Ausdruck',
+      'by word': 'Ganzes Wort',
+      replace: 'Ersetzen',
+      'replace all': 'Alle ersetzen',
+      close: 'Schließen',
+      'current match': 'Aktueller Treffer',
+      'on line': 'in Zeile',
+      'Folded lines': 'Eingeklappte Zeilen',
+      'Unfolded lines': 'Ausgeklappte Zeilen',
+      to: 'bis',
+      'folded code': 'Eingeklappter Code',
+      unfold: 'Ausklappen',
+      'Fold line': 'Zeile einklappen',
+      'Unfold line': 'Zeile ausklappen'
+    }
+  },
   editing: {
     reviewTitle: 'Rückmeldung im Projekt speichern?',
     reviewGit:

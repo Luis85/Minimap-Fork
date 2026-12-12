@@ -193,6 +193,32 @@ export const files: FilesMessages = {
     failedEntry: (path, reason) => `${path}: ${reason}`,
     refused: 'is outside the folder'
   },
+  codeMirror: {
+    search: 'Find',
+    whitespace: 'Show whitespace',
+    phrases: {
+      Find: 'Find',
+      Replace: 'Replace',
+      next: 'next',
+      previous: 'previous',
+      all: 'all',
+      'match case': 'match case',
+      regexp: 'regexp',
+      'by word': 'by word',
+      replace: 'replace',
+      'replace all': 'replace all',
+      close: 'close',
+      'current match': 'current match',
+      'on line': 'on line',
+      'Folded lines': 'Folded lines',
+      'Unfolded lines': 'Unfolded lines',
+      to: 'to',
+      'folded code': 'folded code',
+      unfold: 'unfold',
+      'Fold line': 'Fold line',
+      'Unfold line': 'Unfold line'
+    }
+  },
   editing: {
     reviewTitle: 'Save feedback in the project?',
     reviewGit:

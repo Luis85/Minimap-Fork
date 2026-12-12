@@ -98,7 +98,7 @@ nordlicht(({ openProject }) => {
       await expect(find('article h1', preview())).toHaveText('Nordlicht', innerText)
       await expect(gutter()).not.toBeAttached()
       await find('button=Quelltext').click()
-      await expect(gutter()).toHaveText('1\n2\n3', innerText)
+      await expect(find('.cm-lineNumbers', preview())).toContainText('3', innerText)
     } finally {
       await Promise.all([plain, code, markdown].map((file) => rm(file, { force: true })))
     }
@@ -115,7 +115,7 @@ nordlicht(({ openProject }) => {
         `<img src="x" onerror="${script}">`,
         '![Bild aus dem Netz](https://example.invalid/pixel.png)',
         '[Netzlink](https://example.invalid/seite)',
-        '[Dateilink](README.md)'
+        '[Dateilink](../ausserhalb.md)'
       ].join('\n\n')
     )
     await writeFile(
