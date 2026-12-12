@@ -99,7 +99,7 @@ export function runClaudePrint(
   if (deadline <= Date.now()) return Promise.resolve({ reason: 'timeout' })
   const env = printEnvironment(environment)
   // Nur der verifizierte Turn liefert diese einmalige Zuordnung. Kein geerbter Client.
-  if (options.inboxTurn) env.MINIMAP_INBOX_TURN = options.inboxTurn
+  if (options.inboxTurn) env['MINIMAP_INBOX_TURN'] = options.inboxTurn
   return new Promise((resolve) => {
     let child: ChildProcessWithoutNullStreams
     try {

@@ -45,7 +45,7 @@ function terminalOutcome(event: TurnEvent, id: SessionId, permissionRequired: bo
   return undefined
 }
 
-export async function collectWithRebuild(
+async function collectWithRebuild(
   turns: AgentTurns,
   input: TurnInput,
   signal: AbortSignal,
@@ -57,6 +57,35 @@ export async function collectWithRebuild(
     return outcome
   const next = await rebuild()
   return next && !signal.aborted ? collectTurn(turns, next, signal, onText) : outcome
+}
+
+export async function runInboxTurn(
+  runtime: DeliveryRuntime,
+  turns: AgentTurns,
+  input: TurnInput,
+  turn: ActiveTurn,
+  callbacks: { live(): boolean; rebuild(): Promise<TurnInput | undefined>; changed(): void }
+): Promise<TurnOutcome> {
+  const {
+    row,
+    profile,
+    controller: { signal }
+  } = turn
+  if (!row.managed)
+    return collectWithRebuild(
+      turns,
+      input,
+      signal,
+      (chunk) => {
+        turn.prefix = (turn.prefix + chunk).slice(0, 65536)
+        callbacks.changed()
+      },
+      callbacks.rebuild
+    )
+  if (!runtime.managed) return { reason: 'permission-required' }
+  return runtime.managed.execute({ input, row, profile, signal, live: callbacks.live }, (candidate) =>
+    collectTurn(turns, candidate, signal, () => undefined)
+  )
 }
 
 export async function withinTurnDeadline<T>(remaining: number, expire: () => void, run: () => Promise<T>): Promise<T> {

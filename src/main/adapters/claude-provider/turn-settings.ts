@@ -32,7 +32,8 @@ const userPolicy = object({
   )
 })
 
-type Places = Pick<HostPlatform, 'claudeDir' | 'managedSettingsDir'> & Partial<Pick<HostPlatform, 'shellVariables'>>
+type Places = Pick<HostPlatform, 'claudeDir' | 'managedSettingsDir'> &
+  Partial<Pick<HostPlatform, 'shellVariables' | 'id'>>
 
 export interface ClaudeTurnSettings {
   available(): Promise<boolean>
@@ -83,8 +84,8 @@ export function claudeTurnSettings(platform: Places): ClaudeTurnSettings {
   return {
     async inboxCommand() {
       const base = process.resourcesPath
-      if (!base || !isAbsolute(base)) return
-      const file = join(base, 'bin', process.platform === 'win32' ? 'minimap-inbox.exe' : 'minimap-inbox')
+      if (!platform.id || !base || !isAbsolute(base)) return
+      const file = join(base, 'bin', platform.id === 'win32' ? 'minimap-inbox.exe' : 'minimap-inbox')
       const info = await lstat(file).catch(() => undefined)
       if (info?.isFile()) return file
     },
