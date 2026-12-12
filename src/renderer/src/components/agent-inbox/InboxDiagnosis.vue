@@ -16,6 +16,25 @@ const copied = ref<boolean>()
 const counts = ['threads', 'agents', 'messages'] as const
 const states = ['access', 'pending', 'orphaned', 'failed', 'uncertain'] as const
 const actions = ['reconcile', 'rebuild', 'export'] as const
+const status = computed(() =>
+  report.value?.invalid ? text.value.invalid + ' · ' + report.value.invalid : text.value.healthy
+)
+const result = computed(() => {
+  const action = report.value?.operation
+  return action && action !== 'check' && action !== 'export' ? text.value.result[action] : undefined
+})
+const copyStatus = computed(() =>
+  copied.value === undefined ? undefined : copied.value ? text.value.copied : text.value.copyFailed
+)
+const totals = computed(() => {
+  const data = report.value
+  return data ? counts.map((name) => ({ name, value: data[name] })) : []
+})
+const rows = computed(() => {
+  const data = report.value
+  if (!data) return []
+  return states.map((name) => ({ name, value: name === 'access' ? data.connections : data[name] }))
+})
 
 async function run(action: DiagnosisAction) {
   await diagnosis.run(action)
@@ -36,14 +55,10 @@ onMounted(() => run('check'))
 <template>
   <section class="inbox-diagnosis" :aria-busy="busy">
     <h3>{{ text.files }}</h3>
-    <template v-if="report">
-      <div v-for="name in counts" :key="name" class="row">{{ text[name] }}<span>{{ report[name] }}</span></div>
-    </template>
+    <div v-for="item in totals" :key="item.name" class="row">{{ text[item.name] }}<span>{{ item.value }}</span></div>
     <div class="row">
       <span v-if="failed" role="alert">{{ text.unavailable }}</span>
-      <span v-else-if="report" :class="{ warning: report.invalid }">{{
-        report.invalid ? text.invalid + ' · ' + report.invalid : text.healthy
-      }}</span>
+      <span v-else-if="report" :class="{ warning: report.invalid }">{{ status }}</span>
       <button class="button" type="button" :disabled="busy" @click="run('check')">{{ text.check }}</button>
     </div>
     <template v-if="report">
@@ -52,9 +67,7 @@ onMounted(() => run('check'))
         {{ text.provider
         }}<span :class="{ warning: report.provider !== 'signed-in' }">{{ text.auth[report.provider] }}</span>
       </div>
-      <div v-for="name in states" :key="name" class="row">
-        {{ text[name] }}<span>{{ name === 'access' ? report.connections : report[name] }}</span>
-      </div>
+      <div v-for="{ name, value } in rows" :key="name" class="row">{{ text[name] }}<span>{{ value }}</span></div>
       <div class="row">
         {{ text.journal
         }}<span :class="{ warning: report.journal !== 'healthy' }">{{ text.health[report.journal] }}</span>
@@ -79,9 +92,7 @@ onMounted(() => run('check'))
           {{ text[action] }}
         </button>
       </div>
-      <output v-if="report.operation !== 'check' && report.operation !== 'export'" role="status">{{
-        text.result[report.operation]
-      }}</output>
+      <output v-if="result" role="status">{{ result }}</output>
     </template>
     <ModalDialog
       v-if="preview"
@@ -93,7 +104,7 @@ onMounted(() => run('check'))
       <h1 id="diagnosis-title">{{ text.result.export }}</h1>
       <pre>{{ preview }}</pre>
       <div class="choices">
-        <span v-if="copied !== undefined" role="status">{{ copied ? text.copied : text.copyFailed }}</span>
+        <span v-if="copyStatus" role="status">{{ copyStatus }}</span>
         <button class="button" type="button" @click="preview = ''">{{ text.close }}</button>
         <button class="button primary" type="button" @click="copy">{{ text.copy }}</button>
       </div>

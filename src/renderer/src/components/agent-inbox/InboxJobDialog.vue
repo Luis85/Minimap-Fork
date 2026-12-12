@@ -57,13 +57,29 @@ function jump() {
   if (decision?.replacementThread && decision.replacementId)
     emit('open', decision.replacementThread, decision.replacementId)
 }
-async function apply() {
-  if (!editable.value || !valid.value || busy.value) return
-  const action: JobAction =
+const decisionLabel = computed(() => {
+  const decision = props.job.decision
+  return decision ? words.value.outcome[decision.action.kind] + ' · ' + decision.action.note : undefined
+})
+const targetOptions = computed(() => {
+  const choices = targets.value.map((agent) => ({ name: agent.name, id: 'agent:' + agent.id }))
+  return choices.length ? choices : [{ name: words.value.missing, id: '' }]
+})
+const submitLabel = computed(() => (pending.value ? words.value.retry : words.value.apply))
+const canApply = computed(() => editable.value && valid.value && !busy.value)
+const errors = computed(() => (error.value ? words.value.error[error.value] : undefined))
+const replacement = computed(() => props.job.decision?.replacementId)
+function actionForJob(): JobAction {
+  return (
     pending.value?.action ??
     (kind.value === 'reassign'
       ? { kind: kind.value, target: target.value, note: note.value, confirmed: true }
       : { kind: kind.value, note: note.value })
+  )
+}
+async function apply() {
+  if (!canApply.value) return
+  const action = actionForJob()
   busy.value = true
   const command = { deliveryId: props.job.deliveryId, revision: pending.value?.revision ?? revision, action }
   const result = await inboxRequest(jobCommand, command, api.inboxJobs.change, {
@@ -92,11 +108,11 @@ async function apply() {
     <div class="body">
       <div>{{ from }} → {{ to }}</div>
       <p>{{ message.body }}</p>
-      <p v-if="job.decision">{{ words.outcome[job.decision.action.kind] }} · {{ job.decision.action.note }}</p>
+      <p v-if="decisionLabel">{{ decisionLabel }}</p>
       <button class="button quiet" data-origin @click="emit('open', job.threadId, job.messageId)">
         {{ words.origin }}
       </button>
-      <button v-if="job.decision?.replacementId" class="button quiet" @click="jump">{{ words.next }}</button>
+      <button v-if="replacement" class="button quiet" @click="jump">{{ words.next }}</button>
       <p v-if="pending" role="status">{{ words.pending }}</p>
       <fieldset v-else-if="editable" :disabled="busy">
         <label
@@ -108,21 +124,21 @@ async function apply() {
         <template v-if="kind === 'reassign'">
           <label
             >{{ words.target }}
-            <select v-model="target">
-              <option v-for="agent in targets" :key="agent.id" :value="'agent:' + agent.id">{{ agent.name }}</option>
+            <select v-model="target" :disabled="!targets.length">
+              <option v-for="agent in targetOptions" :key="agent.id" :value="agent.id">{{ agent.name }}</option>
             </select>
           </label>
-          <span v-if="!targets.length">{{ words.missing }}</span>
+
           <label class="confirm"><input type="checkbox" v-model="confirmed" />{{ words.confirm }}</label>
         </template>
         <label>{{ words.note }}<textarea v-model="note" rows="3" maxlength="4000" required /></label>
       </fieldset>
-      <p v-if="error" role="alert">{{ words.error[error] }}</p>
+      <p v-if="errors" role="alert">{{ errors }}</p>
     </div>
     <footer>
       <button class="button" :disabled="busy" @click="emit('close')">{{ words.close }}</button>
-      <button v-if="editable" class="button primary" :disabled="busy || !valid" data-apply @click="apply">
-        {{ pending ? words.retry : words.apply }}
+      <button v-if="editable" class="button primary" :disabled="!canApply" data-apply @click="apply">
+        {{ submitLabel }}
       </button>
     </footer>
   </ModalDialog>

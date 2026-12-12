@@ -9,13 +9,16 @@ const props = defineProps<{ to: string[]; expects: boolean; threadId?: string }>
 const store = useInboxStore()
 const delivery = useInboxDelivery()
 const t = useMessages()
+const paused = computed(
+  () =>
+    delivery.snapshot.settings.paused || (!!props.threadId && delivery.snapshot.pausedThreads.includes(props.threadId))
+)
 const label = computed(() => {
   const words = t.value.inbox.chatWrites
   const state = delivery.snapshot
   if (!props.to.length) return ''
   if (!props.expects) return words.noStart
-  if (state.settings.paused || (props.threadId && state.pausedThreads.includes(props.threadId)))
-    return t.value.inbox.delivery.settings.paused
+  if (paused.value) return t.value.inbox.delivery.settings.paused
   const profiles = props.to.map((id) => profileOf(id, store.recipients))
   const mailbox = profiles.filter((a) => a?.provider === 'mailbox').length
   const automatic = profiles.filter(
