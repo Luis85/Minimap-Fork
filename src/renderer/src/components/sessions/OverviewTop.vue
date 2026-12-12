@@ -5,7 +5,7 @@
  * Anordnung gibt (app-rahmen/43), die Zähler je Status und der Hinweis zu
  * Sessions im Terminal. Abstände und Breite wie beim Raster (`--overview-padding` aus SessionOverview.vue).
  */
-import { ref, computed, useTemplateRef } from 'vue'
+import { ref, computed, defineAsyncComponent, useTemplateRef } from 'vue'
 import type { SessionStatus } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { miniature, MINIATURE } from '../../frame/layout-memory'
@@ -14,7 +14,6 @@ import { useSettingsStore } from '../../stores/settings'
 import { useViewStore } from '../../stores/view'
 import { useWorkspaceSwitcherStore, workspaceSwitcherId } from '../../stores/workspace-switcher'
 import AppIcon from '../ui/AppIcon.vue'
-import SessionPreferences from '../dialogs/SessionPreferences.vue'
 import StatusCounts from './StatusCounts.vue'
 import type { SimplePage } from '../../frame/pages'
 
@@ -37,6 +36,7 @@ const view = useViewStore()
 const switcher = useWorkspaceSwitcherStore()
 const t = useMessages()
 const preferences = ref(false)
+const SessionPreferences = defineAsyncComponent(() => import('../dialogs/SessionPreferences.vue'))
 const heading = useTemplateRef('heading')
 
 const ended = computed(() => store.ended?.length ?? 0)

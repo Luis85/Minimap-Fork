@@ -1,5 +1,9 @@
 export const providerSettings = {
   title: 'Anbieter',
+  autoKind: 'Die verfügbare Session-Art wurde ausgewählt.',
+  blocked: 'Dieses Ziel ist nicht verfügbar. Prüfe die Anbietereinstellungen oder wähle ein anderes Ziel.',
+  directFailed: 'Das Terminal konnte nicht gestartet werden. Dein Entwurf bleibt erhalten.',
+  linkUnsupported: 'Dieses Terminal kann noch nicht mit einem Ticket, Feature oder Worktree verknüpft werden.',
   defaults: 'Vorgaben',
   global: 'Für alle Ordner',
   folder: 'Für diesen Ordner',

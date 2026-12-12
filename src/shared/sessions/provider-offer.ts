@@ -14,7 +14,7 @@ export const offerRequest = v.variant('kind', [
 ])
 export type OfferRequest = v.InferOutput<typeof offerRequest>
 
-export const terminalCatalogue = v.strictObject({ models: nativeCapabilities.entries.models })
+const terminalCatalogue = v.strictObject({ models: nativeCapabilities.entries.models })
 const versioned = v.strictObject({ version: identifier, ...terminalCatalogue.entries })
 export const terminalSources = v.union([
   terminalCatalogue,

@@ -31,8 +31,11 @@ import { useNewSessionStore } from '../../stores/new-session'
 import { useStartupStore } from '../../stores/startup'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { anyLinkable } from '../../workflow/link-ticket'
-import { useSettingsStore } from '../../stores/settings'
+import { useProviderSettingsStore } from '../../stores/provider-settings'
+import { useShellsStore } from '../../stores/shells'
+import { useSessionTarget } from '../../composables/use-session-target'
 import NewAgentOptions from './NewAgentOptions.vue'
+import SessionTargetChoice from './SessionTargetChoice.vue'
 import NewSessionSummary from './NewSessionSummary.vue'
 import NewSessionSettings from './NewSessionSettings.vue'
 import NewSessionWorktree from './NewSessionWorktree.vue'
@@ -46,9 +49,16 @@ import { useNewSessionWorktree } from '../../composables/use-new-session-worktre
 const props = defineProps<{ preset?: DialogPreset | undefined }>()
 const emit = defineEmits<{ cancel: []; start: [request: NewSessionRequest, ticket?: SessionLink] }>()
 
-const kind = ref(useSettingsStore().values.preferredSessionKind)
+const { kind, key, choices, selected, loaded, native, direct, reload, status, available, offer } = useSessionTarget(
+  props.preset
+)
+const providers = useProviderSettingsStore()
+const shells = useShellsStore()
+const directFolder = ref('')
+const directPending = ref(false)
+const directFailed = ref(false)
+const directSearch = useTemplateRef('directSearch')
 const agent = useTemplateRef('agent')
-const native = computed(() => kind.value === 'native')
 const folderSearch = useTemplateRef('folderSearch')
 const linkSearch = useTemplateRef('linkSearch')
 
@@ -89,7 +99,17 @@ const startup = useStartupStore()
 // Worktree, Basis und der Absatz für den Agenten (worktree-management/04, 05, 07).
 const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree } = useNewSessionWorktree(props.preset, input)
 /** Werte für `claude`, in jeder Sprache gleich; nur die Beschriftung folgt ihr. */
-const options = computed(() => newSessionOptions(t.value, defaults.value))
+const options = computed(() => {
+  const all = newSessionOptions(t.value, defaults.value)
+  if (!offer.value || !('value' in offer.value) || direct.value) return all
+  const models = offer.value.value.options.models
+  const model = models.find((item) => item.id === input.model)
+  return {
+    ...all,
+    models: all.models.filter((item) => !item.value || models.some((offered) => offered.id === item.value)),
+    efforts: all.efforts.filter((item) => !item.value || !model || model.efforts.includes(item.value))
+  }
+})
 
 // Die Einstellungen eines Projekts hängen am Startordner, der Effort auch am
 // Model. Erst wenn die gemerkte Wahl da ist, steht beides fest.
@@ -129,7 +149,18 @@ const optionSummary = computed(() => summarize(options.value, input, t.value.ses
 const pickedMode = computed(() => options.value.permissionModes.find((option) => option.value === input.permissionMode))
 /** „Alles erlauben“ bleibt auch eingeklappt rot sichtbar. */
 /** Starten erst, wenn die Vorgaben gelesen sind und Claude Code bereitsteht. */
-const startBlocked = computed(() => (native.value ? !agent.value?.canStart : !ready.value || !!startup.sessionBlock))
+const invalidChoice = computed(
+  () =>
+    !options.value.models.some((item) => item.value === input.model) ||
+    !options.value.efforts.some((item) => item.value === input.effort)
+)
+const directLink = computed(() => !!(props.preset?.ticket || props.preset?.worktree || link.value))
+const startBlocked = computed(() => {
+  if (!available.value) return true
+  if (native.value) return !agent.value?.canStart
+  if (direct.value) return directPending.value || directLink.value
+  return !ready.value || !!startup.sessionBlock || invalidChoice.value
+})
 const bypass = computed(() => input.permissionMode === 'bypassPermissions')
 
 /** Weicht die Wahl im Dialog vom Standard ab, lässt sie sich zurücksetzen (U10). */
@@ -156,10 +187,41 @@ async function reset(): Promise<void> {
 async function startAgent() {
   if (!agent.value || !agent.value.canStart || linkSearch.value?.settle() === false) return
   const started = await agent.value.start(input.name, input.prompt)
-  if (started && agent.value)
+  if (started && agent.value && selected.value) {
+    void providers.remember(selected.value)
     useNewSessionStore().showAgent(started, ticketLinkFor(props.preset, moveTicket.value, link.value))
+  }
+}
+async function startDirect() {
+  const target = selected.value
+  if (!target || !directSearch.value?.settle()) return
+  directPending.value = true
+  directFailed.value = false
+  try {
+    const started = await shells.startAgent({
+      instanceId: target.instanceId,
+      name: input.name,
+      prompt: input.prompt,
+      ...(directFolder.value && { folder: directFolder.value })
+    })
+    if (!started) {
+      directFailed.value = true
+      return
+    }
+    void providers.remember(target)
+    emit('cancel')
+  } catch {
+    directFailed.value = true
+  } finally {
+    directPending.value = false
+  }
 }
 function submit(): void {
+  if (startBlocked.value) return
+  if (direct.value) {
+    void startDirect()
+    return
+  }
   if (native.value) {
     void startAgent()
     return
@@ -175,9 +237,9 @@ function submit(): void {
   )
 }
 
-const terminalFailure = computed(() => (native.value ? undefined : failure.value))
-const showReset = computed(() => !native.value && changed.value)
-const startHint = computed(() => (native.value ? undefined : startup.sessionBlockText))
+const terminalFailure = computed(() => (native.value || direct.value ? undefined : failure.value))
+const showReset = computed(() => !native.value && !direct.value && changed.value)
+const startHint = computed(() => (native.value || direct.value ? undefined : startup.sessionBlockText))
 
 function keydown(event: KeyboardEvent): void {
   const { matches, start } = isStartShortcut(event, shortcut.modifier)
@@ -223,13 +285,50 @@ function keydown(event: KeyboardEvent): void {
         <ErrorDetails :error="terminalFailure" />
       </div>
 
-      <!-- Immer: erst Name und Auftrag, dann ein Trenner, dann Modell, Rechte und zuletzt der Startordner. -->
+      <!-- Der Auftrag bleibt beim Wechsel von Anbieter und Art erhalten. -->
       <label class="field">
         <span class="caption"
           >{{ t.sessionDialogs.newSession.name }} <small>{{ t.sessionDialogs.newSession.optional }}</small></span
         >
         <input v-model="input.name" type="text" autocomplete="off" />
       </label>
+
+      <SessionTargetChoice
+        v-model="kind"
+        :choices="choices"
+        :selected="selected"
+        :disabled="!loaded || !!agent?.pending || directPending"
+        :key-of="key"
+        :status="status"
+        @reload="reload()"
+      />
+      <KeepAlive>
+        <NewAgentOptions
+          v-if="native && available && selected"
+          :key="selected.instanceId"
+          ref="agent"
+          :instance-id="selected.instanceId"
+          :initial-folder="preset?.worktree"
+        />
+      </KeepAlive>
+      <template v-if="!native && !direct">
+        <small v-if="invalidChoice" role="alert">{{ t.providerSettings.blocked }}</small>
+        <NewSessionSummary
+          v-if="preset?.ticket"
+          v-model="optionsOpen"
+          :option-summary="optionSummary"
+          :bypass="bypass"
+        />
+        <NewSessionSettings
+          v-show="optionsOpen"
+          v-model:model="input.model"
+          v-model:effort="input.effort"
+          v-model:permission-mode="input.permissionMode"
+          :options="options"
+          :picked-mode="pickedMode"
+          :bypass="bypass"
+        />
+      </template>
 
       <label class="field">
         <span class="caption"
@@ -251,34 +350,16 @@ function keydown(event: KeyboardEvent): void {
         {{ t.workflow.start.move(preset.ticket.moveTo.title) }}
       </label>
 
-      <hr class="divider" />
-
-      <h2>{{ t.sessionDialogs.newSession.native.options }}</h2>
-      <label class="field">
-        <span class="caption">{{ t.sessionDialogs.newSession.native.kind }}</span>
-        <select v-model="kind" class="session-kind" :disabled="agent?.pending">
-          <option value="native">{{ t.sessionDialogs.newSession.native.native }}</option>
-          <option value="terminal">{{ t.sessionDialogs.newSession.native.terminal }}</option>
-        </select>
-      </label>
-      <NewAgentOptions v-if="native" ref="agent" :initial-folder="preset?.worktree" />
-      <template v-else>
-        <NewSessionSummary
-          v-if="preset?.ticket"
-          v-model="optionsOpen"
-          :option-summary="optionSummary"
-          :bypass="bypass"
-        />
-        <NewSessionSettings
-          v-show="optionsOpen"
-          v-model:model="input.model"
-          v-model:effort="input.effort"
-          v-model:permission-mode="input.permissionMode"
-          :options="options"
-          :picked-mode="pickedMode"
-          :bypass="bypass"
-        />
-
+      <hr v-if="!native" class="divider" />
+      <h2 v-if="!native">{{ t.sessionDialogs.newSession.native.options }}</h2>
+      <div v-if="direct" class="field">
+        <span class="caption">{{ t.sessionDialogs.newSession.folder }}</span>
+        <FolderSearch ref="directSearch" v-model="directFolder" :list="folders" :environment-name="environmentName" />
+        <small>{{ t.providerSettings.terminalLogin }}</small>
+        <span v-if="directLink" role="alert">{{ t.providerSettings.linkUnsupported }}</span>
+        <span v-if="directFailed" role="alert">{{ t.providerSettings.directFailed }}</span>
+      </div>
+      <template v-else-if="!native">
         <div class="field">
           <span class="caption">{{ t.sessionDialogs.newSession.folder }}</span>
           <FolderSearch ref="folderSearch" v-model="input.folder" :list="folders" :environment-name="environmentName" />
