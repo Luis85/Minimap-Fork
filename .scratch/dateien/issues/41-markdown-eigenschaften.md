@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 41: Titel und Eigenschaften lesbar darstellen
 
 **What to build:** Die erste H1 und klappbare YAML-Eigenschaften geben Orientierung.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q22, Q68, Q76](../specs/markdown-experience.md) 
 - [ ] Leeres Dokument, fehlende H1, ungültiges YAML und übereinstimmende Titel in der Galerie prüfen.
 
 ## Comments
+
+- e148d5b5d gebaut in Welle 4, Prüfung am Ende.
