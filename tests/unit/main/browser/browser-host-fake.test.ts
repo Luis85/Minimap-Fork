@@ -47,7 +47,10 @@ describe('Ersatz für den Browser-Host: Gründe und Generationen wie im Adapterv
     const hanging = fakeBrowserHost({ hangsAfterCrash: true })
     await hanging.open(owner, { tabId: 't1', slot: 0, address: dev })
     hanging.crash('t1')
-    const answer = await Promise.race([hanging.freeze('t1'), new Promise((done) => setTimeout(() => done('hängt'), 10))])
+    const answer = await Promise.race([
+      hanging.freeze('t1'),
+      new Promise((done) => setTimeout(() => done('hängt'), 10))
+    ])
     expect(answer).toBe('hängt')
   })
 
@@ -72,7 +75,11 @@ describe('Ersatz für den Browser-Host: Gründe und Generationen wie im Adapterv
     host.on((event) => events.push(event))
     host.reject((address) => address.kind === 'url' && address.origin.includes('example'), 'blocked-origin')
     expect(
-      await host.open(owner, { tabId: 'x', slot: 0, address: { kind: 'url', origin: 'https://example.com', route: '/' } })
+      await host.open(owner, {
+        tabId: 'x',
+        slot: 0,
+        address: { kind: 'url', origin: 'https://example.com', route: '/' }
+      })
     ).toEqual({ reason: 'blocked-origin' })
     await host.open(owner, { tabId: 't1', slot: 0, address: dev })
     host.escape('t1')

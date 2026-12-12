@@ -194,7 +194,9 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
       })),
     capture: (document, clip) =>
       cdp(document, (tab) =>
-        tab.hidden ? refused('hidden') : { png: new Uint8Array([0x89]), size: { width: clip.width, height: clip.height } }
+        tab.hidden
+          ? refused('hidden')
+          : { png: new Uint8Array([0x89]), size: { width: clip.width, height: clip.height } }
       ),
     focusHost(tabId) {
       calls.push(`focus ${tabId}`)

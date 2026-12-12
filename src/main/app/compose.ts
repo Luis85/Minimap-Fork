@@ -73,6 +73,8 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
+import type { BrowserHost } from '../ports/browser-host'
+import { createBrowserStudio } from '../browser'
 import { createWindowScopes } from '../page/window-scope'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow, workflowState } from '../workflow'
@@ -112,6 +114,8 @@ export interface AppParts {
   logged(log: Logger): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (technik/151). */
   startClock?: StartClock
+  /** Die Gastseiten des Studios (Port `BrowserHost`, design-studio/09); den Electron-Adapter baut Ticket 10. */
+  browserHost: BrowserHost
 }
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */
@@ -197,6 +201,7 @@ function build(
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (technik/177).
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
+  const browserStudio = own(createBrowserStudio({ host: parts.browserHost, appData, scopeOf, log: log.error }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     attachSession: attach,
@@ -396,7 +401,8 @@ function build(
         layouts: createLayoutStore(appData, log),
         workspaceLibrary: createWorkspaceLibrary(appData, log),
         log,
-        startReport
+        startReport,
+        browser: browserStudio
       })
     )
   }

@@ -4,6 +4,7 @@
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
+import type { BrowserStudio } from '../../browser'
 import type { AutopilotQuestions, InboxDelivery, InboxReadModel, InboxThreadWriter } from '../../agent-inbox'
 import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
@@ -32,6 +33,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { WindowScopes } from '../../page/window-scope'
 import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
+import { routeBrowser } from './browser'
 import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
@@ -130,6 +132,8 @@ export interface RouteDependencies {
   log: FolderLog
   /** Die Zeile `start` im Protokoll (technik/151). */
   startReport: StartReporter
+  /** Die Browser-Tabs des Studios (design-studio/09). */
+  browser: BrowserStudio
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (technik/123). */
@@ -243,7 +247,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         worktrees: parts.worktrees,
         pathPlatform: pathPlatformFor(host)
       }),
-      routeSessions(router, { ...sessions, quit: parts.quit, list, registry, terminals, menus: parts.menus, log })
+      routeSessions(router, { ...sessions, quit: parts.quit, list, registry, terminals, menus: parts.menus, log }),
+      routeBrowser(router, parts.browser, registry)
     ],
     log
   )

@@ -6,14 +6,7 @@
  * Gründe als geschlossene Menge (`BrowserReason` in `src/shared/browser.ts`), nie
  * Ausnahme oder Text.
  */
-import type {
-  BrowserHostEvent,
-  BrowserReason,
-  DocumentRef,
-  NodeRef,
-  TabId,
-  TabSource
-} from '../../shared/browser'
+import type { BrowserHostEvent, BrowserReason, DocumentRef, NodeRef, TabId, TabSource } from '../../shared/browser'
 import type { Refused } from '../../shared/file-problem'
 import type { Disposable } from './disposable'
 import type { Page } from './page'
@@ -69,7 +62,9 @@ export interface CaptureBytes {
 
 export type Geometry = { generation: number; rect: CssRect } | { generation: number; shown: false }
 
-export type BrowserNavigation = { kind: 'load'; address: GuestAddress } | { kind: 'back' | 'forward' | 'reload' | 'stop' }
+export type BrowserNavigation =
+  | { kind: 'load'; address: GuestAddress }
+  | { kind: 'back' | 'forward' | 'reload' | 'stop' }
 
 export interface BrowserHost {
   open(

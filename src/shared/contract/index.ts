@@ -2,6 +2,7 @@
 import type { HostInfo } from '../host'
 import type { Language } from '../i18n'
 import { app } from './app'
+import { browser } from './browser'
 import { canvas } from './canvas'
 import { clipboard } from './clipboard'
 import { entriesOf, type ApiOf } from './define'
@@ -35,7 +36,8 @@ export const contract = {
   workflow,
   inbox,
   setup,
-  settings
+  settings,
+  browser
 }
 
 /** Jeder Eintrag des Vertrags, flach. */

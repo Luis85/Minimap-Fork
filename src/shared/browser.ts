@@ -41,7 +41,7 @@ export const browserReasonSchema = v.picklist(BROWSER_REASONS)
 
 /** Die Kennung eines Browser-Tabs; die Oberfläche vergibt sie beim Öffnen. */
 export type TabId = string
-export const tabIdSchema = v.pipe(v.string(), v.regex(/^[\w-]{1,64}$/u))
+export const tabIdSchema = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{1,64}$/))
 
 const MAX_ADDRESS = 2048
 
@@ -201,7 +201,9 @@ export function applyHostEvent(state: GuestState, event: BrowserHostEvent): Gues
       return state.loading === event.loading ? undefined : { ...state, loading: event.loading }
     case 'crashed':
       return { ...state, crashed: true, loading: false }
-    default:
+    case 'debugger-detached':
+    case 'escape':
+    case 'closed':
       return undefined
   }
 }
@@ -229,7 +231,7 @@ export interface StoredBrowserTabs {
 const prototypeIdSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(128))
 const storedTabSchema = v.object({
   source: tabSourceSchema,
-  prototypeId: v.optional(prototypeIdSchema),
+  prototypeId: v.exactOptional(prototypeIdSchema),
   viewport: viewportSchema
 })
 const draftSchema = v.object({
@@ -250,13 +252,13 @@ export const noStoredTabs = (): StoredBrowserTabs => ({ tabs: [], active: 0, dra
  */
 export function readStoredBrowserTabs(value: unknown): StoredBrowserTabs {
   if (!isRecord(value)) return noStoredTabs()
-  const tabs = (Array.isArray(value.tabs) ? value.tabs : []).flatMap((tab) => {
+  const tabs = (Array.isArray(value['tabs']) ? value['tabs'] : []).flatMap((tab) => {
     const parsed = v.safeParse(storedTabSchema, tab)
     return parsed.success ? [parsed.output] : []
   })
   const kept = tabs.slice(0, MAX_BROWSER_TABS)
-  const active = v.safeParse(v.pipe(v.number(), v.integer(), v.minValue(0)), value.active)
-  const draft = v.safeParse(draftSchema, value.draft)
+  const active = v.safeParse(v.pipe(v.number(), v.integer(), v.minValue(0)), value['active'])
+  const draft = v.safeParse(draftSchema, value['draft'])
   return {
     tabs: kept,
     active: active.success && active.output < kept.length ? active.output : 0,
