@@ -153,9 +153,12 @@ nordlicht(({ openProject }) => {
       await openProject()
       await host.viewport.set(1280, 900)
       await showInbox()
-      await find('[data-inbox-tab=messages]').click()
+      const messages = find('[data-inbox-tab=messages]')
       await waitUntil(
         async () => {
+          // Erst nach der Wiederherstellung ist die Navigation bedienbar.
+          // Auch diese Wartezeit gehört zur ersten vollständigen Grundlinie.
+          if (!(await messages.isVisible()) || !(await messages.isEnabled())) return false
           const model = await snapshot()
           const seeded = model.threads.filter(({ title }) => title.startsWith('Messchat '))
           return (
@@ -167,6 +170,7 @@ nordlicht(({ openProject }) => {
         { timeout: baselineTimeoutMs }
       )
       baselineMs = Math.round(performance.now() - baselineStartedAt)
+      if ((await messages.getAttribute('aria-current')) !== 'page') await messages.click()
       await find('button*=Alle', find('.filter-options')).click({ timeout: baselineTimeoutMs })
       await find('.chat-item*=' + timedTitle).click()
       await expect(find('.timeline')).toBeVisible()
