@@ -109,7 +109,7 @@ export async function saveFile(
         return undefined
       }
       // Eine leere Datei gibt keine Form vor.
-      const shaped = encodeLike(text, before?.length ? before : undefined)
+      const shaped = encodeLike(text, before, isMarkdownName(entry))
       bytes = Buffer.from(shaped, 'utf8')
       if (bytes.length > PREVIEW_TEXT_BYTES) {
         refused = 'too-large'
