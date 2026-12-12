@@ -234,6 +234,14 @@ export const files = {
     cancel: 'Abbrechen'
   },
   /** Im HTML aus dem Arbeits-Thread der Vorschau (`preview/markdown.ts`). */
+  outline: {
+    title: 'Gliederung',
+    close: 'Gliederung schließen',
+    path: 'Abschnittspfad',
+    progress: 'Lesefortschritt',
+    top: 'Zum Anfang',
+    fold: (title: string) => `Unterabschnitte von „${title}“`
+  },
   reader: {
     button: 'Aa',
     title: 'Lesedarstellung',

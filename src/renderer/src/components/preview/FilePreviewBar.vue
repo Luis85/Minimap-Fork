@@ -319,6 +319,12 @@ onBeforeUnmount(() => {
 
   .document-bar .tools {
     grid-column: 2;
+    gap: 2px;
+  }
+
+  .document-bar .tools :deep(.button) {
+    padding-inline: 4px;
+    min-width: 28px;
   }
 }
 .document-focus[aria-pressed='true'] {

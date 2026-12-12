@@ -42,6 +42,8 @@ import { useEditingStore } from '../../stores/editing'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useViewStore } from '../../stores/view'
 import FilePreviewBar from './FilePreviewBar.vue'
+import AppIcon from '../ui/AppIcon.vue'
+import DocumentLayout from './DocumentLayout.vue'
 import ReaderButton from './ReaderButton.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
 import { api } from '../../app/api'
@@ -172,6 +174,7 @@ function received(update: FilePreview): void {
 }
 
 const body = useTemplateRef<HTMLElement>('body')
+const navigation = useTemplateRef('navigation')
 /** Ein Sprung zur Zeile, der auf dieses Feld wartet (terminal/60). */
 const jump = computed(() => mainView.jumpOf(props.pane))
 
@@ -304,6 +307,17 @@ onBeforeUnmount(() => {
     >
       <template #document-actions>
         <ReaderButton v-if="asMarkdown && (modeSwitch || paged === 'deferred')" />
+        <button
+          v-if="navigation?.available"
+          type="button"
+          class="button quiet square outline-toggle"
+          :aria-label="t.files.outline.title"
+          :title="t.files.outline.title"
+          :aria-expanded="navigation.expanded"
+          @click="navigation?.toggle()"
+        >
+          <AppIcon name="list" />
+        </button>
       </template>
     </FilePreviewBar>
     <p v-if="truncated" class="banner notice-banner">
@@ -322,41 +336,49 @@ onBeforeUnmount(() => {
       {{ t.files.editing.saveFailed(model.failure.value) }}
     </p>
     <p v-if="canvasBanner" class="banner notice-banner">{{ canvasBanner }}</p>
-    <div
-      ref="body"
-      class="body"
-      :style="asMarkdown ? readerStyle(settings.values.markdownReader) : undefined"
-      :class="{ 'has-canvas': showCanvas, 'has-frame': frameUrl }"
-      tabindex="0"
-      :aria-label="t.files.preview.content"
-    >
-      <!-- Bleibt auch hinter dem Quelltext stehen, damit eine wieder gültige Datei sich zeigt. -->
-      <CanvasView
-        v-if="isCanvas"
-        v-show="showCanvas"
-        :path="path"
-        :pane="pane"
-        :active="active"
-        @mode="canvasMode = $event"
-        @close="leave()"
-      />
-      <HtmlView v-if="frameUrl" :url="frameUrl" :title="t.files.preview.frameTitle(label)" :pane="pane" :path="path" />
-      <FilePreviewContent
-        v-else-if="!showCanvas"
-        ref="content"
-        :preview="preview"
-        :label="label"
-        :text="text"
-        :context="{ profile: 'file', path, editable, pane }"
-        :as-markdown="asMarkdown"
-        :html="renderedHtml"
-        :pending="pending"
-        :html-too-large="htmlTooLarge"
-        :opening="opening"
-        @open="openFile"
-        @input="session.input"
-      />
-    </div>
+    <DocumentLayout ref="navigation" :body="body" :html="asMarkdown ? renderedHtml : undefined">
+      <div
+        ref="body"
+        class="body"
+        :style="asMarkdown ? readerStyle(settings.values.markdownReader) : undefined"
+        :class="{ 'has-canvas': showCanvas, 'has-frame': frameUrl }"
+        tabindex="0"
+        :aria-label="t.files.preview.content"
+      >
+        <!-- Bleibt auch hinter dem Quelltext stehen, damit eine wieder gültige Datei sich zeigt. -->
+        <CanvasView
+          v-if="isCanvas"
+          v-show="showCanvas"
+          :path="path"
+          :pane="pane"
+          :active="active"
+          @mode="canvasMode = $event"
+          @close="leave()"
+        />
+        <HtmlView
+          v-if="frameUrl"
+          :url="frameUrl"
+          :title="t.files.preview.frameTitle(label)"
+          :pane="pane"
+          :path="path"
+        />
+        <FilePreviewContent
+          v-else-if="!showCanvas"
+          ref="content"
+          :preview="preview"
+          :label="label"
+          :text="text"
+          :context="{ profile: 'file', path, editable, pane }"
+          :as-markdown="asMarkdown"
+          :html="renderedHtml"
+          :pending="pending"
+          :html-too-large="htmlTooLarge"
+          :opening="opening"
+          @open="openFile"
+          @input="session.input"
+        />
+      </div>
+    </DocumentLayout>
   </div>
 </template>
 

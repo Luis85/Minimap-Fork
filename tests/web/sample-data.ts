@@ -6,6 +6,7 @@
  * mit einigen Tickets. Bewusst nicht: Terminals mit Ausgabe, Wächter, Schreiben
  * von Tickets, mehrere Fenster. Alles andere bekommt `undefined`.
  */
+import glossary from '../../GLOSSARY.md?raw'
 import typography from '../../fixtures/markdown/typography.md?raw'
 import technical from '../../fixtures/markdown/technical.md?raw'
 import edges from '../../fixtures/markdown/edges.md?raw'
@@ -131,6 +132,7 @@ const tree: Record<string, ExplorerEntry[]> = {
   '.scratch/anmeldung/issues': [file('01-formular.md'), file('02-sitzung.md'), file('03-fehler.md')],
   docs: [
     file('aufbau.md'),
+    file('GLOSSARY.md'),
     file('leseprobe.md'),
     file('Übersicht-der-Messwerte-und-Betriebsbedingungen-an-der-Flussstation-im-Dezember.md'),
     file('Detailed-overview-of-the-measurements-and-operating-conditions-at-the-river-station-in-December.md')
@@ -140,6 +142,7 @@ const tree: Record<string, ExplorerEntry[]> = {
 const texts: Record<string, string> = {
   'README.md': '# Nordlicht\n\nBeispielprojekt für den Browser-Modus.\n',
   'docs/leseprobe.md': sample,
+  'docs/GLOSSARY.md': glossary,
   'docs/Übersicht-der-Messwerte-und-Betriebsbedingungen-an-der-Flussstation-im-Dezember.md': sample,
   'docs/Detailed-overview-of-the-measurements-and-operating-conditions-at-the-river-station-in-December.md': sample,
   'docs/aufbau.md': '# Aufbau\n\nZwei Ordner, eine Idee.\n',

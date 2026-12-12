@@ -220,6 +220,14 @@ export const files: FilesMessages = {
     overwrite: 'Overwrite',
     cancel: 'Cancel'
   },
+  outline: {
+    title: 'Outline',
+    close: 'Close outline',
+    path: 'Section path',
+    progress: 'Reading progress',
+    top: 'Back to top',
+    fold: (title) => `Subsections of “${title}”`
+  },
   reader: {
     button: 'Aa',
     title: 'Reading preferences',

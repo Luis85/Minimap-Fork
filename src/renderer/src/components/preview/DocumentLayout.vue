@@ -1,0 +1,194 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useMessages } from '../../composables/use-i18n'
+import { outlineOf, sectionAt, type OutlineEntry } from '../../preview/document-outline'
+import ModalDialog from '../ui/ModalDialog.vue'
+import OutlineList from './OutlineList.vue'
+
+const props = defineProps<{ body: HTMLElement | null; html: string | undefined }>()
+const t = useMessages()
+const layout = useTemplateRef('layout')
+const entries = shallowRef<OutlineEntry[]>([])
+const current = ref(0)
+const progress = ref(0)
+const wide = ref(false)
+const long = ref(false)
+const pinned = ref<boolean>()
+const overlay = ref(false)
+const available = computed(() => entries.value.length > 0)
+const expanded = computed(() => available.value && (wide.value ? (pinned.value ?? long.value) : overlay.value))
+const trail = computed(() => {
+  const item = entries.value[current.value]
+  return item ? [...item.parents.map((parent) => entries.value[parent]!), item] : []
+})
+
+function toggle(): void {
+  if (wide.value) pinned.value = !expanded.value
+  else overlay.value = !overlay.value
+}
+defineExpose({ available, expanded, toggle })
+
+function readPosition(): void {
+  const view = props.body
+  if (!view) return
+  const distance = view.scrollHeight - view.clientHeight
+  const bottom = distance > 0 && view.scrollTop >= distance - 1
+  progress.value = distance > 0 ? Math.round((view.scrollTop * 100) / distance) : 0
+  current.value = bottom
+    ? Math.max(0, entries.value.length - 1)
+    : sectionAt(entries.value, view.getBoundingClientRect().top + 24)
+}
+
+function measure(): void {
+  const view = props.body
+  if (!view || !layout.value || !view.clientHeight) return
+  wide.value = layout.value.clientWidth >= 900
+  if (wide.value) overlay.value = false
+  long.value = entries.value.length >= 3 && view.scrollHeight >= view.clientHeight * 2
+  readPosition()
+}
+
+watch(
+  () => [props.body, props.html] as const,
+  ([body, html], _old, cleanup) => {
+    const article = html && body?.querySelector('article[data-profile="file"]')
+    entries.value = article ? outlineOf(article) : []
+    if (!body || !article || !layout.value) {
+      overlay.value = false
+      return
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(layout.value)
+    observer.observe(article)
+    observer.observe(body)
+    body.addEventListener('scroll', readPosition, { passive: true })
+    cleanup(() => {
+      observer.disconnect()
+      body.removeEventListener('scroll', readPosition)
+    })
+  },
+  { flush: 'post' }
+)
+
+async function jump(entry?: OutlineEntry): Promise<void> {
+  overlay.value = false
+  await nextTick()
+  const view = props.body
+  if (!view) return
+  const top = entry ? view.scrollTop + entry.element.getBoundingClientRect().top - view.getBoundingClientRect().top : 0
+  view.scrollTop = Math.max(0, top)
+  view.focus({ preventScroll: true })
+  readPosition()
+}
+</script>
+
+<template>
+  <div v-if="html !== undefined" class="reading-position">
+    <nav class="section-path" :aria-label="t.files.outline.path">
+      <button
+        v-for="entry in trail"
+        :key="entry.id"
+        class="button quiet"
+        type="button"
+        :title="entry.title"
+        @click="jump(entry)"
+      >
+        {{ entry.title }}
+      </button>
+    </nav>
+    <progress :value="progress" max="100" :aria-label="t.files.outline.progress" />
+    <button type="button" class="button quiet document-start" @click="jump()">{{ t.files.outline.top }}</button>
+  </div>
+  <div ref="layout" :class="html !== undefined ? 'reading-layout' : 'plain-layout'">
+    <slot />
+    <aside v-if="expanded && wide" class="document-rail" :aria-label="t.files.outline.title">
+      <OutlineList :entries="entries" :current="current" @jump="jump" @close="toggle" />
+    </aside>
+    <ModalDialog
+      v-if="expanded && !wide"
+      class="modal-dialog outline-dialog"
+      :aria-label="t.files.outline.title"
+      return-focus
+      @close="overlay = false"
+    >
+      <OutlineList :entries="entries" :current="current" @jump="jump" @close="overlay = false" />
+    </ModalDialog>
+  </div>
+</template>
+
+<style scoped>
+.plain-layout {
+  display: contents;
+}
+.reading-layout {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.reading-layout :slotted(.body) {
+  min-width: 0;
+}
+.document-rail,
+.outline-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--sidebar);
+}
+.document-rail {
+  flex: none;
+  width: clamp(210px, 23%, 300px);
+  border-inline-start: 1px solid var(--line);
+}
+.outline-dialog {
+  width: min(360px, calc(100vw - 32px));
+  max-height: 80vh;
+  padding: 0;
+}
+.reading-position,
+.section-path {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.reading-position {
+  gap: 8px;
+  padding: 2px 12px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-s);
+}
+.section-path {
+  flex: 1;
+  overflow-x: auto;
+  padding: 3px;
+}
+.reading-position button {
+  display: block;
+  min-height: 26px;
+  padding: 3px 6px;
+  font-size: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.section-path button {
+  min-width: 48px;
+  max-width: 250px;
+}
+.section-path button + button::before {
+  content: '›';
+  margin-inline-end: 8px;
+  color: var(--muted);
+}
+progress {
+  flex: none;
+  width: clamp(32px, 8cqw, 100px);
+  height: 5px;
+  accent-color: var(--accent);
+}
+.document-start {
+  flex: none;
+}
+</style>
