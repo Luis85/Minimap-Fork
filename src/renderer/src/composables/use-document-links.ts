@@ -5,22 +5,8 @@ import { documentLink, linkMode, type LinkMode } from '../preview/document-link'
 import type { MarkdownContext } from '../preview/markdown-profile'
 import { api } from '../app/api'
 import { useExplorerStore } from '../stores/explorer'
-import { useEnvironmentStore } from '../stores/environment'
-import { useSidebarStore } from '../stores/sidebar'
-import { useDrawerStore } from '../stores/drawer'
 import { m } from './use-i18n'
 import { useOpenFile } from './use-open-file'
-
-function revealFolder(path: string) {
-  const environment = useEnvironmentStore().environment
-  if (!environment) return
-  const sidebar = useSidebarStore()
-  const drawer = useDrawerStore()
-  sidebar.setTab(environment.path, 'explorer')
-  if (drawer.narrow) drawer.open = true
-  else sidebar.setCollapsed(false)
-  useExplorerStore().reveal(path, true)
-}
 
 export function useDocumentLinks(context: () => MarkdownContext) {
   const menu = shallowRef<{ x: number; y: number; label: string; items: MenuItem[]; link: HTMLElement }>()
@@ -40,7 +26,7 @@ export function useDocumentLinks(context: () => MarkdownContext) {
       failed.value = true
       return
     }
-    if (result.kind === 'folder') revealFolder(result.path)
+    if (result.kind === 'folder') useExplorerStore().showEntry(result.path, true)
     else await useOpenFile()(result.path, link.target, pane, mode)
   }
 
