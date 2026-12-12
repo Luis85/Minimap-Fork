@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 14: Bereich markieren und Aufnahmen
 
 **What to build:** Rechteck auf eingefrorener Aufnahme ziehen oder als Zahlen eingeben; Aufnahmen lokal in den App-Daten (S6).
@@ -21,3 +25,4 @@ Bezug: [Spec](../spec.md) (S6, S7), [Konzept](../specs/design-studio.md), [Spike
 ## Comments
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Aus Spike 03: Aufnahme vor dem Verbergen, `Page.captureScreenshot` hängt bei verborgener View; die Skalierung 1,5 ist dort nur erzwungen (`--force-device-scale-factor`) gemessen, auf etwa 1 DIP genau.
+- 2026-12-12: gebaut in Welle 4 (Branch feature/design-studio-13, Commits 80931efd, 4a3302f4), Prüfung am Ende. Aufnahmen unter userData studio-captures/<sha256>/. Offen: Aufnahme unter verkleinerter Vorlage unter Geräteauflösung, Skalierung 1,5 nur über MINIMAP_E2E_SCALE; abgebrochener Kommentar (15) lässt die Aufnahme liegen. E2E geschrieben, nicht gelaufen.

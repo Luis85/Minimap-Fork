@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 13: Elemente markieren
 
 **What to build:** Einzel- und Mehrfachauswahl von 1–8 Elementen ohne Seitenaktionen, über CDP-Hit-Test auf der View oder der eingefrorenen Aufnahme, mit Tastaturpfad über eine Elementliste; erfasst den Anker für das Wiederfinden (S6, S11).
@@ -22,3 +26,4 @@ Bezug: [Spec](../spec.md) (S3, S6, S11), [Konzept](../specs/design-studio.md), [
 ## Comments
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Aus Spike 03: Hit-Test ohne Klick der Seite, `value` verwerfen, Dokumentgeneration ist nötig (dieselbe `backendNodeId` bezeichnet nach Prozesswechsel einen anderen Knoten). Aus Spike 05: Felder des Ankers, die Ticket 19 braucht; der Spike hat Rolle und Name aus DOM-Regeln angenähert, hier kommen sie aus dem AX-Baum.
+- 2026-12-12: gebaut in Welle 4 (Branch feature/design-studio-13, Commits 78550095, f52a3b69; Merge mit 14), Prüfung am Ende. Markieren friert die Seite ein, Eingaben landen auf einer App-Fläche über dem Bild. Offen: Scrollen während des Markierens nicht möglich, Enter-Kürzel nicht gebaut, describe (10) kann eingebettete Werte in Namen tragen. E2E geschrieben, nicht gelaufen.
