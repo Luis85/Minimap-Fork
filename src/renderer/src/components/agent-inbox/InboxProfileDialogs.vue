@@ -22,6 +22,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import InboxProfileFields from './InboxProfileFields.vue'
 import InboxProfileList from './InboxProfileList.vue'
+import InboxProfilePreset from './InboxProfilePreset.vue'
 
 const props = defineProps<{ initial: 'list' | 'new'; editId?: string | undefined; grant?: InboxGrant | undefined }>()
 const emit = defineEmits<{ close: [] }>()
@@ -184,6 +185,24 @@ async function editProfile(profileId: string): Promise<void> {
   await focusName()
 }
 
+const heading = computed(() =>
+  dialog.value.kind === 'list'
+    ? t.value.inbox.agents
+    : dialog.value.kind === 'new'
+      ? t.value.inbox.newAgent
+      : fields.value.name
+)
+const submitLabel = computed(() =>
+  prep.value ? t.value.inboxProfile.continue : review.value ? t.value.inboxProfile.allow : t.value.inboxProfile.save
+)
+async function canSave() {
+  if (review.value) return true
+  await showPreview()
+  if (!preview.value) return false
+  review.value = !!preview.value.approval
+  return !review.value
+}
+const closeOnSave = computed(() => !!props.editId || props.initial === 'new')
 async function save(): Promise<void> {
   if (prep.value) {
     prepare()
@@ -194,17 +213,9 @@ async function save(): Promise<void> {
   clearTimeout(refresh)
   busy.value = true
   error.value = undefined
-  if (!review.value) {
-    await showPreview()
-    if (!preview.value) {
-      busy.value = false
-      return
-    }
-    if (preview.value.approval) {
-      busy.value = false
-      review.value = true
-      return
-    }
+  if (!(await canSave())) {
+    busy.value = false
+    return
   }
   const approval = preview.value?.approval
   const saved = await inbox.saveProfile(approval ? { ...input, approval } : input)
@@ -215,7 +226,7 @@ async function save(): Promise<void> {
     return
   }
   memory.configure({ marks: { ...memory.preferences.marks, [saved.id]: { ...mark.value } } })
-  if (props.editId || props.initial === 'new') emit('close')
+  if (closeOnSave.value) emit('close')
   else showList()
 }
 
@@ -240,7 +251,7 @@ function editFile(): void {
       <header class="dialog-heading">
         <div>
           <h1 id="inbox-profile-title" class="profile-title">
-            {{ dialog.kind === 'list' ? t.inbox.agents : dialog.kind === 'new' ? t.inbox.newAgent : fields.name }}
+            {{ heading }}
           </h1>
           <p v-if="dialog.kind === 'list'" class="subtitle">
             {{ t.inboxProfile.countIn(total) }} <span class="path">{{ inboxProfileDir }}/</span>
@@ -265,37 +276,7 @@ function editFile(): void {
           :busy="busy"
           @edit="editProfile"
         />
-        <div v-else-if="prep" class="preset">
-          <label
-            >{{ t.inboxProfile.name
-            }}<input name="agent-name" type="text" v-model="fields.name" maxlength="1000" autofocus
-          /></label>
-          <label
-            >{{ t.inboxProfile.template
-            }}<select name="agent-preset" v-model="preset">
-              <option value="">{{ t.inboxProfile.none }}</option>
-              <option v-for="(_, key) in profilePresets" :key="key" :value="key">
-                {{ t.inboxProfile.presets[key][0] }}
-              </option>
-            </select></label
-          >
-          <label
-            >{{ t.inboxProfile.provider
-            }}<select name="agent-provider" v-model="fields.provider">
-              <option value="claude-code">{{ t.inboxProfile.claude }}</option>
-              <option value="mailbox">{{ t.inboxProfile.external }}</option>
-            </select></label
-          >
-          <label v-if="!external"
-            >{{ t.inboxProfile.activation
-            }}<select name="agent-activation" v-model="fields.activation">
-              <option v-for="key in ['manual', 'addressed', 'disabled'] as const" :key="key" :value="key">
-                {{ t.inbox.involvement[key] }}
-              </option>
-            </select></label
-          >
-          <p v-else>{{ t.inboxProfile.mailbox }}</p>
-        </div>
+        <InboxProfilePreset v-else-if="prep" v-model="fields" v-model:preset="preset" />
         <template v-else-if="review">
           <strong>{{ t.inboxProfile.rightsTitle }}</strong>
           <p>
@@ -330,7 +311,7 @@ function editFile(): void {
         </button>
         <button class="button" type="button" :disabled="busy" @click="cancel">{{ t.inboxProfile.cancel }}</button>
         <button class="button primary" type="submit" :disabled="busy || !canContinue">
-          {{ prep ? t.inboxProfile.continue : review ? t.inboxProfile.allow : t.inboxProfile.save }}
+          {{ submitLabel }}
         </button>
       </footer>
     </form>
@@ -378,29 +359,6 @@ function editFile(): void {
 }
 .profile-dialog.narrow {
   width: min(480px, calc(100vw - 24px));
-}
-.preset,
-.preset label {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.preset {
-  gap: 16px;
-}
-.preset label {
-  color: var(--muted);
-  font-size: var(--text-m);
-}
-.preset input,
-.preset select {
-  width: 100%;
-  min-height: 36px;
-  color: var(--text);
-  background: var(--inset);
-  padding: 8px 10px;
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
 }
 summary {
   font-weight: 600;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { Delivery, DeliveryControl } from '../../../../shared/agent-inbox/delivery'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { deliveryActions } from '../../agent-inbox/delivery-state'
@@ -12,7 +12,7 @@ import ModalDialog from '../ui/ModalDialog.vue'
 import InboxAgentMark from './InboxAgentMark.vue'
 import InboxDeliveryStatus from './InboxDeliveryStatus.vue'
 
-defineProps<{ message: InboxMessage; deliveries: Delivery[] }>()
+const props = defineProps<{ message: InboxMessage; deliveries: Delivery[] }>()
 const emit = defineEmits<{ close: [] }>()
 const delivery = useInboxDelivery()
 const inbox = useInboxStore()
@@ -21,6 +21,14 @@ const pending = ref(new Set<string>())
 const stopping = ref(new Set<string>())
 const failed = ref<string>()
 
+const rows = computed(() =>
+  props.deliveries.map((row) => {
+    const recipient = inbox.recipients.find((p) => p.id === row.recipient)
+    const mailbox = recipient?.provider === 'mailbox'
+    const provider = mailbox ? t.value.inboxProfile.external : t.value.inboxProfile.claude
+    return { row, mailbox, label: recipient ? provider : undefined }
+  })
+)
 function time(timestamp: number): string {
   return new Intl.DateTimeFormat(currentLocale(), { timeStyle: 'short' }).format(timestamp)
 }
@@ -93,18 +101,11 @@ async function act(row: Delivery, action: DeliveryControl['action']): Promise<vo
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in deliveries" :key="row.id">
+          <tr v-for="{ row, mailbox, label } in rows" :key="row.id">
             <th scope="row">
-              <InboxAgentMark
-                :id="row.recipient"
-                :mailbox="inbox.recipients.some((p) => p.id === row.recipient && p.provider === 'mailbox')"
-              />
+              <InboxAgentMark :id="row.recipient" :mailbox="mailbox" />
               {{ nameOf('agent:' + row.recipient, inbox.recipients, t.inbox.owner) }}
-              <small v-if="inbox.recipients.some((p) => p.id === row.recipient)">{{
-                inbox.recipients.find((p) => p.id === row.recipient)?.provider === 'mailbox'
-                  ? t.inboxProfile.external
-                  : t.inboxProfile.claude
-              }}</small>
+              <small v-if="label">{{ label }}</small>
               <code v-if="row.sessionId" class="session-id" :title="row.sessionId">{{
                 row.sessionId.slice(0, 8)
               }}</code>

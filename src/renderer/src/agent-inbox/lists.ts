@@ -29,6 +29,45 @@ function grouped(rows: ListRow[], running: Set<string>, pinned: Set<string>) {
   return Object.values(groups).flat()
 }
 
+function actionsByThread(items: InboxAttentionItem[]) {
+  const actions = new Map<string, InboxAttentionItem[]>()
+  for (const item of items) {
+    const group = actions.get(item.threadId) ?? []
+    group.push(item)
+    actions.set(item.threadId, group)
+  }
+
+  return actions
+}
+function classify(deliveries: Delivery[], paused: string[]) {
+  const active = new Set<string>()
+  const failed = new Set<string>()
+  const halted = new Set(paused)
+  for (const row of deliveries) {
+    if (row.status === 'running') active.add(row.threadId)
+    if (row.status === 'failed' || row.status === 'uncertain') failed.add(row.threadId)
+    if (row.status === 'blocked') halted.add(row.threadId)
+  }
+
+  return { active, failed, halted }
+}
+function sortActions(lists: Record<InboxFilter, ListRow[]>, deferred: InboxAttentionItem[]) {
+  const byThread = new Map(lists.all.map((row) => [row.thread.id, row]))
+  for (const action of deferred) {
+    const row = byThread.get(action.threadId)
+    if (row)
+      lists.later.push({
+        ...row,
+        key: action.id,
+        target: action.messageId,
+        action,
+        deferred: true,
+        latest: row.thread.messages.find((m) => m.id === action.messageId)
+      })
+  }
+  const priority = { urgent: 0, normal: 1, low: 2 }
+  lists.needs.sort((a, b) => priority[a.action?.priority ?? 'normal'] - priority[b.action?.priority ?? 'normal'])
+}
 export function inboxLists(
   rows: InboxRow[],
   items: InboxAttentionItem[],
@@ -37,12 +76,7 @@ export function inboxLists(
   pinned: Set<string>,
   deferred: InboxAttentionItem[] = []
 ) {
-  const actions = new Map<string, InboxAttentionItem[]>()
-  for (const item of items) {
-    const group = actions.get(item.threadId) ?? []
-    group.push(item)
-    actions.set(item.threadId, group)
-  }
+  const actions = actionsByThread(items)
   const lists: Record<InboxFilter, ListRow[]> = {
     all: [],
     archive: [],
@@ -53,14 +87,7 @@ export function inboxLists(
     halted: [],
     later: []
   }
-  const active = new Set<string>()
-  const failed = new Set<string>()
-  const halted = new Set(paused)
-  for (const row of deliveries) {
-    if (row.status === 'running') active.add(row.threadId)
-    if (row.status === 'failed' || row.status === 'uncertain') failed.add(row.threadId)
-    if (row.status === 'blocked') halted.add(row.threadId)
-  }
+  const { active, failed, halted } = classify(deliveries, paused)
   for (const source of rows) {
     const key = source.thread.id
     const pending = actions.get(key) ?? []
@@ -83,21 +110,7 @@ export function inboxLists(
         latest: source.thread.messages.find((m) => m.id === action.messageId)
       })
   }
-  const byThread = new Map(lists.all.map((row) => [row.thread.id, row]))
-  for (const action of deferred) {
-    const row = byThread.get(action.threadId)
-    if (row)
-      lists.later.push({
-        ...row,
-        key: action.id,
-        target: action.messageId,
-        action,
-        deferred: true,
-        latest: row.thread.messages.find((m) => m.id === action.messageId)
-      })
-  }
-  const priority = { urgent: 0, normal: 1, low: 2 }
-  lists.needs.sort((a, b) => priority[a.action?.priority ?? 'normal'] - priority[b.action?.priority ?? 'normal'])
+  sortActions(lists, deferred)
   lists.all = grouped(lists.all, active, pinned)
   return lists
 }

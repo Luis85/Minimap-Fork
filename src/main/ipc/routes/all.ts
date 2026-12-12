@@ -44,6 +44,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
 import { routeInbox } from './inbox'
+import { routeInboxExchange } from './inbox-exchange'
 import { routeInboxArtifacts } from './inbox-artifacts'
 import { routeInboxJobs } from './inbox-jobs'
 import { routeInboxAccess } from './inbox-access'
@@ -165,6 +166,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
       routeInboxAccess(router, parts),
       routeInboxArtifacts(router, parts),
+      routeInboxExchange(router, parts),
       routeInboxJobs(router, parts),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),

@@ -24,18 +24,31 @@ export function modelChoice(value: string | undefined): InboxProfileFields['mode
 }
 
 export function editableProfile(profile?: AgentProfile, repairId?: string): InboxProfileFields {
+  if (!profile)
+    return {
+      provider: 'claude-code',
+      capabilities: [],
+      name: repairId ?? '',
+      description: '',
+      body: '',
+      model: 'default',
+      effort: 'default',
+      activation: repairId ? 'disabled' : 'manual',
+      capabilityProfile: 'read-only',
+      allowedTargets: ['human:owner']
+    }
   return {
-    provider: profile?.provider ?? 'claude-code',
-    capabilities: profile?.capabilities ?? [],
-    name: profile?.name ?? repairId ?? '',
-    description: profile?.description ?? '',
-    body: profile?.body ?? '',
-    model: modelChoice(profile?.model),
-    effort: inboxProfileEfforts.find((effort) => effort === profile?.effort) ?? 'default',
-    template: profile?.template,
-    activation: profile?.activation ?? (repairId ? 'disabled' : 'manual'),
-    capabilityProfile: profile?.capabilityProfile ?? 'read-only',
-    allowedTargets: (profile?.allowedTargets ?? ['human:owner']).filter((target) => target !== `agent:${profile?.id}`)
+    provider: profile.provider ?? 'claude-code',
+    capabilities: profile.capabilities ?? [],
+    name: profile.name,
+    description: profile.description ?? '',
+    body: profile.body ?? '',
+    model: modelChoice(profile.model),
+    effort: inboxProfileEfforts.find((e) => e === profile.effort) ?? 'default',
+    template: profile.template,
+    activation: profile.activation,
+    capabilityProfile: profile.capabilityProfile,
+    allowedTargets: profile.allowedTargets.filter((target) => target !== 'agent:' + profile.id)
   }
 }
 
