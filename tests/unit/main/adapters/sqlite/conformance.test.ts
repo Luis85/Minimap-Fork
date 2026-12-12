@@ -100,6 +100,15 @@ describe.each(['SQLite', 'Speicherersatz'])('%s', (backend) => {
     expect(await store.payload(sessionId)).toEqual({ value: 'dauerhaft' })
     expect(await store.page()).toEqual({ value: [session] })
   })
+  it('schreibt keine verwaisten Inhalte und trennt Ereignisse verschiedener Sessions', async () => {
+    expect(await store.commit([{ kind: 'cache', sessionId, data: null }])).toEqual(ok)
+    expect(await store.commit([{ kind: 'payload', sessionId, data: 'fremd' }])).toEqual(conflict)
+    expect(await store.commit([session, event, { ...session, sessionId: target }, relation])).toEqual(ok)
+    expect(await store.events(target, 1)).toEqual({ value: [] })
+    expect(await store.relations(target)).toEqual({ value: [] })
+    expect(await store.payload(sessionId)).toEqual({ value: undefined })
+    expect(await store.commit([relation])).toEqual(conflict)
+  })
 })
 
 describe('SQLite im Arbeits-Thread', () => {
