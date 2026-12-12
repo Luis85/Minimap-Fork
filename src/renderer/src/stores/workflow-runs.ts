@@ -5,6 +5,7 @@ import { followOnce } from '../composables/use-followers'
 import type {
   MonitoredRun,
   RunControl,
+  ServiceTest,
   RunReason,
   RunStart,
   TriggerStatus,
@@ -98,6 +99,22 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     }
     return response.runId
   }
+  async function copyTemplate(template: string) {
+    try {
+      return (await api.clipboard.writeText(template)).ok
+    } catch {
+      return false
+    }
+  }
+  async function testService(input: ServiceTest) {
+    const response = await perform(() => api.workflowRuns.testService(input))
+    if (!response) return
+    if ('reason' in response) {
+      problem.value = response.reason
+      return
+    }
+    return response.runId
+  }
   async function saveSecret(name: string, value: string) {
     const response = await perform(() => api.workflowRuns.saveSecret({ name, value }))
     if (!response) return false
@@ -125,6 +142,8 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     follow,
     preview,
     change,
+    copyTemplate,
+    testService,
     saveSecret,
     revoke
   }

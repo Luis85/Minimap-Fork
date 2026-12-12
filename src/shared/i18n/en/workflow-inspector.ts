@@ -43,6 +43,8 @@ export const workflowInspector = {
   agent: 'Agent address',
   missingAgent: 'No matching profile in this project.',
   session: 'Session',
+  unverifiedSession:
+    'The current permission mode of this session cannot be verified. Choose a new session for automatic delivery.',
   sessionName: 'Name or session ID',
   model: 'Model',
   effort: 'Effort',

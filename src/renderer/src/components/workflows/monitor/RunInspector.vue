@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ServiceTestResult from './ServiceTestResult.vue'
+import RunEvidence from './RunEvidence.vue'
 import PendingDecisions from './PendingDecisions.vue'
 import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
@@ -32,6 +34,8 @@ watch(
 <template>
   <section class="run-inspector">
     <PendingDecisions :run="run" :point="point" />
+    <ServiceTestResult :run="run" :point="point" />
+    <RunEvidence :run="run" :point="point" />
     <strong>{{ l.open }}</strong>
     <span v-if="!state.pending.length" class="hint">{{ l.none }}</span>
     <button

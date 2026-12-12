@@ -35,7 +35,8 @@ function localAuthority(parts: RouteDependencies): WorkflowAuthority {
   return ({ effect, environment }) => {
     const active = parts.registry.environmentPages().some((item) => item.environment.path === environment)
     const target = effect.right !== 'message' || effect.target === 'human:local'
-    const connected = effect.right !== 'prompt' || parts.claudeReady.ready()
+    // Der CLI-Adapter liefert für bestehende Sessions keinen laufenden Berechtigungsnachweis.
+    const connected = effect.right !== 'prompt' || (effect.target === 'new' && parts.claudeReady.ready())
     return {
       allowed: active && target && effect.right !== 'agent',
       connected,

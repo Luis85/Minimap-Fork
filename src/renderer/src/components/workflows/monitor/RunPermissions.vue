@@ -4,14 +4,16 @@ import { computed, ref } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
-const props = defineProps<{ definition: WorkflowDefinition }>()
+const props = defineProps<{ definition: WorkflowDefinition; taskId?: string | undefined }>()
 const checked = defineModel<string[]>({ required: true })
 const store = useWorkflowRunsStore()
 const t = useMessages()
 const l = computed(() => t.value.workflows.monitor)
 const secrets = ref<Record<string, string>>({})
 const saved = ref<string[]>([])
-const permissionList = computed(() => store.plan?.permissions ?? [])
+const permissionList = computed(() =>
+  (store.plan?.permissions ?? []).filter((p) => !props.taskId || p.nodeIds.includes(props.taskId))
+)
 function title(id: string) {
   return props.definition.nodes.find((n) => n.id === id)?.name || id
 }
@@ -32,8 +34,13 @@ async function remember(name: string) {
         >{{ l.rights[p.right] }} · {{ p.target }}</strong
       ></label
     >
-    <div class="hint">{{ t.workflows.canvas.fields.choices[p.level] }} · {{ p.nodeIds.map(title).join(', ') }}</div>
-    <WorkflowOutgoing v-if="p.right === 'http'" :node="definition.nodes.find((n) => n.id === p.nodeIds[0])" />
+    <div class="hint">
+      {{ t.workflows.canvas.fields.choices[p.level] }} · {{ (taskId ? [taskId] : p.nodeIds).map(title).join(', ') }}
+    </div>
+    <WorkflowOutgoing
+      v-if="p.right === 'http'"
+      :node="definition.nodes.find((n) => n.id === (taskId ?? p.nodeIds[0]))"
+    />
     <template v-if="p.right === 'secret'">
       <label class="field"
         ><span>{{ l.secretHint }}</span><input type="password" autocomplete="new-password" v-model="secrets[p.target]"

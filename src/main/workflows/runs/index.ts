@@ -1,3 +1,4 @@
+import { testGraph } from './service-test'
 import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import type { AbsolutePath } from '../../../shared/brands'
 import {
@@ -22,7 +23,7 @@ type Step =
   | EngineEvent
   | { kind: 'blocked'; blockedBy: HoldReason; invocationId: number }
   | { kind: 'start' | 'restart' | 'fork' | 'recover' }
-type Origin = Pick<WorkflowRun, 'definition' | 'source' | 'approved' | 'occurrence'>
+type Origin = Pick<WorkflowRun, 'definition' | 'source' | 'approved' | 'occurrence' | 'testNodeId'>
 
 /** Nur die belegte Auswahl und die geprüfte Ziel-ID, nie den Freitext übernehmen. */
 function resolution(
@@ -75,6 +76,7 @@ function record(
       source: origin.source,
       approved: origin.approved,
       occurrence: origin.occurrence,
+      testNodeId: origin.testNodeId,
       runId: state.runId,
       checkpoints: [...prior, checkpoint]
     },
@@ -116,6 +118,19 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     )
   }
 
+  function test(
+    definition: WorkflowDefinition,
+    runId: string,
+    testNodeId: string,
+    values: EngineValues,
+    approved: NonNullable<WorkflowRun['approved']>
+  ): Change {
+    const graph = testGraph(definition, testNodeId)
+    if (!graph || !definition.version) return { reason: 'invalidDefinition' }
+    const transition = startWorkflow(graph, runId, values)
+    return storage.commit(record({ definition, testNodeId, approved }, [], now(), { kind: 'start' }, transition), 0)
+  }
+
   function latest(runId: string, expected: number): { run: WorkflowRun; state: EngineState } | Problem {
     const result = storage.get(runId)
     if ('reason' in result) return result
@@ -127,7 +142,10 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
   function apply(event: EngineEvent, expected: number): Change {
     const last = latest(event.runId, expected)
     if ('reason' in last) return last
-    const transition = advanceWorkflow(last.run.definition, last.state, event)
+    const { testNodeId, definition } = last.run
+    const graph = testNodeId ? testGraph(definition, testNodeId) : definition
+    if (!graph) return { reason: 'invalidDefinition' }
+    const transition = advanceWorkflow(graph, last.state, event)
     return storage.commit(record(last.run, last.run.checkpoints, now(), event, transition), expected)
   }
 
@@ -145,6 +163,7 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
   function restart(runId: string, expected: number, newRunId: string): Change {
     const last = latest(runId, expected)
     if ('reason' in last) return last
+    if (last.run.testNodeId) return { reason: 'unsafeRestart' }
     const origin = {
       definition: last.run.definition,
       approved: last.run.approved,
@@ -157,6 +176,7 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
   function fork(runId: string, sequence: number, newRunId: string): Change {
     const parent = storage.get(runId)
     if ('reason' in parent) return parent
+    if (parent.run.testNodeId) return { reason: 'unsafeRestart' }
     const point = parent.run.checkpoints[sequence - 1]
     if (!point) return { reason: 'missing' }
     const origin = { definition: parent.run.definition, approved: parent.run.approved, source: { runId, sequence } }
@@ -182,5 +202,5 @@ export function createWorkflowRuns(data: AppData, environment: AbsolutePath, opt
     const step: Step = { kind: 'blocked', invocationId, blockedBy }
     return storage.commit(record(last.run, last.run.checkpoints, now(), step, { state, commands: [] }), expected)
   }
-  return { start, hold, apply, recover, restart, fork, get: storage.get, list: storage.list }
+  return { start, test, hold, apply, recover, restart, fork, get: storage.get, list: storage.list }
 }

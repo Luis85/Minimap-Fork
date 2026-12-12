@@ -1,3 +1,4 @@
+import { createServiceTests } from './service-tests'
 import { createTriggers, assigned } from '../triggers'
 import { createActivations } from '../triggers/storage'
 import { automaticQuestion, waitExecutor } from '../triggers/wait'
@@ -207,6 +208,7 @@ export function createRunMonitor(parts: Parts) {
     preview,
     start,
     control,
+    testService: createServiceTests({ preview, library, runs, policy, delivery, containsSecret: secrets.contains }),
     saveSecret,
     revoke: policy.revoke
   }
