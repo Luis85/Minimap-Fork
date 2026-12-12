@@ -9,7 +9,6 @@ import {
   ensureClaude,
   expect,
   find,
-  findAll,
   inPage,
   innerText,
   keys,

@@ -8,7 +8,7 @@ import { queryPieces } from '../../explorer/fuzzy'
 import type { SearchHit, SearchSource } from '../app-search'
 import { rankByMatch } from '../match'
 
-export interface FolderSourceInput {
+interface FolderSourceInput {
   /** Die zuletzt geöffneten Ordner, das Neueste zuerst. */
   folders: readonly RecentEnvironment[]
   open(path: string): void

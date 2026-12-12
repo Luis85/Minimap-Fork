@@ -10,7 +10,7 @@ import type { OpenMode, SearchHit, SearchSource } from '../app-search'
 import type { FileHit } from '../file-index'
 import { nameParts } from '../name-parts'
 
-export interface FileSourceInput {
+interface FileSourceInput {
   /** Die Treffer des Index zur Eingabe, die besten zuerst. */
   find(query: string, signal: AbortSignal): Promise<readonly FileHit[]>
   /** Öffnet die Datei in der Vorschau, hier oder daneben. */

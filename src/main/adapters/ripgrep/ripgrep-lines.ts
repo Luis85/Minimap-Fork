@@ -57,7 +57,7 @@ function clipped(text: string, ranges: TextRange[], lineLength: number): { text:
   }
 }
 
-export type RipgrepMessage = { kind: 'match'; match: TextLineMatch } | { kind: 'summary' } | undefined
+type RipgrepMessage = { kind: 'match'; match: TextLineMatch } | { kind: 'summary' } | undefined
 
 /** Eine Zeile der Ausgabe; `undefined` für alles, was nicht zählt oder nicht lesbar ist. */
 export function readRipgrepLine(raw: string, lineLength: number): RipgrepMessage {

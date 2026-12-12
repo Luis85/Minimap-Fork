@@ -29,7 +29,7 @@ class TextSearchOfWindow implements Disposable {
 }
 
 /** Was die Oberfläche zum Start schickt. */
-export interface TextSearchStart {
+interface TextSearchStart {
   searchId: number
   query: string
 }

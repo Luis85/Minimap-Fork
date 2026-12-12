@@ -16,7 +16,7 @@ import { showWorkspaceSwitcher } from './use-workspace-switcher'
 import { useTextSearchRun } from './use-text-search'
 
 /** Was die Suche aus den Stores bekommt: ihre Quellen und was sie ohne Eingabe zeigt. */
-export interface SearchSources {
+interface SearchSources {
   /** Die Quellen dieses Fensters; auf der Startseite nur die Aktionen (Q26). */
   sources: ComputedRef<readonly SearchSource[]>
   inEnvironment: ComputedRef<boolean>

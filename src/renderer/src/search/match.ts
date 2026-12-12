@@ -7,7 +7,7 @@ import { markedParts, type NamePart } from './name-parts'
 
 export type TextPart = NamePart
 
-export interface TextMatch {
+interface TextMatch {
   /** Mehr ist besser. */
   score: number
   /** Der Text in Stücken; die markierten passen zur Eingabe. */

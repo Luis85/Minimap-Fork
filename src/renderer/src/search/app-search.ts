@@ -14,16 +14,7 @@ export type SearchTab = (typeof SEARCH_TABS)[number]
 export const START_TABS: readonly SearchTab[] = ['all', 'actions']
 
 /** Die Gruppen unter „Alle“ in fester Folge (Q21); jede ist eine Quelle. */
-export const SOURCE_ORDER = [
-  'sessions',
-  'tickets',
-  'files',
-  'actions',
-  'chats',
-  'worktrees',
-  'shells',
-  'folders'
-] as const
+const SOURCE_ORDER = ['sessions', 'tickets', 'files', 'actions', 'chats', 'worktrees', 'shells', 'folders'] as const
 /** „Text“ steht nur in seinem Reiter, nicht unter „Alle“ (Q5). */
 export type SourceId = (typeof SOURCE_ORDER)[number] | 'text' | 'chat-text'
 
@@ -144,7 +135,7 @@ export interface SearchSource {
 }
 
 /** `in-<n>`: eine Gruppe je Datei im Reiter „Text“ (suche/06). */
-export type GroupId = 'quick' | 'recent' | SourceId | `in-${number}`
+type GroupId = 'quick' | 'recent' | SourceId | `in-${number}`
 
 export interface SearchGroup {
   id: GroupId

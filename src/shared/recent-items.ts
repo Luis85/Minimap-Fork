@@ -10,7 +10,7 @@ import * as v from 'valibot'
  * Pfad relativ zur Umgebung, Feature sein Ordnername, Chat die ID des Threads,
  * Aktion die ID des Befehls.
  */
-export const RECENT_KINDS = ['session', 'ticket', 'feature', 'file', 'chat', 'action'] as const
+const RECENT_KINDS = ['session', 'ticket', 'feature', 'file', 'chat', 'action'] as const
 export type RecentKind = (typeof RECENT_KINDS)[number]
 
 /** So viele merkt sich ein Ordner je Art; die Suche zeigt davon fünf. */

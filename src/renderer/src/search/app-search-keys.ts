@@ -16,7 +16,7 @@ export interface AppSearchKeyPress {
   inField: boolean
 }
 
-export type AppSearchAction = 'close' | 'next' | 'previous' | 'open' | 'open-beside' | 'next-tab' | 'previous-tab'
+type AppSearchAction = 'close' | 'next' | 'previous' | 'open' | 'open-beside' | 'next-tab' | 'previous-tab'
 
 /**
  * Esc und das Kürzel der Suche schließen, Strg+Tab und Strg+Umschalt+Tab wechseln

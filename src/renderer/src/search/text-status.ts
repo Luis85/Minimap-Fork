@@ -7,7 +7,7 @@
 import { TEXT_SEARCH_LIMITS } from '../../../shared/text-search'
 import type { SearchFailure, SearchGroup } from './app-search'
 
-export type TextStatus =
+type TextStatus =
   | { kind: 'short' }
   | { kind: 'busy' }
   | { kind: 'failed'; reason: SearchFailure }

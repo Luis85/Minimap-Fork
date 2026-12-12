@@ -82,7 +82,7 @@ function useRecentOpeners(): RecentOpeners {
   }
 }
 
-export interface RecentSearch {
+interface RecentSearch {
   /** Die Quelle der Ordner auf der Startseite. */
   folders: ComputedRef<SearchSource>
   /** Ohne Eingabe: je Kategorie die zuletzt verwendeten, auf der Startseite die Ordner. */

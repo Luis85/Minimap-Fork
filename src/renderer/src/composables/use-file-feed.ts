@@ -5,7 +5,7 @@ import type { FileHit } from '../search/file-index'
 import type { SearchRequest, SearchState } from '../search/search-messages'
 
 /** Der Index der Dateinamen, solange die Komponente steht: für `FileSearch.vue` und die Quelle „Dateien“ (suche/04). */
-export interface FileFeed {
+interface FileFeed {
   /** Der letzte Stand des Arbeits-Threads. */
   state: ShallowRef<SearchState | undefined>
   /** Der Arbeits-Thread ist ausgefallen. */

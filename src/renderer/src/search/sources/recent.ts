@@ -13,7 +13,7 @@ import type { RecentItem, RecentKind } from '../../../../shared/recent-items'
 import { GROUP_LIMIT, type OpenMode, type SearchGroup, type SearchHit } from '../app-search'
 
 /** Was die Suche über eine Session wissen muss; `undefined`, wenn es sie nicht mehr gibt. */
-export interface RecentSession {
+interface RecentSession {
   title: string
   /** Die Klasse des Status für den Punkt. */
   dot?: string | undefined

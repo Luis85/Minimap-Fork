@@ -14,12 +14,12 @@ export const TEXT_DELAY_MS = 150
 const LEAD = 40
 
 /** Wie eine Textsuche im Hauptprozess endete. */
-export interface TextRunEnd {
+interface TextRunEnd {
   failure?: TextSearchFailure | undefined
 }
 
 /** Ein Ticket, das die Quelle zu einem Pfad kennt. */
-export interface TextTicket {
+interface TextTicket {
   number: string
   title: string
   /** Der Name des Features, rechts im Kopf. */
