@@ -6,6 +6,7 @@
  */
 import { WebContentsView, type BrowserWindow, type Session, type WebContents } from 'electron'
 import type { BrowserHostEvent, BrowserReason, NodeRef, TabId } from '../../../shared/browser'
+import { blockedLoadReason } from '../../../shared/browser-policy'
 import type { Refused } from '../../../shared/file-problem'
 import type {
   BrowserOwner,
@@ -50,8 +51,8 @@ export interface GuestOptions {
   emit(event: BrowserHostEvent): void
   /** Die WebContents endeten, ohne dass `close` lief. */
   onGone(): void
-  /** Nach jedem Anhängen des Debuggers (erstes Laden, nach dem Lösen): Abfangregeln aus Ticket 11. */
-  onDebuggerAttached(contents: WebContents): void
+  /** Nach jedem Anhängen des Debuggers (erstes Laden, nach dem Lösen): Abfangregeln aus Ticket 11; das Laden wartet darauf. */
+  onDebuggerAttached(contents: WebContents): Promise<void> | void
 }
 
 export interface Guest {
@@ -88,6 +89,8 @@ export function createGuest(options: GuestOptions): Guest {
   let epoch = options.startEpoch
   let crashed = false
   let debuggerReady = false
+  /** Die Abfangregeln des letzten Anhängens, solange sie noch gesetzt werden; ein Laden beginnt erst danach (S16). */
+  let intercepting: Promise<void> | undefined
   let ended = false
   let closing: Promise<void> | undefined
   let placement: Geometry | undefined
@@ -127,7 +130,15 @@ export function createGuest(options: GuestOptions): Guest {
       options.emit({ kind: 'debugger-detached', tabId })
       return
     }
-    options.onDebuggerAttached(contents)
+    const pending = options.onDebuggerAttached(contents)
+    if (!pending) return
+    // Mit Zeitgrenze; Absturz und Schließen beenden das Warten, ein Laden hängt nie daran.
+    const setting: Promise<void> = gate
+      .run(() => pending.then(() => ({})), CDP_LIMIT_MS)
+      .then(() => {
+        if (intercepting === setting) intercepting = undefined
+      })
+    intercepting = setting
   }
 
   function focusHost(): void {
@@ -182,7 +193,7 @@ export function createGuest(options: GuestOptions): Guest {
         if (isMainFrame) current()
       }
       const failed = (_event: unknown, code: number, _text: string, _url: string, isMainFrame: boolean) => {
-        if (isMainFrame && code !== ERR_ABORTED) done(refused('failed'))
+        if (isMainFrame && code !== ERR_ABORTED) done(refused(blockedLoadReason(code) ?? 'failed'))
       }
       const crash = () => done(refused('crashed'))
       const gone = () => done(refused('gone'))
@@ -282,9 +293,11 @@ export function createGuest(options: GuestOptions): Guest {
     contents,
     epoch: () => epoch,
     geometry: () => placement,
-    load(url) {
-      if (ended) return Promise.resolve(refused('gone'))
+    async load(url) {
+      if (ended) return refused('gone')
       if (!debuggerReady) attachDebugger()
+      if (intercepting) await intercepting
+      if (ended) return refused('gone')
       return settle(() => void contents.loadURL(url).catch(() => undefined))
     },
     navigate(kind) {
@@ -296,7 +309,9 @@ export function createGuest(options: GuestOptions): Guest {
         case 'reload':
           // Nach einem Absturz oder gelösten Debugger: wieder anhängen.
           if (!debuggerReady) attachDebugger()
-          return settle(() => contents.reload())
+          return intercepting
+            ? intercepting.then(() => settle(() => contents.reload()))
+            : settle(() => contents.reload())
         case 'back':
           return history.canGoBack() ? settle(() => history.goBack()) : Promise.resolve(refused('failed'))
         case 'forward':

@@ -22,7 +22,8 @@ describe('View-Adapter: Öffnen und Partition (S9, S16)', () => {
     expect(webPreferences['session']).toBe(electron.sessions.get('studio:1:http://localhost:5173'))
     expect(view().webContents.order).toEqual(['attach', 'load http://localhost:5173/'])
     expect(policy.prepareSession).toHaveBeenCalledOnce()
-    expect(policy.prepareGuest).toHaveBeenCalledWith(view().webContents)
+    expect(policy.prepareSession).toHaveBeenCalledWith(electron.sessions.get('studio:1:http://localhost:5173'), dev)
+    expect(policy.prepareGuest).toHaveBeenCalledWith(view().webContents, dev)
     expect(events).toContainEqual({
       kind: 'document',
       document: { tabId: 't1', documentEpoch: 1 },
@@ -45,15 +46,14 @@ describe('View-Adapter: Öffnen und Partition (S9, S16)', () => {
     expect(partition.clearStorageData).toHaveBeenCalledOnce()
   })
 
-  it('weist ab: gleiche Kennung, neunter Tab, Projekt-HTML ohne Gastprotokoll, Fenster weg', async () => {
+  it('weist ab: gleiche Kennung, neunter Tab, eine Adresse, die die Policy abweist, Fenster weg', async () => {
     const { host, open, closeWindow } = setup()
     for (let index = 0; index < 8; index++) await open(`t${index}`)
     expect(await host.open(owner, { tabId: 't0', slot: 0, address: dev })).toEqual({ reason: 'failed' })
     expect(await host.open(owner, { tabId: 't8', slot: 8, address: dev })).toEqual({ reason: 'limit' })
     const other = { id: 2 }
-    expect(await host.open(other, { tabId: 'f', slot: 0, address: { kind: 'file', path: 'a.html' } })).toEqual({
-      reason: 'capability-unavailable'
-    })
+    const file = { kind: 'file', root: 'C:/p', entry: 'a.txt' } as never
+    expect(await host.open(other, { tabId: 'f', slot: 0, address: file })).toEqual({ reason: 'invalid-address' })
     closeWindow()
     expect(await host.open(other, { tabId: 'u', slot: 0, address: dev })).toEqual({ reason: 'gone' })
   })
@@ -86,6 +86,51 @@ describe('View-Adapter: Öffnen und Partition (S9, S16)', () => {
     contents.navigateTo('http://localhost:5173/')
     await reload
     expect(policy.debuggerAttached).toHaveBeenCalledTimes(2)
+  })
+
+  it('lädt nicht, wenn die Session ihre Policy nicht bekommt (Proxy fehlt): alles bleibt zu', async () => {
+    const { host, policy, view } = setup()
+    policy.prepareSession.mockResolvedValueOnce({ reason: 'capability-unavailable' })
+    expect(await host.open(owner, { tabId: 't1', slot: 0, address: dev })).toEqual({
+      reason: 'capability-unavailable'
+    })
+    expect(view().webContents.loadURL).not.toHaveBeenCalled()
+    expect(view().webContents.close).toHaveBeenCalledOnce()
+  })
+
+  it('lädt erst, wenn die Abfangregeln am Debugger gesetzt sind (S16)', async () => {
+    const { host, policy, view } = setup()
+    let release = (): void => undefined
+    policy.debuggerAttached.mockReturnValueOnce(new Promise<void>((done) => (release = done)))
+    const opened = host.open(owner, { tabId: 't1', slot: 0, address: dev })
+    await new Promise((done) => setTimeout(done, 5))
+    expect(view().webContents.loadURL).not.toHaveBeenCalled()
+    release()
+    await vi.waitFor(() => expect(view().webContents.loadURL).toHaveBeenCalled())
+    view().webContents.navigateTo('http://localhost:5173/')
+    expect(await opened).toEqual({ tabId: 't1', documentEpoch: 1 })
+  })
+
+  it('lädt nach der Zeitgrenze auch, wenn die Abfangregeln nie antworten; Schließen wartet nicht darauf', async () => {
+    vi.useFakeTimers()
+    const { host, policy, view } = setup()
+    policy.debuggerAttached.mockReturnValueOnce(new Promise<void>(() => undefined))
+    void host.open(owner, { tabId: 't1', slot: 0, address: dev })
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(view().webContents.loadURL).toHaveBeenCalled()
+    policy.debuggerAttached.mockReturnValueOnce(new Promise<void>(() => undefined))
+    const second = host.open(owner, { tabId: 't2', slot: 1, address: dev })
+    await vi.advanceTimersByTimeAsync(10)
+    await host.close('t2')
+    expect(await second).toEqual({ reason: 'gone' })
+  })
+
+  it('meldet ein am Haken oder Proxy abgewiesenes Laden als blocked-origin', async () => {
+    const { host, view } = setup()
+    const blocked = host.open(owner, { tabId: 't1', slot: 0, address: dev })
+    await vi.waitFor(() => expect(view().webContents.loadURL).toHaveBeenCalled())
+    view().webContents.emit('did-fail-load', {}, -111, 'ERR_TUNNEL_CONNECTION_FAILED', 'x', true)
+    expect(await blocked).toEqual({ reason: 'blocked-origin' })
   })
 
   it('kennt seine Gäste für die Wächter, auch erst nach dem Konstruktor', async () => {

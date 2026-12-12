@@ -12,12 +12,13 @@ import type { BrowserHost, BrowserOwner, DocumentRef, GuestAddress } from '../..
 import type { Logger } from '../../ports/logger'
 import { createGuest, type Guest, type GuestOptions } from './browser-guest'
 import { createGuestPartitions } from './guest-partitions'
-import { defaultGuestPolicy, type GuestPolicy } from './guest-policy'
+import type { GuestPolicy } from './guest-policy'
 import { browserWindowOf } from './windows'
 
 interface BrowserHostOptions {
   log: Pick<Logger, 'error'>
-  policy?: GuestPolicy
+  /** Die Quellpolicy (`createSourcePolicy`, design-studio/11). */
+  policy: GuestPolicy
   /** Das Fenster der Seite, die den Tab hält; `undefined`, wenn es weg ist. */
   windowOf?: GuestOptions['windowOf']
 }
@@ -31,16 +32,15 @@ interface Tab {
 const refused = <R extends BrowserReason>(reason: R): Refused<R> => ({ reason })
 
 /** Baut nichts von Electron beim Anlegen: `hostParts()` läuft vor „bereit“. */
-export function electronBrowserHost({
-  log,
-  policy = defaultGuestPolicy,
-  windowOf = browserWindowOf
-}: BrowserHostOptions): BrowserHost {
+export function electronBrowserHost({ log, policy, windowOf = browserWindowOf }: BrowserHostOptions): BrowserHost {
   const tabs = new Map<TabId, Tab>()
   const listeners = new Set<(event: BrowserHostEvent) => void>()
   const partitions = createGuestPartitions((name) => session.fromPartition(name).clearStorageData(), log.error)
-  /** Partitionen, deren Session ihre Haken schon hat: Electron gibt je Name dieselbe Session. */
-  const prepared = new Set<string>()
+  /**
+   * Partitionen, deren Session ihre Haken schon hat (Electron gibt je Name dieselbe
+   * Session), mit dem Ergebnis: Scheitert der Proxy, lädt dort kein Gast.
+   */
+  const prepared = new Map<string, Promise<Refused<BrowserReason> | undefined>>()
 
   const emit = (event: BrowserHostEvent): void => {
     for (const listener of [...listeners]) listener(event)
@@ -50,10 +50,7 @@ export function electronBrowserHost({
   function mount(owner: BrowserOwner, tabId: TabId, address: GuestAddress, startEpoch: number): Tab {
     const partition = policy.partitionOf(owner, address)
     const guestSession = session.fromPartition(partition)
-    if (!prepared.has(partition)) {
-      prepared.add(partition)
-      policy.prepareSession(guestSession)
-    }
+    if (!prepared.has(partition)) prepared.set(partition, policy.prepareSession(guestSession, address))
     partitions.acquire(partition)
     const tab: Tab = {
       owner,
@@ -69,7 +66,7 @@ export function electronBrowserHost({
         onDebuggerAttached: (contents) => policy.debuggerAttached(contents)
       })
     }
-    policy.prepareGuest(tab.guest.contents)
+    policy.prepareGuest(tab.guest.contents, address)
     return tab
   }
 
@@ -89,7 +86,9 @@ export function electronBrowserHost({
 
   async function load(tabId: TabId, tab: Tab, url: string): Promise<DocumentRef | Refused<BrowserReason>> {
     await partitions.ready(tab.partition)
+    const unprepared = await prepared.get(tab.partition)
     if (tabs.get(tabId) !== tab) return refused('gone')
+    if (unprepared) return unprepared
     return tab.guest.load(url)
   }
 

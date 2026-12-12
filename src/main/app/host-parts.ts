@@ -10,6 +10,8 @@ import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { electronAppShell } from '../adapters/electron/app-shell'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
+import { createSourcePolicy } from '../adapters/electron/guest-policy'
+import { createDenyProxy } from '../adapters/electron/guest-proxy'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
@@ -60,7 +62,9 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    browserHost: (log) => electronBrowserHost({ log }),
+    // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
+    browserHost: (log) =>
+      electronBrowserHost({ log, policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() }) }),
     logged: (log) => {
       const data = claudeData(platform, log, fileWatcher)
       return {
