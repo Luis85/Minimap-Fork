@@ -1,31 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import type { RoleDifference } from '../../../../shared/agent-inbox/role-review'
-import { inbox } from '../../../../shared/contract/inbox'
-import { api } from '../../app/api'
-import { inboxRequest } from '../../agent-inbox/ipc'
+import { storeToRefs } from 'pinia'
+import { useInboxRoles } from '../../stores/inbox-roles'
 import { useMessages } from '../../composables/use-i18n'
 
 const messages = useMessages()
 const text = computed(() => messages.value.inboxProfile)
-const pending = ref<RoleDifference[]>([])
+const roles = useInboxRoles()
+const { pending, busy, failed } = storeToRefs(roles)
 const selected = ref<string[]>([])
-const failed = ref(false)
-const busy = ref(false)
 async function load(item?: RoleDifference) {
-  if (busy.value) return
   if (item && !selected.value.includes(item.token)) return
-  busy.value = true
-  const command = item ? { decision: { id: item.after.profile.id, token: item.token, includeOpen: true } } : {}
-  const refusal = { reason: 'unavailable' } as const
-  const result = await inboxRequest(inbox.reviewRoles.input, command, api.inbox.reviewRoles, {
-    invalid: refusal,
-    failed: refusal
-  })
-  busy.value = false
+  await roles.load(item)
   selected.value = []
-  failed.value = 'reason' in result
-  pending.value = 'value' in result ? result.value : []
 }
 onMounted(() => load())
 </script>
@@ -37,7 +25,7 @@ onMounted(() => load())
     </header>
     <p v-if="failed" role="alert">{{ text.reviewFailed }}</p>
     <p v-else-if="!busy && !pending.length">{{ text.reviewed }}</p>
-    <details v-for="item in pending" :key="item.token">
+    <details v-for="item in pending" :key="item.token" :data-role-id="item.after.profile.id">
       <summary>{{ item.after.profile.name }} · {{ item.after.profile.id }}</summary>
       <template v-for="column in ['before', 'after'] as const" :key="column">
         <article v-if="item[column]">

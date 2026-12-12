@@ -1,4 +1,6 @@
 export const inboxProfile = {
+  reviewRoles: 'Review roles',
+  waitingRoles: (count: number) => (count === 1 ? 'One role needs approval.' : count + ' roles need approval.'),
   roles: 'Role approvals',
   reviewHint: 'Approve changes to roles and providers under Communication before execution.',
   reviewed: 'No roles awaiting review.',
