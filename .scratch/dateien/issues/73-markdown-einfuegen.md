@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 73: Bilder aus Zwischenablage und Ablage einfügen
 
 **What to build:** Screenshots und abgelegte Bilder erhalten einen eindeutigen Namen und einen relativen Link.
@@ -16,3 +20,5 @@ M4 · Editor · [Spezifikation, Q56, Q83](../specs/markdown-experience.md) · [U
 - [ ] Kollision, unzulässigen Pfad und fehlgeschlagenen Schreibvorgang testen. Bei Fehler bleibt der Entwurf unverändert.
 
 ## Comments
+
+- a07365c46 gebaut in Welle 9, Prüfung am Ende.
