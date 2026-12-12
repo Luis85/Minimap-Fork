@@ -1,0 +1,128 @@
+import type { AbsolutePath } from '../../../shared/brands'
+import {
+  startWorkflow,
+  advanceWorkflow,
+  restartWorkflow,
+  type EngineEvent,
+  type EngineState,
+  type EngineValues,
+  type EngineLimits
+} from '../../../shared/workflows/engine'
+import type { WorkflowRun, WorkflowCheckpoint } from '../../../shared/workflows/journal'
+import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import type { AppData } from '../../ports/app-data'
+import { createRunStorage, type Change, type ContainsSecret, type Problem } from './storage'
+
+interface Options {
+  now?: () => number
+  containsSecret?: ContainsSecret
+}
+type Step = EngineEvent | { kind: 'start' | 'restart' | 'fork' | 'recover' }
+type Origin = Pick<WorkflowRun, 'definition' | 'source'>
+
+function record(
+  origin: Origin,
+  prior: WorkflowCheckpoint[],
+  at: number,
+  step: Step,
+  transition: ReturnType<typeof startWorkflow>
+): Change {
+  if ('reason' in transition) return transition
+  const { state, commands } = transition
+  // Freitext einer Antwort geht nur an den Empfänger. Im Journal reicht die Zuordnung.
+  const checkpoint: WorkflowCheckpoint = {
+    sequence: prior.length + 1,
+    at,
+    kind: step.kind,
+    state,
+    issued: commands.map((cmd) => cmd.invocationId),
+    invocationId: 'invocationId' in step ? step.invocationId : undefined,
+    questionId: 'questionId' in step ? step.questionId : undefined,
+    targetId: 'targetId' in step ? step.targetId : undefined,
+    outcome: 'outcome' in step ? step.outcome : undefined
+  }
+  return {
+    run: {
+      definition: origin.definition,
+      source: origin.source,
+      runId: state.runId,
+      checkpoints: [...prior, checkpoint]
+    },
+    commands
+  }
+}
+
+/** Abgleich statt Wiederholung. Auch eine Abzweigung übernimmt keinen laufenden Schreiber. */
+function uncertain(previous: EngineState, runId: string): EngineState {
+  const pending = previous.pending.map((p) => {
+    if (p.status === 'running' || (p.status === 'waiting' && runId !== previous.runId)) {
+      return { ...p, runId, questionId: undefined, status: 'unknown' as const }
+    }
+    return { ...p, runId }
+  })
+  const blocked =
+    pending.some((p) => p.status === 'unknown') && !['paused', 'stopped', 'cancelled'].includes(previous.status)
+  return { ...previous, runId, pending, status: blocked ? 'blocked' : previous.status }
+}
+
+export function createWorkflowRuns(data: AppData, environment: AbsolutePath, options: Options = {}) {
+  const now = options.now ?? Date.now
+  const storage = createRunStorage(data, environment, options.containsSecret ?? (() => false))
+
+  function start(
+    definition: WorkflowDefinition,
+    runId: string,
+    values?: EngineValues,
+    limits?: Partial<EngineLimits>
+  ): Change {
+    if (!definition.version || definition.settings?.['archived'] === true) return { reason: 'invalidDefinition' }
+    const transition = startWorkflow(definition, runId, values, limits)
+    return storage.commit(record({ definition }, [], now(), { kind: 'start' }, transition), 0)
+  }
+
+  function latest(runId: string, expected: number): { run: WorkflowRun; state: EngineState } | Problem {
+    const result = storage.get(runId)
+    if ('reason' in result) return result
+    const last = result.run.checkpoints.at(-1)
+    if (!last || last.sequence !== expected) return { reason: 'conflict' }
+    return { run: result.run, state: last.state }
+  }
+
+  function apply(event: EngineEvent, expected: number): Change {
+    const last = latest(event.runId, expected)
+    if ('reason' in last) return last
+    const transition = advanceWorkflow(last.run.definition, last.state, event)
+    return storage.commit(record(last.run, last.run.checkpoints, now(), event, transition), expected)
+  }
+
+  function recover(runId: string, expected: number): Change {
+    const last = latest(runId, expected)
+    if ('reason' in last) return last
+    if (!last.state.pending.some((p) => p.status === 'running')) return { run: last.run, commands: [] }
+    const state = uncertain(last.state, runId)
+    return storage.commit(
+      record(last.run, last.run.checkpoints, now(), { kind: 'recover' }, { state, commands: [] }),
+      expected
+    )
+  }
+
+  function restart(runId: string, expected: number, newRunId: string): Change {
+    const last = latest(runId, expected)
+    if ('reason' in last) return last
+    const origin = { definition: last.run.definition, source: { runId, sequence: expected } }
+    const transition = restartWorkflow(origin.definition, last.state, newRunId)
+    return storage.commit(record(origin, [], now(), { kind: 'restart' }, transition), 0)
+  }
+
+  function fork(runId: string, sequence: number, newRunId: string): Change {
+    const parent = storage.get(runId)
+    if ('reason' in parent) return parent
+    const point = parent.run.checkpoints[sequence - 1]
+    if (!point) return { reason: 'missing' }
+    const origin = { definition: parent.run.definition, source: { runId, sequence } }
+    const state = uncertain(point.state, newRunId)
+    return storage.commit(record(origin, [], now(), { kind: 'fork' }, { state, commands: [] }), 0)
+  }
+
+  return { start, apply, recover, restart, fork, get: storage.get, list: storage.list }
+}
