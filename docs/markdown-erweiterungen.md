@@ -21,3 +21,15 @@ Die Plugins und ihre Abhängigkeiten `@mdit/helper` und `@mdit/plugin-inline-rul
 ## Fußnoten und Weblinks
 
 Eine Fußnote zeigt beim Fokussieren oder Zeigen mit der Maus bis zu 240 Zeichen als maskierten Text. Enter springt zum Inhalt, die Rücksprünge führen jeweils zur zugehörigen Erwähnung im selben Artikel. Das funktioniert auch bei mehrfach verwendeten Fußnoten und geteilten Ansichten. Die Weblink-Erkennung verwendet vollständige HTTP- und HTTPS-Adressen. Ein Dateiname wie `README.md` soll keine externe Adresse erhalten.
+
+## Formelsatz
+
+`@mdit/plugin-tex` 1.3.0 erkennt Dollarzeichen als Begrenzung für Inline- und Blockformeln. Erst bei einem entsprechenden Token lädt der Arbeits-Thread `katex` 0.19.1. Die Ansicht lädt das zugehörige CSS erst mit gerendertem Formelsatz. Code und die reduzierte Inbox bleiben unverändert. Nicht vertrauenswürdige Befehle, ungültige Formeln oder ein fehlgeschlagenes Nachladen lassen die maskierte Quelle stehen.
+
+Beide Pakete stehen unter der MIT-Lizenz. Die 20 Schriftschnitte verteilen sich auf zwölf Schriftfamilien. Ihre TTF-Namenseinträge 13 nennen Design Science und Khan Academy, die reservierten Namen und die SIL Open Font License 1.1. [KaTeX-OFL.txt](../src/renderer/src/assets/fonts/KaTeX-OFL.txt) enthält diese Hinweise und die Lizenz. `node scripts/package/licenses.mjs` übernimmt sie mit den Programmlizenzen.
+
+### Einstiegsmessung
+
+Im Produktionsbuild vom 12. Dezember 2026 auf Basis von `4ea4365a5` lud der Einstieg 906 606 Bytes JavaScript. Die Grenze von 960 203 Bytes blieb unverändert. Die vier Berichte in `out/renderer/.vite` enthielten weder KaTeX noch das TeX-Plugin in `eagerPackages`. Der nachgeladene KaTeX-Code belegte 500 031 Bytes, das CSS 25 093 Bytes. Die zwanzig WOFF2-Dateien belegen zusammen 259 792 Bytes, die mitgelieferten WOFF- und TTF-Alternativen weitere 816 780 Bytes. Die Vite-Konfiguration hält auch die kleinste WOFF2-Datei separat, weil die Sicherheitsrichtlinie eingebettete Schriften nicht erlaubt. Das erzeugte CSS enthält keine data:-Adresse.
+
+[Der Browser-Test](../tests/web/markdown-formulas.web.mjs) blockiert alle externen HTTP- und HTTPS-Anfragen. Chromium lud beim Öffnen der README keine KaTeX-Ressourcen. Mit der [Formelprobe](../fixtures/markdown/formulas.md) kamen die lokalen Schriften dazu. Bei 320 px blieb der horizontale Überlauf auf die breite Gleichung begrenzt. Die Tests erfassen auch Listen, Hinweise, Währungszeichen, direkt angegebenen Code und eine unvollständige Formel.

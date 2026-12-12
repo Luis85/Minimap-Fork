@@ -22,7 +22,7 @@ describe('Markdown-Galerie ohne Netz', () => {
       ['class="properties"', '<table>', 'task-list-item-checkbox', 'disabled="disabled"', '<blockquote>', '[!NOTE]']
     ],
     ['typography.md', ['<strong>', '<em>', '<s>', '<h6>', '<ol>', '<ul>', 'العربية']],
-    ['technical.md', ['class="diagram"', 'style="color:', 'E = mc^2', '$$']],
+    ['technical.md', ['class="diagram"', 'style="color:', 'E = mc^2', 'katex-display']],
     ['review-before.md', ['30 Minuten']],
     ['review-after.md', ['15 Minuten', 'Rückfrage']],
     ['edges.md', ['<code>', 'Überlauf', '&lt;script&gt;']]
