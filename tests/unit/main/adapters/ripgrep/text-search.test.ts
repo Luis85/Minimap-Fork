@@ -1,0 +1,94 @@
+/**
+ * Der Adapter mit dem echten ripgrep aus `@vscode/ripgrep` in einem frischen
+ * Ordner (suche/06): was er findet, was er auslässt, wie er endet.
+ */
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, sep } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { TextLineMatch } from '@src/shared/text-search'
+import type { TextSearchRun } from '@src/main/ports/text-search'
+import { ripgrepTextSearch, runRipgrep, unpackedPath } from '@src/main/adapters/ripgrep/text-search'
+
+let root: string
+
+beforeEach(async () => {
+  root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-ripgrep-')))
+})
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true })
+})
+
+async function file(path: string, text: string): Promise<void> {
+  await mkdir(join(root, path, '..'), { recursive: true })
+  await writeFile(join(root, path), text)
+}
+
+const runOf = (query: string, signal = new AbortController().signal): TextSearchRun => ({
+  root,
+  query,
+  signal,
+  perFile: 20,
+  lineLength: 300
+})
+
+async function searchAll(query: string): Promise<{ matches: TextLineMatch[]; end: unknown }> {
+  const matches: TextLineMatch[] = []
+  const end = await ripgrepTextSearch.search(runOf(query), (found) => matches.push(...found))
+  return { matches, end }
+}
+
+describe('Textsuche mit ripgrep (suche/06)', () => {
+  it('findet in .scratch, beachtet .gitignore, lässt .git und node_modules aus, Groß/klein egal', async () => {
+    await file('.gitignore', 'gebaut/\n')
+    await file('.scratch/suche/issues/06-text.md', '# Ticket\nDie Suche läuft\n')
+    await file('src/Ä.ts', 'const ä = "SUCHE"\n')
+    await file('gebaut/a.js', 'suche\n')
+    await file('node_modules/paket/index.js', 'suche\n')
+    await file('.git/config', 'suche\n')
+    const { matches, end } = await searchAll('suche')
+    expect(end).toEqual({ complete: true })
+    expect(matches.map(({ path, line, column }) => `${path}:${line}:${column}`).toSorted()).toEqual([
+      '.scratch/suche/issues/06-text.md:2:5',
+      'src/Ä.ts:1:12'
+    ])
+    const scratch = matches.find(({ path }) => path.startsWith('.scratch'))!
+    expect(scratch.text.slice(scratch.ranges[0]!.start, scratch.ranges[0]!.end)).toBe('Suche')
+  })
+
+  it('sucht eine Eingabe mit Bindestrich vorn und Zeichen aus regulären Ausdrücken wörtlich', async () => {
+    await file('a.txt', 'npm run check -- --fast\nfoo.*bar\nfooXbar\n')
+    expect((await searchAll('-- --fast')).matches.map(({ line }) => line)).toEqual([1])
+    expect((await searchAll('foo.*bar')).matches.map(({ line }) => line)).toEqual([2])
+  })
+
+  it('meldet ohne Treffer ein vollständiges Ende', async () => {
+    await file('a.txt', 'nichts\n')
+    expect(await searchAll('fehlt')).toEqual({ matches: [], end: { complete: true } })
+  })
+
+  it('bricht ab: danach kommt nichts mehr, das Ende ist unvollständig', async () => {
+    await file('a.txt', 'suche\n')
+    const controller = new AbortController()
+    const found: TextLineMatch[] = []
+    const running = ripgrepTextSearch.search(runOf('suche', controller.signal), (matches) => found.push(...matches))
+    controller.abort()
+    expect(await running).toEqual({ complete: false })
+    expect(found).toEqual([])
+  })
+
+  it('ohne lauffähiges Programm: rg-missing', async () => {
+    const end = await runRipgrep(join(root, 'gibt-es-nicht', 'rg'), runOf('suche'), () => undefined)
+    expect(end).toEqual({ reason: 'rg-missing' })
+  })
+
+  it('nimmt im Paket das Programm außerhalb des asar-Archivs', () => {
+    const packed = ['C:', 'Minimap', 'resources', 'app.asar', 'node_modules', 'rg.exe'].join(sep)
+    expect(unpackedPath(packed)).toBe(
+      ['C:', 'Minimap', 'resources', 'app.asar.unpacked', 'node_modules', 'rg.exe'].join(sep)
+    )
+    const plain = ['repo', 'node_modules', 'rg'].join(sep)
+    expect(unpackedPath(plain)).toBe(plain)
+  })
+})

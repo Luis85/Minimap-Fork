@@ -1,6 +1,6 @@
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
- * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), PTY, App-Daten, Fenster, Menüs und
+ * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
  */
@@ -24,6 +24,7 @@ import { unixPty } from '../adapters/node-pty/unix'
 import { jobObjectAddon, windowsPty } from '../adapters/node-pty/win32/pty'
 import { platform as systemPlatform } from '../adapters/platform'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
+import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
@@ -40,6 +41,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     platform,
     files: environmentFiles,
     watcher: fileWatcher,
+    textSearch: ripgrepTextSearch,
     inboxJournal,
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),

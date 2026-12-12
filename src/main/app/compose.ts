@@ -17,6 +17,7 @@ import {
   createCanvasWatch,
   createExplorerWatch,
   createFileSearch,
+  createTextSearch,
   createPreviewTickets,
   createPreviewWatch,
   guardPreviewFrames,
@@ -61,6 +62,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
 import type { OpenInboxJournal } from '../ports/inbox-journal'
 import type { FileWatcher } from '../ports/file-watcher'
+import type { TextSearch } from '../ports/text-search'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
 import type { SetupShell } from '../ports/setup-shell'
@@ -83,6 +85,8 @@ export interface AppParts {
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
   watcher: FileWatcher
+  /** Die Textsuche in den Dateien eines Ordners (ripgrep, suche/06). */
+  textSearch: TextSearch
   inboxJournal(file: AppFiles['file']): OpenInboxJournal
   autopilotQuestions?: AutopilotQuestionRuns
   gitFiles: GitFiles & WorktreeFiles & PreparationFiles
@@ -377,6 +381,7 @@ function build(
         previews: createPreviewWatch({ files, scopeOf, log, tickets: previewTickets }),
         canvases: createCanvasWatch({ files, scopeOf, log }),
         searches: createFileSearch(),
+        texts: createTextSearch(parts.textSearch),
         branches: createBranchWatch(checkouts),
         checkouts,
         system,

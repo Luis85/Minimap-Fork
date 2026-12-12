@@ -124,6 +124,15 @@ export const allowedModules = {
     tests: true,
     message: 'chokidar steht nur in src/main/adapters/chokidar. Sonst gilt der Port ports/file-watcher.ts.'
   },
+  // suche/06, auch in Tests: ripgrep nur hinter dem Port TextSearch.
+  ripgrep: {
+    paths: ['@vscode/ripgrep'],
+    patterns: ['@vscode/ripgrep-*'],
+    source: '^@vscode[^\\w-]ripgrep(-.*)?$',
+    allowed: ['src/main/adapters/ripgrep/**'],
+    tests: true,
+    message: '@vscode/ripgrep steht nur in src/main/adapters/ripgrep. Sonst gilt der Port ports/text-search.ts.'
+  },
   // Den Wächter wählt nur der Zusammenbau und reicht ihn weiter (technik/167); Typen dürfen alle.
   fileWatcher: {
     // `../chokidar/…`: aus einem anderen Adapter.

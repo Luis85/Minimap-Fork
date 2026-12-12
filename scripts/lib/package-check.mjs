@@ -18,3 +18,19 @@ export function nodePtyVersionProblem(nodePty, wanted) {
   if (packaged === wanted) return undefined
   return `node-pty im Paket ist ${packaged ?? 'nicht vorhanden'}, package.json legt ${wanted} fest`
 }
+
+/**
+ * Der Fehler, wenn ripgrep (suche/06) im Paket nicht außerhalb des asar-Archivs
+ * liegt: `resources` ist der Ordner mit `app.asar`, `target` etwa `win32-x64`;
+ * sonst `undefined`. Aus dem Archiv heraus startet kein Programm.
+ */
+export function ripgrepProblem(resources, target) {
+  const program = ripgrepProgram(resources, target)
+  return existsSync(program) ? undefined : `Im Paket fehlt ripgrep: ${program}`
+}
+
+/** Wo `@vscode/ripgrep` das Programm im Paket sucht (`rgPath`, umgebogen nach `app.asar.unpacked`). */
+export function ripgrepProgram(resources, target) {
+  const binary = target.startsWith('win32-') ? 'rg.exe' : 'rg'
+  return join(resources, 'app.asar.unpacked', 'node_modules', '@vscode', `ripgrep-${target}`, 'bin', binary)
+}

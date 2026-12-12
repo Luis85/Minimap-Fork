@@ -4,7 +4,7 @@
  */
 import type { AppFiles, SystemHost } from '../../host'
 import type { AutopilotQuestions, InboxDelivery, InboxReadModel, InboxThreadWriter } from '../../agent-inbox'
-import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch } from '../../explorer'
+import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
@@ -103,6 +103,8 @@ export interface RouteDependencies {
   previews: PreviewWatch
   canvases: CanvasWatch
   searches: FileSearch
+  /** Die Textsuche je Fenster (suche/06). */
+  texts: TextSearches
   branches: BranchWatch
   checkouts: GitCheckoutWatch
   system: SystemHost
@@ -196,7 +198,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
-      routeSearch(router, files, registry, scopeOf, log, parts.searches),
+      routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       routeInbox(
         router,
         parts.inbox,
