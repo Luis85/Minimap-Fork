@@ -2,4 +2,12 @@
 import { compose } from './app/compose'
 import { hostParts, hostShell } from './app/host-parts'
 
-compose(hostParts(), hostShell)
+if (process.argv.includes('--qualify-session-storage')) {
+  // Die Paketprobe öffnet weder ein Fenster noch die produktiven App-Daten.
+  void import('./app/qualify-session-storage')
+    .then(({ qualifyStorage }) => qualifyStorage(process.env['MINIMAP_QUALIFICATION']))
+    .then(
+      (code) => hostShell.exit(code),
+      () => hostShell.exit(1)
+    )
+} else compose(hostParts(), hostShell)
