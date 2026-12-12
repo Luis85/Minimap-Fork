@@ -55,7 +55,7 @@ const action = computed(() => {
       return store.profiles.length ? t.value.inbox.view.newJob : undefined
     case 'messages':
       return !empty.value && store.profiles.length ? t.value.inbox.newChat : undefined
-    default:
+    case 'settings':
       return undefined
   }
 })
