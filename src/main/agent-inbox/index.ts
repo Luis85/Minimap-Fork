@@ -328,3 +328,5 @@ export { inboxMcpTools } from './mcp-tools'
 export { projectSetup } from './project-setup'
 
 export { readInboxMemory, createInboxNotices } from './notices'
+
+export { createInboxJobs } from './jobs'

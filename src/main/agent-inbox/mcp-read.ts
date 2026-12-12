@@ -91,6 +91,7 @@ export function status(row: InboxClaimRow) {
     message_id: row.messageId,
     recipient: row.recipient,
     state: row.state,
+    ...(row.decision?.notificationId ? { decision: row.decision.action.kind, note: row.decision.action.note } : {}),
     revision: row.revision,
     received_at: row.receivedAt,
     started_at: row.startedAt,

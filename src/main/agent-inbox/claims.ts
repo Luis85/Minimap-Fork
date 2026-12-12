@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { processLanguage } from '../../shared/i18n/current'
 import * as v from 'valibot'
+import type { JobCommand, JobDecision } from '../../shared/agent-inbox/jobs'
 import type { AbsolutePath } from '../../shared/brands'
 import type { InboxRoot } from './inbox-root'
 import type { InboxCoordinator } from './coordinator'
@@ -83,6 +85,17 @@ function replay(claims: Claims, row: InboxClaimRow, key: string, content: string
   return { value: row }
 }
 
+async function decideOnce(claims: Claims, row: InboxClaimRow, command: JobCommand, at: number): Promise<ClaimResult> {
+  const { revision, action } = command
+  if (row.decision?.revision === revision) {
+    return JSON.stringify(row.decision.action) === JSON.stringify(action) ? { value: row } : conflict
+  }
+  if (row.revision !== revision || !['queued', 'declined', 'blocked', 'question'].includes(row.state)) return conflict
+  if (row.decision && !row.decision.notificationId) return conflict
+  const decision = { id: randomUUID(), revision, action, language: processLanguage(), at }
+  return claims.append({ ...row, state: 'blocked', revision: revision + 1, decision })
+}
+
 export function createInboxClaims(coordinator: InboxCoordinator, now: () => number = Date.now) {
   const open = coordinator.journal('claims')
   const proof = coordinator.claimProof
@@ -103,6 +116,37 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
       } finally {
         await journal.close()
       }
+    })
+  }
+
+  // Entscheidung und Anspruch konkurrieren um dieselbe Revision. Zuerst wird
+  // die alte Zustellung gesperrt. Danach kann die Veröffentlichung fortgesetzt werden.
+  function decide(context: AbsolutePath, command: JobCommand, live: Live, receipt?: JobDecision) {
+    return run<InboxClaimRow>(context, async (root, claims) => {
+      const event = claims.deliveries.get(command.deliveryId)
+      if (!event || event.checkout !== root.checkout) return { reason: 'missing' }
+      const row = event.row
+      if (row.state === 'uncertain') return { reason: 'uncertain' }
+      if (row.state === 'claimed' || row.state === 'running') return { reason: 'busy' }
+      if (!(await live()) || !(await proof.source(root, row))) return unauthorized
+      if (receipt) {
+        if (row.decision?.id !== receipt.id) return conflict
+        if (row.decision.notificationId) return { value: row }
+        const outcomes = {
+          complete: 'completed',
+          decline: 'declined',
+          block: 'blocked',
+          ask: 'question',
+          reassign: 'reassigned'
+        } as const
+        return claims.append({
+          ...row,
+          revision: row.revision + 1,
+          decision: receipt,
+          state: outcomes[receipt.action.kind]
+        })
+      }
+      return decideOnce(claims, row, command, now())
     })
   }
 
@@ -183,6 +227,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
   }
   return {
     list,
+    decide,
     offer,
     owns,
     async reserve(context: AbsolutePath, request: Reservation, live: Live): Promise<ClaimResult> {

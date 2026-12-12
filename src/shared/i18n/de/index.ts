@@ -7,6 +7,7 @@ import { failures } from './failures'
 import { files } from './files'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
+import { inboxJobs } from './inbox-jobs'
 import { inboxAccess } from './inbox-access'
 import { language } from './language'
 import { menu } from './menu'
@@ -36,6 +37,7 @@ export const de = {
   inbox,
   inboxProfile,
   inboxAccess,
+  inboxJobs,
   sidebar
 }
 

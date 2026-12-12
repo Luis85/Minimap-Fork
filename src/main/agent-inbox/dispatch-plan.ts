@@ -81,6 +81,8 @@ function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'],
   const { claim } = candidate
   if (claim.state === 'completed' || claim.state === 'failed' || claim.state === 'uncertain')
     return { status: claim.state }
+  if (claim.state === 'reassigned' || claim.state === 'declined') return { status: 'canceled' }
+  if (claim.state === 'question' || claim.state === 'blocked') return { status: 'blocked' }
   if (claim.via === 'mailbox') {
     return {
       status: claim.state === 'running' ? 'running' : 'blocked',

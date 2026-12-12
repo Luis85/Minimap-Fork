@@ -53,7 +53,20 @@ const tools = [
   tool('list_messages', 'Persönliches Postfach lesen, ohne Arbeit zu übernehmen.', {
     ...page,
     state: v.optional(
-      v.picklist(['queued', 'claimed', 'running', 'completed', 'failed', 'uncertain', 'waiting', 'passive'])
+      v.picklist([
+        'queued',
+        'claimed',
+        'running',
+        'completed',
+        'failed',
+        'uncertain',
+        'waiting',
+        'passive',
+        'declined',
+        'blocked',
+        'question',
+        'reassigned'
+      ])
     )
   }),
   tool('send_message', 'Nachricht veröffentlichen.', {

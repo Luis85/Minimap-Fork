@@ -9,6 +9,7 @@ import { environments } from './environments'
 import { explorer } from './explorer'
 import { git } from './git'
 import { inbox } from './inbox'
+import { inboxJobs } from './inbox-jobs'
 import { inboxAccess } from './inbox-access'
 import { newSession } from './new-session'
 import { preview } from './preview'
@@ -36,6 +37,7 @@ export const contract = {
   workflow,
   inbox,
   inboxAccess,
+  inboxJobs,
   setup,
   settings
 }
