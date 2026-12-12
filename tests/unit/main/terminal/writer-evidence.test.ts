@@ -51,6 +51,38 @@ function world({
 }
 
 describe('Schreibfreigabe nach Beendigung (terminal/70)', () => {
+  it('sperrt während der Hintergrundarbeit beide Fenster und den gemeinsamen Anbieterzugriff', async () => {
+    const app = world()
+    const done = deferred<string>()
+    const first = app.terminals.withBackgroundLease(sessionId, () => done.promise)
+    const duplicate = vi.fn(async () => 'zweite Antwort')
+    expect(app.ownership.reserve(sessionId)).toBeUndefined()
+    expect(await app.terminals.withBackgroundLease(sessionId, duplicate)).toBeUndefined()
+    expect(duplicate).not.toHaveBeenCalled()
+    expect(await app.attach(app.a)).toEqual({ ok: true, attached: false })
+    expect(await app.attach(app.b)).toEqual({ ok: true, attached: false })
+    expect(app.ptys.spawned).toHaveLength(0)
+    done.resolve('erste Antwort')
+    expect(await first).toBe('erste Antwort')
+    expect(await app.attach(app.b)).toEqual(attached)
+    expect(await app.terminals.withBackgroundLease(sessionId, duplicate)).toBeUndefined()
+    app.ptys.last().exit({ kind: 'host-lost' })
+    expect(await app.terminals.withBackgroundLease(sessionId, duplicate)).toBeUndefined()
+    expect(duplicate).not.toHaveBeenCalled()
+  })
+
+  it('gibt eine abgelehnte Hintergrundreservierung nach Ende der fremden Bindung wieder frei', async () => {
+    const app = world()
+    const other = app.ownership.reserve(sessionId)
+    const work = vi.fn(async () => true)
+    expect(await app.terminals.withBackgroundLease(sessionId, work)).toBeUndefined()
+    expect(work).not.toHaveBeenCalled()
+    other?.release(true)
+    expect(await app.terminals.withBackgroundLease(sessionId, work)).toBe(true)
+    expect(work).toHaveBeenCalledOnce()
+    expect(app.ownership.reserve(sessionId)).toBeDefined()
+  })
+
   it('reserviert vor der ersten Abfrage und hält die Bindung über das Fensterende hinaus', async () => {
     const app = world()
     const pending = app.attach()
