@@ -57,7 +57,7 @@ Die HTML-Datei lokal im Desktop-Browser öffnen. Keine Installation oder Verbind
 - [Entscheidung](clickdummy.html#chat=review) mit der Leertaste auswählen, mit den Pfeiltasten wechseln, mit Tab zur Anmerkung springen. Für „Eigene Antwort“ Text eingeben. „Entscheiden“ bleibt in der Unterhaltung. „Entscheiden und weiter“ öffnet die nächste Aufgabe.
 - [Aufträge](clickdummy.html#tab=jobs) mit der [unklaren Zustellung](clickdummy.html#chat=uebergabe) vergleichen. Nach Q138 steht Amber für Aufmerksamkeit und Unklarheit, Blau für Arbeit, Grün für Erfolg und Rot für Fehler. Das Zustandswort bleibt sichtbar.
 
-Die erste Prüfung ergab 24 von 40 Punkten nach Nielsen. Die größten Hürden waren doppelte Markierungen, Fokusverlust, eine verdeckte Aktion und die unklare Wirkung von „Und weiter“. Die Nachprüfung in Chromium umfasste alle 25 Szenarien bei 1280, 1030, 700 und 390 px Breite (je 900 px Höhe) sowie ausgewählte Klick- und Tastaturpfade. Der Kontrast der Uhrzeit in der gewählten Zeile stieg von 3,55 auf 5,66 zu 1 im dunklen und von 2,94 auf 5,27 zu 1 im hellen Design. Die visuelle Abnahme in Ticket 19 steht aus.
+Die erste Prüfung ergab 24 von 40 Punkten nach Nielsen. Die größten Hürden waren doppelte Markierungen, Fokusverlust, eine verdeckte Aktion und die unklare Wirkung von „Und weiter“. Die Nachprüfung in Chromium umfasste alle 25 Szenarien bei 1280, 1030, 700 und 390 px Breite (je 900 px Höhe) sowie ausgewählte Klick- und Tastaturpfade. Der Kontrast der Uhrzeit in der gewählten Zeile stieg von 3,55 auf 5,66 zu 1 im dunklen und von 2,94 auf 5,27 zu 1 im hellen Design. Der Nutzer hat den Clickdummy am 12.12.2026 im Stand `3acd9d0d` [visuell abgenommen](../../issues/19-v2-clickdummy-v2-abnehmen.md).
 
 ## Umfang der Simulation
 

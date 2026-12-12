@@ -1,6 +1,6 @@
 # Agent Inbox V2
 
-Beschlossen am 12.12.2026 · Entwurf zur visuellen Abnahme · Basis [V1](../spec.md) auf `324d9e2c`.
+Beschlossen am 12.12.2026 · Clickdummy am 12.12.2026 visuell abgenommen ([Ticket 19](../issues/19-v2-clickdummy-v2-abnehmen.md)) · Basis [V1](../spec.md) auf `324d9e2c`.
 
 Eine Unterhaltung ist ein dauerhafter Austausch zwischen logischen Adressen. Veröffentlichung, Empfang und Ausführung haben eigene Nachweise. Der Mensch entscheidet dort, wo seine Mitwirkung nötig ist.
 
