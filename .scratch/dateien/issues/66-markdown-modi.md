@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 66: Zwischen Lesen, Split und Quelle wechseln
 
 **What to build:** Der Wechsel hält den Bezug zum gerade gelesenen Absatz.
@@ -16,3 +20,5 @@ M4 · Editor · [Spezifikation, Q47, Q48](../specs/markdown-experience.md) · [U
 - [ ] Absatz mit YAML-Versatz in beiden Richtungen prüfen. Doppelklick auf Links, Checkboxen und Codeaktionen wechselt keinen Modus.
 
 ## Comments
+
+- f0a5926dc gebaut in Welle 6, Prüfung am Ende.
