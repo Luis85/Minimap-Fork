@@ -26,3 +26,5 @@ stage: build
 - 12.12.2026 · 3c3a1cece · Nachprüfung der vierten Welle. Die Windows-SEA bestand mit leerem PATH die Prüfung über zwei stdio-Clients. Das Skript-Typecheck meldete TS2305 für inboxPackageProblems. Nach Ergänzung der Deklaration bestanden `tsc --noEmit -p tsconfig.scripts.json` und Oxlint.
 
 - 12.12.2026 · 75fc28524, c3fbb9c84 · Korrekturen aus der ersten unabhängigen Prüfung. Belegschema für action_id und knappe Markdown-Antworten ergänzt. Unterbrochene Ablage des Publikationsbelegs wird an einem bestätigten Schreibauftrag erkannt. 14 gezielte Prüfungen zur Wiederherstellung bestanden.
+
+- 12.12.2026 · 33e4d7f7f · Zweite Gesamtprüfung. Die Agentensuche berücksichtigt den aktuellen Pausenzustand und fehlende Ausführung. 11 fokussierte Regressionstests im Prüfarbeitsbaum bestanden.
