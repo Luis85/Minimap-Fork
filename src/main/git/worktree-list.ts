@@ -92,6 +92,19 @@ async function aheadOf(
   return ahead
 }
 
+/** Frischer Squash-Vergleich für den Zustand und vor jedem Löschen des Branches (Q37). */
+export async function matchesSquash(
+  environmentPath: string,
+  base: string,
+  branch: string,
+  cli: Pick<GitCli, 'committedPaths' | 'sameContent'>
+): Promise<boolean | undefined> {
+  const paths = committedPathsOf(await cli.committedPaths(environmentPath, base, branch, '.'))
+  if (paths === undefined) return undefined
+  const compared = squashPathsOf(paths)
+  return compared === undefined ? false : sameContentOf(await cli.sameContent(environmentPath, base, branch, compared))
+}
+
 /**
  * Steckt der Inhalt des Branches in der Basis (Squash-Merge, Q37)? Gefragt nur
  * nach `aheadOf` mit Commits voraus; gemerkt im selben Eintrag wie die Zahl,
@@ -110,11 +123,7 @@ async function squashOf(
   const known = cache.get(entry.path)
   if (!entry.branch || !known) return undefined
   if (known.squash !== undefined) return known.squash
-  const paths = committedPathsOf(await cli.committedPaths(environmentPath, base, entry.branch, '.'))
-  if (paths === undefined) return undefined
-  const compared = squashPathsOf(paths)
-  const squash =
-    compared === undefined ? false : sameContentOf(await cli.sameContent(environmentPath, base, entry.branch, compared))
+  const squash = await matchesSquash(environmentPath, base, entry.branch, cli)
   if (squash !== undefined) cache.set(entry.path, { ...known, squash })
   return squash
 }
