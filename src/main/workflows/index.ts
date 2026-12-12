@@ -1,3 +1,5 @@
+export { createInteractiveExecutor, type PromptRequest } from './interactive'
+export { createServiceExecutor } from './services'
 export { createWorkflowTransfer } from './packages'
 export { createWorkflowFiles } from './files'
 export { createWorkflowLibrary } from './library'

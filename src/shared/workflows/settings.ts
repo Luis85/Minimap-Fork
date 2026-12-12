@@ -14,6 +14,10 @@ export const valueTypes = {
   json: v.pipe(v.string(), v.parseJson())
 }
 
+export function validFieldValue(type: keyof typeof valueTypes, value: unknown): boolean {
+  return v.is(valueTypes[type], value)
+}
+
 const field = {
   name: fieldName,
   type: v.keyof(v.object(valueTypes)),
@@ -24,7 +28,7 @@ const fieldSchema = v.looseObject(field)
 export type WorkflowField = v.InferOutput<typeof fieldSchema>
 function validFields(fields: WorkflowField[]) {
   if (new Set(fields.map((f) => f.name)).size !== fields.length) return false
-  return fields.every((f) => f.default === undefined || v.is(valueTypes[f.type], f.default))
+  return fields.every((f) => f.default === undefined || validFieldValue(f.type, f.default))
 }
 const fields = v.optional(v.pipe(v.array(fieldSchema), v.check(validFields)), [])
 const inputs = v.optional(

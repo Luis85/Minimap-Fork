@@ -1,11 +1,16 @@
 import { workflowMonitor } from './workflow-monitor'
 import { workflowLibrary } from './workflow-library'
+import { workflowDecision } from './workflow-decision'
 import { workflowCanvas } from './workflow-canvas'
+
+import { workflowService } from './workflow-service'
 
 export const workflows = {
   monitor: workflowMonitor,
+  service: workflowService,
   library: workflowLibrary,
   canvas: workflowCanvas,
+  decision: workflowDecision,
   title: 'Workflows',
   newWorkflow: 'Neuer Workflow',
   name: 'Name',

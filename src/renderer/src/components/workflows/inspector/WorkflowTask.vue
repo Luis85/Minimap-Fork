@@ -6,6 +6,7 @@ import { taskSettingsSchema } from '../../../../../shared/workflows/settings'
 import { useMessages } from '../../../composables/use-i18n'
 import { useInboxStore } from '../../../stores/inbox'
 import { fieldSources } from '../../../workflows/forms'
+import WorkflowService from './WorkflowService.vue'
 import WorkflowPrompt from './WorkflowPrompt.vue'
 import WorkflowExecution from './WorkflowExecution.vue'
 import WorkflowFields from './WorkflowFields.vue'
@@ -61,6 +62,7 @@ const known = computed(() => {
         @change="emit('reference', 'calledVersion', ($event.target as HTMLInputElement).value)"
     /></label>
   </template>
+  <WorkflowService v-else-if="node.kind === 'service'" :node="node" :doc="doc" @patch="emit('patch', $event)" />
   <WorkflowPrompt v-else :doc="doc" :node="node" :editable="editable" @patch="emit('patch', $event)" />
   <WorkflowExecution :doc="doc" :node="node" @patch="emit('patch', $event)" />
   <WorkflowFields
