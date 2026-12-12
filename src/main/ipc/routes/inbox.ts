@@ -9,6 +9,7 @@ import {
   readEditableInboxProfile,
   saveInboxProfile,
   type AutopilotQuestions,
+  type InboxCoordinator,
   type InboxDelivery,
   type InboxReadModel,
   type InboxThreadWriter
@@ -60,24 +61,38 @@ export function routeInbox(
   appData?: AppData,
   writer: InboxThreadWriter | undefined = files && createInboxThreadWriter(files),
   readHistory?: Sessions['sessionHistory'],
-  autopilot?: AutopilotQuestions
+  autopilot?: AutopilotQuestions,
+  coordinator?: InboxCoordinator
 ) {
-  const rootOf = (sender: Page) => registry.environmentOf(sender)?.path
+  async function rootOf(sender: Page) {
+    const context = registry.environmentOf(sender)?.path
+    if (!context || !coordinator) return context
+    const root = await coordinator.writable(context)
+    return !sender.isDestroyed() && registry.environmentOf(sender)?.path === context ? root : undefined
+  }
+  async function historyRoot(sender: Page) {
+    const context = registry.environmentOf(sender)?.path
+    if (!context || !coordinator) return context
+    const found = await coordinator.resolve(context)
+    if (sender.isDestroyed() || registry.environmentOf(sender)?.path !== context) return
+    // Ein verwaistes Fenster darf die eigene Historie lesen, nie dort neu anlegen.
+    return 'value' in found ? found.value.root : context
+  }
   const subscriptions = new WindowPart<ReturnType<InboxReadModel['subscribe']>>()
   const deliverySubscriptions = new WindowPart<Disposable>()
   const unavailable: DeliveryCommandResult = { reason: 'unavailable' }
 
-  function followDelivery(sender: Page) {
-    const environment = registry.environmentOf(sender)
-    if (!environment || !delivery) return undefined
+  async function followDelivery(sender: Page) {
+    const root = await rootOf(sender)
+    if (!root || !delivery) return undefined
     deliverySubscriptions.of(scopeOf(sender), () =>
-      delivery.subscribe(environment.path, (snapshot) => publish(sender, inbox.deliveriesChanged, snapshot))
+      delivery.subscribe(root, (snapshot) => publish(sender, inbox.deliveriesChanged, snapshot))
     )
-    return environment.path
+    return root
   }
 
-  function sameEnvironment(sender: Page, root: AbsolutePath): boolean {
-    return !sender.isDestroyed() && rootOf(sender) === root
+  async function sameEnvironment(sender: Page, root: AbsolutePath) {
+    return !sender.isDestroyed() && (await rootOf(sender)) === root
   }
 
   async function ownsTranscript(root: AbsolutePath | undefined, id: SessionId): Promise<boolean> {
@@ -90,7 +105,7 @@ export function routeInbox(
     id: SessionId,
     historyOf: Sessions['sessionHistory']
   ): Promise<InboxTranscriptResult> {
-    if (!root || !sameEnvironment(sender, root)) return { reason: 'missing' }
+    if (!root || !(await sameEnvironment(sender, root))) return { reason: 'missing' }
     try {
       return { ok: true, history: await historyOf(id) }
     } catch {
@@ -100,86 +115,86 @@ export function routeInbox(
 
   return router.area(inbox, {
     ...inboxViewRoutes(rootOf, registry, appData),
-    migrate: (command, sender) => {
-      const root = rootOf(sender)
+    migrate: async (command, sender) => {
+      const root = await rootOf(sender)
       return root && files && delivery ? delivery.migrate(root, files, command) : { reason: 'unavailable' as const }
     },
-    openProfile: ({ id }, sender) => {
-      const root = rootOf(sender)
+    openProfile: async ({ id }, sender) => {
+      const root = await rootOf(sender)
       return files && root ? readEditableInboxProfile(files, root, id) : { reason: 'failed' }
     },
-    saveProfile: (input, sender) => {
-      const root = rootOf(sender)
+    saveProfile: async (input, sender) => {
+      const root = await rootOf(sender)
       return files && root ? saveInboxProfile(files, root, input) : { reason: 'failed' }
     },
     list: async (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (!environment) return emptyInboxSnapshot
+      const root = await historyRoot(sender)
+      if (!root) return emptyInboxSnapshot
       const subscription = subscriptions.of(scopeOf(sender), () =>
-        model.subscribe(environment.path, (snapshot) => publish(sender, inbox.changed, snapshot))
+        model.subscribe(root, (snapshot) => publish(sender, inbox.changed, snapshot))
       )
-      followDelivery(sender)
+      await followDelivery(sender)
       return subscription.read()
     },
-    deliveries: (_input, sender) => {
-      const root = followDelivery(sender)
+    deliveries: async (_input, sender) => {
+      const root = await followDelivery(sender)
       return root && delivery ? delivery.read(root) : emptyDeliverySnapshot
     },
     transcript: async (id, sender): Promise<InboxTranscriptResult> => {
-      const root = followDelivery(sender)
+      const root = await followDelivery(sender)
       if (!readHistory || !(await ownsTranscript(root, id))) return { reason: 'missing' }
       return readTranscript(sender, root, id, readHistory)
     },
-    deliveryProvider: (_input, sender) => {
-      const root = followDelivery(sender)
+    deliveryProvider: async (_input, sender) => {
+      const root = await followDelivery(sender)
       return root && delivery ? delivery.probeProvider() : { authStatus: 'unknown' as const }
     },
-    controlDelivery: (command, sender) => {
-      const root = followDelivery(sender)
+    controlDelivery: async (command, sender) => {
+      const root = await followDelivery(sender)
       return root && delivery ? delivery.control(root, command) : unavailable
     },
-    configureDelivery: ({ settings }, sender) => {
-      const root = followDelivery(sender)
+    configureDelivery: async ({ settings }, sender) => {
+      const root = await followDelivery(sender)
       return root && delivery ? delivery.configure(root, settings) : unavailable
     },
-    pauseThread: ({ threadId, paused }, sender) => {
-      const root = followDelivery(sender)
+    pauseThread: async ({ threadId, paused }, sender) => {
+      const root = await followDelivery(sender)
       return root && delivery ? delivery.pauseThread(root, threadId, paused) : unavailable
     },
-    createChat: (input, sender) => {
-      const root = rootOf(sender)
+    createChat: async (input, sender) => {
+      const root = await rootOf(sender)
       return root && writer ? writer.create(root, input) : { reason: 'unavailable' as const }
     },
-    sendMessage: (input, sender) => {
-      const root = rootOf(sender)
+    sendMessage: async (input, sender) => {
+      const root = await rootOf(sender)
       return root && writer ? writer.send(root, input) : { reason: 'unavailable' as const }
     },
-    changeChat: (input, sender) => {
-      const root = rootOf(sender)
+    changeChat: async (input, sender) => {
+      const root = await rootOf(sender)
       return root && writer ? writer.change(root, input) : { reason: 'unavailable' as const }
     },
-    ignoreOffered: (_input, sender) => {
-      const root = rootOf(sender)
+    ignoreOffered: async (_input, sender) => {
+      const root = await rootOf(sender)
       return root && writer ? writer.ignoreOffered(root) : false
     },
-    ignoreChats: (_input, sender) => {
-      const root = rootOf(sender)
+    ignoreChats: async (_input, sender) => {
+      const root = await rootOf(sender)
       return root && writer ? writer.ignore(root) : { reason: 'unavailable' as const }
     },
-    chatDraft: ({ threadId }, sender) => {
-      const root = rootOf(sender)
+    chatDraft: async ({ threadId }, sender) => {
+      const root = await rootOf(sender)
       return root && appData ? readDraft(appData, draftKey(root, threadId)) : null
     },
     answerQuestion: async (input, sender) => {
-      const root = rootOf(sender)
+      const root = await rootOf(sender)
       if (!root || !writer) return { reason: 'unavailable' as const }
       const subscription = subscriptions.of(scopeOf(sender), () =>
         model.subscribe(root, (snapshot) => publish(sender, inbox.changed, snapshot))
       )
       return answerInboxQuestion(writer, root, await subscription.read(), input, autopilot)
     },
-    saveChatDraft: ({ threadId, draft }, sender) => {
-      const root = rootOf(sender)
+    saveChatDraft: async ({ threadId, draft }, sender) => {
+      const root = await rootOf(sender)
       return root && appData ? writeDraft(appData, draftKey(root, threadId), draft) : { reason: 'unavailable' as const }
     }
   })

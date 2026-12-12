@@ -11,7 +11,9 @@ import {
   type InboxRight,
   type InboxScope
 } from '../../shared/agent-inbox/access'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { AppData, AppFile } from '../ports/app-data'
+import type { InboxCoordinator } from './coordinator'
+import type { AbsolutePath } from '../../shared/brands'
 
 // Diese Angaben stammen ausschließlich aus der bestätigten Verbindung des Koordinators.
 export interface InboxChannel {
@@ -47,17 +49,22 @@ const unavailable = { reason: 'unavailable' } as const
 const unauthorized = { reason: 'unauthorized' } as const
 const invalid = { reason: 'invalid_input' } as const
 
+function fileFor(id: string): AppFile {
+  return `inbox-access-${id}.json`
+}
+
 function stored(data: AppData, id: string): State | typeof unavailable {
-  const read = data.inspect(APP_FILES.inboxAccess)
+  if (!v.is(v.pipe(v.string(), v.uuid()), id)) return unavailable
+  const read = data.inspect(fileFor(id))
   if (read.kind === 'unavailable') return unavailable
-  if (read.kind === 'missing' || !Object.hasOwn(read.value, id)) return { trust: 'approval', entries: [] }
+  if (read.kind !== 'read') return { trust: 'approval', entries: [] }
   const parsed = v.safeParse(storeSchema, read.value[id])
   return parsed.success ? parsed.output : unavailable
 }
 
 function save(data: AppData, id: string, state: State) {
   try {
-    data.setKey(APP_FILES.inboxAccess, id, state)
+    data.setKey(fileFor(id), id, state)
     const check = stored(data, id)
     return !('reason' in check) && JSON.stringify(check) === JSON.stringify(state)
   } catch {
@@ -151,7 +158,7 @@ function propose(
   return { value: parsed.output.grant }
 }
 
-export function createInboxAccess(data: AppData, clock: () => number = Date.now) {
+export function createAccessStore(data: AppData, clock: () => number = Date.now) {
   function list(inboxId: string): InboxAccessResult {
     const state = stored(data, inboxId)
     if ('reason' in state) return state
@@ -203,6 +210,33 @@ export function createInboxAccess(data: AppData, clock: () => number = Date.now)
     return 'reason' in state ? state : { value: state.trust }
   }
   return { request, authorize, decide, list, classifyFile }
+}
+
+// Alle schreibenden Zugriffe laufen beim bestätigten Besitzer. Niemals aus einem laufenden
+// run-Aufruf erneut einreihen. Die Prüfung vor der Wirkung ist synchron und liest nur.
+export function createInboxAccess(data: AppData, coordinator: Pick<InboxCoordinator, 'run' | 'resolve'>) {
+  const store = createAccessStore(data)
+  async function request(channel: InboxChannel & { context: AbsolutePath }, registration: unknown, rules: InboxRules) {
+    return coordinator.run(channel.context, async (root) =>
+      root.id === channel.inboxId ? store.request(channel, registration, rules) : unauthorized
+    )
+  }
+  async function review(
+    context: AbsolutePath,
+    live: () => boolean,
+    decision?: InboxAccessDecision
+  ): Promise<InboxAccessResult> {
+    if (!decision) {
+      const root = await coordinator.resolve(context)
+      return 'value' in root && live() ? store.list(root.value.id) : unavailable
+    }
+    const result = await coordinator.run(context, async (root) =>
+      live() ? store.decide(root.id, decision) : unavailable
+    )
+    if ('reason' in result) return result.reason === 'busy' ? unavailable : { reason: result.reason }
+    return result
+  }
+  return { request, review, authorize: store.authorize, classifyFile: store.classifyFile }
 }
 
 export type InboxAccess = ReturnType<typeof createInboxAccess>

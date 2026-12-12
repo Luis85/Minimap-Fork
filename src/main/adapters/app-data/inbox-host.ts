@@ -1,0 +1,146 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { link, lstat, mkdir, readFile, readdir, realpath, stat, unlink, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import * as v from 'valibot'
+import { absolutePath, type AbsolutePath } from '../../../shared/brands'
+import type { InboxFile, InboxHandler, InboxHost, InboxLease, InboxResult } from '../../ports/inbox-host'
+import { inboxJournal } from './inbox-journal'
+import { endpoint, lease, listen } from './inbox-pipe'
+export { newInboxIdentity } from './inbox-pipe'
+
+const ownerSchema = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.strictObject({
+    pid: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2147483647)),
+    nonce: v.pipe(v.string(), v.regex(/^[0-9a-f]{24}$/)),
+    secret: v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/))
+  })
+)
+const bindingSchema = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.strictObject({
+    id: v.pipe(v.string(), v.uuid()),
+    root: v.string(),
+    context: v.string(),
+    identity: v.string(),
+    git: v.boolean()
+  })
+)
+const unavailable = { reason: 'unavailable' } as const
+const conflict = { reason: 'conflict' } as const
+const hash = (path: string) => createHash('sha256').update(path).digest('hex')
+
+function code(error: unknown, expected: string) {
+  return error instanceof Error && 'code' in error && error.code === expected
+}
+
+async function ensurePrivate(folder: string) {
+  await mkdir(folder, { recursive: true, mode: 0o700 })
+  const info = await lstat(folder)
+  return info.isDirectory() && (process.platform === 'win32' || (info.mode & 0o077) === 0)
+}
+
+// Erst den vollständig geschriebenen Inhalt sichtbar machen. Verlierer dürfen nur
+// ihre eigene temporäre Datei entfernen, nie die veröffentlichte Generation.
+async function install(target: string, record: unknown) {
+  const temp = target + '.' + randomUUID() + '.tmp'
+  await writeFile(temp, JSON.stringify(record), { flag: 'wx', flush: true, mode: 0o600 })
+  try {
+    await link(temp, target)
+    return true
+  } catch (error) {
+    if (code(error, 'EEXIST')) return false
+    return undefined
+  } finally {
+    await unlink(temp).catch(() => undefined)
+  }
+}
+
+async function binding(path: string) {
+  const text = await readFile(path, 'utf8').catch(() => undefined)
+  if (text === undefined) return
+  const parsed = v.safeParse(bindingSchema, text)
+  if (parsed.success) return parsed.output
+}
+
+async function bind(
+  file: InboxFile,
+  context: AbsolutePath,
+  root: AbsolutePath,
+  git: boolean,
+  confirmed: boolean
+): Promise<InboxResult<string>> {
+  const directory = file('inbox-roots')
+  try {
+    if (!(await ensurePrivate(directory))) return unavailable
+    const path = join(directory, hash(context))
+    const info = await stat(git ? join(root, '.git') : root, { bigint: true })
+    const identity = String(info.dev) + ':' + String(info.ino)
+    const primary = await binding(join(directory, hash(root)))
+    if (context !== root && (!primary || primary.root !== root || primary.identity !== identity || !primary.git))
+      return conflict
+    let stored = await binding(path)
+    if (!stored && confirmed) {
+      const linked = await install(path, { root, context, git, identity, id: primary?.id ?? randomUUID() })
+      if (linked === undefined) return unavailable
+      stored = await binding(path)
+    }
+    if (!stored) return unavailable
+    if (stored.root !== root || stored.context !== context || stored.git !== git || stored.identity !== identity)
+      return conflict
+    if (primary && stored.id !== primary.id) return conflict
+    return { value: stored.id }
+  } catch {
+    return unavailable
+  }
+}
+
+function alive(pid: number) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return !code(error, 'ESRCH')
+  }
+}
+
+async function elect(folder: string, receive: InboxHandler): Promise<InboxResult<InboxLease>> {
+  if (!(await ensurePrivate(folder))) return unavailable
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const generations = (await readdir(folder)).filter((entry) => /^owner-\d+$/.test(entry))
+    if (generations.length) {
+      const text = await readFile(join(folder, 'owner-' + generations.length), 'utf8')
+      const previous = v.safeParse(ownerSchema, text)
+      if (!previous.success) return unavailable
+      const { pid, nonce, secret } = previous.output
+      if (alive(pid)) return { value: lease(endpoint(nonce), secret) }
+    }
+    const nonce = randomBytes(12).toString('hex')
+    const secret = randomBytes(32).toString('hex')
+    const path = endpoint(nonce)
+    const close = await listen(path, secret, receive)
+    const next = join(folder, 'owner-' + (generations.length + 1))
+    const installed = await install(next, { pid: process.pid, nonce, secret }).catch(() => undefined)
+    if (installed) return { value: lease(path, secret, close) }
+    await close()
+    if (installed === undefined) return unavailable
+  }
+  return unavailable
+}
+
+export function inboxHost(file: InboxFile): InboxHost {
+  return {
+    canonical: async (path) =>
+      realpath(path)
+        .then(absolutePath)
+        .catch(() => undefined),
+    bind: (context, root, git, confirmed) => bind(file, context, root, git, confirmed),
+    elect: async (id, receive) =>
+      v.is(v.pipe(v.string(), v.uuid()), id)
+        ? elect(file('inbox-owners', id), receive).catch(() => unavailable)
+        : unavailable,
+    journal: (kind) => inboxJournal(kind === 'delivery' ? file : (...names) => file('inbox-' + kind, ...names))
+  }
+}
