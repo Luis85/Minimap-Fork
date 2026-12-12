@@ -81,12 +81,15 @@ describe('Wie die Terminals zeichnen', () => {
     expect(terminalDrawingFor({ id: 'darwin' })).toEqual({ webgl: true })
   })
 
-  it('unter Windows ohne WebGL, damit Kachel und Vollbild dieselbe Spaltenzahl haben, und mit mitgelieferter Cascadia Mono', () => {
-    const drawing = terminalDrawingFor({ id: 'win32' })
+  it.each([
+    { id: 'win32', system: 'Windows' },
+    { id: 'linux', system: 'Linux' }
+  ] as const)('unter $system im DOM mit mitgelieferter Cascadia Mono', ({ id }) => {
+    const drawing = terminalDrawingFor({ id })
     expect(drawing.webgl).toBe(false)
     expect(drawing.font?.family).toBe('Cascadia Mono')
     expect(drawing.font?.source).toMatch(/CascadiaMono.*\.woff2/)
     // Die mitgelieferte Schrift steht in der Schriftfolge vorn.
-    expect(terminalLookFor({ id: 'win32' }).fontFamily).toMatch(/^"Cascadia Mono",/)
+    expect(terminalLookFor({ id }).fontFamily).toMatch(/^"Cascadia Mono",/)
   })
 })
