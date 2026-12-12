@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 51: Mermaid lesen und exportieren
 
 **What to build:** Diagramme lassen sich vergrößern, verschieben und als Quelle prüfen.
@@ -16,3 +20,5 @@ M2 · Markdown-Elemente · [Spezifikation, Q18, Q81, Q84](../specs/markdown-expe
 - [ ] Gültige, ungültige und sehr breite Diagramme offline prüfen. Aktive Inhalte und externe Abrufe bleiben gesperrt.
 
 ## Comments
+
+- 8e9f2cae1 gebaut in Welle 8, Prüfung am Ende.
