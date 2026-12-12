@@ -16,7 +16,21 @@ Die sechs Aufnahmen zeigen dieselbe [README](../../../fixtures/markdown/README.m
 
 In beiden Breiten bleiben die Überschriften unterscheidbar. Bei 1030 px bricht der erste Absatz auf zwei Zeilen um. Die lange Befehlszeile scrollt innerhalb des Codeblocks. Fensterrahmen und Dateileiste bleiben beim Themewechsel dunkel. Die Oberfläche zeigt den Speicherzustand als Wort.
 
-Das lokale Bild `chart.svg` erscheint als Platzhalter „Bild: Messverlauf“. Die Kosten für das Laden und Dekodieren eines Bilds fehlen in den Zeiten. Nach [Ticket 48](../issues/48-markdown-bildquelle.md) die Grafik im Web-Beispiel bereitstellen und Darstellung, Umbruch und Öffnen erneut prüfen.
+## Nachprüfung mit Projektbild
+
+Die sechs Aufnahmen wurden für [Ticket 48](../issues/48-markdown-bildquelle.md) mit der lokalen [Grafik](../../../fixtures/markdown/chart.svg) erneuert und visuell geprüft. Das Bild erscheint in allen drei Lesethemes mit dem Alternativtext „Messverlauf“. Es bleibt bei 1030 und 1280 px innerhalb der Lesefläche. Der Absatz davor bricht bei 1030 px auf zwei Zeilen um. Die drei Tests in [markdown-reader.web.mjs](../../../tests/web/markdown-reader.web.mjs) bestanden in Chromium 159.0.8154.6.
+
+Für die Nachprüfung zählt das Ladeereignis des Bildes als Öffnungsziel. Die ursprünglichen Reihen A und B weiter unten erfassten den Codeblock mit einem Platzhalter für das Bild. Wegen der unterschiedlichen Ziele lassen die Zeiten keinen isolierten Rückschluss auf die Kosten der Bilddekodierung zu.
+
+| Aktion | Sechs Durchgänge in ms | Median 2–6 in ms |
+| --- | --- | ---: |
+| README mit Bild öffnen | 914, 538, 554, 708, 580, 519 | 554 |
+| Zum Editor | 817, 52, 54, 46, 49, 50 | 50 |
+| Zur Darstellung mit Bild | 62, 62, 58, 46, 50, 59 | 58 |
+| 1000 Zeilen öffnen | 521, 459, 461, 494, 456, 564 | 461 |
+
+Die Öffnungszeiten verfehlen weiterhin Q77. Nach dem ersten Wechsel blieben beide Richtungen des Moduswechsels unter 100 ms. Der Browser erhält Bildbytes vom lokalen Testtransport und zeigt sie isoliert über eine Blob-Adresse. Im Projekt begrenzt die Vorschau ein lokales Bild auf 20 MiB, ein eingebettetes Rasterbild auf 256 KiB und die Ansicht auf 64 Bilder mit zusammen höchstens 40 MiB.
+
 
 ## Messung unter Last
 

@@ -58,6 +58,14 @@ const fileSaveResult = schemaOf<FileSaveResult>()(
 )
 
 export const preview = {
+  documentImage: request('preview.document-image', {
+    in: filledEntry,
+    reads: true,
+    out: v.union([
+      v.object({ data: bytes, mimeType: v.string() }),
+      v.object({ reason: v.picklist(['missing', 'not-a-file', 'outside', 'too-large', 'failed', 'type']) })
+    ])
+  }),
   reviewNotes: request('preview.review-notes', { in: reviewPath, out: reviewList, reads: true }),
   saveReviewNote: request('preview.save-review-note', { in: reviewChange, out: reviewSaved }),
   /**

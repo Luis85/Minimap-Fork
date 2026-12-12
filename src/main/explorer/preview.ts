@@ -65,6 +65,15 @@ export async function readPreview(
     const read = await files.readBytes(environmentPath, entry, 0, { mode: 'start' })
     return 'reason' in read ? withoutBytes(files, environmentPath, entry, read.reason) : noPreview
   }
+  return readTextPreview(files, environmentPath, entry, context)
+}
+
+async function readTextPreview(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  entry: EntryPath,
+  context: 'file' | 'canvas'
+): Promise<FilePreview> {
   // Eins mehr: Die Datei kann inzwischen gewachsen sein.
   const limit = context === 'file' && isMarkdownName(entry) ? MARKDOWN_READ_BYTES : PREVIEW_TEXT_BYTES
   const read = await files.readBytes(environmentPath, entry, limit + 1, { mode: 'start' })
