@@ -3,6 +3,7 @@ import { ref, computed, defineAsyncComponent, useTemplateRef, watch } from 'vue'
 import { connectMarkdownScroll } from '../../preview/markdown-scroll'
 import { useMessages } from '../../composables/use-i18n'
 import type { MarkdownBlock } from '../../preview/markdown-blocks'
+import type { TaskChange } from '../../preview/document-tasks'
 import type { LineTarget } from '../../preview/line-target'
 import type { MarkdownContext } from '../../preview/markdown-profile'
 import FilePreviewCode from './FilePreviewCode.vue'
@@ -71,6 +72,7 @@ function cursorMoved(line: number) {
   sync?.cursor(line)
 }
 defineExpose({
+  changeTask: (change: TaskChange) => props.markdownSource && editor.value?.changeTask(change),
   splitReader: computed(() => layout.value?.reader ?? null),
   area: computed(() => code.value?.area ?? null),
   place,

@@ -1,4 +1,5 @@
 export const selectionActions = {
+  close: 'Auswahlleiste schließen',
   enable: 'Aktionen nach Textauswahl anzeigen',
   title: 'Aktionen zur Auswahl',
   plain: 'Text kopieren',

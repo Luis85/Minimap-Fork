@@ -37,6 +37,7 @@ export const filePreview = schemaOf<FilePreview>()(
       kind: v.literal('text'),
       text: v.string(),
       truncated: v.boolean(),
+      readOnly: v.exactOptional(v.boolean()),
       markdownMode: v.exactOptional(v.picklist(['deferred', 'large'])),
       hash: v.string(),
       frameUrl: v.exactOptional(v.string()),

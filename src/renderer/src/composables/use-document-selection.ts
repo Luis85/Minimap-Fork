@@ -4,7 +4,6 @@ import { selectedText, type DocumentSelection } from '../preview/document-select
 import type { SectionDocument } from './use-document-sections'
 import { useDomEvent } from './use-dom-event'
 import { useKeys } from './use-keys'
-import { useWindowKey } from './use-window-key'
 
 export type SelectionDocument = SectionDocument & { body: HTMLElement | null; active: boolean }
 export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<Ref<HTMLElement | null>>) {
@@ -62,22 +61,18 @@ export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<R
   watch([() => doc.active, () => doc.source, () => settings.values.markdownSelection], close)
   useKeys(
     {
+      'document-selection-close': () => {
+        if (!selected.value) return false
+        if (toolbar.value?.contains(document.activeElement)) doc.body?.focus({ preventScroll: true })
+        close()
+        return true
+      },
       'document-selection': () => {
         const first = toolbar.value?.querySelector('button')
         if (!first || !selected.value) return false
         first.focus({ preventScroll: true })
         return true
       }
-    },
-    { capture: true }
-  )
-  useWindowKey(
-    (event) => {
-      if (event.key !== 'Escape' || !selected.value || event.defaultPrevented) return
-      event.preventDefault()
-      event.stopPropagation()
-      if (toolbar.value?.contains(document.activeElement)) doc.body?.focus({ preventScroll: true })
-      close()
     },
     { capture: true }
   )

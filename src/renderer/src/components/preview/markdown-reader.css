@@ -326,6 +326,24 @@
   margin-block: 0.5em 0;
 }
 
+.markdown-view :deep(li.task-progress) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  flex-wrap: wrap;
+  list-style: none;
+  user-select: none;
+  counter-increment: none;
+}
+.markdown-view :deep(.task-list-item-checkbox:enabled) {
+  cursor: pointer;
+}
+.markdown-view :deep(.task-list-item-checkbox:focus-visible) {
+  outline: 2px solid var(--reader-link, var(--accent));
+  outline-offset: 3px;
+}
+
 /* Die Gleichung darf für sich rollen, auch in einer schmalen Listenzeile. */
 .markdown-view :deep(.katex-display) {
   max-width: min(100%, var(--reader-width, 100%));

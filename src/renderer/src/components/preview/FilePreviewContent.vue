@@ -9,6 +9,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { canOpenExternally, isImageShown, nothingOf } from '../../preview/file-view'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import type { MarkdownBlock } from '../../preview/markdown-blocks'
+import type { TaskChange } from '../../preview/document-tasks'
 import type { LineTarget } from '../../preview/line-target'
 import FilePreviewText from './FilePreviewText.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -41,6 +42,7 @@ const t = useMessages()
 const editable = computed(() => markdownFeatures(props.context).editable)
 const source = useTemplateRef('source')
 defineExpose({
+  changeTask: (change: TaskChange) => source.value?.changeTask(change),
   area: computed(() => source.value?.area ?? null),
   splitReader: computed(() => source.value?.splitReader ?? null),
   place: (target: LineTarget) => source.value?.place(target),

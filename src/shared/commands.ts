@@ -294,6 +294,7 @@ export const uiCommands = {
   'board-new-ticket': { title: (m) => m.workflow.board.newTicket, keys: 'N', scope: 'board' },
   'board-filter': { title: (m) => m.workflow.board.search, keys: '/', scope: 'board' },
   'ticket-status': { title: (m) => m.workflow.statusMenu.label },
+  'document-selection-close': { title: (m) => m.selectionActions.close, keys: 'Escape', scope: 'selection-actions' },
   'document-selection': { title: (m) => m.selectionActions.title, keys: 'Alt+F10', scope: 'markdown' },
   'document-find': { title: (m) => m.documentFind.title, keys: 'Mod+F', scope: 'markdown' },
   'document-edit': { title: (m) => m.files.markdown.editBlock, keys: 'Mod+Shift+P', scope: 'window' },

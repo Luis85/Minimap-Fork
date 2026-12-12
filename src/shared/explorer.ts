@@ -96,6 +96,7 @@ export type FilePreview =
       text: string
       truncated: boolean
       hash: string
+      readOnly?: boolean
       markdownMode?: 'deferred' | 'large'
       frameUrl?: string
       tooLargeToRender?: boolean
