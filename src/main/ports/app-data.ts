@@ -21,7 +21,9 @@ export const APP_FILES = {
   /** Die Zuordnung Prototyp → Session je Umgebung (design-studio/08, N14). */
   studio: 'studio.json',
   /** Das Zustelljournal der Aufträge je Umgebung (design-studio/17, S5, N5). */
-  studioHandoffs: 'studio-handoffs.json'
+  studioHandoffs: 'studio-handoffs.json',
+  /** Welche Session welche Datei für `--mcp-config` hat (design-studio/24, S4). */
+  studioTool: 'studio-tool.json'
 } as const
 
 export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]

@@ -69,6 +69,8 @@ export interface HandoffBodyWords {
   notes: string
   result: string
   resultHint: string
+  /** Der Hinweis statt `resultHint`, wenn die Session das Werkzeug `report_result` hat (design-studio/24). */
+  toolHint: string
   fields: Record<AgentField, string>
 }
 
@@ -143,7 +145,7 @@ function resultOf(
   words: readonly HandoffBodyWords[],
   notes: readonly string[]
 ): AgentResult | undefined {
-  const hints = new Set(words.map(({ resultHint }) => resultHint.trim()))
+  const hints = new Set(words.flatMap(({ resultHint, toolHint }) => [resultHint.trim(), toolHint.trim()]))
   const kept = lines.filter((line) => !hints.has(line.trim()))
   if (!clean(kept)) return undefined
   const general: string[] = []

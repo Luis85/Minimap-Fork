@@ -13,6 +13,7 @@ import type { SessionLocation, SessionStatus } from '../session'
 import type { HandoffView } from './handoff-result'
 import type { Note } from './note'
 import type { PrototypeSource } from './source'
+import type { StudioRefusal } from './studio-refusal'
 
 /** So viele Rückmeldungen nimmt ein Auftrag höchstens (Spike 07 §1). */
 export const MAX_HANDOFF_ITEMS = 10
@@ -59,7 +60,18 @@ export interface HandoffRecord {
   outcome?: RunOutcome | undefined
   /** Die Rückmeldungen, die nach dem Ergebnis schon auf „Zur Prüfung“ standen oder gesetzt wurden; nie zweimal. */
   reviewed?: string[] | undefined
+  /**
+   * Wie das Ergebnis zurückkommt (design-studio/24, N4, N15): über `report_result` oder über
+   * `## Ergebnis` in der Datei; beim Dateiweg mit dem Grund. Fehlt bei Aufträgen von vorher.
+   */
+  via?: ResultWay | undefined
+  /** Abweisungen des Studio-Werkzeugs für diesen Auftrag, die jüngste zuletzt (design-studio/24). */
+  refusals?: { reason: StudioRefusal; at: string }[] | undefined
 }
+
+/** Warum ein Auftrag auf dem Dateiweg bleibt (N15): nicht aus dem Studio gestartet, oder dieser Build hat kein Werkzeug. */
+export const FILE_WAY_REASONS = ['not-studio-started', 'unavailable'] as const
+export type ResultWay = { kind: 'tool' } | { kind: 'file'; reason: (typeof FILE_WAY_REASONS)[number] }
 
 export interface HandoffsSnapshot {
   /** Zählt je Fenster hoch; ein größerer Wert ist neuer. */

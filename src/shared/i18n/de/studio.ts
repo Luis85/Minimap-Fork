@@ -189,6 +189,8 @@ export const studio = {
       result: 'Ergebnis',
       resultHint:
         'Schreibe hier je Rückmeldung unter `### <ID>` die Zeilen `- Änderung:`, `- Dateien:`, `- Prüfung:` und `- Offen:`.',
+      toolHint:
+        'Melde dein Ergebnis je Rückmeldung mit dem Werkzeug `report_result` des Servers „studio“; ändere diese Datei nicht.',
       fields: { change: 'Änderung', files: 'Dateien', check: 'Prüfung', open: 'Offen' },
       commit: 'Committe diese Auftragsdatei mit deiner Arbeit.',
       area: (width: number, height: number) => `Bereich ${width} × ${height}`,
