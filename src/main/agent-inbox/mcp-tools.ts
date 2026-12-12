@@ -87,7 +87,9 @@ const tools = [
     reason: text,
     impact: text,
     options: v.pipe(v.array(name), v.maxLength(20)),
-    recommendation: v.optional(text)
+    recommendation: v.optional(text),
+    priority: v.optional(v.picklist(['urgent', 'normal', 'low'])),
+    waiting: v.optional(v.pipe(v.array(name), v.maxLength(20)))
   }),
   tool('claim_delivery', 'Persönlichen Auftrag exklusiv übernehmen.', {
     ...write,

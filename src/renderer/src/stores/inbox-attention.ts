@@ -16,6 +16,7 @@ export const useInboxAttentionStore = defineStore('inbox-attention', () => {
   const sessions = useSessionsStore()
   const view = useViewStore()
   const delivery = useInboxDelivery()
+  const continueReview = shallowRef(false)
   const target = shallowRef<InboxAttentionItem>()
   const reminders = useInboxDeferrals()
   const items = computed(() => inboxAttention(inbox.snapshot, delivery.snapshot, reminders.entries))
@@ -39,6 +40,12 @@ export const useInboxAttentionStore = defineStore('inbox-attention', () => {
     if (await view.navigate({ type: 'page', kind: 'inbox' })) target.value = item
   }
 
+  function nextAction(messageId: string) {
+    const current = items.value.findIndex((item) => item.messageId === messageId)
+    const next = items.value[current + 1] ?? items.value.find((item) => item.messageId !== messageId)
+    if (next) target.value = next
+  }
+
   function acknowledge(item: InboxAttentionItem): void {
     if (target.value === item) target.value = undefined
   }
@@ -47,5 +54,5 @@ export const useInboxAttentionStore = defineStore('inbox-attention', () => {
     return inboxRequest(inboxContract.answerQuestion.input, command, api.inbox.answerQuestion, inboxWriteRefusals)
   }
 
-  return { items, total, target, visit, acknowledge, act, deferred, defer }
+  return { continueReview, nextAction, items, total, target, visit, acknowledge, act, deferred, defer }
 })

@@ -14,6 +14,7 @@ const preference = v.object({
   selected: v.nullable(inboxIdSchema),
   action: v.nullable(v.pipe(v.string(), v.maxLength(256))),
   details: v.boolean(),
+  muted: v.optional(ids),
   expanded: v.optional(v.array(v.picklist(['rights', 'chain', 'metadata']))),
   conversation: v.boolean(),
   compact: v.boolean(),

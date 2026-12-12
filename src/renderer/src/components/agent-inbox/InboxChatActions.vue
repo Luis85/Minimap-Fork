@@ -23,6 +23,14 @@ const store = useInboxStore()
 const delivery = useInboxDelivery()
 const { id, anchor, close, escape, move, opened } = useInboxPopover()
 const memory = useInboxViewStore()
+const muted = computed(() => memory.preferences.muted?.includes(props.thread.id) ?? false)
+function toggleMute() {
+  close()
+  const ids = new Set(memory.preferences.muted ?? [])
+  if (muted.value) ids.delete(props.thread.id)
+  else ids.add(props.thread.id)
+  memory.configure({ muted: [...ids] })
+}
 const lastIncoming = computed(() => props.thread.messages.findLast(isIncoming))
 function unread() {
   close()
@@ -105,6 +113,7 @@ const menu = computed<ChatAction[]>(() =>
   props.thread.lifecycle === 'open'
     ? [
         { label: t.value.inbox.view.markUnread, run: unread, disabled: !lastIncoming.value },
+        { label: muted.value ? t.value.inbox.questions.unmute : t.value.inbox.questions.mute, run: toggleMute },
         { label: words.value.rename, run: rename },
         {
           label: paused.value ? t.value.inbox.delivery.chain.resume : t.value.inbox.delivery.chain.pause,

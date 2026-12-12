@@ -8,6 +8,8 @@ const store = useInboxAttentionStore()
 
 function status(kind: InboxAttentionItem['kind']): string {
   if (kind === 'permission-required') return t.value.inbox.delivery.reasons[kind]
+  if (kind === 'approval') return t.value.inbox.delivery.status.awaiting_approval
+  if (kind === 'limit') return t.value.inbox.delivery.status.blocked
   if (kind === 'failed' || kind === 'uncertain') return t.value.inbox.questions[kind]
   return t.value.inbox.states.needs
 }

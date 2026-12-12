@@ -79,10 +79,13 @@ export const messageSchema = v.object({
     v.object({
       reason: v.optional(text(8_000)),
       impact: v.optional(text(8_000)),
+      recommendation: v.optional(text(8_000)),
+      priority: v.optional(v.picklist(['urgent', 'normal', 'low'])),
+      waiting: v.optional(v.pipe(v.array(name), v.maxLength(20))),
       options: v.optional(v.pipe(v.array(name), v.maxLength(20)), [])
     })
   ),
-  questionAction: v.optional(v.picklist(['answer', 'forward', 'dismiss'])),
+  questionAction: v.optional(v.picklist(['answer', 'forward', 'advice', 'dismiss'])),
   references,
   sessionId: v.optional(sessionIdSchema),
   body: v.pipe(
