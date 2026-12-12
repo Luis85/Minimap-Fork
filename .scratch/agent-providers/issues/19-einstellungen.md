@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 19: Einrichtung und Anbietereinstellungen integrieren
 
 **What to build:** Erkennung, überspringbare Einrichtung, Vorgaben, Status, Pfad, Versionshilfe und Verbindungen anbieten.
@@ -16,3 +20,5 @@
 - [ ] Deaktivierung bei laufender Arbeit verlangt eine Entscheidung. Ein geänderter Pfad beeinflusst nur neue Starts.
 
 ## Comments
+
+12. Dezember 2026 · Welle 4, 89b75f2b2 und 5c09faef7. 32 Node- und zwei DOM-Tests. Der eigene Pfad gilt für das direkte Terminal. Der native Adapter behält den qualifizierten Zugang. Gemeinsame Prüfung folgt.

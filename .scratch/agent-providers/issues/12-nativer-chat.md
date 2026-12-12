@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 12: Nativen Chat über das Register öffnen
 
 **What to build:** Den vorhandenen Codex-Adapter, Ereignisse, Anfragen, Arbeitsordner und Recovery an den gemeinsamen Einstieg anschließen.
@@ -16,3 +20,5 @@
 - [ ] Keine zweite Chat-Implementierung, kein stiller CLI-Login und keine Ausweichabrechnung. Abgelöste Zugriffswege sind entfernt.
 
 ## Comments
+
+12. Dezember 2026 · Welle 5, dfeba5a9b und dd7be00e7. 61 gezielte Tests vor dem Abgleich mit den Einstellungen. Gemeinsame Prüfung folgt.
