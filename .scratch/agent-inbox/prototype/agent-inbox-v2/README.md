@@ -42,6 +42,15 @@ Die HTML-Datei lokal im Desktop-Browser öffnen. Keine Installation oder Verbind
 - [Kompakt](clickdummy.html#filter=all&compact)
 - [Mehrere Empfänger](clickdummy.html#chat=runde&round)
 
+## Dialoge und Einstellungen
+
+- [Ansicht](clickdummy.html#dialog=filters) · [Ansicht unter Last, hell](clickdummy.html#stress&light&dialog=filters). Filter oder Schnellsuche öffnen die Treffer sofort. Dichte und Breite wirken direkt und gelten auch unter „Allgemein“. „Alle als gelesen markieren“ verlangt eine Bestätigung.
+- [Neue Unterhaltung mit 20 Agenten](clickdummy.html#stress&dialog=new). Nach Namen suchen, Teilnehmer auswählen, die Suche ändern und die Anzahl prüfen.
+- [Agent anlegen](clickdummy.html#dialog=template) · [Profil bearbeiten](clickdummy.html#dialog=agent:reviewer) · [Externes Postfach](clickdummy.html#dialog=agent:builder). Die Markdown-Vorschau folgt dem Entwurf. Modell und Vorlage stehen bei ausführbaren Profilen zur Verfügung.
+- [Team](clickdummy.html#dialog=team) · [Kontaktmatrix](clickdummy.html#dialog=matrix) · [Zustellung](clickdummy.html#chat=runde&dialog=delivery) · [Weitergeben](clickdummy.html#chat=review&dialog=forward) · [Erledigen](clickdummy.html#chat=review&dialog=dismiss).
+- [Allgemein](clickdummy.html#tab=settings) · [Ausführung und Grenzen](clickdummy.html#tab=settings&section=limits) · [Kommunikation](clickdummy.html#permissions&tab=settings&section=rights) · [Benachrichtigungen](clickdummy.html#tab=settings&section=alerts).
+- [MCP und Verbindungen](clickdummy.html#tab=settings&section=mcp) · [Protokoll und Dateien](clickdummy.html#migration&tab=settings&section=files) · [Diagnose und Wiederherstellung](clickdummy.html#errors&tab=settings&section=diagnosis). Bei wenig Platz ersetzt die Bereichsauswahl die Navigation links.
+
 ## Prüfpunkte nach der Politur
 
 - [Aktionsliste unter Last](clickdummy.html#stress&filter=needs) mit J und K durchgehen. Auch bei zwei Aufgaben in derselben Unterhaltung wechselt die Markierung je Aktion.

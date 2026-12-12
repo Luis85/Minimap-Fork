@@ -872,6 +872,135 @@ summary{cursor:pointer;font-weight:600}
 .vbox:has(pre){min-width:0}
 .vpage summary{display:list-item}
 @container ws (max-width:560px){.inbox .overview-title{flex-direction:row;align-items:center;gap:7px}.vnav{gap:10px}.vnav button{font-size:12px}.conv .actions .button.quiet{display:none}.chat-pane .config-tabs button{padding-inline:3px}.vpage table{table-layout:fixed}.vpage td:nth-child(3),.vpage th:nth-child(3){display:none}}
+/* Dialoge und Einstellungen teilen sich Maß, Auswahl und Feldanordnung. */
+.ib-dialog{--pad:20px;container-type:inline-size}
+.ib-dialog .dialog-heading,.ib-dialog footer.actions{padding:14px var(--pad);flex:none}
+.ib-dialog .subtitle{font-weight:400;line-height:1.45;overflow-wrap:anywhere}
+.ib-dialog .dialog-body{overflow-wrap:anywhere;background:var(--base)}
+.ib-dialog .fields,.ib-dialog .group,.dialog-stack{padding:var(--pad);gap:16px}
+.ib-dialog .dfield{gap:6px}
+.ib-dialog .pair,.ib-dialog .triple{gap:14px}
+.ib-dialog .caption,.dialog-stack>label:not(:has(input[type=checkbox])),.ib-dialog .group>h2,.preference-group h3{
+ color:var(--muted);font-size:var(--text-m);font-weight:600;margin:0
+}
+.ib-dialog .group>h2,.preference-group h3{color:var(--text);font-size:var(--text-base)}
+.ib-dialog .button,.settings-layout .button{white-space:normal;line-height:1.35}
+.ib-dialog .dialog-body :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea),.settings-layout select{
+ min-width:0;max-width:100%;padding:8px 10px;background:var(--inset);color:var(--text);
+ border:1px solid var(--field-line);border-radius:var(--radius-m);font:400 var(--text-base) var(--sans)
+}
+.ib-dialog .dialog-body select,.settings-layout select{appearance:auto;cursor:pointer}
+.ib-dialog .dialog-body input[readonly]{color:var(--muted)}
+.ib-dialog .dialog-body :is(input,textarea,select):focus-visible,.settings-layout :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ib-dialog .radio-row label,.ib-dialog .toggle-row{min-height:32px}
+.ib-dialog .check-list{max-height:172px}
+.ib-dialog .check-list label:has(:checked){background:var(--selected)}
+.ib-dialog .check-list label:has(:disabled){color:var(--muted);cursor:default}
+.field-title{display:flex;align-items:center;justify-content:space-between;font-size:var(--text-s);color:var(--muted)}
+.dialog-stack{display:grid;grid-template-columns:minmax(0,1fr)}
+.dialog-stack p,.profile-facts,.profile-facts dd{margin:0}
+.dialog-stack label:not(:has(input[type=checkbox])){display:grid;gap:6px;min-width:0}
+.dialog-stack:has(>label input[type=checkbox]),.dialog-stack:has(>details+details){gap:0;padding-block:8px}
+.dialog-stack label:has(input[type=checkbox]),.dialog-stack summary{padding:10px 0;cursor:pointer}
+.dialog-stack label:has(input[type=checkbox]){display:flex;gap:10px;align-items:center}
+.dialog-stack :is(label,details)+:is(label,details):has(input[type=checkbox]){border-top:1px solid var(--line)}
+.dialog-stack details[open] summary{font-weight:600}
+.dialog-stack details label{padding-left:12px}
+.dialog-stack pre,.settings-layout pre,#profile-markdown{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;padding:14px;border:1px solid var(--line);border-radius:var(--radius-m);background:var(--inset);font:var(--text-s)/1.6 var(--mono);user-select:text}
+.profile-head,.profile-facts dt{color:var(--muted)}
+.profile-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 20px}
+.preset-list{display:grid;gap:2px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.preset-list .button{justify-content:flex-start;color:var(--text)}
+.light .ib-dialog .danger{color:var(--base)}
+.light .ib-dialog .danger:hover:not(:disabled){background:var(--red);border-color:var(--red)}
+.light .transcript{color:var(--text)}
+.ib-dialog.view-dialog{width:min(496px,calc(100vw - 24px))}
+.filter-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.filter-options button,.segments button,.settings-layout nav button{
+ display:flex;align-items:center;gap:8px;padding:8px 10px;min-height:36px;
+ border:0;border-radius:var(--radius-m);font:inherit;text-align:left;background:none;color:var(--text);cursor:pointer
+}
+.filter-options .count{margin-left:auto;font-size:var(--text-m);font-variant-numeric:tabular-nums;color:var(--muted)}
+.filter-options .ui-icon{color:var(--accent);flex:none}
+.filter-options [aria-pressed=false] .ui-icon{visibility:hidden}
+.filter-options button:hover,.segments button:hover,.settings-layout nav button:hover,.dialog-stack label:has(input[type=checkbox]):hover{background:var(--hover)}
+.filter-options [aria-pressed=true],.segments [aria-pressed=true],.settings-layout nav [aria-current]{background:var(--selected);font-weight:600;color:var(--text)}
+.ib-dialog .group.preferences{gap:0;padding-block:8px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;min-height:50px;padding:8px 0;font-variant-numeric:tabular-nums}
+.setting-row+.setting-row{border-top:1px solid var(--line)}
+.setting-row:has(input[type=checkbox]){cursor:pointer}
+.setting-row input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+.setting-row select,.ib-dialog .setting-row select{width:auto}
+.ib-dialog .limits input[type=number]{width:88px;text-align:right}
+.segments{display:flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:var(--radius-m);background:var(--inset)}
+.segments button{justify-content:center;min-height:30px;min-width:88px;font-size:var(--text-m);padding:4px 10px;color:var(--muted)}
+.width-control{display:flex;align-items:center;gap:10px}
+.width-control input{width:128px;margin:0;accent-color:var(--accent);cursor:pointer}
+.width-control output{min-width:48px;text-align:right;font-size:var(--text-m)}
+.settings-layout{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:0;flex:1}
+.settings-layout nav{border-right:1px solid var(--line);padding:20px 10px;overflow:auto}
+.settings-layout nav button{width:100%;margin-bottom:3px;color:var(--muted);line-height:1.4}
+.settings-content{min-width:0;overflow:auto;padding:26px var(--page-inline)}
+.settings-inner{max-width:690px;overflow-wrap:anywhere}
+.settings-inner h2{margin:0;font-size:var(--text-l)}
+.settings-inner output[role=status]:not(:empty){display:block;color:var(--muted);margin-top:12px}
+#settings-section{display:none}
+.preference-group{margin-top:24px}
+.preference-group h3{margin:0 0 6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.setting-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.settings-layout .button.quiet{color:var(--text);background:var(--surface);border-color:var(--line)}
+.settings-layout .button.quiet:hover{background:var(--hover);border-color:var(--line-hover)}
+@container ws (max-width:760px){
+ .settings-layout{display:flex;flex-direction:column}
+ .settings-layout nav,.settings-inner h2{display:none}
+ #settings-section{display:block;width:100%}
+ .settings-content{padding:16px}
+}
+.ib-dialog .ap-row .ticket-title{overflow-wrap:normal}
+ .ib-dialog .ap-list{grid-template-columns:minmax(0,1fr)}
+ .ib-dialog .agent-options{padding-block:12px;border-block:1px solid var(--line)}
+ .agent-options summary{font-weight:600;cursor:pointer}
+ .agent-options[open] summary{margin-bottom:14px}
+ .agent-options .triple{margin-bottom:12px}
+ .ib-dialog .dialog-body .check-list:has(input[data-ag-target]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ib-dialog .check-list:has(input[data-nc-part]){max-height:min(172px,24vh)}
+ .ib-dialog #participant-search+.check-list{height:min(172px,24vh)}
+ .ib-dialog .check-list li[hidden],.chat-item .snip[hidden]{display:none}
+ .ib-dialog .check-list .list-empty{padding:10px}
+ .ib-dialog .button:disabled,.light .ib-dialog .button:disabled{opacity:1;color:var(--muted);background:var(--inset);border-color:var(--line)}
+ .settings-layout .setting-row span:only-child{color:var(--muted)}
+ .settings-layout .setting-row span:only-child.dword{color:var(--status-color)}
+ .settings-layout nav button[aria-current]{color:var(--text);background:var(--selected)}
+ .settings-layout .setting-row:has(input[type=checkbox]){flex-wrap:nowrap}
+ .setting-row input[type=checkbox]{flex-shrink:0}
+@container (max-width:680px){
+ .ib-dialog .ap-row{grid-template-columns:minmax(0,1fr);padding-block:8px}
+ .ib-dialog .ap-row .right{flex-wrap:wrap}
+ .ib-dialog .ap-row .right:empty{display:none}
+ .ib-dialog .ap-row .ticket-title{white-space:normal}
+ .ib-dialog .ap-row+.ap-row{border-top:1px solid var(--line)}
+}
+@container (max-width:600px){
+ .ib-dialog .dialog-body .check-list:has(input[data-ag-target]){grid-template-columns:minmax(0,1fr)}
+ .ib-dialog .triple,.ib-dialog .pair{grid-template-columns:minmax(0,1fr)}
+ .delivery-table thead{display:none}
+ .delivery-table tbody,.delivery-table td{display:block}
+ .delivery-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-block:8px;border-bottom:1px solid var(--line)}
+ .delivery-table td{border:0;padding:4px}
+ .delivery-table td:last-child{grid-column:1/-1}
+ .delivery-table td:nth-child(3)::before{content:'Versuch '}
+ .delivery-table .acts{justify-content:flex-start}
+ .delivery-table .dword{white-space:normal}
+}
+@container (max-width:440px){
+ .ib-dialog .dialog-body,.ib-dialog .dialog-heading,.ib-dialog footer.actions{--pad:14px}
+ .filter-options{gap:4px}
+ .filter-options button{padding-inline:5px;font-size:var(--text-m);gap:4px}
+ .filter-options .ui-icon{width:14px}
+ .ib-dialog .setting-row select{width:100%}
+ .ib-dialog footer.actions .left{font-size:var(--text-m)}
+ .segments button{min-width:76px}
+}
 </style>
 </head>
 <body>
@@ -1321,16 +1450,16 @@ function searchable(c,q){
   return c.messages.some(m=>key==='type'?m.kind.includes(value):key==='from'?m.from.includes(value):key==='to'&&m.to.some(r=>r.includes(value)))
  })
 }
-function visibleChats(){
+function visibleChats(filter=S.filter,search=S.search){
  return S.chats.filter(c=>{
-   if(!searchable(c,S.search))return false
-   if(S.filter==='archive')return c.lifecycle==='archived'
-   if(c.lifecycle!=='open'&&!S.search)return false
-   if(S.filter==='needs')return attentionItems(c).length
-   if(S.filter==='unread')return c.unread
-   if(S.filter==='later')return c.messages.some(m=>m.ask?.state==='snoozed')
-   if(S.filter==='all')return true
-   return c.messages.some(m=>Object.values(m.deliveries||{}).some(d=>d.s===S.filter))
+   if(!searchable(c,search))return false
+   if(filter==='archive')return c.lifecycle==='archived'
+   if(c.lifecycle!=='open'&&!search)return false
+   if(filter==='needs')return attentionItems(c).length
+   if(filter==='unread')return c.unread
+   if(filter==='later')return c.messages.some(m=>m.ask?.state==='snoozed')
+   if(filter==='all')return true
+   return c.messages.some(m=>Object.values(m.deliveries||{}).some(d=>d.s===filter))
  }).sort((a,b)=>(b.touched||0)-(a.touched||0)||lastKey(b).localeCompare(lastKey(a)))
 }
 function changeSelection(){
@@ -1356,7 +1485,7 @@ function listPane(needs,unread,all){
   const label=action?.kind==='ask'?(m.kind==='decision_request'?'Entscheidung':'Frage'):st?.[1]||' '
   return `<li><button class="chat-item ${c.unread?'unread':''}" data-key="${esc(key)}" data-chat="${c.id}" data-focus="${m?.id||''}" ${selected?'aria-current="true"':''}>
   <span class="t">${esc(title)}</span><time>${esc(m?.time)}</time>
-  ${S.compact?'':`<span class="snip">${esc(nameOf(m?.from||''))} · ${esc(action?.r?'an '+nameOf(action.r):action?c.title:plain(m))}</span>`}
+  <span ${S.compact?'hidden':''} class="snip">${esc(nameOf(m?.from||''))} · ${esc(action?.r?'an '+nameOf(action.r):action?c.title:plain(m))}</span>
   <span class="state"><span class="dword d-${st?.[0]||'queued'}">${esc(label)}</span>${S.drafts[c.id]?.text?'Entwurf':''} <span class="new">${c.unread?c.unread+' neu':''}</span> ${c.mute?'Stumm':''} ${esc(c.label||'')} <span class="tag">${c.refs[0]?esc(ticketLabel(c.refs[0])):''}</span></span></button></li>`
  }
  if(S.filter==='needs'){
@@ -1372,7 +1501,7 @@ function listPane(needs,unread,all){
     if(entries.length) items+=`<li class="vgroup">${g}</li>`+entries.map(c=>item(c)).join('')
   })
  }else items=list.map(c=>item(c)).join('')
- return `<div class="chat-pane"><div class="filters"><div class="config-tabs">${base.map((id,i)=>`<button data-filter="${id}" aria-selected="${id===S.filter}">${filters[id]} <span class="n ${i===0?'needs':''}">${[needs,unread,all][i]}</span></button>`).join('')}<button data-v2="filters" aria-label="Weitere Filter">⋯</button></div>
+ return `<div class="chat-pane"><div class="filters"><div class="config-tabs">${base.map((id,i)=>`<button data-filter="${id}" aria-selected="${id===S.filter}">${filters[id]} <span class="n ${i===0?'needs':''}">${[needs,unread,all][i]}</span></button>`).join('')}<button data-v2="filters" aria-label="Ansicht und Filter" aria-haspopup="dialog">⋯</button></div>
  <input id="search" class="search" type="search" aria-label="Suchen" placeholder="Nachrichten durchsuchen" value="${esc(S.search)}">${base.includes(S.filter)?'':btn(filters[S.filter]+' ×','all')}</div>
  <ul class="chat-list">${items||`<li class="list-empty">${S.search?'Keine Treffer':S.filter==='needs'?'Alles erledigt':'Keine Unterhaltungen'}</li>`}</ul></div>`
 }
@@ -1777,6 +1906,7 @@ const dlg = () => $('#dialog')
 function openDialog(kind, arg) {
   S.dialog = kind; S.dialogArg = arg; S.dialogDraft = null
   buildDialog()
+  if(!S.dialog)return
   if (!dlg().open) dlg().showModal()
   const f = dlg().querySelector('[autofocus]') || dlg().querySelector('input:not([type=checkbox]):not([type=radio]), textarea, select')
   if (f) f.focus()
@@ -1808,16 +1938,23 @@ function buildDialog() {
 }
 
 /* UI03 Neue Unterhaltung */
+function updateNewMessage(){
+ const d=S.dialogDraft
+ $('#nc-count').textContent=d.parts.length+' ausgewählt'
+ $('#nc-act').textContent=activationText({}, {...d,to:d.parts})
+ $('[data-act=nc-send]').disabled=!d.text.trim()||!d.parts.length
+}
 function newChatDialog() {
   const d = S.dialogDraft || (S.dialogDraft = { title: '', parts: S.agents.length===1?['agent:'+S.agents[0].id]:[], mode: 'addressed', kind: 'question', expects: true, refs: [], rq: '', ra: 0, text: '' })
 
   const act=activationText({}, {...d,to:d.parts})
   frame('Neue Unterhaltung', '', `<div class="fields">
-    <label class="dfield"><span class="caption">Titel <small>optional</small></span><input type="text" id="nc-title" value="${esc(d.title)}" placeholder="aus der ersten Nachricht"></label>
-    <div class="dfield"><span class="caption">Teilnehmer</span><ul class="check-list">${S.agents.map((a) => `<li><label><input type="checkbox" data-nc-part="agent:${a.id}" ${d.parts.includes(`agent:${a.id}`) ? 'checked' : ''} ${a.activation === 'disabled' || a.invalid ? 'disabled' : ''}><span>${esc(a.name)}</span><span class="sub">${a.invalid ? 'Profil ungültig' : ACTIVATION[a.activation]}</span></label></li>`).join('')}</ul></div>
+    <label class="dfield"><span class="caption">Titel <small>optional</small></span><input type="text" id="nc-title" autofocus value="${esc(d.title)}" placeholder="aus der ersten Nachricht"></label>
+    <div class="dfield"><div class="field-title"><span class="caption">Teilnehmer</span><span id="nc-count">${d.parts.length} ausgewählt</span></div>
+    ${S.agents.length>6?'<input type="search" id="participant-search" aria-label="Agenten suchen" placeholder="Agenten suchen">':''}<ul class="check-list">${S.agents.map((a) => `<li><label><input type="checkbox" data-nc-part="agent:${a.id}" ${d.parts.includes(`agent:${a.id}`) ? 'checked' : ''} ${a.activation === 'disabled' || a.invalid ? 'disabled' : ''}><span>${esc(a.name)}</span><span class="sub">${a.invalid ? 'Profil ungültig' : a.mailbox?'Nur Postfach':ACTIVATION[a.activation]}</span></label></li>`).join('')}<li class="list-empty" hidden>Keine Treffer</li></ul></div>
     <div class="pair"><div class="dfield"><span class="caption">Modus</span><div class="radio-row"><label><input type="radio" name="nc-mode" value="addressed" ${d.mode === 'addressed' ? 'checked' : ''}> Adressiert</label><label><input type="radio" name="nc-mode" value="round" ${d.mode === 'round' ? 'checked' : ''}> Runde</label></div></div>
     <label class="dfield"><span class="caption">Art</span><select id="nc-kind">${['message', 'question', 'assignment', 'handoff'].map((x) => `<option value="${x}" ${d.kind === x ? 'selected' : ''}>${KIND[x]}</option>`).join('')}</select></label></div>
-    <label class="dfield"><span class="caption">Nachricht</span><textarea id="nc-text" rows="5" autofocus>${esc(d.text)}</textarea></label>
+    <label class="dfield"><span class="caption">Nachricht</span><textarea id="nc-text" rows="5">${esc(d.text)}</textarea></label>
     <label class="toggle-row"><input type="checkbox" id="nc-expects" ${d.expects ? 'checked' : ''}> Antwort erwartet</label>
     <div class="dfield"><span class="caption">Referenzen <small>optional</small></span><div class="nc-refs" id="nc-refs"></div></div>
   </div>`, `<span class="mode-note left" id="nc-act">${esc(act)}</span><button type="button" class="button" data-act="close-dialog">Abbrechen</button><button type="button" class="button primary" data-act="nc-send" ${d.text.trim() && d.parts.length ? '' : 'disabled'}>Senden</button>`)
@@ -1848,43 +1985,60 @@ function agentsDialog() {
 }
 
 /* UI07 Agentenprofil */
+function agentAddress(d){
+ return d.id||d.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'neu'
+}
+function profileMarkdown(d){
+ return `---\nschema_version: 2\nid: "${agentAddress(d)}"\nname: ${JSON.stringify(d.name)}\ndescription: ${JSON.stringify(d.desc)}\nprovider: "${d.mailbox?'mailbox':'claude-code'}"\nmodel: "${d.model}"\nactivation: "${d.mailbox?'mailbox':d.activation}"\nallowed_targets: [${d.targets.map((x) => `"${x}"`).join(', ')}]\ncapability_profile: "${d.rights}"\n---\n\n${d.prompt}`
+}
+function updateProfile(){
+ const d=S.dialogDraft
+ $('#profile-markdown').textContent=profileMarkdown(d)
+ $('#profile-id').value=agentAddress(d)
+ $('#dialog .subtitle .mono').textContent='.minimap/agents/'+agentAddress(d)+'.md'
+ $('[data-act=ag-save]').disabled=!d.name.trim()
+}
 function agentDialog(id) {
   const base = id === 'new' ? { id: '', name: '', desc: '', model: 'Standard', effort: 'Standard', activation: 'addressed', rights: 'read-only', targets: ['human:owner'], template: '', max: 1, prompt: '' } : S.agents.find((a) => a.id === id)
   const d = S.dialogDraft || (S.dialogDraft = JSON.parse(JSON.stringify(base)))
-  const slug = (d.id || d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) || 'neu'
+  const slug=agentAddress(d)
   const others = [['human:owner', 'Du']].concat(S.agents.filter((a) => a.id !== id).map((a) => [`agent:${a.id}`, a.name]))
   frame(id === 'new' ? 'Agent anlegen' : esc(d.name), `<span class="mono">.minimap/agents/${esc(slug)}.md</span>`, `<div class="fields">
     <div class="pair"><label class="dfield"><span class="caption">Name</span><input type="text" data-ag="name" value="${esc(d.name)}" autofocus></label>
-    <label class="dfield"><span class="caption">ID</span><input type="text" class="mono" value="${esc(slug)}" readonly></label></div>
+    <label class="dfield"><span class="caption">ID</span><input type="text" class="mono" id="profile-id" value="${esc(slug)}" readonly></label></div>
     <label class="dfield"><span class="caption">Beschreibung</span><input type="text" data-ag="desc" value="${esc(d.desc)}"></label>
-    <label class="dfield"><span class="caption">Rollenprompt</span><textarea data-ag="prompt" rows="4">${esc(d.prompt)}</textarea></label>
-    <div class="triple"><label class="dfield"><span class="caption">Provider</span><select disabled><option>Claude Code</option></select></label>
+    ${d.mailbox?`<div class="setting-row">Anbieter<span>${esc(provider(d))} · Nur Postfach</span></div>`:`    <label class="dfield"><span class="caption">Rollenprompt</span><textarea data-ag="prompt" rows="4">${esc(d.prompt)}</textarea></label>
+    <details class="agent-options"><summary>Modell und Vorlage</summary>
+    <div class="triple"><label class="dfield"><span class="caption">Anbieter</span><select disabled><option>Claude Code</option></select></label>
     <label class="dfield"><span class="caption">Modell</span><select data-ag="model">${['Standard', 'Fable 5.2', 'Opus 5.5', 'Sonnet 5.5', 'Haiku 5.5'].map((m) => `<option ${d.model === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
     <label class="dfield"><span class="caption">Aufwand</span><select data-ag="effort">${['Standard', 'Niedrig', 'Mittel', 'Hoch', 'Sehr hoch'].map((m) => `<option ${d.effort === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>
-    <label class="dfield"><span class="caption">Vorlage <small>optional</small></span><select data-ag="template"><option value="">–</option>${[['implement-ticket', 'Umsetzen (Repo)'], ['review', 'Prüfen (Repo)'], ['auto-ticket', 'Automatisch umsetzen (Vorgabe)']].map(([v, l]) => `<option value="${v}" ${d.template === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <hr class="divider">
-    <div class="dfield"><span class="caption">Aktivierung</span><div class="radio-row">${Object.entries(ACTIVATION).map(([v, l]) => `<label><input type="radio" name="ag-act" data-ag-radio="activation" value="${v}" ${d.activation === v ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>
-    <div class="dfield"><span class="caption">Rechte</span><div class="radio-row">${Object.entries(RIGHTS).map(([v, l]) => `<label><input type="radio" name="ag-rights" data-ag-radio="rights" value="${v}" ${d.rights === v ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>
+    <label class="dfield"><span class="caption">Vorlage <small>optional</small></span><select data-ag="template"><option value="">–</option>${[['implement-ticket', 'Umsetzen (Repo)'], ['review', 'Prüfen (Repo)'], ['auto-ticket', 'Automatisch umsetzen (Vorgabe)']].map(([v, l]) => `<option value="${v}" ${d.template === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></details>`}
+
+    ${d.mailbox?'':`    <div class="dfield"><span class="caption">Aktivierung</span><div class="radio-row">${Object.entries(ACTIVATION).map(([v, l]) => `<label><input type="radio" name="ag-act" data-ag-radio="activation" value="${v}" ${d.activation === v ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>`}
+    ${d.mailbox?'':`    <div class="dfield"><span class="caption">Rechte</span><div class="radio-row">${Object.entries(RIGHTS).map(([v, l]) => `<label><input type="radio" name="ag-rights" data-ag-radio="rights" value="${v}" ${d.rights === v ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>`}
     <div class="dfield"><span class="caption">Darf schreiben an</span><ul class="check-list">${others.map(([p, n]) => `<li><label><input type="checkbox" data-ag-target="${p}" ${d.targets.includes(p) ? 'checked' : ''}><span>${esc(n)}</span></label></li>`).join('')}</ul></div>
-  </div>`, `${id === 'new' ? '' : '<button type="button" class="button quiet left" data-act="open-file">' + icon('file') + 'Datei öffnen</button>'}<button type="button" class="button" data-dialog="agents">Abbrechen</button><button type="button" class="button primary" data-act="ag-save" ${d.name.trim() ? '' : 'disabled'}>Speichern</button>`)
+    <details class="agent-options"><summary>Markdown-Vorschau</summary><pre id="profile-markdown">${esc(profileMarkdown(d))}</pre></details>
+  </div>`, `${id === 'new' ? '' : '<button type="button" class="button quiet left" data-act="open-file">' + icon('file') + 'Datei öffnen</button>'}<button type="button" class="button" data-act="close-dialog">Abbrechen</button><button type="button" class="button primary" data-act="ag-save" ${d.name.trim() ? '' : 'disabled'}>Speichern</button>`)
 }
 
 /* UI10 Einstellungen der Inbox */
 function settingsDialog() {
-  const d = S.dialogDraft || (S.dialogDraft = { paused: S.paused, ...S.limits })
-  const changed = d.paused !== S.paused || Object.keys(S.limits).some((k) => +d[k] !== S.limits[k])
-  const num = (k, label) => `<label class="dfield"><span class="caption">${label}</span><input type="number" min="1" data-lim="${k}" value="${esc(d[k])}"></label>`
-  frame('Inbox-Einstellungen', 'Minimap · lokal', `<div class="group"><label class="toggle-row"><input type="checkbox" id="set-paused" ${d.paused ? 'checked' : ''}> Neue Ausführungen pausieren</label></div>
-    <div class="group"><h2>Grenzen</h2><div class="limit-grid">${num('parallel', 'Turns gleichzeitig')}${num('perChain', 'Aktivierungen je Kette')}${num('hops', 'Weitergaben je Kette')}${num('turnMin', 'Minuten je Turn')}${num('chainMin', 'Minuten je Kette')}</div></div>
-    <div class="group"><h2>Provider</h2><div class="provider-line">Claude Code 2.1.340 · ${S.offline ? '<span class="bad">nicht angemeldet</span>' : 'angemeldet'}</div></div>`,
-  changed ? `<button type="button" class="button" data-act="set-discard">Verwerfen</button><button type="button" class="button primary" data-act="set-apply">Übernehmen</button>` : `<button type="button" class="button" data-act="close-dialog">Schließen</button>`, 'narrow')
+  const d = S.dialogDraft || (S.dialogDraft = { ...S.limits })
+  const num=(key,label)=>`<label class="setting-row">${label}<input type="number" min="1" step="1" required data-lim="${key}" value="${esc(d[key])}"></label>`
+  frame('Grenzen bearbeiten','',`<div class="group preferences limits">
+    ${num('parallel','Gleichzeitige Ausführungen')}
+    ${num('perChain','Aktivierungen je Kette')}
+    ${num('hops','Weitergaben je Kette')}
+    ${num('turnMin','Minuten je Ausführung')}
+    ${num('chainMin','Minuten je Kette')}
+  </div>`, `<button class="button" data-act="close-dialog">Abbrechen</button><button class="button primary" data-act="set-apply" disabled>Übernehmen</button>`,'narrow')
 }
 
 /* UI09 Zustelldetails */
 function deliveryDialog() {
   const c = chatOf(S.chatId)
   const m = c && c.messages.find((x) => x.id === S.dialogArg)
-  if (!m) return closeDialog()
+  if(!m){closeDialog();return}
   const rows = Object.entries(m.deliveries || {}).map(([r, d]) => {
     const acts = []
     if (d.s === 'approval') acts.push(`<button type="button" class="button" data-d-act="run" data-r="${r}">Ausführen</button>`)
@@ -1949,7 +2103,7 @@ function renameDialog() {
 }
 
 function stopDialog() {
-  frame('Turn stoppen?', esc(nameOf(S.dialogArg.r)), '<div class="fields"></div>', `<button type="button" class="button" data-act="back-delivery">Abbrechen</button><button type="button" class="button danger" data-act="stop-ok">Stoppen</button>`, 'narrow')
+  frame('Ausführung stoppen?', esc(nameOf(S.dialogArg.r)), '', `<button type="button" class="button" data-act="back-delivery">Abbrechen</button><button type="button" class="button danger" data-act="stop-ok">Stoppen</button>`, 'narrow')
 }
 
 /* Autopilot, vereinfacht aus .scratch/always-on-agents/prototype/autopilot/ (Journey G). */
@@ -2106,8 +2260,11 @@ function action(act, t) {
     case 'ap-to-question': closeDialog(); S.filter = 'all'; selectChat('waechter'); break
     case 'nc-send': newChatSend(); break
     case 'ag-save': agentSave(); break
-    case 'set-discard': S.dialogDraft = null; buildDialog(); break
-    case 'set-apply': { const d = S.dialogDraft; const wasPaused = S.paused; S.paused = d.paused; Object.keys(S.limits).forEach((k) => { S.limits[k] = Math.max(1, +d[k] || 1) }); S.dialogDraft = null; log('Einstellungen (Benutzerdatenordner)', `inbox: { paused: ${S.paused}, limits: ${JSON.stringify(S.limits)} }`); if (wasPaused && !S.paused) resumeHalted(); render(); buildDialog() } break
+    case 'set-apply': {
+      for(const key of Object.keys(S.limits))S.limits[key]=Number(S.dialogDraft[key])
+      log('Einstellungen (Benutzerdatenordner)',JSON.stringify(S.limits))
+      closeDialog();render();break
+    }
     case 'fw-send': forwardSend(); break
     case 'ds-ok': dismissOk(); break
     case 'archive-ok': archiveOk(); break
@@ -2219,7 +2376,7 @@ function agentSave() {
   const isNew = S.dialog === 'agent:new'
   if(isNew && S.agents.some(a=>a.name===d.name)) d.name+=' '+(S.agents.length+1)
   if (isNew) { d.id = d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `agent-${hex(3)}`; S.agents.push(d) } else Object.assign(S.agents.find((a) => a.id === S.dialog.slice(6)), d)
-  log(`.minimap/agents/${d.id}.md`, `---\nschema_version: 1\nid: "${d.id}"\nname: "${d.name}"\ndescription: "${d.desc}"\nprovider: "claude-code"\nmodel: "${d.model}"\nactivation: "${d.activation}"\nallowed_targets: [${d.targets.map((x) => `"${x}"`).join(', ')}]\ncapability_profile: "${d.rights}"\n---\n\n${d.prompt}`)
+  log(`.minimap/agents/${d.id}.md`,profileMarkdown(d))
   closeDialog(); S.tab='agents'; S.query=''; S.provider=''; render()
 }
 
@@ -2241,10 +2398,14 @@ document.addEventListener('input', (ev) => {
   if (!S.dialogDraft) return
   const d = S.dialogDraft
   if (t.id === 'nc-title') d.title = t.value
-  if (t.id === 'nc-text') { const had = !!d.text.trim(); d.text = t.value; if (had !== !!d.text.trim()) { buildDialog(); $('#nc-text').focus(); $('#nc-text').setSelectionRange(t.value.length, t.value.length) } }
-  if (t.dataset.ag) { const had = !!d.name.trim(); d[t.dataset.ag] = t.value; if (t.dataset.ag === 'name' && had !== !!t.value.trim()) { const pos = t.selectionStart; buildDialog(); const el = dlg().querySelector('[data-ag=name]'); el.focus(); el.setSelectionRange(pos, pos) } }
-  if (t.dataset.lim) { d[t.dataset.lim] = t.value; const pos = t.value.length; buildDialog(); const el = dlg().querySelector(`[data-lim=${t.dataset.lim}]`); el.focus(); try { el.setSelectionRange(pos, pos) } catch (e) { /* number */ } }
-  if (t.id === 'ds-reason') { const had = !!d.reason.trim(); d.reason = t.value; if (had !== !!t.value.trim()) { buildDialog(); const el = $('#ds-reason'); el.focus(); el.setSelectionRange(t.value.length, t.value.length) } }
+  if(t.id==='nc-text'){d.text=t.value;updateNewMessage()}
+  if(t.dataset.ag){d[t.dataset.ag]=t.value;updateProfile()}
+  if(t.dataset.lim){
+   d[t.dataset.lim]=t.value
+   const changed=Object.keys(S.limits).some(k=>Number(d[k])!==S.limits[k])
+   $('[data-act=set-apply]').disabled=!changed||!!dlg().querySelector('input:invalid')
+  }
+  if(t.id==='ds-reason'){d.reason=t.value;$('[data-act=ds-ok]').disabled=!d.reason.trim()}
   if (t.id === 'fw-note') d.note = t.value
 })
 
@@ -2265,14 +2426,14 @@ document.addEventListener('change', (ev) => {
   if(t.id==='opt-stress'){location.hash=t.checked?'stress&panel':'panel';return}
   if (!S.dialogDraft) return
   const d = S.dialogDraft
-  if (t.dataset.ncPart) { d.parts = t.checked ? d.parts.concat(t.dataset.ncPart) : d.parts.filter((p) => p !== t.dataset.ncPart); buildDialog() }
-  if (t.name === 'nc-mode') { d.mode = t.value; buildDialog() }
-  if (t.id === 'nc-kind') d.kind = t.value
-  if (t.id === 'nc-expects') {d.expects=t.checked;buildDialog()}
+  if (t.dataset.ncPart) { d.parts = t.checked ? d.parts.concat(t.dataset.ncPart) : d.parts.filter((p) => p !== t.dataset.ncPart); updateNewMessage() }
+  if (t.name === 'nc-mode') { d.mode = t.value; updateNewMessage() }
+  if(t.id==='nc-kind'){d.kind=t.value;updateNewMessage()}
+  if (t.id === 'nc-expects') {d.expects=t.checked;updateNewMessage()}
   if (t.dataset.agRadio) d[t.dataset.agRadio] = t.value
   if (t.dataset.ag) d[t.dataset.ag] = t.value
   if (t.dataset.agTarget) d.targets = t.checked ? d.targets.concat(t.dataset.agTarget) : d.targets.filter((x) => x !== t.dataset.agTarget)
-  if (t.id === 'set-paused') { d.paused = t.checked; buildDialog() }
+  if(t.dataset.agRadio||t.dataset.ag||t.dataset.agTarget)updateProfile()
   if (t.id === 'ds-inform') d.inform = t.checked
   if (t.id === 'fw-to') d.to = t.value
 })
@@ -2299,7 +2460,12 @@ document.addEventListener('keydown', (ev) => {
     if (n) { ev.preventDefault(); n.focus() }
   }
 })
-dlg().addEventListener('close', () => { if(dlg().open)return; S.dialog = null; S.dialogDraft = null })
+dlg().addEventListener('close',()=>{
+ if(dlg().open)return
+ S.dialog=null
+ S.dialogDraft=null
+ dlg().replaceChildren()
+})
 
 /* ---------- Ereignisse aus der Prototyp-Leiste ---------- */
 
@@ -2362,29 +2528,85 @@ function otherView(){
  </tbody></table>${visible.length?'':'Keine Treffer'}</div>`
 }
 const sections={general:'Allgemein',limits:'Ausführung und Grenzen',rights:'Kommunikation',alerts:'Benachrichtigungen',mcp:'MCP und Verbindungen',files:'Protokoll und Dateien',diagnosis:'Diagnose und Wiederherstellung'}
+function listPreferences(){
+ return `<div class="setting-row"><span id="density-title">Listendichte</span>
+   <div class="segments" role="group" aria-labelledby="density-title">
+    ${['Standard','Kompakt'].map((name,i)=>`<button data-v2="density" data-id="${i}" aria-pressed="${Number(S.compact)===i}">${name}</button>`).join('')}
+   </div></div>
+   <label class="setting-row"><span>Listenbreite</span><span class="width-control">
+    <input type="range" min="265" max="420" step="5" value="${S.width}" id="width">
+    <output for="width" id="width-value">${S.width} px</output>
+   </span></label>`
+}
+
+function viewDialog(){
+ const queries=[['from:reviewer','Vom Prüfer'],['is:unread','Ungelesene Nachrichten'],['type:decision','Entscheidungen'],['status:failed','Fehlgeschlagene Zustellungen'],['has:artifact','Mit Artefakt']]
+ const choices=Object.entries(filters).map(([id,title])=>{
+  const count=id==='needs'?attentionCount():visibleChats(id,'').length
+  const active=S.filter===id&&!S.search
+  return `<button data-v2="filter" data-id="${id}" aria-pressed="${active}">
+   ${icon('check')}<span>${title}</span><span class="count">${count}</span></button>`
+ }).join('')
+ const body=`<div class="group">
+   <h2>Unterhaltungen</h2><div class="filter-options">${choices}</div>
+   <label class="setting-row">Schnellsuche<select id="quick-search">
+    <option value="">Suche auswählen</option>
+    ${queries.map(([q,name])=>`<option value="${q}" ${q===S.search?'selected':''}>${name}</option>`).join('')}
+   </select></label>
+  </div><div class="group preferences">${listPreferences()}</div>`
+ S.dialog='custom'
+ frame('Ansicht','',body,`<button class="button quiet left" data-v2="readall" ${S.chats.some(c=>c.unread)?'':'disabled'}>Alle als gelesen markieren</button>${btn('Fertig','close','',true)}`,'view-dialog')
+ if(!dlg().open)dlg().showModal()
+ dlg().querySelector('.filter-options [aria-pressed=true], #quick-search')?.focus()
+}
+
 function settingsView(){
- const checks=names=>names.map(name=>`<div class="vrow"><label><input type="checkbox" data-pref="${name}" ${S.extra[name]?'checked':''}> ${name}</label></div>`).join('')
+ const current=Object.hasOwn(sections,S.section)?S.section:'general'
+ const row=(name,value)=>`<div class="setting-row"><span>${name}</span>${value}</div>`
+ const checks=names=>names.map(name=>`<label class="setting-row">${name}<input type="checkbox" data-pref="${name}" ${S.extra[name]?'checked':''}></label>`).join('')
+ const group=(title,body)=>`<section class="preference-group"><h3>${title}</h3>${body}</section>`
+ const buttons=items=>`<div class="setting-actions">${items}</div>`
+ const limits=S.limits
  const pages={
- general:btn(S.compact?'Dichte · Kompakt':'Dichte · Standard','density')+btn('Projekt einrichten','setup')+checks(['Automatisch archivieren','Aktivitätsübersicht zeigen']),
- limits:`<p>${S.limits.parallel} parallel · ${S.limits.perChain} Aktivierungen · ${S.limits.hops} Weitergaben</p><p>${S.limits.turnMin} min je Ausführung · ${S.limits.chainMin} min je Kette</p><button class="button" data-dialog="settings">Grenzen bearbeiten</button>${btn(S.paused?'Neue Ausführungen zulassen':'Neue Ausführungen pausieren','pause')}${btn('Laufende Ausführungen stoppen','stopAll')}`,
- rights:`<label>Direkte Markdown-Nachrichten <select id="trust">${[['trusted','Vertrauenswürdig'],['approval','Bestätigung erforderlich'],['verified','Nur verifizierte Agenten']].map(([key,title])=>`<option value="${key}" ${key===S.trust?'selected':''}>${title}</option>`).join('')}</select></label>${btn('Kontaktmatrix','matrix')}
- ${S.permission?`<div class="vbox"><strong>Agentenprofil geändert · Prüfer</strong><p>Nur lesen → Bearbeiten</p><div>${btn('Ablehnen','reject')}${btn('Freigeben','approve','',true)}</div></div>`:''}`,
- alerts:checks(['Desktop-Benachrichtigungen','Fragen an mich','Entscheidungen','Freigaben','Fehlgeschlagene Ausführungen','Abgeschlossene Aufträge','Neue Nachrichten']),
- mcp:`<p>Minimap · stdio · Protokoll 2</p><pre>${esc(configText())}</pre>${btn('Konfiguration kopieren','copy')}${btn('Verbindung prüfen','verify')}<div class="vbox"><strong>Codex · @builder</strong>${S.connected?'Verbunden · Lesen, Schreiben, Delegieren':'Zugriff widerrufen'}${btn(S.connected?'Zugriff widerrufen':'Erneut zulassen','revoke')}</div>`,
- files:`<p>Hauptworktree · Minimap / .minimap / chats</p><p>Kontext · ${esc(S.worktree)}</p>${btn('Projekt einrichten','setup')}${btn('Migration prüfen','migrate')}${S.migration?'V1 · 12 Unterhaltungen · Sicherung vor Migration':''}`,
- diagnosis:`<p>${S.chats.length} Unterhaltungen · ${S.agents.length} Agenten</p><p>${S.errors?'thread.md · Ungültiges Format':'Keine ungültigen Dateien'}</p>${btn('Dateien prüfen','validate')}${btn('Erneut abgleichen','online')}${btn('Suchindex neu aufbauen','index')}${btn('Diagnose exportieren','export')}`
+  general:group('Nachrichten',listPreferences()+checks(['Aktivitätsübersicht zeigen','Automatisch archivieren']))+
+   group('Projekt',row('Minimap',btn('Projekt einrichten …','setup'))),
+  limits:group('Ausführung',row(S.paused?'Neue Ausführungen · Pausiert':'Neue Ausführungen · Aktiv',btn(S.paused?'Fortsetzen':'Pausieren','pause'))+
+   row('In Arbeit · '+runningCount(),`<button class="button" data-v2="stopAll" ${runningCount()?'':'disabled'}>Alle stoppen …</button>`))+
+   group('Grenzen',row('Gleichzeitig',limits.parallel)+row('Aktivierungen je Kette',limits.perChain)+row('Weitergaben je Kette',limits.hops)+
+   row('Je Ausführung',limits.turnMin+' min')+row('Je Kette',limits.chainMin+' min')+
+   buttons('<button class="button" data-dialog="settings">Grenzen bearbeiten …</button>')),
+  rights:(S.permission?group('Freigabe erforderlich',row('Prüfer','Nur lesen → Bearbeiten')+
+   buttons(btn('Ablehnen','reject')+btn('Freigeben','approve','',true))):'')+
+   group('Nachrichten',`<label class="setting-row">Direkte Markdown-Nachrichten<select id="trust">${[['trusted','Vertrauenswürdig'],['approval','Bestätigung erforderlich'],['verified','Nur verifizierte Agenten']].map(([key,title])=>`<option value="${key}" ${key===S.trust?'selected':''}>${title}</option>`).join('')}</select></label>`+
+   row('Schreibrechte der Agenten',btn('Kontaktmatrix …','matrix'))),
+  alerts:group('Ausgabe',checks(['Desktop-Benachrichtigungen']))+group('Ereignisse',checks(['Fragen an mich','Entscheidungen','Freigaben','Fehlgeschlagene Ausführungen','Abgeschlossene Aufträge','Neue Nachrichten'])),
+  mcp:group('Agentenzugriff',row('Codex · @builder',`<span class="dword ${S.connected?'d-done':'d-uncertain'}">${S.connected?'Verbunden':'Zugriff widerrufen'}</span>`)+
+   (S.connected?row('Rechte','Lesen, Schreiben, Delegieren'):'')+buttons(btn('Verbindung prüfen','verify')+btn(S.connected?'Zugriff widerrufen …':'Erneut zulassen …','revoke')))+
+   group('Minimap · stdio · Protokoll 2',`<pre>${esc(configText())}</pre>`+buttons(btn('Konfiguration kopieren','copy'))),
+  files:group('Speicherort',row('Hauptworktree','<code>Minimap/.minimap/chats</code>')+row('Kontext',`<code>${esc(S.worktree)}</code>`)+buttons(btn('Projekt einrichten …','setup')))+
+   group('Migration',row(S.migration?'V1 · 12 Unterhaltungen':'V1 → V2',btn('Migration prüfen …','migrate'))),
+  diagnosis:group('Dateien',row('Unterhaltungen',S.chats.length)+row('Agenten',S.agents.length)+
+   row(S.errors?'<span class="dword d-invalid">thread.md · Ungültiges Format</span>':'Keine ungültigen Dateien',btn('Dateien prüfen','validate')))+
+   group('Wiederherstellung',buttons(btn('Erneut abgleichen','online')+btn('Suchindex neu aufbauen','index')+btn('Diagnose exportieren …','export')))
  }
- return `<div class="vpage">${Object.entries(sections).map(([id,label])=>`<details ${id===S.section?'open':''}><summary>${label}</summary><div class="vbox">${pages[id]}</div></details>`).join('')}<output role="status">${esc(S.notice)}</output></div>`
+ const entries=Object.entries(sections)
+ return `<div class="settings-layout">
+  <nav aria-label="Inbox-Einstellungen">${entries.map(([key,title])=>`<button data-v2="section" data-id="${key}" ${key===current?'aria-current="page"':''}>${title}</button>`).join('')}</nav>
+  <div class="settings-content"><select id="settings-section" aria-label="Bereich">${entries.map(([key,title])=>`<option value="${key}" ${key===current?'selected':''}>${title}</option>`).join('')}</select>
+   <div class="settings-inner"><h2>${sections[current]}</h2><output role="status">${esc(S.notice)}</output>${pages[current]}</div>
+  </div></div>`
 }
 function configText(){return JSON.stringify({mcpServers:{'minimap-inbox':{command:'<minimap-mcp-executable>',args:['inbox','--environment','<project-path>']}}},null,2)}
-function popup(title,body,foot=''){
+function popup(title,body,foot='',cls='narrow'){
  S.dialog='custom'
- frame(esc(title),'',`<div class="vbox">${body}</div>`,foot||btn('Schließen','close'))
+ S.dialogDraft=null
+ frame(esc(title),'',`<div class="dialog-stack">${body}</div>`,foot||btn('Schließen','close'),cls)
  if(!dlg().open)dlg().showModal()
+ dlg().querySelector('[autofocus], .dialog-stack input:not([type=checkbox]), .dialog-stack select, .dialog-stack button, .dialog-stack summary, .actions button')?.focus()
 }
 function templateDialog(){
  popup('Agent anlegen',`<label>Vorlage <select id="preset">${['Architekt','Prüfer','Tester','Implementierer','Recherche','Dokumentation','Koordinator'].map(x=>`<option>${x}</option>`).join('')}</select></label>
- <label>Name <input id="agentname" placeholder="Anzeigename"></label><label>Anbieter <select id="provider"><option>Claude Code</option><option>Extern · MCP</option></select></label>
+ <label>Name <input type="text" id="agentname" placeholder="Anzeigename"></label><label>Anbieter <select id="provider"><option>Claude Code</option><option>Extern · MCP</option></select></label>
  <label>Aktivierung <select id="activation"><option value="manual">Manuell</option><option value="addressed">Bei Adressierung</option><option value="mailbox">Nur Postfach</option></select></label>`,btn('Abbrechen','close')+btn('Profil bearbeiten','editTemplate','',true))
 }
 function observeUnread(c,box){
@@ -2597,9 +2819,15 @@ function applyHash() {
   if(kv.sim) {$('#actor').value='builder';$('#transport').value='MCP';$('#op').value='delegate';$('#target').value='reviewer';publishDemo()}
   if(kv.dialog) {
     const [dk, arg] = String(kv.dialog).split(':')
-    if (dk === 'delivery') openDialog('delivery', arg || 'u1')
+    if(dk==='delivery'){
+     if(!arg)selectChat('runde')
+     openDialog('delivery',arg||'u1')
+    }
+    else if(dk==='filters')viewDialog()
+    else if(dk==='template')templateDialog()
+    else if(['matrix','team','setup'].includes(dk))v2Action(dk)
     else if (dk === 'agent') openDialog(`agent:${arg || 'reviewer'}`)
-    else if (dk === 'transcript') { S.chatId = 'runde'; openDialog('transcript', { m: 'u1', r: 'agent:architect' }) }
+    else if (dk === 'transcript') { selectChat('runde'); openDialog('transcript', { m: 'u1', r: 'agent:architect' }) }
     else if (dk === 'forward' || dk === 'dismiss') openDialog(dk, arg || 'r3')
     else openDialog(dk)
   }
@@ -2628,7 +2856,7 @@ function v2Action(action,id){
    document.body.classList.toggle(compact?'show-side':'hide-side')
    return
   }
-  case 'tab': S.tab=id;S.query='';S.provider='';break
+  case 'tab': S.tab=id;S.notice='';S.query='';S.provider='';break
   case 'close':closeDialog();return
   case 'jumpNew':focusMessage(id);return
   case 'options':draftOf(c).advanced=!draftOf(c).advanced;break
@@ -2636,11 +2864,19 @@ function v2Action(action,id){
   case 'sort':S.sort=!S.sort;break
   case 'profile':{
    const a=S.agents.find(a=>a.id===id)
-   popup(a.name,`<strong>@${esc(id)} · ${esc(provider(a))}</strong>${esc(a.desc)}<p>${availability(a)} · ${RIGHTS[a.rights]}</p><p>Darf schreiben an · ${a.targets.map(nameOf).map(esc).join(', ')}</p><pre>${esc('id: '+a.id+'\nname: '+a.name+'\nactivation: '+(a.mailbox?'mailbox':a.activation)+'\ncapability_profile: '+a.rights)}</pre>`,btn('Bearbeiten','edit',id)+btn('Neue Unterhaltung','write',id,true));return
+   popup(a.name,`<div class="profile-head">@${esc(id)} · ${esc(provider(a))}</div>
+    <p>${esc(a.desc)}</p>
+    <dl class="profile-facts">
+     <dt>Status</dt><dd>${availability(a)}</dd>
+     <dt>Rechte</dt><dd>${esc(RIGHTS[a.rights]||'–')}</dd>
+     <dt>Darf schreiben an</dt><dd>${a.targets.map(nameOf).map(esc).join(', ')||'–'}</dd>
+    </dl>
+    <details><summary>Profil anzeigen</summary><pre>${esc('id: '+a.id+'\nname: '+a.name+'\nactivation: '+(a.mailbox?'mailbox':a.activation)+'\ncapability_profile: '+a.rights)}</pre></details>`,
+    btn('Bearbeiten','edit',id)+btn('Neue Unterhaltung','write',id,true));return
   }
   case 'edit':closeDialog();openDialog('agent:'+id);return
-  case 'write':closeDialog();openDialog('new');S.dialogDraft.parts=['agent:'+id];buildDialog();return
-  case 'assign':openDialog('new');S.dialogDraft.kind='assignment';buildDialog();return
+  case 'write':closeDialog();openDialog('new');S.dialogDraft.parts=['agent:'+id];buildDialog();$('#nc-text').focus();return
+  case 'assign':openDialog('new');S.dialogDraft.kind='assignment';buildDialog();$('#nc-title').focus();return
   case 'job':{
    const [thread,mid]=id.split('|')
    goToThread(thread,mid);openDialog('delivery',mid);return
@@ -2663,7 +2899,7 @@ function v2Action(action,id){
   }
   case 'advice':{
    const peers=S.agents.filter(a=>'agent:'+a.id!==m.from&&!a.invalid)
-   popup('Meinung einholen',`<select id="adviser">${peers.map(a=>`<option value="agent:${a.id}">${esc(a.name)}</option>`).join('')}</select>`,btn('Anfragen','requestAdvice',id,true));return
+   popup('Meinung einholen',`<label>Agent<select id="adviser">${peers.map(a=>`<option value="agent:${a.id}">${esc(a.name)}</option>`).join('')}</select></label>`,btn('Abbrechen','close')+btn('Anfragen','requestAdvice',id,true));return
   }
   case 'requestAdvice':{
    const target=$('#adviser').value
@@ -2671,7 +2907,10 @@ function v2Action(action,id){
    if(!c.participants.includes(target))c.participants.push(target)
    closeDialog();send(c,{text:plain(m),to:[target],kind:'question',expects:true,refs:[],parent:m.id});return
   }
-  case 'snooze':popup('Vertagen bis',`${['In 30 Minuten','In 1 Stunde','Heute Nachmittag','Morgen früh','Nächster Arbeitstag'].map(t=>btn(t,'defer',id+'|'+t)).join('')}<input type="datetime-local" id="until" aria-label="Datum und Uhrzeit">`,btn('Übernehmen','defer',id,true));return
+  case 'snooze':
+   popup('Vertagen bis',`<div class="preset-list">${['In 30 Minuten','In 1 Stunde','Heute Nachmittag','Morgen früh','Nächster Arbeitstag'].map(t=>btn(t,'defer',id+'|'+t)).join('')}</div>
+    <label>Datum und Uhrzeit<input type="datetime-local" id="until"></label>`,
+    btn('Abbrechen','close')+`<button class="button primary" data-v2="defer" data-id="${id}" id="defer-date" disabled>Vertagen</button>`);return
   case 'defer':{
    const [mid,preset]=id.split('|')
    const until=preset||$('#until').value
@@ -2682,24 +2921,42 @@ function v2Action(action,id){
   case 'wake':m.ask.state='open';S.filter='needs';break
   case 'due':for(const item of S.chats)for(const msg of item.messages)if(msg.ask?.state==='snoozed')msg.ask.state='open'
    S.tab='messages';S.search='';changeFilter('needs');return
-  case 'filters':popup('Ansicht',`<div class="vrow">${Object.entries(filters).map(([id,title])=>btn(title,'filter',id)).join('')}</div>
-  <div class="vrow">${btn('Kompakt / Standard','density')}${btn('Alle als gelesen markieren','readall')}</div>
-  <label>Listenbreite <input type="range" min="265" max="420" value="${S.width}" id="width"></label>
-  <div class="vrow">${['from:reviewer','is:unread','type:decision','status:failed','has:artifact'].map(q=>btn(q,'search',q)).join('')}</div>`);return
+  case 'filters':viewDialog();return
+  case 'section':
+   S.section=id;S.notice='';render()
+   $('#settings-section').offsetWidth?$('#settings-section').focus():$('.settings-layout [aria-current]')?.focus()
+   return
   case 'search':closeDialog();S.search=id;changeFilter('all');return
   case 'filter':closeDialog();S.search='';changeFilter(id);return
   case 'all':changeFilter('all');return
-  case 'density':S.compact=!S.compact;closeDialog();break
-  case 'readall':S.chats.forEach(x=>x.unread=0);closeDialog();break
+  case 'density':
+   S.compact=id==='1'
+   document.querySelectorAll('[data-v2=density]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.id===id)))
+   document.querySelectorAll('.chat-item .snip').forEach(el=>el.hidden=S.compact)
+   return
+  case 'readall':
+   popup('Alle als gelesen markieren?',`${S.chats.filter(c=>c.unread).length} Unterhaltungen`,btn('Abbrechen','filters')+btn('Als gelesen markieren','confirmRead','',true));return
+  case 'confirmRead':
+   for(const chat of S.chats){chat.unread=0;chat.messages.forEach(msg=>msg.read=true)}
+   closeDialog();changeSelection();break
   case 'publish':publishDemo();return
   case 'online':recheck();return
   case 'pause':S.paused=!S.paused;if(!S.paused)resumeHalted();break
-  case 'stopAll':popup('Alle laufenden Ausführungen stoppen?',runningCount()+' in Arbeit',btn('Abbrechen','close')+btn('Stoppen','confirmStop'));return
+  case 'stopAll':popup('Alle laufenden Ausführungen stoppen?',runningCount()+' in Arbeit',btn('Abbrechen','close')+'<button class="button danger" data-v2="confirmStop">Stoppen</button>');return
   case 'confirmStop':jobs().forEach(({d})=>{if(d.s==='running')d.s='uncertain'});S.paused=true;closeDialog();break
-  case 'extend':popup('Grenze erweitern?',esc(c.title)+' · +2 Aktivierungen',btn('Abbrechen','close')+btn('Erweitern','extendNow'));return
+  case 'extend':popup('Grenze erweitern?',esc(c.title)+' · +2 Aktivierungen',btn('Abbrechen','close')+btn('Erweitern','extendNow','',true));return
   case 'extendNow':closeDialog();c.extraLimit=(c.extraLimit||0)+2;c.chain.stopped=false;resumeHalted();break
-  case 'matrix':popup('Kommunikation',S.agents.map(a=>`<details><summary>${esc(a.name)}</summary>${S.agents.filter(x=>a.id!==x.id).map(x=>`<label><input type="checkbox" data-contact="${a.id}|agent:${x.id}" ${a.targets.includes('agent:'+x.id)?'checked':''}> ${esc(x.name)}</label>`).join(' ')}</details>`).join(''));return
-  case 'team':popup('Team anlegen',baseAgents().map(a=>`<label><input type="checkbox" data-team="${a.id}" checked> ${esc(a.name)} · ${RIGHTS[a.rights]}</label>`).join(''),btn('Auswahl übernehmen','install', '',true));return
+  case 'matrix':{
+   const rows=S.agents.map(agent=>{
+    const recipients=S.agents.filter(other=>agent.id!==other.id)
+    return `<details><summary>${esc(agent.name)}</summary>
+     <div class="caption">Darf schreiben an</div>
+     ${recipients.map(other=>`<label><input type="checkbox" data-contact="${agent.id}|agent:${other.id}" ${agent.targets.includes('agent:'+other.id)?'checked':''}> ${esc(other.name)}</label>`).join('')}
+    </details>`
+   })
+   popup('Kommunikation',rows.join('')||'Keine Agenten',btn('Fertig','close','',true));return
+  }
+  case 'team':popup('Team anlegen',baseAgents().map(a=>`<label><input type="checkbox" data-team="${a.id}" checked> ${esc(a.name)} · ${RIGHTS[a.rights]}</label>`).join(''),btn('Abbrechen','close')+btn('Auswahl übernehmen','install', '',true));return
   case 'install':for(const box of document.querySelectorAll('[data-team]:checked'))if(!S.agents.some(a=>a.id===box.dataset.team))S.agents.push(baseAgents().find(a=>a.id===box.dataset.team))
    closeDialog();S.tab='agents';break
   case 'template':templateDialog();return
@@ -2707,18 +2964,21 @@ function v2Action(action,id){
    const preset=$('#preset').value, name=$('#agentname').value.trim()||preset, provider=$('#provider').value, activation=$('#activation').value
    closeDialog();openDialog('agent:new')
    Object.assign(S.dialogDraft,{name,desc:preset,provider,mailbox:provider!=='Claude Code'||activation==='mailbox',activation:activation==='mailbox'?'manual':activation,rights:['Implementierer','Dokumentation'].includes(preset)?'edit':'read-only',prompt:'Übernimm die Rolle „'+preset+'“ im Projekt und veröffentliche das Ergebnis.'})
-   buildDialog();return
+   buildDialog();$('[data-ag=name]').focus();return
   }
-  case 'setup':popup('Projekt einrichten',['.minimap/inbox/PROTOCOL.md','.minimap/inbox/schemas/','Agenten-Skill','/.minimap/chats/ in .gitignore'].map(x=>`<label><input type="checkbox" checked data-setup="${x}"> ${x}</label>`).join(''),btn('Auswahl übernehmen','applySetup','',true));return
+  case 'setup':popup('Projekt einrichten',['.minimap/inbox/PROTOCOL.md','.minimap/inbox/schemas/','Agenten-Skill','Beispielprofile','/.minimap/chats/ in .gitignore'].map(x=>`<label><input type="checkbox" ${x==='Beispielprofile'?'':'checked'} data-setup="${x}"> ${x}</label>`).join(''),btn('Abbrechen','close')+btn('Auswahl übernehmen','applySetup','',true));return
   case 'applySetup':document.querySelectorAll('[data-setup]:checked').forEach(x=>log('Einrichtung',x.dataset.setup));closeDialog();S.notice='Auswahl übernommen';break
-  case 'revoke':if(!S.connected){registerBox();return}S.connected=false;S.section='mcp';break
+  case 'revoke':
+   if(!S.connected){registerBox();return}
+   popup('Zugriff widerrufen?','Codex · @builder',btn('Abbrechen','close')+'<button class="button danger" data-v2="confirmRevoke">Widerrufen</button>');return
+  case 'confirmRevoke':closeDialog();S.connected=false;S.section='mcp';S.notice='';break
   case 'verify':S.notice=S.connected?'Verbunden · @builder · Nur Postfach':'Zugriff widerrufen';S.section='mcp';break
   case 'copy':navigator.clipboard?.writeText(configText()).then(()=>{S.notice='Kopiert';S.section='mcp';render()}).catch(()=>popup('Konfiguration',`<pre>${esc(configText())}</pre>`));return
   case 'approve':case 'reject':S.permission=false;if(action==='approve')agentOf('agent:reviewer').rights='edit';S.notice=action==='approve'?'Freigegeben':'Abgelehnt';break
   case 'validate':S.notice=S.errors?'1 ungültige Datei':'Keine ungültigen Dateien';break
   case 'index':S.notice='Suchindex neu aufgebaut';break
   case 'export':popup('Diagnose',`<pre>${esc(JSON.stringify({threads:S.chats.length,agents:S.agents.length,offline:S.offline},null,2))}</pre>`);return
-  case 'migrate':popup('Migration prüfen','12 Unterhaltungen · V1 → V2<br>Sicherung · Alle offenen Fragen erhalten',btn('Abbrechen','close')+btn('Sichern und migrieren','confirmMigration'));return
+  case 'migrate':popup('Migration prüfen','12 Unterhaltungen · V1 → V2<br>Sicherung · Alle offenen Fragen erhalten',btn('Abbrechen','close')+btn('Sichern und migrieren','confirmMigration','',true));return
   case 'confirmMigration':S.migration=false;S.notice='Sicherung erstellt · Migration abgeschlossen';closeDialog();break
  }
  render()
@@ -2726,6 +2986,19 @@ function v2Action(action,id){
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-v2]')
  if(button)v2Action(button.dataset.v2,button.dataset.id)
+})
+document.addEventListener('input',e=>{
+ if(e.target.id==='until')$('#defer-date').disabled=!e.target.value
+ if(e.target.id==='participant-search'){
+  const q=e.target.value.trim().toLowerCase()
+  const items=[...dlg().querySelectorAll('.check-list li:has(input)')]
+  for(const item of items)item.hidden=!item.textContent.toLowerCase().includes(q)
+  dlg().querySelector('.check-list .list-empty').hidden=items.some(item=>!item.hidden)
+ }
+ if(e.target.id!=='width')return
+ S.width=Number(e.target.value)
+ $('#width-value').textContent=S.width+' px'
+ $('.inbox-body')?.style.setProperty('--vlist',S.width+'px')
 })
 $('#payload').addEventListener('input',updateSimulation)
 document.addEventListener('change',e=>{
@@ -2738,7 +3011,13 @@ document.addEventListener('change',e=>{
  if(el.id==='op')updateSimulation()
  if(el.id==='light')document.body.classList.toggle('light',el.checked)
  if(el.id==='group'){S.provider=el.value;render()}
- if(el.id==='width'){S.width=Number(el.value);render()}
+ if(el.id==='settings-section')v2Action('section',el.value)
+ if(el.id==='quick-search')v2Action('search',el.value)
+ if(el.id==='provider'){
+  const selection=$('#activation')
+  selection.disabled=el.value!=='Claude Code'
+  selection.value=selection.disabled?'mailbox':'manual'
+ }
  if(el.id==='trust')S.trust=el.value
  if(el.dataset.pref)S.extra[el.dataset.pref]=el.checked
  if(el.dataset.contact){
