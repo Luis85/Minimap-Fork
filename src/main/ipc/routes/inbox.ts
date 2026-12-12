@@ -2,6 +2,7 @@ import { inbox, type InboxTranscriptResult } from '../../../shared/contract/inbo
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { Sessions } from '../../sessions'
 import {
+  postFromInbox,
   createInboxSearch,
   answerInboxQuestion,
   createInboxThreadWriter,
@@ -116,6 +117,13 @@ export function routeInbox(
     }
   }
 
+  async function post(input: Parameters<typeof postFromInbox>[1], sender: Page) {
+    const context = registry.environmentOf(sender)?.path
+    const root = await rootOf(sender)
+    if (!context || !root || !writer) return { reason: 'unavailable' } as const
+    const live = () => !sender.isDestroyed() && registry.environmentOf(sender)?.path === context
+    return postFromInbox({ context, snapshot: model.current(root), writer, coordinator, live }, input)
+  }
   const views = inboxViewRoutes(rootOf, registry, appData)
   return router.area(inbox, {
     ...views,
@@ -188,14 +196,8 @@ export function routeInbox(
       const root = await followDelivery(sender)
       return root && delivery ? delivery.pauseThread(root, threadId, paused) : unavailable
     },
-    createChat: async (input, sender) => {
-      const root = await rootOf(sender)
-      return root && writer ? writer.create(root, input) : { reason: 'unavailable' as const }
-    },
-    sendMessage: async (input, sender) => {
-      const root = await rootOf(sender)
-      return root && writer ? writer.send(root, input) : { reason: 'unavailable' as const }
-    },
+    createChat: post,
+    sendMessage: post,
     changeChat: async (input, sender) => {
       const root = await rootOf(sender)
       return root && writer ? writer.change(root, input) : { reason: 'unavailable' as const }
