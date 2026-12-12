@@ -66,11 +66,14 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   }
 
   /**
-   * Strg+F sucht überall Sessions, wie Strg+P Dateien. Nur die Feature-Übersicht hat eine eigene Suche
+   * Dokumente und die Feature-Übersicht haben eine eigene Suche
    * unter Strg+F; mit dem Fokus in der Seitenleiste gilt aber auch dort die Session-Suche.
    */
   function searchesSessions({ target }: KeyContext): boolean {
     if (!inSidebar(target) && mainView.workflowView === 'features') return false
+    if (target instanceof Element && target.closest('.cm-editor,.document-find')) return false
+    if (target instanceof Element && target.closest('.file-preview')?.querySelector('article[data-profile="file"]'))
+      return false
     void revealSidebar().then(() => panel()?.searchSessions())
     return true
   }
