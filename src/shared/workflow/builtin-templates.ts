@@ -3,9 +3,9 @@
  * .scratch/session-templates/spec.md, „Vorgaben statt stiller Migration“):
  * sechs Startvorlagen, drei Vorlagen, die den Text aus `prompt`,
  * `featurePrompt` und `boardPrompt` der Workflow-Konfiguration übernehmen,
- * eine für die Session im Epic, fünf für Sessions ohne Feature (darunter
- * „Clickdummy“ für „Prototyp erstellen“ im Studio, design-studio/08) und eine an
- * einem Worktree.
+ * eine für die Session im Epic, vier für Sessions ohne Feature, eine an
+ * einem Worktree und „Clickdummy“ für „Prototyp erstellen“ im Studio
+ * (`prototype`, design-studio/08).
  * Er gilt für Einstiege, die keine Datei-Vorlage anbietet (`templatesFor`), und
  * ist die Quelle, die der Reiter „Vorlagen“ als Dateien anlegt
  * (`seedBuiltinTemplates`). Rein: ohne Dateien und ohne Oberfläche.
@@ -22,6 +22,7 @@
  *   Explorer, sonst leer; ohne den Platzhalter steht sie am Anfang.
  * - Worktree (`worktree`, „Zusammenführen …“): `{{worktree}}`, `{{branch}}`,
  *   `{{base}}` (worktree-management/07), ohne Branch oder Basis leer.
+ * - „Prototyp erstellen“ im Studio (`prototype`): ohne Platzhalter.
  * Vorlagen für mehrere Arten von Einstiegen (Grilling, Recherche) nutzen nur
  * `{{ticket}}` und `{{spezifikation}}`, die in beiden gelten.
  *
@@ -64,7 +65,7 @@ export const builtinTemplateIds = [
   'clickdummy'
 ] as const
 
-/** Die Vorlagen nur für `session` (Session ohne Feature), mit eigenem Text je Sprache. */
+/** Die Vorlagen ohne Feature (`session`, dazu `prototype` für das Studio), mit eigenem Text je Sprache. */
 type FreeId =
   | 'idee-zu-feature'
   | 'worktree-vorbereiten'
@@ -298,7 +299,7 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
     make('recherche-ohne-ticket', free[language]['recherche-ohne-ticket'], ['session']),
     // An einem Worktree (worktree-management/10): dort Standard.
     make('worktree-zusammenfuehren', merge[language], ['worktree'], ['worktree']),
-    // Ohne Feature, für „Prototyp erstellen“ im Studio (design-studio/08, Q8).
-    make('clickdummy', free[language].clickdummy, ['session'])
+    // Nur für „Prototyp erstellen“ im Studio (design-studio/08, Q8), dort Standard; nicht in den Auswahlen für `session`.
+    make('clickdummy', free[language].clickdummy, ['prototype'], ['prototype'])
   ]
 }

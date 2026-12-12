@@ -231,7 +231,8 @@ export const settings = {
         'feature-session': 'Session im Feature',
         'epic-session': 'Session im Epic',
         session: 'Session ohne Feature',
-        worktree: 'Worktree zusammenführen'
+        worktree: 'Worktree zusammenführen',
+        prototype: 'Prototyp erstellen'
       } satisfies Record<TemplateEntry, string>,
       offer: (entry: string) => `An „${entry}“ anbieten`,
       standard: 'Standard',

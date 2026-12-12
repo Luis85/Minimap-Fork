@@ -205,7 +205,8 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
         'feature-session': 'Session in feature',
         'epic-session': 'Session in epic',
         session: 'Session without a feature',
-        worktree: 'Merge worktree'
+        worktree: 'Merge worktree',
+        prototype: 'Create prototype'
       },
       offer: (entry) => `Offer at "${entry}"`,
       standard: 'Default',
