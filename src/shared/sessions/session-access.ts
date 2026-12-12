@@ -40,6 +40,7 @@ import type {
 } from './session-access-model'
 import type { SessionId } from '../brands'
 
+import { beginTyping, endTyping } from './session-typing'
 import { cancelResume, resumeBegin } from './session-resume-access'
 
 export type { AccessEffect, AccessEvent, SessionAccess } from './session-access-model'
@@ -384,16 +385,6 @@ function stopDone(state: SessionAccess, { sessionId, stopped }: Of<'stop-done'>)
     ? denyAttempts(waiting, 'stopped', (attempt) => attempt.sessionId === sessionId && attempt.beganDuring < round)
     : same(waiting)
   return andThen(done, (current) => advanceAll(current, 'stop'))
-}
-
-function beginTyping(state: SessionAccess, sessionId: SessionId, kind: 'prompt' | 'rename'): AccessStep {
-  if (sessionId in state.typing)
-    return { state, effects: [{ kind: kind === 'rename' ? 'rename-refused' : 'prompt-refused', sessionId }] }
-  return same({ ...state, typing: { ...state.typing, [sessionId]: kind } })
-}
-function endTyping(state: SessionAccess, sessionId: SessionId, kind: 'prompt' | 'rename'): AccessStep {
-  if (state.typing[sessionId] !== kind) return same(state)
-  return same({ ...state, typing: without(state.typing, sessionId) })
 }
 
 /**

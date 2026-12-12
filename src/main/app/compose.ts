@@ -381,6 +381,7 @@ function build(
       previews: createPreviewWatch({ files, scopeOf, log, tickets: previewTickets }),
       canvases: createCanvasWatch({ files, scopeOf, log }),
       searches: createFileSearch(),
+      assistantProvider: agentProvider,
       branches: createBranchWatch(checkouts),
       checkouts,
       system,
@@ -398,7 +399,7 @@ function build(
       log,
       startReport
     }
-    own(routeAll(router, withWorkflowActors(routes, setupShell)))
+    own(routeAll(router, withWorkflowActors(routes, setupShell, gitFiles)))
   }
 
   shell.useDarkTheme()

@@ -50,7 +50,7 @@ export function createDispatch(parts: Delivery) {
       async ({ node, run, secrets, stillAllowed }) => {
         if (parts.owns && !parts.owns(page)) return { value: { kind: 'unknown' } }
         const prepare = right === 'wait' ? undefined : parts.prepareWorkspace
-        const prepared = prepare && (await prepare({ environment, command, node, run }))
+        const prepared = prepare && (await prepare({ environment, command, node, run, stillAllowed, signal }))
         if (
           prepared &&
           ('reason' in prepared || signal.aborted || !(await stillAllowed()) || (parts.owns && !parts.owns(page)))

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 16: Läufe überwachen und steuern
 
 **What to build:** Das Live-Diagramm zeigt Textstatus je Zweig, Aktivität, Zeitverlauf, Variablen, Artefakte und Protokoll. Seitenleiste und Arbeitsbereich erlauben gezielte Rückkehr.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 68af34064, 263dcc8f4, cb55faef6 · gebaut in Welle 6, Prüfung am Ende.

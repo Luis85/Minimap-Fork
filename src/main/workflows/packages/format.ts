@@ -28,7 +28,7 @@ export interface TransferData {
   metadata?: BpmnMetadata
 }
 
-export function describe(model: WorkflowDefinition, personal: boolean): ImportSummary {
+function describe(model: WorkflowDefinition, personal: boolean): ImportSummary {
   return { personal, name: model.name, requirements: requirements(model), calls: calls(model) }
 }
 export function archive(

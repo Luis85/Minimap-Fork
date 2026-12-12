@@ -1,3 +1,4 @@
+import { gitActionSchema } from './git'
 import { serviceActionSchema, workflowCall } from './service'
 import * as v from 'valibot'
 import { relativePath } from '../workflow/paths'
@@ -23,7 +24,7 @@ const fields = v.optional(
 const completion = v.picklist(['confirmation', 'result', 'artifact', 'command', 'ticket'])
 // Nur deklarative Angaben. Insbesondere keine Feldwerte, Freigaben, Sitzungen, Schlüssel oder Laufstände.
 const settings = v.object({
-  action: v.optional(serviceActionSchema),
+  action: v.optional(v.union([serviceActionSchema, gitActionSchema])),
   startFields: fields,
   variables: fields,
   inputs: fields,

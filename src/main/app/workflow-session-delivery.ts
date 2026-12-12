@@ -74,7 +74,9 @@ export function createPromptPort(parts: Parts) {
       const prompt = instruction(request)
       if (!prompt || !alive()) return failed
       if (target !== 'new') {
-        const id = targetSession(await parts.list.environmentSessions(environment, { fresh: true }), target)
+        const all = await parts.list.environmentSessions(environment, { fresh: true })
+        const id = targetSession(all, target)
+        if (request.cwd && all.find((s) => s.id === id)?.worktree !== request.cwd) return failed
         return id ? sendExisting(parts, request, id, prompt, alive) : failed
       }
       const result = await parts.start(request, {

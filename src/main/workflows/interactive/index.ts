@@ -15,6 +15,7 @@ const options = v.object({
 })
 export interface PromptRequest extends v.InferOutput<typeof options> {
   environment: AbsolutePath
+  cwd?: AbsolutePath | undefined
   page: Page
   prompt: string
   target: string
@@ -73,6 +74,7 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
   const result = await port.send({
     ...config.output,
     environment,
+    ...(input.cwd && input.cwd !== environment && { cwd: input.cwd }),
     page,
     prompt,
     target,

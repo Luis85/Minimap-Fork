@@ -24,7 +24,13 @@ function shape(
 ): Node<ShapeData> {
   const title = m().workflows.canvas.kinds[kind]
   const label = [title, item.name, status].filter(Boolean).join(' · ')
-  const { id, width, height, x, y } = item
+  const { id } = item
+  // Importierte Ereignisse können rechteckige Maße haben. Ihr Mittelpunkt und der gespeicherte Rahmen bleiben.
+  const diameter = kind === 'start' || kind === 'end' ? Math.min(item.width, item.height) : undefined
+  const width = diameter ?? item.width
+  const height = diameter ?? item.height
+  const x = item.x + (item.width - width) / 2
+  const y = item.y + (item.height - height) / 2
   return {
     id,
     type: 'process',

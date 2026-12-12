@@ -48,10 +48,10 @@ async function perform(
   switch (action.kind) {
     case 'file':
     case 'ticket':
-      return writeLocal(ports, input, action)
+      return writeLocal(ports, { ...input, environment: input.cwd ?? input.environment }, action)
     case 'command':
     case 'script':
-      return launch(ports, input, action, values)
+      return launch(ports, { ...input, environment: input.cwd ?? input.environment }, action, values)
     case 'message':
     case 'workflow': {
       const delegate = ports[action.kind]
