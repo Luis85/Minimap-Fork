@@ -1,0 +1,101 @@
+import { mkdir, mkdtemp, realpath, readFile, writeFile, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { beforeEach, afterEach, it, expect } from 'vitest'
+import { preview } from '@src/shared/contract/preview'
+import { absolutePath } from '@src/shared/brands'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { createAppData } from '@src/main/adapters/app-data'
+import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
+import { routePreview } from '@src/main/ipc/routes/preview'
+import type { Page } from '@src/main/ports/page'
+import { routeHarness } from '@tests/support/route-harness'
+
+let home: string
+const sender = { id: 1 } as Page
+const path = 'Plan.md'
+beforeEach(async () => {
+  home = await realpath(await mkdtemp(join(tmpdir(), 'minimap-status-')))
+})
+afterEach(() => rm(home, { recursive: true, force: true }))
+
+async function project(name: string) {
+  const root = absolutePath(join(home, name))
+  const folder = join(root, '.minimap', 'reviews', 'notes')
+  await mkdir(folder, { recursive: true })
+  const parts = {
+    files,
+    appData: createAppData((file) => join(home, 'local', file)),
+    registry: { environmentOf: () => ({ path: root, name }) }
+  } as Parameters<typeof routePreview>[1]
+  const route = routeHarness<Page>((router) => routePreview(router, parts))
+  const list = async () => {
+    const result = await route.call(preview.reviewNotes, path, sender)
+    if ('reason' in result) throw new Error(result.reason)
+    return result.notes[0]!
+  }
+  const create = async () => {
+    const result = await route.call(preview.saveReviewNote, { action: 'create', path, body: 'Warum?' }, sender)
+    if ('reason' in result) throw new Error(result.reason)
+    const file = join(folder, result.note.id + '.md')
+    return { file, text: await readFile(file, 'utf8'), ...result }
+  }
+  const status = (item: { note: { id: string }; version: string }, value: 'open' | 'done') =>
+    route.call(
+      preview.saveReviewNote,
+      { action: 'status', id: item.note.id, version: item.version, status: value },
+      sender
+    )
+  return { folder, list, create, status }
+}
+
+it('behandelt fremdes done als Prüfauftrag, bestätigt exakt diese Fassung und überschreibt keine fremden Änderungen', async () => {
+  const app = await project('projekt')
+  const item = await app.create()
+  const external = item.text.replace('status: open', 'status: done # extern')
+  await writeFile(item.file, external)
+  const pending = await app.list()
+  expect(pending.note.status).toBe('review')
+  expect(await app.status(item, 'done')).toEqual({ reason: 'changed' })
+  expect(await readFile(item.file, 'utf8')).toBe(external)
+  expect(await app.status(pending, 'done')).toMatchObject({ note: { status: 'done' }, version: pending.version })
+  expect(await readFile(item.file, 'utf8')).toBe(external)
+  expect((await (await project('projekt')).list()).note.status).toBe('done')
+  const other = await project('anderer-checkout')
+  await writeFile(join(other.folder, item.note.id + '.md'), external)
+  expect((await other.list()).note.status).toBe('review')
+  await writeFile(item.file, external.replace('Warum?', 'Neuer Inhalt'))
+  expect((await app.list()).note.status).toBe('review')
+  await writeFile(item.file, external.replace('done', 'review'))
+  expect((await app.list()).note.status).toBe('review')
+})
+
+it('entzieht der alten Version beim erneuten Öffnen die Bestätigung', async () => {
+  const app = await project('projekt')
+  const item = await app.create()
+  await app.status(item, 'done')
+  const done = await app.list()
+  expect(done.note.status).toBe('done')
+  const confirmed = await readFile(item.file, 'utf8')
+  expect(await app.status(item, 'open')).toEqual({ reason: 'changed' })
+  expect((await app.list()).note.status).toBe('done')
+  await app.status(done, 'open')
+  expect((await app.list()).note.status).toBe('open')
+  await writeFile(item.file, confirmed)
+  expect((await app.list()).note.status).toBe('review')
+})
+
+it('zeigt bei nicht verfügbarem lokalem Nachweis nur die Prüfung und schützt beide Dateien', async () => {
+  const app = await project('projekt')
+  const item = await app.create()
+  await app.status(item, 'done')
+  const text = await readFile(item.file, 'utf8')
+  const local = join(home, 'local', APP_FILES.reviewCompletions)
+  const newer = JSON.stringify({ version: 999 })
+  await writeFile(local, newer)
+  const pending = await app.list()
+  expect(pending.note.status).toBe('review')
+  expect(await app.status(pending, 'done')).toEqual({ reason: 'failed' })
+  expect(await readFile(item.file, 'utf8')).toBe(text)
+  expect(await readFile(local, 'utf8')).toBe(newer)
+})
