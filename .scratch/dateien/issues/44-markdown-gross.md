@@ -22,3 +22,4 @@ M1 · Reader · [Spezifikation, Q76, Q77, Q78, Q79](../specs/markdown-experience
 ## Comments
 
 - 013f2da0d gebaut in Welle 2, Prüfung am Ende.
+- 83d88ec10 und 3916ee035. Die Vorschau trennt nach 65.536 UTF-16-Einheiten, ohne Paare oder CRLF zu spalten. Ein Markdown-Block über die Abschnittsgrenze kann in der optionalen Darstellung unvollständig wirken. Ab mehr als 5 MiB bleibt die Ansicht beim Quelltext. Vier bestehende Tests liefen unter Windows nicht.

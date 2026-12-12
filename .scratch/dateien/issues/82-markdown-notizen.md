@@ -22,3 +22,4 @@ M6 · Agenten-Review · [Spezifikation, Q35, Q36, Q37](../specs/markdown-experie
 ## Comments
 
 - 86cbcd194 gebaut in Welle 2, Prüfung am Ende.
+- 22 gezielte Tests, Typprüfung und oxlint erfolgreich. Den breiten Vitest-Lauf wegen paralleler Systemlast abgebrochen. Die Eingabe am Dokument folgt mit Ticket 84.

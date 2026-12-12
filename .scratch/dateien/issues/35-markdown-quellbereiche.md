@@ -22,3 +22,4 @@ M1 · Reader · [Spezifikation, Q88, Q90](../specs/markdown-experience.md) · [U
 ## Comments
 
 - 62b4f5a9 gebaut in Welle 1, Prüfung am Ende.
+- Im Schnellcheck unter Last meldete MainPages.test.ts:44 „Test timed out in 5000ms“. Beim isolierten Wiederholen bestanden beide Tests ohne Änderungen. Die gezielten 71 Tests waren grün.

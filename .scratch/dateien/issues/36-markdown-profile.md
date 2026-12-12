@@ -22,3 +22,4 @@ M1 · Reader · [Spezifikation, Q3, Q81, Q89](../specs/markdown-experience.md) �
 ## Comments
 
 - 3f1a2cf7d gebaut in Welle 2, Prüfung am Ende.
+- 144fbae8b führt die Profile ein. Typprüfung und oxlint erfolgreich. Den breiten Vitest-Lauf wegen paralleler Systemlast abgebrochen, gezielte Tests bestanden.
