@@ -13,8 +13,10 @@ import {
   type GuestState,
   type StoredBrowserTabs,
   type TabId,
-  type TabSource
+  type TabSource,
+  type ViewportSize
 } from '../../shared/browser'
+import type { ElementCandidate, MarkedElement } from '../../shared/browser-marking'
 import type { AbsolutePath } from '../../shared/brands'
 import { browser } from '../../shared/contract/browser'
 import type { Refused } from '../../shared/file-problem'
@@ -22,10 +24,11 @@ import { isRecord } from '../../shared/util/as-object'
 import { publish } from '../page/publish'
 import type { WindowScope } from '../page/window-scope'
 import { APP_FILES, type AppData } from '../ports/app-data'
-import type { BrowserHost, DocumentRef, FrozenId, Geometry } from '../ports/browser-host'
+import type { BrowserHost, CssPoint, DocumentRef, FrozenId, Geometry } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
+import { createMarking, type HoverHit } from './marking'
 
 type Owner = Pick<Page, 'id' | 'isDestroyed' | 'send'>
 
@@ -36,7 +39,16 @@ interface OwnedTab {
 }
 
 type Opened = { documentEpoch: number } | Refused<BrowserReason>
-type FrozenGuest = { frozenId: FrozenId; documentEpoch: number; jpeg: Uint8Array } | Refused<BrowserReason>
+type FrozenGuest =
+  | { frozenId: FrozenId; documentEpoch: number; viewport: ViewportSize; jpeg: Uint8Array }
+  | Refused<BrowserReason>
+type Answer<T> = T | Refused<BrowserReason>
+/** Ein Punkt im Viewport eines Tabs, mit der Generation des Dokuments, das die Oberfläche sieht. */
+interface PagePoint {
+  tabId: TabId
+  documentEpoch: number
+  point: CssPoint
+}
 
 export interface BrowserStudio extends Disposable {
   openTab(owner: Owner, tab: { tabId: TabId; source: TabSource }): Promise<Opened>
@@ -51,6 +63,14 @@ export interface BrowserStudio extends Disposable {
   freeze(owner: Owner, tabId: TabId): Promise<FrozenGuest>
   hide(owner: Owner, tabId: TabId, frozenId: FrozenId): void
   thaw(owner: Owner, tabId: TabId): void
+  /** Markieren (design-studio/13): Treffer unter dem Zeiger, ohne Eingabe an die Seite. */
+  hover(owner: Owner, at: PagePoint): Promise<Answer<HoverHit>>
+  pick(owner: Owner, at: PagePoint): Promise<Answer<MarkedElement>>
+  pickNode(
+    owner: Owner,
+    node: { tabId: TabId; documentEpoch: number; backendNodeId: number }
+  ): Promise<Answer<MarkedElement>>
+  candidates(owner: Owner, document: DocumentRef): Promise<Answer<ElementCandidate[]>>
   restore(root: AbsolutePath): StoredBrowserTabs
   save(root: AbsolutePath, stored: StoredBrowserTabs): void
   /** Ob die Seite ein Gast ist: Die Wächter der App-Seiten lassen ihn aus (S9). */
@@ -71,6 +91,7 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
   /** Fenster, deren Bereich schon das Schließen ihrer Tabs trägt. */
   const tracked = new WeakSet<WindowScope>()
   let seq = 0
+  const marking = createMarking(host)
 
   function send(tab: OwnedTab): void {
     publish(tab.owner, browser.snapshotChanged, { seq: ++seq, guest: tab.guest })
@@ -159,7 +180,12 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
       if (!owned(owner, tabId)) return gone
       const frozen = await host.freeze(tabId)
       if ('reason' in frozen) return frozen
-      return { frozenId: frozen.frozenId, documentEpoch: frozen.document.documentEpoch, jpeg: frozen.jpeg }
+      return {
+        frozenId: frozen.frozenId,
+        documentEpoch: frozen.document.documentEpoch,
+        viewport: frozen.viewport,
+        jpeg: frozen.jpeg
+      }
     },
     hide(owner, tabId, frozenId) {
       if (owned(owner, tabId)) host.hide(tabId, frozenId)
@@ -167,6 +193,14 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
     thaw(owner, tabId) {
       if (owned(owner, tabId)) host.thaw(tabId)
     },
+    hover: async (owner, { tabId, documentEpoch, point }) =>
+      owned(owner, tabId) ? marking.hover(tabId, documentEpoch, point) : gone,
+    pick: async (owner, { tabId, documentEpoch, point }) =>
+      owned(owner, tabId) ? marking.pick(tabId, documentEpoch, point) : gone,
+    pickNode: async (owner, { tabId, documentEpoch, backendNodeId }) =>
+      owned(owner, tabId) ? marking.pickNode(tabId, documentEpoch, backendNodeId) : gone,
+    candidates: async (owner, { tabId, documentEpoch }) =>
+      owned(owner, tabId) ? marking.candidates(tabId, documentEpoch) : gone,
     restore(root) {
       try {
         const stored: unknown = appData.read(APP_FILES.browserTabs)

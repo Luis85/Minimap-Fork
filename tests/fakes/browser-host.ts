@@ -5,6 +5,7 @@
  * Gast, eine abgewiesene Adresse, einen nicht erreichbaren Dev-Server.
  */
 import { MAX_BROWSER_TABS, addressOf, type BrowserHostEvent, type BrowserReason } from '../../src/shared/browser'
+import { canonicalRoute, type ElementAnchor, type PageRect } from '../../src/shared/browser-marking'
 import type { Refused } from '../../src/shared/file-problem'
 import type {
   BrowserHost,
@@ -14,6 +15,27 @@ import type {
   Geometry,
   GuestAddress
 } from '../../src/main/ports/browser-host'
+
+/** Ein Element der nachgebauten Seite: Rahmen im Viewport, Rolle und Name. */
+export interface FakeElement {
+  backendNodeId: number
+  role: string
+  name: string
+  box: PageRect
+  testId?: string
+}
+
+/** Die Seite jedes Tabs, solange der Test keine andere setzt. */
+export const FAKE_PAGE: readonly FakeElement[] = [
+  {
+    backendNodeId: 1,
+    role: 'button',
+    name: 'Kunde anlegen',
+    box: { x: 0, y: 0, width: 100, height: 30 },
+    testId: 'create'
+  },
+  { backendNodeId: 2, role: 'searchbox', name: 'Suche', box: { x: 0, y: 40, width: 200, height: 30 } }
+]
 
 interface FakeTab {
   readonly owner: number
@@ -44,6 +66,8 @@ export interface FakeBrowserHost extends BrowserHost {
   detach(tabId: string): void
   /** Ein Link in der Seite: ein neues Dokument im Verlauf des Gastes, ohne Aufruf von außen. */
   follow(tabId: string, address: GuestAddress): void
+  /** Die Elemente der Seite für Hit-Test, Anker und Elementliste (sonst `FAKE_PAGE`). */
+  setPage(elements: readonly FakeElement[]): void
 }
 
 interface FakeOptions {
@@ -60,6 +84,32 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
   const rejections: { match: (address: GuestAddress) => boolean; reason: BrowserReason }[] = []
   const calls: string[] = []
   let frozenCount = 0
+  let page: readonly FakeElement[] = FAKE_PAGE
+  const inside = (box: PageRect, point: { x: number; y: number }) =>
+    point.x >= box.x && point.x < box.x + box.width && point.y >= box.y && point.y < box.y + box.height
+  const elementOf = (backendNodeId: number) => page.find((element) => element.backendNodeId === backendNodeId)
+  const viewportOf = (tab: FakeTab) => {
+    const geometry = tab.geometry
+    if (!geometry || !('rect' in geometry)) return { width: 0, height: 0 }
+    return geometry.layout ?? { width: geometry.rect.width, height: geometry.rect.height }
+  }
+  function anchorOf(tab: FakeTab, element: FakeElement): ElementAnchor {
+    const address = tab.history[tab.index]
+    return {
+      route: canonicalRoute(address ? addressOf(address).replace(/^(?!https?:)/u, 'file:///') : ''),
+      viewport: viewportOf(tab),
+      tag: element.role === 'button' ? 'button' : 'input',
+      role: element.role,
+      name: element.name,
+      ...(element.testId === undefined ? {} : { testId: element.testId }),
+      classes: [],
+      ancestors: [{ role: 'main', name: '' }],
+      path: ['div', 'main', 'body'],
+      box: element.box,
+      styles: { display: 'block' },
+      keys: page.flatMap((item) => (item.testId === undefined ? [] : [item.testId]))
+    }
+  }
 
   const emit = (event: BrowserHostEvent): void => {
     for (const listener of [...listeners]) listener(event)
@@ -113,6 +163,9 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
     },
     escape: (tabId) => emit({ kind: 'escape', tabId }),
     detach: (tabId) => emit({ kind: 'debugger-detached', tabId }),
+    setPage(elements) {
+      page = elements
+    },
     follow(tabId, address) {
       const tab = tabs.get(tabId)
       if (!tab) return
@@ -183,6 +236,7 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
           frozenId: tab.frozen,
           document: { tabId, documentEpoch: tab.epoch },
           size: { width, height },
+          viewport: viewportOf(tab),
           jpeg: new Uint8Array([0xff, 0xd8, 0xff, 0xd9])
         }
       })
@@ -199,7 +253,20 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
       tab.frozen = undefined
       tab.hidden = false
     },
-    hitTest: (document) => cdp(document, () => ({ ...document, backendNodeId: 1 })),
+    hitTest: (document, point) =>
+      cdp(document, () => {
+        calls.push(`hit ${document.tabId} ${point.x},${point.y}`)
+        const hit = page.findLast((element) => inside(element.box, point))
+        return hit ? { ...document, backendNodeId: hit.backendNodeId } : refused('failed')
+      }),
+    outline: (node) => cdp(node, () => elementOf(node.backendNodeId)?.box ?? refused<BrowserReason>('failed')),
+    anchor: (node) =>
+      cdp(node, (tab) => {
+        const element = elementOf(node.backendNodeId)
+        return element ? { anchor: anchorOf(tab, element), box: element.box } : refused('failed')
+      }),
+    candidates: (document) =>
+      cdp(document, () => page.map(({ backendNodeId, role, name }) => ({ backendNodeId, role, name }))),
     describe: (node) =>
       cdp(node, () => ({
         role: 'button',

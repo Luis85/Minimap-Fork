@@ -5,7 +5,8 @@
  * Fensters, Partitionen), entscheidet `browser-host.ts`.
  */
 import { WebContentsView, type BrowserWindow, type Session, type WebContents } from 'electron'
-import type { BrowserHostEvent, BrowserReason, NodeRef, TabId } from '../../../shared/browser'
+import type { BrowserHostEvent, BrowserReason, NodeRef, TabId, ViewportSize } from '../../../shared/browser'
+import type { ElementAnchor, ElementCandidate, PageRect } from '../../../shared/browser-marking'
 import type { Refused } from '../../../shared/file-problem'
 import type {
   BrowserOwner,
@@ -27,7 +28,8 @@ import {
   pngSize,
   type AxNode
 } from './guest-cdp'
-import { isNewerGeometry, placementOf, type DeviceMetrics } from './guest-geometry'
+import { isNewerGeometry, placementOf, shownPart, type DeviceMetrics } from './guest-geometry'
+import { createMarking } from './guest-marking'
 
 /** So lange wartet eine Navigation auf ihr Dokument; ein langsamer Dev-Server braucht Zeit. */
 const NAVIGATION_LIMIT_MS = 30_000
@@ -68,6 +70,9 @@ export interface Guest {
   thaw(): void
   hitTest(document: DocumentRef, point: CssPoint): Promise<Answer<NodeRef>>
   describe(node: NodeRef): Promise<Answer<ElementFacts>>
+  outline(node: NodeRef): Promise<Answer<PageRect>>
+  anchor(node: NodeRef): Promise<Answer<{ anchor: ElementAnchor; box: PageRect }>>
+  candidates(document: DocumentRef): Promise<Answer<ElementCandidate[]>>
   capture(document: DocumentRef, clip: CssRect): Promise<Answer<CaptureBytes>>
   focusHost(): void
   /** Debugger lösen, abnehmen, schließen ohne `beforeunload`, auf `destroyed` warten. */
@@ -104,6 +109,11 @@ export function createGuest(options: GuestOptions): Guest {
    */
   let emulated: string | undefined = 'none'
   let metrics: DeviceMetrics | undefined
+  /** Die Größe der View in DIP: ohne Emulation die Layoutgröße der Seite. */
+  let viewSize: ViewportSize = { width: 0, height: 0 }
+  /** Die Layoutgröße der Seite in CSS-Pixeln (der Gast hat keinen eigenen Zoom). */
+  const pageViewport = (): ViewportSize =>
+    metrics ? { width: metrics.width, height: metrics.height } : { width: viewSize.width, height: viewSize.height }
 
   const ref = (): DocumentRef => ({ tabId, documentEpoch: epoch })
 
@@ -252,6 +262,7 @@ export function createGuest(options: GuestOptions): Guest {
     }
     const placing = placementOf(placement.rect, window.webContents.getZoomFactor(), placement.layout)
     view.setBounds(placing.bounds)
+    viewSize = { width: placing.bounds.width, height: placing.bounds.height }
     metrics = placing.metrics
     emulate()
     if (!placed) window.contentView.addChildView(view)
@@ -311,6 +322,8 @@ export function createGuest(options: GuestOptions): Guest {
     return isRefused(style) ? style : style.computedStyle
   }
 
+  const marking = createMarking({ command, computedStyle, url: () => contents.getURL(), viewport: pageViewport })
+
   return {
     id,
     contents,
@@ -348,11 +361,19 @@ export function createGuest(options: GuestOptions): Guest {
       if (frozen) return refused('busy')
       if (!placed) return refused('hidden')
       const document = ref()
-      const image = await gate.run(() => contents.capturePage(), CAPTURE_LIMIT_MS)
-      if (isRefused(image)) return image
+      const captured = await gate.run(() => contents.capturePage(), CAPTURE_LIMIT_MS)
+      if (isRefused(captured)) return captured
       if (ended) return refused('gone')
+      const part = shownPart(captured.getSize(), metrics, viewSize)
+      const image = part ? captured.crop(part) : captured
       frozen = `f${++frozenCount}`
-      return { frozenId: frozen, document, size: image.getSize(), jpeg: new Uint8Array(image.toJPEG(JPEG_QUALITY)) }
+      return {
+        frozenId: frozen,
+        document,
+        size: image.getSize(),
+        viewport: pageViewport(),
+        jpeg: new Uint8Array(image.toJPEG(JPEG_QUALITY))
+      }
     },
     hide(frozenId) {
       if (ended || frozen !== frozenId) return
@@ -367,15 +388,10 @@ export function createGuest(options: GuestOptions): Guest {
       view.setVisible(true)
       visible = true
     },
-    async hitTest(document, point) {
-      const hit = await command<{ backendNodeId: number }>(document, 'DOM.getNodeForLocation', {
-        x: Math.round(point.x),
-        y: Math.round(point.y),
-        includeUserAgentShadowDOM: false,
-        ignorePointerEventsNone: true
-      })
-      return isRefused(hit) ? hit : { ...document, backendNodeId: hit.backendNodeId }
-    },
+    hitTest: marking.hitTest,
+    outline: marking.outline,
+    anchor: marking.anchor,
+    candidates: marking.candidates,
     async describe(node) {
       const params = { backendNodeId: node.backendNodeId }
       const described = await command<{ node: { localName?: string; attributes?: string[] } }>(

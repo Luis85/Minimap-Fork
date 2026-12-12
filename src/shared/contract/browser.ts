@@ -12,6 +12,7 @@ import {
   tabIdSchema,
   tabSourceSchema
 } from '../browser'
+import { MAX_CANDIDATES, elementCandidateSchema, markedElementSchema, pageRectSchema } from '../browser-marking'
 import { event, message, none, nothing, request } from './define'
 import { bytes } from './values'
 
@@ -30,9 +31,21 @@ const layout = v.object({ width: layoutLength, height: layoutLength })
 
 /** Die Aufnahme beim Einfrieren: JPEG, gemalt über der Gastfläche, solange eine Fläche der App darüber liegt. */
 const frozenView = v.union([
-  v.object({ frozenId: v.pipe(v.string(), v.maxLength(64)), documentEpoch: v.number(), jpeg: bytes }),
+  v.object({
+    frozenId: v.pipe(v.string(), v.maxLength(64)),
+    documentEpoch: v.number(),
+    /** Die Layoutgröße der Seite in CSS-Pixeln: Damit rechnet die Fläche Punkte über dem Bild um (design-studio/13). */
+    viewport: v.object({ width: length, height: length }),
+    jpeg: bytes
+  }),
   refused
 ])
+
+/** Ein Dokument, wie die Oberfläche es sieht (das eingefrorene Bild), design-studio/13. */
+const seen = { tabId: tabIdSchema, documentEpoch: generation }
+/** Ein Punkt in CSS-Pixeln des Viewports der Seite. */
+const pagePoint = v.object({ ...seen, point: v.object({ x: coordinate, y: coordinate }) })
+const marked = v.union([markedElementSchema, refused])
 
 export const browser = {
   /** Die gespeicherten Tabs der Umgebung des Fensters (Q18). */
@@ -72,6 +85,26 @@ export const browser = {
     reads: true
   }),
   thaw: message('browser.thaw', { in: tab, reads: true }),
+  /** Markieren (design-studio/13): der Knoten unter dem Zeiger und sein Rahmen im Viewport. */
+  hover: request('browser.hover', {
+    in: pagePoint,
+    out: v.union([v.object({ backendNodeId: generation, box: pageRectSchema }), refused]),
+    reads: true
+  }),
+  /** Das Element unter einem Punkt, mit Anker; die Seite bekommt keine Eingabe. */
+  pick: request('browser.pick', { in: pagePoint, out: marked, reads: true }),
+  /** Ein Element aus der Elementliste derselben Dokumentgeneration. */
+  pickNode: request('browser.pick-node', {
+    in: v.object({ ...seen, backendNodeId: generation }),
+    out: marked,
+    reads: true
+  }),
+  /** Die benannten Elemente der Seite (Elementliste, Tastaturweg). */
+  candidates: request('browser.candidates', {
+    in: v.object(seen),
+    out: v.union([v.pipe(v.array(elementCandidateSchema), v.maxLength(MAX_CANDIDATES)), refused]),
+    reads: true
+  }),
   /** Der Stand eines Gastes, mit Sequenznummer; die Oberfläche verwirft ältere. */
   snapshotChanged: event('browser.snapshot-changed', v.object({ seq: v.number(), guest: guestStateSchema })),
   /** Esc im Gast; die Oberfläche behandelt es wie Esc in der App. */

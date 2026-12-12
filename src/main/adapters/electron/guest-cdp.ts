@@ -103,34 +103,58 @@ const LAYOUT_STYLES = new Set([
 
 const MAX_NAME = 120
 const MAX_ANCESTORS = 3
-/** Rollen, die nur Struktur sind und keinen Vorfahren benennen. */
-const PLAIN_ROLES = new Set(['none', 'generic', 'RootWebArea', 'presentation'])
+/**
+ * Rollen, die einen Vorfahren benennen (Spike 05, kalibriert mit dieser Liste):
+ * Landmarken, Formular, Tabelle und Zeile, Liste und Eintrag, Dialog, Gruppe.
+ * Struktur (`generic`, `LabelText`, Zellen) zählt nicht.
+ */
+const SEMANTIC_ROLES = new Set([
+  'main',
+  'navigation',
+  'form',
+  'region',
+  'search',
+  'table',
+  'row',
+  'dialog',
+  'list',
+  'listitem',
+  'banner',
+  'complementary',
+  'group',
+  'contentinfo'
+])
 
-const text = (value: unknown): string => (typeof value === 'string' ? value : '')
-const shortened = (name: string): string => (name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name)
+export const axText = (value: unknown): string => (typeof value === 'string' ? value : '')
+const text = axText
+export const shortened = (name: string): string => (name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name)
 
-function attribute(attributes: string[] | undefined, wanted: string): string | undefined {
+export function attribute(attributes: string[] | undefined, wanted: string): string | undefined {
   const list = attributes ?? []
   for (let index = 0; index + 1 < list.length; index += 2) if (list[index] === wanted) return list[index + 1]
   return undefined
 }
 
-/** Bis zu drei benannte Vorfahren, von innen nach außen; ignorierte und reine Struktur übersprungen. */
-function ancestorsOf(start: AxNode | undefined, byId: Map<string, AxNode>): ElementFacts['ancestors'] {
-  const ancestors: ElementFacts['ancestors'] = []
+/** Bis zu drei semantische Vorfahren, von innen nach außen; ignorierte übersprungen. */
+export function semanticAncestors(start: AxNode | undefined, byId: Map<string, AxNode>): AxNode[] {
+  const ancestors: AxNode[] = []
   const seen = new Set<string>()
   let current = start?.parentId ? byId.get(start.parentId) : undefined
   while (current && ancestors.length < MAX_ANCESTORS && !seen.has(current.nodeId)) {
     seen.add(current.nodeId)
-    const role = text(current.role?.value)
-    if (!current.ignored && role && !PLAIN_ROLES.has(role))
-      ancestors.push({ role, name: shortened(text(current.name?.value)) })
+    if (!current.ignored && SEMANTIC_ROLES.has(text(current.role?.value))) ancestors.push(current)
     current = current.parentId ? byId.get(current.parentId) : undefined
   }
   return ancestors
 }
 
-function boxOf(border: number[]): ElementFacts['box'] {
+const ancestorsOf = (start: AxNode | undefined, byId: Map<string, AxNode>): ElementFacts['ancestors'] =>
+  semanticAncestors(start, byId).map((node) => ({
+    role: text(node.role?.value),
+    name: shortened(text(node.name?.value))
+  }))
+
+export function boxOf(border: number[]): ElementFacts['box'] {
   const xs = border.filter((_, index) => index % 2 === 0)
   const ys = border.filter((_, index) => index % 2 === 1)
   if (!xs.length || !ys.length) return { x: 0, y: 0, width: 0, height: 0 }
@@ -154,11 +178,13 @@ export function elementFacts(answers: ElementAnswers): ElementFacts {
     ...(testId === undefined ? {} : { testId }),
     ancestors: ancestorsOf(own, byId),
     box: boxOf(answers.border),
-    styles: Object.fromEntries(
-      answers.computed.filter(({ name }) => LAYOUT_STYLES.has(name)).map(({ name, value }) => [name, value])
-    )
+    styles: layoutStyles(answers.computed)
   }
 }
+
+/** Der Layout-Stilsatz aus `CSS.getComputedStyleForNode`. */
+export const layoutStyles = (computed: { name: string; value: string }[]): Record<string, string> =>
+  Object.fromEntries(computed.filter(({ name }) => LAYOUT_STYLES.has(name)).map(({ name, value }) => [name, value]))
 
 /** Breite und Höhe aus dem Kopf einer PNG-Datei (IHDR); ohne Kopf 0 × 0. */
 export function pngSize(png: Uint8Array): { width: number; height: number } {

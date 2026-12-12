@@ -80,3 +80,22 @@ export function placementOf(
     metrics: { width: layout.width, height: layout.height, deviceScaleFactor: 0, mobile: false, scale }
   }
 }
+
+/**
+ * Der Teil der Aufnahme von `capturePage`, den die View zeigt. Mit Emulation und
+ * Maßstab unter 1 ist das Bild so groß wie die Layoutgröße in Gerätepixeln, die
+ * Seite steht aber verkleinert oben links (gemessen mit Electron 45.7.0,
+ * Skalierung 2: 1440 × 900 mit Maßstab 0,4 ergibt ein Bild 2880 × 1800, Inhalt in
+ * 1152 × 720). Ohne Emulation ist das ganze Bild die View: `undefined`.
+ */
+export function shownPart(
+  image: { width: number; height: number },
+  metrics: DeviceMetrics | undefined,
+  view: { width: number; height: number }
+): Bounds | undefined {
+  if (!metrics || metrics.width <= 0 || view.width <= 0) return undefined
+  const pixelsPerDip = image.width / metrics.width
+  const width = Math.min(image.width, Math.round(view.width * pixelsPerDip))
+  const height = Math.min(image.height, Math.round(view.height * pixelsPerDip))
+  return width < image.width || height < image.height ? { x: 0, y: 0, width, height } : undefined
+}

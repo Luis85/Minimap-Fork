@@ -150,6 +150,9 @@ export function electronBrowserHost({
     hitTest: (document, point) =>
       tabOf(document.tabId)?.guest.hitTest(document, point) ?? Promise.resolve(refused('gone')),
     describe: (node) => tabOf(node.tabId)?.guest.describe(node) ?? Promise.resolve(refused('gone')),
+    outline: (node) => tabOf(node.tabId)?.guest.outline(node) ?? Promise.resolve(refused('gone')),
+    anchor: (node) => tabOf(node.tabId)?.guest.anchor(node) ?? Promise.resolve(refused('gone')),
+    candidates: (document) => tabOf(document.tabId)?.guest.candidates(document) ?? Promise.resolve(refused('gone')),
     capture: (document, clip) =>
       tabOf(document.tabId)?.guest.capture(document, clip) ?? Promise.resolve(refused('gone')),
     focusHost: (tabId) => tabOf(tabId)?.guest.focusHost(),

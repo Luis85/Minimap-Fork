@@ -181,6 +181,37 @@ describe('Browser-Tabs im Hauptprozess', () => {
     expect(host.calls.filter((call) => !call.startsWith('open'))).toEqual(['freeze t1', 'hide t1 f1', 'thaw t1'])
   })
 
+  it('markiert über Hit-Test, Elementliste und Anker mit der Generation des Bildes; ein neues Dokument ist veraltet (design-studio/13)', async () => {
+    const { route, host } = setup()
+    const page = fakePage(1)
+    await route.call(browser.openTab, { tabId: 't1', source: dev }, page)
+    const rect = { x: 0, y: 80, width: 864, height: 540 }
+    route.send(browser.reportBounds, { tabId: 't1', generation: 1, rect, layout: { width: 1440, height: 900 } }, page)
+    const frozen = await route.call(browser.freeze, { tabId: 't1' }, page)
+    expect(frozen).toMatchObject({ documentEpoch: 1, viewport: { width: 1440, height: 900 } })
+    const seen = { tabId: 't1', documentEpoch: 1 }
+    expect(await route.call(browser.hover, { ...seen, point: { x: 10, y: 50 } }, page)).toEqual({
+      backendNodeId: 2,
+      box: { x: 0, y: 40, width: 200, height: 30 }
+    })
+    expect(await route.call(browser.pick, { ...seen, point: { x: 10, y: 10 } }, page)).toMatchObject({
+      backendNodeId: 1,
+      documentEpoch: 1,
+      anchor: { role: 'button', name: 'Kunde anlegen', testId: 'create', viewport: { width: 1440, height: 900 } }
+    })
+    expect(await route.call(browser.candidates, seen, page)).toHaveLength(2)
+    expect(await route.call(browser.pickNode, { ...seen, backendNodeId: 2 }, page)).toMatchObject({
+      anchor: { role: 'searchbox' }
+    })
+    expect(await route.call(browser.pick, { ...seen, point: { x: 1, y: 1 } }, fakePage(2))).toEqual({ reason: 'gone' })
+    route.send(browser.thaw, { tabId: 't1' }, page)
+    await route.call(browser.navigate, { tabId: 't1', action: { kind: 'reload' } }, page)
+    expect(await route.call(browser.pick, { ...seen, point: { x: 10, y: 10 } }, page)).toEqual({
+      reason: 'stale-document'
+    })
+    expect(host.calls).toContain('hit t1 10,10')
+  })
+
   it('gibt die Layoutgröße eines Viewports mit dem Rechteck an den Host (design-studio/12)', async () => {
     const { route, host } = setup()
     const page = fakePage(1)

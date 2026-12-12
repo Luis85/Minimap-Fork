@@ -26,6 +26,10 @@ export function routeBrowser(
     reportBounds: ({ tabId, ...geometry }, sender) => studio.place(sender, tabId, geometry),
     freeze: ({ tabId }, sender) => studio.freeze(sender, tabId),
     hide: ({ tabId, frozenId }, sender) => studio.hide(sender, tabId, frozenId),
-    thaw: ({ tabId }, sender) => studio.thaw(sender, tabId)
+    thaw: ({ tabId }, sender) => studio.thaw(sender, tabId),
+    hover: (at, sender) => studio.hover(sender, at),
+    pick: (at, sender) => studio.pick(sender, at),
+    pickNode: (node, sender) => studio.pickNode(sender, node),
+    candidates: (document, sender) => studio.candidates(sender, document)
   })
 }

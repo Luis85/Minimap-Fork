@@ -2,6 +2,7 @@ import type { WindowCommandId } from '../../../shared/app-menu-commands'
 import type { Handlers } from '../../../shared/commands'
 import { onWindowNotice } from '../frame/window-notices'
 import { followCommands } from '../menus/window-commands'
+import { useBrowserMarkingStore } from '../stores/browser-marking'
 import { useBrowserTabsStore } from '../stores/browser-tabs'
 import { useDeletingStore } from '../stores/deleting'
 import { useDialogsStore } from '../stores/dialogs'
@@ -70,6 +71,8 @@ function laterFollowers() {
     useSidebarStore(),
     // Die Browser-Tabs des Studios: Stand der Gäste, Esc im Gast; endet die Umgebung, schließen sie (design-studio/09).
     useBrowserTabsStore(),
+    // Markieren im Studio: Esc aus dem Gast, zweistufig wie Esc in der App (design-studio/13).
+    useBrowserMarkingStore(),
     // Der Reiter „Studio“ (design-studio/08).
     useStudioStore()
   ]

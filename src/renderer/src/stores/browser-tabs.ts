@@ -246,7 +246,10 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     mode.value = next
   }
 
-  /** Esc auf der Seite des Studios, aus der App oder aus dem Gast: verlässt zuerst den Markiermodus. */
+  /**
+   * Verlässt den Markiermodus. Esc der App und das Ereignis `escape` aus dem Gast
+   * gehen über `useBrowserMarkingStore().escape`, das zuerst die Auswahl leert (design-studio/13).
+   */
   function escape(): boolean {
     if (mode.value === 'browse') return false
     mode.value = 'browse'
@@ -294,9 +297,6 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
       if (snapshot.seq <= seq) return
       seq = snapshot.seq
       onGuest(snapshot.guest)
-    }),
-    api.browser.onEscape(({ tabId }) => {
-      if (tabId === activeId.value) escape()
     }),
     api.browser.onClosed(({ tabId }) => onClosed(tabId)),
     reset

@@ -14,6 +14,7 @@ import type {
   TabSource,
   ViewportSize
 } from '../../shared/browser'
+import type { ElementAnchor, ElementCandidate, PageRect } from '../../shared/browser-marking'
 import type { Refused } from '../../shared/file-problem'
 import type { Disposable } from './disposable'
 import type { Page } from './page'
@@ -44,11 +45,16 @@ interface Size {
 
 export type FrozenId = string
 
-/** Die Aufnahme vor dem Verbergen: JPEG, mit der Dokumentgeneration, zu der sie gehört. */
+/**
+ * Die Aufnahme vor dem Verbergen: JPEG, mit der Dokumentgeneration, zu der sie
+ * gehört, und der Layoutgröße der Seite in CSS-Pixeln (`viewport`): Damit rechnet
+ * die Oberfläche Punkte über dem Bild in Punkte der Seite um (design-studio/13).
+ */
 export interface FrozenView {
   frozenId: FrozenId
   document: DocumentRef
   size: Size
+  viewport: ViewportSize
   jpeg: Uint8Array
 }
 
@@ -91,8 +97,15 @@ export interface BrowserHost {
   freeze(tabId: TabId): Promise<FrozenView | Refused<BrowserReason>>
   hide(tabId: TabId, frozenId: FrozenId): void
   thaw(tabId: TabId): void
+  /** Der Knoten unter einem Punkt in CSS-Pixeln des Viewports, ohne Eingabe an die Seite. */
   hitTest(document: DocumentRef, point: CssPoint): Promise<NodeRef | Refused<BrowserReason>>
   describe(node: NodeRef): Promise<ElementFacts | Refused<BrowserReason>>
+  /** Der Rahmen eines Knotens im Viewport (design-studio/13, Hover). */
+  outline(node: NodeRef): Promise<PageRect | Refused<BrowserReason>>
+  /** Der Anker zum Wiederfinden und der Rahmen im Viewport (design-studio/13); nie ein Eingabewert. */
+  anchor(node: NodeRef): Promise<{ anchor: ElementAnchor; box: PageRect } | Refused<BrowserReason>>
+  /** Die benannten Elemente der Seite für die Elementliste (design-studio/13). */
+  candidates(document: DocumentRef): Promise<ElementCandidate[] | Refused<BrowserReason>>
   capture(document: DocumentRef, clip: CssRect): Promise<CaptureBytes | Refused<BrowserReason>>
   focusHost(tabId: TabId): void
   close(tabId: TabId): Promise<void>
