@@ -21,6 +21,7 @@ import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useShellsStore } from '../../stores/shells'
 import { useSessionTarget } from '../../composables/use-session-target'
 import NewAgentOptions from './NewAgentOptions.vue'
+import SessionStartApproval from './SessionStartApproval.vue'
 import SessionTargetChoice from './SessionTargetChoice.vue'
 import NewSessionSummary from './NewSessionSummary.vue'
 import NewSessionSettings from './NewSessionSettings.vue'
@@ -94,11 +95,12 @@ const subtitle = computed(() =>
 const rows = props.preset ? 9 : 4
 const busy = computed(() => !loaded.value || !!agent.value?.pending || directPending.value)
 const background = computed(() => !native.value && !direct.value)
+const invalidTerminal = computed(() => background.value && invalidChoice.value)
 const chat = computed(() =>
   native.value && !chatBlocked.value && available.value && !incompatible.value ? selected.value : undefined
 )
 const confirmLabel = computed(() =>
-  native.value ? t.value.providerSettings.confirmRead : t.value.providerSettings.confirmTerminal
+  !requirement ? '' : native.value ? t.value.providerSettings.confirmRead : t.value.providerSettings.confirmTerminal
 )
 const confirmed = ref(false)
 watch([kind, () => input.permissionMode], () => (confirmed.value = false))
@@ -240,14 +242,14 @@ function keydown(event: KeyboardEvent): void {
           :initial-folder="chatFolder"
         />
       </KeepAlive>
-      <p v-if="chatBlocked" class="failure" role="alert">{{ t.providerSettings.worktreeUnavailable }}</p>
-      <p v-if="incompatible" class="failure" role="alert">{{ t.providerSettings.incompatibleTemplate }}</p>
-      <label v-else-if="requirement" class="move-ticket">
-        <input v-model="confirmed" type="checkbox" />
-        {{ confirmLabel }}
-      </label>
+      <SessionStartApproval
+        v-model="confirmed"
+        :blocked="chatBlocked"
+        :incompatible="incompatible"
+        :label="confirmLabel"
+        :invalid="invalidTerminal"
+      />
       <template v-if="background">
-        <small v-if="invalidChoice" role="alert">{{ t.providerSettings.blocked }}</small>
         <NewSessionSummary v-if="ticket" v-model="optionsOpen" :option-summary="optionSummary" :bypass="bypass" />
         <NewSessionSettings
           v-show="optionsOpen"

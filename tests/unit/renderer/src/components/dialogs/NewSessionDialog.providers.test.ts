@@ -9,8 +9,32 @@ import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { mountDialog, startButton } from './new-session-dialog-fakes'
-import type { FakeApiOverrides } from '@tests/unit/fake-api'
+import type { FakeApiOverrides, FakeApi } from '@tests/unit/fake-api'
 
+function chatFixture(api: FakeApi) {
+  const id = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
+  const value = parse(conversation, {
+    snapshot: {
+      phase: 'free',
+      sessionId: id,
+      providerId: 'codex',
+      accountId: 'one',
+      threadId: id,
+      sequence: 0,
+      lastRun: null
+    },
+    history: []
+  })
+  api.answer(native.capabilities, () => ({
+    value: {
+      version: '1',
+      features: { stream: 'confirmed', sandbox: 'confirmed' },
+      profiles: ['read-only'],
+      models: [{ id: 'm', efforts: [], defaultEffort: null }]
+    }
+  }))
+  return { id, value }
+}
 const initial = {
   primary: targets.background,
   folder: targets.chat,
@@ -139,28 +163,9 @@ it.each([true, false])(
         since: 0
       }
     ]
-    const id = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
-    const value = parse(conversation, {
-      snapshot: {
-        phase: 'free',
-        sessionId: id,
-        providerId: 'codex',
-        accountId: 'one',
-        threadId: id,
-        sequence: 0,
-        lastRun: null
-      },
-      history: []
-    })
+    const { value } = chatFixture(api)
     api.answer(native.connection, () => ({ state: 'ready', subscription: true, accountId: value.snapshot.accountId }))
-    api.answer(native.capabilities, () => ({
-      value: {
-        version: '1',
-        features: { stream: 'confirmed', sandbox: 'confirmed' },
-        profiles: ['read-only'],
-        models: [{ id: 'm', efforts: [], defaultEffort: null }]
-      }
-    }))
+
     api.answer(native.folders, () => ({
       value: [
         { key: 'root', path: '/repo', busy: false },
@@ -235,29 +240,10 @@ it('öffnet nach dem Anmelden erst mit Strg+Enter den Chat und behält die Nachr
     { name: '', prompt: 'Auftrag', target: targets.background },
     { providers }
   )
-  const id = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
-  const value = parse(conversation, {
-    snapshot: {
-      phase: 'free',
-      sessionId: id,
-      providerId: 'codex',
-      accountId: 'one',
-      threadId: id,
-      sequence: 0,
-      lastRun: null
-    },
-    history: []
-  })
+  const { id, value } = chatFixture(api)
   api.answer(native.connection, () => ({ state: 'sign-in-required', subscription: false, reason: 'signed-out' }))
   api.answer(native.signIn, () => ({ state: 'ready', subscription: true, accountId: value.snapshot.accountId }))
-  api.answer(native.capabilities, () => ({
-    value: {
-      version: '1',
-      features: { stream: 'confirmed', sandbox: 'confirmed' },
-      profiles: ['read-only'],
-      models: [{ id: 'm', efforts: [], defaultEffort: null }]
-    }
-  }))
+
   api.answer(native.folders, () => ({ value: [{ key: 'root', path: '/repo', busy: false }] }))
   api.answer(native.open, () => ({ value }))
   api.answer(native.start, () => ({ value }))

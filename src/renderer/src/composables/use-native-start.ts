@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { NativeReason } from '../../../shared/sessions/native-values'
-import type { NativeConnection } from '../../../shared/sessions/native-provider'
+import type { NativeConnection, NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { Session } from '../../../shared/session'
 import { useNativeStartStore } from '../stores/native-start'
 import { api } from '../app/api'
@@ -8,6 +8,18 @@ import { useMessages } from './use-i18n'
 import type { TemplateAgent } from '../../../shared/workflow/template-agent'
 
 type Folder = { key: string; path: string; busy: boolean }
+
+function supportsTemplate(data: NativeCapabilities, rule: TemplateAgent) {
+  if (data.features.sandbox !== 'confirmed' || data.features.stream !== 'confirmed') return false
+  if (rule.mode !== 'configured') return true
+  const selected = data.models.find((item) => item.id === rule.model)
+  return !!selected && (!rule.effort || selected.efforts.includes(rule.effort))
+}
+
+function chosenFolder(folders: Folder[], initial: string | undefined, previous: string) {
+  if (initial) return folders.find((item) => item.path === initial)
+  return folders.find((item) => item.key === previous) ?? folders[0]
+}
 
 /** Eine Anmeldung gehört zum Dialog. Der Auftrag gehört nach dem Start dem Hauptprozess. */
 export function useNativeStart(initialFolder: string | undefined, provider: string, requirement?: TemplateAgent) {
@@ -65,26 +77,16 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
       connection.value = 'unavailable'
       return
     }
-    models.value = available.value.models.map((item) => item.id)
-    if (requirement) {
-      const selected = available.value.models.find((item) => item.id === config?.model)
-      const supported = !config || (selected && (!config.effort || selected.efforts.includes(config.effort)))
-      if (
-        !supported ||
-        available.value.features.sandbox !== 'confirmed' ||
-        available.value.features.stream !== 'confirmed'
-      ) {
-        error.value = t.value.providerSettings.incompatibleTemplate
-        connection.value = 'unavailable'
-        return
-      }
-      if (config) model.value = config.model
+    if (requirement && !supportsTemplate(available.value, requirement)) {
+      error.value = t.value.providerSettings.incompatibleTemplate
+      connection.value = 'unavailable'
+      return
     }
+    models.value = available.value.models.map((item) => item.id)
+    if (config) model.value = config.model
     folders.value = locations.value
     if (!models.value.includes(model.value)) model.value = models.value[0] ?? ''
-    const selected = initialFolder
-      ? folders.value.find((item) => item.path === initialFolder)
-      : (folders.value.find((item) => item.key === folder.value) ?? folders.value[0])
+    const selected = chosenFolder(folders.value, initialFolder, folder.value)
     folder.value = selected?.key ?? ''
     if (!selected && initialFolder) error.value = t.value.providerSettings.worktreeUnavailable
     connection.value = folder.value && model.value ? 'ready' : 'unavailable'
