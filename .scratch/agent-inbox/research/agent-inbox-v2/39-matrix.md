@@ -97,3 +97,19 @@ Der [vollständige Lauf](39-desktop-windows.json) am 12.12.2026 auf fd45b7abd ma
 | Leerlauf, Mittelwert | 4,87 % | < 1 % |
 
 Alle Zeitreihen sind vollständig. Die gemessenen Bedienzeiten und der Leerlauf überschreiten die Ziele. Das ist eine eigene Abnahmebedingung, unabhängig von der funktionalen Windows-Prüfung nach Q203.
+
+## Windows · Nachprüfung des passiven Lesens auf a09e0f410
+
+13.12.2026 · [Einzelwerte](39-desktop-windows-optimiert.json). Der Aufbau umfasst erneut 100 Unterhaltungen mit je 100 Nachrichten und 20 warme Bedienungen. Der Wächter verwendet nun den soeben validierten vollständigen Stand für passive, ungeänderte Bestände ohne Git. Eine Aktivierung erfordert weiterhin die aktuelle Prüfung. Der Test endete erfolgreich, beim Abbau beendete der Testtreiber die App nach einer Wartezeit von 15 Sekunden.
+
+| Messwert | Vorher | Nachher | Ziel |
+| --- | ---: | ---: | ---: |
+| Grundbestand nach Aufbau der Testdaten | 103.537 ms | 78.241 ms | separat gemessen |
+| Erste Suche nach Erfassung | 857 ms | 434 ms | ≤ 10.000 ms für Erstindex |
+| Erneut öffnen, p95 | 781 ms | 331 ms | ≤ 300 ms |
+| Wechsel, p95 | 951 ms | 434 ms | ≤ 100 ms |
+| Suche, p95 | 683 ms | 379 ms | ≤ 150 ms |
+| Veröffentlichung bis zur Anzeige, p95 | 2.659 ms | 2.421 ms | ≤ 500 ms |
+| Leerlauf, Mittelwert | 4,87 % | 1,12 % | < 1 % |
+
+Die Laufzeiten enthalten Bedienung über Playwright und zwei Animationsbilder. Die Nebenlast war nicht konstant. Aus der Dauer der ersten Suche allein lässt sich kein Erreichen des Ziels vom Öffnen bis zur Durchsuchbarkeit ableiten. Die vollständige Ersterfassung und die sichtbare Aktualisierung nach Dateipublikation bleiben die größten Hürden. Diese Reihe umfasst keine macOS-Werte und keine menschliche Bedienprobe.
