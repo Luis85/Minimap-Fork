@@ -101,3 +101,13 @@ export function inboxLists(
   lists.all = grouped(lists.all, active, pinned)
   return lists
 }
+
+export function highlight(terms: readonly { value: string }[], text?: string) {
+  if (!text) return
+  const lower = text.toLowerCase()
+  const term = terms.find((t) => lower.includes(t.value))
+  if (!term) return { before: text, match: '', after: '' }
+  const start = lower.indexOf(term.value)
+  const end = start + term.value.length
+  return { before: text.slice(0, start), match: text.slice(start, end), after: text.slice(end) }
+}

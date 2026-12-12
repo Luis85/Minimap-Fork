@@ -9,7 +9,7 @@ import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxThreadFacts from './InboxThreadFacts.vue'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import { inboxFilters } from '../../../../shared/agent-inbox/view-memory'
-import type { ListRow } from '../../agent-inbox/lists'
+import { highlight, type ListRow } from '../../agent-inbox/lists'
 import InboxViewOptions from './InboxViewOptions.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import { nameOf, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
@@ -38,15 +38,6 @@ function remove(index: number) {
     .filter((_, i) => i !== index)
     .map((term) => term.raw)
     .join(' ')
-}
-function highlight(text?: string) {
-  if (!text) return
-  const lower = text.toLowerCase()
-  const term = terms.value.find((t) => lower.includes(t.value))
-  if (!term) return { before: text, match: '', after: '' }
-  const start = lower.indexOf(term.value)
-  const end = start + term.value.length
-  return { before: text.slice(0, start), match: text.slice(start, end), after: text.slice(end) }
 }
 const list = useTemplateRef('list')
 const basic = inboxFilters.slice(0, 3)
@@ -116,7 +107,7 @@ const items = computed(() =>
       selected: row.key === props.selectedId ? ('true' as const) : undefined,
       timestamp,
       time: time(timestamp),
-      excerpt: highlight(row.excerpt),
+      excerpt: highlight(terms.value, row.excerpt),
       snippet: snippet(row),
       facts: { local, status, unread: row.unread, reference: link && references.label(link) },
       hasFacts: Boolean(local || status || row.unread || link)
