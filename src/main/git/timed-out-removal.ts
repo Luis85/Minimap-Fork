@@ -130,18 +130,38 @@ async function pruneAndVerify(environmentPath: string, path: string, sources: Cl
   )
 }
 
+interface RetryContext {
+  environmentPath: string
+  sources: CleanUpSources
+  memory: Pick<WorktreeMemory, 'isOwn'>
+  guard: RemovalGuard
+}
+
 /** Ohne .git würde ein Status das übergeordnete Repo lesen. Dann prüfen wir stattdessen, was prune erfasst. */
 async function inspectRetry(
-  environmentPath: string,
+  { environmentPath, sources, memory }: RetryContext,
   entry: WorktreeEntry | undefined,
-  others: readonly WorktreeEntry[],
-  sources: CleanUpSources,
-  memory: Pick<WorktreeMemory, 'isOwn'>
+  others: readonly WorktreeEntry[]
 ) {
   const linked = !!entry && (await sources.files.kind(`${entry.path}/.git`)) !== undefined
   const status = linked ? await removalStatus(entry.path, sources) : undefined
   const affectsOthers = !!entry && !linked && (await otherPrunable(environmentPath, others, sources, memory))
   return { linked, status, affectsOthers }
+}
+
+/** Nach der Sessionprüfung ohne weiteres Warten den gewählten Schritt beginnen. */
+async function applyRetry(
+  { environmentPath, sources, memory, guard }: RetryContext,
+  entry: WorktreeEntry | undefined,
+  step: ReturnType<typeof retryStep>,
+  status: string | undefined
+): Promise<RetryResult> {
+  if (step === 'running' || step === 'changed') return { ok: false, reason: step }
+  if (step === 'done' || !entry) return { ok: true }
+  const own = memory.isOwn(environmentPath, entry.path)
+  if (step === 'prune') return pruneOne(environmentPath, entry, own, sources, guard)
+  const check = step === 'force' ? checkForcedRetry(guard, sources, status) : checkUse(guard)
+  return removeFolder(environmentPath, entry, own, sources, check, step === 'force')
 }
 
 /**
@@ -160,7 +180,8 @@ export async function retryRemoval(
   if (list === NOT_MAIN) return { ok: false, reason: 'unknown' }
   const entry = list.linked.find((linked) => sameFolder(linked.path, path, sources.platform))
   const others = list.linked.filter((linked) => linked !== entry)
-  const { linked, status, affectsOthers } = await inspectRetry(environmentPath, entry, others, sources, memory)
+  const context = { environmentPath, sources, memory, guard }
+  const { linked, status, affectsOthers } = await inspectRetry(context, entry, others)
   const step = retryStep({
     listed: !!entry,
     linked,
@@ -169,15 +190,7 @@ export async function retryRemoval(
     // Zuletzt nach den Sessions sehen: Schon während des Status kann eine starten.
     held: !!entry && heldAtAll(await guard.holds(entry.path))
   })
-  if (step === 'running' || step === 'changed') return { ok: false, reason: step }
-  const own = !!entry && memory.isOwn(environmentPath, entry.path)
-  const check = step === 'force' ? checkForcedRetry(guard, sources, status) : checkUse(guard)
-  const result: RetryResult =
-    step === 'done' || !entry
-      ? { ok: true }
-      : step === 'prune'
-        ? await pruneOne(environmentPath, entry, own, sources, guard)
-        : await removeFolder(environmentPath, entry, own, sources, check, step === 'force')
+  const result = await applyRetry(context, entry, step, status)
   if (result.ok) memory.markRemoved(environmentPath, [entry?.path ?? path])
   return result
 }
