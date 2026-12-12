@@ -27,3 +27,7 @@ Die folgenden Kürzel gelten am CodeMirror-Textfeld. Sie verwenden unter Windows
 | Überschrift 1 bis 6 | Strg+Alt+1 bis 6 | Cmd+Alt+1 bis 6 |
 
 `markdown-format.test.ts` vergleicht die Kombinationen je Plattform mit dem App-Menü und den UI-Befehlen. Keine dieser Kombinationen ist dort belegt. CodeMirror belegt Mod+I normalerweise mit der Auswahl des übergeordneten Syntaxelements. Im Markdown-Editor erhält Kursiv Vorrang. Die Tasten des Fensters und die Belegung im Terminal bleiben unverändert.
+
+## Blockauswahl
+
+Ein einzelnes `/` am Anfang einer leeren Zeile öffnet die Vorlagen. Der Text dahinter filtert die Liste. Die Pfeiltasten wählen einen Eintrag, Enter übernimmt ihn. Tab und Umschalt+Tab wechseln die Platzhalter. Escape schließt die Liste und lässt den eingegebenen Text stehen. Die Auswahl lässt sich in „Schreibhilfen“ abschalten. Eingefügte Pfade und Codeblöcke lösen sie nicht aus.

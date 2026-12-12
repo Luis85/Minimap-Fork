@@ -218,7 +218,22 @@ export const files: FilesMessages = {
       fence: 'Code block',
       table: 'Table'
     },
+    blocks: {
+      heading: 'Heading',
+      title: 'Title',
+      text: 'Text',
+      target: 'Target',
+      alt: 'Image description',
+      path: 'Path',
+      language: 'Language',
+      first: 'Column 1',
+      second: 'Column 2',
+      value: 'Value',
+      notice: 'Note',
+      rule: 'Horizontal rule'
+    },
     helpers: {
+      slash: 'Insert blocks with /',
       lists: 'Continue lists',
       numbers: 'Continue numbering',
       tasks: 'Continue tasks',
@@ -234,6 +249,7 @@ export const files: FilesMessages = {
     search: 'Find',
     whitespace: 'Show whitespace',
     phrases: {
+      Completions: 'Completions',
       Find: 'Find',
       Replace: 'Replace',
       next: 'next',
