@@ -2,10 +2,9 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import type { AgentProfile, InboxMessage } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER, nameOf, profileOf } from '../../agent-inbox/threads'
-import { currentLanguage, currentLocale, useMessages } from '../../composables/use-i18n'
-import { handoffSections, renderMessageMarkdown } from '../../preview/markdown'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
+import InboxMessageBody from './InboxMessageBody.vue'
 import { useSessionsStore } from '../../stores/sessions'
-import MarkdownView from '../preview/MarkdownView.vue'
 import { api } from '../../app/api'
 import { useOpenFile } from '../../composables/use-open-file'
 import { useInboxReferences } from '../../composables/use-inbox-references'
@@ -88,14 +87,12 @@ function follow(event: MouseEvent) {
 const sessions = useSessionsStore()
 const linked = computed(() => sessions.sessions?.find(({ id }) => id === props.message.sessionId))
 const hasLinks = computed(() => Boolean(props.message.references.length || linked.value))
-const role = computed(() => profileOf(props.message.from, props.profiles)?.description)
-const sections = computed(() =>
-  handoffSections(props.message.body).map((section) => ({
-    title: section.title,
-    html: renderMessageMarkdown(section.body, currentLanguage())
-  }))
+const canReply = computed(() => canRespond.value && props.message.from !== INBOX_OWNER)
+const role = computed(() => sender.value?.description)
+const recipients = computed(() =>
+  t.value.inbox.recipients(props.message.to.map((id) => (id === INBOX_OWNER ? t.value.inbox.you : name(id))).join(', '))
 )
-const html = computed(() => renderMessageMarkdown(props.message.body, currentLanguage()))
+const unavailable = computed(() => failed.value || (props.message.replyTo && !props.reply))
 
 function name(participant: string): string {
   return nameOf(participant, props.profiles, t.value.inbox.owner)
@@ -117,23 +114,17 @@ function time(timestamp: string): string {
     tabindex="-1"
   >
     <header class="message-head message-byline">
-      <strong v-if="!continued" class="who"
-        ><InboxAgentMark v-if="sender" :id="sender.id" :mailbox="sender.provider === 'mailbox'" />{{
-          name(message.from)
-        }}</strong
+      <template v-if="!continued"
+        ><strong class="who"
+          ><InboxAgentMark v-if="sender" :id="sender.id" :mailbox="sender.provider === 'mailbox'" />{{
+            name(message.from)
+          }}</strong
+        >
+        <span v-if="role" class="role">{{ role }}</span><span class="kind">{{ t.inbox.kinds[message.kind] }}</span
+        ><span class="to">{{ recipients }}</span></template
       >
-      <span v-if="role && !continued" class="role">{{ role }}</span>
-      <span v-if="!continued" class="kind">{{ t.inbox.kinds[message.kind] }}</span>
-      <span v-if="!continued" class="to">{{
-        t.inbox.recipients(message.to.map((id) => (id === INBOX_OWNER ? t.inbox.you : name(id))).join(', '))
-      }}</span>
       <time :datetime="message.createdAt">{{ time(message.createdAt) }}</time>
-      <button
-        v-if="canRespond && message.from !== INBOX_OWNER"
-        class="button quiet quick"
-        type="button"
-        @click="emit('respond', message, false)"
-      >
+      <button v-if="canReply" class="button quiet quick" type="button" @click="emit('respond', message, false)">
         {{ words.reply }}
       </button>
       <button
@@ -156,7 +147,7 @@ function time(timestamp: string): string {
         @keydown.down="move"
         @keydown.up="move"
       >
-        <button v-if="canRespond && message.from !== INBOX_OWNER" class="button quiet" @click="answer()">
+        <button v-if="canReply" class="button quiet" @click="answer()">
           {{ words.reply }}
         </button>
         <button v-if="canRespond" class="button quiet" @click="answer(true)">{{ words.forward }}</button>
@@ -180,22 +171,8 @@ function time(timestamp: string): string {
     <button v-if="reply" type="button" class="reply button quiet" @click="emit('jump', reply.id)">
       <span aria-hidden="true">↪</span> {{ t.inbox.reply(name(reply.from), time(reply.createdAt)) }}
     </button>
-    <p v-if="failed || (message.replyTo && !reply)" role="status">{{ words.lost }}</p>
-    <details v-if="message.kind === 'handoff'" class="handoff">
-      <summary>{{ t.inbox.kinds.handoff }} · {{ message.body.replace(/^#+/, '').slice(0, 90) }}</summary>
-      <template v-for="(section, index) in sections" :key="index">
-        <details v-if="section.title" :open="index === 0 || index === sections.length - 1">
-          <summary>{{ section.title }}</summary>
-          <MarkdownView class="message-body" :html="section.html" @click.capture="follow" />
-        </details>
-        <MarkdownView v-else class="message-body" :html="section.html" @click.capture="follow" />
-      </template>
-      <details>
-        <summary>{{ words.showSource }}</summary>
-        <pre>{{ message.body }}</pre>
-      </details>
-    </details>
-    <MarkdownView v-else class="message-body" :html="html" @click.capture="follow" />
+    <p v-if="unavailable" role="status">{{ words.lost }}</p>
+    <InboxMessageBody :message="message" @follow="follow" />
     <InboxReferences v-if="hasLinks" class="message-references" :entries="message.references" :session="linked" />
     <slot />
   </article>
@@ -241,19 +218,6 @@ time {
   margin: 4px 0;
 }
 
-.message-body {
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-
-.message-body :deep(p) {
-  margin: 0 0 6px;
-}
-
-.message-body :deep(p:last-child) {
-  margin-bottom: 0;
-}
-
 .message-references {
   margin-top: 8px;
 }
@@ -265,15 +229,6 @@ time {
   min-height: 26px;
   padding: 2px 6px;
   font-size: var(--text-s);
-}
-.handoff summary {
-  cursor: pointer;
-  padding: 6px 0;
-}
-pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  user-select: text;
 }
 .actions {
   position-area: bottom span-left;
