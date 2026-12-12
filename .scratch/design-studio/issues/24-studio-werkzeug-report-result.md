@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 24: Studio-Werkzeug report_result
 
 **What to build:** Das Gateway im Hauptprozess mit Identität je Start und ein Minimap-eigener Stdio-MCP-Server „studio“ mit dem Werkzeug `report_result`, über das der Agent sein Ergebnis je Rückmeldung meldet (N4, S4, S10). Die Prüftab-Freigabe baut Ticket 20 darauf.
@@ -28,3 +32,4 @@ Bezug: [Spec](../spec.md) (S4, S8, S10), [Recherche](../research/README.md), [Sp
 ## Comments
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Bindung und Anbieter aus Spike 06 (S4, S10), ein Schreiber aus Spike 07. Das Gateway mit Identität entsteht hier, weil `report_result` keine Prüftab-Freigabe braucht; Ticket 20 hängt deshalb an 24. Der Teil für Claude nativ und Codex braucht deren Anbieter aus PR 20 (N15: zuerst Terminal-Weg). Restrisiko aus Spike 06: Bis zum Einlösen kann jeder Prozess desselben Nutzers das Token lesen.
+- 2026-12-12: gebaut in Welle 8 (Branch feature/design-studio-24, Commits 3109ad1ea, 36e843c0a, 2e035e260, 5af0231f5, 73ff8f287), Prüfung am Ende. Gateway, Pipe, Adapter, report_result, Claude-Terminal-Start/Fortsetzen/Wecken. Offen: im Paket kein Werkzeug (Fuse runAsNode aus, fällt auf den Dateiweg mit Grund „unavailable“); Windows-Pipe mit Standard-DACL statt nur eigener Nutzer; Claude nativ nur Argumente (TurnInput.studioMcpConfig), nichts setzt sie; Codex nach #34; compose.ts wächst über max-lines (415).
