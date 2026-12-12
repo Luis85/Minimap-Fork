@@ -11,7 +11,7 @@ export async function runJob(job: RenderJob): Promise<RenderResult> {
       case 'markdown':
         if (job.profile === 'ticket')
           return { html: await renderMarkdown(job.text, { frontmatter: true, language: job.uiLanguage }) }
-        return await renderMarkdownFile(job.text, job.uiLanguage)
+        return await renderMarkdownFile(job.text, job.uiLanguage, job.deferDiagrams)
       case 'code': {
         const language = languageOf(job.fileName)
         return language ? { html: await highlightCode(job.text, language) } : {}

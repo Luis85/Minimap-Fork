@@ -7,7 +7,7 @@ import type { MarkdownBlock } from './markdown-blocks'
  * einfügt (Eigenschaften, Bild, Diagramm). Der Arbeits-Thread kennt sie sonst nicht.
  */
 export type RenderJob =
-  | { kind: 'markdown'; profile: 'file' | 'ticket'; text: string; uiLanguage: Language }
+  | { kind: 'markdown'; profile: 'file' | 'ticket'; text: string; uiLanguage: Language; deferDiagrams?: boolean }
   /** Welche Sprache zur Datei passt, bestimmt der Arbeits-Thread; ohne eine bleibt der Text ohne Farben. */
   | { kind: 'code'; text: string; fileName: string }
   /** Viele Texte auf einmal, etwa die Nachrichten einer Session. */
