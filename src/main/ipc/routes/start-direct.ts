@@ -18,6 +18,8 @@ const denied = { reason: 'permission-required' } as const
 const missing = { reason: 'no-folder' } as const
 
 async function target(files: ShellDependencies['files'], root: AbsolutePath, folder = ROOT_ENTRY) {
+  // resolve nimmt nur Einträge unterhalb der Umgebung an. Den Hauptordner prüft kind selbst.
+  if (folder === ROOT_ENTRY) return (await files.kind(root, folder)) === 'folder' ? root : undefined
   const entry = await files.resolve(root, folder)
   if (entry.kind !== 'entry' || (await files.kind(root, folder)) !== 'folder') return
   return entry.target
