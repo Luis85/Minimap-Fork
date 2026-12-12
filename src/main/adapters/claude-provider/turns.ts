@@ -37,6 +37,12 @@ const decisionJson = JSON.stringify({
   properties: {
     kind: { enum: ['reply', 'no_reply', 'delegate', 'request_human'] },
     body: { type: 'string', maxLength: 60000 },
+    targets: {
+      type: 'array',
+      minItems: 2,
+      maxItems: 99,
+      items: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
+    },
     target: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
   },
   required: ['kind'],

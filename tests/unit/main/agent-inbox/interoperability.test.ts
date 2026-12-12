@@ -41,7 +41,8 @@ async function setup(root: AbsolutePath) {
   await mkdir(profiles, { recursive: true })
   for (const [name, provider, activation, target] of [
     ['builder', 'mailbox', 'mailbox', reviewer],
-    ['reviewer', 'claude-code', 'addressed', builder]
+    ['reviewer', 'claude-code', 'addressed', builder + ', agent:tester'],
+    ['tester', 'mailbox', 'mailbox', reviewer]
   ] as const) {
     const text = [
       '---',
@@ -92,7 +93,7 @@ async function setup(root: AbsolutePath) {
     const threads = content.threads.map((t) => ({ ...t, messages: t.messages.map((m) => ({ ...m, isNew: true })) }))
     return v.parse(inboxSnapshotSchema, { ...content, threads, baseline: 1, revision: 1, checkout: null })
   }
-  async function publish(to: string[], body: string, threadId?: string, continuation?: 'all') {
+  async function publish(to: string[], body: string, threadId?: string, continuation?: 'all' | 'first' | 'none') {
     const snapshot = await inventory()
     const message = {
       to,
@@ -112,8 +113,8 @@ async function setup(root: AbsolutePath) {
   }
   const connections: InboxConnection[] = []
   const identity = newInboxIdentity()
-  async function connect() {
-    const result = await coordinator.connect(root, identity)
+  async function connect(key = identity) {
+    const result = await coordinator.connect(root, key)
     if ('reason' in result) throw new Error(result.reason)
     const connection = result.value
     connections.push(connection)
@@ -140,16 +141,34 @@ async function setup(root: AbsolutePath) {
     if (!isRecord(hit)) throw new Error('Nachricht fehlt')
     return hit
   }
+  async function tester() {
+    const send = await connect(newInboxIdentity())
+    expect(await send('register_agent', { ...request, name: 'Test', agent_id: 'tester' })).toMatchObject({
+      value: { state: 'pending' }
+    })
+    const review = await access.review(root, () => true)
+    if ('reason' in review) throw new Error(review.reason)
+    const current = review.value.grants.find((row) => row.requested.actor === 'agent:tester')!
+    expect(await access.review(root, () => true, { kind: 'always', generation: current.generation })).toHaveProperty(
+      'value'
+    )
+    return send
+  }
   let engine: DeliveryEngine | undefined
   const starts: string[] = []
-  async function observe() {
+  async function observe(multiple = false) {
     if (!engine) {
       const journal = await loadDeliveryJournal(coordinator.openDelivery, root)
       if ('reason' in journal) throw new Error(journal.reason)
       const runtime = fixtureRuntime({
         async *startTurn(input) {
           starts.push(input.runId)
-          if (starts.length === 1)
+          if (starts.length === 1 && multiple)
+            yield {
+              kind: 'result',
+              decision: { kind: 'delegate', targets: [builder, 'agent:tester'], body: 'Parallel prüfen' }
+            }
+          else if (starts.length === 1)
             yield { kind: 'result', decision: { kind: 'delegate', target: builder, body: 'Artefakt bauen' } }
           else yield { kind: 'result', decision: { kind: 'reply', body: 'Ergebnis geprüft' } }
         }
@@ -164,6 +183,7 @@ async function setup(root: AbsolutePath) {
 
   return {
     inventory,
+    tester,
     observe,
     starts,
     publish,
@@ -236,6 +256,52 @@ describe('Windows-Matrix der Inbox-Wege mit isoliertem Profil', { timeout: 12000
     expect((await app.inventory()).threads[0]!.messages.map((m) => m.body)).toEqual(['Bitte melden', 'Gemeldet'])
     expect(app.starts).toHaveLength(0)
   })
+
+  it.each(['first', 'all', 'none'] as const)(
+    'delegiert an zwei Postfächer und setzt höchstens einmal fort (%s)',
+    async (condition) => {
+      const tester = await app.tester()
+      const thread = await app.publish([reviewer, builder, 'agent:tester'], 'Start')
+      const assignment = await app.publish([reviewer], 'Delegieren', thread, condition)
+      const engine = await app.observe(true)
+      await vi.waitFor(
+        () =>
+          expect(engine.snapshot().deliveries.find((row) => row.messageId === assignment)?.status).toBe('completed'),
+        { timeout: 30000 }
+      )
+      const done = async (call: typeof app.call, name: string) => {
+        const list = item(await call('list_messages'))['items']
+        if (!Array.isArray(list)) throw new Error('Zustellung fehlt')
+        const task = list.find((row) => isRecord(row) && row['body'] === 'Parallel prüfen')
+        if (!isRecord(task)) throw new Error('Auftrag fehlt')
+        const delivery_id = task['delivery_id']
+        const claim = item(
+          await call('claim_delivery', { delivery_id, expected_revision: task['revision'], idempotency_key: 'nehmen' })
+        )
+        const common = { delivery_id, claim_id: claim['claim_id'] }
+        item(await call('acknowledge', { ...common, idempotency_key: 'beginn', phase: 'started' }))
+        const reply = item(
+          await call('reply', {
+            claim_id: common.claim_id,
+            parent_id: task['message_id'],
+            body: name,
+            idempotency_key: 'ergebnis'
+          })
+        )
+        const end = { ...common, idempotency_key: 'ende', phase: 'completed', result_id: reply['message_id'] }
+        const receipt = item(await call('acknowledge', end))
+        expect(item(await call('acknowledge', end))).toEqual(receipt)
+        await app.observe()
+      }
+      await done(app.call, 'Build')
+      if (condition === 'first') await vi.waitFor(() => expect(app.starts).toHaveLength(2), { timeout: 10000 })
+      else expect(app.starts).toHaveLength(1)
+      await done(tester, 'Test')
+      if (condition !== 'none') await vi.waitFor(() => expect(app.starts).toHaveLength(2), { timeout: 10000 })
+      await app.observe()
+      expect(app.starts).toHaveLength(condition === 'none' ? 1 : 2)
+    }
+  )
 
   it.each([false, true])(
     'führt eine verwaltete Übergabe über das externe Postfach an den Prüfer zurück (Fortsetzung %s)',

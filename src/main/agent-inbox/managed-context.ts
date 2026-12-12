@@ -27,6 +27,7 @@ export function managedPrompt(
   const history = permitted.filter((item) => item !== parent).slice(-10)
   const context = {
     kind: message.kind,
+    continuation: message.continuation,
     expects_response: message.expectsResponse,
     context: message.context,
     references: message.references,
@@ -34,7 +35,11 @@ export function managedPrompt(
   }
   return [
     'Role: ' + excerpt([profile.body, template].filter(Boolean).join('\n'), 8192),
-    'Allowed recipients: ' + excerpt(profile.allowedTargets.join(', '), 2048),
+    'Allowed recipients: ' +
+      excerpt(profile.allowedTargets.filter((target) => thread.participants.includes(target)).join(', '), 2048),
+    message.continuation
+      ? 'For parallel delegation, provide one delegate decision with a body and unique allowed agent addresses in targets instead of target. The original continuation policy applies.'
+      : '',
     'Thread: ' + thread.id + ' · Message: ' + message.id + ' · Actor: ' + actor,
     'Use read_thread only for this thread. send_message is for passive status updates. Return the final decision once as structured output.',
     'Assignment from ' + message.from + ':\n' + excerpt(message.body, 24576),

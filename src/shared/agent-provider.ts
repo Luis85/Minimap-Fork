@@ -26,10 +26,20 @@ export type TurnFailureReason = v.InferOutput<typeof turnFailureReasonSchema>
 
 const nonEmptyText = v.pipe(v.string(), v.trim(), v.nonEmpty())
 
-export const turnDecisionSchema = v.variant('kind', [
+export const turnDecisionSchema = v.union([
   v.object({ kind: v.literal('reply'), body: nonEmptyText }),
   v.object({ kind: v.literal('no_reply') }),
-  v.object({ kind: v.literal('delegate'), target: nonEmptyText, body: nonEmptyText }),
+  v.strictObject({ kind: v.literal('delegate'), target: nonEmptyText, body: nonEmptyText }),
+  v.strictObject({
+    kind: v.literal('delegate'),
+    targets: v.pipe(
+      v.array(nonEmptyText),
+      v.minLength(2),
+      v.maxLength(99),
+      v.check((rows) => new Set(rows).size === rows.length)
+    ),
+    body: nonEmptyText
+  }),
   v.object({ kind: v.literal('request_human'), body: nonEmptyText })
 ])
 export type TurnDecision = v.InferOutput<typeof turnDecisionSchema>
