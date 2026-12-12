@@ -1,3 +1,4 @@
+import { diagnosisAction, diagnosisResult } from '../agent-inbox/diagnosis'
 import * as v from 'valibot'
 import {
   deliveryCommandResultSchema,
@@ -44,6 +45,7 @@ export const inbox = {
   deferrals: request('inbox.deferrals', { in: none, out: deferralSnapshot, reads: true }),
   deferralsChanged: event('inbox.deferrals-changed', deferralSnapshot),
   defer: request('inbox.defer', { in: deferCommand, out: v.boolean() }),
+  diagnose: request('inbox.diagnose', { in: diagnosisAction, out: diagnosisResult }),
   search: request('inbox.search', { in: searchInput, out: searchResult, reads: true }),
   viewMemory: request('inbox.view-memory', { in: none, out: inboxMemory, reads: true }),
   updateView: request('inbox.update-view', { in: memoryChange, out: v.boolean() }),

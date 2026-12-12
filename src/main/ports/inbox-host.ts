@@ -1,5 +1,5 @@
 import type { AbsolutePath } from '../../shared/brands'
-import type { OpenInboxJournal } from './inbox-journal'
+import type { JournalRefusal, OpenInboxJournal } from './inbox-journal'
 
 export type InboxFile = (...parts: string[]) => AbsolutePath
 export type InboxIdentity = {
@@ -19,12 +19,14 @@ export type InboxLease = {
   dispose: () => Promise<void>
 }
 
+export type JournalKind = 'delivery' | 'publication' | 'checkpoint' | 'claims'
 export interface InboxHost {
+  inspectJournal?(kind: JournalKind, root: AbsolutePath): Promise<{ value: string[] } | JournalRefusal>
   issueTurn?: IssueInboxTurn
   canonical(path: string): Promise<AbsolutePath | undefined>
   bind(context: AbsolutePath, root: AbsolutePath, git: boolean, confirmed: boolean): Promise<InboxResult<string>>
   elect(id: string, receive: InboxHandler): Promise<InboxResult<InboxLease>>
-  journal(kind: 'delivery' | 'publication' | 'checkpoint' | 'claims'): OpenInboxJournal
+  journal(kind: JournalKind): OpenInboxJournal
 }
 
 export type IssueInboxTurn = (
