@@ -103,10 +103,17 @@ export const useNewSessionStore = defineStore('newSession', () => {
    * Vollbild, kommt nur er wieder nach vorn.
    */
   function startNewSession(request?: NewSessionRequest, ticket?: SessionLink): Promise<void> {
-    if (!request && !ticket && settings.values.preferredSessionKind === 'native') {
-      openDialog()
-      return Promise.resolve()
-    }
+    if (!request && !ticket) return quickStart(false)
+    return startBackground(request, ticket)
+  }
+
+  async function quickStart(fromMenu: boolean) {
+    if (fromMenu || !providerSettings.current) await providerSettings.refreshBackground()
+    if (!providerSettings.backgroundDefault || settings.values.preferredSessionKind === 'native') return openDialog()
+    if (fromMenu && quickStartInWorktree?.()) return
+    await startBackground()
+  }
+  function startBackground(request?: NewSessionRequest, ticket?: SessionLink): Promise<void> {
     if (!startup.requireClaude()) return Promise.resolve()
     // Eine offene Anordnung bleibt: Die neue Session bekommt ein neues Feld neben dem aktiven (terminal/35).
     // Ein neuer Worktree zeigt seine Vorbereitung im Vollbild, mit Ausgabe und „Trotzdem
@@ -506,10 +513,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   const follow = followOnce(() => [
     followCommands({
       // Den Schnellstart übernimmt der Schalter „Worktree“ der freien Session, wenn er gilt (worktree-management/05).
-      'new-session': () => {
-        if (settings.values.preferredSessionKind === 'native') return openDialog()
-        if (!quickStartInWorktree?.()) void startNewSession()
-      },
+      'new-session': () => void quickStart(true),
       'new-session-dialog': () => openDialog()
     }),
     api.sessions.onProgress(showProgress)

@@ -11,6 +11,7 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import NewSessionCard from '@src/renderer/src/components/sessions/NewSessionCard.vue'
 import { sid } from '@tests/fakes/session-id'
+import { targets } from '@src/shared/provider-settings'
 
 const failed: ClaudeStatus = { state: 'failed', missing: 'fehlt', fix: { kind: 'install', command: 'x' }, details: '' }
 
@@ -25,6 +26,33 @@ const mountCard = (status: ClaudeStatus = failed, props: { worktree?: string } =
   })
 
 describe('NewSessionCard ohne Claude Code (app-rahmen/32)', () => {
+  it('zeigt die Terminalvorgabe des Ordners und wechselt bei unbekannter Vorgabe in den Dialog', async () => {
+    const value = {
+      primary: targets.background,
+      folder: targets.direct,
+      last: null,
+      direct: true,
+      remember: false,
+      disabled: [],
+      file: null,
+      policy: null
+    }
+    const { wrapper, api } = mountWithApp(NewSessionCard, {
+      stubs: { TemplateSplitButton: true },
+      api: {
+        providers: { preferences: async () => ({ value }), targets: async () => Object.values(targets) },
+        newSession: { choices: async () => ({ folder: '' }) }
+      }
+    })
+    await flushPromises()
+    expect(wrapper.get('button.new-session').text()).toContain(de.providerSettings.direct)
+    api.providers.preferences.mockResolvedValue({ reason: 'storage' })
+    await wrapper.get('button.new-session').trigger('click')
+    await flushPromises()
+    expect(api.newSession.start).not.toHaveBeenCalled()
+    expect(useDialogsStore().open?.kind).toBe('new-session')
+    wrapper.unmount()
+  })
   it('ist aus, wenn Claude Code nicht verfügbar ist, und sagt das (Wort und Tooltip)', async () => {
     const { wrapper, api } = mountCard()
     useStartupStore().follow()

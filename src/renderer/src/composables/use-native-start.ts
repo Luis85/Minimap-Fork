@@ -82,8 +82,11 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     }
     folders.value = locations.value
     if (!models.value.includes(model.value)) model.value = models.value[0] ?? ''
-    const selected = folders.value.find((item) => item.key === folder.value || item.path === initialFolder)
-    folder.value = selected?.key ?? folders.value[0]?.key ?? ''
+    const selected = initialFolder
+      ? folders.value.find((item) => item.path === initialFolder)
+      : (folders.value.find((item) => item.key === folder.value) ?? folders.value[0])
+    folder.value = selected?.key ?? ''
+    if (!selected && initialFolder) error.value = t.value.providerSettings.worktreeUnavailable
     connection.value = folder.value && model.value ? 'ready' : 'unavailable'
   }
 
