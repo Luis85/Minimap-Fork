@@ -13,6 +13,15 @@ function permission(host: string, once: string | undefined, rules: Rules) {
   return setting === 'allow' || host === once ? 'allow' : 'approval'
 }
 
+function checked(
+  result: Exclude<Awaited<ReturnType<ImageNetwork>>, { redirect: string }>
+): OutputOf<typeof preview.externalImage> {
+  if ('reason' in result) return result
+  if (result.data.byteLength > PREVIEW_IMAGE_BYTES) return { reason: 'too-large' }
+  if (sniffImageType(result.data) !== result.mimeType) return { reason: 'type' }
+  return result
+}
+
 /** Nur der freigegebene Host erhält die Anfrage. Fremde Ziele brauchen ihre eigene Freigabe. */
 export async function loadExternalImage(
   network: ImageNetwork,
@@ -28,12 +37,7 @@ export async function loadExternalImage(
     if (access !== 'allow') return step === 0 ? { reason: access } : { redirect: target.href }
     const result = await network(target.href, PREVIEW_IMAGE_BYTES)
     if (permission(target.hostname, once, rules) !== 'allow') return { reason: 'blocked' }
-    if ('reason' in result) return result
-    if ('data' in result) {
-      if (result.data.byteLength > PREVIEW_IMAGE_BYTES) return { reason: 'too-large' }
-      if (sniffImageType(result.data) !== result.mimeType) return { reason: 'type' }
-      return result
-    }
+    if (!('redirect' in result)) return checked(result)
     const next = imageAddress(result.redirect, target)
     if (!next) return { reason: 'blocked' }
     target = next
