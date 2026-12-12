@@ -40,5 +40,26 @@ export const browser: BrowserMessages = {
     changeAddress: 'Change address'
   },
   frozen: 'Frozen page',
-  newVersion: 'New version available'
+  newVersion: 'New version available',
+  viewport: {
+    label: 'Viewport',
+    fit: 'Fit to area',
+    desktop: 'Desktop',
+    tablet: 'Tablet',
+    mobile: 'Mobile',
+    custom: 'Custom size',
+    customEdit: 'Custom size …',
+    size: (width: number, height: number) => `${width} × ${height}`,
+    scaled: (percent: number) => `${percent} %`,
+    fitted: 'fitted',
+    dialog: {
+      title: 'Custom size',
+      unit: 'CSS pixels',
+      width: 'Width (320–1920)',
+      height: 'Height (320–1440)',
+      outOfRange: 'Width 320–1920, height 320–1440',
+      cancel: 'Cancel',
+      apply: 'Apply'
+    }
+  }
 }

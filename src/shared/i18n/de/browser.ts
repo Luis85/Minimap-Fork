@@ -40,7 +40,30 @@ export const browser = {
   },
   frozen: 'Eingefrorene Seite',
   /** Die Datei wurde gespeichert, während ein Entwurf oder eine Markierung offen ist (BR-06). */
-  newVersion: 'Neue Version verfügbar'
+  newVersion: 'Neue Version verfügbar',
+  /** Viewport-Auswahl und Rahmen der Seite (design-studio/12). */
+  viewport: {
+    label: 'Viewport',
+    fit: 'An Fläche anpassen',
+    desktop: 'Desktop',
+    tablet: 'Tablet',
+    mobile: 'Mobil',
+    custom: 'Eigene Größe',
+    customEdit: 'Eigene Größe …',
+    /** Die Größe neben dem Namen eines Presets und unter dem Rahmen. */
+    size: (width: number, height: number) => `${width} × ${height}`,
+    scaled: (percent: number) => `${percent} %`,
+    fitted: 'angepasst',
+    dialog: {
+      title: 'Eigene Größe',
+      unit: 'CSS-Pixel',
+      width: 'Breite (320–1920)',
+      height: 'Höhe (320–1440)',
+      outOfRange: 'Breite 320–1920, Höhe 320–1440',
+      cancel: 'Abbrechen',
+      apply: 'Übernehmen'
+    }
+  }
 }
 
 export type BrowserMessages = typeof browser

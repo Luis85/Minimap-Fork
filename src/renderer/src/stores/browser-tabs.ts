@@ -8,10 +8,12 @@ import {
   type CommentDraft,
   type GuestState,
   type StoredBrowserTabs,
-  type TabSource
+  type TabSource,
+  type Viewport
 } from '../../../shared/browser'
 import { api } from '../app/api'
 import { followedSource, neighbourAfterClose, sameSource, type BrowserTab } from '../browser/tabs'
+import type { GuestFrame } from '../browser/viewport'
 import { followOnce } from '../composables/use-followers'
 import { useViewStore } from './view'
 
@@ -36,6 +38,11 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   const limited = ref(false)
   const mode = ref<BrowserMode>('browse')
   const draft = ref<CommentDraft | null>(null)
+  /**
+   * Der Rahmen der Seite je Tab, wie die Gastfläche ihn zuletzt gerechnet hat
+   * (design-studio/12): Layoutgröße und Maßstab für die Markierungen (13, 14).
+   */
+  const frames = shallowRef<ReadonlyMap<string, GuestFrame>>(new Map())
   /** Die letzte Sequenznummer vom Hauptprozess; ältere Stände gelten nicht. */
   let seq = 0
   let count = 0
@@ -44,6 +51,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   let restoring: Promise<void> | undefined
 
   const active = computed(() => tabs.value.find((tab) => tab.id === activeId.value))
+  /** Der Rahmen des aktiven Tabs; `scale` rechnet zwischen Rahmen (CSS-Pixel der App) und Seite um. */
+  const activeFrame = computed(() => (activeId.value ? frames.value.get(activeId.value) : undefined))
 
   const newId = (): string => `bt-${Date.now().toString(36)}-${(++count).toString(36)}`
 
@@ -178,6 +187,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     )
     const closing = tabs.value.find((tab) => tab.id === id)
     tabs.value = tabs.value.filter((tab) => tab.id !== id)
+    forgetFrame(id)
     limited.value = false
     if (activeId.value === id) activeId.value = next === 'new-tab' ? undefined : next
     persist()
@@ -213,6 +223,27 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   async function go(direction: 'back' | 'forward'): Promise<void> {
     const tab = active.value
     if (tab?.opened) settle(tab.id, await api.browser.history({ tabId: tab.id, direction }))
+  }
+
+  /** Der Viewport des aktiven Tabs (design-studio/12); er kommt nach einem Neustart zurück. */
+  function setViewport(viewport: Viewport): void {
+    const tab = active.value
+    if (!tab) return
+    patch(tab.id, (item) => ({ ...item, viewport }))
+    persist()
+  }
+
+  /** Die Gastfläche meldet den Rahmen ihres Tabs; ein geschlossener Tab hat keinen. */
+  function reportFrame(tabId: string, frame: GuestFrame): void {
+    if (!tabs.value.some((tab) => tab.id === tabId)) return
+    frames.value = new Map(frames.value).set(tabId, frame)
+  }
+
+  function forgetFrame(tabId: string): void {
+    if (!frames.value.has(tabId)) return
+    const next = new Map(frames.value)
+    next.delete(tabId)
+    frames.value = next
   }
 
   function setMode(next: BrowserMode): void {
@@ -268,6 +299,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   function reset(): void {
     for (const tab of tabs.value) if (tab.opened) void api.browser.closeTab({ tabId: tab.id })
     tabs.value = []
+    frames.value = new Map()
     activeId.value = undefined
     limited.value = false
     mode.value = 'browse'
@@ -293,6 +325,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     tabs,
     activeId,
     active,
+    frames,
+    activeFrame,
     limited,
     mode,
     draft,
@@ -308,6 +342,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     back: () => go('back'),
     forward: () => go('forward'),
     setMode,
+    setViewport,
+    reportFrame,
     escape,
     nextGeneration: () => ++generation,
     setDraft

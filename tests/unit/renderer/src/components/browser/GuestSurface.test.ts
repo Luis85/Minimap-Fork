@@ -2,6 +2,8 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { browser } from '@src/shared/contract/browser'
 import GuestSurface from '@src/renderer/src/components/browser/GuestSurface.vue'
+import type { Viewport } from '@src/shared/browser'
+import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { mountWithApp } from '@tests/unit/mount'
@@ -46,8 +48,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function mountSurface(hidden = false) {
-  const mounted = mountWithApp(GuestSurface, { props: { tabId: 't1', hidden }, attach: true })
+function mountSurface(hidden = false, viewport: Viewport = { preset: 'fit' }) {
+  const mounted = mountWithApp(GuestSurface, { props: { tabId: 't1', hidden, viewport }, attach: true })
   mounted.api.answer(browser.freeze, () => ({ frozenId: 'f1', documentEpoch: 1, jpeg: new Uint8Array([0xff, 0xd8]) }))
   return mounted
 }
@@ -82,6 +84,7 @@ describe('Gastfläche: Rechteck mit Generation (design-studio/09)', () => {
     expect(reports(api).at(-1)).toMatchObject({ rect: { width: 600 } })
     box = { ...box, width: 0 }
     observed?.()
+    await flushPromises()
     expect(reports(api).at(-1)).toMatchObject({ shown: false })
   })
 })
@@ -133,5 +136,45 @@ describe('Gastfläche: Einfrieren unter Flächen der App (design-studio/09)', ()
     useOverlaysStore().close(overlay)
     await flushPromises()
     expect(reports(api).at(-1)).toMatchObject({ rect: { width: 600 } })
+  })
+})
+
+describe('Gastfläche: Viewport (design-studio/12)', () => {
+  it('„An Fläche anpassen“ füllt die Fläche ohne Layoutgröße und nennt die Größe mit „angepasst“', async () => {
+    const { api, wrapper } = mountSurface()
+    await flushPromises()
+    expect(reports(api).at(-1)).toEqual({ tabId: 't1', generation: expect.any(Number), rect: box })
+    expect(wrapper.find('[data-guest-surface]').attributes('style')).toContain('width: 600px')
+    expect(wrapper.find('.frame-meta').text()).toBe('600 × 480 · angepasst')
+  })
+
+  it('ein Preset breiter als die Fläche: verkleinerter Rahmen, Layoutgröße im Bericht, Maßstab als Zahl', async () => {
+    const { api, wrapper } = mountSurface(false, { preset: 'desktop' })
+    await flushPromises()
+    // 600 × 480 Platz: 1440 × 900 passt mit min(600 / 1440, 480 / 900) = 0,4166….
+    expect(wrapper.find('.frame-meta').text()).toBe('1440 × 900 · 41 %')
+    expect(wrapper.find('[data-guest-surface]').attributes('style')).toContain('width: 600px')
+    expect(reports(api).at(-1)).toMatchObject({ layout: { width: 1440, height: 900 } })
+    expect(useBrowserTabsStore().frames.size).toBe(0)
+  })
+
+  it('ein Preset, das passt, zeigt keinen Maßstab; ein neuer Viewport meldet sofort die neue Layoutgröße', async () => {
+    box = { x: 220, y: 124, width: 1000, height: 900 }
+    const { api, wrapper } = mountSurface(false, { preset: 'mobile' })
+    await flushPromises()
+    expect(wrapper.find('.frame-meta').text()).toBe('390 × 844')
+    expect(reports(api).at(-1)).toMatchObject({ layout: { width: 390, height: 844 } })
+    await wrapper.setProps({ viewport: { preset: 'custom', width: 1920, height: 1080 } })
+    expect(reports(api).at(-1)).toMatchObject({ layout: { width: 1920, height: 1080 } })
+    expect(wrapper.find('.frame-meta').text()).toBe('1920 × 1080 · 52 %')
+  })
+
+  it('meldet den Rahmen eines offenen Tabs an den Store (Maßstab für die Markierungen)', async () => {
+    const { wrapper } = mountSurface(false, { preset: 'desktop' })
+    const store = useBrowserTabsStore()
+    const tabId = store.newTab()!.id
+    await wrapper.setProps({ tabId })
+    expect(store.frames.get(tabId)).toMatchObject({ layout: { width: 1440, height: 900 } })
+    expect(store.frames.get(tabId)?.scale).toBeCloseTo(600 / 1440, 9)
   })
 })

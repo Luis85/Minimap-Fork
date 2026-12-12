@@ -25,6 +25,9 @@ const coordinate = v.pipe(v.number(), v.minValue(-100_000), v.maxValue(100_000))
 const length = v.pipe(v.number(), v.minValue(0), v.maxValue(100_000))
 const generation = v.pipe(v.number(), v.integer(), v.minValue(0))
 const rect = v.object({ x: coordinate, y: coordinate, width: length, height: length })
+/** Die Layoutgröße der Seite (Viewport-Preset, design-studio/12): ganze CSS-Pixel. */
+const layoutLength = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100_000))
+const layout = v.object({ width: layoutLength, height: layoutLength })
 
 /** Die Aufnahme beim Einfrieren: JPEG, gemalt über der Gastfläche, solange eine Fläche der App darüber liegt. */
 const frozenView = v.union([
@@ -57,10 +60,13 @@ export const browser = {
     out: opened
   }),
   closeTab: request('browser.close-tab', { in: tab, out: nothing }),
-  /** Das Rechteck der Gastfläche in CSS-Pixeln (ohne Zoom) oder verborgen, mit steigender Generation. */
+  /**
+   * Das Rechteck der Gastfläche in CSS-Pixeln (ohne Zoom) oder verborgen, mit
+   * steigender Generation; `layout` ist die Layoutgröße eines Viewport-Presets.
+   */
   reportBounds: message('browser.report-bounds', {
     in: v.union([
-      v.object({ tabId: tabIdSchema, generation, rect }),
+      v.object({ tabId: tabIdSchema, generation, rect, layout: v.exactOptional(layout) }),
       v.object({ tabId: tabIdSchema, generation, shown: v.literal(false) })
     ]),
     reads: true

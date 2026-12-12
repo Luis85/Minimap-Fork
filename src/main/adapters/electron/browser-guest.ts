@@ -6,7 +6,6 @@
  */
 import { WebContentsView, type BrowserWindow, type Session, type WebContents } from 'electron'
 import type { BrowserHostEvent, BrowserReason, NodeRef, TabId } from '../../../shared/browser'
-import { blockedLoadReason } from '../../../shared/browser-policy'
 import type { Refused } from '../../../shared/file-problem'
 import type {
   BrowserOwner,
@@ -19,23 +18,13 @@ import type {
   FrozenView,
   Geometry
 } from '../../ports/browser-host'
-import {
-  CAPTURE_LIMIT_MS,
-  CDP_LIMIT_MS,
-  createCdpGate,
-  elementFacts,
-  isRefused,
-  pngSize,
-  type AxNode
-} from './guest-cdp'
-import { coverBounds, isNewerGeometry } from './guest-geometry'
+import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused, pngSize } from './guest-cdp'
+import { isNewerGeometry, placementOf, type DeviceMetrics } from './guest-geometry'
+import { createInspector } from './guest-inspect'
+import { settleNavigation, type BlockListeners } from './guest-navigation'
 
-/** So lange wartet eine Navigation auf ihr Dokument; ein langsamer Dev-Server braucht Zeit. */
-const NAVIGATION_LIMIT_MS = 30_000
 /** So lange wartet das Schließen auf `destroyed` (Spike 03: 1–2 ms). */
 const DESTROY_LIMIT_MS = 2000
-/** Chromium: Navigation abgebrochen, etwa durch eine neue oder `stop`. */
-const ERR_ABORTED = -3
 /** Qualität der Aufnahme beim Einfrieren (Spike 03: JPEG 85 statt PNG, 50 ms schneller). */
 const JPEG_QUALITY = 85
 
@@ -71,6 +60,8 @@ export interface Guest {
   describe(node: NodeRef): Promise<Answer<ElementFacts>>
   capture(document: DocumentRef, clip: CssRect): Promise<Answer<CaptureBytes>>
   focusHost(): void
+  /** Die Quellpolicy hielt eine Hauptrahmen-Navigation an: Die laufende endet als `blocked-origin`. */
+  blockNavigation(): void
   /** Debugger lösen, abnehmen, schließen ohne `beforeunload`, auf `destroyed` warten. */
   close(): Promise<void>
 }
@@ -98,8 +89,14 @@ export function createGuest(options: GuestOptions): Guest {
   let visible = true
   let frozen: FrozenId | undefined
   let frozenCount = 0
-  /** Die Generation, für die DOM und CSS eingeschaltet und das Dokument geholt sind. */
-  let domEpoch = -1
+  const blocks: BlockListeners = new Set()
+  /**
+   * Die Emulation, die der Gast hat (design-studio/12): `none` ohne, sonst ihre
+   * Parameter als Text; `undefined`, wenn sie unbekannt ist (nach Absturz oder
+   * abgewiesenem Aufruf), dann wird sie beim nächsten Mal gesetzt.
+   */
+  let emulated: string | undefined = 'none'
+  let metrics: DeviceMetrics | undefined
 
   const ref = (): DocumentRef => ({ tabId, documentEpoch: epoch })
 
@@ -130,7 +127,10 @@ export function createGuest(options: GuestOptions): Guest {
       options.emit({ kind: 'debugger-detached', tabId })
       return
     }
+    // Ein neuer Debugger hat keine Emulation: Das Lösen hebt sie auf.
+    emulated = 'none'
     const pending = options.onDebuggerAttached(contents)
+    emulate()
     if (!pending) return
     // Mit Zeitgrenze; Absturz und Schließen beenden das Warten, ein Laden hängt nie daran.
     const setting: Promise<void> = gate
@@ -139,6 +139,25 @@ export function createGuest(options: GuestOptions): Guest {
         if (intercepting === setting) intercepting = undefined
       })
     intercepting = setting
+  }
+
+  /**
+   * Bringt die Emulation des Gastes auf `metrics` (Weg und Begründung:
+   * `placementOf` in `guest-geometry.ts`). Nicht nach einem Absturz (der Aufruf
+   * hinge) und nicht ohne Debugger; beides setzt sie danach neu.
+   */
+  function emulate(): void {
+    const wanted = metrics ? JSON.stringify(metrics) : 'none'
+    if (ended || crashed || !debuggerReady || emulated === wanted) return
+    emulated = wanted
+    const [method, params] = metrics
+      ? (['Emulation.setDeviceMetricsOverride', metrics] as const)
+      : (['Emulation.clearDeviceMetricsOverride', {}] as const)
+    void gate
+      .run(() => contents.debugger.sendCommand(method, params) as Promise<object>, CDP_LIMIT_MS)
+      .then((answer) => {
+        if (isRefused(answer) && emulated === wanted) emulated = undefined
+      })
   }
 
   function focusHost(): void {
@@ -155,6 +174,7 @@ export function createGuest(options: GuestOptions): Guest {
     epoch += 1
     crashed = false
     emitDocument(url)
+    emulate()
   })
   contents.on('did-navigate-in-page', (_event, url, isMainFrame) => {
     if (isMainFrame) emitDocument(url)
@@ -167,6 +187,7 @@ export function createGuest(options: GuestOptions): Guest {
     crashed = true
     epoch += 1
     frozen = undefined
+    emulated = undefined
     gate.abort('crashed')
     options.emit({ kind: 'crashed', tabId })
   })
@@ -185,42 +206,7 @@ export function createGuest(options: GuestOptions): Guest {
   })
   attachDebugger()
 
-  /** Wartet auf das Dokument einer Navigation, ihr Scheitern oder ihr Ende ohne neues Dokument. */
-  function settle(start: () => void): Promise<Answer<DocumentRef>> {
-    return new Promise((resolve) => {
-      const current = () => done(ref())
-      const inPage = (_event: unknown, _url: string, isMainFrame: boolean) => {
-        if (isMainFrame) current()
-      }
-      const failed = (_event: unknown, code: number, _text: string, _url: string, isMainFrame: boolean) => {
-        if (isMainFrame && code !== ERR_ABORTED) done(refused(blockedLoadReason(code) ?? 'failed'))
-      }
-      const crash = () => done(refused('crashed'))
-      const gone = () => done(refused('gone'))
-      const timer = setTimeout(() => done(refused('timeout')), NAVIGATION_LIMIT_MS)
-      function done(answer: Answer<DocumentRef>): void {
-        clearTimeout(timer)
-        contents.off('did-navigate', current)
-        contents.off('did-navigate-in-page', inPage)
-        contents.off('did-fail-load', failed)
-        contents.off('did-stop-loading', current)
-        contents.off('render-process-gone', crash)
-        contents.off('destroyed', gone)
-        resolve(answer)
-      }
-      contents.on('did-navigate', current)
-      contents.on('did-navigate-in-page', inPage)
-      contents.on('did-fail-load', failed)
-      contents.on('did-stop-loading', current)
-      contents.on('render-process-gone', crash)
-      contents.on('destroyed', gone)
-      try {
-        start()
-      } catch {
-        done(refused('failed'))
-      }
-    })
-  }
+  const settle = (start: () => void) => settleNavigation(contents, ref, blocks, start)
 
   function apply(): void {
     const window = options.windowOf(owner)
@@ -230,7 +216,10 @@ export function createGuest(options: GuestOptions): Guest {
       placed = false
       return
     }
-    view.setBounds(coverBounds(placement.rect, window.webContents.getZoomFactor()))
+    const placing = placementOf(placement.rect, window.webContents.getZoomFactor(), placement.layout)
+    view.setBounds(placing.bounds)
+    metrics = placing.metrics
+    emulate()
     if (!placed) window.contentView.addChildView(view)
     placed = true
   }
@@ -258,35 +247,7 @@ export function createGuest(options: GuestOptions): Guest {
     return document.documentEpoch === epoch ? answer : refused('stale-document')
   }
 
-  /** DOM und CSS je Dokument einschalten und das Dokument holen (für `pushNodesByBackendIdsToFrontend`). */
-  async function prepareDom(document: DocumentRef): Promise<Refused<BrowserReason> | undefined> {
-    if (domEpoch === document.documentEpoch) return undefined
-    for (const [method, params] of [
-      ['DOM.enable', {}],
-      ['CSS.enable', {}],
-      ['DOM.getDocument', { depth: 0 }]
-    ] as const) {
-      const answer = await command(document, method, params)
-      if (isRefused(answer)) return answer
-    }
-    domEpoch = document.documentEpoch
-    return undefined
-  }
-
-  async function computedStyle(node: NodeRef): Promise<Answer<{ name: string; value: string }[]>> {
-    const ready = await prepareDom(node)
-    if (ready) return ready
-    const pushed = await command<{ nodeIds: number[] }>(node, 'DOM.pushNodesByBackendIdsToFrontend', {
-      backendNodeIds: [node.backendNodeId]
-    })
-    if (isRefused(pushed)) return pushed
-    const style = await command<{ computedStyle: { name: string; value: string }[] }>(
-      node,
-      'CSS.getComputedStyleForNode',
-      { nodeId: pushed.nodeIds[0] }
-    )
-    return isRefused(style) ? style : style.computedStyle
-  }
+  const inspector = createInspector(command)
 
   return {
     id,
@@ -357,31 +318,7 @@ export function createGuest(options: GuestOptions): Guest {
       })
       return isRefused(hit) ? hit : { ...document, backendNodeId: hit.backendNodeId }
     },
-    async describe(node) {
-      const params = { backendNodeId: node.backendNodeId }
-      const described = await command<{ node: { localName?: string; attributes?: string[] } }>(
-        node,
-        'DOM.describeNode',
-        params
-      )
-      if (isRefused(described)) return described
-      const ax = await command<{ nodes: AxNode[] }>(node, 'Accessibility.getPartialAXTree', {
-        ...params,
-        fetchRelatives: true
-      })
-      if (isRefused(ax)) return ax
-      const box = await command<{ model: { border: number[] } }>(node, 'DOM.getBoxModel', params)
-      if (isRefused(box)) return box
-      const computed = await computedStyle(node)
-      if (isRefused(computed)) return computed
-      return elementFacts({
-        backendNodeId: node.backendNodeId,
-        node: described.node,
-        axNodes: ax.nodes,
-        border: box.model.border,
-        computed
-      })
-    },
+    describe: (node) => inspector.describe(node),
     async capture(document, clip) {
       const blocked = queryable(document)
       if (blocked) return blocked
@@ -398,6 +335,9 @@ export function createGuest(options: GuestOptions): Guest {
       return { png, size: pngSize(png) }
     },
     focusHost,
+    blockNavigation() {
+      for (const blocked of [...blocks]) blocked()
+    },
     close() {
       closing ??= teardown()
       return closing

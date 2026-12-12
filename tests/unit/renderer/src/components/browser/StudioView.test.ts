@@ -180,3 +180,51 @@ describe('Studio-Ansicht (design-studio/09)', () => {
     expect(api.browser.navigate).toHaveBeenLastCalledWith({ tabId: store.activeId, action: { kind: 'reload' } })
   })
 })
+
+describe('Studio-Ansicht: Viewport-Auswahl (design-studio/12)', () => {
+  const select = (wrapper: Awaited<ReturnType<typeof mountStudio>>['wrapper']) =>
+    wrapper.find('select[aria-label="Viewport"]')
+
+  it('nennt die Presets mit ihren Maßen und wählt einen für den aktiven Tab', async () => {
+    const { wrapper } = await mountStudio(twoTabs)
+    expect(
+      select(wrapper)
+        .findAll('option')
+        .map((option) => option.text())
+    ).toEqual([
+      'An Fläche anpassen',
+      'Desktop · 1440 × 900',
+      'Tablet · 768 × 1024',
+      'Mobil · 390 × 844',
+      'Eigene Größe …'
+    ])
+    expect((select(wrapper).element as HTMLSelectElement).value).toBe('desktop')
+    await select(wrapper).setValue('mobile')
+    expect(useBrowserTabsStore().active?.viewport).toEqual({ preset: 'mobile' })
+    expect(useBrowserTabsStore().tabs[1]?.viewport).toEqual({ preset: 'desktop' })
+  })
+
+  it('„Eigene Größe …“ öffnet den Dialog; außerhalb der Grenzen bleibt er offen und nennt sie, sonst gilt die Größe', async () => {
+    const { wrapper } = await mountStudio(twoTabs)
+    await select(wrapper).setValue('edit')
+    expect((select(wrapper).element as HTMLSelectElement).value).toBe('desktop')
+    const dialog = () => wrapper.find('.browser-viewport')
+    expect(dialog().find('h1').text()).toBe('Eigene Größe')
+    expect(dialog().find('input[name="width"]').element).toHaveProperty('value', '1024')
+    await dialog().find('input[name="width"]').setValue('2000')
+    await dialog().find('form').trigger('submit')
+    expect(dialog().find('[role="alert"]').text()).toBe('Breite 320–1920, Höhe 320–1440')
+    expect(useBrowserTabsStore().active?.viewport).toEqual({ preset: 'desktop' })
+    await dialog().find('input[name="width"]').setValue('1280')
+    await dialog().find('form').trigger('submit')
+    await flushPromises()
+    expect(dialog().exists()).toBe(false)
+    expect(useBrowserTabsStore().active?.viewport).toEqual({ preset: 'custom', width: 1280, height: 768 })
+    expect((select(wrapper).element as HTMLSelectElement).value).toBe('custom')
+    expect(
+      select(wrapper)
+        .findAll('option')
+        .map((option) => option.text())
+    ).toContain('Eigene Größe · 1280 × 768')
+  })
+})
