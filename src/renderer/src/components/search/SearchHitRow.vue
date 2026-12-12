@@ -3,7 +3,8 @@
  * Der Inhalt einer Zeile der Suche (suche/02, Q7): Symbol, Titel mit
  * Hervorhebung, ein Wort zum Stand, rechts der Kontext oder das Kürzel. Eine
  * Fundstelle im Reiter „Text“ (suche/06): Zeilennummer und Ausschnitt; bei
- * einem Chat (suche/08) die Nummer der Nachricht.
+ * einem Chat (suche/08) die Nummer der Nachricht. Unter einer gekürzten Gruppe
+ * „Alle …“, das in ihren Reiter wechselt.
  */
 import { computed } from 'vue'
 import type { SearchHit } from '../../search/app-search'
@@ -26,10 +27,14 @@ const dot = computed(() => (props.hit.glyph && 'dot' in props.hit.glyph ? props.
 </script>
 
 <template>
-  <template v-if="hit.line !== undefined">
-    <span class="line-number"
-      ><span class="visually-hidden">{{ lineLabel }}</span><span aria-hidden="true">{{ hit.line }}</span></span
-    >
+  <template v-if="hit.more">
+    <span class="glyph"><AppIcon :name="hit.icon" /></span>
+    <span class="label">{{ t.search.more(t.search.tabs[hit.more]) }}</span>
+  </template>
+  <template v-else-if="hit.line !== undefined">
+    <!-- Für Screenreader das Wort, zu sehen nur die Zahl: getrennt, damit `.line-number` nur die Zahl enthält. -->
+    <span class="visually-hidden">{{ lineLabel }}</span>
+    <span class="line-number" aria-hidden="true">{{ hit.line }}</span>
     <MarkedText class="snippet" :parts="hit.parts" />
   </template>
   <template v-else>

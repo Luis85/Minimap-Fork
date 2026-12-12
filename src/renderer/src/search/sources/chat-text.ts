@@ -120,25 +120,17 @@ function threadHits(thread: ChatTextThread, data: ChatTextData, pattern: RegExp,
     const line = messageLine(sender, message.body, references, pattern)
     if (!line) continue
     hits.push({
-      id: JSON.stringify([thread.id, message.id]),
+      id: `${thread.id}:${message.id}`,
       source: 'chat-text',
       parts: messageParts(sender, pattern, line),
       icon: 'chat',
       line: index + 1,
       group: head,
+      place: { kind: 'chat', threadId: thread.id, messageId: message.id },
       ...(thread.lifecycle === 'archived' && { faded: true })
     })
   }
   return hits
-}
-
-const placeOf = (hit: SearchHit): { threadId: string; messageId: string } | undefined => {
-  try {
-    const [threadId, messageId] = JSON.parse(hit.id) as unknown[]
-    return typeof threadId === 'string' && typeof messageId === 'string' ? { threadId, messageId } : undefined
-  } catch {
-    return undefined
-  }
 }
 
 export function chatTextSource(input: ChatTextInput): SearchSource {
@@ -166,9 +158,8 @@ export function chatTextSource(input: ChatTextInput): SearchSource {
   return {
     id: 'chat-text',
     search,
-    open(hit) {
-      const place = placeOf(hit)
-      if (place) input.open(place.threadId, place.messageId)
+    open({ place }) {
+      if (place?.kind === 'chat') input.open(place.threadId, place.messageId)
     }
   }
 }

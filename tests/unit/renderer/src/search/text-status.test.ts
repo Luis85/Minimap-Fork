@@ -4,9 +4,10 @@ import { textStatus } from '@src/renderer/src/search/text-status'
 import type { SearchGroup } from '@src/renderer/src/search/app-search'
 
 const hit = (id: string) => ({ id, source: 'text' as const, parts: [], icon: 'file' as const })
+const head = (key: string) => ({ key, parts: [], icon: 'file' as const })
 const groups: SearchGroup[] = [
-  { id: 'in-0', hits: [hit('a'), hit('b')] },
-  { id: 'in-1', hits: [hit('c')] }
+  { id: 'in-0', head: head('a.ts'), hits: [hit('a'), hit('b')] },
+  { id: 'in-1', head: head('b.ts'), hits: [hit('c')] }
 ]
 
 describe('Zustand des Reiters „Text“ (suche/06)', () => {
@@ -28,7 +29,7 @@ describe('Zustand des Reiters „Text“ (suche/06)', () => {
 
   it('zählt Chats getrennt von Dateien (suche/08); ein Ausfall von ripgrep bleibt ein Fehler', () => {
     const chat = (id: string) => ({ id, source: 'chat-text' as const, parts: [], icon: 'chat' as const })
-    const mixed: SearchGroup[] = [{ id: 'in-0', hits: [chat('x'), chat('y')] }, ...groups]
+    const mixed: SearchGroup[] = [{ id: 'in-0', head: head('chat:x'), hits: [chat('x'), chat('y')] }, ...groups]
     expect(textStatus({ query: 'su', busy: false, failed: undefined, groups: mixed })).toEqual({
       kind: 'found',
       lines: 5,

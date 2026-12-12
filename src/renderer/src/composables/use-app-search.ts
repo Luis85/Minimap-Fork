@@ -1,10 +1,12 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { reportError } from '../errors/report-error'
 import {
+  browseGroups,
   emptyGroups,
   flatHits,
   groupResults,
   parseQuery,
+  showsRecent,
   sourcesFor,
   tabsFor,
   withTab,
@@ -44,8 +46,11 @@ export function useAppSearch(initialTab: SearchTab) {
   /** Enter kam, bevor es Treffer zur Eingabe gab (suche/04): so öffnet es, sobald einer da ist. */
   let enterMode: OpenMode | undefined
 
-  /** Ohne Eingabe unter „Alle“ fragt die Suche keine Quelle (Q4). */
-  const browsing = computed(() => parsed.value.tab === 'all' && !parsed.value.query)
+  /**
+   * Ohne Eingabe fragt die Suche unter „Alle“ keine Quelle (Q4) und unter „Dateien“
+   * nicht den Index: Dort steht nur, was zuletzt verwendet wurde (Klickdummy).
+   */
+  const browsing = computed(() => !parsed.value.query && (parsed.value.tab === 'all' || parsed.value.tab === 'files'))
 
   watch(
     [() => parsed.value.tab, () => parsed.value.query, sources, browsing],
@@ -93,9 +98,12 @@ export function useAppSearch(initialTab: SearchTab) {
   // Schließt die Suche, endet auch eine laufende Textsuche im Hauptprozess.
   onScopeDispose(() => controller?.abort())
 
-  const groups = computed(() =>
-    browsing.value ? emptyGroups({ quick: quick(), recent: recent() }) : groupResults(parsed.value.tab, results.value)
-  )
+  const groups = computed(() => {
+    const { tab, query: asked } = parsed.value
+    if (asked) return groupResults(tab, results.value)
+    if (tab === 'all') return emptyGroups({ quick: quick(), recent: recent() })
+    return showsRecent(tab) ? browseGroups(tab, recent(), results.value) : groupResults(tab, results.value)
+  })
   const hits = computed(() => flatHits(groups.value))
   /** Im Reiter „Text“ (suche/06): was unter den Treffern steht; sonst nichts. */
   const text = computed(() =>
@@ -142,8 +150,18 @@ export function useAppSearch(initialTab: SearchTab) {
     chosenTab.value = next.tab
   }
 
-  /** Schließt die Suche und öffnet dann den Treffer: Der Fokus ist dann schon zurück. */
+  // Mod+P und Mod+F bei offener Suche (suche/02): Der Dialog-Store bittet um einen Reiter.
+  watch(
+    () => dialogs.open,
+    (shown, before) => {
+      if (shown === before || shown?.kind !== 'app-search' || before?.kind !== 'app-search') return
+      if (tabs.value.includes(shown.tab)) chooseTab(shown.tab)
+    }
+  )
+
+  /** Schließt die Suche und öffnet dann den Treffer: Der Fokus ist dann schon zurück. „Alle …“ wechselt den Reiter. */
   async function open(hit: SearchHit | undefined, mode: OpenMode): Promise<void> {
+    if (hit?.more) return chooseTab(hit.more)
     if (!hit && pending.value) enterMode = mode
     const source = hit && (recentOpener(hit) ?? sources.value.find(({ id }) => id === hit.source))
     if (!hit || !source) return

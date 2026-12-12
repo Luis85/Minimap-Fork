@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  browseGroups,
   cycleTab,
   emptyGroups,
   flatHits,
@@ -72,12 +73,24 @@ describe('Gruppen (suche/02, Q21, Q4)', () => {
       ['files', many('files', 5)]
     ])
     const groups = groupResults('all', results)
-    expect(groups.map(({ id, hits, more }) => [id, hits.length, more])).toEqual([
-      ['sessions', 5, 'sessions'],
-      ['files', 5, undefined],
-      ['actions', 2, undefined],
-      ['shells', 1, undefined]
+    expect(groups.map(({ id, hits }) => [id, hits.filter(({ more }) => !more).length])).toEqual([
+      ['sessions', 5],
+      ['files', 5],
+      ['actions', 2],
+      ['shells', 1]
     ])
+  })
+
+  it('unter einer gekürzten Gruppe die Zeile „Alle …“: Sie führt in den Reiter und zählt bei ↑/↓ mit', () => {
+    const groups = groupResults('all', new Map([['sessions', many('sessions', 7)]]))
+    expect(groups[0]!.hits.at(-1)).toEqual({
+      id: 'more:sessions',
+      source: 'sessions',
+      parts: [],
+      icon: 'arrow',
+      more: 'sessions'
+    })
+    expect(flatHits(groups)).toHaveLength(6)
   })
 
   it('Worktrees und Terminals haben keinen Reiter: Auch mit mehr als fünf führt kein Link weiter', () => {
@@ -121,6 +134,30 @@ describe('Gruppen (suche/02, Q21, Q4)', () => {
   })
 })
 
+describe('Reiter ohne Eingabe: zuletzt verwendet oben (Klickdummy)', () => {
+  const recent = [
+    { id: 'sessions' as const, hits: [hit('sessions', 'sessions-3')] },
+    { id: 'files' as const, hits: [hit('files', 'a.md')] }
+  ]
+
+  it('oben „Zuletzt verwendet“ der Kategorie, darunter die übrigen ohne diese', () => {
+    const groups = browseGroups('sessions', recent, new Map([['sessions', many('sessions', 4)]]))
+    expect(groups.map(({ id, hits }) => [id, hits.map(({ id: one }) => one)])).toEqual([
+      ['recent', ['sessions-3']],
+      ['sessions', ['sessions-0', 'sessions-1', 'sessions-2']]
+    ])
+  })
+
+  it('unter „Dateien“ nur, was zuletzt verwendet wurde; ohne zuletzt Verwendetes nur die Quelle', () => {
+    expect(browseGroups('files', recent, new Map([['files', many('files', 3)]]))).toEqual([
+      { id: 'recent', hits: recent[1]!.hits }
+    ])
+    expect(browseGroups('chats', recent, new Map([['chats', many('chats', 1)]]))).toEqual([
+      { id: 'chats', hits: many('chats', 1) }
+    ])
+  })
+})
+
 describe('Gruppen im Reiter „Text“ (suche/06, Q22)', () => {
   it('gruppiert die Fundstellen je Datei in der Folge ihres ersten Treffers, ohne die Grenze unter „Alle“', () => {
     const head = (key: string) => ({ key, parts: [{ text: key, match: false }], icon: 'file' as const })
@@ -132,17 +169,27 @@ describe('Gruppen im Reiter „Text“ (suche/06, Q22)', () => {
     ])
   })
 
-  it('die Chats vor den Dateien, gleich welche Quelle zuerst meldet (suche/08)', () => {
+  it('Tickets und Specs vor den Chats, diese vor den übrigen Dateien, gleich wer zuerst meldet (Klickdummy)', () => {
     const head = (key: string) => ({ key, parts: [{ text: key, match: false }], icon: 'file' as const })
-    const file = { ...hit('text', 'f'), line: 1, group: head('a.ts') }
+    const inFile = (path: string): SearchHit => ({
+      ...hit('text', path),
+      line: 1,
+      group: head(path),
+      place: { kind: 'file', path, line: 1, column: 1 }
+    })
     const chat: SearchHit = { ...hit('chat-text', 'c'), line: 2, group: { ...head('chat:x'), icon: 'chat' } }
     const groups = groupResults(
       'text',
       new Map<SourceId, SearchHit[]>([
-        ['text', [file]],
+        ['text', [inFile('a.ts'), inFile('.scratch/suche/issues/06.md'), inFile('src/.scratch.ts')]],
         ['chat-text', [chat]]
       ])
     )
-    expect(groups.map(({ head: shown }) => shown?.key)).toEqual(['chat:x', 'a.ts'])
+    expect(groups.map(({ head: shown }) => shown?.key)).toEqual([
+      '.scratch/suche/issues/06.md',
+      'chat:x',
+      'a.ts',
+      'src/.scratch.ts'
+    ])
   })
 })

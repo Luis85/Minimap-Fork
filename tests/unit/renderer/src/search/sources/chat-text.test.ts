@@ -84,7 +84,12 @@ describe('Chats im Reiter „Text“ (suche/08)', () => {
     ])
     const [hit, ...rest] = await searched(chats, 'polarlicht')
     expect(rest).toEqual([])
-    expect(hit).toMatchObject({ source: 'chat-text', icon: 'chat', line: 2, id: JSON.stringify(['a', 'm2']) })
+    expect(hit).toMatchObject({
+      source: 'chat-text',
+      icon: 'chat',
+      line: 2,
+      place: { kind: 'chat', threadId: 'a', messageId: 'm2' }
+    })
     expect(text(hit!)).toBe('Wächter: Heute gibt es POLARLICHT (a.b) und Polarlicht')
     expect(marked(hit!)).toEqual(['POLARLICHT', 'Polarlicht'])
     expect(hit!.beside).toBeFalsy()
@@ -184,7 +189,8 @@ describe('Chats im Reiter „Text“ (suche/08)', () => {
     const [hit] = await searched(chats, 'polar')
     chats.open(hit!, 'beside')
     expect(open).toHaveBeenCalledExactlyOnceWith('a', 'm1')
-    chats.open({ ...hit!, id: 'kaputt' }, 'here')
+    chats.open({ ...hit!, place: undefined }, 'here')
+    chats.open({ ...hit!, place: { kind: 'file', path: 'a.md', line: 1, column: 1 } }, 'here')
     expect(open).toHaveBeenCalledOnce()
   })
 })

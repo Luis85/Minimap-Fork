@@ -64,7 +64,7 @@ describe('Reiter „Text“ der Suche (suche/06)', () => {
     await flushPromises()
     expect(wrapper.findAll('.group-head.file .head-name').map((head) => head.text())).toEqual(['a.ts', 'README.md'])
     const first = wrapper.get('[role="option"].line')
-    expect(first.get('.line-number').text()).toContain('12')
+    expect(first.get('.line-number').text()).toBe('12')
     expect(first.get('.snippet mark').text()).toBe('suche')
     expect(hint(mounted)).toBe('3 Fundstellen in 2 Dateien')
   })

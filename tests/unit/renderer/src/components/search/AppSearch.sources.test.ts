@@ -140,4 +140,40 @@ describe('AppSearch: Sessions, Tickets, Chats und Terminals (suche/03)', () => {
     expect(open).toHaveBeenCalledWith({ kind: 'shell', shell: 'sh1' })
     mounted.wrapper.unmount()
   })
+
+  it('beginnt nicht neu, wenn sich der Stand der Aktionen ändert: Markierung und Treffer bleiben (suche/02)', async () => {
+    const mounted = mountSearch('sessions')
+    await type(mounted, 'projekt')
+    press(mounted.field, 'ArrowDown')
+    await flushPromises()
+    useStartupStore().claude = { state: 'checking' }
+    await flushPromises()
+    expect(mounted.wrapper.findAll('[role="option"]')[1]!.attributes('aria-selected')).toBe('true')
+    expect(rows(mounted)).toHaveLength(2)
+    mounted.wrapper.unmount()
+  })
+
+  it('Mod+P und Mod+F bei offener Suche wechseln in „Dateien“ und „Sessions“, die Eingabe bleibt', async () => {
+    const mounted = mountSearch()
+    const selected = () => mounted.wrapper.get('[role="tab"][aria-selected="true"]').text()
+    await type(mounted, 'projekt')
+    // Mod+P kommt als Befehl des Menüs über den Dialog-Store.
+    expect(useDialogsStore().openAppSearch('files')).toBe(true)
+    await flushPromises()
+    expect(selected()).toBe('Dateien')
+    press(mounted.field, 'f', { ctrlKey: true })
+    await flushPromises()
+    expect(selected()).toBe('Sessions')
+    expect(mounted.field.value).toBe('projekt')
+    // Auch derselbe Reiter noch einmal: Jede Bitte zählt.
+    press(mounted.field, 'p', { ctrlKey: true })
+    await flushPromises()
+    expect(selected()).toBe('Dateien')
+    mounted.wrapper.get('[data-tab="sessions"]').element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    useDialogsStore().openAppSearch('files')
+    await flushPromises()
+    expect(selected()).toBe('Dateien')
+    mounted.wrapper.unmount()
+  })
 })

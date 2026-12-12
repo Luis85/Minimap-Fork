@@ -8,7 +8,7 @@ const folders = [
 
 describe('folderSource (suche/05, Q26)', () => {
   it('nennt ohne Eingabe alle Ordner, fehlende zurückgenommen', () => {
-    const hits = folderSource({ folders, open: vi.fn() }).search('')
+    const hits = folderSource({ folders: () => folders, open: vi.fn() }).search('')
     expect(hits.map(({ id, context, faded }) => [id, context, faded])).toEqual([
       ['/projekte/minimap', '/projekte/minimap', false],
       ['/projekte/notizen', '/projekte/notizen', true]
@@ -17,7 +17,7 @@ describe('folderSource (suche/05, Q26)', () => {
 
   it('findet unscharf nach Namen und öffnet den Pfad', () => {
     const open = vi.fn()
-    const source = folderSource({ folders, open })
+    const source = folderSource({ folders: () => folders, open })
     const [hit, ...rest] = source.search('noti')
     expect(rest).toEqual([])
     expect(hit!.parts.some(({ match }) => match)).toBe(true)

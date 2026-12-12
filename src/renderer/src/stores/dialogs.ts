@@ -138,11 +138,18 @@ export const useDialogsStore = defineStore('dialogs', () => {
   /**
    * Öffnet die Suche der App mit `tab` (suche/02): Lupe, Mod+K, Mod+P und „Datei
    * suchen“ mit „Dateien“ (suche/04); mit `target` für „Datei wählen“ in einem
-   * leeren Feld. Nicht über einem Dialog und nicht über einer anderen Suche. Nicht
+   * leeren Feld. Ist sie schon offen, wechselt sie nur den Reiter. Nicht über einem
+   * Dialog und nicht über einer anderen Suche (Dateiauswahl). Nicht
    * jeder Dialog steht in `open`, etwa der Hinweis zum Übernehmen; darum zählt
    * der Stapel der Overlays.
    */
   function openAppSearch(tab: SearchTab = 'all', target?: SearchTarget): boolean {
+    // Ist die Suche schon offen (Mod+P, Mod+F), wechselt sie in den Reiter: ein neues Objekt, auch bei gleichem Reiter.
+    const shown = open.value
+    if (shown?.kind === 'app-search') {
+      open.value = { ...shown, tab }
+      return true
+    }
     return !overlays.has('dialog', 'search') && show({ kind: 'app-search', tab, ...(target && { target }) })
   }
 

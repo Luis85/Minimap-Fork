@@ -34,6 +34,8 @@ export const search: SearchMessages = {
   groups: {
     quick: 'Quick actions',
     recent: 'Recently used',
+    /** Auf der Startseite: die zuletzt geöffneten Ordner (Q26). */
+    opened: 'Recently opened',
     sessions: 'Sessions',
     tickets: 'Tickets',
     files: 'Files',

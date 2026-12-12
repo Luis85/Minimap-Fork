@@ -105,9 +105,8 @@ describe('Textsuche mit ripgrep (suche/06)', () => {
   })
 
   it('ohne den Ordner der Umgebung: failed, nicht rg-missing', async () => {
-    const program = (await import('@vscode/ripgrep')).rgPath
     const run = { ...runOf('suche'), root: join(root, 'gibt-es-nicht') }
-    expect(await runRipgrep(program, run, () => undefined)).toEqual({ reason: 'failed' })
+    expect(await ripgrepTextSearch.search(run, () => undefined)).toEqual({ reason: 'failed' })
   })
 
   it('nimmt im Paket das Programm außerhalb des asar-Archivs', () => {

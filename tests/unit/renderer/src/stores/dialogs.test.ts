@@ -66,10 +66,17 @@ describe('Der offene Dialog ist ein Zustand (app-rahmen/52)', () => {
     expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'all' })
     expect(overlays.stack.map(({ kind }) => kind)).toEqual(['search'])
     expect(dialogs.busy()).toBe(false)
-    // Über der offenen Suche geht keine zweite auf, auch nicht über einer Dateiauswahl.
-    expect(dialogs.openAppSearch('files')).toBe(false)
-    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'all' })
+    // Über der offenen Suche geht keine zweite auf: Sie wechselt den Reiter (Mod+P, Mod+F), jedes Mal als neue Bitte.
+    const before = dialogs.open
+    expect(dialogs.openAppSearch('files')).toBe(true)
+    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files' })
+    expect(overlays.stack.map(({ kind }) => kind)).toEqual(['search'])
+    const files = dialogs.open
+    dialogs.openAppSearch('files')
+    expect(dialogs.open).not.toBe(files)
+    expect(dialogs.open).not.toBe(before)
     dialogs.close('app-search')
+    // Auch nicht über einer Dateiauswahl.
     const picker = overlays.open('search')
     expect(dialogs.openAppSearch()).toBe(false)
     overlays.close(picker)

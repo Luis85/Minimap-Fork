@@ -94,7 +94,16 @@ export interface SearchHit {
   line?: number | undefined
   /** Im Reiter „Text“: die Datei, das Ticket oder der Chat, unter dem die Zeile steht. */
   group?: HitGroup | undefined
+  /** Eine Fundstelle: wo sie steht; `open` liest sie hier, nicht aus der ID. */
+  place?: HitPlace | undefined
+  /** Unter „Alle“ die Zeile „Alle …“ am Ende einer gekürzten Gruppe: Sie wechselt in diesen Reiter. */
+  more?: SearchTab | undefined
 }
+
+/** Wo eine Fundstelle steht (Reiter „Text“): in einer Datei an Zeile und Spalte, oder in einer Nachricht eines Chats. */
+export type HitPlace =
+  | { kind: 'file'; path: string; line: number; column: number }
+  | { kind: 'chat'; threadId: string; messageId: string }
 
 /** Der Kopf einer Gruppe im Reiter „Text“ (suche/06): je Datei, Ticket oder Chat einer. */
 export interface HitGroup {
@@ -135,17 +144,17 @@ export interface SearchSource {
   open(hit: SearchHit, mode: OpenMode): void
 }
 
-/** `in-<n>`: eine Gruppe je Datei im Reiter „Text“ (suche/06). */
-type GroupId = 'quick' | 'recent' | SourceId | `in-${number}`
+/**
+ * Die Gruppen mit Namen im Katalog (`search.groups`): Schnellaktionen, zuletzt
+ * verwendet (in einem Reiter ohne Eingabe), zuletzt geöffnete Ordner (Startseite)
+ * und je Quelle eine; die Quellen des Reiters „Text“ haben stattdessen Köpfe.
+ */
+export type NamedGroupId = 'quick' | 'recent' | 'opened' | Exclude<SourceId, 'text' | 'chat-text'>
 
-export interface SearchGroup {
-  id: GroupId
-  hits: readonly SearchHit[]
-  /** Unter „Alle“, wenn die Gruppe mehr hat: der Reiter mit allen. */
-  more?: SearchTab
-  /** Statt des Namens der Gruppe: Datei, Ticket oder Chat (Reiter „Text“). */
-  head?: HitGroup
-}
+export type SearchGroup =
+  | { id: NamedGroupId; hits: readonly SearchHit[]; head?: undefined }
+  /** Eine Gruppe je Datei, Ticket oder Chat im Reiter „Text“ (suche/06): statt des Namens ihr Kopf. */
+  | { id: `in-${number}`; hits: readonly SearchHit[]; head: HitGroup }
 
 export function tabsFor(inEnvironment: boolean): readonly SearchTab[] {
   return inEnvironment ? SEARCH_TABS : START_TABS
@@ -184,34 +193,82 @@ export function sourcesFor<S extends Pick<SearchSource, 'id'>>(tab: SearchTab, s
   )
 }
 
+/** Die Tickets und Specs des Boards: Ihre Fundstellen stehen vorn (Klickdummy). */
+const TICKETS = '.scratch/'
+
+const inTickets = ({ place }: SearchHit): boolean => place?.kind === 'file' && place.path.startsWith(TICKETS)
+
 /**
- * Die Quellen im Reiter „Text“ in fester Folge (suche/08): die Chats vor den
- * Dateien wie im Klickdummy; so springt die Liste nicht, während ripgrep streamt.
+ * Der Reiter „Text“ in fester Folge wie im Klickdummy: zuerst Tickets und Specs
+ * (`.scratch/`), dann die Chats (suche/08), dann die übrigen Dateien. So springt
+ * die Liste nicht, während ripgrep streamt.
  */
-const TEXT_ORDER: readonly SourceId[] = ['chat-text', 'text']
+function textOrder(results: ReadonlyMap<SourceId, readonly SearchHit[]>): SearchHit[] {
+  const files = results.get('text') ?? []
+  return [...files.filter(inTickets), ...(results.get('chat-text') ?? []), ...files.filter((hit) => !inTickets(hit))]
+}
+
+/** Die Zeile „Alle …“ unter einer gekürzten Gruppe; Enter wechselt in den Reiter (suche/02). */
+const moreHit = (source: SourceId, tab: SearchTab): SearchHit => ({
+  id: `more:${tab}`,
+  source,
+  parts: [],
+  icon: 'arrow',
+  more: tab
+})
 
 /** Die Gruppen zu den Treffern je Quelle: unter „Alle“ in fester Folge und gekürzt, sonst die des Reiters ganz. */
 export function groupResults(tab: SearchTab, results: ReadonlyMap<SourceId, readonly SearchHit[]>): SearchGroup[] {
-  if (tab === 'text') return headedGroups(TEXT_ORDER.flatMap((id) => results.get(id) ?? []))
+  if (tab === 'text') return headedGroups(textOrder(results))
   if (tab !== 'all') {
     return sourcesFor(
       tab,
       [...results.keys()].map((id) => ({ id }))
-    )
-      .map(({ id }) => ({ id, hits: results.get(id) ?? [] }))
-      .filter(({ hits }) => hits.length)
+    ).flatMap(({ id }) => {
+      const hits = results.get(id) ?? []
+      return hits.length && id !== 'text' && id !== 'chat-text' ? [{ id, hits }] : []
+    })
   }
   return SOURCE_ORDER.flatMap((id) => {
     const hits = results.get(id) ?? []
     if (!hits.length) return []
     const more = hits.length > GROUP_LIMIT ? SOURCE_TAB[id] : undefined
-    return [{ id, hits: hits.slice(0, GROUP_LIMIT), ...(more && { more }) }]
+    const shown = hits.slice(0, GROUP_LIMIT)
+    return [{ id, hits: more ? [...shown, moreHit(id, more)] : shown }]
   })
+}
+
+/** Reiter, die ohne Eingabe oben zeigen, was zuletzt verwendet wurde (Klickdummy). */
+const RECENT_TABS: readonly SearchTab[] = ['sessions', 'tickets', 'files', 'chats']
+
+/** Zeigt der Reiter ohne Eingabe „Zuletzt verwendet“? */
+export const showsRecent = (tab: SearchTab): boolean => RECENT_TABS.includes(tab)
+
+/**
+ * Ohne Eingabe in einem Reiter mit „Zuletzt verwendet“ (Klickdummy): oben die
+ * zuletzt verwendeten seiner Kategorie, darunter die übrigen; unter „Dateien“ nur
+ * die zuletzt verwendeten.
+ */
+export function browseGroups(
+  tab: SearchTab,
+  recent: readonly SearchGroup[],
+  results: ReadonlyMap<SourceId, readonly SearchHit[]>
+): SearchGroup[] {
+  const latest = recent.find(({ id }) => id === tab)?.hits ?? []
+  const shown = new Set(latest.map(({ id }) => id))
+  const rest =
+    tab === 'files'
+      ? []
+      : groupResults(tab, results).flatMap((group) => {
+          const hits = group.hits.filter(({ id }) => !shown.has(id))
+          return hits.length ? [{ ...group, hits }] : []
+        })
+  return [...(latest.length ? [{ id: 'recent' as const, hits: latest }] : []), ...rest]
 }
 
 /**
  * Ohne Eingabe unter „Alle“ (Q4): oben die Schnellaktionen, darunter je Kategorie,
- * was zuletzt verwendet wurde (`recent`, kommt mit suche/05).
+ * was zuletzt verwendet wurde (`recent`, suche/05).
  */
 export function emptyGroups({
   quick,

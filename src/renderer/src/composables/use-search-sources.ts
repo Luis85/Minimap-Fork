@@ -1,5 +1,6 @@
-import { computed, type ComputedRef } from 'vue'
+import { computed, ref, type ComputedRef } from 'vue'
 import { api } from '../app/api'
+import { reportError } from '../errors/report-error'
 import type { SearchGroup, SearchHit, SearchSource } from '../search/app-search'
 import { actionSource } from '../search/sources/actions'
 import { textSource } from '../search/sources/text'
@@ -24,7 +25,7 @@ interface SearchSources {
   quick(): SearchHit[]
   /** Je Kategorie, was zuletzt verwendet wurde (Q24); auf der Startseite die Ordner (Q26). */
   recent(): SearchGroup[]
-  /** Wer einen Treffer aus `recent` öffnet; für Treffer einer Quelle `undefined`. */
+  /** Wer eine Datei aus `recent` öffnet; die übrigen Treffer öffnet ihre Quelle. */
   recentOpener(hit: SearchHit): Pick<SearchSource, 'open'> | undefined
   /** Nach dem Öffnen über die Suche: zählt, wo kein Store es selbst meldet (suche/05). */
   noteOpened(hit: SearchHit): void
@@ -43,17 +44,23 @@ export function useSearchSources(): SearchSources {
   const commands = useAppCommandsStore()
   const view = useViewStore()
   const inEnvironment = computed(() => !!environments.environment)
-  const recentSearch = useRecentSearch(inEnvironment, () => environments.environment?.path)
 
-  const actions = computed(() =>
-    actionSource({
+  // Ob eine Aufzeichnung läuft, weiß nur der Hauptprozess; er prüft beim Ausführen noch einmal.
+  const recording = ref(false)
+  api.app.recording().then(
+    (running) => void (recording.value = running === true),
+    (error: unknown) => reportError('Suche: Aufzeichnung', error)
+  )
+
+  // Der Stand kommt erst beim Suchen: So beginnt eine Änderung die offene Suche nicht neu.
+  const actions = actionSource({
+    read: () => ({
       messages: t.value,
       state: {
         host: api.host.id,
         inEnvironment: inEnvironment.value,
         claudeReady: startup.claude?.state === 'ok',
-        // Ob eine Aufzeichnung läuft, weiß nur der Hauptprozess; er prüft beim Ausführen.
-        recording: false
+        recording: recording.value
       },
       fileOpen: view.activeFile !== undefined,
       // Die Suche ist schon zu: Der Fokus ist zurück beim Auslöser.
@@ -61,10 +68,10 @@ export function useSearchSources(): SearchSources {
         ? {
             'workspace-switcher': () => showWorkspaceSwitcher(switcher, document.activeElement)
           }
-        : {},
-      run: commands.run
-    })
-  )
+        : {}
+    }),
+    run: commands.run
+  })
 
   // Kein reaktiver Zustand: Der Index der Dateien gehört zu dieser Suche (suche/04).
   const files = useFileSource(inEnvironment.value)
@@ -78,15 +85,24 @@ export function useSearchSources(): SearchSources {
   // Die Quellen einer Umgebung kommen hinter `inEnvironment` dazu (suche/03–06).
   // suche/03: Sessions, Tickets, Chats, Worktrees und Terminals.
   const environmentSources = useEnvironmentSearchSources()
+  const recentSearch = useRecentSearch(
+    inEnvironment,
+    () => environments.environment?.path,
+    (id) => {
+      const found = environmentSources.find((source) => source.id === id)?.search('', new AbortController().signal)
+      return Array.isArray(found) ? found : []
+    }
+  )
+  // Hängt nur an `inEnvironment`: Die Quellen lesen ihren Stand selbst beim Suchen (suche/02).
   const sources = computed<readonly SearchSource[]>(() => [
-    actions.value,
-    ...(inEnvironment.value ? [...environmentSources, ...(files ? [files] : []), text] : [recentSearch.folders.value])
+    actions,
+    ...(inEnvironment.value ? [...environmentSources, ...(files ? [files] : []), text] : [recentSearch.folders])
   ])
 
   return {
     sources,
     inEnvironment,
-    quick: () => actions.value.quick(),
+    quick: () => actions.quick(),
     recent: () => recentSearch.groups(),
     recentOpener: (hit) => recentSearch.opener(hit),
     noteOpened: (hit) => recentSearch.noteOpened(hit)

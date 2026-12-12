@@ -19,7 +19,8 @@ import { queryPieces } from '../../explorer/fuzzy'
 import type { SearchHit, SearchIcon, SearchSource } from '../app-search'
 import { rankByMatch } from '../match'
 
-export interface ActionSourceInput {
+/** Der Stand, nach dem Befehle frei sind; erst beim Suchen gelesen. */
+export interface ActionState {
   messages: Messages
   /** Wie das Menü des Fensters den Stand sieht; danach sind Befehle frei oder gesperrt. */
   state: AppMenuState
@@ -27,6 +28,14 @@ export interface ActionSourceInput {
   fileOpen: boolean
   /** Die Befehle der Oberfläche, die sich von hier starten lassen, mit ihrem Handler. */
   ui: Partial<Record<UiCommandId, () => void>>
+}
+
+export interface ActionSourceInput {
+  /**
+   * Der Stand jetzt. Gelesen bei jeder Suche, nicht beim Anlegen: Eine Änderung
+   * (Claude Code geprüft, eine Datei offen) beginnt die offene Suche nicht neu.
+   */
+  read(): ActionState
   /** Führt einen Befehl des Menüs aus; in der App über den Hauptprozess (`stores/app-commands.ts`). */
   run(id: RunnableCommandId): void
 }
@@ -35,7 +44,7 @@ export interface ActionSourceInput {
 const NOT_HERE: ReadonlySet<AppMenuCommandId> = new Set(['file-search', 'language', 'auto-save'])
 
 /** „Speichern“ nur mit offener Datei, „Startseite“ nur außerhalb von ihr (Klickdummy). */
-function meaningful(id: AppMenuCommandId, { state, fileOpen }: ActionSourceInput): boolean {
+function meaningful(id: AppMenuCommandId, { state, fileOpen }: ActionState): boolean {
   if (id === 'save') return fileOpen
   if (id === 'start-page') return state.inEnvironment
   return true
@@ -83,8 +92,8 @@ interface Action {
 
 const isRunnable = (id: string): id is RunnableCommandId => (runnableCommandIds as readonly string[]).includes(id)
 
-function actionsOf(input: ActionSourceInput): Action[] {
-  const { messages, state, ui, run } = input
+function actionsOf(input: ActionState, run: ActionSourceInput['run']): Action[] {
+  const { messages, state, ui } = input
   const menu = menuEntries(appMenuCommands, messages, state, state.host)
     .filter(({ id, enabled }) => enabled && !NOT_HERE.has(id) && isRunnable(id) && meaningful(id, input))
     .map(({ id, label, keys }) => ({
@@ -106,7 +115,10 @@ export function actionSource(input: ActionSourceInput): Omit<SearchSource, 'sear
   search(query: string, signal?: AbortSignal): SearchHit[]
   quick(): SearchHit[]
 } {
-  const actions = actionsOf(input)
+  const actions = (): { list: Action[]; state: ActionState } => {
+    const state = input.read()
+    return { list: actionsOf(state, input.run), state }
+  }
   const hitOf = (action: Action, parts: SearchHit['parts']): SearchHit => ({
     id: action.id,
     source: 'actions',
@@ -118,9 +130,17 @@ export function actionSource(input: ActionSourceInput): Omit<SearchSource, 'sear
   return {
     id: 'actions',
     search: (query) =>
-      rankByMatch(actions, ({ title }) => title, queryPieces(query)).map(({ item, match }) => hitOf(item, match.parts)),
-    open: (hit) => actions.find(({ id }) => id === hit.id)?.run(),
-    // Auf der Startseite sind es ohnehin wenige: alle (Klickdummy).
-    quick: () => (input.state.inEnvironment ? actions.filter(({ id }) => QUICK.includes(id)) : actions).map(plain)
+      rankByMatch(actions().list, ({ title }) => title, queryPieces(query)).map(({ item, match }) =>
+        hitOf(item, match.parts)
+      ),
+    open: (hit) =>
+      actions()
+        .list.find(({ id }) => id === hit.id)
+        ?.run(),
+    quick: () => {
+      const { list, state } = actions()
+      // Auf der Startseite sind es ohnehin wenige: alle (Klickdummy).
+      return (state.state.inEnvironment ? list.filter(({ id }) => QUICK.includes(id)) : list).map(plain)
+    }
   }
 }

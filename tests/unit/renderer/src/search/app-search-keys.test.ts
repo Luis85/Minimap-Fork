@@ -60,9 +60,20 @@ describe('Tasten der Suche (suche/02, Q6)', () => {
     })
   })
 
-  it('die Markierung geht rundum; ohne Treffer bleibt sie bei 0 und hat keine Kennung', () => {
-    expect(steppedIndex(3, 2, 1)).toBe(0)
-    expect(steppedIndex(3, 0, -1)).toBe(2)
+  it('Mod+F und Mod+P wechseln bei offener Suche in „Sessions“ und „Dateien“, überall im Dialog', () => {
+    expect(appSearchKey(press({ key: 'f', ctrlKey: true, inField: false }), 'win32')).toEqual({
+      action: 'sessions-tab',
+      swallowed: true
+    })
+    expect(appSearchKey(press({ key: 'p', ctrlKey: true }), 'linux').action).toBe('files-tab')
+    expect(appSearchKey(press({ key: 'p', metaKey: true }), 'darwin').action).toBe('files-tab')
+    expect(appSearchKey(press({ key: 'f', ctrlKey: true, shiftKey: true }), 'win32').action).toBeUndefined()
+  })
+
+  it('die Markierung bleibt an den Enden stehen; ohne Treffer bleibt sie bei 0 und hat keine Kennung', () => {
+    expect(steppedIndex(3, 2, 1)).toBe(2)
+    expect(steppedIndex(3, 0, -1)).toBe(0)
+    expect(steppedIndex(3, 1, 1)).toBe(2)
     expect(steppedIndex(0, 0, 1)).toBe(0)
     expect(activeHitId(3, 1)).toBe('app-search-hit-1')
     expect(activeHitId(0, 0)).toBeUndefined()

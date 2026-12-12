@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AppMenuState } from '@src/shared/app-menu-commands'
 import { messagesFor } from '@src/shared/i18n'
-import { actionSource, type ActionSourceInput } from '@src/renderer/src/search/sources/actions'
+import { actionSource, type ActionState } from '@src/renderer/src/search/sources/actions'
 
 const de = messagesFor('de')
 const state = (fields: Partial<AppMenuState> = {}): AppMenuState => ({
@@ -13,14 +13,10 @@ const state = (fields: Partial<AppMenuState> = {}): AppMenuState => ({
 })
 const signal = new AbortController().signal
 
-function source(fields: Partial<ActionSourceInput> = {}) {
-  const input: ActionSourceInput = {
-    messages: de,
-    state: state(),
-    fileOpen: true,
-    ui: {},
-    run: vi.fn(),
-    ...fields
+function source(fields: Partial<ActionState> = {}) {
+  const input = {
+    read: (): ActionState => ({ messages: de, state: state(), fileOpen: true, ui: {}, ...fields }),
+    run: vi.fn()
   }
   return { input, actions: actionSource(input) }
 }
@@ -123,5 +119,18 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     ])
     const start = source({ state: state({ inEnvironment: false }) }).actions
     expect(ids(start.quick())).toEqual(ids(start.search('', signal)))
+  })
+
+  it('liest den Stand bei jeder Suche: eine laufende Aufzeichnung bietet „beenden“ statt „starten“ an', () => {
+    let recording = false
+    const actions = actionSource({
+      read: () => ({ messages: de, state: state({ recording }), fileOpen: false, ui: {} }),
+      run: vi.fn()
+    })
+    expect(ids(actions.search('', signal))).toContain('diagnostics-start')
+    recording = true
+    const found = ids(actions.search('', signal))
+    expect(found).toContain('diagnostics-stop')
+    expect(found).not.toContain('diagnostics-start')
   })
 })

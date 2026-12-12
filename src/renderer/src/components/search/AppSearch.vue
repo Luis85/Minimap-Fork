@@ -36,8 +36,7 @@ const activeDescendant = computed(() => activeHitId(search.hits.value.length, hi
 const indexOf = computed(() => new Map(search.hits.value.map((hit, index) => [hit, index])))
 const at = (hit: SearchHit): number => indexOf.value.get(hit) ?? -1
 /** Der Name einer Gruppe; eine Gruppe je Datei (Reiter „Text“) hat stattdessen ihren Kopf. */
-const groupName = (group: SearchGroup): string =>
-  group.id.startsWith('in-') ? '' : t.value.search.groups[group.id as keyof typeof t.value.search.groups]
+const groupName = (group: SearchGroup): string => (group.head ? '' : t.value.search.groups[group.id])
 /** Der Hinweis unter den Treffern: Stand der Textsuche oder „Nichts passt“. */
 const notice = computed((): { text: string; alert: boolean } | undefined => {
   const words = t.value.search
@@ -58,12 +57,18 @@ type KeyAction = NonNullable<ReturnType<typeof appSearchKey>['action']>
 const openHighlighted = (where: 'here' | 'beside'): void =>
   void search.open(search.hits.value[highlighted.value], where)
 const stepTab = (step: 1 | -1): void => search.chooseTab(cycleTab(search.tabs.value, search.tab.value, step))
+/** Mod+F und Mod+P bei offener Suche; auf der Startseite gibt es die Reiter nicht. */
+const toTab = (tab: SearchTab): void => {
+  if (search.tabs.value.includes(tab)) search.chooseTab(tab)
+}
 const keyActions: Record<KeyAction, () => void> = {
   close: () => emit('close'),
   next: () => search.move(1),
   previous: () => search.move(-1),
   'next-tab': () => stepTab(1),
   'previous-tab': () => stepTab(-1),
+  'sessions-tab': () => toTab('sessions'),
+  'files-tab': () => toTab('files'),
   open: () => openHighlighted('here'),
   'open-beside': () => openHighlighted('beside')
 }
@@ -104,8 +109,8 @@ function picked(hit: SearchHit, event: MouseEvent): void {
     <template #icon><AppIcon name="search" /></template>
     <div class="results">
       <ul id="app-search-hits" ref="list" role="listbox" :aria-label="t.search.hits">
-        <li v-for="group in search.groups.value" :key="group.id" role="presentation">
-          <SearchGroupHead :group="group" :name="groupName(group)" @more="search.chooseTab" />
+        <li v-for="group in search.groups.value" :key="group.head?.key ?? group.id" role="presentation">
+          <SearchGroupHead :group="group" :name="groupName(group)" />
           <ul role="group" :aria-labelledby="`app-search-group-${group.id}`">
             <li
               v-for="hit in group.hits"
@@ -113,7 +118,12 @@ function picked(hit: SearchHit, event: MouseEvent): void {
               :key="`${hit.source}:${hit.id}`"
               role="option"
               class="hit"
-              :class="{ highlighted: at(hit) === highlighted, faded: hit.faded, line: hit.line !== undefined }"
+              :class="{
+                highlighted: at(hit) === highlighted,
+                faded: hit.faded,
+                line: hit.line !== undefined,
+                more: hit.more
+              }"
               :aria-selected="at(hit) === highlighted"
               :data-hit="`${hit.source}:${hit.id}`"
               @mousemove="highlighted = at(hit)"
@@ -191,7 +201,8 @@ ul {
   background: var(--selected);
 }
 
-.hit.faded :deep(.name) {
+.hit.faded :deep(.name),
+.hit.more {
   color: var(--muted);
 }
 

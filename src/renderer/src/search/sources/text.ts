@@ -101,24 +101,6 @@ function ticketHead(path: string, { number, title, feature }: TextTicket): HitGr
   return { key: path, parts: [{ text: `#${number} ${title}`, match: false }], icon: 'ticket', context: feature }
 }
 
-/** Was `open` aus dem Treffer zurückliest. */
-interface Place {
-  path: string
-  line: number
-  column: number
-}
-
-const placeOf = (hit: SearchHit): Place | undefined => {
-  try {
-    const [path, line, column] = JSON.parse(hit.id) as unknown[]
-    return typeof path === 'string' && typeof line === 'number' && typeof column === 'number'
-      ? { path, line, column }
-      : undefined
-  } catch {
-    return undefined
-  }
-}
-
 export function textSource(input: TextSourceInput): SearchSource {
   let loaded: Promise<TextLinks> | undefined
   const links = (): Promise<TextLinks> => (loaded ??= input.links())
@@ -126,12 +108,13 @@ export function textSource(input: TextSourceInput): SearchSource {
   function hitOf({ ticketOf }: TextLinks, match: TextLineMatch): SearchHit {
     const ticket = ticketOf(match.path)
     return {
-      id: JSON.stringify([match.path, match.line, match.column]),
+      id: `${match.path}:${match.line}:${match.column}`,
       source: 'text',
       parts: snippetParts(match),
       icon: 'file',
       line: match.line,
       group: ticket ? ticketHead(match.path, ticket) : fileHead(match.path),
+      place: { kind: 'file', path: match.path, line: match.line, column: match.column },
       // Tickets öffnen in den Ticket-Details, nicht daneben.
       beside: !ticket
     }
@@ -154,9 +137,8 @@ export function textSource(input: TextSourceInput): SearchSource {
   return {
     id: 'text',
     search,
-    open(hit, mode) {
-      const place = placeOf(hit)
-      if (!place) return
+    open({ place }, mode) {
+      if (place?.kind !== 'file') return
       // Geladen ist schon: Ein Treffer kommt erst nach `links`.
       void links().then(({ ticketOf, openTicket, showFile }) => {
         if (ticketOf(place.path)) openTicket(place.path)

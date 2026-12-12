@@ -73,8 +73,8 @@ describe('Dateien in der Suche (suche/04)', () => {
     expect(mounted.worker.posted.some((request) => request.kind === 'files' && request.files.includes('alt.md'))).toBe(
       false
     )
-    // Ohne Eingabe zeigt der Reiter die Dateien in der Folge des Index.
-    expect(mounted.worker.posted).toContainEqual({ kind: 'query', input: '' })
+    // Ohne Eingabe zeigt der Reiter nur, was zuletzt verwendet wurde: Er fragt den Index nicht (Klickdummy).
+    expect(mounted.worker.posted.some(({ kind }) => kind === 'query')).toBe(false)
     mounted.wrapper.unmount()
     expect(mounted.api.search.stop).toHaveBeenCalledOnce()
     expect(mounted.worker.terminated).toBe(true)
@@ -172,7 +172,14 @@ describe('Dateien in der Suche (suche/04)', () => {
     )
     expect(mounted.wrapper.findAll('.group-head > span').map((head) => head.text())).toEqual(['Dateien'])
     expect(optionNames(mounted)).toHaveLength(5)
-    await mounted.wrapper.get('.group-head .more').trigger('click')
+    // „Alle Dateien“ ist eine Zeile der Gruppe: ↑/↓ erreichen sie, Enter wechselt in den Reiter.
+    const more = mounted.wrapper.get('[data-hit="files:more:files"]')
+    expect(more.attributes('role')).toBe('option')
+    expect(more.text()).toBe('Alle Dateien')
+    await mounted.wrapper.get('input').trigger('keydown', { key: 'ArrowDown' })
+    for (let step = 0; step < 6; step++) await mounted.wrapper.get('input').trigger('keydown', { key: 'ArrowDown' })
+    expect(more.attributes('aria-selected')).toBe('true')
+    await mounted.wrapper.get('input').trigger('keydown', { key: 'Enter' })
     mounted.worker.reply({ input: 'qq', hits: ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => hit(`src/${name}.qq`)) })
     await flushPromises()
     expect(optionNames(mounted)).toHaveLength(6)

@@ -9,8 +9,8 @@ import type { SearchHit, SearchSource } from '../app-search'
 import { rankByMatch } from '../match'
 
 interface FolderSourceInput {
-  /** Die zuletzt geöffneten Ordner, das Neueste zuerst. */
-  folders: readonly RecentEnvironment[]
+  /** Die zuletzt geöffneten Ordner, das Neueste zuerst; erst beim Suchen gelesen. */
+  folders(): readonly RecentEnvironment[]
   open(path: string): void
 }
 
@@ -28,7 +28,7 @@ export function folderSource({ folders, open }: FolderSourceInput): Omit<SearchS
   return {
     id: 'folders',
     search: (query) =>
-      rankByMatch(folders, ({ name }) => name, queryPieces(query)).map(({ item, match }) => hitOf(item, match.parts)),
+      rankByMatch(folders(), ({ name }) => name, queryPieces(query)).map(({ item, match }) => hitOf(item, match.parts)),
     open: (hit) => open(hit.id)
   }
 }

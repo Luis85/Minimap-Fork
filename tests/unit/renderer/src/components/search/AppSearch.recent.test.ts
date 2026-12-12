@@ -8,6 +8,9 @@ import { fakeApi } from '@tests/unit/api-module'
 import { session, snapshot, ticket } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
 import AppSearch from '@src/renderer/src/components/search/AppSearch.vue'
+import type { SearchTab } from '@src/renderer/src/search/app-search'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
@@ -18,7 +21,12 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 const opened = (kind: RecentItem['kind'], id: string, openedAt: number): RecentItem => ({ kind, id, openedAt })
 
 /** Die Suche ohne Eingabe; der Hauptprozess nennt `items` als zuletzt verwendet. */
-async function mountSearch({ items = [] as RecentItem[], inEnvironment = true } = {}) {
+async function mountSearch({
+  items = [] as RecentItem[],
+  inEnvironment = true,
+  tab = 'all' as SearchTab,
+  sessions = [session({ id: 's1', title: 'Suche bauen' })]
+} = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const api = fakeApi()
@@ -29,12 +37,12 @@ async function mountSearch({ items = [] as RecentItem[], inEnvironment = true } 
   ])
   useEnvironmentStore().environment = inEnvironment ? { name: 'Minimap', path: absolutePath('/repo') } : null
   useStartupStore().claude = { state: 'ok' }
-  useSessionsStore().sessions = [session({ id: 's1', title: 'Suche bauen' })]
+  useSessionsStore().sessions = sessions
   useWorkflowStateStore().snapshot = snapshot({
     tickets: [ticket({ path: '.scratch/alpha/issues/05-zuletzt.md', title: 'Zuletzt verwendet', feature: 'alpha' })]
   })
-  useDialogsStore().openAppSearch('all')
-  const mounted = mountWithApp(AppSearch, { attach: true, pinia, props: { tab: 'all' }, api })
+  useDialogsStore().openAppSearch(tab)
+  const mounted = mountWithApp(AppSearch, { attach: true, pinia, props: { tab }, api })
   await flushPromises()
   return mounted
 }
@@ -57,7 +65,8 @@ describe('AppSearch: zuletzt verwendet (suche/05)', () => {
       ]
     })
     expect(groupNames(mounted)).toEqual(['Schnellaktionen', 'Sessions', 'Tickets', 'Dateien'])
-    expect(optionNames(mounted).slice(4)).toEqual(['Suche bauen', 'Zuletzt verwendet', 'Alpha', 'plan.md'])
+    // Wie in ihrer Quelle: das Ticket mit Nummer.
+    expect(optionNames(mounted).slice(4)).toEqual(['Suche bauen', '#01 Zuletzt verwendet', 'Alpha', 'plan.md'])
     mounted.wrapper.unmount()
   })
 
@@ -80,7 +89,7 @@ describe('AppSearch: zuletzt verwendet (suche/05)', () => {
 
   it('auf der Startseite die zuletzt geöffneten Ordner, mit Eingabe gefiltert; Öffnen wie auf der Startseite', async () => {
     const mounted = await mountSearch({ inEnvironment: false })
-    expect(groupNames(mounted)).toEqual(['Schnellaktionen', 'Zuletzt verwendet'])
+    expect(groupNames(mounted)).toEqual(['Schnellaktionen', 'Zuletzt geöffnet'])
     expect(optionNames(mounted).slice(-2)).toEqual(['minimap', 'notizen'])
     await mounted.wrapper.get('input').setValue('noti')
     await flushPromises()
@@ -90,5 +99,44 @@ describe('AppSearch: zuletzt verwendet (suche/05)', () => {
     expect(mounted.api.environments.open).toHaveBeenCalledExactlyOnceWith('/projekte/notizen')
     expect(mounted.api.recent.note).not.toHaveBeenCalled()
     mounted.wrapper.unmount()
+  })
+
+  it('in einem Reiter ohne Eingabe oben „Zuletzt verwendet“, darunter die übrigen; unter „Dateien“ nur zuletzt verwendet', async () => {
+    const sessions = [session({ id: 's1', title: 'Suche bauen' }), session({ id: 's2', title: 'Board bauen' })]
+    const items = [opened('session', 's2', 2), opened('file', 'docs/plan.md', 1)]
+    const inSessions = await mountSearch({ items, tab: 'sessions', sessions })
+    expect(groupNames(inSessions)).toEqual(['Zuletzt verwendet', 'Sessions'])
+    expect(optionNames(inSessions)).toEqual(['Board bauen', 'Suche bauen'])
+    inSessions.wrapper.unmount()
+    const inFiles = await mountSearch({ items, tab: 'files', sessions })
+    expect(groupNames(inFiles)).toEqual(['Zuletzt verwendet'])
+    expect(optionNames(inFiles)).toEqual(['plan.md'])
+    inFiles.wrapper.unmount()
+  })
+
+  it('zeigt und öffnet Sessions und Tickets wie ihre Quelle: archiviert, nicht daneben, die Schublade schließt', async () => {
+    const archived = session({ id: 's1', title: 'Suche bauen', archived: true })
+    const mounted = await mountSearch({
+      items: [opened('session', 's1', 2), opened('ticket', '.scratch/alpha/issues/05-zuletzt.md', 1)],
+      sessions: [archived]
+    })
+    const row = option(mounted, 'sessions:s1')
+    expect(row.classes()).toContain('faded')
+    expect(row.text()).toContain('archiviert')
+    const showDetail = vi.spyOn(useViewStore(), 'showDetail').mockResolvedValue(false)
+    await row.trigger('click', { ctrlKey: true })
+    await flushPromises()
+    // Archiviert ohne Ort öffnet die Session weder hier noch daneben, wie aus ihrer Quelle.
+    expect(showDetail).not.toHaveBeenCalled()
+    mounted.wrapper.unmount()
+
+    const again = await mountSearch({ items: [opened('ticket', '.scratch/alpha/issues/05-zuletzt.md', 1)] })
+    const close = vi.spyOn(useDrawerStore(), 'close')
+    const openTicket = vi.spyOn(useWorkflowNavigationStore(), 'openTicket').mockReturnValue()
+    await option(again, 'tickets:ticket:.scratch/alpha/issues/05-zuletzt.md').trigger('click')
+    await flushPromises()
+    expect(openTicket).toHaveBeenCalledExactlyOnceWith('.scratch/alpha/issues/05-zuletzt.md')
+    expect(close).toHaveBeenCalled()
+    again.wrapper.unmount()
   })
 })

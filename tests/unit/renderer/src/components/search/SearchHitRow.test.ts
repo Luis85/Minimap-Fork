@@ -42,4 +42,25 @@ describe('SearchHitRow (suche/02, Q7)', () => {
     expect(file.find('.glyph .status-dot').exists()).toBe(false)
     expect(file.find('.glyph').element.children).toHaveLength(1)
   })
+
+  it('eine Fundstelle: zu sehen nur die Zeilennummer, für Screenreader „Zeile …“ daneben; beim Chat „Nachricht …“', () => {
+    const line = mountWithApp(SearchHitRow, {
+      props: { hit: hit({ source: 'text', line: 4, parts: [{ text: 'am Himmel', match: false }] }) }
+    }).wrapper
+    expect(line.get('.line-number').text()).toBe('4')
+    expect(line.get('.line-number').attributes('aria-hidden')).toBe('true')
+    expect(line.get('.visually-hidden').text()).toBe('Zeile 4')
+    expect(line.get('.visually-hidden').element.closest('.line-number')).toBeNull()
+    expect(line.get('.snippet').text()).toBe('am Himmel')
+    expect(line.find('.glyph').exists()).toBe(false)
+    const chat = mountWithApp(SearchHitRow, { props: { hit: hit({ source: 'chat-text', line: 2 }) } }).wrapper
+    expect(chat.get('.visually-hidden').text()).toBe('Nachricht 2')
+  })
+
+  it('„Alle …“ unter einer gekürzten Gruppe nennt den Reiter', () => {
+    const more = mountWithApp(SearchHitRow, {
+      props: { hit: hit({ source: 'sessions', parts: [], icon: 'arrow', more: 'sessions' }) }
+    }).wrapper
+    expect(more.get('.label').text()).toBe('Alle Sessions')
+  })
 })

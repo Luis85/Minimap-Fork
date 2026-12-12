@@ -1,17 +1,14 @@
 <script setup lang="ts">
 /**
- * Der Kopf einer Gruppe der Suche (suche/02): ihr Name und „Mehr …“, das in
- * ihren Reiter wechselt. Eine Gruppe je Datei (Reiter „Text“, suche/06) zeigt
- * stattdessen Symbol, Namen und Ordner der Datei.
+ * Der Kopf einer Gruppe der Suche (suche/02): ihr Name. Eine Gruppe je Datei
+ * (Reiter „Text“, suche/06) zeigt stattdessen Symbol, Namen und Ordner der Datei.
+ * „Alle …“ ist eine Zeile der Gruppe (`SearchHitRow.vue`): So erreichen ↑/↓ sie.
  */
-import type { SearchGroup, SearchTab } from '../../search/app-search'
+import type { SearchGroup } from '../../search/app-search'
 import AppIcon from '../ui/AppIcon.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
-import { useMessages } from '../../composables/use-i18n'
 
 defineProps<{ group: SearchGroup; name: string }>()
-const emit = defineEmits<{ more: [tab: SearchTab] }>()
-const t = useMessages()
 </script>
 
 <template>
@@ -25,9 +22,6 @@ const t = useMessages()
       <bdi v-if="group.head.context" class="folder">{{ group.head.context }}</bdi>
     </template>
     <span v-else>{{ name }}</span>
-    <button v-if="group.more" type="button" class="button quiet more" tabindex="-1" @click="emit('more', group.more)">
-      {{ t.search.more(name) }}
-    </button>
   </div>
 </template>
 
@@ -68,12 +62,5 @@ const t = useMessages()
 .group-head.file .folder {
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-.group-head .more {
-  min-height: 0;
-  margin-inline-start: auto;
-  padding: 0 6px;
-  font-weight: 400;
 }
 </style>

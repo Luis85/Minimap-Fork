@@ -40,6 +40,8 @@ export const search = {
   groups: {
     quick: 'Schnellaktionen',
     recent: 'Zuletzt verwendet',
+    /** Auf der Startseite: die zuletzt geöffneten Ordner (Q26). */
+    opened: 'Zuletzt geöffnet',
     sessions: 'Sessions',
     tickets: 'Tickets',
     files: 'Dateien',

@@ -115,7 +115,12 @@ describe('Quelle „Text“ (suche/06, Q22, Q23)', () => {
     text.open(file!, 'here')
     text.open(file!, 'beside')
     text.open(ticket!, 'here')
+    // Ohne Fundstelle oder mit der eines Chats öffnet die Quelle nichts.
+    text.open({ ...file!, place: undefined }, 'here')
+    text.open({ ...file!, place: { kind: 'chat', threadId: 'a', messageId: 'm' } }, 'here')
     await vi.runAllTimersAsync()
+    expect(file!.place).toEqual({ kind: 'file', path: 'src/a.ts', line: 7, column: 6 })
+    expect(input.showFile).toHaveBeenCalledTimes(2)
     expect(input.showFile).toHaveBeenNthCalledWith(1, 'src/a.ts', { line: 7, column: 6 }, 'here')
     expect(input.showFile).toHaveBeenNthCalledWith(2, 'src/a.ts', { line: 7, column: 6 }, 'beside')
     expect(input.openTicket).toHaveBeenCalledExactlyOnceWith('.scratch/suche/issues/06-text.md')

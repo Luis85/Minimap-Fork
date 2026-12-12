@@ -91,7 +91,7 @@ describe('Reiter „Text“: Nachrichten der Chats (suche/08)', () => {
     expect(chat.get('.snippet').text()).toBe('Du: Die Projektübergabe ist fertig.')
     expect(chat.get('.snippet mark').text()).toBe('fertig')
     expect(chat.classes()).toContain('faded')
-    expect(chat.get('.line-number .visually-hidden').text()).toBe('Nachricht 1')
+    expect(chat.get('.visually-hidden').text()).toBe('Nachricht 1')
     expect(mounted.wrapper.get('.group-head.file .folder').text()).toBe('archiviert')
     expect(mounted.wrapper.get('.hint').text()).toBe('2 Fundstellen in 1 Datei und 1 Chat')
   })
