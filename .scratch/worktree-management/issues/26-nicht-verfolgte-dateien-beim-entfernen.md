@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 26: Entfernen eines Worktrees löscht nicht verfolgte Dateien bei `status.showUntrackedFiles=no`
 
 **What to build:** Mit `status.showUntrackedFiles=no` in der Git-Konfiguration löschen Aufräumen, „Worktree entfernen …“ und „Erneut versuchen“ nicht verfolgte Dateien ohne Warnung.
@@ -48,3 +52,5 @@ Nachgestellt mit git 2.43.0 unter Linux, nur mit Git-Befehlen, nicht in der App.
 - 2026-12-12, aus der Produktrecherche RUN-20261212-02. Offen: Verhalten mit Git for Windows, Apple Git und Git älter als 2.43; eine Repo-eigene `.git/config` wurde nicht getrennt geprüft. Verwandt: nach einem Squash-Merge löschen „Branch löschen …“ und der erneute Versuch nach gespeichertem Plan statt nach frischem Vergleich (ADR 0016 verlangt den Vergleich unmittelbar davor).
 
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Vor dem Entfernen immer auch nicht verfolgte Dateien abfragen, in der Vorschau nennen und das Entfernen wie bei einem schmutzigen Worktree verweigern. Auch Git selbst muss die Prüfung unabhängig von der Nutzerkonfiguration vornehmen. Die normale Statusanzeige bleibt unverändert. 2. Beim erneuten Versuch darf kein ungeprüftes Erzwingen folgen. Ein gespeicherter Squash-Plan ersetzt den frischen Vergleich aus ADR 0016 nicht.
+
+- 2026-12-12, Gebaut in Welle 1, Prüfung am Ende. `e95339bcf`, `c11938ddd`. Die vier mit echtem Git 2.48.1.windows.1 reproduzierten Fehler sind behoben. 261 unterschiedliche fokussierte Tests bestanden. Bei einem nur teilweise gelöschten Worktree bleibt zwischen frischer Prüfung und erzwungenem Aufräumen ein Zeitfenster für externe Änderungen. Das Verwerfen eines halb angelegten Worktrees ist ein eigener Vorgang.
