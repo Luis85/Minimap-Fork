@@ -112,3 +112,45 @@ test('Lesethemes bei 200 % mit Kontrast, Fokus und unveränderter Lesestelle', a
   await expect(button).toBeFocused()
   expect(await field.evaluate((element) => element.scrollTop)).toBe(position)
 })
+
+test('Klappbare Hinweise bleiben in allen Lesethemes per Tastatur bedienbar', async ({ page }) => {
+  test.slow()
+  await page.setViewportSize({ width: 1720, height: 1000 })
+  await page.goto('/')
+  await page.getByRole('treeitem', { name: 'docs', exact: true }).click()
+  await page.getByRole('treeitem', { name: 'Pegelbuch.md', exact: true }).click()
+  const file = page.locator('.file-preview')
+  await file.locator('[data-mode=source]').click()
+  const source = file.locator('.cm-content')
+  await source.click()
+  await source.press('ControlOrMeta+a')
+  await page.keyboard.insertText('> [!WARNING]- Station Nord\n> Messwerte prüfen\n\n> [!SUCCESS]\n> Abgeschlossen')
+  await file.locator('[data-mode=read]').click()
+  await page.addStyleTag({ content: 'html { zoom: 2; }' })
+  const summary = file.locator('details.callout summary')
+  const body = file.locator('details.callout p')
+  await expect(summary).toHaveText('Warnung · Station Nord')
+  for (const theme of ['minimap', 'light', 'paper']) {
+    await file.locator('.reader-button').click()
+    await page.getByRole('dialog').locator('select[name=theme]').selectOption(theme)
+    await page.keyboard.press('Escape')
+    await expect(body).toBeHidden()
+    await summary.focus()
+    await summary.press('Enter')
+    await expect(body).toBeVisible()
+    await expect(summary).toHaveCSS('outline-style', 'solid')
+    const colors = await summary.evaluate((element) => {
+      const style = globalThis.getComputedStyle
+      return {
+        text: style(element).color,
+        focus: style(element).outlineColor,
+        bg: style(element.parentElement).backgroundColor
+      }
+    })
+    expect(contrast(colors.text, colors.bg)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(colors.focus, colors.bg)).toBeGreaterThanOrEqual(3)
+    await summary.press('Space')
+    await expect(body).toBeHidden()
+    await expect(file.locator('[role=note]')).toContainText('Erfolg')
+  }
+})

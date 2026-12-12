@@ -58,7 +58,7 @@ export function patchMarkdown(root: HTMLElement, previous: string, current: stri
   }
   const reuse = retained(before, after, shown)
   const keep = new Set(reuse)
-  const details = [...root.querySelectorAll('details')].map((element) => element.open)
+  const details = [...root.querySelectorAll('details')]
   for (const node of shown) if (!keep.has(node)) node.remove()
   let boundary = root.firstChild
   for (const [index, node] of after.entries()) {
@@ -69,7 +69,13 @@ export function patchMarkdown(root: HTMLElement, previous: string, current: stri
     } else root.insertBefore(node, boundary)
   }
   root.querySelectorAll('details').forEach((element, index) => {
-    const open = details[index]
-    if (open !== undefined && !keep.has(element)) element.open = open
+    const old = details[index]
+    if (
+      old &&
+      !keep.has(element) &&
+      old.dataset['initial'] === element.dataset['initial'] &&
+      old.dataset['kind'] === element.dataset['kind']
+    )
+      element.open = old.open
   })
 }
