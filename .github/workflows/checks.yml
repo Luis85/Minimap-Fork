@@ -48,6 +48,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Der PTY-Test lädt den frischen Bau aus dem Prebuild-Ordner (terminal/58).
+      - run: npm run native:job-object
+        if: matrix.platform == 'windows'
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run lint
