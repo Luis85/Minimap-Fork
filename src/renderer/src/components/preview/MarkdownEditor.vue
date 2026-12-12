@@ -6,6 +6,10 @@ import { EditorView, highlightWhitespace } from '@codemirror/view'
 import { openSearchPanel } from '@codemirror/search'
 import { toLf } from '../../../../shared/text-shape'
 import { useMessages } from '../../composables/use-i18n'
+import { api } from '../../app/api'
+import { applyFormat, type FormatAction } from '../../preview/markdown-format'
+import { writingDefaults, writingExtensions } from '../../preview/markdown-writing'
+import MarkdownWriting from './MarkdownWriting.vue'
 import { markdownExtensions, placeSelection } from '../../preview/markdown-editor'
 import type { LineTarget } from '../../preview/line-target'
 
@@ -16,7 +20,12 @@ const host = useTemplateRef<HTMLElement>('host')
 const whitespace = ref(false)
 const spaces = new Compartment()
 const options = new Compartment()
+const writing = ref(writingDefaults())
+function format(action: FormatAction) {
+  if (view) applyFormat(view, action)
+}
 const preferences = () => [
+  props.editable ? writingExtensions(writing.value, api.host.id) : [],
   EditorState.readOnly.of(!props.editable),
   EditorView.editable.of(props.editable),
   EditorView.contentAttributes.of({
@@ -61,7 +70,7 @@ watch(
     })
   }
 )
-watch([() => props.editable, t], () => view?.dispatch({ effects: options.reconfigure(preferences()) }))
+watch([() => props.editable, t, writing], () => view?.dispatch({ effects: options.reconfigure(preferences()) }))
 watch(whitespace, (on) => view?.dispatch({ effects: spaces.reconfigure(on ? highlightWhitespace() : []) }))
 onBeforeUnmount(() => view?.destroy())
 
@@ -83,6 +92,7 @@ defineExpose({ place, cursor, focus: () => view?.focus() })
     <div class="source-tools">
       <button class="button" type="button" @click="find">{{ t.files.codeMirror.search }}</button>
       <label><input v-model="whitespace" type="checkbox" /> {{ t.files.codeMirror.whitespace }}</label>
+      <MarkdownWriting v-if="editable" v-model="writing" @format="format" />
     </div>
     <div ref="host" class="source-editor"></div>
   </div>
@@ -95,6 +105,9 @@ defineExpose({ place, cursor, focus: () => view?.focus() })
   min-width: 0;
 }
 .source-tools {
+  min-width: 0;
+  max-height: 45%;
+  overflow: auto;
   display: flex;
   align-items: center;
   gap: 12px;

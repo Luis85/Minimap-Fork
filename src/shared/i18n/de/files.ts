@@ -206,6 +206,42 @@ export const files = {
     failedEntry: (path: string, reason: string) => `${path}: ${reason}`,
     refused: 'liegt außerhalb des Ordners'
   },
+  writing: {
+    toolbar: 'Formatleiste',
+    options: 'Schreibhilfen',
+    done: 'Fertig',
+    actions: {
+      h1: 'H1',
+      h2: 'H2',
+      h3: 'H3',
+      h4: 'H4',
+      h5: 'H5',
+      h6: 'H6',
+      bold: 'Fett',
+      italic: 'Kursiv',
+      strike: 'Durchgestrichen',
+      link: 'Link',
+      image: 'Bild',
+      bullet: 'Liste',
+      ordered: 'Nummerierung',
+      task: 'Aufgabe',
+      quote: 'Zitat',
+      code: 'Code',
+      fence: 'Codeblock',
+      table: 'Tabelle'
+    },
+    helpers: {
+      lists: 'Listen fortsetzen',
+      numbers: 'Nummerierung fortsetzen',
+      tasks: 'Aufgaben fortsetzen',
+      quotes: 'Zitate fortsetzen',
+      fences: 'Codeblöcke schließen',
+      indent: 'Einzüge übernehmen und mit Tab ändern',
+      tables: 'Mit Tab durch Tabellen springen',
+      urls: 'Eingefügte URL mit Auswahl verknüpfen',
+      wrap: 'Auswahl beim Tippen umschließen'
+    }
+  },
   codeMirror: {
     search: 'Suchen',
     whitespace: 'Leerzeichen anzeigen',

@@ -8,24 +8,22 @@ import {
   rectangularSelection,
   drawSelection
 } from '@codemirror/view'
-import { markdown } from '@codemirror/lang-markdown'
-import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import {
-  indentOnInput,
   bracketMatching,
   foldGutter,
   foldKeymap,
   syntaxHighlighting,
   defaultHighlightStyle
 } from '@codemirror/language'
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
 import type { LineTarget } from './line-target'
 
 /** Auch in der geteilten Ansicht verwendbar, ohne Zugriff auf Dateien oder Fenster. */
 export function markdownExtensions() {
   return [
-    markdown(),
+    markdown({ base: markdownLanguage, addKeymap: false, pasteURLAsLink: false }),
     lineNumbers(),
     highlightActiveLine(),
     highlightActiveLineGutter(),
@@ -33,21 +31,12 @@ export function markdownExtensions() {
     EditorState.allowMultipleSelections.of(true),
     drawSelection(),
     rectangularSelection(),
-    indentOnInput(),
     bracketMatching(),
-    closeBrackets(),
     foldGutter(),
     history(),
     highlightSelectionMatches(),
     syntaxHighlighting(defaultHighlightStyle),
-    keymap.of([
-      ...closeBracketsKeymap,
-      ...defaultKeymap,
-      ...historyKeymap,
-      ...searchKeymap,
-      ...foldKeymap,
-      indentWithTab
-    ])
+    keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap])
   ]
 }
 
