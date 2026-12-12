@@ -1,3 +1,4 @@
+import { priorDeliveries } from './delivery-journal'
 import { randomUUID } from 'node:crypto'
 import { withSummary, resumeProof } from './continuation'
 import { processLanguage } from '../../shared/i18n/current'
@@ -98,6 +99,26 @@ async function decideOnce(claims: Claims, row: InboxClaimRow, command: JobComman
   return claims.append({ ...row, state: 'blocked', revision: revision + 1, decision })
 }
 
+async function consistentDesktop(coordinator: InboxCoordinator, root: InboxRoot, claims: Claims) {
+  const journal = await coordinator.inspectJournal?.('delivery', root.root)
+  if (!journal) return true
+  if ('reason' in journal) return false
+  const prior = priorDeliveries(journal.value)
+  if (!prior) return false
+  for (const row of prior) {
+    const claim = claims.deliveries.get(row.id)?.row
+    if (
+      !claim ||
+      claim.messageId !== row.messageId ||
+      claim.recipient !== 'agent:' + row.recipient ||
+      claim.fingerprint !== row.fingerprint
+    )
+      return false
+    if (claim.revision < (row.managed?.revision ?? 0) || (row.attempt > 0 && claim.state === 'queued')) return false
+  }
+  return true
+}
+
 export function createInboxClaims(coordinator: InboxCoordinator, now: () => number = Date.now) {
   const open = coordinator.journal('claims')
   const proof = coordinator.claimProof
@@ -112,6 +133,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
       try {
         const claims = readClaims(journal, root)
         if ('reason' in claims) return claims
+        if (!(await consistentDesktop(coordinator, root, claims))) return { reason: 'damaged' }
         const refusal = await reconcile(claims, root, proof, now())
         if (refusal) return refusal
         return await work(root, claims)

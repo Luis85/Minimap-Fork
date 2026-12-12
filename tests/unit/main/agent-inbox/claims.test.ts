@@ -90,6 +90,45 @@ describe('Ein Anspruch je Zustellung', () => {
     await rm(context, { recursive: true, force: true })
   })
 
+  it('erkennt im Desktopjournal eine frühere Zustellung trotz Verlust des Anspruchs und seiner Bindung', async () => {
+    const log = await coordinator.openDelivery(context)
+    if ('reason' in log) throw new Error(log.reason)
+    const saved = {
+      version: 1,
+      deliveries: [
+        {
+          id: row.deliveryId,
+          threadId: row.threadId,
+          messageId: row.messageId,
+          recipient: 'reviewer',
+          status: 'completed',
+          attempt: 1,
+          updatedAt: 10,
+          correlationId: row.messageId,
+          responseId: randomUUID(),
+          fingerprint: row.fingerprint,
+          checkout: null,
+          delegated: false,
+          round: false,
+          approved: true,
+          managed: { inboxId, revision: 4, origin: 'verified', profileHash: 'hash' }
+        }
+      ]
+    }
+    expect(await log.append(JSON.stringify(saved))).toEqual({ ok: true })
+    await log.close()
+    expect(await reserve()).toEqual({ reason: 'damaged' })
+    await rm(join(context, 'data', 'inbox-claims'), { recursive: true })
+    await rm(join(context, 'data', 'inbox-identities'), { recursive: true })
+    expect(
+      await claims().offer(context, {
+        threadId: row.threadId,
+        messageId: row.messageId,
+        recipient: row.recipient,
+        fingerprint: row.fingerprint
+      })
+    ).toEqual({ reason: 'damaged' })
+  })
   it('ordnet parallele Ansprüche und schließt auch nach erneutem Einlesen einen zweiten Start aus', async () => {
     const attempt = { ...auto, deliveryId: row.deliveryId, expectedRevision: row.revision }
     const results = await Promise.all([reserve(), claims().reserve(context, attempt, live)])
