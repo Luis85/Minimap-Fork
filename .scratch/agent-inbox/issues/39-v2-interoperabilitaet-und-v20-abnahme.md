@@ -30,3 +30,5 @@ stage: build
 - 12.12.2026 · 82745f3cf · Nachprüfung der siebten Welle. Messaufbau für Bildschirmaufnahme und Lastmessung über den Fake-Einstieg. Erstes MCP-Lastbild auf 2640068f2 mit 100 Unterhaltungen und 10.000 Nachrichten: [Zeitüberschreitung und Einzelwerte](../research/agent-inbox-v2/39-mcp-windows-vorher.json). Erste Publikation unavailable nach 30.026,14 ms. Anschließend keine gültige Serie auf dieser Verbindung.
 
 - 12.12.2026 · 226ba0889, f4e1a59f1 · Gebaut in Welle 8, Prüfung am Ende. Gezielte Abfrage und Publikationsbeleg ohne vollständigen Scan. [Nachmessung](../research/agent-inbox-v2/39-matrix.md) auf 16c7c58e7 ohne Abbruch. Beide MCP-Latenzziele verfehlt.
+
+- 12.12.2026 · e46524b37, c6fdc8e5e · Gebaut in Welle 10, Prüfung am Ende. [Windows-Nachmessung](../research/agent-inbox-v2/39-mcp-windows-begrenzt.json) auf e685bef79. Je 20 warme Aufrufe erfolgreich. Agentensuche 81,18 ms p95 im Ziel, Publikation 974,42 ms p95 über dem Ziel von 250 ms. Die Berechtigungsprüfung bleibt auch bei wartender Publikation wirksam.
