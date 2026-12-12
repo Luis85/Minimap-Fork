@@ -239,7 +239,7 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     expect(
       value(await b('acknowledge', { delivery_id, claim_id, phase: 'completed', result_id, idempotency_key: 'ende' }))
     ).toMatchObject({ state: 'completed' })
-    expect(value(await a('delivery_status', { delivery_id }))).toMatchObject({ state: 'completed' })
+    expect(value(await a('delivery_status', { delivery_id }))).toMatchObject({ state: 'completed', attempts: 1 })
     expect(first(await a('list_messages'))).toMatchObject({ body: 'Freigegeben', reply_to: parent_id })
   })
 })

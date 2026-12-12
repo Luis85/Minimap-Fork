@@ -11,7 +11,7 @@ Die Desktop-App und das Programm `minimap-inbox` verwenden dieselbe lokale Inbox
 {"mcpServers":{"minimap-inbox":{"command":"<absoluter Pfad zu minimap-inbox>","args":["inbox","--environment","<absoluter Projektpfad>"]}}}
 ```
 
-3. Die Verbindung öffnen, die unterstützte Version prüfen und die kleinste erforderliche Freigabe beantragen.
+3. Für eine dauerhafte Zuordnung einmal `minimap-inbox provision --environment <absoluter Projektpfad>` als Besitzer aufrufen. Den ausgegebenen Verweis beim jeweiligen Client als `MINIMAP_INBOX_CLIENT` in dessen geschützter Umgebung hinterlegen. Ohne diesen Schritt gilt die Identität nur für den laufenden Prozess. Die Verbindung öffnen, die unterstützte Version prüfen und die kleinste erforderliche Freigabe beantragen.
 
 ```json
 {"name":"get_inbox_info","arguments":{"versions":[2]}}

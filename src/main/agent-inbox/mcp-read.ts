@@ -44,7 +44,10 @@ function page(session: Session, query: Exclude<Query, { name: 'delivery_status' 
   return { value: { items, next_cursor } }
 }
 
-function agents(session: Session, query: Extract<Query, { name: 'list_agents' }>) {
+function agents(session: Session, query: Extract<Query, { name: 'list_agents' }>, claims: InboxClaimRow[]) {
+  const busy = new Set(
+    claims.filter((row) => row.state === 'running' || row.state === 'claimed').map((row) => row.recipient)
+  )
   const { capability, query: search } = query.arguments
   const rows = session.scan.profiles.flatMap((profile) => {
     const address = 'agent:' + profile.id
@@ -63,7 +66,11 @@ function agents(session: Session, query: Extract<Query, { name: 'list_agents' }>
           description,
           activation,
           provider: profile.provider,
-          availability: activation === 'disabled' ? 'disabled' : activation === 'manual' ? 'manual' : 'available',
+          availability: busy.has(address)
+            ? 'busy'
+            : activation === 'disabled' || activation === 'manual'
+              ? activation
+              : 'available',
           capabilities: profile.capabilities ?? []
         }
       }
@@ -85,6 +92,8 @@ export function status(row: InboxClaimRow) {
     revision: row.revision,
     received_at: row.receivedAt,
     started_at: row.startedAt,
+    attempts: row.startedAt === undefined ? 0 : 1,
+    reason: row.state === 'uncertain' ? 'expired_after_start' : row.state === 'failed' ? 'reported_failed' : undefined,
     expires_at: row.expiresAt,
     result_id: row.resultId,
     via: row.via
@@ -173,7 +182,7 @@ function messages(
 
 export function read(session: Session, query: Query, rows: InboxClaimRow[]) {
   if (!session.permits('read')) return unauthorized
-  if (query.name === 'list_agents') return agents(session, query)
+  if (query.name === 'list_agents') return agents(session, query, rows)
   const threads = visible(session)
   if (query.name === 'delivery_status') return deliveryStatus(threads, rows, query, session.actor)
   if (query.name === 'list_threads') {
