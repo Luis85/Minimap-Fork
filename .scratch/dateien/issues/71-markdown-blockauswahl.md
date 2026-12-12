@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 71: Blöcke mit Slash einfügen
 
 **What to build:** Eine durchsuchbare Auswahl fügt Markdown-Vorlagen mit Platzhaltern ein.
@@ -16,3 +20,5 @@ M4 · Editor · [Spezifikation, Q55](../specs/markdown-experience.md) · [Umsetz
 - [ ] Pfad, Codeblock und laufender Text lösen keine Auswahl aus. Einfügen und Rückgängig per Tastatur testen.
 
 ## Comments
+
+- e2c2cb3c8 gebaut in Welle 6, Prüfung am Ende.
