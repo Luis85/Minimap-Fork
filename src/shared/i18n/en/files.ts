@@ -1,3 +1,6 @@
+import { readerMessages } from './markdown-reader'
+import { markdown } from './markdown'
+
 import type { FilesMessages } from '../de/files'
 
 export const files: FilesMessages = {
@@ -298,109 +301,8 @@ export const files: FilesMessages = {
     overwrite: 'Overwrite',
     cancel: 'Cancel'
   },
-  draft: {
-    available: 'A local draft is available for this file.',
-    restore: 'Restore draft',
-    discard: 'Delete local draft',
-    readOnly: 'The file cannot be edited right now. The draft stays backed up.',
-    busy: 'Local backup paused. Save current changes before restoring.',
-    unavailable: 'Local backup failed. You can still save the file manually.',
-    changed: 'The local draft has changed. Its backup has been kept.',
-    retry: 'Try again'
-  },
-  sections: {
-    fold: (title) => `Toggle section “${title}”`,
-    hidden: (count) => `${count} subsections hidden`,
-    actions: (title) => `Actions for “${title}”`,
-    copy: 'Copy section as Markdown',
-    link: 'Copy section link',
-    source: 'Go to source',
-    session: 'Insert line reference into session',
-    copied: 'Copied',
-    failed: 'Copy failed',
-    inserted: 'Inserted',
-    unavailable: 'No suitable session available',
-    all: 'Collapse all',
-    none: 'Expand all',
-    level: 'Collapse from level'
-  },
-  outline: {
-    title: 'Outline',
-    close: 'Close outline',
-    path: 'Section path',
-    progress: 'Reading progress',
-    top: 'Back to top',
-    fold: (title) => `Subsections of “${title}”`
-  },
-  reader: {
-    button: 'Aa',
-    theme: 'Reading theme',
-    themes: { minimap: 'Minimap', light: 'Light', paper: 'Paper' },
-    title: 'Reading preferences',
-    font: 'Font',
-    fonts: { sans: 'Sans · Inter', serif: 'Serif · Source Serif 4', mono: 'Mono · JetBrains Mono' },
-    size: (pixels) => `Size · ${pixels} px`,
-    width: 'Reading width',
-    widths: { narrow: 'Narrow', normal: 'Normal', full: 'Full width' },
-    leading: 'Line spacing',
-    spacings: {
-      workspace: 'Workspace · 1.52',
-      compact: 'Compact · 1.45',
-      normal: 'Normal · 1.7',
-      relaxed: 'Wide · 1.9'
-    },
-    metadata: 'Show word count and reading time',
-    reset: 'Reset',
-    done: 'Done'
-  },
-  documentSplit: {
-    sync: 'Sync scrolling',
-    layout: 'Adjust split',
-    swap: 'Swap sides',
-    stack: 'Stack',
-    beside: 'Side by side',
-    source: 'Maximize source',
-    reader: 'Maximize preview',
-    restore: 'Restore split',
-    divider: 'Adjust split with arrow keys, press Enter or double-click to reset'
-  },
-  markdown: {
-    editBlock: 'Edit paragraph',
-    modeLabel: 'Open Markdown in',
-    doubleClick: 'Double-click a paragraph to edit',
-    modes: { read: 'Read', split: 'Split', source: 'Source' },
-    issues: 'Unresolved wiki links',
-    ambiguous: 'Multiple matches. Choose a destination.',
-    incomplete: 'The file list is incomplete.',
-    createTitle: 'Create an empty Markdown file?',
-    create: 'Create file',
-    createFailed: 'Could not create the file.',
-    openHere: 'Open in pane',
-    openBeside: 'Open beside',
-    openBackground: 'Open beside in background',
-    missingHeading: 'Heading not found.',
-    missingTarget: 'The target is missing or outside this environment.',
-    properties: 'Properties',
-    rawYaml: 'Raw YAML',
-    unsupportedYaml: 'This YAML header cannot be shown as properties. The source is shown below.',
-    emptyDocument: 'This file is empty.',
-    emptyHint: 'Open Source to start writing.',
-    readingStats: (words, minutes) => `${words} ${words === 1 ? 'word' : 'words'} · ${minutes} min read`,
-    empty: 'Empty',
-    image: (name) => `Image: ${name}`,
-    embedded: 'embedded',
-    imageProblem: {
-      missing: 'File not found',
-      'not-a-file': 'Not a file',
-      outside: 'Target outside the environment or blocked',
-      'too-large': 'Image too large or image limit reached',
-      type: 'Unsupported or mismatched image type',
-      failed: 'Cannot display image',
-      external: 'External image awaiting approval',
-      base: 'No unambiguous file path'
-    },
-    diagramFailed: (error) => `Could not draw the diagram: ${error}`
-  },
+  ...readerMessages,
+  markdown,
   reading: {
     place: {
       terminal: 'In a terminal',

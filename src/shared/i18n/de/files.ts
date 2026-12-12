@@ -1,3 +1,6 @@
+import { readerMessages } from './markdown-reader'
+import { markdown } from './markdown'
+
 /** Texte: siehe ../index.ts. Abschnitt `files`: Explorer, Suche, Vorschau, Leseansicht. */
 export const files = {
   explorer: {
@@ -311,112 +314,8 @@ export const files = {
     overwrite: 'Überschreiben',
     cancel: 'Abbrechen'
   },
-  /** Im HTML aus dem Arbeits-Thread der Vorschau (`preview/markdown.ts`). */
-  draft: {
-    available: 'Für diese Datei gibt es einen lokalen Entwurf.',
-    restore: 'Entwurf wiederherstellen',
-    discard: 'Lokalen Entwurf löschen',
-    readOnly: 'Die Datei lässt sich gerade nicht bearbeiten. Der Entwurf bleibt gesichert.',
-    busy: 'Lokale Sicherung pausiert. Vor dem Wiederherstellen die aktuellen Änderungen speichern.',
-    unavailable: 'Die lokale Sicherung ist fehlgeschlagen. Die Datei lässt sich weiterhin von Hand speichern.',
-    changed: 'Ein anderer Stand des Entwurfs liegt vor. Die Sicherung bleibt erhalten.',
-    retry: 'Erneut versuchen'
-  },
-  sections: {
-    fold: (title: string) => `Abschnitt „${title}“ umschalten`,
-    hidden: (count: number) => `${count} Unterabschnitte verborgen`,
-    actions: (title: string) => `Aktionen für „${title}“`,
-    copy: 'Abschnitt als Markdown kopieren',
-    link: 'Abschnittslink kopieren',
-    source: 'Zum Quelltext',
-    session: 'Zeilenverweis in Session einfügen',
-    copied: 'Kopiert',
-    failed: 'Kopieren fehlgeschlagen',
-    inserted: 'Eingefügt',
-    unavailable: 'Keine passende Session verfügbar',
-    all: 'Alle einklappen',
-    none: 'Alle ausklappen',
-    level: 'Einklappen ab Ebene'
-  },
-  outline: {
-    title: 'Gliederung',
-    close: 'Gliederung schließen',
-    path: 'Abschnittspfad',
-    progress: 'Lesefortschritt',
-    top: 'Zum Anfang',
-    fold: (title: string) => `Unterabschnitte von „${title}“`
-  },
-  reader: {
-    button: 'Aa',
-    theme: 'Lesetheme',
-    themes: { minimap: 'Minimap', light: 'Light', paper: 'Paper' },
-    title: 'Lesedarstellung',
-    font: 'Schrift',
-    fonts: { sans: 'Sans · Inter', serif: 'Serif · Source Serif 4', mono: 'Mono · JetBrains Mono' },
-    size: (pixels: number) => `Größe · ${pixels} px`,
-    width: 'Lesebreite',
-    widths: { narrow: 'Schmal', normal: 'Normal', full: 'Volle Breite' },
-    leading: 'Zeilenabstand',
-    spacings: {
-      workspace: 'Workspace · 1,52',
-      compact: 'Kompakt · 1,45',
-      normal: 'Normal · 1,7',
-      relaxed: 'Weit · 1,9'
-    },
-    metadata: 'Wortzahl und Lesezeit anzeigen',
-    reset: 'Zurücksetzen',
-    done: 'Fertig'
-  },
-  documentSplit: {
-    sync: 'Scrollen koppeln',
-    layout: 'Teilung anpassen',
-    swap: 'Seiten tauschen',
-    stack: 'Untereinander',
-    beside: 'Nebeneinander',
-    source: 'Quelle maximieren',
-    reader: 'Vorschau maximieren',
-    restore: 'Teilung zeigen',
-    divider: 'Teilung mit Pfeiltasten ändern, mit Eingabe oder Doppelklick halbieren'
-  },
-  markdown: {
-    editBlock: 'Absatz bearbeiten',
-    modeLabel: 'Markdown öffnen in',
-    doubleClick: 'Absatz mit Doppelklick bearbeiten',
-    modes: { read: 'Lesen', split: 'Geteilt', source: 'Quelltext' },
-    issues: 'Ungeklärte Wikilinks',
-    ambiguous: 'Mehrere Treffer. Ziel auswählen.',
-    incomplete: 'Die Dateiliste ist unvollständig.',
-    createTitle: 'Leere Markdown-Datei anlegen?',
-    create: 'Datei anlegen',
-    createFailed: 'Datei konnte nicht angelegt werden.',
-    openHere: 'Im Feld öffnen',
-    openBeside: 'Daneben öffnen',
-    openBackground: 'Daneben im Hintergrund öffnen',
-    missingHeading: 'Überschrift nicht gefunden.',
-    missingTarget: 'Das Ziel fehlt oder liegt außerhalb der Umgebung.',
-    /** Überschrift der Eigenschaften aus dem Kopf (Frontmatter). */
-    properties: 'Eigenschaften',
-    rawYaml: 'YAML-Quelltext',
-    unsupportedYaml: 'Dieser YAML-Kopf lässt sich nicht als Eigenschaften anzeigen. Hier steht der Quelltext.',
-    emptyDocument: 'Diese Datei ist leer.',
-    emptyHint: 'Im Quelltext kannst du mit dem Schreiben beginnen.',
-    readingStats: (words: number, minutes: number) =>
-      `${words} ${words === 1 ? 'Wort' : 'Wörter'} · ${minutes} Min. Lesezeit`,
-    empty: 'Leer',
-    image: (name: string) => `Bild: ${name}`,
-    embedded: 'eingebettet',
-    imageProblem: {
-      missing: 'Datei nicht gefunden',
-      'not-a-file': 'Keine Datei',
-      outside: 'Ziel außerhalb der Umgebung oder gesperrt',
-      'too-large': 'Bild zu groß oder Grenze für Bilder erreicht',
-      type: 'Bildtyp nicht unterstützt oder unpassend',
-      failed: 'Bild nicht lesbar',
-      external: 'Externes Bild wartet auf Freigabe',
-      base: 'Kein eindeutiger Dateipfad'
-    },
-    diagramFailed: (error: string) => `Diagramm nicht darstellbar: ${error}`
-  },
+  ...readerMessages,
+  markdown,
   reading: {
     /** Der Ort, am Anfang des Bereichs über dem Verlauf. Kein Statuswort: „läuft“ ist ein Status. */
     place: {

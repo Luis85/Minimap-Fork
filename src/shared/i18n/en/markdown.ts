@@ -1,0 +1,39 @@
+import type { markdown as de } from '../de/markdown'
+
+export const markdown: typeof de = {
+  editBlock: 'Edit paragraph',
+  modeLabel: 'Open Markdown in',
+  doubleClick: 'Double-click a paragraph to edit',
+  modes: { read: 'Read', split: 'Split', source: 'Source' },
+  issues: 'Unresolved wiki links',
+  ambiguous: 'Multiple matches. Choose a destination.',
+  incomplete: 'The file list is incomplete.',
+  createTitle: 'Create an empty Markdown file?',
+  create: 'Create file',
+  createFailed: 'Could not create the file.',
+  openHere: 'Open in pane',
+  openBeside: 'Open beside',
+  openBackground: 'Open beside in background',
+  missingHeading: 'Heading not found.',
+  missingTarget: 'The target is missing or outside this environment.',
+  properties: 'Properties',
+  rawYaml: 'Raw YAML',
+  unsupportedYaml: 'This YAML header cannot be shown as properties. The source is shown below.',
+  emptyDocument: 'This file is empty.',
+  emptyHint: 'Open Source to start writing.',
+  readingStats: (words, minutes) => `${words} ${words === 1 ? 'word' : 'words'} · ${minutes} min read`,
+  empty: 'Empty',
+  image: (name) => `Image: ${name}`,
+  embedded: 'embedded',
+  imageProblem: {
+    missing: 'File not found',
+    'not-a-file': 'Not a file',
+    outside: 'Target outside the environment or blocked',
+    'too-large': 'Image too large or image limit reached',
+    type: 'Unsupported or mismatched image type',
+    failed: 'Cannot display image',
+    external: 'External image awaiting approval',
+    base: 'No unambiguous file path'
+  },
+  diagramFailed: (error) => `Could not draw the diagram: ${error}`
+}

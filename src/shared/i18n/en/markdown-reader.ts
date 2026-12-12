@@ -1,0 +1,70 @@
+import type { readerMessages as de } from '../de/markdown-reader'
+
+export const readerMessages: typeof de = {
+  draft: {
+    available: 'A local draft is available for this file.',
+    restore: 'Restore draft',
+    discard: 'Delete local draft',
+    readOnly: 'The file cannot be edited right now. The draft stays backed up.',
+    busy: 'Local backup paused. Save current changes before restoring.',
+    unavailable: 'Local backup failed. You can still save the file manually.',
+    changed: 'The local draft has changed. Its backup has been kept.',
+    retry: 'Try again'
+  },
+  sections: {
+    fold: (title) => `Toggle section “${title}”`,
+    hidden: (count) => `${count} subsections hidden`,
+    actions: (title) => `Actions for “${title}”`,
+    copy: 'Copy section as Markdown',
+    link: 'Copy section link',
+    source: 'Go to source',
+    session: 'Insert line reference into session',
+    copied: 'Copied',
+    failed: 'Copy failed',
+    inserted: 'Inserted',
+    unavailable: 'No suitable session available',
+    all: 'Collapse all',
+    none: 'Expand all',
+    level: 'Collapse from level'
+  },
+  outline: {
+    title: 'Outline',
+    close: 'Close outline',
+    path: 'Section path',
+    progress: 'Reading progress',
+    top: 'Back to top',
+    fold: (title) => `Subsections of “${title}”`
+  },
+  reader: {
+    button: 'Aa',
+    theme: 'Reading theme',
+    themes: { minimap: 'Minimap', light: 'Light', paper: 'Paper' },
+    title: 'Reading preferences',
+    font: 'Font',
+    fonts: { sans: 'Sans · Inter', serif: 'Serif · Source Serif 4', mono: 'Mono · JetBrains Mono' },
+    size: (pixels) => `Size · ${pixels} px`,
+    width: 'Reading width',
+    widths: { narrow: 'Narrow', normal: 'Normal', full: 'Full width' },
+    leading: 'Line spacing',
+    spacings: {
+      workspace: 'Workspace · 1.52',
+      compact: 'Compact · 1.45',
+      normal: 'Normal · 1.7',
+      relaxed: 'Wide · 1.9'
+    },
+    metadata: 'Show word count and reading time',
+    reset: 'Reset',
+    done: 'Done'
+  },
+  documentSplit: {
+    sync: 'Sync scrolling',
+    layout: 'Adjust split',
+    swap: 'Swap sides',
+    stack: 'Stack',
+    beside: 'Side by side',
+    source: 'Maximize source',
+    reader: 'Maximize preview',
+    restore: 'Restore split',
+    divider: 'Adjust split with arrow keys, press Enter or double-click to reset'
+  }
+}
