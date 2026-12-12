@@ -6,6 +6,7 @@ import {
   createInboxSearch,
   type InboxAccess,
   diagnoseInbox,
+  archiveInactive,
   answerInboxQuestion,
   createInboxThreadWriter,
   emptyDeliverySnapshot,
@@ -214,6 +215,21 @@ export function routeInbox(
     },
     createChat: post,
     sendMessage: post,
+    archiveInactive: async (visible, sender) => {
+      const context = registry.environmentOf(sender)?.path
+      if (!context || !appData || !files || !coordinator || !writer || !delivery) return 0
+      return archiveInactive({
+        visible,
+        context,
+        data: appData,
+        coordinator,
+        writer,
+        delivery,
+        files,
+        current: model.current,
+        live: () => !sender.isDestroyed() && registry.environmentOf(sender)?.path === context
+      })
+    },
     changeChat: async (input, sender) => {
       const root = await rootOf(sender)
       return root && writer ? writer.change(root, input) : { reason: 'unavailable' as const }

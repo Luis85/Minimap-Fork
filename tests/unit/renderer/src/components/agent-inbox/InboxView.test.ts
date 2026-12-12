@@ -90,6 +90,36 @@ afterEach(() => {
 })
 
 describe('Inbox lesen', () => {
+  it('speichert mehrere Labels und Filter und bietet verlinkte lokale Zähler ohne Modell an', async () => {
+    const { wrapper, api } = await show(example)
+    expect(api.inbox.archiveInactive).not.toHaveBeenCalled()
+    await wrapper.get('.conversation button[aria-expanded]').trigger('click')
+    for (const name of ['Freigabe', 'Prüfen']) {
+      await wrapper.get('[name=label]').setValue(name)
+      await wrapper.get('.labels form').trigger('submit')
+    }
+    expect(wrapper.findAll('.labels .label')).toHaveLength(2)
+    await wrapper.get('.label button').trigger('click')
+    expect(wrapper.get('.extra').text()).toContain('Freigabe')
+    await wrapper.get('.view-options').trigger('click')
+    await wrapper.get('[name=saved-view]').setValue('Heute')
+    await wrapper.get('.inbox-options-dialog form').trigger('submit')
+    expect(api.inbox.updateView).toHaveBeenCalledWith({
+      kind: 'saved',
+      views: [{ name: 'Heute', filter: 'all', search: '', label: 'Freigabe' }]
+    })
+    await wrapper.get('.view-done').trigger('click')
+    await wrapper.get('[data-inbox-tab=settings]').trigger('click')
+    await wrapper.get('[name=overview]').setValue(true)
+    await wrapper.get('[data-inbox-tab=messages]').trigger('click')
+    expect(wrapper.get('.overview').text()).toContain('Braucht dich 1')
+    await wrapper.get('.overview .button').trigger('click')
+    expect(wrapper.get('.filter-options [aria-pressed=true]').text()).toContain('Braucht dich')
+    await wrapper.get('.overview .icon-button').trigger('click')
+    expect(wrapper.find('.overview').exists()).toBe(false)
+    expect(api.inbox.sendMessage).not.toHaveBeenCalled()
+  })
+
   it('übernimmt eine Migration nur nach einer ausdrücklichen Bestätigung', async () => {
     const { wrapper, api } = await show(example)
     const token = 'c'.repeat(64)

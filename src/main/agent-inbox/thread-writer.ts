@@ -1,14 +1,9 @@
+import { inboxIgnore } from './inbox-ignore'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { parseDocument } from 'yaml'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import type {
-  ChangeChat,
-  ChatWriteResult,
-  IgnoreChatResult,
-  NewChatInput,
-  SendChatMessage
-} from '../../shared/agent-inbox/chat-writes'
+import type { ChangeChat, ChatWriteResult, NewChatInput, SendChatMessage } from '../../shared/agent-inbox/chat-writes'
 import { inboxIdSchema, messageSchema, threadSchema, type Thread } from '../../shared/agent-inbox/model'
 import { splitHead } from '../../shared/frontmatter'
 import type { EnvironmentFiles, ReadTextResult } from '../ports/environment-files'
@@ -26,7 +21,6 @@ type Message = v.InferOutput<typeof messageSchema>
 type LoadedThread = { path: EntryPath; thread: Thread; text: string; version: string }
 const metadata = childEntry(ROOT_ENTRY, '.minimap')
 const chats = childEntry(metadata, 'chats')
-const ignoreFile = childEntry(ROOT_ENTRY, '.gitignore')
 const owner = 'human:owner'
 const outside = { reason: 'outside' } as const
 const maxBytes = 65_536
@@ -302,12 +296,14 @@ async function savePublication(
 async function changeChat(
   files: Files,
   root: AbsolutePath,
-  { threadId, change }: ChangeChat
+  { threadId, change }: ChangeChat,
+  guard?: (thread: Thread) => Promise<boolean>
 ): Promise<ChatWriteResult> {
   const folder = folderFor(threadId)
   if (!folder) return { reason: 'invalid-fields' }
   const current = await loadThread(files, root, folder, threadId)
   if ('reason' in current) return current
+  if (guard && !(await guard(current.thread))) return { reason: 'changed' }
   if (change.kind !== 'delete') return updateThreadMetadata(files, root, current, change)
   if (current.thread.lifecycle !== 'archived') return { reason: 'not-archived' }
   const result = await files.remove(root, folder, { recursive: true })
@@ -376,8 +372,6 @@ function matchingMessage(source: ReadTextResult, fingerprint: string): Message |
   return 'reason' in message ? undefined : message
 }
 
-const ignoreLine = '/.minimap/chats/'
-
 export function createInboxThreadWriter(files: Files) {
   // Archivieren, Wiederöffnen, Löschen und Senden laufen je Umgebung geordnet.
   const queue = new Map<AbsolutePath, Promise<unknown>>()
@@ -405,32 +399,10 @@ export function createInboxThreadWriter(files: Files) {
       serialize(root, () => publishMessage(files, root, message, live)),
     sourceMatches: (root: AbsolutePath, threadId: string, messageId: string, fingerprint: string) =>
       sourceMatches(files, root, threadId, messageId, fingerprint),
-    change: (root: AbsolutePath, input: ChangeChat) => serialize(root, () => changeChat(files, root, input)),
-    async ignoreOffered(root: AbsolutePath): Promise<boolean> {
-      const current = await files.readText(root, ignoreFile, { maxBytes })
-      return 'reason' in current ? current.reason === 'missing' : !hasIgnoreLine(current.text)
-    },
-    async ignore(root: AbsolutePath): Promise<IgnoreChatResult> {
-      const kind = await files.kind(root, ignoreFile, { follow: false })
-      if (kind !== 'file' && (typeof kind === 'string' || kind.reason !== 'missing')) return outside
-      const result = await files.update(
-        root,
-        ignoreFile,
-        (text) => {
-          if (hasIgnoreLine(text ?? '')) return undefined
-          const eol = text?.includes('\r\n') ? '\r\n' : '\n'
-          const prefix = text && !text.endsWith('\n') ? text + eol : (text ?? '')
-          return prefix + ignoreLine + eol
-        },
-        { create: true }
-      )
-      return 'reason' in result ? result : { ok: true }
-    }
+    change: (root: AbsolutePath, input: ChangeChat, guard?: (thread: Thread) => Promise<boolean>) =>
+      serialize(root, () => changeChat(files, root, input, guard)),
+    ...inboxIgnore(files)
   }
-}
-
-function hasIgnoreLine(text: string): boolean {
-  return text.split(/\r?\n/).some((line) => [ignoreLine, '.minimap/chats/'].includes(line.trim()))
 }
 
 export type InboxThreadWriter = ReturnType<typeof createInboxThreadWriter>

@@ -10,8 +10,23 @@ export const agentSymbols = ['◇', '□', '△', '○', '◆'] as const
 export const agentAccents = ['neutral', 'teal', 'violet', 'stone', 'moss'] as const
 const mark = v.object({ symbol: v.picklist(agentSymbols), accent: v.picklist(agentAccents) })
 export type InboxMark = v.InferOutput<typeof mark>
+const labelName = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(48))
+const label = v.object({ name: labelName, accent: v.optional(v.picklist(agentAccents)) })
+const labels = v.pipe(v.array(label), v.maxLength(20))
+const saved = v.object({
+  name: labelName,
+  filter: v.picklist(inboxFilters),
+  search: v.pipe(v.string(), v.maxLength(1000)),
+  label: v.optional(labelName)
+})
+const savedViews = v.pipe(v.array(saved), v.maxLength(40))
+const archiveDays = v.picklist([0, 30, 90, 180])
+export type InboxLabel = v.InferOutput<typeof label>
+export type SavedView = v.InferOutput<typeof saved>
 const preference = v.object({
   tab: v.picklist(inboxTabs),
+  label: v.optional(labelName),
+  overview: v.optional(v.boolean()),
   section: v.picklist(inboxSections),
   filter: v.nullable(v.picklist(inboxFilters)),
   search: v.pipe(v.string(), v.maxLength(1000)),
@@ -32,16 +47,22 @@ export const noticeKinds = ['question', 'decision', 'approval', 'failure', 'comp
 export type NoticeKind = (typeof noticeKinds)[number]
 const noticeOptions = v.strictObject({ enabled: v.boolean(), kinds: v.array(v.picklist(noticeKinds)) })
 export const inboxMemory = v.object({
+  labels: v.optional(v.record(inboxIdSchema, labels)),
+  saved: v.optional(savedViews),
+  archiveDays: v.optional(archiveDays),
   notices: v.optional(noticeOptions),
   preferences: preference,
   seen: ids,
   pinned: ids,
   positions: v.record(inboxIdSchema, offset)
 })
-type InboxMemory = v.InferOutput<typeof inboxMemory>
+export type InboxMemory = v.InferOutput<typeof inboxMemory>
 export type InboxPreferences = InboxMemory['preferences']
 export type InboxFilter = (typeof inboxFilters)[number]
 export const memoryChange = v.variant('kind', [
+  v.object({ kind: v.literal('labels'), id: inboxIdSchema, labels }),
+  v.object({ kind: v.literal('saved'), views: savedViews }),
+  v.object({ kind: v.literal('archiveDays'), days: archiveDays }),
   v.object({ kind: v.literal('preferences'), value: preference }),
   v.object({ kind: v.literal('notices'), value: noticeOptions }),
   v.object({ kind: v.literal('position'), id: inboxIdSchema, value: offset }),
@@ -83,6 +104,12 @@ function withIds(source: string[], ids: string[], add: boolean): string[] {
 
 export function changeMemory(memory: InboxMemory, change: MemoryChange): InboxMemory {
   switch (change.kind) {
+    case 'labels':
+      return { ...memory, labels: { ...memory.labels, [change.id]: change.labels } }
+    case 'saved':
+      return { ...memory, saved: change.views }
+    case 'archiveDays':
+      return { ...memory, archiveDays: change.days }
     case 'preferences':
       return { ...memory, preferences: change.value }
     case 'notices':
