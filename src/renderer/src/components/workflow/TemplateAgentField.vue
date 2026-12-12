@@ -14,6 +14,18 @@ const list = shallowRef<ProviderTarget[]>([])
 const models = shallowRef<{ id: string; efforts: string[] }[]>([])
 const target = computed(() => (props.value && props.value.mode !== 'portable' ? props.value.target : undefined))
 const config = computed(() => (props.value?.mode === 'configured' ? props.value : undefined))
+const modeLabel = computed(() => (props.value ? words.value[props.value.mode] : words.value.unset))
+const modelValue = computed(() => config.value?.model ?? '')
+const effortValue = computed(() => config.value?.effort ?? '')
+const summary = computed(() =>
+  config.value
+    ? [config.value.model, config.value.effort || t.value.sessionDialogs.newSession.standardShort].join(' · ')
+    : ''
+)
+function chooseEffort(event: Event) {
+  const current = offered.value
+  if (current) configure(current.id, (event.target as HTMLSelectElement).value || null)
+}
 const offered = computed(() => models.value.find((model) => model.id === config.value?.model))
 const selection = computed({
   get() {
@@ -56,7 +68,7 @@ function configure(model: string, effort: string | null = null) {
 </script>
 <template>
   <details>
-    <summary>{{ words.template }} · {{ value ? words[value.mode] : words.unset }}</summary>
+    <summary>{{ words.template }} · {{ modeLabel }}</summary>
     <label class="field">
       <span class="caption">{{ words.template }}</span>
       <select class="agent-target" v-model="selection">
@@ -73,22 +85,19 @@ function configure(model: string, effort: string | null = null) {
       <button type="button" class="button" @click="load">{{ t.nativeOptions.selection }}</button>
       <label v-if="models.length" class="field">
         <span class="caption">{{ t.nativeOptions.model }}</span>
-        <select :value="config?.model ?? ''" @change="configure(($event.target as HTMLSelectElement).value)">
+        <select :value="modelValue" @change="configure(($event.target as HTMLSelectElement).value)">
           <option value="">{{ words.bound }}</option>
           <option v-for="model in models" :key="model.id" :value="model.id">{{ model.id }}</option>
         </select>
       </label>
       <label v-if="offered" class="field">
         <span class="caption">{{ t.nativeOptions.effort }}</span>
-        <select
-          :value="config?.effort ?? ''"
-          @change="configure(offered.id, ($event.target as HTMLSelectElement).value || null)"
-        >
+        <select :value="effortValue" @change="chooseEffort">
           <option value="">{{ t.sessionDialogs.newSession.standardShort }}</option>
           <option v-for="effort in offered.efforts" :key="effort">{{ effort }}</option>
         </select>
       </label>
-      <small v-if="config">{{ config.model }} · {{ config.effort || t.sessionDialogs.newSession.standardShort }}</small>
+      <small v-if="summary">{{ summary }}</small>
     </div>
   </details>
 </template>
