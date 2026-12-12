@@ -2,16 +2,14 @@
 import InboxListTitle from './InboxListTitle.vue'
 import { queryTerms } from '../../../../shared/agent-inbox/inbox-search'
 import { useInboxSearch } from '../../stores/inbox-deferrals'
-import { computed, ref, onMounted, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import type { AgentProfile, InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import { chatDeliveryStatus } from '../../agent-inbox/delivery-state'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxThreadFacts from './InboxThreadFacts.vue'
 import { useInboxViewStore } from '../../stores/inbox-view'
-import { inboxFilters } from '../../../../shared/agent-inbox/view-memory'
 import { highlight, type ListRow } from '../../agent-inbox/lists'
-import InboxViewOptions from './InboxViewOptions.vue'
-import AppIcon from '../ui/AppIcon.vue'
+import InboxFilters from './InboxFilters.vue'
 import { nameOf, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useInboxReferences } from '../../composables/use-inbox-references'
@@ -28,29 +26,10 @@ const filter = defineModel<InboxFilter>('filter', { required: true })
 const search = defineModel<string>('search', { required: true })
 const emit = defineEmits<{ select: [row: ListRow] }>()
 const t = useMessages()
-const options = ref(false)
 const memory = useInboxViewStore()
 const lookup = useInboxSearch()
 const terms = computed(() => queryTerms(search.value))
-function remove(index: number) {
-  search.value = terms.value
-    .filter((_, i) => i !== index)
-    .map((term) => term.raw)
-    .join(' ')
-}
 const list = useTemplateRef('list')
-const basic = inboxFilters.slice(0, 3)
-const counts = computed(() => ({
-  needs: props.lists.needs.length,
-  all: props.lists.all.length,
-  unread: props.lists.unread.length,
-  running: props.lists.running.length,
-  failed: props.lists.failed.length,
-  later: props.lists.later.length,
-  halted: props.lists.halted.length,
-  archive: props.lists.archive.length
-}))
-
 let timer: ReturnType<typeof setTimeout> | undefined
 function saveTop() {
   clearTimeout(timer)
@@ -94,12 +73,16 @@ function snippet(row: InboxRow) {
   }
 }
 
+function factsFor(row: ListRow) {
+  const local = row.action?.id.startsWith('delivery:') ? undefined : state(row)
+  const records = delivery.byThread.get(row.thread.id) ?? []
+  const status = records.find((d) => 'delivery:' + d.id === row.action?.id)?.status ?? chatDeliveryStatus(records)
+  const link = row.thread.references[0]
+  if (![local, status, row.unread, link].some(Boolean)) return
+  return { local, status, unread: row.unread, reference: link && references.label(link) }
+}
 const items = computed(() =>
   props.rows.map((row) => {
-    const local = row.action?.id.startsWith('delivery:') ? undefined : state(row)
-    const records = delivery.byThread.get(row.thread.id) ?? []
-    const status = records.find((d) => 'delivery:' + d.id === row.action?.id)?.status ?? chatDeliveryStatus(records)
-    const link = row.thread.references[0]
     const timestamp = row.latest?.createdAt ?? row.thread.createdAt
     return {
       row,
@@ -107,72 +90,30 @@ const items = computed(() =>
       timestamp,
       time: time(timestamp),
       excerpt: highlight(terms.value, row.excerpt),
-      snippet: snippet(row),
-      facts: { local, status, unread: row.unread, reference: link && references.label(link) },
-      hasFacts: Boolean(local || status || row.unread || link)
+      snippet: memory.preferences.compact ? undefined : snippet(row),
+      group: search.value.trim() ? undefined : row.group,
+      facts: factsFor(row)
     }
   })
 )
 const empty = computed(() => !props.rows.length && !props.diagnostics.length)
-const emptyLabel = computed(() =>
-  search.value ? t.value.inbox.noMatches : filter.value === 'needs' ? t.value.inbox.view.allDone : t.value.inbox.noChats
-)
+const emptyLabel = computed(() => {
+  if (lookup.failed) return t.value.inbox.searchTools.failed
+  if (lookup.pending) return t.value.inbox.searchTools.searching
+  return search.value
+    ? t.value.inbox.noMatches
+    : filter.value === 'needs'
+      ? t.value.inbox.view.allDone
+      : t.value.inbox.noChats
+})
 </script>
 
 <template>
   <div class="chat-pane">
-    <div class="filters">
-      <div class="filter-options" role="group" :aria-label="t.inbox.filterLabel">
-        <button v-for="name in basic" :key="name" type="button" :aria-pressed="filter === name" @click="filter = name">
-          {{ t.inbox.filters[name] }}
-          <span class="count" :class="{ needs: name === 'needs' && counts[name] }">{{ counts[name] }}</span>
-        </button>
-        <button class="view-options" :aria-label="t.inbox.view.label" aria-haspopup="dialog" @click="options = true">
-          <AppIcon name="more" />
-        </button>
-      </div>
-      <InboxViewOptions
-        v-if="options"
-        :filter="filter"
-        :counts="counts"
-        @close="options = false"
-        @choose="filter = $event"
-        @search="search = $event"
-      />
-      <input
-        maxlength="1000"
-        v-model="search"
-        class="search"
-        type="search"
-        :placeholder="t.inbox.search"
-        :aria-label="t.inbox.search"
-      />
-      <div v-if="terms.some((term) => term.key)" class="chips">
-        <template v-for="(term, index) in terms" :key="index">
-          <button
-            v-if="term.key"
-            class="button quiet"
-            :aria-label="t.inbox.searchTools.remove(term.raw)"
-            @click="remove(index)"
-          >
-            {{ term.raw }}<AppIcon name="close" />
-          </button>
-        </template>
-      </div>
-      <button
-        v-if="memory.preferences.label"
-        class="button quiet extra"
-        @click="memory.configure({ label: undefined, selected: null, action: null })"
-      >
-        {{ memory.preferences.label }} <AppIcon name="close" />
-      </button>
-      <button v-if="!basic.includes(filter)" class="button quiet extra" @click="filter = 'all'">
-        {{ t.inbox.filters[filter] }} <AppIcon name="close" />
-      </button>
-    </div>
+    <InboxFilters v-model:filter="filter" v-model:search="search" :lists="lists" />
     <ul ref="list" @scroll="scroll" class="chat-list" :aria-label="t.inbox.chats">
       <li v-for="item in items" :key="item.row.key">
-        <h2 v-if="item.row.group && !search.trim()" class="group-label">{{ t.inbox.view.groups[item.row.group] }}</h2>
+        <h2 v-if="item.group" class="group-label">{{ t.inbox.view.groups[item.group] }}</h2>
         <button
           class="chat-item"
           :data-row="item.row.key"
@@ -184,14 +125,13 @@ const emptyLabel = computed(() =>
           <InboxListTitle :row="item.row" />
           <time :datetime="item.timestamp">{{ item.time }}</time>
           <span v-if="item.excerpt" class="snippet truncate"
-            >{{ item.excerpt.before }}<mark v-if="item.excerpt.match">{{ item.excerpt.match }}</mark
-            >{{ item.excerpt.after }}</span
+            >{{ item.excerpt.before }}<mark>{{ item.excerpt.match }}</mark>{{ item.excerpt.after }}</span
           >
-          <span v-else-if="item.snippet && !memory.preferences.compact" class="snippet truncate">
+          <span v-else-if="item.snippet" class="snippet truncate">
             <b>{{ item.snippet.sender }}:</b> {{ item.snippet.body }}
           </span>
           <span v-if="item.row.deferred" class="facts">{{ t.inbox.filters.later }}</span>
-          <InboxThreadFacts v-else-if="item.hasFacts" class="facts" v-bind="item.facts" />
+          <InboxThreadFacts v-else-if="item.facts" class="facts" v-bind="item.facts" />
         </button>
       </li>
       <li
@@ -202,7 +142,7 @@ const emptyLabel = computed(() =>
         <InboxThreadFacts local="invalid" :reference="diagnostic.entry" :reference-title="diagnostic.entry" />
       </li>
       <li v-if="empty" class="list-empty">
-        {{ lookup.failed ? t.inbox.searchTools.failed : lookup.pending ? t.inbox.searchTools.searching : emptyLabel }}
+        {{ emptyLabel }}
       </li>
     </ul>
   </div>
@@ -215,73 +155,6 @@ const emptyLabel = computed(() =>
   min-width: 0;
   min-height: 0;
   border-right: 1px solid var(--line);
-}
-
-.filters {
-  display: grid;
-  gap: 8px;
-  padding: 12px 12px 8px;
-}
-
-.filter-options {
-  display: flex;
-  flex-wrap: wrap;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  overflow: clip;
-}
-
-.filter-options button {
-  flex: auto;
-  min-height: 28px;
-  padding: 3px 6px;
-  border: 0;
-  color: var(--muted);
-  background: transparent;
-  white-space: nowrap;
-  font: inherit;
-  font-size: var(--text-s);
-  cursor: pointer;
-}
-
-.filter-options button:hover {
-  background: var(--hover);
-}
-
-.filter-options button[aria-pressed='true'] {
-  color: var(--text);
-  background: var(--selected);
-  font-weight: 600;
-}
-
-.filter-options button:focus-visible {
-  outline-offset: -2px;
-}
-
-.count {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.count.needs {
-  color: var(--amber);
-  font-weight: 600;
-}
-
-.search {
-  min-width: 0;
-  width: 100%;
-  min-height: 34px;
-  padding: 6px 8px;
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  color: var(--text);
-  background: var(--inset);
-  font: inherit;
-}
-
-.search::placeholder {
-  color: var(--muted);
 }
 
 .chat-list {
@@ -373,43 +246,15 @@ time {
   color: var(--muted);
   margin: 14px 10px 7px;
 }
-.filter-options .view-options {
-  display: grid;
-  place-items: center;
-  flex: 0 0 32px;
-}
-.extra {
-  justify-self: start;
-}
 .chat-pane {
   container-type: inline-size;
 }
-@container (max-width:305px) {
-  .filter-options button {
-    padding-inline: 3px;
-  }
-  .filter-options .count {
-    display: block;
-  }
+mark:empty {
+  display: none;
 }
 mark {
   background: var(--selected);
   color: var(--text);
   font-weight: 600;
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  min-width: 0;
-}
-.chips button {
-  font-size: var(--text-s);
-  min-height: 26px;
-  padding: 4px 6px;
-  border-color: var(--line);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  max-width: 100%;
 }
 </style>
