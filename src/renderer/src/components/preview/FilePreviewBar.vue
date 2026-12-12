@@ -125,10 +125,8 @@ onBeforeUnmount(() => {
           </svg>
         </button>
         <template v-if="!focused">
-          <div class="pane-buttons">
-            <SplitSessionButton :pane="pane" />
-            <MaximizeButton :pane="pane" />
-          </div>
+          <SplitSessionButton class="split-action" :pane="pane" />
+          <MaximizeButton :pane="pane" />
           <div v-if="markdown" class="compact-pane"><PaneMenu :pane="pane" icon="panel" /></div>
           <FilePaneMenu :path="path" :pane="pane" />
           <PaneCloseButton
@@ -221,8 +219,7 @@ onBeforeUnmount(() => {
 }
 
 .identity,
-.tools,
-.pane-buttons {
+.tools {
   display: contents;
 }
 
@@ -275,10 +272,11 @@ onBeforeUnmount(() => {
     display: flex;
   }
 
-  .document-bar .pane-buttons {
+  .document-bar .split-action {
     display: none;
   }
-
+}
+@container (width < 740px) {
   .document-bar {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -297,6 +295,32 @@ onBeforeUnmount(() => {
   .document-bar .tools :deep(.button) {
     padding-inline: 4px;
     min-width: 28px;
+  }
+}
+
+/* Der Name bleibt als Ziehgriff frei, auch wenn neben den Werkzeugen kein Platz ist. */
+@container (width < 500px) {
+  .document-bar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .document-bar .tools {
+    grid-column: 1;
+    justify-self: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
+@container (width < 280px) {
+  .document-bar .tools :deep(.button) {
+    width: 26px;
+    min-width: 26px;
+    padding: 0;
+  }
+  .document-bar .modes :deep(.button) {
+    padding-inline: 4px;
   }
 }
 .document-focus[aria-pressed='true'] {

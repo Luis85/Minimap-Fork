@@ -68,3 +68,38 @@ for (const [language, name, saved, dirty] of cases) {
     }
   })
 }
+
+test('Schmale Markdown-Felder behalten Ziehgriff, Dateinamen und Vergrößern', async ({ page }) => {
+  test.slow()
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await page.goto('/')
+  await page.getByRole('treeitem', { name: 'docs', exact: true }).click()
+  await page.getByRole('treeitem', { name: 'Pegelbuch.md', exact: true }).click()
+  const file = page.locator('.file-preview')
+  const bar = file.locator('.preview-bar')
+  await expect(bar.locator('h1')).toHaveText('Pegelbuch.md')
+  const narrow = await page.addStyleTag({ content: '.file-preview{width:500px}' })
+  await bar.locator('.pane-more').click()
+  await page.locator('[data-command="pane-split-right"]').click()
+  await narrow.evaluate((element) => element.remove())
+  await expect(bar).toHaveAttribute('draggable', 'true')
+  for (const width of [240, 320, 350, 500]) {
+    const style = await page.addStyleTag({ content: '.file-preview{width:' + width + 'px}' })
+    await expect(file).toHaveCSS('width', width + 'px')
+    for (const selector of [
+      'h1 bdi',
+      '.maximize-pane',
+      '.close-pane',
+      '[role=status]',
+      '[data-mode=read]',
+      '[data-mode=split]',
+      '[data-mode=source]'
+    ]) {
+      await expect(bar.locator(selector)).toBeVisible()
+    }
+    expect(await bar.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+    await bar.locator('h1').click()
+    await expect(page.locator('section.field.active .file-preview')).toBeVisible()
+    await style.evaluate((element) => element.remove())
+  }
+})
