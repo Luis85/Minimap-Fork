@@ -343,6 +343,16 @@ export const files: FilesMessages = {
     reset: 'Reset',
     done: 'Done'
   },
+  documentSplit: {
+    layout: 'Adjust split',
+    swap: 'Swap sides',
+    stack: 'Stack',
+    beside: 'Side by side',
+    source: 'Maximize source',
+    reader: 'Maximize preview',
+    restore: 'Restore split',
+    divider: 'Adjust split with arrow keys, press Enter or double-click to reset'
+  },
   markdown: {
     editBlock: 'Edit paragraph',
     modeLabel: 'Open Markdown in',

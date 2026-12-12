@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
 import SectionActions from './SectionActions.vue'
+import { observeDocumentSize } from '../../preview/document-size'
 import { useMessages } from '../../composables/use-i18n'
 import { outlineOf, sectionAt, type OutlineEntry } from '../../preview/document-outline'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -63,13 +64,10 @@ watch(
       return
     }
     measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(layout.value)
-    observer.observe(article)
-    observer.observe(body)
+    const stop = observeDocumentSize(measure, layout.value, article, body)
     body.addEventListener('scroll', readPosition, { passive: true })
     cleanup(() => {
-      observer.disconnect()
+      stop()
       body.removeEventListener('scroll', readPosition)
     })
   },
