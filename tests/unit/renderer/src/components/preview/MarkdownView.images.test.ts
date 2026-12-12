@@ -1,3 +1,6 @@
+import { defineComponent, h, shallowRef } from 'vue'
+import { useDocumentImages } from '@src/renderer/src/composables/use-document-images'
+import { useWikiLinks } from '@src/renderer/src/composables/use-wiki-links'
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
@@ -9,6 +12,56 @@ const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwA
 const html = async (source: string) => (await renderMarkdownFile(source, 'de')).html
 
 describe('Bilder der Markdown-Datei', () => {
+  it('behält Bildfreigabe und Linkprüfung beim erneuten Rendern desselben Dateikontexts', async () => {
+    const api = createFakeApi()
+    api.search.markdownSuggestions.mockResolvedValue({ documents: [], files: [], truncated: false })
+    api.explorer.linkTarget.mockResolvedValue(null)
+    // Vue liefert useTemplateRef im Produktionsbuild direkt als shallowRef.
+    // Der zusätzliche readonly-Wrapper im Entwicklungsbuild verdeckt das Problem.
+    const context = shallowRef({ profile: 'file' as const, path: 'docs/Index.md' })
+    const article = shallowRef<HTMLElement | null>(null)
+    const generation = shallowRef(0)
+    const markup = await html('![Bild](https://example.invalid/bild.png)\n\n[Fehlt](fehlt.md)')
+    const { wrapper } = mountWithApp(
+      defineComponent({
+        setup() {
+          const props = {
+            get context() {
+              return context.value
+            },
+            html: markup
+          }
+          useWikiLinks(article, props, async () => undefined)
+          useDocumentImages(article, props)
+          return () => h('article', { key: generation.value, ref: article, innerHTML: markup })
+        }
+      }),
+      { api }
+    )
+    await flushPromises()
+    expect(wrapper.get('a').attributes('data-state')).toBe('unresolved')
+    const host = () => wrapper.get('[data-image-source]').element.nextElementSibling
+    const controls = host()
+    expect(controls).not.toBeNull()
+    context.value = { ...context.value }
+    await flushPromises()
+    expect(api.explorer.linkTarget).toHaveBeenCalledExactlyOnceWith('docs/fehlt.md')
+    expect(host()).toBe(controls)
+    context.value = { ...context.value, path: 'neu/Index.md' }
+    await flushPromises()
+    expect(api.explorer.linkTarget).toHaveBeenLastCalledWith('neu/fehlt.md')
+    const previous = host()
+    expect(previous).not.toBeNull()
+    expect(previous).not.toBe(controls)
+    generation.value++
+    await flushPromises()
+    expect(previous?.parentNode).toBeNull()
+    expect(host()).not.toBeNull()
+    expect(wrapper.get('a').attributes('data-state')).toBe('unresolved')
+    expect(api.preview.externalImage).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('löst Pfad, Titel und Alternativtext auf und gibt die Adresse beim Wechsel wieder frei', async () => {
     const api = createFakeApi()
     api.preview.documentImage.mockResolvedValue({

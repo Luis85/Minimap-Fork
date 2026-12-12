@@ -58,8 +58,10 @@ export function useWikiLinks(
     targets.value = resolved
   }
 
+  // Eine direkte shallowRef erzwingt die erneute Auflösung bei jedem neuen
+  // Kontextobjekt. Die Linkübersicht rendert dann den gleichen Artikel in Schleife.
   watch(
-    [article, () => props.context.path, () => props.context.profile, () => props.html],
+    [() => article.value, () => props.context.path, () => props.context.profile, () => props.html],
     (_, _old, cleanup) => {
       const source = props.context.path
       const root = article.value

@@ -10,7 +10,7 @@ export function useDocumentBlocks(
   const ids = new WeakMap<HTMLElement, number>()
   let serial = 0
   watch(
-    [article, () => props.html, () => props.context.profile],
+    [() => article.value, () => props.html, () => props.context.profile],
     ([root, html, profile]) => {
       const elements =
         profile === 'file' && html.includes(className)

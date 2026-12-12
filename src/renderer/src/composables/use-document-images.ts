@@ -52,7 +52,7 @@ export function useDocumentImages(
   const remote = shallowRef<RemoteTarget[]>([])
   let serial = 0
   watch(
-    [article, () => props.context.path, () => props.context.profile, messages],
+    [() => article.value, () => props.context.path, () => props.context.profile, messages],
     ([root, path, profile, t], _, cleanup) => {
       images.value = []
       remote.value = []
