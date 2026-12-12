@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 02: Overlay der Suche mit Aktionen
 
 **What to build:** Das Overlay der Suche mit Eingabefeld, Gruppen und Filter-Reitern, geöffnet über Mod+K und die Lupe in der Titelzeile, mit der Schnittstelle für Quellen und den Aktionen aus dem Befehlsregister als erster Quelle.
@@ -24,3 +27,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q1–Q7, Q12, Q13, Q20, Q21, Q25, Q26,
 ## Comments
 - 2026-12-12: AFK-fertig geprüft (ready-for-orchestrator). Auf Wunsch noch nicht übergeben: wartet auf die Abnahme des Klickdummys aus 01; danach Kriterien gegen den Dummy abgleichen und auf `ready-for-agent` setzen.
 - 2026-12-12: Klickdummy abgenommen; im Lauf implement-feature auf `feature/suche` gebaut.
+- 2026-12-12: Gebaut in Welle 1 und in `feature/suche` gemergt (462fd736); Prüfung am Ende des Laufs.
