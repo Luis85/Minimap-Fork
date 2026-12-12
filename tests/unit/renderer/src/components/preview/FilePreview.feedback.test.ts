@@ -18,7 +18,7 @@ const path = 'Plan.md'
 const source = '# Plan\n\nVor **Fluss** und Ort.\n\nZweiter *Absatz* danach.'
 const id = 'afe05ba6-06e1-4cc7-9050-d5f128545740'
 
-async function open(notes: ReviewNote[] = []) {
+async function open(notes: ReviewNote[] = [], documentText = source) {
   const api = createFakeApi()
   api.preview.reviewNotes.mockImplementation(async () => ({
     notes: notes.map((note) => ({ note, version: 'v1' })),
@@ -33,7 +33,7 @@ async function open(notes: ReviewNote[] = []) {
   api.emit('preview.update', {
     slot: 'p1',
     path,
-    preview: { kind: 'text', text: source, hash: 'v1', truncated: false }
+    preview: { kind: 'text', text: documentText, hash: 'v1', truncated: false }
   })
   await flushPromises()
   await vi.waitFor(() => expect(mounted.wrapper.find('article').exists()).toBe(true), { timeout: 10000 })
@@ -104,6 +104,24 @@ it('erhält beide überlappenden Zitate und bietet den Rücksprung an', async ()
   expect(wrapper.get('.review-card').text()).toContain('und Ort')
   await wrapper.get('.jump-review').trigger('click')
   await flushPromises()
+  expect(document.activeElement).toBe(pin)
+  wrapper.unmount()
+})
+
+it('öffnet beim Rücksprung zur Rückmeldung alle umgebenden Details', async () => {
+  const nested =
+    '<details><summary>Außen</summary>\n\n<details><summary>Innen</summary>\n\nFundstelle\n\n</details>\n\n</details>'
+  const quote = 'Fundstelle'
+  const start = nested.indexOf(quote)
+  const anchor = await createReviewAnchor(nested, { start, end: start + quote.length, startLine: 5, endLine: 5, quote })
+  const { wrapper } = await open([{ id, path, body: quote, kind: 'comment', status: 'open', anchor }], nested)
+  await vi.waitFor(() => expect(document.querySelector('.review-pin')).not.toBeNull(), { timeout: 10000 })
+  const pin = document.querySelector<HTMLButtonElement>('.review-pin')!
+  pin.click()
+  await flushPromises()
+  await wrapper.get('.jump-review').trigger('click')
+  await flushPromises()
+  expect(wrapper.findAll<HTMLDetailsElement>('article details').map((item) => item.element.open)).toEqual([true, true])
   expect(document.activeElement).toBe(pin)
   wrapper.unmount()
 })

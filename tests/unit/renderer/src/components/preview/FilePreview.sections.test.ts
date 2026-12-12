@@ -28,6 +28,7 @@ async function openFile(pinia = createPinia(), file = path) {
   })
   api.emit('preview.update', { slot: 'p1', path: file, preview: text(source) })
   await flushPromises()
+  await vi.waitFor(() => expect(wrapper.find('article h2').exists()).toBe(true), { timeout: 10000 })
   return { wrapper, api, pinia }
 }
 
@@ -104,4 +105,21 @@ describe('Abschnittsaktionen in der Datei', () => {
     expect(editor.state.selection.main.head).toBe(source.lastIndexOf('## Titel'))
     wrapper.unmount()
   })
+})
+
+it('öffnet bei der Suche alle umgebenden Details und lässt benachbarte Hinweise geschlossen', async () => {
+  const { wrapper, api } = await openFile()
+  const nested =
+    '<details><summary>Außen</summary>\n\n<details><summary>Innen</summary>\n\nFundstelle\n\n</details>\n\n</details>\n\n<details><summary>Nebenan</summary>Anderes</details>'
+  api.emit('preview.update', { slot: 'p1', path, preview: text(nested, 'changed') })
+  await flushPromises()
+  await vi.waitFor(() => expect(wrapper.find('article details details p').exists()).toBe(true))
+  const hit = wrapper.get('article details details p')
+  wrapper.getComponent(DocumentLayout).vm.reveal(hit.element)
+  expect(wrapper.findAll<HTMLDetailsElement>('article details').map((item) => item.element.open)).toEqual([
+    true,
+    true,
+    false
+  ])
+  wrapper.unmount()
 })
