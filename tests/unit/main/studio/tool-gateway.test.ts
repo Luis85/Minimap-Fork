@@ -33,6 +33,8 @@ let now = 1_000
 let pid: number | undefined
 let reported: { grant: ToolGrant; input: unknown }[]
 let refusals: string[]
+let checks: string[]
+let ended: string[]
 let gateway: ReturnType<typeof createToolGateway>
 const servers: PassThrough[] = []
 
@@ -44,6 +46,9 @@ beforeEach(async () => {
   pid = undefined
   reported = []
   refusals = []
+  // Je Gateway eine eigene Liste: Verbindungen des vorigen Tests schließen noch nach.
+  const endedHere: string[] = (ended = [])
+  checks = []
   let counter = 0
   gateway = createToolGateway({
     now: () => now,
@@ -54,7 +59,12 @@ beforeEach(async () => {
       reported.push({ grant, input })
       return { ok: true, result: { accepted: true } }
     },
-    refused: (reason) => refusals.push(reason)
+    refused: (reason) => refusals.push(reason),
+    check: async (_grant, tool) => {
+      checks.push(tool)
+      return { ok: true, result: { tool } }
+    },
+    approvalEnded: (_grant, end) => endedHere.push(end)
   })
   const host = studioToolHost({
     folder: absolutePath(join(folder, 'configs')),
@@ -126,7 +136,14 @@ describe('Gateway des Studio-Werkzeugs (Spike 06, negative.mjs)', () => {
     const { token } = issued()
     const a = adapter(token)
     const listed = (await a.ask('tools/list')) as { result: { tools: { name: string }[] } }
-    expect(listed.result.tools.map(({ name }) => name)).toEqual(['report_result'])
+    expect(listed.result.tools.map(({ name }) => name)).toEqual([
+      'report_result',
+      'check_snapshot',
+      'check_expect',
+      'check_capture',
+      'check_open',
+      'check_click'
+    ])
     expect(await a.call('report_result')).toBe('ok')
     expect(a.env['MINIMAP_STUDIO_TOKEN']).toBeUndefined()
     expect(reported).toHaveLength(1)
@@ -242,5 +259,93 @@ describe('Gateway des Studio-Werkzeugs (Spike 06, negative.mjs)', () => {
       { id: 3, reason: 'already-bound' },
       { id: null, reason: 'invalid' }
     ])
+  })
+})
+
+describe('Prüftab-Freigabe am Gateway (design-studio/20, Spike 06 §3.5)', () => {
+  const click = { ref: '1:42' }
+
+  /** Ein eingelöster Start mit offener Verbindung. */
+  async function bound() {
+    const started = issued()
+    const a = adapter(started.token)
+    expect(await a.call('report_result')).toBe('ok')
+    return { a, id: started.grant.id }
+  }
+
+  it('ohne Freigabe no-approval; report_result geht', async () => {
+    const { a } = await bound()
+    expect(await a.call('check_snapshot', {})).toBe('refused: no-approval')
+    expect(await a.call('report_result')).toBe('ok')
+    expect(checks).toEqual([])
+  })
+
+  it('Freigabe nur auf einer gebundenen Identität', async () => {
+    const started = issued()
+    expect(gateway.approve(started.grant.id, 'observe')).toEqual({ reason: 'not-bound' })
+    expect(gateway.approve('g999', 'observe')).toEqual({ reason: 'not-bound' })
+  })
+
+  it('„Nur beobachten“: lesen ja, klicken outside-scope; neuer Umfang ohne Neustart', async () => {
+    const { a, id } = await bound()
+    expect(gateway.approve(id, 'observe')).toMatchObject({ scope: 'observe', state: 'active' })
+    expect(await a.call('check_snapshot', {})).toBe('ok')
+    expect(await a.call('check_click', click)).toBe('refused: outside-scope')
+    gateway.approve(id, 'test')
+    expect(await a.call('check_click', click)).toBe('ok')
+    expect(checks).toEqual(['check_snapshot', 'check_click'])
+  })
+
+  it('nach Ablauf (höchstens 15 Minuten) approval-expired; report_result geht weiter', async () => {
+    const { a, id } = await bound()
+    expect(gateway.approve(id, 'test', 60 * 60_000)).toMatchObject({ expiresAt: now + 15 * 60_000 })
+    now += 15 * 60_000 + 1
+    expect(await a.call('check_snapshot', {})).toBe('refused: approval-expired')
+    expect(gateway.allows(id, 'check_snapshot')).toBe(false)
+    expect(await a.call('report_result')).toBe('ok')
+    expect(ended).toEqual(['expired'])
+  })
+
+  it('nach Widerruf approval-revoked; report_result geht weiter; neue Freigabe wieder ok', async () => {
+    const { a, id } = await bound()
+    gateway.approve(id, 'observe')
+    gateway.endApproval(id, 'revoked')
+    expect(await a.call('check_expect', { kind: 'route', route: '/' })).toBe('refused: approval-revoked')
+    expect(await a.call('report_result')).toBe('ok')
+    gateway.approve(id, 'observe')
+    expect(await a.call('check_expect', { kind: 'route', route: '/' })).toBe('ok')
+  })
+
+  it('Ende der Identität (revoked, superseded, Umgebung) beendet die Freigabe, danach keine Eingaben', async () => {
+    const first = await bound()
+    gateway.approve(first.id, 'test')
+    gateway.revoke(first.id, 'superseded')
+    expect(await first.a.call('check_click', click)).toBe('refused: superseded')
+    expect(gateway.approval(first.id)).toMatchObject({ state: 'ended', end: 'identity' })
+    const second = await bound()
+    gateway.approve(second.id, 'test')
+    gateway.revokeEnvironment(envA, 'revoked')
+    expect(await second.a.call('check_click', click)).toBe('refused: revoked')
+    expect(await second.a.call('report_result')).toBe('refused: revoked')
+    expect(checks).toEqual([])
+    expect(ended).toEqual(['identity', 'identity'])
+  })
+
+  it('Verbindung bricht ab (Crash): die Freigabe endet', async () => {
+    const { id } = await bound()
+    gateway.approve(id, 'observe')
+    for (const stdin of servers.splice(0)) stdin.end()
+    await vi.waitFor(() => expect(gateway.approval(id)).toMatchObject({ state: 'ended', end: 'identity' }))
+    expect(gateway.approve(id, 'observe')).toEqual({ reason: 'not-bound' })
+  })
+
+  it('ungültige Eingabe und fremde Session an einem Prüftab-Werkzeug', async () => {
+    const { a, id } = await bound()
+    gateway.approve(id, 'test')
+    expect(await a.call('check_click', { ref: 'x' })).toBe('refused: invalid')
+    expect(await a.call('check_open', { route: '//evil.test/' })).toBe('refused: invalid')
+    expect(await a.call('check_snapshot', { sessionId: '22222222-2222-4222-8222-222222222222' })).toBe(
+      'refused: foreign-session'
+    )
   })
 })

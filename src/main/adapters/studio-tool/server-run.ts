@@ -30,7 +30,9 @@ export interface ServerIo {
 }
 
 /** Die Verbindung zum Gateway: Anfrage mit fortlaufender ID, Antwort zur ID; danach `gateway-gone`. */
-function gatewayAt(address: string): Promise<((message: object) => Promise<Answer>) | undefined> {
+type Send = ((message: object) => Promise<Answer>) & { close(): void }
+
+function gatewayAt(address: string): Promise<Send | undefined> {
   return new Promise((ready) => {
     const waiting = new Map<number, (answer: Answer) => void>()
     let next = 1
@@ -38,12 +40,13 @@ function gatewayAt(address: string): Promise<((message: object) => Promise<Answe
     let buffer = ''
     const socket: Socket = connect(address, () => {
       open = true
-      ready((message) => {
+      const send = (message: object): Promise<Answer> => {
         if (!open) return Promise.resolve({ reason: 'gateway-gone' })
         const id = next++
         socket.write(`${JSON.stringify({ ...message, id })}\n`)
         return new Promise((done) => waiting.set(id, done))
-      })
+      }
+      ready(Object.assign(send, { close: () => socket.end() }))
     })
     socket.setEncoding('utf8')
     socket.on('error', () => ready(undefined))
@@ -109,4 +112,6 @@ export async function runStudioServer(io: ServerIo): Promise<void> {
   })
   await new Promise<void>((done) => io.stdin.once('end', done).once('close', done))
   await Promise.all(pending)
+  // Endet der Prozess, endet die Verbindung und mit ihr eine Prüftab-Freigabe (design-studio/20).
+  send?.close()
 }
