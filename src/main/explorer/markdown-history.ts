@@ -109,22 +109,24 @@ function prepare(request: Extract<Action, { action: 'name' | 'restore' | 'automa
   return { body, entry }
 }
 
+function selectVersion(files: ReturnType<typeof filesOf>, entries: LocalVersion[], request: Action) {
+  if (!('id' in request)) return { entries }
+  const item = entries.find((entry) => entry.id === request.id && entry.path === request.path)
+  if (!item) return missing
+  if (request.action === 'remove') return { entries: entries.filter((entry) => entry !== item) }
+  const text = files.load(item.id)
+  return text === undefined ? unavailable : { entries, text }
+}
+
 function runAction(data: AppData, root: AbsolutePath, request: Action, limits: Limits, now: number): HistoryReply {
   const { path, action } = request
   const files = filesOf(data, root)
   const previous = files.read()
   if (!previous) return unavailable
-  let entries = retain(previous, limits, now)
-  let text: string | undefined
-  if ('id' in request) {
-    const item = entries.find((entry) => entry.id === request.id && entry.path === path)
-    if (!item) return missing
-    if (action === 'remove') entries = entries.filter((entry) => entry !== item)
-    else {
-      text = files.load(item.id)
-      if (text === undefined) return unavailable
-    }
-  }
+  const selection = selectVersion(files, retain(previous, limits, now), request)
+  if ('reason' in selection) return selection
+  let entries = selection.entries
+  const text = 'text' in selection ? selection.text : undefined
 
   if (action === 'checkpoint') entries = entries.filter((item) => item.path !== path || item.kind !== request.kind)
   if (action === 'name' || action === 'restore' || action === 'automatic' || action === 'checkpoint') {
