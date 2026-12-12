@@ -190,7 +190,7 @@ export type ActiveTurn = {
   completion?: Promise<void>
 }
 
-export function turnStop(turn: ActiveTurn, now: number): Stop | undefined {
+function turnStop(turn: ActiveTurn, now: number): Stop | undefined {
   return turn.stop ?? (now >= turn.deadline.at ? turn.deadline.reason : undefined)
 }
 
@@ -206,7 +206,7 @@ type FinishedTurn = {
   live(): boolean
 }
 
-export async function finalizeTurn(
+async function finalizeTurn(
   runtime: Pick<DeliveryRuntime, 'writeAnswer' | 'sourceMatches'>,
   turn: FinishedTurn
 ): Promise<FinalTurn> {
@@ -326,7 +326,7 @@ function answerAllowed(
   return profile.allowedTargets.includes(target) && profileOf(profile.id)?.allowedTargets.includes(target) === true
 }
 
-export async function reserveApproval(
+async function reserveApproval(
   journal: Pick<DeliveryJournal, 'append'>,
   uuid: () => string,
   row: DeliveryRecord,

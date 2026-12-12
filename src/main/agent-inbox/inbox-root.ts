@@ -39,7 +39,7 @@ async function linked(parts: RootDependencies, root: AbsolutePath, context: Abso
   )
 }
 
-export async function gitCheckout(parts: RootDependencies, root: AbsolutePath, context: AbsolutePath) {
+async function gitCheckout(parts: RootDependencies, root: AbsolutePath, context: AbsolutePath) {
   const git = join(root, '.git')
   if ((await parts.gitFiles.kind(join(git, 'index.lock'))) || (await parts.gitFiles.kind(join(git, 'HEAD.lock'))))
     return

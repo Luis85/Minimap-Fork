@@ -50,11 +50,11 @@ const eventSchema = v.strictObject({
 
 export type InboxClaimRow = v.InferOutput<typeof rowSchema>
 type Event = v.InferOutput<typeof eventSchema>
-export type ClaimOperation = v.InferOutput<typeof operation>
+type ClaimOperation = v.InferOutput<typeof operation>
 export type Offer = v.InferOutput<typeof offerSchema>
 export type Reservation = v.InferOutput<typeof reserveSchema>
 export type Acknowledgment = v.InferOutput<typeof acknowledgmentSchema>
-export type ClaimError =
+type ClaimError =
   | JournalRefusal
   | { reason: 'conflict' | 'unauthorized' | 'invalid_input' | 'expired' | 'missing' | 'uncertain' | 'busy' }
 export type ClaimResult<T = InboxClaimRow> = { value: T } | ClaimError

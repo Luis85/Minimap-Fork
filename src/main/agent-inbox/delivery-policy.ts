@@ -71,7 +71,7 @@ export function authorized(
 }
 
 /** Zähler für das Read-Model aus denselben reservierten Versuchen wie die Grenzen. */
-export function deliveryChains(records: Iterable<DeliveryRecord>, now: number): DeliveryChain[] {
+function deliveryChains(records: Iterable<DeliveryRecord>, now: number): DeliveryChain[] {
   const chains = new Map<string, DeliveryChain>()
   for (const { correlationId, attempt, delegated, firstStartedAt } of records) {
     const current = chains.get(correlationId) ?? { correlationId, activations: 0, delegations: 0, minutes: 0 }

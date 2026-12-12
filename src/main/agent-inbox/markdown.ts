@@ -9,7 +9,7 @@ import { completeHandoff } from './handoff'
 
 type ReadProblem = { reason: InboxDiagnostic['reason'] }
 
-export type DocumentKind = 'thread' | 'message' | 'profile'
+type DocumentKind = 'thread' | 'message' | 'profile'
 
 function validVersion(kind: DocumentKind, data: Record<string, unknown>): ReadProblem | undefined {
   const version = data['schema_version']
