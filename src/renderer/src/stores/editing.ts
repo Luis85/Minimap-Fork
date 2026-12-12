@@ -188,6 +188,27 @@ export const useEditingStore = defineStore('editing', () => {
     return api.preview.save(request)
   }
 
+  /** Die Freigabe gilt für diese Umgebung bis zum Schließen des Fensters. */
+  let reviewsConfirmed = false
+  async function saveReviewNote(change: Parameters<typeof api.preview.saveReviewNote>[0]) {
+    const text = m().files.editing
+    if (!reviewsConfirmed) {
+      const choice = await ask({
+        message: text.reviewTitle,
+        detail: text.reviewGit,
+        choices: [
+          { id: 'save', label: text.save },
+          { id: 'cancel', label: text.cancel }
+        ],
+        defaultId: 'cancel',
+        cancelId: 'cancel'
+      })
+      if (choice !== 'save') return { reason: 'cancelled' } as const
+      reviewsConfirmed = true
+    }
+    return api.preview.saveReviewNote(change)
+  }
+
   /** Speichert eine Canvas; Argumente und Antwort gehen unverändert durch. */
   function saveCanvas(request: Parameters<typeof api.canvas.save>[0]): ReturnType<typeof api.canvas.save> {
     return api.canvas.save(request)
@@ -207,6 +228,7 @@ export const useEditingStore = defineStore('editing', () => {
     confirmLeave,
     prepareLeave,
     savePreview,
+    saveReviewNote,
     saveCanvas,
     follow
   }

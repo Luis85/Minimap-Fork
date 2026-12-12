@@ -1,4 +1,5 @@
 /** Vertrag für den Bereich Vorschau. */
+import { reviewSaved, reviewChange, reviewPath, reviewList } from '../review-notes'
 import * as v from 'valibot'
 import {
   PREVIEW_TEXT_BYTES,
@@ -56,6 +57,8 @@ const fileSaveResult = schemaOf<FileSaveResult>()(
 )
 
 export const preview = {
+  reviewNotes: request('preview.review-notes', { in: reviewPath, out: reviewList, reads: true }),
+  saveReviewNote: request('preview.save-review-note', { in: reviewChange, out: reviewSaved }),
   /**
    * Die Datei in der Vorschau eines Feldes (`slot`: seine ID), relativ zur Umgebung, ohne `path`
    * keine. Ihr Inhalt kommt über `update`, danach bei jeder Änderung. Dort
