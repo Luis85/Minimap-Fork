@@ -19,21 +19,25 @@ export function routeProviders(
   const rootOf = (page: Page) => (page.isDestroyed() ? undefined : windows.environmentOf(page)?.path)
   const missing = { reason: 'missing-environment' } as const
   const unavailable = { reason: 'unavailable' } as const
+  function settingsFor(page: Page) {
+    const root = rootOf(page)
+    if (root && preferences) return { root, preferences }
+  }
   return router.area(providers, {
     preferences: (_, page) => {
-      const root = rootOf(page)
-      return root && preferences ? preferences.get(root) : unavailable
+      const settings = settingsFor(page)
+      return settings ? settings.preferences.get(settings.root) : unavailable
     },
     savePreferences: (input, page) => {
-      const root = rootOf(page)
-      if (!root || !preferences) return unavailable
-      const saved = preferences.save(root, input)
+      const settings = settingsFor(page)
+      if (!settings) return unavailable
+      const saved = settings.preferences.save(settings.root, input)
       if ('value' in saved) settingsChanged?.()
       return saved
     },
     remember: (target, page) => {
-      const root = rootOf(page)
-      return root && preferences ? preferences.remember(root, target) : unavailable
+      const settings = settingsFor(page)
+      return settings ? settings.preferences.remember(settings.root, target) : unavailable
     },
     executable: (action, page) => {
       const root = rootOf(page)

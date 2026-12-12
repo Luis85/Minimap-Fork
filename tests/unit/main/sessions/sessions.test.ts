@@ -126,6 +126,8 @@ it('eine Session in einem aufgeräumten Worktree: Ihr Verlauf bleibt lesbar, For
   try {
     expect(await sessions.cwdInEnvironment(environment, sid('wt'))).toBe(cwd)
     expect(sessions.inRemovedWorktree(environment, cwd)).toBe(true)
+    expect(await sessions.attachCwd(environment, sid('wt'))).toBeUndefined()
+    expect(await sessions.attachCwd(environment, sid('wt'), cwd)).toBeUndefined()
     expect(sessions.inRemovedWorktree(environment, resolve('/demo/src'))).toBe(false)
   } finally {
     sessions.dispose()
@@ -143,6 +145,10 @@ it('eine Session in einem Worktree neben dem Ordner gehört zur Umgebung: Anhän
   try {
     expect(await inWorktree.sessions.cwdInEnvironment(environment, sid('wt'))).toBe(cwd)
     expect(await inWorktree.sessions.sessionInEnvironment(environment, sid('wt'))).toBe(true)
+    expect(await inWorktree.sessions.attachCwd(environment, sid('wt'))).toBe(cwd)
+    expect(await inWorktree.sessions.attachCwd(environment, sid('wt'), environment)).toBe(environment)
+    expect(await inWorktree.sessions.attachCwd(environment, sid('wt'), absolutePath(resolve('/fremd')))).toBeUndefined()
+    expect(await withoutGit.sessions.attachCwd(environment, sid('wt'))).toBeUndefined()
     expect(await withoutGit.sessions.cwdInEnvironment(environment, sid('wt'))).toBeUndefined()
     expect(await withoutGit.sessions.sessionInEnvironment(environment, sid('wt'))).toBe(false)
   } finally {

@@ -1,4 +1,4 @@
-import { setTimeout as pause } from 'node:timers/promises'
+import { resumeQuestion } from './inbox-resume'
 import type { AttachId } from '../../shared/claude/claude-cli'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { sameFolder, pathPlatformFor } from '../../shared/path-containment'
@@ -74,51 +74,6 @@ function liveBackgroundState(listed: ListedNow): BackgroundState {
     : { state: 'busy' }
 }
 
-async function stillStopped(
-  read: () => Promise<BackgroundState>,
-  attachId: AttachId | undefined,
-  live: () => boolean
-): Promise<boolean> {
-  if (!live()) return false
-  const fresh = await read()
-  return live() && matchesStoppedJob(fresh, attachId)
-}
-
-function matchesStoppedJob(state: BackgroundState, attachId: AttachId | undefined): boolean {
-  return state.state === 'stopped' && state.attachId === attachId
-}
-
-async function observeResumedJob(
-  sessions: Parts['sessions'],
-  background: InboxBackgroundControl,
-  run: AutopilotQuestionRun,
-  attachId: AttachId
-): Promise<boolean | undefined> {
-  const actual = await sessions().sessionIdOfAttachId(attachId)
-  if (actual === run.sessionId) return true
-  if (!actual || attachId === run.stoppedId) return undefined
-  await background.stop(attachId, run.cwd)
-  return false
-}
-
-async function confirmResume(
-  sessions: Parts['sessions'],
-  background: InboxBackgroundControl,
-  run: AutopilotQuestionRun,
-  { attachId, copy }: { attachId: AttachId; copy: boolean }
-): Promise<boolean> {
-  if (copy) {
-    await background.stop(attachId, run.cwd)
-    return false
-  }
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const confirmed = await observeResumedJob(sessions, background, run, attachId)
-    if (confirmed !== undefined) return confirmed
-    await pause(150)
-  }
-  return false
-}
-
 function backgroundSessions(
   { files, platform, sessions, terminals, automation }: Parts,
   provider: Pick<AgentSessions, 'listAgents'>,
@@ -137,19 +92,7 @@ function backgroundSessions(
     async stop(run, attachId) {
       return 'value' in (await background.stop(attachId, run.cwd))
     },
-    async resume(root, run, live) {
-      if (automation && !automation(root, run.cwd)) return false
-      const { stoppedId, answer } = run
-      if (!answer || !stoppedId) return false
-      const result = await background.resume(run.sessionId, stoppedId, run.cwd, answer.body, () =>
-        stillStopped(
-          () => inspect(root, run),
-          stoppedId,
-          () => live() && (!automation || automation(root, run.cwd))
-        )
-      )
-      return 'reason' in result ? false : confirmResume(sessions, background, run, result.value)
-    }
+    resume: resumeQuestion({ sessions, automation, inspect, background })
   }
 }
 

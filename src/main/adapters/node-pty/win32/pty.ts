@@ -175,17 +175,20 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
     else if (message.kind === 'data') terminal.data(message.data)
     else if (message.kind === 'open-failed') openFailed(current, terminal, message.error, message.processEnd)
     else if (message.kind === 'exit-unconfirmed') terminal.finish({ kind: 'host-lost' })
-    else {
-      if (message.swallowed) {
-        const counts = Object.entries(message.swallowed).map(([operation, count]) => `${operation} ${count}`)
-        log.error('ConPTY-Helfer: verschluckte Fehler', counts.join(', '))
-      }
-      const { exitCode: code, signal, beforeOutput, killed } = message
-      if (!Number.isSafeInteger(code) || (signal !== undefined && !Number.isSafeInteger(signal)))
-        return terminal.finish({ kind: 'host-lost' })
-      if (beforeOutput && !killed && code !== 0) log.error('Terminal-Start gescheitert', `Code ${code}`)
-      terminal.finish({ kind: 'exited', code, ...(signal ? { signal } : {}), beforeOutput, killed })
+    else terminal.finish(observedExit(message))
+  }
+
+  /** Nur ein gültiger Exit des Helfers darf am Port als Prozessende zählen. */
+  function observedExit(message: Extract<TerminalMessage, { kind: 'exit' }>): PtyExit {
+    if (message.swallowed) {
+      const counts = Object.entries(message.swallowed).map(([operation, count]) => `${operation} ${count}`)
+      log.error('ConPTY-Helfer: verschluckte Fehler', counts.join(', '))
     }
+    const { exitCode: code, signal, beforeOutput, killed } = message
+    if (!Number.isSafeInteger(code) || (signal !== undefined && !Number.isSafeInteger(signal)))
+      return { kind: 'host-lost' }
+    if (beforeOutput && !killed && code !== 0) log.error('Terminal-Start gescheitert', `Code ${code}`)
+    return { kind: 'exited', code, ...(signal ? { signal } : {}), beforeOutput, killed }
   }
 
   /** Gehen zu viele Terminals in Folge nicht auf, startet der Helfer neu. */
