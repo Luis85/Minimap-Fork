@@ -8,6 +8,7 @@ import { WebContentsView, type BrowserWindow, type Session, type WebContents } f
 import type { BrowserHostEvent, BrowserReason, NodeRef, TabId, ViewportSize } from '../../../shared/browser'
 import type { ElementAnchor, ElementCandidate, PageRect } from '../../../shared/browser-marking'
 import type { Refused } from '../../../shared/file-problem'
+import type { PageFacts, PageWanted } from '../../../shared/studio/reanchor'
 import type {
   BrowserOwner,
   CaptureBytes,
@@ -64,6 +65,7 @@ export interface Guest {
   outline(node: NodeRef): Promise<Answer<PageRect>>
   anchor(node: NodeRef): Promise<Answer<{ anchor: ElementAnchor; box: PageRect }>>
   candidates(document: DocumentRef): Promise<Answer<ElementCandidate[]>>
+  pageFacts(document: DocumentRef, wanted: PageWanted): Promise<Answer<PageFacts>>
   capture(document: DocumentRef, clip: CssRect): Promise<Answer<CaptureBytes>>
   focusHost(): void
   /** Die Quellpolicy hielt eine Hauptrahmen-Navigation an: Die laufende endet als `blocked-origin`. */
@@ -358,6 +360,7 @@ export function createGuest(options: GuestOptions): Guest {
     outline: marking.outline,
     anchor: marking.anchor,
     candidates: marking.candidates,
+    pageFacts: marking.pageFacts,
     describe: (node) => inspector.describe(node),
     capture: createCapture({
       queryable,

@@ -108,7 +108,7 @@ const MAX_ANCESTORS = 3
  * Landmarken, Formular, Tabelle und Zeile, Liste und Eintrag, Dialog, Gruppe.
  * Struktur (`generic`, `LabelText`, Zellen) zählt nicht.
  */
-const SEMANTIC_ROLES = new Set([
+export const SEMANTIC_ROLES: ReadonlySet<string> = new Set([
   'main',
   'navigation',
   'form',

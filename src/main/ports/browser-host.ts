@@ -9,6 +9,7 @@ import type { BrowserHostEvent, BrowserReason, DocumentRef, NodeRef, TabId, View
 import type { GuestSource } from '../../shared/browser-policy'
 import type { ElementAnchor, ElementCandidate, PageRect } from '../../shared/browser-marking'
 import type { Refused } from '../../shared/file-problem'
+import type { PageFacts, PageWanted } from '../../shared/studio/reanchor'
 import type { Disposable } from './disposable'
 import type { Page } from './page'
 
@@ -111,6 +112,8 @@ export interface BrowserHost {
   anchor(node: NodeRef): Promise<{ anchor: ElementAnchor; box: PageRect } | Refused<BrowserReason>>
   /** Die benannten Elemente der Seite für die Elementliste (design-studio/13). */
   candidates(document: DocumentRef): Promise<ElementCandidate[] | Refused<BrowserReason>>
+  /** Die Seite für das Wiederfinden der Ziele (design-studio/19): nur Elemente der gesuchten Arten und Schlüssel. */
+  pageFacts(document: DocumentRef, wanted: PageWanted): Promise<PageFacts | Refused<BrowserReason>>
   capture(document: DocumentRef, clip: CssRect): Promise<CaptureBytes | Refused<BrowserReason>>
   focusHost(tabId: TabId): void
   close(tabId: TabId): Promise<void>

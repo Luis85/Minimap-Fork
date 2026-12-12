@@ -76,6 +76,31 @@ export const studio: StudioMessages = {
     ambiguous: 'ambiguous',
     area: 'Area',
     targets: (count) => (count === 1 ? '1 target' : `${count} targets`),
+    anchor: {
+      group: {
+        attached: 'Target found',
+        hidden: 'hidden',
+        suggested: 'Suggestion',
+        ambiguous: 'ambiguous',
+        missing: 'Target missing',
+        unsupported: 'Not supported',
+        partial: 'partly assigned'
+      },
+      target: {
+        attached: 'found',
+        hidden: 'hidden',
+        suggested: 'suggestion',
+        ambiguous: 'ambiguous',
+        missing: 'missing',
+        unsupported: 'not supported'
+      },
+      targets: 'Targets',
+      accept: 'Accept',
+      acceptLabel: (target) => `Accept suggestion for ${target}`,
+      candidates: (target) => `Candidates for ${target}`,
+      assign: (candidate) => `Assign ${candidate}`,
+      unavailable: 'Page not responding'
+    },
     revision: (revision) => `r${revision}`,
     newer: 'Saved by a newer version',
     replaced: 'Changed from outside',

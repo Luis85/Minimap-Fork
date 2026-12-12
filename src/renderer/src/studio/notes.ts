@@ -83,14 +83,16 @@ interface FrozenPlace extends NotesPlace {
 
 /**
  * Die Marker der offenen Rückmeldungen dieser Seite: am Bereich (gleicher
- * Viewport) oder an der gespeicherten Box des ersten Ziels, in
- * Dokumentkoordinaten minus Rollweg. Mehrere an derselben Stelle: ein Marker
- * mit der ersten Nummer und „+n“. Wiederfinden nach Änderungen ist Ticket 19.
+ * Viewport) oder am Ziel, in Dokumentkoordinaten minus Rollweg. Mehrere an
+ * derselben Stelle: ein Marker mit der ersten Nummer und „+n“. Mit `located`
+ * (design-studio/19) steht ein Elementziel nur dort, wo es auf diesem Dokument
+ * wiedergefunden wurde; ohne an der gespeicherten Box des ersten Ziels.
  */
 export function noteMarkers(
   notes: readonly NoteEntry[],
   numbers: ReadonlyMap<string, string>,
-  page: FrozenPlace
+  page: FrozenPlace,
+  located?: ReadonlyMap<string, PageRect>
 ): NoteMarker[] {
   // Ohne Rollweg (Debugger nicht bereit) stünde jeder Marker womöglich daneben: dann keiner.
   const scroll = page.scroll
@@ -99,9 +101,12 @@ export function noteMarkers(
   for (const note of notes) {
     if (note.kind !== 'editable' || note.review === 'resolved') continue
     if (note.prototype !== page.prototypeId || note.route !== page.route) continue
-    if (note.viewport.width !== page.viewport.width) continue
+    // Ein Bereich bleibt an seine Aufnahmegröße gebunden; ein Element findet sich auch in anderem Viewport.
+    if (note.area && note.viewport.width !== page.viewport.width) continue
+    if (!note.area && !located && note.viewport.width !== page.viewport.width) continue
     const no = numbers.get(note.id)
-    const place = spot(note.area, note.targets?.[0], scroll)
+    const target = located ? { role: '', name: '', box: located.get(note.id) } : note.targets?.[0]
+    const place = spot(note.area, target, scroll)
     if (!no || !place) continue
     const key = `${Math.round(place.x)}:${Math.round(place.y)}`
     const known = markers.get(key)
@@ -141,7 +146,8 @@ export function noteTarget({ anchor }: MarkedElement): NoteTarget {
     tag: anchor.tag,
     classes: anchor.classes.length ? anchor.classes : undefined,
     ancestors: anchor.ancestors.length ? anchor.ancestors : undefined,
-    path: [...anchor.path, anchor.tag].filter(Boolean).join(' > ') || undefined,
+    // Von außen nach innen, zuletzt das Ziel; der Anker hält die Vorfahren von innen nach außen.
+    path: [...anchor.path].reverse().concat(anchor.tag).filter(Boolean).join(' > ') || undefined,
     box: anchor.box
   }
 }

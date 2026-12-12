@@ -6,6 +6,8 @@ import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useStudioNotesStore } from '@src/renderer/src/stores/studio-notes'
+import { useStudioAnchoringStore } from '@src/renderer/src/stores/studio-anchoring'
+import { emptyGuest } from '@src/shared/browser'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { emptyNotes, type NoteEntry } from '@src/shared/studio/note'
 import { mountWithApp } from '@tests/unit/mount'
@@ -122,6 +124,102 @@ describe('Spalte „Rückmeldungen“ (design-studio/15, C10)', () => {
     expect(wrapper.find('[data-note-conflict]').text()).toContain('Inzwischen gelöscht')
     expect(wrapper.find('[data-note-conflict]').text()).toContain('Wiederherstellen')
     expect(wrapper.find('[data-note-problem]').text()).toBe('Gesperrt')
+  })
+})
+
+describe('Zustand der Ziele nach dem Wiederfinden (design-studio/19, C05)', () => {
+  const box = { x: 1, y: 2, width: 3, height: 4 }
+  const targets = [
+    { role: 'button', name: '+ Neu' },
+    { role: 'combobox', name: 'Status' },
+    { role: 'link', name: 'Berichte' },
+    { role: 'heading', name: 'Kunden' }
+  ]
+  const group = note('an-01m9j631vryj1tbam6', { revision: 2, targets })
+  const candidate = (backendNodeId: number, name: string) => ({ backendNodeId, role: 'combobox', name, score: 60, box })
+
+  async function mountFound() {
+    const mountedColumn = await mountColumn()
+    const tabs = useBrowserTabsStore()
+    tabs.follow()
+    mountedColumn.api.emit('browser.snapshotChanged', {
+      seq: 1,
+      guest: { ...emptyGuest(tabs.activeId!), documentEpoch: 1, url: 'http://localhost:5173/kunden' }
+    })
+    mountedColumn.store.snapshot = { ...emptyNotes(2), notes: [group] }
+    useStudioAnchoringStore().found = {
+      tabId: tabs.activeId!,
+      documentEpoch: 1,
+      byNote: new Map([
+        [
+          group.id!,
+          [
+            { state: 'attached', hidden: false, candidates: [{ ...candidate(1, '+ Neu'), role: 'button' }] },
+            { state: 'ambiguous', hidden: false, candidates: [candidate(2, 'Status'), candidate(3, 'Region')] },
+            {
+              state: 'attached',
+              hidden: true,
+              candidates: [{ backendNodeId: 4, role: 'link', name: 'Berichte', score: 95 }]
+            },
+            { state: 'missing', hidden: false, candidates: [] }
+          ]
+        ]
+      ])
+    }
+    await flushPromises()
+    return mountedColumn
+  }
+
+  it('die Zeile nennt den Zustand der Gruppe, der Editor den Zustand je Ziel als Wort', async () => {
+    const { wrapper } = await mountFound()
+    expect(wrapper.find('[data-note-row]').text()).toContain('mehrdeutig')
+    await wrapper.find('[data-note-row]').trigger('click')
+    const rows = wrapper.findAll('[data-note-targets] li[data-target-state]')
+    expect(rows.map((row) => row.attributes('data-target-state'))).toEqual([
+      'attached',
+      'ambiguous',
+      'hidden',
+      'missing'
+    ])
+    expect(rows.map((row) => row.find('.word').text())).toEqual(['gefunden', 'mehrdeutig', 'verborgen', 'fehlt'])
+    expect(rows[1]!.findAll('[data-candidate]').map((button) => button.text())).toEqual([
+      'combobox „Status“',
+      'combobox „Region“'
+    ])
+  })
+
+  it('ein Kandidat wird zugeordnet: frischer Anker, Ziele als neue Revision gegen den gelesenen Stand', async () => {
+    const { wrapper, api } = await mountFound()
+    await wrapper.find('[data-note-row]').trigger('click')
+    api.browser.pickNode.mockResolvedValue({
+      backendNodeId: 3,
+      documentEpoch: 1,
+      box,
+      anchor: {
+        route: '/kunden',
+        viewport: { width: 1440, height: 900 },
+        tag: 'select',
+        role: 'combobox',
+        name: 'Region',
+        classes: [],
+        ancestors: [],
+        path: [],
+        box,
+        styles: {},
+        keys: []
+      }
+    })
+    api.studioNotes.change.mockResolvedValue({ ok: true, version: 'v-neu', revision: 3 })
+    await wrapper.findAll('[data-candidate]')[1]!.trigger('click')
+    await flushPromises()
+    expect(api.browser.pickNode).toHaveBeenCalledWith(expect.objectContaining({ documentEpoch: 1, backendNodeId: 3 }))
+    expect(api.studioNotes.change).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: group.id,
+        version: group.version,
+        targets: [targets[0], expect.objectContaining({ name: 'Region' }), targets[2], targets[3]]
+      })
+    )
   })
 })
 

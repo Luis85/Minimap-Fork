@@ -1,6 +1,7 @@
 /** Der Reiter „Studio“ der Seitenleiste und seine Dialoge (design-studio/08, Q7, Q8, Q17). */
 import type { StudioWriteReason } from '../../studio/model'
 import type { NoteReview } from '../../studio/note'
+import type { GroupWord, TargetWord } from '../../studio/reanchor'
 import type { StudioFileReason } from '../../studio/prototype-file'
 import type { DevUrlReason } from '../../studio/source'
 
@@ -82,6 +83,32 @@ export const studio = {
     ambiguous: 'mehrdeutig',
     area: 'Bereich',
     targets: (count: number) => (count === 1 ? '1 Ziel' : `${count} Ziele`),
+    /** Zustand je Rückmeldung (Gruppe) und je Ziel nach dem Wiederfinden (design-studio/19, S13). */
+    anchor: {
+      group: {
+        attached: 'Ziel gefunden',
+        hidden: 'verborgen',
+        suggested: 'Vorschlag',
+        ambiguous: 'mehrdeutig',
+        missing: 'Ziel fehlt',
+        unsupported: 'Nicht unterstützt',
+        partial: 'teilweise zugeordnet'
+      } satisfies Record<GroupWord, string>,
+      target: {
+        attached: 'gefunden',
+        hidden: 'verborgen',
+        suggested: 'Vorschlag',
+        ambiguous: 'mehrdeutig',
+        missing: 'fehlt',
+        unsupported: 'nicht unterstützt'
+      } satisfies Record<TargetWord, string>,
+      targets: 'Ziele',
+      accept: 'Übernehmen',
+      acceptLabel: (target: string) => `Vorschlag für ${target} übernehmen`,
+      candidates: (target: string) => `Kandidaten für ${target}`,
+      assign: (candidate: string) => `${candidate} zuordnen`,
+      unavailable: 'Seite antwortet nicht'
+    },
     revision: (revision: number) => `r${revision}`,
     newer: 'Mit neuerer Version gespeichert',
     replaced: 'Von außen geändert',

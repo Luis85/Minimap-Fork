@@ -229,10 +229,16 @@ export function noteText(note: Note): string | undefined {
   return readsValid(source) ? source : undefined
 }
 
-/** Was sich an einer Rückmeldung ändern lässt. */
+/**
+ * Was sich an einer Rückmeldung ändern lässt. `targets`: neu zugeordnete Ziele
+ * (design-studio/19), mit den Schlüsseln der Seite, auf der zugeordnet wurde;
+ * nur an einer Rückmeldung mit Zielen, nie an einem Bereich.
+ */
 export interface NotePatch {
   comment?: string | undefined
   review?: NoteReview | undefined
+  targets?: NoteTarget[] | undefined
+  pageKeys?: string[] | undefined
 }
 
 /**
@@ -252,6 +258,12 @@ export function patchNoteText(
   if (!head) return { reason: 'invalid-format' }
   const revision = read.note.revision + 1
   if (patch.review !== undefined) head.document.set('review', patch.review)
+  if (patch.targets !== undefined) {
+    if (!read.note.targets) return { reason: 'invalid-fields' }
+    head.document.set('targets', patch.targets.map(targetFields))
+    if (patch.pageKeys?.length) head.document.set('page_keys', patch.pageKeys)
+    else head.document.delete('page_keys')
+  }
   head.document.set('revision', revision)
   const written = compose(head.document.toString({ lineWidth: 0 }), patch.comment ?? read.note.comment)
   const text = source.includes('\r\n') ? written.replace(/\r?\n/g, '\r\n') : written

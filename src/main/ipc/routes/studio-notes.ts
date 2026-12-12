@@ -64,8 +64,8 @@ export function routeStudioNotes(router: AppRouter, parts: StudioNotesParts): Di
           review: 'open'
         })
       ),
-    change: ({ id, version, comment, review }, sender) =>
-      write(sender, (environment) => changeNote(files, environment, id, version, { comment, review })),
+    change: ({ id, version, ...patch }, sender) =>
+      write(sender, (environment) => changeNote(files, environment, id, version, patch)),
     restore: (note, sender) => write(sender, (environment) => restoreNote(files, environment, note)),
     remove: ({ id, version }, sender) => write(sender, (environment) => removeNote(files, environment, { id, version }))
   })

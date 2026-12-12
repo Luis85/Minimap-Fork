@@ -5,10 +5,13 @@
  * statt gefüllt (N7). Über der lebenden Seite liegt die native View; dort zeigt
  * die App nichts, damit die Seite nie verdeckt oder blockiert wird. Platziert
  * wird in Prozent der Layoutgröße, also mit dem Maßstab des Rahmens (design-studio/12).
+ * Ein Elementziel steht dort, wo es auf diesem Dokument automatisch wiedergefunden
+ * wurde und sichtbar ist; Vorschlag, „mehrdeutig“ und Verborgenes ohne Marker (design-studio/19).
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
+import { useStudioAnchoringStore } from '../../stores/studio-anchoring'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import { noteMarkers } from '../../studio/notes'
 
@@ -17,23 +20,26 @@ const props = defineProps<{
 }>()
 const notes = useStudioNotesStore()
 const marking = useBrowserMarkingStore()
+const anchoring = useStudioAnchoringStore()
 const t = useMessages()
 
 const percent = (value: number, of: number): string => `${(value / Math.max(of, 1)) * 100}%`
 
 const markers = computed(() => {
   const { viewport } = props.page
-  return noteMarkers(notes.notes, notes.numbers, { ...notes.place, ...props.page }).map((marker) => ({
-    ...marker,
-    label: t.value.studio.notes.marker(marker.no, marker.more),
-    style: { left: percent(marker.x, viewport.width), top: percent(marker.y, viewport.height) },
-    areaStyle: marker.area && {
-      left: percent(marker.area.x, viewport.width),
-      top: percent(marker.area.y, viewport.height),
-      width: percent(marker.area.width, viewport.width),
-      height: percent(marker.area.height, viewport.height)
-    }
-  }))
+  return noteMarkers(notes.notes, notes.numbers, { ...notes.place, ...props.page }, anchoring.markers).map(
+    (marker) => ({
+      ...marker,
+      label: t.value.studio.notes.marker(marker.no, marker.more),
+      style: { left: percent(marker.x, viewport.width), top: percent(marker.y, viewport.height) },
+      areaStyle: marker.area && {
+        left: percent(marker.area.x, viewport.width),
+        top: percent(marker.area.y, viewport.height),
+        width: percent(marker.area.width, viewport.width),
+        height: percent(marker.area.height, viewport.height)
+      }
+    })
+  )
 })
 // Solange etwas gewählt ist, gehören Klicks der Auswahl: Marker gedämpft und durchlässig.
 const selecting = computed(() => marking.hasSelection)

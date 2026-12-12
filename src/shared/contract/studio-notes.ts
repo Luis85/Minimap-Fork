@@ -83,13 +83,18 @@ export const studioNotes = {
     }),
     out: writeResult
   }),
-  /** Ändert Kommentar oder Review, nur gegen den gelesenen Stand (`version`). */
+  /**
+   * Ändert Kommentar oder Review, oder ordnet die Ziele neu zu (design-studio/19),
+   * nur gegen den gelesenen Stand (`version`).
+   */
   change: request('studio-notes.change', {
     in: v.object({
       id: id('an'),
       version,
       comment: v.optional(text(MAX_COMMENT)),
-      review: v.optional(v.picklist(NOTE_REVIEWS))
+      review: v.optional(v.picklist(NOTE_REVIEWS)),
+      targets: noteFields.targets,
+      pageKeys: noteFields.pageKeys
     }),
     out: writeResult
   }),

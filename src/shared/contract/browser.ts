@@ -14,8 +14,16 @@ import {
   tabSourceSchema
 } from '../browser'
 import { captureResultSchema } from '../browser-capture'
-import { MAX_CANDIDATES, elementCandidateSchema, markedElementSchema, pageRectSchema } from '../browser-marking'
-import { event, message, none, nothing, request } from './define'
+import {
+  MAX_CANDIDATES,
+  MAX_PAGE_KEYS,
+  MAX_TARGET_NAME,
+  elementCandidateSchema,
+  markedElementSchema,
+  pageRectSchema
+} from '../browser-marking'
+import { MAX_REANCHOR, type AnchorFacts, type TargetMatch } from '../studio/reanchor'
+import { event, message, none, nothing, request, schemaOf } from './define'
 import { bytes } from './values'
 
 const refused = v.object({ reason: browserReasonSchema })
@@ -50,6 +58,43 @@ const seen = { tabId: tabIdSchema, documentEpoch: generation }
 /** Ein Punkt in CSS-Pixeln des Viewports der Seite. */
 const pagePoint = v.object({ ...seen, point: v.object({ x: coordinate, y: coordinate }) })
 const marked = v.union([markedElementSchema, refused])
+
+const words = (max: number) => v.pipe(v.string(), v.maxLength(max))
+/** Ein Ziel einer Rückmeldung zum Wiederfinden (design-studio/19), wie `anchorFactsOf` es baut. */
+const anchorFacts = schemaOf<AnchorFacts>()(
+  v.object({
+    route: words(2048),
+    viewport: v.object({ width: length, height: length }),
+    tag: words(64),
+    role: words(64),
+    name: words(200),
+    testId: v.optional(words(256)),
+    htmlId: v.optional(words(256)),
+    classes: v.pipe(v.array(words(256)), v.maxLength(64)),
+    ancestors: v.pipe(
+      v.array(v.object({ role: words(64), name: words(200), key: v.exactOptional(words(256)) })),
+      v.maxLength(3)
+    ),
+    path: v.pipe(v.array(words(64)), v.maxLength(3)),
+    box: v.optional(pageRectSchema),
+    pageKeys: v.pipe(v.array(words(256)), v.maxLength(MAX_PAGE_KEYS))
+  })
+)
+const targetMatch = schemaOf<TargetMatch>()(
+  v.object({
+    state: v.picklist(['attached', 'suggested', 'ambiguous', 'missing', 'unsupported']),
+    hidden: v.boolean(),
+    candidates: v.array(
+      v.object({
+        backendNodeId: generation,
+        role: v.string(),
+        name: v.pipe(v.string(), v.maxLength(MAX_TARGET_NAME)),
+        score: v.number(),
+        box: v.optional(pageRectSchema)
+      })
+    )
+  })
+)
 
 export const browser = {
   /** Die gespeicherten Tabs der Umgebung des Fensters (Q18). */
@@ -111,6 +156,15 @@ export const browser = {
   candidates: request('browser.candidates', {
     in: v.object(seen),
     out: v.union([v.pipe(v.array(elementCandidateSchema), v.maxLength(MAX_CANDIDATES)), refused]),
+    reads: true
+  }),
+  /**
+   * Die Ziele der Rückmeldungen auf dieser Dokumentgeneration wiederfinden
+   * (design-studio/19): je Anker in derselben Reihenfolge ein Zustand mit Kandidaten.
+   */
+  reanchor: request('browser.reanchor', {
+    in: v.object({ ...seen, anchors: v.pipe(v.array(anchorFacts), v.maxLength(MAX_REANCHOR)) }),
+    out: v.union([v.array(targetMatch), refused]),
     reads: true
   }),
   /**
