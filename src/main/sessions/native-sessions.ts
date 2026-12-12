@@ -115,12 +115,17 @@ export function createNativeSessions(
     const access = await provider.connection()
     if (access.state !== 'ready') return { reason: access.reason }
     if (disposed) return { reason: 'unavailable' }
+    if (!allowed(root, cwd)) return { reason: 'permission-required' }
     const id = parse(sessionId, randomUUID())
     const reply = await provider.open({ sessionId: id, accountId: access.accountId, cwd }, (event) =>
       all.value.get(id)?.receive(event)
     )
     if ('reason' in reply) return reply
     const snapshot = reply.value
+    if (!allowed(root, cwd)) {
+      await provider.close(id)
+      return { reason: 'permission-required' }
+    }
     if (
       snapshot.accountId !== access.accountId ||
       snapshot.sessionId !== id ||

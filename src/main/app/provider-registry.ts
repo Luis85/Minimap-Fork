@@ -3,7 +3,20 @@ import type { ClaudeStatus } from '../../shared/claude-check'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProviderInstance } from '../ports/provider-instance'
-import { createProviderRegistry, type ProviderRegistry } from '../providers'
+import { createProviderRegistry, type ProviderRegistry, type ProviderPolicy } from '../providers'
+
+/** Recovery, Antworten und Abbruch bleiben an das ursprüngliche Modul gebunden.
+ * Vor einem neuen Auftrag müssen Register und Richtlinie erneut zustimmen. */
+export function registeredChat(registry: ProviderRegistry, id: string, permitted: ProviderPolicy['allows']) {
+  const provider = registry.resolve(id, 'existing')?.native
+  if (!provider) throw new Error('Chat-Instanz fehlt')
+  const allows: ProviderPolicy['allows'] = (root, use, cwd) =>
+    use.kind === 'native' &&
+    use.instanceId === id &&
+    registry.resolve(id)?.native === provider &&
+    permitted(root, use, cwd)
+  return { provider, allows }
+}
 
 /** Die bisherigen Session- und Inbox-Dienste nutzen dasselbe registrierte Modul.
  * Über neue Starts entscheidet zusätzlich die Richtlinie je Umgebung. */
