@@ -10,11 +10,10 @@ import {
   chainMaximum as maximum,
   type ManageChain
 } from '../../../../shared/agent-inbox/delivery'
-import { useInboxStore } from '../../stores/inbox'
+import InboxChainHistory from './InboxChainHistory.vue'
 import { useDialogsStore } from '../../stores/dialogs'
 const emit = defineEmits<{ open: [threadId: string, messageId: string] }>()
 const dialogs = useDialogsStore()
-const store = useInboxStore()
 const props = defineProps<{ thread: InboxThread }>()
 const delivery = useInboxDelivery()
 const t = useMessages()
@@ -35,10 +34,39 @@ const selected = computed({
   }
 })
 const limits = computed(() => current.value?.limits ?? delivery.snapshot.settings)
-const rows = computed(() =>
-  delivery.snapshot.deliveries.filter((d) => d.correlationId === current.value?.correlationId)
+
+const choices = computed(() =>
+  chains.value.map(({ correlationId }) => ({
+    correlationId,
+    label: props.thread.messages.find((m) => m.correlationId === correlationId)?.body.slice(0, 40) ?? correlationId
+  }))
 )
-const resultIds = computed(() => new Set(store.snapshot.threads.flatMap((thread) => thread.messages.map((m) => m.id))))
+const usage = computed(() => {
+  const chain = words.value.chain
+  const { activations = 0, delegations = 0, minutes = 0 } = current.value ?? {}
+  const max = limits.value
+  return [
+    {
+      label: chain.activations,
+      reached: activations >= max.activations,
+      value: chain.usage(activations, max.activations)
+    },
+    {
+      label: chain.delegations,
+      reached: max.delegations > 0 && delegations >= max.delegations,
+      value: chain.usage(delegations, max.delegations)
+    },
+    { label: chain.duration, reached: minutes >= max.chainMinutes, value: chain.minutes(minutes, max.chainMinutes) }
+  ]
+})
+const pauseLabel = computed(() => (current.value?.paused ? words.value.chain.resume : words.value.chain.pause))
+function togglePause() {
+  const chain = current.value
+  if (chain) void change({ action: chain.paused ? 'resume' : 'pause', correlationId: chain.correlationId })
+}
+function openMessage(thread: string, message: string) {
+  emit('open', thread, message)
+}
 const near = (count: number, max: number) =>
   max > 0 && count > 0 && count < max && count >= Math.min(max - 1, Math.ceil(max * 0.8))
 const warning = computed(() => {
@@ -52,6 +80,9 @@ const warning = computed(() => {
 })
 const busy = ref(false)
 const failed = ref(false)
+function canExtend(limit: keyof typeof additions) {
+  return !busy.value && limits.value[limit] < maximum[limit]
+}
 async function change(command: ManageChain) {
   if (busy.value) return
   if (
@@ -82,40 +113,21 @@ const open = computed(
     <dd>{{ open }}</dd>
   </dl>
   <select v-if="chains.length > 1" v-model="selected" :aria-label="words.chain.title">
-    <option v-for="chain in chains" :key="chain.correlationId" :value="chain.correlationId">
-      {{
-        thread.messages.find((m) => m.correlationId === chain.correlationId)?.body.slice(0, 40) ?? chain.correlationId
-      }}
-    </option>
+    <option v-for="chain in choices" :key="chain.correlationId" :value="chain.correlationId">{{ chain.label }}</option>
   </select>
   <h3 class="inbox-detail-heading">{{ t.inbox.delivery.chain.limits }}</h3>
   <dl>
-    <dt>{{ t.inbox.delivery.chain.activations }}</dt>
-    <dd :class="{ reached: current && current.activations >= limits.activations }">
-      {{ t.inbox.delivery.chain.usage(current?.activations ?? 0, limits.activations) }}
-    </dd>
-    <dt>{{ t.inbox.delivery.chain.delegations }}</dt>
-    <dd :class="{ reached: current && limits.delegations > 0 && current.delegations >= limits.delegations }">
-      {{ t.inbox.delivery.chain.usage(current?.delegations ?? 0, limits.delegations) }}
-    </dd>
-    <dt>{{ t.inbox.delivery.chain.duration }}</dt>
-    <dd :class="{ reached: current && current.minutes >= limits.chainMinutes }">
-      {{ t.inbox.delivery.chain.minutes(current?.minutes ?? 0, limits.chainMinutes) }}
-    </dd>
+    <template v-for="item in usage" :key="item.label">
+      <dt>{{ item.label }}</dt>
+      <dd :class="{ reached: item.reached }">{{ item.value }}</dd>
+    </template>
   </dl>
   <template v-if="current">
     <p v-if="warning" role="status" class="warning">{{ words.chain.early }}</p>
     <p v-if="current.ended">{{ words.chain.ended }}</p>
     <template v-else>
       <div class="chain-actions">
-        <button
-          class="button"
-          data-chain-pause
-          :disabled="busy"
-          @click="change({ action: current.paused ? 'resume' : 'pause', correlationId: current.correlationId })"
-        >
-          {{ current.paused ? words.chain.resume : words.chain.pause }}
-        </button>
+        <button class="button" data-chain-pause :disabled="busy" @click="togglePause">{{ pauseLabel }}</button>
         <button
           class="button quiet"
           :disabled="busy"
@@ -130,7 +142,7 @@ const open = computed(
           v-for="(step, limit) in additions"
           :key="limit"
           class="button quiet increase"
-          :disabled="busy || limits[limit] >= maximum[limit]"
+          :disabled="!canExtend(limit)"
           @click="change({ action: 'extend', correlationId: current.correlationId, limit, expected: limits[limit] })"
         >
           {{ words.settings.fields[limit] }}
@@ -138,28 +150,8 @@ const open = computed(
         </button>
       </details>
     </template>
-    <details class="history">
-      <summary>{{ words.chain.title }} · {{ rows.length }}</summary>
-      <article v-for="row in rows" :key="row.id">
-        <button class="button quiet" data-chain-message @click="emit('open', row.threadId, row.messageId)">
-          {{ row.sender }} → {{ row.recipient }}
-        </button>
-        <div>
-          {{ words.status[row.status] }}<template v-if="row.origin"> · {{ words.chain.origin[row.origin] }}</template
-          ><template v-if="row.startedAt !== undefined">
-            · {{ Math.max(0, Math.round((row.updatedAt - row.startedAt) / 1000)) }} {{ words.chain.seconds }}</template
-          >
-        </div>
-        <div v-if="row.reason">{{ words.reasons[row.reason] }}</div>
-        <button
-          v-if="row.resultId && resultIds.has(row.resultId)"
-          class="button quiet"
-          @click="emit('open', row.threadId, row.resultId)"
-        >
-          {{ words.chain.result }}
-        </button>
-      </article>
-    </details>
+
+    <InboxChainHistory :correlation-id="current.correlationId" @open="openMessage" />
     <p v-if="failed" role="alert">{{ words.commandFailed }}</p>
   </template>
 </template>
@@ -182,18 +174,6 @@ select {
 select {
   width: 100%;
   max-width: 100%;
-}
-article {
-  border-top: 1px solid var(--line);
-  margin-top: 6px;
-  padding: 6px 0;
-  color: var(--muted);
-}
-article button {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-  height: auto;
 }
 .warning {
   color: var(--red);
