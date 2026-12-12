@@ -23,6 +23,7 @@ import type {
 import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused } from './guest-cdp'
 import { isNewerGeometry, placementOf, shownPart, type DeviceMetrics } from './guest-geometry'
 import { createCapture, type KeptImage } from './guest-capture'
+import { createPress } from './guest-press'
 import { createInspector } from './guest-inspect'
 import { createMarking, scrollOfPage } from './guest-marking'
 import { settleNavigation, type BlockListeners } from './guest-navigation'
@@ -67,6 +68,7 @@ export interface Guest {
   candidates(document: DocumentRef): Promise<Answer<ElementCandidate[]>>
   pageFacts(document: DocumentRef, wanted: PageWanted): Promise<Answer<PageFacts>>
   capture(document: DocumentRef, clip: CssRect): Promise<Answer<CaptureBytes>>
+  press(node: NodeRef): Promise<Answer<true>>
   focusHost(): void
   /** Die Quellpolicy hielt eine Hauptrahmen-Navigation an: Die laufende endet als `blocked-origin`. */
   blockNavigation(): void
@@ -369,6 +371,7 @@ export function createGuest(options: GuestOptions): Guest {
       kept: () => kept,
       viewport: pageViewport
     }),
+    press: createPress(command),
     focusHost,
     blockNavigation() {
       for (const blocked of [...blocks]) blocked()

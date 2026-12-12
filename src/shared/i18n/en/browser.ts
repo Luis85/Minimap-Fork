@@ -8,6 +8,8 @@ export const browser: BrowserMessages = {
   closeTab: 'Close tab',
   limit: 'At most 8 tabs',
   untitled: 'New tab',
+  /** The tab the session may check after approval (design-studio/20). */
+  checkTab: 'Check tab',
   back: 'Back',
   forward: 'Forward',
   reload: 'Reload',

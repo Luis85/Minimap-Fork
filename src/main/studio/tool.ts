@@ -8,6 +8,13 @@
  * Datei hat, steht in `studio-tool.json` (übersteht einen Neustart der App).
  *
  * Sessions, die das Studio nicht gestartet hat, bleiben auf dem Dateiweg (Q15).
+ *
+ * Die Prüftab-Freigabe (design-studio/20) hängt am jüngsten Grant einer Session;
+ * die Schritte selbst führt `check` aus (siehe `check-approvals.ts`), ihre Belege
+ * stehen im Journal am Auftrag (`checks`).
+ * Die Datei einer gebundenen Session wird nie gelöscht: Fehlt sie beim Wecken,
+ * beendet sich die Session (gemessen in design-studio/20); ohne Token bleibt sie
+ * ohne Werkzeug am Leben.
  */
 import { randomBytes, randomUUID } from 'node:crypto'
 import * as v from 'valibot'
@@ -15,6 +22,7 @@ import { sessionIdSchema, type AbsolutePath, type SessionId } from '../../shared
 import type { PathPlatform } from '../../shared/path-containment'
 import type { HandoffRecord, ResultWay } from '../../shared/studio/handoff'
 import type { HandoffBodyWords } from '../../shared/studio/handoff-result'
+import { MAX_CHECKS, type CheckEvidence } from '../../shared/studio/check-tab'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import { studioMcpConfig } from '../../shared/studio/studio-tool'
 import { isRecord } from '../../shared/util/as-object'
@@ -24,7 +32,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { StudioPipeListener, StudioToolHost } from '../ports/studio-tool'
 import { createHandoffJournal } from './handoff-journal'
-import { createToolGateway, type ToolGrant } from './tool-gateway'
+import { createToolGateway, type ToolGatewayParts, type ToolGrant } from './tool-gateway'
 import { reportResult } from './tool-report'
 
 /** So viele Sessions mit Werkzeug merkt sich die App höchstens. */
@@ -58,6 +66,10 @@ export interface StudioToolParts {
   log: Pick<Logger, 'error'>
   now?: () => number
   token?: () => string
+  /** Die Schritte im Prüftab nach allen Prüfungen am Gateway (design-studio/20). */
+  check?: ToolGatewayParts['check']
+  /** Eine Prüftab-Freigabe endete. */
+  approvalEnded?: ToolGatewayParts['approvalEnded']
 }
 
 export function createStudioTool(parts: StudioToolParts) {
@@ -78,7 +90,9 @@ export function createStudioTool(parts: StudioToolParts) {
     redeemed: (grant) => {
       if (current.get(grant.key) === grant) void rewrite(grant.key, '')
     },
-    refused: noteRefusal
+    refused: noteRefusal,
+    check: (grant, tool, input) => parts.check?.(grant, tool, input) ?? Promise.resolve({ reason: 'no-check-tab' }),
+    approvalEnded: (grant, end) => parts.approvalEnded?.(grant, end)
   })
 
   function sessions(): Record<string, ToolSession> {
@@ -147,24 +161,28 @@ export function createStudioTool(parts: StudioToolParts) {
     return { grant, config }
   }
 
-  /** Für den Verlauf (Ticket 24): an den genannten Auftrag dieser Session, sonst an ihren jüngsten gesendeten. */
-  function noteRefusal(reason: StudioRefusal, grant: ToolGrant | undefined, input: unknown): void {
+  /** Am genannten Auftrag dieser Session, sonst an ihrem jüngsten gesendeten: eine Änderung im Journal. */
+  function patchRecord(grant: ToolGrant | undefined, task: unknown, change: (now: HandoffRecord) => HandoffRecord) {
     if (!grant?.session) return
-    const task = isRecord(input) ? input['task'] : undefined
     const records = journal.of(grant.environment).filter(({ session }) => session === grant.session)
     const record = records.find(({ id }) => id === task) ?? records.find(({ state }) => state === 'sent')
     if (!record) return
-    const at = new Date(parts.now?.() ?? Date.now()).toISOString()
     try {
-      journal.patch(grant.environment, record.id, (now): HandoffRecord => ({
-        ...now,
-        refusals: [...(now.refusals ?? []), { reason, at }].slice(-MAX_REFUSALS)
-      }))
+      journal.patch(grant.environment, record.id, change)
     } catch (error) {
-      log.error('Abweisung merken', error)
+      log.error('Verlauf des Studio-Werkzeugs merken', error)
       return
     }
     for (const listener of listeners) listener(grant.environment)
+  }
+
+  /** Für den Verlauf (Ticket 24): eine Abweisung am Auftrag. */
+  function noteRefusal(reason: StudioRefusal, grant: ToolGrant | undefined, input: unknown): void {
+    const at = new Date(parts.now?.() ?? Date.now()).toISOString()
+    patchRecord(grant, isRecord(input) ? input['task'] : undefined, (now) => ({
+      ...now,
+      refusals: [...(now.refusals ?? []), { reason, at }].slice(-MAX_REFUSALS)
+    }))
   }
 
   return {
@@ -203,6 +221,24 @@ export function createStudioTool(parts: StudioToolParts) {
       return grant && grant.session === session && gateway.live(grant.id)
         ? { kind: 'tool' }
         : { kind: 'file', reason: 'unavailable' }
+    },
+    /** Der jüngste Grant der Session, wenn er aus diesem Lauf der App stammt (Prüftab-Freigabe). */
+    grantOf(session: SessionId): string | undefined {
+      const entry = sessions()[session]
+      const grant = entry && current.get(entry.key)
+      return grant?.session === session ? grant.id : undefined
+    },
+    /** Freigabe, Ende, Stand und Prüfung direkt vor einer Eingabe (design-studio/20). */
+    approvals: {
+      approve: gateway.approve,
+      endApproval: gateway.endApproval,
+      approval: gateway.approval,
+      allows: gateway.allows,
+      revoke: gateway.revoke
+    },
+    /** Ein App-geprüfter Beleg aus dem Prüftab am Auftrag: Daraus folgt „im Prüftab geprüft“ (ticket 18). */
+    recordCheck(grant: ToolGrant, task: string | undefined, evidence: CheckEvidence): void {
+      patchRecord(grant, task, (now) => ({ ...now, checks: [...(now.checks ?? []), evidence].slice(-MAX_CHECKS) }))
     },
     /** Das Journal einer Umgebung hat sich geändert (eine Abweisung steht im Verlauf). */
     onChanged(listener: (environment: AbsolutePath) => void): Disposable {

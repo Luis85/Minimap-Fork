@@ -78,9 +78,7 @@ export interface ToolGatewayParts {
   /** `report_result` nach allen Prüfungen der Identität. */
   report(grant: ToolGrant & { session: SessionId }, input: ReportResult): Promise<Answer>
   /** Ein Prüftab-Werkzeug nach allen Prüfungen von Identität und Freigabe. */
-  check?:
-    | ((grant: ToolGrant & { session: SessionId }, tool: CheckTool, input: unknown) => Promise<Answer>)
-    | undefined
+  check?: ((grant: ToolGrant & { session: SessionId }, tool: CheckTool, input: unknown) => Promise<Answer>) | undefined
   /** Eine Freigabe endete (Ablauf wird erst beim nächsten Blick darauf bemerkt). */
   approvalEnded?: ((grant: ToolGrant, end: ApprovalEnd) => void) | undefined
   /** Ein Grant wurde eingelöst (etwa: Token aus der Datei nehmen). */

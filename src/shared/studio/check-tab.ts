@@ -10,7 +10,6 @@
  */
 import * as v from 'valibot'
 import type { ViewportSize } from '../browser'
-import type { ResultWay } from './handoff'
 import { isStudioId } from './ids'
 
 export const CHECK_SCOPES = ['observe', 'test'] as const
@@ -58,7 +57,12 @@ const name = v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_SNAPSHOT_NAME))
 /** Was jedes Werkzeug mitbringen darf: die eigene Session (nur abgeglichen) und der Auftrag. */
 const common = {
   sessionId: v.optional(v.pipe(v.string(), v.maxLength(200))),
-  task: v.optional(v.pipe(v.string(), v.check((value) => isStudioId('ho', value))))
+  task: v.optional(
+    v.pipe(
+      v.string(),
+      v.check((value) => isStudioId('ho', value))
+    )
+  )
 }
 
 export const checkInputSchemas = {
@@ -183,9 +187,26 @@ export const CHECK_OFF_REASONS = ['not-studio-started', 'unavailable', 'provider
 export type CheckCapability = { on: true } | { on: false; reason: (typeof CHECK_OFF_REASONS)[number] }
 
 /** Die Fähigkeit „MCP“ je Anbieter und, im Terminal, je Session (wie ihr Ergebnis zurückkommt). */
-export function checkCapability(provider: CheckProvider, via: ResultWay | undefined): CheckCapability {
+export function checkCapability(
+  provider: CheckProvider,
+  via: { kind: 'tool' } | { kind: 'file'; reason: 'not-studio-started' | 'unavailable' } | undefined
+): CheckCapability {
   if (provider === 'antigravity') return { on: false, reason: 'no-mcp' }
   if (provider !== 'claude-terminal') return { on: false, reason: 'provider-pending' }
   if (via?.kind === 'tool') return { on: true }
   return { on: false, reason: via?.reason ?? 'not-studio-started' }
 }
+
+/** Die Freigabe des Prüftabs eines Fensters, wie die Oberfläche sie zeigt; `expiresAt` in ms seit 1970. */
+export interface CheckTabState {
+  session: string
+  tabId: string
+  scope: CheckScope
+  state: 'active' | 'ended'
+  expiresAt: number
+  end?: ApprovalEnd | undefined
+}
+
+/** Warum „Freigeben“ nicht ging: kein Prüftab dieses Fensters, keine gebundene Identität der Session. */
+export const APPROVE_REASONS = ['no-check-tab', 'no-identity'] as const
+export type ApproveReason = (typeof APPROVE_REASONS)[number]

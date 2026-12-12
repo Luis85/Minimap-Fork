@@ -130,6 +130,12 @@ describe('Proxy und Partition', () => {
     expect(sourceKeyOf({ ...dev, route: '/anders' })).toBe(sourceKeyOf(dev))
     expect(sourceKeyOf(devHmr)).toBe('http://127.0.0.1:5173+hmr:24678')
   })
+
+  it('ein Prüftab bekommt seinen eigenen Schlüssel, nie den der anderen Tabs (design-studio/20)', () => {
+    expect(sourceKeyOf({ ...dev, isolation: 't9' })).toBe('http://127.0.0.1:5173|check:t9')
+    expect(sourceKeyOf({ ...file, isolation: 't9' })).toBe('file:C:/projekt|docs/kunden.html|check:t9')
+    expect(sourceKeyOf({ ...dev, isolation: 't9' })).not.toBe(sourceKeyOf({ ...dev, isolation: 't8' }))
+  })
 })
 
 describe('Gescheitertes Laden als „Adresse blockiert“', () => {

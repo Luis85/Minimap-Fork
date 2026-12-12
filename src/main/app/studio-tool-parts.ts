@@ -2,7 +2,9 @@
  * Das Studio-Werkzeug `report_result` im Zusammenbau (design-studio/24): Gateway
  * und Dateien aus `src/main/studio/tool.ts` mit dem Port aus den Teilen der App,
  * den Wörtern der Auftragsdatei in beiden Sprachen und der PID einer Session
- * aus `claude agents`.
+ * aus `claude agents`. Dazu die Prüftab-Freigaben (design-studio/20): Die
+ * Schritte laufen im Prüftab des Browser-Studios, das Ende eines Fensters
+ * beendet die Identität seiner Freigabe.
  */
 import type { SessionId } from '../../shared/brands'
 import { LANGUAGES, messagesFor } from '../../shared/i18n'
@@ -13,16 +15,24 @@ import type { ClaudeCli } from '../ports/claude-cli'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { StudioToolHost } from '../ports/studio-tool'
-import { createStudioTool, type StudioTool } from '../studio'
+import type { BrowserStudio } from '../browser'
+import type { WindowScope } from '../page/window-scope'
+import type { Page } from '../ports/page'
+import { createCheckApprovals, createStudioTool, type CheckApprovals, type StudioTool } from '../studio'
 
 interface StudioToolSources {
   host: StudioToolHost | undefined
   appData: AppData
   files: EnvironmentFiles
-  platform: string
+  platform: { id: string }
   cli: Pick<ClaudeCli, 'listAgents'>
   log: Pick<Logger, 'error'>
+  browser: Pick<BrowserStudio, 'checkTab' | 'runCheck' | 'onHostEvent'>
+  scopeOf(page: Pick<Page, 'id' | 'isDestroyed'>): WindowScope
 }
+
+/** Das Werkzeug mit den Prüftab-Freigaben der Fenster. */
+export type AppStudioTool = StudioTool & { checks: CheckApprovals }
 
 /** Die PID laut `claude agents`; eine Zahl nur, wenn die Liste sie nennt. */
 async function pidOf(cli: StudioToolSources['cli'], session: SessionId): Promise<number | undefined> {
@@ -30,17 +40,36 @@ async function pidOf(cli: StudioToolSources['cli'], session: SessionId): Promise
   return typeof listed?.pid === 'number' ? listed.pid : undefined
 }
 
-export function createAppStudioTool({ host, appData, files, platform, cli, log }: StudioToolSources): StudioTool {
-  return createStudioTool({
+export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
+  const { host, appData, files, platform, cli, log, browser } = sources
+  const tool: StudioTool = createStudioTool({
     host,
     appData,
     files,
-    platform: pathPlatformFor(platform),
+    platform: pathPlatformFor(platform.id),
     pidOf: (session) => pidOf(cli, session),
     words: () => ({
       write: messages().studio.handoff.document,
       known: LANGUAGES.map((language) => messagesFor(language).studio.handoff.document)
     }),
-    log
+    log,
+    // Erst bei einem Aufruf gefragt: `checks` steht dann.
+    check: (grant, name, input) => checks.check(grant, name, input),
+    approvalEnded: (grant) => checks.ended(grant)
   })
+  const checks = createCheckApprovals({
+    tool,
+    checkTab: (tabId) => browser.checkTab(tabId),
+    run: (tabId, root, name, input, allowed) => browser.runCheck(tabId, root, name, input as never, allowed),
+    onHostEvent: (listener) => browser.onHostEvent(listener),
+    onScopeEnd: (owner, done) => void sources.scopeOf(owner).own({ dispose: done })
+  })
+  return {
+    ...tool,
+    checks,
+    dispose() {
+      checks.dispose()
+      tool.dispose()
+    }
+  }
 }

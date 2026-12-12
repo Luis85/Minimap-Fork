@@ -21,6 +21,8 @@ export interface BrowserTab {
   opened: boolean
   /** Die Datei wurde gespeichert, während ein Entwurf oder eine Markierung offen war (design-studio/11). */
   newVersion?: true
+  /** Der Prüftab (design-studio/20): eigene flüchtige Partition, kommt nach einem Neustart nicht zurück. */
+  check?: true
 }
 
 /** Pfeile wandern im Kreis, Home und End zum Rand; sonst `undefined`. */

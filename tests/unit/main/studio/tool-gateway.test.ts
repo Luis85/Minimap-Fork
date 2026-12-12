@@ -331,7 +331,7 @@ describe('Prüftab-Freigabe am Gateway (design-studio/20, Spike 06 §3.5)', () =
     expect(ended).toEqual(['identity', 'identity'])
   })
 
-  it('Verbindung bricht ab (Crash): die Freigabe endet', async () => {
+  it('Verbindung bricht ab (Crash): Identität revoked, die Freigabe endet', async () => {
     const { id } = await bound()
     gateway.approve(id, 'observe')
     for (const stdin of servers.splice(0)) stdin.end()

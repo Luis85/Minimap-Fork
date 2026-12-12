@@ -38,6 +38,7 @@ import type { FileWatch, FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
 import { createCaptures } from './captures'
+import { createCheckRun, type CheckRun, type CheckTabView } from './check-run'
 import { createMarking, type HoverHit } from './marking'
 import type { ResolveSource } from './sources'
 
@@ -51,6 +52,10 @@ interface OwnedTab {
   prototypeId: string | undefined
   /** Die Beobachtung der Datei des Tabs, solange er eine zeigt. */
   watching: FileWatch | undefined
+  /** Der Prüftab (design-studio/20): eigene flüchtige Partition, nie gespeichert. */
+  check: boolean
+  /** Was er zuletzt geladen hat. */
+  source: TabSource | undefined
 }
 
 /** So lange sammelt die App Meldungen zur Datei eines Tabs; erst nach Ruhe lädt er neu (gebündelt). */
@@ -69,7 +74,12 @@ interface PagePoint {
 }
 
 export interface BrowserStudio extends Disposable {
-  openTab(owner: Owner, tab: { tabId: TabId; source: TabSource; prototypeId?: string }): Promise<Opened>
+  openTab(
+    owner: Owner,
+    tab: { tabId: TabId; source: TabSource; prototypeId?: string | undefined; check?: boolean | undefined }
+  ): Promise<Opened>
+  /** Der Prüftab mit dieser Kennung; `undefined` für jeden anderen Tab (design-studio/20). */
+  checkTab(tabId: TabId): CheckTabView | undefined
   navigate(
     owner: Owner,
     tabId: TabId,
@@ -103,6 +113,10 @@ export interface BrowserStudio extends Disposable {
   save(root: AbsolutePath, stored: StoredBrowserTabs): void
   /** Ob die Seite ein Gast ist: Die Wächter der App-Seiten lassen ihn aus (S9). */
   isGuest(page: Pick<Page, 'id'>): boolean
+  /** Ein Schritt des Studio-Werkzeugs im Prüftab (design-studio/20). */
+  runCheck: CheckRun['run']
+  /** Die Ereignisse der Gäste (Schließen, Absturz) für die Prüftab-Freigabe. */
+  onHostEvent: BrowserHost['on']
 }
 
 interface Dependencies {
@@ -135,6 +149,16 @@ export function createBrowserStudio({
   let seq = 0
   const marking = createMarking(host)
   const captures = captureStore ? createCaptures({ host, store: captureStore }) : undefined
+  // Erst beim ersten Schritt gefragt: `studio` steht dann.
+  const checks = createCheckRun({
+    host,
+    studio: {
+      checkTab: (tabId) => studio.checkTab(tabId),
+      navigate: (owner, tabId, action) => studio.navigate(owner, tabId, action),
+      capture: (owner, root, area) => studio.capture(owner, root, area)
+    },
+    now: () => Date.now()
+  })
 
   function send(tab: OwnedTab): void {
     publish(tab.owner, browser.snapshotChanged, { seq: ++seq, guest: tab.guest })
@@ -194,9 +218,12 @@ export function createBrowserStudio({
     source: TabSource,
     start: (address: GuestAddress) => Promise<DocumentRef | Refused<BrowserReason>>
   ): Promise<Opened> {
-    const address = await resolve(tab.owner, source, tab.prototypeId)
-    if ('reason' in address) return address
+    const resolved = await resolve(tab.owner, source, tab.prototypeId)
+    if ('reason' in resolved) return resolved
+    // Der Prüftab behält seine eigene Partition, auch beim Laden einer anderen Route (S9).
+    const address: GuestAddress = tab.check ? { ...resolved, isolation: tabId } : resolved
     const result = await start(address)
+    if (!('reason' in result)) tab.source = source
     if (!('reason' in result) && tabs.get(tabId) === tab) watchSource(tabId, tab, address)
     return settle(tab, result)
   }
@@ -231,17 +258,22 @@ export function createBrowserStudio({
     return { documentEpoch: result.documentEpoch }
   }
 
-  return {
-    async openTab(owner, { tabId, source, prototypeId }) {
+  const studio: BrowserStudio = {
+    async openTab(owner, { tabId, source, prototypeId, check = false }) {
       if (tabs.has(tabId)) return { reason: 'failed' }
       const slot = freeSlot(owner)
       if (slot === undefined) return { reason: 'limit' }
       track(owner)
-      const tab: OwnedTab = { owner, slot, guest: emptyGuest(tabId), prototypeId, watching: undefined }
+      const guest = emptyGuest(tabId)
+      const tab: OwnedTab = { owner, slot, guest, prototypeId, watching: undefined, check, source: undefined }
       tabs.set(tabId, tab)
       const result = await loadSource(tabId, tab, source, (address) => host.open(owner, { tabId, slot, address }))
       if ('reason' in result) forget(tabId, tab)
       return result
+    },
+    checkTab(tabId) {
+      const tab = tabs.get(tabId)
+      return tab?.check ? { owner: tab.owner, guest: tab.guest, source: tab.source } : undefined
     },
     async navigate(owner, tabId, action) {
       const tab = owned(owner, tabId)
@@ -315,9 +347,12 @@ export function createBrowserStudio({
       }
     },
     isGuest: (page) => host.isGuest(page),
+    runCheck: (...step) => checks.run(...step),
+    onHostEvent: (listener) => host.on(listener),
     dispose: () => {
       listening.dispose()
       for (const [tabId, tab] of [...tabs]) forget(tabId, tab)
     }
   }
+  return studio
 }

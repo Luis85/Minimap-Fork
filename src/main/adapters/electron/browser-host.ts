@@ -156,6 +156,7 @@ export function electronBrowserHost({ log, policy, windowOf = browserWindowOf }:
       tabOf(document.tabId)?.guest.pageFacts(document, wanted) ?? Promise.resolve(refused('gone')),
     capture: (document, clip) =>
       tabOf(document.tabId)?.guest.capture(document, clip) ?? Promise.resolve(refused('gone')),
+    press: (node) => tabOf(node.tabId)?.guest.press(node) ?? Promise.resolve(refused('gone')),
     focusHost: (tabId) => tabOf(tabId)?.guest.focusHost(),
     close,
     async closeScope(owner) {

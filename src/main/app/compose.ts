@@ -337,7 +337,7 @@ function build(
   own(sessions)
   // Das Studio-Werkzeug `report_result` (design-studio/24): Token je Start, vor jedem Wecken ein neues.
   const studioTool = own(
-    createAppStudioTool({ host: parts.studioTool?.(appFiles), appData, files, platform: platform.id, cli, log })
+    createAppStudioTool({ host: parts.studioTool?.(appFiles), appData, files, platform, cli, log, browser, scopeOf })
   )
   // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
   const actions = sessionActions(sessions, {

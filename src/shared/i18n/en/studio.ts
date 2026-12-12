@@ -180,7 +180,12 @@ export const studio: StudioMessages = {
       invalid: 'invalid input',
       'unknown-tool': 'unknown tool',
       'gateway-unreachable': 'Minimap unreachable',
-      'gateway-gone': 'connection to Minimap ended'
+      'gateway-gone': 'connection to Minimap ended',
+      'no-approval': 'no check tab approval',
+      'approval-expired': 'approval expired',
+      'approval-revoked': 'approval ended',
+      'outside-scope': 'needs “Read and test”',
+      'no-check-tab': 'no check tab open'
     },
     missingFile: 'File not found',
     state: { waiting: 'Waiting', sent: 'Sent', held: 'Held back', discarded: 'Discarded' },
@@ -209,6 +214,53 @@ export const studio: StudioMessages = {
       more: (count: number) => `and ${count} more`,
       viewport: (width: number, height: number) => `${width} × ${height}`,
       prompt: (path: string) => `Work on the request ${path}`
+    }
+  },
+  check: {
+    title: 'Approve check tab',
+    open: 'Approve check tab …',
+    again: 'Approve again …',
+    approve: 'Approve',
+    cancel: 'Cancel',
+    revoke: 'Revoke',
+    show: 'Go to check tab',
+    newSession: 'New session …',
+    facts: {
+      session: 'Session',
+      prototype: 'Prototype',
+      source: 'Source',
+      duration: 'Duration',
+      durationValue: '15 minutes',
+      storage: 'Storage',
+      storageValue: 'fresh, no sign-ins'
+    },
+    scopeLabel: 'Scope',
+    scope: { observe: 'Observe only', test: 'Read and test' },
+    tab: 'Check tab',
+    active: 'active',
+    until: (time: string) => `until ${time}`,
+    ended: 'Access ended',
+    ends: { revoked: 'revoked', expired: 'expired', identity: 'session ended', tab: 'check tab closed' },
+    off: 'not available',
+    offReasons: {
+      'not-studio-started': 'not started from the Studio',
+      unavailable: 'tool not available',
+      'provider-pending': 'not yet for this provider',
+      'no-mcp': 'provider without MCP'
+    },
+    reasons: {
+      'no-check-tab': 'Check tab not open',
+      'no-identity': 'Session not connected',
+      tab: 'Check tab not opened'
+    },
+    evidence: {
+      heading: 'Evidence from the check tab',
+      visible: (name: string) => `“${name}” visible`,
+      route: (route: string) => `Route ${route}`,
+      capture: 'Capture',
+      passed: 'met',
+      failed: 'not met',
+      viewport: (width: number, height: number) => `${width} × ${height}`
     }
   },
   openInStudio: 'Open in Studio',

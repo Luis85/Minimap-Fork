@@ -5,6 +5,7 @@ import type { GroupWord, TargetWord } from '../../studio/reanchor'
 import type { StudioFileReason } from '../../studio/prototype-file'
 import type { DevUrlReason } from '../../studio/source'
 import type { StudioRefusal } from '../../studio/studio-refusal'
+import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '../../studio/check-tab'
 
 export const studio = {
   heading: 'Prototypen',
@@ -191,7 +192,12 @@ export const studio = {
       invalid: 'ungültige Angaben',
       'unknown-tool': 'unbekanntes Werkzeug',
       'gateway-unreachable': 'Minimap nicht erreichbar',
-      'gateway-gone': 'Verbindung zu Minimap beendet'
+      'gateway-gone': 'Verbindung zu Minimap beendet',
+      'no-approval': 'keine Prüftab-Freigabe',
+      'approval-expired': 'Freigabe abgelaufen',
+      'approval-revoked': 'Freigabe beendet',
+      'outside-scope': 'braucht „Lesen und testen“',
+      'no-check-tab': 'kein Prüftab offen'
     } satisfies Record<StudioRefusal, string>,
     missingFile: 'Datei nicht gefunden',
     state: { waiting: 'Wartet', sent: 'Gesendet', held: 'Zurückgehalten', discarded: 'Verworfen' },
@@ -220,6 +226,60 @@ export const studio = {
       more: (count: number) => `und ${count} weitere`,
       viewport: (width: number, height: number) => `${width} × ${height}`,
       prompt: (path: string) => `Bearbeite den Auftrag ${path}`
+    }
+  },
+  /** Der Prüftab und seine Freigabe (design-studio/20, Konzept §8, N15). */
+  check: {
+    title: 'Prüftab freigeben',
+    open: 'Prüftab freigeben …',
+    again: 'Neu freigeben …',
+    approve: 'Freigeben',
+    cancel: 'Abbrechen',
+    revoke: 'Widerrufen',
+    show: 'Zum Prüftab',
+    newSession: 'Neue Session …',
+    facts: {
+      session: 'Session',
+      prototype: 'Prototyp',
+      source: 'Quelle',
+      duration: 'Dauer',
+      durationValue: '15 Minuten',
+      storage: 'Speicher',
+      storageValue: 'frisch, ohne Anmeldungen'
+    },
+    scopeLabel: 'Umfang',
+    scope: { observe: 'Nur beobachten', test: 'Lesen und testen' } satisfies Record<CheckScope, string>,
+    tab: 'Prüftab',
+    active: 'aktiv',
+    until: (time: string) => `bis ${time}`,
+    ended: 'Zugriff beendet',
+    ends: {
+      revoked: 'widerrufen',
+      expired: 'abgelaufen',
+      identity: 'Session beendet',
+      tab: 'Prüftab geschlossen'
+    } satisfies Record<ApprovalEnd, string>,
+    off: 'nicht verfügbar',
+    offReasons: {
+      'not-studio-started': 'nicht aus dem Studio gestartet',
+      unavailable: 'Werkzeug nicht verfügbar',
+      'provider-pending': 'für diesen Anbieter noch nicht',
+      'no-mcp': 'Anbieter ohne MCP'
+    } satisfies Record<(typeof CHECK_OFF_REASONS)[number], string>,
+    reasons: {
+      'no-check-tab': 'Prüftab nicht offen',
+      'no-identity': 'Session nicht verbunden',
+      tab: 'Prüftab nicht geöffnet'
+    } satisfies Record<ApproveReason | 'tab', string>,
+    /** Ein App-geprüfter Beleg (N4): was, ob erfüllt, Herkunft, Zeit, Viewport. */
+    evidence: {
+      heading: 'Belege aus dem Prüftab',
+      visible: (name: string) => `„${name}“ sichtbar`,
+      route: (route: string) => `Route ${route}`,
+      capture: 'Aufnahme',
+      passed: 'erfüllt',
+      failed: 'nicht erfüllt',
+      viewport: (width: number, height: number) => `${width} × ${height}`
     }
   },
   /** „Im Studio öffnen“ im Explorer und am Ticket. */

@@ -6,12 +6,14 @@
  * und „Senden“; an einer beendeten Session „Verwerfen“ und „Fortsetzen und senden“.
  * Die ID klappt das Auftragsdetail auf (design-studio/18): je Rückmeldung die
  * gesendete Revision aus der eingefrorenen Kopie und ein Link zur aktuellen.
+ * An einem gesendeten Auftrag die Zeile „Prüftab“ (design-studio/20).
  */
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { StripAction } from '../../studio/handoffs'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
 import { useStudioNotesStore } from '../../stores/studio-notes'
+import StudioCheckLine from './StudioCheckLine.vue'
 
 const store = useStudioHandoffsStore()
 const notes = useStudioNotesStore()
@@ -75,6 +77,7 @@ function run(action: StripAction, id: string): void {
     >
       {{ labels[action] }}
     </button>
+    <StudioCheckLine v-if="strip.word === 'sent'" />
     <div v-if="open && (store.stripItems || way)" class="detail" data-handoff-detail>
       <span v-if="way" class="word" data-handoff-way>{{ way }}</span>
       <ul v-if="refusals.length" class="refusals" data-handoff-refusals>
