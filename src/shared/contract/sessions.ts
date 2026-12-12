@@ -72,7 +72,14 @@ const session = schemaOf<Session>()(
   )
 )
 
-export const sessionList = schemaOf<SessionList>()(v.object({ revision, sessions: v.array(session) }))
+export const sessionList = schemaOf<SessionList>()(
+  v.object({
+    revision,
+    sessions: v.array(session),
+    unavailable: v.optional(v.literal(true)),
+    deleted: v.optional(v.array(sessionId))
+  })
+)
 
 export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
   v.array(
