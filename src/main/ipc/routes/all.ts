@@ -48,6 +48,7 @@ import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
+import { routeStudio } from './studio'
 import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
 
@@ -248,7 +249,16 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         pathPlatform: pathPlatformFor(host)
       }),
       routeSessions(router, { ...sessions, quit: parts.quit, list, registry, terminals, menus: parts.menus, log }),
-      routeBrowser(router, parts.browser, registry)
+      routeBrowser(router, parts.browser, registry),
+      routeStudio(router, {
+        files,
+        watcher,
+        appData,
+        registry,
+        scopeOf,
+        sessionsOf: (environment) => list.environmentSessions(environment),
+        log
+      })
     ],
     log
   )

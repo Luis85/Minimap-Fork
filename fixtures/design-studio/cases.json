@@ -7,6 +7,12 @@
     "broken/an-01m9ja00000000000b.md": {
       "reason": "invalid-fields"
     },
+    "broken/pr-01m9ja00000000000c.json": {
+      "reason": "conflicted"
+    },
+    "broken/pr-01m9ja00000000000d.json": {
+      "reason": "invalid-fields"
+    },
     "edge/an-01m9jd00000000000c.md": {
       "kind": "ok"
     },

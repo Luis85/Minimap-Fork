@@ -1,0 +1,156 @@
+import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { routeStudio } from '@src/main/ipc/routes/studio'
+import { createWindowScopes } from '@src/main/page/window-scope'
+import { APP_FILES, type AppData, type AppFile } from '@src/main/ports/app-data'
+import type { Page } from '@src/main/ports/page'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { studio } from '@src/shared/contract/studio'
+import type { Session } from '@src/shared/session'
+import type { StudioSnapshot } from '@src/shared/studio/model'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
+import { fakePage } from '@tests/fakes/page'
+import { sid } from '@tests/fakes/session-id'
+import { routeHarness } from '@tests/support/route-harness'
+
+/** App-Daten im Speicher, mit `update` wie der Adapter. */
+function memoryAppData(): AppData & { stored: Map<AppFile, unknown> } {
+  const stored = new Map<AppFile, unknown>()
+  return {
+    stored,
+    read: (file) => stored.get(file),
+    readChecked: (file) => ({ ok: true, value: stored.get(file) }),
+    setKey: (file, key, value) => void stored.set(file, { ...(stored.get(file) as object), [key]: value }),
+    update: (file, change) => {
+      const next = change(stored.get(file))
+      if (next !== undefined) stored.set(file, JSON.parse(JSON.stringify(next)))
+    }
+  }
+}
+
+const id = 'pr-01m9k00000000000aa'
+const clickdummy = '.scratch/kunden/prototype/liste/clickdummy.html'
+
+describe('Route des Studios', () => {
+  let directory: string
+  let env: AbsolutePath
+  let sessions: Session[]
+  let appData: ReturnType<typeof memoryAppData>
+  const page = fakePage(1)
+
+  function setUp() {
+    const scopes = createWindowScopes(vi.fn())
+    return routeHarness<Page>((router) =>
+      routeStudio(router, {
+        files: environmentFiles,
+        watcher: fakeFileWatcher(),
+        appData,
+        registry: { environmentOf: () => ({ path: env }) as never },
+        scopeOf: scopes.scopeOf,
+        sessionsOf: async () => sessions,
+        log: { error: vi.fn() },
+        now: () => new Date('2026-12-12T09:00:00Z')
+      })
+    )
+  }
+
+  const snapshots = (): StudioSnapshot[] =>
+    page.send.mock.calls
+      .filter(([channel]) => channel === studio.snapshot.channel)
+      .map(([, value]) => value as StudioSnapshot)
+
+  beforeEach(async () => {
+    directory = await realpath(await mkdtemp(join(tmpdir(), 'minimap-studio-route-')))
+    env = absolutePath(join(directory, 'projekt'))
+    await mkdir(join(env, '.scratch/kunden/prototype/liste'), { recursive: true })
+    await writeFile(join(env, clickdummy), '<p>Liste</p>')
+    sessions = []
+    appData = memoryAppData()
+    page.send.mockClear()
+  })
+
+  afterEach(async () => {
+    await rm(directory, { recursive: true, force: true })
+  })
+
+  it('legt einen Clickdummy als Prototyp an, ein zweiter Klick mit derselben ID bekommt exists', async () => {
+    const route = setUp()
+    await route.call(studio.show, undefined, page)
+    await vi.waitFor(() => expect(snapshots().at(-1)?.unset).toHaveLength(1))
+    const input = { id, name: 'liste', source: { kind: 'file' as const, path: clickdummy } }
+    expect(await route.call(studio.create, input, page)).toEqual({ ok: true })
+    expect(await route.call(studio.create, input, page)).toEqual({ reason: 'exists' })
+    expect(await readdir(join(env, '.minimap/studio/prototypes'))).toEqual([`${id}.json`])
+    expect(snapshots().at(-1)).toMatchObject({ unset: [], prototypes: [{ id, name: 'liste', kind: 'editable' }] })
+  })
+
+  it('weist eine Dev-URL mit Query oder fremdem Host schon an der Eingabe ab', async () => {
+    const route = setUp()
+    const create = (origin: string, route_: string) =>
+      route.call(studio.create, { id, name: 'Dev', source: { kind: 'url', origin, route: route_ } }, page)
+    await expect(create('http://localhost:5173', '/a?b=1')).rejects.toThrow()
+    await expect(create('http://example.com', '/')).rejects.toThrow()
+    expect(await create('http://localhost:5173', '/kunden')).toEqual({ ok: true })
+  })
+
+  it('merkt die Zuordnung lokal in den App-Daten je Umgebung, nicht in der Datei (N14)', async () => {
+    const route = setUp()
+    await route.call(studio.show, undefined, page)
+    await route.call(studio.create, { id, name: 'liste', source: { kind: 'file', path: clickdummy } }, page)
+    expect(await route.call(studio.assign, { id, session: sid('s-1') }, page)).toEqual({ ok: true })
+    expect(appData.stored.get(APP_FILES.studio)).toEqual({ [env]: { [id]: 's-1' } })
+    expect(snapshots().at(-1)?.prototypes[0]?.session).toBe('s-1')
+    expect(await route.call(studio.assign, { id, session: null }, page)).toEqual({ ok: true })
+    expect(snapshots().at(-1)?.prototypes[0]?.session).toBeUndefined()
+  })
+
+  it('löst eine Dateiquelle gegen den Worktree der zugeordneten Session auf (S12)', async () => {
+    const route = setUp()
+    await route.call(studio.create, { id, name: 'liste', source: { kind: 'file', path: clickdummy } }, page)
+    expect(await route.call(studio.resolveSource, { id }, page)).toEqual({
+      kind: 'file',
+      root: env,
+      path: clickdummy,
+      where: 'window'
+    })
+    const worktree = join(directory, 'projekt-kunden')
+    sessions = [{ id: sid('s-1'), cwd: join(worktree, 'src'), worktree, lastActivity: 0, archived: false } as Session]
+    await route.call(studio.assign, { id, session: sid('s-1') }, page)
+    expect(await route.call(studio.resolveSource, { id }, page)).toEqual({
+      kind: 'file',
+      root: worktree,
+      path: clickdummy,
+      where: 'session'
+    })
+    // Nach `/bg` läuft dieselbe Session unter einer neuen ID weiter (`replaces`).
+    sessions = [{ ...sessions[0]!, id: sid('s-2'), replaces: [sid('s-1')] } as Session]
+    expect(await route.call(studio.resolveSource, { id }, page)).toMatchObject({ root: worktree, where: 'session' })
+  })
+
+  it('vergisst beim Entfernen auch die Zuordnung', async () => {
+    const route = setUp()
+    await route.call(studio.show, undefined, page)
+    await route.call(studio.create, { id, name: 'liste', source: null }, page)
+    await route.call(studio.assign, { id, session: sid('s-1') }, page)
+    const version = snapshots().at(-1)?.prototypes[0]?.version ?? ''
+    expect(await route.call(studio.remove, { id, version }, page)).toEqual({ ok: true })
+    expect(appData.stored.get(APP_FILES.studio)).toEqual({})
+  })
+
+  it('gibt eine Dev-URL als Adresse zurück und kennt einen gelöschten Prototyp nicht', async () => {
+    const route = setUp()
+    await route.call(
+      studio.create,
+      { id, name: 'Dev', source: { kind: 'url', origin: 'http://localhost:5173', route: '/k' } },
+      page
+    )
+    expect(await route.call(studio.resolveSource, { id }, page)).toEqual({
+      kind: 'url',
+      url: 'http://localhost:5173/k'
+    })
+    expect(await route.call(studio.resolveSource, { id: 'pr-01m9k00000000000ab' }, page)).toEqual({ reason: 'gone' })
+  })
+})

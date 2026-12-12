@@ -8,8 +8,8 @@
  * Fenster: Dort ist sie eine Schublade. Über dem Session-Baum stehen „Alle
  * Sessions“ und „Features“ (SidebarViews.vue). Was Baum und Explorer auslösen,
  * führt sie selbst aus (`use-sidebar-actions.ts`, app-rahmen/51). Der dritte Reiter
- * „Worktrees“ (WorktreeList.vue, worktree-management/09) hat kein Kürzel und nichts
- * zum Zuklappen.
+ * „Worktrees“ (WorktreeList.vue, worktree-management/09) und der vierte „Studio“
+ * (StudioPanel.vue, design-studio/08) haben kein Kürzel und nichts zum Zuklappen.
  */
 import { computed, nextTick, useTemplateRef } from 'vue'
 import type { SidebarTab } from '../../../../shared/contract/app'
@@ -26,6 +26,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import FileExplorer from '../explorer/FileExplorer.vue'
 import SessionTree from '../sessions/SessionTree.vue'
 import WorktreeList from '../sessions/WorktreeList.vue'
+import StudioPanel from '../studio/StudioPanel.vue'
 import SidebarResizer from './SidebarResizer.vue'
 import SidebarViews from './SidebarViews.vue'
 import type { SessionId } from '../../../../shared/brands'
@@ -44,6 +45,7 @@ const actions = useSidebarActions()
 const sessionTree = useTemplateRef('sessionTree')
 const head = useTemplateRef('head')
 const worktreeList = useTemplateRef('worktreeList')
+const studioPanel = useTemplateRef('studioPanel')
 
 /** Der zuletzt gewählte Reiter dieses Ordners, über einen Neustart hinweg (Speicher im Store, Hauptprozess). */
 const tab = computed<SidebarTab>(() => sidebar.tabOf(props.environmentPath))
@@ -51,6 +53,7 @@ const tab = computed<SidebarTab>(() => sidebar.tabOf(props.environmentPath))
 function focusTree(which: SidebarTab): void {
   if (which === 'sessions') return sessionTree.value?.focusTree()
   if (which === 'worktrees') return worktreeList.value?.focusList()
+  if (which === 'studio') return studioPanel.value?.focusList()
   document.querySelector<HTMLElement>('#environment-explorer .scroller [role="tree"]')?.focus()
 }
 
@@ -62,13 +65,15 @@ async function show(next: SidebarTab, focus = false): Promise<void> {
   focusTree(next)
 }
 
-const TABS: readonly SidebarTab[] = ['sessions', 'explorer', 'worktrees']
+const TABS: readonly SidebarTab[] = ['sessions', 'explorer', 'worktrees', 'studio']
+/** Reiter ohne Kürzel im Menü „Gehe zu“. */
+const withoutShortcut = (one: SidebarTab): one is 'worktrees' | 'studio' => one === 'worktrees' || one === 'studio'
 
 /** Kürzel haben nur Explorer und Sessions (Strg+Umschalt+E und S). */
 const tabTitle = (one: SidebarTab): string =>
-  one === 'worktrees' ? t.value.sidebar.tabs[one] : shortcut.titled(t.value.sidebar.tabs[one], `go-${one}`)
+  withoutShortcut(one) ? t.value.sidebar.tabs[one] : shortcut.titled(t.value.sidebar.tabs[one], `go-${one}`)
 const tabKeys = (one: SidebarTab): string | undefined =>
-  one === 'worktrees' ? undefined : ariaKeys(appMenuKeys(api.host.id, `go-${one}`))
+  withoutShortcut(one) ? undefined : ariaKeys(appMenuKeys(api.host.id, `go-${one}`))
 
 /** Pfeiltasten im Umschalter wechseln den Reiter (Pos1/Ende: erster/letzter), wie bei `tablist` üblich. */
 function onTabKey(event: KeyboardEvent): void {
@@ -199,6 +204,15 @@ defineExpose({ show, reveal, focusCurrent, searchSessions })
     >
       <WorktreeList ref="worktreeList" @open-worktree="actions.openWorktree" @open-session="actions.open" />
     </div>
+    <div
+      v-show="tab === 'studio'"
+      id="sidebar-panel-studio"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="sidebar-tab-studio"
+    >
+      <StudioPanel ref="studioPanel" />
+    </div>
     <SidebarResizer
       v-if="!drawer.narrow"
       :label="t.sidebar.resizer.label"
@@ -236,8 +250,13 @@ defineExpose({ show, reveal, focusCurrent, searchSessions })
 
 .switch [role='tab'] {
   flex: 1;
+  min-width: 0;
   min-height: 26px;
-  padding: 0 10px;
+  /* Vier Reiter in der schmalsten Leiste: wenig Rand, das Wort darf kürzen. */
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
   background: none;
   border: 0;

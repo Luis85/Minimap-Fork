@@ -14,6 +14,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useSessionsStore } from '../../stores/sessions'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useNewSessionStore } from '../../stores/new-session'
+import { useStudioStore } from '../../stores/studio'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import type { TemplateChoice } from '../../workflow/template-picker'
@@ -38,6 +39,7 @@ const dialogs = useDialogsStore()
 const newSessions = useNewSessionStore()
 const workflowTemplates = useWorkflowTemplatesStore()
 const worktrees = useWorktreesStore()
+const studio = useStudioStore()
 const t = useMessages()
 
 const sessions = computed(() => store.sessions ?? [])
@@ -60,7 +62,10 @@ function continueWithFile(choice: TemplateChoice): void {
  * erst die Rückfrage (worktree-management/05, Q12).
  */
 function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
-  const subject = presetSubject(open.value?.kind === 'new-session' ? open.value.preset : undefined)
+  const preset = open.value?.kind === 'new-session' ? open.value.preset : undefined
+  const subject = presetSubject(preset)
+  // Aus dem Studio: Nach dem Start gehört die Session zum Prototyp (design-studio/08, Q8).
+  studio.expectStart(preset?.prototype, request)
   dialogs.close('new-session')
   void worktrees.start(request, link, subject, 'shown')
 }

@@ -17,6 +17,7 @@ import type { Messages } from './i18n'
 import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { WorktreeMenuCommandId } from './worktree-menu-commands'
+import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
 
 export type { Command, Group } from './command-types'
 export { paneMenuCommands } from './pane-menu-commands'
@@ -320,6 +321,8 @@ export type CommandId =
   | EpicMenuCommandId
   | PaneMenuCommandId
   | WorktreeMenuCommandId
+  | StudioMenuCommandId
+  | StudioAddCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId

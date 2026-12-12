@@ -17,6 +17,7 @@ import { useSessionMenuStore } from '../stores/session-menu'
 import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
 import { useSidebarStore } from '../stores/sidebar'
+import { useStudioStore } from '../stores/studio'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -68,6 +69,8 @@ function laterFollowers() {
     useWorkspaceLibraryStore(),
     useSidebarStore(),
     // Die Browser-Tabs des Studios: Stand der Gäste, Esc im Gast; endet die Umgebung, schließen sie (design-studio/09).
-    useBrowserTabsStore()
+    useBrowserTabsStore(),
+    // Der Reiter „Studio“ (design-studio/08).
+    useStudioStore()
   ]
 }

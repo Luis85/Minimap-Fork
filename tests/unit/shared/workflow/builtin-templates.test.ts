@@ -26,7 +26,7 @@ const languages: Language[] = ['de', 'en']
 const byId = (set: SessionTemplate[], id: string): SessionTemplate => set.find((template) => template.id === id)!
 
 describe('eingebauter Satz', () => {
-  it.each(languages)('hat in %s fünfzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
+  it.each(languages)('hat in %s sechzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
     const set = builtinTemplates(language, config)
     expect(set.map(({ id }) => id)).toEqual([...builtinTemplateIds])
     expect(
@@ -75,17 +75,24 @@ describe('eingebauter Satz', () => {
   })
 
   it.each(languages)(
-    'bietet für „Session ohne Feature“ vier eigene Vorlagen an, keine ist Standard (%s)',
+    'bietet für „Session ohne Feature“ fünf eigene Vorlagen an, keine ist Standard (%s)',
     (language) => {
       const set = builtinTemplates(language, config)
       expect(templatesFor([], 'session', set).map(({ id }) => id)).toEqual([
+        'clickdummy',
         'grilling-ohne-ticket',
         'idee-zu-feature',
         'recherche-ohne-ticket',
         'worktree-vorbereiten'
       ])
       expect(defaultFor([], 'session', set)).toBeUndefined()
-      for (const id of ['idee-zu-feature', 'worktree-vorbereiten', 'grilling-ohne-ticket', 'recherche-ohne-ticket']) {
+      for (const id of [
+        'idee-zu-feature',
+        'worktree-vorbereiten',
+        'grilling-ohne-ticket',
+        'recherche-ohne-ticket',
+        'clickdummy'
+      ]) {
         expect(byId(set, id).entries).toEqual(['session'])
         expect(byId(set, id).defaults).toEqual([])
         expect('target' in byId(set, id)).toBe(false)
@@ -105,6 +112,16 @@ describe('eingebauter Satz', () => {
         if (prompt.startsWith('/')) expect(filled.split(' ')[0]).toBe(prompt.split(' ')[0])
         expect(fillPrompt(prompt, { kind: 'session' }, config, language)).not.toContain('{{')
       }
+    }
+  )
+
+  it.each(languages)(
+    '„Clickdummy“ baut die Datei, die das Studio als Clickdummy erkennt (%s, design-studio/08)',
+    (language) => {
+      const template = byId(builtinTemplates(language, config), 'clickdummy')
+      expect(template.name).toBe('Clickdummy')
+      expect(template.prompt).toMatch(/\.scratch\/<[a-z]+>\/prototype\/<[a-z]+>\/clickdummy\.html/)
+      expect(template.prompt).not.toContain('{{')
     }
   )
 

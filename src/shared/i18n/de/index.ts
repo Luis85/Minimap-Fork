@@ -12,6 +12,7 @@ import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
 import { sidebar } from './sidebar'
 import { start } from './start'
+import { studio } from './studio'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workspace } from './workspace'
@@ -32,7 +33,8 @@ export const de = {
   inbox,
   inboxProfile,
   sidebar,
-  browser
+  browser,
+  studio
 }
 
 export type Messages = typeof de

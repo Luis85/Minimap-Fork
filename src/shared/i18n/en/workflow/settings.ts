@@ -111,6 +111,10 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
       'worktree-zusammenfuehren': {
         name: 'Merge worktree',
         description: 'Bring in the base, resolve conflicts, check, then merge or open a PR.'
+      },
+      clickdummy: {
+        name: 'Clickdummy',
+        description: 'Build a clickable HTML prototype in the style of the app under .scratch/.'
       }
     },
     picker: {

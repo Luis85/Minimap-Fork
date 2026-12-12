@@ -37,7 +37,7 @@ export const sidebar = {
     noSessions: 'Keine laufenden Sessions verfügbar.',
     noTerminals: 'Keine Terminals verfügbar.'
   },
-  tabs: { sessions: 'Work', explorer: 'Dateien', worktrees: 'Worktrees' },
+  tabs: { sessions: 'Work', explorer: 'Dateien', worktrees: 'Worktrees', studio: 'Studio' },
   sessions: 'Sessions',
   /** Der Reiter „Worktrees“ (worktree-management/09, Spec „Anzeige und Verwaltung“). */
   worktreeList: {
