@@ -4,6 +4,8 @@ import * as v from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { inboxSnapshotSchema } from '@src/shared/agent-inbox/model'
+import { message, snapshot } from '@tests/fakes/inbox-snapshot'
+import InboxJobTarget from '@src/renderer/src/components/agent-inbox/InboxJobTarget.vue'
 import InboxJobs from '@src/renderer/src/components/agent-inbox/InboxJobs.vue'
 
 const deliveryId = '76419070-e997-42a8-88e2-f06c5ff374c4'
@@ -92,5 +94,30 @@ it('behält bei unklarem Ausgang den Sprung zum Ursprung', async () => {
   expect(wrapper.get('[data-apply]').attributes('disabled')).toBeDefined()
   await wrapper.get('[data-origin]').trigger('click')
   expect(wrapper.emitted('open')).toEqual([[threadId, messageId]])
+  wrapper.unmount()
+})
+
+it('schließt Absender und bisherige Ziele aus und lässt nur genehmigte Empfänger der Weitergabe zu', async () => {
+  const item = message(7, { from: 'agent:tester', to: ['agent:architekt'], kind: 'assignment' })
+  const data = snapshot([item])
+  const [ownerProfile, sender, reviewer] = data.profiles
+  if (!ownerProfile || !sender || !reviewer) throw new Error('Testprofile fehlen')
+  sender.allowedTargets = ['human:owner', 'agent:pruefer']
+  reviewer.activation = 'disabled'
+  const { wrapper, pinia } = mountWithApp(InboxJobTarget, { props: { message: item, modelValue: '' } })
+  const store = useInboxStore(pinia)
+  store.snapshot = data
+  await flushPromises()
+  expect(wrapper.get('select').attributes('disabled')).toBeDefined()
+  const mailbox = { ...reviewer, provider: 'mailbox' as const }
+  const other = { ...ownerProfile, id: 'team', name: 'Team' }
+  store.snapshot = { ...data, profiles: [ownerProfile, sender, mailbox, other] }
+  await flushPromises()
+  const choices = () => wrapper.findAll('option').map((option) => option.attributes('value'))
+  expect(choices()).toEqual(['agent:pruefer'])
+  await wrapper.get('select').setValue('agent:pruefer')
+  expect(wrapper.emitted('update:modelValue')).toEqual([['agent:pruefer']])
+  await wrapper.setProps({ message: { ...item, from: 'human:owner' } })
+  expect(choices()).toEqual(['agent:tester', 'agent:pruefer', 'agent:team'])
   wrapper.unmount()
 })
