@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 32: Verwaltete Ausführungen anbinden
 
 **What to build:** V2.0 · Nur freigegebene Inbox-Werkzeuge und begrenzten Kontext mit Ersatz-CLI nachweisen.
@@ -16,3 +20,5 @@
 - [ ] Unbekannte Startoptionen verweigern. Zentrale Schreibreservierung und unveränderte Provider-Konfiguration prüfen.
 
 ## Comments
+
+- 12.12.2026 · 2e264e9ec, 87c1b85c4, 83e5726c2, affb09585 · Gebaut in Welle 5, Prüfung am Ende. Verwaltete Ausführung mit einmaliger Bindung, begrenztem Kontext und zentraler Reservierung. Gezielter Lauf mit 20 bestandenen Tests, Live-Opt-in ausgelassen. Nach Korrektur von TS4111 bestanden statische Prüfung und ESLint. Erweiterter Lauf 25 bestanden, 1 Live-Test ausgelassen, 1 Zeitüberschreitung beim Start der Zustellung (33,8 s bei 30 s Grenze).
