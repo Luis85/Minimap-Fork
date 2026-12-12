@@ -168,7 +168,7 @@ function followLink(event: MouseEvent): void {
 .markdown-view :deep(a[data-state]) {
   cursor: pointer;
 }
-.markdown-view :deep(a[data-wiki][data-state='unresolved']) {
+.markdown-view :deep(a[data-state='unresolved']) {
   text-decoration: underline dashed;
   text-underline-offset: 3px;
 }

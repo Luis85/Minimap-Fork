@@ -7,7 +7,7 @@ export const markdown: typeof de = {
   modeLabel: 'Open Markdown in',
   doubleClick: 'Double-click a paragraph to edit',
   modes: { read: 'Read', split: 'Split', source: 'Source' },
-  issues: 'Unresolved wiki links',
+  issues: 'Unresolved links',
   ambiguous: 'Multiple matches. Choose a destination.',
   incomplete: 'The file list is incomplete.',
   createTitle: 'Create an empty Markdown file?',

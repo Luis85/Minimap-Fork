@@ -123,3 +123,15 @@ it('öffnet bei der Suche alle umgebenden Details und lässt benachbarte Hinweis
   ])
   wrapper.unmount()
 })
+
+it('öffnet die Liste fehlerhafter Dokumentlinks aus der Leseleiste', async () => {
+  const { wrapper, api } = await openFile()
+  api.search.markdownSuggestions.mockResolvedValue({ files: [], documents: [], truncated: false })
+  api.explorer.linkTarget.mockResolvedValue(null)
+  api.emit('preview.update', { slot: 'p1', path, preview: text('[Kapitel](Fehlt.md)', 'neu') })
+  await vi.waitFor(() => expect(wrapper.find('.reading-position .link-issues').exists()).toBe(true), { timeout: 10000 })
+  await wrapper.get('.reading-position .link-issues').trigger('click')
+  expect(wrapper.get<HTMLDetailsElement>('.wiki-issues').element.open).toBe(true)
+  expect(document.activeElement).toBe(wrapper.get('.wiki-issues summary').element)
+  wrapper.unmount()
+})
