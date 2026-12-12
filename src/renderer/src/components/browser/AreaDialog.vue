@@ -8,8 +8,8 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 import { readAreaFields } from '../../../../shared/browser-marking'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
-import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import BrowserDialogHeading from './BrowserDialogHeading.vue'
 
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
@@ -41,18 +41,13 @@ const names = ['x', 'y', 'width', 'height'] as const
 
 <template>
   <ModalDialog class="modal-dialog form-dialog area-dialog" aria-labelledby="area-dialog-title" @close="emit('close')">
-    <header class="dialog-heading">
-      <h1 id="area-dialog-title">{{ t.browser.marking.areaDialog.title }}</h1>
+    <BrowserDialogHeading
+      title-id="area-dialog-title"
+      :title="t.browser.marking.areaDialog.title"
+      @close="emit('close')"
+    >
       <span class="unit">{{ t.browser.marking.areaDialog.unit }}</span>
-      <button
-        type="button"
-        class="button quiet close"
-        :aria-label="t.sessionDialogs.closeDialog"
-        @click="emit('close')"
-      >
-        <AppIcon name="close" />
-      </button>
-    </header>
+    </BrowserDialogHeading>
     <form @submit.prevent="submit">
       <div class="fields quad">
         <label v-for="(name, index) in names" :key="name" class="field">

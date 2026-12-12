@@ -9,8 +9,8 @@ import type { ViewportSize } from '../../../../shared/browser'
 import { readCustomViewport } from '../../browser/viewport'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
-import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import BrowserDialogHeading from './BrowserDialogHeading.vue'
 
 const props = defineProps<{ initial: ViewportSize }>()
 const emit = defineEmits<{ close: [] }>()
@@ -38,18 +38,13 @@ function submit(): void {
     aria-labelledby="browser-viewport-title"
     @close="emit('close')"
   >
-    <header class="dialog-heading">
-      <h1 id="browser-viewport-title">{{ t.browser.viewport.dialog.title }}</h1>
+    <BrowserDialogHeading
+      title-id="browser-viewport-title"
+      :title="t.browser.viewport.dialog.title"
+      @close="emit('close')"
+    >
       <span class="unit">{{ t.browser.viewport.dialog.unit }}</span>
-      <button
-        type="button"
-        class="button quiet close"
-        :aria-label="t.sessionDialogs.closeDialog"
-        @click="emit('close')"
-      >
-        <AppIcon name="close" />
-      </button>
-    </header>
+    </BrowserDialogHeading>
     <form @submit.prevent="submit">
       <div class="fields pair">
         <label class="field">

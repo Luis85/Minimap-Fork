@@ -8,8 +8,8 @@
 import { onMounted } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
-import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import BrowserDialogHeading from './BrowserDialogHeading.vue'
 
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
@@ -29,18 +29,9 @@ function comment(): void {
     aria-labelledby="element-list-title"
     @close="emit('close')"
   >
-    <header class="dialog-heading">
-      <h1 id="element-list-title">{{ t.browser.marking.list.title }}</h1>
+    <BrowserDialogHeading title-id="element-list-title" :title="t.browser.marking.list.title" @close="emit('close')">
       <span v-if="marking.candidates" class="unit">{{ t.browser.marking.list.count(marking.candidates.length) }}</span>
-      <button
-        type="button"
-        class="button quiet close"
-        :aria-label="t.sessionDialogs.closeDialog"
-        @click="emit('close')"
-      >
-        <AppIcon name="close" />
-      </button>
-    </header>
+    </BrowserDialogHeading>
     <p v-if="!marking.candidates" class="state">{{ t.browser.marking.list.loading }}</p>
     <p v-else-if="marking.candidates.length === 0" class="state">{{ t.browser.marking.list.empty }}</p>
     <ul v-else class="candidates">
