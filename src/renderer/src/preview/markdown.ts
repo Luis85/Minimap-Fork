@@ -14,6 +14,7 @@ import { highlighterFor } from './highlight'
 import { languageOfAlias } from './language'
 import { lineDigits } from './line-count'
 import { addWikiSyntax } from './wiki-syntax'
+import { codeBlock } from './code-block'
 import { markBlocks } from './markdown-blocks'
 
 const isWebAddress = (address: string): boolean => /^https?:\/\//i.test(address)
@@ -58,9 +59,20 @@ markdown.renderer.rules['fence'] = (tokens, index, options, env, renderer) => {
   const diagram = meta?.diagram
   const reference = meta?.blockId === undefined ? '' : ` data-source-block="${meta.blockId}"`
   if (diagram && 'svg' in diagram) return `<figure class="diagram"${reference}>${diagram.svg}</figure>\n`
-  const code = defaultFence(tokens, index, options, env, renderer).replace(/^<pre/, '<pre' + reference)
+  const pre = defaultFence(tokens, index, options, env, renderer)
+  const code =
+    meta?.blockId === undefined ? pre : codeBlock(tokens[index]!, meta.blockId, pre, markdown.utils.escapeHtml)
   if (!diagram) return code
   return `${code}<p class="diagram-error">${(env as RenderEnv).texts.diagramFailed(markdown.utils.escapeHtml(diagram.error))}</p>\n`
+}
+
+const defaultIndented = markdown.renderer.rules['code_block']!
+markdown.renderer.rules['code_block'] = (tokens, index, options, env, renderer) => {
+  const token = tokens[index]!
+  const id = token.attrGet('data-source-block')
+  if (id === null) return defaultIndented(tokens, index, options, env, renderer)
+  const pre = options.highlight?.(token.content, '', '') ?? ''
+  return codeBlock(token, Number(id), pre, markdown.utils.escapeHtml)
 }
 
 /** Die Sprache eines Code-Blocks: das erste Wort hinter dem Zaun. */
@@ -128,7 +140,7 @@ async function renderBody(tokens: Token[], texts: RenderEnv['texts'], deferDiagr
   // bekannte Sprache bleibt der Code ohne Farben, ist aber in Zeilen geteilt.
   const highlighters = new Map<string, Awaited<ReturnType<typeof highlighterFor>>>()
   for (const token of tokens) {
-    if (token.type !== 'fence') continue
+    if (token.type !== 'fence' && token.type !== 'code_block') continue
     if (!deferDiagrams && isDiagram(token.info)) {
       const diagram = await renderDiagram(token.content)
       token.meta = { ...token.meta, diagram }

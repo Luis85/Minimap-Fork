@@ -38,6 +38,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       rightSidebarWidth: null,
       markdownPositions: {},
       markdownFolds: {},
+      markdownShortCode: true,
       markdownShare: 50,
       markdownMode: 'read',
       markdownDoubleClick: true,

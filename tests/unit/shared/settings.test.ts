@@ -7,6 +7,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       autoSave: false,
       markdownPositions: {},
       markdownFolds: {},
+      markdownShortCode: true,
       markdownShare: 50,
       markdownMode: 'read',
       markdownDoubleClick: true,

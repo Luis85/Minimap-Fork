@@ -22,6 +22,10 @@ function choice<K extends keyof ReaderSettings>(key: K) {
 }
 
 const theme = choice('theme')
+const shortCode = computed({
+  get: () => settings.values.markdownShortCode,
+  set: (value) => settings.set('markdownShortCode', value)
+})
 const initialMode = computed({
   get: () => settings.values.markdownMode,
   set: (value) => settings.set('markdownMode', value)
@@ -108,6 +112,9 @@ const metadata = choice('metadata')
         ><input v-model="doubleClick" name="markdown-double-click" type="checkbox" />{{
           messages.files.markdown.doubleClick
         }}</label
+      >
+      <label class="metadata"
+        ><input v-model="shortCode" type="checkbox" name="short-code" />{{ messages.codeBlocks.shorten }}</label
       >
     </div>
     <footer class="actions">
