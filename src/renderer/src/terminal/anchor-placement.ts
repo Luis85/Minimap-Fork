@@ -39,13 +39,13 @@ export function placeWithoutAnchor(
   if (box.classList.contains('anchor-fallback')) {
     box.style.maxHeight = ''
     box.style.maxWidth = ''
-    box.style.minWidth = ''
+    box.classList.remove('anchor-constrained')
   }
   box.classList.add('anchor-fallback')
   if (placement.matchWidth) box.style.width = Math.min(anchorRect.width, viewportWidth) + 'px'
   if (box.getBoundingClientRect().width > viewportWidth) {
     box.style.maxWidth = viewportWidth + 'px'
-    box.style.minWidth = '0'
+    box.classList.add('anchor-constrained')
   }
   const { height, width } = box.getBoundingClientRect()
   verticalPosition(box, anchorRect, height, placement.side)
