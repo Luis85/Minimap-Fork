@@ -9,7 +9,19 @@ import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import InboxPreferences from './InboxPreferences.vue'
 defineProps<{ filter: InboxFilter; counts: Record<InboxFilter, number> }>()
-const emit = defineEmits<{ close: []; choose: [filter: InboxFilter] }>()
+const emit = defineEmits<{ close: []; choose: [filter: InboxFilter]; search: [query: string] }>()
+const quick = {
+  reviewer: 'from:reviewer',
+  unread: 'is:unread',
+  decision: 'type:decision',
+  failed: 'status:failed',
+  artifact: 'has:artifact'
+}
+function choose(event: Event) {
+  if (!(event.target instanceof HTMLSelectElement) || !event.target.value) return
+  emit('search', event.target.value)
+  emit('close')
+}
 const confirmation = ref(false)
 const t = useMessages()
 const memory = useInboxViewStore()
@@ -51,6 +63,15 @@ function markAll() {
           <AppIcon name="check" />{{ t.inbox.filters[key] }}<span>{{ counts[key] }}</span>
         </button>
       </div>
+      <label class="quick"
+        >{{ t.inbox.searchTools.quick }}
+        <select @change="choose">
+          <option value="">{{ t.inbox.searchTools.choose }}</option>
+          <option v-for="(query, id) in quick" :key="id" :value="query">
+            {{ t.inbox.searchTools.quickOptions[id] }}
+          </option>
+        </select>
+      </label>
       <InboxPreferences />
     </div>
     <footer>
@@ -142,5 +163,23 @@ h2 {
 .choices button span {
   margin-left: auto;
   color: var(--muted);
+}
+.quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.quick select {
+  max-width: 100%;
+  padding: 8px;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-m);
+  font: inherit;
 }
 </style>

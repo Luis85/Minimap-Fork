@@ -8,6 +8,9 @@ import { useInboxAttentionStore } from '../../stores/inbox-attention'
 import InboxQuestionFacts from './InboxQuestionFacts.vue'
 import InboxQuestionActionDialog from './InboxQuestionActionDialog.vue'
 
+import InboxSnooze from './InboxSnooze.vue'
+import { useInboxDeferrals } from '../../stores/inbox-deferrals'
+const reminders = useInboxDeferrals()
 const props = defineProps<{ message: InboxMessage; thread: InboxThread; profiles: AgentProfile[] }>()
 const t = useMessages()
 const words = computed(() => t.value.inbox.questions)
@@ -55,7 +58,13 @@ async function act(action: QuestionAction['action']): Promise<void> {
 </script>
 
 <template>
-  <section v-if="!finished" class="inbox-question">
+  <InboxSnooze
+    v-if="reminders.entries[message.id]"
+    :thread-id="thread.id"
+    :message-id="message.id"
+    :until="reminders.entries[message.id]"
+  />
+  <section v-else-if="!finished" class="inbox-question">
     <header class="ask-head">
       <strong>{{ heading }}</strong>
       <span class="status-needs-you status-word">
@@ -79,6 +88,7 @@ async function act(action: QuestionAction['action']): Promise<void> {
       :disabled="busy"
     />
     <div class="ask-actions">
+      <InboxSnooze :thread-id="thread.id" :message-id="message.id" />
       <button type="button" class="button" :disabled="!ready" @click="act({ kind: 'answer', option, note: notes })">
         {{ answerLabel }}
       </button>

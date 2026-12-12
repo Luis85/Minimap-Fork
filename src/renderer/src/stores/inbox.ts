@@ -9,6 +9,7 @@ import type {
 import { inbox } from '../../../shared/contract/inbox'
 import { inboxRequest, inboxWriteRefusals } from '../agent-inbox/ipc'
 import { followValue } from '../../../shared/contract/follow-value'
+import { useInboxDeferrals } from './inbox-deferrals'
 import { useInboxViewStore } from './inbox-view'
 import { inboxRows, matchesFilter } from '../agent-inbox/threads'
 import { api } from '../app/api'
@@ -20,6 +21,7 @@ export const useInboxStore = defineStore('inbox', () => {
   const snapshot = shallowRef<InboxSnapshot>(empty)
   const unavailable = shallowRef(false)
   const memory = useInboxViewStore()
+  const reminders = useInboxDeferrals()
   const profiles = computed(() => snapshot.value.profiles)
   const rows = computed(() => inboxRows(snapshot.value, memory.seen))
   const openCount = computed(() => rows.value.filter((row) => matchesFilter(row, 'all')).length)
@@ -28,6 +30,7 @@ export const useInboxStore = defineStore('inbox', () => {
   const follow = followOnce(() => {
     snapshot.value = empty
     memory.follow()
+    reminders.follow()
     unavailable.value = false
     loaded.value = false
     return [
