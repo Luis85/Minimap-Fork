@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 39: Schrift und Lesebreite einstellen
 
 **What to build:** Über Aa lassen sich Schriftfamilie, Größe, Breite und Zeilenhöhe lokal einstellen.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q7, Q8, Q12, Q67, Q84](../specs/markdown-experie
 - [ ] Neustart, ungültige Einstellungen und Offlinebetrieb testen. Lizenz und Paketgröße lokaler Fonts dokumentieren. Chat bleibt unverändert.
 
 ## Comments
+
+- 75d1a8d45 gebaut in Welle 5, Prüfung am Ende.
