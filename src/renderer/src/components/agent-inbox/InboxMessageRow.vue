@@ -39,13 +39,16 @@ function answer(forward = false) {
   close()
   emit('respond', props.message, forward)
 }
+function copiedText(kind: 'text' | 'markdown' | 'link') {
+  if (kind === 'link') return source.value
+  if (kind === 'markdown') return props.message.body
+  const nodes = element.value?.querySelectorAll('.message-body') ?? []
+  return Array.from(nodes, (node) => node.textContent?.trimEnd()).join('\n\n') || props.message.body
+}
 async function copy(kind: 'text' | 'markdown' | 'link') {
   close()
-  const plain = Array.from(element.value?.querySelectorAll('.message-body') ?? [], (node) => node.textContent).join(
-    '\n\n'
-  )
-  const text = kind === 'link' ? source.value : kind === 'text' ? plain || props.message.body : props.message.body
-  failed.value = !(await api.clipboard.writeText(text)).ok
+  const result = await api.clipboard.writeText(copiedText(kind)).catch(() => ({ ok: false }))
+  failed.value = !result.ok
 }
 function showMenu(event: MouseEvent) {
   if (

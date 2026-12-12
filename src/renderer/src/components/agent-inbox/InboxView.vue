@@ -79,10 +79,11 @@ function create() {
 }
 async function openJob(threadId: string, messageId: string) {
   const row = store.rows.find((entry) => entry.thread.id === threadId)
-  if (!row) return
+  const message = row?.thread.messages.find((entry) => entry.id === messageId)
+  if (!row || !message) return
   changeFilter(row.thread.lifecycle === 'archived' ? 'archive' : 'all')
   await select({ ...row, key: threadId, target: messageId })
-  if (row.thread.messages.some((message) => message.id === messageId && message.schemaVersion === 2)) return
+  if (message.schemaVersion === 2) return
   const block = Array.from(root.value?.querySelectorAll<HTMLElement>('[data-inbox-message]') ?? []).find(
     (el) => el.dataset['inboxMessage'] === messageId
   )
@@ -95,10 +96,11 @@ async function focusSearch() {
   root.value?.querySelector<HTMLInputElement>('.search')?.focus()
 }
 async function move(key: string) {
-  const actions = key === 'j' || key === 'k'
+  const actions = ['j', 'k'].includes(key)
   const rows = actions ? lists.value.needs : visible.value
   const index = rows.findIndex((row) => row.key === selection.value?.key)
-  const next = rows[index + (key === 'k' || key === 'ArrowUp' ? -1 : 1)]
+  const direction = ['k', 'ArrowUp'].includes(key) ? -1 : 1
+  const next = rows[index + direction]
   if (!next) return
   if (actions && filter.value !== 'needs') changeFilter('needs')
   await select(next)

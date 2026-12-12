@@ -18,6 +18,7 @@ const t = useMessages()
       <button
         v-for="name in inboxTabs"
         :key="name"
+        class="inbox-tab"
         :data-inbox-tab="name"
         :disabled="!ready"
         :aria-current="current === name ? 'page' : undefined"
@@ -48,7 +49,7 @@ nav {
   gap: 20px;
   overflow-x: auto;
 }
-nav button {
+.inbox-tab {
   font: inherit;
   background: none;
   border: 0;
@@ -58,11 +59,11 @@ nav button {
   cursor: pointer;
   outline-offset: -2px;
 }
-nav button[aria-current],
-nav button:hover:enabled {
+.inbox-tab[aria-current],
+.inbox-tab:hover:enabled {
   color: var(--text);
 }
-nav button[aria-current] {
+.inbox-tab[aria-current] {
   border-bottom-color: var(--accent);
 }
 @container inbox (max-width:560px) {
