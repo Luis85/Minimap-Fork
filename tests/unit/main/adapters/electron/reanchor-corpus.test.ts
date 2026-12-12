@@ -68,6 +68,28 @@ const facts: Facts = read('electron-facts.json')
 const ids = Object.keys(expected.anchors)
 const cells: Cell[] = []
 
+type Anchor = ReturnType<typeof anchorFactsOf>
+
+const kindOf = (want: Expect): Kind => (want.ambiguous ? 'ambiguous' : want.missing ? 'missing' : 'found')
+
+/** Wert, Abstand zum zweiten und Sperre des besten Kandidaten (S11). */
+function scoreOf(anchor: Anchor, facts: PageFacts): Pick<Cell, 'top' | 'gap' | 'blocked'> {
+  const [top, second] = facts.route === anchor.route ? scoreCandidates(anchor, facts) : []
+  const best = top?.score ?? 0
+  return {
+    top: best,
+    gap: best - (second?.score ?? 0),
+    blocked: !!top?.flags.some((flag) => flag !== 'conflict')
+  }
+}
+
+/** Ob die Test-ID genau ein Element trägt und dieses das Sollziel ist. */
+function keyStableOf(kind: Kind, anchor: Anchor, facts: PageFacts, targets: number[]): boolean {
+  if (kind !== 'found' || !anchor.testId) return false
+  const holders = facts.elements.filter((element) => element.testId === anchor.testId)
+  return holders.length === 1 && targets[0] === holders[0]?.backendNodeId
+}
+
 beforeAll(() => {
   const anchors = ids.map((id) => anchorFactsOf(facts.base, facts.base.targets[id] as NoteTarget))
   expect(facts.pages.map((page) => page.file)).toEqual(expected.changes.map((change) => change.file))
@@ -76,12 +98,9 @@ beforeAll(() => {
     const matches = reanchor(anchors, page.facts)
     ids.forEach((id, at) => {
       const want = change.expect?.[id] ?? {}
-      const kind: Kind = want.ambiguous ? 'ambiguous' : want.missing ? 'missing' : 'found'
+      const kind = kindOf(want)
       const targets = page.targets[id] ?? []
       const anchor = anchors[at]!
-      const scored = page.facts.route === anchor.route ? scoreCandidates(anchor, page.facts) : []
-      const [top, second] = scored
-      const holders = page.facts.elements.filter((element) => anchor.testId && element.testId === anchor.testId)
       const match = matches[at]!
       cells.push({
         file: change.file,
@@ -91,10 +110,8 @@ beforeAll(() => {
         unsupported: !!want.unsupported,
         match,
         onTarget: targets.includes(match.candidates[0]?.backendNodeId ?? -1),
-        keyStable: kind === 'found' && holders.length === 1 && targets[0] === holders[0]?.backendNodeId,
-        top: top?.score ?? 0,
-        gap: (top?.score ?? 0) - (second?.score ?? 0),
-        blocked: !!top?.flags.some((flag) => flag !== 'conflict')
+        keyStable: keyStableOf(kind, anchor, page.facts, targets),
+        ...scoreOf(anchor, page.facts)
       })
     })
   }

@@ -122,6 +122,22 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
   }
   const rejection = (address: GuestAddress) => rejections.find(({ match }) => match(address))?.reason
 
+  /** Laden, Zurück und Vor im Verlauf des Tabs; der Grund, wenn es nicht geht. Neu laden bleibt, wo es ist. */
+  function move(tab: FakeTab, action: Parameters<BrowserHost['navigate']>[1]): BrowserReason | undefined {
+    if (action.kind === 'load') {
+      const reason = rejection(action.address)
+      if (reason) return reason
+      tab.history = [...tab.history.slice(0, tab.index + 1), action.address]
+      tab.index = tab.history.length - 1
+      return undefined
+    }
+    if (action.kind !== 'back' && action.kind !== 'forward') return undefined
+    const next = tab.index + (action.kind === 'back' ? -1 : 1)
+    if (next < 0 || next >= tab.history.length) return 'failed'
+    tab.index = next
+    return undefined
+  }
+
   function commit(tabId: string, tab: FakeTab): DocumentRef {
     tab.epoch += 1
     tab.crashed = false
@@ -209,16 +225,8 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
         emit({ kind: 'loading', tabId, loading: false })
         return { tabId, documentEpoch: tab.epoch }
       }
-      if (action.kind === 'load') {
-        const reason = rejection(action.address)
-        if (reason) return refused(reason)
-        tab.history = [...tab.history.slice(0, tab.index + 1), action.address]
-        tab.index = tab.history.length - 1
-      } else if (action.kind === 'back' || action.kind === 'forward') {
-        const next = tab.index + (action.kind === 'back' ? -1 : 1)
-        if (next < 0 || next >= tab.history.length) return refused('failed')
-        tab.index = next
-      }
+      const moved = move(tab, action)
+      if (moved) return refused(moved)
       const address = tab.history[tab.index]
       const reason = address && rejection(address)
       return reason ? refused(reason) : commit(tabId, tab)
