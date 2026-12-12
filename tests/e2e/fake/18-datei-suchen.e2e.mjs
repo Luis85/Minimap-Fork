@@ -23,9 +23,10 @@ nordlicht(({ openProject }) => {
   test.describe('Datei suchen', () => {
     const root = e2eRoot
     const agentsFile = join(root, 'agents.json')
-    const search = () => find('dialog.file-search')
+    // Die Suche der App mit dem Reiter „Dateien“ (suche/04).
+    const search = () => find('dialog.app-search')
     const field = () => find('input', search())
-    const firstHit = () => find('[role="option"][aria-selected="true"]', search())
+    const firstHit = () => find('[role="option"][aria-selected="true"] .name', search())
 
     /** „Datei suchen“ im Menü. Echte Tasten erreichen das Menü von macOS nicht. */
     const chooseInMenu = () =>
@@ -59,6 +60,7 @@ nordlicht(({ openProject }) => {
       await openProject()
       await find('button[aria-label="Datei suchen"]').click()
       await expect(field()).toBeFocused()
+      await expect(find('[role="tab"][aria-selected="true"]', search())).toHaveText('Dateien', innerText)
       await field().fill('zulziel')
       await expect(firstHit()).toHaveText('zuletzt-ziel.txt', innerText)
       await keys(Key.Enter)

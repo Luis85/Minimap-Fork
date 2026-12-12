@@ -146,15 +146,15 @@ nordlicht(({ openProject }) => {
       await expect(find('//*[@role="dialog"][.//h1[normalize-space(.)="In leerem Feld öffnen"]]')).not.toBeAttached()
       await expect(find('h1=Leeres Feld', empty())).toBeVisible()
 
-      // Datei wählen: die Dateisuche; die gewählte Datei kommt in dieses Feld.
+      // Datei wählen: die Suche mit „Dateien“ (suche/04); die gewählte Datei kommt in dieses Feld.
       await find('button.choose-file', empty()).click()
-      await expect(find('dialog.file-search input')).toBeFocused()
+      await expect(find('dialog.app-search input')).toBeFocused()
       await keys(Key.Escape)
-      await expect(find('dialog.file-search')).not.toBeVisible()
+      await expect(find('dialog.app-search')).not.toBeVisible()
       await expect(find('h1=Leeres Feld', empty())).toBeVisible()
       await find('button.choose-file', empty()).click()
       await keys('feld-zwei')
-      await waitUntil(async () => (await textOf(find('dialog.file-search'))).includes(second))
+      await waitUntil(async () => (await textOf(find('dialog.app-search'))).includes(second))
       await keys(Key.Enter)
       await expect(find('section.field:nth-of-type(2) .file-preview h1')).toContainText(second, innerText)
       await expect(find('section.field:nth-of-type(1) .file-preview h1')).toContainText('README.md', innerText)
