@@ -11,21 +11,13 @@ import { workspaceFiles, prepareContext, type ContextFiles } from './native-cont
 import { previousCommand, refusedStart } from './native-commands'
 import { createReview } from './native-review'
 import type { NativeEntry } from './native-store'
+import type { SessionOwnership } from '../providers'
+import { nativeWriter } from './native-writer'
 
 type Conversation = NativeEntry['conversation']
-type Listener = (event: NativeEvent) => void
 type Save = (later?: boolean) => NativeReply<true>
-const bufferSize = 128
 
-/** Der Puffer hält die unveränderten Ereignisse, der Anzeigeverlauf nur kompakte Werkzeugdaten. */
-function display(event: NativeEvent): NativeEvent {
-  if (event.kind !== 'tool') return event
-  const { diff: _diff, output, ...tool } = event.tool
-  if (!output) return { ...event, tool }
-  const text = output.text.slice(0, 2000)
-  return { ...event, tool: { ...tool, output: { text, truncated: output.truncated || text !== output.text } } }
-}
-
+import { nativeEvents } from './native-events'
 import { approvalAllowed, bounded, checkedAnswer, recoverActive, sameThread } from './native-recovery'
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
@@ -35,11 +27,11 @@ export function createNativeConversation(
   save: Save,
   folders: NativeFolders,
   changed: (root: NativeEntry['environment']) => void,
+  ownership: SessionOwnership,
   contextFiles?: ContextFiles
 ) {
-  const listeners = new Set<Listener>()
-  const resets = new Set<(state: NativeSnapshot) => void>()
-  const buffer: NativeEvent[] = []
+  const events = nativeEvents(entry)
+  const { subscribe, replay, refresh } = events
   const answering = new Set<string>()
   const inspection = createReview(entry.cwd, contextFiles)
   for (const turn of entry.conversation.history) for (const event of turn.events) inspection.note(event)
@@ -53,39 +45,19 @@ export function createNativeConversation(
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
-  function subscribe(listener: Listener, reset?: (state: NativeSnapshot) => void) {
-    listeners.add(listener)
-    if (reset) resets.add(reset)
-    return {
-      dispose() {
-        listeners.delete(listener)
-        if (reset) resets.delete(reset)
-      }
-    }
-  }
-  function refresh(snapshot: NativeSnapshot) {
-    entry.conversation.snapshot = snapshot
-    for (const listener of resets) listener(snapshot)
-  }
-  function replay(after: number) {
-    const events = buffer.filter((event) => event.sequence > after)
-    if (entry.conversation.snapshot.sequence - after !== events.length) return entry.conversation
-    return { events }
-  }
+  const writer = nativeWriter(ownership, current())
 
   function advance(event: NativeEvent, next: NativeSnapshot) {
     entry.conversation.snapshot = next
-    const turn = entry.conversation.history.at(-1)
-    turn?.events.push(display(event))
+    events.record(event)
     inspection.note(event)
-    buffer.push(event)
-    if (buffer.length > bufferSize) buffer.shift()
     if (next.phase === 'ended') attached = false
+    if (event.kind === 'closed') writer.closed()
     if (next.phase !== 'active') release()
     if (event.kind !== 'text-delta') entry.lastActivity = Date.now()
     save(event.kind === 'text-delta')
     if (event.kind !== 'text-delta') changed(entry.environment)
-    for (const listener of listeners) listener(event)
+    events.publish(event)
   }
 
   function lost() {
@@ -95,7 +67,9 @@ export function createNativeConversation(
     if ('reason' in next) return
     generation++
     advance(event, next)
-    detaching = bounded(provider.close(state.sessionId))
+    detaching = bounded(provider.close(state.sessionId)).then((result) => {
+      if (result && 'value' in result) writer.closed()
+    })
   }
 
   async function reconnect(before: Extract<NativeSnapshot, { phase: 'active' }>) {
@@ -140,9 +114,11 @@ export function createNativeConversation(
     advance(event, next)
   }
   function attach(snapshot: NativeSnapshot) {
+    if (!writer.reserve()) return false
     attached = true
     entry.conversation.snapshot = snapshot
-    buffer.length = 0
+    events.reset()
+    return true
   }
 
   function release() {
@@ -198,7 +174,6 @@ export function createNativeConversation(
   }
 
   async function reconnectThread(): Promise<NativeReply<Conversation>> {
-    if (detaching) await detaching
     const before = current()
     const { providerId, accountId, threadId, sessionId, sequence, lastRun } = before
     if (providerId !== provider.id) return { reason: 'unsupported' }
@@ -223,6 +198,14 @@ export function createNativeConversation(
   async function resume(): Promise<NativeReply<Conversation>> {
     if (binding || closing) return { reason: 'busy' }
     binding = true
+    try {
+      if (detaching) await detaching
+      return await writer.bind(bindThread)
+    } finally {
+      binding = false
+    }
+  }
+  async function bindThread(): Promise<NativeReply<Conversation>> {
     const checked = await claim(false)
     try {
       if ('reason' in checked) return checked
@@ -230,7 +213,6 @@ export function createNativeConversation(
       return await reconnectThread()
     } finally {
       if ('value' in checked) checked.value.dispose()
-      binding = false
     }
   }
   function persist(): NativeReply<Conversation> {
@@ -385,8 +367,7 @@ export function createNativeConversation(
     generation++
     closing = true
     release()
-    listeners.clear()
-    resets.clear()
+    events.dispose()
     attached = false
   }
   return {

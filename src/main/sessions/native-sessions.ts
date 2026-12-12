@@ -8,6 +8,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { AppData } from '../ports/app-data'
 import { nativeOverview } from './native-overview'
+import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeStore, saveNative, type NativeEntry } from './native-store'
 
@@ -36,7 +37,8 @@ export function createNativeSessions(
   data: Pick<AppData, 'readChecked' | 'update'>,
   provider: NativeAgentProvider,
   folders: NativeFolders,
-  files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>
+  files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
+  ownership = createSessionOwnership()
 ) {
   let loaded: NativeReply<Registry> | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -65,7 +67,7 @@ export function createNativeSessions(
     for (const entry of read.value)
       value.set(
         entry.conversation.snapshot.sessionId,
-        createNativeConversation(restored(entry), provider, save, folders, overview.changed, files)
+        createNativeConversation(restored(entry), provider, save, folders, overview.changed, ownership, files)
       )
     loaded = { value }
     return loaded
@@ -128,14 +130,18 @@ export function createNativeSessions(
       save,
       folders,
       overview.changed,
+      ownership,
       files
     )
-    item.attach(snapshot)
+    if (!item.attach(snapshot)) {
+      await provider.close(id)
+      return { reason: 'busy' }
+    }
     all.value.set(id, item)
     const saved = save()
     if ('reason' in saved) {
+      await item.close()
       all.value.delete(id)
-      await provider.close(id)
       return saved
     }
     overview.changed(root)
