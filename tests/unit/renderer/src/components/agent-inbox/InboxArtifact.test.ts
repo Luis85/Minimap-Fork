@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
-import { message, snapshot } from '@tests/unit/main/agent-inbox/delivery-fixture'
+import { message, snapshot } from '@tests/fakes/inbox-snapshot'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import InboxComposer from '@src/renderer/src/components/agent-inbox/InboxComposer.vue'
 import InboxReferences from '@src/renderer/src/components/agent-inbox/InboxReferences.vue'
