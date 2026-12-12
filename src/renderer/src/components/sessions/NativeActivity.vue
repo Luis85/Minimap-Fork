@@ -25,7 +25,10 @@ const summary = computed(() => {
   const item = tool.value
   if (!item) return ''
   const label = item.action === 'file' ? origin.value : undefined
-  return [t.value.tool[item.action], item.target, label, t.value.activity[item.status]].filter(Boolean).join(' · ')
+  const exit = item.exitCode === undefined ? undefined : t.value.exit + ' ' + item.exitCode
+  return [t.value.tool[item.action], item.target, label, t.value.activity[item.status], exit]
+    .filter(Boolean)
+    .join(' · ')
 })
 const facts = computed(() => {
   const item = tool.value
@@ -34,9 +37,18 @@ const facts = computed(() => {
   const lines: string[] = []
   if (item.cwd) lines.push(item.cwd)
   if (item.change) lines.push(labels.review[item.change])
-  if (item.exitCode !== undefined) lines.push(labels.exit + ' ' + item.exitCode)
-  else if (item.action === 'command') lines.push(labels.review.unconfirmed)
+  if (item.action === 'command' && item.exitCode === undefined) lines.push(labels.review.unconfirmed)
   if (item.output?.truncated) lines.push(labels.truncated)
+  return lines
+})
+const patchDetails = computed(() => {
+  const item = tool.value
+  if (!item?.diff) return []
+  const labels = t.value.review
+  const lines = item.action === 'file' ? [] : [origin.value]
+  lines.push(labels.providerBase + ' · ' + (item.diff.base ?? t.value.activity.unknown))
+  if (item.diff.coverage === 'partial') lines.push(labels.partial)
+  if (item.diff.coverage === 'unknown') lines.push(labels.unknownCoverage)
   return lines
 })
 const notice = computed(() => {
@@ -59,10 +71,8 @@ const notice = computed(() => {
     </button>
     <pre v-if="tool.output">{{ tool.output.text }}</pre>
 
-    <template v-if="tool.diff">
-      <p v-if="tool.action !== 'file'">{{ origin }}</p>
-      <pre>{{ tool.diff.text }}</pre>
-    </template>
+    <p v-for="detail in patchDetails" :key="detail">{{ detail }}</p>
+    <pre v-if="tool.diff">{{ tool.diff.text }}</pre>
   </details>
   <p v-else-if="notice" role="status">{{ notice }}</p>
 </template>
@@ -76,11 +86,13 @@ p {
 }
 summary {
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 summary:hover {
   color: var(--text);
 }
 pre {
+  user-select: text;
   overflow: auto;
   max-height: 14rem;
   padding: 10px 12px;

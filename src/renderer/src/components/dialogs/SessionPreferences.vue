@@ -5,7 +5,7 @@ import { useSettingsStore } from '../../stores/settings'
 import { useMessages } from '../../composables/use-i18n'
 import ProviderDefaults from './ProviderDefaults.vue'
 import { providerName } from '../../sessions/session-identity'
-import { type SavePreferences } from '../../../../shared/provider-settings'
+import { targets, type SavePreferences } from '../../../../shared/provider-settings'
 import type { ProviderTarget } from '../../../../shared/sessions/provider-offer'
 import ModalDialog from '../ui/ModalDialog.vue'
 import ProviderConnections from './ProviderConnections.vue'
@@ -18,6 +18,13 @@ const actions = ref({ ...settings.values.providerActions })
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
 const draft = ref<SavePreferences>()
+const description = computed(() => {
+  const target = draft.value?.folder ?? draft.value?.primary
+  if (!target) return ''
+  const labels = t.value.sessionDialogs.newSession.native
+  if (target.kind === 'native') return labels.nativeDescription
+  return target.instanceId === targets.background.instanceId ? labels.terminalDescription : words.value.terminalLogin
+})
 const problem = ref('')
 const saving = ref(false)
 const confirm = ref(false)
@@ -83,6 +90,7 @@ async function save(confirmed = false) {
   <ModalDialog
     class="modal-dialog form-dialog preferences"
     aria-labelledby="preference-title"
+    return-focus
     :busy="saving"
     @close="emit('close')"
   >
@@ -92,6 +100,7 @@ async function save(confirmed = false) {
       <template v-if="draft">
         <p class="hint">{{ words.notice }}</p>
         <ProviderDefaults v-model="draft" v-model:actions="actions" />
+        <small role="status">{{ description }}</small>
         <section>
           <h2>{{ words.installations }}</h2>
           <div class="instances">

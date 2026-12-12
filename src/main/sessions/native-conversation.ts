@@ -13,12 +13,14 @@ import { createReview } from './native-review'
 import type { NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter } from './native-writer'
+import { nativeEvents } from './native-events'
+import { startAllowed, bounded, checkedAnswer, recoverActive, sameThread } from './native-recovery'
 
 type Conversation = NativeEntry['conversation']
 type Save = (later?: boolean) => NativeReply<true>
 
-import { nativeEvents } from './native-events'
-import { startAllowed, bounded, checkedAnswer, recoverActive, sameThread } from './native-recovery'
+/** Ereignisse bis zur Bestätigung der Wiederanbindung, unabhängig vom Puffer für die Ansicht. */
+const recoveryBufferSize = 128
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
@@ -76,14 +78,24 @@ export function createNativeConversation(
   async function reconnect(before: Extract<NativeSnapshot, { phase: 'active' }>) {
     const version = ++generation
     refresh({ ...before, control: 'reconnecting', pending: [] })
-    const restored = await recoverActive(provider, before, (event) => receive(event, version))
+    // Der Anbieter kann schon vor dem Nachweis das Ende des Laufs melden.
+    const queued: NativeEvent[] = []
+    let confirmed = false
+    const restored = await recoverActive(provider, before, (event) => {
+      if (version !== generation) return
+      if (confirmed) receive(event, version)
+      else if (queued.length < recoveryBufferSize) queued.push(event)
+      else lost()
+    })
     if (version !== generation || !attached) return
     if (!restored) {
       lost()
       return
     }
     answering.clear()
+    confirmed = true
     refresh(restored)
+    for (const event of queued.splice(0)) receive(event, version)
     changed(entry.environment)
   }
 

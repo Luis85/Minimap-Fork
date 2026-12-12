@@ -18,6 +18,7 @@ import { providerLabel } from '../../sessions/session-identity'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
+import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { sessionWorktree } from '../../sessions/worktree-facts'
 import AppIcon from '../ui/AppIcon.vue'
@@ -53,6 +54,7 @@ const inventory = useSessionsStore()
 
 const mainView = useViewStore()
 const worktrees = useWorktreesStore()
+const workflow = useWorkflowStateStore()
 const t = useMessages()
 const session = useSessionOf(props)
 const handle = usePaneHandle(() => props.pane)
@@ -97,7 +99,12 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
 /** Im Worktree stehen Worktree und Branch an Stelle des Orts (Clickdummy worktree-management). */
 const originText = computed(() => (worktree.value ? '' : originWord(session.value ?? {})))
 /** Der Worktree der Session: Name, Zustand als Wort und Branch (worktree-management/08). */
-const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees))
+const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees, workflow.tickets))
+/** Ein Worktree, den Git noch nennt, hat eine Ansicht: Der Name führt zu ihr (worktree-management/22). */
+const worktreePath = computed(() => {
+  const path = session.value?.worktree
+  return worktrees.worktrees.some((known) => known.path === path) ? path : undefined
+})
 /** Geteilt und dieses Feld hat die Tastatur: Die Kopfzeile ist hervorgehoben. */
 const active = computed(() => mainView.isSplit && props.pane !== undefined && mainView.activePane === props.pane)
 </script>
@@ -122,7 +129,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
         <p class="facts">
           <span class="status-word" :class="{ empty: !statusText }" :title="statusTitle">{{ statusText }}</span>
           <span v-if="session" class="fact">{{ providerLabel(session, t.providerSettings) }}</span>
-          <SessionWorktree v-if="worktree" class="fact" :worktree="worktree" />
+          <SessionWorktree v-if="worktree" class="fact" :worktree="worktree" :path="worktreePath" />
           <span v-if="session?.model" class="fact" :title="t.environment.sessionHeader.model">{{ session.model }}</span>
           <span v-if="originText" class="fact" :title="originTitle(session ?? {})">
             {{ originText }}

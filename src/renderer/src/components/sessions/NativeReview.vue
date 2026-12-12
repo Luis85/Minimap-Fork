@@ -6,7 +6,8 @@ import type { NativeDraft } from '../../../../shared/contract/native'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useDomEvent } from '../../composables/use-dom-event'
-import { lineTop, placementOf } from '../../preview/line-target'
+import { lineCount } from '../../preview/line-count'
+import { CODE_LINE_HEIGHT, CODE_PADDING_TOP, lineTop } from '../../preview/line-target'
 import { useNativeReviews } from '../../stores/native-reviews'
 import FilePreviewCode from '../preview/FilePreviewCode.vue'
 
@@ -30,7 +31,18 @@ const revision = computed(() =>
 )
 const check = computed(() => store.checked.get(key.value))
 const stale = computed(() => !!check.value && check.value !== revision.value)
-const canReview = computed(() => !!text.value && side.value !== 'patch' && !!review.value?.version)
+const marked = computed(() => check.value === revision.value)
+const markLabel = computed(() => (marked.value ? t.value.checked : t.value.mark))
+const emptyLabel = computed(() => (side.value === 'diff' ? t.value.unchanged : t.value.empty))
+const initialLoad = computed(() => loading.value && !review.value)
+const canReview = computed(
+  () => !failed.value && text.value != null && side.value !== 'patch' && !!review.value?.version
+)
+const count = computed(() => lineCount(text.value ?? ''))
+const validLine = computed(() => Number.isInteger(line.value) && line.value >= 1 && line.value <= count.value)
+const highlight = computed(() =>
+  canReview.value && validLine.value ? { '--selected-top': lineTop(line.value) + 'px' } : undefined
+)
 const basis = computed(() => {
   const data = review.value
   if (!data) return ''
@@ -48,7 +60,7 @@ const modes = computed(() =>
 const scroll = useTemplateRef('scroll')
 const back = useTemplateRef('back')
 const selected = computed(() => {
-  if (!text.value || !Number.isInteger(line.value) || line.value < 1) return undefined
+  if (!text.value || !validLine.value) return undefined
   const value = text.value.split('\n')[line.value - 1]
   if (value !== undefined && value.length <= 4096) return value
   return undefined
@@ -69,10 +81,27 @@ async function refresh() {
     loading.value = false
   }
 }
+const reviewHints = computed(() => {
+  const hints: string[] = []
+  if (stale.value) hints.push(t.value.stale)
+  if (validLine.value && selected.value === undefined) hints.push(t.value.longLine)
+  return hints
+})
+const canReference = computed(() => !loading.value && selected.value !== undefined)
 function select() {
-  if (!scroll.value || selected.value === undefined) return
-  const spot = placementOf(text.value ?? '', { line: line.value })
-  scroll.value.scrollTop = Math.max(0, lineTop(spot.line) - scroll.value.clientHeight / 4)
+  if (!scroll.value || !validLine.value) return
+  scroll.value.scrollTop = Math.max(0, lineTop(line.value) - scroll.value.clientHeight / 4)
+}
+function pickLine(event: MouseEvent) {
+  const pane = scroll.value
+  if (!pane || !canReview.value || window.getSelection()?.isCollapsed === false) return
+  const y = event.clientY - pane.getBoundingClientRect().top - pane.clientTop + pane.scrollTop
+  const number = Math.floor((y - CODE_PADDING_TOP) / CODE_LINE_HEIGHT) + 1
+  if (number >= 1 && number <= count.value) line.value = number
+}
+function toggleCheck() {
+  if (marked.value) store.checked.delete(key.value)
+  else store.checked.set(key.value, revision.value)
 }
 function reference() {
   const data = review.value
@@ -96,17 +125,22 @@ onMounted(() => {
   back.value?.focus()
   void refresh()
 })
+// Auch in WebKit muss Escape nach einem Klick noch die Prüfung erreichen.
+function focusReviewButton(event: MouseEvent) {
+  if (event.target instanceof HTMLButtonElement) event.target.focus()
+}
 useDomEvent('window', 'focus', () => void refresh())
 </script>
 
 <template>
-  <aside class="review" :aria-label="t.title" @keydown.esc.stop="emit('close')">
+  <aside class="review" :aria-label="t.title" @click.capture="focusReviewButton" @keydown.esc.stop="emit('close')">
     <div class="bar">
       <button ref="back" class="button" type="button" @click="emit('close')">{{ t.back }}</button>
       <strong>{{ review?.entry }}</strong>
       <button class="button refresh" type="button" :disabled="loading" @click="refresh">{{ t.refresh }}</button>
     </div>
-    <p v-if="failed" role="alert">{{ t.unavailable }}</p>
+    <p v-if="initialLoad" role="status">{{ t.loading }}</p>
+    <p v-else-if="failed" role="alert">{{ t.unavailable }}</p>
     <template v-else-if="review">
       <p>{{ review.cwd }}</p>
       <div class="bar">
@@ -123,34 +157,39 @@ useDomEvent('window', 'focus', () => void refresh())
         </button>
       </div>
       <p>{{ basis }}</p>
-      <div v-if="text != null" ref="scroll" class="scroll" tabindex="0">
-        <FilePreviewCode :text="text" :html="undefined" :editable="false" />
+      <p v-if="text === ''" role="status">{{ emptyLabel }}</p>
+      <div v-else-if="text" ref="scroll" class="scroll" tabindex="0" @click="pickLine">
+        <FilePreviewCode
+          :class="{ highlighted: !!highlight }"
+          :style="highlight"
+          :text="text"
+          :html="undefined"
+          :editable="false"
+        />
       </div>
-      <div v-if="canReview" class="bar">
+    </template>
+    <div v-if="canReview" class="bar">
+      <template v-if="count">
         <label
           >{{ t.line }}
           <input
             v-model.number="line"
             type="number"
             min="1"
-            :max="text?.split('\n').length"
+            :max="count"
+            :aria-invalid="!validLine"
             @change="select"
             @keydown.enter.prevent="select"
         /></label>
-        <button class="button reference" type="button" :disabled="selected === undefined" @click="reference">
+        <button class="button reference" type="button" :disabled="!canReference" @click="reference">
           {{ t.reference }}
         </button>
-        <button
-          class="button mark"
-          type="button"
-          :aria-pressed="check === revision"
-          @click="store.checked.set(key, revision)"
-        >
-          {{ check === revision ? t.checked : t.mark }}
-        </button>
-        <span v-if="stale" role="status">{{ t.stale }}</span>
-      </div>
-    </template>
+      </template>
+      <button class="button mark" type="button" :aria-pressed="marked" :disabled="loading" @click="toggleCheck">
+        {{ markLabel }}
+      </button>
+      <span v-for="hint in reviewHints" :key="hint" role="status">{{ hint }}</span>
+    </div>
   </aside>
 </template>
 
@@ -199,10 +238,19 @@ p {
   border-radius: var(--radius-m);
 }
 .scroll :deep(.numbered) {
+  position: relative;
   display: flex;
   width: max-content;
   min-width: 100%;
   min-height: 100%;
+}
+.scroll :deep(.highlighted::after) {
+  content: '';
+  position: absolute;
+  inset: var(--selected-top) 0 auto;
+  height: var(--code-line);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  pointer-events: none;
 }
 input {
   width: 7ch;

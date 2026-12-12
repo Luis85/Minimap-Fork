@@ -1,12 +1,36 @@
 import { native, conversation } from '@src/shared/contract/native'
+import { providers } from '@src/shared/contract/providers'
+import { targets } from '@src/shared/provider-settings'
 import { parse } from 'valibot'
 import { accountId } from '@src/shared/sessions/native-values'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { expect, it } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
+import SessionPreferences from '@src/renderer/src/components/dialogs/SessionPreferences.vue'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { mountDialog, startButton } from './new-session-dialog-fakes'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
+
+it('erklärt die Voraussetzungen vor dem Speichern der persönlichen Vorauswahl', async () => {
+  const { wrapper, api } = mountWithApp(SessionPreferences)
+  api.answer(providers.savePreferences, ({ expected: _expected, confirm: _confirm, ...input }) => ({
+    value: { ...input, last: null, file: null }
+  }))
+  await flushPromises()
+  expect(wrapper.get('[role=status]').text()).toContain('Claude Code')
+  const choice = wrapper.get<HTMLSelectElement>('.fields select')
+  choice.element.selectedIndex = choice.findAll('option').findIndex((option) => option.text() === 'Codex · Chat')
+  await choice.trigger('change')
+  expect(wrapper.get('[role=status]').text()).toContain('Windows x64')
+  expect(api.settings.set).not.toHaveBeenCalled()
+  expect(api.providers.savePreferences).not.toHaveBeenCalled()
+  await wrapper.get('button.save').trigger('click')
+  await flushPromises()
+  expect(api.providers.savePreferences).toHaveBeenCalledWith(expect.objectContaining({ primary: targets.chat }))
+  expect(api.settings.set).toHaveBeenCalledWith({ key: 'preferredSessionKind', value: 'native' })
+  wrapper.unmount()
+})
 
 it('behält Name und Auftrag bei der Anmeldung und wechselt nur für diesen Start die Art', async () => {
   const { wrapper, api } = await mountDialog()
@@ -46,6 +70,32 @@ it('bietet die bevorzugte Agenten-Session auch bei fehlendem Claude an', async (
   const { wrapper } = await mountDialog(undefined, {}, pinia)
   expect(wrapper.get<HTMLSelectElement>('select.session-kind').element.value).toBe('native')
   expect(wrapper.text()).toContain('Codex')
+  wrapper.unmount()
+})
+
+it('ersetzt einen verschwundenen Worktree erst nach ausdrücklicher Wahl und bietet bei abgelaufener Anmeldung den Browser an', async () => {
+  const { wrapper, api } = await mountDialog({ name: '', prompt: 'Prüfen', worktree: '/gone' })
+  api.answer(native.connection, () => ({ state: 'ready', subscription: true, accountId: parse(accountId, 'one') }))
+  api.answer(native.capabilities, () => ({
+    value: {
+      version: '1',
+      features: { stream: 'confirmed' },
+      profiles: ['read-only'],
+      models: [{ id: 'm', efforts: [], defaultEffort: null }]
+    }
+  }))
+  api.answer(native.folders, () => ({ value: [{ key: 'root', path: '/repo', busy: true }] }))
+  api.answer(native.open, () => ({ reason: 'expired' }))
+  await wrapper.get('select.session-provider').setValue('codex')
+  await flushPromises()
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  expect(wrapper.get('#missing-location').text()).toContain('Worktree')
+  await wrapper.get('select[aria-invalid=true]').setValue('root')
+  await startButton(wrapper).trigger('click')
+  await flushPromises()
+  expect(wrapper.find('button.sign-in').exists()).toBe(true)
+  expect(wrapper.get('.agent-options [role=status]').text()).toContain('abgelaufen')
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Prüfen')
   wrapper.unmount()
 })
 
@@ -144,8 +194,15 @@ it('wiederholt nach fehlender Übersicht keinen angenommenen Auftrag', async () 
   await wrapper.get('textarea').setValue('Test')
   await startButton(wrapper).trigger('click')
   await flushPromises()
+  expect(wrapper.get('select.session-kind').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('textarea').attributes('readonly')).toBeDefined()
+  expect(wrapper.findAll('.agent-options select').every((field) => field.attributes('disabled') !== undefined)).toBe(
+    true
+  )
+  expect(startButton(wrapper).text()).toContain('Session öffnen')
   await startButton(wrapper).trigger('click')
   await flushPromises()
+  expect(api.native.overview).toHaveBeenCalledTimes(2)
   expect(api.native.start).toHaveBeenCalledOnce()
   wrapper.unmount()
 })

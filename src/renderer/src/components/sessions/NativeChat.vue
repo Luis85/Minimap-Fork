@@ -89,6 +89,15 @@ function latest() {
   if (history.value) history.value.scrollTop = history.value.scrollHeight
   atEnd.value = true
 }
+// Auch beim Wachsen der Eingabe am Gesprächsende bleiben, sofern dort gelesen wird.
+watch(history, (element, _, cleanup) => {
+  if (!element || typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(() => {
+    if (atEnd.value) latest()
+  })
+  observer.observe(element)
+  cleanup(() => observer.disconnect())
+})
 watch(
   [snapshot, texts],
   () => {
@@ -235,7 +244,7 @@ function quote(text: string) {
 footer {
   flex: none;
   padding: 0 clamp(8px, 4cqi, 28px) 14px;
-  max-height: 60%;
+  max-height: 65%;
   overflow: auto;
 }
 .latest {

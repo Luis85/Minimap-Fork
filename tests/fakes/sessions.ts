@@ -29,7 +29,6 @@ export function sessionsWithFakes(
   const { data, transcriptChanged } = fakeClaudeData({ transcripts, archive, listSessions })
   const sessions = createSessions({
     enabled,
-    // Unter Windows gibt es auch den Zeitgeber für die Titel.
     platform: { id: 'win32' },
     cli: { listAgents },
     data,
@@ -51,6 +50,7 @@ export function sessionsWithFakes(
   })
   return {
     sessions,
+    data,
     transcripts,
     archive,
     listAgents,

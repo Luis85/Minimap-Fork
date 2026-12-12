@@ -46,7 +46,13 @@ it.each([
         terminals,
         registry: { environmentOf: () => environment },
         files,
-        worktrees: { reserveShellFolder: () => ({ dispose() {} }) },
+        worktrees: {
+          reserveShellFolder: () => ({ dispose() {} }),
+          reserveWorktreeShell: vi.fn(),
+          rootsOf: () => [],
+          noteUsed: vi.fn()
+        },
+        pathPlatform: 'win32',
         scopeOf: scopes.scopeOf,
         direct: { providers, ownership, policy: { allows } }
       })

@@ -3,6 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
+import { useQuickStartHere } from '@src/renderer/src/composables/use-quick-start-here'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -66,6 +69,16 @@ describe('Schnellstart aus Menü und Kürzel mit Schalter „Worktree“ (worktr
     api.emit('app.commandRequested', 'new-session')
     await flushPromises()
     expect(route).not.toHaveBeenCalled()
+    expect(api.newSession.start).not.toHaveBeenCalled()
+  })
+  it('übernimmt den gezeigten Worktree auch für die bevorzugte Agenten-Session', async () => {
+    await mainView.navigate({ type: 'worktree', path: '/repo/feature' })
+    useSettingsStore().set('preferredSessionKind', 'native')
+    newSessions.onQuickStart(useQuickStartHere())
+    newSessions.follow()
+    api.emit('app.commandRequested', 'new-session')
+    await flushPromises()
+    expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { worktree: '/repo/feature' } })
     expect(api.newSession.start).not.toHaveBeenCalled()
   })
   it('übernimmt der Schalter, startet der Store nicht selbst; sonst wie bisher', async () => {
@@ -232,5 +245,51 @@ describe('Neuer Worktree bei offener Anordnung (worktree-management/06)', () => 
       { kind: 'file', path: 'b.md' },
       { kind: 'session', id: 'neu', reading: false }
     ])
+  })
+})
+
+describe('Kopieren beim Anlegen ehrlich zeigen (worktree-management/25)', () => {
+  const ticket = '.scratch/board/issues/12-karte.md'
+  const request = {
+    folder: '',
+    name: 'Neu',
+    prompt: '',
+    worktree: { kind: 'new' as const, base: 'main', ticket, short: 'x' }
+  }
+
+  it('die Meldungen zum Kopieren kommen zum Aufbau, eine fremde Anfrage nicht', async () => {
+    newSessions.follow()
+    api.newSession.start.mockReturnValue(new Promise(() => {}))
+    void newSessions.startNewSession(request)
+    await vi.waitFor(() => expect(terminals.newSession).toBeDefined())
+    const { requestId } = terminals.newSession!
+    api.emit('sessions.progress', { kind: 'copy', requestId: requestId + 1, note: 'nothing' })
+    expect(terminals.newSession!.build.nothingToCopy).toBeUndefined()
+    api.emit('sessions.progress', { kind: 'copy', requestId, note: { notCopied: ticket } })
+    api.emit('sessions.progress', { kind: 'copy', requestId, note: 'nothing' })
+    expect(terminals.newSession!.build).toMatchObject({ notCopied: ticket, nothingToCopy: true })
+    expect(terminals.newSession!.build.failure).toBeUndefined()
+  })
+
+  it('Kopiermeldung und letzte Ausgabe nach der Antwort gehen nicht verloren, etwa nach der Rückfrage (Q34)', async () => {
+    // Ereignis und Antwort kommen auf getrennten Wegen; die Meldung darf die Antwort nicht überholen müssen.
+    newSessions.follow()
+    let answer!: (result: Awaited<ReturnType<FakeApi['newSession']['start']>>) => void
+    api.newSession.start.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const started = newSessions.startNewSession(request)
+    await vi.waitFor(() => expect(terminals.newSession).toBeDefined())
+    const { requestId } = terminals.newSession!
+    api.emit('sessions.progress', { kind: 'start', requestId, phase: 'copying' })
+    api.emit('sessions.progress', { kind: 'start', requestId, phase: 'setup' })
+    answer({ ok: false, failure: { kind: 'setup-approval', message: 'npm ci' }, setup: ['npm ci'] })
+    await started
+    expect(terminals.newSession!.build.failure).toBeDefined()
+    api.emit('sessions.progress', { kind: 'copy', requestId, note: 'nothing' })
+    api.emit('sessions.progress', { kind: 'output', requestId, text: 'zuletzt\n' })
+    expect(terminals.newSession!.build).toMatchObject({ nothingToCopy: true, output: 'zuletzt\n' })
+    // Ein späterer Schritt ändert am gescheiterten Aufbau nichts.
+    const steps = terminals.newSession!.build.steps
+    api.emit('sessions.progress', { kind: 'start', requestId, phase: 'launching' })
+    expect(terminals.newSession!.build.steps).toEqual(steps)
   })
 })

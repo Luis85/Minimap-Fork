@@ -62,6 +62,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
     scopes,
     terminals,
     log,
+    pty: ptys.port,
     ...(terminalAllowed && { terminalAllowed })
   }
   const route = routeHarness<Page>((router) => routeTerminal(router, dependencies))
@@ -76,6 +77,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
     sessions,
     registry,
     liveJobAttachId,
+    reconnect: (sender: Page) => route.send(terminal.reconnect, undefined, sender),
     /** Die Anfrage „anhängen“, wie sie aus einem Fenster kommt. */
     attach: (sessionId: SessionId, sender: Page, connection?: string): Promise<unknown> =>
       route.call(
@@ -109,9 +111,11 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
           terminals,
           worktrees: {
             rootsOf: () => (worktree ? [worktree] : []),
+            noteUsed: () => {},
             locationFolderOf: () => undefined,
             create: async () => ({ reason: 'unavailable' }),
             prepare: async () => ({ ok: true }),
+            markPrepared: () => {},
             agentWorktreeOf: async () => ({ name: '', branch: '', base: '' })
           }
         },

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useNativeStart } from '../../composables/use-native-start'
 import type { TemplateAgent } from '../../../../shared/workflow/template-agent'
 const props = defineProps<{
@@ -6,15 +7,34 @@ const props = defineProps<{
   instanceId: string
   requirement?: TemplateAgent | undefined
 }>()
-const { words, ownsLogin, connection, models, model, folders, folder, status, pending, error, check, start, canStart } =
-  useNativeStart(props.initialFolder, props.instanceId, props.requirement)
-defineExpose({ start, canStart, pending })
+const {
+  words,
+  ownsLogin,
+  connection,
+  models,
+  model,
+  folders,
+  folder,
+  status,
+  locked,
+  accepted,
+  error,
+  check,
+  start,
+  canStart
+} = useNativeStart(props.initialFolder, props.instanceId, props.requirement)
+const locationChoices = computed(() =>
+  folders.value.map(({ key, path, busy }) => ({ key, label: busy ? path + ' · ' + words.value.busy : path }))
+)
+const folderHint = computed(() => (folder.value ? undefined : 'missing-location'))
+const retryable = computed(() => connection.value && connection.value !== 'ready')
+defineExpose({ start, canStart, locked, accepted })
 </script>
 <template>
   <div class="agent-options">
     <div class="access">
-      <div class="field">
-        <span role="status">{{ status }}</span>
+      <div class="provider-summary">
+        <span role="status" aria-atomic="true" :class="{ ready: connection === 'ready' }">{{ status }}</span>
       </div>
       <button v-if="connection === 'sign-in-required'" class="button sign-in" type="button" @click="check('signIn')">
         {{ words.signIn }}
@@ -22,25 +42,25 @@ defineExpose({ start, canStart, pending })
       <button v-else-if="ownsLogin" class="button" type="button" @click="check('cancelSignIn')">
         {{ words.cancel }}
       </button>
-      <button v-else-if="connection && connection !== 'ready'" class="button" type="button" @click="check()">
+      <button v-else-if="retryable" class="button" type="button" @click="check()">
         {{ words.retry }}
       </button>
     </div>
     <template v-if="connection === 'ready'">
       <label class="field">
         <span class="caption">{{ words.model }} · {{ words.readOnly }}</span>
-        <select v-model="model" :disabled="pending || requirement?.mode === 'configured'">
+        <select v-model="model" :disabled="locked || requirement?.mode === 'configured'">
           <option v-for="id in models" :key="id" :value="id">{{ id }}</option>
         </select>
       </label>
       <label class="field">
         <span class="caption">{{ words.folder }}</span>
-        <select v-model="folder" :disabled="pending || !!initialFolder">
-          <option v-for="item in folders" :key="item.key" :value="item.key">
-            {{ item.path }}{{ item.busy ? ' · ' + words.busy : '' }}
-          </option>
+        <select v-model="folder" :disabled="locked" :aria-invalid="!folder" :aria-describedby="folderHint">
+          <option v-if="!folder" disabled value="">{{ words.chooseFolder }}</option>
+          <option v-for="item in locationChoices" :key="item.key" :value="item.key">{{ item.label }}</option>
         </select>
       </label>
+      <p v-if="!folder" id="missing-location" role="alert">{{ words.missingFolder }}</p>
     </template>
     <p v-if="error" role="alert">{{ error }}</p>
   </div>
@@ -58,11 +78,19 @@ defineExpose({ start, canStart, pending })
   gap: 12px;
   flex-wrap: wrap;
 }
-.access .field {
+.provider-summary {
   flex: 1 1 230px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
 }
 [role='status'] {
   color: var(--muted);
+  font-size: var(--text-m);
+}
+.ready {
+  margin-left: auto;
 }
 [role='alert'] {
   color: var(--red);
@@ -77,8 +105,8 @@ select {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: end;
   }
-  .agent-options > :last-child,
-  .access:only-child {
+  .agent-options > [role='alert'],
+  .access {
     grid-column: 1/-1;
   }
 }

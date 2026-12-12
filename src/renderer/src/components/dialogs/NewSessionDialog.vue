@@ -82,7 +82,12 @@ const t = useMessages()
 /** „Starten“ ist aus, solange Claude Code nicht bereit ist (app-rahmen/32). */
 const startup = useStartupStore()
 // Worktree, Basis und der Absatz für den Agenten (worktree-management/04, 05, 07).
-const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree } = useNewSessionWorktree(props.preset, input)
+const background = computed(() => !native.value && !direct.value)
+const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree } = useNewSessionWorktree(
+  props.preset,
+  input,
+  computed(() => !background.value)
+)
 const directLink = computed(() => !!(props.preset?.ticket || worktreeChoice.value !== NO_WORKTREE || link.value))
 const chatFolder = computed(() => (worktreeChoice.value === NO_WORKTREE ? undefined : worktreeChoice.value))
 const chatBlocked = computed(() => native.value && worktreeChoice.value === NEW_WORKTREE)
@@ -93,8 +98,8 @@ const subtitle = computed(() =>
   ticket?.phase ? t.value.workflow.start.subtitle(ticket.phase.action, ticket.label) : undefined
 )
 const rows = props.preset ? 9 : 4
-const busy = computed(() => !loaded.value || !!agent.value?.pending || directPending.value)
-const background = computed(() => !native.value && !direct.value)
+const locked = computed(() => !!agent.value?.locked || directPending.value)
+const busy = computed(() => !loaded.value || locked.value)
 const invalidTerminal = computed(() => background.value && invalidChoice.value)
 const chat = computed(() =>
   native.value && !chatBlocked.value && available.value && !incompatible.value ? selected.value : undefined
@@ -170,6 +175,14 @@ function submit(): void {
 const terminalFailure = computed(() => (native.value || direct.value ? undefined : failure.value))
 const showReset = computed(() => !native.value && !direct.value && changed.value)
 const startHint = computed(() => (native.value || direct.value ? undefined : startup.sessionBlockText))
+const startLabel = computed(() => {
+  const labels = t.value.sessionDialogs.newSession
+  return agent.value?.accepted ? labels.native.openSession : labels.start
+})
+
+const targetStatus = computed(() =>
+  startHint.value ? startHint.value + ' · ' + t.value.sessionDialogs.newSession.native.alternative : status.value
+)
 
 function keydown(event: KeyboardEvent): void {
   const { matches, start } = isStartShortcut(event, shortcut.modifier)
@@ -188,6 +201,7 @@ function keydown(event: KeyboardEvent): void {
   <ModalDialog
     class="modal-dialog form-dialog new-session-dialog"
     aria-labelledby="new-session-title"
+    return-focus
     @close="$emit('cancel')"
     @keydown="keydown"
   >
@@ -218,7 +232,7 @@ function keydown(event: KeyboardEvent): void {
         <span class="caption"
           >{{ t.sessionDialogs.newSession.name }} <small>{{ t.sessionDialogs.newSession.optional }}</small></span
         >
-        <input v-model="input.name" type="text" autocomplete="off" />
+        <input v-model="input.name" :readonly="locked" type="text" autocomplete="off" />
       </label>
 
       <SessionTargetChoice
@@ -227,7 +241,7 @@ function keydown(event: KeyboardEvent): void {
         :selected="selected"
         :disabled="busy"
         :key-of="key"
-        :status="status"
+        :status="targetStatus"
         @reload="reload()"
       />
       <KeepAlive>
@@ -264,7 +278,7 @@ function keydown(event: KeyboardEvent): void {
         <span class="caption"
           >{{ t.sessionDialogs.newSession.prompt }} <small>{{ t.sessionDialogs.newSession.optional }}</small></span
         >
-        <textarea v-model="input.prompt" :rows="rows" autofocus></textarea>
+        <textarea v-model="input.prompt" :readonly="locked" :rows="rows" autofocus></textarea>
       </label>
 
       <div v-if="linkField" class="field">
@@ -313,7 +327,8 @@ function keydown(event: KeyboardEvent): void {
         {{ t.sessionDialogs.cancel }} <kbd>Esc</kbd>
       </button>
       <button type="button" class="button primary start" :disabled="startBlocked" :title="startHint" @click="submit">
-        {{ t.sessionDialogs.newSession.start }} <kbd>{{ shortcut.label('Enter') }}</kbd>
+        {{ startLabel }}
+        <kbd>{{ shortcut.label('Enter') }}</kbd>
       </button>
     </div>
   </ModalDialog>
@@ -344,10 +359,9 @@ function keydown(event: KeyboardEvent): void {
   min-width: 0;
 }
 
+/* Zeile unter dem Titel: `.subtitle` in styles/dialogs.css, hier enger und fett. */
 .subtitle {
   margin: 2px 0 0;
-  color: var(--muted);
-  font-size: var(--text-s);
   font-weight: 600;
 }
 

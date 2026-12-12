@@ -51,13 +51,29 @@ describe('NewSessionDialog: Worktree (worktree-management/04)', () => {
     wrapper.unmount()
   })
 
-  it('warnt bei ungespeicherten Änderungen im Hauptordner und startet trotzdem', async () => {
+  it('entfernt die automatisch eingefügte Anleitung für einen neuen Worktree beim Wechsel zum Agenten', async () => {
+    const { wrapper } = await mountDialog(ticketPreset, {
+      newSession: { worktreeForm: () => Promise.resolve(worktreeForm) }
+    })
+    const prompt = () => wrapper.get<HTMLTextAreaElement>('textarea').element.value
+    await choice(wrapper).setValue('new')
+    expect(prompt()).toContain('alpha-02')
+    await wrapper.get('select.session-provider').setValue('codex')
+    await flushPromises()
+    expect(prompt()).toBe(ticketPreset.prompt)
+    await wrapper.get('select.session-provider').setValue('claude')
+    await flushPromises()
+    expect(prompt()).toContain('alpha-02')
+    wrapper.unmount()
+  })
+
+  it('warnt bei offenen Änderungen im Hauptordner und startet trotzdem', async () => {
     const { wrapper } = await mountDialog(undefined, {
       newSession: { worktreeForm: () => Promise.resolve({ ...worktreeForm, dirty: true }) }
     })
     expect(wrapper.find('.worktree-dirty').exists()).toBe(false)
     await choice(wrapper).setValue('new')
-    expect(wrapper.get('.worktree-dirty').text()).toBe('Ungespeicherte Änderungen bleiben im Hauptordner')
+    expect(wrapper.get('.worktree-dirty').text()).toBe('Offene Änderungen bleiben im Hauptordner')
     expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
     await startButton(wrapper).trigger('click')
     expect(wrapper.emitted('start')).toHaveLength(1)

@@ -7,7 +7,8 @@
  * Worktree startet (worktree-management/05); der Dialog übernimmt ihn. In der Ansicht eines
  * Worktrees (`worktree`, Q28) startet alles in ihm, ohne Schalter; fehlt sein
  * Ordner, ist die Karte gesperrt. In der Ansicht des Hauptordners (Q29)
- * ebenso ohne Schalter: Dort startet alles im Hauptordner.
+ * ebenso ohne Schalter: Dort startet alles im Hauptordner. „Neues Terminal“
+ * startet ebenso dort (worktree-management/22).
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { followValue } from '../../../../shared/contract/follow-value'
@@ -48,7 +49,7 @@ const workflowState = useWorkflowStateStore()
 const worktrees = useWorktreesStore()
 /** Der Schalter der freien Session: ohne Ticket und Feature. */
 const freeSession = {}
-/** Solange Claude Code nicht bereit ist, ist die Karte aus und sagt warum (app-rahmen/32). */
+/** Ohne Claude Code führt die Karte zur Wahl der Session-Art. */
 const startup = useStartupStore()
 const settings = useSettingsStore()
 const providers = useProviderSettingsStore()
@@ -62,12 +63,19 @@ const targetLabel = computed(() => {
   return target.instanceId + ' · ' + t.value.providerSettings[target.kind]
 })
 
-/** Aus: Claude Code ist nicht bereit, oder der Worktree der Ansicht fehlt oder nimmt keine Session. */
+/** Der Worktree der Ansicht, wenn sie einen zeigt; ohne den Hauptordner und das ganze Raster. */
+const viewWorktree = computed(() =>
+  props.worktree === undefined || props.worktree === NO_WORKTREE ? undefined : props.worktree
+)
+/** Der Ordner des Worktrees der Ansicht fehlt (Zustand „fehlt“). */
+const missing = computed(
+  () => worktrees.worktrees.find(({ path }) => path === viewWorktree.value)?.state?.kind === 'missing'
+)
+
+/** Ohne Claude Code bleibt die Auswahl der Session-Art im Dialog erreichbar. */
 const disabled = computed(() => {
-  if (!agent.value && startup.sessionBlock) return true
-  if (props.worktree === undefined || props.worktree === NO_WORKTREE) return false
-  const state = worktrees.worktrees.find(({ path }) => path === props.worktree)?.state
-  return state?.kind === 'missing' || !worktrees.offers.startIn
+  if (viewWorktree.value === undefined) return false
+  return missing.value || !worktrees.offers.startIn
 })
 
 /** Die gemerkte Wahl für den Schnellstart, kurz: „opus · plan · src/api“. Leer bei „Standard“. */
@@ -82,7 +90,7 @@ function openDialog(prompt?: string): void {
 
 /** Mit Alt öffnet sich der Dialog, sonst startet sofort eine Session. */
 async function newSessionClicked(event: MouseEvent) {
-  if (event.altKey || agent.value || !(await providers.refreshBackground())) return openDialog()
+  if (event.altKey || agent.value || startup.sessionBlock || !(await providers.refreshBackground())) return openDialog()
   quickBackground()
 }
 function quickBackground() {
@@ -163,15 +171,11 @@ onBeforeUnmount(() => stopChoices?.())
     />
     <!-- Zwei klar beschriftete Knöpfe; „Vorlage wählen …“ öffnet die Vorlagen, „Weiter“ führt in den Dialog. -->
     <div class="new-actions">
-      <button
-        type="button"
-        class="button quiet new-options"
-        :disabled="disabled && !startup.sessionBlock"
-        @click="openDialog()"
-      >
+      <button type="button" class="button quiet new-options" :disabled="disabled" @click="openDialog()">
         {{ t.environment.view.withOptions }}
       </button>
       <ProviderQuickStart
+        v-if="!disabled"
         :worktree="worktree"
         @template="continueWithTemplate({ template: $event })"
         @background="quickBackground"
@@ -184,18 +188,27 @@ onBeforeUnmount(() => stopChoices?.())
         :label="t.workflow.templates.picker.withTemplate"
         :start-label="t.workflow.templates.picker.continue"
         :picker-title="t.workflow.templates.picker.sessionTitle"
-        :disabled="disabled && !startup.sessionBlock"
+        :disabled="disabled"
         @start="continueWithTemplate"
       />
-      <!-- Eine Shell braucht kein Claude: Nichts, was Sessions sperrt, sperrt sie (terminal/42). -->
-      <button type="button" class="button quiet new-options new-terminal" @click="shells.openNew()">
+      <!-- Eine Shell braucht kein Claude: Nichts, was Sessions sperrt, sperrt sie (terminal/42); nur ein fehlender Worktree. -->
+      <button
+        type="button"
+        class="button quiet new-options new-terminal"
+        :disabled="missing"
+        @click="shells.openHere()"
+      >
         <AppIcon name="terminal" />
         {{ t.environment.shell.newTerminal }}
       </button>
     </div>
     <!-- Was sonst nur der Tooltip sagt, auch für die Tastatur (U25). -->
     <span id="new-session-hint" class="visually-hidden">
-      {{ t.environment.view.newSessionHint(shortcut.command('new-session'), shortcut.command('new-session-dialog')) }}
+      {{
+        agent || startup.sessionBlock
+          ? t.sessionDialogs.newSession.native.kind
+          : t.environment.view.newSessionHint(shortcut.command('new-session'), shortcut.command('new-session-dialog'))
+      }}
     </span>
   </div>
 </template>

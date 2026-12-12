@@ -52,7 +52,7 @@ import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
 import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
-import { quitFlow } from './quit-flow'
+import { quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { quitsWhenAllClosed, showsStartOnActivate } from './window-lifecycle'
 import { folderLog, logUncaught, createStartReport, processStartClock } from '../diagnostics'
@@ -74,11 +74,6 @@ export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
 const APP_USER_MODEL_ID = 'local.minimap'
-
-/** So lange darf ein Schritt beim Beenden höchstens dauern (`quit-flow.ts`). */
-const QUIT_STEP_LIMIT_MS = 10_000
-/** So lange wartet ein beschlossenes Beenden auf `will-quit`; danach gilt es als abgebrochen (app-rahmen/37). */
-const QUIT_ALLOWED_LIMIT_MS = 10_000
 
 /**
  * Baut den Hauptprozess und startet ihn, sobald die Hülle bereit ist. Einmal je
@@ -250,8 +245,14 @@ function build(
     locationOf: async (environmentPath) =>
       (await workflowState({ appData, files }, gitFolder(environmentPath))).config.worktreeLocation,
     // Der Basisordner des Boards (worktree-management/12): Dort sucht er, was im Worktree eines Features committet ist.
-    rootOf: async (environmentPath) => (await workflowState({ appData, files }, gitFolder(environmentPath))).config.root
+    rootOf: async (environmentPath) =>
+      (await workflowState({ appData, files }, gitFolder(environmentPath))).config.root,
+    // Bewegt sich ein HEAD (Commit, Merge, Branch-Wechsel), sieht er gleich nach (worktree-management/21).
+    watcher
   })
+  // Befehle aus dem Repo erst nach Zustimmung je Ordner (Q34), gemerkt im Benutzerdatenordner;
+  // „Workflow konfigurieren › Worktrees“ zeigt und entzieht sie (worktree-management/19).
+  const setupApprovals = createSetupApprovals(appData, log, pathPlatformFor(platform.id))
   // Die Vorbereitung neuer Worktrees (worktree-management/06); beim Beenden bricht sie laufende Befehle ab.
   const preparation = own(
     createWorktreePreparation({
@@ -259,8 +260,7 @@ function build(
       files: gitFiles,
       setup: setupShell,
       platform: pathPlatformFor(platform.id),
-      // Befehle aus dem Repo erst nach Zustimmung je Ordner (Q34), gemerkt im Benutzerdatenordner.
-      approvals: createSetupApprovals(appData, log, pathPlatformFor(platform.id))
+      approvals: setupApprovals
     })
   )
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
@@ -339,6 +339,7 @@ function build(
         gitFiles,
         gitCli,
         worktrees: { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup },
+        setupApprovals,
         files,
         watcher,
         board,
@@ -413,8 +414,7 @@ function build(
         !nativeSessions.runningCount(),
       steps: lifecycle.quitSteps,
       log,
-      stepLimitMs: QUIT_STEP_LIMIT_MS,
-      allowedLimitMs: QUIT_ALLOWED_LIMIT_MS
+      ...quitTimeouts
     }
   )
 

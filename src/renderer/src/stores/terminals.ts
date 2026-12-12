@@ -48,6 +48,10 @@ export interface NewSessionState {
   onStarted?: ((id: SessionId) => void) | undefined
   /** Die Befehle der Vorbereitung, nach denen der Start fragt (Q34); „Ausführen“ lässt genau sie zu. */
   setup?: string[] | undefined
+  /** Der halb angelegte Worktree (worktree-management/17): „Entfernen“ und „Erneut anlegen“ entfernen ihn. */
+  incomplete?: string | undefined
+  /** Solange der Auftrag erst entsteht (worktree-management/21): „Erneut versuchen“ beginnt damit von vorn. */
+  again?: (() => Promise<void>) | undefined
   /** Der bestätigte Platz im Workspace, auch während Vorbereitung und Wiederholung. */
   placement?: SessionPlacement | undefined
 }
@@ -569,7 +573,10 @@ export const useTerminalsStore = defineStore('terminals', () => {
     takeTyped,
     typeEarly,
     buildEnded,
-    retryAttach,
+    retryAttach(sessionId: SessionId) {
+      if (builds.get(sessionId)?.restartBlocked) api.terminal.reconnect()
+      retryAttach(sessionId)
+    },
     detach,
     open,
     back: backToGrid,

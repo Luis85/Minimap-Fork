@@ -11,29 +11,37 @@
  */
 import { failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
-import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
+import type { PathPlatform } from '../../shared/path-containment'
 import type { ResumeSessionResult, StopSessionResult } from '../../shared/session'
 import { nextAccess, noAccess, type AccessEffect, type AccessEvent } from '../../shared/sessions/session-access'
 import { isChanging, isResuming, resumingOwner } from '../../shared/sessions/session-access-queries'
 import { endingOf, type LifecycleEffect, type LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
 import type { Page } from '../ports/page'
 import type { AttachSessionResult, ShellKept, TerminalScreen, TerminalSize } from '../../shared/terminal'
-import { keptShellsOf, openShellInfo, shellProgramsOf, type ShellProgramOf, type ShellQuery } from './shell-queries'
+import {
+  keptShellsOf,
+  openShellInfo,
+  shellFoldersOf,
+  shellProgramsOf,
+  type ShellProgramOf,
+  type ShellQuery
+} from './shell-queries'
 import type { AttachId } from '../adapters/claude-cli'
 import type { RenameTerminal } from '../rename'
 import type { Disposable } from '../ports/disposable'
 import { WindowPart, type ScopeOf } from '../page/window-scope'
 import { attachAdmission, attachAttempt, type AttachSteps, type AttemptRun } from './attach-attempt'
 import { createScreenRequests } from './screen-requests'
+import { createOpenStarts } from './open-starts'
+import { accessPerformers } from './access-performers'
+import { createBackgroundLeases } from './background-leases'
 import {
   forgetUnknown,
-  lifecyclePerformers,
   openAttachPty,
   openShellPty,
   shellOpeningEvent,
   pendingExitsOf,
   trackPty,
-  type Performers,
   type PtyParts,
   type Runtime,
   type RuntimeParts,
@@ -69,6 +77,13 @@ export type Terminals = ReturnType<typeof createTerminals>
 /** Ein `claude attach` der Session endet noch: Daneben startet kein neues, und kein Beenden beginnt. */
 const detachIncomplete = (): Failure => ({ kind: 'busy', message: messages().failures.stop.detachIncomplete })
 
+/**
+ * Beendet einen Start (`beginStart`); mit `session` ist die neue Session dem
+ * Fenster reserviert. `hold`: ein Ordner, den der Start erst später kennt, etwa
+ * der eines neuen Worktrees; ab dann zählt er für `isStartingIn`.
+ */
+type StartEnd = ((session?: StartedJob) => void) & { hold: (folder: string) => void }
+
 /** Die Terminals und der Zugang zu den Sessions eines Prozesses. */
 export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => [], ...ptyParts }: TerminalParts) {
   /** Der Zugang zu allen Sessions, mit dem Lebenszyklus der Terminals darin. */
@@ -88,24 +103,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
   const stops = new Map<string, Promise<StopSessionResult>>()
   const screens = createScreenRequests()
 
-  const perform: Performers<AccessEffect> = {
-    ...lifecyclePerformers(runtimes, (exitedId) => changed(exitedId)),
-    'look-up': (effect) => attempts.get(effect.attempt)?.['look-up'](effect),
-    check: (effect) => attempts.get(effect.attempt)?.check(effect),
-    ready: (effect) => attempts.get(effect.attempt)?.ready(effect),
-    'attach-admitted'() {},
-    'attach-rejected'() {},
-    denied: (effect) => attempts.get(effect.attempt)?.denied(effect),
-    'resume-run': ({ resume }) => resumes.get(resume)?.run(),
-    'resume-cancelled': ({ resume }) => resumes.get(resume)?.cancel(),
-    // Diese liest, wer das Ereignis schickte.
-    'resume-joined'() {},
-    'resume-refused'() {},
-    'stop-run'() {},
-    'stop-joined'() {},
-    'stop-refused'() {},
-    'rename-refused'() {}
-  }
+  const perform = accessPerformers(runtimes, attempts, resumes, (exitedId) => changed(exitedId))
 
   /** Gilt das Ereignis und führt aus, was daraus folgt. Danach vergessene PTYs fallen heraus. */
   function dispatch(event: AccessEvent, spawn?: Spawn): readonly AccessEffect[] {
@@ -144,6 +142,8 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
   }
 
   const isAttached = (sessionId: SessionId): boolean => sessionId in state.terminals.attached
+  const backgroundLeases = createBackgroundLeases()
+  const mayEnter = (id: SessionId) => !backgroundLeases.has(id) && writers.enter(id)
   const hasTerminalWork = (sessionId: SessionId): boolean =>
     isAttached(sessionId) || endingOf(state.terminals, sessionId).length > 0
 
@@ -163,7 +163,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
     asking: Page,
     steps: AttachSteps
   ): Promise<AttachSessionResult> {
-    if (!writers.enter(sessionId)) return Promise.resolve({ ok: true, attached: false })
+    if (!mayEnter(sessionId)) return Promise.resolve({ ok: true, attached: false })
     const attempt = ++lastId
     // Der Seitenaufruf, der fragt, vor allem Warten: Lädt die Seite neu, ist er zu Ende (terminal/23).
     const scope = scopeOf(asking)
@@ -202,27 +202,24 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
     return result
   }
 
+  /** Die offenen Starts mit den Ordnern aus `also` (worktree-management/11, `open-starts.ts`). */
+  const openStarts = createOpenStarts()
+
   /**
    * Ein Start einer neuen Session beginnt. Das Ergebnis beendet ihn; mit
    * `session` ist die neue Session dem Fenster reserviert, bis es sie anhängt.
    * `also`: Ordner, in denen sie arbeiten wird, die die Worktrees der Umgebung
    * noch nicht nennen, etwa der Ort eines neuen Worktrees (worktree-management/04).
    */
-  /**
-   * Die offenen Starts mit den Ordnern aus `also` (worktree-management/11):
-   * Ein Start in einem vorhandenen Worktree nennt dessen Pfad, ein neuer
-   * Worktree nur den Ordner, in dem er entsteht.
-   */
-  const openStarts = new Map<number, { folders: readonly string[]; platform: PathPlatform }>()
 
   function beginStart(
     owner: Page,
     environment: string,
     pathPlatform: PathPlatform,
     also: readonly string[] = []
-  ): (session?: StartedJob) => void {
+  ): StartEnd {
     const start = ++lastId
-    openStarts.set(start, { folders: also, platform: pathPlatform })
+    openStarts.add(start, also, pathPlatform)
     dispatch({
       type: 'start-begin',
       start,
@@ -231,12 +228,13 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       folders: [...worktreeRootsOf(environment), ...also],
       platform: pathPlatform
     })
-    return (session) => {
-      openStarts.delete(start)
-      const keep = session && !owner.isDestroyed() && writers.enter(session.id)
+    const end = (session?: StartedJob): void => {
+      openStarts.end(start)
+      const keep = session && !owner.isDestroyed() && mayEnter(session.id)
       dispatch({ type: 'start-done', start, ...(keep && { session }) })
       if (keep) endWithWindow(owner)
     }
+    return Object.assign(end, { hold: (folder: string) => openStarts.hold(start, folder) })
   }
 
   /** Setzt die Session erst fort, wenn der bisherige Schreiber nachweislich endete. */
@@ -248,7 +246,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
     const failBusy = (): ResumeSessionResult => ({ outcome: 'failed', failure: detachIncomplete() })
     const scope = scopeOf(owner)
     if (!scope.alive) return Promise.resolve(failBusy())
-    if (!writers.enter(sessionId)) return Promise.resolve({ outcome: 'elsewhere' })
+    if (!mayEnter(sessionId)) return Promise.resolve({ outcome: 'elsewhere' })
     const id = ++lastId
     let resolve!: (value: ResumeSessionResult | Promise<ResumeSessionResult>) => void
     const result = new Promise<ResumeSessionResult>((complete) => (resolve = complete))
@@ -285,7 +283,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
    * kein Anhängen dazwischen. Läuft schon ein Beenden, gilt dessen Ergebnis.
    */
   function stopSession(sessionId: SessionId, run: () => Promise<StopSessionResult>): Promise<StopSessionResult> {
-    if (!writers.enter(sessionId)) return Promise.resolve({ ok: false, failure: detachIncomplete() })
+    if (!mayEnter(sessionId)) return Promise.resolve({ ok: false, failure: detachIncomplete() })
     const effects = dispatch({ type: 'stop-begin', sessionId })
     if (effects.some((effect) => effect.kind === 'stop-joined')) return stops.get(sessionId)!
     if (effects.some((effect) => effect.kind === 'stop-refused'))
@@ -310,6 +308,12 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
     return result
   }
 
+  // Nur im unbenutzten Hintergrund. Reserviert vor dem ersten Warten auch gegen lokales Anhängen.
+  function withBackgroundLease<T>(id: SessionId, work: () => Promise<T>): Promise<T | undefined> {
+    const free = () => !hasTerminalWork(id) && !isChanging(state, id)
+    return backgroundLeases.run(id, free, () => writers.withBackgroundLease(id, work))
+  }
+
   const keptShells = (owner: Page): ShellKept[] => keptShellsOf(state.terminals.shells, runtimes, owner)
 
   return {
@@ -317,7 +321,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
     beginStart,
     beginResume,
     stopSession,
-    withBackgroundLease: writers.withBackgroundLease,
+    withBackgroundLease,
 
     /**
      * `listener` hört, wenn eine Session in der App auf- oder zugeht. Hat sich ihr
@@ -341,8 +345,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
      * Ob gerade eine neue Session in `folder` oder darunter startet, etwa in
      * einem vorhandenen Worktree (worktree-management/11: Aufräumen wartet darauf).
      */
-    isStartingIn: (folder: string): boolean =>
-      [...openStarts.values()].some((open) => open.folders.some((one) => cwdMatches(folder, one, open.platform))),
+    isStartingIn: openStarts.isStartingIn,
     /** Die Session wird gerade fortgesetzt, oder ihr Fenster hängt sie gleich an. */
     isResuming: (sessionId: SessionId): boolean => isResuming(state, sessionId),
     /** Das Fenster (seine `id`), das die Session fortsetzt und noch nicht angehängt hat. */
@@ -360,7 +363,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
     /** `false`: Die Session wird schon umbenannt. Dann bleibt es beim laufenden. */
     beginRename(sessionId: SessionId): boolean {
       return (
-        writers.enter(sessionId) &&
+        mayEnter(sessionId) &&
         !dispatch({ type: 'rename-begin', sessionId }).some((effect) => effect.kind === 'rename-refused')
       )
     },
@@ -543,6 +546,10 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
      */
     shellPrograms(which: ShellQuery = {}): Promise<ShellProgramOf[]> {
       return shellProgramsOf(state.terminals.shells, runtimes, which)
+    },
+    /** Die Startordner der Shells, die noch nicht beendet sind (`shellFoldersOf`, worktree-management/22). */
+    shellFolders(): readonly string[] {
+      return shellFoldersOf(state.terminals.shells, runtimes)
     }
   }
 }

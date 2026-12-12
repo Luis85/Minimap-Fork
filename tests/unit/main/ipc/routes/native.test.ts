@@ -8,24 +8,14 @@ import { createWindowScopes } from '@src/main/page/window-scope'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { createNativeSessions } from '@src/main/sessions'
 import type { Page } from '@src/main/ports/page'
-import type { AppData } from '@src/main/ports/app-data'
+import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { routeHarness } from '@tests/support/route-harness'
 
 function page(id: number) {
   return { id, isDestroyed: () => false, isLoading: () => false, isCrashed: () => false, send: vi.fn() }
 }
-function memory() {
-  let value: unknown
-  const data: Pick<AppData, 'readChecked' | 'update'> = {
-    readChecked: () => ({ ok: true, value }),
-    update: (_file, change) => {
-      value = structuredClone(change(value))
-    }
-  }
-  return data
-}
-function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = memory(), allows?: () => boolean) {
+function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = nativeAppData(), allows?: () => boolean) {
   const a = page(1),
     b = page(2),
     other = page(3)
@@ -53,7 +43,7 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = memory(),
 }
 describe('Native Sessions am Router', () => {
   it('startet bei gesperrtem Zugriff weder Verbindungsprobe noch Anmeldung oder Fähigkeitsabfrage', async () => {
-    const { a, provider, call } = setup('wait', memory(), () => false)
+    const { a, provider, call } = setup('wait', nativeAppData(), () => false)
     const connection = vi.spyOn(provider, 'connection')
     const login = vi.spyOn(provider, 'signIn')
     const capabilities = vi.spyOn(provider, 'capabilities')
@@ -322,7 +312,7 @@ it('meldet Titel und Status nur den Übersichten der eigenen Umgebung', async ()
 })
 it('lässt nur das anfragende Fenster die Anmeldung abbrechen', async () => {
   let allowed = true
-  const { a, b, call, provider } = setup('wait', memory(), () => allowed)
+  const { a, b, call, provider } = setup('wait', nativeAppData(), () => allowed)
   let done!: () => void
   const finish = new Promise<void>((resolve) => {
     done = resolve

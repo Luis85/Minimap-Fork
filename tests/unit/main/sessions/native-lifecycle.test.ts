@@ -7,21 +7,11 @@ import { createSessionOwnership } from '@src/main/providers'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
-import type { AppData } from '@src/main/ports/app-data'
+import { nativeAppData } from '@tests/fakes/native-app-data'
 
 const root = absolutePath('/a')
-function memory() {
-  let saved: unknown
-  const data: Pick<AppData, 'readChecked' | 'update'> = {
-    readChecked: () => ({ ok: true, value: saved }),
-    update: (_, change) => {
-      saved = structuredClone(change(saved))
-    }
-  }
-  return data
-}
 async function setup(allows?: () => boolean) {
-  const data = memory()
+  const data = nativeAppData()
   const provider = fakeNativeProvider('wait')
   const source = vi.spyOn(provider, 'open')
   const folders = fakeNativeFolders()
@@ -62,7 +52,7 @@ it('prüft vor dem Öffnen nach der Verbindungsprobe erneut, ob der Anbieter noc
     return state
   }
   const open = vi.spyOn(provider, 'open')
-  const sessions = createNativeSessions(memory(), provider, fakeNativeFolders(), undefined, () => active)
+  const sessions = createNativeSessions(nativeAppData(), provider, fakeNativeFolders(), undefined, () => active)
   expect(await sessions.open(root)).toEqual({ reason: 'permission-required' })
   expect(open).not.toHaveBeenCalled()
   sessions.dispose()
@@ -115,7 +105,7 @@ it('verweigert einen Leseauftrag ohne bestätigte Sandbox', async () => {
   expect(start).not.toHaveBeenCalled()
 })
 
-async function fileApproval(allows?: () => boolean) {
+async function fileApproval(deadline?: number, allows?: () => boolean) {
   const { provider, item, sessionId, draft, emit, folders, readText } = await setup(allows)
   provider.capabilities = async () => ({
     value: {
@@ -146,7 +136,7 @@ async function fileApproval(allows?: () => boolean) {
       provenance: 'proposal'
     }
   })
-  emit({ ...run, sequence: 4, kind: 'requested', request: { ...request, kind: 'file' } })
+  emit({ ...run, sequence: 4, kind: 'requested', request: { ...request, kind: 'file', deadline } })
   const answer = vi.spyOn(provider, 'answer').mockResolvedValue({ value: true })
   const approve = () => item.answer({ ...run, ...request, decision: 'approve' })
   const end = () => emit({ ...run, sequence: 5, kind: 'interrupted' })
@@ -155,7 +145,7 @@ async function fileApproval(allows?: () => boolean) {
 
 it('prüft entzogene Rechte nach der Dateiprüfung erneut und gibt die Anfrage wieder frei', async () => {
   let allowed = true
-  const { approve, answer, readText } = await fileApproval(() => allowed)
+  const { approve, answer, readText } = await fileApproval(undefined, () => allowed)
   readText.mockImplementationOnce(async () => {
     allowed = false
     return { text: 'alt', version: '1' }
@@ -165,6 +155,31 @@ it('prüft entzogene Rechte nach der Dateiprüfung erneut und gibt die Anfrage w
   allowed = true
   expect(await approve()).toEqual({ value: true })
   expect(answer).toHaveBeenCalledOnce()
+})
+
+it('erteilt keine während der Prüfung abgelaufene Freigabe', async () => {
+  vi.useFakeTimers()
+  const deadline = Date.now() + 100
+  const { approve, answer, readText } = await fileApproval(deadline)
+  readText.mockImplementationOnce(async () => {
+    vi.setSystemTime(deadline)
+    return { text: 'alt', version: '1' }
+  })
+  expect(await approve()).toEqual({ reason: 'expired' })
+  expect(answer).not.toHaveBeenCalled()
+})
+
+it('übernimmt frühe Ereignisse der neuen Quelle erst nach bestätigter Wiederanbindung', async () => {
+  const { provider, item, send, sessionId, emit } = await setup()
+  const runId = await send()
+  provider.recover = async (snapshot, source) => {
+    source({ kind: 'interrupted', sessionId, runId, sequence: 3 })
+    expect(item.snapshot).toMatchObject({ control: 'reconnecting' })
+    return { value: snapshot }
+  }
+  emit({ kind: 'connection-lost', sessionId, sequence: 3 })
+  await vi.waitFor(() => expect(item.snapshot.phase).toBe('free'))
+  expect(item.snapshot.lastRun?.result.kind).toBe('interrupted')
 })
 
 it('erlaubt nach fehlender Ordnerbindung einen neuen Versuch und sendet die Freigabe nur einmal', async () => {

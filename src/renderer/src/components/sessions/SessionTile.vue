@@ -32,6 +32,7 @@ import RenameButton from './RenameButton.vue'
 import StopButton from './StopButton.vue'
 import SubagentList from './SubagentList.vue'
 import TileSurface from './TileSurface.vue'
+import SessionReconnect from './SessionReconnect.vue'
 import TileSummary from './TileSummary.vue'
 import TileFacts from './TileFacts.vue'
 
@@ -60,10 +61,12 @@ const t = useMessages()
 const inLayout = computed(() => !!props.session.id && view.sessionsInArrangement.has(props.session.id))
 const sidebar = useRightSidebarStore()
 const sidebarDrag = useSidebarDragSource()
-const dragTarget = computed(() => (props.session.id ? { sessionId: props.session.id } : undefined))
-const editable = computed(() =>
-  isSettled(props.session, props.provisional) && !runsElsewhere(props.session.location) ? props.session : undefined
-)
+const dragSource = computed(() => (props.session.id ? { sessionId: props.session.id } : undefined))
+const actionSession = computed(() => {
+  const session = props.session
+  if (!isSettled(session, props.provisional) || runsElsewhere(session.location)) return undefined
+  return session
+})
 const inSidebar = computed(() => sidebar.sessionId === props.session.id)
 const now = useNow()
 
@@ -188,7 +191,7 @@ function retry(): void {
           type="button"
           class="open-session"
           :aria-label="openLabel"
-          v-bind="sidebarDrag.bind(dragTarget)"
+          v-bind="sidebarDrag.bind(dragSource)"
           @click.stop="open"
         >
           <span>{{ titleText }}</span>
@@ -196,9 +199,9 @@ function retry(): void {
         <span v-else>{{ titleText }}</span>
       </h2>
       <!-- Läuft sie außerhalb der App, bedient man sie dort: kein ✎, kein ■. -->
-      <div v-if="editable" class="heading-actions">
-        <RenameButton :session="editable" />
-        <StopButton v-if="editable.kind !== 'native'" :session="editable" />
+      <div v-if="actionSession" class="heading-actions">
+        <RenameButton :session="actionSession" />
+        <StopButton v-if="actionSession.kind !== 'native'" :session="actionSession" />
       </div>
     </div>
     <TileFacts
@@ -214,7 +217,8 @@ function retry(): void {
     <p class="message" :title="session.lastMessage">{{ session.lastMessage }}</p>
     <!-- Hierher zieht das Live-Terminal der Session. Darüber, bis das Bild steht: Schritt oder Fehler. -->
     <div v-if="hasSurface" ref="slot" class="live">
-      <TileSurface v-if="surface" :text="surface.text" :retry="surface.retry" @retry="retry" />
+      <SessionReconnect v-if="build?.restartBlocked" @retry="retry" />
+      <TileSurface v-else-if="surface" :text="surface.text" :retry="surface.retry" @retry="retry" />
     </div>
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
