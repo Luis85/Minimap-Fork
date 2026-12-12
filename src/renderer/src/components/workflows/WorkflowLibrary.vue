@@ -4,11 +4,11 @@ import { useMessages } from '../../composables/use-i18n'
 import { filteredEntries, libraryTemplates, type LibraryFilter, type Entry } from '../../workflows/library'
 import { workflowPreview } from '../../../../shared/workflows/preview'
 import { useSettingsStore } from '../../stores/settings'
-import WorkflowPreview from './WorkflowPreview.vue'
+import WorkflowCard from './WorkflowCard.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ items: Entry[] }>()
-defineEmits<{ open: [file: string]; menu: [file: string]; create: [id: string]; refresh: [] }>()
+const emit = defineEmits<{ open: [file: string]; menu: [file: string]; create: [id: string]; refresh: [] }>()
 const t = useMessages()
 const l = computed(() => t.value.workflows.library)
 const settings = useSettingsStore()
@@ -37,8 +37,13 @@ const rows = computed(() =>
 watch([templates, filter, query], () => {
   limit.value = 36
 })
-function taskCount(entry: Entry) {
-  return entry.preview.nodes.filter((n) => !['start', 'end', 'parallel', 'exclusive'].includes(n.kind)).length
+const filtered = computed(() => !!query.value || filter.value !== 'active')
+const emptyText = computed(() =>
+  props.items.length || templates.value || filtered.value ? l.value.none : t.value.workflows.empty
+)
+function choose(entry: Entry) {
+  if (templates.value) emit('create', entry.id)
+  else emit('open', entry.file)
 }
 function reset() {
   query.value = ''
@@ -78,41 +83,22 @@ function reset() {
     <button class="button quiet" @click="$emit('refresh')">{{ l.refresh }}</button>
   </div>
   <div v-if="!rows.length" class="empty">
-    <p>{{ items.length || templates || filter !== 'active' || query ? l.none : t.workflows.empty }}</p>
-    <button v-if="query || filter !== 'active'" class="button" @click="reset">{{ l.reset }}</button>
+    <p>{{ emptyText }}</p>
+    <button v-if="filtered" class="button" @click="reset">{{ l.reset }}</button>
     <button v-else-if="!templates" class="button" @click="templates = true">
       {{ l.templates }}<AppIcon name="right" />
     </button>
   </div>
   <div v-else :class="layout">
-    <article v-for="entry in rows.slice(0, limit)" :key="entry.file" class="entry">
-      <button
-        class="entry-open"
-        :title="entry.name"
-        @click="templates ? $emit('create', entry.id) : $emit('open', entry.file)"
-      >
-        <WorkflowPreview v-if="layout === 'gallery'" :preview="entry.preview" />
-        <span class="caption"
-          ><strong>{{ entry.name }}</strong>
-          <span class="meta">
-            <span v-if="!templates"
-              >{{ entry.archived ? l.archived : entry.version ? l.published : l.draft
-              }}<template v-if="entry.version"> · {{ entry.version }}</template></span
-            >
-            <span>{{ l.tasks(taskCount(entry)) }}</span>
-          </span>
-        </span>
-      </button>
-      <button
-        v-if="!templates"
-        class="button quiet more"
-        :aria-label="l.more + ' · ' + entry.name"
-        :title="l.more"
-        @click="$emit('menu', entry.file)"
-      >
-        <AppIcon name="more" />
-      </button>
-    </article>
+    <WorkflowCard
+      v-for="entry in rows.slice(0, limit)"
+      :key="entry.file"
+      :layout="layout"
+      :templates="templates"
+      :entry="entry"
+      @open="choose(entry)"
+      @menu="$emit('menu', $event)"
+    />
   </div>
   <button v-if="rows.length > limit" class="button load" @click="limit += 36">{{ l.moreEntries }}</button>
 </template>
@@ -120,8 +106,7 @@ function reset() {
 .tabs,
 .bar,
 .segments,
-.search,
-.meta {
+.search {
   display: flex;
   align-items: center;
 }
@@ -175,71 +160,6 @@ function reset() {
   display: grid;
   gap: 14px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 252px), 1fr));
-}
-.entry {
-  position: relative;
-  min-width: 0;
-}
-.entry-open {
-  width: 100%;
-  display: block;
-  padding: 0;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-l);
-  overflow: hidden;
-}
-.entry-open:hover,
-.entry:focus-within .entry-open {
-  border-color: var(--line-accent);
-}
-.caption {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 13px 46px 14px 14px;
-}
-.caption strong {
-  font-size: var(--text-l);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.meta {
-  gap: 12px;
-  flex-wrap: wrap;
-  color: var(--muted);
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
-}
-.more {
-  position: absolute;
-  right: 6px;
-  bottom: 22px;
-  padding: 6px;
-}
-.list .entry-open {
-  border-radius: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
-}
-.list .entry-open:hover {
-  background: var(--hover);
-}
-.list .caption {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.list .more {
-  top: 50%;
-  bottom: auto;
-  transform: translateY(-50%);
 }
 .empty {
   text-align: center;
