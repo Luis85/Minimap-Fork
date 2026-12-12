@@ -73,9 +73,12 @@ function selectedEdge(
   return part.from === 0 ? outer.start : offset + part.from
 }
 
+function codeStart(block: MarkdownBlock, raw: string) {
+  return block.kind === 'code' && /^\s*(?:\x60{3}|~{3})/.test(raw) ? raw.indexOf('\n') + 1 : 0
+}
 function sourceEdge(part: Piece, block: MarkdownBlock, source: string, end: boolean, partial: boolean) {
   const raw = source.slice(block.start, block.end)
-  let at = block.kind === 'code' && /^\s*(?:\x60{3}|~{3})/.test(raw) ? raw.indexOf('\n') + 1 : 0
+  let at = codeStart(block, raw)
   for (const { node } of readSearchText(part.block).segments) {
     if (node.parentElement?.closest(selector) !== part.block) continue
     const offset = raw.indexOf(node.data, at)
@@ -131,4 +134,24 @@ export function selectedText(
     startLine: line(left, start),
     endLine: line(right, end - 1)
   }
+}
+
+/** Gegenrichtung zur Auswahl: Jeder sichtbare Textknoten bekommt seinen Quellbereich.
+ * Ein Durchlauf pro Darstellung genügt auch bei überlappenden Rückmeldungen. */
+export function sourceSpans(article: HTMLElement, source: string, blocks: readonly MarkdownBlock[]) {
+  const cursors = new Map<HTMLElement, number>()
+  const spans = []
+  for (const { node } of readSearchText(article).segments) {
+    const element = node.parentElement?.closest<HTMLElement>(selector)
+    const block = element && blocks[Number(element.dataset['sourceBlock'])]
+    if (!element || !block) continue
+    const raw = source.slice(block.start, block.end)
+    const from = cursors.get(element) ?? codeStart(block, raw)
+    const offset = raw.indexOf(node.data, from)
+    if (offset < 0) continue
+    const start = block.start + offset
+    spans.push({ element, node, start, end: start + node.length })
+    cursors.set(element, bounds(node, element, raw, offset).end)
+  }
+  return spans
 }

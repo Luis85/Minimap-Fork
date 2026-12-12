@@ -5,7 +5,7 @@ import ReviewAnchors from './ReviewAnchors.vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
 import DocumentFind from './DocumentFind.vue'
 import type { DocumentSelection } from '../../preview/document-selection'
-import SelectionActions from './SelectionActions.vue'
+import ReviewActions from './ReviewActions.vue'
 import SectionActions from './SectionActions.vue'
 import { observeDocumentSize } from '../../preview/document-size'
 import { useReadingPositionsStore } from '../../stores/reading-positions'
@@ -28,6 +28,7 @@ const props = defineProps<
 const emit = defineEmits<{ source: [target: number | DocumentSelection]; acknowledge: [] }>()
 const t = useMessages()
 const reviews = useDocumentReviews(props)
+const reviewActions = useTemplateRef('reviewActions')
 const history = useViewHistoryStore()
 const positions = useReadingPositionsStore()
 const layout = useTemplateRef('layout')
@@ -52,7 +53,7 @@ function toggle(): void {
   if (wide.value) pinned.value = !expanded.value
   else overlay.value = !overlay.value
 }
-defineExpose({ available, expanded, toggle, reveal })
+defineExpose({ available, expanded, toggle, reveal, jumpReview: (id: string) => reviewActions.value?.jump(id) })
 
 function readPosition(): void {
   const view = props.body
@@ -158,7 +159,14 @@ async function jump(entry?: OutlineEntry): Promise<void> {
   </div>
   <div ref="layout" :class="html !== undefined ? 'reading-layout' : 'plain-layout'">
     <slot />
-    <SelectionActions v-if="html !== undefined" :doc="props" @source="emit('source', $event)" />
+    <ReviewActions
+      ref="reviewActions"
+      v-if="html !== undefined"
+      :reviews="reviews"
+      :doc="props"
+      @reveal="reveal"
+      @source="emit('source', $event)"
+    />
     <DocumentFind
       v-if="html !== undefined"
       :active="active"
