@@ -10,6 +10,8 @@ import type { PromptRequest } from '../workflows'
 import { deliverPrompt, targetSession } from './workflow-prompt'
 
 interface Parts {
+  /** Nur eine aktuell belegte Stufe genügt. Gespeicherte CLI-Optionen sind kein Nachweis. */
+  sessionLevel?: (id: SessionId) => Promise<'read-only' | 'edit' | 'full' | undefined>
   start: (request: PromptRequest, input: StartInput) => Promise<StartSessionResult>
   resume: (request: PromptRequest, id: SessionId) => Promise<ResumeSessionResult>
   list: Pick<Sessions, 'environmentSessions' | 'isInboxSession' | 'listedAfresh' | 'schedulePush'>
@@ -70,13 +72,19 @@ async function sendExisting(parts: Parts, request: PromptRequest, id: SessionId,
 async function existing(parts: Parts, request: PromptRequest, prompt: string, alive: Current) {
   // Die aktuelle Berechtigungsstufe einer fremden Session ist nicht belegt.
   // Ein gespeicherter Startmodus würde spätere Änderungen nicht ausschließen.
-  if (request.readOnly) return failed
+  if (!parts.sessionLevel) return failed
   const all = await parts.list.environmentSessions(request.environment, { fresh: true })
   if (!(await allowed(request, alive))) return failed
   const id = targetSession(all, request.target)
   if (!id) return failed
   if (request.cwd && all.find((s) => s.id === id)?.worktree !== request.cwd) return failed
-  return sendExisting(parts, request, id, prompt, alive)
+  async function stillAllowed() {
+    const level = await parts.sessionLevel?.(id!)
+    if (level !== 'read-only' && (level !== 'edit' || request.readOnly)) return false
+    return request.stillAllowed()
+  }
+  if (!(await stillAllowed())) return failed
+  return sendExisting(parts, { ...request, stillAllowed }, id, prompt, alive)
 }
 
 /** Verwendet dieselbe Fensterbindung, Startreservierung und Fortsetzung wie die manuellen Sessions. */

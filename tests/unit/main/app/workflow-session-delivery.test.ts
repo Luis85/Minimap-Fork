@@ -6,7 +6,7 @@ import { createPromptPort } from '@src/main/app/workflow-session-delivery'
 
 const environment = absolutePath('/a')
 const sessionId = sid('abc')
-function setup(attach = true) {
+function setup(attach = true, authority?: 'edit' | 'full' | 'read-only') {
   const page = fakePage(1)
   const start = vi.fn(async () => ({ ok: true as const, sessionId }))
   const resume = vi.fn(async () => ({ outcome: 'resumed' as const }))
@@ -24,7 +24,15 @@ function setup(attach = true) {
     listedAfresh: async () => undefined,
     schedulePush: vi.fn()
   }
-  const port = createPromptPort({ start, resume, scopeOf: () => scope, project: () => environment, terminals, list })
+  const port = createPromptPort({
+    sessionLevel: async () => authority,
+    start,
+    resume,
+    scopeOf: () => scope,
+    project: () => environment,
+    terminals,
+    list
+  })
   const request = {
     environment,
     page,
@@ -62,6 +70,12 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(await port.send({ ...request, prompt: 'text\rmehr' })).toEqual({ reason: 'fail' })
     expect(start).not.toHaveBeenCalled()
   })
+  it('verweigert auch Schreibrechte bei unbekannter oder höherer Sessionberechtigung', async () => {
+    const { port, request, terminals } = setup()
+    const action = { ...request, target: 'selected:abc', readOnly: false }
+    expect(await port.send(action)).toEqual({ reason: 'fail' })
+    expect(terminals.beginPrompt).not.toHaveBeenCalled()
+  })
   it('lehnt Leserechte ohne aktuellen Nachweis des Sessionmodus ab', async () => {
     const { port, request, resume, terminals } = setup(false)
     expect(await port.send({ ...request, target: 'selected:abc' })).toEqual({ reason: 'fail' })
@@ -85,14 +99,20 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(terminals.beginPrompt).not.toHaveBeenCalled()
     expect(resume).not.toHaveBeenCalled()
   })
+  it('stuft eine belegte Vollzugriffssession nicht stillschweigend herab', async () => {
+    const { port, request, resume, terminals } = setup(false, 'full')
+    expect(await port.send({ ...request, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
+    expect(resume).not.toHaveBeenCalled()
+    expect(terminals.beginPrompt).not.toHaveBeenCalled()
+  })
   it('setzt vor der Zustellung fort und gibt die Eingabe bei ungewissem Ausgang frei', async () => {
-    const { port, request, resume, terminals } = setup(false)
+    const { port, request, resume, terminals } = setup(false, 'edit')
     expect(await port.send({ ...request, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'unknown' })
     expect(resume).toHaveBeenCalledTimes(1)
     expect(terminals.endPrompt).toHaveBeenCalledWith(sessionId)
   })
   it('erzwingt bei Name und Auswahl dieselbe Reservierung und schreibt nie in ein anderes Fenster', async () => {
-    const { port, request, terminals, resume } = setup()
+    const { port, request, terminals, resume } = setup(true, 'edit')
     terminals.beginPrompt.mockReturnValueOnce(false)
     expect(await port.send({ ...request, readOnly: false, target: 'named:Review' })).toEqual({ reason: 'fail' })
     terminals.terminalOwner = () => fakePage(2)
