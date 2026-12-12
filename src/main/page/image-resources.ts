@@ -45,14 +45,42 @@ function imageUrl(): string {
   return IMAGE_SCHEME + '://' + id + '/'
 }
 
+/** In Textwerten, Kommentaren und Verarbeitungsanweisungen sind auch ] und > gewöhnlicher Text. */
+function literalEnd(text: string, offset: number): string | undefined {
+  const mark = text[offset]
+  if (mark === '"' || mark === "'") return mark
+  if (text.startsWith('<!--', offset)) return '-->'
+  if (text.startsWith('<?', offset)) return '?>'
+  return undefined
+}
+
+/** Nur das Ende der Deklaration suchen. Keine Entitäten auflösen oder externe DTD laden. */
+function doctypeLength(text: string): number {
+  const head = /^<!DOCTYPE\s+svg(?=\s|\[|>)/.exec(text)
+  if (!head) return 0
+  let subset = false
+  for (let i = head[0].length; i < text.length; i++) {
+    const end = literalEnd(text, i)
+    if (end) {
+      const close = text.indexOf(end, i + 1)
+      if (close < 0) return 0
+      i = close + end.length - 1
+    } else if (text[i] === '[') subset = true
+    else if (text[i] === ']') subset = false
+    else if (text[i] === '>' && !subset) return i + 1
+  }
+  return 0
+}
+
 function isSvg(bytes: Uint8Array): boolean {
   const encoding = bytes[0] === 255 ? 'utf-16le' : bytes[0] === 254 ? 'utf-16be' : 'utf-8'
   let start = new TextDecoder(encoding).decode(bytes.subarray(0, 64 * 1024)).trimStart()
   // Nur den Vorspann überspringen, kein eingebettetes SVG in einer HTML-Datei.
   for (;;) {
-    const prefix = /^(?:<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE\s+svg[^>]*>)/.exec(start)
-    if (!prefix) return /^<svg(?:\s|\/?>)/.test(start)
-    start = start.slice(prefix[0].length).trimStart()
+    const prefix = /^(?:<\?[\s\S]*?\?>|<!--[\s\S]*?-->)/.exec(start)
+    const length = prefix?.[0].length ?? doctypeLength(start)
+    if (!length) return /^<svg(?:\s|\/?>)/.test(start)
+    start = start.slice(length).trimStart()
   }
 }
 

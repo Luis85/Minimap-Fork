@@ -53,6 +53,36 @@ describe('minimap-image', () => {
     expect(new TextDecoder().decode(response.body)).toBe(svg)
   })
 
+  it('liefert SVG mit interner DTD unverändert und abgeschottet aus', async () => {
+    const svg = [
+      '<?xml version="1.0"?>',
+      '<!DOCTYPE svg [',
+      '<!-- Das Ende ]> im Kommentar gehört nicht zur Deklaration. -->',
+      '<?hinweis ]> ?>',
+      '<!ENTITY title "A ]> B">',
+      "<!ENTITY andere 'Text'>",
+      ']>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><title>&title;</title></svg>'
+    ].join('\n')
+    await writeFile(join(root, 'logo.svg'), svg)
+    const response = await images.respond(issue('logo.svg'))
+    expect(response.status).toBe(200)
+    expect(response.headers?.['Content-Type']).toBe('image/svg+xml')
+    expect(response.headers?.['Content-Security-Policy']).toMatch(/^sandbox;/)
+    expect(new TextDecoder().decode(response.body)).toBe(svg)
+  })
+
+  it('verwirft ein SVG in einer offenen DTD, im HTML oder jenseits der Vorschaugrenze für den Vorspann', async () => {
+    for (const text of [
+      '<!DOCTYPE svg [<!ENTITY title "Titel"><svg/>',
+      '<!DOCTYPE svg [<!ENTITY title "Titel">]><html><svg/></html>',
+      '<!DOCTYPE svg [<!--' + 'x'.repeat(64 * 1024) + '-->]><svg/>'
+    ]) {
+      await writeFile(join(root, 'falsch.svg'), text)
+      expect(await images.respond(issue('falsch.svg'))).toEqual({ status: 404 })
+    }
+  })
+
   it('erkennt den Bildtyp und prüft Endung, Inhalt und Größe beim Abruf neu', async () => {
     const path = join(root, 'bild.jpg')
     await writeFile(path, png)
