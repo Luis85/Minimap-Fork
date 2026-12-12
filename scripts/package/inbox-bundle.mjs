@@ -6,7 +6,7 @@ import { rolldown } from 'rolldown'
 const output = resolve(process.argv[2] ?? 'artifacts/inbox/minimap-inbox.cjs')
 mkdirSync(dirname(output), { recursive: true })
 const bundle = await rolldown({
-  input: 'src/main/app/inbox-stdio.ts',
+  input: 'scripts/package/inbox-entry.mjs',
   platform: 'node',
   plugins: [
     {

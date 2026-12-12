@@ -17,7 +17,7 @@ import { platform } from '../adapters/platform'
 import { serveInbox } from '../adapters/inbox-stdio/transport'
 import { readLaunch, standaloneGit } from '../adapters/inbox-stdio/launch'
 
-async function run() {
+export async function runInboxStdio(): Promise<boolean> {
   const launch = await readLaunch(platform.id)
   if (!launch) return false
   const { file, root, client, turn } = launch
@@ -64,13 +64,3 @@ async function run() {
     await coordinator.dispose()
   }
 }
-
-// Keine Dateinamen, fremden Fehlertexte oder Protokollinhalte ausgeben.
-void run()
-  .catch(() => false)
-  .then((ok) => {
-    if (!ok) {
-      process.stderr.write('minimap-inbox: unavailable\n')
-      process.exitCode = 1
-    }
-  })
