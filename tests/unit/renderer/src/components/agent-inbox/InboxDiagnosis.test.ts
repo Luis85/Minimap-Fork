@@ -1,3 +1,4 @@
+import type { DiagnosisAction } from '@src/shared/agent-inbox/diagnosis'
 import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
@@ -15,9 +16,10 @@ it('zeigt Diagnose und bereinigte Exportvorschau, ohne den Anbieter zu starten',
     provider: 'unavailable',
     journal: 'damaged',
     connections: 0,
-    pending: 0
-  }
-  const diagnose = vi.fn(async (operation: string) => ({ value: { ...report, operation } }))
+    pending: 0,
+    records: { delivery: 0, publication: 0, checkpoint: 0, claims: 0 }
+  } as const
+  const diagnose = vi.fn(async (operation: DiagnosisAction) => ({ value: { ...report, operation } }))
   const { wrapper } = mountWithApp(InboxDiagnosis, { api: { inbox: { diagnose } } })
   await flushPromises()
   expect(wrapper.text()).toContain('Beschädigt')
