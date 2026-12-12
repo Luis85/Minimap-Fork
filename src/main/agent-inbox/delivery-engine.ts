@@ -113,14 +113,7 @@ export class DeliveryEngine {
       if (!this.enabled || input !== this.input) return
       await input.reconcile(this.journal, this.runtime.uuid, this.now())
       for (const turn of this.active.values()) {
-        if (input.checkout === undefined) continue
-        const current = input.profile(turn.row.recipient)
-        if (
-          !input.canDeliver(turn.row, this.journal) ||
-          current?.capabilityProfile !== turn.profile.capabilityProfile ||
-          turn.profile.allowedTargets.some((target) => !current.allowedTargets.includes(target))
-        )
-          this.abort(turn, 'shutdown')
+        if (input.revokesDelivery(turn.row, turn.profile, this.journal)) this.abort(turn, 'shutdown')
       }
       this.changed()
       await this.pump()
