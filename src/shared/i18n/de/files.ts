@@ -212,6 +212,8 @@ export const files = {
     textArea: 'Text der Datei',
     unsavedMark: 'Ungespeicherte Änderungen',
     /** In der Kopfzeile des Feldes vor dem Pfad (app-rahmen/38). */
+    savedWord: 'gespeichert',
+    savingWord: 'speichert …',
     unsavedWord: 'ungespeichert',
     notice: {
       changed: 'Die Datei wurde außerhalb geändert.',
