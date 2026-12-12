@@ -26,12 +26,29 @@ export async function baseline(trigger: Trigger, source: TriggerSources, all: Wo
 type Occurrence = { key: string; lineage: string[] }
 type Update = { patch: Partial<Activation>; events: Occurrence[] }
 
+// Auch Aufrufaktivitäten und Abzweigungen führen die Herkunft fort.
+function ancestry(run: WorkflowRun, all: WorkflowRun[], target: string) {
+  const lineage = new Set<string>()
+  let current: WorkflowRun | undefined = run
+  const visited = new Set<string>()
+  while (current) {
+    if (visited.has(current.runId) || visited.size >= 32) return undefined
+    visited.add(current.runId)
+    lineage.add(current.definition.id)
+    for (const id of current.occurrence?.lineage ?? []) lineage.add(id)
+    if (!current.source) break
+    const parent: string = current.source.runId
+    current = all.find((r) => r.runId === parent)
+    if (!current) return undefined
+  }
+  return lineage.has(target) || lineage.size > 32 ? undefined : [...lineage]
+}
 function completions(row: Activation, workflowId: string, all: WorkflowRun[]): Update | undefined {
   const fresh = finished(all, workflowId).filter((run) => !row.completed.includes(run.runId))
   if (!fresh.length) return undefined
   const events = fresh.flatMap((run) => {
-    const lineage = [...(run.occurrence?.lineage ?? []), workflowId]
-    if (lineage.includes(row.id) || lineage.length > 32) return []
+    const lineage = ancestry(run, all, row.id)
+    if (!lineage) return []
     return [{ key: run.runId, lineage }]
   })
   return { patch: { completed: [...row.completed, ...fresh.map((r) => r.runId)] }, events }

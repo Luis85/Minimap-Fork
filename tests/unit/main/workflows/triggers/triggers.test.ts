@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAppData } from '@src/main/adapters/app-data'
-import { createRunMonitor, type WorkflowExecutor } from '@src/main/workflows'
+import { createWorkflowRuns, createRunMonitor, type WorkflowExecutor } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { scheduleDue } from '@src/shared/workflows/triggers'
@@ -179,4 +179,37 @@ it('verweigert die Übernahme eines Zeitereignisses durch eine manuelle Antwort'
       answer: 'observed'
     })
   ).toEqual({ reason: 'denied' })
+})
+
+it('überspringt über Aufrufe vermittelte Zyklen und übernimmt unabhängige Abschlüsse nur einmal', async () => {
+  const context = setup({ kind: 'completion', workflowId: 'child' })
+  const runs = createWorkflowRuns(
+    createAppData((name) => join(directory, name)),
+    absolutePath('/a')
+  )
+  function finish(id: string, runId: string, parent?: string) {
+    const simple: WorkflowDefinition = {
+      id,
+      version: 'v1',
+      name: 'Test',
+      nodes: [
+        { ...shape, id: 'a', kind: 'start' },
+        { ...shape, id: 'b', kind: 'end' }
+      ],
+      lanes: [],
+      flows: [{ id: 'one', sourceId: 'a', targetId: 'b' }]
+    }
+    ok(runs.start(simple, runId, {}, undefined, undefined, parent ? { runId: parent, sequence: 1 } : undefined))
+  }
+  finish('child', 'baseline')
+  ok(await context.activate())
+  finish('def', 'parent')
+  finish('child', 'nested', 'parent')
+  await context.monitor.tick()
+  expect(context.actor.execute).not.toHaveBeenCalled()
+  finish('child', 'independent')
+  await context.monitor.tick()
+  await vi.waitFor(() => expect(context.actor.execute).toHaveBeenCalledOnce())
+  await context.monitor.tick()
+  expect(context.actor.execute).toHaveBeenCalledOnce()
 })
