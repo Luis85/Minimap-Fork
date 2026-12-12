@@ -4,8 +4,6 @@ import { once } from 'node:events'
 import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createInterface } from 'node:readline'
-import { until } from './devtools.mjs'
 import { fuseProblems } from './fuses.mjs'
 import { attachAndClose, fail, finish, unixSmokeProfile } from './smoke.mjs'
 
@@ -70,6 +68,17 @@ function leftover(group, work) {
   return unixProcesses(output, group, work)
 }
 
+function stopLeftover(left, appPid) {
+  for (const { pid } of left) {
+    if (pid === appPid) continue
+    try {
+      process.kill(pid, 'SIGKILL')
+    } catch {
+      /* schon weg */
+    }
+  }
+}
+
 /** macOS behält die App ohne Fenster im Dock. Nur diese PID zum Beenden auffordern. */
 function quitMac(app) {
   if (app.exitCode !== null || app.signalCode !== null) return new Error('Das Paket endete vor dem Beenden über macOS.')
@@ -90,16 +99,8 @@ function quitMac(app) {
   return undefined
 }
 
-/** Nur der gestartete Prozess kennt seinen Port. Ein fester könnte zu einer anderen App gehören. */
 async function exercise(app, project) {
-  let port
-  createInterface({ input: app.stderr }).on('line', (line) => {
-    const match = /^DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//.exec(line)
-    if (match) port = Number(match[1])
-  })
-  await until(() => port || app.exitCode !== null || app.signalCode !== null, Boolean, 30_000)
-  if (!port) return new Error('Das Paket hat keinen DevTools-Port gemeldet.')
-  const failure = await attachAndClose(port, project)
+  const failure = await attachAndClose(app, project)
   const quitFailure = process.platform === 'darwin' ? quitMac(app) : undefined
   return failure ?? quitFailure
 }
@@ -125,7 +126,15 @@ export async function runUnixSmoke(program, breakTerminal, platform) {
     await once(app, 'spawn')
     const group = app.pid
     const failure = await exercise(app, project)
-    await finish({ app, leftover: () => leftover(group, work), work, failure, signal: 'SIGKILL', settle: 500 })
+    await finish({
+      app,
+      leftover: () => leftover(group, work),
+      work,
+      failure,
+      signal: 'SIGKILL',
+      settle: 500,
+      stopLeftover
+    })
   } finally {
     // Bei Fehlern vor dem regulären Aufräumen, etwa bei fehlendem Ausführrecht.
     if (app?.exitCode === null && app.signalCode === null) app.kill('SIGKILL')
