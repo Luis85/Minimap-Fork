@@ -1,0 +1,199 @@
+import { describe, it, expect, vi } from 'vitest'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { fakeSetupShell } from '@tests/fakes/setup-shell'
+import { absolutePath, entryPath } from '@src/shared/brands'
+import { createServiceExecutor } from '@src/main/workflows'
+import type { WorkflowExecution } from '@src/main/workflows/executor'
+import { startWorkflow } from '@src/shared/workflows/engine'
+import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
+import { servicePreview } from '@src/shared/workflows/service'
+
+const box = { x: 0, y: 0, width: 40, height: 40 }
+const target = '.scratch/demo/issues/01-test.md'
+const command = { kind: 'command', target: 'npm test', timeoutMs: 800 }
+const output = { name: 'count', type: 'number', required: true }
+function execution(action: Record<string, unknown>, settings: Record<string, unknown> = {}): WorkflowExecution {
+  const node: WorkflowNode = {
+    ...box,
+    id: 'job',
+    kind: 'service',
+    settings: { action, completion: 'result', rights: 'full', ...settings }
+  }
+  const definition: WorkflowDefinition = {
+    id: 'wf',
+    name: 'Test',
+    version: 'v1',
+    nodes: [{ ...box, id: 'start', kind: 'start' }, node, { ...box, id: 'end', kind: 'end' }],
+    lanes: [],
+    flows: [
+      { id: 'one', sourceId: 'start', targetId: 'job' },
+      { id: 'two', sourceId: 'job', targetId: 'end' }
+    ]
+  }
+  const start = startWorkflow(definition, 'run')
+  if ('reason' in start || !start.commands[0]) throw new Error('Testlauf fehlt')
+  const issued = start.commands[0]
+  return {
+    environment: absolutePath('/projekt'),
+    node,
+    command: issued,
+    secrets: new Map(),
+    run: {
+      definition,
+      runId: 'run',
+      checkpoints: [{ sequence: 1, at: 0, kind: 'start', issued: [issued.invocationId], state: start.state }]
+    }
+  }
+}
+function setup() {
+  const files = memoryFiles({
+    'out/README': 'Datei',
+    [target]: '# 01: Test\n\n## Comments\n',
+    'run.js': 'console.log(42)'
+  })
+  const shell = fakeSetupShell({ 'npm test': { output: '{"count":3}' } })
+  return { files, shell, service: createServiceExecutor({ files, shell }) }
+}
+
+describe('Lokale Dienstaufgaben', () => {
+  it('führt die Vorschau ohne Wirkung aus und prüft das Beispielergebnis', () => {
+    const { shell } = setup()
+    const { node } = execution(command, { outputs: [output] })
+    expect(servicePreview(node, {}, '{"count":3}')).toMatchObject({ outputs: { count: 3 } })
+    expect(servicePreview(node, {}, '{"count":"3"}')).toEqual({ reason: 'output' })
+    expect(shell.calls).toEqual([])
+  })
+  it('übergibt nur geprüfte Eingaben als Daten, lässt den Befehl gleich und wertet die Ausgabe aus', async () => {
+    const { service, shell } = setup()
+    const input = execution(command, {
+      inputs: [{ name: 'branch', type: 'string', required: true, default: 'a; echo Beispiel' }],
+      outputs: [output]
+    })
+    expect(await service.execute(input)).toEqual({ value: { kind: 'complete', outputs: { count: 3 } } })
+    expect(shell.calls[0]).toMatchObject({
+      command: 'npm test',
+      options: { timeoutMs: 800, cwd: '/projekt', env: { MINIMAP_INPUTS: '{"branch":"a; echo Beispiel"}' } }
+    })
+  })
+  it('verweigert ungültige Einstellungen, fehlende Rechte und freie Einsetzungen im Ziel', async () => {
+    const { service, shell } = setup()
+    for (const action of [
+      { ...command, target: 'npm {{vars.cmd}}' },
+      { ...command, cwd: '../extern' },
+      { ...command, timeoutMs: -1 },
+      { kind: 'script', target: 'script.js; echo hi' }
+    ]) {
+      const input = execution(action)
+      expect(service.available(input.node)).toBe(false)
+      expect(await service.execute(input)).toEqual({ value: { kind: 'reject' } })
+    }
+    expect(await service.execute(execution(command, { rights: 'read-only' }))).toEqual({ value: { kind: 'reject' } })
+    expect(shell.calls).toHaveLength(0)
+  })
+  it('führt ein relatives Node-Skript ohne freie Argumente aus und entfernt vertrauliche Ausgaben', async () => {
+    const { service, shell, files } = setup()
+    expect((await service.execute(execution({ kind: 'script', target: 'run.js' }))).value.kind).toBe('complete')
+    expect(shell.calls[0]?.command).toBe('node ./run.js')
+    const privateShell = fakeSetupShell({ 'npm test': { output: '{"result":"geschützt"}' } })
+    const input = execution(command, { outputs: [{ name: 'result', type: 'string' }], secretRefs: ['key'] })
+    const runner = createServiceExecutor({ files, shell: privateShell })
+    const result = await runner.execute({ ...input, secrets: new Map([['key', 'geschützt']]) })
+    expect(result).toEqual({ value: { kind: 'unknown' } })
+    expect(privateShell.calls[0]?.options.env['MINIMAP_SECRET_key']).toBe('geschützt')
+    expect(service.available(execution(command, { completion: 'confirmation' }).node)).toBe(false)
+  })
+
+  it('unterscheidet sicheren Fehlstart und unklare Wirkung und startet nie von selbst erneut', async () => {
+    const files = memoryFiles({})
+    const shell = fakeSetupShell({
+      first: { run: { reason: 'missing' } },
+      second: { run: { reason: 'timeout' } },
+      third: { output: 'fehlerhaft' }
+    })
+    const service = createServiceExecutor({ files, shell })
+    for (const [name, kind] of [
+      ['first', 'fail'],
+      ['second', 'unknown'],
+      ['third', 'unknown']
+    ] as const) {
+      const input = execution({ ...command, target: name }, { outputs: [output] })
+      expect(await service.execute(input)).toEqual({ value: { kind } })
+    }
+    expect(shell.calls).toHaveLength(3)
+  })
+  it('legt Dateien exklusiv an und kommentiert nur gültige Tickets', async () => {
+    const { files, service } = setup()
+    const input = execution({ kind: 'file', target: 'out/report.md', text: 'Fertig' }, { rights: 'edit' })
+    expect(await service.execute(input)).toEqual({ value: { kind: 'complete' } })
+    expect(await service.execute(input)).toEqual({ value: { kind: 'fail' } })
+    expect(await service.execute(execution({ kind: 'ticket', target, text: 'Geprüft' }))).toEqual({
+      value: { kind: 'complete' }
+    })
+    expect(new TextDecoder().decode(files.contents().get(target))).toContain('- Geprüft')
+    expect(await service.execute(execution({ kind: 'ticket', target: 'out/report.md', text: 'Test' }))).toEqual({
+      value: { kind: 'reject' }
+    })
+  })
+  it('begrenzt die Wartezeit, bricht ab und behandelt laufende Wirkungen als unklar', async () => {
+    vi.useFakeTimers()
+    try {
+      const { files } = setup()
+      const delegate = vi.fn(
+        (input: WorkflowExecution) =>
+          new Promise<{ kind: 'fail' }>((resolve) => {
+            input.signal?.addEventListener('abort', () => resolve({ kind: 'fail' }), { once: true })
+          })
+      )
+      const service = createServiceExecutor({ files, shell: fakeSetupShell(), message: delegate })
+      const executionNow = service.execute(
+        execution({ kind: 'message', target: 'human:local', text: 'Antwort', timeoutMs: 100 })
+      )
+      await vi.advanceTimersByTimeAsync(100)
+      expect(await executionNow).toEqual({ value: { kind: 'unknown' } })
+      expect(delegate.mock.calls[0]?.[0].signal?.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('nutzt nur aufgelöste Arbeitsordner, lehnt Verweise und fehlende Eingaben ab', async () => {
+    const { service, shell, files } = setup()
+    const cwd = absolutePath('/projekt/out')
+    files.resolve = async () => ({ kind: 'entry', target: cwd, path: cwd, entry: entryPath('out') })
+    const input = execution({ ...command, cwd: 'out' })
+    expect((await service.execute(input)).value.kind).toBe('complete')
+    expect(shell.calls[0]?.options.cwd).toBe(cwd)
+    files.kind = async () => 'link'
+    expect((await service.execute(input)).value.kind).toBe('fail')
+    const incomplete = execution(command, { inputs: [{ name: 'branch', type: 'string', required: true }] })
+    expect((await service.execute(incomplete)).value.kind).toBe('fail')
+    expect(shell.calls).toHaveLength(1)
+  })
+  it('wartet bei Kompensation auf die zugehörige Bestätigung und setzt eine erledigte Aufgabe voraus', async () => {
+    const { service, shell } = setup()
+    const input = execution({ ...command, compensates: 'prior' })
+    expect((await service.execute(input)).value.kind).toBe('reject')
+    input.run.definition.nodes.push({ ...box, id: 'prior', kind: 'service' })
+    input.run.checkpoints[0]?.state.completed.push('prior')
+    const questionId = 'confirm-compensation:job'
+    expect(await service.execute(input)).toEqual({ value: { kind: 'ask', questionId } })
+    const commandAgain = { ...input.command, kind: 'resume' as const, answer: 'confirm' }
+    expect((await service.execute({ ...input, command: commandAgain, questionId: 'fremd' })).value.kind).toBe('reject')
+    expect(shell.calls).toHaveLength(0)
+    expect((await service.execute({ ...input, command: commandAgain, questionId })).value.kind).toBe('complete')
+    expect(shell.calls).toHaveLength(1)
+  })
+  it('leitet Nachrichten und gebundene Aufrufe nur an vorhandene Ausführer weiter', async () => {
+    const { service, shell, files } = setup()
+    const delegate = vi.fn(async () => ({ kind: 'complete' as const }))
+    const active = createServiceExecutor({ files, shell, message: delegate, workflow: delegate })
+    for (const action of [
+      { kind: 'message', target: 'agent:review', text: 'Prüfen' },
+      { kind: 'workflow', target: 'release@v2' }
+    ]) {
+      const input = execution(action)
+      expect(service.available(input.node)).toBe(false)
+      expect((await active.execute(input)).value.kind).toBe('complete')
+    }
+    expect(delegate).toHaveBeenCalledTimes(2)
+  })
+})
