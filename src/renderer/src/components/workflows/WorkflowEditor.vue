@@ -4,12 +4,14 @@ import type { WorkflowHistory } from '../../../../shared/workflows/edit'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowSimulation } from '../../composables/use-workflow-simulation'
+import WorkflowAssistant from './assistant/WorkflowAssistant.vue'
 import SimulationTools from './simulation/SimulationTools.vue'
 import SimulationInspector from './simulation/SimulationInspector.vue'
 import RunStartDialog from './monitor/RunStartDialog.vue'
 import { useWorkflowsStore } from '../../stores/workflows'
 import WorkflowCanvas from './WorkflowCanvas.vue'
 
+const assistant = ref(false)
 const store = useWorkflowsStore()
 const starting = ref(false)
 const props = defineProps<{ definition: WorkflowDefinition; active: boolean; editable: boolean }>()
@@ -40,12 +42,39 @@ const parallel = useTemplateRef('parallel')
 const sampleId = ref<string>()
 const showingSample = computed(() => enabled.value && sample.value)
 const sampleHistory = computed<WorkflowHistory>(() => ({ present: doc.value, past: [], future: [] }))
+const simulationHere = computed(() => enabled.value && !showingSample.value)
+const canEdit = computed(() => props.editable && !enabled.value)
+const canvasActive = computed(() => props.active && !showingSample.value)
+const shownStatuses = computed(() => (simulationHere.value ? statuses.value : {}))
+function locate(id: string) {
+  assistant.value = false
+  void canvas.value?.focusElement(id)
+}
 </script>
 <template>
   <section class="workflow-editor">
+    <WorkflowAssistant
+      v-if="assistant"
+      :history="history"
+      :selected-id="selectedId"
+      :editable="editable"
+      @change="update"
+      @close="assistant = false"
+      @focus="locate"
+    />
     <div class="modes">
       <button class="button quiet" type="button" :aria-pressed="!enabled" data-mode="design" @click="enabled = false">
         {{ labels.design }}
+      </button>
+      <button
+        v-if="!enabled"
+        type="button"
+        class="button quiet"
+        data-mode="assistant"
+        :disabled="!active"
+        @click="assistant = true"
+      >
+        {{ t.workflows.canvas.assistant.title }}
       </button>
       <button class="button quiet" type="button" :aria-pressed="enabled" data-mode="simulate" @click="enabled = true">
         {{ labels.simulate }}
@@ -70,12 +99,12 @@ const sampleHistory = computed<WorkflowHistory>(() => ({ present: doc.value, pas
       :key="history.present.id"
       :history="history"
       v-model:selected-id="selectedId"
-      :editable="editable && !enabled"
-      :active="active && !showingSample"
-      :statuses="enabled && !showingSample ? statuses : {}"
+      :editable="canEdit"
+      :active="canvasActive"
+      :statuses="shownStatuses"
       @update:history="update"
     >
-      <template v-if="enabled && !showingSample" #inspector>
+      <template v-if="simulationHere" #inspector>
         <SimulationInspector :simulation="simulation" :selected-id="selectedId" @focus="canvas?.focusElement($event)" />
       </template>
     </WorkflowCanvas>

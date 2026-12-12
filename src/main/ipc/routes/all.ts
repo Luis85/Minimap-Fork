@@ -33,6 +33,8 @@ import type { Disposable } from '../../ports/disposable'
 import type { WindowScopes } from '../../page/window-scope'
 import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
+import type { AgentProvider } from '../../ports/agent-provider'
+import { routeWorkflowAssistant } from './workflow-assistant'
 import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
@@ -117,6 +119,7 @@ export interface RouteDependencies {
   previews: PreviewWatch
   canvases: CanvasWatch
   searches: FileSearch
+  assistantProvider?: AgentProvider
   branches: BranchWatch
   checkouts: GitCheckoutWatch
   system: SystemHost
@@ -212,6 +215,14 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopeOf,
         previews: parts.previews,
         log
+      }),
+      routeWorkflowAssistant(router, {
+        provider: parts.assistantProvider,
+        registry,
+        files,
+        dialog: system.dialog,
+        scopeOf,
+        lease: terminals.withBackgroundLease
       }),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
       routeSearch(router, files, registry, scopeOf, log, parts.searches),

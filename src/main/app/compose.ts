@@ -381,6 +381,7 @@ function build(
       previews: createPreviewWatch({ files, scopeOf, log, tickets: previewTickets }),
       canvases: createCanvasWatch({ files, scopeOf, log }),
       searches: createFileSearch(),
+      assistantProvider: agentProvider,
       branches: createBranchWatch(checkouts),
       checkouts,
       system,
