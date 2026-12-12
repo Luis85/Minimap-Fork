@@ -59,3 +59,25 @@ Erneut 100 Unterhaltungen mit je 100 Nachrichten. Derselbe Rechner und dasselbe 
 | Publikation | 3.477,18 ms | 3.764,17 ms | ≤ 250 ms |
 
 Beide Ziele verfehlt. Der Versuch belegt die zuverlässige Antwort in dieser Reihe, keine ausreichende Latenz. Die Nebenlast war nicht konstant. Der Einfluss der einzelnen Änderungen lässt sich daher nicht beziffern.
+
+## Windows-Nachmessung auf e685bef79
+
+Die zweite Überarbeitung bündelt die Prüfung der Dateinamen, liest für die Agentensuche einen Status ohne Schreibzugriff und prüft die Sichtbarkeit beim Publizieren erneut. Die Bindung an das Postfach und die Duplikatprüfung bleiben erhalten.
+
+Derselbe Messaufbau, [Einzelwerte](39-mcp-windows-begrenzt.json). Die kalten Aufrufe und alle 40 warmen Aufrufe waren erfolgreich. Unter der vorhandenen Nebenlast liegt die Suche im Ziel, die Publikation weiterhin darüber.
+
+| Operation | Kalt | Warm p95 (20 Proben, Nearest Rank) | Ziel |
+| --- | ---: | ---: | ---: |
+| Agentensuche | 90,81 ms | 81,18 ms | ≤ 100 ms |
+| Publikation | 802,56 ms | 974,42 ms | ≤ 250 ms |
+
+Zum Wiederholen im Projektstamm in PowerShell mit dem isolierten Testprofil:
+
+~~~powershell
+$env:INBOX_MEASURE_MCP = Join-Path $PWD 'mcp-39.json'
+try {
+  node node_modules/vitest/vitest.mjs run --maxWorkers=1 --project node tests/unit/main/app/inbox-stdio.test.ts -t 'misst MCP-Entdeckung'
+} finally {
+  Remove-Item Env:INBOX_MEASURE_MCP
+}
+~~~
