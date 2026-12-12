@@ -15,10 +15,10 @@ const denied: EnvironmentPolicy = { trusted: false }
 
 // Nur der Nutzerdatenordner der App darf Vertrauen erteilen. Eine unlesbare
 // Regel sperrt den Start, ohne das Öffnen des Projekts oder den Verlauf zu sperren.
-function localRules(data: Pick<AppData, 'inspect'>, platform: PathPlatform, root: string, cwd: string) {
-  const read = data.inspect(APP_FILES.providerPolicy)
-  if (read.kind === 'missing') return []
-  if (read.kind !== 'read') return [denied]
+function localRules(data: Pick<AppData, 'readChecked'>, platform: PathPlatform, root: string, cwd: string) {
+  const read = data.readChecked(APP_FILES.providerPolicy)
+  if (!read.ok) return [denied]
+  if (read.value === undefined) return []
   const rules: EnvironmentPolicy[] = []
   for (const [folder, raw] of Object.entries(read.value)) {
     if (!containsPath(folder, folder, platform)) return [denied]
@@ -30,7 +30,7 @@ function localRules(data: Pick<AppData, 'inspect'>, platform: PathPlatform, root
 }
 
 export function createProviderPolicy(
-  data: Pick<AppData, 'inspect'>,
+  data: Pick<AppData, 'readChecked'>,
   platform: PathPlatform,
   backgroundId: string,
   enabled?: (use: ProviderUse) => boolean
@@ -72,9 +72,8 @@ export function createProviderPolicy(
     terminal,
     attach(root: string, cwd?: string, model?: string) {
       if (!cwd) {
-        const policies = data.inspect(APP_FILES.providerPolicy)
-        if (policies.kind === 'unavailable' || (policies.kind === 'read' && Object.keys(policies.value).length))
-          return false
+        const policies = data.readChecked(APP_FILES.providerPolicy)
+        if (!policies.ok || Object.keys(policies.value ?? {}).length) return false
       }
       return terminal(root, cwd, model)
     },

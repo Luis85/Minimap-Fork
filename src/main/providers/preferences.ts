@@ -16,7 +16,7 @@ import type { ProviderTarget } from '../../shared/sessions/provider-offer'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { AbsolutePath } from '../../shared/brands'
 
-type Data = Pick<AppData, 'inspect' | 'setKey'>
+type Data = Pick<AppData, 'readChecked' | 'setKey'>
 type Defaults = v.InferOutput<typeof globalPreferences>
 type Reply = v.InferOutput<typeof preferencesReply>
 export type ResolveExecutable = (
@@ -31,9 +31,8 @@ function permitted(settings: Defaults, target: Pick<ProviderUse, 'instanceId' | 
   return target.kind !== 'terminal' || target.instanceId !== targets.direct.instanceId || settings.direct
 }
 function read(data: Data, name: typeof file | typeof APP_FILES.providerPolicy): Record<string, unknown> | undefined {
-  const state = data.inspect(name)
-  if (state.kind === 'unavailable') return
-  return state.kind === 'read' ? state.value : {}
+  const state = data.readChecked(name)
+  return state.ok ? (state.value ?? {}) : undefined
 }
 function defaults(raw: Record<string, unknown>, fallback: () => ProviderTarget): Defaults | undefined {
   if (raw['defaults'] === undefined) return { primary: fallback(), direct: false, remember: false, disabled: [] }

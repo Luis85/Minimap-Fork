@@ -18,7 +18,7 @@ const input = parse(turnInputSchema, {
   deadline: 100
 })
 const rules = (value: Record<string, unknown>) =>
-  createProviderPolicy({ inspect: () => ({ kind: 'read', value }) }, 'posix', 'test')
+  createProviderPolicy({ readChecked: () => ({ ok: true, value }) }, 'posix', 'test')
 const target = { instanceId: 'test', kind: 'terminal' } as const
 describe('Lokale Grenzen', () => {
   it('schränkt Angebote vor der Probe und bei einer geänderten Regel erneut ein', async () => {
@@ -52,11 +52,20 @@ describe('Lokale Grenzen', () => {
     expect(policy.terminal('/ab')).toBe(true)
     expect(policy.setup('/a')).toBe(false)
     expect(rules({ '/a': { trusted: true, program: 'fremd' } }).terminal(root)).toBe(false)
-    expect(createProviderPolicy({ inspect: () => ({ kind: 'unavailable' }) }, 'posix', 'test').terminal(root)).toBe(
-      false
-    )
-    expect(createProviderPolicy({ inspect: () => ({ kind: 'missing' }) }, 'posix', 'test').terminal(root)).toBe(true)
+    expect(
+      createProviderPolicy({ readChecked: () => ({ ok: true, value: undefined }) }, 'posix', 'test').terminal(root)
+    ).toBe(true)
   })
+  it.each(['io', 'corrupt', 'unsupported-version'] as const)(
+    'sperrt bei %s Start, Vorbereitung und Anhängen',
+    (reason) => {
+      const policy = createProviderPolicy({ readChecked: () => ({ ok: false, reason }) }, 'posix', 'test')
+      expect(policy.terminal(root)).toBe(false)
+      expect(policy.setup(root)).toBe(false)
+      expect(policy.attach(root)).toBe(false)
+      expect(policy.attach(root, root)).toBe(false)
+    }
+  )
   it('gestattet nur zugelassene Instanzen, Arten, Modelle und Übergaben', () => {
     const policy = rules({
       '/a': { trusted: true, instances: ['test'], kinds: ['terminal'], models: ['m'], handoffs: false }

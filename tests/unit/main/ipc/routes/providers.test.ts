@@ -36,7 +36,7 @@ describe('Angebote am Router', () => {
     const folders = new Map<string, Record<string, unknown>>()
     const preferences = createProviderPreferences(
       {
-        inspect: (file) => ({ kind: 'read', value: folders.get(file) ?? {} }),
+        readChecked: (file) => ({ ok: true, value: folders.get(file) }),
         setKey(file, key, value) {
           folders.set(file, { ...folders.get(file), [key]: value })
         }

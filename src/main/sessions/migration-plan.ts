@@ -20,7 +20,7 @@ const documents = v.object({
   [APP_FILES.layouts]: v.optional(v.record(v.string(), storedLayout), {}),
   [APP_FILES.newSession]: v.optional(v.record(v.string(), v.object({ folder: v.optional(v.string()) }))),
   [APP_FILES.workflow]: v.optional(v.record(v.string(), v.unknown())),
-  [APP_FILES.nativeSessions]: v.optional(v.unknown())
+  [APP_FILES.nativeSessions]: v.optional(v.record(v.string(), v.unknown()))
 })
 const versioned = v.looseObject({ version: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 1) })
 

@@ -7,7 +7,7 @@ import { world, ENVIRONMENT } from './terminal-route-harness'
 const session = sid('job')
 const owner = fakePage(7)
 function policy(value: Record<string, unknown>) {
-  return createProviderPolicy({ inspect: () => ({ kind: 'read', value }) }, 'posix', 'test')
+  return createProviderPolicy({ readChecked: () => ({ ok: true, value }) }, 'posix', 'test')
 }
 it('prüft beim eigenen Anhängen Worktree und Modell, startet den Helfer aber im Hauptordner', async () => {
   const worktree = '/umgebung.worktrees/karte-12'

@@ -12,7 +12,7 @@ import { createProviderPolicy } from '@src/main/providers'
 
 it('sperrt Schnellstart und Vorlage vor Worktree, Vorbereitung oder Prozess', async () => {
   const terminalAllowed = createProviderPolicy(
-    { inspect: () => ({ kind: 'read', value: { '/a': { trusted: false } } }) },
+    { readChecked: () => ({ ok: true, value: { '/a': { trusted: false } } }) },
     'posix',
     'test'
   ).terminal

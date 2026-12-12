@@ -14,11 +14,8 @@ const baseline = { primary, folder: null, policy: null, remember: false, direct:
 const initial = { ...baseline, expected: baseline, confirm: false }
 function setup() {
   const saved = new Map<string, Record<string, unknown>>()
-  const data: Pick<AppData, 'inspect' | 'setKey'> = {
-    inspect(file) {
-      const value = saved.get(file)
-      return value ? { kind: 'read', value } : { kind: 'missing' }
-    },
+  const data: Pick<AppData, 'readChecked' | 'setKey'> = {
+    readChecked: (file) => ({ ok: true, value: saved.get(file) }),
     setKey(file, key, value) {
       saved.set(file, { ...saved.get(file), [key]: value })
     }
@@ -34,6 +31,22 @@ function setup() {
 }
 const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
 describe('Lokale Anbietereinstellungen', () => {
+  it.each(['io', 'corrupt', 'unsupported-version'] as const)(
+    'sperrt bei %s den Zugriff und schreibt keine Ersatzwerte',
+    (reason) => {
+      const setKey = vi.fn()
+      const prefs = createProviderPreferences(
+        { readChecked: () => ({ ok: false, reason }), setKey },
+        () => primary,
+        () => [primary]
+      )
+      expect(prefs.get(root)).toEqual({ reason: 'storage' })
+      expect(prefs.active(primary.instanceId)).toBe(false)
+      expect(prefs.enabled(primary)).toBe(false)
+      expect(prefs.save(root, initial)).toEqual({ reason: 'storage' })
+      expect(setKey).not.toHaveBeenCalled()
+    }
+  )
   it('lässt einen alten Entwurf im zweiten Fenster keine neuere Sperre überschreiben', () => {
     const { preferences } = setup()
     const first = { ...initial, policy: { trusted: false }, disabled: [chat.instanceId], confirm: true }
