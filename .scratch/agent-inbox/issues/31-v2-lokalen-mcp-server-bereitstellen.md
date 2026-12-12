@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 31: Lokalen MCP-Server bereitstellen
 
 **What to build:** V2.0 · Alle V2.0-Werkzeuge aus dem Vertrag mit Cursor, Ergebnis und Ablehnungsgrund prüfen.
@@ -16,3 +20,5 @@
 - [ ] Offline-Beleg, fremde Identität und parallele Clients in isoliertem Profil testen.
 
 ## Comments
+
+- 12.12.2026 · 1b501fbdc, e72d44de0, 0fb2d9fb6, 51e48b8ed, 93bc474bd, 13a323b72 · Gebaut in Welle 4, Prüfung am Ende. Vier Tests für authentifizierte lokale Befehle bestanden. Zwei echte SDK-Clients nutzten getrennte stdio-Prozesse gegen das erzeugte Windows-Programm mit leerem PATH und isoliertem Profil. Win-Paket der endgültigen Version und macOS sind noch nicht nachgewiesen.
