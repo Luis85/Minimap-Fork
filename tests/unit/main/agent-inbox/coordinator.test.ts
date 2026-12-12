@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -15,6 +15,7 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
   let branch = 'main'
   let head = 'a'.repeat(40)
   const worktrees: AbsolutePath[] = []
+  let tracked = ''
   const services: ReturnType<typeof createInboxCoordinator>[] = []
   function start(desktop: boolean) {
     const host = inboxHost((...names) => absolutePath(join(base, 'userdata', ...names)))
@@ -30,7 +31,7 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
       desktop,
       gitFiles,
       listWorktrees,
-      trackedInbox: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
+      trackedInbox: async () => ({ stdout: tracked, stderr: '', exitCode: 0 }),
       writer: createInboxThreadWriter(files),
       files
     })
@@ -42,6 +43,7 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
     root = absolutePath(join(base, 'main'))
     common = join(root, '.git')
     worktrees.length = 0
+    tracked = ''
     branch = 'main'
     head = 'a'.repeat(40)
     await mkdir(common, { recursive: true })
@@ -100,6 +102,37 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
     two.value.close()
   })
 
+  it('erlaubt bei geschlossener App einem stdio-Prozess den Besitz, aber keine Ausführung', async () => {
+    const host = inboxHost((...names) => absolutePath(join(base, 'userdata', ...names)))
+    expect(await host.bind(root, root, true, true)).toHaveProperty('value')
+    const one = start(false)
+    const two = start(false)
+    one.onCommand(async ({ connectionId, principalId }) => ({ connectionId, principalId }))
+    expect(await one.scan(root)).toMatchObject({ value: [] })
+    expect(await one.openDelivery(root)).toHaveProperty('reason')
+    const identity = newInboxIdentity()
+    const first = await two.connect(root, identity)
+    const second = await two.connect(root, identity)
+    if ('reason' in first || 'reason' in second) throw new Error('Verbindungsaufbau fehlgeschlagen')
+    const peer = await first.value.request({})
+    const next = await second.value.request({})
+    expect(peer).toHaveProperty('principalId')
+    expect(next).not.toEqual(peer)
+    expect(await two.connect(root, { ...identity, sign: newInboxIdentity().sign })).toHaveProperty('reason')
+    first.value.close()
+    second.value.close()
+  })
+
+  it('hält die Zuordnung für normale Projektordner ohne Git und blockiert die zweite Instanz', async () => {
+    await rm(common, { recursive: true })
+    const first = start(true)
+    const second = start(true)
+    const elected = await Promise.all([first.writable(root), second.writable(root)])
+    expect(elected.filter(Boolean)).toEqual([root])
+    const owner = elected[0] ? first : second
+    expect(await owner.scan(root)).toEqual({ value: [] })
+  })
+
   it('veröffentlicht pro Stamm einmal und trennt Historie, Offline-Beleg und Branchwechsel', async () => {
     const desktop = start(true)
     const found = await desktop.resolve(root)
@@ -131,10 +164,22 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
         expect.objectContaining({ id: direct, origin: 'approval' })
       ])
     })
+    const check = join(base, 'userdata', 'inbox-checkpoint', 'agent-inbox')
+    await rm(join(check, (await readdir(check))[0]!))
+    expect(await desktop.scan(root)).toEqual({ value: [] })
+    const imported = '22222222-2222-4333-8444-555555555555'
+    tracked = `.minimap/chats/${first.threadId}/${imported}.md\0`
+    await writeFile(join(folder, imported + '.md'), text.replaceAll(first.messageId, imported))
+    expect(await desktop.scan(root)).toEqual({ value: [] })
+    await writeFile(join(folder, direct + '.md'), text.replaceAll(first.messageId, direct) + 'Geändert')
+    expect(await desktop.scan(root)).toMatchObject({ value: [{ id: direct, origin: 'conflict' }] })
     head = 'b'.repeat(40)
     expect(await desktop.scan(root)).toMatchObject({ value: [] })
     branch = 'andere'
     await writeFile(join(common, 'HEAD'), 'ref: refs/heads/andere\n')
     expect(await desktop.scan(root)).toMatchObject({ value: [] })
-  })
+    const log = join(base, 'userdata', 'inbox-publication', 'agent-inbox')
+    await rm(join(log, (await readdir(log))[0]!))
+    expect(await send(root)).toHaveProperty('reason')
+  }, 30000)
 })
