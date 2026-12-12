@@ -6,10 +6,10 @@ Die HTML-Datei lokal im Desktop-Browser öffnen. Keine Installation oder Verbind
 
 ## Empfohlener Durchlauf
 
-1. [Externe Übergabe](clickdummy.html#sim&panel) öffnen. Build ist ein unabhängiger Codex-Client. Im Panel unten den MCP-Aufruf, die Markdown-Datei und die Ereignisse prüfen. Panel schließen. Die Antwort des Prüfers erscheint als vollständige Publikation.
+1. [Externe Übergabe](clickdummy.html#sim&panel) öffnen. Build ist ein unabhängiger Codex-Client. Im Panel „MCP“ und „Markdown“ einzeln aufklappen und mit dem Ereignisprotokoll vergleichen. Ab 1000 px stehen Panel und Inbox nebeneinander. In schmaleren Fenstern das Panel schließen. Die Antwort des Prüfers erscheint als vollständige Publikation.
 2. Die Entscheidung beantworten. Der Prüfer veröffentlicht das Ergebnis für Build. Im Panel mit „Postfach lesen“ die an Build gerichteten Nachrichten abrufen. Neues Szenario setzt die Simulation zurück.
 3. [Postfach](clickdummy.html#mailbox&panel) öffnen. Mit „Ausführen“ den Auftrag übernehmen, dann „Ergebnis bestätigen“ wählen und ausführen. Die Zustellung derselben Nachricht wechselt ihren Zustand.
-4. [Entscheidung](clickdummy.html#chat=review) vertagen. Unter „⋯ → Vertagt“ wieder öffnen oder im Panel „Vertagtes fällig“ auslösen. „Meinung einholen“ lässt die Entscheidung beim Menschen. „Weitergeben“ überträgt sie.
+4. [Entscheidung](clickdummy.html#chat=review) vertagen. Unter „⋯ → Vertagt“ wieder öffnen oder im Panel „Vertagtes fällig“ auslösen. Unter „⋯“ neben „Vertagen“ liegen weitere Aktionen. „Meinung einholen“ lässt die Entscheidung beim Menschen. „Weitergeben“ überträgt sie.
 5. [Leeres Projekt](clickdummy.html#empty) öffnen, Agent anlegen, Profil speichern und im Verzeichnis eine Unterhaltung beginnen. In der Eingabe „⋯“ öffnen und „Antwort erwartet“ ausschalten. Senden und die Zustellung prüfen.
 6. [Offline](clickdummy.html#offline&sim&panel) öffnen, die vorgemerkte Veröffentlichung prüfen und „Abgleichen“ wählen. Für lokale Publikation im Panel Markdown auswählen. Unter Einstellungen → Kommunikation die Vertrauensstufe wechseln.
 7. Breite ändern, Unterhaltung und Details öffnen, über Zurück zur Liste. Titel, Text, Ticket oder `from:reviewer` suchen. Im Filtermenü kompakte Dichte und Listenbreite testen.
@@ -41,6 +41,14 @@ Die HTML-Datei lokal im Desktop-Browser öffnen. Keine Installation oder Verbind
 - [20 Agenten](clickdummy.html#tab=agents&stress)
 - [Kompakt](clickdummy.html#filter=all&compact)
 - [Mehrere Empfänger](clickdummy.html#chat=runde&round)
+
+## Prüfpunkte nach der Politur
+
+- [Aktionsliste unter Last](clickdummy.html#stress&filter=needs) mit J und K durchgehen. Auch bei zwei Aufgaben in derselben Unterhaltung wechselt die Markierung je Aktion.
+- [Entscheidung](clickdummy.html#chat=review) mit der Leertaste auswählen, mit den Pfeiltasten wechseln, mit Tab zur Anmerkung springen. Für „Eigene Antwort“ Text eingeben. „Entscheiden“ bleibt in der Unterhaltung. „Entscheiden und weiter“ öffnet die nächste Aufgabe.
+- [Aufträge](clickdummy.html#tab=jobs) mit der [unklaren Zustellung](clickdummy.html#chat=uebergabe) vergleichen. Nach Q138 steht Amber für Aufmerksamkeit und Unklarheit, Blau für Arbeit, Grün für Erfolg und Rot für Fehler. Das Zustandswort bleibt sichtbar.
+
+Die erste Prüfung ergab 24 von 40 Punkten nach Nielsen. Die größten Hürden waren doppelte Markierungen, Fokusverlust, eine verdeckte Aktion und die unklare Wirkung von „Und weiter“. Die Nachprüfung in Chromium umfasste alle 25 Szenarien bei 1280, 1030, 700 und 390 px Breite (je 900 px Höhe) sowie ausgewählte Klick- und Tastaturpfade. Der Kontrast der Uhrzeit in der gewählten Zeile stieg von 3,55 auf 5,66 zu 1 im dunklen und von 2,94 auf 5,27 zu 1 im hellen Design. Die visuelle Abnahme in Ticket 19 steht aus.
 
 ## Umfang der Simulation
 

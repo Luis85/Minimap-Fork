@@ -539,15 +539,15 @@ button, input, select, textarea { font: inherit; }
 .view-row .count.needs { color: var(--amber); font-weight: 600; }
 .view-row .count.needs::before { display: inline-block; width: 7px; height: 7px; margin-inline-end: 5px; border-radius: 50%; background: currentColor; content: ''; vertical-align: 1px; }
 
-/* Wörter einer Zustellung (Q13). Farbe nur, wo sie Status ist: amber braucht dich, blau in Arbeit, rot Fehler und
-   angehalten (wie der Autopilot, Q34 dort), sonst ohne Farbe. */
-.d-queued, .d-done, .d-canceled { --status-color: var(--muted); }
-.d-approval, .d-needs { --status-color: var(--amber); }
+/* Q138: Dieselben Zustellschlüssel gelten in Liste, Nachricht und Aufträgen. */
+.d-queued, .d-canceled, .d-halted { --status-color: var(--muted); }
+.d-approval, .d-needs, .d-uncertain { --status-color: var(--amber); }
 .d-running { --status-color: var(--blue); }
-.d-failed, .d-uncertain, .d-halted, .d-invalid { --status-color: var(--red); }
+.d-done { --status-color: var(--green); }
+.d-failed, .d-invalid { --status-color: var(--red); }
 .dword { display: inline-flex; align-items: center; gap: 5px; color: var(--status-color, var(--muted)); font-weight: 600; white-space: nowrap; }
 .dword::before { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; content: ''; }
-.d-queued .dword::before, .dword.d-queued::before, .dword.d-done::before, .dword.d-canceled::before { background: transparent; border: 1px solid currentColor; box-sizing: border-box; }
+.d-queued .dword::before, .dword.d-queued::before, .dword.d-canceled::before { background: transparent; border: 1px solid currentColor; box-sizing: border-box; }
 
 /* Seite „Inbox“: Kopf wie die Übersicht (OverviewTop.vue), darunter Liste und Verlauf nebeneinander. */
 /* Seitenrand wie die Übersicht (.overview in EnvironmentView.vue): Der Kopf liegt nicht in .overview, darum hier. */
@@ -804,7 +804,7 @@ summary{cursor:pointer;font-weight:600}
 .inbox-body{grid-template-columns:var(--vlist,320px) minmax(0,1fr) auto}
 @container ws (min-width:1200px){.conv-details{position:static;width:300px}}
 @container ws (max-width:799px){.inbox-body{grid-template-columns:minmax(0,1fr)}.inbox-body.show-conv .chat-pane,.inbox-body:not(.show-conv) .conv{display:none}.conv .bar .back{display:grid}.chat-pane{border:0}.vpage .optional{display:none}}
-@container ws (max-width:559px){.vnav{gap:12px;padding-inline:12px;font-size:12px}.vpage{padding:12px}.inbox .overview-title{flex-wrap:wrap}.inbox .overview-title h1{font-size:22px}.vpage td,.vpage th{padding:8px 4px}.msg-head .role,.composer kbd{display:none}.vpage .button{font-size:12px}.composer-foot{flex-wrap:wrap}}
+@container ws (max-width:559px){.vnav{gap:12px;padding-inline:12px;font-size:12px}.vpage{padding:12px}.inbox .overview-title{flex-wrap:wrap}.inbox .overview-title h1{font-size:var(--text-l)}.vpage td,.vpage th{padding:8px 4px}.msg-head .role,.composer kbd{display:none}.vpage .button{font-size:12px}.composer-foot{flex-wrap:wrap}}
 @media(max-width:1051px){body:not(.show-side) .environment{grid-template-columns:0 minmax(0,1fr)}body:not(.show-side) .explorer{display:none}}
 @media(max-width:1051px){
  body:not(.show-side) .environment{grid-template-columns:minmax(0,1fr);grid-template-areas:'workspace' 'status'}
@@ -817,7 +817,51 @@ summary{cursor:pointer;font-weight:600}
 .chat-item .state .dword{flex-shrink:0}
 .vnav{padding-inline:0}
 .messages .msg:last-child{padding-bottom:20px}
-.ask .ask-actions .button{padding-inline:7px}
+.ask .ask-actions .button{padding-inline:9px}
+.ask-actions .secondary{display:flex;align-items:center;gap:4px;margin-left:auto}
+.options label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+.ask textarea{display:block;min-height:44px}
+.ask textarea::placeholder{color:var(--muted)}
+.conv:has(.ask[data-ask]) .composer textarea{min-height:44px}
+.conv .new-messages{align-self:center;flex:none;margin:4px auto}
+.chat-pane{container-type:inline-size}
+.chat-pane .config-tabs button{flex:auto}
+@container (max-width:304px){
+ .chat-pane .config-tabs button{padding-inline:3px}
+ .chat-pane .config-tabs .n{display:block}
+}
+.chat-item time,.msg-head time,.view-row .count,.chat-item .tag,.row .place,.row .number{color:var(--muted)}
+.light{--hidden:var(--muted)}
+.light .button.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
+@media(min-width:1000px){
+ body:has(#proto-panel:not([hidden])) .app-frame{margin-right:clamp(340px,30vw,420px)}
+ #proto-panel{inset:0 0 0 auto;width:clamp(340px,30vw,420px);max-height:none;border:0;border-left:1px dashed var(--line-strong);border-radius:0}
+}
+@media(min-width:1052px) and (max-width:1479px){
+ body:not(.show-side):has(#proto-panel:not([hidden])) .environment{grid-template-columns:1fr;grid-template-areas:'workspace' 'status'}
+ body:not(.show-side):has(#proto-panel:not([hidden])) .explorer{display:none}
+}
+.conv .new-messages[hidden],.chat-item .new:empty{display:none}
+.inbox .button:disabled,.light .inbox .button:disabled{opacity:1;color:var(--muted);background:var(--inset);border-color:var(--line);font-weight:400}
+.proto-body details{min-width:0;border-top:1px solid var(--line);padding-top:8px}
+.proto-body summary{cursor:pointer;font-weight:600}
+.proto-body .proto-row select{flex:1}
+.proto-body pre{margin:8px 0;user-select:text}
+@container ws (max-width:480px){
+ .ask dl{display:block}
+ .ask dt{display:inline}
+ .ask dt::after{content:' · '}
+ .ask dd{display:inline}
+ .ask dd::after{content:'';display:block;margin-bottom:4px}
+ .ask-actions .secondary{margin-left:0}
+ .ask{padding:9px 10px}
+ .ask dl,.options{margin-block:5px}
+ .options label{padding-block:4px}
+ .ask textarea{min-height:36px;height:36px;margin-bottom:6px}
+ .ask textarea:focus{height:60px}
+ .ask .ask-actions .button{padding-inline:6px}
+ .conv:has(.ask[data-ask]) .composer{padding-block:6px;gap:4px}
+}
 .conv .messages{scroll-padding-bottom:16px}
 .vpage td{max-width:320px}
 .vpage td:first-child .button{padding-left:0}
@@ -876,7 +920,8 @@ summary{cursor:pointer;font-weight:600}
     <select id="target" aria-label="Ziel"><option value="reviewer">Prüfer</option><option value="tester">Tester</option><option value="builder">Build · Postfach</option></select>
     <textarea id="payload" aria-label="Nachricht">Bitte prüfe die Frist nach dem Wiederanlauf.</textarea>
     <div class="proto-row"><button class="button primary" data-v2="publish">Ausführen</button><button class="button" data-v2="online">Abgleichen</button><button class="button" data-v2="retrieve">Postfach lesen</button></div>
-    <details open><summary>Markdown / MCP</summary><pre id="wire">Noch keine Publikation</pre></details>
+    <details open id="request"><summary>MCP</summary><pre id="wire">Noch keine Publikation</pre></details>
+    <details open id="publication" hidden><summary>Markdown</summary><pre id="markdown"></pre></details>
     <p>V2.0 und V2.1 · Lokale Simulation ohne echte Dateien oder Provider. Szenariowechsel setzt die Probe zurück.</p>
     <div class="proto-row">
       <label><input type="checkbox" id="opt-fail"> Nächster Turn scheitert</label>
@@ -1153,6 +1198,7 @@ const REPLIES = {
 
 const S = {}
 function reset() {
+  for(const key of Object.keys(S))delete S[key]
   Object.assign(S, {
     view: 'inbox', filter: 'all', chatId: 'review', showConv: true, details: false, search: '', dialog: null, dialogDraft: null,
     agents: baseAgents(), chats: baseChats(), drafts: {}, log: [], paused: false, offline: false, failNext: false, errors: false, stress: false, empty: false,
@@ -1205,6 +1251,11 @@ function chatState(c) {
 }
 
 const plain=m=>m?.text || (m?.body||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()
+function excerpt(m,limit){
+ const text=plain(m)
+ if(text.length<=limit)return text
+ return text.slice(0,limit).replace(/\s+\S*$/,'')+'…'
+}
 const btn=(text,action,id='',primary=false)=>`<button type="button" class="button ${primary?'primary':'quiet'}" data-v2="${action}" data-id="${esc(id)}">${esc(text)}</button>`
 const tabs={messages:'Nachrichten',jobs:'Aufträge',agents:'Agenten',settings:'Einstellungen'}
 const filters={needs:'Braucht dich',unread:'Ungelesen',all:'Alle',running:'In Arbeit',failed:'Fehlgeschlagen',later:'Vertagt',halted:'Angehalten',archive:'Archiv'}
@@ -1232,8 +1283,15 @@ function setupV2(){
     const example=[['Dateivorschau','Die Vorschau öffnet jetzt auch große Protokolle.'],['Verlauf im Terminal','Die letzten 80 Zeilen bleiben nach dem Wechsel erhalten.'],['Kosten pro Feature','Die Zuordnung ist vollständig.'],['Startseite','Die zuletzt geöffneten Ordner sind jetzt sortiert.'],['Übergabe unter Windows','Die Abnahme ist abgeschlossen.']][i]
     if(example){c.title=example[0];Object.assign(c.messages[0],{body:'<p>'+example[1]+'</p>',kind:'status',expects:false})}
   })
-  $('#scenario').innerHTML=Object.entries(scenes).map(([key,title])=>`<option value="${esc(key)}" ${location.hash.slice(1)===key?'selected':''}>${title}</option>`).join('')
+  $('#scenario').innerHTML=Object.entries(scenes).map(([key,title])=>`<option value="${esc(key)}" ${location.hash.slice(1).replace(/&?panel$/,'')===key.replace(/&?panel$/,'')?'selected':''}>${title}</option>`).join('')
+  for(const select of document.querySelectorAll('.proto-body select:not(#scenario)'))select.selectedIndex=0
+  $('#payload').value=$('#payload').defaultValue
+  $('#publication').hidden=true
+  $('#markdown').textContent=''
+  $('#request').hidden=false
+  $('#request summary').textContent='MCP'
   $('#wire').textContent='Noch keine Publikation'
+  $('.proto-body').scrollTop=0
   $('#write-log').innerHTML=''
 }
 function largeSet(){
@@ -1282,6 +1340,9 @@ function changeSelection(){
  S.details=false
 }
 function changeFilter(filter){S.filter=filter;changeSelection();render()}
+function actionKey(c,action){
+ return [c.id,action.m.id,action.kind,action.r].join('|')
+}
 function listPane(needs,unread,all){
  const list=visibleChats()
  const base=['needs','unread','all']
@@ -1289,14 +1350,21 @@ function listPane(needs,unread,all){
  function item(c,action){
   const m=action?.m||c.messages.at(-1)
   const st=action?.d?[action.d.s,DWORD[action.d.s]]:chatState(c)
+  const key=action ? actionKey(c,action) : c.id
+  const selected=S.chatId===c.id && (!action || key===S.currentAction)
   const title=action?.kind==='ask'?plain(m):c.title
   const label=action?.kind==='ask'?(m.kind==='decision_request'?'Entscheidung':'Frage'):st?.[1]||' '
-  return `<li><button class="chat-item ${c.unread?'unread':''}" data-chat="${c.id}" data-focus="${m?.id||''}" ${S.chatId===c.id?'aria-current="true"':''}>
+  return `<li><button class="chat-item ${c.unread?'unread':''}" data-key="${esc(key)}" data-chat="${c.id}" data-focus="${m?.id||''}" ${selected?'aria-current="true"':''}>
   <span class="t">${esc(title)}</span><time>${esc(m?.time)}</time>
-  ${S.compact?'':`<span class="snip">${esc(nameOf(m?.from||''))} · ${esc(action?c.title:plain(m))}</span>`}
-  <span class="state"><span class="dword d-${st?.[0]||'done'}">${esc(label)}</span>${S.drafts[c.id]?.text?'Entwurf':''} ${c.unread?c.unread+' neu':''} ${c.mute?'Stumm':''} ${esc(c.label||'')} <span class="tag">${c.refs[0]?esc(ticketLabel(c.refs[0])):''}</span></span></button></li>`
+  ${S.compact?'':`<span class="snip">${esc(nameOf(m?.from||''))} · ${esc(action?.r?'an '+nameOf(action.r):action?c.title:plain(m))}</span>`}
+  <span class="state"><span class="dword d-${st?.[0]||'queued'}">${esc(label)}</span>${S.drafts[c.id]?.text?'Entwurf':''} <span class="new">${c.unread?c.unread+' neu':''}</span> ${c.mute?'Stumm':''} ${esc(c.label||'')} <span class="tag">${c.refs[0]?esc(ticketLabel(c.refs[0])):''}</span></span></button></li>`
  }
- if(S.filter==='needs') items=list.flatMap(c=>attentionItems(c).map(a=>item(c,a))).join('')
+ if(S.filter==='needs'){
+  const actions=list.flatMap(c=>attentionItems(c).map(a=>({c,a,key:actionKey(c,a)})))
+  const current=actions.filter(row=>row.c.id===S.chatId)
+  if(!current.some(row=>row.key===S.currentAction))S.currentAction=current[0]?.key
+  items=actions.map(({c,a})=>item(c,a)).join('')
+ }
  else if(S.filter==='all'&&!S.search){
   const groups=['Angeheftet','Braucht dich','In Arbeit','Weitere Unterhaltungen']
   groups.forEach((g,i)=>{
@@ -1517,7 +1585,7 @@ function renderInbox() {
     return
   }
   if (!S.chats.length) {
-    ws.innerHTML = `<div class="inbox">${top}<div class="inbox-empty"><button type="button" class="button primary" data-dialog="new">${icon('plus')}Neue Unterhaltung</button><button type="button" class="button" data-dialog="agent:new">Agent anlegen</button></div></div>`
+    ws.innerHTML = `<div class="inbox">${top}<div class="inbox-empty">${S.agents.length?'<button class="button primary" data-dialog="new">Neue Unterhaltung</button>':'<button class="button primary" data-dialog="agent:new">Agent anlegen</button>'}</div></div>`
     return
   }
   const needN = open.reduce((n, c) => n + attentionItems(c).length, 0)
@@ -1528,13 +1596,25 @@ function renderInbox() {
   const conv = c ? convHtml(c) : '<div class="conv"><div class="panel-empty">Keine Unterhaltung ausgewählt</div></div>'
   const details = c && S.details ? detailsHtml(c) : ''
   ws.innerHTML = `<div class="inbox">${top}<div class="inbox-body${S.showConv ? ' show-conv' : ''}">${pane}${conv}${details}</div></div>`
+  decorate()
   const box = ws.querySelector('.messages')
   if (box) {
     box.dataset.chat = S.chatId
-    if (!keep || keep.chat !== S.chatId || keep.bottom) box.scrollTop = box.scrollHeight
-    else box.scrollTop = keep.top
+    if(!S.search){
+      if (!keep || keep.chat !== S.chatId || keep.bottom) box.scrollTop = box.scrollHeight
+      else box.scrollTop = keep.top
+    }
+    observeUnread(c,box)
+    if(!S.search && (!keep || keep.chat!==S.chatId)){
+      const message=box.querySelector('.msg:has(.ask[data-ask])')
+      if(message && message.offsetHeight>box.clientHeight)message.scrollIntoView({block:'start'})
+    }
   }
-  const lst = ws.querySelector('.chat-list'); if (lst) lst.scrollTop = listTop
+  const list=ws.querySelector('.chat-list')
+  list.scrollTop=listTop
+  const active=list.querySelector('[aria-current]')
+  if(active && (S.showConv||ws.clientWidth>=800) && active.dataset.key!==listPrev?.querySelector('[aria-current]')?.dataset.key)
+    active.scrollIntoView({block:'nearest'})
 }
 
 function deliveryLine(c, m) {
@@ -1543,17 +1623,42 @@ function deliveryLine(c, m) {
   return `<ul class="deliveries">${entries.map(([r, d]) => `<li><button type="button" data-delivery="${m.id}" title="Zustellung an ${esc(nameOf(r))}">an ${esc(nameOf(r))} <span class="dword d-${d.s === 'approval' ? 'approval' : d.s}">${DWORD[d.s]}</span>${d.reason ? `<span class="reason">${esc(d.reason)}</span>` : ''}</button></li>`).join('')}</ul>`
 }
 
+function canAnswer(m){
+ const d=S.askDraft[m.id]
+ return d?.opt!==undefined && (d.opt<m.ask.options.length || !!d.note?.trim())
+}
+function updateAnswer(field){
+ const card=field.closest('.ask')
+ const m=chatOf(S.chatId).messages.find(x=>x.id===card.dataset.ask)
+ const own=S.askDraft[m.id].opt===m.ask.options.length
+ const note=card.querySelector('textarea')
+ note.placeholder=own?'Eigene Antwort':'Anmerkung'
+ note.required=own
+ note.setAttribute('aria-label',note.placeholder)
+ for(const button of card.querySelectorAll('[data-ask-act=answer],[data-v2=next]'))button.disabled=!canAnswer(m)
+}
+
 function askHtml(c, m) {
   const a = m.ask
   if(a.state==='snoozed') return `<div class="ask resolved">Vertagt bis ${esc(a.until)} ${btn('Zurückholen','wake',m.id)}</div>`
   if (a.state !== 'open') return `<div class="ask resolved"><span class="resolution">${esc(a.resolution)} · ${esc(a.at || '')}</span></div>`
   const draft = (S.askDraft && S.askDraft[m.id]) || {}
+  const verb=m.kind==='decision_request'?'Entscheiden':'Antworten'
+  const own=draft.opt===a.options.length
+  const note=own?'Eigene Antwort':'Anmerkung'
+  const disabled=canAnswer(m)?'':'disabled'
   return `<div class="ask" data-ask="${m.id}">
     <div class="ask-head"><strong>${m.kind === 'decision_request' ? 'Entscheidung' : 'Frage'}</strong><span class="dword d-needs">braucht dich</span></div>
     <dl><dt>Grund</dt><dd>${a.reason}</dd><dt>Wenn es wartet</dt><dd>${esc(a.impact)}</dd>${c.refs.length ? `<dt>Ticket</dt><dd>${c.refs.map((r) => `<button type="button" class="ref-chip" data-ref="${r}">${esc(ticketLabel(r))}</button>`).join(' ')}</dd>` : ''}</dl>
-    <ul class="options">${a.options.map((o, i) => `<li><label><input type="radio" name="opt-${m.id}" value="${i}" ${draft.opt === i ? 'checked' : ''}><span>${esc(o)}</span></label></li>`).join('')}</ul>
-    <textarea id="note-${m.id}" data-ask-note="${m.id}" placeholder="Anmerkung" aria-label="Anmerkung">${esc(draft.note || '')}</textarea>
-    <div class="ask-actions">${btn("Vertagen …","snooze",m.id)}<button type="button" class="button" data-ask-act="answer" data-m="${m.id}" ${draft.opt === undefined && !draft.note ? 'disabled' : ''}>${m.kind === 'decision_request' ? 'Entscheiden' : 'Antworten'}</button><button type="button" class="button" data-ask-act="forward" data-m="${m.id}">Weitergeben …</button><button type="button" class="button quiet" data-ask-act="dismiss" data-m="${m.id}">Erledigen …</button></div>
+    <ul class="options">${[...a.options,'Eigene Antwort'].map((o, i) => `<li><label><input id="opt-${m.id}-${i}" type="radio" name="opt-${m.id}" value="${i}" ${draft.opt === i ? 'checked' : ''}><span>${esc(o)}</span></label></li>`).join('')}</ul>
+    <textarea id="note-${m.id}" data-ask-note="${m.id}" rows="2" placeholder="${note}" aria-label="${note}" ${own?'required':''}>${esc(draft.note || '')}</textarea>
+    <div class="ask-actions">
+      <button class="button ${S.continueReview?'':'primary'}" data-ask-act="answer" data-m="${m.id}" ${disabled}>${verb}</button>
+      <button class="button ${S.continueReview?'primary':''}" data-v2="next" data-id="${m.id}" ${disabled}>${verb} und weiter</button>
+      <div class="secondary">${btn('Vertagen …','snooze',m.id)}
+        <button class="icon-button" data-ask-act="more" data-m="${m.id}" aria-haspopup="menu" aria-label="Weitere Optionen zur Antwort">${icon('more')}</button>
+      </div>
+    </div>
   </div>`
 }
 
@@ -1871,6 +1976,7 @@ function openMenu(anchor, items) {
   const h = menu.offsetHeight
   menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`
   menu.style.top = `${r.bottom + 4 + h > innerHeight ? r.top - h - 4 : r.bottom + 4}px`
+  S.menuAnchor=anchor
   S.menu = items
   const first = menu.querySelector('[role=menuitem]:not([aria-disabled])'); if (first) first.focus()
 }
@@ -1920,11 +2026,13 @@ function chatMenu(anchor) {
 
 /* ---------- Darstellung gesamt ---------- */
 
+let readObserver
 function render() {
+  readObserver?.disconnect()
   const a = document.activeElement
   const keep = a && a.id && !dlg().contains(a) ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null
   renderTitle(); renderSidebar(); renderStatusBar()
-  if (S.view === 'sessions') renderSessions(); else { renderInbox(); decorate() }
+  if (S.view === 'sessions') renderSessions(); else renderInbox()
   if (keep) { const el = document.getElementById(keep.id); if (el && el !== document.activeElement) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.e) } catch (e) { /* kein Textfeld */ } } }
   if (S.dialog && dlg().open && ['delivery', 'autopilot', 'agents'].includes(S.dialog)) buildDialog()
 }
@@ -1947,7 +2055,7 @@ document.addEventListener('click', (ev) => {
   const ds = t.dataset
   if (ds.view === 'inbox') S.tab='messages'
   if (ds.view) { S.view = ds.view; render(); return }
-  if (ds.chat) { S.tab='messages'; selectChat(ds.chat); if(ds.focus&&!S.search) focusMessage(ds.focus); return }
+  if (ds.chat) { S.tab='messages'; S.currentAction=ds.key; selectChat(ds.chat); if(ds.focus&&!S.search) focusMessage(ds.focus); return }
   if (ds.filter) { changeFilter(ds.filter); return }
   if(ds.dialog==='agent:new' && !dlg().open){templateDialog();return}
   if(ds.dialog==='new'&&!S.agents.length){templateDialog();return}
@@ -1960,6 +2068,11 @@ document.addEventListener('click', (ev) => {
   if (ds.rm) { const c = chatOf(S.chatId); const d = draftOf(c); d.to = d.to.filter((r) => r !== ds.rm); render(); return }
   if (ds.rmref) { const c = chatOf(S.chatId); const d = draftOf(c); d.refs = d.refs.filter((r) => r !== ds.rmref); render(); return }
   if (ds.rmpart) { const c = chatOf(S.chatId); c.participants = c.participants.filter((p) => p !== ds.rmpart); const d = draftOf(c); d.to = d.to.filter((r) => r !== ds.rmpart); log(`.minimap/chats/${c.uuid}/thread.md`, `participants: [${c.participants.map((p) => `"${p}"`).join(', ')}]`); render(); return }
+  if(ds.askAct==='more'){
+    openMenu(t,[{id:'advice:'+ds.m,label:'Meinung einholen …'},{id:'forward:'+ds.m,label:'Weitergeben …'},{id:'dismiss:'+ds.m,label:'Erledigen …'}])
+    return
+  }
+  if(ds.askAct==='answer')S.continueReview=false
   if (ds.askAct) { askAction(ds.askAct, ds.m); return }
   if (ds.dAct) { deliveryAction(ds.dAct, ds.r); return }
   if (ds.sim) { simulate(ds.sim); return }
@@ -2006,6 +2119,9 @@ function action(act, t) {
 }
 
 function menuAction(id) {
+  const [operation,mid]=id.split(':')
+  if(operation==='advice')return v2Action(operation,mid)
+  if(operation==='forward'||operation==='dismiss')return askAction(operation,mid)
   if(id==='unread'){chatOf(S.chatId).messages.at(-1).read=false;chatOf(S.chatId).unread=1;render();return}
   if(id==='mute'){const row=chatOf(S.chatId);row.mute=!row.mute;render();return}
   const c = chatOf(S.chatId)
@@ -2031,7 +2147,13 @@ function resumeHalted() {
 function askAction(act, mid) {
   const c = chatOf(S.chatId)
   const m = c.messages.find((x) => x.id === mid)
-  if (act === 'answer') { const d = (S.askDraft || {})[mid] || {}; if(d.opt===m.ask.options.length&&!d.note?.trim())return; answer(c, m, d.opt !== undefined ? m.ask.options[d.opt] : '', d.note || ''); if (S.askDraft) delete S.askDraft[mid]; return }
+  if(act==='answer'){
+    if(!canAnswer(m))return
+    const d=S.askDraft[mid]
+    answer(c,m,m.ask.options[d.opt]||'',d.note?.trim()||'')
+    delete S.askDraft[mid]
+    return
+  }
   openDialog(act === 'forward' ? 'forward' : 'dismiss', mid)
 }
 
@@ -2110,7 +2232,12 @@ document.addEventListener('input', (ev) => {
   if (t.id === 'search') { S.search = t.value; changeFilter(S.filter); return }
   if(t.id==='composer'&&t.value.endsWith('@')){const d=draftOf(c);d.text=t.value;action('add-rcpt',$('[data-act=add-rcpt]'));return}
   if (t.id === 'composer') { const d = draftOf(c); const had = !!d.text.trim(); d.text = t.value; if (had !== !!d.text.trim()) render(); return }
-  if (t.dataset.askNote) { S.askDraft = S.askDraft || {}; const d = (S.askDraft[t.dataset.askNote] = S.askDraft[t.dataset.askNote] || {}); const had = !!d.note; d.note = t.value; if (had !== !!t.value) render(); return }
+  if(t.dataset.askNote){
+    const draft=S.askDraft[t.dataset.askNote]??={}
+    draft.note=t.value
+    updateAnswer(t)
+    return
+  }
   if (!S.dialogDraft) return
   const d = S.dialogDraft
   if (t.id === 'nc-title') d.title = t.value
@@ -2126,7 +2253,12 @@ document.addEventListener('change', (ev) => {
   const c = chatOf(S.chatId)
   if (t.id === 'kind') { draftOf(c).kind = t.value; render(); return }
   if (t.id === 'expects') { draftOf(c).expects = t.checked; render(); return }
-  if (t.name && t.name.startsWith('opt-')) { S.askDraft = S.askDraft || {}; const mid = t.name.slice(4); (S.askDraft[mid] = S.askDraft[mid] || {}).opt = +t.value; render(); return }
+  if(t.name?.startsWith('opt-')){
+    const draft=S.askDraft[t.name.slice(4)]??={}
+    draft.opt=Number(t.value)
+    updateAnswer(t)
+    return
+  }
   if (t.id === 'opt-fail') { S.failNext = t.checked; return }
   if (t.id === 'opt-offline') { S.offline = t.checked; if (!S.offline) resumeHalted(); render(); if (S.dialog === 'settings') buildDialog(); return }
   if (t.id === 'opt-errors') { S.errors = t.checked; S.chats = S.chats.filter((x) => x.id !== 'kaputt'); if (S.errors) { S.chats.unshift(...errorChats()); S.agents = S.agents.concat(S.agents.some((a) => a.invalid) ? [] : [{ id: 'reviewer-alt', name: 'Prüfer (alt)', desc: '', model: '', effort: '', activation: 'addressed', rights: 'read-only', targets: [], template: '', max: 1, prompt: '', invalid: 'Frontmatter: „capability_profile: admin“ unbekannt' }]) } else S.agents = S.agents.filter((a) => a.id !== 'reviewer-alt'); render(); return }
@@ -2146,7 +2278,7 @@ document.addEventListener('change', (ev) => {
 })
 
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && !$('#menu').hidden) { closeMenu(); return }
+  if (ev.key === 'Escape' && !$('#menu').hidden) { ev.preventDefault(); closeMenu(); S.menuAnchor?.focus(); return }
   if (ev.target.id === 'nc-rq' && S.dialogDraft) {
     if (ev.key === 'Escape') { ev.preventDefault(); S.dialogDraft.rOpen = false; renderNcRefs(); $('[data-act=nc-ref-toggle]').focus(); return }
     const d = S.dialogDraft; const n = ncRefMatches(d).length
@@ -2218,7 +2350,7 @@ function otherView(){
  if(S.tab==='settings')return settingsView()
  const directory=S.tab==='agents'
  const rows=directory?S.agents.map((a,i)=>[a.name,a.desc,provider(a),a.mailbox?'Nur Postfach':ACTIVATION[a.activation],availability(a),a.id,['◇','□','△','○'][i%4]]):
- jobs().map(({c,m,recipient,d})=>[c.title,plain(m).slice(0,85),nameOf(m.from),nameOf(recipient),DWORD[d.s],c.id+'|'+m.id,''])
+ jobs().map(({c,m,recipient,d})=>[c.title,excerpt(m,85),nameOf(m.from),nameOf(recipient),DWORD[d.s],c.id+'|'+m.id,'',d.s])
  const visible=rows.filter(r=>r.join(' ').toLowerCase().includes(S.query.toLowerCase())&&(!S.provider||r.includes(S.provider)))
  if(S.sort)visible.sort((a,b)=>a[0].localeCompare(b[0],'de'))
  const choices=[...new Set(rows.map(r=>r[directory?2:4]))]
@@ -2226,7 +2358,7 @@ function otherView(){
  <select id="group" aria-label="Filter"><option value="">${directory?'Alle Anbieter':'Alle Zustände'}</option>${choices.map(x=>`<option ${x===S.provider?'selected':''}>${esc(x)}</option>`).join('')}</select>
  ${directory?btn('Kommunikation','matrix')+btn('Team anlegen','team'):''}</div>
  <table><thead><tr><th>${btn((directory?'Agent':'Auftrag')+' ↕','sort')}</th><th class="optional">${directory?'Anbieter':'Von'}</th><th>${directory?'Aktivierung':'An'}</th><th>Status</th></tr></thead><tbody>
- ${visible.map(([label,desc,from,to,status,id,symbol])=>`<tr><td>${btn(symbol+' '+label,directory?'profile':'job',id)}<small>${esc(desc)}</small></td><td class="optional">${esc(from)}</td><td>${esc(to)}</td><td><span class="dword d-${status==='erledigt'?'done':status==='gescheitert'?'failed':status==='in Arbeit'?'running':'queued'}">${esc(status)}</span></td></tr>`).join('')}
+ ${visible.map(([label,desc,from,to,status,id,symbol,state])=>`<tr><td>${btn(symbol+' '+label,directory?'profile':'job',id)}<small>${esc(desc)}</small></td><td class="optional">${esc(from)}</td><td>${esc(to)}</td><td><span class="dword d-${state||({'Beschäftigt':'running','Ungültig':'invalid','Nicht verbunden':'uncertain','Nicht verfügbar':'failed'})[status]||'queued'}">${esc(status)}</span></td></tr>`).join('')}
  </tbody></table>${visible.length?'':'Keine Treffer'}</div>`
 }
 const sections={general:'Allgemein',limits:'Ausführung und Grenzen',rights:'Kommunikation',alerts:'Benachrichtigungen',mcp:'MCP und Verbindungen',files:'Protokoll und Dateien',diagnosis:'Diagnose und Wiederherstellung'}
@@ -2255,6 +2387,58 @@ function templateDialog(){
  <label>Name <input id="agentname" placeholder="Anzeigename"></label><label>Anbieter <select id="provider"><option>Claude Code</option><option>Extern · MCP</option></select></label>
  <label>Aktivierung <select id="activation"><option value="manual">Manuell</option><option value="addressed">Bei Adressierung</option><option value="mailbox">Nur Postfach</option></select></label>`,btn('Abbrechen','close')+btn('Profil bearbeiten','editTemplate','',true))
 }
+function observeUnread(c,box){
+ if(!c.unread)return
+ const unread=c.messages.filter(m=>m.from!=='human:owner'&&m.to.includes('human:owner')&&!m.read).slice(-c.unread)
+ const targets=new Map()
+ for(const m of unread){
+  const el=document.getElementById('msg-'+m.id)
+  if(el)targets.set(el,m)
+ }
+ const jump=document.createElement('button')
+ jump.className='button new-messages'
+ jump.dataset.v2='jumpNew'
+ jump.hidden=true
+ box.after(jump)
+ function updateJump(){
+  const bounds=box.getBoundingClientRect()
+  const outside=[...targets.keys()].filter(el=>{
+   const rect=el.getBoundingClientRect()
+   return rect.top>=bounds.bottom||rect.bottom<=bounds.top
+  })
+  jump.hidden=!outside.length
+  if(jump.hidden)return
+  jump.dataset.id=targets.get(outside[0]).id
+  jump.textContent=(outside[0].getBoundingClientRect().top<bounds.top?'↑ ':'↓ ')+outside.length+' neu'
+ }
+ readObserver=new IntersectionObserver(entries=>{
+  updateJump()
+  for(const entry of entries){
+   const el=entry.target
+   const msg=targets.get(el)
+   if(!msg)continue
+   clearTimeout(msg.readTimer)
+   if(!entry.isIntersecting||!document.hasFocus()||dlg().open)continue
+   msg.readTimer=setTimeout(()=>{
+    if(!el.isConnected||!document.hasFocus()||dlg().open||msg.read)return
+    msg.read=true
+    c.unread=Math.max(0,c.unread-1)
+    targets.delete(el)
+    readObserver.unobserve(el)
+    updateJump()
+    if(S.filter!=='unread'){
+     const row=[...document.querySelectorAll('.chat-item')].filter(item=>item.dataset.chat===c.id)
+     for(const item of row){
+      item.classList.toggle('unread',!!c.unread)
+      item.querySelector('.new').textContent=c.unread?c.unread+' neu':''
+     }
+     $('[data-filter=unread] .n').textContent=S.chats.filter(x=>x.lifecycle==='open'&&x.unread).length
+    }
+   },1050)
+  }
+ },{root:box,threshold:[0,0.25]})
+ for(const el of targets.keys())readObserver.observe(el)
+}
 function decorate(){
  if(S.tab!=='messages')return
  const c=chatOf(S.chatId)
@@ -2263,32 +2447,13 @@ function decorate(){
  if(!body)return
  body.style.setProperty('--vlist',(S.width||320)+'px')
  const box=$('.messages')
- if(box){
-  const unseen=c.messages.filter(m=>m.from!=='human:owner'&&m.to.includes('human:owner')&&!m.read).slice(-c.unread || c.messages.length)
-  for(const msg of unseen){
-   const el=document.getElementById('msg-'+msg.id)
-   if(!el)continue
-   const observer=new IntersectionObserver(entries=>{
-    clearTimeout(msg.readTimer)
-    if(entries[0].isIntersecting&&document.hasFocus()) msg.readTimer=setTimeout(()=>{
-     if(el.isConnected&&document.hasFocus()&&!msg.read){msg.read=true;c.unread=Math.max(0,c.unread-1);if(S.filter!=='unread')render()}
-    },1050)
-   },{root:box,threshold:0.25})
-   observer.observe(el)
-  }
-  if(unseen.length&&box.scrollHeight-box.scrollTop-box.clientHeight>45){
-   box.insertAdjacentHTML('beforeend',`<button style="position:sticky;bottom:4px" class="button" data-v2="jumpNew" data-id="${unseen[0].id}">↓ ${unseen.length} neu</button>`)
-  }
- }
+
  const compose=$('#composer')
  if(compose) {
   function grow(){compose.style.height='auto';compose.style.height=Math.min(innerHeight/3,Math.max(52,compose.scrollHeight+3))+'px'}
   compose.addEventListener('input',grow);grow()
  }
- if(box && !S.search && S.filter==='needs' && !S.showConv && box.clientWidth) {
-  const question=box.querySelector('.ask[data-ask]')
-  question?.scrollIntoView({block:'nearest'})
- }
+
  const bar=$('.conv .actions')
  if(bar)bar.insertAdjacentHTML('afterbegin',btn(c.pin?'Loslösen':'Anheften','pin'))
  const details=$('.conv-details')
@@ -2300,17 +2465,10 @@ function decorate(){
   if(author&&isAgent(m.from))author.prepend(['◇','□','△','○','◆'][S.agents.indexOf(agentOf(m.from))%5]+' ')
   if(m.kind==='handoff'){
    const content=art.querySelector('.msg-body')
-   content.innerHTML=`<details><summary>Übergabe · ${esc(plain(m).slice(0,64))}…</summary>${content.innerHTML}</details>`
+   content.innerHTML=`<details><summary>Übergabe · ${esc(excerpt(m,64))}</summary>${content.innerHTML}</details>`
   }
   if(m.from!=='human:owner'&&!m.ask&&c.lifecycle==='open')art.querySelector('.msg-head')?.insertAdjacentHTML('beforeend',`<button class="button quiet inline-action" data-v2="reply" data-id="${m.id}">Antworten</button>`)
-  if(m.ask?.state==='open'){
-   const el=art.querySelector('.ask-actions')
-   el?.insertAdjacentHTML('beforeend',btn('Meinung einholen','advice',m.id))
-   const opt=art.querySelector('.options')
-   if(opt)opt.insertAdjacentHTML('beforeend',`<li><label><input type="radio" name="opt-${m.id}" value="${m.ask.options.length}" ${S.askDraft[m.id]?.opt===m.ask.options.length?'checked':''}> Eigene Antwort</label></li>`)
-   if(S.askDraft[m.id]?.opt===m.ask.options.length&&!S.askDraft[m.id]?.note?.trim())art.querySelector('[data-ask-act=answer]').disabled=true
-   if(el&&!el.querySelector('[data-ask-act=answer]').disabled)el.insertAdjacentHTML('beforeend',btn('Und weiter','next',m.id))
-  }
+
  }
  if(S.search&&!S.search.includes(':')){
   const q=S.search.toLowerCase()
@@ -2332,12 +2490,24 @@ function demoQuestion(c,actor,text){
  ask:{reason:'Die Wiederaufnahme betrifft bereits vorgemerkte Aufträge.',impact:'Die Übergabe an Build wartet.',options:['Nur vorgemerkte Aufträge fortsetzen','Alle anhalten'],state:'open'}}
  c.messages.push(m);c.unread++;msgFile(c,m);return m
 }
+function updateSimulation(){
+ const action=$('#op').value
+ const receipt=['claim_delivery','acknowledge'].includes(action)
+ $('#target').hidden=receipt||action==='ask_human'
+ $('#payload').hidden=receipt
+ if(receipt)$('#transport').value='MCP'
+ $('#transport').disabled=receipt
+ $('[data-v2=publish]').disabled=!receipt&&!$('#payload').value.trim()
+}
 function publishDemo(){
  const actor='agent:'+$('#actor').value, to='agent:'+$('#target').value, op=$('#op').value, text=$('#payload').value.trim()
  const mcp=$('#transport').value==='MCP'
  const wire=$('#wire')
+ $('#request').hidden=false
+ $('#request summary').textContent=mcp?'MCP':'Markdown'
+ $('#publication').hidden=true
  if(!agentOf(actor)){wire.textContent='Identität fehlt';return}
- if(!text)return
+ if(!text&&!$('#payload').hidden)return
  if(mcp&&actor==='agent:builder'&&!S.connected){wire.textContent='revoked';return}
  if(op==='claim_delivery'||op==='acknowledge'){
   const task=jobs().find(x=>x.recipient===actor&&x.d.s===(op==='claim_delivery'?'queued':'claimed'))
@@ -2347,7 +2517,7 @@ function publishDemo(){
  }
  if(op!=='ask_human'&&(!agentOf(to)||!agentOf(actor).targets.includes(to))){wire.textContent='Ziel nicht freigegeben';return}
  if(actor===to&&op!=='ask_human'){wire.textContent='Selbstadressierung abgelehnt';return}
- const c={id:'demo'+hex(6),uuid:uuid(),title:'Wiederanlauf prüfen',participants:[...new Set(['human:owner',actor,to])],mode:'addressed',lifecycle:'open',unread:0,chain:{acts:0,hops:0,min:0},refs:['agent-inbox/08'],messages:[],touched:Date.now()}
+ const c={id:'demo'+hex(6),uuid:uuid(),title:'Wiederanlauf prüfen',participants:[...new Set(['human:owner',actor,...(op==='ask_human'?[]:[to])])],mode:'addressed',lifecycle:'open',unread:0,chain:{acts:0,hops:0,min:0},refs:['agent-inbox/08'],messages:[],touched:Date.now()}
  c.originalSender=actor
  S.chats.unshift(c)
  const question=op==='ask_human'
@@ -2357,7 +2527,10 @@ function publishDemo(){
  const md=S.log[0].text
  const payload={name:op,arguments:{idempotency_key:m.uuid,title:c.title,body:text,to:m.to}}
  if(op==='delegate')Object.assign(payload.arguments,{goal:text,source:c.refs[0],decisions:[],artifacts:['src/main/agent-inbox/delivery-engine.ts'],open_questions:[],next_step:'Ergebnis veröffentlichen'})
- wire.textContent=(mcp?JSON.stringify(payload,null,2)+'\n\n':'')+md
+ $('#request').hidden=!mcp
+ wire.textContent=mcp?JSON.stringify(payload,null,2):''
+ $('#publication').hidden=false
+ $('#markdown').textContent=md
  log('Watcher','Publiziert · '+(mcp?'MCP':'Markdown'))
  S.simulated=c.id
  if(!question&&m.expects){
@@ -2416,13 +2589,11 @@ function applyHash() {
   $('#proto-panel').hidden = !kv.panel; $('#proto-toggle').setAttribute('aria-expanded', String(!!kv.panel))
   closeDialog(); closeMenu()
   render()
-  /* Die laufende Antwort im Chat „Zählung“ kommt nach dem Laden an. */
-  const k = chatOf('konzept')
-  if (k && !S.empty) { const m = k.messages[0]; const d = m.deliveries['agent:architect']; if (d.s === 'running') { d.s = 'queued'; k.chain.acts -= 1; later(1500, () => tryRun(k, m, 'agent:architect')) } }
+
   if(kv.setup) v2Action('setup')
   if(kv.registration)registerBox()
   if(kv.mailbox){$('#actor').value='architect';$('#target').value='builder';$('#op').value='delegate';$('#transport').value='MCP';publishDemo();$('#actor').value='builder';$('#op').value='claim_delivery'}
-  if(kv.sim||kv.mailbox)$('#proto-panel').scrollTop=0
+  updateSimulation()
   if(kv.sim) {$('#actor').value='builder';$('#transport').value='MCP';$('#op').value='delegate';$('#target').value='reviewer';publishDemo()}
   if(kv.dialog) {
     const [dk, arg] = String(kv.dialog).split(':')
@@ -2446,10 +2617,17 @@ function v2Action(action,id){
   case 'retrieve':{
    const agent='agent:'+$('#actor').value
    const messages=S.chats.flatMap(t=>t.messages.filter(x=>x.to.includes(agent)).map(x=>({thread_id:t.uuid,from:x.from,kind:x.kind,body:plain(x)})))
+   $('#request').hidden=false
+   $('#request').open=true
+   $('#request summary').textContent='MCP'
    $('#wire').textContent=agent==='agent:builder'&&!S.connected?'revoked':JSON.stringify({name:'list_messages',messages:messages.slice(-8)},null,2)
    log('Postfach',nameOf(agent)+' · '+messages.length+' Nachrichten');return
   }
-  case 'sidebar':document.body.classList.toggle(innerWidth<=1051?'show-side':'hide-side');return
+  case 'sidebar':{
+   const compact=innerWidth<=1051||(!$('#proto-panel').hidden&&innerWidth<1480)
+   document.body.classList.toggle(compact?'show-side':'hide-side')
+   return
+  }
   case 'tab': S.tab=id;S.query='';S.provider='';break
   case 'close':closeDialog();return
   case 'jumpNew':focusMessage(id);return
@@ -2470,9 +2648,17 @@ function v2Action(action,id){
   case 'reply': Object.assign(draftOf(c),{parent:id,to:[m.from],round:false,expects:false});render();$('#composer')?.focus();return
   case 'unquote':delete draftOf(c).parent;break
   case 'next':{
+   if(!canAnswer(m))return
+   S.continueReview=true
    askAction('answer',id)
-   const next=S.chats.find(x=>attentionItems(x).length)
-   if(next){S.filter='needs';selectChat(next.id);focusMessage(attentionItems(next)[0].m.id)}
+   S.filter='needs'
+   const next=visibleChats()[0]
+   if(next){
+    const item=attentionItems(next)[0]
+    S.currentAction=actionKey(next,item)
+    selectChat(next.id)
+    focusMessage(item.m.id)
+   }else{changeSelection();render()}
    return
   }
   case 'advice':{
@@ -2541,9 +2727,15 @@ document.addEventListener('click',e=>{
  const button=e.target.closest('[data-v2]')
  if(button)v2Action(button.dataset.v2,button.dataset.id)
 })
+$('#payload').addEventListener('input',updateSimulation)
 document.addEventListener('change',e=>{
  const el=e.target
- if(el.id==='scenario'){location.hash=el.value;return}
+ if(el.id==='scenario'){
+  const scenario=el.value
+  location.hash=scenario.includes('panel')?scenario:[scenario,'panel'].filter(Boolean).join('&')
+  return
+ }
+ if(el.id==='op')updateSimulation()
  if(el.id==='light')document.body.classList.toggle('light',el.checked)
  if(el.id==='group'){S.provider=el.value;render()}
  if(el.id==='width'){S.width=Number(el.value);render()}
@@ -2555,7 +2747,11 @@ document.addEventListener('change',e=>{
  }
 })
 document.addEventListener('keydown',e=>{
- if(dlg().open||S.tab!=='messages')return
+ if(e.key==='Escape'&&!$('#proto-panel').hidden&&!dlg().open&&$('#menu').hidden&&$('#proto-panel').contains(e.target)){
+  $('#proto-close').click()
+  return
+ }
+ if(e.defaultPrevented||!$('#menu').hidden||S.view!=='inbox'||dlg().open||S.tab!=='messages')return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();S.showConv=false;render();$('#search')?.focus();return}
  if(e.target.matches('input,textarea,select'))return
  if(e.key==='Escape'){S.showConv=false;S.details=false;render();return}
@@ -2567,8 +2763,8 @@ document.addEventListener('keydown',e=>{
   if(next){e.preventDefault();next.click()}
  }
 })
-$('#proto-toggle').addEventListener('click', () => { const p = $('#proto-panel'); p.hidden = !p.hidden; $('#proto-toggle').setAttribute('aria-expanded', String(!p.hidden)) })
-$('#proto-close').addEventListener('click', () => { $('#proto-panel').hidden = true; $('#proto-toggle').setAttribute('aria-expanded', 'false') })
+$('#proto-toggle').addEventListener('click', () => { const p = $('#proto-panel'); p.hidden = !p.hidden; $('#proto-toggle').setAttribute('aria-expanded', String(!p.hidden)); if(!p.hidden)$('#scenario').focus() })
+$('#proto-close').addEventListener('click', () => { $('#proto-panel').hidden = true; $('#proto-toggle').setAttribute('aria-expanded', 'false'); $('#proto-toggle').focus() })
 $('#proto-reset').addEventListener('click', () => { location.hash = ''; applyHash() })
 window.addEventListener('hashchange', applyHash)
 applyHash()
