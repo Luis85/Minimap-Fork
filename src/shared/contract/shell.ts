@@ -37,7 +37,7 @@ const program = schemaOf<ShellProgram>()(
 )
 
 export const shell = {
-  startAgent: request('shell.startAgent', {
+  startAgent: request('shell.start-agent', {
     in: v.strictObject({
       instanceId,
       prompt: v.pipe(

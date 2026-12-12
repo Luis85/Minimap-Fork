@@ -21,6 +21,7 @@ import { runsElsewhere } from '../../../../shared/session'
 import { originIcon, originTitle, statusClass, sessionStatusTitle } from '../../sessions/status'
 import { providerLabel } from '../../sessions/session-identity'
 import { useTerminalsStore } from '../../stores/terminals'
+import { useSessionsStore } from '../../stores/sessions'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionMenuStore } from '../../stores/session-menu'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
@@ -48,6 +49,7 @@ const emit = defineEmits<{
 }>()
 
 const terminals = useTerminalsStore()
+const inventory = useSessionsStore()
 
 const newSessions = useNewSessionStore()
 
@@ -130,7 +132,7 @@ const statusText = computed(
     startStatusText(props.session.status, build.value, {
       starting: starting.value,
       failed: failed.value
-    }) || t.value.providerSettings.unknown
+    }) || inventory.statusFallback(props.session.id)
 )
 /** Das Model kurz (`model-name.ts`); der Tooltip nennt es ganz. */
 const modelText = computed(() => shortModel(props.session.model))
