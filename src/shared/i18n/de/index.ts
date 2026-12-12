@@ -5,6 +5,7 @@ import { failures } from './failures'
 import { files } from './files'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
+import { inboxAccess } from './inbox-access'
 import { language } from './language'
 import { menu } from './menu'
 import { sessionDialogs } from './sessionDialogs'
@@ -30,6 +31,7 @@ export const de = {
   setup,
   inbox,
   inboxProfile,
+  inboxAccess,
   sidebar
 }
 

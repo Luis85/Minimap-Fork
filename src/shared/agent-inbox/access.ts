@@ -1,0 +1,61 @@
+import * as v from 'valibot'
+import { inboxIdSchema, messageSchema } from './model'
+
+export const inboxRights = [
+  'read',
+  'send',
+  'create',
+  'delegate',
+  'claim',
+  'activate',
+  'continue',
+  'round',
+  'execute'
+] as const
+export const inboxTrust = ['approval', 'verified', 'trusted'] as const
+const label = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(128))
+const time = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(8640000000000000))
+const rights = v.pipe(
+  v.array(v.picklist(inboxRights)),
+  v.maxLength(inboxRights.length),
+  v.check((values) => new Set(values).size === values.length)
+)
+export const registrationSchema = v.strictObject({
+  actor: v.pipe(messageSchema.entries.from, v.startsWith('agent:')),
+  name: label,
+  rights,
+  targets: v.pipe(
+    v.array(messageSchema.entries.from),
+    v.maxLength(100),
+    v.check((values) => new Set(values).size === values.length)
+  ),
+  until: v.optional(time)
+})
+const desired = v.strictObject({ ...registrationSchema.entries, provider: label, role: label })
+export const accessGrantSchema = v.strictObject({
+  generation: inboxIdSchema,
+  client: label,
+  state: v.picklist(['pending', 'approved', 'revoked', 'rejected', 'expired']),
+  persistent: v.boolean(),
+  canPersist: v.boolean(),
+  requested: desired,
+  previous: v.optional(desired)
+})
+const trust = v.picklist(inboxTrust)
+export const accessSnapshotSchema = v.strictObject({ grants: v.array(accessGrantSchema), trust })
+export const accessDecisionSchema = v.variant('kind', [
+  v.strictObject({ kind: v.literal('trust'), trust }),
+  v.strictObject({ kind: v.picklist(['once', 'always', 'reject', 'revoke']), generation: inboxIdSchema })
+])
+export const accessResultSchema = v.union([
+  v.strictObject({ value: accessSnapshotSchema }),
+  v.strictObject({
+    reason: v.picklist(['unauthorized', 'invalid_input', 'conflict', 'unavailable', 'expired', 'revoked'])
+  })
+])
+export type InboxRight = (typeof inboxRights)[number]
+export type InboxScope = v.InferOutput<typeof registrationSchema>
+export type InboxAccessDecision = v.InferOutput<typeof accessDecisionSchema>
+export type InboxGrant = v.InferOutput<typeof accessGrantSchema>
+export type InboxAccessSnapshot = v.InferOutput<typeof accessSnapshotSchema>
+export type InboxAccessResult = v.InferOutput<typeof accessResultSchema>

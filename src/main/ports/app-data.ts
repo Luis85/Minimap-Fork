@@ -7,6 +7,7 @@
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
 export const APP_FILES = {
   settings: 'settings.json',
+  inboxAccess: 'inbox-access.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
   newSession: 'new-session.json',

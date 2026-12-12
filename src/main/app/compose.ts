@@ -12,6 +12,7 @@
  * Alles steht in einer Liste (`lifecycle.ts`, technik/163); das Beenden der App
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
+import { createInboxAccess } from '../agent-inbox'
 import { createAppFiles, type AppFiles, type SystemHost } from '../host'
 import {
   createCanvasWatch,
@@ -185,6 +186,7 @@ function build(
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
+  const inboxAccess = createInboxAccess(appData)
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
   // unter Windows den Helfer).
@@ -378,6 +380,7 @@ function build(
         system,
         menus: parts.menus,
         appData,
+        inboxAccess,
         appFiles,
         list: sessions,
         opener,
