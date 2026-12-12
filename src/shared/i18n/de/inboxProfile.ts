@@ -1,4 +1,7 @@
 export const inboxProfile = {
+  reviewRoles: 'Rollen prüfen',
+  waitingRoles: (count: number) =>
+    count === 1 ? 'Eine Rolle wartet auf Freigabe.' : count + ' Rollen warten auf Freigabe.',
   roles: 'Rollenfreigaben',
   reviewHint: 'Geänderte Rollen und Anbieter unter Kommunikation für die Ausführung freigeben.',
   reviewed: 'Keine ungeprüften Rollen.',
