@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 88: Überarbeitungen mit Rückmeldungen prüfen
 
 **What to build:** Der Vergleich seit Übergabe zeigt zugeordnete Rückmeldungen und ermöglicht erneutes Kommentieren.
@@ -16,3 +20,5 @@ M6 · Agenten-Review · [Spezifikation, Q2, Q36, Q43, Q45, Q100](../specs/markdo
 - [ ] Vom markierten Absatz über eine simulierte Session bis zur Überarbeitung testen. Prüfen und Rücknahme bleiben getrennt.
 
 ## Comments
+
+- eac3f57cd gebaut in Welle 14, Prüfung am Ende.
