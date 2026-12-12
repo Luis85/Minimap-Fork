@@ -205,7 +205,7 @@ class Scan {
     }
   }
 
-  private async threadMetadata(folder: EntryPath, id: string, entries: FolderEntry[]): Promise<Thread | undefined> {
+  async threadMetadata(folder: EntryPath, id: string, entries: FolderEntry[]): Promise<Thread | undefined> {
     const metadata = entries.find((entry) => entry.name === 'thread.md')
     const entry = childEntry(folder, 'thread.md')
     if (!metadata) {
@@ -220,6 +220,70 @@ class Scan {
     }
     if (await this.safeReferences(entry, 'thread', thread.value)) return thread.value
   }
+}
+
+// Für das Senden in einen bestehenden Chat genügt eine sichtbare, eindeutige
+// Nachricht. Andere Unterhaltungen liefern nur Dateinamen, niemals Inhalte.
+async function otherNames(scan: Scan, folders: FolderEntry[], threadId: string) {
+  const names = new Set<string>()
+  const others = folders.filter(
+    (item) => item.kind === 'folder' && item.name !== threadId && v.is(inboxIdSchema, item.name)
+  )
+  for (let i = 0; i < others.length; i += threadBatchSize) {
+    await Promise.all(
+      others.slice(i, i + threadBatchSize).map(async (item) => {
+        const folder = childEntry(chatDir, item.name)
+        if (!folder) return
+        for (const entry of await scan.folder(folder)) names.add(entry.name)
+      })
+    )
+  }
+  return names
+}
+
+async function validParent(
+  scan: Scan,
+  folder: EntryPath,
+  entries: FolderEntry[],
+  other: Set<string>,
+  candidate: MessageCandidate
+) {
+  const parent = candidate.replyTo
+  if (!parent) return candidate.kind !== 'response' && candidate.kind !== 'decision'
+  if (parent === candidate.id || other.has(parent + '.md')) return false
+  const reply = entries.find((item) => item.name === parent + '.md')
+  return !!reply && !!(await scan.message(folder, candidate.threadId, reply))
+}
+
+async function visibleWitness(
+  scan: Scan,
+  folder: EntryPath,
+  entries: FolderEntry[],
+  other: Set<string>,
+  threadId: string,
+  actor: string
+) {
+  for (const found of filesWithSuffix(entries)) {
+    if (found.name === 'thread.md' || other.has(found.name)) continue
+    const candidate = await scan.message(folder, threadId, found)
+    if (!candidate || !(candidate.from === actor || candidate.to.includes(actor))) continue
+    if (await validParent(scan, folder, entries, other, candidate)) return candidate
+  }
+}
+
+export async function visibleThread(files: ReadFiles, root: AbsolutePath, threadId: string, actor: string) {
+  const scan = new Scan(files, root)
+  const folder = childEntry(chatDir, threadId)
+  if (!folder || !v.is(inboxIdSchema, threadId)) return
+  const folders = await scan.folder(chatDir)
+  if (!folders.some((item) => item.kind === 'folder' && item.name === threadId)) return
+  const entries = await scan.folder(folder)
+  const thread = await scan.threadMetadata(folder, threadId, entries)
+  if (!thread?.participants.includes(actor)) return
+  const other = await otherNames(scan, folders, threadId)
+  if (!scan.result.complete) return
+  const witness = await visibleWitness(scan, folder, entries, other, threadId, actor)
+  if (witness) return { ...thread, messages: [witness] }
 }
 
 function reviewMessages(scan: InboxScan): void {
