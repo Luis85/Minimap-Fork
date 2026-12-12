@@ -103,8 +103,8 @@ function queuedState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], 
       return { status: 'awaiting_approval', reason: 'file-approval' }
     if (manual) return { status: 'awaiting_approval', reason: 'manual' }
   }
-  if (old?.status === 'blocked' && old.reason === 'provider-unavailable')
-    return { status: 'blocked', reason: 'provider-unavailable' }
+  if (old?.status === 'blocked' && old.reason && !['mailbox', 'claimed', 'received'].includes(old.reason))
+    return { status: 'blocked', reason: old.reason }
   return { status: 'queued' }
 }
 
@@ -155,6 +155,9 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
     sessionId: current?.sessionId,
     runId: claim.claimId,
     attempt: old?.attempt ?? 0,
+    task: old?.task,
+    sender: message.from,
+    starts: old?.starts,
     firstStartedAt: old?.firstStartedAt,
     updatedAt: now,
     ...state

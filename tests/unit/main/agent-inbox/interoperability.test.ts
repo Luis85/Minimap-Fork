@@ -237,6 +237,7 @@ describe('Windows-Matrix der Inbox-Wege mit isoliertem Profil', { timeout: 12000
       expect(task['origin']).toBe('managed')
       if (continuation) {
         expect(task['continuation']).toBe('all')
+        expect(await engine.manage({ action: 'pause', correlationId: assignment })).toEqual({ ok: true })
         await engine.refresh()
         expect(app.starts).toHaveLength(1)
         expect(engine.runningCount()).toBe(0)
@@ -270,7 +271,11 @@ describe('Windows-Matrix der Inbox-Wege mit isoliertem Profil', { timeout: 12000
       )
       await app.observe()
       const reply = state(response['message_id'])
-      if (continuation) expect(reply?.status).not.toBe('awaiting_approval')
+      if (continuation) {
+        expect(reply?.status).toBe('queued')
+        expect(app.starts).toHaveLength(1)
+        expect(await engine.manage({ action: 'resume', correlationId: assignment })).toEqual({ ok: true })
+      }
       if (reply?.status === 'awaiting_approval') await engine.control({ id: reply.id, action: 'run' })
       await vi.waitFor(() => expect(state(response['message_id'])?.status).toBe('completed'), { timeout: 30000 })
       await app.observe()

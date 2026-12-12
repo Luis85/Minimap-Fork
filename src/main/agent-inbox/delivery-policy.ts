@@ -1,3 +1,4 @@
+import { effectiveLimits, held, waiting } from './chain-controls'
 import { managedPrompt } from './managed-context'
 import type {
   DeliveryChain,
@@ -71,7 +72,8 @@ export function authorized(
 }
 
 /** Zähler für das Read-Model aus denselben reservierten Versuchen wie die Grenzen. */
-function deliveryChains(records: Iterable<DeliveryRecord>, now: number): DeliveryChain[] {
+function deliveryChains(journal: DeliveryJournal, now: number): DeliveryChain[] {
+  const records = journal.deliveries.values()
   const chains = new Map<string, DeliveryChain>()
   for (const { correlationId, attempt, delegated, firstStartedAt } of records) {
     const current = chains.get(correlationId) ?? { correlationId, activations: 0, delegations: 0, minutes: 0 }
@@ -81,7 +83,10 @@ function deliveryChains(records: Iterable<DeliveryRecord>, now: number): Deliver
       current.minutes = Math.max(current.minutes, Math.floor((now - firstStartedAt) / 60_000))
     chains.set(correlationId, current)
   }
-  return [...chains.values()]
+  return [...chains.values()].map((chain) => {
+    const rule = journal.chains.get(chain.correlationId)
+    return { ...chain, paused: rule?.paused, ended: rule?.ended, limits: effectiveLimits(journal, chain.correlationId) }
+  })
 }
 
 function chainUsage(row: DeliveryRecord, records: Iterable<DeliveryRecord>, now: number) {
@@ -107,7 +112,8 @@ export function chainDeadline(
 }
 
 export function turnDeadline(row: DeliveryRecord, journal: DeliveryJournal, now: number) {
-  const { deliveries, settings } = journal
+  const { deliveries } = journal
+  const settings = effectiveLimits(journal, row.correlationId)
   const chainEnd = chainDeadline(row, deliveries.values(), settings, now)
   const turnEnd = now + settings.turnMinutes * 60_000
   return turnEnd < chainEnd
@@ -161,19 +167,21 @@ export function turnPrompt(
 }
 
 function eligible(row: DeliveryRecord, active: DeliveryRecord[], paused: string[]): boolean {
-  if (row.status !== 'queued' && !(row.status === 'blocked' && row.reason === 'provider-unavailable')) return false
+  if (!waiting(row)) return false
   if (paused.includes(row.threadId)) return false
   return !active.some(({ threadId, recipient }) => threadId === row.threadId || recipient === row.recipient)
 }
 
 export function nextCandidate(
-  journal: Pick<DeliveryJournal, 'deliveries' | 'pausedThreads'>,
+  journal: DeliveryJournal,
   active: DeliveryRecord[],
   seen: ReadonlySet<string>,
   lastThread: string | undefined
 ): DeliveryRecord | undefined {
   const records = [...journal.deliveries.values()]
-  const choices = records.filter((row) => !seen.has(row.id) && eligible(row, active, journal.pausedThreads))
+  const choices = records.filter(
+    (row) => !seen.has(row.id) && !held(journal, row) && eligible(row, active, journal.pausedThreads)
+  )
   const prioritized = choices.filter(({ approved }) => approved)
   const group = prioritized.length ? prioritized : choices
   const threadIds = [...new Set(records.map(({ threadId }) => threadId))]
@@ -225,6 +233,7 @@ export function deliverySnapshot(
     pausedThreads: journal.pausedThreads,
     authStatus,
     journalAvailable: journal.available,
-    chains: deliveryChains(journal.deliveries.values(), now)
+    pausedAgents: journal.pausedAgents,
+    chains: deliveryChains(journal, now)
   }
 }
