@@ -27,6 +27,17 @@ Aus dem Grilling ([01](issues/01-grilling-updates.md)), Runde 1, 2026-12-12.
 6. **Anzeige.** Ein ruhiger Eintrag mit Wort und Version („Update bereit · 0.2.0“), ein Klick zeigt Details und Release-Notes. Keine Systembenachrichtigung, kein Dialog.
 7. **Installieren bei laufender Arbeit.** Das Update installiert sich beim nächsten normalen Beenden (`autoInstallOnAppQuit`) oder sofort über „Neu starten und aktualisieren“. Dieser Knopf geht durch die vorhandene Rückfrage beim Beenden: laufende Sessions und Terminals mit Status als Wort, Abbrechen möglich.
 
+Runde 2, 2026-12-12.
+
+8. **Release-Build.** Ein GitHub-Actions-Workflow startet bei einem Tag `v*`, baut macOS, Windows und Linux parallel und lädt Pakete, `latest*.yml` und Blockmaps als **Entwurf** eines Releases hoch. Veröffentlicht wird der Entwurf von Hand. Der Workflow bricht ab, wenn Tag und Version in `package.json` nicht übereinstimmen.
+9. **Eigenes Feature „Release-Workflow“.** Release-Workflow und Regeln für Version und Tag sind ein eigenes Feature im Epic `releasing-and-publishing`. „Updates“ deckt nur ab, was die App tut, und seine Tickets warten auf dieses Feature. `release/02` verweist darauf; der Bereich `release` bleibt im Epic `early-access-release`.
+10. **Windows-Installer.** NSIS, pro Benutzer (`%LOCALAPPDATA%`), One-Click, ohne Administratorrechte. So installieren sich Updates ohne UAC-Abfrage. Unsigniert warnt SmartScreen bei der ersten Installation.
+11. **Einstellungen.** „Automatisch nach Updates suchen“ und „Vorabversionen einbeziehen“ sind Häkchen im App-Menü neben „Nach Updates suchen …“, gespeichert in `settings.json`. Kein Einstellungsfenster.
+12. **Release-Notes.** Die Details zeigen den Text des GitHub-Releases über die vorhandene Markdown-Vorschau (bereinigt, Links öffnen im Browser) und einen Link zur Release-Seite. Unter macOS (nur Hinweis) steht dort der Download-Link.
+13. **Fehler.** Eine automatische Prüfung, die scheitert (offline, GitHub nicht erreichbar oder begrenzt), bleibt still. Eine Prüfung von Hand und die Details zeigen den Zustand als Wort („Update gescheitert: Download unvollständig“) mit „Erneut versuchen“. Ein beschädigter Download wird verworfen und nie installiert. Alles steht im Protokoll der App.
+14. **Nur Release-Builds prüfen.** Der Updater ist nur in Paketen aus dem Release-Workflow an, über eine Kennung beim Bauen. `npm run dev`, `npm run install-app` und lokale `build:*` prüfen nicht; „Über Minimap“ zeigt dort „Updates: aus (lokaler Build)“.
+15. **Kein Überspringen, kein Downgrade, nur AppImage.** Kein „Diese Version überspringen“, kein Zurückgehen auf eine ältere Version. Unter Linux aktualisiert sich nur das AppImage; liegt es in einem Ordner ohne Schreibrecht, gilt der Hinweis-Weg wie unter macOS. Keine `.deb`/`.rpm`.
+
 ## Tickets
 
 [issues/](issues/)
