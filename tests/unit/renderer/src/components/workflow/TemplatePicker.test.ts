@@ -144,15 +144,13 @@ describe('TemplatePicker für eine Session ohne Feature', () => {
     )
     expect(wrapper.get('h1').text()).toBe('Neue Session mit Vorlage')
     expect(names(wrapper)).toEqual([
-      'Clickdummy',
       'Grilling ohne Ticket',
       'Idee zu Feature',
       'Recherche ohne Ticket',
       'Worktree vorbereiten'
     ])
     expect(wrapper.find('.chip.standard').exists()).toBe(false)
-    // Nach ID geordnet steht „Clickdummy“ (design-studio/08) vorn und ist gewählt.
-    expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toMatch(/^Baue einen Clickdummy/)
+    expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toMatch(/^\/grilling\n\n/)
     expect(wrapper.get('.hint').text()).toBe('Ohne Feature.')
     expect(wrapper.find('.with-options').exists()).toBe(false)
     wrapper.unmount()
@@ -162,7 +160,6 @@ describe('TemplatePicker für eine Session ohne Feature', () => {
     const { wrapper } = mountPicker({ entry: 'session', none: true, startLabel: 'Weiter' }, { kind: 'session', file })
     expect(names(wrapper)).toEqual([
       'Keine Vorlage',
-      'Clickdummy',
       'Grilling ohne Ticket',
       'Idee zu Feature',
       'Recherche ohne Ticket',
@@ -184,15 +181,15 @@ describe('TemplatePicker für eine Session ohne Feature', () => {
   it('setzt die Datei hinter den Skill, wenn der Prompt keinen Platzhalter hat, und „Weiter“ meldet den geänderten Text', async () => {
     const { wrapper } = mountPicker({ entry: 'session', none: true, startLabel: 'Weiter' }, { kind: 'session', file })
     const radios = wrapper.findAll('input[type="radio"]')
-    await radios[3]!.setValue()
+    await radios[2]!.setValue()
     expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toMatch(
       /^@"Meine Notiz \(alt\)\.md"\n\nIch habe eine Idee/
     )
-    await radios[2]!.setValue()
+    await radios[1]!.setValue()
     expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toMatch(
       /^\/grilling @"Meine Notiz \(alt\)\.md"\n\n/
     )
-    const picked = useWorkflowTemplatesStore().templatesOf('session')[1]!
+    const picked = useWorkflowTemplatesStore().templatesOf('session')[0]!
     await wrapper.get('textarea').setValue('Bereite den Worktree vor, dann warte.')
     await wrapper.get('form').trigger('submit')
     expect(wrapper.emitted('start')![0]).toEqual([
