@@ -1,0 +1,123 @@
+import { describe, expect, it, vi } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import { providers } from '@src/shared/contract/providers'
+import { createProviderRegistry } from '@src/main/providers'
+import { routeProviders } from '@src/main/ipc/routes/providers'
+import { createWindowScopes } from '@src/main/page/window-scope'
+import type { Page } from '@src/main/ports/page'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { routeHarness } from '@tests/support/route-harness'
+
+const target = { instanceId: 'test', kind: 'native' } as const
+const options = { model: 'm', effort: 'low', profile: 'read-only' } as const
+function setup() {
+  const page = { id: 1, isDestroyed: () => false, isLoading: () => false, isCrashed: () => false, send: vi.fn() }
+  const scopes = createWindowScopes(vi.fn())
+  const environmentOf = vi.fn(() => ({ path: absolutePath('/a'), name: 'A' }))
+  const native = fakeNativeProvider()
+  const capabilities = vi.spyOn(native, 'capabilities').mockResolvedValue({
+    value: {
+      version: '1',
+      models: [{ id: 'm', efforts: ['low'], defaultEffort: null }],
+      profiles: ['read-only', 'approval'],
+      features: { stream: 'confirmed', sandbox: 'confirmed', 'command-approval': 'unconfirmed' }
+    }
+  })
+  const registry = createProviderRegistry()
+  registry.register({ instanceId: 'test', native })
+  const { call } = routeHarness<Page>((router) => routeProviders(router, registry, { environmentOf }, scopes.scopeOf))
+  return { call, page, registry, native, capabilities, environmentOf }
+}
+
+describe('Angebote am Router', () => {
+  it('führt bei der Aufzählung keine Probe aus und lehnt doppelte Instanzen ab', async () => {
+    const { registry, native, call, page, capabilities } = setup()
+    expect(registry.register({ instanceId: 'test', native })).toEqual({ reason: 'duplicate-instance' })
+    expect(registry.register({ instanceId: ' ', native })).toEqual({ reason: 'invalid-instance' })
+    expect(await call(providers.targets, undefined, page)).toEqual([target])
+    expect(await call(providers.offer, { ...target, kind: 'terminal' }, page)).toEqual({ reason: 'unknown-target' })
+    expect(await call(providers.offer, { ...target, instanceId: 'other' }, page)).toEqual({ reason: 'unknown-target' })
+    expect(capabilities).not.toHaveBeenCalled()
+  })
+  it('prüft Modell, Aufwand und Freigabe und lässt nur bestätigte Aktionen zu', async () => {
+    const { call, page } = setup()
+    expect(await call(providers.offer, { ...target, options }, page)).toMatchObject({
+      value: { target, state: 'ready', actions: ['start'], options: { profiles: ['read-only'] } }
+    })
+    for (const change of [{ model: 'x' }, { effort: 'high' }, { profile: 'approval' as const }]) {
+      expect(await call(providers.offer, { ...target, options: { ...options, ...change } }, page)).toEqual({
+        reason: 'invalid-options'
+      })
+    }
+  })
+  it('weist fremde Startdaten bereits vor der Probe zurück', async () => {
+    const { call, page, capabilities } = setup()
+    for (const data of [
+      { file: 'foo' },
+      { args: [] },
+      { env: {} },
+      { command: 'x' },
+      { cwd: '/other' },
+      { threadId: 'x' },
+      { token: 'x' }
+    ]) {
+      await expect(call(providers.offer, { ...target, ...data }, page)).rejects.toThrow()
+      await expect(call(providers.offer, { ...target, options: { ...options, ...data } }, page)).rejects.toThrow()
+    }
+    const mixed = { instanceId: 'test', kind: 'terminal' as const, options }
+    await expect(call(providers.offer, mixed, page)).rejects.toThrow()
+    expect(capabilities).not.toHaveBeenCalled()
+  })
+  it('verwirft Antworten nach dem Wechsel der Umgebung und prüft das Fenster', async () => {
+    const { call, page, environmentOf } = setup()
+    const pending = call(providers.offer, target, page)
+    environmentOf.mockReturnValue({ path: absolutePath('/b'), name: 'B' })
+    expect(await pending).toEqual({ reason: 'missing-environment' })
+    const closed = { ...page, isDestroyed: () => true }
+    expect(await call(providers.targets, undefined, closed)).toEqual([])
+    expect(await call(providers.offer, target, closed)).toEqual({ reason: 'missing-environment' })
+  })
+  it('isoliert hängende und fehlerhafte Proben auch bei gleicher Instanz in zwei Apps', async () => {
+    vi.useFakeTimers()
+    try {
+      const a = setup(),
+        b = setup()
+      a.capabilities.mockReturnValue(new Promise(() => {}))
+      const launch = vi.fn()
+      a.registry.register({
+        instanceId: 'other',
+        native: a.native,
+        terminal: { strategy: 'direct', launch, availability: async () => ({ value: { models: [] } }) }
+      })
+      const pending = a.call(providers.offer, target, a.page)
+      const direct = { instanceId: 'other', kind: 'terminal' } as const
+      expect(await a.call(providers.targets, undefined, a.page)).toEqual([
+        target,
+        direct,
+        { ...target, instanceId: 'other' }
+      ])
+      expect(await a.call(providers.offer, direct, a.page)).toMatchObject({ value: { target: direct, state: 'ready' } })
+      expect(launch).not.toHaveBeenCalled()
+      expect(await b.call(providers.offer, target, b.page)).toMatchObject({ value: { state: 'ready' } })
+      b.capabilities.mockRejectedValue(new Error('intern'))
+      expect(await b.call(providers.offer, target, b.page)).toEqual({ reason: 'unavailable' })
+      await vi.runAllTimersAsync()
+      expect(await pending).toEqual({ reason: 'timeout' })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('sperrt fehlerhafte Antworten und fehlende Sicherheitszusagen', async () => {
+    const { call, page, capabilities } = setup()
+    const result = await capabilities()
+    if ('reason' in result) throw new Error(result.reason)
+    const forged = { ...result.value, token: 'intern' }
+    capabilities.mockResolvedValueOnce({ value: forged })
+    expect(await call(providers.offer, target, page)).toEqual({ reason: 'invalid-result' })
+    capabilities.mockResolvedValueOnce({ value: { ...result.value, features: { stream: 'confirmed' } } })
+    expect(await call(providers.offer, target, page)).toEqual({ reason: 'unsupported' })
+    capabilities.mockResolvedValueOnce({ value: { ...result.value, profiles: ['approval'] } })
+    expect(await call(providers.offer, target, page)).toEqual({ reason: 'unsupported' })
+  })
+})

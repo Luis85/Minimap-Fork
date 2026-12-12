@@ -41,6 +41,8 @@ import { routeInbox } from './inbox'
 import { routeNative } from './native'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { routePreview } from './preview'
+import { routeProviders } from './providers'
+import type { ProviderRegistry } from '../../providers'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
@@ -110,6 +112,7 @@ export interface RouteDependencies {
   appData: AppData
   appFiles: AppFiles
   nativeSessions: NativeSessions
+  providers: ProviderRegistry
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
@@ -156,6 +159,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeNative(router, parts.nativeSessions, registry, scopeOf),
+      routeProviders(router, parts.providers, registry, scopeOf),
       routeNewSession(router, {
         platform,
         cli,

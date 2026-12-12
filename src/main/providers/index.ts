@@ -1,0 +1,83 @@
+import * as v from 'valibot'
+import { nativeCapabilities } from '../../shared/sessions/native-provider'
+import {
+  acceptsOptions,
+  instanceId,
+  providerOffer,
+  terminalCatalogue,
+  type OfferRequest,
+  type ProviderOffer,
+  type ProviderTarget
+} from '../../shared/sessions/provider-offer'
+import type { ProviderInstance } from '../ports/provider-instance'
+import type { NativeAgentProvider } from '../ports/native-agent-provider'
+
+async function nativeOptions(native: NativeAgentProvider) {
+  const reply = await native.capabilities()
+  if ('reason' in reply) return reply
+  const parsed = v.safeParse(nativeCapabilities, reply.value)
+  if (!parsed.success) return { reason: 'invalid-result' } as const
+  const { features, models, profiles } = parsed.output
+  if (features.stream !== 'confirmed' || features.sandbox !== 'confirmed' || !models.length)
+    return { reason: 'unsupported' } as const
+  const approvals = features['command-approval'] === 'confirmed' && features['file-approval'] === 'confirmed'
+  const allowed = profiles.filter((item) => item === 'read-only' || approvals)
+  return allowed.length ? { models, profiles: allowed } : ({ reason: 'unsupported' } as const)
+}
+
+async function terminalOptions(terminal: NonNullable<ProviderInstance['terminal']>) {
+  const reply = await terminal.availability()
+  if ('reason' in reply) return reply
+  const parsed = v.safeParse(terminalCatalogue, reply.value)
+  return parsed.success ? { ...parsed.output, profiles: [] } : ({ reason: 'invalid-result' } as const)
+}
+
+async function probe(input: OfferRequest, instance: ProviderInstance): Promise<ProviderOffer> {
+  const { instanceId, kind } = input
+  const options = kind === 'native' ? await nativeOptions(instance.native!) : await terminalOptions(instance.terminal!)
+  if ('reason' in options) return { reason: options.reason }
+  if (!acceptsOptions(input, options)) return { reason: 'invalid-options' }
+  return { value: { target: { instanceId, kind }, state: 'ready', actions: ['start'], options } }
+}
+
+// Ein langsamer Anbieter hält weder die Zielliste noch eine andere Probe auf.
+async function bounded(read: () => Promise<ProviderOffer>): Promise<ProviderOffer> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<ProviderOffer>((resolve) => {
+    timer = setTimeout(() => resolve({ reason: 'timeout' }), 30000)
+  })
+  try {
+    const result = v.safeParse(providerOffer, await Promise.race([read(), timeout]))
+    return result.success ? result.output : { reason: 'invalid-result' }
+  } catch {
+    return { reason: 'unavailable' }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export function createProviderRegistry() {
+  const instances = new Map<ProviderTarget['instanceId'], ProviderInstance>()
+  function register(instance: ProviderInstance) {
+    const parsed = v.safeParse(instanceId, instance.instanceId)
+    if (!parsed.success) return { reason: 'invalid-instance' } as const
+    if (instances.has(parsed.output)) return { reason: 'duplicate-instance' } as const
+    instances.set(parsed.output, { ...instance })
+    return { value: true } as const
+  }
+  function targets() {
+    const all: ProviderTarget[] = []
+    for (const [instanceId, instance] of instances) {
+      if (instance.terminal) all.push({ instanceId, kind: 'terminal' })
+      if (instance.native) all.push({ instanceId, kind: 'native' })
+    }
+    return all
+  }
+  async function offer(input: OfferRequest): Promise<ProviderOffer> {
+    const instance = instances.get(input.instanceId)
+    if (!instance?.[input.kind]) return { reason: 'unknown-target' }
+    return bounded(() => probe(input, instance))
+  }
+  return { register, targets, offer }
+}
+export type ProviderRegistry = ReturnType<typeof createProviderRegistry>
