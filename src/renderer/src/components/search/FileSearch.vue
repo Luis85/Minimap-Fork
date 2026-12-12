@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { measureAfterPaint } from '../../util/performance'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { MAX_SEARCH_FILES } from '../../../../shared/explorer'
 import { queryPieces } from '../../explorer/fuzzy'
 import { useFileFeed } from '../../composables/use-file-feed'
@@ -22,10 +22,10 @@ import {
 } from '../../search/file-search-logic'
 import { nameParts } from '../../search/name-parts'
 import type { SearchState } from '../../search/search-messages'
-import AppIcon from '../ui/AppIcon.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import ModalDialog from '../ui/ModalDialog.vue'
+import MarkedText from './MarkedText.vue'
+import SearchDialog from './SearchDialog.vue'
 
 /**
  * Die Auswahl einer Datei nach ihrem Namen, für Canvas und Ticket-Referenzen;
@@ -74,7 +74,7 @@ const countText = computed(() => {
 let enterPending = false
 let queryStartedAt: number | undefined
 
-const field = useTemplateRef('field')
+const dialog = useTemplateRef('dialog')
 const list = useTemplateRef('list')
 
 // Die Markierung bleibt zu sehen, auch nach neuer Eingabe oder neuen Dateien.
@@ -127,7 +127,7 @@ function keydown(event: KeyboardEvent): void {
     key: event.key,
     isComposing: event.isComposing,
     repeat: event.repeat,
-    inField: event.target === field.value
+    inField: dialog.value?.isField(event.target) ?? false
   })
   if (!swallowed) return
   event.preventDefault()
@@ -139,163 +139,73 @@ function keydown(event: KeyboardEvent): void {
   else if (action === 'previous') move(-1)
   else if (action === 'enter') enter()
 }
-
-// Der Fokus bleibt im Feld, auch bei einem Klick auf Treffer, Hinweise oder den
-// Rand. Sonst käme Esc auch bei der Ansicht darunter an.
-function pressed(event: MouseEvent): void {
-  if (event.target !== field.value) event.preventDefault()
-}
-
-/** Ein Klick neben das Fenster trifft den Dialog selbst. */
-function clicked(event: MouseEvent): void {
-  if (event.target === event.currentTarget) emit('close')
-}
-
-onMounted(() => field.value!.focus())
 </script>
 
 <template>
-  <!--
-    Ein modales <dialog>: Was dahinter liegt, ist so lange nicht bedienbar, auch
-    das Terminal.
-  -->
-  <!-- `return-focus`: Beim Schließen geht der Fokus dorthin zurück, wo er vorher war. -->
-  <ModalDialog
-    kind="search"
-    return-focus
+  <SearchDialog
+    ref="dialog"
+    v-model="query"
     class="file-search"
     :aria-label="t.files.fileSearch.label"
+    :field-label="t.files.fileSearch.field"
+    controls="file-hits"
+    :active-descendant="activeDescendant"
+    :placeholder="t.files.fileSearch.placeholder"
+    :close-label="t.files.fileSearch.close"
     @close="$emit('close')"
-    @mousedown="pressed"
-    @click="clicked"
     @keydown="keydown"
   >
-    <div class="box">
-      <div class="search-input-line">
-        <svg class="line-icon" viewBox="0 0 20 20" aria-hidden="true">
-          <circle cx="8.5" cy="8.5" r="4.7" />
-          <path d="m12 12 4 4" />
-        </svg>
-        <input
-          ref="field"
-          v-model="query"
-          type="text"
-          role="combobox"
-          :aria-label="t.files.fileSearch.field"
-          aria-expanded="true"
-          aria-controls="file-hits"
-          aria-autocomplete="list"
-          :aria-activedescendant="activeDescendant"
-          autocomplete="off"
-          spellcheck="false"
-          :placeholder="t.files.fileSearch.placeholder"
-        />
-        <button
-          class="icon-button square close"
-          type="button"
-          :aria-label="t.files.fileSearch.close"
-          @click="$emit('close')"
+    <template #icon>
+      <svg class="line-icon" viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="8.5" cy="8.5" r="4.7" />
+        <path d="m12 12 4 4" />
+      </svg>
+    </template>
+    <div class="results" :aria-busy="busy">
+      <ul id="file-hits" ref="list" role="listbox" :aria-label="t.files.fileSearch.hits">
+        <li
+          v-for="({ hit, name }, index) in labeledHits"
+          :id="`file-hit-${index}`"
+          :key="hit.path"
+          role="option"
+          :aria-selected="index === highlighted"
+          :class="{ highlighted: index === highlighted }"
+          :title="visibleName(hit.path)"
+          @click="pick(hit)"
         >
-          <AppIcon name="close" />
-        </button>
-      </div>
-      <div class="results" :aria-busy="busy">
-        <ul id="file-hits" ref="list" role="listbox" :aria-label="t.files.fileSearch.hits">
-          <li
-            v-for="({ hit, name }, index) in labeledHits"
-            :id="`file-hit-${index}`"
-            :key="hit.path"
-            role="option"
-            :aria-selected="index === highlighted"
-            :class="{ highlighted: index === highlighted }"
-            :title="visibleName(hit.path)"
-            @click="pick(hit)"
-          >
-            <FileGlyph :name="hit.name" />
-            <span class="hit-label">
-              <bdi class="name">
-                <template v-for="({ text, match }, part) in name" :key="part">
-                  <mark v-if="match">{{ text }}</mark><template v-else>{{ text }}</template>
-                </template>
-              </bdi>
-              <bdi v-if="hit.folder !== undefined" class="folder">{{ folderLabel(hit.folder) }}</bdi>
-            </span>
-          </li>
-        </ul>
-      </div>
-      <p v-if="hint === 'failed'" class="hint" role="alert">{{ t.files.fileSearch.failed }}</p>
-      <LoadingNotice v-else-if="loadingLabel" class="hint" :label="loadingLabel" />
-      <p v-else-if="hint === 'noMatch'" class="hint" role="status">
-        {{ t.files.fileSearch.noMatch }}
-      </p>
-      <p v-if="state?.unreadable" class="hint">
-        {{ t.files.fileSearch.unreadable(state.unreadable) }}
-      </p>
-      <p v-if="state?.truncated" class="hint">
-        {{ t.files.fileSearch.tooManyFiles(MAX_SEARCH_FILES, MAX_SEARCH_FILES.toLocaleString(currentLocale())) }}
-      </p>
-      <footer class="search-footer">
-        <span v-if="countText">{{ countText }}</span>
-        <span
-          ><kbd class="key-hint">↑</kbd> <kbd class="key-hint">↓</kbd> {{ t.files.fileSearch.choose }} ·
-          <kbd class="key-hint">Enter</kbd> {{ t.files.fileSearch.open }} · <kbd class="key-hint">Esc</kbd>
-          {{ t.files.fileSearch.dismiss }}</span
-        >
-      </footer>
+          <FileGlyph :name="hit.name" />
+          <span class="hit-label">
+            <MarkedText class="name" :parts="name" />
+            <bdi v-if="hit.folder !== undefined" class="folder">{{ folderLabel(hit.folder) }}</bdi>
+          </span>
+        </li>
+      </ul>
     </div>
-  </ModalDialog>
+    <p v-if="hint === 'failed'" class="hint" role="alert">{{ t.files.fileSearch.failed }}</p>
+    <LoadingNotice v-else-if="loadingLabel" class="hint" :label="loadingLabel" />
+    <p v-else-if="hint === 'noMatch'" class="hint" role="status">
+      {{ t.files.fileSearch.noMatch }}
+    </p>
+    <p v-if="state?.unreadable" class="hint">
+      {{ t.files.fileSearch.unreadable(state.unreadable) }}
+    </p>
+    <p v-if="state?.truncated" class="hint">
+      {{ t.files.fileSearch.tooManyFiles(MAX_SEARCH_FILES, MAX_SEARCH_FILES.toLocaleString(currentLocale())) }}
+    </p>
+    <footer class="search-footer">
+      <span v-if="countText">{{ countText }}</span>
+      <span
+        ><kbd class="key-hint">↑</kbd> <kbd class="key-hint">↓</kbd> {{ t.files.fileSearch.choose }} ·
+        <kbd class="key-hint">Enter</kbd> {{ t.files.fileSearch.open }} · <kbd class="key-hint">Esc</kbd>
+        {{ t.files.fileSearch.dismiss }}</span
+      >
+    </footer>
+  </SearchDialog>
 </template>
 
 <style scoped>
 .file-search {
   width: min(580px, calc(100vw - 22px));
-  --offset-top: min(15dvh, 110px);
-  max-height: calc(100dvh - var(--offset-top) - 12px);
-  margin: var(--offset-top) auto auto;
-  padding: 0;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-l);
-}
-
-.file-search::backdrop {
-  background: var(--backdrop);
-}
-
-.search-input-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 13px;
-  color: var(--accent);
-  border-bottom: 1px solid var(--line);
-}
-
-.search-input-line:has(input:focus-visible) {
-  border-bottom-color: var(--line-hover);
-}
-
-input {
-  flex: 1;
-  min-width: 0;
-  /* Ohne den Rahmen der Felder (styles/fields.css): Die Zeile ist das Feld. */
-  min-height: 0;
-  padding: 7px 0;
-  border-radius: 0;
-  font: inherit;
-  color: var(--text);
-  background: transparent;
-  border: 0;
-  outline: none;
-}
-
-input::placeholder {
-  color: var(--muted);
-}
-
-.close {
-  border-radius: var(--radius-m);
 }
 
 .results {
@@ -342,12 +252,6 @@ li.highlighted {
 .folder {
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-mark {
-  color: var(--accent);
-  background: transparent;
-  font-weight: 750;
 }
 
 .hint {

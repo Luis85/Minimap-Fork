@@ -5,41 +5,41 @@
  * Fundstelle im Reiter „Text“ (suche/06): Zeilennummer und Ausschnitt; bei
  * einem Chat (suche/08) die Nummer der Nachricht.
  */
+import { computed } from 'vue'
 import type { SearchHit } from '../../search/app-search'
 import AppIcon from '../ui/AppIcon.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
+import MarkedText from './MarkedText.vue'
 import { useMessages } from '../../composables/use-i18n'
 
-defineProps<{ hit: SearchHit }>()
+const props = defineProps<{ hit: SearchHit }>()
 const t = useMessages()
+
+/** Für Screenreader: Zeile einer Datei oder Nummer der Nachricht eines Chats. */
+const lineLabel = computed(() => {
+  const { line, source } = props.hit
+  if (line === undefined) return ''
+  return source === 'chat-text' ? t.value.search.textMessage(line) : t.value.search.textLine(line)
+})
+const fileGlyph = computed(() => (props.hit.glyph && 'file' in props.hit.glyph ? props.hit.glyph.file : undefined))
+const dot = computed(() => (props.hit.glyph && 'dot' in props.hit.glyph ? props.hit.glyph.dot : undefined))
 </script>
 
 <template>
   <template v-if="hit.line !== undefined">
     <span class="line-number"
-      ><span class="visually-hidden">{{
-        hit.source === 'chat-text' ? t.search.textMessage(hit.line) : t.search.textLine(hit.line)
-      }}</span
-      ><span aria-hidden="true">{{ hit.line }}</span></span
+      ><span class="visually-hidden">{{ lineLabel }}</span><span aria-hidden="true">{{ hit.line }}</span></span
     >
-    <bdi class="snippet">
-      <template v-for="({ text, match }, part) in hit.parts" :key="part">
-        <mark v-if="match">{{ text }}</mark><template v-else>{{ text }}</template>
-      </template>
-    </bdi>
+    <MarkedText class="snippet" :parts="hit.parts" />
   </template>
   <template v-else>
     <span class="glyph">
-      <FileGlyph v-if="hit.glyph && 'file' in hit.glyph" :name="hit.glyph.file" />
-      <span v-else-if="hit.glyph && 'dot' in hit.glyph" class="status-dot" :class="hit.glyph.dot" aria-hidden="true" />
+      <FileGlyph v-if="fileGlyph" :name="fileGlyph" />
+      <span v-else-if="dot" class="status-dot" :class="dot" aria-hidden="true" />
       <AppIcon v-else :name="hit.icon" />
     </span>
     <span class="label">
-      <bdi class="name">
-        <template v-for="({ text, match }, part) in hit.parts" :key="part">
-          <mark v-if="match">{{ text }}</mark><template v-else>{{ text }}</template>
-        </template>
-      </bdi>
+      <MarkedText class="name" :parts="hit.parts" />
       <span v-if="hit.status" class="state status-word" :class="hit.status.tone">{{ hit.status.word }}</span>
     </span>
     <kbd v-if="hit.keys" class="key-hint">{{ hit.keys }}</kbd>
@@ -103,11 +103,5 @@ const t = useMessages()
   overflow: hidden;
   text-overflow: ellipsis;
   font: var(--text-m) / 1.5 var(--mono);
-}
-
-mark {
-  color: var(--accent);
-  background: transparent;
-  font-weight: 750;
 }
 </style>
