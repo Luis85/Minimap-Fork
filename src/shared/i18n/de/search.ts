@@ -15,6 +15,7 @@ export const search = {
   /** Reiter „Text“ (suche/06): unter den Fundstellen. */
   textBusy: 'Suche läuft …',
   textFailed: 'Die Textsuche ist ausgefallen.',
+  textMissing: 'Die Textsuche ist ausgefallen: ripgrep fehlt.',
   textFound: (lines: number, files: number) =>
     `${lines === 1 ? '1 Fundstelle' : `${lines} Fundstellen`} in ${files === 1 ? '1 Datei' : `${files} Dateien`}`,
   /** Vor der Zeilennummer einer Fundstelle, für Screenreader. */

@@ -10,11 +10,14 @@ const groups: SearchGroup[] = [
 
 describe('Zustand des Reiters „Text“ (suche/06)', () => {
   it('sagt unter zwei Zeichen nichts, dann Fehler vor „läuft“, „nichts“ oder die Zahlen', () => {
-    expect(textStatus({ query: 's', busy: true, failed: true, groups })).toEqual({ kind: 'short' })
-    expect(textStatus({ query: 'su', busy: true, failed: true, groups })).toEqual({ kind: 'failed' })
-    expect(textStatus({ query: 'su', busy: true, failed: false, groups })).toEqual({ kind: 'busy' })
-    expect(textStatus({ query: 'su', busy: false, failed: false, groups: [] })).toEqual({ kind: 'none' })
-    expect(textStatus({ query: 'su', busy: false, failed: false, groups })).toEqual({
+    expect(textStatus({ query: 's', busy: true, failed: 'missing', groups })).toEqual({ kind: 'short' })
+    expect(textStatus({ query: 'su', busy: true, failed: 'missing', groups })).toEqual({
+      kind: 'failed',
+      reason: 'missing'
+    })
+    expect(textStatus({ query: 'su', busy: true, failed: undefined, groups })).toEqual({ kind: 'busy' })
+    expect(textStatus({ query: 'su', busy: false, failed: undefined, groups: [] })).toEqual({ kind: 'none' })
+    expect(textStatus({ query: 'su', busy: false, failed: undefined, groups })).toEqual({
       kind: 'found',
       lines: 3,
       files: 2

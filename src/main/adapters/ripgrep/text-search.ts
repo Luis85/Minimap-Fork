@@ -22,7 +22,7 @@ export function unpackedPath(path: string): string {
 }
 
 /** Die Argumente für ripgrep: feste Zeichenkette, Groß/klein egal, JSON, `.gitignore` auch außerhalb von Git. */
-export function ripgrepArgs({ query, perFile }: Pick<TextSearchRun, 'query' | 'perFile'>): string[] {
+function ripgrepArgs({ query, perFile }: Pick<TextSearchRun, 'query' | 'perFile'>): string[] {
   return [
     '--json',
     '--no-config',

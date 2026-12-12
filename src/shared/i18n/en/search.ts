@@ -13,6 +13,7 @@ export const search: SearchMessages = {
   noMatch: (query: string) => `Nothing matches “${query}”.`,
   textBusy: 'Searching …',
   textFailed: 'Text search failed.',
+  textMissing: 'Text search failed: ripgrep is missing.',
   textFound: (lines: number, files: number) =>
     `${lines === 1 ? '1 match' : `${lines} matches`} in ${files === 1 ? '1 file' : `${files} files`}`,
   textLine: (line: number) => `Line ${line}`,

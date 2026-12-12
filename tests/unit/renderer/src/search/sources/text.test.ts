@@ -99,7 +99,7 @@ describe('Quelle „Text“ (suche/06, Q22, Q23)', () => {
     await vi.advanceTimersByTimeAsync(TEXT_DELAY_MS)
     runs[0]!.end('rg-missing')
     expect(await found).toEqual([])
-    expect(report.failed).toHaveBeenCalledOnce()
+    expect(report.failed).toHaveBeenCalledExactlyOnceWith('missing')
   })
 
   it('öffnet eine Datei an Zeile und Spalte, hier oder daneben, ein Ticket in den Ticket-Details', async () => {

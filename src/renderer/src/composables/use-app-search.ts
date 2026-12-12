@@ -9,6 +9,7 @@ import {
   tabsFor,
   withTab,
   type OpenMode,
+  type SearchFailure,
   type SearchHit,
   type SearchTab,
   type SourceId
@@ -34,7 +35,7 @@ export function useAppSearch(initialTab: SearchTab) {
   /** Quellen, deren Treffer zur Eingabe noch fehlen. */
   const pending = ref(0)
   /** Quellen, die zur Eingabe ausfielen (Text ohne ripgrep, suche/06). */
-  const failedSources = shallowRef<ReadonlySet<SourceId>>(new Set())
+  const failedSources = shallowRef<ReadonlyMap<SourceId, SearchFailure>>(new Map())
   const highlighted = ref(0)
   let controller: AbortController | undefined
 
@@ -49,7 +50,7 @@ export function useAppSearch(initialTab: SearchTab) {
       const { signal } = controller
       highlighted.value = 0
       results.value = new Map()
-      failedSources.value = new Set()
+      failedSources.value = new Map()
       const asked = idle ? [] : sourcesFor(tab, all)
       pending.value = asked.length
       for (const source of asked) {
@@ -67,8 +68,8 @@ export function useAppSearch(initialTab: SearchTab) {
           partial: (hits: readonly SearchHit[]): void => {
             if (!signal.aborted) results.value = new Map(results.value).set(source.id, hits)
           },
-          failed: (): void => {
-            if (!signal.aborted) failedSources.value = new Set(failedSources.value).add(source.id)
+          failed: (reason: SearchFailure): void => {
+            if (!signal.aborted) failedSources.value = new Map(failedSources.value).set(source.id, reason)
           }
         }
         try {
@@ -95,7 +96,7 @@ export function useAppSearch(initialTab: SearchTab) {
       ? textStatus({
           query: parsed.value.query,
           busy: pending.value > 0,
-          failed: failedSources.value.has('text'),
+          failed: failedSources.value.get('text'),
           groups: groups.value
         })
       : undefined

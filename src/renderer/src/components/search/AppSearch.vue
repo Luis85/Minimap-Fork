@@ -166,7 +166,9 @@ onMounted(() => field.value?.focus())
           </li>
         </ul>
       </div>
-      <p v-if="search.text.value?.kind === 'failed'" class="hint failure" role="alert">{{ t.search.textFailed }}</p>
+      <p v-if="search.text.value?.kind === 'failed'" class="hint failure" role="alert">
+        {{ search.text.value.reason === 'missing' ? t.search.textMissing : t.search.textFailed }}
+      </p>
       <p v-else-if="search.text.value?.kind === 'busy'" class="hint" role="status">{{ t.search.textBusy }}</p>
       <p v-else-if="search.text.value?.kind === 'found'" class="hint" role="status">
         {{ t.search.textFound(search.text.value.lines, search.text.value.files) }}

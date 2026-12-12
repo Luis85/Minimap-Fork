@@ -107,8 +107,11 @@ export interface HitGroup {
  */
 export interface SearchProgress {
   partial(hits: readonly SearchHit[]): void
-  failed(): void
+  failed(reason: SearchFailure): void
 }
+
+/** Warum eine Quelle ausfiel: `missing` ihr fehlt ein Werkzeug (ripgrep), `failed` es lief und scheiterte. */
+export type SearchFailure = 'missing' | 'failed'
 
 /**
  * Eine Kategorie der Suche (Q32). `search` bekommt die Eingabe ohne Präfix und
@@ -214,7 +217,7 @@ export function flatHits(groups: readonly SearchGroup[]): SearchHit[] {
 }
 
 /** Im Reiter „Text“ (Q22): die Treffer je Datei, Ticket oder Chat, in der Folge ihres ersten Treffers. */
-export function headedGroups(hits: readonly SearchHit[]): SearchGroup[] {
+function headedGroups(hits: readonly SearchHit[]): SearchGroup[] {
   const groups = new Map<string, { head: HitGroup; hits: SearchHit[] }>()
   for (const hit of hits) {
     if (!hit.group) continue

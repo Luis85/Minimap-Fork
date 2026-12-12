@@ -147,7 +147,7 @@ export function textSource(input: TextSourceInput): SearchSource {
       hits.push(...matches.map((match) => hitOf(linked, match)))
       progress?.partial([...hits])
     })
-    if (end.failure && !signal.aborted) progress?.failed()
+    if (end.failure && !signal.aborted) progress?.failed(end.failure === 'rg-missing' ? 'missing' : 'failed')
     return hits
   }
 

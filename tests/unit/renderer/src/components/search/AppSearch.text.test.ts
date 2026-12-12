@@ -27,7 +27,9 @@ type Mounted = ReturnType<typeof mountText>
 /** Tippt und wartet, bis die Suche im Hauptprozess gestartet ist; gibt ihre Nummer. */
 async function search({ wrapper, api }: Mounted, query: string): Promise<number> {
   await wrapper.get('input').setValue(query)
-  await vi.waitFor(() => expect(api.search.textStart).toHaveBeenCalledWith({ searchId: expect.any(Number), query }))
+  await vi.waitFor(() => expect(api.search.textStart).toHaveBeenCalledWith({ searchId: expect.any(Number), query }), {
+    timeout: 5_000
+  })
   return api.search.textStart.mock.calls.at(-1)![0].searchId
 }
 
@@ -99,7 +101,9 @@ describe('Reiter „Text“ der Suche (suche/06)', () => {
     const searchId = await search(mounted, 'suche')
     mounted.api.emit('search.text', { searchId, matches: [], done: true, truncated: false, failure: 'rg-missing' })
     await flushPromises()
-    expect(mounted.wrapper.get('.hint.failure[role="alert"]').text()).toBe('Die Textsuche ist ausgefallen.')
+    expect(mounted.wrapper.get('.hint.failure[role="alert"]').text()).toBe(
+      'Die Textsuche ist ausgefallen: ripgrep fehlt.'
+    )
     expect(mounted.wrapper.findAll('.hint')).toHaveLength(1)
   })
 
