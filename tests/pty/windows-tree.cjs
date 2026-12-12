@@ -30,6 +30,11 @@ function launch() {
   else start('child', kind === 'own-group')
 }
 
+function childPid() {
+  if (kind === 'orphan' && !existsSync(file('orphan'))) return
+  if (existsSync(file('pid'))) return readFileSync(file('pid'), 'utf8')
+}
+
 if (role === 'child') {
   wait()
 } else if (role === 'parent') {
@@ -44,8 +49,7 @@ if (role === 'child') {
     clearInterval(polling)
     launch()
     const ready = setInterval(() => {
-      if (!existsSync(file('pid')) || (kind === 'orphan' && !existsSync(file('orphan')))) return
-      const pid = readFileSync(file('pid'), 'utf8')
+      const pid = childPid()
       if (!pid) return
       clearInterval(ready)
       console.log('child ' + pid)
