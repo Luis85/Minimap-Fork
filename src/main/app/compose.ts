@@ -52,6 +52,7 @@ import { quitsWhenAllClosed, showsStartOnActivate } from './window-lifecycle'
 import { folderLog, logUncaught, createStartReport, processStartClock, type StartClock } from '../diagnostics'
 import { checkClaude, createClaudeReady, claudeStatusKeeper } from '../claude-check'
 import { app as appContract } from '../../shared/contract/app'
+import type { WorkflowCipher } from '../ports/workflow-cipher'
 import type { AppData } from '../ports/app-data'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
@@ -79,6 +80,7 @@ import { createBoard, followWorkflow, workflowState } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts {
+  workflowCipher?: WorkflowCipher
   platform: HostPlatform
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
@@ -384,6 +386,7 @@ function build(
         system,
         menus: parts.menus,
         appData,
+        workflowCipher: parts.workflowCipher,
         appFiles,
         list: sessions,
         opener,

@@ -11,6 +11,7 @@ export const APP_FILES = {
   environments: 'environments.json',
   newSession: 'new-session.json',
   workflow: 'workflow.json',
+  workflowPolicy: 'workflow-policy.json',
   workflowRuns: 'workflow-runs.json',
   startedFrom: 'started-from.json',
   layouts: 'layouts.json',
