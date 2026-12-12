@@ -29,6 +29,7 @@ function setup({
 }: { after?: GitRun; gitFile?: boolean; lists?: GitRun[]; held?: boolean; initial?: GitRun } = {}) {
   let status = initial
   let holding = false
+  let attempts = 0
   const listed = [LISTED, ...lists]
   const cli = fakeGitCli({
     listWorktrees: () => (listed.length > 1 ? listed.shift()! : listed[0]!),
@@ -37,7 +38,7 @@ function setup({
     isMerged: gitOutput(''),
     unlockWorktree: gitOutput(''),
     lockWorktree: gitOutput(''),
-    removeWorktree: { reason: 'timeout' },
+    removeWorktree: () => (++attempts === 1 ? { reason: 'timeout' } : gitOutput('')),
     forceRemoveWorktree: gitOutput(''),
     pruneWorktrees: gitOutput(''),
     deleteBranch: gitOutput('')
@@ -92,6 +93,13 @@ describe('Erneut versuchen nach dem Zeitlimit', () => {
     expect(use.reserveShellFolder(`${WORKTREE}/src`)).toBeUndefined()
     expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: true })
     expect(use.reserveShellFolder(`${WORKTREE}/src`)).toBeDefined()
+  })
+
+  it('ist noch alles sauber, prüft auch Git wieder ohne --force', async () => {
+    const { activity, removal, timeOut, commands } = setup({ after: CLEAN })
+    await timeOut()
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: true })
+    expect(commands().filter((command) => /emove/.test(command))).toEqual(['removeWorktree', 'removeWorktree'])
   })
 
   it('ist darin inzwischen etwas neu, nie --force: `changed`', async () => {

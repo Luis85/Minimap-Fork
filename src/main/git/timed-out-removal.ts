@@ -10,7 +10,7 @@
  */
 import { heldAtAll } from '../../shared/git/worktree-holds'
 import { pruneCandidates } from '../../shared/git/worktree-cleanup'
-import { onlyDeletions, retryStep } from '../../shared/git/timed-out-removal'
+import { unstagedDeletions, retryStep } from '../../shared/git/timed-out-removal'
 import type { WorktreeEntry } from '../../shared/git/worktree-output'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
@@ -65,10 +65,9 @@ export function createTimedOut(platform: PathPlatform) {
 }
 
 /** Nennt `git status` im Ordner nur gelöschte Dateien? Fehlt `.git`, startet kein `status` (es läse sonst ein Repo darüber). */
-async function deletionsOnlyIn(entry: WorktreeEntry, linked: boolean, { cli }: CleanUpSources): Promise<boolean> {
-  if (!linked) return false
-  const run = await cli.status(entry.path)
-  return succeeded(run) && 'stdout' in run && onlyDeletions(run.stdout)
+async function deletionsIn(entry: WorktreeEntry, { cli }: CleanUpSources): Promise<number | null> {
+  const run = await cli.status(entry.path, 'removal')
+  return succeeded(run) && 'stdout' in run ? unstagedDeletions(run.stdout) : null
 }
 
 /** Nähme `worktree prune` andere Einträge mit? Dieselbe Regel wie „Eintrag entfernen …“. */
@@ -127,18 +126,18 @@ export async function retryRemoval(
   const step = retryStep({
     listed: !!entry,
     linked,
-    deletionsOnly: !!entry && (await deletionsOnlyIn(entry, linked, sources)),
     held: !!entry && heldAtAll(await guard.holds(entry.path)),
-    otherPrunable: !!entry && (await otherPrunable(environmentPath, others, sources, memory))
+    otherPrunable: !!entry && !linked && (await otherPrunable(environmentPath, others, sources, memory)),
+    deletions: linked ? await deletionsIn(entry, sources) : null
   })
   if (step === 'running' || step === 'changed') return { ok: false, reason: step }
   const own = !!entry && memory.isOwn(environmentPath, entry.path)
   const result: RetryResult =
     step === 'done' || !entry
       ? { ok: true }
-      : step === 'force'
-        ? await removeFolder(environmentPath, entry, own, sources, true)
-        : await pruneOne(environmentPath, entry, own, sources)
+      : step === 'prune'
+        ? await pruneOne(environmentPath, entry, own, sources)
+        : await removeFolder(environmentPath, entry, own, sources, step === 'force')
   if (result.ok) memory.markRemoved(environmentPath, [entry?.path ?? path])
   return result
 }

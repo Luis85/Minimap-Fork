@@ -144,9 +144,30 @@ describe('createWorktreeRemoval', () => {
     expect(cli.calls.some(({ command }) => command === 'forceRemoveWorktree')).toBe(false)
   })
 
+  it('nach Zeitlimit bleibt der Squash-Branch, wenn die Basis gewechselt hat', async () => {
+    const tip = 'a'.repeat(40)
+    let first = true
+    const { cli, activity, removal } = setup([], {
+      listWorktrees: () =>
+        first
+          ? listing([{ path: WORKTREE, branch: BRANCH, head: tip, locked: true }])
+          : gitOutput(`worktree /repo\nHEAD ${MAIN_HEAD}\nbranch refs/heads/andere\n\n`),
+      countCommits: gitOutput('1\n'),
+      committedPaths: gitOutput('a.txt\0'),
+      sameContent: gitOutput(''),
+      removeWorktree: { reason: 'timeout' },
+      deleteBranchAt: gitOutput('')
+    })
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'timeout' })
+    first = false
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'branch-kept' })
+    expect(cli.calls.some(({ command }) => /delete/i.test(command))).toBe(false)
+  })
+
   it('„Branch löschen …“ nach einem Squash-Merge: nur auf dem geprüften Commit, wie Aufräumen, nie -D oder -d', async () => {
     let deleteAt: GitRun = gitOutput('', 1)
     let lists = 0
+    let content = gitOutput('')
     const { cli, activity, removal } = setup(
       [],
       {
@@ -156,13 +177,16 @@ describe('createWorktreeRemoval', () => {
         countCommits: gitOutput('2\n'),
         isMerged: gitOutput('', 1),
         committedPaths: gitOutput('a.txt\0'),
-        sameContent: gitOutput(''),
+        sameContent: () => content,
         deleteBranchAt: () => deleteAt
       },
       { commitsOn: BRANCH }
     )
     expect(await removal.cleanUp('/repo', WORKTREE, activity)).toMatchObject({ ok: false, reason: 'branch-kept' })
     deleteAt = gitOutput('')
+    content = gitOutput('', 1)
+    expect(await removal.deleteKeptBranch('/repo', BRANCH)).toEqual({ ok: false, reason: 'refused' })
+    content = gitOutput('')
     expect(await removal.deleteKeptBranch('/repo', BRANCH)).toEqual({ ok: true })
     const deletions = cli.calls.filter(({ command }) => /delete/i.test(command))
     expect(deletions.map(({ command, args }) => [command, ...args])).toEqual([
