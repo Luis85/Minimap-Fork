@@ -4,8 +4,8 @@ import type { ChildProcess } from 'node:child_process'
 type Target = { type: string; [key: string]: unknown }
 type View = {
   id: unknown
-  evaluate(expression: string): Promise<unknown>
-  close(): Promise<unknown>
+  evaluate(expression: string, end?: number): Promise<unknown>
+  close(end?: number): Promise<unknown>
 }
 
 export declare function until<T>(

@@ -11,10 +11,10 @@ const targetsSchema = v.array(v.looseObject({ type: v.string() }))
 /** Fragt `probe`, bis `ok` gilt oder die Zeit um ist; Fehler zählen als „noch nicht“. */
 export async function until(probe, ok, timeout) {
   const end = Date.now() + timeout
-  while (Date.now() < end) {
+  for (let left = timeout; left > 0; left = end - Date.now()) {
     try {
       const value = await probe(end)
-      if (ok(value)) return value
+      if (ok(value) && Date.now() < end) return value
     } catch {
       /* noch nicht bereit */
     }
@@ -28,14 +28,22 @@ async function pauseBeforeRetry(end) {
   if (left > 0) await pause(Math.min(250, left))
 }
 
-/** Auch der Antwortkörper und der Verbindungsaufbau müssen in die laufende Frist passen. */
-async function within(end, run) {
+function remaining(end) {
   const left = end - Date.now()
   if (left <= 0) throw new Error('Die DevTools-Frist ist abgelaufen.')
+  return left
+}
+
+/** Auch der Antwortkörper und der Verbindungsaufbau müssen in die laufende Frist passen. */
+async function within(end, run) {
+  const left = remaining(end)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(new Error('Die DevTools-Frist ist abgelaufen.')), left)
   try {
-    return await run(controller.signal)
+    const result = await run(controller.signal)
+    // Nach einer blockierten Ereignisschleife kann die Antwort dem Zeitgeber zuvorkommen.
+    remaining(end)
+    return result
   } finally {
     clearTimeout(timer)
   }
@@ -139,6 +147,7 @@ export function devtools(app) {
   }
 
   async function connect(target, end = Date.now() + 5_000) {
+    remaining(end)
     if (connections.has(target.id)) return connections.get(target.id)
     const socket = await openSocket(target, end)
     let id = 0
@@ -146,33 +155,38 @@ export function devtools(app) {
     socket.onmessage = (event) => {
       const message = JSON.parse(event.data)
       pending.get(message.id)?.(message)
-      pending.delete(message.id)
+    }
+
+    async function evaluate(expression, deadline = Infinity, closing = false) {
+      const n = ++id
+      // Das Fenster darf schon schließen, bevor es die Antwort sendet.
+      const closed = () => pending.get(n)?.({})
+      const send = (signal) =>
+        new Promise((done, broke) => {
+          pending.set(n, done)
+          if (closing) socket.addEventListener('close', closed, { once: true })
+          signal.addEventListener('abort', () => broke(signal.reason), { once: true })
+          socket.send(
+            JSON.stringify({
+              id: n,
+              method: 'Runtime.evaluate',
+              params: { expression, returnByValue: true, awaitPromise: true }
+            })
+          )
+        })
+      try {
+        const { result, error } = await within(Math.min(deadline, Date.now() + 5_000), send)
+        if (error) throw new Error(error.message)
+        return evaluationValue(result)
+      } finally {
+        pending.delete(n)
+        if (closing) socket.removeEventListener('close', closed)
+      }
     }
     const view = {
       id: target.id,
-      async evaluate(expression) {
-        const n = ++id
-        const answer = new Promise((done, broke) => {
-          pending.set(n, done)
-          // Eine Seite, die gerade schließt, antwortet nie.
-          setTimeout(() => broke(new Error('Keine Antwort der Seite.')), 5_000).unref()
-        })
-        socket.send(
-          JSON.stringify({
-            id: n,
-            method: 'Runtime.evaluate',
-            params: { expression, returnByValue: true, awaitPromise: true }
-          })
-        )
-        const { result, error } = await answer
-        if (error) throw new Error(error.message)
-        return evaluationValue(result)
-      },
-      close() {
-        // Das Fenster darf schon schließen, bevor es die Antwort sendet.
-        const closed = new Promise((done) => socket.addEventListener('close', done, { once: true }))
-        return Promise.race([view.evaluate('window.close(), 1'), closed])
-      }
+      evaluate,
+      close: (deadline) => evaluate('window.close(), 1', deadline, true)
     }
     socket.onclose = () => connections.delete(target.id)
     connections.set(target.id, view)

@@ -89,7 +89,7 @@ export async function attachAndClose(app, project) {
 /** Wartet auf die Startseite `start` und öffnet darin die Umgebung `project`. */
 async function openEnvironment(start, project) {
   const ready = await until(
-    () => start.evaluate('typeof window.minimap?.environments'),
+    (end) => start.evaluate('typeof window.minimap?.environments', end),
     (type) => type === 'object',
     30_000
   )
@@ -104,7 +104,7 @@ function terminalShowsLine(targets, connect) {
     for (const target of await targets(end)) {
       const text = await (
         await connect(target, end)
-      ).evaluate(`document.querySelector('article.has-live .xterm-rows')?.innerText ?? ''`)
+      ).evaluate(`document.querySelector('article.has-live .xterm-rows')?.innerText ?? ''`, end)
       if (text.includes(LINE)) return true
     }
     return undefined
@@ -116,7 +116,7 @@ async function closeAll(targets, connect) {
   const end = Date.now() + 5_000
   const pages = await targets(end)
   if (!pages.length) throw new Error('Das Paket hat vor dem Schließen kein Fenster mehr.')
-  for (const target of pages) await (await connect(target, end)).close()
+  for (const target of pages) await (await connect(target, end)).close(end)
 }
 
 /** Was die Kacheln zeigen, gekürzt: für die Meldung, wenn der Lauf scheitert. */
@@ -128,7 +128,8 @@ async function tiles(targets, connect) {
       await connect(target, end)
     )
       .evaluate(
-        "[...document.querySelectorAll('article')].map((a) => a.className + ': ' + a.innerText).join(' // ') || document.body.innerText"
+        "[...document.querySelectorAll('article')].map((a) => a.className + ': ' + a.innerText).join(' // ') || document.body.innerText",
+        end
       )
       .catch(() => '')
     texts.push(`[${target.title}] ${String(text).replace(/\s+/g, ' ').slice(0, 600)}`)
