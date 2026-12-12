@@ -1,5 +1,8 @@
 import {
   createInboxCoordinator,
+  createInboxClaims,
+  createInboxDispatch,
+  createInboxAccess,
   createInboxDelivery,
   createInboxReadModel,
   createInboxThreadWriter,
@@ -7,7 +10,6 @@ import {
 } from '../agent-inbox'
 import type { AbsolutePath } from '../../shared/brands'
 import { readInboxCheckout } from '../git'
-import type { AppData } from '../ports/app-data'
 import type { AppFiles } from '../host'
 import type { AgentProvider } from '../ports/agent-provider'
 import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
@@ -24,6 +26,8 @@ import type { Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 import { appAutopilotQuestions } from './inbox-autopilot'
 import { inboxTurnContext } from './inbox-turn-context'
+
+import type { AppData } from '../ports/app-data'
 
 type Parts = {
   data: AppData
@@ -67,7 +71,13 @@ export function createAppInbox(
     branchOf,
     ...(inboxCoordinator ? { reconcile: inboxCoordinator.scan } : {})
   })
+  const inboxAccess = inboxCoordinator && createInboxAccess(parts.data, inboxCoordinator)
+  const dispatch =
+    inboxCoordinator &&
+    inboxAccess &&
+    createInboxDispatch(inboxCoordinator, createInboxClaims(inboxCoordinator), inboxAccess, files)
   const inboxDelivery = createInboxDelivery({
+    ...(dispatch ? { dispatch } : {}),
     openJournal: inboxCoordinator?.openDelivery ?? openJournal,
     watchInbox: inbox.subscribe,
     provider: agentProvider,
@@ -106,5 +116,5 @@ export function createAppInbox(
       }
     }
   }
-  return { inbox, inboxWriter, inboxDelivery, autopilotInbox, watchInbox, inboxCoordinator }
+  return { inbox, inboxWriter, inboxDelivery, autopilotInbox, watchInbox, inboxCoordinator, inboxAccess }
 }

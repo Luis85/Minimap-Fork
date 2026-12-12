@@ -10,6 +10,11 @@ export const delivery = {
     canceled: 'abgebrochen'
   },
   reasons: {
+    'file-approval': 'Lokale Datei · Bestätigung erforderlich',
+    claimed: 'Übernommen',
+    received: 'Empfang bestätigt',
+    mailbox: 'Nur Postfach',
+
     'not-installed': 'Claude Code fehlt',
     'signed-out': 'Nicht angemeldet',
     offline: 'Offline',

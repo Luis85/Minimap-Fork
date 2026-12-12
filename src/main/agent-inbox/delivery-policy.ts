@@ -187,6 +187,7 @@ export function controlledDelivery(
   action: DeliveryControl['action'],
   now: number
 ): DeliveryRecord | undefined {
+  if (row.managed && action !== 'run') return undefined
   if (action === 'cancel' && row.status !== 'running') return transition(row, 'canceled', now)
   if (action === 'run' && row.status === 'awaiting_approval' && row.reason !== 'permission-contact-unavailable')
     return transition({ ...row, approved: true }, 'queued', now)

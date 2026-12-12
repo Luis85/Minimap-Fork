@@ -1,0 +1,183 @@
+import { randomUUID } from 'node:crypto'
+import type { AbsolutePath } from '../../shared/brands'
+import type { InboxSnapshot } from '../../shared/agent-inbox/model'
+import type { InboxAccess } from './access'
+import type { InboxClaims } from './claims'
+import type { InboxCoordinator } from './coordinator'
+import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import { createInboxScanner } from './scan'
+import { candidates, project, type Candidate, type DispatchSource } from './dispatch-plan'
+import { answerTarget, type InboxAnswer, type DeliveryRuntime } from './delivery-turn'
+import type { DeliveryStatus } from '../../shared/agent-inbox/delivery'
+
+type Access = Pick<InboxAccess, 'review' | 'classifyFile'>
+const unavailable = { reason: 'unavailable' } as const
+const active = async () => true
+
+export function createInboxDispatch(
+  coordinator: InboxCoordinator,
+  claims: InboxClaims,
+  access: Access,
+  files: EnvironmentFiles
+) {
+  const profileHash = (item: DispatchSource) => files.hash.sha256OfText(JSON.stringify(item.profile))
+
+  async function outstanding(context: AbsolutePath) {
+    const resolved = await coordinator.resolve(context)
+    if ('reason' in resolved) return resolved
+    const { root, id } = resolved.value
+    const pending = await coordinator.scan(root)
+    if ('reason' in pending) return pending
+    const policy = await access.review(root, () => true)
+    if ('reason' in policy) return policy
+    const scan = await createInboxScanner(files, root)()
+    if (!scan.complete) return unavailable
+    const found = candidates(scan, pending.value, policy.value)
+    return { value: { id, root, trust: policy.value.trust, found } }
+  }
+
+  async function collect(context: AbsolutePath) {
+    const pending = await outstanding(context)
+    if ('reason' in pending) return pending
+    const { id, root, trust, found } = pending.value
+    const rows: Candidate[] = []
+    for (const item of found) {
+      const { thread, message, profile } = item
+      const offer = await claims.offer(root, {
+        threadId: thread.id,
+        messageId: message.id,
+        recipient: 'agent:' + profile.id,
+        fingerprint: message.fingerprint
+      })
+      if ('reason' in offer) {
+        if (offer.reason === 'conflict') continue
+        return offer
+      }
+      rows.push({ ...item, claim: offer.value })
+    }
+    return { value: { rows, id, trust } }
+  }
+  async function offer(context: AbsolutePath) {
+    const result = await collect(context)
+    if ('reason' in result) return result
+    return { value: result.value.rows.map((item) => item.claim) }
+  }
+
+  async function reconcile(
+    context: AbsolutePath,
+    snapshot: InboxSnapshot,
+    journal: DeliveryJournal,
+    now: number,
+    uuid: () => string
+  ) {
+    const result = await collect(context)
+    if ('reason' in result) return false
+    const { rows, id, trust } = result.value
+    const changes: DeliveryRecord[] = []
+    for (const item of rows) {
+      const old = journal.deliveries.get(item.claim.deliveryId)
+      const next = project(
+        item,
+        { inboxId: id, trust, checkout: snapshot.checkout, now, uuid, profileHash: profileHash(item) },
+        old
+      )
+      if (next) changes.push(next)
+    }
+    return changes.length > 0 && journal.append({ deliveries: changes })
+  }
+
+  async function current(context: AbsolutePath, row: DeliveryRecord) {
+    const managed = row.managed
+    if (!managed) return false
+    const result = await outstanding(context)
+    if ('reason' in result || result.value.id !== managed.inboxId) return false
+    const { trust, found } = result.value
+    const source = found.find((item) => item.message.id === row.messageId && item.profile.id === row.recipient)
+    if (!source || profileHash(source) !== managed.profileHash || source.profile.provider === 'mailbox') return false
+    if (row.approved) return true
+    return !source.manual && (source.publication.origin === 'verified' || trust === 'trusted')
+  }
+
+  async function begin(context: AbsolutePath, row: DeliveryRecord, deadline: number, live: () => boolean) {
+    if (!row.managed || !(await current(context, row))) return
+    const actor = 'agent:' + row.recipient
+    const check = async () => live() && 'value' in access.classifyFile(row.managed!.inboxId)
+    const reserved = await claims.reserve(
+      context,
+      {
+        deliveryId: row.id,
+        actor,
+        expectedRevision: row.managed.revision,
+        via: 'automatic',
+        leaseMs: 86400000,
+        deadline,
+        idempotencyKey: randomUUID()
+      },
+      check
+    )
+    if ('reason' in reserved || !reserved.value.claimId || !live()) return
+    const claimId = reserved.value.claimId
+    if (!(await current(context, row))) return
+    const started = await claims.acknowledge(
+      context,
+      { deliveryId: row.id, actor, claimId, phase: 'started', idempotencyKey: randomUUID() },
+      check
+    )
+    return 'value' in started && started.value.state === 'running' ? claimId : undefined
+  }
+
+  function outcome(context: AbsolutePath, row: DeliveryRecord) {
+    let resultId: string | undefined
+    const writeAnswer: NonNullable<DeliveryRuntime['writeAnswer']> = async (_, answer, live) => {
+      const input = publication(row, answer)
+      if (!input || !(await current(context, row))) return { reason: 'unauthorized' }
+      const published = await coordinator.publish(context, input, live)
+      if ('reason' in published) return { reason: 'failed' }
+      resultId = published.messageId
+      return { ok: true }
+    }
+    async function confirm(status: DeliveryStatus) {
+      if (!row.runId || status === 'uncertain') return
+      const phase = status === 'completed' ? 'completed' : 'failed'
+      const receipt = await claims.acknowledge(
+        context,
+        {
+          deliveryId: row.id,
+          actor: 'agent:' + row.recipient,
+          claimId: row.runId,
+          phase,
+          resultId: phase === 'completed' ? resultId : undefined,
+          idempotencyKey: randomUUID()
+        },
+        active
+      )
+      return 'value' in receipt ? receipt.value : undefined
+    }
+    return { writeAnswer, confirm }
+  }
+  return { offer, reconcile, begin, outcome }
+}
+
+function publication(row: DeliveryRecord, answer: InboxAnswer) {
+  if (!row.managed || !row.runId) return
+  const { message, decision } = answer
+  const kind: 'question' | 'assignment' | 'response' =
+    decision.kind === 'request_human' ? 'question' : decision.kind === 'delegate' ? 'assignment' : 'response'
+  return {
+    inboxId: row.managed.inboxId,
+    actor: 'agent:' + row.recipient,
+    idempotencyKey: answer.id,
+    executionId: row.runId,
+    terminal: true,
+    threadId: row.threadId,
+    replyTo: row.messageId,
+    body: decision.body,
+    kind,
+    to: [answerTarget(decision, message)],
+    expectsResponse: kind !== 'response',
+    correlationId: row.correlationId,
+    references: message.references
+  }
+}
+export type InboxDispatch = ReturnType<typeof createInboxDispatch>

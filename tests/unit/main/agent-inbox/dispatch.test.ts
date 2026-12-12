@@ -1,0 +1,207 @@
+import { randomUUID } from 'node:crypto'
+import { mkdir, mkdtemp, realpath, rm, writeFile, readFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { inboxSnapshotSchema } from '@src/shared/agent-inbox/model'
+import * as v from 'valibot'
+import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
+import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
+import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
+import {
+  createInboxCoordinator,
+  createInboxThreadWriter,
+  createInboxClaims,
+  createInboxDispatch,
+  type InboxCoordinator,
+  type InboxClaims
+} from '@src/main/agent-inbox'
+import { createInboxScanner } from '@src/main/agent-inbox/scan'
+import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
+import { DeliveryEngine } from '@src/main/agent-inbox/delivery-engine'
+import { fixtureRuntime } from './delivery-fixture'
+
+const live = async () => true
+const target = 'agent:reviewer'
+const owner = 'human:owner'
+describe('Zustellung über den gemeinsamen Anspruch', () => {
+  let root: AbsolutePath
+  let coordinator: InboxCoordinator
+  let claims: InboxClaims
+  let inboxId: string
+  let starts: string[]
+  let engines: DeliveryEngine[]
+  let trust: 'approval' | 'trusted' | 'verified'
+  beforeEach(async () => {
+    starts = []
+    engines = []
+    trust = 'approval'
+    root = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'minimap-dispatch-'))))
+    const host = inboxHost((...names) => absolutePath(join(root, 'data', ...names)))
+    coordinator = createInboxCoordinator({
+      host,
+      desktop: true,
+      files,
+      gitFiles,
+      listWorktrees: async () => ({ reason: 'missing' }),
+      writer: createInboxThreadWriter(files)
+    })
+    const entry = await coordinator.resolve(root)
+    if ('reason' in entry) throw new Error(entry.reason)
+    inboxId = entry.value.id
+    claims = createInboxClaims(coordinator)
+    await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
+  })
+  afterEach(async () => {
+    for (const engine of engines) await engine.close()
+    await coordinator.dispose()
+    await rm(root, { recursive: true, force: true })
+  })
+  const dispatch = () =>
+    createInboxDispatch(
+      coordinator,
+      claims,
+      {
+        classifyFile: () => ({ value: trust }),
+        review: async () => ({ value: { trust, grants: [] } })
+      },
+      files
+    )
+  async function profile(provider = 'claude-code', activation = 'addressed') {
+    await writeFile(
+      join(root, '.minimap', 'agents', 'reviewer.md'),
+      `---\nschema_version: 2\nid: reviewer\nname: Prüfung\nprovider: ${provider}\nactivation: ${activation}\ncapability_profile: read-only\nallowed_targets: [human:owner]\n---\nPrüfe.\n`
+    )
+  }
+  async function publish(expectsResponse = true) {
+    const result = await coordinator.publish(
+      root,
+      {
+        actor: owner,
+        inboxId,
+        to: [target],
+        idempotencyKey: randomUUID(),
+        body: 'Prüfen',
+        kind: 'assignment',
+        expectsResponse,
+        references: []
+      },
+      live
+    )
+    if ('reason' in result) throw new Error(result.reason)
+    return result
+  }
+  async function engine() {
+    const journal = await loadDeliveryJournal(coordinator.openDelivery, root)
+    if ('reason' in journal) throw new Error(journal.reason)
+    const runtime = fixtureRuntime({
+      async *startTurn(input) {
+        starts.push(input.runId)
+        yield { kind: 'result', decision: { kind: 'reply', body: 'Geprüft' } }
+      }
+    })
+    const service = new DeliveryEngine(root, journal, { ...runtime, dispatch: dispatch(), now: Date.now }, () => {})
+    engines.push(service)
+    await service.initialize()
+    service.resume()
+    return service
+  }
+  async function observe(service: DeliveryEngine) {
+    const scan = await createInboxScanner(files, root)()
+    const threads = scan.threads.map((thread) => ({
+      ...thread,
+      messages: thread.messages.map((message) => ({ ...message, isNew: true }))
+    }))
+    await service.observe(v.parse(inboxSnapshotSchema, { ...scan, revision: 1, baseline: 1, threads, checkout: null }))
+  }
+  it('startet genau einmal, veröffentlicht das Ergebnis passiv und erkennt es nach Neustart', async () => {
+    await profile()
+    const post = await publish()
+    const service = await engine()
+    await observe(service)
+    await vi.waitFor(() => expect(service.snapshot().deliveries[0]?.status).toBe('completed'), { timeout: 15000 })
+    expect(starts).toHaveLength(1)
+    const result = await claims.list(root)
+    expect(result).toMatchObject({
+      value: [{ state: 'completed', via: 'automatic', claimId: starts[0], resultId: expect.any(String) }]
+    })
+    const scan = await createInboxScanner(files, root)()
+    expect(scan.threads[0]?.messages[1]).toMatchObject({
+      replyTo: post.messageId,
+      expectsResponse: false,
+      body: 'Geprüft'
+    })
+    await engines.pop()!.close()
+    await observe(await engine())
+    expect(starts).toHaveLength(1)
+  }, 30000)
+  it('zeigt die Übernahme im externen Postfach, ohne eine Ausführung zu starten', async () => {
+    await profile('mailbox')
+    await publish()
+    const offered = await dispatch().offer(root)
+    if ('reason' in offered || !offered.value[0]) throw new Error('Zustellung fehlt')
+    const row = offered.value[0]
+    const reserved = await claims.reserve(
+      root,
+      {
+        deliveryId: row.deliveryId,
+        actor: target,
+        expectedRevision: row.revision,
+        via: 'mailbox',
+        leaseMs: 60000,
+        idempotencyKey: 'extern',
+        holder: 'kunde'
+      },
+      live
+    )
+    expect(reserved).toHaveProperty('value')
+    const service = await engine()
+    await observe(service)
+    expect(service.snapshot().deliveries[0]).toMatchObject({ reason: 'claimed' })
+    expect(starts).toEqual([])
+  }, 30000)
+  it('verweigert den automatischen Start nach Übernahme und bei fehlender Antworterwartung', async () => {
+    await profile()
+    await publish(false)
+    expect(await dispatch().offer(root)).toEqual({ value: [] })
+    await publish()
+    const offered = await dispatch().offer(root)
+    if ('reason' in offered || !offered.value[0]) throw new Error('Zustellung fehlt')
+    const row = offered.value[0]
+    await claims.reserve(
+      root,
+      {
+        deliveryId: row.deliveryId,
+        actor: target,
+        expectedRevision: row.revision,
+        via: 'mailbox',
+        leaseMs: 60000,
+        idempotencyKey: 'extern',
+        holder: 'kunde'
+      },
+      live
+    )
+    const service = await engine()
+    await observe(service)
+    expect(service.snapshot().deliveries).toMatchObject([{ reason: 'claimed' }])
+    expect(starts).toEqual([])
+  }, 30000)
+  it('fragt bei direkter Datei nach und beachtet die verschärfte Richtlinie vor dem Start', async () => {
+    await profile()
+    const post = await publish(false)
+    const folder = join(root, '.minimap', 'chats', post.threadId)
+    const text = await readFile(join(folder, post.messageId + '.md'), 'utf8')
+    const id = randomUUID()
+    await writeFile(
+      join(folder, id + '.md'),
+      text.replaceAll(post.messageId, id).replace('expects_response: false', 'expects_response: true')
+    )
+    const service = await engine()
+    await observe(service)
+    expect(service.snapshot().deliveries).toMatchObject([{ status: 'awaiting_approval', reason: 'file-approval' }])
+    trust = 'verified'
+    await service.control({ id: service.snapshot().deliveries[0]!.id, action: 'run' })
+    expect(starts).toEqual([])
+  }, 30000)
+})
