@@ -16,6 +16,8 @@ export const workflowDecision = {
   revise: 'Revise',
   submit: 'Submit decision',
   stale: 'This request is no longer pending.',
+  pending: 'Submitting decision…',
+  uncertain: 'Delivery is uncertain. Check the run.',
   done: 'Decision submitted',
   required: 'Required field'
 }

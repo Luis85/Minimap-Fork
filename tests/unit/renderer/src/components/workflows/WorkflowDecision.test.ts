@@ -1,11 +1,14 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import PendingDecisions from '@src/renderer/src/components/workflows/monitor/PendingDecisions.vue'
+import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import { mountWithApp } from '@tests/unit/mount'
 import { startWorkflow, advanceWorkflow } from '@src/shared/workflows/engine'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import type { WorkflowRun } from '@src/shared/workflows/journal'
 import WorkflowDecision from '@src/renderer/src/components/workflows/decisions/WorkflowDecision.vue'
 
-function open() {
+function question() {
   const box = { x: 0, y: 0, width: 40, height: 40 }
   const definition: WorkflowDefinition = {
     id: 'w',
@@ -45,7 +48,10 @@ function open() {
     runId,
     checkpoints: [{ sequence: 1, kind: 'ask', state: wait.state, at: 0, issued: [], questionId, invocationId }]
   }
-  return mountWithApp(WorkflowDecision, { props: { run, invocationId, questionId } })
+  return { run, invocationId, questionId }
+}
+function open() {
+  return mountWithApp(WorkflowDecision, { props: question() })
 }
 
 describe('Lokale Workflow-Entscheidung', () => {
@@ -66,7 +72,34 @@ describe('Lokale Workflow-Entscheidung', () => {
     await form.trigger('submit')
     await form.trigger('submit')
     expect(wrapper.emitted('answer')).toHaveLength(1)
-    expect(wrapper.emitted('answer')![0]).toEqual([{ answer: expect.stringContaining('"count":2') }])
+    expect(wrapper.emitted('answer')![0]).toEqual([
+      { answer: expect.stringContaining('"count":2') },
+      expect.any(Function)
+    ])
+    wrapper.unmount()
+  })
+  it('erlaubt nach einer bestätigten Ablehnung wegen veraltetem Prüfpunkt eine neue Entscheidung', async () => {
+    const { run } = question()
+    const { wrapper } = mountWithApp(PendingDecisions, { props: { run, point: run.checkpoints[0]! } })
+    const store = useWorkflowRunsStore()
+    const change = vi
+      .spyOn(store, 'change')
+      .mockImplementationOnce(async () => {
+        store.problem = 'stale'
+        return undefined
+      })
+      .mockResolvedValue('run')
+    await wrapper.get('select').setValue('accept')
+    await wrapper.get('textarea').setValue('Bericht gelesen')
+    await wrapper.get('input').setValue('2')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[type=submit]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('textarea').setValue('Bericht erneut geprüft')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(change).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[type=submit]').attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
   it('verwirft eine veraltete Frage', async () => {
