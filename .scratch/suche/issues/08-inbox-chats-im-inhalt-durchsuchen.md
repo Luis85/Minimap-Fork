@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 08: Inbox-Chats im Inhalt durchsuchen
 
@@ -17,10 +17,10 @@ Plan: [App-Suche](../specs/app-suche.md), Q17, Q22. Herkunft: [agent-inbox/16](.
 
 ## Abnahmekriterien
 
-- [ ] Nachrichten unter `.minimap/chats/` werden im Reiter „Text“ gefunden, nach Inhalt, Agent und Referenz.
-- [ ] Die Suche blockiert weder das Overlay noch die Inbox.
-- [ ] Enter öffnet den Chat in der Inbox an der Nachricht.
-- [ ] Unit-Tests; E2E: Text einer Nachricht finden und den Chat öffnen.
+- [x] Nachrichten unter `.minimap/chats/` werden im Reiter „Text“ gefunden, nach Inhalt, Agent und Referenz.
+- [x] Die Suche blockiert weder das Overlay noch die Inbox.
+- [x] Enter öffnet den Chat in der Inbox an der Nachricht.
+- [x] Unit-Tests; E2E: Text einer Nachricht finden und den Chat öffnen.
 
 ## Comments
 
@@ -28,3 +28,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q17, Q22. Herkunft: [agent-inbox/16](.
 - 2026-12-12: AFK-fertig geprüft (ready-for-orchestrator). Auf Wunsch noch nicht übergeben: wartet auf die Abnahme des Klickdummys aus 01; danach Kriterien gegen den Dummy abgleichen und auf `ready-for-agent` setzen.
 - 2026-12-12: Klickdummy abgenommen; im Lauf implement-feature auf `feature/suche` gebaut.
 - 2026-12-12: Gebaut in Welle 3 und in `feature/suche` gemergt; Prüfung am Ende des Laufs. Inbox-Filter durchsucht weiter keine Nachrichtentexte (agent-inbox UI02 „P1 Volltext“ ohne Ticket).
+- 2026-12-12: Prüfung am Ende des Laufs: `npm run check` mit Typprüfung, Lint, Format, Build, Budget und Qualität grün; Unit-Tests 8363 bestanden, 3 nur unter Last rot (ProjectSetup, claude-provider/turns), allein grün; `npm run quality:change` gegen 61a12688 ohne Befund; E2E fake 214 bestanden, 3 unter Last rot und allein grün, dazu 22b „Strg+F öffnet die Suche …“ nachgeführt und grün (Strg+F aus der Seitenleiste öffnet die Suche mit „Sessions“, wie im abgenommenen Klickdummy). Alle Kriterien erfüllt, in die Prüfspalte. Offen außerhalb des Tickets: Der Filter der Inbox durchsucht weiter keine Nachrichtentexte (agent-inbox UI02 „P1 Volltext“ hat kein Ticket).
