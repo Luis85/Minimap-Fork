@@ -65,10 +65,11 @@ function attach(
       const root = environment.path
       if (launch && launch.root !== root) return notInBackground()
       const currentCwd = !own && live?.attachId === attachId ? live.cwd : undefined
-      const cwd = launch?.cwd ?? (await sessions.attachCwd(root, sessionId, currentCwd))
+      const jobCwd = launch?.cwd ?? (await sessions.attachCwd(root, sessionId, currentCwd))
       const permission = () =>
-        attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, cwd, launch?.model)
-      return permission() ?? { id: sessionId, attachId, cwd: cwd ?? root, permission }
+        attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
+      // Der Helfer braucht nur die Attach-ID. Im Worktree würde er unter Windows das Aufräumen blockieren.
+      return permission() ?? { id: sessionId, attachId, cwd: root, permission }
     }
   })
 }
