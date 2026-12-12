@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-for (const [language, name, saved, dirty] of [
+const cases = /** @type {const} */ ([
   [
     'de',
     'Übersicht-der-Messwerte-und-Betriebsbedingungen-an-der-Flussstation-im-Dezember.md',
@@ -13,7 +13,9 @@ for (const [language, name, saved, dirty] of [
     'saved',
     'unsaved'
   ]
-]) {
+])
+
+for (const [language, name, saved, dirty] of cases) {
   test(`Dokumentleiste mit langem Namen (${language})`, async ({ page }) => {
     test.slow()
     await page.setViewportSize({ width: 1920, height: 900 })
