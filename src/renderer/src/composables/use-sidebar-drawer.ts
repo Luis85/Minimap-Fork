@@ -2,6 +2,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import type { SidebarTab } from '../../../shared/contract/app'
 import { drawerWidth } from '../frame/sidebar-width'
 import { closesDrawerOn } from '../frame/workspace-view'
+import { useDocumentFocusStore } from '../stores/document-focus'
 import { useDrawerStore } from '../stores/drawer'
 import { useSidebarStore } from '../stores/sidebar'
 import { useViewStore } from '../stores/view'
@@ -24,6 +25,7 @@ interface SidebarPanel {
  */
 export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWorkspace: () => boolean) {
   const drawer = useDrawerStore()
+  const focus = useDocumentFocusStore()
   const sidebar = useSidebarStore()
   const mainView = useViewStore()
   const layout = matchMedia('(max-width: 760px)')
@@ -31,7 +33,7 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   drawer.open = false
   const drawerVisible = computed(() => drawer.visible)
   /** Im breiten Fenster eingeklappt: keine Spalte, der Arbeitsbereich hat die volle Breite (app-rahmen/31). */
-  const sidebarClosed = computed(() => !drawer.narrow && sidebar.collapsed)
+  const sidebarClosed = computed(() => focus.active || (!drawer.narrow && sidebar.collapsed))
   /** Die Breite der Seitenleiste; die Schublade höchstens bis 24 px vor den Rand. */
   const sidebarStyle = computed(() => ({
     '--sidebar-width': `${sidebar.shown}px`,
@@ -49,6 +51,7 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
 
   /** Zeigt die Seitenleiste oder die Schublade. */
   async function revealSidebar(): Promise<void> {
+    if (focus.exit(false)) await nextTick()
     drawer.closeRightDrawer()
     if (drawer.narrow && !drawerVisible.value) drawer.open = true
     else if (sidebarClosed.value) sidebar.setCollapsed(false)
@@ -77,6 +80,10 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
    * Seitenleiste“: im schmalen Fenster die Schublade, im breiten die Spalte.
    */
   async function toggleSidebar(): Promise<void> {
+    if (focus.exit(false) && !drawer.narrow && !sidebar.collapsed) {
+      await nextTick()
+      return panel()?.focusCurrent()
+    }
     if (!drawer.narrow) {
       sidebar.setCollapsed(!sidebar.collapsed)
       if (sidebar.collapsed) return

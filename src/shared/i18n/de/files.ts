@@ -60,6 +60,7 @@ export const files = {
     source: 'Quelltext',
     closePane: 'Feld schließen',
     more: 'Weitere Aktionen für die Datei',
+    focusMode: 'Fokusmodus',
     readOnlyMarkdown: 'Nur lesen',
     limitedMarkdown: 'Nur lesen · Die Vorschau enthält die ersten 20 MiB.',
     previousPart: 'Voriger Abschnitt',

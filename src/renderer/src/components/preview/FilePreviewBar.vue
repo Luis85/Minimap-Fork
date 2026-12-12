@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount } from 'vue'
+import { commandKeys } from '../../../../shared/commands'
+import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
+import { api } from '../../app/api'
+import { useKeys } from '../../composables/use-keys'
+import { useDrawerStore } from '../../stores/drawer'
+import { useDocumentFocusStore } from '../../stores/document-focus'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
@@ -37,6 +44,27 @@ const showSource = defineModel<boolean>('showSource', { required: true })
 
 const handle = usePaneHandle(() => props.pane)
 const t = useMessages()
+const focus = useDocumentFocusStore()
+const drawer = useDrawerStore()
+const focused = computed(() => focus.pane === props.pane)
+const keys = commandKeys(api.host.id, 'document-focus')
+
+function toggleFocus(): void {
+  if (focused.value) focus.exit()
+  else focus.enter(props.pane)
+}
+
+useKeys({
+  'document-focus': () => {
+    if (!props.markdown || !props.active || drawer.visible || drawer.rightDrawerVisible) return false
+    toggleFocus()
+    return true
+  }
+})
+
+onBeforeUnmount(() => {
+  if (focused.value) focus.exit(false)
+})
 </script>
 
 <template>
@@ -83,13 +111,29 @@ const t = useMessages()
       </div>
       <div class="tools">
         <slot v-if="markdown" name="document-actions" />
-        <div class="pane-buttons">
+        <button
+          v-if="markdown"
+          type="button"
+          class="button quiet square document-focus"
+          :aria-label="t.files.preview.focusMode"
+          :title="`${t.files.preview.focusMode} (${keyLabel(keys)})`"
+          :aria-pressed="focused"
+          :aria-keyshortcuts="ariaKeys(keys)"
+          @click="toggleFocus"
+        >
+          <svg class="line-icon small" viewBox="0 0 16 16" aria-hidden="true">
+            <path v-if="focused" d="M2 5h3V2m6 0v3h3M2 11h3v3m6 0v-3h3" />
+            <path v-else d="M2 6V2h4m4 0h4v4M2 10v4h4m4 0h4v-4" />
+          </svg>
+        </button>
+        <div v-if="!focused" class="pane-buttons">
           <SplitSessionButton :pane="pane" />
           <MaximizeButton :pane="pane" />
         </div>
-        <div v-if="markdown" class="compact-pane"><PaneMenu :pane="pane" icon="panel" /></div>
-        <FilePaneMenu :path="path" :pane="pane" />
+        <div v-if="markdown && !focused" class="compact-pane"><PaneMenu :pane="pane" icon="panel" /></div>
+        <FilePaneMenu v-if="!focused" :path="path" :pane="pane" />
         <PaneCloseButton
+          v-if="!focused"
           :pane="pane"
           :show-close="!!split"
           class="quiet square close"
@@ -276,5 +320,9 @@ const t = useMessages()
   .document-bar .tools {
     grid-column: 2;
   }
+}
+.document-focus[aria-pressed='true'] {
+  background: var(--selected);
+  color: var(--accent);
 }
 </style>

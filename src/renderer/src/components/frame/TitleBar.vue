@@ -25,6 +25,7 @@ import { useWindowKey } from '../../composables/use-window-key'
 import { historyShortcut } from '../../frame/history-keys'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxAttentionStore } from '../../stores/inbox-attention'
+import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useDrawerStore } from '../../stores/drawer'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewHistoryStore } from '../../stores/view-history'
@@ -36,16 +37,17 @@ defineProps<{ environment?: Environment | undefined }>()
 
 const t = useMessages()
 const drawer = useDrawerStore()
+const focus = useDocumentFocusStore()
 const sidebar = useSidebarStore()
 const attention = useInboxAttentionStore()
 const viewHistory = useViewHistoryStore()
 /** Unter macOS steht das Menü in der Menüleiste des Systems, links die Ampel. */
 const mac = api.host.id === 'darwin'
 /** Zu sehen ist die Seitenleiste als Schublade (schmal) oder als Spalte (breit, nicht eingeklappt). */
-const sidebarExpanded = computed(() => (drawer.narrow ? drawer.visible : !sidebar.collapsed))
+const sidebarExpanded = computed(() => !focus.active && (drawer.narrow ? drawer.visible : !sidebar.collapsed))
 const drawerOpen = computed(() => drawer.visible || drawer.rightDrawerVisible)
 /** Die Spalte der Seitenleiste fehlt: Der linke Teil schrumpft auf seine Knöpfe. */
-const sidebarClosed = computed(() => !drawer.narrow && sidebar.collapsed)
+const sidebarClosed = computed(() => focus.active || (!drawer.narrow && sidebar.collapsed))
 const menuButton = useTemplateRef('menuButton')
 /** Ein Fenster ohne Fokus nimmt seine Titelzeile zurück. */
 const active = ref(true)

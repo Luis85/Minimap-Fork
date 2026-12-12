@@ -58,6 +58,7 @@ export const files: FilesMessages = {
     source: 'Source',
     closePane: 'Close pane',
     more: 'More actions for the file',
+    focusMode: 'Focus mode',
     readOnlyMarkdown: 'Read only',
     limitedMarkdown: 'Read only · The preview contains the first 20 MiB.',
     previousPart: 'Previous section',

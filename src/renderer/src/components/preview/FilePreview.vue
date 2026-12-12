@@ -37,6 +37,7 @@ import { jumpScroll, type CaretSpot } from '../../preview/line-target'
 import { useRenderedPreview } from '../../composables/use-rendered-preview'
 import { htmlModeOf } from '../../preview/html-mode'
 import { useEditingStore } from '../../stores/editing'
+import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useViewStore } from '../../stores/view'
 import FilePreviewBar from './FilePreviewBar.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
@@ -73,6 +74,7 @@ const emit = defineEmits<{ back: []; close: [] }>()
 
 const t = useMessages()
 const mainView = useViewStore()
+const documentFocus = useDocumentFocusStore()
 const edits = useEditingStore()
 const name = entryName(props.path)
 const label = visibleName(name)
@@ -234,7 +236,7 @@ function onKeydown(event: KeyboardEvent): void {
   // schließt nie ein Feld (app-rahmen/41): Es führt zurück zum Raster.
   if (!handlesEscape(event, props.active)) return
   // Ein vergrößertes Feld stellt zuerst die Anordnung wieder her (app-rahmen/42).
-  if (mainView.restore()) {
+  if (documentFocus.exit() || mainView.restore()) {
     event.preventDefault()
     return
   }
