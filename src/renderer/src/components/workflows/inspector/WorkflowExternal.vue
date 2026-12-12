@@ -1,24 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { WorkflowNode, WorkflowDefinition } from '../../../../../shared/workflows/model'
-import { asObject } from '../../../../../shared/util/as-object'
 import { setting } from '../../../workflows/forms'
-import { useMessages } from '../../../composables/use-i18n'
+import { useWorkflowServiceFields, type ServiceFieldProps } from '../../../composables/use-workflow-service-fields'
 import WorkflowOutgoing from '../WorkflowOutgoing.vue'
 
-const props = defineProps<{ node: WorkflowNode; doc: WorkflowDefinition }>()
+const props = defineProps<ServiceFieldProps>()
 const emit = defineEmits<{ patch: [settings: Record<string, unknown>] }>()
-const t = useMessages()
-const labels = computed(() => t.value.workflows.service)
-const action = computed(() => asObject(props.node.settings?.['action']))
+const { labels, raw: action, previous } = useWorkflowServiceFields(props)
 const pull = computed(() => action.value['mode'] === 'pull')
 const refs = computed(() => props.node.settings?.['secretRefs'])
 const credential = computed(() => (Array.isArray(refs.value) && typeof refs.value[0] === 'string' ? refs.value[0] : ''))
-const previous = computed(() =>
-  props.doc.nodes
-    .filter((n) => n.kind === 'service' && n.id !== props.node.id)
-    .map((n) => ({ id: n.id, title: n.name || n.id }))
-)
 const content = computed(() => pull.value || action.value['method'] !== 'GET')
 const bodyLabel = computed(() => (pull.value ? labels.value.body : labels.value.payload))
 const hint = computed(() => (pull.value ? labels.value.pullHint : labels.value.requestHint))

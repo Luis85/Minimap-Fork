@@ -3,7 +3,7 @@ import { appendComment } from '../../../shared/workflow/markdown'
 import { relativePath } from '../../../shared/workflow/paths'
 import type { ServiceAction } from '../../../shared/workflows/service'
 import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { SetupShell } from '../../ports/setup-shell'
+import type { SetupRun, SetupShell } from '../../ports/setup-shell'
 import type { WorkflowExecution, WorkflowOutcome } from '../executor'
 
 type ShellAction = Extract<ServiceAction, { kind: 'command' | 'script' }>
@@ -83,6 +83,23 @@ async function line(files: EnvironmentFiles, input: WorkflowExecution, action: S
   return 'node ./' + action.target
 }
 
+/** Nur ein belegter Fehlstart vor jeder Ausführung ist sicher wiederholbar. */
+async function runCommand(
+  input: WorkflowExecution,
+  retries: number,
+  invoke: () => Promise<SetupRun>,
+  output: () => string
+): Promise<Performed> {
+  for (let attempt = 0; ; attempt++) {
+    if (!(await allowed(input))) return { kind: 'reject' }
+    const result = await invoke()
+    const data = output()
+    if (!('reason' in result)) return result.exitCode === 0 && data.length <= maxOutput ? { data } : { kind: 'unknown' }
+    if (result.reason !== 'missing' || data) return { kind: 'unknown' }
+    if (attempt >= retries || !input.stillAllowed) return { kind: 'fail' }
+  }
+}
+
 /** Geheimnisse bleiben im freigegebenen Aufruf. Eingabewerte sind JSON in einer eigenen Umgebungsvariable. */
 export async function launch(
   { files, shell }: LocalPorts,
@@ -110,16 +127,5 @@ export async function launch(
         if (data.length <= maxOutput) data += chunk.slice(0, maxOutput + 1 - data.length)
       }
     })
-  if (!(await allowed(input))) return { kind: 'reject' }
-  let result = await invoke()
-  // Nur ein belegter Fehlstart vor jeder Ausführung ist sicher wiederholbar.
-  for (let n = 0; n < retries; n++) {
-    if (!('reason' in result) || result.reason !== 'missing' || data.length || !input.stillAllowed) break
-    if (!(await allowed(input))) return { kind: 'reject' }
-    result = await invoke()
-  }
-  // Nach einem Start sagt ein Fehler oder Zeitablauf nichts über schon erfolgte Wirkungen.
-  if ('reason' in result) return { kind: result.reason === 'missing' && !data ? 'fail' : 'unknown' }
-  if (result.exitCode !== 0 || data.length > maxOutput) return { kind: 'unknown' }
-  return { data }
+  return runCommand(input, retries, invoke, () => data)
 }
