@@ -175,7 +175,9 @@ export function createMarking({ command, computedStyle, url, viewport }: Marking
       const elements = wantedElements(scan.elements, wanted)
       const answers = await Promise.all(
         elements.map((element) =>
-          command<{ model: { border: number[] } }>(document, 'DOM.getBoxModel', { backendNodeId: element.backendNodeId })
+          command<{ model: { border: number[] } }>(document, 'DOM.getBoxModel', {
+            backendNodeId: element.backendNodeId
+          })
         )
       )
       const stopped = answers.find((answer) => isRefused(answer) && answer.reason !== 'failed')

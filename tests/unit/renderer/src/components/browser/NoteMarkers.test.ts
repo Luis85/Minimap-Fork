@@ -4,7 +4,10 @@ import NoteMarkers from '@src/renderer/src/components/browser/NoteMarkers.vue'
 import { useBrowserMarkingStore } from '@src/renderer/src/stores/browser-marking'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { useStudioNotesStore } from '@src/renderer/src/stores/studio-notes'
+import { emptyGuest } from '@src/shared/browser'
 import { emptyNotes, type NoteEntry, type NoteReview } from '@src/shared/studio/note'
+import type { TargetMatch } from '@src/shared/studio/reanchor'
+import { useStudioAnchoringStore } from '@src/renderer/src/stores/studio-anchoring'
 import { mountWithApp } from '@tests/unit/mount'
 
 let mounted: { unmount(): void } | undefined
@@ -41,8 +44,29 @@ async function mountMarkers() {
   )
   const store = useStudioNotesStore()
   store.snapshot = { ...emptyNotes(1), notes: [note('an-01m9j631vryj1tbam6', 'in-review')] }
+  const tabId = useBrowserTabsStore().activeId!
+  useBrowserTabsStore().follow()
+  api.emit('browser.snapshotChanged', {
+    seq: 1,
+    guest: { ...emptyGuest(tabId), documentEpoch: 1, url: 'http://localhost:5173/kunden' }
+  })
+  found(tabId, { state: 'attached', hidden: false })
   await flushPromises()
-  return { wrapper, store }
+  return { wrapper, store, tabId }
+}
+
+/** Das Ziel der Rückmeldung, wie die Suche es auf dem Dokument fand (design-studio/19). */
+function found(
+  tabId: string,
+  match: Pick<TargetMatch, 'state' | 'hidden'>,
+  box = { x: 100, y: 300, width: 80, height: 32 }
+) {
+  const candidates = [{ backendNodeId: 5, role: 'button', name: '+ Neu', score: 100, ...(!match.hidden && { box }) }]
+  useStudioAnchoringStore().found = {
+    tabId,
+    documentEpoch: 1,
+    byNote: new Map([['an-01m9j631vryj1tbam6', [{ ...match, candidates }]]])
+  }
 }
 
 describe('Marker der Rückmeldungen über dem eingefrorenen Bild (design-studio/15)', () => {
@@ -63,5 +87,18 @@ describe('Marker der Rückmeldungen über dem eingefrorenen Bild (design-studio/
     useBrowserMarkingStore().area = { x: 0, y: 0, width: 10, height: 10 }
     await flushPromises()
     expect(wrapper.get('[data-note-markers]').classes()).toContain('selecting')
+  })
+
+  it('am wiedergefundenen Ziel; Vorschlag und verborgenes Ziel ohne Marker (design-studio/19, S13)', async () => {
+    const { wrapper, tabId } = await mountMarkers()
+    found(tabId, { state: 'attached', hidden: false }, { x: 700, y: 550, width: 40, height: 20 })
+    await flushPromises()
+    expect(wrapper.get('[data-note-marker]').attributes('style')).toContain('left: 51.3')
+    found(tabId, { state: 'suggested', hidden: false })
+    await flushPromises()
+    expect(wrapper.find('[data-note-marker]').exists()).toBe(false)
+    found(tabId, { state: 'attached', hidden: true })
+    await flushPromises()
+    expect(wrapper.find('[data-note-marker]').exists()).toBe(false)
   })
 })

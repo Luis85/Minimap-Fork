@@ -94,6 +94,11 @@ export interface ScoredElement {
  */
 export type TargetState = 'attached' | 'suggested' | 'ambiguous' | 'missing' | 'unsupported'
 
+/** Das Wort je Ziel: ein gefundenes, aber nicht gerendertes Ziel heißt „verborgen“ (S13). */
+export type TargetWord = TargetState | 'hidden'
+/** Das Wort je Rückmeldung; „teilweise zugeordnet“, wenn die Ziele auseinandergehen (Konzept §6). */
+export type GroupWord = TargetWord | 'partial'
+
 export interface TargetCandidate {
   backendNodeId: number
   role: string
@@ -331,11 +336,11 @@ export function reanchor(anchors: readonly AnchorFacts[], page: PageFacts): Targ
  * Vorfahren von außen nach innen, zuletzt das Ziel selbst, `noteTarget`).
  * Fehlt ein Feld (Datei von Hand), zählt es als leer.
  */
-export function anchorFactsOf(
-  note: Pick<Note, 'route' | 'viewport' | 'pageKeys'>,
-  target: NoteTarget
-): AnchorFacts {
-  const parts = (target.path ?? '').split('>').map((part) => part.trim()).filter(Boolean)
+export function anchorFactsOf(note: Pick<Note, 'route' | 'viewport' | 'pageKeys'>, target: NoteTarget): AnchorFacts {
+  const parts = (target.path ?? '')
+    .split('>')
+    .map((part) => part.trim())
+    .filter(Boolean)
   const last = parts.pop() ?? ''
   const tag = target.tag ?? /^[a-z][\w-]*/iu.exec(last)?.[0]?.toLowerCase() ?? ''
   return {
@@ -348,7 +353,10 @@ export function anchorFactsOf(
     htmlId: target.htmlId,
     classes: target.classes ?? [],
     ancestors: (target.ancestors ?? []).map(({ role, name, key }) => ({ role, name, ...(key ? { key } : {}) })),
-    path: parts.reverse().map((part) => /^[a-z][\w-]*/iu.exec(part)?.[0]?.toLowerCase() ?? part).slice(0, 3),
+    path: parts
+      .reverse()
+      .map((part) => /^[a-z][\w-]*/iu.exec(part)?.[0]?.toLowerCase() ?? part)
+      .slice(0, 3),
     box: target.box,
     pageKeys: note.pageKeys ?? []
   }

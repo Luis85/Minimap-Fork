@@ -20,6 +20,7 @@ import { useShellsStore } from '../stores/shells'
 import { useSidebarStore } from '../stores/sidebar'
 import { useStudioStore } from '../stores/studio'
 import { useStudioNotesStore } from '../stores/studio-notes'
+import { useStudioAnchoringStore } from '../stores/studio-anchoring'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -77,6 +78,8 @@ function laterFollowers() {
     // Der Reiter „Studio“ (design-studio/08).
     useStudioStore(),
     // Die Rückmeldungen des Studios und „Kommentar hinzufügen“ (design-studio/15).
-    useStudioNotesStore()
+    useStudioNotesStore(),
+    // Ihre Ziele auf dem Dokument des aktiven Tabs wiederfinden (design-studio/19).
+    useStudioAnchoringStore()
   ]
 }

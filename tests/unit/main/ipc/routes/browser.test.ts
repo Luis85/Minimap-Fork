@@ -255,7 +255,11 @@ describe('Browser-Tabs im Hauptprozess', () => {
     const { route, host } = setup()
     const page = fakePage(1)
     await route.call(browser.openTab, { tabId: 't1', source: dev }, page)
-    route.send(browser.reportBounds, { tabId: 't1', generation: 1, rect: { x: 0, y: 0, width: 800, height: 600 } }, page)
+    route.send(
+      browser.reportBounds,
+      { tabId: 't1', generation: 1, rect: { x: 0, y: 0, width: 800, height: 600 } },
+      page
+    )
     const seen = { tabId: 't1', documentEpoch: 1 }
     const facts = async (backendNodeId: number) => {
       const marked = await route.call(browser.pickNode, { ...seen, backendNodeId }, page)

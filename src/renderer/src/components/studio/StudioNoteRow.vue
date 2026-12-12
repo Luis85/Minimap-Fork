@@ -2,13 +2,15 @@
 /**
  * Eine Rückmeldung in der Spalte (design-studio/15, Clickdummy C10): Häkchen für
  * den Auftrag, Anzeigenummer, Kommentar in zwei Zeilen und darunter Status als
- * Wort, Ziel, Viewport und Revision. Klick und Enter öffnen den Editor; eine
+ * Wort, Ziel mit dem Zustand nach dem Wiederfinden (design-studio/19), Viewport und Revision. Klick und Enter öffnen den Editor; eine
  * neuere Fassung bleibt nur lesbar. „Zur Prüfung“ steht in Akzentfarbe, nie
  * Amber oder Blau (N7).
  */
 import { computed } from 'vue'
 import type { NoteEntry } from '../../../../shared/studio/note'
 import { useMessages } from '../../composables/use-i18n'
+import { useStudioAnchoringStore } from '../../stores/studio-anchoring'
+import { groupWord } from '../../studio/anchoring'
 
 const props = defineProps<{
   note: NoteEntry
@@ -20,6 +22,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ open: []; toggle: []; restoreMine: [] }>()
 const t = useMessages()
+const anchoring = useStudioAnchoringStore()
 
 const words = computed(() => t.value.studio.notes)
 const editable = computed(() => (props.note.kind === 'editable' ? props.note : undefined))
@@ -29,7 +32,13 @@ const details = computed(() => {
   if (!note) return []
   const size = t.value.browser.viewport.size(note.viewport.width, note.viewport.height)
   const revision = note.revision > 1 ? words.value.revision(note.revision) : undefined
-  return [target.value, size, revision].filter((detail): detail is string => !!detail)
+  return [target.value, anchor.value, size, revision].filter((detail): detail is string => !!detail)
+})
+/** Der Zustand der Ziele auf dem Dokument des aktiven Tabs, als Wort (design-studio/19). */
+const anchor = computed(() => {
+  const matches = editable.value && anchoring.matchesOf(editable.value.id)
+  const word = matches && groupWord(matches)
+  return word && words.value.anchor.group[word]
 })
 const target = computed(() => {
   const note = editable.value

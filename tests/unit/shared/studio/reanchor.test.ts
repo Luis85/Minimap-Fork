@@ -71,7 +71,10 @@ describe('Gewichte (Konzept §7, S3)', () => {
   it('Geometrie zählt 0 bei anderem Viewport oder unsichtbarem Element, ohne Abzug', () => {
     const keyless = anchor({ testId: undefined })
     const same = scoreCandidates(keyless, page([element({ testId: undefined })]))[0]?.score
-    const narrow = scoreCandidates(keyless, page([element({ testId: undefined })], { viewport: { width: 390, height: 844 } }))
+    const narrow = scoreCandidates(
+      keyless,
+      page([element({ testId: undefined })], { viewport: { width: 390, height: 844 } })
+    )
     const hidden = scoreCandidates(keyless, page([element({ testId: undefined, box: undefined })]))
     expect(same).toBe(65)
     expect(narrow[0]?.score).toBe(60)
