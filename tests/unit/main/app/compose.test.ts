@@ -41,6 +41,7 @@ describe('compose', () => {
       'hülle.bereit',
       'hülle.rechte',
       'hülle.schema:minimap-preview',
+      'hülle.schema:minimap-image',
       'sprache',
       'menü',
       'fenster.start',
@@ -60,7 +61,7 @@ describe('compose', () => {
     expect(registered().ipc).toBeGreaterThan(0)
     expect(registered().events).toHaveLength(8)
     expect(registered().permissions).toBe(1)
-    expect(registered().schemes).toEqual(['minimap-preview'])
+    expect(registered().schemes).toEqual(['minimap-preview', 'minimap-image'])
     expect(registered().menus).toBe(1)
     expect(processListeners()).toBe(before + 2)
 
