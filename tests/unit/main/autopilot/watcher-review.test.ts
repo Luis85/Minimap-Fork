@@ -143,6 +143,55 @@ describe('Gerade gestartet bis zur gelisteten Session (Integration P2-1)', () =>
   })
 })
 
+describe('Gerade gestartet, und die Session verschwindet wieder', () => {
+  it('holt das Ticket wieder ab, sobald die einmal gelistete Session nicht mehr gelistet ist, nicht erst nach der Frist', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01' })
+    await settled()
+    // Die Liste nennt die Session erst, als das Ticket schon vom Board verschwunden ist.
+    w.board.tickets = []
+    w.sessions.push(session({ id: 'neu', location: 'background', worktree: '/wt/f-01', automatic: true }))
+    await w.listed()
+    await settled()
+    // Danach ist sie weg, und das Ticket steht wieder abholbar in „Bereit“.
+    w.sessions.length = 0
+    w.board.tickets = [ticket('01')]
+    w.tick(1_000)
+    await w.listed()
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01'), path('01')])
+  })
+})
+
+describe('Gerade gestartet, und der Worktree ist aufgeräumt, bevor die Liste die Session nennt', () => {
+  it('holt das Ticket wieder ab, sobald Git den Worktree frisch nicht mehr kennt, nicht erst nach der Frist', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    // Gelungen; das Board sieht die Kopie im Worktree, die Liste nennt die Session noch nicht.
+    w.worktrees.push(worktreeOf('01'))
+    w.board.tickets = [ticket('01', { stage: 'build', sessions: [sid('neu')] })]
+    w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01' })
+    await settled()
+    // Aufgeräumt: kein Worktree mehr, das Ticket steht wieder in „Bereit“, die Session war nie gelistet.
+    w.worktrees.length = 0
+    w.board.tickets = [ticket('01')]
+    w.tick(1_000)
+    w.refresh()
+    await settled()
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01'), path('01')])
+  })
+})
+
 describe('„Erneut starten“ bei unbekanntem Stand (Q75) und fehlendem Ordner (Q77)', () => {
   it('lehnt ab, solange der Status der Sessions unbekannt ist', async () => {
     const w = world()

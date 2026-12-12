@@ -193,25 +193,46 @@ describe('Gerade gestartet', () => {
       sessions: [neu]
     })
     expect(claimed.claimed).toHaveLength(1)
-    expect(stillSettling(settling, claimed, 500, [neu])).toEqual([])
+    expect(stillSettling(settling, claimed, 500, { sessions: [neu] })).toEqual([])
   })
 
   it('bleibt, solange die Liste die Session nicht nennt, auch wenn das Board das Ticket schon beansprucht sieht', () => {
     const other = session({ id: 'andere', status: 'running', location: 'background', worktree: '/wt/f-01' })
     const claimed = queueOf([ticket('01', { stage: 'build' })], { worktrees: [worktreeOf('01')], sessions: [other] })
     expect(claimed.claimed).toHaveLength(1)
-    expect(stillSettling(settling, claimed, 500, [other])).toEqual(settling)
+    expect(stillSettling(settling, claimed, 500, { sessions: [other] })).toEqual(settling)
   })
 
   it('endet spätestens nach seiner Frist', () => {
     expect(stillSettling(settling, queueOf([ticket('01')]), 1_000)).toEqual([])
   })
 
+  it('endet, wenn seine Session gelistet war und aus der Liste verschwindet', () => {
+    // Gelistet, aber das Ticket steht in keiner Liste (etwa gerade nicht auf dem Board): Es bleibt, gemerkt als gelistet.
+    const listed = stillSettling(settling, queueOf([]), 500, {
+      sessions: [session({ id: 'neu', location: 'background' })]
+    })
+    expect(listed).toEqual([{ ...settling[0], listed: true }])
+    // Danach nennt die Liste sie nicht mehr: Nichts läuft mehr, das Ticket ist wieder abholbar.
+    expect(stillSettling(listed, queueOf([ticket('01')]), 600, { sessions: [] })).toEqual([])
+    // Nie gelistet: Es bleibt bis zur Frist (die Liste kennt eine frische Session oft noch nicht).
+    expect(stillSettling(settling, queueOf([ticket('01')]), 600, { sessions: [] })).toEqual(settling)
+  })
+
+  it('endet, wenn Git frisch bestätigt, dass der Worktree des Tickets aufgeräumt ist, und die Liste die Session nicht nennt', () => {
+    const pickable = queueOf([ticket('01')])
+    expect(stillSettling(settling, pickable, 600, { gone: [path('01')] })).toEqual([])
+    expect(unlistedWorktrees([], pickable, settling)).toEqual([path('01')])
+    // Nennt die Liste die Session, entscheidet sie, nicht Git.
+    const neu = session({ id: 'neu', location: 'background' })
+    expect(stillSettling(settling, pickable, 600, { sessions: [neu], gone: [path('01')] })).toHaveLength(1)
+  })
+
   it('endet auch, wenn seine Session gelistet ist und frei wartet (hängengeblieben)', () => {
     const free = session({ id: 'neu', status: 'free', location: 'background', worktree: '/wt/f-01' })
     const stuck = queueOf([ticket('01', { stage: 'build' })], { worktrees: [worktreeOf('01')], sessions: [free] })
     expect(stuck.stuck).toHaveLength(1)
-    expect(stillSettling(settling, stuck, 500, [free])).toEqual([])
+    expect(stillSettling(settling, stuck, 500, { sessions: [free] })).toEqual([])
   })
 })
 

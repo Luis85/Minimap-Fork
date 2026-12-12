@@ -78,6 +78,8 @@ export interface SettlingStart {
   ticket: string
   sessionId: SessionId
   until: number
+  /** Die Liste der Sessions hat seine Session schon genannt (`stillSettling`). */
+  listed?: true
 }
 
 const failedStart = v.object({
@@ -187,34 +189,53 @@ const pickableAnyScope = (queue: AutopilotQueue) => [
  * oder hängengeblieben erscheint. Erst die gelistete Session beendet „gerade
  * gestartet“: Sieht das Board das Ticket schon beansprucht, bevor die Liste
  * die Session kennt, wäre der Lauf sonst *hängengeblieben* (`observedRuns`).
+ * Es endet auch, wenn nichts mehr läuft, das den Platz oder das Ticket braucht:
+ * Die Liste nannte die Session schon und nennt sie nicht mehr (`listed`), oder
+ * Git bestätigt frisch, dass der Worktree des Tickets aufgeräumt ist (`gone`,
+ * wie bei Fehlstarts, Q37), während die Liste die Session nicht nennt.
  */
 export function stillSettling(
   settling: readonly SettlingStart[],
   queue: AutopilotQueue,
   now: number,
-  sessions: readonly (Pick<Session, 'id'> & Partial<Pick<Session, 'replaces'>>)[] = []
-) {
+  {
+    sessions = [],
+    gone = []
+  }: {
+    sessions?: readonly (Pick<Session, 'id'> & Partial<Pick<Session, 'replaces'>>)[]
+    gone?: readonly string[]
+  } = {}
+): SettlingStart[] {
   const find = sessionLookup(sessions)
-  const seen = (ticket: string, sessionId: SessionId): boolean =>
-    find(sessionId) !== undefined && (isLive(queue, ticket) || has(queue.stuck, ticket))
-  return settling.filter(({ ticket, sessionId, until }) => now < until && !seen(ticket, sessionId))
+  return settling.flatMap((start) => {
+    const { ticket, sessionId, until } = start
+    const listed = find(sessionId) !== undefined
+    if (now >= until || (!listed && (start.listed || gone.includes(ticket)))) return []
+    if (listed && (isLive(queue, ticket) || has(queue.stuck, ticket))) return []
+    return [listed ? { ...start, listed: true as const } : start]
+  })
 }
 
 /**
- * Die Fehlstarts mit Worktree, deren Ticket die Warteschlange ohne Worktree
- * abholbar sieht: Ist der Worktree aufgeräumt (Q37), oder melden die
- * Worktrees ihn nur noch nicht? Das klärt erst ein frisches `git worktree list`
- * (der Wächter, `gone` in `keptFailures`).
+ * Die Tickets, deren Start einen Worktree hatte, die die Warteschlange aber
+ * ohne Worktree abholbar sieht: Ist der Worktree aufgeräumt (Q37), oder melden
+ * die Worktrees ihn nur noch nicht? Das klärt erst ein frisches
+ * `git worktree list` (der Wächter, `gone` in `keptFailures` und `stillSettling`).
+ * Gelungene Starts (`settling`) hatten immer einen Worktree.
  */
-export function unlistedWorktrees(failures: readonly FailedStart[], queue: AutopilotQueue): string[] {
+export function unlistedWorktrees(
+  failures: readonly FailedStart[],
+  queue: AutopilotQueue,
+  settling: readonly SettlingStart[] = []
+): string[] {
   const pickables = pickableAnyScope(queue)
-  return failures
-    .filter(
-      (failed) =>
-        failed.worktree !== undefined &&
-        pickables.some((entry) => entry.ticket.path === failed.ticket && entry.worktree === undefined)
-    )
-    .map(({ ticket }) => ticket)
+  const started = [
+    ...failures.filter((failed) => failed.worktree !== undefined).map(({ ticket }) => ticket),
+    ...settling.map(({ ticket }) => ticket)
+  ]
+  return [...new Set(started)].filter((ticket) =>
+    pickables.some((entry) => entry.ticket.path === ticket && entry.worktree === undefined)
+  )
 }
 
 /**

@@ -244,7 +244,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       worktrees,
       sessions
     })
-    const settling = stillSettling(starts.settling, queue, now(), sessions)
+    const settling = stillSettling(starts.settling, queue, now(), { sessions, gone: [...starts.gone] })
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
@@ -265,7 +265,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const running = occupyingSessions(sessions, { failures: memory.failures, runs: deps.runs.runs(environmentPath) })
     const reserved = reservedSlots(memory.failures, now())
     // Solange der Wächter auf den neuen Worktree wartet, fragt er Git nicht (`waiting`).
-    const unlisted = unlistedWorktrees(memory.failures, queue)
+    const unlisted = unlistedWorktrees(memory.failures, queue, settling)
     checkGone(
       environmentPath,
       unlisted.filter((ticket) => !waiting.some((one) => one.ticket === ticket))

@@ -125,7 +125,8 @@ describe('Gleichzeitigkeit (Q8)', () => {
     w.configure({ on: true, concurrency: 2 })
     w.open()
     await settled()
-    // Der Start gelingt, aber weder Worktree noch Session sind schon gemeldet.
+    // Der Start gelingt, aber weder Worktree noch Session sind schon gemeldet; Git kennt den Worktree.
+    w.hidden.push(worktreeOf('01'))
     const one = w.pending.shift()!
     one.finish({ sessionId: sid('neu'), worktree: '/wt/f-01' })
     await settled()
@@ -420,7 +421,8 @@ describe('Wecker für Fristen (statt Abfrage)', () => {
     w.configure({ on: true })
     w.open()
     await settled()
-    // Gelungen, aber die Warteschlange sieht das Ticket nie als beansprucht.
+    // Gelungen, aber die Warteschlange sieht das Ticket nie als beansprucht; Git kennt den Worktree.
+    w.hidden.push(worktreeOf('01'))
     w.pending.pop()!.finish({ sessionId: sid('neu'), worktree: '/wt/f-01' })
     await settled()
     const wake = w.wakes.findLast((one) => !one.cancelled)!
