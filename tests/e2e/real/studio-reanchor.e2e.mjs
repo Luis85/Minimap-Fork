@@ -53,7 +53,10 @@ const holders = (key) =>
     return found
   })()`
 
-/** Was eine Rückmeldung von diesem Ziel speichert, so wie `noteTarget` und `anchorFactsOf` es rechnen. */
+/**
+ * Der Anker, wie `anchorFactsOf` ihn aus dem gespeicherten Ziel rechnet: hier direkt aus
+ * dem getroffenen Element, ohne den Umweg über die Datei (Pfad von innen nach außen).
+ */
 const anchorOf = ({ anchor }) => ({
   route: anchor.route,
   viewport: anchor.viewport,
@@ -63,8 +66,8 @@ const anchorOf = ({ anchor }) => ({
   ...(anchor.testId && { testId: anchor.testId }),
   ...(anchor.htmlId && { htmlId: anchor.htmlId }),
   classes: anchor.classes,
-  ancestors: anchor.ancestors,
-  path: anchor.path.slice(0, 3),
+  ancestors: anchor.ancestors.map(({ role, name, key }) => ({ role, name, ...(key && { key }) })),
+  path: anchor.path.slice(0, 3).map((tag) => tag.toLowerCase()),
   box: anchor.box,
   pageKeys: anchor.keys
 })
@@ -77,7 +80,13 @@ const tabId = 'reanchor-1'
 
 /** Lädt eine Datei des Korpus im Tab in der Größe `viewport`; liefert die Dokumentgeneration. */
 async function load(file, hash, viewport) {
-  await api('reportBounds', { tabId, generation: ++generation, rect: { x: 0, y: 0, ...viewport } })
+  // Die Layoutgröße kommt über die Emulation wie bei einem Preset (design-studio/12), unabhängig vom Fenster.
+  await api('reportBounds', {
+    tabId,
+    generation: ++generation,
+    rect: { x: 40, y: 60, width: 600, height: 500 },
+    layout: viewport
+  })
   const route = `/${file}${hash ?? ''}`
   const loaded = await api('navigate', { tabId, action: { kind: 'load', source: { kind: 'url', origin, route } } })
   expect(loaded).toHaveProperty('documentEpoch')
