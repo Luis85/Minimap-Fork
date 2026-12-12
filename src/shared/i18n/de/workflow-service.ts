@@ -1,0 +1,28 @@
+export const workflowService = {
+  kind: 'Dienstaktion',
+  target: 'Ziel',
+  command: 'Shell-Befehl',
+  script: 'Node.js-Skript',
+  file: 'Datei neu anlegen',
+  ticket: 'Ticket kommentieren',
+  message: 'Nachricht',
+  workflow: 'Workflow aufrufen',
+  text: 'Inhalt',
+  cwd: 'Arbeitsordner im Projekt',
+  timeout: 'Zeitlimit in Millisekunden',
+  compensates: 'Kompensation für',
+  none: 'Keine Kompensation',
+  confirm: 'Die eigene Freigabe und eine gesonderte Bestätigung sind vor der Kompensation erforderlich.',
+  example: 'Einzeltest mit Beispieldaten',
+  inputs: 'Beispieleingaben (JSON)',
+  outputs: 'Beispielergebnis (JSON)',
+  preview: 'Vorschau ohne Ausführung',
+  input: 'Die Eingaben passen nicht zum Schema.',
+  output: 'Das Ergebnis passt nicht zum Schema.',
+  action: 'Die Aktion ist unvollständig oder ungültig.',
+  completion: 'Wähle passende Abschlussregeln. Für Bestätigungen eine menschliche Aufgabe einfügen.',
+  shellHint:
+    'Voller Zugriff erforderlich. Eingaben stehen als JSON in MINIMAP_INPUTS. Skripte sind relative Node.js-Dateien.',
+  writeHint: 'Schreibrecht erforderlich. Vorhandene Dateien bleiben erhalten. Ticketpfade beginnen mit .scratch/.',
+  routeHint: 'Ziel als agent:name, human:local oder Workflow-ID@Version angeben.'
+}

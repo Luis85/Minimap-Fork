@@ -1,3 +1,4 @@
+import { serviceActionSchema, workflowCall } from './service'
 import * as v from 'valibot'
 import { relativePath } from '../workflow/paths'
 import { readWorkflow, type WorkflowDefinition } from './model'
@@ -22,6 +23,7 @@ const fields = v.optional(
 const completion = v.picklist(['confirmation', 'result', 'artifact', 'command', 'ticket'])
 // Nur deklarative Angaben. Insbesondere keine Feldwerte, Freigaben, Sitzungen, Schlüssel oder Laufstände.
 const settings = v.object({
+  action: v.optional(serviceActionSchema),
   startFields: fields,
   variables: fields,
   inputs: fields,
@@ -75,9 +77,7 @@ export function requirements(doc: WorkflowDefinition) {
 }
 
 export function calls(doc: WorkflowDefinition) {
-  return doc.nodes.flatMap((n) =>
-    n.kind === 'call' ? [{ id: n.calledWorkflowId ?? '', version: n.calledVersion ?? '' }] : []
-  )
+  return doc.nodes.flatMap((node) => workflowCall(node) ?? [])
 }
 
 export function changedElements(before: WorkflowDefinition, after: WorkflowDefinition) {

@@ -1,3 +1,4 @@
+import { workflowCall } from '../../shared/workflows/service'
 import type { WorkflowDocument } from '../../shared/contract/workflows'
 import type { WorkflowDefinition } from '../../shared/workflows/model'
 import { validateWorkflow } from '../../shared/workflows/validation'
@@ -26,8 +27,9 @@ export function boundDefinition(
   const pending = new Set([nodes])
   for (const scope of pending) {
     for (const node of scope) {
-      if (node.kind !== 'call') continue
-      const found = resolveCall(node, docs, publish && scope === nodes)
+      const call = workflowCall(node)
+      if (!call) continue
+      const found = resolveCall(node, call, docs, publish && scope === nodes)
       if (!found) return undefined
       pending.add(found.definition.nodes)
     }
@@ -36,12 +38,13 @@ export function boundDefinition(
 }
 
 function resolveCall(
-  node: Extract<WorkflowDefinition['nodes'][number], { kind: 'call' }>,
+  node: WorkflowDefinition['nodes'][number],
+  call: { id: string; version: string },
   docs: WorkflowDocument[],
   bind: boolean
 ) {
-  if (!node.calledWorkflowId || !node.calledVersion) return undefined
-  const found = uniqueVersion(docs, node.calledWorkflowId, node.calledVersion)
+  if (!call.id || !call.version) return undefined
+  const found = uniqueVersion(docs, call.id, call.version)
   if (!found || archived(found.definition) || !validateWorkflow(found.definition).canStart) return undefined
   const pin = node.settings?.['calledFile']
   if (bind && pin === undefined) node.settings = { ...node.settings, calledFile: found.file }
