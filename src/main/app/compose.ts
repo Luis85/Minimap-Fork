@@ -41,7 +41,7 @@ import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import { allowClose, nativeFoldersFor } from './native-lifecycle'
-import { appProviders, backgroundProvider } from './provider-registry'
+import { appProviders, backgroundProvider, registeredChat } from './provider-registry'
 import {
   createProviderPolicy,
   createSessionOwnership,
@@ -338,9 +338,8 @@ function build(
   })
   own(sessions)
   const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
-  const nativeSessions = own(
-    createNativeSessions(appData, nativeProvider, nativeFolders, files, policy.allows, ownership)
-  )
+  const chat = registeredChat(providers, nativeProvider.id, policy.allows)
+  const nativeSessions = own(createNativeSessions(appData, chat.provider, nativeFolders, files, chat.allows, ownership))
   // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
   const actions = sessionActions(sessions, {
     platform,
