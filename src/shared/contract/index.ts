@@ -12,6 +12,7 @@ import { inbox } from './inbox'
 import { native } from './native'
 import { newSession } from './new-session'
 import { preview } from './preview'
+import { providers } from './providers'
 import { search } from './search'
 import { sessions } from './sessions'
 import { settings } from './settings'
@@ -25,6 +26,7 @@ export const contract = {
   environments,
   sessions,
   native,
+  providers,
   newSession,
   terminal,
   shell,

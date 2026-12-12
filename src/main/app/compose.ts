@@ -41,6 +41,7 @@ import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import { allowClose, nativeFoldersFor } from './native-lifecycle'
+import { appProviders } from './provider-registry'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { gitFolder } from '../../shared/git/worktrees'
 import { createLayoutStore, createLeave, createWorkspaceLibrary, type AppWindows, type WindowParts } from '../windows'
@@ -318,7 +319,8 @@ function build(
   })
   own(sessions)
   const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
-  const nativeSessions = own(createNativeSessions(appData, own(parts.nativeProvider(appFiles)), nativeFolders, files))
+  const nativeProvider = own(parts.nativeProvider(appFiles))
+  const nativeSessions = own(createNativeSessions(appData, nativeProvider, nativeFolders, files))
   // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
   const actions = sessionActions(sessions, {
     platform,
@@ -359,6 +361,7 @@ function build(
         terminals,
         sessions: actions,
         nativeSessions,
+        providers: appProviders(agentProvider, nativeProvider, claudeStatus.status),
         windows: {
           showStartPage: windows.showStartWindow,
           showMenu: (page, point) => parts.menus.popupAppMenu(page, point)
