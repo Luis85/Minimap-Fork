@@ -2,8 +2,8 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { OpenInboxJournal } from './inbox-journal'
 
 export type InboxFile = (...parts: string[]) => AbsolutePath
-export type InboxIdentity = { publicKey: string; sign: (challenge: string) => string }
-export type InboxPeer = { connectionId: string; principalId: string }
+export type InboxIdentity = { ephemeral?: boolean; publicKey: string; sign: (challenge: string) => string }
+export type InboxPeer = { ephemeral?: boolean; connectionId: string; principalId: string }
 export type InboxHandler = (peer: InboxPeer, request: unknown) => Promise<unknown>
 export type InboxConnection = { request: (input: unknown) => Promise<unknown>; close: () => void }
 export type InboxFailure = { reason: 'unavailable' | 'busy' | 'conflict' | 'unauthorized' }

@@ -1,0 +1,150 @@
+import { createInboxDispatch } from './dispatch'
+import { createInboxScanner, scanProfiles } from './scan'
+import {
+  authenticate,
+  fresh,
+  invalid,
+  unavailable,
+  missing,
+  register,
+  unauthorized,
+  type McpParts,
+  type Peer,
+  type Session
+} from './mcp-scope'
+import { parseCall, type ToolCall } from './mcp-tools'
+import { publish } from './mcp-write'
+import { read, status } from './mcp-read'
+import type { InboxClaimRow } from './claim-ledger'
+
+type Request = Extract<ToolCall, { name: 'acknowledge' | 'claim_delivery' }>
+type Dispatcher = ReturnType<typeof createInboxDispatch>
+const reasons = [
+  'invalid_input',
+  'unsupported_version',
+  'unauthorized',
+  'revoked',
+  'missing',
+  'conflict',
+  'unavailable',
+  'busy',
+  'expired',
+  'limit_reached',
+  'uncertain'
+]
+
+function refusal(reason: string) {
+  if (reasons.includes(reason)) return { reason }
+  if (['invalid-recipients', 'unsafe-reference', 'invalid-fields', 'too-large'].includes(reason)) return invalid
+  if (reason === 'changed') return unauthorized
+  if (reason === 'archived') return { reason: 'conflict' }
+  return unavailable
+}
+
+async function claim(session: Session, request: Request, eligible: InboxClaimRow[]) {
+  const { actor, parts, peer } = session
+  const { delivery_id, idempotency_key } = request.arguments
+  const live = async () => {
+    const current = await fresh(session)
+    return current?.permits('claim') === true
+  }
+  if (!(await live())) return unauthorized
+  if (!eligible.some((row) => row.deliveryId === delivery_id && row.recipient === actor)) return missing
+  const common = { deliveryId: delivery_id, actor, holder: peer.principalId, idempotencyKey: idempotency_key }
+  const result =
+    request.name === 'claim_delivery'
+      ? await parts.claims.reserve(
+          peer.context,
+          {
+            ...common,
+            via: 'mailbox',
+            expectedRevision: request.arguments.expected_revision,
+            leaseMs: request.arguments.lease_ms
+          },
+          live
+        )
+      : await parts.claims.acknowledge(
+          peer.context,
+          {
+            ...common,
+            claimId: request.arguments.claim_id,
+            phase: request.arguments.phase,
+            resultId: request.arguments.result_id
+          },
+          live
+        )
+  if ('reason' in result) return result
+  return { value: { ...status(result.value), claim_id: result.value.claimId } }
+}
+
+async function execute(session: Session, request: Exclude<ToolCall, { name: 'register_agent' }>, dispatch: Dispatcher) {
+  const { parts, peer } = session
+  switch (request.name) {
+    case 'get_inbox_info':
+      return {
+        value: {
+          version: 2,
+          environment: peer.id,
+          actor: session.actor,
+          capabilities: session.grant.requested.capabilities ?? [],
+          rights: session.grant.requested.rights.filter((r) => session.permits(r)),
+          kinds: ['message', 'question', 'decision_request', 'assignment', 'handoff', 'response', 'decision', 'status'],
+          dispatcher: parts.desktop ? 'desktop' : 'offline'
+        }
+      }
+    case 'send_message':
+    case 'reply':
+    case 'ask_human':
+    case 'delegate':
+      return publish(session, request)
+    case 'list_threads':
+      return read(session, request, [])
+    case 'list_agents':
+    case 'read_thread': {
+      const current = await parts.claims.list(peer.context)
+      return 'reason' in current ? current : read(session, request, current.value)
+    }
+    case 'claim_delivery':
+    case 'acknowledge':
+    case 'list_messages':
+    case 'delivery_status':
+      break
+  }
+  const eligible = await dispatch.offer(peer.context)
+  if ('reason' in eligible) return eligible
+  if (request.name === 'claim_delivery' || request.name === 'acknowledge')
+    return claim(session, request, eligible.value)
+  const rows = await parts.claims.list(peer.context)
+  return 'reason' in rows ? rows : read(session, request, rows.value)
+}
+
+export function createInboxMcp(parts: McpParts) {
+  const dispatch = createInboxDispatch(parts.coordinator, parts.claims, parts.access, parts.files)
+  async function handle(peer: Peer, input: unknown) {
+    try {
+      const request = parseCall(input)
+      if (!request) return invalid
+      if (request.name === 'get_inbox_info' && request.arguments.versions && !request.arguments.versions.includes(2))
+        return { reason: 'unsupported_version' }
+      const directory = ['get_inbox_info', 'list_agents', 'register_agent', 'claim_delivery', 'acknowledge'].includes(
+        request.name
+      )
+      const scan = directory
+        ? (await scanProfiles(parts.files, peer.root)).scan.result
+        : await createInboxScanner(parts.files, peer.root)()
+      if (!scan.complete) return unavailable
+      if (request.name === 'register_agent') return await register(parts, peer, scan, request.arguments)
+      const current = authenticate(parts, peer, scan)
+      if ('reason' in current) {
+        if (request.name === 'get_inbox_info' && current.reason === 'unauthorized')
+          return { value: { version: 2, registration_required: true } }
+        return current
+      }
+      const result = await execute(current.value, request, dispatch)
+      return 'reason' in result ? refusal(result.reason) : result
+    } catch {
+      return unavailable
+    }
+  }
+  return { handle }
+}

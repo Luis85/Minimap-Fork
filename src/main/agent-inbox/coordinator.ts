@@ -58,12 +58,16 @@ export function createInboxCoordinator(parts: Parts) {
     if (closed) return unavailable
     const found = await resolveInboxRoot(parts, context)
     if ('reason' in found) return found
-    const lease = await election(found.value)
+    const pending = election(found.value)
+    const lease = await pending
     if ('reason' in lease) {
       leases.delete(found.value.id)
       return lease
     }
     if (closed) return unavailable
+    // Ein Client kann den Besitzer nur bis zum nächsten Zugriff bezeugen.
+    // Nach dessen Ende muss die nächste Wahl die aktuelle Generation prüfen.
+    if (!lease.value.owner && leases.get(found.value.id) === pending) leases.delete(found.value.id)
     return { value: found.value, lease: lease.value }
   }
 
@@ -80,7 +84,6 @@ export function createInboxCoordinator(parts: Parts) {
     const found = await acquire(context)
     if ('reason' in found) return found
     const connected = await found.lease.connect(identity)
-    if ('reason' in connected && !found.lease.owner) leases.delete(found.value.id)
     return connected
   }
   function journal(kind: 'claims'): OpenInboxJournal {

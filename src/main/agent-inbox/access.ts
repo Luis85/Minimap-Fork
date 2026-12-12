@@ -22,6 +22,7 @@ export interface InboxChannel {
   principalId?: string
   client: string
   scope: readonly InboxRight[]
+  registration?: { key: string; digest: string }
 }
 
 // Schnittmenge der aktuell gültigen Vorgaben aus Umgebung, Profil und Ausführung.
@@ -36,6 +37,7 @@ const binding = v.pipe(v.string(), v.nonEmpty(), v.maxLength(256))
 const recordSchema = v.strictObject({
   connectionId: binding,
   principalId: v.optional(binding),
+  registration: v.optional(v.strictObject({ key: binding, digest: binding })),
   grant: accessGrantSchema
 })
 const storeSchema = v.strictObject({
@@ -74,7 +76,10 @@ function save(data: AppData, id: string, state: State) {
 
 function bound(entry: RecordEntry, channel: InboxChannel) {
   if (entry.principalId !== channel.principalId) return false
-  return entry.connectionId === channel.connectionId || Boolean(entry.principalId && entry.grant.persistent)
+  return (
+    entry.connectionId === channel.connectionId ||
+    Boolean(entry.principalId && (entry.grant.persistent || entry.grant.state === 'pending'))
+  )
 }
 
 function current(grant: InboxGrant, now: number): InboxGrant {
@@ -125,12 +130,17 @@ function propose(
   now: number
 ): GrantResult {
   const requested = { ...request, provider: rules.provider, role: rules.role }
-  if (requested.until !== undefined && requested.until <= now) return { reason: 'expired' }
   if (request.rights.some((r) => !channel.scope.includes(r) || !rules.rights.includes(r))) return unauthorized
   if (request.targets.some((t) => t === request.actor || !rules.targets.includes(t))) return unauthorized
   const record = state.entries.find((entry) => bound(entry, channel))
   const old = record?.grant
   if (old && old.requested.actor !== requested.actor) return unauthorized
+  if (record?.registration && record.registration.key === channel.registration?.key) {
+    if (record.registration.digest !== channel.registration.digest) return { reason: 'conflict' }
+    if (record.grant.state === 'pending') record.connectionId = channel.connectionId
+    return { value: current(record.grant, now) }
+  }
+  if (requested.until !== undefined && requested.until <= now) return { reason: 'expired' }
   if (
     old &&
     JSON.stringify(old.requested) === JSON.stringify(requested) &&
@@ -142,6 +152,7 @@ function propose(
   const parsed = v.safeParse(recordSchema, {
     connectionId: channel.connectionId,
     principalId: channel.principalId,
+    registration: channel.registration,
     grant: {
       generation: randomUUID(),
       client: channel.client,
@@ -209,7 +220,13 @@ export function createAccessStore(data: AppData, clock: () => number = Date.now)
     const state = stored(data, inboxId)
     return 'reason' in state ? state : { value: state.trust }
   }
-  return { request, authorize, decide, list, classifyFile }
+  function identity(channel: InboxChannel): GrantResult {
+    const state = stored(data, channel.inboxId)
+    if ('reason' in state) return state
+    const grant = state.entries.find((entry) => bound(entry, channel))?.grant
+    return grant ? { value: current(grant, clock()) } : unauthorized
+  }
+  return { request, authorize, decide, list, classifyFile, identity }
 }
 
 // Alle schreibenden Zugriffe laufen beim bestätigten Besitzer. Niemals aus einem laufenden
@@ -236,7 +253,7 @@ export function createInboxAccess(data: AppData, coordinator: Pick<InboxCoordina
     if ('reason' in result) return result.reason === 'busy' ? unavailable : { reason: result.reason }
     return result
   }
-  return { request, review, authorize: store.authorize, classifyFile: store.classifyFile }
+  return { request, review, authorize: store.authorize, classifyFile: store.classifyFile, identity: store.identity }
 }
 
 export type InboxAccess = ReturnType<typeof createInboxAccess>

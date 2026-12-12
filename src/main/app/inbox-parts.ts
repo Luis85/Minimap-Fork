@@ -1,6 +1,7 @@
 import {
   createInboxCoordinator,
   createInboxClaims,
+  createInboxMcp,
   createInboxDispatch,
   createInboxAccess,
   createInboxDelivery,
@@ -72,10 +73,21 @@ export function createAppInbox(
     ...(inboxCoordinator ? { reconcile: inboxCoordinator.scan } : {})
   })
   const inboxAccess = inboxCoordinator && createInboxAccess(parts.data, inboxCoordinator)
+  const claims = inboxCoordinator && createInboxClaims(inboxCoordinator)
   const dispatch =
-    inboxCoordinator &&
-    inboxAccess &&
-    createInboxDispatch(inboxCoordinator, createInboxClaims(inboxCoordinator), inboxAccess, files)
+    inboxCoordinator && inboxAccess && claims && createInboxDispatch(inboxCoordinator, claims, inboxAccess, files)
+  if (inboxCoordinator && inboxAccess && claims) {
+    inboxCoordinator.onCommand(
+      createInboxMcp({
+        coordinator: inboxCoordinator,
+        access: inboxAccess,
+        claims,
+        files,
+        data: parts.data,
+        desktop: true
+      }).handle
+    )
+  }
   const inboxDelivery = createInboxDelivery({
     ...(dispatch ? { dispatch } : {}),
     openJournal: inboxCoordinator?.openDelivery ?? openJournal,

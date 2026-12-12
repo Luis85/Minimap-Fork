@@ -7,6 +7,7 @@
   "entry": [
     // Preload-Skript: electron-vite baut es als eigenen Einstieg.
     "src/preload/index.ts",
+    "src/main/app/inbox-stdio.ts",
     // Renderer: index.html lädt main.ts per <script>, das fallow in der HTML-Datei nicht verfolgt.
     "src/renderer/src/main.ts",
     // Skripte laufen direkt mit node, von Hand oder aus package.json.
