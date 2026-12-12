@@ -3,6 +3,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { InboxAccess } from './access'
 import type { InboxClaims } from './claims'
+import { returnRoute } from './return-route'
 import type { InboxCoordinator } from './coordinator'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -147,7 +148,10 @@ export function createInboxDispatch(
     const writeAnswer: NonNullable<DeliveryRuntime['writeAnswer']> = async (_, answer, live) => {
       const input = publication(row, answer)
       if (!input || !(await current(context, row))) return { reason: 'unauthorized' }
-      const published = await coordinator.publish(context, input, live)
+      const route = await returnRoute(context, row, answer, { coordinator, claims, access, files })
+      if (route) input.to = [route.recipient]
+      const allowed = async () => (await live()) && (!route || (await route.current()))
+      const published = await coordinator.publish(context, input, allowed)
       if ('reason' in published) return { reason: 'failed' }
       resultId = published.messageId
       return { ok: true }
