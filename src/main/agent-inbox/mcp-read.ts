@@ -6,6 +6,7 @@ import type { InboxScan } from './scan'
 import { readInboxDeferrals } from './deferrals'
 import { openQuestions } from '../../shared/agent-inbox/questions'
 
+type Reader = Pick<Session, 'peer' | 'generation' | 'parts' | 'allowed' | 'actor' | 'scan' | 'permits'>
 type Thread = InboxScan['threads'][number]
 type Message = Thread['messages'][number]
 type Query = Extract<
@@ -14,7 +15,7 @@ type Query = Extract<
 >
 type Item = { key: string; data: unknown }
 
-export function visible(session: Session) {
+export function visible(session: Reader) {
   const { scan, actor } = session
   return scan.threads
     .filter((t) => t.participants.includes(actor))
@@ -22,10 +23,10 @@ export function visible(session: Session) {
     .filter((t) => t.messages.length)
 }
 
-function page(session: Session, query: Exclude<Query, { name: 'delivery_status' }>, rows: Item[]) {
+function page(session: Reader, query: Exclude<Query, { name: 'delivery_status' }>, rows: Item[]) {
   const { cursor, limit, ...filters } = query.arguments
   const digest = session.parts.files.hash.sha256OfText
-  const scope = [session.peer.id, session.grant.generation, query.name, filters]
+  const scope = [session.peer.id, session.generation, query.name, filters]
   const token = (item: Item) => digest(JSON.stringify([...scope, item.key]))
   const start = cursor ? rows.findIndex((item) => token(item) === cursor) + 1 : 0
   if (cursor && !start) return invalid
@@ -44,7 +45,7 @@ function page(session: Session, query: Exclude<Query, { name: 'delivery_status' 
   return { value: { items, next_cursor } }
 }
 
-function agents(session: Session, query: Extract<Query, { name: 'list_agents' }>, claims: InboxClaimRow[]) {
+function agents(session: Reader, query: Extract<Query, { name: 'list_agents' }>, claims: InboxClaimRow[]) {
   const busy = new Set(
     claims.filter((row) => row.state === 'running' || row.state === 'claimed').map((row) => row.recipient)
   )
@@ -121,7 +122,7 @@ function deliveryStatus(
   return { value: { items: matching.filter((row) => row.messageId === message_id).map(status) } }
 }
 
-function letter(session: Session, m: Message, row: InboxClaimRow | undefined, until?: number) {
+function letter(session: Reader, m: Message, row: InboxClaimRow | undefined, until?: number) {
   const state = until ? 'waiting' : (row?.state ?? (m.expectsResponse ? 'pending_reconciliation' : 'passive'))
   const to = m.from === session.actor ? m.to : [session.actor]
   return {
@@ -147,7 +148,7 @@ function letter(session: Session, m: Message, row: InboxClaimRow | undefined, un
 }
 
 function messages(
-  session: Session,
+  session: Reader,
   threads: Thread[],
   rows: InboxClaimRow[],
   query: Extract<Query, { name: 'read_thread' | 'list_messages' }>
@@ -180,7 +181,7 @@ function messages(
   )
 }
 
-export function read(session: Session, query: Query, rows: InboxClaimRow[]) {
+export function read(session: Reader, query: Query, rows: InboxClaimRow[]) {
   if (!session.permits('read')) return unauthorized
   if (query.name === 'list_agents') return agents(session, query, rows)
   const threads = visible(session)

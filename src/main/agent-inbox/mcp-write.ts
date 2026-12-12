@@ -51,15 +51,15 @@ function plan(session: Session, call: Write): Plan | typeof missing | typeof inv
   if (thread_id && !threads.some((t) => t.id === thread_id)) return missing
   const base = { ...common, threadId: thread_id, context: call.arguments.context }
   if (call.name === 'ask_human') {
-    const { reason, impact, question, options, recommendation } = call.arguments
+    const { reason, impact, question, options, recommendation, priority, waiting } = call.arguments
     return {
       command: {
         ...base,
         kind: 'decision_request',
-        body: recommendation ? question + '\n\n' + recommendation : question,
+        body: question,
         expectsResponse: true,
         to: ['human:owner'],
-        question: { reason, impact, options }
+        question: { reason, impact, options, recommendation, priority, waiting }
       }
     }
   }

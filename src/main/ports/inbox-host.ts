@@ -2,8 +2,13 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { OpenInboxJournal } from './inbox-journal'
 
 export type InboxFile = (...parts: string[]) => AbsolutePath
-export type InboxIdentity = { ephemeral?: boolean; publicKey: string; sign: (challenge: string) => string }
-export type InboxPeer = { ephemeral?: boolean; connectionId: string; principalId: string }
+export type InboxIdentity = {
+  managed?: boolean
+  ephemeral?: boolean
+  publicKey: string
+  sign: (challenge: string) => string
+}
+export type InboxPeer = { managed?: boolean; ephemeral?: boolean; connectionId: string; principalId: string }
 export type InboxHandler = (peer: InboxPeer, request: unknown) => Promise<unknown>
 export type InboxConnection = { request: (input: unknown) => Promise<unknown>; close: () => void }
 export type InboxFailure = { reason: 'unavailable' | 'busy' | 'conflict' | 'unauthorized' }
@@ -15,8 +20,20 @@ export type InboxLease = {
 }
 
 export interface InboxHost {
+  issueTurn?: IssueInboxTurn
   canonical(path: string): Promise<AbsolutePath | undefined>
   bind(context: AbsolutePath, root: AbsolutePath, git: boolean, confirmed: boolean): Promise<InboxResult<string>>
   elect(id: string, receive: InboxHandler): Promise<InboxResult<InboxLease>>
   journal(kind: 'delivery' | 'publication' | 'checkpoint' | 'claims'): OpenInboxJournal
 }
+
+export type IssueInboxTurn = (
+  inboxId: string,
+  until: number
+) => Promise<
+  InboxResult<{
+    handle: string
+    principalId: string
+    revoke: () => Promise<void>
+  }>
+>

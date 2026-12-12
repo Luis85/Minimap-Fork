@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useInboxDraftStore } from '../../stores/inbox-drafts'
 import { queryTerms } from '../../../../shared/agent-inbox/inbox-search'
 import { useInboxSearch } from '../../stores/inbox-deferrals'
 import { computed, ref, onMounted, onBeforeUnmount, useTemplateRef, watch } from 'vue'
@@ -29,6 +30,7 @@ const emit = defineEmits<{ select: [row: ListRow] }>()
 const t = useMessages()
 const options = ref(false)
 const memory = useInboxViewStore()
+const drafts = useInboxDraftStore()
 const lookup = useInboxSearch()
 const terms = computed(() => queryTerms(search.value))
 function remove(index: number) {
@@ -182,7 +184,16 @@ const emptyLabel = computed(() =>
           :aria-current="item.selected"
           @click="emit('select', item.row)"
         >
-          <span class="title truncate">{{ item.row.thread.title }}</span>
+          <span class="title truncate"
+            ><span v-if="item.row.action?.priority" class="priority"
+              >{{ t.inbox.questions.priority[item.row.action.priority] }} ·
+            </span>
+            <span v-if="memory.preferences.muted?.includes(item.row.thread.id)" class="draft"
+              >{{ t.inbox.questions.muted }} · </span
+            ><span v-if="drafts.values.get(item.row.thread.id)?.body" class="draft"
+              >{{ t.inbox.chatWrites.draft }} · </span
+            >{{ item.row.thread.title }}</span
+          >
           <time :datetime="item.timestamp">{{ item.time }}</time>
           <span v-if="item.excerpt" class="snippet truncate"
             >{{ item.excerpt.before }}<mark v-if="item.excerpt.match">{{ item.excerpt.match }}</mark
@@ -412,5 +423,12 @@ mark {
   white-space: normal;
   overflow-wrap: anywhere;
   max-width: 100%;
+}
+.priority {
+  color: var(--amber);
+}
+.draft {
+  color: var(--muted);
+  font-weight: 400;
 }
 </style>

@@ -1,3 +1,4 @@
+import { managedPrompt } from './managed-context'
 import type {
   DeliveryChain,
   DeliverySnapshot,
@@ -134,6 +135,7 @@ export function turnPrompt(
   selected: DeliveryRecord['history'],
   template?: string
 ): string {
+  if (message.schemaVersion === 2) return managedPrompt(profile, thread, message, selected, template)
   const maxBytes = 64 * 1024
   const toBytes = (text: string) => Buffer.from(text, 'utf8')
   const fingerprints = new Map(selected.map(({ id, fingerprint }) => [id, fingerprint]))

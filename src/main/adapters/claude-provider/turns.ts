@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
+import { managedInboxTools, turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { ClaudePrintOptions, ClaudeProcess } from '../../ports/claude-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
@@ -47,7 +47,21 @@ const providerContext = [
   'reply and request_human require a body. delegate requires a body and a target from the allowed recipients.'
 ].join(' ')
 
-function turnArgs(input: TurnInput, permissions: object): string[] {
+function mcpArgs(input: TurnInput, command?: string) {
+  if (!command) return ['--disallowedTools', 'mcp__*']
+  const server = {
+    command,
+    args: ['inbox', '--environment', input.cwd],
+    env: { MINIMAP_INBOX_TURN: '${MINIMAP_INBOX_TURN}' }
+  }
+  return [
+    '--mcp-config',
+    JSON.stringify({ mcpServers: { inbox: server } }),
+    '--allowedTools',
+    managedInboxTools.map((name) => 'mcp__inbox__' + name).join(',')
+  ]
+}
+function turnArgs(input: TurnInput, permissions: object, command?: string): string[] {
   const { capabilityProfile: profile, model, effort, session } = input
   const mode = profile === 'read-only' ? 'plan' : profile === 'edit' ? 'acceptEdits' : 'dontAsk'
   const rules =
@@ -69,8 +83,7 @@ function turnArgs(input: TurnInput, permissions: object): string[] {
     '--permission-prompts',
     'none',
     '--strict-mcp-config',
-    '--disallowedTools',
-    'mcp__*',
+    ...mcpArgs(input, command),
     '--settings',
     JSON.stringify({ disableAllHooks: true, permissions: rules }),
     '--json-schema',
@@ -132,6 +145,16 @@ export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurn
       }
       const input = read.output
       const { cwd, deadline } = input
+      const command = input.managedMcp ? await policy.inboxCommand?.().catch(() => undefined) : undefined
+      if (
+        input.managedMcp &&
+        (!command ||
+          input.session.kind !== 'new' ||
+          [cwd, command].some((path) => path.includes('${') || path.includes('\0')))
+      ) {
+        yield { kind: 'failure', reason: 'invalid-input' }
+        return
+      }
       if (!(await policy.available().catch(() => false))) {
         yield { kind: 'failure', reason: 'permission-required' }
         return
@@ -150,7 +173,13 @@ export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurn
         .subarray(0, maxPrompt)
         .toString('utf8')
       yield { kind: 'started' }
-      yield* stream(print, input, turnArgs(input, permissions), { cwd, deadline, signal, stdin })
+      yield* stream(print, input, turnArgs(input, permissions, command), {
+        cwd,
+        deadline,
+        signal,
+        stdin,
+        inboxTurn: input.managedMcp?.handle
+      })
     }
   }
 }

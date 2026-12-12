@@ -126,6 +126,7 @@ export function createInboxMcp(parts: McpParts) {
       if (!request) return invalid
       if (request.name === 'get_inbox_info' && request.arguments.versions && !request.arguments.versions.includes(2))
         return { reason: 'unsupported_version' }
+      if (peer.managed) return parts.managed ? await parts.managed.handle(peer, request) : unauthorized
       const directory = ['get_inbox_info', 'list_agents', 'register_agent', 'claim_delivery', 'acknowledge'].includes(
         request.name
       )
