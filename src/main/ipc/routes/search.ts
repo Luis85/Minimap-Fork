@@ -17,6 +17,12 @@ export function routeSearch(
   searches: FileSearch
 ): Disposable {
   return router.area(search, {
+    markdownPaths: async (_input, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (!environment) return { paths: [], truncated: true }
+      const { documents, truncated } = await searches.markdownOf(files, environment.path, scopeOf(sender))
+      return { paths: documents.map((doc) => doc.path), truncated }
+    },
     start: (searchId, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment) searches.startFileSearch(files, environment.path, searchId, sender, scopeOf, log)

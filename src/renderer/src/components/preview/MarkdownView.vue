@@ -6,7 +6,8 @@
 import ContextMenu from '../ui/ContextMenu.vue'
 import { useDocumentLinks } from '../../composables/use-document-links'
 import { useMessages } from '../../composables/use-i18n'
-import { computed } from 'vue'
+import { useWikiLinks } from '../../composables/use-wiki-links'
+import { computed, watch, useTemplateRef } from 'vue'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import { api } from '../../app/api'
 import { followLinkAction } from '../../preview/link'
@@ -19,23 +20,55 @@ const props = defineProps<{
 }>()
 const features = computed(() => markdownFeatures(props.context))
 
-const { follow, menu, failed, close } = useDocumentLinks(() => props.context)
+const { follow, menu, failed, close, openWiki } = useDocumentLinks(() => props.context)
+
+const article = useTemplateRef<HTMLElement>('article')
+const {
+  problems,
+  selected,
+  failed: createFailed,
+  incomplete,
+  followWiki,
+  choose,
+  create
+} = useWikiLinks(article, props, openWiki)
+
+const overview = useTemplateRef<HTMLElement>('overview')
+watch(
+  selected,
+  (key) => {
+    if (!key) return
+    const row = overview.value?.querySelector<HTMLElement>('.selected')
+    row?.focus()
+  },
+  { flush: 'post' }
+)
+
+function keyboard(event: KeyboardEvent) {
+  const link = (event.target as Element).closest<HTMLElement>('a[data-wiki]')
+  if (link) {
+    event.preventDefault()
+    link.click()
+  }
+}
 
 // Ein Link darf das Fenster nie wegführen (`preview/link.ts`).
 function followLink(event: MouseEvent): void {
   const link = (event.target as Element).closest('a')
   if (!link) return
-  if (event.type === 'contextmenu') return follow(event, link)
+  if (event.type === 'contextmenu') return follow(event, link, followWiki)
   const action = followLinkAction(link, event.type)
   if (!action.handled) return
   event.preventDefault()
   if (action.open) api.app.openExternal({ url: action.open })
-  else follow(event, link)
+  else follow(event, link, followWiki)
 }
 </script>
 
 <template>
   <article
+    ref="article"
+    @keydown.enter="keyboard"
     v-bind="$attrs"
     class="markdown-view"
     :class="{ 'line-numbers': context.profile === 'chat' }"
@@ -47,6 +80,32 @@ function followLink(event: MouseEvent): void {
     @auxclick="followLink"
     v-html="html"
   ></article>
+  <details ref="overview" v-if="problems.length" class="wiki-issues" :open="!!selected">
+    <summary>{{ t.files.markdown.issues }} ({{ problems.length }})</summary>
+    <p v-if="incomplete">{{ t.files.markdown.incomplete }}</p>
+    <p v-if="createFailed" role="alert">{{ t.files.markdown.createFailed }}</p>
+    <div v-for="[address, target] in problems" :key="address" :class="{ selected: selected === address }" tabindex="-1">
+      <strong>{{ address }}</strong> ·
+      {{ target.matches.length ? t.files.markdown.ambiguous : t.files.markdown.missingTarget }}
+      <button
+        v-for="path in target.matches.length ? target.matches : target.suggestions"
+        :key="path"
+        type="button"
+        class="button"
+        @click="choose(address, path)"
+      >
+        {{ path }}
+      </button>
+      <button
+        v-if="!target.matches.length && target.create && !incomplete && context.profile === 'file'"
+        type="button"
+        class="button"
+        @click="create(address)"
+      >
+        {{ t.files.markdown.create }} · {{ target.create }}
+      </button>
+    </div>
+  </details>
   <p v-if="failed" role="alert">{{ t.files.markdown.missingTarget }}</p>
   <Teleport v-if="menu" to="body"
     ><ContextMenu :items="menu.items" :label="menu.label" :x="menu.x" :y="menu.y" @close="close"
@@ -54,6 +113,27 @@ function followLink(event: MouseEvent): void {
 </template>
 
 <style scoped>
+.wiki-issues {
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+.wiki-issues div {
+  padding: 6px;
+}
+.wiki-issues .selected {
+  background: var(--inset);
+}
+.wiki-issues button {
+  margin: 4px;
+}
+.markdown-view :deep(a[data-state]) {
+  cursor: pointer;
+}
+.markdown-view :deep(a[data-wiki][data-state='unresolved']) {
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+}
+
 .markdown-view {
   overflow-wrap: break-word;
   line-height: 1.6;
