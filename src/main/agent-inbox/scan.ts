@@ -30,7 +30,7 @@ export interface InboxScan {
   complete: boolean
 }
 
-type ReadFiles = Pick<EnvironmentFiles, 'kind' | 'list' | 'readText' | 'checkReference'>
+type ReadFiles = Pick<EnvironmentFiles, 'kind' | 'list' | 'childNames' | 'readText' | 'checkReference'>
 type ReadProblem = { reason: InboxDiagnostic['reason'] }
 
 function isFile(entry: FolderEntry): boolean {
@@ -224,11 +224,19 @@ class Scan {
 
 // Für das Senden in einen bestehenden Chat genügt eine sichtbare, eindeutige
 // Nachricht. Andere Unterhaltungen liefern nur Dateinamen, niemals Inhalte.
-async function otherNames(scan: Scan, folders: FolderEntry[], threadId: string) {
+async function otherNames(scan: Scan, files: ReadFiles, root: AbsolutePath, folders: FolderEntry[], threadId: string) {
   const names = new Set<string>()
   const others = folders.filter(
     (item) => item.kind === 'folder' && item.name !== threadId && v.is(inboxIdSchema, item.name)
   )
+  if (files.childNames && others.length > 0) {
+    const found = await files.childNames(
+      root,
+      chatDir,
+      others.map((entry) => entry.name)
+    )
+    return 'reason' in found ? undefined : found
+  }
   for (let i = 0; i < others.length; i += threadBatchSize) {
     await Promise.all(
       others.slice(i, i + threadBatchSize).map(async (item) => {
@@ -280,8 +288,8 @@ export async function visibleThread(files: ReadFiles, root: AbsolutePath, thread
   const entries = await scan.folder(folder)
   const thread = await scan.threadMetadata(folder, threadId, entries)
   if (!thread?.participants.includes(actor)) return
-  const other = await otherNames(scan, folders, threadId)
-  if (!scan.result.complete) return
+  const other = await otherNames(scan, files, root, folders, threadId)
+  if (!other || !scan.result.complete) return
   const witness = await visibleWitness(scan, folder, entries, other, threadId, actor)
   if (witness) return { ...thread, messages: [witness] }
 }

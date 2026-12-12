@@ -122,6 +122,28 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     await rm(root, { recursive: true, force: true })
   })
 
+  it('verweigert fremde Anfragen ohne Lesen von Profilen oder Verlauf', async () => {
+    const call = await connect()
+    const reads = vi.spyOn(files, 'readText')
+    try {
+      expect(await call('list_messages')).toHaveProperty('reason', 'unauthorized')
+      expect(reads).not.toHaveBeenCalled()
+    } finally {
+      reads.mockRestore()
+    }
+  })
+
+  it('zeigt die Agenten ohne schreibenden Zugriff auf Aufträge', async () => {
+    const call = await start(builder, reviewer)
+    const writes = vi.spyOn(coordinator, 'run')
+    try {
+      expect(first(await call('list_agents'))).toHaveProperty('address', reviewer)
+      expect(writes).not.toHaveBeenCalled()
+    } finally {
+      writes.mockRestore()
+    }
+  })
+
   it('liefert für alle 14 Werkzeuge Eingabeschemata und bindet dauerhafte Zustimmung an denselben Schlüssel', async () => {
     expect(inboxMcpTools).toHaveLength(14)
     expect(
@@ -332,11 +354,14 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     const fresh = 'cd6a247c-209f-4e31-b901-afdb102b4800'
     await writeFile(join(folder, fresh + '.md'), text.replaceAll(thread, other).replaceAll(id, fresh))
     const reads = vi.spyOn(files, 'readText')
+    const lists = vi.spyOn(files, 'list')
     try {
       expect(await outsider('send_message', { ...message, to: [builder] })).toHaveProperty('reason')
       expect(await a('send_message', message)).toHaveProperty('value')
       expect(reads.mock.calls.map(([, entry]) => entry).filter((entry) => entry.includes(other))).toEqual([])
+      expect(lists.mock.calls.some(([, entry]) => entry.includes(other))).toBe(false)
     } finally {
+      lists.mockRestore()
       reads.mockRestore()
     }
   })

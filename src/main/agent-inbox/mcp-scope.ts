@@ -91,12 +91,18 @@ function session(parts: McpParts, peer: Peer, scan: InboxScan, grant: InboxGrant
 }
 export type Session = ReturnType<typeof session>
 
-export function authenticate(parts: McpParts, peer: Peer, scan: InboxScan) {
+export function admitted(parts: McpParts, peer: Peer) {
   const access = parts.access.identity(channelFor(peer))
   if ('reason' in access) return access
   if (access.value.state === 'revoked') return { reason: 'revoked' } as const
   if (access.value.state === 'expired') return { reason: 'expired' } as const
   if (access.value.state !== 'approved') return unauthorized
+  return access
+}
+
+export function authenticate(parts: McpParts, peer: Peer, scan: InboxScan) {
+  const access = admitted(parts, peer)
+  if ('reason' in access) return access
   const current = session(parts, peer, scan, access.value)
   return current.permits('read') ? { value: current } : unauthorized
 }

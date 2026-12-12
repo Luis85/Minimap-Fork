@@ -82,7 +82,7 @@ function consistent(event: Event, previous?: Event) {
 }
 
 // Jeder Eintrag enthält eine einzige neue Revision einschließlich der zugehörigen Quittung.
-export function readClaims(journal: InboxJournal, root: InboxRoot) {
+function claimsIndex(lines: readonly string[], root: InboxRoot) {
   const deliveries = new Map<string, Event>()
   const targets = new Map<string, string>()
   const receipts = new Map<string, Event>()
@@ -109,11 +109,29 @@ export function readClaims(journal: InboxJournal, root: InboxRoot) {
     if (operation) receipts.set(operation.key, event)
     return true
   }
-  for (const line of journal.lines) {
+  for (const line of lines) {
     const parsed = v.safeParse(eventSchema, parsedJson(line))
     if (!parsed.success || parsed.output.inboxId !== root.id || !remember(parsed.output)) return damaged
   }
 
+  return { deliveries, targets, receipts, remember }
+}
+
+// Die Agentensuche darf weder eine Sperre belegen noch abgelaufene Aufträge verändern.
+export function activeClaims(lines: readonly string[], root: InboxRoot, now: number) {
+  const index = claimsIndex(lines, root)
+  if ('reason' in index) return index
+  return {
+    value: [...index.deliveries.values()].flatMap(({ checkout, row }) =>
+      checkout === root.checkout && row.expiresAt && row.expiresAt > now ? [row] : []
+    )
+  }
+}
+
+export function readClaims(journal: InboxJournal, root: InboxRoot) {
+  const index = claimsIndex(journal.lines, root)
+  if ('reason' in index) return index
+  const { deliveries, targets, receipts, remember } = index
   async function append(row: InboxClaimRow, holder?: string, operation?: ClaimOperation): Promise<ClaimResult> {
     const event: Event = { version: 1, inboxId: root.id, checkout: root.checkout, row, holder, operation }
     if (!remember(event)) return damaged
