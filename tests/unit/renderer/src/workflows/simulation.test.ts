@@ -15,6 +15,14 @@ function begin(scenario: Scenario, index = 0) {
   if ('reason' in run) throw Error(run.reason)
   return run
 }
+function finish(initial: ReturnType<typeof begin>) {
+  let current = initial
+  for (let i = 0; i < 20; i++) {
+    if (['completed', 'cancelled'].includes(current.state.status)) break
+    current = simulate(current, current.incident ? 'resolve' : 'step')
+  }
+  return current
+}
 describe('Simulation über die Ablaufsteuerung', () => {
   it.each(scenarios)('führt das Szenario %s reproduzierbar ohne echte Aufträge aus', (scenario) => {
     const index = scenario === 'parallel' ? 2 : 0
@@ -24,16 +32,12 @@ describe('Simulation über die Ablaufsteuerung', () => {
     expect(run.state.completed).toEqual([])
     if (scenario === 'parallel') expect(next.state.pending).toHaveLength(2)
     else if (scenario !== 'success') expect(next.incident).toBe(scenario)
-    let current = next
-    for (let i = 0; i < 20 && current.state.status !== 'completed' && current.state.status !== 'cancelled'; i++) {
-      current = simulate(current, current.incident ? 'resolve' : 'step')
-    }
+    const current = finish(next)
     expect(current.state.status).toBe(scenario === 'compensation' ? 'cancelled' : 'completed')
     if (scenario === 'compensation') expect(current.compensated).toEqual(['task-0'])
   })
   it.each([0, 1, 2, 3, 4])('führt die vollständige Bibliotheksvorlage %i bis ans Ende', (index) => {
-    let run = begin('success', index)
-    for (let i = 0; i < 20 && run.state.status !== 'completed'; i++) run = simulate(run, 'step')
+    const run = finish(begin('success', index))
     expect(run.state.status).toBe('completed')
   })
   it('hält vor einer Aufgabe und ihrer Kante, geht zur Überarbeitung zurück und verwirft veraltete Ergebnisse', () => {

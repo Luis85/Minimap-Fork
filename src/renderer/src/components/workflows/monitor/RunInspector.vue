@@ -117,6 +117,8 @@ summary {
   margin-bottom: 8px;
 }
 time {
+  flex: none;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
