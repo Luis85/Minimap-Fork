@@ -30,6 +30,15 @@ describe('FilePreview: zur Zeile springen (terminal/60)', () => {
     return { pinia, view }
   }
 
+  it('markiert den gesamten Zeilenbereich ohne Fokuswechsel im Hintergrund', async () => {
+    const { pinia, view } = await withJump('docs/notiz.txt', { line: 1 })
+    view.queueJump('p1', 'docs/notiz.txt', { line: 42, endLine: 60, background: true })
+    const { area } = await open(text(lines), { pinia, attach: true })
+    expect(area().selectionStart).toBe(startOf(lines, 42))
+    expect(area().selectionEnd).toBe(startOf(lines, 61) - 1)
+    expect(document.activeElement).not.toBe(area())
+  })
+
   it('öffnet an der Zeile: Schreibmarke am Zeilenanfang, Zeile im oberen Drittel', async () => {
     viewportOf400()
     const { pinia, view } = await withJump('docs/notiz.txt', { line: 42 })

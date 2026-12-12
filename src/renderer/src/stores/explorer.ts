@@ -59,7 +59,8 @@ export const useExplorerStore = defineStore('explorer', () => {
   })
 
   /** Klappt die Ordner über der Datei auf. Danach scrollt der Baum zu ihr. */
-  function reveal(path: string): void {
+  function reveal(path: string, folder = false): void {
+    if (folder && path) expanded.value.add(path)
     for (let end = path.indexOf('/'); end >= 0; end = path.indexOf('/', end + 1)) {
       expanded.value.add(path.slice(0, end))
     }

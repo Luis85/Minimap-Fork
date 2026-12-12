@@ -5,6 +5,7 @@ export interface MarkdownContext {
   path?: string | undefined
   /** Der Editor der Vorschau hat den Text zur Bearbeitung angenommen. */
   editable?: boolean
+  pane?: string
 }
 
 export function markdownFeatures({ profile, path, editable }: MarkdownContext) {

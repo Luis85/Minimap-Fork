@@ -32,6 +32,7 @@ import {
   showsCanvas,
   showsModeSwitch
 } from '../../preview/file-view'
+import { headingFor } from '../../preview/document-link'
 import { jumpScroll, type CaretSpot } from '../../preview/line-target'
 import { useRenderedPreview } from '../../composables/use-rendered-preview'
 import { htmlModeOf } from '../../preview/html-mode'
@@ -193,16 +194,25 @@ function scrollToCaret(spot: CaretSpot): void {
 async function jumpToLine(): Promise<void> {
   const target = jump.value
   if (target?.path !== props.path || !preview.value) return
+  if (target.heading && isMarkdown) showSource.value = false
+  if (target.endLine !== undefined && (isMarkdown || isHtml)) showSource.value = true
   await nextTick()
+  if (target.heading && asMarkdown.value && pending.value) return
   if (jump.value !== target) return
   mainView.takeJump(props.pane, target)
+  if (target.heading && body.value) {
+    const heading = headingFor(body.value, target.heading)
+    if (heading) heading.scrollIntoView({ block: 'start' })
+    else openFailure.value = t.value.files.markdown.missingHeading
+    return
+  }
   const spot = content.value?.place(target)
   if (spot) scrollToCaret(spot)
 }
-watch([jump, preview], () => void jumpToLine(), { immediate: true })
 
 // Bei HTML erst mit dem Quelltext: Erst dann gibt es Code einzufärben.
 const { html: renderedHtml, pending } = useRenderedPreview(text, asMarkdown, name, 'file', showsText)
+watch([jump, preview, pending], () => void jumpToLine(), { immediate: true })
 
 // Der Rahmen zeigt die ganze Datei, „zu groß“ sagt selbst warum.
 const truncated = computed(() => showsText.value && isTruncated(preview.value))
@@ -321,7 +331,7 @@ onBeforeUnmount(() => {
         :preview="preview"
         :label="label"
         :text="text"
-        :context="{ profile: 'file', path, editable }"
+        :context="{ profile: 'file', path, editable, pane }"
         :as-markdown="asMarkdown"
         :html="renderedHtml"
         :pending="pending"

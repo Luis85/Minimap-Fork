@@ -209,6 +209,11 @@ export const files: FilesMessages = {
     cancel: 'Cancel'
   },
   markdown: {
+    openHere: 'Open in pane',
+    openBeside: 'Open beside',
+    openBackground: 'Open beside in background',
+    missingHeading: 'Heading not found.',
+    missingTarget: 'The target is missing or outside this environment.',
     properties: 'Properties',
     empty: 'Empty',
     image: (name) => `Image: ${name}`,

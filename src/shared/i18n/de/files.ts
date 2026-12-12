@@ -223,6 +223,11 @@ export const files = {
   },
   /** Im HTML aus dem Arbeits-Thread der Vorschau (`preview/markdown.ts`). */
   markdown: {
+    openHere: 'Im Feld öffnen',
+    openBeside: 'Daneben öffnen',
+    openBackground: 'Daneben im Hintergrund öffnen',
+    missingHeading: 'Überschrift nicht gefunden.',
+    missingTarget: 'Das Ziel fehlt oder liegt außerhalb der Umgebung.',
     /** Überschrift der Eigenschaften aus dem Kopf (Frontmatter). */
     properties: 'Eigenschaften',
     empty: 'Leer',

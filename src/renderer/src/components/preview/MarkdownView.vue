@@ -3,37 +3,54 @@
  * Gerendertes Markdown, etwa einer Datei oder einer Nachricht. Das HTML kommt
  * maskiert aus `preview/markdown.ts`; der Inhalt ist nicht vertrauenswürdig.
  */
+import ContextMenu from '../ui/ContextMenu.vue'
+import { useDocumentLinks } from '../../composables/use-document-links'
+import { useMessages } from '../../composables/use-i18n'
 import { computed } from 'vue'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import { api } from '../../app/api'
 import { followLinkAction } from '../../preview/link'
 
+defineOptions({ inheritAttrs: false })
+const t = useMessages()
 const props = defineProps<{
   html: string
   context: MarkdownContext
 }>()
 const features = computed(() => markdownFeatures(props.context))
 
+const { follow, menu, failed, close } = useDocumentLinks(() => props.context)
+
 // Ein Link darf das Fenster nie wegführen (`preview/link.ts`).
 function followLink(event: MouseEvent): void {
-  const action = followLinkAction((event.target as Element).closest('a'), event.type)
+  const link = (event.target as Element).closest('a')
+  if (!link) return
+  if (event.type === 'contextmenu') return follow(event, link)
+  const action = followLinkAction(link, event.type)
   if (!action.handled) return
   event.preventDefault()
   if (action.open) api.app.openExternal({ url: action.open })
+  else follow(event, link)
 }
 </script>
 
 <template>
   <article
+    v-bind="$attrs"
     class="markdown-view"
     :class="{ 'line-numbers': context.profile === 'chat' }"
     :data-profile="context.profile"
     :data-editable="features.editable"
     :data-local="features.local"
+    @contextmenu="followLink"
     @click="followLink"
     @auxclick="followLink"
     v-html="html"
   ></article>
+  <p v-if="failed" role="alert">{{ t.files.markdown.missingTarget }}</p>
+  <Teleport v-if="menu" to="body"
+    ><ContextMenu :items="menu.items" :label="menu.label" :x="menu.x" :y="menu.y" @close="close"
+  /></Teleport>
 </template>
 
 <style scoped>
