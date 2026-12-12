@@ -1,10 +1,30 @@
-import { describe, expect, it } from 'vitest'
-import { APP_FILES } from '@src/main/ports/app-data'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import { failingAppData, memoryAppData } from '@tests/fakes/app-data'
 
-describe('App-Daten im Speicher (Fake) verhalten sich wie der Adapter', () => {
+const folders: string[] = []
+afterEach(() => {
+  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true })
+})
+
+/** Der Adapter über einem leeren Ordner. */
+function onDisk(): AppData {
+  const folder = mkdtempSync(join(tmpdir(), 'minimap-app-data-fake-'))
+  folders.push(folder)
+  return createAppData((file) => join(folder, file), { error: vi.fn(), info: vi.fn() })
+}
+
+// Dieselben Fälle für den Fake und den Adapter: Der Fake verhält sich, wie die Aufrufer den Adapter sehen.
+describe.each([
+  { name: 'Fake im Speicher', make: (): AppData => memoryAppData().appData },
+  { name: 'Adapter auf der Platte', make: onDisk }
+])('App-Daten: $name', ({ make }) => {
   it('setzt Schlüssel und lässt die übrigen stehen; undefined entfernt einen', () => {
-    const { appData } = memoryAppData()
+    const appData = make()
     appData.setKey(APP_FILES.newSession, '/a', { folder: '' })
     appData.setKey(APP_FILES.newSession, '/b', { folder: 'x' })
     appData.setKey(APP_FILES.newSession, '/a', undefined)
@@ -12,7 +32,8 @@ describe('App-Daten im Speicher (Fake) verhalten sich wie der Adapter', () => {
   })
 
   it('ändert die Datei mit update aus ihrem Inhalt; ohne Datei ist er undefined', () => {
-    const { appData } = memoryAppData()
+    const appData = make()
+    expect(appData.read(APP_FILES.environments)).toBeUndefined()
     appData.update(APP_FILES.environments, (current) => {
       expect(current).toBeUndefined()
       return { entries: [1] }
@@ -21,17 +42,16 @@ describe('App-Daten im Speicher (Fake) verhalten sich wie der Adapter', () => {
   })
 
   it('gibt Kopien: Wer das Gelesene ändert, ändert die Datei nicht', () => {
-    const { appData, files } = memoryAppData({ 'autopilot.json': { '/repo': { on: true } } })
+    const appData = make()
+    appData.setKey(APP_FILES.autopilot, '/repo', { on: true })
     const read = appData.read(APP_FILES.autopilot) as Record<string, unknown>
     read['/repo'] = { on: false }
-    appData.update(APP_FILES.autopilot, (current) => {
-      ;(current as Record<string, unknown>)['/x'] = 1
-      return { '/repo': { on: true } }
-    })
-    expect(files.get(APP_FILES.autopilot)).toEqual({ '/repo': { on: true } })
+    expect(appData.read(APP_FILES.autopilot)).toEqual({ '/repo': { on: true } })
   })
+})
 
-  it('wirft beim Lesen oder Schreiben, wenn der Fake scheitern soll', () => {
+describe('App-Daten, die scheitern (Fake)', () => {
+  it('wirft beim Lesen oder Schreiben', () => {
     const broken = failingAppData({ read: new Error('EACCES'), write: new Error('ENOSPC') })
     expect(() => broken.read(APP_FILES.settings)).toThrow('EACCES')
     expect(() => broken.setKey(APP_FILES.settings, 'k', 1)).toThrow('ENOSPC')

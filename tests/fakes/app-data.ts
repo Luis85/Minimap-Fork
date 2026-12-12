@@ -4,7 +4,8 @@
  * überschreibt, was er braucht. `memoryAppData`: die Dateien im Speicher, mit
  * dem Verhalten des Adapters (`adapters/app-data/`), das die Aufrufer sehen:
  * `read` und `update` geben Kopien, `setKey` mit `undefined` entfernt den
- * Schlüssel; geprüft in `tests/unit/main/adapters/app-data/memory.fake.test.ts`. `failingAppData`:
+ * Schlüssel; mit denselben Fällen wie der Adapter geprüft in
+ * `tests/unit/main/adapters/app-data/memory.fake.test.ts`. `failingAppData`:
  * Lesen oder Schreiben wirft, wie eine nicht lesbare Datei oder eine volle Platte.
  */
 import { vi } from 'vitest'
