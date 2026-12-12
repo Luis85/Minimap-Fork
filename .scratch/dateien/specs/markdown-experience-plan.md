@@ -50,6 +50,25 @@ Bei sichtbaren Änderungen sind B im [Clickdummy](../prototype/markdown-experien
 
 Vor dem Abhaken npm run check ausführen und Fehlschläge mit Ausgabe unter Comments dokumentieren. Vor dem Verschieben zusätzlich npm run quality:change prüfen. Erfolgreich umgesetzte Tickets gehen in die Prüfspalte. Die eigentliche Abnahme bleibt beim Review oder Nutzer.
 
-## Übergabe
+## Direkte Umsetzung
 
-Alle neuen Karten starten gemäß [Tracker](../../../docs/agents/issue-tracker.md) mit needs-triage. Die Entscheidung zwischen direkter Umsetzung und Vorbereitung für den Autopiloten steht aus. Die Auswahl der Designvariante ist keine Freigabe zum Starten von Sessions.
+Der Nutzer hat die direkte Umsetzung der 56 Aufgaben auf `codex/markdown-workspace` ab `1c8990e5` gewählt. Der Branch bleibt zur Prüfung stehen. Die Karten sind nach der Triage für Agenten freigegeben. Keine der Aufgaben hat einen externen Blocker. Die [Ticketübersicht](markdown-experience-map.md) enthält die einzelnen Abhängigkeiten.
+
+Die Tabelle nennt den frühesten Start und die erwarteten Berührungspunkte. Jeder Auftrag nutzt einen eigenen Worktree und das verfügbare Codex-Modell. Überlappende Änderungen innerhalb einer Welle werden nacheinander integriert. Abweichungen und Ergebnisse stehen in den jeweiligen Tickets.
+
+| Welle | Ticket und Arbeitsbereich |
+| --- | --- |
+| 1 | 34 fixtures/markdown und Vorschautests · 35 preview/markdown, run-job und render-job · 43 preview/renderer und render.worker · 61 main/explorer und Dateiindex |
+| 2 | 36 preview/markdown und Aufrufer der Vorschau · 44 explorer/preview und Vorschauvertrag · 82 Reviewdateien und Statusmodell |
+| 3 | 37 MarkdownView und FilePreviewContent · 59 preview/link und use-open-file |
+| 4 | 38 FilePreviewBar · 41 preview/frontmatter und MarkdownView · 62 Linkziele und Auswahl |
+| 5 | 39 Einstellungen, Aa und Schriften · 42 Workspace und Dateivorschau · 57 Gliederung und Dateivorschau · 65 FilePreviewCode und Editoradapter |
+| 6 | 40 MarkdownView und Farbtokens · 58 Abschnitte und Quelltextsprung · 60 view-history und Lesestelle · 66 FilePreview und Moduswahl · 70 Editorbefehle und Formatleiste · 71 Blockauswahl im Editor · 72 Vervollständigung und Index · 74 Editorzustand und lokale Entwürfe |
+| 7 | 45 Visuelle Tests und Messprotokoll · 67 Layout der Dateivorschau · 69 use-rendered-preview und Entwurf · 77 Historie und lokale Ablage · 81 Textauswahl und Kopie |
+| 8 | 46 Codeblöcke und Kopieraktionen · 47 Tabellen und Zwischenablage · 48 Explorer, Bildzugriff und Vorschau · 51 preview/diagram und Diagrammansicht · 52 Blockzitate und Callouts · 53 Markdown-it und Fußnoten · 54 Formeln und dynamischer Import · 55 HTML-Freigabeliste · 68 Scrollabgleich und Blockzuordnung · 75 Dateiwächter und Abschnittsmarkierung · 78 Vergleichsbasis und Git |
+| 9 | 49 Bildfreigabe, Einstellungen und Hauptprozess · 50 Bilddialog · 56 Aufgaben und Editorentwurf · 63 Zielvorschau und Rückverweise · 64 Dokumentensuche und Befehle · 73 Dateiablage und Bildschreiber · 76 Editorzustand und Konfliktdialog · 79 Diff-Ansicht und Quelltextvergleich · 83 Anker und Abschnittszuordnung |
+| 10 | 80 Änderungsaktionen und Speicherprüfung · 84 Rückmeldungseingabe und Randmarker · 89 Dateivertrag und Schreibgrenze |
+| 11 | 85 Seitenleiste und Filter |
+| 12 | 86 Auftragsvorschau |
+| 13 | 87 Sessionübergabe und Vergleichsstand |
+| 14 | 88 Nachprüfung und Rückmeldungen |
