@@ -253,6 +253,14 @@ export function createSessions({
     return inRemoved(cwd, foldersOf(environmentPath)) === true
   }
 
+  /** Nur ein aktiver Arbeitsordner der Umgebung darf einen Schreiber bekommen. */
+  function activeFolder(root: AbsolutePath, cwd: AbsolutePath) {
+    return (
+      !inRemovedWorktree(root, cwd) &&
+      [root, ...worktreeRootsOf(root)].some((folder) => containsPath(folder, cwd, pathPlatform))
+    )
+  }
+
   /** Die ID, unter der die Session laut ihrem Transkript weiterläuft. */
   async function continuationOf(sessionId: SessionId): Promise<SessionId | undefined> {
     return (await (await watchedTranscripts()).summaryOf(sessionId)).continuedIn
@@ -479,10 +487,7 @@ export function createSessions({
     cwdInEnvironment,
     async attachCwd(root: AbsolutePath, id: SessionId, live?: AbsolutePath): Promise<string | undefined> {
       const cwd = live ?? (await cwdInEnvironment(root, id))
-      if (!cwd || inRemovedWorktree(root, cwd)) return
-      return [root, ...worktreeRootsOf(root)].some((folder) => containsPath(folder, cwd, pathPlatform))
-        ? cwd
-        : undefined
+      if (cwd && activeFolder(root, cwd)) return cwd
     },
     inRemovedWorktree,
     continuationOf,

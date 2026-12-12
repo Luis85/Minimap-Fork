@@ -31,6 +31,15 @@ const helper = (index = 0): Helper => forks[index] as Helper
 const lastId = (of = helper()) => requests(of, 'start').at(-1)!.id
 
 describe('Ein Helfer für alle Terminals', () => {
+  it('bewahrt ein bestätigtes Signal und die Schreibfreigabe nach dem Prozessende', () => {
+    const observed = vi.fn()
+    spawn().onExit(observed)
+    helper().emit('message', { ...exited(0), signal: 15, id: lastId() })
+    expect(observed).toHaveBeenCalledExactlyOnceWith(
+      { kind: 'exited', code: 0, signal: 15, beforeOutput: false, killed: false },
+      'root-exited'
+    )
+  })
   it.each([
     { kind: 'exit-unconfirmed' },
     { ...exited(0), exitCode: undefined },

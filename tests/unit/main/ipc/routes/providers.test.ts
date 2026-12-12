@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { providers } from '@src/shared/contract/providers'
-import { createProviderRegistry } from '@src/main/providers'
+import { createProviderRegistry, createProviderPreferences } from '@src/main/providers'
+import { targets } from '@src/shared/provider-settings'
 import { routeProviders } from '@src/main/ipc/routes/providers'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import type { Page } from '@src/main/ports/page'
@@ -30,6 +31,52 @@ function setup() {
 }
 
 describe('Angebote am Router', () => {
+  it('meldet nur gespeicherte Änderungen und lässt einen veralteten zweiten Entwurf nicht zu', async () => {
+    const changed = vi.fn()
+    const folders = new Map<string, Record<string, unknown>>()
+    const preferences = createProviderPreferences(
+      {
+        inspect: (file) => ({ kind: 'read', value: folders.get(file) ?? {} }),
+        setKey(file, key, value) {
+          folders.set(file, { ...folders.get(file), [key]: value })
+        }
+      },
+      () => targets.background,
+      () => Object.values(targets)
+    )
+    const { page, registry, environmentOf } = setup()
+    const scope = createWindowScopes(vi.fn())
+    const { call } = routeHarness<Page>((router) =>
+      routeProviders(router, registry, { environmentOf }, scope.scopeOf, undefined, preferences, undefined, changed)
+    )
+    const initial = await call(providers.preferences, undefined, page)
+    if ('reason' in initial) throw Error(initial.reason)
+    const { last: _last, file: _file, ...expected } = initial.value
+    const input = { ...expected, expected, remember: true, confirm: false }
+    expect(await call(providers.savePreferences, input, page)).toMatchObject({ value: { remember: true } })
+    expect(await call(providers.remember, targets.chat, page)).toMatchObject({ value: { last: targets.chat } })
+    expect(await call(providers.savePreferences, input, { ...page, id: 2 })).toEqual({ reason: 'stale' })
+    expect(await call(providers.savePreferences, input, { ...page, isDestroyed: () => true })).toEqual({
+      reason: 'unavailable'
+    })
+    expect(changed).toHaveBeenCalledOnce()
+    scope.dispose()
+  })
+
+  it('verweigert das Speichern ohne eingerichteten Speicher', async () => {
+    const { page, call } = setup()
+    const fields = {
+      primary: targets.background,
+      folder: null,
+      policy: null,
+      remember: false,
+      direct: false,
+      disabled: []
+    }
+    expect(await call(providers.savePreferences, { ...fields, expected: fields, confirm: false }, page)).toEqual({
+      reason: 'unavailable'
+    })
+  })
   it('führt bei der Aufzählung keine Probe aus und lehnt doppelte Instanzen ab', async () => {
     const { registry, native, call, page, capabilities } = setup()
     expect(registry.register({ instanceId: 'test', native })).toEqual({ reason: 'duplicate-instance' })
