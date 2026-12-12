@@ -56,7 +56,7 @@ export async function open(
 }
 
 /** Wartet auf den dynamisch geladenen Markdown-Editor. */
-export async function sourceEditor(wrapper: Awaited<ReturnType<typeof open>>['wrapper']) {
+export async function sourceEditor(wrapper: { get(selector: string): { element: Element } }) {
   return vi.waitFor(
     () => {
       const view = EditorView.findFromDOM(wrapper.get('.cm-editor').element as HTMLElement)

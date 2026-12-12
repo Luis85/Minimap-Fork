@@ -5,6 +5,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
   it('Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an', () => {
     expect(settingDefaults()).toEqual({
       autoSave: false,
+      markdownMode: 'read',
+      markdownDoubleClick: true,
       markdownReader: {
         font: 'sans',
         size: 15,

@@ -88,8 +88,8 @@ describe('FilePreview', () => {
     it('schaltet bei Markdown zwischen Gerendert und Quelltext um', async () => {
       worker.html = () => '<h1>Titel</h1>'
       const { wrapper } = await open(text('# Titel'), { path: 'docs/notiz.md' })
-      const [rendered, source] = wrapper.findAll('.modes button')
-      expect(rendered!.text()).toBe('Gerendert')
+      const [rendered, , source] = wrapper.findAll('.modes button')
+      expect(rendered!.text()).toBe('Lesen')
       expect(source!.text()).toBe('Quelltext')
       expect(rendered!.attributes('aria-pressed')).toBe('true')
       expect(wrapper.findComponent({ name: 'MarkdownView' }).exists()).toBe(true)
@@ -106,7 +106,7 @@ describe('FilePreview', () => {
       const buttons = wrapper.findAll('.modes button')
       const status = wrapper.get('.preview-bar [role="status"]')
       expect(status.text()).toBe('gespeichert')
-      await buttons[1]!.trigger('click')
+      await buttons[2]!.trigger('click')
       const source = await sourceEditor(wrapper)
       source.dispatch({ changes: { from: 0, to: source.state.doc.length, insert: 'Entwurf' } })
       await buttons[0]!.trigger('click')
@@ -175,7 +175,7 @@ describe('FilePreview', () => {
       worker.html = (job) => (job.kind === 'markdown' ? '<h1>Titel</h1>' : '<pre>x</pre>')
       const { wrapper } = await open(text('# Titel\n\nText\n'), { path: 'docs/notiz.md' })
       expect(wrapper.find('.gutter').exists()).toBe(false)
-      await wrapper.findAll('.modes button')[1]!.trigger('click')
+      await wrapper.get('[data-mode=source]').trigger('click')
       await sourceEditor(wrapper)
       expect(wrapper.get('.cm-lineNumbers').text()).toContain('123')
     })
@@ -284,7 +284,7 @@ describe('FilePreview', () => {
       const { wrapper } = await open(text('# Titel'), { path: 'docs/notiz.md' })
       expect(wrapper.find('textarea').exists()).toBe(false)
 
-      const [rendered, source] = wrapper.findAll('.modes button')
+      const [rendered, , source] = wrapper.findAll('.modes button')
       await source!.trigger('click')
       const editor = await sourceEditor(wrapper)
       editor.dispatch({ changes: { from: editor.state.doc.length, insert: '\nmehr' } })

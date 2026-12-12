@@ -53,6 +53,8 @@ export function readerDefaults(): ReaderSettings {
 
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
 export const SETTINGS = {
+  markdownMode: v.optional(v.picklist(['read', 'split', 'source']), 'read'),
+  markdownDoubleClick: v.optional(v.boolean(), true),
   markdownReader: v.optional(readerSchema, readerDefaults),
   /** „Automatisch speichern“ (Menü Datei). */
   autoSave: v.optional(v.boolean(), false),

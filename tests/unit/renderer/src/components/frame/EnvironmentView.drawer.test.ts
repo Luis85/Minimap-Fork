@@ -92,7 +92,7 @@ describe('Fokusmodus der Markdown-Datei', () => {
     expect(ids).toContain(review.id)
     const terminal = wrapper.get('terminal-pane-stub').element
     const layout = main.arrangement
-    await wrapper.findAll('.file-preview .modes button')[1]!.trigger('click')
+    await wrapper.get('[data-mode=source]').trigger('click')
     await vi.dynamicImportSettled()
     const editor = EditorView.findFromDOM(wrapper.get<HTMLElement>('.cm-editor').element)!
     editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: 'Ungespeichert' } })

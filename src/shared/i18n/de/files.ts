@@ -290,6 +290,10 @@ export const files = {
     done: 'Fertig'
   },
   markdown: {
+    editBlock: 'Absatz bearbeiten',
+    modeLabel: 'Markdown öffnen in',
+    doubleClick: 'Absatz mit Doppelklick bearbeiten',
+    modes: { read: 'Lesen', split: 'Geteilt', source: 'Quelltext' },
     issues: 'Ungeklärte Wikilinks',
     ambiguous: 'Mehrere Treffer. Ziel auswählen.',
     incomplete: 'Die Dateiliste ist unvollständig.',

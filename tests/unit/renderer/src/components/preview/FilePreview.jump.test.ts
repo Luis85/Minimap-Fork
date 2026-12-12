@@ -95,7 +95,7 @@ describe('FilePreview: zur Zeile springen (terminal/60)', () => {
     expect(view.jumpOf('p1')).toBeUndefined()
 
     // Auch der Quelltext springt danach nicht mehr.
-    await wrapper.findAll('.modes button')[1]!.trigger('click')
+    await wrapper.get('[data-mode=source]').trigger('click')
     expect((await sourceEditor(wrapper)).state.selection.main.head).not.toBe('# Titel\n\n'.length)
   })
 

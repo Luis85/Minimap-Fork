@@ -39,6 +39,10 @@ describe('Aa in der Dateivorschau', () => {
     expect(style).toContain('--reader-leading: 1.9')
     expect(style).toContain('--reader-font: var(--reader-serif)')
     expect(style).toContain('--reader-metadata: block')
+    await dialog.get('select[name=markdown-mode]').setValue('split')
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'markdownMode', value: 'split' })
+    await dialog.get('input[name=markdown-double-click]').setValue(false)
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'markdownDoubleClick', value: false })
     await dialog.get('button.reset').trigger('click')
     expect(api.settings.set).toHaveBeenLastCalledWith({
       key: 'markdownReader',
@@ -48,7 +52,7 @@ describe('Aa in der Dateivorschau', () => {
     expect(api.preview.save).not.toHaveBeenCalled()
     await dialog.get('button.primary').trigger('click')
     expect(wrapper.find('dialog').exists()).toBe(false)
-    await wrapper.findAll('.modes button')[1]!.trigger('click')
+    await wrapper.get('[data-mode=source]').trigger('click')
     expect(wrapper.find('.reader-button').exists()).toBe(false)
     expect(wrapper.get('.body').attributes('data-reader-theme')).toBeUndefined()
   })

@@ -3,18 +3,15 @@
  * Der Inhalt der Vorschau außer einer Canvas: lädt, „Keine Vorschau“, Bild, Markdown oder Text mit
  * Zeilennummern. Die Wurzel liegt direkt in `.body` der Vorschau.
  */
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { PREVIEW_IMAGE_BYTES, type FilePreview } from '../../../../shared/explorer'
 import { useMessages } from '../../composables/use-i18n'
 import { canOpenExternally, isImageShown, nothingOf } from '../../preview/file-view'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import type { LineTarget } from '../../preview/line-target'
-import FilePreviewCode from './FilePreviewCode.vue'
+import FilePreviewText from './FilePreviewText.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import MarkdownView from './MarkdownView.vue'
 import LargeMarkdown from './LargeMarkdown.vue'
-
-const MarkdownEditor = defineAsyncComponent(() => import('./MarkdownEditor.vue'))
 
 const props = defineProps<{
   preview: FilePreview | undefined
@@ -40,34 +37,13 @@ const emit = defineEmits<{ open: []; input: [text: string] }>()
 
 const t = useMessages()
 const editable = computed(() => markdownFeatures(props.context).editable)
-const code = useTemplateRef('code')
-const editor = useTemplateRef('editor')
-let pendingJump: LineTarget | undefined
-watch(editor, (ready) => {
-  if (ready && pendingJump) ready.place(pendingJump)
-  pendingJump = undefined
-})
-watch(
-  () => props.markdownSource,
-  (active) => {
-    if (!active) pendingJump = undefined
-  }
-)
-function place(target: LineTarget) {
-  if (!props.markdownSource) return code.value?.place(target)
-  if (editor.value) editor.value.place(target)
-  else pendingJump = target
-  return undefined
-}
-/**
- * Das Textfeld des Editors, damit die Vorschau beim Nachladen die Schreibmarke halten kann, und der
- * Sprung zur Zeile (terminal/60): ohne Editor `undefined`.
- */
+const source = useTemplateRef('source')
 defineExpose({
-  area: computed(() => code.value?.area ?? null),
-  place
+  area: computed(() => source.value?.area ?? null),
+  splitReader: computed(() => source.value?.splitReader ?? null),
+  place: (target: LineTarget) => source.value?.place(target),
+  cursor: () => source.value?.cursor()
 })
-
 /** Das Bild als Adresse für `<img>`. Darin läuft auch in einem SVG kein Skript. */
 const imageUrl = ref<string>()
 const imageBroken = ref(false)
@@ -133,25 +109,18 @@ const isImage = computed(() => isImageShown(props.preview, editable.value))
     :context="context"
     :truncated="preview.truncated"
   />
-  <MarkdownView v-else-if="asMarkdown && html !== undefined" class="markdown" :html="html" :context="context" />
-  <LoadingNotice v-else-if="asMarkdown && pending" class="notice" :label="t.files.preview.rendering" />
-  <FilePreviewCode
-    v-else-if="!markdownSource"
-    ref="code"
+  <FilePreviewText
+    v-else
+    ref="source"
+    :context="context"
+    :editable="editable && !readOnly"
     :text="text"
     :html="html"
-    :editable="editable"
+    :pending="pending"
+    :markdown-source="!!markdownSource"
+    :as-markdown="asMarkdown"
     @input="emit('input', $event)"
   />
-  <KeepAlive>
-    <MarkdownEditor
-      v-if="markdownSource && text !== undefined"
-      ref="editor"
-      :text="text"
-      :editable="editable && !readOnly"
-      @input="emit('input', $event)"
-    />
-  </KeepAlive>
 </template>
 
 <style scoped>
@@ -192,10 +161,6 @@ const isImage = computed(() => isImageShown(props.preview, editable.value))
 
 .image {
   padding: 16px;
-}
-
-.markdown {
-  padding: 16px clamp(16px, 4vw, 40px) 24px;
 }
 
 /* Kariert, damit man auch dunkle Bilder ohne Hintergrund sieht. */

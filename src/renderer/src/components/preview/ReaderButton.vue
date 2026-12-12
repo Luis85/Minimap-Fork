@@ -22,6 +22,14 @@ function choice<K extends keyof ReaderSettings>(key: K) {
 }
 
 const theme = choice('theme')
+const initialMode = computed({
+  get: () => settings.values.markdownMode,
+  set: (value) => settings.set('markdownMode', value)
+})
+const doubleClick = computed({
+  get: () => settings.values.markdownDoubleClick,
+  set: (value) => settings.set('markdownDoubleClick', value)
+})
 const font = choice('font')
 const size = choice('size')
 const width = choice('width')
@@ -88,6 +96,19 @@ const metadata = choice('metadata')
         </select>
       </label>
       <label class="metadata"><input v-model="metadata" type="checkbox" />{{ labels.metadata }}</label>
+      <label
+        >{{ messages.files.markdown.modeLabel }}
+        <select v-model="initialMode" name="markdown-mode">
+          <option v-for="(label, value) in messages.files.markdown.modes" :key="value" :value="value">
+            {{ label }}
+          </option>
+        </select>
+      </label>
+      <label class="metadata"
+        ><input v-model="doubleClick" name="markdown-double-click" type="checkbox" />{{
+          messages.files.markdown.doubleClick
+        }}</label
+      >
     </div>
     <footer class="actions">
       <button type="button" class="button quiet reset" @click="settings.set('markdownReader', readerDefaults())">

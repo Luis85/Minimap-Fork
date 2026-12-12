@@ -16,7 +16,7 @@ export function useRenderedPreview(
   profile: 'file' | 'ticket',
   /** Ob der Text zu sehen ist; bei HTML in der Vorschau etwa nicht, dann gibt es nichts darzustellen. */
   showsText: Readonly<Ref<boolean>> = computed(() => true)
-): { html: ComputedRef<string | undefined>; pending: ComputedRef<boolean> } {
+): { html: ComputedRef<string | undefined>; pending: ComputedRef<boolean>; blocks: ComputedRef<Rendered['blocks']> } {
   /** `undefined`: Es gibt nichts einzufärben oder darzustellen. */
   const job = computed(() =>
     showsText.value
@@ -54,5 +54,5 @@ export function useRenderedPreview(
   )
   onBeforeUnmount(() => renderer.close())
 
-  return { html, pending }
+  return { html, pending, blocks: computed(() => rendered.value?.blocks) }
 }
