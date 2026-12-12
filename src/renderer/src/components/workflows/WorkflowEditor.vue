@@ -4,6 +4,7 @@ import type { WorkflowHistory } from '../../../../shared/workflows/edit'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowSimulation } from '../../composables/use-workflow-simulation'
+import ServiceTestButton from './monitor/ServiceTestButton.vue'
 import WorkflowAssistant from './assistant/WorkflowAssistant.vue'
 import SimulationTools from './simulation/SimulationTools.vue'
 import SimulationInspector from './simulation/SimulationInspector.vue'
@@ -92,6 +93,13 @@ function locate(id: string) {
       >
         {{ t.workflows.monitor.start }}
       </button>
+      <ServiceTestButton
+        :definition="definition"
+        :selected-id="selectedId"
+        :disabled="blocked"
+        :file="sourceFile"
+        :simulating="enabled"
+      />
       <TriggerActivation
         v-if="definition.version && !enabled"
         :definition="definition"

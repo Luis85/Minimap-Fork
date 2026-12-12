@@ -4,26 +4,38 @@ import { useMessages } from '../../../composables/use-i18n'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useViewStore } from '../../../stores/view'
 import { exampleValue, readRows } from '../../../workflows/forms'
-import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
+import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/workflows/model'
 import type { EngineValues } from '../../../../../shared/workflows/engine'
 import RunPermissions from './RunPermissions.vue'
 import ModalDialog from '../../ui/ModalDialog.vue'
 
-const props = defineProps<{ definition: WorkflowDefinition; file: string; disabled: boolean }>()
+const props = defineProps<{
+  definition: WorkflowDefinition
+  file: string
+  disabled: boolean
+  task?: WorkflowNode | undefined
+}>()
 const emit = defineEmits<{ close: [] }>()
 const store = useWorkflowRunsStore()
 const view = useViewStore()
 const t = useMessages()
 const l = computed(() => t.value.workflows.monitor)
+const heading = computed(() => (props.task ? t.value.workflows.evidence.testStart : l.value.start))
+const confirmation = computed(() => (props.task ? t.value.workflows.evidence.confirm : l.value.approve))
 const checked = ref<string[]>([])
 const raw = ref<Record<string, string | number>>({})
 const fields = computed(() =>
-  (readRows(props.definition.settings?.['startFields']) ?? []).filter(
+  (readRows(props.task ? props.task.settings?.['inputs'] : props.definition.settings?.['startFields']) ?? []).filter(
     (f) => !f['secret'] && !f['sensitive'] && !f['secretRef']
   )
 )
-const permissionList = computed(() => store.plan?.permissions ?? [])
-const missing = computed(() => permissionList.value.some((p) => !checked.value.includes(p.key)))
+const permissionList = computed(() =>
+  (store.plan?.permissions ?? []).filter((p) => !props.task || p.nodeIds.includes(props.task.id))
+)
+const missing = computed(
+  () =>
+    (!!props.task && !permissionList.value.length) || permissionList.value.some((p) => !checked.value.includes(p.key))
+)
 const blocked = computed(
   () => props.disabled || !store.plan || store.plan.file !== props.file || missing.value || store.busy
 )
@@ -42,9 +54,13 @@ async function start() {
       store.problem = 'inputs'
       return
     }
-    values['start.' + row.name] = parsed
+    const field = props.task ? (row.binding ?? row.name) : 'start.' + row.name
+    values[field] = parsed
   }
-  const id = await store.change({ plan: store.plan, keys: [...checked.value], values })
+  const run = { plan: store.plan, keys: [...checked.value], values }
+  const id = props.task
+    ? await store.testService({ run, nodeId: props.task.id, confirmed: true })
+    : await store.change(run)
   if (id) {
     emit('close')
     await view.navigate({ type: 'workflows', run: id })
@@ -62,9 +78,10 @@ onMounted(() => {
     return-focus
     @close="emit('close')"
   >
-    <header class="dialog-heading"><h1 id="run-title">{{ l.start }}</h1></header>
+    <header class="dialog-heading"><h1 id="run-title">{{ heading }}</h1></header>
     <div class="body">
       <strong>{{ definition.name }} · {{ l.source }} {{ definition.version }}</strong>
+      <p v-if="task" class="notice">{{ task.name || task.id }} · {{ t.workflows.evidence.warning }}</p>
       <label v-for="field in fields" :key="field.name" class="field"
         ><span class="caption">{{ field.name }}{{ field.required ? ' *' : '' }}</span>
         <select v-if="field.type === 'boolean'" v-model="raw[field.name]">
@@ -79,13 +96,13 @@ onMounted(() => {
           :type="field.type === 'number' ? 'number' : 'text'"
         />
       </label>
-      <RunPermissions v-model="checked" :definition="definition" />
+      <RunPermissions v-model="checked" :definition="definition" :task-id="task?.id" />
       <p v-if="store.problem" role="alert">{{ l.errors[store.problem] }}</p>
     </div>
     <footer>
       <button class="button" type="button" :disabled="store.busy" @click="emit('close')">{{ l.close }}</button
       ><button type="button" class="button primary" :disabled="blocked" @click="start">
-        {{ l.approve }}
+        {{ confirmation }}
       </button>
     </footer>
   </ModalDialog>
