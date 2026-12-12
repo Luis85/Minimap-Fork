@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Bezug: [Review](../../../docs/review/tauri-readiness.md), Abschnitt G. Plan: [Tauri-Bereitschaft](../specs/tauri-readiness.md).
 
@@ -27,3 +27,5 @@ Bezug: [Review](../../../docs/review/tauri-readiness.md), Abschnitt G. Plan: [Ta
 - [ ] Ein Lauf des Workflows zeigt alle vier Stufen grün auf macOS und Windows; der Link steht unter „Comments“.
 
 ## Comments
+
+- 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Zusätzliche Electron-Stufen real, sprache und englisch je System genau einmal mit eigenem Testprofil ausführen. 2. Fake-Shards und Screenshots beibehalten, keine Freigabe ohne nachgewiesenen CI-Lauf.

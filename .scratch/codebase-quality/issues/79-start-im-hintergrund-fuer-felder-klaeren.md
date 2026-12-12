@@ -10,7 +10,7 @@ references:
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Ausgangslage
 
@@ -28,3 +28,7 @@ references:
 - [ ] Ein Weg für „Session im Hintergrund starten, danach in ein Ziel“; kein privater Doppelgänger in `new-session.ts`.
 - [ ] Verhalten der Felder unverändert (E2E app-rahmen/38, 39, 43 grün).
 - [ ] `npm run check` und `npm run quality:change` grün.
+
+## Comments
+
+- 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Gemeinsamer Hintergrundstart für die vorhandenen Ziele. 2. Ändert sich das Ziel, bleibt eine bereits gestartete Session ohne Zuordnung zum alten Feld erhalten. Keine Änderung der Bedienung oder der Behandlung unvollständiger Worktrees.

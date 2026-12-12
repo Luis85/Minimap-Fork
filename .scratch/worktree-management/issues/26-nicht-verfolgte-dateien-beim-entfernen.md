@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus der Produktrecherche RUN-20261212-02 (Lücke GAP-0027, Empfehlung REC-0010, Kandidat BLC-0010), Stand `main` d2399452. Die Wissensbasis liegt git-ignoriert unter `docs/research/product-intelligence/`.
 
@@ -46,3 +46,5 @@ Nachgestellt mit git 2.43.0 unter Linux, nur mit Git-Befehlen, nicht in der App.
 ## Comments
 
 - 2026-12-12, aus der Produktrecherche RUN-20261212-02. Offen: Verhalten mit Git for Windows, Apple Git und Git älter als 2.43; eine Repo-eigene `.git/config` wurde nicht getrennt geprüft. Verwandt: nach einem Squash-Merge löschen „Branch löschen …“ und der erneute Versuch nach gespeichertem Plan statt nach frischem Vergleich (ADR 0016 verlangt den Vergleich unmittelbar davor).
+
+- 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Vor dem Entfernen immer auch nicht verfolgte Dateien abfragen, in der Vorschau nennen und das Entfernen wie bei einem schmutzigen Worktree verweigern. Auch Git selbst muss die Prüfung unabhängig von der Nutzerkonfiguration vornehmen. Die normale Statusanzeige bleibt unverändert. 2. Beim erneuten Versuch darf kein ungeprüftes Erzwingen folgen. Ein gespeicherter Squash-Plan ersetzt den frischen Vergleich aus ADR 0016 nicht.

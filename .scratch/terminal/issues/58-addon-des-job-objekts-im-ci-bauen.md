@@ -6,7 +6,7 @@
 
 **Blocked by:** 25
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ADR: [0018](../../../docs/adr/0018-der-prozessbaum-eines-terminals-endet-ganz.md).
 
@@ -19,3 +19,5 @@ ADR: [0018](../../../docs/adr/0018-der-prozessbaum-eines-terminals-endet-ganz.md
 ## Comments
 
 - 2026-12-10, angelegt aus `terminal/25`: Der Prebuild für win32-x64 entstand dort mit den Build Tools von Visual Studio 2019 und node-gyp 12 gegen die Header von Node 24 (Node-API 8; lädt unverändert in Electron 45.5.0).
+
+- 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Windows-CI und Paket aus frisch gebautem Job-Objekt prüfen, node-gyp ausdrücklich als Entwicklungsabhängigkeit. 2. Für lokale Installationen den bestehenden Weg erhalten und die Herkunft des Prebuilds prüfbar machen.

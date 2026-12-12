@@ -29,3 +29,5 @@ Bezug: [Review](../../../docs/review/tauri-readiness.md), Abschnitt E1. Plan: [T
 - [ ] `npm run check` grün.
 
 ## Comments
+
+- 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Bilder beim Lesen über fenstergebundene Ressourcen mit geprüften Pfaden, Typen und Größen bereitstellen. 2. Keine weiteren Rechte beim Wechsel von Umgebung oder Worktree. Uploads bleiben Byte-Anfragen. 3. Abhängigkeiten technik/71 und dateien/15 sind auf der Basis implementiert und werden mitgeprüft.

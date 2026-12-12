@@ -6,7 +6,7 @@
 
 **Blocked by:** –
 
-**Status:** ready-for-human
+**Status:** ready-for-agent
 
 Herkunft: [terminal/54](54-force-beendet-ganze-sitzung.md) (Plan Politur, Paket 6.1), Entscheidung des Koordinators am 10.12.2026: Unix ist dort umgesetzt, Windows kommt hierher. Bezug: [terminal/25](25-entscheidung-prozessbaum-beenden.md) (Entscheidung: Job-Objekt aus einem eigenen kleinen N-API-Addon im PTY-Helfer, Prebuild nur für win-x64, kein Patch an node-pty), [terminal/43](43-shell-ende-und-schliessen.md), Research [Terminals einbetten](../research/terminal-einbettung-best-practices.md), Abschnitt 3.
 
@@ -38,3 +38,5 @@ Herkunft: [terminal/54](54-force-beendet-ganze-sitzung.md) (Plan Politur, Paket 
 - Die Windows-CI startet `test:pty`. Der [native Test](../../../tests/unit/main/adapters/node-pty/win32/job-object.pty.test.ts) prüft `force` mit echtem ConPTY direkt am Helfer. In der [Windows-Schleife](../../../tests/unit/main/adapters/node-pty/conformance.win32.test.ts) fehlen echte Prozesse für die `tree`-Fälle. Die [vollständige Electron-Konformität mit ConPTY](../../../tests/unit/main/adapters/node-pty/conformance.win32.pty.test.ts) wird weiterhin übersprungen (technik/91). Damit ist das zweite Kriterium nur teilweise belegt. Für die manuelle Abnahme am Paket bleibt [terminal/57](57-prozessbaum-von-hand-pruefen.md) maßgeblich.
 
 - 2026-12-12, `npm run check` auf `8c9ba442` mit vier Vitest-Workern bestanden. 719 Dateien, 8.469 Tests bestanden, 34 übersprungen. Build, Einstiegsbudget und Qualität grün. `npm run quality:change -- --base 324d9e2c` ohne neuen Befund.
+
+- 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Die bisher übersprungene Windows-Konformität über Electron und echtes ConPTY prüfen. 2. Den unabhängigen Dienst schützen, keine Plattform-Lücken durch schwächere Erwartungen überdecken. Abgleich mit technik/81 und 91.
