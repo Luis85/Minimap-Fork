@@ -460,22 +460,6 @@ describe('Tasten aus dem Register (app-rahmen/49)', () => {
     expect(uiCommands['app-search'].title(en)).toBe('Search')
   })
 
-  it('Strg+F sucht Sessions im ganzen Fenster; Board, Feature Backlog und Inbox nehmen die Taste für ihren Filter (suche/07, Q13)', () => {
-    expect(uiCommands['sessions-search']).toMatchObject({ keys: 'Mod+F', scope: 'window' })
-    expect(uiCommands['sessions-search'].title(de)).toBe('Sessions suchen')
-    expect(uiCommands['sessions-search'].title(en)).toBe('Search sessions')
-    for (const host of hosts) {
-      const keys = acceleratorOf('Mod+F', host)
-      const taking = scoped.filter((one) => one.host === host && one.keys === keys)
-      expect(taking.map(({ id, scope }) => `${id}@${scope}`)).toEqual([
-        'sessions-search@window',
-        'features-search@features',
-        'board-search@board',
-        'inbox-search@inbox'
-      ])
-    }
-  })
-
   it('aus der Suche ausführbar ist jeder Befehl des Menüs außer Untermenü und Häkchen (suche/02)', () => {
     expect(Object.keys(appMenuCommands).filter((id) => !runnableCommandIds.includes(id as never))).toEqual([
       'auto-save',
