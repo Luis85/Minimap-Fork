@@ -21,4 +21,6 @@ stage: build
 
 ## Comments
 
+12. Dezember 2026 · Welle 2, dc7144a0 und 549ad2ad. 18 gezielte Tests und 122 Lint-Fälle grün. Gemeinsame Prüfung folgt.
+
 12. Dezember 2026 · Welle 2 im freigegebenen Integrationslauf. Prüfungen auf dem gemeinsamen Stand folgen.

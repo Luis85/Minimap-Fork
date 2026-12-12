@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 13: Anbieteroptionen und lokale Rechte durchsetzen
 
 **What to build:** Modellquellen, Profile, Vertrauen und Ordnerregeln für alle Start- und Übergabewege im Hauptprozess prüfen.
@@ -16,3 +20,5 @@
 - [ ] Tests decken veralteten Katalog, fehlendes Modell, unzulässige Kombination, Loginwechsel und nicht erfüllbare Lesegrenze ab.
 
 ## Comments
+
+12. Dezember 2026 · Welle 3, a38bb4d4. 160 gezielte Tests grün. Gemeinsame Prüfung folgt.

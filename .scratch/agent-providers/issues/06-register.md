@@ -21,4 +21,6 @@ stage: build
 
 ## Comments
 
+12. Dezember 2026 · Welle 1, 6f05b40e. 88 gezielte Tests grün. Im breiten Lauf scheiterte „öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlung“ in EnvironmentView.drawer.test.ts:251 mit „Unable to get button.choose-session“. Derselbe Test scheitert unter Last auch auf der Basis 1264867b in Zeile 276 bei „expect(field).not.toBeNull()“. Gemeinsame Prüfung folgt.
+
 12. Dezember 2026 · Welle 1 im freigegebenen Integrationslauf. Prüfungen auf dem gemeinsamen Stand folgen.

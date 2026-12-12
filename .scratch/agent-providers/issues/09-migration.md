@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Claude- und native Bestände rücksetzbar übernehmen
 
 **What to build:** Den Ablauf aus dem Migrationsplan einschließlich Backup, Probe und atomarer Umschaltung implementieren.
@@ -16,3 +20,5 @@
 - [ ] Abbruch an jeder Stufe, erneuter Start, Kollision, beschädigte Quelle und Rücksicherung sind getestet. Keine Nachricht oder Freigabe wird wiederholt.
 
 ## Comments
+
+12. Dezember 2026 · Welle 3, 22bee094. 36 gezielte Tests grün. Ausschließlich isolierte Qualifikationsprofile. Gemeinsame Prüfung folgt.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Claude-Hintergrundweg kapseln
 
 **What to build:** Bestehende Sessions, Daten, Prüfungen und Inbox-Turns über die registrierte Claude-Instanz erreichbar machen.
@@ -16,3 +20,5 @@
 - [ ] Ohne Codex bleiben Altprofile und Berechtigungen unverändert. Ohne Claude funktionieren unabhängige Angebote.
 
 ## Comments
+
+12. Dezember 2026 · Welle 5, e2580795f. 100 gezielte Tests grün. Gemeinsame Prüfung folgt.
