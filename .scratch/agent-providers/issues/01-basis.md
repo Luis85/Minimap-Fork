@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** resolved
 
 [Grundlage](../specs/migration.md) · [Lieferplan](../specs/lieferplan.md) · Grundlage
 
@@ -16,3 +16,7 @@
 ## Comments
 
 12. Dezember 2026 · [Versuch und offene Nachweise](../research/basis/README.md) · [Folgen für die Umsetzung](../research/README.md).
+
+## Answer
+
+Der [Abgleich bis d5b9d7dd und die Wiederholungsmessung](../research/basis/README.md) bestätigen die Zuständigkeiten und die Messbasis. Die erste Liste benötigt im Median 823 ms. Die Übersicht und einzelne Historien sollen getrennt geladen werden. Die Messung des fertigen Pakets bleibt Teil der Abnahme.

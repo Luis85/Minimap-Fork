@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** resolved
 
 [Grundlage](../specs/speicherung.md) · [Lieferplan](../specs/lieferplan.md) · Grundlage
 
@@ -16,3 +16,7 @@
 ## Comments
 
 12. Dezember 2026 · [Versuch und offene Nachweise](../research/sqlite/README.md) · [Folgen für die Umsetzung](../research/README.md).
+
+## Answer
+
+Die [beiden Versuche im isolierten Windows-Paket](../research/sqlite/README.md) belegen WAL, Sperren, Volltext, Backup und Wiederanlauf nach Prozessabbruch. Für Ticket 08 einen langlebigen Worker mit begrenzten Abfragen prüfen. Das vollständige Minimap-Paket, die Antwortzeit unter Last, macOS und Linux sind offen. Aus diesem Versuch folgt keine produktive Umschaltung.

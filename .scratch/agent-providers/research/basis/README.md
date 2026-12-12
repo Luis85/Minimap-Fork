@@ -4,6 +4,8 @@ Stand 12. Dezember 2026 für [Agent Providers 01](../../issues/01-basis.md). **D
 
 ## Integrationsstand
 
+Nachprüfung vor der Umsetzung am 12. Dezember 2026. Gegenüber dem geprüften Stand 92ec2dfb enthält `feature/native-agent-sessions` bei `d5b9d7dd` fünf weitere Commits. Die Änderungen betreffen die Benennung der nativen Schemas für Session, Anfrage und Nachricht, deren Verwendung im Vertrag, bei den Freigaben und im Session-Dienst sowie ergänzende Tests. Die unten aufgeführten Einstiegspunkte, Ports und das Format der gespeicherten Daten bleiben verwendbar. Die Tickets 03–12 stehen zu diesem Zeitpunkt weiterhin in der Bauspalte, 13–16 in der Triage.
+
 `git rev-parse HEAD feature/native-agent-sessions` ergab für beide Referenzen `92ec2dfbcf8fafa5c5f0c74c59d01ad5dae2b12b`. `git diff --stat 92ec2dfb..feature/native-agent-sessions` war leer. Das ist ein Abgleich der Commits, keine Aussage über ungesicherte Arbeit anderer Arbeitskopien. Vor dem Zusammenführen erneut prüfen.
 
 Die [nativen Tickets](../../../native-agent-sessions/issues/) 03–12 standen in der Umsetzung, 13–16 in der Triage. Die vorhandenen Wege bleiben während der Einführung lauffähig.
@@ -37,6 +39,8 @@ Optional als letztes Argument einen anderen Checkout mit installierten Abhängig
 Referenzgerät Intel Core Ultra 9 185H, Windows x64 10.0.26300, Node 24.20.0. Die Messung lief parallel zu weiterer Entwicklungsarbeit. Jeder Lauf erzeugt ein neues Register. Eine gemeinsame synthetische Testdatei mit 18.770.782 Bytes enthält eine Umgebung und 10.000 gültige UUIDs, je einen kurzen Turn mit drei Ereignissen und 2.500 beendete Sessions. Der echte App-Datenadapter schreibt sie vor Beginn der Messung als `native-sessions.json` mit Version 1 und Format 1. Kein echter Projektordner wird geöffnet. Das Skript prüft Zeilenzahlen und Treffer.
 
 ## Messwerte
+
+Wiederholung auf dem Entwurfszweig `caa59cda` mit denselben 10.000 Einträgen und sieben Wiederholungen nach dem ersten Durchgang. Mediane in Millisekunden für Erzeugen 0,09, erste Liste 823,00, weitere Liste 22,58, Titelfilter 5,67 und Rasterdaten 16,78. Die erste Liste blieb mit 724,53 bis 940,21 ms in allen sieben Durchgängen über dem Zielwert. Der Messaufbau bleibt eine Referenz für den Datenzugriff ohne IPC und Anzeige.
 
 Je Phase Millisekunden. Erster Durchgang separat, danach sieben Wiederholungen im selben Node-Prozess. Vor jedem Durchgang explizite Speicherbereinigung. Die Datei ist frisch geschrieben, ein kalter Dateisystemcache ist damit **nicht** nachgewiesen.
 
