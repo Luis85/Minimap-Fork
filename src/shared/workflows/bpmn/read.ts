@@ -10,6 +10,23 @@ function point(reader: Reader, e: Element) {
   return { x: coordinate(reader, e, 'x'), y: coordinate(reader, e, 'y') }
 }
 
+function readShapes(reader: Reader, plane: Element, boxes: Map<string, Box>) {
+  for (const shape of reader.all(plane, 'BPMNShape', ns.bpmndi)) {
+    reader.attr(shape, 'id')
+    const id = reader.attr(shape, 'bpmnElement') ?? ''
+    const bounds = reader.one(shape, 'Bounds', ns.dc)
+    if (!bounds || boxes.has(id)) {
+      reader.reject()
+      continue
+    }
+    boxes.set(id, {
+      ...point(reader, bounds),
+      width: coordinate(reader, bounds, 'width'),
+      height: coordinate(reader, bounds, 'height')
+    })
+  }
+}
+
 function diagram(reader: Reader, root: Element, processId: string) {
   const boxes = new Map<string, Box>()
   const lines = new Map<string, Point[]>()
@@ -19,20 +36,7 @@ function diagram(reader: Reader, root: Element, processId: string) {
   if (plane) {
     reader.attr(plane, 'id')
     if (reader.attr(plane, 'bpmnElement') !== processId) reader.reject()
-    for (const shape of reader.all(plane, 'BPMNShape', ns.bpmndi)) {
-      reader.attr(shape, 'id')
-      const id = reader.attr(shape, 'bpmnElement') ?? ''
-      const bounds = reader.one(shape, 'Bounds', ns.dc)
-      if (!bounds || boxes.has(id)) {
-        reader.reject()
-        continue
-      }
-      boxes.set(id, {
-        ...point(reader, bounds),
-        width: coordinate(reader, bounds, 'width'),
-        height: coordinate(reader, bounds, 'height')
-      })
-    }
+    readShapes(reader, plane, boxes)
     for (const edge of reader.all(plane, 'BPMNEdge', ns.bpmndi)) {
       reader.attr(edge, 'id')
       const id = reader.attr(edge, 'bpmnElement') ?? ''
