@@ -333,3 +333,5 @@ export { postFromInbox } from './human-post'
 export { createManagedInbox } from './managed'
 export { createInboxMcp } from './mcp'
 export { inboxMcpTools } from './mcp-tools'
+
+export { projectSetup } from './project-setup'
