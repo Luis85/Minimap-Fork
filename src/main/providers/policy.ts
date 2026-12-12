@@ -29,10 +29,15 @@ function localRules(data: Pick<AppData, 'inspect'>, platform: PathPlatform, root
   return rules
 }
 
-export function createProviderPolicy(data: Pick<AppData, 'inspect'>, platform: PathPlatform, backgroundId: string) {
+export function createProviderPolicy(
+  data: Pick<AppData, 'inspect'>,
+  platform: PathPlatform,
+  backgroundId: string,
+  enabled?: (use: ProviderUse) => boolean
+) {
   const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd)
   const allows = (root: string, use: ProviderUse, cwd = root) =>
-    rules(root, cwd).every((rule) => permitsProvider(rule, use))
+    (!enabled || enabled(use)) && rules(root, cwd).every((rule) => permitsProvider(rule, use))
   const terminal = (root: string, cwd = root, model?: string) =>
     allows(root, { instanceId: backgroundId, kind: 'terminal', model }, cwd)
   const automation = (root: string, cwd: string) =>

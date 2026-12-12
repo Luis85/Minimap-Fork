@@ -42,7 +42,7 @@ import { routeNative } from './native'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
-import type { ProviderRegistry, ProviderPolicy } from '../../providers'
+import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
@@ -114,6 +114,7 @@ export interface RouteDependencies {
   nativeSessions: NativeSessions
   providers: ProviderRegistry
   policy: ProviderPolicy
+  preferences: ProviderPreferencesPort
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
@@ -160,7 +161,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeNative(router, parts.nativeSessions, registry, scopeOf),
-      routeProviders(router, parts.providers, registry, scopeOf, parts.policy),
+      routeProviders(router, parts.providers, registry, scopeOf, parts.policy, parts.preferences, system.dialog),
       routeNewSession(router, {
         terminalAllowed: parts.policy?.terminal,
         platform,

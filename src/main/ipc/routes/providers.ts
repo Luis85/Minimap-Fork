@@ -2,7 +2,8 @@ import { providers } from '../../../shared/contract/providers'
 import type { ScopeOf } from '../../page/window-scope'
 import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { ProviderRegistry, ProviderPolicy } from '../../providers'
+import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import type { DialogHost } from '../../ports/host-dialog'
 import type { AppRouter } from '../sender'
 
 export function routeProviders(
@@ -10,11 +11,36 @@ export function routeProviders(
   registry: ProviderRegistry,
   windows: Pick<WindowRegistry, 'environmentOf'>,
   scopeOf: ScopeOf,
-  policy?: ProviderPolicy
+  policy?: ProviderPolicy,
+  preferences?: ProviderPreferencesPort,
+  dialog?: DialogHost
 ) {
   const rootOf = (page: Page) => (page.isDestroyed() ? undefined : windows.environmentOf(page)?.path)
   const missing = { reason: 'missing-environment' } as const
+  const unavailable = { reason: 'unavailable' } as const
   return router.area(providers, {
+    preferences: (_, page) => {
+      const root = rootOf(page)
+      return root && preferences ? preferences.get(root) : unavailable
+    },
+    savePreferences: (input, page) => {
+      const root = rootOf(page)
+      return root && preferences ? preferences.save(root, input) : unavailable
+    },
+    remember: (target, page) => {
+      const root = rootOf(page)
+      return root && preferences ? preferences.remember(root, target) : unavailable
+    },
+    executable: (action, page) => {
+      const root = rootOf(page)
+      if (!root || !preferences) return unavailable
+      const scope = scopeOf(page)
+      return preferences.executable(
+        action,
+        () => dialog?.chooseExecutable?.(page) ?? Promise.resolve(null),
+        () => scope.alive && rootOf(page) === root
+      )
+    },
     targets: (_, page) => (rootOf(page) ? registry.targets() : []),
     offer: async (input, page) => {
       const root = rootOf(page)

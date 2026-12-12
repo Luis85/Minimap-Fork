@@ -48,6 +48,8 @@ export function routeNative(
     method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn'
   ): NativeConnection | Promise<NativeConnection> {
     if (!allowed(page, id)) return { state: 'unavailable', subscription: false, reason: 'unsupported' }
+    if (method === 'signOut' && sessions.runningCount())
+      return { state: 'unavailable', subscription: false, reason: 'busy' }
     if (method === 'connection') return sessions.provider.connection()
     const scope = scopeOf(page)
     if (owner && owner !== scope) return { state: 'signing-in', subscription: false, reason: 'busy' }
