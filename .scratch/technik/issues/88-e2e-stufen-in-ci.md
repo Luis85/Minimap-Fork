@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 88: CI: auch die E2E-Stufen `real`, `sprache` und `englisch`
 
 **What to build:** `.github/workflows/electron-e2e.yml` führt nur `npm run screenshots` aus, also die Stufe `fake`. Die Stufen `real`, `sprache` und `englisch` laufen nur lokal.
@@ -29,3 +33,5 @@ Bezug: [Review](../../../docs/review/tauri-readiness.md), Abschnitt G. Plan: [Ta
 ## Comments
 
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Zusätzliche Electron-Stufen real, sprache und englisch je System genau einmal mit eigenem Testprofil ausführen. 2. Fake-Shards und Screenshots beibehalten, keine Freigabe ohne nachgewiesenen CI-Lauf.
+
+- 2026-12-12, Gebaut in Welle 4, Prüfung am Ende. `be4229d23`. Nach den Fake-Shards laufen real, sprache und englisch je System. Der statische Test schlug vor der Anpassung fehl und bestand danach. Die Ausführung auf GitHub und der Lauf-Link bleiben offen, da der Zweig lokal bleibt.
