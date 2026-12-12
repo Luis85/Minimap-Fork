@@ -54,7 +54,7 @@ function apply(index: Index, entry: Entry): boolean {
   return true
 }
 
-function restore(journal: InboxJournal): Index | JournalRefusal {
+export function restorePublications(journal: Pick<InboxJournal, 'lines'>): Index | JournalRefusal {
   const index: Index = { records: new Map(), terminals: new Set() }
   for (const line of journal.lines) {
     const parsed = v.safeParse(entrySchema, parsedJson(line))
@@ -113,11 +113,21 @@ export function createPublisher(hash: Sha256OfText) {
     const parsed = v.safeParse(publicationSchema, command)
     if (!parsed.success || (parsed.output.terminal && !parsed.output.executionId)) return { reason: 'invalid-fields' }
     if (!(await live())) return { reason: 'unauthorized' }
-    const index = indices.get(journal) ?? restore(journal)
+    const index = indices.get(journal) ?? restorePublications(journal)
     indices.set(journal, index)
     if ('reason' in index) return index
     const plan = reserve(parsed.output, index, hash)
     if (!plan) return { reason: 'conflict' }
+    return publish(journal, index, plan, live, save)
+  }
+
+  async function publish(
+    journal: InboxJournal,
+    index: Index,
+    plan: NonNullable<ReturnType<typeof reserve>>,
+    live: () => Promise<boolean>,
+    save: Save
+  ): Promise<PublicationResult> {
     const { row, docs, prior } = plan
     if (!prior) {
       const refusal = await persist(journal, index, row)
@@ -137,7 +147,7 @@ export function createPublisher(hash: Sha256OfText) {
 }
 
 export function terminalPublication(journal: InboxJournal, hash: Sha256OfText, inboxId: string, executionId: string) {
-  const state = restore(journal)
+  const state = restorePublications(journal)
   if ('reason' in state) return
   const expected = hash(JSON.stringify([inboxId, executionId]))
   for (const { row, published } of state.records.values()) {

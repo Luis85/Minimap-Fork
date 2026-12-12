@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import type { OpenInboxJournal } from '../../ports/inbox-journal'
-import type { InboxFile, InboxHandler, InboxHost, InboxLease, InboxResult } from '../../ports/inbox-host'
+import type { JournalKind, InboxFile, InboxHandler, InboxHost, InboxLease, InboxResult } from '../../ports/inbox-host'
 import { issueManagedInboxIdentity } from './inbox-identity'
 import { inboxJournal } from './inbox-journal'
 import { endpoint, lease, listen } from './inbox-pipe'
@@ -68,6 +68,30 @@ async function binding(path: string) {
   if (parsed.success) return parsed.output
 }
 
+async function confirmedBinding(
+  path: string,
+  expected: v.InferOutput<typeof bindingSchema>,
+  confirmed: boolean,
+  primary?: string
+): Promise<InboxResult<string>> {
+  let stored = await binding(path)
+  if (!stored && confirmed) {
+    const linked = await install(path, expected)
+    if (linked === undefined) return unavailable
+    stored = await binding(path)
+  }
+  if (!stored) return unavailable
+  if (
+    stored.root !== expected.root ||
+    stored.context !== expected.context ||
+    stored.git !== expected.git ||
+    stored.identity !== expected.identity
+  )
+    return conflict
+  if (primary && stored.id !== primary) return conflict
+  return { value: stored.id }
+}
+
 async function bind(
   file: InboxFile,
   context: AbsolutePath,
@@ -84,17 +108,12 @@ async function bind(
     const primary = await binding(join(directory, hash(root)))
     if (context !== root && (!primary || primary.root !== root || primary.identity !== identity || !primary.git))
       return conflict
-    let stored = await binding(path)
-    if (!stored && confirmed) {
-      const linked = await install(path, { root, context, git, identity, id: primary?.id ?? randomUUID() })
-      if (linked === undefined) return unavailable
-      stored = await binding(path)
-    }
-    if (!stored) return unavailable
-    if (stored.root !== root || stored.context !== context || stored.git !== git || stored.identity !== identity)
-      return conflict
-    if (primary && stored.id !== primary.id) return conflict
-    return { value: stored.id }
+    return await confirmedBinding(
+      path,
+      { root, context, git, identity, id: primary?.id ?? randomUUID() },
+      confirmed,
+      primary?.id
+    )
   } catch {
     return unavailable
   }
@@ -160,8 +179,38 @@ function protectedJournal(file: InboxFile, kind: 'claims' | 'publication'): Open
   }
 }
 
+// Die Diagnose öffnet weder eine neue Datei noch kürzt sie eine beschädigte letzte Zeile.
+async function inspectJournal(file: InboxFile, kind: JournalKind, root: AbsolutePath) {
+  const name = hash(root)
+  const path = file(...(kind === 'delivery' ? [] : ['inbox-' + kind]), 'agent-inbox', name + '.jsonl')
+  const damaged = { reason: 'damaged' } as const
+  try {
+    const guarded = kind === 'claims' || kind === 'publication'
+    const marker = guarded
+      ? await readFile(file('inbox-identities', kind + '-' + name), 'utf8').catch((error) => {
+          if (!code(error, 'ENOENT')) throw error
+          return undefined
+        })
+      : undefined
+    const info = await lstat(path, { bigint: true }).catch((error) => {
+      if (!code(error, 'ENOENT')) throw error
+      return undefined
+    })
+    if (!info) return marker === undefined ? { value: [] } : damaged
+    if (!info.isFile() || info.nlink !== 1n) return damaged
+    if (guarded && marker !== JSON.stringify(String(info.dev) + ':' + String(info.ino))) return damaged
+    const bytes = await readFile(path)
+    if (!bytes.length) return { value: [] }
+    if (bytes.at(-1) !== 10) return damaged
+    return { value: bytes.subarray(0, -1).toString('utf8').split('\n') }
+  } catch {
+    return unavailable
+  }
+}
+
 export function inboxHost(file: InboxFile): InboxHost {
   return {
+    inspectJournal: (kind, root) => inspectJournal(file, kind, root),
     issueTurn: (id, until) => issueManagedInboxIdentity(file, id, until),
     canonical: async (path) =>
       realpath(path)

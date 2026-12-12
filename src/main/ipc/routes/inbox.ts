@@ -4,6 +4,8 @@ import type { Sessions } from '../../sessions'
 import {
   postFromInbox,
   createInboxSearch,
+  type InboxAccess,
+  diagnoseInbox,
   answerInboxQuestion,
   createInboxThreadWriter,
   emptyDeliverySnapshot,
@@ -65,7 +67,8 @@ export function routeInbox(
   writer: InboxThreadWriter | undefined = files && createInboxThreadWriter(files),
   readHistory?: Sessions['sessionHistory'],
   autopilot?: AutopilotQuestions,
-  coordinator?: InboxCoordinator
+  coordinator?: InboxCoordinator,
+  access?: InboxAccess
 ) {
   async function rootOf(sender: Page) {
     const context = registry.environmentOf(sender)?.path
@@ -141,6 +144,12 @@ export function routeInbox(
       const root = await rootOf(sender)
       const snapshot = root && model.current(root)
       return root && snapshot ? model.reminders.change(root, snapshot, command) : false
+    },
+    diagnose: async (action, sender) => {
+      const context = registry.environmentOf(sender)?.path
+      if (!context || !files || !coordinator || !access || !delivery) return { reason: 'unavailable' as const }
+      const live = () => !sender.isDestroyed() && registry.environmentOf(sender)?.path === context
+      return diagnoseInbox(context, action, { files, coordinator, access, delivery, model, search, live })
     },
     search: async ({ query }, sender) => {
       const root = await historyRoot(sender)

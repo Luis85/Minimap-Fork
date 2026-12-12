@@ -34,7 +34,7 @@ export const inboxMemory = v.object({
   pinned: ids,
   positions: v.record(inboxIdSchema, offset)
 })
-export type InboxMemory = v.InferOutput<typeof inboxMemory>
+type InboxMemory = v.InferOutput<typeof inboxMemory>
 export type InboxPreferences = InboxMemory['preferences']
 export type InboxFilter = (typeof inboxFilters)[number]
 export const memoryChange = v.variant('kind', [

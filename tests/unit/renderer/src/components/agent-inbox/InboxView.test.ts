@@ -110,7 +110,7 @@ describe('Inbox lesen', () => {
       .mockResolvedValueOnce({ state: 'migrated', token })
     await wrapper.get('[data-inbox-tab=settings]').trigger('click')
     await wrapper.get('[data-section=files]').trigger('click')
-    await wrapper.get('.settings-inner .button').trigger('click')
+    await wrapper.get('[data-preview-migration]').trigger('click')
     await flushPromises()
     expect(api.inbox.migrate).toHaveBeenCalledExactlyOnceWith({ action: 'preview' })
     expect(wrapper.get('.migration').text()).toContain('Journal fehlt')

@@ -31,17 +31,25 @@ function senderPolicy(input: InboxAccessSnapshot, profiles: AgentProfile[], mess
   return grants.length || !sender ? 'denied' : 'manual'
 }
 
+function eligiblePublication(
+  publication: PendingPublication | undefined,
+  message: Source,
+  thread: Thread,
+  trust: InboxAccessSnapshot['trust']
+): publication is PendingPublication {
+  if (!publication || publication.fingerprint !== message.fingerprint || publication.origin === 'conflict') return false
+  if (publication.origin === 'approval' && trust === 'verified') return false
+  return thread.lifecycle === 'open' && message.expectsResponse && thread.participants.includes(message.from)
+}
+
 /** Ein Dateiname oder die Angabe human:owner im Markdown ersetzt keine lokale Freigabe. */
 export function candidates(snapshot: InboxScan, publications: PendingPublication[], access: InboxAccessSnapshot) {
   const found: DispatchSource[] = []
   const pending = new Map(publications.map((p) => [p.id, p]))
   for (const thread of snapshot.threads) {
-    if (thread.lifecycle !== 'open') continue
     for (const message of thread.messages) {
       const publication = pending.get(message.id)
-      if (!publication || publication.fingerprint !== message.fingerprint || publication.origin === 'conflict') continue
-      if (publication.origin === 'approval' && access.trust === 'verified') continue
-      if (!message.expectsResponse || !thread.participants.includes(message.from)) continue
+      if (!eligiblePublication(publication, message, thread, access.trust)) continue
       for (const target of message.to) {
         const choice = recipient(snapshot.profiles, message, target, access)
         if (choice && thread.participants.includes(target)) found.push({ ...choice, thread, message, publication })
@@ -70,7 +78,7 @@ function recipient(profiles: AgentProfile[], message: Source, target: string, ac
 }
 
 function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
-  const { claim, publication, profile, manual } = candidate
+  const { claim } = candidate
   if (claim.state === 'completed' || claim.state === 'failed' || claim.state === 'uncertain')
     return { status: claim.state }
   if (claim.via === 'mailbox') {
@@ -82,6 +90,10 @@ function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'],
   if (claim.state === 'running')
     return old?.status === 'running' ? { status: 'running' } : { status: 'uncertain', reason: 'interrupted' }
   if (claim.state === 'claimed') return { status: 'blocked', reason: 'claimed' }
+  return queuedState(candidate, trust, old)
+}
+function queuedState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
+  const { profile, publication, manual } = candidate
   if (profile.provider === 'mailbox') return { status: 'blocked', reason: 'mailbox' }
   if (!old?.approved) {
     if (publication.origin === 'approval' && trust !== 'trusted')
@@ -96,6 +108,7 @@ function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'],
 type Projection = {
   inboxId: string
   checkout: InboxSnapshot['checkout']
+  verifiedCheckout: string | null
   profileHash: string
   now: number
   uuid: () => string
@@ -106,7 +119,8 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
   const { message, profile, claim, publication, thread } = candidate
   const { checkout, inboxId, profileHash, now, uuid, trust } = context
   if (checkout === undefined || publication.origin === 'conflict') return
-  const current = old?.managed?.profileHash === profileHash ? old : undefined
+  const current =
+    old?.managed?.profileHash === profileHash && old.managed.checkout === context.verifiedCheckout ? old : undefined
   const state = projectState(candidate, trust, current)
   if (
     current?.managed?.revision === claim.revision &&
@@ -120,7 +134,13 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
     threadId: thread.id,
     messageId: message.id,
     recipient: profile.id,
-    managed: { inboxId, revision: claim.revision, origin: publication.origin, profileHash },
+    managed: {
+      inboxId,
+      checkout: context.verifiedCheckout,
+      revision: claim.revision,
+      origin: publication.origin,
+      profileHash
+    },
     fingerprint: message.fingerprint,
     correlationId: message.correlationId,
     responseId: claim.resultId ?? old?.responseId ?? uuid(),

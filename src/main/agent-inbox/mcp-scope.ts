@@ -77,7 +77,7 @@ export async function register(parts: McpParts, peer: Peer, scan: InboxScan, arg
   return { value: { actor: requested.actor, state, expires_at: requested.until ?? null } }
 }
 
-export function session(parts: McpParts, peer: Peer, scan: InboxScan, grant: InboxGrant) {
+function session(parts: McpParts, peer: Peer, scan: InboxScan, grant: InboxGrant) {
   const channel = channelFor(peer)
   const { actor, targets } = grant.requested
   const rules = policy(scan.profiles, actor)

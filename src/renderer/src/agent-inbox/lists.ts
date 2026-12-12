@@ -2,7 +2,7 @@ import type { InboxAttentionItem } from '../../../shared/agent-inbox/questions'
 import type { Delivery } from '../../../shared/agent-inbox/delivery'
 import { matchesFilter, type InboxRow, type InboxFilter } from './threads'
 
-export type Group = 'pinned' | 'needs' | 'running' | 'others'
+type Group = 'pinned' | 'needs' | 'running' | 'others'
 export interface ListRow extends InboxRow {
   key: string
   group?: Group

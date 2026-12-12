@@ -43,21 +43,28 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     engines = []
     trust = 'approval'
     root = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'minimap-dispatch-'))))
+    await bind(false)
+    await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
+  })
+  async function bind(repository: boolean) {
     const host = inboxHost((...names) => absolutePath(join(root, 'data', ...names)))
     coordinator = createInboxCoordinator({
       host,
       desktop: true,
       files,
       gitFiles,
-      listWorktrees: async () => ({ reason: 'missing' }),
+      listWorktrees: async () =>
+        repository
+          ? { stdout: `worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/main\n\n`, exitCode: 0, stderr: '' }
+          : { reason: 'missing' },
+      trackedInbox: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
       writer: createInboxThreadWriter(files)
     })
     const entry = await coordinator.resolve(root)
     if ('reason' in entry) throw new Error(entry.reason)
     inboxId = entry.value.id
     claims = createInboxClaims(coordinator)
-    await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
-  })
+  }
   afterEach(async () => {
     for (const engine of engines) await engine.close()
     await coordinator.dispose()
@@ -136,15 +143,28 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     service.resume()
     return service
   }
-  async function observe(service: DeliveryEngine) {
+  async function observe(service: DeliveryEngine, checkout: string | null = null) {
     const scan = await createInboxScanner(files, root)()
     const threads = scan.threads.map((thread) => ({
       ...thread,
       messages: thread.messages.map((message) => ({ ...message, isNew: true }))
     }))
-    await service.observe(v.parse(inboxSnapshotSchema, { ...scan, revision: 1, baseline: 1, threads, checkout: null }))
+    await service.observe(v.parse(inboxSnapshotSchema, { ...scan, revision: 1, baseline: 1, threads, checkout }))
   }
 
+  it('startet im Git-Stamm mit bestätigtem Commit trotz symbolischem HEAD im V1-Lesemodell', async () => {
+    await coordinator.dispose()
+    await rm(join(root, 'data'), { recursive: true })
+    await mkdir(join(root, '.git'))
+    await writeFile(join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n')
+    await bind(true)
+    await profile()
+    await publish()
+    const service = await engine()
+    await observe(service, 'ref: refs/heads/main')
+    await vi.waitFor(() => expect(service.snapshot().deliveries[0]?.status).toBe('completed'), { timeout: 10000 })
+    expect(starts).toHaveLength(1)
+  }, 45000)
   it(
     'bindet das MCP an Auftrag und laufende Freigabe und trennt Zwischenmeldung und Ergebnis',
     { timeout: 60000 },

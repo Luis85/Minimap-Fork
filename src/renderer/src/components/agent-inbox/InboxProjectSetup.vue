@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { setupGroups, type InboxSetupGroup, type InboxSetupResult } from '../../../../shared/agent-inbox/project-setup'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxAccess } from '../../stores/inbox-access'
+import InboxSetupFiles from './InboxSetupFiles.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const messages = useMessages()
@@ -63,7 +64,7 @@ async function apply() {
 </script>
 
 <template>
-  <div class="project-action">
+  <div class="project-action control-row">
     <button type="button" class="button" :disabled="busy" @click="preview">{{ words.open }}</button>
     <span v-if="notice" role="status">{{ notice }}</span>
   </div>
@@ -86,13 +87,10 @@ async function apply() {
             :disabled="busy || !(removal ? item.managed : item.available)"
           />{{ words.groups[item.group] }}</label
         >
-        <details v-for="file in item.files" :key="file.path">
-          <summary><code>{{ file.path }}</code><span>{{ words.status[file.status] }}</span></summary>
-          <pre v-if="file.status !== 'preserved'">{{ file.content }}</pre>
-        </details>
+        <InboxSetupFiles :files="item.files" />
       </div>
     </div>
-    <footer>
+    <footer class="control-row">
       <button v-if="!removal && removable" class="button quiet" :disabled="busy" @click="choose(true)">
         {{ words.revoke }}
       </button>
@@ -111,13 +109,6 @@ async function apply() {
 </template>
 
 <style scoped>
-.project-action,
-footer {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .project-action {
   margin-top: 16px;
 }
@@ -163,31 +154,6 @@ label {
 }
 input {
   accent-color: var(--accent);
-}
-summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: var(--text-s);
-  padding: 6px 0;
-  overflow-wrap: anywhere;
-}
-code {
-  font-family: var(--mono);
-}
-summary span {
-  margin-inline-start: 8px;
-  float: right;
-}
-pre {
-  margin: 8px 0;
-  max-height: 200px;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: var(--text-s)/1.5 var(--mono);
-  background: var(--inset);
-  padding: 10px;
-  user-select: text;
 }
 footer {
   justify-content: flex-end;

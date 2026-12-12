@@ -4,6 +4,7 @@ import type { Session } from './mcp-scope'
 import { invalid, missing, unauthorized } from './mcp-scope'
 import type { InboxScan } from './scan'
 import { readInboxDeferrals } from './deferrals'
+import { restorePublications } from './publication'
 import { openQuestions } from '../../shared/agent-inbox/questions'
 
 type Reader = Pick<Session, 'peer' | 'generation' | 'parts' | 'allowed' | 'actor' | 'scan' | 'permits'>
@@ -122,7 +123,32 @@ function deliveryStatus(
   return { value: { items: matching.filter((row) => row.messageId === message_id).map(status) } }
 }
 
-function letter(session: Reader, m: Message, row: InboxClaimRow | undefined, until?: number) {
+type Origin = 'local' | 'verified' | 'managed' | 'unknown'
+
+// Für die Anzeige allein gilt ein fehlender Beleg als lokale Zuschreibung.
+// Die Aktivierungsentscheidung bleibt beim Abgleich mit dem bestätigten Checkout.
+async function origins(session: Reader, claims: InboxClaimRow[]): Promise<(message: Message) => Origin> {
+  const { parts, peer } = session
+  const records = await parts.coordinator.inspectJournal?.('publication', peer.root)
+  if (!records || 'reason' in records) return () => 'unknown'
+  const ledger = restorePublications({ lines: records.value })
+  if ('reason' in ledger) return () => 'unknown'
+  const known = new Map([...ledger.records.values()].map((item) => [item.row.messageId, item]))
+  const managed = new Set(
+    claims
+      .filter((item) => item.via === 'automatic' && item.claimId)
+      .map((item) => parts.files.hash.sha256OfText(JSON.stringify([peer.id, item.claimId])))
+  )
+  return (message) => {
+    const receipt = known.get(message.id)
+    if (!receipt) return 'local'
+    const { row, published } = receipt
+    if (!published || row.threadId !== message.threadId || row.fingerprint !== message.fingerprint) return 'unknown'
+    return row.execution && managed.has(row.execution) ? 'managed' : 'verified'
+  }
+}
+
+function letter(session: Reader, m: Message, origin: Origin, row: InboxClaimRow | undefined, until?: number) {
   const state = until ? 'waiting' : (row?.state ?? (m.expectsResponse ? 'pending_reconciliation' : 'passive'))
   const to = m.from === session.actor ? m.to : [session.actor]
   return {
@@ -134,6 +160,7 @@ function letter(session: Reader, m: Message, row: InboxClaimRow | undefined, unt
       created_at: m.createdAt,
       kind: m.kind,
       from: m.from,
+      origin,
       to,
       reply_to: m.replyTo,
       expects_response: m.expectsResponse,
@@ -147,7 +174,7 @@ function letter(session: Reader, m: Message, row: InboxClaimRow | undefined, unt
   }
 }
 
-function messages(
+async function messages(
   session: Reader,
   threads: Thread[],
   rows: InboxClaimRow[],
@@ -156,6 +183,8 @@ function messages(
   const threadId = query.name === 'read_thread' ? query.arguments.thread_id : undefined
   if (threadId && !threads.some((t) => t.id === threadId)) return missing
   const own = new Map(rows.filter((r) => r.recipient === session.actor).map((row) => [row.messageId, row]))
+  const origin = await origins(session, rows)
+  if (!session.permits('read')) return unauthorized
   const deferred = readInboxDeferrals(session.parts.data, session.peer.root, Date.now())
   const items = threads
     .filter((t) => !threadId || t.id === threadId)
@@ -168,6 +197,7 @@ function messages(
           return letter(
             session,
             m,
+            origin(m),
             row?.fingerprint === m.fingerprint ? row : undefined,
             questions.has(m.id) ? deferred[m.id] : undefined
           )
