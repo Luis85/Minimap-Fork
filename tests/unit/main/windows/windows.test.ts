@@ -100,6 +100,17 @@ describe('Umgebungs-Fenster', () => {
     expect(window.focus).toHaveBeenCalledOnce()
   })
 
+  it('löst beim Schließen nur das Umgebungsabonnement des Fensters', async () => {
+    const dispose = vi.fn()
+    const observe = vi.fn(() => ({ dispose }))
+    windows = await load('win32', observe)
+    const window = openWindow(environment)
+    openWindow(environment)
+    expect(observe).toHaveBeenCalledOnce()
+    window.emit('closed')
+    expect(dispose).toHaveBeenCalledOnce()
+  })
+
   it('nimmt die Umgebung nach dem Schließen heraus; ein neues Öffnen baut ein neues Fenster', () => {
     const window = openWindow(environment)
     expect(registry().environmentOf(window.webContents)).toEqual(environment)

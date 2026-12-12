@@ -333,3 +333,5 @@ export { projectSetup } from './project-setup'
 export { readInboxMemory, createInboxNotices } from './notices'
 
 export { createInboxJobs } from './jobs'
+
+export { createInboxBackground, type InboxBackground } from './background'

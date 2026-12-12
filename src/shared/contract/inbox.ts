@@ -47,6 +47,10 @@ export const inbox = {
   deferrals: request('inbox.deferrals', { in: none, out: deferralSnapshot, reads: true }),
   deferralsChanged: event('inbox.deferrals-changed', deferralSnapshot),
   defer: request('inbox.defer', { in: deferCommand, out: v.boolean() }),
+  background: request('inbox.background', {
+    in: v.strictObject({ enabled: v.optional(v.boolean()) }),
+    out: v.picklist(['on', 'off', 'unavailable'])
+  }),
   diagnose: request('inbox.diagnose', { in: diagnosisAction, out: diagnosisResult }),
   search: request('inbox.search', { in: searchInput, out: searchResult, reads: true }),
   viewMemory: request('inbox.view-memory', { in: none, out: inboxMemory, reads: true }),
