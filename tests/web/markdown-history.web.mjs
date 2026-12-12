@@ -31,6 +31,7 @@ test('Lesestellen folgen den Fenstertasten über Dokument und Sprung hinweg', as
   await expect.poll(position).toBe(0)
   await back.click()
   await expect(title).toHaveText('Pegelbuch')
+  await expect(body.getByRole('img', { name: 'Messverlauf' })).toHaveAttribute('data-loaded', 'true')
   await expect.poll(position).toBe(180)
   await forward.click()
   await expect(title).toHaveText('Messreihe')
