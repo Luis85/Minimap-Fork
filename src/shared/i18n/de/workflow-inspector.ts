@@ -43,6 +43,8 @@ export const workflowInspector = {
   agent: 'Agentenadresse',
   missingAgent: 'Kein passendes Profil im Projekt.',
   session: 'Session',
+  unverifiedSession:
+    'Der aktuelle Berechtigungsmodus dieser Session ist nicht prüfbar. Wähle eine neue Session für den automatischen Versand.',
   sessionName: 'Name oder Session-ID',
   model: 'Modell',
   effort: 'Aufwand',

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import { applySettings } from '../../../workflows/forms'
 import { useMessages } from '../../../composables/use-i18n'
+import WorkflowHandoff from './WorkflowHandoff.vue'
 import TriggerEditor from '../triggers/TriggerEditor.vue'
 import WorkflowFields from './WorkflowFields.vue'
 import WorkflowExecution from './WorkflowExecution.vue'
@@ -65,6 +66,7 @@ function reference(key: 'agentId' | 'calledWorkflowId' | 'calledVersion', value:
       @reference="reference"
     />
   </fieldset>
+  <WorkflowHandoff v-if="node?.kind === 'prompt'" :node="node" :doc="doc" />
 </template>
 <style scoped>
 .workflow-fields {
