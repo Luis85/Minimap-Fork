@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useStartupStore } from '../../stores/startup'
 import { useMessages } from '../../composables/use-i18n'
+import { recovery } from '../../sessions/provider-diagnostics'
 
 const store = useProviderSettingsStore()
 const startup = useStartupStore()
@@ -21,6 +22,11 @@ const status = computed(() => {
 })
 const checking = ref(false)
 const pathResult = ref('')
+const advice = computed(() => {
+  if (store.connection && store.connection.state !== 'ready') return recovery(store.connection.reason)
+  if (store.capabilities && store.capabilities !== 'ready') return recovery(store.capabilities)
+  return undefined
+})
 async function path(action: 'test' | 'choose' | 'reset') {
   checking.value = true
   pathResult.value = ''
@@ -54,7 +60,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
   </details>
-  <details open>
+  <details v-if="store.supportsDirect" open>
     <summary>{{ words.program }}</summary>
     <div class="stack">
       <span>{{ store.current?.file || words.automatic }}</span>
@@ -83,6 +89,7 @@ onBeforeUnmount(() => {
       <span role="status"
         >{{ status }}<template v-if="store.version"> · {{ words.version }} {{ store.version }}</template></span
       >
+      <small v-if="advice && !store.login">{{ words[advice] }}</small>
       <div class="row">
         <button v-if="store.login" class="button" type="button" @click="store.access('cancelSignIn')">
           {{ native.cancel }}

@@ -4,6 +4,9 @@ import type { ProviderPreferences, SavePreferences } from '../../../shared/provi
 import { targets } from '../../../shared/provider-settings'
 import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
+import type { NativeReason } from '../../../shared/sessions/native-values'
+import { safeVersion } from '../sessions/provider-diagnostics'
+import { sameTarget } from '../../../shared/provider-settings'
 import { api } from '../app/api'
 import { useSettingsStore } from './settings'
 
@@ -14,6 +17,8 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
   const settings = useSettingsStore()
   const connection = shallowRef<NativeConnection>()
   const version = ref('')
+  const capabilities = ref<NativeReason | 'ready'>()
+  const supportsDirect = computed(() => choices.value.some((target) => sameTarget(target, targets.direct)))
   const login = ref(false)
   let generation = 0
   async function load() {
@@ -42,6 +47,7 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     const request = ++generation
     login.value = method === 'signIn'
     version.value = ''
+    capabilities.value = undefined
     connection.value = undefined
     try {
       const state = await api.native[method](targets.chat.instanceId)
@@ -50,7 +56,16 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
       login.value = false
       if (state.state === 'ready') {
         const data = await api.native.capabilities(targets.chat.instanceId)
-        if (request === generation && 'value' in data) version.value = data.value.version
+        if (request !== generation) return
+        if ('reason' in data) capabilities.value = data.reason
+        else {
+          version.value = safeVersion(data.value.version) ?? ''
+          const { features, models } = data.value
+          capabilities.value =
+            features.stream === 'confirmed' && features.sandbox === 'confirmed' && models.length
+              ? 'ready'
+              : 'unsupported'
+        }
       }
     } catch {
       if (request === generation)
@@ -59,5 +74,32 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
       if (request === generation) login.value = false
     }
   }
-  return { current, choices, preferred, load, remember, save, executable, access, login, connection, version }
+  async function inspectCli() {
+    if (!supportsDirect.value) return 'incompatible' as const
+    try {
+      const reply = await executable('test')
+      if ('value' in reply) return reply.value ? ('ready' as const) : ('not-installed' as const)
+      return reply.reason === 'incompatible' || reply.reason === 'not-installed'
+        ? reply.reason
+        : ('unavailable' as const)
+    } catch {
+      return 'unavailable' as const
+    }
+  }
+  return {
+    current,
+    choices,
+    preferred,
+    load,
+    remember,
+    save,
+    executable,
+    access,
+    login,
+    connection,
+    version,
+    capabilities,
+    inspectCli,
+    supportsDirect
+  }
 })
