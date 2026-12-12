@@ -193,6 +193,15 @@ describe('MCP über zwei getrennte stdio-Prozesse', { timeout: 90000 }, () => {
     const preview = await previewInboxProfile(files, root, command)
     if ('reason' in preview) throw new Error(preview.reason)
     expect(await saveInboxProfile(files, root, { ...command, approval: preview.approval })).toEqual({ ok: true, id })
+    const binding = await coordinator.resolve(root)
+    if ('reason' in binding) throw new Error(binding.reason)
+    const pending = await access.roles.review(files, root, binding.value.id, () => true)
+    if ('reason' in pending) throw new Error(pending.reason)
+    const token = pending.value.find((row) => row.after.profile.id === id)?.token
+    if (!token) throw new Error('Rollenfreigabe fehlt')
+    expect(
+      await access.roles.review(files, root, binding.value.id, () => true, { id, token, includeOpen: true })
+    ).toHaveProperty('value')
   }
 
   async function approvedBuilder() {

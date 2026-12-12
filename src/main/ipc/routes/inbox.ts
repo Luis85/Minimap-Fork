@@ -134,6 +134,17 @@ export function routeInbox(
   const views = inboxViewRoutes(rootOf, registry, appData)
   return router.area(inbox, {
     ...views,
+    async reviewRoles({ decision }, sender) {
+      const context = registry.environmentOf(sender)?.path
+      const failed = { reason: 'unavailable' } as const
+      if (!context || !files || !coordinator || !access) return failed
+      const live = () => !sender.isDestroyed() && registry.environmentOf(sender)?.path === context
+      const result = await coordinator.run(context, ({ root, id }) =>
+        access.roles.review(files, root, id, live, decision)
+      )
+      if ('reason' in result) return result.reason === 'changed' ? { reason: 'changed' as const } : failed
+      return result
+    },
     async background({ enabled }, sender) {
       const context = registry.environmentOf(sender)?.path
       if (!context || !background || !coordinator) return 'unavailable' as const

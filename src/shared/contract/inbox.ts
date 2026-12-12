@@ -1,3 +1,4 @@
+import { roleDecision, roleReport } from '../agent-inbox/role-review'
 import { diagnosisAction, diagnosisResult } from '../agent-inbox/diagnosis'
 import * as v from 'valibot'
 import {
@@ -53,6 +54,10 @@ export const inbox = {
   deferrals: request('inbox.deferrals', { in: none, out: deferralSnapshot, reads: true }),
   deferralsChanged: event('inbox.deferrals-changed', deferralSnapshot),
   defer: request('inbox.defer', { in: deferCommand, out: v.boolean() }),
+  reviewRoles: request('inbox.review-roles', {
+    in: v.strictObject({ decision: v.optional(roleDecision) }),
+    out: roleReport
+  }),
   background: request('inbox.background', {
     in: v.strictObject({ enabled: v.optional(v.boolean()) }),
     out: v.picklist(['on', 'off', 'unavailable'])

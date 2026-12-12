@@ -1,4 +1,12 @@
 export const inboxProfile = {
+  roles: 'Role approvals',
+  reviewHint: 'Approve changes to roles and providers under Communication before execution.',
+  reviewed: 'No roles awaiting review.',
+  reviewFailed: 'Could not confirm roles. Reload to review the current profile.',
+  before: 'Previously approved',
+  after: 'New role',
+  includeOpen: 'Apply these permissions to open assignments too',
+  approveRole: 'Approve role',
   none: 'No template',
   external: 'External · MCP',
   mailbox: 'Mailbox only',
