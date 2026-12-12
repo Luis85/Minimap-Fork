@@ -17,6 +17,7 @@ function source(fields: Partial<ActionSourceInput> = {}) {
   const input: ActionSourceInput = {
     messages: de,
     state: state(),
+    fileOpen: true,
     ui: {},
     run: vi.fn(),
     ...fields
@@ -61,6 +62,14 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     expect(found).toContain('zoom-in')
     expect(found).not.toContain('go-features')
     expect(found).not.toContain('new-terminal')
+  })
+
+  it('„Speichern“ nur mit offener Datei im aktiven Feld, „Startseite“ nicht auf der Startseite', () => {
+    expect(ids(source().actions.search('', signal))).toEqual(expect.arrayContaining(['save', 'start-page']))
+    expect(ids(source({ fileOpen: false }).actions.search('', signal))).not.toContain('save')
+    const start = ids(source({ state: state({ inEnvironment: false }), fileOpen: false }).actions.search('', signal))
+    expect(start).not.toContain('start-page')
+    expect(start).not.toContain('save')
   })
 
   it('Befehle der Oberfläche nur mit Handler, mit ihrem Kürzel', () => {

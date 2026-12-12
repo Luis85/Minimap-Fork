@@ -23,6 +23,8 @@ export interface ActionSourceInput {
   messages: Messages
   /** Wie das Menü des Fensters den Stand sieht; danach sind Befehle frei oder gesperrt. */
   state: AppMenuState
+  /** Ob im aktiven Feld eine Datei offen ist; sonst tut „Speichern“ nichts. */
+  fileOpen: boolean
   /** Die Befehle der Oberfläche, die sich von hier starten lassen, mit ihrem Handler. */
   ui: Partial<Record<UiCommandId, () => void>>
   /** Führt einen Befehl des Menüs aus; in der App über den Hauptprozess (`stores/app-commands.ts`). */
@@ -31,6 +33,13 @@ export interface ActionSourceInput {
 
 /** „Datei suchen …“ ist die Suche selbst; Sprache und Häkchen nimmt `app.runCommand` nicht. */
 const NOT_HERE: ReadonlySet<AppMenuCommandId> = new Set(['file-search', 'language', 'auto-save'])
+
+/** „Speichern“ nur mit offener Datei, „Startseite“ nur außerhalb von ihr (Klickdummy). */
+function meaningful(id: AppMenuCommandId, { state, fileOpen }: ActionSourceInput): boolean {
+  if (id === 'save') return fileOpen
+  if (id === 'start-page') return state.inEnvironment
+  return true
+}
 
 /** Ohne Eingabe oben unter „Alle“ (Q4). */
 const QUICK: readonly string[] = ['new-session', 'new-terminal', 'open-folder', 'go-features']
@@ -74,9 +83,10 @@ interface Action {
 
 const isRunnable = (id: string): id is RunnableCommandId => (runnableCommandIds as readonly string[]).includes(id)
 
-function actionsOf({ messages, state, ui, run }: ActionSourceInput): Action[] {
+function actionsOf(input: ActionSourceInput): Action[] {
+  const { messages, state, ui, run } = input
   const menu = menuEntries(appMenuCommands, messages, state, state.host)
-    .filter(({ id, enabled }) => enabled && !NOT_HERE.has(id) && isRunnable(id))
+    .filter(({ id, enabled }) => enabled && !NOT_HERE.has(id) && isRunnable(id) && meaningful(id, input))
     .map(({ id, label, keys }) => ({
       id,
       title: label,

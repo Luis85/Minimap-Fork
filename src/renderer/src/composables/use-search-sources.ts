@@ -5,6 +5,7 @@ import { actionSource } from '../search/sources/actions'
 import { useAppCommandsStore } from '../stores/app-commands'
 import { useEnvironmentStore } from '../stores/environment'
 import { useStartupStore } from '../stores/startup'
+import { useViewStore } from '../stores/view'
 import { useWorkspaceSwitcherStore } from '../stores/workspace-switcher'
 import { useMessages } from './use-i18n'
 import { showWorkspaceSwitcher } from './use-workspace-switcher'
@@ -31,6 +32,7 @@ export function useSearchSources(): SearchSources {
   const startup = useStartupStore()
   const switcher = useWorkspaceSwitcherStore()
   const commands = useAppCommandsStore()
+  const view = useViewStore()
   const inEnvironment = computed(() => !!environments.environment)
 
   const actions = computed(() =>
@@ -43,6 +45,7 @@ export function useSearchSources(): SearchSources {
         // Ob eine Aufzeichnung läuft, weiß nur der Hauptprozess; er prüft beim Ausführen.
         recording: false
       },
+      fileOpen: view.activeFile !== undefined,
       // Die Suche ist schon zu: Der Fokus ist zurück beim Auslöser.
       ui: inEnvironment.value
         ? {
