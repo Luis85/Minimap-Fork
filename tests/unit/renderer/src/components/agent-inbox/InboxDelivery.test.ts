@@ -3,6 +3,9 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultDeliverySettings, type Delivery, type DeliverySnapshot } from '@src/shared/agent-inbox/delivery'
 import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
+import InboxAttentionLinks from '@src/renderer/src/components/agent-inbox/InboxAttentionLinks.vue'
+import { useInboxStore } from '@src/renderer/src/stores/inbox'
+import { useInboxAttentionStore } from '@src/renderer/src/stores/inbox-attention'
 import InboxDeliverySettings from '@src/renderer/src/components/agent-inbox/InboxDeliverySettings.vue'
 import InboxLiveDelivery from '@src/renderer/src/components/agent-inbox/InboxLiveDelivery.vue'
 import InboxMessageDeliveries from '@src/renderer/src/components/agent-inbox/InboxMessageDeliveries.vue'
@@ -65,6 +68,68 @@ afterEach(() => {
 })
 
 describe('Zustellungen in der Inbox', () => {
+  const cases: [Delivery['status'], Delivery['reason'], boolean, string[]][] = [
+    ['running', undefined, true, ['Stoppen']],
+    ['running', 'claimed', true, []],
+    ['awaiting_approval', 'manual', true, ['Ausführen']],
+    ['failed', 'failed', true, []],
+    ['uncertain', 'unclear', true, []],
+    ['queued', undefined, false, ['Abbrechen']],
+    ['awaiting_approval', 'permission-contact-unavailable', false, ['Abbrechen']],
+    ['awaiting_approval', 'manual', false, ['Ausführen', 'Abbrechen']],
+    ['blocked', 'provider-unavailable', false, ['Erneut ausführen', 'Abbrechen']],
+    ['blocked', 'cycle', false, ['Abbrechen']],
+    ['uncertain', 'unclear', false, ['Erneut ausführen', 'Abbrechen']],
+    ['completed', undefined, false, []],
+    ['canceled', undefined, false, []]
+  ]
+  it.each(cases)(
+    'zeigt nur zulässige Aktionen für %s (%s, koordiniert: %s)',
+    async (status, reason, coordinated, expected) => {
+      const { wrapper, pinia } = mountWithApp(InboxMessageDeliveries, { props: { message } })
+      mounted = wrapper
+      useInboxDelivery(pinia).snapshot = { ...snapshot, deliveries: [{ ...row, status, reason, coordinated }] }
+      await flushPromises()
+      await wrapper.get('.delivery-button').trigger('click')
+      expect(wrapper.findAll('tbody button').map((b) => b.text())).toEqual(expected)
+    }
+  )
+  it('unterscheidet Fragen, Freigaben, Grenzen und Fehler und öffnet die konkrete Zustellung', async () => {
+    const { wrapper, pinia } = mountWithApp(InboxAttentionLinks)
+    mounted = wrapper
+    useInboxStore(pinia).snapshot = {
+      baseline: 1,
+      revision: 1,
+      diagnostics: [],
+      profiles: [],
+      threads: [
+        { ...thread, messages: [{ ...message, kind: 'question', to: ['human:owner'], from: 'agent:reviewer' }] }
+      ]
+    }
+    const attention = useInboxAttentionStore(pinia)
+    const visit = vi.spyOn(attention, 'visit').mockResolvedValue(undefined)
+    useInboxDelivery(pinia).snapshot = {
+      ...snapshot,
+      deliveries: [
+        { ...row, id: 'confirm', status: 'awaiting_approval', reason: 'permission-contact-unavailable' },
+        { ...row, id: 'manual', status: 'awaiting_approval', reason: 'manual' },
+        { ...row, id: 'blocked', status: 'blocked', reason: 'activation-limit' },
+        { ...row, id: 'failed' },
+        { ...row, id: 'uncertain', status: 'uncertain', reason: 'unclear' }
+      ]
+    }
+    await flushPromises()
+    expect(wrapper.findAll('.status-word').map((item) => item.text())).toEqual([
+      'braucht dich',
+      'Freigabe nötig',
+      'wartet auf Freigabe',
+      'angehalten',
+      'gescheitert',
+      'unklar'
+    ])
+    await wrapper.findAll('button').at(-1)!.trigger('click')
+    expect(visit).toHaveBeenCalledWith(expect.objectContaining({ id: 'delivery:uncertain', threadId, messageId }))
+  })
   it('zeigt Fehler und wiederholt nur die gewählte Zustellung', async () => {
     const { wrapper, pinia, api } = mountWithApp(InboxMessageDeliveries, {
       props: { message },

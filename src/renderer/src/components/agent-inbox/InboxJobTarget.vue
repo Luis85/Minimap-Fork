@@ -9,15 +9,18 @@ const target = defineModel<string>({ required: true })
 const store = useInboxStore()
 const t = useMessages()
 const words = computed(() => t.value.inboxJobs)
+const allowed = computed(() => {
+  const from = props.message.from
+  if (from === 'human:owner') return undefined
+  const sender = store.profiles.find((agent) => 'agent:' + agent.id === from)
+  return new Set(sender?.allowedTargets)
+})
 const targets = computed(() =>
   store.profiles.filter((agent) => {
     const id = 'agent:' + agent.id
     if (props.message.to.includes(id) || id === props.message.from) return false
     if (agent.activation === 'disabled' && agent.provider !== 'mailbox') return false
-    return (
-      props.message.from === 'human:owner' ||
-      store.profiles.some((sender) => 'agent:' + sender.id === props.message.from && sender.allowedTargets.includes(id))
-    )
+    return !allowed.value || allowed.value.has(id)
   })
 )
 const targetOptions = computed(() => {
