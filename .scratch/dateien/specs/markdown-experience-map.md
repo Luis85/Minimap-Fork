@@ -89,3 +89,4 @@ Q93–Q98 regeln Umfang, Auslieferung, Zuschnitt und Prototyp für alle Stufen. 
 | [86 · Prüfbaren Auftrag aus Rückmeldungen erstellen](../issues/86-markdown-auftrag.md) | Q41, Q85 | 85 |
 | [87 · Rückmeldungen bewusst an Claude übergeben](../issues/87-markdown-uebergabe.md) | Q26, Q40, Q46, Q85 | 78, 86 |
 | [88 · Überarbeitungen mit Rückmeldungen prüfen](../issues/88-markdown-nachpruefen.md) | Q2, Q36, Q43, Q45, Q100 | 80, 87 |
+| [90 · Markdown-Review an native Agenten-Sessions übergeben](../issues/90-markdown-native-sessions.md) | Nachtrag zu Q40, Q46, Q85 | 87, 88 |

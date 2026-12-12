@@ -11,6 +11,8 @@ Für die Umsetzung gelten die Startwerte von B im Clickdummy als Konkretisierung
 
 ## Produktziel
 
+Nachtrag des Nutzers vom 12. Dezember 2026 zu Q40, Q46 und Q85. [PR 34](https://github.com/MichaelKayos/Minimap/pull/34) mit nativen Agenten-Sessions wird lokal in den Markdown-Branch übernommen. [Ticket 90](../issues/90-markdown-native-sessions.md) ergänzt den bestätigten Umfang um neue und bestehende Codex-Chats. Die Übergabe bereitet einen bearbeitbaren Entwurf vor. Erst der Nutzer sendet ihn aus dem nativen Chat. Das Ziel gehört zum Projektordner. Bereits belegte Entwürfe bleiben erhalten.
+
 - **Q1** Lesbarkeit wie in Notion, vernetzte Navigation wie in Obsidian, Zurückhaltung wie in Linear. Maßgeblich bleibt [Minimaps Designsprache](../../../DESIGN.md).
 - **Q2** Wichtigster Fall ist die Prüfung einer von Claude erstellten Spezifikation. Lange Dokumente und technische Inhalte müssen sich schnell erschließen lassen.
 - **Q3** Gemeinsame Darstellung für Dateien, Chat, Tickets und Canvas mit passenden Funktionsprofilen nach Q89.

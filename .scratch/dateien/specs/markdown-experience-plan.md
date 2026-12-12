@@ -72,3 +72,6 @@ Die Tabelle nennt den frühesten Start und die erwarteten Berührungspunkte. Jed
 | 12 | 86 Auftragsvorschau |
 | 13 | 87 Sessionübergabe und Vergleichsstand |
 | 14 | 88 Nachprüfung und Rückmeldungen |
+| 15 | 90 Native Übergabe an Codex nach lokaler Integration von PR 34 |
+
+Der Nutzer hat den ursprünglichen Umfang von 56 Tickets um [Ticket 90](../issues/90-markdown-native-sessions.md) ergänzt. Die 57. Aufgabe baut auf der lokalen Zusammenführung mit dem Stand `ca887adc7` auf. Der Zielbranch bleibt `codex/markdown-workspace`. Der PR auf GitHub bleibt davon unberührt.
