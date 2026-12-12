@@ -61,3 +61,7 @@ Entscheidungen aus der Grilling-Session vom 2026-12-12, auf dem Stand `324d9e2c`
   - `sessions/42` bleibt in der Prüfspalte, mit Kommentar.
 - **Q28:** Erst ein Klickdummy ([suche/01](../issues/01-klickdummy-suche.md)), vom Nutzer abgenommen, dann die Umsetzung.
 - **Q29:** Tickets 01–09, siehe [issues/](../issues/).
+
+## Klickdummy
+
+- **K1 (2026-12-12):** Der [Klickdummy](../prototype/suche/clickdummy.html) ist ohne Änderungen abgenommen und gilt als Vorlage für Gestalt und Verhalten. Abweichung nur im Dummy: Alt+→/← wechselt zusätzlich den Reiter, weil der Browser Strg+Tab abfängt; in der App gilt Q6.
