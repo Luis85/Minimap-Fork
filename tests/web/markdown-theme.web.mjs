@@ -173,11 +173,13 @@ test('Quelltext zeigt Linkziele und Auswahl mit Kontrast und lokalisiert den Zei
   const selection = file.locator('.cm-selectionBackground').first()
   await expect(selection).toBeVisible()
   const colors = await target.evaluate((node) => ({
-    background: getComputedStyle(node.closest('.cm-editor')).backgroundColor,
-    link: getComputedStyle(node).color,
-    text: getComputedStyle(node.closest('.cm-content')).color
+    background: node.ownerDocument.defaultView.getComputedStyle(node.closest('.cm-editor')).backgroundColor,
+    link: node.ownerDocument.defaultView.getComputedStyle(node).color,
+    text: node.ownerDocument.defaultView.getComputedStyle(node.closest('.cm-content')).color
   }))
-  const highlight = await selection.evaluate((node) => getComputedStyle(node).backgroundColor)
+  const highlight = await selection.evaluate(
+    (node) => node.ownerDocument.defaultView.getComputedStyle(node).backgroundColor
+  )
   for (const ink of [colors.link, colors.text]) {
     expect.soft(contrast(ink, colors.background)).toBeGreaterThanOrEqual(4.5)
     expect.soft(contrast(ink, highlight)).toBeGreaterThanOrEqual(4.5)
@@ -188,6 +190,8 @@ test('Quelltext zeigt Linkziele und Auswahl mit Kontrast und lokalisiert den Zei
   await expect(file.locator('.cm-dialog button[type=submit]')).toHaveText('Springen')
   const sizes = await file
     .locator('.cm-dialog :is(label, input, button)')
-    .evaluateAll((nodes) => nodes.map((node) => parseFloat(getComputedStyle(node).fontSize)))
+    .evaluateAll((nodes) =>
+      nodes.map((node) => parseFloat(node.ownerDocument.defaultView.getComputedStyle(node).fontSize))
+    )
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12)
 })
