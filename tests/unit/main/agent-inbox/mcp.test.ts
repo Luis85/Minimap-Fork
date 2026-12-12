@@ -1,0 +1,230 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { inboxHost, newInboxIdentity } from '@src/main/adapters/app-data/inbox-host'
+import { createAppData } from '@src/main/adapters/app-data'
+import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
+import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
+import {
+  createInboxCoordinator,
+  createInboxThreadWriter,
+  createInboxAccess,
+  createInboxClaims,
+  createInboxMcp,
+  inboxMcpTools,
+  type InboxCoordinator,
+  type InboxAccess
+} from '@src/main/agent-inbox'
+import type { InboxIdentity, InboxConnection } from '@src/main/ports/inbox-host'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { isRecord } from '@src/shared/util/as-object'
+
+function field(data: unknown, key: string): unknown {
+  if (!isRecord(data)) throw new Error('Objekt erwartet: ' + JSON.stringify(data))
+  return data[key]
+}
+function value(data: unknown) {
+  const result = field(data, 'value')
+  if (result === undefined) throw new Error('Ergebnis erwartet: ' + JSON.stringify(data))
+  return result
+}
+function first(data: unknown) {
+  const items = field(value(data), 'items')
+  if (!Array.isArray(items)) throw new Error('Liste erwartet')
+  return items[0]
+}
+
+// Echte lokale Verbindungen, synchronisierte Journaldateien und mehrere vollständige Auftragsfolgen.
+describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
+  let root: AbsolutePath
+  let coordinator: InboxCoordinator
+  let access: InboxAccess
+  const connections: InboxConnection[] = []
+  const builder = 'agent:builder',
+    reviewer = 'agent:reviewer'
+  const rights = ['read', 'send', 'create', 'delegate', 'activate', 'claim']
+  async function connect(identity: InboxIdentity = newInboxIdentity()) {
+    const link = await coordinator.connect(root, identity)
+    if ('reason' in link) throw new Error(link.reason)
+    connections.push(link.value)
+    return (name: string, args: unknown = {}) => link.value.request({ name, arguments: args })
+  }
+  const register = (agent: string, target: string) => ({
+    agent_id: agent.slice(6),
+    name: agent,
+    idempotency_key: 'anmelden',
+    rights,
+    targets: [target, 'human:owner']
+  })
+  async function approve() {
+    const review = await access.review(root, () => true)
+    if ('reason' in review) throw new Error(review.reason)
+    for (const grant of review.value.grants.filter((g) => g.state === 'pending')) {
+      expect(await access.review(root, () => true, { kind: 'always', generation: grant.generation })).toHaveProperty(
+        'value'
+      )
+    }
+  }
+  async function start(actor: string, target: string, key?: InboxIdentity) {
+    const call = await connect(key)
+    expect(await call('register_agent', register(actor, target))).toMatchObject({ value: { state: 'pending' } })
+    await approve()
+    return call
+  }
+  beforeEach(async () => {
+    root = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'inbox-mcp-'))))
+    const profile = join(root, '.minimap', 'agents')
+    await mkdir(profile, { recursive: true })
+    for (const [id, target] of [
+      ['builder', 'reviewer'],
+      ['reviewer', 'builder'],
+      ['other', 'builder']
+    ] as const) {
+      const text = [
+        '---',
+        'schema_version: 2',
+        'id: ' + id,
+        'name: ' + id,
+        'provider: mailbox',
+        'activation: mailbox',
+        'capabilities: [review]',
+        'capability_profile: read-only',
+        'allowed_targets: [human:owner, agent:' + target + ']',
+        '---',
+        'Geheime Rolle'
+      ].join('\n')
+      await writeFile(join(profile, id + '.md'), text)
+    }
+    const file = (...parts: string[]) => absolutePath(join(root, 'data', ...parts))
+    const host = inboxHost(file)
+    coordinator = createInboxCoordinator({
+      host,
+      desktop: true,
+      files,
+      gitFiles,
+      listWorktrees: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
+      writer: createInboxThreadWriter(files)
+    })
+    const data = createAppData(file)
+    access = createInboxAccess(data, coordinator)
+    const claims = createInboxClaims(coordinator)
+    coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data }).handle)
+  })
+  afterEach(async () => {
+    for (const connection of connections.splice(0)) connection.close()
+    await coordinator.dispose()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  it('liefert für alle 13 Werkzeuge Eingabeschemata und bindet dauerhafte Zustimmung an denselben Schlüssel', async () => {
+    expect(inboxMcpTools).toHaveLength(13)
+    expect(
+      inboxMcpTools.every(
+        (tool) => tool.inputSchema.type === 'object' && tool.inputSchema.additionalProperties === false
+      )
+    ).toBe(true)
+    const identity = newInboxIdentity()
+    const call = await connect(identity)
+    expect(await call('list_messages')).toEqual({ reason: 'unauthorized' })
+    expect(await call('get_inbox_info', { versions: [77] })).toEqual({ reason: 'unsupported_version' })
+    expect(await call('get_inbox_info')).toEqual({ value: { version: 2, registration_required: true } })
+    const request = register(builder, reviewer)
+    expect(await call('register_agent', request)).toMatchObject({ value: { state: 'pending' } })
+    expect(await call('register_agent', { ...request, rights: ['read'] })).toEqual({ reason: 'conflict' })
+    await approve()
+    const second = await connect(identity)
+    expect(await second('get_inbox_info')).toMatchObject({ value: { actor: builder, version: 2 } })
+    const fresh = await connect()
+    expect(await fresh('list_agents')).toEqual({ reason: 'unauthorized' })
+    const list = await second('list_agents', { capability: 'review' })
+    expect(value(list)).toMatchObject({ items: [{ address: reviewer }] })
+    expect(JSON.stringify(list)).not.toContain('Geheime Rolle')
+    const state = await access.review(root, () => true)
+    if ('reason' in state) throw new Error(state.reason)
+    await access.review(root, () => true, { kind: 'revoke', generation: state.value.grants[0]!.generation })
+    expect(await second('list_agents')).toEqual({ reason: 'revoked' })
+  })
+
+  it('trennt Postfächer und Cursor und weist fremde Absender, Zielorte und verborgene Verläufe ab', async () => {
+    const a = await start(builder, reviewer)
+    const b = await start(reviewer, builder)
+    const message = {
+      title: 'Prüfung',
+      kind: 'message',
+      body: 'Bitte lesen',
+      to: [reviewer],
+      idempotency_key: 'eins',
+      expects_response: false
+    }
+    expect(await a('send_message', { ...message, from: reviewer })).toEqual({ reason: 'invalid_input' })
+    expect(await a('send_message', { ...message, to: ['agent:other'] })).toEqual({ reason: 'unauthorized' })
+    const [one, two] = await Promise.all([
+      a('send_message', message),
+      a('send_message', { ...message, idempotency_key: 'zwei' })
+    ])
+    expect(value(one)).toMatchObject({ published: true })
+    expect(value(two)).toMatchObject({ published: true })
+    expect(await a('send_message', message)).toEqual(one)
+    expect(await a('send_message', { ...message, body: 'Änderung' })).toEqual({ reason: 'conflict' })
+    expect(value(await a('list_messages'))).toMatchObject({ items: [] })
+    const page = await b('list_messages', { limit: 1 })
+    const cursor = field(value(page), 'next_cursor')
+    expect(typeof cursor).toBe('string')
+    const next = await b('list_messages', { cursor, limit: 1 })
+    expect(first(page)).not.toEqual(first(next))
+    expect(await a('list_messages', { cursor, limit: 1 })).toEqual({ reason: 'invalid_input' })
+    expect(value(await b('list_threads'))).toMatchObject({ items: expect.any(Array) })
+    const thread_id = field(value(one), 'thread_id')
+    expect(first(await b('read_thread', { thread_id }))).toMatchObject({ body: message.body })
+    const other = await start('agent:other', builder)
+    expect(await other('read_thread', { thread_id })).toEqual({ reason: 'missing' })
+    const question = await a('ask_human', {
+      idempotency_key: 'frage',
+      question: 'Welches Ziel?',
+      reason: 'Zwei Varianten',
+      impact: 'Wartet',
+      options: ['A', 'B']
+    })
+    expect(value(question)).toHaveProperty('action_id')
+  })
+
+  it('bindet die Ergebnisnachricht an den begonnenen Anspruch und bestätigt den Abschluss getrennt', async () => {
+    const a = await start(builder, reviewer)
+    const b = await start(reviewer, builder)
+    const delegate = {
+      idempotency_key: 'auftrag',
+      title: 'Review',
+      to: [reviewer],
+      goal: 'Prüfen',
+      source: 'Ausgabe',
+      decisions: [],
+      artifacts: [],
+      open_questions: [],
+      next_step: 'Antwort'
+    }
+    expect(await a('delegate', { ...delegate, artifacts: ['../fremd'] })).toHaveProperty('reason')
+    const task = value(await a('delegate', delegate))
+    const parent_id = field(task, 'message_id')
+    const letter = first(await b('list_messages'))
+    const delivery_id = field(letter, 'delivery_id')
+    const expected_revision = field(letter, 'revision')
+    const request = { delivery_id, expected_revision, idempotency_key: 'übernahme' }
+    expect(await a('claim_delivery', request)).toHaveProperty('reason')
+    const claim = value(await b('claim_delivery', request))
+    const claim_id = field(claim, 'claim_id')
+    expect(
+      value(await b('acknowledge', { delivery_id, claim_id, phase: 'received', idempotency_key: 'erhalt' }))
+    ).toMatchObject({ state: 'claimed' })
+    expect(
+      value(await b('acknowledge', { delivery_id, claim_id, phase: 'started', idempotency_key: 'beginn' }))
+    ).toMatchObject({ state: 'running' })
+    const answer = value(await b('reply', { claim_id, parent_id, body: 'Freigegeben', idempotency_key: 'antwort' }))
+    const result_id = field(answer, 'message_id')
+    expect(
+      value(await b('acknowledge', { delivery_id, claim_id, phase: 'completed', result_id, idempotency_key: 'ende' }))
+    ).toMatchObject({ state: 'completed' })
+    expect(value(await a('delivery_status', { delivery_id }))).toMatchObject({ state: 'completed' })
+    expect(first(await a('list_messages'))).toMatchObject({ body: 'Freigegeben', reply_to: parent_id })
+  })
+})
