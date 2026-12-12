@@ -1,4 +1,4 @@
-import { expect, find, inPage, test } from '../support/harness.mjs'
+import { expect, find, findAll, inPage, test } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import { inboxFixture, openInbox, owner, qaAgent, deliverySnapshot } from './support/inbox-fixture.mjs'
 
@@ -22,7 +22,7 @@ nordlicht(({ openProject }) => {
       await expect(question.locator('.waiting')).toBeVisible()
       await find('.view-options').click()
       await find('[data-filter=later]').click()
-      await expect(find('.chat-item*=Wiedervorlage')).toHaveCount(1)
+      await expect(findAll('.chat-item*=Wiedervorlage')).toHaveCount(1)
       // Den Benutzerpfad zum Vertagen oben testen. Die zweite Frist für die Probe über denselben IPC verkürzen.
       const changed = await inPage(
         ({ threadId, messageId }) => window.minimap.inbox.defer({ threadId, messageId, until: Date.now() + 1500 }),
@@ -30,7 +30,7 @@ nordlicht(({ openProject }) => {
       )
       expect(changed).toBe(true)
       await find('button*=Braucht dich', find('.filter-options')).click()
-      await expect(find('.chat-item*=Wiedervorlage')).toHaveCount(1)
+      await expect(findAll('.chat-item*=Wiedervorlage')).toHaveCount(1)
       await expect(question.locator('.inbox-question')).toBeVisible()
       expect((await deliverySnapshot()).deliveries.some((row) => row.messageId === messageId)).toBe(false)
     } finally {

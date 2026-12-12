@@ -45,14 +45,18 @@ export function inboxFixture() {
   /** @type {string[]} */
   const paths = []
   return {
-    async profile(actor, targets = [owner]) {
+    async profile(actor, targets = [owner], fields = {}) {
       const folder = join(project, '.minimap', 'agents')
       const id = actor.slice('agent:'.length)
       const path = join(folder, id + '.md')
       await mkdir(folder, { recursive: true })
-      await writeFile(path, inboxMarkdown({ id, name: id, activation: 'addressed', allowed_targets: targets }), {
-        flag: 'wx'
-      })
+      await writeFile(
+        path,
+        inboxMarkdown({ id, name: id, activation: 'addressed', allowed_targets: targets, ...fields }),
+        {
+          flag: 'wx'
+        }
+      )
       paths.push(path)
     },
     async thread(title, fields = {}, root = chatRoot) {
