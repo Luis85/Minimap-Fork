@@ -1,10 +1,13 @@
 /** Anfragen des Bereichs Vorschau. */
 import { preview } from '../../../shared/contract/preview'
+import type { ImageNetwork } from '../../ports/image-network'
+import type { Settings } from '../../settings'
 import type { AppData } from '../../ports/app-data'
 import {
   saveDocumentImage,
   readMarkdownDraft,
   writeMarkdownDraft,
+  loadExternalImage,
   readDocumentImage,
   type PreviewWatch,
   openEntry,
@@ -24,6 +27,8 @@ import { environmentPathIn } from './window'
 
 /** Was die Routen der Vorschau brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 interface PreviewParts {
+  imageNetwork: ImageNetwork
+  settings: Pick<Settings, 'get'>
   appData: AppData
   host: PlatformId
   files: EnvironmentFiles
@@ -39,6 +44,10 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
   const { files, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
   return router.area(preview, {
+    externalImage: (request, sender) => {
+      const root = environmentPathOf(sender)
+      return loadExternalImage(parts.imageNetwork, request, () => parts.settings.get('markdownImageAccess')[root] ?? {})
+    },
     saveDocumentImage: (request, sender) => saveDocumentImage(files, environmentPathOf(sender), request),
     readMarkdownDraft: (path, sender) => readMarkdownDraft(parts.appData, environmentPathOf(sender), path),
     writeMarkdownDraft: (change, sender) => writeMarkdownDraft(parts.appData, environmentPathOf(sender), change),

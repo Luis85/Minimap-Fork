@@ -4,6 +4,7 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
  */
+import { imageNetwork } from '../adapters/node-https/image'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
@@ -38,6 +39,7 @@ import type { AppParts } from './compose'
 export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
   return {
     platform,
+    imageNetwork,
     files: environmentFiles,
     watcher: fileWatcher,
     inboxJournal,
