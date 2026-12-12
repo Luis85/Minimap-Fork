@@ -1,4 +1,5 @@
-import { computed, onUnmounted, nextTick, useId, useTemplateRef } from 'vue'
+import { useDomEvent } from './use-dom-event'
+import { computed, effectScope, type EffectScope, onUnmounted, nextTick, useId, useTemplateRef } from 'vue'
 import { placeWithoutAnchor } from '../terminal/anchor-placement'
 
 /** Eine Auswahl schwebt in der obersten Ebene. Der Dialog behält seine Größe. */
@@ -37,9 +38,10 @@ export function useInboxPopover(
       matchWidth: matchWidth?.() ?? false
     })
   }
+  let tracking: EffectScope | undefined
   function stopTracking() {
-    window.removeEventListener('resize', place)
-    document.removeEventListener('scroll', follow, true)
+    tracking?.stop()
+    tracking = undefined
   }
   function follow(event: Event) {
     if (event.target instanceof Node && panel.value?.contains(event.target)) return
@@ -52,8 +54,11 @@ export function useInboxPopover(
     await nextTick()
     place()
     if (panel.value?.classList.contains('anchor-fallback')) {
-      window.addEventListener('resize', place)
-      document.addEventListener('scroll', follow, true)
+      tracking = effectScope()
+      tracking.run(() => {
+        useDomEvent('window', 'resize', place)
+        useDomEvent('document', 'scroll', follow, { capture: true })
+      })
     }
     panel.value?.querySelector<HTMLElement>('input,button:not(:disabled)')?.focus({ preventScroll: true })
   }
