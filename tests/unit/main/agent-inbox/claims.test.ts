@@ -253,6 +253,24 @@ describe('Ein Anspruch je Zustellung', () => {
     expect(copies).toHaveLength('value' in moved ? 1 : 0)
   }, 30000)
 
+  it('löst nur mit bestätigtem Ende und Vermerk einen unklaren Anspruch ohne zweiten Start', async () => {
+    const claim = accepted(await reserve())
+    const started = accepted(await ack(claim, 'started'))
+    const resolve = { kind: 'resolve', confirmed: true, note: 'Ende vor Ort geprüft' } as const
+    expect(await change(resolve, started.revision)).toHaveProperty('reason', 'busy')
+    now = claim.expiresAt!
+    const unresolved = accepted(await claims().list(context))[0]!
+    expect(unresolved.state).toBe('uncertain')
+    expect(await change({ ...resolve, note: ' ' }, unresolved.revision)).toHaveProperty('reason', 'invalid_input')
+    const final = accepted(await change(resolve, unresolved.revision))
+    expect(final).toMatchObject({ state: 'failed', decision: { action: resolve } })
+    expect(await change(resolve, unresolved.revision)).toEqual({ value: final })
+    expect(await reserve()).toHaveProperty('reason')
+    const next = await offered()
+    expect(
+      await claims().reserve(context, { ...auto, expectedRevision: next.revision, deliveryId: next.deliveryId }, live)
+    ).toHaveProperty('value')
+  }, 30000)
   it('sperrt laufende und unklare Arbeit auch nach Verbindungsverlust', async () => {
     await recipient()
     const taken = accepted(await reserve())
@@ -308,7 +326,7 @@ describe('Ein Anspruch je Zustellung', () => {
     expect(await reserve()).toHaveProperty('reason')
   }, 30000)
 
-  async function replyOnce(recipient: string, threadId: string, messageId: string) {
+  async function replyOnce(recipient: string, threadId: string, messageId: string, required: boolean) {
     const item = accepted(await claims().list(context)).find(
       (delivery) => delivery.messageId === messageId && delivery.recipient === recipient
     )!
@@ -329,6 +347,10 @@ describe('Ein Anspruch je Zustellung', () => {
     )
     const delivery = { actor: recipient, holder, deliveryId: item.deliveryId, claimId: taken.claimId! }
     accepted(await claims().acknowledge(context, { ...delivery, phase: 'started', idempotencyKey: 'start' }, live))
+    if (required)
+      expect(
+        await claims().acknowledge(context, { ...delivery, phase: 'completed', idempotencyKey: 'ohne-ergebnis' }, live)
+      ).toEqual({ reason: 'conflict' })
     const reply = await coordinator.publish(
       context,
       {
@@ -383,7 +405,7 @@ describe('Ein Anspruch je Zustellung', () => {
       expect(await summary()).toEqual([])
       const results: string[] = []
       for (const recipient of targets.toReversed()) {
-        results.push(await replyOnce(recipient, threadId, messageId))
+        results.push(await replyOnce(recipient, threadId, messageId, condition !== 'none'))
         const ready = condition === 'first' || (condition === 'all' && results.length === targets.length)
         const events = await summary()
         expect(events).toHaveLength(ready ? 1 : 0)

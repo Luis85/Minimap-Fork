@@ -1,3 +1,4 @@
+import { sameBranch } from './inbox-root'
 import { claimProof } from './claim-proof'
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -160,7 +161,7 @@ export function createInboxCoordinator(parts: Parts) {
       withCheckpoint(root, async (journal) => {
         const last = previousCheckpoint(journal, root)
         if ('reason' in last) return last
-        if (!last.value || last.value.checkout !== root.checkout) return conflict
+        if (!last.value || !sameBranch(last.value.checkout, root.checkout)) return conflict
         const pending = last.value.pending.filter(
           (row) => row.id !== publication.id || row.fingerprint !== publication.fingerprint
         )
@@ -176,7 +177,7 @@ export function createInboxCoordinator(parts: Parts) {
   ): Promise<{ initial: boolean; intents?: PendingPublicationBase[] | undefined } | JournalRefusal> {
     const previous = previousCheckpoint(journal, root)
     if ('reason' in previous) return previous
-    if (previous.value?.checkout === root.checkout)
+    if (previous.value && sameBranch(previous.value.checkout, root.checkout))
       return { initial: !!previous.value.initial, intents: previous.value.intents }
     const chats = childEntry(ROOT_ENTRY, '.minimap', 'chats')
     const kind = await parts.files.kind(root.root, chats, { follow: false })

@@ -118,6 +118,12 @@ export function createInboxJobs(coordinator: InboxCoordinator, claims: InboxClai
     if ('reason' in result) return refusal(result.reason)
     const row = result.value.find((item) => item.deliveryId === command.deliveryId)
     if (!row) return { reason: 'missing' }
+    if (command.action.kind === 'resolve') {
+      // Der Vermerk bleibt lokal. Eine Bestätigung erzeugt weder einen neuen
+      // Auftrag noch eine vermeintliche Antwort des abgebrochenen Agenten.
+      const result = await claims.decide(context, command, async () => live())
+      return 'reason' in result ? refusal(result.reason) : { value: result.value }
+    }
     const scan = await createInboxScanner(files, root.value.root)()
     const origin = source(scan, row)
     if (!scan.complete || !origin || !permitted(scan, origin, command.action)) return refused

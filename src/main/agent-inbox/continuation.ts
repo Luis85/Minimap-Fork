@@ -1,3 +1,4 @@
+import { sameBranch } from './inbox-root'
 import type { InboxCoordinator } from './coordinator'
 import type { Claims, InboxClaimRow, Offer } from './claim-ledger'
 import type { InboxRoot } from './inbox-root'
@@ -42,7 +43,7 @@ export async function withSummary(
   const condition = order?.continuation
   if (!order || !condition || condition === 'none') return row
   const peers = [...claims.deliveries.values()]
-    .filter((entry) => entry.checkout === root.checkout && entry.row.messageId === row.messageId)
+    .filter((entry) => sameBranch(entry.checkout, root.checkout) && entry.row.messageId === row.messageId)
     .map((entry) => entry.row)
   if (peers.some((entry) => entry.summary)) return row
   const rows = condition === 'first' ? [row] : peers.map((item) => (item.deliveryId === row.deliveryId ? row : item))
@@ -61,7 +62,7 @@ export async function withSummary(
 
 export async function resumeProof(root: InboxRoot, claims: Claims, proof: Proof, item: Offer, orderId: string) {
   const base = [...claims.deliveries.values()].find(
-    (entry) => entry.checkout === root.checkout && entry.row.summary?.triggerId === item.messageId
+    (entry) => sameBranch(entry.checkout, root.checkout) && entry.row.summary?.triggerId === item.messageId
   )
   const summary = base?.row.summary
   if (!base || !summary || summary.recipient !== item.recipient || summary.orderId !== orderId) return false
