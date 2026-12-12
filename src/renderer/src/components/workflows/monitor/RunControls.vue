@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import RunPendingActions from './RunPendingActions.vue'
+import { compensations } from '../../../../../shared/workflows/compensation'
 import { computed } from 'vue'
 import type { WorkflowRun, WorkflowCheckpoint } from '../../../../../shared/workflows/journal'
 import type { RunControl } from '../../../../../shared/contract/workflow-runs'
@@ -17,6 +18,11 @@ const live = computed(() => props.run.checkpoints.length === props.point.sequenc
 const ended = computed(() => ['completed', 'stopped', 'cancelled'].includes(props.point.state.status))
 const repeat = computed(() => ended.value || ['failed', 'rejected'].includes(props.point.state.status))
 const reference = computed(() => ({ runId: props.run.runId, sequence: props.point.sequence }))
+const offers = computed(() =>
+  live.value && !('testNodeId' in props.run && props.run.testNodeId)
+    ? compensations(props.run.definition, props.point.state)
+    : []
+)
 const commands = computed(() => {
   const list: Array<'pause' | 'resume' | 'stop' | 'cancel' | 'restart' | 'fork'> = []
   if (live.value && !ended.value)
@@ -43,7 +49,8 @@ async function ask(input: RunControl) {
     ' ' +
     input.sequence +
     '\n' +
-    labels.impacts[input.kind]
+    labels.impacts[input.kind] +
+    (input.kind === 'compensate' ? ' · ' + input.targetId : '')
   if (
     !(await dialogs.confirm({
       title: action,
@@ -82,6 +89,17 @@ async function revoke() {
       @click="ask({ ...reference, kind })"
     >
       {{ l.kinds[kind] }}
+    </button>
+    <button
+      v-for="offer in offers"
+      :key="offer.targetId"
+      type="button"
+      class="button"
+      :disabled="store.busy"
+      data-action="compensate"
+      @click="ask({ ...reference, kind: 'compensate', targetId: offer.targetId })"
+    >
+      {{ l.kinds.compensate }} · {{ offer.sourceId }} → {{ offer.name }}
     </button>
     <button v-if="run.approved" type="button" class="button quiet" :disabled="store.busy" @click="revoke">
       {{ l.revoke }}

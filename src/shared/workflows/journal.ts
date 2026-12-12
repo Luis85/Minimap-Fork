@@ -29,6 +29,7 @@ const checkpoint = v.object({
     'resume',
     'stop',
     'cancel',
+    'compensate',
     'complete',
     'fail',
     'reject',

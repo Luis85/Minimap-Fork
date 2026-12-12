@@ -59,7 +59,8 @@ export function createDispatch(parts: Delivery) {
       { command, checkpoint: checkpoint.sequence, right, target, ...localCost(effect, command) },
       async ({ node, run, secrets, stillAllowed }) => {
         if (parts.owns && !parts.owns(page)) return { value: { kind: 'unknown' } }
-        const prepare = right === 'wait' ? undefined : parts.prepareWorkspace
+        const asking = run.checkpoints.at(-1)?.state.compensating === node.id && command.kind === 'execute'
+        const prepare = right === 'wait' || asking ? undefined : parts.prepareWorkspace
         const prepared = prepare && (await prepare({ environment, command, node, run, stillAllowed, signal }))
         if (
           prepared &&
@@ -143,5 +144,20 @@ export function createDispatch(parts: Delivery) {
     paused.delete(runId)
     for (const controller of controllers.get(runId) ?? []) controller.abort()
   }
-  return { accept, resume, stop }
+  function active(runId: string) {
+    const ledger = runs.list()
+    if ('reason' in ledger) return true
+    const family = new Set([runId])
+    for (const id of family) {
+      if (controllers.get(id)?.size) return true
+      for (const child of ledger.runs) {
+        if (child.source?.runId !== id || child.checkpoints[0]?.kind !== 'start') continue
+        const state = child.checkpoints.at(-1)?.state
+        if (state?.pending.some((p) => ['unknown', 'running', 'waiting'].includes(p.status))) return true
+        family.add(child.runId)
+      }
+    }
+    return false
+  }
+  return { accept, resume, stop, active }
 }

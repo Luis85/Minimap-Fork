@@ -30,7 +30,7 @@ function resolution(
   prior: WorkflowCheckpoint[],
   step: Step
 ): Pick<WorkflowCheckpoint, 'decision' | 'targetId'> {
-  if (step.kind === 'revise') return { targetId: step.targetId }
+  if (step.kind === 'revise' || step.kind === 'compensate') return { targetId: step.targetId }
   if (step.kind !== 'answer') return {}
   const pending = prior.at(-1)?.state.pending.find((p) => p.invocationId === step.invocationId)
   const node = origin.definition.nodes.find((n) => n.id === pending?.nodeId)
