@@ -129,6 +129,12 @@ function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'],
     return { status: claim.state }
   if (claim.state === 'reassigned' || claim.state === 'declined') return { status: 'canceled' }
   if (claim.state === 'question' || claim.state === 'blocked') return { status: 'blocked' }
+  return activeState(claim, old) ?? queuedState(candidate, trust, old)
+}
+
+// Eine Postfachübernahme läuft außerhalb des Desktops. Nur bei einem
+// lokalen Start bedeutet der fehlende Prozess einen unklaren Ausgang.
+function activeState(claim: InboxClaimRow, old?: DeliveryRecord): State | undefined {
   if (claim.via === 'mailbox') {
     return {
       status: claim.state === 'running' ? 'running' : 'blocked',
@@ -138,7 +144,6 @@ function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'],
   if (claim.state === 'running')
     return old?.status === 'running' ? { status: 'running' } : { status: 'uncertain', reason: 'interrupted' }
   if (claim.state === 'claimed') return { status: 'blocked', reason: 'claimed' }
-  return queuedState(candidate, trust, old)
 }
 function queuedState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
   const { profile, publication, manual } = candidate

@@ -377,37 +377,41 @@ describe('Ein Anspruch je Zustellung', () => {
     return reply.messageId
   }
 
+  async function parallelTask(targets: string[], condition: 'first' | 'all' | 'none') {
+    const command = {
+      actor: owner,
+      inboxId,
+      kind: 'assignment' as const,
+      to: targets,
+      expectsResponse: true,
+      body: 'Gemeinsam prüfen',
+      references: [],
+      idempotencyKey: 'parallel',
+      continuation: condition
+    }
+    const post = await coordinator.publish(context, command, live)
+    if ('reason' in post) throw new Error(post.reason)
+    const { threadId, messageId, fingerprint } = post
+    for (const recipient of targets)
+      accepted(await claims().offer(context, { threadId, messageId, fingerprint, recipient }))
+    return { threadId, messageId }
+  }
+  async function summary(messageId: string) {
+    return accepted(await claims().list(context))
+      .filter((item) => item.messageId === messageId)
+      .flatMap((item) => (item.summary ? [item.summary] : []))
+  }
   it.each(['first', 'all', 'none'] as const)(
     'reserviert bei %s auch nach erneutem Öffnen nur die belegte Fortsetzung',
     async (condition) => {
       const targets = [actor, target]
-      const command = {
-        actor: owner,
-        inboxId,
-        kind: 'assignment' as const,
-        to: targets,
-        expectsResponse: true,
-        body: 'Gemeinsam prüfen',
-        references: [],
-        idempotencyKey: 'parallel',
-        continuation: condition
-      }
-      const post = await coordinator.publish(context, command, live)
-      if ('reason' in post) throw new Error(post.reason)
-      const { threadId, messageId, fingerprint } = post
-      async function summary() {
-        return accepted(await claims().list(context))
-          .filter((item) => item.messageId === messageId)
-          .flatMap((item) => (item.summary ? [item.summary] : []))
-      }
-      for (const recipient of targets)
-        accepted(await claims().offer(context, { threadId, messageId, fingerprint, recipient }))
-      expect(await summary()).toEqual([])
+      const { threadId, messageId } = await parallelTask(targets, condition)
+      expect(await summary(messageId)).toEqual([])
       const results: string[] = []
       for (const recipient of targets.toReversed()) {
         results.push(await replyOnce(recipient, threadId, messageId, condition !== 'none'))
         const ready = condition === 'first' || (condition === 'all' && results.length === targets.length)
-        const events = await summary()
+        const events = await summary(messageId)
         expect(events).toHaveLength(ready ? 1 : 0)
         if (ready)
           expect(events[0]).toMatchObject({
