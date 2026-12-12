@@ -4,10 +4,10 @@ import { host } from '../../support/driver.mjs'
 
 // Hilfen der Fälle zu Feldern und Anordnungen (14-datei-neben-vollbild bis 14f-zurueck-und-vor).
 
-/** Die Dateisuche öffnet ihre Treffer in der Anordnung. */
+/** Die Suche mit „Dateien“ (Mod+P, suche/04) öffnet ihre Treffer in der Anordnung. */
 export async function openInWorkspace(name) {
   await host.menu.click(['Datei', 'Datei suchen …'], { window: projectName })
-  const search = find('dialog.file-search')
+  const search = find('dialog.app-search')
   await expect(find('input', search)).toBeFocused()
   await keys(name)
   await waitUntil(async () => (await textOf(search)).includes(name))

@@ -21,8 +21,8 @@ export function textLinks(): TextLinks {
       const feature = workflow.features.find(({ id }) => id === ticket.feature)
       return { number: ticket.number, title: ticket.title, feature: feature?.title ?? ticket.feature }
     },
-    // Daneben ohne Zeile: `showFileBeside` kennt keinen Sprung.
-    showFile: (path, target, mode) => (mode === 'beside' ? view.showFileBeside(path) : void openFile(path, target)),
+    showFile: (path, target, mode) =>
+      mode === 'beside' ? view.showFileBeside(path, 'right', target) : void openFile(path, target),
     openTicket: (path) => navigation.openTicket(path)
   }
 }

@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 03: Sessions, Tickets, Chats, Worktrees und Terminals in der Suche
 
 **What to build:** Die Suche findet Sessions (auch archivierte und lange beendete), Features, Epics und Tickets, Inbox-Chats, Worktrees und Terminals des offenen Ordners und öffnet sie wie ein Klick, mit Mod+Enter daneben.
@@ -22,3 +25,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q12, Q15, Q16, Q19, Q25.
 ## Comments
 - 2026-12-12: AFK-fertig geprüft (ready-for-orchestrator). Auf Wunsch noch nicht übergeben: wartet auf die Abnahme des Klickdummys aus 01; danach Kriterien gegen den Dummy abgleichen und auf `ready-for-agent` setzen.
 - 2026-12-12: Klickdummy abgenommen; im Lauf implement-feature auf `feature/suche` gebaut.
+- 2026-12-12: Gebaut in Welle 2 und in `feature/suche` gemergt; Prüfung am Ende des Laufs.

@@ -15,6 +15,7 @@ import {
   type SourceId
 } from '../search/app-search'
 import { steppedIndex } from '../search/app-search-keys'
+import { rememberedEnter } from '../search/remembered-enter'
 import { textStatus } from '../search/text-status'
 import { useDialogsStore } from '../stores/dialogs'
 import { useSearchSources } from './use-search-sources'
@@ -26,7 +27,7 @@ import { useSearchSources } from './use-search-sources'
  */
 export function useAppSearch(initialTab: SearchTab) {
   const dialogs = useDialogsStore()
-  const { sources, inEnvironment, quick, recent } = useSearchSources()
+  const { sources, inEnvironment, quick, recent, recentOpener, noteOpened } = useSearchSources()
   const input = ref('')
   const tabs = computed(() => tabsFor(inEnvironment.value))
   const chosenTab = ref<SearchTab>(tabs.value.includes(initialTab) ? initialTab : 'all')
@@ -38,6 +39,10 @@ export function useAppSearch(initialTab: SearchTab) {
   const failedSources = shallowRef<ReadonlyMap<SourceId, SearchFailure>>(new Map())
   const highlighted = ref(0)
   let controller: AbortController | undefined
+  /** Zählt die Suchen; gestreamte Treffer derselben Suche lassen die Markierung am gewählten Treffer. */
+  let run = 0
+  /** Enter kam, bevor es Treffer zur Eingabe gab (suche/04): so öffnet es, sobald einer da ist. */
+  let enterMode: OpenMode | undefined
 
   /** Ohne Eingabe unter „Alle“ fragt die Suche keine Quelle (Q4). */
   const browsing = computed(() => parsed.value.tab === 'all' && !parsed.value.query)
@@ -46,6 +51,8 @@ export function useAppSearch(initialTab: SearchTab) {
     [() => parsed.value.tab, () => parsed.value.query, sources, browsing],
     ([tab, query, all, idle]) => {
       controller?.abort()
+      run++
+      enterMode = undefined
       controller = new AbortController()
       const { signal } = controller
       highlighted.value = 0
@@ -105,6 +112,26 @@ export function useAppSearch(initialTab: SearchTab) {
     text.value ? text.value.kind === 'none' : !!parsed.value.query && !pending.value && !hits.value.length
   )
 
+  // Kommen Treffer gestreamt dazu (Text, suche/06), auch vor dem markierten, bleibt die Markierung bei ihm.
+  let listedRun = run
+  watch(hits, (list, before) => {
+    if (listedRun !== run) {
+      listedRun = run
+      return
+    }
+    const marked = before[highlighted.value]
+    const at = marked ? list.findIndex(({ source, id }) => source === marked.source && id === marked.id) : -1
+    if (at >= 0) highlighted.value = at
+  })
+
+  watch([hits, pending], ([list, waiting]) => {
+    const next = rememberedEnter(enterMode !== undefined, list.length, waiting)
+    if (next === 'wait' || next === 'none') return
+    const mode = enterMode!
+    enterMode = undefined
+    if (next === 'open') void open(list[highlighted.value], mode)
+  })
+
   function move(step: number): void {
     highlighted.value = steppedIndex(hits.value.length, highlighted.value, step)
   }
@@ -117,11 +144,13 @@ export function useAppSearch(initialTab: SearchTab) {
 
   /** Schließt die Suche und öffnet dann den Treffer: Der Fokus ist dann schon zurück. */
   async function open(hit: SearchHit | undefined, mode: OpenMode): Promise<void> {
-    const source = hit && sources.value.find(({ id }) => id === hit.source)
+    if (!hit && pending.value) enterMode = mode
+    const source = hit && (recentOpener(hit) ?? sources.value.find(({ id }) => id === hit.source))
     if (!hit || !source) return
     dialogs.close('app-search')
     await nextTick()
     source.open(hit, mode === 'beside' && hit.beside ? 'beside' : 'here')
+    noteOpened(hit)
   }
 
   return {

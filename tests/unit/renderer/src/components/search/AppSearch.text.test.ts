@@ -96,6 +96,23 @@ describe('Reiter „Text“ der Suche (suche/06)', () => {
     expect(showFile).toHaveBeenCalledExactlyOnceWith('src/a.ts', { line: 7, column: 6 })
   })
 
+  it('neue Stücke verschieben die Markierung nicht vom gewählten Treffer', async () => {
+    const mounted = mountText()
+    const searchId = await search(mounted, 'suche')
+    const chunk = (...matches: ReturnType<typeof lineMatch>[]) =>
+      mounted.api.emit('search.text', { searchId, matches, done: false, truncated: false })
+    chunk(lineMatch('a.ts', 1, 'suche a1', 'suche'), lineMatch('b.ts', 1, 'suche b1', 'suche'))
+    await flushPromises()
+    mounted.field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    await flushPromises()
+    const selected = () => mounted.wrapper.get('[role="option"][aria-selected="true"] .snippet').text()
+    expect(selected()).toBe('suche b1')
+    // Eine weitere Zeile in a.ts kommt vor b.ts in die Liste.
+    chunk(lineMatch('a.ts', 2, 'suche a2', 'suche'))
+    await flushPromises()
+    expect(selected()).toBe('suche b1')
+  })
+
   it('ohne ripgrep ein Fehler im Reiter, kein „Nichts passt“', async () => {
     const mounted = mountText()
     const searchId = await search(mounted, 'suche')

@@ -40,6 +40,7 @@ import { routeGit } from './git'
 import { routeInbox } from './inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { routePreview } from './preview'
+import { routeRecent } from './recent'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
@@ -223,6 +224,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSetup(router, { files, settings: parts.settings, appFiles, registry, log }),
       routeSettings(router, parts.settings),
+      routeRecent(router, appData, files, registry, log),
       routeTerminal(router, { data, sessions: list, registry, terminals, scopes, log }),
       routeShell(router, { platform, terminals, registry, files, scopeOf, worktrees: parts.worktrees }),
       routeSessions(router, {

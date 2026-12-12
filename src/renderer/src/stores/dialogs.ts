@@ -39,14 +39,24 @@ type OpenDialog =
   | { kind: 'rename-shell'; shellId: string }
   /** „Verknüpfen …“ bzw. „Verknüpfung ändern …“ aus dem Kontextmenü des Session-Baums (sessions/55). */
   | { kind: 'link'; sessionId: SessionId }
-  /** Die Suche nach Dateinamen. Sie macht jedem anderen Dialog Platz. */
-  | { kind: 'search'; target?: { pane: PaneId; owner: number } }
-  /** Die Suche der App (suche/02), mit dem Reiter, mit dem sie aufgeht. Auch sie macht jedem Dialog Platz. */
-  | { kind: 'app-search'; tab: SearchTab }
+  /**
+   * Die Suche der App (suche/02), mit dem Reiter, mit dem sie aufgeht. Sie macht
+   * jedem Dialog Platz. Mit `target` füllt eine gewählte Datei dieses Feld (suche/04).
+   */
+  | { kind: 'app-search'; tab: SearchTab; target?: SearchTarget }
   | { kind: 'workspace-capacity'; request: CapacityRequest; resolve(choice?: CapacityChoice): void }
   /** „Neue Session mit Datei…“ (session-templates/08): die Auswahl der Vorlagen, danach „Neue Session“. */
   | { kind: 'file-session'; paths: string[]; mention: string }
   | { kind: 'board'; dialog: BoardDialog }
+
+/**
+ * Das leere Feld, aus dem „Datei wählen“ die Suche öffnete; `owner`: die
+ * Wiederherstellung der Felder (`mainView.restorations`), zu der es gehört.
+ */
+export interface SearchTarget {
+  pane: PaneId
+  owner: number
+}
 
 /** Eine Rückfrage, die nur Ja oder Nein kennt (`confirm`). */
 export interface ConfirmQuestion {
@@ -80,8 +90,8 @@ export const useDialogsStore = defineStore('dialogs', () => {
   const question = computed(() => questions.value[0])
   let questionCount = 0
 
-  /** Die Dateisuche und die Suche der App stehen im Stapel als Suche, nicht als Dialog. */
-  const searching = (): boolean => open.value?.kind === 'search' || open.value?.kind === 'app-search'
+  /** Die Suche der App steht im Stapel als Suche, nicht als Dialog. */
+  const searching = (): boolean => open.value?.kind === 'app-search'
   useOverlay('dialog', () => !!open.value && !searching())
   useOverlay('search', searching)
 
@@ -126,22 +136,15 @@ export const useDialogsStore = defineStore('dialogs', () => {
   }
 
   /**
-   * Über einem Dialog öffnet sich die Suche nicht. Nicht jeder steht in `open`,
-   * etwa der Hinweis zum Übernehmen. Darum zählt der Stapel der Overlays.
+   * Öffnet die Suche der App mit `tab` (suche/02): Lupe, Mod+K, Mod+P und „Datei
+   * suchen“ mit „Dateien“ (suche/04); mit `target` für „Datei wählen“ in einem
+   * leeren Feld. Nicht über einem Dialog und nicht über einer anderen Suche. Nicht
+   * jeder Dialog steht in `open`, etwa der Hinweis zum Übernehmen; darum zählt
+   * der Stapel der Overlays.
    */
-  function showSearch(target?: { pane: PaneId; owner: number }): void {
-    if (!overlays.has('dialog', 'search')) show({ kind: 'search', ...(target && { target }) })
+  function openAppSearch(tab: SearchTab = 'all', target?: SearchTarget): boolean {
+    return !overlays.has('dialog', 'search') && show({ kind: 'app-search', tab, ...(target && { target }) })
   }
-  const openSearch = (): void => showSearch()
-
-  /**
-   * Öffnet die Suche der App mit `tab` (suche/02): Lupe, Mod+K, später Mod+P und Mod+F.
-   * Nicht über einem Dialog und nicht über der Dateisuche; beide sind nie zugleich offen.
-   */
-  function openAppSearch(tab: SearchTab = 'all'): boolean {
-    return !overlays.has('dialog', 'search') && show({ kind: 'app-search', tab })
-  }
-  const openSearchIn = (pane: PaneId, owner: number): void => showSearch({ pane, owner })
 
   /**
    * Eine Rückfrage mit Ja und Nein, als Baustein für Dialoge, die nur fragen
@@ -164,9 +167,8 @@ export const useDialogsStore = defineStore('dialogs', () => {
 
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
-    followCommands({ 'file-search': openSearch }),
+    followCommands({ 'file-search': () => void openAppSearch('files') }),
     api.sessions.onStopQuestion(({ requestId, message, detail }) => {
-      close('search')
       close('app-search')
       void confirm({
         title: message,
@@ -185,8 +187,6 @@ export const useDialogsStore = defineStore('dialogs', () => {
     show,
     close,
     openRename,
-    openSearch,
-    openSearchIn,
     openAppSearch,
     chooseCapacity,
     answerCapacity,

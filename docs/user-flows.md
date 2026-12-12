@@ -20,7 +20,7 @@ flowchart TD
     subgraph env ["Umgebungsfenster"]
         direction TB
         explorer["Explorer"]
-        search["Datei suchen (Cmd+P)"]
+        search["Suche mit „Dateien“ (Cmd+P)"]
         ctx["Rechtsklick-Menü eines Eintrags"]
         explorer --> search
         explorer --> ctx
@@ -74,13 +74,13 @@ Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dia
 | Aufbau einer Session | Schnellstart, **Starten** im Dialog, eine Session öffnen | Wird zum Terminal, sobald das Bild steht. Sonst **Raster** |
 | Liste „Beendet“ | **Beendet (n)** im Raster | **← Raster** |
 | Liste „Archiv“ | **Archiv (n)** im Raster | **← Raster** |
-| Datei-Vorschau | Datei im Explorer, Treffer der Dateisuche | **← Raster**, Esc, ✕ in einer Hälfte |
+| Datei-Vorschau | Datei im Explorer, Treffer der Suche | **← Raster**, Esc, ✕ in einer Hälfte |
 | Geteilte Ansicht | Datei oder Kachel an den Rand ziehen | ✕ an einer Hälfte, **← Raster** |
 | Dialog „Neue Session“ | **Mit Optionen**, Alt-Klick auf **Neue Session**, Cmd+Shift+N | **Abbrechen**, Esc, **Starten** |
 | Dialog „Session umbenennen“ | ✎ oder Rechtsklick › **Umbenennen** | **Abbrechen**, Esc, **Umbenennen** |
 | Dialog „Session übernehmen“ | **Übernehmen** in der Leseansicht | **Abbrechen**, Esc |
 | Popup „Session daneben öffnen“ | **Daneben**, Cmd+Shift+D | Esc, Klick daneben, Kachel herausziehen |
-| Dateisuche | Lupe im Explorer, Cmd+P | Esc, Klick daneben, Treffer öffnen |
+| Suche mit „Dateien“ | Lupe im Explorer, Cmd+P, **Datei wählen** in einem leeren Feld | Esc, Klick daneben, Treffer öffnen |
 
 ## 1. App starten
 
@@ -263,10 +263,12 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 
 ## 17. Datei suchen
 
-1. Lupe im Explorer oder Cmd+P öffnet die Suche über alle Dateinamen der Umgebung, auch in `.git` und `node_modules`. Über einem Dialog öffnet sie sich nicht.
+1. Lupe im Explorer oder Cmd+P öffnet die Suche der App mit dem Reiter **Dateien**: über alle Dateinamen der Umgebung, auch in `.git` und `node_modules`. Die Dateien liest sie bei jedem Öffnen neu. Über einem Dialog öffnet sie sich nicht. Unter **Alle** stehen höchstens fünf Dateien, **Alle Dateien** wechselt in den Reiter.
 2. Die Suche findet Buchstaben in ihrer Reihenfolge, auch verteilt. Teile mit Leerzeichen dürfen in beliebiger Reihenfolge passen. Treffer im Dateinamen und an Wortanfängen stehen weiter oben. Treffer aus `.git` und `node_modules` stehen hinter allen anderen.
-3. Pfeiltasten wählen, Enter oder Klick öffnet. Die Datei erscheint in der Vorschau, und der Baum klappt bis zu ihr auf und scrollt hin.
-4. Esc schließt nur die Suche.
+3. Jeder Treffer zeigt den Dateinamen, rechts seinen Ordner. Pfeiltasten wählen, Enter oder Klick öffnet. Die Datei erscheint in der Vorschau, und der Baum klappt bis zu ihr auf und scrollt hin. Cmd+Enter (Cmd-Klick) öffnet sie daneben in einem neuen Feld. Enter, bevor Treffer da sind, öffnet den ersten, sobald er kommt.
+4. **Datei wählen** in einem leeren Feld öffnet dieselbe Suche; die gewählte Datei kommt in dieses Feld.
+5. Esc schließt nur die Suche.
+6. Canvas und Ticket-Referenzen wählen Dateien weiter in einer eigenen Auswahl mit derselben Rangfolge.
 
 ## 18. Datei-Vorschau
 
@@ -356,7 +358,7 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | --- | --- | --- | --- | --- |
 | Cmd+N | Ctrl+N | Datei | Umgebungsfenster | Neue Session per Schnellstart |
 | Cmd+Shift+N | Ctrl+Shift+N | Datei | Umgebungsfenster, auch aus dem Terminal | Dialog „Neue Session“ |
-| Cmd+P | Ctrl+P | Datei | Umgebungsfenster | Datei suchen |
+| Cmd+P | Ctrl+P | Datei | Umgebungsfenster | Suche mit dem Reiter **Dateien** |
 | Cmd+O | Ctrl+Shift+O | Datei | Jedes Fenster, auch aus dem Terminal | Ordner öffnen (wie **Ordner wechseln**) |
 | Cmd+S | Ctrl+S | Datei | Umgebungsfenster | Datei der aktiven Hälfte speichern |
 | Cmd+Shift+G | Ctrl+Shift+G | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Zurück zum Raster |
@@ -374,8 +376,9 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Enter, Leertaste | Enter, Leertaste | – | Kachel, Explorer | Öffnen, Ordner auf- oder zuklappen |
 | Pfeiltasten, Pos1, Ende | dieselben | – | Raster, Fokus auf einer Kachel | Zur Kachel daneben, darüber oder darunter, zur ersten oder letzten |
 | Umschalt+F10, Kontextmenü-Taste | dieselben | – | Explorer | Menü des Eintrags |
-| Pfeiltasten, Enter | dieselben | – | Dateisuche, Startordner im Dialog | Treffer wählen und öffnen |
-| Esc | Esc | – | Dateisuche, Dialoge, Popup | Schließen |
+| Pfeiltasten, Enter | dieselben | – | Suche, Dateiauswahl, Startordner im Dialog | Treffer wählen und öffnen |
+| Cmd+Enter | Ctrl+Enter | – | Suche | Datei daneben in einem neuen Feld öffnen |
+| Esc | Esc | – | Suche, Dateiauswahl, Dialoge, Popup | Schließen |
 | Esc | Esc | – | Leseansicht, Datei-Vorschau | Ein vergrößertes Feld wiederherstellen, sonst zurück ins Raster, ohne Rückfrage; die Anordnung bleibt. Esc schließt nie ein Feld |
 | Esc | Esc | – | Rückfrage „Speichern, Verwerfen, Abbrechen“ | Abbrechen |
 

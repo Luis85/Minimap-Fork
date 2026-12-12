@@ -98,7 +98,7 @@ function fileHead(path: string): HitGroup {
 }
 
 function ticketHead(path: string, { number, title, feature }: TextTicket): HitGroup {
-  return { key: path, parts: [{ text: `#${number} ${title}`, match: false }], icon: 'list', context: feature }
+  return { key: path, parts: [{ text: `#${number} ${title}`, match: false }], icon: 'ticket', context: feature }
 }
 
 /** Was `open` aus dem Treffer zurückliest. */

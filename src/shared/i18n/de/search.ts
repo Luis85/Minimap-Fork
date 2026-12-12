@@ -39,7 +39,15 @@ export const search = {
     chats: 'Chats',
     worktrees: 'Worktrees',
     shells: 'Terminals',
+    folders: 'Ordner',
     text: 'Text'
+  },
+  /** Zustand als Wort und Kontext der Treffer aus Sessions und Tickets (suche/03). */
+  hit: {
+    archived: 'archiviert',
+    closed: 'geschlossen',
+    feature: 'Feature',
+    epic: 'Epic'
   },
   /** Der Link einer Gruppe unter „Alle“ in ihren Reiter. */
   more: (group: string) => `Alle ${group}`

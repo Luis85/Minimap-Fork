@@ -87,7 +87,7 @@ describe('Quelle „Text“ (suche/06, Q22, Q23)', () => {
     ])
     expect(hits[1]).toMatchObject({
       beside: false,
-      group: { parts: [{ text: '#06 Textsuche mit ripgrep' }], icon: 'list', context: 'Suche' }
+      group: { parts: [{ text: '#06 Textsuche mit ripgrep' }], icon: 'ticket', context: 'Suche' }
     })
     expect(report.failed).not.toHaveBeenCalled()
   })
