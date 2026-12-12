@@ -1,14 +1,9 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
-import type { ReviewNote } from '../../../shared/review-notes'
+import type { SavedReview } from '../../../shared/review-notes'
 import { api } from '../app/api'
 import { useEditingStore } from '../stores/editing'
 import { createReviewAnchor, type ReviewTarget } from '../preview/review-anchor'
 import { reviewLocations, type ReviewLocation } from '../preview/review-location'
-
-interface SavedReview {
-  note: ReviewNote
-  version: string
-}
 
 export function useDocumentReviews(doc: { path: string; source: string | undefined }) {
   const editing = useEditingStore()
@@ -104,5 +99,20 @@ export function useDocumentReviews(doc: { path: string; source: string | undefin
     }
   }
 
-  return { focused, focus, notes, locations, refresh, failed, invalid, unresolved, assign, busy, conflict, loading }
+  return {
+    path: computed(() => doc.path),
+    source: computed(() => doc.source),
+    focused,
+    focus,
+    notes,
+    locations,
+    refresh,
+    failed,
+    invalid,
+    unresolved,
+    assign,
+    busy,
+    conflict,
+    loading
+  }
 }

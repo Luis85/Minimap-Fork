@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { useDocumentReviews } from '../../composables/use-document-reviews'
 import { useReviewFilter } from '../../composables/use-review-filter'
 import ReviewCard from './ReviewCard.vue'
 
+const ReviewPromptDialog = defineAsyncComponent(() => import('./ReviewPromptDialog.vue'))
+const preparing = ref(false)
 const props = defineProps<{ reviews: ReturnType<typeof useDocumentReviews> }>()
 const emit = defineEmits<{ jump: [id: string] }>()
 const { notes, invalid, failed, focused } = props.reviews
@@ -53,11 +55,21 @@ watch(
       <button type="button" class="button select-open" :disabled="busy || !eligible.length" @click="toggleAll">
         {{ complete ? labels.clear : labels.select }}
       </button>
+      <button
+        type="button"
+        class="button prepare-review"
+        aria-haspopup="dialog"
+        :disabled="busy || !selected.length || reviews.source.value === undefined"
+        @click="preparing = true"
+      >
+        {{ t.reviewPrompt.prepare }}
+      </button>
       <span role="status" class="selected-count">{{
         labels.count(visible.length, notes.length, selected.length)
       }}</span>
       <button type="button" class="button quiet" :disabled="busy" @click="reviews.refresh">{{ labels.refresh }}</button>
     </div>
+    <ReviewPromptDialog v-if="preparing" :reviews="reviews" :selected="selected" @close="preparing = false" />
     <p v-if="failed" role="alert">{{ labels.failed }}</p>
     <p v-else-if="!visible.length" class="review-empty">{{ notes.length ? labels.noMatch : labels.empty }}</p>
     <p v-if="invalid">{{ labels.invalid(invalid) }}</p>

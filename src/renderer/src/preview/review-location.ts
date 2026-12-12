@@ -111,7 +111,7 @@ export async function reviewLocations(source: string) {
     candidates.sort((a, b) => score(b, anchor, path) - score(a, anchor, path))
     return { kind: exact.length ? 'ambiguous' : 'similar', candidates }
   }
-  return { find }
+  return { find, version, headingsAt: path }
 }
 
 function score(item: ReviewTarget, anchor: ReviewAnchor, path: (line: number) => string[]) {
