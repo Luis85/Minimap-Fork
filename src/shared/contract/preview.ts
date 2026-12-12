@@ -1,4 +1,5 @@
 /** Vertrag für den Bereich Vorschau. */
+import { historyAction, historyReply } from '../markdown-history'
 import { markdownPath, draftRead, draftWrite, draftWritten } from '../markdown-draft'
 import { reviewSaved, reviewChange, reviewPath, reviewList } from '../review-notes'
 import * as v from 'valibot'
@@ -53,12 +54,13 @@ const previewLinkRequest = schemaOf<PreviewLinkRequest>()(
 
 const fileSaveResult = schemaOf<FileSaveResult>()(
   v.variant('ok', [
-    v.object({ ok: v.literal(true), hash: v.string() }),
+    v.object({ ok: v.literal(true), hash: v.string(), historyFailed: v.exactOptional(v.literal(true)) }),
     v.object({ ok: v.literal(false), reason: v.picklist(['changed', 'failed']), message: v.string() })
   ])
 )
 
 export const preview = {
+  markdownHistory: request('preview.markdown-history', { in: historyAction, out: historyReply }),
   readMarkdownDraft: request('preview.read-markdown-draft', { in: markdownPath, out: draftRead, reads: true }),
   writeMarkdownDraft: request('preview.write-markdown-draft', { in: draftWrite, out: draftWritten }),
   documentImage: request('preview.document-image', {

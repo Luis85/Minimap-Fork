@@ -1,5 +1,5 @@
 /** Der Speicher der App-Daten über JSON-Dateien im Nutzerdatenordner. */
-import { renameSync } from 'node:fs'
+import { renameSync, rmSync } from 'node:fs'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import type { AppData, AppFile } from '../../ports/app-data'
 import type { Logger } from '../../ports/logger'
@@ -58,6 +58,11 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
   }
 
   return {
+    removeHistoryVersion(file) {
+      if (!/^markdown-history\/[a-f0-9]{64}\/v-[a-f0-9-]{36}\.json$/.test(file))
+        throw new TypeError('Ungültige Versionsdatei')
+      rmSync(pathOf(file), { force: true })
+    },
     read: (file) => withoutVersion(normalised(file, readJsonFileChecked(pathOf(file)).value)),
     inspect(file) {
       try {

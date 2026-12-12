@@ -127,7 +127,7 @@ export interface PreviewLinkRequest {
 /** Das Ergebnis von „Speichern“. */
 export type FileSaveResult =
   /** `hash` kennzeichnet die geschriebenen Bytes wie `FilePreview`. */
-  | { ok: true; hash: string }
+  | { ok: true; hash: string; historyFailed?: true }
   /**
    * `changed`: Die Datei ist nicht mehr so, wie der Editor sie geladen hat.
    * Geschrieben wurde nichts. `failed`: Es ließ sich nicht schreiben.
