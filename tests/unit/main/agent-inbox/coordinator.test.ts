@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -167,6 +168,47 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
     await writeFile(join(common, 'HEAD'), 'ref: refs/heads/main')
     now = 1000
     expect(await claims.list(root)).toMatchObject({ value: [{ state: 'queued', revision: 3 }] })
+  }, 30000)
+
+  function latch() {
+    let resolve = () => {}
+    const promise = new Promise<void>((done) => {
+      resolve = done
+    })
+    return { resolve, promise }
+  }
+  it('übergibt einen laufenden stdio-Besitzer ohne zweifachen Schreiber und verbindet den Client neu', async () => {
+    const host = inboxHost((...names) => absolutePath(join(base, 'userdata', ...names)))
+    if ('reason' in (await host.bind(root, root, true, true))) throw new Error('Bestätigung fehlt')
+    const client = start(false)
+    client.onCommand(async (peer) => ({ owner: 'stdio', principal: peer.principalId }))
+    const channel = await client.connect(root, newInboxIdentity())
+    if ('reason' in channel) throw new Error(channel.reason)
+    const initial = await channel.value.request({ handover: true })
+    expect(initial).toMatchObject({ owner: 'stdio' })
+    expect(await client.writable(root)).toBe(root)
+    const desktop = start(true)
+    desktop.onCommand(async (peer) => ({ owner: 'desktop', principal: peer.principalId }))
+    const release = latch()
+    const entered = latch()
+    const work = client.run(root, async () => {
+      entered.resolve()
+      await release.promise
+      return { ok: true }
+    })
+    await entered.promise
+    const next = desktop.writable(root)
+    release.resolve()
+    expect(await work).toEqual({ ok: true })
+    expect(await next).toBe(root)
+    expect(await client.writable(root)).toBeUndefined()
+    const after = await channel.value.request({})
+    const peer = v.object({ owner: v.string(), principal: v.string() })
+    expect(after).toEqual({ owner: 'desktop', principal: v.parse(peer, initial).principal })
+    const journal = await desktop.openDelivery(root)
+    if ('reason' in journal) throw new Error(journal.reason)
+    await journal.close()
+    channel.value.close()
   }, 30000)
 
   it('teilt die Inbox zwischen Fenstern und prüft die Git-Gegenrichtung erneut', async () => {

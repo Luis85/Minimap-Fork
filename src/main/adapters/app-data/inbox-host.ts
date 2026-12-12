@@ -5,16 +5,25 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import type { InboxJournal, OpenInboxJournal } from '../../ports/inbox-journal'
-import type { JournalKind, InboxFile, InboxHandler, InboxHost, InboxLease, InboxResult } from '../../ports/inbox-host'
+import type {
+  InboxElection,
+  JournalKind,
+  InboxFile,
+  InboxHandler,
+  InboxHost,
+  InboxLease,
+  InboxResult
+} from '../../ports/inbox-host'
 import { issueManagedInboxIdentity } from './inbox-identity'
 import { inboxJournal } from './inbox-journal'
-import { endpoint, lease, listen } from './inbox-pipe'
+import { endpoint, lease, listen, requestTransfer } from './inbox-pipe'
 export { newInboxIdentity } from './inbox-pipe'
 
 const ownerSchema = v.pipe(
   v.string(),
   v.parseJson(),
   v.strictObject({
+    desktop: v.optional(v.boolean()),
     pid: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2147483647)),
     nonce: v.pipe(v.string(), v.regex(/^[0-9a-f]{24}$/)),
     secret: v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/))
@@ -128,26 +137,109 @@ function alive(pid: number) {
   }
 }
 
-async function elect(folder: string, receive: InboxHandler): Promise<InboxResult<InboxLease>> {
+type Owner = v.InferOutput<typeof ownerSchema>
+
+async function installed(path: string) {
+  return lstat(path).then(
+    () => true,
+    (error) => {
+      if (code(error, 'ENOENT')) return false
+      throw error
+    }
+  )
+}
+async function leader(folder: string, number: number) {
+  if (!number) return
+  const path = join(folder, 'owner-' + number)
+  const parsed = v.safeParse(ownerSchema, await readFile(path, 'utf8'))
+  if (!parsed.success) return null
+  const previous = parsed.output
+  if (!alive(previous.pid) || (await installed(join(folder, 'released-' + previous.nonce)))) return
+  return previous
+}
+
+async function campaign(
+  folder: string,
+  number: number,
+  receive: InboxHandler,
+  policy?: InboxElection,
+  previous?: Owner
+) {
+  const current = join(folder, 'owner-' + number)
+  const next = join(folder, 'owner-' + (number + 1))
+  const nonce = randomBytes(12).toString('hex')
+  const secret = randomBytes(32).toString('hex')
+  const record = { pid: process.pid, nonce, secret, desktop: policy?.desktop ?? false }
+  const path = endpoint(nonce)
+  let retired = false
+  let ready = false
+  async function transfer(candidate: string) {
+    const parsed = v.safeParse(ownerSchema, candidate)
+    if (
+      !parsed.success ||
+      !parsed.output.desktop ||
+      !alive(parsed.output.pid) ||
+      !ready ||
+      retired ||
+      !policy ||
+      record.desktop
+    )
+      return false
+    retired = true
+    await policy.drain()
+    const success = await install(next, parsed.output).catch(() => undefined)
+    setImmediate(() => void close())
+    return !!success
+  }
+  const close = await listen(
+    path,
+    secret,
+    (peer, request) => (ready && !retired ? receive(peer, request) : Promise.resolve(unavailable)),
+    transfer
+  )
+  try {
+    if (previous) {
+      await requestTransfer(endpoint(previous.nonce), previous.secret, JSON.stringify(record))
+      const published = v.safeParse(ownerSchema, await readFile(current, 'utf8'))
+      ready = published.success && published.output.secret === secret && published.output.nonce === nonce
+    } else ready = !!(await install(current, record))
+  } finally {
+    if (!ready) await close()
+  }
+  if (!ready) return
+  return {
+    ...lease(path, secret, close),
+    get owner() {
+      return !retired
+    },
+    stale: () => installed(next),
+    async dispose() {
+      if (retired) return
+      retired = true
+      await close()
+      await install(join(folder, 'released-' + nonce), true).catch(() => undefined)
+    }
+  }
+}
+
+async function elect(folder: string, receive: InboxHandler, policy?: InboxElection): Promise<InboxResult<InboxLease>> {
   if (!(await ensurePrivate(folder))) return unavailable
   for (let attempt = 0; attempt < 2; attempt++) {
     const generations = (await readdir(folder)).filter((entry) => /^owner-\d+$/.test(entry))
-    if (generations.length) {
-      const text = await readFile(join(folder, 'owner-' + generations.length), 'utf8')
-      const previous = v.safeParse(ownerSchema, text)
-      if (!previous.success) return unavailable
-      const { pid, nonce, secret } = previous.output
-      if (alive(pid)) return { value: lease(endpoint(nonce), secret) }
+    const previous = await leader(folder, generations.length)
+    if (previous === null) return unavailable
+    const number = generations.length + 1
+    if (previous && (!policy?.desktop || previous.desktop !== false)) {
+      const next = join(folder, 'owner-' + number)
+      return {
+        value: {
+          ...lease(endpoint(previous.nonce), previous.secret),
+          stale: async () => (await installed(next)) || (await installed(join(folder, 'released-' + previous.nonce)))
+        }
+      }
     }
-    const nonce = randomBytes(12).toString('hex')
-    const secret = randomBytes(32).toString('hex')
-    const path = endpoint(nonce)
-    const close = await listen(path, secret, receive)
-    const next = join(folder, 'owner-' + (generations.length + 1))
-    const installed = await install(next, { pid: process.pid, nonce, secret }).catch(() => undefined)
-    if (installed) return { value: lease(path, secret, close) }
-    await close()
-    if (installed === undefined) return unavailable
+    const result = await campaign(folder, number, receive, policy, previous)
+    if (result) return { value: result }
   }
   return unavailable
 }
@@ -268,9 +360,9 @@ export function inboxHost(file: InboxFile): InboxHost {
         .then(absolutePath)
         .catch(() => undefined),
     bind: (context, root, git, confirmed) => bind(file, context, root, git, confirmed),
-    elect: async (id, receive) =>
+    elect: async (id, receive, policy) =>
       v.is(v.pipe(v.string(), v.uuid()), id)
-        ? elect(file('inbox-owners', id), receive).catch(() => unavailable)
+        ? elect(file('inbox-owners', id), receive, policy).catch(() => unavailable)
         : unavailable,
     journal: (kind) =>
       kind === 'publication' || kind === 'claims'
