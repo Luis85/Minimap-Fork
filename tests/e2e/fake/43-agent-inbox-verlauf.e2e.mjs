@@ -1,3 +1,4 @@
+import { approveInboxRole } from './support/inbox-role.mjs'
 import { showInbox } from './support/inbox-fixture.mjs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -90,6 +91,7 @@ nordlicht(({ openProject }) => {
           return inbox.baseline > 0 && inbox.profiles.some((profile) => profile.id === id)
         }, agent)
       )
+      await approveInboxRole(agent)
       const before = await inPage(() => window.minimap.sessions.list())
       const overview = await inPage(() => window.minimap.sessions.overviews())
 

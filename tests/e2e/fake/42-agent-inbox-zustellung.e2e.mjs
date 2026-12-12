@@ -1,3 +1,4 @@
+import { approveInboxRole } from './support/inbox-role.mjs'
 import { showInbox } from './support/inbox-fixture.mjs'
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -51,6 +52,7 @@ nordlicht(({ openProject }) => {
       await openProject()
       await showInbox()
       await waitUntil(() => inPage(async () => (await window.minimap.inbox.list()).baseline > 0))
+      await approveInboxRole('e2e-zusteller')
       const replied = await sendChat('INBOX_REPLY')
       await expect(replied).toContainText('erledigt')
       await expect(find('.message-body*=Antwort der Ersatz-CLI')).toBeVisible()

@@ -47,11 +47,9 @@ it('zeigt die geprüfte und die neue Rolle vor der ausdrücklichen Entscheidung 
 
 it('führt von der Inbox zur Rollenprüfung, ohne den Agenten zu aktivieren', async () => {
   const model = snapshot([message(1)])
-  const reviewRoles = vi
-    .fn()
-    .mockResolvedValue({
-      value: [{ token: 'a'.repeat(64), after: { fingerprint: 'a'.repeat(64), profile: model.profiles[0] } }]
-    })
+  const reviewRoles = vi.fn().mockResolvedValue({
+    value: [{ token: 'a'.repeat(64), after: { fingerprint: 'a'.repeat(64), profile: model.profiles[0] } }]
+  })
   const { wrapper, pinia } = mountWithApp(InboxRoleNotice, { api: { inbox: { reviewRoles } } })
   const store = useInboxStore(pinia)
   store.snapshot = model
