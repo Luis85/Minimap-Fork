@@ -38,7 +38,9 @@ export const browser = {
     retry: 'Erneut versuchen',
     changeAddress: 'Adresse ändern'
   },
-  frozen: 'Eingefrorene Seite'
+  frozen: 'Eingefrorene Seite',
+  /** Die Datei wurde gespeichert, während ein Entwurf oder eine Markierung offen ist (BR-06). */
+  newVersion: 'Neue Version verfügbar'
 }
 
 export type BrowserMessages = typeof browser

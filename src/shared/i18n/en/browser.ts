@@ -39,5 +39,6 @@ export const browser: BrowserMessages = {
     retry: 'Try again',
     changeAddress: 'Change address'
   },
-  frozen: 'Frozen page'
+  frozen: 'Frozen page',
+  newVersion: 'New version available'
 }
