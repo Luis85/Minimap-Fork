@@ -3,6 +3,16 @@ import type { preview } from '../../../shared/contract/preview'
 import { sniffImageType } from '../../../shared/workflow/images'
 import { documentLink } from './document-link'
 
+/** Die Ansicht besitzt die Blob-Adresse. Ein Betrachter kann diese Daten bis zum Dokumentwechsel benutzen. */
+export interface DocumentImage {
+  element: HTMLImageElement
+  url: string
+  alt: string
+  title: string
+  path?: string
+  blob: Blob
+}
+
 /** Auch in der großen Vorschau dürfen eingebettete Bilder einzeln höchstens 256 KiB beanspruchen. */
 const maxEmbedded = 256 * 1024
 

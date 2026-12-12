@@ -13,7 +13,8 @@ import { useDocumentLinks } from '../../composables/use-document-links'
 import { useMessages } from '../../composables/use-i18n'
 import { useWikiLinks } from '../../composables/use-wiki-links'
 import { patchMarkdown } from '../../preview/markdown-patch'
-import { computed, watch, useTemplateRef, onBeforeUpdate } from 'vue'
+import type { DocumentImage } from '../../preview/document-image'
+import { computed, watch, useTemplateRef, onBeforeUpdate, defineAsyncComponent, shallowRef, nextTick } from 'vue'
 import { markdownFeatures, type MarkdownContext } from '../../preview/markdown-profile'
 import { api } from '../../app/api'
 import { followLinkAction } from '../../preview/link'
@@ -42,7 +43,30 @@ onBeforeUpdate(() => {
   path = props.context.path
   shown = props.html
 })
-const { remote } = useDocumentImages(article, props)
+const { images, remote } = useDocumentImages(article, props)
+const ImageViewer = defineAsyncComponent(() => import('./ImageViewer.vue'))
+const opened = shallowRef<DocumentImage>()
+const gallery = computed(() =>
+  [...images.value].sort((a, b) =>
+    a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+  )
+)
+function viewImage(event: Event) {
+  const node = (event.target as Element).closest<HTMLElement>('.document-image')
+  if (!node) return false
+  const image = images.value.find((item) => item.element.parentElement === node)
+  if (!image) return false
+  event.preventDefault()
+  event.stopPropagation()
+  node.focus({ preventScroll: true })
+  opened.value = image
+  return true
+}
+function closeImage() {
+  const target = opened.value?.element.parentElement
+  opened.value = undefined
+  void nextTick(() => target?.focus({ preventScroll: true }))
+}
 const codeBlocks = useCodeBlocks(article, props)
 const {
   problems,
@@ -66,6 +90,7 @@ watch(
 )
 
 function keyboard(event: KeyboardEvent) {
+  if (viewImage(event)) return
   const link = (event.target as Element).closest<HTMLElement>('a[data-wiki]')
   if (link) {
     event.preventDefault()
@@ -75,6 +100,7 @@ function keyboard(event: KeyboardEvent) {
 
 // Ein Link darf das Fenster nie wegführen (`preview/link.ts`).
 function followLink(event: MouseEvent): void {
+  if (event.type === 'click' && viewImage(event)) return
   const link = (event.target as Element).closest('a')
   if (!link) return
   if (event.type === 'contextmenu') return follow(event, link, followWiki)
@@ -90,6 +116,7 @@ function followLink(event: MouseEvent): void {
   <article
     ref="article"
     @keydown.enter="keyboard"
+    @keydown.space="viewImage"
     v-bind="$attrs"
     class="markdown-view"
     :class="{ 'line-numbers': context.profile === 'chat' }"
@@ -101,6 +128,7 @@ function followLink(event: MouseEvent): void {
     @auxclick="followLink"
     v-html="markup"
   ></article>
+  <ImageViewer v-if="opened" :images="gallery" :initial="opened" @close="closeImage" />
   <ExternalImage v-for="item in remote" :key="item.id" :item="item" />
   <CodeBlockTools v-for="block in codeBlocks" :key="block.id" :block="block.element" />
   <details ref="overview" v-if="problems.length" class="wiki-issues" :open="!!selected">
@@ -401,6 +429,13 @@ function followLink(event: MouseEvent): void {
   opacity: 1;
 }
 
+.markdown-view :deep(.document-image[role='button']) {
+  display: inline-block;
+  max-width: 100%;
+  cursor: zoom-in;
+  outline-offset: 3px;
+  border-radius: var(--radius-s);
+}
 .markdown-view :deep(.document-image img) {
   display: inline-block;
   max-width: 100%;

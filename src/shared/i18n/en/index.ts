@@ -6,6 +6,7 @@ import { environment } from './environment'
 import { failures } from './failures'
 import { imageInsert } from './imageInsert'
 import { externalImages } from './externalImages'
+import { imageViewer } from './imageViewer'
 import { files } from './files'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
@@ -29,6 +30,7 @@ export const en: Messages = {
   failures,
   environment,
   files,
+  imageViewer,
   externalImages,
   imageInsert,
   sessionDialogs,
