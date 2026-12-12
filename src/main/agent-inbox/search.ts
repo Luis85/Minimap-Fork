@@ -137,7 +137,7 @@ function byMessage(deliveries: Delivery[]) {
 /** Nur der aktuelle geprüfte Bestand ist maßgeblich. Projektion und Suche geben die Ereignisschleife frei. */
 export function createInboxSearch() {
   const indexes = new WeakMap<InboxSnapshot, Promise<Row[]>>()
-  return async function search(
+  async function search(
     snapshot: InboxSnapshot,
     query: string,
     deliveries: Delivery[],
@@ -159,4 +159,11 @@ export function createInboxSearch() {
     }
     return hits
   }
+  return Object.assign(search, {
+    async rebuild(snapshot: InboxSnapshot) {
+      const rebuilt = projectSnapshot(snapshot)
+      indexes.set(snapshot, rebuilt)
+      await rebuilt
+    }
+  })
 }

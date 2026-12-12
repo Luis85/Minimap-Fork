@@ -6,6 +6,7 @@ import { useInboxViewStore } from '../../stores/inbox-view'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useDialogsStore } from '../../stores/dialogs'
 import InboxCommunicationSettings from './InboxCommunicationSettings.vue'
+import InboxDiagnosis from './InboxDiagnosis.vue'
 import InboxPreferences from './InboxPreferences.vue'
 import InboxConnections from './InboxConnections.vue'
 import InboxProjectSetup from './InboxProjectSetup.vue'
@@ -21,9 +22,7 @@ const section = computed({
   get: () => memory.preferences.section,
   set: (section: Preferences['section']) => memory.configure({ section })
 })
-const available = inboxSections.filter(
-  (id) => id === 'general' || id === 'limits' || id === 'rights' || id === 'mcp' || id === 'files'
-)
+const available = inboxSections.filter((id) => id !== 'alerts')
 const active = computed(() => delivery.snapshot.deliveries.filter((d) => d.status === 'running'))
 const settings = computed(() => delivery.snapshot.settings)
 const fields = ['concurrent', 'activations', 'delegations', 'turnMinutes', 'chainMinutes'] as const
@@ -103,6 +102,7 @@ async function stop() {
           <h3>{{ words.migration }}</h3>
           <InboxMigration />
         </template>
+        <InboxDiagnosis v-else-if="section === 'diagnosis'" />
       </div>
     </div>
   </div>

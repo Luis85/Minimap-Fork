@@ -212,6 +212,7 @@ export function createInboxCoordinator(parts: Parts) {
   }
 
   return {
+    inspectJournal: parts.host.inspectJournal,
     claimProof: claimProof(parts.files, parts.writer, publications),
     run,
     resolve,
