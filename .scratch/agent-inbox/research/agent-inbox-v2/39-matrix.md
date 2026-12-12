@@ -81,3 +81,19 @@ try {
   Remove-Item Env:INBOX_MEASURE_MCP
 }
 ~~~
+
+## Windows · Desktop mit 10.000 Nachrichten
+
+Der [erste Anlauf](39-desktop-windows-abbruch.json) brach beim Klicken auf den noch gesperrten Reiter ab. Die Prüfung wartet jetzt innerhalb der bestehenden Zeitgrenze auf den vollständigen Bestand und die bedienbare Navigation. Der Startzeitpunkt der Messung bleibt unverändert.
+
+Der [vollständige Lauf](39-desktop-windows.json) am 12.12.2026 auf fd45b7abd maß je 20 Bedienungen mit zwei zusätzlichen Animationsbildern pro Probe. Der Rechner führte weitere Arbeiten aus. Die erste Bestandsaufnahme brauchte 103.537 ms nach 15.902 ms für den Aufbau der Testdaten. Die erste Suche einschließlich der lokalen Projektion brauchte anschließend 857 ms. Diese Zeit enthält die Ersterfassung der Dateien nicht.
+
+| Vorgang | Ergebnis | Ziel |
+| --- | ---: | ---: |
+| Erneut öffnen, p95 | 781 ms | ≤ 300 ms |
+| Wechsel, p95 | 951 ms | ≤ 100 ms |
+| Suche, p95 | 683 ms | ≤ 150 ms |
+| Veröffentlichung bis zur Anzeige, p95 | 2.659 ms | ≤ 500 ms |
+| Leerlauf, Mittelwert | 4,87 % | < 1 % |
+
+Alle Zeitreihen sind vollständig. Die gemessenen Bedienzeiten und der Leerlauf überschreiten die Ziele. Das ist eine eigene Abnahmebedingung, unabhängig von der funktionalen Windows-Prüfung nach Q203.
