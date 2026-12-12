@@ -16,6 +16,7 @@ import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
+import { studio } from './studio'
 import { terminal } from './terminal'
 import { workflow } from './workflow'
 
@@ -35,7 +36,8 @@ export const contract = {
   workflow,
   inbox,
   setup,
-  settings
+  settings,
+  studio
 }
 
 /** Jeder Eintrag des Vertrags, flach. */

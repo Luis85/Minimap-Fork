@@ -115,6 +115,12 @@ export function readPrototypeText(text: string): PrototypeRead {
   return { kind: 'ok', prototype: { id, name, createdAt, source } }
 }
 
+/** Liest sich der Text als gültige Datei der Fassung, die die App schreibt? */
+function readsValid(text: string): boolean {
+  const read = readPrototypeText(text)
+  return 'kind' in read && read.kind === 'ok'
+}
+
 /** Die Felder der Datei in fester Reihenfolge, Snake-Case. */
 function fileFields(prototype: Prototype): Record<string, unknown> {
   return {
@@ -131,7 +137,7 @@ const serialize = (fields: Record<string, unknown>): string => `${JSON.stringify
 /** Der Text einer neuen Prototyp-Datei; `undefined`, wenn er sich nicht gültig läse. */
 export function prototypeText(prototype: Prototype): string | undefined {
   const text = serialize(fileFields(prototype))
-  return readPrototypeText(text).kind === 'ok' ? text : undefined
+  return readsValid(text) ? text : undefined
 }
 
 /** Was sich an einem Prototyp ändern lässt. */
@@ -158,5 +164,5 @@ export function patchPrototypeText(text: string, patch: PrototypePatch): { text:
   if (patch.name !== undefined) next['name'] = patch.name.trim()
   if (patch.source !== undefined) next['source'] = patch.source
   const written = serialize(next)
-  return readPrototypeText(written).kind === 'ok' ? { text: written } : { reason: 'invalid-fields' }
+  return readsValid(written) ? { text: written } : { reason: 'invalid-fields' }
 }

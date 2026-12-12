@@ -16,7 +16,9 @@ export const APP_FILES = {
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
-  inboxDrafts: 'inbox-drafts.json'
+  inboxDrafts: 'inbox-drafts.json',
+  /** Die Zuordnung Prototyp → Session je Umgebung (design-studio/08, N14). */
+  studio: 'studio.json'
 } as const
 
 export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]
