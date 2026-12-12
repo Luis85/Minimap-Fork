@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 82: Rückmeldungen separat im Projekt speichern
 
 **What to build:** Jede Rückmeldung erhält eine eigene Markdown-Datei und einen nutzergesteuerten Status.
@@ -16,3 +20,5 @@ M6 · Agenten-Review · [Spezifikation, Q35, Q36, Q37](../specs/markdown-experie
 - [ ] Abbruch, ungültige Daten und konkurrierende Aktualisierung prüfen. Das Originaldokument bleibt unverändert.
 
 ## Comments
+
+- 86cbcd194 gebaut in Welle 2, Prüfung am Ende.

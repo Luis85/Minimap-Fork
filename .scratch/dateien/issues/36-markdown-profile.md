@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 36: Darstellung je Ansicht begrenzen
 
 **What to build:** Die gemeinsame Vorschau wählt Funktionen nach Ansicht und verfügbarem Dateikontext.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q3, Q81, Q89](../specs/markdown-experience.md) �
 - [ ] Ein Komponententest prüft denselben Text in allen Profilen einschließlich fehlender Pfadbasis und maskiertem HTML.
 
 ## Comments
+
+- 3f1a2cf7d gebaut in Welle 2, Prüfung am Ende.
