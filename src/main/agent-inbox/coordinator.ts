@@ -7,7 +7,7 @@ import type { GitCli } from '../ports/git-cli'
 import type { InboxThreadWriter } from './thread-writer'
 import type { PublicationRequest } from './publication'
 import { sameBranch, resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
-import { createInboxScanner, type InboxScan } from './scan'
+import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
 import { appendReceipt, previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
 
 type PendingPublicationBase = Omit<PendingPublication, 'origin'>
@@ -195,23 +195,32 @@ export function createInboxCoordinator(parts: Parts) {
   async function refresh(root: InboxRoot, journal: InboxJournal, scan?: InboxScan) {
     const last = previousCheckpoint(journal, root)
     if ('reason' in last) return last
-    const inventory = scan ?? (await createInboxScanner(parts.files, root.root)())
+    // Ein inzwischen neuerer Auftrag darf durch eine ältere passive
+    // Beobachtung weder verschwinden noch als verbraucht gelten.
+    if (scan && !scan.complete) return unavailable
+    const recheck = last.value?.pending.length && scan && !hasDeliveryRequests(scan.threads)
+    const inventory = !scan || recheck ? await createInboxScanner(parts.files, root.root)() : scan
     if (!inventory.complete) return unavailable
     const indexed = await tracked(parts, root)
     if (!indexed || !sameCheckout(root, await resolveInboxRoot(parts, root.context))) return unavailable
     const current = reconcile(root, inventory, indexed, last.value)
     const saved = await saveCheckpoint(journal, current, last.value)
-    return 'reason' in saved ? saved : { value: current }
+    return 'reason' in saved ? saved : { value: { pending: current.pending, inventory } }
+  }
+
+  async function inspect(context: AbsolutePath, inventory?: InboxScan, checkout?: string | null, expectedId?: string) {
+    return run(context, (root) =>
+      withCheckpoint(root, async (journal) => {
+        if (expectedId !== undefined && expectedId !== root.id) return conflict
+        if (checkout !== undefined && checkout !== root.checkout) return conflict
+        return refresh(root, journal, inventory)
+      })
+    )
   }
 
   async function scan(context: AbsolutePath, inventory?: InboxScan, checkout?: string | null) {
-    return run(context, (root) =>
-      withCheckpoint(root, async (journal) => {
-        if (checkout !== undefined && checkout !== root.checkout) return conflict
-        const result = await refresh(root, journal, inventory)
-        return 'reason' in result ? result : { value: result.value.pending }
-      })
-    )
+    const result = await inspect(context, inventory, checkout)
+    return 'reason' in result ? result : { value: result.value.pending }
   }
 
   async function acknowledge(context: AbsolutePath, publication: PendingPublication) {
@@ -324,6 +333,7 @@ export function createInboxCoordinator(parts: Parts) {
     openDelivery,
     connect,
     scan,
+    inspectCurrent: (root: InboxRoot) => inspect(root.root, undefined, root.checkout, root.id),
     publish,
     acknowledge,
     onCommand(receive: Handler) {

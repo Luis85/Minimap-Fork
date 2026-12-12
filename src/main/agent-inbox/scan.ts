@@ -30,6 +30,12 @@ export interface InboxScan {
   complete: boolean
 }
 
+// Passive Rückgaben können nur einen noch sichtbaren Auftrag mit
+// Antworterwartung fortsetzen. Ohne Auftrag gibt es keinen automatischen Start.
+export function hasDeliveryRequests(threads: InboxScan['threads']) {
+  return threads.some((thread) => thread.messages.some((m) => m.schemaVersion === 2 && m.expectsResponse))
+}
+
 type ReadFiles = Pick<EnvironmentFiles, 'kind' | 'list' | 'childNames' | 'readText' | 'checkReference'>
 type ReadProblem = { reason: InboxDiagnostic['reason'] }
 

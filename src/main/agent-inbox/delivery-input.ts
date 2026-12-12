@@ -1,3 +1,4 @@
+import { hasDeliveryRequests } from './scan'
 import type { DeliveryRecord, DeliveryJournal } from './delivery-journal'
 import { isChainLimit } from '../../shared/agent-inbox/delivery'
 import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
@@ -82,7 +83,7 @@ export class DeliveryInput {
   }
 
   get hasCoordinated() {
-    return this.coordinated.size > 0
+    return this.coordinated.size > 0 && hasDeliveryRequests(this.snapshot.threads)
   }
 
   source(row: DeliveryRecord): DeliverySource | undefined {

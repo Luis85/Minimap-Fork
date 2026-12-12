@@ -8,13 +8,12 @@ import { returnRoute } from './return-route'
 import type { InboxCoordinator } from './coordinator'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { createInboxScanner, scanProfiles } from './scan'
+import { scanProfiles } from './scan'
 import { candidates, project, type Candidate, type DispatchSource } from './dispatch-plan'
 import { answerTargets, type InboxAnswer, type DeliveryRuntime } from './delivery-turn'
 import type { DeliveryStatus } from '../../shared/agent-inbox/delivery'
 
 type Access = Pick<InboxAccess, 'review' | 'classifyFile' | 'roles'>
-const unavailable = { reason: 'unavailable' } as const
 const active = async () => true
 
 export function createInboxDispatch(
@@ -29,19 +28,16 @@ export function createInboxDispatch(
     const resolved = await coordinator.resolve(context)
     if ('reason' in resolved) return resolved
     const { root, id, checkout: verifiedCheckout } = resolved.value
-    const pending = await coordinator.scan(root)
-    if ('reason' in pending) return pending
+    const current = await coordinator.inspectCurrent(resolved.value)
+    if ('reason' in current) return current
+    const { pending, inventory: scan } = current.value
     const policy = await access.review(root, () => true)
     if ('reason' in policy) return policy
-    const scan = await createInboxScanner(files, root)()
-    if (!scan.complete) return unavailable
-    const found = candidates(scan, pending.value, policy.value)
+    const found = candidates(scan, pending, policy.value)
     if (scan.threads.some((thread) => thread.messages.some((m) => m.continuation && m.continuation !== 'none'))) {
       const rows = await claims.list(context)
       if ('reason' in rows) return rows
-      found.push(
-        ...(await resumable(resolved.value, scan, coordinator.claimProof, rows.value, policy.value, pending.value))
-      )
+      found.push(...(await resumable(resolved.value, scan, coordinator.claimProof, rows.value, policy.value, pending)))
     }
     const checked = new Map<string, boolean>()
     for (const item of found) {

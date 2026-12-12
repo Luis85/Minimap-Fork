@@ -10,6 +10,7 @@ import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
 import {
+  createInboxReadModel,
   createInboxCoordinator,
   createInboxThreadWriter,
   createInboxClaims,
@@ -20,6 +21,7 @@ import {
 import { createInboxMcp, createInboxAccess, createManagedInbox } from '@src/main/agent-inbox'
 import { issueManagedInboxIdentity, clientIdentity } from '@src/main/adapters/app-data/inbox-identity'
 import { createAppData } from '@src/main/adapters/app-data'
+import type { WatchEvent } from '@src/main/ports/file-watcher'
 import type { InboxConnection } from '@src/main/ports/inbox-host'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { createInboxScanner } from '@src/main/agent-inbox/scan'
@@ -168,6 +170,58 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     }))
     await service.observe(v.parse(inboxSnapshotSchema, { ...scan, revision: 1, baseline: 1, threads, checkout }))
   }
+
+  it('liest passive Chats nur beim betroffenen Dateiereignis und prüft beim nächsten Auftrag erneut', async () => {
+    const existing = await publish(false)
+    const other = await publish(false)
+    const service = await engine()
+    let changed: ((event: WatchEvent) => void) | undefined
+    const read = vi.spyOn(files, 'readText')
+    const count = (id: string) => read.mock.calls.filter(([, entry]) => entry.endsWith('/' + id + '.md')).length
+    const tasks: Promise<unknown>[] = []
+    const model = createInboxReadModel({
+      files,
+      reconcile: (...args) => {
+        const task = coordinator.scan(...args)
+        tasks.push(task)
+        return task
+      },
+      branchOf: async () => null,
+      watcher: {
+        watch(_root, _rule, on) {
+          changed = on
+          on({ kind: 'ready' })
+          return { close() {} }
+        }
+      },
+      log: { error: vi.fn() }
+    })
+    try {
+      const view = model.subscribe(root, () => {})
+      const initial = await view.read()
+      await Promise.all(tasks)
+      await service.observe(initial)
+      await service.refresh()
+      expect(initial.threads).toHaveLength(2)
+      expect(count(existing.messageId)).toBe(1)
+      expect(count(other.messageId)).toBe(1)
+      const next = await publish(false)
+      read.mockClear()
+      changed?.({ kind: 'touched', path: join(root, '.minimap', 'chats', next.threadId, next.messageId + '.md') })
+      await vi.waitFor(async () => expect((await view.read()).threads).toHaveLength(3), { timeout: 5000 })
+      await Promise.all(tasks)
+      await service.observe(await view.read())
+      expect(count(other.messageId)).toBe(0)
+      expect(count(next.messageId)).toBe(1)
+      read.mockClear()
+      expect(await dispatch().offer(root)).toEqual({ value: [] })
+      expect(count(other.messageId)).toBe(1)
+      expect(starts).toEqual([])
+    } finally {
+      read.mockRestore()
+      model.dispose()
+    }
+  }, 30000)
 
   it('behält den bestätigten Stopp beim erneuten Abgleich und verweigert Wiederholung im selben Anspruch', async () => {
     await profile()

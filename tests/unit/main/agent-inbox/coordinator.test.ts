@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createInboxScanner } from '@src/main/agent-inbox/scan'
 import { inboxHost, newInboxIdentity } from '@src/main/adapters/app-data/inbox-host'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
@@ -209,6 +210,36 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
     if ('reason' in journal) throw new Error(journal.reason)
     await journal.close()
     channel.value.close()
+  }, 30000)
+
+  it('bewahrt einen inzwischen zugestellten Auftrag bei einer verspäteten passiven Beobachtung', async () => {
+    await rm(common, { recursive: true })
+    const desktop = start(true)
+    const found = await desktop.resolve(root)
+    if ('reason' in found) throw new Error(found.reason)
+    const passive = await createInboxScanner(files, root)()
+    expect(await desktop.scan(root, passive, null)).toEqual({ value: [] })
+    const post = await desktop.publish(
+      root,
+      {
+        actor: 'human:owner',
+        inboxId: found.value.id,
+        idempotencyKey: 'auftrag',
+        to: ['agent:tester'],
+        kind: 'assignment',
+        title: 'Aktiv',
+        body: 'Bitte prüfen',
+        expectsResponse: true,
+        references: []
+      },
+      async () => true
+    )
+    if ('reason' in post) throw new Error(post.reason)
+    const current = await desktop.scan(root)
+    expect(current).toMatchObject({ value: [{ id: post.messageId, origin: 'verified' }] })
+    expect(await desktop.scan(root, passive, 'ref: refs/heads/main')).toEqual({ reason: 'conflict' })
+    expect(await desktop.scan(root, { ...passive, complete: false }, null)).toEqual({ reason: 'unavailable' })
+    expect(await desktop.scan(root, passive, null)).toEqual(current)
   }, 30000)
 
   it('teilt die Inbox zwischen Fenstern und prüft die Git-Gegenrichtung erneut', async () => {
