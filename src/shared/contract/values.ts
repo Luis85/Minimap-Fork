@@ -26,6 +26,14 @@ export const MAX_CELLS = 1_000
 /** Die volle ID einer Session, als Marke `SessionId` (`../brands`, technik/186). */
 export const sessionId = sessionIdSchema
 
+// Eine lokale Kennung aus dem Direktstart belegt keine Gesprächsbindung.
+// Alte Verweise bleiben lesbar, nur das Anhängen und Fortsetzen sind gesperrt.
+const directTerminalId = /^agent-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+export const backgroundSessionId = v.pipe(
+  sessionId,
+  v.check((id) => !directTerminalId.test(id))
+)
+
 /** Zählt die Oberfläche selbst hoch, um Antworten zuzuordnen. */
 export const requestId = v.pipe(v.number(), v.safeInteger())
 

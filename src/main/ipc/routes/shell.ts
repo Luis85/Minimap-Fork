@@ -118,8 +118,33 @@ async function startFolder(
   return found.kind === 'entry' ? found.target : undefined
 }
 
+/** Ein Direktstart ist kein gebundenes Gespräch. Nur eine neue Verbindung
+ * derselben Seite zur eigenen aufbewahrten PTY darf den Puffer übernehmen.
+ * Alte Kennungen bleiben auch nach dem Ende ihres Fensterbereichs verbraucht. */
+function directConnections(scopeOf: ScopeOf) {
+  const used = new WeakMap<Page, Set<string>>()
+  const active = new WeakMap<ReturnType<ScopeOf>, Map<string, string>>()
+  function bind(page: Page, id: string, connection?: string) {
+    if (!connection) return false
+    const seen = used.get(page) ?? new Set<string>()
+    if (seen.has(connection)) return false
+    seen.add(connection)
+    used.set(page, seen)
+    const scope = scopeOf(page)
+    const channels = active.get(scope) ?? new Map<string, string>()
+    channels.set(id, connection)
+    active.set(scope, channels)
+    return true
+  }
+  function connected(page: Page, id: string, connection?: string) {
+    return !id.startsWith('agent-') || (!!connection && active.get(scopeOf(page))?.get(id) === connection)
+  }
+  return { bind, connected }
+}
+
 export function routeShell(router: AppRouter, parts: ShellDependencies): Disposable {
   const { platform, terminals, registry, files, scopeOf, worktrees } = parts
+  const direct = directConnections(scopeOf)
   const pending = new WindowPart<ReturnType<typeof shellOpenings>>()
   return router.area(shell, {
     startAgent: (input, sender) => startDirect(parts, sender, input),
@@ -141,8 +166,13 @@ export function routeShell(router: AppRouter, parts: ShellDependencies): Disposa
       }
 
       // Eine Shell, die schon läuft (etwa nach dem Neuladen, terminal/48), bleibt mit ihrem Ordner; nur eine neue prüft ihn.
-      if (terminals.shellsOf(sender).some((kept) => kept.shellId === shellId)) return spawn(environment.path)
-      if (retained || shellId.startsWith('agent-')) return CANCELLED
+      const kept = terminals.shellsOf(sender).find((item) => item.shellId === shellId)
+      if (shellId.startsWith('agent-')) {
+        if (!kept?.agent || !direct.bind(sender, shellId, connection)) return CANCELLED
+        return spawn(environment.path)
+      }
+      if (kept) return spawn(environment.path)
+      if (retained) return CANCELLED
 
       return pending.of(scope, shellOpenings).open(shellId, connection, async (isCurrent, attempt) => {
         const current = (): boolean => isCurrent() && scope.alive && !sender.isDestroyed()
@@ -169,9 +199,15 @@ export function routeShell(router: AppRouter, parts: ShellDependencies): Disposa
       pending.find(scopeOf(sender))?.cancel(shellId)
       terminals.closeShell(sender, shellId)
     },
-    write: ({ shellId, data, connection }, sender) => terminals.writeShell(sender, shellId, data, connection),
-    resize: ({ shellId, size, connection }, sender) => terminals.resizeShell(sender, shellId, size, connection),
-    ack: ({ shellId, chars, connection }, sender) => terminals.ackShell(sender, shellId, chars, connection),
+    write: ({ shellId, data, connection }, sender) => {
+      if (direct.connected(sender, shellId, connection)) terminals.writeShell(sender, shellId, data, connection)
+    },
+    resize: ({ shellId, size, connection }, sender) => {
+      if (direct.connected(sender, shellId, connection)) terminals.resizeShell(sender, shellId, size, connection)
+    },
+    ack: ({ shellId, chars, connection }, sender) => {
+      if (direct.connected(sender, shellId, connection)) terminals.ackShell(sender, shellId, chars, connection)
+    },
     /** Nur Shells dieses Fensters; eine, die nicht offen ist, hat kein Programm (terminal/49). */
     program: async ({ shellId }, sender): Promise<ShellProgram> => {
       const [found] = await terminals.shellPrograms({ owner: sender, shellId })

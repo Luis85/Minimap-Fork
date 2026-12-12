@@ -135,19 +135,37 @@ it('öffnet die direkte CLI genau einmal und liefert ihre Ausgabe vor und nach d
     expect(ownership.reserve(id)).toBeUndefined()
     const pty = ptys.last()
     expect(pty.request).toMatchObject({ file: 'cli.exe', args: ['--', request.prompt], cwd: 'D:\\nordlicht\\src' })
-    const reconnect = () => route.call(shell.open, { shellId, retained: true, size: { cols: 90, rows: 30 } }, owner)
+    const old = '11c32579-2b7c-42d7-9e97-181c3100ec84'
+    const current = '555b2a25-1a71-4b13-83e4-4d40e5463299'
+    const reconnect = (connection: string, page = owner) =>
+      route.call(shell.open, { shellId, retained: true, connection, size: { cols: 90, rows: 30 } }, page)
+    const cancelled = { ok: false, reason: 'cancelled' }
+    expect(await reconnect(old, fakePage(8))).toEqual(cancelled)
+    expect(await route.call(shell.open, { shellId, retained: true, size: { cols: 90, rows: 30 } }, owner)).toEqual(
+      cancelled
+    )
     pty.output('Anfang')
-    await reconnect()
-    expect(owner.send).toHaveBeenCalledWith('shell.data', { shellId, phase: 'replay', data: 'Anfang' })
+    await reconnect(old)
+    expect(owner.send).toHaveBeenCalledWith('shell.data', { shellId, phase: 'replay', data: 'Anfang', connection: old })
     scopes.endScopeOf(owner, 'reload')
     pty.output(' Ende')
     expect(await route.call(shell.kept, undefined, owner)).toMatchObject([{ shellId, agent: 'local' }])
-    await reconnect()
-    expect(owner.send).toHaveBeenCalledWith('shell.data', { shellId, phase: 'replay', data: 'Anfang Ende' })
+    await reconnect(current)
+    expect(owner.send).toHaveBeenCalledWith('shell.data', {
+      shellId,
+      phase: 'replay',
+      data: 'Anfang Ende',
+      connection: current
+    })
+    expect(await reconnect(old)).toEqual(cancelled)
+    route.send(shell.write, { shellId, connection: old, data: 'alt' }, owner)
+    route.send(shell.write, { shellId, data: 'unbelegt' }, owner)
+    route.send(shell.write, { shellId, connection: current, data: 'neu' }, owner)
+    expect(pty.written).toEqual(['neu'])
     expect(await route.call(shell.program, { shellId }, owner)).toEqual({ running: true, command: 'local' })
     pty.exit()
     expect(ownership.reserve(id)).toBeDefined()
-    expect(await reconnect()).toEqual({ ok: false, reason: 'cancelled' })
+    expect(await reconnect(current)).toEqual(cancelled)
     expect(ptys.spawned).toHaveLength(1)
   } finally {
     scopes.dispose()
