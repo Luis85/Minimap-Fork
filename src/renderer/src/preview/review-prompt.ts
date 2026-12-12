@@ -80,6 +80,16 @@ export function reviewPromptParts(snapshot: ReviewPromptSnapshot, language: Lang
   return { request: request.join('\n\n'), context: context.join('\n\n') }
 }
 
+export function questionContext(
+  path: string,
+  selection: { startLine: number; endLine: number; markdown: string },
+  language: Language
+) {
+  const words = messagesFor(language).reviewPrompt.instructions
+  const lines = words.lines + ' ' + selection.startLine + '–' + selection.endLine
+  return [words.warning, literal([path, lines, '', selection.markdown].join('\n'))].join('\n')
+}
+
 export function assemblePrompt(parts: { request: string; context: string }, extra: string, language: Language) {
   const supplement = extra.trim() ? '## ' + messagesFor(language).reviewPrompt.instructions.extra + '\n' + extra : ''
   return [parts.request, supplement, parts.context].filter(Boolean).join('\n\n')

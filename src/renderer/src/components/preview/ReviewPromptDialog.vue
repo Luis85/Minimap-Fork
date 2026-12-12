@@ -10,6 +10,7 @@ import {
   snapshotMatches,
   type ReviewPromptSnapshot
 } from '../../preview/review-prompt'
+import ReviewHandoff from './ReviewHandoff.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{ reviews: ReturnType<typeof useDocumentReviews>; selected: SavedReview[] }>()
@@ -62,6 +63,7 @@ void prepare()
       <p v-if="stale" role="alert" class="prompt-stale">{{ request.trim() ? labels.stale : labels.empty }}</p>
       <h3>{{ labels.preview }}</h3>
       <pre class="prompt-preview" tabindex="0">{{ prompt }}</pre>
+      <ReviewHandoff :snapshot="snapshot" :prompt="prompt" :stale="stale" @close="emit('close')" />
     </template>
     <p v-else-if="failed" role="alert">{{ labels.failed }}</p>
     <p v-else role="status">{{ labels.pending }}</p>

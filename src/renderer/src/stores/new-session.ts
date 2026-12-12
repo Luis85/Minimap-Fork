@@ -466,6 +466,19 @@ export const useNewSessionStore = defineStore('newSession', () => {
     void startNewSession(request, ticket)
   }
 
+  /** Die Übergabe gilt erst mit der ID der gestarteten Session, auch nach einer Rückfrage. */
+  function startHandoff(prompt: string, started: () => void): boolean {
+    if (dialogs.busy() || dialogs.question || isStarting() || !startup.requireClaude()) return false
+    const request: NewSessionRequest = { folder: '', name: '', permissionMode: 'manual', remember: false, prompt }
+    void startNewSessionNow(request, undefined, {
+      onStarted(id) {
+        showStartedSession(id, undefined)
+        started()
+      }
+    })
+    return true
+  }
+
   function showProgress(progress: SessionProgress): void {
     if (progress.kind === 'stop') return
     const state = terminals.newSession
@@ -503,6 +516,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     onTicketSessionStarted,
     onQuickStart,
     openDialog,
+    startHandoff,
     submitDialog,
     resetChoices,
     follow

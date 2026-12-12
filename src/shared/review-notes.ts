@@ -44,6 +44,7 @@ export const reviewChange = v.variant('action', [
   v.strictObject({ action: v.literal('reanchor'), id, version, path: reviewPath, anchor }),
   v.strictObject({ action: v.literal('status'), id, version, status })
 ])
+export const reviewReference = v.strictObject({ id, version })
 const saved = v.object({ note: reviewNote, version })
 const refused = v.object({ reason: v.picklist([...FILE_REASONS, 'invalid', 'forbidden']) })
 export const reviewSaved = v.union([saved, refused])

@@ -110,6 +110,7 @@ function prepare(request: Extract<Action, { action: 'name' | 'restore' | 'automa
             : 'automatic',
     name: action === 'name' ? request.name : null
   }
+  if (request.action === 'checkpoint' && request.kind === 'handoff' && request.notes) entry.notes = request.notes
   return { body, entry }
 }
 

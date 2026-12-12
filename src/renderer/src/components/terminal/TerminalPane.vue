@@ -226,8 +226,15 @@ function setAttachState(state: typeof attachState.value): void {
  */
 function syncInsertable(): void {
   const takesInput = !unmounted && terminalIsOperable({ fullscreen: props.fullscreen, attachState: attachState.value })
-  if (takesInput) entryMenu.setInsertable(props.sessionId, paste)
+  if (takesInput) entryMenu.setInsertable(props.sessionId, paste, pastePrompt)
   else entryMenu.clearInsertable(props.sessionId, paste)
+}
+
+/** Mehrzeilige Aufträge dürfen nie als Folge von Eingabetasten ankommen. */
+function pastePrompt(text: string) {
+  if (!shown.value || !operable() || !currentMount() || !terminal.modes.bracketedPasteMode) return false
+  terminal.paste(text)
+  return true
 }
 
 /** Fügt den Text ein wie aus der Zwischenablage, danach hat das Terminal die Tastatur. */

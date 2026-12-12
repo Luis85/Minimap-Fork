@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { PREVIEW_TEXT_BYTES } from './explorer'
+import { reviewReference } from './review-notes'
 import { markdownPath } from './markdown-draft'
 
 const integer = (min: number, max: number) => v.pipe(v.number(), v.safeInteger(), v.minValue(min), v.maxValue(max))
@@ -10,6 +11,7 @@ export const historyPolicy = v.object({
   mib: integer(1, 4096)
 })
 
+const notes = v.exactOptional(v.array(reviewReference))
 const path = markdownPath
 const id = v.pipe(v.string(), v.uuid())
 const name = v.pipe(
@@ -25,6 +27,7 @@ export const localVersion = v.strictObject({
   at: integer(0, Number.MAX_SAFE_INTEGER),
   bytes: integer(0, 8 * PREVIEW_TEXT_BYTES),
   kind: v.picklist(['automatic', 'named', 'before', 'review', 'handoff']),
+  notes,
   name: v.nullable(name)
 })
 export type LocalVersion = v.InferOutput<typeof localVersion>
@@ -34,6 +37,7 @@ export const historyAction = v.variant('action', [
   v.strictObject({
     action: v.literal('checkpoint'),
     path,
+    notes,
     expected: v.exactOptional(v.nullable(id)),
     kind: v.picklist(['review', 'handoff']),
     text: versionText

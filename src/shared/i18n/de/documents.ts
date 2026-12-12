@@ -1,3 +1,4 @@
+import { reviewHandoff } from './review-handoff'
 import { reviewPrompt } from './review-prompt'
 import { reviewNotes } from './review-notes'
 import { tasks } from './tasks'
@@ -12,6 +13,7 @@ import { externalImages } from './externalImages'
 import { imageInsert } from './imageInsert'
 
 export const documents = {
+  reviewHandoff,
   reviewNotes,
   reviewPrompt,
   tasks,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { defineAsyncComponent, computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useDocumentReviews } from '../../composables/use-document-reviews'
 import ReviewAnchors from './ReviewAnchors.vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
@@ -25,6 +25,11 @@ const props = defineProps<
   }
 >()
 const emit = defineEmits<{ source: [target: number | DocumentSelection]; acknowledge: [] }>()
+const ReviewQuestion = defineAsyncComponent(() => import('./ReviewQuestion.vue'))
+const question = shallowRef<{ selection: DocumentSelection; path: string; source: string }>()
+function ask(selection: DocumentSelection) {
+  if (props.source !== undefined) question.value = { selection, path: props.path, source: props.source }
+}
 const t = useMessages()
 const reviews = useDocumentReviews(props)
 const reviewActions = useTemplateRef('reviewActions')
@@ -183,7 +188,13 @@ async function jump(entry?: OutlineEntry): Promise<void> {
   </div>
   <div ref="layout" :class="html !== undefined ? 'reading-layout' : 'plain-layout'">
     <slot />
+    <ReviewQuestion
+      v-if="question && question.path === path && question.source === source"
+      v-bind="question"
+      @close="question = undefined"
+    />
     <ReviewActions
+      @ask="ask"
       ref="reviewActions"
       v-if="html !== undefined"
       :reviews="reviews"
@@ -200,6 +211,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
       @reveal="reveal"
     />
     <SectionActions
+      @ask="ask"
       v-if="sections.length && source !== undefined"
       :sections="sections"
       :folded="folded"

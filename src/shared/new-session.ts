@@ -69,6 +69,8 @@ export type WorktreeRequest =
 
 /** Eine Eingabe im Dialog. Name und erste Nachricht merkt sich die App nie. */
 export interface NewSessionRequest extends NewSessionChoices {
+  /** Automatisch gesetzte Startoptionen gelten nur für diese eine Übergabe. */
+  remember?: false | undefined
   name: string
   prompt: string
   worktree?: WorktreeRequest | undefined

@@ -26,6 +26,16 @@ Die Quellansicht hebt die betroffenen Zeilen hervor. Der Wortvergleich zeigt die
 
 „Änderung zurücknehmen“ liest die Datei erneut und prüft den Hash, den geöffneten Entwurf und die Auswahl. Nur bei Übereinstimmung wird der Entwurf geändert. Die übliche Speicherautomatik gilt weiterhin. „Rückgängig“ stellt die letzte Rücknahme in derselben offenen Datei nach erneuter Prüfung wieder her. Sobald eine andere Bearbeitung hinzukommt, wird der ältere Entwurf nicht über diese Bearbeitung geschrieben.
 
+## Auftrag übergeben
+
+Wähle offene Rückmeldungen aus und öffne „Auftrag vorbereiten“. Für eine einzelne Frage gibt es „Claude fragen“ an der Textauswahl und im Abschnittsmenü. Die Vorschau trennt die eigene Frage vom zitierten Dokumenttext. Prüfe den vollständigen Auftrag und das Ziel vor dem Start.
+
+- „Auftrag kopieren“ schreibt nur in die Zwischenablage. Das Kopieren verändert den Vergleichsstand nicht.
+- „Im Terminal einfügen“ steht für freie, bereits geöffnete Sessions zur Verfügung. Das Terminal muss mehrzeiligen Text als zusammenhängende Eingabe annehmen. Bestätige nach dem Einfügen die Übergabe, wenn du den Stand für spätere Vergleiche merken möchtest. Sende den Text selbst im Terminal ab.
+- „Neue Session starten und Auftrag senden“ startet eine Session im Projektordner mit manueller Berechtigungsprüfung. Der Schnellstart behält seine Einstellungen. Erst nach erfolgreichem Start wird der Vergleichsstand gespeichert.
+
+Die lokale Historie merkt zur Übergabe den übergebenen Dokumentstand und die Kennungen und Versionen der ausgewählten Rückmeldungen. Ein direkter Frageauftrag hat keine zugeordneten Rückmeldungen. Die Bestätigung ändert den Status der Rückmeldungen nicht.
+
 ## Prüfstände und Übergaben erzeugen
 
 Die aufrufende Ansicht hält vor dem Start das Paar aus relativem Pfad und tatsächlich geprüftem oder übergebenem Text fest. Erst nach bestätigter Aktion ruft sie die Historie des Editors auf.

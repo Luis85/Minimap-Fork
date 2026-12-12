@@ -1,0 +1,21 @@
+export const reviewHandoff = {
+  target: 'Ziel für den Auftrag',
+  choose: 'Session wählen',
+  new: 'Neue Session im Projektordner',
+  insertHint: 'Nur freie, geöffnete Sessions sind verfügbar. Den eingefügten Auftrag sendest du selbst im Terminal ab.',
+  startHint: 'Der Start sendet den sichtbaren Auftrag als erste Nachricht. Berechtigungen werden manuell bestätigt.',
+  insert: 'Im Terminal einfügen',
+  start: 'Neue Session starten und Auftrag senden',
+  copy: 'Auftrag kopieren',
+  copied: 'Auftrag kopiert. Es wurde nichts gesendet.',
+  failed: 'Der Auftrag konnte nicht vorbereitet werden.',
+  blocked: 'Die Session ist nicht verfügbar. Prüfe das Ziel.',
+  inserted: 'Auftrag eingefügt und noch nicht gesendet. Möchtest du diese Fassung für den Vergleich merken?',
+  remember: 'Übergabe bestätigen und Stand merken',
+  saved: 'Übergabestand gespeichert. Sende den Auftrag selbst im Terminal ab.',
+  unsaved: 'Auftrag übergeben. Vergleichsstand konnte nicht gespeichert werden.',
+  unsafe: 'Der Auftrag ist zu lang oder enthält Steuerzeichen. Prüfe ihn vor der Übergabe.',
+  ask: 'Claude fragen',
+  question: 'Frage zu dieser Stelle',
+  close: 'Schließen'
+}

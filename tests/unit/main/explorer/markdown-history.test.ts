@@ -44,6 +44,17 @@ function setup() {
 }
 
 describe('Lokale Markdown-Historie', () => {
+  it('bewahrt die Versionen der bestätigten Rückmeldungen am richtigen Übergabestand', () => {
+    const { archive, create, list } = setup()
+    const notes = [{ id: '91dcaaad-82ac-45e8-b56b-f049aa624aa4', version: 'v2' }]
+    const action = { action: 'checkpoint', kind: 'handoff', path, text: 'Plan', expected: null, notes } as const
+    archive.run(root, action)
+    expect(create().run(root, { action: 'list', path })).toMatchObject({ entries: [{ kind: 'handoff', notes }] })
+    expect(archive.run(root, { ...action, notes: [] })).toEqual({ reason: 'missing' })
+    expect(list()[0]?.notes).toEqual(notes)
+    archive.run(root, { ...action, expected: list()[0]!.id, notes: [] })
+    expect(list()[0]?.notes).toEqual([])
+  })
   it('räumt bei Anzahl und Alter die ältesten automatischen Stände zuerst auf', () => {
     const { archive, list, advance } = setup()
     archive.automatic(root, path, 'A')

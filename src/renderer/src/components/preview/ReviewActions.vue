@@ -11,7 +11,11 @@ import ReviewForm from './ReviewForm.vue'
 import ReviewCard from './ReviewCard.vue'
 
 const props = defineProps<{ doc: SelectionDocument; reviews: ReturnType<typeof useDocumentReviews> }>()
-const emit = defineEmits<{ source: [selection: DocumentSelection]; reveal: [target: Element] }>()
+const emit = defineEmits<{
+  ask: [selection: DocumentSelection]
+  source: [selection: DocumentSelection]
+  reveal: [target: Element]
+}>()
 const { locations, focused, focus, notes } = props.reviews
 const messages = useMessages()
 const labels = computed(() => messages.value.reviewNotes)
@@ -88,6 +92,16 @@ watch([marks, focused], ([current, id], _, cleanup) => cleanup(highlightReviews(
   <SelectionActions :doc="doc" @source="emit('source', $event)">
     <template #review="{ selection: chosen, close }">
       <button class="button add-review" type="button" @click="begin(chosen, close)">{{ labels.add }}</button>
+      <button
+        class="button ask-claude"
+        type="button"
+        @click="
+          emit('ask', chosen);
+          close()
+        "
+      >
+        {{ messages.reviewHandoff.ask }}
+      </button>
     </template>
   </SelectionActions>
   <ReviewForm

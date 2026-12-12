@@ -4,12 +4,18 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useEntryMenuStore } from '../../stores/entry-menu'
 import { fileMention } from '../../terminal/mention'
+import type { DocumentSelection } from '../../preview/document-selection'
 import type { Section } from '../../preview/markdown-sections'
 import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ sections: Section[]; folded: ReadonlySet<string>; path: string; source: string }>()
-const emit = defineEmits<{ fold: [section: Section]; level: [level: number]; source: [line: number] }>()
+const emit = defineEmits<{
+  ask: [selection: DocumentSelection]
+  fold: [section: Section]
+  level: [level: number]
+  source: [line: number]
+}>()
 const t = useMessages()
 const labels = computed(() => t.value.files.sections)
 const selected = shallowRef<Section>()
@@ -40,6 +46,18 @@ function markdown(section: Section) {
   return props.source.slice(section.start, section.end)
 }
 
+function ask(section: Section) {
+  const quote = markdown(section).trimEnd()
+  emit('ask', {
+    quote,
+    markdown: quote,
+    start: section.start,
+    end: section.start + quote.length,
+    startLine: section.line,
+    endLine: section.line + quote.split(/\r\n?|\n/).length - 1
+  })
+  selected.value = undefined
+}
 async function copy(section: Section, link = false) {
   const name = encodeURIComponent(props.path.split('/').at(-1)!)
   const fragment =
@@ -120,6 +138,7 @@ function insert(section: Section) {
     <button type="button" class="button copy-section-link" @click="copy(selected, true)">{{ labels.link }}</button>
     <button type="button" class="button section-source" @click="jump(selected)">{{ labels.source }}</button>
     <button type="button" class="button section-session" @click="insert(selected)">{{ labels.session }}</button>
+    <button type="button" class="button ask-claude" @click="ask(selected)">{{ t.reviewHandoff.ask }}</button>
     <div class="fold-actions">
       <button type="button" class="button fold-all" @click="fold(1)">{{ labels.all }}</button>
       <button type="button" class="button unfold-all" @click="fold(7)">{{ labels.none }}</button>
