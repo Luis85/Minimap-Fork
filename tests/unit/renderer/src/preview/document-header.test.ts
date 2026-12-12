@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { renderMarkdownFile, renderMarkdown } from '@src/renderer/src/preview/markdown'
-import empty from '../../../../../fixtures/markdown/empty.md?raw'
-import section from '../../../../../fixtures/markdown/section.md?raw'
-import spec from '../../../../../fixtures/markdown/spec.md?raw'
-import invalid from '../../../../../fixtures/markdown/invalid-yaml.md?raw'
+import empty from '@fixtures/markdown/empty.md?raw'
+import section from '@fixtures/markdown/section.md?raw'
+import spec from '@fixtures/markdown/spec.md?raw'
+import invalid from '@fixtures/markdown/invalid-yaml.md?raw'
 
 async function article(source: string, language: 'de' | 'en' = 'de') {
   const view = document.createElement('article')
