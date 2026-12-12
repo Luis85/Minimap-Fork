@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 84: Rückmeldung direkt am Text schreiben
 
 **What to build:** Eine Textauswahl öffnet die Eingabe mit Kommentar als Vorgabe.
@@ -16,3 +20,5 @@ M6 · Agenten-Review · [Spezifikation, Q33, Q34, Q35](../specs/markdown-experie
 - [ ] Überlappende Zitate und mehrzeilige Auswahl per Tastatur testen. Die Leseposition bleibt erhalten.
 
 ## Comments
+
+- 928b0ea4a gebaut in Welle 11, Prüfung am Ende.
