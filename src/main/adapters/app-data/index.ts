@@ -23,6 +23,8 @@ function normalised(file: AppFile, value: unknown): unknown {
 }
 
 /** Der Inhalt ohne `version`: Die Aufrufer sehen nur ihre Schlüssel. */
+function withoutVersion(value: Record<string, unknown> | undefined): Record<string, unknown> | undefined
+function withoutVersion(value: unknown): unknown
 function withoutVersion(value: unknown): unknown {
   if (!isRecord(value)) return value
   const { version: _version, ...rest } = value
@@ -57,6 +59,19 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
     writeJsonFile(path, { version: VERSION, ...value }, retry)
   }
 
+  const readChecked: AppData['readChecked'] = (file) => {
+    try {
+      const read = readJsonFileChecked(pathOf(file))
+      const value = normalised(file, read.value)
+      if (isNewer(value)) return { ok: false, reason: 'unsupported-version' }
+      if (read.corrupt || (value !== undefined && !isRecord(value))) return { ok: false, reason: 'corrupt' }
+      return { ok: true, value: withoutVersion(value) }
+    } catch (error) {
+      log?.error('app-data.read', error)
+      return { ok: false, reason: 'io' }
+    }
+  }
+
   return {
     removeHistoryVersion(file) {
       if (!/^markdown-history\/[a-f0-9]{64}\/v-[a-f0-9-]{36}\.json$/.test(file)) return { reason: 'unavailable' }
@@ -68,26 +83,11 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
       }
     },
     read: (file) => withoutVersion(normalised(file, readJsonFileChecked(pathOf(file)).value)),
+    readChecked,
     inspect(file) {
-      try {
-        const read = readJsonFileChecked(pathOf(file))
-        if (read.corrupt || isNewer(read.value)) return { kind: 'unavailable' }
-        const value = normalised(file, read.value)
-        if (value === undefined) return { kind: 'missing' }
-        if (!isRecord(value)) return { kind: 'unavailable' }
-        const { version: _version, ...contents } = value
-        return { kind: 'read', value: contents }
-      } catch (error) {
-        log?.error('app-data.read', error)
-        return { kind: 'unavailable' }
-      }
-    },
-    readChecked(file) {
-      const read = readJsonFileChecked(pathOf(file))
-      const value = normalised(file, read.value)
-      if (isNewer(value)) return { ok: false, reason: 'unsupported-version' }
-      if (read.corrupt || (value !== undefined && !isRecord(value))) return { ok: false, reason: 'corrupt' }
-      return { ok: true, value: withoutVersion(value) }
+      const result = readChecked(file)
+      if (!result.ok) return { kind: 'unavailable' }
+      return result.value === undefined ? { kind: 'missing' } : { kind: 'read', value: result.value }
     },
     setKey(file, key, value) {
       const path = pathOf(file)

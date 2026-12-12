@@ -304,6 +304,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(app.language, same(language))
   answer(settings.all, settingDefaults)
   answer(environments.recent, same(recent))
+  answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   answer(sessionRoutes.list, () => ({ revision: ++revision, sessions: view === 'start' ? [] : sessions }))
   answer(
     sessionRoutes.overviews,

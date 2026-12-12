@@ -23,7 +23,7 @@ import type { MenuHost } from '../../ports/menu-host'
 import type { FolderLog, StartReporter } from '../../diagnostics'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { Sessions } from '../../sessions'
+import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import type { Board } from '../../workflow'
 import type { LayoutStore, Leave, WorkspaceLibraryStore } from '../../windows'
@@ -40,6 +40,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
 import { routeInbox } from './inbox'
+import { routeNative } from './native'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { routePreview } from './preview'
 import { routeSearch } from './search'
@@ -121,6 +122,7 @@ export interface RouteDependencies {
   menus: MenuHost
   appData: AppData
   appFiles: AppFiles
+  nativeSessions: NativeSessions
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
@@ -166,6 +168,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
+      routeNative(router, parts.nativeSessions, registry, scopeOf),
       routeNewSession(router, {
         platform,
         cli,
@@ -240,7 +243,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSetup(router, { files, settings: parts.settings, appFiles, registry, log }),
       routeSettings(router, parts.settings),
-      routeTerminal(router, { data, sessions: list, registry, terminals, scopes, log }),
+      routeTerminal(router, { data, sessions: list, registry, terminals, scopes, log, pty }),
       routeShell(router, {
         platform,
         terminals,

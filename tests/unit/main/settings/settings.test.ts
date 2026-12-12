@@ -48,6 +48,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       markdownDoubleClick: true,
       markdownReader: settingDefaults().markdownReader,
       sessionTreeCollapsed: {},
+      preferredSessionKind: 'terminal',
       sessionsLayout: 'cards'
     })
     expect(log.info).not.toHaveBeenCalled()
@@ -171,4 +172,11 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     expect(log.error).toHaveBeenCalledWith('settings.write', expect.any(Error))
     expect(broadcast).toHaveBeenCalledOnce()
   })
+})
+it('behält die bevorzugte Session-Art auch nach Neustart und verwirft ungültige Werte', () => {
+  writeFileSync(file(), JSON.stringify({ preferredSessionKind: 'unknown' }))
+  expect(fresh().get('preferredSessionKind')).toBe('terminal')
+  fresh().set('preferredSessionKind', 'native')
+  expect(fresh().get('preferredSessionKind')).toBe('native')
+  expect(broadcast).toHaveBeenCalledWith(settingsContract.changed, { key: 'preferredSessionKind', value: 'native' })
 })

@@ -18,6 +18,7 @@ export const APP_FILES = {
   worktreeSetup: 'worktree-setup.json',
   reviewCompletions: 'review-completions.json',
   markdownDrafts: 'markdown-drafts.json',
+  nativeSessions: 'native-sessions.json',
   inboxDrafts: 'inbox-drafts.json'
 } as const
 
@@ -34,7 +35,9 @@ type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: 
  * ohne `version` gilt als Fassung 1. Gültiges JSON in anderer Form (Liste, Zahl, `null`)
  * gilt wie eine Datei, die kein JSON ist.
  */
-type CheckedAppData = { ok: true; value: unknown } | { ok: false; reason: 'corrupt' | 'unsupported-version' }
+type CheckedAppData =
+  | { ok: true; value: Record<string, unknown> | undefined }
+  | { ok: false; reason: 'corrupt' | 'unsupported-version' | 'io' }
 
 export interface AppData {
   /** Entfernt genau eine vom Index freigegebene lokale Markdown-Version. */
@@ -46,7 +49,7 @@ export interface AppData {
   read(file: AppFile): unknown
   /** Unterscheidet fehlende von unlesbaren, kaputten oder neueren Dateien. */
   inspect(file: AppFile): AppDataRead
-  /** Wie read, unterscheidet aber eine fehlende Datei von kaputten oder neueren Daten. */
+  /** `undefined` nur bei fehlender Datei. Unlesbare, kaputte oder neuere Dateien liefern einen Fehlergrund. */
   readChecked(file: AppFile): CheckedAppData
   /**
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.

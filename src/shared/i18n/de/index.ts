@@ -1,5 +1,8 @@
 /** Der deutsche Katalog. Er ist die Quelle: Sein Typ ist `Messages`. */
 import { documents } from './documents'
+import { nativeReferences } from './native-references'
+import { nativeOptions } from './native-options'
+import { nativeChat } from './native-chat'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
@@ -17,6 +20,9 @@ import { workflow } from './workflow'
 import { workspace } from './workspace'
 
 export const de = {
+  nativeReferences,
+  nativeOptions,
+  nativeChat,
   language,
   status,
   start,
@@ -32,7 +38,17 @@ export const de = {
   setup,
   inbox,
   inboxProfile,
-  sidebar
+  sidebar,
+  nativeDecision: {
+    command: 'Befehl ausführen?',
+    file: 'Dateiänderung erlauben?',
+    question: 'Rückfrage',
+    approve: 'Einmal erlauben',
+    deny: 'Ablehnen',
+    reply: 'Antworten',
+    waiting: 'Warte auf Bestätigung …',
+    failed: 'Antwort nicht bestätigt. Bitte prüfe den Lauf.'
+  }
 }
 
 export type Messages = typeof de
