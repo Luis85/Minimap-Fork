@@ -22,3 +22,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q19, Q75](../specs/markdown-experienc
 ## Comments
 
 - 216145ef1 gebaut in Welle 8, Prüfung am Ende.
+- 53 gezielte Tests, Chromium und WebKit mit allen Themes bei 200 % CSS-Zoom, inklusive Klappen und Tastaturbedienung.

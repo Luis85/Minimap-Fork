@@ -22,3 +22,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q43](../specs/markdown-experience.m
 ## Comments
 
 - 4b5217d89 gebaut in Welle 9, Prüfung am Ende.
+- 17 gezielte Tests, im Nachtest 9/9. Messung der Komplexität in den Vorschaukomponenten und den zwei neuen Logikdateien ohne Überschreitung.

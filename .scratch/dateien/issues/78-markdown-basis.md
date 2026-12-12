@@ -22,3 +22,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q44](../specs/markdown-experience.m
 ## Comments
 
 - f133fd1f1 gebaut in Welle 8, Prüfung am Ende.
+- 82837c9a8 behebt TS2322 in markdown-head.ts:28. Node-Typprüfung und Git-Tests 4/4 grün. Siehe [Vergleich](../../../docs/markdown-vergleich.md) und ADR 0020.
