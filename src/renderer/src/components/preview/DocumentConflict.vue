@@ -32,6 +32,12 @@ const stale = computed(
     versions.value?.hash !== remote.value?.hash || versions.value?.mine !== draft.value || notice.value !== 'changed'
 )
 
+const hasAction = computed(() => !!renamed.value || (notice.value === 'changed' && !!remote.value))
+const description = computed(() =>
+  versions.value?.conflicts ? labels.value.overlap(versions.value.conflicts) : labels.value.combined
+)
+const problem = computed(() => (stale.value ? labels.value.stale : failed.value ? labels.value.failed : ''))
+
 function compare() {
   if (!remote.value) return
   const mine = draft.value
@@ -57,7 +63,7 @@ function openRenamed() {
 </script>
 
 <template>
-  <div v-if="(notice === 'changed' && remote) || renamed" class="conflict-actions">
+  <div v-if="hasAction" class="conflict-actions">
     <button v-if="renamed" class="button open-renamed" type="button" @click="openRenamed">
       {{ labels.renamed(renamed) }}
     </button>
@@ -88,12 +94,12 @@ function openRenamed() {
         <pre class="merge-theirs" tabindex="0">{{ versions.theirs }}</pre>
       </section>
     </div>
-    <p>{{ versions.conflicts ? labels.overlap(versions.conflicts) : labels.combined }}</p>
+    <p>{{ description }}</p>
     <label
       >{{ labels.result }}
       <textarea class="merge-result" v-model="result" spellcheck="false" :disabled="saving"></textarea>
     </label>
-    <p v-if="failed || stale" class="merge-error" role="alert">{{ stale ? labels.stale : labels.failed }}</p>
+    <p v-if="problem" class="merge-error" role="alert">{{ problem }}</p>
     <footer>
       <button type="button" class="button merge-cancel" :disabled="saving" @click="versions = undefined">
         {{ t.files.editing.cancel }}

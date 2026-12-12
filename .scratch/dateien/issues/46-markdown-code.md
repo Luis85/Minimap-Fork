@@ -22,3 +22,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q13, Q14, Q71, Q72](../specs/markdown
 ## Comments
 
 - 379d1a20b gebaut in Welle 8, Prüfung am Ende.
+- Codeblöcke mit 29, 30 und 31 Zeilen in Unit-Tests, 15 sichtbare Zeilen und die Großansicht mit Chromium und WebKit geprüft.

@@ -49,10 +49,10 @@ import DocumentConflict from './DocumentConflict.vue'
 import DraftNotice from './DraftNotice.vue'
 import FilePreviewNotices from './FilePreviewNotices.vue'
 import FilePreviewBar from './FilePreviewBar.vue'
-import AppIcon from '../ui/AppIcon.vue'
+import { toLf } from '../../../../shared/text-shape'
+import type { ComparisonBase } from '../../composables/use-comparison-base'
+import DocumentActions from './DocumentActions.vue'
 import DocumentLayout from './DocumentLayout.vue'
-import HistoryButton from './HistoryButton.vue'
-import ReaderButton from './ReaderButton.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
 import { api } from '../../app/api'
 import { useExternalOpen } from '../../composables/use-external-open'
@@ -98,6 +98,7 @@ const isCanvas = name.toLowerCase().endsWith('.canvas')
 const isHtml = isHtmlFile(name)
 
 const preview = shallowRef<FilePreview>()
+const firstVersion = shallowRef<ComparisonBase>()
 /** Bei Markdown und HTML: der Quelltext statt der Darstellung. */
 const showSource = ref(false)
 /** Das Öffnen im Standardprogramm: läuft es noch, und warum es nicht ging. */
@@ -167,6 +168,8 @@ watch(
 
 /** Der Hauptprozess meldet jeden neuen Stand der Datei. */
 function received(update: FilePreview): void {
+  if (isMarkdown && !firstVersion.value && update.kind === 'text' && !update.truncated && !update.markdownMode)
+    firstVersion.value = { path: props.path, revision: update.hash, text: toLf(update.text) }
   const field = content.value?.area
   const caret =
     field && document.activeElement === field ? { start: field.selectionStart, end: field.selectionEnd } : undefined
@@ -185,6 +188,11 @@ function received(update: FilePreview): void {
 }
 
 const body = useTemplateRef<HTMLElement>('body')
+const readerPresentation = computed(() =>
+  asMarkdown.value
+    ? { style: readerStyle(settings.values.markdownReader), 'data-reader-theme': settings.values.markdownReader.theme }
+    : {}
+)
 const navigation = useTemplateRef('navigation')
 const conflict = useTemplateRef('conflict')
 /** Ein Sprung zur Zeile, der auf dieses Feld wartet (terminal/60). */
@@ -349,19 +357,17 @@ onBeforeUnmount(() => {
       @leave="leave"
     >
       <template #document-actions>
-        <ReaderButton v-if="asMarkdown && (modeSwitch || paged === 'deferred')" />
-        <HistoryButton v-if="editable && text !== undefined" :text="text" :path="path" @restore="session.input" />
-        <button
-          v-if="navigation?.available"
-          type="button"
-          class="button quiet square outline-toggle"
-          :aria-label="t.files.outline.title"
-          :title="t.files.outline.title"
-          :aria-expanded="navigation.expanded"
-          @click="navigation?.toggle()"
-        >
-          <AppIcon name="list" />
-        </button>
+        <DocumentActions
+          :opening="firstVersion"
+          :as-markdown="asMarkdown"
+          :mode-switch="modeSwitch"
+          :deferred="paged === 'deferred'"
+          :editable="editable"
+          :text="text"
+          :path="path"
+          :navigation="navigation"
+          @restore="session.input"
+        />
       </template>
     </FilePreviewBar>
     <p v-if="model.historyFailed.value" class="notice-banner" role="alert">{{ t.files.history.saveFailed }}</p>
@@ -380,6 +386,7 @@ onBeforeUnmount(() => {
     />
     <DocumentConflict v-if="isMarkdown" ref="conflict" :model="model" :pane="pane" />
     <DocumentLayout
+      :active="active"
       ref="navigation"
       :change="isMarkdown ? external : undefined"
       @acknowledge="external = undefined"
@@ -395,8 +402,7 @@ onBeforeUnmount(() => {
         class="body"
         @dblclick="fromReader"
         @contextmenu="fromReader"
-        :data-reader-theme="asMarkdown ? settings.values.markdownReader.theme : undefined"
-        :style="asMarkdown ? readerStyle(settings.values.markdownReader) : undefined"
+        v-bind="readerPresentation"
         :class="{ 'markdown-split': markdownSource && asMarkdown, 'has-canvas': showCanvas, 'has-frame': frameUrl }"
         tabindex="0"
         :aria-label="t.files.preview.content"

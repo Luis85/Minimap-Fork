@@ -22,3 +22,4 @@ M2 · Markdown-Elemente · [Spezifikation, Q17, Q75](../specs/markdown-experienc
 ## Comments
 
 - d4755ee29 gebaut in Welle 9, Prüfung am Ende.
+- Drei Chromium-Prüfungen und acht Integrationstests bestanden. [Bildbetrachter](../assets/markdown-experience/bildbetrachter.png). Die Zwischenablage wurde simuliert. Beim Kopieren gilt eine Grenze von 20 MiB und 16.777.216 Pixeln.

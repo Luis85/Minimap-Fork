@@ -22,3 +22,4 @@ M5 · Dokumentänderungen · [Spezifikation, Q59](../specs/markdown-experience.m
 ## Comments
 
 - 0315ef92b gebaut in Welle 9, Prüfung am Ende.
+- 80 gezielte Tests bestanden, fünf plattformspezifische Skips. Nachtest 15/15. Umbenennung nur bei eindeutiger Kennung im selben Ordner. Der Audit meldete MergeChoice als ungenutzten Export und saveNow mit Komplexität 21/21.

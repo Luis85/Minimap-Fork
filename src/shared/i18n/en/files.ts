@@ -1,3 +1,4 @@
+import { comparison } from './markdown-comparison'
 import { history } from './markdown-history'
 import { readerMessages } from './markdown-reader'
 import { markdown } from './markdown'
@@ -304,6 +305,7 @@ export const files: FilesMessages = {
   },
   ...readerMessages,
   history,
+  comparison,
   markdown,
   reading: {
     place: {

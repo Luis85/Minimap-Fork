@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 64: Text und Überschriften durchsuchen
 
 **What to build:** Die Suche unterscheidet gerenderten Inhalt, Quelle und Überschriften.
@@ -16,3 +20,5 @@ M3 · Navigation · [Spezifikation, Q30, Q31](../specs/markdown-experience.md) �
 - [ ] Treffer in eingeklapptem Code, ungültigen Ausdruck und Rückkehr per Esc zur Ausgangsposition prüfen.
 
 ## Comments
+
+- 1008bd28e gebaut in Welle 9, Prüfung am Ende.

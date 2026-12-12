@@ -106,6 +106,22 @@ describe('Lokale Markdown-Historie', () => {
     expect(list()).toEqual([safety])
     expect(archive.run(root, { action: 'open', path, id })).toEqual({ reason: 'missing' })
   })
+  it('trennt Prüfstand und Übergabe je Ordner und ersetzt gezielt nur den letzten Prüfstand', () => {
+    const { archive, list } = setup()
+    const checkpoint = (kind: 'review' | 'handoff', text: string) =>
+      archive.run(root, { action: 'checkpoint', path, kind, text })
+    checkpoint('review', 'Erste Prüfung')
+    const old = list()[0]!
+    checkpoint('handoff', 'Übergeben')
+    checkpoint('review', 'Zweite Prüfung')
+    expect(list().map((row) => row.kind)).toEqual(['review', 'handoff'])
+    expect(archive.run(root, { action: 'open', path, id: old.id })).toEqual({ reason: 'missing' })
+    expect(archive.run(absolutePath('/anderes'), { action: 'open', path, id: list()[0]!.id })).toEqual({
+      reason: 'missing'
+    })
+    expect(archive.run(root, { action: 'open', path, id: list()[0]!.id })).toMatchObject({ text: 'Zweite Prüfung' })
+  })
+
   it('bricht die Wiederherstellung ab, wenn die lokale Sicherung scheitert', () => {
     const { archive, list, data } = setup()
     archive.run(root, { action: 'name', path, name: 'A', text: 'Alt' })
