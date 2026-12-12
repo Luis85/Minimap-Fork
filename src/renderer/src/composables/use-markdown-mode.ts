@@ -17,6 +17,7 @@ interface Options {
   active: () => boolean
   body: Readonly<Ref<HTMLElement | null>>
   blocks: Readonly<Ref<MarkdownBlock[] | undefined>>
+  reveal: (element: Element) => void
   place: (target: LineTarget) => void
   cursor: () => { line: number } | undefined
 }
@@ -65,6 +66,7 @@ export function useMarkdownMode(options: Options) {
     const element = options.body.value?.querySelector<HTMLElement>('[data-source-block="' + block.id + '"]')
     if (!element) return
     destination = undefined
+    options.reveal(element)
     element.scrollIntoView({ block: 'center' })
   }
   watch(options.blocks, restore, { flush: 'post' })

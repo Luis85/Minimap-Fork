@@ -16,7 +16,12 @@ export function useRenderedPreview(
   profile: 'file' | 'ticket',
   /** Ob der Text zu sehen ist; bei HTML in der Vorschau etwa nicht, dann gibt es nichts darzustellen. */
   showsText: Readonly<Ref<boolean>> = computed(() => true)
-): { html: ComputedRef<string | undefined>; pending: ComputedRef<boolean>; blocks: ComputedRef<Rendered['blocks']> } {
+): {
+  html: ComputedRef<string | undefined>
+  pending: ComputedRef<boolean>
+  blocks: ComputedRef<Rendered['blocks']>
+  renderedSource: ComputedRef<string | undefined>
+} {
   /** `undefined`: Es gibt nichts einzufärben oder darzustellen. */
   const job = computed(() =>
     showsText.value
@@ -39,8 +44,9 @@ export function useRenderedPreview(
   /** Die Darstellung steht noch aus. Beim Code ist so lange der reine Text zu sehen. */
   const pending = computed(() => isRenderPending(rendered.value, job.value))
 
-  const renderer = createRenderer(({ kind }, result) => {
-    if (text.value !== undefined) rendered.value = { kind, ...result }
+  const renderer = createRenderer((request, result) => {
+    if (text.value !== undefined)
+      rendered.value = { kind: request.kind, source: request.kind === 'markdown' ? request.text : undefined, ...result }
   })
   watch(
     // Auch die Sprache: Die Darstellung fügt eigenen Text ein (Eigenschaften, Bild).
@@ -54,5 +60,10 @@ export function useRenderedPreview(
   )
   onBeforeUnmount(() => renderer.close())
 
-  return { html, pending, blocks: computed(() => rendered.value?.blocks) }
+  return {
+    html,
+    pending,
+    renderedSource: computed(() => rendered.value?.source),
+    blocks: computed(() => rendered.value?.blocks)
+  }
 }
