@@ -12,6 +12,12 @@
 
 Fehlt die gewählte Fassung, erklärt der Dialog den Grund. Bei einem schnellen Wechsel darf eine verspätete Antwort die neue Auswahl nicht überdecken. Ein Git-Fehler, eine neu angelegte Datei oder eine inzwischen gelöschte Version lassen den Editor unverändert.
 
+## Wortvergleich und Quelltext
+
+„Zurück“ und „Weiter“ wechseln zwischen erkannten Änderungen. Die Auswahl bleibt beim Wechsel zwischen Quelltext und Wortvergleich erhalten. Eindeutige Übereinstimmungen eines entfernten und eingefügten Zeilenblocks gelten als Verschiebung. Mehrdeutige Wiederholungen bleiben getrennt.
+
+Die Quellansicht hebt die betroffenen Zeilen hervor. Der Wortvergleich zeigt die jeweilige Stelle in der vorherigen und aktuellen Fassung mit Überschriften, Absätzen, Listen und Tabellen. Er verwendet nur Text und ausgewählte Strukturelemente. Links, Bilder und eingebettetes HTML werden nicht ausgeführt oder geladen. Damit die Ansicht auch bei großen Änderungen bedienbar bleibt, umfasst eine Probe höchstens 80 Zeilen und 8192 UTF-16-Einheiten pro Seite. Ein Hinweis macht den Ausschnitt kenntlich. Alle Zeilen sind in der Quellansicht verfügbar.
+
 ## Prüfstände und Übergaben erzeugen
 
 Die aufrufende Ansicht hält vor dem Start das Paar aus relativem Pfad und tatsächlich geprüftem oder übergebenem Text fest. Erst nach bestätigter Aktion ruft sie die Historie des Editors auf.

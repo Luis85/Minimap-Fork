@@ -4,7 +4,7 @@ import { useComparisonBase, type ComparisonDocument } from '../../composables/us
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
-import ComparisonSource from './ComparisonSource.vue'
+import ComparisonView from './ComparisonView.vue'
 
 const props = defineProps<ComparisonDocument>()
 const emit = defineEmits<{ close: [] }>()
@@ -43,7 +43,7 @@ const { choice, named, id, version, reason, busy } = useComparisonBase(props)
     </div>
     <p v-if="busy" role="status">{{ t.files.history.loading }}</p>
     <p v-else-if="reason" class="base-unavailable" role="status">{{ labels.missing[reason] }}</p>
-    <ComparisonSource v-else-if="version" :key="version.revision" :base="version.text" :current="text" />
+    <ComparisonView v-else-if="version" :key="version.revision" :base="version.text" :current="text" />
   </ModalDialog>
 </template>
 <style scoped>
