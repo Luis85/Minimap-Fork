@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { message, snapshot, uid } from '../../../../main/agent-inbox/delivery-fixture'
+import { message, snapshot, uid } from '@tests/fakes/inbox-snapshot'
 import { activeRecipients, initialRecipients } from '@src/renderer/src/agent-inbox/composer'
 import { timelineGroups } from '@src/renderer/src/agent-inbox/timeline'
 describe('Asynchroner Nachrichtenverlauf', () => {
