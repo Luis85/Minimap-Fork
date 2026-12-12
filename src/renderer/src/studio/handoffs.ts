@@ -4,7 +4,8 @@
  * die Zeile über der Liste zum letzten Auftrag des Prototyps sagt. Ohne Vue.
  */
 import type { Session } from '../../../shared/session'
-import type { HandoffRecord, HandoffState } from '../../../shared/studio/handoff'
+import type { HandoffRecord, HandoffState, ResultWay } from '../../../shared/studio/handoff'
+import type { StudioRefusal } from '../../../shared/studio/studio-refusal'
 import { agentNoteFor, type AgentNote, type HandoffView } from '../../../shared/studio/handoff-result'
 
 /** `send`: frei, gleich hinaus; `enqueue`: läuft oder braucht dich, „Wartet“; `resume`: erst fortsetzen. */
@@ -35,6 +36,10 @@ interface HandoffStrip {
   /** Hervorgehoben (fett), solange er wartet; keine Farbe (Amber gehört *braucht dich*). */
   strong: boolean
   actions: StripAction[]
+  /** Wie das Ergebnis zurückkommt, mit Grund beim Dateiweg (design-studio/24, N15). */
+  via?: ResultWay | undefined
+  /** Die Abweisungen des Studio-Werkzeugs, die jüngste zuletzt. */
+  refusals?: StudioRefusal[] | undefined
 }
 
 /** Der letzte Auftrag des Prototyps, der nicht verworfen ist; `undefined`, wenn es keinen gibt. */
@@ -46,7 +51,15 @@ export function latestHandoff(
 }
 
 export function handoffStrip(record: HandoffRecord, session: SessionNow): HandoffStrip {
-  const { id, state } = record
+  const { via, refusals } = record
+  const extra = {
+    ...(via && { via }),
+    ...(refusals?.length ? { refusals: refusals.map(({ reason }) => reason) } : {})
+  }
+  return { ...stripState(record, session), ...extra }
+}
+
+function stripState({ id, state }: HandoffRecord, session: SessionNow): HandoffStrip {
   if (state === 'waiting' && needsResume(session))
     return { id, word: 'ended', strong: false, actions: ['discard', 'resume'] }
   if (state === 'waiting') return { id, word: state, strong: true, actions: ['hold'] }

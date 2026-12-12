@@ -281,4 +281,22 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
     expect(text).not.toContain(world.directory)
     expect(text).not.toMatch(/^(session|run|account|profile)\s*:/m)
   })
+
+  it('Session mit Studio-Werkzeug: der Auftrag bittet um report_result, nicht um die Datei (design-studio/24, S8)', async () => {
+    const words = messages().studio.handoff.document
+    const queue = make({ resultWay: () => ({ kind: 'tool' }) })
+    await queue.send(world.env, await request(), kunde)
+    const text = await readFile(handoffFile(world.env), 'utf8')
+    expect(text).toContain(words.toolHint)
+    expect(text).not.toContain(words.resultHint)
+    expect(queue.of(world.env)[0]?.via).toEqual({ kind: 'tool' })
+  })
+
+  it('andere Sessions bleiben auf dem Dateiweg, mit Grund (Q15, N15)', async () => {
+    const words = messages().studio.handoff.document
+    const queue = make({ resultWay: () => ({ kind: 'file', reason: 'not-studio-started' }) })
+    await queue.send(world.env, await request(), kunde)
+    expect(await readFile(handoffFile(world.env), 'utf8')).toContain(words.resultHint)
+    expect(queue.of(world.env)[0]?.via).toEqual({ kind: 'file', reason: 'not-studio-started' })
+  })
 })

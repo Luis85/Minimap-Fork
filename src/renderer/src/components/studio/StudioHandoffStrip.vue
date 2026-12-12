@@ -25,6 +25,16 @@ const word = computed(() => {
   if (!now) return ''
   return now === 'ended' ? words.value.ended : words.value.state[now]
 })
+/** Wie das Ergebnis zurückkommt, beim Dateiweg mit Grund (design-studio/24, N15). */
+const way = computed(() => {
+  const via = strip.value?.via
+  if (!via) return undefined
+  if (via.kind === 'tool') return words.value.way.tool
+  return `${words.value.way.file} · ${words.value.fileReasons[via.reason]}`
+})
+const refusals = computed(() =>
+  (strip.value?.refusals ?? []).map((reason) => words.value.refused(words.value.refusals[reason]))
+)
 const labels = computed<Record<StripAction, string>>(() => ({
   hold: words.value.hold,
   discard: words.value.discard,
@@ -65,9 +75,13 @@ function run(action: StripAction, id: string): void {
     >
       {{ labels[action] }}
     </button>
-    <div v-if="open && store.stripItems" class="detail" data-handoff-detail>
-      <span v-if="store.stripItems.missing" class="word">{{ words.missingFile }}</span>
-      <div v-for="item in store.stripItems.items" :key="item.note" class="item" data-handoff-item>
+    <div v-if="open && (store.stripItems || way)" class="detail" data-handoff-detail>
+      <span v-if="way" class="word" data-handoff-way>{{ way }}</span>
+      <ul v-if="refusals.length" class="refusals" data-handoff-refusals>
+        <li v-for="(refusal, index) in refusals" :key="index">{{ refusal }}</li>
+      </ul>
+      <span v-if="store.stripItems?.missing" class="word">{{ words.missingFile }}</span>
+      <div v-for="item in store.stripItems?.items ?? []" :key="item.note" class="item" data-handoff-item>
         <span class="line">
           <span class="mono">{{ item.no }}</span>
           <span>{{ words.sentRevision(item.revision) }}</span>
@@ -144,5 +158,12 @@ function run(action: StripAction, id: string): void {
 
 .action {
   color: var(--accent);
+}
+
+.refusals {
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  list-style: none;
 }
 </style>

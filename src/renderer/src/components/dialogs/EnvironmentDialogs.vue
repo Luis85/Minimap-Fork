@@ -68,10 +68,11 @@ function continueWithFile(choice: TemplateChoice): void {
 function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
   const preset = open.value?.kind === 'new-session' ? open.value.preset : undefined
   const subject = presetSubject(preset)
-  // Aus dem Studio: Nach dem Start gehört die Session zum Prototyp (design-studio/08, Q8).
+  // Aus dem Studio: Nach dem Start gehört die Session zum Prototyp (design-studio/08, Q8)
+  // und bekommt beim ersten Start das Werkzeug `report_result` (design-studio/24).
   studio.expectStart(preset?.prototype, request)
   dialogs.close('new-session')
-  void worktrees.start(request, link, subject, 'shown')
+  void worktrees.start(preset?.prototype ? { ...request, studio: true } : request, link, subject, 'shown')
 }
 </script>
 

@@ -24,7 +24,8 @@ import {
   handoffPath,
   type HandoffRecord,
   type HandoffState,
-  type HandoffWords
+  type HandoffWords,
+  type ResultWay
 } from '../../shared/studio/handoff'
 import { fileSourceRoot } from '../../shared/studio/source-root'
 import type { TerminalScreen } from '../../shared/terminal'
@@ -59,6 +60,11 @@ export interface HandoffQueueParts {
   endTyping(sessionId: SessionId): void
   platform: PathPlatform
   words(): HandoffWords
+  /**
+   * Wie das Ergebnis eines Auftrags an diese Session zurückkommt (design-studio/24):
+   * über `report_result` (der Agent schreibt die Datei dann nicht) oder über die Datei.
+   */
+  resultWay?: ((session: SessionId) => ResultWay) | undefined
   now(): Date
   pause(ms: number): Promise<void>
   /** Das Journal einer Umgebung hat sich geändert. */
@@ -244,9 +250,12 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     const workFolder = where === 'session' ? gitFolder(root) : environment
     const path = handoffPath(request.id, entryInside(root, session.cwd, parts.platform) ?? '')
     const createdAt = parts.now().toISOString()
+    const via = parts.resultWay?.(session.id)
+    const words = parts.words()
     const written = await freezeHandoff(parts.files, environment, workFolder, request, {
       createdAt,
-      words: parts.words()
+      // S8: nur einer schreibt in die Datei; mit Werkzeug der Hauptprozess, nicht der Agent.
+      words: via?.kind === 'tool' ? { ...words, resultHint: words.toolHint } : words
     })
     if ('reason' in written) return written
     const notes = request.items.map(({ note }) => note)
@@ -258,7 +267,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       state: 'waiting',
       path,
       where,
-      updatedAt: createdAt
+      updatedAt: createdAt,
+      ...(via && { via })
     }
     save(environment, record, 'waiting')
     await attempt(record.id, true)

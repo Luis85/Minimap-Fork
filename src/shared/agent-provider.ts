@@ -47,6 +47,10 @@ export const turnInputSchema = v.object({
   capabilityProfile: capabilityProfileSchema,
   model: v.optional(v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/))),
   effort: v.optional(v.picklist(efforts)),
+  // Die Datei für `--mcp-config` mit dem Studio-Werkzeug (design-studio/24); ohne bleiben alle MCP-Werkzeuge gesperrt.
+  studioMcpConfig: v.optional(
+    v.custom<AbsolutePath>((value) => typeof value === 'string' && /^(?:[A-Za-z]:[\\/]|\/)[^\n]*\.json$/.test(value))
+  ),
   // Zeitpunkt in Millisekunden seit 1970.
   deadline: v.pipe(v.number(), v.integer(), v.minValue(0))
 })

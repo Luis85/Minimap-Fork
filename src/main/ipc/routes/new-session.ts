@@ -84,7 +84,7 @@ function dialogInput(
     // Der Start geht vor.
     log.error('Wahl für den Schnellstart merken', error)
   }
-  return { ...choices, name: request.name, prompt: request.prompt }
+  return { ...choices, name: request.name, prompt: request.prompt, ...(request.studio && { studio: true }) }
 }
 
 export interface NewSessionRouteDependencies extends NewSessionDependencies {

@@ -110,6 +110,29 @@ describe('Argumente für eine neue Claude-Session', () => {
     expect(newSessionArguments({ folder: '', prompt: 'update' })).toEqual(['--bg', '--', 'update '])
     expect(newSessionArguments({ folder: '' })).toEqual(['--bg'])
   })
+
+  it('aus dem Studio: nur der Server „studio“ und nur report_result, vor dem Prompt (design-studio/24)', () => {
+    expect(
+      newSessionArguments({
+        folder: '',
+        model: 'haiku',
+        studio: true,
+        mcpConfig: '/daten/studio-tool/k.json',
+        prompt: 'Los'
+      })
+    ).toEqual([
+      '--bg',
+      '--model=haiku',
+      '--mcp-config',
+      '/daten/studio-tool/k.json',
+      '--strict-mcp-config',
+      '--allowedTools',
+      'mcp__studio__report_result',
+      '--',
+      'Los '
+    ])
+    expect(newSessionArguments({ folder: '', studio: true, prompt: 'Los' })).toEqual(['--bg', '--', 'Los '])
+  })
 })
 
 describe('Kurze IDs', () => {

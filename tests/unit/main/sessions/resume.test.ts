@@ -198,6 +198,43 @@ describe('Fortsetzen: was vor dem Start geprüft wird', () => {
   })
 })
 
+describe('Fortsetzen mit Studio-Werkzeug (design-studio/24)', () => {
+  it('tauscht vor dem Wecken das Token, bei `attach` wie bei `--bg --resume`, ohne neue Schalter', async () => {
+    const order: string[] = []
+    const wake = vi.fn(async (id: SessionId) => void order.push(`wake ${id}`))
+    const stopped = fake({
+      wake,
+      whereabouts: vi.fn(async () => ({ running: false, stoppedAttachId: 'gestoppt' as never })),
+      holdStarting: vi.fn(() => void order.push('attach'))
+    })
+    const owner = window()
+    await resumeSession(stopped, absolutePath('/umgebung'), sid('gestoppt-24'), owner)
+    scopes.endScopeOf(owner)
+    const ended = fake(
+      { wake, sessionIdOf: vi.fn(async () => 'beendet-24') },
+      {
+        resumeInBackground: vi.fn(async (...args: unknown[]) => {
+          order.push(`resume ${JSON.stringify(args.slice(0, 1))}`)
+          return { attachId: kurz, output: '', copy: false }
+        })
+      }
+    )
+    const second = window()
+    await resumeSession(ended, absolutePath('/umgebung'), sid('beendet-24'), second)
+    scopes.endScopeOf(second)
+    expect(order).toEqual(['wake gestoppt-24', 'attach', 'wake beendet-24', 'resume ["beendet-24"]'])
+  })
+
+  it('weckt keine, die im Hintergrund läuft', async () => {
+    const wake = vi.fn(async () => {})
+    const deps = fake({ wake, whereabouts: vi.fn(async () => ({ running: true, location: 'background' as const })) })
+    const owner = window()
+    await resumeSession(deps, absolutePath('/umgebung'), sid('laeuft-24'), owner)
+    scopes.endScopeOf(owner)
+    expect(wake).not.toHaveBeenCalled()
+  })
+})
+
 describe('Fortsetzen im Hintergrund', () => {
   it('startet claude --bg --resume im Arbeitsordner und prüft die ID danach', async () => {
     const deps = fake({ sessionIdOf: vi.fn(async () => 'gestartet') })

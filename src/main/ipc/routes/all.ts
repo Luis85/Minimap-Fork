@@ -5,6 +5,7 @@
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio } from '../../browser'
+import type { StudioTool } from '../../studio'
 import type { AutopilotQuestions, InboxDelivery, InboxReadModel, InboxThreadWriter } from '../../agent-inbox'
 import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
@@ -137,6 +138,8 @@ export interface RouteDependencies {
   startReport: StartReporter
   /** Die Browser-Tabs des Studios (design-studio/09). */
   browser: BrowserStudio
+  /** Das Studio-Werkzeug `report_result` (design-studio/24). */
+  studioTool: StudioTool
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (technik/123). */
@@ -180,7 +183,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         appData,
         registry,
         log,
-        worktrees: parts.worktrees
+        worktrees: parts.worktrees,
+        studioTool: parts.studioTool
       }),
       routeExplorer(router, {
         host,
@@ -270,6 +274,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         sessions: list,
         terminals,
         platform: pathPlatformFor(host),
+        tool: parts.studioTool,
         log
       })
     ],

@@ -49,7 +49,8 @@ const newSessionRequest = schemaOf<NewSessionRequest>()(
     permissionMode: v.optional(v.picklist(permissionModes)),
     name,
     prompt,
-    worktree: v.optional(worktreeRequest)
+    worktree: v.optional(worktreeRequest),
+    studio: v.optional(v.literal(true))
   })
 )
 

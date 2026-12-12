@@ -206,3 +206,33 @@ it.skipIf(process.env['MINIMAP_REAL_CLAUDE_TURN'] !== '1')(
   },
   35_000
 )
+
+describe('Studio-Werkzeug im Turn (design-studio/24)', () => {
+  /** Ein `claude -p`, das nur die Argumente festhält: angemeldet, der Turn endet ohne Ausgabe. */
+  async function turnArgs(extra: Partial<TurnInput>): Promise<readonly string[]> {
+    const calls: (readonly string[])[] = []
+    const print: NonNullable<ClaudeProcess['printClaude']> = async (args, _options, stdout) => {
+      calls.push(args)
+      if (args.includes('auth')) stdout(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' }))
+      return { exitCode: 0, stderr: '' }
+    }
+    await events(extra, undefined, claudeTurns(print, policy))
+    return calls[1] ?? []
+  }
+
+  it('ohne Werkzeug: keine MCP-Server des Nutzers und jedes MCP-Werkzeug gesperrt', async () => {
+    const args = await turnArgs({})
+    expect(args).toContain('--strict-mcp-config')
+    expect(args.join(' ')).toContain('--disallowedTools mcp__*')
+    expect(args).not.toContain('--mcp-config')
+  })
+
+  it('mit Werkzeug: nur die Datei des Studios und nur report_result', async () => {
+    const config = absolutePath(resolve('/daten/studio-tool/k.json'))
+    const args = await turnArgs({ studioMcpConfig: config })
+    expect(args.join(' ')).toContain(
+      `--mcp-config ${config} --strict-mcp-config --allowedTools mcp__studio__report_result`
+    )
+    expect(args).not.toContain('--disallowedTools')
+  })
+})

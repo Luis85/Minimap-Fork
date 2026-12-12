@@ -4,6 +4,7 @@ import type { AgentTurns } from '../../ports/agent-provider'
 import type { ClaudePrintOptions, ClaudeProcess } from '../../ports/claude-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { ClaudeTurnOutput } from './turn-output'
+import { REPORT_RESULT_TOOL } from '../../../shared/studio/studio-tool'
 import type { ClaudeTurnSettings } from './turn-settings'
 
 type Print = NonNullable<ClaudeProcess['printClaude']>
@@ -47,6 +48,15 @@ const providerContext = [
   'reply and request_human require a body. delegate requires a body and a target from the allowed recipients.'
 ].join(' ')
 
+/**
+ * Nie die MCP-Server des Nutzers (`--strict-mcp-config`); mit dem Studio-Werkzeug
+ * (design-studio/24) nur dessen `report_result`, sonst gar kein MCP-Werkzeug.
+ */
+const mcpArgs = ({ studioMcpConfig }: TurnInput): string[] =>
+  studioMcpConfig
+    ? ['--mcp-config', studioMcpConfig, '--strict-mcp-config', '--allowedTools', REPORT_RESULT_TOOL]
+    : ['--strict-mcp-config', '--disallowedTools', 'mcp__*']
+
 function turnArgs(input: TurnInput, permissions: object): string[] {
   const { capabilityProfile: profile, model, effort, session } = input
   const mode = profile === 'read-only' ? 'plan' : profile === 'edit' ? 'acceptEdits' : 'dontAsk'
@@ -68,9 +78,7 @@ function turnArgs(input: TurnInput, permissions: object): string[] {
     mode,
     '--permission-prompts',
     'none',
-    '--strict-mcp-config',
-    '--disallowedTools',
-    'mcp__*',
+    ...mcpArgs(input),
     '--settings',
     JSON.stringify({ disableAllHooks: true, permissions: rules }),
     '--json-schema',

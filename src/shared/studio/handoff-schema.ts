@@ -5,9 +5,10 @@
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { HANDOFF_STATES, MAX_HANDOFF_ITEMS, RUN_OUTCOMES } from './handoff'
+import { FILE_WAY_REASONS, HANDOFF_STATES, MAX_HANDOFF_ITEMS, RUN_OUTCOMES } from './handoff'
 import { MAX_AGENT_FIELD, MAX_AGENT_TEXT, MAX_RESULT_NOTES } from './handoff-result'
 import { isStudioId, type StudioIdPrefix } from './ids'
+import { STUDIO_REFUSALS } from './studio-refusal'
 
 const studioIdOf = (prefix: StudioIdPrefix) =>
   v.pipe(
@@ -31,7 +32,26 @@ export const handoffRecordSchema = v.object({
   updatedAt: v.pipe(v.string(), v.maxLength(64)),
   // Neu mit design-studio/18; was nicht passt, gilt als nicht gesetzt, der Eintrag bleibt.
   outcome: v.fallback(v.optional(v.picklist(RUN_OUTCOMES)), undefined),
-  reviewed: v.fallback(v.optional(v.pipe(v.array(noteIdSchema), v.maxLength(MAX_HANDOFF_ITEMS))), undefined)
+  reviewed: v.fallback(v.optional(v.pipe(v.array(noteIdSchema), v.maxLength(MAX_HANDOFF_ITEMS))), undefined),
+  // Neu mit design-studio/24, ebenso nachsichtig.
+  via: v.fallback(
+    v.optional(
+      v.variant('kind', [
+        v.object({ kind: v.literal('tool') }),
+        v.object({ kind: v.literal('file'), reason: v.picklist(FILE_WAY_REASONS) })
+      ])
+    ),
+    undefined
+  ),
+  refusals: v.fallback(
+    v.optional(
+      v.pipe(
+        v.array(v.object({ reason: v.picklist(STUDIO_REFUSALS), at: v.pipe(v.string(), v.maxLength(64)) })),
+        v.maxLength(10)
+      )
+    ),
+    undefined
+  )
 })
 
 const textOf = (max: number) => v.pipe(v.string(), v.maxLength(max))

@@ -72,6 +72,8 @@ export interface NewSessionRequest extends NewSessionChoices {
   name: string
   prompt: string
   worktree?: WorktreeRequest | undefined
+  /** Das Studio startet die Session für einen Prototyp: Sie bekommt das Werkzeug `report_result` (design-studio/24). */
+  studio?: true | undefined
 }
 
 /**

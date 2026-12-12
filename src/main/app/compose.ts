@@ -76,6 +76,8 @@ import type { Page } from '../ports/page'
 import type { BrowserHost } from '../ports/browser-host'
 import type { CaptureStore } from '../ports/capture-store'
 import { browserTabsOf } from './browser-sources'
+import type { StudioToolHost } from '../ports/studio-tool'
+import { createAppStudioTool } from './studio-tool-parts'
 import { createWindowScopes } from '../page/window-scope'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow, workflowState } from '../workflow'
@@ -119,6 +121,8 @@ export interface AppParts {
   browserHost(log: Pick<Logger, 'error'>): BrowserHost
   /** Die Aufnahmen des Studios in den lokalen App-Daten (Port `CaptureStore`, design-studio/14). */
   captureStore(file: AppFiles['file']): CaptureStore
+  /** Pipe und Dateien des Studio-Werkzeugs `report_result` (design-studio/24); ohne bleibt das Studio beim Dateiweg. */
+  studioTool?(appFiles: AppFiles): StudioToolHost
 }
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */
@@ -334,6 +338,10 @@ function build(
     log
   })
   own(sessions)
+  // Das Studio-Werkzeug `report_result` (design-studio/24): Token je Start, vor jedem Wecken ein neues.
+  const studioTool = own(
+    createAppStudioTool({ host: parts.studioTool?.(appFiles), appData, files, platform: platform.id, cli, log })
+  )
   // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
   const actions = sessionActions(sessions, {
     platform,
@@ -343,7 +351,8 @@ function build(
     dialog,
     scopeOf,
     terminals,
-    worktrees
+    worktrees,
+    wake: studioTool.wake
   })
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
@@ -411,7 +420,8 @@ function build(
         workspaceLibrary: createWorkspaceLibrary(appData, log),
         log,
         startReport,
-        browser
+        browser,
+        studioTool
       })
     )
   }

@@ -108,6 +108,19 @@ export interface NewSessionDependencies {
      */
     agentWorktreeOf(environmentPath: string, worktreePath: string): Promise<AgentWorktree>
   }
+  /**
+   * Das Studio-Werkzeug (design-studio/24): Für einen Start aus dem Studio die
+   * Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`.
+   * Fehlt es oder gibt es nichts, bleibt die Session auf dem Dateiweg.
+   */
+  studioTool?:
+    | {
+        start(
+          environment: AbsolutePath,
+          root: AbsolutePath
+        ): Promise<{ config: string; bind(session: SessionId): void; cancel(): void } | undefined>
+      }
+    | undefined
 }
 
 /**
@@ -365,14 +378,14 @@ async function placeWithWorktree(
 
 async function start(
   dependencies: NewSessionDependencies,
+  environmentPath: AbsolutePath,
   input: StartInput,
   progress: (phase: StartPhase) => void,
   viaTerminal: RunInTerminal | undefined,
   place: () => Promise<Place>
 ): Promise<{ sessionId: SessionId; attachId: AttachId }> {
-  const { platform, cli, data, files, sessionIdOf } = dependencies
   const { path: root, worktree } = await place()
-  const cwd = await resolveFolder(files, root, input.folder)
+  const cwd = await resolveFolder(dependencies.files, root, input.folder)
   if (!cwd) {
     throw new Failed('invalid-input', messages().failures.newSession.notAFolder(input.folder))
   }
@@ -380,6 +393,29 @@ async function start(
   const env = worktree && worktreeEnvironment(worktree)
   const filled: StartInput =
     input.prompt === undefined ? input : { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
+  // Aus dem Studio: das Werkzeug `report_result` nur bei diesem ersten Start (design-studio/24).
+  const tool = input.studio ? await dependencies.studioTool?.start(environmentPath, root) : undefined
+  try {
+    const started = await launch(dependencies, tool ? { ...filled, mcpConfig: tool.config } : filled, cwd, env, {
+      progress,
+      viaTerminal
+    })
+    tool?.bind(started.sessionId)
+    return started
+  } catch (error) {
+    tool?.cancel()
+    throw error
+  }
+}
+
+async function launch(
+  dependencies: NewSessionDependencies,
+  filled: StartInput,
+  cwd: AbsolutePath,
+  env: ExtraEnvironment,
+  { progress, viaTerminal }: { progress: (phase: StartPhase) => void; viaTerminal: RunInTerminal | undefined }
+): Promise<{ sessionId: SessionId; attachId: AttachId }> {
+  const { platform, cli, data, sessionIdOf } = dependencies
   progress('launching')
   const launchedAt = Date.now()
   const { attachId, output } = await timeOperation('sessions:start.cli', () =>
@@ -452,7 +488,7 @@ export function startNewSession(
   const notes: StartNotes = {}
   const report = { progress, output, signal, copyNote, hold: done.hold }
   const place = () => placeWithWorktree(dependencies, environmentPath, worktree, report, notes)
-  return start(dependencies, input, progress, viaTerminal, place).then(
+  return start(dependencies, environmentPath, input, progress, viaTerminal, place).then(
     ({ sessionId, attachId }): StartSessionResult => {
       done({ id: sessionId, attachId })
       return { ok: true, sessionId }
