@@ -1,0 +1,34 @@
+import type { ScopeOf } from '../page/window-scope'
+import type { WindowRegistry } from '../ports/window-registry'
+import {
+  startNewSession,
+  resumeSession,
+  type Sessions,
+  type NewSessionDependencies,
+  type ResumeDependencies
+} from '../sessions'
+import type { Terminals } from '../terminal'
+import { createInteractiveExecutor } from '../workflows'
+import { createPromptPort } from './workflow-session-delivery'
+
+interface Parts {
+  start: NewSessionDependencies
+  resume: ResumeDependencies
+  list: Pick<Sessions, 'environmentSessions' | 'isInboxSession' | 'listedAfresh' | 'schedulePush'>
+  terminals: Pick<Terminals, 'terminalOwner' | 'beginPrompt' | 'endPrompt' | 'isStopping' | 'terminalForInput'>
+  scopeOf: ScopeOf
+  registry: Pick<WindowRegistry, 'environmentOf'>
+}
+
+export function createWorkflowInteractive(parts: Parts) {
+  const port = createPromptPort({
+    list: parts.list,
+    terminals: parts.terminals,
+    scopeOf: parts.scopeOf,
+    project: (page) => parts.registry.environmentOf(page)?.path,
+    start: ({ environment, page, signal }, input) =>
+      startNewSession(parts.start, environment, input, page, undefined, undefined, undefined, undefined, signal),
+    resume: ({ environment, page }, id) => resumeSession(parts.resume, environment, id, page)
+  })
+  return createInteractiveExecutor(port)
+}

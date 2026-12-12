@@ -51,7 +51,7 @@ export const noAccess: SessionAccess = {
   resuming: {},
   stopping: {},
   rounds: {},
-  renaming: {},
+  typing: {},
   attaching: {}
 }
 
@@ -386,9 +386,14 @@ function stopDone(state: SessionAccess, { sessionId, stopped }: Of<'stop-done'>)
   return andThen(done, (current) => advanceAll(current, 'stop'))
 }
 
-function renameBegin(state: SessionAccess, { sessionId }: { sessionId: SessionId }): AccessStep {
-  if (sessionId in state.renaming) return { state, effects: [{ kind: 'rename-refused', sessionId }] }
-  return { state: { ...state, renaming: { ...state.renaming, [sessionId]: true } }, effects: [] }
+function beginTyping(state: SessionAccess, sessionId: SessionId, kind: 'prompt' | 'rename'): AccessStep {
+  if (sessionId in state.typing)
+    return { state, effects: [{ kind: kind === 'rename' ? 'rename-refused' : 'prompt-refused', sessionId }] }
+  return same({ ...state, typing: { ...state.typing, [sessionId]: kind } })
+}
+function endTyping(state: SessionAccess, sessionId: SessionId, kind: 'prompt' | 'rename'): AccessStep {
+  if (state.typing[sessionId] !== kind) return same(state)
+  return same({ ...state, typing: without(state.typing, sessionId) })
 }
 
 /**
@@ -480,8 +485,10 @@ const handlers: Handlers = {
   'resume-done': resumeDone,
   'stop-begin': stopBegin,
   'stop-done': stopDone,
-  'rename-begin': renameBegin,
-  'rename-done': (state, { sessionId }) => same({ ...state, renaming: without(state.renaming, sessionId) }),
+  'rename-begin': (state, { sessionId }) => beginTyping(state, sessionId, 'rename'),
+  'rename-done': (state, { sessionId }) => endTyping(state, sessionId, 'rename'),
+  'prompt-begin': (state, { sessionId }) => beginTyping(state, sessionId, 'prompt'),
+  'prompt-done': (state, { sessionId }) => endTyping(state, sessionId, 'prompt'),
   'attach-begin': attachBegin,
   'looked-up': lookedUp,
   checked,

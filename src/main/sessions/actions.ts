@@ -97,7 +97,7 @@ export function sessionActions(sessions: Sessions, sources: ActionSources): Sess
       listedAfresh,
       continuationOf,
       isChanging: terminals.isChanging,
-      terminalOf: terminals.terminalForRenaming,
+      terminalOf: terminals.terminalForInput,
       beginRename: terminals.beginRename,
       endRename: terminals.endRename,
       writeTitle: (sessionId, title, dir) => data.renameSession(sessionId, title, dir),

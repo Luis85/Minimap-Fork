@@ -2942,6 +2942,101 @@
           ]
         }
       ]
+    },
+    {
+      "note": "Eine automatische Anweisung belegt die Eingabe bis zum Ende und schließt andere Anweisungen und Umbenennen aus",
+      "steps": [
+        {
+          "event": {
+            "type": "prompt-begin",
+            "sessionId": "s"
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "prompt-begin",
+            "sessionId": "s"
+          },
+          "effects": [
+            {
+              "kind": "prompt-refused",
+              "sessionId": "s"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "rename-begin",
+            "sessionId": "s"
+          },
+          "effects": [
+            {
+              "kind": "rename-refused",
+              "sessionId": "s"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "rename-done",
+            "sessionId": "s"
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "prompt-begin",
+            "sessionId": "s"
+          },
+          "effects": [
+            {
+              "kind": "prompt-refused",
+              "sessionId": "s"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "prompt-done",
+            "sessionId": "s"
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "rename-begin",
+            "sessionId": "s"
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "prompt-begin",
+            "sessionId": "s"
+          },
+          "effects": [
+            {
+              "kind": "prompt-refused",
+              "sessionId": "s"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "rename-done",
+            "sessionId": "s"
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "prompt-begin",
+            "sessionId": "s"
+          },
+          "effects": []
+        }
+      ]
     }
   ]
 }

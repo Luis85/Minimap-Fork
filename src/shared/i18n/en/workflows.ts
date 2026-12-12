@@ -1,9 +1,11 @@
 import { workflowLibrary } from './workflow-library'
+import { workflowDecision } from './workflow-decision'
 import { workflowCanvas } from './workflow-canvas'
 
 export const workflows = {
   library: workflowLibrary,
   canvas: workflowCanvas,
+  decision: workflowDecision,
   title: 'Workflows',
   newWorkflow: 'New workflow',
   name: 'Name',
