@@ -8,7 +8,7 @@ import type { InboxClaims } from './claims'
 import { scanProfiles, type InboxScan } from './scan'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { AppData } from '../ports/app-data'
-import type { ArgumentsOf } from './mcp-tools'
+import type { ToolCall, ArgumentsOf } from './mcp-tools'
 
 export type Peer = InboxRoot & InboxPeer
 export interface McpParts {
@@ -18,6 +18,7 @@ export interface McpParts {
   files: EnvironmentFiles
   data: AppData
   desktop?: boolean
+  managed?: { handle(peer: Peer, request: ToolCall): Promise<unknown> } | undefined
 }
 export const unauthorized = { reason: 'unauthorized' } as const
 export const invalid = { reason: 'invalid_input' } as const
@@ -85,7 +86,7 @@ export function session(parts: McpParts, peer: Peer, scan: InboxScan, grant: Inb
     const check = parts.access.authorize(channel, grant.generation, rules, right, to)
     return 'value' in check && check.value === actor
   }
-  return { peer, scan, actor, allowed, permits, grant, parts }
+  return { peer, scan, actor, allowed, permits, grant, parts, generation: grant.generation }
 }
 export type Session = ReturnType<typeof session>
 

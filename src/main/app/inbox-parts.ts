@@ -2,6 +2,7 @@ import {
   createInboxCoordinator,
   createInboxClaims,
   createInboxMcp,
+  createManagedInbox,
   createInboxDispatch,
   createInboxAccess,
   createInboxDelivery,
@@ -76,6 +77,20 @@ export function createAppInbox(
   const claims = inboxCoordinator && createInboxClaims(inboxCoordinator)
   const dispatch =
     inboxCoordinator && inboxAccess && claims && createInboxDispatch(inboxCoordinator, claims, inboxAccess, files)
+  const managed =
+    inboxCoordinator &&
+    inboxAccess &&
+    claims &&
+    parts.host?.issueTurn &&
+    createManagedInbox({
+      coordinator: inboxCoordinator,
+      claims,
+      access: inboxAccess,
+      files,
+      data: parts.data,
+      issue: parts.host.issueTurn,
+      lease: terminals.withBackgroundLease
+    })
   if (inboxCoordinator && inboxAccess && claims) {
     inboxCoordinator.onCommand(
       createInboxMcp({
@@ -84,12 +99,14 @@ export function createAppInbox(
         claims,
         files,
         data: parts.data,
+        managed,
         desktop: true
       }).handle
     )
   }
   const inboxDelivery = createInboxDelivery({
     ...(dispatch ? { dispatch } : {}),
+    ...(managed ? { managed } : {}),
     openJournal: inboxCoordinator?.openDelivery ?? openJournal,
     watchInbox: inbox.subscribe,
     provider: agentProvider,

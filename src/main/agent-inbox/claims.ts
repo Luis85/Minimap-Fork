@@ -150,7 +150,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
   }
 
   // Nur lesen, da die Veröffentlichung bereits in der Warteschlange des Koordinators laufen kann.
-  async function owns(root: InboxRoot, actor: string, holder: string, claimId: string, messageId: string) {
+  async function owns(root: InboxRoot, actor: string, holder: string | undefined, claimId: string, messageId: string) {
     const journal = await open(root.root)
     if ('reason' in journal) return false
     try {

@@ -1,3 +1,4 @@
+import { managedInboxTools } from '../../shared/agent-provider'
 import {
   createInboxAccess,
   createInboxClaims,
@@ -49,7 +50,11 @@ async function run() {
     const connection = await coordinator.connect(root, identity.value)
     if ('reason' in connection) return false
     try {
-      await serveInbox(connection.value, inboxMcpTools)
+      const tools =
+        turn === undefined
+          ? inboxMcpTools
+          : inboxMcpTools.filter((tool) => managedInboxTools.some((name) => name === tool.name))
+      await serveInbox(connection.value, tools)
       return true
     } finally {
       connection.value.close()

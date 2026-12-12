@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import type { ManagedInbox } from './managed'
 import type { InboxDispatch } from './dispatch'
 import { turnEventSchema, type TurnDecision, type TurnEvent, type TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -100,6 +101,7 @@ export type InboxAnswer = {
 }
 
 export interface DeliveryRuntime {
+  managed?: ManagedInbox
   dispatch?: InboxDispatch
   provider: Pick<AgentProvider, 'turns' | 'authStatus'>
   writeAnswer?(

@@ -23,6 +23,7 @@ const nonce = () => randomBytes(32).toString('hex')
 const hex = v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/))
 const proof = v.strictObject({
   ephemeral: v.boolean(),
+  managed: v.boolean(),
   key: v.pipe(v.string(), v.maxLength(128)),
   signature: v.pipe(v.string(), v.maxLength(120)),
   mac: hex
@@ -89,12 +90,19 @@ async function serve(socket: Socket, secret: string, receive: InboxHandler) {
   const challenge = nonce()
   send(socket, { nonce: challenge, mac: mac(secret, 'server', challenge) })
   const answer = await next(input, proof)
-  if (!answer || !same(answer.mac, mac(secret, 'client', challenge, answer.key, String(answer.ephemeral)))) return
+  if (
+    !answer ||
+    !same(
+      answer.mac,
+      mac(secret, 'client', challenge, answer.key, String(answer.ephemeral) + ':' + String(answer.managed))
+    )
+  )
+    return
   const key = Buffer.from(answer.key, 'base64')
   if (
     !verify(
       null,
-      Buffer.from(challenge + ':' + String(answer.ephemeral)),
+      Buffer.from(challenge + ':' + String(answer.ephemeral) + ':' + String(answer.managed)),
       { key, format: 'der', type: 'spki' },
       Buffer.from(answer.signature, 'base64')
     )
@@ -102,6 +110,7 @@ async function serve(socket: Socket, secret: string, receive: InboxHandler) {
     return
   const peer = {
     ephemeral: answer.ephemeral,
+    managed: answer.managed,
     principalId: createHash('sha256').update(key).digest('hex'),
     connectionId: randomUUID()
   }
@@ -155,11 +164,13 @@ async function dial(path: string, secret: string, identity: InboxIdentity): Prom
     if (server && same(server.mac, mac(secret, 'server', server.nonce))) {
       const key = identity.publicKey
       const ephemeral = identity.ephemeral ?? false
+      const managed = identity.managed ?? false
       send(socket, {
         key,
         ephemeral,
-        signature: identity.sign(server.nonce + ':' + String(ephemeral)),
-        mac: mac(secret, 'client', server.nonce, key, String(ephemeral))
+        managed,
+        signature: identity.sign(server.nonce + ':' + String(ephemeral) + ':' + String(managed)),
+        mac: mac(secret, 'client', server.nonce, key, String(ephemeral) + ':' + String(managed))
       })
       const ready = await next(input, hex)
       if (ready && same(ready, mac(secret, 'ready', server.nonce))) {
