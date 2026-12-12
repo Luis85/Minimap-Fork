@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 38: Dokumentaktionen in einer Leiste bündeln
 
 **What to build:** Pfad, Modus und Aktionen bleiben in schmalen Feldern erreichbar.
@@ -16,3 +20,5 @@ M1 · Reader · [Spezifikation, Q4, Q62, Q63, Q71, Q72, Q73](../specs/markdown-e
 - [ ] Bei 320, 600, 900 und 1200 px mit langen deutschen und englischen Dateinamen prüfen, dass Hover den Text nicht verschiebt.
 
 ## Comments
+
+- 484d53761 gebaut in Welle 4, Prüfung am Ende.
