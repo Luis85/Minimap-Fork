@@ -1,5 +1,7 @@
 # Agent Providers ausprobieren
 
+Am 12. Dezember 2026 vom Nutzer abgenommen. Referenzstand `2cf19405` für [Ticket 05](../../issues/05-clickdummy.md) und [Ticket 25](../../issues/25-clickdummy-erweitert.md). Die früheren Sichtungsnotizen beschreiben den Stand vor der Abnahme.
+
 [Clickdummy öffnen](clickdummy.html) · [Direkt zur Szenenauswahl](clickdummy.html#scene=workspace&panel) · [English](clickdummy.html?lang=en#scene=workspace)
 
 [Zweite Sichtung nach der Projektregel ui-clickdummy](projekt-review.md) · [Stressraster](clickdummy.html#scene=stress) · [Tabelle für Ticket 84](clickdummy.html#scene=list&data=stress&ticket=84) · [Lokaler Datenverlust](clickdummy.html#scene=loss)

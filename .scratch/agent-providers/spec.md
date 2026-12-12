@@ -69,3 +69,5 @@ Eine Entwicklerin beginnt in Claude Code, öffnet parallel ein Codex-Terminal un
 ## Ergänzung aus der Sichtung
 
 **Q135 · Arbeitsbereich** — Die Felder im Workspace folgen der aktuellen App. Ecken bleiben rechtwinklig. Zwischen den Feldern liegt kein Abstand. Der schmale Teiler und die nach innen gezeichnete Markierung des aktiven Feldes bleiben erhalten. Die Rundung der Kacheln in der Übersicht ist davon unabhängig.
+
+**Q138 · Abnahme** — Der Nutzer hat den [Clickdummy](prototype/anbieter/clickdummy.html) am 12. Dezember 2026 im Stand `2cf19405` für die Tickets 05 und 25 abgenommen. Er ist die visuelle Referenz für die Umsetzung. Die [zweite Sichtung](prototype/anbieter/projekt-review.md) dokumentiert die geprüften Abläufe und Grenzen. Die technische Freigabe je Anbieter und Plattform bleibt getrennt.

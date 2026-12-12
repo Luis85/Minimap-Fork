@@ -6,7 +6,7 @@
 
 **Blocked by:** 01
 
-**Status:** needs-triage
+**Status:** resolved
 
 [Grundlage](../prototype/plan.md) · [Lieferplan](../specs/lieferplan.md) · Grundlage
 
@@ -23,3 +23,9 @@
 12. Dezember 2026 · [Sichtung und Nachprüfung](../prototype/anbieter/review.md). Entscheidung Q135 übernommen.
 
 12. Dezember 2026 · [Clickdummy](../prototype/anbieter/clickdummy.html#scene=login) und [Rundgang mit offener Sichtung](../prototype/anbieter/README.md) auf dem Zweig `codex/agent-providers`. Abnahme durch den Nutzer steht aus.
+
+12. Dezember 2026 · Nach der zweiten Sichtung vom Nutzer abgenommen. Die Abnahme gilt für die Simulation.
+
+## Answer
+
+[Referenzstand 2cf19405](../prototype/anbieter/README.md) gemäß [Q135 und Q138](../spec.md). Der gemeinsame Start erhält Entwürfe beim Wechsel. Terminal und Chat teilen den Arbeitsbereich mit rechtwinkligen, direkt benachbarten Feldern. Die [Nachprüfung](../prototype/anbieter/projekt-review.md) hält die Bedienung und Grenzfälle fest.
