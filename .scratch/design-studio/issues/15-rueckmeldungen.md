@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 15: Rückmeldungen speichern, listen und filtern
 
 **What to build:** Rückmeldungen als Dateien `.minimap/studio/notes/an-<id>.md` mit Revision, die Spalte „Rückmeldungen (n)“ mit Filtern und Konfliktbehandlung (Q11, Q14, S2, S5, S7).
@@ -35,3 +39,4 @@ Bezug: [Spec](../spec.md) (S2, S5, S7, S8), [Konzept](../specs/design-studio.md)
 ## Comments
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Aus Spike 07 und S2: Vergleich über den Inhalt statt die Revision, Entwurf übersteht jede Ablehnung, C10 und „Inzwischen gelöscht“. Bekannte, angenommene Lücke (S2): Speichert ein externer Editor in den 2–4 ms zwischen Prüfen und Ersetzen, geht sein Stand ohne Anzeige verloren; `claimReplace` ist [technik/193](../../technik/issues/193-claim-replace-im-datei-port.md). Hält ein Programm die Datei ohne Lesefreigabe, meldet der Port heute `failed` statt `locked`. Die Anzeige „Von außen geändert“ und das Sammelfenster sind in Spike 07 Entwurf, nicht gemessen.
+- 2026-12-12: gebaut in Welle 5 (Branch feature/design-studio-15, Commits 1ccf3ef1f, 6a0542aab, 0f6bc0fec, c6eeb5594, 7e3ecc338, 99eeae71d, 287e4ff90; Merge 51b34126c), Prüfung am Ende. Offen: Marker nur auf dem eingefrorenen Bild beim Markieren, nicht auf der lebenden Seite (native View lässt sich nicht mit App-HTML überdecken); Kommentar-Anfrage auf Tab ohne Prototyp wird still verworfen; Port meldet nur failed, nicht locked.
