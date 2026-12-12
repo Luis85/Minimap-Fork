@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: BPMN-XML mit Diagrammlayout austauschen
 
 **What to build:** Die unterstützten Knoten, Typen, Bedingungen und Verbindungen überstehen einen XML-Rundlauf mit BPMN-DI für Positionen, Größen und Wegpunkte.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · cf8b048c4 · gebaut in Welle 2, Prüfung am Ende.

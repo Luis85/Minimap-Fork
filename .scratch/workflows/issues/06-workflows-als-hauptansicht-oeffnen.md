@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Workflows als Hauptansicht öffnen
 
 **What to build:** Der Eintrag Workflows öffnet eine eigene Hauptseite, das Plus öffnet die Anlage. Zurück und Vorwärts behalten Projekt und Auswahl.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 4bdbb3af5 · gebaut in Welle 2, Prüfung am Ende.

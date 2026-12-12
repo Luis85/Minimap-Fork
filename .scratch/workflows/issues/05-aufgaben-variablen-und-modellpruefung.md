@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Aufgaben, Variablen und Modellprüfung
 
 **What to build:** Valibot prüft Startfelder, Ein- und Ausgaben, Vorlagen, Abhängigkeiten und begrenzte Bedingungen ohne freie Codeauswertung.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 8a4d10856 · gebaut in Welle 2, Prüfung am Ende.
