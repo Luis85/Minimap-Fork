@@ -89,6 +89,7 @@ async function openJob(threadId: string, messageId: string) {
   if (!row) return
   changeFilter(row.thread.lifecycle === 'archived' ? 'archive' : 'all')
   await select({ ...row, key: threadId, target: messageId })
+  if (row.thread.messages.some((message) => message.id === messageId && message.schemaVersion === 2)) return
   const block = Array.from(root.value?.querySelectorAll<HTMLElement>('[data-inbox-message]') ?? []).find(
     (el) => el.dataset['inboxMessage'] === messageId
   )
