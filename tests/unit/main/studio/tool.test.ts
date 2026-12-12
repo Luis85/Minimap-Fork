@@ -73,7 +73,7 @@ async function redeem(token: string | undefined, cwd: string = env) {
 }
 
 /** Ein gesendeter Auftrag an `to` mit seiner Datei im Ordner des Fensters. */
-async function sentHandoff(to = session): Promise<void> {
+async function sentHandoff(to = session, worktree?: AbsolutePath): Promise<void> {
   const record: HandoffRecord = {
     id: task,
     prototype: 'pr-01m9fh5nt0garhjtdh',
@@ -81,11 +81,12 @@ async function sentHandoff(to = session): Promise<void> {
     notes: [note],
     state: 'sent',
     path: `.minimap/studio/handoffs/${task}.md`,
-    where: 'window',
+    where: worktree ? 'session' : 'window',
     updatedAt: '2026-12-12T10:00:00.000Z'
   }
   createHandoffJournal(appData).put(env, record)
-  await mkdir(join(env, '.minimap', 'studio', 'handoffs'), { recursive: true })
+  const folder = worktree ?? env
+  await mkdir(join(folder, '.minimap', 'studio', 'handoffs'), { recursive: true })
   const text = handoffText(
     {
       id: task,
@@ -98,7 +99,7 @@ async function sentHandoff(to = session): Promise<void> {
     },
     { ...de, resultHint: de.toolHint }
   )
-  await writeFile(join(env, '.minimap', 'studio', 'handoffs', `${task}.md`), text)
+  await writeFile(join(folder, '.minimap', 'studio', 'handoffs', `${task}.md`), text)
 }
 
 beforeEach(async () => {
@@ -144,6 +145,36 @@ describe('Start und Wecken (S4)', () => {
     const again = toolWith()
     await again.wake(session)
     expect(host.tokenOf(keyOf(started!.config))).toBe('token-2')
+  })
+
+  it('Werkzeug nur mit tragendem Grant: nach einem Neustart ohne Wecken, nach dem Ende der Verbindung oder abgelaufen der Dateiweg', async () => {
+    let now = 1_000
+    const tool = toolWith()
+    const started = await tool.start(env, env)
+    started!.bind(session)
+    expect(tool.resultWay(session)).toEqual({ kind: 'tool' })
+    expect(toolWith(host).resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
+    const fresh = createStudioTool({
+      host,
+      appData,
+      files,
+      platform: pathPlatformFor(process.platform),
+      pidOf: async () => undefined,
+      words: () => ({ write: de, known: [de, en] }),
+      log: { error: vi.fn() },
+      now: () => now,
+      token: () => `token-${++counter}`
+    })
+    await fresh.wake(session)
+    const peer = host.connect()
+    await peer.send({ id: 1, op: 'redeem', token: `token-${counter}`, pid: 7, ppid: 8, cwd: env })
+    now += 60 * 60_000
+    expect(fresh.resultWay(session)).toEqual({ kind: 'tool' })
+    peer.close()
+    expect(fresh.resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
+    await fresh.wake(session)
+    now += 60 * 60_000
+    expect(fresh.resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
   })
 
   it('ein gescheiterter Start widerruft und entfernt die Datei', async () => {
@@ -204,5 +235,20 @@ describe('report_result schreibt über den Hauptprozess (S8)', () => {
       { reason: 'invalid', at: new Date(1_000).toISOString() }
     ])
     expect(changed).toHaveBeenCalledWith(env)
+  })
+
+  it('Auftrag im Worktree der Session: dieselbe Datei, die die Warteschlange schrieb', async () => {
+    const worktree = absolutePath(join(directory, 'projekt.worktrees', 'feature'))
+    await mkdir(join(worktree, 'app'), { recursive: true })
+    const tool = toolWith()
+    ;(await tool.start(env, worktree))!.bind(session)
+    await sentHandoff(session, worktree)
+    const { answer, call } = await redeem('token-1', join(worktree, 'app'))
+    expect(answer).toMatchObject({ ok: true })
+    expect(await call({ task, feedback: note, change: 'im Worktree', files: ['app/index.html'] })).toMatchObject({
+      ok: true
+    })
+    const text = await readFile(join(worktree, '.minimap', 'studio', 'handoffs', `${task}.md`), 'utf8')
+    expect(text).toContain('im Worktree')
   })
 })

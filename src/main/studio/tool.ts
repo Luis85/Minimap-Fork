@@ -196,8 +196,13 @@ export function createStudioTool(parts: StudioToolParts) {
     },
     /** Wie das Ergebnis eines Auftrags an diese Session zurückkommt (Q15, N4, N15). */
     resultWay(session: SessionId): ResultWay {
-      if (!sessions()[session]) return { kind: 'file', reason: 'not-studio-started' }
-      return host?.server ? { kind: 'tool' } : { kind: 'file', reason: 'unavailable' }
+      const entry = sessions()[session]
+      if (!entry) return { kind: 'file', reason: 'not-studio-started' }
+      // Nur mit einem Grant aus diesem Lauf der App: nach einem Neustart hängt der MCP-Prozess an einer toten Pipe.
+      const grant = current.get(entry.key)
+      return grant && grant.session === session && gateway.live(grant.id)
+        ? { kind: 'tool' }
+        : { kind: 'file', reason: 'unavailable' }
     },
     /** Das Journal einer Umgebung hat sich geändert (eine Abweisung steht im Verlauf). */
     onChanged(listener: (environment: AbsolutePath) => void): Disposable {

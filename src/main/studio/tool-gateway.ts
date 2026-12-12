@@ -63,6 +63,8 @@ export interface ToolGatewayParts {
 export function createToolGateway(parts: ToolGatewayParts) {
   const byToken = new Map<string, ToolGrant>()
   const byId = new Map<string, ToolGrant>()
+  /** Offene Verbindungen je eingelöstem Grant. */
+  const open = new Map<string, number>()
   let counter = 0
 
   function check(grant: ToolGrant): StudioRefusal | undefined {
@@ -127,7 +129,10 @@ export function createToolGateway(parts: ToolGatewayParts) {
           const redeemed = redeem(read.output, bound)
           answer = redeemed.answer
           grant ??= redeemed.grant
-          if ('ok' in answer) bound = redeemed.grant
+          if ('ok' in answer && redeemed.grant) {
+            bound = redeemed.grant
+            open.set(bound.id, (open.get(bound.id) ?? 0) + 1)
+          }
         } else answer = await call(read.output.tool, read.output.input, bound)
         if ('reason' in answer) {
           const task = read.success && read.output.op === 'call' ? read.output.input : undefined
@@ -136,6 +141,7 @@ export function createToolGateway(parts: ToolGatewayParts) {
         return { id, ...answer } satisfies PipeReply
       },
       closed() {
+        if (bound) open.set(bound.id, (open.get(bound.id) ?? 1) - 1)
         bound = undefined
       }
     }
@@ -165,6 +171,15 @@ export function createToolGateway(parts: ToolGatewayParts) {
     revoke(id: string, why: 'revoked' | 'superseded'): void {
       const grant = byId.get(id)
       if (grant && grant.state !== 'revoked' && grant.state !== 'superseded') grant.state = why
+    },
+    /**
+     * Ob der Grant jetzt trägt: ausgegeben und in der Frist, oder eingelöst mit
+     * offener Verbindung. Sonst hilft nur ein neues Token (Wecken) oder die Datei.
+     */
+    live(id: string): boolean {
+      const grant = byId.get(id)
+      if (!grant || check(grant)) return false
+      return grant.state === 'issued' || (open.get(id) ?? 0) > 0
     },
     connect
   }
