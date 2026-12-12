@@ -24,6 +24,16 @@ export function protectedStore(root: string, vault: Vault) {
   }
   return {
     write,
+    /** Reine Leseprobe ohne Anlage, Erneuerung oder Anmeldung. */
+    async matches(account: string, token: string) {
+      if (!/^[a-f0-9]{64}$/.test(account)) return false
+      try {
+        const saved = v.parse(registration, JSON.parse(vault.decryptString(await readFile(file))))
+        return saved.account === account && saved.grant?.access === token && saved.grant.expires > Date.now()
+      } catch {
+        return false
+      }
+    },
     async read(): Promise<Registration> {
       const data = await readFile(file).catch((error: NodeJS.ErrnoException) => {
         if (error.code === 'ENOENT') return undefined

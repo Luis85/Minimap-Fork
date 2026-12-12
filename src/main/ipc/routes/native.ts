@@ -118,6 +118,7 @@ export function routeNative(
   }
 
   return router.area(native, {
+    discover: ({ sessionId, query }, page) => within(page, (root) => sessions.discover(root, sessionId, query)),
     connection: (id, page) => access(page, id, 'connection'),
     signIn: (id, page) => access(page, id, 'signIn'),
     signOut: (id, page) => access(page, id, 'signOut'),

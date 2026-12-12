@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import { storedLayout } from '../../shared/contract/stored-layout'
 import { identifier } from '../../shared/sessions/native-values'
+import { targets } from '../../shared/provider-settings'
 import { parseTemplate, templateIdOf } from '../../shared/workflow/templates'
 import { APP_FILES } from '../ports/app-data'
 import type { StorageChange, StorageReply } from '../ports/session-storage'
@@ -95,11 +96,20 @@ export function migrationPlan(
   const reserved = new Set(native.value.map((item) => item.conversation.snapshot.sessionId))
   for (const item of claude.output) {
     const { thread: sessionId, instance, account, scope, predecessors } = item
-    changes.push({ kind: 'session', sessionId, generation: 0, data: JSON.stringify({ kind: 'claude' }) })
+    changes.push({
+      kind: 'session',
+      sessionId,
+      generation: 0,
+      data: JSON.stringify({ kind: targets.background.instanceId })
+    })
     for (const thread of [sessionId, ...predecessors]) {
       if (reserved.has(thread) || owners.has(thread)) return { reason: 'conflict' }
       owners.set(thread, sessionId)
-      changes.push({ kind: 'alias', sessionId, alias: { provider: 'claude', instance, account, scope, thread } })
+      changes.push({
+        kind: 'alias',
+        sessionId,
+        alias: { provider: targets.background.instanceId, instance, account, scope, thread }
+      })
     }
   }
   return addPairs(source.value[APP_FILES.startedFrom], owners, reserved, changes)
@@ -123,7 +133,7 @@ function addPairs(
         kind: 'session',
         sessionId: ref,
         generation: 0,
-        data: JSON.stringify({ kind: 'claude', unavailable: true })
+        data: JSON.stringify({ kind: targets.background.instanceId, unavailable: true })
       })
     }
     const sessionId = owners.get(id.output) ?? id.output

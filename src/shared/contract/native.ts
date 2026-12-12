@@ -7,6 +7,7 @@ import {
   nativeMessage
 } from '../sessions/native-provider'
 import { nativeReview } from '../sessions/native-review'
+import { historyQuery, historyPage } from '../sessions/provider-history'
 import { nativeEvent, nativeSnapshot } from '../sessions/native-session'
 import {
   identifier,
@@ -55,6 +56,11 @@ const draft = v.strictObject({ sessionId, commandId: identifier, options, attach
 export type NativeDraft = v.InferOutput<typeof draft>
 
 export const native = {
+  discover: request('native.discover', {
+    in: v.strictObject({ sessionId, query: historyQuery }),
+    out: reply(historyPage),
+    reads: true
+  }),
   connection: request('native.connection', { ...access, reads: true }),
   signIn: request('native.sign-in', access),
   cancelSignIn: request('native.cancel-sign-in', access),

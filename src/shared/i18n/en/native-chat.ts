@@ -1,4 +1,20 @@
 export const nativeChat = {
+  discovery: {
+    label: 'More histories',
+    title: 'Other conversations in the chat profile',
+    detail: 'Read only · Current account and working folder. The original app and current access are unknown.',
+    active: 'Current',
+    archive: 'Archive',
+    empty: 'No other conversations found.',
+    fallback: 'Untitled conversation',
+    more: 'Load more',
+    unavailable: 'History is unavailable on this connection.',
+    tool: 'Tool',
+    approval: 'Past approval request',
+    failure: 'Turn failed',
+    other: 'Unsupported entry',
+    assistant: 'Assistant'
+  },
   interrupting: 'Interrupting task …',
   reconnecting: 'Checking connection …',
   accountChanged: 'Sign in with the original account to resume.',
