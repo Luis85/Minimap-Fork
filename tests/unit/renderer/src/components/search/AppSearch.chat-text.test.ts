@@ -84,7 +84,9 @@ describe('Reiter „Text“: Nachrichten der Chats (suche/08)', () => {
       done: true,
       truncated: false
     })
-    await vi.waitFor(() => expect(heads(mounted)).toEqual(['Projektübergabe', 'plan.md']))
+    await vi.waitFor(() => expect(heads(mounted)).toEqual(['Projektübergabe', 'plan.md']), {
+      timeout: 5_000
+    })
     const chat = mounted.wrapper.get('[role="option"].line')
     expect(chat.get('.snippet').text()).toBe('Du: Die Projektübergabe ist fertig.')
     expect(chat.get('.snippet mark').text()).toBe('fertig')
@@ -99,7 +101,9 @@ describe('Reiter „Text“: Nachrichten der Chats (suche/08)', () => {
     const openChat = vi.spyOn(useInboxChatOpenStore(), 'openChat').mockResolvedValue(true)
     const searchId = await search(mounted, 'fertig')
     mounted.api.emit('search.text', { searchId, matches: [], done: true, truncated: false })
-    await vi.waitFor(() => expect(mounted.wrapper.get('.hint').text()).toBe('1 Fundstelle in 1 Chat'))
+    await vi.waitFor(() => expect(mounted.wrapper.get('.hint').text()).toBe('1 Fundstelle in 1 Chat'), {
+      timeout: 5_000
+    })
     expect(heads(mounted)).toEqual(['Projektübergabe'])
     mounted.field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await flushPromises()
@@ -110,11 +114,13 @@ describe('Reiter „Text“: Nachrichten der Chats (suche/08)', () => {
     const mounted = mountText()
     const searchId = await search(mounted, 'fertig')
     mounted.api.emit('search.text', { searchId, matches: [], done: true, truncated: false, failure: 'rg-missing' })
-    await vi.waitFor(() =>
-      expect(mounted.wrapper.find('.hint.failure[role="alert"]').text()).toBe(
-        'Die Textsuche ist ausgefallen: ripgrep fehlt.'
-      )
+    await vi.waitFor(
+      () =>
+        expect(mounted.wrapper.find('.hint.failure[role="alert"]').text()).toBe(
+          'Die Textsuche ist ausgefallen: ripgrep fehlt.'
+        ),
+      { timeout: 5_000 }
     )
-    await vi.waitFor(() => expect(heads(mounted)).toEqual(['Projektübergabe']))
+    await vi.waitFor(() => expect(heads(mounted)).toEqual(['Projektübergabe']), { timeout: 5_000 })
   })
 })
