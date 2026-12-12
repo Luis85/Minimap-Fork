@@ -65,8 +65,8 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
     readMarkdownDraft: (path, sender) => readMarkdownDraft(parts.appData, environmentPathOf(sender), path),
     writeMarkdownDraft: (change, sender) => writeMarkdownDraft(parts.appData, environmentPathOf(sender), change),
     documentImage: (path, sender) => readDocumentImage(files, environmentPathOf(sender), path),
-    reviewNotes: (path, sender) => readReviewNotes(files, environmentPathOf(sender), path),
-    saveReviewNote: (change, sender) => saveReviewNote(files, environmentPathOf(sender), change, 'user'),
+    reviewNotes: (path, sender) => readReviewNotes(parts, environmentPathOf(sender), path),
+    saveReviewNote: (change, sender) => saveReviewNote(parts, environmentPathOf(sender), change, 'user'),
     show: ({ slot, path }, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment) parts.previews.showPreview(environment.path, slot, path, sender)

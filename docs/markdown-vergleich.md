@@ -26,6 +26,12 @@ Die Quellansicht hebt die betroffenen Zeilen hervor. Der Wortvergleich zeigt die
 
 „Änderung zurücknehmen“ liest die Datei erneut und prüft den Hash, den geöffneten Entwurf und die Auswahl. Nur bei Übereinstimmung wird der Entwurf geändert. Die übliche Speicherautomatik gilt weiterhin. „Rückgängig“ stellt die letzte Rücknahme in derselben offenen Datei nach erneuter Prüfung wieder her. Sobald eine andere Bearbeitung hinzukommt, wird der ältere Entwurf nicht über diese Bearbeitung geschrieben.
 
+## Rückmeldungen abschließen
+
+Mit „Erledigen“ in Minimap bestätigst du eine Rückmeldung. Die Bestätigung liegt lokal in `review-completions.json` in den App-Daten und gilt für die Umgebung, die Kennung der Rückmeldung und genau die bestätigte Dateifassung. Erneutes Öffnen hebt sie auf.
+
+Ein extern gesetztes `status: done` erscheint ohne passende lokale Bestätigung als „Zur Prüfung“. Das gilt auch für Abschlüsse aus einem anderen Checkout, von einem anderen Gerät oder aus älteren Versionen ohne lokalen Nachweis. Die Datei bleibt beim Lesen unverändert. Bestätige die Rückmeldung nach der Prüfung in Minimap. Ein externes `status: review` bleibt eine Bitte um Prüfung.
+
 ## Auftrag übergeben
 
 Wähle offene Rückmeldungen aus und öffne „Auftrag vorbereiten“. Für eine einzelne Frage gibt es „Claude fragen“ an der Textauswahl und im Abschnittsmenü. Die Vorschau trennt die eigene Frage vom zitierten Dokumenttext. Prüfe den vollständigen Auftrag und das Ziel vor dem Start.
