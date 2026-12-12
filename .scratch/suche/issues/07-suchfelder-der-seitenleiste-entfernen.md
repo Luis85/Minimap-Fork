@@ -6,7 +6,7 @@
 
 **Blocked by:** 03, 04
 
-**Status:** needs-info — wartet auf die Abnahme des Klickdummys (01), dann Übergabe an den Autopilot
+**Status:** ready-for-agent
 
 Plan: [App-Suche](../specs/app-suche.md), Q2, Q13, Q14, Q27. Ersetzt das Suchfeld aus [sessions/42](../../sessions/issues/42-session-baum-in-der-seitenleiste.md); [technik/174](../../technik/issues/174-e2e-session-suche-esc-reihenfolgeabhaengig.md) geht hierin auf.
 
@@ -21,3 +21,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q2, Q13, Q14, Q27. Ersetzt das Suchfel
 
 ## Comments
 - 2026-12-12: AFK-fertig geprüft (ready-for-orchestrator). Auf Wunsch noch nicht übergeben: wartet auf die Abnahme des Klickdummys aus 01; danach Kriterien gegen den Dummy abgleichen und auf `ready-for-agent` setzen.
+- 2026-12-12: Klickdummy abgenommen; im Lauf implement-feature auf `feature/suche` gebaut.

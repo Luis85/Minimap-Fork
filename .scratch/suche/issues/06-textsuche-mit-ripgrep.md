@@ -6,7 +6,7 @@
 
 **Blocked by:** 02
 
-**Status:** needs-info — wartet auf die Abnahme des Klickdummys (01), dann Übergabe an den Autopilot
+**Status:** ready-for-agent
 
 Plan: [App-Suche](../specs/app-suche.md), Q5, Q17, Q22, Q23, Q31, Q32. Entscheidung: [ADR 0020](../../../docs/adr/0020-textsuche-mit-ripgrep.md) (Entwurf).
 
@@ -22,3 +22,4 @@ Plan: [App-Suche](../specs/app-suche.md), Q5, Q17, Q22, Q23, Q31, Q32. Entscheid
 
 ## Comments
 - 2026-12-12: AFK-fertig geprüft (ready-for-orchestrator). Auf Wunsch noch nicht übergeben: wartet auf die Abnahme des Klickdummys aus 01; danach Kriterien gegen den Dummy abgleichen und auf `ready-for-agent` setzen.
+- 2026-12-12: Klickdummy abgenommen; im Lauf implement-feature auf `feature/suche` gebaut.
