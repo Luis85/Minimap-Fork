@@ -1,5 +1,11 @@
 # Agent Inbox: Chats als Dateien veröffentlichen
 
+## Versionen und Prüfmuster
+
+Die folgenden Beispiele beschreiben V1. Für V2 liegen [Agentenprofil, Unterhaltung, Nachricht, Publikationsbeleg und Ergebnis](../../fixtures/agent-inbox/v2/) mit je einem JSON-Schema vor. Die Schemas der Markdown-Dateien gelten für den YAML-Kopf. Der Lesepfad prüft zusätzlich Nachrichtentext, UTF-8-Größe, Pfade, Dateizuordnung und Eindeutigkeit. Eine unbekannte Version darf auch beim Bearbeiten eines Profils nicht überschrieben werden. Ein externes Postfach löst keinen lokalen Providerstart aus.
+
+Maßgeblich sind die [Valibot-Definitionen](../../src/shared/agent-inbox/protocol.ts). Nach einer Änderung den [Vertragstest](../../tests/unit/main/agent-inbox/protocol.test.ts) einmal mit der Umgebungsvariable `INBOX_SCHEMAS=1` und danach ohne die Variable ausführen. Er vergleicht jedes eingecheckte Schema mit der generierten Fassung. Der fachliche Lesetest bleibt erforderlich, weil JSON Schema beispielsweise die Prüfung auf ein Ziel außerhalb des Projektordners nicht ausdrücken kann.
+
 ## Zuständigkeit und Kausalkette
 
 1. Verwende den Inbox-Ordner der Umgebung, für die der Auftrag gilt. Lege in verknüpften Worktrees keine zweite Kopie an. Verweise aus Metadaten müssen relativ zu dieser Umgebung sein und innerhalb der Umgebung bleiben.

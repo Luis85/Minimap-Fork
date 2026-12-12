@@ -1,0 +1,236 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "epic"
+              },
+              "id": {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "feature"
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "path"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "ticket"
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "path"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "artifact"
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "path"
+            ]
+          }
+        ]
+      },
+      "default": []
+    },
+    "thread_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "from": {
+      "type": "string",
+      "maxLength": 106,
+      "pattern": "^(?:human|agent):[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "to": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 106,
+        "pattern": "^(?:human|agent):[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "maxItems": 100,
+      "minItems": 1
+    },
+    "kind": {
+      "enum": [
+        "message",
+        "question",
+        "decision_request",
+        "assignment",
+        "handoff",
+        "response",
+        "decision",
+        "status"
+      ],
+      "type": "string"
+    },
+    "reply_to": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "correlation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "expects_response": {
+      "type": "boolean"
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "worktree": {
+          "type": "string",
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "branch": {
+          "type": "string",
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "commit": {
+          "type": "string",
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "feature": {
+          "type": "string",
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "ticket": {
+          "type": "string",
+          "maxLength": 1000,
+          "minLength": 1
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "maxItems": 100
+        }
+      },
+      "required": []
+    },
+    "round": {
+      "type": "boolean"
+    },
+    "question": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "impact": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1
+          },
+          "maxItems": 20,
+          "default": []
+        }
+      },
+      "required": []
+    },
+    "question_action": {
+      "enum": [
+        "answer",
+        "forward",
+        "dismiss"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "created_at",
+    "thread_id",
+    "from",
+    "to",
+    "kind",
+    "correlation_id",
+    "expects_response"
+  ],
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

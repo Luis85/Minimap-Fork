@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { parseDocument, visit } from 'yaml'
 import { agentProfileSchema, messageSchema, threadSchema, type InboxDiagnostic } from '../../shared/agent-inbox/model'
+import { inboxProtocolV2 } from '../../shared/agent-inbox/protocol'
 import { splitHead } from '../../shared/frontmatter'
 import { isRecord } from '../../shared/util/as-object'
 import { relativePath } from '../../shared/workflow/paths'
@@ -8,7 +9,25 @@ import { completeHandoff } from './handoff'
 
 type ReadProblem = { reason: InboxDiagnostic['reason'] }
 
-function frontmatter(source: string): { data: Record<string, unknown>; body: string } | ReadProblem {
+export type DocumentKind = 'thread' | 'message' | 'profile'
+
+function validVersion(kind: DocumentKind, data: Record<string, unknown>): ReadProblem | undefined {
+  const version = data['schema_version']
+  if (version === 1)
+    return kind === 'profile' && data['provider'] === 'mailbox' ? { reason: 'invalid-fields' } : undefined
+  if (version !== 2) return { reason: 'unsupported-version' }
+  if (kind === 'message') {
+    const message = v.safeParse(inboxProtocolV2.message, data)
+    if (!message.success) return { reason: 'invalid-fields' }
+    if (message.output.context?.artifacts?.some((path) => !relativePath(path))) return { reason: 'unsafe-reference' }
+  } else if (!v.is(inboxProtocolV2[kind], data)) return { reason: 'invalid-fields' }
+}
+
+export function readDocument(
+  kind: DocumentKind,
+  source: string
+): { data: Record<string, unknown>; body: string } | ReadProblem {
+  if (Buffer.byteLength(source, 'utf8') > 65536) return { reason: 'too-large' }
   const head = splitHead(source)
   if (!head) return { reason: 'invalid-frontmatter' }
   try {
@@ -23,7 +42,8 @@ function frontmatter(source: string): { data: Record<string, unknown>; body: str
     if (alias) return { reason: 'invalid-frontmatter' }
     const data: unknown = document.toJS({ maxAliasCount: 0 })
     if (!isRecord(data)) return { reason: 'invalid-frontmatter' }
-    if (data['schema_version'] !== 1) return { reason: 'unsupported-version' }
+    const problem = validVersion(kind, data)
+    if (problem) return problem
     return { data, body: head.body.trimEnd() }
   } catch {
     return { reason: 'invalid-frontmatter' }
@@ -31,13 +51,18 @@ function frontmatter(source: string): { data: Record<string, unknown>; body: str
 }
 
 function read<S extends v.GenericSchema>(
+  kind: DocumentKind,
   source: string,
   schema: S,
   fromFields: (data: Record<string, unknown>) => Record<string, unknown>
 ): v.InferOutput<S> | ReadProblem {
-  const head = frontmatter(source)
+  const head = readDocument(kind, source)
   if ('reason' in head) return head
-  const parsed = v.safeParse(schema, { ...fromFields(head.data), body: head.body })
+  const parsed = v.safeParse(schema, {
+    ...fromFields(head.data),
+    schemaVersion: head.data['schema_version'] === 2 ? 2 : undefined,
+    body: head.body
+  })
   return parsed.success ? parsed.output : { reason: 'invalid-fields' }
 }
 
@@ -56,7 +81,7 @@ function safeReferences<T extends Pick<v.InferOutput<typeof threadSchema>, 'refe
 
 export function readThread(source: string) {
   return safeReferences(
-    read(source, threadSchema, (data) => ({
+    read('thread', source, threadSchema, (data) => ({
       ...data,
       createdAt: data['created_at'],
       createdBy: data['created_by']
@@ -66,7 +91,7 @@ export function readThread(source: string) {
 
 export function readMessage(source: string): v.InferOutput<typeof messageSchema> | ReadProblem {
   const message = safeReferences(
-    read(source, messageSchema, (data) => ({
+    read('message', source, messageSchema, (data) => ({
       ...data,
       createdAt: data['created_at'],
       threadId: data['thread_id'],
@@ -74,7 +99,8 @@ export function readMessage(source: string): v.InferOutput<typeof messageSchema>
       correlationId: data['correlation_id'],
       expectsResponse: data['expects_response'],
       questionAction: data['question_action'],
-      sessionId: data['session_id']
+      context: data['schema_version'] === 2 ? data['context'] : undefined,
+      sessionId: data['schema_version'] === 1 ? data['session_id'] : undefined
     }))
   )
   if (!('reason' in message) && message.kind === 'handoff' && !completeHandoff(message))
@@ -83,8 +109,10 @@ export function readMessage(source: string): v.InferOutput<typeof messageSchema>
 }
 
 export function readProfile(source: string) {
-  return read(source, agentProfileSchema, (data) => ({
+  return read('profile', source, agentProfileSchema, (data) => ({
     ...data,
+    capabilities: data['schema_version'] === 2 ? data['capabilities'] : undefined,
+    activation: data['provider'] === 'mailbox' || data['activation'] === 'mailbox' ? 'disabled' : data['activation'],
     allowedTargets: data['allowed_targets'],
     capabilityProfile: data['capability_profile'],
     maxConcurrentRuns: data['max_concurrent_runs']

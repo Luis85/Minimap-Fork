@@ -48,6 +48,51 @@ describe('Agentenprofile schreiben', () => {
     expect(await readFile(profile, 'utf8')).toContain('capability_profile: read-only')
   })
 
+  it('erhält fremde Felder und die Version, ohne ein externes Postfach zu aktivieren', async () => {
+    await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
+    const current = (await readFile(profile, 'utf8'))
+      .replace('schema_version: 1', 'schema_version: 2\nextra: unverändert\ncapabilities: [review]')
+      .replace('provider: claude-code', 'provider: mailbox')
+    await writeFile(profile, current)
+    const opened = await readEditableInboxProfile(environmentFiles, root, 'code-pruefer')
+    expect(opened).toHaveProperty('version')
+    if (!('version' in opened)) return
+    const saved = await saveInboxProfile(environmentFiles, root, {
+      kind: 'edit',
+      id: 'code-pruefer',
+      fields: { ...fields, name: 'Geändert' },
+      version: opened.version
+    })
+    expect(saved).toEqual({ ok: true, id: 'code-pruefer' })
+    expect(await readFile(profile, 'utf8')).toContain('extra: unverändert')
+    expect(await readEditableInboxProfile(environmentFiles, root, 'code-pruefer')).toMatchObject({
+      profile: {
+        name: 'Geändert',
+        schemaVersion: 2,
+        provider: 'mailbox',
+        activation: 'disabled',
+        capabilities: ['review']
+      }
+    })
+  })
+
+  it('überschreibt ein Profil einer unbekannten Version auch bei passender Dateiversion nicht', async () => {
+    await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
+    const future = (await readFile(profile, 'utf8')).replace('schema_version: 1', 'schema_version: 88')
+    await writeFile(profile, future)
+    const opened = await readEditableInboxProfile(environmentFiles, root, 'code-pruefer')
+    expect(opened).toHaveProperty('version')
+    if (!('version' in opened)) return
+    const result = await saveInboxProfile(environmentFiles, root, {
+      kind: 'edit',
+      id: 'code-pruefer',
+      fields,
+      version: opened.version
+    })
+    expect(result).toHaveProperty('reason')
+    expect(await readFile(profile, 'utf8')).toEqual(future)
+  })
+
   it('behält beim Umbenennen die ID und lehnt einen veralteten Stand ab', async () => {
     await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
     const opened = await readEditableInboxProfile(environmentFiles, root, 'code-pruefer')
