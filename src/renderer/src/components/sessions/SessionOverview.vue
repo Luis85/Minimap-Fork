@@ -196,7 +196,24 @@ const {
   filteredOut
 } = useStatusFilter(() => counts.value)
 const visibleTiles = computed(() => tiles.value.filter(({ session }) => !tileHidden(session)))
-const visibleShells = computed(() => (statusFilter.value ? [] : shells.shells.filter(filters.acceptsShell)))
+const visibleShells = computed(() =>
+  statusFilter.value
+    ? []
+    : shells.shells.filter(
+        (shell) => filters.acceptsShell(shell) && (!shellsShown.value || shellsShown.value.has(shell.id))
+      )
+)
+const visibleShellIds = computed(() => new Set(visibleShells.value.map((shell) => shell.id)))
+const emptyFilter = computed(
+  () =>
+    !!(statusFilter.value || filters.active) &&
+    !visibleTiles.value.length &&
+    !visibleShells.value.length &&
+    !store.failure
+)
+const showAttention = computed(
+  () => !worktreeShown.value && (!statusFilter.value || statusFilter.value === 'needs-you')
+)
 /** „Alle zeigen“ hebt den Filter auf; der Fokus geht an den Zähler, der ihn gesetzt hatte (F14). */
 async function showAll(): Promise<void> {
   const status = clearFilter()
@@ -239,15 +256,11 @@ defineExpose({
       @show-all="showAll"
     />
     <SessionFilters v-if="!rasterEmpty || filters.active" grouping />
-    <InboxAttentionLinks v-if="!worktreeShown && (!statusFilter || statusFilter === 'needs-you')" />
+    <InboxAttentionLinks v-if="showAttention" />
     <div class="raster" :class="{ empty: rasterEmpty, 'table-mode': tableMode }" @keydown="moveInRaster">
       <NewSessionCard :worktree="newSessionWorktree" :compact="tableMode" />
       <RasterNotice :empty="noticeEmpty" />
-      <p
-        v-if="(statusFilter || filters.active) && !visibleTiles.length && !visibleShells.length && !store.failure"
-        class="filter-empty"
-        role="status"
-      >
+      <p v-if="emptyFilter" class="filter-empty" role="status">
         {{ t.environment.view.sessionsLayout.noMatches }}
       </p>
       <!-- Die neue Session steht sofort im Raster, dort, wo sie nach dem Start steht (T16). -->
@@ -265,10 +278,7 @@ defineExpose({
       <ShellTile
         v-for="shell in shells.shells"
         :key="`shell:${shell.id}`"
-        :class="{
-          'filtered-out':
-            tableMode || !!statusFilter || !filters.acceptsShell(shell) || (shellsShown && !shellsShown.has(shell.id))
-        }"
+        :class="{ 'filtered-out': tableMode || !visibleShellIds.has(shell.id) }"
         :shell="shell"
         @slot="(id, slot) => emit('shellSlot', id, slot)"
       />

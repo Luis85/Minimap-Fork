@@ -58,6 +58,10 @@ const t = useMessages()
 const inLayout = computed(() => !!props.session.id && view.sessionsInArrangement.has(props.session.id))
 const sidebar = useRightSidebarStore()
 const sidebarDrag = useSidebarDragSource()
+const dragTarget = computed(() => (props.session.id ? { sessionId: props.session.id } : undefined))
+const editable = computed(() =>
+  isSettled(props.session, props.provisional) && !runsElsewhere(props.session.location) ? props.session : undefined
+)
 const inSidebar = computed(() => sidebar.sessionId === props.session.id)
 const now = useNow()
 
@@ -121,11 +125,12 @@ const surface = computed(() =>
 
 /** Bis zum Titel der gewünschte Name, bei einer neuen Session sonst „Neue Session“, nie „–“ (L3). */
 const titleText = computed(() => startTitle(props.session, build.value, !!props.provisional))
-const statusText = computed(() =>
-  startStatusText(props.session.status, build.value, {
-    starting: starting.value,
-    failed: failed.value
-  })
+const statusText = computed(
+  () =>
+    startStatusText(props.session.status, build.value, {
+      starting: starting.value,
+      failed: failed.value
+    }) || t.value.providerSettings.unknown
 )
 /** Das Model kurz (`model-name.ts`); der Tooltip nennt es ganz. */
 const modelText = computed(() => shortModel(props.session.model))
@@ -181,7 +186,7 @@ function retry(): void {
           type="button"
           class="open-session"
           :aria-label="openLabel"
-          v-bind="sidebarDrag.bind(session.id ? { sessionId: session.id } : undefined)"
+          v-bind="sidebarDrag.bind(dragTarget)"
           @click.stop="open"
         >
           <span>{{ titleText }}</span>
@@ -189,9 +194,9 @@ function retry(): void {
         <span v-else>{{ titleText }}</span>
       </h2>
       <!-- Läuft sie außerhalb der App, bedient man sie dort: kein ✎, kein ■. -->
-      <div v-if="isSettled(session, provisional) && !runsElsewhere(session.location)" class="heading-actions">
-        <RenameButton :session="session" />
-        <StopButton v-if="session.kind !== 'native'" :session="session" />
+      <div v-if="editable" class="heading-actions">
+        <RenameButton :session="editable" />
+        <StopButton v-if="editable.kind !== 'native'" :session="editable" />
       </div>
     </div>
     <TileFacts

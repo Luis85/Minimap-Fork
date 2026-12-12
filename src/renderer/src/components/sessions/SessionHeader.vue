@@ -67,11 +67,12 @@ const starting = computed(() => props.sessionId === undefined || isStarting(buil
 const failed = computed(
   () => starting.value && hasFailed(build.value, props.sessionId === undefined && !!terminals.newSession?.failure)
 )
-const statusText = computed(() =>
-  startStatusText(session.value?.status, build.value, {
-    starting: starting.value,
-    failed: failed.value
-  })
+const statusText = computed(
+  () =>
+    startStatusText(session.value?.status, build.value, {
+      starting: starting.value,
+      failed: failed.value
+    }) || t.value.providerSettings.unknown
 )
 /** Der gewünschte Name, sonst „Neue Session“, bleibt, bis die Session einen Titel hat. */
 const titleText = computed(() => startTitle(session.value, build.value, starting.value))
