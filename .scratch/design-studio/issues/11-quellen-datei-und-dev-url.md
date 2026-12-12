@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Quellen: Projekt-HTML und lokale Dev-URL
 
 **What to build:** Projekt-HTML über ein eigenes Gastprotokoll und registrierte Loopback-Dev-URLs laden, mit der Quellpolicy aus Spike 04 und Neuladen bei Dateiänderung (S1, S9).
@@ -29,3 +33,4 @@ Bezug: [Spec](../spec.md) (S1, S9), [Konzept](../specs/design-studio.md), [Spike
 ## Comments
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Policy aus Spike 04 (S9). Bekannte Lücke aus Spike 04: `document.execCommand('copy')` mit Nutzergeste schreibt ohne Rechteprüfung in die Zwischenablage (nur Schreiben); hier nicht geschlossen, Abhilfe wäre ein Skript über `Page.addScriptToEvaluateOnNewDocument`. Spike 03 hängt den Debugger erst bei Bedarf an; die CDP-Abfangregeln oben brauchen ihn vom ersten Laden an. Externes HTTPS ist Ticket 21 (geparkt, S1).
+- 2026-12-12: gebaut in Welle 3 (Branch feature/design-studio-11, Commits 7a5d97d3, 40fecb19, 12a66883, 15521166, 02c75eaa, ad107ce7, db7aface, e1d8c696, b74fd6ae; Merge 2ec2100b), Prüfung am Ende. Eigenes Schema minimap-studio:, Sperr-Proxy (403) mit Ausnahme der Dev-Origin und ihres HMR-Ports, Umleitung beim ersten Laden endet als 'Adresse blockiert'. Registriert = ein Prototyp dieser Umgebung nennt die Origin (Entscheidung offen für die Übergabe). E2E geschrieben, nicht gelaufen. Offen: neue Sessionzuordnung greift erst nach erneutem Öffnen des Tabs.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 12: Viewports
 
 **What to build:** An Fläche anpassen, Desktop, Tablet, Mobil und eigene Größe, die die Layoutbreite der Seite tatsächlich ändern.
@@ -19,3 +23,4 @@ Bezug: [Spec](../spec.md) (S6), [Konzept](../specs/design-studio.md), [Spike 03]
 ## Comments
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Breite der View = Layoutbreite ist in Spike 03 gemessen; die skalierte Vorschau (Weg über CDP-Emulation oder Zoom am Gast) ist dort nicht geprüft, der Weg wird hier gewählt und im Kommentar begründet.
+- 2026-12-12: gebaut in Welle 3 (Branch feature/design-studio-12, Commits 1f7e5b04, 0a2d1c25, f3f80d1f; Merge 93e8c05f), Prüfung am Ende. Mechanismus S16: CDP Emulation.setDeviceMetricsOverride (Begründung in guest-geometry.ts). Abweichungen: neue Tabs starten mit 'An Fläche anpassen' (wie Clickdummy), hohe Vorlagen werden auch in der Höhe eingepasst statt zu scrollen. E2E geschrieben, nicht gelaufen. Offen: Einfrierdauer bei großen Vorlagen (capturePage in Layout × DPR), Mobil ohne Touch-Emulation.
