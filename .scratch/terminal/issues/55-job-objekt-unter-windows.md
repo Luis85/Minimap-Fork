@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 55: Job-Objekt unter Windows: `force` beendet jeden Prozess des Terminals
 
 **What to build:** Unter Windows läuft jedes Terminal im PTY-Helfer in einem eigenen Job-Objekt; `force` beendet den Job und damit jeden Prozess darin, auch ein Kind, das nicht an der Pseudokonsole hängt. Erst dann gilt die Zusage an `PtyHandle.kill` auch unter Windows.
@@ -40,3 +44,5 @@ Herkunft: [terminal/54](54-force-beendet-ganze-sitzung.md) (Plan Politur, Paket 
 - 2026-12-12, `npm run check` auf `8c9ba442` mit vier Vitest-Workern bestanden. 719 Dateien, 8.469 Tests bestanden, 34 übersprungen. Build, Einstiegsbudget und Qualität grün. `npm run quality:change -- --base 324d9e2c` ohne neuen Befund.
 
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Die bisher übersprungene Windows-Konformität über Electron und echtes ConPTY prüfen. 2. Den unabhängigen Dienst schützen, keine Plattform-Lücken durch schwächere Erwartungen überdecken. Abgleich mit technik/81 und 91.
+
+- 2026-12-12, Gebaut in Welle 1, Prüfung am Ende. `0eb6745c8`, `a0e204804`, `62700ca29`, `a0a9c9603`. Der native Windows-Treiber startet den echten Helfer unter Electron, prüft das geladene Job-Objekt und ConPTY. 50/50 Fälle bestanden einschließlich 19 Baumfällen (110,38 s). Drei rein synthetische Fälle laufen weiterhin im simulierten Treiber. Die CI ist noch nicht gelaufen.

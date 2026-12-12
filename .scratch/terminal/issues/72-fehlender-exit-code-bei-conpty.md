@@ -43,3 +43,5 @@ Windows x64, Fake-Electron-Lauf mit echtem ConPTY. In [26-shell-ende-schliessen]
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Die Schutzlogik aus PR 35 bleibt erhalten. Die echte Windows-Anbindung an node-pty auf beide Leitungen und Exit-Nachweis prüfen. 2. Unbekannte Codes bleiben ohne Schreibfreigabe.
 
 - 2026-12-12, Gebaut in Welle 1, Prüfung am Ende. `a7e904b35`. Drei echte ConPTY-Fälle belegen die voneinander unabhängigen Zeitpunkte von Socket-Ende und Prozessmeldung sowie die getrennten Fehlerkanäle der installierten node-pty-Version. Ohne bestätigten Code keine Freigabe.
+
+- 2026-12-12, `a0e204804` liest bei fehlendem Code nach 250 ms einmal den Zustand desselben PTY-Agenten. Eine wiederverwendete PID ist keine Quelle für einen Exit-Code. Unbekannte Ergebnisse bleiben ohne Prozessnachweis.

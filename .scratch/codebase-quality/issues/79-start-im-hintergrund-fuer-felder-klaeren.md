@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/felder.md
   - .scratch/app-rahmen/issues/39-jede-session-und-datei-nur-einmal.md
@@ -32,3 +33,5 @@ references:
 ## Comments
 
 - 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Gemeinsamer Hintergrundstart für die vorhandenen Ziele. 2. Ändert sich das Ziel, bleibt eine bereits gestartete Session ohne Zuordnung zum alten Feld erhalten. Keine Änderung der Bedienung oder der Behandlung unvollständiger Worktrees.
+
+- 2026-12-12, Gebaut in Welle 2, Prüfung am Ende. `329a97399`, `24c819046`. Die gemeinsame Funktion launch registriert die gestartete Session und verknüpft das Ticket unabhängig davon, ob das Zielfeld noch passt. 87 Tests in sechs Dateien bestanden.
