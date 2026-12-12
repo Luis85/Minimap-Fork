@@ -77,7 +77,7 @@ export const explorer = {
       insertTitle: v.optional(v.pipe(v.string(), v.maxLength(MAX_INSERT_TITLE))),
       canOpenBeside: v.boolean(),
       paneLocked: v.optional(v.boolean()),
-      paneLayout: v.optional(v.picklist(['fixed', 'free'])),
+      paneLayout: v.optional(v.picklist(['free'])),
       inPane: v.optional(v.boolean()),
       newSession: v.boolean(),
       newSessionFiles: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_DELETED)))

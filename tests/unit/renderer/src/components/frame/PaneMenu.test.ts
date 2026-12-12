@@ -2,17 +2,16 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import PaneMenu from '@src/renderer/src/components/frame/PaneMenu.vue'
 import { setPaneLocked, single, split } from '@src/renderer/src/frame/layout'
-import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { mountWithApp } from '@tests/unit/mount'
 
 const file = (path: string) => ({ kind: 'file' as const, path })
 
-async function mountPane(fixed = false) {
+async function mountPane(durable = false) {
   const { wrapper } = mountWithApp(PaneMenu, { props: { pane: 'p1' }, attach: true })
   const view = useViewStore()
   const layout = setPaneLocked(split(single('a', file('eins.md')), 'a', 'right', 'b', file('zwei.md')), 'b', true)
-  await view.switchWorkspace(fixed ? { ...layout, fixed: true } : layout)
+  await view.switchWorkspace(durable ? { ...layout, durable: true } : layout)
   await wrapper.setProps({ pane: view.panes[0]!.id })
   return { wrapper, view }
 }
@@ -69,25 +68,11 @@ describe('Feld verschieben (app-rahmen/45)', () => {
     wrapper.unmount()
   })
 
-  it('bietet in einer festen Anordnung keinen Verschiebebefehl', async () => {
+  it('bietet in einer angewandten Vorlage Verschieben und Teilen wie überall', async () => {
     const { wrapper } = await mountPane(true)
     await wrapper.get('button.pane-more').trigger('click')
-    expect(wrapper.find('[data-command="pane-move"]').exists()).toBe(false)
-    wrapper.unmount()
-  })
-
-  it('fragt vor einem neuen Feld neben einem Detail mit voller fester Anordnung', async () => {
-    const { wrapper, view } = await mountPane(true)
-    await view.showDetail(file('detail.md'))
-    await wrapper.setProps({ pane: view.activePane })
-    await wrapper.get('button.pane-more').trigger('click')
-    await wrapper.get('[data-command="pane-split-right"]').trigger('click')
-    const dialogs = useDialogsStore()
-    expect(dialogs.open?.kind).toBe('workspace-capacity')
-    dialogs.answerCapacity()
-    await flushPromises()
-    expect(view.detail?.content).toEqual(file('detail.md'))
-    expect(view.arrangementPanes).toHaveLength(2)
+    expect(wrapper.find('[data-command="pane-move"]').exists()).toBe(true)
+    expect(wrapper.find('[data-command="pane-split-right"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })

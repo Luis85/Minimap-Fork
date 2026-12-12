@@ -6,11 +6,17 @@ import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import WorkspaceMiniature from './WorkspaceMiniature.vue'
 
-const props = defineProps<{ name: string; layout: Layout; used: number; capacity: number; fits: boolean }>()
-const emit = defineEmits<{ close: []; apply: [mode: 'keep' | 'empty']; other: [] }>()
+const props = defineProps<{ name: string; layout: Layout; used: number; capacity: number }>()
+const emit = defineEmits<{ close: []; apply: [mode: 'keep' | 'empty'] }>()
 const t = useMessages()
 const w = computed(() => t.value.workspace)
-const mode = ref<'keep' | 'empty'>(props.fits ? 'keep' : 'empty')
+const mode = ref<'keep' | 'empty'>('keep')
+/** Mehr Inhalte als Plätze: Die übrigen bekommen eigene Felder, nichts geht verloren. */
+const occupied = computed(() =>
+  props.used > props.capacity
+    ? w.value.grows(props.used, props.used - props.capacity)
+    : w.value.occupied(props.used, props.capacity)
+)
 </script>
 
 <template>
@@ -26,7 +32,7 @@ const mode = ref<'keep' | 'empty'>(props.fits ? 'keep' : 'empty')
         <WorkspaceMiniature :layout="layout" size="preview" />
         <strong>{{ w.count(capacity) }}</strong>
       </div>
-      <fieldset v-if="fits" class="workspace-apply-options">
+      <fieldset class="workspace-apply-options">
         <legend class="visually-hidden">{{ w.apply(name) }}</legend>
         <label>
           <input v-model="mode" type="radio" value="empty" />
@@ -34,22 +40,15 @@ const mode = ref<'keep' | 'empty'>(props.fits ? 'keep' : 'empty')
         </label>
         <label>
           <input v-model="mode" type="radio" value="keep" />
-          <span>{{ w.keep }}<small>{{ w.occupied(used, capacity) }}</small></span>
+          <span>{{ w.keep }}<small>{{ occupied }}</small></span>
         </label>
       </fieldset>
-      <p v-else class="workspace-capacity-message">{{ w.tooSmall(used, capacity) }}</p>
     </div>
     <div class="actions">
       <button type="button" class="button" @click="emit('close')">{{ t.sessionDialogs.cancel }}</button>
-      <template v-if="fits">
-        <button type="button" class="button primary" autofocus @click="emit('apply', mode)">
-          {{ mode === 'keep' ? w.take : w.empty }}
-        </button>
-      </template>
-      <template v-else>
-        <button type="button" class="button" @click="emit('apply', 'empty')">{{ w.empty }}</button>
-        <button type="button" class="button primary" autofocus @click="emit('other')">{{ w.pickOther }}</button>
-      </template>
+      <button type="button" class="button primary" autofocus @click="emit('apply', mode)">
+        {{ mode === 'keep' ? w.take : w.empty }}
+      </button>
     </div>
   </ModalDialog>
 </template>
@@ -89,8 +88,7 @@ const mode = ref<'keep' | 'empty'>(props.fits ? 'keep' : 'empty')
   border-radius: var(--radius-m);
 }
 
-.workspace-apply-options small,
-.workspace-capacity-message {
+.workspace-apply-options small {
   display: block;
   margin: 0;
   color: var(--muted);
