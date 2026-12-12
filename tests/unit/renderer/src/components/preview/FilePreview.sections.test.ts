@@ -135,3 +135,47 @@ it('öffnet die Liste fehlerhafter Dokumentlinks aus der Leseleiste', async () =
   expect(document.activeElement).toBe(wrapper.get('.wiki-issues summary').element)
   wrapper.unmount()
 })
+
+it('folgt beim Scrollen der Überschriftenhierarchie und springt zum Elternabschnitt oder Anfang', async () => {
+  const { wrapper } = await openFile()
+  try {
+    const body = wrapper.get<HTMLElement>('.body').element
+    Object.defineProperties(body, { clientHeight: { value: 200 }, scrollHeight: { value: 1000, configurable: true } })
+    vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 300, 200))
+    const positions = [0, 150, 360, 920]
+    const headings = wrapper.findAll('article h1,article h2,article h4')
+    expect(headings).toHaveLength(4)
+    headings.forEach((heading, index) =>
+      vi
+        .spyOn(heading.element, 'getBoundingClientRect')
+        .mockImplementation(() => new DOMRect(0, 40 + positions[index]! - body.scrollTop, 280, 30))
+    )
+    const scroll = async (top: number) => {
+      body.scrollTop = top
+      body.dispatchEvent(new Event('scroll'))
+      await flushPromises()
+    }
+    const trail = () => wrapper.findAll('.section-path button').map((item) => item.text())
+    const progress = () => wrapper.get<HTMLProgressElement>('.reading-position progress').element.value
+    await scroll(400)
+    expect(trail()).toEqual(['Plan', 'Titel', 'Tiefe'])
+    expect(progress()).toBe(50)
+    await wrapper.findAll('.section-path button')[1]!.trigger('click')
+    await flushPromises()
+    expect(body.scrollTop).toBe(150)
+    expect(document.activeElement).toBe(body)
+    expect(trail()).toEqual(['Plan', 'Titel'])
+    await scroll(800)
+    expect(progress()).toBe(100)
+    expect(trail()).toEqual(['Plan', 'Titel'])
+    await wrapper.get('.document-start').trigger('click')
+    await flushPromises()
+    expect(body.scrollTop).toBe(0)
+    expect(trail()).toEqual(['Plan'])
+    Object.defineProperty(body, 'scrollHeight', { value: 200 })
+    await scroll(0)
+    expect(progress()).toBe(0)
+  } finally {
+    wrapper.unmount()
+  }
+})

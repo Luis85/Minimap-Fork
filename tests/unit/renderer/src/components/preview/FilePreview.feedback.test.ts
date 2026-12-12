@@ -125,3 +125,46 @@ it('öffnet beim Rücksprung zur Rückmeldung alle umgebenden Details', async ()
   expect(document.activeElement).toBe(pin)
   wrapper.unmount()
 })
+
+it('öffnet überlappende Rückmeldungen am Klickpunkt und respektiert Textauswahl und Links', async () => {
+  const quote = 'Fluss'
+  const start = source.indexOf(quote)
+  const anchor = await createReviewAnchor(source, { start, end: start + quote.length, startLine: 3, endLine: 3, quote })
+  const { wrapper } = await open(
+    ['Erste', 'Zweite'].map((body, i) => ({
+      id: id.slice(0, -1) + i,
+      path,
+      body,
+      kind: 'comment',
+      status: 'open',
+      anchor
+    }))
+  )
+  const rect = new DOMRect(10, 20, 40, 18)
+  const rects = vi
+    .spyOn(Range.prototype, 'getClientRects')
+    .mockReturnValue(Object.assign([rect], { item: (i: number) => (i === 0 ? rect : null) }))
+  const selection = window.getSelection()!
+  try {
+    await vi.waitFor(() => expect(document.querySelector('.review-pin')).not.toBeNull(), { timeout: 10000 })
+    const text = wrapper.get('article strong')
+    const click = () => text.trigger('click', { clientX: 20, clientY: 25 })
+    selection.setBaseAndExtent(text.element.firstChild!, 0, text.element.firstChild!, 2)
+    await click()
+    expect(wrapper.find('.review-card').exists()).toBe(false)
+    selection.removeAllRanges()
+    const link = document.createElement('a')
+    text.element.after(link)
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 20, clientY: 25 }))
+    await text.trigger('click', { clientX: 0, clientY: 0 })
+    expect(wrapper.find('.review-card').exists()).toBe(false)
+    await click()
+    expect(wrapper.get('.review-card').text()).toContain('Erste')
+    await click()
+    expect(wrapper.get('.review-card').text()).toContain('Zweite')
+  } finally {
+    selection.removeAllRanges()
+    rects.mockRestore()
+    wrapper.unmount()
+  }
+})
