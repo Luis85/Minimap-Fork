@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 39: Interoperabilität und V2.0-Abnahme
 
 **What to build:** V2.0 · Leitfall und gesamte Interoperabilitätsmatrix auf beiden Zielplattformen protokollieren.
@@ -20,3 +24,5 @@
 ## Comments
 
 - 12.12.2026 · Q203 erlaubt nach bestandener Windows-Interoperabilitätsprüfung die Umsetzung von 40–48. macOS und die menschliche Bedienprobe bleiben Freigabebedingungen.
+
+- 12.12.2026 · 6b4439d2e, b4c971a65, 662c0135d · Windows-Prüfung vor Welle 8. [Windows-Matrix](../research/agent-inbox-v2/39-matrix.md) auf 2640068f2 bestanden. 27 Testdateien, 172 bestanden, nur der nicht freigegebene echte CLI-Test übersprungen. Laufzeit 370,46 s. Die Gegenprobe verweigert eine Umleitung des Ergebnisses durch eine unbelegte Frage. Q203 erlaubt 40–48, Messungen, macOS und menschliche Bedienprobe bleiben offen.
