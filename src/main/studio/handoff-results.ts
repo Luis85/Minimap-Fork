@@ -25,7 +25,7 @@ import { changeNote } from './note-write'
 import { noteEntry } from './notes'
 
 /** So lange sammelt die App Änderungen, bevor sie neu liest (Spike 07 §3.3). */
-export const HANDOFFS_COLLECT_MS = 200
+const HANDOFFS_COLLECT_MS = 200
 const HOLD_MS = 1_000
 /** Abstand des Nachsehens nach dem Ausgang eines Laufs. */
 const POLL_MS = 1_000

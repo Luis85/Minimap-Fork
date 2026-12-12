@@ -23,7 +23,7 @@ const fileSchema = v.looseObject({
   )
 })
 
-export type HandoffRead = { kind: 'ok'; id: string; notes: string[]; body: HandoffBody } | Refused<StudioFileReason>
+type HandoffRead = { kind: 'ok'; id: string; notes: string[]; body: HandoffBody } | Refused<StudioFileReason>
 
 /**
  * Liest einen Auftrag. Ein halber Text mitten im Speichern liest sich als

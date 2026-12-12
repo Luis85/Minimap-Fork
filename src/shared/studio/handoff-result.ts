@@ -22,7 +22,7 @@ export const MAX_AGENT_TEXT = 4000
 
 /** Die Felder einer Agentennotiz, wie der Auftragstext sie erbittet. */
 export const AGENT_FIELDS = ['change', 'files', 'check', 'open'] as const
-export type AgentField = (typeof AGENT_FIELDS)[number]
+type AgentField = (typeof AGENT_FIELDS)[number]
 
 /**
  * Die Angaben des Agenten zu einer Rückmeldung („Agentennotiz“, N3). `check`
