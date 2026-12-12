@@ -18,6 +18,7 @@ export const APP_FILES = {
   worktreeSetup: 'worktree-setup.json',
   inboxDeferrals: 'inbox-deferrals.json',
   inboxView: 'inbox-view.json',
+  inboxTemplates: 'inbox-templates.json',
   inboxDrafts: 'inbox-drafts.json'
 } as const
 
@@ -26,6 +27,7 @@ export type AppFile =
   | (typeof APP_FILES)[keyof typeof APP_FILES]
   | `inbox-access-${string}.json`
   | `inbox-setup-${string}.json`
+  | `inbox-history-${string}.json`
 
 /** Für Aufrufer, die nur bei einer belegbar leeren Datei einen neuen Stand annehmen dürfen. */
 type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: Record<string, unknown> }
