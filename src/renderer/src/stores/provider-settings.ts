@@ -13,7 +13,25 @@ import { useSettingsStore } from './settings'
 export const useProviderSettingsStore = defineStore('provider-settings', () => {
   const current = shallowRef<ProviderPreferences>()
   const choices = shallowRef<ProviderTarget[]>([])
-  const preferred = computed(() => current.value?.last ?? current.value?.folder ?? current.value?.primary)
+  const preferred = computed(
+    () => (current.value?.remember ? current.value.last : null) ?? current.value?.folder ?? current.value?.primary
+  )
+  const backgroundDefault = computed(
+    () =>
+      !!preferred.value &&
+      sameTarget(preferred.value, targets.background) &&
+      !current.value?.disabled.includes(targets.background.instanceId) &&
+      choices.value.some((target) => sameTarget(target, targets.background))
+  )
+  async function refreshBackground() {
+    try {
+      await load()
+      return backgroundDefault.value
+    } catch {
+      current.value = undefined
+      return false
+    }
+  }
   const settings = useSettingsStore()
   const connection = shallowRef<NativeConnection>()
   const version = ref('')
@@ -91,6 +109,8 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     current,
     choices,
     preferred,
+    backgroundDefault,
+    refreshBackground,
     load,
     remember,
     save,

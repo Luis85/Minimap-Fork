@@ -35,7 +35,7 @@ defineExpose({ start, canStart, pending })
       </label>
       <label class="field">
         <span class="caption">{{ words.folder }}</span>
-        <select v-model="folder" :disabled="pending">
+        <select v-model="folder" :disabled="pending || !!initialFolder">
           <option v-for="item in folders" :key="item.key" :value="item.key">
             {{ item.path }}{{ item.busy ? ' · ' + words.busy : '' }}
           </option>

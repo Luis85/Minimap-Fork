@@ -52,12 +52,15 @@ const freeSession = {}
 const startup = useStartupStore()
 const settings = useSettingsStore()
 const providers = useProviderSettingsStore()
-const agent = computed(() =>
-  providers.preferred
-    ? !sameTarget(providers.preferred, targets.background)
-    : settings.values.preferredSessionKind === 'native'
-)
+const agent = computed(() => !providers.backgroundDefault)
 const t = useMessages()
+const targetLabel = computed(() => {
+  const target = providers.preferred
+  if (!target) return t.value.providerSettings.idle
+  if (sameTarget(target, targets.direct)) return t.value.providerSettings.direct
+  if (sameTarget(target, targets.chat)) return t.value.providerSettings.chat
+  return target.instanceId + ' · ' + t.value.providerSettings[target.kind]
+})
 
 /** Aus: Claude Code ist nicht bereit, oder der Worktree der Ansicht fehlt oder nimmt keine Session. */
 const disabled = computed(() => {
@@ -78,8 +81,8 @@ function openDialog(prompt?: string): void {
 }
 
 /** Mit Alt öffnet sich der Dialog, sonst startet sofort eine Session. */
-function newSessionClicked(event: MouseEvent): void {
-  if (event.altKey || agent.value) return openDialog()
+async function newSessionClicked(event: MouseEvent) {
+  if (event.altKey || agent.value || !(await providers.refreshBackground())) return openDialog()
   quickBackground()
 }
 function quickBackground() {
@@ -134,7 +137,7 @@ onBeforeUnmount(() => stopChoices?.())
       :disabled="disabled"
       :title="
         agent
-          ? t.sessionDialogs.newSession.native.native
+          ? targetLabel
           : (startup.sessionBlockText ??
             t.environment.view.newSessionHint(shortcut.command('new-session'), shortcut.command('new-session-dialog')))
       "
@@ -144,7 +147,7 @@ onBeforeUnmount(() => stopChoices?.())
       <span class="new-icon"><AppIcon name="plus" /></span>
       {{ t.environment.common.newSession }}
       <!-- Was der Schnellstart nimmt, wenn es vom Standard abweicht (U10). -->
-      <small v-if="agent" class="quick-choices">{{ t.sessionDialogs.newSession.native.native }}</small>
+      <small v-if="agent" class="quick-choices">{{ targetLabel }}</small>
       <small v-else-if="startup.claudeUnavailable" class="claude-unavailable">{{
         t.environment.background.claudeUnavailable
       }}</small>
