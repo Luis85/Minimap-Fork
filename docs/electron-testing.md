@@ -50,6 +50,22 @@ Die Fälle greifen nicht selbst in den Hauptprozess. Menüs, Rechtsklick-Menüs,
 
 `npm test` läuft in vier Vitest-Projekten (`vitest.config.ts`): `node` (Hauptprozess, Preload, `src/shared`, `tests/` ohne `tests/lint/`), `lint` (die Regeltests unter `tests/lint/`, die ESLint starten), `dom` (Oberfläche in happy-dom) und `ssr` (Komponenten ohne DOM auf dem Server gerendert, nur `*.ssr.test.ts`, Hilfe `tests/unit/renderer/src/components/render.testutil.ts`). Komponenten mountet `mountWithApp()` aus `tests/unit/mount.ts` mit Pinia, Sprache und einer Fake-API aus dem Vertrag (`tests/unit/fake-api.ts`; Ereignisse mit `api.emit('preview.update', …)`). Im Hauptprozess helfen `tests/unit/fake-window.ts` und für Daten `tests/unit/builders.ts`. Logik gehört in TypeScript neben der Komponente, nicht in die `.vue`-Datei; die Regel und die Grenzen von happy-dom stehen in [ADR 0010](adr/0010-komponententests-mit-happy-dom.md). Unit-Tests liegen unter `tests/unit/` in der Ordnerstruktur von `src/` (`tests/unit/main/…`, `tests/unit/renderer/src/…`, technik/92). Eine zu lange Testdatei (ESLint `max-lines`) teilt man nach Themen in `<Name>.<thema>.test.ts` daneben, der gemeinsame Aufbau steht dann in `<Name>.testutil.ts`; `vi.mock` bleibt in jeder Testdatei, weil Vitest es nur dort vor die Importe hebt. Die Tests der Skripte unter `scripts/` stehen in `tests/unit/scripts/`. Sprachneutrale Fixtures liegen unter `fixtures/<Bereich>/` im Wurzelordner, nie unter `src/` (technik/105, geprüft von `tests/lint/fixtures-ort.test.ts`); die Daten des E2E-Beispielprojekts unter `tests/e2e/fixtures/`. Was eine Komponente oder ein Unit-Test abdeckt, gehört nicht zusätzlich in die E2E-Suite.
 
+Auf ausgelasteten Rechnern lässt sich die Zahl der gleichzeitig laufenden Vitest-Worker mit `MINIMAP_TEST_WORKERS` begrenzen (`technik/196`). Das gilt für `npm test` und damit für `npm run check` sowie für `npm run check:fast`. Die Variable nimmt eine positive ganze Zahl in Dezimalschreibweise an. Bei ungültigem Wert bricht Vitest beim Laden der Konfiguration mit einer Fehlermeldung ab. Ist die Variable nicht gesetzt, verwendet Vitest seine üblichen Vorgaben.
+
+Unter macOS und Linux gilt die Variable mit diesem Aufruf nur für den laufenden Befehl.
+
+```sh
+MINIMAP_TEST_WORKERS=2 npm run check
+```
+
+In PowerShell lässt sich die Variable für den Lauf setzen und danach wieder entfernen.
+
+```powershell
+$env:MINIMAP_TEST_WORKERS = '2'
+npm run check:fast
+Remove-Item Env:MINIMAP_TEST_WORKERS
+```
+
 ## PTY-Konformitätssuite
 
 Eine Suite beschreibt, was jeder `PtyPort`-Adapter (`src/main/ports/pty.ts`) einhalten muss: `started` erfüllt sich immer, `onData` liefert ganze Codepunkte, auch wenn ein Stück auf einem halben Zeichen endet, `onExit` kommt genau einmal nach der letzten Ausgabe (1 MB, Byte für Byte verglichen), auch nachgeliefert an späte Zuhörer, `write`, `resize` und `kill` nach dem Ende sind ohne Wirkung und werfen nicht, `write` vor `started` kommt in Reihenfolge an, `resize(0, 0)` wirft nicht, `kill` erreicht das Programm je Art höchstens einmal und `force` nie, wenn `started` false ist, `force` beendet auch ein Programm, das hangup und terminate ignoriert, ein werfender Zuhörer hält die anderen nicht auf, `shutdown()` beendet jedes lebende Terminal noch im Aufruf mit `host-lost`, zwei Terminals vertauschen keine Ausgabe, Argumente, Arbeitsordner und Umgebung kommen unverändert an; dazu für Adapter mit Helfer `start-timeout` und `host-lost`. Die Fälle stehen als Daten in `fixtures/pty/conformance-cases.json` (Programm, Schritte, Erwartung; die Programme `sleep`, `print`, `stubborn` usw. sind abstrakt, beschrieben in `tests/pty/programs.ts`), die Ausführung in `tests/pty/conformance.ts`. Jeder Adapter bringt nur einen Treiber mit, der die Programme auf sich abbildet; ein Rust-Adapter liest dieselbe JSON-Datei.
