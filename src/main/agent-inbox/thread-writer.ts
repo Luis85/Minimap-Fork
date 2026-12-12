@@ -373,7 +373,7 @@ const ignoreLine = '/.minimap/chats/'
 export function createInboxThreadWriter(files: Files) {
   // Archivieren, Wiederöffnen, Löschen und Senden laufen je Umgebung geordnet.
   const queue = new Map<AbsolutePath, Promise<unknown>>()
-  const publish = createPublisher(files.hash.sha256OfText)
+  const publish = createPublisher((text) => files.hash.sha256OfText(text))
 
   async function serialize<T>(root: AbsolutePath, work: () => Promise<T>): Promise<T> {
     const next = (queue.get(root) ?? Promise.resolve()).then(work)
