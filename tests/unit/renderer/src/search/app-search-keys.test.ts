@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   activeHitId,
   appSearchKey,
+  slashOpensSearch,
   steppedIndex,
   type AppSearchKeyPress
 } from '@src/renderer/src/search/app-search-keys'
@@ -77,5 +78,30 @@ describe('Tasten der Suche (suche/02, Q6)', () => {
     expect(steppedIndex(0, 0, 1)).toBe(0)
     expect(activeHitId(3, 1)).toBe('app-search-hit-1')
     expect(activeHitId(0, 0)).toBeUndefined()
+  })
+})
+
+describe('`/` im Reiter „Work“ (suche/07, Q27)', () => {
+  const press = (key: string, fields: Partial<AppSearchKeyPress> = {}) => ({
+    key,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    isComposing: false,
+    ...fields
+  })
+
+  it('öffnet die Suche, auch mit Umschalt (deutsche Tastatur), nicht beim Tippen', () => {
+    expect(slashOpensSearch(press('/'), false)).toBe(true)
+    expect(slashOpensSearch(press('/', { shiftKey: true }), false)).toBe(true)
+    expect(slashOpensSearch(press('/'), true)).toBe(false)
+  })
+
+  it('nicht mit Strg, Cmd oder Alt, nicht beim Zusammensetzen und nicht mit anderen Tasten', () => {
+    expect(slashOpensSearch(press('/', { ctrlKey: true }), false)).toBe(false)
+    expect(slashOpensSearch(press('/', { metaKey: true }), false)).toBe(false)
+    expect(slashOpensSearch(press('/', { altKey: true }), false)).toBe(false)
+    expect(slashOpensSearch(press('/', { isComposing: true }), false)).toBe(false)
+    expect(slashOpensSearch(press('7'), false)).toBe(false)
   })
 })

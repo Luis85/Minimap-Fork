@@ -30,7 +30,7 @@ export interface ActionState {
   ui: Partial<Record<UiCommandId, () => void>>
 }
 
-export interface ActionSourceInput {
+interface ActionSourceInput {
   /**
    * Der Stand jetzt. Gelesen bei jeder Suche, nicht beim Anlegen: Eine Änderung
    * (Claude Code geprüft, eine Datei offen) beginnt die offene Suche nicht neu.

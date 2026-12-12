@@ -39,20 +39,42 @@ export function appSearchKey(
   event: AppSearchKeyPress,
   host: HostInfo['id']
 ): { action: AppSearchAction | undefined; swallowed: boolean } {
-  const take = (action: AppSearchAction | undefined) => ({ action, swallowed: true })
   if (event.isComposing) return { action: undefined, swallowed: false }
+  const action = dialogKey(event, host) ?? (event.inField ? fieldKey(event, host) : undefined)
+  return action ?? { action: undefined, swallowed: false }
+}
+
+type Taken = { action: AppSearchAction | undefined; swallowed: true }
+const take = (action: AppSearchAction | undefined): Taken => ({ action, swallowed: true })
+
+/** Tasten, die überall im Dialog gelten. */
+function dialogKey(event: AppSearchKeyPress, host: HostInfo['id']): Taken | undefined {
   if (event.key === 'Escape' || matchesKeys(event, uiCommands['app-search'].keys, host)) return take('close')
   if (matchesKeys(event, uiCommands['sessions-search'].keys, host)) return take('sessions-tab')
   if (matchesKeys(event, appMenuCommands['file-search'].keys, host)) return take('files-tab')
-  if (event.key === 'Tab' && event.ctrlKey && !event.altKey && !event.metaKey) {
-    return take(event.shiftKey ? 'previous-tab' : 'next-tab')
-  }
-  if (!event.inField) return { action: undefined, swallowed: false }
+  if (event.key !== 'Tab' || !event.ctrlKey || event.altKey || event.metaKey) return undefined
+  return take(event.shiftKey ? 'previous-tab' : 'next-tab')
+}
+
+/** Pfeile und Enter im Feld. */
+function fieldKey(event: AppSearchKeyPress, host: HostInfo['id']): Taken | undefined {
   if (event.key === 'ArrowDown') return take('next')
   if (event.key === 'ArrowUp') return take('previous')
-  if (event.key !== 'Enter') return { action: undefined, swallowed: false }
+  if (event.key !== 'Enter') return undefined
   if (event.repeat) return take(undefined)
   return take((host === 'darwin' ? event.metaKey : event.ctrlKey) ? 'open-beside' : 'open')
+}
+
+/**
+ * `/` irgendwo im Reiter „Work“ öffnet die Suche mit „Sessions“ (suche/07, Q27),
+ * auch auf „Neue Session“ eines leeren Baums; nicht beim Tippen in einem Feld.
+ * Umschalt zählt nicht mit: Auf deutscher Tastatur ist `/` Umschalt+7.
+ */
+export function slashOpensSearch(
+  press: Pick<AppSearchKeyPress, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'isComposing'>,
+  typing: boolean
+): boolean {
+  return press.key === '/' && !press.altKey && !press.ctrlKey && !press.metaKey && !press.isComposing && !typing
 }
 
 /** Der Treffer `step` Plätze weiter; an den Enden bleibt er stehen (Klickdummy). Ohne Treffer 0. */

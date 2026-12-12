@@ -101,7 +101,7 @@ export interface SearchHit {
 }
 
 /** Wo eine Fundstelle steht (Reiter „Text“): in einer Datei an Zeile und Spalte, oder in einer Nachricht eines Chats. */
-export type HitPlace =
+type HitPlace =
   | { kind: 'file'; path: string; line: number; column: number }
   | { kind: 'chat'; threadId: string; messageId: string }
 
@@ -149,7 +149,7 @@ export interface SearchSource {
  * verwendet (in einem Reiter ohne Eingabe), zuletzt geöffnete Ordner (Startseite)
  * und je Quelle eine; die Quellen des Reiters „Text“ haben stattdessen Köpfe.
  */
-export type NamedGroupId = 'quick' | 'recent' | 'opened' | Exclude<SourceId, 'text' | 'chat-text'>
+type NamedGroupId = 'quick' | 'recent' | 'opened' | Exclude<SourceId, 'text' | 'chat-text'>
 
 export type SearchGroup =
   | { id: NamedGroupId; hits: readonly SearchHit[]; head?: undefined }
