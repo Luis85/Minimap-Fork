@@ -865,6 +865,29 @@ summary{cursor:pointer;font-weight:600}
 .conv .messages{scroll-padding-bottom:16px}
 .vpage td{max-width:320px}
 .vpage td:first-child .button{padding-left:0}
+
+/* Der Titel öffnet die Zustellung über die gesamte Auftragszeile. */
+.job-list tbody tr { position: relative; }
+.job-list .button.quiet,
+.job-list .button.quiet:hover:not(:disabled) {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.job-list [data-v2=job]::after { content: ''; position: absolute; inset: 0; }
+.job-list [data-v2=job]:focus-visible { outline: none; }
+.job-list tbody tr:has(:focus-visible) {
+  background: var(--hover);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.job-list th .button.quiet { color: var(--muted); }
+@media (hover: hover) {
+  .job-list tbody tr:hover { background: var(--hover); }
+  .job-list th .button.quiet:hover:not(:disabled) { color: var(--text); }
+}
+.job-list tbody tr:has(:active) { background: var(--selected); }
+.list-buttons [data-v2=assign]:hover:not(:disabled) { border-color: transparent; }
 .vpage td small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .light .button.primary{color:#fff;background:#315b94}
 .light .vpage select,.light input,.light textarea,.light select{color-scheme:light}
@@ -2523,7 +2546,7 @@ function otherView(){
  return `<div class="vpage"><div class="vrow"><input type="search" id="lookup" aria-label="Durchsuchen" placeholder="Durchsuchen" value="${esc(S.query)}">
  <select id="group" aria-label="Filter"><option value="">${directory?'Alle Anbieter':'Alle Zustände'}</option>${choices.map(x=>`<option ${x===S.provider?'selected':''}>${esc(x)}</option>`).join('')}</select>
  ${directory?btn('Kommunikation','matrix')+btn('Team anlegen','team'):''}</div>
- <table><thead><tr><th>${btn((directory?'Agent':'Auftrag')+' ↕','sort')}</th><th class="optional">${directory?'Anbieter':'Von'}</th><th>${directory?'Aktivierung':'An'}</th><th>Status</th></tr></thead><tbody>
+ <table class="${directory?'agent-listing':'job-list'}"><thead><tr><th>${btn((directory?'Agent':'Auftrag')+' ↕','sort')}</th><th class="optional">${directory?'Anbieter':'Von'}</th><th>${directory?'Aktivierung':'An'}</th><th>Status</th></tr></thead><tbody>
  ${visible.map(([label,desc,from,to,status,id,symbol,state])=>`<tr><td>${btn(symbol+' '+label,directory?'profile':'job',id)}<small>${esc(desc)}</small></td><td class="optional">${esc(from)}</td><td>${esc(to)}</td><td><span class="dword d-${state||({'Beschäftigt':'running','Ungültig':'invalid','Nicht verbunden':'uncertain','Nicht verfügbar':'failed'})[status]||'queued'}">${esc(status)}</span></td></tr>`).join('')}
  </tbody></table>${visible.length?'':'Keine Treffer'}</div>`
 }
