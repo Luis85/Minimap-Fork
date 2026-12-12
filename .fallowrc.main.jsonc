@@ -25,6 +25,7 @@
         "patterns": ["src/main/agent-inbox/**"],
         "publicFiles": ["src/main/agent-inbox/index.ts"]
       },
+      { "name": "browser", "patterns": ["src/main/browser/**"], "publicFiles": ["src/main/browser/index.ts"] },
       {
         "name": "claude-check",
         "patterns": ["src/main/claude-check/**"],
@@ -68,6 +69,8 @@
       { "from": "lifecycle", "allow": [] },
       { "from": "rename", "allow": [] },
       { "from": "page", "allow": ["diagnostics", "lifecycle"] },
+      // Die Browser-Tabs des Studios melden ihren Stand über `publish` und schließen mit dem Fensterbereich.
+      { "from": "browser", "allow": ["page"] },
       { "from": "environment", "allow": ["page"] },
       { "from": "git", "allow": ["page"] },
       { "from": "settings", "allow": ["page"] },
@@ -90,6 +93,7 @@
         "from": "assembly",
         "allow": [
           "agent-inbox",
+          "browser",
           "claude-check",
           "diagnostics",
           "environment",

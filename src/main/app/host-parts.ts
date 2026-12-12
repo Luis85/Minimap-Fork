@@ -26,6 +26,7 @@ import { platform as systemPlatform } from '../adapters/platform'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
+import { unavailableBrowserHost } from '../browser'
 import type { AppShell } from '../ports/app-shell'
 import type { HostPlatform } from '../ports/host-platform'
 import { createWindows } from '../windows'
@@ -59,6 +60,8 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
+    // Bis zum Electron-Adapter (design-studio/10) weist der Host jeden Tab ab.
+    browserHost: unavailableBrowserHost(),
     logged: (log) => {
       const data = claudeData(platform, log, fileWatcher)
       return {

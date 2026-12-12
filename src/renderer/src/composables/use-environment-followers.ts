@@ -2,6 +2,7 @@ import type { WindowCommandId } from '../../../shared/app-menu-commands'
 import type { Handlers } from '../../../shared/commands'
 import { onWindowNotice } from '../frame/window-notices'
 import { followCommands } from '../menus/window-commands'
+import { useBrowserTabsStore } from '../stores/browser-tabs'
 import { useDeletingStore } from '../stores/deleting'
 import { useDialogsStore } from '../stores/dialogs'
 import { useEditingStore } from '../stores/editing'
@@ -65,6 +66,8 @@ function laterFollowers() {
     useSessionsStore(),
     useExplorerStore(),
     useWorkspaceLibraryStore(),
-    useSidebarStore()
+    useSidebarStore(),
+    // Die Browser-Tabs des Studios: Stand der Gäste, Esc im Gast; endet die Umgebung, schließen sie (design-studio/09).
+    useBrowserTabsStore()
   ]
 }

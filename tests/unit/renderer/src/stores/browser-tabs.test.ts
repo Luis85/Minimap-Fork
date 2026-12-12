@@ -1,0 +1,186 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { browser } from '@src/shared/contract/browser'
+import { emptyGuest, type GuestState } from '@src/shared/browser'
+import { surfaceOf } from '@src/renderer/src/browser/tabs'
+import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { fakeApi } from '../../../api-module'
+
+const dev = { kind: 'url', origin: 'http://localhost:5173', route: '/kunden' } as const
+const file = { kind: 'file', path: 'docs/clickdummy.html' } as const
+
+let epoch = 0
+function answerOpen(reason?: 'blocked-origin' | 'failed' | 'limit') {
+  fakeApi().answer(browser.openTab, () => (reason ? { reason } : { documentEpoch: ++epoch }))
+  fakeApi().answer(browser.navigate, () => (reason ? { reason } : { documentEpoch: ++epoch }))
+}
+
+let seq = 0
+const guest = (tabId: string, change: Partial<GuestState>) =>
+  fakeApi().emit('browser.snapshotChanged', { seq: ++seq, guest: { ...emptyGuest(tabId), ...change } })
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  fakeApi().answer(browser.restore, () => ({ tabs: [], active: 0, draft: null }))
+  fakeApi().answer(browser.closeTab, () => undefined)
+})
+
+describe('Browser-Tabs des Studios', () => {
+  it('öffnet eine Quelle als Tab, zeigt das Studio und merkt sich die Tabs', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    await store.openTab(dev, { prototypeId: 'pr-1' })
+    expect(useViewStore().page).toBe('studio')
+    expect(store.tabs).toHaveLength(1)
+    expect(fakeApi().browser.openTab).toHaveBeenCalledWith({ tabId: store.activeId, source: dev })
+    expect(fakeApi().browser.save).toHaveBeenLastCalledWith({
+      tabs: [{ source: dev, prototypeId: 'pr-1', viewport: { preset: 'desktop' } }],
+      active: 0,
+      draft: null
+    })
+  })
+
+  it('zeigt einen schon offenen Prototyp, statt einen zweiten Tab zu öffnen', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    await store.openTab(dev, { prototypeId: 'pr-1' })
+    await store.openTab(file)
+    await store.openTab({ ...dev, route: '/anders' }, { prototypeId: 'pr-1' })
+    expect(store.tabs).toHaveLength(2)
+    expect(store.active?.prototypeId).toBe('pr-1')
+  })
+
+  it('ergibt beim neunten Tab limit als Wort und öffnet keinen Gast mehr (S14)', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    for (let n = 0; n < 8; n++) await store.openTab({ ...dev, route: `/${n}` })
+    expect(await store.openTab({ ...dev, route: '/9' })).toEqual({ reason: 'limit' })
+    expect(store.tabs).toHaveLength(8)
+    expect(store.limited).toBe(true)
+    expect(fakeApi().browser.openTab).toHaveBeenCalledTimes(8)
+    expect(store.newTab()).toBeUndefined()
+    await store.closeTab(store.tabs[0]!.id)
+    expect(store.limited).toBe(false)
+  })
+
+  it('bringt Tabs, aktiven Tab und Entwurf nach einem Neustart zurück und lädt nur den sichtbaren', async () => {
+    answerOpen()
+    fakeApi().answer(browser.restore, () => ({
+      tabs: [
+        { source: dev, viewport: { preset: 'desktop' } },
+        { source: file, prototypeId: 'pr-2', viewport: { preset: 'mobile' } }
+      ],
+      active: 1,
+      draft: { tab: 1, text: 'Knopf größer' }
+    }))
+    const store = useBrowserTabsStore()
+    await store.restore()
+    await store.activate(store.activeId!)
+    expect(store.tabs.map((tab) => tab.source)).toEqual([dev, file])
+    expect(store.active?.viewport).toEqual({ preset: 'mobile' })
+    expect(store.draft).toEqual({ tab: 1, text: 'Knopf größer' })
+    expect(fakeApi().browser.openTab).toHaveBeenCalledExactlyOnceWith({ tabId: store.activeId, source: file })
+  })
+
+  it('wartet beim Öffnen auf die Wiederherstellung, damit sie den neuen Tab nicht überschreibt', async () => {
+    answerOpen()
+    fakeApi().answer(browser.restore, () => ({
+      tabs: [{ source: file, viewport: { preset: 'fit' } }],
+      active: 0,
+      draft: null
+    }))
+    const store = useBrowserTabsStore()
+    await store.openTab(dev)
+    expect(store.tabs.map((tab) => tab.source)).toEqual([file, dev])
+  })
+
+  it('nennt abgewiesene Adressen, einen nicht erreichbaren Dev-Server und räumt nach einem neuen Dokument auf', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    await store.openTab(dev)
+    await store.load('javascript:alert(1)')
+    expect(surfaceOf(store.active!)).toBe('blocked')
+    answerOpen('blocked-origin')
+    await store.load('https://example.com/')
+    expect(surfaceOf(store.active!)).toBe('blocked')
+    answerOpen('failed')
+    await store.reload()
+    expect(surfaceOf(store.active!)).toBe('unreachable')
+    guest(store.activeId!, { documentEpoch: 9, url: 'https://example.com/' })
+    expect(surfaceOf(store.active!)).toBe('guest')
+  })
+
+  it('zeigt „beendet“ nach einem Absturz, auch wenn ein späterer Aufruf in die Zeitgrenze läuft', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    await store.openTab(dev)
+    const id = store.activeId!
+    guest(id, { documentEpoch: 1, crashed: true })
+    fakeApi().answer(browser.navigate, () => ({ reason: 'timeout' }))
+    await store.reload()
+    expect(surfaceOf(store.active!)).toBe('crashed')
+  })
+
+  it('zeigt „beendet“, auch wenn ein Aufruf nach dem Absturz nie antwortet', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    await store.openTab(dev)
+    fakeApi().answer(browser.navigate, () => new Promise<never>(() => {}))
+    void store.reload()
+    guest(store.activeId!, { documentEpoch: 1, crashed: true })
+    await Promise.resolve()
+    expect(surfaceOf(store.active!)).toBe('crashed')
+  })
+
+  it('verwirft ältere Stände und folgt der Route auf derselben Herkunft', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    await store.openTab(dev)
+    const id = store.activeId!
+    guest(id, { documentEpoch: 2, url: 'http://localhost:5173/neu', canGoBack: true })
+    fakeApi().emit('browser.snapshotChanged', { seq: 1, guest: { ...emptyGuest(id), title: 'alt' } })
+    expect(store.active?.guest).toMatchObject({ documentEpoch: 2, canGoBack: true })
+    expect(store.active?.source).toEqual({ ...dev, route: '/neu' })
+  })
+
+  it('wirkt Esc im Gast wie Esc in der App: verlässt zuerst den Markiermodus', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    await store.openTab(dev)
+    store.setMode('elements')
+    fakeApi().emit('browser.escape', { tabId: store.activeId! })
+    expect(store.mode).toBe('browse')
+    expect(store.escape()).toBe(false)
+  })
+
+  it('schließt einen Tab und aktiviert den Nachbarn', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    await store.openTab(dev)
+    await store.openTab(file)
+    const [first, second] = store.tabs.map((tab) => tab.id)
+    expect(await store.closeTab(second!)).toBe(first)
+    expect(store.activeId).toBe(first)
+    expect(fakeApi().browser.closeTab).toHaveBeenCalledWith({ tabId: second })
+    expect(await store.closeTab(first!)).toBe('new-tab')
+    expect(store.active).toBeUndefined()
+  })
+
+  it('merkt einen Kommentar-Entwurf am aktiven Tab, nie den Gastzustand', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    await store.openTab(dev)
+    store.setDraft('Abstand prüfen')
+    expect(fakeApi().browser.save).toHaveBeenLastCalledWith({
+      tabs: [{ source: dev, viewport: { preset: 'desktop' } }],
+      active: 0,
+      draft: { tab: 0, text: 'Abstand prüfen' }
+    })
+  })
+})

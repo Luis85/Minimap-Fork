@@ -1,0 +1,133 @@
+<script setup lang="ts">
+/**
+ * Die Studio-Ansicht im Hauptbereich (design-studio/09, Q2): Tableiste,
+ * Navigation, Modusleiste und darunter die Seite oder eine Fehlerfläche. Beim
+ * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18).
+ */
+import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
+import { addressOf } from '../../../../shared/browser'
+import { surfaceOf } from '../../browser/tabs'
+import { useMessages } from '../../composables/use-i18n'
+import { useKeys } from '../../composables/use-keys'
+import { useBrowserTabsStore } from '../../stores/browser-tabs'
+import BrowserModeBar from './BrowserModeBar.vue'
+import BrowserNavBar from './BrowserNavBar.vue'
+import BrowserTabBar from './BrowserTabBar.vue'
+import GuestProblem from './GuestProblem.vue'
+import GuestSurface from './GuestSurface.vue'
+
+const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
+defineEmits<{ back: [] }>()
+const store = useBrowserTabsStore()
+const t = useMessages()
+const nav = useTemplateRef('nav')
+
+const surface = computed(() => (store.active ? surfaceOf(store.active) : undefined))
+const address = computed(() => store.active?.rejected ?? (store.active?.source ? addressOf(store.active.source) : ''))
+
+onMounted(async () => {
+  await store.restore()
+  if (store.activeId) await store.activate(store.activeId)
+})
+
+async function newTab(): Promise<void> {
+  if (!store.newTab()) return
+  await nextTick()
+  nav.value?.focusAddress()
+}
+
+async function changeAddress(): Promise<void> {
+  await nextTick()
+  nav.value?.focusAddress()
+}
+
+// Esc wirkt im Studio wie in der App, auch wenn es aus dem Gast kommt (Ereignis `escape`).
+useKeys({ 'studio-escape': () => !props.hidden && store.escape() })
+</script>
+
+<template>
+  <section class="studio" aria-labelledby="studio-title">
+    <h1 id="studio-title" class="visually-hidden">{{ t.browser.heading }}</h1>
+    <BrowserTabBar @new-tab="newTab" />
+    <template v-if="store.active">
+      <BrowserNavBar ref="nav" />
+      <BrowserModeBar />
+      <div class="stage">
+        <GuestSurface v-if="surface === 'guest'" :tab-id="store.active.id" :hidden="props.hidden" />
+        <GuestProblem
+          v-else-if="surface && surface !== 'blank'"
+          :surface="surface"
+          :address="address"
+          @reload="store.reload()"
+          @close="store.closeTab(store.active.id)"
+          @change-address="changeAddress"
+        />
+      </div>
+    </template>
+    <div v-else class="stage-state">
+      <div class="state-card">
+        <h2>{{ t.browser.empty.title }}</h2>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.studio {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--inset);
+}
+
+.stage > * {
+  flex: 1;
+}
+
+:deep(.stage-state),
+.stage-state {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 24px;
+}
+
+:deep(.state-card) {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 420px;
+  text-align: center;
+}
+
+:deep(.state-card h2) {
+  margin: 0;
+  font-size: var(--text-l);
+}
+
+:deep(.state-card .addr) {
+  margin: 0;
+  color: var(--muted);
+  font: var(--text-s) var(--mono);
+  overflow-wrap: anywhere;
+}
+
+:deep(.state-card .row-buttons) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+</style>

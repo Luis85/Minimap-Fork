@@ -1,0 +1,87 @@
+/**
+ * Port „Browser-Host“: Gastseiten des Studios in nativen Views je Tab, mit CDP
+ * (ADR 0020, Adaptervertrag aus Spike 03). Electron-Objekte bleiben im Adapter
+ * (Ticket 10, `src/main/adapters/electron/browser-host.ts`); bis dahin setzt der
+ * Zusammenbau einen Host ein, der alles mit `capability-unavailable` abweist.
+ * Gründe als geschlossene Menge (`BrowserReason` in `src/shared/browser.ts`), nie
+ * Ausnahme oder Text.
+ */
+import type { BrowserHostEvent, BrowserReason, DocumentRef, NodeRef, TabId, TabSource } from '../../shared/browser'
+import type { Refused } from '../../shared/file-problem'
+import type { Disposable } from './disposable'
+import type { Page } from './page'
+
+export type { DocumentRef } from '../../shared/browser'
+
+/** Das Fenster, dem ein Tab gehört: die Seite, deren Bereich ihn hält. */
+export type BrowserOwner = Pick<Page, 'id'>
+
+/** Was ein Tab lädt; eine Datei löst der Adapter gegen die Umgebung auf (Ticket 11). */
+export type GuestAddress = TabSource
+
+/** Ein Rechteck in CSS-Pixeln des Fensters, ohne Zoom (den rechnet der Adapter). */
+interface CssRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+interface CssPoint {
+  x: number
+  y: number
+}
+interface Size {
+  width: number
+  height: number
+}
+
+export type FrozenId = string
+
+/** Die Aufnahme vor dem Verbergen: JPEG, mit der Dokumentgeneration, zu der sie gehört. */
+interface FrozenView {
+  frozenId: FrozenId
+  document: DocumentRef
+  size: Size
+  jpeg: Uint8Array
+}
+
+/** Rolle, Name (gekürzt), Test-ID, bis zu drei Vorfahren, Box-Modell, Layout-Stilsatz; nie `value`. */
+interface ElementFacts {
+  role: string
+  name: string
+  testId?: string
+  ancestors: { role: string; name: string }[]
+  box: CssRect
+  styles: Record<string, string>
+}
+
+interface CaptureBytes {
+  png: Uint8Array
+  size: Size
+}
+
+export type Geometry = { generation: number; rect: CssRect } | { generation: number; shown: false }
+
+type BrowserNavigation = { kind: 'load'; address: GuestAddress } | { kind: 'back' | 'forward' | 'reload' | 'stop' }
+
+export interface BrowserHost {
+  open(
+    owner: BrowserOwner,
+    tab: { tabId: TabId; slot: number; address: GuestAddress }
+  ): Promise<DocumentRef | Refused<BrowserReason>>
+  navigate(tabId: TabId, action: BrowserNavigation): Promise<DocumentRef | Refused<BrowserReason>>
+  /** Letzte Meldung gewinnt; ältere Geometrie-Generationen werden verworfen. */
+  place(tabId: TabId, geometry: Geometry): void
+  /** Aufnahme vor dem Verbergen; das Bild trägt die Dokumentgeneration. */
+  freeze(tabId: TabId): Promise<FrozenView | Refused<BrowserReason>>
+  hide(tabId: TabId, frozenId: FrozenId): void
+  thaw(tabId: TabId): void
+  hitTest(document: DocumentRef, point: CssPoint): Promise<NodeRef | Refused<BrowserReason>>
+  describe(node: NodeRef): Promise<ElementFacts | Refused<BrowserReason>>
+  capture(document: DocumentRef, clip: CssRect): Promise<CaptureBytes | Refused<BrowserReason>>
+  focusHost(tabId: TabId): void
+  close(tabId: TabId): Promise<void>
+  /** Alle Tabs eines Fensters schließen (Ende des Fensterbereichs). */
+  closeScope(owner: BrowserOwner): Promise<void>
+  on(listener: (event: BrowserHostEvent) => void): Disposable
+}

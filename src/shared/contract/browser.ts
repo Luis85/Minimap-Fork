@@ -1,0 +1,75 @@
+/**
+ * Der Bereich `browser`: die Browser-Tabs des Studios (design-studio/09). Antworten
+ * sind ein Wert oder `{ reason }` aus `BrowserReason`, dieselbe Form wie am Port
+ * (Adaptervertrag aus Spike 03), kein `{ ok: false, … }`. Was nur dieses Fenster und
+ * seine Fläche bedient (Rechteck, Einfrieren, Lesen), trägt `reads: true`.
+ */
+import * as v from 'valibot'
+import {
+  browserReasonSchema,
+  guestStateSchema,
+  storedBrowserTabsSchema,
+  tabIdSchema,
+  tabSourceSchema
+} from '../browser'
+import { event, message, none, nothing, request } from './define'
+import { bytes } from './values'
+
+const refused = v.object({ reason: browserReasonSchema })
+const opened = v.union([v.object({ documentEpoch: v.number() }), refused])
+const tab = v.object({ tabId: tabIdSchema })
+
+/** Grenzen statt `finite`: Das Manifest kennt keine Aktion `finite`. */
+const coordinate = v.pipe(v.number(), v.minValue(-100_000), v.maxValue(100_000))
+const length = v.pipe(v.number(), v.minValue(0), v.maxValue(100_000))
+const generation = v.pipe(v.number(), v.integer(), v.minValue(0))
+const rect = v.object({ x: coordinate, y: coordinate, width: length, height: length })
+
+/** Die Aufnahme beim Einfrieren: JPEG, gemalt über der Gastfläche, solange eine Fläche der App darüber liegt. */
+const frozenView = v.union([
+  v.object({ frozenId: v.pipe(v.string(), v.maxLength(64)), documentEpoch: v.number(), jpeg: bytes }),
+  refused
+])
+
+export const browser = {
+  /** Die gespeicherten Tabs der Umgebung des Fensters (Q18). */
+  restore: request('browser.restore', { in: none, out: storedBrowserTabsSchema, reads: true }),
+  /** Merkt die Tabs der Umgebung; ein Scheitern verliert nur die Wiederherstellung. */
+  save: message('browser.save', { in: storedBrowserTabsSchema }),
+  openTab: request('browser.open-tab', { in: v.object({ tabId: tabIdSchema, source: tabSourceSchema }), out: opened }),
+  navigate: request('browser.navigate', {
+    in: v.object({
+      tabId: tabIdSchema,
+      action: v.variant('kind', [
+        v.object({ kind: v.literal('load'), source: tabSourceSchema }),
+        v.object({ kind: v.picklist(['reload', 'stop']) })
+      ])
+    }),
+    out: opened
+  }),
+  history: request('browser.history', {
+    in: v.object({ tabId: tabIdSchema, direction: v.picklist(['back', 'forward']) }),
+    out: opened
+  }),
+  closeTab: request('browser.close-tab', { in: tab, out: nothing }),
+  /** Das Rechteck der Gastfläche in CSS-Pixeln (ohne Zoom) oder verborgen, mit steigender Generation. */
+  reportBounds: message('browser.report-bounds', {
+    in: v.union([
+      v.object({ tabId: tabIdSchema, generation, rect }),
+      v.object({ tabId: tabIdSchema, generation, shown: v.literal(false) })
+    ]),
+    reads: true
+  }),
+  freeze: request('browser.freeze', { in: tab, out: frozenView, reads: true }),
+  hide: message('browser.hide', {
+    in: v.object({ tabId: tabIdSchema, frozenId: v.pipe(v.string(), v.maxLength(64)) }),
+    reads: true
+  }),
+  thaw: message('browser.thaw', { in: tab, reads: true }),
+  /** Der Stand eines Gastes, mit Sequenznummer; die Oberfläche verwirft ältere. */
+  snapshotChanged: event('browser.snapshot-changed', v.object({ seq: v.number(), guest: guestStateSchema })),
+  /** Esc im Gast; die Oberfläche behandelt es wie Esc in der App. */
+  escape: event('browser.escape', tab),
+  /** Der Gast ist weg (geschlossen oder das Fenster endet). */
+  closed: event('browser.closed', tab)
+}
