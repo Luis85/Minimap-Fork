@@ -48,6 +48,7 @@ export function createEditModel(options: EditModelOptions) {
   /** Der Grund, warum das Speichern scheiterte. */
   const failure = ref('')
   const saving = ref(false)
+  const historyFailed = ref(false)
   /** Der jüngste Stand, den die Datei meldete, auch wenn die Ansicht ihn nicht zeigt. */
   let latest: FilePreview | undefined
   /** Ein Stand kam, während gespeichert wurde. Er gilt erst danach. */
@@ -142,6 +143,7 @@ export function createEditModel(options: EditModelOptions) {
         failure.value = result.message
         return false
       }
+      historyFailed.value = result.historyFailed === true
       base.value = { text, hash: result.hash }
       notice.value = undefined
       return true
@@ -181,6 +183,7 @@ export function createEditModel(options: EditModelOptions) {
     notice,
     failure,
     saving,
+    historyFailed,
     base,
     accept,
     reload,

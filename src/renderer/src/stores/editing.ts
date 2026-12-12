@@ -232,6 +232,7 @@ export const useEditingStore = defineStore('editing', () => {
     confirmLeave,
     prepareLeave,
     savePreview,
+    history: (request: Parameters<typeof api.preview.markdownHistory>[0]) => api.preview.markdownHistory(request),
     writeDraft: (change: Parameters<typeof api.preview.writeMarkdownDraft>[0]) =>
       api.preview.writeMarkdownDraft(change),
     saveReviewNote,
