@@ -80,9 +80,10 @@ test.describe('Aufnahmen in Gerätepixeln (design-studio/14)', () => {
       const screen = await host.browser.scaleFactor(page())
       test.info().annotations.push({ type: 'Skalierung', description: String(screen) })
       const { tabId, documentEpoch } = await openShown({ x: 40, y: 60, width: 500, height: 400 })
-      // Die Seite sieht CSS-Pixel; ihr Gerätepixelverhältnis ist Skalierung × Zoom.
+      // Der Gast hat keinen eigenen Zoom: Die View ist Rechteck × Zoom in DIP, die Seite sieht
+      // die Skalierung des Bildschirms als Gerätepixelverhältnis.
       const scale = Number(await host.browser.run(origin, 'devicePixelRatio'))
-      expect(scale).toBeCloseTo(screen * zoom, 1)
+      expect(scale).toBeCloseTo(screen, 1)
       await passes(await api('capture', { tabId, documentEpoch, rect: block }), scale)
 
       const frozen = await api('freeze', { tabId })

@@ -12,6 +12,7 @@ import type { BrowserReason, DocumentRef, ViewportSize } from '../../../shared/b
 import type { Refused } from '../../../shared/file-problem'
 import type { CaptureBytes, CssRect } from '../../ports/browser-host'
 import { CAPTURE_LIMIT_MS, isRefused, pngSize } from './guest-cdp'
+import { scrollOfPage } from './guest-marking'
 
 type Answer<T> = T | Refused<BrowserReason>
 
@@ -60,13 +61,8 @@ export function createCapture({ queryable, command, visible, kept, viewport }: C
       return { png, size, viewport: frozen.viewport, scale: size.width / clip.width }
     }
     if (!visible()) return { reason: 'hidden' }
-    const metrics = await command<{ cssVisualViewport?: { pageX?: number; pageY?: number } }>(
-      document,
-      'Page.getLayoutMetrics',
-      {}
-    )
-    if (isRefused(metrics)) return metrics
-    const scroll = { x: metrics.cssVisualViewport?.pageX ?? 0, y: metrics.cssVisualViewport?.pageY ?? 0 }
+    const scroll = await scrollOfPage(command, document)
+    if (isRefused(scroll)) return scroll
     const shot = await command<{ data: string }>(
       document,
       'Page.captureScreenshot',

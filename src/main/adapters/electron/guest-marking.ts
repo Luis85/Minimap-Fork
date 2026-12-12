@@ -33,16 +33,21 @@ interface LayoutMetrics {
   cssVisualViewport?: { pageX?: number; pageY?: number }
 }
 
+/** Wie weit die Seite gerollt ist, in CSS-Pixeln; auch für Aufnahmen (design-studio/14). */
+export async function scrollOfPage(
+  command: <T extends object>(document: DocumentRef, method: string, params: object) => Promise<Answer<T>>,
+  document: DocumentRef
+): Promise<Answer<{ x: number; y: number }>> {
+  const metrics = await command<LayoutMetrics>(document, 'Page.getLayoutMetrics', {})
+  if (isRefused(metrics)) return metrics
+  return { x: metrics.cssVisualViewport?.pageX ?? 0, y: metrics.cssVisualViewport?.pageY ?? 0 }
+}
+
 export function createMarking({ command, computedStyle, url, viewport }: MarkingOptions) {
   /** Die isolierte Welt je Dokumentgeneration. */
   let world: { documentEpoch: number; contextId: number } | undefined
 
-  /** Wie weit die Seite gerollt ist, in CSS-Pixeln. */
-  async function scrollOf(document: DocumentRef): Promise<Answer<{ x: number; y: number }>> {
-    const metrics = await command<LayoutMetrics>(document, 'Page.getLayoutMetrics', {})
-    if (isRefused(metrics)) return metrics
-    return { x: metrics.cssVisualViewport?.pageX ?? 0, y: metrics.cssVisualViewport?.pageY ?? 0 }
-  }
+  const scrollOf = (document: DocumentRef) => scrollOfPage(command, document)
 
   async function worldOf(document: DocumentRef): Promise<Answer<number>> {
     if (world?.documentEpoch === document.documentEpoch) return world.contextId

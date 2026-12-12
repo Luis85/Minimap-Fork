@@ -121,8 +121,8 @@ export function browserDriver(main, windowIdOf) {
     capturedPixels: (captureId, rgb) =>
       main(
         async (electron, [captureId, rgb]) => {
-          const { readdir, readFile } = await import('node:fs/promises')
-          const { join } = await import('node:path')
+          const { readdir, readFile } = process.getBuiltinModule('node:fs/promises')
+          const { join } = process.getBuiltinModule('node:path')
           const base = join(electron.app.getPath('userData'), 'studio-captures')
           for (const folder of await readdir(base).catch(() => [])) {
             const bytes = await readFile(join(base, folder, `${captureId}.png`)).catch(() => undefined)
