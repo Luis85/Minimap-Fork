@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 26: Providerübergreifende Teilnahme erproben
 
 **What to build:** V2.0 · Zwei unabhängige Ersatzclients tauschen Auftrag und Ergebnis über MCP aus.
@@ -15,3 +19,5 @@
 - [ ] Versuch, Quellen, Entscheidung und Grenzen unter research/agent-inbox-v2 festhalten, bei Bedarf ADR anlegen.
 
 ## Comments
+
+- 12.12.2026 · d5ffaae8 · Vorversuche 21–24 und 26. Zwei unabhängige MCP-Clients mit erneuter Verbindung, Auftrag und Antwort in Markdown. [Versuch](../research/agent-inbox-v2/26-postfach.md).

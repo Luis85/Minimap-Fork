@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 21: Identität und Widerruf prüfen
 
 **What to build:** V2.0 · Zwei Clients mit getrennten Identitäten und Ablauf isoliert prüfen.
@@ -15,3 +19,5 @@
 - [ ] Versuch, Quellen, Entscheidung und Grenzen unter research/agent-inbox-v2 festhalten, bei Bedarf ADR anlegen.
 
 ## Comments
+
+- 12.12.2026 · f980369b · Vorversuche 21–24 und 26. Zwei getrennte Testclients. Ablauf, Widerruf, fremdes from und Rechteausweitung im Gegenversuch abgewiesen. [Versuch](../research/agent-inbox-v2/21-identitaet.md).

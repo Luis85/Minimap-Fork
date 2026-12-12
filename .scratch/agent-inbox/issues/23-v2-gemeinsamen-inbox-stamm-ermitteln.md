@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 23: Gemeinsamen Inbox-Stamm ermitteln
 
 **What to build:** V2.0 · Hauptordner, zwei Worktrees, verschobenen Stamm und unabhängiges Repo prüfen.
@@ -15,3 +19,5 @@
 - [ ] Versuch, Quellen, Entscheidung und Grenzen unter research/agent-inbox-v2 festhalten, bei Bedarf ADR anlegen.
 
 ## Comments
+
+- 12.12.2026 · 89ef670c · Vorversuche 21–24 und 26. Zwei Worktrees, unabhängiges Repository und Verschiebung unter Windows geprüft. [Versuch](../research/agent-inbox-v2/23-inbox-stamm.md).

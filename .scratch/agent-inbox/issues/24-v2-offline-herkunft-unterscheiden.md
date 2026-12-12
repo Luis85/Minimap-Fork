@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 24: Offline-Herkunft unterscheiden
 
 **What to build:** V2.0 · Offline-Datei, MCP-Beleg und Branchimport mit gleichen Zeitstempeln vergleichen.
@@ -15,3 +19,5 @@
 - [ ] Versuch, Quellen, Entscheidung und Grenzen unter research/agent-inbox-v2 festhalten, bei Bedarf ADR anlegen.
 
 ## Comments
+
+- 12.12.2026 · c7f19388 · Vorversuche 21–24 und 26. Lokale Datei, MCP-Beleg und Branchimport mit gleichen Zeitstempeln verglichen. [Versuch](../research/agent-inbox-v2/24-offline.md).
