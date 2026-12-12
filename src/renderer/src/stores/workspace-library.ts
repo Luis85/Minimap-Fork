@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import * as v from 'valibot'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { storedLayout, type StoredLayout } from '../../../shared/contract/stored-layout'
+import { isDurable, storedLayout, type StoredLayout } from '../../../shared/contract/stored-layout'
 import {
   workspaceChange,
   type LayoutPreset,
@@ -25,13 +25,14 @@ type ApplyMode = 'keep' | 'empty'
 type Failure = Extract<WorkspaceWrite, { ok: false }>['reason']
 type Result =
   | WorkspaceWrite
-  | { ok: false; reason: 'cancelled' | 'capacity' | 'draft-exists' | 'invalid-name' | 'invalid-layout' | 'busy' }
+  | { ok: false; reason: 'cancelled' | 'draft-exists' | 'invalid-name' | 'invalid-layout' | 'busy' }
 
 const ok = { ok: true } as const
 const fail = <T extends Extract<Result, { ok: false }>['reason']>(reason: T) => ({ ok: false, reason }) as const
 const usableName = (name: string): boolean => name.trim().length > 0 && name.trim().length <= 100
+/** Gleich heißt: derselbe Baum und dasselbe aktive Feld. Dauerhafte Plätze legt das Öffnen fest, nicht der Vergleich. */
 const same = (left: StoredLayout | undefined, right: StoredLayout | undefined): boolean =>
-  JSON.stringify(left) === JSON.stringify(right)
+  JSON.stringify(left && [left.root, left.active]) === JSON.stringify(right && [right.root, right.active])
 
 /** Benannte Ansichten und der Vorlagenentwurf teilen nur den aktiven Workspace. */
 export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
@@ -93,7 +94,11 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     }
     const entry = find(id)
     if (!entry || view.newSessionShown) return
-    const layout = layoutNow() ?? { root: { kind: 'pane' }, active: 0, ...(entry.layout.fixed && { fixed: true }) }
+    const layout = layoutNow() ?? {
+      root: { kind: 'pane' },
+      active: 0,
+      ...(isDurable(entry.layout) && { durable: true })
+    }
     if (!v.is(storedLayout, layout)) return
     const isDraft = 'presetId' in entry
     if (!same(entry.layout, layout)) {
@@ -181,10 +186,11 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     return whileReady(async () => {
       const preset = presetOf(id)
       if (!preset) return fail('not-found')
-      const initial: StoredLayout = { ...preset.layout, fixed: true }
+      // Ältere Vorlagen tragen noch `fixed`; die Kopie schreibt nur `durable`.
+      const { fixed: _legacy, ...geometry } = preset.layout
+      const initial: StoredLayout = { ...geometry, durable: true }
       const source = view.arrangement
       const layout = mode === 'keep' && source ? fillWorkspace(initial, source) : initial
-      if (!layout) return fail('capacity')
       const previous = draft.value
       if (previous?.id === activeId.value && previous.presetId === id && same(layoutNow(), layout))
         return select(previous.id)
