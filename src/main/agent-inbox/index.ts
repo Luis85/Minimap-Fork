@@ -16,7 +16,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import { inboxWatchRule } from './watch-rule'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
-import { createInboxScanner, type InboxScan } from './scan'
+import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
 
 const reconciliationMs = 120_000
 const undecidedCheckout = Symbol('checkout')
@@ -37,7 +37,7 @@ interface InboxDependencies {
   watcher: FileWatcher
   /** Der Branch oder der abgelöste Commit des Ordners. Außerhalb eines Repositorys leer. */
   branchOf(root: AbsolutePath): Promise<string | null | undefined>
-  reconcile?(root: AbsolutePath): Promise<unknown>
+  reconcile?(root: AbsolutePath, inventory?: InboxScan, checkout?: null): Promise<unknown>
   log: Pick<Logger, 'error'>
 }
 
@@ -135,12 +135,18 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
   const route = () => parts.branchOf(root)
   const failed = (error: unknown) => parts.log.error('Inbox lesen', error)
 
-  function setSnapshot(content: Omit<InboxSnapshot, 'revision'>): void {
+  function setSnapshot(content: Omit<InboxSnapshot, 'revision'>, inventory?: InboxScan): void {
     const encoded = JSON.stringify(content)
     if (published === encoded) return
     published = encoded
     snapshot = { ...content, revision: snapshot.revision + 1 }
-    if (snapshot.checkout !== undefined) void parts.reconcile?.(root).catch(failed)
+    if (snapshot.checkout !== undefined && inventory) {
+      // Nur außerhalb von Git bedeutet die V1-Angabe exakt dasselbe wie
+      // der verifizierte Checkout. Ein symbolischer HEAD reicht nie.
+      const passive = snapshot.checkout === null && inventory.complete && !hasDeliveryRequests(inventory.threads)
+      const task = passive ? parts.reconcile?.(root, inventory, null) : parts.reconcile?.(root)
+      void task?.catch(failed)
+    }
     for (const listener of listeners) listener(snapshot)
   }
 
@@ -182,7 +188,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
         if (result.full) reconcileLater()
         const resultSnapshot = baseline.apply(result.scan, result.ready)
         if ('checkout' in result && result.ready && result.scan.complete) resultSnapshot.checkout = result.checkout
-        setSnapshot(resultSnapshot)
+        setSnapshot(resultSnapshot, result.scan)
       }
     },
     collectMs: 180,
