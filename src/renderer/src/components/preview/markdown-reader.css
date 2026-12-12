@@ -237,3 +237,29 @@
   font-size: var(--text-s);
   white-space: pre-wrap;
 }
+
+/* Die Beschriftung bleibt in der Textfarbe des Lesethemes. Der Akzent ergänzt das Symbol. */
+.markdown-view[data-profile='file'] :deep(.callout) {
+  box-sizing: border-box;
+  background: var(--reader-wash, var(--inset));
+  color: var(--reader-text, var(--text));
+  border-inline-start: 3px solid var(--reader-link, var(--accent));
+  padding: 0.65em 1em;
+  border-radius: var(--radius-s);
+}
+.markdown-view :deep(.callout-title svg) {
+  margin-inline-end: 0.5em;
+  color: var(--reader-link, var(--accent));
+  vertical-align: -0.12em;
+}
+.markdown-view :deep(.callout > summary) {
+  cursor: pointer;
+  min-height: 24px;
+}
+.markdown-view :deep(.callout > summary:focus-visible) {
+  outline: 2px solid var(--reader-link, var(--accent));
+  outline-offset: 3px;
+}
+.markdown-view :deep(.callout > :not(.callout-title)) {
+  margin-block: 0.5em 0;
+}
