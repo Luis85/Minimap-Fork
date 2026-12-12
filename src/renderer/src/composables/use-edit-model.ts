@@ -145,6 +145,14 @@ export function createEditModel(options: EditModelOptions) {
     return options.save(options.path, text, hash, true)
   }
 
+  function finishSaving(): void {
+    saving.value = false
+    if (deferred && latest.value) {
+      deferred = false
+      accept(latest.value)
+    }
+  }
+
   async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {
     if (merge && !canMerge(merge)) return false
     const current = base.value
@@ -168,11 +176,7 @@ export function createEditModel(options: EditModelOptions) {
       failure.value = error instanceof Error ? error.message : String(error)
       return false
     } finally {
-      saving.value = false
-      if (deferred && latest.value) {
-        deferred = false
-        accept(latest.value)
-      }
+      finishSaving()
     }
   }
 
