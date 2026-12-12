@@ -4,7 +4,7 @@ import { exchangeKinds, type ExchangeAction, type ExchangeResult } from '../../.
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxExchange } from '../../stores/inbox-exchange'
-import ModalDialog from '../ui/ModalDialog.vue'
+import InboxExchangePreview from './InboxExchangePreview.vue'
 
 const store = useInboxStore()
 const service = useInboxExchange()
@@ -91,27 +91,16 @@ onMounted(refresh)
       </button>
       <span v-if="status" role="status">{{ status }}</span>
     </div>
-    <ModalDialog
+    <InboxExchangePreview
       v-if="preview"
-      class="modal-dialog exchange-dialog"
       :busy="busy"
-      aria-labelledby="exchange-title"
-      return-focus
+      :preview="preview"
+      :kind="kind"
+      :profiles="profiles"
+      :path="path"
       @close="preview = undefined"
-    >
-      <h1 id="exchange-title">{{ text.kinds[kind] }}</h1>
-      <strong>{{ preview.title }}</strong>
-      <p v-if="!profiles">{{ path }} · {{ text.messages(preview.messages) }}</p>
-      <p v-if="kind === 'import'">{{ preview.conflict ? text.conflict : text.history }}</p>
-      <p v-if="kind === 'activate'">{{ text.limited }}</p>
-      <pre v-if="preview.role">{{ preview.role }}</pre>
-      <footer class="control-row">
-        <button class="button" type="button" :disabled="busy" @click="preview = undefined">{{ text.cancel }}</button>
-        <button class="button primary" type="button" data-confirm-exchange :disabled="busy" @click="run">
-          {{ text.confirm }}
-        </button>
-      </footer>
-    </ModalDialog>
+      @confirm="run"
+    />
   </section>
 </template>
 <style scoped>
@@ -121,26 +110,6 @@ label {
   gap: 10px;
   align-items: center;
   margin-bottom: 12px;
-}
-.exchange-dialog {
-  width: min(520px, calc(100vw - 24px));
-  padding: 20px;
-  overflow-wrap: anywhere;
-}
-h1 {
-  font-size: var(--text-l);
-  margin: 0 0 16px;
-}
-pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 40vh;
-  overflow: auto;
-  user-select: text;
-}
-footer {
-  justify-content: flex-end;
-  margin-top: 16px;
 }
 @container inbox (max-width:560px) {
   label {

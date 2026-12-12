@@ -5,6 +5,7 @@ import type { JobAction, JobSummary, JobResult } from '../../../../shared/agent-
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
 import ModalDialog from '../ui/ModalDialog.vue'
+import InboxJobContinuation from './InboxJobContinuation.vue'
 
 const props = defineProps<{
   job: JobSummary
@@ -22,10 +23,6 @@ const emit = defineEmits<{
 }>()
 const store = useInboxStore()
 const t = useMessages()
-const waitingCondition = computed(() => {
-  const mode = props.message.continuation
-  return mode && mode !== 'none' && props.job.state !== 'completed' ? mode : undefined
-})
 const words = computed(() => t.value.inboxJobs)
 const kind = ref<JobAction['kind']>('complete')
 const target = ref('')
@@ -107,18 +104,7 @@ async function apply() {
     <div class="body">
       <div>{{ from }} → {{ to }}</div>
       <p>{{ message.body }}</p>
-      <div v-if="job.summary">
-        <strong>{{ words.conditions[job.summary.condition] }}</strong>
-        <button
-          v-for="(id, index) in job.summary.results"
-          :key="id"
-          class="button quiet"
-          @click="emit('open', job.threadId, id)"
-        >
-          {{ words.result }} {{ index + 1 }}
-        </button>
-      </div>
-      <p v-else-if="waitingCondition">{{ words.waiting }} · {{ words.conditions[waitingCondition] }}</p>
+      <InboxJobContinuation :job="job" :message="message" @open="emit('open', job.threadId, $event)" />
       <p v-if="decisionLabel">{{ decisionLabel }}</p>
       <button class="button quiet" data-origin @click="emit('open', job.threadId, job.messageId)">
         {{ words.origin }}
