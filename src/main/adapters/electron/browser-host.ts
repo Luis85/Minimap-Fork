@@ -65,7 +65,8 @@ export function electronBrowserHost({
         startEpoch,
         windowOf,
         emit,
-        onGone: () => void ended(tabId, tab)
+        onGone: () => void ended(tabId, tab),
+        onDebuggerAttached: (contents) => policy.debuggerAttached(contents)
       })
     }
     policy.prepareGuest(tab.guest.contents)
@@ -122,7 +123,13 @@ export function electronBrowserHost({
       if (!windowOf(owner)) return refused('gone')
       const tab = mount(owner, tabId, address, 0)
       tabs.set(tabId, tab)
-      return load(tabId, tab, url)
+      const result = await load(tabId, tab, url)
+      // Abgewiesen: Die Studio-Seite vergisst den Tab, also auch hier weg (ohne `closed`, der Grund zählt).
+      if ('reason' in result && tabs.get(tabId) === tab) {
+        tabs.delete(tabId)
+        await retire(tab)
+      }
+      return result
     },
     async navigate(tabId, action) {
       const tab = tabOf(tabId)

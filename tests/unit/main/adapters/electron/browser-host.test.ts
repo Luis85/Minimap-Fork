@@ -58,6 +58,36 @@ describe('View-Adapter: Öffnen und Partition (S9, S16)', () => {
     expect(await host.open(other, { tabId: 'u', slot: 0, address: dev })).toEqual({ reason: 'gone' })
   })
 
+  it('räumt einen Gast weg, dessen erstes Laden scheitert; dieselbe Kennung geht danach wieder', async () => {
+    const { host, view, events } = setup()
+    const failing = host.open(owner, { tabId: 't1', slot: 0, address: dev })
+    await vi.waitFor(() => expect(view().webContents.loadURL).toHaveBeenCalled())
+    view().webContents.emit('did-fail-load', {}, -102, 'ERR_CONNECTION_REFUSED', 'x', true)
+    expect(await failing).toEqual({ reason: 'failed' })
+    expect(view().webContents.close).toHaveBeenCalledOnce()
+    expect(electron.sessions.get('studio:1:http://localhost:5173')!.clearStorageData).toHaveBeenCalledOnce()
+    // Ohne `closed`: Die Oberfläche zeigt den Grund.
+    expect(events.filter((event) => event.kind === 'closed')).toEqual([])
+    const opened = host.open(owner, { tabId: 't1', slot: 0, address: dev })
+    await vi.waitFor(() => expect(electron.views).toHaveLength(2))
+    await vi.waitFor(() => expect(view().webContents.loadURL).toHaveBeenCalled())
+    view().webContents.navigateTo('http://localhost:5173/')
+    expect(await opened).toEqual({ tabId: 't1', documentEpoch: 1 })
+  })
+
+  it('meldet jedes Anhängen des Debuggers an die Policy (Abfangregeln aus Ticket 11)', async () => {
+    const { host, open, view, policy } = setup()
+    await open()
+    const contents = view().webContents
+    expect(policy.debuggerAttached).toHaveBeenCalledExactlyOnceWith(contents)
+    contents.debugger.attached = false
+    contents.debugger.emit('detach', {}, 'target closed')
+    const reload = host.navigate('t1', { kind: 'reload' })
+    contents.navigateTo('http://localhost:5173/')
+    await reload
+    expect(policy.debuggerAttached).toHaveBeenCalledTimes(2)
+  })
+
   it('kennt seine Gäste für die Wächter, auch erst nach dem Konstruktor', async () => {
     const { host, open, view } = setup()
     await open()
@@ -187,6 +217,16 @@ describe('View-Adapter: Esc und Schließen', () => {
     expect(electron.views.every((found) => found.webContents.destroyed)).toBe(true)
     expect(window.contentView.removeChildView).not.toHaveBeenCalled()
     expect(host.isGuest({ id: view().webContents.id })).toBe(false)
+  })
+
+  it('schließt den Gast auch, wenn das Fenster beim Abbau schon wirft', async () => {
+    const { host, open, view, closeWindow } = setup()
+    await open()
+    host.place('t1', shown(1))
+    closeWindow('dying')
+    await host.closeScope(owner)
+    expect(view().webContents.close).toHaveBeenCalledOnce()
+    expect(view().webContents.destroyed).toBe(true)
   })
 
   it('gibt nach 2 s auf, wenn destroyed nicht kommt', async () => {

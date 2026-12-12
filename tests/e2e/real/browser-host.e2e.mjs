@@ -85,6 +85,10 @@ async function openShown(url, tabId = nextTab()) {
   expect(opened).toHaveProperty('documentEpoch')
   await show(tabId)
   await loaded(url)
+  // `report-bounds` ist eine Nachricht ohne Antwort: erst weiter, wenn die View am Fenster hängt.
+  await waitUntil(async () => (await host.browser.act(url, 'bounds')) !== '', {
+    timeoutMsg: `Der Gast unter ${url} hängt nicht am Fenster.`
+  })
   return { tabId, document: { tabId, documentEpoch: opened.documentEpoch } }
 }
 

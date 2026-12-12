@@ -19,6 +19,8 @@ export interface GuestPolicy {
   prepareSession(session: Session): void
   /** Je Gast vor dem ersten Laden, der Debugger hängt schon (S16). */
   prepareGuest(contents: WebContents): void
+  /** Nach jedem Anhängen des Debuggers, auch nach dem Lösen und Neuladen: CDP-Abfangregeln (Ticket 11). */
+  debuggerAttached(contents: WebContents): void
 }
 
 /** Die Quelle als Schlüssel: Herkunft einer Dev-URL, Pfad einer Datei. */
@@ -51,5 +53,6 @@ export const defaultGuestPolicy: GuestPolicy = {
     session.setPermissionCheckHandler(() => false)
     session.on('will-download', (event) => event.preventDefault())
   },
-  prepareGuest() {}
+  prepareGuest() {},
+  debuggerAttached() {}
 }

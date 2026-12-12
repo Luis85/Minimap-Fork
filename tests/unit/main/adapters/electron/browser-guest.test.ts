@@ -124,6 +124,10 @@ describe('View-Adapter: CDP, Absturz und Debugger', () => {
     expect(events).toContainEqual({ kind: 'crashed', tabId: 't1' })
     expect(await host.hitTest({ tabId: 't1', documentEpoch: 2 }, { x: 1, y: 1 })).toEqual({ reason: 'crashed' })
     expect(await host.freeze('t1')).toEqual({ reason: 'crashed' })
+    // Ein Titel nach dem Absturz ist kein neues Dokument: Der Tab bleibt beendet.
+    const before = events.length
+    contents.emit('page-title-updated', {}, 'Neu')
+    expect(events).toHaveLength(before)
     const reload = host.navigate('t1', { kind: 'reload' })
     contents.navigateTo('http://localhost:5173/')
     // Absturz und Neuladen: je ein neues Dokument.

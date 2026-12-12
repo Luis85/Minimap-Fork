@@ -47,5 +47,6 @@ describe('Vorgabe der Quellpolicy bis Ticket 11', () => {
     download({ preventDefault })
     expect(preventDefault).toHaveBeenCalledOnce()
     expect(() => defaultGuestPolicy.prepareGuest({} as never)).not.toThrow()
+    expect(() => defaultGuestPolicy.debuggerAttached({} as never)).not.toThrow()
   })
 })

@@ -50,6 +50,8 @@ export interface GuestOptions {
   emit(event: BrowserHostEvent): void
   /** Die WebContents endeten, ohne dass `close` lief. */
   onGone(): void
+  /** Nach jedem Anhängen des Debuggers (erstes Laden, nach dem Lösen): Abfangregeln aus Ticket 11. */
+  onDebuggerAttached(contents: WebContents): void
 }
 
 export interface Guest {
@@ -99,6 +101,8 @@ export function createGuest(options: GuestOptions): Guest {
   const ref = (): DocumentRef => ({ tabId, documentEpoch: epoch })
 
   function emitDocument(url: string): void {
+    // Ein Titel oder Sprung in der Seite nach einem Absturz ist kein neues Dokument.
+    if (crashed) return
     options.emit({
       kind: 'document',
       document: ref(),
@@ -121,7 +125,9 @@ export function createGuest(options: GuestOptions): Guest {
     } catch {
       debuggerReady = false
       options.emit({ kind: 'debugger-detached', tabId })
+      return
     }
+    options.onDebuggerAttached(contents)
   }
 
   function focusHost(): void {
@@ -393,8 +399,12 @@ export function createGuest(options: GuestOptions): Guest {
     } catch {
       // Schon gelöst: weiter mit dem Abbau.
     }
-    const window = options.windowOf(owner)
-    if (placed && window) window.contentView.removeChildView(view)
+    try {
+      const window = options.windowOf(owner)
+      if (placed && window) window.contentView.removeChildView(view)
+    } catch {
+      // Das Fenster endet gerade: Der Gast wird trotzdem geschlossen.
+    }
     placed = false
     await new Promise<void>((resolve) => {
       const timer = setTimeout(resolve, DESTROY_LIMIT_MS)

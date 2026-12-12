@@ -111,18 +111,23 @@ export function setup(electronBrowserHost: Factory) {
     },
     webContents: { getZoomFactor: vi.fn(() => 1.25), focus: vi.fn() }
   }
-  let windowOpen = true
+  let windowState: 'open' | 'closed' | 'dying' = 'open'
   const policy = {
     partitionOf: (_owner: unknown, address: typeof dev) => `studio:1:${address.origin}`,
     urlOf: (_owner: unknown, address: typeof dev | { kind: 'file'; path: string }) =>
       address.kind === 'file' ? { reason: 'capability-unavailable' as const } : `${address.origin}${address.route}`,
     prepareSession: vi.fn(),
-    prepareGuest: vi.fn()
+    prepareGuest: vi.fn(),
+    debuggerAttached: vi.fn()
   }
   const host = electronBrowserHost({
     log: { error: vi.fn() },
     policy: policy as never,
-    windowOf: () => (windowOpen ? (window as never) : undefined)
+    windowOf: () => {
+      // Ein Fenster, das gerade endet, wirft beim Zugriff (Electron: „Object has been destroyed“).
+      if (windowState === 'dying') throw new Error('Object has been destroyed')
+      return windowState === 'open' ? (window as never) : undefined
+    }
   })
   const events: BrowserHostEvent[] = []
   host.on((event) => events.push(event))
@@ -134,7 +139,7 @@ export function setup(electronBrowserHost: Factory) {
     view().webContents.navigateTo(`${address.origin}${address.route}`)
     return opened
   }
-  const closeWindow = () => (windowOpen = false)
+  const closeWindow = (state: 'closed' | 'dying' = 'closed') => (windowState = state)
   return { host, window, policy, events, view, open, order, closeWindow }
 }
 
