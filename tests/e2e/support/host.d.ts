@@ -176,6 +176,10 @@ export interface Host {
     /** Magentafarbene Pixel im zusammengesetzten Bild des Fensters; `-1` ohne Bild. */
     magentaPixels(page: Page): Promise<number>
     scaleFactor(page: Page): Promise<number>
+    /** Setzt den Proxy der Session des Gastes (Modus `dead`, design-studio/11); `false` ohne Gast. */
+    proxy(url: string, proxyRules: string, proxyBypassRules: string): Promise<boolean>
+    /** Führt `script` mit Nutzergeste aus; ob der Debugger die Dateiauswahl abfing. */
+    fileChooser(url: string, script: string): Promise<boolean>
   }
 
   /** Hilfsprozesse der App. */

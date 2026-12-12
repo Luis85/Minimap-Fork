@@ -40,6 +40,7 @@ export const browser: BrowserMessages = {
     changeAddress: 'Change address'
   },
   frozen: 'Frozen page',
+  newVersion: 'New version available',
   viewport: {
     label: 'Viewport',
     fit: 'Fit to area',

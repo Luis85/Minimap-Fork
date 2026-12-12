@@ -2,8 +2,12 @@
  * Die Browser-Tabs des Studios im Hauptprozess (design-studio/09): welcher Tab
  * welchem Fenster gehört, welcher Platz frei ist, der Stand je Gast mit
  * Sequenznummer (Verlauf aus dem Gast, design-studio/10) und was nach einem
- * Neustart zurückkommt. Electron kennt nur der Host (Port `BrowserHost`).
+ * Neustart zurückkommt. Jede Quelle wird vor dem Laden aufgelöst
+ * (`sources.ts`, design-studio/11); die Datei eines Tabs wird beobachtet, ihr
+ * Speichern meldet `browser.sourceChanged` gebündelt. Electron kennt nur der
+ * Host (Port `BrowserHost`).
  */
+import { basename, dirname, join } from 'node:path'
 import {
   MAX_BROWSER_TABS,
   applyHostEvent,
@@ -21,14 +25,17 @@ import type { AbsolutePath } from '../../shared/brands'
 import { browser } from '../../shared/contract/browser'
 import type { Refused } from '../../shared/file-problem'
 import { isRecord } from '../../shared/util/as-object'
+import { collect } from '../../shared/util/collect'
 import { publish } from '../page/publish'
 import type { WindowScope } from '../page/window-scope'
 import { APP_FILES, type AppData } from '../ports/app-data'
-import type { BrowserHost, CssPoint, DocumentRef, FrozenId, Geometry } from '../ports/browser-host'
+import type { BrowserHost, CssPoint, DocumentRef, FrozenId, Geometry, GuestAddress } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
+import type { FileWatch, FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
 import { createMarking, type HoverHit } from './marking'
+import type { ResolveSource } from './sources'
 
 type Owner = Pick<Page, 'id' | 'isDestroyed' | 'send'>
 
@@ -36,7 +43,14 @@ interface OwnedTab {
   owner: Owner
   slot: number
   guest: GuestState
+  /** Der Prototyp des Tabs: Seine Session bestimmt die Wurzel einer Datei (S12). */
+  prototypeId: string | undefined
+  /** Die Beobachtung der Datei des Tabs, solange er eine zeigt. */
+  watching: FileWatch | undefined
 }
+
+/** So lange sammelt die App Meldungen zur Datei eines Tabs; erst nach Ruhe lädt er neu (gebündelt). */
+const SOURCE_COLLECT_MS = 200
 
 type Opened = { documentEpoch: number } | Refused<BrowserReason>
 type FrozenGuest =
@@ -51,7 +65,7 @@ interface PagePoint {
 }
 
 export interface BrowserStudio extends Disposable {
-  openTab(owner: Owner, tab: { tabId: TabId; source: TabSource }): Promise<Opened>
+  openTab(owner: Owner, tab: { tabId: TabId; source: TabSource; prototypeId?: string }): Promise<Opened>
   navigate(
     owner: Owner,
     tabId: TabId,
@@ -82,11 +96,15 @@ interface Dependencies {
   appData: AppData
   scopeOf(page: Pick<Page, 'id' | 'isDestroyed'>): WindowScope
   log: Pick<Logger, 'error'>
+  /** Löst eine Quelle auf oder weist sie ab (design-studio/11). */
+  resolve: ResolveSource
+  /** Beobachtet die Datei eines Tabs (Neuladen beim Speichern). */
+  watcher: FileWatcher
 }
 
 const gone: Refused<'gone'> = { reason: 'gone' }
 
-export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencies): BrowserStudio {
+export function createBrowserStudio({ host, appData, scopeOf, log, resolve, watcher }: Dependencies): BrowserStudio {
   const tabs = new Map<TabId, OwnedTab>()
   /** Fenster, deren Bereich schon das Schließen ihrer Tabs trägt. */
   const tracked = new WeakSet<WindowScope>()
@@ -103,7 +121,7 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
     if (!tab) return
     if (event.kind === 'escape') return publish(tab.owner, browser.escape, { tabId })
     if (event.kind === 'closed') {
-      tabs.delete(tabId)
+      forget(tabId, tab)
       return publish(tab.owner, browser.closed, { tabId })
     }
     const next = applyHostEvent(tab.guest, event)
@@ -111,6 +129,52 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
     tab.guest = next
     send(tab)
   })
+
+  /** Der Tab ist weg: seine Beobachtung endet mit ihm. */
+  function forget(tabId: TabId, tab: OwnedTab): void {
+    tab.watching?.close()
+    tab.watching = undefined
+    if (tabs.get(tabId) === tab) tabs.delete(tabId)
+  }
+
+  /** Beobachtet die Datei, die der Tab zeigt; eine Dev-URL steuert ihr HMR selbst. */
+  function watchSource(tabId: TabId, tab: OwnedTab, address: GuestAddress): void {
+    tab.watching?.close()
+    tab.watching = undefined
+    if (address.kind !== 'file') return
+    const file = join(address.root, ...address.entry.split('/'))
+    const changed = collect(
+      SOURCE_COLLECT_MS,
+      () => {
+        if (tabs.get(tabId) === tab) publish(tab.owner, browser.sourceChanged, { tabId })
+      },
+      { restart: true }
+    )
+    const watch = watcher.watch(dirname(file), { depth: 0, keep: [{ depth: 0, name: basename(file) }] }, (event) => {
+      if (event.kind === 'touched' || event.kind === 'rescan') changed.touch()
+      else if (event.kind === 'error') log.error('Datei eines Browser-Tabs beobachten', event.message)
+    })
+    tab.watching = {
+      close: () => {
+        changed.cancel()
+        watch.close()
+      }
+    }
+  }
+
+  /** Löst die Quelle auf und lädt sie; danach beobachtet der Tab, was er zeigt. */
+  async function loadSource(
+    tabId: TabId,
+    tab: OwnedTab,
+    source: TabSource,
+    start: (address: GuestAddress) => Promise<DocumentRef | Refused<BrowserReason>>
+  ): Promise<Opened> {
+    const address = await resolve(tab.owner, source, tab.prototypeId)
+    if ('reason' in address) return address
+    const result = await start(address)
+    if (!('reason' in result) && tabs.get(tabId) === tab) watchSource(tabId, tab, address)
+    return settle(tab, result)
+  }
 
   function owned(owner: Owner, tabId: TabId): OwnedTab | undefined {
     const tab = tabs.get(tabId)
@@ -129,7 +193,7 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
     tracked.add(scope)
     scope.own({
       dispose: () => {
-        for (const [tabId, tab] of [...tabs]) if (tab.owner.id === owner.id) tabs.delete(tabId)
+        for (const [tabId, tab] of [...tabs]) if (tab.owner.id === owner.id) forget(tabId, tab)
         host.closeScope(owner).catch((error: unknown) => log.error('Browser-Tabs des Fensters schließen', error))
       }
     })
@@ -143,25 +207,22 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
   }
 
   return {
-    async openTab(owner, { tabId, source }) {
+    async openTab(owner, { tabId, source, prototypeId }) {
       if (tabs.has(tabId)) return { reason: 'failed' }
       const slot = freeSlot(owner)
       if (slot === undefined) return { reason: 'limit' }
       track(owner)
-      const tab: OwnedTab = { owner, slot, guest: emptyGuest(tabId) }
+      const tab: OwnedTab = { owner, slot, guest: emptyGuest(tabId), prototypeId, watching: undefined }
       tabs.set(tabId, tab)
-      const result = await host.open(owner, { tabId, slot, address: source })
-      if ('reason' in result) tabs.delete(tabId)
-      return settle(tab, result)
+      const result = await loadSource(tabId, tab, source, (address) => host.open(owner, { tabId, slot, address }))
+      if ('reason' in result) forget(tabId, tab)
+      return result
     },
     async navigate(owner, tabId, action) {
       const tab = owned(owner, tabId)
       if (!tab) return gone
-      const result = await host.navigate(
-        tabId,
-        action.kind === 'load' ? { kind: 'load', address: action.source } : action
-      )
-      return settle(tab, result)
+      if (action.kind !== 'load') return settle(tab, await host.navigate(tabId, action))
+      return loadSource(tabId, tab, action.source, (address) => host.navigate(tabId, { kind: 'load', address }))
     },
     async history(owner, tabId, direction) {
       const tab = owned(owner, tabId)
@@ -169,8 +230,9 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
       return settle(tab, await host.navigate(tabId, { kind: direction }))
     },
     async closeTab(owner, tabId) {
-      if (!owned(owner, tabId)) return
-      tabs.delete(tabId)
+      const tab = owned(owner, tabId)
+      if (!tab) return
+      forget(tabId, tab)
       await host.close(tabId)
     },
     place(owner, tabId, geometry) {
@@ -218,6 +280,9 @@ export function createBrowserStudio({ host, appData, scopeOf, log }: Dependencie
       }
     },
     isGuest: (page) => host.isGuest(page),
-    dispose: () => listening.dispose()
+    dispose: () => {
+      listening.dispose()
+      for (const [tabId, tab] of [...tabs]) forget(tabId, tab)
+    }
   }
 }

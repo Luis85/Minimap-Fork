@@ -99,7 +99,11 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     const tab = tabs.value.find((item) => item.id === id)
     if (!tab?.source || tab.opened) return undefined
     patch(id, (item) => ({ ...item, opened: true }))
-    const result = await api.browser.openTab({ tabId: id, source: tab.source })
+    const result = await api.browser.openTab({
+      tabId: id,
+      source: tab.source,
+      ...(tab.prototypeId !== undefined && { prototypeId: tab.prototypeId })
+    })
     // Ohne Gast (abgewiesen, nicht erreichbar) öffnet „Erneut versuchen“ ihn neu.
     if ('reason' in result) patch(id, (item) => ({ ...item, opened: false }))
     return settle(id, result)
@@ -270,10 +274,24 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     patch(tab.id, (item) => {
       const next = { ...item, guest, source: guest.url ? followedSource(item.source, guest.url) : item.source }
       if (!fresh) return next
-      const { problem: _problem, ...rest } = next
+      const { problem: _problem, newVersion: _newVersion, ...rest } = next
       return rest
     })
     if (fresh) persist()
+  }
+
+  /**
+   * Die Datei des Tabs wurde gespeichert (gebündelt im Hauptprozess): neu laden,
+   * außer ein Kommentar-Entwurf steht an diesem Tab oder er markiert gerade;
+   * dann „Neue Version verfügbar“ (BR-06).
+   */
+  function onSourceChanged(tabId: string): void {
+    const index = tabs.value.findIndex((tab) => tab.id === tabId)
+    const tab = tabs.value[index]
+    if (!tab?.opened) return
+    const busy = draft.value?.tab === index || (tabId === activeId.value && mode.value !== 'browse')
+    if (busy) return patch(tabId, (item) => ({ ...item, newVersion: true }))
+    void api.browser.navigate({ tabId, action: { kind: 'reload' } }).then((result) => settle(tabId, result))
   }
 
   function onClosed(tabId: string): void {
@@ -299,6 +317,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
       onGuest(snapshot.guest)
     }),
     api.browser.onClosed(({ tabId }) => onClosed(tabId)),
+    api.browser.onSourceChanged(({ tabId }) => onSourceChanged(tabId)),
     reset
   ])
 

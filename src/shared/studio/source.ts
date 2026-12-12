@@ -8,7 +8,14 @@ import * as v from 'valibot'
 import { isRelativeInside } from '../path-containment'
 import type { Refused } from '../file-problem'
 
-export type PrototypeSource = { kind: 'file'; path: string } | { kind: 'url'; origin: string; route: string }
+/**
+ * `hmr_port`: nur von Hand in der Datei registriert, der Port eines HMR-WebSockets
+ * neben der Herkunft (etwa Vites `server.hmr.port`); sonst nur `ws://` der
+ * Herkunft selbst (design-studio/11, Spike 04).
+ */
+export type PrototypeSource =
+  | { kind: 'file'; path: string }
+  | { kind: 'url'; origin: string; route: string; hmr_port?: number }
 
 /** So lang darf ein Pfad oder eine Route werden. */
 export const MAX_SOURCE_TEXT = 2_000
@@ -69,7 +76,8 @@ export const prototypeSourceSchema = v.variant('kind', [
   v.object({
     kind: v.literal('url'),
     origin: v.pipe(v.string(), v.check(isLoopbackOrigin)),
-    route: v.pipe(v.string(), v.check(isRoute))
+    route: v.pipe(v.string(), v.check(isRoute)),
+    hmr_port: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(65_535)))
   })
 ])
 

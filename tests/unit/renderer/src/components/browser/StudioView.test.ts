@@ -179,6 +179,20 @@ describe('Studio-Ansicht (design-studio/09)', () => {
     expect(wrapper.find('button.create-prototype').text()).toBe('Prototyp erstellen …')
     expect(create).toHaveBeenCalledOnce()
   })
+
+  it('zeigt „Neue Version verfügbar“ als Wort in der Modusleiste; Neu laden lädt den Tab neu (design-studio/11)', async () => {
+    const { wrapper, api } = await mountStudio({ ...twoTabs, active: 1 })
+    const store = useBrowserTabsStore()
+    store.setMode('elements')
+    api.emit('browser.sourceChanged', { tabId: store.activeId! })
+    await flushPromises()
+    const notice = wrapper.find('.new-version')
+    expect(notice.attributes('role')).toBe('status')
+    expect(notice.text()).toContain('Neue Version verfügbar')
+    await notice.find('button').trigger('click')
+    await flushPromises()
+    expect(api.browser.navigate).toHaveBeenLastCalledWith({ tabId: store.activeId, action: { kind: 'reload' } })
+  })
 })
 
 describe('Studio-Ansicht: Viewport-Auswahl (design-studio/12)', () => {

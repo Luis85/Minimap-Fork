@@ -133,7 +133,8 @@ describe('Prototyp im Studio öffnen (design-studio/16)', () => {
     expect(tabs.active).toMatchObject({ prototypeId: 'pr-a', source: { kind: 'file', path: 'web/a.html' } })
     expect(api.browser.openTab).toHaveBeenCalledWith({
       tabId: tabs.activeId,
-      source: { kind: 'file', path: 'web/a.html' }
+      source: { kind: 'file', path: 'web/a.html' },
+      prototypeId: 'pr-a'
     })
     studio.open('pr-a')
     await flushPromises()

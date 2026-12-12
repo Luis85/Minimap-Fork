@@ -5,15 +5,8 @@
  * Gründe als geschlossene Menge (`BrowserReason` in `src/shared/browser.ts`), nie
  * Ausnahme oder Text.
  */
-import type {
-  BrowserHostEvent,
-  BrowserReason,
-  DocumentRef,
-  NodeRef,
-  TabId,
-  TabSource,
-  ViewportSize
-} from '../../shared/browser'
+import type { BrowserHostEvent, BrowserReason, DocumentRef, NodeRef, TabId, ViewportSize } from '../../shared/browser'
+import type { GuestSource } from '../../shared/browser-policy'
 import type { ElementAnchor, ElementCandidate, PageRect } from '../../shared/browser-marking'
 import type { Refused } from '../../shared/file-problem'
 import type { Disposable } from './disposable'
@@ -24,8 +17,12 @@ export type { DocumentRef } from '../../shared/browser'
 /** Das Fenster, dem ein Tab gehört: die Seite, deren Bereich ihn hält. */
 export type BrowserOwner = Pick<Page, 'id'>
 
-/** Was ein Tab lädt; eine Datei löst der Adapter gegen die Umgebung auf (Ticket 11). */
-export type GuestAddress = TabSource
+/**
+ * Was ein Tab lädt, schon aufgelöst (design-studio/11): eine Datei mit ihrer
+ * Wurzel (S12) oder eine registrierte Dev-Herkunft. Was die Quelle darf, folgt
+ * daraus (`src/shared/browser-policy.ts`).
+ */
+export type GuestAddress = GuestSource
 
 /** Ein Rechteck in CSS-Pixeln des Fensters, ohne Zoom (den rechnet der Adapter). */
 export interface CssRect {

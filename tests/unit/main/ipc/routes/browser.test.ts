@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { browser } from '@src/shared/contract/browser'
-import { createBrowserStudio } from '@src/main/browser'
+import { createBrowserStudio, createSourceResolver } from '@src/main/browser'
 import { routeBrowser } from '@src/main/ipc/routes/browser'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import type { AppData } from '@src/main/ports/app-data'
@@ -8,6 +8,7 @@ import type { Page } from '@src/main/ports/page'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { StoredBrowserTabs } from '@src/shared/browser'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage, type FakePage } from '@tests/fakes/page'
 import { routeHarness } from '@tests/support/route-harness'
 
@@ -32,21 +33,33 @@ function memoryAppData(): AppData {
   }
 }
 
+/** Registrierte Dev-Herkünfte jeder Umgebung im Test; die Wurzel einer Datei je Prototyp. */
+const registered = new Set(['http://localhost:5173', 'http://localhost:9999'])
+const worktree = 'C:/Projekte/kunden-wt/feature'
+
 function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const host = fakeBrowserHost(options)
   const scopes = createWindowScopes(vi.fn())
+  const watcher = fakeFileWatcher()
   const studio = createBrowserStudio({
     host,
     appData: memoryAppData(),
     scopeOf: scopes.scopeOf,
-    log: { error: vi.fn() }
+    log: { error: vi.fn() },
+    watcher,
+    resolve: createSourceResolver({
+      // Fenster 3 zeigt keine Umgebung.
+      environmentOf: (page) => (page.id === 3 ? undefined : root),
+      registeredOrigin: async (_environment, origin) => (registered.has(origin) ? {} : undefined),
+      fileRoot: async (_environment, prototypeId) => (prototypeId === 'pr-wt' ? worktree : root)
+    })
   })
   const route = routeHarness<Page>((router) =>
     routeBrowser(router, studio, { environmentOf: (page) => (page.id === 1 ? ({ path: root } as never) : null) })
   )
   const snapshots = (page: FakePage) =>
     page.send.mock.calls.filter(([channel]) => channel === browser.snapshotChanged.channel).map(([, value]) => value)
-  return { host, scopes, studio, route, snapshots }
+  return { host, scopes, studio, route, snapshots, watcher }
 }
 
 describe('Browser-Tabs im Hauptprozess', () => {
@@ -241,5 +254,75 @@ describe('Browser-Tabs im Hauptprozess', () => {
     route.send(browser.save, stored, fakePage(1))
     expect(await route.call(browser.restore, undefined, fakePage(1))).toEqual(stored)
     expect(await route.call(browser.restore, undefined, fakePage(2))).toEqual({ tabs: [], active: 0, draft: null })
+  })
+
+  it('lädt eine Dev-URL nur nach registrierter Herkunft; https, fremde Hosts und Fenster ohne Umgebung sind blockiert (S1)', async () => {
+    const { route, host } = setup()
+    const page = fakePage(1)
+    const url = (origin: string) => ({ kind: 'url', origin, route: '/' }) as const
+    for (const origin of [
+      'http://localhost:5174',
+      'http://127.0.0.1:5173',
+      'https://localhost:5173',
+      'https://example.com'
+    ])
+      expect(await route.call(browser.openTab, { tabId: 'x', source: url(origin) }, page), origin).toEqual({
+        reason: 'blocked-origin'
+      })
+    expect(await route.call(browser.openTab, { tabId: 'x', source: dev }, fakePage(3))).toEqual({
+      reason: 'blocked-origin'
+    })
+    expect(host.calls).toEqual([])
+    await route.call(browser.openTab, { tabId: 't1', source: dev }, page)
+    expect(
+      await route.call(
+        browser.navigate,
+        { tabId: 't1', action: { kind: 'load', source: url('https://localhost:5173') } },
+        page
+      )
+    ).toEqual({ reason: 'blocked-origin' })
+    expect(host.calls).toEqual(['open t1'])
+  })
+
+  it('löst eine Datei gegen die Wurzel ihres Prototyps auf (S12) und meldet ihr Speichern gebündelt', async () => {
+    vi.useFakeTimers()
+    try {
+      const { route, watcher, snapshots } = setup()
+      const page = fakePage(1)
+      const source = { kind: 'file', path: 'docs/kunden.html' } as const
+      await route.call(browser.openTab, { tabId: 't1', source, prototypeId: 'pr-wt' }, page)
+      expect(snapshots(page).at(-1)).toMatchObject({ guest: { url: 'docs/kunden.html' } })
+      const watch = watcher.at(`${worktree}/docs`)!
+      expect(watch.rule).toEqual({ depth: 0, keep: [{ depth: 0, name: 'kunden.html' }] })
+      const changed = () => page.send.mock.calls.filter(([channel]) => channel === browser.sourceChanged.channel)
+      watch.touch('kunden.html')
+      await vi.advanceTimersByTimeAsync(100)
+      watch.touch('kunden.html')
+      await vi.advanceTimersByTimeAsync(100)
+      expect(changed()).toEqual([])
+      await vi.advanceTimersByTimeAsync(200)
+      expect(changed()).toEqual([[browser.sourceChanged.channel, { tabId: 't1' }]])
+      // Eine Dev-URL beobachtet keine Datei; Schließen beendet jede Beobachtung.
+      await route.call(browser.navigate, { tabId: 't1', action: { kind: 'load', source: dev } }, page)
+      expect(watch.closed).toBe(true)
+      await route.call(browser.openTab, { tabId: 't2', source }, page)
+      expect(watcher.at(`${root}/docs`)).toBeDefined()
+      await route.call(browser.closeTab, { tabId: 't2' }, page)
+      expect(watcher.at(`${root}/docs`)).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('weist eine Datei außerhalb der Umgebung und Nicht-HTML ab', async () => {
+    const { route } = setup()
+    const page = fakePage(1)
+    for (const path of ['../geheim.html', 'notiz.txt'])
+      expect(
+        await route
+          .call(browser.openTab, { tabId: 'f', source: { kind: 'file', path } }, page)
+          .catch(() => 'abgewiesen'),
+        path
+      ).not.toHaveProperty('documentEpoch')
   })
 })

@@ -74,7 +74,7 @@ import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
 import type { BrowserHost } from '../ports/browser-host'
-import { createBrowserStudio } from '../browser'
+import { browserTabsOf } from './browser-sources'
 import { createWindowScopes } from '../page/window-scope'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow, workflowState } from '../workflow'
@@ -201,7 +201,8 @@ function build(
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (technik/177).
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
-  const browserStudio = own(createBrowserStudio({ host: parts.browserHost(log), appData, scopeOf, log }))
+  // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
+  const browser = own(browserTabsOf({ parts, files, watcher, log, appData, scopeOf }, () => ({ sessions, registry })))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     attachSession: attach,
@@ -402,7 +403,7 @@ function build(
         workspaceLibrary: createWorkspaceLibrary(appData, log),
         log,
         startReport,
-        browser: browserStudio
+        browser
       })
     )
   }
@@ -418,9 +419,9 @@ function build(
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (technik/182).
   // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
-  own(guardEveryPage(shell, browserStudio.isGuest))
+  own(guardEveryPage(shell, browser.isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
-  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browserStudio.isGuest }))
+  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browser.isGuest }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
   const drain = terminalDrain({

@@ -19,6 +19,8 @@ export interface BrowserTab {
   rejected?: string
   /** Der Gast ist geöffnet; nach einem Neustart erst, wenn der Tab sichtbar wird. */
   opened: boolean
+  /** Die Datei wurde gespeichert, während ein Entwurf oder eine Markierung offen war (design-studio/11). */
+  newVersion?: true
 }
 
 /** Pfeile wandern im Kreis, Home und End zum Rand; sonst `undefined`. */

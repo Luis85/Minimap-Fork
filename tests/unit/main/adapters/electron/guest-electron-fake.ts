@@ -114,9 +114,9 @@ export function setup(electronBrowserHost: Factory) {
   let windowState: 'open' | 'closed' | 'dying' = 'open'
   const policy = {
     partitionOf: (_owner: unknown, address: typeof dev) => `studio:1:${address.origin}`,
-    urlOf: (_owner: unknown, address: typeof dev | { kind: 'file'; path: string }) =>
-      address.kind === 'file' ? { reason: 'capability-unavailable' as const } : `${address.origin}${address.route}`,
-    prepareSession: vi.fn(),
+    urlOf: (_owner: unknown, address: typeof dev | { kind: 'file' }) =>
+      address.kind === 'file' ? { reason: 'invalid-address' as const } : `${address.origin}${address.route}`,
+    prepareSession: vi.fn(async (): Promise<{ reason: 'capability-unavailable' } | undefined> => undefined),
     prepareGuest: vi.fn(),
     debuggerAttached: vi.fn()
   }

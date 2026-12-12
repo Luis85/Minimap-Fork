@@ -282,7 +282,7 @@ export interface StoredBrowserTabs {
   draft: CommentDraft | null
 }
 
-const prototypeIdSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(128))
+export const prototypeIdSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(128))
 const storedTabSchema = v.object({
   source: tabSourceSchema,
   prototypeId: v.exactOptional(prototypeIdSchema),

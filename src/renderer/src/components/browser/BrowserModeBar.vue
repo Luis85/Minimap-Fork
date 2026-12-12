@@ -2,7 +2,8 @@
 /**
  * Die Modusleiste (design-studio/09): Durchsuchen, Elemente oder Bereich markieren.
  * Im Markiermodus stehen die Auswahl als Wort, der Tastaturweg und
- * „Kommentar hinzufügen“ daneben (Tickets 13, 14, Clickdummy C02–C04).
+ * „Kommentar hinzufügen“ daneben (Tickets 13, 14, Clickdummy C02–C04). Rechts
+ * „Neue Version verfügbar“, wenn die Datei während eines Entwurfs gespeichert wurde (design-studio/11).
  */
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -62,6 +63,10 @@ const context = computed(() => {
       </div>
     </template>
     <ElementListDialog v-if="listOpen" @close="listOpen = false" />
+    <div v-if="store.active?.newVersion" class="new-version" role="status">
+      <span>{{ t.browser.newVersion }}</span>
+      <button type="button" class="button" @click="store.reload()">{{ t.browser.reload }}</button>
+    </div>
   </div>
 </template>
 
@@ -121,6 +126,15 @@ const context = computed(() => {
   display: flex;
   gap: 6px;
   margin-left: auto;
+}
+
+.new-version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--amber);
+  font-size: var(--text-m);
 }
 
 .modes button[aria-pressed='true'] {

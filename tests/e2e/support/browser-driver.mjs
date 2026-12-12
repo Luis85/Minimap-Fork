@@ -98,6 +98,54 @@ export function browserDriver(main, windowIdOf) {
         [url, action]
       ),
 
+    /**
+     * Setzt den Proxy der Session des Gastes unter `url` auf `proxyRules` (etwa einen Port ohne
+     * Lauscher, Modus `dead` aus Spike 04) mit `proxyBypassRules`; liefert, ob es den Gast gab.
+     */
+    proxy: (url, proxyRules, proxyBypassRules) =>
+      main(
+        async (electron, [url, proxyRules, proxyBypassRules]) => {
+          const browserHost = globalThis.__minimapBrowserHost
+          const contents = electron.webContents
+            .getAllWebContents()
+            .find((found) => !found.isDestroyed() && browserHost.isGuest(found) && found.getURL().startsWith(url))
+          if (!contents) return false
+          await contents.session.setProxy({ mode: 'fixed_servers', proxyRules, proxyBypassRules })
+          await contents.session.closeAllConnections()
+          return true
+        },
+        [url, proxyRules, proxyBypassRules]
+      ),
+
+    /**
+     * Führt `script` mit Nutzergeste im Gast unter `url` aus und liefert, ob sein Debugger danach
+     * `Page.fileChooserOpened` meldete (Dateiauswahl abgefangen statt nativ, design-studio/11).
+     */
+    fileChooser: (url, script) =>
+      main(
+        async (electron, [url, script]) => {
+          const browserHost = globalThis.__minimapBrowserHost
+          const contents = electron.webContents
+            .getAllWebContents()
+            .find((found) => !found.isDestroyed() && browserHost.isGuest(found) && found.getURL().startsWith(url))
+          if (!contents) return false
+          let opened = false
+          const listener = (_event, method) => {
+            if (method === 'Page.fileChooserOpened') opened = true
+          }
+          contents.debugger.on('message', listener)
+          try {
+            await contents.executeJavaScript(script, true)
+            for (let waited = 0; !opened && waited < 3000; waited += 100)
+              await new Promise((done) => setTimeout(done, 100))
+            return opened
+          } finally {
+            contents.debugger.off('message', listener)
+          }
+        },
+        [url, script]
+      ),
+
     /** `hitTest` und `describe` des Browser-Hosts (Port `BrowserHost`). */
     hitTest: (document, point) =>
       main(

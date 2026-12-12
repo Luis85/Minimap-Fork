@@ -4,7 +4,7 @@
  * aus Ticket 10. Der Test löst aus, was sonst der Gast täte: Absturz, Esc im
  * Gast, eine abgewiesene Adresse, einen nicht erreichbaren Dev-Server.
  */
-import { MAX_BROWSER_TABS, addressOf, type BrowserHostEvent, type BrowserReason } from '../../src/shared/browser'
+import { MAX_BROWSER_TABS, type BrowserHostEvent, type BrowserReason } from '../../src/shared/browser'
 import { canonicalRoute, type ElementAnchor, type PageRect } from '../../src/shared/browser-marking'
 import type { Refused } from '../../src/shared/file-problem'
 import type {
@@ -76,6 +76,10 @@ interface FakeOptions {
 }
 
 const refused = <R extends BrowserReason>(reason: R): Refused<R> => ({ reason })
+
+/** Die Adresse des Dokuments: eine Datei als Pfad relativ zur Umgebung, eine URL ganz. */
+const addressOf = (address: GuestAddress): string =>
+  address.kind === 'file' ? address.entry : `${address.origin}${address.route}`
 
 export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): FakeBrowserHost {
   const tabs = new Map<string, FakeTab>()

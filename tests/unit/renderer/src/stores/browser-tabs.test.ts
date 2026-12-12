@@ -33,7 +33,8 @@ describe('Browser-Tabs des Studios', () => {
     await store.openTab(dev, { prototypeId: 'pr-1' })
     expect(useViewStore().page).toBe('studio')
     expect(store.tabs).toHaveLength(1)
-    expect(fakeApi().browser.openTab).toHaveBeenCalledWith({ tabId: store.activeId, source: dev })
+    // Mit Prototyp: Seine Session bestimmt die Wurzel einer Datei (S12, design-studio/11).
+    expect(fakeApi().browser.openTab).toHaveBeenCalledWith({ tabId: store.activeId, source: dev, prototypeId: 'pr-1' })
     expect(fakeApi().browser.save).toHaveBeenLastCalledWith({
       tabs: [{ source: dev, prototypeId: 'pr-1', viewport: { preset: 'fit' } }],
       active: 0,
@@ -80,7 +81,11 @@ describe('Browser-Tabs des Studios', () => {
     expect(store.tabs.map((tab) => tab.source)).toEqual([dev, file])
     expect(store.active?.viewport).toEqual({ preset: 'mobile' })
     expect(store.draft).toEqual({ tab: 1, text: 'Knopf größer' })
-    expect(fakeApi().browser.openTab).toHaveBeenCalledExactlyOnceWith({ tabId: store.activeId, source: file })
+    expect(fakeApi().browser.openTab).toHaveBeenCalledExactlyOnceWith({
+      tabId: store.activeId,
+      source: file,
+      prototypeId: 'pr-2'
+    })
   })
 
   it('wartet beim Öffnen auf die Wiederherstellung, damit sie den neuen Tab nicht überschreibt', async () => {
@@ -181,6 +186,37 @@ describe('Browser-Tabs des Studios', () => {
       active: 0,
       draft: { tab: 0, text: 'Abstand prüfen' }
     })
+  })
+
+  it('lädt beim Speichern der Datei neu, mit Entwurf oder beim Markieren zeigt es „Neue Version verfügbar“', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    await store.openTab(file)
+    const id = store.activeId!
+    fakeApi().emit('browser.sourceChanged', { tabId: id })
+    await Promise.resolve()
+    expect(fakeApi().browser.navigate).toHaveBeenLastCalledWith({ tabId: id, action: { kind: 'reload' } })
+    const reloads = fakeApi().browser.navigate.mock.calls.length
+    store.setMode('elements')
+    fakeApi().emit('browser.sourceChanged', { tabId: id })
+    expect(store.active?.newVersion).toBe(true)
+    store.setMode('browse')
+    store.setDraft('Abstand prüfen')
+    fakeApi().emit('browser.sourceChanged', { tabId: id })
+    expect(fakeApi().browser.navigate).toHaveBeenCalledTimes(reloads)
+    // Ein neues Dokument (Neu laden) räumt den Hinweis weg.
+    guest(id, { documentEpoch: 9 })
+    expect(store.active?.newVersion).toBeUndefined()
+  })
+
+  it('übergeht die Meldung für einen Tab ohne Gast', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    fakeApi().emit('browser.sourceChanged', { tabId: 'unbekannt' })
+    expect(fakeApi().browser.navigate).not.toHaveBeenCalled()
+    expect(store.tabs).toEqual([])
   })
 })
 

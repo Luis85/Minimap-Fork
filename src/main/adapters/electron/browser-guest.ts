@@ -19,24 +19,14 @@ import type {
   FrozenView,
   Geometry
 } from '../../ports/browser-host'
-import {
-  CAPTURE_LIMIT_MS,
-  CDP_LIMIT_MS,
-  createCdpGate,
-  elementFacts,
-  isRefused,
-  pngSize,
-  type AxNode
-} from './guest-cdp'
+import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused, pngSize } from './guest-cdp'
 import { isNewerGeometry, placementOf, shownPart, type DeviceMetrics } from './guest-geometry'
+import { createInspector } from './guest-inspect'
 import { createMarking } from './guest-marking'
+import { settleNavigation, type BlockListeners } from './guest-navigation'
 
-/** So lange wartet eine Navigation auf ihr Dokument; ein langsamer Dev-Server braucht Zeit. */
-const NAVIGATION_LIMIT_MS = 30_000
 /** So lange wartet das Schließen auf `destroyed` (Spike 03: 1–2 ms). */
 const DESTROY_LIMIT_MS = 2000
-/** Chromium: Navigation abgebrochen, etwa durch eine neue oder `stop`. */
-const ERR_ABORTED = -3
 /** Qualität der Aufnahme beim Einfrieren (Spike 03: JPEG 85 statt PNG, 50 ms schneller). */
 const JPEG_QUALITY = 85
 
@@ -52,8 +42,8 @@ export interface GuestOptions {
   emit(event: BrowserHostEvent): void
   /** Die WebContents endeten, ohne dass `close` lief. */
   onGone(): void
-  /** Nach jedem Anhängen des Debuggers (erstes Laden, nach dem Lösen): Abfangregeln aus Ticket 11. */
-  onDebuggerAttached(contents: WebContents): void
+  /** Nach jedem Anhängen des Debuggers (erstes Laden, nach dem Lösen): Abfangregeln aus Ticket 11; das Laden wartet darauf. */
+  onDebuggerAttached(contents: WebContents): Promise<void> | void
 }
 
 export interface Guest {
@@ -75,6 +65,8 @@ export interface Guest {
   candidates(document: DocumentRef): Promise<Answer<ElementCandidate[]>>
   capture(document: DocumentRef, clip: CssRect): Promise<Answer<CaptureBytes>>
   focusHost(): void
+  /** Die Quellpolicy hielt eine Hauptrahmen-Navigation an: Die laufende endet als `blocked-origin`. */
+  blockNavigation(): void
   /** Debugger lösen, abnehmen, schließen ohne `beforeunload`, auf `destroyed` warten. */
   close(): Promise<void>
 }
@@ -93,6 +85,8 @@ export function createGuest(options: GuestOptions): Guest {
   let epoch = options.startEpoch
   let crashed = false
   let debuggerReady = false
+  /** Die Abfangregeln des letzten Anhängens, solange sie noch gesetzt werden; ein Laden beginnt erst danach (S16). */
+  let intercepting: Promise<void> | undefined
   let ended = false
   let closing: Promise<void> | undefined
   let placement: Geometry | undefined
@@ -100,8 +94,7 @@ export function createGuest(options: GuestOptions): Guest {
   let visible = true
   let frozen: FrozenId | undefined
   let frozenCount = 0
-  /** Die Generation, für die DOM und CSS eingeschaltet und das Dokument geholt sind. */
-  let domEpoch = -1
+  const blocks: BlockListeners = new Set()
   /**
    * Die Emulation, die der Gast hat (design-studio/12): `none` ohne, sonst ihre
    * Parameter als Text; `undefined`, wenn sie unbekannt ist (nach Absturz oder
@@ -146,8 +139,16 @@ export function createGuest(options: GuestOptions): Guest {
     }
     // Ein neuer Debugger hat keine Emulation: Das Lösen hebt sie auf.
     emulated = 'none'
-    options.onDebuggerAttached(contents)
+    const pending = options.onDebuggerAttached(contents)
     emulate()
+    if (!pending) return
+    // Mit Zeitgrenze; Absturz und Schließen beenden das Warten, ein Laden hängt nie daran.
+    const setting: Promise<void> = gate
+      .run(() => pending.then(() => ({})), CDP_LIMIT_MS)
+      .then(() => {
+        if (intercepting === setting) intercepting = undefined
+      })
+    intercepting = setting
   }
 
   /**
@@ -215,42 +216,7 @@ export function createGuest(options: GuestOptions): Guest {
   })
   attachDebugger()
 
-  /** Wartet auf das Dokument einer Navigation, ihr Scheitern oder ihr Ende ohne neues Dokument. */
-  function settle(start: () => void): Promise<Answer<DocumentRef>> {
-    return new Promise((resolve) => {
-      const current = () => done(ref())
-      const inPage = (_event: unknown, _url: string, isMainFrame: boolean) => {
-        if (isMainFrame) current()
-      }
-      const failed = (_event: unknown, code: number, _text: string, _url: string, isMainFrame: boolean) => {
-        if (isMainFrame && code !== ERR_ABORTED) done(refused('failed'))
-      }
-      const crash = () => done(refused('crashed'))
-      const gone = () => done(refused('gone'))
-      const timer = setTimeout(() => done(refused('timeout')), NAVIGATION_LIMIT_MS)
-      function done(answer: Answer<DocumentRef>): void {
-        clearTimeout(timer)
-        contents.off('did-navigate', current)
-        contents.off('did-navigate-in-page', inPage)
-        contents.off('did-fail-load', failed)
-        contents.off('did-stop-loading', current)
-        contents.off('render-process-gone', crash)
-        contents.off('destroyed', gone)
-        resolve(answer)
-      }
-      contents.on('did-navigate', current)
-      contents.on('did-navigate-in-page', inPage)
-      contents.on('did-fail-load', failed)
-      contents.on('did-stop-loading', current)
-      contents.on('render-process-gone', crash)
-      contents.on('destroyed', gone)
-      try {
-        start()
-      } catch {
-        done(refused('failed'))
-      }
-    })
-  }
+  const settle = (start: () => void) => settleNavigation(contents, ref, blocks, start)
 
   function apply(): void {
     const window = options.windowOf(owner)
@@ -292,46 +258,25 @@ export function createGuest(options: GuestOptions): Guest {
     return document.documentEpoch === epoch ? answer : refused('stale-document')
   }
 
-  /** DOM und CSS je Dokument einschalten und das Dokument holen (für `pushNodesByBackendIdsToFrontend`). */
-  async function prepareDom(document: DocumentRef): Promise<Refused<BrowserReason> | undefined> {
-    if (domEpoch === document.documentEpoch) return undefined
-    for (const [method, params] of [
-      ['DOM.enable', {}],
-      ['CSS.enable', {}],
-      ['DOM.getDocument', { depth: 0 }]
-    ] as const) {
-      const answer = await command(document, method, params)
-      if (isRefused(answer)) return answer
-    }
-    domEpoch = document.documentEpoch
-    return undefined
-  }
+  const inspector = createInspector(command)
 
-  async function computedStyle(node: NodeRef): Promise<Answer<{ name: string; value: string }[]>> {
-    const ready = await prepareDom(node)
-    if (ready) return ready
-    const pushed = await command<{ nodeIds: number[] }>(node, 'DOM.pushNodesByBackendIdsToFrontend', {
-      backendNodeIds: [node.backendNodeId]
-    })
-    if (isRefused(pushed)) return pushed
-    const style = await command<{ computedStyle: { name: string; value: string }[] }>(
-      node,
-      'CSS.getComputedStyleForNode',
-      { nodeId: pushed.nodeIds[0] }
-    )
-    return isRefused(style) ? style : style.computedStyle
-  }
-
-  const marking = createMarking({ command, computedStyle, url: () => contents.getURL(), viewport: pageViewport })
+  const marking = createMarking({
+    command,
+    computedStyle: (node) => inspector.computedStyle(node),
+    url: () => contents.getURL(),
+    viewport: pageViewport
+  })
 
   return {
     id,
     contents,
     epoch: () => epoch,
     geometry: () => placement,
-    load(url) {
-      if (ended) return Promise.resolve(refused('gone'))
+    async load(url) {
+      if (ended) return refused('gone')
       if (!debuggerReady) attachDebugger()
+      if (intercepting) await intercepting
+      if (ended) return refused('gone')
       return settle(() => void contents.loadURL(url).catch(() => undefined))
     },
     navigate(kind) {
@@ -343,7 +288,9 @@ export function createGuest(options: GuestOptions): Guest {
         case 'reload':
           // Nach einem Absturz oder gelösten Debugger: wieder anhängen.
           if (!debuggerReady) attachDebugger()
-          return settle(() => contents.reload())
+          return intercepting
+            ? intercepting.then(() => settle(() => contents.reload()))
+            : settle(() => contents.reload())
         case 'back':
           return history.canGoBack() ? settle(() => history.goBack()) : Promise.resolve(refused('failed'))
         case 'forward':
@@ -392,31 +339,7 @@ export function createGuest(options: GuestOptions): Guest {
     outline: marking.outline,
     anchor: marking.anchor,
     candidates: marking.candidates,
-    async describe(node) {
-      const params = { backendNodeId: node.backendNodeId }
-      const described = await command<{ node: { localName?: string; attributes?: string[] } }>(
-        node,
-        'DOM.describeNode',
-        params
-      )
-      if (isRefused(described)) return described
-      const ax = await command<{ nodes: AxNode[] }>(node, 'Accessibility.getPartialAXTree', {
-        ...params,
-        fetchRelatives: true
-      })
-      if (isRefused(ax)) return ax
-      const box = await command<{ model: { border: number[] } }>(node, 'DOM.getBoxModel', params)
-      if (isRefused(box)) return box
-      const computed = await computedStyle(node)
-      if (isRefused(computed)) return computed
-      return elementFacts({
-        backendNodeId: node.backendNodeId,
-        node: described.node,
-        axNodes: ax.nodes,
-        border: box.model.border,
-        computed
-      })
-    },
+    describe: (node) => inspector.describe(node),
     async capture(document, clip) {
       const blocked = queryable(document)
       if (blocked) return blocked
@@ -433,6 +356,9 @@ export function createGuest(options: GuestOptions): Guest {
       return { png, size: pngSize(png) }
     },
     focusHost,
+    blockNavigation() {
+      for (const blocked of [...blocks]) blocked()
+    },
     close() {
       closing ??= teardown()
       return closing

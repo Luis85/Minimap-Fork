@@ -3,11 +3,14 @@
 // erscheint nie mit seinem Wert. Ein Punkt im Viewport trifft auch nach dem Rollen
 // das sichtbare Element. Nach Neuladen oder Herkunftswechsel ist die alte Generation
 // veraltet; neu einfrieren, neu treffen. Prüfseite: `fixtures/design-studio/marking/page.html`.
-import { readFile } from 'node:fs/promises'
+// Gäste laden nur im Fenster einer Umgebung und nur registrierte Dev-Herkünfte (design-studio/11).
+import { readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { expect, inPage, test, waitUntil } from '../support/harness.mjs'
+import { expect, inPage, test, waitUntil, windows } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
+import { closeProject, openProject, projectFolder } from '../support/project-window.mjs'
+import { registerSources } from '../support/source-fixtures.mjs'
 
 const fixture = join(import.meta.dirname, '..', '..', '..', 'fixtures', 'design-studio', 'marking', 'page.html')
 const SECRET = 'GEHEIM-E2E-4711'
@@ -28,6 +31,7 @@ let a = ''
 let b = ''
 let generation = 2_000_000
 let tabCount = 0
+let start
 const rect = { x: 40, y: 60, width: 600, height: 500 }
 
 async function openShown(url) {
@@ -51,14 +55,27 @@ test.describe('Elementauswahl über CDP (design-studio/13)', () => {
     servers.push(first.server, second.server)
     a = first.origin
     b = second.origin
+    await registerSources(
+      projectFolder,
+      [
+        { kind: 'url', origin: a, route: '/' },
+        { kind: 'url', origin: b, route: '/' }
+      ],
+      { first: 301 }
+    )
+    start = windows()[0]
+    await openProject(start)
   })
   test.afterAll(async () => {
+    await closeProject(start)
+    await rm(join(projectFolder, '.minimap'), { recursive: true, force: true })
     for (const server of servers) {
       server.closeAllConnections()
       server.close()
     }
   })
   test.afterEach(async () => {
+    await openProject(start)
     for (let index = 1; index <= tabCount; index++)
       await api('closeTab', { tabId: `mk-${index}` }).catch(() => undefined)
     await waitUntil(async () => (await host.browser.guests()).length === 0, { timeoutMsg: 'Ein Gast blieb übrig.' })
