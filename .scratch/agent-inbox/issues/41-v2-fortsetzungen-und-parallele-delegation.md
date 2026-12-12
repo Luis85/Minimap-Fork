@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 41: Fortsetzungen und parallele Delegation
 
 **What to build:** V2.1 · Alle, erstes und kein Ergebnis samt Neustart und doppelter Rückgabe testen.
@@ -16,3 +20,5 @@
 - [ ] Einmalige Fortsetzung und ruhendes Warten ohne Modellverbrauch nachweisen.
 
 ## Comments
+
+- 12.12.2026 · fcf739517, 730c977fa, 7823c166f · Gebaut in Welle 9, Prüfung am Ende. Wahl von alle, erstes oder kein Ergebnis in der Oberfläche. Drei Fälle mit Wiederholung und Neustart bestanden. Fünf ausgewählte MCP-, Protokoll- und Fortsetzungsfälle sowie ein Oberflächentest bestanden. Die Fortsetzung verwendet einen verifizierten Ergebnisbeleg. Es wird keine künstliche Agentenidentität erzeugt.
