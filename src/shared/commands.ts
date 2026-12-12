@@ -333,6 +333,8 @@ type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
  * eine Taste des Fensters für sich nehmen (Strg+F in der Feature-Übersicht).
  */
 export const uiCommands = {
+  // Die Suche (suche/02, Q13, Q20): auch auf der Startseite und vor dem Terminal; Strg+K der Shell geht dafür verloren.
+  'app-search': { title: (m) => m.search.open, keys: 'Mod+K', scope: 'window' },
   'workspace-switcher': { title: (m) => m.workspace.switch, keys: 'Mod+Shift+L', scope: 'window' },
   'folder-recent': { title: (m) => m.environment.titleBar.folder.recent },
   'board-new-ticket': { title: (m) => m.workflow.board.newTicket, keys: 'N', scope: 'board' },

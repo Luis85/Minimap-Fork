@@ -17,7 +17,7 @@ import type { FileWatcher } from '../../ports/file-watcher'
 import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
-import type { MenuHost } from '../../ports/menu-host'
+import type { AppCommands, MenuHost } from '../../ports/menu-host'
 import type { FolderLog, StartReporter } from '../../diagnostics'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -60,6 +60,8 @@ export interface RouteDependencies {
   terminals: Terminals
   sessions: Omit<SessionsDependencies, 'list' | 'registry' | 'terminals' | 'menus' | 'scopes' | 'log' | 'quit'>
   windows: AppWindowShell
+  /** Befehle des App-Menüs aus der Suche (suche/02). */
+  commands: AppCommands
   gitFiles: GitFiles
   /** `git` für den Zustand des Checkouts (ADR 0017). */
   gitCli: GitCli

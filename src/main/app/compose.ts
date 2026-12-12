@@ -32,7 +32,7 @@ import {
 import { createLanguage } from '../i18n'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
-import type { MenuHost } from '../ports/menu-host'
+import type { AppCommands, MenuHost } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
 import { createSessions, sessionActions } from '../sessions'
 import { createAppInbox } from './inbox-parts'
@@ -101,8 +101,8 @@ export interface AppParts {
   windows(parts: WindowParts): AppWindows
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, technik/169). */
   menus: MenuHost
-  /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */
-  menu(parts: MenuParts): Disposable
+  /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. Es führt auch Befehle aus der Suche aus. */
+  menu(parts: MenuParts): Disposable & AppCommands
   /** Die Performance-Aufzeichnung im Ordner `diagnostics` der App-Daten (Port `Diagnostics`). */
   diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
   /**
@@ -339,6 +339,9 @@ function build(
     showNotice(dialog, sender, { message: messages().failures.router.messageFailed, detail: detailOf(error) })
   )
 
+  /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
+  let appMenu: AppCommands | undefined
+
   function handleRequests(): void {
     const checkouts = createCheckoutWatch()
     own(
@@ -355,6 +358,7 @@ function build(
           showStartPage: windows.showStartWindow,
           showMenu: (page, point) => parts.menus.popupAppMenu(page, point)
         },
+        commands: { run: (page, id) => appMenu?.run(page, id) },
         gitFiles,
         gitCli,
         worktrees: { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup },
@@ -455,7 +459,7 @@ function build(
       handleRequests()
       // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (technik/165).
       own(followWorkflow({ files, board, appData, appFiles, log }))
-      own(
+      appMenu = own(
         parts.menu({
           menus: parts.menus,
           shell,

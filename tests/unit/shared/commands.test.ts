@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { appMenuCommands, appMenuKeys, menuLettersWithCtrlShift } from '@src/shared/app-menu-commands'
+import {
+  appMenuCommands,
+  appMenuKeys,
+  menuLettersWithCtrlShift,
+  runnableCommandIds
+} from '@src/shared/app-menu-commands'
 import {
   boardNewMenuCommands,
   folderMenuCommands,
@@ -439,6 +444,29 @@ describe('Tasten aus dem Register (app-rahmen/49)', () => {
       const taken = scoped.filter((one) => one.host === host && one.scope !== 'app' && app.has(one.keys))
       expect(taken).toEqual([])
     }
+  })
+
+  it('die Suche ist Mod+K im ganzen Fenster und teilt die Taste mit keinem Befehl (suche/02, Q13)', () => {
+    expect(uiCommands['app-search']).toMatchObject({ keys: 'Mod+K', scope: 'window' })
+    expect(commandKeys('darwin', 'app-search')).toBe('Command+K')
+    expect(commandKeys('win32', 'app-search')).toBe('Control+K')
+    for (const host of hosts) {
+      const keys = acceleratorOf('Mod+K', host)
+      expect(scoped.filter((one) => one.host === host && one.keys === keys).map(({ id }) => id)).toEqual(['app-search'])
+      expect(commandForKey(pressOf(keys), uiCommands, ['app-search', 'sessions-search'], host)).toBe('app-search')
+    }
+    expect(menuEntries({ 'app-search': uiCommands['app-search'] }, de, undefined, 'win32')[0]).toMatchObject({
+      label: 'Suchen',
+      keys: 'Control+K'
+    })
+    expect(uiCommands['app-search'].title(en)).toBe('Search')
+  })
+
+  it('aus der Suche ausführbar ist jeder Befehl des Menüs außer Untermenü und Häkchen (suche/02)', () => {
+    expect(Object.keys(appMenuCommands).filter((id) => !runnableCommandIds.includes(id as never))).toEqual([
+      'auto-save',
+      'language'
+    ])
   })
 
   it('führt einen Befehl aus der Tabelle aus; `false` und ein fehlender Handler nehmen nichts', () => {

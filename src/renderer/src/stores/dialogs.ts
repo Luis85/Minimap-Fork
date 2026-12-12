@@ -11,6 +11,7 @@ import { useOverlaysStore } from './overlays'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import type { CapacityChoice, CapacityRequest } from '../frame/fixed-layout'
+import type { SearchTab } from '../search/app-search'
 
 /** Die Dialoge des Workflow-Boards (`workflow-dialogs.ts`); `epic` sind die zu Epics (workflow-board/50). */
 export type BoardDialog =
@@ -40,6 +41,8 @@ type OpenDialog =
   | { kind: 'link'; sessionId: SessionId }
   /** Die Suche nach Dateinamen. Sie macht jedem anderen Dialog Platz. */
   | { kind: 'search'; target?: { pane: PaneId; owner: number } }
+  /** Die Suche der App (suche/02), mit dem Reiter, mit dem sie aufgeht. Auch sie macht jedem Dialog Platz. */
+  | { kind: 'app-search'; tab: SearchTab }
   | { kind: 'workspace-capacity'; request: CapacityRequest; resolve(choice?: CapacityChoice): void }
   /** „Neue Session mit Datei…“ (session-templates/08): die Auswahl der Vorlagen, danach „Neue Session“. */
   | { kind: 'file-session'; paths: string[]; mention: string }
@@ -77,11 +80,13 @@ export const useDialogsStore = defineStore('dialogs', () => {
   const question = computed(() => questions.value[0])
   let questionCount = 0
 
-  useOverlay('dialog', () => !!open.value && open.value.kind !== 'search')
-  useOverlay('search', () => open.value?.kind === 'search')
+  /** Die Dateisuche und die Suche der App stehen im Stapel als Suche, nicht als Dialog. */
+  const searching = (): boolean => open.value?.kind === 'search' || open.value?.kind === 'app-search'
+  useOverlay('dialog', () => !!open.value && !searching())
+  useOverlay('search', searching)
 
   /** Ein Dialog außer der Suche ist offen: Darunter wechselt nichts. */
-  const busy = (): boolean => !!open.value && open.value.kind !== 'search'
+  const busy = (): boolean => !!open.value && !searching()
 
   /**
    * Öffnet `next`, wenn kein anderer Dialog offen ist und keine Rückfrage
@@ -128,6 +133,14 @@ export const useDialogsStore = defineStore('dialogs', () => {
     if (!overlays.has('dialog', 'search')) show({ kind: 'search', ...(target && { target }) })
   }
   const openSearch = (): void => showSearch()
+
+  /**
+   * Öffnet die Suche der App mit `tab` (suche/02): Lupe, Mod+K, später Mod+P und Mod+F.
+   * Nicht über einem Dialog und nicht über der Dateisuche; beide sind nie zugleich offen.
+   */
+  function openAppSearch(tab: SearchTab = 'all'): boolean {
+    return !overlays.has('dialog', 'search') && show({ kind: 'app-search', tab })
+  }
   const openSearchIn = (pane: PaneId, owner: number): void => showSearch({ pane, owner })
 
   /**
@@ -154,6 +167,7 @@ export const useDialogsStore = defineStore('dialogs', () => {
     followCommands({ 'file-search': openSearch }),
     api.sessions.onStopQuestion(({ requestId, message, detail }) => {
       close('search')
+      close('app-search')
       void confirm({
         title: message,
         body: detail,
@@ -173,6 +187,7 @@ export const useDialogsStore = defineStore('dialogs', () => {
     openRename,
     openSearch,
     openSearchIn,
+    openAppSearch,
     chooseCapacity,
     answerCapacity,
     question,

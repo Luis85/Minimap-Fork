@@ -14,6 +14,7 @@ import { start } from './start'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workspace } from './workspace'
+import { search } from './search'
 
 export const de = {
   language,
@@ -30,7 +31,8 @@ export const de = {
   setup,
   inbox,
   inboxProfile,
-  sidebar
+  sidebar,
+  search
 }
 
 export type Messages = typeof de
