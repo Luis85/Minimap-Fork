@@ -2,7 +2,6 @@
 import { computed, useTemplateRef } from 'vue'
 import { useInboxTimeline } from '../../composables/use-inbox-timeline'
 import { useInboxViewStore } from '../../stores/inbox-view'
-import { isIncoming } from '../../agent-inbox/threads'
 import { openQuestions } from '../../../../shared/agent-inbox/questions'
 import { sameByline, timelineGroups } from '../../agent-inbox/timeline'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
@@ -11,7 +10,7 @@ import { nameOf, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import InboxMessageRow from './InboxMessageRow.vue'
-import InboxQuestionCard from './InboxQuestionCard.vue'
+import InboxTimelineActions from './InboxTimelineActions.vue'
 import InboxReferences from './InboxReferences.vue'
 
 const props = defineProps<{ row: InboxRow; profiles: AgentProfile[]; detailsOpen: boolean }>()
@@ -46,6 +45,7 @@ const groups = computed(() => {
     const last = group.messages.at(-1)!
     return {
       ...group,
+      tag: group.folded ? 'details' : 'div',
       authors: group.folded
         ? [...new Set(group.messages.map((m) => nameOf(m.from, props.profiles, t.value.inbox.owner)))].join(', ')
         : '',
@@ -58,6 +58,9 @@ const groups = computed(() => {
     }
   })
 })
+function replyOf(message: InboxMessage) {
+  return message.replyTo ? byId.value.get(message.replyTo) : undefined
+}
 function reply(message: InboxMessage, forward: boolean) {
   emit('reply', message, forward)
 }
@@ -87,17 +90,13 @@ defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ pre
           <button type="button" class="button" :aria-expanded="detailsOpen" @click="emit('details')">
             {{ t.inbox.details }}
           </button>
-          <slot name="menu" :thread="row.thread">
-            <button type="button" class="icon-button" disabled :aria-label="t.inbox.menu">
-              <AppIcon name="more" />
-            </button>
-          </slot>
+          <slot name="menu" :thread="row.thread" />
         </div>
       </div>
     </header>
     <div ref="timeline" class="timeline" @scroll="scroll">
       <p v-if="row.invalid" class="invalid">{{ t.inbox.states.invalid }}</p>
-      <component :is="group.folded ? 'details' : 'div'" v-for="group in groups" :key="group.key" class="message-group">
+      <component :is="group.tag" v-for="group in groups" :key="group.key" class="message-group">
         <summary v-if="group.folded">
           {{ t.inbox.chatWrites.group(group.rows.length) }} · {{ group.authors }} · {{ group.time }}
         </summary>
@@ -113,21 +112,14 @@ defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ pre
             @jump="focusMessage"
             @respond="reply"
             :profiles="profiles"
-            :reply="message.replyTo ? byId.get(message.replyTo) : undefined"
+            :reply="replyOf(message)"
           >
-            <InboxQuestionCard
-              v-if="questions.has(message.id)"
-              :message="message"
+            <InboxTimelineActions
+              :question="questions.has(message.id)"
               :thread="row.thread"
               :profiles="profiles"
+              :message="message"
             />
-            <button
-              v-if="isIncoming(message)"
-              class="button quiet mark"
-              @click="memory.mark([message.id], !memory.seen.has(message.id))"
-            >
-              {{ memory.seen.has(message.id) ? t.inbox.view.markUnread : t.inbox.view.markRead }}
-            </button>
             <slot name="message-actions" :message="message" :thread="row.thread" />
           </InboxMessageRow> </template
       ></component>
@@ -264,11 +256,6 @@ defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ pre
   color: var(--muted);
   padding-block: 6px;
   border-bottom: 1px solid var(--line);
-}
-.mark {
-  min-height: 26px;
-  padding: 3px 4px;
-  font-size: var(--text-s);
 }
 .message-group {
   max-width: var(--conv-col);

@@ -2,7 +2,6 @@
 import { watch, computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxNavigation, inboxShortcut } from '../../composables/use-inbox-navigation'
-import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import AppIcon from '../ui/AppIcon.vue'
@@ -11,11 +10,7 @@ import InboxJobs from './InboxJobs.vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import InboxDirectory from './InboxDirectory.vue'
 import InboxDeliveryLimits from './InboxDeliveryLimits.vue'
-import InboxLiveDelivery from './InboxLiveDelivery.vue'
-import InboxMessageDeliveries from './InboxMessageDeliveries.vue'
-import InboxConversation from './InboxConversation.vue'
-import InboxChatActions from './InboxChatActions.vue'
-import InboxComposer from './InboxComposer.vue'
+import InboxReadingPane from './InboxReadingPane.vue'
 import InboxNewChat from './InboxNewChat.vue'
 import InboxProfileDialogs from './InboxProfileDialogs.vue'
 import InboxThreadDetails from './InboxThreadDetails.vue'
@@ -28,10 +23,6 @@ const memory = useInboxViewStore()
 const t = useMessages()
 const root = useTemplateRef('root')
 const conversation = useTemplateRef('conversation')
-const composer = useTemplateRef('composer')
-function reply(message: InboxMessage, forward: boolean) {
-  void composer.value?.reply(message, forward)
-}
 const {
   ready,
   state,
@@ -110,9 +101,21 @@ async function move(key: string) {
   if (!next) return
   if (actions && filter.value !== 'needs') changeFilter('needs')
   await select(next)
-  if (!next.target && (root.value?.clientWidth ?? 0) >= 800)
-    root.value?.querySelector<HTMLElement>('.chat-item[aria-current]')?.focus()
+  if (!next.target) focusRow()
 }
+function focusRow() {
+  if ((root.value?.clientWidth ?? 0) >= 800) root.value?.querySelector<HTMLElement>('.chat-item[aria-current]')?.focus()
+}
+const startup = computed(() => {
+  if (store.unavailable) return t.value.inbox.unavailable
+  if (!ready.value) return slow.value ? t.value.inbox.view.loading : ''
+  return undefined
+})
+const showOverview = computed(() => ready.value && state.value.tab === 'messages')
+const actionLabel = computed(() => (ready.value ? action.value : undefined))
+const createLabel = computed(() => (store.recipients.length ? t.value.inbox.newChat : t.value.inbox.newAgent))
+const hideList = computed(() => state.value.conversation && !!selection.value)
+const selectedId = computed(() => selection.value?.key)
 function keydown(event: KeyboardEvent) {
   if (!ready.value || state.value.tab !== 'messages') return
   const command = inboxShortcut(event)
@@ -147,13 +150,10 @@ onBeforeUnmount(() => clearTimeout(delay))
     @keydown="keydown"
     :style="{ '--list-width': state.width + 'px', '--detail-width': state.detailWidth + 'px' }"
   >
-    <InboxToolbar :current="state.tab" :action="ready ? action : undefined" @tab="switchTab" @create="create" />
-    <InboxOverview v-if="ready && state.tab === 'messages'" :lists="lists" @choose="changeFilter" />
+    <InboxToolbar :current="state.tab" :action="actionLabel" @tab="switchTab" @create="create" />
+    <InboxOverview v-if="showOverview" :lists="lists" @choose="changeFilter" />
     <p v-if="memory.failed" class="problem" role="status">{{ t.inbox.view.saveFailed }}</p>
-    <div v-if="store.unavailable" class="empty" role="status">{{ t.inbox.unavailable }}</div>
-    <template v-else-if="!ready"
-      ><div v-if="slow" class="empty" role="status">{{ t.inbox.view.loading }}</div></template
-    >
+    <div v-if="startup !== undefined" class="empty" role="status">{{ startup }}</div>
     <InboxSettings v-else-if="state.tab === 'settings'" />
     <InboxJobs v-else-if="state.tab === 'jobs'" @open="openJob" />
     <InboxDirectory
@@ -165,59 +165,32 @@ onBeforeUnmount(() => clearTimeout(delay))
       @write="writeTo"
     />
     <div v-else-if="empty" class="empty">
-      <button class="button primary" @click="create">
-        <AppIcon name="plus" />{{ store.recipients.length ? t.inbox.newChat : t.inbox.newAgent }}
-      </button>
+      <button class="button primary" @click="create"><AppIcon name="plus" />{{ createLabel }}</button>
     </div>
     <div v-else class="inbox-body">
       <InboxThreadList
         :filter="filter"
         :search="state.search"
         :lists="lists"
-        :class="{ 'narrow-hidden': state.conversation && !!selection }"
+        :class="{ 'narrow-hidden': hideList }"
         :rows="visible"
         :profiles="store.recipients"
-        :selected-id="selection?.key"
+        :selected-id="selectedId"
         :diagnostics="diagnostics"
         @select="select"
         @update:filter="changeFilter"
         @update:search="changeFilter(filter, $event)"
       />
-      <InboxConversation
+      <InboxReadingPane
         v-if="selection"
         ref="conversation"
-        @reply="reply"
         :class="{ 'narrow-hidden': !state.conversation }"
         :row="selection"
         :profiles="store.recipients"
         :details-open="state.details"
         @back="back"
         @details="details"
-      >
-        <template #menu="{ thread }">
-          <button
-            v-if="thread.lifecycle === 'open'"
-            class="button quiet pin"
-            :aria-pressed="memory.pinned.has(thread.id)"
-            @click="memory.update({ kind: 'pin', id: thread.id, pinned: !memory.pinned.has(thread.id) })"
-          >
-            {{ memory.pinned.has(thread.id) ? t.inbox.view.unpin : t.inbox.view.pin }}
-          </button>
-          <InboxChatActions :key="thread.id" :thread="thread"
-        /></template>
-        <template #message-actions="{ message }"><InboxMessageDeliveries :message="message" /></template>
-        <template #timeline-end="{ thread }"><InboxLiveDelivery :thread="thread" /></template>
-        <template #footer="{ thread }">
-          <InboxChatActions v-if="thread.lifecycle === 'archived'" :key="thread.id" :thread="thread" footer />
-          <InboxComposer
-            v-else
-            ref="composer"
-            @jump="conversation?.focusMessage($event)"
-            :key="thread.id"
-            :thread="thread"
-          />
-        </template>
-      </InboxConversation>
+      />
       <div v-else class="conversation empty narrow-hidden">{{ t.inbox.noSelection }}</div>
       <InboxThreadDetails v-if="detailRow" :row="detailRow" :profiles="store.recipients" @close="details">
         <template #default="{ thread }"><InboxDeliveryLimits :thread="thread" /></template>
@@ -254,11 +227,6 @@ onBeforeUnmount(() => clearTimeout(delay))
 .problem {
   color: var(--red);
   padding-inline: var(--page-inline);
-}
-.pin {
-  font-size: var(--text-s);
-  padding: 4px 8px;
-  min-height: 28px;
 }
 .inbox {
   display: flex;

@@ -138,6 +138,15 @@ function shortcutSend(event: KeyboardEvent): void {
   event.preventDefault()
   void send()
 }
+const choices = computed(() =>
+  options.value.filter((entry) => mention.value !== undefined || !receivers.value.includes(entry))
+)
+const showKind = computed(() => advanced.value || kind.value !== 'message')
+const showExpectation = computed(() => advanced.value || !expects.value)
+const expansionLabel = computed(() => (expanded.value ? words.value.collapse : words.value.expand))
+const sendLabel = computed(() =>
+  receivers.value.length > 1 ? words.value.sendMany(receivers.value.length) : words.value.send
+)
 </script>
 
 <template>
@@ -190,13 +199,7 @@ function shortcutSend(event: KeyboardEvent): void {
           <button v-if="all.length" class="button quiet" type="button" @click="startRound">
             {{ words.allAgents }}
           </button>
-          <button
-            v-for="id in options.filter((entry) => mention !== undefined || !receivers.includes(entry))"
-            :key="id"
-            class="button quiet"
-            type="button"
-            @click="addRecipient(id)"
-          >
+          <button v-for="id in choices" :key="id" class="button quiet" type="button" @click="addRecipient(id)">
             {{ name(id) }}
           </button>
         </div>
@@ -225,12 +228,12 @@ function shortcutSend(event: KeyboardEvent): void {
         <AppIcon name="more" />
       </button>
       <button v-if="advanced" class="button quiet" type="button" @click="expanded = !expanded">
-        {{ expanded ? words.collapse : words.expand }}
+        {{ expansionLabel }}
       </button>
-      <select v-if="advanced || kind !== 'message'" v-model="kind" :aria-label="words.kind">
+      <select v-if="showKind" v-model="kind" :aria-label="words.kind">
         <option v-for="kind in authoredMessageKinds" :key="kind" :value="kind">{{ t.inbox.kinds[kind] }}</option>
       </select>
-      <label v-if="advanced || !expects"><input v-model="expects" type="checkbox" />{{ words.expects }}</label>
+      <label v-if="showExpectation"><input v-model="expects" type="checkbox" />{{ words.expects }}</label>
       <InboxArtifact
         v-if="advanced"
         :thread-id="thread.id"
@@ -240,7 +243,7 @@ function shortcutSend(event: KeyboardEvent): void {
       <span class="spacer"></span>
       <InboxActivation :to="receivers" :expects="expects" :thread-id="thread.id" />
       <button class="button primary" :disabled="!canSend" type="submit">
-        {{ receivers.length > 1 ? words.sendMany(receivers.length) : words.send }} <kbd>{{ shortcut }}</kbd>
+        {{ sendLabel }} <kbd>{{ shortcut }}</kbd>
       </button>
     </div>
     <p v-if="failed" role="status">{{ words.failed }}</p>
@@ -257,7 +260,6 @@ function shortcutSend(event: KeyboardEvent): void {
   background: var(--surface);
 }
 .caption,
-.activation,
 label {
   color: var(--muted);
   font-size: var(--text-s);

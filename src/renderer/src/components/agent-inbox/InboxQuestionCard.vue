@@ -76,6 +76,10 @@ async function act(action: QuestionAction['action'], next = false): Promise<void
   }
   busy.value = false
 }
+const priority = computed(() => props.message.question?.priority)
+const nextLabel = computed(() => (isDecision.value ? words.value.decideNext : words.value.answerNext))
+const noteLabel = computed(() => (own.value ? words.value.own : words.value.note))
+const choices = computed(() => (isDecision.value ? options.value : [...options.value, words.value.own]))
 </script>
 
 <template>
@@ -88,7 +92,7 @@ async function act(action: QuestionAction['action'], next = false): Promise<void
   <section v-else-if="!finished" class="inbox-question">
     <header class="ask-head">
       <strong>{{ heading }}</strong>
-      <span v-if="message.question?.priority">{{ words.priority[message.question.priority] }}</span>
+      <span v-if="priority">{{ words.priority[priority] }}</span>
       <span class="status-needs-you status-word">
         <span class="status-dot" aria-hidden="true" />
         {{ t.inbox.states.needs }}
@@ -96,27 +100,17 @@ async function act(action: QuestionAction['action'], next = false): Promise<void
     </header>
     <InboxQuestionFacts :question="message.question" :references="references" />
     <fieldset v-if="options.length" :aria-label="words.options" class="options">
-      <label v-for="(label, index) in options" :key="index">
+      <label v-for="(label, index) in choices" :key="index">
         <input v-model="option" type="radio" :name="'question-' + message.id" :value="index" :disabled="busy" />
         <span>{{ label }}</span>
-      </label>
-      <label v-if="!isDecision">
-        <input
-          v-model="option"
-          type="radio"
-          :name="'question-' + message.id"
-          :value="options.length"
-          :disabled="busy"
-        />
-        <span>{{ words.own }}</span>
       </label>
     </fieldset>
     <textarea
       v-model="notes"
       rows="2"
       maxlength="8000"
-      :aria-label="own ? words.own : words.note"
-      :placeholder="own ? words.own : words.note"
+      :aria-label="noteLabel"
+      :placeholder="noteLabel"
       :disabled="busy"
     />
     <div class="ask-actions">
@@ -136,7 +130,7 @@ async function act(action: QuestionAction['action'], next = false): Promise<void
         :disabled="!ready"
         @click="answer(true)"
       >
-        {{ isDecision ? words.decideNext : words.answerNext }}
+        {{ nextLabel }}
       </button>
       <div class="secondary" @keydown.esc="escape">
         <InboxSnooze :thread-id="thread.id" :message-id="message.id" />
