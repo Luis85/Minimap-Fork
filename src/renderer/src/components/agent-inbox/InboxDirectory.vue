@@ -7,6 +7,7 @@ import { useInboxAccess } from '../../stores/inbox-access'
 import { displayState } from '../../agent-inbox/profiles'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import type { AgentProfile } from '../../../../shared/agent-inbox/model'
+import InboxTeamDialog from './InboxTeamDialog.vue'
 import InboxDataTable from './InboxDataTable.vue'
 import InboxAgentMark from './InboxAgentMark.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -27,6 +28,7 @@ const words = computed(() => t.value.inboxProfile)
 const query = ref('')
 const provider = ref('')
 const sort = ref(1)
+const dialog = ref<'matrix' | 'team'>()
 const selected = ref('')
 const details = computed(() => rows.value.find((row) => row.agent.id === selected.value))
 
@@ -90,9 +92,12 @@ function write() {
         <option value="">{{ words.allProviders }}</option>
         <option v-for="name in providers" :key="name">{{ name }}</option>
       </select>
+      <button class="button" @click="dialog = 'team'">{{ words.newTeam }}</button>
+      <button class="button" @click="dialog = 'matrix'">{{ words.matrix }}</button>
       <button class="button" @click="emit('rights')">{{ t.inbox.view.sections.rights }}</button>
       <button class="button quiet" @click="emit('manage')">{{ t.inbox.view.openProfiles }}</button>
     </div>
+    <InboxTeamDialog v-if="dialog" :mode="dialog" @close="dialog = undefined" />
     <InboxDataTable>
       <thead>
         <tr>

@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { InboxGrant, InboxAccessDecision } from '../../../../shared/agent-inbox/access'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 
-defineProps<{ grant: InboxGrant; busy: boolean }>()
+const props = defineProps<{ grant: InboxGrant; busy: boolean }>()
+const approved = ref([...props.grant.requested.rights])
+function allow(kind: 'once' | 'always') {
+  const generation = props.grant.generation
+  const changed = approved.value.length !== props.grant.requested.rights.length
+  emit('decide', changed ? { kind, generation, rights: approved.value } : { kind, generation })
+}
 const confirm = defineModel<string | undefined>('confirm')
 const emit = defineEmits<{ decide: [command: InboxAccessDecision] }>()
 const messages = useMessages()
@@ -26,6 +32,12 @@ function scope(value: InboxGrant['requested']) {
     <p v-if="grant.requested.until">
       {{ text.until }} · {{ new Date(grant.requested.until).toLocaleString(currentLocale()) }}
     </p>
+    <fieldset v-if="grant.state === 'pending'">
+      <legend>{{ messages.inboxProfile.capability }}</legend>
+      <label v-for="right in grant.requested.rights" :key="right">
+        <input type="checkbox" v-model="approved" :value="right" :disabled="busy" />{{ text.rights[right] }}
+      </label>
+    </fieldset>
     <div v-if="grant.state === 'pending'" class="choices control-row">
       <button
         class="button quiet"
@@ -36,13 +48,7 @@ function scope(value: InboxGrant['requested']) {
       >
         {{ text.reject }}
       </button>
-      <button
-        class="button"
-        data-decision="once"
-        type="button"
-        :disabled="busy"
-        @click="emit('decide', { kind: 'once', generation: grant.generation })"
-      >
+      <button class="button" data-decision="once" type="button" :disabled="busy" @click="allow('once')">
         {{ text.once }}
       </button>
       <button
@@ -51,7 +57,7 @@ function scope(value: InboxGrant['requested']) {
         data-decision="always"
         type="button"
         :disabled="busy"
-        @click="emit('decide', { kind: 'always', generation: grant.generation })"
+        @click="allow('always')"
       >
         {{ text.always }}
       </button>
@@ -92,5 +98,23 @@ header span {
 }
 .choices {
   justify-content: flex-end;
+}
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  border: 0;
+  padding: 4px 0 12px;
+  min-width: 0;
+}
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-m);
+}
+legend {
+  color: var(--muted);
+  font-size: var(--text-s);
 }
 </style>

@@ -182,4 +182,66 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
     await rm(join(log, (await readdir(log))[0]!))
     expect(await send(root)).toHaveProperty('reason')
   }, 30000)
+
+  it('behandelt nur neue Belege vor dem ersten Abgleich als bestätigt und sperrt Wiederholung nach Journalverlust', async () => {
+    const desktop = start(true)
+    const resolved = await desktop.resolve(root)
+    if ('reason' in resolved) throw new Error(resolved.reason)
+    const thread = '1b74dcaf-5f28-45be-8155-c75256ada015'
+    const id = 'b46102cb-7a13-415d-bc30-40912584bafa'
+    const folder = join(root, '.minimap', 'chats', thread)
+    await mkdir(folder, { recursive: true })
+    const actor = 'human:owner',
+      to = ['agent:reviewer'],
+      created_at = new Date().toISOString()
+    const draft = {
+      actor,
+      to,
+      kind: 'assignment' as const,
+      body: 'Neu',
+      expectsResponse: true,
+      references: [],
+      inboxId: resolved.value.id,
+      idempotencyKey: 'publizieren',
+      title: 'Neu'
+    }
+    const send = () => desktop.publish(root, draft, async () => true)
+    const save = (name: string, fields: object) =>
+      writeFile(
+        join(folder, name + '.md'),
+        '---\n' + JSON.stringify({ schema_version: 2, created_at, ...fields }) + '\n---\nHistorie\n'
+      )
+    await save('thread', {
+      id: thread,
+      title: 'Alt',
+      participants: [actor, ...to],
+      created_by: actor,
+      mode: 'addressed',
+      lifecycle: 'open'
+    })
+    await save(id, {
+      id,
+      thread_id: thread,
+      from: actor,
+      to,
+      kind: 'assignment',
+      correlation_id: id,
+      expects_response: true
+    })
+    const post = await send()
+    if ('reason' in post) throw new Error(post.reason)
+    const scan = await desktop.scan(root)
+    expect(scan).toMatchObject({ value: [{ id: post.messageId, origin: 'verified' }] })
+    if ('reason' in scan) throw new Error(scan.reason)
+    expect(await desktop.acknowledge(root, scan.value[0]!)).toEqual({ ok: true })
+    expect(await send()).toEqual(post)
+    expect(await desktop.scan(root)).toEqual({ value: [] })
+    const check = join(base, 'userdata', 'inbox-checkpoint', 'agent-inbox')
+    await rm(join(check, (await readdir(check))[0]!))
+    expect(await send()).toEqual(post)
+    expect(await desktop.scan(root)).toEqual({ value: [] })
+    head = 'c'.repeat(40)
+    expect(await send()).toEqual(post)
+    expect(await desktop.scan(root)).toEqual({ value: [] })
+  }, 30000)
 })

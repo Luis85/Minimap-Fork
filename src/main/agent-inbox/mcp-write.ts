@@ -4,6 +4,7 @@ import type { ToolCall } from './mcp-tools'
 import type { Session } from './mcp-scope'
 import { fresh, invalid, missing, unauthorized } from './mcp-scope'
 import { visible } from './mcp-read'
+import { visibleThread } from './scan'
 import { messagesFor } from '../../shared/i18n'
 import { relativePath } from '../../shared/workflow/paths'
 
@@ -121,6 +122,11 @@ function rights(command: PublicationRequest) {
 
 export async function publish(session: Session, call: Write) {
   const { parts, peer, actor } = session
+  if (call.name === 'send_message' && call.arguments.thread_id) {
+    const thread = await visibleThread(parts.files, peer.root, call.arguments.thread_id, actor)
+    if (!thread) return missing
+    session.scan.threads.push(thread)
+  }
   const result = plan(session, call)
   if ('reason' in result) return result
   const { command, parent } = result

@@ -104,8 +104,14 @@ function widerRights(current: AgentProfile | undefined, fields: InboxProfileFiel
   if (fields.allowedTargets.some((target) => !targets.includes(target))) return true
   if ((current?.provider ?? fields.provider) === 'mailbox') return false
   if (rank[fields.capabilityProfile] > rank[current?.capabilityProfile ?? 'read-only']) return true
-  if (!current) return false
-  return fields.activation === 'addressed' && current.activation !== 'addressed'
+  if (!current || fields.activation !== 'addressed') return false
+  return (
+    current.activation !== 'addressed' ||
+    current.body.trimEnd() !== fields.body.trimEnd() ||
+    current.template !== fields.template ||
+    current.model !== fields.model ||
+    current.effort !== fields.effort
+  )
 }
 
 function revisedProfile(command: InboxProfileWrite, root: AbsolutePath, id: string, old: string | undefined) {

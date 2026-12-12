@@ -1,6 +1,6 @@
 import type { FileWatcher } from '@src/main/ports/file-watcher'
-import { vi, afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdir, mkdtemp, realpath, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { inboxHost, newInboxIdentity } from '@src/main/adapters/app-data/inbox-host'
@@ -297,5 +297,42 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
     ).toMatchObject({ state: 'completed' })
     expect(value(await a('delivery_status', { delivery_id }))).toMatchObject({ state: 'completed', attempts: 1 })
     expect(first(await a('list_messages'))).toMatchObject({ body: 'Freigegeben', reply_to: parent_id })
+  })
+
+  it('liest beim Senden nur das Ziel und verweigert verborgene und doppelte Herkunft', async () => {
+    const a = await start(builder, reviewer)
+    const outsider = await start('agent:other', builder)
+    const request = {
+      title: 'Ziel',
+      to: [reviewer],
+      kind: 'message',
+      body: 'Inhalt',
+      expects_response: false,
+      idempotency_key: 'eins'
+    }
+    const result = value(await a('send_message', request))
+    const thread = String(field(result, 'thread_id')),
+      id = String(field(result, 'message_id'))
+    const original = join(root, '.minimap', 'chats', thread)
+    const other = '4b16cb6d-aaea-4921-a75a-1e8c7602a306'
+    const folder = join(root, '.minimap', 'chats', other)
+    const header = await readFile(join(original, 'thread.md'), 'utf8')
+    const text = await readFile(join(original, id + '.md'), 'utf8')
+    await mkdir(folder)
+    await writeFile(join(folder, 'thread.md'), header.replaceAll(thread, other))
+    await writeFile(join(folder, id + '.md'), text.replaceAll(thread, other))
+    const message = { ...request, thread_id: thread, idempotency_key: 'zwei' }
+    expect(await a('send_message', message)).toHaveProperty('reason', 'missing')
+    await rm(join(folder, id + '.md'))
+    const fresh = 'cd6a247c-209f-4e31-b901-afdb102b4800'
+    await writeFile(join(folder, fresh + '.md'), text.replaceAll(thread, other).replaceAll(id, fresh))
+    const reads = vi.spyOn(files, 'readText')
+    try {
+      expect(await outsider('send_message', { ...message, to: [builder] })).toHaveProperty('reason')
+      expect(await a('send_message', message)).toHaveProperty('value')
+      expect(reads.mock.calls.map(([, entry]) => entry).filter((entry) => entry.includes(other))).toEqual([])
+    } finally {
+      reads.mockRestore()
+    }
   })
 })

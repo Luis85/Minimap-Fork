@@ -198,6 +198,10 @@ export function createAccessStore(data: AppData, clock: () => number = Date.now)
       if (!entry) return { reason: 'conflict' }
       const grant = nextGrant(current(entry.grant, clock()), choice.kind)
       if (!grant) return unauthorized
+      if ('rights' in choice && choice.rights) {
+        if (choice.rights.some((right) => !grant.requested.rights.includes(right))) return unauthorized
+        grant.requested = { ...grant.requested, rights: choice.rights }
+      }
       entry.grant = grant
     }
     return save(data, inboxId, state) ? list(inboxId) : unavailable
