@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 18: Ergebnis lesen und Rückmeldungen prüfen
 
 **What to build:** Das Ergebnis des Agenten aus `## Ergebnis` der Auftragsdatei lesen, im Hauptordner und in aktiven Worktrees, und den Nutzer erledigen oder wieder öffnen lassen (Q15, S5, S8).
@@ -25,3 +29,4 @@ Bezug: [Spec](../spec.md) (S2, S5, S8), [Konzept](../specs/design-studio.md), [S
 ## Comments
 
 - 2026-12-12: nach Spikes 03–07 überarbeitet und triagiert. Aus Spike 07: Aufträge auch in Worktrees finden (S8), Wächter und vorübergehende Gründe, „Zugewiesen“ lokal (S5). Nach einem Merge kann dieselbe Rückmeldung einen Stand zeigen, den niemand geschrieben hat (Merge-Fall 3); verlässlich ist nur die eingefrorene Kopie im Auftrag.
+- 2026-12-12: gebaut in Welle 7 (Branch feature/design-studio-18, Commits fb225aa21, 95525c4a9, 4ab982c11, eef39191d, 517cebf54), Prüfung am Ende. Ergebnis-Lesen rein in src/shared/studio/handoff-result.ts (für 24). Offen: in Terminal-Sessions sieht die App keinen Abbruch (Esc gilt als frei → erfolgreich); Prüfwort immer „nicht geprüft“, bis 24 checkedInTab setzt; Auftragsdetail auf dem Streifen über der Liste (Clickdummy hat keine Ansicht dafür).
