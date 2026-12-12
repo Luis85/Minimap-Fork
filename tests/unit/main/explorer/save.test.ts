@@ -254,6 +254,33 @@ describe('saveFile', () => {
     expect(await onDisk('ziel.txt')).toBe('neu')
   })
 
+  it('schützt die UTF-8-Grenze für Markdown einschließlich vier Byte langer Zeichen', async () => {
+    const entry = entryPath('Grenze.md')
+    const hash = await load(entry, 'alt')
+    const exact = 'a'.repeat(PREVIEW_TEXT_BYTES - 4) + '🌊'
+    expect(Buffer.byteLength(exact)).toBe(PREVIEW_TEXT_BYTES)
+    const saved = await saveFile(environmentFiles, environment, entry, exact, hash, false)
+    if (!saved.ok) throw new Error(saved.reason)
+    expect(await saveFile(environmentFiles, environment, entry, exact + 'a', saved.hash, false)).toMatchObject({
+      ok: false,
+      reason: 'failed'
+    })
+    expect(await onDisk(entry)).toBe(exact)
+  })
+
+  it('verweigert auch nach externer Vergrößerung auf 5 MiB eine Teilfassung und erhält die Datei', async () => {
+    const entry = entryPath('Wachstum.md')
+    const hash = await load(entry, 'alt')
+    const large = 'x'.repeat(5 * PREVIEW_TEXT_BYTES - 4) + '🌊'
+    await writeFile(join(environment, entry), large)
+    expect(await saveFile(environmentFiles, environment, entry, 'lokal', hash, false)).toMatchObject({
+      ok: false,
+      reason: 'changed'
+    })
+    expect(await saveFile(environmentFiles, environment, entry, 'lokal', hash, true)).toMatchObject({ ok: false })
+    expect(await onDisk(entry)).toBe(large)
+  })
+
   it('schreibt keine Datei über 1 MB', async () => {
     const hash = await load(entryPath('klein.txt'), 'a')
     const result = await saveFile(

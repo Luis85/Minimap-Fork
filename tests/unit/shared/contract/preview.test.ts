@@ -19,6 +19,16 @@ describe('Vertrag Vorschau', () => {
     expect(accepts(input, { ...change, draft: { ...draft, text: 'a'.repeat(2 * PREVIEW_TEXT_BYTES + 1) } })).toBe(false)
   })
 
+  it('prüft fünf MiB ASCII gemeinsam am Speicher-, Entwurfs- und Versionsvertrag', () => {
+    const path = 'Plan.md'
+    const text = 'a'.repeat(5 * PREVIEW_TEXT_BYTES)
+    expect(accepts(preview.save.input, { path, text, expectedHash: 'h', overwrite: false })).toBe(false)
+    expect(accepts(preview.writeMarkdownDraft.input, { path, expected: null, draft: { text, baseHash: 'h' } })).toBe(
+      false
+    )
+    expect(accepts(preview.markdownHistory.input, { action: 'name', name: 'Probe', path, text })).toBe(false)
+  })
+
   it('nimmt als Slot nur eine Feld-ID (app-rahmen/46)', () => {
     expect(accepts(preview.show.input, { slot: 'p1', path: 'a.txt' })).toBe(true)
     expect(accepts(preview.show.input, { slot: 'p123456789' })).toBe(true)
