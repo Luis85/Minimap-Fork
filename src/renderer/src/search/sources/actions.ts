@@ -15,7 +15,6 @@ import {
 import { keyLabel } from '../../../../shared/command-keys'
 import { menuEntries, uiCommands, type UiCommandId } from '../../../../shared/commands'
 import type { Messages } from '../../../../shared/i18n'
-import { api } from '../../app/api'
 import { queryPieces } from '../../explorer/fuzzy'
 import type { SearchHit, SearchIcon, SearchSource } from '../app-search'
 import { rankByMatch } from '../match'
@@ -26,12 +25,9 @@ export interface ActionSourceInput {
   state: AppMenuState
   /** Die Befehle der Oberfläche, die sich von hier starten lassen, mit ihrem Handler. */
   ui: Partial<Record<UiCommandId, () => void>>
-  /** Führt einen Befehl des Menüs aus; in der App `runAppCommand`. */
+  /** Führt einen Befehl des Menüs aus; in der App über den Hauptprozess (`stores/app-commands.ts`). */
   run(id: RunnableCommandId): void
 }
-
-/** Der Weg in den Hauptprozess, derselbe wie Menü und Kürzel. */
-export const runAppCommand = (id: RunnableCommandId): void => api.app.runCommand(id)
 
 /** „Datei suchen …“ ist die Suche selbst; Sprache und Häkchen nimmt `app.runCommand` nicht. */
 const NOT_HERE: ReadonlySet<AppMenuCommandId> = new Set(['file-search', 'language', 'auto-save'])

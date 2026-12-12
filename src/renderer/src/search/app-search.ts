@@ -69,6 +69,11 @@ export interface SearchHit {
   /** Der Titel, die Stellen zur Eingabe markiert. */
   parts: readonly TextPart[]
   icon: SearchIcon
+  /**
+   * Statt des Symbols: das einer Datei nach ihrem Namen (`FileGlyph.vue`) oder ein
+   * Punkt im Ton eines Status (`dot`: die Klasse, etwa die einer Session).
+   */
+  glyph?: { file: string } | { dot: string } | undefined
   /** Ein Wort zum Stand, etwa „läuft“; `tone` ist die Klasse dafür. */
   status?: { word: string; tone: string } | undefined
   /** Rechts: Ordner, Feature, Ticket. */

@@ -5,12 +5,17 @@
  */
 import type { SearchHit } from '../../search/app-search'
 import AppIcon from '../ui/AppIcon.vue'
+import FileGlyph from '../explorer/FileGlyph.vue'
 
 defineProps<{ hit: SearchHit }>()
 </script>
 
 <template>
-  <span class="glyph"><AppIcon :name="hit.icon" /></span>
+  <span class="glyph">
+    <FileGlyph v-if="hit.glyph && 'file' in hit.glyph" :name="hit.glyph.file" />
+    <span v-else-if="hit.glyph && 'dot' in hit.glyph" class="status-dot" :class="hit.glyph.dot" aria-hidden="true" />
+    <AppIcon v-else :name="hit.icon" />
+  </span>
   <span class="label">
     <bdi class="name">
       <template v-for="({ text, match }, part) in hit.parts" :key="part">

@@ -1,7 +1,8 @@
 import { computed, type ComputedRef } from 'vue'
 import { api } from '../app/api'
 import type { SearchGroup, SearchHit, SearchSource } from '../search/app-search'
-import { actionSource, runAppCommand } from '../search/sources/actions'
+import { actionSource } from '../search/sources/actions'
+import { useAppCommandsStore } from '../stores/app-commands'
 import { useEnvironmentStore } from '../stores/environment'
 import { useStartupStore } from '../stores/startup'
 import { useWorkspaceSwitcherStore } from '../stores/workspace-switcher'
@@ -29,6 +30,7 @@ export function useSearchSources(): SearchSources {
   const environments = useEnvironmentStore()
   const startup = useStartupStore()
   const switcher = useWorkspaceSwitcherStore()
+  const commands = useAppCommandsStore()
   const inEnvironment = computed(() => !!environments.environment)
 
   const actions = computed(() =>
@@ -47,7 +49,7 @@ export function useSearchSources(): SearchSources {
             'workspace-switcher': () => showWorkspaceSwitcher(switcher, document.activeElement)
           }
         : {},
-      run: runAppCommand
+      run: commands.run
     })
   )
 

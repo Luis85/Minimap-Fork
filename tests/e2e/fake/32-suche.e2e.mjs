@@ -15,7 +15,7 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, isMac } from './support/shared.mjs'
+import { project, isMac, backToGrid } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 // Die Suche der App (suche/02): Lupe und Mod+K, auch aus dem Terminal, eine Aktion ausführen, Esc.
@@ -71,6 +71,8 @@ nordlicht(({ openProject, startPage }) => {
       await keys(Key.Enter)
       await expect(search()).not.toBeAttached()
       await expect(find('h1#features-title')).toBeVisible()
+      // Die Umgebung bleibt für die nächsten Fälle offen: zurück zum Raster.
+      await backToGrid()
     })
 
     test('Mod+K öffnet sie auch mit dem Fokus im Terminal, das die Taste nicht bekommt', async () => {
