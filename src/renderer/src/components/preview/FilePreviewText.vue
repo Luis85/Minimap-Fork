@@ -70,6 +70,7 @@ defineExpose({
     <MarkdownEditor
       v-if="markdownSource && text !== undefined"
       ref="editor"
+      :path="context.path"
       :text="text"
       :editable="editable"
       @input="emit('input', $event)"

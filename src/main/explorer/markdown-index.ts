@@ -5,7 +5,7 @@ import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
 import type { referencesOf } from './markdown-references'
 
 type Document = ReturnType<typeof referencesOf>
-type Snapshot = { documents: Document[]; truncated: boolean }
+type Snapshot = { documents: Document[]; files: EntryPath[]; truncated: boolean }
 type Cached = { stamp: string | undefined; document: Document; length: number }
 type Rules = { base: number; matcher: Ignore }[]
 type Folder = { path: EntryPath; rules: Rules }
@@ -15,6 +15,7 @@ const excluded =
   /^(?:\.git|node_modules|vendor|\.venv|\.next|\.nuxt|build|dist|out|out-e2e|out-e2e-real|target|coverage|artifacts)$/i
 const maxFolders = 10000
 const maxDocuments = 5000
+const maxFilePaths = 10000
 const maxCharacters = 16000000
 
 function ignored(path: EntryPath, folder: boolean, rules: Rules): boolean {
@@ -45,6 +46,7 @@ async function scan(
   const { createParser, referencesOf } = await import('./markdown-references')
   const parser = createParser()
   const next = new Map<EntryPath, Cached>()
+  const filePaths: EntryPath[] = []
   const folders: Folder[] = [{ path: ROOT_ENTRY, rules: [] }]
   let length = 0
   let truncated = false
@@ -71,8 +73,10 @@ async function scan(
       if (ignored(path, true, rules)) return
       if (folders.length < maxFolders) folders.push({ path, rules })
       else truncated = true
-    } else if (entry.kind === 'file' && /\.(md|markdown)$/i.test(entry.name) && !ignored(path, false, rules)) {
-      await include(path, entry.stamp)
+    } else if (entry.kind === 'file' && !ignored(path, false, rules)) {
+      if (/\.(md|markdown)$/i.test(entry.name)) await include(path, entry.stamp)
+      else if (filePaths.length < maxFilePaths) filePaths.push(path)
+      else truncated = true
     }
   }
 
@@ -102,7 +106,7 @@ async function scan(
     if (signal.aborted || full()) break
     await visit(folder)
   }
-  return { next, truncated: truncated || full() }
+  return { next, filePaths, truncated: truncated || full() }
 }
 
 class MarkdownIndex {
@@ -119,10 +123,10 @@ class MarkdownIndex {
     }
     const { signal } = this.controller
     this.running ??= scan(files, root, this.cache, signal)
-      .then(({ next, truncated }) => {
-        if (signal.aborted) return { documents: [], truncated: true }
+      .then(({ next, filePaths, truncated }) => {
+        if (signal.aborted) return { documents: [], files: [], truncated: true }
         this.cache = next
-        return { documents: Array.from(next.values(), (item) => item.document), truncated }
+        return { documents: Array.from(next.values(), (item) => item.document), files: filePaths, truncated }
       })
       .finally(() => {
         if (!signal.aborted) this.running = undefined
@@ -141,7 +145,7 @@ class MarkdownIndex {
 export function createMarkdownSearch() {
   const indexes = new WindowPart<MarkdownIndex>()
   return async (files: EnvironmentFiles, root: AbsolutePath, scope: WindowScope): Promise<Snapshot> => {
-    if (!scope.alive) return { documents: [], truncated: true }
+    if (!scope.alive) return { documents: [], files: [], truncated: true }
     return indexes.of(scope, () => new MarkdownIndex()).read(files, root)
   }
 }

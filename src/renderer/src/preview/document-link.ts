@@ -47,15 +47,26 @@ function slug(title: string): string {
     .replace(/\s+/g, '-')
 }
 
+/** Identische Reihenfolge für Sprungziele und Vorschläge, auch wenn ein Titel selbst auf -1 endet. */
+export function headingIds() {
+  const used = new Set<string>()
+  const counters = new Map<string, number>()
+  return (title: string) => {
+    const name = slug(title)
+    let id = name
+    let counter = counters.get(name) ?? 0
+    while (used.has(id)) id = name + '-' + ++counter
+    counters.set(name, counter)
+    used.add(id)
+    return id
+  }
+}
+
 export function headingFor(container: Element, fragment: string): Element | undefined {
   const wanted = slug(fragment)
-  const used = new Set<string>()
+  const nextId = headingIds()
   for (const heading of container.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
-    const name = slug(heading.textContent ?? '')
-    let id = name
-    for (let i = 1; used.has(id); i++) id = name + '-' + i
-    if (wanted && wanted === id) return heading
-    used.add(id)
+    if (wanted && wanted === nextId(heading.textContent ?? '')) return heading
   }
   return undefined
 }
