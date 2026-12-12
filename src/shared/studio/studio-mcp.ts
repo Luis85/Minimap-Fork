@@ -43,28 +43,44 @@ async function callTool(id: Id, params: unknown, call: StudioCall) {
   return reply(id, { content: [{ type: 'text', text: JSON.stringify(answer.result ?? { accepted: true }) }] })
 }
 
-/** Die Antwort auf eine Zeile; `undefined` für eine Benachrichtigung oder eine Antwort des Clients. */
-export async function answerMcp(text: string, call: StudioCall): Promise<object | undefined> {
+interface Request {
+  id: Id
+  method: string
+  params: unknown
+}
+
+/** Die Zeile als Anfrage; sonst die Antwort darauf: ein Fehler oder `undefined` (Benachrichtigung, Antwort des Clients). */
+function requestOf(text: string): Request | { answer: object | undefined } {
   let message: unknown
   try {
     message = JSON.parse(text)
   } catch {
-    return error(null, -32700, 'Parse error')
+    return { answer: error(null, -32700, 'Parse error') }
   }
-  if (!isRecord(message) || typeof message['method'] !== 'string') {
-    return isRecord(message) && 'method' in message ? error(null, -32600, 'Invalid request') : undefined
-  }
+  if (!isRecord(message)) return { answer: undefined }
   const { id, method, params } = message
-  if (typeof id !== 'string' && typeof id !== 'number') return undefined
-  if (method === 'initialize') {
-    const asked =
-      isRecord(params) && typeof params['protocolVersion'] === 'string' ? params['protocolVersion'] : undefined
-    return reply(id, {
-      protocolVersion: asked ?? PROTOCOL_VERSION,
-      capabilities: { tools: {} },
-      serverInfo: { name: 'minimap-studio', version: '1.0.0' }
-    })
-  }
+  if (typeof method !== 'string')
+    return { answer: 'method' in message ? error(null, -32600, 'Invalid request') : undefined }
+  if (typeof id !== 'string' && typeof id !== 'number') return { answer: undefined }
+  return { id, method, params }
+}
+
+function initialize(id: Id, params: unknown) {
+  const asked =
+    isRecord(params) && typeof params['protocolVersion'] === 'string' ? params['protocolVersion'] : undefined
+  return reply(id, {
+    protocolVersion: asked ?? PROTOCOL_VERSION,
+    capabilities: { tools: {} },
+    serverInfo: { name: 'minimap-studio', version: '1.0.0' }
+  })
+}
+
+/** Die Antwort auf eine Zeile; `undefined` für eine Benachrichtigung oder eine Antwort des Clients. */
+export async function answerMcp(text: string, call: StudioCall): Promise<object | undefined> {
+  const request = requestOf(text)
+  if ('answer' in request) return request.answer
+  const { id, method, params } = request
+  if (method === 'initialize') return initialize(id, params)
   if (method === 'ping') return reply(id, {})
   if (method === 'tools/list') return reply(id, { tools })
   if (method === 'tools/call') return callTool(id, params, call)

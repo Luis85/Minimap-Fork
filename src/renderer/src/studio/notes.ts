@@ -99,27 +99,42 @@ export function noteMarkers(
   if (!scroll) return []
   const markers = new Map<string, NoteMarker>()
   for (const note of notes) {
-    if (note.kind !== 'editable' || note.review === 'resolved') continue
-    if (note.prototype !== page.prototypeId || note.route !== page.route) continue
-    // Ein Bereich bleibt an seine Aufnahmegröße gebunden; ein Element findet sich auch in anderem Viewport.
-    if (note.area && note.viewport.width !== page.viewport.width) continue
-    if (!note.area && !located && note.viewport.width !== page.viewport.width) continue
+    if (!markedHere(note, page, !!located)) continue
     const no = numbers.get(note.id)
     const target = located ? { role: '', name: '', box: located.get(note.id) } : note.targets?.[0]
     const place = spot(note.area, target, scroll)
-    if (!no || !place) continue
-    const key = `${Math.round(place.x)}:${Math.round(place.y)}`
-    const known = markers.get(key)
-    if (known) {
-      known.more += 1
-      known.review ||= note.review === 'in-review'
-      continue
-    }
-    markers.set(key, { id: note.id, no, more: 0, ...place, review: note.review === 'in-review' })
+    if (no && place) addMarker(markers, { id: note.id, no, more: 0, ...place, review: note.review === 'in-review' })
   }
   return [...markers.values()].filter(
     ({ x, y }) => x >= 0 && y >= 0 && x <= page.viewport.width && y <= page.viewport.height
   )
+}
+
+/**
+ * Ob eine Rückmeldung auf dieser Seite einen Marker bekommt: offen, gleicher Prototyp
+ * und Route. Ein Bereich bleibt an seine Aufnahmegröße gebunden; ein wiedergefundenes
+ * Element (`located`) steht auch in anderem Viewport.
+ */
+function markedHere(
+  note: NoteEntry,
+  page: FrozenPlace,
+  located: boolean
+): note is Extract<NoteEntry, { kind: 'editable' }> {
+  if (note.kind !== 'editable' || note.review === 'resolved') return false
+  if (note.prototype !== page.prototypeId || note.route !== page.route) return false
+  return (located && !note.area) || note.viewport.width === page.viewport.width
+}
+
+/** Mehrere an derselben Stelle: ein Marker mit der ersten Nummer und „+n“. */
+function addMarker(markers: Map<string, NoteMarker>, marker: NoteMarker): void {
+  const key = `${Math.round(marker.x)}:${Math.round(marker.y)}`
+  const known = markers.get(key)
+  if (!known) {
+    markers.set(key, marker)
+    return
+  }
+  known.more += 1
+  known.review ||= marker.review
 }
 
 function spot(
