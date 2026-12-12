@@ -2,7 +2,10 @@ import { workflowLibrary } from './workflow-library'
 import { workflowDecision } from './workflow-decision'
 import { workflowCanvas } from './workflow-canvas'
 
+import { workflowService } from './workflow-service'
+
 export const workflows = {
+  service: workflowService,
   library: workflowLibrary,
   canvas: workflowCanvas,
   decision: workflowDecision,

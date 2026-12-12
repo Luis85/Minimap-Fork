@@ -1,3 +1,4 @@
+import { workflowCall } from '../../shared/workflows/service'
 import { workflowPreview } from '../../shared/workflows/preview'
 import type { AbsolutePath } from '../../shared/brands'
 import type { LibraryProblem, WorkflowDocument, WorkflowListing } from '../../shared/contract/workflows'
@@ -156,9 +157,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
     // Eine unlesbare Definition kann ebenfalls einen Verweis enthalten.
     if (all.problems.length) return failed(input.file, 'conflict')
     const referenced = all.documents.some(
-      (d) =>
-        d.file !== item.file &&
-        d.definition.nodes.some((n) => n.kind === 'call' && n.calledWorkflowId === item.definition.id)
+      (d) => d.file !== item.file && d.definition.nodes.some((n) => workflowCall(n)?.id === item.definition.id)
     )
     if (referenced) return failed(input.file, 'referenced')
     const result = await entries.remove(item.file, item.revision)

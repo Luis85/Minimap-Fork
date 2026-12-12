@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 13: Simulieren und schrittweise prüfen
 
 **What to build:** Die Simulation verwendet die Ablaufsteuerung mit Testdaten. Kein Test startet echte Sessions, Befehle oder Projektänderungen.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 813f03cb7 · gebaut in Welle 5, Prüfung am Ende.

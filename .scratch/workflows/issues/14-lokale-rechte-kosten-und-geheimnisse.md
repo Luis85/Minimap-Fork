@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 14: Lokale Rechte, Kosten und Geheimnisse
 
 **What to build:** Vor jedem Effekt werden lokale Freigabe, Profil, Umgebung, Ziel und Fassungsstand neu geprüft. Import und Öffnen erteilen keine Rechte.
@@ -18,3 +22,5 @@
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
+
+12.12.2026 · 0de398d70, 6aea74420 · gebaut in Welle 5, Prüfung am Ende.
