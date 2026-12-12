@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useDocumentReviews } from '../../composables/use-document-reviews'
+import ReviewAnchors from './ReviewAnchors.vue'
 import { useDocumentSections, type SectionDocument } from '../../composables/use-document-sections'
 import DocumentFind from './DocumentFind.vue'
 import SectionActions from './SectionActions.vue'
@@ -23,6 +25,7 @@ const props = defineProps<
 >()
 const emit = defineEmits<{ source: [line: number]; acknowledge: [] }>()
 const t = useMessages()
+const reviews = useDocumentReviews(props)
 const history = useViewHistoryStore()
 const positions = useReadingPositionsStore()
 const layout = useTemplateRef('layout')
@@ -147,6 +150,7 @@ async function jump(entry?: OutlineEntry): Promise<void> {
         <AppIcon name="close" />
       </button>
     </div>
+    <ReviewAnchors :reviews="reviews" />
     <progress :value="progress" max="100" :aria-label="t.files.outline.progress" />
     <button type="button" class="button quiet document-start" @click="jump()">{{ t.files.outline.top }}</button>
   </div>
