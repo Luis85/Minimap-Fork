@@ -328,6 +328,7 @@ export { createInboxClaims, type InboxClaims } from './claims'
 export type { InboxClaimRow } from './claim-ledger'
 
 export { createInboxDispatch, type InboxDispatch } from './dispatch'
+export { postFromInbox } from './human-post'
 
 export { createInboxMcp } from './mcp'
 export { inboxMcpTools } from './mcp-tools'

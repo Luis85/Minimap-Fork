@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxNavigation, inboxShortcut } from '../../composables/use-inbox-navigation'
+import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import AppIcon from '../ui/AppIcon.vue'
@@ -25,6 +26,10 @@ const memory = useInboxViewStore()
 const t = useMessages()
 const root = useTemplateRef('root')
 const conversation = useTemplateRef('conversation')
+const composer = useTemplateRef('composer')
+function reply(message: InboxMessage, forward: boolean) {
+  void composer.value?.reply(message, forward)
+}
 const {
   ready,
   state,
@@ -150,6 +155,7 @@ onBeforeUnmount(() => clearTimeout(delay))
       <InboxConversation
         v-if="selection"
         ref="conversation"
+        @reply="reply"
         :class="{ 'narrow-hidden': !state.conversation }"
         :row="selection"
         :profiles="store.profiles"
@@ -172,7 +178,13 @@ onBeforeUnmount(() => clearTimeout(delay))
         <template #timeline-end="{ thread }"><InboxLiveDelivery :thread="thread" /></template>
         <template #footer="{ thread }">
           <InboxChatActions v-if="thread.lifecycle === 'archived'" :key="thread.id" :thread="thread" footer />
-          <InboxComposer v-else :key="thread.id" :thread="thread" />
+          <InboxComposer
+            v-else
+            ref="composer"
+            @jump="conversation?.focusMessage($event)"
+            :key="thread.id"
+            :thread="thread"
+          />
         </template>
       </InboxConversation>
       <div v-else class="conversation empty narrow-hidden">{{ t.inbox.noSelection }}</div>

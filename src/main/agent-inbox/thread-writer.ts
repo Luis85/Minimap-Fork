@@ -67,7 +67,7 @@ function localMessage(id: string, threadId: string, input: NewChatInput | SendCh
     round: input.round,
     references: input.references,
     correlationId: id,
-    replyTo: null,
+    replyTo: 'threadId' in input ? (input.replyTo ?? null) : null,
     body: input.body
   }
 }

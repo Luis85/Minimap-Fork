@@ -4,7 +4,9 @@ import { useInboxTimeline } from '../../composables/use-inbox-timeline'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import { isIncoming } from '../../agent-inbox/threads'
 import { openQuestions } from '../../../../shared/agent-inbox/questions'
-import type { AgentProfile } from '../../../../shared/agent-inbox/model'
+import { sameByline, timelineGroups } from '../../agent-inbox/timeline'
+import { useInboxDelivery } from '../../stores/inbox-delivery'
+import type { AgentProfile, InboxMessage } from '../../../../shared/agent-inbox/model'
 import { nameOf, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
@@ -13,7 +15,7 @@ import InboxQuestionCard from './InboxQuestionCard.vue'
 import InboxReferences from './InboxReferences.vue'
 
 const props = defineProps<{ row: InboxRow; profiles: AgentProfile[]; detailsOpen: boolean }>()
-const emit = defineEmits<{ back: []; details: [] }>()
+const emit = defineEmits<{ back: []; details: []; reply: [message: InboxMessage, forward: boolean] }>()
 const t = useMessages()
 const timeline = useTemplateRef('timeline')
 const heading = useTemplateRef('heading')
@@ -29,6 +31,36 @@ function day(timestamp: string): string {
 }
 
 const memory = useInboxViewStore()
+const delivery = useInboxDelivery()
+const groups = computed(() => {
+  const blocked = new Set(
+    (delivery.byThread.get(props.row.thread.id) ?? [])
+      .filter((row) => !['completed', 'canceled'].includes(row.status))
+      .map((row) => row.messageId)
+  )
+  const messages = props.row.thread.messages
+  if (memory.preferences.search) for (const m of messages) blocked.add(m.id)
+  const previous = new Map(messages.map((m, i) => [m.id, messages[i - 1]]))
+  const clock = new Intl.DateTimeFormat(currentLocale(), { timeStyle: 'short' })
+  return timelineGroups(messages, blocked).map((group) => {
+    const last = group.messages.at(-1)!
+    return {
+      ...group,
+      authors: group.folded
+        ? [...new Set(group.messages.map((m) => nameOf(m.from, props.profiles, t.value.inbox.owner)))].join(', ')
+        : '',
+      time: group.folded ? clock.format(new Date(last.createdAt)) : '',
+      rows: group.messages.map((message) => {
+        const prior = previous.get(message.id)
+        const showDay = !prior || day(prior.createdAt) !== day(message.createdAt)
+        return { message, showDay, continued: !showDay && sameByline(prior, message) }
+      })
+    }
+  })
+})
+function reply(message: InboxMessage, forward: boolean) {
+  emit('reply', message, forward)
+}
 const { end, scroll, focusMessage, firstNew, arrivals } = useInboxTimeline(timeline, () => props.row)
 defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ preventScroll: true }) })
 </script>
@@ -65,35 +97,40 @@ defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ pre
     </header>
     <div ref="timeline" class="timeline" @scroll="scroll">
       <p v-if="row.invalid" class="invalid">{{ t.inbox.states.invalid }}</p>
-      <template v-for="(message, index) in row.thread.messages" :key="message.id">
-        <div
-          v-if="index === 0 || day(message.createdAt) !== day(row.thread.messages[index - 1]!.createdAt)"
-          class="day"
-        >
-          {{ day(message.createdAt) }}
-        </div>
-        <div v-if="message.id === firstNew" class="unread-divider">{{ t.inbox.filters.unread }}</div>
-        <InboxMessageRow
-          :message="message"
-          :profiles="profiles"
-          :reply="message.replyTo ? byId.get(message.replyTo) : undefined"
-        >
-          <InboxQuestionCard
-            v-if="questions.has(message.id)"
+      <component :is="group.folded ? 'details' : 'div'" v-for="group in groups" :key="group.key" class="message-group">
+        <summary v-if="group.folded">
+          {{ t.inbox.chatWrites.group(group.rows.length) }} · {{ group.authors }} · {{ group.time }}
+        </summary>
+        <template v-for="{ message, showDay, continued } in group.rows" :key="message.id">
+          <div v-if="showDay" class="day">
+            {{ day(message.createdAt) }}
+          </div>
+          <div v-if="message.id === firstNew" class="unread-divider">{{ t.inbox.filters.unread }}</div>
+          <InboxMessageRow
             :message="message"
-            :thread="row.thread"
+            :continued="continued"
+            :writable="row.thread.lifecycle === 'open'"
+            @jump="focusMessage"
+            @respond="reply"
             :profiles="profiles"
-          />
-          <button
-            v-if="isIncoming(message)"
-            class="button quiet mark"
-            @click="memory.mark([message.id], !memory.seen.has(message.id))"
+            :reply="message.replyTo ? byId.get(message.replyTo) : undefined"
           >
-            {{ memory.seen.has(message.id) ? t.inbox.view.markUnread : t.inbox.view.markRead }}
-          </button>
-          <slot name="message-actions" :message="message" :thread="row.thread" />
-        </InboxMessageRow>
-      </template>
+            <InboxQuestionCard
+              v-if="questions.has(message.id)"
+              :message="message"
+              :thread="row.thread"
+              :profiles="profiles"
+            />
+            <button
+              v-if="isIncoming(message)"
+              class="button quiet mark"
+              @click="memory.mark([message.id], !memory.seen.has(message.id))"
+            >
+              {{ memory.seen.has(message.id) ? t.inbox.view.markUnread : t.inbox.view.markRead }}
+            </button>
+            <slot name="message-actions" :message="message" :thread="row.thread" />
+          </InboxMessageRow> </template
+      ></component>
       <slot name="timeline-end" :thread="row.thread" />
     </div>
     <button v-if="arrivals.length" class="button go-new" @click="focusMessage(arrivals[0]!.id)">
@@ -232,5 +269,16 @@ defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ pre
   min-height: 26px;
   padding: 3px 4px;
   font-size: var(--text-s);
+}
+.message-group {
+  max-width: var(--conv-col);
+  margin-inline: auto;
+}
+.message-group > summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-m);
 }
 </style>

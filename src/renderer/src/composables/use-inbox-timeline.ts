@@ -41,6 +41,8 @@ export function useInboxTimeline(timeline: Ref<HTMLElement | null>, row: () => I
   }
   function jump(id: string, focus = false) {
     const element = messageElements().find((el) => el.dataset['inboxMessage'] === id)
+    const fold = element?.closest('details')
+    if (fold) fold.open = true
     element?.scrollIntoView?.({ block: 'center' })
     if (focus) element?.focus({ preventScroll: true })
     scroll()
