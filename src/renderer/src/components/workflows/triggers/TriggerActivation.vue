@@ -17,6 +17,7 @@ const checked = ref<string[]>([])
 const trigger = computed(() => triggerOf(props.definition))
 const current = computed(() => store.automation?.entries.find((row) => row.id === props.definition.id))
 const automatic = computed(() => (trigger.value?.kind === 'manual' ? undefined : trigger.value))
+const activeDialog = computed(() => (visible.value ? automatic.value : undefined))
 const status = computed(() => (current.value ? l.value[current.value.status] : l.value.disabled))
 const owner = computed(() => automatic.value?.owner || l.value.personal)
 const missed = computed(() => current.value?.missed && current.value.file === props.file && !props.disabled)
@@ -52,50 +53,48 @@ onMounted(() => {
 })
 </script>
 <template>
-  <template v-if="automatic">
-    <button type="button" class="button" data-action="activate" :disabled="disabled" @click="show">
-      {{ l.title }} · {{ status }}
-    </button>
-    <ModalDialog
-      v-if="visible"
-      class="modal-dialog form-dialog automation"
-      aria-labelledby="activation-title"
-      return-focus
-      :busy="store.busy"
-      @close="visible = false"
-    >
-      <header class="dialog-heading">
-        <h1 id="activation-title">{{ l.title }} · {{ definition.name }} · {{ definition.version }}</h1>
-      </header>
-      <div class="content">
-        <strong>{{ l[automatic.kind] }} {{ detail }}</strong>
-        <span>{{ owner }}</span>
-        <p class="hint">{{ l.hint }}</p>
-        <section v-if="current" class="existing">
-          <strong>{{ current.version }} · {{ status }}</strong>
-          <button
-            class="button quiet"
-            type="button"
-            :disabled="store.busy"
-            @click="store.configure({ file: current.file })"
-          >
-            {{ l.disable }}
-          </button>
-          <MissedOccurrences v-if="missed" :row="current" :trigger="automatic" />
-          <p class="hint" v-else-if="nextDate">{{ l.next }} · {{ nextDate }}</p>
-        </section>
-        <p class="hint">{{ l.change }}</p>
-        <RunPermissions v-model="checked" :definition="definition" />
-        <p v-if="store.problem" role="alert">{{ t.workflows.monitor.errors[store.problem] }}</p>
-      </div>
-      <footer class="dialog-actions">
-        <button type="button" class="button" :disabled="store.busy" @click="visible = false">
-          {{ t.workflows.monitor.close }}
+  <button v-if="automatic" type="button" class="button" data-action="activate" :disabled="disabled" @click="show">
+    {{ l.title }} · {{ status }}
+  </button>
+  <ModalDialog
+    v-if="activeDialog"
+    class="modal-dialog form-dialog automation"
+    aria-labelledby="activation-title"
+    return-focus
+    :busy="store.busy"
+    @close="visible = false"
+  >
+    <header class="dialog-heading">
+      <h1 id="activation-title">{{ l.title }} · {{ definition.name }} · {{ definition.version }}</h1>
+    </header>
+    <div class="content">
+      <strong>{{ l[activeDialog.kind] }} {{ detail }}</strong>
+      <span>{{ owner }}</span>
+      <p class="hint">{{ l.hint }}</p>
+      <section v-if="current" class="existing">
+        <strong>{{ current.version }} · {{ status }}</strong>
+        <button
+          class="button quiet"
+          type="button"
+          :disabled="store.busy"
+          @click="store.configure({ file: current.file })"
+        >
+          {{ l.disable }}
         </button>
-        <button type="button" class="button primary" :disabled="blocked" @click="activate">{{ l.activate }}</button>
-      </footer>
-    </ModalDialog>
-  </template>
+        <MissedOccurrences v-if="missed" :row="current" :trigger="activeDialog" />
+        <p class="hint" v-else-if="nextDate">{{ l.next }} · {{ nextDate }}</p>
+      </section>
+      <p class="hint">{{ l.change }}</p>
+      <RunPermissions v-model="checked" :definition="definition" />
+      <p v-if="store.problem" role="alert">{{ t.workflows.monitor.errors[store.problem] }}</p>
+    </div>
+    <footer class="dialog-actions">
+      <button type="button" class="button" :disabled="store.busy" @click="visible = false">
+        {{ t.workflows.monitor.close }}
+      </button>
+      <button type="button" class="button primary" :disabled="blocked" @click="activate">{{ l.activate }}</button>
+    </footer>
+  </ModalDialog>
 </template>
 <style scoped>
 .automation {
