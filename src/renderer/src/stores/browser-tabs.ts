@@ -179,10 +179,12 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   async function openCheckTab(source: TabSource, prototypeId: string): Promise<string | { reason: BrowserReason }> {
     await restore()
     const existing = tabs.value.find((tab) => tab.check)
-    if (existing) {
+    if (existing && existing.prototypeId === prototypeId && sameSource(existing.source, source)) {
       await activate(existing.id)
       return existing.id
     }
+    // Ein Prüftab mit anderer Quelle wird nicht still umgewidmet: Der Dialog nennt die neue.
+    if (existing) await closeTab(existing.id)
     if (tabs.value.length >= MAX_BROWSER_TABS) {
       limited.value = true
       return { reason: 'limit' }

@@ -38,7 +38,7 @@ async function setup() {
   const peer = gateway.connect()
   await peer.receive({ id: 1, op: 'redeem', token: 'token', pid: 1, ppid: 2, cwd: env })
   const hostListeners = new Set<(event: BrowserHostEvent) => void>()
-  const scopeEnds: (() => void)[] = []
+  const scopeEnds: ((reloading: boolean) => void)[] = []
   const recordCheck = vi.fn()
   const run = vi.fn(async () => ({ ok: true as const, result: { passed: true }, evidence }))
   const approvals = createCheckApprovals({
@@ -66,7 +66,7 @@ async function setup() {
     run,
     recordCheck,
     hostEvent: (event: BrowserHostEvent) => hostListeners.forEach((listener) => listener(event)),
-    endScope: () => scopeEnds.forEach((done) => done()),
+    endScope: (reloading = false) => scopeEnds.forEach((done) => done(reloading)),
     advance: (ms: number) => (now += ms)
   }
 }
@@ -123,5 +123,19 @@ describe('Prüftab-Freigaben je Fenster (design-studio/20)', () => {
     expect(gateway.live(grant.id)).toBe(false)
     expect(await call('check_snapshot')).toMatchObject({ reason: 'superseded' })
     expect(approvals.state(owner)).toBeNull()
+  })
+
+  it('Neu laden oder Fenster zu nach dem Ende der Freigabe: report_result bleibt der Session', async () => {
+    const reload = await setup()
+    reload.approvals.approve(reload.owner, { session, tabId: 'c1', scope: 'test' })
+    reload.endScope(true)
+    expect(reload.gateway.live(reload.grant.id)).toBe(true)
+    expect(reload.gateway.approval(reload.grant.id)).toMatchObject({ state: 'ended', end: 'tab' })
+    expect(await reload.call('check_snapshot')).toMatchObject({ reason: 'approval-revoked' })
+    const closed = await setup()
+    closed.approvals.approve(closed.owner, { session, tabId: 'c1', scope: 'test' })
+    closed.approvals.revoke(closed.owner)
+    closed.endScope()
+    expect(closed.gateway.live(closed.grant.id)).toBe(true)
   })
 })

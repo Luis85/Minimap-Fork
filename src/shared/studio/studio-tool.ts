@@ -56,7 +56,7 @@ export function studioMcpConfig(server: StudioServerCommand, pipe: string, token
  * Optionen einer Session gelten ab dem ersten Start; ob ein Prüftab-Werkzeug
  * etwas darf, entscheidet allein die Freigabe am Gateway.
  */
-export const STUDIO_TOOLS = [REPORT_RESULT_TOOL, ...CHECK_TOOL_NAMES.map((name) => `mcp__${STUDIO_SERVER}__${name}`)]
+const STUDIO_TOOLS = [REPORT_RESULT_TOOL, ...CHECK_TOOL_NAMES.map((name) => `mcp__${STUDIO_SERVER}__${name}`)]
 
 /**
  * Die Schalter für den ersten Start einer Session, die das Studio startet

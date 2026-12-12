@@ -61,7 +61,7 @@ export interface ToolGrant {
 type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
 
 /** Eine Prüftab-Freigabe auf einem Grant; eine beendete bleibt mit ihrem Ende stehen. */
-export interface ToolApproval {
+interface ToolApproval {
   scope: CheckScope
   expiresAt: number
   state: 'active' | 'ended'
@@ -248,10 +248,6 @@ export function createToolGateway(parts: ToolGatewayParts) {
     revoke(id: string, why: 'revoked' | 'superseded'): void {
       const grant = byId.get(id)
       if (grant) revoke(grant, why)
-    },
-    /** Beendet jede Identität dieser Umgebung (Wechsel der Umgebung im Fenster). */
-    revokeEnvironment(environment: AbsolutePath, why: 'revoked' | 'superseded'): void {
-      for (const grant of byId.values()) if (grant.environment === environment) revoke(grant, why)
     },
     /**
      * Eine neue Prüftab-Freigabe auf einer gebundenen Identität (eingelöst, mit

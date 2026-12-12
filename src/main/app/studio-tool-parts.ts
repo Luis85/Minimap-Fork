@@ -32,7 +32,7 @@ interface StudioToolSources {
 }
 
 /** Das Werkzeug mit den Prüftab-Freigaben der Fenster. */
-export type AppStudioTool = StudioTool & { checks: CheckApprovals }
+type AppStudioTool = StudioTool & { checks: CheckApprovals }
 
 /** Die PID laut `claude agents`; eine Zahl nur, wenn die Liste sie nennt. */
 async function pidOf(cli: StudioToolSources['cli'], session: SessionId): Promise<number | undefined> {
@@ -62,7 +62,10 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     checkTab: (tabId) => browser.checkTab(tabId),
     run: (tabId, root, name, input, allowed) => browser.runCheck(tabId, root, name, input as never, allowed),
     onHostEvent: (listener) => browser.onHostEvent(listener),
-    onScopeEnd: (owner, done) => void sources.scopeOf(owner).own({ dispose: done })
+    onScopeEnd: (owner, done) => {
+      const scope = sources.scopeOf(owner)
+      scope.own({ dispose: () => done(scope.reloading) })
+    }
   })
   return {
     ...tool,

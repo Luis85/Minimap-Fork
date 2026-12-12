@@ -42,6 +42,30 @@ describe('Browser-Tabs des Studios', () => {
     })
   })
 
+  it('Prüftab (design-studio/20): eigener Tab, nie gespeichert, nur bei gleicher Quelle wiederverwendet', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    await store.openTab(dev, { prototypeId: 'pr-1' })
+    const first = await store.openCheckTab(dev, 'pr-1')
+    expect(store.tabs).toHaveLength(2)
+    expect(fakeApi().browser.openTab).toHaveBeenLastCalledWith({
+      tabId: first,
+      source: dev,
+      prototypeId: 'pr-1',
+      check: true
+    })
+    expect(await store.openCheckTab(dev, 'pr-1')).toBe(first)
+    await store.openTab(dev, { prototypeId: 'pr-1' })
+    expect(store.tabs).toHaveLength(2)
+    const other = await store.openCheckTab(file, 'pr-2')
+    expect(other).not.toBe(first)
+    expect(fakeApi().browser.closeTab).toHaveBeenCalledWith({ tabId: first })
+    expect(store.tabs.filter((tab) => tab.check).map((tab) => tab.id)).toEqual([other])
+    expect(fakeApi().browser.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tabs: [{ source: dev, prototypeId: 'pr-1', viewport: { preset: 'fit' } }] })
+    )
+  })
+
   it('zeigt einen schon offenen Prototyp, statt einen zweiten Tab zu öffnen', async () => {
     answerOpen()
     const store = useBrowserTabsStore()

@@ -50,9 +50,9 @@ interface CheckTabs {
 }
 
 /** Ein Schritt: angenommen mit Ergebnis (und Beleg) oder abgewiesen. */
-export type CheckAnswer = { ok: true; result: unknown; evidence?: CheckEvidence } | { reason: StudioRefusal }
+type CheckAnswer = { ok: true; result: unknown; evidence?: CheckEvidence } | { reason: StudioRefusal }
 
-export interface CheckRunParts {
+interface CheckRunParts {
   host: Pick<BrowserHost, 'candidates' | 'outline' | 'pageFacts' | 'press'>
   studio: CheckTabs
   now(): number

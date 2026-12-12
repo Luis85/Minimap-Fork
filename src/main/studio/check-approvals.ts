@@ -37,8 +37,8 @@ export interface CheckApprovalParts {
   ): Promise<{ ok: true; result: unknown; evidence?: CheckEvidence | undefined } | { reason: StudioRefusal }>
   /** Ereignisse der Gäste: Schließen und Absturz des Prüftabs beenden die Freigabe. */
   onHostEvent(listener: (event: BrowserHostEvent) => void): Disposable
-  /** Das Ende des Fensterbereichs. */
-  onScopeEnd(owner: Owner, done: () => void): void
+  /** Das Ende des Fensterbereichs; `reloading`: Die Seite lädt nur neu, das Fenster bleibt. */
+  onScopeEnd(owner: Owner, done: (reloading: boolean) => void): void
   /** Zeitgeber für das Ende einer Freigabe; im Test von Hand. */
   timer?: (ms: number, done: () => void) => Disposable
 }
@@ -90,13 +90,17 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
   function watchScope(owner: Owner): void {
     if (watched.has(owner.id)) return
     watched.add(owner.id)
-    parts.onScopeEnd(owner, () => {
+    parts.onScopeEnd(owner, (reloading) => {
       watched.delete(owner.id)
       const entry = byOwner.get(owner.id)
       byOwner.delete(owner.id)
       entry?.expiry?.dispose()
-      // Wechsel der Umgebung (das Fenster endet): Die Identität endet mit ihm.
-      if (entry) tool.approvals.revoke(entry.grantId, 'superseded')
+      if (!entry) return
+      const active = tool.approvals.approval(entry.grantId)?.state === 'active'
+      // Neu laden beendet nur die Freigabe (der Prüftab schließt mit dem Bereich). Endet das
+      // Fenster (Wechsel der Umgebung) mit laufender Freigabe, endet die Identität mit ihm.
+      if (reloading || !active) tool.approvals.endApproval(entry.grantId, 'tab')
+      else tool.approvals.revoke(entry.grantId, 'superseded')
     })
   }
 

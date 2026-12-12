@@ -12,7 +12,7 @@ import * as v from 'valibot'
 import type { ViewportSize } from '../browser'
 import { isStudioId } from './ids'
 
-export const CHECK_SCOPES = ['observe', 'test'] as const
+const CHECK_SCOPES = ['observe', 'test'] as const
 export type CheckScope = (typeof CHECK_SCOPES)[number]
 export const checkScopeSchema = v.picklist(CHECK_SCOPES)
 
@@ -41,7 +41,7 @@ export const MAX_SNAPSHOT_ELEMENTS = 200
 export const MAX_SNAPSHOT_NAME = 120
 
 /** Eine kurzlebige Referenz aus dem Ausschnitt: Dokumentgeneration und Knoten, `<epoch>:<node>`. */
-export const CHECK_REF = /^(\d{1,9}):(\d{1,12})$/
+const CHECK_REF = /^(\d{1,9}):(\d{1,12})$/
 export const checkRef = (documentEpoch: number, node: number): string => `${documentEpoch}:${node}`
 export function readCheckRef(ref: string): { documentEpoch: number; node: number } | undefined {
   const match = CHECK_REF.exec(ref)
@@ -175,7 +175,7 @@ export const APPROVAL_ENDS = ['revoked', 'expired', 'identity', 'tab'] as const
 export type ApprovalEnd = (typeof APPROVAL_ENDS)[number]
 
 /** Die Anbieter, wie der Prüftab sie unterscheidet (N15, Spike 06 §7). */
-export type CheckProvider = 'claude-terminal' | 'claude-native' | 'codex' | 'antigravity'
+type CheckProvider = 'claude-terminal' | 'claude-native' | 'codex' | 'antigravity'
 
 /**
  * Warum „Prüftab freigeben“ aus ist: nicht aus dem Studio gestartet (dann
@@ -184,7 +184,7 @@ export type CheckProvider = 'claude-terminal' | 'claude-native' | 'codex' | 'ant
  * Live-Prüfung).
  */
 export const CHECK_OFF_REASONS = ['not-studio-started', 'unavailable', 'provider-pending', 'no-mcp'] as const
-export type CheckCapability = { on: true } | { on: false; reason: (typeof CHECK_OFF_REASONS)[number] }
+type CheckCapability = { on: true } | { on: false; reason: (typeof CHECK_OFF_REASONS)[number] }
 
 /** Die Fähigkeit „MCP“ je Anbieter und, im Terminal, je Session (wie ihr Ergebnis zurückkommt). */
 export function checkCapability(

@@ -316,7 +316,7 @@ describe('Prüftab-Freigabe am Gateway (design-studio/20, Spike 06 §3.5)', () =
     expect(await a.call('check_expect', { kind: 'route', route: '/' })).toBe('ok')
   })
 
-  it('Ende der Identität (revoked, superseded, Umgebung) beendet die Freigabe, danach keine Eingaben', async () => {
+  it('Ende der Identität (superseded, revoked) beendet die Freigabe, danach keine Eingaben', async () => {
     const first = await bound()
     gateway.approve(first.id, 'test')
     gateway.revoke(first.id, 'superseded')
@@ -324,7 +324,7 @@ describe('Prüftab-Freigabe am Gateway (design-studio/20, Spike 06 §3.5)', () =
     expect(gateway.approval(first.id)).toMatchObject({ state: 'ended', end: 'identity' })
     const second = await bound()
     gateway.approve(second.id, 'test')
-    gateway.revokeEnvironment(envA, 'revoked')
+    gateway.revoke(second.id, 'revoked')
     expect(await second.a.call('check_click', click)).toBe('refused: revoked')
     expect(await second.a.call('report_result')).toBe('refused: revoked')
     expect(checks).toEqual([])
