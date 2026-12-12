@@ -3,6 +3,7 @@ import { appShortcut as shortcut } from '../../app/shortcut'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
+import PaneMenu from '../frame/PaneMenu.vue'
 import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
@@ -21,6 +22,9 @@ const props = defineProps<{
   label: string
   pathLabel: string
   dirty: boolean
+  markdown: boolean
+  saving: boolean
+  editable: boolean
   /** Der Wechsel zwischen Darstellung und Quelltext ist zu sehen. */
   modeSwitch: boolean
   split: boolean
@@ -36,32 +40,37 @@ const t = useMessages()
 </script>
 
 <template>
-  <header class="bar preview-bar" :class="{ 'active-pane': split && active }" v-bind="handle">
-    <button
-      v-if="!sharedToolbar"
-      type="button"
-      class="button back"
-      :title="shortcut.titled(t.files.preview.backTitle, 'go-backToGrid')"
-      @click="emit('leave', 'back')"
-    >
-      {{ t.files.preview.back }}
-    </button>
-    <div class="file-label">
-      <h1 class="name preview-name" :title="label">
-        <FileGlyph :name="name" /><bdi>{{ label }}</bdi
-        ><span
-          v-if="dirty"
-          class="dirty"
-          role="img"
-          :aria-label="t.files.editing.unsavedMark"
-          :title="t.files.editing.unsavedMark"
-          >*</span
-        >
-      </h1>
-      <p class="path-line">
-        <span v-if="dirty" class="unsaved">{{ t.files.editing.unsavedWord }} ·</span>
-        <bdi class="path" :title="pathLabel">{{ pathLabel }}</bdi>
-      </p>
+  <header class="bar preview-bar" :class="{ 'active-pane': split && active, 'document-bar': markdown }" v-bind="handle">
+    <div class="identity">
+      <button
+        v-if="!sharedToolbar"
+        type="button"
+        class="button back"
+        :title="shortcut.titled(t.files.preview.backTitle, 'go-backToGrid')"
+        @click="emit('leave', 'back')"
+      >
+        {{ t.files.preview.back }}
+      </button>
+      <div class="file-label">
+        <h1 class="name preview-name" :title="label">
+          <FileGlyph :name="name" /><bdi>{{ label }}</bdi
+          ><span
+            v-if="dirty"
+            class="dirty"
+            role="img"
+            :aria-label="t.files.editing.unsavedMark"
+            :title="t.files.editing.unsavedMark"
+            >*</span
+          >
+        </h1>
+        <p class="path-line">
+          <span v-if="markdown && editable" role="status" :class="{ unsaved: dirty }">{{
+            saving ? t.files.editing.savingWord : dirty ? t.files.editing.unsavedWord : t.files.editing.savedWord
+          }}</span>
+          <span v-else-if="dirty" class="unsaved">{{ t.files.editing.unsavedWord }} ·</span>
+          <bdi class="path" :title="pathLabel">{{ pathLabel }}</bdi>
+        </p>
+      </div>
     </div>
     <div class="preview-actions">
       <div v-if="modeSwitch" class="modes" role="group" :aria-label="t.files.preview.view">
@@ -72,10 +81,21 @@ const t = useMessages()
           {{ t.files.preview.source }}
         </button>
       </div>
-      <SplitSessionButton :pane="pane" />
-      <MaximizeButton :pane="pane" />
-      <FilePaneMenu :path="path" :pane="pane" />
-      <PaneCloseButton :pane="pane" :show-close="!!split" class="quiet square close" @close="emit('leave', 'close')" />
+      <div class="tools">
+        <slot v-if="markdown" name="document-actions" />
+        <div class="pane-buttons">
+          <SplitSessionButton :pane="pane" />
+          <MaximizeButton :pane="pane" />
+        </div>
+        <div v-if="markdown" class="compact-pane"><PaneMenu :pane="pane" icon="panel" /></div>
+        <FilePaneMenu :path="path" :pane="pane" />
+        <PaneCloseButton
+          :pane="pane"
+          :show-close="!!split"
+          class="quiet square close"
+          @close="emit('leave', 'close')"
+        />
+      </div>
     </div>
   </header>
 </template>
@@ -123,7 +143,7 @@ const t = useMessages()
 
 /* Unter 390 px bleibt der Name; „ungespeichert“ und der Pfad fallen weg wie Model und Ort einer Session. */
 @container (max-width: 390px) {
-  .path-line {
+  .bar:not(.document-bar) .path-line {
     display: none;
   }
 }
@@ -181,6 +201,80 @@ const t = useMessages()
   .bar {
     gap: 5px 8px;
     padding: 8px;
+  }
+}
+
+.identity,
+.tools,
+.pane-buttons {
+  display: contents;
+}
+
+.compact-pane {
+  display: none;
+}
+
+.document-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.document-bar .identity,
+.document-bar .tools {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+}
+
+.document-bar .preview-actions {
+  display: contents;
+}
+
+.document-bar .tools {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.document-bar [role='status'] {
+  flex: none;
+  color: var(--text);
+}
+
+.document-bar [role='status']::after {
+  content: ' ·';
+  color: var(--muted);
+}
+
+@container (width < 900px) {
+  .document-bar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+
+@container (width < 600px) {
+  .compact-pane {
+    display: flex;
+  }
+
+  .document-bar .pane-buttons {
+    display: none;
+  }
+
+  .document-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .document-bar .modes {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .document-bar .tools {
+    grid-column: 2;
   }
 }
 </style>

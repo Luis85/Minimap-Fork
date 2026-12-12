@@ -101,6 +101,17 @@ describe('FilePreview', () => {
       expect(wrapper.find('textarea').exists()).toBe(true)
     })
 
+    it('zeigt den Speicherstand auch in der Leseansicht als Wort', async () => {
+      const { wrapper } = await open(text('# Titel'), { path: 'docs/notiz.md' })
+      const buttons = wrapper.findAll('.modes button')
+      const status = wrapper.get('.preview-bar [role="status"]')
+      expect(status.text()).toBe('gespeichert')
+      await buttons[1]!.trigger('click')
+      await wrapper.get('textarea').setValue('Entwurf')
+      await buttons[0]!.trigger('click')
+      expect(status.text()).toBe('ungespeichert')
+    })
+
     it('hat bei einer einfachen Textdatei keinen Umschalter', async () => {
       const { wrapper } = await open(text('x'))
       expect(wrapper.find('.modes').exists()).toBe(false)
@@ -169,7 +180,7 @@ describe('FilePreview', () => {
 
     it('zeigt, solange Markdown dargestellt wird, einen Hinweis', async () => {
       const { wrapper } = await open(text('# Titel'), { path: 'docs/notiz.md' })
-      expect(wrapper.get('[role="status"]').text()).toBe('Markdown wird dargestellt …')
+      expect(wrapper.get('.body [role="status"]').text()).toBe('Markdown wird dargestellt …')
     })
   })
 

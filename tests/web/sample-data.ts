@@ -129,12 +129,19 @@ const tree: Record<string, ExplorerEntry[]> = {
   '.scratch': [folder('anmeldung')],
   '.scratch/anmeldung': [folder('issues'), file('spec.md')],
   '.scratch/anmeldung/issues': [file('01-formular.md'), file('02-sitzung.md'), file('03-fehler.md')],
-  docs: [file('aufbau.md'), file('leseprobe.md')],
+  docs: [
+    file('aufbau.md'),
+    file('leseprobe.md'),
+    file('Übersicht-der-Messwerte-und-Betriebsbedingungen-an-der-Flussstation-im-Dezember.md'),
+    file('Detailed-overview-of-the-measurements-and-operating-conditions-at-the-river-station-in-December.md')
+  ],
   src: [file('index.ts')]
 }
 const texts: Record<string, string> = {
   'README.md': '# Nordlicht\n\nBeispielprojekt für den Browser-Modus.\n',
   'docs/leseprobe.md': sample,
+  'docs/Übersicht-der-Messwerte-und-Betriebsbedingungen-an-der-Flussstation-im-Dezember.md': sample,
+  'docs/Detailed-overview-of-the-measurements-and-operating-conditions-at-the-river-station-in-December.md': sample,
   'docs/aufbau.md': '# Aufbau\n\nZwei Ordner, eine Idee.\n',
   'src/index.ts': 'export const nordlicht = 1\n'
 }
@@ -225,8 +232,8 @@ function later(run: () => void): void {
   setTimeout(run, 0)
 }
 
-export function createSampleTransport(view: WebView): FakeTransport {
-  const fake = createFakeTransport({ host: { id: 'linux' }, language: 'de' })
+export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de'): FakeTransport {
+  const fake = createFakeTransport({ host: { id: 'linux' }, language })
   const { answer, emit } = fake
   const {
     app,
@@ -251,7 +258,7 @@ export function createSampleTransport(view: WebView): FakeTransport {
   answer(app.recheckClaude, same({ state: 'ok' }))
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))
-  answer(app.language, same('de'))
+  answer(app.language, same(language))
   answer(settings.all, settingDefaults)
   answer(environments.recent, same(recent))
   answer(sessionRoutes.list, () => ({ revision: ++revision, sessions: view === 'start' ? [] : sessions }))

@@ -38,8 +38,10 @@ const props = withDefaults(
     stoppable?: boolean
     /** Mit „Eine Session daneben öffnen“; nicht im leeren Feld. */
     popup?: boolean
+    /** Im Dokument unterscheidet das Feldsymbol dieses Menü vom Dateimenü. */
+    icon?: 'more' | 'panel'
   }>(),
-  { pane: undefined, session: undefined, stoppable: false, popup: true }
+  { pane: undefined, session: undefined, stoppable: false, popup: true, icon: 'more' }
 )
 const view = useViewStore()
 const drag = useDragStore()
@@ -134,7 +136,7 @@ defineExpose({ openAt })
     :aria-expanded="!!at"
     @click="open"
   >
-    <AppIcon name="more" />
+    <AppIcon :name="icon" />
   </button>
   <Teleport v-if="at" to="body">
     <ContextMenu :items="items" :x="at.x" :y="at.y" :label="t.environment.pane.menu" @close="close" />

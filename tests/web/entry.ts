@@ -8,7 +8,8 @@ import { createSampleTransport, type WebView } from './sample-data'
 
 const view: WebView = new URLSearchParams(location.search).get('view') === 'start' ? 'start' : 'environment'
 
-window.minimap = { ...createApi(createSampleTransport(view).transport), pathOfFile: () => '' }
+const language = new URLSearchParams(location.search).get('language') === 'en' ? 'en' : 'de'
+window.minimap = { ...createApi(createSampleTransport(view, language).transport), pathOfFile: () => '' }
 
 // Erst jetzt: `app/api.ts` liest `window.minimap` beim Laden.
 await import('../../src/renderer/src/main')

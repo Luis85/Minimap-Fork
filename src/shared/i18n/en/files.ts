@@ -199,6 +199,8 @@ export const files: FilesMessages = {
       'Minimap stores feedback in .minimap/reviews/notes/. Sharing these files through Git also shares comments and quoted text. The original file stays unchanged.',
     textArea: 'Text of the file',
     unsavedMark: 'Unsaved changes',
+    savedWord: 'saved',
+    savingWord: 'saving …',
     unsavedWord: 'unsaved',
     notice: {
       changed: 'The file was changed outside the app.',
