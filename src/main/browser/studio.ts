@@ -56,6 +56,8 @@ interface OwnedTab {
   check: boolean
   /** Was er zuletzt geladen hat. */
   source: TabSource | undefined
+  /** Die Wurzel der Datei, die er zuletzt geladen hat (S12). */
+  root: string | undefined
 }
 
 /** So lange sammelt die App Meldungen zur Datei eines Tabs; erst nach Ruhe lädt er neu (gebündelt). */
@@ -223,9 +225,22 @@ export function createBrowserStudio({
     // Der Prüftab behält seine eigene Partition, auch beim Laden einer anderen Route (S9).
     const address: GuestAddress = tab.check ? { ...resolved, isolation: tabId } : resolved
     const result = await start(address)
-    if (!('reason' in result)) tab.source = source
+    if (!('reason' in result)) {
+      tab.source = source
+      tab.root = address.kind === 'file' ? address.root : undefined
+    }
     if (!('reason' in result) && tabs.get(tabId) === tab) watchSource(tabId, tab, address)
     return settle(tab, result)
+  }
+
+  /**
+   * Beim Neuladen einer Datei: Gilt für ihren Prototyp inzwischen eine andere Wurzel (neue
+   * Session, Worktree entfernt, S12), lädt der Tab sie dort neu, mit Handler und Beobachtung.
+   */
+  async function movedFile(tab: OwnedTab): Promise<TabSource | undefined> {
+    if (tab.source?.kind !== 'file') return undefined
+    const resolved = await resolve(tab.owner, tab.source, tab.prototypeId)
+    return 'reason' in resolved || resolved.kind !== 'file' || resolved.root === tab.root ? undefined : tab.source
   }
 
   function owned(owner: Owner, tabId: TabId): OwnedTab | undefined {
@@ -265,7 +280,16 @@ export function createBrowserStudio({
       if (slot === undefined) return { reason: 'limit' }
       track(owner)
       const guest = emptyGuest(tabId)
-      const tab: OwnedTab = { owner, slot, guest, prototypeId, watching: undefined, check, source: undefined }
+      const tab: OwnedTab = {
+        owner,
+        slot,
+        guest,
+        prototypeId,
+        watching: undefined,
+        check,
+        source: undefined,
+        root: undefined
+      }
       tabs.set(tabId, tab)
       const result = await loadSource(tabId, tab, source, (address) => host.open(owner, { tabId, slot, address }))
       if ('reason' in result) forget(tabId, tab)
@@ -278,8 +302,11 @@ export function createBrowserStudio({
     async navigate(owner, tabId, action) {
       const tab = owned(owner, tabId)
       if (!tab) return gone
-      if (action.kind !== 'load') return settle(tab, await host.navigate(tabId, action))
-      return loadSource(tabId, tab, action.source, (address) => host.navigate(tabId, { kind: 'load', address }))
+      const load = (source: TabSource) =>
+        loadSource(tabId, tab, source, (address) => host.navigate(tabId, { kind: 'load', address }))
+      if (action.kind === 'load') return load(action.source)
+      const moved = action.kind === 'reload' ? await movedFile(tab) : undefined
+      return moved ? load(moved) : settle(tab, await host.navigate(tabId, action))
     },
     async history(owner, tabId, direction) {
       const tab = owned(owner, tabId)

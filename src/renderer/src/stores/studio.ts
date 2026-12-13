@@ -244,9 +244,13 @@ export const useStudioStore = defineStore('studio', () => {
     await assign(id, sessionId)
   }
 
+  /** Ordnet zu; die Tabs des Prototyps laden neu, denn seine Datei gilt jetzt gegen den Ordner der Session (S12). */
   async function assign(id: string, session: SessionId | null): Promise<boolean> {
     const result = await api.studio.assign({ id, session }).catch(requestFailed('Session zuordnen'))
-    return result !== false && report(result)
+    if (result === false || !report(result)) return false
+    const tabs = useBrowserTabsStore()
+    for (const tab of tabs.tabs) if (tab.prototypeId === id && !tab.check) tabs.sourceChanged(tab.id)
+    return true
   }
 
   function showAssign(id: string): void {

@@ -160,6 +160,20 @@ describe('Prototyp im Studio öffnen (design-studio/16)', () => {
     expect(api.browser.openTab).not.toHaveBeenCalled()
     expect(useViewStore().page).toBeUndefined()
   })
+
+  it('lädt nach einer neuen Zuordnung die Tabs des Prototyps neu: die Wurzel kann jetzt ein Worktree sein (S12)', async () => {
+    const studio = useStudioStore()
+    studio.snapshot = snapshot({ prototypes: [entry('pr-a', { kind: 'file', path: 'web/a.html' })] })
+    studio.open('pr-a')
+    await flushPromises()
+    api.browser.navigate.mockResolvedValue({ documentEpoch: 2 })
+    const tabId = useBrowserTabsStore().activeId
+    await studio.assign('pr-b', null)
+    expect(api.browser.navigate).not.toHaveBeenCalled()
+    await studio.assign('pr-a', 'neu' as never)
+    await flushPromises()
+    expect(api.browser.navigate).toHaveBeenCalledWith({ tabId, action: { kind: 'reload' } })
+  })
 })
 
 describe('Prototyp entfernen (design-studio/08)', () => {
