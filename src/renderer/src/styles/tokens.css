@@ -13,7 +13,7 @@
   --composer-edge: #343434;
   --composer-label: #afafaf;
   --composer-control: #262626;
-  --composer-radius: 18px;
+  --composer-radius: var(--radius-l);
   --hover: #242c36;
   --line: #2b333e;
   --text: #ebeff5;

@@ -316,11 +316,6 @@ textarea::placeholder,
   stroke-width: 1.75;
   flex: none;
 }
-.actions :deep(.chevron) {
-  height: 12px;
-  width: 12px;
-  opacity: 0.75;
-}
 .actions .send {
   width: 26px;
   border-radius: var(--radius-round);

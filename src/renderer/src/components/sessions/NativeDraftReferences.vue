@@ -31,7 +31,7 @@ const items = computed(() => {
     <div v-for="{ entry, key, label, file, index } in items" :key="key" class="attached">
       <NativeAttachment v-if="file" :file="file" />
       <span v-else class="name" :title="label">
-        <FileText :size="14" aria-hidden="true" />
+        <FileText :size="13" aria-hidden="true" />
         <span class="truncate">{{ label }}</span>
       </span>
       <NativePin :session-id="sessionId" :entry="entry" />
@@ -42,7 +42,7 @@ const items = computed(() => {
         :title="messages.nativeReferences.remove"
         @click="emit('remove', index)"
       >
-        <X :size="14" aria-hidden="true" />
+        <X :size="13" aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -65,29 +65,36 @@ const items = computed(() => {
 .attached {
   max-width: 100%;
   gap: 0;
-  padding: 1px;
+  padding: 0 4px 0 0;
   box-sizing: border-box;
   background: var(--composer-control);
   border: 1px solid var(--composer-edge);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-m);
 }
 .name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
-  padding: 0 6px 0 8px;
-  font-size: var(--text-m);
+  padding: 0 4px 0 7px;
+  font-size: var(--text-s);
 }
 .name svg {
   flex: none;
   color: var(--composer-label);
 }
+.attached :deep(.pin-reference svg) {
+  width: 13px;
+  height: 13px;
+}
+.attached :deep(.pin-reference),
 .remove-reference {
   flex: none;
-  min-height: 26px;
-  width: 26px;
+  min-height: 24px;
+  width: 24px;
   padding: 0;
+}
+.remove-reference {
   color: var(--muted);
 }
 .remove-reference:hover {

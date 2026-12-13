@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, useId } from 'vue'
-import { ShieldCheck, ChevronDown } from '@lucide/vue'
+import { ShieldCheck } from '@lucide/vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
@@ -52,8 +52,7 @@ function select(kind: OptionKind, key: string) {
       :title="t.access + ' · ' + profileLabel"
       v-bind="trigger('access')"
     >
-      <ShieldCheck aria-hidden="true" /><span class="truncate">{{ profileLabel }}</span
-      ><ChevronDown class="chevron" aria-hidden="true" />
+      <ShieldCheck aria-hidden="true" /><span class="truncate">{{ profileLabel }}</span>
     </button>
     <button
       type="button"
@@ -121,9 +120,6 @@ function select(kind: OptionKind, key: string) {
 @container (max-width:455px) {
   .native-options {
     gap: 1px;
-  }
-  .access .chevron {
-    display: none;
   }
   .native-options > .access {
     max-width: 48%;
