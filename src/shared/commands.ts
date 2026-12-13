@@ -17,6 +17,7 @@ import type { Messages } from './i18n'
 import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { WorktreeMenuCommandId } from './worktree-menu-commands'
+import type { GitCommitMenuCommandId } from './git-commit-commands'
 
 export type { Command, Group } from './command-types'
 export { paneMenuCommands } from './pane-menu-commands'
@@ -330,6 +331,7 @@ export type CommandId =
   | BoardNewMenuCommandId
   | WorkspaceMenuCommandId
   | UiCommandId
+  | GitCommitMenuCommandId
 
 export interface MenuEntry<Id extends string> {
   id: Id
