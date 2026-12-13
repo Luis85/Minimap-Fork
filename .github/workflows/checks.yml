@@ -34,7 +34,8 @@ jobs:
             runner: macos-15
             node: 26
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    # Auf macOS erreichten beide Node-Versionen das Joblimit während der letzten WebKit-Tests.
+    timeout-minutes: ${{ matrix.platform == 'macos' && 25 || 15 }}
     env:
       TZ: Etc/UTC
     steps:
