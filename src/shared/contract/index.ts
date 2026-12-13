@@ -4,6 +4,7 @@ import type { Language } from '../i18n'
 import { app } from './app'
 import { browser } from './browser'
 import { canvas } from './canvas'
+import { workflowAssistant } from './workflow-assistant'
 import { clipboard } from './clipboard'
 import { entriesOf, type ApiOf } from './define'
 import { environments } from './environments'
@@ -27,6 +28,8 @@ import { setup } from './setup'
 import { shell } from './shell'
 import { terminal } from './terminal'
 import { workflow } from './workflow'
+import { workflowRuns } from './workflow-runs'
+import { workflows } from './workflows'
 
 export const contract = {
   browser,
@@ -43,9 +46,12 @@ export const contract = {
   preview,
   canvas,
   search,
+  workflowAssistant,
   clipboard,
   git,
   workflow,
+  workflows,
+  workflowRuns,
   inbox,
   inboxAccess,
   inboxArtifacts,

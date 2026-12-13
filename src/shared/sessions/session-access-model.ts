@@ -13,7 +13,7 @@ export const noAccess: SessionAccess = {
   resuming: {},
   stopping: {},
   rounds: {},
-  renaming: {},
+  typing: {},
   attaching: {}
 }
 
@@ -104,7 +104,8 @@ export interface SessionAccess {
   readonly stopping: Readonly<Record<string, true>>
   /** Je Session, wie oft ein Beenden begonnen hat. */
   readonly rounds: Readonly<Record<string, number>>
-  readonly renaming: Readonly<Record<string, true>>
+  /** Nur eine automatisierte Eingabe je Terminal. */
+  readonly typing: Readonly<Record<string, 'rename' | 'prompt'>>
   /** Die Anhängen, nach Nummer. */
   readonly attaching: Readonly<Record<string, Attempt>>
 }
@@ -138,6 +139,8 @@ export type AccessEvent =
     }
   | { readonly type: 'stop-begin'; readonly sessionId: SessionId }
   | { readonly type: 'stop-done'; readonly sessionId: SessionId; readonly stopped?: true }
+  | { readonly type: 'prompt-begin'; readonly sessionId: SessionId }
+  | { readonly type: 'prompt-done'; readonly sessionId: SessionId }
   | { readonly type: 'rename-begin'; readonly sessionId: SessionId }
   | { readonly type: 'rename-done'; readonly sessionId: SessionId }
   /** `environment`: die Umgebung des Fensters, wenn bekannt; `folders`: die Ordner ihrer Worktrees. */
@@ -215,6 +218,7 @@ export type AccessOwnEffect =
   | { readonly kind: 'stop-run'; readonly sessionId: SessionId }
   | { readonly kind: 'stop-joined'; readonly sessionId: SessionId }
   | { readonly kind: 'stop-refused'; readonly sessionId: SessionId }
+  | { readonly kind: 'prompt-refused'; readonly sessionId: SessionId }
   | { readonly kind: 'rename-refused'; readonly sessionId: SessionId }
 
 export type AccessEffect = LifecycleEffect | AccessOwnEffect

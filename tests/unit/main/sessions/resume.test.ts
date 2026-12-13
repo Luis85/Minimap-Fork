@@ -102,6 +102,25 @@ const window = (): Page => ({ id: pageId(), isDestroyed: () => false }) as Page
 const failed = (kind: string, message: string) => ({ outcome: 'failed', failure: { kind, message } })
 
 describe('Fortsetzen: was vor dem Start geprüft wird', () => {
+  it('setzt nach Widerruf in der Arbeitsordnerprüfung keinen Prozess fort', async () => {
+    let allowed = true
+    const dispose = vi.fn()
+    const canLaunch = vi.fn(async () => allowed)
+    const deps = fake({
+      reserveWorktreeShell: async () => ({ dispose }),
+      canLaunch,
+      worktreeOf: async () => {
+        allowed = false
+        return undefined
+      }
+    })
+    const owner = window()
+    expect(await resumeSession(deps, absolutePath('/a'), sid('widerruf'), owner)).toMatchObject({ outcome: 'failed' })
+    expect(canLaunch).toHaveBeenCalledBefore(dispose)
+    expect(dispose).toHaveBeenCalledTimes(1)
+    expect(deps.cli.resumeInBackground).not.toHaveBeenCalled()
+    scopes.endScopeOf(owner)
+  })
   it('fragt bei einer ID mit fremden Zeichen nicht nach und startet nichts', async () => {
     const deps = fake()
     const owner = window()

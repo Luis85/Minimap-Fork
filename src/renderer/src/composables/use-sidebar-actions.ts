@@ -80,6 +80,11 @@ export function useSidebarActions() {
     open,
     openTicket,
     features,
+    async workflows(create = false): Promise<void> {
+      drawer.close()
+      drag.closePicker()
+      await mainView.navigate([{ type: 'park' }, create ? { type: 'workflows', create: true } : { type: 'workflows' }])
+    },
     async inbox(): Promise<void> {
       drawer.close()
       drag.closePicker()

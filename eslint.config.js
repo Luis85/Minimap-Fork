@@ -41,7 +41,7 @@ export const domEventFile = 'src/renderer/src/composables/use-dom-event.ts'
  */
 export const commandKeysFile = 'src/renderer/src/composables/use-keys.ts'
 export const ownWindowKeys = [
-  'src/renderer/src/components/canvas/CanvasView.vue',
+  'src/renderer/src/composables/use-canvas-keys.ts',
   'src/renderer/src/components/sessions/SessionPicker.vue',
   'src/renderer/src/components/preview/FilePreview.vue',
   'src/renderer/src/components/preview/TicketCopyPreview.vue',

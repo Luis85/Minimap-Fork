@@ -41,7 +41,7 @@ import { createViewTransitions, type WorkspaceHistory } from '../frame/view-tran
 import type { LineTarget } from '../preview/line-target'
 import type { View } from '../frame/view-history'
 import { arrange, sideFor } from '../sessions/split-view'
-import { useLeaveGuardsStore } from './leave-guards'
+import { useNavigationGuards } from './leave-guards'
 import type { SessionId } from '../../../shared/brands'
 
 export type { DropTarget } from '../frame/edge-drop'
@@ -71,7 +71,6 @@ export interface ViewChange {
  * zählt dieser Store hoch.
  */
 export const useViewStore = defineStore('view', () => {
-  const guards = useLeaveGuardsStore()
   const view = shallowRef<View>({ kind: 'grid' })
   /** Über dieser Randzone schwebt gerade etwas, das man zieht. Noch ist nichts geteilt. */
   const hovering = ref<DropTarget>()
@@ -144,7 +143,7 @@ export const useViewStore = defineStore('view', () => {
   const { navigate, switchWorkspace } = createViewTransitions({
     frameNow,
     commit,
-    guards,
+    guards: useNavigationGuards(),
     restored: () => {
       restorations.value += 1
     },

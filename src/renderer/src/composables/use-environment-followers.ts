@@ -1,3 +1,4 @@
+import { useWorkflowRunsStore } from '../stores/workflow-runs'
 import type { WindowCommandId } from '../../../shared/app-menu-commands'
 import type { Handlers } from '../../../shared/commands'
 import { onWindowNotice } from '../frame/window-notices'
@@ -58,10 +59,16 @@ function firstFollowers() {
   ]
 }
 
+function workflowFollower() {
+  const runs = useWorkflowRunsStore()
+  return { follow: () => runs.follow() }
+}
+
 function laterFollowers() {
   return [
     useEntryMenuStore(),
     useWorkflowBoardStore(),
+    workflowFollower(),
     // Die Worktrees der Umgebung: Erst mit ihnen gehören Sessions neben dem Ordner dazu (worktree-management/08).
     useWorktreesStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).

@@ -42,6 +42,16 @@ async function start(api: FakeApiOverrides = {}, withTitleBar = false) {
 }
 
 describe('useViewHistory (app-rahmen/30)', () => {
+  it('behält beim Wechsel zwischen Workflows und Inbox die Auswahl im Verlauf', async () => {
+    const { shown, history } = await start()
+    await shown.navigate({ type: 'workflows', definition: 'freigabe' })
+    await shown.navigate({ type: 'page', kind: 'inbox' })
+    await history.back()
+    expect(shown.view).toEqual({ kind: 'workflows', definition: 'freigabe' })
+    await history.forward()
+    expect(shown.page).toBe('inbox')
+  })
+
   it('hält die Ansicht beim Einhängen fest und jeden Wechsel danach', async () => {
     const { shown, history } = await start()
     expect(history.hasBack).toBe(false)

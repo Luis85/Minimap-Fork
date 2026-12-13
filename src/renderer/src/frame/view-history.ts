@@ -15,7 +15,7 @@ import {
   type Layout,
   type LayoutNode
 } from './layout'
-import type { SimplePage } from './pages'
+import type { SimplePage, WorkflowTarget } from './pages'
 
 /** Woher eine Session im Vollbild kam: aus dem Board, das darunter bleibt. */
 type Via = { kind: 'features'; epic?: string } | { kind: 'board'; feature: string; epic?: string }
@@ -33,6 +33,7 @@ export type View =
   | { kind: 'grid' }
   /** Eine Seite ohne Angaben, etwa das Archiv (`pages.ts`). */
   | { kind: SimplePage }
+  | ({ kind: 'workflows' } & WorkflowTarget)
   /** Die Sessions eines Worktrees statt des ganzen Rasters; `null` der Hauptordner (worktree-management/09). */
   | { kind: 'worktree'; path: string | null }
   | { kind: 'features'; epic?: string }

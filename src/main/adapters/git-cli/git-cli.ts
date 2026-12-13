@@ -39,7 +39,58 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
   /** Wie `inRepo`, aber nur, wenn jeder Name von Branch, Basis oder Commit sicher ist. */
   const withRefs = (refs: readonly string[], run: () => Promise<GitRun>) =>
     refs.every(isSafeRefName) ? run() : Promise.resolve(REFUSED)
+  // ADR 0021. Nur für den einzelnen Aufruf. Keine Hooks, Signaturen, automatische Stashes oder weiteren Ref-Updates.
+  const isolated = [
+    '-c',
+    'core.hooksPath=/dev/null',
+    '-c',
+    'core.fsmonitor=false',
+    '-c',
+    'commit.gpgSign=false',
+    '-c',
+    'rebase.updateRefs=false',
+    '-c',
+    'protocol.allow=never',
+    '-c',
+    'submodule.recurse=false'
+  ]
+  const integrate = (repo: string, hash: string, args: string[]) =>
+    FULL_HASH.test(hash)
+      ? inRepo(repo, [...isolated, ...args, hash], WORKTREE_WRITE_TIMEOUT_MS)
+      : Promise.resolve(REFUSED)
   return {
+    workflowSafe: (repo) =>
+      inRepo(repo, [
+        'config',
+        '--local',
+        '--includes',
+        '--name-only',
+        '--get-regexp',
+        '^(core\\.(worktree|fsmonitor|hookspath)|filter\\.|merge\\..*\\.driver|diff\\.external|core\\.sshcommand|includeif\\.|branch\\..*\\.mergeoptions|remote\\..*\\.promisor|extensions\\.worktreeconfig)'
+      ]),
+    workflowTip: (repo, branch) =>
+      withRefs([branch], () =>
+        inRepo(repo, ['rev-parse', '--verify', '--quiet', 'refs/heads/' + branch + '^{commit}'])
+      ),
+    workflowIndex: (repo) =>
+      inRepo(repo, [
+        ...isolated,
+        'diff',
+        '--cached',
+        '--raw',
+        '--no-abbrev',
+        '--no-ext-diff',
+        '--no-textconv',
+        '-z',
+        '--'
+      ]),
+    workflowCommit: (repo, message) =>
+      message.trim() && !message.includes('\0')
+        ? inRepo(repo, [...isolated, 'commit', '--no-gpg-sign', '--message', message], WORKTREE_WRITE_TIMEOUT_MS)
+        : Promise.resolve(REFUSED),
+    workflowMerge: (repo, hash) =>
+      integrate(repo, hash, ['merge', '--no-edit', '--no-autostash', '--no-overwrite-ignore', '--no-gpg-sign']),
+    workflowRebase: (repo, hash) => integrate(repo, hash, ['rebase', '--no-autostash', '--no-gpg-sign']),
     version: () => platform.runGit(['--version'], { timeoutMs: GIT_TIMEOUT_MS }),
     status: (folder, purpose) =>
       inRepo(folder, purpose === 'removal' ? [...STATUS_ARGS, '--untracked-files=all'] : STATUS_ARGS),

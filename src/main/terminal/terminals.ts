@@ -360,7 +360,16 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       const results = await Promise.allSettled(stops.values())
       return results.every((result) => result.status === 'fulfilled' && result.value.ok)
     },
-    /** `false`: Die Session wird schon umbenannt. Dann bleibt es beim laufenden. */
+    /** Automatische Anweisung und Umbenennen schließen einander aus. */
+    beginPrompt(sessionId: SessionId): boolean {
+      return (
+        mayEnter(sessionId) &&
+        !dispatch({ type: 'prompt-begin', sessionId }).some((effect) => effect.kind === 'prompt-refused')
+      )
+    },
+    endPrompt(sessionId: SessionId): void {
+      dispatch({ type: 'prompt-done', sessionId })
+    },
     beginRename(sessionId: SessionId): boolean {
       return (
         mayEnter(sessionId) &&
@@ -395,10 +404,10 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       screens.received(requestId, screen, from)
     },
     /**
-     * Das `attach` der Session zum Umbenennen. Lesen und Tippen gelten nur diesem:
+     * Das `attach` der Session für die automatisierte Eingabe. Lesen und Tippen gelten nur diesem:
      * Ist es durch ein anderes ersetzt, geschieht nichts mehr.
      */
-    terminalForRenaming(sessionId: SessionId): RenameTerminal | undefined {
+    terminalForInput(sessionId: SessionId): RenameTerminal | undefined {
       const attachment = attachedRuntime(sessionId)
       if (!attachment) return undefined
       const isCurrent = (): boolean => attachedRuntime(sessionId) === attachment

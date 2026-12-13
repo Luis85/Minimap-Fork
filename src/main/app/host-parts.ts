@@ -4,6 +4,9 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
  */
+import { safeStorage } from 'electron'
+import { workflowHttp } from '../adapters/node-https/workflow-http'
+import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { inboxTray } from '../adapters/electron/inbox-tray'
 import { notifyInbox } from '../adapters/electron/inbox-notice'
 import { inboxHost } from '../adapters/app-data/inbox-host'
@@ -87,6 +90,8 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
       codex: (appFiles) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version),
       claude: () => nativeClaudeProvider(platform, undefined, environmentFiles)
     },
+    workflowHttp,
+    workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
     windows: (parts) =>
       createWindows(
         electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),

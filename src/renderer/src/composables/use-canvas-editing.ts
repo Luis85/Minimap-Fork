@@ -1,4 +1,4 @@
-import { computed, nextTick, ref, watch, type ShallowRef } from 'vue'
+import { computed, nextTick, ref, watch, type ComputedRef, type ShallowRef } from 'vue'
 import type { VueFlowInstance } from '@xyflow/vue'
 import {
   addNode,
@@ -27,10 +27,8 @@ import type { TextEdit } from './use-text-edit'
 
 interface CanvasEditingDeps {
   canvas: ReturnType<typeof createCanvasDocument>
-  flow: Pick<
-    VueFlowInstance,
-    'getSelectedNodes' | 'getSelectedEdges' | 'getNode' | 'addSelectedNodes' | 'screenToFlowPosition'
-  >
+  flow: Pick<VueFlowInstance, 'getNode' | 'addSelectedNodes' | 'screenToFlowPosition'>
+  selected: ComputedRef<{ nodes: string[]; edges: string[] }>
   clearSelection: () => void
   /** Die Fläche, in deren Mitte neue Knoten entstehen. */
   surface: () => HTMLElement | undefined
@@ -43,15 +41,13 @@ interface CanvasEditingDeps {
  * Felder und Stil der gewählten Knoten und Kanten, Löschen und neue Knoten
  * (Text, Gruppe, Link, Datei aus der Dateisuche).
  */
-export function useCanvasEditing({ canvas, flow, clearSelection, surface, files, edit }: CanvasEditingDeps) {
-  const selectedNodeIds = computed(() => flow.getSelectedNodes.value.map((n) => n.id))
-  const selectedEdgeIds = computed(() => flow.getSelectedEdges.value.map((e) => e.id))
+export function useCanvasEditing({ canvas, flow, selected, clearSelection, surface, files, edit }: CanvasEditingDeps) {
   const selectedNodes = computed<CanvasNode[]>(() => {
-    const ids = new Set(selectedNodeIds.value)
+    const ids = new Set(selected.value.nodes)
     return (canvas.doc.value?.nodes ?? []).filter((n) => ids.has(n.id))
   })
   const selectedEdges = computed<CanvasEdge[]>(() => {
-    const ids = new Set(selectedEdgeIds.value)
+    const ids = new Set(selected.value.edges)
     return (canvas.doc.value?.edges ?? []).filter((e) => ids.has(e.id))
   })
   const selection = computed(() => ({

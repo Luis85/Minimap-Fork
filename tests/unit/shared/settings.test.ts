@@ -18,6 +18,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       backlogCollapsed: {},
       sessionTreeCollapsed: {},
       workflowOpenOnly: false,
+      workflowLibraryLayout: 'gallery',
       workflowLayout: 'board',
       workflowTicketSession: undefined,
       workflowBugSession: undefined,

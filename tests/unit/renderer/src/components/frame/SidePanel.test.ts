@@ -63,6 +63,27 @@ describe('SidePanel: Plus neben „Features“', () => {
   })
 })
 
+describe('SidePanel: Workflows', () => {
+  it('öffnet Bibliothek und Neuanlage getrennt und erreicht danach die Inbox', async () => {
+    const wrapper = await panel()
+    const row = wrapper.get('.add-workflow').element.parentElement!
+    const link = row.querySelector('button')!
+    link.click()
+    await flushPromises()
+    expect(current(wrapper)).toEqual(['Workflows'])
+    expect(useViewStore().view).toEqual({ kind: 'workflows' })
+    await wrapper.get('.add-workflow').trigger('click')
+    await flushPromises()
+    expect(useViewStore().view).toEqual({ kind: 'workflows', create: true })
+    await wrapper
+      .findAll('nav.views .view-row')
+      .find((button) => button.text().includes('Inbox'))!
+      .trigger('click')
+    await flushPromises()
+    expect(useViewStore().page).toBe('inbox')
+  })
+})
+
 describe('SidePanel: Reiter „Worktrees“ (worktree-management/09)', () => {
   it('ordnet die Reiter für Maus und Tastatur als Work, Dateien, Worktrees', async () => {
     const wrapper = await panel()

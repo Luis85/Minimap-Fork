@@ -14,6 +14,7 @@ export const failures: FailuresMessages = {
     invalid: 'A provider instance is invalid or registered twice.'
   },
   common: {
+    launchDenied: 'Launch approval is no longer valid.',
     removingWorktree: 'This worktree is reserved for removal. The session cannot start here.',
     unknown: 'Unknown error.',
     unexpected: 'That did not work. The log has details.',

@@ -236,6 +236,7 @@ nordlicht(({ openProject }) => {
           'Workspace',
           'All sessions',
           'Feature Backlog',
+          'Workflows',
           'Inbox'
         ])
         await expect(find('[data-workspace-side]')).toHaveAttribute('title', 'Switch Workspace')

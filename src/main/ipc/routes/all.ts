@@ -18,6 +18,7 @@ import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation
 import type { ClaudeReady, ClaudeStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentOpener } from '../../environment'
+import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -41,6 +42,8 @@ import type { ImageResources } from '../../page/image-resources'
 import type { WindowScopes } from '../../page/window-scope'
 import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
+import type { AgentProvider } from '../../ports/agent-provider'
+import { routeWorkflowAssistant } from './workflow-assistant'
 import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
@@ -70,11 +73,15 @@ import { routeSetup } from './setup'
 import { routeShell } from './shell'
 import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
+import { routeWorkflowRuns, type RunActors } from './workflow-runs'
+import { routeWorkflows } from './workflows'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
+  workflowActors?: RunActors | undefined
+  workflowCipher?: WorkflowCipher | undefined
   platform: HostPlatform
   cli: ClaudeCli
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
@@ -143,6 +150,7 @@ export interface RouteDependencies {
   searches: FileSearch
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches
+  assistantProvider?: AgentProvider
   branches: BranchWatch
   checkouts: GitCheckoutWatch
   system: SystemHost
@@ -298,6 +306,14 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         previews: parts.previews,
         log
       }),
+      routeWorkflowAssistant(router, {
+        provider: parts.assistantProvider,
+        registry,
+        files,
+        dialog: system.dialog,
+        scopeOf,
+        lease: (id, work) => terminals.withBackgroundLease(id, work)
+      }),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       routeInbox(
@@ -315,6 +331,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         parts.inboxAccess,
         parts.inboxBackground
       ),
+      routeWorkflowRuns(router, parts),
+      routeWorkflows(router, files, registry),
       routeWorkflow(router, {
         files,
         board: parts.board,

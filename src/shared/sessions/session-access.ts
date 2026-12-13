@@ -35,6 +35,7 @@ import type {
 } from './session-access-model'
 import type { SessionId } from '../brands'
 
+import { beginTyping, endTyping } from './session-typing'
 import { cancelResume, resumeBegin } from './session-resume-access'
 
 export type { AccessEffect, AccessEvent, SessionAccess } from './session-access-model'
@@ -379,11 +380,6 @@ function stopDone(state: SessionAccess, { sessionId, stopped }: Of<'stop-done'>)
   return andThen(done, (current) => advanceAll(current, 'stop'))
 }
 
-function renameBegin(state: SessionAccess, { sessionId }: { sessionId: SessionId }): AccessStep {
-  if (sessionId in state.renaming) return { state, effects: [{ kind: 'rename-refused', sessionId }] }
-  return { state: { ...state, renaming: { ...state.renaming, [sessionId]: true } }, effects: [] }
-}
-
 /**
  * Was ein Fenster hält, endet mit seinem Bereich: Terminals und Starts im
  * Lebenszyklus, Reservierungen, abgeschlossene Fortsetzen. Ein laufendes
@@ -413,6 +409,8 @@ function windowGone(state: SessionAccess, { owner, reload }: { owner: number; re
  * Schreiber aus `ending` fallen und gibt das Fortsetzen oder Anhängen frei.
  */
 function terminal(state: SessionAccess, event: LifecycleEvent): AccessStep {
+  // Zwischen automatisiertem Einfügen und Enter darf keine manuelle Eingabe an dasselbe PTY gelangen.
+  if (event.type === 'write' && state.typing[event.sessionId] === 'prompt') return same(state)
   const step = nextTerminals(state.terminals, event)
   const settled = step.effects.flatMap((effect) =>
     effect.kind === 'settled' && effect.pty in state.terminals.ending ? [effect.pty] : []
@@ -473,8 +471,10 @@ const handlers: Handlers = {
   'resume-done': resumeDone,
   'stop-begin': stopBegin,
   'stop-done': stopDone,
-  'rename-begin': renameBegin,
-  'rename-done': (state, { sessionId }) => same({ ...state, renaming: without(state.renaming, sessionId) }),
+  'rename-begin': (state, { sessionId }) => beginTyping(state, sessionId, 'rename'),
+  'rename-done': (state, { sessionId }) => endTyping(state, sessionId, 'rename'),
+  'prompt-begin': (state, { sessionId }) => beginTyping(state, sessionId, 'prompt'),
+  'prompt-done': (state, { sessionId }) => endTyping(state, sessionId, 'prompt'),
   'attach-begin': attachBegin,
   'looked-up': lookedUp,
   checked,

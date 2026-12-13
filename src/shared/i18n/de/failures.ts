@@ -18,6 +18,7 @@ export const failures = {
     invalid: 'Eine Anbieterinstanz ist ungültig oder doppelt registriert.'
   },
   common: {
+    launchDenied: 'Die Startfreigabe gilt nicht mehr.',
     removingWorktree: 'Der Worktree ist zum Entfernen reserviert. Die Session kann dort nicht starten.',
     /** Ein Fehler ohne Text. */
     unknown: 'Unbekannter Fehler.',

@@ -59,7 +59,8 @@ import { app as appContract } from '../../shared/contract/app'
 import { sessionParts } from './session-parts'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
-import { routeAll } from '../ipc/routes/all'
+import { withWorkflowActors } from './workflow-actors'
+import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
@@ -311,63 +312,66 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   function handleRequests(): void {
     const checkouts = createCheckoutWatch()
-    own(
-      routeAll(router, {
-        platform,
-        cli,
-        claudeStatus,
-        data: claudeData,
-        sessionIdOf: sessions.sessionIdOfAttachId,
-        pty,
-        terminals,
-        sessions: actions,
-        nativeSessions,
-        preview,
-        extensions: parts.native.extensions,
-        providers,
-        preferences,
-        policy,
-        ownership,
-        windows: {
-          showStartPage: windows.showStartWindow,
-          showMenu: (page, point) => parts.menus.popupAppMenu(page, point)
-        },
-        commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
-        gitFiles,
-        gitCli,
-        worktrees: { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup },
-        setupApprovals,
-        files,
-        watcher,
-        board,
-        ...routes,
-        leave,
-        quit,
-        registry,
-        scopes,
-        explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
-        images,
-        previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
-        canvases: createCanvasWatch({ files, images, scopeOf, log }),
-        searches: createFileSearch(),
-        texts: createTextSearch(parts.textSearch),
-        branches: createBranchWatch(checkouts),
-        checkouts,
-        system,
-        menus: parts.menus,
-        appData,
-        appFiles,
-        list: sessions,
-        opener,
-        language,
-        claudeReady,
-        settings,
-        layouts: createLayoutStore(appData, log),
-        workspaceLibrary: createWorkspaceLibrary(appData, log),
-        log,
-        startReport
-      })
-    )
+    const dependencies: RouteDependencies = {
+      platform,
+      cli,
+      claudeStatus,
+      data: claudeData,
+      sessionIdOf: sessions.sessionIdOfAttachId,
+      pty,
+      terminals,
+      sessions: actions,
+      nativeSessions,
+      preview,
+      extensions: parts.native.extensions,
+      providers,
+      preferences,
+      policy,
+      ownership,
+      windows: {
+        showStartPage: windows.showStartWindow,
+        showMenu: (page, point) => parts.menus.popupAppMenu(page, point)
+      },
+      commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
+      gitFiles,
+      gitCli,
+      worktrees: { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup },
+      setupApprovals,
+      files,
+      watcher,
+      board,
+      ...routes,
+      leave,
+      quit,
+      registry,
+      scopes,
+      explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
+      images,
+      previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
+      canvases: createCanvasWatch({ files, images, scopeOf, log }),
+      searches: createFileSearch(),
+      assistantProvider: agentProvider.turns
+        ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
+        : agentProvider,
+      workflowCipher: parts.workflowCipher,
+      texts: createTextSearch(parts.textSearch),
+      branches: createBranchWatch(checkouts),
+      checkouts,
+      system,
+      menus: parts.menus,
+      appData,
+      appFiles,
+      list: sessions,
+      opener,
+      language,
+      claudeReady,
+      settings,
+      layouts: createLayoutStore(appData, log),
+      workspaceLibrary: createWorkspaceLibrary(appData, log),
+      log,
+      startReport
+    }
+    own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
   }
 
   shell.useDarkTheme()

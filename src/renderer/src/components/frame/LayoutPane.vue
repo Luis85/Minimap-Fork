@@ -26,6 +26,7 @@ import ReadingView from '../sessions/ReadingView.vue'
 
 const NativeChat = defineAsyncComponent(() => import('../sessions/NativeChat.vue'))
 /** Ein leeres Feld lädt erst, wenn es eins gibt (Budget für den Einstieg, technik/142). */
+const RunMonitor = defineAsyncComponent(() => import('../workflows/monitor/RunMonitor.vue'))
 const EmptyPane = defineAsyncComponent(() => import('./EmptyPane.vue'))
 const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 /** Die Worktree-Kopie eines Tickets (worktree-management/23) lädt erst, wenn es eine gibt. */
@@ -145,6 +146,13 @@ function typeAhead(event: KeyboardEvent): void {
       :cwd="nativeSession.cwd"
       :pane="pane.id"
       :title="nativeTitle(nativeSession)"
+    />
+    <RunMonitor
+      v-else-if="pane.content?.kind === 'workflowRun'"
+      :run-id="pane.content.runId"
+      :active="hasKeys"
+      embedded
+      @close="terminals.closePane(pane.id)"
     />
     <TicketCopyPreview
       v-else-if="ticketCopy"

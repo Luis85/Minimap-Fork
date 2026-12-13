@@ -18,6 +18,7 @@ import { useWorkspaceSwitcherStore, workspaceSwitcherId } from '../../stores/wor
 import { useInboxAttentionStore } from '../../stores/inbox-attention'
 import { useInboxStore } from '../../stores/inbox'
 import { useSessionsStore } from '../../stores/sessions'
+import { useWorkflowRunsStore } from '../../stores/workflow-runs'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowSessionsStore } from '../../stores/workflow-sessions'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -28,6 +29,7 @@ const t = useMessages()
 const sessions = useSessionsStore()
 const inbox = useInboxStore()
 const attention = useInboxAttentionStore()
+const runs = useWorkflowRunsStore()
 const board = useWorkflowStateStore()
 const boardSessions = useWorkflowSessionsStore()
 const navigation = useWorkflowNavigationStore()
@@ -37,7 +39,7 @@ const switcher = useWorkspaceSwitcherStore()
 
 /** Welche Übersicht der Hauptbereich zeigt, für `aria-current`. */
 const place = computed(() => {
-  if (mainView.page === 'inbox') return 'inbox'
+  if (mainView.page === 'inbox' || mainView.page === 'workflows') return mainView.page
   if (mainView.view.kind === 'open') return 'workspace'
   if (isFullscreen(mainView) || isSimplePage(mainView.page) || mainView.worktree) return undefined
   return mainView.workflowView ? 'features' : 'grid'
@@ -118,6 +120,37 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
         <AppIcon name="plus" />
       </button>
     </div>
+    <div class="view-line">
+      <button
+        type="button"
+        class="view-row"
+        :aria-current="place === 'workflows' ? 'page' : undefined"
+        @click="actions.workflows()"
+      >
+        <span class="name truncate">{{ t.workflows.title }}</span>
+      </button>
+      <button
+        type="button"
+        class="view-add add-workflow"
+        :aria-label="t.workflows.newWorkflow"
+        :title="t.workflows.newWorkflow"
+        @click="actions.workflows(true)"
+      >
+        <AppIcon name="plus" />
+      </button>
+    </div>
+    <button
+      v-for="{ run } in runs.active.slice(0, 3)"
+      :key="run.runId"
+      type="button"
+      class="view-row run-link"
+      @click="mainView.navigate({ type: 'workflows', run: run.runId })"
+    >
+      <span class="name truncate">{{ run.definition.name }}</span>
+      <span class="count">{{
+        t.workflows.canvas.simulation.states[run.checkpoints.at(-1)?.state.status ?? 'blocked']
+      }}</span>
+    </button>
     <div class="view-line">
       <button
         type="button"

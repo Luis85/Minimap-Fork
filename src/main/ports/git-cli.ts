@@ -4,8 +4,8 @@
  * entscheidet `src/shared/git/` (`worktree-output.ts`, `git-availability.ts`,
  * `checkout-status.ts`). Umgesetzt in `adapters/git-cli/` auf der Plattform.
  *
- * Kein Commit, kein Merge, kein Push, kein Rebase, kein Schreiben der
- * Konfiguration; ein neuer Befehl braucht ein neues ADR. `repo` ist immer der
+ * Lokale Workflow-Aktionen nach ADR 0021. Kein Push oder Schreiben der
+ * Konfiguration. Ein neuer Befehl braucht ein neues ADR. `repo` ist immer der
  * Hauptordner (Arbeitsordner des Aufrufs), ein Worktree nur Argument: So bleibt
  * der Arbeitsordner ein Ordner, den es gibt, auch wenn ein Worktree fehlt. Nur
  * `status` und `listIgnored` laufen im Ordner, über den sie etwas sagen (`folder`).
@@ -28,6 +28,13 @@ interface NewWorktree {
 }
 
 export interface GitCli {
+  /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
+  workflowSafe(repo: string): Promise<GitRun>
+  workflowTip(repo: string, branch: string): Promise<GitRun>
+  workflowIndex(repo: string): Promise<GitRun>
+  workflowCommit(repo: string, message: string): Promise<GitRun>
+  workflowMerge(repo: string, hash: string): Promise<GitRun>
+  workflowRebase(repo: string, hash: string): Promise<GitRun>
   /** `git --version`. */
   version(): Promise<GitRun>
   /** `git --no-optional-locks status --porcelain=v2 --branch -z` im Ordner. Bei Entfernung immer mit `--untracked-files=all`. */

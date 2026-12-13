@@ -194,7 +194,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
           listedAfresh: () => listed.promise,
           continuationOf: async () => undefined,
           isChanging: terminals.isChanging,
-          terminalOf: terminals.terminalForRenaming,
+          terminalOf: terminals.terminalForInput,
           beginRename: terminals.beginRename,
           endRename: terminals.endRename,
           writeTitle,

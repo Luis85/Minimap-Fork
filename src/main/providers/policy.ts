@@ -40,8 +40,8 @@ export function createProviderPolicy(
     (!enabled || enabled(use)) && rules(root, cwd).every((rule) => permitsProvider(rule, use))
   const terminal = (root: string, cwd = root, model?: string) =>
     allows(root, { instanceId: backgroundId, kind: 'terminal', model }, cwd)
-  const automation = (root: string, cwd: string) =>
-    allows(root, { instanceId: backgroundId, kind: 'terminal', autonomous: true }, cwd)
+  const automation = (root: string, cwd = root, model?: string) =>
+    allows(root, { instanceId: backgroundId, kind: 'terminal', autonomous: true, model }, cwd)
   function turns(provider: AgentTurns): AgentTurns {
     return {
       async *startTurn(input, signal) {

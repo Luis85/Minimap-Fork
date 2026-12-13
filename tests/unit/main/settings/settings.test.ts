@@ -41,6 +41,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       preferredSessionKind: 'terminal',
       providerActions: {},
       recentSessionTemplates: [],
+      workflowLibraryLayout: 'gallery',
       sessionsLayout: 'cards'
     })
     expect(log.info).not.toHaveBeenCalled()

@@ -1,3 +1,5 @@
+import type { WorkflowHttp } from '../ports/workflow-http'
+import type { WorkflowCipher } from '../ports/workflow-cipher'
 import type { AppFiles, SystemHost } from '../host'
 import type { ResolveExecutable } from '../providers'
 import type { AppWindows, WindowParts } from '../windows'
@@ -28,6 +30,8 @@ import type { Disposable } from '../ports/disposable'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends InboxPorts {
+  workflowHttp?: WorkflowHttp
+  workflowCipher?: WorkflowCipher
   browserHost(log: Logger, consoleLine: (tabId: string, line: string) => void): BrowserHost
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>

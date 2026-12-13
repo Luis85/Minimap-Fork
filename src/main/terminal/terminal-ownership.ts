@@ -18,7 +18,7 @@ export function terminalOwnership(state: () => SessionAccess, ownership = create
     const current = state()
     const waiting = new Set(Object.values(current.attaching).map((item) => item.sessionId))
     for (const [id, lease] of held) {
-      if (waiting.has(id) || id in current.reserved || id in current.renaming) continue
+      if (waiting.has(id) || id in current.reserved || id in current.typing) continue
       if (isChanging(current, id) || writersOf(current, id)) continue
       held.delete(id)
       lease.release(true)
