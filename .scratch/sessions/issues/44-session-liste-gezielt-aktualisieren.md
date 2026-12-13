@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 44: Session-Liste gezielt aktualisieren (getSessionInfo statt listSessions)
@@ -17,7 +17,7 @@ stage: build
 - [x] Liefert `getSessionInfo` `undefined` (keine Zusammenfassung, Sidechain, Datei weg), bleibt der letzte bekannte Stand, bis der nächste Abgleich entscheidet.
 - [x] Paritätstest: Nach einer Folge von Ereignissen (neu, geändert, umbenannt, archiviert, gelöscht) ist die inkrementell gepflegte Liste gleich einer frischen `listSessions()` (über die Naht `SessionStore` in `adapters/claude-data/index.ts`).
 - [x] Messung vorher und nachher mit `timeOperation('sdk.listSessions')` und einer neuen Messung für `getSessionInfo`; Ergebnis hier unter Comments.
-- [ ] `npm run check` und `npm run test:e2e` grün.
+- [x] `npm run check` und `npm run test:e2e` grün.
 
 ## Entscheidungen
 
@@ -41,3 +41,7 @@ stage: build
 - 2026-12-12, Letzter Gesamtversuch auf `36f6d446` mit zwei Workern unter anhaltender CPU-Volllast. `6 failed | 707 passed`, `12 failed | 8409 passed | 34 skipped`, sechs weitere Dateien ohne gestarteten Worker. Die Fehler betrafen Dialog und Workspace-Umschalter, Shell-Lint, Tracker, Setup und Inbox-Prozessabbrüche. Alle 16 betroffenen Dateien aus den beiden letzten Gesamtversuchen einschließlich der sechs fehlenden Worker bestanden danach mit einem Worker (179/179, unveränderte Fristen). Das ist kein grüner Gesamtlauf. `quality:change` Exit 0, wegen fehlender Coverage mit geschätztem CRAP. Protokolle `artifacts/next/check5.log`, `units.log`, `audit5.log`.
 
 - 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.
+
+- 2026-12-13, Alle Stufen separat erfolgreich: Fake 215 bestanden und ein plattformbedingter Skip, real 4/4, sprache und englisch jeweils 1/1. Der zusammenhängende Aufruf stoppte zuerst beim verfrühten Lesen des Auftragsverzeichnisses im Test. Der Einzeltest wurde anschließend durch einen vollständigen Lauf der betroffenen Stufe nachgeprüft.
+
+- 2026-12-13, Auf `a72322a1c` unter Windows x64 bestand `npm run check` im Gesamtlauf mit drei Vitest-Workern. 9.083 Tests bestanden, 36 übersprungen, 773 Dateien. `quality:change -- --base 47ca5910c` bestand. 58 native PTY-Fälle, 14 Browserfälle sowie alle Electron-Stufen bestanden (Fake 215, ein Linux-Fall übersprungen, real 4, sprache 1, englisch 1). `npm run check:full` endete erst beim Paketstarttest mit Exit 1: „App (PID 48348) nach 15 s nicht beendet. Noch laufende Prozesse: Minimap.exe (38824)“. Der isolierte Wiederholungslauf von `node scripts/package/check-package.mjs` bestand ohne Restprozesse. Die Ursache des sporadisch verzögerten Endes ist offen.
