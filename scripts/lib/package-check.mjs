@@ -1,5 +1,6 @@
 // Sagt, wo das Programm des gebauten Pakets liegt (technik/184), und prüft den Stand von node-pty darin.
 // Rein bis auf das Lesen der Dateien, damit ein Test es ohne Paket prüft.
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
@@ -41,6 +42,25 @@ export function ripgrepProblem(resources, target) {
 export function ripgrepProgram(resources, target) {
   const binary = target.startsWith('win32-') ? 'rg.exe' : 'rg'
   return join(resources, 'app.asar.unpacked', 'node_modules', '@vscode', `ripgrep-${target}`, 'bin', binary)
+}
+
+/**
+ * Der Fehler, wenn das ripgrep im Paket nicht läuft (suche/06): `rg --version`
+ * muss mit „ripgrep “ beginnen. Ein Programm für ein anderes System
+ * (`target` gegen `host`) startet hier nicht; dann `undefined`.
+ */
+export function ripgrepRunProblem(program, target, run = versionOf, host = `${process.platform}-${process.arch}`) {
+  if (target !== host || !existsSync(program)) return undefined
+  try {
+    const output = run(program)
+    return output.startsWith('ripgrep ') ? undefined : `ripgrep im Paket meldet keine Version: ${output.slice(0, 200)}`
+  } catch (error) {
+    return `ripgrep im Paket startet nicht: ${program} (${error instanceof Error ? error.message : String(error)})`
+  }
+}
+
+function versionOf(program) {
+  return execFileSync(program, ['--version'], { encoding: 'utf8', timeout: 10_000 })
 }
 
 /** Außerhalb des Archivs müssen Programm und Hinweis zur mitgelieferten Laufzeit liegen. */

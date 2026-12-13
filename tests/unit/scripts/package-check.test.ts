@@ -2,13 +2,14 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   jobObjectProblem,
   macProgramPath,
   nodePtyVersionProblem,
   ripgrepProblem,
-  ripgrepProgram
+  ripgrepProgram,
+  ripgrepRunProblem
 } from '../../../scripts/lib/package-check.mjs'
 
 describe('Job-Objekt im Windows-Paket (terminal/58)', () => {
@@ -77,5 +78,37 @@ describe('ripgrepProblem (suche/06)', () => {
     mkdirSync(join(program, '..'), { recursive: true })
     writeFileSync(program, '')
     expect(ripgrepProblem(resources, 'linux-x64')).toBeUndefined()
+  })
+})
+
+describe('ripgrepRunProblem (suche/06)', () => {
+  it('startet rg nur auf dem System des Pakets und verlangt eine Versionszeile', ({ onTestFinished }) => {
+    const dir = mkdtempSync(join(tmpdir(), 'minimap-ripgrep-'))
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
+    const program = join(dir, 'rg')
+    const run = vi.fn(() => 'ripgrep 15.0.0 (rev abc)\n')
+    expect(ripgrepRunProblem(program, 'linux-x64', run, 'linux-x64')).toBeUndefined()
+    expect(run).not.toHaveBeenCalled()
+    writeFileSync(program, '')
+    expect(ripgrepRunProblem(program, 'darwin-arm64', run, 'linux-x64')).toBeUndefined()
+    expect(run).not.toHaveBeenCalled()
+    expect(ripgrepRunProblem(program, 'linux-x64', run, 'linux-x64')).toBeUndefined()
+    expect(run).toHaveBeenCalledWith(program)
+    expect(ripgrepRunProblem(program, 'linux-x64', () => 'Hallo', 'linux-x64')).toBe(
+      'ripgrep im Paket meldet keine Version: Hallo'
+    )
+    const broken = () => {
+      throw new Error('spawn EACCES')
+    }
+    expect(ripgrepRunProblem(program, 'linux-x64', broken, 'linux-x64')).toBe(
+      `ripgrep im Paket startet nicht: ${program} (spawn EACCES)`
+    )
+  })
+
+  it('startet das ripgrep aus node_modules wirklich', () => {
+    const target = `${process.platform}-${process.arch}`
+    const binary = process.platform === 'win32' ? 'rg.exe' : 'rg'
+    const program = join('node_modules', '@vscode', `ripgrep-${target}`, 'bin', binary)
+    expect(ripgrepRunProblem(program, target)).toBeUndefined()
   })
 })

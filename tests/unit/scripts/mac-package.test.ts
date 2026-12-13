@@ -36,7 +36,8 @@ describe('Paket für Apple Silicon', () => {
     add(`${pty}/package.json`, JSON.stringify({ version: manifest.dependencies['node-pty'] }))
     add(`${native}/pty.node`)
     add(`${native}/spawn-helper`)
-    add(ripgrep)
+    // Auf einem Mac startet die Prüfung ripgrep (`--version`).
+    add(ripgrep, "#!/bin/sh\necho 'ripgrep 15.0.0'\n")
   })
 
   afterEach(() => rmSync(dirname(app), { recursive: true, force: true }))
