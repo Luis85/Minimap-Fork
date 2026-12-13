@@ -52,6 +52,7 @@ function fixture(images: boolean) {
         }
       if (data['method'] === 'thread/start' || data['method'] === 'thread/resume')
         result = { thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' } }
+      if (data['method'] === 'turn/steer') result = { turnId: 'turn' }
       if (data['method'] === 'turn/start') result = { turn: { id: 'turn' } }
       notify(JSON.stringify({ id: data['id'], result }))
     }

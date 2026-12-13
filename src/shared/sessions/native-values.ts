@@ -49,6 +49,10 @@ export type NativeReason = v.InferOutput<typeof nativeReason>
 
 export const tool = v.strictObject({
   actionId,
+  observedAt: v.optional(sequence),
+  durationMs: v.optional(sequence),
+  exploration: v.optional(v.picklist(['read', 'search'])),
+  previewPath: v.optional(subject),
   action: v.picklist(['command', 'file', 'read', 'other']),
   target: v.optional(subject),
   cwd: v.optional(cwd),

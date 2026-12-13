@@ -3,7 +3,9 @@ import { createApp } from 'vue'
 import * as v from 'valibot'
 import repair from '../../fixtures/native-review/repair.json'
 import { nativeReview, comparedLines } from '../../src/shared/sessions/native-review'
+import { nativeChangesResult } from '../../src/shared/sessions/native-changes'
 import { native, conversation } from '../../src/shared/contract/native'
+import { savedDraft } from '../../src/shared/sessions/native-draft'
 import { applyNativeEvent, nativeEvent } from '../../src/shared/sessions/native-session'
 import { filledEntry } from '../../src/shared/contract/values'
 import { clipboard } from '../../src/shared/contract/clipboard'
@@ -47,7 +49,13 @@ function sidebarRun(fake: FakeTransport, value: v.InferOutput<typeof conversatio
     }
   })
   record({ kind: 'text-delta', text: 'Ich prüfe, ob die App nach dem Neustart das richtige Konto verwendet.' })
-  if (scenario !== 'queue') {
+  if (scenario === 'steer') {
+    fake.answer(native.steer, (input) => {
+      if (input.sessionId !== sessionId || input.runId !== runId) return { reason: 'wrong-run' }
+      record({ kind: 'steered', text: input.text }, true)
+      return { value: true }
+    })
+  } else if (scenario !== 'queue') {
     const request =
       scenario === 'claude'
         ? {
@@ -170,7 +178,48 @@ export function showNativeChat(fake: FakeTransport) {
       'Der Auftrag läuft weiter. Beim nächsten Öffnen lädt die App den aktuellen Stand und ergänzt die fehlenden Nachrichten.'
     )
   }
-  fake.answer(native.snapshot, () => ({ value }))
+  fake.answer(native.saveDraft, ({ draft }) => {
+    if (sidebar === 'steer') sessionStorage.setItem('test-draft', JSON.stringify(draft))
+    return { value: true }
+  })
+  fake.answer(native.snapshot, () => {
+    const raw = sidebar === 'steer' && sessionStorage.getItem('test-draft')
+    return { value: raw ? { ...value, draft: v.parse(savedDraft, JSON.parse(raw)) } : value }
+  })
+  let staged = false
+  let restored = false
+  fake.answer(native.changes, ({ scope, commandId }) => {
+    const workspace = scope === 'worktree'
+    const actions = workspace ? [staged ? 'unstage' : 'stage'] : ['revert']
+    const show = reviewMode && !restored && (scope !== 'turn' || commandId !== '1')
+    return {
+      value: v.parse(nativeChangesResult, {
+        cwd: config.cwd,
+        partial: false,
+        turns: value.history.map(({ commandId, prompt }) => ({ commandId, prompt })),
+        files: show
+          ? [
+              {
+                entry: repair.entry,
+                version: repair.version,
+                sequence: 7,
+                state: 'modified',
+                origin: workspace ? 'workspace' : 'agent',
+                actions,
+                before: repair.before,
+                after: repair.after,
+                hunks: [{ start: 3, removed: ['  return !active'], added: ['  return active'] }]
+              }
+            ]
+          : []
+      })
+    }
+  })
+  fake.answer(native.changeFile, ({ action }) => {
+    if (action === 'revert') restored = true
+    else staged = action === 'stage'
+    return { value: true }
+  })
   fake.answer(native.files, () => ({
     value: v.parse(v.array(filledEntry), sidebar ? [sidebarFile] : ['src/main.ts', 'src/index.ts', 'README.md'])
   }))
@@ -186,6 +235,7 @@ export function showNativeChat(fake: FakeTransport) {
       features: {
         stream: 'confirmed',
         references: 'confirmed',
+        steer: sidebar === 'steer' ? 'confirmed' : 'unsupported',
         skills: sidebar === 'claude' ? 'unsupported' : 'confirmed',
         attachments: 'confirmed',
         ...(sidebar === 'approval' || sidebar === 'claude'

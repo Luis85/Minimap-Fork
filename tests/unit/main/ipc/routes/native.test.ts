@@ -43,6 +43,90 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = nativeApp
   return { a, b, other, data, provider, open, call, send, scopes, sessions, claude }
 }
 describe('Native Sessions am Router', () => {
+  it('zweigt in einen eigenen Thread mit Entwurf ab und sendet weder Freigaben noch Nachrichten', async () => {
+    const { open, call, a, other, provider } = setup('complete')
+    const input = await open()
+    const started = await call(native.start, input, a)
+    if ('reason' in started) throw Error(started.reason)
+    const { snapshot } = started.value
+    const request = {
+      sessionId: input.sessionId,
+      commandId: input.commandId,
+      sequence: snapshot.sequence,
+      text: 'Bisheriger Kontext',
+      name: 'Abzweigung'
+    }
+    const start = vi.spyOn(provider, 'start')
+    expect(await call(native.fork, request, other)).toHaveProperty('reason', 'missing')
+    expect(await call(native.fork, { ...request, sequence: 0 }, a)).toHaveProperty('reason', 'busy')
+    expect(await call(native.fork, { ...request, commandId: 'fremd' }, a)).toHaveProperty('reason', 'invalid-input')
+    const fork = await call(native.fork, request, a)
+    if ('reason' in fork) throw Error(fork.reason)
+    expect(fork.value.snapshot.threadId).not.toBe(snapshot.threadId)
+    expect(await call(native.snapshot, fork.value.snapshot.sessionId, a)).toMatchObject({
+      value: { history: [], draft: { text: request.text, items: [], references: [] } }
+    })
+    expect(start).not.toHaveBeenCalled()
+    const query = { sessionId: snapshot.sessionId, scope: 'session' as const }
+    expect(await call(native.changes, query, other)).toHaveProperty('reason', 'missing')
+    expect(await call(native.changes, query, a)).toMatchObject({ value: { files: [], turns: [{ commandId: 'one' }] } })
+    expect(
+      await call(native.changeFile, { ...query, entry: 'file', version: 'fake', action: 'revert' }, a)
+    ).toHaveProperty('reason', 'invalid-input')
+  })
+  it('speichert Entwürfe mit Versionsschutz getrennt vom Verlauf und an die Umgebung gebunden', async () => {
+    const { open, call, data, a, b, other } = setup()
+    const { sessionId, options } = await open()
+    const draft = {
+      revision: 'first',
+      text: 'Merken',
+      quote: 'Text',
+      references: [],
+      items: [{ id: 'one', text: 'Später', quote: '', references: [], options }]
+    }
+    const input = { sessionId, previous: null, draft }
+    expect(await call(native.saveDraft, input, other)).toEqual({ reason: 'missing' })
+    expect(await call(native.saveDraft, input, a)).toEqual({ value: true })
+    expect(await call(native.saveDraft, { ...input, draft: { ...draft, revision: 'second' } }, b)).toEqual({
+      reason: 'busy'
+    })
+    const next = setup('wait', data)
+    expect(await next.call(native.snapshot, sessionId, next.a)).toMatchObject({ value: { draft, history: [] } })
+    vi.spyOn(data, 'update').mockImplementationOnce(() => {
+      throw Error('Schreiben fehlgeschlagen')
+    })
+    expect(
+      await next.call(native.saveDraft, { ...input, previous: 'first', draft: { ...draft, revision: 'retry' } }, next.a)
+    ).toHaveProperty('reason', 'storage')
+    expect(await next.call(native.snapshot, sessionId, next.a)).toMatchObject({ value: { draft } })
+  })
+  it('lenkt nur den passenden Lauf ohne ausstehende Entscheidung um', async () => {
+    const { open, call, a, provider, data } = setup()
+    const attached = vi.spyOn(provider, 'open')
+    const message = await open()
+    const result = await call(native.start, message, a)
+    if ('reason' in result || result.value.snapshot.phase !== 'active') throw Error('Lauf fehlt')
+    const { sessionId, runId } = result.value.snapshot
+    const input = { sessionId, runId, text: 'Korrektur' }
+    expect(await call(native.steer, input, a)).toHaveProperty('reason', 'unsupported')
+    provider.steer = vi.fn().mockResolvedValue({ value: true })
+    expect(await call(native.steer, { ...input, runId: 'other' }, a)).toHaveProperty('reason', 'wrong-run')
+    expect(await call(native.steer, input, a)).toEqual({ value: true })
+    expect(provider.steer).toHaveBeenCalledOnce()
+    const notify = attached.mock.calls[0]![1]
+    notify({ ...input, kind: 'steered', sequence: 3 })
+    const reopened = setup('wait', data)
+    const snapshot = await reopened.call(native.snapshot, sessionId, reopened.a)
+    if ('reason' in snapshot) throw Error(snapshot.reason)
+    expect(snapshot.value.history[0]?.events).toContainEqual({ ...input, kind: 'steered', sequence: 3 })
+    const question = setup('question')
+    const pending = await question.call(native.start, await question.open(), question.a)
+    if ('reason' in pending || pending.value.snapshot.phase !== 'active') throw Error('Rückfrage fehlt')
+    const state = pending.value.snapshot
+    expect(
+      await question.call(native.steer, { sessionId: state.sessionId, runId: state.runId, text: 'Später' }, question.a)
+    ).toHaveProperty('reason', 'busy')
+  })
   it('bindet auch nach Neustart an denselben Anbieter und sperrt die CLI-ID für das Terminal', async () => {
     const { open, call, a, sessions, data } = setup('complete')
     await open()

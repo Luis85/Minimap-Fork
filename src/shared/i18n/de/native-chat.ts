@@ -1,20 +1,6 @@
+import { nativeQueue } from './native-queue'
 export const nativeChat = {
-  queue: {
-    title: 'Warteschlange',
-    add: 'Einreihen',
-    active: 'Weiter nach erfolgreichem Abschluss',
-    paused: 'Pausiert',
-    pending: 'Wird gesendet …',
-    pause: 'Pausieren',
-    remove: 'Entfernen',
-    edit: 'Nachricht bearbeiten',
-    apply: 'Übernehmen',
-    next: 'Nächste senden',
-    retry: 'Als neuen Auftrag senden',
-    failed: 'Start nicht bestätigt. Prüfe vor dem erneuten Senden den Verlauf.',
-    restricted: 'Einreihen ist nur mit „Nur lesen“ möglich.',
-    hint: 'Nur lesen · Das Schließen des Felds pausiert die Warteschlange. Beim Neuladen oder Schließen des Fensters wird sie gelöscht.'
-  },
+  queue: nativeQueue,
   nativeManagement: {
     close: 'Agenten-Session beenden',
     closeHint: 'Der Verlauf bleibt unter „Beendet“ lesbar. Du kannst die Session dort fortsetzen.',

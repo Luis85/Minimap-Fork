@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import { commandKeys } from '../../../../shared/commands'
 import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
@@ -8,22 +8,18 @@ import { useNativeFind } from '../../composables/use-native-find'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
-import { usePaneHandle } from '../../composables/use-pane-handle'
 import { isAtEnd } from '../../sessions/reading'
-import { statusClass } from '../../sessions/status'
 import { useViewStore } from '../../stores/view'
-import PaneActions from '../frame/PaneActions.vue'
-import TicketLink from '../workflow/TicketLink.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
-import NativeContext from './NativeContext.vue'
+import NativeChatHeader from './NativeChatHeader.vue'
 import NativeComposer from './NativeComposer.vue'
 import { addReference } from '../../sessions/native-references'
 import { useDragStore } from '../../stores/drag'
-import SplitSessionButton from './SplitSessionButton.vue'
 import NativeTranscript from './NativeTranscript.vue'
 import NativeRunStatus from './NativeRunStatus.vue'
 import NativeReview from './NativeReview.vue'
+import NativeChanges from './NativeChanges.vue'
 import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
@@ -33,8 +29,6 @@ const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; p
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
 const view = useViewStore()
-const actions = useTemplateRef('actions')
-const handle = usePaneHandle(() => props.pane)
 const {
   snapshot,
   draft,
@@ -56,21 +50,20 @@ const {
 } = useNativeChat(props.sessionId)
 const drag = useDragStore()
 const activePane = computed(() => !props.pane || view.activePane === props.pane)
-const highlighted = computed(() => view.isSplit && view.activePane === props.pane)
 const receiving = computed(() => drag.dragging === 'file' && view.activePane === props.pane)
-const statusWord = computed(() => (status.value ? messages.value.status.session[status.value] : t.value.loading))
-const sessionKind = computed(() =>
-  [messages.value.sessionDialogs.newSession.native.native, snapshot.value?.providerId].filter(Boolean).join(' · ')
-)
 const problem = computed(() => {
   if (disconnected.value) return t.value.error
   if (contextProblem.value) return messages.value.nativeReferences[contextProblem.value]
   return profileRefused.value ? messages.value.nativeOptions.denied : t.value.refused
 })
 const field = useTemplateRef('field')
-const context = useTemplateRef('context')
+const header = useTemplateRef('header')
 const history = useTemplateRef('history')
+const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
+const branch = ref<string>()
 const reviewing = ref<number>()
+const viewOnly = computed(() => busy.value || disconnected.value)
+const findCount = computed(() => snapshot.value?.sequence ?? rows.length)
 const findKeys = commandKeys(api.host.id, 'native-find')
 const search = useTemplateRef('search')
 const findButton = useTemplateRef('findButton')
@@ -135,18 +128,17 @@ function quote(text: string) {
 </script>
 <template>
   <section class="native-chat" :class="{ inspecting: reviewing !== undefined, receiving }">
-    <header v-bind="handle" :class="{ active: highlighted }" @contextmenu="actions?.openMenuAt($event)">
-      <div class="identity">
-        <h1 :title="title"><AppIcon name="layers" /><bdi class="truncate">{{ title }}</bdi></h1>
-        <div class="facts">
-          <span class="status-label" role="status" :class="statusClass(status)">
-            <span v-if="status" class="status-dot" aria-hidden="true"></span>
-            <span class="status-word">{{ statusWord }}</span>
-          </span>
-          <TicketLink :session-id="sessionId" />
-          <span class="kind truncate">{{ sessionKind }}</span>
-        </div>
-      </div>
+    <NativeChatHeader
+      ref="header"
+      :session-id="sessionId"
+      :title="title"
+      :pane="pane"
+      :status="status"
+      :snapshot="snapshot"
+      :draft="draft"
+      :cwd="cwd"
+    >
+      <NativeChanges v-if="snapshot" :snapshot="snapshot" :disabled="viewOnly" @focus="field?.focus()" />
       <button
         ref="findButton"
         type="button"
@@ -160,18 +152,8 @@ function quote(text: string) {
       >
         <AppIcon name="search" />
       </button>
-      <NativeContext v-if="snapshot" ref="context" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
-      <PaneActions v-if="pane" ref="actions" :pane="pane" beside />
-      <SplitSessionButton v-else />
-    </header>
-    <NativeFind
-      v-if="searching"
-      ref="search"
-      :history="history"
-      :count="rows.length"
-      :texts="texts"
-      @close="closeFind"
-    />
+    </NativeChatHeader>
+    <NativeFind v-if="searching" ref="search" :history="history" :count="findCount" :texts="texts" @close="closeFind" />
     <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
       <button v-if="skipHistory" class="button skip" type="button" @click="field?.focus()">
         {{ t.toMessage }}
@@ -184,10 +166,20 @@ function quote(text: string) {
         :ready="status === 'free'"
         :provider="snapshot?.providerId"
         @quote="quote"
+        @fork="branch = $event"
         @restore="restorePrompt"
         @review="inspect"
       />
     </div>
+    <NativeFork
+      v-if="branch && snapshot"
+      :command-id="branch"
+      :snapshot="snapshot"
+      :rows="rows"
+      :texts="texts"
+      :title="title"
+      @close="branch = undefined"
+    />
     <footer>
       <div class="column">
         <button v-if="!atEnd" type="button" class="button latest" @click="latest">{{ t.latest }}</button>
@@ -221,7 +213,7 @@ function quote(text: string) {
           :busy="busy"
           @submit="submit"
           @interrupt="interrupt"
-          @context="context?.show($event)"
+          @context="header?.showContext($event)"
         />
         <NativeQueue v-else :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>
@@ -274,54 +266,6 @@ function quote(text: string) {
     display: none;
   }
 }
-header {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  flex: none;
-  padding-inline: 12px;
-  height: var(--header-height, 62px);
-  border-bottom: 1px solid var(--line);
-  background: var(--sidebar);
-}
-header.active {
-  background: var(--accent-bg);
-  border-top: 2px solid var(--accent);
-}
-.identity {
-  min-width: 0;
-  flex: 1;
-}
-h1,
-.facts {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  margin: 0;
-  min-width: 0;
-}
-h1 {
-  font-size: var(--text-l);
-  font-weight: 670;
-  line-height: 1.3;
-}
-h1 :deep(svg) {
-  width: 16px;
-  height: 16px;
-  color: var(--muted);
-}
-.facts {
-  margin-top: 3px;
-  font-size: var(--text-s);
-  white-space: nowrap;
-  color: var(--muted);
-}
-h1 :deep(svg),
-.status-label {
-  flex: none;
-}
 .skip {
   position: absolute;
   inset: auto auto auto 12px;
@@ -349,11 +293,6 @@ h1 :deep(svg),
   color: var(--accent);
   background: var(--selected);
 }
-@container (max-width:355px) {
-  header :deep(.split-session) {
-    display: none;
-  }
-}
 .column {
   max-width: 720px;
   margin-inline: auto;
@@ -375,18 +314,8 @@ footer {
   z-index: 21;
 }
 @container (max-width:420px) {
-  .kind,
-  .facts :deep(button),
-  .facts :deep(.link-failed),
-  h1 :deep(svg) {
-    display: none;
-  }
   .history {
     scrollbar-gutter: auto;
-  }
-  header {
-    padding-inline: 6px;
-    gap: 2px;
   }
 }
 </style>

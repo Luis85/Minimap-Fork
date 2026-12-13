@@ -8,7 +8,10 @@ import { inboxProfile } from './inboxProfile'
 import { language } from './language'
 import { menu } from './menu'
 import { nativeChat } from './native-chat'
+import { nativeFork } from './native-fork'
+import { nativeExecution } from './native-execution'
 import { nativeOptions } from './native-options'
+import { nativeChanges } from './native-changes'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
@@ -19,9 +22,12 @@ import { workflow } from './workflow'
 import { workspace } from './workspace'
 
 export const de = {
+  nativeChanges,
   nativeReferences,
   nativeOptions,
   nativeChat,
+  nativeFork,
+  nativeExecution,
   nativeDecision: {
     command: 'Befehl ausführen?',
     file: 'Dateiänderung erlauben?',

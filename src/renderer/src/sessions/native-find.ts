@@ -51,8 +51,12 @@ export function highlightMatch(range: Range, block: HTMLElement) {
 }
 
 export function revealMatch(history: HTMLElement, range: Range, block: HTMLElement) {
-  const details = block.closest('details')
-  if (details && block.tagName !== 'SUMMARY') details.open = true
+  let details = block.closest('details')
+  if (block.tagName === 'SUMMARY') details = details?.parentElement?.closest('details') ?? null
+  while (details) {
+    details.open = true
+    details = details.parentElement?.closest('details') ?? null
+  }
   const scroll = range.startContainer.parentElement?.closest('pre')
   if (scroll) {
     const bounds = scroll.getBoundingClientRect()

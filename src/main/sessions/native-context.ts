@@ -8,7 +8,8 @@ import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
 type Ref = NativeDraft['references'][number]
 type Checked = { index: number; text: string }
 type Valid = (reference: Extract<Ref, { kind: 'review-line' }>) => Promise<boolean>
-export type ContextFiles = Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>
+export type ContextFiles = Pick<EnvironmentFiles, 'readText'> &
+  Partial<Pick<EnvironmentFiles, 'list' | 'resolve' | 'update' | 'remove'>>
 
 const ignored = ['.git', 'node_modules']
 function collect(folder: EntryPath, items: FolderEntry[], folders: EntryPath[], value: EntryPath[]) {

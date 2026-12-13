@@ -20,6 +20,7 @@ import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData } from '../adapters/claude-data'
 import { fileWatcher } from '../adapters/chokidar/file-watcher'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
+import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { unixPty } from '../adapters/node-pty/unix'
@@ -54,6 +55,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
         : unixPty(log),
     appData: createAppData,
     native: {
+      index: nativeIndex(platform),
       codex: (appFiles) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version),
       claude: () => nativeClaudeProvider(platform)
     },

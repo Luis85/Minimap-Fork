@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { savedDraft } from '../../shared/sessions/native-draft'
 import { name } from '../../shared/contract/values'
 import { conversation } from '../../shared/contract/native'
 import type { NativeEvent } from '../../shared/sessions/native-session'
@@ -9,6 +10,7 @@ import type { NativeReply } from '../ports/native-agent-provider'
 const entry = v.strictObject({
   kind: v.literal('native'),
   environment: cwd,
+  draft: v.optional(v.fallback(v.optional(savedDraft), undefined)),
   title: v.optional(name),
   refusals: v.optional(v.array(v.strictObject({ commandId: identifier, reason: nativeReason }))),
   lastActivity: v.optional(v.number()),
