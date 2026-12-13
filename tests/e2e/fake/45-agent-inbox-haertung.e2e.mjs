@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { host } from '../support/driver.mjs'
 import {
@@ -14,27 +14,33 @@ import {
   windows
 } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
-import {
-  environmentReady,
-  openFolder,
-  pick,
-  project,
-  showStartPage,
-  switchToNewWindow,
-  withDialogs
-} from './support/shared.mjs'
+import { environmentReady, pick, switchToNewWindow, withDialogs } from './support/shared.mjs'
 import {
   changeLimits,
   chatRoot,
   deliverySnapshot,
   inboxFixture,
+  inboxMarkdown,
   openInbox,
   owner,
   qaAgent,
   qaRelay,
   snapshot,
+  selectInboxMessages,
   waitForDelivery
 } from './support/inbox-fixture.mjs'
+
+// Der Umschalter der Titelleiste öffnet den gewählten Ordner neben Nordlicht.
+// Das ursprüngliche Fenster bleibt für die anschließende Gegenprobe offen.
+async function openBeside(folder) {
+  await withDialogs(async ({ choose }) => {
+    await pick(choose, folder)
+    const known = windows()
+    await find('.folder-switcher .switch').click()
+    await find('.folder-switcher').getByRole('menuitem', { name: 'Ordner öffnen …', exact: true }).click()
+    await switchToNewWindow(known, environmentReady)
+  })
+}
 
 const started = (messageId) => waitForDelivery(messageId, 'running')
 const completed = (messageId) => waitForDelivery(messageId, 'completed')
@@ -43,58 +49,103 @@ nordlicht(({ openProject }) => {
   test('nimmt nach einem Absturz nur bekannte wartende Zustellungen wieder auf', async () => {
     test.setTimeout(75_000)
     const files = inboxFixture()
-    let before
     try {
       await files.profile(qaAgent)
       const thread = await files.thread('Neustart der Inbox')
       const historical = await files.message(thread, 'Historische Frage INBOX_REPLY')
       await openProject()
       await openInbox()
-      before = (await deliverySnapshot()).settings
       const running = await files.message(thread, 'INBOX_WAIT')
       await started(running)
-      await changeLimits({ paused: true })
+      // Eine fehlgeschlagene Wiederherstellung darf nachfolgende Fälle nicht global anhalten.
       const pending = await files.thread('Vorgemerkte Zustellung')
+      await waitUntil(async () => (await snapshot()).threads.some((t) => t.id === pending.id))
+      const pause = async (paused) =>
+        inPage(({ threadId, paused }) => window.minimap.inbox.pauseThread({ threadId, paused }), {
+          threadId: pending.id,
+          paused
+        })
+      expect(await pause(true)).toEqual({ ok: true })
       const queued = await files.message(pending, 'INBOX_REPLY')
-      await waitForDelivery(queued, 'queued')
+      expect((await waitForDelivery(queued, 'queued')).attempt).toBe(0)
 
       await host.process.crashMain()
-      await restartApp({ afterCrash: true })
+      await test.step('Nach Absturz mit demselben Profil starten', () => restartApp({ afterCrash: true }))
       await openProject()
       await openInbox()
+      expect((await deliverySnapshot()).pausedThreads).toContain(pending.id)
       const uncertain = await waitForDelivery(running, 'uncertain')
       expect(uncertain.attempt).toBe(1)
       expect((await waitForDelivery(queued, 'queued')).attempt).toBe(0)
-      await changeLimits({ paused: false })
+      expect(await pause(false)).toEqual({ ok: true })
       expect((await completed(queued)).attempt).toBe(1)
       const relevant = (await deliverySnapshot()).deliveries.filter(({ threadId }) => threadId === thread.id)
       expect(relevant.find(({ messageId }) => messageId === running)).toMatchObject({ status: 'uncertain', attempt: 1 })
       expect(relevant.some(({ messageId }) => messageId === historical)).toBe(false)
     } finally {
-      try {
-        if (before) await changeLimits(before)
-      } finally {
-        await files.cleanup()
-      }
+      await files.cleanup()
     }
   })
 
   test('behandelt mit dem Branch geladene Nachrichten als Historie', async () => {
+    const primary = await openProject()
+    await openInbox()
     const files = inboxFixture()
-    const git = join(project, '.git')
-    await mkdir(git)
+    // Nordlicht bleibt ein bestätigter Ordner ohne Git. Die zweite Umgebung
+    // besitzt ihr eigenes Repository bereits vor der ersten Registrierung.
+    const root = await realpath(await mkdtemp(join(e2eRoot, 'inbox-checkout-')))
+    const git = join(root, '.git')
+    const agents = join(root, '.minimap', 'agents')
     const indexLock = join(git, 'index.lock')
+    const answers = join(e2eRoot, 'git-antworten.json')
+    let installed = false
+    async function checkout(branch, head, tracked = '') {
+      await writeFile(join(git, 'HEAD'), 'ref: refs/heads/' + branch + '\n')
+      const recorded = JSON.stringify([
+        { args: ['--version'], stdout: 'git version 2.48.1\n' },
+        {
+          cwd: root,
+          args: ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain'],
+          stdout: `worktree ${root.replaceAll('\\', '/')}\nHEAD ${head}\nbranch refs/heads/${branch}\n\n`
+        },
+        { cwd: root, args: ['ls-files', '--cached', '-z', '--', '.minimap/chats/'], stdout: tracked }
+      ])
+      if (!installed) {
+        await writeFile(answers, recorded, { flag: 'wx' })
+        installed = true
+        return
+      }
+      const staging = join(git, 'wechsel.tmp')
+      await writeFile(staging, recorded, { flag: 'wx' })
+      await rename(staging, answers)
+    }
     try {
-      await writeFile(join(git, 'HEAD'), 'ref: refs/heads/inbox-vorher\n')
-      await files.profile(qaAgent)
-      await openProject()
+      await mkdir(git)
+      await checkout('inbox-vorher', 'a'.repeat(40))
+      await mkdir(agents, { recursive: true })
+      const id = qaAgent.slice('agent:'.length)
+      await writeFile(
+        join(agents, id + '.md'),
+        inboxMarkdown({ id, name: id, activation: 'addressed', allowed_targets: [owner] })
+      )
+      await openBeside(root)
       await openInbox()
       const initial = await snapshot()
-      // Der Fake bildet die Sperre und die Reihenfolge eines Checkouts am Dateisystem ab.
+      expect(initial.checkout).toBe('ref: refs/heads/inbox-vorher')
+      expect((await deliverySnapshot()).journalAvailable).toBe(true)
       await writeFile(indexLock, '', { flag: 'wx' })
-      const thread = await files.thread('Mit dem anderen Branch geladen')
+      const thread = await files.thread('Mit dem anderen Branch geladen', {}, join(root, '.minimap', 'chats'))
       const imported = await files.message(thread, 'INBOX_REPLY aus dem Checkout')
-      await writeFile(join(git, 'HEAD'), 'ref: refs/heads/inbox-nachher\n')
+      // Den gesperrten Zwischenstand tatsächlich vom laufenden Wächter lesen lassen.
+      await waitUntil(async () => {
+        const model = await snapshot()
+        return (
+          model.checkout === undefined &&
+          model.threads.some((chat) => chat.messages.some((message) => message.id === imported && !message.isNew))
+        )
+      })
+      const folder = '.minimap/chats/' + thread.id + '/'
+      await checkout('inbox-nachher', 'b'.repeat(40), folder + 'thread.md\0' + folder + imported + '.md\0')
       await unlink(indexLock)
       await waitUntil(async () => {
         const model = await snapshot()
@@ -104,15 +155,16 @@ nordlicht(({ openProject }) => {
           model.threads.some((chat) => chat.messages.some(({ id, isNew }) => id === imported && !isNew))
         )
       })
+      await selectInboxMessages()
       await expect(find('.chat-item*=Mit dem anderen Branch geladen')).toBeVisible()
+      expect((await deliverySnapshot()).deliveries.some(({ messageId }) => messageId === imported)).toBe(false)
       const fresh = await files.message(thread, 'INBOX_REPLY nach dem Checkout')
       await completed(fresh)
       expect((await deliverySnapshot()).deliveries.some(({ messageId }) => messageId === imported)).toBe(false)
     } finally {
-      await files.cleanup()
-      await rm(git, { recursive: true, force: true })
-      // Ohne Repository beginnt eine neue Grundlinie. Bis die Inbox das gesehen hat, würde sie
-      // Nachrichten des nächsten Falls als Historie übernehmen und nicht zustellen.
+      if (installed) await rm(answers, { force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 })
+      await switchTo(primary)
       await waitUntil(async () => (await snapshot()).checkout === null)
     }
   })
@@ -137,7 +189,10 @@ nordlicht(({ openProject }) => {
         correlation_id: seed
       })
       expect(await waitForDelivery(blocked, 'blocked')).toMatchObject({ reason: 'activation-limit', attempt: 0 })
-      await find('.chat-item*=Grenze über Chat hinweg').click()
+      await selectInboxMessages()
+      await find('.chat-list')
+        .getByRole('button', { name: /Grenze über Chat hinweg/ })
+        .click()
       await expect(find('.chain-stop')).toContainText('angehalten')
       await expect(find('.chain-stop')).toContainText('1 von 1')
     } finally {
@@ -189,13 +244,7 @@ nordlicht(({ openProject }) => {
         )
       ).toEqual([])
 
-      await showStartPage()
-      await withDialogs(async ({ choose }) => {
-        await pick(choose, foreign)
-        const known = windows()
-        await openFolder().click()
-        await switchToNewWindow(known, environmentReady)
-      })
+      await openBeside(foreign)
       await openInbox()
       expect((await snapshot()).threads.map(({ id }) => id)).toEqual([outside.id])
       expect((await deliverySnapshot()).deliveries).toEqual([])
@@ -230,18 +279,22 @@ nordlicht(({ openProject }) => {
       await attention.press('Enter')
       const article = find('[data-inbox-message="' + question + '"]')
       await expect(article).toBeFocused()
-      await expect(article.getByRole('button', { name: 'Entscheiden' })).toBeDisabled()
+      await expect(article.getByRole('button', { name: 'Entscheiden', exact: true })).toBeDisabled()
       const option = article.getByRole('radio', { name: 'Aktuell' })
       await option.press('Space')
-      await expect(article.getByRole('button', { name: 'Entscheiden' })).toBeEnabled()
+      await expect(article.getByRole('button', { name: 'Entscheiden', exact: true })).toBeEnabled()
 
-      const dismiss = article.getByRole('button', { name: 'Erledigen …' })
+      const more = article.getByRole('button', { name: 'Weitere Optionen zur Antwort', exact: true })
+      await more.press('Enter')
+      const dismiss = article.getByRole('button', { name: 'Erledigen …', exact: true })
+      await expect(dismiss).toBeVisible()
       await dismiss.press('Enter')
       const dialog = page().getByRole('dialog', { name: 'Erledigen ohne Antwort' })
       await expect(dialog.getByRole('textbox')).toBeFocused()
       await dialog.press('Escape')
       await expect(dialog).not.toBeAttached()
-      await expect(dismiss).toBeFocused()
+      await expect(dismiss).not.toBeVisible()
+      await expect(more).toBeFocused()
 
       const composer = find('.composer').getByRole('textbox', { name: 'Nachricht', exact: true })
       await composer.fill('Tastaturentwurf')

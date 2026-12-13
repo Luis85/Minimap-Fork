@@ -1,4 +1,4 @@
-import { showInbox } from './support/inbox-fixture.mjs'
+import { showInboxMessages, selectInboxMessages } from './support/inbox-fixture.mjs'
 import { randomUUID } from 'node:crypto'
 import { link, mkdir, rm, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -55,7 +55,7 @@ async function scenario(openProject, run) {
       created.push(path)
     }
     await openProject()
-    await showInbox()
+    await showInboxMessages()
     await waitUntil(() =>
       inPage(async () => {
         const model = await window.minimap.inbox.list()
@@ -155,7 +155,11 @@ nordlicht(({ openProject }) => {
           'Antworten'
         ].join('\n')
       })
-      await find('.chat-item*=Übergabe aus einem Agenten-Chat').click()
+      await expect(find('.inbox-body')).toBeAttached()
+      await selectInboxMessages()
+      await find('.chat-list')
+        .getByRole('button', { name: /Übergabe aus einem Agenten-Chat/ })
+        .click()
       await expect(find('.message-body*=Antwort der Ersatz-CLI')).toBeVisible()
       const response = (await thread(external.threadId))?.messages.find(({ kind }) => kind === 'response')
       expect(response).toMatchObject({ replyTo: external.messageId, correlationId: start.messageId, to: [relay] })
@@ -191,7 +195,11 @@ nordlicht(({ openProject }) => {
         body: 'INBOX_REPLY',
         round: true
       })
-      await find('.chat-item*=Drei Prüfungen in einer Runde').click()
+      await expect(find('.inbox-body')).toBeAttached()
+      await selectInboxMessages()
+      await find('.chat-list')
+        .getByRole('button', { name: /Drei Prüfungen in einer Runde/ })
+        .click()
       await waitUntil(
         async () => (await deliveries(threadId)).filter(({ status }) => status === 'completed').length === 3
       )

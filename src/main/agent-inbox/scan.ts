@@ -30,7 +30,13 @@ export interface InboxScan {
   complete: boolean
 }
 
-type ReadFiles = Pick<EnvironmentFiles, 'kind' | 'list' | 'readText' | 'checkReference'>
+// Passive Rückgaben können nur einen noch sichtbaren Auftrag mit
+// Antworterwartung fortsetzen. Ohne Auftrag gibt es keinen automatischen Start.
+export function hasDeliveryRequests(threads: InboxScan['threads']) {
+  return threads.some((thread) => thread.messages.some((m) => m.schemaVersion === 2 && m.expectsResponse))
+}
+
+type ReadFiles = Pick<EnvironmentFiles, 'kind' | 'list' | 'childNames' | 'readText' | 'checkReference'>
 type ReadProblem = { reason: InboxDiagnostic['reason'] }
 
 function isFile(entry: FolderEntry): boolean {
@@ -39,6 +45,15 @@ function isFile(entry: FolderEntry): boolean {
 
 function filesWithSuffix(entries: FolderEntry[]): FolderEntry[] {
   return entries.filter(({ name }) => name.endsWith('.md') && !name.startsWith('.'))
+}
+
+type Referenced = Pick<Thread, 'references'> & Pick<InboxMessage, 'context'>
+
+function pathsOf(item: Referenced) {
+  return [
+    ...item.references.flatMap((reference) => (reference.kind === 'epic' ? [] : [reference.path])),
+    ...(item.context?.artifacts ?? [])
+  ]
 }
 
 class Scan {
@@ -104,13 +119,9 @@ class Scan {
     return { value, fingerprint: text.version }
   }
 
-  async safeReferences(
-    entry: EntryPath,
-    kind: 'thread' | 'message',
-    data: Pick<Thread, 'references'>
-  ): Promise<boolean> {
-    for (const reference of data.references) {
-      if (reference.kind !== 'epic' && (await this.files.checkReference(this.root, reference.path)) === undefined) {
+  async safeReferences(entry: EntryPath, kind: 'thread' | 'message', data: Referenced): Promise<boolean> {
+    for (const path of pathsOf(data)) {
+      if ((await this.files.checkReference(this.root, path)) === undefined) {
         this.problem(entry, kind, 'unsafe-reference')
         return false
       }
@@ -200,7 +211,7 @@ class Scan {
     }
   }
 
-  private async threadMetadata(folder: EntryPath, id: string, entries: FolderEntry[]): Promise<Thread | undefined> {
+  async threadMetadata(folder: EntryPath, id: string, entries: FolderEntry[]): Promise<Thread | undefined> {
     const metadata = entries.find((entry) => entry.name === 'thread.md')
     const entry = childEntry(folder, 'thread.md')
     if (!metadata) {
@@ -215,6 +226,78 @@ class Scan {
     }
     if (await this.safeReferences(entry, 'thread', thread.value)) return thread.value
   }
+}
+
+// Für das Senden in einen bestehenden Chat genügt eine sichtbare, eindeutige
+// Nachricht. Andere Unterhaltungen liefern nur Dateinamen, niemals Inhalte.
+async function otherNames(scan: Scan, files: ReadFiles, root: AbsolutePath, folders: FolderEntry[], threadId: string) {
+  const names = new Set<string>()
+  const others = folders.filter(
+    (item) => item.kind === 'folder' && item.name !== threadId && v.is(inboxIdSchema, item.name)
+  )
+  if (files.childNames && others.length > 0) {
+    const found = await files.childNames(
+      root,
+      chatDir,
+      others.map((entry) => entry.name)
+    )
+    return 'reason' in found ? undefined : found
+  }
+  for (let i = 0; i < others.length; i += threadBatchSize) {
+    await Promise.all(
+      others.slice(i, i + threadBatchSize).map(async (item) => {
+        const folder = childEntry(chatDir, item.name)
+        if (!folder) return
+        for (const entry of await scan.folder(folder)) names.add(entry.name)
+      })
+    )
+  }
+  return names
+}
+
+async function validParent(
+  scan: Scan,
+  folder: EntryPath,
+  entries: FolderEntry[],
+  other: Set<string>,
+  candidate: MessageCandidate
+) {
+  const parent = candidate.replyTo
+  if (!parent) return candidate.kind !== 'response' && candidate.kind !== 'decision'
+  if (parent === candidate.id || other.has(parent + '.md')) return false
+  const reply = entries.find((item) => item.name === parent + '.md')
+  return !!reply && !!(await scan.message(folder, candidate.threadId, reply))
+}
+
+async function visibleWitness(
+  scan: Scan,
+  folder: EntryPath,
+  entries: FolderEntry[],
+  other: Set<string>,
+  threadId: string,
+  actor: string
+) {
+  for (const found of filesWithSuffix(entries)) {
+    if (found.name === 'thread.md' || other.has(found.name)) continue
+    const candidate = await scan.message(folder, threadId, found)
+    if (!candidate || !(candidate.from === actor || candidate.to.includes(actor))) continue
+    if (await validParent(scan, folder, entries, other, candidate)) return candidate
+  }
+}
+
+export async function visibleThread(files: ReadFiles, root: AbsolutePath, threadId: string, actor: string) {
+  const scan = new Scan(files, root)
+  const folder = childEntry(chatDir, threadId)
+  if (!folder || !v.is(inboxIdSchema, threadId)) return
+  const folders = await scan.folder(chatDir)
+  if (!folders.some((item) => item.kind === 'folder' && item.name === threadId)) return
+  const entries = await scan.folder(folder)
+  const thread = await scan.threadMetadata(folder, threadId, entries)
+  if (!thread?.participants.includes(actor)) return
+  const other = await otherNames(scan, files, root, folders, threadId)
+  if (!other || !scan.result.complete) return
+  const witness = await visibleWitness(scan, folder, entries, other, threadId, actor)
+  if (witness) return { ...thread, messages: [witness] }
 }
 
 function reviewMessages(scan: InboxScan): void {
@@ -248,8 +331,7 @@ function relationshipProblem(
   return undefined
 }
 
-const hasFileReference = (item: Pick<Thread, 'references'>): boolean =>
-  item.references.some((reference) => reference.kind !== 'epic')
+const hasFileReference = (item: Referenced): boolean => pathsOf(item).length > 0
 
 function reusableThread(result: InboxScan): boolean {
   const thread = result.threads[0]
@@ -262,17 +344,24 @@ function reusableThread(result: InboxScan): boolean {
   )
 }
 
+export async function scanProfiles(files: ReadFiles, root: AbsolutePath, only?: readonly string[]) {
+  const scan = new Scan(files, root)
+  const metadata = await scan.folder(metadataDir)
+  if (metadata.some(({ name }) => name === 'agents')) {
+    for (const entry of filesWithSuffix(await scan.folder(profileDir))) {
+      if (!only || only.includes('agent:' + entry.name.slice(0, -3))) await scan.profile(entry)
+    }
+  }
+  return { scan, metadata }
+}
+
 async function scanInbox(
   files: ReadFiles,
   root: AbsolutePath,
   reuse: (entry: FolderEntry) => InboxScan | undefined,
   remember: Map<string, InboxScan>
 ): Promise<InboxScan> {
-  const scan = new Scan(files, root)
-  const metadata = await scan.folder(metadataDir)
-  if (metadata.some(({ name }) => name === 'agents')) {
-    for (const entry of filesWithSuffix(await scan.folder(profileDir))) await scan.profile(entry)
-  }
+  const { scan, metadata } = await scanProfiles(files, root)
   if (metadata.some(({ name }) => name === 'chats')) {
     const entries = await scan.folder(chatDir)
     // Ein Chat liest seine Dateien weiterhin nacheinander. Nur die Chats einer Gruppe lesen parallel.

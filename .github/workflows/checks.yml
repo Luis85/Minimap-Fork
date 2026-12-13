@@ -51,6 +51,9 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run lint
+        # Auf macOS erreicht ESLint mit den TypeScript-Projekten die 2-GiB-Grenze von Node 24.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
       # Schreibt auch coverage/coverage-final.json, die der nächste Schritt an fallow gibt (CRAP mit
       # gemessener Abdeckung, codebase-quality/13). Kein zweiter Testlauf.
       - run: npm test

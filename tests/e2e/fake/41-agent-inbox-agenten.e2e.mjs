@@ -1,4 +1,4 @@
-import { showInbox } from './support/inbox-fixture.mjs'
+import { openInbox } from './support/inbox-fixture.mjs'
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, restartApp, test } from '../support/harness.mjs'
@@ -10,13 +10,21 @@ const profile = (id) => join(agents, `${id}.md`)
 const dialog = () => find('.profile-dialog')
 
 async function openProfiles() {
-  await showInbox()
-  await find('button*=Agenten (', find('.inbox')).click()
+  await openInbox()
+  const inbox = find('.inbox')
+  const agentsTab = inbox.getByRole('button', { name: 'Agenten', exact: true })
+  await agentsTab.click()
+  await expect(agentsTab).toHaveAttribute('aria-current', 'page')
+  await inbox.getByRole('button', { name: 'Profile verwalten', exact: true }).click()
+  await expect(dialog().getByRole('heading', { name: 'Agenten', exact: true })).toBeVisible()
 }
 
 async function createProfile(name, id) {
   await find('button=Agent anlegen', dialog()).click()
   await dialog().getByLabel('Name', { exact: true }).fill(name)
+  await expect(dialog().locator('[name=agent-preset]')).toHaveValue('')
+  await dialog().locator('[name=agent-activation]').selectOption('addressed')
+  await find('button=Profil bearbeiten', dialog()).click()
   await expect(dialog().getByLabel('ID', { exact: true })).toHaveValue(id)
   await find('button=Speichern', dialog()).click()
   await expect(find('h1=Agenten', dialog())).toBeVisible()
@@ -45,8 +53,10 @@ nordlicht(({ openProject }) => {
       await expect(dialog().getByLabel('ID', { exact: true })).toHaveValue('e2e-pruefer')
       await dialog().getByLabel('Name', { exact: true }).fill('E2E Redaktion')
       await dialog().getByRole('radio', { name: 'manuell', exact: true }).check()
+      await dialog().locator('[name=communication]').selectOption('selected')
       await dialog().getByRole('checkbox', { name: 'E2E Autor', exact: true }).check()
       await find('button=Speichern', dialog()).click()
+      await find('button=Freigeben und speichern', dialog()).click()
       const renamed = find('li.agent-row*=E2E Redaktion', dialog())
       await expect(renamed).toContainText('e2e-pruefer')
       await expect(renamed).toContainText('manuell')

@@ -1,4 +1,6 @@
 import * as v from 'valibot'
+import type { ManagedInbox } from './managed'
+import type { InboxDispatch } from './dispatch'
 import { turnEventSchema, type TurnDecision, type TurnEvent, type TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
@@ -43,7 +45,7 @@ function terminalOutcome(event: TurnEvent, id: SessionId, permissionRequired: bo
   return undefined
 }
 
-export async function collectWithRebuild(
+async function collectWithRebuild(
   turns: AgentTurns,
   input: TurnInput,
   signal: AbortSignal,
@@ -55,6 +57,35 @@ export async function collectWithRebuild(
     return outcome
   const next = await rebuild()
   return next && !signal.aborted ? collectTurn(turns, next, signal, onText) : outcome
+}
+
+export async function runInboxTurn(
+  runtime: DeliveryRuntime,
+  turns: AgentTurns,
+  input: TurnInput,
+  turn: ActiveTurn,
+  callbacks: { live(): boolean; rebuild(): Promise<TurnInput | undefined>; changed(): void }
+): Promise<TurnOutcome> {
+  const {
+    row,
+    profile,
+    controller: { signal }
+  } = turn
+  if (!row.managed)
+    return collectWithRebuild(
+      turns,
+      input,
+      signal,
+      (chunk) => {
+        turn.prefix = (turn.prefix + chunk).slice(0, 65536)
+        callbacks.changed()
+      },
+      callbacks.rebuild
+    )
+  if (!runtime.managed) return { reason: 'permission-required' }
+  return runtime.managed.execute({ input, row, profile, signal, live: callbacks.live }, (candidate) =>
+    collectTurn(turns, candidate, signal, () => undefined)
+  )
 }
 
 export async function withinTurnDeadline<T>(remaining: number, expire: () => void, run: () => Promise<T>): Promise<T> {
@@ -99,6 +130,8 @@ export type InboxAnswer = {
 }
 
 export interface DeliveryRuntime {
+  managed?: ManagedInbox
+  dispatch?: InboxDispatch
   provider: Pick<AgentProvider, 'turns' | 'authStatus'>
   writeAnswer?(
     root: AbsolutePath,
@@ -157,7 +190,7 @@ export type ActiveTurn = {
   completion?: Promise<void>
 }
 
-export function turnStop(turn: ActiveTurn, now: number): Stop | undefined {
+function turnStop(turn: ActiveTurn, now: number): Stop | undefined {
   return turn.stop ?? (now >= turn.deadline.at ? turn.deadline.reason : undefined)
 }
 
@@ -173,7 +206,7 @@ type FinishedTurn = {
   live(): boolean
 }
 
-export async function finalizeTurn(
+async function finalizeTurn(
   runtime: Pick<DeliveryRuntime, 'writeAnswer' | 'sourceMatches'>,
   turn: FinishedTurn
 ): Promise<FinalTurn> {
@@ -248,7 +281,8 @@ async function writeDecision(
   decision: TurnDecision
 ): Promise<FinalTurn> {
   if (decision.kind === 'no_reply') return { status: 'completed' }
-  if (!answerAllowed(decision, message, profile, profileOf)) return { status: 'failed', reason: 'unauthorized' }
+  if (!answerAllowed(decision, message, profile, profileOf, !!row.managed))
+    return { status: 'failed', reason: 'unauthorized' }
   const saved = await runtime
     .writeAnswer?.(
       root,
@@ -268,32 +302,31 @@ async function writeDecision(
   return { status: 'uncertain', reason: 'answer-unconfirmed' }
 }
 
-export function answerTarget(decision: InboxAnswer['decision'], message: InboxMessage): string {
-  if (decision.kind === 'delegate') return decision.target
-  return decision.kind === 'request_human' ? 'human:owner' : message.from
+export function answerTargets(decision: InboxAnswer['decision'], message: InboxMessage): string[] {
+  if (decision.kind === 'delegate') return 'targets' in decision ? decision.targets : [decision.target]
+  return [decision.kind === 'request_human' ? 'human:owner' : message.from]
 }
 
 function answerAllowed(
   decision: InboxAnswer['decision'],
   message: InboxMessage,
   profile: AgentProfile,
-  profileOf: FinishedTurn['profileOf']
+  profileOf: FinishedTurn['profileOf'],
+  managed: boolean
 ): boolean {
-  const target = answerTarget(decision, message)
-  if (decision.kind === 'delegate') {
+  const targets = answerTargets(decision, message)
+  if (targets.length > 1 && (!managed || !message.continuation)) return false
+  const allowed = profileOf(profile.id)?.allowedTargets ?? []
+  return targets.every((target) => {
+    if (!profile.allowedTargets.includes(target) || !allowed.includes(target)) return false
+    if (decision.kind !== 'delegate') return true
     const recipient = profileOf(target.slice('agent:'.length))
-    if (
-      !recipient ||
-      recipient.activation === 'disabled' ||
-      target !== 'agent:' + recipient.id ||
-      recipient.id === profile.id
-    )
-      return false
-  }
-  return profile.allowedTargets.includes(target) && profileOf(profile.id)?.allowedTargets.includes(target) === true
+    if (!recipient || target !== 'agent:' + recipient.id || recipient.id === profile.id) return false
+    return recipient.provider === 'mailbox' || recipient.activation !== 'disabled'
+  })
 }
 
-export async function reserveApproval(
+async function reserveApproval(
   journal: Pick<DeliveryJournal, 'append'>,
   uuid: () => string,
   row: DeliveryRecord,
@@ -316,4 +349,30 @@ export function turnTemplate(
 
 export async function readProviderStatus(provider: DeliveryRuntime['provider']) {
   return provider.turns ? provider.authStatus().catch(() => 'unknown' as const) : 'unavailable'
+}
+
+/** V2 veröffentlicht den Abschluss mit dem reservierten Anspruch. Ein fehlender
+ * Beleg nach möglicher Wirkung lässt keine automatische Wiederholung zu. */
+export async function completeTurn(
+  runtime: DeliveryRuntime,
+  journal: DeliveryJournal,
+  row: DeliveryRecord,
+  turn: ActiveTurn,
+  now: () => number,
+  details: Omit<FinishedTurn, 'row' | 'stop'>
+) {
+  const stop = () => turnStop(turn, now())
+  const saved = await reserveApproval(journal, runtime.uuid, row, details.outcome, stop())
+  if (!saved) return
+  const managed = row.managed ? runtime.dispatch?.outcome(details.root, saved) : undefined
+  const final = await finalizeTurn(managed ? { ...runtime, writeAnswer: managed.writeAnswer } : runtime, {
+    ...details,
+    row: saved,
+    stop,
+    live: () => !stop() && details.live()
+  })
+  if (!managed) return { row: saved, ...final }
+  const receipt = await managed.confirm(final.status)
+  if (!receipt) return { row: saved, status: 'uncertain', reason: final.reason ?? 'interrupted' } as const
+  return { row: { ...saved, responseId: receipt.resultId ?? saved.responseId }, ...final }
 }
