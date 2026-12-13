@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 14: Bereich markieren und Aufnahmen
@@ -16,11 +16,11 @@ Bezug: [Spec](../spec.md) (S6, S7), [Konzept](../specs/design-studio.md), [Spike
 
 ## Abnahmekriterien
 
-- [ ] Aufnahme nur bei sichtbarer View (`Page.captureScreenshot` mit `clip` oder `capturePage`); im eingefrorenen Zustand wird aus dem Bild von `freeze` geschnitten; bei verborgener View kein CDP-Screenshot (`hidden`).
-- [ ] Das Bild ist in Gerätepixeln (Skalierung 2 → doppelte Kantenlänge) und trägt Dokumentgeneration, Viewport und Skalierung.
+- [x] Aufnahme nur bei sichtbarer View (`Page.captureScreenshot` mit `clip` oder `capturePage`); im eingefrorenen Zustand wird aus dem Bild von `freeze` geschnitten; bei verborgener View kein CDP-Screenshot (`hidden`).
+- [x] Das Bild ist in Gerätepixeln (Skalierung 2 → doppelte Kantenlänge) und trägt Dokumentgeneration, Viewport und Skalierung.
 - [ ] Ausschnitt stimmt mit der Vorschau überein, getrennt geprüft bei Bildschirm-Skalierung 1 und 1,5 und bei App-Zoom 1 und 1,5 (Windows, E2E mit Passmarken).
-- [ ] Eingabe x/y/Breite/Höhe mit Vorschau, Mindestgröße 8 × 8.
-- [ ] Aufnahmen höchstens 2 MiB, 100 MiB je Umgebung; nie unter `.minimap/`; in eingecheckten Dateien steht keine Aufnahme-ID (S7).
+- [x] Eingabe x/y/Breite/Höhe mit Vorschau, Mindestgröße 8 × 8.
+- [x] Aufnahmen höchstens 2 MiB, 100 MiB je Umgebung; nie unter `.minimap/`; in eingecheckten Dateien steht keine Aufnahme-ID (S7).
 
 ## Comments
 

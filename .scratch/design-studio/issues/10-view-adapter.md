@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 10: View-Adapter: WebContentsView, IPC und Lebenszyklus
@@ -16,21 +16,21 @@ Bezug: [Spec](../spec.md) (S6, S9), [Konzept](../specs/design-studio.md), [Spike
 
 ## Abnahmekriterien
 
-- [ ] Laden, Zurück, Vorwärts, Reload, Abbruch, Schließen und Crash im nativen E2E geprüft.
-- [ ] Gast ohne App-Preload, `sandbox`, `contextIsolation`, ohne `nodeIntegration`, in der flüchtigen Partition seiner registrierten Quelle (ohne `persist:`, je Quelle wiederverwendet, beim Schließen ihres letzten Tabs geleert); ein Cookie ist nach Schließen und Neuöffnen weg (E2E).
-- [ ] IPC `browser.report-bounds`, `browser.freeze`, `browser.hide`, `browser.thaw`, `browser.open-tab`, `browser.navigate`, `browser.history`, `browser.close-tab`, Ereignis `browser.snapshot-changed` wie im Vertrag aus Spike 03; Antworten als Wert oder `Refused<BrowserReason>`; ein fremder Sender (nicht der `WindowScope` des Tabs) wird abgewiesen (Test).
+- [x] Laden, Zurück, Vorwärts, Reload, Abbruch, Schließen und Crash im nativen E2E geprüft.
+- [x] Gast ohne App-Preload, `sandbox`, `contextIsolation`, ohne `nodeIntegration`, in der flüchtigen Partition seiner registrierten Quelle (ohne `persist:`, je Quelle wiederverwendet, beim Schließen ihres letzten Tabs geleert); ein Cookie ist nach Schließen und Neuöffnen weg (E2E).
+- [x] IPC `browser.report-bounds`, `browser.freeze`, `browser.hide`, `browser.thaw`, `browser.open-tab`, `browser.navigate`, `browser.history`, `browser.close-tab`, Ereignis `browser.snapshot-changed` wie im Vertrag aus Spike 03; Antworten als Wert oder `Refused<BrowserReason>`; ein fremder Sender (nicht der `WindowScope` des Tabs) wird abgewiesen (Test).
 - [ ] Bounds: Rechteck × `getZoomFactor()` des Senders, Kanten nach außen gerundet, ältere Geometrie-Generationen verworfen (Unit-Test); unter Windows bei Skalierung 2 und App-Zoom 0,8, 1, 1,25 und 1,5 keine unbedeckten Pixel der Gastfläche (E2E-Pixelprüfung).
-- [ ] Tabwechsel nimmt die inaktive View mit `removeChildView` ab; an inaktive Tabs gehen keine CDP-Abfragen.
+- [x] Tabwechsel nimmt die inaktive View mit `removeChildView` ab; an inaktive Tabs gehen keine CDP-Abfragen.
 - [ ] Einfrieren: `capturePage` als JPEG (Qualität um 85), dann `setVisible(false)` (nicht abnehmen), dann Fokus an die App; `thaw` zeigt die View wieder. Mit `docs/clickdummy.html` unter Windows bei Skalierung 2 bis verborgen p95 ≤ 150 ms (Spike 03: 134 ms).
 - [ ] Jedes Dokument (Laden, Reload, Wechsel der Herkunft, Absturz) erhöht `documentEpoch`; eine `NodeRef` einer älteren Generation ergibt `stale-document`, auch nach Navigation auf eine andere Herkunft, wo dieselbe `backendNodeId` einen anderen Knoten bezeichnet (E2E).
 - [ ] Absturz (`render-process-gone`): Ereignis `crashed`, laufende und neue CDP-Aufrufe enden sofort mit `crashed` statt zu hängen, Freigaben enden; Reload hängt den Debugger wieder an (E2E mit `forcefullyCrashRenderer`).
-- [ ] Jeder CDP-Aufruf hat eine Zeitgrenze (2 s, Aufnahme 3 s) und endet sonst mit `timeout`; `Page.captureScreenshot` wird bei verborgener View nie gerufen (`hidden`).
-- [ ] Debugger beim ersten Laden angehängt (S16); ein zweites Anhängen oder ein gelöster Debugger ergibt `capability-unavailable`, Ereignis `debugger-detached`.
-- [ ] `describe` liefert Rolle, Name, Test-ID, bis zu drei Vorfahren, Box-Modell und Layout-Stilsatz und verwirft `value` aus dem Accessibility-Baum (Test mit gefülltem Eingabefeld).
-- [ ] Esc im Gast über `before-input-event`: `preventDefault`, Fokus an die App, Ereignis `escape`.
-- [ ] Schließen in dieser Reihenfolge: Debugger lösen, `removeChildView`, `webContents.close()` ohne `waitForBeforeUnload`, auf `destroyed` mit Zeitgrenze warten; auch eine Seite mit `beforeunload` schließt.
-- [ ] `closeScope` beim Ende des Fensterbereichs: Fenster schließen mit angehängter View hinterlässt keine Gast-WebContents (E2E).
-- [ ] Nach 20 Zyklen (je 8 × Absturz, 8 × Schließen, 4 × `beforeunload`) ist `webContents.getAllWebContents()` wie vorher und `app.getAppMetrics()` zeigt keinen zusätzlichen Renderer (Q-03).
+- [x] Jeder CDP-Aufruf hat eine Zeitgrenze (2 s, Aufnahme 3 s) und endet sonst mit `timeout`; `Page.captureScreenshot` wird bei verborgener View nie gerufen (`hidden`).
+- [x] Debugger beim ersten Laden angehängt (S16); ein zweites Anhängen oder ein gelöster Debugger ergibt `capability-unavailable`, Ereignis `debugger-detached`.
+- [x] `describe` liefert Rolle, Name, Test-ID, bis zu drei Vorfahren, Box-Modell und Layout-Stilsatz und verwirft `value` aus dem Accessibility-Baum (Test mit gefülltem Eingabefeld).
+- [x] Esc im Gast über `before-input-event`: `preventDefault`, Fokus an die App, Ereignis `escape`.
+- [x] Schließen in dieser Reihenfolge: Debugger lösen, `removeChildView`, `webContents.close()` ohne `waitForBeforeUnload`, auf `destroyed` mit Zeitgrenze warten; auch eine Seite mit `beforeunload` schließt.
+- [x] `closeScope` beim Ende des Fensterbereichs: Fenster schließen mit angehängter View hinterlässt keine Gast-WebContents (E2E).
+- [x] Nach 20 Zyklen (je 8 × Absturz, 8 × Schließen, 4 × `beforeunload`) ist `webContents.getAllWebContents()` wie vorher und `app.getAppMetrics()` zeigt keinen zusätzlichen Renderer (Q-03).
 
 ## Comments
 

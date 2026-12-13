@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 17: Auftrag erstellen und an die Session zustellen
@@ -17,15 +17,15 @@ Bezug: [Spec](../spec.md) (S2, S5, S7, S8), [Konzept](../specs/design-studio.md)
 ## Abnahmekriterien
 
 - [ ] Vorschau über der Liste zeigt Session, Anweisung, Revisionen und Belege vor dem Senden; kein eigener Dialog (N2).
-- [ ] Die ID `ho-` (Zeit und Zufall) entsteht einmal beim Öffnen der Vorschau; Anlegen mit `createExclusive`; Doppelklick auf „Senden“ ergibt genau eine Datei (Test).
-- [ ] Der Auftrag entsteht genau einmal im Arbeitsordner der empfangenden Session (Hauptordner oder Worktree), nie an zwei Orten; der getippte Verweis nennt den relativen Pfad dorthin (Test mit Session im Worktree).
-- [ ] Frontmatter nur `schema_version`, `id`, `prototype`, `created_at`, `items` (je `note` und `revision`, 1–10); im Text Anweisung, je Rückmeldung eine eingefrorene Kopie mit der Nummer zum Zeitpunkt des Auftrags und `## Ergebnis`; keine Session-, Lauf-, Konto-ID, kein Profil und kein Zustellstand (S5, N14; Scan als Test).
-- [ ] Der Auftragstext bittet den Agenten, die Auftragsdatei mit seiner Arbeit zu committen.
-- [ ] Zustellstand („Wartet“, „Gesendet“, „Zurückgehalten“, verworfen), Session und Lauf stehen im lokalen Zustelljournal je Umgebung in den App-Daten; „Zugewiesen“ an der Rückmeldung leitet sich daraus ab (S5).
-- [ ] Session *frei*: Verweis-Prompt wird getippt und mit Enter gesendet; Zustellung „Gesendet“ (N10).
-- [ ] Session *läuft* oder *braucht dich*: Auftrag steht als „Wartet“ und geht raus, sobald sie *frei* ist; „Zurückhalten“ bricht ab. Höchstens ein wartender Auftrag je Session; nach Neustart „Zurückgehalten“, nie automatisch gesendet (N5).
-- [ ] Beendete oder anderswo laufende Session: „Fortsetzen und senden“ nach `nextAccess`.
-- [ ] Nach dem Anlegen schreibt die App nicht mehr in die Auftragsdatei, solange der Dateiweg gilt (S8); nie zwei schreibende Prozesse.
+- [x] Die ID `ho-` (Zeit und Zufall) entsteht einmal beim Öffnen der Vorschau; Anlegen mit `createExclusive`; Doppelklick auf „Senden“ ergibt genau eine Datei (Test).
+- [x] Der Auftrag entsteht genau einmal im Arbeitsordner der empfangenden Session (Hauptordner oder Worktree), nie an zwei Orten; der getippte Verweis nennt den relativen Pfad dorthin (Test mit Session im Worktree).
+- [x] Frontmatter nur `schema_version`, `id`, `prototype`, `created_at`, `items` (je `note` und `revision`, 1–10); im Text Anweisung, je Rückmeldung eine eingefrorene Kopie mit der Nummer zum Zeitpunkt des Auftrags und `## Ergebnis`; keine Session-, Lauf-, Konto-ID, kein Profil und kein Zustellstand (S5, N14; Scan als Test).
+- [x] Der Auftragstext bittet den Agenten, die Auftragsdatei mit seiner Arbeit zu committen.
+- [x] Zustellstand („Wartet“, „Gesendet“, „Zurückgehalten“, verworfen), Session und Lauf stehen im lokalen Zustelljournal je Umgebung in den App-Daten; „Zugewiesen“ an der Rückmeldung leitet sich daraus ab (S5).
+- [x] Session *frei*: Verweis-Prompt wird getippt und mit Enter gesendet; Zustellung „Gesendet“ (N10).
+- [x] Session *läuft* oder *braucht dich*: Auftrag steht als „Wartet“ und geht raus, sobald sie *frei* ist; „Zurückhalten“ bricht ab. Höchstens ein wartender Auftrag je Session; nach Neustart „Zurückgehalten“, nie automatisch gesendet (N5).
+- [x] Beendete oder anderswo laufende Session: „Fortsetzen und senden“ nach `nextAccess`.
+- [x] Nach dem Anlegen schreibt die App nicht mehr in die Auftragsdatei, solange der Dateiweg gilt (S8); nie zwei schreibende Prozesse.
 
 ## Comments
 

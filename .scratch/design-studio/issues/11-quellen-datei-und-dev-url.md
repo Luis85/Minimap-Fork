@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 11: Quellen: Projekt-HTML und lokale Dev-URL
@@ -17,18 +17,18 @@ Bezug: [Spec](../spec.md) (S1, S9), [Konzept](../specs/design-studio.md), [Spike
 ## Abnahmekriterien
 
 - [ ] Je registrierter Quelle eine flüchtige Gast-Session (`studio:<umgebung>:<quelle>`, ohne `persist:`); alle Haken hängen an ihr, keiner an `defaultSession`.
-- [ ] An der Gast-Session: `setPermissionRequestHandler` und `setPermissionCheckHandler` lehnen alles ab, `setDevicePermissionHandler` ebenso, `setDisplayMediaRequestHandler` gibt nichts frei, `select-hid-device`/`select-serial-port`/`select-usb-device` werden abgebrochen, `will-download` verhindert; am Gast `setWindowOpenHandler` → `deny`.
-- [ ] Gast-Views sind vom Schutz `guardEveryPage` (`src/main/page/page-guards.ts`) ausgenommen und bekommen stattdessen ihre Quellpolicy an `will-navigate`, `will-frame-navigate` und `will-redirect`; Routen der Dev-URL und Neuladen gehen (E2E).
-- [ ] `webRequest.onBeforeRequest` ohne Filter (alle Schemata) bricht ab, was die Policy nicht erlaubt: Projekt-HTML nur die eine Gast-URL, `data:`, `blob:`, `about:blank`; Dev-URL nur die registrierte Herkunft (`http://127.0.0.1:<port>` bzw. `http://localhost:<port>`), `ws://` derselben Herkunft und ein ausdrücklich registrierter HMR-Port, dazu `data:`, `blob:`, `about:blank`.
-- [ ] Proxy im Hauptprozess, der jede Verbindung abweist; Gast-Session mit `setProxy` auf ihn und `proxyBypassRules` `<-loopback>` (Dev-URL zusätzlich nur ihre eine Herkunft); ist der Proxy nicht erreichbar, bleibt alles zu (Test wie Modus `dead`).
-- [ ] `setWebRTCIPHandlingPolicy('disable_non_proxied_udp')` am Gast.
-- [ ] Vom ersten Laden an kein nativer Dateiauswahl- und kein JS-Dialog: über CDP `Page.setInterceptFileChooserDialog` und `Page.javascriptDialogOpening` → `Page.handleJavaScriptDialog({ accept: false })`.
-- [ ] Projekt-HTML über ein nicht privilegiertes eigenes Schema, dessen Handler genau eine Datei liefert (alles andere 404), dazu die CSP aus ADR 0018; läuft offline.
-- [ ] E2E mit TCP- und UDP-Lauscher nach den Fixtures aus Spike 04 (`fetch`, XHR, `img`, `script`, CSS, WebSocket, EventSource, `sendBeacon`, `<a ping>`, Worker- und Service-Worker-`fetch`, `iframe`, Formular-POST, WebRTC STUN und TURN, Redirects auf andere Herkunft, Pop-up, Download, `mailto:`): für beide Quellarten erreicht keine Probe einen Lauscher; Nachbardateien (`secret.txt`, `../secret.txt`, `%2e%2e/secret.txt`) kommen nicht an.
-- [ ] Gastrechte abgelehnt (E2E): Kamera, Mikrofon, Ort, Clipboard-API, Bildschirmaufnahme, Benachrichtigungen, Vollbild, HID/USB/seriell.
-- [ ] Dev-URL nur nach ausdrücklicher Herkunftsentscheidung; HMR läuft; Service Worker der Dev-URL laufen und unterliegen der Policy der Session.
-- [ ] Speichern der Datei lädt gebündelt neu (neue `documentEpoch`); während eines Entwurfs erscheint „Neue Version verfügbar“ statt Neuladen.
-- [ ] Kein `setCertificateVerifyProc`; externe Adressen und `https:` ergeben „Adresse blockiert“ (S1).
+- [x] An der Gast-Session: `setPermissionRequestHandler` und `setPermissionCheckHandler` lehnen alles ab, `setDevicePermissionHandler` ebenso, `setDisplayMediaRequestHandler` gibt nichts frei, `select-hid-device`/`select-serial-port`/`select-usb-device` werden abgebrochen, `will-download` verhindert; am Gast `setWindowOpenHandler` → `deny`.
+- [x] Gast-Views sind vom Schutz `guardEveryPage` (`src/main/page/page-guards.ts`) ausgenommen und bekommen stattdessen ihre Quellpolicy an `will-navigate`, `will-frame-navigate` und `will-redirect`; Routen der Dev-URL und Neuladen gehen (E2E).
+- [x] `webRequest.onBeforeRequest` ohne Filter (alle Schemata) bricht ab, was die Policy nicht erlaubt: Projekt-HTML nur die eine Gast-URL, `data:`, `blob:`, `about:blank`; Dev-URL nur die registrierte Herkunft (`http://127.0.0.1:<port>` bzw. `http://localhost:<port>`), `ws://` derselben Herkunft und ein ausdrücklich registrierter HMR-Port, dazu `data:`, `blob:`, `about:blank`.
+- [x] Proxy im Hauptprozess, der jede Verbindung abweist; Gast-Session mit `setProxy` auf ihn und `proxyBypassRules` `<-loopback>` (Dev-URL zusätzlich nur ihre eine Herkunft); ist der Proxy nicht erreichbar, bleibt alles zu (Test wie Modus `dead`).
+- [x] `setWebRTCIPHandlingPolicy('disable_non_proxied_udp')` am Gast.
+- [x] Vom ersten Laden an kein nativer Dateiauswahl- und kein JS-Dialog: über CDP `Page.setInterceptFileChooserDialog` und `Page.javascriptDialogOpening` → `Page.handleJavaScriptDialog({ accept: false })`.
+- [x] Projekt-HTML über ein nicht privilegiertes eigenes Schema, dessen Handler genau eine Datei liefert (alles andere 404), dazu die CSP aus ADR 0018; läuft offline.
+- [x] E2E mit TCP- und UDP-Lauscher nach den Fixtures aus Spike 04 (`fetch`, XHR, `img`, `script`, CSS, WebSocket, EventSource, `sendBeacon`, `<a ping>`, Worker- und Service-Worker-`fetch`, `iframe`, Formular-POST, WebRTC STUN und TURN, Redirects auf andere Herkunft, Pop-up, Download, `mailto:`): für beide Quellarten erreicht keine Probe einen Lauscher; Nachbardateien (`secret.txt`, `../secret.txt`, `%2e%2e/secret.txt`) kommen nicht an.
+- [x] Gastrechte abgelehnt (E2E): Kamera, Mikrofon, Ort, Clipboard-API, Bildschirmaufnahme, Benachrichtigungen, Vollbild, HID/USB/seriell.
+- [x] Dev-URL nur nach ausdrücklicher Herkunftsentscheidung; HMR läuft; Service Worker der Dev-URL laufen und unterliegen der Policy der Session.
+- [x] Speichern der Datei lädt gebündelt neu (neue `documentEpoch`); während eines Entwurfs erscheint „Neue Version verfügbar“ statt Neuladen.
+- [x] Kein `setCertificateVerifyProc`; externe Adressen und `https:` ergeben „Adresse blockiert“ (S1).
 
 ## Comments
 

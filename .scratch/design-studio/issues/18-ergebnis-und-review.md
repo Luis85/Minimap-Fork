@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 18: Ergebnis lesen und Rückmeldungen prüfen
@@ -16,15 +16,15 @@ Bezug: [Spec](../spec.md) (S2, S5, S8), [Konzept](../specs/design-studio.md), [S
 
 ## Abnahmekriterien
 
-- [ ] Das Studio beobachtet `handoffs/` im Hauptordner und in jedem aktiven Worktree, in dem eine Prototyp-Session arbeitet; ein Auftrag wird über seine ID gefunden, bei derselben ID an zwei Orten gilt der aktive Worktree vor dem Hauptordner (Test).
-- [ ] Ergebnis zu einer Rückmeldung setzt sie auf „Zur Prüfung“ (`review: in-review`, geschrieben über `update` mit `expect`) und lädt die Vorschau neu.
-- [ ] Wächter sammelt etwa 200 ms; vorübergehende Gründe (`missing`, `failed`, halber Text) führen zu erneutem Lesen, nicht zu „fehlerhaft“; eine Zeile `=======` im `## Ergebnis` ist kein Konflikt (Test).
+- [x] Das Studio beobachtet `handoffs/` im Hauptordner und in jedem aktiven Worktree, in dem eine Prototyp-Session arbeitet; ein Auftrag wird über seine ID gefunden, bei derselben ID an zwei Orten gilt der aktive Worktree vor dem Hauptordner (Test).
+- [x] Ergebnis zu einer Rückmeldung setzt sie auf „Zur Prüfung“ (`review: in-review`, geschrieben über `update` mit `expect`) und lädt die Vorschau neu.
+- [x] Wächter sammelt etwa 200 ms; vorübergehende Gründe (`missing`, `failed`, halber Text) führen zu erneutem Lesen, nicht zu „fehlerhaft“; eine Zeile `=======` im `## Ergebnis` ist kein Konflikt (Test).
 - [ ] Erfolgreicher Lauf ohne Ergebnis: „Zur Prüfung“ mit „Keine Agentennotiz“; Lauf *unterbrochen* oder *unbekannt*: bleibt „Zugewiesen“ (aus dem lokalen Journal, S5), Ausgang als Wort (N11).
 - [ ] Angaben des Agenten heißen „Agentennotiz“ und stehen an der Rückmeldung neben der Seite; der Chat zeigt nur Lauf und Ende (N3).
-- [ ] Jede Agentennotiz nennt die Prüfung als Wort: „im Prüftab geprüft“ oder „nicht geprüft“ (N4).
-- [ ] „Erledigen“ ist kein Primärknopf (N3).
-- [ ] Erledigen und Wiederöffnen nur durch den Nutzer.
-- [ ] Auftragsdetail zeigt die gesendete Revision aus der eingefrorenen Kopie und einen Link zur aktuellen.
+- [x] Jede Agentennotiz nennt die Prüfung als Wort: „im Prüftab geprüft“ oder „nicht geprüft“ (N4).
+- [x] „Erledigen“ ist kein Primärknopf (N3).
+- [x] Erledigen und Wiederöffnen nur durch den Nutzer.
+- [x] Auftragsdetail zeigt die gesendete Revision aus der eingefrorenen Kopie und einen Link zur aktuellen.
 
 ## Comments
 

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 09: Browser-Ansicht mit Tableiste
@@ -16,14 +16,14 @@ Bezug: [Spec](../spec.md) (S6), [Konzept](../specs/design-studio.md), [Spike 03]
 
 ## Abnahmekriterien
 
-- [ ] Port `BrowserHost` (`src/main/ports/browser-host.ts`) mit `BrowserReason`, `DocumentRef`/`NodeRef` (`documentEpoch`) und `BrowserHostEvent` wie im Adaptervertrag aus Spike 03; Fake unter `tests/fakes/` mit denselben Gründen und Generationen.
-- [ ] Tabs öffnen, wechseln, schließen; Tastatur nach Konzept §4; höchstens 8 Tabs je Fenster, ein neunter ergibt `limit` als Wort.
-- [ ] Zurück, Vorwärts, Neu laden, Stopp und Adressfeld am Fake.
-- [ ] Die Gastfläche meldet ihr Rechteck in CSS-Pixeln mit steigender Generation bei `ResizeObserver`, `resize` und Wechsel von `devicePixelRatio`, ohne Zoom (Komponententest).
-- [ ] Jede HTML-Fläche der App über der Gastfläche (Dialog, HTML-Menü, überlagernde Leiste) läuft über `freeze` → Bild malen → `hide`, beim Schließen `thaw` und das Bild zwei Frames später weg; native Menüs (Kontextmenü, App-Menü) nicht (Test am Fake).
-- [ ] Fehlerflächen „Dev-Server nicht erreichbar“, „Adresse blockiert“ (`invalid-address`, `blocked-origin`), „Browser-Tab wurde beendet“ (`crashed`, auch wenn CDP danach nicht antwortet) per Fake auslösbar.
-- [ ] Esc im Gast (Ereignis `escape`) wirkt wie Esc in der App.
-- [ ] Offene Tabs (Prototyp, Route, Viewport) und ein Kommentar-Entwurf kommen nach Neustart je Umgebung aus den App-Daten zurück; Gastzustand (Cookies, Speicher) nicht.
+- [x] Port `BrowserHost` (`src/main/ports/browser-host.ts`) mit `BrowserReason`, `DocumentRef`/`NodeRef` (`documentEpoch`) und `BrowserHostEvent` wie im Adaptervertrag aus Spike 03; Fake unter `tests/fakes/` mit denselben Gründen und Generationen.
+- [x] Tabs öffnen, wechseln, schließen; Tastatur nach Konzept §4; höchstens 8 Tabs je Fenster, ein neunter ergibt `limit` als Wort.
+- [x] Zurück, Vorwärts, Neu laden, Stopp und Adressfeld am Fake.
+- [x] Die Gastfläche meldet ihr Rechteck in CSS-Pixeln mit steigender Generation bei `ResizeObserver`, `resize` und Wechsel von `devicePixelRatio`, ohne Zoom (Komponententest).
+- [x] Jede HTML-Fläche der App über der Gastfläche (Dialog, HTML-Menü, überlagernde Leiste) läuft über `freeze` → Bild malen → `hide`, beim Schließen `thaw` und das Bild zwei Frames später weg; native Menüs (Kontextmenü, App-Menü) nicht (Test am Fake).
+- [x] Fehlerflächen „Dev-Server nicht erreichbar“, „Adresse blockiert“ (`invalid-address`, `blocked-origin`), „Browser-Tab wurde beendet“ (`crashed`, auch wenn CDP danach nicht antwortet) per Fake auslösbar.
+- [x] Esc im Gast (Ereignis `escape`) wirkt wie Esc in der App.
+- [x] Offene Tabs (Prototyp, Route, Viewport) und ein Kommentar-Entwurf kommen nach Neustart je Umgebung aus den App-Daten zurück; Gastzustand (Cookies, Speicher) nicht.
 
 ## Comments
 

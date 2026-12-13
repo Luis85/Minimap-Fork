@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 12: Viewports
@@ -16,7 +16,7 @@ Bezug: [Spec](../spec.md) (S6), [Konzept](../specs/design-studio.md), [Spike 03]
 
 ## Abnahmekriterien
 
-- [ ] Presets und eigene Größe 320–1920 × 320–1440 wirken auf Media Queries: `innerWidth` des Gastes ist die gewählte Breite, ein Media-Query-Paar bei 600 px schaltet bei 390 und zurück bei 1245 (Fixture, E2E).
+- [x] Presets und eigene Größe 320–1920 × 320–1440 wirken auf Media Queries: `innerWidth` des Gastes ist die gewählte Breite, ein Media-Query-Paar bei 600 px schaltet bei 390 und zurück bei 1245 (Fixture, E2E).
 - [ ] Ist das Preset breiter als die Fläche, zeigt die skalierte Vorschau die volle Layoutbreite verkleinert (über `Emulation.setDeviceMetricsOverride` oder `setZoomFactor` am Gast) und nennt ihren Maßstab als Zahl; Media Queries sehen weiter die Preset-Breite (E2E).
 - [ ] Unter Windows bei Skalierung 1 und 2 geprüft: Breite der View in DIP gleich `innerWidth`, keine unbedeckten Pixel (E2E oder Messskript); macOS misst Ticket 22.
 

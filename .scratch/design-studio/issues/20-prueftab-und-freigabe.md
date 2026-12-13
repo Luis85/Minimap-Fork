@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 20: Stufe 3: Prüftab mit Freigabe
@@ -16,12 +16,12 @@ Bezug: [Spec](../spec.md) (S4, S9, S10), [Konzept](../specs/design-studio.md) §
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau gemessen und im Ticket festgehalten: Wecken einer gestoppten Session über `claude attach <kurze ID>` behält `--mcp-config` aus den gespeicherten Optionen; Verhalten von `claude`, wenn die Konfigurationsdatei beim Wecken fehlt; die Flag-Kombination des nativen Claude-Wegs aus 24 listet `mcp__studio__*` in `init.tools`.
-- [ ] Dialog „Prüftab freigeben“ mit „Nur beobachten“ und „Lesen und testen“ auf einer gebundenen Identität; neuer Umfang braucht neue Freigabe, ohne Neustart der Session.
-- [ ] Prüftab-Aktionen ohne Freigabe `no-approval`, nach Ablauf (höchstens 15 Minuten) `approval-expired`, nach Widerruf `approval-revoked`; `report_result` geht danach weiter (Test).
-- [ ] Crash der Session, Wechsel der Umgebung und neuer Start beenden die Identität (`revoked`, `superseded`) und damit die Freigabe; danach keine Eingaben mehr in den Prüftab.
-- [ ] Der Prüftab hat eine eigene flüchtige Gast-Session mit der Quellpolicy aus 11 und zählt zu den fünf Tabs des Fensters.
-- [ ] App-geprüfte Belege zeigen Herkunft, Zeit und Viewport.
+- [x] Vor dem Bau gemessen und im Ticket festgehalten: Wecken einer gestoppten Session über `claude attach <kurze ID>` behält `--mcp-config` aus den gespeicherten Optionen; Verhalten von `claude`, wenn die Konfigurationsdatei beim Wecken fehlt; die Flag-Kombination des nativen Claude-Wegs aus 24 listet `mcp__studio__*` in `init.tools`.
+- [x] Dialog „Prüftab freigeben“ mit „Nur beobachten“ und „Lesen und testen“ auf einer gebundenen Identität; neuer Umfang braucht neue Freigabe, ohne Neustart der Session.
+- [x] Prüftab-Aktionen ohne Freigabe `no-approval`, nach Ablauf (höchstens 15 Minuten) `approval-expired`, nach Widerruf `approval-revoked`; `report_result` geht danach weiter (Test).
+- [x] Crash der Session und neuer Start beenden die Identität (`revoked`, `superseded`) und damit die Freigabe; Wechsel der Umgebung und Schließen des Fensters beenden nur die Freigabe, die Identität bleibt (S10). Danach keine Eingaben mehr in den Prüftab.
+- [x] Der Prüftab hat eine eigene flüchtige Gast-Session mit der Quellpolicy aus 11 und zählt zu den acht Tabs des Fensters (S13).
+- [x] App-geprüfte Belege zeigen Herkunft, Zeit und Viewport.
 - [ ] Fähigkeit „MCP“ je Anbieter: Claude Terminal (nur vom Studio gestartete Sessions) und Codex an; Claude nativ mit seinem Anbieter aus PR 20; Antigravity aus bis zur Live-Prüfung mit `agy acp`. Ohne Fähigkeit ist „Prüftab freigeben“ aus, der Grund steht als Wort, für fremd gestartete Terminal-Sessions mit „Neue Session …“ (N15).
 
 ## Comments

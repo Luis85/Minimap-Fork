@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 15: Rückmeldungen speichern, listen und filtern
@@ -16,25 +16,25 @@ Bezug: [Spec](../spec.md) (S2, S5, S7, S8), [Konzept](../specs/design-studio.md)
 
 ## Abnahmekriterien
 
-- [ ] Anlegen, bearbeiten, löschen; Kommentar 1–2.000 Zeichen; Felder wie die Beispieldateien (`schema_version`, `id`, `prototype`, `created_at`, `revision`, `route`, `viewport`, `review`, `targets` 1–8 oder `area`), gelesen mit Valibot; alle Fälle aus `cases.json` für Rückmeldungen lesen sich wie erwartet (Test).
-- [ ] ID `an-` aus Zeit und Zufall, einmal mit dem Entwurf erzeugt; Anlegen mit `createExclusive`, ein zweiter Klick bekommt `exists`, es entsteht eine Datei (Test).
+- [x] Anlegen, bearbeiten, löschen; Kommentar 1–2.000 Zeichen; Felder wie die Beispieldateien (`schema_version`, `id`, `prototype`, `created_at`, `revision`, `route`, `viewport`, `review`, `targets` 1–8 oder `area`), gelesen mit Valibot; alle Fälle aus `cases.json` für Rückmeldungen lesen sich wie erwartet (Test).
+- [x] ID `an-` aus Zeit und Zufall, einmal mit dem Entwurf erzeugt; Anlegen mit `createExclusive`, ein zweiter Klick bekommt `exists`, es entsteht eine Datei (Test).
 - [ ] Anzeigenummer je Prototyp aus `created_at`, bei Gleichstand ID, abgeleitet und nie gespeichert; Marker auf der Seite tragen dieselbe Nummer, Aufträge und Marker verweisen auf die ID.
-- [ ] Spalte mit Filter Seite/Prototyp, Offen/Erledigt, Suche und Auswahl für den Auftrag.
-- [ ] Speichern schreibt nur im Hauptprozess über `update` mit `expect: { version }` (SHA-256 des gelesenen Inhalts), nicht über die Revision; ein fremder Stand wird nie überschrieben, auch wenn die Revision gleich blieb (Test: Editor ändert den Text ohne Revision → `changed`). Zwei Fenster mit demselben Stand: genau eines speichert (Test).
-- [ ] Bei `changed` erscheint über dem Entwurf „Inzwischen geändert · r{n}“ mit dem aktuellen Text, „Aktuellen Stand laden“ und „Als neue Rückmeldung speichern“ (C10); fehlt die Datei, „Inzwischen gelöscht“ mit „Wiederherstellen“ (gleiche ID, `expect: 'absent'`) und „Als neue Rückmeldung speichern“.
-- [ ] Der Entwurf bleibt bei jeder Ablehnung (`changed`, `exists`, `locked`, `failed`, `newer-version`) im Editor und in den App-Daten.
+- [x] Spalte mit Filter Seite/Prototyp, Offen/Erledigt, Suche und Auswahl für den Auftrag.
+- [x] Speichern schreibt nur im Hauptprozess über `update` mit `expect: { version }` (SHA-256 des gelesenen Inhalts), nicht über die Revision; ein fremder Stand wird nie überschrieben, auch wenn die Revision gleich blieb (Test: Editor ändert den Text ohne Revision → `changed`). Zwei Fenster mit demselben Stand: genau eines speichert (Test).
+- [x] Bei `changed` erscheint über dem Entwurf „Inzwischen geändert · r{n}“ mit dem aktuellen Text, „Aktuellen Stand laden“ und „Als neue Rückmeldung speichern“ (C10); fehlt die Datei, „Inzwischen gelöscht“ mit „Wiederherstellen“ (gleiche ID, `expect: 'absent'`) und „Als neue Rückmeldung speichern“.
+- [x] Der Entwurf bleibt bei jeder Ablehnung (`changed`, `exists`, `locked`, `failed`, `newer-version`) im Editor und in den App-Daten.
 - [ ] Hält ein anderes Programm die Datei, steht „Gesperrt“ als Wort (`locked`).
-- [ ] Löschen nur gegen den gelesenen Stand (`remove` mit `expect: { version }`); sonst `changed`, die Datei bleibt (Test).
-- [ ] Ändern bearbeitet das YAML-Dokument: fremde Schlüssel und YAML-Kommentare bleiben, die Revision steigt um 1; das Ergebnis wird vor dem Schreiben validiert, eine ungültige Datei wird nie geschrieben (Test).
-- [ ] Rückmeldung mit neuerer `schema_version` nur lesen, mit „Mit neuerer Version gespeichert“; jeder Schreibweg lehnt mit `newer-version` ab, geprüft am Text beim Schreiben, Datei byte-gleich (Test).
-- [ ] Eine Datei mit dem Markenpaar `<<<<<<<`/`>>>>>>>` erscheint als „Konflikt in der Datei“ mit „Im Editor öffnen“; eine Zeile `=======` allein ist kein Konflikt (`fixtures/design-studio/edge/`); eine fehlerhafte Datei verhindert die übrigen nicht.
-- [ ] Liest das Studio nach einem eigenen Speichern eine kleinere Revision, zeigt die Zeile „Von außen geändert“ und „Meine Fassung wiederherstellen“ (schreibt sie als neue Revision gegen den aktuellen Stand).
-- [ ] Wächter auf `notes/` (Tiefe 0) sammelt etwa 200 ms, zählt nur Namen nach dem ID-Muster, ignoriert Temp-Dateien der App (`.<name>.minimap-<hex>.tmp`) und von Editoren (`~`, `.tmp~`) und erkennt eigene Schreibvorgänge an der geschriebenen `version`; ohne offenen Entwurf übernimmt die Liste einen Stand von außen ohne Rückfrage.
-- [ ] Vorübergehende Gründe (`missing`, `failed`, `read-only`, halber Text) führen zu bis zu drei erneuten Leseversuchen über etwa 1 s, erst dann „gelöscht“ oder „Datei fehlerhaft“.
-- [ ] Ein Arbeitsordner mit CRLF (`core.autocrlf=true`) liest sich, Ändern behält CRLF.
-- [ ] `review` in der Datei kennt nur `open`, `in-review`, `resolved`; „Zugewiesen“ kommt aus dem lokalen Zustelljournal, nie aus der Datei; die Datei enthält keine Nummer, Zustellung, Aufnahme-ID, Session- oder Lauf-ID (S5, N14).
-- [ ] Bei 1030 px teilt sich die Spalte die rechte Leiste mit dem Chat (Reiter „Chat“ / „Rückmeldungen (n)“); die Seite wird nie verdeckt (N6).
-- [ ] Statuswörter „Zur Prüfung“, „mehrdeutig“ in Akzent- oder Neutralfarbe, nie Amber oder Blau (N7).
+- [x] Löschen nur gegen den gelesenen Stand (`remove` mit `expect: { version }`); sonst `changed`, die Datei bleibt (Test).
+- [x] Ändern bearbeitet das YAML-Dokument: fremde Schlüssel und YAML-Kommentare bleiben, die Revision steigt um 1; das Ergebnis wird vor dem Schreiben validiert, eine ungültige Datei wird nie geschrieben (Test).
+- [x] Rückmeldung mit neuerer `schema_version` nur lesen, mit „Mit neuerer Version gespeichert“; jeder Schreibweg lehnt mit `newer-version` ab, geprüft am Text beim Schreiben, Datei byte-gleich (Test).
+- [x] Eine Datei mit dem Markenpaar `<<<<<<<`/`>>>>>>>` erscheint als „Konflikt in der Datei“ mit „Im Editor öffnen“; eine Zeile `=======` allein ist kein Konflikt (`fixtures/design-studio/edge/`); eine fehlerhafte Datei verhindert die übrigen nicht.
+- [x] Liest das Studio nach einem eigenen Speichern eine kleinere Revision, zeigt die Zeile „Von außen geändert“ und „Meine Fassung wiederherstellen“ (schreibt sie als neue Revision gegen den aktuellen Stand).
+- [x] Wächter auf `notes/` (Tiefe 0) sammelt etwa 200 ms, zählt nur Namen nach dem ID-Muster, ignoriert Temp-Dateien der App (`.<name>.minimap-<hex>.tmp`) und von Editoren (`~`, `.tmp~`) und erkennt eigene Schreibvorgänge an der geschriebenen `version`; ohne offenen Entwurf übernimmt die Liste einen Stand von außen ohne Rückfrage.
+- [x] Vorübergehende Gründe (`missing`, `failed`, `read-only`, halber Text) führen zu bis zu drei erneuten Leseversuchen über etwa 1 s, erst dann „gelöscht“ oder „Datei fehlerhaft“.
+- [x] Ein Arbeitsordner mit CRLF (`core.autocrlf=true`) liest sich, Ändern behält CRLF.
+- [x] `review` in der Datei kennt nur `open`, `in-review`, `resolved`; „Zugewiesen“ kommt aus dem lokalen Zustelljournal, nie aus der Datei; die Datei enthält keine Nummer, Zustellung, Aufnahme-ID, Session- oder Lauf-ID (S5, N14).
+- [x] Bei 1030 px teilt sich die Spalte die rechte Leiste mit dem Chat (Reiter „Chat“ / „Rückmeldungen (n)“); die Seite wird nie verdeckt (N6).
+- [x] Statuswörter „Zur Prüfung“, „mehrdeutig“ in Akzent- oder Neutralfarbe, nie Amber oder Blau (N7).
 
 ## Comments
 

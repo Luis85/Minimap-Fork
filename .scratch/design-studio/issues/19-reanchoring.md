@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 19: Markierungen nach Änderungen wiederfinden
@@ -16,16 +16,16 @@ Bezug: [Spec](../spec.md) (S3, S11), [Konzept](../specs/design-studio.md) §7, [
 
 ## Abnahmekriterien
 
-- [ ] Gewichte wie §7: Projektschlüssel 80, Rolle und Name 25, semantische Vorfahren 20, kurzer Selektor 15, Geometrie 5 (0 bei anderem Viewport oder unsichtbarem Element); Summe 0–100; eindeutiger Schlüssel auf passender Elementart mindestens 95.
-- [ ] Entscheidung: automatisch bei Punktzahl ≥ 90 und Abstand zum Zweiten ≥ 30; sonst ab 45 „Vorschlag“, oder „mehrdeutig“, wenn auch der Zweite ≥ 45 liegt; darunter „Ziel fehlt“ (S3).
+- [x] Gewichte wie §7: Projektschlüssel 80, Rolle und Name 25, semantische Vorfahren 20, kurzer Selektor 15, Geometrie 5 (0 bei anderem Viewport oder unsichtbarem Element); Summe 0–100; eindeutiger Schlüssel auf passender Elementart mindestens 95.
+- [x] Entscheidung: automatisch bei Punktzahl ≥ 90 und Abstand zum Zweiten ≥ 30; sonst ab 45 „Vorschlag“, oder „mehrdeutig“, wenn auch der Zweite ≥ 45 liegt und der Abstand < 30 ist; darunter „Ziel fehlt“ (S3).
 - [ ] Namenswiderspruch: heißt der Schlüsselträger anders (Ähnlichkeit < 0,5) und trägt ein anderer Kandidat Rolle und Namen des Ankers (≥ 0,9), zählt der Schlüssel 40 und der Kandidat wird nie automatisch (S3).
-- [ ] Schlüsselkonflikt: ein Kandidat mit anderem Schlüssel bekommt −40, solange ≥ 50 % der aufgenommenen Schlüssel der Seite noch vorhanden sind (S3, S11).
-- [ ] Doppelter Schlüssel und Schlüssel auf artfremdem Element werden nie automatisch; landen zwei automatische Treffer auf demselben Element, werden beide „mehrdeutig“ (S11).
-- [ ] Ein Anker ohne Projektschlüssel wird nie automatisch zugeordnet, auch nicht auf der unveränderten Seite; er erscheint höchstens als „Vorschlag“, bis der Nutzer bestätigt (S3).
-- [ ] Abweichende kanonische Route (Hash-Route ohne Query) ergibt „Ziel fehlt“; offene Shadow Roots werden durchsucht, geschlossene Shadow Roots und Canvas ergeben `unsupported`.
+- [x] Schlüsselkonflikt: ein Kandidat mit anderem Schlüssel bekommt −40, solange ≥ 50 % der aufgenommenen Schlüssel der Seite noch vorhanden sind (S3, S11).
+- [x] Doppelter Schlüssel und Schlüssel auf artfremdem Element werden nie automatisch; landen zwei automatische Treffer auf demselben Element, werden beide „mehrdeutig“ (S11).
+- [x] Ein Anker ohne Projektschlüssel wird nie automatisch zugeordnet, auch nicht auf der unveränderten Seite; er erscheint höchstens als „Vorschlag“, bis der Nutzer bestätigt (S3).
+- [x] Abweichende kanonische Route (Hash-Route ohne Query) ergibt „Ziel fehlt“; offene Shadow Roots werden durchsucht, geschlossene Shadow Roots und Canvas ergeben `unsupported`.
 - [ ] Korpus aus 05 erfüllt Q-04 als Test gegen die Electron-View (Rolle und Name aus dem AX-Baum) über alle 39 Fassungen und 468 Zellen: 0 falsche automatische Treffer, Q-04-Teilkorpus ≥ 90 % automatisch, Soll „mehrdeutig“ 3 / 3, Soll „fehlt“ 21 / 21, 0 falsche Vorschläge, Sicherheitsrand der automatischen Zuordnung ≥ 10 Punkte.
-- [ ] Gruppen zeigen den Zustand je Ziel als Wort.
-- [ ] Neuzuordnung erzeugt eine Revision; ein gesendeter Auftrag behält die alte.
+- [x] Gruppen zeigen den Zustand je Ziel als Wort.
+- [x] Neuzuordnung erzeugt eine Revision; ein gesendeter Auftrag behält die alte.
 - [ ] Ein vorhandenes, im Viewport unsichtbares Ziel (`display: none`) gilt als gefunden: Zielzeile „verborgen“, kein Marker bis es sichtbar ist (S13, Fassungen 20 und 21 des Korpus).
 
 ## Comments
