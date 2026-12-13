@@ -204,27 +204,11 @@ function build(
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
+  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, gitCli, data: appData }
   const { routes, onEnvironmentOpen } = composeInbox(
     parts,
-    {
-      files,
-      watcher,
-      log,
-      gitFiles,
-      appFiles,
-      agentProvider,
-      terminals,
-      platform: platform.id,
-      gitCli,
-      data: appData,
-      wake: (id) => studioTool.wake(id)
-    },
-    {
-      own,
-      sessions: () => sessions,
-      windows: () => windows,
-      quitting: () => quitting
-    }
+    { ...inboxParts, platform: platform.id, wake: (id) => studioTool.wake(id) },
+    { own, sessions: () => sessions, windows: () => windows, quitting: () => quitting }
   )
   const { inboxBackground, inboxDelivery } = routes
   const startReport = createStartReport(log, startClock)
