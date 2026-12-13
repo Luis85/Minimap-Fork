@@ -181,15 +181,13 @@ describe('Korpus aus Spike 05 gegen die Electron-View (Q-04)', () => {
       ...anchorFactsOf(facts.base, facts.base.targets[id] as NoteTarget),
       confirmed: true
     }))
-    const wrong: string[] = []
-    for (const [index, change] of expected.changes.entries()) {
+    const results = expected.changes.flatMap((change, index) => {
       const page = facts.pages[index] as FactsPage
-      reanchor(anchors, page.facts).forEach((match, at) =>
-        wrong.push(...confirmedMisses(change, page, keyless[at]!, match))
-      )
-    }
+      return reanchor(anchors, page.facts).map((match, at) => confirmedResult(change, page, keyless[at]!, match))
+    })
     expect(keyless).toHaveLength(6)
-    expect(wrong).toEqual([])
+    expect(results.filter((result) => result.attached && !result.right).map((result) => result.where)).toEqual([])
+    expect(results.filter((result) => result.control && !result.attached).map((result) => result.where)).toEqual([])
   })
 
   it('verborgenes Ziel in den Fassungen 20 und 21 gilt als gefunden, ohne Box (S13)', () => {
@@ -202,12 +200,13 @@ describe('Korpus aus Spike 05 gegen die Electron-View (Q-04)', () => {
   })
 })
 
-/** Fehler eines bestätigten Ziels ohne Schlüssel in einer Fassung: falsch angehängt oder in der Kontrolle nicht angehängt. */
-function confirmedMisses(change: Change, page: FactsPage, id: string, match: TargetMatch): string[] {
-  const want = change.expect?.[id] ?? {}
-  const right = kindOf(want) === 'found' && (page.targets[id] ?? []).includes(match.candidates[0]?.backendNodeId ?? -1)
-  const misses: string[] = []
-  if (match.state === 'attached' && !right) misses.push(`${change.file} ${id}`)
-  if (change.control && match.state !== 'attached') misses.push(`${change.file} ${id} ${match.state}`)
-  return misses
+/** Ergebnis eines bestätigten Ziels ohne Schlüssel in einer Fassung: angehängt, am richtigen Element, Kontrollfassung. */
+function confirmedResult(change: Change, page: FactsPage, id: string, match: TargetMatch) {
+  const onTarget = (page.targets[id] ?? []).includes(match.candidates[0]?.backendNodeId ?? -1)
+  return {
+    where: `${change.file} ${id} ${match.state}`,
+    attached: match.state === 'attached',
+    right: kindOf(change.expect?.[id] ?? {}) === 'found' && onTarget,
+    control: change.control === true
+  }
 }
