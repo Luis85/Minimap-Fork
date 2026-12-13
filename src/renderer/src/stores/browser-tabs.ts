@@ -295,7 +295,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     const source = sourceFromAddress(text)
     if (source === 'invalid-address') return settle(tab.id, { reason: 'invalid-address' }, text.trim())
     patch(tab.id, (item) => ({ ...item, source }))
-    void persist()
+    if (!tab.check) void persist()
     if (!tab.opened) return openGuest(tab.id)
     return settle(tab.id, await api.browser.navigate({ tabId: tab.id, action: { kind: 'load', source } }))
   }
@@ -322,7 +322,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     const tab = active.value
     if (!tab) return
     patch(tab.id, (item) => ({ ...item, viewport }))
-    void persist()
+    if (!tab.check) void persist()
   }
 
   /** Die Gastfläche meldet den Rahmen ihres Tabs; ein geschlossener Tab hat keinen. */
