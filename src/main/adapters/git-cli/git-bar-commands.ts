@@ -4,6 +4,7 @@
  * Konfiguration, keiner holt vom Remote. Ein Commit geht nur als voller Hash an
  * `git`, eine Datei nur nach `--` und mit `--literal-pathspecs`.
  */
+import { LOCAL_BRANCHES_FORMAT, REMOTE_BRANCHES_FORMAT } from '../../../shared/git/branches'
 import { MESSAGE_FORMAT } from '../../../shared/git/commit-details'
 import { HISTORY_FORMAT, isFullHash, MAX_HISTORY_COMMITS, MAX_MERGED_COMMITS } from '../../../shared/git/history'
 import { STASH_LIST_FORMAT } from '../../../shared/git/stashes'
@@ -88,6 +89,16 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
     stashFiles: (repo, hash) =>
       withHashes([hash], () =>
         inRepo(repo, [READ, 'stash', 'show', ...DIFF_OPTIONS, '-z', '--raw', '--numstat', '-M', hash])
-      )
+      ),
+    localBranches: (repo) =>
+      inRepo(repo, [READ, 'for-each-ref', '--sort=-committerdate', `--format=${LOCAL_BRANCHES_FORMAT}`, 'refs/heads']),
+    remoteBranches: (repo) =>
+      inRepo(repo, [
+        READ,
+        'for-each-ref',
+        '--sort=-committerdate',
+        `--format=${REMOTE_BRANCHES_FORMAT}`,
+        'refs/remotes/origin'
+      ])
   }
 }

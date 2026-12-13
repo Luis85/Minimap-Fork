@@ -73,6 +73,10 @@ export interface GitBarCli {
    * an seinem dritten Elter, den Diff einer Datei `commitPatch`.
    */
   stashFiles(repo: string, hash: string): Promise<GitRun>
+  /** `git for-each-ref --sort=-committerdate --format=<LOCAL_BRANCHES_FORMAT> refs/heads`: lokale Branches mit Upstream, Stand und Worktree (git-integration/11). */
+  localBranches(repo: string): Promise<GitRun>
+  /** `git for-each-ref --sort=-committerdate --format=<REMOTE_BRANCHES_FORMAT> refs/remotes/origin`: Branches auf origin (git-integration/11). */
+  remoteBranches(repo: string): Promise<GitRun>
 }
 
 export interface GitCli extends GitWriteCommands, GitBarCli {

@@ -7,6 +7,7 @@
  * Grund aus `GIT_BAR_REASONS`, nie eine Ausnahme.
  */
 import path from 'node:path'
+import { localBranchesOf, remoteBranchesOf, type BranchesInfo } from '../../shared/git/branches'
 import { commitMessageOf, MAX_COMMIT_FILES, type CommitDetails } from '../../shared/git/commit-details'
 import { addedFilePatch, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
 import type { GitBarReason, GitDiffTarget, GitPatch } from '../../shared/git/git-bar'
@@ -193,4 +194,16 @@ export async function readSyncInfo(environment: string, sources: GitBarSources):
     fetchedAt: mtime ?? null,
     remotes: config === undefined ? [] : remotesFromConfig(config)
   }
+}
+
+/** Lokale Branches und Branches auf `origin` (Stand des letzten Fetch, git-integration/11, I18). */
+export function readBranches(environment: string, sources: GitBarSources): Promise<Answer<BranchesInfo>> {
+  return inCheckout<BranchesInfo>(environment, sources, async (top) => {
+    const [localRun, remoteRun] = await Promise.all([sources.cli.localBranches(top), sources.cli.remoteBranches(top)])
+    const local = localBranchesOf(localRun)
+    if (!local) return { ok: false, reason: reasonOf(localRun) }
+    const remote = remoteBranchesOf(remoteRun)
+    if (!remote) return { ok: false, reason: reasonOf(remoteRun) }
+    return { ok: true, local, remote: remote.remote, defaultRemote: remote.defaultRemote }
+  })
 }

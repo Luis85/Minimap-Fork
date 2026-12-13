@@ -53,7 +53,9 @@ const WORKTREE_COMMANDS = Object.keys({
   workingPatch: true,
   stagedDiff: true,
   stashList: true,
-  stashFiles: true
+  stashFiles: true,
+  localBranches: true,
+  remoteBranches: true
 } satisfies Record<WorktreeCommand, true>) as WorktreeCommand[]
 
 export function fakeGitCli(

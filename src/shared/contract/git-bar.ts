@@ -3,6 +3,7 @@
  * sich ändert, meldet schon `git.checkout`; die Leiste fragt dann neu.
  */
 import * as v from 'valibot'
+import type { BranchesInfo, LocalBranch, RemoteBranchInfo } from '../git/branches'
 import type { CommitDetails } from '../git/commit-details'
 import { GIT_BAR_REASONS, WORKING_DIFF_KINDS, type GitDiffTarget } from '../git/git-bar'
 import { HISTORY_PAGE, MAX_HISTORY_COMMITS, type History, type HistoryCommit } from '../git/history'
@@ -103,6 +104,35 @@ const stashFiles = schemaOf<StashFiles>()(
   })
 )
 
+const localBranch = schemaOf<LocalBranch>()(
+  v.object({
+    name: v.string(),
+    current: v.boolean(),
+    upstream: v.nullable(v.string()),
+    ahead: count,
+    behind: count,
+    time,
+    worktree: v.nullable(v.string())
+  })
+)
+
+const remoteBranch = schemaOf<RemoteBranchInfo>()(
+  v.object({
+    name: v.string(),
+    time,
+    author: v.string(),
+    subject: v.string()
+  })
+)
+
+const branchesInfo = schemaOf<BranchesInfo>()(
+  v.object({
+    local: v.array(localBranch),
+    remote: v.array(remoteBranch),
+    defaultRemote: v.nullable(v.string())
+  })
+)
+
 /** Welcher Diff: eine Datei eines Commits, im Arbeitsordner oder in einem Stash. */
 export const diffTarget = schemaOf<GitDiffTarget>()(
   v.variant('kind', [
@@ -164,6 +194,12 @@ export const gitBar = {
       }),
       failed
     ]),
+    reads: true
+  }),
+  /** Lokale Branches und Branches auf `origin` (Stand des letzten Fetch, git-integration/11). */
+  branches: request('git-bar.branches', {
+    in: none,
+    out: v.variant('ok', [v.object({ ok: v.literal(true), ...branchesInfo.entries }), failed]),
     reads: true
   })
 }
