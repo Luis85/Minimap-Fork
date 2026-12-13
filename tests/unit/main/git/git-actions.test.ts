@@ -1,0 +1,228 @@
+import path from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { createGitActions, type ActionCaller } from '@src/main/git/git-actions'
+import type { GitCli, GitRun } from '@src/main/ports/git-cli'
+import type { GitFiles } from '@src/main/ports/git-files'
+import { absolutePath } from '@src/shared/brands'
+import type { GitAction } from '@src/shared/git/git-actions'
+import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
+import { fakePtyPort } from '@tests/fakes/pty'
+
+const repo = absolutePath('/repo')
+const shell = { file: '/usr/bin/git', args: [], env: {}, name: 'git' }
+
+/** `git status --porcelain=v2 --branch -z` mit Upstream, voraus und zurück. */
+const status = (ahead: number | null, behind = 0, conflicts = 0): GitRun =>
+  gitOutput(
+    [
+      '# branch.oid abc',
+      '# branch.head main',
+      ...(ahead === null ? [] : [`# branch.ab +${ahead} -${behind}`]),
+      ...Array.from({ length: conflicts }, (_, index) => `u UU N... 1 2 3 4 a b c f${index}`),
+      ''
+    ].join('\0')
+  )
+
+/** Ein Repo unter `/repo`; `gitFile` macht `.git` zur Datei mit diesem Ziel (Worktree, Submodul). */
+function files(gitFile?: string): GitFiles {
+  return {
+    kind: async (at) => (at === '/repo/.git' ? (gitFile ? 'file' : 'directory') : undefined),
+    readText: async () => (gitFile ? `gitdir: ${gitFile}\n` : undefined)
+  }
+}
+
+function setup(cli: GitCli = fakeGitCli(), gitFiles: GitFiles = files()) {
+  const ptys = fakePtyPort({ onKill: (pty) => pty.exit({ code: 143 }) })
+  const refresh = vi.fn()
+  const actions = createGitActions({
+    cli,
+    files: gitFiles,
+    visible: { pty: ptys.port, gitTerminal: async () => shell, quietMs: 10 },
+    refresh,
+    platform: 'posix',
+    paths: path.posix
+  })
+  const events: string[] = []
+  const caller = (requestId = 1): ActionCaller => ({
+    page: 7,
+    requestId,
+    output: (data) => events.push(data),
+    prompt: () => events.push('prompt')
+  })
+  const run = (action: GitAction, requestId = 1) => actions.run(repo, action, caller(requestId))
+  return { actions, ptys, refresh, events, run }
+}
+
+/** Bis die PTY eines sichtbaren Laufs gestartet ist. */
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+describe('Aktionen ohne Terminal', () => {
+  it('Commit gelingt und liest den Zustand danach gleich neu', async () => {
+    const cli = fakeGitCli({ commit: gitOutput('') })
+    const { run, refresh } = setup(cli)
+    expect(await run({ kind: 'commit', message: 'Fix' })).toEqual({ ok: true })
+    expect(cli.calls).toEqual([{ command: 'commit', args: ['/repo', 'Fix'] }])
+    expect(refresh).toHaveBeenCalledExactlyOnceWith(repo)
+  })
+
+  it('Wechseln mit störenden Änderungen: local-changes mit Git’s Zeile', async () => {
+    const cli = fakeGitCli({
+      switchBranch: { stdout: '', stderr: 'error: Your local changes would be overwritten\n', exitCode: 1 },
+      status: status(0)
+    })
+    expect(await setup(cli).run({ kind: 'switch', branch: 'side' })).toEqual({
+      ok: false,
+      reason: 'local-changes',
+      gitMessage: 'error: Your local changes would be overwritten'
+    })
+  })
+
+  it('Stash anwenden mit Konflikt: conflict', async () => {
+    const cli = fakeGitCli({ stashPop: gitOutput('', 1), status: status(0, 0, 2) })
+    expect(await setup(cli).run({ kind: 'stash-pop', index: 0 })).toMatchObject({ ok: false, reason: 'conflict' })
+  })
+
+  it('branch -d auf einem nicht zusammengeführten Branch: not-merged', async () => {
+    const cli = fakeGitCli({ deleteLocalBranch: gitOutput('', 1), isMerged: gitOutput('', 1), status: status(0) })
+    expect(await setup(cli).run({ kind: 'delete-branch', branch: 'side' })).toMatchObject({ reason: 'not-merged' })
+    expect(cli.calls.at(-1)).toEqual({ command: 'isMerged', args: ['/repo', 'side', 'HEAD'] })
+  })
+
+  it('branch -d aus anderem Grund bleibt failed', async () => {
+    const cli = fakeGitCli({ deleteLocalBranch: gitOutput('', 1), isMerged: gitOutput('', 0), status: status(0) })
+    expect(await setup(cli).run({ kind: 'delete-branch', branch: 'main' })).toMatchObject({ reason: 'failed' })
+  })
+
+  it('Gründe des Ports: refused und missing bleiben, timeout wird failed', async () => {
+    const refused = setup(fakeGitCli({ stage: { reason: 'refused' } }))
+    expect(await refused.run({ kind: 'stage', paths: ['../x'] })).toEqual({ ok: false, reason: 'refused' })
+    expect(await setup().run({ kind: 'commit', message: 'm' })).toEqual({ ok: false, reason: 'missing' })
+    const slow = setup(fakeGitCli({ commit: { reason: 'timeout' } }))
+    expect(await slow.run({ kind: 'commit', message: 'm' })).toEqual({ ok: false, reason: 'failed' })
+  })
+})
+
+describe('Verwerfen (I5)', () => {
+  const untracked = gitOutput(['# branch.oid abc', '? neu.txt', '? ordner/b.txt', ''].join('\0'))
+
+  it('erst restore, dann clean, nur für frisch gesehene, nicht verfolgte Dateien', async () => {
+    const cli = fakeGitCli({ status: untracked, restoreFiles: gitOutput(''), cleanFiles: gitOutput('') })
+    const { run } = setup(cli)
+    expect(await run({ kind: 'discard', tracked: ['a.ts'], untracked: ['neu.txt'] })).toEqual({ ok: true })
+    expect(cli.statusCalls).toEqual(['/repo'])
+    expect(cli.calls).toEqual([
+      { command: 'restoreFiles', args: ['/repo', ['a.ts']] },
+      { command: 'cleanFiles', args: ['/repo', ['neu.txt']] }
+    ])
+  })
+
+  it('ein Ordner oder eine verfolgte Datei als nicht verfolgt: refused, nichts gelöscht', async () => {
+    const cli = fakeGitCli({ status: untracked, restoreFiles: gitOutput(''), cleanFiles: gitOutput('') })
+    expect(await setup(cli).run({ kind: 'discard', tracked: [], untracked: ['ordner'] })).toEqual({
+      ok: false,
+      reason: 'refused'
+    })
+    expect(cli.calls).toEqual([])
+  })
+
+  it('scheitert restore, kein clean', async () => {
+    const cli = fakeGitCli({ status: untracked, restoreFiles: gitOutput('', 1), cleanFiles: gitOutput('') })
+    await setup(cli).run({ kind: 'discard', tracked: ['a.ts'], untracked: ['neu.txt'] })
+    expect(cli.calls.map(({ command }) => command)).toEqual(['restoreFiles'])
+  })
+
+  it('ohne Dateien: refused', async () => {
+    expect(await setup().run({ kind: 'discard', tracked: [], untracked: [] })).toMatchObject({ reason: 'refused' })
+  })
+})
+
+describe('nur im Hauptordner (I12)', () => {
+  it('in einem Worktree: worktree, ohne git zu starten', async () => {
+    const cli = fakeGitCli({ commit: gitOutput('') })
+    const { run } = setup(cli, files('/main/.git/worktrees/feature'))
+    expect(await run({ kind: 'commit', message: 'm' })).toEqual({ ok: false, reason: 'worktree' })
+    expect(cli.calls).toEqual([])
+  })
+
+  it('ein Submodul zählt als Hauptordner', async () => {
+    const cli = fakeGitCli({ commit: gitOutput('') })
+    expect(await setup(cli, files('/main/.git/modules/sub')).run({ kind: 'commit', message: 'm' })).toEqual({
+      ok: true
+    })
+  })
+
+  it('ohne Repo: missing', async () => {
+    const none: GitFiles = { kind: async () => undefined, readText: async () => undefined }
+    expect(await setup(fakeGitCli(), none).run({ kind: 'commit', message: 'm' })).toMatchObject({
+      reason: 'missing'
+    })
+  })
+})
+
+describe('eine schreibende Aktion je Ordner', () => {
+  it('eine zweite während der ersten: busy; danach wieder frei', async () => {
+    let finish!: (run: GitRun) => void
+    const cli = fakeGitCli({ status: status(0) })
+    cli.commit = () => new Promise((resolve) => (finish = resolve))
+    const { run, refresh } = setup(cli)
+    const first = run({ kind: 'commit', message: 'm' })
+    await tick()
+    expect(await run({ kind: 'stage', paths: ['a'] }, 2)).toEqual({ ok: false, reason: 'busy' })
+    expect(refresh).not.toHaveBeenCalled()
+    finish(gitOutput(''))
+    expect(await first).toEqual({ ok: true })
+    cli.commit = async () => gitOutput('')
+    expect(await run({ kind: 'commit', message: 'n' }, 3)).toEqual({ ok: true })
+  })
+})
+
+describe('Fetch, Pull und Push sichtbar (I6)', () => {
+  it('Pull nur vorspulen, auseinandergelaufen: diverged', async () => {
+    const cli = fakeGitCli({ status: status(1, 1) })
+    const { run, ptys } = setup(cli)
+    const pulled = run({ kind: 'pull', mode: 'ff-only' })
+    await tick()
+    expect(ptys.last().request.args).toEqual(['pull', '--ff-only'])
+    ptys.last().exit({ code: 128 })
+    expect(await pulled).toMatchObject({ ok: false, reason: 'diverged' })
+  })
+
+  it('Push ohne Upstream: no-upstream, ohne Terminal', async () => {
+    const { run, ptys } = setup(fakeGitCli({ status: status(null) }))
+    expect(await run({ kind: 'push' })).toEqual({ ok: false, reason: 'no-upstream' })
+    expect(ptys.spawned).toEqual([])
+  })
+
+  it('Push abgewiesen: rejected mit der letzten Zeile', async () => {
+    const { run, ptys } = setup(fakeGitCli({ status: status(1, 1) }))
+    const pushed = run({ kind: 'push' })
+    await tick()
+    ptys.last().output('!\trefs/heads/main:refs/heads/main\t[rejected] (fetch first)\r\nDone\r\nerror: failed\r\n')
+    ptys.last().exit({ code: 1 })
+    expect(await pushed).toEqual({ ok: false, reason: 'rejected', gitMessage: 'error: failed' })
+  })
+
+  it('Abfrage, Eingabe und Abbrechen erreichen den Lauf dieses Fensters', async () => {
+    const { actions, run, ptys, events } = setup(fakeGitCli({ status: status(0) }))
+    const fetched = run({ kind: 'fetch' }, 4)
+    await tick()
+    ptys.last().output("Password for 'https://a@b': ")
+    actions.input(7, 4, 'geheim\r')
+    actions.input(8, 4, 'fremd')
+    actions.resize(7, 4, 80, 24)
+    expect(ptys.last().written).toEqual(['geheim\r'])
+    expect(ptys.last().resized).toEqual([[80, 24]])
+    expect(events).toContain('prompt')
+    actions.cancel(7, 4)
+    expect(await fetched).toEqual({ ok: false, reason: 'cancelled' })
+  })
+
+  it('ein unsicherer Name für den ersten Push startet nichts', async () => {
+    const { run, ptys } = setup(fakeGitCli({ status: status(null) }))
+    expect(await run({ kind: 'push-upstream', remote: 'origin', branch: '-x' })).toEqual({
+      ok: false,
+      reason: 'refused'
+    })
+    expect(ptys.spawned).toEqual([])
+  })
+})
