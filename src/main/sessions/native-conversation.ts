@@ -66,15 +66,16 @@ export function createNativeConversation(
   function advance(event: NativeEvent, next: NativeSnapshot) {
     entry.conversation.snapshot = next
     const turn = entry.conversation.history.at(-1)
-    turn?.events.push(display(event))
+    if (event.kind !== 'context-usage') turn?.events.push(display(event))
     inspection.note(event)
     buffer.push(event)
     if (buffer.length > bufferSize) buffer.shift()
     if (next.phase === 'ended') attached = false
     if (next.phase !== 'active') release()
-    if (event.kind !== 'text-delta') entry.lastActivity = Date.now()
-    save(event.kind === 'text-delta')
-    if (event.kind !== 'text-delta') changed(entry.environment)
+    const transient = event.kind === 'text-delta' || event.kind === 'context-usage'
+    if (!transient) entry.lastActivity = Date.now()
+    save(transient)
+    if (!transient) changed(entry.environment)
     for (const listener of listeners) listener(event)
   }
 
@@ -216,6 +217,7 @@ export function createNativeConversation(
       await provider.close(sessionId)
       return { reason: 'wrong-session' }
     }
+    reply.value.contextUsage = before.contextUsage
     attach(reply.value)
     refresh(reply.value)
     changed(entry.environment)

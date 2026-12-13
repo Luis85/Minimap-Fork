@@ -5,6 +5,7 @@ import type { ClaudePrintResult } from '../../ports/claude-cli'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { activities, type OutputHooks } from './activities'
 import { messages } from './messages'
+import { contextUsage } from './context-usage'
 
 const lineLimit = 512 * 1024
 const replyLimit = 256 * 1024
@@ -32,7 +33,8 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   let count = 0
   let streamed = 0
   const actions = activities(extra)
-  const content = messages(actions, delta)
+  const context = contextUsage(extra?.usage)
+  const content = messages(actions, delta, context)
 
   function invalidate() {
     invalid = true
@@ -54,12 +56,19 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (!result.success) return invalidate()
     finalResult = result.output
     extra?.result?.()
-    if (!actions.settle(finalResult.permission_denials, finalResult.is_error)) invalidate()
+    if (!actions.settle(finalResult.permission_denials, finalResult.is_error)) return invalidate()
+    context.result(data)
   }
   function payload(data: unknown, type: string) {
     if (type === 'result') return finish(data)
     const accepted = type === 'stream_event' ? content.stream(data) : content.accept(data, type === 'user')
     if (!accepted) invalidate()
+  }
+  function system(data: unknown, subtype: string | undefined, key: string | undefined) {
+    if (subtype === 'init') return initialize(data, key)
+    if (!bound || finalResult || key !== id) return
+    if (subtype === 'permission_denied') actions.denied(data)
+    if (subtype === 'compact_boundary') context.compact(data)
   }
   function parse(line: string) {
     const data = parsedJson(line)
@@ -68,8 +77,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     const { type, subtype, session_id } = read.output
     if (session_id !== undefined && session_id !== id) return invalidate()
     if (type === 'control_request' || type === 'control_cancel_request') return extra?.control(data)
-    if (type === 'system' && subtype === 'init') return initialize(data, session_id)
-    if (type === 'system' && subtype === 'permission_denied') return actions.denied(data)
+    if (type === 'system') return system(data, subtype, session_id)
     if (!['stream_event', 'assistant', 'user', 'result'].includes(type)) return
     if (!bound || finalResult || session_id !== id) return invalidate()
     payload(data, type)

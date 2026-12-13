@@ -7,6 +7,38 @@ import { createCodex } from '@src/main/adapters/codex/provider'
 import { open, config, bound, setup } from './test-server'
 const input = v.parse(nativeStart, { sessionId: open.sessionId, runId: 'one', prompt: 'Test', references: [], config })
 
+it('misst das letzte Kontextfenster nur im gebundenen Lauf und verwirft den Stand nach Verdichtung', async () => {
+  const { provider, events, emit, latest } = setup()
+  await provider.open(open, emit)
+  await provider.start(input)
+  const method = 'thread/tokenUsage/updated'
+  const tokenUsage = { last: { totalTokens: 200 }, total: { totalTokens: 9000 }, modelContextWindow: 2048 }
+  const update = { ...bound, tokenUsage }
+  latest().send(method, { ...update, threadId: 'other' })
+  latest().send(method, { ...update, turnId: 'other' })
+  for (const patch of [
+    { last: null },
+    { last: { totalTokens: -1 } },
+    { last: { totalTokens: '1' } },
+    { last: { totalTokens: 0.5 } },
+    { modelContextWindow: 0 },
+    { modelContextWindow: null }
+  ]) {
+    latest().send(method, { ...bound, tokenUsage: { ...tokenUsage, ...patch } })
+  }
+  latest().send(method, update)
+  latest().send('item/completed', { ...bound, item: { type: 'contextCompaction', id: 'compact' } })
+  latest().send(method, { ...bound, tokenUsage: { ...tokenUsage, last: { totalTokens: 0 } } })
+  latest().send('thread/compacted', bound)
+  expect(events.slice(1)).toMatchObject([
+    { kind: 'context-usage', usage: { used: 200, limit: 2048 }, sequence: 2, runId: 'one', sessionId: open.sessionId },
+    { kind: 'context-usage', usage: null, sequence: 3 },
+    { kind: 'context-usage', usage: { used: 0, limit: 2048 }, sequence: 4 },
+    { kind: 'context-usage', usage: null, sequence: 5 }
+  ])
+  provider.dispose()
+})
+
 it.each([true, false])('übergibt Bilddaten nur an ein passendes Modell, Bildunterstützung %s', async (images) => {
   const { provider, emit, latest } = setup(false, images)
   await provider.open(open, emit)
@@ -304,6 +336,7 @@ it('aktiviert nur den geprüften Skill im expliziten Auftrag und belässt das Le
     provider.start(
       v.parse(nativeStart, {
         ...input,
+        prompt: '/example Test',
         references: [
           { kind: 'skill', id },
           { kind: 'file', entry: 'code.ts' }

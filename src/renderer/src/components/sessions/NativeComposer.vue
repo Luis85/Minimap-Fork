@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useId, useTemplateRef, watch } from 'vue'
-import { ArrowUp, Plus, Square, Zap, ChevronDown } from '@lucide/vue'
+import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
+import { ArrowUp, Plus, Square } from '@lucide/vue'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
@@ -8,6 +8,8 @@ import { useNativeChatStore } from '../../stores/native-chat'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeReferences } from '../../composables/use-native-references'
 import NativeDraftReferences from './NativeDraftReferences.vue'
+import NativeContextMeter from './NativeContextMeter.vue'
+import NativeSkillText from './NativeSkillText.vue'
 import NativePins from './NativePins.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
@@ -25,16 +27,22 @@ const props = defineProps<{
   busy: boolean
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
-const emit = defineEmits<{ submit: []; interrupt: []; context: [] }>()
+const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
 const field = useTemplateRef('field')
-const pointerFocus = ref(false)
+const skillText = useTemplateRef('skillText')
+const selectedSkills = computed(() =>
+  draft.references.filter((item) => item.kind === 'skill').map((item) => '/' + item.id)
+)
 const listId = useId()
-function pickerTrigger(tab: 'files' | 'skills') {
-  const expanded = query.value?.tab === tab
-  return { 'aria-expanded': expanded, 'aria-controls': expanded ? listId : undefined }
-}
+const addLabel = computed(() => (skills.value ? t.value.addBoth : t.value.add))
+const addTitle = computed(() => (skills.value ? t.value.addBoth : t.value.files + ' (@)'))
+const addControls = computed(() => (query.value ? listId : undefined))
+const activeOption = computed(() => (matches.value.length ? listId + '-' + active.value : undefined))
+const imageWarning = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
+const discardBlocked = computed(() => props.busy || draft.review?.state === 'pending')
+const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 const placeholder = computed(() =>
   skills.value ? messages.value.nativeChat.withSkills : messages.value.nativeChat.placeholder
@@ -53,25 +61,24 @@ const {
   drop,
   dismiss,
   moved,
-  attachFiles,
+  insertPaths,
+  paste,
   resolveCollision,
   images
 } = useNativeReferences(props, draft, field)
+const references = useTemplateRef('references')
+function openPicker(tab: 'files' | 'skills') {
+  open(tab)
+  void nextTick(() => references.value?.focus())
+}
 const picker = useTemplateRef('picker')
-const hasUnsupportedImage = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
-const discardBlocked = computed(() => props.busy || draft.review?.state === 'pending')
 function picked() {
   const input = picker.value
   if (input?.files?.length) {
-    attachFiles(input.files)
+    insertPaths(Array.from(input.files))
     input.value = ''
   }
   focus()
-}
-function paste(event: ClipboardEvent) {
-  if (!event.clipboardData?.files.length) return
-  event.preventDefault()
-  attachFiles(event.clipboardData.files)
 }
 const waiting = computed(() => props.snapshot?.phase === 'active' && props.snapshot.pending.length > 0)
 const focus = () => field.value?.focus()
@@ -82,12 +89,11 @@ watch(
   },
   { immediate: true, flush: 'post' }
 )
-function togglePicker(tab: 'files' | 'skills', event: MouseEvent) {
-  if (event.detail > 0) pointerFocus.value = true
-  if (!problem.value && query.value?.tab === tab) {
+function togglePicker() {
+  if (!problem.value && query.value) {
     dismiss()
     focus()
-  } else open(tab)
+  } else openPicker('files')
 }
 defineExpose({ focus })
 function enter(event: KeyboardEvent) {
@@ -111,12 +117,12 @@ function discardHandoff() {
   draft.text = ''
   focus()
 }
-function clearQuote() {
-  draft.quote = ''
+function settle(replace: boolean) {
+  resolveCollision(replace)
   focus()
 }
-function decideCollision(replace: boolean) {
-  resolveCollision(replace)
+function clearQuote() {
+  draft.quote = ''
   focus()
 }
 function removeFromMessage(index: number) {
@@ -132,16 +138,18 @@ function removeFromMessage(index: number) {
     @drop.prevent.stop="drop"
     @focusout="leave"
   >
-    <input hidden ref="picker" type="file" multiple @change="picked" />
+    <input hidden ref="picker" type="file" multiple @change="picked" @cancel="references?.focus()" />
     <NativeReferencePicker
       v-if="query"
+      ref="references"
       :tab="query.tab"
+      v-model:filter="query.filter"
+      @update:filter="active = 0"
+      @navigate="key"
       :matches="matches"
       :active="active"
       :loading="loading"
       :list-id="listId"
-      :external="capabilities?.features.attachments === 'confirmed'"
-      :images="images"
       :skills="skills"
       @browse="picker?.click()"
       @dismiss="
@@ -149,17 +157,13 @@ function removeFromMessage(index: number) {
         focus()
       "
       @choose="choose"
-      @open="open"
+      @open="openPicker"
     />
     <p v-if="problem" role="alert">{{ t[problem] }}</p>
-    <p v-else-if="hasUnsupportedImage" role="alert">
+    <p v-else-if="imageWarning" role="alert">
       {{ t.noImages }}
     </p>
-    <NativeAttachmentNotices
-      :collision="draft.collisions[0]"
-      :attachments="draft.attachments"
-      @resolve="decideCollision"
-    />
+    <NativeAttachmentNotices :collision="draft.collisions[0]" :attachments="draft.attachments" @resolve="settle" />
     <div v-if="draft.quote" class="quote">
       <span class="truncate">{{ draft.quote }}</span>
       <button type="button" class="button quiet" @click="clearQuote">{{ messages.nativeChat.remove }}</button>
@@ -175,35 +179,43 @@ function removeFromMessage(index: number) {
       </button>
     </div>
     <NativeQueue v-else :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
-    <textarea
-      ref="field"
-      v-model="draft.text"
-      :aria-label="messages.nativeChat.message"
-      :placeholder="placeholder"
-      rows="2"
-      maxlength="100000"
-      :class="{ pointer: pointerFocus }"
-      @pointerdown="pointerFocus = true"
-      @blur="pointerFocus = false"
-      @keydown="enter"
-      @keyup="moved"
-      @click="moved"
-      @select="moved"
-      @input="update"
-      @paste="paste"
-      :title="t.keys"
-      :aria-controls="query ? listId : undefined"
-      :aria-activedescendant="matches.length ? listId + '-' + active : undefined"
-    />
+    <div class="editor">
+      <textarea
+        ref="field"
+        @scroll="skillText?.sync()"
+        v-model="draft.text"
+        :aria-label="messages.nativeChat.message"
+        :placeholder="placeholder"
+        rows="1"
+        maxlength="100000"
+        @keydown="enter"
+        @keyup="moved"
+        @click="moved"
+        @select="moved"
+        @input="update"
+        @paste="paste"
+        :title="t.keys"
+        :aria-controls="addControls"
+        :aria-activedescendant="activeOption"
+      />
+      <NativeSkillText
+        v-if="selectedSkills.length"
+        ref="skillText"
+        :field="field"
+        :text="draft.text"
+        :skills="selectedSkills"
+      />
+    </div>
     <div class="actions">
       <button
         type="button"
         class="button quiet add"
-        :aria-label="t.add"
-        :title="t.files + ' (@)'"
-        v-bind="pickerTrigger('files')"
+        :aria-label="addLabel"
+        :title="addTitle"
+        :aria-expanded="!!query"
+        :aria-controls="addControls"
         @mousedown.prevent
-        @click="togglePicker('files', $event)"
+        @click="togglePicker()"
       >
         <Plus aria-hidden="true" />
       </button>
@@ -212,27 +224,23 @@ function removeFromMessage(index: number) {
         v-model="draft.options"
         :capabilities="capabilities"
         :snapshot="snapshot"
-        :cwd="cwd"
-        @context="emit('context')"
+        @opening="dismiss"
+      />
+      <NativeContextMeter
+        v-if="snapshot"
+        :usage="snapshot.contextUsage"
+        @open="
+          dismiss();
+          emit('context', $event)
+        "
       />
       <button
-        v-if="skills"
         type="button"
-        class="button quiet skills"
-        :aria-label="t.skills"
-        :title="t.skills + ' (/)'"
-        v-bind="pickerTrigger('skills')"
-        @mousedown.prevent
-        @click="togglePicker('skills', $event)"
-      >
-        <Zap aria-hidden="true" /><span>{{ t.skills }}</span><ChevronDown class="chevron" aria-hidden="true" />
-      </button>
-      <button
-        type="button"
+        v-if="snapshot?.phase === 'active'"
         class="button quiet interrupt"
         :aria-label="messages.nativeChat.interrupt"
         :title="messages.nativeChat.interrupt"
-        :disabled="busy || snapshot?.phase !== 'active' || !!snapshot.control"
+        :disabled="interruptDisabled"
         @click="emit('interrupt')"
       >
         <Square aria-hidden="true" />
@@ -256,7 +264,8 @@ function removeFromMessage(index: number) {
   overflow-wrap: anywhere;
 }
 form {
-  padding: 8px 11px 6px;
+  --input-gap: 12px;
+  padding: var(--input-gap) 11px 8px;
   border: 1px solid var(--composer-edge);
   border-radius: var(--composer-radius);
   background: var(--composer-background);
@@ -264,25 +273,32 @@ form {
 form:focus-within:not(.picking) {
   border-color: var(--field-line);
 }
-textarea.pointer:focus,
-textarea[aria-controls]:focus {
+.editor {
+  position: relative;
+}
+.editor textarea:focus {
+  box-shadow: none;
   outline: none;
 }
-textarea {
-  outline-offset: -2px;
+textarea,
+.editor :deep(.skill-text) {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
   display: block;
   width: 100%;
   padding: 2px 3px;
   box-sizing: border-box;
   resize: none;
-  color: var(--text);
   background: transparent;
   border: 0;
   font: inherit;
   font-size: var(--text-m);
   line-height: 1.4;
+}
+textarea {
+  color: var(--text);
   field-sizing: content;
-  min-height: calc(2lh + 4px);
+  min-height: calc(1lh + 4px);
   max-height: min(12lh, 24vh);
   overflow-y: auto;
 }
@@ -299,7 +315,7 @@ textarea::placeholder,
   min-width: 0;
 }
 .actions {
-  margin-top: 2px;
+  margin-top: var(--input-gap);
 }
 .actions .button {
   color: var(--composer-label);
@@ -320,11 +336,6 @@ textarea::placeholder,
   height: 14px;
   stroke-width: 1.75;
   flex: none;
-}
-.actions :deep(.chevron) {
-  height: 12px;
-  width: 12px;
-  opacity: 0.75;
 }
 .actions .send {
   width: 26px;
@@ -363,10 +374,6 @@ p {
   font-size: var(--text-m);
 }
 @container (max-width:500px) {
-  .skills span,
-  .skills .chevron {
-    display: none;
-  }
   .actions {
     gap: 1px;
   }
@@ -378,9 +385,6 @@ p {
   }
 }
 @container (max-width:335px) {
-  .interrupt:disabled {
-    display: none;
-  }
   .actions .button {
     padding-inline: 3px;
     min-width: 24px;

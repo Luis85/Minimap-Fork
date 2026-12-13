@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import type { activities } from './activities'
+import type { contextUsage } from './context-usage'
 
 const block = v.object({ type: v.string() })
 const textBlock = v.object({ text: v.string() })
@@ -19,7 +20,7 @@ const message = v.object({
 type Actions = ReturnType<typeof activities>
 
 /** Textdeltas sofort zeigen. Die CLI sendet denselben Block danach nochmals als assistant. */
-export function messages(actions: Actions, send: (text: string) => void) {
+export function messages(actions: Actions, send: (text: string) => void, context: ReturnType<typeof contextUsage>) {
   let partial = ''
   let answered = false
   const received = new Set<string>()
@@ -65,6 +66,7 @@ export function messages(actions: Actions, send: (text: string) => void) {
     if (!read.success) return false
     if (duplicate('stream', read.output.uuid)) return true
     const event = read.output.event
+    if (event.type === 'message_start' || event.type === 'message_delta') context.partial(data)
     if (event.type === 'content_block_start') return start(event.content_block)
     // message_delta enthält z.B. nur stop_reason, ohne delta.type.
     if (event.type !== 'content_block_delta') return true
@@ -101,6 +103,7 @@ export function messages(actions: Actions, send: (text: string) => void) {
       message: { content }
     } = read.output
     if (duplicate(user ? 'user' : 'assistant', uuid)) return true
+    if (!user) context.assistant(data)
     if (typeof content === 'string') return user || text({ text: content }, false)
     // Bei mehreren Blöcken ist die Zuordnung der zusätzlichen Ausgabe nicht eindeutig.
     const rawOutput = content.length === 1 ? read.output.tool_use_result : undefined

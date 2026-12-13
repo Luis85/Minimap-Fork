@@ -1,6 +1,6 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
 import { efforts } from '../../../shared/new-session'
-import { imageFile, maxContextBytes, maxImageBytes } from '../../../shared/sessions/native-context'
+import { imageFile, maxContextBytes } from '../../../shared/sessions/native-context'
 import { isolated } from './access'
 
 const models = ['default', 'sonnet', 'opus', 'haiku']
@@ -78,7 +78,7 @@ function imageSource(name: string, text: string) {
   const prefix = 'data:' + mime + ';base64,'
   if (!text.startsWith(prefix)) return
   const data = text.slice(prefix.length)
-  if (data.length > 4 * Math.ceil(maxImageBytes / 3)) return
+  if (data.length > 4 * Math.ceil(maxContextBytes / 3)) return
   const bytes = Buffer.from(data, 'base64')
   if (bytes.toString('base64') !== data || !matchesImage(mime, bytes)) return
   return { size: bytes.length, source: { type: 'base64', media_type: mime, data } }
@@ -117,14 +117,13 @@ export function promptText({ sessionId, prompt, config, references, contents = [
   if (texts.size !== contents.length) return
   const content = []
   let size = 0
-  let images = 0
   for (const [index, ref] of references.entries()) {
     const block = contextBlock(ref, texts.get(index))
     if (!block) return
     if (!('text' in ref)) texts.delete(index)
     size += block.bytes
-    images += block.image?.size ?? 0
-    if (size > maxContextBytes || images > maxImageBytes) return
+    size += block.image?.size ?? 0
+    if (size > maxContextBytes) return
     content.push({ type: 'text', text: block.text })
     if (block.image) content.push({ type: 'image', source: block.image.source })
   }

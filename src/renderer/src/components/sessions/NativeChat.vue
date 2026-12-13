@@ -222,7 +222,7 @@ function quote(text: string) {
           :busy="busy"
           @submit="submit"
           @interrupt="interrupt"
-          @context="context?.show()"
+          @context="context?.show($event)"
         />
         <NativeQueue v-else :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>

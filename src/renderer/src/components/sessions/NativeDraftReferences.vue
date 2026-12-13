@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FileText, X } from '@lucide/vue'
 import { computed } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import { useMessages } from '../../composables/use-i18n'
@@ -14,28 +15,34 @@ const chat = useNativeChatStore()
 const items = computed(() => {
   const draft = chat.draftFor(props.sessionId)
   const files = new Map(draft.attachments.map((file) => [file.name, file]))
-  return draft.references.map((entry) => ({
-    entry,
-    key: referenceKey(entry),
-    label: referenceName(entry, messages.value),
-    file: entry.kind === 'attachment' ? files.get(entry.name) : undefined
-  }))
+  return draft.references
+    .map((entry, index) => ({
+      index,
+      entry,
+      key: referenceKey(entry),
+      label: referenceName(entry, messages.value),
+      file: entry.kind === 'attachment' ? files.get(entry.name) : undefined
+    }))
+    .filter((item) => item.entry.kind !== 'skill')
 })
 </script>
 <template>
   <div v-if="items.length" class="references" role="group" :aria-label="messages.nativeReferences.selected">
-    <span class="caption">{{ messages.nativeReferences.selected }}</span>
-    <div v-for="({ entry, key, label, file }, index) in items" :key="key" class="attached">
+    <div v-for="{ entry, key, label, file, index } in items" :key="key" class="attached">
       <NativeAttachment v-if="file" :file="file" />
+      <span v-else class="name" :title="label">
+        <FileText :size="13" aria-hidden="true" />
+        <span class="truncate">{{ label }}</span>
+      </span>
       <NativePin :session-id="sessionId" :entry="entry" />
       <button
         type="button"
         class="button quiet remove-reference"
         :aria-label="messages.nativeReferences.remove + ' · ' + label"
-        :title="label"
+        :title="messages.nativeReferences.remove"
         @click="emit('remove', index)"
       >
-        <span v-if="!file" class="truncate">{{ label }}</span><span aria-hidden="true">×</span>
+        <X :size="13" aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -52,23 +59,47 @@ const items = computed(() => {
   flex-wrap: wrap;
   max-height: 18vh;
   overflow: auto;
-  padding: 3px;
-}
-.caption {
-  color: var(--muted);
-  font-size: var(--text-s);
-  padding-inline-end: 4px;
+  padding-inline: 2px;
+  margin-bottom: var(--input-gap);
+  gap: 6px;
 }
 .attached {
   max-width: 100%;
+  gap: 0;
+  padding: 0 4px 0 0;
   box-sizing: border-box;
-  border: 1px solid var(--line);
+  background: var(--composer-control);
+  border: 1px solid var(--composer-edge);
   border-radius: var(--radius-m);
 }
-.remove-reference {
+.name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   min-width: 0;
-  min-height: 28px;
-  padding: 3px 6px;
-  font-size: var(--text-m);
+  padding: 0 4px 0 7px;
+  font-size: var(--text-s);
+}
+.name svg {
+  flex: none;
+  color: var(--composer-label);
+}
+.attached :deep(.pin-reference svg) {
+  width: 13px;
+  height: 13px;
+}
+.attached :deep(.pin-reference),
+.remove-reference {
+  flex: none;
+  min-height: 24px;
+  width: 24px;
+  padding: 0;
+}
+.remove-reference {
+  color: var(--muted);
+}
+.attached :deep(> .button.quiet:hover) {
+  background: transparent;
+  border-color: transparent;
 }
 </style>

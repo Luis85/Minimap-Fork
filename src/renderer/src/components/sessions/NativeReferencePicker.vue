@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
+import { Search } from '@lucide/vue'
 import { useMessages } from '../../composables/use-i18n'
-import { useDomEvent } from '../../composables/use-dom-event'
+import NativePopover from './NativePopover.vue'
 import type { Tab } from '../../sessions/native-references'
 const props = defineProps<{
   tab: Tab
@@ -9,55 +10,16 @@ const props = defineProps<{
   active: number
   loading: boolean
   listId: string
-  external: boolean
-  images: boolean
   skills: boolean
 }>()
-defineEmits<{ open: [tab: Tab]; choose: [index: number]; dismiss: []; browse: [] }>()
+const filter = defineModel<string>('filter', { required: true })
+const search = useTemplateRef('search')
+defineExpose({ focus: () => search.value?.focus({ preventScroll: true }) })
+defineEmits<{ navigate: [event: KeyboardEvent]; open: [tab: Tab]; choose: [index: number]; dismiss: []; browse: [] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
 const list = useTemplateRef('list')
-const panel = useTemplateRef('panel')
-let observer: ResizeObserver | undefined
-function availableTop(form: HTMLFormElement) {
-  const header = form.closest('.native-chat')?.querySelector(':scope > header')
-  return Math.max(0, header?.getBoundingClientRect().bottom ?? 0)
-}
-// Die oberste Ebene hält die Auswahl aus dem scrollbaren Fußbereich heraus.
-// Bei geteilten Feldern zählt der Platz über genau dieser Eingabe.
-function place() {
-  const box = panel.value
-  const form = box?.closest('form')
-  if (!box || !form) return
-  const rect = form.getBoundingClientRect()
-  const top = availableTop(form)
-  const skills = props.tab === 'skills'
-  const width = Math.min(rect.width, skills ? 300 : 460)
-  box.style.width = `${width}px`
-  box.style.left = `${skills ? rect.right - width : rect.left}px`
-  box.style.bottom = `${window.innerHeight - rect.top + 6}px`
-  box.style.maxHeight = `${Math.max(0, rect.top - top - 12)}px`
-}
-function observeSize(form: HTMLFormElement) {
-  if (typeof ResizeObserver === 'undefined') return
-  observer = new ResizeObserver(place)
-  observer.observe(form)
-  const pane = form.closest('.native-chat')
-  if (pane) observer.observe(pane)
-}
-onMounted(() => {
-  const box = panel.value
-  if (!box) return
-  const form = box.closest('form')
-  if (!form) return
-  place()
-  if (box.isConnected) box.showPopover?.()
-  observeSize(form)
-})
-onScopeDispose(() => observer?.disconnect())
-useDomEvent('window', 'resize', place)
-useDomEvent('document', 'scroll', place, { capture: true })
-watch(() => props.tab, place, { flush: 'post' })
+
 watch(
   [() => props.active, () => props.matches],
   ([index]) => list.value?.children[index]?.scrollIntoView?.({ block: 'nearest' }),
@@ -65,8 +27,7 @@ watch(
 )
 </script>
 <template>
-  <section ref="panel" popover="manual" class="picker" @keydown.esc.stop.prevent="$emit('dismiss')">
-    <!-- Beim Wechsel der Liste bleibt die Schreibmarke auch in WebKit im Eingabefeld. -->
+  <NativePopover :width="460" class="picker" @keydown.esc.stop.prevent="$emit('dismiss')">
     <div class="tabs" @mousedown.prevent>
       <button type="button" class="button quiet" :aria-pressed="tab === 'files'" @click="$emit('open', 'files')">
         {{ t.files }}
@@ -84,11 +45,24 @@ watch(
         ×
       </button>
     </div>
-    <div v-if="tab === 'files' && external" class="external">
+    <label class="filter">
+      <Search :size="14" aria-hidden="true" />
+      <input
+        type="search"
+        ref="search"
+        v-model="filter"
+        :aria-label="t.search[tab]"
+        :placeholder="t.search[tab]"
+        autocomplete="off"
+        :aria-controls="listId"
+        :aria-activedescendant="matches.length ? listId + '-' + active : undefined"
+        @keydown="$event.key !== 'Escape' && $emit('navigate', $event)"
+      />
+    </label>
+    <div v-if="tab === 'files'" class="external">
       <button type="button" class="button quiet" @mousedown.prevent @click="$emit('browse')">
         {{ t.external }}
       </button>
-      <p>{{ t.limits }}<br v-if="images" />{{ images ? t.images : '' }}</p>
     </div>
     <p v-if="!matches.length" role="status">{{ loading ? t.loading : t.empty }}</p>
     <div :id="listId" ref="list" role="listbox" :aria-label="t[tab]">
@@ -110,21 +84,43 @@ watch(
         <span v-if="active === index" class="enter" aria-hidden="true">↵</span>
       </button>
     </div>
-  </section>
+  </NativePopover>
 </template>
 <style scoped>
 .picker {
-  position: fixed;
-  inset: auto;
-  box-sizing: border-box;
-  margin: 0;
+  height: 216px;
+}
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  margin: 2px 0 5px;
+  border-radius: var(--radius-m);
+  color: var(--muted);
+  background: var(--composer-control);
+  flex: none;
+}
+.filter input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 6px 0;
   color: var(--text);
-  border: 1px solid var(--composer-edge);
-  border-radius: var(--radius-l);
-  background: var(--composer-background);
-  padding: 6px;
-  overflow: auto;
-  overscroll-behavior: contain;
+  font: inherit;
+  outline: none;
+}
+.filter:focus-within {
+  box-shadow: inset 0 0 0 1px var(--composer-edge);
+}
+.picker:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+.tabs,
+.external {
+  flex: none;
 }
 .tabs {
   display: flex;
@@ -134,15 +130,9 @@ watch(
   margin-bottom: 4px;
 }
 .external {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
+  margin-bottom: 4px;
 }
-.external p {
-  font-size: var(--text-s);
-  padding: 3px 6px;
-}
+
 .close,
 .enter {
   margin-left: auto;
@@ -153,7 +143,7 @@ watch(
   color: var(--muted);
 }
 [role='listbox'] {
-  max-height: min(20vh, 170px);
+  min-height: 48px;
   overflow: auto;
 }
 .button {

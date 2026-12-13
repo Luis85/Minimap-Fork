@@ -36,6 +36,20 @@ const running = step(initial, { ...run, kind: 'started', config })
 const waiting = step(running, { ...run, kind: 'requested', request })
 
 describe('Native Agenten-Session', () => {
+  it('hält nur den letzten Kontextstand und verwirft ihn nach Verdichtung oder Modellwechsel', () => {
+    const usage = { used: 48000, limit: 128000 }
+    const update = { ...run, kind: 'context-usage', usage }
+    const measured = step(running, update)
+    expect(measured.contextUsage).toEqual(usage)
+    expect(step(measured, { ...update, usage: null }).contextUsage).toBeUndefined()
+    expect(apply(measured, { ...update, runId: 'other' })).toEqual({ reason: 'wrong-run' })
+    const done = step(measured, { ...run, kind: 'completed' })
+    expect(done.contextUsage).toEqual(usage)
+    const start = { runId: 'again', kind: 'started', config }
+    expect(step(done, start).contextUsage).toEqual(usage)
+    expect(step(done, { ...start, config: { ...config, model: 'other' } }).contextUsage).toBeUndefined()
+    expect(() => apply(measured, { ...update, usage: { used: 1, limit: 0 } })).toThrow()
+  })
   it('wartet bis zur letzten aufgelösten Anfrage und bleibt nach dem Turn verfügbar', () => {
     const both = step(waiting, {
       ...run,

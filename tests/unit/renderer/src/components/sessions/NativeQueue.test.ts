@@ -78,7 +78,7 @@ it('sendet die Folgeaufträge nach jedem bestätigten Abschluss genau einmal und
   draft.pins.push({ kind: 'skill', id: 'pin' })
   draft.references.push({ kind: 'skill', id: 'test' }, { kind: 'attachment', name: 'test.txt' })
   draft.attachments.push(new File(['Text'], 'test.txt'))
-  await add('Zuerst')
+  await add('/test Zuerst')
   await add('Danach')
   draft.text = 'Später'
   draft.options = { model: 'anderes', profile: 'approval', effort: null }
@@ -88,7 +88,7 @@ it('sendet die Folgeaufträge nach jedem bestätigten Abschluss genau einmal und
   await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
   await flushPromises()
   expect(start.mock.calls[0]?.[0]).toMatchObject({
-    prompt: 'Zuerst',
+    prompt: '/test Zuerst',
     after: { runId: 'a', sequence: 2 },
     options: { model: 'test', profile: 'read-only' },
     attachments: [{ name: 'test.txt', text: 'Text' }],

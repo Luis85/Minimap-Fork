@@ -36,7 +36,11 @@ const result = v.variant('kind', [
   v.strictObject({ kind: v.literal('unknown') })
 ])
 export const lastRun = v.nullable(v.strictObject({ runId, config, result }))
-const base = { ...binding, sequence, lastRun }
+const contextUsage = v.strictObject({
+  used: sequence,
+  limit: v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+})
+const base = { ...binding, sequence, lastRun, contextUsage: v.optional(contextUsage) }
 const active = {
   control: v.optional(v.picklist(['interrupting', 'reconnecting'])),
   config,
@@ -57,6 +61,7 @@ export type NativeSnapshot = v.InferOutput<typeof nativeSnapshot>
 const event = { sessionId, sequence }
 const runEvent = { ...event, runId }
 export const nativeEvent = v.variant('kind', [
+  v.strictObject({ ...runEvent, kind: v.literal('context-usage'), usage: v.nullable(contextUsage) }),
   v.strictObject({ ...runEvent, kind: v.literal('started'), config }),
   v.strictObject({
     ...runEvent,
@@ -100,6 +105,11 @@ function resolveRequest(state: Active, update: Extract<NativeEvent, { kind: 'res
   return { ...state, sequence: update.sequence, pending }
 }
 
+function usageFor(state: NativeSnapshot, update: NativeEvent) {
+  if (update.kind === 'started' && state.lastRun?.config.model !== update.config.model) return
+  return state.contextUsage
+}
+
 // Nur bestätigte Anbieterereignisse lösen Anfragen auf oder beenden einen Lauf.
 export function applyNativeEvent(state: NativeSnapshot, update: NativeEvent): Change {
   if (state.sessionId !== update.sessionId) return { reason: 'wrong-session' }
@@ -108,7 +118,15 @@ export function applyNativeEvent(state: NativeSnapshot, update: NativeEvent): Ch
   if (state.phase === 'ended') return { reason: 'invalid-transition' }
 
   const { sessionId, providerId, accountId, threadId, lastRun } = state
-  const next = { sessionId, providerId, accountId, threadId, sequence: update.sequence, lastRun }
+  const next = {
+    sessionId,
+    providerId,
+    accountId,
+    threadId,
+    sequence: update.sequence,
+    lastRun,
+    contextUsage: usageFor(state, update)
+  }
   if (update.kind === 'closed' || update.kind === 'connection-lost') {
     if (state.phase === 'active')
       next.lastRun = { runId: state.runId, config: state.config, result: { kind: 'unknown' } }
@@ -124,6 +142,8 @@ export function applyNativeEvent(state: NativeSnapshot, update: NativeEvent): Ch
 
 type RunEvent = Exclude<NativeEvent, { kind: 'closed' | 'connection-lost' | 'started' }>
 function applyRunEvent(state: Active, update: RunEvent, next: Omit<NativeSnapshot, 'phase'>): Change {
+  if (update.kind === 'context-usage')
+    return { ...state, sequence: update.sequence, contextUsage: update.usage ?? undefined }
   if (update.kind === 'tool' || update.kind === 'text-delta' || update.kind === 'unknown-message')
     return { ...state, sequence: update.sequence }
   if (update.kind === 'resolved') return resolveRequest(state, update)

@@ -85,6 +85,7 @@ it.each(['de', 'en'] as const)(
   async (language) => {
     const { wrapper, start, interrupt } = await open(initial, language)
     const field = wrapper.get('textarea')
+    expect(wrapper.find('.interrupt').exists()).toBe(false)
     await field.setValue('Start')
     await field.trigger('keydown', { key: 'Enter', isComposing: true })
     await field.trigger('keydown', { key: 'Enter', shiftKey: true })
@@ -392,7 +393,7 @@ it('kehrt mit Escape zur Dateiprüfung zurück und übernimmt eine gewählte Zei
   await wrapper.get('.review button.reference').trigger('click')
   await flushPromises()
   expect(wrapper.find('.review').exists()).toBe(false)
-  expect(wrapper.get('.remove-reference').text()).toContain('a.ts:2')
+  expect(wrapper.get('.attached').text()).toContain('a.ts:2')
   expect(field.element.value).toBe('Bitte prüfen')
   expect(document.activeElement).toBe(field.element)
 })

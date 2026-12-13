@@ -1,3 +1,4 @@
+import { maxContextBytes } from '@src/shared/sessions/native-context'
 import { it, expect, vi } from 'vitest'
 import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
@@ -109,7 +110,7 @@ it('liest begrenzt und übergibt nur die gewählten Zeilen samt eindeutigem Anha
       { index: 1, text: 'Hi' }
     ]
   })
-  expect(readText).toHaveBeenCalledWith(cwd, 'code.ts', { maxBytes: 65536 })
+  expect(readText).toHaveBeenCalledWith(cwd, 'code.ts', { maxBytes: maxContextBytes })
 })
 it('verweigert fremde Pfade vor dem Lesen sowie fehlende und veraltete Dateien', async () => {
   const { prepare, readText } = setup()
@@ -126,7 +127,8 @@ it('verweigert fremde Pfade vor dem Lesen sowie fehlende und veraltete Dateien',
 it('lehnt zu große oder binäre Anhänge ab und lässt keine Systempfade zu', async () => {
   const { prepare } = setup()
   const ref = { kind: 'attachment', name: 'log.txt' }
-  for (const text of ['\0', 'ü'.repeat(40000)])
+  expect(await prepare([ref], [{ name: ref.name, text: 'ü'.repeat(40000) }])).toHaveProperty('value')
+  for (const text of ['\0', 'ü'.repeat(maxContextBytes / 2 + 1)])
     expect(await prepare([ref], [{ name: ref.name, text }])).toHaveProperty('reason')
   for (const name of ['/etc/file.txt', 'bad\nname.txt', 'file.exe']) expect(() => prepare([{ ...ref, name }])).toThrow()
   const name = 'Protokoll.TxT'

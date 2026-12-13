@@ -8,7 +8,7 @@ function unpack(bytes: Uint8Array, workbook: boolean) {
   const wanted = workbook
     ? /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/
     : /^word\/document\.xml$/
-  let remaining = 4 * 1024 * 1024
+  let remaining = maxContextBytes
   let pending = 0
   let failed = false
   const archive = new Unzip((file) => {

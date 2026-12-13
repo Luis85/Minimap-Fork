@@ -1,4 +1,8 @@
 export const nativeOptions = {
+  providerDefault: 'Provider default',
+  usage: 'Context used',
+  tokens: (used: string, limit: string) => `${used} of ${limit} tokens · last reported`,
+  noUsage: 'The provider has not reported context usage yet.',
   change: {
     write: 'Create or overwrite the entire file',
     edit: 'Replace one occurrence',
@@ -11,7 +15,6 @@ export const nativeOptions = {
   fileApproval: 'File approval',
   askFirst: 'Ask first',
   askCommands: 'Allow requests for individual shell commands',
-  shellSummary: 'Ask first · File changes and shell commands',
   shellWarning:
     'Each command needs your one-time approval. It runs with your user permissions and can change or delete files outside the working folder.',
   fileApprovalHint:
@@ -23,9 +26,6 @@ export const nativeOptions = {
   cwd: 'Working folder',
   branch: 'Branch',
   phase: 'Phase',
-  current: 'Current task',
-  previous: 'Last task',
-  next: 'Next task',
   references: 'Draft references',
   none: 'No references',
   profiles: { 'read-only': 'Read only', approval: 'With approval', workspace: 'Workspace access' },
@@ -42,6 +42,5 @@ export const nativeOptions = {
   answered: 'Answered',
   resolved: 'Request resolved',
   single: 'This decision applies only to the action shown.',
-  choose: 'Select an answer',
-  pending: 'Your selection applies to the next task.'
+  choose: 'Select an answer'
 }
