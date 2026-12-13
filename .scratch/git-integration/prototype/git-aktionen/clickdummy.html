@@ -418,6 +418,18 @@ button, input, select, textarea { font: inherit; }
 .run-term { margin: 4px 8px 0 14px; padding: 8px 10px; background: var(--base); border: 1px solid var(--line); border-radius: var(--radius-m); font: var(--text-s)/1.45 var(--mono); color: #c9d1dc; white-space: pre-wrap; }
 .run-term input { width: 100%; margin-top: 4px; padding: 2px 4px; color: var(--text); background: var(--inset); border: 1px solid var(--field-line); border-radius: var(--radius-s); font: inherit; }
 
+/* ===================== Runde 2 ===================== */
+/* Laufender Merge oder Rebase: Zeile über den Konflikten, Knöpfe statt Commit im Feld unten (I9). */
+.operation .ui-icon { width: 13px; height: 13px; }
+.op-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.op-actions .button.primary { flex: 1; }
+/* Diff-Farben zum Vergleichen (Prototyp): Grün wie üblich, oder nur Zeichen und Schrift. */
+body.diff-green .diff tr.add { background: #18261f; }
+body.diff-green .diff tr.add .mk { color: var(--green); }
+body.diff-mono .diff tr.add, body.diff-mono .diff tr.del { background: none; }
+body.diff-mono .diff tr.add .tx, body.diff-mono .diff tr.add .mk { color: var(--accent); }
+body.diff-mono .diff tr.del .tx, body.diff-mono .diff tr.del .mk { color: var(--red); }
+
 /* Prototyp-Leiste: gehört nicht zur App (wie workflow-board/prototype/epics) */
 .proto-panel { position: fixed; left: 12px; bottom: 42px; z-index: 80; width: min(430px, calc(100vw - 24px)); max-height: calc(100vh - 100px); display: flex; flex-direction: column; background: var(--inset); border: 1px dashed var(--line-strong); border-radius: var(--radius-l); font-size: var(--text-m); }
 .proto-panel[hidden] { display: none; }
@@ -491,6 +503,28 @@ button, input, select, textarea { font: inherit; }
       <label><input type="checkbox" id="opt-stress"> Viele Daten (40 Änderungen, 25 Branches, 12 Stashes)</label>
       <label><input type="checkbox" id="opt-sessions" checked> Session läuft im Ordner</label>
       <label><input type="checkbox" id="opt-auth"> Push fragt nach Passphrase</label>
+    </div>
+    <h2>Runde 2</h2>
+    <div class="proto-row">
+      <label><input type="checkbox" id="opt-pullconflict" checked> Mergen/Rebasen beim Pull führt zu Konflikten</label>
+    </div>
+    <div class="proto-row"><span>Branch löschen:</span>
+      <label><input type="radio" name="delui" value="menu" checked> Eintrag im Menü</label>
+      <label><input type="radio" name="delui" value="context"> Rechtsklick auf einen Branch</label>
+    </div>
+    <div class="proto-row"><span>Diff:</span>
+      <label><input type="radio" name="diffc" value="accent" checked> Blau/Rot (jetzt)</label>
+      <label><input type="radio" name="diffc" value="green"> Grün/Rot</label>
+      <label><input type="radio" name="diffc" value="mono"> nur Schrift</label>
+    </div>
+    <div class="proto-row"><span>Branch-Linien:</span>
+      <label><input type="radio" name="lanes" value="stage" checked> Stufentöne (jetzt)</label>
+      <label><input type="radio" name="lanes" value="own"> eigene Töne</label>
+      <label><input type="radio" name="lanes" value="gray"> grau</label>
+    </div>
+    <div class="proto-row">
+      <button type="button" class="button" data-jump2="conflict">Pull mit Konflikt</button>
+      <button type="button" class="button" data-jump2="diff">Diff ansehen</button>
     </div>
     <h2>Branch</h2>
     <div class="proto-row">
@@ -625,6 +659,13 @@ const S = {
   branchOverride: null,
   fetchedAt: NOW - 2 * 3600,
   run: null,
+  /* Runde 2 */
+  op: null, // { kind: 'merge'|'rebase', files: [[Art, Pfad, +, −]] }
+  pullConflict: true,
+  claude: null, // Session „Konflikte lösen“: { state: 'running'|'free' }
+  delUi: 'menu',
+  diffc: 'accent',
+  lanes: 'stage',
 }
 function persist() { localStorage.setItem(STORE, JSON.stringify({ barOpen: S.barOpen, width: S.width, collapsed: S.collapsed, reduced: S.reduced, layout: S.layout })) }
 
@@ -723,12 +764,16 @@ function layout(r, rows) {
   /* Farbe je Branch: jeder aufgeklappte Merge-Block zählt weiter, tiefere Spuren im Block nehmen die nächste Farbe. */
   const blockOrd = {}; let ord = 0
   rows.forEach((h, i) => { if (!firstParentLine.has(h) && blockOrd[blockOf[i]] === undefined) blockOrd[blockOf[i]] = ord++ })
-  const tone = (row, lane) => (lane > 0 && blockOrd[blockOf[row]] !== undefined ? LANE_TONES[(blockOrd[blockOf[row]] + lane - 1) % LANE_TONES.length] : null)
+  const tones = laneTones()
+  const tone = (row, lane) => (tones.length && lane > 0 && blockOrd[blockOf[row]] !== undefined ? tones[(blockOrd[blockOf[row]] + lane - 1) % tones.length] : null)
   return { nodes, edges, width, index, perRow, rowW, tone }
 }
 
 /* Branch-Farben aus den Stufentönen (tokens.css). Keine Statusfarbe: Gelb, Blau, Grün und Grau meinen Session-Status. */
 const LANE_TONES = ['var(--stage-violet)', 'var(--stage-teal)', 'var(--stage-orchid)', 'var(--stage-stone)']
+/* Runde 2, Vorschlag „eigene Töne“: gedämpfter als die Stufentöne, kein Blau, Gelb oder Grün. */
+const OWN_TONES = ['#b9a6d9', '#8fbdb9', '#d3a2bf', '#b8a98f', '#a7b3c9']
+function laneTones() { return S.lanes === 'gray' ? [] : S.lanes === 'own' ? OWN_TONES : LANE_TONES }
 
 /* ---------- Zeit, Text ---------- */
 const MONTHS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.']
@@ -786,7 +831,7 @@ function checkoutParts(r) {
   const parts = []
   const n = S.files.length
   const word = (k) => (k === 1 ? '1 Änderung' : `${k} Änderungen`)
-  if (S.wc === 'conflict' && !S.stress) { parts.push(['operation', 'Merge läuft']); parts.push(['conflicts', '1 Konflikt']); if (n > 1) parts.push(['changes', word(n - 1)]) }
+  if (S.op) { const open = S.op.files.length; parts.push(['operation', opWord()]); if (open) parts.push(['conflicts', open === 1 ? '1 Konflikt' : `${open} Konflikte`]); if (n) parts.push(['changes', word(n)]) }
   else if (n) parts.push(['changes', word(n)])
   else parts.push(['clean', 'sauber'])
   if (r.ahead) parts.push(['ahead', '↑' + r.ahead, `${r.ahead} voraus`])
@@ -816,13 +861,16 @@ function renderWorkspace() {
     ${tile('running', 'läuft', 'Git-Leiste bauen', ['<span class="dim">● Read(src/main/git/branch.ts)</span>', '  ⎿ Read 84 lines', '✻ Lese den Verlauf …'])}
     ${tile('needs-you', 'braucht dich', 'Inbox-Filter prüfen', ['<span class="dim">● Bash(npm run check)</span>', '', 'Darf ich diesen Befehl ausführen?', '  1. Ja', '  2. Nein'])}
     ${tile('free', 'bereit', 'Tippsuche im Baum', ['<span class="dim">● Update(.scratch/app-rahmen/spec.md)</span>', '', 'Fertig.'])}
+    ${S.claude ? (S.claude.state === 'running'
+      ? tile('running', 'läuft', 'Konflikte lösen', ['<span class="dim">● Read(.scratch/git/spec.md)</span>', '  ⎿ Read 41 lines', '✻ Löse 2 Konflikte …'])
+      : tile('free', 'bereit', 'Konflikte lösen', ['<span class="dim">● Bash(git add -- .scratch/git/spec.md src/main/git/branch-watch.ts)</span>', '', 'Beide Konflikte gelöst und vorgemerkt.'])) : ''}
   </div></div>`
 }
 
 function diffSource() {
   const d = S.diff
   if (d.source === 'working') {
-    const f = S.files.find((x) => x[1] === d.path) || (WORKING[S.wc] || []).find((x) => x[1] === d.path)
+    const f = S.files.find((x) => x[1] === d.path) || S.op?.files.find((x) => x[1] === d.path) || (WORKING[S.wc] || []).find((x) => x[1] === d.path)
     return { file: f, patch: WORKING_PATCHES[d.path], where: 'Arbeitsordner' }
   }
   const c = repo().by.get(d.hash)
@@ -878,8 +926,13 @@ function fetchedText() {
 
 function changesHtml() {
   const files = S.files
-  const op = S.wc === 'conflict' && !S.stress ? '<div class="operation">Merge läuft</div>' : ''
-  if (!files.length) return '<p class="clean-line">sauber</p>'
+  let op = ''
+  if (S.op) {
+    const open = S.op.files.length
+    op = `<div class="operation">${esc(opWord())} – ${open ? (open === 1 ? '1 Konflikt' : `${open} Konflikte`) : 'Konflikte gelöst'}</div>`
+    if (open) op += `<div class="change-group"><span class="label">Konflikte <span class="count">${open}</span></span></div><ul class="changes">${S.op.files.map((f, i) => `<li class="file-item">${fileButton(f, `data-working="${esc(f[1])}"`, S.diff?.source === 'working' && S.diff.path === f[1])}<span class="row-actions">${iconBtn('plus', 'Als gelöst vormerken', `data-resolve="${i}"`)}</span></li>`).join('')}</ul>`
+  }
+  if (!files.length) return op || '<p class="clean-line">sauber</p>'
   const item = (f) => {
     const i = files.indexOf(f)
     const btn = fileButton(f, `data-working="${esc(f[1])}"`, S.diff?.source === 'working' && S.diff.path === f[1])
@@ -899,7 +952,16 @@ function changesHtml() {
   return h
 }
 
+const opWord = () => (S.op?.kind === 'rebase' ? 'Rebase läuft' : 'Merge läuft')
+function opBoxHtml() {
+  const open = S.op.files.length
+  const msg = S.op.kind === 'merge' ? `<div class="message"><textarea id="merge-msg" rows="2" aria-label="Nachricht des Merge-Commits">${esc(S.op.msg)}</textarea></div>` : ''
+  return `<div class="commit-box">${msg}
+    <div class="op-actions"><button type="button" class="button" data-act="op-abort">Abbrechen</button><button type="button" class="button" data-act="op-claude"${open && !S.claude ? '' : ' disabled'}>Mit Claude lösen</button><button type="button" class="button primary" data-act="op-continue"${open ? ' disabled' : ''}>Fortsetzen</button></div>
+  </div>`
+}
 function commitBoxHtml() {
+  if (S.op) return opBoxHtml()
   const staged = S.files.filter((f) => f[4]).length
   const can = staged && S.msg.trim()
   const sugLabel = S.suggesting ? 'Vorschlag abbrechen' : 'Nachricht vorschlagen'
@@ -950,7 +1012,7 @@ function renderGit() {
     <header class="git-head">${headLine}<div class="sub">${sub}</div></header>
     ${actionRow}${runHtml()}
     <div class="git-scroll" id="git-scroll">
-      ${sectionHead('changes', 'Änderungen', S.files.length || '', stashBtn)}
+      ${sectionHead('changes', 'Änderungen', (S.files.length + (S.op?.files.length || 0)) || '', stashBtn)}
       ${changes}
       ${sectionHead('stashes', 'Stashes', S.stashes.length || '')}
       ${stashes}
@@ -1061,7 +1123,7 @@ function openMenu(anchor, items, opts = {}) {
   m.className = 'context-menu' + (opts.long ? ' long' : ''); m.setAttribute('role', 'menu')
   m.innerHTML = items.map((it, i) => it === '-' ? '<div class="separator" role="separator"></div>'
     : it.heading ? `<div class="menu-label">${esc(it.heading)}</div>`
-    : `<button type="button" role="${it.checked !== undefined ? 'menuitemcheckbox' : 'menuitem'}" ${it.checked !== undefined ? `aria-checked="${it.checked}"` : ''}${it.disabled ? ' aria-disabled="true"' : ''} data-i="${i}">${it.mono ? `<span class="mono">${esc(it.label)}</span>` : esc(it.label)}${it.hint ? `<span class="hint">${esc(it.hint)}</span>` : ''}${it.checked ? '<span class="check">✓</span>' : ''}</button>`).join('')
+    : `<button type="button" role="${it.checked !== undefined ? 'menuitemcheckbox' : 'menuitem'}" ${it.checked !== undefined ? `aria-checked="${it.checked}"` : ''}${it.disabled ? ' aria-disabled="true"' : ''}${it.branch ? ` data-branch="${esc(it.branch)}"` : ''} data-i="${i}">${it.mono ? `<span class="mono">${esc(it.label)}</span>` : esc(it.label)}${it.hint ? `<span class="hint">${esc(it.hint)}</span>` : ''}${it.checked ? '<span class="check">✓</span>' : ''}</button>`).join('')
   $('#menu-root').append(m)
   const w = m.offsetWidth, h = m.offsetHeight
   m.style.left = Math.max(8, Math.min(rect.left ?? rect.x, innerWidth - w - 8)) + 'px'
@@ -1219,8 +1281,8 @@ function pull() {
       title: 'Auseinandergelaufen',
       facts: [['Lokal', `${r.ahead} voraus`], [r.upstreamName, `${r.behind} zurück`], ...(S.sessions ? [SESSION_FACT] : [])],
       actions: [
-        { label: 'Rebasen', run: () => runGit('pull', 'Pull', 'git pull --rebase', () => { S.behind = 0; S.diverged = false; S.fetchedAt = NOW }, true) },
-        { label: 'Mergen', kind: 'primary', run: () => runGit('pull', 'Pull', 'git pull --no-rebase --no-edit', () => { S.behind = 0; S.ahead++; S.diverged = false; S.fetchedAt = NOW }, true) },
+        { label: 'Rebasen', run: () => runGit('pull', 'Pull', 'git pull --rebase', () => { S.fetchedAt = NOW; if (S.pullConflict) return startOp('rebase'); S.behind = 0; S.diverged = false }, true) },
+        { label: 'Mergen', kind: 'primary', run: () => runGit('pull', 'Pull', 'git pull --no-rebase --no-edit', () => { S.fetchedAt = NOW; if (S.pullConflict) return startOp('merge'); S.behind = 0; S.ahead++; S.diverged = false }, true) },
       ],
     })
   }
@@ -1244,10 +1306,10 @@ function push() {
 const currentBranch = () => repo().branch
 function branchMenu(anchor) {
   const cur = currentBranch()
-  const items = [{ label: 'Neuer Branch …', run: newBranch }, { label: 'Branch löschen …', run: deleteBranch }, '-', { heading: 'Lokal' }]
+  const items = [{ label: 'Neuer Branch …', run: newBranch }, ...(S.delUi === 'menu' ? [{ label: 'Branch löschen …', run: deleteBranch }] : []), '-', { heading: 'Lokal' }]
   S.branches.slice().sort((a, b) => (a.name === cur ? -1 : b.name === cur ? 1 : b.t - a.t)).forEach((b) => items.push(
-    b.name === cur ? { label: b.name, mono: true, checked: true, run: () => {} }
-    : { label: b.name, mono: true, hint: b.worktree ? `in Worktree ${b.worktree}` : when(b.t), disabled: !!b.worktree, run: () => switchBranch(b.name) }))
+    b.name === cur ? { label: b.name, mono: true, checked: true, branch: b.name, run: () => {} }
+    : { label: b.name, mono: true, branch: b.name, hint: b.worktree ? `in Worktree ${b.worktree}` : when(b.t), disabled: !!b.worktree, run: () => switchBranch(b.name) }))
   openMenu(anchor, items, { long: true })
   log('git for-each-ref --format=%(refname:short)%00%(committerdate:unix)%00%(worktreepath) refs/heads')
 }
@@ -1291,6 +1353,75 @@ function deleteBranch() {
   } }] })
 }
 
+
+/* Runde 2: Merge oder Rebase mit Konflikten (I9) */
+const CONFLICTS = [['U', '.scratch/git/spec.md', 4, 1], ['U', 'src/main/git/branch-watch.ts', 12, 3]]
+function startOp(kind, files = CONFLICTS) {
+  S.op = { kind, files: files.map((f) => [...f]), msg: `Merge branch 'main' of origin into main` }
+  S.collapsed.changes = false
+  log('git status --porcelain=v2 --branch  → ' + (kind === 'rebase' ? 'rebase-merge/' : 'MERGE_HEAD') + `, ${files.length} Konflikte`)
+}
+function resolveFile(i) {
+  const f = S.op.files.splice(i, 1)[0]
+  log(`git add -- ${f[1]}`)
+  S.files.unshift(['M', f[1], f[2], f[3], true])
+  render()
+}
+function abortOp() {
+  const k = S.op.kind
+  ask({ title: `${k === 'rebase' ? 'Rebase' : 'Merge'} abbrechen?`, facts: [['Zurück auf', `<span class="mono">${esc(currentBranch())} · ${esc(repo().tip.h.slice(0, 7))}</span>`], ['Konflikte', S.op.files.length ? `${S.op.files.length} offen` : 'alle gelöst, das geht verloren'], ...(S.sessions ? [SESSION_FACT] : [])], actions: [{ label: `${k === 'rebase' ? 'Rebase' : 'Merge'} abbrechen`, kind: 'danger', run: () => {
+    log(`git ${k} --abort`)
+    const paths = CONFLICTS.map((c) => c[1])
+    S.files = S.files.filter((f) => !paths.includes(f[1]))
+    S.op = null
+    render()
+  } }] })
+}
+function claudeOp() {
+  S.claude = { state: 'running' }
+  log('claude (neue Session „Konflikte lösen“, im Hauptordner): „Löse die Konflikte in .scratch/git/spec.md, src/main/git/branch-watch.ts …“')
+  render()
+  setTimeout(() => {
+    if (!S.op) return
+    while (S.op.files.length) resolveFile(0)
+    S.claude.state = 'free'
+    render()
+  }, 2600)
+}
+function continueOp() {
+  if (!S.op || S.op.files.length) return
+  const k = S.op.kind
+  if (k === 'merge') {
+    const tip = repo().tip
+    const msg = ($('#merge-msg')?.value || S.op.msg).trim()
+    const staged = S.files.filter((f) => f[4])
+    DATA[S.ds].unshift({ h: (0xbe0000000 + hashSeq++).toString(16), p: [tip.h, '0000000aa'], a: 'Michael', t: NOW, s: msg, b: '', f: staged.map((f) => f.slice(0, 4)), fn: staged.length, mc: 0 })
+    log('git commit --no-edit')
+    S.ahead++
+  } else log('git -c core.editor=true rebase --continue')
+  S.files = S.files.filter((f) => !f[4])
+  S.op = null; S.behind = 0; S.diverged = false
+  render()
+}
+function deleteNamed(name) {
+  const b = S.branches.find((x) => x.name === name)
+  const drop = (force) => { log(`git branch ${force ? '-D' : '-d'} -- ${name}`); S.branches = S.branches.filter((x) => x !== b); renderGit() }
+  if (!b.unmerged) return ask({ title: `${name} löschen?`, facts: [['Zusammengeführt', 'ja']], actions: [{ label: 'Löschen', kind: 'danger', run: () => drop(false) }] })
+  log(`git branch -d -- ${name}  → nicht zusammengeführt`)
+  ask({ title: `${name} ist nicht zusammengeführt`, facts: [['Commits nur dort', String(b.unmerged)]], actions: [{ label: 'Trotzdem löschen (-D)', kind: 'danger', run: () => drop(true) }] })
+}
+function branchContext(at, name) {
+  const cur = currentBranch()
+  const b = S.branches.find((x) => x.name === name)
+  const blocked = name === cur ? 'ausgecheckt' : b.worktree ? `in Worktree ${b.worktree}` : ''
+  openMenu(at, [
+    { label: 'Wechseln', disabled: !!blocked, run: () => switchBranch(name) },
+    { label: 'Name kopieren', run: () => log(`Zwischenablage: ${name}`) },
+    '-',
+    { label: 'Löschen …', hint: blocked, disabled: !!blocked, run: () => deleteNamed(name) },
+  ])
+}
+
 /* Stashes */
 function createStash() {
   if (!S.files.length) return
@@ -1328,7 +1459,8 @@ function resetData() {
   S.files = S.stress ? stressFiles() : (WORKING[S.wc] || []).map((f, i) => [...f, S.wc === 'dirty' && i === 0])
   S.branches = S.stress ? stressBranches() : BRANCHES.map((b) => ({ ...b }))
   S.stashes = S.stress ? stressStashes() : STASHES.map((x) => ({ ...x }))
-  S.msg = ''; S.run = null
+  S.msg = ''; S.run = null; S.op = null; S.claude = null
+  if (S.wc === 'conflict' && !S.stress) { S.files = [['M', 'src/shared/i18n/de/environment.ts', 6, 0, false]]; startOp('merge', [['U', '.scratch/git/spec.md', 4, 1]]) }
   resetSync()
 }
 
@@ -1374,9 +1506,10 @@ const elementOf = (target) => (target instanceof Element ? target : target && ta
 document.addEventListener('click', (ev) => {
   const target = elementOf(ev.target)
   if (!target.closest('.context-menu')) closeMenu()
-  const t = target.closest('[data-act], [data-commit], [data-fold], [data-file], [data-working], [data-section], [data-copy], [data-stage], [data-discard], [data-stash]')
+  const t = target.closest('[data-act], [data-commit], [data-fold], [data-file], [data-working], [data-section], [data-copy], [data-stage], [data-discard], [data-stash], [data-resolve]')
   if (!t) return
   if (t.dataset.fold) { ev.stopPropagation(); return toggleFold(t.dataset.fold) }
+  if (t.dataset.resolve !== undefined) return resolveFile(+t.dataset.resolve)
   if (t.dataset.stage !== undefined) return stage(+t.dataset.stage)
   if (t.dataset.discard !== undefined) return discard([S.files[+t.dataset.discard]])
   if (t.dataset.stash !== undefined) return stashMenu(t, +t.dataset.stash)
@@ -1405,10 +1538,14 @@ document.addEventListener('click', (ev) => {
     case 'branches': return branchMenu(t)
     case 'stash': return createStash()
     case 'run-cancel': return cancelRun()
+    case 'op-abort': return abortOp()
+    case 'op-claude': return claudeOp()
+    case 'op-continue': return continueOp()
   }
 })
 
 document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'merge-msg') { S.op.msg = ev.target.value; return }
   if (ev.target.id !== 'commit-msg') return
   S.msg = ev.target.value
   const btn = $('#commit-btn'); if (btn) btn.disabled = !(S.msg.trim() && S.files.some((f) => f[4]))
@@ -1419,6 +1556,8 @@ document.addEventListener('keydown', (ev) => {
 })
 
 document.addEventListener('contextmenu', (ev) => {
+  const br = elementOf(ev.target).closest('.context-menu [data-branch]')
+  if (br) { ev.preventDefault(); if (S.delUi === 'context') branchContext({ left: ev.clientX, bottom: ev.clientY, x: ev.clientX, y: ev.clientY }, br.dataset.branch); return }
   const row = elementOf(ev.target).closest('[data-commit]')
   if (!row) return
   ev.preventDefault(); commitMenu({ left: ev.clientX, bottom: ev.clientY, x: ev.clientX, y: ev.clientY }, row.dataset.commit)
@@ -1466,6 +1605,16 @@ document.querySelectorAll('input[name="layout"]').forEach((el) => el.addEventLis
 $('#opt-stress').addEventListener('change', (e) => { S.stress = e.target.checked; resetData(); render() })
 $('#opt-sessions').addEventListener('change', (e) => { S.sessions = e.target.checked })
 $('#opt-auth').addEventListener('change', (e) => { S.auth = e.target.checked })
+$('#opt-pullconflict').addEventListener('change', (e) => { S.pullConflict = e.target.checked })
+function applyLook() { document.body.classList.toggle('diff-green', S.diffc === 'green'); document.body.classList.toggle('diff-mono', S.diffc === 'mono') }
+document.querySelectorAll('input[name="delui"]').forEach((el) => el.addEventListener('change', () => { S.delUi = el.value }))
+document.querySelectorAll('input[name="diffc"]').forEach((el) => el.addEventListener('change', () => { S.diffc = el.value; applyLook() }))
+document.querySelectorAll('input[name="lanes"]').forEach((el) => el.addEventListener('change', () => { S.lanes = el.value; renderGit() }))
+document.querySelectorAll('[data-jump2]').forEach((b) => b.addEventListener('click', () => {
+  S.barOpen = true; S.collapsed = {}
+  if (b.dataset.jump2 === 'conflict') { S.diff = null; S.ahead = 1; S.behind = 2; S.diverged = true; render(); pull() }
+  if (b.dataset.jump2 === 'diff') { const r = repo(); S.open = r.tip.h; S.diff = { source: 'commit', hash: r.tip.h, index: 3 }; render() }
+}))
 $('#opt-detached').addEventListener('change', (e) => { S.detached = e.target.checked; render() })
 $('#opt-nogit').addEventListener('change', (e) => { S.nogit = e.target.checked; render() })
 $('#proto-reset').addEventListener('click', () => { localStorage.removeItem(STORE); location.hash = ''; location.reload() })
@@ -1518,6 +1667,16 @@ function fromHash() {
   if (p.has('auth')) { S.auth = true; $('#opt-auth').checked = true }
   if (p.has('nosessions')) { S.sessions = false; $('#opt-sessions').checked = false }
   resetData()
+  if (p.has('delui')) S.delUi = p.get('delui') === 'context' ? 'context' : 'menu'
+  if (p.has('diffc')) S.diffc = ['accent', 'green', 'mono'].includes(p.get('diffc')) ? p.get('diffc') : 'accent'
+  if (p.has('lanes')) S.lanes = ['stage', 'own', 'gray'].includes(p.get('lanes')) ? p.get('lanes') : 'stage'
+  if (p.has('nopullconflict')) { S.pullConflict = false; $('#opt-pullconflict').checked = false }
+  $(`input[name="delui"][value="${S.delUi}"]`).checked = true
+  $(`input[name="diffc"][value="${S.diffc}"]`).checked = true
+  $(`input[name="lanes"][value="${S.lanes}"]`).checked = true
+  applyLook()
+  if (p.has('merging') || p.has('rebasing')) { S.ahead = 1; S.behind = 2; S.diverged = true; startOp(p.has('rebasing') ? 'rebase' : 'merge') }
+  if (p.has('resolved')) { S.ahead = 1; S.behind = 2; S.diverged = true; startOp('merge'); while (S.op.files.length) { const f = S.op.files.shift(); S.files.unshift(['M', f[1], f[2], f[3], true]) } }
   if (p.has('message')) S.msg = 'Git-Leiste: Statusleiste öffnet die Leiste'
   if (p.has('base')) { S.shown = 66; requestAnimationFrame(() => requestAnimationFrame(() => $('.base-line')?.scrollIntoView({ block: 'center' }))) }
 }
@@ -1534,6 +1693,9 @@ function afterHash() {
   if (p.has('newbranch')) newBranch()
   if (p.has('stash')) createStash()
   if (p.has('diverged')) { S.ahead = 1; S.behind = 2; S.diverged = true; render(); pull() }
+  if (p.has('claude') && S.op) claudeOp()
+  if (p.has('abort') && S.op) abortOp()
+  if (p.has('branchctx')) { S.delUi = 'context'; branchMenu(at('[data-act="branches"]')); const el = $('.context-menu [data-branch="codex/reliability-performance-quality"]'); if (el) { const rc = el.getBoundingClientRect(); branchContext({ left: rc.left + 60, bottom: rc.bottom, x: rc.left + 60, y: rc.bottom }, el.dataset.branch) } }
   if (p.has('force')) { S.ahead = 1; S.behind = 1; S.diverged = true; render(); push() }
   if (p.has('suggest')) suggest()
   if (p.has('running')) { S.auth = true; S.ahead = 1; render(); push() }

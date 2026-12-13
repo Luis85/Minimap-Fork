@@ -16,6 +16,13 @@ Umschalten in der Prototyp-Leiste („Anordnung der Aktionen“) oder per Hash:
 
 Mit `#stress` sieht man den Unterschied bei 40 Änderungen: In B rutscht das Commit-Feld unter die Liste, in A steht es oben, in C bleibt es unten sichtbar.
 
+## Runde 2: Konflikte, Branch löschen, Farben
+
+- **Konflikte nach dem Pull** (I9): `#diverged`, dann „Mergen“ oder „Rebasen“ (oder Knopf „Pull mit Konflikt“ in der Prototyp-Leiste). Unter „Änderungen“ steht „Merge läuft – 2 Konflikte“ mit der Gruppe „Konflikte“ (rotes U); ＋ an einer Konfliktdatei merkt sie als gelöst vor (`git add`). Im Feld unten stehen statt Commit: beim Merge die Nachricht des Merge-Commits, dazu „Abbrechen“ (Rückfrage), „Mit Claude lösen“ (startet die Session „Konflikte lösen“, die nach kurzer Zeit beide Dateien löst und vormerkt) und „Fortsetzen“ (erst ohne offene Konflikte). Direkt: `#merging`, `#rebasing`, `#merging&claude`, `#resolved`, `#merging&abort`. Der Schalter „Arbeitsordner: Merge mit Konflikt“ aus git/06 zeigt jetzt denselben Zustand.
+- **Branch löschen**, zwei Varianten (Prototyp-Leiste oder `&delui=menu|context`): „Eintrag im Menü“ (jetzt: „Branch löschen …“ mit Auswahl im Dialog) oder „Rechtsklick auf einen Branch“ in der Liste der Branches mit „Wechseln“, „Name kopieren“, „Löschen …“ (`#branchctx`). Gesperrt mit Grund, wenn ausgecheckt oder in einem Worktree.
+- **Diff-Farben** (`&diffc=accent|green|mono`): Blau/Rot (jetzt; Grün meint „bereit“), Grün/Rot wie üblich, oder nur Schrift ohne Hintergrund. Ansehen mit `#diff=2c52606:5&diffc=green`.
+- **Branch-Linien** (`&lanes=stage|own|gray`): Stufentöne wie die Board-Spalten (jetzt), eigene gedämpfte Töne nur für den Graphen, oder alles grau.
+
 ## Echt und erfunden
 
 **Echt:** Verlauf, Commits, Dateien und Diffs dieses Repos (aus git/06).
@@ -49,6 +56,5 @@ Mit `#stress` sieht man den Unterschied bei 40 Änderungen: In B rutscht das Com
 
 ## Offen für die nächste Runde
 
-- Ort von „Stash anlegen“ (Kopf von „Änderungen“ oder Knopfzeile) und von „Branch löschen“ (Menü oder Rechtsklick auf einen Branch)
-- Konflikt nach einem Pull (I9: Abbrechen, „Mit Claude lösen“, Fortsetzen) ist noch nicht gebaut
-- Diff- und Branch-Farben aus der Liste von git/06
+- Branch löschen: Menü oder Rechtsklick?
+- Diff-Farben und Branch-Linien: welche Variante?
