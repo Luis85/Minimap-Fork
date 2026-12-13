@@ -53,7 +53,8 @@ describe('Speicher des Reiters „Studio“ (design-studio/08)', () => {
   it('speichert eine Dev-URL nur als Loopback ohne Query; sonst bleibt der Grund', async () => {
     const studio = useStudioStore()
     studio.showDevUrl()
-    expect(await studio.saveDevUrl('App', 'https://kunden.example.com/')).toBe('not-loopback')
+    expect(await studio.saveDevUrl('App', 'http://kunden.example.com/')).toBe('not-loopback')
+    expect(await studio.saveDevUrl('App', 'https://localhost:5173/')).toBe('invalid')
     expect(await studio.saveDevUrl('App', 'http://localhost:5173/a?b=1')).toBe('query')
     expect(api.studio.create).not.toHaveBeenCalled()
     expect(await studio.saveDevUrl(' App ', 'http://localhost:5173/kunden')).toBeUndefined()
