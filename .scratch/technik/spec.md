@@ -1,6 +1,7 @@
 ---
 title: "Technik"
 description: "Architektur, Tests, CI, Paket und Robustheit des Hauptprozesses: was den Rest trägt."
+sessions: ["9e1d43f7-c6ce-42e6-8b0c-8712178a782b"]
 ---
 
 # Technik
