@@ -88,8 +88,9 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
         }
       }
     }),
+    // Namen wie in der Inbox: Profile und freigegebene Postfächer (Inbox V2).
     chatSource({
-      read: () => ({ messages: t.value, threads: threads(), profiles: inbox.profiles }),
+      read: () => ({ messages: t.value, threads: threads(), profiles: inbox.recipients }),
       open: (threadId) => {
         drawer.close()
         void chatOpen.openChat(threadId)
@@ -100,7 +101,7 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
       read: () => ({
         messages: t.value,
         threads: threads(),
-        profiles: inbox.profiles,
+        profiles: inbox.recipients,
         referenceText: references.searchLabel
       }),
       open: (threadId, messageId) => {
