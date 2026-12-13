@@ -93,7 +93,7 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
     <header class="ask-head">
       <strong>{{ heading }}</strong>
       <span v-if="priority">{{ words.priority[priority] }}</span>
-      <span class="status-needs-you status-word">
+      <span class="status-needs-you status-word status-label">
         <span class="status-dot" aria-hidden="true" />
         {{ t.inbox.states.needs }}
       </span>
@@ -197,11 +197,6 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
 }
 .ask-head {
   justify-content: space-between;
-}
-.ask-head .status-word {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
 }
 .options {
   display: grid;

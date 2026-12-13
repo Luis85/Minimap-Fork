@@ -59,8 +59,6 @@ const items = computed(() => {
   const shell = shellOf(view.contentOf(pane))
   const state: PaneMenuState = {
     locked: view.isPaneLocked(pane),
-    fixed: !!view.layout?.fixed,
-    occupied: !!view.contentOf(pane),
     inPane: pane !== undefined,
     session: !!session,
     shell: shell !== undefined,
@@ -91,7 +89,6 @@ const items = computed(() => {
     'pane-balance': () => view.balancePanes(),
     'pane-maximize': () => view.toggleMaximized(pane),
     'pane-close': () => pane !== undefined && void terminals.closePane(pane),
-    'pane-free-layout': () => void view.navigate({ type: 'free-layout' }),
     'pane-lock': () => pane !== undefined && view.setPaneLocked(pane, !state.locked),
     'pane-close-shell': () => shell !== undefined && void shells.close(shell)
   })

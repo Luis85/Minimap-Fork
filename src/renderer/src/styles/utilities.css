@@ -51,13 +51,21 @@
   border: 0;
 }
 
-/* Dreht sich, solange etwas lädt. Die Größe setzt, wer ihn zeigt; bei reduzierter Bewegung steht er still. */
+/* Dreht sich, solange etwas lädt: 14 px, klein (`.small`) 12 px; bei reduzierter Bewegung steht er still. */
 .spinner {
   flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
   border: 2px solid var(--line);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spinner-turn 0.9s linear infinite;
+}
+
+.spinner.small {
+  width: 12px;
+  height: 12px;
 }
 
 @keyframes spinner-turn {
@@ -95,9 +103,6 @@
 /* Menü oder Popover ohne CSS Anchor Positioning: `placeWithoutAnchor` setzt die Position in px, der Außenabstand
    des Menüs (und der des Popovers aus dem Browser) entfällt. `!important`, weil Komponenten ihren eigenen
    `margin` mit gleicher Gewichtung setzen. */
-.anchor-fallback.anchor-constrained[popover] {
-  min-width: 0;
-}
 .anchor-fallback {
   margin: 0 !important;
 }
@@ -109,7 +114,7 @@
   white-space: pre;
 }
 
-/* Abstände und Ausrichtung gemeinsamer Listen, Steuerelemente und Kopfzeilen. */
+/* Abstände und Ausrichtung gemeinsamer Listen und Reihen aus Steuerelementen. */
 .compact-list {
   display: flex;
   flex-direction: column;
@@ -131,62 +136,4 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-}
-
-.message-byline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-}
-
-.inbox-detail-heading {
-  margin: 16px 0 6px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 600;
-}
-
-.inbox-action-menu {
-  position: fixed;
-  inset: auto;
-  max-height: calc(100% - 10px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  margin: 4px 0 4px auto;
-  padding: 4px;
-  background: var(--surface);
-  color: var(--text);
-  border-radius: var(--radius-m);
-}
-.inbox-action-menu:popover-open {
-  display: grid;
-}
-.inbox-action-menu button {
-  justify-content: flex-start;
-}
-
-.inbox-accent[data-accent='teal'] {
-  color: var(--stage-teal);
-}
-.inbox-accent[data-accent='violet'] {
-  color: var(--stage-violet);
-}
-.inbox-accent[data-accent='moss'] {
-  color: var(--stage-moss);
-}
-.inbox-accent[data-accent='stone'] {
-  color: var(--stage-stone);
-}
-
-.inbox-select {
-  max-width: 100%;
-  padding-block: 8px;
-}
-
-.inbox-settings-heading {
-  margin: 24px 0 6px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--text-base);
 }

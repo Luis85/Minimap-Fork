@@ -21,8 +21,7 @@ const library = useWorkspaceLibraryStore()
 const view = useViewStore()
 const activeName = computed(() => {
   if (!view.arrangement) return undefined
-  const name = library.activeName ?? t.value.workspace.current
-  return view.arrangement.fixed ? t.value.workspace.fixedName(name) : name
+  return library.activeName ?? t.value.workspace.current
 })
 const delivery = useInboxDelivery()
 /** Der Git-Branch der Umgebung; den Beobachter teilt sie mit dem Umschalter der Titelzeile. */

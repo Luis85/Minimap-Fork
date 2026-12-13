@@ -18,6 +18,7 @@ import InboxThreadDetails from './InboxThreadDetails.vue'
 import InboxThreadList from './InboxThreadList.vue'
 import InboxOverview from './InboxOverview.vue'
 import InboxToolbar from './InboxToolbar.vue'
+import './inbox-view.css'
 
 const store = useInboxStore()
 const memory = useInboxViewStore()

@@ -212,7 +212,9 @@ async function offerIgnore(first: boolean): Promise<void> {
             <span>{{ words.references }} <small>{{ words.optional }}</small></span>
             <div class="reference-row">
               <InboxReferencePicker v-model="draft.references" inline />
-              <div v-if="draft.references.length" class="chips"><InboxReferenceChips v-model="draft.references" /></div>
+              <div v-if="draft.references.length" class="chips control-row">
+                <InboxReferenceChips v-model="draft.references" />
+              </div>
             </div>
           </div>
         </details>
@@ -385,7 +387,7 @@ details .field {
   flex: 1;
 }
 .chips {
-  display: flex;
+  flex-wrap: nowrap;
   gap: 6px;
   min-width: 0;
   max-width: 60%;

@@ -145,13 +145,30 @@ export const environment = {
     label: 'Worktree',
     states: {
       clean: 'sauber',
-      dirty: 'ungespeicherte Änderungen',
+      dirty: 'offene Änderungen',
       ahead: (count: number) => (count === 1 ? '1 Commit voraus' : `${count} Commits voraus`),
+      /** Das Ticket des Worktrees ist im Board geschlossen, seine Commits nicht zusammengeführt (worktree-management/24, Q17). */
+      ticketDone: (count: number) =>
+        count === 1 ? 'Ticket erledigt · 1 Commit voraus' : `Ticket erledigt · ${count} Commits voraus`,
+      /** Die Basis ist seit der Abzweigung weitergelaufen (worktree-management/24). */
+      baseAhead: (count: number) => `Basis ${count} neuer`,
       merged: 'zusammengeführt',
-      missing: 'fehlt'
+      /** Commits voraus, deren Inhalt in der Basis steckt (worktree-management/17, Q37). */
+      mergedSquash: 'zusammengeführt (Squash)',
+      missing: 'fehlt',
+      /** Der Ordner fehlt, und eine fremde Sperre hält den Eintrag (worktree-management/24). */
+      missingLockedElsewhere: 'fehlt · fremd gesperrt',
+      /** Die Vorbereitung lief nicht bis zum Ende (worktree-management/20); hinter dem Zustand. */
+      unprepared: 'nicht vorbereitet'
     },
     /** Ort einer Session, deren Worktree aufgeräumt oder entfernt ist (worktree-management/11, Q18). */
     removed: 'Worktree entfernt',
+    /**
+     * Zusammengeführt, aber der Hauptordner steht nicht auf der Basis (worktree-management/18, Q39):
+     * statt „Aufräumen“ gibt es dann „Worktree entfernen …“. `mainBranch` `null`: Hauptordner ohne Branch.
+     */
+    mergedElsewhere: (base: string, mainBranch: string | null) =>
+      `zusammengeführt in ${base} · ${mainBranch === null ? 'Hauptordner ohne Branch' : `Hauptordner auf ${mainBranch}`}`,
     /** Die Ansicht eines Worktrees oder des Hauptordners in der Arbeitsfläche (worktree-management/09, Q28, Q29). */
     view: {
       ended: (count: number) => `${count} beendet`
@@ -276,11 +293,7 @@ export const environment = {
     unavailableSession: 'Gespeicherte Session nicht verfügbar',
     unavailableTerminal: 'Gespeichertes Terminal nicht verfügbar',
     chooseSession: 'Session oder Terminal wählen',
-    chooseOnlySession: 'Session wählen',
-    chooseTerminal: 'Terminal wählen',
     fill: 'Platz füllen',
-    clear: 'Platz leeren',
-    free: 'Als freie Anordnung weiterarbeiten',
     newSession: 'Neue Session',
     chooseFile: 'Datei wählen',
     starting: 'Neue Session startet …',
@@ -300,18 +313,6 @@ export const environment = {
     maximize: 'Vergrößern',
     restore: 'Anordnung wiederherstellen',
     handle: 'Feld verschieben: Kopfzeile auf den Rand eines anderen Feldes ziehen'
-  },
-  capacity: {
-    full: 'Workspace ist voll',
-    scarce: 'Zu wenig freie Felder',
-    occupied: (used: number, total: number) => `${used} von ${total} Feldern belegt`,
-    replace: 'Ein Feld ersetzen',
-    keep: 'Feste Aufteilung beibehalten',
-    add: (count: number) => (count === 1 ? 'Feld hinzufügen' : `${count} Felder hinzufügen`),
-    expand: 'Feste Aufteilung aufheben',
-    field: 'Feld',
-    choose: 'Feld wählen',
-    namedField: (index: number, title: string) => `Feld ${index} · ${title}`
   },
   /** Eine Shell: ein Terminal ohne Claude (terminal/42, Begriff **Shell** in GLOSSARY.md). */
   shell: {

@@ -167,12 +167,6 @@ onMounted(async () => {
   min-height: 0;
 }
 
-.subtitle {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
 .settings-body {
   min-height: 0;
   overflow: auto;

@@ -339,12 +339,6 @@ function editFile(): void {
   overflow-wrap: anywhere;
 }
 
-.subtitle {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
 .body {
   display: grid;
   gap: 12px;

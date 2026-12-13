@@ -22,3 +22,4 @@ Bezug: [Review](../../../docs/review/foundation-review.md), Abschnitt 6.3. Plan:
 ## Comments
 
 - 2026-12-08, angelegt aus dem Review `docs/review/foundation-review.md`, Abschnitt 6.3.
+- 2026-12-12, aus `updates/01`: Selbst aktualisieren mit `electron-updater` ist entschieden ([ADR 0020](../../../docs/adr/0020-selbst-aktualisieren-mit-electron-updater.md)). Ad hoc signiert bekommt macOS nur einen Hinweis; volles Update unter macOS braucht eine Developer ID. Windows aktualisiert sich auch unsigniert (SmartScreen warnt nur bei der ersten Installation).

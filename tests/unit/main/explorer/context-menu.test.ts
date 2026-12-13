@@ -60,10 +60,4 @@ describe('Feldaktionen im Dateikopf (app-rahmen/45)', () => {
     expect(ids).toContain('entry-balance-panes')
     expect(sent).toEqual([[explorer.paneLayoutChosen.channel, { path: 'a.md', action: 'move' }]])
   })
-
-  it('bietet bei festen Plätzen nur die gleichmäßige Verteilung an', async () => {
-    const { ids, sent } = await menuFor('a.md', 'entry-balance-panes', 'fixed')
-    expect(ids).not.toContain('entry-move-pane')
-    expect(sent).toEqual([[explorer.paneLayoutChosen.channel, { path: 'a.md', action: 'balance' }]])
-  })
 })

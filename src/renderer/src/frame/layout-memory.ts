@@ -7,7 +7,12 @@
  * wieder eine, mit neuen IDs. `refresh` bringt die Inhalte auf den Stand von
  * heute: Was es nicht mehr gibt, fällt weg, und die Nachbarn bekommen den Platz.
  */
-import type { StoredLayout, StoredNode } from '../../../shared/contract/stored-layout'
+import {
+  isDurable,
+  type StoredContent,
+  type StoredLayout,
+  type StoredNode
+} from '../../../shared/contract/stored-layout'
 import { paneIdOf } from '../../../shared/pane'
 import { sessionByAnyId, type Session } from '../../../shared/session'
 import {
@@ -24,9 +29,14 @@ import {
 /** Wie ein Inhalt heute aufgeht; `undefined`: Es gibt ihn nicht mehr, sein Feld fällt weg. */
 export type Resolve = (content: Content) => Content | undefined
 
+/** Was gemerkt wird: alles außer leeren Feldern, Worktree-Kopien und Dateien eines Worktrees (keine Datei der Umgebung). */
+export const storable = (content: Content | undefined): content is StoredContent =>
+  content !== undefined && content.kind !== 'ticketCopy' && content.kind !== 'worktreeFile'
+
 function storeNode(node: LayoutNode, geometry: boolean): StoredNode {
   if (node.kind === 'pane') {
-    const content = geometry ? undefined : (node.content ?? node.unresolved)
+    const shown = node.content ?? node.unresolved
+    const content = !geometry && storable(shown) ? shown : undefined
     const locked = !geometry && node.locked
     return { kind: 'pane', ...(content && { content }), ...(locked && { locked: true }) }
   }
@@ -39,16 +49,16 @@ function storeNode(node: LayoutNode, geometry: boolean): StoredNode {
 }
 
 /** Die Anordnung, wie sie gemerkt wird: ohne leere Felder. Bleibt keins, gibt es nichts zu merken. */
-export function toStored(layout: Layout, durable = !!(layout.fixed || layout.durable)): StoredLayout | undefined {
+export function toStored(layout: Layout, durable = !!layout.durable): StoredLayout | undefined {
   if (durable) return serialize(layout, false)
   let kept: Layout | undefined = layout
-  for (const pane of panes(layout)) if (kept && !pane.content) kept = close(kept, pane.id)
+  for (const pane of panes(layout)) if (kept && !storable(pane.content)) kept = close(kept, pane.id)
   return kept && serialize(kept, false)
 }
 
-/** Eine Vorlage speichert den Baum mit leeren Plätzen und ohne Sperren. */
+/** Eine Vorlage speichert den Baum mit leeren, dauerhaften Plätzen und ohne Sperren. */
 export function workspaceGeometry(layout: Layout): StoredLayout {
-  return { ...serialize(layout, true), fixed: true }
+  return { ...serialize(layout, true), durable: true }
 }
 
 function serialize(layout: Layout, geometry: boolean): StoredLayout {
@@ -57,8 +67,7 @@ function serialize(layout: Layout, geometry: boolean): StoredLayout {
     active: Math.max(
       0,
       panes(layout).findIndex(({ id }) => id === layout.active)
-    ),
-    ...(layout.fixed && { fixed: true })
+    )
   }
 }
 
@@ -86,7 +95,7 @@ export function refresh(layout: Layout, resolve: Resolve): Layout | undefined {
         (one) => sameContent(one, today) || (one.kind === 'session' && today.kind === 'session' && one.id === today.id)
       )
     ) {
-      now = now.fixed || now.durable ? withoutResolvedContent(now, pane.id) : close(now, pane.id)
+      now = now.durable ? withoutResolvedContent(now, pane.id) : close(now, pane.id)
       continue
     }
     seen.push(today)
@@ -127,8 +136,7 @@ export function fromStored(
     {
       root,
       active: (order[stored.active] ?? order[0]!).id,
-      ...(stored.fixed && { fixed: true }),
-      ...(durable && { durable: true })
+      ...((durable || isDurable(stored)) && { durable: true })
     },
     resolve
   )
@@ -167,6 +175,7 @@ export function resolveWith(
   return (content) => {
     if (content.kind === 'file') return missing.has(content.path) ? undefined : content
     if (content.kind === 'shell') return shells.has(content.shell) ? content : undefined
+    if (content.kind === 'ticketCopy' || content.kind === 'worktreeFile') return content
     const session = sessionByAnyId([...sessions], content.id)
     if (!session) return keepUnknown ? content : undefined
     if (session.archived) return undefined

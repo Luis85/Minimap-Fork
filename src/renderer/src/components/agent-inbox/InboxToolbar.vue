@@ -8,7 +8,7 @@ const t = useMessages()
 </script>
 <template>
   <header class="top raster-top">
-    <div class="heading">
+    <div class="heading control-row">
       <h1 class="page-title" tabindex="-1">{{ t.inbox.title }}</h1>
       <button v-if="action" class="button" type="button" @click="$emit('create')">
         <AppIcon name="plus" />{{ action }}
@@ -38,11 +38,7 @@ const t = useMessages()
   border-bottom: 1px solid var(--line);
 }
 .heading {
-  display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 nav {
   display: flex;

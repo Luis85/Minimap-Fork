@@ -34,7 +34,7 @@ const counts = computed(() => ({
 </script>
 <template>
   <div class="filters">
-    <div class="filter-options" role="group" :aria-label="t.inbox.filterLabel">
+    <div class="filter-options segmented" role="group" :aria-label="t.inbox.filterLabel">
       <button v-for="name in basic" :key="name" type="button" :aria-pressed="filter === name" @click="filter = name">
         {{ t.inbox.filters[name] }}
         <span class="count" :class="{ needs: name === 'needs' && counts[name] }">{{ counts[name] }}</span>
@@ -91,33 +91,17 @@ const counts = computed(() => ({
 }
 
 .filter-options {
-  display: flex;
   flex-wrap: wrap;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  overflow: clip;
 }
 
 .filter-options button {
   flex: auto;
-  min-height: 28px;
-  padding: 3px 6px;
-  border: 0;
-  color: var(--muted);
-  background: transparent;
+  padding: 3px 4px;
   white-space: nowrap;
-  font: inherit;
   font-size: var(--text-s);
-  cursor: pointer;
-}
-
-.filter-options button:hover {
-  background: var(--hover);
 }
 
 .filter-options button[aria-pressed='true'] {
-  color: var(--text);
-  background: var(--selected);
   font-weight: 600;
 }
 
