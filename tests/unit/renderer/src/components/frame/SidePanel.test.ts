@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
+import type { Session } from '@src/shared/session'
 import { settingDefaults } from '@src/shared/settings'
 import SidePanel from '@src/renderer/src/components/frame/SidePanel.vue'
 
@@ -116,5 +118,37 @@ describe('SidePanel: `/` im Reiter „Work“ (suche/07, Q27)', () => {
     wrapper.get('#sidebar-panel-sessions').element.append(field)
     expect(slash(field).defaultPrevented).toBe(false)
     expect(useDialogsStore().open).toBeUndefined()
+  })
+})
+
+describe('SidePanel: „Alle zuklappen“ im Reiter „Work“ (suche/07)', () => {
+  it('steht am Ende der Zeile „Inbox“ statt in einer eigenen Zeile und klappt den Baum zu', async () => {
+    const wrapper = await panel()
+    useSessionsStore().sessions = [
+      {
+        id: 'a',
+        title: 'Titel a',
+        status: 'free',
+        location: 'background',
+        lastActivity: Date.now(),
+        archived: false
+      } as Session
+    ]
+    await flushPromises()
+    const lines = wrapper.findAll('#sidebar-panel-sessions nav.views .view-line')
+    const inbox = lines.at(-1)!
+    expect(inbox.get('.view-row').text()).toContain('Inbox')
+    const collapse = inbox.get('button.icon-button.square.collapse')
+    expect(collapse.attributes('aria-label')).toBe('Alle zuklappen')
+    expect(collapse.attributes('title')).toBe('Alle zuklappen')
+    expect(wrapper.findAll('#sidebar-panel-sessions button.collapse')).toHaveLength(1)
+    expect(wrapper.find('#sidebar-panel-sessions .tools').exists()).toBe(false)
+
+    const group = '#sidebar-panel-sessions [data-key="f:loose"]'
+    expect(wrapper.get(group).attributes('aria-expanded')).toBe('true')
+    await collapse.trigger('click')
+    await flushPromises()
+    expect(wrapper.get(group).attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('#sidebar-panel-sessions [data-key="s:a"]').exists()).toBe(false)
   })
 })

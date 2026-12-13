@@ -131,6 +131,9 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
   let dirtyChats: Set<string> | undefined
   let scannedCheckout: string | null | undefined
   let reconciliation: ReturnType<typeof setTimeout> | undefined
+  /** Fragen nach dem Stand der Platte (`fresh`) und die jüngste, die ein veröffentlichter Scan beantwortet. */
+  let asked = 0
+  let answered = 0
 
   const route = () => parts.branchOf(root)
   const failed = (error: unknown) => parts.log.error('Inbox lesen', error)
@@ -157,6 +160,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
   const follower = follow({
     async read() {
       const current = generation
+      const question = asked
       const ready = watchReady
       const changes = dirtyChats
       dirtyChats = new Set()
@@ -177,14 +181,15 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
         follower.touch()
         return undefined
       }
-      if (after === undefined) return { scan, ready: false, full }
+      if (after === undefined) return { scan, ready: false, full, question }
       if (oldBranch !== after) baseline.reset()
       oldBranch = after
-      return { scan, ready: ready && watchReady, checkout: after, full }
+      return { scan, ready: ready && watchReady, checkout: after, full, question }
     },
     same: () => false,
     publish(result) {
       if (result !== undefined) {
+        answered = Math.max(answered, result.question)
         if (result.full) reconcileLater()
         const resultSnapshot = baseline.apply(result.scan, result.ready)
         if ('checkout' in result && result.ready && result.scan.complete) resultSnapshot.checkout = result.checkout
@@ -230,11 +235,24 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     failed
   })
 
+  /**
+   * Wer neu liest, etwa eine neu geladene Seite, bekommt den Stand der Platte bei seiner Frage,
+   * nicht den zuletzt gemeldeten: Der Leser überdauert das Neuladen (Aufmerksamkeit und Zustellung
+   * folgen ihm weiter), und der Wächter meldet eine Änderung erst nach einer Weile. Bis dahin fehlte
+   * etwa ein eben angelegter Chat, und die Suche fand ihn nicht. Der Scan liest die Liste der Chats
+   * neu, Chats ohne Meldung des Wächters aus dem Speicher. Zählt nur ein Scan, der nach der Frage
+   * begann; verwirft eine Änderung ihn, folgt ein neuer, höchstens drei, damit sie nicht hängt.
+   */
+  async function fresh(): Promise<void> {
+    const question = ++asked
+    for (let attempt = 0; attempt < 3 && answered < question; attempt++) await follower.now()
+  }
+
   return {
     listeners,
     current: () => snapshot,
     async read(): Promise<InboxSnapshot> {
-      if (!snapshot.revision) await follower.now()
+      await fresh()
       return snapshot
     },
     async resetBaseline(): Promise<void> {

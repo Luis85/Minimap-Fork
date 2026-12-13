@@ -66,3 +66,6 @@ Entscheidungen aus der Grilling-Session vom 2026-12-12, auf dem Stand `324d9e2c`
 ## Klickdummy
 
 - **K1 (2026-12-12):** Der [Klickdummy](../prototype/suche/clickdummy.html) ist ohne Änderungen abgenommen und gilt als Vorlage für Gestalt und Verhalten. Abweichung nur im Dummy: Alt+→/← wechselt zusätzlich den Reiter, weil der Browser Strg+Tab abfängt; in der App gilt Q6.
+- **K2 (2026-12-13), Startseite:** Unter „Alle“ ohne Eingabe steht als Schnellaktion nur „Ordner öffnen …“, darunter „Zuletzt geöffnet“. Die anderen Befehle bleiben über „Aktionen“ und die Eingabe erreichbar.
+- **K3 (2026-12-13), „Alle …“:** bleibt die letzte, per Tastatur erreichbare Zeile einer gekürzten Gruppe statt eines Knopfs im Kopf wie im Dummy.
+- **K4 (2026-12-13), Mod+P/Mod+F in der offenen Suche:** wechseln in „Dateien“ bzw. „Sessions“ und leeren die Eingabe wie im Dummy (eine neue Suche). Strg+Tab und ein Klick auf den Reiter behalten sie.
