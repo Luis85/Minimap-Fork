@@ -46,7 +46,7 @@ export const studio = {
     title: 'Dev-URL hinzufügen',
     name: 'Name',
     address: 'Adresse',
-    save: 'Speichern',
+    save: 'Speichern und öffnen',
     cancel: 'Abbrechen',
     reasons: {
       invalid: 'Keine Adresse mit http',

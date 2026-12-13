@@ -38,7 +38,7 @@ export const studio: StudioMessages = {
     title: 'Add dev URL',
     name: 'Name',
     address: 'Address',
-    save: 'Save',
+    save: 'Save and open',
     cancel: 'Cancel',
     reasons: {
       invalid: 'Not an http address',
