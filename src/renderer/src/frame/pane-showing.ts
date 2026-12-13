@@ -33,6 +33,7 @@ export function paneShowing(layout: Layout, content: Content): Pane | undefined 
   if (content.kind === 'worktreeFile') return paneOfWorktreeFile(layout, content.path, content.worktree)
   if (content.kind === 'gitDiff')
     return findPane(layout, (shown) => shown.kind === 'gitDiff' && sameDiffTarget(shown.target, content.target))
+  if (content.kind === 'gitRemoteBranches') return findPane(layout, (shown) => shown.kind === 'gitRemoteBranches')
   return paneOfSession(layout, content.id)
 }
 

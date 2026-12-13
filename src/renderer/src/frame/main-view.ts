@@ -532,6 +532,11 @@ export function gitDiffOf(content: Content | undefined): Extract<Content, { kind
   return content?.kind === 'gitDiff' ? content : undefined
 }
 
+/** Die Tabelle der Remote-Branches auf `origin` in einem Feld (git-integration/11, I18). */
+export function gitRemoteBranchesOf(content: Content | undefined): boolean {
+  return content?.kind === 'gitRemoteBranches'
+}
+
 /** Die Datei eines Feldes. */
 export function fileOf(content: Content | undefined): string | undefined {
   return content?.kind === 'file' ? content.path : undefined
