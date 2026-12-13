@@ -6,6 +6,7 @@ import * as v from 'valibot'
 import type { CommitDetails } from '../git/commit-details'
 import { GIT_BAR_REASONS, WORKING_DIFF_KINDS, type GitDiffTarget } from '../git/git-bar'
 import { HISTORY_PAGE, MAX_HISTORY_COMMITS, type History, type HistoryCommit } from '../git/history'
+import type { Stash, StashFiles } from '../git/stashes'
 import type { WorkingState } from '../git/working-changes'
 import { FILE_CHANGES, STAGINGS, UNCOMMITTED_CHANGES } from '../git/worktree-details'
 import { filledPath } from './values'
@@ -83,11 +84,30 @@ const commitDetails = schemaOf<CommitDetails>()(
   })
 )
 
-/** Welcher Diff: eine Datei eines Commits oder im Arbeitsordner. */
+const stash = schemaOf<Stash>()(
+  v.object({
+    index: count,
+    hash,
+    untracked: v.nullable(hash),
+    branch: v.nullable(v.string()),
+    message: v.nullable(v.string()),
+    time
+  })
+)
+
+const stashFiles = schemaOf<StashFiles>()(
+  v.object({
+    files: v.array(v.object({ ...commitDetails.entries.files.item.entries, untracked: v.boolean() })),
+    fileCount: count
+  })
+)
+
+/** Welcher Diff: eine Datei eines Commits, im Arbeitsordner oder in einem Stash. */
 export const diffTarget = schemaOf<GitDiffTarget>()(
   v.variant('kind', [
     v.object({ kind: v.literal('commit'), hash, path: filledPath, from }),
-    v.object({ kind: v.picklist(WORKING_DIFF_KINDS), path: filledPath, from })
+    v.object({ kind: v.picklist(WORKING_DIFF_KINDS), path: filledPath, from }),
+    v.object({ kind: v.literal('stash'), index: count, hash, path: filledPath, from })
   ])
 )
 
@@ -119,6 +139,18 @@ export const gitBar = {
   diff: request('git-bar.diff', {
     in: diffTarget,
     out: v.variant('ok', [v.object({ ok: v.literal(true), patch: v.string(), truncated: v.boolean() }), failed]),
+    reads: true
+  }),
+  /** Die Stashes, neueste zuerst (git-integration/10). */
+  stashes: request('git-bar.stashes', {
+    in: none,
+    out: v.variant('ok', [v.object({ ok: v.literal(true), stashes: v.array(stash) }), failed]),
+    reads: true
+  }),
+  /** Die Dateien eines Stashes; `untracked` sein Commit der nicht verfolgten Dateien. */
+  stashFiles: request('git-bar.stash-files', {
+    in: v.object({ hash, untracked: v.nullable(hash) }),
+    out: v.variant('ok', [v.object({ ok: v.literal(true), ...stashFiles.entries }), failed]),
     reads: true
   })
 }

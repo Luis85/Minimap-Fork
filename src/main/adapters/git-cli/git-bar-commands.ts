@@ -6,6 +6,7 @@
  */
 import { MESSAGE_FORMAT } from '../../../shared/git/commit-details'
 import { HISTORY_FORMAT, isFullHash, MAX_HISTORY_COMMITS, MAX_MERGED_COMMITS } from '../../../shared/git/history'
+import { STASH_LIST_FORMAT } from '../../../shared/git/stashes'
 import type { GitBarCli, GitRun } from '../../ports/git-cli'
 
 /** Startet `git` im Hauptordner mit den Argumenten. */
@@ -81,6 +82,11 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
     workingPatch: (repo, staged, paths) =>
       withPaths(paths, () =>
         inRepo(repo, [READ, '--literal-pathspecs', 'diff', ...cached(staged), ...DIFF_OPTIONS, '-M', '--', ...paths])
+      ),
+    stashList: (repo) => inRepo(repo, [READ, 'stash', 'list', '-z', '--no-color', `--format=${STASH_LIST_FORMAT}`]),
+    stashFiles: (repo, hash) =>
+      withHashes([hash], () =>
+        inRepo(repo, [READ, 'stash', 'show', ...DIFF_OPTIONS, '-z', '--raw', '--numstat', '-M', hash])
       )
   }
 }
