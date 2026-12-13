@@ -9,7 +9,8 @@ import { createAutopilot, type AutopilotDependencies } from '@src/main/autopilot
 import type { AppData } from '@src/main/ports/app-data'
 import type { Page } from '@src/main/ports/page'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
-import type { AutopilotStartSettings, UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
+import type { TicketStartSettings } from '@src/main/autopilot/start-ticket'
+import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { absolutePath } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
@@ -45,7 +46,7 @@ export const worktreeOf = (number: string): WorktreeView => ({
 /** Ein Start, den der Test von außen beendet. */
 interface PendingStart {
   ticket: string
-  settings: AutopilotStartSettings
+  settings: TicketStartSettings
   finish(result: UnattendedStartOutcome): void
 }
 
@@ -80,7 +81,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   /** Wie oft der Wächter gelesen hat: Nur eine Lesung fragt die Konfiguration des Workflows. */
   let reads = 0
   const start = vi.fn(
-    (_environment: string, ticketPath: string, settings: AutopilotStartSettings) =>
+    (_environment: string, ticketPath: string, settings: TicketStartSettings) =>
       new Promise<UnattendedStartOutcome>((resolve) => pending.push({ ticket: ticketPath, settings, finish: resolve }))
   )
   const deps: AutopilotDependencies = {

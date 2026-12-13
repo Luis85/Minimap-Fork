@@ -44,6 +44,8 @@ export const SETTLE_MS = 60_000
 
 /** Ein gescheiterter Start mit Ursache, Zeit und dem, was der Start dazu weiß (Q14, Q33, Q78), wie der Wächter ihn sich merkt. */
 export interface FailedStart extends StartFailureFacts {
+  /** Ein früherer Kopierfehler ist trotz eines anderen letzten Fehlers noch offen. */
+  copyPending?: true | undefined
   /** Der Pfad des Tickets, relativ zur Umgebung. */
   ticket: string
   reason: UnattendedStartReason
@@ -83,6 +85,7 @@ export interface SettlingStart {
 }
 
 const failedStart = v.object({
+  copyPending: orUndefined(v.literal(true)),
   ticket: v.string(),
   reason: v.picklist(UNATTENDED_START_REASONS),
   at: v.number(),
@@ -99,8 +102,8 @@ const storedMemory = v.object({
 function failedStartOf(stored: unknown): FailedStart | undefined {
   const parsed = v.safeParse(failedStart, stored)
   if (!parsed.success) return undefined
-  const { ticket, reason, at, ...facts } = parsed.output
-  return { ticket, reason, at, ...failureFacts(facts) }
+  const { ticket, reason, at, copyPending, ...facts } = parsed.output
+  return { ticket, reason, at, ...(copyPending && { copyPending }), ...failureFacts(facts) }
 }
 
 /** Liest, was der Wächter gespeichert hat; ungültige Teile fallen weg, ein ungültiger Start allein. */
@@ -272,6 +275,7 @@ export function keptFailures(
   return failures.filter((failed) => {
     if (failed.at >= seenSince || unreadable.includes(failed.ticket)) return true
     if (waiting.some(({ ticket }) => ticket === failed.ticket)) return true
+    if (needsTicketCopy(failed)) return !cleaned.has(failed.ticket)
     if (failed.launched && heldLive(queue, failed.ticket)) return true
     return !isLive(queue, failed.ticket) && listed(failed.ticket) && !cleaned.has(failed.ticket)
   })
@@ -302,6 +306,18 @@ export function stillWaiting(waiting: readonly WaitingWorktree[], queue: Autopil
   return waiting.filter(({ ticket, until }) => now < until && !withWorktree(queue, ticket))
 }
 
+/** Nur ein Fehler am Ticket selbst bindet den nächsten Versuch an den Hauptordner. */
+export function needsTicketCopy(failed: FailedStart): boolean {
+  return !!failed.copyPending || (failed.reason === 'ticket-copy-failed' && !!failed.affected?.includes(failed.ticket))
+}
+
+function pendingCopy(memory: AutopilotMemory, ticket: string, result: StartFailureFacts & { copyVerified?: true }) {
+  if (result.copyVerified || result.launched) return {}
+  const previous = memory.failures.find((failed) => failed.ticket === ticket)
+  if (!previous || !needsTicketCopy(previous)) return {}
+  return { copyPending: true as const, worktree: previous.worktree }
+}
+
 /**
  * Was der Wächter sich nach einem Start merkt. Gelungen: Der gescheiterte
  * Start des Tickets fällt weg; ein Start der Automatik setzt die Reihe zurück.
@@ -320,7 +336,13 @@ export function afterStart(
   const others = memory.failures.filter((failed) => failed.ticket !== ticket)
   if (!('reason' in result)) return { ...memory, streak: manual ? memory.streak : 0, failures: others }
   if (result.reason === 'no-window') return memory
-  const failed: FailedStart = { ticket, reason: result.reason, at: now, ...failureFacts(result) }
+  const failed: FailedStart = {
+    ticket,
+    reason: result.reason,
+    at: now,
+    ...pendingCopy(memory, ticket, result),
+    ...failureFacts(result)
+  }
   const streak = manual ? memory.streak : memory.streak + 1
   const pauses = !memory.paused && streak >= PAUSE_AFTER_FAILURES
   return {

@@ -258,6 +258,14 @@ describe('Gescheiterte Starts merken (Q13, Q14, Q33)', () => {
     })
   })
 
+  it('vergisst eine ausstehende Übernahme erst bei bestätigter Entfernung des Worktrees', () => {
+    const failures = [failed('01', { worktree: '/wt/f-01', copyPending: true })]
+    const since = { seenSince: 200 }
+    expect(keptFailures(failures, queueOf([]), since)).toEqual(failures)
+    const queue = queueOf([ticket('01')])
+    expect(keptFailures(failures, queue, { ...since, gone: [path('01')] })).toEqual([])
+  })
+
   it('ersetzt den älteren gescheiterten Start desselben Tickets', () => {
     const before = { ...EMPTY_MEMORY, failures: [failed('01'), failed('02')] }
     const memory = afterStart(before, path('01'), refused({ reason: 'prepare-failed' }), { now: 9, manual: true })

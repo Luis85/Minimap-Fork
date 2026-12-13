@@ -117,6 +117,8 @@ export interface StartFailureFacts {
 /** Ein gescheiterter Start, nach dem Muster `Refused` der Ports (docs/architecture.md, „Fehler und Ergebnisse“). */
 interface StartRefused<R extends string> extends StartFailureFacts {
   reason: R
+  /** Die Übernahme gelang vor einem späteren Fehlstart. Nur für den Übergang in afterStart. */
+  copyVerified?: true
 }
 
 /**
