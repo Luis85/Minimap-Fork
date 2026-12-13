@@ -164,10 +164,12 @@ describe('Route des Studios', () => {
       const entry = last()?.prototypes.find((one) => one.id === prototype)
       return entry?.kind === 'editable' ? entry : undefined
     }
-    async function write(root: string, path: string): Promise<void> {
-      await mkdir(join(root, dirname(path)), { recursive: true })
-      await writeFile(join(root, path), '<p>Neu</p>')
-      watcher.at(join(root, '.scratch'))!.touch(path)
+    async function write(root: string, ...paths: string[]): Promise<void> {
+      for (const path of paths) {
+        await mkdir(join(root, dirname(path)), { recursive: true })
+        await writeFile(join(root, path), '<p>Neu</p>')
+      }
+      watcher.at(join(root, '.scratch'))!.touch(paths[0])
     }
     async function started(route: ReturnType<typeof setUp>, prototypes: string[]): Promise<void> {
       await route.call(studio.show, undefined, page)
@@ -202,6 +204,21 @@ describe('Route des Studios', () => {
       expect(await route.call(studio.resolveSource, { id }, page)).toMatchObject({ root: worktree, where: 'session' })
     })
 
+    it('findet ihn auch, wenn die Session erst nach der Zuordnung mit ihrem Worktree in der Liste steht', async () => {
+      const worktree = join(directory, 'projekt-kunden')
+      await mkdir(join(worktree, dirname(clickdummy)), { recursive: true })
+      await writeFile(join(worktree, clickdummy), '<p>Kopie</p>')
+      const route = setUp()
+      await started(route, [id])
+      // Der Agent schreibt schon, bevor die Liste der Sessions seinen Worktree kennt.
+      await mkdir(join(worktree, dirname(written)), { recursive: true })
+      await writeFile(join(worktree, written), '<p>Neu</p>')
+      sessions = [{ id: sid('s-1'), cwd: worktree, worktree, lastActivity: 0, archived: false } as Session]
+      // Die Oberfläche sieht den Worktree in der Liste der Sessions und lässt neu lesen.
+      await route.call(studio.show, undefined, page)
+      await vi.waitFor(() => expect(sourceOf(id)?.source).toEqual({ kind: 'file', path: written }))
+    })
+
     it('übernimmt nichts, wenn nicht eindeutig ist, wem der neue Clickdummy gehört', async () => {
       const route = setUp()
       await started(route, [id, other])
@@ -214,8 +231,7 @@ describe('Route des Studios', () => {
       const route = setUp()
       await started(route, [id])
       const second = '.scratch/kunden/prototype/zwei/clickdummy.html'
-      await write(env, written)
-      await write(env, second)
+      await write(env, written, second)
       await unsetAre([clickdummy, written, second])
       expect(sourceOf(id)?.source).toBeNull()
     })

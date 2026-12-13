@@ -4,8 +4,10 @@
  * Thema erfragt sie beim Nutzer; den Pfad kennt beim Anlegen also niemand.
  * Darum übernimmt das Studio den Clickdummy, der im Arbeitsordner der
  * zugeordneten Session (S12: Worktree, sonst Ordner des Fensters) neu
- * erscheint, als Quelle dieses Prototyps. Was dort beim ersten Blick schon lag,
- * zählt nicht; ist nicht eindeutig, wem ein neuer gehört (zwei neue, zwei
+ * erscheint, als Quelle dieses Prototyps. Was beim ersten Blick schon lag,
+ * zählt nicht, auch nicht seine Kopie in einem Worktree, der erst danach als
+ * Ordner der Session bekannt wird (eine eben gestartete Session steht oft noch
+ * nicht in der Liste); ist nicht eindeutig, wem ein neuer gehört (zwei neue, zwei
  * Prototypen am selben Ort), übernimmt es nichts. Der erste Blick lebt nur im
  * Speicher: Was entsteht, während die App zu ist, bleibt „nicht eingerichtet“.
  * Geschrieben wird nur die Prototyp-Datei in der Ablage des Fensters (S2, S8).
@@ -53,10 +55,11 @@ export function createAdoption({ files, sources }: AdoptionParts): Adoption {
     const found = folder.success ? (await findClickdummies(files, folder.output)).map(({ path }) => path) : []
     const paths = found.filter((path) => !taken.has(path))
     const before = seen.get(entry.id)
-    if (!before || before.root !== root) {
+    if (!before) {
       seen.set(entry.id, { root, paths: new Set(paths) })
       return { root, paths: new Set() }
     }
+    before.root = root
     const fresh = paths.filter((path) => !before.paths.has(path))
     for (const path of fresh) before.paths.add(path)
     return { root, paths: new Set(fresh) }
