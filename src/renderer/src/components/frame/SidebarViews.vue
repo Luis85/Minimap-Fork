@@ -4,6 +4,8 @@
  * Raster und die Features, je mit ihrer Zahl. Am Ende jeder Zeile ein kleines Plus:
  * bei „Alle Sessions“ der Dialog „Neue Session“ mit Optionen, bei „Features“ die
  * Features mit dem Dialog „Neues Feature“ (`use-sidebar-actions.ts`, app-rahmen/51).
+ * Am Ende der Zeile „Inbox“ steht, was SidePanel.vue in `inbox-end` gibt: „Alle
+ * zuklappen“ für den Baum darunter (suche/07).
  */
 import { computed } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
@@ -134,6 +136,7 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
         </span>
         <span v-else class="count">{{ inbox.openCount }}</span>
       </button>
+      <slot name="inbox-end" />
     </div>
   </nav>
 </template>
