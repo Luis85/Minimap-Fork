@@ -1,6 +1,6 @@
 # Vorschau, Chat und Design Studio
 
-Stand 13. Dezember 2026. Abgleich mit [Studio #36](https://github.com/MichaelKayos/Minimap/pull/36#issuecomment-7669466302) bei `32739c3f0` und [Anbietern #41](https://github.com/MichaelKayos/Minimap/pull/41) bei `ce47649ba`. Der Anbieterstand ist bereits in #34 enthalten. Die Browserdateien stammen aus #36 bei `e9435a6ed`. Bis zum abgeglichenen Stand hat sich die Browsertechnik dort nicht geändert.
+Stand 13. Dezember 2026. Abgleich mit [Studio #36](https://github.com/MichaelKayos/Minimap/pull/36#issuecomment-7669466302) bei `32739c3f0` und [Anbietern #41](https://github.com/MichaelKayos/Minimap/pull/41) bei `ce47649ba`. Der Anbieterstand ist bereits in #34 enthalten. Die Browserdateien stammen aus #36 bei `e9435a6ed`. Beim erneuten Abgleich mit `a787205b5` wurde auch der Schutz vor frühen JavaScript-Dialogen aus #36 samt Test übernommen. Durch die neue Basis von #36 sind zusätzlich die Session-Kopfzeile und die Session-Kachel gemeinsam zu prüfen.
 
 ## Was heute im Chat geht
 

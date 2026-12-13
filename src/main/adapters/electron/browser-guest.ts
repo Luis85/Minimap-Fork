@@ -81,7 +81,15 @@ const refused = <R extends BrowserReason>(reason: R): Refused<R> => ({ reason })
 export function createGuest(options: GuestOptions): Guest {
   const { tabId, owner } = options
   const view = new WebContentsView({
-    webPreferences: { session: options.session, sandbox: true, contextIsolation: true, nodeIntegration: false }
+    // `disableDialogs`: `alert` und Co. kommen nie nativ, auch nicht beim ersten Laden, bevor CDP sie
+    // abfängt (S16). Unter macOS hielt ein früher nativer Dialog sonst die ganze App an.
+    webPreferences: {
+      session: options.session,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      disableDialogs: true
+    }
   })
   const contents = view.webContents
   const history = contents.navigationHistory

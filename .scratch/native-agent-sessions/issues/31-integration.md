@@ -41,3 +41,13 @@ tests/unit/main/browser/chat-preview.test.ts:5 → tests/unit/main/ipc/routes/na
 ```
 
 Der Vertragstest liegt nun unter `tests/unit/main/ipc/routes/`. Den Start und die Bildausgabe im Webtest getrennt. Die erneute Qualitätsprüfung ergab keine Befunde.
+
+Dritter Lauf von `npm run check` mit bestandenen Tests und Build. Der Browserfall für eine abgewiesene Adresse zählte bei der Abdeckung der Unit-Tests nicht mit.
+
+```text
+> fallow health
+src/renderer/src/components/sessions/NativePreview.vue:50 rejectedAddress
+1 Funktionen über einer Schwelle, Deckel 0
+```
+
+Die Prüfung der gesperrten Adresse und der deaktivierten Aufnahme ist zusätzlich als DOM-Test abgesichert.

@@ -165,3 +165,12 @@ it('öffnet die Session-Aktionen an der Tastatur und schließt sie mit Escape', 
   await wrapper.get('[role=menu]').trigger('keydown', { key: 'Escape' })
   expect(wrapper.find('[role=menu]').exists()).toBe(false)
 })
+
+it('zeigt die abgewiesene Adresse und deaktiviert die Aufnahme nach gesperrter Navigation', async () => {
+  const { open, tabs, wrapper } = await setup()
+  await open()
+  await tabs.load('example.org')
+  await flushPromises()
+  expect(wrapper.get('.state-card').text()).toContain('example.org')
+  expect(wrapper.get('.preview-image').attributes('disabled')).toBeDefined()
+})
