@@ -82,8 +82,8 @@ async function foldersIn(files: EnvironmentFiles, environment: AbsolutePath, fol
   return listed.filter(({ kind }) => kind === 'folder').map(({ name }) => name)
 }
 
-/** Die Clickdummies nach der Konvention `.scratch/<bereich>/prototype/<thema>/clickdummy.html`. */
-async function findClickdummies(files: EnvironmentFiles, environment: AbsolutePath): Promise<Clickdummy[]> {
+/** Die Clickdummies nach der Konvention `.scratch/<bereich>/prototype/<thema>/clickdummy.html` unter `environment`. */
+export async function findClickdummies(files: EnvironmentFiles, environment: AbsolutePath): Promise<Clickdummy[]> {
   const root = childEntry(ROOT_ENTRY, CLICKDUMMY_ROOT)
   const found: Clickdummy[] = []
   for (const area of await foldersIn(files, environment, root)) {

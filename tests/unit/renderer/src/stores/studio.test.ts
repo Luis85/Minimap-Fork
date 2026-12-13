@@ -161,6 +161,21 @@ describe('Prototyp im Studio öffnen (design-studio/16)', () => {
     expect(useViewStore().page).toBeUndefined()
   })
 
+  it('öffnet den gewählten Prototyp, sobald er seine Quelle bekommt (Q8: die Quelle folgt der Session)', async () => {
+    const studio = useStudioStore()
+    const id = 'pr-01m9k00000000000aa'
+    studio.follow()
+    api.emit('studio.snapshot', snapshot({ revision: 2, prototypes: [entry(id, null)] }))
+    studio.open(id)
+    api.emit('studio.snapshot', snapshot({ revision: 3, prototypes: [entry(id, null)] }))
+    await flushPromises()
+    expect(api.browser.openTab).not.toHaveBeenCalled()
+    const source = { kind: 'file', path: '.scratch/kunden/prototype/neu/clickdummy.html' } as const
+    api.emit('studio.snapshot', snapshot({ revision: 4, prototypes: [entry(id, source)] }))
+    await flushPromises()
+    expect(api.browser.openTab).toHaveBeenCalledWith(expect.objectContaining({ source, prototypeId: id }))
+  })
+
   it('lädt nach einer neuen Zuordnung die Tabs des Prototyps neu: die Wurzel kann jetzt ein Worktree sein (S12)', async () => {
     const studio = useStudioStore()
     studio.snapshot = snapshot({ prototypes: [entry('pr-a', { kind: 'file', path: 'web/a.html' })] })

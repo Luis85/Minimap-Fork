@@ -47,8 +47,9 @@ const noEnvironment: Refused<'no-environment'> = { reason: 'no-environment' }
 export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
   const { files, registry, log } = parts
   const assignments = createStudioAssignments(parts.appData)
-  const watch = createStudioWatch({ files, watcher: parts.watcher, scopeOf: parts.scopeOf, assignments, log })
   const sources = createStudioSources({ files, assignments, sessionsOf: parts.sessionsOf })
+  const { watcher, scopeOf } = parts
+  const watch = createStudioWatch({ files, watcher, scopeOf, assignments, sources, log })
   const now = parts.now ?? (() => new Date())
 
   /** Führt eine Änderung in der Umgebung des Fensters aus und liest danach gleich neu. */

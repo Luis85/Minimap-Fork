@@ -1,8 +1,10 @@
 /**
  * Beobachtet je Fenster die Ablage des Studios im Ordner des Fensters (S8)
  * und die Clickdummies unter `.scratch/`, und meldet jeden neuen Stand als
- * `studio.snapshot` (Rezept `docs/howto/beobachtetes-ding.md`). Worktrees
- * beobachtet es nicht: Ihre Kopien zählen nicht.
+ * `studio.snapshot` (Rezept `docs/howto/beobachtetes-ding.md`). Die Ablage in
+ * Worktrees beobachtet es nicht: Ihre Kopien zählen nicht. Nur die Clickdummies
+ * im Worktree der Session eines Prototyps ohne Quelle, damit er seine Quelle
+ * bekommt (`adopt.ts`).
  */
 import { join } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
@@ -14,11 +16,13 @@ import { publish } from '../page/publish'
 import { WindowPart, type ScopeOf } from '../page/window-scope'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { FileWatch, FileWatcher, WatchEvent } from '../ports/file-watcher'
+import type { FileWatch, FileWatcher, WatchEvent, WatchRule } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
+import { createAdoption } from './adopt'
 import type { StudioAssignments } from './assignments'
 import { readStudio, STUDIO_FOLDER } from './read'
+import type { StudioSources } from './sources'
 
 /** So lange sammelt die App Änderungen, bevor sie neu liest. */
 const COLLECT_MS = 150
@@ -35,12 +39,25 @@ interface StudioWatchParts {
   watcher: FileWatcher
   scopeOf: ScopeOf
   assignments: Pick<StudioAssignments, 'of'>
+  /** Der Arbeitsordner der Session eines Prototyps (S12), für seine Quelle aus „Prototyp erstellen“. */
+  sources: Pick<StudioSources, 'fileRoot'>
   log: Pick<Logger, 'error'>
+}
+
+/** Nur die Clickdummies unter `.scratch/`, nicht der Rest des Ordners. */
+const CLICKDUMMIES_RULE: WatchRule = {
+  depth: 3,
+  keep: [
+    { depth: 1, name: CLICKDUMMY_FOLDER },
+    { depth: 3, name: CLICKDUMMY_FILE }
+  ]
 }
 
 class StudioOfWindow implements Disposable {
   private environment: AbsolutePath | undefined
   private watches: FileWatch[] = []
+  /** Die `.scratch/` in Worktrees von Sessions, je Ordner. */
+  private readonly worktrees = new Map<string, FileWatch>()
   private closed = false
   private readonly snapshot = follow<Shown>({
     read: () => this.read(),
@@ -55,9 +72,32 @@ class StudioOfWindow implements Disposable {
 
   private readonly contents: Page
   private readonly parts: StudioWatchParts
+  private readonly adoption
   constructor(contents: Page, parts: StudioWatchParts) {
     this.contents = contents
     this.parts = parts
+    this.adoption = createAdoption(parts)
+  }
+
+  private changed(path: string) {
+    return (event: WatchEvent) => {
+      if (event.kind === 'error') this.parts.log.error(`Beobachten von ${path}`, event.message)
+      else if (event.kind !== 'ready') this.snapshot.touch()
+    }
+  }
+
+  /** Beobachtet die Clickdummies genau dieser Worktrees. */
+  private watchWorktrees(roots: readonly string[]): void {
+    for (const [root, watch] of this.worktrees)
+      if (!roots.includes(root)) {
+        watch.close()
+        this.worktrees.delete(root)
+      }
+    for (const root of roots) {
+      if (this.worktrees.has(root)) continue
+      const scratch = join(root, CLICKDUMMY_ROOT)
+      this.worktrees.set(root, this.parts.watcher.watch(scratch, CLICKDUMMIES_RULE, this.changed(scratch)))
+    }
   }
 
   /** Beobachtet ab jetzt diese Umgebung; dieselbe liest nur neu. */
@@ -66,26 +106,14 @@ class StudioOfWindow implements Disposable {
     if (environment === this.environment) return void this.snapshot.refresh()
     this.environment = environment
     this.snapshot.forget()
+    this.adoption.forget()
+    this.watchWorktrees([])
     for (const watch of this.watches) watch.close()
-    const changed = (path: string) => (event: WatchEvent) => {
-      if (event.kind === 'error') this.parts.log.error(`Beobachten von ${path}`, event.message)
-      else if (event.kind !== 'ready') this.snapshot.touch()
-    }
     const studioFolder = join(environment, ...STUDIO_FOLDER.split('/'))
     const scratch = join(environment, CLICKDUMMY_ROOT)
     this.watches = [
-      this.parts.watcher.watch(studioFolder, { depth: 1 }, changed(studioFolder)),
-      this.parts.watcher.watch(
-        scratch,
-        {
-          depth: 3,
-          keep: [
-            { depth: 1, name: CLICKDUMMY_FOLDER },
-            { depth: 3, name: CLICKDUMMY_FILE }
-          ]
-        },
-        changed(scratch)
-      )
+      this.parts.watcher.watch(studioFolder, { depth: 1 }, this.changed(studioFolder)),
+      this.parts.watcher.watch(scratch, CLICKDUMMIES_RULE, this.changed(scratch))
     ]
     void this.snapshot.refresh()
   }
@@ -98,7 +126,11 @@ class StudioOfWindow implements Disposable {
   private async read(): Promise<Shown> {
     const environment = this.environment
     if (!environment) return emptyStudio()
-    return readStudio(this.parts.files, environment, this.parts.assignments.of(environment))
+    const read = () => readStudio(this.parts.files, environment, this.parts.assignments.of(environment))
+    const shown = await read()
+    const adopted = await this.adoption.adopt(environment, shown.prototypes)
+    if (!this.closed && environment === this.environment) this.watchWorktrees(this.adoption.roots(environment))
+    return adopted ? read() : shown
   }
 
   dispose(): void {
@@ -106,6 +138,7 @@ class StudioOfWindow implements Disposable {
     this.snapshot.close()
     for (const watch of this.watches) watch.close()
     this.watches = []
+    this.watchWorktrees([])
   }
 }
 

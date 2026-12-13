@@ -64,8 +64,12 @@ export const useStudioStore = defineStore('studio', () => {
   const prototypes = computed(() => snapshot.value.prototypes)
   const editable = computed(() => prototypes.value.filter((entry): entry is Editable => entry.kind === 'editable'))
 
+  /** Bekommt der gewählte Prototyp seine Quelle (der Clickdummy seiner Session, Q8), öffnet er sich. */
   function apply(next: StudioSnapshot): void {
-    if (next.revision > snapshot.value.revision) snapshot.value = next
+    if (next.revision <= snapshot.value.revision) return
+    const waiting = selected.value !== undefined && !sourceOf(selected.value)
+    snapshot.value = next
+    if (waiting && selected.value && sourceOf(selected.value)) open(selected.value)
   }
 
   function report(result: StudioWriteResult): boolean {
