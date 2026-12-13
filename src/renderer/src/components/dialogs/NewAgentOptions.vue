@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeStart } from '../../composables/use-native-start'
+import NativeStartPermissions from './NativeStartPermissions.vue'
 import type { TemplateAgent } from '../../../../shared/workflow/template-agent'
 const props = defineProps<{
   initialFolder?: string | undefined
@@ -35,6 +36,10 @@ const locationChoices = computed(() =>
   folders.value.map(({ key, path, busy }) => ({ key, label: busy ? path + ' · ' + words.value.busy : path }))
 )
 const folderHint = computed(() => (folder.value ? undefined : 'missing-location'))
+const modelLabel = computed(() =>
+  fileApproval.value ? words.value.model : words.value.model + ' · ' + words.value.readOnly
+)
+const modelLocked = computed(() => locked.value || props.requirement?.mode === 'configured')
 const accessAction = computed(() => {
   if (!claude && connection.value === 'sign-in-required')
     return { method: 'signIn' as const, label: words.value.signIn }
@@ -71,8 +76,8 @@ defineExpose({ start, canStart, locked, accepted, profile })
     <small v-if="claude" class="claude-hint">{{ words.claude.billing }}</small>
     <template v-if="connection === 'ready'">
       <label class="field">
-        <span class="caption">{{ words.model }}<template v-if="!fileApproval"> · {{ words.readOnly }}</template></span>
-        <select v-model="model" :disabled="locked || requirement?.mode === 'configured'">
+        <span class="caption">{{ modelLabel }}</span>
+        <select v-model="model" :disabled="modelLocked">
           <option v-for="id in models" :key="id" :value="id">{{ id }}</option>
         </select>
       </label>
@@ -83,15 +88,7 @@ defineExpose({ start, canStart, locked, accepted, profile })
           <option v-for="item in locationChoices" :key="item.key" :value="item.key">{{ item.label }}</option>
         </select>
       </label>
-      <label v-if="fileApproval" class="field coding-access">
-        <span class="caption">{{ t.nativeOptions.access }}</span>
-        <select v-model="profile" :disabled="locked" class="start-profile">
-          <option value="read-only">{{ words.readOnly }}</option>
-          <option value="approval">{{ t.nativeOptions.fileApproval }}</option>
-          <option v-if="coding" value="coding">{{ t.nativeOptions.shellSummary }}</option>
-        </select>
-      </label>
-      <small v-if="profile === 'coding'" class="coding-access">{{ t.nativeOptions.shellWarning }}</small>
+      <NativeStartPermissions v-model="profile" :available="fileApproval" :coding="coding" :locked="locked" />
       <p v-if="!folder" id="missing-location" role="alert">{{ words.missingFolder }}</p>
     </template>
     <p v-if="error" role="alert">{{ error }}</p>
@@ -143,7 +140,6 @@ select {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: end;
   }
-  .coding-access,
   .agent-options > [role='alert'],
   .access {
     grid-column: 1/-1;
