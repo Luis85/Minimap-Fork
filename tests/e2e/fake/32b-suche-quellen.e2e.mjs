@@ -67,6 +67,9 @@ nordlicht(({ openProject }) => {
         await keys(Key.Enter)
         await expect(search()).not.toBeAttached()
         await expect(find('.conversation[aria-label="Projektübergabe"]')).toBeVisible()
+        // Die Inbox merkt sich die offene Unterhaltung; sonst bleibt die Liste für fake/40 verborgen.
+        await find('.conversation button[aria-label="Zurück zur Liste"]').click()
+        await expect(find('.chat-item*=Projektübergabe')).toBeVisible()
         await backToGrid()
       } finally {
         await rm(destination, { recursive: true, force: true })

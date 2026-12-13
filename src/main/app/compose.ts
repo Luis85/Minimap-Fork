@@ -74,6 +74,7 @@ import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
 import { createWindowScopes } from '../page/window-scope'
+import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow, workflowState } from '../workflow'
 
@@ -256,6 +257,7 @@ function build(
     quitting: () => quitting.isQuitting()
   })
   const registry = windows.registry
+  const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
   const opener = createEnvironmentOpener({
     appData,
@@ -276,7 +278,10 @@ function build(
     platform: pathPlatformFor(platform.id),
     appData,
     log,
-    rootsChanged: () => sessions.schedulePush(),
+    rootsChanged: () => {
+      images.rootsChanged()
+      sessions.schedulePush()
+    },
     // Der Ort aus „Workflow konfigurieren“ (worktree-management/05): aus dem Repository oder lokal.
     locationOf: async (environmentPath) =>
       (await workflowState({ appData, files }, gitFolder(environmentPath))).config.worktreeLocation,
@@ -380,8 +385,9 @@ function build(
         registry,
         scopes,
         explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
-        previews: createPreviewWatch({ files, scopeOf, log, tickets: previewTickets }),
-        canvases: createCanvasWatch({ files, scopeOf, log }),
+        images,
+        previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
+        canvases: createCanvasWatch({ files, images, scopeOf, log }),
         searches: createFileSearch(),
         texts: createTextSearch(parts.textSearch),
         branches: createBranchWatch(checkouts),
@@ -458,8 +464,9 @@ function build(
       // Die Seite bekommt kein Recht, sie zeigt nur eigene Seiten. Auch Zwischenablage
       // und Links laufen über den Vertrag, nicht über `navigator.clipboard`.
       own(shell.restrictPermissions(() => false))
-      // Vor dem ersten Fenster: Die Vorschau zeigt HTML über dieses Schema.
+      // Vor dem ersten Fenster: Getrennte Schemata für HTML-Rahmen und Bilder.
       own(handlePreviewScheme(shell, files, previewTickets))
+      own(shell.handleScheme(IMAGE_SCHEME, images.respond))
       language.useChosenLanguage()
       // Unter Windows steht der Helfer für alle Terminals bereit, bevor das erste anhängt.
       pty.warmUp()

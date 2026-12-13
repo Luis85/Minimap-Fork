@@ -224,3 +224,31 @@ export function fakePtyPort(options: FakePtyOptions & { waitsForExitsOnQuit?: bo
     }
   }
 }
+
+/**
+ * Nur die zwei frühen Fehler in E2E 07: Bei ConPTY kann die Ruhe bis zum
+ * Prozessende schon für ein erstes Bild reichen. Daher die kurze Ausgabe
+ * beim echten Ende vor allen weiteren Exit-Zuhörern zusammen ausliefern.
+ * Der Adapter selbst meldet weiterhin Exit und Prozessnachweis.
+ */
+export function withEarlyAttachFailures(port: PtyPort, fixture: string): PtyPort {
+  return {
+    ...port,
+    spawn(request) {
+      const handle = port.spawn(request)
+      const [script, , id] = request.args
+      if (script !== fixture || (id !== 'scheitert01' && id !== 'scheitert02')) return handle
+
+      const data = listeners<string>()
+      let output = ''
+      const subscription = handle.onData((chunk) => {
+        output += chunk
+      })
+      handle.onExit(() => {
+        subscription.dispose()
+        if (output) data.emit(output)
+      })
+      return { ...handle, onData: data.add }
+    }
+  }
+}

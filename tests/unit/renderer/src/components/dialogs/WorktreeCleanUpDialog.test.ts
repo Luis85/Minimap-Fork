@@ -43,7 +43,7 @@ async function open(api: FakeApi, sessions: Session[] = []) {
 describe('Rückfrage „Aufräumen“ (Q18, Q25)', () => {
   function api(ignored: string[] = ['.env', 'node_modules/'], result?: CleanUpReason): FakeApi {
     const fake = createFakeApi()
-    fake.answer(git.cleanUpPreview, ({ path }) => ({ ok: true, path, branch: BRANCH, ignored }))
+    fake.answer(git.cleanUpPreview, ({ path }) => ({ ok: true, path, branch: BRANCH, ignored, untracked: [] }))
     fake.answer(git.cleanUp, () => (result ? { ok: false, reason: result } : { ok: true }))
     return fake
   }
@@ -76,6 +76,21 @@ describe('Rückfrage „Aufräumen“ (Q18, Q25)', () => {
         .map((one) => one.text())
         .at(-1)
     ).toBe('und 3 weitere')
+  })
+
+  it('nennt nicht verfolgte Dateien zuerst unter „Geht verloren“ und sperrt das Aufräumen', async () => {
+    const fake = api()
+    fake.answer(git.cleanUpPreview, ({ path }) => ({
+      ok: true,
+      path,
+      branch: BRANCH,
+      ignored: ['.env'],
+      untracked: ['neu/Entwurf.txt']
+    }))
+    const { wrapper } = await open(fake)
+    expect(facts(wrapper)).toContainEqual(['Geht verloren', 'neu/Entwurf.txt.env'])
+    expect(wrapper.get('button.confirm').attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('nicht verfolgte Dateien')
   })
 
   it('der Fokus liegt auf „Abbrechen“, nicht auf „Aufräumen“', async () => {

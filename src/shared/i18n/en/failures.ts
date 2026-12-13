@@ -8,6 +8,7 @@ const hostApps: Record<HostApp, string> = {
 
 export const failures: FailuresMessages = {
   common: {
+    removingWorktree: 'This worktree is reserved for removal. The session cannot start here.',
     unknown: 'Unknown error.',
     unexpected: 'That did not work. The log has details.',
     details: 'Details',

@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fuseProblems } from '../lib/fuses.mjs'
-import { inboxPackageProblems, nodePtyVersionProblem, ripgrepProblem } from '../lib/package-check.mjs'
+import { inboxPackageProblems, jobObjectProblem, nodePtyVersionProblem, ripgrepProblem } from '../lib/package-check.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const unpacked = resolve(process.argv[2] ?? join(root, 'dist', 'win-unpacked'))
@@ -25,7 +25,13 @@ for (const file of ['conpty.node', join('conpty', 'conpty.dll'), join('conpty', 
 }
 
 const jobObject = join(unpacked, 'resources', 'job-object', 'job_object.node')
-if (!existsSync(jobObject)) problems.push(`Im Paket fehlt das Addon für das Job-Objekt: ${jobObject}`)
+const addon = join(root, 'native', 'job-object')
+const expected =
+  process.env.GITHUB_ACTIONS === 'true'
+    ? join(addon, 'build', 'Release', 'job_object.node')
+    : join(addon, 'prebuilds', 'win32-x64', 'job_object.node')
+const addonProblem = jobObjectProblem(jobObject, expected)
+if (addonProblem) problems.push(addonProblem)
 
 const ripgrep = ripgrepProblem(join(unpacked, 'resources'), 'win32-x64')
 if (ripgrep) problems.push(ripgrep)

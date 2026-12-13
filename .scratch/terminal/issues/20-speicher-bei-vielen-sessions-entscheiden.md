@@ -22,3 +22,5 @@ Aus `terminal/18`, Punkte 1 und 2, dazu ein Befund aus `terminal/17`:
 - [ ] Für jede Frage mit „ja“ gibt es ein Ticket im passenden Bereich; die Entscheidung zu 3 steht unter „Comments“ dieses Tickets
 
 ## Comments
+
+- 2026-12-12, Welle 0. Die Entscheidung setzt den Paketlauf aus terminal/19 voraus. Keine automatische Trennung unsichtbarer Sessions und keine neue Speicherwarnung.

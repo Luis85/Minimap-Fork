@@ -7,6 +7,7 @@ const removalLabels = {
   /** Freie Sessions, die Minimap vor dem Entfernen beendet (worktree-management/18, Q38). */
   ending: 'Wird beendet',
   ignored: 'Geht verloren',
+  untracked: 'Der Worktree enthält nicht verfolgte Dateien und bleibt deshalb erhalten.',
   moreIgnored: (count: number) => `und ${count} weitere`,
   reading: 'Wird gelesen …',
   retry: 'Erneut versuchen'

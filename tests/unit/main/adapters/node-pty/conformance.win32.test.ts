@@ -4,8 +4,8 @@
  * den echten Helfer `ptyHost` aus, Nachrichten gehen in beide Richtungen
  * später und als Kopie wie über IPC, und `spawn` im Helfer startet ein
  * geskriptetes Programm (`tests/pty/scripted.ts`). Läuft in `npm run check`
- * unter jedem System; gegen echtes ConPTY unter Windows wartet die Suite auf
- * technik/91 (`conformance.win32.pty.test.ts`).
+ * unter jedem System. Die Suite gegen echtes ConPTY läuft mit Electron in
+ * `conformance.win32.pty.test.ts` (technik/91).
  */
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, vi } from 'vitest'

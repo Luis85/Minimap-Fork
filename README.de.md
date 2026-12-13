@@ -128,7 +128,19 @@ npm run screenshots
 ```
 
 `npm run test:e2e` prüft die wichtigsten Abläufe in Electron mit synthetischen Daten. `npm run screenshots` aktualisiert die sechs Bilder in `docs/screenshots/` nach einem erfolgreichen Testlauf. Werkzeugvergleich, CI und weitere Testfälle stehen in der [Electron-Testdokumentation](docs/electron-testing.md).
-`npm run check` prüft Abhängigkeiten, Formatierung, Typen, oxlint und ESLint, die Unit-Tests (vier Vitest-Projekte: `node`, `lint`, `dom`, `ssr`), einen Build mit dem Budget des Einstiegs (`npm run budget`) und fallow und nennt nach den Unit-Tests die übersprungenen Tests mit Grund. fallow bricht ab bei totem Code, Import-Zyklen und verletzten Grenzen der Architektur; Duplikate, Komplexität und CRAP berichtet es nur. CI führt dieselben Prüfungen bei jedem Pull Request unter macOS und Windows aus. `npm run check:full` hängt E2E an und baut, prüft und startet dann das Paket des Systems, auf dem es läuft: unter Windows `build:win` mit `scripts/package/check-win-package.mjs` und `scripts/package/smoke-win-package.mjs`, unter Linux `build:linux` mit `scripts/package/check-linux-package.mjs` und `scripts/package/smoke-linux-package.mjs` (braucht eine Anzeige oder `xvfb-run`). Unter macOS fällt der Paketschritt vorerst weg (`technik/45`). `npm run test:e2e` prüft die Abläufe in Electron in vier Stufen: mit nachgebauter Plattform, mit echter Plattform und nachgebautem `claude`, und zweimal für die Sprache. `npm run screenshots` aktualisiert die sechs Bilder in `docs/screenshots/` nach einem erfolgreichen Lauf der ersten Stufe. Stufen, Werkzeuge und CI beschreibt die [Electron-Testdokumentation](docs/electron-testing.md).
+`npm run check` prüft Abhängigkeiten, Formatierung, Typen, oxlint und ESLint, die Unit-Tests (vier Vitest-Projekte: `node`, `lint`, `dom`, `ssr`), einen Build mit dem Budget des Einstiegs (`npm run budget`) und fallow und nennt nach den Unit-Tests die übersprungenen Tests mit Grund. fallow bricht ab bei totem Code, Import-Zyklen und verletzten Grenzen der Architektur; Duplikate, Komplexität und CRAP berichtet es nur. CI führt dieselben Prüfungen bei jedem Pull Request unter macOS und Windows aus.
+
+`npm run check:full` ergänzt die PTY-Tests, den Rauchtest im Browser (einmal `npx playwright install chromium webkit` ausführen) und E2E. Danach baut, prüft und startet es das Paket für das aktuelle System.
+
+| System | Bau | Paketprüfung | Starttest |
+| --- | --- | --- | --- |
+| macOS (Apple silicon) | `build:mac` | `scripts/package/check-mac-package.mjs` | `scripts/package/smoke-mac-package.mjs` |
+| Windows x64 | `build:win` | `scripts/package/check-win-package.mjs` | `scripts/package/smoke-win-package.mjs` |
+| Linux x64 | `build:linux` | `scripts/package/check-linux-package.mjs` | `scripts/package/smoke-linux-package.mjs` |
+
+Auf einem Mac prüft der Lauf Programm und Electron-Fuses, `app.asar`, Lizenzen und das native Terminalmodul mit seinem Helfer. Er startet `dist/mac-arm64/Minimap.app` ohne Installation. Die Starttests nutzen ein frisches Profil und ein nachgebautes `claude`, lesen eine Zeile im angehängten Terminal und prüfen das Beenden. Linux braucht dafür eine Anzeige oder `xvfb-run`.
+
+`npm run test:e2e` prüft die Abläufe in Electron in vier Stufen: mit nachgebauter Plattform, mit echter Plattform und nachgebautem `claude`, und zweimal für die Sprache. `npm run screenshots` aktualisiert die sechs Bilder in `docs/screenshots/` nach einem erfolgreichen Lauf der ersten Stufe. Stufen, Werkzeuge und CI beschreibt die [Electron-Testdokumentation](docs/electron-testing.md).
 
 ## Lizenz und Hinweise
 

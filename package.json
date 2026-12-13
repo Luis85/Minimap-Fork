@@ -38,7 +38,7 @@
     "test:e2e": "npm run build:e2e && node tests/e2e/run.mjs",
     "test:mutation": "stryker run",
     "screenshots": "npm run build:e2e && node tests/e2e/run.mjs --screenshots",
-    "install-app": "npm run build && npm run build:inbox && node scripts/package/licenses.mjs && electron-builder --mac --arm64 && node scripts/install/install-app.mjs",
+    "install-app": "npm run build:mac && node scripts/install/install-app.mjs",
     "postinstall": "install-electron && node scripts/install/fix-node-pty.mjs"
   },
   "dependencies": {
@@ -75,6 +75,7 @@
     "globals": "17.15.0",
     "happy-dom": "21.0.4",
     "markdown-it": "15.0.3",
+    "node-gyp": "13.2.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "pele": "1.13.0",
