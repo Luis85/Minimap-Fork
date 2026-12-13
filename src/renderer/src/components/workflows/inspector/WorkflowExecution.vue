@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionTargetName } from '../../../../../shared/workflows/effects'
 import { workflowIsolation } from '../../../../../shared/workflows/git'
 import { computed } from 'vue'
 import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/workflows/model'
@@ -48,6 +49,15 @@ function caption(key: keyof typeof options) {
   return choice ? labels.value.choices[choice] : raw || labels.value.default
 }
 const session = computed(() => setting(config.value, 'session') || inherited('session'))
+const targetName = computed(
+  () =>
+    sessionTargetName(
+      session.value,
+      setting(config.value, 'sessionName'),
+      setting(props.doc.settings, 'session'),
+      setting(props.doc.settings, 'sessionName')
+    ) ?? ''
+)
 function update(key: string, value: string) {
   const patch: Record<string, unknown> = { [key]: value || undefined }
   if (key === 'session') patch['sessionName'] = undefined
@@ -90,9 +100,10 @@ function toggle(rule: (typeof completions)[number]) {
         </select>
       </label>
       <WorkflowSession
-        v-if="node?.kind === 'prompt'"
+        v-if="!node || node.kind === 'prompt'"
         :session="session"
-        :name="setting(config, 'sessionName')"
+        :name="targetName"
+        :inherited="!!node && !setting(config, 'sessionName')"
         @change="update('sessionName', $event)"
       />
       <template v-if="node">

@@ -44,7 +44,14 @@ export const workflowInspector = {
   missingAgent: 'No matching profile in this project.',
   session: 'Session',
   unverifiedSession:
-    'The current permission mode of this session cannot be verified. Choose a new session for automatic delivery.',
+    'Reusing a session requires full access set directly on this task and confirmation before each delivery. Current session permissions are unknown.',
+  reuseWarning:
+    'The session may make changes without further confirmation. This approval covers only the displayed prompt and grants no new session permissions.',
+  reuseTitle: 'Send prompt to existing session?',
+  reuseFolder: 'Working directory',
+  reuseTask: 'Run / task / invocation',
+  reuseCancel: 'Cancel',
+  reuseConfirm: 'Send once',
   sessionName: 'Name or session ID',
   model: 'Model',
   effort: 'Effort',

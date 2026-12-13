@@ -12,6 +12,7 @@ interface Connection {
 interface Access {
   current(): boolean
   stillAllowed(): Promise<boolean>
+  verifyTarget?(): Promise<boolean>
   connection(): Connection | undefined
   listed(): Promise<ListedNow | undefined>
   pause?: (ms: number) => Promise<void>
@@ -23,8 +24,9 @@ export function targetSession(sessions: Session[], target: string): SessionId | 
   )
   const item = matches[0]
   if (!item || matches.length !== 1 || item.archived || item.worktreeRemoved) return undefined
-  if (item.location === 'terminal' || item.status === 'running' || item.status === 'needs-you') return undefined
-  return item.id
+  if (item.location === 'nowhere') return item.status === 'ended' ? item.id : undefined
+  if (item.location !== 'app' && item.location !== 'background') return undefined
+  return item.status === 'free' ? item.id : undefined
 }
 
 /** Das Anhängen kann nach dem Öffnen noch laufen. Nur die Anzeige wird erneut geprüft, nie die Eingabe gesendet. */
@@ -54,17 +56,23 @@ async function ready(access: Access) {
   return before && showsEmptyPrompt(before, listed.name) ? { connection, name: listed.name } : undefined
 }
 
+async function write(access: Access, connection: Connection, data: string) {
+  if (access.verifyTarget && !(await access.verifyTarget())) return false
+  if (!(await allowed(access)) || !access.current()) return false
+  return connection.write(data)
+}
+
 export async function deliverPrompt(access: Access, prompt: string) {
   const slot = await waitFor(access, () => ready(access))
   if (!slot || !access.current()) return false
   const { connection, name } = slot
   // Das Terminal verarbeitet Zeilenumbrüche nur innerhalb eines eingefügten Blocks als Text.
-  if (!connection.write('\x1b[200~' + prompt + '\x1b[201~')) return false
+  if (!(await write(access, connection, '\x1b[200~' + prompt + '\x1b[201~'))) return false
   const typed = await waitFor(access, async () => {
     const screen = await connection.screen()
     return screen && holdsCommand(screen, prompt, name) ? true : undefined
   })
-  if (!typed || !access.current() || !connection.write('\r')) return false
+  if (!typed || !(await write(access, connection, '\r'))) return false
   return !!(await waitFor(access, async () => {
     const screen = await connection.screen()
     return screen && showsEmptyInput(screen) ? true : undefined

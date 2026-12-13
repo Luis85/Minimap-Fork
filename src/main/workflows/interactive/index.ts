@@ -4,7 +4,7 @@ import { efforts, models } from '../../../shared/new-session'
 import { templateReferences } from '../../../shared/workflows/bindings'
 import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import { confirmedPrompt } from '../../../shared/workflows/settings'
-import { taskEffect } from '../../../shared/workflows/effects'
+import { taskEffect, permitsSessionReuse, type TaskEffect } from '../../../shared/workflows/effects'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { Page } from '../../ports/page'
 import type { WorkflowExecution, WorkflowExecutor, WorkflowOutcome } from '../executor'
@@ -21,6 +21,7 @@ export interface PromptRequest extends v.InferOutput<typeof options> {
   prompt: string
   target: string
   readOnly: boolean
+  reuse?: { level: 'full'; nodeId: string; runId: string; invocationId: number } | undefined
   stillAllowed: () => Promise<boolean>
   signal?: AbortSignal | undefined
 }
@@ -32,9 +33,15 @@ interface Port {
 function previous(run: WorkflowRun) {
   const completed = new Set(run.checkpoints.at(-1)?.state.completed)
   for (const point of run.checkpoints.toReversed()) {
-    if (point.kind !== 'answer' || !point.questionId) continue
+    if (point.kind !== 'answer' || point.decision !== 'accept' || !point.questionId) continue
     const id = readDecisionId(point.questionId)
-    if (id?.runId === run.runId && id.sessionId && completed.has(id.nodeId)) return id.sessionId
+    if (!id?.sessionId || id.runId !== run.runId || !completed.has(id.nodeId)) continue
+    if (id.revision !== run.checkpoints.at(-1)?.state.revision) continue
+    const waiting = run.checkpoints[point.sequence - 2]?.state.pending.find(
+      (p) => p.invocationId === point.invocationId
+    )
+    if (waiting?.questionId === point.questionId && waiting.nodeId === id.nodeId && waiting.status === 'waiting')
+      return id.sessionId
   }
   return undefined
 }
@@ -67,30 +74,42 @@ function resolveTarget(run: WorkflowRun, target: string) {
   return prior ? 'selected:' + prior : undefined
 }
 
-async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {
-  const { node, run, page, environment, signal } = input
-  if (node.kind === 'prompt' && !confirmedPrompt(node.settings?.['completion'])) return { kind: 'reject' }
-  if (input.command.kind === 'resume') return answer(input)
-  const effect = taskEffect(run.definition, node)
-  if ('reason' in effect) return { kind: 'fail' }
-  if (effect.right === 'human') return ask(input)
+function preparedPrompt(input: WorkflowExecution, effect: TaskEffect): PromptRequest | undefined {
+  const { node, run, page, environment, signal, stillAllowed } = input
   const prompt = promptOf(input)
   const config = v.safeParse(options, { ...run.definition.settings, ...node.settings })
-  if (effect.right !== 'prompt' || !page || !prompt || !config.success || signal?.aborted) return { kind: 'fail' }
-  if (!input.stillAllowed) return { kind: 'reject' }
+  if (effect.right !== 'prompt' || !page || !prompt || !config.success || signal?.aborted || !stillAllowed)
+    return undefined
   const target = resolveTarget(run, effect.target)
-  if (!target) return { kind: 'fail' }
-  const result = await port.send({
+  if (!target) return undefined
+  const reuse = permitsSessionReuse(node, effect)
+  return {
+    reuse: reuse
+      ? { level: 'full', nodeId: node.id, runId: run.runId, invocationId: input.command.invocationId }
+      : undefined,
     ...config.output,
     environment,
     ...(input.cwd && input.cwd !== environment && { cwd: input.cwd }),
     page,
     prompt,
     target,
-    stillAllowed: input.stillAllowed,
+    stillAllowed,
     readOnly: effect.level === 'read-only',
     signal
-  })
+  }
+}
+
+async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {
+  const { node, run } = input
+  if (node.kind === 'prompt' && !confirmedPrompt(node.settings?.['completion'])) return { kind: 'reject' }
+  if (input.command.kind === 'resume') return answer(input)
+  const effect = taskEffect(run.definition, node)
+  if ('reason' in effect) return { kind: 'fail' }
+  if (effect.right === 'human') return ask(input)
+  const request = preparedPrompt(input, effect)
+  if (!request) return { kind: 'fail' }
+  if (request.target !== 'new' && !request.reuse) return { kind: 'reject' }
+  const result = await port.send(request)
   return 'reason' in result ? { kind: result.reason } : ask(input, result.sessionId)
 }
 

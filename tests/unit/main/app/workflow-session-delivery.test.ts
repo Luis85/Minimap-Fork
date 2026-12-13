@@ -6,7 +6,8 @@ import { createPromptPort } from '@src/main/app/workflow-session-delivery'
 
 const environment = absolutePath('/a')
 const sessionId = sid('abc')
-function setup(attach = true, authority?: 'edit' | 'full' | 'read-only') {
+const reuse = { level: 'full' as const, runId: 'test', nodeId: 'task', invocationId: 1 }
+function setup(attach = true) {
   const page = fakePage(1)
   const start = vi.fn(async () => ({ ok: true as const, sessionId }))
   const resume = vi.fn(async () => ({ outcome: 'resumed' as const }))
@@ -15,17 +16,28 @@ function setup(attach = true, authority?: 'edit' | 'full' | 'read-only') {
     terminalOwner: () => (attach ? page : undefined),
     beginPrompt: vi.fn(() => true),
     endPrompt: vi.fn(),
-    isStopping: () => !attach,
+    isStopping: () => false,
     terminalForInput: () => undefined
   }
   const list = {
-    environmentSessions: async () => [{ id: sessionId, title: 'Review', cwd: '/a', archived: false, lastActivity: 1 }],
+    environmentSessions: async () => [
+      {
+        id: sessionId,
+        title: 'Review',
+        cwd: '/a',
+        status: 'free' as const,
+        location: attach ? ('app' as const) : ('background' as const),
+        archived: false,
+        lastActivity: 1
+      }
+    ],
     isInboxSession: async () => false,
     listedAfresh: async () => undefined,
     schedulePush: vi.fn()
   }
   const port = createPromptPort({
-    sessionLevel: async () => authority,
+    platform: 'posix',
+    dialog: { message: async () => 1 },
     start,
     resume,
     scopeOf: () => scope,
@@ -88,37 +100,43 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(await port.send(request)).toEqual({ reason: 'fail' })
     expect(start).not.toHaveBeenCalled()
     request.stillAllowed.mockResolvedValueOnce(true)
-    expect(await port.send({ ...request, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
+    expect(await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
     expect(resume).not.toHaveBeenCalled()
   })
   it('verweigert auch bei Schreibrechten eine Session außerhalb des zugeteilten Worktrees', async () => {
     const { port, request, resume, terminals } = setup(false)
     expect(
-      await port.send({ ...request, readOnly: false, target: 'selected:abc', cwd: absolutePath('/a/worktree') })
+      await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc', cwd: absolutePath('/a/worktree') })
     ).toEqual({ reason: 'fail' })
     expect(terminals.beginPrompt).not.toHaveBeenCalled()
     expect(resume).not.toHaveBeenCalled()
   })
-  it('stuft eine belegte Vollzugriffssession nicht stillschweigend herab', async () => {
-    const { port, request, resume, terminals } = setup(false, 'full')
+  it('leitet aus einem Schreibrecht keine einmalige Vollzugriffsfreigabe ab', async () => {
+    const { port, request, resume, terminals } = setup(false)
     expect(await port.send({ ...request, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
     expect(resume).not.toHaveBeenCalled()
     expect(terminals.beginPrompt).not.toHaveBeenCalled()
   })
   it('setzt vor der Zustellung fort und gibt die Eingabe bei ungewissem Ausgang frei', async () => {
-    const { port, request, resume, terminals } = setup(false, 'edit')
-    expect(await port.send({ ...request, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'unknown' })
+    const { port, request, resume, terminals } = setup(false)
+    resume.mockImplementationOnce(async () => {
+      terminals.isStopping = () => true
+      return { outcome: 'resumed' }
+    })
+    expect(await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc' })).toEqual({
+      reason: 'unknown'
+    })
     expect(resume).toHaveBeenCalledTimes(1)
     expect(terminals.endPrompt).toHaveBeenCalledWith(sessionId)
   })
   it('erzwingt bei Name und Auswahl dieselbe Reservierung und schreibt nie in ein anderes Fenster', async () => {
-    const { port, request, terminals, resume } = setup(true, 'edit')
+    const { port, request, terminals, resume } = setup(true)
     terminals.beginPrompt.mockReturnValueOnce(false)
-    expect(await port.send({ ...request, readOnly: false, target: 'named:Review' })).toEqual({ reason: 'fail' })
+    expect(await port.send({ ...request, reuse, readOnly: false, target: 'named:Review' })).toEqual({ reason: 'fail' })
     terminals.terminalOwner = () => fakePage(2)
-    expect(await port.send({ ...request, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
-    expect(terminals.beginPrompt.mock.calls).toEqual([[sessionId], [sessionId]])
-    expect(terminals.endPrompt).toHaveBeenCalledTimes(1)
+    expect(await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
+    expect(terminals.beginPrompt.mock.calls).toEqual([[sessionId]])
+    expect(terminals.endPrompt).not.toHaveBeenCalled()
     expect(resume).not.toHaveBeenCalled()
   })
 })

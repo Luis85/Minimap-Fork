@@ -1,6 +1,7 @@
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
 import { readCheckout } from '../git'
+import { permitsSessionReuse } from '../../shared/workflows/effects'
 import { gitAction } from '../../shared/workflows/git'
 import type { RouteDependencies } from '../ipc/routes/all'
 import type { SetupShell } from '../ports/setup-shell'
@@ -32,15 +33,16 @@ async function localMessage(parts: RouteDependencies, input: WorkflowExecution):
 }
 
 function localAuthority(parts: RouteDependencies): WorkflowAuthority {
-  return ({ effect, environment }) => {
+  return ({ effect, environment, node }) => {
     const active = parts.registry.environmentPages().some((item) => item.environment.path === environment)
     const target = effect.right !== 'message' || effect.target === 'human:local'
-    // Der CLI-Adapter liefert für bestehende Sessions keinen laufenden Berechtigungsnachweis.
-    const connected = effect.right !== 'prompt' || (effect.target === 'new' && parts.claudeReady.ready())
+    // Die Freigabe im Plan ersetzt nicht die Einzelbestätigung im Fenster.
+    const reuse = permitsSessionReuse(node, effect)
+    const connected = effect.right !== 'prompt' || ((effect.target === 'new' || reuse) && parts.claudeReady.ready())
     return {
       allowed: active && target && effect.right !== 'agent',
       connected,
-      level: effect.right === 'prompt' ? 'edit' : 'full'
+      level: effect.right === 'prompt' && !reuse ? 'edit' : 'full'
     }
   }
 }
@@ -98,6 +100,7 @@ export function withWorkflowActors(
   const interactive = createWorkflowInteractive({
     start: { platform, cli, data, files, sessionIdOf, terminals, worktrees },
     resume: parts.sessions.resume,
+    dialog: parts.system.dialog,
     list,
     terminals,
     scopeOf: scopes.scopeOf,
