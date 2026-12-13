@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 02: ADR: Minimap führt schreibende Git-Befehle aus
@@ -22,3 +22,4 @@ Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
 - 2026-12-13: Gebaut in Welle 1 (Commit 660c7e0ee, ADR 0022), Prüfung am Ende des Laufs.
+- 2026-12-13 (Orchestrator): Gesamtprüfung grün (`npm run check`, `npm run quality:change -- --base f73fc47f2`: 0 Befunde, E2E `47-git-leiste`: grün). Verschoben nach `verify`.

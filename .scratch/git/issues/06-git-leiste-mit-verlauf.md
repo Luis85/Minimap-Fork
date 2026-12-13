@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 06: Git-Leiste mit Verlauf des aktuellen Branches
@@ -29,3 +29,4 @@ stage: build
 - 2026-12-13, Runde 2: Aufgeklappt ist der Standard, der Knopf „Nur Branch-Linie“ oben am Verlauf schaltet auf reduziert (G4). Seitenlinien kompakt, Breite des Graphen je Merge-Block.
 - 2026-12-13, Runde 3: Seitenlinien je Branch in Stufentönen, PR-Nummer in der Farbe ihrer Linie (G5).
 - 2026-12-13 (Orchestrator, git-integration): Gebaut in Welle 1 (Commits c260dcb1f, e03b21d9b, 9fda43db7), Prüfung am Ende des Laufs. Nicht gebaut aus dem Clickdummy: Rechtsklick-Menü, Pfeiltasten im Verlauf, Zeile „Basis main“. Im schmalen Fenster ohne Abdunklung.
+- 2026-12-13 (Orchestrator): Review-Fix (`--untracked-files=all` für neue Ordner + Symlink-Prüfung in `untrackedPatch`, Commit `5ee57ba6d`, `249598720`). Gesamtprüfung grün (`npm run check`, `npm run quality:change -- --base f73fc47f2`: 0 Befunde, E2E `47-git-leiste`: grün). Verschoben nach `verify`.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 09: Pull bei Divergenz und Konflikte
@@ -14,14 +14,15 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Bei auseinandergelaufenen Branches fragt Minimap „Mergen“, „Rebasen“ oder „Abbrechen“, nur gegen den Upstream des aktuellen Branches (I8).
-- [ ] Bei Konflikten steht „Merge läuft – n Konflikte“ bzw. „Rebase läuft – n Konflikte“ mit den Dateien (I9).
-- [ ] „Abbrechen“ führt nach Rückfrage `merge --abort` bzw. `rebase --abort` aus.
-- [ ] „Mit Claude lösen“ startet eine Session im Hauptordner mit Auftrag und den Dateien mit Konflikt.
-- [ ] „Fortsetzen“ ist erst aktiv, wenn keine Konflikte mehr offen sind.
-- [ ] Anordnung nach I23: Gruppe „Konflikte“ unter „Änderungen“, ＋ an einer Datei merkt sie als gelöst vor; „Abbrechen“, „Mit Claude lösen“ und „Fortsetzen“ stehen statt des Commit-Felds unten in der Leiste, beim Merge mit der Nachricht des Merge-Commits.
+- [x] Bei auseinandergelaufenen Branches fragt Minimap „Mergen“, „Rebasen“ oder „Abbrechen“, nur gegen den Upstream des aktuellen Branches (I8).
+- [x] Bei Konflikten steht „Merge läuft – n Konflikte“ bzw. „Rebase läuft – n Konflikte“ mit den Dateien (I9).
+- [x] „Abbrechen“ führt nach Rückfrage `merge --abort` bzw. `rebase --abort` aus.
+- [x] „Mit Claude lösen“ startet eine Session im Hauptordner mit Auftrag und den Dateien mit Konflikt.
+- [x] „Fortsetzen“ ist erst aktiv, wenn keine Konflikte mehr offen sind.
+- [x] Anordnung nach I23: Gruppe „Konflikte“ unter „Änderungen“, ＋ an einer Datei merkt sie als gelöst vor; „Abbrechen“, „Mit Claude lösen“ und „Fortsetzen“ stehen statt des Commit-Felds unten in der Leiste, beim Merge mit der Nachricht des Merge-Commits.
 
 Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
 - 2026-12-13 (Orchestrator): gebaut in Welle 5 (`73da02eb4`, `3a0098bf5`), Prüfung am Ende.
+- 2026-12-13 (Orchestrator): Gesamtprüfung grün (`npm run check`, `npm run quality:change -- --base f73fc47f2`: 0 Befunde; Review-Fix `5ee57ba6d`: reaktive `ahead`/`behind`-Zahlen, Stage-Fehler im Dock). Hinweis: Beim Merge zeigt das Dock die vorbereitete Merge-Nachricht lesend (Git `merge --continue` nutzt `MERGE_MSG`). Verschoben nach `verify`.
