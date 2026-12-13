@@ -93,6 +93,18 @@ export function inboxFixture() {
 export const snapshot = () => inPage(() => window.minimap.inbox.list())
 export const deliverySnapshot = () => inPage(() => window.minimap.inbox.deliveries())
 
+// Ein wiederverwendetes Fenster kann noch den Stand vor dem Kopieren der Testdaten zeigen.
+// Die Suche liest die Inbox einmal je Eingabe und behält danach die gewählte Zeile.
+export function waitForInboxFixture(threadId, messageId) {
+  return waitUntil(
+    async () => {
+      const thread = (await snapshot()).threads.find(({ id }) => id === threadId)
+      return !!thread && (!messageId || thread.messages.some(({ id }) => id === messageId))
+    },
+    { timeoutMsg: 'Die Inbox hat die Testdaten noch nicht eingelesen.' }
+  )
+}
+
 export async function showInbox() {
   await find('#sidebar-tab-sessions').click()
   await find('button.view-row*=Inbox').click()
