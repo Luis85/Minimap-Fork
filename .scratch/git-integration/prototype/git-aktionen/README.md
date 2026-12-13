@@ -1,0 +1,53 @@
+# Git-Aktionen ausprobieren
+
+[Clickdummy öffnen](clickdummy.html). Eine Datei, läuft im Desktop-Browser, am besten über einen lokalen Server (`python3 -m http.server` im Repo, dann `http://127.0.0.1:8000/.scratch/git-integration/prototype/git-aktionen/clickdummy.html`); als `file://` geht es auch.
+
+Grundlage ist Ticket [03](../../issues/03-clickdummy-git-aktionen.md) mit den Entscheidungen I3–I15 aus der [Spec](../../spec.md). Der Clickdummy ist eine Kopie der nur lesenden Git-Leiste aus [git/06](../../../git/prototype/git-leiste/README.md); Verlauf, Graph, Details und Diff sind unverändert von dort. Neu sind die Aktionen, die Rückfragen und das Terminal bei einer Anmeldung.
+
+## Runde 1: drei Anordnungen zum Vergleichen
+
+Umschalten in der Prototyp-Leiste („Anordnung der Aktionen“) oder per Hash:
+
+- **A: am Ort** (`#a`): Der Branch-Name im Kopf ist ein Knopf für die Liste der Branches; Fetch, Pull und Push stehen als Zeichen rechts im Kopf; das Commit-Feld steht oben in „Änderungen“; ＋, − und Verwerfen erscheinen beim Überfahren einer Datei; Stash anlegen sitzt am Kopf von „Änderungen“.
+- **B: Knopfzeile** (`#b`): Eine feste Zeile mit Pull, Push, Fetch, Branch und Stash unter dem Kopf; Dateien mit Kästchen zum Vormerken; das Commit-Feld unter der Liste.
+- **C: Commit unten** (`#c`): wie A, aber das Commit-Feld bleibt fest am unteren Rand der Leiste.
+
+Mit `#stress` sieht man den Unterschied bei 40 Änderungen: In B rutscht das Commit-Feld unter die Liste, in A steht es oben, in C bleibt es unten sichtbar.
+
+## Echt und erfunden
+
+**Echt:** Verlauf, Commits, Dateien und Diffs dieses Repos (aus git/06).
+**Erfunden:** Änderungen im Arbeitsordner, Upstream (main ist 2 zurück), Branches, Stashes, Sessions, die Passphrase-Abfrage. Ein Commit erscheint oben im Verlauf; ein Branch-Wechsel ändert nur den Namen, der Verlauf bleibt der von main. Nichts wird gespeichert außer Anordnung, Breite und zugeklappten Abschnitten (localStorage, „Zurücksetzen“ löscht sie).
+
+## Zum Durchklicken
+
+1. **Vormerken:** ＋ an einer Datei (A, C) oder Kästchen (B); − nimmt zurück. „Alle vormerken“, „Alle zurücknehmen“ an den Gruppen.
+2. **Commit:** Nachricht schreiben, „Commit (n)“ oder ⌘/Strg+Enter. Der Pfeil daneben: „Commit & Push“, „Letzten Commit ändern (Amend)“. Amend auf einem gepushten Commit fragt nach (I10); danach geht Push nur mit `--force-with-lease` (I5).
+3. **Nachricht vorschlagen:** ✦ im Feld (I10); während es läuft, bricht ✕ ab. Steht schon Text da, fragt es vor dem Ersetzen.
+4. **Fetch, Pull, Push:** im Kopf (A, C) oder in der Knopfzeile (B). Der Befehl steht als Zeile unter dem Kopf, mit „Abbrechen“. Mit „Push fragt nach Passphrase“ klappt ein Terminal auf (I6), Enter macht weiter. „Stand: …“ zeigt den letzten Fetch (I7).
+5. **Pull bei Divergenz** (`#diverged`): „Mergen“, „Rebasen“, „Abbrechen“ (I8).
+6. **Push abgewiesen** (`#force`): „Mit --force-with-lease pushen“ (I5).
+7. **Branches:** Klick auf den Branch-Namen (A, C) oder „Branch“ (B). Branches in einem Worktree sind gesperrt (I12). Wechsel mit Änderungen bietet „In Stash legen und wechseln“ (I11); beim Zurückwechseln fragt es, ob der Stash wieder angewendet wird. „Neuer Branch …“ setzt keinen Upstream; der erste Push nutzt `-u` (I14). „Branch löschen …“: bei `codex/reliability-performance-quality` (nicht zusammengeführt) folgt die Rückfrage für `-D` (I5).
+8. **Stashes:** anlegen mit optionaler Nachricht; Klick auf einen Stash: Anwenden, Anwenden und entfernen, Löschen (I15).
+9. **Verwerfen:** ↺ an einer Datei oder an „Geändert“; die Rückfrage nennt die Dateien und neue Dateien eigens (I5).
+10. **Laufende Session** (I4): Solange „Session läuft im Ordner“ an ist, nennen Pull, Wechsel, Verwerfen, Stash und Anwenden die Session in der Rückfrage. Aus: diese Aktionen laufen ohne Rückfrage (Verwerfen fragt trotzdem).
+11. **Prototyp-Leiste:** Anordnung, viele Daten, Session, Passphrase, die Schalter aus git/06 und das Protokoll der Git-Befehle.
+
+## Direkt in einen Zustand
+
+- `#a`, `#b`, `#c`: Anordnung; `&message`: Nachricht schon im Feld
+- `#a&stress`: 40 Änderungen, 25 Branches (3 in Worktrees), 12 Stashes, lange Namen
+- `#a&branches`: Liste der Branches offen; `#a&commitmenu`, `#a&stashmenu`
+- `#a&discard`, `#a&switch`, `#a&newbranch`, `#a&stash`: Rückfragen
+- `#a&diverged`, `#a&force`: Pull bei Divergenz, Push abgewiesen
+- `#a&running`: Push wartet auf die Passphrase
+- `#a&suggest`: Vorschlag läuft
+- `&nosessions`: keine Session im Ordner; `&panel`: Prototyp-Leiste offen
+- Alle Einstiege aus git/06 gelten weiter (`#commit=…`, `#diff=…`, `#branch`, `#conflict` …)
+
+## Offen für die nächste Runde
+
+- Welche Anordnung (A, B, C)?
+- Ort von „Stash anlegen“ (Kopf von „Änderungen“ oder Knopfzeile) und von „Branch löschen“ (Menü oder Rechtsklick auf einen Branch)
+- Konflikt nach einem Pull (I9: Abbrechen, „Mit Claude lösen“, Fortsetzen) ist noch nicht gebaut
+- Diff- und Branch-Farben aus der Liste von git/06
