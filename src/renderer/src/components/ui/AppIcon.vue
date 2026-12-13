@@ -12,6 +12,9 @@ const paths = {
   fetch: 'M15.6 8A6 6 0 0 0 4.7 6.3M4.4 3.2v3.4h3.4M4.4 12a6 6 0 0 0 10.9 1.7m.3 3.1v-3.4h-3.4',
   pull: 'M10 3v10m-4-4 4 4 4-4M4 16.5h12',
   push: 'M10 17V7m-4 4 4-4 4 4M4 3.5h12',
+  // Commit-Nachricht vorschlagen in der Git-Leiste (git-integration/07).
+  spark:
+    'M10 2.5c.6 3.7 1.8 4.9 5.5 5.5-3.7.6-4.9 1.8-5.5 5.5-.6-3.7-1.8-4.9-5.5-5.5 3.7-.6 4.9-1.8 5.5-5.5ZM15 13c.3 1.6.8 2.1 2.4 2.4-1.6.3-2.1.8-2.4 2.4-.3-1.6-.8-2.1-2.4-2.4 1.6-.3 2.1-.8 2.4-2.4Z',
   back: 'M16 10H4m5 5-5-5 5-5',
   // Titelzeile (app-rahmen/28): ☰ für das App-Menü und „Datei suchen“.
   menu: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',

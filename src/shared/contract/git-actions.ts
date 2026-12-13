@@ -6,6 +6,7 @@
  */
 import * as v from 'valibot'
 import { MAX_ACTION_PATHS, MAX_MESSAGE_CHARS } from '../git/action-args'
+import { COMMIT_SUGGEST_REASONS, type CommitSuggestOutcome } from '../git/commit-suggest'
 import { GIT_ACTION_REASONS, type GitAction, type GitActionOutcome } from '../git/git-actions'
 import type { FolderSession } from '../git/main-folder-sessions'
 import { sessionStatuses } from '../session'
@@ -53,6 +54,13 @@ const result = schemaOf<GitActionOutcome>()(
   ])
 )
 
+const suggestResult = schemaOf<CommitSuggestOutcome>()(
+  v.variant('ok', [
+    v.object({ ok: v.literal(true), message: text }),
+    v.object({ ok: v.literal(false), reason: v.picklist(COMMIT_SUGGEST_REASONS) })
+  ])
+)
+
 const folderSessions = schemaOf<FolderSession[]>()(
   v.array(v.object({ id: sessionId, title: v.nullable(v.string()), status: v.nullable(v.picklist(sessionStatuses)) }))
 )
@@ -91,5 +99,9 @@ export const gitActions = {
    * nicht beendet), frisch gelesen: für die Rückfrage vor Wechseln, Pull,
    * Verwerfen und Stash (I4).
    */
-  sessionsInFolder: request('git-actions.sessions-in-folder', { in: none, out: folderSessions, reads: true })
+  sessionsInFolder: request('git-actions.sessions-in-folder', { in: none, out: folderSessions, reads: true }),
+  /** Schlägt über `claude -p` eine Commit-Nachricht aus dem vorgemerkten Diff im Hauptordner vor (git-integration/07, I10). */
+  suggestCommit: request('git-actions.suggest-commit', { in: runOf, out: suggestResult }),
+  /** Bricht den laufenden Vorschlag `requestId` dieses Fensters ab. */
+  cancelSuggest: request('git-actions.cancel-suggest', { in: runOf, out: nothing })
 }

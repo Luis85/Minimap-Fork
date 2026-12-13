@@ -3,10 +3,12 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { contract } from '@src/shared/contract'
+import type { CommitSuggestOutcome } from '@src/shared/git/commit-suggest'
 import type { GitAction } from '@src/shared/git/git-actions'
 import type { WorkingChange, WorkingState } from '@src/shared/git/working-changes'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useGitCheckoutStore } from '@src/renderer/src/stores/git-checkout'
+import { useStartupStore } from '@src/renderer/src/stores/startup'
 import GitCommitField from '@src/renderer/src/components/git-bar/GitCommitField.vue'
 
 vi.mock('@src/renderer/src/errors/report-error', () => ({ reportError: vi.fn() }))
@@ -42,6 +44,8 @@ function mountField(state: WorkingState = stateOf()) {
   unmount = () => mounted.wrapper.unmount()
   const { api } = mounted
   api.answer(contract.gitActions.run, () => ({ ok: true }))
+  api.answer(contract.gitActions.suggestCommit, () => ({ ok: true, message: 'Vorgeschlagene Nachricht' }))
+  api.answer(contract.gitActions.cancelSuggest, () => undefined)
   api.answer(contract.gitBar.workingState, () => ({ ok: true, ...stateOf({ changes: [] }) }))
   api.answer(contract.gitBar.history, () => ({ ok: true, line: [], more: false }))
   return { wrapper: mounted.wrapper, api }
@@ -153,5 +157,68 @@ describe('GitCommitField (git-integration/05)', () => {
     const status = wrapper.get('.commit-failure')
     expect(status.text()).toContain('Commit')
     expect(status.attributes('title')).toBe('hook declined')
+  })
+
+  it('sperrt den Vorschlagen-Knopf ohne vorgemerkte Dateien oder ohne Claude und nennt den Grund als Wort', async () => {
+    const { wrapper } = mountField(stateOf({ changes: [] }))
+    const button = wrapper.get('[data-action="suggest-commit"]')
+    expect(button.attributes('disabled')).toBeDefined()
+    expect(button.attributes('title')).toContain('Keine Dateien vorgemerkt')
+    expect(button.attributes('aria-label')).toContain('Keine Dateien vorgemerkt')
+
+    await wrapper.setProps({ state: stateOf() })
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.attributes('title')).toBe('Nachricht vorschlagen')
+
+    useStartupStore().problem = { missing: 'claude', fix: { kind: 'install', command: 'install' }, details: '' }
+    await flushPromises()
+    expect(button.attributes('disabled')).toBeDefined()
+    expect(button.attributes('title')).toContain('Claude Code nicht verfügbar')
+  })
+
+  it('zeigt „Wird vorgeschlagen …“ mit „Abbrechen“, übernimmt den Vorschlag bearbeitbar und fragt bei Text nach', async () => {
+    const { wrapper, api } = mountField()
+    let finish!: (outcome: CommitSuggestOutcome) => void
+    api.answer(
+      contract.gitActions.suggestCommit,
+      () => new Promise<CommitSuggestOutcome>((resolve) => (finish = resolve))
+    )
+
+    await wrapper.get('[data-action="suggest-commit"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.suggest-status').text()).toContain('Wird vorgeschlagen …')
+    expect(wrapper.get('.suggest-cancel').text()).toBe('Abbrechen')
+    expect(wrapper.get('textarea.commit-message').attributes('disabled')).toBeDefined()
+
+    finish({ ok: true, message: 'Git-Leiste: Vorschlag übernommen' })
+    await flushPromises()
+    const textarea = wrapper.get('textarea.commit-message')
+    expect(textarea.attributes('disabled')).toBeUndefined()
+    expect((textarea.element as HTMLTextAreaElement).value).toBe('Git-Leiste: Vorschlag übernommen')
+
+    await textarea.setValue('Eigener Entwurf')
+    await wrapper.get('[data-action="suggest-commit"]').trigger('click')
+    await flushPromises()
+    expect(useDialogsStore().question?.title).toBe('Nachricht ersetzen?')
+    useDialogsStore().answer(false)
+    await flushPromises()
+    expect((textarea.element as HTMLTextAreaElement).value).toBe('Eigener Entwurf')
+  })
+
+  it('bricht laufenden Vorschlag über „Abbrechen“ ab und zeigt Fehler als Wort', async () => {
+    const { wrapper, api } = mountField()
+    api.answer(contract.gitActions.suggestCommit, () => new Promise<CommitSuggestOutcome>(() => undefined))
+
+    await wrapper.get('[data-action="suggest-commit"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('.suggest-cancel').trigger('click')
+    await flushPromises()
+    expect(api.gitActions.cancelSuggest).toHaveBeenCalled()
+    expect(wrapper.find('.suggest-status').exists()).toBe(false)
+
+    api.answer(contract.gitActions.suggestCommit, () => ({ ok: false, reason: 'claude-missing' }))
+    await wrapper.get('[data-action="suggest-commit"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.commit-failure').text()).toBe('Claude Code nicht gefunden')
   })
 })

@@ -139,6 +139,11 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
         '--',
         'a b.txt'
       ]
+    ],
+    [
+      'stagedDiff',
+      (git: GitBarCli) => git.stagedDiff('/repo'),
+      ['--no-optional-locks', 'diff', '--cached', '--no-color', '--no-ext-diff', '--no-textconv', '-M', '--']
     ]
   ])('%s', async (_name, call, expected) => {
     expect(await argsOf(call)).toEqual(expected)
@@ -170,7 +175,8 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
       git.commitFiles('/r', A),
       git.commitPatch('/r', A, ['x']),
       git.workingFiles('/r', false),
-      git.workingPatch('/r', true, ['x'])
+      git.workingPatch('/r', true, ['x']),
+      git.stagedDiff('/r')
     ])
     for (const [args] of runGit.mock.calls) {
       expect(args[0]).toBe('--no-optional-locks')

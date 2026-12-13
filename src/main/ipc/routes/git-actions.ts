@@ -3,7 +3,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { gitActions } from '../../../shared/contract/git-actions'
 import { sessionsInMainFolder } from '../../../shared/git/main-folder-sessions'
 import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
-import { createGitActions, type GitCheckoutWatch } from '../../git'
+import { createCommitSuggest, createGitActions, type GitCheckoutWatch } from '../../git'
 import { publish } from '../../page/publish'
 import type { ScopeOf } from '../../page/window-scope'
 import type { Disposable } from '../../ports/disposable'
@@ -19,7 +19,7 @@ export interface GitActionsRouteParts {
   gitCli: GitCli
   gitFiles: GitFiles
   pty: Pick<PtyPort, 'spawn'>
-  platform: Pick<HostPlatform, 'gitTerminal'>
+  platform: Pick<HostPlatform, 'gitTerminal' | 'printClaude'>
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopeOf: ScopeOf
@@ -43,6 +43,12 @@ export function routeGitActions(
     refresh,
     platform: pathPlatform
   })
+  const suggest = createCommitSuggest({
+    cli: gitCli,
+    files: gitFiles,
+    print: platform.printClaude?.bind(platform),
+    platform: pathPlatform
+  })
   return router.area(gitActions, {
     run: async ({ requestId, action }, sender) => {
       const environment = registry.environmentOf(sender)
@@ -61,6 +67,12 @@ export function routeGitActions(
       const environment = registry.environmentOf(sender)
       if (!environment) return []
       return sessionsInMainFolder(await sessions.environmentSessions(environment.path, { fresh: true }))
-    }
+    },
+    suggestCommit: async ({ requestId }, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (!environment) return { ok: false, reason: 'no-repo' }
+      return suggest.suggest(environment.path, sender.id, requestId)
+    },
+    cancelSuggest: async ({ requestId }, sender) => suggest.cancel(sender.id, requestId)
   })
 }

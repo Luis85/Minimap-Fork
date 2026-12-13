@@ -63,6 +63,8 @@ export interface GitBarCli {
   workingFiles(repo: string, staged: boolean): Promise<GitRun>
   /** `git --literal-pathspecs diff [--cached] --no-color --no-ext-diff --no-textconv -M -- <paths…>`: der Diff einer Datei im Arbeitsordner. */
   workingPatch(repo: string, staged: boolean, paths: readonly string[]): Promise<GitRun>
+  /** `git diff --cached --no-color --no-ext-diff --no-textconv -M --`: der gesamte vorgemerkte Diff für den Nachrichtenvorschlag (git-integration/07). */
+  stagedDiff(repo: string): Promise<GitRun>
   /** `git stash list -z --no-color --format=<STASH_LIST_FORMAT>`: die Stashes, neueste zuerst (git-integration/10). */
   stashList(repo: string): Promise<GitRun>
   /**

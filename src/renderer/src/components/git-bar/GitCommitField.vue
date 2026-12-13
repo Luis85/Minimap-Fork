@@ -16,13 +16,18 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { usePopupMenu } from '../../composables/use-popup-menu'
 import { canAmend, canCommit, stagedCount } from '../../git-bar/commit-rules'
+import { suggestBlockReason } from '../../git-bar/commit-suggest-rules'
 import { useGitCommitStore } from '../../stores/git-commit'
+import { useGitCommitSuggestStore } from '../../stores/git-commit-suggest'
+import { useStartupStore } from '../../stores/startup'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ state: WorkingState }>()
 
 const t = useMessages()
 const commit = useGitCommitStore()
+const suggest = useGitCommitSuggestStore()
+const startup = useStartupStore()
 const menuId = useId()
 const commitKeys = gitCommitMenuCommands['git-commit'].keys
 const shortcut = ariaKeys(acceleratorOf(commitKeys, api.host.id))
@@ -32,16 +37,33 @@ const facts = computed(() => ({
   message: commit.message,
   staged: staged.value,
   hasHead: props.state.head !== null,
-  busy: commit.busy
+  busy: commit.busy || suggest.suggesting
 }))
 const menuState = computed(() => ({ canCommit: canCommit(facts.value), canAmend: canAmend(facts.value) }))
 const entries = computed(() => menuEntries(gitCommitMenuCommands, t.value, menuState.value, api.host.id))
+const suggestBlock = computed(() =>
+  suggestBlockReason({
+    staged: staged.value,
+    claudeBlock: startup.sessionBlock,
+    commitBusy: commit.busy,
+    suggesting: suggest.suggesting
+  })
+)
+const suggestLabel = computed(() => {
+  if (suggest.suggesting) return t.value.gitCommitSuggest.cancelLabel
+  const blocked = suggestBlock.value
+  return blocked
+    ? t.value.gitCommitSuggest.disabled(t.value.gitCommitSuggest.blocked[blocked])
+    : t.value.gitCommitSuggest.suggest
+})
 const failure = computed(() => {
   const now = commit.failure
-  return now && t.value.gitCommit.failure(t.value.gitCommit.steps[now.step], t.value.gitActions.reasons[now.reason])
+  if (now) return t.value.gitCommit.failure(t.value.gitCommit.steps[now.step], t.value.gitActions.reasons[now.reason])
+  return suggest.failure ? t.value.gitCommitSuggest.reasons[suggest.failure] : undefined
 })
 
 const root = ref<HTMLElement>()
+const textarea = ref<HTMLTextAreaElement>()
 const toggle = ref<HTMLButtonElement>()
 const items = ref<HTMLButtonElement[]>([])
 const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
@@ -50,9 +72,26 @@ const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
 })
 
 watch(
-  () => commit.busy,
+  () => commit.busy || suggest.suggesting,
   (now) => now && hide(false)
 )
+
+watch(
+  () => commit.message,
+  () => suggest.clearFailure()
+)
+
+async function onSuggestClick(): Promise<void> {
+  if (suggest.suggesting) {
+    suggest.cancel()
+    return
+  }
+  const ok = await suggest.suggest()
+  if (ok) {
+    await nextTick()
+    textarea.value?.focus()
+  }
+}
 
 async function show(focusFirst: boolean): Promise<void> {
   open.value = true
@@ -82,17 +121,36 @@ function onMessageKey(event: KeyboardEvent): void {
 
 <template>
   <div class="commit-dock" role="group" :aria-label="t.gitCommit.field">
-    <!-- Ticket 07 setzt den Knopf „Nachricht vorschlagen“ oben rechts in dieses Feld. -->
     <div class="message">
       <textarea
+        ref="textarea"
         v-model="commit.message"
         class="commit-message"
         rows="3"
-        :placeholder="t.gitCommit.message"
+        :disabled="suggest.suggesting"
+        :placeholder="suggest.suggesting ? t.gitCommitSuggest.suggesting : t.gitCommit.message"
         :aria-label="t.gitCommit.messageLabel"
         :aria-keyshortcuts="shortcut"
         @keydown="onMessageKey"
       ></textarea>
+      <button
+        type="button"
+        class="icon-button suggest"
+        :class="{ busy: suggest.suggesting }"
+        data-action="suggest-commit"
+        :disabled="suggestBlock !== undefined"
+        :aria-label="suggestLabel"
+        :title="suggestLabel"
+        @click="onSuggestClick"
+      >
+        <AppIcon :name="suggest.suggesting ? 'close' : 'spark'" />
+      </button>
+    </div>
+    <div v-if="suggest.suggesting" class="suggest-status" role="status">
+      <span>{{ t.gitCommitSuggest.suggesting }}</span>
+      <button type="button" class="suggest-cancel" @click="suggest.cancel()">
+        {{ t.gitCommitSuggest.cancel }}
+      </button>
     </div>
     <div ref="root" class="commit-actions">
       <button
@@ -161,6 +219,7 @@ function onMessageKey(event: KeyboardEvent): void {
   box-sizing: border-box;
   width: 100%;
   min-height: 56px;
+  padding-right: 34px;
   resize: none;
   font-size: var(--text-m);
   line-height: 1.45;
@@ -169,6 +228,41 @@ function onMessageKey(event: KeyboardEvent): void {
 .commit-message:focus {
   border-color: var(--line-accent);
   outline: none;
+}
+
+.suggest {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+}
+
+.suggest.busy {
+  color: var(--text);
+}
+
+.suggest-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.suggest-cancel {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.suggest-cancel:hover {
+  color: var(--text);
 }
 
 /* Zwei Knöpfe als einer, wie „Neues Ticket ▾“ (BoardNewMenu.vue). */
