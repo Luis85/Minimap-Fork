@@ -18,7 +18,7 @@ Mit `#stress` sieht man den Unterschied bei 40 Änderungen: In B rutscht das Com
 
 ## Runde 3: Übersicht der Branches
 
-**Mischung (Wunsch des Nutzers, jetzt Standard, `&brui=mix`):** Das Menü unter dem Branch-Namen zeigt die lokalen Branches direkt, mit ✓, ↑↓ zum Upstream und Zeit; Branches in einem Worktree gesperrt. Ganz oben „Remote-Branches · origin 8“ öffnet die Tabelle im Feld nur mit den Branches auf origin: Branch, lokaler Branch, der ihm folgt, letzter Commit mit Autor, „Auschecken“, wenn es noch keinen lokalen gibt (`#remoteview`).
+**Mischung (entschieden, I18; Standard, `&brui=mix`):** Das Menü unter dem Branch-Namen zeigt die lokalen Branches direkt, mit ✓, ↑↓ zum Upstream und Zeit; Branches in einem Worktree gesperrt. Ganz oben „Remote-Branches · origin 8“ öffnet die Tabelle im Feld nur mit den Branches auf origin: Branch, lokaler Branch, der ihm folgt, letzter Commit mit Autor, „Auschecken“, wenn es noch keinen lokalen gibt, und „Löschen“ (auf origin, nach Rückfrage; nicht für `main`) (`#remoteview`, Rückfrage: `#remoteview&remotedel`). **Löschen lokal (I19):** Mülleimer links vor dem Namen im Menü, gesperrt für den ausgecheckten Branch und Branches in Worktrees.
 
 Die drei Varianten davor, umschaltbar in der Prototyp-Leiste („Runde 3“) oder mit `&brui=section|picker|view`: Jede zeigt die lokalen Branches (✓ der aktuelle, ↑↓ zum Upstream, „Worktree …“, „kein Upstream“) und die Branches auf origin (Stand des letzten Fetch; „lokal“, wenn ein lokaler Branch ihm folgt).
 
@@ -70,5 +70,4 @@ Mit `&stress` dazu: 25 lokale Branches, 38 auf origin, lange Namen.
 
 ## Offen für die nächste Runde
 
-- Branch löschen: Menü oder Rechtsklick?
 - Diff-Farben und Branch-Linien: welche Variante?

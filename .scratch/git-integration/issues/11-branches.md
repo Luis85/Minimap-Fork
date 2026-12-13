@@ -11,6 +11,10 @@
 ## Abnahmekriterien
 
 - [ ] Der Branch-Name im Kopf der Leiste ist ein Knopf, der die Liste der Branches öffnet (I17).
+- [ ] Das Menü zeigt die lokalen Branches mit ✓, ↑↓ zum Upstream und Zeit; ganz oben „Remote-Branches“ mit Zahl (I18).
+- [ ] „Remote-Branches“ öffnet im Feld die Tabelle der Branches auf origin mit lokalem Branch, letztem Commit und Autor, „Auschecken“, „Löschen“ und „Fetch“ (I18, I19).
+- [ ] Mülleimer links vor dem Namen eines lokalen Branches im Menü, gesperrt für den ausgecheckten und für Branches in einem Worktree (I19).
+- [ ] „Löschen“ eines Remote-Branches fragt nach und führt `git push origin --delete` sichtbar aus; der Standard-Branch von origin ist gesperrt (I19).
 - [ ] Die Liste zeigt lokale Branches; einer, der in einem Worktree ausgecheckt ist, trägt „in Worktree <name>“ und ist nicht wählbar (I12).
 - [ ] Wechseln nutzt `switch`; stören offene Änderungen, fragt Minimap „Änderungen in einen Stash legen und wechseln“ oder „Abbrechen“, beim Zurückwechseln bietet sie an, den Stash wieder anzuwenden (I11).
 - [ ] Arbeiten Sessions im Ordner, fragt Minimap vor dem Wechsel nach und nennt sie (I4).

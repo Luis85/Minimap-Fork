@@ -27,6 +27,9 @@ Erweitert die Git-Leiste aus [git/06](../git/issues/06-git-leiste-mit-verlauf.md
 - **I15** (2026-12-13), Stash: eigener zuklappbarer Abschnitt „Stashes“ in der Leiste mit Nachricht, Branch und Zeit je Eintrag; Diff im Feld; „Anwenden“, „Anwenden und entfernen“, „Löschen“ (nach Rückfrage). Ein Stash lässt sich mit optionaler Nachricht anlegen.
 - **I16** (2026-12-13), Vorgehen: Der Clickdummy aus git/06 wird um die Aktionen erweitert (Commit-Feld, Branch-Liste, Fetch/Pull/Push, Stashes, Rückfragen, Konflikt). Das Clickdummy-Ticket hier blockiert alle Bau-Tickets mit Oberfläche.
 - **I17** (2026-12-13, Clickdummy Runde 1, Anordnung C): Der Branch-Name im Kopf der Leiste ist ein Knopf für die Liste der Branches; Fetch, Pull und Push stehen als Zeichen rechts im Kopf neben voraus/zurück; das Commit-Feld (Nachricht, Vorschlag, „Commit (n)“ mit Pfeil für „Commit & Push“ und Amend) steht fest am unteren Rand der Leiste und bleibt bei vielen Änderungen sichtbar. Unter „Änderungen“ stehen „Vorgemerkt“ und „Geändert“ getrennt; ＋, − und Verwerfen erscheinen beim Überfahren einer Datei. „Stash anlegen“ sitzt am Kopf von „Änderungen“, „Stashes“ ist ein eigener Abschnitt zwischen „Änderungen“ und „Verlauf“. Keine Knopfzeile.
+- **I18** (2026-12-13, Clickdummy Runde 3): Übersicht der Branches als Mischung. Das Menü unter dem Branch-Namen im Kopf zeigt die lokalen Branches direkt: ✓ am aktuellen, ↑↓ zum Upstream, Zeit; ein Branch in einem Worktree ist gesperrt und nennt ihn. Ganz oben steht „Remote-Branches“ mit der Zahl; es öffnet im Feld eine Tabelle der Branches auf origin (Stand des letzten Fetch) mit dem lokalen Branch, der ihm folgt, dem letzten Commit mit Autor, „Auschecken“ (wenn es keinen lokalen gibt) und „Fetch“. Kein eigener Abschnitt „Branches“ in der Leiste.
+- **I19** (2026-12-13, Clickdummy Runde 3): Löschen. Lokal: ein Knopf mit Mülleimer links vor dem Namen im Menü; gesperrt für den ausgecheckten Branch und für Branches in einem Worktree. Ein zusammengeführter Branch wird nach Rückfrage mit `branch -d` gelöscht, sonst nach deutlicher Rückfrage mit `-D` (I5). Remote: „Löschen“ neben „Auschecken“ in der Tabelle, nach Rückfrage `git push origin --delete` (sichtbar wie jeder Push, I6); gesperrt für den Standard-Branch von origin. Ein lokaler Branch, der ihm folgte, bleibt ohne Upstream. Damit kommt das Löschen auf dem Remote zum Umfang (I3) und in das ADR (02).
+- **Offen aus Runde 3:** „Auschecken“ eines Remote-Branches nutzt `git switch --track` und trägt den Upstream in `.git/config` ein, eine zweite Änderung der Konfiguration neben `push -u` (I14).
 
 ## Ziel
 
@@ -41,7 +44,7 @@ Entwickler, die Git kennen (I13). Sie arbeiten oft mit Claude-Sessions im selben
 - Vormerken und zurücknehmen ganzer Dateien, Commit, Amend, „Commit & Push“, Vorschlag der Nachricht durch `claude -p` (I10).
 - Fetch, Pull, Push, nur auf Klick (I7), sichtbar im Terminal bei Abfragen (I6); erster Push mit `-u` (I14); `push --force-with-lease` nach Rückfrage (I5).
 - Pull: erst vorspulen, sonst Wahl „Mergen“, „Rebasen“, „Abbrechen“ (I8); Konflikte zeigen, abbrechen, mit Claude lösen, fortsetzen (I9).
-- Branches wechseln (mit Stash-Angebot, I11), anlegen, löschen (`-d`, `-D` nach Rückfrage, I5).
+- Branches wechseln (mit Stash-Angebot, I11), anlegen, löschen (`-d`, `-D` nach Rückfrage, I5); Remote-Branches ansehen, auschecken und auf origin löschen (I18, I19).
 - Änderungen verwerfen nach Rückfrage mit den Dateien (I5).
 - Stashes: anlegen, Liste, Diff, anwenden, anwenden und entfernen, löschen (I15).
 

@@ -457,7 +457,8 @@ body.diff-mono .diff tr.del .tx, body.diff-mono .diff tr.del .mk { color: var(--
 /* Variante „Ansicht im Feld“: Tabelle der Branches. */
 .branch-table-wrap { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 24px; }
 .branch-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--text-m); }
-.branch-table th:nth-child(1) { width: 30%; } .branch-table th:nth-child(2) { width: 22%; } .branch-table th:nth-child(3) { width: 64px; } .branch-table th:nth-child(5) { width: 136px; }
+.branch-table th:nth-child(1) { width: 30%; } .branch-table th:nth-child(2) { width: 22%; } .branch-table th:nth-child(3) { width: 64px; } .branch-table th:nth-child(5) { width: 196px; }
+.branch-table.remote-only th:nth-child(3), .branch-table.remote-only td:nth-child(3) { width: 0; padding: 0; }
 .branch-table td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .branch-table th { padding: 6px 10px; color: var(--muted); font-size: var(--text-s); font-weight: 600; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .branch-table td { padding: 5px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -468,6 +469,14 @@ body.diff-mono .diff tr.del .tx, body.diff-mono .diff tr.del .mk { color: var(--
 .branch-table tr.current .name { font-weight: 600; }
 .branch-table .muted { color: var(--hidden); font-size: var(--text-s); white-space: nowrap; }
 .branch-table .acts { display: flex; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+
+/* Runde 3c: Löschen-Knopf links vor dem Namen eines lokalen Branches im Menü */
+.context-menu .menu-row { display: flex; align-items: center; gap: 2px; }
+.context-menu .menu-row [role^='menuitem'] { flex: 1; min-width: 0; }
+.context-menu .menu-trash { flex: none; width: 26px; height: 26px; }
+.context-menu .menu-trash .ui-icon { width: 14px; height: 14px; }
+.context-menu .menu-trash:hover:not(:disabled) { color: var(--red); background: var(--hover); }
+.context-menu .menu-row:not(:has(.menu-trash)) { padding-left: 28px; }
 
 /* Prototyp-Leiste: gehört nicht zur App (wie workflow-board/prototype/epics) */
 .proto-panel { position: fixed; left: 12px; bottom: 42px; z-index: 80; width: min(430px, calc(100vw - 24px)); max-height: calc(100vh - 100px); display: flex; flex-direction: column; background: var(--inset); border: 1px dashed var(--line-strong); border-radius: var(--radius-l); font-size: var(--text-m); }
@@ -507,6 +516,7 @@ body.diff-mono .diff tr.del .tx, body.diff-mono .diff tr.del .mk { color: var(--
     <symbol id="i-pull" viewBox="0 0 20 20"><path d="M10 3v10m-4-4 4 4 4-4M4 16.5h12"/></symbol>
     <symbol id="i-push" viewBox="0 0 20 20"><path d="M10 17V7m-4 4 4-4 4 4M4 3.5h12"/></symbol>
     <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7.5 4.5 4 8l3.5 3.5M4.5 8h7a4 4 0 0 1 0 8H9"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 20 20"><path d="M4 6h12M8 6V4.5h4V6M5.5 6l.8 10a1 1 0 0 0 1 .9h5.4a1 1 0 0 0 1-.9l.8-10M8.5 9v5M11.5 9v5"/></symbol>
     <symbol id="i-spark" viewBox="0 0 20 20"><path d="M10 2.5c.6 3.7 1.8 4.9 5.5 5.5-3.7.6-4.9 1.8-5.5 5.5-.6-3.7-1.8-4.9-5.5-5.5 3.7-.6 4.9-1.8 5.5-5.5ZM15 13c.3 1.6.8 2.1 2.4 2.4-1.6.3-2.1.8-2.4 2.4-.3-1.6-.8-2.1-2.4-2.4 1.6-.3 2.1-.8 2.4-2.4Z"/></symbol>
   </defs>
 </svg>
@@ -1191,12 +1201,12 @@ function openMenu(anchor, items, opts = {}) {
   m.className = 'context-menu' + (opts.long ? ' long' : ''); m.setAttribute('role', 'menu')
   m.innerHTML = items.map((it, i) => it === '-' ? '<div class="separator" role="separator"></div>'
     : it.heading ? `<div class="menu-label">${esc(it.heading)}</div>`
-    : `<button type="button" role="${it.checked !== undefined ? 'menuitemcheckbox' : 'menuitem'}" ${it.checked !== undefined ? `aria-checked="${it.checked}"` : ''}${it.disabled ? ' aria-disabled="true"' : ''}${it.branch ? ` data-branch="${esc(it.branch)}"` : ''} data-i="${i}">${it.mono ? `<span class="mono">${esc(it.label)}</span>` : esc(it.label)}${it.hint ? `<span class="hint">${esc(it.hint)}</span>` : ''}${it.checked ? '<span class="check">✓</span>' : ''}</button>`).join('')
+    : (it.trash ? `<div class="menu-row"><button type="button" class="icon-button menu-trash" data-trash="${i}" aria-label="${esc(it.label)} löschen" title="${it.trashDisabled ? esc(it.trashDisabled) : 'Branch löschen'}"${it.trashDisabled ? ' disabled' : ''}>${icon('trash')}</button>` : '') + `<button type="button" role="${it.checked !== undefined ? 'menuitemcheckbox' : 'menuitem'}" ${it.checked !== undefined ? `aria-checked="${it.checked}"` : ''}${it.disabled ? ' aria-disabled="true"' : ''}${it.branch ? ` data-branch="${esc(it.branch)}"` : ''} data-i="${i}">${it.mono ? `<span class="mono">${esc(it.label)}</span>` : esc(it.label)}${it.hint ? `<span class="hint">${esc(it.hint)}</span>` : ''}${it.checked ? '<span class="check">✓</span>' : ''}</button>` + (it.trash ? '</div>' : '')).join('')
   $('#menu-root').append(m)
   const w = m.offsetWidth, h = m.offsetHeight
   m.style.left = Math.max(8, Math.min(rect.left ?? rect.x, innerWidth - w - 8)) + 'px'
   m.style.top = Math.max(8, Math.min((rect.bottom ?? rect.y), innerHeight - h - 8)) + 'px'
-  m.addEventListener('click', (ev) => { const b = ev.target.closest('[data-i]'); if (!b || b.getAttribute('aria-disabled') === 'true') return; const it = items[+b.dataset.i]; closeMenu(); it.run() })
+  m.addEventListener('click', (ev) => { const tb = elementOf(ev.target).closest('[data-trash]'); if (tb) { if (tb.disabled) return; const ti = items[+tb.dataset.trash]; closeMenu(); return ti.trash() } const b = elementOf(ev.target).closest('[data-i]'); if (!b || b.getAttribute('aria-disabled') === 'true') return; const it = items[+b.dataset.i]; closeMenu(); it.run() })
   m.querySelector('[data-i]:not([aria-disabled])')?.focus()
 }
 function closeMenu() { $('#menu-root').innerHTML = '' }
@@ -1375,10 +1385,11 @@ const currentBranch = () => repo().branch
 function branchMenu(anchor) {
   const cur = currentBranch()
   const syncText = (b) => { const isCur = b.name === cur; const a = isCur ? S.ahead : b.a || 0, bh = isCur ? S.behind : b.b || 0; return [a ? '↑' + a : '', bh ? '↓' + bh : ''].filter(Boolean).join(' ') }
-  const items = [...(S.brUi === 'mix' ? [{ label: 'Remote-Branches', hint: `origin ${S.remotes.length}`, run: () => { S.view = 'remotes'; S.diff = null; log('git for-each-ref --format=… refs/remotes/origin'); render() } }] : []), ...(S.brUi === 'view' ? [{ label: 'Alle Branches', run: () => { S.view = 'branches'; S.diff = null; log('git for-each-ref --format=… refs/heads refs/remotes/origin'); render() } }] : []), { label: 'Neuer Branch …', run: newBranch }, ...(S.delUi === 'menu' ? [{ label: 'Branch löschen …', run: deleteBranch }] : []), '-', { heading: 'Lokal' }]
+  const items = [...(S.brUi === 'mix' ? [{ label: 'Remote-Branches', hint: `origin ${S.remotes.length}`, run: () => { S.view = 'remotes'; S.diff = null; log('git for-each-ref --format=… refs/remotes/origin'); render() } }] : []), ...(S.brUi === 'view' ? [{ label: 'Alle Branches', run: () => { S.view = 'branches'; S.diff = null; log('git for-each-ref --format=… refs/heads refs/remotes/origin'); render() } }] : []), { label: 'Neuer Branch …', run: newBranch }, ...(S.delUi === 'menu' && S.brUi !== 'mix' ? [{ label: 'Branch löschen …', run: deleteBranch }] : []), '-', { heading: 'Lokal' }]
+  const trashOf = (b) => (S.brUi === 'mix' ? { trash: () => deleteNamed(b.name), trashDisabled: b.name === cur ? 'Ausgecheckt' : b.worktree ? `In Worktree ${b.worktree}` : '' } : {})
   S.branches.slice().sort((a, b) => (a.name === cur ? -1 : b.name === cur ? 1 : b.t - a.t)).forEach((b) => items.push(
-    b.name === cur ? { label: b.name, mono: true, checked: true, branch: b.name, hint: S.brUi === 'mix' ? syncText(b) : '', run: () => {} }
-    : { label: b.name, mono: true, branch: b.name, hint: b.worktree ? `in Worktree ${b.worktree}` : S.brUi === 'mix' && syncText(b) ? `${syncText(b)} · ${when(b.t)}` : when(b.t), disabled: !!b.worktree, run: () => switchBranch(b.name) }))
+    b.name === cur ? { ...trashOf(b), label: b.name, mono: true, checked: true, branch: b.name, hint: S.brUi === 'mix' ? syncText(b) : '', run: () => {} }
+    : { ...trashOf(b), label: b.name, mono: true, branch: b.name, hint: b.worktree ? `in Worktree ${b.worktree}` : S.brUi === 'mix' && syncText(b) ? `${syncText(b)} · ${when(b.t)}` : when(b.t), disabled: !!b.worktree, run: () => switchBranch(b.name) }))
   openMenu(anchor, items, { long: true })
   log('git for-each-ref --format=%(refname:short)%00%(committerdate:unix)%00%(worktreepath) refs/heads')
 }
@@ -1531,6 +1542,18 @@ function remoteMenu(at, name) {
     { label: 'Name kopieren', run: () => log(`Zwischenablage: origin/${name}`) },
   ])
 }
+function deleteRemote(name) {
+  const r = S.remotes.find((x) => x.name === name)
+  const local = S.branches.find((b) => b.up === 'origin/' + name)
+  ask({
+    title: `origin/${name} löschen?`,
+    facts: [['Letzter Commit', `${when(r.t)} · ${esc(r.author)}`], ['Lokal', local ? `<span class="mono">${esc(local.name)}</span> bleibt, ohne Upstream` : '–']],
+    actions: [{ label: 'Auf origin löschen', kind: 'danger', run: () => runGit('push', 'Löschen', `git push origin --delete -- ${name}`, () => {
+      S.remotes = S.remotes.filter((x) => x !== r)
+      if (local) local.up = null
+    }, true) }],
+  })
+}
 function checkoutRemote(name) {
   const local = S.branches.find((b) => b.up === 'origin/' + name)
   if (local) { if (local.name !== currentBranch() && !local.worktree) switchBranch(local.name); return }
@@ -1590,7 +1613,7 @@ function renderBranchesView(remoteOnly = false) {
     const local = S.branches.find((b) => b.up === 'origin/' + r.name)
     return `<tr><td class="mono name" title="origin/${esc(r.name)}">${esc(r.name)}</td><td class="muted">${local ? `${remoteOnly ? '' : 'lokal: '}<span class="mono">${esc(local.name)}</span>` : '–'}</td><td></td>
       <td class="muted">${when(r.t)} · ${esc(r.author)}</td>
-      <td><div class="acts">${local ? '' : `<button type="button" class="button small quiet" data-bremote-co="${esc(r.name)}">Auschecken</button>`}</div></td></tr>`
+      <td><div class="acts">${local ? '' : `<button type="button" class="button small quiet" data-bremote-co="${esc(r.name)}">Auschecken</button>`}${remoteOnly ? `<button type="button" class="button small quiet" data-bremote-del="${esc(r.name)}"${r.name === 'main' ? ' disabled title="Standard-Branch von origin"' : ''}>Löschen</button>` : ''}</div></td></tr>`
   }
   $('#workspace').innerHTML = `<div class="field">
     <header class="bar"><div class="bar-content">
@@ -1598,7 +1621,7 @@ function renderBranchesView(remoteOnly = false) {
         <p class="facts">${remoteOnly ? `<span class="fact mono">origin</span><span class="fact">${S.remotes.length} Branches</span>` : `<span class="fact">${local.length} lokal</span><span class="fact">${S.remotes.length} auf origin</span>`}<span class="fact">Stand: ${fetchedText()}</span></p></div>
       <div class="actions">${remoteOnly ? '' : '<button type="button" class="button small" data-act="newbranch">Neuer Branch …</button>'}<button type="button" class="button small" data-act="fetch">Fetch</button><button type="button" class="icon-button" data-act="close-view" aria-label="${remoteOnly ? 'Remote-Branches' : 'Branches'} schließen" title="Schließen">${icon('close')}</button></div>
     </div></header>
-    <div class="branch-table-wrap"><table class="branch-table">
+    <div class="branch-table-wrap"><table class="branch-table${remoteOnly ? ' remote-only' : ''}">
       <thead><tr><th>Branch</th><th>${remoteOnly ? 'Lokal' : 'Upstream'}</th><th>${remoteOnly ? '' : '↑↓'}</th><th>Letzter Commit</th><th></th></tr></thead>
       <tbody>${remoteOnly ? '' : `<tr class="group"><td colspan="5">Lokal ${local.length}</td></tr>${local.map(row).join('')}
       <tr class="group"><td colspan="5">origin ${S.remotes.length}</td></tr>`}${S.remotes.map(rrow).join('')}</tbody>
@@ -1691,7 +1714,7 @@ const elementOf = (target) => (target instanceof Element ? target : target && ta
 document.addEventListener('click', (ev) => {
   const target = elementOf(ev.target)
   if (!target.closest('.context-menu')) closeMenu()
-  const t = target.closest('[data-act], [data-commit], [data-fold], [data-file], [data-working], [data-section], [data-copy], [data-stage], [data-discard], [data-stash], [data-resolve], [data-blocal], [data-bremote], [data-blocal-switch], [data-bremote-co]')
+  const t = target.closest('[data-act], [data-commit], [data-fold], [data-file], [data-working], [data-section], [data-copy], [data-stage], [data-discard], [data-stash], [data-resolve], [data-blocal], [data-bremote], [data-blocal-switch], [data-bremote-co], [data-bremote-del]')
   if (!t) return
   if (t.dataset.fold) { ev.stopPropagation(); return toggleFold(t.dataset.fold) }
   if (t.closest('.branch-picker')) return
@@ -1699,6 +1722,7 @@ document.addEventListener('click', (ev) => {
   if (t.dataset.bremote !== undefined) return remoteMenu(t, t.dataset.bremote)
   if (t.dataset.blocalSwitch !== undefined) return switchBranch(t.dataset.blocalSwitch)
   if (t.dataset.bremoteCo !== undefined) return checkoutRemote(t.dataset.bremoteCo)
+  if (t.dataset.bremoteDel !== undefined) return deleteRemote(t.dataset.bremoteDel)
   if (t.dataset.resolve !== undefined) return resolveFile(+t.dataset.resolve)
   if (t.dataset.stage !== undefined) return stage(+t.dataset.stage)
   if (t.dataset.discard !== undefined) return discard([S.files[+t.dataset.discard]])
@@ -1897,6 +1921,7 @@ function afterHash() {
   if (p.has('diverged')) { S.ahead = 1; S.behind = 2; S.diverged = true; render(); pull() }
   if (p.has('picker')) { S.brUi = 'picker'; $('input[name="brui"][value="picker"]').checked = true; renderGit(); openPicker(at('[data-act="branches"]')) }
   if (p.has('remotetab')) $('.branch-picker [data-bptab="remote"]')?.click()
+  if (p.has('remotedel')) deleteRemote('feature/github-pr-status')
   if (p.has('claude') && S.op) claudeOp()
   if (p.has('abort') && S.op) abortOp()
   if (p.has('branchctx')) { S.delUi = 'context'; branchMenu(at('[data-act="branches"]')); const el = $('.context-menu [data-branch="codex/reliability-performance-quality"]'); if (el) { const rc = el.getBoundingClientRect(); branchContext({ left: rc.left + 60, bottom: rc.bottom, x: rc.left + 60, y: rc.bottom }, el.dataset.branch) } }
