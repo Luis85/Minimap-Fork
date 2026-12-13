@@ -69,7 +69,7 @@ const items = computed(() => {
     stoppable: !!session && props.stoppable,
     stopping: !!session && notices.pendingStops.has(session.id),
     popup,
-    closable: view.isSplit,
+    closable: view.canClosePane(pane),
     maximized: view.maximized === pane
   }
   return toMenuItems(menuEntries(paneMenuCommands, t.value, state, api.host.id), {

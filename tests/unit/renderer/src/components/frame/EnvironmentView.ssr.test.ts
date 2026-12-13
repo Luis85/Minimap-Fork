@@ -150,8 +150,8 @@ describe('EnvironmentView', () => {
     )
     expect(html).toContain('</main> <div class="parking" inert> <div class="pane terminal-surface">')
     expect(html).toContain('<span class="workspace-context" title="Aktuelle Anordnung">Aktuelle Anordnung</span>')
-    // Ein Feld allein: kein ✕, kein Teiler, nicht hervorgehoben.
-    expect(html).not.toContain('close-pane')
+    // Ein Feld allein: ✕ (es bleibt leer stehen), kein Teiler, nicht hervorgehoben.
+    expect(html).toContain('close-pane')
     expect(html).not.toContain('data-divider')
     expect(html).not.toContain('active-pane')
   })

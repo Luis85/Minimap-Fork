@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { advance, leavingOf, leftContents, type Frame } from '@src/renderer/src/frame/main-view'
-import { single, split, type Content } from '@src/renderer/src/frame/layout'
+import { panes, single, split, type Content } from '@src/renderer/src/frame/layout'
 
 /** Der Stand des Hauptbereichs mit behaltener Anordnung (technik/178): `advance`, `leavingOf`, `leftContents`. */
 
@@ -49,6 +49,41 @@ describe('advance', () => {
     expect(swapped.view.kind === 'open' && swapped.view.layout.active).toBe('p1')
     const grid: Frame = { view: { kind: 'grid' }, paneCount: 0 }
     expect(advance(grid, { type: 'reshape', change: (layout) => layout })).toBe(grid)
+  })
+})
+
+describe('close-pane', () => {
+  const alone: Frame = { view: { kind: 'open', layout: single('p1', file('a.md')) }, paneCount: 1 }
+
+  it('das letzte Feld bleibt als leeres Feld stehen', () => {
+    const closed = advance(alone, { type: 'close-pane', pane: 'p1' })
+    expect(closed.view).toEqual({ kind: 'open', layout: single('p1', undefined) })
+    expect(advance(closed, { type: 'close-pane', pane: 'p1' })).toBe(closed)
+  })
+
+  it('auch ein einzelnes Shell-Feld bleibt leer stehen', () => {
+    const shell: Frame = { view: { kind: 'open', layout: single('p1', { kind: 'shell', shell: 's1' }) }, paneCount: 1 }
+    expect(advance(shell, { type: 'close-pane', pane: 'p1' }).view).toEqual({
+      kind: 'open',
+      layout: single('p1', undefined)
+    })
+  })
+
+  it('Teilen aus der Detailansicht neben das Feld: Die Datei zieht ins leere Feld der behaltenen Anordnung, daneben das neue', () => {
+    let frame: Frame = { view: { kind: 'grid' }, paneCount: 1, parked: single('p1', undefined) }
+    frame = advance(frame, { type: 'detail', content: file('a.md') })
+    const detailPane = frame.view.kind === 'detail' ? frame.view.layout.active : undefined
+    frame = advance(frame, { type: 'split', pane: detailPane, edge: 'right', content: { kind: 'shell', shell: 's1' } })
+    const layout = frame.view.kind === 'open' ? frame.view.layout : undefined
+    expect(layout && panes(layout).map(({ content }) => content)).toEqual([
+      file('a.md'),
+      { kind: 'shell', shell: 's1' }
+    ])
+  })
+
+  it('in einer Teilung bekommt der Nachbar den Platz', () => {
+    const closed = advance(shown, { type: 'close-pane', pane: 'p1' })
+    expect(closed.view).toEqual({ kind: 'open', layout: single('p2', file('b.md')) })
   })
 })
 

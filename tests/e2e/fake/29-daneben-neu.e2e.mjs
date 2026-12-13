@@ -26,7 +26,10 @@ nordlicht(({ openProject }) => {
     await waitUntil(async () => (await inPage(() => window.minimap.shell.kept())).length === 1)
     const [shell] = await inPage(() => window.minimap.shell.kept())
     expect(shell).toBeDefined()
+    // Das einzige Feld bleibt leer stehen; die Shell läuft weiter, ihre Kachel steht im Raster.
     await goTo('closePane')
+    await expect(findAll('.empty-pane')).toHaveCount(1)
+    await goTo('backToGrid')
     await expect(find('.raster article.shell')).toBeVisible()
 
     await sidebarTab('explorer').click()

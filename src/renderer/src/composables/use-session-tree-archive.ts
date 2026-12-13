@@ -24,9 +24,10 @@ export function useSessionTreeArchive() {
   /** „n beendet“, deren Sessions gerade archiviert werden: Ihr Eintrag ist so lange gesperrt. */
   const archivingFolds = ref(new Set<string>())
 
-  /** Was an der Session gerade läuft (archivieren, fortsetzen), als Wort; `undefined`, solange nichts läuft. */
+  /** Was an der Session gerade läuft (archivieren, beenden, fortsetzen), als Wort; `undefined`, solange nichts läuft. */
   function sessionBusyWord(id: Session['id']): string | undefined {
     if (archivingIds.value.has(id)) return t.value.sidebar.archiving
+    if (notices.pendingStops.has(id)) return t.value.status.ending
     return terminals.resuming.has(id) ? t.value.sidebar.resuming : undefined
   }
 

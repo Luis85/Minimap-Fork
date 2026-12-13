@@ -50,6 +50,8 @@ export const status = {
   },
   originBackgroundHint: 'Läuft im Hintergrund.',
   originUnknown: 'Herkunft unbekannt.',
+  /** Statt des Statusworts, solange die Session beendet wird; der Tooltip nennt den Schritt (`stopPhase`). */
+  ending: 'wird beendet …',
   stopPhase: {
     checking: 'Minimap prüft, ob die Session noch läuft …',
     confirming: 'Wartet auf Bestätigung …',

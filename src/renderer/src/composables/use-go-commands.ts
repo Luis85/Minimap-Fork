@@ -2,7 +2,6 @@ import type { SidebarTab } from '../../../shared/contract/app'
 import type { GoCommand } from '../../../shared/app-menu-commands'
 import type { Session } from '../../../shared/session'
 import { goHandlers, planGo, type PaneAction } from '../frame/go-commands'
-import { shellOf } from '../frame/main-view'
 import { canOpen } from '../sessions/session-facts'
 import { useDragStore } from '../stores/drag'
 import { useNoticesStore } from '../stores/notices'
@@ -86,7 +85,7 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
       covered: overlays.has('dialog', 'search'),
       hasLayout: !!mainView.layout,
       multiplePanes: mainView.isSplit,
-      shellPane: shellOf(mainView.active?.content) !== undefined,
+      closablePane: mainView.canClosePane(mainView.activePane),
       sessions: context.sessions(),
       currentId: context.currentId(),
       canOpen

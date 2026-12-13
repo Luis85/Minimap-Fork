@@ -60,6 +60,10 @@ export const useNoticesStore = defineStore('notices', () => {
   /** Sessions, die gerade beendet werden, nach ihrer ID. */
   const pendingStops = shallowReactive(new Map<string, PendingStop>())
 
+  /** Der Schritt, in dem das Beenden der Session steht; `undefined`, solange sie niemand beendet. */
+  const stopPhaseOf = (id: string | undefined): StopPhase | undefined =>
+    id === undefined ? undefined : pendingStops.get(id)?.phase
+
   const ofKind = (kind: NoticeKind): NoticeItem | undefined => items.value.find((item) => item.kind === kind)
 
   function startTimer(item: NoticeItem): void {
@@ -158,6 +162,7 @@ export const useNoticesStore = defineStore('notices', () => {
     notice,
     showNotice,
     pendingStops,
+    stopPhaseOf,
     stopNotice,
     showStopped,
     takeUndo

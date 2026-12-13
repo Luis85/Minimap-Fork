@@ -52,7 +52,7 @@ export type ViewEvent =
   | { type: 'empty-pane'; pane: PaneId }
   /** Ein Klick in ein Feld macht es aktiv. */
   | { type: 'activate'; pane: PaneId }
-  /** ✕ eines Feldes: Sein Platz geht an den Nachbarn. Das letzte Feld schließt so nicht. */
+  /** ✕ eines Feldes: Sein Platz geht an den Nachbarn. Das letzte Feld schließt so nicht (`close-pane` leert es). */
   | { type: 'close'; pane: PaneId }
   /** Die Session hat eine neue ID (`/clear`): Ihr Feld folgt ihr. */
   | { type: 'follow'; from: SessionId; to: SessionId }
@@ -349,14 +349,32 @@ function arrangeFromDetail(frame: Frame, detail: Extract<View, { kind: 'detail' 
   return settle(frame, withVia({ kind: 'open', layout: arranged }, detail.via))
 }
 
+/**
+ * Teilen aus der Detailansicht: Sie wird zum Workspace (`arrangeFromDetail`).
+ * Ihr Inhalt kann dabei in ein leeres Feld der behaltenen Anordnung ziehen und
+ * dessen ID tragen; das Teilen gilt dann diesem Feld statt der alten ID.
+ */
+function splitFromDetail(
+  frame: Frame,
+  detail: Extract<View, { kind: 'detail' }>,
+  event: Extract<ViewEvent, { type: 'split' | 'splitRoot' }>
+): { frame: Frame; event: ViewEvent } {
+  const arranged = arrangeFromDetail(frame, detail, event.edge)
+  if (event.type !== 'split' || event.pane !== detail.layout.active) return { frame: arranged, event }
+  const layout = layoutOf(arranged.view)
+  const moved = layout && paneWith(layout, activePaneOf(detail)?.content)
+  return { frame: arranged, event: moved ? { ...event, pane: moved.id } : event }
+}
+
 /** Ein Ereignis des Reducers; die behaltene Anordnung folgt, wo es sie betrifft. */
-function apply(frame: Frame, event: ViewEvent): Frame {
-  const splits = event.type === 'split' || event.type === 'splitRoot'
+function apply(frame: Frame, given: ViewEvent): Frame {
+  let event = given
   const detail = frame.view.kind === 'detail' ? frame.view : undefined
   const closesDetail = detail && event.type === 'close' && detail.layout.active === event.pane
   const parked = closesDetail ? frame.parked : parkedAfter(frame.parked, event)
   let current: Frame = { ...frame, parked }
-  if (detail && splits) current = arrangeFromDetail(current, detail, event.edge)
+  if (detail && (event.type === 'split' || event.type === 'splitRoot'))
+    ({ frame: current, event } = splitFromDetail(current, detail, event))
   // Was ein Feld zeigen soll, kommt in die behaltene Anordnung, statt eine neue anzufangen.
   if (event.type === 'show' || event.type === 'open') current = advance(current, { type: 'unpark' })
   if (!keepsMaximized.has(event.type)) current = { ...current, maximized: undefined }
@@ -394,13 +412,23 @@ export function workspaceFrame(frame: Frame, target: Layout | undefined): Frame 
   )
 }
 
+/**
+ * Was das ✕ des Feldes tut: In einer Teilung schließt es. Das letzte Feld des
+ * Vollbilds bleibt als leeres Feld stehen; ein leeres schließt nicht. In der
+ * Detailansicht führt eine Shell zurück, alles andere schließt das Detail.
+ */
+function closeEventOf(view: View, single: boolean, pane: Pane): ViewEvent | undefined {
+  if (!single) return { type: 'close', pane: pane.id }
+  if (view.kind === 'open') return pane.content ? { type: 'empty-pane', pane: pane.id } : undefined
+  return pane.content?.kind === 'shell' ? { type: 'leave' } : { type: 'close', pane: pane.id }
+}
+
 function closePane(frame: Frame, id: PaneId): Frame {
   const layout = layoutOf(frame.view)
-  if (!layout) return frame
-  const pane = layouts.paneById(layout, id)
+  const pane = layout && layouts.paneById(layout, id)
   if (!pane || pane.locked) return frame
-  const singleShell = pane.content?.kind === 'shell' && layout.root.kind === 'pane'
-  return apply(frame, singleShell ? { type: 'leave' } : { type: 'close', pane: id })
+  const event = closeEventOf(frame.view, layout.root.kind === 'pane', pane)
+  return event ? apply(frame, event) : frame
 }
 
 function unpark(frame: Frame): Frame {
