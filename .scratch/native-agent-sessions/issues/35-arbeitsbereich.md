@@ -23,3 +23,13 @@ Erster Lauf von `npm run check` im Schritt `npm run lint` angehalten. Der Adapte
 src/main/adapters/extensions/resolve.ts
 75:16  error  'process.platform' is restricted from being used. process.platform steht nur in src/main/adapters/platform/index.ts. Sonst gilt platform.id bzw. api.host  no-restricted-properties
 ```
+
+Zweiter Lauf von `npm run check` mit 10 640 bestandenen und 40 übersprungenen Tests. Nach dem Build beanstandete die Qualitätsprüfung die unzureichende Abdeckung der Terminalaktion.
+
+```text
+> fallow health
+src/renderer/src/stores/right-sidebar.ts:97 createChatShell
+1 Funktionen über einer Schwelle, Deckel 0
+```
+
+Der zusätzliche Test prüft die tatsächliche Wahl des Ordners über die Stores für Seitenleiste und Shells. Alle neun Tests in `shells.worktree.test.ts` bestanden.
