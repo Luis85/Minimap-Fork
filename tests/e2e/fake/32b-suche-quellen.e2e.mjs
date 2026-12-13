@@ -64,8 +64,13 @@ nordlicht(({ openProject }) => {
       try {
         await cp(chatFixture, destination, { recursive: true })
         await openProject()
-        await searchFor('Projektübergabe')
-        await expect(find('.name', selected())).toHaveText('Projektübergabe', innerText)
+        // Der kopierte Chat kommt über den Wächter in die Inbox; eine schon offene Suche beginnt mit
+        // einem späteren Stand nicht neu. Unter Last in der CI kam er erst nach dem Öffnen der Suche.
+        await expect(async () => {
+          if (await search().isVisible()) await keys(Key.Escape)
+          await searchFor('Projektübergabe')
+          await expect(find('.name', selected())).toHaveText('Projektübergabe', { ...innerText, timeout: 3_000 })
+        }).toPass({ timeout: 30_000 })
         await keys(Key.Enter)
         await expect(search()).not.toBeAttached()
         await expect(find('.conversation[aria-label="Projektübergabe"]')).toBeVisible()
