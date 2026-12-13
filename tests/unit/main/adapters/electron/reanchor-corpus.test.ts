@@ -184,14 +184,9 @@ describe('Korpus aus Spike 05 gegen die Electron-View (Q-04)', () => {
     const wrong: string[] = []
     for (const [index, change] of expected.changes.entries()) {
       const page = facts.pages[index] as FactsPage
-      reanchor(anchors, page.facts).forEach((match, at) => {
-        const id = keyless[at]!
-        const want = change.expect?.[id] ?? {}
-        const right =
-          kindOf(want) === 'found' && (page.targets[id] ?? []).includes(match.candidates[0]?.backendNodeId ?? -1)
-        if (match.state === 'attached' && !right) wrong.push(`${change.file} ${id}`)
-        if (change.control && match.state !== 'attached') wrong.push(`${change.file} ${id} ${match.state}`)
-      })
+      reanchor(anchors, page.facts).forEach((match, at) =>
+        wrong.push(...confirmedMisses(change, page, keyless[at]!, match))
+      )
     }
     expect(keyless).toHaveLength(6)
     expect(wrong).toEqual([])
@@ -206,3 +201,13 @@ describe('Korpus aus Spike 05 gegen die Electron-View (Q-04)', () => {
     }
   })
 })
+
+/** Fehler eines bestätigten Ziels ohne Schlüssel in einer Fassung: falsch angehängt oder in der Kontrolle nicht angehängt. */
+function confirmedMisses(change: Change, page: FactsPage, id: string, match: TargetMatch): string[] {
+  const want = change.expect?.[id] ?? {}
+  const right = kindOf(want) === 'found' && (page.targets[id] ?? []).includes(match.candidates[0]?.backendNodeId ?? -1)
+  const misses: string[] = []
+  if (match.state === 'attached' && !right) misses.push(`${change.file} ${id}`)
+  if (change.control && match.state !== 'attached') misses.push(`${change.file} ${id} ${match.state}`)
+  return misses
+}

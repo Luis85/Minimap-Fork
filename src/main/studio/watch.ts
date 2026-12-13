@@ -23,6 +23,7 @@ import { createAdoption } from './adopt'
 import type { StudioAssignments } from './assignments'
 import { readStudio, STUDIO_FOLDER } from './read'
 import type { StudioSources } from './sources'
+import { switchesEnvironment } from './environment-switch'
 
 /** So lange sammelt die App Änderungen, bevor sie neu liest. */
 const COLLECT_MS = 150
@@ -102,10 +103,8 @@ class StudioOfWindow implements Disposable {
 
   /** Beobachtet ab jetzt diese Umgebung; dieselbe liest nur neu. */
   show(environment: AbsolutePath): void {
-    if (this.closed) return
-    if (environment === this.environment) return void this.snapshot.refresh()
+    if (!switchesEnvironment({ closed: this.closed, environment: this.environment }, environment, this.snapshot)) return
     this.environment = environment
-    this.snapshot.forget()
     this.adoption.forget()
     this.watchWorktrees([])
     for (const watch of this.watches) watch.close()

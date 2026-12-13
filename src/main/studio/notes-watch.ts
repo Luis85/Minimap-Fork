@@ -18,6 +18,7 @@ import type { FileWatch, FileWatcher, WatchEvent } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
 import { createNotesReader, NOTES_FOLDER, type ReadNotes } from './notes'
+import { switchesEnvironment } from './environment-switch'
 
 /** So lange sammelt die App Änderungen, bevor sie neu liest (Spike 07 §3.3: jede Speicherart in einem Lesen). */
 export const NOTES_COLLECT_MS = 200
@@ -64,10 +65,8 @@ class NotesOfWindow implements Disposable {
   }
 
   show(environment: AbsolutePath): void {
-    if (this.closed) return
-    if (environment === this.environment) return void this.snapshot.refresh()
+    if (!switchesEnvironment({ closed: this.closed, environment: this.environment }, environment, this.snapshot)) return
     this.environment = environment
-    this.snapshot.forget()
     this.watch?.close()
     const folder = join(environment, ...NOTES_FOLDER.split('/'))
     this.watch = this.parts.watcher.watch(folder, { depth: 0 }, (event: WatchEvent) => {
