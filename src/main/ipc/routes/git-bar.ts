@@ -1,6 +1,7 @@
 /** Anfragen der Git-Leiste (git/06, ADR 0022): nur lesend, immer für die Umgebung des Fensters. */
 import { gitBar } from '../../../shared/contract/git-bar'
 import {
+  readBranches,
   readCommit,
   readHistory,
   readPatch,
@@ -51,6 +52,10 @@ export function routeGitBar(
     syncInfo: async (_input, sender) => {
       const path = environmentPath(sender)
       return path ? readSyncInfo(path, sources) : unknown
+    },
+    branches: async (_input, sender) => {
+      const path = environmentPath(sender)
+      return path ? readBranches(path, sources) : unknown
     }
   })
 }

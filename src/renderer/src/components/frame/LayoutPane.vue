@@ -11,7 +11,16 @@ import type { Session } from '../../../../shared/session'
 import { announce, buildAnnouncement } from '../../composables/use-announcer'
 import { useMessages } from '../../composables/use-i18n'
 import type { Pane } from '../../frame/layout'
-import { fileOf, gitDiffOf, readingOf, shellOf, terminalOf, ticketCopyOf, worktreeFileOf } from '../../frame/main-view'
+import {
+  fileOf,
+  gitDiffOf,
+  gitRemoteBranchesOf,
+  readingOf,
+  shellOf,
+  terminalOf,
+  ticketCopyOf,
+  worktreeFileOf
+} from '../../frame/main-view'
 import { paneElementId } from '../../frame/pane-element'
 import { boxStyle, type Box } from '../../sessions/split-view'
 import { useDragStore } from '../../stores/drag'
@@ -31,6 +40,8 @@ const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 const TicketCopyPreview = defineAsyncComponent(() => import('../preview/TicketCopyPreview.vue'))
 /** Der Diff aus der Git-Leiste (git/06) lädt erst, wenn es einen gibt. */
 const GitDiffPane = defineAsyncComponent(() => import('../git-bar/GitDiffPane.vue'))
+/** Die Tabelle der Remote-Branches (git-integration/11) lädt erst, wenn sie offen ist. */
+const GitRemoteBranchesPane = defineAsyncComponent(() => import('../git-bar/GitRemoteBranchesPane.vue'))
 
 const props = defineProps<{ pane: Pane; box: Box | undefined; sessions: Session[] }>()
 const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | undefined] }>()
@@ -48,6 +59,7 @@ const shellId = computed(() => shellOf(props.pane.content))
 const ticketCopy = computed(() => ticketCopyOf(props.pane.content))
 const worktreeFile = computed(() => worktreeFileOf(props.pane.content))
 const gitDiff = computed(() => gitDiffOf(props.pane.content))
+const gitRemoteBranches = computed(() => gitRemoteBranchesOf(props.pane.content))
 /** Mehr als ein Feld und dieses hat die Tastatur: hervorgehoben. */
 const current = computed(() => mainView.isSplit && mainView.activePane === props.pane.id)
 /** Ein anderes Feld ist vergrößert: Dieses bleibt angehängt, ist aber unsichtbar und ohne Tastatur. */
@@ -162,6 +174,12 @@ function typeAhead(event: KeyboardEvent): void {
       :key="`diff:${JSON.stringify(gitDiff.target)}`"
       :pane="pane.id"
       :target="gitDiff.target"
+      :class="{ current }"
+    />
+    <GitRemoteBranchesPane
+      v-else-if="gitRemoteBranches"
+      key="git-remote-branches"
+      :pane="pane.id"
       :class="{ current }"
     />
     <PaneTerminal

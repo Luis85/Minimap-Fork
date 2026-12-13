@@ -30,6 +30,7 @@ import { gitDiscard } from './git-discard'
 import { gitSync } from './git-sync'
 import { gitCommitSuggest } from './git-commit-suggest'
 import { gitConflicts } from './git-conflicts'
+import { gitBranches } from './git-branches'
 
 export const de = {
   language,
@@ -62,7 +63,8 @@ export const de = {
   gitDiscard,
   gitSync,
   gitCommitSuggest,
-  gitConflicts
+  gitConflicts,
+  gitBranches
 }
 
 export type Messages = typeof de

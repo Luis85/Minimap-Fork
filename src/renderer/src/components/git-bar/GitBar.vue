@@ -15,6 +15,7 @@ import { gitDiffOf } from '../../frame/main-view'
 import { openConflictOperation } from '../../git-bar/conflict-rules'
 import { useDrawerStore } from '../../stores/drawer'
 import { useGitBarStore } from '../../stores/git-bar'
+import { useGitBranchesStore } from '../../stores/git-branches'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
 import { useGitConflictsStore } from '../../stores/git-conflicts'
 import { useGitHistoryStore } from '../../stores/git-history'
@@ -24,11 +25,13 @@ import { useViewStore } from '../../stores/view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import SidebarResizer from '../frame/SidebarResizer.vue'
 import GitBarHeader from './GitBarHeader.vue'
+import GitBranchMenu from './GitBranchMenu.vue'
 import GitChanges from './GitChanges.vue'
 import GitCommitField from './GitCommitField.vue'
 import GitConflictDock from './GitConflictDock.vue'
 import GitDivergedDialog from './GitDivergedDialog.vue'
 import GitHistory from './GitHistory.vue'
+import GitNewBranchDialog from './GitNewBranchDialog.vue'
 import GitStashes from './GitStashes.vue'
 import GitRemoteDialog from './GitRemoteDialog.vue'
 import GitRunBar from './GitRunBar.vue'
@@ -36,6 +39,7 @@ import GitSyncActions from './GitSyncActions.vue'
 
 const t = useMessages()
 const bar = useGitBarStore()
+const branches = useGitBranchesStore()
 const checkout = useGitCheckoutStore()
 const conflicts = useGitConflictsStore()
 const working = useGitWorkingStore()
@@ -89,6 +93,9 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
       :value-text="t.sidebar.resizer.value"
     />
     <GitBarHeader :state="state" @close="bar.close()">
+      <template v-if="state" #branch="{ label }">
+        <GitBranchMenu :label="label" :state="state" />
+      </template>
       <template v-if="state" #actions>
         <GitSyncActions :state="state" />
       </template>
@@ -118,6 +125,7 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
     </slot>
     <GitRemoteDialog v-if="sync.remotePicker" :picker="sync.remotePicker" />
     <GitDivergedDialog v-if="conflicts.diverged" :prompt="conflicts.diverged" />
+    <GitNewBranchDialog v-if="state && branches.newBranchOpen" :state="state" />
   </aside>
 </template>
 

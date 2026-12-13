@@ -6,6 +6,7 @@
  */
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useGitBranchStore } from '../stores/git-branch'
+import { useGitBranchesStore } from '../stores/git-branches'
 import { useGitCheckoutStore } from '../stores/git-checkout'
 import { useGitHistoryStore } from '../stores/git-history'
 import { useGitStashesStore } from '../stores/git-stashes'
@@ -18,11 +19,13 @@ export function useGitBarRefresh(): void {
   const history = useGitHistoryStore()
   const checkout = useGitCheckoutStore()
   const branch = useGitBranchStore()
+  const branches = useGitBranchesStore()
 
   function reload(): void {
     void working.load()
     void stashes.load()
     void history.load()
+    void branches.load()
   }
 
   onMounted(reload)
@@ -32,5 +35,6 @@ export function useGitBarRefresh(): void {
     working.clear()
     stashes.clear()
     history.clear()
+    branches.clear()
   })
 }

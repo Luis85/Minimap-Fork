@@ -9,6 +9,7 @@ export { createPrepareAgain } from './prepare-again'
 export { createGitActions } from './git-actions'
 export { createCommitSuggest } from './commit-suggest'
 export {
+  readBranches,
   readCommit,
   readHistory,
   readPatch,

@@ -31,6 +31,7 @@ import { gitDiscard } from './git-discard'
 import { gitSync } from './git-sync'
 import { gitCommitSuggest } from './git-commit-suggest'
 import { gitConflicts } from './git-conflicts'
+import { gitBranches } from './git-branches'
 
 export const en: Messages = {
   language,
@@ -63,5 +64,6 @@ export const en: Messages = {
   gitDiscard,
   gitSync,
   gitCommitSuggest,
-  gitConflicts
+  gitConflicts,
+  gitBranches
 }
