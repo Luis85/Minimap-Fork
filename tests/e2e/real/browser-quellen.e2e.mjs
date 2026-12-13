@@ -30,6 +30,19 @@ async function open(source, tabId = nextTab()) {
   return { tabId, opened }
 }
 
+/** Begrenzt einen Schritt, damit ein Hänger (etwa ein nativer Dialog unter macOS) den Schritt nennt. */
+async function bounded(name, promise, ms = 25_000) {
+  let timer
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Schritt „${name}“ kam nicht binnen ${ms} ms zurück.`)), ms)
+  })
+  try {
+    return await Promise.race([promise, limit])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /** Wartet, bis die Proben der Seite unter `url` fertig sind, und liefert ihre Ergebnisse. */
 async function probed(url) {
   await waitUntil(async () => (await host.browser.run(url, 'window.__done === true')) === true, {
@@ -182,9 +195,12 @@ test.describe('Quellen des Studios: Projekt-HTML und Dev-URL (design-studio/11)'
     // Die Frist gilt je Versuch; das Vollbild bleibt bis zu ihr offen.
     const budget = 15_000
     for (const [name, code] of Object.entries(attempts)) {
-      const answer = await host.browser.run(
-        dev.origin,
-        `Promise.race([Promise.resolve().then(() => ${code}).then((v) => 'ok:' + v, (e) => 'err:' + e.name + ' ' + e.message), new Promise((r) => setTimeout(() => r('timeout'), ${budget}))])`
+      const answer = await bounded(
+        name,
+        host.browser.run(
+          dev.origin,
+          `Promise.race([Promise.resolve().then(() => ${code}).then((v) => 'ok:' + v, (e) => 'err:' + e.name + ' ' + e.message), new Promise((r) => setTimeout(() => r('timeout'), ${budget}))])`
+        )
       )
       // Ein abgelehntes Vollbild beantwortet Electron 45 der Seite nicht: Im Lauf blieb das Versprechen
       // von `requestFullscreen` offen (beobachtet, nicht im Quelltext von Electron belegt). Abgelehnt
@@ -197,8 +213,15 @@ test.describe('Quellen des Studios: Projekt-HTML und Dev-URL (design-studio/11)'
       expect(answer, name).toMatch(/^err:/)
     }
     // Ohne Abfangen hinge `alert` am nativen Dialog und `run` käme nie zurück.
-    expect(await host.browser.run(dev.origin, "alert('ds11'); confirm('ds11') ? 'ja' : 'nein'")).toBe('nein')
-    expect(await host.browser.fileChooser(dev.origin, "document.getElementById('file').click(); 'geklickt'")).toBe(true)
+    expect(await bounded('alert', host.browser.run(dev.origin, "alert('ds11'); confirm('ds11') ? 'ja' : 'nein'"))).toBe(
+      'nein'
+    )
+    expect(
+      await bounded(
+        'Dateiauswahl',
+        host.browser.fileChooser(dev.origin, "document.getElementById('file').click(); 'geklickt'")
+      )
+    ).toBe(true)
     expect(
       await host.browser.run(
         dev.origin,
