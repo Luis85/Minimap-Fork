@@ -1,0 +1,21 @@
+# 09: Pull bei Divergenz und Konflikte
+
+**What to build:** Lässt sich beim Pull nicht vorspulen, wählt der Nutzer „Mergen“, „Rebasen“ oder „Abbrechen“; entstehen Konflikte, zeigt die Leiste sie und bietet Abbrechen, „Mit Claude lösen“ und Fortsetzen.
+
+**Type:** task
+
+**Blocked by:** 08
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Bei auseinandergelaufenen Branches fragt Minimap „Mergen“, „Rebasen“ oder „Abbrechen“, nur gegen den Upstream des aktuellen Branches (I8).
+- [ ] Bei Konflikten steht „Merge läuft – n Konflikte“ bzw. „Rebase läuft – n Konflikte“ mit den Dateien (I9).
+- [ ] „Abbrechen“ führt nach Rückfrage `merge --abort` bzw. `rebase --abort` aus.
+- [ ] „Mit Claude lösen“ startet eine Session im Hauptordner mit Auftrag und den Dateien mit Konflikt.
+- [ ] „Fortsetzen“ ist erst aktiv, wenn keine Konflikte mehr offen sind.
+
+Entscheidungen in [`../spec.md`](../spec.md).
+
+## Comments

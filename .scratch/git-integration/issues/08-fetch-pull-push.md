@@ -1,0 +1,21 @@
+# 08: Fetch, Pull, Push
+
+**What to build:** Der Kopf der Leiste bekommt Fetch, Pull und Push, nur auf Klick; der erste Push setzt den Upstream, Force-Push nur mit Lease nach Rückfrage, dazu „Commit & Push“.
+
+**Type:** task
+
+**Blocked by:** 03, 04, 05, git/06
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Fetch, Pull und Push laufen nur auf Klick, nie im Hintergrund; die Leiste zeigt, wann zuletzt geholt wurde („Stand: vor 2 Std.“) (I7).
+- [ ] Pull spult vor, wenn das geht (I8).
+- [ ] Der erste Push eines Branches ohne Upstream nutzt `push -u` auf `origin`, bei mehreren Remotes nach Wahl (I14).
+- [ ] Wird Push abgewiesen, bietet Minimap `push --force-with-lease` nach deutlicher Rückfrage an; blankes `--force` gibt es nicht (I5).
+- [ ] „Commit & Push“ committet und pusht nacheinander; scheitert der Push, bleibt der Commit und die Leiste sagt das.
+
+Entscheidungen in [`../spec.md`](../spec.md).
+
+## Comments

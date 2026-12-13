@@ -1,0 +1,19 @@
+# 06: Änderungen verwerfen
+
+**What to build:** Änderungen an einer oder allen Dateien im Arbeitsordner lassen sich nach einer Rückfrage verwerfen, die die Dateien nennt.
+
+**Type:** task
+
+**Blocked by:** 05
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] „Verwerfen“ an einer Datei und „Alle verwerfen“ fragen vorher nach und nennen die Dateien (I5); neue, nicht verfolgte Dateien sind in der Rückfrage eigens genannt.
+- [ ] Arbeiten Sessions im Ordner, nennt die Rückfrage sie zusätzlich (I4).
+- [ ] Nach dem Verwerfen zeigt „Änderungen“ den neuen Stand.
+
+Entscheidungen in [`../spec.md`](../spec.md).
+
+## Comments
