@@ -1,0 +1,86 @@
+/**
+ * Die Lesebefehle der Git-Leiste (git/06, ADR 0022) zum Port `GitBarCli`:
+ * alle mit `--no-optional-locks`, keiner startet ein Programm aus der
+ * Konfiguration, keiner holt vom Remote. Ein Commit geht nur als voller Hash an
+ * `git`, eine Datei nur nach `--` und mit `--literal-pathspecs`.
+ */
+import { MESSAGE_FORMAT } from '../../../shared/git/commit-details'
+import { HISTORY_FORMAT, isFullHash, MAX_HISTORY_COMMITS, MAX_MERGED_COMMITS } from '../../../shared/git/history'
+import type { GitBarCli, GitRun } from '../../ports/git-cli'
+
+/** Startet `git` im Hauptordner mit den Argumenten. */
+type InRepo = (repo: string, args: readonly string[]) => Promise<GitRun>
+
+const REFUSED: GitRun = { reason: 'refused' }
+
+/** Nur lesen, nichts sperren; Diffs ohne Farben, ohne externes Programm, ohne Umwandlung. */
+const READ = '--no-optional-locks'
+const LOG = ['log', '--no-color', '--no-show-signature', '-z'] as const
+const DIFF_OPTIONS = ['--no-color', '--no-ext-diff', '--no-textconv'] as const
+/** Ein Merge zählt gegen seinen ersten Elter, wie auf der Linie des Branches. */
+const SHOW = ['show', ...DIFF_OPTIONS, '-m', '--first-parent'] as const
+
+/** Nur volle Hashes starten `git`; jeder andere Name könnte eine Option sein. */
+const withHashes = (hashes: readonly string[], run: () => Promise<GitRun>): Promise<GitRun> =>
+  hashes.every(isFullHash) ? run() : Promise.resolve(REFUSED)
+
+/** Ohne Pfad startet kein Diff: Er zeigte sonst alle Dateien. */
+const withPaths = (paths: readonly string[], run: () => Promise<GitRun>): Promise<GitRun> =>
+  paths.length > 0 && paths.every((path) => path !== '') ? run() : Promise.resolve(REFUSED)
+
+export function gitBarCommands(inRepo: InRepo): GitBarCli {
+  const cached = (staged: boolean) => (staged ? ['--cached'] : [])
+  return {
+    history: (repo, count) =>
+      inRepo(repo, [
+        READ,
+        ...LOG,
+        '--first-parent',
+        `--max-count=${Math.max(1, Math.min(MAX_HISTORY_COMMITS + 1, Math.floor(count)))}`,
+        `--format=${HISTORY_FORMAT}`,
+        'HEAD',
+        '--'
+      ]),
+    mergedCommits: (repo, base, merged) =>
+      withHashes([base, merged], () =>
+        inRepo(repo, [
+          READ,
+          ...LOG,
+          `--max-count=${MAX_MERGED_COMMITS}`,
+          `--format=${HISTORY_FORMAT}`,
+          `${base}..${merged}`,
+          '--'
+        ])
+      ),
+    commitMessage: (repo, hash) =>
+      withHashes([hash], () =>
+        inRepo(repo, [
+          READ,
+          'show',
+          '-s',
+          '--no-color',
+          '--no-show-signature',
+          '-z',
+          `--format=${MESSAGE_FORMAT}`,
+          hash,
+          '--'
+        ])
+      ),
+    commitFiles: (repo, hash) =>
+      withHashes([hash], () =>
+        inRepo(repo, [READ, ...SHOW, '-z', '--raw', '--numstat', '-M', '--format=', hash, '--'])
+      ),
+    commitPatch: (repo, hash, paths) =>
+      withHashes([hash], () =>
+        withPaths(paths, () =>
+          inRepo(repo, [READ, '--literal-pathspecs', ...SHOW, '-M', '--format=', hash, '--', ...paths])
+        )
+      ),
+    workingFiles: (repo, staged) =>
+      inRepo(repo, [READ, 'diff', ...cached(staged), ...DIFF_OPTIONS, '-z', '--raw', '--numstat', '-M', '--']),
+    workingPatch: (repo, staged, paths) =>
+      withPaths(paths, () =>
+        inRepo(repo, [READ, '--literal-pathspecs', 'diff', ...cached(staged), ...DIFF_OPTIONS, '-M', '--', ...paths])
+      )
+  }
+}

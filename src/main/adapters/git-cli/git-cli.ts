@@ -1,11 +1,13 @@
 /**
- * Adapter zum Port `ports/git-cli.ts`: die benannten Befehle (ADR 0016, 0017),
+ * Adapter zum Port `ports/git-cli.ts`: die benannten Befehle (ADR 0016, 0017;
+ * die der Git-Leiste nach ADR 0022 in `git-bar-commands.ts`),
  * gestartet über die Plattform, die weiß, wo `git` liegt und wie es startet.
  */
 import { isSafeRefName } from '../../../shared/git/ref-name'
 import { MAX_DETAIL_COMMITS } from '../../../shared/git/worktree-details'
 import type { GitCli, GitRun } from '../../ports/git-cli'
 import type { HostPlatform } from '../../ports/host-platform'
+import { gitBarCommands } from './git-bar-commands'
 
 /** Länger wartet niemand auf eine Zeile in der Statusleiste. */
 const GIT_TIMEOUT_MS = 10_000
@@ -40,6 +42,7 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
   const withRefs = (refs: readonly string[], run: () => Promise<GitRun>) =>
     refs.every(isSafeRefName) ? run() : Promise.resolve(REFUSED)
   return {
+    ...gitBarCommands(inRepo),
     version: () => platform.runGit(['--version'], { timeoutMs: GIT_TIMEOUT_MS }),
     status: (folder, purpose) =>
       inRepo(folder, purpose === 'removal' ? [...STATUS_ARGS, '--untracked-files=all'] : STATUS_ARGS),

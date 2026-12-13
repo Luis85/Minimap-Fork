@@ -8,6 +8,7 @@ import { entriesOf, type ApiOf } from './define'
 import { environments } from './environments'
 import { explorer } from './explorer'
 import { git } from './git'
+import { gitBar } from './git-bar'
 import { inbox } from './inbox'
 import { inboxExchange } from './inbox-exchange'
 import { inboxArtifacts } from './inbox-artifacts'
@@ -37,6 +38,7 @@ export const contract = {
   search,
   clipboard,
   git,
+  gitBar,
   workflow,
   inbox,
   inboxAccess,

@@ -2,6 +2,7 @@
  * Alle Routen der App an einer Stelle. Je Bereich prüft `router.area` beim Übersetzen, dass jeder Eintrag einen
  * Handler hat; dass jeder Bereich hier aufgerufen wird, prüft der Test `coverage.test.ts`.
  */
+import { absolutePath } from '../../../shared/brands'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
 import type {
@@ -46,6 +47,7 @@ import { disposeAll } from '../../lifecycle'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
+import { routeGitBar } from './git-bar'
 import { routeInbox } from './inbox'
 import { routeInboxExchange } from './inbox-exchange'
 import { routeInboxArtifacts } from './inbox-artifacts'
@@ -224,6 +226,12 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         stop: sessions.stop,
         approvals: parts.setupApprovals,
         previews: parts.previews
+      }),
+      // Die Git-Leiste liest nur (git/06, ADR 0022); eine neue Datei liest sie wie eine Vorlage, ohne Verknüpfung am Ende.
+      routeGitBar(router, registry, {
+        cli: gitCli,
+        files: gitFiles,
+        readText: (target, maxBytes) => files.readTextAt(absolutePath(target), maxBytes)
       }),
       routePreview(router, {
         host,

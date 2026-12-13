@@ -1,0 +1,139 @@
+/**
+ * Was die Git-Leiste liest (git/06, ADR 0022): Änderungen im Arbeitsordner,
+ * die Linie des aktuellen Branches mit dem, was ihre Merges hereinholten, die
+ * Details eines Commits und den Diff einer Datei. Nur lesend; jeder Befehl
+ * läuft im obersten Ordner des Checkouts, zu dem die Umgebung gehört, denn Git
+ * nennt Pfade relativ dazu. Ohne Git, ohne Repo oder bei unlesbarer Ausgabe ein
+ * Grund aus `GIT_BAR_REASONS`, nie eine Ausnahme.
+ */
+import path from 'node:path'
+import { commitMessageOf, MAX_COMMIT_FILES, type CommitDetails } from '../../shared/git/commit-details'
+import { addedFilePatch, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
+import type { GitBarReason, GitDiffTarget, GitPatch } from '../../shared/git/git-bar'
+import { locateGit } from '../../shared/git/git-location'
+import { historyLogOf, isMerge, type History, type HistoryCommit, type LineCommit } from '../../shared/git/history'
+import { workingStateOf, type WorkingState } from '../../shared/git/working-changes'
+import { changedFilesOf } from '../../shared/git/worktree-details'
+import { commitCountOf } from '../../shared/git/worktree-output'
+import { isRelativeInside } from '../../shared/path-containment'
+import type { GitBarCli, GitCli, GitRun } from '../ports/git-cli'
+import type { GitFiles } from '../ports/git-files'
+
+/** Was die Leiste von außen braucht. */
+export interface GitBarSources {
+  cli: GitBarCli & Pick<GitCli, 'status' | 'countCommits'>
+  files: GitFiles
+  /** Eine Textdatei an einem absoluten Pfad, höchstens `maxBytes`; nichts, wenn sie fehlt, zu groß oder kein Text ist. */
+  readText(target: string, maxBytes: number): Promise<string | undefined>
+}
+
+type Answer<T> = ({ ok: true } & T) | { ok: false; reason: GitBarReason }
+
+/** So viele Merges liest die Leiste gleichzeitig nach. */
+const PARALLEL_MERGES = 4
+
+/** Der Grund zu einem Lauf, der nichts Lesbares brachte: Git fehlt, oder es sagte etwas anderes. */
+const reasonOf = (run: GitRun): GitBarReason => ('reason' in run && run.reason === 'missing' ? 'missing' : 'git')
+
+/** Der oberste Ordner des Checkouts der Umgebung; nichts außerhalb eines Repos. */
+async function topOf(environment: string, files: GitFiles): Promise<string | undefined> {
+  return (await locateGit(environment, files, path).catch(() => undefined))?.folder
+}
+
+/** Startet `read` im obersten Ordner; ohne Repo `no-repo`. */
+async function inCheckout<T>(
+  environment: string,
+  { files }: Pick<GitBarSources, 'files'>,
+  read: (top: string) => Promise<Answer<T>>
+): Promise<Answer<T>> {
+  const top = await topOf(environment, files)
+  return top === undefined ? { ok: false, reason: 'no-repo' } : read(top)
+}
+
+/** Branch, Upstream und die Dateien im Arbeitsordner mit ihren Zeilen. */
+export function readWorkingState(environment: string, sources: GitBarSources): Promise<Answer<WorkingState>> {
+  return inCheckout<WorkingState>(environment, sources, async (top) => {
+    const [status, staged, unstaged] = await Promise.all([
+      sources.cli.status(top),
+      sources.cli.workingFiles(top, true),
+      sources.cli.workingFiles(top, false)
+    ])
+    if ('reason' in status || status.exitCode !== 0) return { ok: false, reason: reasonOf(status) }
+    const state = workingStateOf(status.stdout, staged, unstaged)
+    return state ? { ok: true, ...state } : { ok: false, reason: 'git' }
+  })
+}
+
+/** Was ein Merge hereinholte: die neuesten Commits und ihre Zahl; `null`, wenn Git nichts Lesbares sagt. */
+async function mergedOf(top: string, commit: HistoryCommit, cli: GitBarSources['cli']): Promise<LineCommit> {
+  if (!isMerge(commit)) return { ...commit, merged: null }
+  const [base, tip] = commit.parents as [string, string]
+  const [log, count] = await Promise.all([cli.mergedCommits(top, base, tip), cli.countCommits(top, base, tip)])
+  const commits = historyLogOf(log)
+  return { ...commit, merged: commits ? { commits, count: commitCountOf(count) ?? null } : null }
+}
+
+/** Je höchstens `PARALLEL_MERGES` gleichzeitig, in der Reihenfolge der Linie. */
+async function inBatches<T, R>(items: readonly T[], map: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = []
+  for (let at = 0; at < items.length; at += PARALLEL_MERGES)
+    results.push(...(await Promise.all(items.slice(at, at + PARALLEL_MERGES).map(map))))
+  return results
+}
+
+/** Die ersten `count` Commits der Linie, ob es ältere gibt, und an jedem Merge, was er hereinholte. */
+export function readHistory(environment: string, count: number, sources: GitBarSources): Promise<Answer<History>> {
+  return inCheckout<History>(environment, sources, async (top) => {
+    const run = await sources.cli.history(top, count + 1)
+    const commits = historyLogOf(run)
+    if (!commits) return { ok: false, reason: reasonOf(run) }
+    const line = await inBatches(commits.slice(0, count), (commit) => mergedOf(top, commit, sources.cli))
+    return { ok: true, line, more: commits.length > count }
+  })
+}
+
+/** Nachricht und Dateien eines Commits; ein unbekannter Commit ist `git`. */
+export function readCommit(environment: string, hash: string, sources: GitBarSources): Promise<Answer<CommitDetails>> {
+  return inCheckout<CommitDetails>(environment, sources, async (top) => {
+    const [messageRun, filesRun] = await Promise.all([
+      sources.cli.commitMessage(top, hash),
+      sources.cli.commitFiles(top, hash)
+    ])
+    const message = commitMessageOf(messageRun)
+    const files = changedFilesOf(filesRun)
+    if (!message || !files) return { ok: false, reason: reasonOf(message ? filesRun : messageRun) }
+    return { ok: true, ...message, files: files.slice(0, MAX_COMMIT_FILES), fileCount: files.length }
+  })
+}
+
+/** Höchstens `MAX_PATCH_BYTES` Zeichen, bis zum Ende der letzten ganzen Zeile. */
+function capped(patch: string): GitPatch {
+  if (patch.length <= MAX_PATCH_BYTES) return { patch, truncated: false }
+  const cut = patch.lastIndexOf('\n', MAX_PATCH_BYTES - 1)
+  return { patch: patch.slice(0, cut < 0 ? MAX_PATCH_BYTES : cut + 1), truncated: true }
+}
+
+/** Eine neue Datei im Arbeitsordner, gelesen statt verglichen: Git kennt sie noch nicht. */
+async function untrackedPatch(top: string, file: string, sources: GitBarSources): Promise<Answer<GitPatch>> {
+  if (!isRelativeInside(file) || file.endsWith('/')) return { ok: false, reason: 'unknown' }
+  const text = await sources.readText(path.join(top, file), MAX_PATCH_BYTES)
+  return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, ...capped(addedFilePatch(text)) }
+}
+
+/** Der Diff einer Datei: aus einem Commit, vorgemerkt, geändert oder neu im Arbeitsordner. */
+export function readPatch(
+  environment: string,
+  target: GitDiffTarget,
+  sources: GitBarSources
+): Promise<Answer<GitPatch>> {
+  return inCheckout<GitPatch>(environment, sources, async (top) => {
+    if (target.kind === 'untracked') return untrackedPatch(top, target.path, sources)
+    const paths = target.from === null ? [target.path] : [target.path, target.from]
+    const run =
+      target.kind === 'commit'
+        ? await sources.cli.commitPatch(top, target.hash, paths)
+        : await sources.cli.workingPatch(top, target.kind === 'staged', paths)
+    if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
+    return { ok: true, ...capped(run.stdout) }
+  })
+}
