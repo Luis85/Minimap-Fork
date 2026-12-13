@@ -8,6 +8,7 @@
  */
 import { computed } from 'vue'
 import type { TargetCandidate } from '../../../../shared/studio/reanchor'
+import { roleWord } from '../../browser/marking'
 import { useMessages } from '../../composables/use-i18n'
 import { useStudioAnchoringStore } from '../../stores/studio-anchoring'
 import { useStudioNotesStore } from '../../stores/studio-notes'
@@ -20,7 +21,10 @@ const notes = useStudioNotesStore()
 const t = useMessages()
 
 const words = computed(() => t.value.studio.notes)
-const named = (role: string, name: string): string => (name ? words.value.editor.targetNamed(role, name) : role)
+const named = (role: string, name: string): string => {
+  const word = roleWord(t.value.browser.marking.roles, role)
+  return name ? words.value.editor.targetNamed(word, name) : word
+}
 const matches = computed(() => anchoring.matchesOf(props.noteId))
 const rows = computed(() =>
   (notes.find(props.noteId)?.targets ?? []).map((target, index) => {

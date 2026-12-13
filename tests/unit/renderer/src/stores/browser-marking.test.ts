@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { browser } from '@src/shared/contract/browser'
 import type { MarkedElement } from '@src/shared/browser-marking'
-import { escapeStep, pagePoint, surfaceRect } from '@src/renderer/src/browser/marking'
+import { escapeStep, pagePoint, roleWord, surfaceRect } from '@src/renderer/src/browser/marking'
+import { messagesFor } from '@src/shared/i18n'
 import { useBrowserMarkingStore } from '@src/renderer/src/stores/browser-marking'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { fakeApi } from '../../../api-module'
@@ -59,6 +60,14 @@ describe('Markieren: Umrechnung und Esc (design-studio/13)', () => {
     expect(escapeStep('elements', true)).toBe('clear')
     expect(escapeStep('area', false)).toBe('leave')
     expect(escapeStep('browse', true)).toBe('none')
+  })
+
+  it('nennt die Rolle eines Ziels als Wort; eine unbekannte bleibt, ein Name aus dem Prototyp von Object nicht', () => {
+    const roles = messagesFor('de').browser.marking.roles
+    expect(roleWord(roles, 'heading')).toBe('Überschrift')
+    expect(roleWord(messagesFor('en').browser.marking.roles, 'searchbox')).toBe('Search field')
+    expect(roleWord(roles, 'treegrid')).toBe('treegrid')
+    expect(roleWord(roles, 'constructor')).toBe('constructor')
   })
 })
 

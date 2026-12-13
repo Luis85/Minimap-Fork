@@ -9,6 +9,11 @@
 import type { ViewportSize } from '../../../shared/browser'
 import type { PageRect } from '../../../shared/browser-marking'
 
+/** Die ARIA-Rolle eines Ziels als Wort der Oberfläche („Überschrift“ statt `heading`); eine unbekannte bleibt, wie sie ist. */
+export function roleWord(roles: Readonly<Record<string, string>>, role: string): string {
+  return Object.hasOwn(roles, role) ? (roles[role] ?? role) : role
+}
+
 /** Wo die Fläche auf dem Bildschirm steht, in CSS-Pixeln der App (`getBoundingClientRect`). */
 interface SurfaceBox {
   x: number

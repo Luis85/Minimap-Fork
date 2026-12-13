@@ -6,10 +6,12 @@
  * damit kein Eingabewert in der Liste steht.
  */
 import { onMounted } from 'vue'
+import { roleWord } from '../../browser/marking'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import ModalDialog from '../ui/ModalDialog.vue'
 import BrowserDialogHeading from './BrowserDialogHeading.vue'
+import '../studio/studio-dialog.css'
 
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
@@ -25,32 +27,34 @@ function comment(): void {
 
 <template>
   <ModalDialog
-    class="modal-dialog form-dialog element-list"
+    class="modal-dialog form-dialog studio-dialog element-list"
     aria-labelledby="element-list-title"
     @close="emit('close')"
   >
     <BrowserDialogHeading title-id="element-list-title" :title="t.browser.marking.list.title" @close="emit('close')">
       <span v-if="marking.candidates" class="unit">{{ t.browser.marking.list.count(marking.candidates.length) }}</span>
     </BrowserDialogHeading>
-    <p v-if="!marking.candidates" class="state">{{ t.browser.marking.list.loading }}</p>
-    <p v-else-if="marking.candidates.length === 0" class="state">{{ t.browser.marking.list.empty }}</p>
-    <ul v-else class="candidates">
-      <li v-for="candidate in marking.candidates" :key="candidate.backendNodeId">
-        <label>
-          <input
-            type="checkbox"
-            :checked="marking.chosen(candidate.backendNodeId)"
-            @change="marking.toggleCandidate(candidate.backendNodeId)"
-          />
-          <span class="name">{{ candidate.name }}</span>
-          <span class="role">{{ candidate.role }}</span>
-        </label>
-      </li>
-    </ul>
-    <p v-if="marking.problem === 'limit'" class="failure" role="alert">{{ t.browser.marking.limit }}</p>
+    <div class="fields">
+      <p v-if="!marking.candidates" class="state">{{ t.browser.marking.list.loading }}</p>
+      <p v-else-if="marking.candidates.length === 0" class="state">{{ t.browser.marking.list.empty }}</p>
+      <ul v-else class="candidates">
+        <li v-for="candidate in marking.candidates" :key="candidate.backendNodeId">
+          <label>
+            <input
+              type="checkbox"
+              :checked="marking.chosen(candidate.backendNodeId)"
+              @change="marking.toggleCandidate(candidate.backendNodeId)"
+            />
+            <span class="name">{{ candidate.name }}</span>
+            <span class="role">{{ roleWord(t.browser.marking.roles, candidate.role) }}</span>
+          </label>
+        </li>
+      </ul>
+      <p v-if="marking.problem === 'limit'" class="failure" role="alert">{{ t.browser.marking.limit }}</p>
+    </div>
     <div class="actions">
       <span class="chosen">{{ t.browser.marking.chosen(marking.targets.length) }}</span>
-      <button type="button" class="button quiet" @click="emit('close')">{{ t.browser.marking.list.done }}</button>
+      <button type="button" class="button" @click="emit('close')">{{ t.browser.marking.list.done }}</button>
       <button type="button" class="button primary" :disabled="marking.targets.length === 0" @click="comment">
         {{ t.browser.marking.addComment }}
       </button>
