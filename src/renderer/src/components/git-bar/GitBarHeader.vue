@@ -10,7 +10,10 @@ import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { shortHash } from '../../git-bar/commit-labels'
+import { formatFetchedStand } from '../../git-bar/sync-rules'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
+import { useGitSyncStore } from '../../stores/git-sync'
+import { formatTime } from '../../util/format'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ state: WorkingState | undefined }>()
@@ -18,6 +21,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const t = useMessages()
 const checkout = useGitCheckoutStore()
+const sync = useGitSyncStore()
 const name = computed(() => {
   const state = props.state
   if (!state) return undefined
@@ -26,6 +30,8 @@ const name = computed(() => {
 const ahead = computed(() => checkout.checkout?.ahead ?? 0)
 const behind = computed(() => checkout.checkout?.behind ?? 0)
 const even = computed(() => !!props.state?.upstream && ahead.value === 0 && behind.value === 0)
+const fetchedText = computed(() => formatFetchedStand(sync.fetchedAt))
+const fetchedTitle = computed(() => (sync.fetchedAt === null ? undefined : formatTime(sync.fetchedAt)))
 </script>
 
 <template>
@@ -58,11 +64,15 @@ const even = computed(() => !!props.state?.upstream && ahead.value === 0 && behi
     </div>
     <p v-if="state" class="sub">
       <span v-if="!state.branch">{{ t.gitBar.detached }}</span>
-      <template v-else-if="state.upstream">
-        <span class="mono truncate">{{ state.upstream }}</span>
-        <template v-if="even"><span class="sep" aria-hidden="true">·</span><span>{{ t.gitBar.even }}</span></template>
+      <template v-else>
+        <template v-if="state.upstream">
+          <span class="mono truncate">{{ state.upstream }}</span>
+          <template v-if="even"><span class="sep" aria-hidden="true">·</span><span>{{ t.gitBar.even }}</span></template>
+        </template>
+        <span v-else>{{ t.gitBar.noUpstream }}</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="fetched" :title="fetchedTitle">{{ fetchedText }}</span>
       </template>
-      <span v-else>{{ t.gitBar.noUpstream }}</span>
     </p>
   </header>
 </template>

@@ -92,7 +92,7 @@ describe('sync-rules (git-integration/08)', () => {
   it('nennt laufende Sessions im Ordner für die Rückfrage vor Pull (I4)', () => {
     const body = sessionGuardBody([
       { id: 's1' as never, title: 'Git-Leiste bauen', status: 'running' },
-      { id: 's2' as never, title: 'Tests prüfen', status: 'waiting' }
+      { id: 's2' as never, title: 'Tests prüfen', status: 'needs-you' }
     ])
     expect(body).toContain('2 Sessions arbeiten in diesem Ordner')
     expect(body).toContain('Git-Leiste bauen')

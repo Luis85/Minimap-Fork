@@ -26,7 +26,11 @@ export function canPull(state: WorkingState | undefined, busy: boolean): boolean
  * erste Push (`push -u`, I14) erlaubt, sobald mindestens ein Commit da ist; mit
  * Upstream nur, wenn Commits voraus sind.
  */
-export function canPush(state: WorkingState | undefined, checkout: CheckoutStatus | undefined, busy: boolean): boolean {
+export function canPush(
+  state: WorkingState | undefined,
+  checkout: CheckoutStatus | null | undefined,
+  busy: boolean
+): boolean {
   if (!state || state.branch === null || busy) return false
   if (state.upstream === null) return state.head !== null
   return (checkout?.ahead ?? 0) > 0
