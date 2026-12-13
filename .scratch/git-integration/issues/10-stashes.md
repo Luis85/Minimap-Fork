@@ -6,7 +6,7 @@
 
 **Blocked by:** 03, 04, git/06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 

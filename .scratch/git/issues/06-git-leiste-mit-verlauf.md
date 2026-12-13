@@ -2,9 +2,9 @@
 
 **What to build:** Eine eigene Leiste rechts, die sich über Branch und Zustand in der Statusleiste öffnet: oben die Änderungen im Arbeitsordner, darunter der Verlauf des aktuellen Branches als Graph, mit Details und Diff je Commit. Sie liest nur.
 
-**Type:** clickdummy
+**Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 

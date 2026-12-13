@@ -34,7 +34,8 @@ Erweitert die Git-Leiste aus [git/06](../git/issues/06-git-leiste-mit-verlauf.md
 - **I22** (2026-12-13, Clickdummy Runde 3d): Der Knopf im Dialog „Push abgewiesen“ heißt nur „Force Push“; er führt `git push --force-with-lease` aus (I5). Auch die Rückfrage vor Amend nennt „Force Push“ statt der Option.
 - **I23** (2026-12-13, Clickdummy Runde 3d): Konflikte nach einem Pull wie im Clickdummy: unter „Änderungen“ steht „Merge läuft – n Konflikte“ bzw. „Rebase läuft – n Konflikte“ mit der Gruppe „Konflikte“; ＋ an einer Datei merkt sie als gelöst vor (`git add`). Statt des Commit-Felds stehen unten „Abbrechen“, „Mit Claude lösen“ und „Fortsetzen“, beim Merge dazu die Nachricht des Merge-Commits.
 - **I24** (2026-12-13, Clickdummy Runde 3d): Der Knopf beim Wechsel mit Änderungen (I11) heißt „Stashen & wechseln“.
-- **Offen aus Runde 3:** „Auschecken“ eines Remote-Branches nutzt `git switch --track` und trägt den Upstream in `.git/config` ein, eine zweite Änderung der Konfiguration neben `push -u` (I14).
+- **I25** (2026-12-13, vor dem Bau): „Auschecken“ eines Remote-Branches nutzt `git switch --track` und trägt damit den Upstream in `.git/config` ein, dieselbe Art Eintrag wie `push -u` (I14). Das ist die zweite erlaubte Änderung an der Git-Konfiguration; das ADR (02) nennt beide.
+- **I26** (2026-12-13, vor dem Bau): git/06 (nur lesende Git-Leiste) wird im selben Lauf wie dieses Feature gebaut, in der ersten Welle; Ergebnis auf `feature/gitintegration`.
 
 ## Ziel
 
@@ -58,13 +59,13 @@ Entwickler, die Git kennen (I13). Sie arbeiten oft mit Claude-Sessions im selben
 - Nur der Hauptordner, keine Aktionen in Worktrees (I12).
 - Kein Fetch im Hintergrund (I7). Kein blankes `--force`. Keine Teile einer Datei vormerken (I10).
 - Kein freies Merge, Rebase, Cherry-Pick, keine Tags, kein eigener Editor zum Lösen von Konflikten (I3, I9).
-- Minimap speichert keine Geheimnisse und fängt keine Anmeldung ab (I6). Die einzige Änderung an der Git-Konfiguration ist der Upstream beim ersten Push (I14).
+- Minimap speichert keine Geheimnisse und fängt keine Anmeldung ab (I6). Änderungen an der Git-Konfiguration nur für den Upstream: beim ersten Push (I14) und beim Auschecken eines Remote-Branches (I25).
 - Ohne Git oder ohne Repo bleibt die Leiste, wie git/06 sie zeigt; alle Aktionen fehlen.
 - Schreibende Git-Befehle brauchen ein neues ADR und eine Änderung von „no Git interface“ in `PRODUCT.md` (I2).
 
 ## Offene Fragen
 
-- Ob „Auschecken“ eines Remote-Branches `git switch --track` nutzen darf (Upstream in `.git/config`); klärt das ADR (Ticket 02). Der Clickdummy ist abgenommen (Ticket 03), die Rückfragen bleiben wie dort gebaut.
+- Keine. Der Clickdummy ist abgenommen (Ticket 03), die Rückfragen bleiben wie dort gebaut.
 
 ## Tickets
 
