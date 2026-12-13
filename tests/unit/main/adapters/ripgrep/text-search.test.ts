@@ -40,13 +40,14 @@ async function searchAll(query: string): Promise<{ matches: TextLineMatch[]; end
 }
 
 describe('Textsuche mit ripgrep (suche/06)', () => {
-  it('findet in .scratch, beachtet .gitignore, lässt .git und node_modules aus, Groß/klein egal', async () => {
+  it('findet in .scratch, beachtet .gitignore, lässt .git, node_modules und die Chats der Inbox aus, Groß/klein egal', async () => {
     await file('.gitignore', 'gebaut/\n')
     await file('.scratch/suche/issues/06-text.md', '# Ticket\nDie Suche läuft\n')
     await file('src/Ä.ts', 'const ä = "SUCHE"\n')
     await file('gebaut/a.js', 'suche\n')
     await file('node_modules/paket/index.js', 'suche\n')
     await file('.git/config', 'suche\n')
+    await file('.minimap/chats/chat/nachricht.md', 'suche\n')
     const { matches, end } = await searchAll('suche')
     expect(end).toEqual({ complete: true })
     expect(matches.map(({ path, line, column }) => `${path}:${line}:${column}`).toSorted()).toEqual([

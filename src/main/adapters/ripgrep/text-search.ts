@@ -24,6 +24,9 @@ const MAX_OUTPUT_LINE = 1_000_000
  */
 const TICKETS = '.scratch'
 
+/** Die Nachrichten der Agent Inbox, nur im Wurzelordner (Muster mit `/`: vom Wurzelordner aus). */
+const CHATS = '.minimap/chats'
+
 /** Unter `.` gefunden statt unter `.scratch`: Die Datei kam schon über den eigenen Pfad. */
 const UNDER_WALKED_TICKETS = /^\.[\\/]\.scratch[\\/]/
 
@@ -48,6 +51,9 @@ function ripgrepArgs({ query, perFile }: Pick<TextSearchRun, 'query' | 'perFile'
     '!.git',
     '--glob',
     '!node_modules',
+    // Die Chats der Inbox sucht die Oberfläche selbst (suche/08); seit V2 können sie im Repository liegen.
+    '--glob',
+    `!${CHATS}`,
     '--max-count',
     String(perFile),
     '--max-filesize',
