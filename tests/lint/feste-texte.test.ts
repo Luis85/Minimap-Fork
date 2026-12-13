@@ -27,6 +27,11 @@ const allowed: { file: string; text: string; why: string }[] = [
   { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/studio-notes.ts', text: 'Löschen', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/stores/studio.ts', text: 'Prototyp öffnen', why: 'Log: Name der Anfrage im Protokoll' },
+  {
+    file: 'src/main/adapters/app-data/inbox-key-format.ts',
+    text: ':3: der',
+    why: 'Node-Kennung für Distinguished Encoding Rules (PKCS#8 und SPKI), kein deutscher Artikel und kein Oberflächentext'
+  },
   { file: '**/terminal.ts', text: 'Keine kurze ID', why: 'Log, erste Zeile des Satzes' },
   {
     file: '**/unix.ts',

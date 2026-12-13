@@ -26,17 +26,30 @@ export type TurnFailureReason = v.InferOutput<typeof turnFailureReasonSchema>
 
 const nonEmptyText = v.pipe(v.string(), v.trim(), v.nonEmpty())
 
-export const turnDecisionSchema = v.variant('kind', [
+export const turnDecisionSchema = v.union([
   v.object({ kind: v.literal('reply'), body: nonEmptyText }),
   v.object({ kind: v.literal('no_reply') }),
-  v.object({ kind: v.literal('delegate'), target: nonEmptyText, body: nonEmptyText }),
+  v.strictObject({ kind: v.literal('delegate'), target: nonEmptyText, body: nonEmptyText }),
+  v.strictObject({
+    kind: v.literal('delegate'),
+    targets: v.pipe(
+      v.array(nonEmptyText),
+      v.minLength(2),
+      v.maxLength(99),
+      v.check((rows) => new Set(rows).size === rows.length)
+    ),
+    body: nonEmptyText
+  }),
   v.object({ kind: v.literal('request_human'), body: nonEmptyText })
 ])
 export type TurnDecision = v.InferOutput<typeof turnDecisionSchema>
 
-const turnSessionSchema = v.object({ kind: v.picklist(['new', 'resume']), id: sessionIdSchema })
+export const managedInboxTools = ['get_inbox_info', 'list_agents', 'read_thread', 'send_message'] as const
+const managedMcp = v.strictObject({ handle: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)) })
+const turnSessionSchema = v.strictObject({ kind: v.picklist(['new', 'resume']), id: sessionIdSchema })
 
-export const turnInputSchema = v.object({
+export const turnInputSchema = v.strictObject({
+  managedMcp: v.optional(managedMcp),
   cwd: v.custom<AbsolutePath>((value) => typeof value === 'string' && /^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(value)),
   threadId: nonEmptyText,
   agentId: nonEmptyText,

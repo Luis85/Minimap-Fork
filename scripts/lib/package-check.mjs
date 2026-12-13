@@ -18,3 +18,10 @@ export function nodePtyVersionProblem(nodePty, wanted) {
   if (packaged === wanted) return undefined
   return `node-pty im Paket ist ${packaged ?? 'nicht vorhanden'}, package.json legt ${wanted} fest`
 }
+
+/** Außerhalb des Archivs müssen Programm und Hinweis zur mitgelieferten Laufzeit liegen. */
+export function inboxPackageProblems(resources, program) {
+  return [join(resources, 'bin', program), join(resources, 'licenses', 'Node-26.15.0.txt')]
+    .filter((path) => !existsSync(path))
+    .map((path) => 'Im Paket fehlt ' + path)
+}

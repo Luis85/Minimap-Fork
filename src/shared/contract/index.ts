@@ -10,6 +10,10 @@ import { environments } from './environments'
 import { explorer } from './explorer'
 import { git } from './git'
 import { inbox } from './inbox'
+import { inboxExchange } from './inbox-exchange'
+import { inboxArtifacts } from './inbox-artifacts'
+import { inboxJobs } from './inbox-jobs'
+import { inboxAccess } from './inbox-access'
 import { newSession } from './new-session'
 import { preview } from './preview'
 import { search } from './search'
@@ -39,6 +43,10 @@ export const contract = {
   git,
   workflow,
   inbox,
+  inboxAccess,
+  inboxArtifacts,
+  inboxExchange,
+  inboxJobs,
   setup,
   settings,
   browser,

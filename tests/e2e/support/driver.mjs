@@ -510,6 +510,8 @@ export const host = {
 
   /** Messungen im Hauptprozess. */
   measure: {
+    /** Summiert alle Electron-Prozesse. Der erste Aufruf startet das Messintervall. */
+    cpuPercent: () => main(({ app }) => app.getAppMetrics().reduce((sum, entry) => sum + entry.cpu.percentCPUUsage, 0)),
     /**
      * Speicher jetzt (terminal/42): Hauptprozess (RSS und Heap in MB) und je Art der
      * Prozesse der App (`app.getAppMetrics`, Working Set in MB, etwa `Tab` für die Fenster).

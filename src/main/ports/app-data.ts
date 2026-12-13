@@ -16,6 +16,10 @@ export const APP_FILES = {
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
+  inboxDeferrals: 'inbox-deferrals.json',
+  inboxBackground: 'inbox-background.json',
+  inboxView: 'inbox-view.json',
+  inboxTemplates: 'inbox-templates.json',
   inboxDrafts: 'inbox-drafts.json',
   browserTabs: 'browser-tabs.json',
   /** Die Zuordnung Prototyp → Session je Umgebung (design-studio/08, N14). */
@@ -26,7 +30,13 @@ export const APP_FILES = {
   studioTool: 'studio-tool.json'
 } as const
 
-export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]
+// Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.
+export type AppFile =
+  | (typeof APP_FILES)[keyof typeof APP_FILES]
+  | `inbox-roles-${string}.json`
+  | `inbox-access-${string}.json`
+  | `inbox-setup-${string}.json`
+  | `inbox-history-${string}.json`
 
 /**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie

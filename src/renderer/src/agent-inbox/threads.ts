@@ -1,10 +1,11 @@
+import { managedArtifact } from '../../../shared/agent-inbox/artifacts'
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../../shared/agent-inbox/model'
 
 import { INBOX_OWNER, openQuestions } from '../../../shared/agent-inbox/questions'
 
 export { INBOX_OWNER }
-export const inboxFilters = ['needs', 'unread', 'all', 'archive'] as const
-export type InboxFilter = (typeof inboxFilters)[number]
+import type { InboxFilter } from '../../../shared/agent-inbox/view-memory'
+export type { InboxFilter }
 export type InboxThread = InboxSnapshot['threads'][number]
 export type InboxReference = InboxThread['references'][number]
 
@@ -37,11 +38,16 @@ export function referenceLabel(reference: InboxReference): string {
   if (reference.kind === 'epic') return reference.id
   const parts = reference.path.split('/')
   const file = parts.at(-1) ?? reference.path
+  if (reference.kind === 'artifact' && managedArtifact(reference.path)) return file.replace(/^[a-f0-9-]{36}-/, '')
   if (reference.kind === 'feature') return file === 'spec.md' ? (parts.at(-2) ?? file) : file
   const number = /^(\d+)-/.exec(file)?.[1]
   if (reference.kind === 'ticket' && number && parts.at(-2) === 'issues')
     return `${parts.at(-3) ?? ''} #${number}`.trim()
   return reference.path
+}
+
+export function isIncoming(message: InboxMessage): boolean {
+  return message.from !== INBOX_OWNER && message.to.includes(INBOX_OWNER)
 }
 
 export function inboxRows(snapshot: InboxSnapshot, seen: ReadonlySet<string>): InboxRow[] {
@@ -54,7 +60,7 @@ export function inboxRows(snapshot: InboxSnapshot, seen: ReadonlySet<string>): I
     .map((thread) => ({
       thread,
       latest: thread.messages.at(-1),
-      unread: thread.messages.filter(({ id, from, isNew }) => isNew && from !== INBOX_OWNER && !seen.has(id)).length,
+      unread: thread.messages.filter((message) => isIncoming(message) && !seen.has(message.id)).length,
       questions: openQuestions(thread.messages).length,
       invalid: invalidThreads.has(thread.id)
     }))

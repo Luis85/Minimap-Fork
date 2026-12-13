@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
+import { managedInboxTools, turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { ClaudePrintOptions, ClaudeProcess } from '../../ports/claude-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
@@ -38,6 +38,12 @@ const decisionJson = JSON.stringify({
   properties: {
     kind: { enum: ['reply', 'no_reply', 'delegate', 'request_human'] },
     body: { type: 'string', maxLength: 60000 },
+    targets: {
+      type: 'array',
+      minItems: 2,
+      maxItems: 99,
+      items: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
+    },
     target: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
   },
   required: ['kind'],
@@ -49,15 +55,30 @@ const providerContext = [
 ].join(' ')
 
 /**
- * Nie die MCP-Server des Nutzers (`--strict-mcp-config`); mit dem Studio-Werkzeug
- * (design-studio/24) nur dessen `report_result`, sonst gar kein MCP-Werkzeug.
+ * Nie die MCP-Server des Nutzers (`--strict-mcp-config`); erlaubt sind nur das
+ * Studio-Werkzeug `report_result` (design-studio/24) und die verwalteten
+ * Inbox-Werkzeuge, sonst gar kein MCP-Werkzeug.
  */
-const mcpArgs = ({ studioMcpConfig }: TurnInput): string[] =>
-  studioMcpConfig
-    ? ['--mcp-config', studioMcpConfig, '--strict-mcp-config', '--allowedTools', REPORT_RESULT_TOOL]
-    : ['--strict-mcp-config', '--disallowedTools', 'mcp__*']
-
-function turnArgs(input: TurnInput, permissions: object): string[] {
+function mcpArgs(input: TurnInput, command?: string): string[] {
+  const configs: string[] = []
+  const allowed: string[] = []
+  if (input.studioMcpConfig) {
+    configs.push(input.studioMcpConfig)
+    allowed.push(REPORT_RESULT_TOOL)
+  }
+  if (command) {
+    const server = {
+      command,
+      args: ['inbox', '--environment', input.cwd],
+      env: { MINIMAP_INBOX_TURN: '${MINIMAP_INBOX_TURN}' }
+    }
+    configs.push(JSON.stringify({ mcpServers: { inbox: server } }))
+    allowed.push(...managedInboxTools.map((name) => 'mcp__inbox__' + name))
+  }
+  if (configs.length === 0) return ['--strict-mcp-config', '--disallowedTools', 'mcp__*']
+  return ['--mcp-config', ...configs, '--strict-mcp-config', '--allowedTools', allowed.join(',')]
+}
+function turnArgs(input: TurnInput, permissions: object, command?: string): string[] {
   const { capabilityProfile: profile, model, effort, session } = input
   const mode = profile === 'read-only' ? 'plan' : profile === 'edit' ? 'acceptEdits' : 'dontAsk'
   const rules =
@@ -78,7 +99,7 @@ function turnArgs(input: TurnInput, permissions: object): string[] {
     mode,
     '--permission-prompts',
     'none',
-    ...mcpArgs(input),
+    ...mcpArgs(input, command),
     '--settings',
     JSON.stringify({ disableAllHooks: true, permissions: rules }),
     '--json-schema',
@@ -140,6 +161,16 @@ export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurn
       }
       const input = read.output
       const { cwd, deadline } = input
+      const command = input.managedMcp ? await policy.inboxCommand?.().catch(() => undefined) : undefined
+      if (
+        input.managedMcp &&
+        (!command ||
+          input.session.kind !== 'new' ||
+          [cwd, command].some((path) => path.includes('${') || path.includes('\0')))
+      ) {
+        yield { kind: 'failure', reason: 'invalid-input' }
+        return
+      }
       if (!(await policy.available().catch(() => false))) {
         yield { kind: 'failure', reason: 'permission-required' }
         return
@@ -158,7 +189,13 @@ export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurn
         .subarray(0, maxPrompt)
         .toString('utf8')
       yield { kind: 'started' }
-      yield* stream(print, input, turnArgs(input, permissions), { cwd, deadline, signal, stdin })
+      yield* stream(print, input, turnArgs(input, permissions, command), {
+        cwd,
+        deadline,
+        signal,
+        stdin,
+        inboxTurn: input.managedMcp?.handle
+      })
     }
   }
 }
