@@ -35,7 +35,7 @@ function sidebarRun(fake: FakeTransport, value: v.InferOutput<typeof conversatio
     turn.events.push(event)
     if (publish) fake.emit(native.updated, event)
   }
-  const approval = scenario === 'approval' || scenario === 'claude'
+  const approval = ['approval', 'claude'].includes(scenario)
   if (scenario === 'claude')
     value.snapshot = v.parse(conversation.entries.snapshot, { ...value.snapshot, providerId: 'claude' })
   record({

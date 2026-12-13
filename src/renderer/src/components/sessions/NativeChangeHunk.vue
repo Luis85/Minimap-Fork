@@ -114,17 +114,13 @@ code,
 }
 .before {
   background: color-mix(in srgb, var(--red) 10%, transparent);
+  --change-sign: '−';
+  --change-color: var(--red);
 }
 .after {
   background: color-mix(in srgb, var(--green) 10%, transparent);
-}
-.before .gutter::after {
-  content: '−';
-  color: var(--red);
-}
-.after .gutter::after {
-  content: '+';
-  color: var(--green);
+  --change-sign: '+';
+  --change-color: var(--green);
 }
 .gutter {
   display: flex;
@@ -140,7 +136,8 @@ code,
   user-select: none;
 }
 .gutter::after {
-  content: '';
+  content: var(--change-sign, '');
+  color: var(--change-color, currentColor);
   width: 1ch;
   margin-left: 5px;
 }
