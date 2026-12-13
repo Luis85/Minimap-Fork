@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 35: M14 · Begleitflächen beim Arbeiten im Chat offen halten
 
 **What to build:** Im selben Arbeitsbereich chatten, prüfen und Änderungen verfolgen.
@@ -8,8 +12,8 @@
 
 ## Abnahmekriterien
 
-- [ ] Vorschau, Änderungen, Plan, Team und Terminal über bestehende Ansichten erreichbar machen. Zwischenflächen ohne Verlust des Chatentwurfs wechseln.
-- [ ] Breite und schmale Felder, Tastatur, Fokus, Wiederöffnung und sichere Rückkehr nach Neustart prüfen. Keine doppelte Bedienung von Sessions oder Gästen.
+- [x] Vorschau, Änderungen, Plan, Team und Terminal über bestehende Ansichten erreichbar machen. Zwischenflächen ohne Verlust des Chatentwurfs wechseln.
+- [x] Breite und schmale Felder, Tastatur, Fokus, Wiederöffnung und sichere Rückkehr nach Neustart prüfen. Keine doppelte Bedienung von Sessions oder Gästen.
 
 ## Comments
 
@@ -33,3 +37,5 @@ src/renderer/src/stores/right-sidebar.ts:97 createChatShell
 ```
 
 Der zusätzliche Test prüft die tatsächliche Wahl des Ordners über die Stores für Seitenleiste und Shells. Alle neun Tests in `shells.worktree.test.ts` bestanden.
+
+Abschließend bestanden `npm run check` (10 641 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ed4e2806a`. Der Bericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.

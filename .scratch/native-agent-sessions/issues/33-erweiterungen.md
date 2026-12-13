@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 33: M12 · Erweiterungen bewusst im Chat einsetzen
 
 **What to build:** Bestehende Konfigurationen für Codex und Claude lesen und freigegebene Werkzeuge im richtigen Arbeitsordner nutzen.
@@ -8,8 +12,8 @@
 
 ## Abnahmekriterien
 
-- [ ] Server, Plugins, Skills und Projektanweisungen mit Herkunft und nutzbarem Umfang darstellen. Auswahl und Aktualität vor Verwendung prüfen.
-- [ ] MCP-Werkzeuge nur nach Freigabe aufrufen, Fehler und Ergebnisse sichtbar machen. Anbieterdateien und Zugangsdaten unverändert lassen.
+- [x] Server, Plugins, Skills und Projektanweisungen mit Herkunft und nutzbarem Umfang darstellen. Auswahl und Aktualität vor Verwendung prüfen.
+- [x] MCP-Werkzeuge nur nach Freigabe aufrufen, Fehler und Ergebnisse sichtbar machen. Anbieterdateien und Zugangsdaten unverändert lassen.
 
 ## Comments
 
@@ -33,3 +37,5 @@ src/renderer/src/stores/right-sidebar.ts:97 createChatShell
 ```
 
 Der zusätzliche Test prüft die tatsächliche Wahl des Ordners über die Stores für Seitenleiste und Shells. Alle neun Tests in `shells.worktree.test.ts` bestanden.
+
+Abschließend bestanden `npm run check` (10 641 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ed4e2806a`. Der Bericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.

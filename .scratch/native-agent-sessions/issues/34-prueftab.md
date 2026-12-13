@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 34: M13 · Agenten im Studio-Prüftab arbeiten lassen
 
 **What to build:** Einem Agenten die ausdrücklich freigegebene Vorschau zum Prüfen überlassen und die Kontrolle zurückholen.
@@ -8,8 +12,8 @@
 
 ## Abnahmekriterien
 
-- [ ] Bestehenden Studio-Host, Prüfschritte, Herkunft und Tabbindung verwenden. Lesen, Navigieren, Interaktion, Aufnahme und Erwartungen an die Freigabe binden.
-- [ ] Prüfungen im Chat für beide Anbieter ermöglichen, laufende Schritte und Belege anzeigen. Widerruf, Dokumentwechsel und falsche Session prüfen.
+- [x] Bestehenden Studio-Host, Prüfschritte, Herkunft und Tabbindung verwenden. Lesen, Navigieren, Interaktion, Aufnahme und Erwartungen an die Freigabe binden.
+- [x] Prüfungen im Chat für beide Anbieter ermöglichen, laufende Schritte und Belege anzeigen. Widerruf, Dokumentwechsel und falsche Session prüfen.
 
 ## Comments
 
@@ -33,3 +37,5 @@ src/renderer/src/stores/right-sidebar.ts:97 createChatShell
 ```
 
 Der zusätzliche Test prüft die tatsächliche Wahl des Ordners über die Stores für Seitenleiste und Shells. Alle neun Tests in `shells.worktree.test.ts` bestanden.
+
+Abschließend bestanden `npm run check` (10 641 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ed4e2806a`. Der Bericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 36: M11–M14 · Zusammenspiel prüfen
 
 **What to build:** Anbieter und Studio zusammenführen, soweit für die Chatfunktionen nötig.
@@ -8,8 +12,8 @@
 
 ## Abnahmekriterien
 
-- [ ] Übergabepunkte mit #41 und #36 abgleichen und Grenzen dokumentieren. Keine zweite Registrierung und keine getrennte Studio-Verwaltung.
-- [ ] Beide Anbieter mit lokalen Daten, Ablehnung, Abbruch, Fensterwechsel und Wiederanlauf prüfen. Paket- und Live-Nachweise kenntlich machen.
+- [x] Übergabepunkte mit #41 und #36 abgleichen und Grenzen dokumentieren. Keine zweite Registrierung und keine getrennte Studio-Verwaltung.
+- [x] Beide Anbieter mit lokalen Daten, Ablehnung, Abbruch, Fensterwechsel und Wiederanlauf prüfen. Paket- und Live-Nachweise kenntlich machen.
 
 ## Comments
 
@@ -33,3 +37,5 @@ src/renderer/src/stores/right-sidebar.ts:97 createChatShell
 ```
 
 Der zusätzliche Test prüft die tatsächliche Wahl des Ordners über die Stores für Seitenleiste und Shells. Alle neun Tests in `shells.worktree.test.ts` bestanden.
+
+Abschließend bestanden `npm run check` (10 641 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ed4e2806a`. Der Bericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.

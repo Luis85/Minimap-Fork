@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 32: M11 · Laufzeiten und Protokollfähigkeiten prüfen
 
 **What to build:** Beide Anbieter vor dem Start qualifizieren, ohne den Benutzer an eine einzige CLI-Version zu binden.
@@ -8,8 +12,8 @@
 
 ## Abnahmekriterien
 
-- [ ] Installierte Version und tatsächlich nachgewiesene Fähigkeiten getrennt behandeln. Inkompatible Protokolle erklären, keine Rechte bei einem Upgrade erweitern.
-- [ ] Anmeldung, Konto, Kontingentfehler und Wiederanbindung mit lokalen Testdaten abdecken. Unterstützte und ungeprüfte Kombinationen dokumentieren.
+- [x] Installierte Version und tatsächlich nachgewiesene Fähigkeiten getrennt behandeln. Inkompatible Protokolle erklären, keine Rechte bei einem Upgrade erweitern.
+- [x] Anmeldung, Konto, Kontingentfehler und Wiederanbindung mit lokalen Testdaten abdecken. Unterstützte und ungeprüfte Kombinationen dokumentieren.
 
 ## Comments
 
@@ -33,3 +37,5 @@ src/renderer/src/stores/right-sidebar.ts:97 createChatShell
 ```
 
 Der zusätzliche Test prüft die tatsächliche Wahl des Ordners über die Stores für Seitenleiste und Shells. Alle neun Tests in `shells.worktree.test.ts` bestanden.
+
+Abschließend bestanden `npm run check` (10 641 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ed4e2806a`. Der Bericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.
