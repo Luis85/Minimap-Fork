@@ -30,6 +30,7 @@ Erweitert die Git-Leiste aus [git/06](../git/issues/06-git-leiste-mit-verlauf.md
 - **I18** (2026-12-13, Clickdummy Runde 3): Übersicht der Branches als Mischung. Das Menü unter dem Branch-Namen im Kopf zeigt die lokalen Branches direkt: ✓ am aktuellen, ↑↓ zum Upstream, Zeit; ein Branch in einem Worktree ist gesperrt und nennt ihn. Ganz oben steht „Remote-Branches“ mit der Zahl; es öffnet im Feld eine Tabelle der Branches auf origin (Stand des letzten Fetch) mit dem lokalen Branch, der ihm folgt, dem letzten Commit mit Autor, „Auschecken“ (wenn es keinen lokalen gibt) und „Fetch“. Kein eigener Abschnitt „Branches“ in der Leiste.
 - **I19** (2026-12-13, Clickdummy Runde 3): Löschen. Lokal: ein Knopf mit Mülleimer links vor dem Namen im Menü; gesperrt für den ausgecheckten Branch und für Branches in einem Worktree. Ein zusammengeführter Branch wird nach Rückfrage mit `branch -d` gelöscht, sonst nach deutlicher Rückfrage mit `-D` (I5). Remote: „Löschen“ neben „Auschecken“ in der Tabelle, nach Rückfrage `git push origin --delete` (sichtbar wie jeder Push, I6); gesperrt für den Standard-Branch von origin. Ein lokaler Branch, der ihm folgte, bleibt ohne Upstream. Damit kommt das Löschen auf dem Remote zum Umfang (I3) und in das ADR (02).
 - **I20** (2026-12-13, Clickdummy Runde 3d): Diff-Farben Grün/Rot, weil das bei Diffs Standard ist: hinzugefügte Zeilen mit grünem Hintergrund und grünem ＋, entfernte mit rotem. Im Diff gilt das als bekannte Konvention neben „Farbe ist Zustand“ (DESIGN.md), wo Grün sonst „bereit“ meint. Betrifft die Diff-Ansicht aus git/06.
+- **I21** (2026-12-13, Clickdummy Runde 3d): Branch-Linien im Verlauf bleiben wie in git/06: die Linie des aktuellen Branches grau, jede Seitenlinie in einem eigenen Stufenton der Board-Spalten.
 - **Offen aus Runde 3:** „Auschecken“ eines Remote-Branches nutzt `git switch --track` und trägt den Upstream in `.git/config` ein, eine zweite Änderung der Konfiguration neben `push -u` (I14).
 
 ## Ziel
@@ -60,7 +61,6 @@ Entwickler, die Git kennen (I13). Sie arbeiten oft mit Claude-Sessions im selben
 
 ## Offene Fragen
 
-- Branch-Farben (Diff-Farben entschieden, I20) aus der Liste „Offen für die nächste Runde“ im [README des Clickdummys](../git/prototype/git-leiste/README.md); klärt der Clickdummy.
 - Wie Rückfragen aussehen, wo „Branch löschen“ sitzt und wie Konflikte nach einem Pull (I9) aussehen; klärt der Clickdummy. Die Anordnung ist entschieden (I17).
 
 ## Tickets

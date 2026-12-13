@@ -35,7 +35,7 @@ Mit `&stress` dazu: 25 lokale Branches, 38 auf origin, lange Namen.
 - **Konflikte nach dem Pull** (I9): `#diverged`, dann „Mergen“ oder „Rebasen“ (oder Knopf „Pull mit Konflikt“ in der Prototyp-Leiste). Unter „Änderungen“ steht „Merge läuft – 2 Konflikte“ mit der Gruppe „Konflikte“ (rotes U); ＋ an einer Konfliktdatei merkt sie als gelöst vor (`git add`). Im Feld unten stehen statt Commit: beim Merge die Nachricht des Merge-Commits, dazu „Abbrechen“ (Rückfrage), „Mit Claude lösen“ (startet die Session „Konflikte lösen“, die nach kurzer Zeit beide Dateien löst und vormerkt) und „Fortsetzen“ (erst ohne offene Konflikte). Direkt: `#merging`, `#rebasing`, `#merging&claude`, `#resolved`, `#merging&abort`. Der Schalter „Arbeitsordner: Merge mit Konflikt“ aus git/06 zeigt jetzt denselben Zustand.
 - **Branch löschen**, zwei Varianten (Prototyp-Leiste oder `&delui=menu|context`): „Eintrag im Menü“ (jetzt: „Branch löschen …“ mit Auswahl im Dialog) oder „Rechtsklick auf einen Branch“ in der Liste der Branches mit „Wechseln“, „Name kopieren“, „Löschen …“ (`#branchctx`). Gesperrt mit Grund, wenn ausgecheckt oder in einem Worktree.
 - **Diff-Farben** (`&diffc=accent|green|mono`): Grün/Rot (entschieden, I20; Standard), Blau/Rot aus git/06, oder nur Schrift ohne Hintergrund. Ansehen mit `#diff=2c52606:5&diffc=green`.
-- **Branch-Linien** (`&lanes=stage|own|gray`): Stufentöne wie die Board-Spalten (jetzt), eigene gedämpfte Töne nur für den Graphen, oder alles grau.
+- **Branch-Linien** (`&lanes=stage|own|gray`): Stufentöne wie die Board-Spalten (entschieden, I21; Standard), eigene gedämpfte Töne nur für den Graphen, oder alles grau.
 
 ## Echt und erfunden
 
@@ -70,4 +70,4 @@ Mit `&stress` dazu: 25 lokale Branches, 38 auf origin, lange Namen.
 
 ## Offen für die nächste Runde
 
-- Branch-Linien: welche Variante?
+- Auschecken eines Remote-Branches mit `--track`: klärt das ADR (Ticket 02).
