@@ -16,9 +16,13 @@ const t = useMessages()
       <span class="facts">
         <span v-if="profile.description">{{ profile.description }}</span>
         <span :class="{ 'fact-separator': profile.description }">{{
-          t.inboxProfile.providerModel(t.inboxProfile.claude, t.inboxProfile.models[modelChoice(profile.model)])
+          profile.provider === 'mailbox'
+            ? t.inboxProfile.external
+            : t.inboxProfile.providerModel(t.inboxProfile.claude, t.inboxProfile.models[modelChoice(profile.model)])
         }}</span>
-        <span class="fact-separator">{{ t.inbox.involvement[profile.activation] }}</span>
+        <span class="fact-separator">{{
+          profile.provider === 'mailbox' ? t.inboxProfile.mailbox : t.inbox.involvement[profile.activation]
+        }}</span>
         <span class="fact-separator">{{ t.inboxProfile.capabilities[profile.capabilityProfile] }}</span>
       </span>
       <button class="button edit" type="button" :disabled="busy" @click="$emit('edit', profile.id)">

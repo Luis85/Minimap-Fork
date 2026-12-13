@@ -3,7 +3,7 @@
 import { accessSync, constants, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fuseProblems } from '../lib/fuses.mjs'
-import { macProgramPath, nodePtyVersionProblem } from '../lib/package-check.mjs'
+import { inboxPackageProblems, macProgramPath, nodePtyVersionProblem } from '../lib/package-check.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const app = resolve(process.argv[2] ?? join(root, 'dist', 'mac-arm64', 'Minimap.app'))
@@ -42,6 +42,7 @@ if (existsSync(prebuilds)) {
   if (foreign.length) problems.push(`Fremde Binärdateien im Paket: ${foreign.join(', ')}`)
 }
 
+problems.push(...inboxPackageProblems(resources, 'minimap-inbox'))
 if (problems.length) {
   for (const problem of problems) console.error(problem)
   process.exit(1)

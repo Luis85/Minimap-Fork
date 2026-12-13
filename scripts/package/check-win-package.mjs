@@ -7,14 +7,14 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fuseProblems } from '../lib/fuses.mjs'
-import { jobObjectProblem, nodePtyVersionProblem } from '../lib/package-check.mjs'
+import { inboxPackageProblems, jobObjectProblem, nodePtyVersionProblem } from '../lib/package-check.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const unpacked = resolve(process.argv[2] ?? join(root, 'dist', 'win-unpacked'))
 const nodePty = join(unpacked, 'resources', 'app.asar.unpacked', 'node_modules', 'node-pty')
 const prebuilds = join(nodePty, 'prebuilds', 'win32-x64')
 
-const problems = []
+const problems = inboxPackageProblems(join(unpacked, 'resources'), 'minimap-inbox.exe')
 const wanted = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies['node-pty']
 const versionProblem = nodePtyVersionProblem(nodePty, wanted)
 if (versionProblem) problems.push(versionProblem)

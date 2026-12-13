@@ -18,6 +18,7 @@ import {
   stat,
   writeText
 } from './entries'
+import { childNames } from './child-names'
 import { folderAt, readTextAt } from './read'
 import { sha1OfBytes, sha256OfText } from '../node-hash'
 import { checkReference, resolve } from './resolve'
@@ -44,6 +45,7 @@ export const environmentFiles: EnvironmentFiles = {
   },
   createExclusive,
   makeFolder,
+  childNames,
   remove,
   probeMove,
   list,

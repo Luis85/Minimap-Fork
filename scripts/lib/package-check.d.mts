@@ -2,3 +2,4 @@
 export declare function jobObjectProblem(packaged: string, built: string): string | undefined
 export declare function macProgramPath(app: string, productName?: string): string
 export declare function nodePtyVersionProblem(nodePty: string, wanted: string): string | undefined
+export declare function inboxPackageProblems(resources: string, program: string): string[]

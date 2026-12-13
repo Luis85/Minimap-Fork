@@ -21,6 +21,7 @@ interface ClaudeRunOptions {
 }
 
 export interface ClaudePrintOptions {
+  inboxTurn?: string | undefined
   cwd?: string | undefined
   stdin: string
   deadline: number

@@ -140,7 +140,7 @@ async function replaceWith(
 
 /**
  * So scheitert `link` auf einem Dateisystem ohne harte Verweise (FAT, exFAT,
- * manche Netzlaufwerke). Dann legt `writeText` wie `createExclusive` an.
+ * manche Netzlaufwerke). Nur ohne Vorgabe zur Atomizität darf dann der Ersatzweg schreiben.
  */
 const NO_HARD_LINKS = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EXDEV', 'EMLINK'])
 
@@ -149,14 +149,14 @@ const encodingOf = (data: string | Uint8Array): { encoding?: 'utf8' } =>
   typeof data === 'string' ? { encoding: 'utf8' } : {}
 
 /** `'absent'`: `link` prüft und veröffentlicht in einem Schritt. */
-async function linkNewFile(temp: string, target: string): Promise<'saved' | 'exists' | 'fallback'> {
+async function linkNewFile(temp: string, target: string, mode?: 'atomic'): Promise<'saved' | 'exists' | 'fallback'> {
   try {
     await link(temp, target)
     return 'saved'
   } catch (error) {
     const code = codeOf(error)
     if (code === 'EEXIST') return 'exists'
-    if (NO_HARD_LINKS.has(code ?? '')) return 'fallback'
+    if (!mode && NO_HARD_LINKS.has(code ?? '')) return 'fallback'
     throw error
   }
 }
@@ -165,10 +165,11 @@ async function createFrom(
   temp: string,
   target: string,
   data: string | Uint8Array,
-  canPublish?: () => Promise<boolean>
+  canPublish?: () => Promise<boolean>,
+  mode?: 'atomic'
 ): Promise<'saved' | 'exists' | 'changed'> {
   if (canPublish && !(await canPublish())) return 'changed'
-  const result = await linkNewFile(temp, target)
+  const result = await linkNewFile(temp, target, mode)
   if (result !== 'fallback') return result
   if (canPublish && !(await canPublish())) return 'changed'
   try {
@@ -277,14 +278,15 @@ export const writeTextAt = (
 export function createExclusiveAt(
   target: string,
   data: string | Uint8Array,
-  canPublish?: () => Promise<boolean>
+  canPublish?: () => Promise<boolean>,
+  mode?: 'atomic'
 ): Promise<'created' | 'exists' | 'changed'> {
   return marked(target, async () => {
     await sweep(target)
     const temp = newTemp(target)
     try {
       await writeFile(temp, data, { ...encodingOf(data), flag: 'wx', flush: true })
-      const result = await createFrom(temp, target, data, canPublish)
+      const result = await createFrom(temp, target, data, canPublish, mode)
       return result === 'saved' ? 'created' : result
     } finally {
       await rm(temp, { force: true }).catch(() => undefined)

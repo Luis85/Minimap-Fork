@@ -6,6 +6,8 @@ import type {
   NewChatInput,
   SendChatMessage
 } from '../../../shared/agent-inbox/chat-writes'
+import { inboxArtifacts } from '../../../shared/contract/inbox-artifacts'
+import type { CopyArtifactInput, CopyArtifactResult } from '../../../shared/agent-inbox/artifacts'
 import { inbox } from '../../../shared/contract/inbox'
 import { inboxRequest, inboxWriteRefusals } from '../agent-inbox/ipc'
 import { api } from '../app/api'
@@ -17,6 +19,11 @@ import { useSidebarStore } from './sidebar'
 export const useInboxChatWrites = defineStore('inbox-chat-writes', () => {
   const explorer = useExplorerStore()
   return {
+    copyArtifact: (input: CopyArtifactInput): Promise<CopyArtifactResult> =>
+      inboxRequest(inboxArtifacts.copy.input, input, api.inboxArtifacts.copy, {
+        invalid: { reason: 'outside' },
+        failed: { reason: 'failed' }
+      }),
     create: (input: NewChatInput): Promise<ChatWriteResult> =>
       inboxRequest(inbox.createChat.input, input, api.inbox.createChat, inboxWriteRefusals),
     send: (input: SendChatMessage): Promise<ChatWriteResult> =>

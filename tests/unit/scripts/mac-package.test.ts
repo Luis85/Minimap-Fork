@@ -28,6 +28,8 @@ describe('Paket für Apple Silicon', () => {
     // @electron/fuses liest im Framework die Kennung, Version 1 und acht Schalter.
     add(framework, 'dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX\x01\x08' + '00001100')
     add('Resources/app.asar')
+    add('Resources/bin/minimap-inbox')
+    add('Resources/licenses/Node-26.15.0.txt')
     add('Resources/licenses/THIRD-PARTY-LICENSES.txt')
     add('Resources/licenses/CascadiaMono-OFL.txt')
     add(`${pty}/package.json`, JSON.stringify({ version: manifest.dependencies['node-pty'] }))
@@ -48,6 +50,8 @@ describe('Paket für Apple Silicon', () => {
     expect(result.status).toBe(1)
     for (const name of [
       'app.asar',
+      'minimap-inbox',
+      'Node-26.15.0.txt',
       'node-pty',
       'pty.node',
       'spawn-helper',

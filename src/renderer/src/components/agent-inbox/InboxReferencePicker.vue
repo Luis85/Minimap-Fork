@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
+import { computed, ref } from 'vue'
+import { useInboxPopover } from '../../composables/use-inbox-popover'
 import { referenceKey, type InboxReference } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -9,12 +10,8 @@ const props = defineProps<{ inline?: boolean }>()
 const selection = defineModel<InboxReference[]>({ required: true })
 const t = useMessages()
 const workflow = useWorkflowStateStore()
-const opened = ref(false)
 const query = ref('')
-const id = useId()
-const trigger = useTemplateRef('trigger')
-const search = useTemplateRef('search')
-const options = useTemplateRef('options')
+const { id, triggerStyle, panelStyle, escape, move, opened } = useInboxPopover('top', () => props.inline)
 const rows = computed<Row[]>(() => [
   ...(workflow.config?.epics ?? []).map(({ id, title }): Row => ({ reference: { kind: 'epic', id }, label: title })),
   ...workflow.features.flatMap(({ id, path, title }): Row[] => [
@@ -45,35 +42,6 @@ function toggle(reference: InboxReference): void {
     : [...selection.value, reference]
 }
 
-async function open(): Promise<void> {
-  opened.value = !opened.value
-  if (opened.value) {
-    await nextTick()
-    search.value?.focus()
-  }
-}
-
-function focusIndex(key: string, current: number, count: number): number {
-  if (key === 'ArrowDown') return current + 1
-  return current < 0 ? count - 1 : current - 1
-}
-
-function move(event: KeyboardEvent): void {
-  const buttons = Array.from(options.value?.querySelectorAll('button') ?? [])
-  const at = buttons.findIndex((button) => button === event.target)
-  const next = focusIndex(event.key, at, buttons.length)
-  if (next < 0) search.value?.focus()
-  else buttons[Math.min(next, buttons.length - 1)]?.focus()
-}
-
-function escape(event: KeyboardEvent): void {
-  if (!opened.value) return
-  event.stopPropagation()
-  event.preventDefault()
-  opened.value = false
-  trigger.value?.focus()
-}
-
 function chooseFirst(): void {
   const first = matches.value[0]
   if (first) toggle(first.reference)
@@ -94,15 +62,14 @@ function summary(): string {
       class="button"
       :class="{ quiet: !inline }"
       type="button"
-      :aria-expanded="opened"
+      :style="triggerStyle"
       :aria-controls="id"
-      @click="open"
+      :popovertarget="id"
     >
       {{ summary() }}
     </button>
-    <div v-if="opened" :id="id" class="reference-options">
+    <div :id="id" ref="panel" class="reference-options" popover="auto" :style="panelStyle" @toggle="opened">
       <input
-        ref="search"
         v-model="query"
         type="search"
         :aria-label="t.inbox.chatWrites.referenceSearch"
@@ -111,12 +78,7 @@ function summary(): string {
         @keydown.down.prevent="move"
         @keydown.enter.prevent.stop="chooseFirst"
       />
-      <ul
-        ref="options"
-        :aria-label="t.inbox.chatWrites.references"
-        @keydown.up.prevent="move"
-        @keydown.down.prevent="move"
-      >
+      <ul :aria-label="t.inbox.chatWrites.references" @keydown.up.prevent="move" @keydown.down.prevent="move">
         <li v-for="row in matches" :key="key(row.reference)" :class="{ ticket: row.reference.kind === 'ticket' }">
           <button type="button" :aria-pressed="selected(row.reference)" @click="toggle(row.reference)">
             <span>{{ row.label }}</span>
@@ -138,25 +100,30 @@ function summary(): string {
   justify-content: space-between;
 }
 .reference-options {
-  position: absolute;
-  z-index: 3;
-  inset-block-end: 100%;
-  inset-inline-end: 0;
-  width: min(320px, 70vw);
+  position: fixed;
+  inset: auto;
+  margin: 6px 0;
+  max-height: calc(100% - 12px);
+  width: min(380px, calc(100vw - 24px));
+  max-width: 100%;
+  color: var(--text);
+  overflow: hidden;
   border: 1px solid var(--line);
   background: var(--surface);
   padding: 8px;
   border-radius: 8px;
 }
-.inline .reference-options {
-  position: static;
-  width: 100%;
+.reference-options:popover-open {
+  display: flex;
+  flex-direction: column;
 }
 .reference-options input {
   width: 100%;
 }
 ul {
-  max-height: 220px;
+  min-height: 0;
+  height: 220px;
+  overscroll-behavior: contain;
   overflow: auto;
   margin: 4px 0 0;
   padding: 0;
@@ -174,7 +141,7 @@ li button {
   padding: 5px 8px;
 }
 li button[aria-pressed='true'] {
-  background: var(--selection);
+  background: var(--selected);
 }
 small {
   color: var(--muted);

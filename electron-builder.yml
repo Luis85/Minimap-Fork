@@ -38,6 +38,11 @@ mac:
   # macOS-Raster: Logo auf 824 von 1024 Pixeln, Quelle docs/brand/minimap-logo.svg.
   icon: build/icon-mac.png
   fileOptions:
+    extraResources:
+      - from: build/licenses
+        to: licenses
+      - from: artifacts/inbox/minimap-inbox
+        to: bin/minimap-inbox
     files:
       - out/**
       - package.json
@@ -47,9 +52,6 @@ mac:
       - "!node_modules/node-pty/build/**"
       - "!node_modules/**/*.{pdb,map}"
       - "!node_modules/node-pty/lib/**/*.test.js"
-    extraResources:
-      - from: build/licenses
-        to: licenses
   target:
     - target: dir
       arch: arm64
@@ -75,7 +77,8 @@ win:
     extraResources:
       - from: build/licenses
         to: licenses
-      # Job-Objekt je Terminal (ADR 0018), außerhalb des asar-Archivs.
+      - from: artifacts/inbox/minimap-inbox.exe
+        to: bin/minimap-inbox.exe
       # Im CI ersetzt native:job-object den lokalen Prebuild vor dem Paketbau (terminal/58).
       # Der Helfer lädt ihn aus resources/job-object (`jobObjectAddon` in win32/pty.ts).
       - from: native/job-object/prebuilds/win32-x64/job_object.node
@@ -101,3 +104,5 @@ linux:
     extraResources:
       - from: build/licenses
         to: licenses
+      - from: artifacts/inbox/minimap-inbox
+        to: bin/minimap-inbox

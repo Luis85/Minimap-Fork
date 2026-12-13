@@ -55,6 +55,7 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
         })
       ),
     listWorktrees: (repo) => inRepo(repo, [...WORKTREE, 'list', '--porcelain']),
+    trackedInbox: (repo) => inRepo(repo, ['ls-files', '--cached', '-z', '--', '.minimap/chats/']),
     countCommits: (repo, base, branch) =>
       withRefs([base, branch], () => inRepo(repo, ['rev-list', '--count', `${base}..${branch}`, '--'])),
     committedPaths: (repo, base, branch, folder) =>

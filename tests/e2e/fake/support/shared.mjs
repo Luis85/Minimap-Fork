@@ -271,9 +271,9 @@ export async function assetShot(name) {
   await capture(name, directory)
 }
 
-export async function capture(name, directory = process.env.MINIMAP_E2E_SCREENSHOTS) {
+export async function capture(name, directory = process.env.MINIMAP_E2E_SCREENSHOTS, width = 1200, height = 800) {
   if (!directory) return
-  await host.viewport.set(1200, 800)
+  await host.viewport.set(width, height)
   // Im Bild ein neutraler Pfad statt des Testordners unter %TEMP% mit dem Namen des Nutzers (Nachlauf 02).
   const shownPath = await inPage(() => {
     const path = document.querySelector('.statusbar span')
