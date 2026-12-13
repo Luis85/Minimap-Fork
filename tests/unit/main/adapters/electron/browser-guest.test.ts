@@ -33,6 +33,12 @@ describe('View-Adapter: Lage, Tabwechsel und Einfrieren', () => {
     expect(window.contentView.removeChildView).toHaveBeenCalledWith(view())
   })
 
+  it('schaltet JS-Dialoge schon in der View ab, bevor CDP sie abfangen kann (S16)', async () => {
+    const { open, view } = setup()
+    await open()
+    expect(view().options.webPreferences).toMatchObject({ disableDialogs: true, sandbox: true })
+  })
+
   it('fragt einen abgenommenen (inaktiven) Tab nicht über CDP', async () => {
     const { host, open, view } = setup()
     const document = await open()
