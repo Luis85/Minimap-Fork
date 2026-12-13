@@ -1,5 +1,14 @@
 import { nativeQueue } from './native-queue'
 export const nativeChat = {
+  historySave: {
+    warning: 'Chatverlauf nicht gespeichert',
+    detail:
+      'Beim Beenden können Antworten verloren gehen. Bleibe im Chat, um erneut zu speichern oder den Text zu kopieren.',
+    stay: 'Zurück',
+    leave: 'Trotzdem schließen',
+    retry: 'Verlauf erneut speichern',
+    failed: 'Speichern fehlgeschlagen. Kopiere wichtige Antworten vor dem Schließen.'
+  },
   discovery: {
     label: 'Weitere Verläufe',
     title: 'Weitere Gespräche im Chatprofil',

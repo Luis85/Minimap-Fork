@@ -7,7 +7,10 @@ export const reviewHandoff = {
   hasDraft: '(Entwurf vorhanden)',
   occupied: 'Dieser Chat enthält bereits einen Entwurf. Wähle ein anderes Ziel.',
   discard: 'Auftrag und Text verwerfen',
+  recheck: 'Erneut prüfen',
   draft: {
+    restored: 'Entwurf wiederhergestellt. Prüfe Quelle und Chat vor dem Senden.',
+    sent: 'Auftrag bereits angenommen. Der Text bleibt zum Kopieren erhalten.',
     ready: 'Entwurf aus dem Dokument',
     pending: 'Auftrag wird geprüft',
     outdated: 'Dokument, Rückmeldungen oder Chat haben sich geändert. Bereite den Auftrag erneut vor.',

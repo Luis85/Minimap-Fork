@@ -256,7 +256,8 @@ export function useNativeChat(sessionId: SessionId) {
         !feed.observing.value &&
         !disconnected.value &&
         !feed.persisted.conflict.value &&
-        pending.unchanged()
+        pending.unchanged(),
+      feed.persisted.commit
     )
   }
   async function steer() {

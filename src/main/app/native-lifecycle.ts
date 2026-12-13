@@ -2,6 +2,9 @@ import type { AbsolutePath } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { createNativeFolders, type createWorktrees } from '../git'
 import type { Page } from '../ports/page'
+import type { DialogHost } from '../ports/host-dialog'
+import { runningShells, type Quit } from '../quit'
+import { messages } from '../../shared/i18n/current'
 import type { ClosePermission, WindowRegistry } from '../ports/window-registry'
 import { createNativeSessions, type Sessions } from '../sessions'
 import type { SessionOwnership } from '../providers'
@@ -62,6 +65,21 @@ export function nativeRegistry(
   )
 }
 
+export async function confirmHistory(page: Page | null, dialog: Pick<DialogHost, 'message'>, saved: boolean) {
+  if (saved) return true
+  const text = messages().nativeChat.historySave
+  return (
+    (await dialog.message(page, {
+      kind: 'warning',
+      message: text.warning,
+      detail: text.detail,
+      buttons: [text.stay, text.leave],
+      defaultId: 0,
+      cancelId: 0
+    })) === 1
+  )
+}
+
 interface ActiveRuns {
   runningCount(root: AbsolutePath): number
   stop(root: AbsolutePath): Promise<void>
@@ -72,20 +90,53 @@ export async function allowClose(
   windows: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>,
   native: ActiveRuns,
   shells: number,
-  ask: (count: number) => Promise<boolean>
+  ask: (count: number) => Promise<boolean>,
+  confirmSave?: (root: AbsolutePath) => Promise<boolean>
 ): Promise<ClosePermission | false> {
   const root = windows.environmentOf(page)?.path
   const another = () =>
     windows.environmentPages().some((item) => item.page.id !== page.id && item.environment.path === root)
   const count = root && !another() ? native.runningCount(root) : 0
-  if (!shells && !count) return true
-  if (!(await ask(count))) return false
-  if (!root || !count) return true
+  if ((shells || count) && !(await ask(count))) return false
+  if (!root || another()) return true
+  if (!count) return confirmSave ? confirmSave(root) : true
   return {
     async stop() {
-      if (!another()) await native.stop(root)
+      if (another()) return
+      await native.stop(root)
+      // Das Stoppen selbst kann die letzte Antwort oder den Abschluss liefern.
+      return confirmSave?.(root)
     }
   }
+}
+
+export async function closeNativeWindow(
+  page: Page,
+  windows: WindowRegistry,
+  native: ReturnType<typeof nativeRegistry>,
+  terminals: ReturnType<typeof createTerminals>,
+  quit: Quit,
+  dialog: DialogHost,
+  scopeOf: ScopeOf
+) {
+  const count = await runningShells(terminals, page)
+  return allowClose(
+    page,
+    windows,
+    native,
+    count,
+    (runs) => quit.askCloseWindow(page, count, { dialog, scopeOf, windows }, runs),
+    (root) => confirmHistory(page, dialog, native.flushHistory(root))
+  )
+}
+
+export async function finishNativeChats(
+  native: Pick<ReturnType<typeof nativeRegistry>, 'stop' | 'flushHistory'>,
+  page: Page | null,
+  dialog: Pick<DialogHost, 'message'>
+) {
+  await native.stop()
+  return confirmHistory(page, dialog, native.flushHistory())
 }
 
 export function nativeFoldersFor(

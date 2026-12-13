@@ -24,7 +24,7 @@ const missing: PreviewRead = { kind: 'unavailable', reason: 'missing' }
 const noPreview = { kind: 'none' } as const
 
 /** Die Übergabe bezieht sich auf den LF-Text. Ein lokaler Entwurf gilt nur mit unveränderter Dateibasis. */
-export async function reviewCurrent(
+export async function reviewSource(
   files: EnvironmentFiles,
   appData: AppData,
   root: AbsolutePath,
@@ -32,11 +32,16 @@ export async function reviewCurrent(
   version: string
 ) {
   const disk = await readPreview(files, root, path)
-  if (disk.kind !== 'text' || disk.truncated) return false
+  if (disk.kind !== 'text' || disk.truncated) return null
   const local = readMarkdownDraft(appData, root, path)
-  if ('reason' in local) return false
-  if (local.draft && local.draft.baseHash !== disk.hash) return false
-  return files.hash.sha256OfText(toLf(local.draft?.text ?? disk.text)) === version
+  if ('reason' in local) return null
+  if (local.draft && local.draft.baseHash !== disk.hash) return null
+  const text = toLf(local.draft?.text ?? disk.text)
+  return files.hash.sha256OfText(text) === version ? text : null
+}
+
+export async function reviewCurrent(...args: Parameters<typeof reviewSource>) {
+  return (await reviewSource(...args)) !== null
 }
 
 /** Prüft bei einer gezielten Rücknahme erneut den vollständigen Dateistand einschließlich BOM. */

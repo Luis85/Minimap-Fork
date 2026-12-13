@@ -20,7 +20,7 @@ import { startAllowed, bounded, recoverActive, sameThread } from './native-recov
 import { nativeAnswers } from './native-answers'
 
 type Conversation = NativeEntry['conversation']
-type Save = (later?: boolean) => NativeReply<true>
+type Save = (later?: boolean, entry?: NativeEntry) => NativeReply<true>
 
 /** Ereignisse bis zur Bestätigung der Wiederanbindung, unabhängig vom Puffer für die Ansicht. */
 const recoveryBufferSize = 128
@@ -77,7 +77,7 @@ export function createNativeConversation(
     if (next.phase !== 'active') release()
     const transient = event.kind === 'text-delta' || interim
     if (!transient) entry.lastActivity = Date.now()
-    save(transient)
+    save(transient, entry)
     if (!transient) changed(entry.environment)
     events.publish(event)
   }

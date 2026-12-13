@@ -146,6 +146,7 @@ export const native = {
   start: request('native.start', { in: draft, out: current }),
   steer: request('native.steer', { in: nativeSteer, out: accepted }),
   saveDraft: request('native.save-draft', { in: draftWrite, out: accepted }),
+  saveHistory: request('native.save-history', { in: sessionId, out: accepted }),
   interrupt: request('native.interrupt', { in: nativeInterrupt, out: accepted }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),

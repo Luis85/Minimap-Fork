@@ -264,6 +264,10 @@ export function routeNative(
     fork: (input, page) => write(page, input.sessionId, (item) => sessions.fork(item.entry.environment, input)),
     saveDraft: (input, page) =>
       write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
+    saveHistory: (id, page) =>
+      run<true>(page, id, (item) =>
+        sessions.flushHistory(item.entry.environment) ? { value: true } : { reason: 'storage' }
+      ),
     steer: (input, page) => write(page, input.sessionId, (item) => item.steer(input)),
     changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
     team: (id, page) => write(page, id, (item) => team.state(item)),

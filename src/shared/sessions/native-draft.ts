@@ -2,9 +2,19 @@ import * as v from 'valibot'
 import { prompt } from '../contract/values'
 import { nativePlan } from './native-plan'
 import { nativeMessage } from './native-provider'
-import { identifier, options, nativeSessionId } from './native-values'
+import { identifier, options, nativeSessionId, sequence } from './native-values'
+import { markdownPath } from '../markdown-draft'
+import { reviewReference } from '../review-notes'
 
-// Nur Namen von Anhängen. Lauf-IDs, Freigaben und automatisches Weitersenden sind flüchtig.
+// Keine Dateiinhalte oder Versandfreigaben. Die Auftragskennung schützt vor erneutem Senden.
+const reviewDraft = v.strictObject({
+  path: markdownPath,
+  version: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)),
+  notes: v.array(reviewReference),
+  expected: v.nullable(v.pipe(v.string(), v.uuid())),
+  sequence,
+  commandId: v.exactOptional(identifier)
+})
 const message = {
   quote: v.pipe(v.string(), v.maxLength(4096)),
   references: nativeMessage.references
@@ -16,6 +26,7 @@ const savedOptions = v.pipe(
 const queued = v.strictObject({ ...message, id: identifier, text: nativeMessage.prompt, options: savedOptions })
 export const savedDraft = v.strictObject({
   revision: identifier,
+  review: v.exactOptional(reviewDraft),
   plan: v.optional(nativePlan),
   planning: v.optional(v.literal(true)),
   ...message,

@@ -122,6 +122,7 @@ it('prüft vor dem Senden die LF-Fassung, den lokalen Entwurf und seine Dateibas
   const disk = 'Plan\r\n'
   await writeFile(file, disk)
   const current = (text: string) => route.call(preview.reviewCurrent, { path, version: sha256OfText(text) }, sender)
+  const restore = () => route.call(preview.reviewSource, { path, version: sha256OfText('Entwurf') }, sender)
   expect(await current('Plan\n')).toBe(true)
   expect(await current('Entwurf')).toBe(false)
   await route.call(
@@ -130,7 +131,9 @@ it('prüft vor dem Senden die LF-Fassung, den lokalen Entwurf und seine Dateibas
     sender
   )
   expect(await current('Entwurf')).toBe(true)
+  expect(await restore()).toBe('Entwurf')
   expect(await current('Plan\n')).toBe(false)
   await writeFile(file, 'Anderer Inhalt')
   expect(await current('Entwurf')).toBe(false)
+  expect(await restore()).toBeNull()
 })

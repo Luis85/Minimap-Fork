@@ -9,6 +9,8 @@ import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { session } from '@tests/unit/builders'
 
 const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
 const config = { cwd: '/repo', model: 'm', effort: null, profile: 'read-only' }
@@ -79,6 +81,23 @@ async function open(value = initial, language: 'de' | 'en' = 'de') {
   await flushPromises()
   return { ...result, start, interrupt, replay, unsubscribe }
 }
+
+it('bietet für eine ungesicherte Antwort nur erneutes Speichern an', async () => {
+  const { wrapper, pinia, api, start } = await open(running)
+  const sessions = useSessionsStore(pinia)
+  sessions.sessions = [session({ id: sessionId, kind: 'native', historyUnsaved: true })]
+  api.native.saveHistory.mockResolvedValueOnce({ reason: 'storage' }).mockResolvedValueOnce({ value: true })
+  await flushPromises()
+  await wrapper.get('.save-history').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('Kopiere wichtige Antworten')
+  await wrapper.get('.save-history').trigger('click')
+  expect(api.native.saveHistory).toHaveBeenCalledWith(sessionId)
+  expect(start).not.toHaveBeenCalled()
+  sessions.sessions = [session({ id: sessionId, kind: 'native' })]
+  await flushPromises()
+  expect(wrapper.find('.save-history').exists()).toBe(false)
+})
 
 it('zeigt beim Beobachten weder Eingabe noch Warteschlange und prüft den Zugriff erneut', async () => {
   const observed = { ...initial, observing: true as const }

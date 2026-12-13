@@ -97,7 +97,7 @@ export function createWindows(
       if (!(await leave.askToLeave(window.page, dialog, scopeOf)) || window.isDestroyed()) return
       const permission = prior ?? (await mayCloseShells(window.page))
       if (!permission || window.isDestroyed()) return
-      if (permission !== true) await permission.stop()
+      if (permission !== true && (await permission.stop()) === false) return
       if (window.isDestroyed()) return
       confirmed = true
       window.close()

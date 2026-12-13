@@ -15,7 +15,8 @@ export interface ReviewSource {
 export interface PendingReview extends ReviewSource {
   expected: string | null
   sequence: number
-  state: 'ready' | 'pending' | 'outdated' | 'unclear'
+  commandId?: string
+  state: 'ready' | 'pending' | 'outdated' | 'unclear' | 'restored' | 'sent'
 }
 
 interface Message {

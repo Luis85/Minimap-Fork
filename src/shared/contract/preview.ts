@@ -68,12 +68,14 @@ const drawingPart = v.union([
   v.string(),
   v.object({ tag: v.string(), attributes: v.record(v.string(), v.string()) })
 ])
+const reviewVersion = v.strictObject({
+  path: v.pipe(markdownPath, v.brand('EntryPath')),
+  version: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
+})
 export const preview = {
+  reviewSource: request('preview.review-source', { in: reviewVersion, out: v.nullable(v.string()), reads: true }),
   reviewCurrent: request('preview.review-current', {
-    in: v.strictObject({
-      path: v.pipe(markdownPath, v.brand('EntryPath')),
-      version: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
-    }),
+    in: reviewVersion,
     out: v.boolean(),
     reads: true
   }),

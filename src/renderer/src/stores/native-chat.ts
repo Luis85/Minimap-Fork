@@ -44,6 +44,7 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   }
   return {
     verifyPreview: api.native.verifyPreview,
+    saveHistory: api.native.saveHistory,
     saveDraft,
     steer,
     draftFor,

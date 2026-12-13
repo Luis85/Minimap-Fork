@@ -7,7 +7,10 @@ export const reviewHandoff = {
   hasDraft: '(draft present)',
   occupied: 'This chat already contains a draft. Choose another destination.',
   discard: 'Discard request and text',
+  recheck: 'Check again',
   draft: {
+    restored: 'Draft restored. Check the source and chat before sending.',
+    sent: 'Request already accepted. You can still copy the text.',
     ready: 'Draft from document',
     pending: 'Checking request',
     outdated: 'The document, feedback or chat has changed. Prepare the request again.',

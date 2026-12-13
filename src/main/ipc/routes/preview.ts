@@ -7,6 +7,7 @@ import type { Settings } from '../../settings'
 import type { AppData } from '../../ports/app-data'
 import {
   reviewCurrent,
+  reviewSource,
   markdownCurrent,
   createMarkdownHistory,
   exportDiagram,
@@ -54,6 +55,8 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
     return { ...policy, bytes: policy.mib * 1024 * 1024 }
   })
   return router.area(preview, {
+    reviewSource: ({ path, version }, sender) =>
+      reviewSource(files, parts.appData, environmentPathOf(sender), path, version),
     reviewCurrent: ({ path, version }, sender) =>
       reviewCurrent(files, parts.appData, environmentPathOf(sender), path, version),
     markdownCurrent: ({ path, expectedHash }, sender) =>

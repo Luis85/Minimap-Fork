@@ -140,6 +140,8 @@ describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
       items: [{ id: 'one', text: 'Später', quote: '', references: [], options }]
     }
     const input = { sessionId, previous: null, draft }
+    expect(await call(native.saveHistory, sessionId, other)).toEqual({ reason: 'missing' })
+    expect(await call(native.saveHistory, sessionId, a)).toEqual({ value: true })
     expect(await call(native.saveDraft, input, other)).toEqual({ reason: 'missing' })
     expect(await call(native.saveDraft, input, a)).toEqual({ value: true })
     expect(await call(native.overview, undefined, b)).toMatchObject({

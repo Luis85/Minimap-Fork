@@ -29,13 +29,12 @@ import { worktreeParts } from './worktree-parts'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
-import type { ClosePermission } from '../ports/window-registry'
 import { createSessions, sessionActions } from '../sessions'
 import { composeInbox } from './inbox-lifecycle'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
-import { allowClose, nativeFoldersFor, nativePreview, nativeRegistry } from './native-lifecycle'
+import * as chats from './native-lifecycle'
 import { composeProviders, registeredChat } from './provider-registry'
 import { createProviderPolicy, createSessionOwnership } from '../providers'
 import { targets } from '../../shared/provider-settings'
@@ -185,12 +184,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
   const language = createLanguage(settings, () => shell.preferredLanguages())
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
-  const mayCloseShells = async (page: Page): Promise<ClosePermission | false> => {
-    const count = await runningShells(terminals, page)
-    return allowClose(page, registry, nativeSessions, count, (native) =>
-      quit.askCloseWindow(page, count, { dialog, scopeOf, windows: registry }, native)
-    )
-  }
+  const mayCloseShells = (page: Page) =>
+    chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf)
   const windows = parts.windows({
     // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
     host: platform.id,
@@ -267,7 +262,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     worktrees,
     wake: studioTool.wake
   })
-  const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
+  const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const { autopilot } = own(
     autopilotWiring(
@@ -291,8 +286,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
 
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
-  const preview = own(nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
+  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
+  const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
   const claudeStatus = claudeStatusKeeper(
@@ -401,8 +396,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const quitting = quitFlow(
     { on, quit: shell.quit.bind(shell) },
     {
-      ask: () =>
-        quit.mayQuit({
+      ask: async () =>
+        (await quit.mayQuit({
           ...actions.stop,
           openSessions: sessions.openWindowSessions,
           runningShells: () => runningShells(terminals),
@@ -411,12 +406,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           dialog,
           windows: registry,
           log
-        }),
+        })) && chats.finishNativeChats(nativeSessions, registry.focusedPage(), dialog),
       // Ohne Umgebung und ohne Stoppen gibt es nichts zu fragen; dann hält nichts das Beenden an.
       quiet: () =>
         registry.environmentPages().length === 0 &&
         !terminals.anyStopping() &&
         !inboxDelivery.runningCount() &&
+        !nativeSessions.outstanding() &&
         !nativeSessions.runningCount(),
       steps: lifecycle.quitSteps,
       log,

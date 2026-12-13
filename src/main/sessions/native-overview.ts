@@ -47,13 +47,25 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
 function hasDraft({ draft }: NativeEntry) {
   return (
     !!draft &&
-    !!(draft.plan || draft.planning || draft.text || draft.quote || draft.references.length || draft.items.length)
+    !!(
+      draft.review ||
+      draft.plan ||
+      draft.planning ||
+      draft.text ||
+      draft.quote ||
+      draft.references.length ||
+      draft.items.length
+    )
   )
 }
 
 type Overview = SessionList & { reason?: NativeReason }
 type Listener = (list: Overview) => void
-export function nativeOverview(entries: () => NativeReply<NativeEntry[]>, save: () => NativeReply<true>) {
+export function nativeOverview(
+  entries: () => NativeReply<NativeEntry[]>,
+  save: () => NativeReply<true>,
+  unsaved?: (entry: NativeEntry) => boolean
+) {
   let revision = 0
   const accounts = new Map<string, number>()
   function summarize(entry: NativeEntry) {
@@ -61,7 +73,9 @@ export function nativeOverview(entries: () => NativeReply<NativeEntry[]>, save: 
     const key = JSON.stringify([providerId, accountId])
     const number = accounts.get(key) ?? accounts.size + 1
     accounts.set(key, number)
-    return summary(entry, number)
+    const row = summary(entry, number)
+    if (unsaved?.(entry)) row.historyUnsaved = true
+    return row
   }
   const listeners = new Map<Listener, AbsolutePath>()
   function list(root: AbsolutePath): Overview {

@@ -108,6 +108,7 @@ export interface Session {
   accountNumber?: number | undefined
   /** Text, Bezüge oder Folgeaufträge, auch wenn der Chat noch nicht geöffnet ist. */
   hasNativeDraft?: boolean | undefined
+  historyUnsaved?: boolean | undefined
   id: SessionId
   /** Arbeitsordner. */
   cwd: string

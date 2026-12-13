@@ -17,6 +17,7 @@ import type { NativeIndex } from '../ports/native-index'
 import type { AppData } from '../ports/app-data'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
+import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeStore, saveNative, type NativeEntry, type NativeSeed } from './native-store'
@@ -68,17 +69,11 @@ export function createNativeSessions(
     return { ...data, models, profiles }
   }
   let loaded: NativeReply<Registry> | undefined
-  let timer: ReturnType<typeof setTimeout> | undefined
   let disposed = false
 
-  function save(later = false): NativeReply<true> {
+  const { save, flushHistory, outstanding, unsaved } = nativeCheckpoints(write, (root) => overview.changed(root))
+  function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    if (later) {
-      timer ??= setTimeout(() => save(), 250)
-      return { value: true }
-    }
-    clearTimeout(timer)
-    timer = undefined
     return saveNative(
       data,
       Array.from(loaded.value.values(), (item) => item.entry)
@@ -111,10 +106,14 @@ export function createNativeSessions(
     return loaded
   }
 
-  const overview = nativeOverview(() => {
-    const all = registry()
-    return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
-  }, save)
+  const overview = nativeOverview(
+    () => {
+      const all = registry()
+      return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
+    },
+    save,
+    unsaved
+  )
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
@@ -380,7 +379,7 @@ export function createNativeSessions(
     if (runningCount()) return stop()
   }
   function dispose() {
-    if (timer) save()
+    flushHistory()
     disposed = true
     if (loaded && 'value' in loaded) for (const item of loaded.value.values()) item.dispose()
   }
@@ -389,6 +388,8 @@ export function createNativeSessions(
     shutdown,
     stop,
     runningCount,
+    flushHistory,
+    outstanding,
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
     overview,
     providerFor,

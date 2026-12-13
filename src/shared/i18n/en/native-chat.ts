@@ -1,5 +1,13 @@
 import { nativeQueue } from './native-queue'
 export const nativeChat = {
+  historySave: {
+    warning: 'Chat history not saved',
+    detail: 'You may lose replies when you quit. Return to the chat to save again or copy the text.',
+    stay: 'Go back',
+    leave: 'Close anyway',
+    retry: 'Save history again',
+    failed: 'Could not save. Copy important replies before closing.'
+  },
   discovery: {
     label: 'More histories',
     title: 'Other conversations in the chat profile',
