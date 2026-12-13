@@ -187,7 +187,7 @@
 }
 
 /*
- * Rahmen eines Suchfelds mit der Taste rechts darin (Board, Feature Backlog, Inbox);
+ * Rahmen eines Suchfelds mit der Taste rechts darin (Board, Feature Backlog, Inbox-Reiter);
  * die Breite setzt jede Seite selbst.
  */
 .search-field {
@@ -197,7 +197,7 @@
 }
 
 /*
- * Die Taste rechts in einem leeren Suchfeld (Board, Feature Backlog, Inbox); bei Fokus
+ * Die Taste rechts in einem leeren Suchfeld (Board, Feature Backlog, Inbox-Reiter); bei Fokus
  * verschwindet sie. Das Feld steht mit ihr in einem Rahmen mit `position: relative`.
  */
 .field-key {

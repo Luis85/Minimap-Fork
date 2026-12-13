@@ -1,11 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
-import { commandKeys } from '../../../../shared/commands'
-import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
-import { api } from '../../app/api'
-import { useKeys } from '../../composables/use-keys'
-import { usePageFilter } from '../../composables/use-page-filter'
-import { useViewStore } from '../../stores/view'
+import { computed, ref, useTemplateRef } from 'vue'
+import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
 import { queryTerms } from '../../../../shared/agent-inbox/inbox-search'
 import { inboxFilters, type InboxFilter } from '../../../../shared/agent-inbox/view-memory'
 import { useInboxViewStore } from '../../stores/inbox-view'
@@ -20,27 +15,9 @@ const memory = useInboxViewStore()
 const t = useMessages()
 const options = ref(false)
 const terms = computed(() => queryTerms(search.value))
-const mainView = useViewStore()
 const searchField = useTemplateRef('searchField')
-const searchKeys = commandKeys(api.host.id, 'inbox-search')
-const searchKey = keyLabel(searchKeys)
-
-/*
- * Strg+F setzt den Fokus in die Suche, solange die Inbox vorn liegt (suche/07, Q13),
- * auch aus einem Eingabefeld; schmal weicht dafür der Chat wie bei der Taste der Inbox.
- */
-useKeys({
-  'inbox-search': () => {
-    if (mainView.page !== 'inbox' || !searchField.value) return false
-    memory.configure({ conversation: false, details: false })
-    void nextTick(() => {
-      searchField.value?.focus()
-      searchField.value?.select()
-    })
-  }
-})
-// Solange das Feld zu sehen ist, nimmt es Strg+F (suche/07, Q13).
-usePageFilter('inbox')
+// Strg+F fokussiert die Suche (suche/07, Q13); schmal weicht dafür der Chat wie bei der Taste der Inbox.
+const searchKey = useInboxSearchKey(searchField, () => memory.configure({ conversation: false, details: false }))
 function remove(index: number) {
   search.value = terms.value
     .filter((_, i) => i !== index)
@@ -87,9 +64,9 @@ const counts = computed(() => ({
         type="search"
         :placeholder="t.inbox.search"
         :aria-label="t.inbox.search"
-        :aria-keyshortcuts="ariaKeys(searchKeys)"
+        :aria-keyshortcuts="searchKey.shortcuts"
       />
-      <kbd v-if="!search" class="key-hint field-key" aria-hidden="true">{{ searchKey }}</kbd>
+      <kbd v-if="!search" class="key-hint field-key" aria-hidden="true">{{ searchKey.label }}</kbd>
     </span>
     <div v-if="terms.some((term) => term.key)" class="chips">
       <template v-for="(term, index) in terms" :key="index">
