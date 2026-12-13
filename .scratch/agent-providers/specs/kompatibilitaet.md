@@ -1,16 +1,28 @@
 # Abnahme und Kompatibilität
 
-Stand 12. Dezember 2026, [Prüfzweig](pruefzweig.md) mit den nativen Vorarbeiten. Die Tabelle erfasst Implementierung und offene Nachweise. Eine bestandene Probe in der Entwicklung ist keine Paketfreigabe.
+Stand 13. Dezember 2026, [Prüfzweig](pruefzweig.md). Die Tabelle trennt bestätigte Arbeitsabläufe von noch offenen Nachweisen.
 
 | Weg | Vorhanden | Nächster Nachweis |
 | --- | --- | --- |
 | Claude Code · Terminal | Hintergrundstart, Attach, Verlauf und Erkennung | Regression pro Plattform einschließlich Übernahme, /clear und /bg |
-| Codex · Chat | App Server, eigene Anmeldung, Chat und Wiederherstellung auf der Basis | [Paketabnahme 13](../../native-agent-sessions/issues/13-codex-paketabnahme.md), Windows x64 und macOS arm64 getrennt, Linux vor Aktivierung |
+| Codex · Chat | [Windows x64, Paket 0.1.0, CLI 0.175.0](../../native-agent-sessions/issues/13-codex-paketabnahme.md). ChatGPT-Anmeldung, Ablehnung, Einzelfreigaben für Patch und Befehl, Testausgabe, Diff, Neuladen und Neustart bestätigt. | Andere Plattformen, Kontofehler, Screenreader und verknüpfter Worktree |
 | Codex · Terminal | Windows x64, experimentell und standardmäßig aus. Test-App mit Ersatzprogramm hat Start, Übergabe eines Arguments, Wiederanbindung an dieselbe PTY und Schließen geprüft. [CLI-Probe 0.175.0](../research/codex/README.md) mit temporärem Profil separat. | Reale Aufträge, exakte Thread-ID vor der ersten Nachricht, Threadwechsel in der CLI, macOS und Linux bleiben offen. |
 | Codex · Weitere Verläufe | Nur lesend, mit dem bereits verbundenen isolierten Chatprofil und geprüftem Konto. Protokoll und Oberfläche mit Testdaten geprüft. | Kein automatischer Zugriff auf einen fremden CLI-Datenbestand. Tatsächliche Herkunft und Besitz sind durch eine Liste allein nicht belegt. |
 | Codex · Wechsel | Offen | Gleiches Gespräch und exklusive Freigabe in beiden Richtungen |
-| Claude Code · Chat | Offen | native-agent-sessions/15 |
+| Claude Code · Chat | [Windows x64, Paket 0.1.0, CLI 2.1.346](../../native-agent-sessions/issues/15-claude-code-abo-qualifizieren.md). Sonnet hat nach erneuter Anmeldung eine Datei gelesen, bearbeitet und den Test ausgeführt. Bearbeitung und Befehl wurden einzeln bestätigt. | Abrechnung, weitere Kontotypen, Plattformen und Vertrieb. Skills sind im nativen Claude-Chat gesperrt. |
 | Weitere Laufzeit mit ACP | Offen | native-agent-sessions/14 und gemeinsame Suite |
+
+## Wann ersetzt Minimap beide Desktop-Apps?
+
+Eine Person soll denselben Auftrag mit jedem Anbieter im gepackten Minimap abschließen können. Der folgende Ablauf dient als Abnahme für die vorhandenen Tickets. Ein erfolgreicher Modellaufruf allein genügt nicht.
+
+1. **Starten und zurückkehren.** Konto, Arbeitsordner, Modell, Aufwand und Rechte erkennen. Nach abgelaufener Anmeldung denselben Entwurf weiterverwenden. Bei einem Kontowechsel niemals automatisch senden. Zuständig sind die nativen Tickets 13 und 15 sowie Anbieter 19 und 23.
+2. **Programmieren und prüfen.** Eine Datei anhängen, einen Fehler reproduzieren, die Änderung ablehnen oder bestätigen, einen Test erneut ausführen und die tatsächliche Änderung am Diff prüfen. Dieselben Handgriffe müssen in einer schmalen und einer breiten Ansicht funktionieren. Die Windows-Läufe belegen den Kern dieses Ablaufs für beide Anbieter.
+3. **Arbeit wiederfinden.** Nach Neustart, Verbindungsabbruch und Wechsel der Bedienart den richtigen Verlauf finden. Eine unbekannte Thread-ID verhindert die Übernahme. Suche, Archiv, Verzweigen und Export gehören zu Anbieter 17–18 und 27–30.
+4. **Werkzeuge und Betrieb.** Fehlende Skills, Erweiterungen, Dateiarten, Browser- und Vorschaufunktionen sowie Kontingentgrenzen pro Anbieter sichtbar machen. Für jedes Werkzeug sind Herkunft, Berechtigung und tatsächliches Ergebnis zu prüfen. Automatisierung und Fernzugriff brauchen eigene Nachweise. Ein interaktives Terminal belegt keine Unterstützung im Chat.
+5. **Zusammenarbeiten.** In getrennten Worktrees parallel arbeiten, einen ausgewählten Diff an den zweiten Anbieter übergeben, die Antwort zurückverfolgen und den PR prüfen. Keine gemeinsame Anmeldung, kein stilles Kopieren privater Verläufe. Siehe Anbieter 34–41.
+
+Vergleichsgrundlagen sind die [Claude-Code-Desktop-Referenz](https://code.claude.com/docs/en/desktop) und die [Codex-Funktionsübersicht](https://developers.openai.com/codex/app/features/). Bei der Abnahme je Ablauf festhalten, welcher Schritt noch den Wechsel in eine andere App erfordert. Die offenen Schritte bestimmen den nächsten Ausbau.
 
 ## Freigabe
 

@@ -5,6 +5,12 @@ description: "Claude Code, Codex und weitere Agenten in einer Umgebung starten, 
 
 # Agent Providers
 
+## Produktziel vom 13. Dezember 2026
+
+Minimap soll für die tägliche Code-Arbeit sowohl die Claude- als auch die Codex-Desktop-App ersetzen. Im selben Projekt kann eine Entwicklerin mit beiden Anbietern planen, programmieren, testen und Änderungen prüfen. Sie wählt Anbieter und Bedienart im selben Dialog. Sie muss keine Unterhaltung kopieren, um einen Arbeitsstand prüfen zu lassen. Der Zugriff auf eine andere Session oder die Weitergabe von Inhalten setzt eine ausdrückliche Auswahl voraus.
+
+Maßstab ist der [durchgängige Arbeitsablauf je Anbieter](specs/kompatibilitaet.md). Die beiden Desktop-Apps dienen als Referenz für Fähigkeiten. Minimap verwendet dafür die gemeinsamen Projekt-, Session- und Workspace-Funktionen. Ein Terminal bleibt eine bewusste Wahl. Fehlt im Chat eine Fähigkeit, muss die Oberfläche das vor dem Start zeigen.
+
 [Clickdummy öffnen](prototype/anbieter/clickdummy.html) · [Szenen und Sichtung](prototype/anbieter/README.md) · [Technische Befunde](research/README.md)
 
 [Anbieter in der App ausprobieren und Grenzen des Prüfzweigs](specs/pruefzweig.md)

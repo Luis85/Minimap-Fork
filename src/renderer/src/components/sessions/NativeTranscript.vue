@@ -90,6 +90,7 @@ async function copy(id: string, text: string) {
       <NativeActivity
         v-if="row.kind === 'event'"
         :event="row.event"
+        :provider="provider"
         :had-failure="row.hadFailure"
         :retryable="!ended && !!row.prompt"
         @restore="emit('restore', row.prompt!, true, $event)"

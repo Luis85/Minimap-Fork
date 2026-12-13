@@ -152,6 +152,7 @@ export const nativeChat = {
   completed: 'Task completed',
   interrupted: 'Task interrupted',
   failed: 'Task failed',
+  claudeExpired: 'Claude Code sign-in expired. Run “claude auth login --claudeai” in a terminal, then retry the task.',
   closed: 'Session ended',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',

@@ -4,6 +4,23 @@ import { mountWithApp } from '@tests/unit/mount'
 import { nativeEvent } from '@src/shared/sessions/native-session'
 import NativeActivity from '@src/renderer/src/components/sessions/NativeActivity.vue'
 
+it('verweist bei abgelaufener Anmeldung nur für Claude auf den Anmeldebefehl der CLI', async () => {
+  const event = parse(nativeEvent, {
+    sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',
+    runId: 'run',
+    sequence: 2,
+    kind: 'failed',
+    reason: 'expired',
+    reusable: true
+  })
+  const { wrapper } = mountWithApp(NativeActivity, { props: { event, provider: 'claude' } })
+  expect(wrapper.text()).toContain('claude auth login --claudeai')
+  await wrapper.setProps({ provider: 'codex' })
+  expect(wrapper.text()).toContain('Anmeldung ist abgelaufen')
+  expect(wrapper.text()).not.toContain('claude auth')
+  wrapper.unmount()
+})
+
 function activity(tool: object) {
   const event = parse(nativeEvent, {
     sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',

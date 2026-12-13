@@ -66,6 +66,16 @@ function setup(profile: 'read-only' | 'approval' = 'read-only', shell = false) {
   return { output, write, send, stop, initialized, control, result, calls, trace, denied }
 }
 const bashInit = { ...editInit, tools: [...editInit.tools, 'Bash'] }
+it('erkennt die abgelaufene Anmeldung nur bei einem bestätigten CLI-Fehler', () => {
+  const result = 'Failed to authenticate: OAuth session expired and could not be refreshed'
+  const failed = setup()
+  failed.write(init, { ...terminal, is_error: true, result })
+  expect(failed.output.end({ exitCode: 1, stderr: '' })).toEqual({ kind: 'failed', reason: 'expired', reusable: true })
+  const quoted = setup()
+  quoted.write(init, { ...terminal, result })
+  expect(quoted.output.end(exit)).toEqual({ kind: 'completed' })
+})
+
 const command = '  node --version\n'
 const bash = toolUse('b', 'Bash', { command })
 function commandResult(content: unknown, tool_use_result: unknown, is_error = false) {

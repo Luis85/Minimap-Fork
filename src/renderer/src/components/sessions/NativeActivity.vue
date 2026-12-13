@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
+import { targets } from '../../../../shared/provider-settings'
 import { useMessages } from '../../composables/use-i18n'
-const props = defineProps<{ event: NativeEvent; hadFailure?: boolean; retryable?: boolean }>()
+const props = defineProps<{
+  event: NativeEvent
+  provider?: string | undefined
+  hadFailure?: boolean
+  retryable?: boolean
+}>()
 const emit = defineEmits<{ review: [sequence: number, trigger: HTMLElement]; restore: [source: EventTarget | null] }>()
 const canRetry = computed(
   () => props.retryable && (props.event.kind === 'failed' || (props.event.kind === 'completed' && props.hadFailure))
@@ -62,6 +68,11 @@ const notice = computed(() => {
   if (event.kind === 'resolved') return messages.value.nativeOptions[decision[event.decision]]
   if (event.kind === 'unknown-message') return t.value.unknown
   if (event.kind === 'connection-lost') return t.value.lost
+  if (event.kind === 'failed' && event.reason === 'expired') {
+    return props.provider === targets.claudeChat.instanceId
+      ? t.value.claudeExpired
+      : messages.value.sessionDialogs.newSession.native.expired
+  }
   if (event.kind === 'completed' && props.hadFailure) return t.value.completedWithErrors
   return resultNotice(event.kind)
 })

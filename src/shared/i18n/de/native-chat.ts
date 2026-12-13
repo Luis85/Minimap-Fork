@@ -151,6 +151,8 @@ export const nativeChat = {
   unknown: 'Unbekannte Nachricht',
   completed: 'Auftrag abgeschlossen',
   interrupted: 'Auftrag unterbrochen',
+  claudeExpired:
+    'Die Anmeldung bei Claude Code ist abgelaufen. Führe „claude auth login --claudeai“ im Terminal aus und versuche den Auftrag erneut.',
   failed: 'Auftrag fehlgeschlagen',
   closed: 'Session beendet',
   lost: 'Verbindung verloren · Ausgang unbekannt',
