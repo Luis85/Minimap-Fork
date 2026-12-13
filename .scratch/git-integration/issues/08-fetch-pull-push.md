@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Fetch, Pull und Push stehen als Zeichen rechts im Kopf der Leiste neben voraus/zurück; der laufende Befehl steht als Zeile unter dem Kopf mit „Abbrechen“ (I17).
 - [ ] Fetch, Pull und Push laufen nur auf Klick, nie im Hintergrund; die Leiste zeigt, wann zuletzt geholt wurde („Stand: vor 2 Std.“) (I7).
 - [ ] Pull spult vor, wenn das geht (I8).
 - [ ] Der erste Push eines Branches ohne Upstream nutzt `push -u` auf `origin`, bei mehreren Remotes nach Wahl (I14).

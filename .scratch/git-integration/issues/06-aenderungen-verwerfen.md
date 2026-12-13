@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Verwerfen erscheint beim Überfahren einer Datei unter „Geändert“ und am Kopf der Gruppe (I17).
 - [ ] „Verwerfen“ an einer Datei und „Alle verwerfen“ fragen vorher nach und nennen die Dateien (I5); neue, nicht verfolgte Dateien sind in der Rückfrage eigens genannt.
 - [ ] Arbeiten Sessions im Ordner, nennt die Rückfrage sie zusätzlich (I4).
 - [ ] Nach dem Verwerfen zeigt „Änderungen“ den neuen Stand.

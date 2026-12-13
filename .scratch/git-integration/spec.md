@@ -26,6 +26,7 @@ Erweitert die Git-Leiste aus [git/06](../git/issues/06-git-leiste-mit-verlauf.md
 - **I14** (2026-12-13), erster Push eines Branches: `push -u` setzt den Upstream auf `<remote>/<branch>`; bei mehreren Remotes wählt der Nutzer, sonst `origin`. Das ist die einzige Änderung an der Git-Konfiguration, die Minimap macht; das neue ADR nennt sie ausdrücklich.
 - **I15** (2026-12-13), Stash: eigener zuklappbarer Abschnitt „Stashes“ in der Leiste mit Nachricht, Branch und Zeit je Eintrag; Diff im Feld; „Anwenden“, „Anwenden und entfernen“, „Löschen“ (nach Rückfrage). Ein Stash lässt sich mit optionaler Nachricht anlegen.
 - **I16** (2026-12-13), Vorgehen: Der Clickdummy aus git/06 wird um die Aktionen erweitert (Commit-Feld, Branch-Liste, Fetch/Pull/Push, Stashes, Rückfragen, Konflikt). Das Clickdummy-Ticket hier blockiert alle Bau-Tickets mit Oberfläche.
+- **I17** (2026-12-13, Clickdummy Runde 1, Anordnung C): Der Branch-Name im Kopf der Leiste ist ein Knopf für die Liste der Branches; Fetch, Pull und Push stehen als Zeichen rechts im Kopf neben voraus/zurück; das Commit-Feld (Nachricht, Vorschlag, „Commit (n)“ mit Pfeil für „Commit & Push“ und Amend) steht fest am unteren Rand der Leiste und bleibt bei vielen Änderungen sichtbar. Unter „Änderungen“ stehen „Vorgemerkt“ und „Geändert“ getrennt; ＋, − und Verwerfen erscheinen beim Überfahren einer Datei. „Stash anlegen“ sitzt am Kopf von „Änderungen“, „Stashes“ ist ein eigener Abschnitt zwischen „Änderungen“ und „Verlauf“. Keine Knopfzeile.
 
 ## Ziel
 
@@ -56,7 +57,7 @@ Entwickler, die Git kennen (I13). Sie arbeiten oft mit Claude-Sessions im selben
 ## Offene Fragen
 
 - Diff-Farben und Branch-Farben aus der Liste „Offen für die nächste Runde“ im [README des Clickdummys](../git/prototype/git-leiste/README.md); klärt der Clickdummy.
-- Wo die Knöpfe sitzen (Kopf der Leiste, Abschnitte, Kontextmenü) und wie Rückfragen aussehen; klärt der Clickdummy.
+- Wie Rückfragen aussehen, wo „Branch löschen“ sitzt und wie Konflikte nach einem Pull (I9) aussehen; klärt der Clickdummy. Die Anordnung ist entschieden (I17).
 
 ## Tickets
 

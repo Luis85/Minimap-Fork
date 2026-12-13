@@ -14,6 +14,7 @@
 - [ ] „Commit“ ist nur mit Nachricht und vorgemerkten Dateien möglich; danach ist das Feld leer und der Verlauf zeigt den neuen Commit.
 - [ ] „Amend“ ändert den letzten Commit (Nachricht und vorgemerkte Dateien); ist er schon gepusht, fragt Minimap vorher nach (I10).
 - [ ] Keine Teile einer Datei vormerken (I10).
+- [ ] Anordnung nach I17: „Vorgemerkt“ und „Geändert“ getrennt, ＋/− beim Überfahren einer Datei; das Commit-Feld steht fest am unteren Rand der Leiste, „Commit & Push“ und Amend im Pfeil daneben.
 
 Entscheidungen in [`../spec.md`](../spec.md).
 

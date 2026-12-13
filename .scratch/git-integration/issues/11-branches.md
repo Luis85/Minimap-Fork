@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Der Branch-Name im Kopf der Leiste ist ein Knopf, der die Liste der Branches öffnet (I17).
 - [ ] Die Liste zeigt lokale Branches; einer, der in einem Worktree ausgecheckt ist, trägt „in Worktree <name>“ und ist nicht wählbar (I12).
 - [ ] Wechseln nutzt `switch`; stören offene Änderungen, fragt Minimap „Änderungen in einen Stash legen und wechseln“ oder „Abbrechen“, beim Zurückwechseln bietet sie an, den Stash wieder anzuwenden (I11).
 - [ ] Arbeiten Sessions im Ordner, fragt Minimap vor dem Wechsel nach und nennt sie (I4).

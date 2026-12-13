@@ -6,6 +6,8 @@ Grundlage ist Ticket [03](../../issues/03-clickdummy-git-aktionen.md) mit den En
 
 ## Runde 1: drei Anordnungen zum Vergleichen
 
+Gewählt: **C** (I17 in der Spec), jetzt Standard. A und B bleiben zum Vergleich.
+
 Umschalten in der Prototyp-Leiste („Anordnung der Aktionen“) oder per Hash:
 
 - **A: am Ort** (`#a`): Der Branch-Name im Kopf ist ein Knopf für die Liste der Branches; Fetch, Pull und Push stehen als Zeichen rechts im Kopf; das Commit-Feld steht oben in „Änderungen“; ＋, − und Verwerfen erscheinen beim Überfahren einer Datei; Stash anlegen sitzt am Kopf von „Änderungen“.
@@ -47,7 +49,6 @@ Mit `#stress` sieht man den Unterschied bei 40 Änderungen: In B rutscht das Com
 
 ## Offen für die nächste Runde
 
-- Welche Anordnung (A, B, C)?
 - Ort von „Stash anlegen“ (Kopf von „Änderungen“ oder Knopfzeile) und von „Branch löschen“ (Menü oder Rechtsklick auf einen Branch)
 - Konflikt nach einem Pull (I9: Abbrechen, „Mit Claude lösen“, Fortsetzen) ist noch nicht gebaut
 - Diff- und Branch-Farben aus der Liste von git/06

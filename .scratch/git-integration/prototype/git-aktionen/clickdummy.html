@@ -483,9 +483,9 @@ button, input, select, textarea { font: inherit; }
     <p>Commits, Dateien und Diffs aus diesem Repo (13.12.2026). Änderungen im Arbeitsordner, Upstream des Feature-Branches und Sessions erfunden. Nichts wird gespeichert.</p>
     <h2>Anordnung der Aktionen</h2>
     <div class="proto-row">
-      <label><input type="radio" name="layout" value="inline" checked> A: am Ort</label>
+      <label><input type="radio" name="layout" value="inline"> A: am Ort</label>
       <label><input type="radio" name="layout" value="row"> B: Knopfzeile</label>
-      <label><input type="radio" name="layout" value="bottom"> C: Commit unten</label>
+      <label><input type="radio" name="layout" value="bottom" checked> C: Commit unten (gewählt)</label>
     </div>
     <div class="proto-row">
       <label><input type="checkbox" id="opt-stress"> Viele Daten (40 Änderungen, 25 Branches, 12 Stashes)</label>
@@ -609,7 +609,7 @@ const S = {
   panel: false,
   log: [],
   /* git-integration/03 */
-  layout: saved.layout ?? 'inline', // inline (A) | row (B) | bottom (C)
+  layout: saved.layout ?? 'bottom', // inline (A) | row (B) | bottom (C)
   stress: false,
   sessions: true,
   auth: false,
@@ -1509,7 +1509,7 @@ function fromHash() {
   if (p.has('collapsed')) S.collapsed = { changes: true }
   if (p.has('panel')) setPanel(true)
   if (p.has('wide')) S.width = 440
-  if (p.has('layout')) S.layout = ['inline', 'row', 'bottom'].includes(p.get('layout')) ? p.get('layout') : 'inline'
+  if (p.has('layout')) S.layout = ['inline', 'row', 'bottom'].includes(p.get('layout')) ? p.get('layout') : 'bottom'
   if (p.has('a')) S.layout = 'inline'
   if (p.has('b')) S.layout = 'row'
   if (p.has('c')) S.layout = 'bottom'

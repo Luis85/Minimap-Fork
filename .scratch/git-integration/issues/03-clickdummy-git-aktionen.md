@@ -18,3 +18,4 @@ Entscheidungen in [`../spec.md`](../spec.md).
 ## Comments
 
 - 2026-12-13, Runde 1: [Clickdummy](../prototype/git-aktionen/clickdummy.html), [README](../prototype/git-aktionen/README.md). Kopie der Git-Leiste aus git/06 mit drei Anordnungen der Aktionen zum Vergleichen: A am Ort (`#a`), B Knopfzeile (`#b`), C Commit-Feld unten (`#c`); dazu `#stress`. Gezeigt: I4–I8, I10–I15. Noch nicht: Konflikte nach dem Pull (I9). Nur in Screenshots (Electron, 1280 und 1030 px) geprüft, nicht im Browser durchgeklickt.
+- 2026-12-13: Anordnung C gewählt (I17 in der Spec); C ist jetzt Standard im Clickdummy, A und B bleiben in der Prototyp-Leiste zum Vergleich.
