@@ -41,13 +41,13 @@ async function projectWindow() {
 const newWindow = (known, timeoutMsg) =>
   waitUntil(() => windows().find((candidate) => !known.includes(candidate)), { timeout: newWindowTimeout, timeoutMsg })
 
-/** Die Startseite; ist sie zu, öffnet sie das Menü „Datei › Startseite“. Wechselt nicht hinein. */
+/**
+ * Die Startseite; ist sie zu, öffnet sie das Menü „Datei › Startseite“. Wechselt nicht hinein.
+ * Ob sie offen ist, sagt der Titel im Hauptprozess: Gleich nach dem Start steht ihre Überschrift noch nicht.
+ */
 export async function showStartPage() {
-  const open = await startWindow()
-  if (open) return open
-  const known = windows()
-  await host.menu.click(['Datei', 'Startseite'])
-  return newWindow(known, 'Die Startseite öffnete sich nicht.')
+  if (!(await host.window.titles()).includes('Minimap')) await host.menu.click(['Datei', 'Startseite'])
+  return waitUntil(startWindow, { timeout: newWindowTimeout, timeoutMsg: 'Die Startseite öffnete sich nicht.' })
 }
 
 /** Macht das Fenster der Umgebung zum aktuellen; ist es zu, öffnet es die Startseite. Liefert das Fenster. */
