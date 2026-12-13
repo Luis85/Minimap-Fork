@@ -1,4 +1,5 @@
 ---
+stage: verify
 references:
   - .scratch/suche/specs/app-suche.md
   - .scratch/app-rahmen/issues/31-seitenleiste-unter-der-titelzeile.md
