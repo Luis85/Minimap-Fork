@@ -1,0 +1,21 @@
+# 10: Lader für Nutzer-Erweiterungen: Orte, Vorrang, Renderer-Teile
+
+**What to build:** Lädt Erweiterungen aus den Nutzerdaten und aus `.minimap/extensions/` des Ordners, mit Vorrang und Manifestprüfung, und setzt ihre Renderer-Teile mit gemeinsamem `vue`, `pinia` und API in die Behälter des Hosts.
+
+**Type:** task
+
+**Blocked by:** 09
+
+**Status:** ready-for-agent
+
+Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
+
+## Abnahmekriterien
+
+- [ ] Orte und Vorrang nach Q16: Kern-IDs reserviert, Nutzerdaten schlagen Repository; Test mit Fixtures.
+- [ ] Ungültiges Manifest oder zu alte `minAppVersion`: Erweiterung als fehlgeschlagen mit Grund, Rest der App läuft.
+- [ ] Renderer-Bündel laden unter der CSP des Fensters über ein eigenes Protokoll; der Renderer bleibt abgeschottet (`sandbox`, kein Node); gemeinsame Bibliotheken kommen vom Host (Q14).
+- [ ] Eine Beispiel-Erweiterung aus 09 erscheint mit Seite, Befehl und Einstellung; ihr Code startet erst beim ersten Gebrauch.
+- [ ] Code aus dem Repository startet nur mit Vertrauen (bis 11 fertig ist: gar nicht).
+
+## Comments

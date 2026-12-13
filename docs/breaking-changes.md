@@ -18,3 +18,7 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
 ## Liste der Brüche
 
 Noch keiner.
+
+## Erweiterungs-API
+
+Die Plugin-API (`@minimap/extension-api`, Bereich `.scratch/erweiterungen/`, ADR 0021) hat bis zu einer öffentlichen Veröffentlichung kein Semver-Versprechen. Jede Änderung an ihr, an `extension.json` oder an den Behältern für Beiträge steht hier mit Datum, Grund und dem Weg für bestehende Erweiterungen; Teile mit `unstable` dürfen sich ändern, stehen aber trotzdem hier. Eine Erweiterung nennt in `minAppVersion` die älteste Version, mit der sie läuft. Befehls-IDs von Erweiterungen sind namensräumig (`<id>.<befehl>`) und so stabil wie die des Kerns.

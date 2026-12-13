@@ -1,0 +1,20 @@
+# 11: Vertrauensfrage je Ordner mit Inhalts-Hash
+
+**What to build:** Fragt vor dem ersten Start von Erweiterungen aus einem Repository nach Vertrauen für den Ordner, bindet die Antwort an einen Hash über Manifest und Bündel und fragt nach jeder Änderung erneut (Q7).
+
+**Type:** task
+
+**Blocked by:** 06, 10
+
+**Status:** ready-for-agent
+
+Plan: [spec.md](../spec.md), [Architektur](../specs/architektur.md).
+
+## Abnahmekriterien
+
+- [ ] Ohne Vertrauen läuft kein Code einer Repository-Erweiterung; ihr Status lautet „nicht vertraut“.
+- [ ] Ändert sich Manifest oder Bündel einer vertrauten Erweiterung, startet sie nicht, bis erneut vertraut wurde.
+- [ ] Vertrauen ist je Umgebung gespeichert und lässt sich in den Einstellungen zurücknehmen.
+- [ ] Dialog nach dem Clickdummy aus 06, ruhig, Tastatur vollständig; E2E deckt Erstfrage und erneute Frage ab.
+
+## Comments

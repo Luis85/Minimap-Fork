@@ -1,0 +1,127 @@
+# Architektur der Erweiterungen
+
+Technischer Plan zu den Entscheidungen der [Spezifikation](../spec.md). Typen und Namen sind Vorschläge, bis der Spike ([02](../issues/02-spike-registries-aus-einer-liste.md)) sie bestätigt. Dateien bleiben in ihren heutigen Ordnern; eine Erweiterung fügt kleine Registrierungsdateien hinzu, die auf sie zeigen.
+
+## 1. Schichten
+
+```mermaid
+graph TD
+  subgraph Renderer["Renderer (abgeschottet, ohne Node)"]
+    RH["Erweiterungs-Host (Renderer): Seiten, Felder, Reiter, Befehle, Status, Einstellungen"]
+    RC["Renderer-Teile der Erweiterungen (Vue, gemeinsames vue/pinia/API)"]
+  end
+  subgraph Main["Hauptprozess"]
+    MH["Erweiterungs-Host (Haupt): Liste, Manifest, Vertrauen, Lebenszyklus, Router"]
+    KC["Haupt-Teile der Kern-Erweiterungen"]
+    P["Ports: Dateien, Sessions, Tickets, Einstellungen, Daten, Logger"]
+  end
+  subgraph EH["Erweiterungs-Host-Prozess (utilityProcess)"]
+    UC["Haupt-Teile der Nutzer-Erweiterungen (Node)"]
+  end
+  RC --> RH
+  RH -- "typisierter Vertrag ext.<id>.*" --> MH
+  MH --> KC
+  MH -- MessagePort --> UC
+  KC --> P
+  UC -- "API v1 über MessagePort" --> MH
+```
+
+- Kern-Erweiterungen sind eingebaut und stehen in einer statischen Liste (`as const`); Nutzer-Erweiterungen kommen zur Laufzeit dazu. Beide erfüllen dieselbe API (Q1, Q8).
+- Der Haupt-Teil einer Kern-Erweiterung läuft im Hauptprozess, der einer Nutzer-Erweiterung im Erweiterungs-Host-Prozess (Q12).
+
+## 2. Die Einheit einer Erweiterung
+
+```ts
+// src/shared/plugins/inbox.ts: läuft in Haupt und Renderer, ohne Node und Vue
+export const inbox = definePlugin({
+  id: 'inbox',
+  contract: inboxContract,                       // Valibot-Einträge, Bereich ext.inbox.* (Q20)
+  settings: { autopilot: v.optional(v.boolean(), false) },   // gespeichert als 'inbox.autopilot'
+  commands: [{ id: 'inbox.open', title: 'inbox.open', keys: 'Mod+Shift+I' }],
+  messages: { de: inboxDe, en: inboxEn },        // beide Sprachen Pflicht für Kern (Q19)
+  provides: [], uses: [],                        // Abhängigkeiten (Q22)
+  contributes: { pages: ['inbox'], sidebarTabs: [], paneKinds: [], statusItems: ['inbox.delivery'] }
+})
+
+// src/main/plugins/inbox.ts: Haupt-Teil
+export const inboxMain = defineMainPlugin(inbox, {
+  start(api, scope) {                            // api: dieselbe Fläche wie für Nutzer (Q21)
+    const service = createAppInbox(api)
+    scope.own(service)
+    return { handlers: inboxHandlers(service) }
+  }
+})
+
+// src/renderer/src/plugins/inbox.ts: Renderer-Teil
+export const inboxRenderer = defineRendererPlugin(inbox, {
+  pages: [{ kind: 'inbox', load: () => import('../components/inbox/InboxView.vue') }],
+  commandHandlers: { 'inbox.open': ({ navigate }) => navigate([{ type: 'page', kind: 'inbox' }]) }
+})
+
+export const corePlugins = [inbox, canvas, worktrees /* … */] as const
+```
+
+Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Daten von `definePlugin`, die Einstiege `renderer` und `main` zeigen auf fertige ESM-Bündel (Q15).
+
+## 3. Was der Host aus der Liste ableitet
+
+| Heute geschlossen | Abgeleitet | Prüfung, die bleibt |
+|---|---|---|
+| `contract` in `src/shared/contract/index.ts` | Kernbereiche plus `ext.<id>` je Erweiterung | `ContractApi`, Fake-API, Komponenten-Lint (`reads`) |
+| `routeAll` in `src/main/ipc/routes/all.ts` | `router.area` je Kern-Erweiterung; MessagePort je Nutzer-Erweiterung | `AreaHandlers` vollständig je Bereich |
+| Seiten in `pages.ts` und `MainPages.vue` | Vereinigung von `contributes.pages`, lazy | `PageKind` als Union |
+| `SIDEBAR_TABS` | Vereinigung von `contributes.sidebarTabs` | Literal-Union |
+| `SETTINGS` | Schlüssel `<id>.<key>`, Disjunktheit per Typ | Valibot je Schlüssel, Rückfall auf Vorgaben |
+| Befehle in `commands.ts` | zusammengeführt, IDs `<id>.<befehl>` | stabile IDs (`docs/breaking-changes.md`), CLI-tauglich (Q24) |
+| Katalog `Messages` | Kernkatalog plus Teile je Erweiterung | Lint `feste-texte`; de/en per Typ |
+| Verdrahtung in `compose.ts` | `uses`/`provides`, Start in Abhängigkeitsfolge | fallow-Zone je Erweiterung, keine Zyklen |
+
+Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten der Felder (an 19 Stellen geschaltet) und der eine Katalogtyp. Sie kommen spät.
+
+## 4. Lebenszyklus
+
+- **Erst erklären, dann starten (Q17).** `contributes` und das Manifest sind Daten; der Host zeigt Einträge, bevor Code läuft. Code startet beim ersten Gebrauch (Seite öffnet, Befehl läuft, Abhängiger braucht ihn).
+- **Bereich je Erweiterung.** Jede Erweiterung bekommt einen Kind-`Scope` (Haupt) und einen Effekt-Bereich (Renderer); alles, was sie registriert, endet mit ihm. Abschalten ohne Neustart (Q11).
+- **Lazy Renderer-Teile.** `defineAsyncComponent`; das Budget des Einstiegs bleibt geprüft.
+- **Fehler (Q23).** Absturz des Erweiterungs-Hosts: ein Neustart; danach wird die Erweiterung mit Grund aus geschlossener Menge abgeschaltet (`crashed`, `load-failed`, `needs-dependency`, `untrusted`, `incompatible-version`, Vorschlag). Abgesicherter Start: Menü und Schalter `--safe-mode` (Name offen).
+
+## 5. Behälter für Beiträge
+
+| Behälter | Regel |
+|---|---|
+| Befehl (Menü, Kürzel, CLI) | Titel de/en; stabile, namensräumige ID |
+| Hauptseite | eigene Vue-Komponente; Rahmen übernimmt Fokus, Esc, Verlauf |
+| Seitenleisten-Reiter | Reihenfolge legt der Host fest |
+| Inhaltsart eines Felds | Ansage und Speicherschlüssel erklärt (nach dem Umbau der Inhaltsarten) |
+| Statuseintrag | ein Wort aus dem Katalog je Erweiterung, ohne eigene Farbe |
+| Einstellungen | Schema, eigener Abschnitt in der Einstellungsliste |
+| Benachrichtigung, Ton, Fokus holen | gibt es nicht |
+
+## 6. API v1 (Q21) und Sicherheitsgurte (Q6)
+
+- `files`: `read`, `update(entry, text, { expect })` (ohne `expect` verweigert), `follow`, `poll`. Sperrliste: `.claude/**`, `.mcp.json`, `CLAUDE.md` (Ergänzung aus der Claude-Code-Doku offen, Research FU-02).
+- `sessions`: `list`, `status`, `start({ template })` über den Ablauf „Neue Session“. Kein `write` in Terminals.
+- `tickets`: lesen; schreiben nur über `writeTicket`.
+- `commands`, `settings`, `data` (`loadData`/`saveData`), `logger`, `environment` (aktiver Ordner).
+- Nicht in v1: PTY, Agent-Provider-Port, rohes Git.
+- Ergebnisse statt Ausnahmen: jede Funktion liefert einen Wert oder einen `reason` aus geschlossener Menge (`docs/architecture.md`).
+
+Die Gurte sind kein Sicherheitsrand: Ein Haupt-Teil mit Node und ein Renderer-Teil mit `window.minimap` können sie umgehen. Die Doku der API sagt das.
+
+## 7. Laden, Orte, Vertrauen
+
+- Orte (Q16): eingebaut → Nutzerdaten `userData/extensions/<id>/` → Repository `.minimap/extensions/<id>/`. Kern-IDs reserviert; Nutzerdaten schlagen Repository.
+- Manifest mit Valibot gelesen; ungültig → Erweiterung als „fehlgeschlagen“ mit Grund, Rest der App läuft.
+- Vertrauen (Q7): je Umgebung gespeichert, mit Hash über Manifest und Bündel jeder Erweiterung; neuer Hash → neue Frage, bis dahin startet nur der Code nicht (Beiträge bleiben unsichtbar).
+- Gemeinsame Bibliotheken (Q14): Der Renderer-Host stellt `vue`, `pinia` und `@minimap/extension-api` als Import-Map bzw. über ein Modul-Register bereit; der Renderer bleibt abgeschottet (kein Node).
+- Laden der Renderer-Bündel unter der CSP des Fensters: eigenes Protokoll für Erweiterungsdateien (Vorschlag `minimap-extension://<id>/…`), Klärung in [10](../issues/10-lader-fuer-nutzer-erweiterungen.md).
+
+## 8. Aus Obsidian übernommen, und nicht
+
+| Übernommen | Nicht übernommen |
+|---|---|
+| Eine Einheit je Erweiterung mit `onload`/Freigabe (`Component`, hier `Scope`) | Node im Renderer |
+| `register*`-Aufrufe, die beim Abschalten enden | Code aus geteilten Ordnern ohne Vertrauensfrage |
+| Abschaltbare Kern-Erweiterungen | Freies DOM außerhalb von Behältern, eigene Benachrichtigungen |
+| Manifest mit `minAppVersion` | Store und Verzeichnis (erst nach Q3-Neubewertung) |
+| `loadData`/`saveData` | Verzögerte Ansichten nachträglich: hier von Anfang an lazy |
