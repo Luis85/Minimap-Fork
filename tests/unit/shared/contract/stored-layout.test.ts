@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { app } from '@src/shared/contract/app'
-import { MAX_STORED_PANES, storedLayout, type StoredNode } from '@src/shared/contract/stored-layout'
+import { MAX_STORED_PANES, isDurable, storedLayout, type StoredNode } from '@src/shared/contract/stored-layout'
 
 const pane = (at: number): StoredNode => ({ kind: 'pane', content: { kind: 'file', path: `f${at}.md` } })
 
@@ -51,5 +51,17 @@ describe('Gemerkte Anordnung: Grenzen', () => {
   it('fragt nach so vielen fehlenden Dateien, wie eine Anordnung haben kann', () => {
     const paths = Array.from({ length: MAX_STORED_PANES }, (_none, at) => `f${at}.md`)
     expect(v.safeParse(app.missingFiles.input, paths).success).toBe(true)
+  })
+})
+
+describe('Dauerhafte Plätze (Vorlagen ohne Feldgrenze)', () => {
+  it('nimmt das frühere `fixed` einer gemerkten Anordnung an und liest es als dauerhaft', () => {
+    const parsed = v.parse(storedLayout, { root: pane(0), active: 0, fixed: true })
+    expect(isDurable(parsed)).toBe(true)
+  })
+
+  it('erkennt `durable` und ohne Angabe keine dauerhaften Plätze', () => {
+    expect(isDurable(v.parse(storedLayout, { root: pane(0), active: 0, durable: true }))).toBe(true)
+    expect(isDurable(v.parse(storedLayout, { root: pane(0), active: 0 }))).toBe(false)
   })
 })

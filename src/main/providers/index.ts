@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 export { createProviderPreferences, type ProviderPreferencesPort, type ResolveExecutable } from './preferences'
 export { createProviderPolicy, type ProviderPolicy } from './policy'
-import { nativeCapabilities } from '../../shared/sessions/native-provider'
+import { nativeCapabilities, permittedNativeProfiles } from '../../shared/sessions/native-provider'
 import {
   acceptsOptions,
   instanceId,
@@ -21,11 +21,9 @@ async function nativeOptions(native: NativeAgentProvider) {
   if ('reason' in reply) return reply
   const parsed = v.safeParse(nativeCapabilities, reply.value)
   if (!parsed.success) return { reason: 'invalid-result' } as const
-  const { features, models, profiles } = parsed.output
-  if (features.stream !== 'confirmed' || features.sandbox !== 'confirmed' || !models.length)
-    return { reason: 'unsupported' } as const
-  const approvals = features['command-approval'] === 'confirmed' && features['file-approval'] === 'confirmed'
-  const allowed = profiles.filter((item) => item === 'read-only' || approvals)
+  const { models } = parsed.output
+  if (!models.length) return { reason: 'unsupported' } as const
+  const allowed = permittedNativeProfiles(parsed.output)
   return allowed.length ? { models, profiles: allowed } : ({ reason: 'unsupported' } as const)
 }
 

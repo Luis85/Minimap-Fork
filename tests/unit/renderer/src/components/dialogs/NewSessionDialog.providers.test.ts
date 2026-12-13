@@ -2,6 +2,8 @@ import { it, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { targets } from '@src/shared/provider-settings'
 import { parse } from 'valibot'
+import { accountId } from '@src/shared/sessions/native-values'
+import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
 import { conversation, native } from '@src/shared/contract/native'
 import { session } from '@tests/unit/builders'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
@@ -133,6 +135,7 @@ it('verhindert einen Start im Hauptordner beim Wechsel mit neu gewähltem Worktr
   expect(api.native.open).not.toHaveBeenCalled()
   expect(api.shell.startAgent).not.toHaveBeenCalled()
   await wrapper.get('select.session-provider').setValue('claude')
+  await wrapper.get('select.session-kind').setValue('terminal')
   expect(wrapper.get<HTMLSelectElement>('select.worktree-choice').element.value).toBe('new')
   expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Mein bearbeiteter Auftrag')
   wrapper.unmount()
@@ -252,6 +255,7 @@ it('öffnet nach dem Anmelden erst mit Strg+Enter den Chat und behält die Nachr
   await wrapper.get('select.session-provider').setValue('codex')
   await wrapper.get('select.session-kind').setValue('native')
   await flushPromises()
+  api.answer(native.connection, () => ({ state: 'ready', subscription: true, accountId: value.snapshot.accountId }))
   await wrapper.get('button.sign-in').trigger('click')
   await flushPromises()
   expect(api.native.open).not.toHaveBeenCalled()
@@ -264,5 +268,138 @@ it('öffnet nach dem Anmelden erst mit Strg+Enter den Chat und behält die Nachr
   expect(api.native.start).toHaveBeenCalledWith(expect.objectContaining({ prompt: 'Auftrag' }))
   expect(show).toHaveBeenCalledOnce()
   expect(api.providers.remember).toHaveBeenCalledWith(targets.chat)
+  wrapper.unmount()
+})
+
+const ready = { state: 'ready', subscription: true, accountId: parse(accountId, 'user') } as const
+function catalogue(model: string): { value: NativeCapabilities } {
+  return {
+    value: {
+      version: '1',
+      features:
+        model === 'claude-model'
+          ? { stream: 'confirmed', 'no-tools': 'confirmed' }
+          : { stream: 'confirmed', sandbox: 'confirmed' },
+      profiles: ['read-only'],
+      models: [{ id: model, efforts: [], defaultEffort: null }]
+    }
+  }
+}
+async function setup() {
+  const mounted = await mountDialog(undefined, {
+    providers: { targets: async () => [targets.background, targets.chat, targets.claudeChat] }
+  })
+  const { api } = mounted
+  api.answer(native.connection, () => ready)
+  api.answer(native.capabilities, (id) => catalogue(id + '-model'))
+  api.answer(native.folders, () => ({ value: [{ key: 'root', path: '/root', busy: false }] }))
+  return mounted
+}
+
+it('prüft Claude Code nach externer Anmeldung erneut und bietet keine Minimap-Anmeldung an', async () => {
+  const { wrapper, api } = await setup()
+  api.answer(native.connection, (id) =>
+    id === 'claude' ? { state: 'sign-in-required', subscription: false, reason: 'signed-out' } : ready
+  )
+  await wrapper.get('.session-provider').setValue('codex')
+  await flushPromises()
+  const provider = wrapper.get<HTMLSelectElement>('.session-provider')
+  expect(provider.element.value).toBe('codex')
+  await provider.setValue('claude')
+  await flushPromises()
+  expect(wrapper.get('.agent-options [role=status]').text()).toContain('Melde dich in Claude Code')
+  expect(wrapper.get('.claude-hint').text()).toContain('Abrechnung')
+  expect(wrapper.find('.sign-in').exists()).toBe(false)
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+  api.answer(native.connection, () => ready)
+  await wrapper.get('.agent-options .access button').trigger('click')
+  await flushPromises()
+  expect(api.native.connection).toHaveBeenLastCalledWith('claude')
+  expect(api.native.signIn).not.toHaveBeenCalled()
+  expect(wrapper.find('.sign-out').exists()).toBe(false)
+  expect(wrapper.get('.agent-options').text()).toContain('claude-model')
+  expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
+  wrapper.unmount()
+})
+
+it('verwirft einen verspäteten Codex-Katalog nach der Wahl von Claude Code', async () => {
+  const { wrapper, api } = await setup()
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  api.answer(native.capabilities, async (id) => {
+    if (id === 'codex') await gate
+    return catalogue(id + '-model')
+  })
+  await wrapper.get('.session-provider').setValue('codex')
+  await flushPromises()
+  expect(api.native.capabilities).toHaveBeenCalledWith('codex')
+  await wrapper.get('.session-provider').setValue('claude')
+  await flushPromises()
+  release()
+  await flushPromises()
+  expect(wrapper.get('.agent-options').text()).toContain('claude-model')
+  expect(wrapper.get('.agent-options').text()).not.toContain('codex-model')
+  wrapper.unmount()
+})
+
+it('öffnet bei unverändertem Ordner nach Anbieterwechsel eine neue Session mit dem richtigen Modell', async () => {
+  const { wrapper, api } = await setup()
+  const codex = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
+  const claude = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
+  api.answer(native.open, (input) => {
+    const providerId = typeof input === 'string' ? input : input.providerId
+    const sessionId = providerId === 'claude' ? claude : codex
+    return {
+      value: parse(conversation, {
+        snapshot: {
+          sessionId,
+          providerId,
+          phase: 'free',
+          accountId: 'user',
+          threadId: sessionId,
+          sequence: 0,
+          lastRun: null
+        },
+        history: []
+      })
+    }
+  })
+  api.answer(native.start, () => ({ reason: 'rate-limited' }))
+  await wrapper.get('.session-provider').setValue('codex')
+  await flushPromises()
+  await wrapper.get('textarea').setValue('Prüfen')
+  await startButton(wrapper).trigger('click')
+  await flushPromises()
+  expect(api.native.start).toHaveBeenCalledWith(expect.objectContaining({ sessionId: codex }))
+  await wrapper.get('.session-provider').setValue('claude')
+  await flushPromises()
+  await startButton(wrapper).trigger('click')
+  await flushPromises()
+  expect(api.native.open).toHaveBeenLastCalledWith({ providerId: 'claude', folder: 'root' })
+  expect(api.native.start).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      sessionId: claude,
+      prompt: 'Prüfen',
+      options: { model: 'claude-model', effort: null, profile: 'read-only' }
+    })
+  )
+  expect(wrapper.get('.agent-options [role=alert]').text()).toContain('Nutzungslimit')
+  wrapper.unmount()
+})
+
+it.each([
+  ['missing', 'not-installed', 'Installiere die Claude Code CLI'],
+  ['incompatible', 'unsupported', 'Lesevorschau'],
+  ['unavailable', 'offline', 'im Terminal']
+] as const)('erklärt den Zustand %s für Claude Code', async (state, reason, hint) => {
+  const { wrapper, api } = await setup()
+  api.answer(native.connection, () => ({ state, reason, subscription: false }))
+  await wrapper.get('.session-provider').setValue('codex')
+  await wrapper.get('.session-provider').setValue('claude')
+  await flushPromises()
+  expect(wrapper.get('.agent-options [role=status]').text()).toContain(hint)
+  expect(startButton(wrapper).attributes('disabled')).toBeDefined()
   wrapper.unmount()
 })

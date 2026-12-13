@@ -44,7 +44,10 @@ export interface AppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   appData(file: AppFiles['file'], log: Logger): AppData
-  nativeProvider(appFiles: AppFiles): NativeAgentProvider & Disposable
+  native: {
+    codex(appFiles: AppFiles): NativeAgentProvider & Disposable
+    claude?(): NativeAgentProvider & Disposable
+  }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
   windows(parts: WindowParts): AppWindows
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, technik/169). */

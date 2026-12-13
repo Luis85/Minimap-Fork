@@ -31,12 +31,13 @@ import {
 } from '../git'
 import { createLanguage } from '../i18n'
 import { createQuit, runningShells } from '../quit'
-import { createNativeSessions, createSessions, sessionActions } from '../sessions'
+import type { ClosePermission } from '../ports/window-registry'
+import { createSessions, sessionActions } from '../sessions'
 import { createAppInbox } from './inbox-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
-import { allowClose, nativeFoldersFor } from './native-lifecycle'
+import { allowClose, nativeFoldersFor, nativeRegistry } from './native-lifecycle'
 import { appProviders, backgroundProvider, registeredChat } from './provider-registry'
 import {
   createProviderPolicy,
@@ -137,13 +138,14 @@ function build(
     () => providers.targets('all'),
     parts.resolveCodex
   )
-  const nativeProvider = own(parts.nativeProvider(appFiles))
+  const nativeProvider = own(parts.native.codex(appFiles))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     () => claudeStatus.status(),
     preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal)
+    parts.directTerminal?.(preferences.codexTerminal),
+    parts.native.claude && own(parts.native.claude())
   )
   const agentProvider = backgroundProvider(providers, background.id)
   const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
@@ -197,7 +199,7 @@ function build(
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
   const language = createLanguage(settings, () => shell.preferredLanguages())
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
-  const mayCloseShells = async (page: Page): Promise<boolean> => {
+  const mayCloseShells = async (page: Page): Promise<ClosePermission | false> => {
     const count = await runningShells(terminals, page)
     return allowClose(page, registry, nativeSessions, count, (native) =>
       quit.askCloseWindow(page, count, { dialog, scopeOf, windows: registry }, native)
@@ -278,6 +280,7 @@ function build(
     isStopping: terminals.isStopping,
     recentEnvironments: opener.recentEnvironments,
     knownInboxSessions: inboxDelivery.knownSessionIds,
+    nativeClaudeIds: () => nativeSessions.claudeIds(),
     worktreeRootsOf: worktrees.rootsOf,
     removedWorktreesOf: worktrees.removedOf,
     sessionCwdsChanged: worktrees.sessionsChanged,
@@ -285,9 +288,6 @@ function build(
     log
   })
   own(sessions)
-  const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
-  const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(createNativeSessions(appData, chat.provider, nativeFolders, files, chat.allows, ownership))
   // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
   const actions = sessionActions(sessions, {
     platform,
@@ -299,6 +299,10 @@ function build(
     terminals,
     worktrees
   })
+
+  const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
+  const chat = registeredChat(providers, nativeProvider.id, policy.allows)
+  const nativeSessions = own(nativeRegistry(chat, appData, nativeFolders, files, ownership))
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
   const claudeStatus = claudeStatusKeeper(

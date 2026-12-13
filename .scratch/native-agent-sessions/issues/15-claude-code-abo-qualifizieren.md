@@ -19,3 +19,7 @@
 - [ ] Bei bestätigtem Abo-Pfad und bestandenem Vertragstest läuft der Adapter über den gemeinsamen Anbieter-Port und dieselbe native Oberfläche. Die Abnahmesuite schützt die gemeinsam genutzten Zustände und stellt nur bestätigte Fähigkeiten bereit. Bei fehlender Bestätigung dokumentiert das Ticket den Blocker und den erforderlichen nächsten Nachweis. Die native Claude-Abo-Option bleibt in diesem Fall deaktiviert. Eine reguläre Terminal-Session hat ihren bisherigen Startweg.
 
 ## Comments
+
+- 12. Dezember 2026, `npm run check` mit Zeitüberschreitungen in drei Regeltests, „3 failed, 9222 passed, 35 skipped“. Die Nachläufe der betroffenen Dateien bestanden. Details unter [Paketabnahme](13-codex-paketabnahme.md). Der Anbieterwechsel mit Testdaten bestand in Chromium und WebKit.
+
+- 12. Dezember 2026, auf Nutzerwunsch als Textvorschau über die installierte CLI in PR 34 integriert. Die Anmeldung verbleibt bei Claude Code. Kein Anmeldefenster, kein Logout und kein Token-Speicher in Minimap. [Nachweise und Grenzen](../research/lokale-laufzeitpruefung.md). Mit Testdaten geprüft. Die Abnahme mit eigenem Konto, die Abrechnung und der Vertriebsnachweis bleiben offen. Es gibt keine Freigabe für Code-Arbeit.

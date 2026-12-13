@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { win32 } from 'node:path'
-import { skillId } from '../../../shared/sessions/native-context'
+import { imageFile, skillId } from '../../../shared/sessions/native-context'
 import type { NativeStart } from '../../../shared/sessions/native-provider'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { Rpc } from './rpc'
@@ -32,22 +32,33 @@ export async function listSkills(rpc: Rpc, cwd: string): Promise<NativeReply<Map
   return { value }
 }
 
-type Input = { type: 'text'; text: string } | { type: 'skill'; name: string; path: string }
-export async function codexInputs(
-  input: NativeStart,
-  rpc: Rpc,
-  known: Map<string, string>
-): Promise<NativeReply<Input[]>> {
+type Input =
+  | { type: 'text'; text: string }
+  | { type: 'skill'; name: string; path: string }
+  | { type: 'image'; url: string }
+function contextInputs(input: NativeStart): NativeReply<Input[]> {
   const value: Input[] = []
-  const skills = input.references.filter((ref) => ref.kind === 'skill')
   const contents = new Map(input.contents?.map((item) => [item.index, item.text]))
   for (const [index, ref] of input.references.entries()) {
     if (ref.kind === 'skill') continue
     const text = contents.get(index)
     if (ref.kind !== 'quote' && ref.kind !== 'review-line' && text === undefined) return { reason: 'invalid-input' }
-    value.push({ type: 'text', text: JSON.stringify(text === undefined ? ref : { ...ref, text }) + '\n' })
+    if (ref.kind === 'attachment' && imageFile.test(ref.name) && text) {
+      value.push({ type: 'text', text: JSON.stringify(ref) + '\n' }, { type: 'image', url: text })
+    } else value.push({ type: 'text', text: JSON.stringify(text === undefined ? ref : { ...ref, text }) + '\n' })
   }
-  const names = skills.map((item) => item.id)
+  return { value }
+}
+
+export async function codexInputs(
+  input: NativeStart,
+  rpc: Rpc,
+  known: Map<string, string>
+): Promise<NativeReply<Input[]>> {
+  const context = contextInputs(input)
+  if ('reason' in context) return context
+  const { value } = context
+  const names = input.references.filter((ref) => ref.kind === 'skill').map((item) => item.id)
   value.push({ type: 'text', text: [...names.map((name) => '$' + name), input.prompt].join(' ') })
   if (!names.length) return { value }
   // Wie im Protokollversuch: Nennung und strukturierter Eintrag im selben Auftrag.

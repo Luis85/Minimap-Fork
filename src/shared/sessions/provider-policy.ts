@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { instanceId, type ProviderOffer, type OfferRequest } from './provider-offer'
-import { identifier } from './native-values'
+import { identifier, type profile } from './native-values'
 
 const kinds = v.picklist(['terminal', 'native', 'turn'])
 export const environmentPolicy = v.strictObject({
@@ -20,7 +20,7 @@ export interface ProviderUse {
   autonomous?: boolean
   handoff?: boolean
   model?: string | undefined
-  profile?: 'read-only' | 'approval' | undefined
+  profile?: v.InferOutput<typeof profile> | undefined
   // Nur Angebot oder Öffnen eines leeren Chats. Vor dem Senden gilt die konkrete Auswahl.
   preview?: boolean
 }

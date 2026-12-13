@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { imageFile } from '../../../shared/sessions/native-context'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
@@ -75,6 +76,8 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
     const selected = next.capabilities.models.find((m) => m.id === model)
     if (!selected || !next.capabilities.profiles.includes(profile)) return { reason: 'unsupported' }
     if (effort && !selected.efforts.includes(effort)) return { reason: 'unsupported' }
+    if (!selected.images && input.references.some((ref) => ref.kind === 'attachment' && imageFile.test(ref.name)))
+      return { reason: 'unsupported' }
     const turn = createTurn(
       input,
       next.rpc,

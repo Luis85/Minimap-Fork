@@ -72,6 +72,8 @@ interface SessionSources {
   recentEnvironments(): readonly { path: AbsolutePath }[]
   /** Schon vor Prozessstart vermerkte Session-IDs, einschließlich früherer Inbox-Turns. */
   knownInboxSessions?(): Promise<ReadonlySet<SessionId>>
+  /** Dieselbe Claude-ID darf nicht gleichzeitig im Terminal fortgesetzt werden. */
+  nativeClaudeIds?(): SessionId[]
   /**
    * Die Ordner der Worktrees einer Umgebung, sofort aus dem letzten Stand
    * (`createWorktrees` in `src/main/git/`); leer ohne Git und solange kein
@@ -106,6 +108,7 @@ export function createSessions({
   recentEnvironments,
   knownInboxSessions,
   enabled = () => true,
+  nativeClaudeIds,
   worktreeRootsOf,
   removedWorktreesOf = () => [],
   sessionCwdsChanged = () => {},
@@ -120,7 +123,11 @@ export function createSessions({
   })
 
   const withoutInbox = new Set<SessionId>()
-  const inboxSessionIds = async () => (await knownInboxSessions?.()) ?? withoutInbox
+  const inboxSessionIds = async () => {
+    const inbox = (await knownInboxSessions?.()) ?? withoutInbox
+    const native = nativeClaudeIds?.()
+    return native?.length ? new Set([...inbox, ...native]) : inbox
+  }
 
   async function visibleFoldersOf(path: AbsolutePath): Promise<EnvironmentFolders> {
     return { ...foldersOf(path), inboxSessionIds: await inboxSessionIds() }

@@ -11,12 +11,23 @@ import { createProviderRegistry, type ProviderRegistry, type ProviderPolicy } fr
 export function registeredChat(registry: ProviderRegistry, id: string, permitted: ProviderPolicy['allows']) {
   const provider = registry.resolve(id, 'existing')?.native
   if (!provider) throw new Error(messages().failures.providerRegistry.chat)
-  const allows: ProviderPolicy['allows'] = (root, use, cwd) =>
-    use.kind === 'native' &&
-    use.instanceId === id &&
-    registry.resolve(id)?.native === provider &&
-    permitted(root, use, cwd)
-  return { provider, allows }
+  const modules = new Map<string, NativeAgentProvider>()
+  for (const target of registry.targets('all')) {
+    if (target.kind !== 'native') continue
+    const native = registry.resolve(target.instanceId, 'existing')?.native
+    if (native) modules.set(target.instanceId, native)
+  }
+  const allows: ProviderPolicy['allows'] = (root, use, cwd) => {
+    const bound = modules.get(use.instanceId)
+    return (
+      use.kind === 'native' &&
+      !!bound &&
+      registry.resolve(use.instanceId)?.native === bound &&
+      permitted(root, use, cwd)
+    )
+  }
+  const others = [...modules.values()].filter((item) => item !== provider)
+  return { provider, others, allows }
 }
 
 /** Die bisherigen Session- und Inbox-Dienste nutzen dasselbe registrierte Modul.
@@ -41,11 +52,14 @@ export function appProviders(
   native: NativeAgentProvider,
   status: () => ClaudeStatus,
   active?: (id: string) => boolean,
-  direct?: NonNullable<ProviderInstance['terminal']>
+  direct?: NonNullable<ProviderInstance['terminal']>,
+  backgroundChat?: NativeAgentProvider
 ) {
+  if (backgroundChat && backgroundChat.id !== agent.id) throw new Error(messages().failures.providerRegistry.invalid)
   const providers = createProviderRegistry(active)
   const background = providers.register({
     instanceId: agent.id,
+    ...(backgroundChat && { native: backgroundChat }),
     authStatus: () => agent.authStatus(),
     turns: agent.turns,
     terminal: {

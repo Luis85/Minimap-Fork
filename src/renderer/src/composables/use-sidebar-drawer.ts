@@ -63,10 +63,11 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   }
 
   /**
-   * Strg+F sucht überall Sessions, wie Strg+P Dateien. Nur die Feature-Übersicht hat eine eigene Suche
-   * unter Strg+F; mit dem Fokus in der Seitenleiste gilt aber auch dort die Session-Suche.
+   * Strg+F sucht Sessions, außer in der Feature-Übersicht und im fokussierten Agentengespräch.
+   * Mit dem Fokus in der Seitenleiste gilt auch dort die Session-Suche.
    */
   function searchesSessions({ target }: KeyContext): boolean {
+    if (target instanceof Element && target.closest('.native-chat:not(.inspecting)')) return false
     if (!inSidebar(target) && mainView.workflowView === 'features') return false
     void revealSidebar().then(() => panel()?.searchSessions())
     return true

@@ -260,7 +260,16 @@ function sampleProviders({ answer }: FakeTransport) {
         state: 'ready',
         actions: ['start'],
         options: {
-          models: kind === 'native' ? [{ id: 'demo', efforts: [], defaultEffort: null }] : options,
+          models:
+            kind === 'native'
+              ? [
+                  {
+                    id: sameTarget(target, targets.claudeChat) ? 'claude-demo' : 'demo',
+                    efforts: [],
+                    defaultEffort: null
+                  }
+                ]
+              : options,
           profiles: kind === 'native' ? ['read-only'] : []
         }
       }

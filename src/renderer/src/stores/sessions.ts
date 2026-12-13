@@ -9,6 +9,8 @@ import { m } from '../composables/use-i18n'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import type { SessionId } from '../../../shared/brands'
+import type { NativeReason } from '../../../shared/sessions/native-values'
+import { useNativeChatStore } from './native-chat'
 
 /** Beendet: Sie läuft nirgends mehr und liegt im Button „Beendet“, nicht im Raster. */
 function isEnded({ status, location }: Session): boolean {
@@ -17,6 +19,7 @@ function isEnded({ status, location }: Session): boolean {
 
 /** Die Sessions der Umgebung dieses Fensters. */
 export const useSessionsStore = defineStore('sessions', () => {
+  const chat = useNativeChatStore()
   /** `undefined`, solange noch keine Liste da ist. */
   const sessions = shallowRef<Session[]>()
   const failure = ref<ReadableError>()
@@ -86,28 +89,42 @@ export const useSessionsStore = defineStore('sessions', () => {
     const rows = ambiguous.size ? all.filter((row) => !ambiguous.has(row.id)) : all
     sessions.value = rows.length || (!loadingLists.value && !failure.value) ? rows : undefined
   }
-  function listen(
-    state: ReturnType<typeof source>,
-    subscribe: typeof api.sessions.onChanged,
-    request: typeof api.sessions.list
-  ) {
-    function failed(error: unknown) {
-      state.pending = false
-      state.error = readableError(error)
-      combine()
-    }
-    function apply(list: SessionList) {
-      if (list.unavailable) return failed(undefined)
-      state.pending = false
-      state.error = undefined
-      state.rows = list.sessions
-      for (const id of list.deleted ?? []) state.deleted.add(id)
-      for (const row of state.rows) state.deleted.delete(row.id)
-      combine()
-    }
-    return followValue(subscribe, request, apply, { revision: (list) => list.revision, onError: failed })
+  const nativeFailure = ref<NativeReason>()
+  const retrying = ref(false)
+  function failed(state: ReturnType<typeof source>, error: unknown) {
+    state.pending = false
+    state.error = readableError(error)
+    combine()
   }
-  /** Die Quellen melden unabhängig voneinander. Nur die Wiederherstellung wartet auf beide. */
+  function accept(state: ReturnType<typeof source>, list: SessionList) {
+    if (list.unavailable) return failed(state, undefined)
+    state.pending = false
+    state.error = undefined
+    state.rows = list.sessions
+    for (const id of list.deleted ?? []) state.deleted.add(id)
+    for (const row of state.rows) state.deleted.delete(row.id)
+    combine()
+  }
+  function applyNative(list: Awaited<ReturnType<typeof api.native.overview>>) {
+    nativeFailure.value = list.reason ?? (list.unavailable ? 'unavailable' : undefined)
+    if (nativeFailure.value) return failed(native, undefined)
+    const current = new Set(list.sessions.map((row) => row.id))
+    for (const { id } of native.rows) if (!current.has(id)) chat.discardDraft(id)
+    accept(native, list)
+  }
+  async function retryNative() {
+    if (!nativeFailure.value || retrying.value) return
+    retrying.value = true
+    try {
+      const list = await api.native.overview()
+      if (nativeFailure.value) applyNative(list)
+    } catch {
+      if (nativeFailure.value) nativeFailure.value = 'unavailable'
+    } finally {
+      retrying.value = false
+    }
+  }
+  /** Lädt die Liste und hält sie aktuell, solange das Fenster offen ist. */
   const follow = followOnce(() => {
     const next = environment.environment?.path
     if (!next || root !== next) {
@@ -115,12 +132,22 @@ export const useSessionsStore = defineStore('sessions', () => {
       Object.assign(terminal, source())
     }
     root = next
+    nativeFailure.value = undefined
     native.pending = terminal.pending = true
     native.error = terminal.error = undefined
     combine()
     return [
-      listen(native, api.native.onOverviewChanged, api.native.overview),
-      listen(terminal, api.sessions.onChanged, api.sessions.list)
+      followValue(api.native.onOverviewChanged, api.native.overview, applyNative, {
+        revision: (list) => list.revision,
+        onError: (error) => {
+          nativeFailure.value = 'unavailable'
+          failed(native, error)
+        }
+      }),
+      followValue(api.sessions.onChanged, api.sessions.list, (list) => accept(terminal, list), {
+        revision: (list) => list.revision,
+        onError: (error) => failed(terminal, error)
+      })
     ]
   })
 
@@ -144,6 +171,11 @@ export const useSessionsStore = defineStore('sessions', () => {
     return api.sessions.rename(request)
   }
 
+  async function manageNative(id: SessionId, action: 'close' | 'deleteHistory') {
+    const result = await api.native[action](id)
+    if (action === 'deleteHistory' && 'value' in result) chat.discardDraft(id)
+    return result
+  }
   return {
     sessions,
     loadingLists,
@@ -155,6 +187,10 @@ export const useSessionsStore = defineStore('sessions', () => {
     failure,
     follow,
     archive,
-    rename
+    rename,
+    nativeFailure,
+    retryNative,
+    retrying,
+    manageNative
   }
 })

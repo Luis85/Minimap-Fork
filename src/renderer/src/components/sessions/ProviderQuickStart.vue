@@ -11,6 +11,7 @@ import { useDirectStart } from '../../composables/use-direct-start'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import { useSettingsStore } from '../../stores/settings'
 import { NO_WORKTREE } from '../../sessions/worktree-choice'
+import { providerName } from '../../sessions/session-identity'
 import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 const SessionPreferences = defineAsyncComponent(() => import('../dialogs/SessionPreferences.vue'))
@@ -38,7 +39,7 @@ function label(target: ProviderTarget) {
   if (sameTarget(target, targets.background)) return words.background
   if (sameTarget(target, targets.chat)) return words.chat
   if (sameTarget(target, targets.direct)) return words.direct
-  return target.instanceId + ' · ' + words[target.kind]
+  return providerName(target.instanceId, words) + ' · ' + words[target.kind]
 }
 async function show() {
   open.value = true

@@ -8,9 +8,20 @@ import { toolEvents } from './tool-event'
 import { approvals } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
 
-function policy(approval: boolean) {
+function policy({ profile, cwd }: NativeStart['config']) {
+  if (profile === 'workspace')
+    return {
+      approvalPolicy: 'never',
+      sandboxPolicy: {
+        type: 'workspaceWrite',
+        writableRoots: [cwd],
+        networkAccess: false,
+        excludeTmpdirEnvVar: true,
+        excludeSlashTmp: true
+      }
+    }
   return {
-    approvalPolicy: approval ? 'on-request' : 'never',
+    approvalPolicy: profile === 'approval' ? 'untrusted' : 'never',
     sandboxPolicy: { type: 'readOnly', networkAccess: false }
   }
 }
@@ -88,7 +99,7 @@ export function createTurn(
     return true
   }
   async function start() {
-    const { model, profile, effort, cwd } = input.config
+    const { model, effort, cwd } = input.config
     const context = await codexInputs(input, rpc, known)
     if ('reason' in context) return context
     const response = await rpc.call('turn/start', {
@@ -96,7 +107,7 @@ export function createTurn(
       model,
       cwd,
       ...(effort ? { effort } : {}),
-      ...policy(profile === 'approval'),
+      ...policy(input.config),
       input: context.value
     })
     if ('reason' in response) return response

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, useTemplateRef } from 'vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
+import type { NativeReason } from '../../../../shared/sessions/native-values'
 import { useOverlaysStore } from '../../stores/overlays'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeDecisions } from '../../stores/native-decisions'
@@ -16,7 +17,7 @@ const card = useTemplateRef('card')
 const overlays = useOverlaysStore()
 const expired = ref(false)
 const sent = ref(false)
-const failed = ref(false)
+const failure = ref<NativeReason>()
 const locked = computed(() => sent.value || expired.value)
 const question = computed(() => request.value?.kind === 'question')
 const choices = computed(() => (question.value ? request.value?.choices : undefined))
@@ -32,8 +33,10 @@ const details = computed(() => {
 })
 const status = computed(() => {
   if (expired.value) return t.value.nativeOptions.expired
-  if (!sent.value) return ''
-  return failed.value ? t.value.nativeDecision.failed : t.value.nativeDecision.waiting
+  if (failure.value === 'missing-folder') return t.value.nativeChat.folderMissing
+  if (failure.value === 'folder-busy') return t.value.nativeChat.occupied
+  if (failure.value) return t.value.nativeDecision.failed
+  return sent.value ? t.value.nativeDecision.waiting : ''
 })
 function ignoreRepeat(event: KeyboardEvent) {
   if (event.repeat) event.preventDefault()
@@ -51,7 +54,7 @@ watch(
       onCleanup(() => clearTimeout(timer))
     }
     sent.value = false
-    failed.value = false
+    failure.value = undefined
     text.value = ''
   },
   { immediate: true, flush: 'post' }
@@ -59,7 +62,7 @@ watch(
 async function decide(decision: 'reply' | 'approve' | 'deny') {
   const state = active.value
   const item = request.value
-  if (!state || !item || sent.value || expired.value) return
+  if (!state || !item || locked.value) return
   if (item.deadline !== undefined && item.deadline <= Date.now()) {
     expired.value = true
     return
@@ -68,11 +71,16 @@ async function decide(decision: 'reply' | 'approve' | 'deny') {
   const { requestId, actionId, subject } = item
   const target = { sessionId, runId, requestId, actionId, subject }
   sent.value = true
+  failure.value = undefined
   const key = binding.value
-  const ok = await store.answer(
+  const result = await store.answer(
     decision === 'reply' ? { ...target, decision, text: text.value } : { ...target, decision }
   )
-  if (key === binding.value) failed.value = !ok
+  if (key !== binding.value || !('reason' in result)) return
+  failure.value = result.reason
+  // Nur eine vor dem Versand verweigerte Freigabe lässt eine weitere Entscheidung zu.
+  if (decision === 'approve' && (result.reason === 'missing-folder' || result.reason === 'folder-busy'))
+    sent.value = false
 }
 </script>
 
@@ -122,6 +130,7 @@ async function decide(decision: 'reply' | 'approve' | 'deny') {
 <style scoped>
 .native-decision {
   display: grid;
+  margin-bottom: 8px;
   min-width: 0;
   overflow-wrap: anywhere;
   grid-template-columns: minmax(0, 1fr);

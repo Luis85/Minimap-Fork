@@ -1,16 +1,25 @@
 import type { NativeEntry } from './native-store'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeReason } from '../../shared/sessions/native-values'
+import type { NativeDraft } from '../../shared/contract/native'
 
 type Conversation = NativeEntry['conversation']
 
-/** Nur ein bestätigter Start ist ein Beleg dafür, dass der Auftrag angenommen wurde. */
-export function previousCommand(entry: NativeEntry, id: string): NativeReply<Conversation> | undefined {
+/** Ein automatischer Folgeauftrag gehört genau zum beobachteten Abschluss. */
+export function checkCommand(
+  entry: NativeEntry,
+  { commandId: id, after, options }: NativeDraft
+): NativeReply<Conversation> | undefined {
   const refusal = entry.refusals?.find((item) => item.commandId === id)
   if (refusal) return { reason: refusal.reason }
   const turn = entry.conversation.history.find((item) => item.commandId === id)
-  if (!turn) return
-  return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
+  if (turn)
+    return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
+  if (!after) return
+  if (options.profile !== 'read-only') return { reason: 'unsupported' }
+  const { sequence, lastRun } = entry.conversation.snapshot
+  if (sequence !== after.sequence || lastRun?.runId !== after.runId || lastRun.result.kind !== 'completed')
+    return { reason: 'wrong-run' }
 }
 
 /** Bei einer eindeutigen Ablehnung bleibt nur der Beleg für die Anforderungs-ID zurück. */

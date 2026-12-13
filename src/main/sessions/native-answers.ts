@@ -2,7 +2,7 @@ import type { NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
-import { checkedAnswer } from './native-recovery'
+import { checkedAnswer, claimReason } from './native-recovery'
 
 interface AnswerContext {
   current(): NativeSnapshot
@@ -41,7 +41,7 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
       const checkedFolder = await claimFolder()
       if ('reason' in checkedFolder) {
         answering.delete(input.requestId)
-        return checkedFolder
+        return { reason: claimReason(checkedFolder.reason) }
       }
       try {
         if (pending.kind === 'file') await before(input.runId, input.actionId)

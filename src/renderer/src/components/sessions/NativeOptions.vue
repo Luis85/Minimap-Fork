@@ -15,11 +15,25 @@ const t = computed(() => messages.value.nativeOptions)
 const dialog = ref<'selection' | 'access'>()
 const active = computed(() => (props.snapshot.phase === 'active' ? props.snapshot.config : undefined))
 const allowed = computed(() => canApprove(props.capabilities))
-const accessChoices = computed(() => ({ approval: !!active.value || !allowed.value, 'read-only': !!active.value }))
+const workspace = computed(
+  () =>
+    props.capabilities.profiles.includes('workspace') &&
+    props.capabilities.features.sandbox === 'confirmed' &&
+    props.capabilities.features['workspace-write'] === 'confirmed'
+)
+const accessChoices = computed(() => ({
+  approval: !!active.value || !allowed.value,
+  'read-only': !!active.value,
+  workspace: !!active.value || !workspace.value
+}))
 const modelName = computed(() => [options.value.model, options.value.effort].filter(Boolean).join(' · '))
 const profile = computed(() => active.value?.profile ?? options.value.profile)
+const accessHint = computed(() => {
+  if (workspace.value) return t.value.workspaceHint
+  return allowed.value ? undefined : t.value.unavailable
+})
 function changeProfile(value: NativeDraft['options']['profile']) {
-  if (props.snapshot.phase !== 'free' || (value === 'approval' && !allowed.value)) return
+  if (props.snapshot.phase !== 'free' || accessChoices.value[value]) return
   options.value = { ...options.value, profile: value }
 }
 </script>
@@ -68,7 +82,7 @@ function changeProfile(value: NativeDraft['options']['profile']) {
           />
           {{ label }}</label
         >
-        <p v-if="!allowed">{{ t.unavailable }}</p>
+        <p v-if="accessHint">{{ accessHint }}</p>
       </template>
       <button class="button close" type="button" @click="dialog = undefined">{{ t.close }}</button>
     </ModalDialog>

@@ -205,7 +205,7 @@ function typeAhead(event: KeyboardEvent): void {
     />
     <EmptyPane v-else :pane="pane.id" :unresolved="pane.unresolved" :class="{ current }" />
     <PaneDropZones v-if="showPaneZones" :pane="pane.id" />
-    <EmptyDropZone v-if="showEmptyZone" :pane="pane.id" :fixed="!!mainView.arrangement?.fixed" />
+    <EmptyDropZone v-if="showEmptyZone" :pane="pane.id" />
   </section>
 </template>
 

@@ -5,6 +5,7 @@ import { environmentPolicy } from './sessions/provider-policy'
 export const targets = {
   background: v.parse(providerTarget, { instanceId: 'claude', kind: 'terminal' }),
   direct: v.parse(providerTarget, { instanceId: 'codex', kind: 'terminal' }),
+  claudeChat: v.parse(providerTarget, { instanceId: 'claude', kind: 'native' }),
   chat: v.parse(providerTarget, { instanceId: 'codex', kind: 'native' })
 }
 export function sameTarget(a: ProviderTarget, b: ProviderTarget) {

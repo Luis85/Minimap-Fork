@@ -8,7 +8,7 @@ import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-pro
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
-import { previousCommand, refusedStart } from './native-commands'
+import { checkCommand, refusedStart } from './native-commands'
 import { createReview } from './native-review'
 import type { NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
@@ -71,17 +71,20 @@ export function createNativeConversation(
     events.publish(event)
   }
 
-  function lost() {
+  function end(kind: 'closed' | 'connection-lost') {
     const state = current()
-    const event = { kind: 'connection-lost' as const, sessionId: state.sessionId, sequence: state.sequence + 1 }
+    const event = { kind, sessionId: state.sessionId, sequence: state.sequence + 1 }
     const next = applyNativeEvent(state, event)
     if ('reason' in next) return
     generation++
     advance(event, next)
-    detaching = bounded(provider.close(state.sessionId)).then((result) => {
-      if (result && 'value' in result) writer.closed()
-    })
+    if (kind === 'connection-lost') {
+      detaching = bounded(provider.close(state.sessionId)).then((result) => {
+        if (result && 'value' in result) writer.closed()
+      })
+    }
   }
+  const lost = () => end('connection-lost')
 
   async function reconnect(before: Extract<NativeSnapshot, { phase: 'active' }>) {
     const version = ++generation
@@ -217,6 +220,7 @@ export function createNativeConversation(
     return persist()
   }
   async function resume(): Promise<NativeReply<Conversation>> {
+    if (current().providerId !== provider.id) return { reason: 'unsupported' }
     if (allowed && !allowed(entry.environment, entry.cwd)) return { reason: 'permission-required' }
     if (binding || closing) return { reason: 'busy' }
     binding = true
@@ -246,7 +250,7 @@ export function createNativeConversation(
   }
 
   async function start(draft: NativeDraft): Promise<NativeReply<Conversation>> {
-    const previous = previousCommand(entry, draft.commandId)
+    const previous = checkCommand(entry, draft)
     if (previous) return previous
     if (running() || binding || closing) return { reason: 'busy' }
     if (current().phase !== 'free') return { reason: 'connection-lost' }
@@ -260,7 +264,7 @@ export function createNativeConversation(
       if (allowed && !allowed(entry.environment, entry.cwd, draft.options)) return { reason: 'permission-required' }
       const result = await startAllowed(provider, current(), draft.options)
       if ('reason' in result) return result
-      const checked = await claim(draft.options.profile === 'approval')
+      const checked = await claim(draft.options.profile !== 'read-only')
       if ('reason' in checked) return checked
       lease = checked.value
       return await send(draft)
@@ -326,15 +330,17 @@ export function createNativeConversation(
   }
 
   async function close(): Promise<NativeReply<true>> {
-    if (starting || expected || binding || entry.conversation.snapshot.phase === 'active') return { reason: 'busy' }
-    if (!attached) return { reason: 'connection-lost' }
+    if (running() || binding) return { reason: 'busy' }
+    if (current().phase === 'ended') return { reason: 'connection-lost' }
     binding = true
     try {
       const { sessionId } = entry.conversation.snapshot
-      const result = await provider.close(sessionId)
-      if ('value' in result && attached)
-        receive({ kind: 'closed', sessionId, sequence: current().sequence + 1 }, generation)
-      return result
+      if (attached) {
+        const result = await provider.close(sessionId)
+        if ('reason' in result) return result
+      }
+      if (current().phase !== 'ended') end('closed')
+      return save()
     } finally {
       binding = false
     }
@@ -380,6 +386,7 @@ export function createNativeConversation(
     answer: answers.answer,
     interrupt,
     close,
+    canDelete: () => !binding && !running() && !events.observed() && current().phase === 'ended',
     dispose,
     running,
     stop

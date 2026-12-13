@@ -13,7 +13,7 @@ export const accountId = v.pipe(identifier, v.brand('NativeAccountId'))
 export const threadId = v.pipe(identifier, v.brand('NativeThreadId'))
 export const subject = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096))
 export const cwd = v.pipe(subject, v.regex(/^(?:[A-Za-z]:[\\/]|\/|\\\\)/), v.brand('AbsolutePath'))
-export const profile = v.picklist(['read-only', 'approval'])
+export const profile = v.picklist(['read-only', 'approval', 'workspace'])
 export const options = v.strictObject({ model: identifier, effort: v.nullable(identifier), profile })
 // Ein nicht bestätigter Aufwand steht als null im Lauf, auch bei einer Vorgabe im Entwurf.
 export const config = v.strictObject({ ...options.entries, cwd })
@@ -24,6 +24,7 @@ export const nativeReason = v.picklist([
   'expired',
   'revoked',
   'missing-folder',
+  'folder-busy',
   'connection-lost',
   'unsupported',
   'busy',

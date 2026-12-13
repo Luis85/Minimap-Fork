@@ -5,11 +5,14 @@ import { parse } from 'valibot'
 import { accountId } from '@src/shared/sessions/native-values'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import { session } from '@tests/unit/builders'
+import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import SessionPreferences from '@src/renderer/src/components/dialogs/SessionPreferences.vue'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
-import { mountDialog, startButton } from './new-session-dialog-fakes'
+import { mountDialog, startButton, ticketPreset } from './new-session-dialog-fakes'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
 
 it('erklärt die Voraussetzungen vor dem Speichern der persönlichen Vorauswahl', async () => {
@@ -39,7 +42,7 @@ it('behält Name und Auftrag bei der Anmeldung und wechselt nur für diesen Star
   api.answer(native.capabilities, () => ({
     value: {
       version: '1',
-      features: { stream: 'confirmed' },
+      features: { stream: 'confirmed', sandbox: 'confirmed' },
       profiles: ['read-only'],
       models: [{ id: 'm', efforts: [], defaultEffort: null }]
     }
@@ -79,7 +82,7 @@ it('ersetzt einen verschwundenen Worktree erst nach ausdrücklicher Wahl und bie
   api.answer(native.capabilities, () => ({
     value: {
       version: '1',
-      features: { stream: 'confirmed' },
+      features: { stream: 'confirmed', sandbox: 'confirmed' },
       profiles: ['read-only'],
       models: [{ id: 'm', efforts: [], defaultEffort: null }]
     }
@@ -105,7 +108,7 @@ it.each(['rename', 'start'])('bindet nach abgelehntem %s den neuen Ordner an ein
   api.answer(native.capabilities, () => ({
     value: {
       version: '1',
-      features: { stream: 'confirmed' },
+      features: { stream: 'confirmed', sandbox: 'confirmed' },
       profiles: ['read-only'],
       models: [{ id: 'm', efforts: [], defaultEffort: null }]
     }
@@ -161,9 +164,59 @@ it('bricht beim Schließen keine Anmeldung aus einem anderen Fenster ab', async 
   wrapper.unmount()
   expect(api.native.cancelSignIn).not.toHaveBeenCalled()
 })
-it('wiederholt nach fehlender Übersicht keinen angenommenen Auftrag', async () => {
-  const { wrapper, api } = await mountDialog()
+it('bricht nur die eigene Anmeldung beim Wechsel zu Claude ab und ignoriert die verspätete Antwort', async () => {
+  const { wrapper, api } = await mountDialog(undefined, {
+    providers: { targets: async () => [targets.background, targets.chat, targets.claudeChat] }
+  })
+  const signedOut = { state: 'sign-in-required', subscription: false, reason: 'signed-out' } as const
+  const ready = { state: 'ready', subscription: true, accountId: parse(accountId, 'user') } as const
+  api.answer(native.connection, () => signedOut)
+  let finish = () => {}
+  api.answer(native.signIn, () => new Promise<typeof ready>((resolve) => (finish = () => resolve(ready))))
+  api.answer(native.cancelSignIn, () => signedOut)
+  await wrapper.get('.session-provider').setValue('codex')
+  await flushPromises()
+  await wrapper.get('.sign-in').trigger('click')
+  await flushPromises()
+  await wrapper.get('.session-provider').setValue('claude')
+  finish()
+  await flushPromises()
+  expect(api.native.cancelSignIn).toHaveBeenCalledExactlyOnceWith('codex')
+  expect(api.native.capabilities).not.toHaveBeenCalled()
+  expect(wrapper.get('.agent-options [role=status]').text()).toContain('Melde dich in Claude Code')
+  wrapper.unmount()
+  expect(api.native.cancelSignIn).toHaveBeenCalledOnce()
+})
+
+it('fragt vor der Codex-Abmeldung und bleibt bei laufender Arbeit angemeldet', async () => {
+  const { wrapper, api, pinia } = await mountDialog()
+  const dialogs = useDialogsStore(pinia)
+  api.answer(native.connection, () => ({ state: 'ready', subscription: true, accountId: parse(accountId, 'user') }))
+  api.answer(native.capabilities, () => ({ reason: 'offline' }))
+  api.answer(native.folders, () => ({ value: [] }))
+  api.answer(native.signOut, () => ({ state: 'unavailable', subscription: false, reason: 'busy' }))
+  await wrapper.get('.session-provider').setValue('codex')
+  await flushPromises()
+  const signOut = wrapper.get('.sign-out')
+  await signOut.trigger('click')
+  expect(dialogs.question?.title).toBe('Codex abmelden')
+  dialogs.answer(false)
+  await flushPromises()
+  expect(api.native.signOut).not.toHaveBeenCalled()
+  await signOut.trigger('click')
+  dialogs.answer(true)
+  await flushPromises()
+  expect(api.native.signOut).toHaveBeenCalledExactlyOnceWith('codex')
+  expect(wrapper.get('.agent-options [role=alert]').text()).toContain('läuft noch ein Auftrag')
+  expect(wrapper.find('.sign-out').exists()).toBe(true)
+  wrapper.unmount()
+})
+
+it('behält nach fehlender Übersicht die Ticketzuordnung und wiederholt keinen angenommenen Auftrag', async () => {
+  const { wrapper, api, pinia } = await mountDialog(ticketPreset)
+  const show = vi.spyOn(useNewSessionStore(pinia), 'showAgent').mockImplementation(() => {})
   const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
+  const agent = session({ id: sessionId, kind: 'native', status: 'free', location: 'app' })
   const value = parse(conversation, {
     snapshot: {
       sessionId,
@@ -180,20 +233,27 @@ it('wiederholt nach fehlender Übersicht keinen angenommenen Auftrag', async () 
   api.answer(native.capabilities, () => ({
     value: {
       version: '1',
-      features: { stream: 'confirmed' },
+      features: { stream: 'confirmed', sandbox: 'confirmed' },
       profiles: ['read-only'],
       models: [{ id: 'm', efforts: [], defaultEffort: null }]
     }
   }))
   api.answer(native.folders, () => ({ value: [{ key: 'a', path: '/a', busy: false }] }))
   api.answer(native.open, () => ({ value }))
+  api.answer(native.rename, () => ({ value: true }))
   api.answer(native.start, () => ({ value }))
-  api.native.overview.mockRejectedValue(new Error('IPC'))
+  api.native.overview.mockRejectedValueOnce(new Error('IPC')).mockResolvedValue({ revision: 1, sessions: [agent] })
   await wrapper.get('select.session-provider').setValue('codex')
   await flushPromises()
   await wrapper.get('textarea').setValue('Test')
   await startButton(wrapper).trigger('click')
+  const move = wrapper.get<HTMLInputElement>('.move-ticket input')
+  expect(move.element.disabled).toBe(true)
   await flushPromises()
+  expect(move.element.disabled).toBe(true)
+  // Auch eine nachträgliche Änderung des Modells darf die begonnene Zuordnung nicht ersetzen.
+  move.element.checked = false
+  await move.trigger('change')
   expect(wrapper.get('select.session-kind').attributes('disabled')).toBeDefined()
   expect(wrapper.get('textarea').attributes('readonly')).toBeDefined()
   expect(wrapper.findAll('.agent-options select').every((field) => field.attributes('disabled') !== undefined)).toBe(
@@ -204,6 +264,7 @@ it('wiederholt nach fehlender Übersicht keinen angenommenen Auftrag', async () 
   await flushPromises()
   expect(api.native.overview).toHaveBeenCalledTimes(2)
   expect(api.native.start).toHaveBeenCalledOnce()
+  expect(show).toHaveBeenCalledExactlyOnceWith(agent, { path: ticketPreset.ticket!.path, stage: 'doing' })
   wrapper.unmount()
 })
 it.each([

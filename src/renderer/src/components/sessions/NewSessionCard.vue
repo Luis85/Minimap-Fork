@@ -34,6 +34,7 @@ import ProviderQuickStart from './ProviderQuickStart.vue'
 import { templatePreset } from '../../sessions/dialog-preset'
 import { targets, sameTarget } from '../../../../shared/provider-settings'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
+import { providerName } from '../../sessions/session-identity'
 
 const props = defineProps<{
   /** Der Worktree der Ansicht, in dem die Session startet; `NO_WORKTREE` der Hauptordner, ohne ihn das ganze Raster. */
@@ -60,7 +61,7 @@ const targetLabel = computed(() => {
   if (!target) return t.value.providerSettings.idle
   if (sameTarget(target, targets.direct)) return t.value.providerSettings.direct
   if (sameTarget(target, targets.chat)) return t.value.providerSettings.chat
-  return target.instanceId + ' · ' + t.value.providerSettings[target.kind]
+  return providerName(target.instanceId, t.value.providerSettings) + ' · ' + t.value.providerSettings[target.kind]
 })
 
 /** Der Worktree der Ansicht, wenn sie einen zeigt; ohne den Hauptordner und das ganze Raster. */

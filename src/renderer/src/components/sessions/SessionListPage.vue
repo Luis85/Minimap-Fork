@@ -11,6 +11,7 @@ import LoadingNotice from '../ui/LoadingNotice.vue'
 import SessionFilters from './SessionFilters.vue'
 import { useSessionFilters } from '../../stores/session-filters'
 import { sortedSessions } from '../../sessions/session-identity'
+import NativeHistoryNotice from './NativeHistoryNotice.vue'
 
 /**
  * Die Seite einer Liste von Sessions, gemeinsam für „Archiv“ und „Beendet“: Kopf
@@ -49,11 +50,12 @@ const state = computed(() => listState(!!store.failure && !props.sessions?.lengt
       <SessionFilters grouping />
     </header>
     <div class="body">
+      <NativeHistoryNotice />
       <div v-if="store.failure" class="notice" role="alert">
         {{ t.sessionDialogs.lists.loadFailed(store.failure.text) }}
         <ErrorDetails :error="store.failure" />
       </div>
-      <LoadingNotice v-else-if="state === 'loading'" class="notice" :label="t.sessionDialogs.lists.loading" />
+      <LoadingNotice v-if="state === 'loading'" class="notice" :label="t.sessionDialogs.lists.loading" />
       <p v-else-if="state === 'empty'" class="notice">{{ empty }}</p>
       <p v-else-if="!rows.length" class="notice">{{ t.environment.view.sessionsLayout.noMatches }}</p>
       <ul v-else>

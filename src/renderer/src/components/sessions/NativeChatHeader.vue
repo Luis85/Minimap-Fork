@@ -1,159 +1,66 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import type { SessionId } from '../../../../shared/brands'
 import type { PaneId } from '../../../../shared/pane'
+import { useViewStore } from '../../stores/view'
+import PaneActions from '../frame/PaneActions.vue'
+import SplitSessionButton from './SplitSessionButton.vue'
+import NativeContext from './NativeContext.vue'
+import { usePaneHandle } from '../../composables/use-pane-handle'
+import NativeChatIdentity from './NativeChatIdentity.vue'
+
 import type { SessionStatus } from '../../../../shared/session'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { Draft } from '../../stores/native-chat'
-import { useMessages } from '../../composables/use-i18n'
-import { useViewStore } from '../../stores/view'
-import { usePaneHandle } from '../../composables/use-pane-handle'
-import { statusClass } from '../../sessions/status'
-import { useTerminalsStore } from '../../stores/terminals'
-import AppIcon from '../ui/AppIcon.vue'
-import MaximizeButton from '../frame/MaximizeButton.vue'
-import PaneCloseButton from '../frame/PaneCloseButton.vue'
-import NativeContext from './NativeContext.vue'
-import SplitSessionButton from './SplitSessionButton.vue'
 const props = defineProps<{
+  sessionId: SessionId
   title: string
   pane?: PaneId | undefined
   status: SessionStatus | undefined
   snapshot: NativeSnapshot | undefined
   draft: Draft
   cwd?: string | undefined
-  canBrowse: boolean
-  browsing: boolean
 }>()
-const emit = defineEmits<{ browse: [] }>()
 const view = useViewStore()
-const terminals = useTerminalsStore()
+const actions = useTemplateRef('actions')
 const handle = usePaneHandle(() => props.pane)
-const messages = useMessages()
-const browseButton = useTemplateRef<HTMLButtonElement>('browseButton')
-defineExpose({ focusHistory: () => browseButton.value?.focus() })
+const highlighted = computed(() => view.isSplit && view.activePane === props.pane)
 </script>
 <template>
-  <header v-bind="handle">
-    <h1 class="truncate" :title="title">{{ title }}</h1>
-    <div class="summary">
-      <span class="state" role="status" :class="statusClass(status)">{{
-        status ? messages.status.session[status] : messages.nativeChat.loading
-      }}</span>
-      <span>{{ messages.providerSettings.chat }}</span>
-    </div>
-    <div class="actions">
-      <div v-if="snapshot" class="context-action" :title="messages.nativeOptions.context">
-        <NativeContext :snapshot="snapshot" :draft="draft" :cwd="cwd" />
-        <AppIcon class="compact" name="layers" />
-      </div>
-      <button
-        v-if="canBrowse"
-        ref="browseButton"
-        class="button quiet browse"
-        type="button"
-        :title="messages.nativeChat.discovery.label"
-        :aria-label="messages.nativeChat.discovery.label"
-        :aria-expanded="browsing"
-        @click="emit('browse')"
-      >
-        <AppIcon class="compact" name="history" />
-        <span>{{ messages.nativeChat.discovery.label }}</span>
-      </button>
-      <SplitSessionButton :pane="pane" />
-      <MaximizeButton :pane="pane" />
-      <PaneCloseButton :pane="pane" :show-close="view.isSplit" @close="terminals.closePane(pane)" />
-    </div>
+  <header v-bind="handle" :class="{ active: highlighted }" @contextmenu="actions?.openMenuAt($event)">
+    <NativeChatIdentity :session-id="sessionId" :title="title" :status="status" :provider-id="snapshot?.providerId" />
+    <slot />
+    <NativeContext v-if="snapshot" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
+    <PaneActions v-if="pane" ref="actions" :pane="pane" beside />
+    <SplitSessionButton v-else />
   </header>
 </template>
 <style scoped>
 header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: 1fr 1fr;
-  align-items: center;
-  min-width: 0;
   box-sizing: border-box;
-  flex: 0 0 var(--header-height);
-  height: var(--header-height);
-  padding: 6px 8px 6px 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
-}
-h1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
-  margin: 0;
-  padding-inline-end: 6px;
-  color: var(--text);
-  font-size: var(--text-base);
-  font-weight: 650;
+  flex: none;
+  padding-inline: 12px;
+  height: var(--header-height, 62px);
+  border-bottom: 1px solid var(--line);
+  background: var(--sidebar);
 }
-.summary {
-  display: flex;
-  align-items: center;
-  column-gap: 8px;
-  white-space: nowrap;
-  color: var(--muted);
-  font-size: var(--text-s);
+header.active {
+  background: var(--accent-bg);
+  border-top: 2px solid var(--accent);
 }
-.state {
-  font-weight: 600;
-  color: var(--status-color, var(--muted));
-}
-.actions {
-  grid-area: 1 / 2 / 3 / 3;
-  display: flex;
-  align-items: center;
-}
-.actions > :deep(.button),
-.context-action :deep(.context) {
-  border: 0;
-  border-radius: 0;
-  min-height: 30px;
-}
-.context-action {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-}
-.compact {
-  display: none;
-}
-@container (max-width: 560px) {
-  .compact {
-    display: block;
-    pointer-events: none;
-  }
-  .context-action > .compact,
-  .context-action :deep(.context) {
-    grid-area: 1 / 1;
-  }
-  /* Der Text der Kontexttaste bleibt ihr zugänglicher Name. */
-  .context-action :deep(.context) {
-    font-size: 0;
-  }
-  .context-action:is(:hover, :focus-within) {
-    color: var(--text);
-  }
-  .browse span {
+@container (max-width:355px) {
+  header :deep(.split-session) {
     display: none;
   }
-  .actions > :deep(.button),
-  .context-action :deep(.context) {
-    width: 30px;
-    min-width: 30px;
-    padding: 0;
-  }
 }
-@container (max-width: 360px) {
+@container (max-width:420px) {
   header {
-    padding: 2px 6px;
-    grid-template-rows: 30px 1fr;
-  }
-  .actions {
-    grid-row: 1;
-  }
-  .summary {
-    grid-column: 1 / -1;
+    padding-inline: 6px;
+    gap: 2px;
   }
 }
 </style>

@@ -4,6 +4,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { applyNativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
+import { targets } from '../../shared/provider-settings'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
@@ -37,14 +38,18 @@ function restored(entry: NativeEntry) {
 
 export function createNativeSessions(
   data: Pick<AppData, 'readChecked' | 'update'>,
-  provider: NativeAgentProvider,
+  primary: NativeAgentProvider,
   folders: NativeFolders,
   files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
-  ownership = createSessionOwnership()
+  ownership = createSessionOwnership(),
+  others: NativeAgentProvider[] = []
 ) {
-  function allowed(root: string, cwd: string, options?: Pick<ProviderUse, 'profile' | 'model'>) {
-    return !allows || allows(root, { instanceId: provider.id, kind: 'native', preview: !options, ...options }, cwd)
+  const providers = new Map([primary, ...others].map((item) => [item.id, item]))
+  const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
+  function accessFor(instanceId: NativeSnapshot['providerId']) {
+    return (root: string, cwd: string, options?: Pick<ProviderUse, 'profile' | 'model'>) =>
+      !disposed && (!allows || allows(root, { instanceId, kind: 'native', preview: !options, ...options }, cwd))
   }
   let loaded: NativeReply<Registry> | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -64,7 +69,8 @@ export function createNativeSessions(
     )
   }
 
-  // Erst beim ersten nativen Zugriff lesen. Terminal-Listen brauchen weder Datei noch Anbieter.
+  // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
+  // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   function registry(): NativeReply<Registry> {
     if (loaded) return loaded
     const read = nativeStore(data)
@@ -73,7 +79,16 @@ export function createNativeSessions(
     for (const entry of read.value)
       value.set(
         entry.conversation.snapshot.sessionId,
-        createNativeConversation(restored(entry), provider, save, folders, overview.changed, ownership, files, allowed)
+        createNativeConversation(
+          restored(entry),
+          providerFor(entry.conversation.snapshot.providerId) ?? primary,
+          save,
+          folders,
+          overview.changed,
+          ownership,
+          files,
+          accessFor(entry.conversation.snapshot.providerId)
+        )
       )
     loaded = { value }
     return loaded
@@ -81,7 +96,7 @@ export function createNativeSessions(
 
   const overview = nativeOverview(() => {
     const all = registry()
-    return 'reason' in all ? undefined : Array.from(all.value.values(), (item) => item.entry)
+    return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
   }, save)
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
@@ -102,8 +117,10 @@ export function createNativeSessions(
     const found = find(root, id)
     if ('reason' in found) return found
     const item = found.value
-    if (!provider.discover || item.snapshot.providerId !== provider.id) return { reason: 'unsupported' }
-    const permitted = () => !disposed && allowed(root, item.entry.cwd)
+    const provider = providerFor(item.snapshot.providerId)
+    if (!provider?.discover) return { reason: 'unsupported' }
+    const allowed = accessFor(provider.id)
+    const permitted = () => allowed(root, item.entry.cwd)
     if (!permitted()) return { reason: 'permission-required' }
     const all = registry()
     if ('reason' in all) return all
@@ -116,18 +133,50 @@ export function createNativeSessions(
     return permitted() ? reply : { reason: 'permission-required' }
   }
 
-  async function open(root: AbsolutePath, key?: string): Promise<NativeReply<Current>> {
-    if (!allowed(root, root)) return { reason: 'permission-required' }
+  function deleteHistory(root: AbsolutePath, id: SessionId): NativeReply<true> {
+    const all = registry()
+    if ('reason' in all) return all
+    const item = all.value.get(id)
+    if (!item || item.entry.environment !== root) return { reason: 'missing' }
+    if (!item.canDelete()) return { reason: 'busy' }
+    all.value.delete(id)
+    const saved = save()
+    if ('reason' in saved) {
+      all.value.set(id, item)
+      return saved
+    }
+    item.dispose()
+    overview.changed(root)
+    return saved
+  }
+
+  function claudeIds(): SessionId[] {
+    const all = registry()
+    if ('reason' in all) return []
+    return Array.from(all.value.values())
+      .filter((item) => String(item.snapshot.providerId) === targets.background.instanceId)
+      .map((item) => item.snapshot.sessionId)
+  }
+  async function open(root: AbsolutePath, key?: string, providerId = primary.id): Promise<NativeReply<Current>> {
+    const provider = providerFor(providerId)
+    if (!provider) return { reason: 'unsupported' }
+    if (!accessFor(provider.id)(root, root)) return { reason: 'permission-required' }
     const claim = await folders.claim(root, key, false)
     if ('reason' in claim) return claim
     try {
-      return await openBound(root, claim.value.path, claim.value.key)
+      return await openBound(root, claim.value.path, claim.value.key, provider)
     } finally {
       claim.value.dispose()
     }
   }
 
-  async function openBound(root: AbsolutePath, cwd: AbsolutePath, folder: string): Promise<NativeReply<Current>> {
+  async function openBound(
+    root: AbsolutePath,
+    cwd: AbsolutePath,
+    folder: string,
+    provider: NativeAgentProvider
+  ): Promise<NativeReply<Current>> {
+    const allowed = accessFor(provider.id)
     if (!allowed(root, cwd)) return { reason: 'permission-required' }
     const all = registry()
     if ('reason' in all) return all
@@ -141,22 +190,23 @@ export function createNativeSessions(
     )
     if ('reason' in reply) return reply
     const snapshot = reply.value
-    const refused = checkBinding(snapshot, id, access.accountId, allowed(root, cwd))
+    const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
     if (refused) {
       await provider.close(id)
       return { reason: refused }
     }
-    return register(all.value, snapshot, root, cwd, folder)
+    return register(all.value, snapshot, root, cwd, folder, provider)
   }
 
   function checkBinding(
     snapshot: NativeSnapshot,
     id: SessionId,
     account: NativeSnapshot['accountId'],
+    providerId: NativeSnapshot['providerId'],
     permitted: boolean
   ): 'wrong-session' | 'permission-required' | undefined {
     if (!permitted) return 'permission-required'
-    if (disposed || snapshot.accountId !== account || snapshot.sessionId !== id || snapshot.providerId !== provider.id)
+    if (disposed || snapshot.accountId !== account || snapshot.sessionId !== id || snapshot.providerId !== providerId)
       return 'wrong-session'
     return undefined
   }
@@ -166,7 +216,8 @@ export function createNativeSessions(
     snapshot: NativeSnapshot,
     root: AbsolutePath,
     cwd: AbsolutePath,
-    folder: string
+    folder: string,
+    provider: NativeAgentProvider
   ): Promise<NativeReply<Current>> {
     const id = snapshot.sessionId
     const conversation: Current = { snapshot, history: [] }
@@ -178,7 +229,7 @@ export function createNativeSessions(
       overview.changed,
       ownership,
       files,
-      allowed
+      accessFor(provider.id)
     )
     if (!item.attach(snapshot)) {
       await provider.close(id)
@@ -199,8 +250,8 @@ export function createNativeSessions(
     if (!loaded || 'reason' in loaded) return []
     return [...loaded.value.values()].filter((item) => item.running() && (!root || root === item.entry.environment))
   }
-  function runningCount(root?: AbsolutePath) {
-    return active(root).length
+  function runningCount(root?: AbsolutePath, providerId?: NativeSnapshot['providerId']) {
+    return active(root).filter((item) => !providerId || item.snapshot.providerId === providerId).length
   }
   async function stop(root?: AbsolutePath) {
     await Promise.allSettled(active(root).map((item) => item.stop()))
@@ -218,12 +269,14 @@ export function createNativeSessions(
     shutdown,
     stop,
     runningCount,
-    canProbe: (root: AbsolutePath) => !disposed && allowed(root, root),
+    canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
     overview,
-    provider,
+    providerFor,
+    claudeIds,
     list,
     discover,
     find,
+    deleteHistory,
     open,
     dispose,
     folders: folders.list

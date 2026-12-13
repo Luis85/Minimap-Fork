@@ -121,12 +121,16 @@ const startBlocked = computed(() => {
   if (direct.value) return directPending.value || directLink.value
   return !ready.value || !!startup.sessionBlock || invalidChoice.value
 })
+
+// Auch wenn nach dem Start erst die Übersicht erneut geladen werden muss, gilt die ursprüngliche Zuordnung.
+let agentTicket: SessionLink | undefined
 async function startAgent() {
   if (!agent.value || !agent.value.canStart || linkSearch.value?.settle() === false) return
+  if (!agent.value.accepted) agentTicket = ticketLinkFor(props.preset, moveTicket.value, link.value)
   const started = await agent.value.start(input.name, input.prompt)
   if (started && agent.value && selected.value) {
     void providers.remember(selected.value)
-    useNewSessionStore().showAgent(started, ticketLinkFor(props.preset, moveTicket.value, link.value))
+    useNewSessionStore().showAgent(started, agentTicket)
   }
 }
 async function startDirect() {
@@ -281,7 +285,7 @@ function keydown(event: KeyboardEvent): void {
         <textarea v-model="input.prompt" :readonly="locked" :rows="rows" autofocus></textarea>
       </label>
 
-      <div v-if="linkField" class="field">
+      <div v-if="linkField" class="field" :inert="locked">
         <span class="caption"
           >{{ t.sessionDialogs.newSession.link }} <small>{{ t.sessionDialogs.newSession.optional }}</small></span
         >
@@ -290,7 +294,7 @@ function keydown(event: KeyboardEvent): void {
 
       <!-- Nur wenn die Session das Ticket nach rechts bringt (`sessionMove`). -->
       <label v-if="moveTitle" class="move-ticket">
-        <input v-model="moveTicket" type="checkbox" />
+        <input v-model="moveTicket" type="checkbox" :disabled="locked" />
         {{ t.workflow.start.move(moveTitle) }}
       </label>
 

@@ -54,6 +54,7 @@ export function commandForKey<Id extends string>(
 
 /** Was das Menü einer Session über sie weiß. */
 export interface SessionMenuState {
+  native?: boolean
   /** Kachel (nativ) oder Baum. */
   place: 'tile' | 'tree'
   /** Ort bekannt oder Terminal offen. */
@@ -110,13 +111,13 @@ export const sessionMenuCommands = {
   },
   'session-stop': {
     title: (m, s) => (inTree(s) ? m.sidebar.menu.endSession : m.sidebar.menu.stop),
-    visible: (s) => !s.ended && (inTree(s) || !!s.stop),
+    visible: (s) => !s.native && !s.ended && (inTree(s) || !!s.stop),
     enabled: (s) => !!s.stop && !s.stop.blocked && !s.stopping,
     reason: (_m, s) => s.stop?.blocked,
     section: 'stop',
     danger: true
   },
-  'session-archive': { title: (m) => m.sidebar.menu.archive, visible: inTree, section: 'stop' }
+  'session-archive': { title: (m) => m.sidebar.menu.archive, visible: (s) => inTree(s) && !s.native, section: 'stop' }
 } as const satisfies Group<string, SessionMenuState>
 
 export type SessionMenuCommandId = keyof typeof sessionMenuCommands
@@ -139,7 +140,7 @@ export interface TreeHeadingState {
 export const treeHeadingCommands = {
   'tree-archive-all': {
     title: (m, s) => m.sidebar.menu.archiveAll(s.count),
-    visible: (s) => s.kind === 'fold',
+    visible: (s) => s.kind === 'fold' && s.count > 0,
     enabled: (s) => !s.archiving
   },
   'ticket-open': { title: (m) => m.sidebar.menu.openTicket, visible: (s) => s.kind === 'ticket' },
@@ -299,6 +300,7 @@ export const uiCommands = {
   'board-filter': { title: (m) => m.workflow.board.search, keys: '/', scope: 'board' },
   'ticket-status': { title: (m) => m.workflow.statusMenu.label },
   'sessions-search': { title: (m) => m.sidebar.search, keys: 'Mod+F', scope: 'window' },
+  'native-find': { title: (m) => m.nativeChat.find, keys: 'Mod+F', scope: 'native-chat' },
   'features-search': { title: (m) => m.workflow.features.search, keys: 'Mod+F', scope: 'features' },
   'history-back': {
     title: (m) => m.environment.titleBar.back,

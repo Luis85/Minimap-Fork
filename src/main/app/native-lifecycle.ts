@@ -2,10 +2,24 @@ import type { AbsolutePath } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { createNativeFolders, type createWorktrees } from '../git'
 import type { Page } from '../ports/page'
-import type { WindowRegistry } from '../ports/window-registry'
-import type { Sessions } from '../sessions'
+import type { ClosePermission, WindowRegistry } from '../ports/window-registry'
+import { createNativeSessions, type Sessions } from '../sessions'
+import type { SessionOwnership } from '../providers'
+import type { registeredChat } from './provider-registry'
+import type { AppData } from '../ports/app-data'
+import type { NativeFolders } from '../ports/native-folders'
 import type { createTerminals } from '../terminal'
-import type { AppParts } from './compose'
+import type { AppParts } from './app-parts'
+
+export function nativeRegistry(
+  chat: ReturnType<typeof registeredChat>,
+  appData: AppData,
+  folders: NativeFolders,
+  files: AppParts['files'],
+  ownership: SessionOwnership
+) {
+  return createNativeSessions(appData, chat.provider, folders, files, chat.allows, ownership, chat.others)
+}
 
 interface ActiveRuns {
   runningCount(root: AbsolutePath): number
@@ -18,15 +32,19 @@ export async function allowClose(
   native: ActiveRuns,
   shells: number,
   ask: (count: number) => Promise<boolean>
-) {
+): Promise<ClosePermission | false> {
   const root = windows.environmentOf(page)?.path
   const another = () =>
     windows.environmentPages().some((item) => item.page.id !== page.id && item.environment.path === root)
   const count = root && !another() ? native.runningCount(root) : 0
   if (!shells && !count) return true
   if (!(await ask(count))) return false
-  if (root && count && !another()) await native.stop(root)
-  return true
+  if (!root || !count) return true
+  return {
+    async stop() {
+      if (!another()) await native.stop(root)
+    }
+  }
 }
 
 export function nativeFoldersFor(

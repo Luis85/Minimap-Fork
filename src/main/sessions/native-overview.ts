@@ -3,6 +3,7 @@ import type { Session, SessionList } from '../../shared/session'
 import { nativeStatus, type NativeEvent } from '../../shared/sessions/native-session'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
+import type { NativeReason } from '../../shared/sessions/native-values'
 
 /** Von hinten lesen, damit lange Antworten nur bis zum Vorschaulimit Arbeit machen. */
 function recentText(events: readonly NativeEvent[] = []) {
@@ -42,8 +43,9 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
   }
 }
 
-type Listener = (list: SessionList) => void
-export function nativeOverview(entries: () => NativeEntry[] | undefined, save: () => NativeReply<true>) {
+type Overview = SessionList & { reason?: NativeReason }
+type Listener = (list: Overview) => void
+export function nativeOverview(entries: () => NativeReply<NativeEntry[]>, save: () => NativeReply<true>) {
   let revision = 0
   const accounts = new Map<string, number>()
   function summarize(entry: NativeEntry) {
@@ -54,12 +56,12 @@ export function nativeOverview(entries: () => NativeEntry[] | undefined, save: (
     return summary(entry, number)
   }
   const listeners = new Map<Listener, AbsolutePath>()
-  function list(root: AbsolutePath): SessionList {
-    const all = entries()
-    if (!all) return { revision, sessions: [], unavailable: true }
+  function list(root: AbsolutePath): Overview {
+    const read = entries()
+    if ('reason' in read) return { revision, sessions: [], unavailable: true, reason: read.reason }
     return {
       revision,
-      sessions: all
+      sessions: read.value
         .filter((item) => item.environment === root)
         .map(summarize)
         .sort((a, b) => b.lastActivity - a.lastActivity)
@@ -74,7 +76,9 @@ export function nativeOverview(entries: () => NativeEntry[] | undefined, save: (
     for (const [listener, path] of listeners) if (root === path) listener(list(path))
   }
   function rename(root: AbsolutePath, id: SessionId, title: string): NativeReply<true> {
-    const item = entries()?.find((entry) => entry.environment === root && entry.conversation.snapshot.sessionId === id)
+    const read = entries()
+    if ('reason' in read) return read
+    const item = read.value.find((entry) => entry.environment === root && entry.conversation.snapshot.sessionId === id)
     if (!item) return { reason: 'missing' }
     const before = item.title
     item.title = title.trim()

@@ -31,6 +31,33 @@ function setup() {
 }
 
 describe('Angebote am Router', () => {
+  it('trennt werkzeugloses Lesen von bestätigtem Schreibzugriff auf den Arbeitsordner', async () => {
+    const { call, page, capabilities } = setup()
+    const models = [{ id: 'm', efforts: ['low'], defaultEffort: null }]
+    capabilities.mockResolvedValue({
+      value: {
+        version: '1',
+        models,
+        profiles: ['read-only', 'workspace'],
+        features: { stream: 'confirmed', 'no-tools': 'confirmed' }
+      }
+    })
+    expect(await call(providers.offer, target, page)).toMatchObject({ value: { options: { profiles: ['read-only'] } } })
+    const workspace = { ...target, options: { ...options, profile: 'workspace' as const } }
+    expect(await call(providers.offer, workspace, page)).toEqual({ reason: 'invalid-options' })
+    capabilities.mockResolvedValue({
+      value: {
+        version: '1',
+        models,
+        profiles: ['read-only', 'workspace', 'approval'],
+        features: { stream: 'confirmed', sandbox: 'confirmed', 'workspace-write': 'confirmed' }
+      }
+    })
+    expect(await call(providers.offer, workspace, page)).toMatchObject({
+      value: { options: { profiles: ['read-only', 'workspace'] } }
+    })
+  })
+
   it('meldet nur gespeicherte Änderungen und lässt einen veralteten zweiten Entwurf nicht zu', async () => {
     const changed = vi.fn()
     const folders = new Map<string, Record<string, unknown>>()

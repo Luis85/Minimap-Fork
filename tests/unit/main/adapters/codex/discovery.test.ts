@@ -15,7 +15,7 @@ function fixture() {
 afterEach(() => vi.useRealTimers())
 it('prüft das aktuelle Konto vor und nach jedem Abruf ohne neue Verbindung', async () => {
   const check = vi.fn(async () => true)
-  const { provider, connect, latest } = setup(false, check)
+  const { provider, connect, latest } = setup(false, false, false, check)
   await provider.open(open, () => {})
   const count = latest().sent.length
   expect(await provider.discover?.(open.sessionId, list, new Set())).toMatchObject({

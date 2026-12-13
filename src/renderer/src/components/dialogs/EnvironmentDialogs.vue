@@ -31,7 +31,6 @@ import { presetSubject, templatePreset, type SessionLink } from '../../sessions/
 // Die Dateisuche erst beim ersten Öffnen laden: Sie gehört nicht zum ersten Bild (Budget des Einstiegs).
 const FileSearch = defineAsyncComponent(() => import('../search/FileSearch.vue'))
 const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
-const WorkspaceCapacityDialog = defineAsyncComponent(() => import('./WorkspaceCapacityDialog.vue'))
 const SessionPreferences = defineAsyncComponent(() => import('./SessionPreferences.vue'))
 
 const emit = defineEmits<{ openFound: [path: string] }>()
@@ -131,11 +130,6 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     v-else-if="open?.kind === 'search'"
     @close="dialogs.close('search')"
     @open="(path) => emit('openFound', path)"
-  />
-  <WorkspaceCapacityDialog
-    v-else-if="open?.kind === 'workspace-capacity'"
-    :request="open.request"
-    @answer="dialogs.answerCapacity"
   />
   <EnvironmentQuestions />
 </template>

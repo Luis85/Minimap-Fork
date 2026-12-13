@@ -4,13 +4,14 @@ import { appProviders, backgroundProvider, registeredChat } from '@src/main/app/
 import { offerRequest } from '@src/shared/sessions/provider-offer'
 import type { ClaudeStatus } from '@src/shared/claude-check'
 import { parts } from './compose-fakes'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 
 const terminal = parse(offerRequest, { kind: 'terminal', instanceId: 'claude' })
 const chat = parse(offerRequest, { kind: 'native', instanceId: 'fake' })
 
 function app(status: ClaudeStatus) {
   const host = parts()
-  const native = host.nativeProvider()
+  const native = host.native.codex()
   const capabilities = vi.spyOn(native, 'capabilities')
   const check = vi.fn(() => status)
   const { agentProvider } = host.logged()
@@ -19,13 +20,32 @@ function app(status: ClaudeStatus) {
 }
 
 describe('Anbieter je App', () => {
+  it('bindet Terminal und Chat an dieselbe Instanz und prüft je Chat die aktive Richtlinie', () => {
+    const host = parts()
+    const primary = host.native.codex()
+    const { agentProvider } = host.logged()
+    const additional = fakeNativeProvider('complete', agentProvider.id)
+    const active = vi.fn(() => true)
+    const registry = appProviders(agentProvider, primary, () => ({ state: 'ok' }), active, undefined, additional)
+    const policy = vi.fn(() => true)
+    const chats = registeredChat(registry, primary.id, policy)
+    const use = { instanceId: additional.id, kind: 'native' as const }
+    expect(registry.targets()).toEqual([terminal, use, chat])
+    expect(chats.provider).toBe(primary)
+    expect(chats.others).toEqual([additional])
+    expect(chats.allows('/repo', use, '/repo/src')).toBe(true)
+    expect(policy).toHaveBeenCalledWith('/repo', use, '/repo/src')
+    active.mockImplementation(() => false)
+    expect(chats.allows('/repo', use)).toBe(false)
+    expect(registry.resolve(additional.id, 'existing')?.native).toBe(additional)
+  })
   it('bindet Metadaten, Prüfungen und Inbox an dieselbe registrierte Hintergrundinstanz', async () => {
     const host = parts()
     const { agentProvider } = host.logged()
     let active = true
     const registry = appProviders(
       agentProvider,
-      host.nativeProvider(),
+      host.native.codex(),
       () => ({ state: 'ok' }),
       () => active
     )
@@ -46,7 +66,7 @@ describe('Anbieter je App', () => {
   })
   it('bezieht den Chat aus dem Register und behält bei Deaktivierung die Kontrolle über laufende Arbeit', async () => {
     const host = parts()
-    const native = host.nativeProvider()
+    const native = host.native.codex()
     const access = vi.spyOn(native, 'connection')
     let active = true
     const registry = appProviders(
@@ -71,7 +91,7 @@ describe('Anbieter je App', () => {
     let enabled = true
     const registry = appProviders(
       host.logged().agentProvider,
-      host.nativeProvider(),
+      host.native.codex(),
       () => ({ state: 'ok' }),
       () => enabled
     )

@@ -37,6 +37,8 @@ const feature = v.picklist([
   'references',
   'attachments',
   'sandbox',
+  'no-tools',
+  'workspace-write',
   'file-approval',
   'command-approval',
   'diff',
@@ -44,7 +46,12 @@ const feature = v.picklist([
   'exit-code'
 ])
 const model = v.pipe(
-  v.strictObject({ id: identifier, efforts: v.array(identifier), defaultEffort: v.nullable(identifier) }),
+  v.strictObject({
+    id: identifier,
+    efforts: v.array(identifier),
+    defaultEffort: v.nullable(identifier),
+    images: v.optional(v.boolean())
+  }),
   v.check((item) => item.defaultEffort === null || item.efforts.includes(item.defaultEffort))
 )
 export const nativeCapabilities = v.strictObject({
@@ -56,6 +63,19 @@ export const nativeCapabilities = v.strictObject({
   )
 })
 export type NativeCapabilities = v.InferOutput<typeof nativeCapabilities>
+
+/** Ohne Sandbox darf nur ein ausdrücklich werkzeugloser Chat lesend starten.
+ * Schreibprofile brauchen zusätzlich den jeweiligen Nachweis des Anbieters. */
+export function permittedNativeProfiles({ profiles, features }: NativeCapabilities) {
+  if (features.stream !== 'confirmed') return []
+  const sandbox = features.sandbox === 'confirmed'
+  return profiles.filter((item) => {
+    if (item === 'read-only') return sandbox || features['no-tools'] === 'confirmed'
+    if (!sandbox) return false
+    if (item === 'workspace') return features['workspace-write'] === 'confirmed'
+    return features['file-approval'] === 'confirmed' && features['command-approval'] === 'confirmed'
+  })
+}
 
 export const nativeOpen = v.strictObject({ sessionId, accountId, cwd })
 export type NativeOpen = v.InferOutput<typeof nativeOpen>

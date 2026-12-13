@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
+import { commandKeys } from '../../../../shared/commands'
+import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
+import { api } from '../../app/api'
+import { useNativeFind } from '../../composables/use-native-find'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
 import { isAtEnd } from '../../sessions/reading'
 import { useViewStore } from '../../stores/view'
+import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
 import NativeComposer from './NativeComposer.vue'
 import { addReference } from '../../sessions/native-references'
@@ -13,8 +18,12 @@ import { useDragStore } from '../../stores/drag'
 import NativeTranscript from './NativeTranscript.vue'
 import NativeRunStatus from './NativeRunStatus.vue'
 import NativeReview from './NativeReview.vue'
+import { targets } from '../../../../shared/provider-settings'
 import NativeChatHeader from './NativeChatHeader.vue'
 import ProfileHistory from './ProfileHistory.vue'
+import NativeFind from './NativeFind.vue'
+import NativePromptRestore from './NativePromptRestore.vue'
+import NativeQueue from './NativeQueue.vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 
 const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; pane?: PaneId }>()
@@ -42,6 +51,8 @@ const {
   retry
 } = useNativeChat(props.sessionId)
 const drag = useDragStore()
+const activePane = computed(() => !props.pane || view.activePane === props.pane)
+const receiving = computed(() => drag.dragging === 'file' && view.activePane === props.pane)
 const problem = computed(() => {
   if (disconnected.value) return t.value.error
   if (contextProblem.value) return messages.value.nativeReferences[contextProblem.value]
@@ -50,23 +61,48 @@ const problem = computed(() => {
 const field = useTemplateRef('field')
 const history = useTemplateRef('history')
 const reviewing = ref<number>()
+const findKeys = commandKeys(api.host.id, 'native-find')
+const search = useTemplateRef('search')
+const findButton = useTemplateRef('findButton')
+const promptRestore = useTemplateRef('promptRestore')
+const browsing = ref(false)
+const inspecting = computed(() => reviewing.value !== undefined || browsing.value)
+const ready = computed(() => !observing.value && status.value === 'free')
+const canFind = computed(() => !inspecting.value && rows.length > 0)
+const editable = computed(() => !observing.value && status.value !== 'ended')
+const skipHistory = computed(() => editable.value && rows.length > 0)
+const { searching, closeFind, find } = useNativeFind(history, canFind, search, findButton)
+function restorePrompt(text: string, retry: boolean, source: EventTarget | null) {
+  promptRestore.value?.restore(text, retry, source)
+}
+const referenceFull = ref(false)
 let returnTo: HTMLElement | undefined
 function inspect(sequence: number, trigger: HTMLElement) {
+  searching.value = false
+  referenceFull.value = false
   returnTo = trigger
   reviewing.value = sequence
 }
 async function leaveReview(line?: NativeDraft['references'][number]) {
-  if (line) addReference(draft.references, line)
+  if (line && !addReference(draft.references, line)) {
+    referenceFull.value = true
+    return
+  }
   reviewing.value = undefined
   await nextTick()
   if (line) field.value?.focus()
   else if (returnTo?.isConnected) returnTo.focus()
   else history.value?.focus()
 }
-const browsing = ref(false)
-const header = useTemplateRef<InstanceType<typeof NativeChatHeader>>('header')
+const browseButton = useTemplateRef('browseButton')
 const canBrowse = computed(
-  () => snapshot.value?.phase === 'free' && !disconnected.value && reviewing.value === undefined
+  () =>
+    String(snapshot.value?.providerId) === targets.chat.instanceId &&
+    snapshot.value?.phase === 'free' &&
+    !observing.value &&
+    !searching.value &&
+    !disconnected.value &&
+    reviewing.value === undefined
 )
 const decision = computed(() => {
   const state = snapshot.value
@@ -76,7 +112,7 @@ const decision = computed(() => {
 async function leaveHistory() {
   browsing.value = false
   await nextTick()
-  header.value?.focusHistory()
+  browseButton.value?.focus()
 }
 watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
   browsing.value = false
@@ -93,7 +129,7 @@ function latest() {
 watch(history, (element, _, cleanup) => {
   if (!element || typeof ResizeObserver === 'undefined') return
   const observer = new ResizeObserver(() => {
-    if (atEnd.value) latest()
+    if (atEnd.value && !searching.value) latest()
   })
   observer.observe(element)
   cleanup(() => observer.disconnect())
@@ -101,43 +137,75 @@ watch(history, (element, _, cleanup) => {
 watch(
   [snapshot, texts],
   () => {
-    if (atEnd.value) latest()
+    if (atEnd.value && !searching.value) latest()
   },
   { flush: 'post' }
 )
 
 function quote(text: string) {
-  draft.quote = text.slice(0, 4096)
+  draft.quote = text
   field.value?.focus()
 }
 </script>
 <template>
-  <section
-    class="native-chat"
-    :class="{
-      inspecting: reviewing !== undefined || browsing,
-      receiving: drag.dragging === 'file' && view.activePane === pane
-    }"
-  >
+  <section class="native-chat" :class="{ inspecting, receiving }">
     <NativeChatHeader
-      ref="header"
+      :session-id="sessionId"
       :title="title"
       :pane="pane"
       :status="status"
       :snapshot="snapshot"
       :draft="draft"
       :cwd="cwd"
-      :can-browse="canBrowse"
-      :browsing="browsing"
-      @browse="browsing = !browsing"
+    >
+      <button
+        v-if="canBrowse"
+        ref="browseButton"
+        class="button quiet square browse"
+        type="button"
+        :title="t.discovery.label"
+        :aria-label="t.discovery.label"
+        :aria-expanded="browsing"
+        @click="browsing = !browsing"
+      >
+        <AppIcon name="history" />
+      </button>
+      <button
+        ref="findButton"
+        type="button"
+        class="button quiet square find-button"
+        :aria-label="t.find"
+        :aria-keyshortcuts="ariaKeys(findKeys)"
+        :title="t.find + ' (' + keyLabel(findKeys) + ')'"
+        :disabled="!canFind"
+        :aria-expanded="searching"
+        @click="searching ? closeFind() : find()"
+      >
+        <AppIcon name="search" />
+      </button>
+    </NativeChatHeader>
+    <NativeFind
+      v-if="searching"
+      ref="search"
+      :history="history"
+      :count="rows.length"
+      :texts="texts"
+      @close="closeFind"
     />
     <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
+      <button v-if="skipHistory" class="button skip" type="button" @click="field?.focus()">
+        {{ t.toMessage }}
+      </button>
       <NativeTranscript
+        :session-id="sessionId"
+        :cwd="cwd"
+        :ended="status === 'ended'"
         :rows="rows"
         :texts="texts"
-        :ready="status === 'free'"
+        :ready="ready"
         :provider="snapshot?.providerId"
         @quote="quote"
+        @restore="restorePrompt"
         @review="inspect"
       />
     </div>
@@ -162,12 +230,19 @@ function quote(text: string) {
           @resume="resume"
         />
         <NativeDecision v-if="decision" :snapshot="decision" />
+        <NativePromptRestore
+          v-if="editable"
+          ref="promptRestore"
+          :draft="draft"
+          @restore-text="draft.text = $event"
+          @focus="field?.focus()"
+        />
         <NativeComposer
-          v-if="!observing && status !== 'ended'"
+          v-if="editable"
           ref="field"
           :session-id="sessionId"
           :cwd="cwd"
-          :active-pane="!pane || view.activePane === pane"
+          :active-pane="activePane"
           :snapshot="snapshot"
           :capabilities="capabilities"
           :can-send="canSend"
@@ -175,6 +250,7 @@ function quote(text: string) {
           @submit="submit"
           @interrupt="interrupt"
         />
+        <NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>
     </footer>
     <ProfileHistory v-if="browsing && reviewing === undefined" :session-id="sessionId" @close="leaveHistory" />
@@ -183,6 +259,7 @@ function quote(text: string) {
       :key="reviewing"
       :session-id="sessionId"
       :sequence="reviewing"
+      :reference-full="referenceFull"
       @close="leaveReview()"
       @reference="leaveReview"
     />
@@ -201,7 +278,9 @@ function quote(text: string) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
-.inspecting header,
+.inspecting header {
+  grid-column: 1/3;
+}
 .inspecting .history,
 .inspecting footer {
   grid-column: 1;
@@ -211,22 +290,26 @@ function quote(text: string) {
 }
 .inspecting .review {
   grid-column: 2;
-  grid-row: 1/4;
+  grid-row: 2/4;
 }
 @container (max-width:750px) {
   .inspecting .review {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    grid-column: auto;
-    grid-row: auto;
+    grid-column: 1/3;
+    border-left: none;
   }
-  .inspecting header,
   .inspecting .history,
   .inspecting footer {
-    grid-column: 1/3;
-    visibility: hidden;
+    display: none;
   }
+}
+.skip {
+  position: absolute;
+  inset: auto auto auto 12px;
+  z-index: 1;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 .history {
   min-height: 0;
@@ -235,6 +318,17 @@ function quote(text: string) {
   padding: 28px clamp(8px, 4cqi, 28px) 18px;
   scrollbar-gutter: stable both-edges;
 }
+.history :deep(::highlight(native-chat-match)) {
+  background-color: var(--primary-fill);
+  color: var(--on-primary);
+}
+.history :deep(.found) {
+  outline: 1px solid var(--accent);
+}
+.find-button[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--selected);
+}
 .column {
   max-width: 720px;
   margin-inline: auto;
@@ -242,6 +336,7 @@ function quote(text: string) {
   overflow-wrap: anywhere;
 }
 footer {
+  container-type: inline-size;
   flex: none;
   padding: 0 clamp(8px, 4cqi, 28px) 14px;
   max-height: 65%;
@@ -254,7 +349,7 @@ footer {
 .native-chat.receiving {
   z-index: 21;
 }
-@container (max-width:340px) {
+@container (max-width:420px) {
   .history {
     scrollbar-gutter: auto;
   }

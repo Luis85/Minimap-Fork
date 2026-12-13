@@ -10,9 +10,9 @@ import type { NativeEvent } from '@src/shared/sessions/native-session'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 
 const root = absolutePath('/a')
-async function setup(allows?: () => boolean) {
+async function setup(mode: 'wait' | 'complete' = 'wait', allows?: () => boolean) {
   const data = nativeAppData()
-  const provider = fakeNativeProvider('wait')
+  const provider = fakeNativeProvider(mode)
   const source = vi.spyOn(provider, 'open')
   const folders = fakeNativeFolders()
   const readText = vi.fn(async () => ({ text: 'alt', version: '1' }))
@@ -99,14 +99,70 @@ it('prüft vor dem Senden und Wiederverbinden das gebundene Konto erneut', async
 it('verweigert einen Leseauftrag ohne bestätigte Sandbox', async () => {
   const { provider, item, draft, start } = await setup()
   vi.spyOn(provider, 'capabilities').mockResolvedValue({
-    value: { version: '1', models: [], profiles: ['read-only'], features: { sandbox: 'unconfirmed' } }
+    value: {
+      version: '1',
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
+      profiles: ['read-only'],
+      features: { stream: 'confirmed', sandbox: 'unconfirmed' }
+    }
   })
   expect(await item.start(draft)).toEqual({ reason: 'unsupported' })
   expect(start).not.toHaveBeenCalled()
 })
 
+it('erlaubt ohne Sandbox nur den ausdrücklich werkzeuglosen Lesemodus', async () => {
+  const { item, draft, provider, start } = await setup()
+  provider.capabilities = async () => ({
+    value: {
+      version: '1',
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
+      profiles: ['workspace', 'read-only'],
+      features: { stream: 'confirmed', 'no-tools': 'confirmed', 'workspace-write': 'confirmed' }
+    }
+  })
+  expect(await item.start({ ...draft, options: { ...draft.options, profile: 'workspace' } })).toEqual({
+    reason: 'unsupported'
+  })
+  expect(start).not.toHaveBeenCalled()
+  expect(await item.start(draft)).toHaveProperty('value')
+})
+
+it('reserviert den Arbeitsordner nur bei bestätigtem Schreibprofil', async () => {
+  const { item, draft, provider, folders, start } = await setup()
+  const claim = vi.spyOn(folders, 'claim')
+  const write = { ...draft, options: { ...draft.options, profile: 'workspace' as const } }
+  expect(await item.start(write)).toEqual({ reason: 'unsupported' })
+  expect(start).not.toHaveBeenCalled()
+  provider.capabilities = async () => ({
+    value: {
+      version: '1',
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
+      profiles: ['workspace', 'read-only'],
+      features: { stream: 'confirmed', sandbox: 'confirmed', 'workspace-write': 'confirmed' }
+    }
+  })
+  expect(await item.start(write)).toHaveProperty('value')
+  expect(claim).toHaveBeenCalledWith(root, 'root', true)
+})
+
+it('bindet Folgeaufträge an einen konkreten Abschluss und blockiert die Wiederholung im zweiten Fenster', async () => {
+  const { item, draft, start } = await setup('complete')
+  await item.start(draft)
+  const runId = item.snapshot.lastRun!.runId
+  const after = { runId, sequence: item.snapshot.sequence }
+  const next = { ...draft, commandId: 'two', after }
+  expect(await item.start({ ...next, options: { ...draft.options, profile: 'workspace' } })).toEqual({
+    reason: 'unsupported'
+  })
+  expect(await item.start({ ...next, after: { runId, sequence: 1 } })).toEqual({ reason: 'wrong-run' })
+  expect(await item.start(next)).toHaveProperty('value')
+  expect(await item.start(next)).toHaveProperty('value')
+  expect(await item.start({ ...next, commandId: 'three' })).toHaveProperty('reason')
+  expect(start).toHaveBeenCalledTimes(2)
+})
+
 async function fileApproval(deadline?: number, allows?: () => boolean) {
-  const { provider, item, sessionId, draft, emit, folders, readText } = await setup(allows)
+  const { provider, item, sessionId, draft, emit, folders, readText } = await setup('wait', allows)
   provider.capabilities = async () => ({
     value: {
       version: '1',
@@ -184,8 +240,11 @@ it('übernimmt frühe Ereignisse der neuen Quelle erst nach bestätigter Wiedera
 
 it('erlaubt nach fehlender Ordnerbindung einen neuen Versuch und sendet die Freigabe nur einmal', async () => {
   const { approve, answer, folders, readText } = await fileApproval()
-  vi.spyOn(folders, 'claim').mockResolvedValueOnce({ reason: 'missing-folder' })
+  vi.spyOn(folders, 'claim')
+    .mockResolvedValueOnce({ reason: 'missing-folder' })
+    .mockResolvedValueOnce({ reason: 'busy' })
   expect(await approve()).toEqual({ reason: 'missing-folder' })
+  expect(await approve()).toEqual({ reason: 'folder-busy' })
   expect(readText).not.toHaveBeenCalled()
   expect(answer).not.toHaveBeenCalled()
   expect(await approve()).toEqual({ value: true })

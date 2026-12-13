@@ -27,8 +27,6 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
   expect(readers).toEqual([
     // Name eines Terminals ändern (9c18bc14).
     'components/dialogs/ShellRenameDialog.vue',
-    // Titel der Shell bei der gezielten Feldwahl (app-rahmen/58).
-    'components/dialogs/WorkspaceCapacityDialog.vue',
     'components/frame/EmptyPaneChoices.vue',
     'components/frame/EnvironmentTerminals.vue',
     'components/frame/EnvironmentView.vue',

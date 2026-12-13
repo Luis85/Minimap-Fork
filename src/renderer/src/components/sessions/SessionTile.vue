@@ -30,6 +30,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import TicketLink from '../workflow/TicketLink.vue'
 import RenameButton from './RenameButton.vue'
 import StopButton from './StopButton.vue'
+import NativeManagement from './NativeManagement.vue'
 import SubagentList from './SubagentList.vue'
 import TileSurface from './TileSurface.vue'
 import SessionReconnect from './SessionReconnect.vue'
@@ -67,6 +68,7 @@ const actionSession = computed(() => {
   if (!isSettled(session, props.provisional) || runsElsewhere(session.location)) return undefined
   return session
 })
+const endButton = computed(() => (actionSession.value?.kind === 'native' ? NativeManagement : StopButton))
 const inSidebar = computed(() => sidebar.sessionId === props.session.id)
 const now = useNow()
 
@@ -207,7 +209,7 @@ function retry(): void {
       <!-- Läuft sie außerhalb der App, bedient man sie dort: kein ✎, kein ■. -->
       <div v-if="actionSession" class="heading-actions">
         <RenameButton :session="actionSession" />
-        <StopButton v-if="actionSession.kind !== 'native'" :session="actionSession" />
+        <component :is="endButton" :session="actionSession" />
       </div>
     </div>
     <TileFacts

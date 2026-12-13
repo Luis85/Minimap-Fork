@@ -7,7 +7,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useGitBranchStore } from '../../stores/git-branch'
-import { referenceLabel } from '../../sessions/native-options'
+import { referenceName } from '../../sessions/native-references'
+import NativePins from './NativePins.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import { providerLabel } from '../../sessions/session-identity'
 import { useSessionsStore } from '../../stores/sessions'
@@ -65,8 +66,9 @@ function summary(config: NativeDraft['options'] | undefined | null) {
     </dl>
     <h2>{{ t.references }}</h2>
     <p v-if="draft.quote">{{ draft.quote }}</p>
-    <p v-for="(item, index) in draft.references" :key="index">{{ referenceLabel(item) }}</p>
+    <p v-for="(item, index) in draft.references" :key="index">{{ referenceName(item, messages) }}</p>
     <p v-if="!draft.quote && !draft.references.length">{{ t.none }}</p>
+    <NativePins :session-id="snapshot.sessionId" />
     <button type="button" class="button close" @click="open = false">{{ t.close }}</button>
   </ModalDialog>
 </template>

@@ -22,7 +22,8 @@ const description = computed(() => {
   const target = draft.value?.folder ?? draft.value?.primary
   if (!target) return ''
   const labels = t.value.sessionDialogs.newSession.native
-  if (target.kind === 'native') return labels.nativeDescription
+  if (target.kind === 'native')
+    return target.instanceId === targets.claudeChat.instanceId ? labels.claude.billing : labels.nativeDescription
   return target.instanceId === targets.background.instanceId ? labels.terminalDescription : words.value.terminalLogin
 })
 const problem = ref('')

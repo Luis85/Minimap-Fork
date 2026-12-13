@@ -1,14 +1,5 @@
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
-import type { NativeEntry } from './native-store'
-
-/** Der Puffer hält die unveränderten Ereignisse, der Anzeigeverlauf nur kompakte Werkzeugdaten. */
-function display(event: NativeEvent): NativeEvent {
-  if (event.kind !== 'tool') return event
-  const { diff: _diff, output, ...tool } = event.tool
-  if (!output) return { ...event, tool }
-  const text = output.text.slice(0, 2000)
-  return { ...event, tool: { ...tool, output: { text, truncated: output.truncated || text !== output.text } } }
-}
+import { display, type NativeEntry } from './native-store'
 
 type Listener = (event: NativeEvent) => void
 export function nativeEvents(entry: NativeEntry) {
@@ -41,6 +32,7 @@ export function nativeEvents(entry: NativeEntry) {
   }
   return {
     subscribe,
+    observed: () => listeners.size > 0,
     refresh,
     replay,
     record,

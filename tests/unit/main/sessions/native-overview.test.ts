@@ -41,7 +41,7 @@ it.each([
 ])('zeigt nur die letzten 800 Textzeichen eines abgeschlossenen Auftrags ($#)', ({ parts, expected }) => {
   const row = entry(parts)
   const overview = nativeOverview(
-    () => [row],
+    () => ({ value: [row] }),
     () => ({ value: true })
   )
   expect(overview.list(root).sessions[0]?.recentMessages).toEqual(expected)
@@ -52,7 +52,7 @@ it('ordnet nach letzter Aktivität und behält die Kontonummern bei geänderter 
   const second = entry(['neuer'], '93b82a86-6358-44da-a5d3-f189b3a68a45', 'zweites')
   second.lastActivity = 2
   const overview = nativeOverview(
-    () => [first, second],
+    () => ({ value: [first, second] }),
     () => ({ value: true })
   )
   const accounts = () => overview.list(root).sessions.map((row) => row.accountNumber)
@@ -65,7 +65,7 @@ it('unterscheidet fehlende Daten, leere Ordner und verweigerte Titeländerungen'
   const row = entry(['Beispiel'])
   row.title = 'Vorher'
   const overview = nativeOverview(
-    () => [row],
+    () => ({ value: [row] }),
     () => ({ reason: 'storage' })
   )
   const listener = vi.fn()
@@ -78,8 +78,8 @@ it('unterscheidet fehlende Daten, leere Ordner und verweigerte Titeländerungen'
   expect(listener).not.toHaveBeenCalled()
   expect(
     nativeOverview(
-      () => undefined,
+      () => ({ reason: 'storage' }),
       () => ({ value: true })
     ).list(root)
-  ).toMatchObject({ unavailable: true })
+  ).toMatchObject({ unavailable: true, reason: 'storage' })
 })

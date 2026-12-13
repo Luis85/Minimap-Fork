@@ -1,7 +1,13 @@
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
-import type { NativeAnswer } from '../../shared/sessions/native-provider'
+import { permittedNativeProfiles, type NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../shared/contract/native'
+import type { NativeReason } from '../../shared/sessions/native-values'
+
+// Eine belegte Ordnerbindung lässt einen neuen Versuch zu, eine bereits versandte Antwort nicht.
+export function claimReason(reason: NativeReason): NativeReason {
+  return reason === 'busy' ? 'folder-busy' : reason
+}
 
 type Active = Extract<NativeSnapshot, { phase: 'active' }>
 
@@ -57,16 +63,9 @@ export async function startAllowed(
   if (access.accountId !== snapshot.accountId) return { reason: 'wrong-account' }
   const data = await provider.capabilities(snapshot.sessionId)
   if ('reason' in data) return data
-  const { profiles, features, models } = data.value
-  if (!profiles.includes(options.profile) || features.sandbox !== 'confirmed' || features.stream !== 'confirmed')
-    return { reason: 'unsupported' }
-  const model = models.find((item) => item.id === options.model)
+  if (!permittedNativeProfiles(data.value).includes(options.profile)) return { reason: 'unsupported' }
+  const model = data.value.models.find((item) => item.id === options.model)
   if (!model || (options.effort && !model.efforts.includes(options.effort))) return { reason: 'unsupported' }
-  if (
-    options.profile === 'approval' &&
-    (features['file-approval'] !== 'confirmed' || features['command-approval'] !== 'confirmed')
-  )
-    return { reason: 'unsupported' }
   return { value: true }
 }
 

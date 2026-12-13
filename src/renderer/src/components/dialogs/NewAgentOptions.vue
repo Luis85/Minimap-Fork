@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useMessages } from '../../composables/use-i18n'
 import { useNativeStart } from '../../composables/use-native-start'
 import type { TemplateAgent } from '../../../../shared/workflow/template-agent'
 const props = defineProps<{
@@ -7,8 +8,11 @@ const props = defineProps<{
   instanceId: string
   requirement?: TemplateAgent | undefined
 }>()
+const t = useMessages()
 const {
   words,
+  claude,
+  authenticated,
   ownsLogin,
   connection,
   models,
@@ -20,6 +24,7 @@ const {
   accepted,
   error,
   check,
+  disconnect,
   start,
   canStart
 } = useNativeStart(props.initialFolder, props.instanceId, props.requirement)
@@ -27,7 +32,17 @@ const locationChoices = computed(() =>
   folders.value.map(({ key, path, busy }) => ({ key, label: busy ? path + ' · ' + words.value.busy : path }))
 )
 const folderHint = computed(() => (folder.value ? undefined : 'missing-location'))
-const retryable = computed(() => connection.value && connection.value !== 'ready')
+const accessAction = computed(() => {
+  if (!claude && connection.value === 'sign-in-required')
+    return { method: 'signIn' as const, label: words.value.signIn }
+  if (ownsLogin.value) return { method: 'cancelSignIn' as const, label: words.value.cancel }
+  if (connection.value && connection.value !== 'ready')
+    return { method: 'connection' as const, label: words.value.retry }
+  return undefined
+})
+const canDisconnect = computed(
+  () => !claude && authenticated.value && (connection.value === 'ready' || connection.value === 'unavailable')
+)
 defineExpose({ start, canStart, locked, accepted })
 </script>
 <template>
@@ -36,16 +51,21 @@ defineExpose({ start, canStart, locked, accepted })
       <div class="provider-summary">
         <span role="status" aria-atomic="true" :class="{ ready: connection === 'ready' }">{{ status }}</span>
       </div>
-      <button v-if="connection === 'sign-in-required'" class="button sign-in" type="button" @click="check('signIn')">
-        {{ words.signIn }}
+      <button
+        v-if="accessAction"
+        class="button"
+        :class="{ 'sign-in': accessAction.method === 'signIn' }"
+        type="button"
+        :disabled="accessAction.method === 'connection' && locked"
+        @click="check(accessAction.method)"
+      >
+        {{ accessAction.label }}
       </button>
-      <button v-else-if="ownsLogin" class="button" type="button" @click="check('cancelSignIn')">
-        {{ words.cancel }}
-      </button>
-      <button v-else-if="retryable" class="button" type="button" @click="check()">
-        {{ words.retry }}
+      <button v-if="canDisconnect" class="button quiet sign-out" type="button" :disabled="locked" @click="disconnect">
+        {{ t.nativeChat.nativeManagement.disconnect }}
       </button>
     </div>
+    <small v-if="claude" class="claude-hint">{{ words.claude.billing }}</small>
     <template v-if="connection === 'ready'">
       <label class="field">
         <span class="caption">{{ words.model }} · {{ words.readOnly }}</span>
@@ -84,6 +104,12 @@ defineExpose({ start, canStart, locked, accepted })
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
+}
+.claude-hint {
+  color: var(--muted);
+  font-size: var(--text-s);
+  line-height: 1.5;
+  grid-column: 1/-1;
 }
 [role='status'] {
   color: var(--muted);
