@@ -1,8 +1,21 @@
 export const nativeOptions = {
+  change: {
+    write: 'Datei anlegen oder vollständig überschreiben',
+    edit: 'Ein Vorkommen ersetzen',
+    replaceAll: 'Alle Vorkommen ersetzen'
+  },
   context: 'Kontext',
   model: 'Modell',
   effort: 'Aufwand',
   access: 'Berechtigungen',
+  fileApproval: 'Mit Dateifreigabe',
+  askFirst: 'Erst fragen',
+  askCommands: 'Shell-Befehle einzeln anfragen lassen',
+  shellSummary: 'Erst fragen · Dateiänderungen und Shell-Befehle',
+  shellWarning:
+    'Jeder Befehl braucht deine einmalige Freigabe. Er läuft mit deinen Benutzerrechten und kann auch Dateien außerhalb des Arbeitsordners ändern oder löschen.',
+  fileApprovalHint:
+    'Mit Dateifreigabe fragt der Agent vor jeder Dateiänderung im Arbeitsordner nach. Shell-Befehle sind gesperrt.',
   selection: 'Modell und Aufwand',
   close: 'Schließen',
   unknown: 'Nicht bestätigt',

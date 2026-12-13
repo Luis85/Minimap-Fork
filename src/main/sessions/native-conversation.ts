@@ -256,7 +256,7 @@ export function createNativeConversation(
       }
       const { profile } = draft.options
       if (profile !== 'read-only') {
-        const result = await writeAllowed(provider, profile)
+        const result = await writeAllowed(provider, profile, draft.options.shell)
         if ('reason' in result) return result
       }
       const checked = await claim(profile !== 'read-only')

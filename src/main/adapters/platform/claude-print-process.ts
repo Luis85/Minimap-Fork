@@ -86,15 +86,55 @@ const STDERR_LIMIT = 8192
 const POSIX_STOP_WAIT_MS = 1_800
 const WINDOWS_STOP_WAIT_MS = 4_000
 
+/** Nach Abbruch, Prozessende oder EOF hält auch ein aufbewahrter Schreiber den Prozess nicht mehr fest. */
+export function printInput(send: ((line: string | null) => void) | undefined, closed?: () => void) {
+  function close() {
+    if (!send) return
+    send = undefined
+    closed?.()
+  }
+  function write(line: string | null): boolean {
+    if (!send) return false
+    try {
+      send(line)
+      if (line === null) close()
+      return true
+    } catch {
+      close()
+      return false
+    }
+  }
+  return { write, close }
+}
+
+function openInput(child: ChildProcessWithoutNullStreams, { stdin, onInput }: ClaudePrintOptions, closed?: () => void) {
+  const stream = child.stdin
+  const input = printInput((line) => {
+    if (line === null) stream.end()
+    else stream.write(line, 'utf8')
+  }, closed)
+  // Ein verweigerter Start kann stdin vorzeitig schließen.
+  stream.on('error', input.close)
+  stream.once('close', input.close)
+  child.once('exit', input.close)
+  if (!onInput) stream.end(stdin, 'utf8')
+  else
+    child.once('spawn', () => {
+      if (stream.writable && input.write(stdin)) onInput(input.write)
+    })
+  return input.close
+}
+
 export function runClaudePrint(
   file: string,
   args: readonly string[],
   environment: Readonly<Record<string, string | undefined>>,
   options: ClaudePrintOptions,
   stdout: (text: string) => void,
-  windows = false
+  windows = false,
+  inputClosed?: () => void
 ): Promise<ClaudePrintResult> {
-  const { signal, cwd, stdin, deadline } = options
+  const { signal, cwd, deadline } = options
   if (signal.aborted) return Promise.resolve({ reason: 'canceled' })
   if (deadline <= Date.now()) return Promise.resolve({ reason: 'timeout' })
   const env = printEnvironment(environment)
@@ -107,6 +147,7 @@ export function runClaudePrint(
       return
     }
 
+    const closeInput = openInput(child, options, inputClosed)
     let stderr = ''
     let stopping: 'canceled' | 'timeout' | undefined
     let confirmedStop: Promise<boolean> | undefined
@@ -115,6 +156,7 @@ export function runClaudePrint(
     const finish = (result: ClaudePrintResult): void => {
       if (settled) return
       settled = true
+      closeInput()
       clearTimeout(timer)
       clearTimeout(grace)
       signal.removeEventListener('abort', stop)
@@ -123,6 +165,7 @@ export function runClaudePrint(
     function terminate(reason: typeof stopping): void {
       if (stopping || settled) return
       stopping = reason
+      closeInput()
       confirmedStop = windows
         ? killWindowsTree(child, env['SystemRoot'] ?? env['SYSTEMROOT'])
         : Promise.resolve(killGroup(child))
@@ -158,11 +201,8 @@ export function runClaudePrint(
         finish(exitCode === null ? { reason: 'unclear' } : { exitCode, stderr })
       }
     })
-    // Ein abgebrochener oder von der CLI verweigerter Start kann stdin vorzeitig schließen.
-    child.stdin.on('error', () => undefined)
     signal.addEventListener('abort', stop, { once: true })
     if (signal.aborted) stop()
-    else child.stdin.end(stdin, 'utf8')
   })
 }
 
@@ -171,23 +211,40 @@ export interface WindowsPrint {
   file: string
   args: readonly string[]
   env: Record<string, string | undefined>
-  options: Omit<ClaudePrintOptions, 'signal'>
+  options: Omit<ClaudePrintOptions, 'signal' | 'onInput'>
+  interactive: boolean
 }
 
-export type WindowsPrintMessage = { kind: 'stdout'; text: string } | { kind: 'close'; result: ClaudePrintResult }
+export type WindowsPrintCommand = { line: string | null } | null
+export type WindowsPrintMessage =
+  | { kind: 'stdout'; text: string }
+  | { kind: 'close'; result: ClaudePrintResult }
+  | { kind: 'ready' }
+  | { kind: 'input-closed' }
 
 const port = parentPort
 if (port && workerData?.kind === 'minimap.windows-print') {
   const input: WindowsPrint = workerData
   const stop = new AbortController()
-  port.once('message', () => stop.abort())
+  let write: ((line: string | null) => boolean) | undefined
+  const options: ClaudePrintOptions = { ...input.options, signal: stop.signal }
+  if (input.interactive)
+    options.onInput = (send) => {
+      write = send
+      port.postMessage({ kind: 'ready' } satisfies WindowsPrintMessage)
+    }
+  port.on('message', (message: WindowsPrintCommand) => {
+    if (message === null) stop.abort()
+    else write?.(message.line)
+  })
   void runClaudePrint(
     input.file,
     input.args,
     input.env,
-    { ...input.options, signal: stop.signal },
+    options,
     (text) => port.postMessage({ kind: 'stdout', text } satisfies WindowsPrintMessage),
-    true
+    true,
+    input.interactive ? () => port.postMessage({ kind: 'input-closed' } satisfies WindowsPrintMessage) : undefined
   ).then((result) => {
     port.postMessage({ kind: 'close', result } satisfies WindowsPrintMessage)
     port.close()

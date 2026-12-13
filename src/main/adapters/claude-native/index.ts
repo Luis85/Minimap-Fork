@@ -1,8 +1,10 @@
 import * as v from 'valibot'
 import type { SessionId } from '../../../shared/brands'
+import { pathPlatformFor } from '../../../shared/path-containment'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import {
   nativeStart,
+  type NativeAnswer,
   type NativeOpen,
   type NativeResume,
   type NativeStart,
@@ -15,11 +17,12 @@ import type { Disposable } from '../../ports/disposable'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { checkAccess, type Print } from './access'
 import { readOutput } from './output'
+import { decisions } from './decisions'
 import { capabilities, printArgs, promptText } from './request'
 
 const id = v.parse(providerId, 'claude')
 type Emit = (event: NativeEvent) => void
-type Place = Pick<HostPlatform, 'printClaude' | 'claudeDir' | 'managedSettingsDir' | 'shellVariables'>
+type Place = Pick<HostPlatform, 'id' | 'printClaude' | 'claudeDir' | 'managedSettingsDir' | 'shellVariables'>
 interface Session {
   state: Extract<NativeSnapshot, { phase: 'free' }>
   cwd: string
@@ -27,7 +30,9 @@ interface Session {
   resume: boolean
   previous: NativeStart['runId'] | undefined
   pending: boolean
-  active?: { input: NativeStart; stop: AbortController; done: Promise<void> } | undefined
+  active?:
+    | { input: NativeStart; stop: AbortController; done: Promise<void>; answers: ReturnType<typeof decisions> }
+    | undefined
 }
 type Result = NativeReply<true>
 const ok: Result = { value: true }
@@ -48,20 +53,47 @@ function bind(input: NativeOpen | NativeResume, emit: Emit): Session {
   return { state, cwd, emit, resume: lastRun !== null, previous: lastRun?.runId, pending: false }
 }
 
-async function run(print: Print, session: Session, input: NativeStart, stdin: string, stop: AbortController) {
+async function run(
+  print: Print,
+  session: Session,
+  active: NonNullable<Session['active']>,
+  stdin: string,
+  accept: () => void
+) {
+  const { input, answers, stop } = active
   const { runId, sessionId, config } = input
+  let bound = false
   const send = (text: string) =>
     session.emit({ kind: 'text-delta', text, runId, sessionId, sequence: ++session.state.sequence })
-  const output = readOutput(sessionId, send, () => stop.abort())
+  const output = readOutput(sessionId, send, () => stop.abort(), {
+    profile: config.profile === 'approval' ? 'approval' : 'read-only',
+    shell: config.shell === true,
+    initialized() {
+      bound = true
+      session.resume = true
+      session.emit({ kind: 'started', config, runId, sessionId, sequence: ++session.state.sequence })
+      accept()
+    },
+    control(data) {
+      if (bound) answers.control(data)
+      else stop.abort()
+    },
+    activity(tool) {
+      session.emit({ kind: 'tool', tool, runId, sessionId, sequence: ++session.state.sequence })
+    },
+    settled: answers.settled,
+    denied: answers.denied,
+    result: answers.end
+  })
   const args = printArgs(input, session.resume)
-  session.resume = true
-  session.emit({ kind: 'started', config, runId, sessionId, sequence: ++session.state.sequence })
   const result = await print(
     args,
-    { cwd: config.cwd, deadline: Date.now() + 30 * 60 * 1000, stdin, signal: stop.signal },
+    { cwd: config.cwd, deadline: Date.now() + 30 * 60 * 1000, stdin, signal: stop.signal, onInput: answers.onInput },
     output.read
   )
-  return output.end(result)
+  const outcome = output.end(result)
+  if (answers.waiting() && outcome.kind === 'completed') return { kind: 'connection-lost' } as const
+  return outcome
 }
 
 export function nativeClaudeProvider(
@@ -92,16 +124,42 @@ export function nativeClaudeProvider(
     sessions.set(key, session)
     return { value: { ...session.state } }
   }
-  function launch(print: Print, session: Session, input: NativeStart, stdin: string) {
+  function launch(print: Print, session: Session, input: NativeStart, stdin: string): Promise<Result> {
     const { runId, sessionId } = input
     session.previous = runId
     const stop = new AbortController()
+    const answers = decisions(
+      input,
+      (change) => session.emit({ ...change, sessionId, runId, sequence: ++session.state.sequence }),
+      () => stop.abort(),
+      pathPlatformFor(platform.id)
+    )
+    let acknowledge!: (result: Result) => void
+    const started = new Promise<Result>((resolve) => {
+      acknowledge = resolve
+    })
+    let accepted = false
+    const timer = setTimeout(() => stop.abort(), 30000)
+    timer.unref()
+    const accept = () => {
+      clearTimeout(timer)
+      accepted = true
+      acknowledge(ok)
+    }
     // Vor dem ersten Ereignis ist der Schreibplatz reserviert, auch bei synchroner Test-CLI.
-    const done = Promise.resolve()
-      .then(() => run(print, session, input, stdin, stop))
+    const active = { input, stop, answers, done: Promise.resolve() }
+    session.active = active
+    active.done = Promise.resolve()
+      .then(() => run(print, session, active, stdin, accept))
       .catch(() => ({ kind: 'connection-lost' }) as const)
       .then((outcome) => {
         session.active = undefined
+        clearTimeout(timer)
+        if (!accepted) {
+          sessions.delete(sessionId)
+          acknowledge({ reason: 'unclear' })
+          return
+        }
         if (outcome.kind === 'connection-lost' || (outcome.kind === 'failed' && !outcome.reusable))
           sessions.delete(sessionId)
         if (signal.aborted) return
@@ -109,7 +167,7 @@ export function nativeClaudeProvider(
         if (outcome.kind === 'connection-lost') session.emit({ ...outcome, sessionId, sequence })
         else session.emit({ ...outcome, sessionId, sequence, runId })
       })
-    session.active = { input, stop, done }
+    return started
   }
   async function start(input: NativeStart): Promise<Result> {
     const session = sessions.get(input.sessionId)
@@ -125,8 +183,7 @@ export function nativeClaudeProvider(
       const result = await verify({ ...session.state, cwd: input.config.cwd })
       if ('reason' in result) return result
       if (sessions.get(input.sessionId) !== session || signal.aborted) return { reason: 'connection-lost' }
-      launch(print, session, input, stdin)
-      return ok
+      return await launch(print, session, input, stdin)
     } finally {
       session.pending = false
     }
@@ -169,8 +226,10 @@ export function nativeClaudeProvider(
     async capabilities() {
       return { value: capabilities() }
     },
-    async answer() {
-      return { reason: 'unsupported' }
+    async answer(answer: NativeAnswer) {
+      const active = sessions.get(answer.sessionId)?.active
+      if (!active || active.stop.signal.aborted) return { reason: 'wrong-run' }
+      return active.answers.answer(answer)
     }
   }
 }

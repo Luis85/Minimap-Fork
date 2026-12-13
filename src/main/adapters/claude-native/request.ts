@@ -1,12 +1,16 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
-import { imageFile, maxContextBytes } from '../../../shared/sessions/native-context'
+import { efforts } from '../../../shared/new-session'
+import { imageFile, maxContextBytes, maxImageBytes } from '../../../shared/sessions/native-context'
 import { isolated } from './access'
+
+const models = ['default', 'sonnet', 'opus', 'haiku']
+const readTools = 'Read,Glob,Grep,AskUserQuestion'
 
 export function capabilities(): NativeCapabilities {
   return {
-    version: 'claude-cli-print-v1',
-    models: ['sonnet', 'opus'].map((id) => ({ id, efforts: [], defaultEffort: null, images: false })),
-    profiles: ['read-only'],
+    version: 'claude-cli-stream-json-v2',
+    models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null, images: true })),
+    profiles: ['read-only', 'approval'],
     features: {
       stream: 'confirmed',
       history: 'confirmed',
@@ -16,62 +20,122 @@ export function capabilities(): NativeCapabilities {
       attachments: 'confirmed',
       skills: 'unsupported',
       'workspace-write': 'unsupported',
-      'file-approval': 'unsupported',
-      'command-approval': 'unsupported'
+      sandbox: 'confirmed',
+      'file-approval': 'confirmed',
+      'command-approval': 'confirmed'
     }
   }
 }
 
 export function printArgs({ sessionId, config }: NativeStart, resume: boolean) {
+  const ask = config.profile === 'approval' ? ['Edit', 'Write'] : []
+  if (config.profile === 'approval' && config.shell) ask.push('Bash')
+  const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name))
   return [
     ...isolated,
+    '--restricted',
     '-p',
     '--verbose',
+    '--input-format',
+    'stream-json',
     '--output-format',
     'stream-json',
     '--include-partial-messages',
     '--tools',
-    '',
+    [readTools, ...ask].join(','),
+    ...(deny.length ? ['--disallowedTools', deny.join(',')] : []),
     '--disable-slash-commands',
-    '--permission-prompts',
-    'none',
+    '--permission-prompt-tool',
+    'stdio',
     '--permission-mode',
-    'dontAsk',
+    'default',
     '--strict-mcp-config',
     '--mcp-config',
     JSON.stringify({ mcpServers: {} }),
     '--no-chrome',
     '--settings',
-    JSON.stringify({ disableAllHooks: true, autoMemoryEnabled: false, permissions: { deny: ['*'] } }),
-    '--model',
-    config.model,
+    JSON.stringify({
+      disableAllHooks: true,
+      autoMemoryEnabled: false,
+      env: { CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' },
+      permissions: {
+        blockReadsOutsideWorkingDirectories: true,
+        blockWritesOutsideWorkingDirectories: true,
+        ask,
+        deny
+      }
+    }),
+    ...(config.model === 'default' ? [] : ['--model', config.model]),
+    ...(config.effort ? ['--effort', config.effort] : []),
     resume ? '--resume' : '--session-id',
     sessionId
   ]
 }
 
-function referenceText(ref: NativeStart['references'][number], content: string | undefined) {
+function imageSource(name: string, text: string) {
+  const ext = name.split('.').at(-1)?.toLowerCase()
+  const mime = 'image/' + (ext === 'jpg' ? 'jpeg' : ext)
+  const prefix = 'data:' + mime + ';base64,'
+  if (!text.startsWith(prefix)) return
+  const data = text.slice(prefix.length)
+  if (data.length > 4 * Math.ceil(maxImageBytes / 3)) return
+  const bytes = Buffer.from(data, 'base64')
+  if (bytes.toString('base64') !== data || !matchesImage(mime, bytes)) return
+  return { size: bytes.length, source: { type: 'base64', media_type: mime, data } }
+}
+
+function matchesImage(mime: string, bytes: Buffer) {
+  if (mime === 'image/png') return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+  if (mime === 'image/jpeg') return bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
+  return (
+    mime === 'image/webp' && bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP'
+  )
+}
+
+function validOptions({ model, effort, profile, shell }: NativeStart['config']) {
+  if (profile !== 'read-only' && profile !== 'approval') return false
+  if (shell && profile !== 'approval') return false
+  return models.includes(model) && (effort === null || efforts.some((option) => option === effort))
+}
+
+function contextBlock(ref: NativeStart['references'][number], payload: string | undefined) {
   if (ref.kind === 'skill') return
-  if (ref.kind === 'attachment' && imageFile.test(ref.name)) return
-  if (ref.kind === 'quote' || ref.kind === 'review-line') return ref
-  if (content === undefined) return
-  return { ...ref, text: content }
+  if (ref.kind === 'attachment' && imageFile.test(ref.name)) {
+    const image = payload && imageSource(ref.name, payload)
+    if (!image) return
+    return { text: JSON.stringify(ref), bytes: 0, image }
+  }
+  const text = 'text' in ref ? ref.text : payload
+  if (text === undefined || text.includes('\0')) return
+  return { text: JSON.stringify({ ...ref, text }), bytes: Buffer.byteLength(text) }
 }
 
 /** Nur der vom Hauptprozess geprüfte Inhalt geht an stdin. Kein Pfad wird hier erneut geöffnet. */
-export function promptText({ prompt, config, references, contents }: NativeStart) {
-  if (config.profile !== 'read-only' || config.effort !== null) return
-  if (!capabilities().models.some((item) => item.id === config.model)) return
-  if (!references.length) return prompt
-  const texts = new Map(contents?.map((item) => [item.index, item.text]))
-  const context = []
+export function promptText({ sessionId, prompt, config, references, contents = [] }: NativeStart) {
+  if (!validOptions(config)) return
+  const texts = new Map(contents.map((item) => [item.index, item.text]))
+  if (texts.size !== contents.length) return
+  const content = []
   let size = 0
+  let images = 0
   for (const [index, ref] of references.entries()) {
-    const value = referenceText(ref, texts.get(index))
-    if (!value) return
-    size += Buffer.byteLength(value.text)
-    if (size > maxContextBytes) return
-    context.push(value)
+    const block = contextBlock(ref, texts.get(index))
+    if (!block) return
+    if (!('text' in ref)) texts.delete(index)
+    size += block.bytes
+    images += block.image?.size ?? 0
+    if (size > maxContextBytes || images > maxImageBytes) return
+    content.push({ type: 'text', text: block.text })
+    if (block.image) content.push({ type: 'image', source: block.image.source })
   }
-  return JSON.stringify({ prompt, context })
+  if (texts.size) return
+  content.push({ type: 'text', text: prompt })
+  return (
+    JSON.stringify({
+      type: 'user',
+      session_id: sessionId,
+      parent_tool_use_id: null,
+      message: { role: 'user', content }
+    }) + '\n'
+  )
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
+import { ArrowUp, Plus, Square, Zap, ChevronDown } from '@lucide/vue'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
@@ -23,13 +24,16 @@ const props = defineProps<{
   busy: boolean
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
-const emit = defineEmits<{ submit: []; interrupt: [] }>()
+const emit = defineEmits<{ submit: []; interrupt: []; context: [] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
 const field = useTemplateRef('field')
 const pointerFocus = ref(false)
 const listId = useId()
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
+const placeholder = computed(() =>
+  skills.value ? messages.value.nativeChat.withSkills : messages.value.nativeChat.placeholder
+)
 const {
   query,
   active,
@@ -173,7 +177,7 @@ function removeFromMessage(index: number) {
       ref="field"
       v-model="draft.text"
       :aria-label="messages.nativeChat.message"
-      :placeholder="messages.nativeChat.placeholder"
+      :placeholder="placeholder"
       rows="2"
       maxlength="100000"
       :class="{ pointer: pointerFocus }"
@@ -197,34 +201,45 @@ function removeFromMessage(index: number) {
         :title="t.files + ' (@)'"
         @click="open('files')"
       >
-        +
-      </button>
-      <button
-        v-if="skills"
-        type="button"
-        class="button quiet skills"
-        :title="t.skills + ' (/)'"
-        @click="open('skills')"
-      >
-        {{ t.skills }}
+        <Plus aria-hidden="true" />
       </button>
       <NativeOptions
         v-if="snapshot && draft.options && capabilities"
         v-model="draft.options"
         :capabilities="capabilities"
         :snapshot="snapshot"
+        :cwd="cwd"
+        @context="emit('context')"
       />
       <button
-        v-if="snapshot?.phase === 'active'"
+        v-if="skills"
         type="button"
-        class="button interrupt"
-        :disabled="busy || !!snapshot.control"
+        class="button quiet skills"
+        :aria-label="t.skills"
+        :title="t.skills + ' (/)'"
+        @click="open('skills')"
+      >
+        <Zap aria-hidden="true" /><span>{{ t.skills }}</span><ChevronDown class="chevron" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="button quiet interrupt"
+        :aria-label="messages.nativeChat.interrupt"
+        :title="messages.nativeChat.interrupt"
+        :disabled="busy || snapshot?.phase !== 'active' || !!snapshot.control"
         @click="emit('interrupt')"
       >
-        {{ messages.nativeChat.interrupt }}
+        <Square aria-hidden="true" />
       </button>
-      <button type="submit" class="button" :title="t.keys" :class="{ primary: !waiting }" :disabled="!canSend">
-        {{ messages.nativeChat.send }}
+      <button
+        type="submit"
+        class="button send"
+        :aria-label="messages.nativeChat.send"
+        :title="messages.nativeChat.send + ' · ' + t.keys"
+        :class="{ primary: !waiting }"
+        :disabled="!canSend"
+      >
+        <ArrowUp aria-hidden="true" />
       </button>
     </div>
   </form>
@@ -235,10 +250,13 @@ function removeFromMessage(index: number) {
   overflow-wrap: anywhere;
 }
 form {
-  padding: 8px;
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-l);
-  background: var(--inset);
+  padding: 8px 11px 6px;
+  border: 1px solid var(--composer-edge);
+  border-radius: var(--composer-radius);
+  background: var(--composer-background);
+}
+form:focus-within {
+  border-color: var(--field-line);
 }
 textarea.pointer:focus {
   outline: none;
@@ -246,35 +264,77 @@ textarea.pointer:focus {
 textarea {
   display: block;
   width: 100%;
-  padding: 4px;
+  padding: 2px 3px;
   box-sizing: border-box;
   resize: none;
   color: var(--text);
   background: transparent;
   border: 0;
   font: inherit;
-  line-height: 1.5;
+  font-size: var(--text-m);
+  line-height: 1.4;
   field-sizing: content;
-  min-height: calc(2lh + 8px);
+  min-height: calc(2lh + 4px);
   max-height: min(12lh, 24vh);
   overflow-y: auto;
 }
 textarea::placeholder,
-.quote,
-.skills,
-.add {
-  color: var(--muted);
+.quote {
+  color: var(--composer-label);
+  opacity: 1;
 }
 .actions,
 .quote {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   min-width: 0;
 }
 .actions {
-  flex-wrap: wrap;
-  margin-top: 8px;
+  margin-top: 2px;
+}
+.actions .button {
+  color: var(--composer-label);
+  font-size: var(--text-s);
+  padding: 0 5px;
+  height: 26px;
+  min-height: 26px;
+  min-width: 26px;
+  flex: none;
+  gap: 4px;
+}
+.actions :deep(svg) {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+  flex: none;
+}
+.actions :deep(.chevron) {
+  height: 12px;
+  width: 12px;
+  opacity: 0.75;
+}
+.actions .send {
+  width: 26px;
+  border-radius: var(--radius-round);
+  color: var(--on-primary);
+}
+.send svg,
+.add svg {
+  width: 16px;
+  height: 16px;
+}
+.actions .send:disabled {
+  color: var(--composer-label);
+  border-color: transparent;
+  background: var(--composer-control);
+  opacity: 0.8;
+}
+.interrupt:not(:disabled) {
+  color: var(--text);
+}
+.actions .add {
+  margin-right: auto;
 }
 .hint,
 .collision {
@@ -293,35 +353,39 @@ textarea::placeholder,
 .quote span {
   flex: 1;
 }
-.quote .button,
-.skills,
-.add {
+.quote .button {
   max-width: 100%;
   min-height: 28px;
   padding: 3px 6px;
   font-size: var(--text-m);
-}
-.add {
-  font-size: var(--text-l);
 }
 p {
   margin: 4px;
   color: var(--red);
   font-size: var(--text-m);
 }
-@container (max-width:440px) {
-  .actions :deep(.native-options) {
-    order: -1;
-    flex-basis: 100%;
+@container (max-width:500px) {
+  .skills span,
+  .skills .chevron {
+    display: none;
   }
-  .actions .button {
-    padding-inline: 6px;
+  .actions {
+    gap: 1px;
   }
-  .actions .skills {
-    margin-right: auto;
+  form {
+    padding-inline: 7px;
   }
   .quote {
     flex-wrap: wrap;
+  }
+}
+@container (max-width:335px) {
+  .interrupt:disabled {
+    display: none;
+  }
+  .actions .button {
+    padding-inline: 3px;
+    min-width: 24px;
   }
 }
 </style>

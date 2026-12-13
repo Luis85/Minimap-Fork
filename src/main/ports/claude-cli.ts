@@ -23,6 +23,9 @@ interface ClaudeRunOptions {
 export interface ClaudePrintOptions {
   cwd?: string | undefined
   stdin: string
+  /** Hält stdin nach der ersten Eingabe offen. Eine Zeile enthält ihr Zeilenende, null schließt.
+   * true heißt zur Übertragung angenommen, nicht von der CLI bestätigt. */
+  onInput?: (write: (line: string | null) => boolean) => void
   deadline: number
   signal: AbortSignal
 }

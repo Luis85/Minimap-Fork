@@ -27,12 +27,12 @@ export const sessionDialogs: SessionDialogsMessages = {
       claude: {
         name: 'Claude Code',
         billing:
-          'Read only. Your local Claude Code CLI handles sign-in, account selection and billing. Minimap does not bill for usage.',
+          'Claude Code uses your existing subscription. Sign in and select your account in the Claude Code CLI. Anthropic handles billing. Sessions start in read-only mode. You can approve individual file changes in chat and separately enable requests for shell commands.',
         ready: 'Claude Code is ready.',
         signingIn: 'Finish signing in through Claude Code and check again.',
         login: 'Sign in to Claude Code with your preferred account and check again.',
         missing: 'Install the Claude Code CLI and check again.',
-        incompatible: 'This Claude Code CLI does not support the read-only preview. Check for an update.',
+        incompatible: 'This Claude Code CLI does not support agent sessions. Check for an update.',
         unavailable: 'Check that Claude Code starts in your terminal and try again.',
         quota: 'Usage limit reached. Check your account in Claude Code.'
       },

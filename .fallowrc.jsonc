@@ -47,6 +47,7 @@
       "detection": { "type": "fileExists", "pattern": "package.json" },
       "toolingDependencies": [
         "vue",
+        "@lucide/vue",
         "@tanstack/ai",
         "@tanstack/ai-vue",
         "pinia",

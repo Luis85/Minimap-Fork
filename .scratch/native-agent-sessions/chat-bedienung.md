@@ -4,7 +4,15 @@ Der Chat teilt sich den Workspace mit Terminal, Dateien und Vorschau. Die Blase 
 
 ## Start und Auftrag
 
-Im Dialog **Neue Session** erst **Agenten-Session**, dann **Codex** oder **Claude Code** wählen. Claude Code verwendet die Anmeldung der installierten CLI. Die Anmeldung und der Kontowechsel bleiben bei Claude Code. Anschließend in Minimap **Erneut prüfen** wählen. Für die Textvorschau stehen die Modellnamen Sonnet und Opus zur Auswahl. Ob das Konto sie tatsächlich verwenden darf, entscheidet der Anbieter. In dieser Vorschau gibt es keine Bildübergabe, Skills, Werkzeuge oder Schreibrechte für Claude. Die normale Terminal-Session bleibt unabhängig davon verfügbar.
+Im Dialog **Neue Session** erst **Agenten-Session**, dann **Codex** oder **Claude Code** wählen. Claude Code verwendet die Anmeldung der installierten CLI. Anmeldung und Kontowechsel bleiben bei Claude Code. Anschließend in Minimap **Erneut prüfen** wählen. Die normale Terminal-Session bleibt unabhängig davon verfügbar.
+
+### Claude Code
+
+- **Modell und Aufwand** – Die Vorgabe überlässt die Auswahl der CLI. Sonnet, Opus und Haiku sind explizite Modellnamen. Welche Modelle und Aufwandsstufen das Konto nutzen darf, entscheidet der Anbieter.
+- **Nur lesen** – Claude kann im Arbeitsordner Dateien lesen und suchen. Text- und Bildanhänge lassen sich vor dem Versand prüfen. Claude kann im selben Auftrag Rückfragen stellen. Die Antwort gilt für die angezeigte Frage.
+- **Mit Dateifreigabe** – Im Chat unter **Berechtigungen** wählen. Vor jeder Änderung zeigt Minimap Ziel und Vorschlag. Bei einer Ersetzung stehen die entfernten Zeilen mit Minus und die neuen mit Plus da. Bei einer vollständigen Datei zeigt die Karte den neuen Inhalt. **Einmal erlauben** gilt nur für diese Aktion. Eine Ablehnung oder Unterbrechung erteilt keine spätere Freigabe. Die Vorschau ist auf 262 144 Zeichen begrenzt. Größere Vorschläge müssen in kleinere Änderungen geteilt werden.
+- **Erst fragen** – Unter **Mit Dateifreigabe** zusätzlich **Shell-Befehle einzeln anfragen lassen** wählen. Claude darf dann einen Bash-Befehl vorschlagen. Der vollständige Befehl und der Arbeitsordner stehen auf der Karte. Jeder Aufruf braucht eine eigene Entscheidung, auch bei identischem Befehl. Ein erlaubter Befehl läuft mit den eigenen Benutzerrechten und kann außerhalb des Arbeitsordners wirken. Befehle mit unklarer Wirkung ablehnen. Ein Ergebnis enthält nur dann einen Exit-Code, wenn ihn die CLI als Zahl bestätigt.
+- **Grenzen** – Keine pauschale Schreibberechtigung, keine Hintergrundaufträge über die Shell-Option der CLI, keine zusätzlichen Skills oder MCP-Server. Die Anmeldung sowie die Abrechnung einschließlich möglicher Zusatznutzung bleiben bei Claude Code. Beim Wechsel zu **Nur lesen** entfällt die Shell-Auswahl.
 
 Die Modellauswahl im Startdialog gilt auch beim Einstieg ohne erste Nachricht. Im Chat zeigt **Kontext** die wirksamen Einstellungen und die Auswahl für den nächsten Auftrag. Enter sendet, Umschalt+Enter beginnt eine neue Zeile. Vom fokussierten Verlauf aus führt die nächste Tabulatortaste zum Sprung in die Eingabe.
 

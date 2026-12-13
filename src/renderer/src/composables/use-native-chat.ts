@@ -212,7 +212,10 @@ export function useNativeChat(sessionId: SessionId) {
       !contextProblem.value &&
       requested.profile !== 'read-only' &&
       (cause === 'permission-required' || cause === 'unsupported')
-    if (profileRefused.value && draft.options === requested) requested.profile = 'read-only'
+    if (profileRefused.value && draft.options === requested) {
+      requested.profile = 'read-only'
+      delete requested.shell
+    }
   }
   async function sendMessage(
     message: ReturnType<typeof capture>,

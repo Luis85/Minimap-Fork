@@ -20,6 +20,9 @@
 
 ## Comments
 
+- 13. Dezember 2026, Windows x64, Claude Code 2.1.346. [Lokale Prüfung](../research/lokale-laufzeitpruefung.md) mit simulierter Anmeldung und lokaler Modell-Gegenstelle bestanden. Die CLI hat gelesen, eine Rückfrage gestellt, ein Bild erhalten, eine Änderung vorgenommen und eine zweite nach Ablehnung verworfen. Ein Bash-Test lief erst nach der ausdrücklichen Shell-Wahl und einer einzelnen Zustimmung. Derselbe Befehl wurde nach neuer Anfrage abgelehnt. Im Paket mit Ersatz-CLI kamen die Datei- und die Befehlsentscheidung beim laufenden Prozess an. Kein echter Abo-Auftrag, keine Prüfung der Abrechnung, kein macOS-Nachweis.
+- Der gemeinsame Lauf von `npm run check` meldete „9317 passed, 37 skipped“, danach vier Befunde bei `fallow health` (NativeDecision, NativeOptions und Anbieterantwort). Nach der Aufteilung und dem zweiten Messlauf mit 198 bestandenen Fällen und einem übersprungenen Datei-Symlink-Test bestanden `npm run quality` und `npm run quality:change` mit der zusammengeführten Abdeckung.
+
 - 12. Dezember 2026, `npm run check` mit Zeitüberschreitungen in drei Regeltests, „3 failed, 9222 passed, 35 skipped“. Die Nachläufe der betroffenen Dateien bestanden. Details unter [Paketabnahme](13-codex-paketabnahme.md). Der Anbieterwechsel mit Testdaten bestand in Chromium und WebKit.
 
 - 12. Dezember 2026, auf Nutzerwunsch als Textvorschau über die installierte CLI in PR 34 integriert. Die Anmeldung verbleibt bei Claude Code. Kein Anmeldefenster, kein Logout und kein Token-Speicher in Minimap. [Nachweise und Grenzen](../research/lokale-laufzeitpruefung.md). Mit Testdaten geprüft. Die Abnahme mit eigenem Konto, die Abrechnung und der Vertriebsnachweis bleiben offen. Es gibt keine Freigabe für Code-Arbeit.

@@ -10,6 +10,7 @@ export function checkCommand(
   entry: NativeEntry,
   { commandId: id, after, options, expectedSequence }: NativeDraft
 ): NativeReply<Conversation> | undefined {
+  if (options.shell && options.profile !== 'approval') return { reason: 'unsupported' }
   const refusal = entry.refusals?.find((item) => item.commandId === id)
   if (refusal) return { reason: refusal.reason }
   const turn = entry.conversation.history.find((item) => item.commandId === id)

@@ -68,6 +68,7 @@ const problem = computed(() => {
   return profileRefused.value ? messages.value.nativeOptions.denied : t.value.refused
 })
 const field = useTemplateRef('field')
+const context = useTemplateRef('context')
 const history = useTemplateRef('history')
 const reviewing = ref<number>()
 const findKeys = commandKeys(api.host.id, 'native-find')
@@ -159,7 +160,7 @@ function quote(text: string) {
       >
         <AppIcon name="search" />
       </button>
-      <NativeContext v-if="snapshot" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
+      <NativeContext v-if="snapshot" ref="context" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
       <PaneActions v-if="pane" ref="actions" :pane="pane" beside />
       <SplitSessionButton v-else />
     </header>
@@ -221,6 +222,7 @@ function quote(text: string) {
           :busy="busy"
           @submit="submit"
           @interrupt="interrupt"
+          @context="context?.show()"
         />
         <NativeQueue v-else :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>
@@ -362,7 +364,7 @@ h1 :deep(svg),
 footer {
   container-type: inline-size;
   flex: none;
-  padding: 0 clamp(8px, 4cqi, 28px) 14px;
+  padding: 0 clamp(8px, calc(12cqi - 64px), 28px) 10px;
   max-height: 65%;
   overflow: auto;
 }

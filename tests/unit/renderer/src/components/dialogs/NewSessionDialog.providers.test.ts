@@ -74,6 +74,28 @@ it('verwirft einen verspäteten Codex-Katalog nach der Wahl von Claude Code', as
   wrapper.unmount()
 })
 
+it('wählt bei jedem Anbieterwechsel wieder dessen erste Modellvorgabe', async () => {
+  const { wrapper, api } = await setup()
+  api.answer(native.capabilities, (id) => {
+    const data = catalogue(id === 'claude' ? 'default' : 'codex-model')
+    data.value.models.push({ id: 'sonnet', efforts: [], defaultEffort: null })
+    return data
+  })
+  await wrapper.get('.session-kind').setValue('native')
+  await flushPromises()
+  const choose = wrapper.get('.native-provider')
+  const model = () => wrapper.get<HTMLSelectElement>('.agent-options .field select')
+  await model().setValue('sonnet')
+  await choose.setValue('claude')
+  await flushPromises()
+  expect(model().element.value).toBe('default')
+  await model().setValue('sonnet')
+  await choose.setValue('codex')
+  await flushPromises()
+  expect(model().element.value).toBe('codex-model')
+  wrapper.unmount()
+})
+
 it('öffnet bei unverändertem Ordner nach Anbieterwechsel eine neue Session mit dem richtigen Modell', async () => {
   const { wrapper, api } = await setup()
   const codex = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
@@ -121,7 +143,7 @@ it('öffnet bei unverändertem Ordner nach Anbieterwechsel eine neue Session mit
 
 it.each([
   ['missing', 'not-installed', 'Installiere die Claude Code CLI'],
-  ['incompatible', 'unsupported', 'Lesevorschau'],
+  ['incompatible', 'unsupported', 'Agenten-Session'],
   ['unavailable', 'offline', 'im Terminal']
 ] as const)('erklärt den Zustand %s für Claude Code', async (state, reason, hint) => {
   const { wrapper, api } = await setup()

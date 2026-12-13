@@ -14,7 +14,13 @@ export const threadId = v.pipe(identifier, v.brand('NativeThreadId'))
 export const subject = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096))
 export const cwd = v.pipe(subject, v.regex(/^(?:[A-Za-z]:[\\/]|\/|\\\\)/), v.brand('AbsolutePath'))
 export const profile = v.picklist(['read-only', 'approval', 'workspace'])
-export const options = v.strictObject({ model: identifier, effort: v.nullable(identifier), profile })
+// Für Claude bleibt die Shell eine eigene Wahl innerhalb der Einzelfreigabe.
+export const options = v.strictObject({
+  model: identifier,
+  effort: v.nullable(identifier),
+  profile,
+  shell: v.optional(v.literal(true))
+})
 // Ein nicht bestätigter Aufwand steht als null im Lauf, auch bei einer Vorgabe im Entwurf.
 export const config = v.strictObject({ ...options.entries, cwd })
 export const nativeReason = v.picklist([

@@ -12,7 +12,13 @@ import type { GitRun } from '../../ports/git-cli'
 import { findInFolders, gitEnvironment, gitRunner, isFile } from './git-launch'
 import { claudeEnvironment, findClaudeLaunch, searchFoldersOf, type ClaudeLaunch } from './win32-launch'
 import printWorker from './claude-print-process?modulePath'
-import { printEnvironment, type WindowsPrint, type WindowsPrintMessage } from './claude-print-process'
+import {
+  printEnvironment,
+  printInput,
+  type WindowsPrint,
+  type WindowsPrintCommand,
+  type WindowsPrintMessage
+} from './claude-print-process'
 import { systemShellHost } from './shell-host'
 import { windowsShellCommand, type ShellHost } from './shell-launch'
 
@@ -139,7 +145,7 @@ function startInWorker(command: WindowsCommand, signal?: AbortSignal): Promise<S
 function printInWorker(
   launch: ClaudeLaunch,
   args: readonly string[],
-  { signal, ...options }: ClaudePrintOptions,
+  { signal, onInput, ...options }: ClaudePrintOptions,
   stdout: (text: string) => void
 ): Promise<ClaudePrintResult> {
   if (signal.aborted) return Promise.resolve({ reason: 'canceled' })
@@ -150,6 +156,7 @@ function printInWorker(
       file,
       args: [...prefixArgs, ...args],
       env: printEnvironment(claudeEnvironment()),
+      interactive: !!onInput,
       options
     }
     let worker: Worker
@@ -159,15 +166,23 @@ function printInWorker(
       resolve({ reason: 'failed' })
       return
     }
-    const stop = () => worker.postMessage(null)
+    const inputChannel = printInput((line) => worker.postMessage({ line } satisfies WindowsPrintCommand))
+    const stop = () => {
+      inputChannel.close()
+      worker.postMessage(null)
+    }
     function finish(result: ClaudePrintResult): void {
+      inputChannel.close()
       signal.removeEventListener('abort', stop)
       resolve(result)
     }
     signal.addEventListener('abort', stop, { once: true })
     if (signal.aborted) stop()
     worker.on('message', (message: WindowsPrintMessage) => {
-      if (message.kind === 'stdout') stdout(message.text)
+      if (message.kind === 'ready') {
+        if (!signal.aborted) onInput?.(inputChannel.write)
+      } else if (message.kind === 'input-closed') inputChannel.close()
+      else if (message.kind === 'stdout') stdout(message.text)
       else finish(message.result)
     })
     worker.once('error', () => finish({ reason: 'unclear' }))

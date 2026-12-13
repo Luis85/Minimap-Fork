@@ -20,6 +20,12 @@ const request = v.strictObject({
   actionId,
   kind: v.picklist(['question', 'command', 'file']),
   subject,
+  change: v.optional(
+    v.strictObject({
+      operation: v.picklist(['write', 'edit', 'replaceAll']),
+      preview: v.pipe(v.string(), v.maxLength(262144))
+    })
+  ),
   deadline: v.optional(sequence),
   choices: v.optional(v.pipe(v.array(subject), v.nonEmpty(), v.maxLength(50)))
 })

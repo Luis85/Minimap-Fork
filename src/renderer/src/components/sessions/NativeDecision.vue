@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch, useTemplateRef } from 'vue'
+import { computed, ref, watch, useId, useTemplateRef } from 'vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../../shared/sessions/native-values'
 import { useOverlaysStore } from '../../stores/overlays'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeDecisions } from '../../stores/native-decisions'
+import NativeQuestionInput from './NativeQuestionInput.vue'
 
 const props = defineProps<{ snapshot: NativeSnapshot }>()
 const store = useNativeDecisions()
@@ -20,16 +21,24 @@ const sent = ref(false)
 const failure = ref<NativeReason>()
 const locked = computed(() => sent.value || expired.value)
 const question = computed(() => request.value?.kind === 'question')
-const choices = computed(() => (question.value ? request.value?.choices : undefined))
+const command = computed(() => request.value?.kind === 'command')
+const warningId = useId()
+const description = computed(() => (command.value ? warningId : undefined))
+const warning = computed(() => (command.value ? t.value.nativeOptions.shellWarning : t.value.nativeOptions.single))
+const folder = computed(() => active.value?.config.cwd)
 const primary = computed(() => {
   if (question.value) return { decision: 'reply' as const, disabled: locked.value || !text.value.trim() }
+  if (command.value && !active.value?.config.shell) return undefined
   if (active.value?.config.profile === 'approval') return { decision: 'approve' as const, disabled: locked.value }
   return undefined
 })
 const details = computed(() => {
   const config = active.value?.config
   const labels = t.value.nativeOptions
-  return config ? [config.model, config.effort ?? labels.unknown, labels.profiles[config.profile]].join(' · ') : ''
+  if (!config) return ''
+  const approval = config.shell ? labels.askFirst : labels.fileApproval
+  const profile = config.profile === 'approval' ? approval : labels.profiles[config.profile]
+  return [config.model, config.effort, profile].filter(Boolean).join(' · ')
 })
 const status = computed(() => {
   if (expired.value) return t.value.nativeOptions.expired
@@ -77,16 +86,18 @@ async function decide(decision: 'reply' | 'approve' | 'deny') {
     decision === 'reply' ? { ...target, decision, text: text.value } : { ...target, decision }
   )
   if (key !== binding.value || !('reason' in result)) return
-  failure.value = result.reason
+  rejected(decision, result.reason)
+}
+function rejected(decision: string, reason: NativeReason) {
+  failure.value = reason
   // Nur eine vor dem Versand verweigerte Freigabe lässt eine weitere Entscheidung zu.
-  if (decision === 'approve' && (result.reason === 'missing-folder' || result.reason === 'folder-busy'))
-    sent.value = false
+  if (decision === 'approve' && (reason === 'missing-folder' || reason === 'folder-busy')) sent.value = false
 }
 </script>
 
 <template>
   <section
-    v-if="active && request"
+    v-if="request"
     :key="binding"
     ref="card"
     tabindex="-1"
@@ -94,21 +105,15 @@ async function decide(decision: 'reply' | 'approve' | 'deny') {
     :aria-label="t.nativeDecision[request.kind]"
   >
     <strong>{{ t.nativeDecision[request.kind] }}</strong>
-    <div class="folder">{{ active.config.cwd }}</div>
+    <div class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
     <pre tabindex="0">{{ request.subject }}</pre>
-    <span v-if="!question">{{ t.nativeOptions.single }}</span>
-    <select v-if="choices" v-model="text" :aria-label="t.nativeDecision.reply" :disabled="locked">
-      <option disabled value="">{{ t.nativeOptions.choose }}</option>
-      <option v-for="choice in choices" :key="choice" :value="choice">{{ choice }}</option>
-    </select>
-    <textarea
-      v-else-if="question"
-      v-model="text"
-      :aria-label="t.nativeDecision.reply"
-      :disabled="locked"
-      maxlength="4096"
-    />
+    <template v-if="request.change">
+      <strong>{{ t.nativeOptions.change[request.change.operation] }}</strong>
+      <pre class="preview" tabindex="0">{{ request.change.preview }}</pre>
+    </template>
+    <span :id="warningId" v-show="!question">{{ warning }}</span>
+    <NativeQuestionInput v-if="question" v-model="text" :choices="request.choices" :locked="locked" />
     <div class="actions" @keydown.enter.space.capture="ignoreRepeat">
       <span v-if="status" role="status">{{ status }}</span>
       <button class="button" type="button" :disabled="locked" @click="decide('deny')">
@@ -118,6 +123,7 @@ async function decide(decision: 'reply' | 'approve' | 'deny') {
         v-if="primary"
         type="button"
         class="button primary"
+        :aria-describedby="description"
         :disabled="primary.disabled"
         @click="decide(primary.decision)"
       >
@@ -150,11 +156,6 @@ pre {
 .folder {
   color: var(--muted);
 }
-select,
-textarea {
-  min-width: 0;
-  max-width: 100%;
-}
 pre {
   margin: 0;
   max-height: 12em;
@@ -164,7 +165,7 @@ pre {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px 8px;
   flex-wrap: wrap;
 }
 .actions span {

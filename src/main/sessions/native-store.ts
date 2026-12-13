@@ -22,6 +22,10 @@ const newer = v.object({ format: v.pipe(v.number(), v.minValue(2)) })
 
 /** Der Puffer hält die unveränderten Ereignisse, der Anzeigeverlauf nur kompakte Werkzeugdaten. */
 export function display(event: NativeEvent): NativeEvent {
+  if (event.kind === 'requested' && event.request.change) {
+    const { change: _change, ...request } = event.request
+    return { ...event, request }
+  }
   if (event.kind !== 'tool') return event
   const { diff: _diff, output, ...tool } = event.tool
   if (!output) return { ...event, tool }
