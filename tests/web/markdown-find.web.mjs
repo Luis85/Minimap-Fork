@@ -30,7 +30,8 @@ test('Strg+F findet gefalteten Code, Esc stellt die Lesestelle wieder her', asyn
   })
   await body.focus()
   const start = await body.evaluate((element) => element.scrollTop)
-  await page.keyboard.press('ControlOrMeta+f')
+  // Der Reader nutzt die Linux-Belegung des Web-Transports, CodeMirror die des Browsers.
+  await page.keyboard.press('Control+f')
   const search = file.locator('.document-find')
   const field = search.locator('input')
   await expect(field).toBeFocused()

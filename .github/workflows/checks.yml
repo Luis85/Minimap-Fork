@@ -34,7 +34,8 @@ jobs:
             runner: macos-15
             node: 26
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    # Beide Browser laufen nach Typprüfung, Lint, Coverage und Paketbudget im selben Job.
+    timeout-minutes: 25
     env:
       TZ: Etc/UTC
     steps:

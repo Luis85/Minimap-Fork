@@ -56,3 +56,54 @@ it('markiert den Absatz an der Schreibmarke und scrollt ihn nur außerhalb der s
   }
   expect(reader.querySelector('[data-current-block]')).toBeNull()
 })
+
+it('behält beim Nachmessen des Editors und einem späteren Bild den vom Leser gewählten Absatz', () => {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
+  const reader = document.createElement('div')
+  const scroller = document.createElement('div')
+  for (const node of [reader, scroller]) Object.defineProperty(node, 'clientHeight', { value: 100 })
+  let height = 1000
+  let image = 0
+  Object.defineProperty(scroller, 'scrollHeight', { get: () => height })
+  const article = document.createElement('article')
+  reader.append(article)
+  const blocks = [0, 1, 2].map((id) => {
+    const node = document.createElement('p')
+    node.dataset['sourceBlock'] = String(id)
+    node.getBoundingClientRect = () => new DOMRect(0, 200 * id + image - reader.scrollTop, 200, 200)
+    article.append(node)
+    return { id, kind: 'paragraph' as const, startLine: id + 1, endLine: id + 1, start: id, end: id + 1 }
+  })
+  const sync = connectMarkdownScroll({ scroller, lineTop: (line) => ((line - 1) * height) / 10 }, reader, () => blocks)
+  const active = () => article.querySelector('[data-current-block]')?.getAttribute('data-source-block')
+  try {
+    reader.scrollTop = 175
+    reader.dispatchEvent(new Event('scroll'))
+    vi.advanceTimersToNextFrame()
+    expect(active()).toBe('1')
+    expect(scroller.scrollTop).toBe(75)
+    // CodeMirror korrigiert die zuvor geschätzten Zeilenhöhen und den Scrollwert.
+    height = 1200
+    scroller.scrollTop = 85
+    scroller.dispatchEvent(new Event('scroll'))
+    vi.advanceTimersToNextFrame()
+    expect(active()).toBe('1')
+    expect(scroller.scrollTop).toBe(95)
+    image = 300
+    sync.refresh()
+    vi.advanceTimersToNextFrame()
+    expect(active()).toBe('1')
+    expect(reader.scrollTop).toBe(475)
+    expect(scroller.scrollTop).toBe(95)
+    height = 1400
+    scroller.dispatchEvent(new Event('wheel'))
+    scroller.scrollTop = 0
+    scroller.dispatchEvent(new Event('scroll'))
+    vi.advanceTimersToNextFrame()
+    expect(active()).toBe('0')
+    expect(reader.scrollTop).toBe(0)
+  } finally {
+    sync.dispose()
+    vi.useRealTimers()
+  }
+})

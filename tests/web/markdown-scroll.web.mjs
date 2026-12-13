@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test'
 
+async function nextLayout(page) {
+  await page.evaluate(
+    () => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done)))
+  )
+}
+
 test('Editor und Reader folgen dem aktiven Absatz, auch nach einem späten Bild', async ({ page }) => {
   test.slow()
   await page.setViewportSize({ width: 1550, height: 940 })
@@ -26,6 +32,8 @@ test('Editor und Reader folgen dem aktiven Absatz, auch nach einem späten Bild'
   const before = await reader.evaluate((element) => element.scrollTop)
   const id = await active.getAttribute('data-source-block')
   if (!id) throw new Error('Aktiver Absatz fehlt')
+  // CodeMirror misst die neu sichtbaren Zeilen erst nach dem Sprung.
+  await nextLayout(page)
   const sourcePosition = await editor.evaluate((element) => element.scrollTop)
   // Ein Bild erhält erst nach der ersten Darstellung seine Höhe. Keine Netzanforderung.
   await reader.evaluate((element) => {
@@ -45,9 +53,7 @@ test('Editor und Reader folgen dem aktiven Absatz, auch nach einem späten Bild'
     element.scrollTop = 0
   })
   await expect(active).toHaveCount(0)
-  await page.evaluate(
-    () => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done)))
-  )
+  await nextLayout(page)
   expect(await reader.evaluate((element) => element.scrollTop)).toBe(still)
   await sync.check()
   await expect.poll(() => reader.evaluate((element) => element.scrollTop)).toBe(0)

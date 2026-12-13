@@ -6,6 +6,16 @@ import { worker } from './file-preview-worker.testutil'
 vi.mock('@src/renderer/src/preview/renderer', async () => (await import('./file-preview-worker.testutil')).rendererMock)
 
 describe('Aa in der Dateivorschau', () => {
+  it('gibt Aa nach Escape den Fokus zurück, auch wenn der Klick den Schalter nicht fokussiert hat', async () => {
+    worker.html = () => '<h1>Titel</h1>'
+    const { wrapper } = await open(text('# Titel'), { path: 'Plan.md', attach: true })
+    const trigger = wrapper.get('.reader-button')
+    await trigger.trigger('click')
+    wrapper.get<HTMLSelectElement>('dialog select').element.focus()
+    await wrapper.get('dialog').trigger('cancel')
+    expect(document.activeElement).toBe(trigger.element)
+  })
+
   it('stellt die Leseschrift ein, setzt sie auf Workspace zurück und lässt den Text unberührt', async () => {
     worker.html = () => '<h1>Titel</h1>'
     const { wrapper, api } = await open(text('# Titel'), { path: 'docs/seite.md' })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { readerDefaults, type ReaderSettings } from '../../../../shared/settings'
 import { useMessages } from '../../composables/use-i18n'
 import { useSettingsStore } from '../../stores/settings'
@@ -7,6 +7,15 @@ import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 const open = ref(false)
+const trigger = useTemplateRef('trigger')
+// WebKit fokussiert Schalter beim Anklicken nicht immer. Erst nach dem Dialogabbau zurückkehren.
+watch(
+  open,
+  (visible) => {
+    if (!visible) trigger.value?.focus({ preventScroll: true })
+  },
+  { flush: 'post' }
+)
 const title = useId()
 const messages = useMessages()
 const labels = computed(() => messages.value.files.reader)
@@ -52,6 +61,7 @@ const metadata = choice('metadata')
 <template>
   <button
     type="button"
+    ref="trigger"
     class="button quiet reader-button"
     :title="labels.title"
     :aria-label="labels.title"

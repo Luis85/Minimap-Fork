@@ -1,6 +1,14 @@
 // Die echte Dateivorschau im Browser, einschließlich des Workers und der Inhalte aus fixtures/markdown.
 import { expect, test } from '@playwright/test'
 
+async function checkWideBlocks(article) {
+  for (const selector of ['table', 'pre']) {
+    const block = article.locator(selector).last()
+    expect(await block.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
+    await expect(block).toHaveCSS('overflow-x', 'auto')
+  }
+}
+
 test('Workspace: Lesefläche in schmalen und breiten Feldern', async ({ page }) => {
   await page.setViewportSize({ width: 1840, height: 900 })
   await page.goto('/')
@@ -10,7 +18,12 @@ test('Workspace: Lesefläche in schmalen und breiten Feldern', async ({ page }) 
   const article = preview.locator('article[data-profile="file"]')
   await expect(article.locator('h1').first()).toHaveText('Am Fluss')
   await expect(article).toHaveCSS('font-size', '15px')
-  await expect(article).toHaveCSS('line-height', '22.8px')
+  // WebKit gibt die berechnete Höhe teils als 22.799999px zurück.
+  await expect
+    .poll(async () =>
+      parseFloat(await article.evaluate((el) => el.ownerDocument.defaultView.getComputedStyle(el).lineHeight))
+    )
+    .toBeCloseTo(22.8, 3)
   await expect(article).toHaveCSS('padding-top', '24px')
   for (const [level, size] of ['30px', '22.5px', '18.75px', '16.875px'].entries()) {
     const heading = article.locator('h' + (level + 1)).first()
@@ -20,15 +33,18 @@ test('Workspace: Lesefläche in schmalen und breiten Feldern', async ({ page }) 
   for (const width of [320, 1280]) {
     const style = await page.addStyleTag({ content: '.file-preview { width: ' + width + 'px; }' })
     await expect(preview).toHaveCSS('width', width + 'px')
+    // Die Gliederung wechselt nach dem ResizeObserver-Aufruf ins Overlay.
+    if (width === 320) await expect(preview.locator('aside.document-rail')).toHaveCount(0)
     const body = preview.locator('.body').first()
-    const field = await body.evaluate((element) => [element.clientWidth, element.scrollWidth])
-    expect(field[0]).toBe(field[1])
-    expect(await article.evaluate((element) => element.offsetWidth)).toBe(field[0])
-    for (const selector of ['table', 'pre']) {
-      const block = article.locator(selector).last()
-      expect(await block.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
-      await expect(block).toHaveCSS('overflow-x', 'auto')
-    }
+    await expect
+      .poll(() =>
+        body.evaluate((element) => ({
+          overflow: element.scrollWidth - element.clientWidth,
+          unused: element.clientWidth - element.querySelector('article').offsetWidth
+        }))
+      )
+      .toEqual({ overflow: 0, unused: 0 })
+    await checkWideBlocks(article)
     await style.evaluate((element) => element.remove())
   }
 })

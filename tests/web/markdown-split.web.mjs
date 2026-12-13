@@ -68,7 +68,8 @@ test('Teilung bleibt bei 200 Prozent Zoom und mit Tastatur bedienbar', async ({ 
   await source.press('ControlOrMeta+a')
   await source.press('ControlOrMeta+e')
   await expect(reader.locator('article code')).toHaveText('Absatz')
-  await source.press('ControlOrMeta+Shift+p')
+  // Das App-Kürzel folgt dem simulierten Linux-Host, auch auf einem Mac.
+  await source.press('Control+Shift+p')
   await expect(file.locator('[data-mode=read]')).toHaveAttribute('aria-pressed', 'true')
   expect([...resizeErrors]).toEqual([])
 })

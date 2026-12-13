@@ -60,6 +60,7 @@ test('Schmales Feld bei 200 % und reduzierter Bewegung behält Tastaturzugang, T
   await expect(file.locator('article table')).toBeVisible()
   const style = await page.addStyleTag({ content: 'html { zoom: 2 } .file-preview { width: 320px }' })
   await expect(file).toHaveCSS('width', '320px')
+  await expect(file.locator('aside.document-rail')).toHaveCount(0)
   for (const selector of ['.preview-bar', '.body', '.reading-position']) {
     const dimensions = await file.locator(selector).evaluate((el) => [el.clientWidth, el.scrollWidth])
     expect(dimensions[1], selector).toBe(dimensions[0])

@@ -41,20 +41,39 @@ function anchorsOf(reader: HTMLElement, blocks: readonly MarkdownBlock[]): Ancho
 
 /** Nur selbst gesetzte Scrollpositionen ignorieren. Eine manuelle Bewegung
  * gewinnt sofort, ohne zeitliche Sperre für den Richtungswechsel. */
-function watchScroll(element: HTMLElement, lead: () => void) {
-  let expected: number | undefined
+function watchScroll(element: HTMLElement, lead: () => void, remeasure?: () => void) {
+  let expected: { top: number; height: number } | undefined
   function scroll() {
-    if (expected === undefined || Math.abs(element.scrollTop - expected) > 1) lead()
+    const top = element.scrollTop
+    if (expected) {
+      const delta = Math.abs(top - expected.top)
+      if (delta <= 1) return
+      // CodeMirror misst virtualisierte Zeilen nach dem Sprung und verschiebt
+      // dabei den sichtbaren Ausschnitt. Die Vorschau bleibt in diesem Fall führend.
+      if (remeasure && delta <= Math.abs(element.scrollHeight - expected.height)) {
+        expected = { top, height: element.scrollHeight }
+        remeasure()
+        return
+      }
+    }
+    expected = undefined
+    lead()
+  }
+  const controller = new AbortController()
+  const options = { passive: true, signal: controller.signal }
+  element.addEventListener('scroll', scroll, options)
+  // Eine bewusste Eingabe hat auch bei gleichzeitiger Größenänderung Vorrang.
+  const manual = () => {
     expected = undefined
   }
-  element.addEventListener('scroll', scroll, { passive: true })
+  for (const type of ['wheel', 'pointerdown', 'keydown']) element.addEventListener(type, manual, options)
   return {
     move(top: number) {
       if (Math.abs(element.scrollTop - top) < 1) return
       element.scrollTop = top
-      expected = element.scrollTop
+      expected = { top: element.scrollTop, height: element.scrollHeight }
     },
-    stop: () => element.removeEventListener('scroll', scroll)
+    stop: () => controller.abort()
   }
 }
 
@@ -68,7 +87,13 @@ export function connectMarkdownScroll(source: Source, reader: HTMLElement, block
   let cursorLine: number | undefined
   const scrollers = { source: source.scroller, reader }
   const listeners = {
-    source: watchScroll(source.scroller, () => schedule('source')),
+    source: watchScroll(
+      source.scroller,
+      () => schedule('source'),
+      () => {
+        if (leader === 'reader') frame ??= requestAnimationFrame(align)
+      }
+    ),
     reader: watchScroll(reader, () => schedule('reader'))
   }
 
@@ -100,7 +125,10 @@ export function connectMarkdownScroll(source: Source, reader: HTMLElement, block
     const other = leader === 'reader' ? 'source' : 'reader'
     const from = scrollers[leader]
     const top = from.scrollTop
-    position = positionAt(anchors.length, topOf(leader), top + inset(leader))
+    // Beim Nachmessen den Absatz erhalten, auch wenn scrollTop auf ganze Pixel rundet.
+    if (leader === 'reader' && position && anchors[position.index]?.element === marked) {
+      listeners.reader.move(offsetAt(anchors.length, topOf('reader'), position) - inset('reader'))
+    } else position = positionAt(anchors.length, topOf(leader), top + inset(leader))
     mark(anchors[position.index]!.element)
     const offset = offsetAt(anchors.length, topOf(other), position)
     listeners[other].move(top <= 0 ? 0 : offset - inset(other))
@@ -108,25 +136,14 @@ export function connectMarkdownScroll(source: Source, reader: HTMLElement, block
 
   function schedule(side: Side) {
     cursorLine = undefined
+    position = undefined
     leader = side
     frame ??= requestAnimationFrame(align)
   }
 
   function refresh() {
-    const old = position && anchors[position.index]
     anchors = anchorsOf(reader, blocks())
     if (!anchors.length) mark(undefined)
-    // Bleibt die führende Vorschau stehen, muss ein Bild oberhalb des
-    // Ankers auch dort ausgeglichen werden. Ein neuer Text hat neue Elemente.
-    if (
-      leader === 'reader' &&
-      old &&
-      position &&
-      anchors[position.index]?.element === old.element &&
-      frame === undefined
-    ) {
-      listeners.reader.move(offsetAt(anchors.length, topOf('reader'), position) - inset('reader'))
-    }
     frame ??= requestAnimationFrame(align)
   }
 

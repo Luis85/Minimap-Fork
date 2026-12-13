@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, useId, watchEffect } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  useId,
+  useTemplateRef,
+  watch,
+  watchEffect
+} from 'vue'
 import { api } from '../../app/api'
 import { fileReasonText } from '../../../../shared/file-problem'
 import { useMessages } from '../../composables/use-i18n'
@@ -20,6 +30,15 @@ const svg = props.block.querySelector('svg')!
 const source = ref(false)
 const tone = ref('document')
 const viewer = shallowRef<DocumentImage>()
+const trigger = useTemplateRef('trigger')
+// Während der Bildaufbereitung ist der Auslöser deaktiviert und verliert seinen Fokus.
+watch(
+  viewer,
+  (image) => {
+    if (!image) trigger.value?.focus({ preventScroll: true })
+  },
+  { flush: 'post' }
+)
 const feedback = ref('')
 const format = ref<'svg' | 'png'>()
 const name = ref(labels.value.defaultName)
@@ -107,7 +126,9 @@ async function save() {
       {{ source ? labels.show : labels.source }}
     </button>
     <button class="button diagram-copy" type="button" @click="copy">{{ labels.copy }}</button>
-    <button class="button diagram-full" type="button" :disabled="busy" @click="enlarge">{{ labels.large }}</button>
+    <button ref="trigger" class="button diagram-full" type="button" :disabled="busy" @click="enlarge">
+      {{ labels.large }}
+    </button>
     <button v-if="path" class="button diagram-svg" type="button" :title="labels.title(labels.svg)" @click="ask('svg')">
       {{ labels.svg }}
     </button>

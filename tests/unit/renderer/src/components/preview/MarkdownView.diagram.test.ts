@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
+import * as picture from '@src/renderer/src/preview/diagram-picture'
 import { renderMarkdownFile } from '@src/renderer/src/preview/markdown'
 import MarkdownView from '@src/renderer/src/components/preview/MarkdownView.vue'
 
@@ -38,6 +39,26 @@ describe('Mermaid in der Dokumentansicht', () => {
       await diagram.get('.diagram-copy').trigger('click')
       expect(api.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(code + '\n')
     } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('kehrt nach dem Schließen des Vollbilds ohne Klickfokus zum Diagrammschalter zurück', async () => {
+    const { wrapper } = await open('flowchart LR\n  A --> B')
+    const blob = new Blob(['Diagramm'], { type: 'image/svg+xml' })
+    const image = vi
+      .spyOn(picture, 'diagramPicture')
+      .mockResolvedValue({ element: new Image(), url: URL.createObjectURL(blob), blob, alt: 'Bild', title: '' })
+    try {
+      const trigger = wrapper.get('.diagram-full')
+      await trigger.trigger('click')
+      await vi.dynamicImportSettled()
+      await flushPromises()
+      wrapper.get<HTMLButtonElement>('dialog .fit').element.focus()
+      await wrapper.get('dialog').trigger('cancel')
+      expect(document.activeElement).toBe(trigger.element)
+    } finally {
+      image.mockRestore()
       wrapper.unmount()
     }
   })
