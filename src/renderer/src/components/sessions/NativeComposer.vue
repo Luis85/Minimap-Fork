@@ -12,7 +12,8 @@ import NativePins from './NativePins.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
-import { imageFile, officeFile } from '../../../../shared/sessions/native-context'
+import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
+import { imageFile } from '../../../../shared/sessions/native-context'
 
 const props = defineProps<{
   sessionId: SessionId
@@ -57,7 +58,6 @@ const {
   images
 } = useNativeReferences(props, draft, field)
 const picker = useTemplateRef('picker')
-const collision = computed(() => draft.collisions[0])
 const hasUnsupportedImage = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
 const discardBlocked = computed(() => props.busy || draft.review?.state === 'pending')
 function picked() {
@@ -115,6 +115,10 @@ function clearQuote() {
   draft.quote = ''
   focus()
 }
+function decideCollision(replace: boolean) {
+  resolveCollision(replace)
+  focus()
+}
 function removeFromMessage(index: number) {
   remove(index)
   focus()
@@ -151,30 +155,11 @@ function removeFromMessage(index: number) {
     <p v-else-if="hasUnsupportedImage" role="alert">
       {{ t.noImages }}
     </p>
-    <div v-if="collision" class="collision">
-      <span role="alert">{{ collision.name }} · {{ t.collision }}</span>
-      <button
-        type="button"
-        class="button"
-        @click="
-          resolveCollision(false);
-          focus()
-        "
-      >
-        {{ t.keep }}
-      </button>
-      <button
-        type="button"
-        class="button"
-        @click="
-          resolveCollision(true);
-          focus()
-        "
-      >
-        {{ t.replace }}
-      </button>
-    </div>
-    <div v-if="draft.attachments.some((file) => officeFile.test(file.name))" class="hint">{{ t.converted }}</div>
+    <NativeAttachmentNotices
+      :collision="draft.collisions[0]"
+      :attachments="draft.attachments"
+      @resolve="decideCollision"
+    />
     <div v-if="draft.quote" class="quote">
       <span class="truncate">{{ draft.quote }}</span>
       <button type="button" class="button quiet" @click="clearQuote">{{ messages.nativeChat.remove }}</button>
@@ -362,20 +347,6 @@ textarea::placeholder,
 }
 .actions .add {
   margin-right: auto;
-}
-.hint,
-.collision {
-  font-size: var(--text-m);
-  color: var(--muted);
-  padding: 4px;
-  overflow-wrap: anywhere;
-}
-.collision {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  flex-wrap: wrap;
 }
 .quote span {
   flex: 1;
