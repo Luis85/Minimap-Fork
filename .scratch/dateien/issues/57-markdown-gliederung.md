@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 57: Gliederung und Abschnittspfad
@@ -16,10 +16,11 @@ M3 · Navigation · [Spezifikation, Q9, Q10, Q73](../specs/markdown-experience.m
 
 ## Abnahmekriterien
 
-- [ ] Kurze Dokumente starten ohne Leiste. Schmale Felder nutzen ein Overlay. Pfad, Fortschritt und Sprung zum Anfang bleiben erreichbar.
-- [ ] Doppelte Titel, übersprungene Ebenen und Größenwechsel im Glossar prüfen.
+- [x] Kurze Dokumente starten ohne Leiste. Schmale Felder nutzen ein Overlay. Pfad, Fortschritt und Sprung zum Anfang bleiben erreichbar.
+- [x] Doppelte Titel, übersprungene Ebenen und Größenwechsel im Glossar prüfen.
 
 ## Comments
 
 - 6176d58a3 gebaut in Welle 5, Prüfung am Ende.
 - 2c6bad018, 432131518 und 6176d58a3. 67 gezielte Tests und drei Chromium-Prüfungen nach Editorintegration. Über das echte Glossar mit doppelten Zielen, schmalem Feld und Tastatur geprüft.
+- 13. Dezember 2026 · Gliederung mit echtem Glossar in markdown-outline.web.mjs geprüft. [Gesamtprüfung](../specs/markdown-experience-stand.md) auf c9fc6fd2d bestanden. npm run check, npm run quality:change und Electron mit simulierten Anbietern (215/215) sind grün. Zur Nachprüfung, nicht geschlossen.

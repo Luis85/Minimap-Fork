@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 40: Minimap, Light und Paper für Dokumente
@@ -16,10 +16,11 @@ M1 · Reader · [Spezifikation, Q64, Q65, Q66, Q75](../specs/markdown-experience
 
 ## Abnahmekriterien
 
-- [ ] Text, Links, Auswahl, Code und Fokus bleiben in allen drei Themes unterscheidbar. Dialoge behalten das App-Theme.
-- [ ] Kontraste messen und Themewechsel bei 200 % Zoom ohne Verlust der Lesestelle prüfen.
+- [x] Text, Links, Auswahl, Code und Fokus bleiben in allen drei Themes unterscheidbar. Dialoge behalten das App-Theme.
+- [x] Kontraste messen und Themewechsel bei 200 % Zoom ohne Verlust der Lesestelle prüfen.
 
 ## Comments
 
 - d3805903f gebaut in Welle 6, Prüfung am Ende.
 - Zwei Unit-Tests und drei Chromium-Läufe bestanden. Kontraste für die Farben der Beispielseite stehen in docs/markdown-lesethemes.md.
+- 13. Dezember 2026 · Kontrastmessung, Zoom und Lesestelle in markdown-theme.web.mjs. Siehe docs/markdown-lesethemes.md. [Gesamtprüfung](../specs/markdown-experience-stand.md) auf c9fc6fd2d bestanden. npm run check, npm run quality:change und Electron mit simulierten Anbietern (215/215) sind grün. Zur Nachprüfung, nicht geschlossen.
