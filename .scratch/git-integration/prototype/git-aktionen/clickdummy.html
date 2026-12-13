@@ -1409,7 +1409,7 @@ function switchBranch(name, track = false) {
     return ask({
       title: `Zu ${name} wechseln?`,
       facts: [['Änderungen', `${S.files.length} ${S.files.length === 1 ? 'Datei' : 'Dateien'}`], ...(S.sessions ? [SESSION_FACT] : [])],
-      actions: [{ label: 'In Stash legen und wechseln', kind: 'primary', run: () => go(true) }],
+      actions: [{ label: 'Stashen & wechseln', kind: 'primary', run: () => go(true) }],
     })
   }
   guarded(`Zu ${name} wechseln?`, 'Wechseln', () => go(false))

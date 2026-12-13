@@ -33,6 +33,7 @@ Erweitert die Git-Leiste aus [git/06](../git/issues/06-git-leiste-mit-verlauf.md
 - **I21** (2026-12-13, Clickdummy Runde 3d): Branch-Linien im Verlauf bleiben wie in git/06: die Linie des aktuellen Branches grau, jede Seitenlinie in einem eigenen Stufenton der Board-Spalten.
 - **I22** (2026-12-13, Clickdummy Runde 3d): Der Knopf im Dialog „Push abgewiesen“ heißt nur „Force Push“; er führt `git push --force-with-lease` aus (I5). Auch die Rückfrage vor Amend nennt „Force Push“ statt der Option.
 - **I23** (2026-12-13, Clickdummy Runde 3d): Konflikte nach einem Pull wie im Clickdummy: unter „Änderungen“ steht „Merge läuft – n Konflikte“ bzw. „Rebase läuft – n Konflikte“ mit der Gruppe „Konflikte“; ＋ an einer Datei merkt sie als gelöst vor (`git add`). Statt des Commit-Felds stehen unten „Abbrechen“, „Mit Claude lösen“ und „Fortsetzen“, beim Merge dazu die Nachricht des Merge-Commits.
+- **I24** (2026-12-13, Clickdummy Runde 3d): Der Knopf beim Wechsel mit Änderungen (I11) heißt „Stashen & wechseln“.
 - **Offen aus Runde 3:** „Auschecken“ eines Remote-Branches nutzt `git switch --track` und trägt den Upstream in `.git/config` ein, eine zweite Änderung der Konfiguration neben `push -u` (I14).
 
 ## Ziel
