@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 31: M8–M10 · Anbieter und Design Studio gemeinsam prüfen
 
 **What to build:** Die Abläufe mit dem aktuellen Stand der Anbieterregistrierung und den Design-Studio-Schnittstellen abgleichen.
@@ -8,9 +12,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Überschneidungen mit PR 41 und Design Studio prüfen und die Übergabepunkte dokumentieren.
-- [ ] Mit lokalen Testdaten für beide Anbieter die entscheidenden Abläufe einschließlich Abbruch, Wiederöffnung und abgelehntem Zugriff prüfen.
-- [ ] Browser-, Terminal- und Teamaktionen in breiten und schmalen Arbeitsbereichen prüfen. Nicht verifizierte Anbieterfunktionen kenntlich machen.
+- [x] Überschneidungen mit PR 41 und Design Studio prüfen und die Übergabepunkte dokumentieren.
+- [x] Mit lokalen Testdaten für beide Anbieter die entscheidenden Abläufe einschließlich Abbruch, Wiederöffnung und abgelehntem Zugriff prüfen.
+- [x] Browser-, Terminal- und Teamaktionen in breiten und schmalen Arbeitsbereichen prüfen. Nicht verifizierte Anbieterfunktionen kenntlich machen.
 
 ## Comments
 
@@ -51,3 +55,5 @@ src/renderer/src/components/sessions/NativePreview.vue:50 rejectedAddress
 ```
 
 Die Prüfung der gesperrten Adresse und der deaktivierten Aufnahme ist zusätzlich als DOM-Test abgesichert.
+
+Abschließend bestanden `npm run check` (10 558 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ebb7f5191`. Der Änderungsbericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.

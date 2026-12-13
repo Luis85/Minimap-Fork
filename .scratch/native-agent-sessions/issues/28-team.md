@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 28: M10 · Aufgaben parallel an Codex und Claude Code vergeben
 
 **What to build:** Eine Aufgabe in eigenständige Arbeitsaufträge teilen und Ergebnisse im Ausgangschat prüfen.
@@ -8,9 +12,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Für jeden Auftrag Anbieter, Ziel, Ordner und Rechte festlegen. Schreibkonflikte abweisen und unabhängige Aufträge parallel starten.
-- [ ] Verknüpfte Sessions, Fortschritt, offene Freigaben, Fehler und Abbruch je Auftrag anzeigen. Keine Freigabe auf andere Sessions übertragen.
-- [ ] Ausgewählte Ergebnisse und Änderungen in einen gemeinsamen Entwurf übernehmen und nach einem Neustart ohne doppelte Ausführung weiterarbeiten.
+- [x] Für jeden Auftrag Anbieter, Ziel, Ordner und Rechte festlegen. Schreibkonflikte abweisen und unabhängige Aufträge parallel starten.
+- [x] Verknüpfte Sessions, Fortschritt, offene Freigaben, Fehler und Abbruch je Auftrag anzeigen. Keine Freigabe auf andere Sessions übertragen.
+- [x] Ausgewählte Ergebnisse und Änderungen in einen gemeinsamen Entwurf übernehmen und nach einem Neustart ohne doppelte Ausführung weiterarbeiten.
 
 ## Comments
 
@@ -51,3 +55,5 @@ src/renderer/src/components/sessions/NativePreview.vue:50 rejectedAddress
 ```
 
 Die Prüfung der gesperrten Adresse und der deaktivierten Aufnahme ist zusätzlich als DOM-Test abgesichert.
+
+Abschließend bestanden `npm run check` (10 558 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ebb7f5191`. Der Änderungsbericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 26: M8 · Lokale Anwendung aus dem Chat öffnen und prüfen
 
 **What to build:** Den laufenden Entwurf am selben Projekt in einer isolierten Browseransicht prüfen und Rückmeldungen an den Entwurf geben.
@@ -8,9 +12,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Lokalen Entwicklungsserver gezielt starten, Ausgabe und Adresse prüfen und nur selbst gestartete Prozesse beenden.
-- [ ] Lokale Vorschau navigieren, neu laden und in unterschiedlichen Fensterbreiten mit echten Eingaben prüfen. Konsole und Fehler sind zugänglich.
-- [ ] Element, Bildschirmaufnahme und ausgewählte Befunde bewusst an den richtigen Chat übergeben. Erneute Prüfung nach Änderungen ermöglichen und die Grenzen von Design Studio beachten.
+- [x] Lokalen Entwicklungsserver gezielt starten, Ausgabe und Adresse prüfen und nur selbst gestartete Prozesse beenden.
+- [x] Lokale Vorschau navigieren, neu laden und in unterschiedlichen Fensterbreiten mit echten Eingaben prüfen. Konsole und Fehler sind zugänglich.
+- [x] Element, Bildschirmaufnahme und ausgewählte Befunde bewusst an den richtigen Chat übergeben. Erneute Prüfung nach Änderungen ermöglichen und die Grenzen von Design Studio beachten.
 
 ## Comments
 
@@ -51,3 +55,5 @@ src/renderer/src/components/sessions/NativePreview.vue:50 rejectedAddress
 ```
 
 Die Prüfung der gesperrten Adresse und der deaktivierten Aufnahme ist zusätzlich als DOM-Test abgesichert.
+
+Abschließend bestanden `npm run check` (10 558 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ebb7f5191`. Der Änderungsbericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.

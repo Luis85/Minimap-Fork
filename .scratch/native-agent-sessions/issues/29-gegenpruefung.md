@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 29: M10 · Änderungen unabhängig gegenprüfen lassen
 
 **What to build:** Entscheidende Änderungen und Prüfnachweise gezielt einem zweiten Agenten vorlegen.
@@ -8,9 +12,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Aus der Änderungsprüfung eine unabhängige Prüfung starten. Zielanbieter und tatsächlich übermittelte Auszüge sind explizit wählbar.
-- [ ] Nur aktuelle freigegebene Belege in einem neuen Leseauftrag verwenden. Geänderte Fassungen, ungeeignete Konten und Beobachter sperren.
-- [ ] Befunde im Ausgangschat nachvollziehbar darstellen und ausgewählte Anmerkungen als bearbeitbaren Entwurf übernehmen.
+- [x] Aus der Änderungsprüfung eine unabhängige Prüfung starten. Zielanbieter und tatsächlich übermittelte Auszüge sind explizit wählbar.
+- [x] Nur aktuelle freigegebene Belege in einem neuen Leseauftrag verwenden. Geänderte Fassungen, ungeeignete Konten und Beobachter sperren.
+- [x] Befunde im Ausgangschat nachvollziehbar darstellen und ausgewählte Anmerkungen als bearbeitbaren Entwurf übernehmen.
 
 ## Comments
 
@@ -51,3 +55,5 @@ src/renderer/src/components/sessions/NativePreview.vue:50 rejectedAddress
 ```
 
 Die Prüfung der gesperrten Adresse und der deaktivierten Aufnahme ist zusätzlich als DOM-Test abgesichert.
+
+Abschließend bestanden `npm run check` (10 558 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ebb7f5191`. Der Änderungsbericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.

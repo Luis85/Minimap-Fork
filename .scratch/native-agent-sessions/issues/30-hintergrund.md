@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 30: M10 · Wiederkehrende Prüfungen und Folgeaufträge verwalten
 
 **What to build:** Projektbezogene Prüfungen planen, CI beobachten und Folgeaufträge für das Team vorbereiten.
@@ -8,9 +12,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Zeitplan, Zielanbieter, Prüfanweisung und erlaubten Umfang ausdrücklich festlegen. Wiederkehrende Aufgaben pausieren, bearbeiten und entfernen.
-- [ ] CI-Fehler und bereite Tickets gezielt in Folgeaufträge überführen. Keine automatischen Schreibrechte, keine doppelten Starts und keine unbeabsichtigte Übertragung von Projektdaten.
-- [ ] Laufstatus und Ergebnis zur zugehörigen Session zurückverfolgen. Auf erforderliche Entscheidungen aufmerksam machen und nach Neustart sicher wiederaufnehmen.
+- [x] Zeitplan, Zielanbieter, Prüfanweisung und erlaubten Umfang ausdrücklich festlegen. Wiederkehrende Aufgaben pausieren, bearbeiten und entfernen.
+- [x] CI-Fehler und bereite Tickets gezielt in Folgeaufträge überführen. Keine automatischen Schreibrechte, keine doppelten Starts und keine unbeabsichtigte Übertragung von Projektdaten.
+- [x] Laufstatus und Ergebnis zur zugehörigen Session zurückverfolgen. Auf erforderliche Entscheidungen aufmerksam machen und nach Neustart sicher wiederaufnehmen.
 
 ## Comments
 
@@ -51,3 +55,5 @@ src/renderer/src/components/sessions/NativePreview.vue:50 rejectedAddress
 ```
 
 Die Prüfung der gesperrten Adresse und der deaktivierten Aufnahme ist zusätzlich als DOM-Test abgesichert.
+
+Abschließend bestanden `npm run check` (10 558 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ebb7f5191`. Der Änderungsbericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 27: M9 · Angefangene Arbeit zwischen Sessions fortsetzen
 
 **What to build:** Aus eigenen und unterstützten vorhandenen Sessions gezielt weiterarbeiten, ohne zweimal in denselben Thread zu schreiben.
@@ -8,9 +12,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Im Chat vorhandene Verläufe wiederfinden, bei unterstützter Identität sicher fortsetzen und bei unklarer Bindung eine getrennte Übergabe anbieten.
-- [ ] Übergabe zwischen Chat und Terminal sowie zu einem anderen Anbieter mit sichtbarer Auswahl von Text, Dateien und Arbeitsordner. Rechte und Kontozugang bleiben getrennt.
-- [ ] Entwurf und Verknüpfung über Neustart, Verbindungsfehler und Kontowechsel erhalten. Für einen Zweig eine getrennte Arbeitskopie wählen können.
+- [x] Im Chat vorhandene Verläufe wiederfinden, bei unterstützter Identität sicher fortsetzen und bei unklarer Bindung eine getrennte Übergabe anbieten.
+- [x] Übergabe zwischen Chat und Terminal sowie zu einem anderen Anbieter mit sichtbarer Auswahl von Text, Dateien und Arbeitsordner. Rechte und Kontozugang bleiben getrennt.
+- [x] Entwurf und Verknüpfung über Neustart, Verbindungsfehler und Kontowechsel erhalten. Für einen Zweig eine getrennte Arbeitskopie wählen können.
 
 ## Comments
 
@@ -51,3 +55,5 @@ src/renderer/src/components/sessions/NativePreview.vue:50 rejectedAddress
 ```
 
 Die Prüfung der gesperrten Adresse und der deaktivierten Aufnahme ist zusätzlich als DOM-Test abgesichert.
+
+Abschließend bestanden `npm run check` (10 558 Tests bestanden, 40 übersprungen) und `npm run quality:change -- --base ebb7f5191`. Der Änderungsbericht enthält unverbindliche CSS-Hinweise. Keine blockierenden Befunde.
