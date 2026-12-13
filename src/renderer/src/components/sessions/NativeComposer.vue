@@ -50,6 +50,8 @@ const {
 } = useNativeReferences(props, draft, field)
 const picker = useTemplateRef('picker')
 const collision = computed(() => draft.collisions[0])
+const hasUnsupportedImage = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
+const discardBlocked = computed(() => props.busy || draft.review?.state === 'pending')
 function picked() {
   const input = picker.value
   if (input?.files?.length) {
@@ -89,7 +91,7 @@ function leave(event: FocusEvent) {
   dismiss()
 }
 function discardHandoff() {
-  if (props.busy || !draft.review || draft.review.state === 'pending') return
+  if (!draft.review || discardBlocked.value) return
   delete draft.review
   draft.text = ''
   focus()
@@ -125,7 +127,7 @@ function removeFromMessage(index: number) {
       @open="open"
     />
     <p v-if="problem" role="alert">{{ t[problem] }}</p>
-    <p v-else-if="!images && draft.attachments.some((file) => imageFile.test(file.name))" role="alert">
+    <p v-else-if="hasUnsupportedImage" role="alert">
       {{ t.noImages }}
     </p>
     <div v-if="collision" class="collision">
@@ -158,26 +160,15 @@ function removeFromMessage(index: number) {
     </div>
     <NativePins :session-id="sessionId" />
     <NativeDraftReferences :session-id="sessionId" @remove="removeFromMessage" />
-    <NativeQueue
-      v-if="!draft.review"
-      :session-id="sessionId"
-      :snapshot="snapshot"
-      :busy="busy"
-      :capabilities="capabilities"
-    />
     <div v-if="draft.review" class="quote review-draft">
       <span role="status"
         >{{ messages.reviewHandoff.draft[draft.review.state] }} · <bdi>{{ draft.review.path }}</bdi></span
       >
-      <button
-        type="button"
-        class="button quiet discard-handoff"
-        :disabled="busy || draft.review.state === 'pending'"
-        @click="discardHandoff"
-      >
+      <button type="button" class="button quiet discard-handoff" :disabled="discardBlocked" @click="discardHandoff">
         {{ messages.reviewHandoff.discard }}
       </button>
     </div>
+    <NativeQueue v-else :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
     <textarea
       ref="field"
       v-model="draft.text"
