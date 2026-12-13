@@ -34,7 +34,8 @@ jobs:
             runner: macos-15
             node: 26
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    # macOS mit Node 26 braucht mit dem Design Studio gut 15 Minuten.
+    timeout-minutes: 20
     env:
       TZ: Etc/UTC
     steps:

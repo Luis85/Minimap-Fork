@@ -142,7 +142,8 @@ jobs:
         timeout-minutes: 3
       - name: Prüfe die Stufe real
         run: node tests/e2e/run.mjs --stage=real
-        timeout-minutes: 5
+        # Mit den Gästen des Design Studios (design-studio/10–14) rund 30 Fälle, auf macOS über 5 Minuten.
+        timeout-minutes: 12
       # Mit fertigem Testbuild laufen beide Sprachstufen auch nach einem Testfehler weiter.
       - name: Prüfe die Stufe sprache
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
