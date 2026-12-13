@@ -116,7 +116,12 @@ onBeforeUnmount(() => {
       </div>
       <div class="preview-actions">
         <MaximizeButton :pane="pane" />
-        <PaneCloseButton :pane="pane" :show-close="split" class="quiet square close" @close="emit('close')" />
+        <PaneCloseButton
+          :pane="pane"
+          :show-close="split || mainView.canClosePane(pane)"
+          class="quiet square close"
+          @close="emit('close')"
+        />
       </div>
     </header>
     <div class="body" tabindex="0" :aria-label="t.files.preview.content">

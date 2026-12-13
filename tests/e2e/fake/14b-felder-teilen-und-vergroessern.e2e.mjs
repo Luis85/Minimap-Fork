@@ -119,9 +119,12 @@ nordlicht(({ openProject }) => {
       const after = await layoutBoxes()
       expect(near(after.fields[1].height, after.area.height)).toBe(true)
       await expect(find('section.field:nth-of-type(2) .file-preview h1')).toContainText(third, innerText)
-      // Das letzte Feld bleibt im Vollbild, ohne ✕.
       await find(`section.field:nth-of-type(2) button[aria-label="Feld schließen"]`).click()
       await expect(fields()).toHaveCount(1)
+      // Auch das letzte Feld hat ein ✕: Es bleibt als leeres Feld stehen, dann ohne ✕.
+      await find('section.field button[aria-label="Feld schließen"]').click()
+      await expect(fields()).toHaveCount(1)
+      await expect(find('h1=Leeres Feld', find('section.field'))).toBeVisible()
       await expect(find('section.field button[aria-label="Feld schließen"]')).not.toBeAttached()
     })
 

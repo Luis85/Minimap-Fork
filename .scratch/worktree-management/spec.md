@@ -2,7 +2,7 @@
 title: "Worktree Management"
 description: "Create and manage dedicated worktrees for your agents and their tickets"
 epic: "agentic-development"
-sessions: ["177be91b-d9b8-4f95-b31d-4f70b30001c5"]
+sessions: ["177be91b-d9b8-4f95-b31d-4f70b30001c5","ec782f6b-b7b8-4471-bb8a-1d8fc4d74aca"]
 ---
 
 # Worktree Management

@@ -39,6 +39,8 @@ export function useAppSearch(initialTab: SearchTab) {
   const pending = ref(0)
   /** Quellen, die zur Eingabe ausfielen (Text ohne ripgrep, suche/06). */
   const failedSources = shallowRef<ReadonlyMap<SourceId, SearchFailure>>(new Map())
+  /** Die Textsuche fand mehr, als sie liefert (suche/06). */
+  const textTruncated = ref(false)
   const highlighted = ref(0)
   let controller: AbortController | undefined
   /** Zählt die Suchen; gestreamte Treffer derselben Suche lassen die Markierung am gewählten Treffer. */
@@ -63,6 +65,7 @@ export function useAppSearch(initialTab: SearchTab) {
       highlighted.value = 0
       results.value = new Map()
       failedSources.value = new Map()
+      textTruncated.value = false
       const asked = idle ? [] : sourcesFor(tab, all)
       pending.value = asked.length
       for (const source of asked) {
@@ -82,6 +85,9 @@ export function useAppSearch(initialTab: SearchTab) {
           },
           failed: (reason: SearchFailure): void => {
             if (!signal.aborted) failedSources.value = new Map(failedSources.value).set(source.id, reason)
+          },
+          truncated: (): void => {
+            if (!signal.aborted) textTruncated.value = true
           }
         }
         try {
@@ -112,6 +118,7 @@ export function useAppSearch(initialTab: SearchTab) {
           query: parsed.value.query,
           busy: pending.value > 0,
           failed: failedSources.value.get('text'),
+          truncated: textTruncated.value,
           groups: groups.value
         })
       : undefined
@@ -150,12 +157,23 @@ export function useAppSearch(initialTab: SearchTab) {
     chosenTab.value = next.tab
   }
 
-  // Mod+P und Mod+F bei offener Suche (suche/02): Der Dialog-Store bittet um einen Reiter.
+  /**
+   * Mod+P und Mod+F bei offener Suche (suche/02, Entscheidung 2026-12-13): eine neue
+   * Suche im Reiter, die Eingabe ist leer. Strg+Tab und ein Klick auf den Reiter
+   * behalten sie (`chooseTab`). Auf der Startseite gibt es die Reiter nicht.
+   */
+  function startOver(tab: SearchTab): void {
+    if (!tabs.value.includes(tab)) return
+    input.value = ''
+    chooseTab(tab)
+  }
+
+  // Mod+P als Befehl des Menüs, `/` und Mod+F von außen: Der Dialog-Store bittet um einen Reiter.
   watch(
     () => dialogs.open,
     (shown, before) => {
       if (shown === before || shown?.kind !== 'app-search' || before?.kind !== 'app-search') return
-      if (tabs.value.includes(shown.tab)) chooseTab(shown.tab)
+      startOver(shown.tab)
     }
   )
 
@@ -184,6 +202,7 @@ export function useAppSearch(initialTab: SearchTab) {
     inEnvironment,
     move,
     chooseTab,
+    startOver,
     open
   }
 }

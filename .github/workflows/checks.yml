@@ -34,8 +34,8 @@ jobs:
             runner: macos-15
             node: 26
     runs-on: ${{ matrix.runner }}
-    # macOS mit Node 26 braucht mit dem Design Studio gut 15 Minuten.
-    timeout-minutes: 20
+    # macOS braucht allein für ESLint und die Unit-Tests rund 11 Minuten; 15 reichten nicht mehr.
+    timeout-minutes: 25
     env:
       TZ: Etc/UTC
     steps:

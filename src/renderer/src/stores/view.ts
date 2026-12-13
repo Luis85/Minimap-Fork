@@ -238,6 +238,16 @@ export const useViewStore = defineStore('view', () => {
     return pane === undefined || !layout.value ? undefined : paneById(layout.value, pane)?.content
   }
 
+  /**
+   * Ob das Feld ein ✕ „Feld schließen“ hat: in einer Teilung immer, allein im
+   * Vollbild, wenn es etwas zeigt (es bleibt leer stehen), sonst eine Shell.
+   */
+  function canClosePane(pane: PaneId | undefined): boolean {
+    if (pane === undefined) return false
+    const content = contentOf(pane)
+    return isSplit.value || (view.value.kind === 'open' ? content !== undefined : content?.kind === 'shell')
+  }
+
   /** Das Feld mit der Session, als Terminal oder Leseansicht. */
   function paneOfSession(sessionId: SessionId): PaneId | undefined {
     return layout.value && findSessionPane(layout.value, sessionId)?.id
@@ -528,6 +538,7 @@ export const useViewStore = defineStore('view', () => {
     /** Nur zum Lesen: Ändern geht über `hover`. */
     hovering: computed(() => hovering.value),
     contentOf,
+    canClosePane,
     paneOfSession,
     paneOfFile,
     sessionsInPanes,

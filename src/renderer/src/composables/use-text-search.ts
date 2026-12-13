@@ -25,7 +25,7 @@ export function useTextSearchRun(): TextSourceInput['run'] {
       const unsubscribe = api.search.onText((chunk) => {
         if (chunk.searchId !== searchId) return
         if (chunk.matches.length) found(chunk.matches)
-        if (chunk.done) finish({ failure: chunk.failure })
+        if (chunk.done) finish({ failure: chunk.failure, truncated: chunk.truncated })
       })
       signal.addEventListener('abort', stop, { once: true })
       api.search.textStart({ searchId, query })

@@ -44,7 +44,8 @@ const notice = computed((): { text: string; alert: boolean } | undefined => {
   if (text?.kind === 'failed')
     return { text: text.reason === 'rg-missing' ? words.textMissing : words.textFailed, alert: true }
   if (text?.kind === 'busy') return { text: words.textBusy, alert: false }
-  if (text?.kind === 'found') return { text: words.textFound(text.lines, text.files, text.chats), alert: false }
+  if (text?.kind === 'found')
+    return { text: words.textFound(text.lines, text.files, text.chats, text.more), alert: false }
   return search.noMatch.value ? { text: words.noMatch(search.query.value), alert: false } : undefined
 })
 
@@ -57,18 +58,14 @@ type KeyAction = NonNullable<ReturnType<typeof appSearchKey>['action']>
 const openHighlighted = (where: 'here' | 'beside'): void =>
   void search.open(search.hits.value[highlighted.value], where)
 const stepTab = (step: 1 | -1): void => search.chooseTab(cycleTab(search.tabs.value, search.tab.value, step))
-/** Mod+F und Mod+P bei offener Suche; auf der Startseite gibt es die Reiter nicht. */
-const toTab = (tab: SearchTab): void => {
-  if (search.tabs.value.includes(tab)) search.chooseTab(tab)
-}
 const keyActions: Record<KeyAction, () => void> = {
   close: () => emit('close'),
   next: () => search.move(1),
   previous: () => search.move(-1),
   'next-tab': () => stepTab(1),
   'previous-tab': () => stepTab(-1),
-  'sessions-tab': () => toTab('sessions'),
-  'files-tab': () => toTab('files'),
+  'sessions-tab': () => search.startOver('sessions'),
+  'files-tab': () => search.startOver('files'),
   open: () => openHighlighted('here'),
   'open-beside': () => openHighlighted('beside')
 }

@@ -18,9 +18,12 @@ export const search = {
   textBusy: 'Suche läuft …',
   textFailed: 'Die Textsuche ist ausgefallen.',
   textMissing: 'Die Textsuche ist ausgefallen: ripgrep fehlt.',
-  /** Mit Chats (suche/08): „in 2 Dateien und 1 Chat“; ohne Dateien nur die Chats. */
-  textFound: (lines: number, files: number, chats = 0) =>
-    `${lines === 1 ? '1 Fundstelle' : `${lines} Fundstellen`} in ${[
+  /**
+   * Mit Chats (suche/08): „in 2 Dateien und 1 Chat“; ohne Dateien nur die Chats.
+   * `more`: ripgrep hörte an der Grenze auf, „500+ Fundstellen“.
+   */
+  textFound: (lines: number, files: number, chats = 0, more = false) =>
+    `${more ? `${lines}+ Fundstellen` : lines === 1 ? '1 Fundstelle' : `${lines} Fundstellen`} in ${[
       ...(files || !chats ? [files === 1 ? '1 Datei' : `${files} Dateien`] : []),
       ...(chats ? [chats === 1 ? '1 Chat' : `${chats} Chats`] : [])
     ].join(' und ')}`,

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 45: `check:full` prüft das macOS-Paket
@@ -21,7 +21,7 @@ stage: build
 - [x] Paketprüfung für macOS (Inhalt der `.app`, wie unter Windows).
 - [x] Starttest für macOS.
 - [x] `check:full` nutzt beide unter macOS; die README nennt sie.
-- [ ] Auf einem Mac gelaufen; das Ergebnis steht unter Comments.
+- [x] Auf einem Mac gelaufen; das Ergebnis steht unter Comments.
 
 ## Comments
 
@@ -37,3 +37,7 @@ stage: build
 - 2026-12-12, Die neue Prozessprüfung meldet Restprozesse und schlägt fehl. `9281bc68e` entfernt Signale an fremde oder neu vergebene PIDs aus einer vorigen ps-Momentaufnahme. `eb47cf13e` trennt Paketprüfung und Aufräumen nach dem ersten Befund des Quality-Audits.
 
 - 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code. Der erste Gesamtlauf meldete viermal `Failed to start threads worker` bei 8.965 bestandenen Tests. Die vier Dateien bestanden auf Basis und Zweig mit je 83/83. Die sechs Zeitüberschreitungen im Schnelllauf betrafen Setup, Epics und die Unix-Simulation. Die drei Dateien bestanden auf beiden Ständen mit je 66/66. Die vier verletzten Testgrenzen und die auffälligen Funktionen im ersten Audit wurden korrigiert.
+
+- 2026-12-13, Die CI baut und prüft das macOS-Paket: Job `macos-package` („Paket für macOS arm64“) in `.github/workflows/electron-e2e.yml` auf `macos-15` (Apple Silicon) führt `npm run build:mac` aus (mit `check-mac-package.mjs`, das jetzt auch das mitgelieferte ripgrep startet) und danach `smoke-mac-package.mjs`. Ad hoc signiert wie in `electron-builder.yml`, ohne Zertifikat und Notarisierung. Damit erfüllt ein grüner Lauf dieses Jobs Kriterium 4 („Auf einem Mac gelaufen“): Abhaken und in die Prüfspalte erst mit dem Ergebnis des Laufs im Pull Request. Gleich daneben neu `linux-package` (technik/44) auf `ubuntu-24.04` mit `build:linux` und `smoke-linux-package.mjs` unter xvfb.
+
+- 2026-12-13, Ergebnis auf dem Mac (Kriterium 4): Job `macos-package` im Pull Request #46 (Lauf 49079573631, Runner `macos-15`, Apple Silicon) grün in 1:19 min. `check-mac-package.mjs`: Fuses, `app.asar`, Lizenzen, node-pty 1.2.0-beta.19 für darwin-arm64 und lauffähiges ripgrep. `smoke-mac-package.mjs`: „Terminal angehängt, Ausgabe gelesen“, „Paket gestartet, Terminal angehängt, App beendet, kein Prozess übrig.“ Hinweis: In Pull Requests überspringt electron-builder das Signieren („Current build is a part of pull request“); die App startete trotzdem. Prüfungen: Typprüfung, ESLint, Unit-Tests und fallow in der CI grün (Windows, macOS), lokal `npm run quality:change -- --base origin/main` ohne Befund. Alle Kriterien erfüllt, in die Prüfspalte.

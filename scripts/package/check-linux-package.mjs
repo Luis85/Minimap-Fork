@@ -2,13 +2,19 @@
 // unter Windows: dieselbe node-pty-Version wie in package.json, das native
 // Modul für linux-x64 außerhalb des asar-Archivs, keine Binärdateien fremder
 // Systeme, das ausführbare Programm samt Electron-Fuses (technik/102), ripgrep
-// außerhalb des asar-Archivs (suche/06), die Lizenzen und das AppImage.
+// außerhalb des asar-Archivs, das mit `--version` startet (suche/06), die Lizenzen und das AppImage.
 //
 // `node scripts/package/check-linux-package.mjs [Ordner der entpackten App]`
 import { accessSync, constants, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fuseProblems } from '../lib/fuses.mjs'
-import { inboxPackageProblems, nodePtyVersionProblem, ripgrepProblem } from '../lib/package-check.mjs'
+import {
+  inboxPackageProblems,
+  nodePtyVersionProblem,
+  ripgrepProblem,
+  ripgrepProgram,
+  ripgrepRunProblem
+} from '../lib/package-check.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const unpacked = resolve(process.argv[2] ?? join(root, 'dist', 'linux-unpacked'))
@@ -26,7 +32,8 @@ if (!existsSync(join(nodePty, 'prebuilds', 'linux-x64', 'pty.node')))
 const prebuilds = existsSync(join(nodePty, 'prebuilds')) ? readdirSync(join(nodePty, 'prebuilds')) : []
 const foreign = prebuilds.filter((name) => !name.startsWith('linux-'))
 if (foreign.length) problems.push(`Im Paket liegen Binärdateien anderer Systeme: ${foreign.join(', ')}`)
-const ripgrep = ripgrepProblem(resources, 'linux-x64')
+const ripgrep =
+  ripgrepProblem(resources, 'linux-x64') ?? ripgrepRunProblem(ripgrepProgram(resources, 'linux-x64'), 'linux-x64')
 if (ripgrep) problems.push(ripgrep)
 
 // Der Name des Programms kommt aus package.json (`name`), nicht aus productName.
@@ -55,5 +62,5 @@ if (problems.length) {
   process.exit(1)
 }
 console.log(
-  `Paket enthält node-pty ${wanted} mit pty.node für linux-x64, ripgrep, ${manifest.name}, Lizenzen und ${appImage.slice(root.length + 1)}`
+  `Paket enthält node-pty ${wanted} mit pty.node für linux-x64, lauffähiges ripgrep, ${manifest.name}, Lizenzen und ${appImage.slice(root.length + 1)}`
 )

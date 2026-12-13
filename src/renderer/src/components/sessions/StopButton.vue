@@ -11,7 +11,7 @@ import AppIcon from '../ui/AppIcon.vue'
 /**
  * ■ auf der Kachel, dasselbe Zeichen wie in der Kopfzeile (U9): beendet die Session wie „Beenden“ in der Kopfzeile, mit
  * derselben Rückfrage. Die Unterhaltung bleibt. Nur bei laufenden Sessions;
- * gesperrt sagt der Hinweis, warum.
+ * gesperrt sagt der Hinweis, warum. Solange sie beendet wird, dreht sich ein Kreis statt ■.
  */
 const props = defineProps<{ session: Session }>()
 
@@ -20,9 +20,8 @@ const notices = useNoticesStore()
 const sessionMenu = useSessionMenuStore()
 const t = useMessages()
 const option = computed(() => stopOption(props.session))
-const blocked = computed(() =>
-  stopBlockReason(option.value, notices.pendingStops.has(props.session.id), t.value.sessionDialogs.stop.stopping)
-)
+const pending = computed(() => notices.pendingStops.has(props.session.id))
+const blocked = computed(() => stopBlockReason(option.value, pending.value, t.value.sessionDialogs.stop.stopping))
 
 function stop(): void {
   if (!blocked.value) void sessionMenu.stop(props.session)
@@ -42,7 +41,8 @@ function stop(): void {
     @keydown.enter.stop
     @keydown.space.stop
   >
-    <AppIcon name="stop" />
+    <span v-if="pending" class="spinner small" aria-hidden="true"></span>
+    <AppIcon v-else name="stop" />
   </button>
 </template>
 
