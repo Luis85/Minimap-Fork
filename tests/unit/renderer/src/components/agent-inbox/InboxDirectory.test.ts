@@ -6,6 +6,8 @@ import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { useInboxDelivery } from '@src/renderer/src/stores/inbox-delivery'
 import { agentMark, displayState } from '@src/renderer/src/agent-inbox/profiles'
 import InboxDirectory from '@src/renderer/src/components/agent-inbox/InboxDirectory.vue'
+import { usePageFiltersStore } from '@src/renderer/src/stores/page-filters'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { profilePresets, presetRights } from '@src/shared/agent-inbox/profile-presets'
 let mounted: VueWrapper | undefined
 afterEach(() => mounted?.unmount())
@@ -69,5 +71,24 @@ describe('Agentenverzeichnis', () => {
         ['architecture', 'review', 'test', 'implementation', 'research', 'documentation', 'coordination'] as const
       ).filter((key) => presetRights(key) === 'edit')
     ).toEqual(['implementation', 'documentation'])
+  })
+  it('Strg+F fokussiert auf dem Reiter „Agenten“ das eigene Suchfeld, solange die Inbox vorn liegt (suche/07)', async () => {
+    const list = vi.fn().mockResolvedValue({ value: { trust: 'approval', grants: [] } })
+    const { wrapper, pinia } = mountWithApp(InboxDirectory, { api: { inboxAccess: { list } }, attach: true })
+    mounted = wrapper
+    const search = wrapper.get('input[type="search"]')
+    expect(search.attributes('aria-keyshortcuts')).toBe('Control+F')
+    expect(wrapper.get('.search-field kbd').text()).toBe('Ctrl+F')
+    expect(usePageFiltersStore(pinia).has('inbox')).toBe(true)
+    const ctrlF = () => {
+      const event = new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true })
+      document.body.dispatchEvent(event)
+      return event
+    }
+    expect(ctrlF().defaultPrevented).toBe(false)
+    await useViewStore(pinia).navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    expect(ctrlF().defaultPrevented).toBe(true)
+    await flushPromises()
+    expect(document.activeElement).toBe(search.element)
   })
 })

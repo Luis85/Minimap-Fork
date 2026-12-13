@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
@@ -95,5 +96,28 @@ describe('SidePanel: Reiter „Worktrees“ (worktree-management/09)', () => {
     await flushPromises()
     // Die Seitenleiste führt es selbst aus (`use-sidebar-actions.ts`): die Ansicht des Hauptordners.
     expect(useViewStore().worktree).toEqual({ path: null })
+  })
+})
+
+describe('SidePanel: `/` im Reiter „Work“ (suche/07, Q27)', () => {
+  const slash = (target: Element) => {
+    const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  it('öffnet die Suche mit „Sessions“ von jeder Stelle des Reiters, etwa vom Plus neben „Alle Sessions“', async () => {
+    const wrapper = await panel()
+    const event = slash(wrapper.get('#sidebar-panel-sessions nav.views .view-line .add-session').element)
+    expect(event.defaultPrevented).toBe(true)
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'sessions' })
+  })
+
+  it('nicht beim Tippen in einem Feld', async () => {
+    const wrapper = await panel()
+    const field = document.createElement('input')
+    wrapper.get('#sidebar-panel-sessions').element.append(field)
+    expect(slash(field).defaultPrevented).toBe(false)
+    expect(useDialogsStore().open).toBeUndefined()
   })
 })

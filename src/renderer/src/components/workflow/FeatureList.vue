@@ -143,7 +143,7 @@ const searchLabel = computed(() => {
 
 /*
  * Strg/Cmd+F setzt den Fokus in die Suche, solange die Übersicht offen ist und kein Overlay darüber liegt.
- * Hat schon jemand die Taste genommen (die Session-Suche der Seitenleiste, sessions/42), bleibt sie dort.
+ * Hier öffnet Strg+F nicht die Suche mit „Sessions“ (`use-session-search-key.ts`, suche/07, Q13).
  */
 useKeys({
   'features-search': () => {

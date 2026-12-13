@@ -27,7 +27,8 @@ export const APP_FILES = {
   /** Das Zustelljournal der Aufträge je Umgebung (design-studio/17, S5, N5). */
   studioHandoffs: 'studio-handoffs.json',
   /** Welche Session welche Datei für `--mcp-config` hat (design-studio/24, S4). */
-  studioTool: 'studio-tool.json'
+  studioTool: 'studio-tool.json',
+  recentItems: 'recent-items.json'
 } as const
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.

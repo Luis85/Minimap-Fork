@@ -14,9 +14,13 @@ fileOptions:
     # node-pty bringt fertige Binärdateien mit.
     - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
 # Natives Modul samt spawn-helper: aus dem asar-Archiv heraus startet nichts.
+# Ebenso ripgrep für die Textsuche (suche/06, ADR 0021): Das Programm liegt im
+# Paket für das jeweilige System (`@vscode/ripgrep-<system>-<arch>`), npm legt
+# nur das passende an.
 asar:
   unpack:
     - node_modules/node-pty/**
+    - node_modules/@vscode/ripgrep-*/**
 # Fuses (technik/102): kein Start als Node (ELECTRON_RUN_AS_NODE), kein NODE_OPTIONS,
 # keine --inspect-Argumente; das Programm lädt die App nur aus dem asar-Archiv und
 # prüft es. Seit technik/181 lädt die Oberfläche über app://; file:// bekommt keine

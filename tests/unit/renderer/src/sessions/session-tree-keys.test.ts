@@ -20,7 +20,7 @@ const g = row('g', { expanded: false, parentKey: 'f' })
 const h = row('h', { expanded: false })
 const s2 = row('s2')
 const rows = [f, s1, g, h, s2]
-const calm = { searching: false, typing: false }
+const calm = { typing: false }
 
 describe('Tasten im Baum der Sessions', () => {
   it.each([
@@ -46,15 +46,7 @@ describe('Tasten im Baum der Sessions', () => {
     expect(treeKey(press(key), rows, at, calm)).toEqual(expected)
   })
 
-  it('links klappt in einer Suche nicht zu, sondern geht zur Zeile darüber', () => {
-    const found = [row('top', { expanded: true }), row('f', { expanded: true, parentKey: 'top' })]
-    expect(treeKey(press('ArrowLeft'), found, 'f', { searching: true, typing: false })).toEqual({
-      kind: 'focus',
-      key: 'top'
-    })
-  })
-
-  it('Eingabe öffnet die Zeile, Schrägstrich geht in die Suche', () => {
+  it('Eingabe öffnet die Zeile, Schrägstrich öffnet die Suche (suche/07, Q27)', () => {
     expect(treeKey(press('Enter'), rows, 's1', calm)).toEqual({ kind: 'activate', row: s1 })
     expect(treeKey(press('/'), rows, 's1', calm)).toEqual({ kind: 'search' })
   })
@@ -77,7 +69,7 @@ describe('Tasten im Baum der Sessions', () => {
   })
 
   it('ein Leerzeichen gehört nur mitten im Tippen zum Titel, sonst tut es nichts', () => {
-    expect(treeKey(press(' '), rows, 's1', { searching: false, typing: true })).toEqual({ kind: 'type', key: ' ' })
+    expect(treeKey(press(' '), rows, 's1', { typing: true })).toEqual({ kind: 'type', key: ' ' })
     expect(treeKey(press(' '), rows, 's1', calm)).toEqual({ kind: 'stay' })
   })
 

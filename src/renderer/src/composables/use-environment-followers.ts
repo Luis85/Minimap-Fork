@@ -28,6 +28,7 @@ import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { followOnce, useFollowers } from './use-followers'
+import { recentOpensFollower } from './use-recent-opens'
 
 /**
  * Die Stores, die dem Hauptprozess folgen, solange die Umgebung steht, und die Befehle
@@ -45,7 +46,9 @@ export function useEnvironmentFollowers(commands: Handlers<WindowCommandId, void
       onWindowNotice(({ message, detail }) => notices.showNotice(message, detail))
     ])
   }
-  useFollowers([...firstFollowers(), ...laterFollowers(), inbox, deliveryFollower, windowCommands])
+  // Was der Nutzer öffnet, zählt als zuletzt verwendet (suche/05).
+  const recentOpens = recentOpensFollower()
+  useFollowers([...firstFollowers(), ...laterFollowers(), inbox, deliveryFollower, windowCommands, recentOpens])
 }
 
 /** Die Stores in der Folge, in der sie folgen; geteilt nur, damit keine Funktion zu viele Hooks ruft. */

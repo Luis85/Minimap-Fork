@@ -1,7 +1,7 @@
 import { visibleName } from '../terminal/mention'
 
-/** Ein Stück eines Dateinamens; `match`: Es passt zur Suche und wird markiert. */
-interface NamePart {
+/** Ein Stück eines Namens oder Titels; `match`: Es passt zur Suche und wird markiert. */
+export interface NamePart {
   text: string
   match: boolean
 }
@@ -11,7 +11,12 @@ interface NamePart {
  * Wörter der Eingabe (`queryPieces`).
  */
 export function nameParts(filename: string, pieces: readonly string[]): NamePart[] {
-  const name = visibleName(filename).normalize('NFC')
+  return markedParts(visibleName(filename), pieces)
+}
+
+/** Wie `nameParts`, für einen Text, der kein Dateiname ist, etwa den Titel eines Treffers der Suche (suche/02). */
+export function markedParts(text: string, pieces: readonly string[]): NamePart[] {
+  const name = text.normalize('NFC')
   const lower = name.toLowerCase()
   // Ein Unicode-Zeichen kann beim Kleinschreiben länger werden.
   if (!pieces.length || lower.length !== name.length) return [{ text: name, match: false }]

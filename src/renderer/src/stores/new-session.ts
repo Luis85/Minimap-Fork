@@ -117,7 +117,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     // Der offene Dialog startet nur über sich selbst. Während „Umbenennen“
     // offen ist, wechselt nichts darunter.
     if (dialogs.busy()) return
-    dialogs.close('search')
+    dialogs.close('app-search')
     if (isStarting()) return showNewSession(terminals.newSession!)
     const state: NewSessionState = {
       ...initialStart(request, ticket),
@@ -138,7 +138,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     ticket?: SessionLink
   ): Promise<void> {
     if (!startup.requireClaude() || dialogs.busy()) return
-    dialogs.close('search')
+    dialogs.close('app-search')
     if (isStarting()) return showNewSession(terminals.newSession!)
     const startedAt = performance.now()
     const state: NewSessionState = {
@@ -331,7 +331,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     ticket?: SessionLink
   ): Promise<void> {
     if (dialogs.busy()) return
-    dialogs.close('search')
+    dialogs.close('app-search')
     if (isStarting()) return showNewSession(terminals.newSession!)
     const placed = place()
     if (!placed) return
@@ -384,7 +384,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
 
   function openDialogNow(preset?: DialogPreset): void {
     if (dialogs.busy() || dialogs.question) return
-    dialogs.close('search')
+    dialogs.close('app-search')
     if (isStarting()) return showNewSession(terminals.newSession!)
     if (!view.layout) terminals.leave()
     dialogs.show({ kind: 'new-session', preset })

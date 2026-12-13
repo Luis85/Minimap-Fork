@@ -23,6 +23,7 @@ import { studio } from './studio'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workspace } from './workspace'
+import { search } from './search'
 
 export const de = {
   language,
@@ -48,7 +49,8 @@ export const de = {
   inboxJobs,
   sidebar,
   browser,
-  studio
+  studio,
+  search
 }
 
 export type Messages = typeof de

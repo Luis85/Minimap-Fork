@@ -1,5 +1,10 @@
 /** Vertrag für das, was zum Fenster und zur App gehört. */
-import { windowCommandIds, type WindowCommandId } from '../app-menu-commands'
+import {
+  runnableCommandIds,
+  windowCommandIds,
+  type RunnableCommandId,
+  type WindowCommandId
+} from '../app-menu-commands'
 import type { ClaudeStatus } from '../claude-check'
 import type { Environment } from '../environment'
 import type { Language } from '../i18n'
@@ -158,6 +163,16 @@ export const app = {
    * über seine Tabelle von Handlern aus (`followCommands`, app-rahmen/49).
    */
   commandRequested: event('app.command-requested', schemaOf<WindowCommandId>()(v.picklist(windowCommandIds))),
+  /**
+   * Führt einen Befehl des App-Menüs aus, gewählt in der Suche (suche/02): derselbe Weg
+   * wie Menü und Kürzel. Der Hauptprozess prüft, ob er für dieses Fenster gerade
+   * wählbar ist; ein Befehl mit `window: true` kommt als `commandRequested` zurück.
+   */
+  runCommand: message('app.run-command', {
+    in: schemaOf<RunnableCommandId>()(v.picklist(runnableCommandIds))
+  }),
+  /** Läuft eine Aufzeichnung? Die Suche bietet danach „starten“ oder „beenden“ an (suche/02). */
+  recording: request('app.recording', { in: none, out: v.boolean(), reads: true }),
   /**
    * Eine Meldung des Hauptprozesses, die zu diesem Fenster gehört, etwa ein
    * gescheitertes Beenden (U8). Das Fenster zeigt sie als Hinweis.

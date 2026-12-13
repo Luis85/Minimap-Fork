@@ -39,31 +39,31 @@ it('sperrt das Feld nur aus dem Dateimenü der Vorschau', async () => {
   expect(api.explorer.showMenu).toHaveBeenLastCalledWith(expect.objectContaining({ paneLocked: true }))
 })
 
-describe('Datei suchen über Dialogen (dateien/23)', () => {
+describe('Datei suchen über Dialogen (dateien/23, mit der Suche der App seit suche/04)', () => {
   it('öffnet sich ohne Dialog', () => {
-    dialogs.openSearch()
-    expect(dialogs.open?.kind === 'search').toBe(true)
-    dialogs.close('search')
-    expect(dialogs.open?.kind === 'search').toBe(false)
+    dialogs.openAppSearch('files')
+    expect(dialogs.open?.kind === 'app-search').toBe(true)
+    dialogs.close('app-search')
+    expect(dialogs.open?.kind === 'app-search').toBe(false)
   })
 
   it('öffnet sich nicht über dem Dialog „Neue Session“', () => {
     newSessions.openDialog()
     expect(dialogs.open?.kind === 'new-session').toBe(true)
-    dialogs.openSearch()
-    expect(dialogs.open?.kind === 'search').toBe(false)
+    dialogs.openAppSearch('files')
+    expect(dialogs.open?.kind === 'app-search').toBe(false)
   })
 
   it('öffnet sich nicht über einem Dialog, den der Store nicht kennt, wohl aber über einem Menü (Stapel, technik/137)', () => {
     const overlays = useOverlaysStore()
     const menu = overlays.open('menu')
-    dialogs.openSearch()
-    expect(dialogs.open?.kind === 'search').toBe(true)
-    dialogs.close('search')
+    dialogs.openAppSearch('files')
+    expect(dialogs.open?.kind === 'app-search').toBe(true)
+    dialogs.close('app-search')
     overlays.close(menu)
     overlays.open('dialog')
-    dialogs.openSearch()
-    expect(dialogs.open?.kind === 'search').toBe(false)
+    dialogs.openAppSearch('files')
+    expect(dialogs.open?.kind === 'app-search').toBe(false)
   })
 
   it('„Datei suchen“ aus dem Menü des Hauptprozesses folgt derselben Regel', () => {
@@ -71,16 +71,16 @@ describe('Datei suchen über Dialogen (dateien/23)', () => {
     const request = (): void => api.emit('app.commandRequested', 'file-search')
     newSessions.openDialog()
     request()
-    expect(dialogs.open?.kind === 'search').toBe(false)
+    expect(dialogs.open?.kind === 'app-search').toBe(false)
     dialogs.close('new-session')
     request()
-    expect(dialogs.open?.kind === 'search').toBe(true)
+    expect(dialogs.open?.kind === 'app-search').toBe(true)
   })
 
   it('„Neue Session“ schließt eine offene Suche', () => {
-    dialogs.openSearch()
+    dialogs.openAppSearch('files')
     newSessions.openDialog()
-    expect(dialogs.open?.kind === 'search').toBe(false)
+    expect(dialogs.open?.kind === 'app-search').toBe(false)
     expect(dialogs.open?.kind === 'new-session').toBe(true)
   })
 })
