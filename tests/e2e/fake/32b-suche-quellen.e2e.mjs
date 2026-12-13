@@ -20,6 +20,8 @@ nordlicht(({ openProject }) => {
     /** Öffnet die Suche über die Lupe und tippt die Eingabe. */
     async function searchFor(input) {
       await lupe().click()
+      // Die Suche lädt beim ersten Öffnen nach: erst tippen, wenn das Feld den Fokus hat.
+      await expect(find('input[role="combobox"]', search())).toBeFocused()
       await keys(input)
     }
 
