@@ -6,7 +6,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useDragStore } from '../../stores/drag'
 import DropPreview from './DropPreview.vue'
 
-const props = defineProps<{ pane: PaneId; fixed: boolean }>()
+const props = defineProps<{ pane: PaneId }>()
 const drag = useDragStore()
 const t = useMessages()
 const hovered = ref(false)
@@ -30,14 +30,7 @@ function drop(event: DragEvent): void {
 </script>
 
 <template>
-  <div
-    class="empty-drop"
-    :class="{ fixed }"
-    data-zone="center"
-    @dragover="over"
-    @dragleave="hovered = false"
-    @drop="drop"
-  >
+  <div class="empty-drop" data-zone="center" @dragover="over" @dragleave="hovered = false" @drop="drop">
     <DropPreview v-if="hovered" class="fill-preview" data-target="center" :label="t.environment.pane.fill" />
   </div>
 </template>
@@ -47,10 +40,6 @@ function drop(event: DragEvent): void {
   position: absolute;
   z-index: 20;
   inset: 25%;
-}
-
-.empty-drop.fixed {
-  inset: 0;
 }
 
 .fill-preview {

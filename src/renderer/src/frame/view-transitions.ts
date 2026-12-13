@@ -151,5 +151,5 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     return true
   }
 
-  return { navigate, switchWorkspace, confirmWorkspace }
+  return { navigate, switchWorkspace }
 }

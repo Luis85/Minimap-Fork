@@ -185,7 +185,6 @@ export const useShellsStore = defineStore('shells', () => {
    * worktree-management/22).
    */
   function openNew(start?: ShellStart): void {
-    if (view.arrangement?.fixed) return void openFixed(undefined, start)
     void view.open({ kind: 'shell', shell: create(start) })
   }
 
@@ -218,15 +217,7 @@ export const useShellsStore = defineStore('shells', () => {
    */
   function openAt(target: DropTarget): void {
     if (!view.layout || (target.pane !== 'root' && !view.panes.some(({ id }) => id === target.pane))) return
-    if (view.arrangement?.fixed) return void openFixed(target, startHere())
     view.splitAt(target, { kind: 'shell', shell: create(startHere()) })
-  }
-
-  async function openFixed(target?: DropTarget, start?: ShellStart): Promise<void> {
-    const owner = view.restorations
-    const label = m().environment.shell.newTerminal
-    const pane = await view.placeFixed({ label, ...(target && { target }) })
-    if (pane !== undefined && owner === view.restorations) fillWithShell(pane, start)
   }
 
   /** „Neues Terminal“ im leeren Feld: Die Shell füllt genau dieses Feld. */
@@ -341,6 +332,7 @@ export const useShellsStore = defineStore('shells', () => {
   function reopen(id: string): void {
     const old = byId(id)
     if (old?.state !== 'ended') return
+    if (old.end?.kind === 'restart-blocked') api.terminal.reconnect()
     api.shell.forget({ shellId: id })
     sentNumbers.delete(id)
     const start = old.worktree === undefined ? old.startIn : { worktree: old.worktree }

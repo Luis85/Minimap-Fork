@@ -59,10 +59,12 @@ export type LayoutNode = Pane | Split
 export interface Layout {
   root: LayoutNode
   active: PaneId
-  /** Auch ohne feste Aufteilung hat eine benannte Ansicht dauerhafte Plätze. */
+  /**
+   * Eine Vorlage oder benannte Ansicht hat dauerhafte Plätze: Ein Feld, dessen
+   * Inhalt verschwindet, bleibt leer stehen, statt zu schließen. Die Zahl der
+   * Felder ist trotzdem frei (Teilen, Schließen, Rand-Drops wie überall).
+   */
   durable?: true
-  /** Die Anzahl der Plätze ändert sich nur durch bewusstes Schließen. */
-  fixed?: true
 }
 
 /** Eine Seite eines Feldes: Dort entsteht beim Teilen das neue Feld, dorthin sucht `neighbour`. */
@@ -177,15 +179,6 @@ export function setPaneLocked(layout: Layout, id: PaneId, locked: boolean): Layo
 /** Das Feld wird aktiv. Ein unbekanntes Feld ändert nichts. */
 export function activate(layout: Layout, id: PaneId): Layout {
   return layout.active === id || !paneById(layout, id) ? layout : { ...layout, active: id }
-}
-
-/** Bringt ein bereits montiertes Feld in eine vorhandene Position. */
-export function placePane(layout: Layout, id: PaneId, pane: Pane): Layout {
-  const next = withRoot(
-    layout,
-    mapPanes(layout.root, (slot) => (slot.id === id ? pane : slot))
-  )
-  return next !== layout && layout.active === id ? { ...next, active: pane.id } : next
 }
 
 /**
@@ -528,7 +521,7 @@ function sketch(node: LayoutNode): unknown {
  */
 export function layoutKey(layout: Layout): string {
   const active = panes(layout).findIndex((pane) => pane.id === layout.active)
-  return JSON.stringify({ tree: sketch(layout.root), active, fixed: layout.fixed })
+  return JSON.stringify({ tree: sketch(layout.root), active })
 }
 
 /**
@@ -536,7 +529,7 @@ export function layoutKey(layout: Layout): string {
  * gleich, welches Feld aktiv ist (Einträge im Verlauf, app-rahmen/44).
  */
 export function structureKey(layout: Layout): string {
-  return JSON.stringify({ tree: sketch(layout.root), fixed: layout.fixed })
+  return JSON.stringify({ tree: sketch(layout.root) })
 }
 
 /** Dasselbe in einem Feld: dieselbe Datei, Shell oder Session, diese als Terminal oder Leseansicht. */

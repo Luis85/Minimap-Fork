@@ -45,14 +45,18 @@ export function inboxFixture() {
   /** @type {string[]} */
   const paths = []
   return {
-    async profile(actor, targets = [owner]) {
+    async profile(actor, targets = [owner], fields = {}) {
       const folder = join(project, '.minimap', 'agents')
       const id = actor.slice('agent:'.length)
       const path = join(folder, id + '.md')
       await mkdir(folder, { recursive: true })
-      await writeFile(path, inboxMarkdown({ id, name: id, activation: 'addressed', allowed_targets: targets }), {
-        flag: 'wx'
-      })
+      await writeFile(
+        path,
+        inboxMarkdown({ id, name: id, activation: 'addressed', allowed_targets: targets, ...fields }),
+        {
+          flag: 'wx'
+        }
+      )
       paths.push(path)
     },
     async thread(title, fields = {}, root = chatRoot) {
@@ -92,6 +96,25 @@ export const deliverySnapshot = () => inPage(() => window.minimap.inbox.deliveri
 export async function showInbox() {
   await find('#sidebar-tab-sessions').click()
   await find('button.view-row*=Inbox').click()
+}
+
+// Tab, Filter und die einspaltige Ansicht überleben einen Fensterwechsel.
+export async function selectInboxMessages() {
+  await find('[data-inbox-tab="messages"]').click()
+  await expect(find('.inbox .inbox-body, .inbox > .empty button')).toBeVisible()
+  const back = find('.inbox .conversation .back')
+  if (await back.isVisible()) await back.click()
+  const all = find('button*=Alle', find('.inbox .filter-options'))
+  if (await all.isVisible()) {
+    await all.click()
+    const search = find('.filters .search', find('.inbox'))
+    if (await search.inputValue()) await search.clear()
+  }
+}
+
+export async function showInboxMessages() {
+  await showInbox()
+  await selectInboxMessages()
 }
 
 export async function openInbox() {

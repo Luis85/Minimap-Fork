@@ -25,14 +25,27 @@ interface FollowUpParts {
   nextRequestId(): number
   show(state: NewSessionState): void
   launch(state: NewSessionState, terminal?: TerminalSize): Promise<void>
+  confirm(
+    request: NewSessionRequest | undefined,
+    ticket: SessionLink | undefined,
+    destination: Pick<NewSessionState, 'onStarted'>
+  ): void
   startNow(
     request: NewSessionRequest | undefined,
     ticket: SessionLink | undefined,
-    destination: Pick<NewSessionState, 'placement' | 'onStarted'>
+    destination: Pick<NewSessionState, 'onStarted'>
   ): Promise<void>
 }
 
-export function createStartFollowUps({ terminals, dialogs, nextRequestId, show, launch, startNow }: FollowUpParts) {
+export function createStartFollowUps({
+  terminals,
+  dialogs,
+  nextRequestId,
+  show,
+  launch,
+  confirm,
+  startNow
+}: FollowUpParts) {
   /** „Entfernen“ oder „Erneut anlegen“ beim halb angelegten Worktree läuft (worktree-management/17). */
   let removingIncomplete = false
 
@@ -49,12 +62,14 @@ export function createStartFollowUps({ terminals, dialogs, nextRequestId, show, 
   function retryNewSession(): Promise<void> {
     const state = terminals.newSession
     const failed = state?.failure
+    if (state?.failure && state.build.restartBlocked) {
+      if (dialogs.busy()) return Promise.resolve()
+      api.terminal.reconnect()
+      return Promise.resolve(confirm(state.request, state.ticket, state))
+    }
     if (failed && onlyInFullscreen(failed)) return Promise.resolve(showStarting())
     if (failed && state.again) return state.again()
-    return startNow(state?.request, state?.ticket, {
-      placement: state?.placement,
-      onStarted: state?.onStarted
-    })
+    return startNow(state?.request, state?.ticket, { onStarted: state?.onStarted })
   }
 
   /**
@@ -81,7 +96,6 @@ export function createStartFollowUps({ terminals, dialogs, nextRequestId, show, 
       requestId: nextRequestId(),
       request: withSetup(failed.request, setup),
       ticket: failed.ticket,
-      placement: failed.placement,
       ...(failed.onStarted && { onStarted: failed.onStarted }),
       build: next(failed.build, performance.now())
     }
@@ -107,8 +121,7 @@ export function createStartFollowUps({ terminals, dialogs, nextRequestId, show, 
     if (terminals.newSession?.requestId !== failed.requestId) return
     if (!removed?.ok && removed?.reason !== 'branch-kept')
       return void (terminals.newSession = refusedRemoval(failed, removed))
-    if (recreate)
-      return startNow(failed.request, failed.ticket, { placement: failed.placement, onStarted: failed.onStarted })
+    if (recreate) return startNow(failed.request, failed.ticket, { onStarted: failed.onStarted })
     terminals.newSession = undefined
     void terminals.back()
   }

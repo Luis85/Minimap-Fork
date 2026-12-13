@@ -68,6 +68,27 @@ export function renderMessageMarkdown(source: string, language: Language): strin
   return markdown.render(source, { texts: messagesFor(language).files.markdown } satisfies RenderEnv)
 }
 
+/** Nur Überschriften auf erster Dokumentebene zählen, nie Zitate oder Codeblöcke. */
+export function handoffSections(source: string) {
+  const lines = source.split(/\r?\n/)
+  const tokens = markdown.parse(source, {})
+  const sections: { title: string; body: string }[] = []
+  let title = ''
+  let start = 0
+  function finish(end: number) {
+    const body = lines.slice(start, end).join('\n')
+    if (title || body.trim()) sections.push({ title, body })
+  }
+  for (const [index, token] of tokens.entries()) {
+    if (token.type !== 'heading_open' || token.tag !== 'h2' || token.level !== 0 || !token.map) continue
+    finish(token.map[0])
+    title = tokens[index + 1]?.content ?? ''
+    start = token.map[1]
+  }
+  finish(lines.length)
+  return sections
+}
+
 export async function renderMarkdown(source: string, options: MarkdownOptions = {}): Promise<string> {
   const texts = messagesFor(options.language ?? 'de').files.markdown
   const head = options.frontmatter ? splitFrontmatter(source) : undefined

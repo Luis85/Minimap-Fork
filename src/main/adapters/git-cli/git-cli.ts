@@ -39,7 +39,7 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
   /** Wie `inRepo`, aber nur, wenn jeder Name von Branch, Basis oder Commit sicher ist. */
   const withRefs = (refs: readonly string[], run: () => Promise<GitRun>) =>
     refs.every(isSafeRefName) ? run() : Promise.resolve(REFUSED)
-  // ADR 0020. Nur für den einzelnen Aufruf. Keine Hooks, Signaturen, automatische Stashes oder weiteren Ref-Updates.
+  // ADR 0021. Nur für den einzelnen Aufruf. Keine Hooks, Signaturen, automatische Stashes oder weiteren Ref-Updates.
   const isolated = [
     '-c',
     'core.hooksPath=/dev/null',
@@ -105,6 +105,7 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
         })
       ),
     listWorktrees: (repo) => inRepo(repo, [...WORKTREE, 'list', '--porcelain']),
+    trackedInbox: (repo) => inRepo(repo, ['ls-files', '--cached', '-z', '--', '.minimap/chats/']),
     countCommits: (repo, base, branch) =>
       withRefs([base, branch], () => inRepo(repo, ['rev-list', '--count', `${base}..${branch}`, '--'])),
     committedPaths: (repo, base, branch, folder) =>

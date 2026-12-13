@@ -234,6 +234,11 @@ describe('Dateien und Wächter der Inbox', () => {
       join(folder, `${first}.md`),
       message(first, 'references: [{kind: artifact, path: umweg/privat.md}]') + 'Unsicher'
     )
+    await writeFile(
+      join(folder, `${third}.md`),
+      message(third, 'context: {artifacts: [umweg/privat.md]}').replace('schema_version: 1', 'schema_version: 2') +
+        'Unsicherer Kontext'
+    )
     await writeFile(join(folder, `${second}.md`), message(third) + 'Falsche ID')
     await writeFile(join(folder, `${fourth}.md`), message(fourth, 'reply_to: ' + fourth) + 'Selbstreferenz')
     const subscription = model.subscribe(root, vi.fn())
@@ -243,6 +248,7 @@ describe('Dateien und Wächter der Inbox', () => {
       expect(snapshot.threads[0]?.messages).toEqual([])
       expect(snapshot.diagnostics.map(({ reason }) => reason)).toEqual([
         'id-mismatch',
+        'unsafe-reference',
         'unsafe-reference',
         'missing-reply'
       ])

@@ -47,9 +47,9 @@ function allowed(run: WorkflowRun, all: WorkflowRun[]) {
 
 export function createRunStorage(data: AppData, environment: AbsolutePath, containsSecret: ContainsSecret) {
   function list(): { runs: WorkflowRun[] } | Problem {
-    const read = data.inspect(file)
-    if (read.kind === 'unavailable') return { reason: 'unavailable' }
-    const entries = decode(read.kind === 'read' ? read.value : undefined)
+    const read = data.readChecked(file)
+    if (!read.ok) return { reason: 'unavailable' }
+    const entries = decode(read.value)
     if (!entries) return { reason: 'corrupt' }
     const runs = entries.filter((item) => item.environment === environment).map((item) => item.run)
     if (sensitive(runs, containsSecret)) return { reason: 'sensitive' }
@@ -72,7 +72,7 @@ export function createRunStorage(data: AppData, environment: AbsolutePath, conta
       const parsed = v.safeParse(workflowRunSchema, change.run)
       if (!parsed.success) return { reason: 'invalidState' }
       const run = parsed.output
-      if (data.inspect(file).kind === 'unavailable') return result
+      if (!data.readChecked(file).ok) return result
       data.update(file, (current) => {
         const entries = decode(current)
         if (!entries) {

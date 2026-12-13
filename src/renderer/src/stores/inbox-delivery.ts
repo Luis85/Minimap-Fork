@@ -5,6 +5,7 @@ import { inbox, type InboxTranscriptResult } from '../../../shared/contract/inbo
 import {
   defaultDeliverySettings,
   type Delivery,
+  type ManageChain,
   type DeliveryCommandResult,
   type DeliveryControl,
   type DeliveryProvider,
@@ -66,6 +67,9 @@ export const useInboxDelivery = defineStore('inbox-delivery', () => {
     return inboxRequest(inbox.configureDelivery.input, { settings }, api.inbox.configureDelivery, deliveryRefusals)
   }
 
+  function manage(command: ManageChain): Promise<DeliveryCommandResult> {
+    return inboxRequest(inbox.manageChain.input, command, api.inbox.manageChain, deliveryRefusals)
+  }
   function pauseThread(threadId: string, paused: boolean): Promise<DeliveryCommandResult> {
     return inboxRequest(inbox.pauseThread.input, { threadId, paused }, api.inbox.pauseThread, deliveryRefusals)
   }
@@ -78,5 +82,5 @@ export const useInboxDelivery = defineStore('inbox-delivery', () => {
     return api.inbox.transcript(id).catch(() => ({ reason: 'unavailable' }))
   }
 
-  return { snapshot, byThread, byMessage, follow, control, configure, pauseThread, probeProvider, transcript }
+  return { snapshot, byThread, byMessage, follow, control, manage, configure, pauseThread, probeProvider, transcript }
 })

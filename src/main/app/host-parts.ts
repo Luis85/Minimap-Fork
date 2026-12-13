@@ -7,6 +7,9 @@
 import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
+import { inboxTray } from '../adapters/electron/inbox-tray'
+import { notifyInbox } from '../adapters/electron/inbox-notice'
+import { inboxHost } from '../adapters/app-data/inbox-host'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
@@ -44,6 +47,9 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     files: environmentFiles,
     watcher: fileWatcher,
     inboxJournal,
+    inboxHost,
+    notifyInbox,
+    inboxTray,
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),

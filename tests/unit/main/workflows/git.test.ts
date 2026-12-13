@@ -1,3 +1,4 @@
+import { isRecord } from '@src/shared/util/as-object'
 import { describe, it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { startWorkflow } from '@src/shared/workflows/engine'
@@ -46,11 +47,14 @@ function execution(target: string): WorkflowExecution {
   }
 }
 function setup() {
-  let stored: unknown
+  let stored: Record<string, unknown> | undefined
   const data: Pick<AppData, 'readChecked' | 'update'> = {
     readChecked: () => ({ ok: true, value: stored }),
     update: (_, apply) => {
-      stored = apply(stored) ?? stored
+      const next = apply(stored)
+      if (next === undefined) return
+      if (!isRecord(next)) throw new Error('Ungültige Testdaten')
+      stored = next
     }
   }
   const cli = fakeGitCli({

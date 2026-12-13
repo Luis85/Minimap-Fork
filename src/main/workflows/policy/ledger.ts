@@ -72,14 +72,14 @@ export function conflict(ledger: Ledger, entry: Entry, effect: TaskEffect): Ledg
 
 export function createLedger(data: AppData, environment: AbsolutePath) {
   function read() {
-    const result = data.inspect(file)
-    if (result.kind === 'unavailable') return undefined
-    return decode(result.kind === 'read' ? result.value : undefined, environment)?.project
+    const result = data.readChecked(file)
+    if (!result.ok) return undefined
+    return decode(result.value, environment)?.project
   }
   function update(change: (project: Ledger) => LedgerReason | undefined): { ok: true } | { reason: LedgerReason } {
     let status: { ok: true } | { reason: LedgerReason } = { reason: 'unavailable' }
     try {
-      if (data.inspect(file).kind === 'unavailable') return status
+      if (!data.readChecked(file).ok) return status
       data.update(file, (current) => {
         const store = decode(current, environment)
         if (!store) return undefined

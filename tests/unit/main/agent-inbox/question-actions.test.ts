@@ -64,6 +64,13 @@ function delivery(status: Delivery['status'], attempt: number): Delivery {
 const root = absolutePath('C:/projekt')
 
 describe('Offene Inbox-Fragen', () => {
+  it.each(['failed', 'uncertain'] as const)('zählt %s bei Postfachübernahmen ohne CLI-Versuch', (status) => {
+    const claims = [{ ...delivery(status, 0), coordinated: true }]
+    expect(inboxAttention(snapshot(source), { deliveries: claims }).map((item) => item.kind)).toEqual([
+      'decision_request',
+      status
+    ])
+  })
   it('zählt gelesene Fragen weiterhin und nur Zustellungen mit nötiger Entscheidung', () => {
     const current = snapshot(source)
     expect(inboxAttention(current).map(({ kind }) => kind)).toEqual(['decision_request'])
@@ -145,5 +152,96 @@ describe('Offene Inbox-Fragen', () => {
         body: 'Schon geklärt'
       })
     )
+  })
+})
+
+describe('Handlungsbedarf nach der Versionsumstellung', () => {
+  it('belässt die Frage bei einer Meinung beim Menschen und trennt Antwort und Rat auch nach Neustart', async () => {
+    const other = { ...source, id: '9c4eedad-4d24-42b7-a205-d609c7c24b78' }
+    const input = snapshot(source, other)
+    const writer = { publishMessage: vi.fn().mockResolvedValue({ ok: true, id: requestId }) }
+    const action = { kind: 'advice' as const, recipient: 'agent:reviewer', note: 'Bitte prüfen' }
+    await answerInboxQuestion(writer, root, input, { threadId, messageId: requestId, action })
+    const advice = writer.publishMessage.mock.calls[0]?.[1]
+    expect(advice).toMatchObject({
+      kind: 'question',
+      questionAction: 'advice',
+      replyTo: requestId,
+      to: ['agent:reviewer']
+    })
+    expect(inboxAttention(snapshot(source, other, advice))).toHaveLength(2)
+    await answerInboxQuestion(writer, root, input, {
+      threadId,
+      messageId: requestId,
+      action: { kind: 'answer', option: 0, note: '' }
+    })
+    const answer = writer.publishMessage.mock.calls[1]?.[1]
+    expect(answer.id).not.toBe(advice.id)
+    const restored = snapshot(source, other, advice, answer)
+    expect(inboxAttention(restored).map((item) => item.messageId)).toEqual([other.id])
+  })
+  it('erlaubt eigene Antworten für normale Fragen, aber keine stellvertretende Freigabe', async () => {
+    const writer = { publishMessage: vi.fn().mockResolvedValue({ ok: true, id: requestId }) }
+    const normal = { ...source, kind: 'question' as const }
+    const command = { threadId, messageId: requestId, action: { kind: 'answer' as const, note: 'Eigene Antwort' } }
+    expect(await answerInboxQuestion(writer, root, snapshot(normal), command)).toHaveProperty('ok')
+    const approval = { ...normal, replyTo: 'approval' }
+    const deliveries = [
+      {
+        ...delivery('awaiting_approval', 1),
+        recipient: 'author',
+        messageId: 'approval',
+        reason: 'permission-required' as const
+      }
+    ]
+    expect(
+      await answerInboxQuestion(
+        writer,
+        root,
+        snapshot(approval),
+        { ...command, action: { kind: 'forward', recipient: 'agent:reviewer', note: '' } },
+        undefined,
+        { deliveries }
+      )
+    ).toEqual({ reason: 'invalid-fields' })
+    expect(writer.publishMessage).toHaveBeenCalledOnce()
+  })
+  it('bindet V2-Antworten an die Frage und veröffentlicht nur über den Koordinator', async () => {
+    const data = snapshot(source)
+    data.threads[0]!.schemaVersion = 2
+    const writer = { publishMessage: vi.fn() }
+    const publish = vi.fn().mockResolvedValue({ ok: true, messageId: 'a' })
+    const coordinator = { resolve: vi.fn().mockResolvedValue({ value: { root, id: 'stamm' } }), publish }
+    const options = { coordinator, context: root, live: () => true, deliveries: [] }
+    for (const option of [0, 1])
+      await answerInboxQuestion(
+        writer,
+        root,
+        data,
+        { threadId, messageId: source.id, action: { kind: 'answer', option, note: '' } },
+        undefined,
+        options
+      )
+    expect(writer.publishMessage).not.toHaveBeenCalled()
+    const first = publish.mock.calls[0]?.[1]
+    expect(first).toMatchObject({
+      actor: 'human:owner',
+      replyTo: requestId,
+      questionAction: 'answer',
+      kind: 'decision'
+    })
+    expect(first.idempotencyKey).toBe(publish.mock.calls[1]?.[1].idempotencyKey)
+  })
+  it('zählt nur Freigaben ohne eigene Rückfrage sowie eingreifpflichtige Grenzen', () => {
+    const deliveries = [
+      { ...delivery('awaiting_approval', 0), reason: 'file-approval' as const },
+      { ...delivery('blocked', 1), id: 'limit', reason: 'activation-limit' as const },
+      { ...delivery('blocked', 1), id: 'mail', reason: 'mailbox' as const }
+    ]
+    expect(inboxAttention(snapshot(source), { deliveries }).map((item) => item.kind)).toEqual([
+      'decision_request',
+      'approval',
+      'limit'
+    ])
   })
 })

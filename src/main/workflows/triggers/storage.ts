@@ -34,9 +34,9 @@ function parse(value: unknown) {
 
 export function createActivations(data: AppData, environment: AbsolutePath) {
   function read() {
-    const result = data.inspect(file)
-    if (result.kind === 'missing') return { actor: '', entries: [] }
-    if (result.kind !== 'read') return undefined
+    const result = data.readChecked(file)
+    if (!result.ok) return undefined
+    if (result.value === undefined) return { actor: '', entries: [] }
     const current = parse(result.value)
     if (!current) return undefined
     return { actor: current.actor, entries: current.entries.filter((entry) => entry.environment === environment) }
@@ -44,7 +44,7 @@ export function createActivations(data: AppData, environment: AbsolutePath) {
   function write(update: (project: Data) => boolean) {
     let saved = false
     try {
-      if (data.inspect(file).kind === 'unavailable') return false
+      if (!data.readChecked(file).ok) return false
       data.update(file, (value) => {
         const current: Data | undefined =
           value === undefined ? { actor: 'human:' + crypto.randomUUID(), entries: [] } : parse(value)

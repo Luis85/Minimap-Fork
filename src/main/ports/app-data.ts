@@ -20,13 +20,20 @@ export const APP_FILES = {
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
   workflowTriggers: 'workflow-triggers.json',
+  inboxDeferrals: 'inbox-deferrals.json',
+  inboxBackground: 'inbox-background.json',
+  inboxView: 'inbox-view.json',
+  inboxTemplates: 'inbox-templates.json',
   inboxDrafts: 'inbox-drafts.json'
 } as const
 
-export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]
-
-/** Für Aufrufer, die nur bei einer belegbar leeren Datei einen neuen Stand annehmen dürfen. */
-type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: Record<string, unknown> }
+// Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.
+export type AppFile =
+  | (typeof APP_FILES)[keyof typeof APP_FILES]
+  | `inbox-roles-${string}.json`
+  | `inbox-access-${string}.json`
+  | `inbox-setup-${string}.json`
+  | `inbox-history-${string}.json`
 
 /**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie
@@ -34,7 +41,9 @@ type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: 
  * ohne `version` gilt als Fassung 1. Gültiges JSON in anderer Form (Liste, Zahl, `null`)
  * gilt wie eine Datei, die kein JSON ist.
  */
-type CheckedAppData = { ok: true; value: unknown } | { ok: false; reason: 'corrupt' | 'unsupported-version' }
+type CheckedAppData =
+  | { ok: true; value: Record<string, unknown> | undefined }
+  | { ok: false; reason: 'corrupt' | 'unsupported-version' | 'io' }
 
 export interface AppData {
   /**
@@ -42,9 +51,7 @@ export interface AppData {
    * Ist sie nicht lesbar, wirft der Aufruf: Nicht lesbar heißt nicht leer.
    */
   read(file: AppFile): unknown
-  /** Unterscheidet fehlende von unlesbaren, kaputten oder neueren Dateien. */
-  inspect(file: AppFile): AppDataRead
-  /** Wie read, unterscheidet aber eine fehlende Datei von kaputten oder neueren Daten. */
+  /** `undefined` nur bei fehlender Datei. Unlesbare, kaputte oder neuere Dateien liefern einen Fehlergrund. */
   readChecked(file: AppFile): CheckedAppData
   /**
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.

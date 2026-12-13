@@ -4,7 +4,7 @@
  * entscheidet `src/shared/git/` (`worktree-output.ts`, `git-availability.ts`,
  * `checkout-status.ts`). Umgesetzt in `adapters/git-cli/` auf der Plattform.
  *
- * Lokale Workflow-Aktionen nach ADR 0020. Kein Push oder Schreiben der
+ * Lokale Workflow-Aktionen nach ADR 0021. Kein Push oder Schreiben der
  * Konfiguration. Ein neuer Befehl braucht ein neues ADR. `repo` ist immer der
  * Hauptordner (Arbeitsordner des Aufrufs), ein Worktree nur Argument: So bleibt
  * der Arbeitsordner ein Ordner, den es gibt, auch wenn ein Worktree fehlt. Nur
@@ -28,7 +28,7 @@ interface NewWorktree {
 }
 
 export interface GitCli {
-  /** ADR 0020. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
+  /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
   workflowSafe(repo: string): Promise<GitRun>
   workflowTip(repo: string, branch: string): Promise<GitRun>
   workflowIndex(repo: string): Promise<GitRun>
@@ -49,6 +49,8 @@ export interface GitCli {
   addWorktree(repo: string, worktree: NewWorktree, signal?: AbortSignal): Promise<GitRun>
   /** `git worktree list --porcelain`. */
   listWorktrees(repo: string): Promise<GitRun>
+  /** Vom Index erfasste Inbox-Dateien. Die Herkunft darf nie aus der Dateizeit folgen. */
+  trackedInbox(repo: string): Promise<GitRun>
   /**
    * `git rev-list --count <base>..<branch> --`: Commits des Branches, die der
    * Basis fehlen; mit vertauschten Namen die der Basis, die dem Branch fehlen.

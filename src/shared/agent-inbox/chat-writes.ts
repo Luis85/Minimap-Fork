@@ -5,6 +5,8 @@ import { inboxIdSchema, messageSchema, threadSchema } from './model'
 
 export const authoredMessageKinds = ['message', 'question', 'assignment', 'handoff'] as const
 const composeFields = {
+  idempotencyKey: v.optional(inboxIdSchema),
+  continuation: messageSchema.entries.continuation,
   body: messageSchema.entries.body,
   to: messageSchema.entries.to,
   kind: v.picklist(authoredMessageKinds),
@@ -14,6 +16,9 @@ const composeFields = {
 }
 
 export const chatDraftSchema = v.object({
+  replyTo: v.optional(inboxIdSchema),
+  title: v.optional(v.pipe(v.string(), v.maxLength(1000))),
+  mode: v.optional(v.picklist(['addressed', 'round'])),
   ...composeFields,
   body: v.pipe(v.string(), v.maxLength(65_536)),
   to: v.pipe(v.array(v.string()), v.maxLength(100))
@@ -24,7 +29,11 @@ export const newChatSchema = v.object({
   title: v.optional(threadSchema.entries.title),
   mode: v.picklist(['addressed', 'round'])
 })
-export const sendChatMessageSchema = v.object({ ...composeFields, threadId: inboxIdSchema })
+export const sendChatMessageSchema = v.object({
+  ...composeFields,
+  threadId: inboxIdSchema,
+  replyTo: v.optional(inboxIdSchema)
+})
 export const changeChatSchema = v.object({
   threadId: inboxIdSchema,
   change: v.variant('kind', [
