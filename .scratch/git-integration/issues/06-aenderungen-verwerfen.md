@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Änderungen verwerfen
 
 **What to build:** Änderungen an einer oder allen Dateien im Arbeitsordner lassen sich nach einer Rückfrage verwerfen, die die Dateien nennt.
@@ -18,3 +22,4 @@
 Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
+- 2026-12-13 (Orchestrator): gebaut in Welle 4 (`62abe6115`, `ccb09dfb6`), Prüfung am Ende.
