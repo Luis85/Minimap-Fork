@@ -75,7 +75,11 @@ export async function findBinary() {
   return undefined
 }
 
-export function localServer(platform: string, root: string, qualified = false) {
+export function localServer(
+  platform: string,
+  root: string,
+  tools: 'read-only' | 'approval' | 'workspace' = 'read-only'
+) {
   return async () => {
     if (platform !== 'win32' || process.arch !== 'x64') return { reason: 'incompatible' } as const
     const file = await findBinary()
@@ -92,8 +96,10 @@ export function localServer(platform: string, root: string, qualified = false) {
       if (!/^codex-cli 0\.175\.0$/.test(stdout.trim())) return { reason: 'incompatible' } as const
       return {
         version: '0.175.0',
-        workspace: qualified,
-        connect: (account: string, token: string) => connect(file, join(root, 'threads', account), token, qualified)
+        approval: tools !== 'read-only',
+        workspace: tools === 'workspace',
+        connect: (account: string, token: string) =>
+          connect(file, join(root, 'threads', account), token, tools !== 'read-only')
       }
     } catch {
       return { reason: 'failed' } as const

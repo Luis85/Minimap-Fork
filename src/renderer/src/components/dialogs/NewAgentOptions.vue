@@ -17,6 +17,9 @@ const {
   connection,
   models,
   model,
+  coding,
+  fileApproval,
+  profile,
   folders,
   folder,
   status,
@@ -43,7 +46,7 @@ const accessAction = computed(() => {
 const canDisconnect = computed(
   () => !claude && authenticated.value && (connection.value === 'ready' || connection.value === 'unavailable')
 )
-defineExpose({ start, canStart, locked, accepted })
+defineExpose({ start, canStart, locked, accepted, profile })
 </script>
 <template>
   <div class="agent-options">
@@ -68,7 +71,7 @@ defineExpose({ start, canStart, locked, accepted })
     <small v-if="claude" class="claude-hint">{{ words.claude.billing }}</small>
     <template v-if="connection === 'ready'">
       <label class="field">
-        <span class="caption">{{ words.model }} · {{ words.readOnly }}</span>
+        <span class="caption">{{ words.model }}<template v-if="!fileApproval"> · {{ words.readOnly }}</template></span>
         <select v-model="model" :disabled="locked || requirement?.mode === 'configured'">
           <option v-for="id in models" :key="id" :value="id">{{ id }}</option>
         </select>
@@ -80,6 +83,15 @@ defineExpose({ start, canStart, locked, accepted })
           <option v-for="item in locationChoices" :key="item.key" :value="item.key">{{ item.label }}</option>
         </select>
       </label>
+      <label v-if="fileApproval" class="field coding-access">
+        <span class="caption">{{ t.nativeOptions.access }}</span>
+        <select v-model="profile" :disabled="locked" class="start-profile">
+          <option value="read-only">{{ words.readOnly }}</option>
+          <option value="approval">{{ t.nativeOptions.fileApproval }}</option>
+          <option v-if="coding" value="coding">{{ t.nativeOptions.shellSummary }}</option>
+        </select>
+      </label>
+      <small v-if="profile === 'coding'" class="coding-access">{{ t.nativeOptions.shellWarning }}</small>
       <p v-if="!folder" id="missing-location" role="alert">{{ words.missingFolder }}</p>
     </template>
     <p v-if="error" role="alert">{{ error }}</p>
@@ -131,6 +143,7 @@ select {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: end;
   }
+  .coding-access,
   .agent-options > [role='alert'],
   .access {
     grid-column: 1/-1;

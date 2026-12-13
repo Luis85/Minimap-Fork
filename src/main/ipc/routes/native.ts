@@ -50,7 +50,9 @@ export function routeNative(
     if (!sessions.canProbe(root, id)) return { reason: 'permission-required' } as const
     return within(page, async () => {
       const result = await provider.capabilities()
-      return sessions.canProbe(root, id) ? result : { reason: 'permission-required' as const }
+      if (!sessions.canProbe(root, id)) return { reason: 'permission-required' as const }
+      if ('reason' in result) return result
+      return { value: sessions.permittedOptions(root, id, result.value) }
     })
   }
 

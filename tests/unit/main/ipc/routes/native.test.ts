@@ -15,7 +15,11 @@ import { routeHarness } from '@tests/support/route-harness'
 function page(id: number) {
   return { id, isDestroyed: () => false, isLoading: () => false, isCrashed: () => false, send: vi.fn() }
 }
-function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = nativeAppData(), allows?: () => boolean) {
+function setup(
+  mode: 'wait' | 'complete' | 'question' = 'wait',
+  data = nativeAppData(),
+  allows?: Parameters<typeof createNativeSessions>[4]
+) {
   const a = page(1),
     b = page(2),
     other = page(3)
@@ -43,6 +47,27 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = nativeApp
   return { a, b, other, data, provider, open, call, send, scopes, sessions, claude }
 }
 describe('Native Sessions am Router', () => {
+  it('bietet bei einer Leseregel auch mit Werkzeugen keine Schreibprofile im Chat an', async () => {
+    const { a, provider, call } = setup(
+      'wait',
+      nativeAppData(),
+      (_, use) => !!use.preview || use.profile === 'read-only'
+    )
+    vi.spyOn(provider, 'capabilities').mockResolvedValue({
+      value: {
+        version: '1',
+        models: [{ id: 'm', efforts: [], defaultEffort: null }],
+        profiles: ['read-only', 'approval'],
+        features: {
+          stream: 'confirmed',
+          sandbox: 'confirmed',
+          'file-approval': 'confirmed',
+          'command-approval': 'confirmed'
+        }
+      }
+    })
+    expect(await call(native.capabilities, 'fake', a)).toMatchObject({ value: { profiles: ['read-only'] } })
+  })
   it('startet bei gesperrtem Zugriff weder Verbindungsprobe noch Anmeldung oder Fähigkeitsabfrage', async () => {
     const { a, provider, call } = setup('wait', nativeAppData(), () => false)
     const connection = vi.spyOn(provider, 'connection')

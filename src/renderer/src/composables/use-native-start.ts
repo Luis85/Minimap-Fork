@@ -1,4 +1,5 @@
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
+import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import {
   permittedNativeProfiles,
@@ -12,7 +13,7 @@ import { useNativeChatStore } from '../stores/native-chat'
 import { NO_WORKTREE } from '../sessions/worktree-choice'
 import { api } from '../app/api'
 import { useMessages } from './use-i18n'
-import type { TemplateAgent } from '../../../shared/workflow/template-agent'
+import { templateProfile, type TemplateAgent } from '../../../shared/workflow/template-agent'
 import { targets } from '../../../shared/provider-settings'
 
 type Folder = { key: string; path: string; busy: boolean }
@@ -42,7 +43,17 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
   const claude = provider === targets.claudeChat.instanceId
   const connection = ref<NativeConnection['state']>()
   const models = ref<string[]>([])
+  const profile = ref<'read-only' | 'approval' | 'coding'>('read-only')
+  const fileApproval = ref(false)
+  const coding = ref(false)
+  const requiresApproval = requirement && templateProfile(requirement) === 'approval'
   const model = ref('')
+  const options = (): NativeDraft['options'] => ({
+    model: model.value,
+    effort: config?.effort ?? null,
+    profile: profile.value === 'coding' ? 'approval' : profile.value,
+    ...(profile.value === 'coding' ? { shell: true as const } : {})
+  })
   const folders = ref<Folder[]>([])
   const folder = ref('')
   const pending = ref(false)
@@ -72,7 +83,14 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
   }
   const ownsLogin = ref(false)
   const authenticated = ref(false)
-  const canStart = computed(() => !pending.value && connection.value === 'ready' && !!folder.value && !!model.value)
+  const permitted = computed(() => {
+    if (profile.value === 'coding') return coding.value
+    if (profile.value === 'approval') return fileApproval.value
+    return !requiresApproval
+  })
+  const canStart = computed(
+    () => !pending.value && connection.value === 'ready' && !!folder.value && !!model.value && permitted.value
+  )
   const status = computed(() => {
     const labels = claude ? words.value.claude : words.value
     const detail = explanation(reason.value)
@@ -95,7 +113,10 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     }
   })
   function chooseModel(data: NativeCapabilities) {
-    if (!supportsStart(data, requirement)) {
+    fileApproval.value =
+      permittedNativeProfiles(data).includes('approval') && (!requirement || requiresApproval === true)
+    coding.value = fileApproval.value && data.features['command-approval'] === 'confirmed'
+    if (!supportsStart(data, requirement) || (requiresApproval && !fileApproval.value)) {
       if (requirement) error.value = t.value.providerSettings.incompatibleTemplate
       else reason.value = 'unsupported'
       return false
@@ -130,6 +151,7 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     const current = ++generation
     error.value = ''
     reason.value = undefined
+    if (!accepted.value) profile.value = 'read-only'
     ownsLogin.value = method === 'signIn'
     connection.value = method === 'signIn' ? 'signing-in' : undefined
     try {
@@ -198,7 +220,7 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
   }
   async function send(item: Opened, prompt: string) {
     item.commandId ??= crypto.randomUUID()
-    const result = await actions.start(item.id, item.commandId, prompt, model.value, config?.effort ?? null)
+    const result = await actions.start(item.id, item.commandId, prompt, options())
     if ('reason' in result) {
       if (result.reason !== 'unclear') delete item.commandId
       report(result.reason)
@@ -221,7 +243,7 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     if (!accepted.value) {
       if (name && 'reason' in (await actions.rename(sessionId, name))) return undefined
       if (prompt && !(await send(opened, prompt))) return undefined
-      chat.draftFor(sessionId).options = { model: model.value, effort: config?.effort ?? null, profile: 'read-only' }
+      chat.draftFor(sessionId).options = options()
       accepted.value = true
     }
     const list = await api.native.overview()
@@ -269,6 +291,9 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     connection,
     models,
     model,
+    coding,
+    fileApproval,
+    profile,
     folders,
     folder,
     status,

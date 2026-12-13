@@ -4,6 +4,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { applyNativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
+import type { NativeCapabilities } from '../../shared/sessions/native-provider'
 import { targets } from '../../shared/provider-settings'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -50,6 +51,14 @@ export function createNativeSessions(
   function accessFor(instanceId: NativeSnapshot['providerId']) {
     return (root: string, cwd: string, options?: Pick<ProviderUse, 'profile' | 'model'>) =>
       !disposed && (!allows || allows(root, { instanceId, kind: 'native', preview: !options, ...options }, cwd))
+  }
+  function permittedOptions(root: AbsolutePath, id: NativeSnapshot['providerId'], data: NativeCapabilities) {
+    const permitted = accessFor(id)
+    const models = data.models.filter(({ id: model }) => permitted(root, root, { model, profile: 'read-only' }))
+    const profiles = data.profiles.filter((profile) =>
+      models.some(({ id: model }) => permitted(root, root, { model, profile }))
+    )
+    return { ...data, models, profiles }
   }
   let loaded: NativeReply<Registry> | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -272,6 +281,7 @@ export function createNativeSessions(
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
     overview,
     providerFor,
+    permittedOptions,
     claudeIds,
     list,
     discover,

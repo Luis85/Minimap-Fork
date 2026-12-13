@@ -7,14 +7,18 @@ import type { Pipe } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { capabilities } from './catalogue'
 
-type Server = { version: string; workspace?: boolean; connect(account: string, token: string): Promise<Pipe> }
+type Server = {
+  version: string
+  approval?: boolean
+  workspace?: boolean
+  connect(account: string, token: string): Promise<Pipe>
+}
 export interface Backend {
   isolatedProfile?(account: string, token: string): Promise<boolean>
   server(): Promise<{ reason: NativeReason } | Server>
   access: CodexAccess
   models(token: string): Promise<NativeReply<string[]>>
   version: string
-  approval: boolean
 }
 
 function disconnected(reason: NativeReason): NativeConnection {
@@ -68,7 +72,7 @@ async function launch(state: State, backend: Backend, observe: Observer): Promis
     data.value.profiles.push('workspace')
     data.value.features['workspace-write'] = 'confirmed'
   }
-  if (backend.approval) {
+  if (server.approval && server.version === '0.175.0') {
     data.value.profiles.push('approval')
     data.value.features['file-approval'] = 'confirmed'
     data.value.features['command-approval'] = 'confirmed'

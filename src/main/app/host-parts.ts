@@ -61,7 +61,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
         : unixPty(log),
     appData: createAppData,
     native: {
-      codex: (appFiles) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version),
+      codex: (appFiles) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info()),
       claude: () => nativeClaudeProvider(platform)
     },
     windows: (parts) =>

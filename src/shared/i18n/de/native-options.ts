@@ -3,6 +3,10 @@ export const nativeOptions = {
   model: 'Modell',
   effort: 'Aufwand',
   access: 'Berechtigungen',
+  fileApproval: 'Mit Dateifreigabe',
+  shellSummary: 'Erst fragen · Dateiänderungen und Shell-Befehle',
+  shellWarning:
+    'Jeder Befehl braucht deine einmalige Freigabe. Er läuft mit deinen Benutzerrechten und kann auch Dateien außerhalb des Arbeitsordners ändern oder löschen.',
   selection: 'Modell und Aufwand',
   close: 'Schließen',
   unknown: 'Nicht bestätigt',

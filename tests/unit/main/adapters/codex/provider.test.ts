@@ -123,10 +123,23 @@ it('zählt ein Fehlerereignis mit nachfolgendem Abschluss nicht als Erfolg', asy
   expect(events.at(-1)).toMatchObject({ kind: 'failed', reason: 'rate-limited' })
 })
 
-it('beantwortet eine gebundene Befehlsanfrage einmal und wartet auf die Auflösung', async () => {
+it('eine Dateifreigabe allein erlaubt keine Befehlsanfrage', async () => {
   const { provider, events, emit, latest } = setup(true)
   await provider.open(open, emit)
   await provider.start(v.parse(nativeStart, { ...input, config: { ...config, profile: 'approval' } }))
+  latest().send(
+    'item/commandExecution/requestApproval',
+    { ...bound, itemId: 'cmd', command: 'npm test', cwd: open.cwd },
+    21
+  )
+  expect(latest().sent.at(-1)).toEqual({ id: 21, result: { decision: 'decline' } })
+  expect(events.map((e) => e.kind)).toEqual(['started'])
+})
+
+it('beantwortet eine gebundene Befehlsanfrage einmal und wartet auf die Auflösung', async () => {
+  const { provider, events, emit, latest } = setup(true)
+  await provider.open(open, emit)
+  await provider.start(v.parse(nativeStart, { ...input, config: { ...config, profile: 'approval', shell: true } }))
   latest().send(
     'item/commandExecution/requestApproval',
     { ...bound, itemId: 'cmd', command: 'git status', cwd: open.cwd },
@@ -230,8 +243,7 @@ it.each(['not-installed', 'incompatible', 'not-entitled', 'signed-out', 'rate-li
       server: async () =>
         reason === 'not-installed' || reason === 'incompatible' ? { reason } : { version: '0.175.0', connect },
       version: 'version',
-      models: vi.fn(),
-      approval: false
+      models: vi.fn()
     })
     vi.stubEnv('OPENAI_API_KEY', 'synthetic')
     try {
@@ -341,8 +353,7 @@ it('öffnet bei Abbruch während der Serverprüfung keine verspätete Anmeldung'
       }),
     access: { signIn, current: signIn, signingIn: () => false, cancel: vi.fn(), signOut: signIn },
     models: vi.fn(),
-    version: 'test',
-    approval: false
+    version: 'test'
   })
   const result = provider.signIn()
   await provider.cancelSignIn()

@@ -45,6 +45,27 @@ it('hält die Modellwahl einer gültigen Vorlage fest', async () => {
   expect(wrapper.vm.canStart).toBe(true)
   wrapper.unmount()
 })
+it('eine Vorlage erteilt keine Freigabe und schaltet die Shell nicht selbst ein', async () => {
+  const { wrapper } = setup(
+    { ...config, profile: 'approval' },
+    {
+      ...details,
+      profiles: ['read-only', 'approval'],
+      features: { ...details.features, 'file-approval': 'confirmed', 'command-approval': 'confirmed' }
+    }
+  )
+  await flushPromises()
+  const choice = wrapper.get<HTMLSelectElement>('.start-profile')
+  expect(choice.element.value).toBe('read-only')
+  expect(wrapper.vm.canStart).toBe(false)
+  await choice.setValue('approval')
+  expect(wrapper.vm.canStart).toBe(true)
+  await choice.setValue('coding')
+  expect(wrapper.text()).toContain('außerhalb des Arbeitsordners')
+  await choice.setValue('read-only')
+  expect(wrapper.vm.canStart).toBe(false)
+  wrapper.unmount()
+})
 it('lässt bei portabler Lesevorlage das Modell wählbar', async () => {
   const { wrapper } = setup({ mode: 'portable', requires: ['read-only'] })
   await flushPromises()

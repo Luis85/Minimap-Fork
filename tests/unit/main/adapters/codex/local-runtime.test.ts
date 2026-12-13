@@ -54,12 +54,12 @@ function responses() {
   })
   return {
     http,
-    command() {
+    command(cmd = 'node check.cjs') {
       next = {
         type: 'function_call',
         name: 'exec_command',
         call_id: 'call_' + count,
-        arguments: JSON.stringify({ cmd: 'node check.cjs' })
+        arguments: JSON.stringify({ cmd })
       }
     },
     patch(path: string) {
@@ -73,7 +73,7 @@ function responses() {
   }
 }
 
-async function fixture(root: string) {
+async function fixture(root: string, tools: 'approval' | 'workspace') {
   const cwd = join(root, 'projekt')
   await mkdir(cwd)
   await writeFile(join(cwd, 'check.cjs'), "console.log('KONTROLLE'); process.exitCode = 0\n")
@@ -83,13 +83,12 @@ async function fixture(root: string) {
   const addr = model.http.address()
   if (!addr || typeof addr === 'string') throw Error('Port fehlt')
   local.url = 'http://127.0.0.1:' + addr.port + '/v1'
-  const server = localServer(process.platform, join(root, 'profil'), true)
+  const server = localServer(process.platform, join(root, 'profil'), tools)
   const current = async () => ({ token: 'synthetic-minimap-only', account: open.accountId })
   const provider = createCodex({
     server,
     models: async () => ({ value: [config.model] }),
     version: '0.1.0',
-    approval: true,
     access: {
       current,
       signIn: current,
@@ -100,14 +99,14 @@ async function fixture(root: string) {
   })
   const events: NativeEvent[] = []
   const start = () => provider.open(parse(nativeOpen, { ...open, cwd }), (event) => events.push(event))
-  async function turn(profile: string, decision?: 'deny' | 'approve') {
+  async function turn(profile: string, decision?: 'deny' | 'approve', shell = profile === 'approval') {
     events.length = 0
     const runId = crypto.randomUUID()
     const result = await provider.start(
       parse(nativeStart, {
         sessionId: open.sessionId,
         runId,
-        config: { ...config, cwd, profile },
+        config: { ...config, cwd, profile, ...(shell ? { shell: true } : {}) },
         references: [],
         prompt: 'Prüfe die Beispieldatei.'
       })
@@ -140,6 +139,7 @@ async function fixture(root: string) {
   }
   return {
     cwd,
+    capabilities: () => provider.capabilities(open.sessionId),
     model,
     start,
     turn,
@@ -153,16 +153,50 @@ async function fixture(root: string) {
 }
 
 it.skipIf(process.env['MINIMAP_LOCAL_CODEX'] !== '1')(
+  'fragt im Coding-Profil schon beim ersten und erneut beim gleichen Befehl, ohne pauschale Schreibrechte',
+  async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
+    const test = await fixture(root, 'approval')
+    try {
+      expect(await test.start()).toHaveProperty('value')
+      expect(await test.capabilities()).toMatchObject({ value: { profiles: ['read-only', 'approval'] } })
+      test.model.command()
+      const first = await test.turn('approval', 'approve')
+      expect(first).toContainEqual(expect.objectContaining({ action: 'command', exitCode: 0 }))
+      test.model.command()
+      const repeated = await test.turn('approval', 'deny')
+      expect(repeated).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+    } finally {
+      test.dispose()
+      await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    }
+  },
+  120000
+)
+
+it.skipIf(process.env['MINIMAP_LOCAL_CODEX'] !== '1')(
   'prüft Freigaben und Ordnergrenzen im lokalen Codex App Server',
   async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
-    const test = await fixture(root)
+    const test = await fixture(root, 'workspace')
     try {
       expect(await test.start()).toHaveProperty('value')
       const inside = join(test.cwd, 'demo.txt')
       const outside = join(root, 'kontrolle.txt')
       await writeFile(inside, 'ALT\n')
       await writeFile(outside, 'ALT\n')
+      test.model.command()
+      const first = await test.turn('approval', 'deny')
+      expect(first).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+      test.model.command()
+      const filesOnly = await test.turn('approval', undefined, false)
+      expect(filesOnly).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+      test.model.command()
+      const blocked = await test.turn('read-only')
+      expect(blocked).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
+      test.model.command('pwd')
+      const simple = await test.turn('read-only')
+      expect(simple).toContainEqual(expect.objectContaining({ action: 'command', status: 'declined' }))
       test.model.patch('demo.txt')
       await test.turn('read-only')
       expect(await readFile(inside, 'utf8')).toBe('ALT\n')

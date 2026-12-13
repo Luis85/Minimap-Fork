@@ -3,6 +3,10 @@ export const nativeOptions = {
   model: 'Model',
   effort: 'Effort',
   access: 'Permissions',
+  fileApproval: 'File approval',
+  shellSummary: 'Ask first · File changes and shell commands',
+  shellWarning:
+    'Each command needs your one-time approval. It runs with your user permissions and can change or delete files outside the working folder.',
   selection: 'Model and effort',
   close: 'Close',
   unknown: 'Unconfirmed',

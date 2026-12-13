@@ -83,6 +83,7 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
       next.rpc,
       threadId,
       known,
+      next.capabilities.profiles.includes('approval'),
       (body) => {
         if (closed || turn !== active) return
         const event = v.safeParse(nativeEvent, { ...body, sessionId, sequence: sequence + 1, runId: input.runId })

@@ -93,10 +93,9 @@ export function setup(
       signingIn: () => false,
       signOut: async () => ({ reason: 'signed-out' })
     },
-    server: async () => ({ version: '0.175.0', connect, workspace }),
+    server: async () => ({ version: '0.175.0', connect, workspace, approval }),
     version: 'version',
-    models,
-    approval
+    models
   })
   return {
     provider,

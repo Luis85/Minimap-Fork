@@ -63,6 +63,8 @@ export async function startAllowed(
   if (access.accountId !== snapshot.accountId) return { reason: 'wrong-account' }
   const data = await provider.capabilities(snapshot.sessionId)
   if ('reason' in data) return data
+  if (options.shell && (options.profile !== 'approval' || data.value.features['command-approval'] !== 'confirmed'))
+    return { reason: 'unsupported' }
   if (!permittedNativeProfiles(data.value).includes(options.profile)) return { reason: 'unsupported' }
   const model = data.value.models.find((item) => item.id === options.model)
   if (!model || (options.effort && !model.efforts.includes(options.effort))) return { reason: 'unsupported' }

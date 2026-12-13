@@ -104,14 +104,17 @@ const invalidTerminal = computed(() => background.value && invalidChoice.value)
 const chat = computed(() =>
   native.value && !chatBlocked.value && available.value && !incompatible.value ? selected.value : undefined
 )
-const confirmLabel = computed(() =>
-  !requirement ? '' : native.value ? t.value.providerSettings.confirmRead : t.value.providerSettings.confirmTerminal
-)
+const confirmLabel = computed(() => {
+  if (!requirement) return ''
+  const labels = t.value.providerSettings
+  if (!native.value) return labels.confirmTerminal
+  return templateProfile(requirement) === 'approval' ? labels.confirmCoding : labels.confirmRead
+})
 const confirmed = ref(false)
-watch([kind, () => input.permissionMode], () => (confirmed.value = false))
+watch([kind, () => input.permissionMode, () => agent.value?.profile], () => (confirmed.value = false))
 const incompatible = computed(() => {
   if (!requirement || !selected.value) return false
-  if (!acceptsTemplate(requirement, selected.value) || templateProfile(requirement) === 'approval') return true
+  if (!acceptsTemplate(requirement, selected.value)) return true
   if (requirement.mode !== 'configured' || native.value) return false
   return direct.value || input.model !== requirement.model || (input.effort || null) !== requirement.effort
 })

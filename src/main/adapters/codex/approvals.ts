@@ -79,7 +79,7 @@ export function approvals(input: NativeStart, rpc: Rpc, emit: Emit) {
       requestId: String(id),
       subject: description
     })
-    if (profile !== 'approval' || !parsed.success || params['grantRoot']) {
+    if (profile !== 'approval' || (isCommand && !input.config.shell) || !parsed.success || params['grantRoot']) {
       rpc.send({ id, result: { decision: 'decline' } })
       return
     }

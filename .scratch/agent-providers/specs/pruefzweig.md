@@ -8,6 +8,17 @@ Die ersten beiden Lieferstufen ergänzen die vorhandenen Claude-Sessions und den
 2. **Codex im Terminal · Experimentell** aktivieren. Unter **Programm für neue Codex-Terminals** den erkannten Pfad prüfen oder eine lokale `codex.exe` wählen. Die Dateiauswahl wirkt sofort auf neue Starts. Die Anmeldung und die normalen CLI-Einstellungen bleiben bei Codex. Die Pfadprüfung allein belegt weder Anmeldung noch Funktionsumfang.
 3. Speichern. Auf der Karte **Neue Session** den Dialog über die Optionen öffnen. **Codex** und **Terminal** wählen, optional Name und Nachricht eingeben. Für den ersten Versuch im Hauptordner ohne Ticket, Feature oder separaten Worktree starten. Im Direktstart gelten die Einstellungen der CLI.
 4. Zum Vergleich **Codex** und **Chat** wählen. Der Chat hat eine separate Anmeldung und einen separaten Speicher. Er setzt eine unterstützte Version und ein berechtigtes Konto voraus. Ein Wechsel im Dialog verändert keinen laufenden Prozess.
+
+## Programmieren im Chat
+
+Im Startdialog bleibt **Nur lesen** voreingestellt. Wenn Laufzeit und Ordnerregel es erlauben, schon vor dem ersten Auftrag unter **Berechtigungen** die gewünschte Stufe wählen.
+
+- **Mit Dateifreigabe** fragt für Änderungen nach. Shell-Befehle bleiben gesperrt.
+- **Erst fragen · Dateiänderungen und Shell-Befehle** ermöglicht auch Tests, Build und andere Befehle. Vor dem Bestätigen den genauen Befehl und den Arbeitsordner prüfen. Befehle können mit Benutzerrechten auch außerhalb des Ordners wirken. Jede Entscheidung gilt nur für die angezeigte Anfrage.
+
+Vorlagen erteilen keine Zustimmung. Eine inaktive oder gesperrte Sitzung darf keine Anfrage bestätigen. Die Warteschlange bleibt auf Leseaufträge beschränkt.
+
+Der Codex-Prüfzweig unterstützt diese Auswahl in der Entwicklungsfassung unter Windows x64 mit CLI 0.175.0. Das gepackte Minimap bleibt bis zur Kontoabnahme beim Leseprofil. Für die gezielte Paketprüfung startet man die App mit `--qualify-codex-tools`. Auch dieser Start gibt keinen Auftrag automatisch frei. Die lokale Prüfung mit `MINIMAP_LOCAL_CODEX=1` benutzt ein temporäres Profil und feste Modellantworten vom lokalen Testserver.
 5. Die Felder nebeneinander öffnen und das Fenster neu laden. Das direkte Terminal darf nur seine erhaltene PTY wieder anbinden. Beendete PTYs lassen sich nicht durch Öffnen ihrer lokalen Kennung neu starten. Die Auswahl der letzten CLI-Unterhaltung ist kein zulässiger Ersatz.
 
 ## Was lokal bleibt

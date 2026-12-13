@@ -212,61 +212,82 @@ it('fragt vor der Codex-Abmeldung und bleibt bei laufender Arbeit angemeldet', a
   wrapper.unmount()
 })
 
-it('behält nach fehlender Übersicht die Ticketzuordnung und wiederholt keinen angenommenen Auftrag', async () => {
-  const { wrapper, api, pinia } = await mountDialog(ticketPreset)
-  const show = vi.spyOn(useNewSessionStore(pinia), 'showAgent').mockImplementation(() => {})
-  const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
-  const agent = session({ id: sessionId, kind: 'native', status: 'free', location: 'app' })
-  const value = parse(conversation, {
-    snapshot: {
-      sessionId,
-      phase: 'free',
-      accountId: 'one',
-      providerId: 'codex',
-      threadId: sessionId,
-      sequence: 0,
-      lastRun: null
-    },
-    history: []
-  })
-  api.answer(native.connection, () => ({ state: 'ready', subscription: true, accountId: value.snapshot.accountId }))
-  api.answer(native.capabilities, () => ({
-    value: {
-      version: '1',
-      features: { stream: 'confirmed', sandbox: 'confirmed' },
-      profiles: ['read-only'],
-      models: [{ id: 'm', efforts: [], defaultEffort: null }]
-    }
-  }))
-  api.answer(native.folders, () => ({ value: [{ key: 'a', path: '/a', busy: false }] }))
-  api.answer(native.open, () => ({ value }))
-  api.answer(native.rename, () => ({ value: true }))
-  api.answer(native.start, () => ({ value }))
-  api.native.overview.mockRejectedValueOnce(new Error('IPC')).mockResolvedValue({ revision: 1, sessions: [agent] })
-  await wrapper.get('select.session-provider').setValue('codex')
-  await flushPromises()
-  await wrapper.get('textarea').setValue('Test')
-  await startButton(wrapper).trigger('click')
-  const move = wrapper.get<HTMLInputElement>('.move-ticket input')
-  expect(move.element.disabled).toBe(true)
-  await flushPromises()
-  expect(move.element.disabled).toBe(true)
-  // Auch eine nachträgliche Änderung des Modells darf die begonnene Zuordnung nicht ersetzen.
-  move.element.checked = false
-  await move.trigger('change')
-  expect(wrapper.get('select.session-kind').attributes('disabled')).toBeDefined()
-  expect(wrapper.get('textarea').attributes('readonly')).toBeDefined()
-  expect(wrapper.findAll('.agent-options select').every((field) => field.attributes('disabled') !== undefined)).toBe(
-    true
-  )
-  expect(startButton(wrapper).text()).toContain('Session öffnen')
-  await startButton(wrapper).trigger('click')
-  await flushPromises()
-  expect(api.native.overview).toHaveBeenCalledTimes(2)
-  expect(api.native.start).toHaveBeenCalledOnce()
-  expect(show).toHaveBeenCalledExactlyOnceWith(agent, { path: ticketPreset.ticket!.path, stage: 'doing' })
-  wrapper.unmount()
-})
+it.each(['read-only', 'approval', 'coding'] as const)(
+  'sendet den ersten Auftrag mit %s genau einmal und behält die Ticketzuordnung',
+  async (profile) => {
+    const { wrapper, api, pinia } = await mountDialog(ticketPreset)
+    const show = vi.spyOn(useNewSessionStore(pinia), 'showAgent').mockImplementation(() => {})
+    const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
+    const agent = session({ id: sessionId, kind: 'native', status: 'free', location: 'app' })
+    const value = parse(conversation, {
+      snapshot: {
+        sessionId,
+        phase: 'free',
+        accountId: 'one',
+        providerId: 'codex',
+        threadId: sessionId,
+        sequence: 0,
+        lastRun: null
+      },
+      history: []
+    })
+    api.answer(native.connection, () => ({ state: 'ready', subscription: true, accountId: value.snapshot.accountId }))
+    api.answer(native.capabilities, () => ({
+      value: {
+        version: '1',
+        features: {
+          stream: 'confirmed',
+          sandbox: 'confirmed',
+          'command-approval': 'confirmed',
+          'file-approval': 'confirmed'
+        },
+        profiles: ['read-only', 'approval'],
+        models: [{ id: 'm', efforts: [], defaultEffort: null }]
+      }
+    }))
+    api.answer(native.folders, () => ({ value: [{ key: 'a', path: '/a', busy: false }] }))
+    api.answer(native.open, () => ({ value }))
+    api.answer(native.rename, () => ({ value: true }))
+    api.answer(native.start, () => ({ value }))
+    api.native.overview.mockRejectedValueOnce(new Error('IPC')).mockResolvedValue({ revision: 1, sessions: [agent] })
+    await wrapper.get('select.session-provider').setValue('codex')
+    await flushPromises()
+    const permissions = wrapper.get<HTMLSelectElement>('.start-profile')
+    expect(permissions.element.value).toBe('read-only')
+    await permissions.setValue(profile)
+    await wrapper.get('textarea').setValue('Test')
+    await startButton(wrapper).trigger('click')
+    const move = wrapper.get<HTMLInputElement>('.move-ticket input')
+    expect(move.element.disabled).toBe(true)
+    await flushPromises()
+    expect(move.element.disabled).toBe(true)
+    // Auch eine nachträgliche Änderung des Modells darf die begonnene Zuordnung nicht ersetzen.
+    move.element.checked = false
+    await move.trigger('change')
+    expect(wrapper.get('select.session-kind').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('textarea').attributes('readonly')).toBeDefined()
+    expect(wrapper.findAll('.agent-options select').every((field) => field.attributes('disabled') !== undefined)).toBe(
+      true
+    )
+    expect(startButton(wrapper).text()).toContain('Session öffnen')
+    await startButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(api.native.overview).toHaveBeenCalledTimes(2)
+    expect(api.native.start).toHaveBeenCalledOnce()
+    expect(api.native.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: {
+          profile: profile === 'coding' ? 'approval' : profile,
+          model: 'm',
+          effort: null,
+          ...(profile === 'coding' ? { shell: true } : {})
+        }
+      })
+    )
+    expect(show).toHaveBeenCalledExactlyOnceWith(agent, { path: ticketPreset.ticket!.path, stage: 'doing' })
+    wrapper.unmount()
+  }
+)
 it.each([
   ['rate-limited', 'Kontingent'],
   ['not-entitled', 'keinen Codex-Zugang'],

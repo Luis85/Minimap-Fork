@@ -8,7 +8,7 @@ import { toolEvents } from './tool-event'
 import { approvals } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
 
-function policy({ profile, cwd }: NativeStart['config']) {
+function policy({ profile, cwd }: NativeStart['config'], tools: boolean) {
   if (profile === 'workspace')
     return {
       approvalPolicy: 'never',
@@ -21,7 +21,8 @@ function policy({ profile, cwd }: NativeStart['config']) {
       }
     }
   return {
-    approvalPolicy: profile === 'approval' ? 'untrusted' : 'never',
+    // Bei aktiver Shell werden Anfragen auch im Leseprofil gestellt und dort stets abgelehnt.
+    approvalPolicy: tools ? 'untrusted' : 'never',
     sandboxPolicy: { type: 'readOnly', networkAccess: false }
   }
 }
@@ -31,6 +32,7 @@ export function createTurn(
   rpc: Rpc,
   threadId: string,
   known: Map<string, string>,
+  tools: boolean,
   emit: (body: object) => void,
   finish: () => void
 ) {
@@ -107,7 +109,7 @@ export function createTurn(
       model,
       cwd,
       ...(effort ? { effort } : {}),
-      ...policy(input.config),
+      ...policy(input.config, tools),
       input: context.value
     })
     if ('reason' in response) return response

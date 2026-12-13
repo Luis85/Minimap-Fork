@@ -15,7 +15,13 @@ export function nextOptions(data: NativeCapabilities, previous?: NativeDraft['op
   if (!model || !data.profiles.includes('read-only')) return
   const { effort } = selectModel(model, previous?.effort ?? null)
   const profile = previous?.profile === 'approval' && canApprove(data) ? 'approval' : 'read-only'
-  return { model: model.id, effort, profile } satisfies NativeDraft['options']
+  const shell = profile === 'approval' && previous?.shell && data.features['command-approval'] === 'confirmed'
+  return {
+    model: model.id,
+    effort,
+    profile,
+    ...(shell ? { shell: true as const } : {})
+  } satisfies NativeDraft['options']
 }
 
 export function referenceLabel(reference: NativeDraft['references'][number]): string {
