@@ -73,7 +73,7 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
-import { browserTabsOf, createAppStudioTool, type StudioAppParts } from './studio-parts'
+import { createAppStudio, type StudioAppParts } from './studio-parts'
 import { createWindowScopes } from '../page/window-scope'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
@@ -197,9 +197,9 @@ function build(
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
-  const browser = own(
-    browserTabsOf({ parts, appFiles, files, watcher, log, appData, scopeOf }, () => ({ sessions, registry }))
-  )
+  const later = () => ({ sessions, registry })
+  const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
+  const { browser, studioTool } = studio
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     attachSession: attach,
@@ -326,10 +326,6 @@ function build(
     log
   })
   own(sessions)
-  // Das Studio-Werkzeug `report_result` (design-studio/24): Token je Start, vor jedem Wecken ein neues.
-  const studioTool = own(
-    createAppStudioTool({ host: parts.studioTool?.(appFiles), appData, files, platform, cli, log, browser, scopeOf })
-  )
   // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
   const actions = sessionActions(sessions, {
     platform,
@@ -411,8 +407,7 @@ function build(
         workspaceLibrary: createWorkspaceLibrary(appData, log),
         log,
         startReport,
-        browser,
-        studioTool
+        ...studio
       })
     )
   }
