@@ -545,7 +545,8 @@ body.diff-mono .diff tr.del .tx, body.diff-mono .diff tr.del .mk { color: var(--
     </div>
     <h2>Runde 3: Übersicht der Branches</h2>
     <div class="proto-row">
-      <label><input type="radio" name="brui" value="section" checked> Abschnitt in der Leiste</label>
+      <label><input type="radio" name="brui" value="mix" checked> Mischung: lokal im Menü, Remote im Feld</label>
+      <label><input type="radio" name="brui" value="section"> Abschnitt in der Leiste</label>
       <label><input type="radio" name="brui" value="picker"> Größere Branch-Auswahl</label>
       <label><input type="radio" name="brui" value="view"> Ansicht im Feld</label>
     </div>
@@ -725,7 +726,7 @@ const S = {
   pullConflict: true,
   claude: null, // Session „Konflikte lösen“: { state: 'running'|'free' }
   delUi: 'menu',
-  brUi: 'section', // section | picker | view
+  brUi: 'mix', // mix | section | picker | view
   remotes: [],
   remoteAll: false,
   view: null, // 'branches': Ansicht im Feld
@@ -917,7 +918,7 @@ function renderStatus() {
 }
 
 function renderWorkspace() {
-  if (S.view === 'branches' && !S.diff) return renderBranchesView()
+  if ((S.view === 'branches' || S.view === 'remotes') && !S.diff) return renderBranchesView(S.view === 'remotes')
   if (S.diff) return renderDiff()
   const tile = (status, word, title, lines) => `<article class="session status-${status}">
     <h2 class="title">${esc(title)}</h2>
@@ -1373,10 +1374,11 @@ function push() {
 const currentBranch = () => repo().branch
 function branchMenu(anchor) {
   const cur = currentBranch()
-  const items = [...(S.brUi === 'view' ? [{ label: 'Alle Branches', run: () => { S.view = 'branches'; S.diff = null; log('git for-each-ref --format=… refs/heads refs/remotes/origin'); render() } }] : []), { label: 'Neuer Branch …', run: newBranch }, ...(S.delUi === 'menu' ? [{ label: 'Branch löschen …', run: deleteBranch }] : []), '-', { heading: 'Lokal' }]
+  const syncText = (b) => { const isCur = b.name === cur; const a = isCur ? S.ahead : b.a || 0, bh = isCur ? S.behind : b.b || 0; return [a ? '↑' + a : '', bh ? '↓' + bh : ''].filter(Boolean).join(' ') }
+  const items = [...(S.brUi === 'mix' ? [{ label: 'Remote-Branches', hint: `origin ${S.remotes.length}`, run: () => { S.view = 'remotes'; S.diff = null; log('git for-each-ref --format=… refs/remotes/origin'); render() } }] : []), ...(S.brUi === 'view' ? [{ label: 'Alle Branches', run: () => { S.view = 'branches'; S.diff = null; log('git for-each-ref --format=… refs/heads refs/remotes/origin'); render() } }] : []), { label: 'Neuer Branch …', run: newBranch }, ...(S.delUi === 'menu' ? [{ label: 'Branch löschen …', run: deleteBranch }] : []), '-', { heading: 'Lokal' }]
   S.branches.slice().sort((a, b) => (a.name === cur ? -1 : b.name === cur ? 1 : b.t - a.t)).forEach((b) => items.push(
-    b.name === cur ? { label: b.name, mono: true, checked: true, branch: b.name, run: () => {} }
-    : { label: b.name, mono: true, branch: b.name, hint: b.worktree ? `in Worktree ${b.worktree}` : when(b.t), disabled: !!b.worktree, run: () => switchBranch(b.name) }))
+    b.name === cur ? { label: b.name, mono: true, checked: true, branch: b.name, hint: S.brUi === 'mix' ? syncText(b) : '', run: () => {} }
+    : { label: b.name, mono: true, branch: b.name, hint: b.worktree ? `in Worktree ${b.worktree}` : S.brUi === 'mix' && syncText(b) ? `${syncText(b)} · ${when(b.t)}` : when(b.t), disabled: !!b.worktree, run: () => switchBranch(b.name) }))
   openMenu(anchor, items, { long: true })
   log('git for-each-ref --format=%(refname:short)%00%(committerdate:unix)%00%(worktreepath) refs/heads')
 }
@@ -1573,7 +1575,7 @@ function openPicker(anchor) {
 }
 
 /* Variante „Ansicht im Feld“ */
-function renderBranchesView() {
+function renderBranchesView(remoteOnly = false) {
   const cur = currentBranch()
   const local = sortedLocal()
   const row = (b) => {
@@ -1586,20 +1588,20 @@ function renderBranchesView() {
   }
   const rrow = (r) => {
     const local = S.branches.find((b) => b.up === 'origin/' + r.name)
-    return `<tr><td class="mono name" title="origin/${esc(r.name)}">${esc(r.name)}</td><td class="muted">${local ? `lokal: <span class="mono">${esc(local.name)}</span>` : ''}</td><td></td>
+    return `<tr><td class="mono name" title="origin/${esc(r.name)}">${esc(r.name)}</td><td class="muted">${local ? `${remoteOnly ? '' : 'lokal: '}<span class="mono">${esc(local.name)}</span>` : '–'}</td><td></td>
       <td class="muted">${when(r.t)} · ${esc(r.author)}</td>
       <td><div class="acts">${local ? '' : `<button type="button" class="button small quiet" data-bremote-co="${esc(r.name)}">Auschecken</button>`}</div></td></tr>`
   }
   $('#workspace').innerHTML = `<div class="field">
     <header class="bar"><div class="bar-content">
-      <div class="identity"><h1 class="title">Branches</h1>
-        <p class="facts"><span class="fact">${local.length} lokal</span><span class="fact">${S.remotes.length} auf origin</span><span class="fact">Stand: ${fetchedText()}</span></p></div>
-      <div class="actions"><button type="button" class="button small" data-act="newbranch">Neuer Branch …</button><button type="button" class="button small" data-act="fetch">Fetch</button><button type="button" class="icon-button" data-act="close-view" aria-label="Branches schließen" title="Branches schließen">${icon('close')}</button></div>
+      <div class="identity"><h1 class="title">${remoteOnly ? 'Remote-Branches' : 'Branches'}</h1>
+        <p class="facts">${remoteOnly ? `<span class="fact mono">origin</span><span class="fact">${S.remotes.length} Branches</span>` : `<span class="fact">${local.length} lokal</span><span class="fact">${S.remotes.length} auf origin</span>`}<span class="fact">Stand: ${fetchedText()}</span></p></div>
+      <div class="actions">${remoteOnly ? '' : '<button type="button" class="button small" data-act="newbranch">Neuer Branch …</button>'}<button type="button" class="button small" data-act="fetch">Fetch</button><button type="button" class="icon-button" data-act="close-view" aria-label="${remoteOnly ? 'Remote-Branches' : 'Branches'} schließen" title="Schließen">${icon('close')}</button></div>
     </div></header>
     <div class="branch-table-wrap"><table class="branch-table">
-      <thead><tr><th>Branch</th><th>Upstream</th><th>↑↓</th><th>Letzter Commit</th><th></th></tr></thead>
-      <tbody><tr class="group"><td colspan="5">Lokal ${local.length}</td></tr>${local.map(row).join('')}
-      <tr class="group"><td colspan="5">origin ${S.remotes.length}</td></tr>${S.remotes.map(rrow).join('')}</tbody>
+      <thead><tr><th>Branch</th><th>${remoteOnly ? 'Lokal' : 'Upstream'}</th><th>${remoteOnly ? '' : '↑↓'}</th><th>Letzter Commit</th><th></th></tr></thead>
+      <tbody>${remoteOnly ? '' : `<tr class="group"><td colspan="5">Lokal ${local.length}</td></tr>${local.map(row).join('')}
+      <tr class="group"><td colspan="5">origin ${S.remotes.length}</td></tr>`}${S.remotes.map(rrow).join('')}</tbody>
     </table></div>
   </div>`
 }
@@ -1801,7 +1803,7 @@ $('#opt-sessions').addEventListener('change', (e) => { S.sessions = e.target.che
 $('#opt-auth').addEventListener('change', (e) => { S.auth = e.target.checked })
 $('#opt-pullconflict').addEventListener('change', (e) => { S.pullConflict = e.target.checked })
 function applyLook() { document.body.classList.toggle('diff-green', S.diffc === 'green'); document.body.classList.toggle('diff-mono', S.diffc === 'mono') }
-document.querySelectorAll('input[name="brui"]').forEach((el) => el.addEventListener('change', () => { S.brUi = el.value; if (S.brUi !== 'view') S.view = null; render() }))
+document.querySelectorAll('input[name="brui"]').forEach((el) => el.addEventListener('change', () => { S.brUi = el.value; if (S.brUi !== 'view' && S.brUi !== 'mix') S.view = null; render() }))
 document.querySelectorAll('input[name="delui"]').forEach((el) => el.addEventListener('change', () => { S.delUi = el.value }))
 document.querySelectorAll('input[name="diffc"]').forEach((el) => el.addEventListener('change', () => { S.diffc = el.value; applyLook() }))
 document.querySelectorAll('input[name="lanes"]').forEach((el) => el.addEventListener('change', () => { S.lanes = el.value; renderGit() }))
@@ -1862,7 +1864,8 @@ function fromHash() {
   if (p.has('auth')) { S.auth = true; $('#opt-auth').checked = true }
   if (p.has('nosessions')) { S.sessions = false; $('#opt-sessions').checked = false }
   resetData()
-  if (p.has('brui')) S.brUi = ['section', 'picker', 'view'].includes(p.get('brui')) ? p.get('brui') : 'section'
+  if (p.has('brui')) S.brUi = ['mix', 'section', 'picker', 'view'].includes(p.get('brui')) ? p.get('brui') : 'mix'
+  if (p.has('remoteview')) { S.brUi = 'mix'; S.view = 'remotes' }
   if (p.has('branchview')) { S.brUi = 'view'; S.view = 'branches' }
   if (p.has('allremotes')) S.remoteAll = true
   $(`input[name="brui"][value="${S.brUi}"]`).checked = true

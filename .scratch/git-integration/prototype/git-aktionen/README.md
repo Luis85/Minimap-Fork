@@ -18,7 +18,9 @@ Mit `#stress` sieht man den Unterschied bei 40 Änderungen: In B rutscht das Com
 
 ## Runde 3: Übersicht der Branches
 
-Drei Varianten, umschaltbar in der Prototyp-Leiste („Runde 3“) oder mit `&brui=section|picker|view`. Jede zeigt die lokalen Branches (✓ der aktuelle, ↑↓ zum Upstream, „Worktree …“, „kein Upstream“) und die Branches auf origin (Stand des letzten Fetch; „lokal“, wenn ein lokaler Branch ihm folgt).
+**Mischung (Wunsch des Nutzers, jetzt Standard, `&brui=mix`):** Das Menü unter dem Branch-Namen zeigt die lokalen Branches direkt, mit ✓, ↑↓ zum Upstream und Zeit; Branches in einem Worktree gesperrt. Ganz oben „Remote-Branches · origin 8“ öffnet die Tabelle im Feld nur mit den Branches auf origin: Branch, lokaler Branch, der ihm folgt, letzter Commit mit Autor, „Auschecken“, wenn es noch keinen lokalen gibt (`#remoteview`).
+
+Die drei Varianten davor, umschaltbar in der Prototyp-Leiste („Runde 3“) oder mit `&brui=section|picker|view`: Jede zeigt die lokalen Branches (✓ der aktuelle, ↑↓ zum Upstream, „Worktree …“, „kein Upstream“) und die Branches auf origin (Stand des letzten Fetch; „lokal“, wenn ein lokaler Branch ihm folgt).
 
 - **Abschnitt in der Leiste** (`#brui=section`): „Branches“ zwischen „Änderungen“ und „Stashes“, Gruppen „Lokal“ und „origin“ (fünf, dann „+n weitere“). Klick auf einen Branch: Wechseln, Name kopieren, Löschen …; auf einen Branch von origin: „Lokal auschecken“ (`git switch --track`). ＋ an „Lokal“ legt einen Branch an, ⟳ an „origin“ holt.
 - **Größere Branch-Auswahl** (`#picker`, `#picker&remotetab`): Klick auf den Branch-Namen im Kopf öffnet eine Liste mit Suche und den Reitern „Lokal“ und „origin“; Klick wechselt bzw. checkt aus, Rechtsklick auf einen lokalen Branch zeigt das Menü mit „Löschen …“.
