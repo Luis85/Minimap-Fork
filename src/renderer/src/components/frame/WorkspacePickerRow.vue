@@ -18,8 +18,7 @@ const summary = computed(() => {
   const { used, total } = previewCounts(props.entry.layout)
   const words = t.value.workspace
   if (props.entry.preset) return words.count(total)
-  const count = words.occupied(used, total)
-  return props.entry.layout?.fixed ? words.fixedName(count) : count
+  return words.occupied(used, total)
 })
 const actions = computed(() => t.value.workspace.actions(props.entry.name))
 </script>

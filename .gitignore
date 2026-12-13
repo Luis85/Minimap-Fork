@@ -32,3 +32,4 @@ docs/research
 
 # Python
 __pycache__/
+/.minimap/chats/
