@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 30: Zustellung, Anspruch und Ergebnis koordinieren
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] MCP-Übernahme und automatischer Start schließen sich auch nach Neustart aus.
-- [ ] Abgelaufene Ansprüche vor und nach Arbeitsbeginn unterscheiden. Empfang schließt keinen Auftrag ab.
+- [x] MCP-Übernahme und automatischer Start schließen sich auch nach Neustart aus.
+- [x] Abgelaufene Ansprüche vor und nach Arbeitsbeginn unterscheiden. Empfang schließt keinen Auftrag ab.
 
 ## Comments
 
@@ -30,3 +30,5 @@ stage: build
 - 12.12.2026 · 052774378 · Erste Gesamtprüfung. Kürzen des Journals ohne Wechsel der Datei konnte erneute Zustellung ermöglichen. Ein unabhängiger Nachweis für Größe und Hash sperrt nicht belegte Zustände. 15 gezielte Tests bestanden.
 
 - 12.12.2026 · 07013e8e5, 105fad11e, 314d07463 · Korrekturen aus der ersten unabhängigen Prüfung. Neuer Commit auf demselben Branch lässt den Anspruch bestehen. Unklare Ausgänge erfordern eine menschliche Bestätigung und einen Grund. Eine alte Quittung darf den geklärten Zustand nicht ersetzen.
+
+- 13.12.2026 · Exklusiver Anspruch, Fristablauf, Handlungsbeginn, unklarer Ausgang, Kürzung und Wiederherstellung geprüft. Der Lesezähler lief bei paralleler Startaktualisierung voraus. Ein gesteuerter Timer isoliert jetzt das Dateiereignis. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

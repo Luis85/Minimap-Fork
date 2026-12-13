@@ -48,7 +48,7 @@ Q174 in frischem Projekt: Architektur und Reviewer aus Vorlagen anlegen, fremden
 
 ## Messplan
 
-Windows x64 und macOS arm64 separat. Betriebssystem, CPU, Speicher, Node, Build und Datenträger dokumentieren. Mit 100 Unterhaltungen und 10.000 Nachrichten jeweils Kaltstart und warmen Lauf trennen. 20 Stichproben je Latenz, p95 per Nearest Rank, alle Werte einschließlich Abbrüchen aufbewahren. Noch keine V2-Messwerte.
+Windows x64 und macOS arm64 separat. Betriebssystem, CPU, Speicher, Node, Build und Datenträger dokumentieren. Mit 100 Unterhaltungen und 10.000 Nachrichten jeweils Kaltstart und warmen Lauf trennen. 20 Stichproben je Latenz, p95 per Nearest Rank, alle Werte einschließlich Abbrüchen aufbewahren. [Windows-Messwerte und verbleibende Prüfungen](../research/agent-inbox-v2/39-matrix.md).
 
 | Messung | Ziel |
 |---|---|

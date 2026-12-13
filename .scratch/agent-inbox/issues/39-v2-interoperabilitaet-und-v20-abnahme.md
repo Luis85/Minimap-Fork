@@ -16,7 +16,7 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Leitfall und gesamte Interoperabilitätsmatrix unter Windows protokollieren.
+- [x] Leitfall und gesamte Interoperabilitätsmatrix unter Windows protokollieren.
 - [ ] Vor Freigabe Leitfall und gesamte Interoperabilitätsmatrix auf macOS protokollieren.
 - [ ] Messwerte je Plattform dokumentieren.
 - [ ] Vor Freigabe zehn Aufgaben der menschlichen Bedienprobe mit Befunden dokumentieren.
@@ -38,3 +38,6 @@ stage: build
 - 12.12.2026 · 8a6102202 · Nachprüfung der Fake-Stufe. Der erste Inbox-Nachlauf meldete 10/15 bestanden. Die Aktion Abbrechen im Git-Dialog und die Wiederherstellung im Testprofil waren fehlerhaft behandelt. Nach expliziter Prüfung der Veröffentlichung, Isolierung der Pausen pro Unterhaltung und Öffnen über den Ordnerumschalter bestanden alle 15 Agent-Inbox-Fälle in 4,4 min. Der vorangehende App-Build und die Änderungen an den Testskripten sind getrennt.
 
 - 12.12.2026 · c21a2ac5a · Gesamtprüfung und Korrekturlauf. `npm run check` erreichte die Abdeckungsprüfung. `Test Files 8 failed | 757 passed (765)`, `Tests 12 failed | 8625 passed | 34 skipped (8671)`. Fehler in InboxDelivery, feste-texte, ergebnisformen, anker-mit-rueckfall, v-html-abgesichert, setup, mcp und interoperability. Nach Korrekturen 49/49 in den ersten sieben Suiten und 7/7 bei der Interoperabilität. `quality:change` zuvor mit geschätzter Abdeckung rot, darunter doppelte Socket-Prüfungen und Komplexität in checkpoint.ts, behoben in e7a2aa970. Keine Abnahme ohne erneute Gesamtprüfung.
+
+- 13.12.2026 · Gesamtlauf auf 7015e1cb0 mit 8.690 bestandenen Tests und vier Fehlschlägen. Dreimal delivery-crash.test.ts mit fehlender Meldung „Persistenzgrenze erreicht“ und dispatch.test.ts:215 mit „expected +0 to be 1“. Die Vorübersetzung der Absturz-Fixture (16b0599bd) und die gesteuerte Uhr des Beobachtertests (0b4d59b3a) behielten Fristen und Prüfungen bei. Gesamtlauf danach grün. Desktop-Nachmessung und MCP-Paketwerte stehen in der [Matrix](../research/agent-inbox-v2/39-matrix.md).
+- 13.12.2026 · Windows-Matrix erfolgreich. macOS-Matrix und Messwerte, zehn menschliche Aufgaben sowie die verfehlten Leistungsziele bleiben offen. [Messwerte und Gegenproben](../research/agent-inbox-v2/39-matrix.md). `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

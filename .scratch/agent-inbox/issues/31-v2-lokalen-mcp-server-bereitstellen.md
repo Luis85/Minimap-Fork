@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 31: Lokalen MCP-Server bereitstellen
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Alle V2.0-Werkzeuge aus dem Vertrag mit Cursor, Ergebnis und Ablehnungsgrund prüfen.
-- [ ] Offline-Beleg, fremde Identität und parallele Clients in isoliertem Profil testen.
+- [x] Alle V2.0-Werkzeuge aus dem Vertrag mit Cursor, Ergebnis und Ablehnungsgrund prüfen.
+- [x] Offline-Beleg, fremde Identität und parallele Clients in isoliertem Profil testen.
 
 ## Comments
 
@@ -28,3 +28,5 @@ stage: build
 - 12.12.2026 · 75fc28524, c3fbb9c84 · Korrekturen aus der ersten unabhängigen Prüfung. Belegschema für action_id und knappe Markdown-Antworten ergänzt. Unterbrochene Ablage des Publikationsbelegs wird an einem bestätigten Schreibauftrag erkannt. 14 gezielte Prüfungen zur Wiederherstellung bestanden.
 
 - 12.12.2026 · 33e4d7f7f · Zweite Gesamtprüfung. Die Agentensuche berücksichtigt den aktuellen Pausenzustand und fehlende Ausführung. 11 fokussierte Regressionstests im Prüfarbeitsbaum bestanden.
+
+- 13.12.2026 · 13 Kernwerkzeuge, Cursor, Ablehnungen, Postfach und Übernahme über getrennte Clients geprüft. Mit 44 kommt begrenztes Warten hinzu. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 41: Fortsetzungen und parallele Delegation
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Alle, erstes und kein Ergebnis samt Neustart und doppelter Rückgabe testen.
-- [ ] Einmalige Fortsetzung und ruhendes Warten ohne Modellverbrauch nachweisen.
+- [x] Alle, erstes und kein Ergebnis samt Neustart und doppelter Rückgabe testen.
+- [x] Einmalige Fortsetzung und ruhendes Warten ohne Modellverbrauch nachweisen.
 
 ## Comments
 
@@ -26,3 +26,5 @@ stage: build
 - 12.12.2026 · 64b0953d0 · Zweite Gesamtprüfung. Verwaltete Delegation mit mehreren zugelassenen Zielen erprobt, einschließlich doppelter Bestätigungen.
 
 - 12.12.2026 · ce7a09833 · Gesamtprüfung und Korrekturlauf. Drei Fälle der parallelen Delegation hatten im Gesamtlauf 120 s überschritten. In der Testumgebung ohne Git entfallen Suchen in Elternordnern. Unabhängige Postfächer werden parallel gelesen. Alle sieben Interoperabilitätsfälle bestanden bei unveränderten Zeitgrenzen.
+
+- 13.12.2026 · Alle, erstes oder kein Ergebnis aus zwei Postfächern mit Neustart und doppelter Bestätigung geprüft. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

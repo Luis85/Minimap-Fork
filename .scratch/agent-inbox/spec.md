@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 ## V2 · Asynchrone Zusammenarbeit
 
-[Entscheidungen Q35–Q201](specs/agent-inbox-v2.md) · [Architektur und MCP](specs/inbox-v2-vertrag.md) · [Meilensteine, Tickets und Abnahme](specs/inbox-v2-lieferplan.md) · [Clickdummy V2](prototype/agent-inbox-v2/README.md)
+[Entscheidungen Q35–Q203](specs/agent-inbox-v2.md) · [Architektur und MCP](specs/inbox-v2-vertrag.md) · [Meilensteine, Tickets und Abnahme](specs/inbox-v2-lieferplan.md) · [Clickdummy V2](prototype/agent-inbox-v2/README.md) · [Umsetzung und Prüfnachweise](specs/inbox-v2-uebergabe.md)
 
 ## V1 · Bestand und Abnahme
 

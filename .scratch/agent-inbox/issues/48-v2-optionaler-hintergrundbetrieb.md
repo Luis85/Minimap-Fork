@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 48: Optionaler Hintergrundbetrieb
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Ohne Opt-in keine Ausführung nach Schließen des letzten Fensters.
-- [ ] Mit Opt-in Systemstatus, Notstopp und Wiederanlauf mit isoliertem Ersatzprovider nachweisen.
+- [x] Ohne Opt-in keine Ausführung nach Schließen des letzten Fensters.
+- [x] Mit Opt-in Systemstatus, Notstopp und Wiederanlauf mit isoliertem Ersatzprovider nachweisen.
 
 ## Comments
 
@@ -26,3 +26,5 @@ stage: build
 - 12.12.2026 · 4674a4433 · Erste Gesamtprüfung. `npm run check` endete nach erfolgreichem Abhängigkeits-, Format- und Typcheck in ESLint. `InboxBackground.vue:19:5` meldete `Eine Komponente und ein Composable ändern nichts am Backend: Was Daten ändert, geht über einen Store (technik/138)`. Noch kein Abdeckungs- oder Buildnachweis.
 
 - 12.12.2026 · 331063d8c · Korrekturen aus der ersten unabhängigen Prüfung. Zustandsänderungen über den Store geleitet. Die gezielten Tests für Umschalten, Lesefehler und abgelehnte Einstellung bestanden.
+
+- 13.12.2026 · Opt-in, fehlende Einwilligung, Notstopp und Wiederanlauf mit Ersatzprovider geprüft. Tray und Tastatur am Zielsystem zusätzlich manuell prüfen. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

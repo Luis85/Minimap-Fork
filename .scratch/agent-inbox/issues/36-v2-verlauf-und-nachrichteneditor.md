@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 36: Verlauf und Nachrichteneditor
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Nur vollständige Publikationen anzeigen. Entwürfe, Antwortziele und Empfängerchips wiederherstellen.
-- [ ] Runden, pausierte Aktivierungen, Referenzen, Übergaben, Tastatur und Schreibfehler durchspielen.
+- [x] Nur vollständige Publikationen anzeigen. Entwürfe, Antwortziele und Empfängerchips wiederherstellen.
+- [x] Runden, pausierte Aktivierungen, Referenzen, Übergaben, Tastatur und Schreibfehler durchspielen.
 
 ## Comments
 
@@ -28,3 +28,5 @@ stage: build
 - 12.12.2026 · 0b8791b98 · Korrekturen aus der ersten unabhängigen Prüfung. Neue Unterhaltung, gezieltes Schreiben und Auftrag sichern getrennte Entwürfe. Normale Antworten beginnen passiv. Externe Fehlschläge zählen auch bei null eigenen Versuchen.
 
 - 12.12.2026 · f53baeadf · Nachprüfung der Fake-Stufe. Der ursprüngliche Test suchte einen falschen exakten zugänglichen Namen für den optionalen Git-Dialog. Nach Korrektur bestand 41 einschließlich Suche, Öffnen und Schließen der Referenzauswahl ohne Lageänderung.
+
+- 13.12.2026 · Nachrichten, Entwürfe, Referenzmenü, Empfänger, Runde, Antwort und Fehlerpfade geprüft. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 32: Verwaltete Ausführungen anbinden
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Nur freigegebene Inbox-Werkzeuge und begrenzten Kontext mit Ersatz-CLI nachweisen.
-- [ ] Unbekannte Startoptionen verweigern. Zentrale Schreibreservierung und unveränderte Provider-Konfiguration prüfen.
+- [x] Nur freigegebene Inbox-Werkzeuge und begrenzten Kontext mit Ersatz-CLI nachweisen.
+- [x] Unbekannte Startoptionen verweigern. Zentrale Schreibreservierung und unveränderte Provider-Konfiguration prüfen.
 
 ## Comments
 
@@ -26,3 +26,5 @@ stage: build
 - 12.12.2026 · 5264ff859 · Integration der fünften Welle. Die Gegenprobe im Git-Repository reproduzierte den ungleichen Versionsvergleich. Nach Bindung an die bestätigte Branch- und Commit-Kombination bestanden alle sieben Dispatch-Tests.
 
 - 12.12.2026 · bee30d5af, 956ba12b2 · Nachprüfung der Fake-Stufe. Der Fake-Build injiziert den Testbefehl. Die Produktion verweigert fehlende Programme. Fake-E2E 42 und 43 bestanden mit expliziter Zustimmung in der Oberfläche.
+
+- 13.12.2026 · Ersatz-CLI, einmalige Bindung, Kontextgrenzen und Schreibreservierung geprüft. Keine Live-Freigabe vorausgesetzt. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

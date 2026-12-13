@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 16: Vertagen und Suche im Inhalt (P1)
@@ -16,12 +16,12 @@ Plan: [spec.md](../spec.md), Q26, D12, MI-17.
 
 ## Abnahmekriterien
 
-- [ ] „Vertagen …“ an einer Frage mit Zeitpunkt; sie erscheint dann wieder, ohne doppeltes Item (MI-17).
-- [ ] Suche nach Inhalt, Agent und Referenz, ohne die Liste zu blockieren.
-- [ ] Unit-Tests für die Wiedervorlage; e2e für Vertagen und Wiedererscheinen.
+- [x] „Vertagen …“ an einer Frage mit Zeitpunkt; sie erscheint dann wieder, ohne doppeltes Item (MI-17).
+- [x] Suche nach Inhalt, Agent und Referenz, ohne die Liste zu blockieren.
+- [x] Unit-Tests für die Wiedervorlage; e2e für Vertagen und Wiedererscheinen.
 
-- [ ] Fälligkeit, Rücknahme, Änderung und Erledigung auf anderem Weg über Fenster und Neustart ohne Doppelzählung prüfen. Kein Modellaufruf.
-- [ ] Lokaler Index mit Operatoren und abwählbaren Chips findet Inhalte, Referenzen, Agenten, Aufträge und Archiv. Treffer öffnet die konkrete Nachricht. Transkripte bleiben ausgeschlossen.
+- [x] Fälligkeit, Rücknahme, Änderung und Erledigung auf anderem Weg über Fenster und Neustart ohne Doppelzählung prüfen. Kein Modellaufruf.
+- [x] Lokaler Index mit Operatoren und abwählbaren Chips findet Inhalte, Referenzen, Agenten, Aufträge und Archiv. Treffer öffnet die konkrete Nachricht. Transkripte bleiben ausgeschlossen.
 
 ## Comments
 
@@ -32,3 +32,5 @@ Plan: [spec.md](../spec.md), Q26, D12, MI-17.
 - 12.12.2026 · 73cb26144, ff37acb31 · Gebaut in Welle 3, Prüfung am Ende. 22 gezielte Tests bestanden, einschließlich Projektion über 10.000 Nachrichten, Fälligkeit nach Neustart und Auswahl von Suchtreffern. Ersatz-E2E 46 angelegt, Durchführung im Gesamtlauf.
 
 - 12.12.2026 · 8a6102202 · Nachprüfung der Fake-Stufe. Fake-E2E 46 erfolgreich. Suche und Rückkehr genau eines fälligen Eintrags geprüft.
+
+- 13.12.2026 · Snooze, Suche mit Archiv und Filtern, 10.000 Projektionen und Fake-E2E 46. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

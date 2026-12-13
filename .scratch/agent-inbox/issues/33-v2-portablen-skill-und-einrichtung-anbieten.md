@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 33: Portablen Skill und Einrichtung anbieten
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Vorschau, Auswahl, erneute Einrichtung und Widerruf bewahren Nutzerdateien.
-- [ ] Skill demonstriert Datei- und MCP-Weg mit Abholung, Antwort, Eskalation und Prüfpunkten ohne Polling.
+- [x] Vorschau, Auswahl, erneute Einrichtung und Widerruf bewahren Nutzerdateien.
+- [x] Skill demonstriert Datei- und MCP-Weg mit Abholung, Antwort, Eskalation und Prüfpunkten ohne Polling.
 
 ## Comments
 
@@ -26,3 +26,5 @@ stage: build
 - 12.12.2026 · dea19388a · Integration der fünften Welle. `TS2339` bei `AppDataRead.value` durch Prüfung des Zustands behoben. Zwölf gezielte Prüfungen bestanden.
 
 - 12.12.2026 · 8f0c64db6, 92611ae3c · Nachprüfung der fünften Welle. `TS2322` im Setup-Test durch feste Protokollversion korrigiert. Einstieg, Manifest und Skriptprüfung enthalten die Deklaration für die Paketprüfung. Vor der letzten Aufteilung von Dispatch und MCP bestanden 51 fokussierte Tests.
+
+- 13.12.2026 · Einrichtung mit Vorschau und Widerruf sowie erhaltene Nutzerdateien geprüft. Das installierte Programm wird separat vom Koordinator geprüft. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

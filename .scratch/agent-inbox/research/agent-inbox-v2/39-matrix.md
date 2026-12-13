@@ -113,3 +113,36 @@ Alle Zeitreihen sind vollständig. Die gemessenen Bedienzeiten und der Leerlauf 
 | Leerlauf, Mittelwert | 4,87 % | 1,12 % | < 1 % |
 
 Die Laufzeiten enthalten Bedienung über Playwright und zwei Animationsbilder. Die Nebenlast war nicht konstant. Aus der Dauer der ersten Suche allein lässt sich kein Erreichen des Ziels vom Öffnen bis zur Durchsuchbarkeit ableiten. Die vollständige Ersterfassung und die sichtbare Aktualisierung nach Dateipublikation bleiben die größten Hürden. Diese Reihe umfasst keine macOS-Werte und keine menschliche Bedienprobe.
+
+## Abschlussmessung am 13.12.2026
+
+Windows x64, gleiche Hardware und Datenmenge. Der [Desktoplauf](39-desktop-windows-abschluss.json) nutzte den Electron-Testaufbau mit Ersatzprovider. Der [MCP-Lauf](39-mcp-windows-paket.json) verwendete das Programm aus dem entpackten Windows-Paket, ein isoliertes Profil und den SDK-Client. Die Einrichtung der Verbindung zählt nicht zur Werkzeuglatenz. Die Serien wurden nacheinander ausgeführt, die Hintergrundlast ist nicht normiert. Frühere Läufe und der erste Abbruch bleiben oben dokumentiert.
+
+| Messung | Ergebnis | Ziel | Befund |
+| --- | ---: | ---: | --- |
+| Öffnen mit Index, p95 | 285 ms | ≤ 300 ms | erreicht |
+| Ersterfassung bis vollständiger Bestand | 65.786 ms | ≤ 10.000 ms bis durchsuchbar | verfehlt |
+| Erster Suchaufruf danach | 315 ms | separat | kein Kaltstart |
+| Wechsel, p95 | 366 ms | ≤ 100 ms | verfehlt |
+| Suche, p95 | 300 ms | ≤ 150 ms | verfehlt |
+| Publikation bis sichtbar, p95 | 1.551 ms | ≤ 500 ms | verfehlt |
+| MCP-Publikation bis Beleg, p95 | 344,30 ms | ≤ 250 ms | verfehlt |
+| Agentensuche über MCP, p95 | 55,73 ms | ≤ 100 ms | erreicht |
+| Leerlauf, Mittelwert | 1,10 % | < 1 % | verfehlt |
+
+Die erste MCP-Entdeckung dauerte 48,75 ms, die erste Publikation 309,49 ms. Die Desktop-Fixture benötigte 4.879 ms für die Testdaten. Die Folgewerte beruhen jeweils auf 20 Proben, einschließlich der Leerlaufmessung. Vor der Freigabe sind die verbleibenden Zeitüberschreitungen zu prüfen. Für macOS und die menschliche Bedienprobe fehlen noch Nachweise.
+
+Im Projektstamm nach `npm run build:e2e` die Oberfläche und die Messreihe getrennt prüfen. Für MCP nach `npm run build:win` den vorigen Aufruf mit `INBOX_BINARY` auf `dist/win-unpacked/resources/bin/minimap-inbox.exe` als absolutem Pfad verwenden. Für die Ergebnisdatei einen neuen Pfad wählen.
+
+~~~powershell
+$env:MINIMAP_E2E_INBOX_BENCH = '1'
+try {
+  foreach ($filter in 'zeigt Inbox-Oberflächen','prüft Inbox-Navigation','misst Inbox-Dateipublikation') {
+    $env:MINIMAP_E2E_GREP = $filter
+    node tests/e2e/run.mjs --stage=fake
+    if ($LASTEXITCODE -ne 0) { break }
+  }
+} finally {
+  Remove-Item Env:MINIMAP_E2E_INBOX_BENCH,Env:MINIMAP_E2E_GREP
+}
+~~~

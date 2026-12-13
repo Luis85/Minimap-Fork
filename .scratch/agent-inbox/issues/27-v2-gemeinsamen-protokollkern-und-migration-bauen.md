@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 27: Gemeinsamen Protokollkern und Migration bauen
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] V1-Fixtures bleiben lesbar, V2-Schemas und Beispiele werden gemeinsam validiert.
-- [ ] Abbruch, doppelter Schlüssel, falscher Hash und unbekannte Version erzeugen weder Überschreiben noch Zweitaktivierung.
+- [x] V1-Fixtures bleiben lesbar, V2-Schemas und Beispiele werden gemeinsam validiert.
+- [x] Abbruch, doppelter Schlüssel, falscher Hash und unbekannte Version erzeugen weder Überschreiben noch Zweitaktivierung.
 
 ## Comments
 
@@ -33,3 +33,5 @@ stage: build
 - 12.12.2026 · 689bbff4e · Serielle Nachprüfung. `vitest run` mit einem Worker, 68 von 68 Tests in neun Dateien bestanden, darunter delivery-crash (21), read-model (7), publication (7) und Migration. Keine angepassten Fristen. Protokoll lokal in `v2-integrated-node.log`.
 
 - 12.12.2026 · 2a1e9bef2, f0862d9c4 · Gesamtprüfung und Korrekturlauf. Elf Rückgabetypen folgen nun Refused. Der nächste Gesamtlauf meldete TS2322 in claims.ts:138. Den Rückgabetyp direkt an der Prüfung präzisiert. Node- und E2E-Typecheck bestanden danach.
+
+- 13.12.2026 · V1/V2, Schemabeispiele, Manipulation, Abbruch, Sicherung und Wiederanlauf geprüft. Beim vorletzten Gesamtlauf liefen drei Kindprozesse in die Frist. Die gemeinsame Vorübersetzung spart den wiederholten Startaufwand, bei unveränderten Abbruchgrenzen und neuen Einzelprozessen. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).

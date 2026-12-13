@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 35: Inbox-Navigation und Lesestand
@@ -16,8 +16,8 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Filter, Direktziele, Auswahl, Dichte, Fokus und Positionen bei vier Breiten prüfen.
-- [ ] Sichtbarkeit, Hintergrundfenster und Neustart dürfen keine ungesehenen Nachrichten quittieren.
+- [x] Filter, Direktziele, Auswahl, Dichte, Fokus und Positionen bei vier Breiten prüfen.
+- [x] Sichtbarkeit, Hintergrundfenster und Neustart dürfen keine ungesehenen Nachrichten quittieren.
 
 ## Comments
 
@@ -27,4 +27,7 @@ stage: build
 
 - 12.12.2026 · 1d2eb60f0, 5f3aff937, 8a066159b · Erste vollständige Fake-Stufe. Gespeicherte Bereiche und Einzelansicht bei schmalem Fenster im Test berücksichtigt. Vor der Wiederherstellung darf ein Bedienelement nicht aus dem Dokument verschwinden.
 
-- 12.12.2026 · b3bd82f98, b52d836d6 · Gesamtprüfung und Korrekturlauf. Ankerpositionierung samt echtem Rückfall zentralisiert. Die Katalogprüfung berücksichtigt einmalig die Node-Formatkennung der für Schlüssel (kein UI-Text). Isolierte Lintläufe grün.
+- 12.12.2026 · b3bd82f98, b52d836d6 · Gesamtprüfung und Korrekturlauf. Ankerpositionierung samt echtem Rückfall zentralisiert. Die Katalogprüfung berücksichtigt einmalig die Node-Formatkennung `der` für Schlüssel (kein UI-Text). Isolierte Lintläufe grün.
+
+- 13.12.2026 · f8d60a56c · Vier zusätzliche Electron-Fälle mit Größenwechsel, Tastatur und Scrollpositionen bestanden. Die erste Lastprobe auf dem noch gesperrten Reiter brach ab. Die vollständige Grundlinie bleibt Teil der Messung.
+- 13.12.2026 · Filter, Direktziel, Dichte, Tastaturfokus und Positionen bei 1280, 1030, 700 und 390 px sowie sichtbarer Lesestand geprüft. Ein fehlender Rückfall für CSS-Anker wurde in der gemeinsamen Positionierung ergänzt. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).
