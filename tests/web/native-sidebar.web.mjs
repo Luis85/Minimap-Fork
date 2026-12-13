@@ -93,6 +93,34 @@ test('380 px · eine Rückfrage beantworten und den nächsten Entwurf behalten',
   await expect(chat.getByRole('button', { name: 'Senden', exact: true })).toBeEnabled()
 })
 
+test('380 px · laufende Arbeit lenken und die Sortierung ohne automatisches Senden wiederherstellen', async ({
+  page
+}, info) => {
+  const chat = await sidebar(page, 'steer')
+  const draft = chat.getByRole('textbox', { name: 'Nachricht', exact: true })
+  const enqueue = chat.getByRole('button', { name: 'Einreihen' })
+  await draft.fill('Behalte die öffentliche API.')
+  await chat.getByRole('button', { name: 'Jetzt umlenken' }).click()
+  await expect(chat.locator('article.user').last()).toContainText('Behalte die öffentliche API.')
+  await expect(draft).toHaveValue('')
+  for (const item of ['Eins', 'Zwei']) {
+    await draft.fill(item)
+    await enqueue.click()
+  }
+  const queue = chat.getByRole('region', { name: 'Warteschlange' })
+  await queue.getByRole('button', { name: 'Nach oben' }).last().click()
+  await expect(queue.locator('li').first()).toContainText('Zwei')
+  await draft.fill('Entwurf')
+  await capture(chat, info, 'steer')
+  await page.waitForFunction(() => globalThis.sessionStorage.getItem('test-draft')?.includes('Entwurf'))
+  await page.reload()
+  await expect(draft).toHaveValue('Entwurf')
+  await expect(queue.locator('li')).toHaveCount(2)
+  await expect(queue.locator('li').first()).toContainText('Zwei')
+  await expect(queue).toContainText('Pausiert')
+  await checkWidth(chat)
+})
+
 test('380 px · Dateibezug ausdrücklich einreihen und die Warteschlange bearbeiten', async ({ page }, info) => {
   const chat = await sidebar(page, 'queue')
   const draft = chat.getByRole('textbox', { name: 'Nachricht', exact: true })

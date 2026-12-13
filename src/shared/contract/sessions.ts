@@ -42,6 +42,7 @@ const session = schemaOf<Session>()(
     v.object({
       kind: v.optional(v.picklist(['terminal', 'native'])),
       providerId: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
+      hasNativeDraft: v.optional(v.boolean()),
       id: sessionId,
       cwd: v.string(),
       worktree: v.optional(v.string()),

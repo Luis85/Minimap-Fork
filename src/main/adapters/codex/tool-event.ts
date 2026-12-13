@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { actionId, subject, tool, cwd } from '../../../shared/sessions/native-values'
+import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 
 const command = v.object({
   id: actionId,
@@ -8,7 +9,9 @@ const command = v.object({
   cwd: v.optional(cwd),
   status: v.string(),
   exitCode: v.nullish(v.pipe(v.number(), v.safeInteger())),
-  aggregatedOutput: v.nullish(v.string())
+  aggregatedOutput: v.nullish(v.string()),
+  durationMs: v.optional(v.unknown()),
+  commandActions: v.optional(v.unknown())
 })
 export const changedFiles = v.array(
   v.object({
@@ -24,6 +27,23 @@ const files = v.object({
   changes: changedFiles
 })
 type Tool = v.InferOutput<typeof tool>
+const actions = v.pipe(
+  v.array(v.object({ type: v.picklist(['read', 'listFiles', 'search']), path: v.nullish(subject) })),
+  v.nonEmpty()
+)
+function exploration(data: unknown): Pick<Tool, 'exploration' | 'previewPath'> {
+  const parsed = v.safeParse(actions, data)
+  if (!parsed.success) return {}
+  const list = parsed.output
+  if (list.some((action) => action.type !== 'read')) return { exploration: 'search' }
+  const path = list.length === 1 ? list[0]?.path : null
+  return path ? { exploration: 'read', previewPath: path } : { exploration: 'read' }
+}
+
+export function capturedOutput(raw: string): NonNullable<Tool['output']> {
+  const text = stripVTControlCharacters(raw.slice(0, 65536))
+  return { text, truncated: raw.length > 65536 }
+}
 function status(value: string): Tool['status'] {
   switch (value) {
     case 'interrupted':
@@ -47,14 +67,13 @@ export function toolEvents(item: unknown): Tool[] {
       actionId: data.id,
       provenance: 'provider',
       target: data.command,
-      status: status(data.status)
+      status: status(data.status),
+      ...exploration(data.commandActions)
     }
     if (data.cwd) event.cwd = data.cwd
     if (data.exitCode != null) event.exitCode = data.exitCode
-    if (data.aggregatedOutput != null) {
-      const text = data.aggregatedOutput.slice(0, 65536)
-      event.output = { text, truncated: text.length !== data.aggregatedOutput.length }
-    }
+    if (v.is(v.pipe(v.number(), v.safeInteger(), v.minValue(0)), data.durationMs)) event.durationMs = data.durationMs
+    if (data.aggregatedOutput != null) event.output = capturedOutput(data.aggregatedOutput)
     return [event]
   }
   const changes = v.safeParse(files, item)

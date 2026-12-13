@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 import type { EntryPath, SessionId } from '../../../shared/brands'
 import type { NativeDraft } from '../../../shared/contract/native'
+import type { DraftWrite } from '../../../shared/sessions/native-draft'
+import type { NativeSteer } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { api } from '../app/api'
 import { newDraft, type Draft } from '../sessions/native-queue'
@@ -22,6 +24,12 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function resume(id: SessionId) {
     return api.native.resume(id)
   }
+  function saveDraft(input: DraftWrite) {
+    return api.native.saveDraft(input)
+  }
+  function steer(input: NativeSteer) {
+    return api.native.steer(input)
+  }
   function interrupt({ sessionId, runId }: Extract<NativeSnapshot, { phase: 'active' }>) {
     return api.native.interrupt({ sessionId, runId })
   }
@@ -34,5 +42,5 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function discardDraft(id: SessionId) {
     drafts.delete(id)
   }
-  return { draftFor, existing, discardDraft, start, resume, interrupt, unsubscribe, saveAnswer }
+  return { saveDraft, steer, draftFor, existing, discardDraft, start, resume, interrupt, unsubscribe, saveAnswer }
 })

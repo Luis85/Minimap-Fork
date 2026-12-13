@@ -54,7 +54,10 @@ function permitted(name: string, hooks: OutputHooks | undefined) {
 }
 
 /** Exakter Befehl für den Vergleich mit der Freigabe. Datei- und Antwortinhalte bleiben bei der CLI. */
-function describe(name: string, input: unknown): Pick<Tool, 'action' | 'target'> | undefined {
+function describe(
+  name: string,
+  input: unknown
+): Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'> | undefined {
   if (name === 'Bash') {
     const parsed = v.safeParse(bash, input)
     if (parsed.success) return { action: 'command', target: parsed.output.command }
@@ -66,11 +69,15 @@ function describe(name: string, input: unknown): Pick<Tool, 'action' | 'target'>
   }
   if (name === 'Glob' || name === 'Grep') {
     const parsed = v.safeParse(search, input)
-    if (parsed.success) return { action: 'read', target: parsed.output.pattern }
+    if (parsed.success) return { action: 'read', exploration: 'search', target: parsed.output.pattern }
     return
   }
   const parsed = v.safeParse(file, input)
-  if (parsed.success) return { action: name === 'Read' ? 'read' : 'file', target: parsed.output.file_path }
+  if (!parsed.success) return
+  const target = parsed.output.file_path
+  return name === 'Read'
+    ? { action: 'read', exploration: 'read', target, previewPath: target }
+    : { action: 'file', target }
 }
 
 type Entry = { name: string; running?: Tool; done?: boolean; denied?: boolean }

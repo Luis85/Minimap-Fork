@@ -151,6 +151,15 @@ it.each(['text', 'quote', 'attachments', 'references', 'collision', 'queue'])(
   }
 )
 
+it('schützt den gespeicherten Entwurf eines noch nicht geöffneten Chats', async () => {
+  const { draft, api, prepare, show } = await setup()
+  api.native.overview.mockResolvedValue({ revision: 2, sessions: [{ ...session, hasNativeDraft: true }] })
+  await prepare()
+  expect(show).not.toHaveBeenCalled()
+  expect(draft.text).toBe('')
+  expect(api.native.start).not.toHaveBeenCalled()
+})
+
 it('beachtet eine inzwischen fehlende Session und schreibt keinen Entwurf', async () => {
   const { draft, api, prepare, show } = await setup()
   api.native.list.mockResolvedValue({ value: [] })

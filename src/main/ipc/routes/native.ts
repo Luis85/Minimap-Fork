@@ -132,19 +132,24 @@ export function routeNative(
       const folder = typeof input === 'string' ? undefined : input.folder
       return within(page, (root) => sessions.open(root, folder, id))
     },
+    fork: (input, page) => within(page, (root) => sessions.fork(root, input)),
     resume: (id, page) => run(page, id, (item) => item.resume()),
     start: (draft, page) => run(page, draft.sessionId, (item) => item.start(draft)),
+    saveDraft: (input, page) => within(page, (root) => sessions.saveDraft(root, input)),
+    steer: (input, page) => run(page, input.sessionId, (item) => item.steer(input)),
     interrupt: (input, page) => run(page, input.sessionId, (item) => item.interrupt(input)),
     answer: (input, page) => run(page, input.sessionId, (item) => item.answer(input)),
     close: (id, page) => run(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     skills: (id, page) => run(page, id, (item) => item.skills()),
+    changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
+    changeFile: (input, page) => run(page, input.sessionId, (item) => item.changeFile(input)),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),
     snapshot: (id, page) =>
       run(page, id, (item) => {
         watch(page, item)
-        return { value: item.entry.conversation }
+        return { value: { ...item.entry.conversation, ...(item.entry.draft ? { draft: item.entry.draft } : {}) } }
       }),
     replay: ({ sessionId, after }, page) =>
       run(page, sessionId, (item) => {

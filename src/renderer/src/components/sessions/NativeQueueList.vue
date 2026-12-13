@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import NativeQueueMove from './NativeQueueMove.vue'
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { removeQueued, type Draft } from '../../sessions/native-queue'
+import { removeQueued, missingAttachments, requiresChoice, type Draft } from '../../sessions/native-queue'
 import { keepSelectedSkills } from '../../sessions/native-references'
 import { referenceLabel } from '../../sessions/native-options'
 const props = defineProps<{ draft: Draft }>()
@@ -10,6 +11,16 @@ const edit = defineModel<{ id: string; text: string } | undefined>({ required: t
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.queue)
 const locked = computed(() => queue.sending || !!edit.value)
+function summary(item: Draft['queue']['items'][number]) {
+  const { model, effort, profile, shell } = item.options
+  const labels = messages.value.nativeOptions
+  const access = profile === 'approval' ? (shell ? labels.askFirst : labels.fileApproval) : labels.profiles[profile]
+  return [model, effort, access, ...item.references.map(referenceLabel)].filter(Boolean).join(' · ')
+}
+function reason(item: Draft['queue']['items'][number]) {
+  if (missingAttachments(item)) return t.value.missing
+  if (requiresChoice(item, props.draft.options)) return t.value.choose
+}
 function begin(id: string, text: string) {
   queue.waiting = null
   edit.value = { id, text }
@@ -26,11 +37,8 @@ function apply() {
 <template>
   <ol>
     <li v-for="(item, index) in queue.items" :key="item.id">
-      <div>
-        {{
-          [item.options.model, item.options.effort, ...item.references.map(referenceLabel)].filter(Boolean).join(' · ')
-        }}
-      </div>
+      <div>{{ summary(item) }}</div>
+      <div v-if="reason(item)" role="status">{{ reason(item) }}</div>
       <blockquote v-if="item.quote">{{ item.quote }}</blockquote>
       <template v-if="edit && edit.id === item.id">
         <textarea
@@ -49,6 +57,7 @@ function apply() {
       </template>
       <template v-else>
         <p>{{ item.text }}</p>
+        <NativeQueueMove :draft="draft" :index="index" :locked="locked" :recover="!!reason(item)" />
         <button type="button" class="button quiet edit" :disabled="locked" @click="begin(item.id, item.text)">
           {{ t.edit }}
         </button>

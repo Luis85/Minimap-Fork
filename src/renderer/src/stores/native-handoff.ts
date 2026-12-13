@@ -62,9 +62,11 @@ export const useNativeHandoffStore = defineStore('native-handoff', () => {
   const terminals = useTerminalsStore()
   const notices = useNoticesStore()
   const targets = computed(() =>
-    (sessions.sessions ?? [])
-      .filter(eligible)
-      .map((session) => ({ id: session.id, title: titleOf(session), occupied: !empty(chats.existing(session.id)) }))
+    (sessions.sessions ?? []).filter(eligible).map((session) => ({
+      id: session.id,
+      title: titleOf(session),
+      occupied: !!session.hasNativeDraft || !empty(chats.existing(session.id))
+    }))
   )
 
   async function stage(
@@ -77,6 +79,7 @@ export const useNativeHandoffStore = defineStore('native-handoff', () => {
     if (id && !empty(chats.existing(id))) return 'occupied'
     const result = await nativeTarget(id, active).catch(() => undefined)
     if (!result || !active()) return 'blocked'
+    if (result.session.hasNativeDraft) return 'occupied'
     const draft = chats.draftFor(result.session.id)
     if (!empty(draft)) return 'occupied'
     draft.review = { ...source, expected, sequence: result.sequence, state: 'ready' }

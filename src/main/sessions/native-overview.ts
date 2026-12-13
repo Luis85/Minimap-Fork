@@ -24,6 +24,7 @@ function summary(entry: NativeEntry): Session {
     id: snapshot.sessionId,
     kind: 'native',
     providerId: snapshot.providerId,
+    hasNativeDraft: hasDraft(entry),
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
     archived: false,
@@ -36,6 +37,10 @@ function summary(entry: NativeEntry): Session {
     lastMessage,
     recentMessages: text.length ? [text.join('')] : []
   }
+}
+
+function hasDraft({ draft }: NativeEntry) {
+  return !!draft && !!(draft.text || draft.quote || draft.references.length || draft.items.length)
 }
 
 type Overview = SessionList & { reason?: NativeReason }

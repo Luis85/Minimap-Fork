@@ -32,6 +32,7 @@ const feature = v.picklist([
   'stream',
   'no-tools',
   'interrupt',
+  'steer',
   'history',
   'resume',
   'skills',
@@ -110,6 +111,14 @@ export const nativeMessage = {
 }
 export const nativeInterrupt = v.strictObject({ sessionId, runId })
 export type NativeInterrupt = v.InferOutput<typeof nativeInterrupt>
+export const nativeSteer = v.strictObject({
+  ...nativeInterrupt.entries,
+  text: v.pipe(
+    nativeMessage.prompt,
+    v.check((text) => !!text.trim())
+  )
+})
+export type NativeSteer = v.InferOutput<typeof nativeSteer>
 export const nativeStart = v.strictObject({ ...nativeInterrupt.entries, config, contents, ...nativeMessage })
 export type NativeStart = v.InferOutput<typeof nativeStart>
 

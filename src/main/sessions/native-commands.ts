@@ -1,10 +1,21 @@
 import type { NativeEntry } from './native-store'
-import type { NativeReply } from '../ports/native-agent-provider'
+import type { NativeSteer } from '../../shared/sessions/native-provider'
+import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { NativeDraft } from '../../shared/contract/native'
 
 type Conversation = NativeEntry['conversation']
 
+export async function steerTurn(
+  provider: NativeAgentProvider,
+  state: Conversation['snapshot'],
+  input: NativeSteer,
+  connected: boolean
+): Promise<NativeReply<true>> {
+  if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'wrong-run' }
+  if (!connected || state.control || state.pending.length) return { reason: 'busy' }
+  return provider.steer?.(input) ?? { reason: 'unsupported' }
+}
 /** Ein automatischer Folgeauftrag gehört genau zum beobachteten Abschluss. */
 export function checkCommand(
   entry: NativeEntry,

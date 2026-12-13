@@ -65,6 +65,11 @@ export const nativeEvent = v.variant('kind', [
   v.strictObject({ ...runEvent, kind: v.literal('started'), config }),
   v.strictObject({
     ...runEvent,
+    kind: v.literal('steered'),
+    text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
+  }),
+  v.strictObject({
+    ...runEvent,
     kind: v.literal('text-delta'),
     text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
   }),
@@ -144,6 +149,7 @@ type RunEvent = Exclude<NativeEvent, { kind: 'closed' | 'connection-lost' | 'sta
 function applyRunEvent(state: Active, update: RunEvent, next: Omit<NativeSnapshot, 'phase'>): Change {
   if (update.kind === 'context-usage')
     return { ...state, sequence: update.sequence, contextUsage: update.usage ?? undefined }
+  if (update.kind === 'steered') return { ...state, sequence: update.sequence }
   if (update.kind === 'tool' || update.kind === 'text-delta' || update.kind === 'unknown-message')
     return { ...state, sequence: update.sequence }
   if (update.kind === 'resolved') return resolveRequest(state, update)

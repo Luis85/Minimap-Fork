@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { localServer } from '@src/main/adapters/codex/process'
 import { createCodex } from '@src/main/adapters/codex/provider'
-import { nativeOpen, nativeStart, nativeAnswer } from '@src/shared/sessions/native-provider'
+import { nativeOpen, nativeStart, nativeAnswer, nativeSteer } from '@src/shared/sessions/native-provider'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
 import { open, config } from './test-server'
 
@@ -27,6 +27,8 @@ vi.mock('node:child_process', async (importOriginal) => {
   }
 })
 function responses() {
+  let hold = false
+  let release: (() => void) | undefined
   let next: object | undefined
   let count = 0
   const http = createServer((req, res) => {
@@ -50,10 +52,24 @@ function responses() {
       { type: 'response.completed', response: { id, status: 'completed', output: [item] } }
     ]
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
-    res.end(chunks.map((chunk) => 'event: ' + chunk.type + '\ndata: ' + JSON.stringify(chunk) + '\n\n').join(''))
+    const finish = () =>
+      res.end(chunks.map((chunk) => 'event: ' + chunk.type + '\ndata: ' + JSON.stringify(chunk) + '\n\n').join(''))
+    if (!hold) finish()
+    else {
+      hold = false
+      release = finish
+    }
   })
   return {
     http,
+    pause: () => {
+      hold = true
+    },
+    waiting: () => !!release,
+    release: () => {
+      release?.()
+      release = undefined
+    },
     command() {
       next = {
         type: 'function_call',
@@ -100,7 +116,7 @@ async function fixture(root: string) {
   })
   const events: NativeEvent[] = []
   const start = () => provider.open(parse(nativeOpen, { ...open, cwd }), (event) => events.push(event))
-  async function turn(profile: string, decision?: 'deny' | 'approve') {
+  async function turn(profile: string, decision?: 'deny' | 'approve' | 'steer') {
     events.length = 0
     const runId = crypto.randomUUID()
     const result = await provider.start(
@@ -113,7 +129,14 @@ async function fixture(root: string) {
       })
     )
     expect(result).toEqual({ value: true })
-    if (decision) {
+    if (decision === 'steer') {
+      await vi.waitFor(() => expect(model.waiting()).toBe(true), { timeout: 15000 })
+      const text = 'Konzentriere dich auf die Tests.'
+      const answer = await provider.steer?.(parse(nativeSteer, { sessionId: open.sessionId, runId, text }))
+      model.release()
+      expect(answer).toEqual({ value: true })
+      expect(events.filter((event) => event.kind === 'steered')).toMatchObject([{ text, runId }])
+    } else if (decision) {
       await vi.waitFor(
         () =>
           expect(
@@ -159,6 +182,8 @@ it.skipIf(process.env['MINIMAP_LOCAL_CODEX'] !== '1')(
     const test = await fixture(root)
     try {
       expect(await test.start()).toHaveProperty('value')
+      test.model.pause()
+      await test.turn('read-only', 'steer')
       const inside = join(test.cwd, 'demo.txt')
       const outside = join(root, 'kontrolle.txt')
       await writeFile(inside, 'ALT\n')

@@ -9,11 +9,13 @@ import type { Disposable } from '../ports/disposable'
 import type { AppFiles } from '../host'
 import type { AppData } from '../ports/app-data'
 import type { NativeFolders } from '../ports/native-folders'
+import type { NativeIndex } from '../ports/native-index'
 import type { createLifecycle } from './lifecycle'
 import type { createTerminals } from '../terminal'
 import type { AppParts } from './compose'
 
 export interface NativeParts {
+  index?: NativeIndex
   codex(appFiles: AppFiles): NativeAgentProvider & Disposable
   claude?(): NativeAgentProvider & Disposable
 }
@@ -27,7 +29,7 @@ export function nativeRegistry(
   files: AppParts['files']
 ) {
   const others = parts.claude ? [own(parts.claude())] : []
-  return own(createNativeSessions(appData, own(parts.codex(appFiles)), folders, files, others))
+  return own(createNativeSessions(appData, own(parts.codex(appFiles)), folders, files, others, parts.index))
 }
 
 interface ActiveRuns {

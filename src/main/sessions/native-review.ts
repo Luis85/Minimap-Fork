@@ -12,7 +12,7 @@ type Reference = Extract<NativeStart['references'][number], { kind: 'review-line
 type Files = Pick<EnvironmentFiles, 'readText'>
 type Evidence = { event: Change; entry: EntryPath }
 
-function target(cwd: AbsolutePath, event: NativeEvent): Evidence | undefined {
+export function fileEvidence(cwd: AbsolutePath, event: NativeEvent): Evidence | undefined {
   if (event.kind !== 'tool' || event.tool.action !== 'file' || !event.tool.target) return
   const path = cwd.startsWith('/') ? posix : win32
   const raw = event.tool.target
@@ -55,13 +55,17 @@ export function createReview(cwd: AbsolutePath, files: Files | undefined) {
   const beforeBySequence = new Map<number, TextVersion>()
   const readFile = (entry: EntryPath) => files?.readText(cwd, entry, { maxBytes: 131072 })
   function note(event: NativeEvent) {
-    const item = target(cwd, event)
+    const item = fileEvidence(cwd, event)
     if (item) keep(actions, event.sequence, item)
   }
-  async function before(run: string, action: string) {
+  async function before(run: string, action: string, capture?: (item: Evidence, text: string | null) => void) {
     for (const [seq, { entry, event }] of actions) {
       if (event.runId !== run || event.tool.actionId !== action || event.tool.status !== 'running') continue
       const file = await readFile(entry)
+      if (file) {
+        if (!('reason' in file)) capture?.({ entry, event }, file.text)
+        else if (file.reason === 'missing') capture?.({ entry, event }, null)
+      }
       if (file && !('reason' in file)) keep(beforeBySequence, seq, file)
     }
   }
@@ -79,7 +83,7 @@ export function createReview(cwd: AbsolutePath, files: Files | undefined) {
     return undefined
   }
   async function read(event: NativeEvent): Promise<NativeReply<NativeReview>> {
-    const item = target(cwd, event)
+    const item = fileEvidence(cwd, event)
     if (!item) return { reason: 'invalid-input' }
     const { entry } = item
     if (!actions.has(event.sequence)) note(event)

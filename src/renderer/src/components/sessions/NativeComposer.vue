@@ -176,7 +176,7 @@ function removeFromMessage(index: number) {
         {{ messages.reviewHandoff.discard }}
       </button>
     </div>
-    <NativeQueue v-else :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
+    <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
     <div class="editor">
       <textarea
         ref="field"

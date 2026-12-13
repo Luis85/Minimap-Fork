@@ -38,8 +38,8 @@ export interface HostPlatform extends ClaudeProcess {
   findClaude(): Promise<ShellResult>
   /**
    * Startet `git` aus dem PATH der Benutzerumgebung, ohne Shell und ohne Rückfrage
-   * nach Zugangsdaten. Nur der Adapter des Ports `GitCli` ruft das, mit den Befehlen
-   * aus ADR 0016 und 0017. Unter macOS zählt `/usr/bin/git` nur mit den Command Line Tools.
+   * nach Zugangsdaten. Nur die Adapter von `GitCli` und `NativeIndex` rufen das mit den
+   * Befehlen aus ADR 0016, 0017 und 0020 auf. Unter macOS zählt `/usr/bin/git` nur mit den Command Line Tools.
    */
   runGit(args: readonly string[], options: GitRunOptions): Promise<GitRun>
   /** Ob Claude Code die lokale Einstellungsdatei an der Wurzel des Repositorys sucht. */

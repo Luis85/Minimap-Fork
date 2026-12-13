@@ -101,6 +101,8 @@ export interface Session {
   kind?: 'native' | 'terminal' | undefined
   /** Für die Auswahl eines passenden Übergabeziels bei nativen Sessions. */
   providerId?: string | undefined
+  /** Text, Bezüge oder Folgeaufträge, auch wenn der Chat noch nicht geöffnet ist. */
+  hasNativeDraft?: boolean | undefined
   id: SessionId
   /** Arbeitsordner. */
   cwd: string

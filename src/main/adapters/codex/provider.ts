@@ -120,7 +120,13 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
     known = result.value
     return { value: Array.from(known.keys()).sort() }
   }
-  return { start, open, close, skills, turn: (runId: string) => (active?.runId === runId ? active : undefined) }
+  async function steer(run: string, text: string): Promise<NativeReply<true>> {
+    if (!active || active.runId !== run) return { reason: 'wrong-run' }
+    if (!current || 'reason' in current || current.capabilities.features.steer !== 'confirmed')
+      return { reason: 'unsupported' }
+    return active.steer(text)
+  }
+  return { start, open, close, skills, steer, turn: (runId: string) => (active?.runId === runId ? active : undefined) }
 }
 
 export function createCodex(backend: Backend): NativeAgentProvider & Disposable {
@@ -172,6 +178,9 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
     },
     async start(input) {
       return conversations.get(input.sessionId)?.start(input) ?? { reason: 'wrong-session' }
+    },
+    async steer(input) {
+      return conversations.get(input.sessionId)?.steer(input.runId, input.text) ?? { reason: 'wrong-run' }
     },
     async interrupt(input) {
       return conversations.get(input.sessionId)?.turn(input.runId)?.interrupt() ?? { reason: 'wrong-run' }

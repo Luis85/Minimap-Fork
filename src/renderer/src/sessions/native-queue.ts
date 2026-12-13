@@ -1,6 +1,7 @@
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
+import { emptyComposer } from './native-draft'
 import { imageFile } from '../../../shared/sessions/native-context'
 
 export interface ReviewSource {
@@ -47,8 +48,33 @@ export function newDraft(): Draft {
   }
 }
 
+export function missingAttachments({ references, attachments }: Pick<Message, 'references' | 'attachments'>) {
+  const present = new Set(attachments.map((file) => file.name))
+  return references.some((ref) => ref.kind === 'attachment' && !present.has(ref.name))
+}
+export function requiresChoice(item: Message, current: Draft['options']) {
+  if (item.options.profile === 'read-only') return false
+  return (
+    current?.profile !== 'approval' || item.options.profile !== 'approval' || (!!item.options.shell && !current.shell)
+  )
+}
+export function queueReady(item: Message, current: Draft['options'], automatic = false) {
+  if (missingAttachments(item) || requiresChoice(item, current)) return false
+  return !automatic || item.options.profile === 'read-only'
+}
+export function canSteer(draft: Draft) {
+  return (
+    !draft.review &&
+    !!draft.text.trim() &&
+    !draft.references.length &&
+    !draft.quote &&
+    !draft.collisions.length &&
+    !draft.attachments.length
+  )
+}
 export function canPrepare(draft: Draft, capabilities?: NativeCapabilities) {
   if (!draft.text.trim() || draft.collisions.length || !draft.options || !capabilities) return false
+  if (missingAttachments(draft)) return false
   return (
     !draft.attachments.some((file) => imageFile.test(file.name)) ||
     !!capabilities.models.find((model) => model.id === draft.options?.model)?.images
@@ -73,19 +99,52 @@ export function consume(draft: Draft, message: Message) {
 }
 
 export function enqueue(draft: Draft, state: NativeSnapshot) {
-  if (draft.review || state.phase !== 'active' || draft.options?.profile !== 'read-only') return
+  if (
+    draft.review ||
+    state.phase !== 'active' ||
+    !draft.options ||
+    draft.options.profile === 'workspace' ||
+    draft.queue.items.length >= 50
+  )
+    return
   const { queue } = draft
   const message = capture(draft, draft.options)
-  if (!queue.items.length && !state.pending.length && !state.control) queue.waiting = state.runId
+  if (
+    !queue.items.length &&
+    !state.pending.length &&
+    !state.control &&
+    message.options.profile === 'read-only' &&
+    state.config.profile === 'read-only'
+  )
+    queue.waiting = state.runId
   queue.items.push({ ...message, id: crypto.randomUUID() })
   consume(draft, message)
 }
 
+export function moveQueued({ queue }: Draft, index: number, delta: 1 | -1) {
+  const target = index + delta
+  const item = queue.items[index]
+  if (queue.sending || !item || !queue.items[target]) return
+  queue.waiting = null
+  queue.items.splice(index, 1)
+  queue.items.splice(target, 0, item)
+}
+export function recoverQueued(draft: Draft, index: number) {
+  const item = draft.queue.items[index]
+  if (!item || draft.queue.sending || !emptyComposer(draft)) return
+  draft.queue.waiting = null
+  removeQueued(draft, index)
+  draft.text = item.text
+  draft.quote = item.quote
+  draft.references = item.references
+  draft.attachments = item.attachments
+  draft.options = { model: item.options.model, effort: item.options.effort, profile: 'read-only' }
+}
 export function removeQueued({ queue }: Draft, index: number) {
   if (queue.sending) return
   queue.items.splice(index, 1)
   if (index === 0) queue.failed = false
-  if (!queue.items.length) queue.waiting = null
+  if (queue.items[0]?.options.profile !== 'read-only') queue.waiting = null
 }
 
 function progress(event: NativeEvent) {

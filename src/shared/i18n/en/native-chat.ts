@@ -1,20 +1,6 @@
+import { nativeQueue } from './native-queue'
 export const nativeChat = {
-  queue: {
-    title: 'Queue',
-    add: 'Add to queue',
-    active: 'Continues after successful completion',
-    paused: 'Paused',
-    pending: 'Sending …',
-    pause: 'Pause',
-    remove: 'Remove',
-    edit: 'Edit message',
-    apply: 'Apply',
-    next: 'Send next',
-    retry: 'Send as a new task',
-    failed: 'Start unconfirmed. Check the conversation before sending again.',
-    restricted: 'Only read-only tasks can be queued.',
-    hint: 'Read only · Closing this pane pauses the queue. Reloading or closing the window clears it.'
-  },
+  queue: nativeQueue,
   nativeManagement: {
     close: 'End agent session',
     closeHint: 'You can read the history and resume the session under Ended.',

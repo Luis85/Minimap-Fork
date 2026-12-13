@@ -12,6 +12,7 @@ export const open = v.parse(nativeOpen, {
 })
 export const config = { cwd: open.cwd, model: 'gpt-6.2-sol', profile: 'read-only', effort: 'low' }
 function fixture(images: boolean) {
+  const inputModalities = images ? ['text', 'image'] : ['text']
   const sent: Record<string, unknown>[] = []
   let notify!: (line: string) => void
   let end!: () => void
@@ -32,7 +33,7 @@ function fixture(images: boolean) {
           data: [
             {
               model: config.model,
-              inputModalities: images ? ['text', 'image'] : ['text'],
+              inputModalities,
               defaultReasoningEffort: 'low',
               supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
             }
@@ -52,6 +53,7 @@ function fixture(images: boolean) {
         }
       if (data['method'] === 'thread/start' || data['method'] === 'thread/resume')
         result = { thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' } }
+      if (data['method'] === 'turn/steer') result = { turnId: 'turn' }
       if (data['method'] === 'turn/start') result = { turn: { id: 'turn' } }
       notify(JSON.stringify({ id: data['id'], result }))
     }
