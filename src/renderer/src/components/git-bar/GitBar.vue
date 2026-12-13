@@ -2,8 +2,9 @@
 /**
  * Die Git-Leiste (git/06, G1, G2): eine eigene Spalte ganz rechts, unabhängig
  * vom Lesefenster. Oben der Kopf, darunter „Änderungen“ und „Verlauf“ zum
- * Rollen, unten ein fester Platz (`bottom`, später das Commit-Feld). Sie liest
- * nur. Ohne Git oder Repo sagt sie das als Wort. Am linken Rand die Breite.
+ * Rollen, unten ein fester Platz (`bottom`) mit dem Commit-Feld
+ * (git-integration/05). Ohne Git oder Repo sagt sie das als Wort. Am linken
+ * Rand die Breite.
  */
 import { computed, reactive } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
@@ -20,6 +21,7 @@ import LoadingNotice from '../ui/LoadingNotice.vue'
 import SidebarResizer from '../frame/SidebarResizer.vue'
 import GitBarHeader from './GitBarHeader.vue'
 import GitChanges from './GitChanges.vue'
+import GitCommitField from './GitCommitField.vue'
 import GitHistory from './GitHistory.vue'
 
 const t = useMessages()
@@ -82,7 +84,7 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
       />
       <p v-else-if="state.head === null" class="git-empty">{{ t.gitBar.history.noCommits }}</p>
     </div>
-    <slot name="bottom"></slot>
+    <slot name="bottom"><GitCommitField v-if="state" :state="state" /></slot>
   </aside>
 </template>
 

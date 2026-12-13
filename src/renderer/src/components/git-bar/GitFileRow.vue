@@ -3,7 +3,8 @@
  * Eine Datei in der Git-Leiste (git/06): Buchstabe (Wort im Tooltip), Name,
  * Ordner und Zeilen. Unter „Änderungen“ und in den Details eines Commits
  * gleich; ein Klick öffnet ihren Diff im Feld. Rechts ist Platz für Knöpfe
- * beim Überfahren (`actions`, später Vormerken und Verwerfen).
+ * beim Überfahren (`actions`: ＋ und −, git-integration/05; später Verwerfen);
+ * solange sie stehen, weichen die Zeilen.
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -11,6 +12,7 @@ import type { GitFileRow } from '../../git-bar/file-rows'
 
 const props = defineProps<{ row: GitFileRow; current?: boolean }>()
 const emit = defineEmits<{ open: [] }>()
+const slots = defineSlots<{ actions?: () => unknown }>()
 
 const t = useMessages()
 const kind = computed(() => t.value.gitBar.kinds[props.row.change])
@@ -22,7 +24,7 @@ const binary = computed(() => props.row.lines !== null && props.row.lines.added 
 </script>
 
 <template>
-  <li class="git-file">
+  <li class="git-file" :class="{ 'has-actions': !!slots.actions }">
     <button
       type="button"
       class="file-row"
@@ -40,7 +42,7 @@ const binary = computed(() => props.row.lines !== null && props.row.lines.added 
       >
       <span v-else-if="binary" class="delta">{{ t.gitBar.binary }}</span>
     </button>
-    <slot name="actions"></slot>
+    <span v-if="slots.actions" class="row-actions"><slot name="actions"></slot></span>
   </li>
 </template>
 
@@ -122,6 +124,21 @@ const binary = computed(() => props.row.lines !== null && props.row.lines.added 
 
 .folder bdi {
   direction: ltr;
+}
+
+/* Knöpfe beim Überfahren oder mit dem Fokus in der Zeile; die Zeilen weichen ihnen (I17). */
+.row-actions {
+  display: none;
+  flex: none;
+  align-items: center;
+}
+
+.git-file:is(:hover, :focus-within) .row-actions {
+  display: flex;
+}
+
+.git-file.has-actions:is(:hover, :focus-within) .delta {
+  display: none;
 }
 
 .delta {
