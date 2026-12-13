@@ -7,7 +7,7 @@ description: "Projektabläufe im Canvas als BPMN modellieren, mit Menschen und A
 
 [Lieferplan und Tickets](specs/umsetzung.md) · [Bedienung](../../docs/workflows.md)
 
-Stand 12.12.2026 · Clickdummy geprüft und freigegeben. Die [Recherche](../../docs/research/feature-research/workflows/dossier.md) hält den früheren Kenntnisstand fest.
+Stand 13.12.2026 · Clickdummy geprüft und freigegeben. Die [Recherche](../../docs/research/feature-research/workflows/dossier.md) hält den früheren Kenntnisstand fest.
 
 ## Runde 1 · Gegenstand (Q1–6)
 
@@ -110,6 +110,8 @@ Entwurfsstand aus der Übergabe der Agent-Inbox-Session vom 12.12.2026. Grundlag
 
 ## Abnahme
 
-- **Q91** Der Nutzer hat den überarbeiteten [Clickdummy](prototype/workflows/clickdummy.html) aus Commit `07f9632a6` am 12.12.2026 geprüft und freigegeben. Diese Fassung ist die Referenz für die Bedienung und die Dialoge. Die Freigabe betrifft den Entwurf. Die Entscheidung über den Umsetzungsweg steht aus.
+- **Q91** Der Nutzer hat den überarbeiteten [Clickdummy](prototype/workflows/clickdummy.html) aus Commit `07f9632a6` am 12.12.2026 geprüft und freigegeben. Diese Fassung ist die Referenz für die Bedienung und die Dialoge. Die Freigabe betrifft den Entwurf.
+
+- **Q92** Alle 22 ausführbaren Tickets auf `codex/workflows` umsetzen und dort zur Prüfung belassen. Kein Merge in einen anderen Zweig. [Prüfprotokoll und Zuordnung](specs/pruefung.md)
 
 [Rundgang und Grenzen](prototype/workflows/README.md) · [Produktprüfung](prototype/workflows/review.md)

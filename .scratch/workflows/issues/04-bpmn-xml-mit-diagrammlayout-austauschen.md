@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 04: BPMN-XML mit Diagrammlayout austauschen
@@ -16,10 +16,10 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Die unterstützten Knoten, Typen, Bedingungen und Verbindungen überstehen einen XML-Rundlauf mit BPMN-DI für Positionen, Größen und Wegpunkte.
-- [ ] Minimap-spezifische Aufgabeneinstellungen haben einen eigenen Namensraum. Ein fremdes Testmodell lässt sich lesen und nach Verschieben wieder öffnen.
-- [ ] Unbekannte Inhalte bleiben erhalten oder sperren verlustbehaftetes Speichern. Beschädigtes XML und externe Entitäten lösen weder Zugriffe noch Starts aus.
-- [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
+- [x] Die unterstützten Knoten, Typen, Bedingungen und Verbindungen überstehen einen XML-Rundlauf mit BPMN-DI für Positionen, Größen und Wegpunkte.
+- [x] Minimap-spezifische Aufgabeneinstellungen haben einen eigenen Namensraum. Ein fremdes Testmodell lässt sich lesen und nach Verschieben wieder öffnen.
+- [x] Unbekannte Inhalte bleiben erhalten oder sperren verlustbehaftetes Speichern. Beschädigtes XML und externe Entitäten lösen weder Zugriffe noch Starts aus.
+- [x] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
 
@@ -78,3 +78,18 @@ Test Files  808 passed (808)
 Tests  9279 passed | 34 skipped (9313)
 Errors  6 errors
 ```
+
+13.12.2026 · Nach dem erfolgreichen Prüflauf auf 0008f290e und den letzten Korrekturen in 417ac099d und 621acdfcd überschritten zwei Tests im Einrichtungsdialog die Zeitgrenze. `npm run check` auf da525ed96 fehlgeschlagen.
+
+```text
+FAIL |dom| tests/unit/renderer/src/components/setup/ProjectSetup.test.ts
+× öffnet den Dialog mit dem Knopf und schließt ihn wieder
+× blendet den Hinweis sofort aus und meldet es dem Hauptprozess
+TestTimeoutError: Test timed out in 5000ms.
+Test Files  1 failed | 822 passed (823)
+Tests  2 failed | 9377 passed | 34 skipped (9413)
+```
+
+13.12.2026 · Auf `da525ed96` bestanden `npm run check` (9.379 bestanden, 34 übersprungen, 823 Testdateien) und `npm run quality:change -- --base d255e9ffb`. Fake-E2E in drei Gruppen vollständig bestanden (217 Fälle). Gruppe 1 nach Wiederholung wegen Fensterstart. Die ungeteilten Läufe waren instabil. [Prüfprotokoll](../specs/pruefung.md).
+
+Von Hand prüfen · Eine Testdatei mit Wegpunkten aus einem zweiten BPMN-Werkzeug importieren und den Export dort öffnen.

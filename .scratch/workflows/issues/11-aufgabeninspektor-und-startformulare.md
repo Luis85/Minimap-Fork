@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 11: Aufgabeninspektor und Startformulare
@@ -16,10 +16,10 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Der typabhängige Inspektor zeigt vererbte Werte und lokale Abweichungen für Session, Modell, Rechte, Isolation, Abschluss und Fehlerbehandlung.
-- [ ] Markdown, Skills, Variablen, Dateien und Ausgaben sind auswählbar. Vorschau und Beispielwerte zeigen die aufgelöste Anweisung ohne Geheimnisse.
-- [ ] Start- und Menschenformulare sowie Ausgabeschemata lassen sich bearbeiten und prüfen. Unterschiede zwischen interaktiver und verwalteter Aufgabe sind erkennbar.
-- [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
+- [x] Der typabhängige Inspektor zeigt vererbte Werte und lokale Abweichungen für Session, Modell, Rechte, Isolation, Abschluss und Fehlerbehandlung.
+- [x] Markdown, Skills, Variablen, Dateien und Ausgaben sind auswählbar. Vorschau und Beispielwerte zeigen die aufgelöste Anweisung ohne Geheimnisse.
+- [x] Start- und Menschenformulare sowie Ausgabeschemata lassen sich bearbeiten und prüfen. Unterschiede zwischen interaktiver und verwalteter Aufgabe sind erkennbar.
+- [x] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
 
 ## Comments
 
@@ -78,3 +78,18 @@ Test Files  808 passed (808)
 Tests  9279 passed | 34 skipped (9313)
 Errors  6 errors
 ```
+
+13.12.2026 · Nach dem erfolgreichen Prüflauf auf 0008f290e und den letzten Korrekturen in 417ac099d und 621acdfcd überschritten zwei Tests im Einrichtungsdialog die Zeitgrenze. `npm run check` auf da525ed96 fehlgeschlagen.
+
+```text
+FAIL |dom| tests/unit/renderer/src/components/setup/ProjectSetup.test.ts
+× öffnet den Dialog mit dem Knopf und schließt ihn wieder
+× blendet den Hinweis sofort aus und meldet es dem Hauptprozess
+TestTimeoutError: Test timed out in 5000ms.
+Test Files  1 failed | 822 passed (823)
+Tests  2 failed | 9377 passed | 34 skipped (9413)
+```
+
+13.12.2026 · Auf `da525ed96` bestanden `npm run check` (9.379 bestanden, 34 übersprungen, 823 Testdateien) und `npm run quality:change -- --base d255e9ffb`. Fake-E2E in drei Gruppen vollständig bestanden (217 Fälle). Gruppe 1 nach Wiederholung wegen Fensterstart. Die ungeteilten Läufe waren instabil. [Prüfprotokoll](../specs/pruefung.md).
+
+Von Hand prüfen · Geerbte und lokal gesetzte Sessionziele im Teilprozess und die Variablenvorschau vergleichen.
