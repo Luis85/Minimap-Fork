@@ -21,20 +21,24 @@ export function nativePreview(
   scopeOf: ScopeOf,
   log: Logger,
   pty: PtyPort,
-  folders: NativeFolders
+  folders: NativeFolders,
+  guests: Parameters<typeof createChatPreview>[1]
 ) {
   const { files, platform, watcher } = parts
-  return createChatPreview({
-    files,
-    appData,
-    scopeOf,
-    log,
-    platform,
-    pty,
-    watcher,
-    folders,
-    browserHost: (_, line) => parts.browserHost(log, line)
-  })
+  return createChatPreview(
+    {
+      files,
+      appData,
+      scopeOf,
+      log,
+      platform,
+      pty,
+      watcher,
+      folders,
+      browserHost: (_, line) => parts.browserHost(log, line)
+    },
+    guests
+  )
 }
 
 export function nativeRegistry(

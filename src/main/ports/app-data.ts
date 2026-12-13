@@ -6,7 +6,6 @@
 
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
 export const APP_FILES = {
-  browserTabs: 'browser-tabs.json',
   settings: 'settings.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
@@ -26,6 +25,13 @@ export const APP_FILES = {
   inboxView: 'inbox-view.json',
   inboxTemplates: 'inbox-templates.json',
   inboxDrafts: 'inbox-drafts.json',
+  browserTabs: 'browser-tabs.json',
+  /** Die Zuordnung Prototyp → Session je Umgebung (design-studio/08, N14). */
+  studio: 'studio.json',
+  /** Das Zustelljournal der Aufträge je Umgebung (design-studio/17, S5, N5). */
+  studioHandoffs: 'studio-handoffs.json',
+  /** Welche Session welche Datei für `--mcp-config` hat (design-studio/24, S4). */
+  studioTool: 'studio-tool.json',
   recentItems: 'recent-items.json'
 } as const
 

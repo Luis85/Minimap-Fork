@@ -64,6 +64,15 @@ export const useNewSessionStore = defineStore('newSession', () => {
     linkTicket = link
   }
   /**
+   * Wer erfährt, dass ein Start aus Dialog oder Vollbild gelungen ist, mit dem Auftrag, mit dem er
+   * lief: das Studio, um die Session ihrem Prototyp zuzuordnen (design-studio/08). Gibt die Abmeldung zurück.
+   */
+  const launchListeners = new Set<(sessionId: SessionId, request: NewSessionRequest | undefined) => void>()
+  function onSessionLaunched(listener: (sessionId: SessionId, request: NewSessionRequest | undefined) => void) {
+    launchListeners.add(listener)
+    return (): void => void launchListeners.delete(listener)
+  }
+  /**
    * Der Schnellstart aus Menü und Kürzel: `true`, wenn ihn der Schalter
    * „Worktree“ der freien Session übernommen hat (worktree-management/05).
    */
@@ -201,6 +210,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     if (!target) showStartedSession(sessionId, current)
     // Erst jetzt: Abbruch oder Fehler lassen das Ticket, wie es ist.
     if (current.ticket) linkTicket?.(current.ticket, sessionId)
+    for (const listener of launchListeners) listener(sessionId, current.request)
     if (target?.wanted()) target.place(sessionId)
   }
 
@@ -451,6 +461,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     confirmNewSession,
     startInTerminal,
     onTicketSessionStarted,
+    onSessionLaunched,
     onQuickStart,
     openDialog,
     showAgent,

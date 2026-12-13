@@ -48,7 +48,7 @@ const included = ref('')
 const problem = ref('')
 const state = shallowRef<PreviewState>()
 const busy = ref(false)
-const tab = computed(() => (tabs.active?.prototypeId === session ? tabs.active : undefined))
+const tab = computed(() => (tabs.active?.chat && tabs.active.prototypeId === session ? tabs.active : undefined))
 const access = computed(() => tab.value?.guest)
 const permit = computed(() => (state.value?.agent?.tabId === tab.value?.id ? state.value?.agent : undefined))
 const controlDisabled = computed(() => props.disabled || busy.value)
@@ -231,7 +231,7 @@ async function add(selection?: CommentRequest, screen = false) {
 watch(
   () => marking.commentRequest,
   (value) => {
-    if (value) void add(value)
+    if (value && value.tabId === tab.value?.id) void add(value)
   }
 )
 </script>

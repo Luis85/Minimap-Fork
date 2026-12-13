@@ -102,6 +102,17 @@ describe('Änderungen an den Dateien', () => {
     expect(readTranscriptSummary).toHaveBeenCalledTimes(2)
   })
 
+  it('frisch gelesen auch ohne Meldung des Wächters, danach gilt der neue Stand (N11)', async () => {
+    const { index, update } = await watched()
+    update(['projekt', 'abc.jsonl'], transcript, false, stats(10))
+    await index.summaryOf(sid('abc'))
+    vi.mocked(readTranscriptSummary).mockResolvedValue({ lastTurnInterrupted: true })
+    expect(await index.summaryOf(sid('abc'))).toEqual({})
+    expect(await index.summaryOf(sid('abc'), { fresh: true })).toEqual({ lastTurnInterrupted: true })
+    expect(await index.summaryOf(sid('abc'))).toEqual({ lastTurnInterrupted: true })
+    expect(readTranscriptSummary).toHaveBeenCalledTimes(2)
+  })
+
   it('meldet Archiv-Marke und Dateien der Subagents', async () => {
     const { update } = await watched()
     const mark = resolve(claudeDir, 'projects', 'projekt', 'abc', 'archived.json')

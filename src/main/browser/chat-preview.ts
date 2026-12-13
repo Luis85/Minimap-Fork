@@ -107,8 +107,8 @@ function processes(parts: Parts) {
   return { output, start, dispose, reconcile }
 }
 
-export function createChatPreview(parts: Parts) {
-  const guests = previewGuests(parts)
+export function createChatPreview(parts: Parts, shared?: ReturnType<typeof previewGuests>) {
+  const guests = shared ?? previewGuests(parts)
   const agent = previewAgent(guests)
   const servers = processes(parts)
   const pending = new Map<WindowScope, Binding>()
@@ -219,7 +219,7 @@ export function createChatPreview(parts: Parts) {
     pending.clear()
     servers.dispose()
     agent.dispose()
-    guests.dispose()
+    if (!shared) guests.dispose()
   }
   return { studio: guests.studio, request, dispose, browserGrant: agent.browserGrant }
 }

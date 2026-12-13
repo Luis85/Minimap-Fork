@@ -17,6 +17,7 @@ import type { Messages } from './i18n'
 import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { WorktreeMenuCommandId } from './worktree-menu-commands'
+import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
 
 export type { Command, Group } from './command-types'
 export { paneMenuCommands } from './pane-menu-commands'
@@ -318,7 +319,9 @@ export const uiCommands = {
   // Die Karte nimmt Entf und Rücktaste über Vue (`@keydown.delete`); hier steht die Taste für `aria-keyshortcuts`.
   'recent-forget': { title: (m) => m.start.forget, keys: 'Delete' },
   'ticket-move-back': { title: (m) => m.workflow.board.moveBack, keys: 'Alt+Left', scope: 'board-ticket' },
-  'ticket-move-forward': { title: (m) => m.workflow.board.moveForward, keys: 'Alt+Right', scope: 'board-ticket' }
+  'ticket-move-forward': { title: (m) => m.workflow.board.moveForward, keys: 'Alt+Right', scope: 'board-ticket' },
+  // Esc im Studio, aus der App oder als Ereignis `escape` aus dem Gast (design-studio/09).
+  'studio-escape': { title: (m) => m.browser.leaveMode, keys: 'Esc', scope: 'studio' }
 } as const satisfies Group<string, void>
 
 export type UiCommandId = keyof typeof uiCommands
@@ -330,6 +333,8 @@ export type CommandId =
   | EpicMenuCommandId
   | PaneMenuCommandId
   | WorktreeMenuCommandId
+  | StudioMenuCommandId
+  | StudioAddCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId

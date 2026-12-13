@@ -3,8 +3,9 @@
  * .scratch/session-templates/spec.md, „Vorgaben statt stiller Migration“):
  * sechs Startvorlagen, drei Vorlagen, die den Text aus `prompt`,
  * `featurePrompt` und `boardPrompt` der Workflow-Konfiguration übernehmen,
- * eine für die Session im Epic, vier für Sessions ohne Feature und eine an
- * einem Worktree.
+ * eine für die Session im Epic, vier für Sessions ohne Feature, eine an
+ * einem Worktree und „Clickdummy“ für „Prototyp erstellen“ im Studio
+ * (`prototype`, design-studio/08).
  * Er gilt für Einstiege, die keine Datei-Vorlage anbietet (`templatesFor`), und
  * ist die Quelle, die der Reiter „Vorlagen“ als Dateien anlegt
  * (`seedBuiltinTemplates`). Rein: ohne Dateien und ohne Oberfläche.
@@ -21,6 +22,7 @@
  *   Explorer, sonst leer; ohne den Platzhalter steht sie am Anfang.
  * - Worktree (`worktree`, „Zusammenführen …“): `{{worktree}}`, `{{branch}}`,
  *   `{{base}}` (worktree-management/07), ohne Branch oder Basis leer.
+ * - „Prototyp erstellen“ im Studio (`prototype`): ohne Platzhalter.
  * Vorlagen für mehrere Arten von Einstiegen (Grilling, Recherche) nutzen nur
  * `{{ticket}}` und `{{spezifikation}}`, die in beiden gelten.
  *
@@ -59,11 +61,17 @@ export const builtinTemplateIds = [
   'worktree-vorbereiten',
   'grilling-ohne-ticket',
   'recherche-ohne-ticket',
-  'worktree-zusammenfuehren'
+  'worktree-zusammenfuehren',
+  'clickdummy'
 ] as const
 
-/** Die Vorlagen nur für `session` (Session ohne Feature), mit eigenem Text je Sprache. */
-type FreeId = 'idee-zu-feature' | 'worktree-vorbereiten' | 'grilling-ohne-ticket' | 'recherche-ohne-ticket'
+/** Die Vorlagen ohne Feature (`session`, dazu `prototype` für das Studio), mit eigenem Text je Sprache. */
+type FreeId =
+  | 'idee-zu-feature'
+  | 'worktree-vorbereiten'
+  | 'grilling-ohne-ticket'
+  | 'recherche-ohne-ticket'
+  | 'clickdummy'
 
 interface Words {
   prompt: string
@@ -150,6 +158,11 @@ const free: Record<Language, Record<FreeId, Words>> = {
     'recherche-ohne-ticket': {
       prompt:
         '/research {{datei}}\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Es gibt noch kein Ticket: Frag mich zuerst nach der Frage, wenn sie nicht schon feststeht.\n\nKläre sie anhand von Primärquellen. Halte Befunde und offene Punkte fest und schlag vor, wo sie hingehören.'
+    },
+    // „Prototyp erstellen“ im Reiter „Studio“ (design-studio/08, Q8): Die Datei erkennt das Studio als Clickdummy.
+    clickdummy: {
+      prompt:
+        'Baue einen Clickdummy: eine klickbare HTML-Datei unter .scratch/<bereich>/prototype/<thema>/clickdummy.html. Lies zuerst CLAUDE.md und, falls es sie gibt, docs/agents/.\n\nFrag mich zuerst nach Bereich, Thema und dem Bildschirm, den er zeigen soll, immer nur eine Frage auf einmal. Übernimm das Aussehen der App aus ihrem Code: Farben, Schrift, Abstände und Bausteine. Alles steht in dieser einen Datei, ohne Build und ohne Netz.\n\nNenne zum Schluss den Pfad der Datei.'
     }
   },
   en: {
@@ -168,6 +181,10 @@ const free: Record<Language, Record<FreeId, Words>> = {
     'recherche-ohne-ticket': {
       prompt:
         '/research {{file}}\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. There is no ticket yet: first ask me for the question unless it is already clear.\n\nAnswer it using primary sources. Record findings and open points and propose where they belong.'
+    },
+    clickdummy: {
+      prompt:
+        'Build a clickdummy: a clickable HTML file at .scratch/<area>/prototype/<topic>/clickdummy.html. Read CLAUDE.md first and, if it exists, docs/agents/.\n\nFirst ask me for the area, the topic and the screen it should show, one question at a time. Take the look of the app from its code: colours, font, spacing and components. Everything is in this one file, without a build and without the network.\n\nAt the end, name the path of the file.'
     }
   }
 }
@@ -202,11 +219,17 @@ const epicWords: Record<Language, Words> = {
   }
 }
 
+/** Die ID der Vorlage „Clickdummy“, die „Prototyp erstellen“ im Studio vorwählt (design-studio/08). */
+export const CLICKDUMMY_TEMPLATE_ID = 'clickdummy' satisfies (typeof builtinTemplateIds)[number]
+
+/** Ihr eingebauter Text; gilt auch, solange die Workflow-Konfiguration noch nicht gelesen ist. */
+export const clickdummyPrompt = (language: Language): string => free[language].clickdummy.prompt
+
 /** Ein Text der Konfiguration, wenn dort einer steht, sonst die Vorgabe der Sprache. */
 const configured = (value: string | undefined, fallback: string): string => (value && value.trim() ? value : fallback)
 
 /**
- * Der eingebaute Satz in der Sprache der App (fünfzehn Vorlagen, Herkunft
+ * Der eingebaute Satz in der Sprache der App (sechzehn Vorlagen, Herkunft
  * `builtin`, feste IDs, in der Folge von `builtinTemplateIds`).
  *
  * `source` ist die Workflow-Konfiguration: Aus ihr kommen die Spalte
@@ -275,6 +298,8 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
     make('grilling-ohne-ticket', free[language]['grilling-ohne-ticket'], ['session']),
     make('recherche-ohne-ticket', free[language]['recherche-ohne-ticket'], ['session']),
     // An einem Worktree (worktree-management/10): dort Standard.
-    make('worktree-zusammenfuehren', merge[language], ['worktree'], ['worktree'])
+    make('worktree-zusammenfuehren', merge[language], ['worktree'], ['worktree']),
+    // Nur für „Prototyp erstellen“ im Studio (design-studio/08, Q8), dort Standard; nicht in den Auswahlen für `session`.
+    make('clickdummy', free[language].clickdummy, ['prototype'], ['prototype'])
   ]
 }

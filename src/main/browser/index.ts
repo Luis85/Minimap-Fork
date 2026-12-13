@@ -2,3 +2,5 @@
 export { createBrowserStudio, type BrowserStudio } from './studio'
 export { createSourceResolver } from './sources'
 export { createChatPreview, type ChatPreview } from './chat-preview'
+
+export { previewGuests } from './preview-guests'

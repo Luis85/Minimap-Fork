@@ -15,6 +15,7 @@ import type { NoteDraftFields } from '../../../shared/studio/note-schema'
 import { api } from '../app/api'
 import { followedSource, neighbourAfterClose, sameSource, type BrowserTab } from '../browser/tabs'
 import type { GuestFrame } from '../browser/viewport'
+import { useViewStore } from './view'
 import { followOnce } from '../composables/use-followers'
 
 /** Was ein Tab außer seiner Quelle mitbringt; Ticket 16 öffnet Prototypen aus der Seitenleiste. */
@@ -107,7 +108,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
       tabId: id,
       source: tab.source,
       ...(tab.prototypeId !== undefined && { prototypeId: tab.prototypeId }),
-      ...(tab.check && { check: true as const })
+      ...(tab.check && { check: true as const }),
+      ...(tab.chat && { chat: true as const })
     })
     // Ohne Gast (abgewiesen, nicht erreichbar) öffnet „Erneut versuchen“ ihn neu.
     if ('reason' in result) patch(id, (item) => ({ ...item, opened: false }))
@@ -143,6 +145,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
    */
   async function openTab(source: TabSource, options: OpenOptions = {}): Promise<Opened | undefined> {
     await restore()
+    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
     const existing = tabs.value.find(
       (tab) =>
         !tab.check &&
@@ -181,7 +184,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     prototypeId: string,
     transient = false
   ): Promise<string | { reason: BrowserReason }> {
-    if (!transient) await restore()
+    await restore()
     const existing = tabs.value.find((tab) => tab.check)
     if (transient && (existing || mode.value !== 'browse')) return { reason: 'busy' }
     if (existing && existing.prototypeId === prototypeId && sameSource(existing.source, source)) {
@@ -195,7 +198,15 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
       return { reason: 'limit' }
     }
     returnTo = transient ? activeId.value : undefined
-    const tab: BrowserTab = { id: newId(), source, viewport: DEFAULT_VIEWPORT, opened: false, prototypeId, check: true }
+    const tab: BrowserTab = {
+      id: newId(),
+      source,
+      viewport: DEFAULT_VIEWPORT,
+      opened: false,
+      prototypeId,
+      check: true,
+      ...(transient && { chat: true as const })
+    }
     tabs.value = [...tabs.value, tab]
     activeId.value = tab.id
     mode.value = 'browse'
@@ -239,7 +250,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
       mode.value = 'browse'
     }
     if (closing?.opened) await api.browser.closeTab({ tabId: id })
-    if (activeId.value) await openGuest(activeId.value)
+    if (activeId.value && !closing?.chat) await openGuest(activeId.value)
     return next
   }
 
@@ -359,6 +370,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     limited.value = false
     mode.value = 'browse'
     draft.value = null
+    returnTo = undefined
     restoring = undefined
   }
 

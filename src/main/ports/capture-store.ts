@@ -2,7 +2,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { CaptureInfo } from '../../shared/browser-capture'
 
 /** Die Ablage geht nicht: Ordner oder Datei in den App-Daten nicht schreibbar. */
-type CaptureStoreRefusal = { reason: 'unavailable' }
+export type CaptureStoreRefusal = { reason: 'unavailable' }
 
 /**
  * Die Aufnahmen des Studios in den lokalen App-Daten (design-studio/14), je

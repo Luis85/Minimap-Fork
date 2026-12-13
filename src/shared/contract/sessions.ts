@@ -60,6 +60,7 @@ const session = schemaOf<Session>()(
       model: v.optional(v.string()),
       lastMessage: v.optional(v.string()),
       recentMessages: v.optional(v.array(v.string())),
+      lastTurnInterrupted: v.optional(v.literal(true)),
       subagents: v.optional(
         v.array(
           v.object({

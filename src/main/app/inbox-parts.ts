@@ -12,7 +12,7 @@ import {
   createInboxThreadWriter,
   watchInboxAttention
 } from '../agent-inbox'
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { readInboxCheckout } from '../git'
 import type { AppFiles } from '../host'
 import type { AgentProvider } from '../ports/agent-provider'
@@ -49,6 +49,8 @@ type Parts = {
   agentProvider: AgentProvider
   platform: PlatformId
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
+  /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
+  wake?: ((session: SessionId) => Promise<void>) | undefined
 }
 
 function desktopHandlers(

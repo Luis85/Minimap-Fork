@@ -26,7 +26,7 @@ const languages: Language[] = ['de', 'en']
 const byId = (set: SessionTemplate[], id: string): SessionTemplate => set.find((template) => template.id === id)!
 
 describe('eingebauter Satz', () => {
-  it.each(languages)('hat in %s fünfzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
+  it.each(languages)('hat in %s sechzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
     const set = builtinTemplates(language, config)
     expect(set.map(({ id }) => id)).toEqual([...builtinTemplateIds])
     expect(
@@ -105,6 +105,17 @@ describe('eingebauter Satz', () => {
         if (prompt.startsWith('/')) expect(filled.split(' ')[0]).toBe(prompt.split(' ')[0])
         expect(fillPrompt(prompt, { kind: 'session' }, config, language)).not.toContain('{{')
       }
+    }
+  )
+
+  it.each(languages)(
+    '„Clickdummy“ baut die Datei, die das Studio als Clickdummy erkennt (%s, design-studio/08)',
+    (language) => {
+      const template = byId(builtinTemplates(language, config), 'clickdummy')
+      expect(template.name).toBe('Clickdummy')
+      expect(template.entries).toEqual(['prototype'])
+      expect(template.prompt).toMatch(/\.scratch\/<[a-z]+>\/prototype\/<[a-z]+>\/clickdummy\.html/)
+      expect(template.prompt).not.toContain('{{')
     }
   )
 
@@ -271,5 +282,18 @@ describe('Vorgabe für leere Einstiege', () => {
     expect(templatesFor(files, 'ticket', set).map(({ id }) => id)).toEqual(['eigene'])
     expect(templatesFor(files, 'new-bug', set).map(({ id }) => id)).toEqual(['bug-diagnose'])
     expect(defaultFor(files, 'new-feature', set)?.id).toBe('feature-klaeren')
+  })
+
+  it('bietet „Clickdummy“ nur „Prototyp erstellen“ im Studio an, auch als angelegte Datei (design-studio/08)', () => {
+    expect(templatesFor([], 'prototype', set).map(({ id }) => id)).toEqual(['clickdummy'])
+    expect(defaultFor([], 'prototype', set)?.id).toBe('clickdummy')
+    // Die allgemeinen Auswahlen (Raster, Board, „Neue Session mit Datei…“) zeigen sie nicht.
+    for (const entry of templateEntries.filter((one) => one !== 'prototype')) {
+      expect(templatesFor([], entry, set).map(({ id }) => id)).not.toContain('clickdummy')
+    }
+    // Der Reiter „Vorlagen“ legt sie mit ihren Einstiegen an: Die Datei bleibt beim Studio.
+    const seeded = [file('clickdummy', byId(set, 'clickdummy').entries), file('eigene', ['session'])]
+    expect(templatesFor(seeded, 'session', set).map(({ id }) => id)).toEqual(['eigene'])
+    expect(templatesFor(seeded, 'prototype', set).map(({ id }) => id)).toEqual(['clickdummy'])
   })
 })

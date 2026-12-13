@@ -26,8 +26,10 @@ import { isReservedName } from './paths'
  * (Knopf „Neue Session“ im Board eines Features), `epic-session` (Menü einer
  * Epic-Karte, workflow-board/57) und `session` (Session ohne
  * Feature: „Neue Session“ im Session-Raster und „Neue Session mit Datei…“ im
- * Explorer, session-templates/07 und 08) und `worktree` („Zusammenführen …“
- * an einem Worktree, worktree-management/10).
+ * Explorer, session-templates/07 und 08), `worktree` („Zusammenführen …“
+ * an einem Worktree, worktree-management/10) und `prototype` („Prototyp
+ * erstellen“ im Studio, design-studio/08: nur dort, nicht in den Auswahlen
+ * für `session`).
  */
 export const templateEntries = [
   'ticket',
@@ -38,7 +40,8 @@ export const templateEntries = [
   'feature-session',
   'epic-session',
   'session',
-  'worktree'
+  'worktree',
+  'prototype'
 ] as const
 export type TemplateEntry = (typeof templateEntries)[number]
 

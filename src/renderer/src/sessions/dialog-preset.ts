@@ -49,6 +49,8 @@ export interface DialogPreset {
   feature?: string | undefined
   /** Der vorhandene Worktree, in dem die Session startet: aus seiner Ansicht (worktree-management/09, Q28). */
   worktree?: string | undefined
+  /** Der Prototyp, dem die Session nach dem Start zugeordnet wird (design-studio/08, Q8). */
+  prototype?: string | undefined
 }
 export function templatePreset(agent: TemplateAgent | undefined) {
   return agent ? { agent, ...(agent.mode !== 'portable' && { templateTarget: agent.target }) } : {}
