@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Commit-Nachricht von Claude
 
 **What to build:** Ein Knopf am Commit-Feld lässt den normalen `claude` (`claude -p`) aus dem vorgemerkten Diff eine Nachricht vorschlagen, die im Feld landet und bearbeitbar bleibt.
@@ -17,3 +21,4 @@
 Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
+- 2026-12-13 (Orchestrator): gebaut in Welle 5 (`8912e4dc9`, `d49ef51ad`), Prüfung am Ende.
