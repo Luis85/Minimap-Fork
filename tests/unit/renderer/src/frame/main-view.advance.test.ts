@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { advance, leavingOf, leftContents, type Frame } from '@src/renderer/src/frame/main-view'
-import { single, split, type Content } from '@src/renderer/src/frame/layout'
+import { panes, single, split, type Content } from '@src/renderer/src/frame/layout'
 
 /** Der Stand des Hauptbereichs mit behaltener Anordnung (technik/178): `advance`, `leavingOf`, `leftContents`. */
 
@@ -67,6 +67,18 @@ describe('close-pane', () => {
       kind: 'open',
       layout: single('p1', undefined)
     })
+  })
+
+  it('Teilen aus der Detailansicht neben das Feld: Die Datei zieht ins leere Feld der behaltenen Anordnung, daneben das neue', () => {
+    let frame: Frame = { view: { kind: 'grid' }, paneCount: 1, parked: single('p1', undefined) }
+    frame = advance(frame, { type: 'detail', content: file('a.md') })
+    const detailPane = frame.view.kind === 'detail' ? frame.view.layout.active : undefined
+    frame = advance(frame, { type: 'split', pane: detailPane, edge: 'right', content: { kind: 'shell', shell: 's1' } })
+    const layout = frame.view.kind === 'open' ? frame.view.layout : undefined
+    expect(layout && panes(layout).map(({ content }) => content)).toEqual([
+      file('a.md'),
+      { kind: 'shell', shell: 's1' }
+    ])
   })
 
   it('in einer Teilung bekommt der Nachbar den Platz', () => {

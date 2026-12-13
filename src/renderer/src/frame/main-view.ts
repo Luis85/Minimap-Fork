@@ -349,14 +349,32 @@ function arrangeFromDetail(frame: Frame, detail: Extract<View, { kind: 'detail' 
   return settle(frame, withVia({ kind: 'open', layout: arranged }, detail.via))
 }
 
+/**
+ * Teilen aus der Detailansicht: Sie wird zum Workspace (`arrangeFromDetail`).
+ * Ihr Inhalt kann dabei in ein leeres Feld der behaltenen Anordnung ziehen und
+ * dessen ID tragen; das Teilen gilt dann diesem Feld statt der alten ID.
+ */
+function splitFromDetail(
+  frame: Frame,
+  detail: Extract<View, { kind: 'detail' }>,
+  event: Extract<ViewEvent, { type: 'split' | 'splitRoot' }>
+): { frame: Frame; event: ViewEvent } {
+  const arranged = arrangeFromDetail(frame, detail, event.edge)
+  if (event.type !== 'split' || event.pane !== detail.layout.active) return { frame: arranged, event }
+  const layout = layoutOf(arranged.view)
+  const moved = layout && paneWith(layout, activePaneOf(detail)?.content)
+  return { frame: arranged, event: moved ? { ...event, pane: moved.id } : event }
+}
+
 /** Ein Ereignis des Reducers; die behaltene Anordnung folgt, wo es sie betrifft. */
-function apply(frame: Frame, event: ViewEvent): Frame {
-  const splits = event.type === 'split' || event.type === 'splitRoot'
+function apply(frame: Frame, given: ViewEvent): Frame {
+  let event = given
   const detail = frame.view.kind === 'detail' ? frame.view : undefined
   const closesDetail = detail && event.type === 'close' && detail.layout.active === event.pane
   const parked = closesDetail ? frame.parked : parkedAfter(frame.parked, event)
   let current: Frame = { ...frame, parked }
-  if (detail && splits) current = arrangeFromDetail(current, detail, event.edge)
+  if (detail && (event.type === 'split' || event.type === 'splitRoot'))
+    ({ frame: current, event } = splitFromDetail(current, detail, event))
   // Was ein Feld zeigen soll, kommt in die behaltene Anordnung, statt eine neue anzufangen.
   if (event.type === 'show' || event.type === 'open') current = advance(current, { type: 'unpark' })
   if (!keepsMaximized.has(event.type)) current = { ...current, maximized: undefined }
