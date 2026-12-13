@@ -34,7 +34,9 @@ jobs:
             runner: macos-15
             node: 26
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    # Lint und Unit-Tests brauchen zusammen bis zu 13 Minuten. Danach folgen
+    # noch Build, Qualitätsprüfung, PTY-Tests und beide Browser.
+    timeout-minutes: 25
     env:
       TZ: Etc/UTC
     steps:
