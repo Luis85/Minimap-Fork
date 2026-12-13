@@ -15,6 +15,7 @@ import { inboxJobs } from './inbox-jobs'
 import { inboxAccess } from './inbox-access'
 import { newSession } from './new-session'
 import { preview } from './preview'
+import { recent } from './recent'
 import { search } from './search'
 import { sessions } from './sessions'
 import { settings } from './settings'
@@ -43,7 +44,8 @@ export const contract = {
   inboxExchange,
   inboxJobs,
   setup,
-  settings
+  settings,
+  recent
 }
 
 /** Jeder Eintrag des Vertrags, flach. */

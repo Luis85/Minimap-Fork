@@ -4,6 +4,7 @@ import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
 import { initialMemory, type InboxMemory } from '@src/shared/agent-inbox/view-memory'
 import InboxView from '@src/renderer/src/components/agent-inbox/InboxView.vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { mountWithApp } from '@tests/unit/mount'
 
 const threadId = 'c7214167-1c9a-4203-8f5c-f945d169af2d'
@@ -74,13 +75,15 @@ const example: InboxSnapshot = {
 }
 let mounted: VueWrapper | undefined
 
-async function show(snapshot: InboxSnapshot, language: 'de' | 'en' = 'de') {
+async function show(snapshot: InboxSnapshot, language: 'de' | 'en' = 'de', attach = false) {
   const { wrapper, pinia, api } = mountWithApp(InboxView, {
     api: {
       inbox: { list: vi.fn().mockResolvedValue(snapshot) },
-      inboxExchange: { run: vi.fn().mockResolvedValue({ state: 'templates', items: [] }) }
+      inboxExchange: { run: vi.fn().mockResolvedValue({ state: 'templates', items: [] }) },
+      host: { id: 'win32' }
     },
-    language
+    language,
+    attach
   })
   mounted = wrapper
   useInboxStore(pinia).follow()
@@ -286,6 +289,28 @@ describe('Inbox lesen', () => {
     await wrapper.get('.filter-options button').trigger('click')
     expect(wrapper.findAll('.chat-item')).toHaveLength(1)
     expect(wrapper.get('.inbox-question').text()).toContain('braucht dich')
+  })
+
+  it('Strg+F fokussiert die Suche der Inbox, solange sie vorn liegt, auch aus einem Eingabefeld (suche/07, Q13)', async () => {
+    const { wrapper, pinia } = await show(example, 'de', true)
+    const ctrlF = (target: Element = document.body) => {
+      const event = new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true })
+      target.dispatchEvent(event)
+      return event
+    }
+    const search = wrapper.get('input[type="search"]')
+    expect(search.attributes('aria-keyshortcuts')).toBe('Control+F')
+    expect(wrapper.get('.search-field kbd').text()).toBe('Ctrl+F')
+    expect(ctrlF().defaultPrevented).toBe(false)
+    expect(document.activeElement).not.toBe(search.element)
+
+    await useViewStore(pinia).navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    const field = document.createElement('input')
+    document.body.append(field)
+    expect(ctrlF(field).defaultPrevented).toBe(true)
+    await flushPromises()
+    expect(document.activeElement).toBe(search.element)
+    field.remove()
   })
 
   it('hält Lesezeichen und Fragen unabhängig und zeigt das Archiv im eigenen Filter', async () => {

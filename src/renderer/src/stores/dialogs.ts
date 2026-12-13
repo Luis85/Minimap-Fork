@@ -10,6 +10,7 @@ import { followCommands } from '../menus/window-commands'
 import { useOverlaysStore } from './overlays'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
+import type { SearchTab } from '../search/app-search'
 
 /** Die Dialoge des Workflow-Boards (`workflow-dialogs.ts`); `epic` sind die zu Epics (workflow-board/50). */
 export type BoardDialog =
@@ -37,11 +38,23 @@ type OpenDialog =
   | { kind: 'rename-shell'; shellId: string }
   /** „Verknüpfen …“ bzw. „Verknüpfung ändern …“ aus dem Kontextmenü des Session-Baums (sessions/55). */
   | { kind: 'link'; sessionId: SessionId }
-  /** Die Suche nach Dateinamen. Sie macht jedem anderen Dialog Platz. */
-  | { kind: 'search'; target?: { pane: PaneId; owner: number } }
+  /**
+   * Die Suche der App (suche/02), mit dem Reiter, mit dem sie aufgeht. Sie macht
+   * jedem Dialog Platz. Mit `target` füllt eine gewählte Datei dieses Feld (suche/04).
+   */
+  | { kind: 'app-search'; tab: SearchTab; target?: SearchTarget }
   /** „Neue Session mit Datei…“ (session-templates/08): die Auswahl der Vorlagen, danach „Neue Session“. */
   | { kind: 'file-session'; paths: string[]; mention: string }
   | { kind: 'board'; dialog: BoardDialog }
+
+/**
+ * Das leere Feld, aus dem „Datei wählen“ die Suche öffnete; `owner`: die
+ * Wiederherstellung der Felder (`mainView.restorations`), zu der es gehört.
+ */
+export interface SearchTarget {
+  pane: PaneId
+  owner: number
+}
 
 /** Eine Rückfrage, die nur Ja oder Nein kennt (`confirm`). */
 export interface ConfirmQuestion {
@@ -75,11 +88,12 @@ export const useDialogsStore = defineStore('dialogs', () => {
   const question = computed(() => questions.value[0])
   let questionCount = 0
 
-  useOverlay('dialog', () => !!open.value && open.value.kind !== 'search')
-  useOverlay('search', () => open.value?.kind === 'search')
-
+  /** Die Suche der App steht im Stapel als Suche, nicht als Dialog. */
+  const searching = (): boolean => open.value?.kind === 'app-search'
   /** Ein Dialog außer der Suche ist offen: Darunter wechselt nichts. */
-  const busy = (): boolean => !!open.value && open.value.kind !== 'search'
+  const busy = (): boolean => !!open.value && !searching()
+  useOverlay('dialog', busy)
+  useOverlay('search', searching)
 
   /**
    * Öffnet `next`, wenn kein anderer Dialog offen ist und keine Rückfrage
@@ -105,14 +119,22 @@ export const useDialogsStore = defineStore('dialogs', () => {
   }
 
   /**
-   * Über einem Dialog öffnet sich die Suche nicht. Nicht jeder steht in `open`,
-   * etwa der Hinweis zum Übernehmen. Darum zählt der Stapel der Overlays.
+   * Öffnet die Suche der App mit `tab` (suche/02): Lupe, Mod+K, Mod+P und „Datei
+   * suchen“ mit „Dateien“ (suche/04); mit `target` für „Datei wählen“ in einem
+   * leeren Feld. Ist sie schon offen, wechselt sie nur den Reiter. Nicht über einem
+   * Dialog und nicht über einer anderen Suche (Dateiauswahl). Nicht
+   * jeder Dialog steht in `open`, etwa der Hinweis zum Übernehmen; darum zählt
+   * der Stapel der Overlays.
    */
-  function showSearch(target?: { pane: PaneId; owner: number }): void {
-    if (!overlays.has('dialog', 'search')) show({ kind: 'search', ...(target && { target }) })
+  function openAppSearch(tab: SearchTab = 'all', target?: SearchTarget): boolean {
+    // Ist die Suche schon offen (Mod+P, Mod+F), wechselt sie in den Reiter: ein neues Objekt, auch bei gleichem Reiter.
+    const shown = open.value
+    if (shown?.kind === 'app-search') {
+      open.value = { ...shown, tab }
+      return true
+    }
+    return !overlays.has('dialog', 'search') && show({ kind: 'app-search', tab, ...(target && { target }) })
   }
-  const openSearch = (): void => showSearch()
-  const openSearchIn = (pane: PaneId, owner: number): void => showSearch({ pane, owner })
 
   /**
    * Eine Rückfrage mit Ja und Nein, als Baustein für Dialoge, die nur fragen
@@ -135,9 +157,9 @@ export const useDialogsStore = defineStore('dialogs', () => {
 
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
-    followCommands({ 'file-search': openSearch }),
+    followCommands({ 'file-search': () => void openAppSearch('files') }),
     api.sessions.onStopQuestion(({ requestId, message, detail }) => {
-      close('search')
+      close('app-search')
       void confirm({
         title: message,
         body: detail,
@@ -155,8 +177,7 @@ export const useDialogsStore = defineStore('dialogs', () => {
     show,
     close,
     openRename,
-    openSearch,
-    openSearchIn,
+    openAppSearch,
     question,
     confirm,
     answer,

@@ -50,6 +50,8 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'components/terminal/ShellTile.vue',
     // Folgt dem Menü „Neues Terminal“ (terminal/46), aus EnvironmentView.vue gezogen.
     'composables/use-environment-followers.ts',
+    // Die Suche findet Terminals und öffnet sie wie ein Klick oder daneben (suche/03).
+    'composables/use-environment-search-sources.ts',
     'composables/use-shell-menu.ts',
     'composables/use-view-history.ts',
     // Gemerkte Shell nur auflösen, solange sie im Fenster existiert (app-rahmen/59).

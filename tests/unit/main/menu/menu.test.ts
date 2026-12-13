@@ -166,6 +166,42 @@ describe('installMenu', () => {
     expect(parts.windows.openDevTools).toHaveBeenCalledWith(page)
   })
 
+  it('führt einen Befehl aus der Suche wie aus dem Menü aus, nur wenn er für das Fenster wählbar ist (suche/02)', () => {
+    const { parts } = menuParts({ ready: false })
+    const environmentOf = vi.fn((_page: { id: number }) => ({ path: '/a' }) as { path: string } | null)
+    Object.assign(parts, { registry: { focusedPage: () => null, environmentOf } })
+    const menu = installMenu(parts)
+    const page = { id: 7, isDestroyed: () => false, send: vi.fn() }
+
+    menu.run(page as never, 'go-features')
+    expect(page.send).toHaveBeenCalledOnce()
+    expect(JSON.stringify(page.send.mock.calls[0])).toContain('go-features')
+    expect(environmentOf).toHaveBeenLastCalledWith(page)
+
+    // Ohne Claude Code keine neue Session; die Startseite hat keine Befehle einer Umgebung.
+    menu.run(page as never, 'new-session')
+    environmentOf.mockReturnValue(null)
+    menu.run(page as never, 'go-features')
+    expect(page.send).toHaveBeenCalledOnce()
+
+    menu.run(page as never, 'open-folder')
+    expect(parts.opener.chooseEnvironment).toHaveBeenCalledWith(page)
+    menu.run(page as never, 'zoom-in')
+    expect(parts.windows.zoomPage).toHaveBeenCalledWith(page, 'in')
+    menu.dispose()
+  })
+
+  it('nennt der Suche, ob gerade eine Aufzeichnung läuft (suche/02)', () => {
+    const { parts } = menuParts()
+    let recording = false
+    Object.assign(parts, { diagnostics: { diagnosticsRecording: () => recording } })
+    const menu = installMenu(parts)
+    expect(menu.recording()).toBe(false)
+    recording = true
+    expect(menu.recording()).toBe(true)
+    menu.dispose()
+  })
+
   describe('Diagnose aufzeichnen', () => {
     /** Das Menü mit einer Diagnose, die der Test steuert; heraus kommen die Befehle des Menüs und die Meldung. */
     function withDiagnostics(overrides: Record<string, unknown>) {

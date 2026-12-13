@@ -51,12 +51,11 @@ export function useTerminalFocus(sources: WatchSource<unknown>[], activate: () =
 }
 
 /**
- * Die Kopfzeile des Feldes und die Session-Suche behalten die Tastatur.
+ * Die Kopfzeile des Feldes behält die Tastatur; die Suche hält sie als Dialog (`holdsKeys`).
  * Die Aufbauschritte einer Session geben sie nach dem ersten Bild ab.
  */
 export function holdsFocus(pane: Element | null | undefined, yieldsFrom?: string): boolean {
   const active = document.activeElement
   if (!active) return false
-  if (active.closest('#sidebar-panel-sessions .search-field')) return true
   return pane?.contains(active) === true && (yieldsFrom === undefined || !active.closest(yieldsFrom))
 }

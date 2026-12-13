@@ -12,9 +12,10 @@ describe('FileSearch', () => {
       /<input value="" type="text" role="combobox" [^>]*aria-expanded="true" aria-controls="file-hits" aria-autocomplete="list" autocomplete="off"/
     )
     expect(html).not.toContain('aria-activedescendant')
-    expect(html).toContain('<div class="results" aria-busy="true">')
-    expect(html).toMatch(/<ul id="file-hits" role="listbox" aria-label="[^"]+">\n<\/ul>/)
-    expect(html).toMatch(/<p class="loading-notice hint" role="status">[\s\S]*Dateien werden gelesen/)
-    expect(html).toContain('<footer class="search-footer">\n<span>\n<kbd class="key-hint">↑</kbd>')
+    // Die Stile der Liste kommen aus dem Rahmen (`:slotted` in SearchDialog.vue): Dessen Marke hängt an jedem Element.
+    expect(html).toMatch(/<div class="results" aria-busy="true"[^>]*>/)
+    expect(html).toMatch(/<ul id="file-hits" role="listbox" aria-label="[^"]+"[^>]*>\n<\/ul>/)
+    expect(html).toMatch(/<p class="loading-notice hint" role="status"[^>]*>[\s\S]*Dateien werden gelesen/)
+    expect(html).toMatch(/<footer class="search-footer"[^>]*>\n<span[^>]*>\n<kbd class="key-hint"[^>]*>↑<\/kbd>/)
   })
 })

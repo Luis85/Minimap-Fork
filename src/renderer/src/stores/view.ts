@@ -362,7 +362,11 @@ export const useViewStore = defineStore('view', () => {
     const content: Content = { kind: 'file', path }
     const beside = detail.value?.content !== undefined && detail.value.content.kind !== 'file'
     const shown = beside ? await navigate({ type: 'split', edge: side(), content }) : await open(content)
-    if (!shown || !target) return
+    if (shown && target) jumpTo(path, target)
+  }
+
+  /** Das Feld, das die Datei zeigt (zuerst das aktive), springt zu `target`. */
+  function jumpTo(path: string, target: LineTarget): void {
     const pane = activeFile.value === path ? activePane.value : paneOfFile(path)
     if (pane !== undefined) jumps.value = new Map(jumps.value).set(pane, { ...target, path })
   }
@@ -397,12 +401,16 @@ export const useViewStore = defineStore('view', () => {
   /**
    * „Rechts daneben öffnen“ und „Darunter öffnen“: die Datei im neuen Feld neben
    * dem aktiven, ohne zu ziehen (U20). Zeigt der Hauptbereich nichts, öffnet sie
-   * sich dort.
+   * sich dort. Mit `target` springt das neue Feld zu dieser Zeile, wie bei
+   * `showFile` (suche/06: Mod+Enter auf einer Fundstelle).
    */
-  function showFileBeside(path: string, edge: Edge = 'right'): void {
-    if (detail.value) return void navigate({ type: 'split', edge, content: { kind: 'file', path } })
-    if (!arrangement.value) return void showFile(path)
-    void navigate([{ type: 'unpark' }, { type: 'split', edge, content: { kind: 'file', path } }])
+  function showFileBeside(path: string, edge: Edge = 'right', target?: LineTarget): void {
+    const content: Content = { kind: 'file', path }
+    if (!detail.value && !arrangement.value) return void showFile(path, target)
+    const shown = detail.value
+      ? navigate({ type: 'split', edge, content })
+      : navigate([{ type: 'unpark' }, { type: 'split', edge, content }])
+    if (target) void shown.then((done) => done && jumpTo(path, target))
   }
 
   /**

@@ -22,6 +22,7 @@ import { start } from './start'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workspace } from './workspace'
+import { search } from './search'
 
 export const en: Messages = {
   language,
@@ -45,5 +46,6 @@ export const en: Messages = {
   inboxProfile,
   inboxAccess,
   inboxJobs,
-  sidebar
+  sidebar,
+  search
 }

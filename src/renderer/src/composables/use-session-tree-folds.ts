@@ -8,13 +8,9 @@ type TreeNode = AnyTreeNode<Session>
 /**
  * Auf- und Zuklappen im Session-Baum: zugeklappte Überschriften und Sessions,
  * gemerkt je Umgebung (`environmentPath`), und die geöffneten „n beendet“, die
- * nur gelten, solange das Fenster offen ist. Während der Suche ist alles offen.
+ * nur gelten, solange das Fenster offen ist.
  */
-export function useSessionTreeFolds(
-  environmentPath: () => string | undefined,
-  nodes: ComputedRef<TreeNode[]>,
-  searching: ComputedRef<boolean>
-) {
+export function useSessionTreeFolds(environmentPath: () => string | undefined, nodes: ComputedRef<TreeNode[]>) {
   const collapsedStore = useSessionTreeCollapsedStore()
   /** Zugeklappte Überschriften und Sessions, gemerkt je Umgebung. „n beendet“ ist neu immer zu. */
   const collapsed = computed<ReadonlySet<string>>({
@@ -38,7 +34,7 @@ export function useSessionTreeFolds(
   }
 
   function toggle(row: TreeRow<Session>): void {
-    if (row.expanded === undefined || searching.value) return
+    if (row.expanded === undefined) return
     setOpen(row.node, !row.expanded)
   }
 

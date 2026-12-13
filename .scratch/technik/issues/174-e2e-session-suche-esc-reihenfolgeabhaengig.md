@@ -1,5 +1,4 @@
 ---
-stage: verify
 references:
   - .scratch/technik/issues/152-zeitlimits-unter-last.md
 ---
@@ -10,7 +9,7 @@ references:
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** wontfix
 
 ## Ausgangslage
 
@@ -40,3 +39,5 @@ references:
 - 2026-12-12, Build und Einstiegsbudget nach der Korrektur von terminal/72 separat bestanden. `npm run quality` endete mit 0, übersprang jedoch mangels aktueller Coverage die Prüfung der CRAP-Grenze. Das Kriterium zum Gesamtlauf bleibt für den aktuellen Stand offen.
 
 - 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.
+
+- 2026-12-13: Aufgegangen in [suche/07](../../suche/issues/07-suchfelder-der-seitenleiste-entfernen.md). Das Suchfeld im Session-Baum entfällt mit der App-Suche; der E2E-Fall in `22-session-baum.e2e.mjs` prüft dort jetzt `/` mit dem Reiter „Sessions“ der App-Suche. Die auf `main` gefundene Ursache (fehlende Startseite nach `fake/18-datei-suchen`, behoben in `eef0c949`) bleibt mit dem Merge erhalten und gilt auch für den neuen Fall. Deshalb wontfix statt weiterer Arbeit an diesem Ticket.

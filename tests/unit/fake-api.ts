@@ -78,6 +78,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   const fake = createFakeTransport()
   // Die Einstellungen liest fast jedes Fenster; ohne Vorgabe des Tests gelten die Vorgaben der Liste.
   fake.answer(contract.settings.all, settingDefaults)
+  // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.
+  fake.answer(contract.recent.list, () => [])
+  fake.answer(contract.environments.recent, () => [])
   fake.answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
   fake.answer(contract.inbox.search, () => [])
   fake.answer(contract.inbox.viewMemory, initialMemory)

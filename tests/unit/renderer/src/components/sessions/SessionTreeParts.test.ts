@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from '@src/shared/session'
 import type { TreeNode, TreeRow } from '@src/renderer/src/sessions/session-tree'
-import MarkedText from '@src/renderer/src/components/sessions/MarkedText.vue'
 import { renderHtml, squeeze } from '../render.testutil'
 import SessionTreeRow from '@src/renderer/src/components/sessions/SessionTreeRow.vue'
 import SessionTreeTip from '@src/renderer/src/components/sessions/SessionTreeTip.vue'
@@ -13,7 +12,6 @@ const sessionNode = (extra: Partial<Session> = {}): SessionNode => ({
   key: 's:a',
   session: { id: 'a', status: 'needs-you', waitingFor: 'permission prompt', ...extra } as Session,
   title: 'Datei prüfen',
-  hit: false,
   children: []
 })
 const row = (node: TreeNode<Session>, extra: Partial<TreeRow<Session>> = {}): TreeRow<Session> => ({
@@ -24,41 +22,30 @@ const row = (node: TreeNode<Session>, extra: Partial<TreeRow<Session>> = {}): Tr
   ...extra
 })
 
-describe('MarkedText', () => {
-  it('markiert die erste Stelle mit dem Gesuchten', async () => {
-    expect(await renderHtml(MarkedText, { text: 'Datei prüfen', query: 'datei' })).toBe('<mark>Datei</mark> prüfen')
-    expect(await renderHtml(MarkedText, { text: 'Datei prüfen', query: '' })).toBe('Datei prüfen')
-  })
-})
-
 describe('SessionTreeRow', () => {
-  it('markiert das Gesuchte im Titel einer Session', async () => {
-    const html = squeeze(
-      await renderHtml(SessionTreeRow, { row: row(sessionNode()), query: 'prüf', active: true, current: false })
-    )
+  it('zeigt den Titel einer Session ohne Markierung (die Suche im Baum entfällt, suche/07)', async () => {
+    const html = squeeze(await renderHtml(SessionTreeRow, { row: row(sessionNode()), active: true, current: false }))
     expect(html).toContain('class="row side-row kind-session status-needs-you" tabindex="0"')
-    expect(html).toContain('<span class="title">Datei <mark>prüf</mark>en</span>')
+    expect(html).toContain('<span class="title">Datei prüfen</span>')
   })
 
-  it('markiert das Gesuchte im Titel eines Tickets, die Nummer bleibt', async () => {
+  it('zeigt Nummer und Titel eines Tickets', async () => {
     const ticket: TreeNode<Session> = {
       kind: 'ticket',
       key: 't:x.md',
       ticket: { path: entryPath('x.md'), number: '07', title: 'Baum zeigen' },
       activity: 'needs-you',
-      hit: true,
       children: [sessionNode()]
     }
     const html = squeeze(
       await renderHtml(SessionTreeRow, {
         row: row(ticket, { expanded: false }),
-        query: 'baum',
         active: false,
         current: false
       })
     )
     expect(html).toContain(
-      '<span class="title"> <span class="number">07</span> <span class="ticket-title"> <mark>Baum</mark> zeigen</span> </span> <span class="dot status-dot group-dot status-needs-you" aria-hidden="true"> </span> </li>'
+      '<span class="title"> <span class="number">07</span> <span class="ticket-title">Baum zeigen</span> </span> <span class="dot status-dot group-dot status-needs-you" aria-hidden="true"> </span> </li>'
     )
     expect(html).toContain('<path d="m8 5 5 5-5 5">')
   })
@@ -69,13 +56,10 @@ describe('SessionTreeRow', () => {
       key: 't:x.md',
       ticket: { path: entryPath('x.md'), number: '07', title: 'Baum zeigen' },
       activity: 'running',
-      hit: false,
       children: [sessionNode({ status: 'running' })]
     }
     const render = async (expanded: boolean) =>
-      squeeze(
-        await renderHtml(SessionTreeRow, { row: row(ticket, { expanded }), query: '', active: false, current: false })
-      )
+      squeeze(await renderHtml(SessionTreeRow, { row: row(ticket, { expanded }), active: false, current: false }))
     expect(await render(false)).toContain('<span class="dot status-dot group-dot status-running" aria-hidden="true">')
     expect(await render(true)).not.toContain('class="dot')
   })
@@ -87,9 +71,7 @@ describe('SessionTreeRow: eingeklappte Session mit Kindern', () => {
     children: [{ ...sessionNode({ status: 'needs-you' }), key: 's:kind' }]
   })
   const render = async (expanded: boolean) =>
-    squeeze(
-      await renderHtml(SessionTreeRow, { row: row(parent(), { expanded }), query: '', active: false, current: false })
-    )
+    squeeze(await renderHtml(SessionTreeRow, { row: row(parent(), { expanded }), active: false, current: false }))
 
   it('zeigt eingeklappt das Dringendste samt Kindern, damit ein wartendes Kind nicht verschwindet', async () => {
     expect(await render(false)).toContain('<span class="dot status-dot group-dot status-needs-you" aria-hidden="true">')
@@ -125,7 +107,6 @@ describe('SessionTreeTip', () => {
       ticket: { path: entryPath('x.md'), number: '07', title: 'Baum zeigen' },
       featureTitle: 'Wald',
       activity: 'needs-you',
-      hit: false,
       children: [sessionNode(), { ...sessionNode({ status: 'free' }), key: 's:b' }]
     }
     const html = squeeze(await renderHtml(SessionTreeTip, { node, top: 0, left: 8 }))
@@ -150,7 +131,6 @@ describe('SessionTreeTip', () => {
       key: 'sh:1',
       shell: { id: '1', title: 'Terminal · src', ended: false },
       title: 'Terminal · src',
-      hit: false,
       children: []
     }
     const html = squeeze(await renderHtml(SessionTreeTip, { node, top: 0, left: 8, shellWord: 'offen' }))

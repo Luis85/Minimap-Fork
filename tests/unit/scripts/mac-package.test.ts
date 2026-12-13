@@ -10,6 +10,7 @@ describe('Paket für Apple Silicon', () => {
   let app: string
   const pty = 'Resources/app.asar.unpacked/node_modules/node-pty'
   const native = `${pty}/prebuilds/darwin-arm64`
+  const ripgrep = 'Resources/app.asar.unpacked/node_modules/@vscode/ripgrep-darwin-arm64/bin/rg'
   const framework = 'Frameworks/Electron Framework.framework/Electron Framework'
   const file = (name: string) => join(app, 'Contents', name)
   const add = (name: string, value = 'Test') => {
@@ -35,6 +36,7 @@ describe('Paket für Apple Silicon', () => {
     add(`${pty}/package.json`, JSON.stringify({ version: manifest.dependencies['node-pty'] }))
     add(`${native}/pty.node`)
     add(`${native}/spawn-helper`)
+    add(ripgrep)
   })
 
   afterEach(() => rmSync(dirname(app), { recursive: true, force: true }))
@@ -56,7 +58,8 @@ describe('Paket für Apple Silicon', () => {
       'pty.node',
       'spawn-helper',
       'THIRD-PARTY-LICENSES.txt',
-      'CascadiaMono-OFL.txt'
+      'CascadiaMono-OFL.txt',
+      'ripgrep-darwin-arm64'
     ])
       expect(result.stderr).toContain(name)
   })
@@ -71,13 +74,15 @@ describe('Paket für Apple Silicon', () => {
     for (const problem of ['darwin-x64', 'linux-arm64', '0.0.1', 'Fuses']) expect(result.stderr).toContain(problem)
   })
 
-  it('braucht das Ausführrecht für Programm und Helfer', ({ skip }) => {
+  it('braucht das Ausführrecht für Programm, Helfer und ripgrep', ({ skip }) => {
     if (process.platform === 'win32') skip('Windows wertet das Unix-Ausführrecht nicht aus.')
     chmodSync(file('MacOS/Minimap'), 0o644)
     chmodSync(file(`${native}/spawn-helper`), 0o644)
+    chmodSync(file(ripgrep), 0o644)
     const result = check()
     expect(result.status).toBe(1)
     expect(result.stderr).toMatch(/Minimap .*ausführbar/)
     expect(result.stderr).toMatch(/spawn-helper .*ausführbar/)
+    expect(result.stderr).toMatch(/rg .*ausführbar/)
   })
 })

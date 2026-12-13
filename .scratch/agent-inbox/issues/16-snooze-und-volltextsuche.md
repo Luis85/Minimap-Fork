@@ -34,3 +34,5 @@ Plan: [spec.md](../spec.md), Q26, D12, MI-17.
 - 12.12.2026 · 8a6102202 · Nachprüfung der Fake-Stufe. Fake-E2E 46 erfolgreich. Suche und Rückkehr genau eines fälligen Eintrags geprüft.
 
 - 13.12.2026 · Snooze, Suche mit Archiv und Filtern, 10.000 Projektionen und Fake-E2E 46. `npm run check` (8.694 bestanden, 34 übersprungen), `quality:change` gegen `e31303e0` ohne neue Befunde und Fake-E2E (213/213) bestanden. [Prüfprotokoll](../specs/inbox-v2-uebergabe.md).
+
+- 2026-12-12: Die Suche im Inhalt aus der app-weiten Suche (Strg+K, Reiter „Text“) ist [suche/08](../../suche/issues/08-inbox-chats-im-inhalt-durchsuchen.md) (Grilling App-Suche, Q11). Die Suche in der Inbox selbst bleibt bei diesem Ticket.

@@ -17,6 +17,7 @@ import {
   createCanvasWatch,
   createExplorerWatch,
   createFileSearch,
+  createTextSearch,
   createPreviewTickets,
   createPreviewWatch,
   guardPreviewFrames,
@@ -32,7 +33,7 @@ import {
 import { createLanguage } from '../i18n'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
-import type { MenuHost } from '../ports/menu-host'
+import type { AppCommands, MenuHost } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
 import { createSessions, sessionActions } from '../sessions'
 import { composeInbox, type InboxPorts } from './inbox-lifecycle'
@@ -59,6 +60,7 @@ import { sessionParts } from './session-parts'
 import { failStart, type StartFailure } from './start-failure'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
+import type { TextSearch } from '../ports/text-search'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
 import type { SetupShell } from '../ports/setup-shell'
@@ -82,6 +84,8 @@ export interface AppParts extends InboxPorts {
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
   watcher: FileWatcher
+  /** Die Textsuche in den Dateien eines Ordners (ripgrep, suche/06). */
+  textSearch: TextSearch
   gitFiles: GitFiles & WorktreeFiles & PreparationFiles
   /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
   gitCli: GitCli
@@ -98,8 +102,8 @@ export interface AppParts extends InboxPorts {
   windows(parts: WindowParts): AppWindows
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, technik/169). */
   menus: MenuHost
-  /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */
-  menu(parts: MenuParts): Disposable
+  /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. Es führt auch Befehle aus der Suche aus. */
+  menu(parts: MenuParts): Disposable & AppCommands
   /** Die Performance-Aufzeichnung im Ordner `diagnostics` der App-Daten (Port `Diagnostics`). */
   diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
   /**
@@ -348,6 +352,9 @@ function build(
     showNotice(dialog, sender, { message: messages().failures.router.messageFailed, detail: detailOf(error) })
   )
 
+  /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
+  let appMenu: AppCommands | undefined
+
   function handleRequests(): void {
     const checkouts = createCheckoutWatch()
     own(
@@ -364,6 +371,7 @@ function build(
           showStartPage: windows.showStartWindow,
           showMenu: (page, point) => parts.menus.popupAppMenu(page, point)
         },
+        commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
         gitFiles,
         gitCli,
         worktrees: { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup },
@@ -381,6 +389,7 @@ function build(
         previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
         canvases: createCanvasWatch({ files, images, scopeOf, log }),
         searches: createFileSearch(),
+        texts: createTextSearch(parts.textSearch),
         branches: createBranchWatch(checkouts),
         checkouts,
         system,
@@ -464,7 +473,7 @@ function build(
       handleRequests()
       // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (technik/165).
       own(followWorkflow({ files, board, appData, appFiles, log }))
-      own(
+      appMenu = own(
         parts.menu({
           menus: parts.menus,
           shell,
