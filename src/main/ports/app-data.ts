@@ -19,10 +19,20 @@ export const APP_FILES = {
   worktreeSetup: 'worktree-setup.json',
   providerPolicy: 'provider-policy.json',
   providerSettings: 'provider-settings.json',
+  inboxDeferrals: 'inbox-deferrals.json',
+  inboxBackground: 'inbox-background.json',
+  inboxView: 'inbox-view.json',
+  inboxTemplates: 'inbox-templates.json',
   inboxDrafts: 'inbox-drafts.json'
 } as const
 
-export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]
+// Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.
+export type AppFile =
+  | (typeof APP_FILES)[keyof typeof APP_FILES]
+  | `inbox-roles-${string}.json`
+  | `inbox-access-${string}.json`
+  | `inbox-setup-${string}.json`
+  | `inbox-history-${string}.json`
 
 /**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie

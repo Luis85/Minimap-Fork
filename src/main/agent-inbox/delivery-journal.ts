@@ -1,11 +1,15 @@
+import { createHash } from 'node:crypto'
+import { migrationHash } from '../../shared/agent-inbox/migration'
 import * as v from 'valibot'
 import {
+  chainRuleSchema,
+  type ChainRule,
   deliverySchema,
   deliverySettingsSchema,
   defaultDeliverySettings,
   type Delivery
 } from '../../shared/agent-inbox/delivery'
-import { inboxIdSchema } from '../../shared/agent-inbox/model'
+import { inboxIdSchema, profileIdSchema } from '../../shared/agent-inbox/model'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { parsedJson } from '../../shared/workflow/repo-config'
 import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../ports/inbox-journal'
@@ -17,6 +21,8 @@ const recordSchema = v.object({
   ...deliverySchema.entries,
   correlationId: inboxIdSchema,
   responseId: inboxIdSchema,
+  task: v.optional(v.string()),
+  starts: v.optional(v.array(clock)),
   approvalId: v.optional(inboxIdSchema),
   fingerprint: v.string(),
   history: v.optional(v.array(v.object({ id: inboxIdSchema, fingerprint: v.string() })), []),
@@ -25,21 +31,47 @@ const recordSchema = v.object({
   round: v.boolean(),
   approved: v.boolean(),
   firstStartedAt: v.optional(clock),
+  managed: v.optional(
+    v.object({
+      inboxId: inboxIdSchema,
+      // Der Koordinator bindet Branch und Commit. Das V1-Lesemodell behält separat den rohen HEAD.
+      checkout: v.optional(checkout),
+      revision: clock,
+      profileHash: v.string(),
+      origin: v.picklist(['verified', 'approval'])
+    })
+  ),
   runId: v.optional(inboxIdSchema)
 })
 
+const migration = v.strictObject({
+  token: migrationHash,
+  previous: migrationHash,
+  ids: v.array(inboxIdSchema),
+  checksum: migrationHash
+})
+
+function checksum(token: string, previous: string, ids: string[]): string {
+  return createHash('sha256')
+    .update(JSON.stringify([token, previous, ids]))
+    .digest('hex')
+}
+
 const entrySchema = v.object({
-  version: v.literal(1),
+  version: v.picklist([1, 2]),
+  migration: v.optional(migration),
   deliveries: v.optional(v.array(recordSchema), []),
   seeds: v.optional(v.array(seed), []),
   archivedResponses: v.optional(v.array(inboxIdSchema)),
   settings: v.optional(deliverySettingsSchema),
+  chain: v.optional(chainRuleSchema),
+  pausedAgents: v.optional(v.array(profileIdSchema)),
   pausedThreads: v.optional(v.array(inboxIdSchema))
 })
 
 export type DeliveryRecord = v.InferOutput<typeof recordSchema>
 type JournalEntry = v.InferOutput<typeof entrySchema>
-type Changes = Omit<v.InferInput<typeof entrySchema>, 'version'>
+type Changes = Omit<v.InferInput<typeof entrySchema>, 'version' | 'migration'>
 type Seed = v.InferOutput<typeof seed>
 
 function decodeEntry(line: string) {
@@ -58,14 +90,50 @@ export async function inspectSessionIds(
   }
 }
 
+// Auch beim Verlust beider Anspruchsdateien darf der Desktop denselben
+// Auftrag nicht unter einer neuen Zustellungs-ID erneut ausführen.
+export function priorDeliveries(lines: readonly string[]) {
+  const rows = new Map<string, DeliveryRecord>()
+  for (const line of lines) {
+    const parsed = decodeEntry(line)
+    if (!parsed.success) return
+    for (const row of parsed.output.deliveries) if (row.managed) rows.set(row.id, row)
+  }
+  return rows.values()
+}
 export class DeliveryJournal {
   readonly sessionIds = new Set<SessionId>()
   readonly deliveries = new Map<string, DeliveryRecord>()
   readonly seeds = new Map<string, Seed>()
   readonly archivedResponses = new Set<string>()
+  readonly chains = new Map<string, ChainRule>()
+  pausedAgents: string[] = []
   settings = defaultDeliverySettings
   pausedThreads: string[] = []
   available = true
+  private readonly hash = createHash('sha256')
+  private checkpoint: string | undefined
+  private blank = true
+
+  get migrated() {
+    return this.checkpoint
+  }
+  get empty() {
+    return this.blank
+  }
+  digest(): string {
+    return this.hash.copy().digest('hex')
+  }
+
+  async backup(token: string, documents: readonly { entry: string; text: string }[]): Promise<boolean> {
+    return this.file.backup?.(token, documents, this.digest()) ?? false
+  }
+
+  async upgrade(token: string, ids: string[]): Promise<boolean> {
+    if (this.checkpoint || !this.available) return false
+    const previous = this.digest()
+    return this.write({ version: 2, migration: { token, previous, ids, checksum: checksum(token, previous, ids) } })
+  }
 
   private readonly file: InboxJournal
   private readonly remember: (id: SessionId) => void
@@ -75,7 +143,31 @@ export class DeliveryJournal {
     this.remember = remember
   }
 
-  private apply(entry: JournalEntry): void {
+  private validMigration(entry: JournalEntry): boolean {
+    const marker = entry.migration
+    if (!marker) return entry.version === (this.checkpoint ? 2 : 1)
+    if (entry.version !== 2 || this.checkpoint || marker.previous !== this.digest()) return false
+    if (
+      entry.deliveries.length ||
+      entry.seeds.length ||
+      entry.chain ||
+      entry.pausedAgents ||
+      entry.settings ||
+      entry.pausedThreads ||
+      entry.archivedResponses
+    )
+      return false
+    return marker.checksum === checksum(marker.token, marker.previous, marker.ids)
+  }
+
+  private apply(entry: JournalEntry, line: string): void {
+    this.hash.update(line + '\n')
+    this.blank = false
+    if (entry.migration) {
+      this.checkpoint = entry.migration.token
+      // Vorhandene Dateien bleiben lesbar, begründen aber keine neue Zustellung.
+      for (const id of entry.migration.ids) this.archivedResponses.add(id)
+    }
     for (const id of entry.archivedResponses ?? []) this.archivedResponses.add(id)
     for (const seed of entry.seeds) this.seeds.set(seed.id, seed)
     for (const row of entry.deliveries) {
@@ -84,6 +176,8 @@ export class DeliveryJournal {
       this.sessionIds.add(row.sessionId)
       this.remember(row.sessionId)
     }
+    if (entry.chain) this.chains.set(entry.chain.correlationId, entry.chain)
+    this.pausedAgents = entry.pausedAgents ?? this.pausedAgents
     this.settings = entry.settings ?? this.settings
     this.pausedThreads = entry.pausedThreads ?? this.pausedThreads
   }
@@ -91,8 +185,8 @@ export class DeliveryJournal {
   recover(): boolean {
     for (const line of this.file.lines) {
       const decoded = decodeEntry(line)
-      if (!decoded.success) return false
-      this.apply(decoded.output)
+      if (!decoded.success || !this.validMigration(decoded.output)) return false
+      this.apply(decoded.output, line)
     }
     return true
   }
@@ -100,14 +194,19 @@ export class DeliveryJournal {
   /** Eine Reservierung ist erst nach dem Synchronisieren der Zeile sichtbar. */
   async append(change: Changes): Promise<boolean> {
     if (!this.available) return false
-    const entry = v.safeParse(entrySchema, { version: 1, ...change })
+    return this.write({ version: this.checkpoint ? 2 : 1, ...change })
+  }
+
+  private async write(change: v.InferInput<typeof entrySchema>): Promise<boolean> {
+    const entry = v.safeParse(entrySchema, change)
     if (!entry.success) return false
-    const durable = await this.file.append(JSON.stringify(entry.output))
+    const line = JSON.stringify(entry.output)
+    const durable = await this.file.append(line, entry.output.migration?.previous)
     if ('reason' in durable) {
       this.available = false
       return false
     }
-    this.apply(entry.output)
+    this.apply(entry.output, line)
     return true
   }
 
@@ -130,13 +229,31 @@ export async function loadDeliveryJournal(
 }
 export function deliveryView(row: DeliveryRecord, text?: string): Delivery {
   const { id, threadId, messageId, recipient, status, reason, attempt, updatedAt, sessionId } = row
-  return { id, threadId, messageId, recipient, status, reason, attempt, updatedAt, sessionId, text }
+  return {
+    correlationId: row.correlationId,
+    sender: row.sender,
+    origin: row.managed?.origin ?? 'legacy',
+    startedAt: row.firstStartedAt,
+    resultId: row.responseId,
+    id,
+    threadId,
+    messageId,
+    recipient,
+    status,
+    reason,
+    attempt,
+    updatedAt,
+    sessionId,
+    text,
+    ...(row.managed ? { coordinated: true } : {})
+  }
 }
 
 export function previousSession(row: DeliveryRecord, deliveries: Iterable<DeliveryRecord>): SessionId | undefined {
   let latest: DeliveryRecord | undefined
   for (const entry of deliveries) {
     if (
+      Boolean(entry.managed) !== Boolean(row.managed) ||
       entry.threadId !== row.threadId ||
       entry.recipient !== row.recipient ||
       entry.checkout !== row.checkout ||

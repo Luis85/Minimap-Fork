@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 61: Anhängen und Session-Stopp abschließend synchronisieren
@@ -47,3 +47,7 @@ In `nextAccess` den letzten gültigen Versuch und die Stop-Runde atomar gegen di
 - 2026-12-11, Windows-x64-Paketnachlauf mit echter Claude-Hintergrundsession und aktiver Attach-PTY. Auf der Paketbasis und im neuen Paket durchlief „Session beenden“ die Phasen Rückfrage, Trennen, erneute Abfrage und Beenden. Nach dem erfolgreichen IPC-Ergebnis war die Session auch in der aktiven CLI-Liste weg. Der korrigierte Test verwendete die vollständige Session-ID und wartete auf die erste sichtbare Attach-Ausgabe. Dafür war keine Produktänderung nötig. Die übrige Plattformabnahme steht in [terminal/57](../../terminal/issues/57-prozessbaum-von-hand-pruefen.md).
 
 - 2026-12-11, vollständiges `npm run check` auf Windows x64 für `8297be3e` mit vier Vitest-Workern bestanden (7.947 Tests bestanden, 31 übersprungen). Protokoll und Plattformstand in [terminal/57](../../terminal/issues/57-prozessbaum-von-hand-pruefen.md).
+
+- 2026-12-12, Welle 0, Abgleich mit 47ca5910c. Alle Kriterien waren bereits belegt. Die Schreibersperre bleibt erhalten. Erneute Prüfung nach Integration zusammen mit terminal/70.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

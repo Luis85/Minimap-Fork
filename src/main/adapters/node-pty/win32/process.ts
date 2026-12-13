@@ -6,7 +6,6 @@ import { bundledConpty } from './conpty'
 import { OUTPUT_BATCH_MS } from '../../../../shared/terminal/terminal-output'
 import { fatalExit, ptyHost, type PtyMessage, type PtyRequest } from './host'
 import { loadProcessJobs } from './job-object'
-import { lateExitReader } from './exit-code'
 
 /**
  * Der Helfer für alle Terminals unter Windows (`pty.ts`). Er läuft ab
@@ -43,8 +42,7 @@ if (port) {
     // Viel Ausgabe auf einmal kommt als wenige Nachrichten (Feinschliff 08).
     batchMs: OUTPUT_BATCH_MS,
     spawn(file, args, options) {
-      const pty = withSocketErrors(spawn(file, args, options))
-      return Object.assign(pty, { lateExitCode: lateExitReader(pty, nodePty) })
+      return withSocketErrors(spawn(file, args, options))
     },
     conpty,
     ...('jobs' in loaded && { jobs: loaded.jobs }),

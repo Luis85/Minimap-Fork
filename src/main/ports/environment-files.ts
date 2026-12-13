@@ -210,6 +210,9 @@ export interface EntryStat {
 }
 
 export interface EnvironmentFiles {
+  /** Dateinamen direkter Unterordner, ohne Verweisen zu folgen oder Inhalte zu lesen. */
+  childNames?(environment: AbsolutePath, folder: EntryPath, children: readonly string[]): Promise<Set<string> | Refused>
+
   /**
    * Die Kennzeichen, die der Hauptprozess außerhalb der Adapter braucht: SHA-1
    * der Bytes für Vorschau und Editor, SHA-256 des Textes für `setup.json`.
@@ -269,12 +272,14 @@ export interface EnvironmentFiles {
     change: UpdateChange,
     options: UpdateOptions
   ): Promise<UpdateResult>
-  /** Legt eine Datei an, nie über etwas Vorhandenes (`exists`). Text als UTF-8. Die `version` des neuen Stands. */
+  /** Legt eine Datei an, nie über etwas Vorhandenes (`exists`). Text als UTF-8. Die `version` des neuen Stands.
+   * Mit `atomic` ist die Veröffentlichung ohne atomare Verknüpfung ausgeschlossen. */
   createExclusive(
     environment: AbsolutePath,
     entry: EntryPath,
     data: string | Uint8Array,
-    canPublish?: () => Promise<boolean>
+    canPublish?: () => Promise<boolean>,
+    mode?: 'atomic'
   ): Promise<{ version: string } | Refused>
   /**
    * Legt einen Ordner an, nur die letzte Stufe; `exists`, wenn dort schon

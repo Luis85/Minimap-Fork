@@ -2,7 +2,7 @@
 /**
  * Die Rückfrage „Aufräumen“ (worktree-management/11, Q18, Q25, wie im
  * Clickdummy): Ordner, Branch, die Sessions, die sich danach nicht mehr
- * fortsetzen lassen, und die ignorierten Dateien, die verloren gehen.
+ * fortsetzen lassen, und die ignorierten und nicht verfolgten Dateien.
  * Scheitert ein Schritt, bleibt sie offen und nennt den Grund, bei einem Nein
  * von Git dazu dessen erste Zeile. Freie Sessions stehen unter „Wird beendet“;
  * nur sie beendet der Hauptprozess (worktree-management/18, Q38). Nach dem
@@ -33,7 +33,7 @@ const words = computed(() =>
   props.keepsBranch ? t.value.sidebar.worktreeList.removeWorktreeDialog : t.value.sidebar.worktreeList.cleanUpDialog
 )
 
-const preview = ref<{ branch: string | null; ignored: string[] }>()
+const preview = ref<{ branch: string | null; ignored: string[]; untracked: string[] }>()
 /** Der Grund als Text, in den Worten der jeweiligen Rückfrage. */
 const failure = ref<string>()
 /** Der Grund selbst: Er sagt, was der Knopf danach tut (`nextStep`). */
@@ -76,8 +76,15 @@ const confirmLabel = computed(() => {
   return step.value === 'delete-branch' ? t.value.sidebar.worktreeList.cleanUpDialog.deleteBranch : words.value.confirm
 })
 /** Darf der Knopf jetzt? Nach dem Lesen; nach einem Grund nur, wenn es einen nächsten Schritt gibt. */
-const ready = computed(() => !!preview.value && (step.value !== 'none' || (deletingBranch.value && !failure.value)))
-const ignored = computed(() => ignoredPreview(deletingBranch.value ? [] : (preview.value?.ignored ?? [])))
+const ready = computed(
+  () =>
+    !!preview.value &&
+    !preview.value.untracked.length &&
+    (step.value !== 'none' || (deletingBranch.value && !failure.value))
+)
+const ignored = computed(() =>
+  ignoredPreview(deletingBranch.value || !preview.value ? [] : [...preview.value.untracked, ...preview.value.ignored])
+)
 /** Unter den Angaben: der Grund, sonst ob sie gerade aufräumt oder noch liest. */
 const detail = computed(() => {
   if (failure.value) return failure.value
@@ -90,8 +97,10 @@ const waiting = computed(() => !failure.value && (running.value || !preview.valu
 onMounted(async () => {
   try {
     const read = await api.git.cleanUpPreview({ path: props.path })
-    if (read.ok) preview.value = read
-    else failure.value = words.value.failed[read.reason]
+    if (read.ok) {
+      preview.value = read
+      if (read.untracked.length) failure.value = words.value.untracked
+    } else failure.value = words.value.failed[read.reason]
   } catch (error) {
     reportError('Rückfrage zum Aufräumen lesen', error)
     failure.value = words.value.failed.git

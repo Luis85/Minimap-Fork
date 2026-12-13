@@ -18,3 +18,4 @@
 ## Comments
 
 - 2026-12-10, angelegt aus der Produktrecherche vom 2026-12-10, Research-ID R03. Die Entscheidung zum Signieren steht in `technik/107`.
+- 2026-12-12: Bauen und Hochladen der Pakete übernimmt der GitHub-Actions-Workflow aus dem Feature [Release-Workflow](../../release-workflow/spec.md); Aktualisieren aus der App das Feature [Updates](../../updates/spec.md). Die Anleitung hier nennt beides.

@@ -3,12 +3,16 @@
  * (workflow-board/42). Gelesen wird nur eine Datei, deren aufgelöstes Ziel in der
  * Umgebung liegt, die eine erlaubte Endung hat und deren Inhalt dazu passt.
  */
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { imageTypeOfPath, sniffImageType, ticketAssetPath } from '../../shared/workflow/images'
 import { ticketLocation } from '../../shared/workflow/markdown'
-import { MAX_TICKET_IMAGE_BYTES, type TicketImageFile } from '../../shared/workflow/model'
+import { MAX_TICKET_IMAGE_BYTES, type TicketImageFile, type TicketImageType } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
 import type { EnvironmentFiles } from '../ports/environment-files'
+
+type CheckedImage =
+  | Exclude<TicketImageFile, { kind: 'image' }>
+  | { kind: 'image'; entry: EntryPath; mimeType: TicketImageType }
 
 /** `src` wie im Markdown, relativ zum Ordner des Tickets `ticketPath`. */
 export async function readTicketImage(
@@ -16,7 +20,7 @@ export async function readTicketImage(
   environmentPath: AbsolutePath,
   ticketPath: string,
   src: string
-): Promise<TicketImageFile> {
+): Promise<CheckedImage> {
   const ticket = relativePath(ticketPath)
   if (!ticket || !ticketLocation(ticket)) return { kind: 'refused' }
   const found = ticketAssetPath(ticket, src)
@@ -24,7 +28,8 @@ export async function readTicketImage(
   // Nur ein Pfad, der schon bereinigt ist.
   const asset = found === undefined ? undefined : relativePath(found)
   if (!asset || !expected || asset !== found) return { kind: 'refused' }
-  const read = await files.readBytes(environmentPath, asset, MAX_TICKET_IMAGE_BYTES)
+  // Für die Typprüfung reichen die ersten zwölf Bytes (WebP). Das Schema liest das Bild.
+  const read = await files.readBytes(environmentPath, asset, 12, { mode: 'start' })
   if ('reason' in read) {
     switch (read.reason) {
       case 'missing':
@@ -41,9 +46,10 @@ export async function readTicketImage(
         return { kind: 'refused' }
     }
   }
+  if (read.size > MAX_TICKET_IMAGE_BYTES) return { kind: 'tooLarge' }
   // Der Inhalt entscheidet, nicht die Endung: Ein PNG namens .jpg zeigt sich trotzdem.
   const mimeType = sniffImageType(read.data)
-  return mimeType ? { kind: 'image', mimeType, data: read.data } : { kind: 'refused' }
+  return mimeType ? { kind: 'image', mimeType, entry: asset } : { kind: 'refused' }
 }
 
 /**
@@ -58,10 +64,8 @@ export async function ticketImageToOpen(
   ticketPath: string,
   src: string
 ): Promise<string | undefined> {
-  if ((await readTicketImage(files, environmentPath, ticketPath, src)).kind !== 'image') return undefined
-  const ticket = relativePath(ticketPath)
-  const asset = ticket ? ticketAssetPath(ticket, src) : undefined
-  if (!asset) return undefined
-  const resolved = await files.resolve(environmentPath, asset)
+  const image = await readTicketImage(files, environmentPath, ticketPath, src)
+  if (image.kind !== 'image') return undefined
+  const resolved = await files.resolve(environmentPath, image.entry)
   return resolved.kind === 'entry' ? resolved.target : undefined
 }

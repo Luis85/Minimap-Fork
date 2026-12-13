@@ -177,7 +177,6 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
     } else if (message.kind === 'contained') terminal.containedPid = message.pid
     else if (message.kind === 'data') terminal.data(message.data)
     else if (message.kind === 'open-failed') openFailed(current, terminal, message.error, message.processEnd)
-    else if (message.kind === 'exit-unconfirmed') terminal.finish({ kind: 'host-lost' })
     else terminal.finish(observedExit(message))
   }
 
@@ -189,7 +188,7 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
     }
     const { exitCode: code, signal, beforeOutput, killed } = message
     // Das Schließen der Leitung allein belegt kein Prozessende (terminal/72).
-    if (!Number.isSafeInteger(code) || (signal !== undefined && !Number.isSafeInteger(signal))) {
+    if (code === undefined || !Number.isSafeInteger(code) || (signal !== undefined && !Number.isSafeInteger(signal))) {
       log.error('ConPTY-Helfer: Exit-Code fehlt', message.id)
       return { kind: 'host-lost' }
     }
@@ -383,6 +382,13 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
       stopping = true
       for (const answer of [...asked.values()]) answer(undefined)
       if (helper) finishAll(helper, { kind: 'host-lost' })
+      // utilityProcess.kill() kann das Ende unter Last um Sekunden verzögern.
+      // Vorher nur die Jobs beenden lassen. KILL_ON_JOB_CLOSE bleibt der Rückhalt.
+      try {
+        helper?.child.postMessage({ kind: 'shutdown' } satisfies PtyRequest)
+      } catch {
+        // Die Leitung kann schon geschlossen sein.
+      }
       helper?.child.kill()
       helper = undefined
     }

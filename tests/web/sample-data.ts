@@ -6,6 +6,8 @@
  * mit einigen Tickets. Bewusst nicht: Terminals mit Ausgabe, Wächter, Schreiben
  * von Tickets, mehrere Fenster. Alles andere bekommt `undefined`.
  */
+import { initialMemory } from '../../src/shared/agent-inbox/view-memory'
+import { defaultDeliverySettings } from '../../src/shared/agent-inbox/delivery'
 import { contract } from '../../src/shared/contract'
 import * as v from 'valibot'
 import { preferences, targets, sameTarget, type ProviderPreferences } from '../../src/shared/provider-settings'
@@ -311,6 +313,17 @@ export function createSampleTransport(view: WebView): FakeTransport {
   answer(app.environment, same(view === 'start' ? null : environment))
   answer(app.language, same('de'))
   answer(settings.all, settingDefaults)
+  answer(contract.inbox.viewMemory, initialMemory)
+  answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
+  answer(contract.inbox.list, () => ({ revision: 1, baseline: 1, threads: [], profiles: [], diagnostics: [] }))
+  answer(contract.inbox.deliveries, () => ({
+    revision: 1,
+    deliveries: [],
+    settings: defaultDeliverySettings,
+    pausedThreads: [],
+    authStatus: 'unknown',
+    journalAvailable: false
+  }))
   answer(environments.recent, same(recent))
   answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   answer(sessionRoutes.list, () => ({ revision: ++revision, sessions: view === 'start' ? [] : sessions }))

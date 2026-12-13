@@ -2,6 +2,8 @@
  * Baustein „Neue Session“: startet mit `claude --bg` eine
  * Session im Hintergrund. Angehängt wird danach wie an jede andere.
  */
+import type { Disposable } from '../ports/disposable'
+import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
 import { Failed, failureOf } from '../../shared/failure'
@@ -57,7 +59,7 @@ export interface NewSessionDependencies {
    * Die Worktrees der Umgebung (worktree-management/04): `create` legt einen
    * neuen an, `rootsOf` nennt die vorhandenen.
    */
-  worktrees: {
+  worktrees: SessionFolderUse & {
     rootsOf(environmentPath: string): readonly string[]
     /** Eine Session startet im vorhandenen Worktree: Er ist nicht mehr der halbe aus diesem Lauf (Q42). */
     noteUsed(environmentPath: string, path: string): void
@@ -205,6 +207,7 @@ function preparationMessage(result: Exclude<PrepareResult, { ok: true } | { appr
  * den halb angelegten Worktree und Git's erste Zeile (worktree-management/17).
  */
 interface StartNotes {
+  folderUse?: Disposable
   created?: string | undefined
   approval?: string[] | undefined
   /** Woher die Befehle kommen (worktree-management/19). */
@@ -244,6 +247,7 @@ async function placeOf(
     const pathPlatform = pathPlatformFor(platform.id)
     if (!known.some((root) => sameFolder(root, worktree.path, pathPlatform)))
       throw new Failed('gone', text.notAWorktree)
+    notes.folderUse = await reserveSessionFolder(worktrees, worktree.path)
     worktrees.noteUsed(environmentPath, worktree.path)
     return worktree.path
   }
@@ -465,23 +469,25 @@ export function startNewSession(
   const notes: StartNotes = {}
   const report = { progress, output, signal, copyNote, hold: done.hold }
   const place = () => placeWithWorktree(dependencies, environmentPath, worktree, report, notes)
-  return start(dependencies, environmentPath, input, progress, viaTerminal, place).then(
-    ({ sessionId, attachId, cwd }): StartSessionResult => {
-      done({ id: sessionId, attachId, launch: { root: environmentPath, cwd, model: input.model } })
-      return { ok: true, sessionId }
-    },
-    (error: unknown): StartSessionResult => {
-      // Auch bei der Frage nach den Befehlen: Der Start endet, nichts wartet auf die Antwort.
-      done()
-      return {
-        ok: false,
-        failure: failureOf(error),
-        ...(notes.created !== undefined && { worktree: notes.created }),
-        ...(notes.approval !== undefined && { setup: notes.approval }),
-        ...(notes.origins !== undefined && { setupOrigins: notes.origins }),
-        ...(notes.incomplete !== undefined && { incomplete: notes.incomplete }),
-        ...(notes.gitMessage !== undefined && { gitMessage: notes.gitMessage })
+  return start(dependencies, environmentPath, input, progress, viaTerminal, place)
+    .finally(() => notes.folderUse?.dispose())
+    .then(
+      ({ sessionId, attachId, cwd }): StartSessionResult => {
+        done({ id: sessionId, attachId, launch: { root: environmentPath, cwd, model: input.model } })
+        return { ok: true, sessionId }
+      },
+      (error: unknown): StartSessionResult => {
+        // Auch bei der Frage nach den Befehlen: Der Start endet, nichts wartet auf die Antwort.
+        done()
+        return {
+          ok: false,
+          failure: failureOf(error),
+          ...(notes.created !== undefined && { worktree: notes.created }),
+          ...(notes.approval !== undefined && { setup: notes.approval }),
+          ...(notes.origins !== undefined && { setupOrigins: notes.origins }),
+          ...(notes.incomplete !== undefined && { incomplete: notes.incomplete }),
+          ...(notes.gitMessage !== undefined && { gitMessage: notes.gitMessage })
+        }
       }
-    }
-  )
+    )
 }

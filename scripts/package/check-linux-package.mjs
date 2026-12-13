@@ -7,7 +7,7 @@
 import { accessSync, constants, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fuseProblems } from '../lib/fuses.mjs'
-import { nodePtyVersionProblem } from '../lib/package-check.mjs'
+import { inboxPackageProblems, nodePtyVersionProblem } from '../lib/package-check.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const unpacked = resolve(process.argv[2] ?? join(root, 'dist', 'linux-unpacked'))
@@ -15,7 +15,7 @@ const resources = join(unpacked, 'resources')
 const nodePty = join(resources, 'app.asar.unpacked', 'node_modules', 'node-pty')
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
-const problems = []
+const problems = inboxPackageProblems(resources, 'minimap-inbox')
 const wanted = manifest.dependencies['node-pty']
 const versionProblem = nodePtyVersionProblem(nodePty, wanted)
 if (versionProblem) problems.push(versionProblem)

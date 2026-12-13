@@ -18,6 +18,7 @@ export const failures = {
     invalid: 'Eine Anbieterinstanz ist ungültig oder doppelt registriert.'
   },
   common: {
+    removingWorktree: 'Der Worktree ist zum Entfernen reserviert. Die Session kann dort nicht starten.',
     /** Ein Fehler ohne Text. */
     unknown: 'Unbekannter Fehler.',
     /** Ein Fehler ohne Art (`unexpected`): Der Router hat ihn protokolliert, sein Text steht unter „Details“. */

@@ -29,6 +29,7 @@ function setup({
 }: { after?: GitRun; gitFile?: boolean; lists?: GitRun[]; held?: boolean; initial?: GitRun } = {}) {
   let status = initial
   let holding = false
+  let attempts = 0
   const listed = [LISTED, ...lists]
   const cli = fakeGitCli({
     listWorktrees: () => (listed.length > 1 ? listed.shift()! : listed[0]!),
@@ -37,7 +38,7 @@ function setup({
     isMerged: gitOutput(''),
     unlockWorktree: gitOutput(''),
     lockWorktree: gitOutput(''),
-    removeWorktree: { reason: 'timeout' },
+    removeWorktree: () => (++attempts === 1 ? { reason: 'timeout' } : gitOutput('')),
     forceRemoveWorktree: gitOutput(''),
     pruneWorktrees: gitOutput(''),
     deleteBranch: gitOutput('')
@@ -94,11 +95,77 @@ describe('Erneut versuchen nach dem Zeitlimit', () => {
     expect(use.reserveShellFolder(`${WORKTREE}/src`)).toBeDefined()
   })
 
+  it('ist noch alles sauber, prüft auch Git wieder ohne --force', async () => {
+    const { activity, removal, timeOut, commands } = setup({ after: CLEAN })
+    await timeOut()
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: true })
+    expect(commands().filter((command) => /emove/.test(command))).toEqual(['removeWorktree', 'removeWorktree'])
+  })
+
   it('ist darin inzwischen etwas neu, nie --force: `changed`', async () => {
     const { activity, removal, timeOut, commands } = setup({ after: NEW_FILE })
     await timeOut()
     expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'changed' })
     expect(commands()).not.toContain('forceRemoveWorktree')
+  })
+
+  it('startet während des Status eine Session, bleibt der Worktree samt Branch erhalten', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup()
+    await timeOut()
+    vi.spyOn(cli, 'status').mockImplementationOnce(async () => {
+      activity.terminals.isStartingIn = () => true
+      return HALF
+    })
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'running' })
+    expect(commands()).not.toContain('forceRemoveWorktree')
+    expect(commands()).not.toContain('deleteBranch')
+  })
+
+  it('ein erst beim letzten Status gemeldeter Start verhindert das Erzwingen', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup()
+    await timeOut()
+    vi.spyOn(cli, 'status')
+      .mockResolvedValueOnce(HALF)
+      .mockImplementationOnce(async () => {
+        activity.terminals.isStartingIn = () => true
+        return HALF
+      })
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'running' })
+    expect(commands()).not.toContain('forceRemoveWorktree')
+    expect(commands().at(-1)).toBe('lockWorktree')
+  })
+
+  it('eine neue Datei während der letzten Sessionprüfung verhindert --force', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup()
+    await timeOut()
+    activity.sessions.environmentSessions = async () => {
+      vi.spyOn(cli, 'status').mockResolvedValue(NEW_FILE)
+      return []
+    }
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'changed' })
+    expect(commands()).not.toContain('forceRemoveWorktree')
+    expect(commands().at(-1)).toBe('lockWorktree')
+  })
+
+  it('schlägt der Status unmittelbar vor dem Erzwingen fehl, bleibt alles gesperrt', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup()
+    await timeOut()
+    vi.spyOn(cli, 'status').mockResolvedValueOnce(HALF).mockResolvedValueOnce({ reason: 'failed' })
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'changed' })
+    expect(commands()).not.toContain('forceRemoveWorktree')
+    expect(commands().at(-1)).toBe('lockWorktree')
+  })
+
+  it('ohne .git verhindert ein Start beim Entsperren auch prune', async () => {
+    const { cli, activity, removal, timeOut, commands } = setup({ gitFile: false })
+    await timeOut()
+    vi.spyOn(cli, 'unlockWorktree').mockImplementationOnce(async () => {
+      activity.terminals.isStartingIn = () => true
+      return gitOutput('')
+    })
+    expect(await removal.cleanUp('/repo', WORKTREE, activity)).toEqual({ ok: false, reason: 'running' })
+    expect(commands()).not.toContain('pruneWorktrees')
+    expect(commands().at(-1)).toBe('lockWorktree')
   })
 
   it('hält ihn etwas, nie --force: `running`', async () => {

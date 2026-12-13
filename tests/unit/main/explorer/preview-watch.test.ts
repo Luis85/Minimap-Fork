@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tryFileSymlink } from '../../../file-symlink'
 import type { FilePreview } from '@src/shared/explorer'
 import type { WebContents } from 'electron'
+import type { PreviewRead } from '@src/main/explorer/preview'
+import { createImageResources } from '@src/main/page/image-resources'
+import { createFakeWebContents } from '@tests/unit/fake-window'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { createPreviewWatch, framedUpdates, watchPreview } from '@src/main/explorer/preview-watch'
 import { createPreviewTickets } from '@src/main/explorer/preview-tickets'
@@ -13,7 +16,7 @@ import { frameAddressOf, frameUrl } from '@src/shared/preview-frame'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 
 let environment: AbsolutePath
-let seen: FilePreview[]
+let seen: PreviewRead[]
 let close: (() => void) | undefined
 
 beforeEach(async () => {
@@ -33,7 +36,19 @@ const scopes = createWindowScopes(vi.fn())
 const log = { error: vi.fn(), info: vi.fn() }
 const tickets = createPreviewTickets()
 const { targetOf } = tickets
-const { showPreview, begin } = createPreviewWatch({ files: environmentFiles, scopeOf: scopes.scopeOf, log, tickets })
+const images = createImageResources({
+  files: environmentFiles,
+  scopeOf: scopes.scopeOf,
+  rootsOf: () => [],
+  registry: { environmentOf: () => ({ path: environment, name: 'Projekt' }) }
+})
+const { showPreview, begin } = createPreviewWatch({
+  images,
+  files: environmentFiles,
+  scopeOf: scopes.scopeOf,
+  log,
+  tickets
+})
 
 function watch(path: EntryPath): void {
   close = watchPreview(environmentFiles, environment, path, (preview) => seen.push(preview), log, 20)
@@ -142,6 +157,21 @@ describe('watchPreview', () => {
 })
 
 describe('showPreview', () => {
+  it('meldet das Bild nur als Adresse und beendet sie mit dem Feld', async () => {
+    const page = createFakeWebContents()
+    const name = entryPath('bild.svg')
+    await writeFile(join(environment, name), '<svg/>')
+    showPreview(environment, 'p1', name, page)
+    close = () => scopes.endScopeOf(page)
+    await vi.waitFor(() => expect(page.send).toHaveBeenCalledOnce())
+    const { preview } = page.send.mock.calls[0]![1] as { preview: FilePreview }
+    expect(preview).toEqual({ kind: 'image', url: expect.stringMatching(/^minimap-image:/) })
+    if (preview.kind !== 'image') return
+    expect((await images.respond(preview.url)).status).toBe(200)
+    showPreview(environment, 'p1', undefined, page)
+    expect(await images.respond(preview.url)).toEqual({ status: 404 })
+  })
+
   it('sieht nach dem Ende des Fenster-Bereichs nicht mehr nach', async () => {
     await writeFile(join(environment, 'a.txt'), 'eins')
     const send = vi.fn()
@@ -213,7 +243,8 @@ describe('showPreview', () => {
     // Ein anderes Feld zählt nicht.
     begin(contents, 'p4')
     expect(third()).toBe(true)
-    scopes.endScopeOf(contents)
+    scopes.endScopeOf(contents, 'reload')
+    expect(third()).toBe(false)
   })
 
   /** Die Adresse des Rahmens im letzten Update an die Seite. */

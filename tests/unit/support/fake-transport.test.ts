@@ -92,11 +92,11 @@ describe('Fake-Transport gegen den Vertrag', () => {
     expect(seen).toEqual([])
   })
 
-  it('lässt passende Ergebnisse und Ereignisse durch, auch Bytes (technik/125)', async () => {
+  it('lässt passende Ergebnisse und Ereignisse mit Bildadressen durch (technik/125)', async () => {
     const fake = createFakeTransport()
-    const data = new Uint8Array([1, 2, 3])
+    const url = 'minimap-image://bild/'
     const seen: unknown[] = []
-    fake.answer(contract.workflow.ticketImage, () => ({ kind: 'image', mimeType: 'image/png', data }))
+    fake.answer(contract.workflow.ticketImage, () => ({ kind: 'image', url }))
     await fake.transport.on(contract.preview.update.channel, (value) => seen.push(value))
 
     const image = await fake.transport.invoke(contract.workflow.ticketImage.channel, {
@@ -106,10 +106,10 @@ describe('Fake-Transport gegen den Vertrag', () => {
     fake.emit(contract.preview.update, {
       slot: 'p1',
       path: 'a.png',
-      preview: { kind: 'image', mimeType: 'image/png', data }
+      preview: { kind: 'image', url: 'minimap-image://bild/' }
     })
 
-    expect(image).toEqual({ kind: 'image', mimeType: 'image/png', data })
+    expect(image).toEqual({ kind: 'image', url })
     expect(seen).toHaveLength(1)
   })
 })

@@ -112,6 +112,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
           worktrees: {
             rootsOf: () => (worktree ? [worktree] : []),
             noteUsed: () => {},
+            reserveWorktreeShell: async () => ({ dispose() {} }),
             locationFolderOf: () => undefined,
             create: async () => ({ reason: 'unavailable' }),
             prepare: async () => ({ ok: true }),
@@ -146,6 +147,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
           whereabouts: () => found.promise,
           cwdInEnvironment: async () => ENVIRONMENT,
           inRemovedWorktree: () => false,
+          reserveWorktreeShell: async () => ({ dispose() {} }),
           sessionIdOf: async () => sessionId,
           continuationOf: async () => undefined,
           worktreeOf: async () => undefined,

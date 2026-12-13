@@ -21,6 +21,7 @@ interface ClaudeRunOptions {
 }
 
 export interface ClaudePrintOptions {
+  inboxTurn?: string | undefined
   cwd?: string | undefined
   stdin: string
   /** Hält stdin nach der ersten Eingabe offen. Eine Zeile enthält ihr Zeilenende, null schließt.

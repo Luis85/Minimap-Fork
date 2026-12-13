@@ -1,3 +1,4 @@
+import { hasDeliveryRequests } from './scan'
 import type { DeliveryRecord, DeliveryJournal } from './delivery-journal'
 import { isChainLimit } from '../../shared/agent-inbox/delivery'
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
@@ -21,7 +22,8 @@ const pending: readonly DeliveryRecord['status'][] = ['queued', 'blocked', 'awai
 function opensChain(message: InboxMessage): boolean {
   if (!message.isNew || message.archivedHistory || message.from !== 'human:owner') return false
   if (message.id === message.correlationId) return true
-  const activates = message.questionAction === 'answer' || message.questionAction === 'forward'
+  const activates =
+    message.questionAction === 'answer' || message.questionAction === 'forward' || message.questionAction === 'advice'
   return message.expectsResponse && Boolean(message.replyTo) && activates
 }
 
@@ -55,18 +57,37 @@ export class DeliveryInput {
   readonly profiles: InboxSnapshot['profiles']
   readonly checkout: InboxSnapshot['checkout']
 
+  readonly snapshot: InboxSnapshot
+  private readonly coordinated = new Map<string, DeliverySource>()
+
   constructor(snapshot: InboxSnapshot) {
+    this.snapshot = snapshot
     this.checkout = snapshot.checkout
     this.profiles = snapshot.profiles
-    for (const thread of snapshot.threads) {
+    for (const candidate of snapshot.threads) {
+      // Der alte Zusteller kennt keine V2-Berechtigungsbelege. Auch der Verlauf
+      // eines laufenden V1-Auftrags darf keine ungeprüften V2-Daten übernehmen.
+      for (const message of candidate.messages) {
+        if (message.schemaVersion === 2) this.coordinated.set(message.id, { thread: candidate, message })
+      }
+      if (candidate.schemaVersion === 2) {
+        this.threads.add(candidate.id)
+        if (candidate.lifecycle === 'archived') this.archivedThreads.add(candidate.id)
+        continue
+      }
+      const thread = { ...candidate, messages: candidate.messages.filter((message) => message.schemaVersion !== 2) }
       this.threads.add(thread.id)
       if (thread.lifecycle === 'archived') this.archivedThreads.add(thread.id)
       for (const message of thread.messages) this.messages.set(message.id, { thread, message })
     }
   }
 
+  get hasCoordinated() {
+    return this.coordinated.size > 0 && hasDeliveryRequests(this.snapshot.threads)
+  }
+
   source(row: DeliveryRecord): DeliverySource | undefined {
-    const source = this.messages.get(row.messageId)
+    const source = (row.managed ? this.coordinated : this.messages).get(row.messageId)
     return this.checkout !== undefined &&
       this.checkout === row.checkout &&
       source?.message.fingerprint === row.fingerprint &&
@@ -98,6 +119,16 @@ export class DeliveryInput {
 
   canDeliver(row: DeliveryRecord, journal: JournalRows): boolean {
     const source = this.source(row)
+    if (row.managed) {
+      const current = this.profile(row.recipient)
+      return (
+        !!source &&
+        !source.message.archivedHistory &&
+        !!current &&
+        current.provider !== 'mailbox' &&
+        current.activation !== 'disabled'
+      )
+    }
     const seed = journal.seeds.get(row.correlationId)
     return (
       source !== undefined &&
@@ -165,7 +196,7 @@ export class DeliveryInput {
   /** Nur journalgebundene Weitergaben können nach einem Neustart noch aktiviert werden. */
   private recoverDelegations(prior: DeliveryJournal['deliveries'], journal: DeliveryJournal) {
     const historicalDelegations = new Map<string, DeliveryRecord>()
-    const archivedResponses = []
+    const archivedResponses: string[] = []
     for (const parent of prior.values()) {
       if (parent.status !== 'completed' || parent.attempt === 0 || journal.archivedResponses.has(parent.responseId))
         continue
@@ -246,6 +277,7 @@ export class DeliveryInput {
   }
 
   private recoverRow(row: DeliveryRecord, resetThreads: ReadonlySet<string>, now: number) {
+    if (row.managed) return
     if (row.status === 'uncertain' && this.publishedResponse(row)) return transition(row, 'completed', now)
     if (pending.includes(row.status) && (row.checkout !== this.checkout || this.archived(row.threadId, row.messageId)))
       return transition(row, 'canceled', now, 'source-changed')

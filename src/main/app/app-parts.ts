@@ -11,8 +11,7 @@ import type { AppData } from '../ports/app-data'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
-import type { OpenInboxJournal } from '../ports/inbox-journal'
+import type { InboxPorts } from './inbox-lifecycle'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
@@ -23,15 +22,13 @@ import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts {
+export interface AppParts extends InboxPorts {
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
   platform: HostPlatform
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
   watcher: FileWatcher
-  inboxJournal(file: AppFiles['file']): OpenInboxJournal
-  autopilotQuestions?: AutopilotQuestionRuns
   gitFiles: GitFiles & WorktreeFiles & PreparationFiles
   /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
   gitCli: GitCli

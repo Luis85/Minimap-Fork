@@ -4,7 +4,14 @@
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
-import type { AutopilotQuestions, InboxDelivery, InboxReadModel, InboxThreadWriter } from '../../agent-inbox'
+import type {
+  AutopilotQuestions,
+  InboxCoordinator,
+  InboxBackground,
+  InboxDelivery,
+  InboxReadModel,
+  InboxThreadWriter
+} from '../../agent-inbox'
 import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper } from '../../claude-check'
@@ -29,6 +36,7 @@ import type { LayoutStore, Leave, WorkspaceLibraryStore } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
+import type { ImageResources } from '../../page/image-resources'
 import type { WindowScopes } from '../../page/window-scope'
 import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
@@ -39,6 +47,11 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
 import { routeInbox } from './inbox'
+import { routeInboxExchange } from './inbox-exchange'
+import { routeInboxArtifacts } from './inbox-artifacts'
+import { routeInboxJobs } from './inbox-jobs'
+import { routeInboxAccess } from './inbox-access'
+import type { InboxAccess } from '../../agent-inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { routeNative } from './native'
 import { routePreview } from './preview'
@@ -101,6 +114,8 @@ export interface RouteDependencies {
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (technik/170). */
   board: Board
   inbox: InboxReadModel
+  inboxBackground?: InboxBackground
+  inboxCoordinator?: InboxCoordinator | undefined
   inboxDelivery: InboxDelivery
   inboxWriter: InboxThreadWriter
   autopilotInbox?: AutopilotQuestions | undefined
@@ -113,6 +128,7 @@ export interface RouteDependencies {
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (technik/177). */
   explorers: ExplorerWatch
   previews: PreviewWatch
+  images: ImageResources
   canvases: CanvasWatch
   searches: FileSearch
   branches: BranchWatch
@@ -121,6 +137,7 @@ export interface RouteDependencies {
   /** Kontextmenüs (Port `MenuHost`, technik/169). */
   menus: MenuHost
   appData: AppData
+  inboxAccess: InboxAccess | undefined
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
@@ -170,6 +187,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   return disposeAll(
     [
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
+      routeInboxAccess(router, parts),
+      routeInboxArtifacts(router, parts),
+      routeInboxExchange(router, parts),
+      routeInboxJobs(router, parts),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeNative(router, parts.nativeSessions, registry, scopeOf),
@@ -240,11 +261,15 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         parts.appData,
         parts.inboxWriter,
         (id) => parts.list.sessionHistory(id),
-        parts.autopilotInbox
+        parts.autopilotInbox,
+        parts.inboxCoordinator,
+        parts.inboxAccess,
+        parts.inboxBackground
       ),
       routeWorkflow(router, {
         files,
         board: parts.board,
+        images: parts.images,
         appData,
         appFiles,
         registry,

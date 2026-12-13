@@ -7,14 +7,14 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fuseProblems } from '../lib/fuses.mjs'
-import { nodePtyVersionProblem } from '../lib/package-check.mjs'
+import { inboxPackageProblems, jobObjectProblem, nodePtyVersionProblem } from '../lib/package-check.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const unpacked = resolve(process.argv[2] ?? join(root, 'dist', 'win-unpacked'))
 const nodePty = join(unpacked, 'resources', 'app.asar.unpacked', 'node_modules', 'node-pty')
 const prebuilds = join(nodePty, 'prebuilds', 'win32-x64')
 
-const problems = []
+const problems = inboxPackageProblems(join(unpacked, 'resources'), 'minimap-inbox.exe')
 const wanted = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies['node-pty']
 const versionProblem = nodePtyVersionProblem(nodePty, wanted)
 if (versionProblem) problems.push(versionProblem)
@@ -24,7 +24,13 @@ for (const file of ['conpty.node', join('conpty', 'conpty.dll'), join('conpty', 
 }
 
 const jobObject = join(unpacked, 'resources', 'job-object', 'job_object.node')
-if (!existsSync(jobObject)) problems.push(`Im Paket fehlt das Addon für das Job-Objekt: ${jobObject}`)
+const addon = join(root, 'native', 'job-object')
+const expected =
+  process.env.GITHUB_ACTIONS === 'true'
+    ? join(addon, 'build', 'Release', 'job_object.node')
+    : join(addon, 'prebuilds', 'win32-x64', 'job_object.node')
+const addonProblem = jobObjectProblem(jobObject, expected)
+if (addonProblem) problems.push(addonProblem)
 
 // Electron-Fuses des Programms (technik/102).
 const exe = join(unpacked, 'Minimap.exe')

@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { agentSymbols, type InboxMark } from '../../../shared/agent-inbox/view-memory'
 import { profileIdSchema, type AgentProfile, type InboxDiagnostic } from '../../../shared/agent-inbox/model'
 import {
   inboxProfileEfforts,
@@ -23,16 +24,31 @@ export function modelChoice(value: string | undefined): InboxProfileFields['mode
 }
 
 export function editableProfile(profile?: AgentProfile, repairId?: string): InboxProfileFields {
+  if (!profile)
+    return {
+      provider: 'claude-code',
+      capabilities: [],
+      name: repairId ?? '',
+      description: '',
+      body: '',
+      model: 'default',
+      effort: 'default',
+      activation: repairId ? 'disabled' : 'manual',
+      capabilityProfile: 'read-only',
+      allowedTargets: ['human:owner']
+    }
   return {
-    name: profile?.name ?? repairId ?? '',
-    description: profile?.description ?? '',
-    body: profile?.body ?? '',
-    model: modelChoice(profile?.model),
-    effort: inboxProfileEfforts.find((effort) => effort === profile?.effort) ?? 'default',
-    template: profile?.template,
-    activation: profile?.activation ?? (repairId ? 'disabled' : 'addressed'),
-    capabilityProfile: profile?.capabilityProfile ?? 'read-only',
-    allowedTargets: (profile?.allowedTargets ?? ['human:owner']).filter((target) => target !== `agent:${profile?.id}`)
+    provider: profile.provider ?? 'claude-code',
+    capabilities: profile.capabilities ?? [],
+    name: profile.name,
+    description: profile.description ?? '',
+    body: profile.body ?? '',
+    model: modelChoice(profile.model),
+    effort: inboxProfileEfforts.find((e) => e === profile.effort) ?? 'default',
+    template: profile.template,
+    activation: profile.activation,
+    capabilityProfile: profile.capabilityProfile,
+    allowedTargets: profile.allowedTargets.filter((target) => target !== 'agent:' + profile.id)
   }
 }
 
@@ -62,4 +78,22 @@ export function profileTargets(
   }
   choices.delete(`agent:${id ?? inboxProfileId(fields.name)}`)
   return Array.from(choices, ([value, label]) => ({ value, label }))
+}
+
+export function agentMark(id: string, mailbox: boolean): InboxMark {
+  const sum = [...id].reduce((n, c) => n + c.charCodeAt(0), 0)
+  return { symbol: mailbox ? '◆' : agentSymbols[sum % agentSymbols.length]!, accent: 'neutral' }
+}
+export function displayState(
+  agent: AgentProfile,
+  paused: boolean,
+  busy: boolean,
+  offline: boolean
+): keyof Messages['inboxProfile']['availability'] {
+  if (agent.provider === 'mailbox') return 'mailbox'
+  if (agent.activation === 'disabled') return 'disabled'
+  if (busy) return 'busy'
+  if (paused) return 'paused'
+  if (offline) return 'offline'
+  return agent.activation === 'manual' ? 'manual' : 'available'
 }

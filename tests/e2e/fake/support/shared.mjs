@@ -232,6 +232,8 @@ export async function recordDiagnostics() {
 }
 
 export async function saveDiagnostics(directory) {
+  const log = join(await host.paths.logs(), 'main.log')
+  const since = Date.now()
   await host.menu.clickId('diagnostics-stop')
   await waitUntil(() => diagnosticsReady('diagnostics-start'), {
     timeout: diagnosticsTimeout,
@@ -250,7 +252,15 @@ export async function saveDiagnostics(directory) {
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line))
-  return { trace, events }
+  // Das Menü wird auch nach einem Fehler freigegeben. Der Hauptprozess schreibt ihn vorher ins Protokoll.
+  const failure = (await readFile(log, 'utf8'))
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+    .findLast((entry) => entry.operation === 'diagnostics.stop' && Date.parse(entry.at) >= since)
+  if (failure) return { kind: /** @type {const} */ ('failed'), message: failure.message, events }
+  const chromium = await readFile(join(trace, 'chromium.pftrace'))
+  return { kind: /** @type {const} */ ('complete'), chromium, events }
 }
 
 /** Bilder für ein Ticket unter `.scratch`, nur mit MINIMAP_E2E_ASSETS. */
@@ -261,9 +271,9 @@ export async function assetShot(name) {
   await capture(name, directory)
 }
 
-export async function capture(name, directory = process.env.MINIMAP_E2E_SCREENSHOTS) {
+export async function capture(name, directory = process.env.MINIMAP_E2E_SCREENSHOTS, width = 1200, height = 800) {
   if (!directory) return
-  await host.viewport.set(1200, 800)
+  await host.viewport.set(width, height)
   // Im Bild ein neutraler Pfad statt des Testordners unter %TEMP% mit dem Namen des Nutzers (Nachlauf 02).
   const shownPath = await inPage(() => {
     const path = document.querySelector('.statusbar span')
