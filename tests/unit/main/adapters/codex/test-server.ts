@@ -11,6 +11,40 @@ export const open = v.parse(nativeOpen, {
   cwd: 'C:/code'
 })
 export const config = { cwd: open.cwd, model: 'gpt-6.2-sol', profile: 'read-only', effort: 'low' }
+function reply(method: unknown, images: boolean) {
+  if (method === 'thread/list')
+    return {
+      data: [{ id: 'ext', cwd: open.cwd, name: 'Beispiel', modelProvider: 'openai_chatgpt_plan' }],
+      nextCursor: null
+    }
+  if (method === 'model/list')
+    return {
+      data: [
+        {
+          model: config.model,
+          inputModalities: images ? ['text', 'image'] : ['text'],
+          defaultReasoningEffort: 'low',
+          supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
+        }
+      ]
+    }
+  if (method === 'skills/list')
+    return {
+      data: [
+        {
+          cwd: open.cwd,
+          skills: [
+            { name: 'example', enabled: true, path: 'C:/code/.agents/skills/example/SKILL.md' },
+            { name: 'other', enabled: false, path: 'C:/code/.agents/skills/other/SKILL.md' }
+          ]
+        }
+      ]
+    }
+  if (method === 'thread/start' || method === 'thread/resume')
+    return { thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' } }
+  if (method === 'turn/start') return { turn: { id: 'turn' } }
+  return {}
+}
 function fixture(images: boolean) {
   const sent: Record<string, unknown>[] = []
   let notify!: (line: string) => void
@@ -26,38 +60,7 @@ function fixture(images: boolean) {
       const data = asObject(JSON.parse(line))
       sent.push(data)
       if (!data['id'] || !data['method']) return
-      let result: unknown = {}
-      if (data['method'] === 'thread/list')
-        result = {
-          data: [{ id: 'ext', cwd: open.cwd, name: 'Beispiel', modelProvider: 'openai_chatgpt_plan' }],
-          nextCursor: null
-        }
-      if (data['method'] === 'model/list')
-        result = {
-          data: [
-            {
-              model: config.model,
-              inputModalities: images ? ['text', 'image'] : ['text'],
-              defaultReasoningEffort: 'low',
-              supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
-            }
-          ]
-        }
-      if (data['method'] === 'skills/list')
-        result = {
-          data: [
-            {
-              cwd: open.cwd,
-              skills: [
-                { name: 'example', enabled: true, path: 'C:/code/.agents/skills/example/SKILL.md' },
-                { name: 'other', enabled: false, path: 'C:/code/.agents/skills/other/SKILL.md' }
-              ]
-            }
-          ]
-        }
-      if (data['method'] === 'thread/start' || data['method'] === 'thread/resume')
-        result = { thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' } }
-      if (data['method'] === 'turn/start') result = { turn: { id: 'turn' } }
+      const result = reply(data['method'], images)
       notify(JSON.stringify({ id: data['id'], result }))
     }
   }
