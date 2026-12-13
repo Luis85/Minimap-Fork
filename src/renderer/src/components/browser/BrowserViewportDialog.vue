@@ -11,6 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
 import ModalDialog from '../ui/ModalDialog.vue'
 import BrowserDialogHeading from './BrowserDialogHeading.vue'
+import '../studio/studio-dialog.css'
 
 const props = defineProps<{ initial: ViewportSize }>()
 const emit = defineEmits<{ close: [] }>()
@@ -34,7 +35,7 @@ function submit(): void {
 
 <template>
   <ModalDialog
-    class="modal-dialog form-dialog browser-viewport"
+    class="modal-dialog form-dialog studio-dialog browser-viewport"
     aria-labelledby="browser-viewport-title"
     @close="emit('close')"
   >

@@ -13,6 +13,7 @@ import { useStudioCheckStore } from '../../stores/studio-check'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import './studio-dialog.css'
 
 const t = useMessages()
 const check = useStudioCheckStore()
@@ -35,7 +36,7 @@ const facts = computed(() => {
 
 <template>
   <ModalDialog
-    class="modal-dialog form-dialog studio-check"
+    class="modal-dialog form-dialog studio-dialog studio-check"
     aria-labelledby="studio-check-title"
     :busy="check.pending"
     @close="check.close()"
@@ -52,23 +53,25 @@ const facts = computed(() => {
       </button>
     </header>
     <form @submit.prevent="check.approve(scope)">
-      <dl class="facts" data-check-facts>
-        <template v-for="fact in facts" :key="fact.label">
-          <dt>{{ fact.label }}</dt>
-          <dd :class="{ mono: fact.mono }">{{ fact.value }}</dd>
-        </template>
-      </dl>
-      <fieldset class="choices">
-        <legend>{{ words.scopeLabel }}</legend>
-        <label>
-          <input v-model="scope" type="radio" value="observe" name="check-scope" data-check-scope="observe" />
-          <span>{{ words.scope.observe }}</span>
-        </label>
-        <label>
-          <input v-model="scope" type="radio" value="test" name="check-scope" data-check-scope="test" />
-          <span>{{ words.scope.test }}</span>
-        </label>
-      </fieldset>
+      <div class="fields">
+        <dl class="facts" data-check-facts>
+          <template v-for="fact in facts" :key="fact.label">
+            <dt>{{ fact.label }}</dt>
+            <dd :class="{ mono: fact.mono }">{{ fact.value }}</dd>
+          </template>
+        </dl>
+        <fieldset class="choices">
+          <legend>{{ words.scopeLabel }}</legend>
+          <label>
+            <input v-model="scope" type="radio" value="observe" name="check-scope" data-check-scope="observe" />
+            <span>{{ words.scope.observe }}</span>
+          </label>
+          <label>
+            <input v-model="scope" type="radio" value="test" name="check-scope" data-check-scope="test" />
+            <span>{{ words.scope.test }}</span>
+          </label>
+        </fieldset>
+      </div>
       <p v-if="check.problem" class="failure" role="alert" data-check-problem>{{ words.reasons[check.problem] }}</p>
       <div class="actions">
         <button type="button" class="button quiet" :disabled="check.pending" @click="check.close()">
@@ -87,7 +90,7 @@ const facts = computed(() => {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 4px 12px;
-  margin: 0 0 12px;
+  margin: 0;
 }
 
 .facts dt {

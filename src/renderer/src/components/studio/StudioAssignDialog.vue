@@ -15,6 +15,7 @@ import { useStudioStore } from '../../stores/studio'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import './studio-dialog.css'
 
 const props = defineProps<{ prototypeId: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -45,14 +46,16 @@ function cancel(): void {
 
 <template>
   <ModalDialog
-    class="modal-dialog form-dialog studio-assign"
+    class="modal-dialog form-dialog studio-dialog studio-assign"
     aria-labelledby="studio-assign-title"
     :busy="pending"
     @close="cancel"
   >
     <header class="dialog-heading">
-      <h1 id="studio-assign-title">{{ t.studio.assign.title }}</h1>
-      <p v-if="entry?.name" class="subtitle">{{ entry.name }}</p>
+      <div class="heading-text">
+        <h1 id="studio-assign-title">{{ t.studio.assign.title }}</h1>
+        <p v-if="entry?.name" class="subtitle">{{ entry.name }}</p>
+      </div>
       <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="cancel">
         <AppIcon name="close" />
       </button>

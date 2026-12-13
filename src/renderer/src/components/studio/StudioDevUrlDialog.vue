@@ -10,6 +10,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useStudioStore } from '../../stores/studio'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import './studio-dialog.css'
 
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
@@ -35,7 +36,7 @@ function cancel(): void {
 
 <template>
   <ModalDialog
-    class="modal-dialog form-dialog studio-dev-url"
+    class="modal-dialog form-dialog studio-dialog studio-dev-url"
     aria-labelledby="studio-dev-url-title"
     :busy="pending"
     @close="cancel"

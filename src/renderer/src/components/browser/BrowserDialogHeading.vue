@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Der Kopf der Dialoge im Browser des Studios (design-studio/12, 14): Titel, daneben
- * eine kurze Angabe aus dem Slot (etwa die Einheit) und Schließen.
+ * darunter eine kurze Angabe aus dem Slot (etwa die Einheit) und Schließen.
  */
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
@@ -13,8 +13,10 @@ const t = useMessages()
 
 <template>
   <header class="dialog-heading">
-    <h1 :id="titleId">{{ title }}</h1>
-    <slot />
+    <div class="heading-text">
+      <h1 :id="titleId">{{ title }}</h1>
+      <p v-if="$slots['default']" class="subtitle"><slot /></p>
+    </div>
     <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="emit('close')">
       <AppIcon name="close" />
     </button>

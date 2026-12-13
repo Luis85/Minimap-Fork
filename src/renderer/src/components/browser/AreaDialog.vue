@@ -10,6 +10,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import ModalDialog from '../ui/ModalDialog.vue'
 import BrowserDialogHeading from './BrowserDialogHeading.vue'
+import '../studio/studio-dialog.css'
 
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
@@ -40,7 +41,11 @@ const names = ['x', 'y', 'width', 'height'] as const
 </script>
 
 <template>
-  <ModalDialog class="modal-dialog form-dialog area-dialog" aria-labelledby="area-dialog-title" @close="emit('close')">
+  <ModalDialog
+    class="modal-dialog form-dialog studio-dialog area-dialog"
+    aria-labelledby="area-dialog-title"
+    @close="emit('close')"
+  >
     <BrowserDialogHeading
       title-id="area-dialog-title"
       :title="t.browser.marking.areaDialog.title"
