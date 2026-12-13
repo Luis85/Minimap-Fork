@@ -70,8 +70,7 @@ import type { PtyPort } from '../ports/pty'
 import { createRouter } from '../ipc/router'
 import { routeAll } from '../ipc/routes/all'
 import type { UnattendedStart } from '../autopilot'
-import { unattendedStartOf } from './unattended-start-parts'
-import { autopilotOf } from './autopilot-parts'
+import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
@@ -328,25 +327,13 @@ function build(
     terminals,
     worktrees
   })
-  // Der Start ohne Klick (always-on-agents/03) mit denselben Teilen wie der Start aus dem Dialog.
-  const unattendedStart = unattendedStartOf({
-    platform,
-    cli,
-    data: claudeData,
-    files,
-    sessionIdOf: sessions.sessionIdOfAttachId,
-    terminals,
-    worktrees: { ...worktrees, prepare: preparation.prepare },
-    board: board.state,
-    appData,
-    appFiles,
-    registry,
-    markAutomatic: sessions.markAutomatic
-  })
-  parts.exposeUnattendedStart?.(unattendedStart)
-  // Die Wächter des Autopilots, einer je offenem Ordner (always-on-agents/04).
+  // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const { autopilot } = own(
-    autopilotOf({ platform, appData, files, start: unattendedStart, board, worktrees, sessions, scopeOf, log })
+    autopilotWiring(
+      { platform, cli, data: claudeData, files, terminals, appData, appFiles, registry, scopeOf, log },
+      { board, sessions, worktrees: { ...worktrees, prepare: preparation.prepare } },
+      parts.exposeUnattendedStart
+    )
   )
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).

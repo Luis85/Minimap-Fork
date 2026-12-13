@@ -12,7 +12,6 @@
 import { gitAvailability } from '../../shared/git/git-availability'
 import type { WorktreeEntry } from '../../shared/git/worktree-output'
 import { ownerOfBranch, type WorktreeOwner, type WorktreeSupport, type WorktreeView } from '../../shared/git/worktrees'
-import type { ViewWithChanges } from '../../shared/workflow/worktree-tickets'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { git } from '../../shared/contract/git'
 import { poll } from '../../shared/util/follow'
@@ -41,6 +40,7 @@ import { worktreeLocation } from '../../shared/git/new-worktree'
 import { isPruneCandidate } from '../../shared/git/worktree-cleanup'
 import { agentWorktree } from './agent-worktree'
 import { ticketWorktree } from './ticket-worktree'
+import { createWorktreeViews } from './worktree-views'
 import { worktreeDetails, worktreeFileToOpen } from './worktree-details'
 import {
   cleanUpPreview,
@@ -375,40 +375,8 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
    * während der Beobachter noch nachsieht.
    */
   const fresh = new Map<string, string[]>()
-  /** Die zuletzt gemeldeten Worktrees je Beobachter mit den Pfaden aus `git status`, für das Board (worktree-management/12). */
-  const shown = new Map<WorktreesOfWindow, { environmentPath: string; views: ViewWithChanges[] }>()
-  /** Wer erfährt, dass sich die gemeldeten Worktrees einer Umgebung geändert haben. */
-  const viewListeners = new Set<(environmentPath: string) => void>()
-
-  /**
-   * Die zuletzt gemeldeten Worktrees der Umgebung, aus allen ihren Fenstern, mit
-   * den Pfaden, die `git status` darin nennt; leer ohne Fenster.
-   */
-  function viewsOf(environmentPath: string): readonly ViewWithChanges[] {
-    const seen = new Map<string, ViewWithChanges>()
-    for (const entry of shown.values()) {
-      if (entry.environmentPath !== environmentPath) continue
-      for (const view of entry.views) if (!seen.has(view.path)) seen.set(view.path, view)
-    }
-    return [...seen.values()]
-  }
-
-  /** Hat ein Fenster die Worktrees der Umgebung schon gemeldet, auch eine leere Liste? Vorher sagt `viewsOf` nichts. */
-  function hasViews(environmentPath: string): boolean {
-    return [...shown.values()].some((entry) => entry.environmentPath === environmentPath)
-  }
-
-  function setViews(owner: WorktreesOfWindow, environmentPath: string, views: ViewWithChanges[] | undefined): void {
-    if (views) shown.set(owner, { environmentPath, views })
-    else if (!shown.delete(owner)) return
-    for (const listener of viewListeners) listener(environmentPath)
-  }
-
-  /** Meldet jede Änderung der Worktrees einer Umgebung, auch wenn ihr letztes Fenster sie nicht mehr beobachtet. */
-  function onViewsChanged(listener: (environmentPath: string) => void): Disposable {
-    viewListeners.add(listener)
-    return { dispose: () => viewListeners.delete(listener) }
-  }
+  /** Die zuletzt gemeldeten Worktrees je Beobachter, für Board und Autopilot (`worktree-views.ts`). */
+  const { viewsOf, hasViews, setViews, onViewsChanged } = createWorktreeViews<WorktreesOfWindow>()
 
   function rootsOf(environmentPath: string): readonly string[] {
     const paths = [...watched.values()].flatMap((entry) =>

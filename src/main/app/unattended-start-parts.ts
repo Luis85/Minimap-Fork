@@ -18,7 +18,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { localTemplates, readTemplateLists, workflowConfigOf } from '../workflow'
 
 /** Was der Start ohne Klick vom Zusammenbau bekommt: die Teile des Starts aus dem Dialog und mehr. */
-interface UnattendedStartParts extends Omit<
+export interface UnattendedStartParts extends Omit<
   UnattendedStartDependencies,
   'workflowConfigOf' | 'templatesOf' | 'language' | 'ownerOf' | 'autoModeHidden' | 'platform' | 'data'
 > {

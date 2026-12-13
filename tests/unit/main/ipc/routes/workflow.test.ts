@@ -15,6 +15,7 @@ import { fakeAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness, type RouteHarness } from '@tests/support/route-harness'
 import { config, content, contentsOf, saved, sentTo, settle, titles, windowOf, type FakeWindow } from './workflow-fakes'
+import { templateLists } from './workflow-fakes'
 
 /** Lesen und Schreiben sind ersetzt: Der Datei-Port wird nur weitergereicht. */
 const files = memoryFiles({})
@@ -243,20 +244,12 @@ describe('workflow.saveConfig („Speichern“ im Einstellungsdialog)', () => {
   it('behält die Prompts in der Datei, wenn Datei-Vorlagen nur Einstiege des Autopiloten anbieten (always-on-agents/05)', async () => {
     mocks.workflowConfigState.mockResolvedValue(config('repo'))
     mocks.writeRepoConfig.mockResolvedValue({ kind: 'saved', hash: 'h3' })
-    mocks.readTemplateLists.mockResolvedValue({
-      repo: [{ id: 'automatisch-umsetzen', entries: ['auto-ticket'] }],
-      local: [{ id: 'bug', entries: ['auto-bug-ticket'] }],
-      invalid: []
-    })
+    mocks.readTemplateLists.mockResolvedValue(templateLists({ auto: ['auto-ticket'] }, { bug: ['auto-bug-ticket'] }))
     await call(workflow.saveConfig, input)
     expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), 'h1', true)
 
     // Bietet eine Datei einen Einstieg der Übernahme an, fallen sie weg.
-    mocks.readTemplateLists.mockResolvedValue({
-      repo: [{ id: 'automatisch-umsetzen', entries: ['auto-ticket', 'new-feature'] }],
-      local: [],
-      invalid: []
-    })
+    mocks.readTemplateLists.mockResolvedValue(templateLists({ auto: ['auto-ticket', 'new-feature'] }))
     await call(workflow.saveConfig, input)
     expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), 'h1', false)
   })
@@ -339,15 +332,11 @@ describe('workflow.storeConfigInRepo („Im Repository speichern“)', () => {
     expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), null, true, undefined)
 
     // Eine Vorlage nur für den Autopiloten: Die Prompts bleiben Quelle und bleiben in der Datei.
-    mocks.readTemplateLists.mockResolvedValue({
-      repo: [{ id: 'auto', entries: ['auto-ticket'] }],
-      local: [],
-      invalid: []
-    })
+    mocks.readTemplateLists.mockResolvedValue(templateLists({ auto: ['auto-ticket'] }))
     await call(workflow.storeConfigInRepo, undefined)
     expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), null, true, undefined)
 
-    mocks.readTemplateLists.mockResolvedValue({ repo: [], local: [{ id: 'x', entries: ['ticket'] }], invalid: [] })
+    mocks.readTemplateLists.mockResolvedValue(templateLists({}, { x: ['ticket'] }))
     await call(workflow.storeConfigInRepo, undefined)
     expect(mocks.writeRepoConfig).toHaveBeenLastCalledWith(files, '/ost', expect.anything(), null, false, undefined)
   })

@@ -3,7 +3,8 @@
  * Zusammenbaus. Eigene Datei, damit `compose.ts` nicht wächst. Der Wächter
  * beobachtet nichts selbst: Er hört auf die Meldungen von Board, Worktrees und
  * Sessions. Ein Fenster, dessen Board einen Stand bekommt, hält den Wächter
- * seines Ordners am Leben, bis es schließt oder neu lädt.
+ * seines Ordners am Leben, bis es schließt oder neu lädt. `autopilotWiring` baut
+ * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
 import { createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
 import type { Worktrees } from '../git'
@@ -18,6 +19,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import { workflowConfigOf, type Board } from '../workflow'
+import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
 interface AutopilotParts {
   platform: Pick<HostPlatform, 'id'>
@@ -32,7 +34,7 @@ interface AutopilotParts {
 }
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
-export function autopilotOf({
+function autopilotOf({
   platform,
   appData,
   files,
@@ -75,4 +77,35 @@ export function autopilotOf({
       autopilot.dispose()
     }
   }
+}
+
+/** Was Start ohne Klick und Wächter gemeinsam brauchen; die Teile, die beide anders lesen, stehen in `AutopilotOwners`. */
+type SharedParts = Omit<UnattendedStartParts, 'sessionIdOf' | 'markAutomatic' | 'board' | 'worktrees'> &
+  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions'>
+
+/** Board, Sessions und Worktrees, aus denen Start und Wächter je ihren Teil nehmen. */
+interface AutopilotOwners {
+  board: AutopilotParts['board'] & { state: UnattendedStartParts['board'] }
+  sessions: AutopilotParts['sessions'] & Pick<Sessions, 'sessionIdOfAttachId'>
+  worktrees: AutopilotParts['worktrees'] & UnattendedStartParts['worktrees']
+}
+
+/**
+ * Der Start ohne Klick (always-on-agents/03) mit denselben Teilen wie der Start
+ * aus dem Dialog, dazu die Wächter (`autopilotOf`). `expose`: nur der E2E-Einstieg.
+ */
+export function autopilotWiring(
+  parts: SharedParts,
+  { board, sessions, worktrees }: AutopilotOwners,
+  expose?: (start: UnattendedStart) => void
+) {
+  const start = unattendedStartOf({
+    ...parts,
+    board: board.state,
+    worktrees,
+    sessionIdOf: sessions.sessionIdOfAttachId,
+    markAutomatic: sessions.markAutomatic
+  })
+  expose?.(start)
+  return autopilotOf({ ...parts, start, board, worktrees, sessions })
 }
