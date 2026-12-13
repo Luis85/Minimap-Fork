@@ -46,6 +46,9 @@ const state = shallowRef<PreviewState>()
 const busy = ref(false)
 const tab = computed(() => (tabs.active?.prototypeId === session ? tabs.active : undefined))
 const surface = computed(() => (tab.value ? surfaceOf(tab.value) : 'blank'))
+const rejectedAddress = computed(
+  () => tab.value?.rejected ?? (tab.value?.source ? addressOf(tab.value.source) : address.value)
+)
 const output = computed(() => [state.value?.output, state.value?.console].filter(Boolean).join('\n'))
 const detected = computed(() => {
   const match = state.value?.output.match(/http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d{1,5}\b/g)?.at(-1)
@@ -57,7 +60,7 @@ const images = computed(
     props.capabilities.models.some((m) => m.id === props.draft.options?.model && m.images)
 )
 const showFooter = computed(() => !!tab.value || !!included.value || !!feedback.value)
-const noImage = computed(() => busy.value || !images.value || !tab.value?.guest)
+const noImage = computed(() => busy.value || !images.value || !tab.value?.guest || surface.value !== 'guest')
 const imageTitle = computed(() => (images.value ? t.value.image : t.value.limit))
 const openLabel = computed(() => (previous?.address === address.value ? t.value.retry : t.value.open))
 let disposed = false
@@ -134,7 +137,7 @@ function publicAddress(url?: string) {
 }
 function remember() {
   const current = tab.value
-  if (current?.source?.kind !== 'url') return
+  if (current?.source?.kind !== 'url' || current.problem) return
   const source = devUrlSource(publicAddress(current.guest?.url) ?? addressOf(current.source))
   if ('reason' in source) return
   address.value = sourceUrl(source)
@@ -250,7 +253,7 @@ watch(
         <GuestProblem
           v-else-if="surface !== 'blank'"
           :surface="surface"
-          :address="address"
+          :address="rejectedAddress"
           @reload="tabs.reload()"
           @change-address="disconnect"
           @close="disconnect"
