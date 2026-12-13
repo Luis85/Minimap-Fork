@@ -12,6 +12,7 @@ import type { GitFileRow } from '../../git-bar/file-rows'
 
 const props = defineProps<{ row: GitFileRow; current?: boolean }>()
 const emit = defineEmits<{ open: [] }>()
+const slots = defineSlots<{ actions?: () => unknown }>()
 
 const t = useMessages()
 const kind = computed(() => t.value.gitBar.kinds[props.row.change])
@@ -23,7 +24,7 @@ const binary = computed(() => props.row.lines !== null && props.row.lines.added 
 </script>
 
 <template>
-  <li class="git-file" :class="{ 'has-actions': !!$slots.actions }">
+  <li class="git-file" :class="{ 'has-actions': !!slots.actions }">
     <button
       type="button"
       class="file-row"
@@ -41,7 +42,7 @@ const binary = computed(() => props.row.lines !== null && props.row.lines.added 
       >
       <span v-else-if="binary" class="delta">{{ t.gitBar.binary }}</span>
     </button>
-    <span v-if="$slots.actions" class="row-actions"><slot name="actions"></slot></span>
+    <span v-if="slots.actions" class="row-actions"><slot name="actions"></slot></span>
   </li>
 </template>
 

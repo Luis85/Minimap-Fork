@@ -7,7 +7,7 @@
  * gelang, steht als Wort darunter. Rechts oben im Feld der Nachricht bleibt
  * Platz für den Vorschlag (Ticket 07).
  */
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { acceleratorOf, ariaKeys, keyLabel, matchesKeys } from '../../../../shared/command-keys'
 import { execute, menuEntries, type Handlers } from '../../../../shared/commands'
 import { gitCommitMenuCommands, type GitCommitMenuCommandId } from '../../../../shared/git-commit-commands'
@@ -48,6 +48,11 @@ const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
   items: () => items.value,
   show: () => void show(true)
 })
+
+watch(
+  () => commit.busy,
+  (now) => now && hide(false)
+)
 
 async function show(focusFirst: boolean): Promise<void> {
   open.value = true

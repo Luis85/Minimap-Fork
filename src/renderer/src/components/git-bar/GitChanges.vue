@@ -1,11 +1,10 @@
 <script setup lang="ts">
 /**
- * „Änderungen“ in der Git-Leiste (git/06): die Dateien im Arbeitsordner, nur
- * lesend. Eine laufende Operation steht als Wort darüber; Konflikte zuerst,
- * dann „Vorgemerkt“ und „Geändert“, getrennt nur, wenn etwas vorgemerkt ist.
- * Ein Klick öffnet den Diff im Feld. Platz für Knöpfe am Kopf (`actions`).
- * ＋ und − an Dateien und Gruppen merken ganze Dateien vor oder nehmen sie
- * zurück (git-integration/05); „Geändert“ steht darum immer als Gruppe da.
+ * „Änderungen“ in der Git-Leiste (git/06, git-integration/05): die Dateien im
+ * Arbeitsordner. Eine laufende Operation steht als Wort darüber; Konflikte
+ * zuerst, dann „Vorgemerkt“ und „Geändert“ getrennt (I17). Ein Klick öffnet
+ * den Diff im Feld; ＋ und − an Dateien und Gruppen merken ganze Dateien vor
+ * oder nehmen sie zurück (I10). Platz für Knöpfe am Kopf (`actions`).
  */
 import { computed } from 'vue'
 import { sameDiffTarget, type GitDiffTarget } from '../../../../shared/git/git-bar'
