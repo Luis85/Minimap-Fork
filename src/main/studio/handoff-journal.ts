@@ -6,6 +6,7 @@
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
+import type { Refused } from '../../shared/file-problem'
 import type { HandoffRecord } from '../../shared/studio/handoff'
 import { handoffRecordSchema } from '../../shared/studio/handoff-schema'
 import { isRecord } from '../../shared/util/as-object'
@@ -27,8 +28,8 @@ function readRecords(value: unknown): HandoffRecord[] {
 export interface HandoffJournal {
   /** Die Einträge einer Umgebung, der jüngste zuerst; ohne lesbare Datei keine. */
   of(environment: AbsolutePath): HandoffRecord[]
-  /** Legt einen Eintrag an oder ersetzt ihn. Wirft, wenn die Datei nicht geht. */
-  put(environment: AbsolutePath, record: HandoffRecord): void
+  /** Legt einen Eintrag an oder ersetzt ihn. `failed`: Die Datei ließ sich nicht schreiben. */
+  put(environment: AbsolutePath, record: HandoffRecord): { ok: true } | Refused<'failed'>
   /**
    * Ändert einen Eintrag am Stand der Datei, nicht an einem gelesenen; ohne
    * Eintrag nichts (design-studio/18). Behält `updatedAt` und damit die Reihenfolge.
@@ -46,13 +47,18 @@ export function createHandoffJournal(appData: AppData): HandoffJournal {
     }
   }
 
-  function put(environment: AbsolutePath, record: HandoffRecord): void {
-    appData.update(APP_FILES.studioHandoffs, (current) => {
-      const all = isRecord(current) ? current : {}
-      const kept = readRecords(all[environment]).filter(({ id }) => id !== record.id)
-      const own = Object.fromEntries([record, ...kept].slice(0, MAX_HANDOFFS).map((entry) => [entry.id, entry]))
-      return { ...all, [environment]: own }
-    })
+  function put(environment: AbsolutePath, record: HandoffRecord): { ok: true } | Refused<'failed'> {
+    try {
+      appData.update(APP_FILES.studioHandoffs, (current) => {
+        const all = isRecord(current) ? current : {}
+        const kept = readRecords(all[environment]).filter(({ id }) => id !== record.id)
+        const own = Object.fromEntries([record, ...kept].slice(0, MAX_HANDOFFS).map((entry) => [entry.id, entry]))
+        return { ...all, [environment]: own }
+      })
+      return { ok: true }
+    } catch {
+      return { reason: 'failed' }
+    }
   }
 
   function patch(environment: AbsolutePath, id: string, change: (record: HandoffRecord) => HandoffRecord): void {

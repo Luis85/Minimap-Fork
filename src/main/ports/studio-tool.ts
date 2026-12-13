@@ -27,9 +27,13 @@ export interface StudioToolHost {
   /** Wie `claude` den MCP-Prozess startet; `undefined`, wenn dieser Build keinen starten kann. */
   server: StudioServerCommand | undefined
   /**
-   * Lauscht an einer Pipe nur für den eigenen Nutzer (Windows: `\\.\pipe\minimap-studio-<uuid>`,
-   * sonst ein Socket 0600 in einem Ordner 0700). Je Verbindung ein `StudioPipePeer`; die Antworten
-   * einer Verbindung gehen in der Reihenfolge der Anfragen zurück.
+   * Lauscht an einer lokalen Pipe. macOS und Linux: ein Socket 0600 in einem Ordner 0700, nur
+   * für den eigenen Nutzer. Windows: `\\.\pipe\minimap-studio-<uuid>` mit der Vorgabe-Zugriffsliste
+   * (voller Zugriff für den eigenen Nutzer, System und Administratoren, für alle anderen nur Lesen);
+   * Node kann sie nicht enger setzen. Ausweis ist dort das einmalige Token (32 Zufallsbytes), nicht
+   * die Pipe; der zufällige Name und die erste Instanz (`FILE_FLAG_FIRST_PIPE_INSTANCE`, libuv)
+   * verhindern, dass ein anderer Prozess die Pipe vorher belegt. Je Verbindung ein
+   * `StudioPipePeer`; die Antworten einer Verbindung gehen in der Reihenfolge der Anfragen zurück.
    */
   listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | Refused<'failed'>>
   /** Schreibt die Datei für `--mcp-config` unter einem festen Pfad je `key`: Ordner 0700, Datei 0600. */

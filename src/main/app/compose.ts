@@ -212,7 +212,8 @@ function build(
     { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, platform: platform.id },
     parts.inboxJournal(appFiles.file),
     () => sessions,
-    parts.autopilotQuestions
+    parts.autopilotQuestions,
+    (id) => studioTool.wake(id)
   )
   own(inbox)
   own(inboxDelivery)

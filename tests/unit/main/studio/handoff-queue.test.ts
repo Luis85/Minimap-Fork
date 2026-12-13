@@ -264,11 +264,116 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
       throw new Error('App-Daten gesperrt')
     }
     world.listed[kunde] = free
-    await expect(queue.deliver(world.env, handoff)).rejects.toThrow('App-Daten gesperrt')
+    expect(await queue.deliver(world.env, handoff)).toEqual({ ok: true, state: 'sent' })
     world.appData.update = update
     await new Promise((done) => setTimeout(done, 40))
     expect(world.terminals[kunde]!.written.filter((data) => data !== '\r')).toHaveLength(1)
+    // In diesem Lauf bleibt es „Gesendet“; ein zweites „Senden“ tippt nichts.
+    expect(queue.of(world.env)[0]?.state).toBe('sent')
+    expect(await queue.deliver(world.env, handoff)).toEqual({ reason: 'gone' })
+    expect(world.terminals[kunde]!.written).toHaveLength(2)
+  })
+
+  it('nach gescheitertem Journal und geänderter Vorschau: keine Übernahme der alten Datei, exists', async () => {
+    const queue = make()
+    const update = world.appData.update
+    world.appData.update = () => {
+      throw new Error('App-Daten gesperrt')
+    }
+    const wanted = await request()
+    expect(await queue.send(world.env, wanted, kunde)).toEqual({ reason: 'failed' })
+    world.appData.update = update
+    expect(await queue.send(world.env, { ...wanted, instruction: 'Anders.' }, kunde)).toEqual({ reason: 'exists' })
+    expect(world.terminals[kunde]!.written).toEqual([])
+    expect(queue.of(world.env)).toEqual([])
+  })
+
+  it('Journal nicht schreibbar beim Anlegen: Grund failed statt Ausnahme; ein zweites „Senden“ übernimmt die Datei', async () => {
+    const queue = make()
+    const update = world.appData.update
+    world.appData.update = () => {
+      throw new Error('App-Daten gesperrt')
+    }
+    const wanted = await request()
+    expect(await queue.send(world.env, wanted, kunde)).toEqual({ reason: 'failed' })
+    expect(world.terminals[kunde]!.written).toEqual([])
+    world.appData.update = update
+    expect(await queue.send(world.env, wanted, kunde)).toEqual({ ok: true, state: 'sent' })
+    expect(await readdir(join(world.env, '.minimap/studio/handoffs'))).toEqual([`${handoff}.md`])
+    expect(world.terminals[kunde]!.written).toHaveLength(2)
+  })
+
+  it('nach gescheitertem Journal und geänderter Vorschau: keine Übernahme der alten Datei, exists', async () => {
+    const queue = make()
+    const update = world.appData.update
+    world.appData.update = () => {
+      throw new Error('App-Daten gesperrt')
+    }
+    const wanted = await request()
+    expect(await queue.send(world.env, wanted, kunde)).toEqual({ reason: 'failed' })
+    world.appData.update = update
+    expect(await queue.send(world.env, { ...wanted, instruction: 'Anders.' }, kunde)).toEqual({ reason: 'exists' })
+    expect(world.terminals[kunde]!.written).toEqual([])
+    expect(queue.of(world.env)).toEqual([])
+  })
+
+  it('Journal nicht schreibbar bei Zurückhalten, Verwerfen und Senden: Grund failed, nichts geht hinaus', async () => {
+    world.listed[kunde] = running
+    const queue = make()
+    await queue.send(world.env, await request(), kunde)
+    const update = world.appData.update
+    world.appData.update = () => {
+      throw new Error('App-Daten gesperrt')
+    }
+    expect(queue.hold(world.env, handoff)).toEqual({ reason: 'failed' })
+    world.listed[kunde] = free
+    await new Promise((done) => setTimeout(done, 40))
+    expect(world.terminals[kunde]!.written).toEqual([])
     expect(queue.of(world.env)[0]?.state).toBe('held')
+    expect(await queue.deliver(world.env, handoff)).toEqual({ reason: 'failed' })
+    expect(world.terminals[kunde]!.written).toEqual([])
+    expect(queue.discard(world.env, handoff)).toEqual({ reason: 'failed' })
+    world.appData.update = update
+    expect(queue.of(world.env)[0]?.state).toBe('held')
+  })
+
+  it('der Zusteller stirbt nicht an einer Ausnahme; die übrigen Aufträge gehen weiter', async () => {
+    const zweite = sid('4f2a9c1e-1b2c-4d5e-8f90-1234567890ab')
+    world.sessions.push({ id: zweite, cwd: world.env })
+    world.listed = { [kunde]: running, [zweite]: running }
+    world.terminals[zweite] = fakeTerminal()
+    let broken = true
+    const queue = make({
+      listedNow: async (id) => {
+        if (id === kunde && broken) throw new Error('claude agents')
+        return world.listed[id]
+      }
+    })
+    broken = false
+    await queue.send(world.env, await request(), kunde)
+    await queue.send(world.env, await request(other, [second]), zweite)
+    broken = true
+    world.listed = { [kunde]: free, [zweite]: free }
+    await vi.waitFor(() => expect(queue.of(world.env).find(({ id }) => id === other)?.state).toBe('sent'))
+    broken = false
+    await vi.waitFor(() => expect(queue.of(world.env).find(({ id }) => id === handoff)?.state).toBe('sent'))
+  })
+
+  it('Verwerfen, während der Verweis getippt wird: bleibt verworfen, nicht „Zurückgehalten“', async () => {
+    world.listed[kunde] = running
+    const queue = make()
+    const terminal = world.terminals[kunde]!
+    const write = terminal.write.bind(terminal)
+    terminal.write = (data: string) => {
+      const done = write(data)
+      if (data !== '\r') queue.discard(world.env, handoff)
+      return done
+    }
+    await queue.send(world.env, await request(), kunde)
+    world.listed[kunde] = free
+    expect(await queue.deliver(world.env, handoff)).toEqual({ ok: true, state: 'discarded' })
+    expect(terminal.written).not.toContain('\r')
+    expect(queue.of(world.env)[0]?.state).toBe('discarded')
   })
 
   it('die Datei nennt weder Session noch Arbeitsordner der Session', async () => {
