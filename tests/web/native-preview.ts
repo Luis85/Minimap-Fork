@@ -2,7 +2,7 @@ import { browser } from '../../src/shared/contract/browser'
 import { native } from '../../src/shared/contract/native'
 import { emptyGuest, noStoredTabs, type TabSource } from '../../src/shared/browser'
 import { devOriginOf } from '../../src/shared/browser-policy'
-import type { PreviewState } from '../../src/shared/sessions/native-preview'
+import type { PreviewState, PreviewRequest } from '../../src/shared/sessions/native-preview'
 import type { FakeTransport } from '../support/fake-transport'
 
 const viewport = { width: 960, height: 600 }
@@ -69,6 +69,18 @@ export function previewSession({ answer, emit }: FakeTransport) {
       }
     }
   }
+  function start(action: Extract<PreviewRequest['action'], { kind: 'start' }>) {
+    if (!action.confirmed || action.script.version !== script.version || action.script.command !== script.command)
+      return { reason: 'invalid-input' } as const
+    state.server = 'running'
+    state.output = 'Local: http://localhost:4173/'
+    return { value: { ...state } }
+  }
+  function capture(action: Extract<PreviewRequest['action'], { kind: 'capture' }>) {
+    if (!captureId || action.tabId !== tab || action.epoch !== epoch || action.captureId !== captureId)
+      return { reason: 'missing' } as const
+    return { value: { ...state, image: image('image/png') } }
+  }
   answer(native.preview, ({ action }) => {
     switch (action.kind) {
       case 'status':
@@ -84,19 +96,13 @@ export function previewSession({ answer, emit }: FakeTransport) {
         state.console = ''
         break
       case 'start':
-        if (!action.confirmed || action.script.version !== script.version || action.script.command !== script.command)
-          return { reason: 'invalid-input' }
-        state.server = 'running'
-        state.output = 'Local: http://localhost:4173/'
-        break
+        return start(action)
       case 'stop':
         state.server = 'stopped'
         state.output = 'Server stopped'
         break
       case 'capture':
-        if (!captureId || action.tabId !== tab || action.epoch !== epoch || action.captureId !== captureId)
-          return { reason: 'missing' }
-        return { value: { ...state, image: image('image/png') } }
+        return capture(action)
     }
     return { value: { ...state } }
   })
