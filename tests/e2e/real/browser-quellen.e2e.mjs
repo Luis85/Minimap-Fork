@@ -173,8 +173,8 @@ test.describe('Quellen des Studios: Projekt-HTML und Dev-URL (design-studio/11)'
 
   test('lehnt die Gastrechte ab; Dateiauswahl und JS-Dialoge kommen nicht nativ (S16)', async () => {
     test.setTimeout(90_000)
-    await open(devSource())
-    await probed(dev.origin)
+    await bounded('Tab öffnen', open(devSource()))
+    await bounded('Proben der Seite', probed(dev.origin), 50_000)
     const attempts = {
       camera: "navigator.mediaDevices.getUserMedia({ video: true }).then(() => 'granted')",
       microphone: "navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'granted')",
