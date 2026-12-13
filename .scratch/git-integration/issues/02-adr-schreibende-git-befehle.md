@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: ADR: Minimap führt schreibende Git-Befehle aus
 
 **What to build:** Ein neues ADR erlaubt die Git-Befehle für die Aktionen der Git-Leiste (I3–I15) mit Liste und Grund je Befehl; `PRODUCT.md` und die Verweise in ADR 0016 und 0017 werden angepasst.
@@ -17,3 +21,4 @@
 Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
+- 2026-12-13: Gebaut in Welle 1 (Commit 660c7e0ee, ADR 0022), Prüfung am Ende des Laufs.
