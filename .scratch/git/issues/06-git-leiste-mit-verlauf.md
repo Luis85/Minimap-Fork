@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Git-Leiste mit Verlauf des aktuellen Branches
 
 **What to build:** Eine eigene Leiste rechts, die sich über Branch und Zustand in der Statusleiste öffnet: oben die Änderungen im Arbeitsordner, darunter der Verlauf des aktuellen Branches als Graph, mit Details und Diff je Commit. Sie liest nur.
@@ -24,3 +28,4 @@
 - Berührt die Grenze „keine Git-Oberfläche“ in PRODUCT.md und `docs/adr/0016-git-nur-fuer-worktrees.md` / `0017-git-status-in-der-statusleiste.md`. Vor dem Bau eine ADR oder eine Änderung dieser Sätze.
 - 2026-12-13, Runde 2: Aufgeklappt ist der Standard, der Knopf „Nur Branch-Linie“ oben am Verlauf schaltet auf reduziert (G4). Seitenlinien kompakt, Breite des Graphen je Merge-Block.
 - 2026-12-13, Runde 3: Seitenlinien je Branch in Stufentönen, PR-Nummer in der Farbe ihrer Linie (G5).
+- 2026-12-13 (Orchestrator, git-integration): Gebaut in Welle 1 (Commits c260dcb1f, e03b21d9b, 9fda43db7), Prüfung am Ende des Laufs. Nicht gebaut aus dem Clickdummy: Rechtsklick-Menü, Pfeiltasten im Verlauf, Zeile „Basis main“. Im schmalen Fenster ohne Abdunklung.
