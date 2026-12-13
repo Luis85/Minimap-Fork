@@ -1,4 +1,4 @@
-import { referenceKey, referenceLabel, type InboxReference } from '../agent-inbox/threads'
+import { referenceLabel, type InboxReference } from '../agent-inbox/threads'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useOpenFile } from './use-open-file'
@@ -12,13 +12,6 @@ export function useInboxReferences() {
   function label(reference: InboxReference): string {
     if (reference.kind === 'feature') return featureAt(reference.path)?.title ?? referenceLabel(reference)
     return referenceLabel(reference)
-  }
-
-  /** Was die app-weite Suche zu einer Referenz findet (suche/08): Kürzel, Titel des Tickets und Pfad. */
-  function searchLabel(reference: InboxReference): string {
-    const title =
-      reference.kind === 'ticket' ? workflow.tickets.find(({ path }) => path === reference.path)?.title : undefined
-    return [label(reference), title, referenceKey(reference)].join(' ')
   }
 
   function openFeature(path: string): void {
@@ -37,5 +30,5 @@ export function useInboxReferences() {
     openPath[reference.kind](reference.path)
   }
 
-  return { label, searchLabel, open }
+  return { label, open }
 }

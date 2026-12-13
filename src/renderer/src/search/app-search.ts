@@ -102,7 +102,7 @@ export interface SearchHit {
 /** Wo eine Fundstelle steht (Reiter „Text“): in einer Datei an Zeile und Spalte, oder in einer Nachricht eines Chats. */
 type HitPlace =
   | { kind: 'file'; path: string; line: number; column: number }
-  | { kind: 'chat'; threadId: string; messageId: string }
+  | { kind: 'chat'; threadId: string; messageId?: string | undefined }
 
 /** Der Kopf einer Gruppe im Reiter „Text“ (suche/06): je Datei, Ticket oder Chat einer. */
 export interface HitGroup {

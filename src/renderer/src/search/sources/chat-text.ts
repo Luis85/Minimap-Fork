@@ -1,77 +1,61 @@
 /**
- * Die Chats im Reiter „Text“ (suche/08, Q17, Q22): Nachrichten der Agent Inbox,
- * gefunden nach Inhalt, Absender und Referenz. `.minimap/chats/` ist für ripgrep
- * unsichtbar (gitignored); die Texte liegen aber schon im Speicher der Inbox.
- * Gleiche Regeln wie die Textsuche: ab zwei Zeichen, nach einer kurzen Pause,
- * feste Zeichenkette ohne Rücksicht auf Groß und klein, gekappt je Chat und
- * gesamt. Die Quelle sucht in Scheiben und gibt dazwischen die Oberfläche frei.
+ * Die Chats im Reiter „Text“ (suche/08, suche/10, Q17, Q22): Nachrichten der
+ * Agent Inbox, gefunden vom Suchindex der Inbox im Hauptprozess. Der Reiter
+ * findet so dasselbe wie die Suche der Inbox, ihre Operatoren eingeschlossen.
+ * Gleiche Regeln wie die Textsuche: ab zwei Zeichen, nach einer kurzen Pause;
+ * jede neue Eingabe bricht ab. Ein Treffer steht unter seinem Chat, mit Absender
+ * und der Zeile der Nachricht, sonst dem Ausschnitt des Index.
  */
 import type { AgentProfile } from '../../../../shared/agent-inbox/model'
+import { INBOX_SEARCH_LIMIT, queryTerms, type InboxHit } from '../../../../shared/agent-inbox/inbox-search'
 import type { Messages } from '../../../../shared/i18n'
 import { TEXT_SEARCH_LIMITS, type TextRange } from '../../../../shared/text-search'
-import { agentNames, nameOf, type InboxReference, type InboxThread } from '../../agent-inbox/threads'
+import { messagePreview } from '../../agent-inbox/lists'
+import { agentNames, nameOf, type InboxThread } from '../../agent-inbox/threads'
 import type { HitGroup, SearchHit, SearchProgress, SearchSource } from '../app-search'
 import type { TextPart } from '../match'
 import { markedRanges, pause, snippetParts, TEXT_DELAY_MS } from './text'
 
-/** So viele Chats durchsucht die Quelle, bevor sie die Oberfläche wieder freigibt. */
-export const CHAT_SLICE = 25
+/** Die Eingabe für den Index: so lang wie in der Textsuche und nie länger, als der Vertrag annimmt. */
+const QUERY_LENGTH = Math.min(TEXT_SEARCH_LIMITS.queryLength, 1000)
 
-type ChatMessage = Pick<InboxThread['messages'][number], 'id' | 'from' | 'body' | 'references'>
+type ChatMessage = Pick<InboxThread['messages'][number], 'id' | 'from' | 'body'>
 
-export interface ChatTextThread extends Pick<
-  InboxThread,
-  'id' | 'title' | 'participants' | 'lifecycle' | 'references'
-> {
+export interface ChatTextThread extends Pick<InboxThread, 'id' | 'title' | 'participants' | 'lifecycle'> {
   messages: readonly ChatMessage[]
 }
 
 export interface ChatTextData {
   messages: Messages
-  /** In der Folge der Inbox, der jüngste zuerst. */
   threads: readonly ChatTextThread[]
   profiles: readonly AgentProfile[]
-  /** Was zu einer Referenz gesucht und gezeigt wird (Kürzel, Titel, Pfad). */
-  referenceText(reference: InboxReference): string
 }
 
 interface ChatTextInput {
-  /** Erst beim Suchen gelesen: Eine neue Nachricht beginnt die offene Suche nicht neu. */
+  /** Fragt den Index der Inbox; scheitert die Abfrage, wirft sie. */
+  find(query: string): Promise<readonly InboxHit[]>
+  /** Erst nach der Antwort gelesen: Ein Treffer gehört zu einem Chat, den die Oberfläche kennt. */
   read(): ChatTextData
   /** Wie ein Klick: der Chat in der Inbox, an der Nachricht. */
-  open(threadId: string, messageId: string): void
-}
-
-interface Line {
-  text: string
-  ranges: TextRange[]
+  open(threadId: string, messageId?: string): void
 }
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Die Stellen der Eingabe im Text; ohne Kleinschreibung, damit die Stellen zum Text passen. */
-function rangesIn(text: string, pattern: RegExp): TextRange[] {
-  return [...text.matchAll(pattern)].map(({ index, 0: found }) => ({ start: index, end: index + found.length }))
+/** Die Stellen der freien Begriffe im Text, ohne Rücksicht auf Groß und klein, der Reihe nach. */
+function rangesIn(text: string, patterns: readonly RegExp[]): TextRange[] {
+  return patterns
+    .flatMap((pattern) =>
+      [...text.matchAll(pattern)].map(({ index, 0: found }) => ({ start: index, end: index + found.length }))
+    )
+    .sort((a, b) => a.start - b.start)
 }
 
-/** Lange Zeilen enden ein Stück hinter der ersten Fundstelle; vorn kürzt `snippetParts`. */
-function clipped(text: string, ranges: readonly TextRange[]): Line {
-  const end = Math.min(text.length, (ranges[0]?.start ?? 0) + TEXT_SEARCH_LIMITS.lineLength)
-  return { text: text.slice(0, end), ranges: ranges.filter((range) => range.end <= end) }
-}
-
-/** Die erste Zeile mit einer Fundstelle. */
-function lineWith(lines: readonly string[], pattern: RegExp): Line | undefined {
-  for (const text of lines) {
-    const ranges = rangesIn(text, pattern)
-    if (ranges.length) return clipped(text, ranges)
-  }
-  return undefined
-}
-
-/** Der Absender mit seinen Stellen, dahinter der Ausschnitt (Q22). */
-function messageParts(sender: string, pattern: RegExp, line: Line): TextPart[] {
-  return [...markedRanges(sender, rangesIn(sender, pattern)), { text: ': ', match: false }, ...snippetParts(line)]
+/** Die Begriffe ohne Operator; nur sie stehen im Text und werden markiert. */
+function patternsOf(query: string): RegExp[] {
+  return queryTerms(query)
+    .filter(({ key }) => !key)
+    .map(({ value }) => new RegExp(escaped(value), 'giu'))
 }
 
 function chatHead(thread: ChatTextThread, data: ChatTextData): HitGroup {
@@ -86,62 +70,108 @@ function chatHead(thread: ChatTextThread, data: ChatTextData): HitGroup {
   }
 }
 
-/**
- * Die Zeile einer Nachricht zur Eingabe: zuerst eine Zeile ihres Texts, dann
- * eine Referenz; passt nur der Absender, die erste Zeile mit Text.
- */
-function messageLine(sender: string, body: string, references: readonly string[], pattern: RegExp): Line | undefined {
-  const lines = body.split(/\r?\n/)
-  const found = lineWith(lines, pattern) ?? lineWith(references, pattern)
-  if (found || !rangesIn(sender, pattern).length) return found
-  return clipped(lines.find((text) => text.trim()) ?? '', [])
+interface Line {
+  text: string
+  ranges: TextRange[]
 }
 
-/** Die Fundstellen eines Chats, höchstens so viele wie in einer Datei. */
-function threadHits(thread: ChatTextThread, data: ChatTextData, pattern: RegExp, room: number): SearchHit[] {
-  const hits: SearchHit[] = []
-  const head = chatHead(thread, data)
-  const limit = Math.min(room, TEXT_SEARCH_LIMITS.perFile)
-  for (const [index, message] of thread.messages.entries()) {
-    if (hits.length >= limit) break
-    const sender = nameOf(message.from, data.profiles, data.messages.inbox.owner)
-    // Die Referenzen des Chats zählen zu seiner ersten Nachricht.
-    const references = [...(index === 0 ? thread.references : []), ...message.references].map(data.referenceText)
-    const line = messageLine(sender, message.body, references, pattern)
-    if (!line) continue
-    hits.push({
-      id: `${thread.id}:${message.id}`,
-      source: 'chat-text',
-      parts: messageParts(sender, pattern, line),
-      icon: 'chat',
-      line: index + 1,
-      group: head,
-      place: { kind: 'chat', threadId: thread.id, messageId: message.id },
-      ...(thread.lifecycle === 'archived' && { faded: true })
-    })
+/** Lange Zeilen enden ein Stück hinter der ersten Fundstelle; vorn kürzt `snippetParts`. */
+function clipped(text: string, ranges: readonly TextRange[]): Line {
+  const end = Math.min(text.length, (ranges[0]?.start ?? 0) + TEXT_SEARCH_LIMITS.lineLength)
+  return { text: text.slice(0, end), ranges: ranges.filter((range) => range.end <= end) }
+}
+
+/**
+ * Die Zeile der Nachricht wie in einer Datei (Q22): die erste mit einem Begriff,
+ * nur mit Operatoren die erste mit Text. Steht kein Begriff im Text (sondern im
+ * Titel, an einer Referenz oder einem Absender), gilt der Ausschnitt des Index.
+ */
+function bodyLine(body: string, patterns: readonly RegExp[]): Line | undefined {
+  const lines = body.normalize('NFC').split(/\r?\n/)
+  if (!patterns.length) return clipped(lines.find((text) => text.trim()) ?? '', [])
+  for (const text of lines) {
+    const ranges = rangesIn(text, patterns)
+    if (ranges.length) return clipped(text, ranges)
   }
-  return hits
+  return undefined
+}
+
+function excerptLine(excerpt: string, patterns: readonly RegExp[]): Line {
+  const text = messagePreview(excerpt).normalize('NFC')
+  return { text, ranges: rangesIn(text, patterns) }
+}
+
+/** Der Absender mit seinen Stellen, dahinter der Ausschnitt (Q22). */
+function hitParts(sender: string | undefined, line: Line, patterns: readonly RegExp[]): TextPart[] {
+  const snippet = snippetParts(line)
+  if (sender === undefined) return snippet
+  return [...markedRanges(sender, rangesIn(sender, patterns)), { text: ': ', match: false }, ...snippet]
+}
+
+interface Found {
+  hit: SearchHit
+  /** Wo der Chat in der Folge des Index zuerst stand, und die Stelle der Nachricht in ihm. */
+  rank: number
+  position: number
+  archived: boolean
+}
+
+function foundOf(hit: InboxHit, thread: ChatTextThread, data: ChatTextData, patterns: readonly RegExp[]) {
+  const position = hit.messageId ? thread.messages.findIndex(({ id }) => id === hit.messageId) : -1
+  const message = thread.messages[position]
+  const sender = message && nameOf(message.from, data.profiles, data.messages.inbox.owner)
+  const archived = thread.lifecycle === 'archived'
+  return {
+    position,
+    archived,
+    hit: {
+      id: `${thread.id}:${hit.messageId ?? ''}`,
+      source: 'chat-text',
+      parts: hitParts(
+        sender,
+        (message && bodyLine(message.body, patterns)) ?? excerptLine(hit.excerpt, patterns),
+        patterns
+      ),
+      icon: 'chat',
+      ...(message && { line: position + 1 }),
+      group: chatHead(thread, data),
+      place: { kind: 'chat', threadId: thread.id, ...(hit.messageId && { messageId: hit.messageId }) },
+      ...(archived && { faded: true })
+    } satisfies SearchHit
+  }
+}
+
+/**
+ * Die Treffer des Index als Fundstellen: je Chat zusammen, die Chats in der Folge
+ * ihres jüngsten Treffers, archivierte dahinter; im Chat nach der Folge der
+ * Nachrichten. Treffer zu Chats, die die Oberfläche nicht kennt, entfallen.
+ */
+function hitsOf(found: readonly InboxHit[], data: ChatTextData, query: string): SearchHit[] {
+  const threads = new Map(data.threads.map((thread) => [thread.id, thread]))
+  const ranks = new Map<string, number>()
+  const patterns = patternsOf(query)
+  const rows: Found[] = []
+  for (const hit of found) {
+    const thread = threads.get(hit.threadId)
+    if (!thread) continue
+    if (!ranks.has(thread.id)) ranks.set(thread.id, ranks.size)
+    rows.push({ ...foundOf(hit, thread, data, patterns), rank: ranks.get(thread.id)! })
+  }
+  return rows
+    .sort((a, b) => Number(a.archived) - Number(b.archived) || a.rank - b.rank || a.position - b.position)
+    .map(({ hit }) => hit)
 }
 
 export function chatTextSource(input: ChatTextInput): SearchSource {
   async function search(query: string, signal: AbortSignal, progress?: SearchProgress): Promise<SearchHit[]> {
     if (query.length < TEXT_SEARCH_LIMITS.queryMinimum) return []
     if (!(await pause(TEXT_DELAY_MS, signal))) return []
-    const data = input.read()
-    const pattern = new RegExp(escaped(query.slice(0, TEXT_SEARCH_LIMITS.queryLength)), 'giu')
-    // Offene Chats vorn, archivierte dahinter, je in der Folge der Inbox.
-    const threads = [...data.threads].sort(
-      (a, b) => Number(a.lifecycle === 'archived') - Number(b.lifecycle === 'archived')
-    )
-    const hits: SearchHit[] = []
-    for (let from = 0; from < threads.length && hits.length < TEXT_SEARCH_LIMITS.total; from += CHAT_SLICE) {
-      // Ab der zweiten Scheibe: erst die Oberfläche, dann weiter, wenn die Eingabe noch gilt.
-      if (from > 0 && !(await pause(0, signal))) return []
-      for (const thread of threads.slice(from, from + CHAT_SLICE)) {
-        hits.push(...threadHits(thread, data, pattern, TEXT_SEARCH_LIMITS.total - hits.length))
-      }
-      if (hits.length) progress?.partial([...hits])
-    }
+    const asked = query.slice(0, QUERY_LENGTH)
+    // Scheitert der Index, findet die Quelle nichts; die Meldung im Reiter gehört der Textsuche.
+    const found = await input.find(asked).catch((): readonly InboxHit[] => [])
+    if (signal.aborted) return []
+    const hits = hitsOf(found, input.read(), asked)
+    if (found.length >= INBOX_SEARCH_LIMIT) progress?.truncated?.()
     return hits
   }
 
