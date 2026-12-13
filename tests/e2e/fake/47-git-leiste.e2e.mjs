@@ -25,6 +25,12 @@ const answers = () => [
       `# branch.oid ${TOP}\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +0 -0\0` +
       `1 .M N... 100644 100644 100644 ${'a'.repeat(40)} ${'a'.repeat(40)} notiz.md\0`
   },
+  {
+    args: [READ, 'status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all'],
+    stdout:
+      `# branch.oid ${TOP}\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +0 -0\0` +
+      `1 .M N... 100644 100644 100644 ${'a'.repeat(40)} ${'a'.repeat(40)} notiz.md\0`
+  },
   { args: [READ, 'diff', '--cached', ...DIFF, '-z', '--raw', '--numstat', '-M', '--'], stdout: '' },
   {
     args: [READ, 'diff', ...DIFF, '-z', '--raw', '--numstat', '-M', '--'],
