@@ -27,6 +27,7 @@ import { gitActions } from './git-actions'
 import { gitCommit } from './git-commit'
 import { gitStashes } from './git-stashes'
 import { gitDiscard } from './git-discard'
+import { gitCommitSuggest } from './git-commit-suggest'
 
 export const de = {
   language,
@@ -56,7 +57,8 @@ export const de = {
   gitActions,
   gitCommit,
   gitStashes,
-  gitDiscard
+  gitDiscard,
+  gitCommitSuggest
 }
 
 export type Messages = typeof de

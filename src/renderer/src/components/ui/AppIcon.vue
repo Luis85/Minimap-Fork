@@ -8,6 +8,9 @@ const paths = {
   minus: 'M4 10h12',
   // Änderungen verwerfen in der Git-Leiste (git-integration/06).
   undo: 'M7.5 4.5 4 8l3.5 3.5M4.5 8h7a4 4 0 0 1 0 8H9',
+  // Commit-Nachricht vorschlagen in der Git-Leiste (git-integration/07).
+  spark:
+    'M10 2.5c.6 3.7 1.8 4.9 5.5 5.5-3.7.6-4.9 1.8-5.5 5.5-.6-3.7-1.8-4.9-5.5-5.5 3.7-.6 4.9-1.8 5.5-5.5ZM15 13c.3 1.6.8 2.1 2.4 2.4-1.6.3-2.1.8-2.4 2.4-.3-1.6-.8-2.1-2.4-2.4 1.6-.3 2.1-.8 2.4-2.4Z',
   back: 'M16 10H4m5 5-5-5 5-5',
   // Titelzeile (app-rahmen/28): ☰ für das App-Menü und „Datei suchen“.
   menu: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',
