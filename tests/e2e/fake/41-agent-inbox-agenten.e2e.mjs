@@ -1,9 +1,9 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, find, restartApp, test } from '../support/harness.mjs'
+import { expect, find, test } from '../support/harness.mjs'
 import { openInbox } from './support/inbox-fixture.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
-import { project, projectCard } from './support/shared.mjs'
+import { project } from './support/shared.mjs'
 
 const agents = join(project, '.minimap', 'agents')
 const profile = (id) => join(agents, `${id}.md`)
@@ -26,12 +26,12 @@ async function createProfile(name, id) {
   await expect(find(`li.agent-row*=${name}`, dialog())).toBeVisible()
 }
 
-nordlicht(({ openProject }) => {
+nordlicht(({ openProject, restartAndOpenProject }) => {
   test('legt zwei Inbox-Agenten an und behält die Profil-ID beim Bearbeiten nach dem Neustart', async () => {
     // Der Fall beendet Electron und startet es neu, wie der Neustart-Fall für Zustellungen.
     test.setTimeout(75_000)
     try {
-      const previousWindow = await openProject()
+      await openProject()
       await openProfiles()
       await createProfile('E2E Prüfer', 'e2e-pruefer')
       await createProfile('E2E Autor', 'e2e-autor')
@@ -39,12 +39,7 @@ nordlicht(({ openProject }) => {
       await expect(find('li.agent-row*=e2e-ungueltig', dialog())).toContainText('Unbekannte Profilversion')
       await dialog().getByRole('button', { name: 'Schließen', exact: true }).first().click()
 
-      await restartApp()
-      expect(previousWindow.isClosed()).toBe(true)
-      // Die neue App öffnet die Startseite selbst. Erst von dort einmal Nordlicht öffnen.
-      await expect(find('h1=Startseite')).toBeVisible()
-      await expect(projectCard()).toBeEnabled()
-      await openProject()
+      await restartAndOpenProject()
       await openProfiles()
       const reviewer = find('li.agent-row*=E2E Prüfer', dialog())
       await expect(reviewer).toContainText('bei Adressierung')
