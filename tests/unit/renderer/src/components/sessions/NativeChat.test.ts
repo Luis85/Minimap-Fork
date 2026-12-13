@@ -164,11 +164,11 @@ it('zeigt gesendete Bezüge und öffnet die Datei neben der Session im richtigen
   })
   const { wrapper } = await open(value)
   expect(wrapper.get('.user ul').text()).toContain('Notiz.md')
-  expect(wrapper.find('.user li button:not(.pin-reference)').exists()).toBe(false)
+  expect(wrapper.find('.user li button').exists()).toBe(false)
   useEnvironmentStore().environment = { name: 'Repo', path: 'C:/repo' }
   const view = useViewStore()
   await view.showDetail({ kind: 'session', id: value.snapshot.sessionId, reading: false })
-  const file = wrapper.get('.user li button:not(.pin-reference)')
+  const file = wrapper.get('.user li button')
   expect(file.text()).toContain('a.ts:2–5')
   await wrapper.get('.find-button').trigger('click')
   const search = wrapper.get('input[type=search]')

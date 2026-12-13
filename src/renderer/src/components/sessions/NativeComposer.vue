@@ -10,7 +10,6 @@ import { useNativeReferences } from '../../composables/use-native-references'
 import NativeDraftReferences from './NativeDraftReferences.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
 import NativeSkillText from './NativeSkillText.vue'
-import NativePins from './NativePins.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
@@ -160,7 +159,6 @@ function removeFromMessage(index: number) {
       <span class="truncate">{{ draft.quote }}</span>
       <button type="button" class="button quiet" @click="clearQuote">{{ messages.nativeChat.remove }}</button>
     </div>
-    <NativePins :session-id="sessionId" />
     <NativeDraftReferences :session-id="sessionId" @remove="removeFromMessage" />
     <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
     <div class="editor">
@@ -170,7 +168,7 @@ function removeFromMessage(index: number) {
         v-model="draft.text"
         :aria-label="messages.nativeChat.message"
         :placeholder="placeholder"
-        rows="2"
+        rows="1"
         maxlength="100000"
         @keydown="enter"
         @keyup="moved"
@@ -244,7 +242,8 @@ function removeFromMessage(index: number) {
 </template>
 <style scoped>
 form {
-  padding: 8px 11px 6px;
+  --input-gap: 12px;
+  padding: var(--input-gap) 11px 8px;
   border: 1px solid var(--composer-edge);
   border-radius: var(--composer-radius);
   background: var(--composer-background);
@@ -277,7 +276,7 @@ textarea,
 textarea {
   color: var(--text);
   field-sizing: content;
-  min-height: calc(2lh + 4px);
+  min-height: calc(1lh + 4px);
   max-height: min(12lh, 24vh);
   overflow-y: auto;
 }
@@ -294,7 +293,7 @@ textarea::placeholder,
   min-width: 0;
 }
 .actions {
-  margin-top: 2px;
+  margin-top: var(--input-gap);
 }
 .actions .button {
   color: var(--composer-label);

@@ -199,7 +199,6 @@ function quote(text: string) {
         {{ t.toMessage }}
       </button>
       <NativeTranscript
-        :session-id="sessionId"
         :cwd="cwd"
         :ended="status === 'ended'"
         :rows="rows"

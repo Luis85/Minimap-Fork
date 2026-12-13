@@ -11,7 +11,6 @@ import type { Draft } from '../../stores/native-chat'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { providerLabel } from '../../sessions/session-identity'
 import { useSessionsStore } from '../../stores/sessions'
-import NativePins from './NativePins.vue'
 
 const props = defineProps<{ snapshot: NativeSnapshot; draft: Draft; cwd?: string | undefined }>()
 const messages = useMessages()
@@ -64,7 +63,6 @@ const count = computed(() => references.value.length + Number(!!props.draft.quot
         <li v-for="(label, index) in references" :key="index" dir="auto">{{ label }}</li>
       </ul>
     </section>
-    <NativePins class="context-pins" :session-id="snapshot.sessionId" />
   </div>
 </template>
 
@@ -141,10 +139,6 @@ li {
 }
 .excerpt svg {
   margin-top: 2px;
-  color: var(--composer-label);
-}
-.context-pins {
-  padding-inline: 0;
   color: var(--composer-label);
 }
 </style>

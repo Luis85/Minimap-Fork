@@ -79,7 +79,7 @@ header {
 }
 .attachment {
   font-size: var(--text-s);
-  padding: 1px 4px 1px 6px;
+  padding: 1px 0 1px 6px;
   min-height: 24px;
   gap: 5px;
 }
