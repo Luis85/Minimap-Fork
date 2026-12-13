@@ -125,7 +125,7 @@ async function open() {
   problem.value = ''
   try {
     if (!(await request({ kind: 'allow', origin: source.origin }))) return
-    const id = await tabs.openCheckTab(source, session, true)
+    const id = await tabs.openCheckTab(source, session, true, () => !blocked())
     if (blocked()) return
     if (typeof id !== 'string') {
       problem.value = t.value.failed
@@ -151,8 +151,10 @@ function remember() {
 }
 async function disconnect() {
   remember()
-  if (tab.value) await tabs.closeTab(tab.value.id)
-  await preview.request(session, { kind: 'release' })
+  const own = tabs.tabs.find((item) => item.chat && item.prototypeId === session)
+  const release = preview.request(session, { kind: 'release' })
+  if (own) await tabs.closeTab(own.id)
+  await release
 }
 onBeforeUnmount(() => {
   disposed = true

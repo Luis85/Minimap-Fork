@@ -30,7 +30,7 @@ interface StudioHandoffsParts {
   appData: AppData
   registry: Pick<WindowRegistry, 'environmentOf'>
   sessions: Pick<Sessions, 'environmentSessions' | 'listedNow' | 'listedAfresh' | 'lastTurnInterrupted'>
-  terminals: Pick<Terminals, 'terminalForRenaming' | 'isChanging' | 'beginRename' | 'endRename'>
+  terminals: Pick<Terminals, 'terminalForInput' | 'isChanging' | 'beginPrompt' | 'endPrompt'>
   platform: PathPlatform
   /** Das Studio-Werkzeug (design-studio/24): Weg des Ergebnisses je Session, Abweisungen im Verlauf. */
   tool?: Pick<StudioTool, 'resultWay' | 'onChanged'> | undefined
@@ -89,10 +89,10 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     sessionsOf: (environment) => sessions.environmentSessions(environment),
     listedNow: (id) => sessions.listedNow(id),
     listedAfresh: (id) => sessions.listedAfresh(id),
-    terminalOf: (id) => terminals.terminalForRenaming(id),
+    terminalOf: (id) => terminals.terminalForInput(id),
     isChanging: (id) => terminals.isChanging(id),
-    beginTyping: (id) => terminals.beginRename(id),
-    endTyping: (id) => terminals.endRename(id),
+    beginTyping: (id) => terminals.beginPrompt(id),
+    endTyping: (id) => terminals.endPrompt(id),
     platform: parts.platform,
     words: () => messages().studio.handoff.document,
     ...(parts.tool && { resultWay: parts.tool.resultWay }),

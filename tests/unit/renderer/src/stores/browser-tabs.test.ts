@@ -330,3 +330,14 @@ describe('Browser-Tabs: Viewport (design-studio/12)', () => {
     expect(store.frames.size).toBe(0)
   })
 })
+
+it('öffnet nach dem Verlassen des Chats keinen verspäteten Prüftab', async () => {
+  answerOpen()
+  const store = useBrowserTabsStore()
+  let active = true
+  const result = store.openCheckTab(dev, 'chat', true, () => active)
+  active = false
+  expect(await result).toEqual({ reason: 'gone' })
+  expect(store.tabs).toHaveLength(0)
+  expect(fakeApi().browser.openTab).not.toHaveBeenCalled()
+})

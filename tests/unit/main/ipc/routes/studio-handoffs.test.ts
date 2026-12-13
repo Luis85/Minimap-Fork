@@ -54,10 +54,10 @@ describe('Route der Aufträge', () => {
           lastTurnInterrupted: async () => false
         },
         terminals: {
-          terminalForRenaming: () => undefined,
+          terminalForInput: () => undefined,
           isChanging: () => false,
-          beginRename: () => true,
-          endRename: () => {}
+          beginPrompt: () => true,
+          endPrompt: () => {}
         },
         platform: 'posix',
         log: { error: vi.fn() },

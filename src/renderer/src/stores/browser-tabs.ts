@@ -182,9 +182,11 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   async function openCheckTab(
     source: TabSource,
     prototypeId: string,
-    transient = false
+    transient = false,
+    canOpen: () => boolean = () => true
   ): Promise<string | { reason: BrowserReason }> {
     await restore()
+    if (!canOpen()) return { reason: 'gone' }
     const existing = tabs.value.find((tab) => tab.check)
     if (transient && (existing || mode.value !== 'browse')) return { reason: 'busy' }
     if (existing && existing.prototypeId === prototypeId && sameSource(existing.source, source)) {
