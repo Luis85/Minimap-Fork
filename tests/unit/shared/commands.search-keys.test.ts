@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { appMenuCommands, runnableCommandIds } from '@src/shared/app-menu-commands'
 import { acceleratorOf } from '@src/shared/command-keys'
-import { uiCommands } from '@src/shared/commands'
+import { commandKeys, menuEntries, uiCommands } from '@src/shared/commands'
 import { messagesFor } from '@src/shared/i18n'
 
 const de = messagesFor('de')
@@ -23,5 +24,25 @@ describe('Strg+F im Register (suche/07, Q13)', () => {
         'inbox-search@inbox'
       ])
     }
+  })
+})
+
+describe('Mod+K im Register (suche/02, Q13)', () => {
+  it('die Suche ist Mod+K im ganzen Fenster, als „Suchen“ im Menü', () => {
+    expect(uiCommands['app-search']).toMatchObject({ keys: 'Mod+K', scope: 'window' })
+    expect(commandKeys('darwin', 'app-search')).toBe('Command+K')
+    expect(commandKeys('win32', 'app-search')).toBe('Control+K')
+    expect(menuEntries({ 'app-search': uiCommands['app-search'] }, de, undefined, 'win32')[0]).toMatchObject({
+      label: 'Suchen',
+      keys: 'Control+K'
+    })
+    expect(uiCommands['app-search'].title(en)).toBe('Search')
+  })
+
+  it('aus der Suche ausführbar ist jeder Befehl des Menüs außer Untermenü und Häkchen (suche/02)', () => {
+    expect(Object.keys(appMenuCommands).filter((id) => !runnableCommandIds.includes(id as never))).toEqual([
+      'auto-save',
+      'language'
+    ])
   })
 })
