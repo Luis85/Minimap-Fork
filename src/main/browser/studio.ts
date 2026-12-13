@@ -109,6 +109,10 @@ export interface BrowserStudio extends Disposable {
   ): Promise<CaptureResult>
   /** Löscht eine Aufnahme, die keine Rückmeldung bekam (design-studio/15). */
   discardCapture(root: AbsolutePath, captureId: string): Promise<void>
+  /** Ordnet die Aufnahme der gespeicherten Rückmeldung zu, nur in den App-Daten (design-studio/14). */
+  linkCapture(root: AbsolutePath, captureId: string, noteId: string): Promise<void>
+  /** Löscht die Aufnahmen einer gelöschten Rückmeldung. */
+  removeNoteCaptures(root: AbsolutePath, noteId: string): Promise<void>
   restore(root: AbsolutePath): StoredBrowserTabs
   save(root: AbsolutePath, stored: StoredBrowserTabs): void
   /** Ob die Seite ein Gast ist: Die Wächter der App-Seiten lassen ihn aus (S9). */
@@ -329,6 +333,12 @@ export function createBrowserStudio({
     },
     async discardCapture(root, captureId) {
       await captures?.discard(root, captureId)
+    },
+    async linkCapture(root, captureId, noteId) {
+      await captures?.link(root, captureId, noteId)
+    },
+    async removeNoteCaptures(root, noteId) {
+      await captures?.removeLinked(root, noteId)
     },
     restore(root) {
       try {

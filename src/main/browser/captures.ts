@@ -2,7 +2,8 @@
  * Aufnahmen eines Bereichs (design-studio/14): der Host nimmt das Bild, hier
  * gelten die Grenzen (2 MiB je Aufnahme, 100 MiB je Umgebung), dann geht es in
  * die lokale Ablage. Je Umgebung nacheinander, damit zwei Aufnahmen die Grenze
- * nicht gemeinsam überschreiten. Ältere Aufnahmen werden nie still gelöscht.
+ * nicht gemeinsam überschreiten. Ältere Aufnahmen werden nie still gelöscht;
+ * eine Aufnahme geht mit ihrem verworfenen Entwurf oder ihrer gelöschten Rückmeldung.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { DocumentRef } from '../../shared/browser'
@@ -51,6 +52,10 @@ export function createCaptures({
   return {
     /** Eine Aufnahme ohne Rückmeldung (Kommentar abgebrochen) wieder löschen (design-studio/15). */
     discard: (root: AbsolutePath, captureId: string) => store.remove(root, captureId),
+    /** Die Aufnahme gehört zur gespeicherten Rückmeldung; die Zuordnung bleibt lokal (S7). */
+    link: (root: AbsolutePath, captureId: string, noteId: string) => store.link(root, captureId, noteId),
+    /** Die Rückmeldung ist gelöscht: ihre Aufnahmen auch. */
+    removeLinked: (root: AbsolutePath, noteId: string) => store.removeLinked(root, noteId),
     capture(root: AbsolutePath, document: DocumentRef, rect: PageRect): Promise<CaptureResult> {
       const next = (queues.get(root) ?? Promise.resolve()).then(() => take(root, document, rect))
       const settled = next.catch(() => undefined)

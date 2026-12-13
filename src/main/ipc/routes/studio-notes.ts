@@ -6,6 +6,7 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import { studioNotes, type NoteWriteResult } from '../../../shared/contract/studio-notes'
 import { changeNote, createNote, createNotesWatch, removeNote, restoreNote } from '../../studio'
+import type { BrowserStudio } from '../../browser'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
@@ -25,6 +26,8 @@ interface StudioNotesParts {
   now?: () => Date
   /** Wartet zwischen zwei Leseversuchen; im Test sofort. */
   wait?: (ms: number) => Promise<void>
+  /** Die Aufnahmen eines Bereichs: gehören nach dem Anlegen zur Rückmeldung und gehen mit ihr (design-studio/14). */
+  captures?: Pick<BrowserStudio, 'linkCapture' | 'removeNoteCaptures'>
 }
 
 export function routeStudioNotes(router: AppRouter, parts: StudioNotesParts): Disposable {
@@ -55,18 +58,25 @@ export function routeStudioNotes(router: AppRouter, parts: StudioNotesParts): Di
       const environment = registry.environmentOf(sender)
       if (environment) watch.show(environment.path, sender)
     },
-    create: (input, sender) =>
-      write(sender, (environment) =>
-        createNote(files, environment, {
+    create: ({ captureId, ...input }, sender) =>
+      write(sender, async (environment) => {
+        const created = await createNote(files, environment, {
           ...input,
           createdAt: now().toISOString(),
           revision: 1,
           review: 'open'
         })
-      ),
+        if (captureId && 'ok' in created) await parts.captures?.linkCapture(environment, captureId, input.id)
+        return created
+      }),
     change: ({ id, version, ...patch }, sender) =>
       write(sender, (environment) => changeNote(files, environment, id, version, patch)),
     restore: (note, sender) => write(sender, (environment) => restoreNote(files, environment, note)),
-    remove: ({ id, version }, sender) => write(sender, (environment) => removeNote(files, environment, { id, version }))
+    remove: ({ id, version }, sender) =>
+      write(sender, async (environment) => {
+        const removed = await removeNote(files, environment, { id, version })
+        if ('ok' in removed) await parts.captures?.removeNoteCaptures(environment, id)
+        return removed
+      })
   })
 }
