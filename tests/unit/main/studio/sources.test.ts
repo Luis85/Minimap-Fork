@@ -52,10 +52,11 @@ describe('Registrierte Quellen des Studios (design-studio/11, S12)', () => {
     const of = (session: string) => () => ({ [id]: sid(session) })
     const root = (session: string, prototype: string | null = id) =>
       createStudioSources({ files, assignments: { of: of(session) }, sessionsOf }).fileRoot(env, prototype ?? undefined)
-    expect(await root('s-alt')).toBe('C:/projekt-wt/feature')
-    expect(await root('s-weg')).toBe(env)
-    expect(await root('s-unbekannt')).toBe(env)
-    expect(await root('s-alt', null)).toBe(env)
-    expect(await root('s-alt', 'kein-prototyp')).toBe(env)
+    const window = { root: env, where: 'window' }
+    expect(await root('s-alt')).toEqual({ root: 'C:/projekt-wt/feature', where: 'session' })
+    expect(await root('s-weg')).toEqual(window)
+    expect(await root('s-unbekannt')).toEqual(window)
+    expect(await root('s-alt', null)).toEqual(window)
+    expect(await root('s-alt', 'kein-prototyp')).toEqual(window)
   })
 })

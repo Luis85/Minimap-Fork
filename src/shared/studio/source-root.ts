@@ -9,7 +9,7 @@
  */
 import type { Session } from '../session'
 
-interface SourceRoot {
+export interface SourceRoot {
   /** Der Ordner, gegen den der relative Pfad der Quelle gilt. */
   root: string
   /** `session`: der Worktree der Session; `window`: der Ordner des Fensters. */
