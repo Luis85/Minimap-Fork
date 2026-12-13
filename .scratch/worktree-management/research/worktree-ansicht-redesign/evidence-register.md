@@ -203,8 +203,8 @@ iteration: ITER-01
 - published: unknown
 - retrieved: 2026-12-14
 - evidence_class: verified-fact
-- origin_key: https://conductor.build/docs/workflow
-- duplicate_of: none
+- origin_key: https://conductor.build/docs/concepts/workflow
+- duplicate_of: E-045
 - confidence: medium
 - status: current
 - iteration: ITER-01
@@ -818,7 +818,7 @@ iteration: ITER-01
 - origin_key: https://conductor.build/changelog/0.8.1-suggested-git-actions
 - duplicate_of: none
 - confidence: high
-- status: current
+- status: stale
 - iteration: ITER-01
 - observed: "Conductor now recommends each step on the way to merging your PR." "Click the button in the top right to take the next action."
 - interpretation: Ein Knopf für den nächsten Lebenszyklus-Schritt an fester Stelle.
@@ -2523,3 +2523,54 @@ iteration: ITER-01
 - observed: "ein Worktree daneben ... ein Dokument mit dem Programm des Systems und alles, was ein Programm starten könnte (Programmcode, `startsProgram` nach dem Namen), nur lesend in der Vorschau des Worktrees"
 - interpretation: Bestehender Schutz beim Öffnen von Dateien aus fremdem Branch.
 - limitations: keine.
+
+### E-149
+- title: Conductor Docs, Review and merge guide (Gegenprobe zu E-048)
+- source_url: https://www.conductor.build/docs/guides/review-and-merge
+- source_type: first-party-docs
+- publisher: Conductor
+- published: unknown
+- retrieved: 2026-12-14
+- evidence_class: research-observation
+- origin_key: https://www.conductor.build/docs/guides/review-and-merge
+- duplicate_of: E-047
+- confidence: medium
+- status: current
+- iteration: ITER-01
+- observed: Die Seite nennt Aktionen „Review“, „Create PR“, „Merge when the PR is approved, checks are green, comments are handled, and todos are complete“ und „Treat unresolved comments, failing checks, and open todos as blockers until you intentionally clear them.“ Ein Knopf oben rechts oder ein nach Zustand wechselnder nächster Schritt kommt nicht vor.
+- interpretation: Der aktuelle Leitfaden bestätigt den Knopf „next action“ aus 0.8.1 (2025-08-25) nicht.
+- limitations: Fehlen in der Doku belegt nicht, dass der Knopf fehlt; App nicht inspiziert; Seite ohne Datum.
+
+### E-150
+- title: worktree-remove.ts: „Worktree entfernen …“ auch bei Commits voraus
+- source_url: repo:src/shared/git/worktree-remove.ts@abb81a62a
+- source_type: source-code
+- publisher: Minimap
+- published: 2026-12-13
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: repo:src/shared/git/worktree-remove.ts@abb81a62a
+- duplicate_of: none
+- confidence: high
+- status: current
+- iteration: ITER-01
+- observed: Z. 36: `const REMOVABLE: readonly WorktreeState['kind'][] = ['clean', 'ahead']`; Z. 60-66 `removeOffer` gibt für diese Zustände `offered` oder `blocked` zurück.
+- interpretation: Bei „n Commits voraus“ gibt es zwei Lebenszyklus-Wege (zurückführen oder verwerfen).
+- limitations: Nur Code gelesen.
+
+### E-151
+- title: testingcatalog: Cursor wird Grok Build, Agents Window in open beta
+- source_url: https://testingcatalog.com/cursor-becomes-grok-build-with-a-rewritten-agents-window
+- source_type: independent-review
+- publisher: TestingCatalog
+- published: 2026-11-30
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: https://testingcatalog.com/cursor-becomes-grok-build-with-a-rewritten-agents-window
+- duplicate_of: none
+- confidence: medium
+- status: current
+- iteration: ITER-01
+- observed: zitiert die Ankündigung „Today, Cursor becomes Grok Build.“ und „The new Agents Window is in open beta today, with a broader rollout over the coming weeks.“; Worktrees werden nicht erwähnt.
+- interpretation: „Grok Build (ehemals Cursor)“ in F-085 stimmt, hat im Dossier aber keine Quelle; das neue Agents Window ist eine offene Beta ohne Anmeldung, also `partially-available`.
+- limitations: Sekundärquelle, die die Herstellerankündigung zitiert; die Herstellerseite wurde nicht abgerufen, daher ist `origin_key` hier der Artikel und nicht die Ankündigung.

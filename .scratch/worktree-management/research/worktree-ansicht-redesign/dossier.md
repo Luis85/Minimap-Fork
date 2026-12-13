@@ -2,7 +2,7 @@
 id: worktree-ansicht-redesign-dossier
 type: dossier
 title: "Research dossier: Redesign der Worktree-Ansicht"
-status: draft
+status: in-review
 item_ref: pasted-2026-12-14
 item_title: Redesign der Worktree-Ansicht
 tracker: other
@@ -11,9 +11,9 @@ mode: standard
 researched_on: 2026-12-14
 product: Minimap
 repository_commit: abb81a62a7d3563d9e97d9415859f3e27e331cb3
-recommendation: pending
-confidence: unknown
-writeback: off
+recommendation: reshape
+confidence: low
+writeback: proposed
 requires_po_review: true
 previous_iteration: none
 tags: []
@@ -23,8 +23,8 @@ tags: []
 
 ## Summary
 
-- Recommendation: pending
-- Why: pending
+- Recommendation: reshape — confidence low
+- Why: Außerhalb von Minimap ist wiederkehrend belegt, dass Nutzer paralleler Agenten nicht ablesen können, ob ein Worktree fertig, zurückgeführt oder noch aktiv ist, und dass Aufräumen Arbeit kostet (F-003). In Minimap stapelt die Ansicht neun gleichrangige Blöcke, verdeckt Commits im Zustandswort und zeigt den Hauptordner als Worktree mit Lücken (F-028, F-029, F-010). Der nächste Schritt und sein Sperrgrund lassen sich aus vorhandenen Daten ableiten, ohne neue Git-Befehle (F-061). Eine eigene Seite gefährdet aber die Terminals der Kacheln (F-064), deshalb führt eine neue Rangfolge in der bestehenden Ansicht mit Faktenwörtern statt Urteil (F-073). Riskanteste Annahme ist A-22: Ob andere Nutzer die Unordnung so erleben wie der PO und Stand und Schritt über den Sessions wollen, ist offen; die Vorbilder sprechen eher für die Session als Hauptinhalt (F-087). EXP-01 und EXP-02 prüfen das am Clickdummy.
 
 ## The item as written
 
@@ -83,7 +83,7 @@ ich möchte nun an der worktree ansicht arbeiten und die view grundsätzlich red
 ## Users and problem
 
 - Jobs to be done: Wenn ein Agent in seinem Worktree fertig ist, möchte ich sehen, was er seit der Abzweigung getan hat und ob es zurück in die Basis darf, damit ich es zusammenführe und den Worktree danach ohne Verlust loswerde [signal] (F-001, E-012, E-013). Wenn sich Worktrees angesammelt haben, möchte ich sehen, welche fertig und zurückgeführt sind, damit ich nur diese entferne [signal] (F-003, E-021, E-022).
-- Segmente: Entwickler mit mehreren parallelen Agenten, die im Agenten-Werkzeug prüfen und zurückführen [signal] (F-001, F-002); Nutzer, die im PR-Werkzeug oder in der IDE prüfen und für die eine Prüfansicht zweitrangig ist [signal] (F-014, E-028); Autopilot-Nutzer, bei denen je fertigem Ticket ein Worktree zum Prüfen entsteht [observation] (F-008, E-039).
+- Segmente: Entwickler mit mehreren parallelen Agenten, die im Agenten-Werkzeug prüfen und zurückführen [signal] (F-001, F-002); Nutzer, die im PR-Werkzeug oder in der IDE prüfen und für die eine Prüfansicht zweitrangig ist [signal] (F-014, E-028); Autopilot-Nutzer, bei denen je fertigem Ticket ein Worktree zum Prüfen entsteht [observation] (F-008, E-039; Autopilot planned).
 - Pains: Zustand fertig, zusammengeführt oder aktiv nicht ablesbar, Aufräumen mühsam oder verlustreich [signal] (F-003); Review als Engpass [signal] (F-002); Überblick über Worktree und Aufgabe geht verloren [signal] (F-004). In Minimap selbst: nächster Schritt und Sperrgrund wiederholt unsichtbar, einzeln im Kopf nachgebessert [observation] (F-005); Unordnung nur vom PO berichtet [observation] (F-007, E-002).
 - Workarounds today: zweiter Agent als Prüfer, Zusammenführen nacheinander, Listen außerhalb, eigene Aufräum-Skripte, Selbstbau-Werkzeuge [signal] (F-015, E-025, E-027).
 - Haupt-Checkout: Ziel der Zusammenführung, Testort, Arbeitsort für kleine Aufgaben [signal] (F-009); in Minimap Träger der Basis, aber als Worktree mit Lücken gezeigt [observation] (F-010).
@@ -93,17 +93,19 @@ ich möchte nun an der worktree ansicht arbeiten und die view grundsätzlich red
 
 | Alternative | How it solves the problem | Capability state | As of | Evidence |
 |---|---|---|---|---|
-| Conductor | Detail um den Chat, Git-Panel „Uncommitted“/„Committed“, Reiter „Checks“ als letzte Prüfrunde, ein Knopf oben rechts für den nächsten Schritt, Merge im Produkt, Seitenleiste gruppiert nach backlog/in progress/in review/done, Archiv für fertige Workspaces | available | 2026-12-14 | [fact] (F-016, F-017, F-023, F-026, E-045, E-046, E-048, E-049, E-051) |
+| Conductor | Detail um den Chat, Git-Panel „Uncommitted“/„Committed“, Reiter „Checks“ als letzte Prüfrunde, ein Knopf oben rechts für den nächsten Schritt (Stand 2025-08, Fortbestand nicht belegt), Merge im Produkt, Seitenleiste gruppiert nach backlog/in progress/in review/done, Archiv für fertige Workspaces | available | 2026-12-14 | [fact] (F-016, F-017, F-023, F-026, E-045, E-046, E-048, E-049, E-051) |
 | Claude Code Desktop | Chat in der Mitte, Kartenleiste mit Ort, Änderungen, PR mit CI, „Merge when ready“, Auto-Archiv nach PR-Merge | available | 2026-12-14 | [fact] (F-018, E-055) |
 | OpenAI Codex App | Review-Pane mit Umfängen (Unstaged, Staged, Commit, Branch, Last turn); „Local“ als Vordergrund, „Worktree“ als Hintergrund, „Handoff“ | available | 2026-12-14 | [fact] (F-019, E-056, E-057) |
 | GitHub PR-Seite | Merge-Box mit fehlschlagenden Checks zuerst; Merge-Status oben; Übersicht mit Bereitschaft und nächsten Aktionen zuerst | partially-available | 2026-12-14 | [fact] (F-020, E-060, E-061, E-062) |
 | worktrunk | dichte Listenzeile mit Statussymbolen, uncommitted, voraus/zurück, CI; Statuszeile mit denselben Zellen wie die Zeile; Primary worktree mit `^` | available | 2026-12-14 | [fact] (F-021, F-023, F-027, E-058) |
 | GitHub Desktop | Liste „Main worktree“ und „Linked worktrees“, Haupt-Worktree nicht löschbar | available | 2026-12-14 | [fact] (F-021, E-065) |
 | VS Code, GitKraken | „Current folder“ gegenüber „New worktree“; Branch und Ordner je Eintrag | available | 2026-12-14 | [fact] (F-021, E-063, E-064) |
-| Manuell (Terminal plus PR-Seite), Graphite, Linear/Jira, Grok Build | nicht geprüft | unknown | 2026-12-14 | [unknown] (F-085) |
+| Conductor Spotlight | Arbeit eines Workspaces im Haupt-Checkout testen, laut Doku experimentell | partially-available | 2026-12-14 | [fact] (F-009, E-031) |
+| Grok Build (ehemals Cursor), Agents Window | open beta, Detailansicht nicht untersucht | partially-available | 2026-12-14 | [fact] (F-085, E-151) |
+| Manuell (Terminal plus PR-Seite), Graphite, Linear/Jira | nicht geprüft | unknown | 2026-12-14 | [unknown] (F-085) |
 
-- Muster: Bereitschaft und nächster Schritt oben oder an fester Stelle [inference] (F-024); Listenzeile = Identität und Zustand, Details erst im Detail [fact] (F-023); Änderungen getrennt nach nicht committet und committet [fact] (F-025); erledigte verlassen die aktive Liste [fact] (F-026); Haupt-Checkout ist überall ein eigenes Objekt [fact] (F-021).
-- Abweichungen: Vorbilder zeigen Zustand meist als Symbol [fact] (F-027), merge selbst und bauen das Detail um eine Unterhaltung [inference] (F-022).
+- Muster: Bereitschaft und nächster Schritt oben oder an fester Stelle, schwach belegt [inference] (F-024); Listenzeile = Identität und Zustand, Details erst im Detail [fact] (F-023); Änderungen getrennt nach nicht committet und committet [fact] (F-025); erledigte verlassen die aktive Liste [fact] (F-026); Haupt-Checkout ist bei sechs von sieben geprüften Werkzeugen ein eigenes Objekt [fact] (F-021).
+- Abweichungen: Vorbilder zeigen Zustand meist als Symbol [fact] (F-027), merge selbst und bauen das Detail um eine Unterhaltung [inference] (F-022, F-087).
 
 ## Market and trends
 
@@ -165,22 +167,22 @@ Zusammengeführt aus sechs Perspektiven (problem, solutions, product-fit, feasib
 
 ### problem
 
-- F-001 [signal] Nach einem Agentenlauf folgen die Aufgaben in fester Reihenfolge: laufen lassen und testen, Diff lesen und Nacharbeit anstoßen, entscheiden und zurückführen (lokaler Merge oder PR), Worktree und Branch aufräumen; schwer wird es, wenn mehrere Worktrees gleichzeitig in verschiedenen Schritten stehen (E-012, E-013, E-014, E-015, E-016). Konfidenz medium. (problem)
+- F-001 [signal] Nach einem Agentenlauf folgen die Aufgaben in einer Reihenfolge: laufen lassen und testen, Diff lesen und Nacharbeit anstoßen, entscheiden und zurückführen (lokaler Merge oder PR), Worktree und Branch aufräumen; schwer wird es, wenn mehrere Worktrees gleichzeitig in verschiedenen Schritten stehen. Die Reihenfolge geben vor allem Hersteller vor (E-045, E-015, E-016); das Nutzersignal ruht auf zwei Herkünften ohne Datum (E-013, E-014). „Diff lesen“ zeigt die Ansicht nicht (F-086). Konfidenz medium. (problem; revidiert nach Review)
 - F-002 [signal] Wer viele Agenten parallel laufen lässt, nennt das Prüfen der Diffs den Engpass, nicht das Schreiben; Arbeit bleibt halb geprüft liegen (E-017, E-018, E-019, E-020). Konfidenz medium. (problem)
 - F-003 [signal] Ob ein Worktree fertig, zusammengeführt, verwaist oder noch aktiv ist, ist in heutigen Werkzeugen nicht ablesbar; Folgen sind von Hand aufgeräumte Worktrees, belegter Plattenplatz (13,8 GB, 3,0 GB) und verlorene Commits und offene Änderungen (29 gelöschte Worktrees) (E-021, E-022, E-023, E-024, E-025). Konfidenz high. (problem)
-- F-004 [signal] Ab drei bis vier parallelen Agenten verlieren Nutzer den Überblick, welcher Worktree zu welcher Aufgabe gehört und ob er läuft, fertig oder blockiert ist; sie führen Listen außerhalb der Werkzeuge (E-013, E-027, E-043). Konfidenz medium. (problem)
-- F-005 [observation] Der interne UX-Review vom 2026-12-11 fand in mindestens vier Tickets (18, 21, 22, 24) einen fehlenden oder unsichtbaren nächsten Schritt oder Sperrgrund; jede Lösung fügte dem Kopf der Ansicht eine Aktion, ein Wort oder einen Zustandsteil hinzu (E-035, E-036, E-037, E-038). Konfidenz high. (problem)
+- F-004 [signal] Bei mehreren parallelen Agenten verlieren Nutzer den Überblick, welcher Worktree zu welcher Aufgabe gehört und ob er läuft, fertig oder blockiert ist; sie führen Listen außerhalb der Werkzeuge. Tragend ist eine Quelle (E-013); E-027 ist Eigenwerbung, E-043 handelt von blockierten Sessions (E-013, E-027, E-043). Konfidenz low. (problem; revidiert nach Review)
+- F-005 [observation] Eine interne Expertenprüfung (UX-Review vom 2026-12-11, ohne genannte Person, Dokument nicht im Repo) fand in mindestens vier Tickets (18, 21, 22, 24) einen fehlenden oder unsichtbaren nächsten Schritt oder Sperrgrund; die Befunde sind in 18, 20, 22, 24 umgesetzt, jede Lösung fügte dem Kopf eine Aktion, ein Wort oder einen Zustandsteil hinzu. Das ist kein Nutzerbeleg und zählt nicht als Problembeleg für A-02 (E-035, E-036, E-037, E-038). Konfidenz medium. (problem; revidiert nach Review)
 - F-006 [inference] Die Ansicht ist durch Anbau entstanden: Sie begann als gefiltertes Session-Raster (Q28, auch im ersten Clickdummy), Commits und Dateilisten kamen mit Ticket 16 unter das Raster, Aktionen und Zustandsteile aus 17, 18, 20, 22, 24 in den Kopf; kein Ticket legte eine Rangfolge fest. Das erklärt die Unordnung, belegt aber nicht, dass Nutzer daran scheitern (E-003, E-007, E-035, E-036, E-038, E-113, E-086). Konfidenz medium. (problem, ux, product-fit)
 - F-007 [observation] Dass die Ansicht ungeordnet und der nächste Schritt unklar sei, berichtet nur der PO (E-002); Tickets, Kommentare, Prototyp-README und Recherchen des Bereichs sagen es nicht, Runde 3 des Clickdummys wurde abgenommen (E-042, E-002). Konfidenz medium. (problem)
-- F-008 [observation] Ein Autopilot-Lauf endet mit Ticket in der Prüfspalte, Worktree und Branch bleiben, ohne Merge; je fertigem Ticket entsteht ein Worktree, den der Nutzer prüfen, zurückführen und aufräumen muss, und was sich geändert hat, sieht er heute nur außerhalb der App (E-039, E-040, E-041). Konfidenz high. (problem)
-- F-009 [signal] Der Haupt-Checkout ist für Nutzer paralleler Agenten das Ziel der Zusammenführung, der Ort zum Testen (oft nur ein Worktree zur Zeit) und für kleine Aufgaben ein Arbeitsort ohne Worktree; Hersteller bauen eigene Wege zurück in den Haupt-Checkout (Conductor Spotlight, Codex Handoff) (E-031, E-016, E-032, E-013, E-014, E-033, E-034). Konfidenz medium. (problem)
+- F-008 [observation] Laut Spec des Autopiloten (Stand planned, kein Wächter im Code; repo:.scratch/always-on-agents/spec.md@abb81a62a) soll ein Lauf mit Ticket in der Prüfspalte enden, Worktree und Branch bleiben, ohne Merge; je fertigem Ticket entstünde ein Worktree, den der Nutzer prüfen, zurückführen und aufräumen muss. Die Konfidenz gilt für den Inhalt der Spec, nicht für heutiges Verhalten (E-039, E-040, E-041). Konfidenz high. (problem; revidiert nach Review)
+- F-009 [signal] Der Haupt-Checkout ist für Nutzer paralleler Agenten das Ziel der Zusammenführung, der Ort zum Testen (oft nur ein Worktree zur Zeit) und für kleine Aufgaben ein Arbeitsort ohne Worktree; Hersteller bauen eigene Wege zurück in den Haupt-Checkout (Conductor Spotlight, laut Doku experimentell, also partially-available; Codex Handoff) (E-031, E-016, E-032, E-013, E-014, E-033, E-034). Konfidenz medium. (problem; revidiert nach Review)
 - F-010 [observation] Minimap behandelt den Hauptordner schon als Träger der Basis (Q39, Glossar), zeigt ihn aber als Worktree mit Lücken: dieselbe Ansicht mit H1 „Hauptordner“, nur Explorer und Terminal, Meta nur Branch, Faktenzeile nur Commit und Ordner, nur „Offene Änderungen“; im Reiter ist er dagegen schon eine eigene schmale Zeile ohne Menü (E-003, E-005, E-044, E-112, E-105, E-069, E-074). Konfidenz high. (problem, ux, product-fit)
 
 ### user-need
 
 - F-011 [signal] Geäußerte Wünsche gelten Aktionen am Ende des Lebenszyklus (Merge back mit Konfliktlösung, Sammel-Aufräumen, `claude --cleanup`); keiner verlangt ausdrücklich eine Ansicht (E-026, E-022, E-021). Konfidenz medium. (problem)
-- F-012 [inference] „Arbeit prüfen“ braucht: (a) ob eine Session noch arbeitet oder dich braucht, (b) den Stand des Tickets (Prüfspalte, erledigt), (c) Commits seit der Abzweigung, (d) geänderte Dateien mit Zeilen, (e) ob etwas nicht committet ist, (f) ob die Basis weitergelaufen ist; Rauschen dafür sind HEAD-Hash, Ordnerpfad, „Pfad kopieren“, Statuszähler, Shell-Kacheln und gleichrangige Knöpfe Explorer/Terminal. Alles liegt vor, (c) bis (e) aber unter dem Raster (E-114, E-115, E-005, E-006, E-003, E-117). Konfidenz medium. (ux)
-- F-013 [inference] „Lebenszyklus steuern“ hat je Zustand genau einen Schritt: nicht vorbereitet → „Vorbereiten“; n voraus und fertig → „Zusammenführen …“; zusammengeführt mit Basis im Hauptordner → „Aufräumen“; zusammengeführt anderswo → „Worktree entfernen …“; Squash → „Aufräumen“; fehlt → „Eintrag entfernen …“; fehlt · fremd gesperrt, offene Änderungen → keiner. Einziger Sperrgrund der Regeln sind laufende Sessions und offene Terminals (E-108, E-109, E-107, E-003). Konfidenz high. (ux)
+- F-012 [inference] „Arbeit prüfen“ braucht: (a) ob eine Session noch arbeitet oder dich braucht, (b) den Stand des Tickets (Prüfspalte, erledigt), (c) Commits seit der Abzweigung, (d) geänderte Dateien mit Zeilen, (e) ob etwas nicht committet ist, (f) ob die Basis weitergelaufen ist, gezeigt nur als „n Commits zurück“ (eine Konfliktvorschau gibt es nicht und bräuchte einen neuen Befehl, F-059); Rauschen dafür sind HEAD-Hash, Ordnerpfad, „Pfad kopieren“, Statuszähler, Shell-Kacheln und gleichrangige Knöpfe Explorer/Terminal. Alles liegt vor, (c) bis (e) aber unter dem Raster (E-114, E-115, E-005, E-006, E-003, E-117). Konfidenz medium. (ux; revidiert nach Review)
+- F-013 [recommendation] Vorschlag: „Lebenszyklus steuern“ bekommt je Zustand genau einen hervorgehobenen Schritt: nicht vorbereitet → „Vorbereiten“; n voraus und Ticket erledigt → „Zusammenführen …“; n voraus mit offenem Ticket und sauber → keiner hervorgehoben, beide Wege („Zusammenführen …“, „Worktree entfernen …“) eine Ebene tiefer; zusammengeführt mit Basis im Hauptordner → „Aufräumen“; zusammengeführt anderswo → „Worktree entfernen …“; Squash → „Aufräumen“; fehlt → „Eintrag entfernen …“; fehlt · fremd gesperrt, offene Änderungen → keiner. Der Code bietet heute bei „voraus“ und „sauber“ zwei Wege (E-088, E-150), die Auswahl ist also eine neue Produktregel (A-17). Einziger Sperrgrund der Regeln sind laufende Sessions und offene Terminals (E-108, E-109, E-107, E-003). Konfidenz medium. (ux; revidiert nach Review)
 
 ### segment
 
@@ -192,18 +194,18 @@ Zusammengeführt aus sechs Perspektiven (problem, solutions, product-fit, feasib
 
 ### prior-art
 
-- F-016 [fact] Conductor baut die Detailansicht um den Chat; daneben ein Git-Panel mit „Uncommitted“/„Committed“ (seit 0.33.4), Diff Viewer und seit 0.31.1 einen Reiter „Checks“ als letzte Prüfrunde vor dem Merge (Git-Status, PR, CI, Kommentare, Todos) (E-045, E-046, E-052, E-053, E-054). Konfidenz high. (solutions)
-- F-017 [fact] Conductor zeigt den nächsten Schritt als einen Knopf oben rechts (seit 0.8.1) und merged seit 0.73.0 im Produkt; offene Todos blockieren das Mergen (0.73.1); Blocker stehen als kurze Liste offener Arbeit, wenig Erklärtext laut Doku (E-048, E-049, E-047, E-046). Konfidenz medium. (solutions)
+- F-016 [fact] Conductor baut die Detailansicht um den Chat; daneben ein Git-Panel mit „Uncommitted“/„Committed“ (seit 0.33.4), Diff Viewer und seit 0.31.1 einen Reiter „Checks“ als letzte Prüfrunde vor dem Merge (Git-Status, PR, CI, Kommentare, Todos); Doku und Changelog sind eine Herkunft (E-045, E-046, E-052, E-053, E-054). Konfidenz medium. (solutions; revidiert nach Review)
+- F-017 [fact] Conductor zeigte im Release 0.8.1 (2025-08-25, außerhalb des Zeitfensters) den nächsten Schritt als einen Knopf oben rechts; der aktuelle Leitfaden „Review and merge“ nennt ihn nicht, sein Fortbestand ist nicht belegt (E-048, E-149). Seit 0.73.0 merged Conductor im Produkt, offene Todos blockieren das Mergen (0.73.1) (E-049, E-047, E-046). Konfidenz low. (solutions; revidiert nach Review)
 - F-018 [fact] Claude Code Desktop zeigt je Session Chat in der Mitte und daneben Karten (Ort, Änderungen mit `+n −m`, PR mit CI-Status, „Merge when ready“); Sessions archivieren sich auf Wunsch nach PR-Merge (E-055, E-015). Konfidenz medium. (solutions)
-- F-019 [fact] Die Codex-App hat ein Review-Pane mit Umfängen „Unstaged“, „Staged“, „Commit“, „Branch“, „Last turn“ und nennt den Haupt-Checkout „Local“ (Vordergrund) gegenüber „Worktree“ (Hintergrund), mit „Handoff“ zwischen beiden (E-056, E-057, E-016). Konfidenz high. (solutions)
-- F-020 [fact] GitHub stellt Bereitschaft und nächste Aktionen nach oben: Merge-Box mit fehlschlagenden Checks zuerst (GA 2025-03-04), Merge-Status oben (Preview 2026-03-05) und eine Übersichtsseite (opt-in Preview seit 2026-11-05), die „merge status and next available actions to the top“ bringt, in „less than half the space“ (E-060, E-061, E-062, E-059, E-120, E-121, E-122). Konfidenz high. (solutions, ux)
-- F-021 [fact] Werkzeuge trennen den Haupt-Checkout sichtbar von Worktrees: GitHub Desktop „Main worktree“ (nicht löschbar), worktrunk `^` „Primary worktree“, Codex „Local“, VS Code „Current folder“, Claude Code Desktop „in the project folder itself“; Conductor führt ihn nicht als Workspace (E-065, E-058, E-056, E-063, E-055, E-045, E-064). Konfidenz high. (solutions)
+- F-019 [fact] Die Codex-App hat ein Review-Pane mit Umfängen „Unstaged“, „Staged“, „Commit“, „Branch“, „Last turn“ und nennt den Haupt-Checkout „Local“ (Vordergrund) gegenüber „Worktree“ (Hintergrund), mit „Handoff“ zwischen beiden; zwei Seiten derselben Doku sind eine Herkunft (E-056, E-057, E-016). Konfidenz medium. (solutions; revidiert nach Review)
+- F-020 [fact] GitHub stellt Bereitschaft und nächste Aktionen nach oben: Merge-Box mit fehlschlagenden Checks zuerst (GA 2025-03-04, außerhalb des Zeitfensters), Merge-Status oben (Preview 2026-03-05) und eine Übersichtsseite (opt-in Preview seit 2026-11-05, partially-available), die „merge status and next available actions to the top“ bringt, in „less than half the space“; alles eine Herkunft (E-060, E-061, E-062, E-059, E-120, E-121, E-122). Konfidenz medium. (solutions, ux; revidiert nach Review)
+- F-021 [fact] Bei sechs von sieben geprüften Werkzeugen ist der Haupt-Checkout sichtbar von Worktrees getrennt: GitHub Desktop „Main worktree“ (nicht löschbar), worktrunk `^` „Primary worktree“, Codex „Local“, VS Code „Current folder“, Claude Code Desktop „in the project folder itself“; Conductor führt ihn nicht als Workspace; GitKraken beschreibt keine Markierung (E-065, E-058, E-056, E-063, E-055, E-045, E-064). Konfidenz high. (solutions; revidiert nach Review)
 - F-022 [inference] Der Kandidat „Ansicht nach Stufe und nächstem Schritt, Hauptordner eigen, Reiter als Index“ liegt im Muster von Conductor, GitHub und Claude Code Desktop; anders ist der Objektzuschnitt: Dort ist die Detailansicht um eine Unterhaltung gebaut, Minimap bündelt mehrere Sessions je Worktree, für „Prüfung oben, Sessions darunter“ gibt es kein direktes Vorbild; die Vorbilder enden im eigenen Merge, Minimap nicht (E-046, E-048, E-055, E-061). Konfidenz medium. (solutions)
 
 ### ux
 
 - F-023 [fact] Listenzeilen tragen bei Vorbildern Identität und Zustandszeichen, Diff, Checks und Blocker erst die Detailansicht; worktrunk zeigt im Kopf „the same cells as the worktree's row“, Conductor gruppiert nach backlog, in progress, in review, done (E-058, E-050, E-051, E-065, E-064). Konfidenz high. (solutions)
-- F-024 [inference] Bereitschaft und nächster Schritt stehen bei mindestens zwei Vorbildern als oberstes Element oder an fester Stelle; ob das in Minimap ruhig bleibt, belegt keine Quelle (E-048, E-046, E-061, E-062, E-055). Konfidenz medium. (solutions)
+- F-024 [inference] Bereitschaft und nächster Schritt als oberstes Element sind als Muster schwach belegt: Conductor ruht auf einer veralteten Quelle (F-017), GitHub auf einer opt-in Preview (F-020), Claude Code Desktop zeigt PR und CI in einer Karte neben dem Chat, nicht oben; ob das in Minimap ruhig bleibt, belegt keine Quelle (E-048, E-149, E-061, E-062, E-055). Konfidenz low. (solutions; revidiert nach Review)
 - F-025 [fact] Vorbilder trennen Änderungen in „noch nicht committet“ und „committet/Branch“ (Conductor, Codex, Claude Code Desktop, worktrunk) (E-052, E-057, E-055, E-058). Konfidenz high. (solutions)
 - F-026 [fact] Erledigte Worktrees verlassen bei Vorbildern die aktive Liste (Conductor Archiv, Claude Code Desktop Auto-Archiv nach PR-Merge, Codex hält 15 mit Snapshot); Minimap hat dafür „Zusammengeführt (n)“ (E-045, E-055, E-056). Konfidenz high. (solutions)
 - F-027 [fact] Vorbilder zeigen Zustand meist als Symbol oder Farbe (worktrunk, Conductor-Seitenleiste, Metadaten erst beim Hover); übertragbar sind das Abdunkeln erledigter Zeilen und gleiche Felder in Zeile und Kopf, nicht die Symbolsprache (E-058, E-050). Konfidenz medium. (solutions)
@@ -215,7 +217,7 @@ Zusammengeführt aus sechs Perspektiven (problem, solutions, product-fit, feasib
 - F-033 [observation] Reiter und Ansicht kennen vom Ticket nur „erledigt“ (`ticketDone`); ein Ticket in der Prüfspalte, der Endpunkt eines Autopilot-Laufs und Einstieg in „Arbeit prüfen“, erzeugt kein Wort; die Angabe liegt im Workflow-Store, nicht in Git (E-114, E-115, E-106). Konfidenz medium. (ux)
 - F-034 [recommendation] Unter dem Namen ein Block „Stand und nächster Schritt“ ohne Satz: (1) das ganze Zustandswort mit allen Teilen („3 Commits voraus · 1 offene Änderung · Basis 2 neuer“), (2) genau ein hervorgehobener Schritt, gesperrt mit Wort, oder keiner, (3) Explorer, Terminal, Pfad kopieren und die übrigen Menüeinträge leise eine Ebene tiefer, dieselben wie im Reiter; gesperrte Knöpfe mit `aria-disabled` (E-117, E-118, E-119, E-108, E-120). Konfidenz medium. (ux)
 - F-035 [observation] `WorktreeTop.vue` erlaubt höchstens einen Primärknopf je Ansicht, und das ist die Karte „Neue Session“; ein Lebenszyklus-Schritt als Hauptelement verlangt, dass „Neue Session“ zurücktritt oder der Schritt eine eigene, nicht primäre Hervorhebung bekommt (E-102, E-004). Konfidenz high. (ux)
-- F-036 [recommendation] Der Hauptordner zeigt, wofür er da ist: ausgecheckter Branch und ob er die Basis ist („Hauptordner auf x“), seine offenen Änderungen, die Sessions, die dort arbeiten, und eine kompakte Liste der Worktrees, die von ihm abzweigen, mit Zustandswort; kein Worktree-Zustand, keine Lebenszyklus-Knöpfe; alles aus heute gelesenen Daten (E-112, E-108, E-003, E-111). Konfidenz medium. (ux)
+- F-036 [recommendation] Der Hauptordner zeigt, wofür er da ist: ausgecheckter Branch und ob er die Basis ist („Hauptordner auf x“), seine offenen Änderungen und die Sessions, die dort arbeiten; kein Worktree-Zustand, keine Lebenszyklus-Knöpfe; alles aus heute gelesenen Daten (E-112, E-108, E-003, E-111). [hypothesis] Eine zusätzliche kompakte Liste der abzweigenden Worktrees wiederholte den Reiter und widerspricht F-038 und A-04 (siehe Contradictions, F-089). Konfidenz medium. (ux; revidiert nach Review)
 - F-037 [observation] Reiter und Ansicht folgen zwei Ordnungen: Der Reiter ordnet nach Anlage und teilt in offen und „Zusammengeführt (n)“, die Ansicht nach Bausteinen; im Reiter fehlt „Zusammenführen …“, in der Ansicht „Basis n neuer“; Index und Detail teilen weder Felder noch Reihenfolge (E-103, E-104, E-124, E-102, E-010). Konfidenz high. (ux)
 - F-038 [recommendation] Jede Reiterzeile zeigt dieselben Felder in derselben Reihenfolge wie der Stand-Block der Ansicht, kürzer; nur in der Ansicht leben Commits, Dateien, offene Änderungen, Sessions im Detail, beendete Sessions und Fakten (Ordner, Commit); nur im Reiter die Gruppierung und die Anzahl (E-103, E-104, E-102, E-123). Konfidenz medium. (ux)
 - F-039 [recommendation] Sessions bleiben in der Ansicht als Teil des Stands: eine kompakte Zeile je laufender Session mit Statuswort, dringendste zuerst; „braucht dich“ führt vor dem Lebenszyklus-Schritt; „Neue Session hier“ sekundär; das volle Raster bleibt über „Alle Sessions“ erreichbar (E-004, E-116, E-108, E-124). Konfidenz medium. (ux)
@@ -279,7 +281,16 @@ Zusammengeführt aus sechs Perspektiven (problem, solutions, product-fit, feasib
 
 - F-083 [signal] Nutzer investieren Aufwand in eigene Werkzeuge für Worktree-Status und Review oder geben Worktrees zugunsten mehrerer Checkouts oder Cloud-Agenten auf; Zahlungsbereitschaft für eine Minimap-Funktion ist nicht belegt (E-027, E-019, E-032, E-033, E-028, E-017). Konfidenz low. (problem)
 - F-084 [unknown] Keine Belege für Nutzerklagen über überladene Worktree- oder Workspace-Detailansichten in anderen Werkzeugen gefunden (search log: ITER-01/staging/solutions.md). Konfidenz unknown. (solutions)
-- F-085 [unknown] Graphite, Linear- und Jira-Branch-Panels, Grok Build (ehemals Cursor) und manuelle Abläufe wurden nicht geprüft (search log: ITER-01/staging/solutions.md). Konfidenz unknown. (solutions)
+- F-085 [unknown] Graphite, Linear- und Jira-Branch-Panels und manuelle Abläufe wurden nicht geprüft (search log: ITER-01/staging/solutions.md). Cursor heißt seit 2026-11-30 Grok Build, sein neues Agents Window ist eine open beta (partially-available); seine Detailansicht wurde nicht untersucht (E-151). Konfidenz unknown. (solutions; revidiert nach Review)
+
+### review
+
+- F-086 [inference] „Arbeit prüfen“ heißt in den externen Belegen Inhalte prüfen (testen, Diffs lesen, Nacharbeit); die Ansicht zeigt keinen Diff je Datei (ADR 0016), Diff, Nachweise und PR/CI liegen bei Verified Delivery (planned). Was die Ansicht aus vorhandenen Daten leisten kann, ist „Stand beurteilen“: fertig, schon in der Basis, Basis weitergelaufen, Ticket in Prüfung oder erledigt. Für „Lebenszyklus steuern“ sind die Belege stärker (E-013, E-017, E-021, E-068, E-079). Konfidenz medium. (review)
+- F-087 [inference] Alle gefundenen Vorbilder bauen die Detailansicht um die Unterhaltung des Agenten und stellen Prüfung und Lebenszyklus daneben; das ist der einzige externe Hinweis darauf, was Nutzer im Detail zuerst sehen, und er spricht eher für die Session als Hauptinhalt, also gegen A-01 (E-045, E-055, E-057). Konfidenz medium. (review)
+- F-088 [inference] Die empfohlene IA ordnet nur heute gelesene Daten; ihre Schritte starten eine Session oder öffnen dieselben Rückfragen. Vier Stellen ziehen Richtung Git-Oberfläche und brauchen eine Abgrenzung im Umfang: der Zweckname „prüfen“ (A-09), eine Konfliktvorschau statt „n Commits zurück“, eine Bereitschaft mit CI und Checks wie bei Vorbildern (A-12), ein Remote-Abgleich mit `git fetch` (E-068, E-087, E-089, E-134). Konfidenz medium. (review)
+- F-089 [inference] Eine Liste der abzweigenden Worktrees in der Ansicht des Hauptordners wiederholt den Reiter „Worktrees“ und widerspricht „Reiter = Index, Ansicht = Detail“ (E-103, E-104). Konfidenz medium. (review)
+- F-090 [inference] „Genau ein Schritt je Zustand“ ist eine Produktentscheidung, keine Beobachtung: Bei „n Commits voraus“ und „sauber“ bietet der Code heute „Zusammenführen …“ und „Worktree entfernen …“ (E-088, E-150). Konfidenz high. (review)
+- F-091 [unknown] Ob außer dem PO jemand die Worktree-Ansicht öffnet, wofür und wie oft, ist nicht belegt; die Funktion ist nicht veröffentlicht, Nutzerforschung fehlt (search log: ITER-01/staging/review.md). Konfidenz unknown. (review)
 
 ## Contradictions and competing explanations
 
@@ -292,52 +303,84 @@ Zusammengeführt aus sechs Perspektiven (problem, solutions, product-fit, feasib
 - F-050 vs Paket (Session-Status „bereit“): Glossar und Katalog sagen „frei“ — resolution: Glossar geht vor.
 - F-039 (Sessions als Zeilen, Raster weg aus der Ansicht) vs F-056, F-064 (Terminals hängen an Kachel-Slots, eigene Seite riskant) — resolution: kein harter Widerspruch: In der billigen Variante (F-063, F-069) bleibt `SessionOverview` die Ansicht, das Raster bleibt im DOM und wird für den Worktree ganz ausgeblendet oder tiefer gestellt, die Zeilen sind zusätzliche Darstellung; eine eigene Seite bräuchte den Spike F-068.
 - Hauptbefund „Unordnung“ (F-007, F-028), konkurrierende Erklärungen: (a) Anbau ohne Rangfolge: jedes Ticket hängte einen Block an, die Inhalte sind richtig, nur nicht geordnet (F-005, F-006, F-031); (b) falsches Hauptobjekt: Die Ansicht ist als Session-Raster gebaut, ihr Zweck ist aber ein Worktree mit Lebenszyklus, so dass jede Ordnung innerhalb des Rasters unordentlich bleibt (F-035, F-056, F-022). Unterscheiden würde: ein Clickdummy, der dieselben Blöcke nur neu ordnet (Raster bleibt Hauptfläche), gegen einen, der den Worktree zum Hauptobjekt macht (Stand-Block oben, Sessions als Zeilen); wenn der PO und weitere Nutzer schon die Neuordnung als ausreichend erleben, trägt (a), sonst (b).
+- F-013 vs F-031, F-090: Vorschlag „ein Schritt je Zustand“ gegen heute zwei angebotene Wege bei „voraus“ und „sauber“ — resolution: offen, Produktentscheidung (A-17); im Clickdummy entscheidet der PO, welcher Weg bei „n voraus, Ticket offen“ hervorgehoben ist oder ob keiner.
+- F-036 (Worktree-Liste im Hauptordner) vs F-038, A-04 (Reiter = Index) — resolution: aufgelöst zugunsten A-04, die Liste entfällt aus dem ersten Schnitt (F-089); offen nur als Clickdummy-Variante.
+- Offene Frage 1 von verified-delivery (Diff je Datei als neuer Zweck) vs ADR 0016, das die Dateiliste von Ticket 16 schon als „kein neuer Zweck“ führt (F-054, A-16) — resolution: offene Frage für das Grilling von verified-delivery; das Redesign zeigt nur, was Ticket 16 heute schon liest.
+- F-017 (Knopf oben rechts, 2025-08) vs aktueller Conductor-Leitfaden ohne diesen Knopf (E-149) — resolution: offen; FU-01 nicht nachgeprüft, F-017 und F-024 auf low gesenkt.
+- F-087 vs A-01: Vorbilder machen die Session zum Hauptinhalt, der PO will Stand und Schritt oben — resolution: offen, Desirability-Test EXP-02 und Variantenvergleich in EXP-01.
 
 ## Assumptions
 
 | ID | Statement | Kind | Importance | Evidence level | Test |
 |---|---|---|---|---|---|
-| A-01 | [hypothesis] In der Ansicht eines Worktrees wollen Nutzer vor allem beurteilen, ob die Arbeit zurück darf, und den nächsten Schritt tun; Sessions überwachen ist zweitrangig. | desirability | high | some | pending |
-| A-02 | [hypothesis] Die Unordnung entsteht, weil unabhängige Blöcke ohne Rangfolge gestapelt sind; eine Ordnung nach Zustand und nächstem Schritt behebt sie. | usability | high | some | pending |
-| A-03 | [hypothesis] Der Hauptordner ist in der IA ein anderes Objekt als ein Worktree und braucht eine eigene Gestalt. | usability | medium | strong | pending |
-| A-04 | [hypothesis] Reiter und Ansicht sollen einem gemeinsamen Objektmodell folgen: der Reiter als Index, die Ansicht als Detail. | usability | medium | some | pending |
-| A-05 | [hypothesis] Die neue IA kommt mit den heute gelesenen Git-Daten aus (ADR 0016), ohne neue Befehle. | feasibility | high | strong | pending |
-| A-06 | [hypothesis] Den nächsten Schritt oder seinen Sperrgrund als Hauptelement zu zeigen, ist gewollt und bleibt ruhig, ohne erklärende Sätze. | desirability | high | some | pending |
-| A-07 | [hypothesis] Sessions bleiben in der Ansicht nötig (laufende sehen, neue im Worktree starten), dürfen aber nachrangig stehen. | usability | medium | some | pending |
-| A-08 | [hypothesis] Die neue IA hält „Minimap merged nie selbst“ und Rückfragen vor zerstörenden Aktionen ein. | ethical | medium | strong | pending |
-| A-09 | [hypothesis] „Prüfen“ braucht in der Ansicht mindestens „was hat sich seit der Abzweigung geändert“ und „ist es schon in der Basis“, auch ohne Diff je Datei. | desirability | high | some | pending |
-| A-10 | [hypothesis] Mit dem Autopiloten stehen mehrere Worktrees gleichzeitig im Prüfen; der Reiter muss die Reihenfolge des Prüfens tragen, nicht nur einen Worktree. | usability | medium | some | pending |
-| A-11 | [hypothesis] Die Ansicht des Hauptordners soll zeigen, welcher Branch dort ausgecheckt ist und ob er die Basis ist, weil dort getestet und zusammengeführt wird. | usability | medium | some | pending |
-| A-12 | [hypothesis] Eine Bereitschaft nur aus lokalen Git-Zuständen, ohne PR und CI, wirkt für Nutzer dünner als bei den Vorbildern. | desirability | medium | some | pending |
-| A-13 | [hypothesis] Eine Ansicht mit mehreren Sessions je Worktree lässt sich so ordnen, dass Prüfung und Schritt oben stehen, ohne Vorbild bei Werkzeugen mit einer Unterhaltung je Worktree. | usability | high | none | pending |
-| A-14 | [hypothesis] Eine Stufe des Lebenszyklus lässt sich aus den vorhandenen Zustandswörtern bilden, ohne neue Glossar-Einträge. | usability | medium | none | pending |
-| A-15 | [hypothesis] Die neue Ansicht bleibt ein Modus von `SessionOverview`; nur so kommt der Umbau ohne Eingriff in die Terminal-Slots aus. | feasibility | high | some | pending |
-| A-16 | [hypothesis] Der Umfang „Arbeit prüfen“ der Ansicht lässt sich von Verified Delivery abgrenzen, bevor dessen Grilling stattfindet. | viability | medium | none | pending |
-| A-17 | [hypothesis] „Zusammenführen …“ soll bei offenen Änderungen oder ohne Commits nicht der nächste Schritt sein; das ist eine neue Produktregel. | usability | medium | some | pending |
-| A-18 | [hypothesis] Der Prüfmoment ist „Ticket in der Prüfspalte, keine Session läuft, Commits voraus“; ohne Wort für die Prüfspalte fehlt der wichtigste Auslöser. | usability | high | some | pending |
-| A-19 | [hypothesis] Das Kachelraster mit Terminals wird in der Worktree-Ansicht nicht gebraucht, wenn laufende Sessions als Zeilen mit Statuswort dastehen. | usability | medium | none | pending |
-| A-20 | [hypothesis] Nutzer verstehen „n Commits voraus“ gegenüber der lokalen Basis, nicht gegenüber dem Remote. | usability | high | none | pending |
-| A-21 | [hypothesis] Die Rückfrage mit „Geht verloren“ wird auch dann gelesen, wenn Aufräumen als hervorgehobener Schritt angeboten wird. | usability | high | none | pending |
+| A-01 | [hypothesis] In der Ansicht eines Worktrees wollen Nutzer vor allem beurteilen, ob die Arbeit zurück darf, und den nächsten Schritt tun; Sessions überwachen ist zweitrangig. | desirability | high | some | EXP-02 |
+| A-02 | [hypothesis] Die Unordnung entsteht, weil unabhängige Blöcke ohne Rangfolge gestapelt sind; eine Ordnung nach Zustand und nächstem Schritt behebt sie. | usability | high | some | EXP-01 |
+| A-03 | [hypothesis] Der Hauptordner ist in der IA ein anderes Objekt als ein Worktree und braucht eine eigene Gestalt. | usability | medium | strong | Clickdummy-Durchsicht des PO (medium, evidence strong) |
+| A-04 | [hypothesis] Reiter und Ansicht sollen einem gemeinsamen Objektmodell folgen: der Reiter als Index, die Ansicht als Detail. | usability | medium | some | EXP-01 (Variante Reiter = Index) |
+| A-05 | [hypothesis] Die neue IA kommt mit den heute gelesenen Git-Daten aus (ADR 0016), ohne neue Befehle. | feasibility | high | strong | keiner nötig (evidence strong) |
+| A-06 | [hypothesis] Den nächsten Schritt oder seinen Sperrgrund als Hauptelement zu zeigen, ist gewollt und bleibt ruhig, ohne erklärende Sätze. | desirability | high | some | EXP-02 |
+| A-07 | [hypothesis] Sessions bleiben in der Ansicht nötig (laufende sehen, neue im Worktree starten), dürfen aber nachrangig stehen. | usability | medium | some | EXP-01 |
+| A-08 | [hypothesis] Die neue IA hält „Minimap merged nie selbst“ und Rückfragen vor zerstörenden Aktionen ein. | ethical | medium | strong | keiner nötig (evidence strong); Code-Review gegen Q4, Q17 |
+| A-09 | [hypothesis] „Stand beurteilen“ (nach F-086 statt „prüfen“) braucht in der Ansicht mindestens „was hat sich seit der Abzweigung geändert“ und „ist es schon in der Basis“, auch ohne Diff je Datei. | desirability | high | some | EXP-02 |
+| A-10 | [hypothesis] Mit dem Autopiloten stehen mehrere Worktrees gleichzeitig im Prüfen; der Reiter muss die Reihenfolge des Prüfens tragen, nicht nur einen Worktree. | usability | medium | some | Interview in EXP-02 |
+| A-11 | [hypothesis] Die Ansicht des Hauptordners soll zeigen, welcher Branch dort ausgecheckt ist und ob er die Basis ist, weil dort getestet und zusammengeführt wird. | usability | medium | some | Interview in EXP-02 |
+| A-12 | [hypothesis] Eine Bereitschaft nur aus lokalen Git-Zuständen, ohne PR und CI, wirkt für Nutzer dünner als bei den Vorbildern. | desirability | medium | some | Interview in EXP-02 |
+| A-13 | [hypothesis] Eine Ansicht mit mehreren Sessions je Worktree lässt sich so ordnen, dass Prüfung und Schritt oben stehen, ohne Vorbild bei Werkzeugen mit einer Unterhaltung je Worktree. | usability | high | none | EXP-01 |
+| A-14 | [hypothesis] Eine Stufe des Lebenszyklus lässt sich aus den vorhandenen Zustandswörtern bilden, ohne neue Glossar-Einträge. | usability | medium | none | Glossar-Review |
+| A-15 | [hypothesis] Die neue Ansicht bleibt ein Modus von `SessionOverview`; nur so kommt der Umbau ohne Eingriff in die Terminal-Slots aus. | feasibility | high | some | EXP-04 |
+| A-16 | [hypothesis] Der Umfang „Arbeit prüfen“ der Ansicht lässt sich von Verified Delivery abgrenzen, bevor dessen Grilling stattfindet. | viability | medium | none | Grilling verified-delivery |
+| A-17 | [hypothesis] „Zusammenführen …“ soll bei offenen Änderungen oder ohne Commits nicht der nächste Schritt sein; das ist eine neue Produktregel. | usability | medium | some | Entscheidung des PO im Clickdummy |
+| A-18 | [hypothesis] Der Prüfmoment ist „Ticket in der Prüfspalte, keine Session läuft, Commits voraus“; ohne Wort für die Prüfspalte fehlt der wichtigste Auslöser. | usability | high | some | EXP-01 |
+| A-19 | [hypothesis] Das Kachelraster mit Terminals wird in der Worktree-Ansicht nicht gebraucht, wenn laufende Sessions als Zeilen mit Statuswort dastehen. | usability | medium | none | EXP-01 (Variante Zeilen) |
+| A-20 | [hypothesis] Nutzer verstehen „n Commits voraus“ gegenüber der lokalen Basis, nicht gegenüber dem Remote. | usability | high | none | EXP-03 |
+| A-21 | [hypothesis] Die Rückfrage mit „Geht verloren“ wird auch dann gelesen, wenn Aufräumen als hervorgehobener Schritt angeboten wird. | usability | high | none | EXP-03 |
+| A-22 | [hypothesis] Was der PO als Unordnung und unklaren Schritt erlebt, erleben andere Nutzer der Zielgruppe ebenso (n = 1, Produkt unveröffentlicht). | desirability | high | none | EXP-02 |
+| A-23 | [hypothesis] Der Rückstau an zu prüfenden Worktrees entsteht vor allem durch den Autopiloten (planned); ohne ihn ist die Zahl gleichzeitig zu prüfender Worktrees klein. | viability | medium | some | Beobachtung nach Start des Autopiloten |
 
 ## Opportunity tree
 
-Pending (step 11).
+- Tree: [opportunity-tree.md](opportunity-tree.md)
+- Summary: Outcome „Stand, Geschehenes und nächster Schritt ohne Suchen“. Am besten belegt ist O-01 (fertig, zurückgeführt oder aktiv, recurring, F-003) und O-03 (Hauptordner als Ziel, recurring, F-009, F-021); O-02 (nächster Schritt) ruht auf zwei internen Herkünften (F-005, F-007), O-04 (mehrere warten) auf einer Nutzerherkunft und dem geplanten Autopiloten (F-004, F-008). Das grundsätzliche Redesign mit eigener Seite (vom Auftrag) dient allen, trägt aber das Risiko der Terminal-Slots (F-064, xl). Es führt die Kombination aus (a) Rangfolge mit Stand-und-Schritt-Block, (b) Hauptordner eigen und (c) Reiter = Index innerhalb der bestehenden Ansicht; (d) Sessions als Zeilen erst nach EXP-01 und EXP-04 [recommendation] (E-021, E-065, E-094).
+- Experiments: [EXP-01](experiments/EXP-01.md) Aufgabentest am Clickdummy (A-02, A-13, A-18); [EXP-02](experiments/EXP-02.md) Kontextinterviews und Präferenz außerhalb des Teams (A-01, A-06, A-09, A-22); [EXP-03](experiments/EXP-03.md) Rückfrage und Abstandswort (A-20, A-21); [EXP-04](experiments/EXP-04.md) Spike Terminal-Slots (A-15).
 
 ## Proposed scope
 
-Pending (step 12).
+- First slice [recommendation] (E-088, E-108, E-107, E-112): nur Oberfläche und i18n, keine neuen Git-Befehle, Ansicht bleibt ein Modus von `SessionOverview` (F-063, F-069).
+  - Block „Stand und nächster Schritt“ unter dem Namen: Faktenwörter statt Urteil („3 Commits voraus · Ticket erledigt · 2 Commits zurück“, nie „bereit“, F-073), genau ein hervorgehobener Schritt je Zustand oder sein Sperrgrund als Wort, „Zustand unbekannt“ als eigener Ausdruck (F-013, F-034, F-044); welcher Weg bei „n voraus, Ticket offen“ und „sauber“ gilt, entscheidet der PO (A-17, F-090).
+  - Prüfinhalte (Commits, Dateien, offene Änderungen) direkt nach dem Stand, Sessions danach, „braucht dich“ vor dem Schritt; Werkzeuge (Explorer, Terminal, Pfad kopieren) eine Ebene tiefer (F-028, F-031, F-039, F-049).
+  - Hauptordner als eigenes Objekt: Branch, ob er die Basis ist, offene Änderungen, Sessions dort; keine Worktree-Liste, kein Lebenszyklus-Schritt (F-010, F-021, F-078, F-089).
+  - Reiterzeile und Stand-Block mit denselben Feldern in derselben Reihenfolge; Schritt auch im Menü und im zugänglichen Namen (F-037, F-038, F-076).
+  - Korrekturen: Zustandswort nennt Commits voraus auch bei offenen Änderungen; ein Wort für den Abstand zur Basis; gesperrte Knöpfe mit Grund-Wort und fokussierbar; Rollen der Reiterzeilen, Rückweg als `nav`, Live-Region für einen wechselnden Schritt (F-029, F-030, F-032, F-045).
+- Later: Sessions als kompakte Zeilen statt Kachelraster, erst nach EXP-01 und dem Spike EXP-04 (F-064, F-068); „Ticket in Prüfung“ aus dem Workflow-Store (F-033, A-18).
+- Out (nicht im Umfang, F-088, F-052): Diff je Datei; Konfliktvorschau gegen die Basis; PR- und CI-Status; Remote-Vergleich oder `git fetch`; Knöpfe, die `git` ausführen statt eine Session zu starten oder eine Rückfrage zu öffnen; Merge in der App; Sammelaktionen. Diff, Nachweise und PR/CI bleiben bei Verified Delivery (F-054).
 
 ## Story proposals
 
-Pending (step 12).
+- [STORY-01](stories/STORY-01.md) Stand und nächsten Schritt eines Worktrees unter seinem Namen zeigen (must)
+- [STORY-02](stories/STORY-02.md) Prüfinhalte vor das Raster und Werkzeuge eine Ebene tiefer stellen (must)
+- [STORY-03](stories/STORY-03.md) Den Hauptordner als eigenes Objekt zeigen (should)
+- [STORY-04](stories/STORY-04.md) Reiterzeile und Ansicht mit denselben Feldern in derselben Reihenfolge (should)
+- [STORY-05](stories/STORY-05.md) Zustandswort und Abstand zur Basis vollständig und einheitlich nennen (must)
+- [STORY-06](stories/STORY-06.md) Gesperrte Schritte, Reiterzeilen und Rückweg zugänglich machen (should)
+- [STORY-07](stories/STORY-07.md) Laufende Sessions als kompakte Zeilen statt Kachelraster (later)
+- [STORY-08](stories/STORY-08.md) Ticket in der Prüfspalte als Wort im Stand (later)
 
 ## Recommendation
 
-Pending (step 13).
+- Decision: reshape [recommendation]
+- Decision row: 3. Inputs: framing complete (Problem, Nutzer, Ergebnis mit dem PO geklärt, E-002); problem evidence some, users affected recurring für den Lebenszyklus-Schmerz außerhalb der App (F-003) und isolated für die Unordnung in Minimap (F-007, F-091); strategic fit aligned (F-048, F-051); a candidate other than the epic's solution leads (Rangfolge, Hauptordner eigen, Reiter = Index in der bestehenden Ansicht statt eigener Seite) und feasibility risk high für den vollen Umfang (Terminal-Slots, xl, F-064, F-065), während der kleinere Schnitt das vermeidet (F-063, F-069). Row 1 fällt aus (kein Gegenbeleg, kein blockierendes Risiko), row 2 fällt aus (riskiest value assumption A-22 und A-01 testable, nicht supported; value evidence nicht erhoben).
+- Confidence: low — gedeckelt durch die Desirability: A-01, A-06 und A-22 ruhen auf der vorgeprägten Auswahl des PO (F-040, F-041 low; F-091 unknown), die Vorbilder sprechen eher für die Session als Hauptinhalt (F-087).
+- Reasons: Der Schmerz „Stand nicht ablesbar, Aufräumen verlustreich“ ist außerhalb wiederkehrend belegt (F-003); die heutige Ansicht stapelt neun gleichrangige Blöcke und verdeckt Commits im Zustandswort (F-028, F-029); der nächste Schritt ist ohne neue Git-Befehle ableitbar (F-061, F-060); der Hauptordner ist bei Vorbildern ein eigenes Objekt (F-021); eine eigene Seite gefährdet die Terminals (F-064); „bereit“ verspräche eine Prüfung, die es nicht gibt (F-073, F-074).
+- Would change if: EXP-02 zeigt, dass Nutzer außer dem PO die Session als Hauptinhalt wollen (dann nur Hauptordner, Reiter-Ordnung und Korrekturen); EXP-01 zeigt keinen Gewinn gegenüber der Baseline (dann nur STORY-05, STORY-06); EXP-01 bevorzugt Variante B und EXP-04 gelingt (dann STORY-07 in den ersten Schnitt); der PO will PR/CI oder Konfliktvorschau in der Ansicht (dann neues ADR und Abstimmung mit Verified Delivery, F-059).
+- Reshape proposal: Kein grundsätzliches Redesign mit eigener Seite, sondern eine neue Rangfolge in der bestehenden Ansicht: Stand-und-Schritt-Block oben mit Faktenwörtern und genau einem Schritt, Prüfinhalte vor den Sessions, Werkzeuge eine Ebene tiefer, Hauptordner als eigenes Objekt, Reiterzeile mit denselben Feldern wie der Stand-Block, dazu die Korrekturen (STORY-01 bis STORY-06). Vor dem Bau im Clickdummy erproben und mit EXP-01 bis EXP-03 prüfen.
+- Next steps: Clickdummy mit Baseline, Variante A (Rangfolge) und Variante B (Worktree als Hauptobjekt, Sessions als Zeilen) bauen; der PO entscheidet A-17 und den Primärknopf (F-035); EXP-01 bis EXP-03 durchführen; Abnahme der Tickets 09, 16, 18, 20, 22, 24 klären oder die neuen Tickets nennen die Kriterien, die sie ersetzen (F-057); Spec-Entscheidungen Q28, Q29, Q35 und „Aufbau des Reiters“ nach dem Clickdummy revidieren (F-055).
 
 ## Limitations
 
-Pending (step 15).
+- Execution: parallel — sechs Perspektiven und das Review liefen als echte Subagents mit eigenem Kontext. Zusammenführen (Schritte 8 und 9) und die Schritte 10 bis 15 hat ein Fork des Leads im selben Kontext wie der Lead erledigt, kein unabhängiger Agent.
+- Not covered: market und value liefen nicht (kein Auslöser). Einzige Herkunft des Problems in Minimap ist der PO mit vorgeprägter Auswahl (F-007, E-002); keine Nutzerforschung, die Funktion ist unveröffentlicht (F-091). Wettbewerber nur über Herstellerdoku und Changelogs, ohne Inspektion der Apps; viele Dokuseiten ohne Datum. Community-Quellen englisch, darunter Selbstvermarkter (F-001, F-004). Cursor/Grok Build, Graphite, Linear/Jira und manuelle Abläufe nicht geprüft (F-085). Die Conductor-Quelle zum Knopf des nächsten Schritts ist veraltet (F-017), FU-01 nicht nachgeprüft. Compliance nicht recherchiert (F-080). Der UX-Review vom 2026-12-11 liegt nicht im Repo (F-005).
+- Abweichung: research_dir ist `.scratch/worktree-management/research/` statt `docs/research/feature-research/`, weil `docs/research` per `.gitignore` ausgeschlossen ist und nicht im Worktree läge. Der Lead korrigierte in `staging/risk.md` eine Formatfrage der Frontmatter (`tags`), am Inhalt nichts.
+- Injection attempts: None.
 
 ## Open questions
 
@@ -362,6 +405,9 @@ Pending (step 15).
 - Wie sagen NVDA und VoiceOver das `aria-label` an `li` ohne Rolle an? (F-045, F-076) — owner: Screenreader-Test
 - Welchen nächsten Schritt empfiehlt Conductor in welchem Zustand, und wie zeigt eine Seitenleistenzeile in Claude Code Desktop Worktree gegenüber Projektordner? (F-017, F-021) — owner: Inspektion der Werkzeuge
 - Wie strukturieren Graphite, Linear/Jira und Grok Build die Detailansicht, und wie sieht der manuelle Ablauf aus? (F-085) — owner: weitere Recherche
+- FU-01 (Review an solutions): Zeigt Conductor in einem Release der letzten 365 Tage noch einen nach Zustand wechselnden Knopf an fester Stelle? (F-017, F-024) — nicht nachgeprüft, ändert die IA nicht (das Muster stützt sich auch auf GitHub); owner: Inspektion der App
+- Öffnen Nutzer außer dem PO die Worktree-Ansicht, und wofür? (F-091, A-22) — owner: EXP-02
+- Braucht die Hauptordner-Ansicht eine Worktree-Liste, wenn der Reiter daneben steht? (F-089) — owner: Clickdummy-Variante
 
 ## Changes since previous iteration
 
@@ -369,8 +415,35 @@ First iteration.
 
 ## Write-back
 
-- State: off
-- Mode and target: Tracker other, kein Schreibkanal
-- Instruction in this run: none
-- Outcome: pending
+- State: proposed
+- Mode and target: writeback.mode ask (Vorgabe), Tracker other; kein Schreibkanal, der Auftrag kam im Gespräch
+- Instruction in this run: keine Anweisung zum Zurückschreiben; der Block liegt bereit, falls der PO ihn in ein Ticket oder die Spec übernehmen will
+- Outcome: nichts geschrieben; kein Tracker, kein Ticket und keine Spec geändert
 - Reference: none
+- Prepared block (verbatim):
+
+```markdown
+<!-- feature-discovery-research:start ITER-01 -->
+## Discovery research (ITER-01, 2026-12-14)
+
+**Recommendation:** reshape — **confidence:** low
+
+Statt eines grundsätzlichen Redesigns mit eigener Seite eine neue Rangfolge in der bestehenden Worktree-Ansicht: oben Stand und genau ein nächster Schritt in Faktenwörtern, dann was seit der Abzweigung passiert ist, dann die Sessions; der Hauptordner als eigenes Objekt; Reiterzeile und Ansicht mit denselben Feldern. Ob Nutzer außer dem PO das so wollen, prüft ein Test am Clickdummy.
+
+**Key findings**
+- [signal] Ob ein Worktree fertig, zurückgeführt oder aktiv ist, ist in heutigen Werkzeugen nicht ablesbar; Aufräumen kostet Arbeit (F-003)
+- [observation] Die Ansicht stapelt neun gleichrangige Blöcke; „offene Änderungen“ verdeckt Commits voraus (F-028, F-029)
+- [inference] Der nächste Schritt ist ohne neue Git-Befehle ableitbar (F-061)
+- [fact] Der Haupt-Checkout ist bei sechs von sieben Werkzeugen ein eigenes Objekt (F-021)
+
+**Riskiest assumptions and proposed experiments**
+- Andere Nutzer erleben die Unordnung wie der PO und wollen Stand und Schritt oben → EXP-02: 5 Kontextinterviews außerhalb des Teams, Erfolg bei 3 von 5
+- Die neue Rangfolge lässt Stand und Schritt finden → EXP-01: Aufgabentest am Clickdummy, 3 von 4 Teilnehmern in 7 von 9 Zuständen
+
+**Proposed first slice:** STORY-01 bis STORY-06, nur Oberfläche und i18n, ohne neue Git-Befehle
+
+Story proposals and experiments are proposals and require product-owner review.
+
+Full dossier: .scratch/worktree-management/research/worktree-ansicht-redesign/dossier.md
+<!-- feature-discovery-research:end -->
+```
