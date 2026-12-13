@@ -23,7 +23,7 @@ const KEPT_OUTPUT_CHARS = 64_000
 const START_SIZE = { cols: 100, rows: 12 }
 
 /** Wie ein sichtbarer Lauf endete: Exit-Code und Ausgabe, oder warum es keinen gab. */
-export type VisibleGitEnd = { exitCode: number; output: string } | { reason: 'missing' | 'cancelled' | 'failed' }
+type VisibleGitEnd = { exitCode: number; output: string } | { reason: 'missing' | 'cancelled' | 'failed' }
 
 export interface VisibleGitRun {
   /** Was der Nutzer im aufgeklappten Terminal tippt. */

@@ -7,6 +7,7 @@ import { useDialogsStore } from '../stores/dialogs'
 import { useEditingStore } from '../stores/editing'
 import { useEntryMenuStore } from '../stores/entry-menu'
 import { useExplorerStore } from '../stores/explorer'
+import { useGitActionsStore } from '../stores/git-actions'
 import { useInboxDelivery } from '../stores/inbox-delivery'
 import { useInboxStore } from '../stores/inbox'
 import { useWorkspaceLibraryStore } from '../stores/workspace-library'
@@ -65,6 +66,8 @@ function laterFollowers() {
     useWorktreesStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).
     useWorktreePreparationStore(),
+    // Ausgabe und Abfragen von Fetch, Pull und Push (git-integration/04).
+    useGitActionsStore(),
     useSessionsStore(),
     useExplorerStore(),
     useWorkspaceLibraryStore(),

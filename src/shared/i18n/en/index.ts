@@ -23,6 +23,7 @@ import { status } from './status'
 import { workflow } from './workflow'
 import { workspace } from './workspace'
 import { search } from './search'
+import { gitActions } from './git-actions'
 
 export const en: Messages = {
   language,
@@ -47,5 +48,6 @@ export const en: Messages = {
   inboxAccess,
   inboxJobs,
   sidebar,
-  search
+  search,
+  gitActions
 }

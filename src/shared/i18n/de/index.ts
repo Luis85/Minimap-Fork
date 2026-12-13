@@ -22,6 +22,7 @@ import { status } from './status'
 import { workflow } from './workflow'
 import { workspace } from './workspace'
 import { search } from './search'
+import { gitActions } from './git-actions'
 
 export const de = {
   language,
@@ -46,7 +47,8 @@ export const de = {
   inboxAccess,
   inboxJobs,
   sidebar,
-  search
+  search,
+  gitActions
 }
 
 export type Messages = typeof de

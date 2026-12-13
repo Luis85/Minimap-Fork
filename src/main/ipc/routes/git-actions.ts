@@ -1,0 +1,66 @@
+/** Anfragen der schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04). */
+import type { AbsolutePath } from '../../../shared/brands'
+import { gitActions } from '../../../shared/contract/git-actions'
+import { sessionsInMainFolder } from '../../../shared/git/main-folder-sessions'
+import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
+import { createGitActions, type GitCheckoutWatch } from '../../git'
+import { publish } from '../../page/publish'
+import type { ScopeOf } from '../../page/window-scope'
+import type { Disposable } from '../../ports/disposable'
+import type { GitCli } from '../../ports/git-cli'
+import type { GitFiles } from '../../ports/git-files'
+import type { HostPlatform } from '../../ports/host-platform'
+import type { PtyPort } from '../../ports/pty'
+import type { WindowRegistry } from '../../ports/window-registry'
+import type { Sessions } from '../../sessions'
+import type { AppRouter } from '../sender'
+
+export interface GitActionsRouteParts {
+  gitCli: GitCli
+  gitFiles: GitFiles
+  pty: Pick<PtyPort, 'spawn'>
+  platform: Pick<HostPlatform, 'gitTerminal'>
+  pathPlatform: PathPlatform
+  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
+  scopeOf: ScopeOf
+  checkouts: Pick<GitCheckoutWatch, 'refreshGitCheckout'>
+  sessions: Pick<Sessions, 'environmentSessions'>
+}
+
+export function routeGitActions(
+  router: AppRouter,
+  { gitCli, gitFiles, pty, platform, pathPlatform, registry, scopeOf, checkouts, sessions }: GitActionsRouteParts
+): Disposable {
+  /** Nach einer Aktion: jedes Fenster mit diesem Ordner liest den Zustand des Checkouts gleich neu. */
+  const refresh = (folder: AbsolutePath): void => {
+    for (const { environment, page } of registry.environmentPages())
+      if (sameFolder(environment.path, folder, pathPlatform)) checkouts.refreshGitCheckout(page, scopeOf)
+  }
+  const actions = createGitActions({
+    cli: gitCli,
+    files: gitFiles,
+    visible: { pty, gitTerminal: () => platform.gitTerminal() },
+    refresh,
+    platform: pathPlatform
+  })
+  return router.area(gitActions, {
+    run: async ({ requestId, action }, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (!environment) return { ok: false, reason: 'missing' }
+      return actions.run(environment.path, action, {
+        page: sender.id,
+        requestId,
+        output: (data) => publish(sender, gitActions.output, { requestId, data }),
+        prompt: () => publish(sender, gitActions.prompt, { requestId })
+      })
+    },
+    input: ({ requestId, data }, sender) => actions.input(sender.id, requestId, data),
+    resize: ({ requestId, cols, rows }, sender) => actions.resize(sender.id, requestId, cols, rows),
+    cancel: async ({ requestId }, sender) => actions.cancel(sender.id, requestId),
+    sessionsInFolder: async (_input, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (!environment) return []
+      return sessionsInMainFolder(await sessions.environmentSessions(environment.path, { fresh: true }))
+    }
+  })
+}

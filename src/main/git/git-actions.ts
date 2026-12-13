@@ -5,7 +5,7 @@
  * Nur im Hauptordner (I12): Ohne Repo `missing`, in einem Worktree `worktree`.
  * Die Befehle laufen in der Wurzel des Checkouts, weil `git status` die Pfade
  * von dort aus nennt. Danach liest `refresh` den Zustand gleich neu, wie die
- * Aktion auch ausging. Jede Aktion endet mit einem `GitActionResult`, nie mit
+ * Aktion auch ausging. Jede Aktion endet mit einem `GitActionOutcome`, nie mit
  * einer Ausnahme.
  */
 import path from 'node:path'
@@ -19,7 +19,7 @@ import {
   isVisibleAction,
   type GitAction,
   type GitActionReason,
-  type GitActionResult,
+  type GitActionOutcome,
   type VisibleAction
 } from '../../shared/git/git-actions'
 import { isWorktreeGitDir } from '../../shared/git/repo-path'
@@ -29,7 +29,7 @@ import type { GitFiles } from '../ports/git-files'
 import { runQuiet } from './quiet-actions'
 import { runVisibleGit, type VisibleGitParts, type VisibleGitRun } from './visible-git'
 
-export interface GitActionParts {
+interface GitActionParts {
   cli: GitCli
   files: GitFiles
   visible: VisibleGitParts
@@ -47,7 +47,7 @@ export interface ActionCaller {
   prompt(): void
 }
 
-const fail = (reason: GitActionReason, gitMessage?: string): GitActionResult =>
+const fail = (reason: GitActionReason, gitMessage?: string): GitActionOutcome =>
   gitMessage === undefined ? { ok: false, reason } : { ok: false, reason, gitMessage }
 
 /** Ein Grund des Ports als Grund der Aktion: `timeout` zählt als `failed`. */
@@ -55,7 +55,7 @@ const portReason = (reason: string): GitActionReason =>
   reason === 'refused' || reason === 'missing' ? reason : 'failed'
 
 /** Die Aktionen, die vorher einen Upstream brauchen (I14: der erste Push geht mit `push-upstream`). */
-const NEEDS_UPSTREAM = new Set<GitAction['kind']>(['pull', 'push', 'force-push'])
+const NEEDS_UPSTREAM: readonly GitAction['kind'][] = ['pull', 'push', 'force-push']
 
 export function createGitActions(parts: GitActionParts) {
   const busy = new Set<string>()
@@ -76,7 +76,7 @@ export function createGitActions(parts: GitActionParts) {
     return 'reason' in run || run.exitCode !== 0 ? undefined : parseCheckoutStatus(run.stdout)
   }
 
-  async function quiet(repo: string, action: Exclude<GitAction, VisibleAction>): Promise<GitActionResult> {
+  async function quiet(repo: string, action: Exclude<GitAction, VisibleAction>): Promise<GitActionOutcome> {
     const run: GitRun = await runQuiet(parts.cli, repo, action)
     if ('reason' in run) return fail(portReason(run.reason))
     if (run.exitCode === 0) return { ok: true }
@@ -89,10 +89,10 @@ export function createGitActions(parts: GitActionParts) {
     return fail(reason, gitMessageOf(run))
   }
 
-  async function visible(repo: string, action: VisibleAction, caller: ActionCaller): Promise<GitActionResult> {
+  async function visible(repo: string, action: VisibleAction, caller: ActionCaller): Promise<GitActionOutcome> {
     const args = visibleArgs(action)
     if (!args) return fail('refused')
-    if (NEEDS_UPSTREAM.has(action.kind)) {
+    if (NEEDS_UPSTREAM.includes(action.kind)) {
       const before = await checkoutAfter(repo)
       if (before && before.ahead === null) return fail('no-upstream')
     }
@@ -107,7 +107,7 @@ export function createGitActions(parts: GitActionParts) {
   }
 
   /** Führt die Aktion im Ordner `folder` aus, höchstens eine je Ordner zugleich. */
-  async function run(folder: AbsolutePath, action: GitAction, caller: ActionCaller): Promise<GitActionResult> {
+  async function run(folder: AbsolutePath, action: GitAction, caller: ActionCaller): Promise<GitActionOutcome> {
     const key = folderKey(folder, parts.platform)
     if (busy.has(key)) return fail('busy')
     busy.add(key)
@@ -133,5 +133,3 @@ export function createGitActions(parts: GitActionParts) {
     cancel: (page: number, requestId: number): void => runs.get(runKey(page, requestId))?.cancel()
   }
 }
-
-export type GitActions = ReturnType<typeof createGitActions>

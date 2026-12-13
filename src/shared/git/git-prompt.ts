@@ -22,7 +22,7 @@ import { stripVTControlCharacters } from '../terminal/vt-control'
 /** So lange darf eine angefangene Zeile ohne weitere Ausgabe stehen, bevor sie als Abfrage gilt. */
 export const PROMPT_QUIET_MS = 1_500
 
-export type PromptState = 'prompt' | 'partial' | 'none'
+type PromptState = 'prompt' | 'partial' | 'none'
 
 /** So viel vom Ende der Ausgabe genügt für die letzte Zeile. */
 const TAIL_CHARS = 512

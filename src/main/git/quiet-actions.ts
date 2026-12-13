@@ -9,7 +9,7 @@ import type { GitAction, VisibleAction } from '../../shared/git/git-actions'
 import type { GitCli, GitRun } from '../ports/git-cli'
 
 /** Alle Aktionen außer Fetch, Pull und Push. */
-export type QuietAction = Exclude<GitAction, VisibleAction>
+type QuietAction = Exclude<GitAction, VisibleAction>
 
 const REFUSED: GitRun = { reason: 'refused' }
 
@@ -34,7 +34,12 @@ export function runQuiet(cli: GitCli, repo: string, action: QuietAction): Promis
       return cli.deleteLocalBranch(repo, action.branch, action.force === true)
     case 'discard':
       return discard(cli, repo, action.tracked, action.untracked)
-    default:
+    case 'stash-push':
+    case 'stash-apply':
+    case 'stash-pop':
+    case 'stash-drop':
+    case 'abort':
+    case 'continue':
       return runStashOrOperation(cli, repo, action)
   }
 }
@@ -60,6 +65,18 @@ function runStashOrOperation(
   }
 }
 
+/** Hat Git den Schritt ohne Fehler beendet? */
+const succeeded = (run: GitRun): boolean => !('reason' in run) && run.exitCode === 0
+
+/** Nennt `git status --untracked-files=all` jeden Pfad einzeln als nicht verfolgte Datei? Sonst Git's Antwort oder `refused`. */
+async function checkUntracked(cli: GitCli, repo: string, untracked: readonly string[]): Promise<GitRun | undefined> {
+  if (untracked.length === 0) return undefined
+  const status = await cli.status(repo, 'removal')
+  if ('reason' in status || status.exitCode !== 0) return status
+  const files = untrackedFiles(status.stdout)
+  return untracked.every((path) => files.has(path)) ? undefined : REFUSED
+}
+
 /** Erst die verfolgten Dateien (`restore`), dann die nicht verfolgten (`clean -f`); scheitert der erste Schritt, kein zweiter. */
 async function discard(
   cli: GitCli,
@@ -68,15 +85,9 @@ async function discard(
   untracked: readonly string[]
 ): Promise<GitRun> {
   if (tracked.length + untracked.length === 0) return REFUSED
-  if (untracked.length > 0) {
-    const status = await cli.status(repo, 'removal')
-    if ('reason' in status || status.exitCode !== 0) return status
-    const files = untrackedFiles(status.stdout)
-    if (!untracked.every((path) => files.has(path))) return REFUSED
-  }
-  if (tracked.length > 0) {
-    const restored = await cli.restoreFiles(repo, tracked)
-    if (untracked.length === 0 || 'reason' in restored || restored.exitCode !== 0) return restored
-  }
+  const refusal = await checkUntracked(cli, repo, untracked)
+  if (refusal) return refusal
+  const restored = tracked.length > 0 ? await cli.restoreFiles(repo, tracked) : undefined
+  if (restored && (untracked.length === 0 || !succeeded(restored))) return restored
   return cli.cleanFiles(repo, untracked)
 }

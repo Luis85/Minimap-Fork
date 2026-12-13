@@ -60,7 +60,7 @@ export type GitAction =
 export type GitActionKind = GitAction['kind']
 
 /** Die Aktionen, die sichtbar in node-pty laufen, weil Git dabei nach einer Anmeldung fragen kann (I6). */
-export const VISIBLE_ACTIONS = ['fetch', 'pull', 'push', 'push-upstream', 'force-push', 'delete-remote-branch'] as const
+const VISIBLE_ACTIONS = ['fetch', 'pull', 'push', 'push-upstream', 'force-push', 'delete-remote-branch'] as const
 
 export type VisibleAction = Extract<GitAction, { kind: (typeof VISIBLE_ACTIONS)[number] }>
 
@@ -140,4 +140,4 @@ export const GIT_ACTION_REASONS = [
 export type GitActionReason = (typeof GIT_ACTION_REASONS)[number]
 
 /** Wie eine Aktion endete; bei `failed` und `rejected` mit Git's erster Zeile, nur zum Zeigen. */
-export type GitActionResult = { ok: true } | { ok: false; reason: GitActionReason; gitMessage?: string }
+export type GitActionOutcome = { ok: true } | { ok: false; reason: GitActionReason; gitMessage?: string }
