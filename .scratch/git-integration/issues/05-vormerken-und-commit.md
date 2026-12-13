@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Vormerken, Commit, Amend
 
 **What to build:** Im Abschnitt „Änderungen“ lassen sich ganze Dateien vormerken und zurücknehmen; darunter ein Feld für die Nachricht mit „Commit“ und „Amend“.
@@ -20,3 +24,4 @@ Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
 - 2026-12-13 (Orchestrator): Bau in Welle 3 angefangen und auf Wunsch des Nutzers abgebrochen; ungeprüfter Teilstand auf `wave/gi-05` (47752e78e). Siehe [Übergabe](../handover.md).
+- 2026-12-13 (Orchestrator): gebaut in Welle 3 (`47752e78e`, `877b67c55`, `5a5a7f286`), Prüfung am Ende.
