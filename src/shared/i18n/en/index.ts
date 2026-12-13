@@ -29,6 +29,7 @@ import { gitCommit } from './git-commit'
 import { gitStashes } from './git-stashes'
 import { gitDiscard } from './git-discard'
 import { gitSync } from './git-sync'
+import { gitConflicts } from './git-conflicts'
 
 export const en: Messages = {
   language,
@@ -59,5 +60,6 @@ export const en: Messages = {
   gitCommit,
   gitStashes,
   gitDiscard,
-  gitSync
+  gitSync,
+  gitConflicts
 }
