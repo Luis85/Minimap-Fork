@@ -44,7 +44,8 @@ const notice = computed((): { text: string; alert: boolean } | undefined => {
   if (text?.kind === 'failed')
     return { text: text.reason === 'rg-missing' ? words.textMissing : words.textFailed, alert: true }
   if (text?.kind === 'busy') return { text: words.textBusy, alert: false }
-  if (text?.kind === 'found') return { text: words.textFound(text.lines, text.files, text.chats), alert: false }
+  if (text?.kind === 'found')
+    return { text: words.textFound(text.lines, text.files, text.chats, text.more), alert: false }
   return search.noMatch.value ? { text: words.noMatch(search.query.value), alert: false } : undefined
 })
 

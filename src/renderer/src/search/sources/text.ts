@@ -22,6 +22,8 @@ const LEAD = 40
 /** Wie eine Textsuche im Hauptprozess endete. */
 interface TextRunEnd {
   failure?: TextSearchFailure | undefined
+  /** Es gab mehr als `TEXT_SEARCH_LIMITS.total` Zeilen; der Rest fehlt. */
+  truncated?: boolean | undefined
 }
 
 /** Ein Ticket, das die Quelle zu einem Pfad kennt. */
@@ -143,6 +145,7 @@ export function textSource(input: TextSourceInput): SearchSource {
       progress?.partial([...hits])
     })
     if (end.failure && !signal.aborted) progress?.failed(end.failure)
+    if (end.truncated && !signal.aborted) progress?.truncated?.()
     return hits
   }
 

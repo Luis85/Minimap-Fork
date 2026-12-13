@@ -15,10 +15,12 @@ function manualRun() {
     query: string
     signal: AbortSignal
     found: (matches: readonly TextLineMatch[]) => void
-    end: (failure?: 'rg-missing' | 'failed') => void
+    end: (failure?: 'rg-missing' | 'failed', truncated?: boolean) => void
   }[] = []
   const run: TextSourceInput['run'] = (query, signal, found) =>
-    new Promise((resolve) => runs.push({ query, signal, found, end: (failure) => resolve({ failure }) }))
+    new Promise((resolve) =>
+      runs.push({ query, signal, found, end: (failure, truncated) => resolve({ failure, truncated }) })
+    )
   return { run, runs }
 }
 
@@ -37,7 +39,7 @@ function source(fields: Partial<TextLinks> = {}) {
   return { input: links, runs, text: textSource(input) }
 }
 
-const progress = () => ({ partial: vi.fn(), failed: vi.fn() })
+const progress = () => ({ partial: vi.fn(), failed: vi.fn(), truncated: vi.fn() })
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -103,6 +105,26 @@ describe('Quelle „Text“ (suche/06, Q22, Q23)', () => {
     runs[0]!.end('rg-missing')
     expect(await found).toEqual([])
     expect(report.failed).toHaveBeenCalledExactlyOnceWith('rg-missing')
+  })
+
+  it('meldet, wenn ripgrep an der Grenze aufhörte; nach neuer Eingabe nicht mehr', async () => {
+    const { text, runs } = source()
+    const report = progress()
+    const found = text.search('suche', new AbortController().signal, report)
+    await vi.advanceTimersByTimeAsync(TEXT_DELAY_MS)
+    runs[0]!.found([lineMatch('src/a.ts', 1, 'suche', 'suche')])
+    runs[0]!.end(undefined, true)
+    expect(await found).toHaveLength(1)
+    expect(report.truncated).toHaveBeenCalledOnce()
+
+    const later = progress()
+    const controller = new AbortController()
+    const stopped = text.search('suchen', controller.signal, later)
+    await vi.advanceTimersByTimeAsync(TEXT_DELAY_MS)
+    controller.abort()
+    runs[1]!.end(undefined, true)
+    await stopped
+    expect(later.truncated).not.toHaveBeenCalled()
   })
 
   it('öffnet eine Datei an Zeile und Spalte, hier oder daneben, ein Ticket in den Ticket-Details', async () => {

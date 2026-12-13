@@ -113,6 +113,26 @@ describe('Reiter „Text“ der Suche (suche/06)', () => {
     expect(selected()).toBe('suche b1')
   })
 
+  it('hörte ripgrep an der Grenze auf, steht ein „+“ an der Zahl; eine neue Eingabe setzt das zurück', async () => {
+    const mounted = mountText()
+    const searchId = await search(mounted, 'suche')
+    // Wenige Zeilen reichen: Das „+“ hängt an `truncated`, nicht an der Zahl 500.
+    const matches = [lineMatch('a.ts', 1, 'suche', 'suche'), lineMatch('b.ts', 2, 'suche', 'suche')]
+    mounted.api.emit('search.text', { searchId, matches, done: true, truncated: true })
+    await flushPromises()
+    expect(hint(mounted)).toBe('2+ Fundstellen in 2 Dateien')
+
+    const next = await search(mounted, 'suchen')
+    mounted.api.emit('search.text', {
+      searchId: next,
+      matches: [lineMatch('a.ts', 1, 'suchen', 'suchen')],
+      done: true,
+      truncated: false
+    })
+    await flushPromises()
+    expect(hint(mounted)).toBe('1 Fundstelle in 1 Datei')
+  })
+
   it('ohne ripgrep ein Fehler im Reiter, kein „Nichts passt“', async () => {
     const mounted = mountText()
     const searchId = await search(mounted, 'suche')
