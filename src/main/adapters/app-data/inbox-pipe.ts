@@ -12,8 +12,6 @@ import {
 } from 'node:crypto'
 import { createConnection, createServer, type Socket } from 'node:net'
 import { once } from 'node:events'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import * as v from 'valibot'
 import type { InboxConnection, InboxHandler, InboxIdentity, InboxLease, InboxResult } from '../../ports/inbox-host'
 import { isRecord } from '../../../shared/util/as-object'
@@ -266,8 +264,10 @@ async function dial(path: string, secret: string, identity: InboxIdentity): Prom
 }
 
 export function endpoint(id: string) {
+  // Auf Unix können Desktop und stdio verschiedene TMPDIR-Werte haben.
+  // Der kurze Pfad bleibt pro Besitzer zufällig, die Verbindung authentifiziert.
   const name = 'minimap-' + id
-  return platform.id === 'win32' ? '\\\\.\\pipe\\' + name : join(tmpdir(), name)
+  return platform.id === 'win32' ? '\\\\.\\pipe\\' + name : '/tmp/' + name
 }
 
 export async function listen(path: string, secret: string, receive: InboxHandler, transfer?: Transfer) {

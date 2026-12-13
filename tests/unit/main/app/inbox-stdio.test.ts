@@ -89,6 +89,8 @@ describe('MCP über zwei getrennte stdio-Prozesse', { timeout: 90000 }, () => {
       execFileSync(process.execPath, ['scripts/package/inbox-bundle.mjs', ...prefix], { windowsHide: true })
     }
     env = {
+      // Ein externer Client erbt nicht zwingend das temporäre Verzeichnis der App.
+      TMPDIR: directory,
       APPDATA: user,
       HOME: user,
       USERPROFILE: user,
