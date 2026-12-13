@@ -67,8 +67,12 @@ const count = computed(() => {
   font-size: var(--text-s);
 }
 
+/* Der Pfeil aus fields.css 4 px näher am Rand, passend zum kleineren Feld. */
 .tools select {
-  padding-right: 26px;
+  padding-right: 24px;
+  background-position:
+    right 13px center,
+    right 7px center;
 }
 
 .tools input {
