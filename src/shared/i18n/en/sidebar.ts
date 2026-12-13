@@ -6,6 +6,7 @@ const removalLabels = {
   sessions: 'Can no longer be resumed',
   ending: 'Will be ended',
   ignored: 'Will be lost',
+  untracked: 'The worktree contains untracked files and cannot be removed.',
   moreIgnored: (count: number) => `and ${count} more`,
   reading: 'Reading …',
   retry: 'Try again'

@@ -1,15 +1,38 @@
-/**
- * Die Konformitätssuite gegen den Windows-Adapter (`win32/pty.ts`) mit echtem
- * ConPTY. Der Adapter braucht `utilityProcess` von Electron und läuft darum
- * nicht in Vitest unter Node: Der Fall ist angemeldet und wird übersprungen,
- * bis Ticket 91 ihn unter Windows in Electron laufen lässt (Programme dort:
- * `cmd.exe /c`, `ping`, `more`). Über eine Schleife statt ConPTY läuft die
- * Suite gegen denselben Adapter schon in `npm test` (`conformance.win32.test.ts`).
- */
-import { describe, it } from 'vitest'
+import { execFile } from 'node:child_process'
+import { mkdtemp, rm, readFile, mkdir } from 'node:fs/promises'
+import { resolve, join } from 'node:path'
+import { promisify } from 'node:util'
+import electron from 'electron'
+import { build } from 'electron-vite'
+import { afterAll, beforeAll, describe, it } from 'vitest'
+import { windowsCases } from '@tests/pty/windows-cases'
 
-describe('PtyPort-Konformität: ConPTY unter Windows', () => {
-  it('Fälle aus fixtures/pty/conformance-cases.json', ({ skip }) => {
-    skip('Braucht Electron (utilityProcess) unter Windows; Ticket technik/91.')
+// Ein Bau nur des Hauptprozesses mit seinem echten ?modulePath, ohne App-Fenster.
+// Alle Fälle nacheinander in derselben Electron-Instanz, je Fall ein eigener Arbeitsordner.
+const suite = describe.skipIf(process.platform !== 'win32')('PtyPort-Konformität: ConPTY unter Windows', () => {
+  let directory: string
+  beforeAll(async () => {
+    await mkdir('artifacts', { recursive: true })
+    directory = await mkdtemp(resolve('artifacts/pty-'))
+    await build({
+      configFile: resolve('tests/pty/electron.vite.config.ts'),
+      build: { outDir: directory },
+      ignoreConfigWarning: true
+    })
+    const entry = join(directory, 'main', 'index.js')
+    const selected = suite.tasks.flatMap((task, index) => (task.mode === 'run' ? [String(index)] : []))
+    const args = ['--user-data-dir=' + join(directory, 'profile'), entry, process.execPath, ...selected]
+    await promisify(execFile)(String(electron), args, { windowsHide: true, timeout: 500_000 })
+  }, 520_000)
+
+  afterAll(async () => {
+    if (directory) await rm(directory, { recursive: true, force: true, maxRetries: 5 })
   })
+
+  for (const [index, test] of windowsCases.entries()) {
+    it(test.name, async () => {
+      const result = await readFile(join(directory, String(index)), 'utf8')
+      if (result !== 'ok') throw new Error(result)
+    })
+  }
 })

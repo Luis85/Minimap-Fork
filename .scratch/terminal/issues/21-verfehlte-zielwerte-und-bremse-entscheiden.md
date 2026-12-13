@@ -20,3 +20,5 @@
 - [ ] Soll die Bremse kommen, gibt es dafür ein Ticket in diesem Bereich
 
 ## Comments
+
+- 2026-12-12, Welle 0. Bis zur belastbaren Messung aus terminal/19 und der Entscheidung des Nutzers gelten die bisherigen Ziele. Keine zusätzliche Bremse ohne Messnachweis.

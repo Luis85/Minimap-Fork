@@ -19,6 +19,16 @@ import { host } from '../support/driver.mjs'
 import { project, backToGrid, isWindows, isMac, withDialogs } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
+const rasterSessions = (count, attachPrefix) =>
+  Array.from({ length: count }, (_, index) => ({
+    sessionId: `00000000-0000-4000-8000-0000000003${String(index).padStart(2, '0')}`,
+    id: `${attachPrefix}${index}`,
+    kind: 'background',
+    status: 'idle',
+    cwd: project,
+    startedAt: Date.now()
+  }))
+
 nordlicht(({ openProject }) => {
   test('behält bei zwanzig Kacheln, darunter Shells, in jeder Kachel Bild und Spaltenzahl', async () => {
     const agentsFile = join(e2eRoot, 'agents.json')
@@ -78,15 +88,6 @@ nordlicht(({ openProject }) => {
   test('misst das Raster mit zwanzig Sessions bei 1920 × 1080 und 1200 × 800', async () => {
     const agentsFile = join(e2eRoot, 'agents.json')
     const agents = await readFile(agentsFile, 'utf8')
-    const many = (count) =>
-      Array.from({ length: count }, (_, index) => ({
-        sessionId: `00000000-0000-4000-8000-0000000003${String(index).padStart(2, '0')}`,
-        id: `raster${index}`,
-        kind: 'background',
-        status: 'idle',
-        cwd: project,
-        startedAt: Date.now()
-      }))
     /** Spalten, sichtbare Kacheln und die schmalste Kachel bei dieser Fenstergröße. */
     const measure = async (width, height) => {
       await host.viewport.set(width, height)
@@ -148,7 +149,7 @@ nordlicht(({ openProject }) => {
       }
     }
     try {
-      await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), ...many(3)]))
+      await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), ...rasterSessions(3, 'raster')]))
       await openProject()
       await waitUntil(async () => (await findAll('article.has-live .host:not(.waiting)').count()) === 3, {
         timeout: 30_000,
@@ -156,7 +157,7 @@ nordlicht(({ openProject }) => {
       })
       await shoot('raster-fuenf')
       await host.measure.eventLoopDelay.start()
-      await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), ...many(20)]))
+      await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), ...rasterSessions(20, 'raster')]))
       await waitUntil(async () => (await findAll('article.has-live').count()) === 20, { timeout: 30_000 })
       await waitUntil(async () => (await findAll('article.has-live .host:not(.waiting)').count()) === 20, {
         timeout: 90_000,
@@ -174,6 +175,70 @@ nordlicht(({ openProject }) => {
       expect(large.columns).toBeGreaterThan(2)
     } finally {
       await writeFile(agentsFile, agents)
+    }
+  })
+
+  test('gibt unter Linux zwanzig PTYs auch nach einer Fenstergrößenänderung dieselbe Spaltenzahl', async () => {
+    test.skip(process.platform !== 'linux', 'Die Linux-Entscheidung steht in ADR 0003.')
+    const agentsFile = join(e2eRoot, 'agents.json')
+    const agents = await readFile(agentsFile, 'utf8')
+    const projectWindow = { containing: 'Nordlicht' }
+    const count = 20
+    const tiles = () =>
+      inPage(() => ({
+        contextLost: document.documentElement.hasAttribute('data-context-lost'),
+        screens: [...document.querySelectorAll('article.has-live .host:not(.waiting)')].map((host) => {
+          const terminal = host.minimapTerminal
+          return {
+            cols: terminal?.cols,
+            size: `${terminal?.cols}x${terminal?.rows}`,
+            ptyLine: terminal?.buffer.active.getLine(1)?.translateToString(true),
+            webgl: !!host.querySelector('canvas')
+          }
+        })
+      }))
+
+    async function waitForPtySize(previousCols) {
+      const { contextLost, screens } = await waitUntil(
+        async () => {
+          const report = await tiles()
+          const ready =
+            report.screens.length === count &&
+            report.screens.every(
+              (tile) => !tile.webgl && tile.cols !== previousCols && tile.ptyLine === `Größe ${tile.size}`
+            )
+          return (report.contextLost || ready) && report
+        },
+        { timeout: 20_000, timeoutMsg: 'Nicht jede PTY zeichnet mit der aktuellen Größe ihrer Kachel im DOM.' }
+      )
+      expect(contextLost, 'Eine Kachel hat ihren WebGL-Kontext verloren.').toBe(false)
+      expect([...new Set(screens.map((tile) => tile.ptyLine))]).toEqual([screens[0].ptyLine])
+      return screens[0].cols
+    }
+
+    await openProject()
+    const size = await host.window.size(projectWindow)
+    if (!size) throw new Error('Das Fenster Nordlicht hat keine Größe.')
+    const [width, height] = size
+    // Beim alten Zeichner beendet der Kontextverlust das Warten sofort. Im DOM meldet jede PTY ihre Größe im Bild.
+    await inPage(() => {
+      document.addEventListener(
+        'webglcontextlost',
+        () => document.documentElement.setAttribute('data-context-lost', ''),
+        {
+          capture: true,
+          once: true
+        }
+      )
+    })
+    try {
+      await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), ...rasterSessions(count, 'echt-raster')]))
+      const firstCols = await waitForPtySize()
+      await host.window.resize(projectWindow, width + 240, height)
+      await waitForPtySize(firstCols)
+    } finally {
+      await writeFile(agentsFile, agents)
+      await host.window.resize(projectWindow, width, height)
     }
   })
 

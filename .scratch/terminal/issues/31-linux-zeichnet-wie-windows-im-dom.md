@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 31: Unter Linux verlieren Kacheln ab 17 Sessions ihren WebGL-Kontext und ändern die Größe der PTY
 
 **What to build:** Ein Zeichner und eine Größenregel für Kacheln auf allen Systemen, damit kein Verlust eines WebGL-Kontexts die Spaltenzahl einer Session ändert.
@@ -6,7 +10,7 @@
 
 **Blocked by:** –
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Folgeticket aus [terminal/30](30-webgl-kontexte-linux-messen.md) (Messung, Politur Paket 1.12).
 
@@ -21,11 +25,17 @@ Vorschlag aus terminal/30: Linux zeichnet Kacheln wie Windows im DOM (`terminalD
 ## Abnahmekriterien
 
 - [ ] Mit 20 Sessions unter Linux bekommt jede PTY dieselbe Spaltenzahl, auch nach einer Änderung der Fenstergröße (E2E-Fall, der auf `onContextLoss` oder die Warnung wartet statt fest zu pausieren).
-- [ ] ADR 0003 nennt die Entscheidung für Linux; macOS steht als offene Frage darin.
-- [ ] Der Kommentar „bis zum nächsten Vollbild“ bei `onContextLoss` in [`use-xterm.ts`](../../../src/renderer/src/composables/use-xterm.ts) stimmt mit dem Verhalten (in terminal/30 bezweifelt).
+- [x] ADR 0003 nennt die Entscheidung für Linux; macOS steht als offene Frage darin.
+- [x] Der Kommentar „bis zum nächsten Vollbild“ bei `onContextLoss` in [`use-xterm.ts`](../../../src/renderer/src/composables/use-xterm.ts) stimmt mit dem Verhalten (in terminal/30 bezweifelt).
 
 ## Comments
 
 - 2026-12-10, angelegt aus der Messung in terminal/30 (Politur, Abschluss Welle 1).
 - 2026-12-10, wohl auch unter macOS: CI-Lauf 48430841478 (PR 20, Commit `82069c59`, macOS-Runner) scheiterte im E2E-Fall „misst das Raster mit zwanzig Sessions bei 1920 × 1080 und 1200 × 800“ mit `small.shownColumns` 78 statt mindestens 80. Die schmalste Kachel zeigt weniger Spalten. Das passt zu einer Kachel, die nach dem Verlust ihres Kontexts im DOM mit breiteren Zellen zeichnet. Ob der Kontext wirklich verloren ging, zeigt das Protokoll nicht. Davor war derselbe Fall unter macOS mehrfach grün, er wackelt also je nach Zeitpunkt.
 - 2026-12-12, Abgleich mit `origin/main` (`324d9e2c`): [`terminalDrawingFor`](../../../src/renderer/src/terminal/terminal-look.ts) aktiviert WebGL weiterhin unter Linux und macOS. Der Kommentar zum Kontextverlust steht seit der Auslagerung in `use-xterm.ts`. Die Messung nach Kontextverlust bleibt offen.
+
+- 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Linux verwendet für Kacheln wie Windows die DOM-Darstellung, damit verlorene WebGL-Kontexte die Geometrie nicht ändern. 2. macOS bleibt bis zur Messung unverändert.
+
+- 2026-12-12, Gebaut in Welle 3, Prüfung am Ende. `245f135ef`. Linux zeichnet wie Windows im DOM. 16 gezielte Unit-Tests, ESLint und Typprüfung der E2E-Fälle grün. Linux-Ausführung mit 20 Terminals und macOS-Gegenprobe weiter offen.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

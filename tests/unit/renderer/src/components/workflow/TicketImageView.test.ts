@@ -1,25 +1,19 @@
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import TicketImageView from '@src/renderer/src/components/workflow/TicketImageView.vue'
 
 const ticketPath = '.scratch/alpha/issues/04-bildfehler.md'
-const image = { kind: 'image', data: new Uint8Array([137, 80, 78, 71]), mimeType: 'image/png' }
-
-let urls = 0
-beforeEach(() => {
-  urls = 0
-  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:bild-${++urls}`)
-  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
-})
-afterEach(() => vi.restoreAllMocks())
+const address = (number: number) => 'minimap-image://' + String(number).repeat(64) + '/'
+const image = (number: number) => ({ kind: 'image', url: address(number) })
 
 async function mountImage(
   props: { src?: string; alt?: string; index?: number; worktree?: string } = {},
-  reply: unknown = image
+  reply?: unknown
 ) {
+  let urls = 0
   const mounted = mountWithApp(TicketImageView, {
     props: {
       ticketPath,
@@ -28,7 +22,7 @@ async function mountImage(
       index: props.index ?? 1,
       worktree: props.worktree
     },
-    api: { workflow: { ticketImage: () => Promise.resolve(reply as never) } }
+    api: { workflow: { ticketImage: () => Promise.resolve((reply ?? image(++urls)) as never) } }
   })
   await flushPromises()
   return mounted
@@ -39,7 +33,7 @@ describe('TicketImageView', () => {
     const { wrapper, api } = await mountImage()
     expect(api.workflow.ticketImage).toHaveBeenCalledWith({ ticket: ticketPath, src: 'assets/04-bildfehler-1.png' })
     const img = wrapper.get('img')
-    expect(img.attributes('src')).toBe('blob:bild-1')
+    expect(img.attributes('src')).toBe(address(1))
     expect(img.attributes('alt')).toBe('Screenshot 1')
     expect(wrapper.get('button.image-button').attributes('aria-label')).toBe('Screenshot 1 groß in der Vorschau öffnen')
   })
@@ -50,7 +44,7 @@ describe('TicketImageView', () => {
     await flushPromises()
     expect(api.workflow.ticketImage).toHaveBeenCalledTimes(2)
     expect(api.workflow.ticketImage).toHaveBeenLastCalledWith({ ticket: ticketPath, src: 'assets/04-bildfehler-1.png' })
-    expect(wrapper.get('img').attributes('src')).toBe('blob:bild-2')
+    expect(wrapper.get('img').attributes('src')).toBe(address(2))
   })
 
   it('ohne Alt-Text heißt es „Bild 2“', async () => {
@@ -114,13 +108,33 @@ describe('TicketImageView', () => {
     expect(mounted.wrapper.get('.placeholder').text()).toBe('Das Bild fehlt.')
   })
 
+  it('gibt ein beim Abruf abgewiesenes Bild frei und zeigt den Grund', async () => {
+    const { wrapper, api } = await mountImage()
+    await wrapper.get('img').trigger('error')
+    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.get('[role="status"]').text()).not.toBe('')
+    expect(api.workflow.releaseTicketImage).toHaveBeenCalledWith(address(1))
+  })
+
+  it('gibt auch die verspätete Antwort nach dem Ausblenden frei', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    const { wrapper, api } = mountWithApp(TicketImageView, {
+      props: { ticketPath, src: 'assets/weg.png', alt: '', index: 1 },
+      api: { workflow: { ticketImage: () => new Promise((resolve) => (answer = resolve)) as never } }
+    })
+    wrapper.unmount()
+    answer(image(1))
+    await flushPromises()
+    expect(api.workflow.releaseTicketImage).toHaveBeenCalledWith(address(1))
+  })
+
   it('gibt die Adresse beim Wechsel und beim Ausblenden frei', async () => {
-    const { wrapper } = await mountImage()
+    const { wrapper, api } = await mountImage()
     await wrapper.setProps({ src: 'assets/04-bildfehler-2.png' })
     await flushPromises()
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:bild-1')
-    expect(wrapper.get('img').attributes('src')).toBe('blob:bild-2')
+    expect(api.workflow.releaseTicketImage).toHaveBeenCalledWith(address(1))
+    expect(wrapper.get('img').attributes('src')).toBe(address(2))
     wrapper.unmount()
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:bild-2')
+    expect(api.workflow.releaseTicketImage).toHaveBeenCalledWith(address(2))
   })
 })

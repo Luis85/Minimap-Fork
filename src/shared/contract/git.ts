@@ -223,13 +223,19 @@ export const git = {
   }),
   /**
    * Was die Rückfrage beim Aufräumen nennt (worktree-management/11, Q25):
-   * Ordner, Branch und die ignorierten Dateien im Worktree, die verloren gehen.
+   * Ordner, Branch und die ignorierten und nicht verfolgten Dateien im Worktree.
    * `unknown`: kein Worktree der Umgebung dieses Fensters; `git`: Git sagte nichts Lesbares.
    */
   cleanUpPreview: request('git.clean-up-preview', {
     in: worktreePath,
     out: v.variant('ok', [
-      v.object({ ok: v.literal(true), path: v.string(), branch: branchName, ignored: v.array(v.string()) }),
+      v.object({
+        ok: v.literal(true),
+        path: v.string(),
+        branch: branchName,
+        ignored: v.array(v.string()),
+        untracked: v.array(v.string())
+      }),
       v.object({ ok: v.literal(false), reason: v.picklist(['unknown', 'git']) })
     ]),
     reads: true

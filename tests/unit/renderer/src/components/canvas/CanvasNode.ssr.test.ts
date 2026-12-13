@@ -200,10 +200,12 @@ describe('CanvasNode', () => {
     expect(plain).toContain('<div class="file-body nowheel">\n<pre class="plain"># Kopf</pre>')
 
     const image = await render(file('bild.png'), {
-      files: { 'bild.png': { kind: 'image', mimeType: 'image/png', data: new Uint8Array() } },
-      images: { 'bild.png': 'blob:bild' }
+      files: { 'bild.png': { kind: 'image', url: 'minimap-image://bild/' } },
+      images: { 'bild.png': 'minimap-image://bild/' }
     })
-    expect(image).toContain('<div class="file-body nowheel">\n<img src="blob:bild" alt="bild.png" draggable="false">')
+    expect(image).toContain(
+      '<div class="file-body nowheel">\n<img src="minimap-image://bild/" alt="bild.png" draggable="false">'
+    )
   })
 
   it('Link: Host als Titel, ungültige Adresse ohne Host', async () => {
@@ -225,14 +227,14 @@ describe('CanvasNode', () => {
     const group = await render(
       { id: 'g', type: 'group', label: 'Plan', background: 'bg.png', backgroundStyle: 'ratio', color: '2', ...base },
       {
-        images: { 'bg.png': 'blob:bg' }
+        images: { 'bg.png': 'minimap-image://bg/' }
       },
       true
     )
     expect(rootClass(group)).toBe('canvas-node type-group shape-rectangle border-solid align-left selected editable')
     expect(rootStyle(group)).toBe('--node-line:#e9973f;--node-fill:color-mix(in srgb, #e9973f 9%, transparent);')
     expect(group).toContain(
-      '<div class="group-background" style="background-image:url(&quot;blob:bg&quot;);background-position:center;background-repeat:no-repeat;background-size:contain;">'
+      '<div class="group-background" style="background-image:url(&quot;minimap-image://bg/&quot;);background-position:center;background-repeat:no-repeat;background-size:contain;">'
     )
     expect(group).toContain('<div class="group-label truncate" title="Plan">Plan</div>')
 

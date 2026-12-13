@@ -37,7 +37,7 @@ describe('htmlModeOf', () => {
 
   it.each<FilePreview | undefined>([
     undefined,
-    { kind: 'image', mimeType: 'image/png', data: new Uint8Array() },
+    { kind: 'image', url: 'minimap-image://bild/' },
     { kind: 'none' },
     { kind: 'unavailable', reason: 'missing' }
   ])('zeigt ohne Text den Quelltext (%o)', (preview) => {

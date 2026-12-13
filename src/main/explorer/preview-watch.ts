@@ -18,7 +18,8 @@ import { isHtmlFile, type FilePreview, type PreviewUpdate } from '../../shared/e
 import { framed } from '../../shared/preview-frame'
 import type { PaneId } from '../../shared/pane'
 import { timeOperation } from '../../shared/util/timing'
-import { readPreview } from './preview'
+import { previewImages, readPreview, type PreviewRead } from './preview'
+import type { ImageResources } from '../page/image-resources'
 import type { PreviewTickets, TicketTarget } from './preview-tickets'
 import { poll } from '../../shared/util/follow'
 import type { Logger } from '../ports/logger'
@@ -51,7 +52,7 @@ export function watchPreview(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   entry: EntryPath,
-  show: (preview: FilePreview) => void,
+  show: (preview: PreviewRead) => void,
   log: Pick<Logger, 'error'>,
   checkMs = CHECK_MS
 ): () => void {
@@ -110,12 +111,14 @@ class PreviewsOfWindow implements Disposable {
   dispose(): void {
     for (const close of this.slots.values()) close()
     this.slots.clear()
+    this.turns.clear()
   }
 }
 
 /** Was die Vorschau braucht: woher sie liest, wie sie das Fenster der Seite findet und wohin Fehler gehen. */
 interface PreviewWatchParts {
   files: EnvironmentFiles
+  images: ImageResources
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
   /** Dieselben Tickets, die das Schema `minimap-preview:` einlöst. */
@@ -123,7 +126,7 @@ interface PreviewWatchParts {
 }
 
 /** Die Vorschau je Fenster: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (technik/177). */
-export function createPreviewWatch({ files, scopeOf, log, tickets }: PreviewWatchParts) {
+export function createPreviewWatch({ files, images, scopeOf, log, tickets }: PreviewWatchParts) {
   const previews = new WindowPart<PreviewsOfWindow>()
 
   /**
@@ -145,10 +148,18 @@ export function createPreviewWatch({ files, scopeOf, log, tickets }: PreviewWatc
       const update: PreviewUpdate = { slot, path: entry, preview }
       publish(contents, contract.update, update)
     })
-    const stop = watchPreview(files, environmentPath, entry, updates.show, log)
+    const shown = previewImages(images.forPage(contents), environmentPath)
+    const stop = watchPreview(
+      files,
+      environmentPath,
+      entry,
+      (read) => updates.show(shown.show(entry, entry, read)),
+      log
+    )
     // Mit dem Wächter endet auch das Ticket: beim Wechsel der Datei, mit dem Feld und mit dem Fenster.
     slots.set(slot, () => {
       stop()
+      shown.dispose()
       updates.dispose()
     })
   }

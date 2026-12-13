@@ -1,5 +1,5 @@
 ---
-stage: "verify"
+stage: verify
 ---
 
 # 60: Zur Zeile springen
@@ -46,3 +46,5 @@ Aus dem Grilling vom 2026-12-10 (Fragen Q8, Q13 bis Q16).
   - Bekannte Grenzen: Ein Tabulator zählt als eine Spalte für das seitliche Scrollen. Beim Sprung nimmt der Editor den Fokus. OSC-8-Links mit `file://` öffnen ohne Zeile.
   - Von Hand prüfen: Sprung in einer langen Datei (Zeile im oberen Drittel), mit Spalte in einer langen Zeile.
 - 2026-12-10, umnummeriert (55/56 waren auf dem PR-Branch vergeben) und mit dem PR-Branch (aaccac08) zusammengeführt (f83f2439, 2f7d1109): `npm run check` grün (595 Testdateien, 6839 Tests, lange Dateien 27 von 27), `npm run quality:change -- --base feature/new-areas-codebase-quality-session-templates` ohne neuen Befund, E2E-Stufe `fake` 169 von 169. Shell-Terminals (`ShellTerminal.vue`) haben keine Dateilinks; der Arbeitsordner einer Shell ist nicht bekannt (eigene Entscheidung).
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

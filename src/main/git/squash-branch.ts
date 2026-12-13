@@ -9,49 +9,36 @@
 import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli, GitRun } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
-import { listOf } from './worktree-list'
+import { listOf, matchesSquash } from './worktree-list'
 
-/**
- * Löscht `branch`, wenn er auf `tip` steht und kein Ordner des Repos ihn
- * ausgecheckt hat; `undefined`: nicht versucht (ohne Commit, ausgecheckt, Git
- * sagte nichts Lesbares). Sonst der Lauf von Git; nur der Exit-Code zählt.
- */
-async function deleteSquashedBranch(
-  environmentPath: string,
-  branch: string,
-  tip: string | null,
-  sources: { cli: Pick<GitCli, 'listWorktrees' | 'deleteBranchAt'>; files: WorktreeFiles; platform: PathPlatform }
-): Promise<GitRun | undefined> {
-  if (!tip) return undefined
-  const list = await listOf(environmentPath, sources)
-  if (typeof list !== 'object') return undefined
-  const checkedOut = [list.main, ...list.linked].some((entry) => entry?.branch === branch)
-  return checkedOut ? undefined : sources.cli.deleteBranchAt(environmentPath, branch, tip)
-}
-
-/**
- * Wie Aufräumen den Branch löscht, festgelegt nach dem frischen Zustand
- * (`branchDeletion`): `squash` nur auf dem geprüften Commit `tip`
- * (`deleteSquashedBranch`), sonst mit `branch -d`. Bleibt der Branch, gilt der
- * Plan auch für „Branch löschen …“: Ein Squash-Branch ließe sich mit `-d` nie löschen.
- */
+/** Bei Squash bindet der Plan den Vergleich an beide Commits und an den Namen der Basis. */
 export interface BranchPlan {
   branch: string
-  squash: boolean
+  squash: false | { branch: string | null; head: string | null }
   tip: string | null
 }
 
-/** Löscht den Branch nach dem Plan; `undefined`: nicht versucht. */
-export function deletePlanned(
+/**
+ * Vor jedem `update-ref`, auch nach Zeitlimit und bei „Branch löschen …“, den Inhalt
+ * der beiden Commits neu vergleichen. Dann muss die Basis unverändert ausgecheckt
+ * und der zu löschende Branch frei sein. Ohne sichere Antwort bleibt der Branch.
+ */
+export async function deletePlanned(
   environmentPath: string,
   { branch, squash, tip }: BranchPlan,
   sources: {
-    cli: Pick<GitCli, 'listWorktrees' | 'deleteBranchAt' | 'deleteBranch'>
+    cli: Pick<GitCli, 'listWorktrees' | 'deleteBranchAt' | 'deleteBranch' | 'committedPaths' | 'sameContent'>
     files: WorktreeFiles
     platform: PathPlatform
   }
 ): Promise<GitRun | undefined> {
-  return squash
-    ? deleteSquashedBranch(environmentPath, branch, tip, sources)
-    : sources.cli.deleteBranch(environmentPath, branch)
+  const { cli } = sources
+  if (!squash) return cli.deleteBranch(environmentPath, branch)
+  if (!tip || !squash.branch || !squash.head) return undefined
+  if (!(await matchesSquash(environmentPath, squash.head, tip, cli))) return undefined
+  const list = await listOf(environmentPath, sources)
+  if (typeof list !== 'object' || list.main?.branch !== squash.branch || list.main.head !== squash.head)
+    return undefined
+  const checkedOut = [list.main, ...list.linked].some((entry) => entry.branch === branch)
+  return checkedOut ? undefined : cli.deleteBranchAt(environmentPath, branch, tip)
 }
