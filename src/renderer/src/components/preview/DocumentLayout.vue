@@ -66,6 +66,8 @@ const trail = computed(() => {
 })
 
 function toggle(showReviews = false): void {
+  // Nach einem Größenwechsel kann die Taste vor dem nächsten ResizeObserver-Bild eintreffen.
+  measure()
   const opening = !railOpen.value || review.value !== showReviews
   review.value = showReviews
   if (wide.value) pinned.value = opening

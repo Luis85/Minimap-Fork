@@ -41,4 +41,10 @@ test('Gliederung im Glossar folgt Abschnitt und Feldbreite', async ({ page }) =>
   await expect(trail.getByRole('button', { name: 'Für Entwickler' })).toBeVisible()
   await style.evaluate((el) => el.remove())
   await expect(rail).toBeVisible()
+  // Im selben Frame umschalten, bevor der ResizeObserver die neue Breite meldet.
+  await file.evaluate((element) => {
+    element.style.width = '600px'
+    element.querySelector('.outline-toggle').click()
+  })
+  await expect(dialog).toBeVisible()
 })

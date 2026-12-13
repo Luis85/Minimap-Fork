@@ -66,8 +66,7 @@ test('Schmales Feld bei 200 % und reduzierter Bewegung behält Tastaturzugang, T
     expect(dimensions[1], selector).toBe(dimensions[0])
   }
   const toggle = file.locator('.outline-toggle')
-  await toggle.focus()
-  await page.keyboard.press('Enter')
+  await toggle.press('Enter')
   await expect(page.getByRole('dialog', { name: 'Gliederung' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(toggle).toBeFocused()
