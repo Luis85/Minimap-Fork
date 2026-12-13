@@ -39,9 +39,9 @@ export const savedDraft = v.strictObject({
   )
 })
 export type SavedDraft = v.InferOutput<typeof savedDraft>
-export const draftWrite = v.strictObject({
+export const nativeDraftWrite = v.strictObject({
   sessionId: nativeSessionId,
   previous: v.nullable(identifier),
   draft: savedDraft
 })
-export type DraftWrite = v.InferOutput<typeof draftWrite>
+export type NativeDraftWrite = v.InferOutput<typeof nativeDraftWrite>

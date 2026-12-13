@@ -1,5 +1,5 @@
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
-import type { DraftWrite } from '../../shared/sessions/native-draft'
+import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
 import { randomUUID } from 'node:crypto'
 import { is, parse } from 'valibot'
 import type { InventoryReader } from '../ports/native-inventory'
@@ -180,7 +180,7 @@ export function createNativeSessions(
     return permitted() ? reply : { reason: 'permission-required' }
   }
 
-  function saveDraft(root: AbsolutePath, input: DraftWrite): NativeReply<true> {
+  function saveDraft(root: AbsolutePath, input: NativeDraftWrite): NativeReply<true> {
     const found = find(root, input.sessionId)
     if ('reason' in found) return found
     const { entry } = found.value
