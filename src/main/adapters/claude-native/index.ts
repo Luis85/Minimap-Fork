@@ -81,6 +81,9 @@ async function run(
     activity(tool) {
       session.emit({ kind: 'tool', tool, runId, sessionId, sequence: ++session.state.sequence })
     },
+    usage(usage) {
+      session.emit({ kind: 'context-usage', usage, runId, sessionId, sequence: ++session.state.sequence })
+    },
     settled: answers.settled,
     denied: answers.denied,
     result: answers.end

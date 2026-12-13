@@ -77,6 +77,42 @@ function setup(
     }
   }
 }
+it('misst nur die letzte Hauptantwort mit dem passenden Modellfenster einschließlich Cache', async () => {
+  const usage = { input_tokens: 12, output_tokens: 8, cache_read_input_tokens: 100, cache_creation_input_tokens: 7 }
+  const content = [{ type: 'text', text: 'Antwort' }]
+  const assistant = {
+    type: 'assistant',
+    session_id: sessionId,
+    parent_tool_use_id: null,
+    message: { content, model: 'exact', usage, stop_reason: 'end_turn' }
+  }
+  const earlier = { ...assistant, message: { ...assistant.message, usage: { ...usage, input_tokens: 999 } } }
+  const modelUsage = {
+    other: { contextWindow: 32000 },
+    exact: { contextWindow: 2048, inputTokens: 1100, outputTokens: 20 }
+  }
+  const { provider, events, connect } = setup(async (_args, _options, stdout) => {
+    stdout(
+      [
+        init,
+        earlier,
+        assistant,
+        { ...earlier, parent_tool_use_id: 'subagent' },
+        { ...result, modelUsage, usage: { ...usage, input_tokens: 2000 } }
+      ]
+        .map(line)
+        .join('')
+    )
+    return exit
+  })
+  await connect()
+  await provider.start(request)
+  await vi.waitFor(() => expect(events.at(-1)?.kind).toBe('completed'))
+  expect(events.filter((item) => item.kind === 'context-usage')).toEqual([
+    { kind: 'context-usage', usage: { used: 127, limit: 2048 }, sessionId, runId: request.runId, sequence: 5 }
+  ])
+  provider.dispose()
+})
 it('verwendet nur die bestehende Abo-Anmeldung ohne An- oder Abmeldung', async () => {
   const { provider, print, account, policy } = setup()
   for (const method of [provider.signIn, provider.cancelSignIn, provider.signOut]) {

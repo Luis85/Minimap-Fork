@@ -24,6 +24,15 @@ const items = computed(() =>
     return { entry, key, label, action, title, disabled: included || full.value }
   })
 )
+function include(entry: (typeof draft.value.pins)[number]) {
+  const current = draft.value
+  if (entry.kind === 'skill') {
+    const text = current.text.trimEnd() + (current.text.trim() ? ' ' : '') + '/' + entry.id + ' '
+    if (text.length > 100000) return
+    current.text = text
+  }
+  addReference(current.references, { ...entry })
+}
 </script>
 <template>
   <details v-if="items.length" class="native-pins">
@@ -39,7 +48,7 @@ const items = computed(() =>
           :disabled="disabled"
           :title="title"
           :aria-label="action + ' · ' + label"
-          @click="addReference(draft.references, { ...entry })"
+          @click="include(entry)"
         >
           {{ action }}
         </button>

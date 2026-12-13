@@ -59,7 +59,13 @@ export async function codexInputs(
   if ('reason' in context) return context
   const { value } = context
   const names = input.references.filter((ref) => ref.kind === 'skill').map((item) => item.id)
-  value.push({ type: 'text', text: [...names.map((name) => '$' + name), input.prompt].join(' ') })
+  const missing = new Set(names)
+  const prompt = input.prompt.replace(/(^|\s)\/([\w.-]+)(?=\s|$)/g, (token: string, space: string, name: string) => {
+    if (!names.includes(name)) return token
+    missing.delete(name)
+    return space + '$' + name
+  })
+  value.push({ type: 'text', text: [...Array.from(missing, (name) => '$' + name), prompt].join(' ') })
   if (!names.length) return { value }
   // Wie im Protokollversuch: Nennung und strukturierter Eintrag im selben Auftrag.
   const current = await listSkills(rpc, input.config.cwd)

@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
-export const maxContextBytes = 65536
-export const maxImageBytes = 4 * 1024 * 1024
+// Gemeinsames Speicherbudget für den gesamten Auftrag vor der Base64-Kodierung.
+export const maxContextBytes = 16 * 1024 * 1024
 export const imageFile = /\.(?:png|jpe?g|webp)$/i
 export const officeFile = /\.(?:docx|xlsx)$/i
 // JSON Schema kennt kein i-Flag. Die festen Endungen gelten auch in gemischter Schreibweise.
@@ -18,16 +18,13 @@ export const attachmentName = v.pipe(
   v.regex(fileName)
 )
 // Bilddaten sind nur Teil der Übertragung, im Verlauf bleibt der Name.
-const text = v.pipe(v.string(), v.maxLength(4 * Math.ceil(maxImageBytes / 3) + 32))
+const text = v.pipe(v.string(), v.maxLength(4 * Math.ceil(maxContextBytes / 3) + 32))
 export const attachments = v.optional(
   v.pipe(
     v.array(v.strictObject({ name: attachmentName, text })),
     v.maxLength(8),
-    v.check((items) => items.every((item) => imageFile.test(item.name) || item.text.length <= maxContextBytes)),
     v.check(
-      (items) =>
-        items.reduce((size, item) => size + item.text.length, 0) <=
-        maxContextBytes + 4 * Math.ceil(maxImageBytes / 3) + 256
+      (items) => items.reduce((size, item) => size + item.text.length, 0) <= 4 * Math.ceil(maxContextBytes / 3) + 256
     )
   )
 )

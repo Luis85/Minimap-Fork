@@ -73,9 +73,9 @@ it('ersetzt nur den aktiven Suchtext, filtert und schließt bei Escape ohne Send
   expect(field.element.value).toBe('Teste @not-found')
   await type('/test-d')
   await wrapper.get('[role=option]').trigger('click')
-  expect(wrapper.text()).toContain('test-data')
+  expect(field.element.value).toBe('/test-data ')
   expect(api.native.start).not.toHaveBeenCalled()
-  await type('Teste')
+  await type('/test-data Teste')
   await field.trigger('keydown', { key: 'Enter' })
   await flushPromises()
   expect(api.native.start).toHaveBeenCalledWith(
@@ -86,8 +86,8 @@ it('ersetzt nur den aktiven Suchtext, filtert und schließt bei Escape ohne Send
       ]
     })
   )
-  expect(field.element.value).toBe('Teste')
-  expect(wrapper.findAll('.remove-reference')).toHaveLength(2)
+  expect(field.element.value).toBe('/test-data Teste')
+  expect(wrapper.findAll('.remove-reference')).toHaveLength(1)
   expect(useNativeChatStore().draftFor(sid('other')).references).toEqual([])
 })
 it('nimmt interne Dateien nur einmal und liest externe Texte erst beim Senden', async () => {
@@ -150,10 +150,12 @@ it('verweigert den gleichnamigen Dateipfad im anderen Worktree', async () => {
 it('lädt den Skill-Katalog nach einem Fehler beim nächsten Öffnen erneut', async () => {
   const { wrapper, api } = await setup()
   api.native.skills.mockResolvedValueOnce({ reason: 'connection-lost' })
-  await wrapper.get('.skills').trigger('click')
+  if (!wrapper.find('.picker').exists()) await wrapper.get('.add').trigger('click')
+  await wrapper.get('.tabs button:nth-child(2)').trigger('click')
   await flushPromises()
   expect(wrapper.get('[role=alert]').text()).toContain('nicht verfügbar')
-  await wrapper.get('.skills').trigger('click')
+  if (!wrapper.find('.picker').exists()) await wrapper.get('.add').trigger('click')
+  await wrapper.get('.tabs button:nth-child(2)').trigger('click')
   await flushPromises()
   expect(wrapper.findAll('[role=option]')).toHaveLength(2)
 })
@@ -208,14 +210,12 @@ it('behält beim Entfernen zwischen zwei Anhängen Namen, Vorschau und Inhalt zu
   await type('/test-d')
   await field.trigger('keydown', { key: 'Enter' })
   await drop('b.txt', 'zwei')
-  expect(wrapper.findAll('.references .pin-reference')).toHaveLength(1)
-  await wrapper.get('.references .pin-reference').trigger('click')
-  await wrapper.findAll('.remove-reference')[1]!.trigger('click')
+  expect(wrapper.findAll('.remove-reference')).toHaveLength(2)
   await wrapper.get('.remove-reference').trigger('click')
-  await wrapper.get('.add-pin').trigger('click')
   expect(wrapper.get('.attachment').text()).toBe('b.txt')
   api.native.skills.mockResolvedValueOnce({ value: ['new-skill'] })
-  await wrapper.get('.skills').trigger('click')
+  if (!wrapper.find('.picker').exists()) await wrapper.get('.add').trigger('click')
+  await wrapper.get('.tabs button:nth-child(2)').trigger('click')
   await flushPromises()
   expect(wrapper.get('[role=option]').text()).toContain('new-skill')
   await field.trigger('keydown', { key: 'Escape' })
@@ -225,10 +225,7 @@ it('behält beim Entfernen zwischen zwei Anhängen Namen, Vorschau und Inhalt zu
   expect(api.native.start).toHaveBeenCalledWith(
     expect.objectContaining({
       attachments: [{ name: 'b.txt', text: 'zwei' }],
-      references: [
-        { kind: 'attachment', name: 'b.txt' },
-        { kind: 'skill', id: 'test-data' }
-      ]
+      references: [{ kind: 'attachment', name: 'b.txt' }]
     })
   )
 })
@@ -268,4 +265,26 @@ it('zeigt den gesendeten Kontext und bindet angeheftete Prüfzeilen an ihre Fass
   expect(draft.pins).toEqual([line])
   expect(draft.references).toEqual([line])
   expect(draft.text).toBe('Noch einmal')
+})
+
+it('fügt bekannte Dateien und nur den Pfad eines anderen Dateityps an der Schreibmarke ein', async () => {
+  const { api, field, wrapper, type } = await setup()
+  await type('Bitte prüfen')
+  field.element.setSelectionRange(6, 6)
+  vi.mocked(api.pathOfFile).mockReturnValue('/demo/Plan.pdf')
+  const files = [new File(['Text'], 'Note.txt'), new File(['privat'], 'Plan.pdf')]
+  await field.trigger('paste', { clipboardData: { files } })
+  expect(field.element.value).toBe('Bitte /demo/Plan.pdf prüfen')
+  expect(wrapper.get('.attachment').text()).toBe('Note.txt')
+  expect(useNativeChatStore().draftFor(sessionId).attachments).toHaveLength(1)
+})
+it('liest Zwischenablageeinträge ohne FileList und meldet fehlende lokale Pfade', async () => {
+  const { wrapper, field } = await setup()
+  const paste = (file: File) =>
+    field.trigger('paste', { clipboardData: { files: [], items: [{ kind: 'file', getAsFile: () => file }] } })
+  await paste(new File(['Text'], 'Note.txt'))
+  expect(wrapper.get('.attachment').text()).toBe('Note.txt')
+  await paste(new File(['privat'], 'Plan.pdf'))
+  expect(wrapper.get('[role=alert]').text()).toContain('Dateipfad')
+  expect(field.element.value).toBe('')
 })

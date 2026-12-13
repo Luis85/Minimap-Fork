@@ -1,124 +1,162 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { nativeStatus, type NativeSnapshot } from '../../../../shared/sessions/native-session'
-import type { NativeDraft } from '../../../../shared/contract/native'
+import { useContextPercent } from '../../composables/use-context-percent'
+import { watch, computed, nextTick, shallowRef, useId, useTemplateRef } from 'vue'
+import { X } from '@lucide/vue'
+import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { Draft } from '../../stores/native-chat'
-import { useMessages } from '../../composables/use-i18n'
-import { useWorktreesStore } from '../../stores/worktrees'
-import { useEnvironmentStore } from '../../stores/environment'
-import { useGitBranchStore } from '../../stores/git-branch'
-import { referenceName } from '../../sessions/native-references'
-import NativePins from './NativePins.vue'
-import ModalDialog from '../ui/ModalDialog.vue'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
+import NativeContextDetails from './NativeContextDetails.vue'
+import NativePopover from './NativePopover.vue'
 
 const props = defineProps<{ snapshot: NativeSnapshot; draft: Draft; cwd?: string | undefined }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeOptions)
-const open = ref(false)
-defineExpose({
-  show: () => {
-    open.value = true
-  }
+const anchor = shallowRef<HTMLElement>()
+const trigger = useTemplateRef('trigger')
+const closeButton = useTemplateRef('closeButton')
+const id = useId()
+const usage = computed(() => props.snapshot.contextUsage)
+const percent = useContextPercent(usage)
+watch(anchor, (button, _, cleanup) => {
+  if (!button) return
+  button.setAttribute('aria-expanded', 'true')
+  button.setAttribute('aria-controls', id)
+  cleanup(() => {
+    button.setAttribute('aria-expanded', 'false')
+    button.removeAttribute('aria-controls')
+  })
 })
-const environment = useEnvironmentStore()
-const git = useGitBranchStore()
-const worktrees = useWorktreesStore()
-const current = computed(() =>
-  props.snapshot.phase === 'active' ? props.snapshot.config : props.snapshot.lastRun?.config
-)
-const folder = computed(() => current.value?.cwd ?? props.cwd)
-const branch = computed(
-  () =>
-    worktrees.worktrees.find((item) => item.path === folder.value)?.branch ??
-    (folder.value && folder.value === environment.environment?.path ? git.branch : null)
-)
-function summary(config: NativeDraft['options'] | undefined | null) {
-  if (!config) return t.value.unknown
-  const approval = config.shell ? t.value.shellSummary : t.value.fileApproval
-  const profile = config.profile === 'approval' ? approval : t.value.profiles[config.profile]
-  return [config.model, config.effort ?? t.value.unknown, profile].join(' · ')
+const counts = computed(() => {
+  const value = usage.value
+  if (!value) return t.value.noUsage
+  const format = new Intl.NumberFormat(currentLocale())
+  return t.value.tokens(format.format(value.used), format.format(value.limit))
+})
+function dismiss() {
+  anchor.value = undefined
 }
+function close() {
+  anchor.value?.focus({ preventScroll: true })
+  dismiss()
+}
+function show(button: HTMLElement | null) {
+  if (!button || anchor.value === button) return dismiss()
+  anchor.value = button
+  void nextTick(() => closeButton.value?.focus({ preventScroll: true }))
+}
+defineExpose({ show })
 </script>
 <template>
-  <button type="button" class="button quiet context" aria-haspopup="dialog" @click="open = true">
+  <button
+    v-if="snapshot.phase === 'ended'"
+    ref="trigger"
+    type="button"
+    class="button quiet context"
+    :aria-label="t.context"
+    :aria-description="[percent, counts].filter(Boolean).join(' · ')"
+    aria-expanded="false"
+    :title="counts"
+    @click="show(trigger)"
+  >
     {{ t.context }}
   </button>
-  <ModalDialog
-    v-if="open"
-    class="modal-dialog context-dialog"
-    return-focus
+  <NativePopover
+    v-if="anchor"
+    :anchor="anchor"
+    :width="370"
+    right
+    :id="id"
+    class="context-popup"
+    role="region"
     :aria-label="t.context"
-    @close="open = false"
+    @dismiss="dismiss"
   >
-    <h1>{{ t.context }}</h1>
-    <dl>
-      <dt>{{ t.cwd }}</dt>
-      <dd>{{ folder ?? t.unknown }}</dd>
-      <dt>{{ t.branch }}</dt>
-      <dd>{{ branch ?? t.unknown }}</dd>
-      <dt>{{ t.provider }}</dt>
-      <dd>{{ snapshot.providerId }}</dd>
-      <dt>{{ t.phase }}</dt>
-      <dd role="status">{{ messages.status.session[nativeStatus(snapshot)] }}</dd>
-      <dt>{{ snapshot.phase === 'active' ? t.current : t.previous }}</dt>
-      <dd>{{ summary(current) }}</dd>
-      <dt>{{ t.next }}</dt>
-      <dd>{{ summary(draft.options) }}</dd>
-    </dl>
-    <h2>{{ t.references }}</h2>
-    <p v-if="draft.quote">{{ draft.quote }}</p>
-    <p v-for="(item, index) in draft.references" :key="index">{{ referenceName(item, messages) }}</p>
-    <p v-if="!draft.quote && !draft.references.length">{{ t.none }}</p>
-    <NativePins :session-id="snapshot.sessionId" />
-    <button type="button" class="button close" @click="open = false">{{ t.close }}</button>
-  </ModalDialog>
+    <div class="top">
+      <strong>{{ t.context }}</strong>
+      <button ref="closeButton" type="button" class="icon-button close" :aria-label="t.close" @click="close">
+        <X :size="14" aria-hidden="true" />
+      </button>
+    </div>
+    <div class="usage">
+      <div class="caption"><span>{{ t.usage }}</span><b>{{ percent ?? '—' }}</b></div>
+      <meter
+        v-if="usage"
+        :aria-label="t.usage"
+        min="0"
+        :max="usage.limit"
+        :value="Math.min(usage.used, usage.limit)"
+        :aria-valuetext="counts"
+      />
+      <small>{{ counts }}</small>
+    </div>
+    <NativeContextDetails :snapshot="snapshot" :draft="draft" :cwd="cwd" />
+  </NativePopover>
 </template>
 <style scoped>
 .context {
   font-size: var(--text-m);
   padding: 3px 6px;
   min-height: 28px;
+  gap: 6px;
 }
-.context-dialog[open] {
-  display: grid;
-  gap: 12px;
-  padding: 20px;
-  width: min(528px, calc(100vw - 32px));
-  overflow: auto;
-  overflow-wrap: anywhere;
+.context[aria-expanded='true'] {
+  background: var(--composer-control);
+  color: var(--text);
 }
-h1,
-h2,
-p,
-dd,
-dl {
-  margin: 0;
+b {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
-h1 {
-  font-size: var(--text-l);
+.context-popup[popover] {
+  padding: 10px 14px 14px;
+  white-space: normal;
 }
-h2 {
-  font-size: var(--text-m);
+.top,
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
-dl {
-  display: grid;
-  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
-  gap: 8px 14px;
+.top {
+  font-size: var(--text-base);
 }
-dt,
-p {
-  color: var(--muted);
+.context-popup :deep(svg) {
+  max-width: 14px;
+  max-height: 14px;
 }
 .close {
-  justify-self: end;
+  margin-right: -4px;
+  outline-offset: -2px;
 }
-@media (max-width: 420px) {
-  dl {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
-  dd {
-    margin-bottom: 6px;
-  }
+.usage {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 12px;
+  border-bottom: 1px solid var(--composer-edge);
+  padding-bottom: 12px;
+}
+small,
+.caption {
+  color: var(--composer-label);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+meter {
+  width: 100%;
+  height: 5px;
+  border: none;
+  border-radius: var(--radius-round);
+  background: var(--composer-edge);
+  appearance: none;
+}
+meter::-webkit-meter-bar {
+  height: 5px;
+  border: none;
+  background: var(--composer-edge);
+}
+meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+  border-radius: var(--radius-round);
 }
 </style>

@@ -1,4 +1,8 @@
 export const nativeOptions = {
+  providerDefault: 'Anbieterstandard',
+  usage: 'Kontext belegt',
+  tokens: (used: string, limit: string) => `${used} von ${limit} Tokens · zuletzt gemeldet`,
+  noUsage: 'Der Anbieter hat noch keine Kontextbelegung gemeldet.',
   change: {
     write: 'Datei anlegen oder vollständig überschreiben',
     edit: 'Ein Vorkommen ersetzen',
@@ -25,6 +29,7 @@ export const nativeOptions = {
   phase: 'Phase',
   current: 'Laufender Auftrag',
   previous: 'Letzter Auftrag',
+  noTask: 'Noch kein Auftrag',
   next: 'Nächster Auftrag',
   references: 'Entwurfsbezüge',
   none: 'Keine Bezüge',

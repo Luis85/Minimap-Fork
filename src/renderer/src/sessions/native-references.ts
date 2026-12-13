@@ -2,7 +2,7 @@ import type { NativeDraft } from '../../../shared/contract/native'
 import type { Messages } from '../../../shared/i18n'
 import { referenceLabel } from './native-options'
 import type { NativeReason } from '../../../shared/sessions/native-values'
-import { maxContextBytes, maxImageBytes, imageFile, officeFile } from '../../../shared/sessions/native-context'
+import { maxContextBytes, imageFile, officeFile } from '../../../shared/sessions/native-context'
 
 type Reference = NativeDraft['references'][number]
 // Eine Stelle der Nachricht bleibt für das Antwortzitat frei.
@@ -18,7 +18,12 @@ export function queryAt(text: string, caret: number): Query | undefined {
   const before = text.slice(0, caret)
   const match = /(?:^|\s)@([^\s@]*)$/.exec(before)
   if (match) return { tab: 'files', filter: match[1] ?? '', from: before.lastIndexOf('@'), to: caret }
-  if (/^\/\S*$/.test(before)) return { tab: 'skills', filter: before.slice(1), from: 0, to: caret }
+  const skill = /(?:^|\s)\/([a-zA-Z0-9._-]*)$/.exec(before)
+  if (skill) return { tab: 'skills', filter: skill[1] ?? '', from: before.lastIndexOf('/'), to: caret }
+}
+export function keepSelectedSkills(items: Reference[], text: string) {
+  const tokens = new Set(text.split(/\s+/))
+  return items.filter((item) => item.kind !== 'skill' || tokens.has('/' + item.id))
 }
 // Aus dem gespeicherten Verlauf können dieselben Felder in anderer Reihenfolge kommen.
 export function referenceKey(entry: Reference) {
@@ -52,10 +57,6 @@ export function contextFailure(reason: NativeReason) {
   if (reason === 'invalid') return 'invalid'
 }
 
-export function attachmentLimit(name: string) {
-  return imageFile.test(name) || officeFile.test(name) ? maxImageBytes : maxContextBytes
-}
-
 async function fileContent(file: File) {
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (officeFile.test(file.name)) {
@@ -72,15 +73,15 @@ async function fileContent(file: File) {
 export async function readAttachments(files: File[]) {
   const value: { name: string; text: string }[] = []
   let size = 0
-  let images = 0
   try {
     for (const file of files) {
-      if (file.size > attachmentLimit(file.name)) return { reason: 'invalid' } as const
+      if (file.size > maxContextBytes || (!officeFile.test(file.name) && size + file.size > maxContextBytes))
+        return { reason: 'invalid' } as const
       const text = await fileContent(file)
       if (text === undefined || text.includes('\0')) return { reason: 'invalid' } as const
-      if (imageFile.test(file.name)) images += file.size
+      if (imageFile.test(file.name)) size += file.size
       else size += new TextEncoder().encode(text).length
-      if (size > maxContextBytes || images > maxImageBytes) return { reason: 'invalid' } as const
+      if (size > maxContextBytes) return { reason: 'invalid' } as const
       value.push({ name: file.name, text })
     }
     return { value }

@@ -9,6 +9,7 @@ export interface OutputHooks {
   initialized(): void
   control(data: unknown): void
   activity(item: Tool): void
+  usage?(value: { used: number; limit: number } | null): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
   result?(): void

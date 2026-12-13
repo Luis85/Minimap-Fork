@@ -1,0 +1,111 @@
+import { computed, type Ref } from 'vue'
+import type { NativeDraft } from '../../../shared/contract/native'
+import { permittedNativeProfiles, type NativeCapabilities } from '../../../shared/sessions/native-provider'
+import type { NativeSnapshot } from '../../../shared/sessions/native-session'
+import { selectModel } from '../sessions/native-options'
+import { useMessages } from './use-i18n'
+import { NOTICE_TTL, useNoticesStore } from '../stores/notices'
+
+export type OptionKind = 'selection' | 'effort' | 'access'
+export type OptionItem = { key: string; label: string; detail?: string; disabled?: boolean }
+type Options = NativeDraft['options']
+type Source = { capabilities: NativeCapabilities; snapshot: NativeSnapshot }
+export function useNativeOptions(props: Source, options: Ref<Options>) {
+  const messages = useMessages()
+  const t = computed(() => messages.value.nativeOptions)
+  const notices = useNoticesStore()
+  const active = computed(() => (props.snapshot.phase === 'active' ? props.snapshot.config : undefined))
+  const model = computed(() => props.capabilities.models.find((item) => item.id === options.value.model))
+  const profiles = computed(() => permittedNativeProfiles(props.capabilities))
+  const approval = computed(() => profiles.value.includes('approval'))
+  const commands = computed(() => approval.value && props.capabilities.features['command-approval'] === 'confirmed')
+  const access = computed(() => {
+    const current = active.value ?? options.value
+    return current.profile === 'approval' && current.shell ? 'shell' : current.profile
+  })
+  const permissions = computed(() => {
+    const words = t.value
+    const rows: OptionItem[] = [
+      { key: 'read-only', label: words.profiles['read-only'] },
+      {
+        key: 'approval',
+        label: approval.value ? words.fileApproval : words.profiles.approval,
+        disabled: !approval.value
+      }
+    ]
+    if (commands.value) rows.push({ key: 'shell', label: words.askFirst, detail: words.askCommands })
+    if (profiles.value.includes('workspace'))
+      rows.push({ key: 'workspace', label: words.profiles.workspace, detail: words.workspaceHint })
+    return rows
+  })
+  const profileLabel = computed(
+    () => permissions.value.find((item) => item.key === access.value)?.label ?? t.value.unknown
+  )
+  function level(key: string) {
+    return Object.entries(messages.value.inboxProfile.efforts).find(([id]) => id === key)?.[1] ?? key
+  }
+  const effortLabel = computed(() =>
+    model.value?.efforts.length ? level(options.value.effort ?? 'default') : undefined
+  )
+  const effortOptions = computed(() => {
+    const rows: OptionItem[] = (model.value?.efforts ?? []).map((key) => ({ key, label: level(key) }))
+    if (!model.value?.defaultEffort) rows.unshift({ key: '', label: t.value.providerDefault })
+    return rows
+  })
+  function menu(kind: OptionKind) {
+    if (kind === 'access')
+      return {
+        kind,
+        title: t.value.access,
+        items: permissions.value,
+        selected: access.value,
+        locked: props.snapshot.phase !== 'free',
+        hint: accessHint()
+      }
+    const effort = kind === 'effort'
+    return {
+      kind,
+      title: effort ? t.value.effort : t.value.model,
+      items: effort ? effortOptions.value : props.capabilities.models.map((item) => ({ key: item.id, label: item.id })),
+      selected: effort ? (options.value.effort ?? '') : options.value.model,
+      locked: false,
+      hint: active.value ? t.value.pending : undefined
+    }
+  }
+  function accessHint() {
+    if (active.value) return t.value.locked
+    if (commands.value) return t.value.shellWarning
+    return approval.value ? t.value.fileApprovalHint : t.value.unavailable
+  }
+  function changeAccess(key: string) {
+    if (props.snapshot.phase !== 'free') return
+    const { model, effort } = options.value
+    if (key === 'shell' && commands.value) options.value = { model, effort, profile: 'approval', shell: true }
+    else if (
+      key === 'read-only' ||
+      (key === 'approval' && approval.value) ||
+      (key === 'workspace' && profiles.value.includes('workspace'))
+    )
+      options.value = { model, effort, profile: key }
+  }
+  function choose(kind: OptionKind, key: string) {
+    if (kind === 'access') return changeAccess(key)
+    if (kind === 'effort') {
+      if (effortOptions.value.some((item) => item.key === key))
+        options.value = { ...options.value, effort: key || null }
+      return
+    }
+    const item = props.capabilities.models.find((entry) => entry.id === key)
+    if (!item) return
+    const selected = selectModel(item, options.value.effort)
+    options.value = { ...options.value, model: selected.model, effort: selected.effort }
+    if (selected.adjusted)
+      notices.show({
+        kind: 'window',
+        tone: 'hint',
+        text: selected.effort ? t.value.adjusted : t.value.unset,
+        ttl: NOTICE_TTL.success
+      })
+  }
+  return { menu, choose, profileLabel, effortLabel, hasEffort: computed(() => !!model.value?.efforts.length) }
+}

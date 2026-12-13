@@ -1,6 +1,6 @@
 import type { NativeDraft } from '../../shared/contract/native'
 import { ROOT_ENTRY, childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { imageFile, maxContextBytes, maxImageBytes } from '../../shared/sessions/native-context'
+import { imageFile, maxContextBytes } from '../../shared/sessions/native-context'
 import { relativePath } from '../../shared/workflow/paths'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
@@ -120,15 +120,14 @@ export async function prepareContext(
   if (!external) return { reason: 'invalid' }
   const value: Checked[] = []
   let bytes = 0
-  let images = 0
   for (const [index, ref] of refs.entries()) {
     const read = await resolveContext(ref, cwd, files, external, valid)
     if ('reason' in read) return read
     if (read.value === undefined) continue
     value.push({ index, text: read.value })
-    if (ref.kind === 'attachment' && imageFile.test(ref.name)) images += imageSize(ref.name, read.value)
+    if (ref.kind === 'attachment' && imageFile.test(ref.name)) bytes += imageSize(ref.name, read.value)
     else bytes += Buffer.byteLength(read.value)
-    if (bytes > maxContextBytes || images > maxImageBytes) return { reason: 'invalid' }
+    if (bytes > maxContextBytes) return { reason: 'invalid' }
   }
   if (external.size) return { reason: 'invalid' }
   return { value }

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { removeQueued, type Draft } from '../../sessions/native-queue'
+import { keepSelectedSkills } from '../../sessions/native-references'
 import { referenceLabel } from '../../sessions/native-options'
 const props = defineProps<{ draft: Draft }>()
 const queue = props.draft.queue
@@ -15,7 +16,10 @@ function begin(id: string, text: string) {
 }
 function apply() {
   const item = queue.items.find((row) => row.id === edit.value?.id)
-  if (item && edit.value?.text.trim()) item.text = edit.value.text
+  if (item && edit.value?.text.trim()) {
+    item.text = edit.value.text
+    item.references = keepSelectedSkills(item.references, item.text)
+  }
   edit.value = undefined
 }
 </script>
