@@ -57,9 +57,10 @@ describe('SessionTree', () => {
     setActivePinia(createPinia())
   })
 
-  it('zeigt kein Suchfeld mehr, oben nur den Platz für „Alle zuklappen“, und beim Laden die Terminal-Gruppe (suche/07)', async () => {
+  it('zeigt kein Suchfeld und keine eigene Zeile für „Alle zuklappen“ mehr, beim Laden die Terminal-Gruppe (suche/07)', async () => {
     const html = await render()
-    expect(html).toMatch(/^<div class="session-tree-panel"> <div class="tools"> <\/div> <div class="scroller">/)
+    expect(html).toMatch(/^<div class="session-tree-panel"> <div class="scroller">/)
+    expect(html).not.toContain('class="tools"')
     expect(html).not.toContain('type="search"')
     expect(html).not.toContain('key-hint')
     expect(html).toContain('role="tree"')

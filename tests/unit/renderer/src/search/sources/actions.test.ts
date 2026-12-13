@@ -110,7 +110,7 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     expect(switcher).toHaveBeenCalledOnce()
   })
 
-  it('Schnellaktionen: in einem Ordner die vier häufigsten, auf der Startseite alles, was geht', () => {
+  it('Schnellaktionen: in einem Ordner die vier häufigsten, auf der Startseite nur „Ordner öffnen …“', () => {
     expect(ids(source().actions.quick())).toEqual(['new-session', 'new-terminal', 'open-folder', 'go-features'])
     expect(ids(source({ state: state({ claudeReady: false }) }).actions.quick())).toEqual([
       'new-terminal',
@@ -118,7 +118,10 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
       'go-features'
     ])
     const start = source({ state: state({ inEnvironment: false }) }).actions
-    expect(ids(start.quick())).toEqual(ids(start.search('', signal)))
+    expect(ids(start.quick())).toEqual(['open-folder'])
+    // Unter „Aktionen“ steht weiter alles, was auf der Startseite geht.
+    expect(ids(start.search('', signal))).toEqual(expect.arrayContaining(['open-folder', 'about']))
+    expect(start.search('', signal).length).toBeGreaterThan(1)
   })
 
   it('liest den Stand bei jeder Suche: eine laufende Aufzeichnung bietet „beenden“ statt „starten“ an', () => {

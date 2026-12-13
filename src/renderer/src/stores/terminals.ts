@@ -403,8 +403,8 @@ export const useTerminalsStore = defineStore('terminals', () => {
   }
 
   /**
-   * ✕ eines Feldes: Sein Platz geht an den Nachbarn. Ein einzelnes Shell-Feld
-   * führt zurück zur vorherigen Ansicht. Eine Datei oder Canvas mit
+   * ✕ eines Feldes: Sein Platz geht an den Nachbarn. Das einzige Feld
+   * bleibt leer stehen. Eine Datei oder Canvas mit
    * Änderungen fragt vorher (`navigate`). Das Versprechen erfüllt sich, wenn das
    * Feld zu ist oder man „Abbrechen“ wählte: Wer danach den Fokus setzt, wartet darauf.
    */

@@ -18,11 +18,12 @@ import {
   tileSurface
 } from '../../sessions/session-facts'
 import { runsElsewhere } from '../../../../shared/session'
-import { originIcon, originTitle, statusClass, sessionStatusTitle } from '../../sessions/status'
+import { endingStatus, originIcon, originTitle, statusClass, sessionStatusTitle } from '../../sessions/status'
 import { providerLabel } from '../../sessions/session-identity'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useNewSessionStore } from '../../stores/new-session'
+import { useNoticesStore } from '../../stores/notices'
 import { useSessionMenuStore } from '../../stores/session-menu'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
 import { useViewStore } from '../../stores/view'
@@ -57,6 +58,7 @@ const newSessions = useNewSessionStore()
 
 const sessionMenu = useSessionMenuStore()
 const view = useViewStore()
+const notices = useNoticesStore()
 const t = useMessages()
 /** Die Session steht in der Anordnung hinter dem Raster (app-rahmen/43): Ein Klick führt in ihr Feld. */
 const inLayout = computed(() => !!props.session.id && view.sessionsInArrangement.has(props.session.id))
@@ -132,12 +134,16 @@ const surface = computed(() =>
 
 /** Bis zum Titel der gewünschte Name, bei einer neuen Session sonst „Neue Session“, nie „–“ (L3). */
 const titleText = computed(() => startTitle(props.session, build.value, !!props.provisional))
+/** Solange sie beendet wird: „wird beendet …“ mit Kreis statt des Statusworts. */
+const ending = computed(() => endingStatus(notices.stopPhaseOf(props.session.id)))
 const statusText = computed(
   () =>
-    startStatusText(props.session.status, build.value, {
+    ending.value?.text ??
+    (startStatusText(props.session.status, build.value, {
       starting: starting.value,
       failed: failed.value
-    }) || inventory.statusFallback(props.session.id)
+    }) ||
+      inventory.statusFallback(props.session.id))
 )
 /** Das Model kurz (`model-name.ts`); der Tooltip nennt es ganz. */
 const modelText = computed(() => shortModel(props.session.model))
@@ -166,7 +172,9 @@ const openLabel = computed(() =>
   titleText.value ? t.value.environment.tile.openNamed(titleText.value) : t.value.environment.tile.open
 )
 /** Der Satz aus dem Glossar, bei *braucht dich* dazu der Grund. */
-const statusTitle = computed(() => sessionStatusTitle(props.session) ?? t.value.environment.tile.status)
+const statusTitle = computed(
+  () => ending.value?.title ?? sessionStatusTitle(props.session) ?? t.value.environment.tile.status
+)
 
 function showMenu(): void {
   if (isSettled(props.session, props.provisional)) sessionMenu.showMenu(props.session)
@@ -215,6 +223,7 @@ function retry(): void {
     <TileFacts
       :status="statusText"
       :status-title="statusTitle"
+      :busy="!!ending"
       :worktree="worktree"
       :model="session.model"
       :model-text="modelText"

@@ -13,7 +13,8 @@ import {
   subagentTooltip
 } from '../../sessions/session-facts'
 import type { PaneId } from '../../../../shared/pane'
-import { originTitle, originWord, statusClass, statusHint } from '../../sessions/status'
+import { endingStatus, originTitle, originWord, statusClass, statusHint } from '../../sessions/status'
+import { useNoticesStore } from '../../stores/notices'
 import { providerLabel } from '../../sessions/session-identity'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
@@ -54,6 +55,7 @@ const terminals = useTerminalsStore()
 const inventory = useSessionsStore()
 
 const mainView = useViewStore()
+const notices = useNoticesStore()
 const worktrees = useWorktreesStore()
 const workflow = useWorkflowStateStore()
 const t = useMessages()
@@ -72,12 +74,16 @@ const starting = computed(() => props.sessionId === undefined || isStarting(buil
 const failed = computed(
   () => starting.value && hasFailed(build.value, props.sessionId === undefined && !!terminals.newSession?.failure)
 )
+/** Solange sie beendet wird: „wird beendet …“ mit Kreis statt des Statusworts. */
+const ending = computed(() => endingStatus(notices.stopPhaseOf(props.sessionId)))
 const statusText = computed(
   () =>
-    startStatusText(session.value?.status, build.value, {
+    ending.value?.text ??
+    (startStatusText(session.value?.status, build.value, {
       starting: starting.value,
       failed: failed.value
-    }) || inventory.statusFallback(props.sessionId)
+    }) ||
+      inventory.statusFallback(props.sessionId))
 )
 /** Der gewünschte Name, sonst „Neue Session“, bleibt, bis die Session einen Titel hat. */
 const titleText = computed(() => startTitle(session.value, build.value, starting.value))
@@ -88,7 +94,9 @@ const stoppable = computed(() => {
   const option = session.value && stopOption(session.value)
   return !!option && !option.blocked && !props.reading
 })
-const statusTitle = computed(() => statusHint(session.value?.status) ?? t.value.environment.sessionHeader.status)
+const statusTitle = computed(
+  () => ending.value?.title ?? statusHint(session.value?.status) ?? t.value.environment.sessionHeader.status
+)
 /**
  * Die Subagents stehen in der Kopfzeile, nicht in einer eigenen Zeile: So
  * ändert das Terminal seine Größe nicht, wenn einer kommt (L4, U5). Namen und
@@ -128,7 +136,9 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           <bdi class="truncate">{{ titleText }}</bdi>
         </h1>
         <p class="facts">
-          <span class="status-word" :class="{ empty: !statusText }" :title="statusTitle">{{ statusText }}</span>
+          <span class="status-word" :class="{ empty: !statusText, busy: !!ending }" :title="statusTitle"
+            ><span v-if="ending" class="spinner small" aria-hidden="true"></span>{{ statusText }}</span
+          >
           <span v-if="session" class="fact">{{ providerLabel(session, t.providerSettings) }}</span>
           <SessionWorktree v-if="worktree" class="fact" :worktree="worktree" :path="worktreePath" />
           <span v-if="session?.model" class="fact" :title="t.environment.sessionHeader.model">{{ session.model }}</span>
@@ -165,7 +175,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           :stoppable="stoppable"
           :popup="!!sessionId"
         />
-        <PaneCloseButton :pane="pane" :show-close="mainView.isSplit" @close="terminals.closePane(pane)" />
+        <PaneCloseButton :pane="pane" :show-close="mainView.canClosePane(pane)" @close="terminals.closePane(pane)" />
       </div>
     </div>
   </header>
@@ -249,7 +259,17 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   content: none;
 }
 
-/* Derselbe Punkt wie auf der Kachel (app-rahmen/21, F4). */
+/* Derselbe Punkt wie auf der Kachel (app-rahmen/21, F4); beim Beenden steht dort der Kreis. */
+.status-word.busy::before {
+  content: none;
+}
+
+.status-word.busy .spinner {
+  display: inline-block;
+  margin-inline-end: 5px;
+  vertical-align: -1px;
+}
+
 .status-word::before {
   display: inline-block;
   width: 7px;

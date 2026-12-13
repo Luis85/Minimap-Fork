@@ -12,6 +12,14 @@ export function stopPhaseLabel(phase: StopPhase): string {
   return m().status.stopPhase[phase]
 }
 
+/**
+ * Wird die Session gerade beendet, steht statt des Statusworts „wird beendet …“
+ * mit Kreis, der Tooltip nennt den Schritt. Sonst `undefined`.
+ */
+export function endingStatus(phase: StopPhase | undefined): { text: string; title: string } | undefined {
+  return phase && { text: m().status.ending, title: stopPhaseLabel(phase) }
+}
+
 export function subagentLabel(status: SubagentStatus): string {
   return m().status.subagent[status]
 }

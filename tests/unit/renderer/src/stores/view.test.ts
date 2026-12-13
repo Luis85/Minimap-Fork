@@ -221,6 +221,20 @@ describe('was der Hauptbereich zeigt', () => {
   })
 })
 
+describe('Feld schließen', () => {
+  it('allein mit Inhalt hat das Feld ein ✕ und bleibt danach leer stehen, dann ohne ✕', async () => {
+    void view.navigate({
+      type: 'arrange',
+      layout: { root: { kind: 'pane', id: 'p1', content: file('a.md') }, active: 'p1' }
+    })
+    expect(view.canClosePane('p1')).toBe(true)
+    expect(view.canClosePane(undefined)).toBe(false)
+    await view.navigate({ type: 'close-pane', pane: 'p1' })
+    expect(view.panes.map(({ id, content }) => [id, content])).toEqual([['p1', undefined]])
+    expect(view.canClosePane('p1')).toBe(false)
+  })
+})
+
 describe('Feld vorübergehend vergrößern (app-rahmen/42)', () => {
   it('mit nur einem Feld geschieht nichts', () => {
     view.toggleMaximized()

@@ -20,6 +20,8 @@ const hitSchema = v.object({
   messageId: v.optional(inboxIdSchema),
   excerpt: v.pipe(v.string(), v.maxLength(256))
 })
+/** So viele Treffer liefert die Suche der Inbox höchstens, die jüngsten zuerst. */
+export const INBOX_SEARCH_LIMIT = 100
 export const searchResult = v.array(hitSchema)
 export type InboxHit = v.InferOutput<typeof hitSchema>
 

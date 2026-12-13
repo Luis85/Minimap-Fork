@@ -23,8 +23,22 @@ describe('Zustand des Reiters „Text“ (suche/06)', () => {
       kind: 'found',
       lines: 3,
       files: 2,
-      chats: 0
+      chats: 0,
+      more: false
     })
+  })
+
+  it('sagt „500+“, wenn ripgrep an der Grenze aufhörte', () => {
+    expect(textStatus({ query: 'su', busy: false, failed: undefined, truncated: true, groups })).toMatchObject({
+      kind: 'found',
+      lines: 3,
+      more: true
+    })
+    const de = messagesFor('de').search
+    const en = messagesFor('en').search
+    expect(de.textFound(500, 100, 0, true)).toBe('500+ Fundstellen in 100 Dateien')
+    expect(de.textFound(502, 99, 1, true)).toBe('502+ Fundstellen in 99 Dateien und 1 Chat')
+    expect(en.textFound(500, 1, 0, true)).toBe('500+ matches in 1 file')
   })
 
   it('zählt Chats getrennt von Dateien (suche/08); ein Ausfall von ripgrep bleibt ein Fehler', () => {
@@ -34,7 +48,8 @@ describe('Zustand des Reiters „Text“ (suche/06)', () => {
       kind: 'found',
       lines: 5,
       files: 2,
-      chats: 1
+      chats: 1,
+      more: false
     })
     expect(textStatus({ query: 'su', busy: false, failed: 'failed', groups: mixed })).toEqual({
       kind: 'failed',

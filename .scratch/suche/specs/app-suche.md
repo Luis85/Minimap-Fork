@@ -56,12 +56,16 @@ Entscheidungen aus der Grilling-Session vom 2026-12-12, auf dem Stand `324d9e2c`
 - **Q8:** Die Suche ist ein eigener Bereich (`.scratch/suche/`).
 - **Q9–Q11:** Offene Tickets, die nur die Suche betreffen, ziehen mit ``**Früher:**``-Zeile hierher; gemischte werden geteilt. Geschlossene und solche in der Prüfspalte bleiben. Überflüssige werden `wontfix` mit „aufgegangen in suche/NN“.
   - `agent-inbox/16` geteilt: Vertagen bleibt, die Suche im Inhalt ist [suche/08](../issues/08-inbox-chats-im-inhalt-durchsuchen.md).
+  - **2026-12-13:** Die Inbox hat seit `agent-inbox/16` einen eigenen Suchindex im Hauptprozess (Operatoren, Chips). Die Quelle „Chat-Text“ fragt ihn über `api.inbox.search` ab, statt die Nachrichten in der Oberfläche zu durchsuchen; der Reiter „Text“ findet damit dasselbe wie die Inbox: [suche/10](../issues/10-chat-text-ueber-den-index-der-inbox.md).
   - `technik/174` (E2E der Session-Suche) entfällt mit dem Suchfeld: `wontfix`, aufgegangen in [suche/07](../issues/07-suchfelder-der-seitenleiste-entfernen.md).
   - `codebase-quality/31`, `44`, `45` (Tests der Dateisuche) bleiben, weil die Dateiauswahl bleibt.
   - `sessions/42` bleibt in der Prüfspalte, mit Kommentar.
 - **Q28:** Erst ein Klickdummy ([suche/01](../issues/01-klickdummy-suche.md)), vom Nutzer abgenommen, dann die Umsetzung.
-- **Q29:** Tickets 01–09, siehe [issues/](../issues/).
+- **Q29:** Tickets 01–09, siehe [issues/](../issues/); 10 kam am 2026-12-13 dazu.
 
 ## Klickdummy
 
 - **K1 (2026-12-12):** Der [Klickdummy](../prototype/suche/clickdummy.html) ist ohne Änderungen abgenommen und gilt als Vorlage für Gestalt und Verhalten. Abweichung nur im Dummy: Alt+→/← wechselt zusätzlich den Reiter, weil der Browser Strg+Tab abfängt; in der App gilt Q6.
+- **K2 (2026-12-13), Startseite:** Unter „Alle“ ohne Eingabe steht als Schnellaktion nur „Ordner öffnen …“, darunter „Zuletzt geöffnet“. Die anderen Befehle bleiben über „Aktionen“ und die Eingabe erreichbar.
+- **K3 (2026-12-13), „Alle …“:** bleibt die letzte, per Tastatur erreichbare Zeile einer gekürzten Gruppe statt eines Knopfs im Kopf wie im Dummy.
+- **K4 (2026-12-13), Mod+P/Mod+F in der offenen Suche:** wechseln in „Dateien“ bzw. „Sessions“ und leeren die Eingabe wie im Dummy (eine neue Suche). Strg+Tab und ein Klick auf den Reiter behalten sie.

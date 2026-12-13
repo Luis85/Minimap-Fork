@@ -2,7 +2,8 @@
 /**
  * Die Seitenleiste (sessions/42, app-rahmen/31): oben eine Zeile mit dem
  * Umschalter „Work | Dateien | Worktrees“ über die volle Breite, darunter der
- * Inhalt des offenen Reiters mit „Alle zuklappen“ oben rechts. Suche und
+ * Inhalt des offenen Reiters. „Alle zuklappen“ steht in „Dateien“ neben „Datei
+ * suchen“, in „Work“ am Ende der Zeile „Inbox“ über dem Baum (suche/07). Suche und
  * Ordnerwechsel stehen in der Titelzeile. Welcher Reiter offen ist, merkt sie sich
  * je Ordner. Am rechten Rand lässt sich die Breite ändern, außer im schmalen
  * Fenster: Dort ist sie eine Schublade. Über dem Session-Baum stehen „Alle
@@ -180,19 +181,20 @@ defineExpose({ show, reveal, focusCurrent })
         @new-feature-session="actions.newFeatureSession"
         @new-session="actions.newSession"
       >
-        <template #tools>
-          <button
-            class="icon-button square collapse"
-            type="button"
-            :aria-label="t.sidebar.collapseAll"
-            :title="t.sidebar.collapseAll"
-            @click="collapseAll"
-          >
-            <AppIcon name="collapseAll" />
-          </button>
-        </template>
         <template #above-tree>
-          <SidebarViews />
+          <SidebarViews>
+            <template #inbox-end>
+              <button
+                class="icon-button square collapse views-end"
+                type="button"
+                :aria-label="t.sidebar.collapseAll"
+                :title="t.sidebar.collapseAll"
+                @click="collapseAll"
+              >
+                <AppIcon name="collapseAll" />
+              </button>
+            </template>
+          </SidebarViews>
         </template>
       </SessionTree>
     </div>
@@ -273,6 +275,11 @@ defineExpose({ show, reveal, focusCurrent })
 
 .collapse:focus-visible {
   outline-offset: -2px;
+}
+
+/* Am Ende der Zeile „Inbox“ (SidebarViews.vue): rechts bündig mit dem Knopf im Reiter „Dateien“. */
+.views-end {
+  margin-inline-end: -4px;
 }
 
 .tab-panel {

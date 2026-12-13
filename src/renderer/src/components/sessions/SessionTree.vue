@@ -347,10 +347,6 @@ defineExpose({ focusTree, collapseAll, reveal })
 
 <template>
   <div class="session-tree-panel">
-    <!-- Oben rechts, wo im Reiter „Files“ der Knopf neben „Datei suchen“ steht: „Alle zuklappen“ (SidePanel.vue). -->
-    <div class="tools">
-      <slot name="tools" />
-    </div>
     <!-- Über dem Baum: „Alle Sessions“ und „Features“ der Seitenleiste (SidePanel.vue). -->
     <SessionFilters
       v-if="store.sessions?.length || shells.shells.length || filters.active"
@@ -428,13 +424,6 @@ defineExpose({ focusTree, collapseAll, reveal })
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
-
-.tools {
-  display: flex;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  padding: 0 12px 4px;
 }
 
 .scroller {

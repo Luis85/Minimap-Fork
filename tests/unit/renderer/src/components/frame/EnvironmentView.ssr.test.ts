@@ -54,11 +54,11 @@ describe('EnvironmentView', () => {
     expect(html).toContain(
       '<header> <div class="search-row"> <button class="search-trigger" type="button" aria-label="Datei suchen"'
     )
-    // Die Reiter stehen allein in ihrer Zeile; „Alle zuklappen“ steht in jedem Reiter oben rechts (suche/07).
+    // Die Reiter stehen allein in ihrer Zeile; „Alle zuklappen“ steht in Files neben „Datei suchen“, in Work am Ende der Zeile Inbox (suche/07).
     expect(html).toMatch(
       /<div class="panel-head"> <div class="switch" role="tablist"[^]*?<\/div> <\/div> <div id="sidebar-panel-explorer"/
     )
-    expect(html.match(/<button class="collapse icon-button square" type="button"/g)).toHaveLength(2)
+    expect(html.match(/<button class="collapse icon-button square( views-end)?" type="button"/g)).toHaveLength(2)
     // Über dem Session-Baum: Workspace, das Raster (gerade zu sehen), Features und Inbox.
     expect(html).toContain('data-workspace-side aria-label="Workspace wechseln"')
     expect(html).toContain('data-workspace-quick aria-label="Workspace-Menü öffnen"')
@@ -66,7 +66,7 @@ describe('EnvironmentView', () => {
       '<nav class="views" aria-label="Ansichten"> <div class="view-line"> <button type="button" class="view-row"> <span class="name truncate">Workspace</span>'
     )
     expect(html).toMatch(
-      /<div class="view-line"> <button type="button" class="view-row" aria-current="page"> <span class="name truncate">Alle Sessions<\/span>.*?<\/button> <button type="button" class="add-session view-add"[^>]*aria-label="Neue Session mit Optionen …"[^>]*>.*?<\/button> <\/div> <div class="view-line"> <button type="button" class="view-row"> <span class="name truncate">Feature Backlog<\/span>.*?<\/button> <button type="button" class="add-feature view-add" aria-label="Neues Feature …"[^>]*>.*?<\/button> <\/div> <div class="view-line"> <button type="button" class="view-row"> <span class="name truncate">Inbox<\/span>.*?<\/button> <\/div> <\/nav>/
+      /<div class="view-line"> <button type="button" class="view-row" aria-current="page"> <span class="name truncate">Alle Sessions<\/span>.*?<\/button> <button type="button" class="add-session view-add"[^>]*aria-label="Neue Session mit Optionen …"[^>]*>.*?<\/button> <\/div> <div class="view-line"> <button type="button" class="view-row"> <span class="name truncate">Feature Backlog<\/span>.*?<\/button> <button type="button" class="add-feature view-add" aria-label="Neues Feature …"[^>]*>.*?<\/button> <\/div> <div class="view-line"> <button type="button" class="view-row"> <span class="name truncate">Inbox<\/span>.*?<\/button> <button class="collapse icon-button square views-end" type="button" aria-label="Alle zuklappen"[^>]*>.*?<\/button> <\/div> <\/nav>/
     )
     expect(html).toMatch(
       /<main class="workspace" aria-label="[^"]+"> <div class="content"> <div class="overview"> <div class="raster-top top"> <div class="overview-title"> <h1 tabindex="-1" class="page-title">Sessions<\/h1> <div class="list-buttons">/
@@ -150,8 +150,8 @@ describe('EnvironmentView', () => {
     )
     expect(html).toContain('</main> <div class="parking" inert> <div class="pane terminal-surface">')
     expect(html).toContain('<span class="workspace-context" title="Aktuelle Anordnung">Aktuelle Anordnung</span>')
-    // Ein Feld allein: kein ✕, kein Teiler, nicht hervorgehoben.
-    expect(html).not.toContain('close-pane')
+    // Ein Feld allein: ✕ (es bleibt leer stehen), kein Teiler, nicht hervorgehoben.
+    expect(html).toContain('close-pane')
     expect(html).not.toContain('data-divider')
     expect(html).not.toContain('active-pane')
   })

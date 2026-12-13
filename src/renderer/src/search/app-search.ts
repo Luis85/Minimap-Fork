@@ -102,7 +102,7 @@ export interface SearchHit {
 /** Wo eine Fundstelle steht (Reiter „Text“): in einer Datei an Zeile und Spalte, oder in einer Nachricht eines Chats. */
 type HitPlace =
   | { kind: 'file'; path: string; line: number; column: number }
-  | { kind: 'chat'; threadId: string; messageId: string }
+  | { kind: 'chat'; threadId: string; messageId?: string | undefined }
 
 /** Der Kopf einer Gruppe im Reiter „Text“ (suche/06): je Datei, Ticket oder Chat einer. */
 export interface HitGroup {
@@ -117,11 +117,13 @@ export interface HitGroup {
 
 /**
  * Was eine Quelle meldet, bevor sie fertig ist (Text, suche/06): die Treffer bis
- * jetzt, gestreamt; oder dass sie ausfiel (dann zeigt der Reiter einen Fehler).
+ * jetzt, gestreamt; dass sie ausfiel (dann zeigt der Reiter einen Fehler); oder
+ * dass es mehr Treffer gab, als sie liefert (dann „500+“).
  */
 export interface SearchProgress {
   partial(hits: readonly SearchHit[]): void
   failed(reason: SearchFailure): void
+  truncated?(): void
 }
 
 /** Warum eine Quelle ausfiel: die Gründe der Textsuche (`src/shared/text-search.ts`). */

@@ -12,6 +12,8 @@ defineProps<{
   status: string
   /** Der Satz aus dem Glossar zum Status. */
   statusTitle: string
+  /** Es läuft etwas, das dauert (Beenden): Kreis statt Punkt. */
+  busy?: boolean
   /** Leer im Hauptordner, ohne Git und in der Ansicht des Worktrees. */
   worktree: string
   model?: string | undefined
@@ -26,7 +28,9 @@ const t = useMessages()
 
 <template>
   <p class="facts" :class="{ 'with-worktree': worktree }">
-    <span class="status-word" :class="{ empty: !status }" :title="statusTitle">{{ status }}</span>
+    <span class="status-word" :class="{ empty: !status, busy }" :title="statusTitle"
+      ><span v-if="busy" class="spinner small" aria-hidden="true"></span>{{ status }}</span
+    >
     <!-- Gekürzt trägt der Tooltip den ganzen Namen. -->
     <WorktreeName v-if="worktree" class="truncate" :name="worktree" :title="worktree" />
     <span class="model truncate" :title="model">{{ modelText }}</span>
@@ -73,8 +77,8 @@ const t = useMessages()
   content: '';
 }
 
-/* Ohne Statuswort auch kein Punkt, mit und ohne Worktree: Die Farbe steht nie allein. */
-.status-word.empty::before {
+/* Ohne Statuswort auch kein Punkt, mit und ohne Worktree: Die Farbe steht nie allein. Läuft etwas, steht der Kreis dort. */
+.status-word:is(.empty, .busy)::before {
   display: none;
 }
 
