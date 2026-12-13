@@ -51,6 +51,20 @@ function world({
 }
 
 describe('Schreibfreigabe nach Beendigung (terminal/70)', () => {
+  it('bindet die Workflow-Anweisung an denselben Schreiber wie die Umbenennung und den nativen Chat', () => {
+    const { terminals, ownership } = world()
+    const chat = ownership.reserve(sessionId)!
+    expect(terminals.beginPrompt(sessionId)).toBe(false)
+    chat.release(true)
+    expect(terminals.beginPrompt(sessionId)).toBe(true)
+    expect(terminals.beginRename(sessionId)).toBe(false)
+    expect(ownership.reserve(sessionId)).toBeUndefined()
+    terminals.endPrompt(sessionId)
+    expect(terminals.beginRename(sessionId)).toBe(true)
+    expect(terminals.beginPrompt(sessionId)).toBe(false)
+    terminals.endRename(sessionId)
+    expect(ownership.reserve(sessionId)).toBeDefined()
+  })
   it('sperrt während der Hintergrundarbeit beide Fenster und den gemeinsamen Anbieterzugriff', async () => {
     const app = world()
     const done = deferred<string>()

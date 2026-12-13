@@ -1,5 +1,5 @@
 import type { SessionId } from '../../shared/brands'
-import type { SessionAccess } from '../../shared/sessions/session-access'
+import type { SessionAccess, AccessEffect, AccessEvent } from '../../shared/sessions/session-access'
 import { isChanging, writersOf } from '../../shared/sessions/session-access-queries'
 import { createSessionOwnership, type WriterLease } from '../providers'
 
@@ -35,4 +35,31 @@ export function terminalOwnership(state: () => SessionAccess, ownership = create
     }
   }
   return { enter, reconcile, withBackgroundLease }
+}
+
+export function typingAccess(
+  mayEnter: (id: SessionId) => boolean,
+  dispatch: (event: AccessEvent) => readonly AccessEffect[]
+) {
+  return {
+    /** Automatische Anweisung und Umbenennen schließen einander aus. */
+    beginPrompt(sessionId: SessionId): boolean {
+      return (
+        mayEnter(sessionId) &&
+        !dispatch({ type: 'prompt-begin', sessionId }).some((effect) => effect.kind === 'prompt-refused')
+      )
+    },
+    endPrompt(sessionId: SessionId): void {
+      dispatch({ type: 'prompt-done', sessionId })
+    },
+    beginRename(sessionId: SessionId): boolean {
+      return (
+        mayEnter(sessionId) &&
+        !dispatch({ type: 'rename-begin', sessionId }).some((effect) => effect.kind === 'rename-refused')
+      )
+    },
+    endRename(sessionId: SessionId): void {
+      dispatch({ type: 'rename-done', sessionId })
+    }
+  }
 }

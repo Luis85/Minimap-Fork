@@ -51,7 +51,7 @@ import {
 import type { SessionId } from '../../shared/brands'
 import type { StartedJob } from '../../shared/sessions/session-access-model'
 import type { SessionOwnership } from '../providers'
-import { terminalOwnership } from './terminal-ownership'
+import { terminalOwnership, typingAccess } from './terminal-ownership'
 
 /** Ein Fortsetzen, bis sein Ergebnis da ist. */
 interface ResumeRun {
@@ -360,26 +360,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       const results = await Promise.allSettled(stops.values())
       return results.every((result) => result.status === 'fulfilled' && result.value.ok)
     },
-    /** Automatische Anweisung und Umbenennen schließen einander aus. */
-    beginPrompt(sessionId: SessionId): boolean {
-      return (
-        mayEnter(sessionId) &&
-        !dispatch({ type: 'prompt-begin', sessionId }).some((effect) => effect.kind === 'prompt-refused')
-      )
-    },
-    endPrompt(sessionId: SessionId): void {
-      dispatch({ type: 'prompt-done', sessionId })
-    },
-    beginRename(sessionId: SessionId): boolean {
-      return (
-        mayEnter(sessionId) &&
-        !dispatch({ type: 'rename-begin', sessionId }).some((effect) => effect.kind === 'rename-refused')
-      )
-    },
-    endRename(sessionId: SessionId): void {
-      dispatch({ type: 'rename-done', sessionId })
-    },
-
+    ...typingAccess(mayEnter, dispatch),
     writeTerminal(sessionId: SessionId, data: string, owner: Page): void {
       dispatchTerminal({ type: 'write', sessionId, owner: owner.id, data })
     },
