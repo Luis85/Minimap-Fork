@@ -29,7 +29,7 @@ import { useEntryMenuStore } from '../../stores/entry-menu'
 import { useViewStore } from '../../stores/view'
 import { siblingPlaces, treeMove } from '../../explorer/explorer-keys'
 import ExplorerEntryRow from './ExplorerEntryRow.vue'
-import ExplorerSearchHeader from './ExplorerSearchHeader.vue'
+import ExplorerHeader from './ExplorerHeader.vue'
 
 /** Der Datei-Baum der Umgebung, nur zum Lesen. */
 defineProps<{ environmentName: string }>()
@@ -304,7 +304,8 @@ function otherKeyUsed(event: KeyboardEvent, index: number, row: EntryRow): boole
       selection.value = []
       return true
     default:
-      if ([...event.key].length !== 1) return false
+      // `/` öffnet die Suche mit „Dateien“ (SidePanel.vue, app-rahmen/63); kein Name enthält es.
+      if ([...event.key].length !== 1 || event.key === '/') return false
       jumpByTyping(event.key, index)
       return true
   }
@@ -330,9 +331,9 @@ function showMenu(row: EntryRow): void {
 </script>
 
 <template>
-  <ExplorerSearchHeader>
-    <template #beside-search><slot name="beside-search" /></template>
-  </ExplorerSearchHeader>
+  <ExplorerHeader>
+    <template #tools><slot name="tools" /></template>
+  </ExplorerHeader>
   <div
     ref="scroller"
     class="scroller"

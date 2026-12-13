@@ -43,9 +43,8 @@ describe('FileExplorer: Baum', () => {
 
   it('zeigt die Zeilen als Baum mit Ebene, Verweisen und dem Namen der Umgebung', async () => {
     const { wrapper } = await mountTree([folder('docs'), file('a.md', 'inside'), file('b.md')])
-    // Den Ordner trägt die Titelzeile (app-rahmen/31); „Datei suchen“ steht wieder hier (suche/04).
+    // Den Ordner trägt die Titelzeile (app-rahmen/31).
     expect(wrapper.find('.environment-name').exists()).toBe(false)
-    expect(wrapper.find('.search-trigger').exists()).toBe(true)
     expect(tree(wrapper).attributes('aria-label')).toBe('Beispielprojekt')
     expect(paths(wrapper)).toEqual(['docs', 'a.md', 'b.md'])
     expect(row(wrapper, 'docs').attributes('aria-expanded')).toBe('false')
@@ -173,21 +172,11 @@ describe('FileExplorer: Suche und Ziehen (dateien/23)', () => {
     expect(wrapper.find('footer').exists()).toBe(false)
   })
 
-  it('öffnet über „Datei suchen“ die Suche, mit dem Kürzel im Tooltip', async () => {
-    const { wrapper, dialogs } = await mountTree()
-    const trigger = wrapper.get('button.search-trigger')
-    expect(trigger.attributes('aria-label')).toBe('Datei suchen')
-    expect(trigger.attributes('title')).toBe('Datei suchen (Ctrl+P)')
-    expect(trigger.get('kbd').text()).toBe('Ctrl+P')
-    // Oben, über dem Baum.
-    expect(wrapper.html().indexOf('search-trigger')).toBeLessThan(wrapper.html().indexOf('role="tree"'))
-    await trigger.trigger('click')
-    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files' })
-  })
-
-  it('schreibt das Kürzel unter macOS mit Cmd', async () => {
-    const { wrapper } = await mountTree(ROOT, { host: 'darwin' })
-    expect(wrapper.get('button.search-trigger kbd').text()).toBe('Cmd+P')
+  it('hat kein Feld „Datei suchen“ mehr, nur den Platz für „Alle zuklappen“ über dem Baum (app-rahmen/63)', async () => {
+    const { wrapper } = await mountTree()
+    expect(wrapper.find('.search-trigger').exists()).toBe(false)
+    expect(wrapper.find('header button').exists()).toBe(false)
+    expect(wrapper.html().indexOf('class="tools"')).toBeLessThan(wrapper.html().indexOf('role="tree"'))
   })
 
   it('gibt beim Ziehen die Erwähnung mit', async () => {
@@ -224,6 +213,17 @@ describe('FileExplorer: Tastatur', () => {
     const { wrapper } = await mountTree()
     await press(wrapper, 'p')
     expect(cursor(wrapper)).toBe('plan.canvas')
+  })
+
+  it('lässt `/` für die Suche der Seitenleiste durch, statt zu springen (app-rahmen/63)', async () => {
+    const { wrapper } = await mountTree()
+    await press(wrapper, 'ArrowDown')
+    const before = cursor(wrapper)
+    const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })
+    tree(wrapper).element.dispatchEvent(event)
+    await nextTick()
+    expect(event.defaultPrevented).toBe(false)
+    expect(cursor(wrapper)).toBe(before)
   })
 
   it('springt mit Bild auf und ab bis an den Rand des kurzen Baums', async () => {

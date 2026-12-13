@@ -354,7 +354,7 @@ defineExpose({ focusTree, collapseAll, reveal })
 
 <template>
   <div class="session-tree-panel">
-    <!-- Oben rechts, wo im Reiter „Files“ der Knopf neben „Datei suchen“ steht: „Alle zuklappen“ (SidePanel.vue). -->
+    <!-- Oben rechts wie im Reiter „Files“: „Alle zuklappen“ (SidePanel.vue). -->
     <div class="tools">
       <slot name="tools" />
     </div>

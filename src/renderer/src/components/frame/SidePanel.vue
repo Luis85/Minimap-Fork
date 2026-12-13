@@ -3,7 +3,8 @@
  * Die Seitenleiste (sessions/42, app-rahmen/31): oben eine Zeile mit dem
  * Umschalter „Work | Dateien | Worktrees“ über die volle Breite, darunter der
  * Inhalt des offenen Reiters mit „Alle zuklappen“ oben rechts. Suche und
- * Ordnerwechsel stehen in der Titelzeile. Welcher Reiter offen ist, merkt sie sich
+ * Ordnerwechsel stehen in der Titelzeile; `/` öffnet die Suche mit dem Filter
+ * des Reiters. Welcher Reiter offen ist, merkt sie sich
  * je Ordner. Am rechten Rand lässt sich die Breite ändern, außer im schmalen
  * Fenster: Dort ist sie eine Schublade. Über dem Session-Baum stehen „Alle
  * Sessions“ und „Features“ (SidebarViews.vue). Was Baum und Explorer auslösen,
@@ -46,12 +47,16 @@ const drawer = useDrawerStore()
 const actions = useSidebarActions()
 const dialogs = useDialogsStore()
 
-/** `/` im Reiter „Work“ (suche/07, Q27); der Baum nimmt die Taste an seinen Zeilen schon selbst. */
-function slashSearch(event: KeyboardEvent): void {
+/**
+ * `/` im Reiter „Work“ öffnet die Suche mit „Sessions“ (suche/07, Q27), im Reiter
+ * „Files“ mit „Dateien“ (app-rahmen/63). Der Session-Baum nimmt die Taste an seinen
+ * Zeilen schon selbst; der Datei-Baum lässt sie durch.
+ */
+function slashSearch(event: KeyboardEvent, filter: 'sessions' | 'files'): void {
   const target = event.target instanceof HTMLElement ? event.target : null
   if (event.defaultPrevented || !slashOpensSearch(event, isTypingTarget(target))) return
   event.preventDefault()
-  dialogs.openAppSearch('sessions')
+  dialogs.openAppSearch(filter)
 }
 const sessionTree = useTemplateRef('sessionTree')
 const head = useTemplateRef('head')
@@ -146,9 +151,10 @@ defineExpose({ show, reveal, focusCurrent })
       class="tab-panel"
       role="tabpanel"
       aria-labelledby="sidebar-tab-explorer"
+      @keydown="slashSearch($event, 'files')"
     >
       <FileExplorer :environment-name="environmentName" @open-file="actions.openedFile">
-        <template #beside-search>
+        <template #tools>
           <button
             class="icon-button square collapse"
             type="button"
@@ -167,7 +173,7 @@ defineExpose({ show, reveal, focusCurrent })
       class="tab-panel"
       role="tabpanel"
       aria-labelledby="sidebar-tab-sessions"
-      @keydown="slashSearch"
+      @keydown="slashSearch($event, 'sessions')"
     >
       <SessionTree
         ref="sessionTree"
