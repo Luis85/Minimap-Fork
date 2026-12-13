@@ -120,19 +120,26 @@ test.describe('Wiederfinden im Korpus gegen die Electron-View (design-studio/19,
     const opened = await api('openTab', { tabId, source: { kind: 'url', origin, route: `/${base.file}${base.hash}` } })
     expect(opened).toHaveProperty('documentEpoch')
 
-    // Die Anker: je Element einrollen, einfrieren, in der Mitte treffen.
+    // Die Anker: je Element einrollen, einfrieren, in der Mitte treffen. Trifft die Mitte ein Kind
+    // (die Mitte einer Tabellenzeile liegt in einer Zelle), wählt der Fall das Element selbst aus
+    // der Liste, wie im Studio (`pickNode`): Der Korpus misst die zwölf Anker, nicht ihre Kinder.
     await load(base.file, base.hash, base.viewport)
     const anchors = []
     for (const id of ids) {
+      const selector = [expected.anchors[id].selector]
       const centre = await host.browser.run(
         `${origin}/${base.file}`,
-        `(() => { const element = ${resolve([expected.anchors[id].selector])}[0]; element.scrollIntoView({ block: 'center' });
+        `(() => { const element = ${resolve(selector)}[0]; element.scrollIntoView({ block: 'center' });
           const rect = element.getBoundingClientRect(); return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } })()`
       )
       const frozen = await api('freeze', { tabId })
-      const marked = await api('pick', { tabId, documentEpoch: frozen.documentEpoch, point: centre })
+      const seen = { tabId, documentEpoch: frozen.documentEpoch }
+      const [target] = await host.browser.nodeIds(`${origin}/${base.file}`, resolve(selector))
+      const hit = await api('pick', { ...seen, point: centre })
+      const marked = hit.backendNodeId === target ? hit : await api('pickNode', { ...seen, backendNodeId: target })
       await api('thaw', { tabId })
       expect(marked, id).toHaveProperty('anchor')
+      expect(marked.backendNodeId, id).toBe(target)
       anchors.push(anchorOf(marked))
     }
 
