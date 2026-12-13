@@ -11,6 +11,8 @@ export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<R
   const selected = shallowRef<DocumentSelection>()
   const position = ref({ left: '0px', top: '0px' })
   let dragging = false
+  let scrollTop = 0
+  let scrollLeft = 0
   function close() {
     selected.value = undefined
   }
@@ -18,8 +20,9 @@ export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<R
     if (dragging || !doc.active || !settings.values.markdownSelection) return
     if (toolbar.value?.contains(document.activeElement)) return
     const selection = window.getSelection()
-    const article = doc.body?.querySelector<HTMLElement>('article[data-profile="file"]')
-    if (!selection?.rangeCount || !article || !doc.blocks || doc.source === undefined) return close()
+    const body = doc.body
+    const article = body?.querySelector<HTMLElement>('article[data-profile="file"]')
+    if (!selection?.rangeCount || !body || !article || !doc.blocks || doc.source === undefined) return close()
     const range = selection.getRangeAt(0)
     const result = selectedText(article, range, doc.source, doc.blocks)
     if (!result) return close()
@@ -27,6 +30,8 @@ export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<R
     const left = Math.max(8, Math.min(window.innerWidth - 340, box.left))
     const top = box.top > 68 ? box.top - 58 : Math.min(window.innerHeight - 62, box.bottom + 8)
     position.value = { left: left + 'px', top: Math.max(4, top) + 'px' }
+    scrollTop = body.scrollTop
+    scrollLeft = body.scrollLeft
     selected.value = result
   }
   useDomEvent(
@@ -54,7 +59,9 @@ export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<R
     'window',
     'scroll',
     (event) => {
-      if (event.target === doc.body) close()
+      // Ein Scrollereignis kann erst nach der Auswahl eintreffen. Entscheidend ist die aktuelle Position.
+      const body = doc.body
+      if (body && event.target === body && (body.scrollTop !== scrollTop || body.scrollLeft !== scrollLeft)) close()
     },
     { capture: true }
   )
