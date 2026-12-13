@@ -178,10 +178,13 @@ test.describe('Quellen des Studios: Projekt-HTML und Dev-URL (design-studio/11)'
       serial:
         "navigator.serial ? navigator.serial.requestPort().then(() => 'port') : Promise.reject(new Error('no-api'))"
     }
+    // Die Ablehnung der Kamera kam im vollen Lauf unter Windows unter Last erst nach mehr als 5 s.
+    // Die Frist gilt je Versuch; das Vollbild bleibt bis zu ihr offen.
+    const budget = 15_000
     for (const [name, code] of Object.entries(attempts)) {
       const answer = await host.browser.run(
         dev.origin,
-        `Promise.race([Promise.resolve().then(() => ${code}).then((v) => 'ok:' + v, (e) => 'err:' + e.name + ' ' + e.message), new Promise((r) => setTimeout(() => r('timeout'), 5000))])`
+        `Promise.race([Promise.resolve().then(() => ${code}).then((v) => 'ok:' + v, (e) => 'err:' + e.name + ' ' + e.message), new Promise((r) => setTimeout(() => r('timeout'), ${budget}))])`
       )
       // Ein abgelehntes Vollbild beantwortet Electron 45 der Seite nicht: Im Lauf blieb das Versprechen
       // von `requestFullscreen` offen (beobachtet, nicht im Quelltext von Electron belegt). Abgelehnt
