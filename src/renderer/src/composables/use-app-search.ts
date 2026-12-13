@@ -150,12 +150,23 @@ export function useAppSearch(initialTab: SearchTab) {
     chosenTab.value = next.tab
   }
 
-  // Mod+P und Mod+F bei offener Suche (suche/02): Der Dialog-Store bittet um einen Reiter.
+  /**
+   * Mod+P und Mod+F bei offener Suche (suche/02, Entscheidung 2026-12-13): eine neue
+   * Suche im Reiter, die Eingabe ist leer. Strg+Tab und ein Klick auf den Reiter
+   * behalten sie (`chooseTab`). Auf der Startseite gibt es die Reiter nicht.
+   */
+  function startOver(tab: SearchTab): void {
+    if (!tabs.value.includes(tab)) return
+    input.value = ''
+    chooseTab(tab)
+  }
+
+  // Mod+P als Befehl des Menüs, `/` und Mod+F von außen: Der Dialog-Store bittet um einen Reiter.
   watch(
     () => dialogs.open,
     (shown, before) => {
       if (shown === before || shown?.kind !== 'app-search' || before?.kind !== 'app-search') return
-      if (tabs.value.includes(shown.tab)) chooseTab(shown.tab)
+      startOver(shown.tab)
     }
   )
 
@@ -184,6 +195,7 @@ export function useAppSearch(initialTab: SearchTab) {
     inEnvironment,
     move,
     chooseTab,
+    startOver,
     open
   }
 }

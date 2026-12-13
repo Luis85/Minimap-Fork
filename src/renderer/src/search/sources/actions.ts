@@ -52,6 +52,8 @@ function meaningful(id: AppMenuCommandId, { state, fileOpen }: ActionState): boo
 
 /** Ohne Eingabe oben unter „Alle“ (Q4). */
 const QUICK: readonly string[] = ['new-session', 'new-terminal', 'open-folder', 'go-features']
+/** Dasselbe auf der Startseite: nur „Ordner öffnen …“, der Rest unter „Aktionen“ (suche/02, Entscheidung 2026-12-13). */
+const START_QUICK: readonly string[] = ['open-folder']
 
 const ICONS: Partial<Record<AppMenuCommandId | UiCommandId, SearchIcon>> = {
   'new-session': 'plus',
@@ -136,8 +138,8 @@ export function actionSource(input: ActionSourceInput): Omit<SearchSource, 'sear
         ?.run(),
     quick: () => {
       const { list, state } = actions()
-      // Auf der Startseite sind es ohnehin wenige: alle (Klickdummy).
-      return (state.state.inEnvironment ? list.filter(({ id }) => QUICK.includes(id)) : list).map(plain)
+      const quick = state.state.inEnvironment ? QUICK : START_QUICK
+      return list.filter(({ id }) => quick.includes(id)).map(plain)
     }
   }
 }
