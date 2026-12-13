@@ -1,5 +1,6 @@
 /**
  * Die Gründe, aus denen das Studio-Werkzeug abweist (design-studio/24, Spike 06 §3.8),
+ * mit denen der Auftragsdatei bei `report_result`: fehlt, gerade in Arbeit, nicht schreibbar,
  * mit denen der Prüftab-Freigabe (design-studio/20): keine, abgelaufen, widerrufen,
  * außerhalb ihres Umfangs, kein Prüftab offen. Eine geschlossene Menge; die
  * Oberfläche zeigt jeden als Wort.
@@ -17,6 +18,9 @@ export const STUDIO_REFUSALS = [
   'foreign-session',
   'outside-environment',
   'invalid',
+  'gone',
+  'busy',
+  'failed',
   'unknown-tool',
   'gateway-unreachable',
   'gateway-gone',
