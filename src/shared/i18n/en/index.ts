@@ -27,6 +27,7 @@ import { search } from './search'
 import { gitActions } from './git-actions'
 import { gitCommit } from './git-commit'
 import { gitStashes } from './git-stashes'
+import { gitDiscard } from './git-discard'
 
 export const en: Messages = {
   language,
@@ -55,5 +56,6 @@ export const en: Messages = {
   search,
   gitActions,
   gitCommit,
-  gitStashes
+  gitStashes,
+  gitDiscard
 }
