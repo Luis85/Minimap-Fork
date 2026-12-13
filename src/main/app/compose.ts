@@ -23,13 +23,8 @@ import {
   guardPreviewFrames,
   handlePreviewScheme
 } from '../explorer'
-import {
-  createBranchWatch,
-  createCheckoutWatch,
-  createSetupApprovals,
-  createWorktreePreparation,
-  createWorktrees
-} from '../git'
+import { createBranchWatch, createCheckoutWatch } from '../git'
+import { worktreeParts } from './worktree-parts'
 import { createLanguage } from '../i18n'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
@@ -40,8 +35,6 @@ import { composeInbox, type InboxPorts } from './inbox-lifecycle'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
-import { pathPlatformFor } from '../../shared/path-containment'
-import { gitFolder } from '../../shared/git/worktrees'
 import { createLayoutStore, createLeave, createWorkspaceLibrary, type AppWindows, type WindowParts } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
@@ -78,7 +71,7 @@ import type { Page } from '../ports/page'
 import { createWindowScopes } from '../page/window-scope'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
-import { createBoard, followWorkflow, workflowConfigOf } from '../workflow'
+import { createBoard, followWorkflow } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends InboxPorts {
@@ -276,37 +269,15 @@ function build(
   diagnostics.startCrashReports()
 
   // Die Worktrees der Umgebungen (worktree-management/08): Ihre Ordner gehören zur Zuordnung der Sessions.
-  const worktrees = createWorktrees({
-    cli: gitCli,
-    files: gitFiles,
-    platform: pathPlatformFor(platform.id),
-    appData,
-    log,
-    rootsChanged: () => {
+  // Dazu die Zustimmung zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees (`worktree-parts.ts`).
+  const { worktrees, setupApprovals, preparation } = worktreeParts(
+    { platform, files, watcher, gitCli, gitFiles, setupShell, appData, log },
+    () => {
       images.rootsChanged()
       sessions.schedulePush()
-    },
-    // Der Ort aus „Workflow konfigurieren“ (worktree-management/05): aus dem Repository oder lokal.
-    locationOf: async (environmentPath) =>
-      (await workflowConfigOf({ appData, files }, gitFolder(environmentPath))).worktreeLocation,
-    // Der Basisordner des Boards (worktree-management/12): Dort sucht er, was im Worktree eines Features committet ist.
-    rootOf: async (environmentPath) => (await workflowConfigOf({ appData, files }, gitFolder(environmentPath))).root,
-    // Bewegt sich ein HEAD (Commit, Merge, Branch-Wechsel), sieht er gleich nach (worktree-management/21).
-    watcher
-  })
-  // Befehle aus dem Repo erst nach Zustimmung je Ordner (Q34), gemerkt im Benutzerdatenordner;
-  // „Workflow konfigurieren › Worktrees“ zeigt und entzieht sie (worktree-management/19).
-  const setupApprovals = createSetupApprovals(appData, log, pathPlatformFor(platform.id))
-  // Die Vorbereitung neuer Worktrees (worktree-management/06); beim Beenden bricht sie laufende Befehle ab.
-  const preparation = own(
-    createWorktreePreparation({
-      cli: gitCli,
-      files: gitFiles,
-      setup: setupShell,
-      platform: pathPlatformFor(platform.id),
-      approvals: setupApprovals
-    })
+    }
   )
+  own(preparation)
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   const sessions = createSessions({
