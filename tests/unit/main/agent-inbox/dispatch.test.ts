@@ -209,7 +209,8 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
       expect(count(existing.messageId)).toBe(1)
       expect(count(other.messageId)).toBe(1)
       const next = await publish(false)
-      expect((await view.read()).threads).toHaveLength(2)
+      // Der gemeldete Stand, ohne zu fragen: Wer liest, bekäme den Stand der Platte (suche/03).
+      expect(model.current(root)?.threads).toHaveLength(2)
       read.mockClear()
       changed?.({ kind: 'touched', path: join(root, '.minimap', 'chats', next.threadId, next.messageId + '.md') })
       await vi.advanceTimersToNextTimerAsync()

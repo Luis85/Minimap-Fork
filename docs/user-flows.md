@@ -273,9 +273,9 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 ## 17a. Suche der App
 
 1. Die Lupe in der Titelzeile (vor dem Knopf der rechten Seitenleiste) oder Cmd+K öffnet die Suche mit dem Reiter **Alle**, auch aus dem Terminal und auf der Startseite. Solange sie offen ist, ist die Lupe hervorgehoben.
-2. Ohne Eingabe stehen oben die Schnellaktionen, darunter je Kategorie die fünf zuletzt verwendeten Elemente des Ordners. Auf der Startseite gibt es nur **Alle** und **Aktionen**, dazu die zuletzt geöffneten Ordner.
+2. Ohne Eingabe stehen oben die Schnellaktionen, darunter je Kategorie die fünf zuletzt verwendeten Elemente des Ordners. Auf der Startseite gibt es nur **Alle** und **Aktionen**; unter **Alle** steht als Schnellaktion nur **Ordner öffnen …**, darunter die zuletzt geöffneten Ordner.
 3. Mit Eingabe stehen unter **Alle** die Gruppen Sessions, Tickets, Dateien, Aktionen, Chats, Worktrees und Terminals, je höchstens fünf Treffer; eine gekürzte Gruppe endet mit **Alle …**, das in ihren Reiter wechselt. Archivierte und geschlossene Elemente stehen hinten und tragen ihr Wort.
-4. Reiter: **Sessions**, **Aktionen**, **Tickets**, **Dateien**, **Chats**, **Text**. Ctrl+Tab und Ctrl+Shift+Tab wechseln sie. `>` vor der Eingabe wechselt zu **Aktionen**, `#` zu **Tickets** (`#42` findet Ticket 42).
+4. Reiter: **Sessions**, **Aktionen**, **Tickets**, **Dateien**, **Chats**, **Text**. Ctrl+Tab, Ctrl+Shift+Tab und ein Klick wechseln sie und behalten die Eingabe; Cmd+P und Cmd+F bei offener Suche beginnen in **Dateien** bzw. **Sessions** neu, mit leerer Eingabe. `>` vor der Eingabe wechselt zu **Aktionen**, `#` zu **Tickets** (`#42` findet Ticket 42).
 5. **Text** durchsucht ab zwei Zeichen die Inhalte der Dateien (ripgrep, auch `.scratch/`) und die Nachrichten der Inbox-Chats, gruppiert je Datei, Ticket oder Chat, mit Zeilennummer. Darunter steht, wie viele Fundstellen es sind, während der Suche **Suche läuft …**, ohne ripgrep ein Fehler.
 6. Enter oder Klick öffnet wie ein Klick auf das Element; eine Fundstelle öffnet die Vorschau an der Zeile, bei Tickets und Chats das Element. Cmd+Enter öffnet Sessions, Dateien und Terminals daneben. Esc schließt die Suche, der Fokus kehrt zurück.
 
