@@ -18,6 +18,8 @@ import { useGitCheckoutStore } from '../../stores/git-checkout'
 import { useGitStashesStore } from '../../stores/git-stashes'
 import AppIcon from '../ui/AppIcon.vue'
 import GitBarSection from './GitBarSection.vue'
+import GitDiscardButton from './GitDiscardButton.vue'
+import GitDiscardDialog from './GitDiscardDialog.vue'
 import GitFileRow from './GitFileRow.vue'
 import GitStageButton from './GitStageButton.vue'
 import GitStashCreateDialog from './GitStashCreateDialog.vue'
@@ -91,6 +93,7 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
         <span class="caption">{{ list.caption }}</span>
         <span class="count">{{ list.rows.length }}</span>
         <span v-if="list.mode" class="group-actions">
+          <GitDiscardButton v-if="list.key === 'unstaged'" :rows="list.rows" all />
           <GitStageButton :rows="list.rows" :mode="list.mode" all />
         </span>
       </div>
@@ -102,7 +105,11 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
           :current="current(row.target)"
           @open="emit('open', row.target)"
         >
-          <template v-if="list.mode" #actions><GitStageButton :rows="[row]" :mode="list.mode" /></template>
+          <template v-if="list.mode" #actions
+            ><GitDiscardButton v-if="list.key === 'unstaged'" :rows="[row]" /><GitStageButton
+              :rows="[row]"
+              :mode="list.mode"
+          /></template>
         </GitFileRow>
       </ul>
     </template>
@@ -117,6 +124,7 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
     @close="stashDialog = undefined"
     @submit="submitStash"
   />
+  <GitDiscardDialog />
 </template>
 
 <style scoped>

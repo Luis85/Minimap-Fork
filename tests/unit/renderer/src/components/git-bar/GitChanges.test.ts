@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import { sid } from '@tests/fakes/session-id'
 import { contract } from '@src/shared/contract'
 import type { GitAction } from '@src/shared/git/git-actions'
 import type { WorkingChange, WorkingState } from '@src/shared/git/working-changes'
@@ -48,6 +49,7 @@ function mountChanges(workingState: WorkingState = state) {
   unmount = () => mounted.wrapper.unmount()
   const { api } = mounted
   api.answer(contract.gitActions.run, () => ({ ok: true }))
+  api.answer(contract.gitActions.sessionsInFolder, () => [])
   api.answer(contract.gitBar.workingState, () => ({ ok: true, ...workingState }))
   return { wrapper: mounted.wrapper, api }
 }
@@ -114,8 +116,40 @@ describe('GitChanges (git-integration/05)', () => {
 
     useGitActionsStore().running = { requestId: 1, action: { kind: 'fetch' }, output: '', open: false }
     await flushPromises()
-    for (const button of wrapper.findAll('.stage-button')) {
+    for (const button of wrapper.findAll('.stage-button, .discard-button')) {
       expect(button.attributes('disabled')).toBeDefined()
     }
+  })
+
+  it('Verwerfen steht nur unter „Geändert“ (Datei und Kopf), fragt mit Dateien, neuen Dateien und Sessions nach (I4, I5, I17)', async () => {
+    const { wrapper, api } = mountChanges()
+    api.answer(contract.gitActions.sessionsInFolder, () => [{ id: sid('s1'), title: 'Agent 1', status: 'running' }])
+
+    expect(wrapper.findAll('.files-conflicts .discard-button')).toHaveLength(0)
+    expect(wrapper.findAll('.group-staged .discard-button')).toHaveLength(0)
+    expect(wrapper.findAll('.files-staged .discard-button')).toHaveLength(0)
+
+    const groupDiscard = wrapper.get('.group-unstaged .discard-button')
+    expect(groupDiscard.attributes('aria-label')).toBe('Alle verwerfen …')
+    const fileDiscards = wrapper.findAll('.files-unstaged .discard-button')
+    expect(fileDiscards).toHaveLength(2)
+    expect(fileDiscards[0]!.attributes('aria-label')).toBe('Verwerfen …')
+
+    await groupDiscard.trigger('click')
+    await flushPromises()
+
+    const dialog = wrapper.get('.discard-dialog')
+    expect(dialog.get('h1').text()).toBe('2 Änderungen verwerfen?')
+    expect(dialog.text()).toContain('halb.ts')
+    expect(dialog.text()).toContain('frisch.txt')
+    expect(dialog.get('.untracked-warning').text()).toBe('1 Datei wird gelöscht')
+    expect(dialog.get('.sessions-warning').text()).toBe('1 Session arbeitet in diesem Ordner: Agent 1')
+    expect(ranActions(api)).toEqual([])
+
+    await dialog.get('.confirm').trigger('click')
+    await flushPromises()
+
+    expect(ranActions(api)).toEqual([{ kind: 'discard', tracked: ['halb.ts'], untracked: ['frisch.txt'] }])
+    expect(api.gitBar.workingState).toHaveBeenCalledTimes(1)
   })
 })

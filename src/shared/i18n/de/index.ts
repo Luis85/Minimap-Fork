@@ -26,6 +26,7 @@ import { search } from './search'
 import { gitActions } from './git-actions'
 import { gitCommit } from './git-commit'
 import { gitStashes } from './git-stashes'
+import { gitDiscard } from './git-discard'
 
 export const de = {
   language,
@@ -54,7 +55,8 @@ export const de = {
   search,
   gitActions,
   gitCommit,
-  gitStashes
+  gitStashes,
+  gitDiscard
 }
 
 export type Messages = typeof de
