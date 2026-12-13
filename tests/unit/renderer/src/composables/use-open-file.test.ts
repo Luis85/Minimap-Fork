@@ -79,9 +79,9 @@ it('lässt den ungespeicherten Entwurf im Feld, wenn der Nutzer abbricht', async
   await view.showFile('Plan.md')
   const source = view.activePane!
   const guards = useLeaveGuardsStore()
-  vi.spyOn(guards, 'hasUnsaved').mockReturnValue(true)
-  const confirm = vi.spyOn(guards, 'confirm').mockResolvedValue(false)
+  const confirm = vi.fn(async () => false)
+  guards.registerLeaveGuard(source, confirm, () => true)
   await useOpenFile()('Ziel.md', undefined, source, 'here')
-  expect(confirm).toHaveBeenCalledWith([source])
+  expect(confirm).toHaveBeenCalledOnce()
   expect(view.activeFile).toBe('Plan.md')
 })

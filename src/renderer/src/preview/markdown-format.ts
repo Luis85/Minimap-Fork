@@ -29,7 +29,7 @@ export type FormatAction = keyof typeof prefixes | keyof typeof pairs | 'fence' 
 export const shortcuts: Partial<Record<FormatAction, string>> = {
   bold: 'Mod+B',
   italic: 'Mod+I',
-  link: 'Mod+K',
+  link: 'Mod+Alt+K',
   code: 'Mod+E',
   h1: 'Mod+Alt+1',
   h2: 'Mod+Alt+2',
