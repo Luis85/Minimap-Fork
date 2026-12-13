@@ -6,6 +6,8 @@ const paths = {
   plus: 'M10 4v12M4 10h12',
   // Zurücknehmen in der Git-Leiste (git-integration/05).
   minus: 'M4 10h12',
+  // Änderungen verwerfen in der Git-Leiste (git-integration/06).
+  undo: 'M7.5 4.5 4 8l3.5 3.5M4.5 8h7a4 4 0 0 1 0 8H9',
   back: 'M16 10H4m5 5-5-5 5-5',
   // Titelzeile (app-rahmen/28): ☰ für das App-Menü und „Datei suchen“.
   menu: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',
