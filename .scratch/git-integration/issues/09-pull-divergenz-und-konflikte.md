@@ -15,6 +15,7 @@
 - [ ] „Abbrechen“ führt nach Rückfrage `merge --abort` bzw. `rebase --abort` aus.
 - [ ] „Mit Claude lösen“ startet eine Session im Hauptordner mit Auftrag und den Dateien mit Konflikt.
 - [ ] „Fortsetzen“ ist erst aktiv, wenn keine Konflikte mehr offen sind.
+- [ ] Anordnung nach I23: Gruppe „Konflikte“ unter „Änderungen“, ＋ an einer Datei merkt sie als gelöst vor; „Abbrechen“, „Mit Claude lösen“ und „Fortsetzen“ stehen statt des Commit-Felds unten in der Leiste, beim Merge mit der Nachricht des Merge-Commits.
 
 Entscheidungen in [`../spec.md`](../spec.md).
 

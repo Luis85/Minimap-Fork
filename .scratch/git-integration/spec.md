@@ -32,6 +32,7 @@ Erweitert die Git-Leiste aus [git/06](../git/issues/06-git-leiste-mit-verlauf.md
 - **I20** (2026-12-13, Clickdummy Runde 3d): Diff-Farben Grün/Rot, weil das bei Diffs Standard ist: hinzugefügte Zeilen mit grünem Hintergrund und grünem ＋, entfernte mit rotem. Im Diff gilt das als bekannte Konvention neben „Farbe ist Zustand“ (DESIGN.md), wo Grün sonst „bereit“ meint. Betrifft die Diff-Ansicht aus git/06.
 - **I21** (2026-12-13, Clickdummy Runde 3d): Branch-Linien im Verlauf bleiben wie in git/06: die Linie des aktuellen Branches grau, jede Seitenlinie in einem eigenen Stufenton der Board-Spalten.
 - **I22** (2026-12-13, Clickdummy Runde 3d): Der Knopf im Dialog „Push abgewiesen“ heißt nur „Force Push“; er führt `git push --force-with-lease` aus (I5). Auch die Rückfrage vor Amend nennt „Force Push“ statt der Option.
+- **I23** (2026-12-13, Clickdummy Runde 3d): Konflikte nach einem Pull wie im Clickdummy: unter „Änderungen“ steht „Merge läuft – n Konflikte“ bzw. „Rebase läuft – n Konflikte“ mit der Gruppe „Konflikte“; ＋ an einer Datei merkt sie als gelöst vor (`git add`). Statt des Commit-Felds stehen unten „Abbrechen“, „Mit Claude lösen“ und „Fortsetzen“, beim Merge dazu die Nachricht des Merge-Commits.
 - **Offen aus Runde 3:** „Auschecken“ eines Remote-Branches nutzt `git switch --track` und trägt den Upstream in `.git/config` ein, eine zweite Änderung der Konfiguration neben `push -u` (I14).
 
 ## Ziel
@@ -62,7 +63,7 @@ Entwickler, die Git kennen (I13). Sie arbeiten oft mit Claude-Sessions im selben
 
 ## Offene Fragen
 
-- Wie Rückfragen aussehen, wo „Branch löschen“ sitzt und wie Konflikte nach einem Pull (I9) aussehen; klärt der Clickdummy. Die Anordnung ist entschieden (I17).
+- Wie Rückfragen aussehen; klärt der Clickdummy. Entschieden sind Anordnung (I17), Löschen (I19), Force Push (I22) und Konflikte (I23).
 
 ## Tickets
 
