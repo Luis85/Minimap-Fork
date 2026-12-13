@@ -39,12 +39,18 @@ const conflict = computed(() => {
 </template>
 
 <style scoped>
+/* Eine Ablehnung beim Speichern ist ein Fehler: rot getönt mit Wort (Clickdummy C10, DESIGN.md). */
 .conflict {
   display: grid;
   gap: 6px;
   padding: 8px;
-  border: 1px solid var(--line-strong);
+  background: var(--red-bg);
+  border: 1px solid var(--red-line);
   border-radius: var(--radius-m);
+}
+
+.conflict strong {
+  color: var(--red);
 }
 
 .conflict .comment {
