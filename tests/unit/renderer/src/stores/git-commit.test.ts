@@ -89,9 +89,7 @@ describe('Vormerken und Commit (git-integration/05)', () => {
     useGitCheckoutStore().checkout = pushed
     api.gitBar.history.mockResolvedValue({
       ok: true,
-      line: [
-        { hash: 'a'.repeat(40), parents: [], author: 'Ada', time: 1, subject: 'Karte', refs: [], merged: null }
-      ],
+      line: [{ hash: 'a'.repeat(40), parents: [], author: 'Ada', time: 1, subject: 'Karte', refs: [], merged: null }],
       more: false
     })
     await useGitHistoryStore().load()

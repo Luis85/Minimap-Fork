@@ -138,10 +138,16 @@ describe('GitBar (git/06)', () => {
     })
   })
 
-  it('ohne Repo sagt sie es als Wort, ohne Verlauf', async () => {
+  it('ohne Repo sagt sie es als Wort, ohne Verlauf und ohne Commit-Feld', async () => {
     const { wrapper } = await mountBar({ working: 'no-repo' })
     expect(wrapper.get('.git-empty').text()).toBe('Kein Git-Repository')
     expect(wrapper.find('.commits').exists()).toBe(false)
+    expect(wrapper.find('.commit-dock').exists()).toBe(false)
+  })
+
+  it('zeigt das Commit-Feld fest unten, sobald ein Repo gelesen ist', async () => {
+    const { wrapper } = await mountBar()
+    expect(wrapper.find('.commit-dock').exists()).toBe(true)
   })
 
   it('✕ schließt die Leiste und merkt es', async () => {
