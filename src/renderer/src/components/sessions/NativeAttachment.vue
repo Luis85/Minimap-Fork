@@ -48,8 +48,8 @@ async function inspect() {
     @click="inspect"
   >
     <img v-if="url" :src="url" alt="" />
-    <FileSpreadsheet v-else-if="/\.(xlsx|csv|tsv)$/i.test(file.name)" :size="15" aria-hidden="true" />
-    <FileText v-else :size="15" aria-hidden="true" />
+    <FileSpreadsheet v-else-if="/\.(xlsx|csv|tsv)$/i.test(file.name)" :size="13" aria-hidden="true" />
+    <FileText v-else :size="13" aria-hidden="true" />
     <span class="truncate">{{ file.name }}</span>
   </button>
   <ModalDialog
@@ -78,17 +78,18 @@ header {
   min-width: 0;
 }
 .attachment {
-  font-size: var(--text-m);
-  padding: 2px 6px;
-  min-height: 26px;
+  font-size: var(--text-s);
+  padding: 1px 4px 1px 6px;
+  min-height: 24px;
+  gap: 5px;
 }
 .attachment svg {
   color: var(--composer-label);
   flex: none;
 }
 .attachment img {
-  width: 30px;
-  height: 26px;
+  width: 24px;
+  height: 20px;
   margin-left: -3px;
   object-fit: cover;
   border-radius: var(--radius-s);
