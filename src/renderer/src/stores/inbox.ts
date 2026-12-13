@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import type { AgentProfile, InboxSnapshot } from '../../../shared/agent-inbox/model'
 import type {
   InboxProfilePreview,
@@ -54,6 +54,7 @@ export const useInboxStore = defineStore('inbox', () => {
   const rows = computed(() => inboxRows(snapshot.value, memory.seen))
   const openCount = computed(() => rows.value.filter((row) => matchesFilter(row, 'all')).length)
   const loaded = shallowRef(false)
+  const following = ref(false)
 
   const follow = followOnce(() => {
     snapshot.value = empty
@@ -79,7 +80,25 @@ export const useInboxStore = defineStore('inbox', () => {
         }
       )
     ]
-  })
+  }, following)
+
+  /** Die Inbox folgt, ihr erster Stand ist aber noch nicht da (und nicht ausgefallen). */
+  const waiting = computed(() => following.value && !loaded.value)
+
+  /**
+   * Bis `waiting` endet. Die Suche wartet darauf (suche/03): Sie liest die Chats nur
+   * beim Suchen, und ein Stand, der erst danach kommt, beginnt die offene Suche nicht neu.
+   */
+  function settled(): Promise<void> {
+    if (!waiting.value) return Promise.resolve()
+    return new Promise((resolve) => {
+      const stop = watch(waiting, (now) => {
+        if (now) return
+        stop()
+        resolve()
+      })
+    })
+  }
 
   function background(next?: boolean) {
     return inboxRequest(inbox.background.input, next === undefined ? {} : { enabled: next }, api.inbox.background, {
@@ -110,6 +129,8 @@ export const useInboxStore = defineStore('inbox', () => {
     snapshot,
     unavailable,
     loaded,
+    waiting,
+    settled,
     profiles,
     recipients,
     rows,

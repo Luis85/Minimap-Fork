@@ -50,6 +50,15 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
   const openable = (session: Session): boolean => canOpen(session) || terminals.openIds.includes(session.id)
   const threads = (): InboxThread[] => inbox.rows.map(({ thread }) => thread)
 
+  // Die Chats erst, wenn die Inbox ihren ersten Stand hat; sonst fände eine frühe Suche keinen Chat.
+  const afterInbox = (source: SearchSource): SearchSource => ({
+    ...source,
+    search: (query, signal, progress) =>
+      inbox.waiting
+        ? inbox.settled().then(() => source.search(query, signal, progress))
+        : source.search(query, signal, progress)
+  })
+
   const toWorkspace = (shown: boolean): void => {
     if (shown) drawer.close({ focusWorkspace: true })
   }
@@ -89,26 +98,30 @@ export function useEnvironmentSearchSources(): readonly SearchSource[] {
       }
     }),
     // Namen wie in der Inbox: Profile und freigegebene Postfächer (Inbox V2).
-    chatSource({
-      read: () => ({ messages: t.value, threads: threads(), profiles: inbox.recipients }),
-      open: (threadId) => {
-        drawer.close()
-        void chatOpen.openChat(threadId)
-      }
-    }),
+    afterInbox(
+      chatSource({
+        read: () => ({ messages: t.value, threads: threads(), profiles: inbox.recipients }),
+        open: (threadId) => {
+          drawer.close()
+          void chatOpen.openChat(threadId)
+        }
+      })
+    ),
     // suche/08: Nachrichten der Chats im Reiter „Text“, aus dem Speicher der Inbox.
-    chatTextSource({
-      read: () => ({
-        messages: t.value,
-        threads: threads(),
-        profiles: inbox.recipients,
-        referenceText: references.searchLabel
-      }),
-      open: (threadId, messageId) => {
-        drawer.close()
-        void chatOpen.openChat(threadId, messageId)
-      }
-    }),
+    afterInbox(
+      chatTextSource({
+        read: () => ({
+          messages: t.value,
+          threads: threads(),
+          profiles: inbox.recipients,
+          referenceText: references.searchLabel
+        }),
+        open: (threadId, messageId) => {
+          drawer.close()
+          void chatOpen.openChat(threadId, messageId)
+        }
+      })
+    ),
     worktreeSource({
       read: () => ({
         messages: t.value,
