@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Pull bei Divergenz und Konflikte
 
 **What to build:** Lässt sich beim Pull nicht vorspulen, wählt der Nutzer „Mergen“, „Rebasen“ oder „Abbrechen“; entstehen Konflikte, zeigt die Leiste sie und bietet Abbrechen, „Mit Claude lösen“ und Fortsetzen.
@@ -20,3 +24,4 @@
 Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
+- 2026-12-13 (Orchestrator): gebaut in Welle 5 (`73da02eb4`, `3a0098bf5`), Prüfung am Ende.
