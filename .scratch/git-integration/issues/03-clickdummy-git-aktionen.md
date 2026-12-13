@@ -23,4 +23,4 @@ Entscheidungen in [`../spec.md`](../spec.md).
 - 2026-12-13, Runde 3: Übersicht der lokalen Branches und der Branches auf origin in drei Varianten (Abschnitt in der Leiste, größere Branch-Auswahl, Ansicht im Feld), auf Wunsch des Nutzers vor der Frage nach dem Löschen. Offen: `git switch --track` schreibt den Upstream in die Konfiguration (wie I14).
 - 2026-12-13, Runde 3b: Mischung nach Wunsch des Nutzers gebaut und als Standard gesetzt: lokale Branches direkt im Menü unter dem Branch-Namen (mit ↑↓), „Remote-Branches“ öffnet die Tabelle der Branches auf origin im Feld.
 - 2026-12-13, Runde 3c: Mischung entschieden (I18). Löschen: Mülleimer vor lokalen Branches im Menü, „Löschen“ neben „Auschecken“ bei Remote-Branches (I19). Tickets 02 und 11 ergänzt.
-- 2026-12-13, Runde 3d: Diff-Farben Grün/Rot entschieden (I20), jetzt Standard im Clickdummy; Kriterium in git/06 ergänzt. Branch-Linien bleiben Stufentöne wie in git/06 (I21).
+- 2026-12-13, Runde 3d: Diff-Farben Grün/Rot entschieden (I20), jetzt Standard im Clickdummy; Kriterium in git/06 ergänzt. Branch-Linien bleiben Stufentöne wie in git/06 (I21). Knopf „Force Push“ statt „Mit --force-with-lease pushen“ (I22).

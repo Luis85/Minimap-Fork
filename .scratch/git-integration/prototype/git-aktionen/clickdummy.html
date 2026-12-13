@@ -1327,7 +1327,7 @@ function amend() {
     render()
   }
   const tip = repo().tip
-  if (S.ahead === 0 && !S.noUpstream) ask({ title: 'Gepushten Commit ändern?', facts: [['Commit', `<span class="mono">${tip.h.slice(0, 7)}</span> ${esc(tip.s)}`], ['Danach', 'Push nur mit --force-with-lease']], actions: [{ label: 'Commit ändern', kind: 'danger', run }] })
+  if (S.ahead === 0 && !S.noUpstream) ask({ title: 'Gepushten Commit ändern?', facts: [['Commit', `<span class="mono">${tip.h.slice(0, 7)}</span> ${esc(tip.s)}`], ['Danach', 'Push nur als Force Push']], actions: [{ label: 'Commit ändern', kind: 'danger', run }] })
   else run()
 }
 function commitMenu2(anchor) {
@@ -1373,7 +1373,7 @@ function push() {
     return ask({
       title: 'Push abgewiesen',
       facts: [[r.upstreamName, `${r.behind} ${r.behind === 1 ? 'Commit fehlt' : 'Commits fehlen'} lokal`], ['Geht auf dem Remote verloren', `<span class="mono">${esc(r.tip.h.slice(0, 7))}</span> und älter, ersetzt`]],
-      actions: [{ label: 'Mit --force-with-lease pushen', kind: 'danger', run: () => runGit('push', 'Push', `git push --force-with-lease -- origin ${r.branch}`, () => { S.ahead = 0; S.behind = 0; S.diverged = false }, true) }],
+      actions: [{ label: 'Force Push', kind: 'danger', run: () => runGit('push', 'Push', `git push --force-with-lease -- origin ${r.branch}`, () => { S.ahead = 0; S.behind = 0; S.diverged = false }, true) }],
     })
   }
   if (!r.ahead) return

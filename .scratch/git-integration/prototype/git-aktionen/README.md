@@ -45,11 +45,11 @@ Mit `&stress` dazu: 25 lokale Branches, 38 auf origin, lange Namen.
 ## Zum Durchklicken
 
 1. **Vormerken:** ＋ an einer Datei (A, C) oder Kästchen (B); − nimmt zurück. „Alle vormerken“, „Alle zurücknehmen“ an den Gruppen.
-2. **Commit:** Nachricht schreiben, „Commit (n)“ oder ⌘/Strg+Enter. Der Pfeil daneben: „Commit & Push“, „Letzten Commit ändern (Amend)“. Amend auf einem gepushten Commit fragt nach (I10); danach geht Push nur mit `--force-with-lease` (I5).
+2. **Commit:** Nachricht schreiben, „Commit (n)“ oder ⌘/Strg+Enter. Der Pfeil daneben: „Commit & Push“, „Letzten Commit ändern (Amend)“. Amend auf einem gepushten Commit fragt nach (I10); danach geht Push nur als Force Push (`--force-with-lease`) (I5).
 3. **Nachricht vorschlagen:** ✦ im Feld (I10); während es läuft, bricht ✕ ab. Steht schon Text da, fragt es vor dem Ersetzen.
 4. **Fetch, Pull, Push:** im Kopf (A, C) oder in der Knopfzeile (B). Der Befehl steht als Zeile unter dem Kopf, mit „Abbrechen“. Mit „Push fragt nach Passphrase“ klappt ein Terminal auf (I6), Enter macht weiter. „Stand: …“ zeigt den letzten Fetch (I7).
 5. **Pull bei Divergenz** (`#diverged`): „Mergen“, „Rebasen“, „Abbrechen“ (I8).
-6. **Push abgewiesen** (`#force`): „Mit --force-with-lease pushen“ (I5).
+6. **Push abgewiesen** (`#force`): „Force Push“ (I5, I22), führt `git push --force-with-lease` aus.
 7. **Branches:** Klick auf den Branch-Namen (A, C) oder „Branch“ (B). Branches in einem Worktree sind gesperrt (I12). Wechsel mit Änderungen bietet „In Stash legen und wechseln“ (I11); beim Zurückwechseln fragt es, ob der Stash wieder angewendet wird. „Neuer Branch …“ setzt keinen Upstream; der erste Push nutzt `-u` (I14). „Branch löschen …“: bei `codex/reliability-performance-quality` (nicht zusammengeführt) folgt die Rückfrage für `-D` (I5).
 8. **Stashes:** anlegen mit optionaler Nachricht; Klick auf einen Stash: Anwenden, Anwenden und entfernen, Löschen (I15).
 9. **Verwerfen:** ↺ an einer Datei oder an „Geändert“; die Rückfrage nennt die Dateien und neue Dateien eigens (I5).
