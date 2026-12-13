@@ -76,7 +76,10 @@ const read = [
     ['kind']
   ),
   tool('check_capture', 'Capture the visible preview as PNG.'),
-  tool('check_logs', 'Read recent preview console messages.')
+  tool(
+    'check_logs',
+    'Read recent preview console messages and local HTTP methods, paths and response statuses from this grant.'
+  )
 ]
 const test = [
   tool('check_open', 'Navigate to a local path beginning with / on this origin. No query or fragment.', {

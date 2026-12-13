@@ -9,7 +9,7 @@ export const nativePreviewControl = {
   ended: 'Access ended',
   expires: 'Until',
   scope: 'Access level',
-  hint: 'The agent can inspect this local tab, read its console, check visible elements and receive screenshots. Close private content first.',
+  hint: 'The agent can inspect this local tab, see screenshots, read console messages and check local HTTP methods, paths and statuses. Close private content first.',
   caution:
     'The agent can also navigate within this site, click, enter test text, scroll and change the viewport. Actions can change data.',
   failed: 'Unable to update access. Check this tab and your project permissions.',
@@ -21,7 +21,7 @@ export const nativePreviewControl = {
     check_inspect: 'Element details',
     check_expect: 'Expectation',
     check_capture: 'Screenshot',
-    check_logs: 'Console',
+    check_logs: 'Console and network',
     check_open: 'Navigation',
     check_click: 'Click',
     check_type: 'Text input',

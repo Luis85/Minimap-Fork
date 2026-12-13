@@ -261,7 +261,23 @@ it('hält bei erneutem Öffnen nach dem Ende des Fensters nichts aus dem alten B
 
 it('übergibt die Aufnahme über beide IPC-Verträge ausschließlich an das führende Chatfenster', async () => {
   const { preview, scopes, page, second } = setup()
-  const { sessions } = nativeSetup()
+  const { sessions, claude } = nativeSetup('complete')
+  const original = claude.open
+  const replies = [
+    JSON.stringify({ name: 'check_expect', input: { kind: 'route', route: '/' } }),
+    JSON.stringify({ summary: 'Startseite sichtbar' })
+  ]
+  claude.open = (input, emit) =>
+    original(input, (e) => emit(e.kind === 'text-delta' ? { ...e, text: replies.shift()! } : e))
+  const capabilities = claude.capabilities
+  claude.capabilities = async () => {
+    const result = await capabilities()
+    if ('value' in result) {
+      result.value.features.attachments = 'confirmed'
+      result.value.features.references = 'confirmed'
+    }
+    return result
+  }
   const registry = { environmentOf: () => ({ name: 'Test', path: root }) }
   const { call, send } = routeHarness<Page>((router) => {
     routeNative(router, sessions, registry, scopes.scopeOf, undefined, undefined, preview)
@@ -283,6 +299,23 @@ it('übergibt die Aufnahme über beide IPC-Verträge ausschließlich an das füh
   const action = { kind: 'capture', captureId: shot.captureId, epoch: 1, tabId: 't1' } as const
   expect(await call(native.preview, { sessionId, action }, second)).toEqual({ reason: 'busy' })
   expect(await call(native.preview, { sessionId, action }, page)).toHaveProperty('value.image', expect.any(Uint8Array))
+  const permission = await call(
+    native.preview,
+    { sessionId, action: { kind: 'grant', scope: 'observe', tabId: 't1', epoch: 1, confirmed: true } },
+    page
+  )
+  if ('reason' in permission || !permission.value.agent) throw Error('Keine Freigabe')
+  const check = {
+    sessionId,
+    sequence: 0,
+    grantId: permission.value.agent.grantId,
+    model: 'm',
+    effort: null,
+    goal: 'Startseite prüfen'
+  }
+  expect(await call(native.verifyPreview, check, second)).toEqual({ reason: 'busy' })
+  expect(await call(native.verifyPreview, check, page)).toEqual({ value: 'done' })
+  expect(replies).toHaveLength(0)
   send(native.unsubscribe, sessionId, page)
   expect(await call(native.preview, grant, page)).toHaveProperty('reason')
   preview.dispose()
@@ -389,4 +422,28 @@ it('beendet die Freigabe nach 15 Minuten, Absturz oder Verlust des Fensters', as
   } finally {
     vi.useRealTimers()
   }
+})
+
+it('zeigt höchstens 32 HTTP-Ergebnisse und trennt aufeinanderfolgende Freigaben', async () => {
+  const { run, open, host, preview } = setup()
+  const dispose = vi.fn()
+  const watch = vi.fn<NonNullable<typeof host.network>>(() => ({ dispose }))
+  host.network = watch
+  await open()
+  expect(watch).not.toHaveBeenCalled()
+  const grant = { kind: 'grant', tabId: 't1', epoch: 1, scope: 'observe', confirmed: true } as const
+  await run(grant)
+  const old = watch.mock.calls[0]![1]
+  for (let i = 0; i < 35; i++) old({ method: 'GET', status: 200, path: '/api/' + i })
+  const logs = () => run({ kind: 'step', grantId: preview.browserGrant(one)!, name: 'check_logs', input: {} })
+  const first = await logs()
+  expect(first).toHaveProperty('value.step.result.network.length', 32)
+  expect(first).toHaveProperty('value.step.result.network.0.path', '/api/3')
+  await run(grant)
+  expect(dispose).toHaveBeenCalledOnce()
+  old({ method: 'POST', status: 'failed', path: '/old' })
+  expect(await logs()).toHaveProperty('value.step.result.network', [])
+  await run({ kind: 'revoke' })
+  expect(dispose).toHaveBeenCalledTimes(2)
+  preview.dispose()
 })

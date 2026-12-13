@@ -31,7 +31,11 @@ function fakeSession() {
       setDevicePermissionHandler: keep('device'),
       setDisplayMediaRequestHandler: keep('display'),
       on: (event: string, listener: (...args: unknown[]) => void) => events.on(event, listener),
-      webRequest: { onBeforeRequest: keep('request-filter') },
+      webRequest: {
+        onBeforeRequest: keep('request-filter'),
+        onCompleted: keep('completed'),
+        onErrorOccurred: keep('error')
+      },
       protocol: { handle: vi.fn((scheme: string, handler: (...args: never[]) => unknown) => keep(scheme)(handler)) },
       setProxy: vi.fn(async (_config: object) => undefined)
     }
@@ -54,6 +58,76 @@ describe('Quellpolicy an der Gast-Session (Spike 04)', () => {
     const result = await policy.prepareSession(fake.session as never, address)
     return { ...fake, policy, result }
   }
+
+  it('beobachtet nur erlaubte Anfragen des freigegebenen Gastes und behält den einzigen Filter', async () => {
+    const { policy, handlers, session } = await prepared(dev)
+    const filter = handlers['request-filter']!
+    const receive = vi.fn()
+    const begin = (id: number, url: string, webContentsId = 12) => {
+      const decide = vi.fn()
+      filter({ id, url, webContentsId } as never, decide as never)
+      return decide.mock.calls[0]?.[0]
+    }
+    const origin = 'http://127.0.0.1:5173'
+    const url = origin + '/app.js?token=private#fragment'
+    expect(begin(1, url)).toEqual({ cancel: false })
+    const subscription = policy.network?.(session as never, 12, origin, receive)
+    expect(handlers['request-filter']).toBe(filter)
+    expect(policy.network?.(session as never, 12, origin, receive)).toBeUndefined()
+    const finish = handlers['completed']!
+    const success = {
+      url,
+      method: 'GET',
+      statusCode: 200,
+      webContentsId: 12,
+      responseHeaders: { secret: 'hidden' },
+      referrer: 'private'
+    }
+    finish({ ...success, id: 1 } as never)
+    begin(2, url, 13)
+    finish({ ...success, id: 2 } as never)
+    expect(begin(3, 'https://other.invalid/app.js')).toEqual({ cancel: true })
+    finish({ ...success, id: 3 } as never)
+    expect(receive).not.toHaveBeenCalled()
+    begin(4, url)
+    finish({ ...success, id: 4 } as never)
+    begin(5, url)
+    handlers['error']!({ ...success, id: 5, error: 'private', method: 'POST', uploadData: ['secret'] } as never)
+    expect(receive.mock.calls).toEqual([
+      [{ method: 'GET', path: '/app.js', status: 200 }],
+      [{ method: 'POST', path: '/app.js', status: 'failed' }]
+    ])
+    begin(6, url)
+    subscription?.dispose()
+    expect(handlers['completed']).toBeNull()
+    expect(handlers['error']).toBeNull()
+    finish({ ...success, id: 6 } as never)
+    expect(handlers['request-filter']).toBe(filter)
+    expect(receive).toHaveBeenCalledTimes(2)
+  })
+
+  it('verwirft fremde oder nicht darstellbare Pfade, Anmeldedaten und überzählige offene Anfragen', async () => {
+    const { policy, handlers, session } = await prepared(dev)
+    const origin = 'http://127.0.0.1:5173'
+    const receive = vi.fn()
+    const filter = handlers['request-filter']!
+    expect(policy.network?.(session as never, 1, 'https://other.invalid', receive)).toBeUndefined()
+    const sub = policy.network?.(session as never, 1, origin, receive)
+    const start = (id: number) => filter({ id, url: origin + '/test', webContentsId: 1 } as never, vi.fn() as never)
+    const done = (id: number, url: string, method = 'GET') =>
+      handlers['completed']!({ id, url, method, webContentsId: 1, statusCode: 403 } as never)
+    for (let i = 1; i <= 129; i++) start(i)
+    done(1, origin + '/test')
+    done(2, origin + '/a', 'PRIVATE')
+    done(3, origin + '/secret-key')
+    done(4, 'http://user:password@127.0.0.1:5173/private')
+    done(5, 'invalid')
+    done(6, 'http://127.0.0.1:9999/private')
+    done(7, origin + '/to%6ben/private')
+    done(8, origin + '/api/foo')
+    expect(receive).toHaveBeenCalledExactlyOnceWith({ method: 'GET', path: '/api/foo', status: 403 })
+    sub?.dispose()
+  })
 
   it('lehnt jedes Recht, Gerät, jede Bildschirmaufnahme, Geräteauswahl und jeden Download ab', async () => {
     const { handlers, events } = await prepared(dev)

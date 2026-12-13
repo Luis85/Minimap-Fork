@@ -25,6 +25,7 @@ interface BrowserHostOptions {
 }
 
 interface Tab {
+  previewOrigin: string | undefined
   owner: BrowserOwner
   guest: Guest
   partition: string
@@ -59,6 +60,7 @@ export function electronBrowserHost({
     if (!prepared.has(partition)) prepared.set(partition, policy.prepareSession(guestSession, address))
     partitions.acquire(partition)
     const tab: Tab = {
+      previewOrigin: address.kind === 'url' && address.isolation === tabId ? address.origin : undefined,
       owner,
       partition,
       guest: createGuest({
@@ -123,6 +125,11 @@ export function electronBrowserHost({
   const tabOf = (tabId: TabId): Tab | undefined => tabs.get(tabId)
 
   return {
+    network(tabId, receive) {
+      const tab = tabOf(tabId)
+      if (!tab?.previewOrigin) return
+      return policy.network?.(session.fromPartition(tab.partition), tab.guest.id, tab.previewOrigin, receive)
+    },
     async open(owner, { tabId, address }) {
       if (tabs.has(tabId)) return refused('failed')
       if ([...tabs.values()].filter((tab) => tab.owner.id === owner.id).length >= MAX_BROWSER_TABS)

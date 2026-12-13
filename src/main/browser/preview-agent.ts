@@ -5,6 +5,7 @@ import type { PreviewAgent, PreviewRequest, PreviewState } from '../../shared/se
 import { asObject } from '../../shared/util/as-object'
 import { readCheckRef } from '../../shared/studio/check-tab'
 import type { Page } from '../ports/page'
+import type { NetworkNotice } from '../ports/browser-host'
 import type { WindowScope } from '../page/window-scope'
 import type { previewGuests } from './preview-guests'
 import { toolsFor, stepInput, type Step } from './preview-tools'
@@ -21,6 +22,7 @@ type Grant = {
   refs: Set<string>
   close: () => void
   log: string
+  network: NetworkNotice[]
 }
 const denied = { step: { reason: 'approval-revoked' } } as const
 const invalid = { step: { reason: 'invalid' } } as const
@@ -82,7 +84,7 @@ async function action(
   const { name, input } = step
   const document = { tabId, documentEpoch }
   if ('ref' in input && !validRef(grant, input.ref, documentEpoch)) return stale
-  if (name === 'check_logs') return { step: { ok: true, result: { console: grant.log } } }
+  if (name === 'check_logs') return { step: { ok: true, result: { console: grant.log, network: [...grant.network] } } }
   if (name === 'check_inspect') return inspect(guests, grant, input.ref, documentEpoch)
   if (name === 'check_type' || name === 'check_scroll' || name === 'check_viewport') {
     const data = interaction(step, grant, documentEpoch)
@@ -177,9 +179,15 @@ export function previewAgent(guests: Guests) {
       scope.disown(cleanup)
       clearTimeout(timer)
       if (active.get(sessionId) === grant) active.delete(sessionId)
+      network?.dispose()
     }
     const cleanup = { dispose: close }
-    const grant: Grant = { agent, binding, guest, refs: new Set(), close, log: '' }
+    const grant: Grant = { agent, binding, guest, refs: new Set(), close, log: '', network: [] }
+    const network = guests.host.network?.(request.tabId, (item) => {
+      if (current(sessionId) !== grant) return
+      grant.network.push(item)
+      if (grant.network.length > 32) grant.network.shift()
+    })
     const timer = setTimeout(close, maxAge)
     timer.unref?.()
     active.set(sessionId, grant)

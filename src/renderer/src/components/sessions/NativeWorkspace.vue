@@ -3,25 +3,16 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { Monitor, Files, Users, ListChecks, PanelRightClose, PanelRightOpen } from '@lucide/vue'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
-import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
-import type { NativePlan } from '../../../../shared/sessions/native-plan'
-import type { Draft } from '../../sessions/native-queue'
 import { useNativeDesk, type Companion } from '../../composables/use-native-desk'
 import { useMessages } from '../../composables/use-i18n'
 import NativeCompanions from './NativeCompanions.vue'
-const props = defineProps<{
-  sessionId: SessionId
-  snapshot: NativeSnapshot | undefined
-  draft: Draft
-  title: string
-  cwd?: string | undefined
-  capabilities: NativeCapabilities | undefined
-  disabled: boolean
-  busy: boolean
-  planPanel:
-    | { plan: NativePlan; draft: Draft; locked: boolean; capabilities: NativeCapabilities | undefined }
-    | undefined
-}>()
+import type { DeskProps } from '../../composables/use-native-desk'
+const props = defineProps<
+  DeskProps & {
+    sessionId: SessionId
+    snapshot: NativeSnapshot | undefined
+  }
+>()
 const emit = defineEmits<{ focus: []; implement: []; dismiss: [] }>()
 const messages = useMessages()
 const t = computed(() => ({ ...messages.value.nativeActions, ...messages.value.nativeDesk }))

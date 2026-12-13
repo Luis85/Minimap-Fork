@@ -114,7 +114,9 @@ const worktreePath = computed(() => {
   const path = session.value?.worktree
   return worktrees.worktrees.some((known) => known.path === path) ? path : undefined
 })
-/** Geteilt und dieses Feld hat die Tastatur: Die Kopfzeile ist hervorgehoben. */
+const showSplit = computed(() => !!props.sessionId || placeholderButtons.value)
+const showMenu = computed(() => props.pane !== undefined || !!session.value)
+/** Bei geteilter Ansicht hebt der Tastaturfokus dieses Feld hervor. */
 const active = computed(() => mainView.isSplit && props.pane !== undefined && mainView.activePane === props.pane)
 </script>
 
@@ -155,7 +157,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           {{ t.environment.sessionHeader.takeOver }}
         </button>
         <ResumeButton :session="session" />
-        <SplitSessionButton v-if="sessionId || placeholderButtons" :pane="pane" :disabled="!sessionId" />
+        <SplitSessionButton v-if="showSplit" :pane="pane" :disabled="!sessionId" />
         <MaximizeButton :pane="pane" />
         <!-- Bis die Session bekannt ist, steht ⋯ schon da, ausgegraut. -->
         <button
@@ -168,7 +170,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           <AppIcon name="more" />
         </button>
         <PaneMenu
-          v-else-if="pane !== undefined || session"
+          v-else-if="showMenu"
           ref="paneMenu"
           :pane="pane"
           :session="session"

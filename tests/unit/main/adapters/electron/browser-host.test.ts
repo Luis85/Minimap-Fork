@@ -13,6 +13,25 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers())
 
 describe('View-Adapter: Öffnen und Partition (S9, S16)', () => {
+  it('ermöglicht die Netzwerkbeobachtung ausschließlich im isolierten Prüftab', async () => {
+    const { open, host, policy, view } = setup()
+    const network = vi.fn()
+    Object.assign(policy, { network })
+    const receive = vi.fn()
+    await open()
+    host.network?.('t1', receive)
+    expect(network).not.toHaveBeenCalled()
+    const address = { ...dev, isolation: 'check' }
+    await open('check', address)
+    host.network?.('check', receive)
+    expect(network).toHaveBeenCalledExactlyOnceWith(
+      view().options.webPreferences['session'],
+      view().webContents.id,
+      dev.origin,
+      receive
+    )
+    await host.closeScope(owner)
+  })
   it('beschränkt die Konsolenausgabe auf den aktuellen Gast und die zulässige Länge', async () => {
     const line = vi.fn()
     const { open, view, host } = setupWith(electronBrowserHost, line)

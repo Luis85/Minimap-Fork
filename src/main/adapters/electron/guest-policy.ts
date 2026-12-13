@@ -28,8 +28,10 @@ import { FRAME_CSP } from '../../../shared/preview-frame'
 import type { BrowserOwner, GuestAddress } from '../../ports/browser-host'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { DenyProxy } from './guest-proxy'
+import { guestNetwork } from './guest-network'
 
 export interface GuestPolicy {
+  network?: ReturnType<typeof guestNetwork>['watch']
   /** Die flüchtige Partition der registrierten Quelle, nie mit `persist:`. */
   partitionOf(owner: BrowserOwner, address: GuestAddress): string
   /** Die Adresse, die der Gast lädt, oder warum nicht. */
@@ -99,18 +101,22 @@ interface PolicyParts {
 }
 
 export function createSourcePolicy({ files, proxy }: PolicyParts): GuestPolicy {
+  const network = guestNetwork()
   /** Gäste, an deren Debugger die Abfangregeln schon hören (das Hören bleibt über ein neues Anhängen). */
   const listening = new WeakSet<WebContents>()
 
   return {
     partitionOf,
+    network: network.watch,
     urlOf: (_owner, address) => guestUrlOf(address),
     async prepareSession(session, address) {
       denyEverything(session)
       // Ohne Filter: alle Schemata, auch Anfragen von Service Workern.
-      session.webRequest.onBeforeRequest((details, decide) =>
-        decide({ cancel: !allowsGuestRequest(address, details.url) })
-      )
+      session.webRequest.onBeforeRequest((details, decide) => {
+        const cancel = !allowsGuestRequest(address, details.url)
+        if (!cancel) network.started(session, details.id, details.webContentsId)
+        decide({ cancel })
+      })
       if (address.kind === 'file')
         session.protocol.handle(GUEST_SCHEME, (request) => fileResponse(files, address, request.url))
       const port = await proxy.port()

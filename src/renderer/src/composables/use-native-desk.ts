@@ -1,8 +1,22 @@
+import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
+import type { NativePlan } from '../../../shared/sessions/native-plan'
+import type { Draft } from '../sessions/native-queue'
 import { computed, ref, provide, watch, type InjectionKey } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import { useSettingsStore } from '../stores/settings'
 import { useRightSidebarStore } from '../stores/right-sidebar'
 
+export interface DeskProps {
+  draft: Draft
+  title: string
+  cwd?: string | undefined
+  capabilities: NativeCapabilities | undefined
+  disabled: boolean
+  busy: boolean
+  planPanel:
+    | { plan: NativePlan; draft: Draft; locked: boolean; capabilities: NativeCapabilities | undefined }
+    | undefined
+}
 export type Companion = 'preview' | 'changes' | 'team' | 'plan'
 export const deskKey: InjectionKey<{ show: (id: Companion | 'terminal', trigger?: HTMLElement | null) => void }> =
   Symbol()

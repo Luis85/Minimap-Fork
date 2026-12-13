@@ -4,30 +4,21 @@ import { X } from '@lucide/vue'
 import type { Companion } from '../../composables/use-native-desk'
 import { useMessages } from '../../composables/use-i18n'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
-import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
-import type { NativePlan } from '../../../../shared/sessions/native-plan'
-import type { Draft } from '../../sessions/native-queue'
 
 const NativePreview = defineAsyncComponent(() => import('./NativePreview.vue'))
 const NativeTeam = defineAsyncComponent(() => import('./NativeTeam.vue'))
 const NativeChangesDialog = defineAsyncComponent(() => import('./NativeChangesDialog.vue'))
 const NativePlanPanel = defineAsyncComponent(() => import('./NativePlanPanel.vue'))
 
-const props = defineProps<{
-  active: Companion
-  visited: Companion[]
-  collapsed: boolean
-  snapshot: NativeSnapshot
-  draft: Draft
-  title: string
-  cwd?: string | undefined
-  capabilities: NativeCapabilities | undefined
-  disabled: boolean
-  busy: boolean
-  planPanel:
-    | { plan: NativePlan; draft: Draft; locked: boolean; capabilities: NativeCapabilities | undefined }
-    | undefined
-}>()
+import type { DeskProps } from '../../composables/use-native-desk'
+const props = defineProps<
+  DeskProps & {
+    active: Companion
+    visited: Companion[]
+    collapsed: boolean
+    snapshot: NativeSnapshot
+  }
+>()
 const emit = defineEmits<{ finish: [key: Companion, focus?: boolean]; implement: []; dismiss: [] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeDesk)

@@ -100,7 +100,13 @@ export type GuestControl = (
   action: GuestInteraction,
   allowed: () => boolean
 ) => Promise<true | Refused<BrowserReason>>
+export interface NetworkNotice {
+  method: string
+  status: number | 'failed'
+  path: string
+}
 export interface BrowserHost {
+  network?(tabId: TabId, receive: (item: NetworkNotice) => void): Disposable | undefined
   open(
     owner: BrowserOwner,
     tab: { tabId: TabId; slot: number; address: GuestAddress }
