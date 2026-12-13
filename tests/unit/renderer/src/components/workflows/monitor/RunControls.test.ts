@@ -51,6 +51,22 @@ it('bietet nach dem Abgleich nur die konfigurierte Rücknahme an und führt sie 
   expect(change).not.toHaveBeenCalled()
   expect(wrapper.text()).toContain('Neu starten')
   expect(wrapper.text()).toContain('Abzweigen')
+  const store = useWorkflowRunsStore()
+  store.items = [
+    {
+      run: {
+        ...run,
+        runId: 'next',
+        checkpoints: [{ ...point, kind: 'restart' }],
+        source: { kind: 'restart', runId: run.runId, sequence: point.sequence }
+      },
+      usage: []
+    }
+  ]
+  await wrapper.vm.$nextTick()
+  expect(wrapper.text()).not.toContain('Neu starten')
+  expect(wrapper.text()).toContain('Abzweigen')
+  store.items = []
   const singleTask = { ...run, testNodeId: 'job' }
   await wrapper.setProps({ run: singleTask })
   expect(wrapper.find('[data-action=compensate]').exists()).toBe(false)

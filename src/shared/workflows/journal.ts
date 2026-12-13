@@ -66,6 +66,15 @@ const snapshot = v.object({
 })
 export type WorkflowRun = v.InferOutput<typeof snapshot>
 
+/** Auch alte Journale ohne source.kind kennzeichnen den Neustart am ersten Prüfpunkt. */
+export function restartedFrom(run: WorkflowRun, point: { runId: string; sequence: number }) {
+  return (
+    run.checkpoints[0]?.kind === 'restart' &&
+    run.source?.runId === point.runId &&
+    run.source.sequence === point.sequence
+  )
+}
+
 function validCheckpoint(run: WorkflowRun, entry: WorkflowCheckpoint, index: number, nodes: Set<string>) {
   const { state } = entry
   if (entry.sequence !== index + 1 || state.runId !== run.runId) return false

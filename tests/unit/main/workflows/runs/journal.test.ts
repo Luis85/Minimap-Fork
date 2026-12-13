@@ -49,6 +49,17 @@ function start() {
 }
 
 describe('Lokales Laufjournal', () => {
+  it.each(['complete', 'ask', 'unknown'] as const)('verbraucht die Neustartquelle auch nach %s dauerhaft', (kind) => {
+    const { api, ref } = start()
+    value(api.apply({ ...ref, kind: 'complete' }, 1))
+    value(api.restart('r', 2, 'next'))
+    const command = { ...ref, runId: 'next' }
+    value(api.apply(kind === 'ask' ? { ...command, kind, questionId: 'q' } : { ...command, kind }, 1))
+    const restored = fresh()
+    expect(restored.restart('r', 2, 'replay')).toEqual({ reason: 'duplicate' })
+    expect(restored.get('replay')).toEqual({ reason: 'missing' })
+    if (kind === 'complete') expect(value(restored.restart('next', 2, 'later')).commands).toHaveLength(1)
+  })
   it('hält Fassung und Schritt vor dem Auftrag fest und verhindert konkurrierende Antworten', () => {
     const { api, ref, result } = start()
     const other = fresh()

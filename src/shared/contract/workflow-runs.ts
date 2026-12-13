@@ -25,6 +25,7 @@ const reason = v.picklist([
   'invalidDefinition',
   'invalidState',
   'unsafeRestart',
+  'effectPending',
   'invalidTransition',
   'conflict',
   'missing',

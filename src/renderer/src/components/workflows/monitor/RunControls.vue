@@ -2,7 +2,7 @@
 import RunPendingActions from './RunPendingActions.vue'
 import { compensations } from '../../../../../shared/workflows/compensation'
 import { computed } from 'vue'
-import type { WorkflowRun, WorkflowCheckpoint } from '../../../../../shared/workflows/journal'
+import { restartedFrom, type WorkflowRun, type WorkflowCheckpoint } from '../../../../../shared/workflows/journal'
 import type { RunControl } from '../../../../../shared/contract/workflow-runs'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useViewStore } from '../../../stores/view'
@@ -18,6 +18,7 @@ const live = computed(() => props.run.checkpoints.length === props.point.sequenc
 const ended = computed(() => ['completed', 'stopped', 'cancelled'].includes(props.point.state.status))
 const repeat = computed(() => ended.value || ['failed', 'rejected'].includes(props.point.state.status))
 const reference = computed(() => ({ runId: props.run.runId, sequence: props.point.sequence }))
+const restarted = computed(() => store.items.some(({ run }) => restartedFrom(run, reference.value)))
 const singleTask = computed(() => 'testNodeId' in props.run && !!props.run.testNodeId)
 const offers = computed(() =>
   live.value && !singleTask.value ? compensations(props.run.definition, props.point.state) : []
@@ -27,7 +28,7 @@ const commands = computed(() => {
   if (live.value && !ended.value)
     list.push(props.point.state.status === 'paused' ? 'resume' : 'pause', 'stop', 'cancel')
   if (singleTask.value) return list
-  if (live.value && repeat.value) list.push('restart')
+  if (live.value && repeat.value && !restarted.value) list.push('restart')
   list.push('fork')
   return list
 })
