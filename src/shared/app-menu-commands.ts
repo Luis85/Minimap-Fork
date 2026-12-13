@@ -198,6 +198,17 @@ export type MainCommandId = Exclude<AppMenuCommandId, WindowCommandId | 'languag
 
 export type GoCommandId = `go-${GoCommand}`
 
+/**
+ * Was die Oberfläche über `app.runCommand` ausführen darf (suche/02): jeder Befehl des
+ * Menüs außer „Sprache“ (ein Untermenü) und „Automatisch speichern“ (ein Häkchen, das
+ * Electron beim Klick umlegt).
+ */
+export type RunnableCommandId = Exclude<AppMenuCommandId, 'language' | 'auto-save'>
+
+export const runnableCommandIds = appMenuIds.filter(
+  (id): id is RunnableCommandId => id !== 'language' && id !== 'auto-save'
+) as [RunnableCommandId, ...RunnableCommandId[]]
+
 /** Die Kürzel eines Befehls des App-Menüs als Accelerator dieses Systems; leer ohne Kürzel. */
 export function appMenuKeys(host: PlatformId, id: AppMenuCommandId): string {
   const keys = (appMenuCommands[id] as AppMenuCommand).keys

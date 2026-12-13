@@ -102,6 +102,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
       options: { models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null })), profiles: [] }
     }
   }))
+  // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.
+  fake.answer(contract.recent.list, () => [])
+  fake.answer(contract.environments.recent, () => [])
   fake.answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
   fake.answer(contract.inbox.search, () => [])
   fake.answer(contract.inbox.viewMemory, initialMemory)

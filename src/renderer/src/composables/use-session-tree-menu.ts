@@ -1,4 +1,4 @@
-import { computed, nextTick, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import { menuEntries, treeHeadingCommands, type TreeHeadingState } from '../../../shared/commands'
 import type { Session } from '../../../shared/session'
 import { api } from '../app/api'
@@ -21,7 +21,6 @@ interface TreeMenuDeps {
   focusRow: (key: string | undefined) => void
   focusTree: () => void
   hideTip: () => void
-  searching: ComputedRef<boolean>
   labelOf: (row: TreeRow) => string
   openSession: (session: Session) => void
   toggle: (row: TreeRow) => void
@@ -117,7 +116,6 @@ export function useSessionTreeMenu(deps: TreeMenuDeps) {
     const state: TreeHeadingState = {
       kind: node.kind === 'hosted' || node.kind === 'session' || node.kind === 'shell' ? 'other' : node.kind,
       expanded: row.expanded,
-      searching: deps.searching.value,
       count: sessions.length,
       archiving: !!fold && deps.archivingFolds.value.has(fold.key),
       startBlocked: feature?.sunset ? t.value.workflow.features.menu.sunset : startup.sessionBlockText

@@ -31,6 +31,7 @@ import { start } from './start'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workspace } from './workspace'
+import { search } from './search'
 
 export const de = {
   nativeChanges,
@@ -74,7 +75,8 @@ export const de = {
   inboxProfile,
   inboxAccess,
   inboxJobs,
-  sidebar
+  sidebar,
+  search
 }
 
 export type Messages = typeof de

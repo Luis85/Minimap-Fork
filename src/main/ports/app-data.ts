@@ -23,7 +23,8 @@ export const APP_FILES = {
   inboxBackground: 'inbox-background.json',
   inboxView: 'inbox-view.json',
   inboxTemplates: 'inbox-templates.json',
-  inboxDrafts: 'inbox-drafts.json'
+  inboxDrafts: 'inbox-drafts.json',
+  recentItems: 'recent-items.json'
 } as const
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.

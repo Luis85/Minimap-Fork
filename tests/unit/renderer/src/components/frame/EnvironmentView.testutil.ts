@@ -27,12 +27,10 @@ const TileStub = defineComponent({
   }
 })
 
-export const searchSessions = vi.fn(() => Promise.resolve())
-
 /** Die Seitenleiste hat eigene Tests; die Umgebung ruft nur ihre Methoden. */
 const SidePanelStub = defineComponent({
   setup(_props, { expose }) {
-    expose({ show: () => Promise.resolve(), focusCurrent: () => Promise.resolve(), reveal: () => {}, searchSessions })
+    expose({ show: () => Promise.resolve(), focusCurrent: () => Promise.resolve(), reveal: () => {} })
     return () => h('div', { class: 'side-panel-stub' })
   }
 })

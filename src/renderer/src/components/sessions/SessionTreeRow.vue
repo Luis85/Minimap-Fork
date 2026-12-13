@@ -13,12 +13,10 @@ import type { TreeNode, TreeRow } from '../../sessions/session-tree'
 import { collapsedSessionActivity } from '../../sessions/tree-activity'
 import { statusClass, sessionStatusWord } from '../../sessions/status'
 import { providerLabel, providerName, providerOf } from '../../sessions/session-identity'
-import MarkedText from './MarkedText.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{
   row: TreeRow<Session>
-  query: string
   /** Trägt den wandernden Tabindex. */
   active: boolean
   current: boolean
@@ -144,17 +142,13 @@ function ticketClicked(event: MouseEvent): void {
       badge.symbol
     }}</span>
     <span class="title">
-      <template v-if="entryTitle !== undefined">
-        <MarkedText :text="entryTitle" :query="query" />
-        <span v-if="sessionSuffix" class="in-field-label"> · {{ sessionSuffix }}</span>
-      </template>
+      <template v-if="entryTitle !== undefined"
+        >{{ entryTitle }}<span v-if="sessionSuffix" class="in-field-label"> · {{ sessionSuffix }}</span></template
+      >
       <template v-else-if="node.kind === 'ticket'">
         <template v-if="node.featureTitle">{{ node.featureTitle }} › </template>
         <span class="number">{{ node.ticket.number }}</span>
-        {{ ' '
-        }}<span class="ticket-title" @click="ticketClicked"
-          ><MarkedText :text="node.ticket.title" :query="query"
-        /></span>
+        {{ ' ' }}<span class="ticket-title" @click="ticketClicked">{{ node.ticket.title }}</span>
       </template>
       <template v-else-if="node.kind === 'fold'">{{ t.sidebar.ended(node.children.length) }}</template>
       <template v-else>{{ node.title }}</template>

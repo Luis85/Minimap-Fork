@@ -4,15 +4,12 @@ import { drawerWidth } from '../frame/sidebar-width'
 import { closesDrawerOn } from '../frame/workspace-view'
 import { useDrawerStore } from '../stores/drawer'
 import { useSidebarStore } from '../stores/sidebar'
-import { useViewStore } from '../stores/view'
-import { useKeys, type KeyContext } from './use-keys'
 import { useWindowKey } from './use-window-key'
 
 /** Was die Schublade an der Seitenleiste (`SidePanel.vue`) aufruft. */
 interface SidebarPanel {
   show(tab: SidebarTab, focus: boolean): Promise<void>
   focusCurrent(): Promise<void>
-  searchSessions(): Promise<void>
 }
 
 /**
@@ -25,7 +22,6 @@ interface SidebarPanel {
 export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWorkspace: () => boolean) {
   const drawer = useDrawerStore()
   const sidebar = useSidebarStore()
-  const mainView = useViewStore()
   const layout = matchMedia('(max-width: 760px)')
   drawer.narrow = layout.matches
   drawer.open = false
@@ -60,17 +56,6 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   async function showSidebarTab(tab: SidebarTab): Promise<void> {
     await revealSidebar()
     await panel()?.show(tab, true)
-  }
-
-  /**
-   * Strg+F sucht Sessions, außer in der Feature-Übersicht und im fokussierten Agentengespräch.
-   * Mit dem Fokus in der Seitenleiste gilt auch dort die Session-Suche.
-   */
-  function searchesSessions({ target }: KeyContext): boolean {
-    if (target instanceof Element && target.closest('.native-chat:not(.inspecting)')) return false
-    if (!inSidebar(target) && mainView.workflowView === 'features') return false
-    void revealSidebar().then(() => panel()?.searchSessions())
-    return true
   }
 
   /**
@@ -120,8 +105,6 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     },
     { capture: true }
   )
-  // Strg+F im Erfassen: vor dem Terminal und vor der Suche der Feature-Übersicht.
-  useKeys({ 'sessions-search': searchesSessions }, { capture: true })
 
   function dismissDrawer(): void {
     if (drawer.rightDrawerVisible) drawer.closeRightDrawer(true)

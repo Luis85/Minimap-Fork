@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
+import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
 import { queryTerms } from '../../../../shared/agent-inbox/inbox-search'
 import { inboxFilters, type InboxFilter } from '../../../../shared/agent-inbox/view-memory'
 import { useInboxViewStore } from '../../stores/inbox-view'
@@ -14,6 +15,9 @@ const memory = useInboxViewStore()
 const t = useMessages()
 const options = ref(false)
 const terms = computed(() => queryTerms(search.value))
+const searchField = useTemplateRef('searchField')
+// Strg+F fokussiert die Suche (suche/07, Q13); schmal weicht dafür der Chat wie bei der Taste der Inbox.
+const searchKey = useInboxSearchKey(searchField, () => memory.configure({ conversation: false, details: false }))
 function remove(index: number) {
   search.value = terms.value
     .filter((_, i) => i !== index)
@@ -51,14 +55,19 @@ const counts = computed(() => ({
       @choose="filter = $event"
       @search="search = $event"
     />
-    <input
-      maxlength="1000"
-      v-model="search"
-      class="search"
-      type="search"
-      :placeholder="t.inbox.search"
-      :aria-label="t.inbox.search"
-    />
+    <span class="search-field">
+      <input
+        ref="searchField"
+        maxlength="1000"
+        v-model="search"
+        class="search"
+        type="search"
+        :placeholder="t.inbox.search"
+        :aria-label="t.inbox.search"
+        :aria-keyshortcuts="searchKey.shortcuts"
+      />
+      <kbd v-if="!search" class="key-hint field-key" aria-hidden="true">{{ searchKey.label }}</kbd>
+    </span>
     <div v-if="terms.some((term) => term.key)" class="chips">
       <template v-for="(term, index) in terms" :key="index">
         <button
@@ -123,7 +132,7 @@ const counts = computed(() => ({
   min-width: 0;
   width: 100%;
   min-height: 34px;
-  padding: 6px 8px;
+  padding: 6px 64px 6px 8px;
   border: 1px solid var(--field-line);
   border-radius: var(--radius-m);
   color: var(--text);

@@ -105,7 +105,7 @@ nordlicht(({ openProject, start, startPage }) => {
 
       // Die Suche steht in der Titelzeile (app-rahmen/28), die bei offener Schublade `inert` ist: Das Kürzel (der Eintrag im Menü) öffnet sie.
       await host.menu.click(['Datei', 'Datei suchen …'], { window: projectName })
-      await expect(find('dialog.file-search input')).toBeFocused()
+      await expect(find('dialog.app-search input')).toBeFocused()
       await keys(Key.Escape)
       await expect(toggle()).toHaveAttribute('aria-expanded', 'true')
 

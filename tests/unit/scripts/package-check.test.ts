@@ -1,9 +1,15 @@
 // Die Auswahl des Programmpfads je System (technik/184) und der Stand von node-pty, ohne Paket.
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { jobObjectProblem, macProgramPath, nodePtyVersionProblem } from '../../../scripts/lib/package-check.mjs'
+import {
+  jobObjectProblem,
+  macProgramPath,
+  nodePtyVersionProblem,
+  ripgrepProblem,
+  ripgrepProgram
+} from '../../../scripts/lib/package-check.mjs'
 
 describe('Job-Objekt im Windows-Paket (terminal/58)', () => {
   it('akzeptiert nur dieselben Bytes, auch bei gleicher Größe', ({ onTestFinished }) => {
@@ -51,5 +57,25 @@ describe('nodePtyVersionProblem', () => {
     expect(nodePtyVersionProblem(folder(), '1.2.0')).toBe(
       'node-pty im Paket ist nicht vorhanden, package.json legt 1.2.0 fest'
     )
+  })
+})
+
+describe('ripgrepProblem (suche/06)', () => {
+  const folders: string[] = []
+  afterEach(() => folders.splice(0).forEach((made) => rmSync(made, { recursive: true, force: true })))
+
+  it('findet rg.exe unter Windows und rg sonst außerhalb des asar-Archivs, nennt ein fehlendes', () => {
+    const resources = mkdtempSync(join(tmpdir(), 'minimap-ripgrep-'))
+    folders.push(resources)
+    expect(ripgrepProgram(resources, 'win32-x64')).toBe(
+      join(resources, 'app.asar.unpacked', 'node_modules', '@vscode', 'ripgrep-win32-x64', 'bin', 'rg.exe')
+    )
+    expect(ripgrepProblem(resources, 'linux-x64')).toBe(
+      `Im Paket fehlt ripgrep: ${ripgrepProgram(resources, 'linux-x64')}`
+    )
+    const program = ripgrepProgram(resources, 'linux-x64')
+    mkdirSync(join(program, '..'), { recursive: true })
+    writeFileSync(program, '')
+    expect(ripgrepProblem(resources, 'linux-x64')).toBeUndefined()
   })
 })

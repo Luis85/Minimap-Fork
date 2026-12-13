@@ -5,7 +5,8 @@ import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
-import type { MenuHost } from '../ports/menu-host'
+import type { TextSearch } from '../ports/text-search'
+import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
@@ -31,6 +32,7 @@ export interface AppParts extends InboxPorts {
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
   watcher: FileWatcher
+  textSearch: TextSearch
   gitFiles: GitFiles & WorktreeFiles & PreparationFiles
   /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
   gitCli: GitCli
@@ -54,7 +56,7 @@ export interface AppParts extends InboxPorts {
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, technik/169). */
   menus: MenuHost
   /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */
-  menu(parts: MenuParts): Disposable
+  menu(parts: MenuParts): Disposable & AppCommands
   /** Die Performance-Aufzeichnung im Ordner `diagnostics` der App-Daten (Port `Diagnostics`). */
   diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
   /**

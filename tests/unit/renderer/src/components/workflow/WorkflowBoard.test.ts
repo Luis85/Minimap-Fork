@@ -327,6 +327,25 @@ describe('WorkflowBoard', () => {
     expect(useWorkflowDialogsStore().current?.kind === 'new-ticket').toBe(true)
   })
 
+  it('Strg+F springt in die Suche, auch aus einem anderen Feld heraus (suche/07, Q13)', async () => {
+    const { wrapper, api } = await mountBoard()
+    const field = document.createElement('input')
+    document.body.append(field)
+    field.focus()
+    const mac = api.host.id === 'darwin'
+    const event = new KeyboardEvent('keydown', {
+      key: 'f',
+      ctrlKey: !mac,
+      metaKey: mac,
+      bubbles: true,
+      cancelable: true
+    })
+    field.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(wrapper.get('input[type="search"]').element)
+    field.remove()
+  })
+
   it('„Neue Session“ startet die Vorlage des Boards, Alt+Klick mit Optionen', async () => {
     const { wrapper } = await mountBoard()
     const start = vi.spyOn(useWorkflowBoardStore(), 'startBoardSession').mockResolvedValue()
