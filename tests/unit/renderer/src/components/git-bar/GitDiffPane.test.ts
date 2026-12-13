@@ -70,4 +70,21 @@ describe('GitDiffPane (git/06, git-integration I20)', () => {
     unmount?.()
     expect((await mountDiff(() => ({ ok: false, reason: 'missing' }))).wrapper.text()).toContain('Kein Git gefunden')
   })
+
+  it('zeigt für eine Datei aus einem Stash stash@{n} als Herkunft (git-integration/10)', async () => {
+    const api = createFakeApi()
+    api.answer(contract.gitBar.diff, () => ({
+      ok: true,
+      patch: 'diff --git a/a.ts b/a.ts\n@@ -1 +1 @@\n-alt\n+neu\n',
+      truncated: false
+    }))
+    const { wrapper } = mountWithApp(GitDiffPane, {
+      api,
+      props: { pane: 'p1' as PaneId, target: { kind: 'stash', index: 2, hash: HASH, path: 'src/a.ts', from: null } },
+      stubs: { PaneActions: true }
+    })
+    unmount = () => wrapper.unmount()
+    await flushPromises()
+    expect(wrapper.get('.facts').text()).toContain('stash@{2}')
+  })
 })

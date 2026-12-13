@@ -35,8 +35,8 @@ const sidebarWidth = v.optional(
   null
 )
 
-/** Die Abschnitte der Git-Leiste, die sich zuklappen lassen (git/06). */
-export const GIT_BAR_SECTIONS = ['changes', 'history'] as const
+/** Die Abschnitte der Git-Leiste, die sich zuklappen lassen (git/06, „Stashes“ git-integration/10). */
+export const GIT_BAR_SECTIONS = ['changes', 'stashes', 'history'] as const
 
 /**
  * Die Git-Leiste einer Umgebung (git/06): offen, gezogene Breite (`null`: keine
@@ -49,8 +49,12 @@ const gitBar = v.object({
     null
   ),
   firstParent: v.optional(v.boolean(), false),
-  collapsed: v.optional(
-    v.pipe(v.array(v.picklist(GIT_BAR_SECTIONS)), v.maxLength(GIT_BAR_SECTIONS.length)),
+  // Ein unbekannter Abschnitt (etwa aus einer anderen Version) klappt nur die Liste auf, nicht die ganze Leiste zurück.
+  collapsed: v.fallback(
+    v.optional(
+      v.pipe(v.array(v.picklist(GIT_BAR_SECTIONS)), v.maxLength(GIT_BAR_SECTIONS.length)),
+      (): (typeof GIT_BAR_SECTIONS)[number][] => []
+    ),
     (): (typeof GIT_BAR_SECTIONS)[number][] => []
   )
 })

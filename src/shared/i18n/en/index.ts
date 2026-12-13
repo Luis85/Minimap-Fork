@@ -26,6 +26,7 @@ import { workspace } from './workspace'
 import { search } from './search'
 import { gitActions } from './git-actions'
 import { gitCommit } from './git-commit'
+import { gitStashes } from './git-stashes'
 
 export const en: Messages = {
   language,
@@ -53,5 +54,6 @@ export const en: Messages = {
   sidebar,
   search,
   gitActions,
-  gitCommit
+  gitCommit,
+  gitStashes
 }

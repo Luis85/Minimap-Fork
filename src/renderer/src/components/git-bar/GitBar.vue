@@ -23,6 +23,7 @@ import GitBarHeader from './GitBarHeader.vue'
 import GitChanges from './GitChanges.vue'
 import GitCommitField from './GitCommitField.vue'
 import GitHistory from './GitHistory.vue'
+import GitStashes from './GitStashes.vue'
 
 const t = useMessages()
 const bar = useGitBarStore()
@@ -71,6 +72,7 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
     <LoadingNotice v-else-if="!state" class="git-loading" :label="t.gitBar.loading" />
     <div v-else class="git-scroll">
       <GitChanges :state="state" :shown-diff="shownDiff" @open="open" />
+      <GitStashes :shown-diff="shownDiff" @open="open" />
       <p v-if="history.read.kind === 'failed' && state.head !== null" class="git-empty">
         {{ t.gitBar.reasons[history.read.reason] }}
       </p>

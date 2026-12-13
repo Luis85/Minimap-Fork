@@ -1,9 +1,9 @@
 /**
  * Was die Git-Leiste liest (git/06, ADR 0022): Änderungen im Arbeitsordner,
  * die Linie des aktuellen Branches mit dem, was ihre Merges hereinholten, die
- * Details eines Commits und den Diff einer Datei. Nur lesend; jeder Befehl
- * läuft im obersten Ordner des Checkouts, zu dem die Umgebung gehört, denn Git
- * nennt Pfade relativ dazu. Ohne Git, ohne Repo oder bei unlesbarer Ausgabe ein
+ * Details eines Commits, die Stashes (git-integration/10) und den Diff einer
+ * Datei. Nur lesend; jeder Befehl läuft im obersten Ordner des Checkouts, zu
+ * dem die Umgebung gehört, denn Git nennt Pfade relativ dazu. Ohne Git, ohne Repo oder bei unlesbarer Ausgabe ein
  * Grund aus `GIT_BAR_REASONS`, nie eine Ausnahme.
  */
 import path from 'node:path'
@@ -12,6 +12,7 @@ import { addedFilePatch, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
 import type { GitBarReason, GitDiffTarget, GitPatch } from '../../shared/git/git-bar'
 import { locateGit } from '../../shared/git/git-location'
 import { historyLogOf, isMerge, type History, type HistoryCommit, type LineCommit } from '../../shared/git/history'
+import { stashFilesOf, stashListOf, type Stash, type StashFiles } from '../../shared/git/stashes'
 import { workingStateOf, type WorkingState } from '../../shared/git/working-changes'
 import { changedFilesOf } from '../../shared/git/worktree-details'
 import { commitCountOf } from '../../shared/git/worktree-output'
@@ -129,11 +130,43 @@ export function readPatch(
   return inCheckout<GitPatch>(environment, sources, async (top) => {
     if (target.kind === 'untracked') return untrackedPatch(top, target.path, sources)
     const paths = target.from === null ? [target.path] : [target.path, target.from]
+    // Ein Stash ist ein Commit: Sein Diff gegen den ersten Elter ist `git stash show -p`.
     const run =
-      target.kind === 'commit'
+      target.kind === 'commit' || target.kind === 'stash'
         ? await sources.cli.commitPatch(top, target.hash, paths)
         : await sources.cli.workingPatch(top, target.kind === 'staged', paths)
     if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
     return { ok: true, ...capped(run.stdout) }
+  })
+}
+
+/** Die Stashes, neueste zuerst (git-integration/10). */
+export function readStashes(environment: string, sources: GitBarSources): Promise<Answer<{ stashes: Stash[] }>> {
+  return inCheckout<{ stashes: Stash[] }>(environment, sources, async (top) => {
+    const run = await sources.cli.stashList(top)
+    const stashes = stashListOf(run)
+    return stashes ? { ok: true, stashes } : { ok: false, reason: reasonOf(run) }
+  })
+}
+
+/**
+ * Die Dateien eines Stashes: die verfolgten aus `git stash show`, die nicht
+ * verfolgten (`untracked`, sein dritter Elter) aus `git show` dieses Commits.
+ */
+export function readStashFiles(
+  environment: string,
+  stash: Pick<Stash, 'hash' | 'untracked'>,
+  sources: GitBarSources
+): Promise<Answer<StashFiles>> {
+  return inCheckout<StashFiles>(environment, sources, async (top) => {
+    const [trackedRun, untrackedRun] = await Promise.all([
+      sources.cli.stashFiles(top, stash.hash),
+      stash.untracked === null ? undefined : sources.cli.commitFiles(top, stash.untracked)
+    ])
+    const tracked = changedFilesOf(trackedRun)
+    const untracked = untrackedRun === undefined ? [] : changedFilesOf(untrackedRun)
+    if (!tracked) return { ok: false, reason: reasonOf(trackedRun) }
+    if (!untracked) return { ok: false, reason: reasonOf(untrackedRun!) }
+    return { ok: true, ...stashFilesOf(tracked, untracked) }
   })
 }
