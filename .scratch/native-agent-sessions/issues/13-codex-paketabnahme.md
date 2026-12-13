@@ -27,6 +27,23 @@
 
 ## Comments
 
+### 13. Dezember 2026 · Einzelfreigaben im Windows-Paket
+
+Minimap 0.1.0, Electron 45.7.0, Windows x64, Codex CLI 0.175.0, `gpt-6.2-sol`. Lokal gebautes, nicht signiertes Paket aus `npm run build:win`. Anmeldung über den Browser mit einem für Codex berechtigten ChatGPT-Konto, ohne Erfassung der Tarifstufe. Eigenes App-Profil, eigenes Git-Testprojekt, keine geerbten API-Schlüssel. Die Modellantworten kamen vom Plan-Anbieter. Weder produktive Projektdaten noch Anmeldedaten gehören in diesen Bericht.
+
+| Prüfung | Beobachtung |
+| --- | --- |
+| Anmeldung und Start | Der Modellkatalog wurde geladen. Vorgabe war „Nur lesen“. Einzelfreigaben waren wählbar, pauschaler Arbeitsordnerzugriff gesperrt. |
+| Erster Befehl | Die Ablehnung von `node verify.cjs` führte zu „abgelehnt“. Derselbe Befehl benötigte beim nächsten Auftrag eine neue Entscheidung. Die Wahl eines anderen Modells und Aufwands für den nächsten Auftrag änderte die offene Anfrage nicht. |
+| Reparatur | Nach Freigabe schlug der Test mit Exit-Code 1 fehl. Beim Neuladen blieb die Änderung offen, die Datei unverändert. „Benötigt dich“ führte zurück zur Anfrage. Nach Zustimmung änderte der Patch genau eine Zeile in `sum.cjs`. Der nächste Test benötigte eine eigene Freigabe und lieferte Exit-Code 0 und `SUM_OK`. |
+| Prüfung der Arbeit | Der lokale Vergleich entsprach dem Git-Diff. Aus der Quelldatei ließ sich Zeile 1 an den Entwurf hängen. Datei- und Skill-Auswahl öffneten sich. Ein weiterer Auftrag im Leseprofil durfte den Testbefehl nicht ausführen. |
+| Reguläres Paket | Nach dem Neubau ohne Prüfschalter blieben Anmeldung, drei Aufträge und Arbeitskopie erhalten. Keine Freigabe wurde erneut ausgeführt. Im fortgesetzten Chat benötigten eine weitere Änderung und der anschließende Test zwei getrennte Zustimmungen. Exit-Code 0, `SUM_OK`, unabhängig mit Node bestätigt. Nur die vorgesehene Datei war geändert. |
+| Abmeldung | Der Widerruf wurde bestätigt. Die anschließende Verbindungsprüfung meldete `signed-out`. |
+
+Damit sind **Einzelfreigaben unter Windows x64 mit CLI 0.175.0** im regulären Paket freigegeben. Die Versions-, Konto-, Modell- und Ordnerprüfungen bleiben wirksam. Die 72 Codex-Adaptertests einschließlich beider lokalen Laufzeitproben bestanden. Der native Chat zeigte für einzelne Zusatzereignisse „Unknown message“. Die Abschlussmeldung des Reparaturauftrags wies weiterhin auf den ersten fehlgeschlagenen Test hin. Die einzelnen Exit-Codes waren korrekt.
+
+Das Gesamtticket bleibt offen. Nicht Gegenstand dieses Laufs waren andere Plattformen, die Prüfung mit Screenreader und weiteren Testpersonen, ein separater verknüpfter Worktree, ein erzwungener Laufzeitabbruch sowie echte Fehlerfälle für fremde oder abgelaufene Konten und ausgeschöpftes Kontingent.
+
 - 12. Dezember 2026, Windows x64, Paket und Starttest mit Ersatz-CLI bestanden. `npm run check` scheiterte beim gemeinsamen Lauf mit „3 failed, 9222 passed, 35 skipped“ (Zeitüberschreitungen in `fake-api-ohne-mock`, `reichweite-der-shells`, `typbasiert`). Die drei Dateien bestanden einzeln mit 22 Tests. Die Wiederholung mit Abdeckung meldete „9200 passed, 35 skipped“, dazu drei Zeitüberschreitungen beim Worker-Start. Die drei fehlenden Dateien bestanden mit 25 Tests im Nachlauf. Keine Paketabnahme mit Konto.
 
 - 12. Dezember 2026, [lokale Laufzeitprüfung](../research/lokale-laufzeitpruefung.md) mit Codex CLI 0.175.0. Der reale App Server bestätigte in temporären Ordnern Schreibgrenzen, einmalige Freigabe und Ablehnung von Patch und Befehl. Die Modellantworten kamen von einem lokalen Server. Das Produkt bleibt im Leseprofil. Für die Abnahme fehlen weiterhin ein echtes Testkonto, die Paketprüfung mit dem Anbieter und die Plattformnachweise.

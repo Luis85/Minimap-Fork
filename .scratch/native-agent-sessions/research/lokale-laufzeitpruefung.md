@@ -23,7 +23,7 @@ try {
 | Befehl einmal erlauben | Das Testprogramm liefert den vorgegebenen Marker und Exit-Code 0. |
 | Datei ablehnen und danach einmal erlauben | Erst die zweite Anfrage mit eigener Entscheidung verändert den Inhalt. |
 
-Zusätzlich bestätigte die separate Probe `probe.mjs --sandbox-only` die Grenzen von `command/exec` mit Positivkontrolle. Nur die Testkonfiguration meldet den qualifizierten Schreibzugriff. Kein Schalter in der Oberfläche oder in der Umgebung des Produktivbetriebs schaltet diese Profile frei. Die Paketabnahme mit berechtigtem Abo nach Ticket 13 steht weiterhin aus.
+Zusätzlich bestätigte die separate Probe `probe.mjs --sandbox-only` die Grenzen von `command/exec` mit Positivkontrolle. Nur die Testkonfiguration meldet das Profil für unbeaufsichtigten Schreibzugriff. Die getrennte [Paketprüfung mit Anmeldung](../issues/13-codex-paketabnahme.md) vom 13. Dezember 2026 belegt Einzelfreigaben unter Windows x64.
 
 ## Claude Code
 

@@ -8,6 +8,7 @@ Die ersten beiden Lieferstufen ergänzen die vorhandenen Claude-Sessions und den
 2. **Codex im Terminal · Experimentell** aktivieren. Unter **Programm für neue Codex-Terminals** den erkannten Pfad prüfen oder eine lokale `codex.exe` wählen. Die Dateiauswahl wirkt sofort auf neue Starts. Die Anmeldung und die normalen CLI-Einstellungen bleiben bei Codex. Die Pfadprüfung allein belegt weder Anmeldung noch Funktionsumfang.
 3. Speichern. Auf der Karte **Neue Session** den Dialog über die Optionen öffnen. **Codex** und **Terminal** wählen, optional Name und Nachricht eingeben. Für den ersten Versuch im Hauptordner ohne Ticket, Feature oder separaten Worktree starten. Im Direktstart gelten die Einstellungen der CLI.
 4. Zum Vergleich **Codex** und **Chat** wählen. Der Chat hat eine separate Anmeldung und einen separaten Speicher. Er setzt eine unterstützte Version und ein berechtigtes Konto voraus. Ein Wechsel im Dialog verändert keinen laufenden Prozess.
+5. Die Felder nebeneinander öffnen und das Fenster neu laden. Das direkte Terminal darf nur seine erhaltene PTY wieder anbinden. Beendete PTYs lassen sich nicht durch Öffnen ihrer lokalen Kennung neu starten. Die Auswahl der letzten CLI-Unterhaltung ist kein zulässiger Ersatz.
 
 ## Programmieren im Chat
 
@@ -18,8 +19,7 @@ Im Startdialog bleibt **Nur lesen** voreingestellt. Wenn Laufzeit und Ordnerrege
 
 Vorlagen erteilen keine Zustimmung. Eine inaktive oder gesperrte Sitzung darf keine Anfrage bestätigen. Die Warteschlange bleibt auf Leseaufträge beschränkt.
 
-Der Codex-Prüfzweig unterstützt diese Auswahl in der Entwicklungsfassung unter Windows x64 mit CLI 0.175.0. Das gepackte Minimap bleibt bis zur Kontoabnahme beim Leseprofil. Für die gezielte Paketprüfung startet man die App mit `--qualify-codex-tools`. Auch dieser Start gibt keinen Auftrag automatisch frei. Die lokale Prüfung mit `MINIMAP_LOCAL_CODEX=1` benutzt ein temporäres Profil und feste Modellantworten vom lokalen Testserver.
-5. Die Felder nebeneinander öffnen und das Fenster neu laden. Das direkte Terminal darf nur seine erhaltene PTY wieder anbinden. Beendete PTYs lassen sich nicht durch Öffnen ihrer lokalen Kennung neu starten. Die Auswahl der letzten CLI-Unterhaltung ist kein zulässiger Ersatz.
+Unter Windows x64 mit Codex CLI 0.175.0 bietet auch das reguläre Paket die Einzelfreigaben an. **Codex → Chat** wählen und über den Browser mit einem berechtigten ChatGPT-Konto anmelden. Das experimentelle Codex-Terminal muss dafür nicht aktiviert sein. Die App bietet keinen unbeaufsichtigten Schreibzugriff auf den Arbeitsordner an.
 
 ## Was lokal bleibt
 
@@ -30,4 +30,4 @@ Der Codex-Prüfzweig unterstützt diese Auswahl in der Entwicklungsfassung unter
 
 ## Grenzen der Lieferung
 
-Die Paketabnahmen 15 und 24 hängen an der [nativen Paketprüfung](../../native-agent-sessions/issues/13-codex-paketabnahme.md). Insbesondere fehlen die echte Anmeldung im Paket mit einem berechtigten Testkonto, die Prüfung der Aktionsgrenzen und macOS. Die späteren Stufen ab 26 behalten ihre Blocker. Ein erfolgreicher simulierter Anbieterwechsel ist keine Freigabe zur Übernahme realer Gespräche.
+Die [native Paketprüfung](../../native-agent-sessions/issues/13-codex-paketabnahme.md) belegt die Anmeldung und Einzelfreigaben im Windows-Paket. Die Prüfung weiterer Plattformen, Kontofehler und der Barrierefreiheit bleibt offen. Die späteren Stufen ab 26 behalten ihre Blocker. Ein erfolgreicher Anbieterwechsel ist keine Freigabe zur Übernahme externer Gespräche.

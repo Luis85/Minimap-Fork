@@ -73,7 +73,7 @@ function responses() {
   }
 }
 
-async function fixture(root: string, tools: 'approval' | 'workspace') {
+async function fixture(root: string, tools?: 'workspace') {
   const cwd = join(root, 'projekt')
   await mkdir(cwd)
   await writeFile(join(cwd, 'check.cjs'), "console.log('KONTROLLE'); process.exitCode = 0\n")
@@ -156,7 +156,7 @@ it.skipIf(process.env['MINIMAP_LOCAL_CODEX'] !== '1')(
   'fragt im Coding-Profil schon beim ersten und erneut beim gleichen Befehl, ohne pauschale Schreibrechte',
   async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
-    const test = await fixture(root, 'approval')
+    const test = await fixture(root)
     try {
       expect(await test.start()).toHaveProperty('value')
       expect(await test.capabilities()).toMatchObject({ value: { profiles: ['read-only', 'approval'] } })
