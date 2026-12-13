@@ -2,7 +2,7 @@
 // (Linux, macOS), ohne dass die Profile des Nutzers mitspielen: Seine
 // `~/.profile` oder `~/.zshrc` stellten sonst etwa `~/.local/bin` mit dem
 // echten `claude` vor das nachgebaute (technik/46). Für den Starttest des
-// Linux-Pakets und die E2E-Stufe „real“.
+// Linux- und macOS-Pakets und die E2E-Stufe „real“.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

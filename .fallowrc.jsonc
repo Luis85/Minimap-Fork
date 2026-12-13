@@ -30,6 +30,9 @@
     "tests/e2e/build/main*.ts",
     "tests/e2e/fixtures/*.cjs",
     "tests/fake-claude/claude.cjs",
+    // Eigener Electron-Einstieg und das Programm für Prozessbäume mit echtem ConPTY.
+    "tests/pty/windows-main.ts",
+    "tests/pty/windows-tree.cjs",
     // Mutationstests von Hand (codebase-quality/86): Stryker liest seine Konfiguration und die von Vitest selbst.
     "stryker.config.mjs",
     "vitest.mutation.config.ts"

@@ -32,10 +32,12 @@ const userPolicy = object({
   )
 })
 
-type Places = Pick<HostPlatform, 'claudeDir' | 'managedSettingsDir'> & Partial<Pick<HostPlatform, 'shellVariables'>>
+type Places = Pick<HostPlatform, 'claudeDir' | 'managedSettingsDir'> &
+  Partial<Pick<HostPlatform, 'shellVariables' | 'id'>>
 
 export interface ClaudeTurnSettings {
   available(): Promise<boolean>
+  inboxCommand?(): Promise<string | undefined>
   permissions(): Promise<object | undefined>
   savedBackgroundOptions?(attachId: string, sessionId: string, cwd: string): Promise<boolean>
 }
@@ -80,6 +82,13 @@ export function claudeTurnSettings(platform: Places): ClaudeTurnSettings {
   }
 
   return {
+    async inboxCommand() {
+      const base = process.resourcesPath
+      if (!platform.id || !base || !isAbsolute(base)) return
+      const file = join(base, 'bin', platform.id === 'win32' ? 'minimap-inbox.exe' : 'minimap-inbox')
+      const info = await lstat(file).catch(() => undefined)
+      if (info?.isFile()) return file
+    },
     async savedBackgroundOptions(attachId, sessionId, cwd) {
       const folder = await configDir()
       return folder !== undefined && savedBackgroundOptions(folder, attachId, sessionId, cwd)

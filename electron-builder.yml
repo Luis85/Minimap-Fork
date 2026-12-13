@@ -33,14 +33,25 @@ nativeModules:
   npmRebuild: false
 # Eine Liste je Plattform ersetzt die allgemeine: Gemessen mit electron-builder
 # 26 unter Windows kam mit einer Liste nur aus Ausschlüssen das ganze Repository
-# ins Paket. Darum steht unter win die volle Liste. Die Liste für macOS ist
-# unverändert und auf einem Mac nicht geprüft (Feinschliff 22).
+# ins Paket. Darum steht bei jedem System die volle Liste.
 mac:
   # macOS-Raster: Logo auf 824 von 1024 Pixeln, Quelle docs/brand/minimap-logo.svg.
   icon: build/icon-mac.png
   fileOptions:
+    extraResources:
+      - from: build/licenses
+        to: licenses
+      - from: artifacts/inbox/minimap-inbox
+        to: bin/minimap-inbox
     files:
-      - "!node_modules/node-pty/prebuilds/{win32-*,darwin-x64}/**"
+      - out/**
+      - package.json
+      - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+      - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
+      - "!node_modules/node-pty/prebuilds/{win32-*,linux-*,darwin-x64}/**"
+      - "!node_modules/node-pty/build/**"
+      - "!node_modules/**/*.{pdb,map}"
+      - "!node_modules/node-pty/lib/**/*.test.js"
   target:
     - target: dir
       arch: arm64
@@ -66,7 +77,9 @@ win:
     extraResources:
       - from: build/licenses
         to: licenses
-      # Job-Objekt je Terminal (terminal/25, ADR 0018): der Prebuild, außerhalb des asar-Archivs.
+      - from: artifacts/inbox/minimap-inbox.exe
+        to: bin/minimap-inbox.exe
+      # Im CI ersetzt native:job-object den lokalen Prebuild vor dem Paketbau (terminal/58).
       # Der Helfer lädt ihn aus resources/job-object (`jobObjectAddon` in win32/pty.ts).
       - from: native/job-object/prebuilds/win32-x64/job_object.node
         to: job-object/job_object.node
@@ -91,3 +104,5 @@ linux:
     extraResources:
       - from: build/licenses
         to: licenses
+      - from: artifacts/inbox/minimap-inbox
+        to: bin/minimap-inbox

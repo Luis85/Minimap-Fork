@@ -1,12 +1,15 @@
+import { effectiveLimits, held, waiting } from './chain-controls'
+import { managedPrompt } from './managed-context'
 import type {
   DeliveryChain,
+  DeliverySnapshot,
   DeliveryControl,
   DeliveryReason,
   DeliverySettings,
   DeliveryStatus
 } from '../../shared/agent-inbox/delivery'
 import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
-import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
+import { deliveryView, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
 
 type Chat = InboxSnapshot['threads'][number]
 
@@ -38,6 +41,10 @@ export function routeRecipients(message: InboxMessage, thread: Chat): string[] {
 
 const actor = (profile: AgentProfile) => 'agent:' + profile.id
 
+function legacyProfile(profile: AgentProfile | undefined): profile is AgentProfile {
+  return !!profile && profile.schemaVersion !== 2 && profile.provider !== 'mailbox' && profile.activation !== 'disabled'
+}
+
 export function authorized(
   message: InboxMessage,
   thread: Chat,
@@ -46,13 +53,13 @@ export function authorized(
   prior: Iterable<DeliveryRecord>,
   checkout: string | null
 ): recipient is AgentProfile {
-  if (!recipient || recipient.activation === 'disabled') return false
+  // V2 benötigt einen eigenen Herkunfts- und Rechtebeleg des Koordinators.
+  if (message.schemaVersion === 2 || thread.schemaVersion === 2 || !legacyProfile(recipient)) return false
   if (!thread.participants.includes(message.from) || !thread.participants.includes(actor(recipient))) return false
   if (message.to.some((name) => !thread.participants.includes(name))) return false
   if (message.from.startsWith('human:')) return message.from === 'human:owner'
   const sender = profiles.find((profile) => actor(profile) === message.from)
-  if (!sender || sender.activation === 'disabled' || !message.to.every((name) => sender.allowedTargets.includes(name)))
-    return false
+  if (!legacyProfile(sender) || !message.to.every((name) => sender.allowedTargets.includes(name))) return false
   // Nur eine von einem Menschen begonnene Kette mit einem Turn dieses Absenders darf weiterlaufen.
   return Array.from(prior).some(
     (row) =>
@@ -65,7 +72,8 @@ export function authorized(
 }
 
 /** Zähler für das Read-Model aus denselben reservierten Versuchen wie die Grenzen. */
-export function deliveryChains(records: Iterable<DeliveryRecord>, now: number): DeliveryChain[] {
+function deliveryChains(journal: DeliveryJournal, now: number): DeliveryChain[] {
+  const records = journal.deliveries.values()
   const chains = new Map<string, DeliveryChain>()
   for (const { correlationId, attempt, delegated, firstStartedAt } of records) {
     const current = chains.get(correlationId) ?? { correlationId, activations: 0, delegations: 0, minutes: 0 }
@@ -75,7 +83,10 @@ export function deliveryChains(records: Iterable<DeliveryRecord>, now: number): 
       current.minutes = Math.max(current.minutes, Math.floor((now - firstStartedAt) / 60_000))
     chains.set(correlationId, current)
   }
-  return [...chains.values()]
+  return [...chains.values()].map((chain) => {
+    const rule = journal.chains.get(chain.correlationId)
+    return { ...chain, paused: rule?.paused, ended: rule?.ended, limits: effectiveLimits(journal, chain.correlationId) }
+  })
 }
 
 function chainUsage(row: DeliveryRecord, records: Iterable<DeliveryRecord>, now: number) {
@@ -101,7 +112,8 @@ export function chainDeadline(
 }
 
 export function turnDeadline(row: DeliveryRecord, journal: DeliveryJournal, now: number) {
-  const { deliveries, settings } = journal
+  const { deliveries } = journal
+  const settings = effectiveLimits(journal, row.correlationId)
   const chainEnd = chainDeadline(row, deliveries.values(), settings, now)
   const turnEnd = now + settings.turnMinutes * 60_000
   return turnEnd < chainEnd
@@ -129,6 +141,7 @@ export function turnPrompt(
   selected: DeliveryRecord['history'],
   template?: string
 ): string {
+  if (message.schemaVersion === 2) return managedPrompt(profile, thread, message, selected, template)
   const maxBytes = 64 * 1024
   const toBytes = (text: string) => Buffer.from(text, 'utf8')
   const fingerprints = new Map(selected.map(({ id, fingerprint }) => [id, fingerprint]))
@@ -154,19 +167,21 @@ export function turnPrompt(
 }
 
 function eligible(row: DeliveryRecord, active: DeliveryRecord[], paused: string[]): boolean {
-  if (row.status !== 'queued' && !(row.status === 'blocked' && row.reason === 'provider-unavailable')) return false
+  if (!waiting(row)) return false
   if (paused.includes(row.threadId)) return false
   return !active.some(({ threadId, recipient }) => threadId === row.threadId || recipient === row.recipient)
 }
 
 export function nextCandidate(
-  journal: Pick<DeliveryJournal, 'deliveries' | 'pausedThreads'>,
+  journal: DeliveryJournal,
   active: DeliveryRecord[],
   seen: ReadonlySet<string>,
   lastThread: string | undefined
 ): DeliveryRecord | undefined {
   const records = [...journal.deliveries.values()]
-  const choices = records.filter((row) => !seen.has(row.id) && eligible(row, active, journal.pausedThreads))
+  const choices = records.filter(
+    (row) => !seen.has(row.id) && !held(journal, row) && eligible(row, active, journal.pausedThreads)
+  )
   const prioritized = choices.filter(({ approved }) => approved)
   const group = prioritized.length ? prioritized : choices
   const threadIds = [...new Set(records.map(({ threadId }) => threadId))]
@@ -183,6 +198,7 @@ export function controlledDelivery(
   action: DeliveryControl['action'],
   now: number
 ): DeliveryRecord | undefined {
+  if (row.managed && action !== 'run') return undefined
   if (action === 'cancel' && row.status !== 'running') return transition(row, 'canceled', now)
   if (action === 'run' && row.status === 'awaiting_approval' && row.reason !== 'permission-contact-unavailable')
     return transition({ ...row, approved: true }, 'queued', now)
@@ -199,4 +215,25 @@ export function interruptedDeliveries(rows: Iterable<DeliveryRecord>, now: numbe
     const next = row.status === 'running' ? transition(row, 'uncertain', now, 'interrupted') : undefined
     return next ? [next] : []
   })
+}
+
+export function deliverySnapshot(
+  journal: DeliveryJournal,
+  active: ReadonlyMap<string, { prefix: string }>,
+  revision: number,
+  authStatus: DeliverySnapshot['authStatus'],
+  now: number
+): DeliverySnapshot {
+  return {
+    revision,
+    deliveries: Array.from(journal.deliveries.values(), (row) =>
+      deliveryView(row, row.managed ? undefined : active.get(row.id)?.prefix)
+    ),
+    settings: journal.settings,
+    pausedThreads: journal.pausedThreads,
+    authStatus,
+    journalAvailable: journal.available,
+    pausedAgents: journal.pausedAgents,
+    chains: deliveryChains(journal, now)
+  }
 }

@@ -1,28 +1,59 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
+import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeReason } from '../../../shared/sessions/native-values'
-import type { NativeConnection } from '../../../shared/sessions/native-provider'
+import {
+  permittedNativeProfiles,
+  type NativeConnection,
+  type NativeCapabilities
+} from '../../../shared/sessions/native-provider'
 import type { Session } from '../../../shared/session'
-import { useNativeStartStore, type StartProvider } from '../stores/native-start'
+import { useNativeStartStore } from '../stores/native-start'
 import { useDialogsStore } from '../stores/dialogs'
 import { useNativeChatStore } from '../stores/native-chat'
 import { NO_WORKTREE } from '../sessions/worktree-choice'
 import { api } from '../app/api'
 import { useMessages } from './use-i18n'
+import { templateProfile, type TemplateAgent } from '../../../shared/workflow/template-agent'
+import { targets } from '../../../shared/provider-settings'
 
 type Folder = { key: string; path: string; busy: boolean }
 
+function supportsStart(data: NativeCapabilities, rule?: TemplateAgent) {
+  if (!permittedNativeProfiles(data).includes('read-only') || !data.models.length) return false
+  if (rule?.mode !== 'configured') return true
+  const selected = data.models.find((item) => item.id === rule.model)
+  if (!selected) return false
+  return rule.effort === null || selected.efforts.includes(rule.effort)
+}
+
+function chosenFolder(folders: Folder[], initial: string | undefined, previous: string) {
+  if (previous) return folders.find((item) => item.key === previous)
+  if (!initial || initial === NO_WORKTREE) return folders[0]
+  return folders.find((item) => item.path === initial)
+}
+
 /** Eine Anmeldung gehört zum Dialog. Der Auftrag gehört nach dem Start dem Hauptprozess. */
-export function useNativeStart(initialFolder: string | undefined) {
+export function useNativeStart(initialFolder: string | undefined, provider: string, requirement?: TemplateAgent) {
+  const config = requirement?.mode === 'configured' ? requirement : undefined
   const actions = useNativeStartStore()
   const dialogs = useDialogsStore()
   const chat = useNativeChatStore()
   const t = useMessages()
   const words = computed(() => t.value.sessionDialogs.newSession.native)
-  const provider = ref<StartProvider>('codex')
-  const claude = computed(() => provider.value === 'claude')
+  const claude = provider === targets.claudeChat.instanceId
   const connection = ref<NativeConnection['state']>()
   const models = ref<string[]>([])
+  const profile = ref<'read-only' | 'approval' | 'coding'>('read-only')
+  const fileApproval = ref(false)
+  const coding = ref(false)
+  const requiresApproval = requirement && templateProfile(requirement) === 'approval'
   const model = ref('')
+  const options = (): NativeDraft['options'] => ({
+    model: model.value,
+    effort: config?.effort ?? null,
+    profile: profile.value === 'coding' ? 'approval' : profile.value,
+    ...(profile.value === 'coding' ? { shell: true as const } : {})
+  })
   const folders = ref<Folder[]>([])
   const folder = ref('')
   const pending = ref(false)
@@ -44,7 +75,7 @@ export function useNativeStart(initialFolder: string | undefined) {
     const labels = words.value
     if (reason === 'missing-folder') return labels.folderUnavailable
     if (reason === 'unclear') return t.value.nativeChat.lost
-    if (claude.value) return claudeReason(reason)
+    if (claude) return claudeReason(reason)
     if (reason === 'not-entitled') return labels.noAccess
     if (reason === 'rate-limited') return labels.quota
     if (reason === 'expired') return labels.expired
@@ -52,9 +83,16 @@ export function useNativeStart(initialFolder: string | undefined) {
   }
   const ownsLogin = ref(false)
   const authenticated = ref(false)
-  const canStart = computed(() => !pending.value && connection.value === 'ready' && !!folder.value && !!model.value)
+  const permitted = computed(() => {
+    if (profile.value === 'coding') return coding.value
+    if (profile.value === 'approval') return fileApproval.value
+    return !requiresApproval
+  })
+  const canStart = computed(
+    () => !pending.value && connection.value === 'ready' && !!folder.value && !!model.value && permitted.value
+  )
   const status = computed(() => {
-    const labels = claude.value ? words.value.claude : words.value
+    const labels = claude ? words.value.claude : words.value
     const detail = explanation(reason.value)
     if (detail) return detail
     switch (connection.value) {
@@ -74,35 +112,50 @@ export function useNativeStart(initialFolder: string | undefined) {
         return words.value.checking
     }
   })
+  function chooseModel(data: NativeCapabilities) {
+    fileApproval.value =
+      permittedNativeProfiles(data).includes('approval') && (!requirement || requiresApproval === true)
+    coding.value = fileApproval.value && data.features['command-approval'] === 'confirmed'
+    if (!supportsStart(data, requirement) || (requiresApproval && !fileApproval.value)) {
+      if (requirement) error.value = t.value.providerSettings.incompatibleTemplate
+      else reason.value = 'unsupported'
+      return false
+    }
+    models.value = data.models.map((item) => item.id)
+    const wanted = config?.model ?? model.value
+    model.value = models.value.includes(wanted) ? wanted : (models.value[0] ?? '')
+    return !!model.value
+  }
+  function chooseFolder(items: Folder[]) {
+    folders.value = items
+    const selected = chosenFolder(items, initialFolder, folder.value)
+    folder.value = selected?.key ?? ''
+    return items.length > 0
+  }
   async function loadChoices(current: number) {
-    const [available, locations] = await Promise.all([api.native.capabilities(provider.value), api.native.folders()])
+    const [available, locations] = await Promise.all([api.native.capabilities(provider), api.native.folders()])
     if (current !== generation) return
-    if ('reason' in available || 'reason' in locations || !available.value.profiles.includes('read-only')) {
-      connection.value = 'unavailable'
-      if ('reason' in available) report(available.reason)
-      else if ('reason' in locations) report(locations.reason)
+    connection.value = 'unavailable'
+    if ('reason' in available) {
+      report(available.reason)
       return
     }
-    models.value = available.value.models.map((item) => item.id)
-    folders.value = locations.value
-    if (!models.value.includes(model.value)) model.value = models.value[0] ?? ''
-    folder.value = selectedFolder()?.key ?? ''
-    connection.value = folders.value.length && model.value ? 'ready' : 'unavailable'
-  }
-  function selectedFolder() {
-    if (folder.value) return folders.value.find((item) => item.key === folder.value)
-    if (!initialFolder || initialFolder === NO_WORKTREE) return folders.value[0]
-    return folders.value.find((item) => item.path === initialFolder)
+    if ('reason' in locations) {
+      report(locations.reason)
+      return
+    }
+    if (chooseModel(available.value) && chooseFolder(locations.value)) connection.value = 'ready'
   }
 
   async function check(method: 'connection' | 'signIn' | 'cancelSignIn' = 'connection') {
     const current = ++generation
     error.value = ''
     reason.value = undefined
+    if (!accepted.value) profile.value = 'read-only'
     ownsLogin.value = method === 'signIn'
     connection.value = method === 'signIn' ? 'signing-in' : undefined
     try {
-      const answer = await actions.connect(method, provider.value)
+      const answer = await actions.connect(method, provider)
       if (current !== generation) return
       ownsLogin.value = false
       authenticated.value = answer.state === 'ready'
@@ -120,20 +173,8 @@ export function useNativeStart(initialFolder: string | undefined) {
     }
   }
 
-  function selectProvider(next: StartProvider) {
-    if (locked.value || next === provider.value) return
-    if (ownsLogin.value) void actions.connect('cancelSignIn', provider.value).catch(() => undefined)
-    opened = undefined
-    authenticated.value = false
-    models.value = []
-    model.value = ''
-    folders.value = []
-    provider.value = next
-    void check()
-  }
-
   async function disconnect() {
-    if (locked.value || claude.value) return
+    if (locked.value || claude) return
     const labels = t.value.nativeChat.nativeManagement
     const current = ++generation
     pending.value = true
@@ -148,7 +189,7 @@ export function useNativeStart(initialFolder: string | undefined) {
         current !== generation
       )
         return
-      const result = await actions.disconnect()
+      const result = await actions.disconnect(provider)
       if (current !== generation) return
       if (result.state === 'ready' || (result.reason !== 'signed-out' && result.reason !== 'offline')) {
         error.value = result.state !== 'ready' && result.reason === 'busy' ? labels.running : labels.failed
@@ -169,6 +210,7 @@ export function useNativeStart(initialFolder: string | undefined) {
   function report(failure: NativeReason) {
     if (['revoked', 'expired', 'not-entitled', 'signed-out', 'wrong-account'].includes(failure)) {
       opened = undefined
+      authenticated.value = false
       reason.value = failure
       connection.value = 'sign-in-required'
     } else if (connection.value !== 'ready' || failure === 'missing-folder') {
@@ -178,7 +220,7 @@ export function useNativeStart(initialFolder: string | undefined) {
   }
   async function send(item: Opened, prompt: string) {
     item.commandId ??= crypto.randomUUID()
-    const result = await actions.start(item.id, item.commandId, prompt, model.value)
+    const result = await actions.start(item.id, item.commandId, prompt, options())
     if ('reason' in result) {
       if (result.reason !== 'unclear') delete item.commandId
       report(result.reason)
@@ -190,7 +232,7 @@ export function useNativeStart(initialFolder: string | undefined) {
     const key = folder.value
     if (opened?.folder !== key) {
       opened = undefined
-      const reply = await actions.open(provider.value, key)
+      const reply = await actions.open(key, provider)
       if ('reason' in reply) {
         report(reply.reason)
         return undefined
@@ -201,7 +243,7 @@ export function useNativeStart(initialFolder: string | undefined) {
     if (!accepted.value) {
       if (name && 'reason' in (await actions.rename(sessionId, name))) return undefined
       if (prompt && !(await send(opened, prompt))) return undefined
-      chat.draftFor(sessionId).options = { model: model.value, effort: null, profile: 'read-only' }
+      chat.draftFor(sessionId).options = options()
       accepted.value = true
     }
     const list = await api.native.overview()
@@ -225,20 +267,36 @@ export function useNativeStart(initialFolder: string | undefined) {
     }
   }
 
-  onMounted(() => void check())
-  onBeforeUnmount(() => {
+  // KeepAlive bewahrt die Auswahl je Ziel. Ein inaktives Ziel darf keine Anmeldung weiterführen.
+  let inactive = false
+  function leave() {
     generation++
-    if (ownsLogin.value) void actions.connect('cancelSignIn', provider.value).catch(() => undefined)
+    inactive = true
+    if (!ownsLogin.value) return
+    ownsLogin.value = false
+    void actions.connect('cancelSignIn', provider).catch(() => undefined)
+  }
+  onMounted(() => void check())
+  onDeactivated(leave)
+  onBeforeUnmount(leave)
+  onActivated(() => {
+    if (inactive && !accepted.value) {
+      if (!opened) model.value = ''
+      void check()
+    }
+    inactive = false
   })
   return {
     words,
-    provider: computed({ get: () => provider.value, set: selectProvider }),
     claude,
     authenticated,
     ownsLogin,
     connection,
     models,
     model,
+    coding,
+    fileApproval,
+    profile,
     folders,
     folder,
     status,

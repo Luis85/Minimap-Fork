@@ -7,6 +7,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import type { InboxTrayActions } from '@src/main/ports/inbox-tray'
 import { compose } from '@src/main/app/compose'
 import { createFakeWebContents } from '@tests/unit/fake-window'
 import { fakeShell, host, parts, processListeners, run, settle, started, useComposeFolder } from './compose-fakes'
@@ -41,6 +46,7 @@ describe('compose', () => {
       'hülle.bereit',
       'hülle.rechte',
       'hülle.schema:minimap-preview',
+      'hülle.schema:minimap-image',
       'sprache',
       'menü',
       'fenster.start',
@@ -60,7 +66,7 @@ describe('compose', () => {
     expect(registered().ipc).toBeGreaterThan(0)
     expect(registered().events).toHaveLength(8)
     expect(registered().permissions).toBe(1)
-    expect(registered().schemes).toEqual(['minimap-preview'])
+    expect(registered().schemes).toEqual(['minimap-preview', 'minimap-image'])
     expect(registered().menus).toBe(1)
     expect(processListeners()).toBe(before + 2)
 
@@ -264,6 +270,58 @@ describe('compose', () => {
 
     expect(started.order).toEqual([])
     composed.dispose()
+  })
+
+  it('beendet unter Windows ohne Zustimmung auch bei vorhandener Hintergrundfunktion', async () => {
+    const { shell, spy, emit } = fakeShell()
+    const tray = vi.fn()
+    const composed = compose({ ...parts('win32'), inboxTray: tray }, shell)
+    await settle()
+    emit('window-all-closed')
+    await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce())
+    expect(tray).not.toHaveBeenCalled()
+    composed.dispose()
+  })
+
+  it('behält eine genehmigte Hintergrundzustellung bis zum ausdrücklichen Beenden', async () => {
+    const { shell, spy, emit } = fakeShell()
+    const dispose = vi.fn()
+    const tray = vi.fn((_actions: InboxTrayActions) => ({ update: vi.fn(), dispose }))
+    const given = parts('win32')
+    const composed = compose(
+      {
+        ...given,
+        inboxTray: tray,
+        gitFiles: nodeGitFiles,
+        inboxHost: (file) => ({
+          ...inboxHost(file),
+          bind: async () => ({ value: 'genehmigt' }),
+          elect: async () => ({
+            value: { owner: true, connect: async () => ({ reason: 'unavailable' }), dispose: async () => {} }
+          })
+        }),
+        appData: (...args) => {
+          const data = given.appData(...args)
+          data.setKey(APP_FILES.inboxBackground, 'genehmigt', true)
+          return data
+        }
+      },
+      shell
+    )
+    await settle()
+    const window = host.windowParts.at(-1)?.onEnvironmentOpen?.(absolutePath(run.folder))
+    await vi.waitFor(() => expect(tray).toHaveBeenCalledOnce())
+    window?.dispose()
+    emit('window-all-closed')
+    await settle()
+    expect(spy.quit).not.toHaveBeenCalled()
+    const actions = tray.mock.calls[0]![0]
+    actions.open()
+    expect(started.order).toContain('fenster.start')
+    actions.quit()
+    await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce())
+    composed.dispose()
+    expect(dispose).toHaveBeenCalledOnce()
   })
 
   it('bleibt auf macOS ohne Fenster offen', async () => {

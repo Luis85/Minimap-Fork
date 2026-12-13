@@ -99,6 +99,28 @@ describe('Job-Objekt je Terminal (terminal/25)', () => {
     }
   })
 
+  it('shutdown beendet aktive und noch wartende Jobs sofort, lässt freigegebene Jobs und fremde PIDs in Ruhe', () => {
+    vi.useFakeTimers()
+    try {
+      const { jobs, events } = fakeJobs()
+      const { host, ptys, start, killProcess } = setup((index) => 200 + index, jobs)
+      start(1)
+      start(2)
+      start(3)
+      ptys[0]!.end(0)
+      host.handle({ kind: 'kill', id: 2 })
+      ptys[1]!.end(1)
+      host.handle({ kind: 'shutdown' })
+      expect(events).toEqual(['release 200', 'terminate 201', 'terminate 202'])
+      host.handle({ kind: 'shutdown' })
+      vi.advanceTimersByTime(TREE_KILL_AFTER_MS)
+      expect(events).toHaveLength(3)
+      expect(killProcess).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('endet der Prozess von selbst, gibt der Helfer den Job frei: Was er gestartet hat, bleibt', () => {
     vi.useFakeTimers()
     try {

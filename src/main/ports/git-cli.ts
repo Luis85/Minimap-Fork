@@ -30,8 +30,8 @@ interface NewWorktree {
 export interface GitCli {
   /** `git --version`. */
   version(): Promise<GitRun>
-  /** `git --no-optional-locks status --porcelain=v2 --branch -z` im Ordner. */
-  status(folder: string): Promise<GitRun>
+  /** `git --no-optional-locks status --porcelain=v2 --branch -z` im Ordner. Bei Entfernung immer mit `--untracked-files=all`. */
+  status(folder: string, purpose?: 'removal'): Promise<GitRun>
   /** `git rev-parse --verify --quiet HEAD`: der Commit von `HEAD`; Exit 1 ohne Commit, 128 ohne Repo. */
   head(repo: string): Promise<GitRun>
   /** `git symbolic-ref --quiet --short HEAD`: der ausgecheckte Branch, die Basis eines neuen Worktrees; Exit 1 ohne Branch. */
@@ -42,6 +42,8 @@ export interface GitCli {
   addWorktree(repo: string, worktree: NewWorktree, signal?: AbortSignal): Promise<GitRun>
   /** `git worktree list --porcelain`. */
   listWorktrees(repo: string): Promise<GitRun>
+  /** Vom Index erfasste Inbox-Dateien. Die Herkunft darf nie aus der Dateizeit folgen. */
+  trackedInbox(repo: string): Promise<GitRun>
   /**
    * `git rev-list --count <base>..<branch> --`: Commits des Branches, die der
    * Basis fehlen; mit vertauschten Namen die der Basis, die dem Branch fehlen.

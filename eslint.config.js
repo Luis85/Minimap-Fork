@@ -164,9 +164,22 @@ export const allowedModules = {
   adapters: {
     patterns: { group: ['**/adapters', '**/adapters/**'], allowTypeImports: true },
     in: ['src/main/**'],
-    allowed: ['src/main/adapters/**', 'src/main/app/**', 'src/main/ipc/**', 'src/main/ports/**'],
+    allowed: [
+      'src/main/adapters/**',
+      'src/main/app/**',
+      'src/main/ipc/**',
+      'src/main/ports/**',
+      'src/main/providers/**'
+    ],
     message:
       'Der Hauptprozess importiert aus adapters/ nur Typen. Sonst gilt der Port aus src/main/ports; der Zusammenbau (src/main/app) reicht den Adapter weiter.'
+  },
+  // Das gemeinsame Register braucht auch für Typen ausschließlich den Port.
+  providerAdapters: {
+    patterns: ['**/adapters', '**/adapters/**'],
+    source: '\\x2fadapters(?:\\x2f|$)',
+    in: ['src/main/providers/**'],
+    message: 'Das Anbieterregister kennt nur Ports. Der Zusammenbau reicht die Implementierung weiter.'
   },
   // Schichten der Oberfläche (technik/143). Den Einstieg main.ts importiert niemand (fallow). Komponenten sind nur
   // .vue-Dateien: Ein .ts unter components/ gilt als reines Modul, wie in .fallowrc.jsonc (codebase-quality/80).
@@ -220,6 +233,11 @@ export const nodeGlobalNames =
  * `rules` schaltet ganze Regeln ohne eigene Meldung ein, etwa `vue/no-v-html`.
  */
 const allowedCalls = {
+  providerAccess: {
+    selectors: ['Literal[value=/^(claude|claude-code|codex)$/i]'],
+    in: ['src/main/providers/**', 'src/main/sessions/**', 'src/shared/sessions/**'],
+    message: 'Der gemeinsame Zugriff entscheidet über Fähigkeiten. Anbieternamen gehören in den Zusammenbau.'
+  },
   // Nur der Zusammenbau, die IPC-Schicht und die Hülle der App nehmen Anfragen der Oberfläche an.
   ipcMain: {
     selectors: [

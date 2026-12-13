@@ -11,6 +11,41 @@ export const open = v.parse(nativeOpen, {
   cwd: 'C:/code'
 })
 export const config = { cwd: open.cwd, model: 'gpt-6.2-sol', profile: 'read-only', effort: 'low' }
+function reply(method: unknown, inputModalities: string[]) {
+  if (method === 'thread/list')
+    return {
+      data: [{ id: 'ext', cwd: open.cwd, name: 'Beispiel', modelProvider: 'openai_chatgpt_plan' }],
+      nextCursor: null
+    }
+  if (method === 'model/list')
+    return {
+      data: [
+        {
+          model: config.model,
+          inputModalities,
+          defaultReasoningEffort: 'low',
+          supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
+        }
+      ]
+    }
+  if (method === 'skills/list')
+    return {
+      data: [
+        {
+          cwd: open.cwd,
+          skills: [
+            { name: 'example', enabled: true, path: 'C:/code/.agents/skills/example/SKILL.md' },
+            { name: 'other', enabled: false, path: 'C:/code/.agents/skills/other/SKILL.md' }
+          ]
+        }
+      ]
+    }
+  if (method === 'thread/start' || method === 'thread/resume')
+    return { thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' } }
+  if (method === 'turn/steer') return { turnId: 'turn' }
+  if (method === 'turn/start') return { turn: { id: 'turn' } }
+  return {}
+}
 function fixture(images: boolean) {
   const inputModalities = images ? ['text', 'image'] : ['text']
   const sent: Record<string, unknown>[] = []
@@ -27,45 +62,24 @@ function fixture(images: boolean) {
       const data = asObject(JSON.parse(line))
       sent.push(data)
       if (!data['id'] || !data['method']) return
-      let result: unknown = {}
-      if (data['method'] === 'model/list')
-        result = {
-          data: [
-            {
-              model: config.model,
-              inputModalities,
-              defaultReasoningEffort: 'low',
-              supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
-            }
-          ]
-        }
-      if (data['method'] === 'skills/list')
-        result = {
-          data: [
-            {
-              cwd: open.cwd,
-              skills: [
-                { name: 'example', enabled: true, path: 'C:/code/.agents/skills/example/SKILL.md' },
-                { name: 'other', enabled: false, path: 'C:/code/.agents/skills/other/SKILL.md' }
-              ]
-            }
-          ]
-        }
-      if (data['method'] === 'thread/start' || data['method'] === 'thread/resume')
-        result = { thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' } }
-      if (data['method'] === 'turn/steer') result = { turnId: 'turn' }
-      if (data['method'] === 'turn/start') result = { turn: { id: 'turn' } }
+      const result = reply(data['method'], inputModalities)
       notify(JSON.stringify({ id: data['id'], result }))
     }
   }
   return { pipe, sent, send, end: () => end() }
 }
 export const bound = { threadId: 'thread', turnId: 'turn' }
-export function setup(approval = false, images = false, workspace = false) {
+export function setup(
+  approval = false,
+  images = false,
+  workspace = false,
+  isolatedProfile?: (account: string, token: string) => Promise<boolean>
+) {
   const instances: ReturnType<typeof fixture>[] = []
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
   let token = 'opaque'
+  const models = vi.fn(async () => ({ value: [config.model] }))
   const current = async () => ({ token, account: 'one' })
   const connect = vi.fn(async () => {
     const server = fixture(images)
@@ -73,6 +87,7 @@ export function setup(approval = false, images = false, workspace = false) {
     return server.pipe
   })
   const provider = createCodex({
+    ...(isolatedProfile && { isolatedProfile }),
     access: {
       current,
       signIn: current,
@@ -80,13 +95,14 @@ export function setup(approval = false, images = false, workspace = false) {
       signingIn: () => false,
       signOut: async () => ({ reason: 'signed-out' })
     },
-    server: async () => ({ version: '0.175.0', connect, workspace }),
+    server: async () => ({ version: '0.175.0', connect, workspace, approval }),
     version: 'version',
-    models: async () => ({ value: [config.model] }),
-    approval
+    models
   })
   return {
     provider,
+    connect,
+    models,
     events,
     emit,
     latest: () => instances.at(-1)!,

@@ -291,6 +291,9 @@ type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
  * eine Taste des Fensters für sich nehmen (Strg+F in der Feature-Übersicht).
  */
 export const uiCommands = {
+  'provider-first': { title: (m) => m.providerSettings.quick, keys: 'Mod+F6', scope: 'window' },
+  'provider-second': { title: (m) => m.providerSettings.quick, keys: 'Mod+F7', scope: 'window' },
+  'provider-third': { title: (m) => m.providerSettings.quick, keys: 'Mod+F8', scope: 'window' },
   'workspace-switcher': { title: (m) => m.workspace.switch, keys: 'Mod+Shift+L', scope: 'window' },
   'folder-recent': { title: (m) => m.environment.titleBar.folder.recent },
   'board-new-ticket': { title: (m) => m.workflow.board.newTicket, keys: 'N', scope: 'board' },

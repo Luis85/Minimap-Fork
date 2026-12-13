@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 39: PTY-Helfer: Neustarts begrenzen
@@ -24,7 +24,7 @@ Research: [Terminals einbetten](../research/terminal-einbettung-best-practices.m
 - [x] Danach zeigen betroffene Terminals „Verbindung verloren“ und „Neu verbinden“; der Knopf startet den Helfer neu und setzt den Zähler zurück. Kein Banner, keine Benachrichtigung.
 - [x] Texte auf Deutsch und Englisch.
 - [x] Tests mit Fake-Helfer für Grenze und Rücksetzen.
-- [ ] `npm run check` und `npm run quality:change` grün.
+- [x] `npm run check` und `npm run quality:change` grün.
 
 
 ## Comments
@@ -40,3 +40,5 @@ Research: [Terminals einbetten](../research/terminal-einbettung-best-practices.m
 - 2026-12-12, Letzter Gesamtversuch auf `36f6d446` mit zwei Workern unter anhaltender CPU-Volllast. `6 failed | 707 passed`, `12 failed | 8409 passed | 34 skipped`, sechs weitere Dateien ohne gestarteten Worker. Die Fehler betrafen Dialog und Workspace-Umschalter, Shell-Lint, Tracker, Setup und Inbox-Prozessabbrüche. Alle 16 betroffenen Dateien aus den beiden letzten Gesamtversuchen einschließlich der sechs fehlenden Worker bestanden danach mit einem Worker (179/179, unveränderte Fristen). Das ist kein grüner Gesamtlauf. `quality:change` Exit 0, wegen fehlender Coverage mit geschätztem CRAP. Protokolle `artifacts/next/check5.log`, `units.log`, `audit5.log`.
 
 - 2026-12-12, Build und Einstiegsbudget nach der Korrektur von terminal/72 separat bestanden. `npm run quality` endete mit 0, übersprang jedoch mangels aktueller Coverage die Prüfung der CRAP-Grenze. Das Kriterium zum Gesamtlauf bleibt für den aktuellen Stand offen.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.

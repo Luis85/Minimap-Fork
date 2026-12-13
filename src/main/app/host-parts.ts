@@ -4,12 +4,16 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (technik/168).
  */
+import { inboxTray } from '../adapters/electron/inbox-tray'
+import { notifyInbox } from '../adapters/electron/inbox-notice'
+import { inboxHost } from '../adapters/app-data/inbox-host'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { codexProvider } from '../adapters/electron/codex-provider'
+import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
 import { electronAppShell } from '../adapters/electron/app-shell'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
@@ -39,11 +43,20 @@ import type { AppParts } from './compose'
  * richten. Der E2E-Einstieg gibt einen Ersatz (`tests/fakes/platform.ts`).
  */
 export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
+  const executable = (file?: string) => resolveCodex(platform.id, file)
   return {
     platform,
+    resolveCodex: executable,
+    ...(platform.id === 'win32' &&
+      process.arch === 'x64' && {
+        directTerminal: (settings) => codexTerminal(settings, executable, () => platform.shellTerminal().env)
+      }),
     files: environmentFiles,
     watcher: fileWatcher,
     inboxJournal,
+    inboxHost,
+    notifyInbox,
+    inboxTray,
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),

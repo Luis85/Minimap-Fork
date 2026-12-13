@@ -41,6 +41,7 @@ function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) =
   const store = useNativeChatStore()
   const snapshot = shallowRef<NativeSnapshot>()
   const disconnected = ref(false)
+  const observing = ref(false)
   let disposed = false
   const backlog: NativeEvent[] = []
   let loading = false
@@ -74,7 +75,8 @@ function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) =
   async function reload() {
     const result = await api.native.snapshot(sessionId)
     if ('reason' in result || disposed) return false
-    persisted.restore(result.value.draft, result.value.history)
+    observing.value = !!result.value.observing
+    if (!observing.value) persisted.restore(result.value.draft, result.value.history)
     reset(result.value)
     return true
   }
@@ -128,7 +130,7 @@ function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) =
     store.unsubscribe(sessionId)
   })
   void sync()
-  return { ...stream, persisted, snapshot, reset, disconnected, sync }
+  return { ...stream, snapshot, reset, disconnected, sync, persisted, observing }
 }
 
 export function useNativeChat(sessionId: SessionId) {
@@ -147,7 +149,12 @@ export function useNativeChat(sessionId: SessionId) {
   const status = computed(() => snapshot.value && nativeStatus(snapshot.value))
   const disconnected = computed(() => feed.disconnected.value || !!feed.error.value)
   const available = () =>
-    !disposed && !busy.value && !queue.sending && !disconnected.value && !feed.persisted.conflict.value
+    !disposed &&
+    !feed.observing.value &&
+    !busy.value &&
+    !queue.sending &&
+    !disconnected.value &&
+    !feed.persisted.conflict.value
   const canSend = computed(() => status.value === 'free' && available() && canPrepare(draft, capabilities.value))
   function pause() {
     queue.waiting = null
@@ -179,7 +186,7 @@ export function useNativeChat(sessionId: SessionId) {
 
   async function loadOptions() {
     const state = snapshot.value
-    if (!state) return
+    if (!state || feed.observing.value) return
     try {
       const result = await api.native.capabilities(state.providerId)
       if ('reason' in result) {
@@ -219,7 +226,8 @@ export function useNativeChat(sessionId: SessionId) {
     const { text, quote, attachments, options, references } = message
     const contents = await readAttachments(attachments)
     if ('reason' in contents) return { reason: 'invalid' } as const
-    if (disposed || disconnected.value || status.value !== 'free') return { reason: 'busy' } as const
+    if (disposed || feed.observing.value || disconnected.value || status.value !== 'free')
+      return { reason: 'busy' } as const
     if (queue.sending && !queueReady(message, draft.options, !!after)) return { reason: 'permission-required' } as const
     return store.start({
       ...(attachments.length ? { attachments: contents.value } : {}),
@@ -299,7 +307,7 @@ export function useNativeChat(sessionId: SessionId) {
     }
   }
   async function resume() {
-    if (busy.value || status.value !== 'ended') return
+    if (feed.observing.value || busy.value || status.value !== 'ended') return
     busy.value = true
     try {
       const result = await store.resume(sessionId)
@@ -317,7 +325,7 @@ export function useNativeChat(sessionId: SessionId) {
   }
   async function interrupt() {
     const state = snapshot.value
-    if (state?.phase !== 'active' || busy.value) return
+    if (feed.observing.value || state?.phase !== 'active' || busy.value) return
     pause()
     busy.value = true
     try {
@@ -337,6 +345,7 @@ export function useNativeChat(sessionId: SessionId) {
   }
   return {
     snapshot,
+    observing: feed.observing,
     draft,
     capabilities,
     profileRefused,

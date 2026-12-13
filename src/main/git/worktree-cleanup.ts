@@ -10,6 +10,7 @@
  */
 import type { GitRunReason } from '../../shared/git/git-availability'
 import { gitMessageOf } from '../../shared/git/git-message'
+import { uncommittedOf } from '../../shared/git/worktree-details'
 import { mergedOf, type WorktreeEntry } from '../../shared/git/worktree-output'
 import { heldBack } from '../../shared/git/worktree-holds'
 import {
@@ -28,7 +29,7 @@ import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { GitCli, GitRun } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
-import { endFreeSessions, type WorktreeGuard } from './worktree-holds'
+import { checkUse, endFreeSessions, type WorktreeGuard } from './worktree-holds'
 import { listOf, NOT_MAIN, stateOf } from './worktree-list'
 import { deletePlanned, type BranchPlan } from './squash-branch'
 import type { WorktreeMemory } from './worktree-memory'
@@ -42,7 +43,7 @@ export interface CleanUpSources {
 
 /** Was die Rückfrage beim Aufräumen nennt (Q18, Q25); die Sessions kennt die Seite selbst. */
 type CleanUpPreview =
-  | { ok: true; path: string; branch: string | null; ignored: string[] }
+  | { ok: true; path: string; branch: string | null; ignored: string[]; untracked: string[] }
   | { ok: false; reason: 'unknown' | 'git' }
 
 /**
@@ -94,7 +95,7 @@ export async function findWorktree(
   return entry ? { main: list.main, entry } : { reason: 'unknown' }
 }
 
-/** Die Rückfrage beim Aufräumen: Ordner, Branch und die ignorierten Dateien im Worktree, die verloren gehen. */
+/** Die Rückfrage beim Aufräumen: Ordner, Branch und die ignorierten und nicht verfolgten Dateien im Worktree. */
 export async function cleanUpPreview(
   environmentPath: string,
   path: string,
@@ -103,9 +104,17 @@ export async function cleanUpPreview(
   const found = await findWorktree(environmentPath, path, sources)
   if ('reason' in found) return { ok: false, reason: found.reason }
   // Im Ordner des Worktrees, nicht im Hauptordner: Dessen `.env` bleibt.
-  const run = await sources.cli.listIgnored(found.entry.path)
-  if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: 'git' }
-  return { ok: true, path: found.entry.path, branch: found.entry.branch, ignored: ignoredFilesOf(run.stdout) }
+  const { entry } = found
+  const [ignored, status] = await Promise.all([
+    sources.cli.listIgnored(entry.path),
+    sources.cli.status(entry.path, 'removal')
+  ])
+  if ('reason' in ignored || ignored.exitCode !== 0 || 'reason' in status || status.exitCode !== 0)
+    return { ok: false, reason: 'git' }
+  const changes = uncommittedOf(status.stdout)
+  if (!changes) return { ok: false, reason: 'git' }
+  const untracked = changes.files.filter((file) => file.change === 'untracked').map((file) => file.path)
+  return { ok: true, path: entry.path, branch: entry.branch, ignored: ignoredFilesOf(ignored.stdout), untracked }
 }
 
 /** Die Basis wie im Beobachter: gemerkt, sonst der Branch des Hauptordners. */
@@ -138,7 +147,7 @@ export async function freshState(
 ): Promise<WorktreeState | null> {
   const folder = (await sources.files.kind(entry.path)) === 'directory'
   const base = baseOf(environmentPath, { main, entry }, memory)
-  const inputs = { environmentPath, main, cli: sources.cli, memory, cache: new Map() }
+  const inputs = { environmentPath, main, cli: sources.cli, memory, cache: new Map(), purpose: 'removal' as const }
   return (await stateOf(entry, folder, base, inputs)).state
 }
 
@@ -184,13 +193,17 @@ export async function cleanUpWorktree(
     own,
     running: heldBack(holds, guard.confirmed)
   })
-  if (refusal || !state) return { ok: false, reason: refusal ?? 'changed' }
+  if (refusal || !state || !main) return { ok: false, reason: refusal ?? 'changed' }
   const ended = await endFreeSessions(entry.path, guard, holds.ending)
   if (ended !== 'ended') return { ok: false, reason: ended }
   // `entry.branch` gibt es: Ohne Branch wäre der Worktree nie „zusammengeführt“. Ohne `-d` nur
   // nach dem frischen Squash-Vergleich eben (Q37) und nur auf dem Commit, für den er galt.
-  const plan = { branch: entry.branch!, squash: branchDeletion(state) === 'force', tip: entry.head }
-  const removed = await removeFolder(environmentPath, entry, own, sources)
+  const plan: BranchPlan = {
+    branch: entry.branch!,
+    squash: branchDeletion(state) === 'force' ? { branch: main.branch, head: main.head } : false,
+    tip: entry.head
+  }
+  const removed = await removeFolder(environmentPath, entry, own, sources, checkUse(guard))
   if (!removed.ok) return removed.reason === 'timeout' ? { ...removed, pending: plan } : removed
   memory.markRemoved(environmentPath, [entry.path])
   return deleteBranchOf(environmentPath, plan, sources)
@@ -217,21 +230,31 @@ export async function deleteBranchOf(
  * nur für den halb angelegten Worktree (`discardIncomplete`, Q42) und nach einem
  * Zeitlimit (`retryRemoval`).
  */
-export async function removeFolder(
+export async function removeFolder<B extends 'running' | 'used' | 'changed'>(
   environmentPath: string,
   entry: WorktreeEntry,
   own: boolean,
   sources: CleanUpSources,
+  check: (path: string) => Promise<B | undefined>,
   force = false
-): Promise<RemoveFolderResult> {
+): Promise<RemoveFolderResult | { ok: false; reason: B }> {
   const unlocked = own ? await unlockOwn(environmentPath, entry, sources.cli) : false
   if (unlocked === 'failed') return { ok: false, reason: 'git' }
-  const removed = await (force ? sources.cli.forceRemoveWorktree : sources.cli.removeWorktree)(
-    environmentPath,
-    entry.path
-  )
+  // Während Git entsperrt, kann eine Session starten oder fortgesetzt werden.
+  // Vor --force gilt die letzte Prüfung auch für einen Worktree ohne eigene Sperre.
+  let removed: GitRun | undefined
+  try {
+    const busy = (own || force) && (await check(entry.path))
+    if (busy) return { ok: false, reason: busy }
+    removed = await (force ? sources.cli.forceRemoveWorktree : sources.cli.removeWorktree)(environmentPath, entry.path)
+  } finally {
+    if (unlocked && (!removed || !succeeded(removed))) await lockAgain(environmentPath, entry.path, sources)
+  }
+  return removalResult(removed)
+}
+
+function removalResult(removed: GitRun): RemoveFolderResult {
   if (succeeded(removed)) return { ok: true }
-  if (unlocked) await lockAgain(environmentPath, entry.path, sources)
   if ('reason' in removed) return withoutResult(removed.reason)
   const gitMessage = gitMessageOf(removed)
   return gitMessage === undefined

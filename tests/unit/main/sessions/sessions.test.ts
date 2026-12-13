@@ -15,6 +15,27 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('teilt parallele Abfragen und ruft bei Deaktivierung weder Inventar noch CLI erneut auf', async () => {
+  vi.useFakeTimers()
+  let enabled = true
+  const path = absolutePath('/a')
+  const load = vi.fn(async () => [])
+  const { sessions, listAgents } = sessionsWithFakes(
+    () => [{ environment: { path, name: 'a' }, page: { isDestroyed: () => true } } as EnvironmentPage],
+    load,
+    { enabled: () => enabled }
+  )
+  await Promise.all([sessions.environmentList(path), sessions.environmentList(path)])
+  expect(load).toHaveBeenCalledOnce()
+  enabled = false
+  const count = listAgents.mock.calls.length
+  await vi.advanceTimersByTimeAsync(40000)
+  expect(await sessions.environmentList(path)).toMatchObject({ unavailable: true })
+  expect(load).toHaveBeenCalledOnce()
+  expect(listAgents).toHaveBeenCalledTimes(count)
+  sessions.dispose()
+})
+
 it('nach dispose läuft kein Zeitgeber der Sessions mehr: Abfrage, Melden und Abgleich', async () => {
   vi.useFakeTimers()
   const { sessions, transcripts, archive, listAgents, changed } = sessionsWithFakes()
@@ -105,6 +126,8 @@ it('eine Session in einem aufgeräumten Worktree: Ihr Verlauf bleibt lesbar, For
   try {
     expect(await sessions.cwdInEnvironment(environment, sid('wt'))).toBe(cwd)
     expect(sessions.inRemovedWorktree(environment, cwd)).toBe(true)
+    expect(await sessions.attachCwd(environment, sid('wt'))).toBeUndefined()
+    expect(await sessions.attachCwd(environment, sid('wt'), cwd)).toBeUndefined()
     expect(sessions.inRemovedWorktree(environment, resolve('/demo/src'))).toBe(false)
   } finally {
     sessions.dispose()
@@ -122,6 +145,10 @@ it('eine Session in einem Worktree neben dem Ordner gehört zur Umgebung: Anhän
   try {
     expect(await inWorktree.sessions.cwdInEnvironment(environment, sid('wt'))).toBe(cwd)
     expect(await inWorktree.sessions.sessionInEnvironment(environment, sid('wt'))).toBe(true)
+    expect(await inWorktree.sessions.attachCwd(environment, sid('wt'))).toBe(cwd)
+    expect(await inWorktree.sessions.attachCwd(environment, sid('wt'), environment)).toBe(environment)
+    expect(await inWorktree.sessions.attachCwd(environment, sid('wt'), absolutePath(resolve('/fremd')))).toBeUndefined()
+    expect(await withoutGit.sessions.attachCwd(environment, sid('wt'))).toBeUndefined()
     expect(await withoutGit.sessions.cwdInEnvironment(environment, sid('wt'))).toBeUndefined()
     expect(await withoutGit.sessions.sessionInEnvironment(environment, sid('wt'))).toBe(false)
   } finally {

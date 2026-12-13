@@ -57,6 +57,7 @@ export function useNewSessionWorktree(
         )
   )
   watch(note, (next) => {
+    if (preset?.merge) return
     const placed = placeWorktreeParagraph(input.prompt, paragraph.value, next)
     input.prompt = placed.text
     paragraph.value = placed.state

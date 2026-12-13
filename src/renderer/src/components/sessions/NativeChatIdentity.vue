@@ -5,6 +5,7 @@ import { useMessages } from '../../composables/use-i18n'
 import TicketLink from '../workflow/TicketLink.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import { statusClass } from '../../sessions/status'
+import { providerLabel } from '../../sessions/session-identity'
 import type { SessionStatus } from '../../../../shared/session'
 const props = defineProps<{
   sessionId: SessionId
@@ -17,7 +18,9 @@ const statusWord = computed(() =>
   props.status ? messages.value.status.session[props.status] : messages.value.nativeChat.loading
 )
 const sessionKind = computed(() =>
-  [messages.value.sessionDialogs.newSession.native.native, props.providerId].filter(Boolean).join(' · ')
+  props.providerId
+    ? providerLabel({ kind: 'native', providerId: props.providerId }, messages.value.providerSettings)
+    : messages.value.providerSettings.native
 )
 </script>
 <template>

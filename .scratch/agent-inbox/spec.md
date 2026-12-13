@@ -6,6 +6,12 @@ epic: "agentic-development"
 
 # Agent Inbox
 
+## V2 · Asynchrone Zusammenarbeit
+
+[Entscheidungen Q35–Q203](specs/agent-inbox-v2.md) · [Architektur und MCP](specs/inbox-v2-vertrag.md) · [Meilensteine, Tickets und Abnahme](specs/inbox-v2-lieferplan.md) · [Clickdummy V2](prototype/agent-inbox-v2/README.md) · [Umsetzung und Prüfnachweise](specs/inbox-v2-uebergabe.md)
+
+## V1 · Bestand und Abnahme
+
 **Konzept nach dem Grilling vom 2026-12-11 · Grundlage für den UI-Clickdummy**
 
 Basis: [PR20](https://github.com/MichaelKayos/Minimap/pull/20), Head `13bea40cf357e1a535f6ec7ba9003cbb80554fce`. Produktentscheidungen stehen unter „Entscheidungen“ (Q1–Q28, Herleitung in [01](issues/01-grilling-agent-inbox.md)); technische Details bleiben Vorschläge bis zum Spike. Quellen und Herleitung: [Researchreport](research/agent-inbox/research-report.md). Bestehende Research-Hinweise vom 10.12. sind unten erhalten. Clickdummy abgenommen ([02](issues/02-clickdummy-agent-inbox.md)); Umsetzung in den Tickets 03–18.

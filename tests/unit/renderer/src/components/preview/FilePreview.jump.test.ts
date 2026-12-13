@@ -91,13 +91,8 @@ describe('FilePreview: zur Zeile springen (terminal/60)', () => {
   })
 
   it('übergeht die Zeile bei einem Bild, ohne Meldung', async () => {
-    URL.createObjectURL = vi.fn(() => 'blob:bild')
-    URL.revokeObjectURL = vi.fn()
     const { pinia, view } = await withJump('a.png', { line: 3 })
-    const { wrapper } = await open(
-      { kind: 'image', mimeType: 'image/png', data: new Uint8Array([1]) },
-      { path: 'a.png', pinia }
-    )
+    const { wrapper } = await open({ kind: 'image', url: 'minimap-image://bild/' }, { path: 'a.png', pinia })
     expect(wrapper.find('.image img').exists()).toBe(true)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(view.jumpOf('p1')).toBeUndefined()

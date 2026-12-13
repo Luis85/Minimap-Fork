@@ -4,12 +4,17 @@ import { parse } from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { applyNativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
+import type { ProviderUse } from '../../shared/sessions/provider-policy'
+import type { NativeCapabilities } from '../../shared/sessions/native-provider'
+import { targets } from '../../shared/provider-settings'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeIndex } from '../ports/native-index'
 import type { AppData } from '../ports/app-data'
+import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
+import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeStore, saveNative, type NativeEntry } from './native-store'
 
@@ -39,11 +44,25 @@ export function createNativeSessions(
   primary: NativeAgentProvider,
   folders: NativeFolders,
   files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
+  allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
+  ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
   index?: NativeIndex
 ) {
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
+  function accessFor(instanceId: NativeSnapshot['providerId']) {
+    return (root: string, cwd: string, options?: Pick<ProviderUse, 'profile' | 'model'>) =>
+      !disposed && (!allows || allows(root, { instanceId, kind: 'native', preview: !options, ...options }, cwd))
+  }
+  function permittedOptions(root: AbsolutePath, id: NativeSnapshot['providerId'], data: NativeCapabilities) {
+    const permitted = accessFor(id)
+    const models = data.models.filter(({ id: model }) => permitted(root, root, { model, profile: 'read-only' }))
+    const profiles = data.profiles.filter((profile) =>
+      models.some(({ id: model }) => permitted(root, root, { model, profile }))
+    )
+    return { ...data, models, profiles }
+  }
   let loaded: NativeReply<Registry> | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let disposed = false
@@ -78,8 +97,10 @@ export function createNativeSessions(
           save,
           folders,
           overview.changed,
+          ownership,
           files,
-          index
+          index,
+          accessFor(entry.conversation.snapshot.providerId)
         )
       )
     loaded = { value }
@@ -103,6 +124,26 @@ export function createNativeSessions(
     if ('reason' in all) return all
     const found = all.value.get(id)
     return found?.entry.environment === root ? { value: found } : { reason: 'missing' }
+  }
+
+  async function discover(root: AbsolutePath, id: SessionId, query: HistoryQuery): Promise<NativeReply<HistoryPage>> {
+    const found = find(root, id)
+    if ('reason' in found) return found
+    const item = found.value
+    const provider = providerFor(item.snapshot.providerId)
+    if (!provider?.discover) return { reason: 'unsupported' }
+    const allowed = accessFor(provider.id)
+    const permitted = () => allowed(root, item.entry.cwd)
+    if (!permitted()) return { reason: 'permission-required' }
+    const all = registry()
+    if ('reason' in all) return all
+    const known = new Set<string>()
+    for (const entry of all.value.values()) {
+      const state = entry.snapshot
+      if (state.providerId === provider.id && state.accountId === item.snapshot.accountId) known.add(state.threadId)
+    }
+    const reply = await provider.discover(id, query, known)
+    return permitted() ? reply : { reason: 'permission-required' }
   }
 
   function saveDraft(root: AbsolutePath, input: DraftWrite): NativeReply<true> {
@@ -138,12 +179,13 @@ export function createNativeSessions(
     const all = registry()
     if ('reason' in all) return []
     return Array.from(all.value.values())
-      .filter((item) => item.snapshot.providerId === 'claude')
+      .filter((item) => String(item.snapshot.providerId) === targets.background.instanceId)
       .map((item) => item.snapshot.sessionId)
   }
   async function open(root: AbsolutePath, key?: string, providerId = primary.id): Promise<NativeReply<Current>> {
     const provider = providerFor(providerId)
     if (!provider) return { reason: 'unsupported' }
+    if (!accessFor(provider.id)(root, root)) return { reason: 'permission-required' }
     const claim = await folders.claim(root, key, false)
     if ('reason' in claim) return claim
     try {
@@ -160,27 +202,52 @@ export function createNativeSessions(
     provider: NativeAgentProvider,
     seed?: { accountId: NativeSnapshot['accountId']; text: string; name: string }
   ): Promise<NativeReply<Current>> {
+    const allowed = accessFor(provider.id)
+    if (!allowed(root, cwd)) return { reason: 'permission-required' }
     const all = registry()
     if ('reason' in all) return all
     const access = await provider.connection()
     if (access.state !== 'ready') return { reason: access.reason }
     if (seed && seed.accountId !== access.accountId) return { reason: 'wrong-account' }
     if (disposed) return { reason: 'unavailable' }
+    if (!allowed(root, cwd)) return { reason: 'permission-required' }
     const id = parse(sessionId, randomUUID())
     const reply = await provider.open({ sessionId: id, accountId: access.accountId, cwd }, (event) =>
       all.value.get(id)?.receive(event)
     )
     if ('reason' in reply) return reply
     const snapshot = reply.value
-    if (
-      snapshot.accountId !== access.accountId ||
-      snapshot.sessionId !== id ||
-      snapshot.providerId !== provider.id ||
-      disposed
-    ) {
+    const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
+    if (refused) {
       await provider.close(id)
-      return { reason: 'wrong-session' }
+      return { reason: refused }
     }
+    return register(all.value, snapshot, root, cwd, folder, provider, seed)
+  }
+
+  function checkBinding(
+    snapshot: NativeSnapshot,
+    id: SessionId,
+    account: NativeSnapshot['accountId'],
+    providerId: NativeSnapshot['providerId'],
+    permitted: boolean
+  ): 'wrong-session' | 'permission-required' | undefined {
+    if (!permitted) return 'permission-required'
+    if (disposed || snapshot.accountId !== account || snapshot.sessionId !== id || snapshot.providerId !== providerId)
+      return 'wrong-session'
+    return undefined
+  }
+
+  async function register(
+    all: Registry,
+    snapshot: NativeSnapshot,
+    root: AbsolutePath,
+    cwd: AbsolutePath,
+    folder: string,
+    provider: NativeAgentProvider,
+    seed?: { accountId: NativeSnapshot['accountId']; text: string; name: string }
+  ): Promise<NativeReply<Current>> {
+    const id = snapshot.sessionId
     const conversation: Current = { snapshot, history: [] }
     const item = createNativeConversation(
       {
@@ -201,15 +268,20 @@ export function createNativeSessions(
       save,
       folders,
       overview.changed,
+      ownership,
       files,
-      index
+      index,
+      accessFor(provider.id)
     )
-    item.attach(snapshot)
-    all.value.set(id, item)
+    if (!item.attach(snapshot)) {
+      await provider.close(id)
+      return { reason: 'busy' }
+    }
+    all.set(id, item)
     const saved = save()
     if ('reason' in saved) {
-      all.value.delete(id)
-      await provider.close(id)
+      await item.close()
+      all.delete(id)
       return saved
     }
     overview.changed(root)
@@ -264,10 +336,13 @@ export function createNativeSessions(
     shutdown,
     stop,
     runningCount,
+    canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
     overview,
     providerFor,
+    permittedOptions,
     claudeIds,
     list,
+    discover,
     find,
     deleteHistory,
     fork,

@@ -31,6 +31,26 @@ const helper = (index = 0): Helper => forks[index] as Helper
 const lastId = (of = helper()) => requests(of, 'start').at(-1)!.id
 
 describe('Ein Helfer für alle Terminals', () => {
+  it('bewahrt ein bestätigtes Signal und die Schreibfreigabe nach dem Prozessende', () => {
+    const observed = vi.fn()
+    spawn().onExit(observed)
+    helper().emit('message', { ...exited(0), signal: 15, id: lastId() })
+    expect(observed).toHaveBeenCalledExactlyOnceWith(
+      { kind: 'exited', code: 0, signal: 15, beforeOutput: false, killed: false },
+      'root-exited'
+    )
+  })
+  it.each([
+    { ...exited(0), exitCode: undefined },
+    { ...exited(0), exitCode: NaN },
+    { ...exited(0), signal: Infinity }
+  ])('liefert bei %o keine Schreibfreigabe', (message) => {
+    const observed = vi.fn()
+    spawn().onExit(observed)
+    helper().emit('message', { ...message, id: lastId() })
+    helper().emit('message', { ...exited(0), id: lastId() })
+    expect(observed).toHaveBeenCalledExactlyOnceWith({ kind: 'host-lost' }, undefined)
+  })
   it('liest nur stderr des Helfers; stdout geht nirgends hin und kann nicht volllaufen (Nachlauf 02)', () => {
     forkOptions.length = 0
     port.warmUp()
@@ -343,6 +363,19 @@ describe('Zusagen des PTY-Ports unter Windows', () => {
     expect(terminal.exits).toEqual([])
     await settle()
     expect(terminal.exits).toEqual([{ kind: 'exited', code: 2, beforeOutput: false, killed: false }])
+  })
+
+  it('erst bei shutdown fordert der Port das Ende der Jobs an, auch bei geschlossener Leitung endet der Helfer', () => {
+    const terminal = watch(spawn())
+    port.beginQuit()
+    expect(requests(helper(), 'shutdown')).toHaveLength(0)
+    helper().postMessage.mockImplementation(() => {
+      throw new Error('schon geschlossen')
+    })
+    port.shutdown()
+    expect(requests(helper(), 'shutdown')).toHaveLength(1)
+    expect(helper().kill).toHaveBeenCalledOnce()
+    expect(terminal.exits).toEqual([{ kind: 'host-lost' }])
   })
 
   it('shutdown: jedes lebende Terminal endet genau einmal mit host-lost, noch während des Aufrufs', () => {

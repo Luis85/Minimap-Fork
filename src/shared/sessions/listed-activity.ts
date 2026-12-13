@@ -34,6 +34,7 @@ export interface ListedDetails {
 
 /** Was eine neue Abfrage über eine laufende Session sagt. */
 export interface ListedNow {
+  cwd?: AbsolutePath | undefined
   status?: SessionStatus | undefined
   location?: SessionLocation | undefined
   hostApp?: HostApp | undefined

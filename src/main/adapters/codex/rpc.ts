@@ -48,14 +48,14 @@ export function createRpc(pipe: Pipe, observe: Observer) {
       return false
     }
   }
-  function call(method: string, params: unknown): Promise<Response> {
+  function call(method: string, params: unknown, reading = false): Promise<Response> {
     if (closed) return Promise.resolve(lost)
     return new Promise((resolve) => {
       const id = ++counter
       const timer = setTimeout(() => {
         pending.delete(id)
         resolve({ reason: 'timeout' })
-        close()
+        if (!reading) close()
       }, 18000)
       pending.set(id, (result) => {
         clearTimeout(timer)
@@ -88,6 +88,8 @@ export function createRpc(pipe: Pipe, observe: Observer) {
     }
   }
   pipe.listen(receive, close)
-  return { call, close, send, reject }
+  const inspect = (method: 'thread/list' | 'thread/read' | 'thread/turns/list', params: unknown) =>
+    call(method, params, true)
+  return { call, close, send, inspect, reject }
 }
 export type Rpc = ReturnType<typeof createRpc>

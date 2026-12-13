@@ -7,13 +7,18 @@ import type { Pipe } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { capabilities } from './catalogue'
 
-type Server = { version: string; workspace?: boolean; connect(account: string, token: string): Promise<Pipe> }
+type Server = {
+  version: string
+  approval?: boolean
+  workspace?: boolean
+  connect(account: string, token: string): Promise<Pipe>
+}
 export interface Backend {
+  isolatedProfile?(account: string, token: string): Promise<boolean>
   server(): Promise<{ reason: NativeReason } | Server>
   access: CodexAccess
   models(token: string): Promise<NativeReply<string[]>>
   version: string
-  approval: boolean
 }
 
 function disconnected(reason: NativeReason): NativeConnection {
@@ -67,7 +72,7 @@ async function launch(state: State, backend: Backend, observe: Observer): Promis
     data.value.profiles.push('workspace')
     data.value.features['workspace-write'] = 'confirmed'
   }
-  if (backend.approval) {
+  if (server.approval && server.version === '0.175.0') {
     data.value.profiles.push('approval')
     data.value.features['file-approval'] = 'confirmed'
     data.value.features['command-approval'] = 'confirmed'
@@ -111,7 +116,11 @@ export function runtime(backend: Backend, account: string, observe: Observer) {
     if ('reason' in state) return state
     if (account !== state.account) return { reason: 'wrong-account' } as const
     if (closed) return { reason: 'connection-lost' } as const
-    if (current?.token === state.token) return { ...current, reused: true }
+    if (current?.token === state.token) {
+      // Das Konto kann bei unverändertem Token Modelle verlieren.
+      const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
+      return { ...current, capabilities: { ...current.capabilities, models }, reused: true }
+    }
     const previous = current
     current = undefined
     previous?.rpc.close()

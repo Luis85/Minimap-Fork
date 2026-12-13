@@ -80,6 +80,20 @@ async function open(value = initial, language: 'de' | 'en' = 'de') {
   return { ...result, start, interrupt, replay, unsubscribe }
 }
 
+it('zeigt beim Beobachten weder Eingabe noch Warteschlange und prüft den Zugriff erneut', async () => {
+  const observed = { ...initial, observing: true as const }
+  const { wrapper, api, start } = await open(observed)
+  expect(wrapper.text()).toContain('Nur lesen')
+  expect(wrapper.findComponent({ name: 'NativeQueue' }).exists()).toBe(false)
+  expect(wrapper.find('textarea').exists()).toBe(false)
+  expect(api.native.capabilities).not.toHaveBeenCalled()
+  api.native.snapshot.mockResolvedValue({ value: initial })
+  await wrapper.get('footer p button').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('textarea').exists()).toBe(true)
+  expect(start).not.toHaveBeenCalled()
+})
+
 it.each(['de', 'en'] as const)(
   'sendet in %s nur mit Enter außerhalb der Komposition und wartet auf die Bestätigung',
   async (language) => {

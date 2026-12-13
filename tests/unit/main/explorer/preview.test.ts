@@ -58,18 +58,13 @@ describe('readPreview', () => {
     })
   })
 
-  it.each([
-    ['bild.png', 'image/png'],
-    ['bild.JPG', 'image/jpeg'],
-    ['bild.jpeg', 'image/jpeg'],
-    ['bild.gif', 'image/gif'],
-    ['bild.svg', 'image/svg+xml'],
-    ['bild.webp', 'image/webp']
-  ])('liefert %s als Bild', async (name, mimeType) => {
-    const preview = await readPreview(environmentFiles, environment, entryPath(await file(name, 'inhalt')))
-    expect(preview).toMatchObject({ kind: 'image', mimeType })
-    expect(preview.kind === 'image' && Buffer.from(preview.data).toString()).toBe('inhalt')
-  })
+  it.each(['bild.png', 'bild.JPG', 'bild.jpeg', 'bild.gif', 'bild.svg', 'bild.webp'])(
+    'meldet %s als Bild ohne Bytes',
+    async (name) => {
+      const preview = await readPreview(environmentFiles, environment, entryPath(await file(name, 'inhalt')))
+      expect(preview).toEqual({ kind: 'image' })
+    }
+  )
 
   it('zeigt ein riesiges Bild nicht an', async () => {
     const name = entryPath(await file('riesig.png', ''))
@@ -132,7 +127,7 @@ describe('readPreview', () => {
       skip('Datei-Symlinks sind ohne zusätzliche Rechte nicht verfügbar.')
     }
     expect(await readPreview(environmentFiles, environment, entryPath('verweis.png'))).toMatchObject({
-      mimeType: 'image/png'
+      kind: 'image'
     })
   })
 

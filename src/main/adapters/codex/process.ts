@@ -34,12 +34,12 @@ const config = {
     Object.entries(fields).map(([field, value]) => ['model_providers.' + provider + '.' + field, value])
   )
 }
-function serverArgs(shell: boolean) {
+function serverArgs() {
   return [
     'app-server',
     '--listen',
     'stdio://',
-    ...Object.entries({ ...config, 'features.shell_tool': shell }).flatMap(([key, value]) => [
+    ...Object.entries({ ...config, 'features.shell_tool': true }).flatMap(([key, value]) => [
       '-c',
       key + '=' + JSON.stringify(value)
     ])
@@ -52,7 +52,7 @@ export interface Pipe {
   listen(line: (line: string) => void, end: () => void): void
 }
 
-async function findBinary() {
+export async function findBinary() {
   const directories = (process.env['PATH'] ?? '').split(';').filter(isAbsolute)
   const appData = process.env['APPDATA']
   if (appData)
@@ -75,7 +75,8 @@ async function findBinary() {
   return undefined
 }
 
-export function localServer(platform: string, root: string, qualified = false) {
+/** Einzelfreigaben nur auf der geprüften Plattform und CLI-Version. Der Ordnerzugriff bleibt eine Testoption. */
+export function localServer(platform: string, root: string, tools: 'approval' | 'workspace' = 'approval') {
   return async () => {
     if (platform !== 'win32' || process.arch !== 'x64') return { reason: 'incompatible' } as const
     const file = await findBinary()
@@ -92,8 +93,9 @@ export function localServer(platform: string, root: string, qualified = false) {
       if (!/^codex-cli 0\.175\.0$/.test(stdout.trim())) return { reason: 'incompatible' } as const
       return {
         version: '0.175.0',
-        workspace: qualified,
-        connect: (account: string, token: string) => connect(file, join(root, 'threads', account), token, qualified)
+        approval: true,
+        workspace: tools === 'workspace',
+        connect: (account: string, token: string) => connect(file, join(root, 'threads', account), token)
       }
     } catch {
       return { reason: 'failed' } as const
@@ -101,9 +103,9 @@ export function localServer(platform: string, root: string, qualified = false) {
   }
 }
 
-async function connect(file: string, home: string, token: string, shell: boolean): Promise<Pipe> {
+async function connect(file: string, home: string, token: string): Promise<Pipe> {
   await mkdir(home, { recursive: true })
-  const child = spawn(file, serverArgs(shell), {
+  const child = spawn(file, serverArgs(), {
     cwd: home,
     env: planEnvironment(home, token),
     windowsHide: true,

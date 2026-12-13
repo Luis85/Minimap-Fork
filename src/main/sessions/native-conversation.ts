@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
-import type { NativeAnswer, NativeInterrupt, NativeSteer } from '../../shared/sessions/native-provider'
+import type { NativeInterrupt, NativeSteer } from '../../shared/sessions/native-provider'
 import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
@@ -13,12 +13,17 @@ import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
 import type { NativeEntry } from './native-store'
+import type { SessionOwnership } from '../providers'
+import { nativeWriter } from './native-writer'
 import { nativeEvents } from './native-events'
-import { writeAllowed, bounded, checkedAnswer, recoverActive, sameThread, claimReason } from './native-recovery'
+import { startAllowed, bounded, recoverActive, sameThread } from './native-recovery'
+import { nativeAnswers } from './native-answers'
 
 type Conversation = NativeEntry['conversation']
 type Save = (later?: boolean) => NativeReply<true>
-const bufferSize = 128
+
+/** Ereignisse bis zur Bestätigung der Wiederanbindung, unabhängig vom Puffer für die Ansicht. */
+const recoveryBufferSize = 128
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
@@ -27,12 +32,13 @@ export function createNativeConversation(
   save: Save,
   folders: NativeFolders,
   changed: (root: NativeEntry['environment']) => void,
+  ownership: SessionOwnership,
   contextFiles?: ContextFiles,
-  index?: NativeIndex
+  index?: NativeIndex,
+  allowed?: (root: string, cwd: string, options?: NativeDraft['options']) => boolean
 ) {
   const events = nativeEvents(entry)
   const { subscribe, replay, refresh } = events
-  const answering = new Set<string>()
   const inspection = createReview(entry.cwd, contextFiles)
   const changes = nativeChanges(entry, contextFiles, index, claim, () => binding || closing || running())
   for (const turn of entry.conversation.history) for (const event of turn.events) inspection.note(event)
@@ -46,6 +52,18 @@ export function createNativeConversation(
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
+  const writer = nativeWriter(ownership, current())
+  const approvalAllowed = (state: NativeSnapshot) =>
+    state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
+  const answers = nativeAnswers({
+    current,
+    provider,
+    claimFolder: () => claim(false),
+    before: (run, action, proposal) =>
+      inspection.before(run, action, (item, text) => changes.points.before(item, text, proposal)),
+    approvalAllowed
+  })
+
   function advance(event: NativeEvent, next: NativeSnapshot) {
     entry.conversation.snapshot = next
     const interim =
@@ -55,6 +73,7 @@ export function createNativeConversation(
     inspection.note(event)
     changes.points.note(event)
     if (next.phase === 'ended') attached = false
+    if (event.kind === 'closed') writer.closed()
     if (next.phase !== 'active') release()
     const transient = event.kind === 'text-delta' || interim
     if (!transient) entry.lastActivity = Date.now()
@@ -70,7 +89,11 @@ export function createNativeConversation(
     if ('reason' in next) return
     generation++
     advance(event, next)
-    if (kind === 'connection-lost') detaching = bounded(provider.close(state.sessionId))
+    if (kind === 'connection-lost') {
+      detaching = bounded(provider.close(state.sessionId)).then((result) => {
+        if (result && 'value' in result) writer.closed()
+      })
+    }
   }
   const lost = () => end('connection-lost')
 
@@ -83,7 +106,7 @@ export function createNativeConversation(
     const restored = await recoverActive(provider, before, (event) => {
       if (version !== generation) return
       if (confirmed) receive(event, version)
-      else if (queued.length < bufferSize) queued.push(event)
+      else if (queued.length < recoveryBufferSize) queued.push(event)
       else lost()
     })
     if (version !== generation || !attached) return
@@ -91,7 +114,7 @@ export function createNativeConversation(
       lost()
       return
     }
-    answering.clear()
+    answers.reset()
     confirmed = true
     refresh(restored)
     for (const event of queued.splice(0)) receive(event, version)
@@ -126,9 +149,11 @@ export function createNativeConversation(
     advance(event, next)
   }
   function attach(snapshot: NativeSnapshot) {
+    if (!writer.reserve()) return false
     attached = true
     entry.conversation.snapshot = snapshot
     events.reset()
+    return true
   }
 
   function release() {
@@ -137,7 +162,7 @@ export function createNativeConversation(
     expected = undefined
     lease?.dispose()
     lease = undefined
-    answering.clear()
+    answers.reset()
   }
   async function claim(writer: boolean): Promise<NativeReply<Disposable>> {
     const { environment, folder, cwd } = entry
@@ -184,7 +209,6 @@ export function createNativeConversation(
   }
 
   async function reconnectThread(): Promise<NativeReply<Conversation>> {
-    if (detaching) await detaching
     const before = current()
     const { providerId, accountId, threadId, sessionId, sequence, lastRun } = before
     if (providerId !== provider.id) return { reason: 'unsupported' }
@@ -208,8 +232,18 @@ export function createNativeConversation(
     return persist()
   }
   async function resume(): Promise<NativeReply<Conversation>> {
+    if (current().providerId !== provider.id) return { reason: 'unsupported' }
+    if (allowed && !allowed(entry.environment, entry.cwd)) return { reason: 'permission-required' }
     if (binding || closing || changes.modifying) return { reason: 'busy' }
     binding = true
+    try {
+      if (detaching) await detaching
+      return await writer.bind(bindThread)
+    } finally {
+      binding = false
+    }
+  }
+  async function bindThread(): Promise<NativeReply<Conversation>> {
     const checked = await claim(false)
     try {
       if ('reason' in checked) return checked
@@ -217,7 +251,6 @@ export function createNativeConversation(
       return await reconnectThread()
     } finally {
       if ('value' in checked) checked.value.dispose()
-      binding = false
     }
   }
   function persist(): NativeReply<Conversation> {
@@ -240,12 +273,10 @@ export function createNativeConversation(
         const result = await resume()
         if ('reason' in result) return result
       }
-      const { profile } = draft.options
-      if (profile !== 'read-only') {
-        const result = await writeAllowed(provider, profile, draft.options.shell)
-        if ('reason' in result) return result
-      }
-      const checked = await claim(profile !== 'read-only')
+      if (allowed && !allowed(entry.environment, entry.cwd, draft.options)) return { reason: 'permission-required' }
+      const result = await startAllowed(provider, current(), draft.options)
+      if ('reason' in result) return result
+      const checked = await claim(draft.options.profile !== 'read-only')
       if ('reason' in checked) return checked
       lease = checked.value
       return await send(draft)
@@ -264,6 +295,10 @@ export function createNativeConversation(
     if (!attached || closing) {
       release()
       return { reason: 'connection-lost' }
+    }
+    if (allowed && !allowed(entry.environment, entry.cwd, options)) {
+      release()
+      return { reason: 'permission-required' }
     }
     expected = parse(runId, randomUUID())
     history.push({ commandId, prompt, references, events: [] })
@@ -304,36 +339,6 @@ export function createNativeConversation(
       else refresh({ ...latest, control: undefined })
     }
     return result
-  }
-
-  async function answer(input: NativeAnswer): Promise<NativeReply<true>> {
-    const checked = checkedAnswer(current(), input)
-    if ('reason' in checked) return checked
-    const pending = checked.value
-    if (answering.has(input.requestId)) return { reason: 'busy' }
-    answering.add(input.requestId)
-    // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen.
-    if (input.decision === 'approve') {
-      const checkedFolder = await claim(false)
-      if ('reason' in checkedFolder) {
-        answering.delete(input.requestId)
-        return { reason: claimReason(checkedFolder.reason) }
-      }
-      try {
-        if (pending.kind === 'file')
-          await inspection.before(input.runId, input.actionId, (item, text) =>
-            changes.points.before(item, text, pending.change)
-          )
-      } finally {
-        checkedFolder.value.dispose()
-      }
-      const latest = checkedAnswer(current(), input)
-      if ('reason' in latest || latest.value !== pending) {
-        answering.delete(input.requestId)
-        return { reason: 'reason' in latest && latest.reason === 'expired' ? 'expired' : 'wrong-request' }
-      }
-    }
-    return provider.answer(input)
   }
 
   async function close(): Promise<NativeReply<true>> {
@@ -392,8 +397,9 @@ export function createNativeConversation(
     files,
     start,
     resume,
-    answer,
-    steer: (input: NativeSteer) => steerTurn(provider, current(), input, attached && !closing),
+    answer: answers.answer,
+    steer: (input: NativeSteer) =>
+      steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
     interrupt,
     close,
     canDelete: () => !binding && !running() && !changes.modifying && !events.observed() && current().phase === 'ended',

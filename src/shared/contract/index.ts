@@ -9,9 +9,14 @@ import { environments } from './environments'
 import { explorer } from './explorer'
 import { git } from './git'
 import { inbox } from './inbox'
+import { inboxExchange } from './inbox-exchange'
+import { inboxArtifacts } from './inbox-artifacts'
+import { inboxJobs } from './inbox-jobs'
+import { inboxAccess } from './inbox-access'
 import { newSession } from './new-session'
 import { native } from './native'
 import { preview } from './preview'
+import { providers } from './providers'
 import { search } from './search'
 import { sessions } from './sessions'
 import { settings } from './settings'
@@ -25,6 +30,7 @@ export const contract = {
   environments,
   sessions,
   native,
+  providers,
   newSession,
   terminal,
   shell,
@@ -36,6 +42,10 @@ export const contract = {
   git,
   workflow,
   inbox,
+  inboxAccess,
+  inboxArtifacts,
+  inboxExchange,
+  inboxJobs,
   setup,
   settings
 }

@@ -4,6 +4,18 @@ import type { PathPlatform } from '../path-containment'
 import type { TerminalSize } from '../terminal'
 import type { Lifecycle, LifecycleEffect, LifecycleEvent } from '../terminal/terminal-lifecycle'
 import type { SessionId } from '../brands'
+import { noTerminals } from '../terminal/terminal-lifecycle'
+
+export const noAccess: SessionAccess = {
+  terminals: noTerminals,
+  starts: {},
+  reserved: {},
+  resuming: {},
+  stopping: {},
+  rounds: {},
+  renaming: {},
+  attaching: {}
+}
 
 /** Ein Start einer neuen Session (`claude --bg`), bis sein Ergebnis da ist. */
 interface Start {
@@ -14,8 +26,22 @@ interface Start {
   readonly platform: PathPlatform
 }
 
+/** Nur aus dem geprüften Start im Hauptprozess. Bei neuem Nachschlagen entfällt der Nachweis. */
+export interface LaunchContext {
+  readonly root: string
+  readonly cwd: string
+  readonly model?: string | undefined
+}
+
+export interface StartedJob {
+  readonly id: SessionId
+  readonly attachId: AttachId
+  readonly launch?: LaunchContext
+}
+
 /** Eine neue Session, die nur ihr Fenster anhängen darf, mit der kurzen ID aus dem Start. */
 interface Reservation {
+  readonly launch?: LaunchContext
   readonly owner: number
   readonly attachId: AttachId
 }
@@ -59,6 +85,7 @@ export interface Attempt {
   readonly attachId?: AttachId | undefined
   /** Die kurze ID kam aus einem eigenen Start oder Fortsetzen. */
   readonly own?: true | undefined
+  readonly launch?: LaunchContext | undefined
   /** Die Reservierung aus dem Fortsetzen, die dieses Anhängen hält. */
   readonly resumeClaim?: number
   /** Die Runde des Beendens, als das Anhängen angefragt wurde. */
@@ -98,7 +125,7 @@ export type AccessEvent =
   | {
       readonly type: 'start-done'
       readonly start: number
-      readonly session?: { readonly id: SessionId; readonly attachId: AttachId }
+      readonly session?: StartedJob
     }
   | { readonly type: 'resume-begin'; readonly resume: number; readonly sessionId: SessionId; readonly owner: number }
   /** `keep`: Die Session bleibt dem Fenster reserviert (gelungen, Seite noch da). */
@@ -159,6 +186,7 @@ export type AccessOwnEffect =
   /** Prüfen; `own`: Das Fenster hat die Session selbst gestartet oder fortgesetzt. */
   | {
       readonly kind: 'check'
+      readonly launch?: LaunchContext
       readonly attempt: number
       readonly generation: number
       readonly attachId?: AttachId

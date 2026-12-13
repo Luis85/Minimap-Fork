@@ -1,7 +1,8 @@
 // Shells sind keine Sessions (terminal/42, Entscheidung 12): Nur Raster, Felder,
 // Karte, Verlauf, die eigene Gruppe „Terminals“ im Session-Baum (terminal/45,
 // Entscheidung 2), die Terminaltabelle, Umbenennen, die Auswahl „Daneben“
-// (terminal/56) und die gemerkte Anordnung (terminal/48) lesen ihren Store. Kein Status-Zähler, Filter, keine
+// (terminal/56), der Direktstart (agent-providers/16) und die gemerkte Anordnung (terminal/48)
+// lesen ihren Store. Kein Status-Zähler, Filter, keine
 // Benachrichtigung, keine Kosten und kein Canvas kennt sie.
 // Ein neuer Leser fällt hier auf und muss bewusst dazukommen.
 import { readdirSync, readFileSync } from 'node:fs'
@@ -48,6 +49,8 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'components/terminal/ShellRowMenu.vue',
     'components/terminal/ShellTerminal.vue',
     'components/terminal/ShellTile.vue',
+    // Ausschließlich der Direktstart aus Startdialog und Schnellstart (agent-providers/16, 20 und 21).
+    'composables/use-direct-start.ts',
     // Folgt dem Menü „Neues Terminal“ (terminal/46), aus EnvironmentView.vue gezogen.
     'composables/use-environment-followers.ts',
     'composables/use-shell-menu.ts',

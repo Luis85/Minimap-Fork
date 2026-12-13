@@ -2,17 +2,25 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeStart } from '../../composables/use-native-start'
+import NativeStartPermissions from './NativeStartPermissions.vue'
+import type { TemplateAgent } from '../../../../shared/workflow/template-agent'
+const props = defineProps<{
+  initialFolder?: string | undefined
+  instanceId: string
+  requirement?: TemplateAgent | undefined
+}>()
 const t = useMessages()
-const props = defineProps<{ initialFolder?: string | undefined }>()
 const {
   words,
-  provider,
   claude,
   authenticated,
   ownsLogin,
   connection,
   models,
   model,
+  coding,
+  fileApproval,
+  profile,
   folders,
   folder,
   status,
@@ -23,13 +31,17 @@ const {
   disconnect,
   start,
   canStart
-} = useNativeStart(props.initialFolder)
+} = useNativeStart(props.initialFolder, props.instanceId, props.requirement)
 const locationChoices = computed(() =>
   folders.value.map(({ key, path, busy }) => ({ key, label: busy ? path + ' · ' + words.value.busy : path }))
 )
 const folderHint = computed(() => (folder.value ? undefined : 'missing-location'))
+const modelLabel = computed(() =>
+  fileApproval.value ? words.value.model : words.value.model + ' · ' + words.value.readOnly
+)
+const modelLocked = computed(() => locked.value || props.requirement?.mode === 'configured')
 const accessAction = computed(() => {
-  if (!claude.value && connection.value === 'sign-in-required')
+  if (!claude && connection.value === 'sign-in-required')
     return { method: 'signIn' as const, label: words.value.signIn }
   if (ownsLogin.value) return { method: 'cancelSignIn' as const, label: words.value.cancel }
   if (connection.value && connection.value !== 'ready')
@@ -37,21 +49,14 @@ const accessAction = computed(() => {
   return undefined
 })
 const canDisconnect = computed(
-  () => !claude.value && authenticated.value && (connection.value === 'ready' || connection.value === 'unavailable')
+  () => !claude && authenticated.value && (connection.value === 'ready' || connection.value === 'unavailable')
 )
-defineExpose({ start, canStart, locked, accepted })
+defineExpose({ start, canStart, locked, accepted, profile })
 </script>
 <template>
   <div class="agent-options">
     <div class="access">
       <div class="provider-summary">
-        <label class="provider">
-          <span class="caption">{{ words.provider }}</span>
-          <select v-model="provider" class="native-provider" :disabled="locked">
-            <option value="codex">{{ words.codex }}</option>
-            <option value="claude">{{ words.claude.name }}</option>
-          </select>
-        </label>
         <span role="status" aria-atomic="true" :class="{ ready: connection === 'ready' }">{{ status }}</span>
       </div>
       <button
@@ -71,8 +76,8 @@ defineExpose({ start, canStart, locked, accepted })
     <small v-if="claude" class="claude-hint">{{ words.claude.billing }}</small>
     <template v-if="connection === 'ready'">
       <label class="field">
-        <span class="caption">{{ words.model }} · {{ words.readOnly }}</span>
-        <select v-model="model" :disabled="locked">
+        <span class="caption">{{ modelLabel }}</span>
+        <select v-model="model" :disabled="modelLocked">
           <option v-for="id in models" :key="id" :value="id">{{ id }}</option>
         </select>
       </label>
@@ -83,6 +88,7 @@ defineExpose({ start, canStart, locked, accepted })
           <option v-for="item in locationChoices" :key="item.key" :value="item.key">{{ item.label }}</option>
         </select>
       </label>
+      <NativeStartPermissions v-model="profile" :available="fileApproval" :coding="coding" :locked="locked" />
       <p v-if="!folder" id="missing-location" role="alert">{{ words.missingFolder }}</p>
     </template>
     <p v-if="error" role="alert">{{ error }}</p>
@@ -107,15 +113,6 @@ defineExpose({ start, canStart, locked, accepted })
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-}
-.provider-summary .caption {
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-.provider {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 .claude-hint {
   color: var(--muted);

@@ -36,7 +36,7 @@ export const APP_CONTENT_SECURITY_POLICY = [
   // CSS beim Entwickeln als `<style>`. Hashes passen nicht (Inhalte hängen von Farben, Maßen und Text ab), Nonces
   // setzt keine der Bibliotheken. Vue `:style` braucht es nicht: Es setzt Stile über CSSOM.
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob:",
+  "img-src 'self' blob: minimap-image:",
   "object-src 'none'",
   'frame-src minimap-preview: http: https:',
   "form-action 'none'",

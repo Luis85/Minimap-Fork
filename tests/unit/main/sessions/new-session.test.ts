@@ -8,6 +8,36 @@ import { useLanguage } from '@src/shared/i18n/current'
 import { startNewSession } from '@src/main/sessions/new-session'
 import { sid } from '@tests/fakes/session-id'
 import { dependencies, folder, mayAttach, pageId, releaseNewSessionsOf } from './new-session-fakes'
+import { createProviderPolicy } from '@src/main/providers'
+
+it('sperrt Schnellstart und Vorlage vor Worktree, Vorbereitung oder Prozess', async () => {
+  const terminalAllowed = createProviderPolicy(
+    { readChecked: () => ({ ok: true, value: { '/a': { trusted: false } } }) },
+    'posix',
+    'test'
+  ).terminal
+  const launch = vi.fn()
+  const viaTerminal = vi.fn()
+  const base = dependencies(launch, async () => sid('test'))
+  const create = vi.spyOn(base.worktrees, 'create')
+  const prepare = vi.spyOn(base.worktrees, 'prepare')
+  for (const input of [
+    { folder: '' },
+    { folder: '', prompt: 'Vorlage', permissionMode: 'bypassPermissions' as const }
+  ]) {
+    const result = await startNewSession(
+      { ...base, terminalAllowed },
+      absolutePath('/a'),
+      input,
+      { id: pageId() } as Page,
+      undefined,
+      viaTerminal,
+      { kind: 'new', base: 'main', short: 'a' }
+    )
+    expect(result).toMatchObject({ ok: false, failure: { kind: 'invalid-input' } })
+  }
+  for (const action of [create, prepare, launch, viaTerminal]) expect(action).not.toHaveBeenCalled()
+})
 
 describe.skipIf(process.platform !== 'win32')('Identifikation einer neuen Windows-Session', () => {
   const attachId = 'c0ffee12'

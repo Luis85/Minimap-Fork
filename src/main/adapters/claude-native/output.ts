@@ -107,7 +107,11 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   }
   function confirmed(response: v.InferOutput<typeof final>, exitCode: number): Outcome {
     if (denied(response.permission_denials)) return { kind: 'failed', reason: 'permission-required', reusable: !!extra }
-    if (response.is_error) return { kind: 'failed', reason: 'failed', reusable: true }
+    if (response.is_error) {
+      const expired =
+        response.result?.trim() === 'Failed to authenticate: OAuth session expired and could not be refreshed'
+      return { kind: 'failed', reason: expired ? 'expired' : 'failed', reusable: true }
+    }
     if (exitCode !== 0 || response.subtype !== 'success') return lost
     if (!content.answered() && response.result) delta(response.result)
     return (streamed || actions.last()) && !invalid ? { kind: 'completed' } : lost

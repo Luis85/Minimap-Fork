@@ -76,6 +76,7 @@ export function fakeNativeProvider(
           profiles: ['read-only'],
           features: {
             stream: 'confirmed',
+            sandbox: 'confirmed',
             interrupt: 'confirmed',
             resume: 'confirmed',
             history: 'confirmed',

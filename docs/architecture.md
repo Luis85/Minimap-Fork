@@ -1,5 +1,7 @@
 # Architektur im Überblick
 
+Zum Umbau der Sessions siehe [ADR 0020](adr/0020-agent-provider.md), [Vertrag und Schichten](../.scratch/agent-providers/specs/architektur.md) und [Migrationsplan](../.scratch/agent-providers/specs/migration.md). Pro App hält `src/main/providers/` Instanzen, Zugriffsregeln, Einstellungen und Schreibreservierungen. Der Hauptprozess prüft den Zugriff je Ordner. Der [Anbietervertrag](../src/shared/contract/providers.ts) liefert Ziele und einzelne Angebote. Den direkten Codex-Start führt [startDirect](../src/main/ipc/routes/start-direct.ts) über die vorhandene PTY-Verwaltung aus. Die [SQLite-Probe](howto/session-migration.md) arbeitet ausschließlich auf isolierten Prüfprofilen. Der produktive native Verlauf bleibt bis zur Freigabe in JSON.
+
 Stand: 10. Dezember 2026 (Branch feature/fundament, nach codebase-quality/80). Beschreibt den Ist-Zustand, nicht das Zielbild. Gründe: [ADR 0015](adr/0015-hauptprozess-als-duenne-schicht.md) (dünner Hauptprozess, Ports), [ADR 0014](adr/0014-ausgaben-und-ereignisse-als-schemas.md) (Vertrag als Schemas), [ADR 0010](adr/0010-komponententests-mit-happy-dom.md) (Logik außerhalb der Komponente; wo sie liegt, sagt die [Ordnerregel der Oberfläche](#ordnerregel-der-oberfläche)). Rezepte für häufige Änderungen: [docs/howto/](howto/README.md). Begriffe: [GLOSSARY.md](../GLOSSARY.md), Abschnitt „Für Entwickler“.
 
 Kein Umzug in Ordner `features`: Die Ordner bleiben, wie sie sind (Entscheidung in `.scratch/technik/issues/135-entscheidung-ordnerumzug-features.md`).

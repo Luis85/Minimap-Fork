@@ -21,12 +21,7 @@
  * Die Fälle stehen in `fixtures/session-access/cases.json`.
  */
 import { cwdMatches, type PathPlatform } from '../path-containment'
-import {
-  waitingOnWriters,
-  next as nextTerminals,
-  noTerminals,
-  type LifecycleEvent
-} from '../terminal/terminal-lifecycle'
+import { waitingOnWriters, next as nextTerminals, type LifecycleEvent } from '../terminal/terminal-lifecycle'
 import type {
   AccessEffect,
   AccessEvent,
@@ -44,16 +39,7 @@ import { cancelResume, resumeBegin } from './session-resume-access'
 
 export type { AccessEffect, AccessEvent, SessionAccess } from './session-access-model'
 
-export const noAccess: SessionAccess = {
-  terminals: noTerminals,
-  starts: {},
-  reserved: {},
-  resuming: {},
-  stopping: {},
-  rounds: {},
-  renaming: {},
-  attaching: {}
-}
+export { noAccess } from './session-access-model'
 
 const same = (state: SessionAccess): AccessStep => ({ state, effects: [] })
 
@@ -117,7 +103,7 @@ function afterStarts(state: SessionAccess, id: number, attempt: Attempt): Access
   const reservation = state.reserved[attempt.sessionId]
   if (reservation && reservation.owner !== attempt.owner) return deny(state, id, 'reserved')
   const taken = { ...state, reserved: without(state.reserved, attempt.sessionId) }
-  const own = reservation && { attachId: reservation.attachId, own: true as const }
+  const own = reservation && { attachId: reservation.attachId, own: true as const, launch: reservation.launch }
   return advance(
     withAttempt(taken, id, { ...attempt, ...own, phase: 'resumes', resumes: resumesInProgress(state) }),
     id
@@ -128,7 +114,7 @@ function afterStarts(state: SessionAccess, id: number, attempt: Attempt): Access
 function afterResumes(state: SessionAccess, id: number, attempt: Attempt): AccessStep {
   const resume = state.resuming[attempt.sessionId]
   if (resume && resume.owner !== attempt.owner) return deny(state, id, 'resuming')
-  const own = resume?.attachId !== undefined && { attachId: resume.attachId, own: true as const }
+  const own = resume?.attachId !== undefined && { attachId: resume.attachId, own: true as const, launch: undefined }
   return advance(
     withAttempt(state, id, { ...attempt, ...own, ...(resume && { resumeClaim: resume.id }), phase: 'stop' }),
     id
@@ -164,7 +150,7 @@ function admissionBlocked(state: SessionAccess, id: number, attempt: Attempt): A
 }
 
 function forgetCheck(attempt: Attempt): Attempt {
-  return { ...attempt, attachId: undefined, own: undefined }
+  return { ...attempt, attachId: undefined, own: undefined, launch: undefined }
 }
 
 function beforeReady(state: SessionAccess, id: number, attempt: Attempt): AccessStep {
@@ -251,6 +237,7 @@ function lookedUp(state: SessionAccess, { attempt: id, generation, attachId, fai
     effects: [
       {
         kind: 'check',
+        ...(found.launch && { launch: found.launch }),
         attempt: id,
         generation,
         ...(found.attachId !== undefined && { attachId: found.attachId }),
@@ -320,7 +307,13 @@ function startDone(state: SessionAccess, { start, session }: Of<'start-done'>): 
   // Ihr Fenster kann sie schon angehängt haben, weil sie im Hintergrund läuft.
   const reserve = owner !== undefined && session && !(session.id in state.terminals.attached)
   const reserved = reserve
-    ? { ...remaining, reserved: { ...state.reserved, [session.id]: { owner, attachId: session.attachId } } }
+    ? {
+        ...remaining,
+        reserved: {
+          ...state.reserved,
+          [session.id]: { owner, attachId: session.attachId, ...(session.launch && { launch: session.launch }) }
+        }
+      }
     : remaining
   return advanceAll(reserved, 'starts')
 }

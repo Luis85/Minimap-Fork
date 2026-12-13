@@ -16,7 +16,7 @@
  *
  * Solange die Schublade offen ist, ist alles außer ihrem Knopf `inert`.
  */
-import { computed, onMounted, onScopeDispose, ref, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onScopeDispose, ref, useTemplateRef } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { altAlone } from '../../terminal/alt-alone'
 import { api } from '../../app/api'
@@ -24,7 +24,6 @@ import { useDomEvent } from '../../composables/use-dom-event'
 import { useWindowKey } from '../../composables/use-window-key'
 import { historyShortcut } from '../../frame/history-keys'
 import { useMessages } from '../../composables/use-i18n'
-import { useInboxAttentionStore } from '../../stores/inbox-attention'
 import { useDrawerStore } from '../../stores/drawer'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewHistoryStore } from '../../stores/view-history'
@@ -35,9 +34,12 @@ import ProjectSetup from '../setup/ProjectSetup.vue'
 defineProps<{ environment?: Environment | undefined }>()
 
 const t = useMessages()
+// Erst im Projekt braucht der Zähler die Inbox- und Session-Stores.
+const TitleAttention = defineAsyncComponent(() => import('./TitleAttention.vue'))
+const SessionPreferences = defineAsyncComponent(() => import('../dialogs/SessionPreferences.vue'))
+const preferences = ref(false)
 const drawer = useDrawerStore()
 const sidebar = useSidebarStore()
-const attention = useInboxAttentionStore()
 const viewHistory = useViewHistoryStore()
 /** Unter macOS steht das Menü in der Menüleiste des Systems, links die Ampel. */
 const mac = api.host.id === 'darwin'
@@ -154,12 +156,22 @@ if (!mac) {
     </div>
     <div v-if="environment" class="main" :inert="drawerOpen">
       <FolderSwitcher :environment="environment" />
-      <span v-if="attention.total" class="title-attention status-needs-you status-word">
-        {{ t.workflow.needsYou.count(attention.total) }}
-      </span>
+      <TitleAttention />
       <span class="space"></span>
       <!-- Hinweis und Dialog „Projekt einrichten …“ (setup-onboarding/01). -->
       <ProjectSetup :environment-name="environment.name" />
+      <button
+        type="button"
+        class="bar-button provider-settings"
+        :aria-label="t.providerSettings.title"
+        :title="t.providerSettings.title"
+        aria-haspopup="dialog"
+        :inert="drawerOpen"
+        @click="preferences = true"
+      >
+        <AppIcon name="settings" />
+      </button>
+      <SessionPreferences v-if="preferences" @close="preferences = false" />
     </div>
     <button
       v-if="environment"
@@ -179,11 +191,6 @@ if (!mac) {
 </template>
 
 <style scoped>
-.title-attention {
-  font-size: var(--text-s);
-  white-space: nowrap;
-  padding-inline: 8px;
-}
 .title-bar {
   display: flex;
   flex: none;

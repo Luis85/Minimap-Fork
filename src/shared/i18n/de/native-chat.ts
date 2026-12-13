@@ -1,5 +1,22 @@
 import { nativeQueue } from './native-queue'
 export const nativeChat = {
+  discovery: {
+    label: 'Weitere Verläufe',
+    title: 'Weitere Gespräche im Chatprofil',
+    detail:
+      'Nur lesbar über die aktuelle Chatverbindung. Quelle und Schreibzugriff sind unbekannt. Angezeigt werden Gespräche aus diesem Arbeitsordner und seinen Unterordnern.',
+    active: 'Aktuell',
+    archive: 'Archiv',
+    empty: 'Keine weiteren Gespräche gefunden.',
+    fallback: 'Gespräch ohne Titel',
+    more: 'Mehr laden',
+    unavailable: 'Verläufe sind über diese Verbindung nicht verfügbar.',
+    tool: 'Werkzeug',
+    approval: 'Freigabeanfrage im Verlauf',
+    failure: 'Auftrag fehlgeschlagen',
+    other: 'Nicht unterstützter Eintrag',
+    assistant: 'Assistent'
+  },
   queue: nativeQueue,
   nativeManagement: {
     close: 'Agenten-Session beenden',
@@ -120,6 +137,8 @@ export const nativeChat = {
   unknown: 'Unbekannte Nachricht',
   completed: 'Auftrag abgeschlossen',
   interrupted: 'Auftrag unterbrochen',
+  claudeExpired:
+    'Die Anmeldung bei Claude Code ist abgelaufen. Führe „claude auth login --claudeai“ im Terminal aus und versuche den Auftrag erneut.',
   failed: 'Auftrag fehlgeschlagen',
   closed: 'Session beendet',
   lost: 'Verbindung verloren · Ausgang unbekannt',

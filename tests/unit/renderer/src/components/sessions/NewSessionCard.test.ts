@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { ClaudeStatus } from '@src/shared/claude-check'
 import { de } from '@src/shared/i18n/de'
-import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import NewSessionCard from '@src/renderer/src/components/sessions/NewSessionCard.vue'
 import { sid } from '@tests/fakes/session-id'
+import { targets } from '@src/shared/provider-settings'
 
 const failed: ClaudeStatus = { state: 'failed', missing: 'fehlt', fix: { kind: 'install', command: 'x' }, details: '' }
 
@@ -25,6 +26,33 @@ const mountCard = (status: ClaudeStatus = failed, props: { worktree?: string } =
   })
 
 describe('NewSessionCard ohne Claude Code (app-rahmen/32)', () => {
+  it('zeigt die Terminalvorgabe des Ordners und wechselt bei unbekannter Vorgabe in den Dialog', async () => {
+    const value = {
+      primary: targets.background,
+      folder: targets.direct,
+      last: null,
+      direct: true,
+      remember: false,
+      disabled: [],
+      file: null,
+      policy: null
+    }
+    const { wrapper, api } = mountWithApp(NewSessionCard, {
+      stubs: { TemplateSplitButton: true },
+      api: {
+        providers: { preferences: async () => ({ value }), targets: async () => Object.values(targets) },
+        newSession: { choices: async () => ({ folder: '' }) }
+      }
+    })
+    await flushPromises()
+    expect(wrapper.get('button.new-session').text()).toContain(de.providerSettings.direct)
+    api.providers.preferences.mockResolvedValue({ reason: 'storage' })
+    await wrapper.get('button.new-session').trigger('click')
+    await flushPromises()
+    expect(api.newSession.start).not.toHaveBeenCalled()
+    expect(useDialogsStore().open?.kind).toBe('new-session')
+    wrapper.unmount()
+  })
   it('öffnet bei fehlendem Claude Code die Wahl der Session-Art', async () => {
     const { wrapper, api } = mountCard()
     useStartupStore().follow()
@@ -81,6 +109,22 @@ describe('NewSessionCard ohne Claude Code (app-rahmen/32)', () => {
 })
 
 describe('NewSessionCard: Schalter „Worktree“ (worktree-management/05)', () => {
+  it('zeigt ohne verfügbare CLI die Zielwahl und öffnet bei Ausfall den Dialog statt eines Ersatzstarts', async () => {
+    const { wrapper, api } = mountCard()
+    useStartupStore().follow()
+    api.providers.offer.mockResolvedValue({ reason: 'not-installed' })
+    await wrapper.get('button.quick-arrow').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Codex · Chat')
+    await wrapper.get('.quick-targets .list button').trigger('click')
+    await flushPromises()
+    expect(useDialogsStore().open).toMatchObject({
+      kind: 'new-session',
+      preset: { target: { instanceId: 'claude', kind: 'terminal' } }
+    })
+    expect(api.newSession.start).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
   it('ohne Git aus mit dem Wort; mit Git umgelegt startet „Neue Session“ in einem neuen Worktree', async () => {
     const { wrapper, api } = mountCard({ state: 'ok' })
     useStartupStore().follow()

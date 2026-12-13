@@ -10,6 +10,8 @@ import PickerCard from './PickerCard.vue'
 import PickerPlacement from './PickerPlacement.vue'
 import PickerSessionGroup from './PickerSessionGroup.vue'
 import PickerShellGroup from './PickerShellGroup.vue'
+import SessionFilters from './SessionFilters.vue'
+import { useSessionFilters } from '../../stores/session-filters'
 import { titleOf } from '../../sessions/status'
 import {
   blockReason,
@@ -44,6 +46,7 @@ import type { Edge } from '../../frame/layout'
 const props = defineProps<{ sessions: Session[]; opener?: HTMLElement | undefined }>()
 const terminals = useTerminalsStore()
 const shells = useShellsStore()
+const filters = useSessionFilters()
 const drag = useDragStore()
 const mainView = useViewStore()
 const startup = useStartupStore()
@@ -73,7 +76,7 @@ const selected = computed(() => {
 })
 const selectedShell = computed(() => (choice.value?.kind === 'shell' ? shells.byId(choice.value.id) : undefined))
 const shellRows = computed(() =>
-  shells.shells.map((shell) => {
+  shells.shells.filter(filters.acceptsShell).map((shell) => {
     const title = shells.titleOf(shell.id)
     const blocked = !drag.shellAvailable(shell.id)
     return {
@@ -105,7 +108,7 @@ const chosenNew = computed(() => {
   return now?.kind === 'new' ? newCards.value.find(({ what }) => what === now.what) : undefined
 })
 /** Was man wählen kann, steht vorn; gesperrte Karten folgen, damit sie das Raster nicht zerstückeln. */
-const listedSessions = computed(() => props.sessions)
+const listedSessions = computed(() => props.sessions.filter(filters.accepts))
 const choosable = computed(() => listedSessions.value.filter((session) => !unavailable(session)))
 const ordered = computed(() => [...choosable.value, ...listedSessions.value.filter(unavailable)])
 const available = computed(() => [
@@ -291,6 +294,7 @@ onMounted(() => {
           <span class="title"><AppIcon :name="card.icon" /> {{ card.label }}</span>
         </PickerCard>
       </div>
+      <SessionFilters :terminal-providers="shells.agentIds" />
       <div v-if="hasGrid" class="grid">
         <PickerSessionGroup
           v-if="sessionRows.length"

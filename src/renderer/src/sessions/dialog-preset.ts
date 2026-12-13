@@ -1,3 +1,6 @@
+import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
+import type { TemplateAgent } from '../../../shared/workflow/template-agent'
+
 /** Welches Ticket eine neue Session bekommt und in welche Spalte es dabei wechselt. */
 export interface TicketLink {
   path: string
@@ -19,6 +22,10 @@ export const isFeatureLink = (link: SessionLink): link is FeatureLink => 'featur
  * Prompt aus einer Vorlage ohne Feature (session-templates/07 und 08).
  */
 export interface DialogPreset {
+  merge?: boolean
+  agent?: TemplateAgent | undefined
+  target?: ProviderTarget | undefined
+  templateTarget?: ProviderTarget | undefined
   name: string
   prompt: string
   ticket?: {
@@ -42,6 +49,9 @@ export interface DialogPreset {
   feature?: string | undefined
   /** Der vorhandene Worktree, in dem die Session startet: aus seiner Ansicht (worktree-management/09, Q28). */
   worktree?: string | undefined
+}
+export function templatePreset(agent: TemplateAgent | undefined) {
+  return agent ? { agent, ...(agent.mode !== 'portable' && { templateTarget: agent.target }) } : {}
 }
 
 /** Woran die Session im Dialog hängt, für den Schalter „Worktree“ (worktree-management/05). */

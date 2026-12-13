@@ -58,9 +58,11 @@ describe('NewSessionDialog: Worktree (worktree-management/04)', () => {
     const prompt = () => wrapper.get<HTMLTextAreaElement>('textarea').element.value
     await choice(wrapper).setValue('new')
     expect(prompt()).toContain('alpha-02')
-    await wrapper.get('select.session-kind').setValue('native')
+    await wrapper.get('select.session-provider').setValue('codex')
+    await flushPromises()
     expect(prompt()).toBe(ticketPreset.prompt)
-    await wrapper.get('select.session-kind').setValue('terminal')
+    await wrapper.get('select.session-provider').setValue('claude')
+    await flushPromises()
     expect(prompt()).toContain('alpha-02')
     wrapper.unmount()
   })

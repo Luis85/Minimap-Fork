@@ -1,39 +1,45 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionList } from '../../shared/session'
-import { nativeStatus } from '../../shared/sessions/native-session'
+import { nativeStatus, type NativeEvent } from '../../shared/sessions/native-session'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
 import type { NativeReason } from '../../shared/sessions/native-values'
 
-function summary(entry: NativeEntry): Session {
+/** Von hinten lesen, damit lange Antworten nur bis zum Vorschaulimit Arbeit machen. */
+function recentText(events: readonly NativeEvent[] = []) {
+  const text: string[] = []
+  let remaining = 800
+  for (let i = events.length - 1; i >= 0 && remaining > 0; i--) {
+    const event = events[i]
+    if (event?.kind !== 'text-delta') continue
+    text.unshift(event.text.slice(-remaining))
+    remaining -= event.text.length
+  }
+  return text.length ? [text.join('')] : []
+}
+
+function summary(entry: NativeEntry, accountNumber: number): Session {
   const { snapshot, history } = entry.conversation
+  const uncertain = snapshot.phase === 'ended' && snapshot.lastRun?.result.kind === 'unknown'
   const turn = history.at(-1)
   const model = snapshot.phase === 'active' ? snapshot.config.model : snapshot.lastRun?.config.model
   const lastMessage = turn?.prompt.slice(0, 500)
-  const text: string[] = []
-  let size = 0
-  if (turn && snapshot.phase !== 'active')
-    for (let i = turn.events.length - 1; i >= 0 && size < 800; i--) {
-      const event = turn.events[i]
-      if (event?.kind === 'text-delta') {
-        text.unshift(event.text.slice(size - 800))
-        size += event.text.length
-      }
-    }
   return {
     id: snapshot.sessionId,
     kind: 'native',
+    providerId: snapshot.providerId,
+    accountNumber,
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
     archived: false,
-    status: nativeStatus(snapshot),
-    location: snapshot.phase === 'ended' ? 'nowhere' : 'app',
+    status: uncertain ? undefined : nativeStatus(snapshot),
+    location: uncertain ? undefined : snapshot.phase === 'ended' ? 'nowhere' : 'app',
     origin: 'app',
     model,
     lastActivity: entry.lastActivity ?? 0,
     title: entry.title || history[0]?.prompt.slice(0, 100),
     lastMessage,
-    recentMessages: text.length ? [text.join('')] : []
+    recentMessages: snapshot.phase === 'active' ? [] : recentText(turn?.events)
   }
 }
 
@@ -41,15 +47,23 @@ type Overview = SessionList & { reason?: NativeReason }
 type Listener = (list: Overview) => void
 export function nativeOverview(entries: () => NativeReply<NativeEntry[]>, save: () => NativeReply<true>) {
   let revision = 0
+  const accounts = new Map<string, number>()
+  function summarize(entry: NativeEntry) {
+    const { providerId, accountId } = entry.conversation.snapshot
+    const key = JSON.stringify([providerId, accountId])
+    const number = accounts.get(key) ?? accounts.size + 1
+    accounts.set(key, number)
+    return summary(entry, number)
+  }
   const listeners = new Map<Listener, AbsolutePath>()
   function list(root: AbsolutePath): Overview {
     const read = entries()
-    if ('reason' in read) return { revision, sessions: [], reason: read.reason }
+    if ('reason' in read) return { revision, sessions: [], unavailable: true, reason: read.reason }
     return {
       revision,
       sessions: read.value
         .filter((item) => item.environment === root)
-        .map(summary)
+        .map(summarize)
         .sort((a, b) => b.lastActivity - a.lastActivity)
     }
   }

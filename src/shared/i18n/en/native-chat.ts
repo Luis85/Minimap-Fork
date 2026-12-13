@@ -1,5 +1,22 @@
 import { nativeQueue } from './native-queue'
 export const nativeChat = {
+  discovery: {
+    label: 'More histories',
+    title: 'Other conversations in the chat profile',
+    detail:
+      'Read only through the current chat connection. The source and write access are unknown. Only conversations in this working folder and its subfolders are shown.',
+    active: 'Current',
+    archive: 'Archive',
+    empty: 'No other conversations found.',
+    fallback: 'Untitled conversation',
+    more: 'Load more',
+    unavailable: 'History is unavailable on this connection.',
+    tool: 'Tool',
+    approval: 'Past approval request',
+    failure: 'Turn failed',
+    other: 'Unsupported entry',
+    assistant: 'Assistant'
+  },
   queue: nativeQueue,
   nativeManagement: {
     close: 'End agent session',
@@ -121,6 +138,7 @@ export const nativeChat = {
   completed: 'Task completed',
   interrupted: 'Task interrupted',
   failed: 'Task failed',
+  claudeExpired: 'Claude Code sign-in expired. Run “claude auth login --claudeai” in a terminal, then retry the task.',
   closed: 'Session ended',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',

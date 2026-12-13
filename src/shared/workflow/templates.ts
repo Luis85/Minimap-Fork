@@ -9,6 +9,9 @@
  * Zielspalte je Einstieg.
  */
 import { childEntry, ROOT_ENTRY } from '../brands'
+import * as v from 'valibot'
+import { templateAgent, type TemplateAgent } from './template-agent'
+import { parsedJson } from './repo-config'
 import type { FileProblem } from '../file-problem'
 import { toLf } from '../text-shape'
 import { MAX_PROMPT_TEMPLATE } from './config'
@@ -74,6 +77,7 @@ const MAX_COLUMN_ID = 40
 export const MAX_TEMPLATES = 200
 
 export interface SessionTemplate {
+  agent?: TemplateAgent | undefined
   /** Der Dateiname ohne `.md`. Lokal und Repo gelten bei gleicher ID als dieselbe Vorlage. */
   id: string
   origin: TemplateOrigin
@@ -98,7 +102,7 @@ export interface SessionTemplate {
 /** Was in einer Vorlagen-Datei steht: alles außer ID, Herkunft und Kennzeichen. */
 export type TemplateContent = Pick<
   SessionTemplate,
-  'name' | 'description' | 'entries' | 'defaults' | 'target' | 'prompt'
+  'name' | 'description' | 'entries' | 'defaults' | 'target' | 'prompt' | 'agent'
 >
 
 /** Eine Datei, die nicht taugt und darum fehlt: ihr Ordner und Name. */
@@ -208,7 +212,20 @@ export function parseTemplate(id: string, origin: TemplateOrigin, markdown: stri
   const name = (textField(frontmatter, 'name') ?? '').trim().slice(0, MAX_TEMPLATE_NAME) || id
   const description = (textField(frontmatter, 'description') ?? '').trim().slice(0, MAX_TEMPLATE_DESCRIPTION)
   const target = targetOf(frontmatter)
-  return { id, origin, name, description, entries, defaults, ...(target === undefined ? {} : { target }), prompt }
+  const raw = frontmatterField(frontmatter, 'agent')
+  const agent = raw === undefined ? undefined : v.safeParse(templateAgent, parsedJson(scalar(raw)))
+  if (agent && !agent.success) return undefined
+  return {
+    id,
+    origin,
+    name,
+    description,
+    entries,
+    defaults,
+    ...(target === undefined ? {} : { target }),
+    ...(agent && { agent: agent.output }),
+    prompt
+  }
 }
 
 const quoted = (text: string): string => JSON.stringify(text)
@@ -236,7 +253,8 @@ export function serializeTemplate(template: TemplateContent): string {
       'default',
       entriesOf(template.defaults).filter((entry) => entries.includes(entry))
     ),
-    ...(template.target === undefined ? [] : [`target: ${quoted(template.target)}`])
+    ...(template.target === undefined ? [] : [`target: ${quoted(template.target)}`]),
+    ...(template.agent ? ['agent: ' + JSON.stringify(template.agent)] : [])
   ]
   const prompt = cleanPrompt(template.prompt)
   return `---\n${lines.join('\n')}\n---\n\n${prompt ? `${prompt}\n` : ''}`

@@ -19,7 +19,9 @@ import {
 } from '../../sessions/session-facts'
 import { runsElsewhere } from '../../../../shared/session'
 import { originIcon, originTitle, statusClass, sessionStatusTitle } from '../../sessions/status'
+import { providerLabel } from '../../sessions/session-identity'
 import { useTerminalsStore } from '../../stores/terminals'
+import { useSessionsStore } from '../../stores/sessions'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionMenuStore } from '../../stores/session-menu'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
@@ -49,6 +51,7 @@ const emit = defineEmits<{
 }>()
 
 const terminals = useTerminalsStore()
+const inventory = useSessionsStore()
 
 const newSessions = useNewSessionStore()
 
@@ -129,11 +132,12 @@ const surface = computed(() =>
 
 /** Bis zum Titel der gewünschte Name, bei einer neuen Session sonst „Neue Session“, nie „–“ (L3). */
 const titleText = computed(() => startTitle(props.session, build.value, !!props.provisional))
-const statusText = computed(() =>
-  startStatusText(props.session.status, build.value, {
-    starting: starting.value,
-    failed: failed.value
-  })
+const statusText = computed(
+  () =>
+    startStatusText(props.session.status, build.value, {
+      starting: starting.value,
+      failed: failed.value
+    }) || inventory.statusFallback(props.session.id)
 )
 /** Das Model kurz (`model-name.ts`); der Tooltip nennt es ganz. */
 const modelText = computed(() => shortModel(props.session.model))
@@ -147,11 +151,13 @@ const placedText = computed(() =>
   inSidebar.value ? t.value.sidebar.inRightSidebar : t.value.environment.view.inLayout
 )
 /** Die Herkunft; fehlt, wenn sich nichts sagen lässt (sessions/40). */
-const origin = computed(() =>
-  props.session.kind === 'native'
-    ? t.value.sessionDialogs.newSession.native.native
-    : tileOrigin(props.session, !!props.provisional)
-)
+const origin = computed(() => {
+  const { session, provisional } = props
+  if (session.kind === 'native') return undefined
+  const icon = originIcon(session)
+  const text = tileOrigin(session, !!provisional)
+  return icon && text ? { icon, text, title: originTitle(session) } : undefined
+})
 /** Nur der Name des Worktrees, direkt nach dem Status (Q27), oder „Worktree entfernt“; leer im Hauptordner und ohne Git. */
 const worktree = computed(() => (props.withoutWorktree ? '' : tileWorktree(props.session)))
 
@@ -224,9 +230,10 @@ function retry(): void {
     </div>
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
-      <p v-if="origin" class="location" :title="originTitle(session)">
-        <AppIcon v-if="originIcon(session)" :name="originIcon(session)!" />
-        {{ origin }}
+      <span v-if="!provisional" class="truncate">{{ providerLabel(session, t.providerSettings) }}</span>
+      <p v-if="origin" class="location" :title="origin.title">
+        <AppIcon :name="origin.icon" />
+        {{ origin.text }}
       </p>
       <!-- Die Subagents vor dem Ticket: „Verknüpfen“ steht so immer ganz rechts. -->
       <SubagentList :subagents="session.subagents" compact />

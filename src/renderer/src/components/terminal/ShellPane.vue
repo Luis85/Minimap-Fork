@@ -13,6 +13,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
 import { useShellsStore, type ShellEntry } from '../../stores/shells'
 import { shellReopenLabel, shellStateWord } from '../../terminal/shell-facts'
+import { providerLabel } from '../../sessions/session-identity'
 import AppIcon from '../ui/AppIcon.vue'
 import PaneActions from '../frame/PaneActions.vue'
 
@@ -43,12 +44,19 @@ defineExpose({ stage })
         </h1>
         <p class="facts">
           <span class="state-word" :class="shell.state">{{ stateWord }}</span>
-          <span v-if="shell.shell" class="fact">{{ shell.shell }}</span>
+          <span v-if="shell.shell" class="fact">{{
+            shell.agent ? providerLabel({ providerId: shell.agent }, t.providerSettings) : shell.shell
+          }}</span>
           <span v-if="folder" class="fact folder truncate" :title="shell.folder">{{ folder }}</span>
         </p>
       </div>
       <div class="end">
-        <button v-if="shell.state === 'ended'" type="button" class="button reopen" @click="shells.reopen(shellId)">
+        <button
+          v-if="shell.state === 'ended' && !shell.agent"
+          type="button"
+          class="button reopen"
+          @click="shells.reopen(shellId)"
+        >
           {{ shellReopenLabel(shell) }}
         </button>
         <PaneActions ref="actions" :pane="pane" beside />

@@ -2,6 +2,8 @@
  * Baustein „Neue Session“: startet mit `claude --bg` eine
  * Session im Hintergrund. Angehängt wird danach wie an jede andere.
  */
+import type { Disposable } from '../ports/disposable'
+import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
 import { Failed, failureOf } from '../../shared/failure'
@@ -38,6 +40,7 @@ export type { StartInput }
 
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface NewSessionDependencies {
+  terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'startInBackground'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
@@ -56,7 +59,7 @@ export interface NewSessionDependencies {
    * Die Worktrees der Umgebung (worktree-management/04): `create` legt einen
    * neuen an, `rootsOf` nennt die vorhandenen.
    */
-  worktrees: {
+  worktrees: SessionFolderUse & {
     rootsOf(environmentPath: string): readonly string[]
     /** Eine Session startet im vorhandenen Worktree: Er ist nicht mehr der halbe aus diesem Lauf (Q42). */
     noteUsed(environmentPath: string, path: string): void
@@ -204,6 +207,7 @@ function preparationMessage(result: Exclude<PrepareResult, { ok: true } | { appr
  * den halb angelegten Worktree und Git's erste Zeile (worktree-management/17).
  */
 interface StartNotes {
+  folderUse?: Disposable
   created?: string | undefined
   approval?: string[] | undefined
   /** Woher die Befehle kommen (worktree-management/19). */
@@ -243,6 +247,7 @@ async function placeOf(
     const pathPlatform = pathPlatformFor(platform.id)
     if (!known.some((root) => sameFolder(root, worktree.path, pathPlatform)))
       throw new Failed('gone', text.notAWorktree)
+    notes.folderUse = await reserveSessionFolder(worktrees, worktree.path)
     worktrees.noteUsed(environmentPath, worktree.path)
     return worktree.path
   }
@@ -365,17 +370,20 @@ async function placeWithWorktree(
 
 async function start(
   dependencies: NewSessionDependencies,
+  environmentPath: AbsolutePath,
   input: StartInput,
   progress: (phase: StartPhase) => void,
   viaTerminal: RunInTerminal | undefined,
   place: () => Promise<Place>
-): Promise<{ sessionId: SessionId; attachId: AttachId }> {
+): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath }> {
   const { platform, cli, data, files, sessionIdOf } = dependencies
   const { path: root, worktree } = await place()
   const cwd = await resolveFolder(files, root, input.folder)
   if (!cwd) {
     throw new Failed('invalid-input', messages().failures.newSession.notAFolder(input.folder))
   }
+  if (dependencies.terminalAllowed && !dependencies.terminalAllowed(environmentPath, cwd, input.model))
+    throw new Failed('invalid-input', messages().failures.common.executionDenied)
   // Was der Agent über seinen Worktree erfährt: Platzhalter jeder Vorlage, ohne Worktree leer, und die Variablen.
   const env = worktree && worktreeEnvironment(worktree)
   const filled: StartInput =
@@ -392,7 +400,7 @@ async function start(
     const found = await timeOperation('sessions:start.job-state', () =>
       data.startedSessionId(attachId, cwd, launchedAt)
     )
-    if (found) return { sessionId: found, attachId }
+    if (found) return { sessionId: found, attachId, cwd }
   }
   const sessionId = await timeOperation('sessions:start.identify', () => sessionIdOf(attachId)).catch(
     (error: unknown) => {
@@ -400,7 +408,7 @@ async function start(
     }
   )
   if (!sessionId) throw new Failed('cli-failed', `${text.notListed(attachId)}\n${output}`)
-  return { sessionId, attachId }
+  return { sessionId, attachId, cwd }
 }
 
 /**
@@ -442,6 +450,15 @@ export function startNewSession(
   signal?: AbortSignal,
   copyNote: (note: CopyNote) => void = () => {}
 ): Promise<StartSessionResult> {
+  const allowed = dependencies.terminalAllowed
+  if (
+    allowed &&
+    !allowed(environmentPath, worktree?.kind === 'existing' ? worktree.path : environmentPath, input.model)
+  )
+    return Promise.resolve({
+      ok: false,
+      failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied }
+    })
   // Vor dem ersten `await`: Anhängen in der Umgebung und am Ort des Worktrees wartet ab jetzt.
   const done = dependencies.terminals.beginStart(
     owner,
@@ -452,23 +469,25 @@ export function startNewSession(
   const notes: StartNotes = {}
   const report = { progress, output, signal, copyNote, hold: done.hold }
   const place = () => placeWithWorktree(dependencies, environmentPath, worktree, report, notes)
-  return start(dependencies, input, progress, viaTerminal, place).then(
-    ({ sessionId, attachId }): StartSessionResult => {
-      done({ id: sessionId, attachId })
-      return { ok: true, sessionId }
-    },
-    (error: unknown): StartSessionResult => {
-      // Auch bei der Frage nach den Befehlen: Der Start endet, nichts wartet auf die Antwort.
-      done()
-      return {
-        ok: false,
-        failure: failureOf(error),
-        ...(notes.created !== undefined && { worktree: notes.created }),
-        ...(notes.approval !== undefined && { setup: notes.approval }),
-        ...(notes.origins !== undefined && { setupOrigins: notes.origins }),
-        ...(notes.incomplete !== undefined && { incomplete: notes.incomplete }),
-        ...(notes.gitMessage !== undefined && { gitMessage: notes.gitMessage })
+  return start(dependencies, environmentPath, input, progress, viaTerminal, place)
+    .finally(() => notes.folderUse?.dispose())
+    .then(
+      ({ sessionId, attachId, cwd }): StartSessionResult => {
+        done({ id: sessionId, attachId, launch: { root: environmentPath, cwd, model: input.model } })
+        return { ok: true, sessionId }
+      },
+      (error: unknown): StartSessionResult => {
+        // Auch bei der Frage nach den Befehlen: Der Start endet, nichts wartet auf die Antwort.
+        done()
+        return {
+          ok: false,
+          failure: failureOf(error),
+          ...(notes.created !== undefined && { worktree: notes.created }),
+          ...(notes.approval !== undefined && { setup: notes.approval }),
+          ...(notes.origins !== undefined && { setupOrigins: notes.origins }),
+          ...(notes.incomplete !== undefined && { incomplete: notes.incomplete }),
+          ...(notes.gitMessage !== undefined && { gitMessage: notes.gitMessage })
+        }
       }
-    }
-  )
+    )
 }

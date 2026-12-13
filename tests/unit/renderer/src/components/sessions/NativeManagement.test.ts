@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { native } from '@src/shared/contract/native'
+import { targets } from '@src/shared/provider-settings'
 import { accountId } from '@src/shared/sessions/native-values'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
@@ -65,6 +66,7 @@ it('zeigt eine neuere Verlaufsfassung neben Terminal-Sessions und lädt sie erne
 
 it('erlaubt die Abmeldung auch bei ausgefallenem Modellkatalog', async () => {
   const { wrapper, api } = mountWithApp(NewAgentOptions, {
+    props: { instanceId: targets.chat.instanceId },
     api: {
       native: { connection: async () => ({ state: 'ready', subscription: true, accountId: parse(accountId, 'one') }) }
     }
@@ -77,6 +79,7 @@ it('erlaubt die Abmeldung auch bei ausgefallenem Modellkatalog', async () => {
 })
 it('lässt beim Abmelden erst den Auftrag enden und bietet danach die Anmeldung an', async () => {
   const { wrapper, api, pinia } = mountWithApp(NewAgentOptions, {
+    props: { instanceId: targets.chat.instanceId },
     api: {
       native: { connection: async () => ({ state: 'ready', subscription: true, accountId: parse(accountId, 'one') }) }
     }
@@ -84,7 +87,7 @@ it('lässt beim Abmelden erst den Auftrag enden und bietet danach die Anmeldung 
   api.answer(native.capabilities, () => ({
     value: {
       version: '1',
-      features: { stream: 'confirmed' },
+      features: { stream: 'confirmed', sandbox: 'confirmed' },
       profiles: ['read-only'],
       models: [{ id: 'm', efforts: [], defaultEffort: null }]
     }

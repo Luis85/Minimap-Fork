@@ -3,7 +3,23 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { macProgramPath, nodePtyVersionProblem } from '../../../scripts/lib/package-check.mjs'
+import { jobObjectProblem, macProgramPath, nodePtyVersionProblem } from '../../../scripts/lib/package-check.mjs'
+
+describe('Job-Objekt im Windows-Paket (terminal/58)', () => {
+  it('akzeptiert nur dieselben Bytes, auch bei gleicher Größe', ({ onTestFinished }) => {
+    const dir = mkdtempSync(join(tmpdir(), 'minimap-package-'))
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
+    const built = join(dir, 'build.node')
+    const packed = join(dir, 'packed.node')
+    expect(jobObjectProblem(packed, built)).toContain('Im Paket fehlt')
+    writeFileSync(packed, Buffer.from([0xfe, 0x00]))
+    expect(jobObjectProblem(packed, built)).toContain('Vergleich fehlt')
+    writeFileSync(built, Buffer.from([0xff, 0x00]))
+    expect(jobObjectProblem(packed, built)).toContain('weicht')
+    writeFileSync(packed, Buffer.from([0xff, 0x00]))
+    expect(jobObjectProblem(packed, built)).toBeUndefined()
+  })
+})
 
 describe('macProgramPath', () => {
   it('liegt in Contents/MacOS der App', () => {

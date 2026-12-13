@@ -12,13 +12,15 @@ import { isAtEnd } from '../../sessions/reading'
 import { useViewStore } from '../../stores/view'
 import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
-import NativeChatHeader from './NativeChatHeader.vue'
 import NativeComposer from './NativeComposer.vue'
 import { addReference } from '../../sessions/native-references'
 import { useDragStore } from '../../stores/drag'
 import NativeTranscript from './NativeTranscript.vue'
 import NativeRunStatus from './NativeRunStatus.vue'
 import NativeReview from './NativeReview.vue'
+import { targets } from '../../../../shared/provider-settings'
+import NativeChatHeader from './NativeChatHeader.vue'
+import ProfileHistory from './ProfileHistory.vue'
 import NativeChanges from './NativeChanges.vue'
 import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
@@ -31,6 +33,7 @@ const t = computed(() => messages.value.nativeChat)
 const view = useViewStore()
 const {
   snapshot,
+  observing,
   draft,
   capabilities,
   profileRefused,
@@ -62,18 +65,27 @@ const history = useTemplateRef('history')
 const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
 const branch = ref<string>()
 const reviewing = ref<number>()
-const viewOnly = computed(() => busy.value || disconnected.value)
+const viewOnly = computed(() => observing.value || busy.value || disconnected.value)
+const fork = computed(() =>
+  branch.value && snapshot.value && !viewOnly.value ? { commandId: branch.value, snapshot: snapshot.value } : undefined
+)
 const findCount = computed(() => snapshot.value?.sequence ?? rows.length)
 const findKeys = commandKeys(api.host.id, 'native-find')
 const search = useTemplateRef('search')
 const findButton = useTemplateRef('findButton')
 const promptRestore = useTemplateRef('promptRestore')
-const canFind = computed(() => rows.length > 0 && reviewing.value === undefined)
-const decision = computed(() =>
-  snapshot.value?.phase === 'active' && !snapshot.value.control ? snapshot.value : undefined
-)
-const skipHistory = computed(() => status.value !== 'ended' && rows.length > 0)
+const browsing = ref(false)
+const inspecting = computed(() => reviewing.value !== undefined || browsing.value)
+const showHistory = computed(() => browsing.value && reviewing.value === undefined)
+const ready = computed(() => !observing.value && status.value === 'free')
+const canFind = computed(() => !inspecting.value && rows.length > 0)
+const editable = computed(() => !observing.value && status.value !== 'ended')
+const skipHistory = computed(() => editable.value && rows.length > 0)
 const { searching, closeFind, find } = useNativeFind(history, canFind, search, findButton)
+function toggleFind() {
+  if (searching.value) closeFind()
+  else find()
+}
 function restorePrompt(text: string, retry: boolean, source: EventTarget | null) {
   promptRestore.value?.restore(text, retry, source)
 }
@@ -96,6 +108,29 @@ async function leaveReview(line?: NativeDraft['references'][number]) {
   else if (returnTo?.isConnected) returnTo.focus()
   else history.value?.focus()
 }
+const browseButton = useTemplateRef('browseButton')
+const canBrowse = computed(
+  () =>
+    String(snapshot.value?.providerId) === targets.chat.instanceId &&
+    snapshot.value?.phase === 'free' &&
+    !observing.value &&
+    !searching.value &&
+    !disconnected.value &&
+    reviewing.value === undefined
+)
+const decision = computed(() => {
+  const state = snapshot.value
+  if (observing.value || state?.phase !== 'active' || state.control) return undefined
+  return state
+})
+async function leaveHistory() {
+  browsing.value = false
+  await nextTick()
+  browseButton.value?.focus()
+}
+watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
+  browsing.value = false
+})
 const atEnd = ref(true)
 function scroll() {
   if (history.value) atEnd.value = isAtEnd(history.value)
@@ -127,7 +162,7 @@ function quote(text: string) {
 }
 </script>
 <template>
-  <section class="native-chat" :class="{ inspecting: reviewing !== undefined, receiving }">
+  <section class="native-chat" :class="{ inspecting, receiving }">
     <NativeChatHeader
       ref="header"
       :session-id="sessionId"
@@ -138,6 +173,18 @@ function quote(text: string) {
       :draft="draft"
       :cwd="cwd"
     >
+      <button
+        v-if="canBrowse"
+        ref="browseButton"
+        class="button quiet square browse"
+        type="button"
+        :title="t.discovery.label"
+        :aria-label="t.discovery.label"
+        :aria-expanded="browsing"
+        @click="browsing = !browsing"
+      >
+        <AppIcon name="history" />
+      </button>
       <NativeChanges v-if="snapshot" :snapshot="snapshot" :disabled="viewOnly" @focus="field?.focus()" />
       <button
         ref="findButton"
@@ -148,7 +195,7 @@ function quote(text: string) {
         :title="t.find + ' (' + keyLabel(findKeys) + ')'"
         :disabled="!canFind"
         :aria-expanded="searching"
-        @click="searching ? closeFind() : find()"
+        @click="toggleFind"
       >
         <AppIcon name="search" />
       </button>
@@ -161,9 +208,10 @@ function quote(text: string) {
       <NativeTranscript
         :cwd="cwd"
         :ended="status === 'ended'"
+        :observing="observing"
         :rows="rows"
         :texts="texts"
-        :ready="status === 'free'"
+        :ready="ready"
         :provider="snapshot?.providerId"
         @quote="quote"
         @fork="branch = $event"
@@ -171,19 +219,18 @@ function quote(text: string) {
         @review="inspect"
       />
     </div>
-    <NativeFork
-      v-if="branch && snapshot"
-      :command-id="branch"
-      :snapshot="snapshot"
-      :rows="rows"
-      :texts="texts"
-      :title="title"
-      @close="branch = undefined"
-    />
+    <NativeFork v-if="fork" v-bind="fork" :rows="rows" :texts="texts" :title="title" @close="branch = undefined" />
     <footer>
       <div class="column">
         <button v-if="!atEnd" type="button" class="button latest" @click="latest">{{ t.latest }}</button>
+        <p v-if="observing" role="status">
+          {{ messages.providerSettings.observing }}
+          <button type="button" class="button quiet" @click="retry">
+            {{ messages.providerSettings.recheckOwner }}
+          </button>
+        </p>
         <NativeRunStatus
+          v-else
           :snapshot="snapshot"
           :reason="reason"
           :busy="busy"
@@ -195,14 +242,14 @@ function quote(text: string) {
         />
         <NativeDecision v-if="decision" :snapshot="decision" />
         <NativePromptRestore
-          v-if="status !== 'ended'"
+          v-if="editable"
           ref="promptRestore"
           :draft="draft"
           @restore-text="draft.text = $event"
           @focus="field?.focus()"
         />
         <NativeComposer
-          v-if="status !== 'ended'"
+          v-if="editable"
           ref="field"
           :session-id="sessionId"
           :cwd="cwd"
@@ -215,9 +262,10 @@ function quote(text: string) {
           @interrupt="interrupt"
           @context="header?.showContext($event)"
         />
-        <NativeQueue v-else :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
+        <NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>
     </footer>
+    <ProfileHistory v-if="showHistory" :session-id="sessionId" @close="leaveHistory" />
     <NativeReview
       v-if="reviewing !== undefined"
       :key="reviewing"

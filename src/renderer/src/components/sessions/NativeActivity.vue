@@ -7,9 +7,11 @@ import { useEnvironmentStore } from '../../stores/environment'
 import NativeElapsed from './NativeElapsed.vue'
 import NativeToolOutput from './NativeToolOutput.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
+import { targets } from '../../../../shared/provider-settings'
 import { useMessages } from '../../composables/use-i18n'
 const props = defineProps<{
   event: NativeEvent
+  provider?: string | undefined
   hadFailure?: boolean
   retryable?: boolean
   recovered?: boolean
@@ -95,6 +97,11 @@ const notice = computed(() => {
   if (event.kind === 'resolved') return messages.value.nativeOptions[decision[event.decision]]
   if (event.kind === 'unknown-message') return t.value.unknown
   if (event.kind === 'connection-lost') return t.value.lost
+  if (event.kind === 'failed' && event.reason === 'expired') {
+    return props.provider === targets.claudeChat.instanceId
+      ? t.value.claudeExpired
+      : messages.value.sessionDialogs.newSession.native.expired
+  }
   if (event.kind === 'completed' && props.hadFailure) return t.value.completedWithErrors
   if (event.kind === 'completed' && props.recovered) return messages.value.nativeExecution.recovered
   return resultNotice(event.kind)

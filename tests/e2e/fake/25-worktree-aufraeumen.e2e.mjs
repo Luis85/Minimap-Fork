@@ -23,6 +23,21 @@ nordlicht(({ openProject }) => {
     const gitPath = (path) => path.replaceAll('\\', '/')
     const longPaths = ['-c', 'core.longpaths=true', 'worktree']
 
+    const status = ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z']
+    const clean = { cwd: gitPath(worktree), stdout: `# branch.oid ${branchHead}\0# branch.head ${branch}\0` }
+    const squashComparison = (base, tip) => [
+      {
+        args: ['--literal-pathspecs', 'diff', '--name-only', '-z', '--no-renames', `${base}...${tip}`, '--', '.'],
+        cwd: project,
+        stdout: 'src/a.ts\0'
+      },
+      {
+        args: ['--literal-pathspecs', 'diff', '--quiet', '--no-ext-diff', '--no-textconv', base, tip, '--', 'src/a.ts'],
+        cwd: project,
+        stdout: ''
+      }
+    ]
+
     /**
      * Aufgezeichnete Antworten wie von git 2.48.1; `ahead`: Commits voraus. Nach dem
      * Zusammenführen steht der Hauptordner auf dem Commit des Branches: Erst ein neuer
@@ -41,13 +56,15 @@ nordlicht(({ openProject }) => {
             // Ohne Sperre: Eine fremde löst Minimap nie, und von diesem Worktree weiß es nicht, dass er seiner ist.
             `worktree ${gitPath(worktree)}\nHEAD ${branchHead}\nbranch refs/heads/${branch}\n\n`
         },
-        {
-          args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
-          cwd: gitPath(worktree),
-          stdout: `# branch.oid ${branchHead}\0# branch.head ${branch}\0`
-        },
+        { args: status, ...clean },
+        { args: [...status, '--untracked-files=all'], ...clean },
         { args: ['rev-list', '--count', `main..${branch}`, '--'], cwd: project, stdout: `${ahead}\n` },
-        { args: ['merge-base', '--is-ancestor', '--', branch, mainHead], cwd: project, stdout: '' },
+        {
+          args: ['merge-base', '--is-ancestor', '--', branch, mainHead],
+          cwd: project,
+          stdout: '',
+          exitCode: ahead === 0 ? 0 : 1
+        },
         {
           args: [
             'ls-files',
@@ -61,40 +78,20 @@ nordlicht(({ openProject }) => {
           cwd: gitPath(worktree),
           stdout: '.env\0node_modules/\0'
         },
-        { args: [...longPaths, 'remove', '--', '*'], cwd: project, stdout: '', removesWorktree: true },
-        { args: ['branch', '-d', '--', branch], cwd: project, stdout: '' },
+        // Der Git-Ersatz nimmt den Worktree aus der Liste. Für die erneute Prüfung bleibt der Hauptordner.
+        {
+          args: ['-c', 'status.showUntrackedFiles=all', ...longPaths, 'remove', '--', gitPath(worktree)],
+          cwd: project,
+          stdout: '',
+          removesWorktree: true
+        },
+        { args: ['branch', '-d', '--', branch], cwd: project, stdout: '', exitCode: ahead === 0 ? 0 : 1 },
         // Squash-Merge (worktree-management/17): Jede geänderte Datei steht in der Basis genauso.
         ...(squash
           ? [
-              {
-                args: [
-                  '--literal-pathspecs',
-                  'diff',
-                  '--name-only',
-                  '-z',
-                  '--no-renames',
-                  `main...${branch}`,
-                  '--',
-                  '.'
-                ],
-                cwd: project,
-                stdout: 'src/a.ts\0'
-              },
-              {
-                args: [
-                  '--literal-pathspecs',
-                  'diff',
-                  '--quiet',
-                  '--no-ext-diff',
-                  '--no-textconv',
-                  'main',
-                  branch,
-                  '--',
-                  'src/a.ts'
-                ],
-                cwd: project,
-                stdout: ''
-              },
+              // Der Beobachter vergleicht Namen. Vor update-ref prüft Minimap beide Commits neu.
+              ...squashComparison('main', branch),
+              ...squashComparison(mainHead, branchHead),
               // Gelöscht nur auf dem geprüften Commit (Review-Fund, ADR 0016): `update-ref` statt `branch -D`.
               {
                 args: ['update-ref', '--no-deref', '-d', '--', `refs/heads/${branch}`, branchHead],

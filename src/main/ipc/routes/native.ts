@@ -1,11 +1,12 @@
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { native } from '../../../shared/contract/native'
+import { targets } from '../../../shared/provider-settings'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/window-scope'
 import type { Disposable } from '../../ports/disposable'
-import type { NativeReply } from '../../ports/native-agent-provider'
+import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions } from '../../sessions'
@@ -38,21 +39,47 @@ export function routeNative(
 ) {
   const overviews = new WindowPart<Disposable>()
   const follows = new WindowPart<ReturnType<typeof subscriptions>>()
+  // Nur die Bedienung der Ansicht endet mit dem Abonnement. Der Auftrag bleibt beim Session-Manager.
+  const controls = new Map<SessionId, Page>()
+  const observing = (page: Page, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Page) => (page.isDestroyed() ? undefined : registry.environmentOf(page)?.path)
-  const allowed = (page: Page, id: ProviderId) => (rootOf(page) ? sessions.providerFor(id) : undefined)
+  function capabilities(page: Page, id: ProviderId) {
+    const root = rootOf(page)
+    const provider = sessions.providerFor(id)
+    if (!root || !provider) return missing
+    if (!sessions.canProbe(root, id)) return { reason: 'permission-required' } as const
+    return within(page, async () => {
+      const result = await provider.capabilities()
+      if (!sessions.canProbe(root, id)) return { reason: 'permission-required' as const }
+      if ('reason' in result) return result
+      return { value: sessions.permittedOptions(root, id, result.value) }
+    })
+  }
 
+  const managesLogin = (id: string) => id !== targets.background.instanceId
   let owner: ReturnType<ScopeOf> | undefined
   function access(
     page: Page,
     id: ProviderId,
     method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn'
   ): NativeConnection | Promise<NativeConnection> {
-    const provider = allowed(page, id)
-    if (!provider || (id === 'claude' && method !== 'connection'))
+    const root = rootOf(page)
+    const provider = sessions.providerFor(id)
+    if (!root || !provider || (method !== 'connection' && !managesLogin(id)))
       return { state: 'unavailable', subscription: false, reason: 'unsupported' }
+    if ((method === 'connection' || method === 'signIn') && !sessions.canProbe(root, id))
+      return { state: 'unavailable', subscription: false, reason: 'permission-required' }
     if (method === 'connection') return provider.connection()
     if (method === 'signOut' && sessions.runningCount(undefined, id))
       return { state: 'unavailable', subscription: false, reason: 'busy' }
+    return login(page, provider, method)
+  }
+
+  function login(
+    page: Page,
+    provider: NativeAgentProvider,
+    method: 'signIn' | 'signOut' | 'cancelSignIn'
+  ): NativeConnection | Promise<NativeConnection> {
     const scope = scopeOf(page)
     if (owner && owner !== scope) return { state: 'signing-in', subscription: false, reason: 'busy' }
     if (method === 'cancelSignIn' && !owner)
@@ -89,30 +116,40 @@ export function routeNative(
     })
   }
 
+  function write<T>(page: Page, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
+    return run<T>(page, id, (item) => (observing(page, id) ? { reason: 'busy' } : action(item)))
+  }
+
   function watch(page: Page, item: Item) {
     const scope = scopeOf(page)
     const { listeners } = follows.of(scope, subscriptions)
     const { sessionId } = item.snapshot
-    if (!listeners.has(sessionId))
-      listeners.set(
-        sessionId,
-        item.subscribe(
-          (event) => {
-            if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.updated, event)
-          },
-          (state) => {
-            if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.resynced, state)
-          }
-        )
+    if (!controls.has(sessionId)) controls.set(sessionId, page)
+    if (!listeners.has(sessionId)) {
+      const subscription = item.subscribe(
+        (event) => {
+          if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.updated, event)
+        },
+        (state) => {
+          if (scope.alive && rootOf(page) === item.entry.environment) publish(page, native.resynced, state)
+        }
       )
+      listeners.set(sessionId, {
+        dispose() {
+          subscription.dispose()
+          if (controls.get(sessionId) === page) controls.delete(sessionId)
+        }
+      })
+    }
   }
 
   return router.area(native, {
+    discover: ({ sessionId, query }, page) => within(page, (root) => sessions.discover(root, sessionId, query)),
     connection: (id, page) => access(page, id, 'connection'),
     signIn: (id, page) => access(page, id, 'signIn'),
     signOut: (id, page) => access(page, id, 'signOut'),
     cancelSignIn: (id, page) => access(page, id, 'cancelSignIn'),
-    capabilities: (id, page) => allowed(page, id)?.capabilities() ?? missing,
+    capabilities: (id, page) => capabilities(page, id),
     overview: (_, page) => {
       const root = rootOf(page)
       if (!root) return { revision: 0, sessions: [] }
@@ -132,24 +169,29 @@ export function routeNative(
       const folder = typeof input === 'string' ? undefined : input.folder
       return within(page, (root) => sessions.open(root, folder, id))
     },
-    fork: (input, page) => within(page, (root) => sessions.fork(root, input)),
-    resume: (id, page) => run(page, id, (item) => item.resume()),
-    start: (draft, page) => run(page, draft.sessionId, (item) => item.start(draft)),
-    saveDraft: (input, page) => within(page, (root) => sessions.saveDraft(root, input)),
-    steer: (input, page) => run(page, input.sessionId, (item) => item.steer(input)),
-    interrupt: (input, page) => run(page, input.sessionId, (item) => item.interrupt(input)),
-    answer: (input, page) => run(page, input.sessionId, (item) => item.answer(input)),
-    close: (id, page) => run(page, id, (item) => item.close()),
+    resume: (id, page) => write(page, id, (item) => item.resume()),
+    start: (draft, page) => write(page, draft.sessionId, (item) => item.start(draft)),
+    interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
+    answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
+    close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
-    skills: (id, page) => run(page, id, (item) => item.skills()),
+    skills: (id, page) => write(page, id, (item) => item.skills()),
+    fork: (input, page) => write(page, input.sessionId, (item) => sessions.fork(item.entry.environment, input)),
+    saveDraft: (input, page) =>
+      write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
+    steer: (input, page) => write(page, input.sessionId, (item) => item.steer(input)),
     changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
-    changeFile: (input, page) => run(page, input.sessionId, (item) => item.changeFile(input)),
+    changeFile: (input, page) => write(page, input.sessionId, (item) => item.changeFile(input)),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),
     snapshot: (id, page) =>
       run(page, id, (item) => {
         watch(page, item)
-        return { value: { ...item.entry.conversation, ...(item.entry.draft ? { draft: item.entry.draft } : {}) } }
+        return {
+          value: observing(page, id)
+            ? { ...item.entry.conversation, observing: true as const }
+            : { ...item.entry.conversation, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
+        }
       }),
     replay: ({ sessionId, after }, page) =>
       run(page, sessionId, (item) => {

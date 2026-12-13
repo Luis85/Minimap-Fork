@@ -9,6 +9,7 @@ import {
 } from '../sessions/native-provider'
 import { draftWrite, savedDraft } from '../sessions/native-draft'
 import { nativeReview } from '../sessions/native-review'
+import { historyQuery, historyPage } from '../sessions/provider-history'
 import { changeQuery, changeRequest, nativeChangesResult } from '../sessions/native-changes'
 import { nativeEvent, nativeSnapshot } from '../sessions/native-session'
 import {
@@ -72,6 +73,11 @@ const draft = v.strictObject({
 export type NativeDraft = v.InferOutput<typeof draft>
 
 export const native = {
+  discover: request('native.discover', {
+    in: v.strictObject({ sessionId, query: historyQuery }),
+    out: reply(historyPage),
+    reads: true
+  }),
   connection: request('native.connection', { ...access, reads: true }),
   signIn: request('native.sign-in', access),
   cancelSignIn: request('native.cancel-sign-in', access),
@@ -113,7 +119,13 @@ export const native = {
   }),
   snapshot: request('native.snapshot', {
     in: sessionId,
-    out: reply(v.strictObject({ ...conversation.entries, draft: v.optional(savedDraft) })),
+    out: reply(
+      v.strictObject({
+        ...conversation.entries,
+        draft: v.optional(savedDraft),
+        observing: v.exactOptional(v.literal(true))
+      })
+    ),
     reads: true
   }),
   replay: request('native.replay', {

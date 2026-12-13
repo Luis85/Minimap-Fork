@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { mountWithApp } from '@tests/unit/mount'
-import NewSessionDialog from '@src/renderer/src/components/dialogs/NewSessionDialog.vue'
 import { mountDialog, startButton, ticketPreset } from './new-session-dialog-fakes'
+
+// Nur die gemerkte Wahl bleibt offen. Ordner, Worktree und Anbieter antworten wie bei jedem Dialog.
+const waitingForChoices = () => mountDialog(undefined, { newSession: { form: () => new Promise<never>(() => {}) } })
 
 describe('NewSessionDialog', () => {
   it('öffnet sich modal mit Titel und aktivem „Starten“, sobald die gemerkte Wahl da ist', async () => {
@@ -14,11 +15,8 @@ describe('NewSessionDialog', () => {
     wrapper.unmount()
   })
 
-  it('sperrt „Starten“, solange die gemerkte Wahl noch lädt', () => {
-    const mounted = mountWithApp(NewSessionDialog, {
-      attach: true,
-      api: { newSession: { form: () => new Promise(() => {}) as never } }
-    })
+  it('sperrt „Starten“, solange die gemerkte Wahl noch lädt', async () => {
+    const mounted = await waitingForChoices()
     expect(startButton(mounted.wrapper).attributes('disabled')).toBeDefined()
     mounted.wrapper.unmount()
   })
@@ -132,10 +130,7 @@ describe('NewSessionDialog', () => {
   })
 
   it('startet nicht, solange die gemerkte Wahl lädt', async () => {
-    const mounted = mountWithApp(NewSessionDialog, {
-      attach: true,
-      api: { newSession: { form: () => new Promise(() => {}) as never } }
-    })
+    const mounted = await waitingForChoices()
     await mounted.wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
     expect(mounted.wrapper.emitted('start')).toBeUndefined()
     mounted.wrapper.unmount()

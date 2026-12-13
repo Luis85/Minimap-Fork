@@ -14,6 +14,7 @@ const props = defineProps<{
   texts: Map<string, string>
   ready: boolean
   provider?: string | undefined
+  observing?: boolean
   ended?: boolean
   cwd?: string | undefined
 }>()
@@ -58,12 +59,12 @@ const answers = computed<Answers>((previous) => {
 const copied = ref<string>()
 const copyFailed = ref(false)
 const showIntro = computed(() => !props.rows.length && props.ready)
-const canFork = (id: string) => id.startsWith('u') && !!(props.ready || props.ended)
+const canFork = (id: string) => !props.observing && id.startsWith('u') && !!(props.ready || props.ended)
 const displayRows = computed(() => {
   let prompt: string | undefined
   return grouped(props.rows).map((row) => {
     if (row.kind === 'exploration') return row
-    if (row.kind === 'event') return { ...row, prompt, retryable: !props.ended && !!prompt }
+    if (row.kind === 'event') return { ...row, prompt, retryable: !props.observing && !props.ended && !!prompt }
     const text = row.text ?? props.texts.get(row.id)
     if (row.kind === 'user') prompt = text
     return {
@@ -99,6 +100,7 @@ async function copy(id: string, text: string) {
       <NativeActivity
         v-else-if="row.kind === 'event'"
         :event="row.event"
+        :provider="provider"
         :had-failure="row.hadFailure"
         :recovered="!!row.recovered"
         :copied="copied === row.id"
@@ -117,7 +119,7 @@ async function copy(id: string, text: string) {
         :copy-label="row.copyLabel"
         :references="row.references"
         :cwd="row.cwd"
-        :ended="ended"
+        :ended="ended || observing"
         @copy="copy(row.id, $event)"
         @quote="emit('quote', $event)"
         @restore="emit('restore', row.text!, false, $event)"

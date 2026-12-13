@@ -5,14 +5,14 @@ import { useMessages } from '../../composables/use-i18n'
 
 const props = defineProps<{ status: DeliveryStatus }>()
 const t = useMessages()
-const tones: Record<DeliveryStatus, 'blue' | 'amber' | 'red' | 'neutral'> = {
+const tones: Record<DeliveryStatus, 'blue' | 'amber' | 'red' | 'neutral' | 'green'> = {
   queued: 'neutral',
   awaiting_approval: 'amber',
   running: 'blue',
-  completed: 'neutral',
+  completed: 'green',
   failed: 'red',
-  uncertain: 'red',
-  blocked: 'red',
+  uncertain: 'amber',
+  blocked: 'neutral',
   canceled: 'neutral'
 }
 const tone = computed(() => tones[props.status])
@@ -55,5 +55,8 @@ const tone = computed(() => tones[props.status])
 
 [data-tone='red'] {
   color: var(--red);
+}
+[data-tone='green'] {
+  color: var(--green);
 }
 </style>

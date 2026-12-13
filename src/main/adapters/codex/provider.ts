@@ -7,6 +7,8 @@ import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../sha
 import type { NativeOpen, NativeResume, NativeStart } from '../../../shared/sessions/native-provider'
 import { providerId } from '../../../shared/sessions/native-values'
 import { listSkills } from './context'
+import { createDiscovery } from './discovery'
+import type { HistoryQuery, HistoryPage } from '../../../shared/sessions/provider-history'
 import { createTurn } from './turn'
 import { runtime, bind, status, available, type Backend } from './runtime'
 
@@ -81,6 +83,7 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
       next.rpc,
       threadId,
       known,
+      next.capabilities.profiles.includes('approval'),
       (body) => {
         if (closed || turn !== active) return
         const event = v.safeParse(nativeEvent, { ...body, sessionId, sequence: sequence + 1, runId: input.runId })
@@ -126,7 +129,52 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
       return { reason: 'unsupported' }
     return active.steer(text)
   }
-  return { start, open, close, skills, steer, turn: (runId: string) => (active?.runId === runId ? active : undefined) }
+  let reading = false
+  let browse: ReturnType<typeof createDiscovery> | undefined
+  let connection: typeof current
+  async function discover(query: HistoryQuery, known: ReadonlySet<string>): Promise<NativeReply<HistoryPage>> {
+    const source = current
+    const check = backend.isolatedProfile
+    if (!source || 'reason' in source || closed) return { reason: 'connection-lost' }
+    if (!check || source.capabilities.version !== '0.175.0') return { reason: 'unsupported' }
+    if (active || busy || reading) return { reason: 'busy' }
+    const allowed = async () =>
+      !backend.access.signingIn() &&
+      (await check(accountId, source.token)) &&
+      current === source &&
+      !closed &&
+      !busy &&
+      !active
+    if (connection !== source) {
+      connection = source
+      browse = createDiscovery(cwd, async (method, params) => {
+        if (!(await allowed())) return { reason: 'wrong-account' }
+        const result = await source.rpc.inspect(method, params)
+        if ('value' in result && JSON.stringify(result.value)?.includes(source.token))
+          return { reason: 'invalid-result' }
+        return result
+      })
+    }
+    if (!browse) return { reason: 'connection-lost' }
+    reading = true
+    try {
+      const result = await browse(query, known)
+      return (await allowed()) ? result : { reason: 'wrong-account' }
+    } finally {
+      reading = false
+    }
+  }
+  const capabilities = () => (current && !('reason' in current) ? current.capabilities : undefined)
+  return {
+    start,
+    open,
+    close,
+    skills,
+    discover,
+    steer,
+    capabilities,
+    turn: (runId: string) => (active?.runId === runId ? active : undefined)
+  }
 }
 
 export function createCodex(backend: Backend): NativeAgentProvider & Disposable {
@@ -153,6 +201,9 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
     id,
     open,
     resume: open,
+    async discover(key, query, known) {
+      return conversations.get(key)?.discover(query, known) ?? { reason: 'connection-lost' }
+    },
     dispose: disconnect,
     connection: () => status(backend),
     signIn: () => {
@@ -172,7 +223,11 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
         reason: 'reason' in result ? result.reason : 'signed-out'
       }
     },
-    capabilities: () => available(backend),
+    capabilities: async (sessionId) => {
+      if (!sessionId) return available(backend)
+      const value = conversations.get(sessionId)?.capabilities()
+      return value ? { value } : { reason: 'connection-lost' }
+    },
     async skills(key) {
       return conversations.get(key)?.skills() ?? { reason: 'wrong-session' }
     },

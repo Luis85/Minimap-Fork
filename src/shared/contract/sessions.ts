@@ -17,7 +17,7 @@ import {
 } from '../session'
 import type { SessionProgress } from '../session-progress'
 import { event, message, none, request, schemaOf } from './define'
-import { failure, name, requestId, revision, sessionId } from './values'
+import { backgroundSessionId, failure, name, requestId, revision, sessionId } from './values'
 
 const menuAction = v.picklist(sessionMenuCommandIds)
 
@@ -41,6 +41,8 @@ const session = schemaOf<Session>()(
   v.pipe(
     v.object({
       kind: v.optional(v.picklist(['terminal', 'native'])),
+      providerId: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
+      accountNumber: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
       id: sessionId,
       cwd: v.string(),
       worktree: v.optional(v.string()),
@@ -72,7 +74,14 @@ const session = schemaOf<Session>()(
   )
 )
 
-export const sessionList = schemaOf<SessionList>()(v.object({ revision, sessions: v.array(session) }))
+export const sessionList = schemaOf<SessionList>()(
+  v.object({
+    revision,
+    sessions: v.array(session),
+    unavailable: v.optional(v.literal(true)),
+    deleted: v.optional(v.array(sessionId))
+  })
+)
 
 export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
   v.array(
@@ -148,7 +157,7 @@ export const sessions = {
    * Fenster sie danach an. Läuft sie schon im Hintergrund, ist das Ergebnis
    * ebenfalls `resumed`.
    */
-  resume: request('sessions.resume', { in: sessionId, out: resumeResult }),
+  resume: request('sessions.resume', { in: backgroundSessionId, out: resumeResult }),
   /**
    * Beendet eine Session mit Ort *App* oder *Hintergrund*. Beim Status *läuft*
    * fragt die App vorher nach. Scheitert es, meldet sie das selbst; der Grund

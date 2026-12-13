@@ -32,6 +32,7 @@ function show(initial: 'list' | 'new', overrides = {}) {
     props: { initial },
     api: {
       inbox: {
+        previewProfile: vi.fn().mockResolvedValue({ ok: true, id: 'tester', markdown: '---' }),
         openProfile: vi.fn().mockResolvedValue({ ok: true, profile, version: 'gelesen' }),
         saveProfile: vi.fn().mockResolvedValue({ ok: true, id: 'tester' }),
         ...overrides
@@ -50,6 +51,29 @@ afterEach(() => {
 })
 
 describe('Agentenprofile in der Inbox', () => {
+  it('beginnt mit dem Namen, bietet sieben optionale Vorlagen und isoliert externe Postfächer', async () => {
+    const { wrapper, api } = show('new')
+    expect(wrapper.find('input,select').attributes('name')).toBe('agent-name')
+    const preset = wrapper.get<HTMLSelectElement>('[name=agent-preset]')
+    expect(preset.element.value).toBe('')
+    expect(preset.findAll('option')).toHaveLength(8)
+    await wrapper.get('[name=agent-name]').setValue('Bau')
+    await preset.setValue('implementation')
+    await wrapper.get('[name=agent-provider]').setValue('mailbox')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.find('[name=inbox-activation]').exists()).toBe(false)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.inbox.saveProfile).toHaveBeenCalledWith({
+      kind: 'new',
+      fields: expect.objectContaining({
+        name: 'Bau',
+        provider: 'mailbox',
+        activation: 'disabled',
+        capabilityProfile: 'read-only'
+      })
+    })
+  })
   it('zeigt Rechte und Aktivierung sowie einen lesbaren Grund für ein ungültiges Profil', async () => {
     const { wrapper, api } = show('list')
     await flushPromises()
@@ -85,6 +109,7 @@ describe('Agentenprofile in der Inbox', () => {
       saveProfile: vi.fn().mockResolvedValue({ reason: 'exists' })
     })
     await wrapper.get('input[autofocus]').setValue('Tester')
+    await wrapper.get('form').trigger('submit')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(api.inbox.saveProfile).toHaveBeenCalledWith({

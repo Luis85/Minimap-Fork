@@ -15,7 +15,7 @@ const reading = v.object({
 })
 const compaction = v.object({ type: v.literal('contextCompaction') })
 
-function policy({ profile, cwd }: NativeStart['config']) {
+function policy({ profile, cwd }: NativeStart['config'], approvalEnabled: boolean) {
   if (profile === 'workspace')
     return {
       approvalPolicy: 'never',
@@ -28,7 +28,8 @@ function policy({ profile, cwd }: NativeStart['config']) {
       }
     }
   return {
-    approvalPolicy: profile === 'approval' ? 'untrusted' : 'never',
+    // Bei aktiver Shell werden Anfragen auch im Leseprofil gestellt und dort stets abgelehnt.
+    approvalPolicy: approvalEnabled ? 'untrusted' : 'never',
     sandboxPolicy: { type: 'readOnly', networkAccess: false }
   }
 }
@@ -38,6 +39,7 @@ export function createTurn(
   rpc: Rpc,
   threadId: string,
   known: Map<string, string>,
+  approvalEnabled: boolean,
   emit: (body: object) => void,
   finish: () => void
 ) {
@@ -136,7 +138,7 @@ export function createTurn(
       model,
       cwd,
       ...(effort ? { effort } : {}),
-      ...policy(input.config),
+      ...policy(input.config, approvalEnabled),
       input: context.value
     })
     if ('reason' in response) return response

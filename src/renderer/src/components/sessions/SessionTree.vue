@@ -13,7 +13,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
-import { useNow } from '../../composables/use-now'
+import { useSessionNodes } from '../../composables/use-session-nodes'
 import { useSessionTreeArchive } from '../../composables/use-session-tree-archive'
 import { useSessionTreeDrag } from '../../composables/use-session-tree-drag'
 import { useSessionTreeFolds } from '../../composables/use-session-tree-folds'
@@ -24,7 +24,6 @@ import {
   ancestorKeys,
   carriedKeys,
   renamedKeys,
-  sessionTree,
   shellKey,
   visibleRows,
   type TreeNode as AnyTreeNode,
@@ -32,7 +31,6 @@ import {
 } from '../../sessions/session-tree'
 import { movedKey, movedSessionId, withMovedKey } from '../../sessions/session-tree-rows'
 import { busyWordOf, rowLabel, type TreeLabelFacts } from '../../sessions/session-tree-labels'
-import { titleOf } from '../../sessions/status'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
 import { shellStateWord } from '../../terminal/shell-facts'
@@ -40,13 +38,14 @@ import { useTerminalsStore } from '../../stores/terminals'
 import { canOpen } from '../../sessions/session-facts'
 import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
-import { useWorkflowStateStore } from '../../stores/workflow-state'
 import SessionTreeEmpty from './SessionTreeEmpty.vue'
 import SessionTreeRow from './SessionTreeRow.vue'
 import SessionTreeRowError from './SessionTreeRowError.vue'
 import SessionTreeSearch from './SessionTreeSearch.vue'
 import SessionTreeTip from './SessionTreeTip.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
+import SessionFilters from './SessionFilters.vue'
+import { useSessionFilters } from '../../stores/session-filters'
 
 type TreeNode = AnyTreeNode<Session>
 type TreeRow = AnyTreeRow<Session>
@@ -68,14 +67,13 @@ const emit = defineEmits<{
 }>()
 
 const store = useSessionsStore()
+const filters = useSessionFilters()
 /** Nur für die Gruppe „Terminals“: Shells zählen nirgends mit (Entscheidung 12). */
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
-const board = useWorkflowStateStore()
 const drawer = useDrawerStore()
 const mainView = useViewStore()
 const t = useMessages()
-const now = useNow()
 
 const tree = useTemplateRef('tree')
 const search = useTemplateRef('search')
@@ -90,19 +88,13 @@ const failedId = ref<string>()
 /** Zählt die Fehlschläge, damit Vorleser auch einen wiederholten melden. */
 const failures = ref(0)
 
-const nodes = computed(() =>
-  sessionTree<Session>(
-    {
-      sessions: store.sessions ?? [],
-      tickets: board.tickets,
-      features: board.features,
-      titleOf,
-      shells: shells.shells.map(({ id, state }) => ({ id, title: shells.titleOf(id), ended: state !== 'open' })),
-      query: query.value,
-      now: now.value
-    },
-    { loose: t.value.sidebar.loose, hosted: t.value.sidebar.hosted, terminals: t.value.sidebar.shells.group }
-  )
+const nodes = useSessionNodes(query, () =>
+  shells.shells.filter(filters.acceptsShell).map(({ id, state, agent }) => ({
+    id,
+    title: shells.titleOf(id),
+    ended: state !== 'open',
+    ...(agent && { agent })
+  }))
 )
 const { collapsed, openFolds, setOpen, toggle, collapseAll } = useSessionTreeFolds(
   () => props.environmentPath,
@@ -380,6 +372,10 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
     <SessionTreeSearch ref="search" v-model="query" @keydown="searchKeydown">
       <slot name="beside-search" />
     </SessionTreeSearch>
+    <SessionFilters
+      v-if="store.sessions?.length || shells.shells.length || filters.active"
+      :terminal-providers="shells.agentIds"
+    />
     <!-- Zwischen Suche und Baum: „Alle Sessions“ und „Features“ der Seitenleiste (SidePanel.vue). -->
     <slot name="above-tree" />
     <div class="scroller" @scroll="scrolled">

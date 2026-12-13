@@ -79,7 +79,14 @@ test.describe('Zweite Stufe: echte Plattform, nachgebautes claude', () => {
 
     await find('button*=Neue Session', find('main')).click()
     await waitUntil(called('--bg'), { timeoutMsg: '`claude --bg` kam nicht beim nachgebauten claude an.' })
-    const jobs = await readdir(join(claudeDir, 'jobs'))
+    // Der Aufruf steht schon im Protokoll, während das nachgebaute claude den Auftrag anlegt.
+    const jobs = await waitUntil(
+      async () => {
+        const entries = await readdir(join(claudeDir, 'jobs'))
+        return entries.length > 0 ? entries : undefined
+      },
+      { timeoutMsg: 'Das nachgebaute claude hat keinen Auftrag angelegt.' }
+    )
     expect(jobs).toHaveLength(1)
     const [attachId] = jobs
 

@@ -4,32 +4,22 @@ import { createNativeFolders, type createWorktrees } from '../git'
 import type { Page } from '../ports/page'
 import type { ClosePermission, WindowRegistry } from '../ports/window-registry'
 import { createNativeSessions, type Sessions } from '../sessions'
-import type { NativeAgentProvider } from '../ports/native-agent-provider'
-import type { Disposable } from '../ports/disposable'
-import type { AppFiles } from '../host'
+import type { SessionOwnership } from '../providers'
+import type { registeredChat } from './provider-registry'
 import type { AppData } from '../ports/app-data'
 import type { NativeFolders } from '../ports/native-folders'
-import type { NativeIndex } from '../ports/native-index'
-import type { createLifecycle } from './lifecycle'
 import type { createTerminals } from '../terminal'
-import type { AppParts } from './compose'
-
-export interface NativeParts {
-  index?: NativeIndex
-  codex(appFiles: AppFiles): NativeAgentProvider & Disposable
-  claude?(): NativeAgentProvider & Disposable
-}
+import type { AppParts } from './app-parts'
 
 export function nativeRegistry(
-  parts: NativeParts,
-  own: ReturnType<typeof createLifecycle>['own'],
-  appFiles: AppFiles,
+  chat: ReturnType<typeof registeredChat>,
   appData: AppData,
   folders: NativeFolders,
-  files: AppParts['files']
+  files: AppParts['files'],
+  ownership: SessionOwnership,
+  index: AppParts['native']['index']
 ) {
-  const others = parts.claude ? [own(parts.claude())] : []
-  return own(createNativeSessions(appData, own(parts.codex(appFiles)), folders, files, others, parts.index))
+  return createNativeSessions(appData, chat.provider, folders, files, chat.allows, ownership, chat.others, index)
 }
 
 interface ActiveRuns {

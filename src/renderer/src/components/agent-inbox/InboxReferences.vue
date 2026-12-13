@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import InboxArtifactPreview from './InboxArtifactPreview.vue'
+import { managedArtifact } from '../../../../shared/agent-inbox/artifacts'
 import type { Session } from '../../../../shared/session'
 import { sessionTitle } from '../../../../shared/session-title'
 import { useOpenSession } from '../../composables/use-sidebar-actions'
@@ -15,7 +17,13 @@ const openSession = useOpenSession()
 <template>
   <ul v-if="entries.length || session" class="references" :class="{ inline }" :aria-label="t.inbox.labels.links">
     <li v-for="reference in entries" :key="reference.kind + referenceKey(reference)">
+      <InboxArtifactPreview
+        v-if="reference.kind === 'artifact' && managedArtifact(reference.path)"
+        :path="reference.path"
+        :label="references.label(reference)"
+      />
       <button
+        v-else
         type="button"
         class="reference truncate"
         :title="references.label(reference)"

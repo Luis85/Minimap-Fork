@@ -177,21 +177,23 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
     } else if (message.kind === 'contained') terminal.containedPid = message.pid
     else if (message.kind === 'data') terminal.data(message.data)
     else if (message.kind === 'open-failed') openFailed(current, terminal, message.error, message.processEnd)
-    else {
-      if (message.swallowed) {
-        const counts = Object.entries(message.swallowed).map(([operation, count]) => `${operation} ${count}`)
-        log.error('ConPTY-Helfer: verschluckte Fehler', counts.join(', '))
-      }
-      const { exitCode: code, signal, beforeOutput, killed } = message
-      // node-pty kann beim Schließen der Leitung schon „exit“ melden, bevor der
-      // Prozess-Code vorliegt. Das belegt nur den Verbindungsverlust (terminal/72).
-      if (!Number.isInteger(code)) {
-        log.error('ConPTY-Helfer: Exit-Code fehlt', message.id)
-        return terminal.finish({ kind: 'host-lost' })
-      }
-      if (beforeOutput && !killed && code !== 0) log.error('Terminal-Start gescheitert', `Code ${code}`)
-      terminal.finish({ kind: 'exited', code, ...(signal ? { signal } : {}), beforeOutput, killed })
+    else terminal.finish(observedExit(message))
+  }
+
+  /** Nur ein gültiger Exit des Helfers darf am Port als Prozessende zählen. */
+  function observedExit(message: Extract<TerminalMessage, { kind: 'exit' }>): PtyExit {
+    if (message.swallowed) {
+      const counts = Object.entries(message.swallowed).map(([operation, count]) => `${operation} ${count}`)
+      log.error('ConPTY-Helfer: verschluckte Fehler', counts.join(', '))
     }
+    const { exitCode: code, signal, beforeOutput, killed } = message
+    // Das Schließen der Leitung allein belegt kein Prozessende (terminal/72).
+    if (code === undefined || !Number.isSafeInteger(code) || (signal !== undefined && !Number.isSafeInteger(signal))) {
+      log.error('ConPTY-Helfer: Exit-Code fehlt', message.id)
+      return { kind: 'host-lost' }
+    }
+    if (beforeOutput && !killed && code !== 0) log.error('Terminal-Start gescheitert', `Code ${code}`)
+    return { kind: 'exited', code, ...(signal ? { signal } : {}), beforeOutput, killed }
   }
 
   /** Gehen zu viele Terminals in Folge nicht auf, startet der Helfer neu. */
@@ -380,6 +382,13 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
       stopping = true
       for (const answer of [...asked.values()]) answer(undefined)
       if (helper) finishAll(helper, { kind: 'host-lost' })
+      // utilityProcess.kill() kann das Ende unter Last um Sekunden verzögern.
+      // Vorher nur die Jobs beenden lassen. KILL_ON_JOB_CLOSE bleibt der Rückhalt.
+      try {
+        helper?.child.postMessage({ kind: 'shutdown' } satisfies PtyRequest)
+      } catch {
+        // Die Leitung kann schon geschlossen sein.
+      }
       helper?.child.kill()
       helper = undefined
     }

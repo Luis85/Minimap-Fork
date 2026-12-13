@@ -3,19 +3,21 @@ import { parse } from 'valibot'
 import { accountId, actionId, nativeRequestId as requestId, threadId } from '@src/shared/sessions/native-values'
 import { absolutePath } from '@src/shared/brands'
 import { createNativeSessions } from '@src/main/sessions'
+import { createSessionOwnership } from '@src/main/providers'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 
 const root = absolutePath('/a')
-async function setup(mode: 'wait' | 'complete' = 'wait') {
+async function setup(mode: 'wait' | 'complete' = 'wait', allows?: () => boolean) {
   const data = nativeAppData()
   const provider = fakeNativeProvider(mode)
   const source = vi.spyOn(provider, 'open')
   const folders = fakeNativeFolders()
   const readText = vi.fn(async () => ({ text: 'alt', version: '1' }))
-  const registry = createNativeSessions(data, provider, folders, { readText })
+  const ownership = createSessionOwnership()
+  const registry = createNativeSessions(data, provider, folders, { readText }, allows, ownership)
   const opened = await registry.open(root)
   if ('reason' in opened) throw Error(opened.reason)
   const { sessionId } = opened.value.snapshot
@@ -36,9 +38,94 @@ async function setup(mode: 'wait' | 'complete' = 'wait') {
     if (item.snapshot.phase !== 'active') throw Error('Lauf fehlt')
     return item.snapshot.runId
   }
-  return { provider, registry, item, sessionId, draft, data, send, start, emit, folders, readText }
+  return { provider, registry, item, sessionId, draft, data, send, start, emit, folders, readText, ownership }
 }
 afterEach(() => vi.useRealTimers())
+
+it('prüft vor dem Öffnen nach der Verbindungsprobe erneut, ob der Anbieter noch aktiv ist', async () => {
+  const provider = fakeNativeProvider()
+  let active = true
+  const connection = provider.connection.bind(provider)
+  provider.connection = async () => {
+    const state = await connection()
+    active = false
+    return state
+  }
+  const open = vi.spyOn(provider, 'open')
+  const sessions = createNativeSessions(nativeAppData(), provider, fakeNativeFolders(), undefined, () => active)
+  expect(await sessions.open(root)).toEqual({ reason: 'permission-required' })
+  expect(open).not.toHaveBeenCalled()
+  sessions.dispose()
+})
+
+it('lässt dieselbe UUID nur lesen, bis der Anbieter die alte Bindung freigibt', async () => {
+  const { item, data, sessionId, ownership } = await setup()
+  const other = fakeNativeProvider()
+  const resume = vi.spyOn(other, 'resume')
+  const second = createNativeSessions(data, other, fakeNativeFolders(), undefined, undefined, ownership).find(
+    root,
+    sessionId
+  )
+  if ('reason' in second) throw Error(second.reason)
+  expect(await second.value.resume()).toEqual({ reason: 'busy' })
+  expect(resume).not.toHaveBeenCalled()
+  expect(await item.close()).toEqual({ value: true })
+  expect(await second.value.resume()).toHaveProperty('value')
+  expect(resume).toHaveBeenCalledOnce()
+})
+
+it('behält nach unbestätigtem Verbindungsverlust die Schreibsperre', async () => {
+  const { ownership, emit, sessionId, send, item } = await setup()
+  await send()
+  item.subscribe(() => {}).dispose()
+  emit({ kind: 'connection-lost', sessionId, sequence: 3 })
+  expect(ownership.reserve(sessionId)).toBeUndefined()
+})
+
+it('prüft vor dem Senden und Wiederverbinden das gebundene Konto erneut', async () => {
+  const { provider, item, draft, start, send, emit, sessionId } = await setup()
+  const changed = { state: 'ready', subscription: true, accountId: parse(accountId, 'another') } as const
+  const access = vi.spyOn(provider, 'connection').mockResolvedValueOnce(changed)
+  expect(await item.start(draft)).toEqual({ reason: 'wrong-account' })
+  expect(start).not.toHaveBeenCalled()
+  await send()
+  access.mockResolvedValue(changed)
+  provider.recover = vi.fn()
+  emit({ kind: 'connection-lost', sessionId, sequence: 3 })
+  await vi.waitFor(() => expect(item.snapshot.phase).not.toBe('active'))
+  expect(provider.recover).not.toHaveBeenCalled()
+})
+
+it('verweigert einen Leseauftrag ohne bestätigte Sandbox', async () => {
+  const { provider, item, draft, start } = await setup()
+  vi.spyOn(provider, 'capabilities').mockResolvedValue({
+    value: {
+      version: '1',
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
+      profiles: ['read-only'],
+      features: { stream: 'confirmed', sandbox: 'unconfirmed' }
+    }
+  })
+  expect(await item.start(draft)).toEqual({ reason: 'unsupported' })
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('erlaubt ohne Sandbox nur den ausdrücklich werkzeuglosen Lesemodus', async () => {
+  const { item, draft, provider, start } = await setup()
+  provider.capabilities = async () => ({
+    value: {
+      version: '1',
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
+      profiles: ['workspace', 'read-only'],
+      features: { stream: 'confirmed', 'no-tools': 'confirmed', 'workspace-write': 'confirmed' }
+    }
+  })
+  expect(await item.start({ ...draft, options: { ...draft.options, profile: 'workspace' } })).toEqual({
+    reason: 'unsupported'
+  })
+  expect(start).not.toHaveBeenCalled()
+  expect(await item.start(draft)).toHaveProperty('value')
+})
 
 it('verweigert Shell-Rechte ohne bestätigte Befehlsfreigabe vor dem Versand', async () => {
   const { item, draft, start } = await setup()
@@ -59,7 +146,7 @@ it('reserviert den Arbeitsordner nur bei bestätigtem Schreibprofil', async () =
   provider.capabilities = async () => ({
     value: {
       version: '1',
-      models: [],
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
       profiles: ['workspace', 'read-only'],
       features: { stream: 'confirmed', sandbox: 'confirmed', 'workspace-write': 'confirmed' }
     }
@@ -84,12 +171,12 @@ it('bindet Folgeaufträge an einen konkreten Abschluss und blockiert die Wiederh
   expect(start).toHaveBeenCalledTimes(2)
 })
 
-async function fileApproval(deadline?: number) {
-  const { provider, item, sessionId, draft, emit, folders, readText } = await setup()
+async function fileApproval(deadline?: number, allows?: () => boolean) {
+  const { provider, item, sessionId, draft, emit, folders, readText } = await setup('wait', allows)
   provider.capabilities = async () => ({
     value: {
       version: '1',
-      models: [],
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
       profiles: ['approval'],
       features: {
         stream: 'confirmed',
@@ -121,6 +208,20 @@ async function fileApproval(deadline?: number) {
   const end = () => emit({ ...run, sequence: 5, kind: 'interrupted' })
   return { approve, answer, folders, readText, end }
 }
+
+it('prüft entzogene Rechte nach der Dateiprüfung erneut und gibt die Anfrage wieder frei', async () => {
+  let allowed = true
+  const { approve, answer, readText } = await fileApproval(undefined, () => allowed)
+  readText.mockImplementationOnce(async () => {
+    allowed = false
+    return { text: 'alt', version: '1' }
+  })
+  expect(await approve()).toEqual({ reason: 'permission-required' })
+  expect(answer).not.toHaveBeenCalled()
+  allowed = true
+  expect(await approve()).toEqual({ value: true })
+  expect(answer).toHaveBeenCalledOnce()
+})
 
 it('erteilt keine während der Prüfung abgelaufene Freigabe', async () => {
   vi.useFakeTimers()

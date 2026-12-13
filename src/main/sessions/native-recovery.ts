@@ -1,6 +1,7 @@
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import { permittedNativeProfiles, type NativeAnswer } from '../../shared/sessions/native-provider'
+import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeReason } from '../../shared/sessions/native-values'
 
 // Eine belegte Ordnerbindung lässt einen neuen Versuch zu, eine bereits versandte Antwort nicht.
@@ -38,7 +39,13 @@ export async function bounded<T>(promise: Promise<T>, waitMs = 2000): Promise<T 
 
 /** Ein wieder geöffneter Thread allein belegt keinen lebenden Auftrag. */
 export async function recoverActive(provider: NativeAgentProvider, before: Active, emit: (event: NativeEvent) => void) {
-  const result = await bounded(Promise.resolve().then(() => provider.recover?.(before, emit)))
+  const result = await bounded(
+    Promise.resolve().then(async () => {
+      const access = await provider.connection()
+      if (access.state !== 'ready' || access.accountId !== before.accountId) return
+      return provider.recover?.(before, emit)
+    })
+  )
   if (!result || 'reason' in result) return
   const after = result.value
   if (after.phase !== 'active' || !sameThread(before, after) || after.runId !== before.runId) return
@@ -46,15 +53,21 @@ export async function recoverActive(provider: NativeAgentProvider, before: Activ
   return after
 }
 
-export async function writeAllowed(
+export async function startAllowed(
   provider: NativeAgentProvider,
-  profile: 'approval' | 'workspace',
-  shell = false
+  snapshot: NativeSnapshot,
+  options: NativeDraft['options']
 ): Promise<NativeReply<true>> {
-  const data = await provider.capabilities()
+  const access = await provider.connection()
+  if (access.state !== 'ready') return { reason: access.reason }
+  if (access.accountId !== snapshot.accountId) return { reason: 'wrong-account' }
+  const data = await provider.capabilities(snapshot.sessionId)
   if ('reason' in data) return data
-  if (shell && data.value.features['command-approval'] !== 'confirmed') return { reason: 'unsupported' }
-  if (!permittedNativeProfiles(data.value).includes(profile)) return { reason: 'unsupported' }
+  if (options.shell && (options.profile !== 'approval' || data.value.features['command-approval'] !== 'confirmed'))
+    return { reason: 'unsupported' }
+  if (!permittedNativeProfiles(data.value).includes(options.profile)) return { reason: 'unsupported' }
+  const model = data.value.models.find((item) => item.id === options.model)
+  if (!model || (options.effort && !model.efforts.includes(options.effort))) return { reason: 'unsupported' }
   return { value: true }
 }
 

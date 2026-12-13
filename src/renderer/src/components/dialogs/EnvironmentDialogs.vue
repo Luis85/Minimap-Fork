@@ -9,7 +9,9 @@
  * 10, 11). Jeder ist ein `<dialog>` in der obersten Ebene; darum stehen sie ohne
  * Hülle nebeneinander.
  */
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
+import { useKeys } from '../../composables/use-keys'
+import { useSettingsStore } from '../../stores/settings'
 import { useMessages } from '../../composables/use-i18n'
 import { useSessionsStore } from '../../stores/sessions'
 import { useDialogsStore } from '../../stores/dialogs'
@@ -24,11 +26,12 @@ import RenameDialog from './RenameDialog.vue'
 import LinkTicketDialog from '../workflow/LinkTicketDialog.vue'
 import TemplatePicker from '../workflow/TemplatePicker.vue'
 import type { NewSessionRequest } from '../../../../shared/new-session'
-import { presetSubject, type SessionLink } from '../../sessions/dialog-preset'
+import { presetSubject, templatePreset, type SessionLink } from '../../sessions/dialog-preset'
 
 // Die Dateisuche erst beim ersten Öffnen laden: Sie gehört nicht zum ersten Bild (Budget des Einstiegs).
 const FileSearch = defineAsyncComponent(() => import('../search/FileSearch.vue'))
 const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
+const SessionPreferences = defineAsyncComponent(() => import('./SessionPreferences.vue'))
 
 const emit = defineEmits<{ openFound: [path: string] }>()
 
@@ -42,6 +45,21 @@ const t = useMessages()
 const sessions = computed(() => store.sessions ?? [])
 const open = computed(() => dialogs.open)
 
+// Erst die geladene Umgebung hat Session-Befehle. Die Titelzeile gehört auch zur Startseite.
+const preferences = ref(false)
+const settings = useSettingsStore()
+function run(slot: keyof typeof settings.values.providerActions) {
+  const action = settings.values.providerActions[slot]
+  if (!action) return false
+  if (action === 'settings') preferences.value = true
+  else newSessions.openDialog(action === 'dialog' ? undefined : { name: '', prompt: '', target: action })
+}
+useKeys({
+  'provider-first': () => run('provider-first'),
+  'provider-second': () => run('provider-second'),
+  'provider-third': () => run('provider-third')
+})
+
 /**
  * „Neue Session mit Datei…“ im Explorer (session-templates/08): Die Datei steht
  * als Erwähnung im Prompt, an der Stelle von `{{datei}}` oder am Anfang. Bei
@@ -51,7 +69,11 @@ const open = computed(() => dialogs.open)
 function continueWithFile(choice: TemplateChoice): void {
   const file = open.value?.kind === 'file-session' ? open.value.mention : undefined
   dialogs.close()
-  newSessions.openDialog({ name: '', prompt: workflowTemplates.promptOf(choice, { kind: 'session', file }) })
+  newSessions.openDialog({
+    name: '',
+    prompt: workflowTemplates.promptOf(choice, { kind: 'session', file }),
+    ...templatePreset(choice.template.agent)
+  })
 }
 
 /**
@@ -66,6 +88,7 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
 </script>
 
 <template>
+  <SessionPreferences v-if="preferences" @close="preferences = false" />
   <TemplatePicker
     v-if="open?.kind === 'file-session'"
     entry="session"

@@ -4,6 +4,7 @@ import { sessions as contract } from '../../shared/contract/sessions'
 import { publish } from '../page/publish'
 import type { HistoryEntry, Session, SessionList, SessionOverviews } from '../../shared/session'
 import { inEnvironment } from '../../shared/git/worktrees'
+import { containsPath } from '../../shared/path-containment'
 import { pathPlatform } from '../adapters/platform'
 import { timeOperation } from '../../shared/util/timing'
 import { follow } from '../../shared/util/follow'
@@ -48,6 +49,7 @@ interface ListState {
 
 /** Was die Sessions-Daten von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface SessionSources {
+  enabled?(): boolean
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'listAgents'>
   data: ClaudeData
@@ -105,6 +107,7 @@ export function createSessions({
   isStopping,
   recentEnvironments,
   knownInboxSessions,
+  enabled = () => true,
   nativeClaudeIds,
   worktreeRootsOf,
   removedWorktreesOf = () => [],
@@ -198,7 +201,7 @@ export function createSessions({
     if (!activity) {
       const created = watchActivity(
         { cli, data, log },
-        hasOpenWindow,
+        () => hasOpenWindow() && enabled(),
         schedulePush,
         isAttached,
         isStopping,
@@ -262,6 +265,14 @@ export function createSessions({
     return inRemoved(cwd, foldersOf(environmentPath)) === true
   }
 
+  /** Nur ein aktiver Arbeitsordner der Umgebung darf einen Schreiber bekommen. */
+  function activeFolder(root: AbsolutePath, cwd: AbsolutePath) {
+    return (
+      !inRemovedWorktree(root, cwd) &&
+      [root, ...worktreeRootsOf(root)].some((folder) => containsPath(folder, cwd, pathPlatform))
+    )
+  }
+
   /** Die ID, unter der die Session laut ihrem Transkript weiterläuft. */
   async function continuationOf(sessionId: SessionId): Promise<SessionId | undefined> {
     return (await (await watchedTranscripts()).summaryOf(sessionId)).continuedIn
@@ -304,7 +315,9 @@ export function createSessions({
   /** Die Sessions der Umgebung samt Zähler, für die Anfrage des Fensters. */
   async function environmentList(environmentPath: AbsolutePath): Promise<SessionList> {
     const counted = ++revision
-    return { revision: counted, sessions: await environmentSessions(environmentPath) }
+    if (!enabled()) return { revision: counted, sessions: [], unavailable: true }
+    const sessions = await environmentSessions(environmentPath)
+    return enabled() ? { revision: counted, sessions } : { revision: counted, sessions: [], unavailable: true }
   }
 
   /**
@@ -353,6 +366,7 @@ export function createSessions({
   }
 
   async function sessionOverviews(): Promise<SessionOverviews> {
+    if (!enabled()) return {}
     // Neue Sessions ändern die Zahl auf der Startseite.
     const watched = await watchedTranscripts()
     const desktop = await watchedDesktopArchive()
@@ -393,10 +407,26 @@ export function createSessions({
 
   /** Liest den Stand jedes offenen Fensters; ohne offenes Fenster nichts. */
   async function readListState(): Promise<ListState | undefined> {
-    const targets = registry.environmentPages()
     if (!hasOpenWindow()) return undefined
     // Vor dem Lesen vergeben (technik/149), siehe `revision`.
     const counted = ++revision
+    try {
+      if (enabled()) {
+        const state = await readEnabled(counted)
+        if (enabled()) return state
+      }
+    } catch (error) {
+      log.error('Sessions neu lesen', error)
+    }
+    if (!disposed)
+      for (const { page } of registry.environmentPages()) {
+        if (!page.isDestroyed()) publish(page, contract.changed, { revision: counted, sessions: [], unavailable: true })
+      }
+    return undefined
+  }
+
+  async function readEnabled(counted: number): Promise<ListState> {
+    const targets = registry.environmentPages()
     const watched = await watchedTranscripts()
     const desktop = await watchedDesktopArchive()
     const all = await sessionList.read()
@@ -468,6 +498,10 @@ export function createSessions({
     listedAfresh,
     whereabouts,
     cwdInEnvironment,
+    async attachCwd(root: AbsolutePath, id: SessionId, live?: AbsolutePath): Promise<string | undefined> {
+      const cwd = live ?? (await cwdInEnvironment(root, id))
+      if (cwd && activeFolder(root, cwd)) return cwd
+    },
     inRemovedWorktree,
     continuationOf,
     sessionIdOfAttachId,

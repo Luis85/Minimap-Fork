@@ -10,6 +10,7 @@ export type EnvironmentPage = ReturnType<WindowRegistry['environmentPages']>[num
 
 /** Die Worktrees der Umgebung (worktree-management/08, 11); ohne Angabe keine, wie ohne Git. */
 interface FakeWorktrees {
+  enabled?: () => boolean
   roots?: string[]
   removed?: string[]
   sessionCwdsChanged?: (path: string) => void
@@ -18,7 +19,7 @@ interface FakeWorktrees {
 export function sessionsWithFakes(
   environmentPages: () => EnvironmentPage[] = () => [],
   listSessions: () => Promise<LocatedSession[]> = async () => [],
-  { roots = [], removed = [], sessionCwdsChanged }: FakeWorktrees = {}
+  { roots = [], removed = [], sessionCwdsChanged, enabled = () => true }: FakeWorktrees = {}
 ) {
   const transcripts = fakeTranscriptIndex()
   const archive = fakeDesktopArchive()
@@ -27,6 +28,7 @@ export function sessionsWithFakes(
   const attachments = new Set<(exitedId?: SessionId) => void>()
   const { data, transcriptChanged } = fakeClaudeData({ transcripts, archive, listSessions })
   const sessions = createSessions({
+    enabled,
     platform: { id: 'win32' },
     cli: { listAgents },
     data,

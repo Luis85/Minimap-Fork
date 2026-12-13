@@ -1,14 +1,16 @@
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { localServer } from '@src/main/adapters/codex/process'
+import { resolveCodex } from '@src/main/adapters/codex/terminal'
 
-const { access, mkdir, execFile, spawn } = vi.hoisted(() => ({
+const { access, mkdir, stat, execFile, spawn } = vi.hoisted(() => ({
   access: vi.fn(),
   mkdir: vi.fn(),
+  stat: vi.fn(),
   execFile: vi.fn(),
   spawn: vi.fn()
 }))
-vi.mock('node:fs/promises', () => ({ access, mkdir }))
+vi.mock('node:fs/promises', () => ({ access, mkdir, stat }))
 vi.mock('node:child_process', () => ({ execFile, spawn }))
 
 const root = resolve('server')
@@ -33,9 +35,29 @@ afterEach(() => {
 
 it('sucht auf nicht unterstützten Systemen gar nicht erst nach Codex', async () => {
   expect(await localServer('linux', root)()).toEqual({ reason: 'incompatible' })
+  expect(await localServer('darwin', root)()).toEqual({ reason: 'incompatible' })
   host('arm64')
+  expect(await resolveCodex('win32')).toEqual({ reason: 'incompatible' })
   expect(await server()).toEqual({ reason: 'incompatible' })
   expect(access).not.toHaveBeenCalled()
+})
+
+it('prüft den Terminalpfad ohne Prozessstart und akzeptiert nur eine reguläre codex.exe', async () => {
+  const file = 'C:/Programme mit Leerzeichen/codex.exe'
+  host('x64', {})
+  expect(await resolveCodex('win32')).toEqual({ reason: 'not-installed' })
+  expect(await resolveCodex('win32', 'codex.exe')).toEqual({ reason: 'incompatible' })
+  expect(await resolveCodex('win32', 'C:/bin/codex.cmd')).toEqual({ reason: 'incompatible' })
+  expect(stat).not.toHaveBeenCalled()
+  stat.mockRejectedValueOnce(new Error('fehlt'))
+  expect(await resolveCodex('win32', file)).toEqual({ reason: 'not-installed' })
+  stat.mockResolvedValueOnce({ isFile: () => false })
+  expect(await resolveCodex('win32', file)).toEqual({ reason: 'not-installed' })
+  stat.mockResolvedValueOnce({ isFile: () => true })
+  expect(await resolveCodex('win32', file)).toEqual({ value: file })
+  expect(stat).toHaveBeenLastCalledWith(file)
+  expect(execFile).not.toHaveBeenCalled()
+  expect(spawn).not.toHaveBeenCalled()
 })
 
 it('bevorzugt die npm-Installation und prüft die Version ohne Anmeldedaten', async () => {
@@ -44,7 +66,7 @@ it('bevorzugt die npm-Installation und prüft die Version ohne Anmeldedaten', as
     appData,
     'npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe'
   )
-  expect(await server()).toMatchObject({ version: '0.175.0' })
+  expect(await server()).toMatchObject({ version: '0.175.0', approval: true, workspace: false })
   expect(access).toHaveBeenCalledOnce()
   expect(execFile).toHaveBeenCalledWith(
     file,

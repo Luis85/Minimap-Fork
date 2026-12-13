@@ -109,7 +109,7 @@ describe('framed', () => {
 
   it.each<[string, FilePreview]>([
     ['Text, zu groß zum Rendern', { ...text, truncated: true, tooLargeToRender: true }],
-    ['ein Bild', { kind: 'image', mimeType: 'image/png', data: new Uint8Array() }],
+    ['ein Bild', { kind: 'image', url: 'minimap-image://bild/' }],
     ['keine Vorschau', { kind: 'none' }],
     ['nichts zu lesen', { kind: 'unavailable', reason: 'missing' }]
   ])('lässt %s, wie es ist', (_case, preview) => {

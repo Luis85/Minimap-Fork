@@ -46,7 +46,7 @@ describe('nothingOf', () => {
   it('hat bei Text und Bild nichts zu sagen', () => {
     expect(nothing(undefined)).toBeUndefined()
     expect(nothing(text('x'))).toBeUndefined()
-    expect(nothing({ kind: 'image', data: new Uint8Array(), mimeType: 'image/png' })).toBeUndefined()
+    expect(nothing({ kind: 'image', url: 'minimap-image://bild/' })).toBeUndefined()
   })
 
   it('nennt den Grund einer fehlenden Datei', () => {
@@ -61,7 +61,7 @@ describe('nothingOf', () => {
   })
 
   it('meldet ein Bild, das sich nicht laden ließ', () => {
-    expect(nothing({ kind: 'image', data: new Uint8Array(), mimeType: 'image/png' }, { imageBroken: true })).toEqual({
+    expect(nothing({ kind: 'image', url: 'minimap-image://bild/' }, { imageBroken: true })).toEqual({
       reason: 'kaputt'
     })
   })
@@ -83,7 +83,7 @@ describe('Ansicht der Datei', () => {
   })
 
   it('zeigt ein Bild nur, wenn es nicht im Editor steht', () => {
-    const image: FilePreview = { kind: 'image', data: new Uint8Array(), mimeType: 'image/png' }
+    const image: FilePreview = { kind: 'image', url: 'minimap-image://bild/' }
     expect(isImageShown(image, false)).toBe(true)
     expect(isImageShown(image, true)).toBe(false)
     expect(isImageShown(text('x'), false)).toBe(false)

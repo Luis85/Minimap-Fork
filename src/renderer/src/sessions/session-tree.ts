@@ -52,6 +52,8 @@ interface TicketNode<S extends TreeSession = TreeSession> {
 interface TreeShell {
   id: string
   title: string
+  /** Die Anbieterkennung gehört zum Direktstart, normale Shells haben keine. */
+  agent?: string
   /** Die Shell läuft nicht mehr: Ihre Zeile ist gedämpft. */
   ended: boolean
 }

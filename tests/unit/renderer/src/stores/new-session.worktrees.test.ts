@@ -61,6 +61,16 @@ describe('Neuer Worktree und ein zweiter Versuch (worktree-management/04)', () =
 })
 
 describe('Schnellstart aus Menü und Kürzel mit Schalter „Worktree“ (worktree-management/05)', () => {
+  it('prüft vor dem Worktree-Schalter die Vorgabe dieses Ordners', async () => {
+    const route = vi.fn(() => true)
+    newSessions.onQuickStart(route)
+    newSessions.follow()
+    api.providers.preferences.mockResolvedValue({ reason: 'storage' })
+    api.emit('app.commandRequested', 'new-session')
+    await flushPromises()
+    expect(route).not.toHaveBeenCalled()
+    expect(api.newSession.start).not.toHaveBeenCalled()
+  })
   it('übernimmt den gezeigten Worktree auch für die bevorzugte Agenten-Session', async () => {
     await mainView.navigate({ type: 'worktree', path: '/repo/feature' })
     useSettingsStore().set('preferredSessionKind', 'native')

@@ -1,0 +1,38 @@
+import type { inboxDiagnosis as German } from '../de/inbox-diagnosis'
+export const inboxDiagnosis: typeof German = {
+  files: 'Files',
+  threads: 'Conversations',
+  agents: 'Agents',
+  messages: 'Messages',
+  invalid: 'Invalid files',
+  healthy: 'No invalid files',
+  status: 'Deliveries and connections',
+  provider: 'Provider',
+  auth: { 'signed-in': 'Signed in', 'signed-out': 'Signed out', unavailable: 'Unavailable', unknown: 'Unknown' },
+  access: 'Approved connections',
+  pending: 'Pending access requests',
+  orphaned: 'Orphaned',
+  failed: 'Failed',
+  uncertain: 'Uncertain',
+  journal: 'Journal',
+  health: { healthy: 'Readable', damaged: 'Damaged', unavailable: 'Unavailable' },
+  recovery: 'Recovery',
+  check: 'Check files',
+  reconcile: 'Reconcile again',
+  rebuild: 'Rebuild search index',
+  export: 'Export diagnostics…',
+  result: {
+    check: 'Files checked',
+    rebuild: 'Index rebuilt',
+    reconcile: 'Reconciliation complete',
+    blocked: 'Recovery unavailable',
+    export: 'Sanitized diagnostics'
+  },
+  unavailable: 'Diagnostics unavailable',
+  copy: 'Copy',
+  copied: 'Copied',
+  close: 'Close',
+  copyFailed: 'Copy failed',
+  records: 'Journal entries',
+  events: { delivery: 'Delivery', claims: 'Claim', publication: 'Publication', checkpoint: 'Reconciliation' }
+}

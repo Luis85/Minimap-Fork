@@ -9,11 +9,15 @@ import { useEnvironmentStore } from '../../stores/environment'
 import { useGitBranchStore } from '../../stores/git-branch'
 import type { Draft } from '../../stores/native-chat'
 import { useWorktreesStore } from '../../stores/worktrees'
+import { providerLabel } from '../../sessions/session-identity'
+import { useSessionsStore } from '../../stores/sessions'
 
 const props = defineProps<{ snapshot: NativeSnapshot; draft: Draft; cwd?: string | undefined }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeOptions)
 const environment = useEnvironmentStore()
+const sessions = useSessionsStore()
+const account = computed(() => sessions.sessions?.find((row) => row.id === props.snapshot.sessionId)?.accountNumber)
 const git = useGitBranchStore()
 const worktrees = useWorktreesStore()
 const status = computed(() => nativeStatus(props.snapshot))
@@ -40,7 +44,9 @@ const count = computed(() => references.value.length + Number(!!props.draft.quot
       <dt><GitBranch :size="12" aria-hidden="true" />{{ t.branch }}</dt>
       <dd dir="auto">{{ branch ?? t.unknown }}</dd>
       <dt><Cpu :size="12" aria-hidden="true" />{{ t.provider }}</dt>
-      <dd>{{ snapshot.providerId }}</dd>
+      <dd>{{ providerLabel({ kind: 'native', providerId: snapshot.providerId }, messages.providerSettings) }}</dd>
+      <dt>{{ messages.providerSettings.account }}</dt>
+      <dd>{{ account ?? t.unknown }}</dd>
       <dt><Activity :size="12" aria-hidden="true" />{{ t.phase }}</dt>
       <dd class="status-label" role="status" :class="statusClass(status)">
         <span class="status-dot" aria-hidden="true"></span>{{ messages.status.session[status] }}
