@@ -16,6 +16,18 @@ Umschalten in der Prototyp-Leiste („Anordnung der Aktionen“) oder per Hash:
 
 Mit `#stress` sieht man den Unterschied bei 40 Änderungen: In B rutscht das Commit-Feld unter die Liste, in A steht es oben, in C bleibt es unten sichtbar.
 
+## Runde 3: Übersicht der Branches
+
+Drei Varianten, umschaltbar in der Prototyp-Leiste („Runde 3“) oder mit `&brui=section|picker|view`. Jede zeigt die lokalen Branches (✓ der aktuelle, ↑↓ zum Upstream, „Worktree …“, „kein Upstream“) und die Branches auf origin (Stand des letzten Fetch; „lokal“, wenn ein lokaler Branch ihm folgt).
+
+- **Abschnitt in der Leiste** (`#brui=section`): „Branches“ zwischen „Änderungen“ und „Stashes“, Gruppen „Lokal“ und „origin“ (fünf, dann „+n weitere“). Klick auf einen Branch: Wechseln, Name kopieren, Löschen …; auf einen Branch von origin: „Lokal auschecken“ (`git switch --track`). ＋ an „Lokal“ legt einen Branch an, ⟳ an „origin“ holt.
+- **Größere Branch-Auswahl** (`#picker`, `#picker&remotetab`): Klick auf den Branch-Namen im Kopf öffnet eine Liste mit Suche und den Reitern „Lokal“ und „origin“; Klick wechselt bzw. checkt aus, Rechtsklick auf einen lokalen Branch zeigt das Menü mit „Löschen …“.
+- **Ansicht im Feld** (`#branchview`): „Alle Branches“ im Menü unter dem Branch-Namen öffnet eine Tabelle im Feld mit Upstream, ↑↓, letztem Commit und Autor, „Wechseln“ und „…“ je Zeile, „Auschecken“ bei Branches nur auf origin.
+
+Mit `&stress` dazu: 25 lokale Branches, 38 auf origin, lange Namen.
+
+`git switch --track` trägt den Upstream in `.git/config` ein, wie `push -u` (I14). Das wäre eine zweite Änderung an der Konfiguration.
+
 ## Runde 2: Konflikte, Branch löschen, Farben
 
 - **Konflikte nach dem Pull** (I9): `#diverged`, dann „Mergen“ oder „Rebasen“ (oder Knopf „Pull mit Konflikt“ in der Prototyp-Leiste). Unter „Änderungen“ steht „Merge läuft – 2 Konflikte“ mit der Gruppe „Konflikte“ (rotes U); ＋ an einer Konfliktdatei merkt sie als gelöst vor (`git add`). Im Feld unten stehen statt Commit: beim Merge die Nachricht des Merge-Commits, dazu „Abbrechen“ (Rückfrage), „Mit Claude lösen“ (startet die Session „Konflikte lösen“, die nach kurzer Zeit beide Dateien löst und vormerkt) und „Fortsetzen“ (erst ohne offene Konflikte). Direkt: `#merging`, `#rebasing`, `#merging&claude`, `#resolved`, `#merging&abort`. Der Schalter „Arbeitsordner: Merge mit Konflikt“ aus git/06 zeigt jetzt denselben Zustand.
