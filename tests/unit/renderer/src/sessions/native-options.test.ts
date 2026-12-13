@@ -15,7 +15,7 @@ it('sperrt Freigaben ohne bestätigte Grenzen und getrennte Anfragen', () => {
     version: '1',
     profiles: ['approval' as const],
     models: [model],
-    features: { sandbox: 'confirmed' as const, 'file-approval': 'confirmed' as const }
+    features: { stream: 'confirmed' as const, sandbox: 'confirmed' as const, 'file-approval': 'confirmed' as const }
   }
   expect(canApprove(data)).toBe(false)
   expect(canApprove({ ...data, features: { ...data.features, 'command-approval': 'confirmed' } })).toBe(true)

@@ -40,7 +40,7 @@ const catalog = {
     { id: 'small', efforts: ['low', 'medium'], defaultEffort: 'low' }
   ],
   profiles: ['approval', 'read-only'],
-  features: { sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed' }
+  features: { stream: 'confirmed', sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed' }
 }
 
 async function setup() {

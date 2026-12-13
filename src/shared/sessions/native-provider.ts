@@ -30,6 +30,7 @@ export type NativeConnection = v.InferOutput<typeof nativeConnection>
 
 const feature = v.picklist([
   'stream',
+  'no-tools',
   'interrupt',
   'history',
   'resume',
@@ -37,7 +38,6 @@ const feature = v.picklist([
   'references',
   'attachments',
   'sandbox',
-  'no-tools',
   'workspace-write',
   'file-approval',
   'command-approval',
@@ -64,16 +64,17 @@ export const nativeCapabilities = v.strictObject({
 })
 export type NativeCapabilities = v.InferOutput<typeof nativeCapabilities>
 
-/** Ohne Sandbox darf nur ein ausdrücklich werkzeugloser Chat lesend starten.
- * Schreibprofile brauchen zusätzlich den jeweiligen Nachweis des Anbieters. */
+// Eine ausdrücklich ausgeschlossene Shell braucht keine Befehlsfreigabe.
+// Fehlende oder ungeklärte Angaben genügen dagegen nicht.
 export function permittedNativeProfiles({ profiles, features }: NativeCapabilities) {
   if (features.stream !== 'confirmed') return []
   const sandbox = features.sandbox === 'confirmed'
+  const commands = features['command-approval']
   return profiles.filter((item) => {
     if (item === 'read-only') return sandbox || features['no-tools'] === 'confirmed'
-    if (!sandbox) return false
+    if (!sandbox || features['no-tools'] === 'confirmed') return false
     if (item === 'workspace') return features['workspace-write'] === 'confirmed'
-    return features['file-approval'] === 'confirmed' && features['command-approval'] === 'confirmed'
+    return features['file-approval'] === 'confirmed' && (commands === 'confirmed' || commands === 'unsupported')
   })
 }
 

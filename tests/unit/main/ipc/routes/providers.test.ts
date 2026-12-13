@@ -31,6 +31,30 @@ function setup() {
 }
 
 describe('Angebote am Router', () => {
+  it('bietet Dateifreigaben bei gesperrter Shell an und sperrt sie bei ungeklärter Befehlsfreigabe', async () => {
+    const { call, page, capabilities } = setup()
+    const input = { ...target, options: { ...options, profile: 'approval' as const } }
+    for (const commands of ['unsupported', 'unconfirmed'] as const) {
+      capabilities.mockResolvedValueOnce({
+        value: {
+          version: '1',
+          models: [{ id: 'm', efforts: ['low'], defaultEffort: null }],
+          profiles: ['read-only', 'approval'],
+          features: {
+            stream: 'confirmed',
+            sandbox: 'confirmed',
+            'file-approval': 'confirmed',
+            'command-approval': commands
+          }
+        }
+      })
+      const offer = await call(providers.offer, input, page)
+      if (commands === 'unsupported')
+        expect(offer).toMatchObject({ value: { options: { profiles: ['read-only', 'approval'] } } })
+      else expect(offer).toEqual({ reason: 'invalid-options' })
+    }
+  })
+
   it('trennt werkzeugloses Lesen von bestätigtem Schreibzugriff auf den Arbeitsordner', async () => {
     const { call, page, capabilities } = setup()
     const models = [{ id: 'm', efforts: ['low'], defaultEffort: null }]

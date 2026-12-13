@@ -3,10 +3,9 @@ import { computed, shallowRef, ref } from 'vue'
 import type { ProviderPreferences, SavePreferences } from '../../../shared/provider-settings'
 import { targets } from '../../../shared/provider-settings'
 import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
-import type { NativeConnection } from '../../../shared/sessions/native-provider'
+import { permittedNativeProfiles, type NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { safeVersion } from '../sessions/provider-diagnostics'
-import { supportsChat } from '../sessions/native-options'
 import { sameTarget } from '../../../shared/provider-settings'
 import { api } from '../app/api'
 import { useSettingsStore } from './settings'
@@ -71,7 +70,8 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
       return
     }
     version.value = safeVersion(data.value.version) ?? ''
-    capabilities.value = supportsChat(data.value) ? 'ready' : 'unsupported'
+    capabilities.value =
+      data.value.models.length && permittedNativeProfiles(data.value).includes('read-only') ? 'ready' : 'unsupported'
   }
   async function access(method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn') {
     const request = ++generation
