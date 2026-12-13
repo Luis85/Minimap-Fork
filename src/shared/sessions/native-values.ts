@@ -14,6 +14,7 @@ export const threadId = v.pipe(identifier, v.brand('NativeThreadId'))
 export const subject = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096))
 export const cwd = v.pipe(subject, v.regex(/^(?:[A-Za-z]:[\\/]|\/|\\\\)/), v.brand('AbsolutePath'))
 export const profile = v.picklist(['read-only', 'approval', 'workspace'])
+// Die Shell bleibt eine eigene Wahl innerhalb der Einzelfreigabe.
 export const options = v.strictObject({
   model: identifier,
   effort: v.nullable(identifier),

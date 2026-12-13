@@ -10,17 +10,22 @@ export function canApprove(data: NativeCapabilities) {
   return permittedNativeProfiles(data).includes('approval')
 }
 
+function nextProfile(
+  data: NativeCapabilities,
+  previous?: NativeDraft['options']
+): Pick<NativeDraft['options'], 'profile' | 'shell'> {
+  if (previous?.profile !== 'approval' || !canApprove(data)) return { profile: 'read-only' }
+  if (previous.shell && data.features['command-approval'] === 'confirmed') return { profile: 'approval', shell: true }
+  return { profile: 'approval' }
+}
 export function nextOptions(data: NativeCapabilities, previous?: NativeDraft['options']) {
   const model = data.models.find((item) => item.id === previous?.model) ?? data.models[0]
   if (!model || !data.profiles.includes('read-only')) return
   const { effort } = selectModel(model, previous?.effort ?? null)
-  const profile = previous?.profile === 'approval' && canApprove(data) ? 'approval' : 'read-only'
-  const shell = profile === 'approval' && previous?.shell && data.features['command-approval'] === 'confirmed'
   return {
     model: model.id,
     effort,
-    profile,
-    ...(shell ? { shell: true as const } : {})
+    ...nextProfile(data, previous)
   } satisfies NativeDraft['options']
 }
 

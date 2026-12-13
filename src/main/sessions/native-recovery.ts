@@ -79,8 +79,10 @@ export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): Nativ
   if (pending.deadline !== undefined && pending.deadline <= Date.now()) return { reason: 'expired' }
   if (input.decision === 'reply' && pending.choices && !pending.choices.includes(input.text))
     return { reason: 'invalid-input' }
-  if (input.decision === 'approve' && (state.config.profile !== 'approval' || pending.kind === 'question'))
-    return { reason: 'unsupported' }
+  if (input.decision === 'approve' && !canGrant(state.config, pending.kind)) return { reason: 'unsupported' }
   if (input.decision === 'reply' && pending.kind !== 'question') return { reason: 'unsupported' }
   return { value: pending }
+}
+function canGrant(config: Active['config'], kind: Active['pending'][number]['kind']) {
+  return config.profile === 'approval' && (kind === 'file' || (kind === 'command' && config.shell === true))
 }

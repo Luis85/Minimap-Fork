@@ -57,15 +57,12 @@ export function mixedSessions(fake: FakeTransport) {
   answer(native.capabilities, (provider) => ({
     value: {
       version: '1',
-      features:
-        provider === 'claude'
-          ? { stream: 'confirmed', 'no-tools': 'confirmed' }
-          : {
-              stream: 'confirmed',
-              sandbox: 'confirmed',
-              'file-approval': 'confirmed',
-              'command-approval': 'confirmed'
-            },
+      features: {
+        stream: 'confirmed',
+        sandbox: 'confirmed',
+        'file-approval': 'confirmed',
+        'command-approval': 'confirmed'
+      },
       models:
         provider === 'claude'
           ? [{ id: 'claude-demo', defaultEffort: null, efforts: [] }]
@@ -73,7 +70,7 @@ export function mixedSessions(fake: FakeTransport) {
               { id: 'demo', defaultEffort: null, efforts: [] },
               { id: 'review', defaultEffort: null, efforts: [] }
             ],
-      profiles: provider === 'claude' ? ['read-only'] : ['read-only', 'approval']
+      profiles: ['read-only', 'approval']
     }
   }))
   answer(native.overview, overview)

@@ -127,6 +127,16 @@ it('erlaubt ohne Sandbox nur den ausdrücklich werkzeuglosen Lesemodus', async (
   expect(await item.start(draft)).toHaveProperty('value')
 })
 
+it('verweigert Shell-Rechte ohne bestätigte Befehlsfreigabe vor dem Versand', async () => {
+  const { item, draft, start } = await setup()
+  for (const profile of ['read-only', 'approval', 'workspace'] as const) {
+    expect(await item.start({ ...draft, options: { ...draft.options, profile, shell: true } })).toEqual({
+      reason: 'unsupported'
+    })
+  }
+  expect(start).not.toHaveBeenCalled()
+})
+
 it('reserviert den Arbeitsordner nur bei bestätigtem Schreibprofil', async () => {
   const { item, draft, provider, folders, start } = await setup()
   const claim = vi.spyOn(folders, 'claim')

@@ -17,6 +17,11 @@ const props = defineProps<{ snapshot: NativeSnapshot; draft: Draft; cwd?: string
 const messages = useMessages()
 const t = computed(() => messages.value.nativeOptions)
 const open = ref(false)
+defineExpose({
+  show: () => {
+    open.value = true
+  }
+})
 const environment = useEnvironmentStore()
 const sessions = useSessionsStore()
 const account = computed(() => sessions.sessions?.find((row) => row.id === props.snapshot.sessionId)?.accountNumber)
@@ -33,7 +38,9 @@ const branch = computed(
 )
 function summary(config: NativeDraft['options'] | undefined | null) {
   if (!config) return t.value.unknown
-  return [config.model, config.effort ?? t.value.unknown, t.value.profiles[config.profile]].join(' · ')
+  const approval = config.shell ? t.value.shellSummary : t.value.fileApproval
+  const profile = config.profile === 'approval' ? approval : t.value.profiles[config.profile]
+  return [config.model, config.effort ?? t.value.unknown, profile].join(' · ')
 }
 </script>
 <template>

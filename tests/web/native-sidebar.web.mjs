@@ -37,6 +37,7 @@ for (const { action, result } of [
     const chat = await sidebar(page, 'approval')
     const card = chat.getByRole('region', { name: 'Befehl ausführen?' })
     await expect(card).toContainText('/nordlicht')
+    await expect(card).toContainText('Benutzerrechten')
     await expect(card.locator('pre')).toContainText('after-restart.test.ts')
     const button = card.getByRole('button', { name: action })
     await expect(button).toBeInViewport({ ratio: 1 })
@@ -48,6 +49,30 @@ for (const { action, result } of [
     await expect(chat.locator('.status-word')).toHaveText('frei')
   })
 }
+
+test('380 px · Claude zeigt die Änderung und lässt nur die Datei einzeln freigeben', async ({ page }, info) => {
+  const chat = await sidebar(page, 'claude')
+  const card = chat.getByRole('region', { name: 'Dateiänderung erlauben?' })
+  await expect(card).toContainText('src/login.ts')
+  await expect(card.locator('.preview')).toContainText('+ return verifiedSession')
+  await expect(chat.locator('button.skills')).toHaveCount(0)
+  await expect(chat.locator('.native-options .access')).toHaveText('Mit Dateifreigabe')
+  await capture(chat, info, 'claude')
+  await card.getByRole('button', { name: 'Einmal erlauben' }).click()
+  await expect(chat.locator('.history')).toContainText('Einmal erlaubt')
+  await expect(card).toHaveCount(0)
+  await chat.locator('.access').click()
+  await page.getByRole('radio', { name: 'Mit Dateifreigabe' }).check()
+  const shell = page.getByRole('checkbox', { name: /Shell-Befehle/ })
+  await expect(shell).not.toBeChecked()
+  await shell.check()
+  await page.keyboard.press('Escape')
+  await expect(chat.locator('.access')).toHaveText('Erst fragen')
+  await capture(chat, info, 'ask-first')
+  await chat.locator('.access').click()
+  await page.getByRole('radio', { name: 'Nur lesen' }).check()
+  await expect(shell).toHaveCount(0)
+})
 
 test('380 px · eine Rückfrage beantworten und den nächsten Entwurf behalten', async ({ page }, info) => {
   const chat = await sidebar(page, 'question')

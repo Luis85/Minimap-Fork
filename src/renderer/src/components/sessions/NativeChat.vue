@@ -59,6 +59,7 @@ const problem = computed(() => {
   return profileRefused.value ? messages.value.nativeOptions.denied : t.value.refused
 })
 const field = useTemplateRef('field')
+const header = useTemplateRef('header')
 const history = useTemplateRef('history')
 const reviewing = ref<number>()
 const findKeys = commandKeys(api.host.id, 'native-find')
@@ -150,6 +151,7 @@ function quote(text: string) {
 <template>
   <section class="native-chat" :class="{ inspecting, receiving }">
     <NativeChatHeader
+      ref="header"
       :session-id="sessionId"
       :title="title"
       :pane="pane"
@@ -249,6 +251,7 @@ function quote(text: string) {
           :busy="busy"
           @submit="submit"
           @interrupt="interrupt"
+          @context="header?.showContext()"
         />
         <NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>
@@ -338,7 +341,7 @@ function quote(text: string) {
 footer {
   container-type: inline-size;
   flex: none;
-  padding: 0 clamp(8px, 4cqi, 28px) 14px;
+  padding: 0 clamp(8px, calc(12cqi - 64px), 28px) 10px;
   max-height: 65%;
   overflow: auto;
 }

@@ -45,7 +45,13 @@ function setup(
   })
   const policy = { available: vi.fn(async () => true), permissions: async () => ({}) }
   const provider = nativeClaudeProvider(
-    { printClaude: print, claudeDir: () => '', managedSettingsDir: () => '', shellVariables: async () => ({}) },
+    {
+      id: 'linux',
+      printClaude: print,
+      claudeDir: () => '',
+      managedSettingsDir: () => '',
+      shellVariables: async () => ({})
+    },
     policy
   )
   const events: NativeEvent[] = []
@@ -101,7 +107,7 @@ it('bindet denselben Thread über zwei Aufträge und einen Neustart, übergibt d
   const { provider, connect, events, print, emit } = setup()
   const input = await connect()
   expect(await provider.open(input, emit)).toEqual({ reason: 'busy' })
-  expect(await provider.capabilities()).toMatchObject({ value: { profiles: ['read-only'] } })
+  expect(await provider.capabilities()).toMatchObject({ value: { profiles: ['read-only', 'approval'] } })
   await provider.start(request)
   await vi.waitFor(() => expect(events.map((e) => e.kind)).toEqual(['started', 'text-delta', 'completed']))
   expect(events[1]).toMatchObject({ text: 'Antwort' })
@@ -135,11 +141,16 @@ it('bindet denselben Thread über zwei Aufträge und einen Neustart, übergibt d
   for (const [args] of turns) {
     expect(args).toContain('--strict-mcp-config')
     expect(args).toContain('--disable-slash-commands')
-    expect(args[args.indexOf('--tools') + 1]).toBe('')
+    expect(args[args.indexOf('--tools') + 1]).toBe('Read,Glob,Grep,AskUserQuestion')
+    expect(args[args.indexOf('--input-format') + 1]).toBe('stream-json')
     expect(args).not.toContain(request.prompt)
     expect(args).not.toContain('--fallback-model')
   }
-  expect(turns[0]?.[1].stdin).toBe(request.prompt)
+  expect(JSON.parse(turns[0]![1].stdin)).toMatchObject({
+    type: 'user',
+    session_id: sessionId,
+    message: { content: [{ type: 'text', text: request.prompt }] }
+  })
   expect(turns[1]?.[1].stdin).toContain('Inhalt')
   provider.dispose()
 })
@@ -147,7 +158,7 @@ it('lehnt ein fremdes Konto, geänderten Ordner und nicht unterstützte Eingaben
   const { provider, connect, events, account, emit, print } = setup()
   const input = await connect()
   for (const patch of [
-    { config: { ...config, profile: 'approval' } },
+    { config: { ...config, profile: 'workspace' } },
     { config: { ...config, model: 'other' } },
     { references: [{ kind: 'skill', id: 'review' }] },
     { references: [{ kind: 'file', entry: 'index.ts' }] },
@@ -173,11 +184,22 @@ it('lehnt ein fremdes Konto, geänderten Ordner und nicht unterstützte Eingaben
   expect(events).toHaveLength(0)
   expect(print.mock.calls.some(([args]) => args.includes('-p'))).toBe(false)
 })
+it('bestätigt die Zustellung erst nach der Initialisierung der richtigen CLI-Session', async () => {
+  const { provider, connect, events } = setup(async (_args, _options, stdout) => {
+    stdout(line({ ...init, session_id: other }))
+    return exit
+  })
+  await connect()
+  expect(await provider.start(request)).toEqual({ reason: 'unclear' })
+  expect(events).toHaveLength(0)
+  expect(await provider.start(request)).toEqual({ reason: 'wrong-session' })
+  provider.dispose()
+})
 it('reserviert den Start schon während der Kontoprüfung und wartet beim Abbruch auf das Prozessende', async () => {
-  const { provider, connect, events } = setup(
-    (_args, { signal }) =>
-      new Promise((resolve) => signal.addEventListener('abort', () => resolve({ reason: 'canceled' })))
-  )
+  const { provider, connect, events } = setup((_args, { signal }, stdout) => {
+    stdout(line(init))
+    return new Promise((resolve) => signal.addEventListener('abort', () => resolve({ reason: 'canceled' })))
+  })
   await connect()
   const first = provider.start(request)
   expect(await provider.start(request)).toEqual({ reason: 'busy' })

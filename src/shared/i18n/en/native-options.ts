@@ -1,12 +1,21 @@
 export const nativeOptions = {
+  change: {
+    write: 'Create or overwrite the entire file',
+    edit: 'Replace one occurrence',
+    replaceAll: 'Replace all occurrences'
+  },
   context: 'Context',
   model: 'Model',
   effort: 'Effort',
   access: 'Permissions',
   fileApproval: 'File approval',
+  askFirst: 'Ask first',
+  askCommands: 'Allow requests for individual shell commands',
   shellSummary: 'Ask first · File changes and shell commands',
   shellWarning:
     'Each command needs your one-time approval. It runs with your user permissions and can change or delete files outside the working folder.',
+  fileApprovalHint:
+    'With file approval, the agent asks before each file change in the working folder. Shell commands are disabled.',
   selection: 'Model and effort',
   close: 'Close',
   unknown: 'Unconfirmed',

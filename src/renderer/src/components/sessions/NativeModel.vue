@@ -4,7 +4,7 @@ import type { NativeDraft } from '../../../../shared/contract/native'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import { selectModel } from '../../sessions/native-options'
 import { useMessages } from '../../composables/use-i18n'
-const props = defineProps<{ pending: boolean; capabilities: NativeCapabilities }>()
+const props = defineProps<{ pending: boolean; capabilities: NativeCapabilities; effortOnly?: boolean }>()
 const options = defineModel<NativeDraft['options']>({ required: true })
 const messages = useMessages()
 const t = computed(() => messages.value.nativeOptions)
@@ -22,7 +22,7 @@ function choose(event: Event) {
 </script>
 <template>
   <p v-if="pending">{{ t.pending }}</p>
-  <label class="field"
+  <label v-if="!effortOnly" class="field"
     ><span class="caption">{{ t.model }}</span>
     <select :value="options.model" @change="choose">
       <option v-for="item in capabilities.models" :key="item.id" :value="item.id">{{ item.id }}</option>

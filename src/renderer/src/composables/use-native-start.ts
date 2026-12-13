@@ -280,7 +280,10 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
   onDeactivated(leave)
   onBeforeUnmount(leave)
   onActivated(() => {
-    if (inactive && !accepted.value) void check()
+    if (inactive && !accepted.value) {
+      if (!opened) model.value = ''
+      void check()
+    }
     inactive = false
   })
   return {

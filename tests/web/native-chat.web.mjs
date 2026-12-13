@@ -52,6 +52,29 @@ for (const { lang, width, label, copy, reply, remove, latest } of [
     expect(await page.locator('.native-chat').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
   })
 }
+test('Eingabeleiste hält Ordner, Modell, Aufwand und Senden in einer Zeile', async ({ page }, info) => {
+  await page.goto('/?view=native&lang=en')
+  const form = page.locator('.native-chat footer form')
+  const actions = form.locator('.actions')
+  await expect(actions.locator('.effort')).toBeVisible()
+  for (const width of [590, 380, 310, 1050]) {
+    await page.setViewportSize({ width, height: 600 })
+    await expect(actions.locator('.selection')).toBeVisible()
+    expect(await actions.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    expect(await actions.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(32)
+    await page.locator('.native-chat footer').screenshot({ path: info.outputPath('composer-' + width + '.png') })
+  }
+  await actions.locator('.folder').click()
+  await expect(page.getByRole('dialog')).toContainText('/nordlicht')
+  await page.keyboard.press('Escape')
+  await actions.locator('.effort').click()
+  await page.getByRole('dialog').locator('select').selectOption('high')
+  await page.keyboard.press('Escape')
+  await expect(actions.locator('.effort')).toContainText('high')
+  await form.locator('textarea').fill('Review')
+  await form.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(form.locator('textarea')).toHaveValue('')
+})
 test('Kontext und Schreibmarke bei zwei Fensterbreiten', async ({ page }, testInfo) => {
   await page.goto('/?view=native')
   const field = page.getByRole('textbox', { name: 'Nachricht' })

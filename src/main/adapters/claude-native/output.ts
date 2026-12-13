@@ -3,21 +3,12 @@ import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { SessionId } from '../../../shared/brands'
 import type { ClaudePrintResult } from '../../ports/claude-cli'
 import type { NativeReason } from '../../../shared/sessions/native-values'
+import { activities, type OutputHooks } from './activities'
+import { messages } from './messages'
 
 const lineLimit = 512 * 1024
 const replyLimit = 256 * 1024
 const header = v.object({ type: v.string(), subtype: v.optional(v.string()), session_id: v.optional(v.string()) })
-const initialization = v.object({
-  tools: v.pipe(v.array(v.unknown()), v.empty()),
-  mcp_servers: v.optional(v.pipe(v.array(v.unknown()), v.empty()))
-})
-const streaming = v.object({
-  event: v.object({
-    type: v.string(),
-    delta: v.optional(v.object({ type: v.string(), text: v.optional(v.string()) })),
-    content_block: v.optional(v.object({ type: v.string() }))
-  })
-})
 const final = v.object({
   is_error: v.boolean(),
   subtype: v.string(),
@@ -32,7 +23,7 @@ type Outcome =
 const lost = { kind: 'connection-lost' } as const
 
 /** Ein Parser je Prozess. Erst eine bestätigte Bindung erlaubt Text, erst das Prozessende einen Abschluss. */
-export function readOutput(id: SessionId, send: (text: string) => void, stop: () => void) {
+export function readOutput(id: SessionId, send: (text: string) => void, stop: () => void, extra?: OutputHooks) {
   let pending = ''
   let bound = false
   let invalid = false
@@ -40,6 +31,8 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   let length = 0
   let count = 0
   let streamed = 0
+  const actions = activities(extra)
+  const content = messages(actions, delta)
 
   function invalidate() {
     invalid = true
@@ -51,18 +44,22 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (streamed > replyLimit) return invalidate()
     for (let i = 0; i < text.length; i += 100000) send(text.slice(i, i + 100000))
   }
-  function content(data: unknown) {
-    const read = v.safeParse(streaming, data)
-    if (!read.success) return invalidate()
-    const event = read.output.event
-    if (event.content_block?.type === 'tool_use') return invalidate()
-    if (event.delta?.type !== 'text_delta') return
-    if (event.delta.text === undefined) return invalidate()
-    delta(event.delta.text)
-  }
   function initialize(data: unknown, key: string | undefined) {
-    if (bound || key !== id || !v.is(initialization, data)) return invalidate()
+    if (bound || key !== id || !actions.initialize(data)) return invalidate()
     bound = true
+    extra?.initialized()
+  }
+  function finish(data: unknown) {
+    const result = v.safeParse(final, data)
+    if (!result.success) return invalidate()
+    finalResult = result.output
+    extra?.result?.()
+    if (!actions.settle(finalResult.permission_denials, finalResult.is_error)) invalidate()
+  }
+  function payload(data: unknown, type: string) {
+    if (type === 'result') return finish(data)
+    const accepted = type === 'stream_event' ? content.stream(data) : content.accept(data, type === 'user')
+    if (!accepted) invalidate()
   }
   function parse(line: string) {
     const data = parsedJson(line)
@@ -70,13 +67,12 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (!read.success) return invalidate()
     const { type, subtype, session_id } = read.output
     if (session_id !== undefined && session_id !== id) return invalidate()
+    if (type === 'control_request' || type === 'control_cancel_request') return extra?.control(data)
     if (type === 'system' && subtype === 'init') return initialize(data, session_id)
-    if (type !== 'stream_event' && type !== 'result') return
+    if (type === 'system' && subtype === 'permission_denied') return actions.denied(data)
+    if (!['stream_event', 'assistant', 'user', 'result'].includes(type)) return
     if (!bound || finalResult || session_id !== id) return invalidate()
-    if (type === 'stream_event') return content(data)
-    const result = v.safeParse(final, data)
-    if (!result.success) return invalidate()
-    finalResult = result.output
+    payload(data, type)
   }
   function read(part: string) {
     if (invalid) return
@@ -92,6 +88,9 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     }
   }
   function end(result: ClaudePrintResult): Outcome {
+    if (actions.blocked() && 'reason' in result && result.reason === 'canceled') {
+      return { kind: 'failed', reason: 'permission-required', reusable: true }
+    }
     if (invalid) return lost
     if ('reason' in result) return result.reason === 'canceled' ? { kind: 'interrupted' } : lost
     if (pending) read('\n')
@@ -99,11 +98,14 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     return confirmed(finalResult, result.exitCode)
   }
   function confirmed(response: v.InferOutput<typeof final>, exitCode: number): Outcome {
-    if (response.permission_denials.length) return { kind: 'failed', reason: 'permission-required', reusable: false }
+    if (denied(response.permission_denials)) return { kind: 'failed', reason: 'permission-required', reusable: !!extra }
     if (response.is_error) return { kind: 'failed', reason: 'failed', reusable: true }
     if (exitCode !== 0 || response.subtype !== 'success') return lost
-    if (!streamed && response.result) delta(response.result)
-    return streamed && !invalid ? { kind: 'completed' } : lost
+    if (!content.answered() && response.result) delta(response.result)
+    return (streamed || actions.last()) && !invalid ? { kind: 'completed' } : lost
+  }
+  function denied(denials: unknown[]) {
+    return actions.last() === 'declined' || (denials.length > 0 && actions.last() !== 'completed')
   }
   return { read, end }
 }

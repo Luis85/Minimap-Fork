@@ -23,6 +23,8 @@ const props = defineProps<{
 }>()
 const view = useViewStore()
 const actions = useTemplateRef('actions')
+const context = useTemplateRef('context')
+defineExpose({ showContext: () => context.value?.show() })
 const handle = usePaneHandle(() => props.pane)
 const highlighted = computed(() => view.isSplit && view.activePane === props.pane)
 </script>
@@ -30,7 +32,7 @@ const highlighted = computed(() => view.isSplit && view.activePane === props.pan
   <header v-bind="handle" :class="{ active: highlighted }" @contextmenu="actions?.openMenuAt($event)">
     <NativeChatIdentity :session-id="sessionId" :title="title" :status="status" :provider-id="snapshot?.providerId" />
     <slot />
-    <NativeContext v-if="snapshot" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
+    <NativeContext v-if="snapshot" ref="context" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
     <PaneActions v-if="pane" ref="actions" :pane="pane" beside />
     <SplitSessionButton v-else />
   </header>
