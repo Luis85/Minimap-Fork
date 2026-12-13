@@ -18,33 +18,35 @@ const MAX_FILE_SIZE = '4M'
 const MAX_OUTPUT_LINE = 1_000_000
 
 /**
- * Die Tickets: ripgrep sucht sie auch, wenn `.gitignore` sie ausschließt (Q23).
- * Als eigener Pfad genannt, gilt die Regel für ihn nicht. Die Folge der Treffer
- * ordnet erst die Oberfläche: ripgrep sucht parallel.
+ * Die Tickets: Minimap durchsucht sie immer, auch wenn `.gitignore` sie oder
+ * ihre Dateien (`*.md`) ausschließt (Q23). Ein eigener Lauf von ripgrep ohne
+ * Ignore-Dateien, vor dem übrigen Ordner.
  */
 const TICKETS = '.scratch'
 
 /** Die Nachrichten der Agent Inbox, nur im Wurzelordner (Muster mit `/`: vom Wurzelordner aus). */
 const CHATS = '.minimap/chats'
 
-/** Unter `.` gefunden statt unter `.scratch`: Die Datei kam schon über den eigenen Pfad. */
-const UNDER_WALKED_TICKETS = /^\.[\\/]\.scratch[\\/]/
-
 /** Der Pfad zum Programm im Paket: aus `app.asar` wird `app.asar.unpacked`. */
 export function unpackedPath(path: string): string {
   return path.replace(`${sep}app.asar${sep}`, `${sep}app.asar.unpacked${sep}`)
 }
 
+/** Ein Lauf von ripgrep: die Tickets ohne Ignore-Dateien oder der übrige Ordner mit ihnen. */
+type Part = 'tickets' | 'rest'
+
 /**
- * Die Argumente für ripgrep: feste Zeichenkette, Groß/klein egal, JSON, `.gitignore`
- * auch außerhalb von Git; `.scratch` zuerst, wenn es den Ordner gibt.
+ * Die Argumente für ripgrep: feste Zeichenkette, Groß/klein egal, JSON, versteckte
+ * Dateien. Die Tickets ohne jede Ignore-Datei (`.gitignore`, `.ignore`, `.rgignore`,
+ * auch aus Elternordnern); der übrige Ordner beachtet sie, auch außerhalb von Git,
+ * und lässt `.scratch` im Wurzelordner aus, das der erste Lauf schon sucht.
  */
-function ripgrepArgs({ query, perFile }: Pick<TextSearchRun, 'query' | 'perFile'>, tickets: boolean): string[] {
+function ripgrepArgs({ query, perFile }: Pick<TextSearchRun, 'query' | 'perFile'>, part: Part): string[] {
   return [
     '--json',
     '--no-config',
     '--hidden',
-    '--no-require-git',
+    ...(part === 'tickets' ? ['--no-ignore'] : ['--no-require-git', '--glob', `!/${TICKETS}`]),
     '--fixed-strings',
     '--ignore-case',
     '--glob',
@@ -61,8 +63,7 @@ function ripgrepArgs({ query, perFile }: Pick<TextSearchRun, 'query' | 'perFile'
     '--regexp',
     query,
     '--',
-    ...(tickets ? [TICKETS] : []),
-    '.'
+    part === 'tickets' ? TICKETS : '.'
   ]
 }
 
@@ -103,10 +104,11 @@ function spawnFailure(error: NodeJS.ErrnoException, program: string, root: strin
   return existsSync(program) && !existsSync(root) ? 'failed' : 'rg-missing'
 }
 
-/** Startet ripgrep in `run.root` und liest seine Ausgabe, bis es endet oder abgebrochen wird. */
-export function runRipgrep(
+/** Startet einen Lauf von ripgrep in `run.root` und liest seine Ausgabe, bis er endet oder abgebrochen wird. */
+function runPart(
   program: string,
   run: TextSearchRun,
+  part: Part,
   found: (matches: readonly TextLineMatch[]) => void
 ): Promise<TextSearchEnd> {
   const { signal } = run
@@ -114,7 +116,7 @@ export function runRipgrep(
   return new Promise((resolve) => {
     let child: ChildProcessByStdio<null, Readable, Readable>
     try {
-      child = spawn(program, ripgrepArgs(run, existsSync(join(run.root, TICKETS))), {
+      child = spawn(program, ripgrepArgs(run, part), {
         cwd: run.root,
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe']
@@ -138,7 +140,7 @@ export function runRipgrep(
     const split = lineSplitter((text) => {
       const message = readRipgrepLine(text, run.lineLength)
       if (message?.kind === 'summary') summary = true
-      else if (message && !UNDER_WALKED_TICKETS.test(message.rawPath) && !signal.aborted && !settled) {
+      else if (message && !signal.aborted && !settled) {
         found([message.match])
       }
     })
@@ -154,6 +156,23 @@ export function runRipgrep(
     )
     signal.addEventListener('abort', stop, { once: true })
   })
+}
+
+/**
+ * Startet ripgrep: erst die Tickets, wenn es den Ordner gibt, dann den übrigen
+ * Ordner. Nacheinander, damit die Tickets vorn stehen und ein Abbruch (auch an
+ * der Grenze der Treffer) nur einen laufenden Prozess beenden muss.
+ */
+export async function runRipgrep(
+  program: string,
+  run: TextSearchRun,
+  found: (matches: readonly TextLineMatch[]) => void
+): Promise<TextSearchEnd> {
+  if (existsSync(join(run.root, TICKETS))) {
+    const tickets = await runPart(program, run, 'tickets', found)
+    if ('reason' in tickets || !tickets.complete) return tickets
+  }
+  return runPart(program, run, 'rest', found)
 }
 
 /** Der Adapter: sucht das Programm bei jeder Suche, damit ein fehlendes Paket nur die Textsuche trifft. */
