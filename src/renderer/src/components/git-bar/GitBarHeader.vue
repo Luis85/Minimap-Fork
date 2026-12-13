@@ -1,0 +1,139 @@
+<script setup lang="ts">
+/**
+ * Der Kopf der Git-Leiste (git/06): Branch (oder „HEAD losgelöst“), voraus und
+ * zurück wie in der Statusleiste, darunter der Upstream und „gleichauf“, und ✕.
+ * Platz für Knöpfe rechts (`actions`, später Fetch, Pull, Push) und für den
+ * Namen als Knopf (`branch`, später die Liste der Branches).
+ */
+import { computed } from 'vue'
+import type { WorkingState } from '../../../../shared/git/working-changes'
+import { useMessages } from '../../composables/use-i18n'
+import { appShortcut as shortcut } from '../../app/shortcut'
+import { shortHash } from '../../git-bar/commit-labels'
+import { useGitCheckoutStore } from '../../stores/git-checkout'
+import AppIcon from '../ui/AppIcon.vue'
+
+const props = defineProps<{ state: WorkingState | undefined }>()
+const emit = defineEmits<{ close: [] }>()
+
+const t = useMessages()
+const checkout = useGitCheckoutStore()
+const name = computed(() => {
+  const state = props.state
+  if (!state) return undefined
+  return state.branch ?? (state.head ? shortHash(state.head) : 'HEAD')
+})
+const ahead = computed(() => checkout.checkout?.ahead ?? 0)
+const behind = computed(() => checkout.checkout?.behind ?? 0)
+const even = computed(() => !!props.state?.upstream && ahead.value === 0 && behind.value === 0)
+</script>
+
+<template>
+  <header class="git-head">
+    <div class="head-line">
+      <AppIcon name="branch" />
+      <slot name="branch" :label="name">
+        <span v-if="name" class="branch-name truncate" :title="name">{{ name }}</span>
+        <span v-else class="branch-name">{{ t.gitBar.label }}</span>
+      </slot>
+      <span class="sync">
+        <span v-if="ahead" data-kind="ahead" :title="t.gitBar.ahead(ahead)" :aria-label="t.gitBar.ahead(ahead)"
+          >↑{{ ahead }}</span
+        >
+        <span v-if="behind" data-kind="behind" :title="t.gitBar.behind(behind)" :aria-label="t.gitBar.behind(behind)"
+          >↓{{ behind }}</span
+        >
+      </span>
+      <span class="spacer"></span>
+      <slot name="actions"></slot>
+      <button
+        type="button"
+        class="icon-button close"
+        :aria-label="t.gitBar.close"
+        :title="shortcut.titled(t.gitBar.close, 'git-bar-toggle')"
+        @click="emit('close')"
+      >
+        <AppIcon name="close" />
+      </button>
+    </div>
+    <p v-if="state" class="sub">
+      <span v-if="!state.branch">{{ t.gitBar.detached }}</span>
+      <template v-else-if="state.upstream">
+        <span class="mono truncate">{{ state.upstream }}</span>
+        <template v-if="even"><span class="sep" aria-hidden="true">·</span><span>{{ t.gitBar.even }}</span></template>
+      </template>
+      <span v-else>{{ t.gitBar.noUpstream }}</span>
+    </p>
+  </header>
+</template>
+
+<style scoped>
+.git-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex-shrink: 0;
+  padding: 9px 8px 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.head-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+}
+
+.head-line > .ui-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--hidden);
+}
+
+.branch-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  font: 600 var(--text-m) var(--mono);
+}
+
+.sync {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wie in der Statusleiste: Stufentöne, keine Statusfarbe. */
+.sync [data-kind='ahead'] {
+  color: var(--stage-teal);
+}
+
+.sync [data-kind='behind'] {
+  color: var(--stage-orchid);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.sub {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--hidden);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+.mono {
+  min-width: 0;
+  font-family: var(--mono);
+}
+
+.sep {
+  margin-inline: 6px;
+}
+</style>

@@ -1,0 +1,32 @@
+/**
+ * Wann die Git-Leiste neu liest (git/06): beim Öffnen, wenn sich Branch oder
+ * Zustand des Checkouts ändern (die Statusleiste beobachtet beides schon, ADR
+ * 0017) und wenn das Fenster den Fokus zurückbekommt. Kein eigener Abstand,
+ * kein Fetch. Beim Schließen verfällt der Stand.
+ */
+import { onBeforeUnmount, onMounted, watch } from 'vue'
+import { useGitBranchStore } from '../stores/git-branch'
+import { useGitCheckoutStore } from '../stores/git-checkout'
+import { useGitHistoryStore } from '../stores/git-history'
+import { useGitWorkingStore } from '../stores/git-working'
+import { useDomEvent } from './use-dom-event'
+
+export function useGitBarRefresh(): void {
+  const working = useGitWorkingStore()
+  const history = useGitHistoryStore()
+  const checkout = useGitCheckoutStore()
+  const branch = useGitBranchStore()
+
+  function reload(): void {
+    void working.load()
+    void history.load()
+  }
+
+  onMounted(reload)
+  watch([() => checkout.checkout, () => branch.branch], reload)
+  useDomEvent('window', 'focus', reload)
+  onBeforeUnmount(() => {
+    working.clear()
+    history.clear()
+  })
+}

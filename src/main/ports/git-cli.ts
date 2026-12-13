@@ -12,7 +12,9 @@
  * Die Ansicht eines Worktrees (worktree-management/16) liest nur: `commitLog`,
  * `changedFiles`, dazu `countCommits` in beide Richtungen und `status`. Den
  * Squash-Merge erkennen `committedPaths` (über alles, `.`) und `sameContent`
- * (worktree-management/17).
+ * (worktree-management/17). Die Git-Leiste (git/06, ADR 0022) liest nur, mit
+ * den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
+ * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
 import type { GitRunReason } from '../../shared/git/git-availability'
 import type { ShellResult } from './claude-cli'
@@ -28,7 +30,42 @@ interface NewWorktree {
   base: string
 }
 
-export interface GitCli extends GitWriteCommands {
+/**
+ * Was die Git-Leiste liest (git/06, ADR 0022): nur Lesebefehle mit
+ * `--no-optional-locks`, ohne Fetch, ohne Programm aus der Konfiguration
+ * (`--no-ext-diff --no-textconv`), immer im Hauptordner `repo`. Ein Commit
+ * nur als voller Hash, eine Datei nur als Pfad nach `--` mit `--literal-pathspecs`.
+ */
+export interface GitBarCli {
+  /**
+   * `git log --first-parent --no-color --no-show-signature -z --max-count=<count> --format=<HISTORY_FORMAT> HEAD --`:
+   * die Linie des aktuellen Branches, neueste zuerst.
+   */
+  history(repo: string, count: number): Promise<GitRun>
+  /**
+   * `git log --no-color --no-show-signature -z --max-count=<MAX_MERGED_COMMITS> --format=<HISTORY_FORMAT> <base>..<merged> --`:
+   * die Commits, die ein Merge hereinholte (`base` sein erster, `merged` sein zweiter Elter).
+   */
+  mergedCommits(repo: string, base: string, merged: string): Promise<GitRun>
+  /** `git show -s --no-color --no-show-signature -z --format=<MESSAGE_FORMAT> <hash> --`: Nachricht, Autor, Zeit. */
+  commitMessage(repo: string, hash: string): Promise<GitRun>
+  /**
+   * `git show --no-color --no-ext-diff --no-textconv -m --first-parent -z --raw --numstat -M --format= <hash> --`:
+   * die Dateien des Commits gegen seinen ersten Elter, die Wurzel gegen nichts.
+   */
+  commitFiles(repo: string, hash: string): Promise<GitRun>
+  /**
+   * `git --literal-pathspecs show --no-color --no-ext-diff --no-textconv -m --first-parent -M --format= <hash> -- <paths…>`:
+   * der Diff einer Datei des Commits; bei Umbenennung beide Pfade.
+   */
+  commitPatch(repo: string, hash: string, paths: readonly string[]): Promise<GitRun>
+  /** `git diff [--cached] --no-color --no-ext-diff --no-textconv -z --raw --numstat -M --`: die Zeilen je Datei im Arbeitsordner. */
+  workingFiles(repo: string, staged: boolean): Promise<GitRun>
+  /** `git --literal-pathspecs diff [--cached] --no-color --no-ext-diff --no-textconv -M -- <paths…>`: der Diff einer Datei im Arbeitsordner. */
+  workingPatch(repo: string, staged: boolean, paths: readonly string[]): Promise<GitRun>
+}
+
+export interface GitCli extends GitWriteCommands, GitBarCli {
   /** `git --version`. */
   version(): Promise<GitRun>
   /** `git --no-optional-locks status --porcelain=v2 --branch -z` im Ordner. Bei Entfernung immer mit `--untracked-files=all`. */

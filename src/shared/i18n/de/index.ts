@@ -8,6 +8,7 @@ import { inboxDiagnosis } from './inbox-diagnosis'
 import { environment } from './environment'
 import { failures } from './failures'
 import { files } from './files'
+import { gitBar } from './git-bar'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
 import { inboxJobs } from './inbox-jobs'
@@ -38,6 +39,7 @@ export const de = {
   failures,
   environment,
   files,
+  gitBar,
   sessionDialogs,
   workflow,
   workspace,

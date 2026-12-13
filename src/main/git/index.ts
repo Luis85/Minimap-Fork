@@ -7,3 +7,4 @@ export { createWorktreePreparation, type WorktreePreparation } from './prepare-w
 export { createSetupApprovals, type SetupApprovals } from './setup-approval'
 export { createPrepareAgain } from './prepare-again'
 export { createGitActions } from './git-actions'
+export { readCommit, readHistory, readPatch, readWorkingState, type GitBarSources } from './git-bar'

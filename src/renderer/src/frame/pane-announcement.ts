@@ -31,6 +31,7 @@ export function paneFacts(
   empty: string
 ): PaneFacts {
   if (content?.kind === 'file') return { title: entryName(content.path), status: '' }
+  if (content?.kind === 'gitDiff') return { title: entryName(content.target.path), status: '' }
   if (content?.kind === 'ticketCopy' || content?.kind === 'worktreeFile')
     return { title: entryName(content.path), status: worktree(content.worktree) }
   if (content?.kind === 'session') return session(content.id)

@@ -9,6 +9,7 @@ import { environments } from './environments'
 import { explorer } from './explorer'
 import { git } from './git'
 import { gitActions } from './git-actions'
+import { gitBar } from './git-bar'
 import { inbox } from './inbox'
 import { inboxExchange } from './inbox-exchange'
 import { inboxArtifacts } from './inbox-artifacts'
@@ -39,6 +40,7 @@ export const contract = {
   clipboard,
   git,
   gitActions,
+  gitBar,
   workflow,
   inbox,
   inboxAccess,

@@ -27,6 +27,7 @@ const targets = computed(() =>
 function fieldTitle({ content }: Pane, index: number): string {
   // Datei, Worktree-Kopie oder Datei eines Worktrees: ihr Pfad.
   if (content && 'path' in content) return content.path
+  if (content?.kind === 'gitDiff') return content.target.path
   if (content?.kind === 'shell') return shells.titleOf(content.shell)
   if (content?.kind === 'session') return titleOf(sessions.sessions?.find(({ id }) => id === content.id))
   return words.value.field(index + 1)

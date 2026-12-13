@@ -304,8 +304,8 @@ describe('Befehls-Register (technik/140)', () => {
   })
 
   it('Kürzel je System, für Tooltip und `aria-keyshortcuts`', () => {
-    expect(keyLabel(appMenuKeys('win32', 'go-backToGrid'))).toBe('Ctrl+Shift+G')
-    expect(keyLabel(appMenuKeys('darwin', 'go-backToGrid'))).toBe('Cmd+Shift+G')
+    expect(keyLabel(appMenuKeys('win32', 'go-backToGrid'))).toBe('Ctrl+Shift+R')
+    expect(keyLabel(appMenuKeys('darwin', 'go-backToGrid'))).toBe('Cmd+Shift+R')
     expect(ariaKeys(appMenuKeys('darwin', 'go-explorer'))).toBe('Meta+Shift+E')
     expect(ariaKeys(commandKeys('darwin', 'sessions-search'))).toBe('Meta+F')
     expect(ariaKeys(commandKeys('linux', 'sessions-search'))).toBe('Control+F')
@@ -344,6 +344,7 @@ describe('Befehls-Register (technik/140)', () => {
       'm',
       'n',
       'o',
+      'r',
       's',
       't',
       'u',

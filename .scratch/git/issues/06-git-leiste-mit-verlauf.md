@@ -9,14 +9,14 @@
 ## Abnahmekriterien
 
 - [x] Clickdummy unter `.scratch/git/prototype/git-leiste/` mit echter Historie dieses Repos, README und Hash-Einstiegen.
-- [ ] Die Leiste ist eine eigene Spalte rechts neben der Arbeitsfläche, unabhängig vom Lesefenster der rechten Seitenleiste; im schmalen Fenster liegt sie über der Arbeitsfläche.
-- [ ] Branch und Zustand in der Statusleiste sind ein Knopf, der die Leiste öffnet und schließt; dazu ✕ und ⌘⇧G / Strg+Umschalt+G. Offen/zu und Breite bleiben je Ordner erhalten.
-- [ ] Der Verlauf zeigt die Linie des aktuellen Branches mit allen Merges aufgeklappt; die zusammengeführten Commits stehen als Seitenlinie (höchstens 30 je Merge, dann „+n weitere“).
-- [ ] Ein kleiner Knopf mit Zeichen oben am Verlauf („Nur Branch-Linie“, `aria-pressed`) schaltet auf die reduzierte Ansicht mit nur den ersten Eltern; die Wahl bleibt erhalten. „+n“ klappt einen Merge in beiden Ansichten einzeln auf und zu.
-- [ ] Ein Klick auf einen Commit zeigt darunter Nachricht, Autor, Zeit, Hash und Dateien; eine Datei öffnet ihren Diff im Feld. Dasselbe für Dateien unter „Änderungen“.
-- [ ] Im Diff haben hinzugefügte Zeilen einen grünen Hintergrund und ein grünes ＋, entfernte einen roten Hintergrund und ein rotes − ([git-integration I20](../../git-integration/spec.md)).
-- [ ] Keine schreibenden Git-Aktionen (kein Commit, Checkout, Reset, Cherry-Pick).
-- [ ] Die Linie des aktuellen Branches grau; jede Seitenlinie in einem eigenen Stufenton (`stage-violet`, `stage-teal`, `stage-orchid`, `stage-stone`, reihum), die PR-Nummer am Merge in derselben Farbe. Keine Statusfarbe; HEAD als Ring, Merges hohl.
+- [x] Die Leiste ist eine eigene Spalte rechts neben der Arbeitsfläche, unabhängig vom Lesefenster der rechten Seitenleiste; im schmalen Fenster liegt sie über der Arbeitsfläche.
+- [x] Branch und Zustand in der Statusleiste sind ein Knopf, der die Leiste öffnet und schließt; dazu ✕ und ⌘⇧G / Strg+Umschalt+G. Offen/zu und Breite bleiben je Ordner erhalten.
+- [x] Der Verlauf zeigt die Linie des aktuellen Branches mit allen Merges aufgeklappt; die zusammengeführten Commits stehen als Seitenlinie (höchstens 30 je Merge, dann „+n weitere“).
+- [x] Ein kleiner Knopf mit Zeichen oben am Verlauf („Nur Branch-Linie“, `aria-pressed`) schaltet auf die reduzierte Ansicht mit nur den ersten Eltern; die Wahl bleibt erhalten. „+n“ klappt einen Merge in beiden Ansichten einzeln auf und zu.
+- [x] Ein Klick auf einen Commit zeigt darunter Nachricht, Autor, Zeit, Hash und Dateien; eine Datei öffnet ihren Diff im Feld. Dasselbe für Dateien unter „Änderungen“.
+- [x] Im Diff haben hinzugefügte Zeilen einen grünen Hintergrund und ein grünes ＋, entfernte einen roten Hintergrund und ein rotes − ([git-integration I20](../../git-integration/spec.md)).
+- [x] Keine schreibenden Git-Aktionen (kein Commit, Checkout, Reset, Cherry-Pick).
+- [x] Die Linie des aktuellen Branches grau; jede Seitenlinie in einem eigenen Stufenton (`stage-violet`, `stage-teal`, `stage-orchid`, `stage-stone`, reihum), die PR-Nummer am Merge in derselben Farbe. Keine Statusfarbe; HEAD als Ring, Merges hohl.
 
 ## Comments
 

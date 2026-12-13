@@ -15,7 +15,7 @@
  */
 import * as v from 'valibot'
 import { SIDEBAR_TABS } from './contract/app'
-import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
+import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
 
@@ -35,6 +35,26 @@ const sidebarWidth = v.optional(
   null
 )
 
+/** Die Abschnitte der Git-Leiste, die sich zuklappen lassen (git/06). */
+export const GIT_BAR_SECTIONS = ['changes', 'history'] as const
+
+/**
+ * Die Git-Leiste einer Umgebung (git/06): offen, gezogene Breite (`null`: keine
+ * gewählt), „Nur Branch-Linie“ und die zugeklappten Abschnitte.
+ */
+const gitBar = v.object({
+  open: v.optional(v.boolean(), false),
+  width: v.optional(
+    v.nullable(v.pipe(v.number(), v.integer(), v.minValue(GIT_BAR_MIN_WIDTH), v.maxValue(GIT_BAR_MAX_WIDTH))),
+    null
+  ),
+  firstParent: v.optional(v.boolean(), false),
+  collapsed: v.optional(
+    v.pipe(v.array(v.picklist(GIT_BAR_SECTIONS)), v.maxLength(GIT_BAR_SECTIONS.length)),
+    (): (typeof GIT_BAR_SECTIONS)[number][] => []
+  )
+})
+
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
 export const SETTINGS = {
   /** „Automatisch speichern“ (Menü Datei). */
@@ -48,6 +68,8 @@ export const SETTINGS = {
   sidebarCollapsed: v.optional(v.boolean(), false),
   /** Der zuletzt gewählte Reiter der Seitenleiste je Ordner (technik/144). */
   sidebarTabs: v.optional(perFolder(v.picklist(SIDEBAR_TABS)), () => ({})),
+  /** Die Git-Leiste je Umgebung (git/06). */
+  gitBar: v.optional(perFolder(gitBar), () => ({})),
   /** Die Darstellung der Übersicht „Alle Sessions“. */
   sessionsLayout: v.optional(v.picklist(['cards', 'table']), 'cards'),
   /** Die eingeklappten Abschnitte des Feature Backlogs je Umgebung (workflow-board/49). */
