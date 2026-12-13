@@ -158,6 +158,24 @@ describe('Studio-Ansicht (design-studio/09)', () => {
     expect(wrapper.find('[data-marking-context]').text()).toBe('Kein Bereich')
   })
 
+  it('„Kommentar hinzufügen“ bleibt auf einem Tab ohne Prototyp gesperrt, auch mit Auswahl (design-studio/15)', async () => {
+    const withPrototype: StoredBrowserTabs = {
+      ...twoTabs,
+      tabs: [twoTabs.tabs[0]!, { ...twoTabs.tabs[1]!, prototypeId: 'pr-01m9fh5nt0garhjtdh' }]
+    }
+    const { wrapper } = await mountStudio(withPrototype)
+    const tabs = useBrowserTabsStore()
+    const marking = useBrowserMarkingStore()
+    const add = () => wrapper.findAll('.marking-actions button').find((one) => one.text() === 'Kommentar hinzufügen')!
+    for (const tab of tabs.tabs) {
+      await tabs.activate(tab.id)
+      await wrapper.findAll('.modes button')[2]!.trigger('click')
+      marking.setArea({ x: 0, y: 0, width: 100, height: 50 })
+      await flushPromises()
+      expect(add().attributes('disabled'), tab.prototypeId ?? 'ohne').toBe(tab.prototypeId ? undefined : '')
+    }
+  })
+
   it('gibt einen Bereich über „Bereich eingeben …“ ein: Vorschau, Gründe als Wort, Übernehmen (design-studio/14)', async () => {
     const { wrapper } = await mountStudio(twoTabs)
     const marking = useBrowserMarkingStore()

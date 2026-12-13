@@ -58,7 +58,10 @@ describe('Reiter „Studio“ (design-studio/08, Q17)', () => {
     expect(rows[0]!.text()).toContain('Kundenliste')
     expect(rows[0]!.text()).toContain('http://localhost:5173/kunden')
     expect(rows[0]!.text()).toContain('Kunden bauen')
-    expect(rows[0]!.text()).toContain(', frei')
+    // Der Status steht sichtbar als Wort, nicht nur als Punkt (wie in „Alle Sessions“).
+    const word = rows[0]!.find('.status-word')
+    expect(word.text()).toBe('frei')
+    expect(word.classes()).not.toContain('visually-hidden')
     expect(rows[0]!.text()).toContain('2 offen')
     expect(rows[1]!.text()).toContain('Mit neuerer Version gespeichert')
     expect(rows[1]!.text()).toContain('ohne Session')

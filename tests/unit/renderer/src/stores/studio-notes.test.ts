@@ -210,6 +210,43 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
     expect(store.draftNote?.id).toBe(known)
   })
 
+  it('ein zweites „Kommentar hinzufügen“ lässt den offenen Entwurf mit Text und Aufnahme stehen', async () => {
+    const store = useStudioNotesStore()
+    request('area')
+    await flushPromises()
+    const id = store.draftNote!.id
+    store.setText('Abstand prüfen')
+    request('elements')
+    await flushPromises()
+    expect(store.draft?.text).toBe('Abstand prüfen')
+    expect(store.draftNote).toMatchObject({ id, captureId: 'cp-01m9k00000000000aa' })
+    expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
+  })
+
+  it('Löschen gegen den Stand des Entwurfs; danach ist der Entwurf der gelöschten Rückmeldung zu', async () => {
+    const store = useStudioNotesStore()
+    useDialogsStore().confirm = async () => true
+    store.edit(known)
+    fakeApi().emit('studioNotes.snapshot', { ...emptyNotes(2), notes: [{ ...stored, version: 'v2', revision: 3 }] })
+    await flushPromises()
+    fakeApi().answer(studioNotes.remove, () => ({ ok: true, version: 'v1', revision: 2 }))
+    await store.remove(known)
+    expect(fakeApi().studioNotes.remove).toHaveBeenCalledWith({ id: known, version: 'v1' })
+    expect(store.draft).toBeNull()
+  })
+
+  it('nach dem eigenen „Erledigen“ speichert der offene Entwurf ohne falschen Widerspruch', async () => {
+    const store = useStudioNotesStore()
+    store.edit(known)
+    store.setText('Meins.')
+    fakeApi().answer(studioNotes.change, () => ({ ok: true, version: 'v2', revision: 3 }))
+    await store.setReview(known, 'resolved')
+    expect(store.draftNote).toMatchObject({ baseVersion: 'v2', baseRevision: 3 })
+    await store.save()
+    expect(fakeApi().studioNotes.change).toHaveBeenLastCalledWith({ id: known, version: 'v2', comment: 'Meins.' })
+    expect(store.draft).toBeNull()
+  })
+
   it('bei 1030 px nur im Studio als Reiter der rechten Leiste; ein Entwurf wählt den Reiter „Rückmeldungen“', async () => {
     const store = useStudioNotesStore()
     useSidebarStore().windowWidth = 1030

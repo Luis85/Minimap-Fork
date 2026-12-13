@@ -11,9 +11,11 @@ import { useViewStore } from './view'
 
 /**
  * Die rechte Seitenleiste folgt dem aktiven Browser-Tab des Studios
- * (design-studio/16, Q9): Jeder Tabwechsel lässt sie wieder folgen; legt der
- * Nutzer selbst etwas hinein (`stop`, aus `right-sidebar.ts`), bleibt das bis
- * zum nächsten Tabwechsel. Was sie zeigt, rechnet `studioSidebar` aus.
+ * (design-studio/16, Q9), nur solange das Studio zu sehen ist; außerhalb zeigt
+ * sie, was der Nutzer hineingelegt hat. Jeder Tabwechsel lässt sie wieder
+ * folgen; legt der Nutzer im Studio selbst etwas hinein (`stop`, aus
+ * `right-sidebar.ts`), bleibt das bis zum nächsten Tabwechsel. Was sie zeigt,
+ * rechnet `studioSidebar` aus.
  */
 export const useStudioSidebarStore = defineStore('studioSidebar', () => {
   const tabs = useBrowserTabsStore()
@@ -39,7 +41,7 @@ export const useStudioSidebarStore = defineStore('studioSidebar', () => {
 
   const state = computed(() =>
     studioSidebar(
-      { following: following.value, prototypeId: tabs.active?.prototypeId },
+      { following: following.value && view.page === 'studio', prototypeId: tabs.active?.prototypeId },
       studio.prototypes,
       sessions.sessions,
       { inPane, isHere }

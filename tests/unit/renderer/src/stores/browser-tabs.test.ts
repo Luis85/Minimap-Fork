@@ -212,6 +212,28 @@ describe('Browser-Tabs des Studios', () => {
     })
   })
 
+  it('der Entwurf bleibt an seinem Tab, wenn ein Tab links davon schließt (BR-06)', async () => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    await store.openTab(dev)
+    const left = store.activeId!
+    await store.openTab(file)
+    const own = store.activeId!
+    store.setDraft('Abstand prüfen')
+    await store.closeTab(left)
+    expect(fakeApi().browser.save).toHaveBeenLastCalledWith({
+      tabs: [{ source: file, viewport: { preset: 'fit' } }],
+      active: 0,
+      draft: { tab: 0, text: 'Abstand prüfen' }
+    })
+    // Der Wächter schützt weiter den Tab des Entwurfs.
+    const reloads = fakeApi().browser.navigate.mock.calls.length
+    fakeApi().emit('browser.sourceChanged', { tabId: own })
+    expect(fakeApi().browser.navigate).toHaveBeenCalledTimes(reloads)
+    expect(store.active?.newVersion).toBe(true)
+  })
+
   it('lädt beim Speichern der Datei neu, mit Entwurf oder beim Markieren zeigt es „Neue Version verfügbar“', async () => {
     answerOpen()
     const store = useBrowserTabsStore()

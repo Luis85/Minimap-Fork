@@ -2,7 +2,8 @@
 /**
  * Die Modusleiste (design-studio/09): Durchsuchen, Elemente oder Bereich markieren.
  * Im Markiermodus stehen die Auswahl als Wort, der Tastaturweg und
- * „Kommentar hinzufügen“ daneben (Tickets 13, 14, Clickdummy C02–C04). Rechts
+ * „Kommentar hinzufügen“ daneben, nur auf einem Tab mit Prototyp (Tickets 13–15,
+ * Clickdummy C02–C04). Rechts
  * „Neue Version verfügbar“, wenn die Datei während eines Entwurfs gespeichert wurde (design-studio/11).
  */
 import { computed, ref } from 'vue'
@@ -66,7 +67,7 @@ const context = computed(() => {
         <button
           type="button"
           class="button primary"
-          :disabled="!marking.hasSelection"
+          :disabled="!marking.hasSelection || !store.active?.prototypeId"
           @click="marking.requestComment()"
         >
           {{ t.browser.marking.addComment }}

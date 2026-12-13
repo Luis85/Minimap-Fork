@@ -216,8 +216,11 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
       tabs.value.map((tab) => tab.id),
       id
     )
-    const closing = tabs.value.find((tab) => tab.id === id)
+    const index = tabs.value.findIndex((tab) => tab.id === id)
+    const closing = tabs.value[index]
     tabs.value = tabs.value.filter((tab) => tab.id !== id)
+    // Der Entwurf hängt am Index seines Tabs: Schließt ein Tab links davon, rückt er mit.
+    if (draft.value && index >= 0 && draft.value.tab > index) draft.value = { ...draft.value, tab: draft.value.tab - 1 }
     forgetFrame(id)
     limited.value = false
     if (activeId.value === id) activeId.value = next === 'new-tab' ? undefined : next

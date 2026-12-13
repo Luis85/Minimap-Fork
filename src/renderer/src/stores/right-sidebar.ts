@@ -168,13 +168,11 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     selection.value = undefined
   }
 
-  // Ein Tabwechsel im Studio: Was der Nutzer hineingelegt hatte, geht; sein Terminal bleibt in der Umgebung.
+  // Ein Tabwechsel im Studio bricht ein laufendes Verschieben ab. Was der Nutzer
+  // hineingelegt hatte, bleibt gemerkt und steht außerhalb des Studios wieder da.
   watch(
     () => studioSidebar.switches,
-    () => {
-      nextMove()
-      selection.value = undefined
-    }
+    () => nextMove()
   )
 
   // Wer den Inhalt im Arbeitsbereich öffnet (auch über den Verlauf), holt ihn aus der Seitenleiste.
