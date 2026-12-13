@@ -179,6 +179,9 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     const read = vi.spyOn(files, 'readText')
     const count = (id: string) => read.mock.calls.filter(([, entry]) => entry.endsWith('/' + id + '.md')).length
     const tasks: Promise<unknown>[] = []
+    // Das erste ready und die erste Branchabfrage planen denselben Nachlauf.
+    // Bis zur Dateimeldung darf dieser die neue Datei nicht vorab einlesen.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const model = createInboxReadModel({
       files,
       reconcile: (...args) => {
@@ -206,8 +209,10 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
       expect(count(existing.messageId)).toBe(1)
       expect(count(other.messageId)).toBe(1)
       const next = await publish(false)
+      expect((await view.read()).threads).toHaveLength(2)
       read.mockClear()
       changed?.({ kind: 'touched', path: join(root, '.minimap', 'chats', next.threadId, next.messageId + '.md') })
+      await vi.advanceTimersToNextTimerAsync()
       await vi.waitFor(async () => expect((await view.read()).threads).toHaveLength(3), { timeout: 5000 })
       await Promise.all(tasks)
       await service.observe(await view.read())
@@ -220,6 +225,7 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     } finally {
       read.mockRestore()
       model.dispose()
+      vi.useRealTimers()
     }
   }, 30000)
 
