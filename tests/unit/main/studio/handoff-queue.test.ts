@@ -333,15 +333,14 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
 
   it('Verwerfen, während der Verweis getippt wird: bleibt verworfen, nicht „Zurückgehalten“', async () => {
     world.listed[kunde] = running
-    let queue: HandoffQueue | undefined
+    const queue = make()
     const terminal = world.terminals[kunde]!
     const write = terminal.write.bind(terminal)
     terminal.write = (data: string) => {
       const done = write(data)
-      if (data !== '\r') queue!.discard(world.env, handoff)
+      if (data !== '\r') queue.discard(world.env, handoff)
       return done
     }
-    queue = make()
     await queue.send(world.env, await request(), kunde)
     world.listed[kunde] = free
     expect(await queue.deliver(world.env, handoff)).toEqual({ ok: true, state: 'discarded' })
