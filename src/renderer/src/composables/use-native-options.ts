@@ -69,7 +69,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
       items: effort ? effortOptions.value : props.capabilities.models.map((item) => ({ key: item.id, label: item.id })),
       selected: effort ? (options.value.effort ?? '') : options.value.model,
       locked: false,
-      hint: active.value ? t.value.pending : undefined
+      hint: undefined
     }
   }
   function accessHint() {

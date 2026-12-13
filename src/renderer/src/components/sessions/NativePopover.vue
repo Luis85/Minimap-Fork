@@ -77,4 +77,8 @@ useDomEvent('document', 'scroll', place, { capture: true })
   overscroll-behavior: contain;
   font-size: var(--text-m);
 }
+.native-popover :deep([role='option']),
+.native-popover :deep([role='menuitemradio']) {
+  margin-bottom: 2px;
+}
 </style>

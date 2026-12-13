@@ -130,10 +130,7 @@ watch(
   margin-bottom: 4px;
 }
 .external {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
+  margin-bottom: 4px;
 }
 
 .close,

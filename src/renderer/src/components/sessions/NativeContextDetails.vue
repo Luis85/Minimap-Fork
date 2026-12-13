@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Activity, Cpu, Folder, GitBranch, Paperclip, Quote } from '@lucide/vue'
-import type { NativeDraft } from '../../../../shared/contract/native'
 import { nativeStatus, type NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useMessages } from '../../composables/use-i18n'
 import { referenceName } from '../../sessions/native-references'
@@ -30,19 +29,6 @@ const branch = computed(() => {
   return undefined
 })
 
-function task(label: string, options: NativeDraft['options'] | undefined, empty: string) {
-  if (!options) return { label, model: empty }
-  const approval = options.shell ? t.value.shellSummary : t.value.fileApproval
-  return {
-    label,
-    model: [options.model, options.effort ?? t.value.providerDefault].join(' · '),
-    profile: options.profile === 'approval' ? approval : t.value.profiles[options.profile]
-  }
-}
-const tasks = computed(() => [
-  task(props.snapshot.phase === 'active' ? t.value.current : t.value.previous, current.value, t.value.noTask),
-  task(t.value.next, props.draft.options, t.value.unknown)
-])
 const references = computed(() => props.draft.references.map((item) => referenceName(item, messages.value)))
 const count = computed(() => references.value.length + Number(!!props.draft.quote))
 </script>
@@ -60,15 +46,6 @@ const count = computed(() => references.value.length + Number(!!props.draft.quot
       <dd class="status-label" role="status" :class="statusClass(status)">
         <span class="status-dot" aria-hidden="true"></span>{{ messages.status.session[status] }}
       </dd>
-    </dl>
-    <dl class="tasks">
-      <template v-for="item in tasks" :key="item.label">
-        <dt>{{ item.label }}</dt>
-        <dd>
-          <span>{{ item.model }}</span>
-          <small v-if="item.profile">{{ item.profile }}</small>
-        </dd>
-      </template>
     </dl>
     <section class="draft">
       <h2><Paperclip :size="12" aria-hidden="true" />{{ t.references }}</h2>
@@ -104,7 +81,6 @@ dl {
 }
 dt,
 h2,
-small,
 .count {
   color: var(--composer-label);
   font-size: var(--text-s);
@@ -133,16 +109,9 @@ dd,
 li {
   user-select: text;
 }
-.tasks {
-  padding-block: 12px;
-  border-block: 1px solid var(--composer-edge);
-  row-gap: 10px;
-}
-small {
-  display: block;
-  margin-top: 2px;
-}
 .draft {
+  border-top: 1px solid var(--composer-edge);
+  padding-top: 12px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;

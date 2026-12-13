@@ -15,7 +15,6 @@ export const nativeOptions = {
   fileApproval: 'Mit Dateifreigabe',
   askFirst: 'Erst fragen',
   askCommands: 'Shell-Befehle einzeln anfragen lassen',
-  shellSummary: 'Erst fragen · Dateiänderungen und Shell-Befehle',
   shellWarning:
     'Jeder Befehl braucht deine einmalige Freigabe. Er läuft mit deinen Benutzerrechten und kann auch Dateien außerhalb des Arbeitsordners ändern oder löschen.',
   fileApprovalHint:
@@ -27,10 +26,6 @@ export const nativeOptions = {
   cwd: 'Arbeitsordner',
   branch: 'Branch',
   phase: 'Phase',
-  current: 'Laufender Auftrag',
-  previous: 'Letzter Auftrag',
-  noTask: 'Noch kein Auftrag',
-  next: 'Nächster Auftrag',
   references: 'Entwurfsbezüge',
   none: 'Keine Bezüge',
   profiles: { 'read-only': 'Nur lesen', approval: 'Mit Freigabe', workspace: 'Arbeitsordner freigeben' },
@@ -47,6 +42,5 @@ export const nativeOptions = {
   answered: 'Beantwortet',
   resolved: 'Anfrage abgeschlossen',
   single: 'Diese Entscheidung gilt nur für die angezeigte Aktion.',
-  choose: 'Bitte wählen',
-  pending: 'Die Auswahl gilt für den nächsten Auftrag.'
+  choose: 'Bitte wählen'
 }
