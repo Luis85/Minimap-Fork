@@ -88,8 +88,14 @@ function sidebarRun(fake: FakeTransport, value: v.InferOutput<typeof conversatio
   })
 }
 
+function demoProvider(query: URLSearchParams) {
+  if (query.get('sidebar') !== 'plan' && !query.has('inventory')) return 'fake'
+  return query.get('agent') === 'claude' ? 'claude' : 'codex'
+}
+
 /** Eine Session ohne Laufzeit für den Tastatur- und Split-Test unter /?view=native. */
 export function showNativeChat(fake: FakeTransport) {
+  const query = new URLSearchParams(location.search)
   const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
   const config = { model: 'demo', cwd: '/nordlicht', effort: null, profile: 'read-only' }
   const value = v.parse(conversation, {
@@ -98,23 +104,17 @@ export function showNativeChat(fake: FakeTransport) {
       sequence: 0,
       lastRun: { runId: 'demo', config, result: { kind: 'completed' } },
       contextUsage: { used: 48640, limit: 128000 },
-      providerId: 'fake',
+      providerId: demoProvider(query),
       accountId: 'local',
       threadId: 'demo',
       sessionId
     },
     history: []
   })
-  const query = new URLSearchParams(location.search)
   const reviewMode = query.has('review')
   const sidebar = query.get('sidebar')
   const planMode = sidebar === 'plan'
   const approval = ['plan', 'approval', 'claude'].includes(sidebar ?? '')
-  if (planMode || query.has('inventory'))
-    value.snapshot = v.parse(conversation.entries.snapshot, {
-      ...value.snapshot,
-      providerId: query.get('agent') === 'claude' ? 'claude' : 'codex'
-    })
   function add(prompt: string, answer: string) {
     const run = reviewMode ? repair.runs[value.history.length] : undefined
     const runId = String(value.history.length + 1)
