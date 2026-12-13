@@ -11,13 +11,16 @@ import type { GitFileRow } from '../../git-bar/file-rows'
 import { useGitCommitStore } from '../../stores/git-commit'
 import AppIcon from '../ui/AppIcon.vue'
 
-const props = defineProps<{ rows: GitFileRow[]; mode: 'stage' | 'unstage'; all?: boolean }>()
+const props = defineProps<{ rows: GitFileRow[]; mode: 'stage' | 'unstage'; all?: boolean; resolve?: boolean }>()
 
 const t = useMessages()
 const commit = useGitCommitStore()
 const label = computed(() => {
   const texts = t.value.gitCommit
-  if (props.mode === 'stage') return props.all ? texts.stageAll : texts.stage
+  if (props.mode === 'stage') {
+    if (props.resolve) return t.value.gitConflicts.resolve
+    return props.all ? texts.stageAll : texts.stage
+  }
   return props.all ? texts.unstageAll : texts.unstage
 })
 

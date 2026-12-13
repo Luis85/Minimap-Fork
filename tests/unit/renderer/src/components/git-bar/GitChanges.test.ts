@@ -7,6 +7,7 @@ import { contract } from '@src/shared/contract'
 import type { GitAction } from '@src/shared/git/git-actions'
 import type { WorkingChange, WorkingState } from '@src/shared/git/working-changes'
 import { useGitActionsStore } from '@src/renderer/src/stores/git-actions'
+import { useGitCheckoutStore } from '@src/renderer/src/stores/git-checkout'
 import GitChanges from '@src/renderer/src/components/git-bar/GitChanges.vue'
 
 vi.mock('@src/renderer/src/errors/report-error', () => ({ reportError: vi.fn() }))
@@ -110,15 +111,36 @@ describe('GitChanges (git-integration/05)', () => {
     ])
   })
 
-  it('Konflikte haben keinen Vormerken-Knopf; während einer laufenden Aktion sind die Knöpfe gesperrt', async () => {
-    const { wrapper } = mountChanges()
-    expect(wrapper.findAll('.files-conflicts .stage-button')).toHaveLength(0)
+  it('Konflikte zeigen die Gruppe „Konflikte“ mit ＋ („Als gelöst vormerken“); laufende Aktion sperrt alle Knöpfe (I23)', async () => {
+    const { wrapper, api } = mountChanges()
+    expect(wrapper.get('.group-conflicts .caption').text()).toBe('Konflikte')
+    expect(wrapper.get('.group-conflicts .count').text()).toBe('1')
+    expect(wrapper.findAll('.group-conflicts .stage-button')).toHaveLength(0)
+
+    const resolveButton = wrapper.get('.files-conflicts .stage-button')
+    expect(resolveButton.attributes('aria-label')).toBe('Als gelöst vormerken')
+    await resolveButton.trigger('click')
+    await flushPromises()
+    expect(ranActions(api)).toEqual([{ kind: 'stage', paths: ['konflikt.md'] }])
 
     useGitActionsStore().running = { requestId: 1, action: { kind: 'fetch' }, output: '', open: false }
     await flushPromises()
     for (const button of wrapper.findAll('.stage-button, .discard-button')) {
       expect(button.attributes('disabled')).toBeDefined()
     }
+  })
+
+  it('zeigt „Merge läuft – n Konflikte“ bzw. „Rebase läuft – Konflikte gelöst“ über den Gruppen (I9, I23)', async () => {
+    const { wrapper } = mountChanges()
+    useGitCheckoutStore().checkout = { changes: 4, conflicts: 1, ahead: 0, behind: 0, operation: 'merge' }
+    await flushPromises()
+    expect(wrapper.get('.operation').text()).toBe('Merge läuft – 1 Konflikt')
+
+    const clean = mountChanges({ ...state, changes: [] })
+    useGitCheckoutStore().checkout = { changes: 0, conflicts: 0, ahead: 0, behind: 0, operation: 'rebase' }
+    await flushPromises()
+    expect(clean.wrapper.get('.operation').text()).toBe('Rebase läuft – Konflikte gelöst')
+    expect(clean.wrapper.find('.clean').exists()).toBe(false)
   })
 
   it('Verwerfen steht nur unter „Geändert“ (Datei und Kopf), fragt mit Dateien, neuen Dateien und Sessions nach (I4, I5, I17)', async () => {
