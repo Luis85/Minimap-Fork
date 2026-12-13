@@ -42,6 +42,7 @@ function reply(method: unknown, images: boolean) {
     }
   if (method === 'thread/start' || method === 'thread/resume')
     return { thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' } }
+  if (method === 'turn/steer') return { turnId: 'turn' }
   if (method === 'turn/start') return { turn: { id: 'turn' } }
   return {}
 }

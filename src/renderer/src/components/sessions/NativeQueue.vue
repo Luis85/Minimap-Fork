@@ -6,7 +6,8 @@ import type { NativeCapabilities } from '../../../../shared/sessions/native-prov
 import { queueActions } from '../../composables/use-native-chat'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChatStore } from '../../stores/native-chat'
-import { canPrepare, enqueue } from '../../sessions/native-queue'
+import { missingAttachments, queueReady } from '../../sessions/native-queue'
+import NativeQueueControls from './NativeQueueControls.vue'
 import NativeQueueList from './NativeQueueList.vue'
 
 const props = defineProps<{
@@ -21,24 +22,22 @@ const actions = inject(queueActions, null)
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const { queue } = draft
 const edit = ref<{ id: string; text: string }>()
-const ready = computed(() => !props.busy && !edit.value && actions?.available())
+const ready = computed(() => !props.busy && !edit.value && !!actions?.available())
 const active = computed(() => (props.snapshot?.phase === 'active' && draft.text.trim() ? props.snapshot : undefined))
-const canAdd = computed(() => ready.value && canPrepare(draft, props.capabilities))
-const readOnly = computed(() => draft.options?.profile === 'read-only')
+const missing = computed(() => missingAttachments(draft))
+const canSend = computed(() => ready.value && !!queue.items[0] && queueReady(queue.items[0], draft.options))
 const idle = computed(() => props.snapshot?.phase === 'free')
-function add() {
-  if (active.value && canAdd.value) enqueue(draft, active.value)
-}
 const sendLabel = computed(() => (queue.failed ? t.value.retry : t.value.next))
 const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ? t.value.active : t.value.paused))
 </script>
 <template>
-  <div v-if="active" class="queue controls">
-    <button v-if="readOnly" type="button" class="button quiet enqueue" :disabled="!canAdd" :title="t.hint" @click="add">
-      {{ t.add }}
-    </button>
-    <span v-else>{{ t.restricted }}</span>
+  <div v-if="actions?.conflict()" class="queue controls">
+    <span role="alert">{{ t.conflict }}</span>
+    <button class="button quiet stored" type="button" @click="actions?.choose(true)">{{ t.stored }}</button>
+    <button class="button quiet local" type="button" @click="actions?.choose(false)">{{ t.local }}</button>
   </div>
+  <p v-if="actions?.unsaved()" class="queue problem" role="status">{{ t.unsaved }}</p>
+  <p v-if="missing" class="queue problem" role="alert">{{ t.missing }}</p>
   <section v-if="queue.items.length" class="queue" :aria-label="t.title">
     <div class="controls">
       <strong>{{ t.title }} ({{ queue.items.length }})</strong>
@@ -46,20 +45,29 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
       <button v-if="queue.waiting" type="button" class="button quiet pause" @click="queue.waiting = null">
         {{ t.pause }}
       </button>
-      <button v-else-if="idle" type="button" class="button next" :disabled="!ready" @click="actions?.send()">
+      <button v-else-if="idle" type="button" class="button next" :disabled="!canSend" @click="actions?.send()">
         {{ sendLabel }}
       </button>
     </div>
     <p v-if="queue.failed" role="alert">{{ t.failed }}</p>
     <NativeQueueList :draft="draft" v-model="edit" />
-    <small>{{ t.hint }}</small>
+    <small v-if="queue.waiting">{{ t.hint }}</small>
   </section>
+  <NativeQueueControls v-if="active" :active="active" :draft="draft" :ready="ready" :capabilities="capabilities" />
 </template>
 <style scoped>
 .queue {
   font-size: var(--text-m);
   overflow-wrap: anywhere;
   color: var(--muted);
+}
+.problem {
+  margin: 4px 0;
+}
+section.queue {
+  border-bottom: 1px solid var(--composer-edge);
+  padding: 0 2px 8px;
+  margin-bottom: 8px;
 }
 .controls {
   display: flex;

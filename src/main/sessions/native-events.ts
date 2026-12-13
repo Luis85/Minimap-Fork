@@ -26,7 +26,11 @@ export function nativeEvents(entry: NativeEntry) {
     return { events }
   }
   function record(event: NativeEvent) {
-    if (event.kind !== 'context-usage') entry.conversation.history.at(-1)?.events.push(display(event))
+    if (
+      event.kind !== 'context-usage' &&
+      !(event.kind === 'tool' && event.tool.status === 'running' && event.tool.output)
+    )
+      entry.conversation.history.at(-1)?.events.push(display(event))
     buffer.push(event)
     if (buffer.length > 128) buffer.shift()
   }

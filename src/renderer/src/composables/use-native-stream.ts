@@ -2,13 +2,12 @@ import { EventType, type StreamChunk } from '@tanstack/ai'
 import { useChat, type SubscribeConnectionAdapter } from '@tanstack/ai-vue'
 import { computed, shallowReactive } from 'vue'
 import type { InferOutput } from 'valibot'
-import type { conversation, NativeDraft } from '../../../shared/contract/native'
+import type { conversation } from '../../../shared/contract/native'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 
+import { createTimeline, type NativeRow } from '../sessions/native-timeline'
+
 type Message = { id: string; role: 'user' | 'assistant'; content: string }
-export type NativeRow =
-  | { id: string; kind: 'user' | 'assistant'; references?: NativeDraft['references']; cwd?: string | undefined }
-  | { id: string; kind: 'event'; event: NativeEvent; hadFailure: boolean }
 
 // Nur die Anzeige hört mit. Das Schließen der Verbindung darf keinen Auftrag unterbrechen.
 function displayConnection() {
@@ -58,20 +57,7 @@ export function useNativeStream(threadId: string) {
   )
   const rows = shallowReactive<NativeRow[]>([])
   let messageId: string | undefined
-  let cwd: Extract<NativeEvent, { kind: 'started' }>['config']['cwd'] | undefined
-  let hadFailure = false
-  function activity(event: NativeEvent) {
-    if (event.kind === 'started') {
-      cwd = event.config.cwd
-      hadFailure = false
-      return
-    }
-    if (event.kind === 'tool') {
-      if (event.tool.status === 'failed' || event.tool.exitCode) hadFailure = true
-      if (!event.tool.cwd && cwd) event = { ...event, tool: { ...event.tool, cwd } }
-    }
-    rows.push({ id: 'e' + event.sequence, kind: 'event', event, hadFailure })
-  }
+  const timeline = createTimeline(rows)
   function append(event: NativeEvent) {
     if (event.kind === 'context-usage') return
     if (event.kind === 'text-delta') {
@@ -87,17 +73,17 @@ export function useNativeStream(threadId: string) {
     messageId = undefined
     if (event.kind === 'started') push({ type: EventType.RUN_STARTED, threadId, runId: event.runId })
     if (event.kind === 'completed') push({ type: EventType.RUN_FINISHED, threadId, runId: event.runId })
-    activity(event)
+    timeline.activity(event)
   }
 
   function reset(history: InferOutput<typeof conversation>['history']) {
     rows.length = 0
-    cwd = undefined
+    timeline.reset()
     messageId = undefined
     const messages: Message[] = []
     for (const turn of history) {
       const id = 'u' + turn.commandId
-      hadFailure = false
+      timeline.reset()
       const start = turn.events.find((event) => event.kind === 'started')
       rows.push({ id, kind: 'user', references: turn.references ?? [], cwd: start?.config.cwd })
       messages.push({ id, role: 'user', content: turn.prompt })
@@ -110,7 +96,7 @@ export function useNativeStream(threadId: string) {
             messages.push({ id, role: 'assistant', content: event.text })
             rows.push({ id, kind: 'assistant' })
           }
-        } else activity(event)
+        } else timeline.activity(event)
       }
     }
     push({ type: EventType.MESSAGES_SNAPSHOT, messages })

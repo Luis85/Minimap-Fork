@@ -8,6 +8,7 @@ import type {
   NativeResume,
   NativeStart,
   NativeInterrupt,
+  NativeSteer,
   NativeAnswer
 } from '../../shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
@@ -33,6 +34,7 @@ export interface NativeAgentProvider {
   recover?(state: Extract<NativeSnapshot, { phase: 'active' }>, emit: Emit): Promise<NativeReply<NativeSnapshot>>
   resume(input: NativeResume, emit: Emit): Promise<NativeReply<NativeSnapshot>>
   start(input: NativeStart): Acknowledgement
+  steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement
   answer(input: NativeAnswer): Acknowledgement
   close(sessionId: SessionId): Acknowledgement

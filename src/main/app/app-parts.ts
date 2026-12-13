@@ -6,6 +6,7 @@ import type { ProviderInstance } from '../ports/provider-instance'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { MenuHost } from '../ports/menu-host'
+import type { NativeIndex } from '../ports/native-index'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { AppData } from '../ports/app-data'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
@@ -42,6 +43,7 @@ export interface AppParts extends InboxPorts {
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   appData(file: AppFiles['file'], log: Logger): AppData
   native: {
+    index?: NativeIndex
     codex(appFiles: AppFiles): NativeAgentProvider & Disposable
     claude?(): NativeAgentProvider & Disposable
   }

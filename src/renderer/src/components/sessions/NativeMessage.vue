@@ -67,6 +67,7 @@ function created(path: string) {
       <AppIcon name="file" />{{ saved }}
     </button>
     <div class="tools">
+      <slot />
       <button class="button quiet" type="button" @click="emit('copy', text)">
         {{ copyLabel }}
       </button>
@@ -180,7 +181,8 @@ article:focus-within .tools {
   opacity: 1;
   pointer-events: auto;
 }
-.tools .button {
+.tools .button,
+.tools :slotted(.fork) {
   min-height: 26px;
   padding: 3px 6px;
   font-size: var(--text-s);

@@ -1,15 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
-import type { NativeInterrupt } from '../../shared/sessions/native-provider'
+import type { NativeInterrupt, NativeSteer } from '../../shared/sessions/native-provider'
 import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
-import { checkCommand, refusedStart } from './native-commands'
+import { checkCommand, refusedStart, steerTurn } from './native-commands'
 import { createReview } from './native-review'
+import { nativeChanges } from './native-changes'
+import type { NativeIndex } from '../ports/native-index'
 import type { NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter } from './native-writer'
@@ -32,11 +34,13 @@ export function createNativeConversation(
   changed: (root: NativeEntry['environment']) => void,
   ownership: SessionOwnership,
   contextFiles?: ContextFiles,
+  index?: NativeIndex,
   allowed?: (root: string, cwd: string, options?: NativeDraft['options']) => boolean
 ) {
   const events = nativeEvents(entry)
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)
+  const changes = nativeChanges(entry, contextFiles, index, claim, () => binding || closing || running())
   for (const turn of entry.conversation.history) for (const event of turn.events) inspection.note(event)
   let starting = false
   let expected: NativeInterrupt['runId'] | undefined
@@ -49,23 +53,29 @@ export function createNativeConversation(
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
   const writer = nativeWriter(ownership, current())
+  const approvalAllowed = (state: NativeSnapshot) =>
+    state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
   const answers = nativeAnswers({
     current,
     provider,
     claimFolder: () => claim(false),
-    before: inspection.before,
-    approvalAllowed: (state) =>
-      state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
+    before: (run, action, proposal) =>
+      inspection.before(run, action, (item, text) => changes.points.before(item, text, proposal)),
+    approvalAllowed
   })
 
   function advance(event: NativeEvent, next: NativeSnapshot) {
     entry.conversation.snapshot = next
+    const interim =
+      event.kind === 'context-usage' ||
+      (event.kind === 'tool' && event.tool.status === 'running' && !!event.tool.output)
     events.record(event)
     inspection.note(event)
+    changes.points.note(event)
     if (next.phase === 'ended') attached = false
     if (event.kind === 'closed') writer.closed()
     if (next.phase !== 'active') release()
-    const transient = event.kind === 'text-delta' || event.kind === 'context-usage'
+    const transient = event.kind === 'text-delta' || interim
     if (!transient) entry.lastActivity = Date.now()
     save(transient)
     if (!transient) changed(entry.environment)
@@ -224,7 +234,7 @@ export function createNativeConversation(
   async function resume(): Promise<NativeReply<Conversation>> {
     if (current().providerId !== provider.id) return { reason: 'unsupported' }
     if (allowed && !allowed(entry.environment, entry.cwd)) return { reason: 'permission-required' }
-    if (binding || closing) return { reason: 'busy' }
+    if (binding || closing || changes.modifying) return { reason: 'busy' }
     binding = true
     try {
       if (detaching) await detaching
@@ -254,7 +264,7 @@ export function createNativeConversation(
   async function start(draft: NativeDraft): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
-    if (running() || binding || closing) return { reason: 'busy' }
+    if (running() || binding || closing || changes.modifying) return { reason: 'busy' }
     if (current().phase !== 'free') return { reason: 'connection-lost' }
     // Die Reservierung beginnt vor der ersten Prüfung der Laufzeit.
     starting = true
@@ -332,7 +342,7 @@ export function createNativeConversation(
   }
 
   async function close(): Promise<NativeReply<true>> {
-    if (running() || binding) return { reason: 'busy' }
+    if (running() || binding || changes.modifying) return { reason: 'busy' }
     if (current().phase === 'ended') return { reason: 'connection-lost' }
     binding = true
     try {
@@ -380,15 +390,19 @@ export function createNativeConversation(
     receive,
     subscribe,
     replay,
+    changes: changes.changes,
+    changeFile: changes.changeFile,
     review,
     skills,
     files,
     start,
     resume,
     answer: answers.answer,
+    steer: (input: NativeSteer) =>
+      steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
     interrupt,
     close,
-    canDelete: () => !binding && !running() && !events.observed() && current().phase === 'ended',
+    canDelete: () => !binding && !running() && !changes.modifying && !events.observed() && current().phase === 'ended',
     dispose,
     running,
     stop

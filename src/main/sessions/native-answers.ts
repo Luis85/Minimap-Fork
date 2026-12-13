@@ -8,7 +8,11 @@ interface AnswerContext {
   current(): NativeSnapshot
   approvalAllowed(state: NativeSnapshot): boolean
   claimFolder(): Promise<NativeReply<Disposable>>
-  before(run: string, action: string): Promise<void>
+  before(
+    run: string,
+    action: string,
+    proposal: Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]['change']
+  ): Promise<void>
   provider: Pick<NativeAgentProvider, 'answer'>
 }
 
@@ -44,7 +48,7 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
         return { reason: claimReason(checkedFolder.reason) }
       }
       try {
-        if (pending.kind === 'file') await before(input.runId, input.actionId)
+        if (pending.kind === 'file') await before(input.runId, input.actionId, pending.change)
       } finally {
         checkedFolder.value.dispose()
       }

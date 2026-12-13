@@ -4,7 +4,17 @@ import type { ClaudeStatus } from '../../shared/claude-check'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProviderInstance } from '../ports/provider-instance'
-import { createProviderRegistry, type ProviderRegistry, type ProviderPolicy } from '../providers'
+import type { AppParts } from './app-parts'
+import type { AppFiles } from '../host'
+import type { AppData } from '../ports/app-data'
+import type { createLifecycle } from './lifecycle'
+import type { ProviderTarget } from '../../shared/sessions/provider-offer'
+import {
+  createProviderPreferences,
+  createProviderRegistry,
+  type ProviderRegistry,
+  type ProviderPolicy
+} from '../providers'
 
 /** Recovery, Antworten und Abbruch bleiben an das ursprüngliche Modul gebunden.
  * Vor einem neuen Auftrag müssen Register und Richtlinie erneut zustimmen. */
@@ -77,4 +87,27 @@ export function appProviders(
   // Bei den festen Instanzen bedeutet eine Kollision einen Fehler im Zusammenbau.
   if ('reason' in background || 'reason' in chat) throw new Error(messages().failures.providerRegistry.invalid)
   return providers
+}
+
+export function composeProviders(
+  parts: Pick<AppParts, 'native' | 'resolveCodex' | 'directTerminal'>,
+  background: AgentProvider & { sessions: AgentSessions },
+  appData: AppData,
+  appFiles: AppFiles,
+  own: ReturnType<typeof createLifecycle>['own'],
+  fallback: () => ProviderTarget,
+  status: () => ClaudeStatus
+) {
+  const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), parts.resolveCodex)
+  const nativeProvider = own(parts.native.codex(appFiles))
+  const providers: ProviderRegistry = appProviders(
+    background,
+    nativeProvider,
+    status,
+    preferences.active,
+    parts.directTerminal?.(preferences.codexTerminal),
+    parts.native.claude && own(parts.native.claude())
+  )
+  const agentProvider = backgroundProvider(providers, background.id)
+  return { preferences, providers, agentProvider, nativeProvider }
 }

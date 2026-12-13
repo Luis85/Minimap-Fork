@@ -63,6 +63,7 @@ export async function capabilities(
       features: {
         stream: 'confirmed',
         interrupt: 'confirmed',
+        steer: version === '0.175.0' ? 'confirmed' : 'unconfirmed',
         resume: 'confirmed',
         sandbox: 'confirmed',
         'command-approval': 'unconfirmed',

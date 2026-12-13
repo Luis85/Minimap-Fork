@@ -17,9 +17,6 @@ import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-sett
 
 /** Die Fake-API dieses Tests (`tests/unit/setup-dom.ts` legt je Test eine frische an). */
 let api: FakeApi
-beforeEach(() => {
-  api = fakeApi()
-})
 
 const trust = { kind: 'workspace-trust', message: 'Ordner vertrauen?' } as const
 const ticket: TicketLink = { path: '.scratch/alpha/issues/01-t.md', stage: 'build' }
@@ -28,6 +25,7 @@ let newSessions: ReturnType<typeof useNewSessionStore>
 let terminals: ReturnType<typeof useTerminalsStore>
 let mainView: ReturnType<typeof useViewStore>
 beforeEach(() => {
+  api = fakeApi()
   vi.clearAllMocks()
   setActivePinia(createPinia())
   newSessions = useNewSessionStore()
@@ -173,6 +171,7 @@ describe('„In Minimap bestätigen“', () => {
 
 describe('Gleichzeitige Starts', () => {
   it('die Session in der rechten Seitenleiste lässt den laufenden Start im Vollbild unberührt', async () => {
+    await useProviderSettingsStore().load()
     const sidebar = useRightSidebarStore()
     let finish!: () => void
     api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('rechts') }).mockReturnValueOnce(

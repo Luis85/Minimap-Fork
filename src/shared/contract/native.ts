@@ -4,10 +4,13 @@ import {
   nativeCapabilities,
   nativeConnection,
   nativeInterrupt,
+  nativeSteer,
   nativeMessage
 } from '../sessions/native-provider'
+import { draftWrite, savedDraft } from '../sessions/native-draft'
 import { nativeReview } from '../sessions/native-review'
 import { historyQuery, historyPage } from '../sessions/provider-history'
+import { changeQuery, changeRequest, nativeChangesResult } from '../sessions/native-changes'
 import { nativeEvent, nativeSnapshot } from '../sessions/native-session'
 import {
   identifier,
@@ -28,23 +31,28 @@ function reply<S extends v.GenericSchema>(value: S) {
   return v.union([v.strictObject({ value }), v.strictObject({ reason: nativeReason })])
 }
 
-const events = v.pipe(
-  v.array(nativeEvent),
-  v.check((items) =>
-    items.every((item, index) => {
-      const previous = items[index - 1]
-      return (
-        previous === undefined || (item.sessionId === previous.sessionId && item.sequence === previous.sequence + 1)
-      )
-    })
+// Im gespeicherten Verlauf fehlen flüchtige Messwerte und Zwischenstände der Ausgabe.
+const eventList = (compact: boolean) =>
+  v.pipe(
+    v.array(nativeEvent),
+    v.check((items) =>
+      items.every((item, index) => {
+        const previous = items[index - 1]
+        return (
+          previous === undefined ||
+          (item.sessionId === previous.sessionId &&
+            (compact ? item.sequence > previous.sequence : item.sequence === previous.sequence + 1))
+        )
+      })
+    )
   )
-)
+const events = eventList(false)
 const history = v.array(
   v.strictObject({
     commandId: identifier,
     prompt: nativeMessage.prompt,
     references: v.optional(nativeMessage.references),
-    events
+    events: eventList(true)
   })
 )
 export const conversation = v.strictObject({ snapshot: nativeSnapshot, history })
@@ -90,12 +98,20 @@ export const native = {
     in: v.union([providerId, v.strictObject({ providerId, folder: identifier })]),
     out: current
   }),
+  fork: request('native.fork', {
+    in: v.strictObject({ sessionId, commandId: identifier, sequence, text: nativeMessage.prompt, name }),
+    out: current
+  }),
   resume: request('native.resume', { in: sessionId, out: current }),
   start: request('native.start', { in: draft, out: current }),
+  steer: request('native.steer', { in: nativeSteer, out: accepted }),
+  saveDraft: request('native.save-draft', { in: draftWrite, out: accepted }),
   interrupt: request('native.interrupt', { in: nativeInterrupt, out: accepted }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
+  changes: request('native.changes', { in: changeQuery, out: reply(nativeChangesResult), reads: true }),
+  changeFile: request('native.change-file', { in: changeRequest, out: accepted }),
   review: request('native.review', {
     in: v.strictObject({ sessionId, sequence }),
     out: reply(nativeReview),
@@ -103,7 +119,13 @@ export const native = {
   }),
   snapshot: request('native.snapshot', {
     in: sessionId,
-    out: reply(v.strictObject({ ...conversation.entries, observing: v.exactOptional(v.literal(true)) })),
+    out: reply(
+      v.strictObject({
+        ...conversation.entries,
+        draft: v.optional(savedDraft),
+        observing: v.exactOptional(v.literal(true))
+      })
+    ),
     reads: true
   }),
   replay: request('native.replay', {

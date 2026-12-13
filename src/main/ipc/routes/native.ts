@@ -177,6 +177,12 @@ export function routeNative(
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     skills: (id, page) => write(page, id, (item) => item.skills()),
+    fork: (input, page) => write(page, input.sessionId, (item) => sessions.fork(item.entry.environment, input)),
+    saveDraft: (input, page) =>
+      write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
+    steer: (input, page) => write(page, input.sessionId, (item) => item.steer(input)),
+    changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
+    changeFile: (input, page) => write(page, input.sessionId, (item) => item.changeFile(input)),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),
     snapshot: (id, page) =>
       run(page, id, (item) => {
@@ -184,7 +190,7 @@ export function routeNative(
         return {
           value: observing(page, id)
             ? { ...item.entry.conversation, observing: true as const }
-            : item.entry.conversation
+            : { ...item.entry.conversation, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
         }
       }),
     replay: ({ sessionId, after }, page) =>

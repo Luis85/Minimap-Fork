@@ -4,8 +4,9 @@ import { api } from '../../app/api'
 import NativeMessage from './NativeMessage.vue'
 import { renderMessageMarkdown } from '../../preview/markdown'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
-import type { NativeRow } from '../../composables/use-native-stream'
+import { grouped, type NativeRow } from '../../sessions/native-timeline'
 import NativeActivity from './NativeActivity.vue'
+import NativeExploration from './NativeExploration.vue'
 import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
 const props = defineProps<{
@@ -13,6 +14,7 @@ const props = defineProps<{
   texts: Map<string, string>
   ready: boolean
   provider?: string | undefined
+  observing?: boolean
   ended?: boolean
   cwd?: string | undefined
 }>()
@@ -20,6 +22,7 @@ const emit = defineEmits<{
   quote: [text: string]
   review: [sequence: number, trigger: HTMLElement]
   restore: [text: string, retry: boolean, source: EventTarget | null]
+  fork: [commandId: string]
 }>()
 const environment = useEnvironmentStore()
 const folder = computed(() => props.cwd ?? environment.environment?.path)
@@ -55,14 +58,20 @@ const answers = computed<Answers>((previous) => {
 })
 const copied = ref<string>()
 const copyFailed = ref(false)
+const showIntro = computed(() => !props.rows.length && props.ready)
+const canFork = (id: string) => !props.observing && id.startsWith('u') && !!(props.ready || props.ended)
 const displayRows = computed(() => {
   let prompt: string | undefined
-  return props.rows.map((row) => {
-    if (row.kind === 'event') return { ...row, prompt }
-    if (row.kind === 'user') prompt = props.texts.get(row.id)
+  return grouped(props.rows).map((row) => {
+    if (row.kind === 'exploration') return row
+    if (row.kind === 'event') return { ...row, prompt, retryable: !props.observing && !props.ended && !!prompt }
+    const text = row.text ?? props.texts.get(row.id)
+    if (row.kind === 'user') prompt = text
     return {
       ...row,
-      text: props.texts.get(row.id),
+      text,
+      cwd: row.cwd ?? props.cwd,
+      fork: canFork(row.id),
       html: answers.value.get(row.id)?.html,
       author: row.kind === 'user' ? t.value.you : props.provider,
       copyLabel: copied.value === row.id ? t.value.copied : t.value.copy
@@ -81,18 +90,22 @@ async function copy(id: string, text: string) {
 </script>
 <template>
   <div class="column transcript">
-    <div v-if="!rows.length && ready" class="empty">
+    <div v-if="showIntro" class="empty">
       <h2>{{ t.empty }}</h2>
       <p v-if="folder" class="folder"><AppIcon name="folder" /><bdi>{{ folder }}</bdi></p>
       <p>{{ t.emptyHint }}</p>
     </div>
     <template v-for="row in displayRows" :key="row.id">
+      <NativeExploration v-if="row.kind === 'exploration'" :items="row.items" :copied="copied" @copy="copy" />
       <NativeActivity
-        v-if="row.kind === 'event'"
+        v-else-if="row.kind === 'event'"
         :event="row.event"
         :provider="provider"
         :had-failure="row.hadFailure"
-        :retryable="!ended && !!row.prompt"
+        :recovered="!!row.recovered"
+        :copied="copied === row.id"
+        @copy="copy(row.id, $event)"
+        :retryable="row.retryable"
         @restore="emit('restore', row.prompt!, true, $event)"
         @review="(sequence, trigger) => $emit('review', sequence, trigger)"
       />
@@ -105,12 +118,16 @@ async function copy(id: string, text: string) {
         :html="row.html"
         :copy-label="row.copyLabel"
         :references="row.references"
-        :cwd="row.cwd ?? cwd"
-        :ended="ended"
+        :cwd="row.cwd"
+        :ended="ended || observing"
         @copy="copy(row.id, $event)"
         @quote="emit('quote', $event)"
         @restore="emit('restore', row.text!, false, $event)"
-      />
+      >
+        <button v-if="row.fork" class="button quiet fork" type="button" @click="emit('fork', row.id.slice(1))">
+          {{ messages.nativeFork.action }}
+        </button>
+      </NativeMessage>
     </template>
     <p v-if="copyFailed" role="alert">{{ t.copyFailed }}</p>
   </div>

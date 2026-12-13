@@ -86,6 +86,7 @@ export function mixedSessions(fake: FakeTransport) {
     emit(native.overviewChanged, overview())
     return { value: true }
   })
+  answer(native.saveDraft, () => ({ value: true }))
   answer(native.snapshot, () => ({ value }))
   answer(newSession.worktreeForm, () => ({ unavailable: 'no-git', bases: [], dirty: false, short: 'x' }))
   answer(settings.all, () => ({

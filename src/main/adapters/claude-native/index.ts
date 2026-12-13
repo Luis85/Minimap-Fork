@@ -79,7 +79,13 @@ async function run(
       else stop.abort()
     },
     activity(tool) {
-      session.emit({ kind: 'tool', tool, runId, sessionId, sequence: ++session.state.sequence })
+      session.emit({
+        kind: 'tool',
+        tool: { ...tool, observedAt: Date.now() },
+        runId,
+        sessionId,
+        sequence: ++session.state.sequence
+      })
     },
     usage(usage) {
       session.emit({ kind: 'context-usage', usage, runId, sessionId, sequence: ++session.state.sequence })

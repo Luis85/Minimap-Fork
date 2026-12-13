@@ -38,13 +38,8 @@ import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import { allowClose, nativeFoldersFor, nativeRegistry } from './native-lifecycle'
-import { appProviders, backgroundProvider, registeredChat } from './provider-registry'
-import {
-  createProviderPolicy,
-  createSessionOwnership,
-  createProviderPreferences,
-  type ProviderRegistry
-} from '../providers'
+import { composeProviders, registeredChat } from './provider-registry'
+import { createProviderPolicy, createSessionOwnership } from '../providers'
 import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { gitFolder } from '../../shared/git/worktrees'
@@ -133,22 +128,15 @@ function build(
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  const preferences = createProviderPreferences(
-    appData,
-    () => (settings.get('preferredSessionKind') === 'native' ? targets.chat : targets.background),
-    () => providers.targets('all'),
-    parts.resolveCodex
-  )
-  const nativeProvider = own(parts.native.codex(appFiles))
-  const providers: ProviderRegistry = appProviders(
+  const { preferences, providers, agentProvider, nativeProvider } = composeProviders(
+    parts,
     background,
-    nativeProvider,
-    () => claudeStatus.status(),
-    preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude())
+    appData,
+    appFiles,
+    own,
+    () => (settings.get('preferredSessionKind') === 'native' ? targets.chat : targets.background),
+    () => claudeStatus.status()
   )
-  const agentProvider = backgroundProvider(providers, background.id)
   const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
   const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id, preferences.enabled)
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
@@ -171,21 +159,10 @@ function build(
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
+  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, gitCli }
   const { routes, onEnvironmentOpen } = composeInbox(
     parts,
-    {
-      files,
-      watcher,
-      log,
-      gitFiles,
-      appFiles,
-      agentProvider,
-      terminals,
-      platform: platform.id,
-      gitCli,
-      data: appData,
-      policy
-    },
+    { ...inboxParts, platform: platform.id, data: appData, policy },
     {
       own,
       sessions: () => sessions,
@@ -322,7 +299,7 @@ function build(
 
   const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(nativeRegistry(chat, appData, nativeFolders, files, ownership))
+  const nativeSessions = own(nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native.index))
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
   const claudeStatus = claudeStatusKeeper(

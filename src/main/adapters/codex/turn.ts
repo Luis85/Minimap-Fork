@@ -4,7 +4,7 @@ import type { NativeReason } from '../../../shared/sessions/native-values'
 import { identifier } from '../../../shared/sessions/native-values'
 import { asObject } from '../../../shared/util/as-object'
 import { codexInputs } from './context'
-import { toolEvents } from './tool-event'
+import { createToolStream } from './tool-stream'
 import { approvals } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
 
@@ -15,7 +15,7 @@ const reading = v.object({
 })
 const compaction = v.object({ type: v.literal('contextCompaction') })
 
-function policy({ profile, cwd }: NativeStart['config'], tools: boolean) {
+function policy({ profile, cwd }: NativeStart['config'], approvalEnabled: boolean) {
   if (profile === 'workspace')
     return {
       approvalPolicy: 'never',
@@ -29,7 +29,7 @@ function policy({ profile, cwd }: NativeStart['config'], tools: boolean) {
     }
   return {
     // Bei aktiver Shell werden Anfragen auch im Leseprofil gestellt und dort stets abgelehnt.
-    approvalPolicy: tools ? 'untrusted' : 'never',
+    approvalPolicy: approvalEnabled ? 'untrusted' : 'never',
     sandboxPolicy: { type: 'readOnly', networkAccess: false }
   }
 }
@@ -39,7 +39,7 @@ export function createTurn(
   rpc: Rpc,
   threadId: string,
   known: Map<string, string>,
-  tools: boolean,
+  approvalEnabled: boolean,
   emit: (body: object) => void,
   finish: () => void
 ) {
@@ -47,9 +47,11 @@ export function createTurn(
   let failure: NativeReason | undefined
   const queued: Message[] = []
   const decisions = approvals(input, rpc, emit)
+  const tools = createToolStream((tool) => emit({ kind: 'tool', tool }))
   function completed(turn: Record<string, unknown>) {
     if (turn['error']) failure = classify(turn['error'])
     const status = turn['status']
+    tools.end(status === 'interrupted')
     if (failure) emit({ kind: 'failed', reason: failure, reusable: true })
     else if (status === 'interrupted') emit({ kind: 'interrupted' })
     else if (status === 'completed' && !decisions.waiting()) emit({ kind: 'completed' })
@@ -58,6 +60,7 @@ export function createTurn(
       rpc.close()
       return
     }
+    turnId = undefined
     finish()
   }
   function processMessage(message: Message) {
@@ -97,16 +100,23 @@ export function createTurn(
         break
       case 'item/started':
         decisions.proposal(params['item'])
-        for (const tool of toolEvents(params['item']))
-          if (tool.action === 'file')
-            emit({ kind: 'tool', tool: { ...tool, status: 'running', provenance: 'proposal' } })
+        tools.start(params['item'])
+        break
+      case 'item/commandExecution/outputDelta':
+        tools.delta(params)
         break
       case 'error':
         failure = classify(params['error'])
         break
       case 'item/completed':
         if (v.is(compaction, params['item'])) emit({ kind: 'context-usage', usage: null })
-        for (const tool of toolEvents(params['item'])) emit({ kind: 'tool', tool })
+        tools.complete(params['item'])
+        break
+      case 'turn/started':
+      case 'turn/diff/updated':
+      case 'item/reasoning/textDelta':
+      case 'item/reasoning/summaryTextDelta':
+      case 'item/reasoning/summaryPartAdded':
         break
       default:
         emit({ kind: 'unknown-message', interactive: false })
@@ -128,7 +138,7 @@ export function createTurn(
       model,
       cwd,
       ...(effort ? { effort } : {}),
-      ...policy(input.config, tools),
+      ...policy(input.config, approvalEnabled),
       input: context.value
     })
     if ('reason' in response) return response
@@ -142,10 +152,24 @@ export function createTurn(
     for (const message of queued.splice(0)) processMessage(message)
     return { value: true } as const
   }
+  let steering = false
+  async function steer(text: string) {
+    if (!turnId || steering || decisions.waiting()) return { reason: 'busy' } as const
+    steering = true
+    try {
+      const result = await rpc.call('turn/steer', { threadId, expectedTurnId: turnId, input: [{ type: 'text', text }] })
+      if ('reason' in result) return result
+      if (!turnId || asObject(result.value)['turnId'] !== turnId) return { reason: 'unclear' } as const
+      emit({ kind: 'steered', text })
+      return { value: true } as const
+    } finally {
+      steering = false
+    }
+  }
   async function interrupt() {
     if (!turnId) return { reason: 'busy' } as const
     const response = await rpc.call('turn/interrupt', { threadId, turnId })
     return 'reason' in response ? response : ({ value: true } as const)
   }
-  return { start, interrupt, receive, runId: input.runId, answer: decisions.answer }
+  return { start, steer, interrupt, receive, runId: input.runId, answer: decisions.answer }
 }

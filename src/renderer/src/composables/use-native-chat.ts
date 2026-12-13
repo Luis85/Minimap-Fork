@@ -12,9 +12,10 @@ import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { contextFailure, readAttachments } from '../sessions/native-references'
 import { nextOptions } from '../sessions/native-options'
-import { advanceQueue, canPrepare, capture, consume } from '../sessions/native-queue'
+import { advanceQueue, canPrepare, capture, consume, canSteer, queueReady } from '../sessions/native-queue'
 import { api } from '../app/api'
 import { useNativeChatStore } from '../stores/native-chat'
+import { useNativeDraft } from './use-native-draft'
 import { useNativeStream } from './use-native-stream'
 
 type Conversation = InferOutput<typeof conversation>
@@ -25,9 +26,17 @@ function confirmedRun(value: Conversation, commandId: string, latest: NativeSnap
   return value.history.at(-1)?.commandId === commandId ? state.runId : null
 }
 
-export const queueActions: InjectionKey<{ send(): void; available: () => boolean }> = Symbol()
+export const queueActions: InjectionKey<{
+  send(): void
+  steer(): Promise<boolean>
+  available: () => boolean
+  unsaved: () => boolean
+  conflict: () => boolean
+  choose: (stored: boolean) => void
+}> = Symbol()
 
 function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) => void) {
+  const persisted = useNativeDraft(sessionId)
   const stream = useNativeStream(sessionId)
   const store = useNativeChatStore()
   const snapshot = shallowRef<NativeSnapshot>()
@@ -67,6 +76,7 @@ function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) =
     const result = await api.native.snapshot(sessionId)
     if ('reason' in result || disposed) return false
     observing.value = !!result.value.observing
+    if (!observing.value) persisted.restore(result.value.draft, result.value.history)
     reset(result.value)
     return true
   }
@@ -120,7 +130,7 @@ function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) =
     store.unsubscribe(sessionId)
   })
   void sync()
-  return { ...stream, snapshot, reset, disconnected, sync, observing }
+  return { ...stream, snapshot, reset, disconnected, sync, persisted, observing }
 }
 
 export function useNativeChat(sessionId: SessionId) {
@@ -138,7 +148,13 @@ export function useNativeChat(sessionId: SessionId) {
   const reason = ref<NativeReason>()
   const status = computed(() => snapshot.value && nativeStatus(snapshot.value))
   const disconnected = computed(() => feed.disconnected.value || !!feed.error.value)
-  const available = () => !disposed && !feed.observing.value && !busy.value && !queue.sending && !disconnected.value
+  const available = () =>
+    !disposed &&
+    !feed.observing.value &&
+    !busy.value &&
+    !queue.sending &&
+    !disconnected.value &&
+    !feed.persisted.conflict.value
   const canSend = computed(() => status.value === 'free' && available() && canPrepare(draft, capabilities.value))
   function pause() {
     queue.waiting = null
@@ -159,7 +175,14 @@ export function useNativeChat(sessionId: SessionId) {
     disposed = true
     pause()
   })
-  provide(queueActions, { send: () => void sendQueued(), available })
+  provide(queueActions, {
+    send: () => void sendQueued(),
+    steer,
+    available,
+    unsaved: () => feed.persisted.unsaved.value,
+    conflict: () => !!feed.persisted.conflict.value,
+    choose: feed.persisted.choose
+  })
 
   async function loadOptions() {
     const state = snapshot.value
@@ -205,6 +228,7 @@ export function useNativeChat(sessionId: SessionId) {
     if ('reason' in contents) return { reason: 'invalid' } as const
     if (disposed || feed.observing.value || disconnected.value || status.value !== 'free')
       return { reason: 'busy' } as const
+    if (queue.sending && !queueReady(message, draft.options, !!after)) return { reason: 'permission-required' } as const
     return store.start({
       ...(attachments.length ? { attachments: contents.value } : {}),
       ...(after ? { after } : {}),
@@ -218,10 +242,30 @@ export function useNativeChat(sessionId: SessionId) {
       ]
     })
   }
+  async function steer() {
+    const state = snapshot.value
+    if (!available() || state?.phase !== 'active' || state.pending.length || state.control) return false
+    if (capabilities.value?.features.steer !== 'confirmed' || !canSteer(draft)) return false
+    const text = draft.text
+    pause()
+    busy.value = true
+    try {
+      const result = await store.steer({ sessionId, runId: state.runId, text })
+      if ('reason' in result) return false
+      if (draft.text === text) draft.text = ''
+      return true
+    } catch {
+      return false
+    } finally {
+      busy.value = false
+    }
+  }
   async function sendQueued(after?: NativeDraft['after']) {
     const item = queue.items[0]
-    if (!item || item.options.profile !== 'read-only' || status.value !== 'free' || !available()) return
-    const commandId = crypto.randomUUID()
+    if (!item || !queueReady(item, draft.options, !!after) || status.value !== 'free' || !available()) return
+    // Erst ein ausdrücklich wiederholter, unbestätigter Start erhält eine neue ID.
+    if (queue.failed) item.id = crypto.randomUUID()
+    const commandId = item.id
     queue.sending = true
     busy.value = true
     queue.failed = false
@@ -233,7 +277,8 @@ export function useNativeChat(sessionId: SessionId) {
       }
       queue.items.shift()
       feed.reset(result.value)
-      if (!disposed && queue.items.length) queue.waiting = confirmedRun(result.value, commandId, snapshot.value)
+      if (!disposed && item.options.profile === 'read-only' && queue.items[0]?.options.profile === 'read-only')
+        queue.waiting = confirmedRun(result.value, commandId, snapshot.value)
     } catch {
       queue.failed = true
       feed.disconnected.value = true

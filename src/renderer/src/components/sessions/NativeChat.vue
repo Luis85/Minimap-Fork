@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import { commandKeys } from '../../../../shared/commands'
 import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
@@ -21,6 +21,7 @@ import NativeReview from './NativeReview.vue'
 import { targets } from '../../../../shared/provider-settings'
 import NativeChatHeader from './NativeChatHeader.vue'
 import ProfileHistory from './ProfileHistory.vue'
+import NativeChanges from './NativeChanges.vue'
 import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
@@ -61,7 +62,11 @@ const problem = computed(() => {
 const field = useTemplateRef('field')
 const header = useTemplateRef('header')
 const history = useTemplateRef('history')
+const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
+const branch = ref<string>()
 const reviewing = ref<number>()
+const viewOnly = computed(() => observing.value || busy.value || disconnected.value)
+const findCount = computed(() => snapshot.value?.sequence ?? rows.length)
 const findKeys = commandKeys(api.host.id, 'native-find')
 const search = useTemplateRef('search')
 const findButton = useTemplateRef('findButton')
@@ -172,6 +177,7 @@ function quote(text: string) {
       >
         <AppIcon name="history" />
       </button>
+      <NativeChanges v-if="snapshot" :snapshot="snapshot" :disabled="viewOnly" @focus="field?.focus()" />
       <button
         ref="findButton"
         type="button"
@@ -186,14 +192,7 @@ function quote(text: string) {
         <AppIcon name="search" />
       </button>
     </NativeChatHeader>
-    <NativeFind
-      v-if="searching"
-      ref="search"
-      :history="history"
-      :count="rows.length"
-      :texts="texts"
-      @close="closeFind"
-    />
+    <NativeFind v-if="searching" ref="search" :history="history" :count="findCount" :texts="texts" @close="closeFind" />
     <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
       <button v-if="skipHistory" class="button skip" type="button" @click="field?.focus()">
         {{ t.toMessage }}
@@ -201,15 +200,26 @@ function quote(text: string) {
       <NativeTranscript
         :cwd="cwd"
         :ended="status === 'ended'"
+        :observing="observing"
         :rows="rows"
         :texts="texts"
         :ready="ready"
         :provider="snapshot?.providerId"
         @quote="quote"
+        @fork="branch = $event"
         @restore="restorePrompt"
         @review="inspect"
       />
     </div>
+    <NativeFork
+      v-if="branch && snapshot && !observing"
+      :command-id="branch"
+      :snapshot="snapshot"
+      :rows="rows"
+      :texts="texts"
+      :title="title"
+      @close="branch = undefined"
+    />
     <footer>
       <div class="column">
         <button v-if="!atEnd" type="button" class="button latest" @click="latest">{{ t.latest }}</button>

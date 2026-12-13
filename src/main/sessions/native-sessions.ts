@@ -1,3 +1,4 @@
+import type { DraftWrite } from '../../shared/sessions/native-draft'
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -9,6 +10,7 @@ import { targets } from '../../shared/provider-settings'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
+import type { NativeIndex } from '../ports/native-index'
 import type { AppData } from '../ports/app-data'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
@@ -44,7 +46,8 @@ export function createNativeSessions(
   files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
-  others: NativeAgentProvider[] = []
+  others: NativeAgentProvider[] = [],
+  index?: NativeIndex
 ) {
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
@@ -96,6 +99,7 @@ export function createNativeSessions(
           overview.changed,
           ownership,
           files,
+          index,
           accessFor(entry.conversation.snapshot.providerId)
         )
       )
@@ -142,6 +146,18 @@ export function createNativeSessions(
     return permitted() ? reply : { reason: 'permission-required' }
   }
 
+  function saveDraft(root: AbsolutePath, input: DraftWrite): NativeReply<true> {
+    const found = find(root, input.sessionId)
+    if ('reason' in found) return found
+    const { entry } = found.value
+    if ((entry.draft?.revision ?? null) !== input.previous) return { reason: 'busy' }
+    const previous = entry.draft
+    entry.draft = input.draft
+    const result = save()
+    if ('reason' in result) entry.draft = previous
+    return result
+  }
+
   function deleteHistory(root: AbsolutePath, id: SessionId): NativeReply<true> {
     const all = registry()
     if ('reason' in all) return all
@@ -183,7 +199,8 @@ export function createNativeSessions(
     root: AbsolutePath,
     cwd: AbsolutePath,
     folder: string,
-    provider: NativeAgentProvider
+    provider: NativeAgentProvider,
+    seed?: { accountId: NativeSnapshot['accountId']; text: string; name: string }
   ): Promise<NativeReply<Current>> {
     const allowed = accessFor(provider.id)
     if (!allowed(root, cwd)) return { reason: 'permission-required' }
@@ -191,6 +208,7 @@ export function createNativeSessions(
     if ('reason' in all) return all
     const access = await provider.connection()
     if (access.state !== 'ready') return { reason: access.reason }
+    if (seed && seed.accountId !== access.accountId) return { reason: 'wrong-account' }
     if (disposed) return { reason: 'unavailable' }
     if (!allowed(root, cwd)) return { reason: 'permission-required' }
     const id = parse(sessionId, randomUUID())
@@ -204,7 +222,7 @@ export function createNativeSessions(
       await provider.close(id)
       return { reason: refused }
     }
-    return register(all.value, snapshot, root, cwd, folder, provider)
+    return register(all.value, snapshot, root, cwd, folder, provider, seed)
   }
 
   function checkBinding(
@@ -226,18 +244,33 @@ export function createNativeSessions(
     root: AbsolutePath,
     cwd: AbsolutePath,
     folder: string,
-    provider: NativeAgentProvider
+    provider: NativeAgentProvider,
+    seed?: { accountId: NativeSnapshot['accountId']; text: string; name: string }
   ): Promise<NativeReply<Current>> {
     const id = snapshot.sessionId
     const conversation: Current = { snapshot, history: [] }
     const item = createNativeConversation(
-      { kind: 'native', environment: root, cwd, folder, conversation, lastActivity: Date.now() },
+      {
+        kind: 'native',
+        environment: root,
+        cwd,
+        folder,
+        conversation,
+        lastActivity: Date.now(),
+        ...(seed
+          ? {
+              title: seed.name,
+              draft: { revision: randomUUID(), text: seed.text, quote: '', items: [], references: [] }
+            }
+          : {})
+      },
       provider,
       save,
       folders,
       overview.changed,
       ownership,
       files,
+      index,
       accessFor(provider.id)
     )
     if (!item.attach(snapshot)) {
@@ -255,6 +288,31 @@ export function createNativeSessions(
     return { value: conversation }
   }
 
+  async function fork(
+    root: AbsolutePath,
+    input: { sessionId: SessionId; commandId: string; sequence: number; text: string; name: string }
+  ): Promise<NativeReply<Current>> {
+    const source = find(root, input.sessionId)
+    if ('reason' in source) return source
+    const { snapshot, entry } = source.value
+    if (source.value.running() || snapshot.sequence !== input.sequence) return { reason: 'busy' }
+    if (!entry.conversation.history.some((turn) => turn.commandId === input.commandId))
+      return { reason: 'invalid-input' }
+    const provider = providerFor(snapshot.providerId)
+    if (!provider) return { reason: 'unsupported' }
+    const lease = await folders.claim(root, entry.folder, false)
+    if ('reason' in lease) return lease
+    try {
+      if (lease.value.path !== entry.cwd) return { reason: 'missing-folder' }
+      return await openBound(root, entry.cwd, lease.value.key, provider, {
+        accountId: snapshot.accountId,
+        text: input.text,
+        name: input.name
+      })
+    } finally {
+      lease.value.dispose()
+    }
+  }
   function active(root?: AbsolutePath) {
     if (!loaded || 'reason' in loaded) return []
     return [...loaded.value.values()].filter((item) => item.running() && (!root || root === item.entry.environment))
@@ -287,6 +345,8 @@ export function createNativeSessions(
     discover,
     find,
     deleteHistory,
+    fork,
+    saveDraft,
     open,
     dispose,
     folders: folders.list

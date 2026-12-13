@@ -16,9 +16,10 @@ export function nativeRegistry(
   appData: AppData,
   folders: NativeFolders,
   files: AppParts['files'],
-  ownership: SessionOwnership
+  ownership: SessionOwnership,
+  index: AppParts['native']['index']
 ) {
-  return createNativeSessions(appData, chat.provider, folders, files, chat.allows, ownership, chat.others)
+  return createNativeSessions(appData, chat.provider, folders, files, chat.allows, ownership, chat.others, index)
 }
 
 interface ActiveRuns {
