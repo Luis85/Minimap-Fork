@@ -60,14 +60,16 @@ async function itemOf(
 /**
  * Friert den Auftrag ein. `environment`: der Ordner des Fensters (Quelle);
  * `workFolder`: der Arbeitsordner der Session (Ziel, Hauptordner oder
- * Worktree). Ein zweiter Aufruf mit derselben ID bekommt `exists`.
+ * Worktree). Ein zweiter Aufruf mit derselben ID bekommt `exists`; mit `adopt`
+ * nicht, wenn die vorhandene Datei genau den Text hat, der entstünde (ein voriger
+ * Versuch legte sie an, sein Eintrag im Journal scheiterte).
  */
 export async function freezeHandoff(
   files: EnvironmentFiles,
   environment: AbsolutePath,
   workFolder: AbsolutePath,
   request: HandoffRequest,
-  { createdAt, words }: { createdAt: string; words: HandoffWords }
+  { createdAt, words, adopt = false }: { createdAt: string; words: HandoffWords; adopt?: boolean }
 ): Promise<HandoffWrite> {
   const entry = handoffEntry(request.id)
   if (!entry) return { reason: 'invalid-fields' }
@@ -83,5 +85,8 @@ export async function freezeHandoff(
   const folder = await files.makeFolder(workFolder, HANDOFFS_FOLDER, { parents: true })
   if (typeof folder === 'object') return folder
   const created = await files.createExclusive(workFolder, entry, text)
-  return 'reason' in created ? created : { ok: true }
+  if (!('reason' in created)) return { ok: true }
+  if (created.reason !== 'exists' || !adopt) return created
+  const existing = await files.readText(workFolder, entry)
+  return !('reason' in existing) && existing.text === text ? { ok: true } : created
 }

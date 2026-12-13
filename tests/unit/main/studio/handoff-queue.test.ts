@@ -274,6 +274,20 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
     expect(world.terminals[kunde]!.written).toHaveLength(2)
   })
 
+  it('nach gescheitertem Journal und geänderter Vorschau: keine Übernahme der alten Datei, exists', async () => {
+    const queue = make()
+    const update = world.appData.update
+    world.appData.update = () => {
+      throw new Error('App-Daten gesperrt')
+    }
+    const wanted = await request()
+    expect(await queue.send(world.env, wanted, kunde)).toEqual({ reason: 'failed' })
+    world.appData.update = update
+    expect(await queue.send(world.env, { ...wanted, instruction: 'Anders.' }, kunde)).toEqual({ reason: 'exists' })
+    expect(world.terminals[kunde]!.written).toEqual([])
+    expect(queue.of(world.env)).toEqual([])
+  })
+
   it('Journal nicht schreibbar beim Anlegen: Grund failed statt Ausnahme; ein zweites „Senden“ übernimmt die Datei', async () => {
     const queue = make()
     const update = world.appData.update
@@ -287,6 +301,20 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
     expect(await queue.send(world.env, wanted, kunde)).toEqual({ ok: true, state: 'sent' })
     expect(await readdir(join(world.env, '.minimap/studio/handoffs'))).toEqual([`${handoff}.md`])
     expect(world.terminals[kunde]!.written).toHaveLength(2)
+  })
+
+  it('nach gescheitertem Journal und geänderter Vorschau: keine Übernahme der alten Datei, exists', async () => {
+    const queue = make()
+    const update = world.appData.update
+    world.appData.update = () => {
+      throw new Error('App-Daten gesperrt')
+    }
+    const wanted = await request()
+    expect(await queue.send(world.env, wanted, kunde)).toEqual({ reason: 'failed' })
+    world.appData.update = update
+    expect(await queue.send(world.env, { ...wanted, instruction: 'Anders.' }, kunde)).toEqual({ reason: 'exists' })
+    expect(world.terminals[kunde]!.written).toEqual([])
+    expect(queue.of(world.env)).toEqual([])
   })
 
   it('Journal nicht schreibbar bei Zurückhalten, Verwerfen und Senden: Grund failed, nichts geht hinaus', async () => {
@@ -306,7 +334,7 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
     expect(world.terminals[kunde]!.written).toEqual([])
     expect(queue.discard(world.env, handoff)).toEqual({ reason: 'failed' })
     world.appData.update = update
-    expect(queue.of(world.env)[0]?.state).toBe('discarded')
+    expect(queue.of(world.env)[0]?.state).toBe('held')
   })
 
   it('der Zusteller stirbt nicht an einer Ausnahme; die übrigen Aufträge gehen weiter', async () => {

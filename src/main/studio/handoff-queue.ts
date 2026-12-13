@@ -13,9 +13,9 @@
  * Während getippt wird, hält die App dieselbe Sperre wie `/rename`.
  *
  * Geht das Journal nicht zu schreiben, antwortet die Warteschlange mit `failed`,
- * nie mit einer Ausnahme. Ein Stand, der schon gilt (der Verweis ging hinaus,
- * der Nutzer hielt zurück), bleibt für diesen Lauf im Speicher; ein „Wartet“
- * ohne Journal geht nie hinaus.
+ * nie mit einer Ausnahme. Was nicht ins Journal kam, geht nicht hinaus und
+ * zeigt sich als „Zurückgehalten“; nur ein schon gesendeter Verweis bleibt für
+ * diesen Lauf „Gesendet“ (nach einem Neustart „Zurückgehalten“).
  */
 import { gitFolder } from '../../shared/git/worktrees'
 import { entryInside, type PathPlatform } from '../../shared/path-containment'
@@ -97,6 +97,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   const inflight = new Map<string, Promise<boolean>>()
   /** Was in diesem Lauf gilt, aber nicht ins Journal kam: nach Enter „Gesendet“, nie ein zweites Tippen. */
   const unsaved = new Map<string, HandoffState>()
+  /** Dateien dieses Laufs, deren Eintrag im Journal scheiterte: Ein zweites „Senden“ übernimmt sie, wenn sie passen. */
+  const unjournaled = new Map<string, { createdAt: string; workFolder: AbsolutePath }>()
   let poller: ReturnType<typeof poll> | undefined
 
   const recordOf = (environment: AbsolutePath, id: string): HandoffRecord | undefined =>
@@ -121,9 +123,9 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     const put = journal.put(environment, next)
     if ('reason' in put) {
       log.error('Studio: Zustelljournal schreiben', `${record.id}: ${state}`)
-      // Ein „Wartet“ ohne Journal geht nicht hinaus; was nicht mehr wartet, gilt in diesem Lauf.
-      if (state === 'waiting') live.delete(record.id)
-      else unsaved.set(record.id, state)
+      // Ohne Journal geht nichts hinaus; nur ein schon getipptes „Gesendet“ gilt in diesem Lauf.
+      live.delete(record.id)
+      if (state === 'sent') unsaved.set(record.id, state)
     } else unsaved.delete(record.id)
     parts.changed(environment)
     syncPoller()
@@ -285,16 +287,17 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     const { root, where } = fileSourceRoot(environment, session)
     const workFolder = where === 'session' ? gitFolder(root) : environment
     const path = handoffPath(request.id, entryInside(root, session.cwd, parts.platform) ?? '')
-    const createdAt = parts.now().toISOString()
+    const earlier = unjournaled.get(request.id)
+    const createdAt = earlier?.createdAt ?? parts.now().toISOString()
     const via = parts.resultWay?.(session.id)
     const words = parts.words()
     const written = await freezeHandoff(parts.files, environment, workFolder, request, {
       createdAt,
       // S8: nur einer schreibt in die Datei; mit Werkzeug der Hauptprozess, nicht der Agent.
-      words: via?.kind === 'tool' ? { ...words, resultHint: words.toolHint } : words
+      words: via?.kind === 'tool' ? { ...words, resultHint: words.toolHint } : words,
+      adopt: earlier?.workFolder === workFolder
     })
-    // `exists` ohne Eintrag im Journal: Ein voriger Versuch mit derselben ID legte die Datei an, das Journal scheiterte.
-    if ('reason' in written && written.reason !== 'exists') return written
+    if ('reason' in written) return written
     const notes = request.items.map(({ note }) => note)
     const record: HandoffRecord = {
       id: request.id,
@@ -308,7 +311,11 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       ...(via && { via })
     }
     const saved = save(environment, record, 'waiting')
-    if ('reason' in saved) return saved
+    if ('reason' in saved) {
+      unjournaled.set(request.id, { createdAt, workFolder })
+      return saved
+    }
+    unjournaled.delete(request.id)
     await attempt(record.id, true)
     return { ok: true, state: shown(recordOf(environment, record.id) ?? record).state }
   }
