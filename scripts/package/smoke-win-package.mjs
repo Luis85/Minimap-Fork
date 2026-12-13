@@ -47,10 +47,16 @@ const env = {
 for (const name of ['ELECTRON_RUN_AS_NODE', 'TERM_PROGRAM', 'WT_SESSION', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT'])
   delete env[name]
 
-const app = spawn(exe, [`--user-data-dir=${profile}`, '--remote-debugging-port=0'], {
-  env,
-  stdio: ['ignore', 'ignore', 'pipe']
-})
+// Wie bei Playwright soll Chromium das Terminal im Test auch dann zeichnen,
+// wenn ein anderes Fenster das fokussierte Testfenster verdeckt.
+const app = spawn(
+  exe,
+  [`--user-data-dir=${profile}`, '--remote-debugging-port=0', '--disable-backgrounding-occluded-windows'],
+  {
+    env,
+    stdio: ['ignore', 'ignore', 'pipe']
+  }
+)
 await once(app, 'spawn')
 const failure = await attachAndClose(app, projectPath)
 await finish({ app, leftover, work, failure })
