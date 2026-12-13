@@ -8,6 +8,7 @@ export const providerSettings = {
     'Die Vorlage erfordert ein anderes Ziel, Modell oder Zugriffsprofil. Wähle eine passende Kombination. Der Entwurf bleibt erhalten.',
   confirmRead: 'Nur Lesezugriff für diese Vorlage bestätigen',
   confirmCoding: 'Jede angefragte Aktion für diese Vorlage einzeln prüfen',
+  shellSummary: 'Erst fragen · Dateiänderungen und Shell-Befehle',
   confirmTerminal: 'Terminalrechte für diese Vorlage bestätigen. Es gilt keine Lesesperre.',
   quick: 'Schnellstart',
   shortcuts: 'Tastenkürzel',

@@ -18,7 +18,7 @@ const hint = useId()
     >
       <option value="read-only">{{ t.nativeOptions.profiles['read-only'] }}</option>
       <option value="approval">{{ t.nativeOptions.fileApproval }}</option>
-      <option v-if="coding" value="coding">{{ t.nativeOptions.shellSummary }}</option>
+      <option v-if="coding" value="coding">{{ t.providerSettings.shellSummary }}</option>
     </select>
     <small v-if="profile === 'coding'" :id="hint">{{ t.nativeOptions.shellWarning }}</small>
   </label>

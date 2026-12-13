@@ -110,6 +110,7 @@ p {
   border-top: 1px solid var(--composer-edge);
 }
 .button.quiet {
+  display: flex;
   width: 100%;
   min-height: 32px;
   justify-content: space-between;

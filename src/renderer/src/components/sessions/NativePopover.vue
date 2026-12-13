@@ -70,11 +70,15 @@ useDomEvent('document', 'scroll', place, { capture: true })
   margin: 0;
   color: var(--text);
   border: 1px solid var(--composer-edge);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-m);
   background: var(--composer-background);
   padding: 6px;
   overflow: auto;
   overscroll-behavior: contain;
   font-size: var(--text-m);
+}
+.native-popover :deep([role='option']),
+.native-popover :deep([role='menuitemradio']) {
+  margin-bottom: 2px;
 }
 </style>

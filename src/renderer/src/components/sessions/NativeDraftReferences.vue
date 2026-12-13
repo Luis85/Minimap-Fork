@@ -97,7 +97,8 @@ const items = computed(() => {
 .remove-reference {
   color: var(--muted);
 }
-.remove-reference:hover {
-  color: var(--text);
+.attached :deep(> .button.quiet:hover) {
+  background: transparent;
+  border-color: transparent;
 }
 </style>

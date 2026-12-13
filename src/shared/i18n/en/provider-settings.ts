@@ -7,6 +7,7 @@ export const providerSettings = {
     'The template requires a different target, model or access profile. Choose a compatible combination. Your draft is preserved.',
   confirmRead: 'Confirm read-only access for this template',
   confirmCoding: 'Review each requested action separately for this template',
+  shellSummary: 'Ask first · File changes and shell commands',
   confirmTerminal: 'Confirm terminal permissions for this template. Read-only access is not enforced.',
   quick: 'Quick start',
   shortcuts: 'Keyboard shortcuts',
