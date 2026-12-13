@@ -170,7 +170,7 @@ function removeFromMessage(index: number) {
         v-model="draft.text"
         :aria-label="messages.nativeChat.message"
         :placeholder="placeholder"
-        rows="2"
+        rows="1"
         maxlength="100000"
         @keydown="enter"
         @keyup="moved"
@@ -244,7 +244,8 @@ function removeFromMessage(index: number) {
 </template>
 <style scoped>
 form {
-  padding: 8px 11px 6px;
+  --input-gap: 12px;
+  padding: var(--input-gap) 11px 8px;
   border: 1px solid var(--composer-edge);
   border-radius: var(--composer-radius);
   background: var(--composer-background);
@@ -277,7 +278,7 @@ textarea,
 textarea {
   color: var(--text);
   field-sizing: content;
-  min-height: calc(2lh + 4px);
+  min-height: calc(1lh + 4px);
   max-height: min(12lh, 24vh);
   overflow-y: auto;
 }
@@ -294,7 +295,7 @@ textarea::placeholder,
   min-width: 0;
 }
 .actions {
-  margin-top: 2px;
+  margin-top: var(--input-gap);
 }
 .actions .button {
   color: var(--composer-label);

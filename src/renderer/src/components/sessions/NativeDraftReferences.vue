@@ -59,7 +59,8 @@ const items = computed(() => {
   flex-wrap: wrap;
   max-height: 18vh;
   overflow: auto;
-  padding: 3px 2px 6px;
+  padding-inline: 2px;
+  margin-bottom: var(--input-gap);
   gap: 6px;
 }
 .attached {
