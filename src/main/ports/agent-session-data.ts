@@ -70,8 +70,11 @@ export interface TranscriptChange {
 export interface TranscriptIndex {
   /** Frische Gegenprobe: Für den Zugang genügt die Einzelabfrage des SDK. */
   canReadSingle(sessionId: SessionId): Promise<boolean>
-  /** Was das Transkript über eine Session sagt. Ohne Transkript fehlt alles. */
-  summaryOf(sessionId: SessionId): Promise<TranscriptSummary>
+  /**
+   * Was das Transkript über eine Session sagt. Ohne Transkript fehlt alles.
+   * `fresh`: am Zwischenspeicher vorbei, auch bevor der Wächter eine Änderung meldet.
+   */
+  summaryOf(sessionId: SessionId, options?: { fresh?: boolean }): Promise<TranscriptSummary>
   /** Änderungszeit aus dem Wächter, auch zwischen zwei Abfragen des Agent SDK. */
   modifiedAt(sessionId: SessionId): number | undefined
   /**

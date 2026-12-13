@@ -29,7 +29,7 @@ interface StudioHandoffsParts {
   watcher: FileWatcher
   appData: AppData
   registry: Pick<WindowRegistry, 'environmentOf'>
-  sessions: Pick<Sessions, 'environmentSessions' | 'listedNow' | 'listedAfresh'>
+  sessions: Pick<Sessions, 'environmentSessions' | 'listedNow' | 'listedAfresh' | 'lastTurnInterrupted'>
   terminals: Pick<Terminals, 'terminalForRenaming' | 'isChanging' | 'beginRename' | 'endRename'>
   platform: PathPlatform
   /** Das Studio-Werkzeug (design-studio/24): Weg des Ergebnisses je Session, Abweisungen im Verlauf. */
@@ -75,6 +75,7 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     watcher: parts.watcher,
     journal,
     sessionsOf: (environment) => sessions.environmentSessions(environment),
+    interruptedNow: (session) => sessions.lastTurnInterrupted(session),
     words: () => LANGUAGES.map((language) => messagesFor(language).studio.handoff.document),
     changed: publishAll,
     log: parts.log,

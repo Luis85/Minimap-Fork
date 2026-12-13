@@ -272,6 +272,12 @@ export function createSessions({
     watchedActivity().forgetLocation(sessionId)
   }
 
+  /** Endet der letzte Zug mit einem Abbruch durch den Nutzer, frisch aus dem Transkript (N11)? */
+  async function lastTurnInterrupted(sessionId: SessionId): Promise<boolean> {
+    const watched = await watchedTranscripts()
+    return !!(await watched.summaryOf(sessionId, { fresh: true })).lastTurnInterrupted
+  }
+
   async function sessionHistory(...args: Parameters<TranscriptIndex['historyOf']>): Promise<HistoryEntry[]> {
     return (await watchedTranscripts()).historyOf(...args)
   }
@@ -463,6 +469,7 @@ export function createSessions({
     cwdInEnvironment,
     inRemovedWorktree,
     continuationOf,
+    lastTurnInterrupted,
     sessionIdOfAttachId,
     holdStarting,
     forgetLocation,

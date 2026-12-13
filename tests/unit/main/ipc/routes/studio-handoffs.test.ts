@@ -50,7 +50,8 @@ describe('Route der Aufträge', () => {
         sessions: {
           environmentSessions: async () => [{ id: session, cwd: env } as never],
           listedNow: async () => ({ status: 'running' }),
-          listedAfresh: async () => ({ status: 'running' })
+          listedAfresh: async () => ({ status: 'running' }),
+          lastTurnInterrupted: async () => false
         },
         terminals: {
           terminalForRenaming: () => undefined,

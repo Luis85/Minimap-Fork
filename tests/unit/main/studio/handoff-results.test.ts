@@ -57,6 +57,8 @@ describe('Ergebnisse der Aufträge (Q15, N11, S8)', () => {
   let journal: ReturnType<typeof createHandoffJournal>
   let results: HandoffResults | undefined
   const changed = vi.fn()
+  /** Was das Transkript frisch gelesen über den letzten Zug sagt. */
+  let interruptedNow: boolean
 
   const record = (extra: Partial<HandoffRecord> = {}): HandoffRecord => ({
     id: handoff,
@@ -76,6 +78,7 @@ describe('Ergebnisse der Aufträge (Q15, N11, S8)', () => {
       watcher,
       journal,
       sessionsOf: async () => [session],
+      interruptedNow: async () => interruptedNow,
       words: () => LANGUAGES.map((language) => messagesFor(language).studio.handoff.document),
       changed,
       log: { error: vi.fn() },
@@ -102,6 +105,7 @@ describe('Ergebnisse der Aufträge (Q15, N11, S8)', () => {
     session = { id: kunde, status: 'running' }
     journal = createHandoffJournal(memoryAppData())
     changed.mockClear()
+    interruptedNow = false
   })
 
   afterEach(async () => {
@@ -206,6 +210,18 @@ describe('Ergebnisse der Aufträge (Q15, N11, S8)', () => {
     await shown.refresh(env)
     expect(await reviewOf(env, first)).toBe('open')
     expect(journal.of(env)[0]?.reviewed).toBeUndefined()
+  })
+
+  it('die Liste zeigt frei vor dem Abbruch im Transkript: Das frisch gelesene Transkript entscheidet', async () => {
+    journal.put(env, record())
+    await write(env, await handoffWith(''))
+    const shown = start()
+    await vi.waitFor(() => expect(journal.of(env)[0]?.outcome).toBe('running'))
+    interruptedNow = true
+    session.status = 'free'
+    await vi.waitFor(() => expect(journal.of(env)[0]?.outcome).toBe('interrupted'))
+    await shown.refresh(env)
+    expect(await reviewOf(env, first)).toBe('open')
   })
 
   it('der Wächter sammelt und liest nach einer Änderung neu', async () => {

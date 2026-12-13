@@ -8,7 +8,7 @@
  * nie (S8); Ausgang und was schon zur Prüfung ging, stehen im Journal (S5).
  */
 import { join } from 'node:path'
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sessionByAnyId, type Session } from '../../shared/session'
 import type { HandoffRecord } from '../../shared/studio/handoff'
 import { awaitsOutcome, handoffRoots, notesToReview, outcomeAfter } from '../../shared/studio/handoff-review'
@@ -39,6 +39,8 @@ interface HandoffResultsParts {
   watcher: FileWatcher
   journal: HandoffJournal
   sessionsOf(environment: AbsolutePath): Promise<SessionFacts[]>
+  /** Endet der letzte Zug der Session mit einem Abbruch, frisch aus dem Transkript gelesen? Unlesbar: `false`. */
+  interruptedNow(session: SessionId): Promise<boolean>
   words(): readonly HandoffBodyWords[]
   /** Journal oder Dateien einer Umgebung haben einen neuen Stand. */
   changed(environment: AbsolutePath): void
@@ -128,12 +130,23 @@ class HandoffsOfEnvironment implements Disposable {
     return waiting.map(({ id, session }) => `${id}:${sessionByAnyId(sessions, session)?.status}`).join('|')
   }
 
+  /**
+   * Endete der letzte Zug mit einem Abbruch (N11)? Beim Übergang von *läuft*
+   * nach *frei* liest die App das Transkript frisch: Die Liste kann *frei*
+   * schon zeigen, bevor ihre Zusammenfassung die Marke des Abbruchs kennt.
+   */
+  private async interrupted(record: HandoffRecord, seen: SessionFacts | undefined): Promise<boolean> {
+    if (seen?.lastTurnInterrupted) return true
+    if (!seen || record.outcome !== 'running' || seen.status !== 'free') return false
+    return this.parts.interruptedNow(seen.id).catch(() => false)
+  }
+
   private async read(): Promise<{ views: HandoffView[]; records: HandoffRecord[] }> {
     const { journal } = this.parts
     const sessions = await this.parts.sessionsOf(this.environment)
     for (const record of journal.of(this.environment).filter(awaitsOutcome)) {
       const seen = sessionByAnyId(sessions, record.session)
-      const outcome = outcomeAfter(record.outcome, seen?.status, seen?.lastTurnInterrupted)
+      const outcome = outcomeAfter(record.outcome, seen?.status, await this.interrupted(record, seen))
       if (outcome !== record.outcome) journal.patch(this.environment, record.id, (now) => ({ ...now, outcome }))
     }
     const shown = journal
