@@ -29,6 +29,21 @@ Zusätzlich bestätigte die separate Probe `probe.mjs --sandbox-only` die Grenze
 
 Der Adapter ruft das unveränderte installierte Programm über den vorhandenen CLI-Port auf. Die Anmeldung verbleibt bei Claude Code. Minimap liest den Status der CLI und bindet einen pseudonymen Kontoschlüssel an die Session. Es gibt keinen Browser-Callback, Logout oder Token-Speicher für Claude in Minimap. Die Vorschau erfordert einen erkannten direkten Claude.ai-Zugang. Bei abweichendem oder unklarem Status startet sie keinen Auftrag. Die Abrechnung einschließlich möglicher zusätzlicher Nutzung bestimmt das Konto bei Claude. Minimap verkauft oder vermittelt keine Kontingente.
 
-Im lokalen Test kam die CLI 2.1.346 nur für Version und Hilfe zum Einsatz. Tests mit synthetischer CLI-Ausgabe prüfen das Streaming, den Abbruch, die Kontobindung, erneute Aufträge, fremde Session-IDs, fehlende Berechtigungen und die Trennung von Anmeldung und Chat. Ein realer Abo-Auftrag, unterstützte Kontotypen und die Abnahme weiterer Plattformen sind offen. Keine Freigabe für Code-Arbeit. Der normale Terminalweg bleibt unverändert.
+Am 13. Dezember 2026 lief Claude Code 2.1.346 auf Windows x64 über den nativen Adapter. Der Test verwendet ein temporäres Projekt und ein leeres Profil. Eine lokale HTTP-Gegenstelle liefert vorgegebene Modellantworten. Nur im Test stammen die Anmeldemeldung und die Angabe der Schlüsselquelle aus der Simulation. Der Prozess, das Einlesen des Projekts, die Entscheidungen, das Schreiben und das Fortsetzen über dieselbe ID laufen mit der echten CLI. Der Test verwendet weder ein Nutzerkonto noch Abo-Kontingent.
+
+```powershell
+$env:MINIMAP_LOCAL_CLAUDE = (Get-Command claude.exe).Source
+try {
+  npx vitest run --maxWorkers=1 tests/unit/main/adapters/claude-native/local-runtime.test.ts
+} finally {
+  Remove-Item Env:MINIMAP_LOCAL_CLAUDE
+}
+```
+
+Bestätigt sind Bildübergabe, Lesen, eine einzeln erlaubte Ersetzung, eine beantwortete Rückfrage, eine abgelehnte Überschreibung, das Fortsetzen sowie die Rückkehr zum Leseprofil. Bei der ersten Probe enthielt das Werkzeugangebot nach dem Profilwechsel noch Edit und Write. Mit der ausdrücklichen Sperrliste fehlten beide im erneuten Versuch. Eine Lesefrage nach der benachbarten Kontrolldatei lieferte deren Inhalt nicht an das Modell.
+
+Für die zusätzliche Shell-Probe erhielt nur das Freigabeprofil mit ausdrücklicher Shell-Auswahl das Werkzeug Bash. Ein lokales Testskript schrieb einen Zähler und bestätigte die Ausführung mit einer Ausgabe. Nach der Zustimmung stand der Zähler auf eins. Beim gleichen Befehl fragte die CLI erneut und die Ablehnung ließ den Zähler unverändert. Ein weiterer erzwungener Bash-Vorschlag nach Wechsel in das Leseprofil änderte den Zähler ebenfalls nicht. Bei einem fortgesetzten Thread kann eine frühere Bash-Beschreibung im Modellkontext bleiben. Maßgeblich sind die erlaubten Werkzeuge des aktuellen CLI-Prozesses. Ein gesperrter Aufruf stoppt den Prozess. Nur bei bestätigtem Abbruch lässt sich danach weiterarbeiten.
+
+Die Dateiwerkzeuge sind auf den Arbeitsordner begrenzt. Ein ausdrücklich erlaubter Shell-Befehl läuft dagegen mit Benutzerrechten. Die Oberfläche warnt davor. Minimap liest keine CLI-Anmeldedateien. Der Prozess erhält die Einstellungen nur für diesen Aufruf. Der Windows-Worker und die direkte Ein-/Ausgabe sind separat mit lokalen Testprozessen geprüft. Im Windows-Paket wurde mit Ersatz-CLI eine Änderung über die Freigabekarte bestätigt und anschließend die Antwort gelesen. Ein realer Abo-Auftrag, die Abrechnung, die Abnahme im Paket mit Konto sowie macOS und Linux sind offen. Der normale Terminalweg bleibt unverändert.
 
 Für die Verteilung sind die [Bedingungen für das Einbinden von Claude Code](https://code.claude.com/docs/en/legal-and-compliance) und die [CLI-Referenz](https://code.claude.com/docs/en/cli-reference) maßgeblich. Eine Bestätigung der anwendbaren Vertriebsbedingungen und der tatsächlichen Abrechnung ist kein Ergebnis dieses lokalen Tests. Ticket 15 bleibt offen.

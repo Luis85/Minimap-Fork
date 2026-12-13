@@ -30,12 +30,13 @@ export const sessionDialogs = {
       claude: {
         name: 'Claude Code',
         billing:
-          'Nur lesen. Anmeldung, Kontowahl und Abrechnung laufen über deine lokale Claude Code CLI. Minimap rechnet keine Nutzung ab.',
+          'Claude Code verwendet dein bestehendes Abo. Anmeldung und Kontowahl erfolgen in der Claude Code CLI. Die Abrechnung übernimmt Anthropic. Die Session startet mit „Nur lesen“. Im Chat kannst du Dateiänderungen einzeln freigeben und Anfragen für Shell-Befehle separat einschalten.',
         ready: 'Claude Code ist bereit.',
         signingIn: 'Schließe die Anmeldung in Claude Code ab und prüfe erneut.',
         login: 'Melde dich in Claude Code mit dem gewünschten Konto an und prüfe erneut.',
         missing: 'Installiere die Claude Code CLI und prüfe erneut.',
-        incompatible: 'Diese Claude Code CLI unterstützt die Lesevorschau nicht. Prüfe, ob ein Update verfügbar ist.',
+        incompatible:
+          'Diese Claude Code CLI unterstützt die Agenten-Session nicht. Prüfe, ob ein Update verfügbar ist.',
         unavailable: 'Prüfe, ob Claude Code im Terminal startet, und versuche es erneut.',
         quota: 'Das Nutzungslimit ist erreicht. Prüfe dein Konto in Claude Code.'
       },

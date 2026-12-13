@@ -40,6 +40,16 @@ async function setup(mode: 'wait' | 'complete' = 'wait') {
 }
 afterEach(() => vi.useRealTimers())
 
+it('verweigert Shell-Rechte ohne bestätigte Befehlsfreigabe vor dem Versand', async () => {
+  const { item, draft, start } = await setup()
+  for (const profile of ['read-only', 'approval', 'workspace'] as const) {
+    expect(await item.start({ ...draft, options: { ...draft.options, profile, shell: true } })).toEqual({
+      reason: 'unsupported'
+    })
+  }
+  expect(start).not.toHaveBeenCalled()
+})
+
 it('reserviert den Arbeitsordner nur bei bestätigtem Schreibprofil', async () => {
   const { item, draft, provider, folders, start } = await setup()
   const claim = vi.spyOn(folders, 'claim')
@@ -51,7 +61,7 @@ it('reserviert den Arbeitsordner nur bei bestätigtem Schreibprofil', async () =
       version: '1',
       models: [],
       profiles: ['workspace', 'read-only'],
-      features: { sandbox: 'confirmed', 'workspace-write': 'confirmed' }
+      features: { stream: 'confirmed', sandbox: 'confirmed', 'workspace-write': 'confirmed' }
     }
   })
   expect(await item.start(write)).toHaveProperty('value')
@@ -81,7 +91,12 @@ async function fileApproval(deadline?: number) {
       version: '1',
       models: [],
       profiles: ['approval'],
-      features: { sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed' }
+      features: {
+        stream: 'confirmed',
+        sandbox: 'confirmed',
+        'file-approval': 'confirmed',
+        'command-approval': 'confirmed'
+      }
     }
   })
   await item.start({ ...draft, options: { ...draft.options, profile: 'approval' } })

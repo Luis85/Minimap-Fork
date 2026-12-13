@@ -30,6 +30,7 @@ export type NativeConnection = v.InferOutput<typeof nativeConnection>
 
 const feature = v.picklist([
   'stream',
+  'no-tools',
   'interrupt',
   'history',
   'resume',
@@ -62,6 +63,20 @@ export const nativeCapabilities = v.strictObject({
   )
 })
 export type NativeCapabilities = v.InferOutput<typeof nativeCapabilities>
+
+// Eine ausdrücklich ausgeschlossene Shell braucht keine Befehlsfreigabe.
+// Fehlende oder ungeklärte Angaben genügen dagegen nicht.
+export function permittedNativeProfiles({ profiles, features }: NativeCapabilities) {
+  if (features.stream !== 'confirmed') return []
+  const sandbox = features.sandbox === 'confirmed'
+  const commands = features['command-approval']
+  return profiles.filter((item) => {
+    if (item === 'read-only') return sandbox || features['no-tools'] === 'confirmed'
+    if (!sandbox || features['no-tools'] === 'confirmed') return false
+    if (item === 'workspace') return features['workspace-write'] === 'confirmed'
+    return features['file-approval'] === 'confirmed' && (commands === 'confirmed' || commands === 'unsupported')
+  })
+}
 
 export const nativeOpen = v.strictObject({ sessionId, accountId, cwd })
 export type NativeOpen = v.InferOutput<typeof nativeOpen>

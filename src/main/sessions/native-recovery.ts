@@ -1,6 +1,6 @@
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
-import type { NativeAnswer } from '../../shared/sessions/native-provider'
+import { permittedNativeProfiles, type NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeReason } from '../../shared/sessions/native-values'
 
 // Eine belegte Ordnerbindung lässt einen neuen Versuch zu, eine bereits versandte Antwort nicht.
@@ -48,17 +48,13 @@ export async function recoverActive(provider: NativeAgentProvider, before: Activ
 
 export async function writeAllowed(
   provider: NativeAgentProvider,
-  profile: 'approval' | 'workspace'
+  profile: 'approval' | 'workspace',
+  shell = false
 ): Promise<NativeReply<true>> {
   const data = await provider.capabilities()
   if ('reason' in data) return data
-  const { profiles, features } = data.value
-  if (!profiles.includes(profile) || features.sandbox !== 'confirmed') return { reason: 'unsupported' }
-  const allowed =
-    profile === 'workspace'
-      ? features['workspace-write'] === 'confirmed'
-      : features['file-approval'] === 'confirmed' && features['command-approval'] === 'confirmed'
-  if (!allowed) return { reason: 'unsupported' }
+  if (shell && data.value.features['command-approval'] !== 'confirmed') return { reason: 'unsupported' }
+  if (!permittedNativeProfiles(data.value).includes(profile)) return { reason: 'unsupported' }
   return { value: true }
 }
 
@@ -70,8 +66,10 @@ export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): Nativ
   if (pending.deadline !== undefined && pending.deadline <= Date.now()) return { reason: 'expired' }
   if (input.decision === 'reply' && pending.choices && !pending.choices.includes(input.text))
     return { reason: 'invalid-input' }
-  if (input.decision === 'approve' && (state.config.profile !== 'approval' || pending.kind === 'question'))
-    return { reason: 'unsupported' }
+  if (input.decision === 'approve' && !canGrant(state.config, pending.kind)) return { reason: 'unsupported' }
   if (input.decision === 'reply' && pending.kind !== 'question') return { reason: 'unsupported' }
   return { value: pending }
+}
+function canGrant(config: Active['config'], kind: Active['pending'][number]['kind']) {
+  return config.profile === 'approval' && (kind === 'file' || (kind === 'command' && config.shell === true))
 }

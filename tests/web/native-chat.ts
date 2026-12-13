@@ -33,19 +33,36 @@ function sidebarRun(fake: FakeTransport, value: v.InferOutput<typeof conversatio
     turn.events.push(event)
     if (publish) fake.emit(native.updated, event)
   }
-  const approval = scenario === 'approval'
+  const approval = scenario === 'approval' || scenario === 'claude'
+  if (scenario === 'claude')
+    value.snapshot = v.parse(conversation.entries.snapshot, { ...value.snapshot, providerId: 'claude' })
   record({
     kind: 'started',
-    config: { cwd: '/nordlicht', profile: approval ? 'approval' : 'read-only', model: 'demo', effort: null }
+    config: {
+      cwd: '/nordlicht',
+      profile: approval ? 'approval' : 'read-only',
+      model: 'demo',
+      effort: null,
+      ...(scenario === 'approval' ? { shell: true } : {})
+    }
   })
   record({ kind: 'text-delta', text: 'Ich prüfe, ob die App nach dem Neustart das richtige Konto verwendet.' })
   if (scenario !== 'queue') {
-    const request = {
-      kind: approval ? 'command' : 'question',
-      actionId: 'check',
-      requestId: 'permission',
-      subject: approval ? 'npm test -- ' + entry : 'Welchen Anmeldeweg soll ich zuerst prüfen?'
-    }
+    const request =
+      scenario === 'claude'
+        ? {
+            kind: 'file',
+            actionId: 'edit',
+            requestId: 'edit-once',
+            subject: 'src/login.ts',
+            change: { operation: 'edit', preview: '- return previousSession\n+ return verifiedSession' }
+          }
+        : {
+            kind: approval ? 'command' : 'question',
+            actionId: 'check',
+            requestId: 'permission',
+            subject: approval ? 'npm test -- ' + entry : 'Welchen Anmeldeweg soll ich zuerst prüfen?'
+          }
     record({ kind: 'requested', request })
     fake.answer(native.answer, (input) => {
       if (input.requestId !== request.requestId || input.subject !== request.subject) return { reason: 'wrong-request' }
@@ -160,14 +177,14 @@ export function showNativeChat(fake: FakeTransport) {
   fake.answer(native.capabilities, () => ({
     value: {
       version: '1',
-      models: [{ id: 'demo', efforts: [], defaultEffort: null, images: true }],
-      profiles: sidebar === 'approval' ? ['read-only', 'approval'] : ['read-only'],
+      models: [{ id: 'demo', efforts: ['low', 'medium', 'high'], defaultEffort: null, images: true }],
+      profiles: sidebar === 'approval' || sidebar === 'claude' ? ['read-only', 'approval'] : ['read-only'],
       features: {
         stream: 'confirmed',
         references: 'confirmed',
-        skills: 'confirmed',
+        skills: sidebar === 'claude' ? 'unsupported' : 'confirmed',
         attachments: 'confirmed',
-        ...(sidebar === 'approval'
+        ...(sidebar === 'approval' || sidebar === 'claude'
           ? ({ sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed' } as const)
           : {})
       }
@@ -181,7 +198,7 @@ export function showNativeChat(fake: FakeTransport) {
   fake.answer(clipboard.writeText, () => ({ ok: true }))
   setLanguage(query.get('lang') === 'en' ? 'en' : 'de')
   const style = sidebar ? 'height:100dvh;width:380px' : 'height:100dvh'
-  createApp(NativeChat, { sessionId: value.snapshot.sessionId, title: 'Anmeldung prüfen', style })
+  createApp(NativeChat, { sessionId: value.snapshot.sessionId, title: 'Anmeldung prüfen', cwd: config.cwd, style })
     .use(createPinia())
     .mount('#app')
 }

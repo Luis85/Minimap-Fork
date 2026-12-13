@@ -192,7 +192,10 @@ export function useNativeChat(sessionId: SessionId) {
     contextProblem.value = draft.references.length ? contextFailure(cause) : undefined
     profileRefused.value =
       !contextProblem.value && (requested.profile === 'approval' || requested.profile !== confirmed)
-    if (profileRefused.value && draft.options === requested) requested.profile = confirmed
+    if (profileRefused.value && draft.options === requested) {
+      requested.profile = confirmed
+      delete requested.shell
+    }
   }
   async function sendMessage(message: ReturnType<typeof capture>, commandId: string, after?: NativeDraft['after']) {
     const { text, quote, attachments, options, references } = message
