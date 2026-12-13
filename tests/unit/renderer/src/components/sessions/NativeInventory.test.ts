@@ -61,7 +61,10 @@ async function setup(provider: 'claude' | 'codex', viewOnly = false) {
     api: {
       native: {
         inventory: vi.fn().mockResolvedValue({ value }),
-        skills: vi.fn().mockResolvedValue({ value: ['review', 'review', 'sk-hidden'] })
+        skills: vi.fn().mockResolvedValue({
+          value: ['review', 'review', 'sk-hidden'],
+          ...(provider === 'claude' ? { versions: [{ id: 'review', version: 'checked' }] } : {})
+        })
       }
     }
   })
@@ -84,7 +87,11 @@ it.each(['claude', 'codex'] as const)(
     await flushPromises()
     expect(wrapper.findAll('.skills li button')).toHaveLength(1)
     await wrapper.get('.skills li button').trigger('click')
-    expect(draft.references).toContainEqual({ kind: 'skill', id: 'review' })
+    expect(draft.references).toContainEqual({
+      kind: 'skill',
+      id: 'review',
+      ...(provider === 'claude' ? { version: 'checked' } : {})
+    })
     expect(draft.text).toBe('Test /review ')
     expect(api.native.start).not.toHaveBeenCalled()
     expect(api.providers.offer).not.toHaveBeenCalled()

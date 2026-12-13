@@ -14,12 +14,21 @@ export interface Query {
   from: number
   to: number
 }
-export function insertSkillAt(draft: { text: string; references: Reference[] }, id: string, from: number, to: number) {
+export function insertSkillAt(
+  draft: { text: string; references: Reference[] },
+  id: string,
+  from: number,
+  to: number,
+  version?: string
+) {
   const before = draft.text.slice(0, from)
   const after = draft.text.slice(to)
   const token = (/\S$/.test(before) ? ' ' : '') + '/' + id + (/^\s/.test(after) ? '' : ' ')
-  if (before.length + token.length + after.length > 100000 || !addReference(draft.references, { kind: 'skill', id }))
-    return
+  if (before.length + token.length + after.length > 100000) return
+  const ref = { kind: 'skill' as const, id, ...(version ? { version } : {}) }
+  const index = draft.references.findIndex((item) => item.kind === 'skill' && item.id === id)
+  if (index >= 0) draft.references[index] = ref
+  else if (!addReference(draft.references, ref)) return
   draft.text = before + token + after
   return before.length + token.length
 }

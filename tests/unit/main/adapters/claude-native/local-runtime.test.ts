@@ -7,6 +7,7 @@ import { expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { runClaudePrint } from '@src/main/adapters/platform/claude-print-process'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import { nativeOpen, nativeStart, nativeAnswer } from '@src/shared/sessions/native-provider'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
@@ -151,7 +152,8 @@ function adapter(file: string) {
       managedSettingsDir: () => local.root,
       shellVariables: async () => ({})
     },
-    { available: async () => true, permissions: async () => ({}) }
+    { available: async () => true, permissions: async () => ({}) },
+    environmentFiles
   )
 }
 
@@ -161,21 +163,26 @@ async function chat(file: string, cwd: string) {
   if (connection.state !== 'ready') throw Error('Testkonto fehlt')
   const sessionId = crypto.randomUUID()
   const events: NativeEvent[] = []
-  const start = await provider.open(parse(nativeOpen, { sessionId, accountId: connection.accountId, cwd }), (event) =>
-    events.push(event)
-  )
+  const opened = parse(nativeOpen, { sessionId, accountId: connection.accountId, cwd })
+  const start = await provider.open(opened, (event) => events.push(event))
   expect(start).toHaveProperty('value')
   async function send(prompt: string, profile: string, image = false, shell = false) {
     events.length = 0
     const name = 'bild.png'
     const text =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+    const skill = image ? (await provider.skills?.(opened.sessionId))?.versions?.[0] : undefined
     const request = parse(nativeStart, {
       sessionId,
       runId: crypto.randomUUID(),
       prompt,
       config: { model: 'sonnet', effort: null, profile, cwd, ...(shell ? { shell: true } : {}) },
-      references: image ? [{ kind: 'attachment', name }] : [],
+      references: image
+        ? [
+            { kind: 'attachment', name },
+            { kind: 'skill', id: 'review', version: skill?.version }
+          ]
+        : [],
       contents: image ? [{ index: 0, text }] : []
     })
     expect(await provider.start(request)).toEqual({ value: true })
@@ -218,6 +225,9 @@ it.skipIf(!binary)(
     local.root = root
     const cwd = join(root, 'projekt')
     await mkdir(cwd)
+    const dir = join(cwd, '.claude', 'skills', 'review')
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'SKILL.md'), 'Prüfe die Testdatei. SKILL_LOCAL_OK')
     const path = join(cwd, 'demo.txt')
     await writeFile(path, 'ALT\n')
     const api = await backend()
@@ -247,6 +257,7 @@ it.skipIf(!binary)(
       expect(await test.end()).toBe('completed')
       expect(await readFile(path, 'utf8')).toBe('NEU\n')
       expect(api.messages[0]).toContain('image/png')
+      expect(api.messages[0]).toContain('SKILL_LOCAL_OK')
       expect(test.events).toContainEqual(
         expect.objectContaining({
           kind: 'tool',

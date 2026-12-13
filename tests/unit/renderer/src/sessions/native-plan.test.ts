@@ -27,6 +27,14 @@ function setup() {
   return { draft, plan, monitor: planMonitor(draft) }
 }
 const text = (value: string) => ({ kind: 'text-delta', text: value })
+it('kennzeichnet ausgelassene Schritte, statt einen gekürzten Plan als vollständig anzubieten', () => {
+  for (const overflow of ['- [ ] ' + 'x'.repeat(1001), '- [ ] Weiter\n'.repeat(24)]) {
+    const { plan, monitor } = setup()
+    monitor.reset([turn(text('- [ ] Anfang\n' + overflow), { kind: 'completed' })])
+    expect(plan.phase).toBe('partial')
+    expect(plan.steps[0]?.text).toBe('Anfang')
+  }
+})
 it('liest aufgeteilte Aufgaben und ignoriert Code, andere Läufe und spätere Antworten', () => {
   const { monitor, plan } = setup()
   monitor.reset([turn(text('- [ ] Erst'), text('er\n```\n- [ ] Code\n```\n2. Zweiter'))])

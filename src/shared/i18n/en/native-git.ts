@@ -34,8 +34,9 @@ export const nativeGit = {
   none: 'No checks or comments available.',
   locked: 'Finish the current task before using Git actions.',
   errors: {
+    denied: 'Project policy or window permissions block this Git action.',
     repository: 'Open a Git checkout at its root with a local branch and at least one commit. Refresh to try again.',
-    stale: 'The branch or staged files changed. Refresh before continuing.',
+    stale: 'The branch, base or staged files changed. Update the local branch information and refresh.',
     unsupported: 'This setup requires the terminal. Check hooks, signing, remote settings and pending Git operations.',
     busy: 'The working folder is in use. Try again when it is free.',
     signedOut: 'GitHub CLI is missing or not signed in. Install gh and sign in to github.com in your terminal.',

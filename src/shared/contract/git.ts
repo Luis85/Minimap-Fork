@@ -311,6 +311,12 @@ export const git = {
     in: v.object({
       path: worktreePath.entries.path,
       requestId,
+      chat: v.exactOptional(
+        v.strictObject({
+          providerId: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
+          branch: v.pipe(v.string(), v.nonEmpty(), v.maxLength(255))
+        })
+      ),
       approved: v.exactOptional(v.pipe(v.array(v.string()), v.maxLength(100)))
     }),
     out: prepareAgainAnswer

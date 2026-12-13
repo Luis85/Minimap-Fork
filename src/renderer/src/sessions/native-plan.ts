@@ -77,12 +77,12 @@ export function editSteps(steps: Step[], index: number, direction: -1 | 0 | 1) {
 
 function plannedStep(line: string) {
   const text = /^\s*(?:[-*+]\s+\[[ xX]\]|\d+[.)])\s+(.+)$/.exec(line)?.[1]?.trim()
-  if (text && text.length <= maxStepLength) return { text, done: false }
+  if (text) return { text, done: false }
 }
 
-function finish(plan: NativePlan) {
+function finish(plan: NativePlan, partial: boolean) {
   if (plan.phase === 'drafting') {
-    plan.phase = plan.steps.length ? 'review' : 'incomplete'
+    plan.phase = partial ? 'partial' : plan.steps.length ? 'review' : 'incomplete'
     return
   }
   plan.phase = plan.steps.every((step) => step.done) ? 'reported' : 'incomplete'
@@ -91,7 +91,9 @@ function finish(plan: NativePlan) {
 function onLine(plan: NativePlan, line: string, steps: Step[]) {
   if (plan.phase === 'drafting') {
     const step = plannedStep(line)
-    if (step && steps.length < maxPlanSteps) steps.push(step)
+    if (!step) return
+    if (step.text.length > maxStepLength || steps.length >= maxPlanSteps) return 'partial'
+    steps.push(step)
     return
   }
   const number = /^\s*[-*]\s+\[[xX]\]\s+(\d{1,2})\s*$/.exec(line)?.[1]
@@ -105,10 +107,12 @@ export function planMonitor(draft: Draft) {
   let run: string | undefined
   let rest = ''
   let code = false
+  let partial = false
   let generated: Step[] = []
   function line(plan: NativePlan, value: string) {
     if (/^\s*(?:```|~~~)/.test(value)) code = !code
-    else if (!code) onLine(plan, value, plan.phase === 'drafting' ? generated : plan.steps)
+    else if (!code && onLine(plan, value, plan.phase === 'drafting' ? generated : plan.steps) === 'partial')
+      partial = true
   }
   function append(event: NativeEvent) {
     const plan = draft.plan
@@ -123,7 +127,7 @@ export function planMonitor(draft: Draft) {
     if (!['completed', 'interrupted', 'failed', 'connection-lost', 'closed'].includes(event.kind)) return
     if (rest) line(plan, rest)
     if (plan.phase === 'drafting') plan.steps = generated
-    if (event.kind === 'completed') finish(plan)
+    if (event.kind === 'completed') finish(plan, partial)
     else if (event.kind === 'interrupted' || event.kind === 'failed') plan.phase = event.kind
     else plan.phase = 'unconfirmed'
     run = undefined
@@ -144,6 +148,7 @@ export function planMonitor(draft: Draft) {
     }
     rest = ''
     code = false
+    partial = false
     generated = []
     for (const event of turn.events) append(event)
   }

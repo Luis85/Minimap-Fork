@@ -164,6 +164,16 @@ export interface RouteDependencies {
   startReport: StartReporter
 }
 
+function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
+  const trusted = (root: string, folder: string) => parts.policy.setup(root) && parts.policy.setup(folder)
+  return (root: string, folder: string, instanceId?: string) => {
+    if (!trusted(root, folder)) return false
+    if (instanceId === undefined) return true
+    if (!parts.providers.resolve(instanceId)?.native) return false
+    return parts.policy.allows(root, { instanceId, kind: 'native', preview: true }, folder)
+  }
+}
+
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (technik/123). */
 export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
   const {
@@ -189,6 +199,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   } = parts
   const { scopeOf } = scopes
   const host = platform.id
+  const setupAllowed = setupPolicy(parts)
   return disposeAll(
     [
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
@@ -210,10 +221,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         list?.invalidateSessionMetadata
       ),
       routeNewSession(router, {
-        chatAllowed: (root, folder, instanceId) =>
-          parts.policy.setup(root) &&
-          parts.policy.setup(folder) &&
-          parts.policy.allows(root, { instanceId, kind: 'native', preview: true }, folder),
+        chatAllowed: setupAllowed,
         terminalAllowed: parts.policy?.terminal,
         platform,
         cli,
@@ -247,6 +255,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         terminals,
         stop: sessions.stop,
         approvals: parts.setupApprovals,
+        setupAllowed,
         previews: parts.previews
       }),
       routePreview(router, {

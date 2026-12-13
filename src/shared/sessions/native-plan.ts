@@ -13,6 +13,7 @@ export const nativePlan = v.strictObject({
   phase: v.picklist([
     'drafting',
     'review',
+    'partial',
     'implementing',
     'reported',
     'interrupted',

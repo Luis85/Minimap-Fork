@@ -99,7 +99,7 @@ const reference = v.variant('kind', [
     text: v.pipe(v.string(), v.maxLength(4096))
   }),
   v.strictObject({ kind: v.literal('attachment'), name: attachmentName }),
-  v.strictObject({ kind: v.literal('skill'), id: skillId })
+  v.strictObject({ kind: v.literal('skill'), id: skillId, version: v.optional(identifier) })
 ])
 export const nativeMessage = {
   prompt: v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PROMPT)),

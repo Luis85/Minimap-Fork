@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import type { WorktreeForm, WorktreeRequest } from '../../../../shared/new-session'
 import { useNativeStartStore } from '../../stores/native-start'
 import { useMessages } from '../../composables/use-i18n'
+import { setupOriginLine } from '../../sessions/setup-origins'
 import { prepareFailureText } from '../../sessions/worktree-preparation'
 
 const props = defineProps<{ info: WorktreeForm | undefined; request: WorktreeRequest | undefined; provider: string }>()
@@ -15,8 +16,13 @@ const t = computed(() => messages.value.sessionDialogs.newSession.chatWorktree)
 const store = useNativeStartStore()
 const error = ref('')
 const path = ref('')
+const preparedBranch = ref('')
 const incomplete = ref('')
 const approved = shallowRef<string[]>()
+const source = ref('')
+const branchLabel = computed(() => preparedBranch.value || props.info?.names?.branch)
+const setupLabel = computed(() => [t.value.setup, source.value].filter(Boolean).join(' '))
+const commands = computed(() => approved.value?.join('\n'))
 const warning = ref('')
 const stopped = ref(false)
 const created = computed(() => !!path.value)
@@ -42,8 +48,8 @@ onBeforeUnmount(() => {
   stop()
 })
 
-function ready() {
-  if (!alive || warning.value || stopped.value) return
+function ready(provider: string) {
+  if (!alive || warning.value || stopped.value || provider !== props.provider || !path.value) return
   emit('use', path.value)
 }
 async function create(requestId: number) {
@@ -52,28 +58,45 @@ async function create(requestId: number) {
   if (!names || request?.kind !== 'new') return
   const { branch, path: folder } = names
   const { short, base, ticket, feature } = request
+  const providerId = props.provider
   const result = await store.provision({
-    providerId: props.provider,
+    providerId,
     requestId,
     worktree: { kind: 'new', short, base, ticket, feature, expected: { branch, path: folder } }
   })
+  const returned = result.ok ? result.path : result.worktree
+  if (returned !== undefined && returned !== folder) {
+    incomplete.value = folder
+    error.value = t.value.failure
+    return
+  }
+  preparedBranch.value = branch
   if (result.ok) {
     path.value = result.path
     if (result.missingTicket) warning.value = t.value.missing + ' ' + result.missingTicket
-    ready()
+    ready(providerId)
     return
   }
   path.value = result.worktree ?? ''
   incomplete.value = result.incomplete ?? ''
   approved.value = result.setup
+  source.value = setupOriginLine(result.setupOrigins)
   if (!result.setup) error.value = [result.failure.message, result.gitMessage].filter(Boolean).join(' · ')
 }
 async function retry(requestId: number) {
-  const result = await store.retrySetup(path.value, requestId, approved.value)
+  const providerId = props.provider
+  const result = await store.retrySetup(
+    path.value,
+    requestId,
+    { providerId, branch: preparedBranch.value },
+    approved.value
+  )
   approved.value = undefined
-  if (result.ok || result.reason === 'prepared') ready()
-  else if (result.reason === 'approval') approved.value = result.commands
-  else error.value = prepareFailureText(result)
+  if (result.ok || result.reason === 'prepared') ready(providerId)
+  else if (result.reason === 'approval') {
+    approved.value = result.commands
+    source.value = setupOriginLine(result.origins)
+  } else error.value = prepareFailureText(result)
 }
 async function prepare() {
   if (current) return
@@ -86,6 +109,8 @@ async function prepare() {
     if (current.retry) await retry(id)
     else await create(id)
   } catch {
+    // Nach einer unterbrochenen Antwort ist unklar, ob Git den Ordner bereits angelegt hat.
+    if (!current.retry) incomplete.value = props.info?.names?.path ?? ''
     error.value = t.value.failure
   } finally {
     current = undefined
@@ -104,7 +129,7 @@ async function prepare() {
         </select></label
       >
       <div class="field">
-        <span class="caption">{{ labels.branch }}</span><code>{{ info.names.branch }}</code>
+        <span class="caption">{{ labels.branch }}</span><code>{{ branchLabel }}</code>
         <small>{{ target }}</small>
       </div>
       <small v-if="info.dirty">{{ labels.dirty }}</small>
@@ -113,14 +138,14 @@ async function prepare() {
     <p v-if="warning" role="status">{{ warning }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <div v-if="approved">
-      <p>{{ t.setup }}</p>
-      <pre>{{ approved.join('\n') }}</pre>
+      <p>{{ setupLabel }}</p>
+      <pre>{{ commands }}</pre>
     </div>
-    <div class="buttons" v-if="pending">
+    <div class="control-row" v-if="pending">
       <span role="status">{{ t.creating }}</span
       ><button type="button" class="button" :disabled="stopped" @click="stop">{{ t.stop }}</button>
     </div>
-    <div class="buttons" v-else>
+    <div class="control-row" v-else>
       <button type="button" class="button quiet" @click="emit('back')">{{ t.back }}</button>
       <button v-if="created" type="button" class="button use" @click="emit('use', path)">
         {{ useLabel }}
@@ -149,19 +174,13 @@ p {
 [role='alert'] {
   color: var(--red);
 }
-.buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 pre {
+  max-height: 12em;
   margin: 0;
   background: var(--inset);
   padding: 10px;
   white-space: pre-wrap;
   overflow: auto;
-  max-height: 12em;
   user-select: text;
 }
 </style>

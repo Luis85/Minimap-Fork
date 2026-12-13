@@ -6,8 +6,8 @@ import { targets } from '../../../shared/provider-settings'
 
 export const useNativeStartStore = defineStore('native-start', () => ({
   provision: (input: ChatWorktreeRequest) => api.newSession.provision(input),
-  retrySetup: (path: string, requestId: number, approved?: string[]) =>
-    api.git.prepareWorktree({ path, requestId, ...(approved ? { approved } : {}) }),
+  retrySetup: (path: string, requestId: number, chat: { providerId: string; branch: string }, approved?: string[]) =>
+    api.git.prepareWorktree({ path, requestId, chat, ...(approved ? { approved } : {}) }),
   cancelSetup: (requestId: number, retry: boolean) =>
     retry ? api.git.cancelPreparation({ requestId }) : api.newSession.cancel({ requestId }),
   connect: (method: 'connection' | 'signIn' | 'cancelSignIn', provider: string) =>

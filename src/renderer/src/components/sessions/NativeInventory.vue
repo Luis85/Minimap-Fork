@@ -116,6 +116,7 @@ footer,
   align-items: center;
   gap: 8px;
   justify-content: space-between;
+  min-width: 0;
 }
 header,
 footer {

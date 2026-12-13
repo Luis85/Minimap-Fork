@@ -27,15 +27,19 @@ const featureName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(255))
 /** Name eines Branches oder Commits; ob `git` ihn nehmen darf, prüft der Adapter (`isSafeRefName`). */
 const refName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(255))
 
+const newTree = {
+  kind: v.literal('new'),
+  base: refName,
+  ticket: v.optional(path),
+  feature: v.optional(featureName),
+  short: v.pipe(v.string(), v.regex(/^[0-9a-z]{1,12}$/))
+}
+const preview = v.strictObject({ branch: refName, path: filledPath })
 const worktreeRequest = schemaOf<WorktreeRequest>()(
   v.variant('kind', [
     v.object({
-      kind: v.literal('new'),
-      base: refName,
-      ticket: v.optional(path),
-      feature: v.optional(featureName),
-      short: v.pipe(v.string(), v.regex(/^[0-9a-z]{1,12}$/)),
-      expected: v.exactOptional(v.object({ branch: refName, path: filledPath })),
+      ...newTree,
+      expected: v.exactOptional(preview),
       prepares: v.optional(v.boolean())
     }),
     v.object({ kind: v.literal('existing'), path: filledPath, setup: v.optional(v.array(v.string())) })
@@ -92,12 +96,8 @@ const provision = v.strictObject({
   requestId,
   providerId: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
   worktree: v.strictObject({
-    kind: v.literal('new'),
-    base: refName,
-    ticket: v.optional(path),
-    feature: v.optional(featureName),
-    short: v.pipe(v.string(), v.regex(/^[0-9a-z]{1,12}$/)),
-    expected: v.strictObject({ branch: refName, path: filledPath })
+    ...newTree,
+    expected: preview
   })
 })
 export type ChatWorktreeRequest = v.InferOutput<typeof provision>

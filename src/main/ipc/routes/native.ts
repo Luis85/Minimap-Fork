@@ -119,6 +119,14 @@ export function routeNative(
   function write<T>(page: Page, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
     return run<T>(page, id, (item) => (observing(page, id) ? { reason: 'busy' } : action(item)))
   }
+  function gitGuard(page: Page, item: Item, writing: boolean) {
+    const scope = scopeOf(page)
+    return () =>
+      scope.alive &&
+      rootOf(page) === item.entry.environment &&
+      !observing(page, item.snapshot.sessionId) &&
+      sessions.gitAllowed(item, writing)
+  }
 
   function watch(page: Page, item: Item) {
     const scope = scopeOf(page)
@@ -183,9 +191,12 @@ export function routeNative(
       write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
     steer: (input, page) => write(page, input.sessionId, (item) => item.steer(input)),
     changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
-    changeFile: (input, page) => write(page, input.sessionId, (item) => item.changeFile(input)),
-    gitStatus: (input, page) => run(page, input.sessionId, (item) => item.gitStatus(input.base)),
-    gitAction: (input, page) => write(page, input.sessionId, (item) => item.gitAction(input)),
+    changeFile: (input, page) =>
+      write(page, input.sessionId, (item) => item.changeFile(input, gitGuard(page, item, true))),
+    gitStatus: (input, page) =>
+      run(page, input.sessionId, (item) => item.gitStatus(input.base, () => sessions.gitAllowed(item, false))),
+    gitAction: (input, page) =>
+      write(page, input.sessionId, (item) => item.gitAction(input, gitGuard(page, item, input.action !== 'feedback'))),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),
     snapshot: (id, page) =>
       run(page, id, (item) => {

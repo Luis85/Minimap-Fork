@@ -123,17 +123,17 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
   return router.area(newSession, {
     provision: async ({ worktree, providerId, requestId }, sender) => {
       const root = environmentPathOf(sender)
-      if (!dependencies.chatAllowed?.(root, worktree.expected.path, providerId))
+      const permitted = (path: string) =>
+        !sender.isDestroyed() &&
+        dependencies.registry.environmentOf(sender)?.path === root &&
+        path === worktree.expected.path &&
+        !!dependencies.chatAllowed?.(root, path, providerId)
+      if (!permitted(worktree.expected.path))
         return { ok: false, failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
       const running = cancels.begin(sender, requestId)
       try {
         const form = await dependencies.worktrees.form(root, { ticket: worktree.ticket, feature: worktree.feature })
-        if (
-          !form.bases.includes(worktree.base) ||
-          sender.isDestroyed() ||
-          environmentPathOf(sender) !== root ||
-          running.signal.aborted
-        )
+        if (!form.bases.includes(worktree.base) || !permitted(worktree.expected.path) || running.signal.aborted)
           return {
             ok: false,
             failure: {
@@ -143,7 +143,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
               )
             }
           }
-        return await provisionChatWorktree(dependencies, root, worktree, sender, running.signal)
+        return await provisionChatWorktree(dependencies, root, worktree, sender, running.signal, permitted)
       } finally {
         running.end()
       }

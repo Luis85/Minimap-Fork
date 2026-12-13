@@ -109,7 +109,7 @@ export function showNativeChat(fake: FakeTransport) {
   const reviewMode = query.has('review')
   const sidebar = query.get('sidebar')
   const planMode = sidebar === 'plan'
-  const approval = planMode || sidebar === 'approval' || sidebar === 'claude'
+  const approval = ['plan', 'approval', 'claude'].includes(sidebar ?? '')
   if (planMode || query.has('inventory'))
     value.snapshot = v.parse(conversation.entries.snapshot, {
       ...value.snapshot,

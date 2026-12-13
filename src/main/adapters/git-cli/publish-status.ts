@@ -131,6 +131,7 @@ async function comparison(run: GitCall, cwd: string, branch: string, head: strin
 }
 export interface PublishView {
   status: GitPublishStatus
+  baseHash: string | undefined
   raw: string
   destination: string | null
 }
@@ -166,5 +167,5 @@ export async function inspect(
     ...details,
     version
   })
-  if (parsed.success) return { status: parsed.output, raw, destination }
+  if (parsed.success) return { status: parsed.output, raw, destination, baseHash }
 }

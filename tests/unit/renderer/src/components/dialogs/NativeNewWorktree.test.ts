@@ -4,6 +4,8 @@ import { targets } from '@src/shared/provider-settings'
 import { parse } from 'valibot'
 import { accountId } from '@src/shared/sessions/native-values'
 import { native } from '@src/shared/contract/native'
+import { mountWithApp } from '@tests/unit/mount'
+import NativeNewWorktree from '@src/renderer/src/components/dialogs/NativeNewWorktree.vue'
 import { mountDialog, startButton } from './new-session-dialog-fakes'
 it.each([targets.chat, targets.claudeChat])(
   'legt für $instanceId die Arbeitskopie einmal an und öffnet erst nach der Vorbereitung im bestätigten Ordner',
@@ -38,9 +40,10 @@ it.each([targets.chat, targets.claudeChat])(
       ok: false,
       worktree: names.path,
       setup: ['npm ci'],
+      setupOrigins: [{ file: 'package-lock.json', command: 'npm ci' }],
       failure: { kind: 'setup-approval', message: 'npm ci' }
     })
-    api.git.prepareWorktree.mockResolvedValue({ ok: true })
+    api.git.prepareWorktree.mockResolvedValueOnce({ ok: false, reason: 'denied' }).mockResolvedValue({ ok: true })
     await wrapper.get('select.session-provider').setValue('codex')
     await flushPromises()
     await wrapper.get('select.session-provider').setValue(target.instanceId)
@@ -63,12 +66,22 @@ it.each([targets.chat, targets.claudeChat])(
       })
     )
     expect(api.native.open).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('npm ci')
+    expect(wrapper.get('pre').text()).toBe('npm ci')
+    expect(wrapper.text()).toContain('package-lock.json')
     await wrapper.get('.provision').trigger('click')
     await flushPromises()
     expect(api.git.prepareWorktree).toHaveBeenCalledWith(
-      expect.objectContaining({ path: names.path, approved: ['npm ci'] })
+      expect.objectContaining({
+        path: names.path,
+        approved: ['npm ci'],
+        chat: { providerId: target.instanceId, branch: names.branch }
+      })
     )
+    expect(wrapper.find('.new-tree [role=alert]').exists()).toBe(true)
+    expect(api.native.open).not.toHaveBeenCalled()
+    expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+    await wrapper.get('.provision').trigger('click')
+    await flushPromises()
     expect(api.newSession.provision).toHaveBeenCalledOnce()
     expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Auftrag')
     await startButton(wrapper).trigger('click')
@@ -78,3 +91,31 @@ it.each([targets.chat, targets.claudeChat])(
     wrapper.unmount()
   }
 )
+
+it('übernimmt nach Abbruch auch eine verspätete Erfolgsmeldung nicht', async () => {
+  const names = { path: '/linked', name: 'branch', branch: 'minimap/session-7f3a' }
+  const { wrapper, api } = mountWithApp(NativeNewWorktree, {
+    props: {
+      provider: 'claude',
+      base: 'main',
+      pending: false,
+      request: { kind: 'new', short: '7f3a', base: 'main' },
+      info: { base: 'main', bases: ['main'], dirty: false, short: '7f3a', names }
+    }
+  })
+  let finish!: () => void
+  api.newSession.provision.mockReturnValue(
+    new Promise((resolve) => {
+      finish = () => resolve({ ok: true, path: names.path })
+    })
+  )
+  api.newSession.cancel.mockResolvedValue(undefined)
+  await wrapper.get('.provision').trigger('click')
+  await wrapper.setProps({ pending: true })
+  await wrapper.get('button').trigger('click')
+  finish()
+  await flushPromises()
+  expect(api.newSession.cancel).toHaveBeenCalledOnce()
+  expect(wrapper.emitted('use')).toBeUndefined()
+  wrapper.unmount()
+})

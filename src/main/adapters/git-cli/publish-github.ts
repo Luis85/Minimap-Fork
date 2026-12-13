@@ -12,6 +12,7 @@ type Action = Extract<GitPublishRequest, { action: 'create' | 'feedback' }>
 type Feedback = Extract<GitPublishOutcome, { action: 'feedback' }>
 const failed = { reason: 'failed' } as const
 const wrong = { reason: 'wrong-run' } as const
+const denied = { reason: 'permission-required' } as const
 const number = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const ref = v.object({ object: v.object({ sha: v.string() }) })
 const pull = v.object({
@@ -46,34 +47,40 @@ function executable() {
     return programFiles && /^[a-z]:\\/i.test(programFiles) ? join(programFiles, 'GitHub CLI', 'gh.exe') : undefined
   return paths.find((path) => statSync(path, { throwIfNoEntry: false })?.isFile())
 }
+function cliEnvironment() {
+  const env: NodeJS.ProcessEnv = {
+    GH_PROMPT_DISABLED: '1',
+    GH_NO_UPDATE_NOTIFIER: '1',
+    GH_NO_EXTENSION_UPDATE_NOTIFIER: '1',
+    GH_ACCESSIBLE_PROMPTER: '0',
+    GH_HOST: 'github.com'
+  }
+  for (const name of [
+    'SystemRoot',
+    'WINDIR',
+    'HOME',
+    'USERPROFILE',
+    'APPDATA',
+    'LOCALAPPDATA',
+    'XDG_CONFIG_HOME',
+    'GH_CONFIG_DIR',
+    'LANG',
+    'TMPDIR',
+    'TEMP',
+    'TMP',
+    'DBUS_SESSION_BUS_ADDRESS',
+    'XDG_RUNTIME_DIR'
+  ])
+    env[name] = process.env[name]
+
+  return env
+}
+
 export const systemGh: GitHubCall = async (args) => {
   try {
     const path = executable()
     if (!path) return
-    const env: NodeJS.ProcessEnv = {
-      GH_PROMPT_DISABLED: '1',
-      GH_NO_UPDATE_NOTIFIER: '1',
-      GH_NO_EXTENSION_UPDATE_NOTIFIER: '1',
-      GH_ACCESSIBLE_PROMPTER: '0',
-      GH_HOST: 'github.com'
-    }
-    for (const name of [
-      'SystemRoot',
-      'WINDIR',
-      'HOME',
-      'USERPROFILE',
-      'APPDATA',
-      'LOCALAPPDATA',
-      'XDG_CONFIG_HOME',
-      'GH_CONFIG_DIR',
-      'LANG',
-      'TMPDIR',
-      'TEMP',
-      'TMP',
-      'DBUS_SESSION_BUS_ADDRESS',
-      'XDG_RUNTIME_DIR'
-    ])
-      env[name] = process.env[name]
+    const env = cliEnvironment()
     const { stdout } = await promisify(execFile)(path, args, {
       cwd: homedir(),
       windowsHide: true,
@@ -142,11 +149,16 @@ function collectComments(result: Feedback, data: unknown) {
 type Api = (route: string, ...args: string[]) => Promise<unknown>
 async function feedback(api: Api, state: GitPublishStatus, repository: string): Promise<NativeReply<Feedback>> {
   const head = repository.split('/')[0] + ':' + state.branch
-  const open = v.safeParse(v.array(pull), await api('pulls?state=open&head=' + encodeURIComponent(head)))
+  if (!state.base) return { reason: 'missing' }
+  const open = v.safeParse(
+    v.array(pull),
+    await api('pulls?state=open&head=' + encodeURIComponent(head) + '&base=' + encodeURIComponent(state.base))
+  )
   if (!open.success) return failed
-  if (!open.output.length) return { reason: 'missing' }
-  const pr = open.output.find((row) => row.base.ref === state.base) ?? open.output[0]!
-  if (!matches(pr, state, repository)) return wrong
+  const sameBase = open.output.filter((row) => row.base.ref === state.base)
+  if (!sameBase.length) return { reason: 'missing' }
+  const pr = sameBase.find((row) => matches(row, state, repository))
+  if (!pr) return wrong
   const result: Feedback = { action: 'feedback', number: pr.number, items: [], partial: false }
   const commit = 'commits/' + pr.head.sha
   const [runs, legacy, reviewsData, threads, issue] = await Promise.all([
@@ -172,17 +184,40 @@ function matches(pr: v.InferOutput<typeof pull>, state: GitPublishStatus, reposi
 export async function githubAction(
   gh: GitHubCall,
   state: GitPublishStatus,
-  input: Action
+  input: Action,
+  baseHash?: string,
+  allowed = () => true
 ): Promise<NativeReply<GitPublishOutcome>> {
   const repository = state.repository
   if (!repository) return { reason: 'unsupported' }
   if ((await gh(['auth', 'status', '--hostname', 'github.com', '--active'])) !== true) return { reason: 'signed-out' }
-  const api: Api = (route, ...args) =>
-    gh(['api', '--hostname', 'github.com', 'repos/' + repository + '/' + route, ...args])
-  if (input.action === 'feedback') return feedback(api, state, repository)
-  if (!state.base || state.base === state.branch) return { reason: 'invalid-input' }
-  const branch = v.safeParse(ref, await api('git/ref/heads/' + state.branch))
+  const api: Api = async (route, ...args) =>
+    allowed() ? gh(['api', '--hostname', 'github.com', 'repos/' + repository + '/' + route, ...args]) : undefined
+  if (input.base !== state.base) return { reason: 'invalid-input' }
+  if (input.action === 'feedback') {
+    const result = await feedback(api, state, repository)
+    return allowed() ? result : denied
+  }
+  return create(api, state, input, repository, baseHash, allowed)
+}
+async function create(
+  api: Api,
+  state: GitPublishStatus,
+  input: Extract<Action, { action: 'create' }>,
+  repository: string,
+  baseHash: string | undefined,
+  allowed: () => boolean
+): Promise<NativeReply<GitPublishOutcome>> {
+  if (!state.base || state.base === state.branch || !baseHash) return { reason: 'invalid-input' }
+  const [headValue, baseValue] = await Promise.all([
+    api('git/ref/heads/' + state.branch),
+    api('git/ref/heads/' + state.base)
+  ])
+  if (!allowed()) return denied
+  const branch = v.safeParse(ref, headValue)
+  const base = v.safeParse(ref, baseValue)
   if (!branch.success || branch.output.object.sha !== state.head) return wrong
+  if (!base.success || base.output.object.sha !== baseHash) return { reason: 'invalid-input' }
   const reply = await api(
     'pulls',
     '-X',

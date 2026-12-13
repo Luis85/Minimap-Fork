@@ -42,6 +42,22 @@ it('bindet die Vorbereitung an die Richtlinie für den Zielordner und die aktuel
   expect(cli).not.toHaveBeenCalled()
   releaseNewSessionsOf(sender)
 })
+it('prüft vor der Anlage und vor der Vorbereitung die aktuelle Freigabe erneut', async () => {
+  const { sender, call, input, worktrees, create, chatAllowed } = setup()
+  chatAllowed.mockReturnValueOnce(true).mockReturnValueOnce(false)
+  expect(await call(newSession.provision, input, sender)).toMatchObject({ ok: false })
+  expect(create).not.toHaveBeenCalled()
+  create.mockImplementationOnce(async () => {
+    chatAllowed.mockReturnValue(false)
+    return { ...input.worktree.expected, base: 'main' }
+  })
+  expect(await call(newSession.provision, input, sender)).toMatchObject({
+    ok: false,
+    worktree: input.worktree.expected.path
+  })
+  expect(worktrees.prepare).not.toHaveBeenCalled()
+  releaseNewSessionsOf(sender)
+})
 it('behält den angelegten Ordner bei einer ausstehenden Freigabe und startet keine CLI', async () => {
   const { sender, cli, call, worktrees, input } = setup()
   vi.mocked(worktrees.prepare).mockResolvedValueOnce({ ok: false, step: 'setup', approval: ['npm ci'] })

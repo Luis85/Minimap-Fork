@@ -30,11 +30,13 @@ it('übernimmt nur ausgewählte statische Projekt-Skills in ihrer geprüften Fas
   await write('dynamic', '!' + String.fromCharCode(96) + 'git status' + String.fromCharCode(96))
   await write('invalid', '---\nname: [\n---\nTest')
   await write('no spaces', 'Geheim')
-  const refs = [{ kind: 'skill' as const, id: 'review' }]
-  expect(await catalog.resolve(refs)).toBeUndefined()
-  expect(await catalog.list()).toEqual({ value: ['review'] })
+  expect(await catalog.resolve([{ kind: 'skill', id: 'review' }])).toBeUndefined()
+  const result = await catalog.list()
+  expect(result).toMatchObject({ value: ['review'] })
+  const refs = [{ kind: 'skill' as const, id: 'review', version: result.versions?.[0]?.version }]
   expect((await catalog.resolve(refs))?.get('review')).toBe('Prüfe den Vergleich.')
   await write('review', 'Anderer Stand')
+  expect(await catalog.list()).toMatchObject({ value: ['review'] })
   expect(await catalog.resolve(refs)).toBeUndefined()
   expect(await projectSkills(cwd, undefined).list()).toEqual({ reason: 'unsupported' })
   const moved = projectSkills(cwd, { ...environmentFiles, resolve: async () => ({ kind: 'outside' }) })
@@ -86,13 +88,14 @@ it('sendet Anweisungen als Text über stdin, lässt die CLI-Rechte unverändert 
   expect(await provider.skills?.(open.sessionId)).toHaveProperty('reason', 'wrong-session')
   expect(await provider.open(open, vi.fn())).toHaveProperty('value')
   expect(await provider.capabilities()).toMatchObject({ value: { features: { skills: 'confirmed' } } })
-  expect(await provider.skills?.(open.sessionId)).toEqual({ value: ['plan'] })
+  const skills = await provider.skills?.(open.sessionId)
+  expect(skills).toMatchObject({ value: ['plan'] })
   const start = parse(nativeStart, {
     sessionId,
     runId: 'one',
     config: { cwd, profile: 'read-only', model: 'sonnet', effort: null },
     prompt: '/plan Text',
-    references: [{ kind: 'skill', id: 'plan' }]
+    references: [{ kind: 'skill', id: 'plan', version: skills?.versions?.[0]?.version }]
   })
   expect(await provider.start({ ...start, contents: [{ index: 0, text: 'Fake' }] })).toHaveProperty(
     'reason',

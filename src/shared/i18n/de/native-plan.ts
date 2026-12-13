@@ -23,6 +23,7 @@ export const nativePlan = {
   phase: {
     drafting: 'Plan entsteht · nur lesen',
     review: 'Bereit zur Prüfung',
+    partial: 'Schritte fehlen. Vergleiche den Plan vor der Freigabe mit der Antwort.',
     implementing: 'Umsetzung läuft',
     reported: 'Agent meldet Abschluss. Prüfe die Schritte.',
     interrupted: 'Unterbrochen. Prüfe die offenen Schritte.',

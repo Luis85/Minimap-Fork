@@ -23,6 +23,7 @@ const common = {
   version: state.version,
   confirmed: true
 } as const
+const baseHash = '2'.repeat(40)
 const create = { ...common, action: 'create', title: 'Test', body: 'Body' } as const
 const feedback = { ...common, action: 'feedback' } as const
 const pr = {
@@ -35,9 +36,10 @@ it('erstellt erst nach dem Abgleich des veröffentlichten Commits einen Pull Req
     .fn()
     .mockResolvedValueOnce(true)
     .mockResolvedValueOnce({ object: { sha: state.head } })
+    .mockResolvedValueOnce({ object: { sha: baseHash } })
     .mockResolvedValueOnce(pr)
-  expect(await githubAction(gh, state, create)).toEqual({ value: { action: 'create', number: 33 } })
-  expect(gh.mock.calls[2]?.[0]).toEqual([
+  expect(await githubAction(gh, state, create, baseHash)).toEqual({ value: { action: 'create', number: 33 } })
+  expect(gh.mock.calls[3]?.[0]).toEqual([
     'api',
     '--hostname',
     'github.com',
@@ -60,19 +62,20 @@ it('verweigert fehlende Anmeldung, abweichenden Stand und falsches Ziel', async 
     .mockResolvedValueOnce(undefined)
     .mockResolvedValueOnce(true)
     .mockResolvedValueOnce({ object: { sha: 'other' } })
-  expect(await githubAction(gh, state, create)).toEqual({ reason: 'signed-out' })
-  expect(await githubAction(gh, state, create)).toEqual({ reason: 'wrong-run' })
+  expect(await githubAction(gh, state, create, baseHash)).toEqual({ reason: 'signed-out' })
+  expect(await githubAction(gh, state, create, baseHash)).toEqual({ reason: 'wrong-run' })
   expect(await githubAction(gh, { ...state, repository: null }, create)).toEqual({ reason: 'unsupported' })
-  expect(gh).toHaveBeenCalledTimes(3)
+  expect(gh).toHaveBeenCalledTimes(4)
 })
 it('meldet einen unbestätigten Pull Request ohne Wiederholung', async () => {
   const gh = vi
     .fn()
     .mockResolvedValueOnce(true)
     .mockResolvedValueOnce({ object: { sha: state.head } })
+    .mockResolvedValueOnce({ object: { sha: baseHash } })
     .mockResolvedValueOnce({})
-  expect(await githubAction(gh, state, create)).toEqual({ reason: 'unclear' })
-  expect(gh).toHaveBeenCalledTimes(3)
+  expect(await githubAction(gh, state, create, baseHash)).toEqual({ reason: 'unclear' })
+  expect(gh).toHaveBeenCalledTimes(4)
 })
 it('liest Prüfungen, ältere Statusmeldungen und Rückmeldungen ausschließlich zum aktuellen Commit', async () => {
   const user = { login: 'dev' }
@@ -112,4 +115,42 @@ it('kennzeichnet fehlende Ergebnisse und liefert keine fremden Kommentare', asyn
   expect(await githubAction(gh, state, feedback)).toEqual({ reason: 'wrong-run' })
   gh.mockResolvedValueOnce(true).mockResolvedValueOnce([pr])
   expect(await githubAction(gh, state, feedback)).toMatchObject({ value: { partial: true, items: [] } })
+})
+
+it('fordert die geprüfte Basis und den exakten Kopf vor der Erstellung erneut an', async () => {
+  for (const remote of [undefined, { object: { sha: '3'.repeat(40) } }]) {
+    const gh = vi
+      .fn()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce({ object: { sha: state.head } })
+      .mockResolvedValueOnce(remote)
+    expect(await githubAction(gh, state, create, baseHash)).toEqual({ reason: 'invalid-input' })
+    expect(gh.mock.calls[2]?.[0]).toContain('repos/example/repo/git/ref/heads/main')
+    expect(gh.mock.calls.some((row) => row[0].includes('POST'))).toBe(false)
+  }
+})
+it('prüft das Schreibrecht auch nach der Abfrage beider GitHub-Branches', async () => {
+  let allowed = true
+  const gh = vi
+    .fn()
+    .mockResolvedValueOnce(true)
+    .mockResolvedValueOnce({ object: { sha: state.head } })
+    .mockImplementationOnce(() => {
+      allowed = false
+      return { object: { sha: baseHash } }
+    })
+  expect(await githubAction(gh, state, create, baseHash, () => allowed)).toEqual({ reason: 'permission-required' })
+  expect(gh.mock.calls.some((row) => row[0].includes('POST'))).toBe(false)
+})
+it('ignoriert Pull Requests für andere Basisbranches und Commits', async () => {
+  const other = { ...pr, number: 8, base: { ref: 'release' } }
+  const wrong = { ...pr, number: 9, head: { ...pr.head, sha: 'a'.repeat(40) } }
+  const gh = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce([other])
+  expect(await githubAction(gh, state, feedback)).toEqual({ reason: 'missing' })
+  expect(gh).toHaveBeenCalledTimes(2)
+  gh.mockResolvedValueOnce(true).mockResolvedValueOnce([other, wrong])
+  expect(await githubAction(gh, state, feedback)).toEqual({ reason: 'wrong-run' })
+  gh.mockResolvedValueOnce(true).mockResolvedValueOnce([other, wrong, pr])
+  expect(await githubAction(gh, state, feedback)).toMatchObject({ value: { number: 33 } })
+  expect(gh.mock.calls.some((row) => row[0].join(' ').includes('pulls/8/'))).toBe(false)
 })

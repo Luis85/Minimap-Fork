@@ -29,6 +29,7 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
   const query = ref<Query>()
   const files = shallowRef<string[]>()
   const skills = shallowRef<string[]>()
+  let versions = new Map<string, string>()
   const problem = ref<'noPath' | 'unsupported' | 'invalid' | 'outside' | 'limit' | 'worktree' | 'noImages'>()
   const images = computed(() => !!props.capabilities?.models.find((model) => model.id === draft.options?.model)?.images)
   const active = ref(0)
@@ -46,6 +47,8 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     pending.add(tab)
     try {
       const result = await (tab === 'files' ? api.native.files(props.sessionId) : api.native.skills(props.sessionId))
+      if (tab === 'skills')
+        versions = new Map('versions' in result ? result.versions?.map((item) => [item.id, item.version]) : [])
       list.value = 'value' in result ? result.value : undefined
       if ('reason' in result && query.value?.tab === tab) problem.value = 'unsupported'
     } catch {
@@ -98,7 +101,7 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     return addReference(draft.references, { kind: 'file', entry })
   }
   function insertSkill(item: string, range: Query) {
-    const at = insertSkillAt(draft, item, range.from, range.to)
+    const at = insertSkillAt(draft, item, range.from, range.to, versions.get(item))
     if (at === undefined) problem.value = 'limit'
     else restore(at)
   }

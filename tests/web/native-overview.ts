@@ -10,6 +10,14 @@ export function mixedSessions(fake: FakeTransport) {
   const { native, app, newSession, settings } = contract
   const { answer, emit } = fake
   const cwd = '/beispiel/nordlicht'
+  const treeMode = new URLSearchParams(location.search).has('tree')
+  const names = {
+    name: 'session-1234',
+    branch: 'minimap/session-1234',
+    path: '/beispiel/nordlicht.worktrees/session-1234'
+  }
+  let created = false
+  let activeFolder = cwd
   const value = v.parse(conversation, {
     snapshot: {
       phase: 'free',
@@ -33,7 +41,7 @@ export function mixedSessions(fake: FakeTransport) {
             {
               id,
               title,
-              cwd,
+              cwd: activeFolder,
               kind: 'native' as const,
               providerId: value.snapshot.providerId,
               archived: false,
@@ -74,8 +82,17 @@ export function mixedSessions(fake: FakeTransport) {
     }
   }))
   answer(native.overview, overview)
-  answer(native.folders, () => ({ value: [{ key: 'root', path: cwd, busy: false }] }))
+  answer(native.folders, () => ({
+    value: [
+      { key: 'root', path: cwd, busy: false },
+      ...(created ? [{ key: 'linked', path: names.path, busy: false }] : [])
+    ]
+  }))
   answer(native.open, (input) => {
+    if (treeMode) {
+      if (!created || typeof input === 'string' || input.folder !== 'linked') return { reason: 'missing-folder' }
+      activeFolder = names.path
+    }
     const id = typeof input === 'string' ? input : input.providerId
     value.snapshot.providerId = id
     sessionStorage.setItem('provider', id)
@@ -88,7 +105,25 @@ export function mixedSessions(fake: FakeTransport) {
   })
   answer(native.saveDraft, () => ({ value: true }))
   answer(native.snapshot, () => ({ value }))
-  answer(newSession.worktreeForm, () => ({ unavailable: 'no-git', bases: [], dirty: false, short: 'x' }))
+  answer(newSession.worktreeForm, () =>
+    treeMode
+      ? { base: 'main', bases: ['main', 'develop'], names, dirty: true, short: '1234' }
+      : { unavailable: 'no-git', bases: [], dirty: false, short: 'x' }
+  )
+  answer(newSession.provision, ({ worktree }) => {
+    if (created || worktree.base !== 'develop' || worktree.expected.path !== names.path)
+      throw Error('Unerwartete Arbeitskopie')
+    created = true
+    return {
+      ok: false,
+      worktree: names.path,
+      setup: ['npm ci'],
+      failure: { kind: 'setup-approval', message: 'npm ci' }
+    }
+  })
+  answer(contract.git.prepareWorktree, ({ path, approved }) =>
+    path === names.path && approved?.[0] === 'npm ci' ? { ok: true } : { ok: false, reason: 'unknown' }
+  )
   answer(settings.all, () => ({
     ...settingDefaults(),
     preferredSessionKind: sessionStorage.getItem('kind') === 'native' ? 'native' : 'terminal'

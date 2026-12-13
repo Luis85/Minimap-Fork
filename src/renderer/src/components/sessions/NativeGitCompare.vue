@@ -53,6 +53,7 @@ label {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 .branches {
   justify-content: space-between;

@@ -129,6 +129,15 @@ export function createNativeSessions(
     return found?.entry.environment === root ? { value: found } : { reason: 'missing' }
   }
 
+  function gitAllowed(item: NativeConversation, writing: boolean) {
+    const { environment, cwd } = item.entry
+    const instanceId = item.snapshot.providerId
+    if (disposed || !providerFor(instanceId)) return false
+    return (
+      !allows ||
+      allows(environment, { instanceId, kind: 'native', git: true, profile: writing ? 'approval' : 'read-only' }, cwd)
+    )
+  }
   async function inventory(item: NativeConversation): Promise<NativeReply<Inventory>> {
     const id = item.snapshot.providerId
     if (!readInventory || !is(inventoryProvider, id) || !providerFor(id)) return { reason: 'unsupported' }
@@ -366,6 +375,7 @@ export function createNativeSessions(
     list,
     discover,
     inventory,
+    gitAllowed,
     find,
     deleteHistory,
     fork,

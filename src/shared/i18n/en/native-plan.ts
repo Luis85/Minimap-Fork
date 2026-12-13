@@ -23,6 +23,7 @@ export const nativePlan = {
   phase: {
     drafting: 'Preparing plan · read only',
     review: 'Ready for review',
+    partial: 'Some steps did not fit. Compare the plan with the reply before approving.',
     implementing: 'Implementing',
     reported: 'Agent reported completion. Verify the steps.',
     interrupted: 'Interrupted. Review remaining steps.',

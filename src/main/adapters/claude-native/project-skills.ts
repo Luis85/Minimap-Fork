@@ -6,7 +6,7 @@ import { skillId } from '../../../shared/sessions/native-context'
 import { isRecord } from '../../../shared/util/as-object'
 import type { NativeStart } from '../../../shared/sessions/native-provider'
 import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { NativeReply } from '../../ports/native-agent-provider'
+import type { SkillCatalog } from '../../ports/native-agent-provider'
 
 export type SkillFiles = Pick<EnvironmentFiles, 'readText' | 'resolve' | 'list'>
 const directory = entryPath('.claude', 'skills')
@@ -40,11 +40,9 @@ async function read(files: SkillFiles, cwd: AbsolutePath, id: string) {
 }
 
 export function projectSkills(cwd: AbsolutePath, files: SkillFiles | undefined) {
-  let selected = new Map<string, string>()
-  async function list(): Promise<NativeReply<string[]>> {
+  async function list(): Promise<SkillCatalog> {
     if (!files) return { reason: 'unsupported' }
-    selected = new Map()
-    const catalog = selected
+    const catalog = new Map<string, string>()
     if (!(await ordinary(files, cwd, directory))) return { value: [] }
     const items = await files.list(cwd, directory)
     if ('reason' in items) return { reason: 'unavailable' }
@@ -53,15 +51,15 @@ export function projectSkills(cwd: AbsolutePath, files: SkillFiles | undefined) 
       const result = await read(files, cwd, item.name)
       if (result) catalog.set(item.name, result.version)
     }
-    return { value: [...catalog.keys()].sort() }
+    return { value: [...catalog.keys()].sort(), versions: Array.from(catalog, ([id, version]) => ({ id, version })) }
   }
   async function resolve(refs: NativeStart['references']) {
     const result = new Map<string, string>()
     for (const ref of refs) {
       if (ref.kind !== 'skill') continue
-      if (!files || !selected.has(ref.id)) return
+      if (!files || !ref.version || !is(skillId, ref.id)) return
       const current = await read(files, cwd, ref.id)
-      if (!current || selected.get(ref.id) !== current.version) return
+      if (!current || ref.version !== current.version) return
       result.set(ref.id, current.body)
     }
     return result

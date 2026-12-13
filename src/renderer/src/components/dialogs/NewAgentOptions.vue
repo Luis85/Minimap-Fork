@@ -51,6 +51,7 @@ const accessAction = computed(() => {
     return { method: 'connection' as const, label: words.value.retry }
   return undefined
 })
+const checkLocked = computed(() => accessAction.value?.method === 'connection' && locked.value)
 const canDisconnect = computed(
   () => !claude && authenticated.value && (connection.value === 'ready' || connection.value === 'unavailable')
 )
@@ -67,7 +68,7 @@ defineExpose({ start, canStart, locked, accepted, profile })
         class="button"
         :class="{ 'sign-in': accessAction.method === 'signIn' }"
         type="button"
-        :disabled="accessAction.method === 'connection' && locked"
+        :disabled="checkLocked"
         @click="check(accessAction.method)"
       >
         {{ accessAction.label }}
@@ -94,7 +95,7 @@ defineExpose({ start, canStart, locked, accepted, profile })
       <button
         type="button"
         class="button quiet new-chat-worktree"
-        v-show="showCreate"
+        v-if="showCreate"
         :disabled="locked"
         @click="emit('create')"
       >

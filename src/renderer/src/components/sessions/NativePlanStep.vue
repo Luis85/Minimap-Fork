@@ -98,9 +98,13 @@ textarea:not([readonly]):hover,
 textarea:focus {
   background: var(--composer-control);
 }
-.completed textarea:not(:focus) {
+.completed textarea {
   text-decoration: line-through;
   color: var(--muted);
+}
+.completed textarea:focus {
+  text-decoration: none;
+  color: var(--text);
 }
 div {
   display: flex;

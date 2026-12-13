@@ -11,6 +11,7 @@ type Inputs = { snapshot: NativeSnapshot; disabled: boolean }
 type Tab = GitPublishRequest['action']
 const failures: Partial<Record<NativeReason, string>> = {
   'invalid-input': 'stale',
+  'permission-required': 'denied',
   'wrong-run': 'behind',
   'signed-out': 'signedOut',
   busy: 'busy',
@@ -73,7 +74,7 @@ export function useNativeGit(props: Inputs, changed: () => void, toDraft: () => 
     const view = state.value
     if (!view || blocked.value || busy.value) return false
     if (selected.value === 'commit') return !!view.staged.length && !!message.value.trim()
-    if (!view.repository) return false
+    if (!view.repository || (selected.value === 'feedback' && !view.base)) return false
     return selected.value !== 'create' || !!(view.base && title.value.trim())
   }
   const enabled = computed(available)

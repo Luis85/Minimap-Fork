@@ -25,6 +25,7 @@ type Claim = (writer: boolean) => Promise<NativeReply<Disposable>>
 const stale = { reason: 'invalid-input' } as const
 const unsupported = { reason: 'unsupported' } as const
 const busy = { reason: 'busy' } as const
+const denied = { reason: 'permission-required' } as const
 const maxFiles = 64
 function state(before: Text, after: Text): ChangeFile['state'] {
   if (before === null) return 'added'
@@ -181,8 +182,9 @@ export function nativeChanges(
     if (restored.size > 32) restored.delete(restored.keys().next().value!)
     return { value: true }
   }
-  async function modify(q: ChangeRequest): Promise<NativeReply<true>> {
+  async function modify(q: ChangeRequest, allowed: () => boolean): Promise<NativeReply<true>> {
     const fresh = await list(q, q.entry)
+    if (!allowed()) return denied
     if ('reason' in fresh) return fresh
     const item = fresh.value.files.find((f) => f.entry === q.entry && f.version === q.version)
     if (!item || !item.actions.includes(q.action) || blocked()) return stale
@@ -202,22 +204,26 @@ export function nativeChanges(
       lease.value.dispose()
     }
   }
-  async function gitStatus(base: string | null): Promise<NativeReply<GitPublishStatus>> {
+  async function gitStatus(base: string | null, allowed: () => boolean): Promise<NativeReply<GitPublishStatus>> {
+    if (!allowed()) return denied
     const lease = await claim(false)
     if ('reason' in lease) return lease
     try {
-      return index?.publish ? await index.publish.status(cwd, base) : unsupported
+      const state = index?.publish ? await index.publish.status(cwd, base) : unsupported
+      return allowed() ? state : denied
     } finally {
       lease.value.dispose()
     }
   }
-  async function write<T>(act: () => Promise<NativeReply<T>>): Promise<NativeReply<T>> {
+  async function write<T>(allowed: () => boolean, act: () => Promise<NativeReply<T>>): Promise<NativeReply<T>> {
+    if (!allowed()) return denied
     if (modifying || blocked()) return busy
     modifying = true
     try {
       const lease = await claim(true)
       if ('reason' in lease) return lease
       try {
+        if (!allowed()) return denied
         if (blocked()) return busy
         return await act()
       } finally {
@@ -229,10 +235,12 @@ export function nativeChanges(
   }
   return {
     changes,
-    changeFile: (q: ChangeRequest) => write(() => modify(q)),
+    changeFile: (q: ChangeRequest, allowed = () => true) => write(allowed, () => modify(q, allowed)),
     gitStatus,
-    gitAction: (q: GitPublishRequest) =>
-      write<GitPublishOutcome>(async () => (index?.publish ? index.publish.act(cwd, q) : unsupported)),
+    gitAction: (q: GitPublishRequest, allowed: () => boolean) =>
+      write<GitPublishOutcome>(allowed, async () =>
+        index?.publish ? index.publish.act(cwd, q, allowed) : unsupported
+      ),
     points,
     get modifying() {
       return modifying

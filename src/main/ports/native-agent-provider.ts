@@ -15,6 +15,7 @@ import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-s
 import type { NativeReason } from '../../shared/sessions/native-values'
 
 export type NativeReply<T> = { value: T } | Refused<NativeReason>
+export type SkillCatalog = NativeReply<string[]> & { versions?: { id: string; version: string }[] }
 type Emit = (event: NativeEvent) => void
 type Acknowledgement = Promise<NativeReply<true>>
 
@@ -27,7 +28,7 @@ export interface NativeAgentProvider {
   signIn(): Promise<NativeConnection>
   cancelSignIn(): Promise<NativeConnection>
   signOut(): Promise<NativeConnection>
-  skills?(sessionId: SessionId): Promise<NativeReply<string[]>>
+  skills?(sessionId: SessionId): Promise<SkillCatalog>
   capabilities(sessionId?: SessionId): Promise<NativeReply<NativeCapabilities>>
   open(input: NativeOpen, emit: Emit): Promise<NativeReply<NativeSnapshot>>
   /** Nur zum Nachweis des noch lebenden Laufs. Sendet keinen neuen Auftrag. */

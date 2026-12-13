@@ -93,7 +93,17 @@ export const native = {
   rename: request('native.rename', { in: v.strictObject({ sessionId, name }), out: accepted }),
   files: request('native.files', { in: sessionId, out: reply(v.array(filledEntry)), reads: true }),
   inventory: request('native.inventory', { in: sessionId, out: reply(inventory), reads: true }),
-  skills: request('native.skills', { in: sessionId, out: reply(v.array(skillId)), reads: true }),
+  skills: request('native.skills', {
+    in: sessionId,
+    out: v.union([
+      v.strictObject({
+        value: v.array(skillId),
+        versions: v.optional(v.array(v.strictObject({ id: skillId, version: identifier })))
+      }),
+      v.strictObject({ reason: nativeReason })
+    ]),
+    reads: true
+  }),
   list: request('native.list', { in: none, out: reply(v.array(nativeSnapshot)), reads: true }),
   folders: request('native.folders', {
     in: none,

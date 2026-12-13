@@ -24,6 +24,7 @@ export function useNativeInventory(props: InventoryProps, close: () => void) {
   const state = ref<'ready' | 'loading' | 'failed'>('loading')
   const catalog = ref<'idle' | 'checking' | 'unavailable' | 'ready'>('idle')
   const skills = ref<string[]>([])
+  let versions = new Map<string, string>()
   const problem = ref<'limit' | 'blocked'>()
   const launching = ref(false)
   const sessions = useNewSessionStore()
@@ -63,6 +64,7 @@ export function useNativeInventory(props: InventoryProps, close: () => void) {
     const response = await api.native.skills(props.snapshot.sessionId).catch(() => undefined)
     if (token !== generation) return
     if (response && 'value' in response) {
+      versions = new Map(response.versions?.map((item) => [item.id, item.version]))
       skills.value = Array.from(new Set(response.value.filter((name) => is(inventoryName, name))))
       catalog.value = 'ready'
     } else catalog.value = 'unavailable'
@@ -75,7 +77,10 @@ export function useNativeInventory(props: InventoryProps, close: () => void) {
   function addSkill(id: string) {
     if (!canCheck.value || !skills.value.includes(id)) return
     const { draft } = props
-    problem.value = insertSkillAt(draft, id, draft.text.length, draft.text.length) === undefined ? 'limit' : undefined
+    problem.value =
+      insertSkillAt(draft, id, draft.text.length, draft.text.length, versions.get(id)) === undefined
+        ? 'limit'
+        : undefined
   }
   async function terminal() {
     if (launching.value || !current.value || props.viewOnly) return

@@ -34,9 +34,11 @@ export const nativeGit = {
   none: 'Keine Prüfungen oder Kommentare verfügbar.',
   locked: 'Beende zuerst den laufenden Auftrag, bevor du Git-Aktionen verwendest.',
   errors: {
+    denied: 'Git-Aktion durch die Projektrichtlinie oder Fensterberechtigung gesperrt.',
     repository:
       'Öffne eine Git-Arbeitskopie an ihrer Wurzel mit einem lokalen Branch und mindestens einem Commit. Aktualisiere die Ansicht.',
-    stale: 'Branch oder Vormerkungen haben sich geändert. Aktualisiere vor dem Fortfahren.',
+    stale:
+      'Branch, Basis oder Vormerkungen haben sich geändert. Aktualisiere die lokalen Branch-Daten und die Ansicht.',
     unsupported:
       'Nutze für diese Konfiguration das Terminal. Prüfe Hooks, Signaturen, Remote-Einstellungen und laufende Git-Vorgänge.',
     busy: 'Der Arbeitsordner ist belegt. Versuche es erneut, wenn er frei ist.',

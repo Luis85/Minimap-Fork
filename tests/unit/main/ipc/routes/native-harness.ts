@@ -17,7 +17,8 @@ export function setup(
   mode: 'wait' | 'complete' | 'question' = 'wait',
   data = nativeAppData(),
   allows?: Parameters<typeof createNativeSessions>[4],
-  inventory?: Parameters<typeof createNativeSessions>[8]
+  inventory?: Parameters<typeof createNativeSessions>[8],
+  index?: Parameters<typeof createNativeSessions>[7]
 ) {
   const a = page(1),
     b = page(2),
@@ -37,7 +38,7 @@ export function setup(
     allows,
     undefined,
     [claude],
-    undefined,
+    index,
     inventory
   )
   const { call, send } = routeHarness<Page>((router) => routeNative(router, sessions, registry, scopes.scopeOf))

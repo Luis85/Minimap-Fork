@@ -11,6 +11,7 @@ import { githubAction, systemGh, type GitHubCall } from './publish-github'
 const failed = { reason: 'failed' } as const
 const stale = { reason: 'invalid-input' } as const
 const unsupported = { reason: 'unsupported' } as const
+const denied = { reason: 'permission-required' } as const
 
 function git(platform: Pick<HostPlatform, 'runGit'>, check = false): GitCall {
   return async (cwd, args) => {
@@ -69,7 +70,12 @@ async function ready(run: GitCall, cwd: string, push: boolean) {
     )
   )
 }
-async function commit(run: GitCall, view: PublishView, message: string): Promise<NativeReply<GitPublishOutcome>> {
+async function commit(
+  run: GitCall,
+  view: PublishView,
+  message: string,
+  allowed: () => boolean
+): Promise<NativeReply<GitPublishOutcome>> {
   const { cwd, branch, head, staged } = view.status
   if (!staged.length) return stale
   const tree = (await run(cwd, ['write-tree']))?.trim()
@@ -79,6 +85,7 @@ async function commit(run: GitCall, view: PublishView, message: string): Promise
   const now = await identity(run, cwd)
   if (now?.branch !== branch || now.head !== head || (await stagedDiff(run, cwd, head)) !== view.raw) return stale
   // Nur die ausdrücklich gewählte Referenz mit dem bestätigten Eltern-Commit fortschreiben.
+  if (!allowed()) return denied
   if (
     (await run(cwd, [
       'update-ref',
@@ -120,12 +127,19 @@ async function push(run: GitCall, view: PublishView): Promise<NativeReply<GitPub
 
 export function nativePublish(platform: Pick<HostPlatform, 'runGit'>, gh: GitHubCall = systemGh): NativePublish {
   const run = git(platform)
-  async function act(cwd: AbsolutePath, input: GitPublishRequest): Promise<NativeReply<GitPublishOutcome>> {
+  async function act(
+    cwd: AbsolutePath,
+    input: GitPublishRequest,
+    allowed: () => boolean
+  ): Promise<NativeReply<GitPublishOutcome>> {
     const fresh = await inspect(run, cwd, input.base)
     if (!fresh || fresh.status.version !== input.version || !input.confirmed) return stale
-    if (input.action === 'create' || input.action === 'feedback') return githubAction(gh, fresh.status, input)
+    if (!allowed()) return denied
+    if (input.action === 'create' || input.action === 'feedback')
+      return githubAction(gh, fresh.status, input, fresh.baseHash, allowed)
     if (!(await ready(git(platform, true), cwd, input.action === 'push'))) return unsupported
-    if (input.action === 'commit') return commit(run, fresh, input.message)
+    if (!allowed()) return denied
+    if (input.action === 'commit') return commit(run, fresh, input.message, allowed)
     return push(run, fresh)
   }
   return {
@@ -137,9 +151,9 @@ export function nativePublish(platform: Pick<HostPlatform, 'runGit'>, gh: GitHub
         return failed
       }
     },
-    async act(cwd, input) {
+    async act(cwd, input, allowed = () => true) {
       try {
-        return await act(cwd, input)
+        return await act(cwd, input, allowed)
       } catch {
         return failed
       }

@@ -3,7 +3,7 @@ import type { GitPublishStatus, GitPublishRequest, GitPublishOutcome } from '../
 import type { NativeReply } from './native-agent-provider'
 export interface NativePublish {
   status(cwd: AbsolutePath, base: string | null): Promise<NativeReply<GitPublishStatus>>
-  act(cwd: AbsolutePath, input: GitPublishRequest): Promise<NativeReply<GitPublishOutcome>>
+  act(cwd: AbsolutePath, input: GitPublishRequest, allowed?: () => boolean): Promise<NativeReply<GitPublishOutcome>>
 }
 export interface IndexFile {
   entry: EntryPath

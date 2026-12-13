@@ -27,6 +27,7 @@ import { gitFolder } from '../../../shared/git/worktrees'
 
 /** Was die Anfragen zu den Worktrees brauchen (worktree-management/08, 09, 11, 17, 18). */
 interface WorktreeRouteParts {
+  setupAllowed?: (root: string, folder: string, providerId?: string) => boolean
   worktrees: Pick<
     Worktrees,
     | 'show'
@@ -67,7 +68,7 @@ export function routeGit(
   scopeOf: ScopeOf,
   branches: BranchWatch,
   checkouts: GitCheckoutWatch,
-  { worktrees, platform, shell, sessions, terminals, stop, approvals, previews }: WorktreeRouteParts
+  { worktrees, platform, shell, sessions, terminals, stop, approvals, previews, setupAllowed }: WorktreeRouteParts
 ): Disposable {
   // Was einen Worktree hält und wie Minimap eine freie Session darin beendet (worktree-management/18).
   const activity = { sessions, terminals, end: (sessionId: SessionId) => stopIfFree(stop, sessionId) }
@@ -160,14 +161,22 @@ export function routeGit(
       const commands = environment && approvals.commandsOf(environment.path)
       return commands ? { commands } : {}
     },
-    prepareWorktree: async ({ path, requestId, approved }, sender) => {
+    prepareWorktree: async ({ path, requestId, approved, chat }, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { ok: false, reason: 'unknown' }
+      const permitted = (folder: string) =>
+        !sender.isDestroyed() &&
+        registry.environmentOf(sender)?.path === environment.path &&
+        folder === path &&
+        (setupAllowed?.(environment.path, folder, chat?.providerId) ?? !chat)
+      if (!permitted(path)) return { ok: false, reason: 'denied' }
       const running = preparations.begin(sender, requestId)
       try {
         return await prepareAgain.run(environment.path, path, activity, {
           phase: (phase) => publish(sender, git.preparation, { requestId, phase }),
           approved,
+          branch: chat?.branch,
+          permitted,
           signal: running.signal
         })
       } finally {

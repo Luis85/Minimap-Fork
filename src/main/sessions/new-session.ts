@@ -95,6 +95,7 @@ export interface NewSessionDependencies {
         /** `.worktreeinclude` traf keine Datei (worktree-management/25). */
         nothing?: (() => void) | undefined
         approved?: readonly string[] | undefined
+        permitted?: ((folder: string) => boolean) | undefined
         /** Bricht Kopieren und Befehle ab (worktree-management/19). */
         signal?: AbortSignal | undefined
       }
@@ -193,6 +194,7 @@ async function runInTerminal(
 /** Die Meldung einer gescheiterten Vorbereitung, als Text der Oberfläche. */
 function preparationMessage(result: Exclude<PrepareResult, { ok: true } | { approval: string[] }>): string {
   const text = messages().failures.newSession
+  if ('denied' in result) return messages().failures.common.executionDenied
   if ('cancelled' in result) return text.preparationCancelled
   if (result.step === 'copy')
     return 'ignored' in result ? text.ignoredUnknown : text.copyFailed(result.files.join(', '))
@@ -298,6 +300,7 @@ async function prepare(
   const prepared = await timeOperation('sessions:start.prepare', () =>
     worktrees.prepare(environmentPath, place.path, place.worktree, {
       phase: report.progress,
+      ...(report.permitted && { permitted: report.permitted }),
       output: report.output,
       // Nichts traf .worktreeinclude (worktree-management/25); die Datei des Tickets zählt hier nicht.
       nothing: () => report.copyNote('nothing'),
@@ -319,6 +322,7 @@ async function prepare(
 
 /** Was der Start meldet und womit er abgebrochen wird (worktree-management/19). */
 interface StartReport {
+  permitted?: ((folder: string) => boolean) | undefined
   progress: (phase: StartPhase) => void
   output: (text: string) => void
   signal?: AbortSignal | undefined
@@ -361,6 +365,8 @@ async function placeWithWorktree(
     throw cancelledPreparation()
   }
   const place = { path, worktree: await dependencies.worktrees.agentWorktreeOf(environmentPath, path) }
+  if (report.permitted && !report.permitted(path))
+    throw new Failed('invalid-input', messages().failures.common.executionDenied)
   const preparation = preparationOf(worktree)
   if (preparation) await prepare(dependencies, environmentPath, place, report, preparation.approved, notes)
   // Erst danach abgebrochen: `claude` startet nicht mehr.
@@ -502,7 +508,8 @@ export async function provisionChatWorktree(
   root: AbsolutePath,
   worktree: Extract<WorktreeRequest, { kind: 'new' }>,
   page: Page,
-  signal: AbortSignal
+  signal: AbortSignal,
+  permitted: (folder: string) => boolean
 ) {
   const done = dependencies.terminals.beginStart(
     page,
@@ -511,9 +518,17 @@ export async function provisionChatWorktree(
     startFolders(dependencies.worktrees, root, worktree)
   )
   const notes: StartNotes = {}
-  const report: StartReport = { hold: done.hold, progress: () => {}, output: () => {}, copyNote: () => {}, signal }
+  const report: StartReport = {
+    hold: done.hold,
+    progress: () => {},
+    output: () => {},
+    copyNote: () => {},
+    signal,
+    permitted
+  }
   try {
     const place = await placeWithWorktree(dependencies, root, worktree, report, notes)
+    if (!permitted(place.path)) throw new Failed('invalid-input', messages().failures.common.executionDenied)
     return {
       ok: true as const,
       path: place.path,

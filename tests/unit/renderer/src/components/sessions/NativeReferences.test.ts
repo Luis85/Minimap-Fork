@@ -58,6 +58,21 @@ async function setup() {
   }
   return { ...result, field, type }
 }
+it('behält beim erneuten Öffnen des Katalogs den ausgewählten Skill-Stand bis zur neuen Auswahl', async () => {
+  const { api, field, type, wrapper } = await setup()
+  api.native.skills.mockResolvedValueOnce({ value: ['review'], versions: [{ id: 'review', version: 'first' }] })
+  await type('/rev')
+  await field.trigger('keydown', { key: 'Enter' })
+  const draft = useNativeChatStore().draftFor(sessionId)
+  expect(draft.references).toEqual([{ kind: 'skill', id: 'review', version: 'first' }])
+  api.native.skills.mockResolvedValueOnce({ value: ['review'], versions: [{ id: 'review', version: 'second' }] })
+  await wrapper.get('.add').trigger('click')
+  await wrapper.get('.tabs button:nth-child(2)').trigger('click')
+  await flushPromises()
+  expect(draft.references).toEqual([{ kind: 'skill', id: 'review', version: 'first' }])
+  await wrapper.get('[role=option]').trigger('click')
+  expect(draft.references).toEqual([{ kind: 'skill', id: 'review', version: 'second' }])
+})
 it('ersetzt nur den aktiven Suchtext, filtert und schließt bei Escape ohne Senden', async () => {
   const { wrapper, api, field, type } = await setup()
   await type('Teste @src/')
