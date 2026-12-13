@@ -64,7 +64,7 @@ function keydown(event: KeyboardEvent): void {
     <span class="line session" :class="statusClass(row.status)" :title="row.statusWord">
       <span v-if="row.hasSession" class="status-dot" aria-hidden="true"></span>
       <span class="session-title">{{ row.session }}</span>
-      <span v-if="row.statusWord" class="visually-hidden">, {{ row.statusWord }}</span>
+      <span v-if="row.statusWord" class="status-word">{{ row.statusWord }}</span>
       <span v-if="row.openNotes" class="open">{{ row.openNotes }}</span>
     </span>
   </li>
@@ -137,6 +137,10 @@ function keydown(event: KeyboardEvent): void {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.status-word {
+  flex: none;
 }
 
 .open {
