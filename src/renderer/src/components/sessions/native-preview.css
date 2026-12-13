@@ -103,3 +103,35 @@ details textarea {
     padding-inline: 6px;
   }
 }
+
+.view :deep(.stage-state) {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+}
+.view :deep(.state-card) {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: min(420px, 100%);
+  text-align: center;
+}
+.view :deep(.state-card h2) {
+  margin: 0;
+  font-size: var(--text-l);
+}
+.view :deep(.addr) {
+  margin: 0;
+  color: var(--muted);
+  font: var(--text-s) var(--mono);
+  overflow-wrap: anywhere;
+}
+.view :deep(.row-buttons) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
