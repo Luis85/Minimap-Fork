@@ -51,7 +51,8 @@ export function pageAnchors(notes: readonly NoteEntry[], place: SearchPlace): Pa
   for (const note of notes) {
     if (note.kind !== 'editable' || !note.targets?.length) continue
     if (note.prototype !== place.prototypeId || note.route !== place.route) continue
-    anchors.push(...note.targets.map((target) => anchorFactsOf(note, target)))
+    const group = owners.length
+    anchors.push(...note.targets.map((target) => ({ ...anchorFactsOf(note, target), group })))
     owners.push({ id: note.id, count: note.targets.length })
   }
   return { anchors, owners }

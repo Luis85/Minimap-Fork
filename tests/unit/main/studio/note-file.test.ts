@@ -121,6 +121,14 @@ describe('Text einer Rückmeldung (Spike 07 §1, §2)', () => {
       kind: 'ok',
       note: { revision: 3, targets, pageKeys: ['create', 'search'], comment: expect.any(String) }
     })
+    // Ein bestätigtes Ziel ohne Schlüssel (design-studio/19) steht als `confirmed: true`; alte Dateien ohne bleiben gültig.
+    const confirmed = [{ role: 'link', name: 'Berichte', tag: 'a', confirmed: true as const }]
+    const accepted = patchNoteText(source, { targets: confirmed })
+    expect('text' in accepted && accepted.text).toContain('confirmed: true')
+    expect('text' in accepted && readNoteText(accepted.text)).toMatchObject({ note: { targets: confirmed } })
+    expect(readNoteText(source)).toMatchObject({
+      note: { targets: [expect.not.objectContaining({ confirmed: true })] }
+    })
     const keyless = patchNoteText(source, { targets })
     expect(readNoteText('text' in keyless ? keyless.text : '')).toMatchObject({ note: { pageKeys: undefined } })
     expect(patchNoteText(source, { targets: [] })).toEqual({ reason: 'invalid-fields' })

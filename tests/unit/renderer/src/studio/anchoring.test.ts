@@ -72,6 +72,8 @@ describe('Suche der Seite', () => {
       { id: 'an-5', count: 1 }
     ])
     expect(anchors.map((anchor) => anchor.name)).toEqual(['A', 'B', 'A'])
+    // Doppelte Treffer zählen nur unter den Zielen derselben Rückmeldung (S11).
+    expect(anchors.map((anchor) => anchor.group)).toEqual([0, 0, 1])
     const byNote = matchesByNote(owners, [match('attached'), match('missing'), match('suggested')])
     expect(byNote.get('an-1')?.map((item) => item.state)).toEqual(['attached', 'missing'])
     expect(byNote.get('an-5')?.map((item) => item.state)).toEqual(['suggested'])

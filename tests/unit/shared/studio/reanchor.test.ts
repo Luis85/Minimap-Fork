@@ -109,6 +109,9 @@ describe('Entscheidung (S3)', () => {
   it('ab 45 Vorschlag, mehrdeutig nur wenn auch der Zweite ≥ 45 liegt; darunter fehlt', () => {
     expect(decide([scored(60), scored(44.9)])).toBe('suggested')
     expect(decide([scored(60), scored(45)])).toBe('ambiguous')
+    // Spike 05 „Folgen für Ticket 19“ Punkt 1: mehrdeutig nur bei Abstand < 30; 80 gegen 50 bleibt Vorschlag.
+    expect(decide([scored(80), scored(50)])).toBe('suggested')
+    expect(decide([scored(80), scored(50.1)])).toBe('ambiguous')
     expect(decide([scored(44.9)])).toBe('missing')
     expect(decide([])).toBe('missing')
   })
@@ -117,6 +120,26 @@ describe('Entscheidung (S3)', () => {
     const keyless = anchor({ testId: undefined })
     const [match] = reanchor([keyless], page([element({ testId: undefined })]))
     expect(match).toMatchObject({ state: 'suggested', hidden: false })
+  })
+
+  it('ein bestätigtes Ziel ohne Schlüssel gilt als gefunden, solange genau ein Element seinen Abdruck trägt', () => {
+    const confirmed = anchor({ testId: undefined, confirmed: true })
+    const same = element({ testId: undefined, box: { ...box, x: 400 } })
+    const [found] = reanchor([confirmed], page([same]))
+    expect(found).toMatchObject({
+      state: 'attached',
+      hidden: false,
+      candidates: [{ backendNodeId: same.backendNodeId }]
+    })
+    const renamed = reanchor([confirmed], page([element({ testId: undefined, name: '+ Neu anlegen' })]))
+    expect(renamed[0]?.state).toBe('suggested')
+    const twice = reanchor([confirmed], page([element({ testId: undefined }), element({ testId: undefined })]))
+    expect(twice[0]?.state).toBe('ambiguous')
+    const keyed = reanchor(
+      [anchor({ confirmed: true })],
+      page([element({ name: 'Kunde anlegen' }), element({ testId: 'x' })])
+    )
+    expect(keyed[0]?.candidates[0]?.name).toBe('Kunde anlegen')
   })
 })
 
@@ -158,6 +181,17 @@ describe('Regeln aus dem Korpus (S3, S11)', () => {
     const [first, second] = reanchor([anchor(), anchor({ name: '+ Neu', classes: [] })], page([shared]))
     expect(first?.state).toBe('ambiguous')
     expect(second?.state).toBe('ambiguous')
+  })
+
+  it('zwei Rückmeldungen am selben Element bleiben beide automatisch; nur Ziele einer Rückmeldung zählen doppelt', () => {
+    const shared = element()
+    const notes = reanchor([anchor({ group: 0 }), anchor({ group: 1 })], page([shared]))
+    expect(notes.map((match) => match.state)).toEqual(['attached', 'attached'])
+    const one = reanchor(
+      [anchor({ group: 0 }), anchor({ group: 0, classes: [] }), anchor({ group: 1 })],
+      page([shared])
+    )
+    expect(one.map((match) => match.state)).toEqual(['ambiguous', 'ambiguous', 'attached'])
   })
 })
 
