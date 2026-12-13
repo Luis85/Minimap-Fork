@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import {
   MAX_TARGETS,
@@ -8,6 +9,7 @@ import {
   targetName,
   toggleTarget
 } from '@src/shared/browser-marking'
+import { browser } from '@src/shared/contract/browser'
 
 const node = (backendNodeId: number, documentEpoch = 1) => ({ backendNodeId, documentEpoch })
 
@@ -106,5 +108,22 @@ describe('Bereich eingeben (design-studio/14)', () => {
     expect(readAreaFields(fields('0', '0', '8', '8'), viewport)).toEqual({ x: 0, y: 0, width: 8, height: 8 })
     expect(readAreaFields(fields('300', '0', '91', '10'), viewport)).toBe('outside')
     expect(readAreaFields(fields('0', '800', '10', '45'), viewport)).toBe('outside')
+  })
+})
+
+describe('Bereich der Aufnahme am Vertrag (design-studio/14)', () => {
+  const accepts = (rect: object) => v.safeParse(browser.capture.input, { tabId: 't1', documentEpoch: 1, rect }).success
+
+  it('nimmt einen Bereich ab 8 × 8 an', () => {
+    expect(accepts({ x: 0, y: 0, width: 8, height: 8 })).toBe(true)
+    expect(accepts({ x: 10, y: 20, width: 1920, height: 1440 })).toBe(true)
+  })
+
+  it('weist zu kleine, negative und übergroße Bereiche ab', () => {
+    expect(accepts({ x: 0, y: 0, width: 7, height: 8 })).toBe(false)
+    expect(accepts({ x: 0, y: 0, width: 8, height: 0 })).toBe(false)
+    expect(accepts({ x: -1, y: 0, width: 8, height: 8 })).toBe(false)
+    expect(accepts({ x: 0, y: 0, width: 1_000_000, height: 8 })).toBe(false)
+    expect(accepts({ x: 0, y: 900_000, width: 8, height: 8 })).toBe(false)
   })
 })

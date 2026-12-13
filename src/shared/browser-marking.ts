@@ -17,6 +17,11 @@ export const MAX_TARGET_NAME = 120
 export const MAX_CANDIDATES = 200
 /** Ein Bereich ist mindestens so groß, in CSS-Pixeln der Seite (Konzept, Clickdummy C04). */
 const MIN_AREA = 8
+/**
+ * Größte Kante eines Bereichs in CSS-Pixeln: mehr zeigt keine View (größte
+ * Textur von Chromium); der Viewport selbst ist kleiner.
+ */
+const MAX_AREA = 16_384
 
 /** Ein Rechteck in CSS-Pixeln der Seite. */
 export interface PageRect {
@@ -78,6 +83,18 @@ const coordinate = v.pipe(v.number(), v.minValue(-1_000_000), v.maxValue(1_000_0
 const length = v.pipe(v.number(), v.minValue(0), v.maxValue(1_000_000))
 const nodeId = v.pipe(v.number(), v.integer(), v.minValue(0))
 export const pageRectSchema = v.object({ x: coordinate, y: coordinate, width: length, height: length })
+
+/**
+ * Ein Bereich der Aufnahme, wie ihn die Oberfläche schickt (design-studio/14):
+ * ganz im Bild ab dem Ursprung, mindestens `MIN_AREA` × `MIN_AREA`, höchstens
+ * `MAX_AREA` je Kante. Der Hauptprozess traut dem Rechteck sonst nicht.
+ */
+const areaEdge = v.pipe(v.number(), v.minValue(MIN_AREA), v.maxValue(MAX_AREA))
+const areaOffset = v.pipe(v.number(), v.minValue(0), v.maxValue(MAX_AREA))
+export const captureRectSchema = v.pipe(
+  v.object({ x: areaOffset, y: areaOffset, width: areaEdge, height: areaEdge }),
+  v.check((rect) => rect.x + rect.width <= MAX_AREA && rect.y + rect.height <= MAX_AREA)
+)
 const viewportSizeSchema = v.object({ width: length, height: length })
 
 const elementAnchorSchema = v.object({
