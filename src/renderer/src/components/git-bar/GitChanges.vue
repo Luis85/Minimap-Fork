@@ -5,20 +5,51 @@
  * dann „Vorgemerkt“ und „Geändert“, getrennt nur, wenn etwas vorgemerkt ist.
  * Ein Klick öffnet den Diff im Feld. Platz für Knöpfe am Kopf (`actions`).
  */
-import { computed } from 'vue'
+import { computed, shallowRef } from 'vue'
+import type { FolderSession } from '../../../../shared/git/main-folder-sessions'
 import { sameDiffTarget, type GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { changeGroups } from '../../git-bar/file-rows'
+import { stashOutcomeText } from '../../git-bar/stash-rows'
+import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
+import { useGitStashesStore } from '../../stores/git-stashes'
+import AppIcon from '../ui/AppIcon.vue'
 import GitBarSection from './GitBarSection.vue'
 import GitFileRow from './GitFileRow.vue'
+import GitStashCreateDialog from './GitStashCreateDialog.vue'
 
 const props = defineProps<{ state: WorkingState; shownDiff: GitDiffTarget | undefined }>()
 const emit = defineEmits<{ open: [target: GitDiffTarget] }>()
 
 const t = useMessages()
 const checkout = useGitCheckoutStore()
+const actions = useGitActionsStore()
+const stashes = useGitStashesStore()
+const stashDialog = shallowRef<{ sessions: FolderSession[]; error?: string }>()
+const hasUntracked = computed(() => props.state.changes.some((file) => file.change === 'untracked'))
+
+async function openStashDialog(): Promise<void> {
+  if (props.state.changes.length === 0 || actions.running) return
+  const sessions = actions.needsGuard({ kind: 'stash-push' }) ? await actions.sessionsInFolder() : []
+  stashDialog.value = { sessions }
+}
+
+async function submitStash(message: string): Promise<void> {
+  const result = await stashes.create(message)
+  if (result.ok) {
+    stashDialog.value = undefined
+    return
+  }
+  if (stashDialog.value) {
+    const word = stashOutcomeText(result.reason)
+    stashDialog.value = {
+      ...stashDialog.value,
+      error: result.gitMessage ? `${word} — ${result.gitMessage}` : word
+    }
+  }
+}
 const groups = computed(() => changeGroups(props.state.changes))
 const operation = computed(() => checkout.checkout?.operation ?? null)
 const lists = computed(() =>
@@ -41,7 +72,19 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
     :title="t.gitBar.changes.title"
     :count="state.changes.length > 0 ? state.changes.length : undefined"
   >
-    <template #actions><slot name="actions"></slot></template>
+    <template #actions>
+      <button
+        type="button"
+        class="icon-button"
+        :disabled="state.changes.length === 0 || !!actions.running"
+        :aria-label="t.gitStashes.create.button"
+        :title="t.gitStashes.create.button"
+        @click="openStashDialog"
+      >
+        <AppIcon name="archive" />
+      </button>
+      <slot name="actions"></slot>
+    </template>
     <p v-if="operation" class="operation">{{ t.gitBar.changes.operation[operation] }}</p>
     <p v-if="state.changes.length === 0" class="clean">{{ t.gitBar.changes.clean }}</p>
     <template v-for="list in lists" :key="list.key">
@@ -57,6 +100,16 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
       </ul>
     </template>
   </GitBarSection>
+  <GitStashCreateDialog
+    v-if="stashDialog"
+    :changes-count="state.changes.length"
+    :has-untracked="hasUntracked"
+    :sessions="stashDialog.sessions"
+    :busy="!!actions.running"
+    :error="stashDialog.error"
+    @close="stashDialog = undefined"
+    @submit="submitStash"
+  />
 </template>
 
 <style scoped>
