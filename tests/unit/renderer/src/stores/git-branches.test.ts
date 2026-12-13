@@ -75,7 +75,7 @@ describe('Branch-Store der Git-Leiste (git-integration/11)', () => {
   })
 
   it('fragt vor dem Wechsel nach laufenden Sessions im Ordner und nennt sie (I4)', async () => {
-    api.gitActions.sessionsInFolder.mockResolvedValueOnce([{ id: sid('s1'), title: 'Leiste bauen', status: 'working' }])
+    api.gitActions.sessionsInFolder.mockResolvedValueOnce([{ id: sid('s1'), title: 'Leiste bauen', status: 'running' }])
     const store = useGitBranchesStore()
     const dialogs = useDialogsStore()
 

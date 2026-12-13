@@ -14,6 +14,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { gitDiffOf } from '../../frame/main-view'
 import { useDrawerStore } from '../../stores/drawer'
 import { useGitBarStore } from '../../stores/git-bar'
+import { useGitBranchesStore } from '../../stores/git-branches'
 import { useGitHistoryStore } from '../../stores/git-history'
 import { useGitSyncStore } from '../../stores/git-sync'
 import { useGitWorkingStore } from '../../stores/git-working'
@@ -21,9 +22,11 @@ import { useViewStore } from '../../stores/view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import SidebarResizer from '../frame/SidebarResizer.vue'
 import GitBarHeader from './GitBarHeader.vue'
+import GitBranchMenu from './GitBranchMenu.vue'
 import GitChanges from './GitChanges.vue'
 import GitCommitField from './GitCommitField.vue'
 import GitHistory from './GitHistory.vue'
+import GitNewBranchDialog from './GitNewBranchDialog.vue'
 import GitStashes from './GitStashes.vue'
 import GitRemoteDialog from './GitRemoteDialog.vue'
 import GitRunBar from './GitRunBar.vue'
@@ -31,6 +34,7 @@ import GitSyncActions from './GitSyncActions.vue'
 
 const t = useMessages()
 const bar = useGitBarStore()
+const branches = useGitBranchesStore()
 const working = useGitWorkingStore()
 const history = useGitHistoryStore()
 const sync = useGitSyncStore()
@@ -73,6 +77,9 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
       :value-text="t.sidebar.resizer.value"
     />
     <GitBarHeader :state="state" @close="bar.close()">
+      <template v-if="state" #branch="{ label }">
+        <GitBranchMenu :label="label" :state="state" />
+      </template>
       <template v-if="state" #actions>
         <GitSyncActions :state="state" />
       </template>
@@ -98,6 +105,7 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
     </div>
     <slot name="bottom"><GitCommitField v-if="state" :state="state" /></slot>
     <GitRemoteDialog v-if="sync.remotePicker" :picker="sync.remotePicker" />
+    <GitNewBranchDialog v-if="state && branches.newBranchOpen" :state="state" />
   </aside>
 </template>
 
