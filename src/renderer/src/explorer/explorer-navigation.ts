@@ -43,6 +43,14 @@ export function pageTarget(
     : nextSelectable(rows, Math.max(index - page, 0), 1)
 }
 
+/**
+ * Springt die Taste per Tippen? Nur ein einzelnes Zeichen, und nicht `/`: Kein Name
+ * enthält es, und im Reiter „Files“ öffnet es die Suche mit „Dateien“ (app-rahmen/63).
+ */
+export function jumpsByTyping(key: string): boolean {
+  return [...key].length === 1 && key !== '/'
+}
+
 /** Wie in jedem Datei-Baum: Wer tippt, springt zum ersten Eintrag mit diesem Anfang. */
 export class TypeAhead {
   private readonly word: TypedWord

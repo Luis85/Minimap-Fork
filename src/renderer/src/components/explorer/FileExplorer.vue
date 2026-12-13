@@ -5,7 +5,14 @@ import { useMessages } from '../../composables/use-i18n'
 import { measureAfterPaint } from '../../util/performance'
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { startFileDrag } from '../../explorer/file-drag'
-import { isDeleteKey, nextSelectable, pageSize, scrollTopToShow, TypeAhead } from '../../explorer/explorer-navigation'
+import {
+  isDeleteKey,
+  jumpsByTyping,
+  nextSelectable,
+  pageSize,
+  scrollTopToShow,
+  TypeAhead
+} from '../../explorer/explorer-navigation'
 import {
   clickOutcome,
   cursorRowIndex,
@@ -304,8 +311,7 @@ function otherKeyUsed(event: KeyboardEvent, index: number, row: EntryRow): boole
       selection.value = []
       return true
     default:
-      // `/` öffnet die Suche mit „Dateien“ (SidePanel.vue, app-rahmen/63); kein Name enthält es.
-      if ([...event.key].length !== 1 || event.key === '/') return false
+      if (!jumpsByTyping(event.key)) return false
       jumpByTyping(event.key, index)
       return true
   }
