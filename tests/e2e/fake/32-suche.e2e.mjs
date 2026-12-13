@@ -64,7 +64,9 @@ nordlicht(({ openProject, startPage }) => {
     test('Enter führt eine Aktion aus: „Feature Backlog“', async () => {
       await openProject()
       await lupe().click()
+      await expect(field()).toBeFocused()
       await keys('feature backlog')
+      await expect(field()).toHaveValue('feature backlog')
       await expect(find('[role="option"][aria-selected="true"] .name', search())).toHaveText(
         'Feature Backlog',
         innerText
