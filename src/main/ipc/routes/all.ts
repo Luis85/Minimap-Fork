@@ -53,7 +53,11 @@ import { routeInboxJobs } from './inbox-jobs'
 import { routeInboxAccess } from './inbox-access'
 import type { InboxAccess } from '../../agent-inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
+import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
+import type { ChatPreview } from '../../browser'
+import { routeBrowser } from './browser'
+import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
@@ -68,6 +72,7 @@ import { routeWorkflow } from './workflow'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
+  preview: ChatPreview
   platform: HostPlatform
   cli: ClaudeCli
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
@@ -201,6 +206,32 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { scopeOf } = scopes
   const host = platform.id
   const setupAllowed = setupPolicy(parts)
+  const newSessionParts: NewSessionRouteDependencies = {
+    chatAllowed: setupAllowed,
+    terminalAllowed: parts.policy?.terminal,
+    platform,
+    cli,
+    data,
+    files,
+    sessionIdOf,
+    pty,
+    terminals,
+    appData,
+    registry,
+    log,
+    worktrees: parts.worktrees
+  }
+  const shellParts = {
+    platform,
+    terminals,
+    registry,
+    files,
+    scopeOf,
+    worktrees: parts.worktrees,
+    direct: parts,
+    pathPlatform: pathPlatformFor(host)
+  }
+  const jobs = scheduledChecks(parts)
   return disposeAll(
     [
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
@@ -210,7 +241,17 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeInboxJobs(router, parts),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
-      routeNative(router, parts.nativeSessions, registry, scopeOf),
+      jobs,
+      routeBrowser(router, parts.preview.studio, registry),
+      routeNative(
+        router,
+        parts.nativeSessions,
+        registry,
+        scopeOf,
+        chatTerminal(newSessionParts, shellParts),
+        jobs,
+        parts.preview
+      ),
       routeProviders(
         router,
         parts.providers,
@@ -221,21 +262,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         system.dialog,
         list?.invalidateSessionMetadata
       ),
-      routeNewSession(router, {
-        chatAllowed: setupAllowed,
-        terminalAllowed: parts.policy?.terminal,
-        platform,
-        cli,
-        data,
-        files,
-        sessionIdOf,
-        pty,
-        terminals,
-        appData,
-        registry,
-        log,
-        worktrees: parts.worktrees
-      }),
+      routeNewSession(router, newSessionParts),
       routeExplorer(router, {
         host,
         files,
@@ -317,16 +344,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         pty,
         terminalAllowed: parts.policy?.attach
       }),
-      routeShell(router, {
-        platform,
-        terminals,
-        registry,
-        files,
-        scopeOf,
-        worktrees: parts.worktrees,
-        direct: parts,
-        pathPlatform: pathPlatformFor(host)
-      }),
+      routeShell(router, shellParts),
       routeSessions(router, {
         ...sessions,
         resume: { ...sessions?.resume, terminalAllowed: parts.policy?.terminal },

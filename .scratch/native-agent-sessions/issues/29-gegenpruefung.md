@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -13,3 +13,20 @@
 - [ ] Befunde im Ausgangschat nachvollziehbar darstellen und ausgewählte Anmerkungen als bearbeitbaren Entwurf übernehmen.
 
 ## Comments
+
+Die Gegenprüfung liest die ausgewählten Belege vor dem Start erneut. Mit lokalen Daten für abweichende Dateifassungen, Konten, Beobachter und Übernahme einzelner Befunde geprüft. Die Befunde bleiben bis zum Senden bearbeitbar. Keine Live-Modellaufrufe und keine Paketprüfung.
+
+Erster Lauf von `npm run check` im Schritt `npm test` mit vier fehlgeschlagenen Regeltests. Nach der Korrektur bestanden alle 28 gezielt erneut ausgeführten Tests.
+
+```text
+FAIL tests/lint/feste-texte.test.ts > kommt nur aus dem Katalog
+NativePreview.vue:262: placeholder="http://localhost:3000"
+NativePreviewServer.vue:30: npm run
+FAIL tests/lint/gestaltung.test.ts > keine feste Farbe und keine feste Schrift außerhalb von styles/tokens.css
+native-preview.css:77: font-family: monospace;
+FAIL tests/lint/reichweite-der-shells.test.ts > nur die benannten Ansichten und Aktionen für Shells lesen ihren Store
++ "stores/native-handoff.ts"
+FAIL tests/lint/ergebnisformen.test.ts > nennt die Abweichler vom Muster, die Liste schrumpft nur
++ "AutomationResult"
+Tests  4 failed | 10552 passed | 40 skipped (10596)
+```

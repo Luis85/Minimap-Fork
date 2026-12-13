@@ -6,6 +6,7 @@
 
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
 export const APP_FILES = {
+  browserTabs: 'browser-tabs.json',
   settings: 'settings.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
@@ -13,6 +14,7 @@ export const APP_FILES = {
   workflow: 'workflow.json',
   startedFrom: 'started-from.json',
   nativeSessions: 'native-sessions.json',
+  nativeAutomations: 'native-automations.json',
   layouts: 'layouts.json',
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',

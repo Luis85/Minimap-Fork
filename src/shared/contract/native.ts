@@ -7,12 +7,16 @@ import {
   nativeSteer,
   nativeMessage
 } from '../sessions/native-provider'
+import { handoffDraft, handoffFolder, handoffInfo, handoffRequest, destination } from '../sessions/native-handoff'
 import { planAction } from '../sessions/native-plan'
 import { draftWrite, savedDraft } from '../sessions/native-draft'
 import { nativeReview } from '../sessions/native-review'
+import { previewRequest, previewState } from '../sessions/native-preview'
 import { inventory } from '../sessions/native-inventory'
+import { automationCommand, automationList, automationNotice } from '../sessions/native-automation'
 import { historyQuery, historyPage } from '../sessions/provider-history'
 import { changeQuery, changeRequest, nativeChangesResult } from '../sessions/native-changes'
+import { teamState, teamLaunch, teamEvidence } from '../sessions/native-team'
 import { gitQuery, gitRequest, gitStatus, gitOutcome } from '../sessions/native-git'
 import { nativeEvent, nativeSnapshot } from '../sessions/native-session'
 import {
@@ -78,6 +82,7 @@ const draft = v.strictObject({
 export type NativeDraft = v.InferOutput<typeof draft>
 
 export const native = {
+  preview: request('native.preview', { in: previewRequest, out: reply(previewState) }),
   discover: request('native.discover', {
     in: v.strictObject({ sessionId, query: historyQuery }),
     out: reply(historyPage),
@@ -93,6 +98,9 @@ export const native = {
   rename: request('native.rename', { in: v.strictObject({ sessionId, name }), out: accepted }),
   files: request('native.files', { in: sessionId, out: reply(v.array(filledEntry)), reads: true }),
   inventory: request('native.inventory', { in: sessionId, out: reply(inventory), reads: true }),
+  automations: request('native.automations', { in: sessionId, out: reply(automationList), reads: true }),
+  automation: request('native.automation', { in: automationCommand, out: reply(automationList) }),
+  automationNotice: event('native.automation-notice', automationNotice),
   skills: request('native.skills', {
     in: sessionId,
     out: v.union([
@@ -114,8 +122,19 @@ export const native = {
     in: v.union([providerId, v.strictObject({ providerId, folder: identifier })]),
     out: current
   }),
+  saveTransfer: request('native.save-transfer', { in: handoffDraft, out: accepted }),
+  transfer: request('native.transfer', { in: handoffRequest, out: reply(destination) }),
+  transferInfo: request('native.transfer-info', { in: sessionId, out: reply(handoffInfo), reads: true }),
+  terminalSource: request('native.terminal-source', { in: identifier, out: reply(destination), reads: true }),
   fork: request('native.fork', {
-    in: v.strictObject({ sessionId, commandId: identifier, sequence, text: nativeMessage.prompt, name }),
+    in: v.strictObject({
+      sessionId,
+      commandId: identifier,
+      sequence,
+      text: nativeMessage.prompt,
+      name,
+      folder: v.optional(handoffFolder)
+    }),
     out: current
   }),
   resume: request('native.resume', { in: sessionId, out: current }),
@@ -127,6 +146,9 @@ export const native = {
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
   changes: request('native.changes', { in: changeQuery, out: reply(nativeChangesResult), reads: true }),
+  team: request('native.team', { in: sessionId, out: reply(teamState), reads: true }),
+  teamEvidence: request('native.team-evidence', { in: changeQuery, out: reply(teamEvidence), reads: true }),
+  teamLaunch: request('native.team-launch', { in: teamLaunch, out: reply(sessionId) }),
   changeFile: request('native.change-file', { in: changeRequest, out: accepted }),
   gitStatus: request('native.git-status', { in: gitQuery, out: reply(gitStatus), reads: true }),
   gitAction: request('native.git-action', { in: gitRequest, out: reply(gitOutcome) }),

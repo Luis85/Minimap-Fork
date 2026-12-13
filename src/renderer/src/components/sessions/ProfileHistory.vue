@@ -1,14 +1,39 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
+import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
+import { useNativeChatStore } from '../../stores/native-chat'
 import type { SessionId } from '../../../../shared/brands'
-import type { HistoryMessage, HistoryPage, HistoryQuery } from '../../../../shared/sessions/provider-history'
+import type { HistoryPage, HistoryQuery } from '../../../../shared/sessions/provider-history'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { groupHistory } from '../../sessions/reading'
 import ProfileHistoryList from './ProfileHistoryList.vue'
-import ReadingRow from './ReadingRow.vue'
+import ProfileHistoryRows from './ProfileHistoryRows.vue'
 
-const props = defineProps<{ sessionId: SessionId }>()
+const props = defineProps<{ sessionId: SessionId; snapshot?: NativeSnapshot | undefined; disabled?: boolean }>()
+const NativeHandoff = defineAsyncComponent(() => import('./NativeHandoff.vue'))
+const handoff = ref(false)
+const selected = ref<number[]>([])
+const draft = useNativeChatStore().draftFor(props.sessionId)
+const excerpt = computed(() =>
+  history.value?.items
+    .filter((_, index) => selected.value.includes(index))
+    .map((item) => item.text)
+    .join('\n\n')
+)
+const transfer = computed(() =>
+  handoff.value && props.snapshot
+    ? {
+        snapshot: props.snapshot,
+        draft,
+        rows: [],
+        texts: new Map<string, string>(),
+        title: t.value.title,
+        excerpt: excerpt.value,
+        disabled: !!props.disabled
+      }
+    : undefined
+)
+
 const emit = defineEmits<{ close: [] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.discovery)
@@ -20,20 +45,6 @@ const list = shallowRef<Extract<HistoryPage, { kind: 'list' }>>()
 const history = shallowRef<Extract<HistoryPage, { kind: 'history' }>>()
 const next = computed(() => (history.value ? history.value.next : list.value?.next))
 const empty = computed(() => !next.value && !(history.value ?? list.value)?.items.length)
-const plain = new Map<string, string | null>()
-
-function row(item: HistoryMessage) {
-  if (item.kind === 'user' || item.kind === 'assistant')
-    return groupHistory([{ kind: 'message', role: item.kind, text: item.text }])[0]
-  if (item.kind === 'tool') return groupHistory([{ kind: 'tool', name: t.value.tool, subagent: false }])[0]
-  return undefined
-}
-const rows = computed(() =>
-  history.value?.items.map((item) => ({
-    reading: row(item),
-    notice: item.kind === 'approval' || item.kind === 'failure' ? t.value[item.kind] : t.value.other
-  }))
-)
 async function load(query: HistoryQuery) {
   if (busy.value) return
   busy.value = true
@@ -60,6 +71,7 @@ async function load(query: HistoryQuery) {
 }
 function leave() {
   if (history.value) {
+    selected.value = []
     history.value = undefined
     failed.value = false
   } else emit('close')
@@ -76,12 +88,15 @@ onMounted(() => {
       <strong>{{ t.title }}</strong>
     </div>
     <p>{{ t.detail }}</p>
-    <div v-if="history">
-      <template v-for="(record, index) in rows" :key="index">
-        <ReadingRow v-if="record.reading" :row="record.reading" :rendered="plain" :assistant="t.assistant" />
-        <p v-else>{{ record.notice }}</p>
-      </template>
-    </div>
+    <NativeHandoff v-if="transfer" v-bind="transfer" @close="handoff = false" />
+    <ProfileHistoryRows
+      v-if="history"
+      :items="history.items"
+      :transferable="!!snapshot"
+      :disabled="!!disabled"
+      v-model="selected"
+      @handoff="handoff = true"
+    />
     <ProfileHistoryList v-else :list="list" :busy="busy" :archived="archived" @load="load" />
     <p v-if="busy" role="status">{{ messages.nativeChat.loading }}</p>
     <p v-else-if="failed" role="alert">{{ t.unavailable }}</p>

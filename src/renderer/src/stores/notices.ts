@@ -147,10 +147,15 @@ export const useNoticesStore = defineStore('notices', () => {
     const found = ofKind('stop')
     return found?.subject && { sessionId: found.subject, title: found.text, success: found.tone === 'success' }
   })
+  /** Der Stapel unten rechts (`OperationStack.vue`) ist zu sehen; er liegt dann auch über der Seite im Studio. */
+  const stackShown = computed(
+    () => !!pendingStops.size || !!stopNotice.value || !!ofKind('window') || !!ofKind('link-failed')
+  )
 
   return {
     items,
     ofKind,
+    stackShown,
     show,
     close,
     closeKind,

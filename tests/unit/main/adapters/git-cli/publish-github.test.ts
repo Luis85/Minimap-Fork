@@ -98,8 +98,8 @@ it('liest Prüfungen, ältere Statusmeldungen und Rückmeldungen ausschließlich
       number: 33,
       partial: false,
       items: [
-        { kind: 'check', heading: 'Tests · failure', body: 'Failed' },
-        { kind: 'check', heading: 'build · success' },
+        { kind: 'check', heading: 'Tests · failure', body: 'Failed', checkState: 'failed' },
+        { kind: 'check', heading: 'build · success', checkState: 'passed' },
         { kind: 'review', body: 'Review' },
         { kind: 'comment', heading: 'dev · a.ts:9', body: 'Rückfrage' },
         { kind: 'comment', body: 'Weitere Details' }

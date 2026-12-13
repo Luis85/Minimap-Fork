@@ -7,7 +7,7 @@
  * ✕ schließt das Feld. „Terminal schließen“ steht im ⋯-Menü; bei einer
  * beendeten Shell steht „Neu öffnen“ in der Kopfzeile.
  */
-import { computed, useTemplateRef } from 'vue'
+import { computed, useTemplateRef, defineAsyncComponent } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
@@ -17,6 +17,7 @@ import { providerLabel } from '../../sessions/session-identity'
 import AppIcon from '../ui/AppIcon.vue'
 import PaneActions from '../frame/PaneActions.vue'
 
+const NativeTerminalLink = defineAsyncComponent(() => import('../sessions/NativeTerminalLink.vue'))
 const props = defineProps<{ shellId: string; pane: PaneId; current: boolean }>()
 
 const shells = useShellsStore()
@@ -51,6 +52,7 @@ defineExpose({ stage })
         </p>
       </div>
       <div class="end">
+        <NativeTerminalLink v-if="shell.agent" :id="shellId" />
         <button
           v-if="shell.state === 'ended' && !shell.agent"
           type="button"

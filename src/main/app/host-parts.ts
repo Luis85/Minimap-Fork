@@ -16,6 +16,9 @@ import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { codexProvider } from '../adapters/electron/codex-provider'
 import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
 import { electronAppShell } from '../adapters/electron/app-shell'
+import { electronBrowserHost } from '../adapters/electron/browser-host'
+import { createSourcePolicy } from '../adapters/electron/guest-policy'
+import { createDenyProxy } from '../adapters/electron/guest-proxy'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
@@ -54,6 +57,12 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
         directTerminal: (settings) => codexTerminal(settings, executable, () => platform.shellTerminal().env)
       }),
     files: environmentFiles,
+    browserHost: (log, consoleLine) =>
+      electronBrowserHost({
+        log,
+        consoleLine,
+        policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
+      }),
     watcher: fileWatcher,
     textSearch: ripgrepTextSearch,
     inboxJournal,

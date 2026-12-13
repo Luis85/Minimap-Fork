@@ -15,5 +15,11 @@ export const useNativeReviews = defineStore('native-reviews', () => {
   function publish(input: GitPublishRequest) {
     return api.native.gitAction(input)
   }
-  return { checked, apply, fork, publish }
+  function launch(input: Parameters<typeof api.native.teamLaunch>[0]) {
+    return api.native.teamLaunch(input)
+  }
+  function stopTask(input: Parameters<typeof api.native.interrupt>[0]) {
+    return api.native.interrupt(input)
+  }
+  return { checked, apply, fork, publish, launch, stopTask }
 })

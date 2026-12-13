@@ -26,7 +26,12 @@ async function target(files: ShellDependencies['files'], root: AbsolutePath, fol
 }
 
 /** Nur die lokale PTY bekommt eine ID. Ein späteres Öffnen bindet ausschließlich diese PTY wieder an. */
-export async function startDirect(parts: ShellDependencies, page: Page, input: Input): Promise<Output> {
+export async function startDirect(
+  parts: ShellDependencies,
+  page: Page,
+  input: Input,
+  handoff?: { cwd: AbsolutePath; permitted: () => boolean }
+): Promise<Output> {
   const { direct, registry, scopeOf } = parts
   const root = !page.isDestroyed() && registry.environmentOf(page)?.path
   if (!root) return { reason: 'no-environment' }
@@ -38,9 +43,14 @@ export async function startDirect(parts: ShellDependencies, page: Page, input: I
   if (!lease) return unavailable
   let started = false
   try {
-    const cwd = await target(parts.files, root, input.folder)
+    const choose = async () => {
+      if (!handoff || handoff.cwd === root) return target(parts.files, root, input.folder)
+      return parts.worktrees.rootsOf(root).includes(handoff.cwd) ? handoff.cwd : undefined
+    }
+    const cwd = await choose()
     if (!cwd) return missing
     const allowed = () =>
+      (!handoff || handoff.permitted()) &&
       scope.alive &&
       !page.isDestroyed() &&
       registry.environmentOf(page)?.path === root &&
@@ -49,7 +59,7 @@ export async function startDirect(parts: ShellDependencies, page: Page, input: I
     if (!allowed()) return denied
     const launch = await terminal.launch(cwd, {}, input.prompt)
     if ('reason' in launch || launch.value.startMarker !== null) return unavailable
-    if ((await target(parts.files, root, input.folder)) !== cwd) return missing
+    if ((await choose()) !== cwd) return missing
     if (!allowed()) return denied
     const use = parts.worktrees.reserveShellFolder(cwd)
     if (!use) return missing

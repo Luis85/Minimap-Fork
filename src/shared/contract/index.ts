@@ -2,6 +2,7 @@
 import type { HostInfo } from '../host'
 import type { Language } from '../i18n'
 import { app } from './app'
+import { browser } from './browser'
 import { canvas } from './canvas'
 import { clipboard } from './clipboard'
 import { entriesOf, type ApiOf } from './define'
@@ -27,6 +28,7 @@ import { terminal } from './terminal'
 import { workflow } from './workflow'
 
 export const contract = {
+  browser,
   app,
   environments,
   sessions,

@@ -67,6 +67,9 @@ export const failure = schemaOf<Failure>()(failureSchema)
  */
 export const fileProblemFields = { reason: v.picklist(FILE_REASONS), entry: v.string() }
 
+/** Auch Kopien über contextBridge stammen aus einem anderen Realm. */
+export const bytes = v.custom<Uint8Array>((value) => Object.prototype.toString.call(value) === '[object Uint8Array]')
+
 /** Ein Pfad, relativ zur Umgebung oder voll. */
 export const path = v.pipe(v.string(), v.maxLength(MAX_PATH))
 

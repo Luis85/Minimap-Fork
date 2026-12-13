@@ -101,27 +101,41 @@ function item(
   result: Feedback,
   kind: 'check' | 'review' | 'comment',
   heading: string,
-  body: string | null | undefined
+  body: string | null | undefined,
+  state?: string
 ) {
   const text = body ?? ''
   if (heading.length > 1024 || text.length > 4096) result.partial = true
   result.items.push({
     kind,
+    ...(state ? { checkState: checkState(state) } : {}),
     heading: heading.slice(0, 1024).replaceAll('\0', ''),
     body: text.slice(0, 4096).replaceAll('\0', '')
   })
+}
+function checkState(state: string) {
+  if (['failure', 'error', 'timed_out', 'cancelled', 'action_required', 'startup_failure', 'stale'].includes(state))
+    return 'failed' as const
+  return ['success', 'neutral', 'skipped'].includes(state) ? ('passed' as const) : ('pending' as const)
 }
 function collectChecks(result: Feedback, runs: unknown, legacy: unknown) {
   const modern = v.safeParse(checks, runs)
   if (modern.success) {
     if (modern.output.total_count > modern.output.check_runs.length) result.partial = true
     for (const job of modern.output.check_runs)
-      item(result, 'check', job.name + ' · ' + (job.conclusion ?? job.status), job.output?.summary)
+      item(
+        result,
+        'check',
+        job.name + ' · ' + (job.conclusion ?? job.status),
+        job.output?.summary,
+        job.conclusion ?? job.status
+      )
   } else result.partial = true
   const old = v.safeParse(statuses, legacy)
   if (old.success) {
     if (old.output.total_count > old.output.statuses.length) result.partial = true
-    for (const job of old.output.statuses) item(result, 'check', job.context + ' · ' + job.state, job.description)
+    for (const job of old.output.statuses)
+      item(result, 'check', job.context + ' · ' + job.state, job.description, job.state)
   } else result.partial = true
 }
 function collectReview(result: Feedback, data: unknown) {

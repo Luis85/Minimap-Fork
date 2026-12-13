@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -13,3 +13,20 @@
 - [ ] Element, Bildschirmaufnahme und ausgewählte Befunde bewusst an den richtigen Chat übergeben. Erneute Prüfung nach Änderungen ermöglichen und die Grenzen von Design Studio beachten.
 
 ## Comments
+
+Der Chat öffnet den temporären Prüftab aus Studio über eine explizite lokale Freigabe. Die IPC-Prüfung mit Claude-Testkonto belegt die Fensterbindung und die einmalige Bildübernahme. Den echten Electron-Host mit einer lokalen Seite bei 375 × 600, Elementauswahl, Klick, Konsolenausgabe und PNG geprüft. Skriptstarts und Abbruch mit Test-PTY geprüft. Nur npm-Skripte der unterstützten Namen werden angeboten. Die Webseite ist isoliert, das bestätigte Skript läuft mit Benutzerrechten. Keine Live-Modellaufrufe und keine Paketprüfung.
+
+Erster Lauf von `npm run check` im Schritt `npm test` mit vier fehlgeschlagenen Regeltests. Nach der Korrektur bestanden alle 28 gezielt erneut ausgeführten Tests.
+
+```text
+FAIL tests/lint/feste-texte.test.ts > kommt nur aus dem Katalog
+NativePreview.vue:262: placeholder="http://localhost:3000"
+NativePreviewServer.vue:30: npm run
+FAIL tests/lint/gestaltung.test.ts > keine feste Farbe und keine feste Schrift außerhalb von styles/tokens.css
+native-preview.css:77: font-family: monospace;
+FAIL tests/lint/reichweite-der-shells.test.ts > nur die benannten Ansichten und Aktionen für Shells lesen ihren Store
++ "stores/native-handoff.ts"
+FAIL tests/lint/ergebnisformen.test.ts > nennt die Abweichler vom Muster, die Liste schrumpft nur
++ "AutomationResult"
+Tests  4 failed | 10552 passed | 40 skipped (10596)
+```

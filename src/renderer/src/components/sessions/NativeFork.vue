@@ -43,6 +43,15 @@ function seed() {
   return ''
 }
 const text = ref(seed())
+const folders = ref<{ key: string; path: string }[]>([])
+const choice = ref('')
+const destination = computed(() => folders.value.find((item) => item.key === choice.value))
+async function loadFolders() {
+  const result = await api.native.folders().catch(() => undefined)
+  if (result && 'value' in result)
+    folders.value = result.value.filter((item) => !item.busy).map(({ key, path }) => ({ key, path }))
+}
+onMounted(() => void loadFolders())
 const tooLong = computed(() => text.value.length > MAX_PROMPT)
 const disabled = computed(
   () =>
@@ -81,6 +90,7 @@ async function create() {
     commandId: props.commandId,
     sequence,
     text: text.value,
+    ...(destination.value ? { folder: { ...destination.value } } : {}),
     name: (t.value.prefix + ' · ' + props.title).slice(0, 1000)
   })
   if ('reason' in reply) return false
@@ -124,6 +134,13 @@ async function apply() {
       <label><input type="checkbox" v-model="branch" />{{ t.branch }}</label>
       <template v-if="branch">
         <p>{{ t.detail }}</p>
+        <label
+          >{{ messages.nativeOptions.cwd }}
+          <select v-model="choice" class="fork-folder">
+            <option value="">{{ messages.nativeHandoff.sameFolder }}</option>
+            <option v-for="item in folders" :key="item.key" :value="item.key">{{ item.path }}</option>
+          </select>
+        </label>
         <textarea v-model="text" rows="6" :aria-label="t.preview" />
         <p role="alert" v-if="tooLong">{{ t.long }}</p>
       </template>
@@ -150,6 +167,10 @@ async function apply() {
   </ModalDialog>
 </template>
 <style scoped>
+select {
+  min-width: 0;
+  max-width: 100%;
+}
 .checkpoint {
   width: min(580px, 92vw);
   padding: 20px;

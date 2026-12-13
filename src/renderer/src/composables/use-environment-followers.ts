@@ -14,6 +14,7 @@ import { useNewSessionStore } from '../stores/new-session'
 import { useNoticesStore } from '../stores/notices'
 import { useSessionMenuStore } from '../stores/session-menu'
 import { useSessionsStore } from '../stores/sessions'
+import { useNativeAutomations } from '../stores/native-automations'
 import { useShellsStore } from '../stores/shells'
 import { useSidebarStore } from '../stores/sidebar'
 import { useTerminalsStore } from '../stores/terminals'
@@ -66,6 +67,7 @@ function laterFollowers() {
     // Die Schritte von „Vorbereiten“ (worktree-management/20).
     useWorktreePreparationStore(),
     useSessionsStore(),
+    useNativeAutomations(),
     useExplorerStore(),
     useWorkspaceLibraryStore(),
     useSidebarStore()

@@ -10,6 +10,32 @@ import type { AppData } from '../ports/app-data'
 import type { NativeFolders } from '../ports/native-folders'
 import type { createTerminals } from '../terminal'
 import type { AppParts } from './app-parts'
+import { createChatPreview } from '../browser'
+import type { ScopeOf } from '../page/window-scope'
+import type { Logger } from '../ports/logger'
+import type { PtyPort } from '../ports/pty'
+
+export function nativePreview(
+  parts: AppParts,
+  appData: AppData,
+  scopeOf: ScopeOf,
+  log: Logger,
+  pty: PtyPort,
+  folders: NativeFolders
+) {
+  const { files, platform, watcher } = parts
+  return createChatPreview({
+    files,
+    appData,
+    scopeOf,
+    log,
+    platform,
+    pty,
+    watcher,
+    folders,
+    browserHost: (_, line) => parts.browserHost(log, line)
+  })
+}
 
 export function nativeRegistry(
   chat: ReturnType<typeof registeredChat>,

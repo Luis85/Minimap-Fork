@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -13,3 +13,20 @@
 - [ ] Entwurf und Verknüpfung über Neustart, Verbindungsfehler und Kontowechsel erhalten. Für einen Zweig eine getrennte Arbeitskopie wählen können.
 
 ## Comments
+
+Verlauf, Entwurf, Verknüpfungen, Kontowechsel, nicht eindeutige Starts und Arbeitsordner mit lokalen Daten geprüft. Native Ziele erhalten einen Entwurf. Die CLI startet erst nach Bestätigung mit ihrem eigenen Konto. Der Rückweg gilt für verknüpfte Terminals. Fremde Threads ohne sichere Zuordnung werden nicht automatisch übernommen. Keine Live-Modellaufrufe und keine Paketprüfung.
+
+Erster Lauf von `npm run check` im Schritt `npm test` mit vier fehlgeschlagenen Regeltests. Nach der Korrektur bestanden alle 28 gezielt erneut ausgeführten Tests.
+
+```text
+FAIL tests/lint/feste-texte.test.ts > kommt nur aus dem Katalog
+NativePreview.vue:262: placeholder="http://localhost:3000"
+NativePreviewServer.vue:30: npm run
+FAIL tests/lint/gestaltung.test.ts > keine feste Farbe und keine feste Schrift außerhalb von styles/tokens.css
+native-preview.css:77: font-family: monospace;
+FAIL tests/lint/reichweite-der-shells.test.ts > nur die benannten Ansichten und Aktionen für Shells lesen ihren Store
++ "stores/native-handoff.ts"
+FAIL tests/lint/ergebnisformen.test.ts > nennt die Abweichler vom Muster, die Liste schrumpft nur
++ "AutomationResult"
+Tests  4 failed | 10552 passed | 40 skipped (10596)
+```

@@ -12,5 +12,8 @@ export {
 export { resumeSession, type ResumeDependencies } from './resume'
 export { historyInEnvironment } from './session-history'
 export { createSessions, type Sessions } from './sessions'
+export { createHandoffs, type LaunchHandoff } from './native-handoff'
 export { createNativeSessions, type NativeSessions } from './native-sessions'
+export { createNativeAutomations, type NativeAutomations } from './native-automations'
+export { createNativeTeam } from './native-team'
 export { migrationPlan } from './migration-plan'

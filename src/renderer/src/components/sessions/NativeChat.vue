@@ -22,6 +22,7 @@ import { targets } from '../../../../shared/provider-settings'
 import NativeChatHeader from './NativeChatHeader.vue'
 import ProfileHistory from './ProfileHistory.vue'
 import NativeChanges from './NativeChanges.vue'
+import NativeActions from './NativeActions.vue'
 import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
@@ -194,7 +195,19 @@ function quote(text: string) {
       >
         <AppIcon name="history" />
       </button>
-      <NativeChanges v-if="snapshot" :snapshot="snapshot" :disabled="viewOnly" @focus="field?.focus()" />
+      <template v-if="snapshot"
+        ><NativeChanges :snapshot="snapshot" :disabled="viewOnly" @focus="field?.focus()" />
+        <NativeActions
+          :snapshot="snapshot"
+          :draft="draft"
+          :title="title"
+          :rows="rows"
+          :texts="texts"
+          :cwd="cwd"
+          :disabled="viewOnly"
+          :capabilities="capabilities"
+          @focus="field?.focus()"
+      /></template>
       <button
         ref="findButton"
         type="button"
@@ -251,31 +264,36 @@ function quote(text: string) {
         />
         <NativePlanPanel v-if="planPanel" v-bind="planPanel" @implement="implement" @dismiss="draft.plan = undefined" />
         <NativeDecision v-if="decision" :snapshot="decision" />
-        <NativePromptRestore
-          v-if="editable"
-          ref="promptRestore"
-          :draft="draft"
-          @restore-text="draft.text = $event"
-          @focus="field?.focus()"
-        />
-        <NativeComposer
-          v-if="editable"
-          ref="field"
-          :session-id="sessionId"
-          :cwd="cwd"
-          :active-pane="activePane"
-          :snapshot="snapshot"
-          :capabilities="capabilities"
-          :can-send="canSend"
-          :busy="busy"
-          @submit="submit"
-          @interrupt="interrupt"
-          @context="header?.showContext($event)"
-        />
-        <NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
+        <template v-if="editable"
+          ><NativePromptRestore
+            ref="promptRestore"
+            :draft="draft"
+            @restore-text="draft.text = $event"
+            @focus="field?.focus()"
+          />
+          <NativeComposer
+            ref="field"
+            :session-id="sessionId"
+            :cwd="cwd"
+            :active-pane="activePane"
+            :snapshot="snapshot"
+            :capabilities="capabilities"
+            :can-send="canSend"
+            :busy="busy"
+            @submit="submit"
+            @interrupt="interrupt"
+            @context="header?.showContext($event)"
+          /> </template
+        ><NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>
     </footer>
-    <ProfileHistory v-if="showHistory" :session-id="sessionId" @close="leaveHistory" />
+    <ProfileHistory
+      v-if="showHistory"
+      :session-id="sessionId"
+      :snapshot="snapshot"
+      :disabled="viewOnly"
+      @close="leaveHistory"
+    />
     <NativeReview
       v-if="reviewing !== undefined"
       :key="reviewing"

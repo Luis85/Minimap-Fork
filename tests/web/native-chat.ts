@@ -1,4 +1,6 @@
 import { createPinia } from 'pinia'
+import { scheduled } from './native-scheduled'
+import { destination } from '../../src/shared/sessions/native-handoff'
 import { inventory } from '../../src/shared/sessions/native-inventory'
 import { createApp } from 'vue'
 import * as v from 'valibot'
@@ -6,6 +8,8 @@ import repair from '../../fixtures/native-review/repair.json'
 import { nativeReview, comparedLines } from '../../src/shared/sessions/native-review'
 import { nativeChangesResult } from '../../src/shared/sessions/native-changes'
 import { gitStatus } from '../../src/shared/sessions/native-git'
+import { teamState, type TeamState } from '../../src/shared/sessions/native-team'
+import { nativeSessionId, accountId } from '../../src/shared/sessions/native-values'
 import { native, conversation } from '../../src/shared/contract/native'
 import { savedDraft } from '../../src/shared/sessions/native-draft'
 import { applyNativeEvent, nativeEvent } from '../../src/shared/sessions/native-session'
@@ -95,6 +99,7 @@ function demoProvider(query: URLSearchParams) {
 
 /** Eine Session ohne Laufzeit für den Tastatur- und Split-Test unter /?view=native. */
 export function showNativeChat(fake: FakeTransport) {
+  scheduled(fake)
   const query = new URLSearchParams(location.search)
   const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
   const config = { model: 'demo', cwd: '/nordlicht', effort: null, profile: 'read-only' }
@@ -291,6 +296,46 @@ export function showNativeChat(fake: FakeTransport) {
       })
     }
   })
+  const team: TeamState = { members: [] }
+  fake.answer(native.connection, () => ({ state: 'ready', subscription: true, accountId: v.parse(accountId, 'demo') }))
+  fake.answer(native.folders, () => ({ value: [{ key: 'root', path: '/nordlicht', busy: false }] }))
+  fake.answer(native.team, () => ({ value: team }))
+  fake.answer(native.teamEvidence, () => ({
+    value: {
+      items: [
+        { key: 'a'.repeat(64), kind: 'change', label: repair.entry + ':3', text: repair.patch, partial: false },
+        { key: 'b'.repeat(64), kind: 'check', label: 'npm test', text: 'PASS login.test.ts', partial: false }
+      ],
+      partial: false
+    }
+  }))
+  fake.answer(native.teamLaunch, ({ goal, providerId, id, kind }) => {
+    const child = v.parse(nativeSessionId, crypto.randomUUID())
+    const member = v.parse(teamState.entries.members.item, {
+      sessionId: child,
+      id,
+      kind,
+      title: goal,
+      providerId,
+      state: 'completed',
+      cwd: '/nordlicht',
+      pending: 0,
+      activity: 'npm test',
+      result: 'Review completed',
+      partial: false,
+      files: [repair.entry]
+    })
+    team.members.push(member)
+    return { value: child }
+  })
+  if (query.has('handoff')) {
+    fake.answer(native.overview, () => ({ revision: 1, sessions: [] }))
+    fake.answer(native.saveTransfer, () => ({ value: true }))
+    fake.answer(native.transferInfo, () => ({ value: { links: [] } }))
+    fake.answer(native.transfer, ({ kind, providerId, id, name, folder }) => ({
+      value: v.parse(destination, { id, kind, providerId, name, cwd: folder.path, sessionId: crypto.randomUUID() })
+    }))
+  }
   fake.answer(native.capabilities, () => ({
     value: {
       version: '1',
@@ -300,6 +345,7 @@ export function showNativeChat(fake: FakeTransport) {
       ],
       profiles: approval ? ['read-only', 'approval'] : ['read-only'],
       features: {
+        ...(query.has('team') ? { sandbox: 'confirmed' as const } : {}),
         stream: 'confirmed',
         references: 'confirmed',
         steer: sidebar === 'steer' ? 'confirmed' : 'unsupported',

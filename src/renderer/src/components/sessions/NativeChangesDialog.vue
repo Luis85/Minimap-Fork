@@ -19,6 +19,8 @@ const title = useId()
 const split = ref(false)
 const NativeGitDialog = defineAsyncComponent(() => import('./NativeGitDialog.vue'))
 const gitOpen = ref(false)
+const NativeTeam = defineAsyncComponent(() => import('./NativeTeam.vue'))
+const teamOpen = ref(false)
 const {
   query,
   result,
@@ -62,7 +64,19 @@ const fileId = computed(() => (file.value ? JSON.stringify([fileKey(file.value),
       <button type="button" class="button git" :disabled="fixed" @click="gitOpen = true">
         {{ messages.nativeGit.title }}
       </button>
+      <button type="button" class="button git" :disabled="editorDisabled" @click="teamOpen = true">
+        {{ messages.nativeTeam.review }}
+      </button>
     </NativeChangeHeading>
+    <NativeTeam
+      v-if="teamOpen"
+      :snapshot="snapshot"
+      :review="query"
+      :cwd="result?.cwd"
+      :disabled="disabled"
+      @close="teamOpen = false"
+      @navigate="emit('close', false)"
+    />
     <NativeGitDialog
       v-if="gitOpen"
       :snapshot="snapshot"

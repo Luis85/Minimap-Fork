@@ -18,7 +18,9 @@ export function setup(
   data = nativeAppData(),
   allows?: Parameters<typeof createNativeSessions>[4],
   inventory?: Parameters<typeof createNativeSessions>[8],
-  index?: Parameters<typeof createNativeSessions>[7]
+  index?: Parameters<typeof createNativeSessions>[7],
+  folders = fakeNativeFolders(),
+  transfer?: Parameters<typeof routeNative>[4]
 ) {
   const a = page(1),
     b = page(2),
@@ -33,7 +35,7 @@ export function setup(
   const sessions = createNativeSessions(
     data,
     provider,
-    fakeNativeFolders(),
+    folders,
     undefined,
     allows,
     undefined,
@@ -41,7 +43,9 @@ export function setup(
     index,
     inventory
   )
-  const { call, send } = routeHarness<Page>((router) => routeNative(router, sessions, registry, scopes.scopeOf))
+  const { call, send } = routeHarness<Page>((router) =>
+    routeNative(router, sessions, registry, scopes.scopeOf, transfer)
+  )
   async function open() {
     const result = await call(native.open, 'fake', a)
     if ('reason' in result) throw Error(result.reason)

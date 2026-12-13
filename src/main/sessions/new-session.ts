@@ -40,6 +40,7 @@ export type { StartInput }
 
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface NewSessionDependencies {
+  literalPrompt?: boolean
   terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'startInBackground'>
@@ -393,7 +394,9 @@ async function start(
   // Was der Agent über seinen Worktree erfährt: Platzhalter jeder Vorlage, ohne Worktree leer, und die Variablen.
   const env = worktree && worktreeEnvironment(worktree)
   const filled: StartInput =
-    input.prompt === undefined ? input : { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
+    input.prompt === undefined || dependencies.literalPrompt
+      ? input
+      : { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
   progress('launching')
   const launchedAt = Date.now()
   const { attachId, output } = await timeOperation('sessions:start.cli', () =>

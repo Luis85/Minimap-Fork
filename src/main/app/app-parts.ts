@@ -8,6 +8,7 @@ import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
+import type { BrowserHost } from '../ports/browser-host'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { AppData } from '../ports/app-data'
@@ -26,6 +27,7 @@ import type { Disposable } from '../ports/disposable'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends InboxPorts {
+  browserHost(log: Logger, consoleLine: (tabId: string, line: string) => void): BrowserHost
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
   platform: HostPlatform

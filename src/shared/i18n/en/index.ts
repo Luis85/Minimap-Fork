@@ -17,12 +17,17 @@ import { inboxAccess } from './inbox-access'
 import { language } from './language'
 import { menu } from './menu'
 import { nativeChat } from './native-chat'
+import { nativeActions } from './native-actions'
+import { browser } from './browser'
+import { nativeHandoff } from './native-handoff'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
 import { nativeInventory } from './native-inventory'
+import { nativeAutomation } from './native-automation'
 import { nativePlan } from './native-plan'
 import { nativeOptions } from './native-options'
 import { nativeChanges } from './native-changes'
+import { nativeTeam } from './native-team'
 import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
@@ -36,15 +41,20 @@ import { search } from './search'
 
 export const en: Messages = {
   nativeChanges,
+  nativeTeam,
   nativeGit,
   nativeReferences,
   providerSettings,
   nativePlan,
   nativeOptions,
   nativeChat,
+  nativeActions,
+  browser,
+  nativeHandoff,
   nativeFork,
   nativeExecution,
   nativeInventory,
+  nativeAutomation,
   nativeDecision: {
     command: 'Run command?',
     file: 'Allow file change?',

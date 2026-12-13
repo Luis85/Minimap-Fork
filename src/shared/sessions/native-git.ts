@@ -40,7 +40,12 @@ export const gitStatus = v.strictObject({
   remoteBase: v.boolean(),
   comparison: v.nullable(v.strictObject({ ancestor: hash, files: v.array(compared), partial: v.boolean() }))
 })
-const note = v.strictObject({ kind: v.picklist(['check', 'review', 'comment']), heading: text, body: text })
+const note = v.strictObject({
+  kind: v.picklist(['check', 'review', 'comment']),
+  heading: text,
+  body: text,
+  checkState: v.optional(v.picklist(['failed', 'passed', 'pending']))
+})
 export const gitOutcome = v.variant('action', [
   v.strictObject({ action: v.literal('commit'), hash }),
   v.strictObject({ action: v.literal('push') }),

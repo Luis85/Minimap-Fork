@@ -217,7 +217,14 @@ export const useShellsStore = defineStore('shells', () => {
     const { name, folder, instanceId, prompt } = input
     const result = await api.shell.startAgent({ instanceId, prompt, ...(folder && { folder }) }).catch(() => undefined)
     if (!result || 'reason' in result) return false
-    const { shellId: id, folder: cwd, agent } = result.value
+    return attachAgent(result.value, name, folder)
+  }
+  async function attachAgent(
+    result: { shellId: string; folder: string; agent: string },
+    name?: string,
+    folder?: string
+  ) {
+    const { shellId: id, folder: cwd, agent } = result
     const entry: ShellEntry = {
       id,
       shell: agent,
@@ -482,6 +489,7 @@ export const useShellsStore = defineStore('shells', () => {
     create,
     openNew,
     startAgent,
+    attachAgent,
     startHere,
     openHere,
     openAt,

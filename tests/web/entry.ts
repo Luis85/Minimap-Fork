@@ -17,6 +17,10 @@ window.minimap = { ...createApi(fake.transport), pathOfFile: () => '' }
 
 // Erst jetzt: `app/api.ts` liest `window.minimap` beim Laden.
 if (new URLSearchParams(location.search).get('view') === 'native') {
+  if (new URLSearchParams(location.search).has('preview')) {
+    const { previewSession } = await import('./native-preview')
+    previewSession(fake)
+  }
   const { showNativeChat } = await import('./native-chat')
   showNativeChat(fake)
 } else await import('../../src/renderer/src/main')

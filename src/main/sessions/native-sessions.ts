@@ -1,3 +1,4 @@
+import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { DraftWrite } from '../../shared/sessions/native-draft'
 import { randomUUID } from 'node:crypto'
 import { is, parse } from 'valibot'
@@ -18,7 +19,7 @@ import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-h
 import { nativeOverview } from './native-overview'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
-import { nativeStore, saveNative, type NativeEntry } from './native-store'
+import { nativeStore, saveNative, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
@@ -116,10 +117,13 @@ export function createNativeSessions(
   }, save)
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
+    const entries = relations(root)
+    return 'reason' in entries ? entries : { value: entries.value.map((entry) => entry.conversation.snapshot) }
+  }
+  function relations(root: AbsolutePath): NativeReply<NativeEntry[]> {
     const all = registry()
     if ('reason' in all) return all
-    const entries = Array.from(all.value.values()).filter((item) => item.entry.environment === root)
-    return { value: entries.map((item) => item.snapshot) }
+    return { value: Array.from(all.value.values(), (item) => item.entry).filter((entry) => entry.environment === root) }
   }
 
   function find(root: AbsolutePath, id: SessionId): NativeReply<NativeConversation> {
@@ -231,9 +235,11 @@ export function createNativeSessions(
     cwd: AbsolutePath,
     folder: string,
     provider: NativeAgentProvider,
-    seed?: { accountId: NativeSnapshot['accountId']; text: string; name: string }
+    seed?: NativeSeed
   ): Promise<NativeReply<Current>> {
-    const allowed = accessFor(provider.id)
+    const check = accessFor(provider.id)
+    const allowed = (root: AbsolutePath, cwd: AbsolutePath) =>
+      check(root, cwd) && (!seed?.permitted || seed.permitted())
     if (!allowed(root, cwd)) return { reason: 'permission-required' }
     const all = registry()
     if ('reason' in all) return all
@@ -276,7 +282,7 @@ export function createNativeSessions(
     cwd: AbsolutePath,
     folder: string,
     provider: NativeAgentProvider,
-    seed?: { accountId: NativeSnapshot['accountId']; text: string; name: string }
+    seed?: NativeSeed
   ): Promise<NativeReply<Current>> {
     const id = snapshot.sessionId
     const conversation: Current = { snapshot, history: [] }
@@ -291,7 +297,14 @@ export function createNativeSessions(
         ...(seed
           ? {
               title: seed.name,
-              draft: { revision: randomUUID(), text: seed.text, quote: '', items: [], references: [] }
+              ...(seed.parentLink ? { parentLink: seed.parentLink } : {}),
+              draft: {
+                revision: randomUUID(),
+                text: seed.text,
+                quote: '',
+                items: [],
+                references: seed.references ?? []
+              }
             }
           : {})
       },
@@ -321,7 +334,14 @@ export function createNativeSessions(
 
   async function fork(
     root: AbsolutePath,
-    input: { sessionId: SessionId; commandId: string; sequence: number; text: string; name: string }
+    input: {
+      sessionId: SessionId
+      commandId: string
+      sequence: number
+      text: string
+      name: string
+      folder?: HandoffRequest['folder'] | undefined
+    }
   ): Promise<NativeReply<Current>> {
     const source = find(root, input.sessionId)
     if ('reason' in source) return source
@@ -331,11 +351,13 @@ export function createNativeSessions(
       return { reason: 'invalid-input' }
     const provider = providerFor(snapshot.providerId)
     if (!provider) return { reason: 'unsupported' }
-    const lease = await folders.claim(root, entry.folder, false)
+    const lease = await folders.claim(root, input.folder?.key ?? entry.folder, false)
     if ('reason' in lease) return lease
     try {
-      if (lease.value.path !== entry.cwd) return { reason: 'missing-folder' }
-      return await openBound(root, entry.cwd, lease.value.key, provider, {
+      if (lease.value.path !== (input.folder?.path ?? entry.cwd)) return { reason: 'missing-folder' }
+      return await openBound(root, lease.value.path, lease.value.key, provider, {
+        permitted: () => !source.value.running() && source.value.snapshot.sequence === input.sequence,
+        parentLink: { kind: 'fork', id: randomUUID(), sessionId: input.sessionId },
         accountId: snapshot.accountId,
         text: input.text,
         name: input.name
@@ -381,6 +403,12 @@ export function createNativeSessions(
     fork,
     saveDraft,
     open,
+    openLinked: openBound,
+    claimFolder: folders.claim,
+    relations,
+    permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
+      !disposed && (!allows || allows(root, use, cwd)),
+    saveLinks: () => save(),
     dispose,
     folders: folders.list
   }

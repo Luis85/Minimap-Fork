@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, useTemplateRef, defineAsyncComponent } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
@@ -38,6 +38,7 @@ import type { SessionId } from '../../../../shared/brands'
  * Teilen, Vergrößern, Schließen) und ✕. Unter 330 px stehen Raster-Popup und
  * Vergrößern nur noch im ⋯-Menü.
  */
+const NativeTerminalLink = defineAsyncComponent(() => import('./NativeTerminalLink.vue'))
 const props = defineProps<{
   /** Ohne ID: die neue Session, solange sie startet. */
   sessionId?: SessionId | undefined
@@ -139,6 +140,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
         </p>
       </div>
       <div class="actions">
+        <NativeTerminalLink :id="sessionId" />
         <button v-if="takeOver" type="button" class="button" @click="$emit('take-over')">
           {{ t.environment.sessionHeader.takeOver }}
         </button>

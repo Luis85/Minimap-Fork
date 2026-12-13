@@ -251,7 +251,7 @@ export function createNativeConversation(
     return starting || !!expected || current().phase === 'active'
   }
 
-  async function start(draft: NativeDraft): Promise<NativeReply<Conversation>> {
+  async function start(draft: NativeDraft, guard?: () => Promise<boolean>): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
     if (running() || binding || closing || changes.modifying) return { reason: 'busy' }
@@ -269,6 +269,10 @@ export function createNativeConversation(
       const checked = await claim(draft.options.profile !== 'read-only')
       if ('reason' in checked) return checked
       lease = checked.value
+      if (guard && !(await guard().catch(() => false))) {
+        release()
+        return { reason: 'permission-required' }
+      }
       return await send(draft)
     } finally {
       starting = false

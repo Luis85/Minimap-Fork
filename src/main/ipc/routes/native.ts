@@ -1,4 +1,6 @@
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
+import type { LaunchTransfer } from './handoff-terminal'
+import { createHandoffs } from '../../sessions'
 import { native } from '../../../shared/contract/native'
 import { targets } from '../../../shared/provider-settings'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
@@ -9,8 +11,10 @@ import type { Disposable } from '../../ports/disposable'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { NativeSessions } from '../../sessions'
+import type { NativeSessions, NativeAutomations } from '../../sessions'
+import { createNativeTeam } from '../../sessions'
 import type { AppRouter } from '../sender'
+import type { ChatPreview } from '../../browser'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -35,9 +39,14 @@ export function routeNative(
   router: AppRouter,
   sessions: NativeSessions,
   registry: Pick<WindowRegistry, 'environmentOf'>,
-  scopeOf: ScopeOf
+  scopeOf: ScopeOf,
+  launchTransfer?: LaunchTransfer,
+  jobs?: NativeAutomations,
+  preview?: ChatPreview
 ) {
+  const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
+  const team = createNativeTeam(sessions)
   const follows = new WindowPart<ReturnType<typeof subscriptions>>()
   // Nur die Bedienung der Ansicht endet mit dem Abonnement. Der Auftrag bleibt beim Session-Manager.
   const controls = new Map<SessionId, Page>()
@@ -152,6 +161,16 @@ export function routeNative(
   }
 
   return router.area(native, {
+    preview: (input, page) =>
+      write(page, input.sessionId, (item) => {
+        const current = scopeOf(page)
+        const allowed = (writing: boolean) =>
+          current.alive &&
+          rootOf(page) === item.entry.environment &&
+          controls.get(input.sessionId) === page &&
+          sessions.gitAllowed(item, writing)
+        return preview?.request(page, item.entry, input, allowed) ?? missing
+      }),
     discover: ({ sessionId, query }, page) => within(page, (root) => sessions.discover(root, sessionId, query)),
     connection: (id, page) => access(page, id, 'connection'),
     signIn: (id, page) => access(page, id, 'signIn'),
@@ -185,12 +204,45 @@ export function routeNative(
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     inventory: (id, page) => write(page, id, (item) => sessions.inventory(item)),
+    automations: (id, page) => write(page, id, (item) => jobs?.list(item) ?? missing),
+    automation: (input, page) =>
+      write(page, input.sessionId, (item) => {
+        const scope = scopeOf(page)
+        const live = () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId)
+        return jobs?.command(item, input, live) ?? missing
+      }),
     skills: (id, page) => write(page, id, (item) => item.skills()),
+    terminalSource: (id, page) => within(page, (root) => transfers.terminalSource(root, id)),
+    saveTransfer: (input, page) =>
+      write(page, input.sessionId, (item) =>
+        controls.get(input.sessionId) === page ? transfers.remember(item, input) : missing
+      ),
+    transferInfo: (id, page) => write(page, id, (item) => transfers.info(item)),
+    transfer: (input, page) =>
+      write(page, input.sessionId, (item) => {
+        const scope = scopeOf(page)
+        const alive = () =>
+          scope.alive && rootOf(page) === item.entry.environment && controls.get(input.sessionId) === page
+        const launch = launchTransfer ? launchTransfer(page) : undefined
+        return transfers.send(item, input, alive, launch)
+      }),
     fork: (input, page) => write(page, input.sessionId, (item) => sessions.fork(item.entry.environment, input)),
     saveDraft: (input, page) =>
       write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
     steer: (input, page) => write(page, input.sessionId, (item) => item.steer(input)),
     changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
+    team: (id, page) => write(page, id, (item) => team.state(item)),
+    teamEvidence: (input, page) => write(page, input.sessionId, (item) => team.evidence(item, input)),
+    teamLaunch: (input, page) =>
+      write(page, input.sessionId, (item) => {
+        const scope = scopeOf(page)
+        const alive = (id: SessionId) =>
+          scope.alive &&
+          rootOf(page) === item.entry.environment &&
+          controls.get(input.sessionId) === page &&
+          !observing(page, id)
+        return team.launch(item, input, alive)
+      }),
     changeFile: (input, page) =>
       write(page, input.sessionId, (item) => item.changeFile(input, gitGuard(page, item, true))),
     gitStatus: (input, page) =>
