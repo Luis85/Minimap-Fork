@@ -11,6 +11,7 @@ import type { FolderSession } from '../../../../shared/git/main-folder-sessions'
 import { sameDiffTarget, type GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
+import { operationHeading } from '../../git-bar/conflict-rules'
 import { changeGroups } from '../../git-bar/file-rows'
 import { stashOutcomeText } from '../../git-bar/stash-rows'
 import { useGitActionsStore } from '../../stores/git-actions'
@@ -56,12 +57,36 @@ async function submitStash(message: string): Promise<void> {
 }
 const groups = computed(() => changeGroups(props.state.changes))
 const operation = computed(() => checkout.checkout?.operation ?? null)
-/** `mode`: ＋ oder − an den Dateien und am Kopf der Gruppe (git-integration/05); Konflikte ohne. */
+const operationText = computed(() =>
+  operation.value ? operationHeading(operation.value, groups.value.conflicts.length) : undefined
+)
+/** `mode`: ＋ oder − an den Dateien und am Kopf der Gruppe (git-integration/05); Konflikte mit ＋ je Datei (I23). */
 const lists = computed(() =>
   [
-    { key: 'conflicts', caption: undefined, rows: groups.value.conflicts, mode: undefined },
-    { key: 'staged', caption: t.value.gitBar.changes.staged, rows: groups.value.staged, mode: 'unstage' as const },
-    { key: 'unstaged', caption: t.value.gitBar.changes.unstaged, rows: groups.value.unstaged, mode: 'stage' as const }
+    {
+      key: 'conflicts',
+      caption: t.value.gitConflicts.groupTitle,
+      rows: groups.value.conflicts,
+      mode: 'stage' as const,
+      groupActions: false,
+      resolve: true
+    },
+    {
+      key: 'staged',
+      caption: t.value.gitBar.changes.staged,
+      rows: groups.value.staged,
+      mode: 'unstage' as const,
+      groupActions: true,
+      resolve: false
+    },
+    {
+      key: 'unstaged',
+      caption: t.value.gitBar.changes.unstaged,
+      rows: groups.value.unstaged,
+      mode: 'stage' as const,
+      groupActions: true,
+      resolve: false
+    }
   ].filter(({ rows }) => rows.length > 0)
 )
 const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(props.shownDiff, target)
@@ -86,13 +111,13 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
       </button>
       <slot name="actions"></slot>
     </template>
-    <p v-if="operation" class="operation">{{ t.gitBar.changes.operation[operation] }}</p>
-    <p v-if="state.changes.length === 0" class="clean">{{ t.gitBar.changes.clean }}</p>
+    <p v-if="operationText" class="operation">{{ operationText }}</p>
+    <p v-if="!operation && state.changes.length === 0" class="clean">{{ t.gitBar.changes.clean }}</p>
     <template v-for="list in lists" :key="list.key">
       <div v-if="list.caption" class="group" :class="`group-${list.key}`">
         <span class="caption">{{ list.caption }}</span>
         <span class="count">{{ list.rows.length }}</span>
-        <span v-if="list.mode" class="group-actions">
+        <span v-if="list.groupActions" class="group-actions">
           <GitDiscardButton v-if="list.key === 'unstaged'" :rows="list.rows" all />
           <GitStageButton :rows="list.rows" :mode="list.mode" all />
         </span>
@@ -105,10 +130,11 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
           :current="current(row.target)"
           @open="emit('open', row.target)"
         >
-          <template v-if="list.mode" #actions
+          <template #actions
             ><GitDiscardButton v-if="list.key === 'unstaged'" :rows="[row]" /><GitStageButton
               :rows="[row]"
               :mode="list.mode"
+              :resolve="list.resolve"
           /></template>
         </GitFileRow>
       </ul>

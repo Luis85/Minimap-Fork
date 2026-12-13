@@ -6,14 +6,17 @@
  * (git-integration/05). Ohne Git oder Repo sagt sie das als Wort. Am linken
  * Rand die Breite.
  */
-import { computed, reactive } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { GIT_BAR_DEFAULT_WIDTH, GIT_BAR_MIN_WIDTH } from '../../../../shared/sidebar-width'
 import { useGitBarRefresh } from '../../composables/use-git-bar-refresh'
 import { useMessages } from '../../composables/use-i18n'
 import { gitDiffOf } from '../../frame/main-view'
+import { openConflictOperation } from '../../git-bar/conflict-rules'
 import { useDrawerStore } from '../../stores/drawer'
 import { useGitBarStore } from '../../stores/git-bar'
+import { useGitCheckoutStore } from '../../stores/git-checkout'
+import { useGitConflictsStore } from '../../stores/git-conflicts'
 import { useGitHistoryStore } from '../../stores/git-history'
 import { useGitSyncStore } from '../../stores/git-sync'
 import { useGitWorkingStore } from '../../stores/git-working'
@@ -23,6 +26,8 @@ import SidebarResizer from '../frame/SidebarResizer.vue'
 import GitBarHeader from './GitBarHeader.vue'
 import GitChanges from './GitChanges.vue'
 import GitCommitField from './GitCommitField.vue'
+import GitConflictDock from './GitConflictDock.vue'
+import GitDivergedDialog from './GitDivergedDialog.vue'
 import GitHistory from './GitHistory.vue'
 import GitStashes from './GitStashes.vue'
 import GitRemoteDialog from './GitRemoteDialog.vue'
@@ -31,6 +36,8 @@ import GitSyncActions from './GitSyncActions.vue'
 
 const t = useMessages()
 const bar = useGitBarStore()
+const checkout = useGitCheckoutStore()
+const conflicts = useGitConflictsStore()
 const working = useGitWorkingStore()
 const history = useGitHistoryStore()
 const sync = useGitSyncStore()
@@ -38,7 +45,16 @@ const view = useViewStore()
 const drawer = useDrawerStore()
 useGitBarRefresh()
 
+onMounted(() => {
+  sync.setDivergedHandler(conflicts.handleDiverged)
+})
+onBeforeUnmount(() => {
+  sync.setDivergedHandler(undefined)
+  conflicts.clear()
+})
+
 const state = computed(() => (working.read.kind === 'read' ? working.read.state : undefined))
+const openOperation = computed(() => openConflictOperation(checkout.checkout?.operation))
 const reason = computed(() => (working.read.kind === 'failed' ? working.read.reason : undefined))
 /** Der Diff im aktiven Feld: Seine Zeile ist hervorgehoben. */
 const shownDiff = computed(() => gitDiffOf(view.panes.find(({ id }) => id === view.activePane)?.content)?.target)
@@ -96,8 +112,12 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
       />
       <p v-else-if="state.head === null" class="git-empty">{{ t.gitBar.history.noCommits }}</p>
     </div>
-    <slot name="bottom"><GitCommitField v-if="state" :state="state" /></slot>
+    <slot name="bottom">
+      <GitConflictDock v-if="state && openOperation" :operation="openOperation" :state="state" />
+      <GitCommitField v-else-if="state" :state="state" />
+    </slot>
     <GitRemoteDialog v-if="sync.remotePicker" :picker="sync.remotePicker" />
+    <GitDivergedDialog v-if="conflicts.diverged" :prompt="conflicts.diverged" />
   </aside>
 </template>
 

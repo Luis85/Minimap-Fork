@@ -6,6 +6,8 @@ import { contract } from '@src/shared/contract'
 import { settingDefaults } from '@src/shared/settings'
 import type { LineCommit } from '@src/shared/git/history'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useGitCheckoutStore } from '@src/renderer/src/stores/git-checkout'
+import { useGitSyncStore } from '@src/renderer/src/stores/git-sync'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import GitBar from '@src/renderer/src/components/git-bar/GitBar.vue'
@@ -157,5 +159,44 @@ describe('GitBar (git/06)', () => {
       key: 'gitBar',
       value: { [FOLDER]: { open: false, width: null, firstParent: false, collapsed: [] } }
     })
+  })
+
+  it('ersetzt das Commit-Feld unten während Merge/Rebase durch die Konflikt-Leiste (I9, I23)', async () => {
+    const { wrapper } = await mountBar()
+    expect(wrapper.find('.commit-dock').exists()).toBe(true)
+    expect(wrapper.find('.conflict-dock').exists()).toBe(false)
+
+    useGitCheckoutStore().checkout = { changes: 1, conflicts: 1, ahead: 0, behind: 0, operation: 'merge' }
+    await flushPromises()
+    expect(wrapper.find('.commit-dock').exists()).toBe(false)
+    expect(wrapper.find('.conflict-dock').exists()).toBe(true)
+  })
+
+  it('öffnet bei diverged beim Pull den Dialog Mergen/Rebasen/Abbrechen und führt die Wahl aus (I8)', async () => {
+    const { wrapper, api } = await mountBar()
+    api.answer(contract.gitActions.sessionsInFolder, () => [])
+    api.answer(contract.gitBar.syncInfo, () => ({ ok: true, fetchedAt: null, remotes: ['origin'] }))
+    let calls = 0
+    api.answer(contract.gitActions.run, ({ action }) => {
+      calls++
+      if (calls === 1 && action.kind === 'pull' && action.mode === 'ff-only') {
+        return { ok: false, reason: 'diverged' }
+      }
+      return { ok: true }
+    })
+    useGitCheckoutStore().checkout = { changes: 0, conflicts: 0, ahead: 1, behind: 2, operation: null }
+
+    const pending = useGitSyncStore().pull()
+    await flushPromises()
+    expect(wrapper.find('.diverged-dialog').exists()).toBe(true)
+
+    await wrapper.get('.diverged-dialog [data-action="rebase"]').trigger('click')
+    await flushPromises()
+    expect(await pending).toBe(true)
+    expect(wrapper.find('.diverged-dialog').exists()).toBe(false)
+    expect(api.gitActions.run.mock.calls.map(([{ action }]) => action)).toEqual([
+      { kind: 'pull', mode: 'ff-only' },
+      { kind: 'pull', mode: 'rebase' }
+    ])
   })
 })
