@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Git-Aktionen ausführen
 
 **What to build:** Der Port `GitCli` bekommt die Befehle aus dem ADR; Befehle mit möglicher Abfrage laufen sichtbar in node-pty, und Aktionen, die Dateien ändern, fragen vorher nach, wenn Sessions im Ordner arbeiten.
@@ -21,3 +25,4 @@ Entscheidungen in [`../spec.md`](../spec.md).
 ## Comments
 
 - 2026-12-13 (Bau, Welle 2): Schicht unter der Oberfläche gebaut. Port `GitCli` erweitert um `GitWriteCommands` (`src/main/ports/git-write.ts`), Argumente als reine Funktionen in `src/shared/git/action-args.ts` (`--literal-pathspecs`, Namen über `isSafeRefName`, kein führendes `+` in Refspecs, `switch --no-guess`, `switch -c --no-track`, Fortsetzen mit `-c core.editor=true`, Push immer mit `--porcelain`). Fetch, Pull, Push laufen über `HostPlatform.gitTerminal` in node-pty (`src/main/git/visible-git.ts`); wann das Terminal aufklappt, entscheidet `promptState` (`src/shared/git/git-prompt.ts`): bekannte Abfrage sofort, sonst angefangene Zeile nach 1,5 s Ruhe. Gründe: `GIT_ACTION_REASONS` in `src/shared/git/git-actions.ts`, gelesen aus Exit-Code, Porcelain und dem Checkout danach (`action-outcome.ts`), Wörter in `m().gitActions.reasons`. Eine Aktion je Ordner (`busy`), danach `refreshGitCheckout` für jedes Fenster des Ordners. Vertrag `gitActions` (`src/shared/contract/git-actions.ts`), Store `useGitActionsStore`. Offen für die Oberfläche (05–11): Terminal unter der Aktion zeigen, wenn `running.open` (Kriterium 2), Rückfrage mit `needsGuard` und `sessionsInFolder` stellen (Kriterium 4), Grund als Wort anzeigen.
+- 2026-12-13 (Orchestrator): Gebaut in Welle 2 (Commits c1fdc30d7…1800dac9a), Prüfung am Ende. Offene Kriterien 2 (Terminal unter der Aktion) und 4 (Rückfrage bei Sessions) zeigt erst die Oberfläche: verdrahtet in 08 bzw. 06, 09, 10, 11.
