@@ -2,11 +2,13 @@ import { EventType, type StreamChunk } from '@tanstack/ai'
 import { useChat, type SubscribeConnectionAdapter } from '@tanstack/ai-vue'
 import { computed, shallowReactive } from 'vue'
 import type { InferOutput } from 'valibot'
-import type { conversation } from '../../../shared/contract/native'
+import type { conversation, NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 
 type Message = { id: string; role: 'user' | 'assistant'; content: string }
-export type NativeRow = { id: string; kind: 'user' | 'assistant' } | { id: string; kind: 'event'; event: NativeEvent }
+export type NativeRow =
+  | { id: string; kind: 'user' | 'assistant'; references?: NativeDraft['references']; cwd?: string | undefined }
+  | { id: string; kind: 'event'; event: NativeEvent; hadFailure: boolean }
 
 // Nur die Anzeige hört mit. Das Schließen der Verbindung darf keinen Auftrag unterbrechen.
 function displayConnection() {
@@ -57,11 +59,18 @@ export function useNativeStream(threadId: string) {
   const rows = shallowReactive<NativeRow[]>([])
   let messageId: string | undefined
   let cwd: Extract<NativeEvent, { kind: 'started' }>['config']['cwd'] | undefined
+  let hadFailure = false
   function activity(event: NativeEvent) {
-    if (event.kind === 'started') cwd = event.config.cwd
-    if (event.kind === 'started') return
-    if (event.kind === 'tool' && !event.tool.cwd && cwd) event = { ...event, tool: { ...event.tool, cwd } }
-    rows.push({ id: 'e' + event.sequence, kind: 'event', event })
+    if (event.kind === 'started') {
+      cwd = event.config.cwd
+      hadFailure = false
+      return
+    }
+    if (event.kind === 'tool') {
+      if (event.tool.status === 'failed' || event.tool.exitCode) hadFailure = true
+      if (!event.tool.cwd && cwd) event = { ...event, tool: { ...event.tool, cwd } }
+    }
+    rows.push({ id: 'e' + event.sequence, kind: 'event', event, hadFailure })
   }
   function append(event: NativeEvent) {
     if (event.kind === 'text-delta') {
@@ -87,7 +96,9 @@ export function useNativeStream(threadId: string) {
     const messages: Message[] = []
     for (const turn of history) {
       const id = 'u' + turn.commandId
-      rows.push({ id, kind: 'user' })
+      hadFailure = false
+      const start = turn.events.find((event) => event.kind === 'started')
+      rows.push({ id, kind: 'user', references: turn.references ?? [], cwd: start?.config.cwd })
       messages.push({ id, role: 'user', content: turn.prompt })
       for (const event of turn.events) {
         if (event.kind === 'text-delta') {

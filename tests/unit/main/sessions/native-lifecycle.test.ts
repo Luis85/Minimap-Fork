@@ -9,9 +9,9 @@ import type { NativeEvent } from '@src/shared/sessions/native-session'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 
 const root = absolutePath('/a')
-async function setup() {
+async function setup(mode: 'wait' | 'complete' = 'wait') {
   const data = nativeAppData()
-  const provider = fakeNativeProvider('wait')
+  const provider = fakeNativeProvider(mode)
   const source = vi.spyOn(provider, 'open')
   const folders = fakeNativeFolders()
   const readText = vi.fn(async () => ({ text: 'alt', version: '1' }))
@@ -39,6 +39,41 @@ async function setup() {
   return { provider, registry, item, sessionId, draft, data, send, start, emit, folders, readText }
 }
 afterEach(() => vi.useRealTimers())
+
+it('reserviert den Arbeitsordner nur bei bestätigtem Schreibprofil', async () => {
+  const { item, draft, provider, folders, start } = await setup()
+  const claim = vi.spyOn(folders, 'claim')
+  const write = { ...draft, options: { ...draft.options, profile: 'workspace' as const } }
+  expect(await item.start(write)).toEqual({ reason: 'unsupported' })
+  expect(start).not.toHaveBeenCalled()
+  provider.capabilities = async () => ({
+    value: {
+      version: '1',
+      models: [],
+      profiles: ['workspace', 'read-only'],
+      features: { sandbox: 'confirmed', 'workspace-write': 'confirmed' }
+    }
+  })
+  expect(await item.start(write)).toHaveProperty('value')
+  expect(claim).toHaveBeenCalledWith(root, 'root', true)
+})
+
+it('bindet Folgeaufträge an einen konkreten Abschluss und blockiert die Wiederholung im zweiten Fenster', async () => {
+  const { item, draft, start } = await setup('complete')
+  await item.start(draft)
+  const runId = item.snapshot.lastRun!.runId
+  const after = { runId, sequence: item.snapshot.sequence }
+  const next = { ...draft, commandId: 'two', after }
+  expect(await item.start({ ...next, expectedSequence: after.sequence - 1 })).toEqual({ reason: 'busy' })
+  expect(await item.start({ ...next, options: { ...draft.options, profile: 'workspace' } })).toEqual({
+    reason: 'unsupported'
+  })
+  expect(await item.start({ ...next, after: { runId, sequence: 1 } })).toEqual({ reason: 'wrong-run' })
+  expect(await item.start(next)).toHaveProperty('value')
+  expect(await item.start({ ...next, expectedSequence: after.sequence })).toHaveProperty('value')
+  expect(await item.start({ ...next, commandId: 'three' })).toHaveProperty('reason')
+  expect(start).toHaveBeenCalledTimes(2)
+})
 
 async function fileApproval(deadline?: number) {
   const { provider, item, sessionId, draft, emit, folders, readText } = await setup()
@@ -106,8 +141,11 @@ it('übernimmt frühe Ereignisse der neuen Quelle erst nach bestätigter Wiedera
 
 it('erlaubt nach fehlender Ordnerbindung einen neuen Versuch und sendet die Freigabe nur einmal', async () => {
   const { approve, answer, folders, readText } = await fileApproval()
-  vi.spyOn(folders, 'claim').mockResolvedValueOnce({ reason: 'missing-folder' })
+  vi.spyOn(folders, 'claim')
+    .mockResolvedValueOnce({ reason: 'missing-folder' })
+    .mockResolvedValueOnce({ reason: 'busy' })
   expect(await approve()).toEqual({ reason: 'missing-folder' })
+  expect(await approve()).toEqual({ reason: 'folder-busy' })
   expect(readText).not.toHaveBeenCalled()
   expect(answer).not.toHaveBeenCalled()
   expect(await approve()).toEqual({ value: true })

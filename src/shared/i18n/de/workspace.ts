@@ -10,8 +10,7 @@ export const workspace = {
   presets: 'Anordnungsvorlagen',
   count: (count: number) => (count === 1 ? '1 Feld' : `${count} Felder`),
   occupied: (used: number, total: number) => `${used} von ${total} belegt`,
-  fixed: 'Fest',
-  fixedName: (name: string) => `${name} · Fest`,
+  grows: (used: number, more: number) => `${used} belegt · ${more === 1 ? '1 Feld' : `${more} Felder`} mehr`,
   noResults: 'Keine Treffer',
   results: (count: number) => (count === 1 ? '1 Treffer' : `${count} Treffer`),
   actions: (name: string) => `Aktionen für ${name}`,
@@ -51,8 +50,6 @@ export const workspace = {
   empty: 'Leer öffnen',
   keep: 'Mit aktuellen Inhalten anwenden',
   take: 'Inhalte übernehmen',
-  tooSmall: (used: number, total: number) => `${used} belegt · nur ${total} Plätze`,
-  pickOther: 'Andere Vorlage wählen …',
   replaceDraftTitle: 'Ungespeicherte Ansicht ersetzen?',
   openDraft: 'Entwurf öffnen',
   replaceDraft: 'Entwurf ersetzen',
@@ -67,7 +64,6 @@ export const workspace = {
     conflict: 'Der Eintrag wurde in einem anderen Fenster geändert.',
     corrupt: 'Die Anordnungen ließen sich nicht lesen.',
     busy: 'Eine andere Änderung läuft noch.',
-    io: 'Die Anordnungen ließen sich nicht laden oder speichern.',
-    capacity: 'Die Vorlage hat zu wenige Plätze.'
+    io: 'Die Anordnungen ließen sich nicht laden oder speichern.'
   }
 }

@@ -1,5 +1,5 @@
 import type { Session } from '../../../shared/session'
-import { startSessionDrag, startShellDrag } from '../explorer/file-drag'
+import { startSessionDrag } from '../explorer/file-drag'
 import { canOpen } from '../sessions/session-facts'
 import type { TreeRow as AnyTreeRow } from '../sessions/session-tree'
 import { linkableRow } from '../sessions/session-tree-link'
@@ -36,18 +36,16 @@ export function useSessionTreeDrag({ inField, inFieldRow, hideTip }: TreeDragDep
   /** Eine Session, die in keinem Feld steht und sich öffnen lässt, kann man an den Rand eines Feldes ziehen. */
   function draggableSession(row: TreeRow): boolean {
     const session = row.node.kind === 'session' ? row.node.session : undefined
-    if (!session || (inField(session) && !mainView.arrangement?.fixed) || !mainView.layout) return false
+    if (!session || inField(session) || !mainView.layout) return false
     return canOpen(session) || terminals.openIds.includes(session.id)
   }
 
   /** Zum Verknüpfen ziehbar: eine oberste Session, die in keinem Feld steht (sessions/54, sessions/55). */
   const linkableSession = (row: TreeRow): boolean => linkableRow(row) && !inFieldRow(row)
 
-  const shellFillsWorkspace = (): boolean => !!mainView.layout && !!mainView.arrangement?.fixed
-
   function draggableRow(row: TreeRow): boolean | undefined {
     const { node } = row
-    if (node.kind === 'shell') return shellFillsWorkspace() || sidebar.canDock({ shellId: node.shell.id })
+    if (node.kind === 'shell') return sidebar.canDock({ shellId: node.shell.id })
     if (node.kind !== 'session') return undefined
     return draggableSession(row) || linkableSession(row) || sidebar.canDock({ sessionId: node.session.id })
   }
@@ -55,13 +53,7 @@ export function useSessionTreeDrag({ inField, inFieldRow, hideTip }: TreeDragDep
   function dragStarted(row: TreeRow, event: DragEvent): void {
     hideTip()
     const { node } = row
-    if (node.kind === 'shell') {
-      const item = { shellId: node.shell.id }
-      if (!shellFillsWorkspace() || !event.dataTransfer) return sidebarDrag.start(event, item)
-      startShellDrag(event.dataTransfer, item.shellId)
-      drag.contentDragStarted(item)
-      return
-    }
+    if (node.kind === 'shell') return sidebarDrag.start(event, { shellId: node.shell.id })
     if (node.kind !== 'session' || !event.dataTransfer) return event.preventDefault()
     const item = { sessionId: node.session.id }
     const toEdge = draggableSession(row)

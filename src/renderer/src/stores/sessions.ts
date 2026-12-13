@@ -8,6 +8,8 @@ import { m } from '../composables/use-i18n'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import type { SessionId } from '../../../shared/brands'
+import type { NativeReason } from '../../../shared/sessions/native-values'
+import { useNativeChatStore } from './native-chat'
 
 /** Beendet: Sie läuft nirgends mehr und liegt im Button „Beendet“, nicht im Raster. */
 function isEnded({ status, location }: Session): boolean {
@@ -16,6 +18,7 @@ function isEnded({ status, location }: Session): boolean {
 
 /** Die Sessions der Umgebung dieses Fensters. */
 export const useSessionsStore = defineStore('sessions', () => {
+  const chat = useNativeChatStore()
   /** `undefined`, solange noch keine Liste da ist. */
   const sessions = shallowRef<Session[]>()
   const failure = ref<ReadableError>()
@@ -42,11 +45,33 @@ export const useSessionsStore = defineStore('sessions', () => {
   function combine() {
     loadingLists.value = !nativeRows || (!terminalRows && !failure.value)
     if (!nativeRows || (!terminalRows && !nativeRows.length)) return
-    sessions.value = [...nativeRows, ...(terminalRows ?? [])]
+    // Eine bereits geladene CLI-Liste kann beim Wechsel noch den nativen Thread enthalten.
+    const managed = new Set(nativeRows.map((row) => row.id))
+    sessions.value = [...nativeRows, ...(terminalRows ?? []).filter((row) => !managed.has(row.id))]
   }
-  function applyNative(rows: Session[]) {
-    nativeRows = rows
+  const nativeFailure = ref<NativeReason>()
+  const retrying = ref(false)
+  function applyNative(list: Awaited<ReturnType<typeof api.native.overview>>) {
+    // Auch nach einer Löschung im zweiten Fenster keine Anhänge im Entwurf behalten.
+    if (nativeRows && !list.reason && !nativeFailure.value) {
+      const current = new Set(list.sessions.map((session) => session.id))
+      for (const { id } of nativeRows) if (!current.has(id)) chat.discardDraft(id)
+    }
+    nativeFailure.value = list.reason
+    nativeRows = list.sessions
     combine()
+  }
+  async function retryNative() {
+    if (!nativeFailure.value || retrying.value) return
+    retrying.value = true
+    try {
+      const list = await api.native.overview()
+      if (nativeFailure.value) applyNative(list)
+    } catch {
+      if (nativeFailure.value) nativeFailure.value = 'unavailable'
+    } finally {
+      retrying.value = false
+    }
   }
   /** Lädt die Liste und hält sie aktuell, solange das Fenster offen ist. */
   const follow = followOnce(() => {
@@ -54,9 +79,9 @@ export const useSessionsStore = defineStore('sessions', () => {
     nativeRows = undefined
     terminalRows = undefined
     return [
-      followValue(api.native.onOverviewChanged, api.native.overview, (list) => applyNative(list.sessions), {
+      followValue(api.native.onOverviewChanged, api.native.overview, applyNative, {
         revision: (list) => list.revision,
-        onError: () => applyNative([])
+        onError: () => applyNative({ revision: 0, sessions: [], reason: 'unavailable' })
       }),
       followValue(
         api.sessions.onChanged,
@@ -98,5 +123,24 @@ export const useSessionsStore = defineStore('sessions', () => {
     return api.sessions.rename(request)
   }
 
-  return { sessions, loadingLists, inRaster, ended, archived, failure, follow, archive, rename }
+  async function manageNative(id: SessionId, action: 'close' | 'deleteHistory') {
+    const result = await api.native[action](id)
+    if (action === 'deleteHistory' && 'value' in result) chat.discardDraft(id)
+    return result
+  }
+  return {
+    sessions,
+    loadingLists,
+    inRaster,
+    ended,
+    archived,
+    failure,
+    follow,
+    archive,
+    rename,
+    nativeFailure,
+    retryNative,
+    retrying,
+    manageNative
+  }
 })

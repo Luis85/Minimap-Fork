@@ -1,24 +1,28 @@
-import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeEntry } from './native-store'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeReason } from '../../shared/sessions/native-values'
+import type { NativeDraft } from '../../shared/contract/native'
 
 type Conversation = NativeEntry['conversation']
 
-/** Nur ein bestätigter Start ist ein Beleg dafür, dass der Auftrag angenommen wurde. */
+/** Ein automatischer Folgeauftrag gehört genau zum beobachteten Abschluss. */
 export function checkCommand(
   entry: NativeEntry,
-  { commandId: id, expectedSequence }: NativeDraft
+  { commandId: id, after, options, expectedSequence }: NativeDraft
 ): NativeReply<Conversation> | undefined {
   const refusal = entry.refusals?.find((item) => item.commandId === id)
   if (refusal) return { reason: refusal.reason }
   const turn = entry.conversation.history.find((item) => item.commandId === id)
-  // Eine Wiederholung erhält ihr altes Ergebnis. Nur neue Aufträge brauchen noch dieselbe Ausgangslage.
-  if (!turn)
-    return expectedSequence !== undefined && expectedSequence !== entry.conversation.snapshot.sequence
-      ? { reason: 'busy' }
-      : undefined
-  return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
+  if (turn)
+    return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
+  // Wiederholungen behalten ihr Ergebnis. Neue Reviewaufträge brauchen weiterhin denselben Stand.
+  if (expectedSequence !== undefined && expectedSequence !== entry.conversation.snapshot.sequence)
+    return { reason: 'busy' }
+  if (!after) return
+  if (options.profile !== 'read-only') return { reason: 'unsupported' }
+  const { sequence, lastRun } = entry.conversation.snapshot
+  if (sequence !== after.sequence || lastRun?.runId !== after.runId || lastRun.result.kind !== 'completed')
+    return { reason: 'wrong-run' }
 }
 
 /** Bei einer eindeutigen Ablehnung bleibt nur der Beleg für die Anforderungs-ID zurück. */

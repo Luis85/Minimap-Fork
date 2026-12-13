@@ -99,6 +99,8 @@ export interface SessionList {
 export interface Session {
   /** Ohne Art ist es eine bestehende Terminal-Session. */
   kind?: 'native' | 'terminal' | undefined
+  /** Für die Auswahl eines passenden Übergabeziels bei nativen Sessions. */
+  providerId?: string | undefined
   id: SessionId
   /** Arbeitsordner. */
   cwd: string

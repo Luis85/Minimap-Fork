@@ -11,7 +11,7 @@ export const open = v.parse(nativeOpen, {
   cwd: 'C:/code'
 })
 export const config = { cwd: open.cwd, model: 'gpt-6.2-sol', profile: 'read-only', effort: 'low' }
-function fixture() {
+function fixture(images: boolean) {
   const sent: Record<string, unknown>[] = []
   let notify!: (line: string) => void
   let end!: () => void
@@ -32,6 +32,7 @@ function fixture() {
           data: [
             {
               model: config.model,
+              inputModalities: images ? ['text', 'image'] : ['text'],
               defaultReasoningEffort: 'low',
               supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
             }
@@ -58,14 +59,14 @@ function fixture() {
   return { pipe, sent, send, end: () => end() }
 }
 export const bound = { threadId: 'thread', turnId: 'turn' }
-export function setup(approval = false) {
+export function setup(approval = false, images = false, workspace = false) {
   const instances: ReturnType<typeof fixture>[] = []
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
   let token = 'opaque'
   const current = async () => ({ token, account: 'one' })
   const connect = vi.fn(async () => {
-    const server = fixture()
+    const server = fixture(images)
     instances.push(server)
     return server.pipe
   })
@@ -77,7 +78,7 @@ export function setup(approval = false) {
       signingIn: () => false,
       signOut: async () => ({ reason: 'signed-out' })
     },
-    server: async () => ({ version: '0.175.0', connect }),
+    server: async () => ({ version: '0.175.0', connect, workspace }),
     version: 'version',
     models: async () => ({ value: [config.model] }),
     approval

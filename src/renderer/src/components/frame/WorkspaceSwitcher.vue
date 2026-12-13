@@ -35,26 +35,13 @@ const main = useViewStore()
 const memory = useLayoutMemoryStore()
 const library = useWorkspaceLibraryStore()
 const ui = useWorkspaceSwitcherStore()
-const {
-  name,
-  apply,
-  applyLayout,
-  error,
-  cancel,
-  returnToPicker,
-  select,
-  choosePreset,
-  openPreset,
-  askName,
-  submit,
-  remove
-} = useWorkspacePickerActions(() => emit('opened'))
+const { name, apply, applyLayout, error, cancel, select, choosePreset, openPreset, askName, submit, remove } =
+  useWorkspacePickerActions(() => emit('opened'))
 
 const search = useTemplateRef('search')
 const panel = computed(() => search.value?.closest<HTMLElement>('.workspace-picker') ?? null)
 const query = ref('')
 const tabKey = ref<string>()
-const focusPresets = ref(false)
 const overlay = useOverlay('picker', () => ui.open)
 useWorkspacePickerPosition(panel)
 useKeys({ 'workspace-switcher': () => ui.close(true) }, { owner: overlay, capture: true })
@@ -188,22 +175,13 @@ function onKeydown(event: KeyboardEvent): void {
   else focusRow(action)
 }
 
-function openOther(): void {
-  query.value = ''
-  focusPresets.value = true
-  returnToPicker()
-}
-
 watch(
   () => ui.open,
   (open) => {
     if (!open) return
     void nextTick(() => {
       if (!ui.open) return
-      const at = focusPresets.value ? rows.value.findIndex(({ preset }) => preset) : -1
-      focusPresets.value = false
-      if (at === -1) search.value?.focus({ preventScroll: true })
-      else focusRow(at)
+      search.value?.focus({ preventScroll: true })
     })
   },
   { flush: 'post', immediate: true }
@@ -307,9 +285,7 @@ watch(query, () => {
       :layout="applyLayout"
       :used="apply.usage.used"
       :capacity="apply.usage.capacity"
-      :fits="apply.usage.fits"
       @close="cancel"
-      @other="openOther"
       @apply="(mode) => apply && openPreset(apply.preset.id, mode)"
     />
   </Teleport>

@@ -111,7 +111,7 @@ export function useSessionTreeMenu(deps: TreeMenuDeps) {
   function headingItems(row: TreeRow): MenuItem[] {
     const { node } = row
     const fold = node.kind === 'fold' ? node : undefined
-    const sessions = fold ? sessionsUnder(fold) : []
+    const sessions = fold ? sessionsUnder(fold).filter((session) => session.kind !== 'native') : []
     const ticket = node.kind === 'ticket' ? node.ticket.path : undefined
     const feature = node.kind === 'feature' ? board.features.find(({ id }) => id === node.feature) : undefined
     const state: TreeHeadingState = {

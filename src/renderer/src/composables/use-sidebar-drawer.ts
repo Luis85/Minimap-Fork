@@ -66,10 +66,11 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   }
 
   /**
-   * Dokumente und die Feature-Übersicht haben eine eigene Suche
-   * unter Strg+F; mit dem Fokus in der Seitenleiste gilt aber auch dort die Session-Suche.
+   * Dokumente, Feature-Übersicht und der fokussierte Agenten-Chat haben ihre eigene Suche.
+   * In der Seitenleiste öffnet Strg+F weiterhin die Session-Suche.
    */
   function searchesSessions({ target }: KeyContext): boolean {
+    if (target instanceof Element && target.closest('.native-chat:not(.inspecting)')) return false
     if (!inSidebar(target) && mainView.workflowView === 'features') return false
     if (target instanceof Element && target.closest('.cm-editor,.document-find')) return false
     if (target instanceof Element && target.closest('.file-preview')?.querySelector('article[data-profile="file"]'))

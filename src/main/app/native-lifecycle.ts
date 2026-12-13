@@ -2,10 +2,33 @@ import type { AbsolutePath } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { createNativeFolders, type createWorktrees } from '../git'
 import type { Page } from '../ports/page'
-import type { WindowRegistry } from '../ports/window-registry'
-import type { Sessions } from '../sessions'
+import type { ClosePermission, WindowRegistry } from '../ports/window-registry'
+import { createNativeSessions, type Sessions } from '../sessions'
+import type { NativeAgentProvider } from '../ports/native-agent-provider'
+import type { Disposable } from '../ports/disposable'
+import type { AppFiles } from '../host'
+import type { AppData } from '../ports/app-data'
+import type { NativeFolders } from '../ports/native-folders'
+import type { createLifecycle } from './lifecycle'
 import type { createTerminals } from '../terminal'
 import type { AppParts } from './compose'
+
+export interface NativeParts {
+  codex(appFiles: AppFiles): NativeAgentProvider & Disposable
+  claude?(): NativeAgentProvider & Disposable
+}
+
+export function nativeRegistry(
+  parts: NativeParts,
+  own: ReturnType<typeof createLifecycle>['own'],
+  appFiles: AppFiles,
+  appData: AppData,
+  folders: NativeFolders,
+  files: AppParts['files']
+) {
+  const others = parts.claude ? [own(parts.claude())] : []
+  return own(createNativeSessions(appData, own(parts.codex(appFiles)), folders, files, others))
+}
 
 interface ActiveRuns {
   runningCount(root: AbsolutePath): number
@@ -18,15 +41,19 @@ export async function allowClose(
   native: ActiveRuns,
   shells: number,
   ask: (count: number) => Promise<boolean>
-) {
+): Promise<ClosePermission | false> {
   const root = windows.environmentOf(page)?.path
   const another = () =>
     windows.environmentPages().some((item) => item.page.id !== page.id && item.environment.path === root)
   const count = root && !another() ? native.runningCount(root) : 0
   if (!shells && !count) return true
   if (!(await ask(count))) return false
-  if (root && count && !another()) await native.stop(root)
-  return true
+  if (!root || !count) return true
+  return {
+    async stop() {
+      if (!another()) await native.stop(root)
+    }
+  }
 }
 
 export function nativeFoldersFor(

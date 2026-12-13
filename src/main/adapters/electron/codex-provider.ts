@@ -13,7 +13,7 @@ export function codexProvider(platform: string, root: string, version: string) {
     models: planModels,
     server: localServer(platform, root),
     version,
-    // Bis zum unabhängigen Nachweis der Einzel-Freigaben bleibt die Shell abgeschaltet.
+    // Die lokale Laufzeitprobe ersetzt keine Paketabnahme mit berechtigtem Konto.
     approval: false
   })
 }

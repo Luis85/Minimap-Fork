@@ -4,6 +4,7 @@ import * as v from 'valibot'
 import repair from '../../fixtures/native-review/repair.json'
 import { nativeReview, comparedLines } from '../../src/shared/sessions/native-review'
 import { native, conversation } from '../../src/shared/contract/native'
+import { applyNativeEvent, nativeEvent } from '../../src/shared/sessions/native-session'
 import { filledEntry } from '../../src/shared/contract/values'
 import { clipboard } from '../../src/shared/contract/clipboard'
 import { setLanguage } from '../../src/renderer/src/composables/use-i18n'
@@ -11,6 +12,54 @@ import NativeChat from '../../src/renderer/src/components/sessions/NativeChat.vu
 import '../../src/renderer/src/styles.css'
 import '../../src/renderer/src/sessions/status.css'
 import type { FakeTransport } from '../support/fake-transport'
+
+/** Die Seitenleiste hat 380 px, auch wenn das Fenster breiter ist. Kein echter Anbieter. */
+function sidebarRun(fake: FakeTransport, value: v.InferOutput<typeof conversation>, scenario: string) {
+  const { sessionId } = value.snapshot
+  const runId = 'sidebar'
+  const entry = 'src/authentication/session/restore-previously-confirmed-browser-session-after-restart.test.ts'
+  const turn = v.parse(conversation.entries.history.item, {
+    commandId: runId,
+    prompt: 'Prüfe die Wiederanmeldung nach einem Neustart.',
+    references: [{ kind: 'file', entry }],
+    events: []
+  })
+  value.history.push(turn)
+  function record(body: object, publish = false) {
+    const event = v.parse(nativeEvent, { sessionId, runId, sequence: value.snapshot.sequence + 1, ...body })
+    const next = applyNativeEvent(value.snapshot, event)
+    if ('reason' in next) throw Error(next.reason)
+    value.snapshot = next
+    turn.events.push(event)
+    if (publish) fake.emit(native.updated, event)
+  }
+  const approval = scenario === 'approval'
+  record({
+    kind: 'started',
+    config: { cwd: '/nordlicht', profile: approval ? 'approval' : 'read-only', model: 'demo', effort: null }
+  })
+  record({ kind: 'text-delta', text: 'Ich prüfe, ob die App nach dem Neustart das richtige Konto verwendet.' })
+  if (scenario !== 'queue') {
+    const request = {
+      kind: approval ? 'command' : 'question',
+      actionId: 'check',
+      requestId: 'permission',
+      subject: approval ? 'npm test -- ' + entry : 'Welchen Anmeldeweg soll ich zuerst prüfen?'
+    }
+    record({ kind: 'requested', request })
+    fake.answer(native.answer, (input) => {
+      if (input.requestId !== request.requestId || input.subject !== request.subject) return { reason: 'wrong-request' }
+      const { decision, requestId, actionId } = input
+      record({ kind: 'resolved', decision, requestId, actionId }, true)
+      record({ kind: 'completed' }, true)
+      return { value: true }
+    })
+  }
+  fake.answer(native.interrupt, () => {
+    record({ kind: 'interrupted' }, true)
+    return { value: true }
+  })
+}
 
 /** Eine Session ohne Laufzeit für den Tastatur- und Split-Test unter /?view=native. */
 export function showNativeChat(fake: FakeTransport) {
@@ -28,7 +77,9 @@ export function showNativeChat(fake: FakeTransport) {
     },
     history: []
   })
-  const reviewMode = new URLSearchParams(location.search).has('review')
+  const query = new URLSearchParams(location.search)
+  const reviewMode = query.has('review')
+  const sidebar = query.get('sidebar')
   function add(prompt: string, answer: string) {
     const run = reviewMode ? repair.runs[value.history.length] : undefined
     const runId = String(value.history.length + 1)
@@ -73,7 +124,9 @@ export function showNativeChat(fake: FakeTransport) {
     })
     value.history.push(turn)
   }
-  if (reviewMode) {
+  if (sidebar) {
+    sidebarRun(fake, value, sidebar)
+  } else if (reviewMode) {
     add('Teste die Anmeldung.', 'Ein Test schlägt fehl.')
     add('Korrigiere den Rückgabewert und prüfe die Änderung.', 'Die Änderung ist im Arbeitsordner.')
     fake.answer(native.review, () => ({
@@ -107,18 +160,28 @@ export function showNativeChat(fake: FakeTransport) {
   fake.answer(native.capabilities, () => ({
     value: {
       version: '1',
-      models: [{ id: 'demo', efforts: [], defaultEffort: null }],
-      profiles: ['read-only'],
-      features: { stream: 'confirmed', references: 'confirmed', skills: 'confirmed', attachments: 'confirmed' }
+      models: [{ id: 'demo', efforts: [], defaultEffort: null, images: true }],
+      profiles: sidebar === 'approval' ? ['read-only', 'approval'] : ['read-only'],
+      features: {
+        stream: 'confirmed',
+        references: 'confirmed',
+        skills: 'confirmed',
+        attachments: 'confirmed',
+        ...(sidebar === 'approval'
+          ? ({ sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed' } as const)
+          : {})
+      }
     }
   }))
-  fake.answer(native.start, ({ prompt }) => {
+  fake.answer(native.start, ({ prompt, references }) => {
     add(prompt, 'Nachricht im Testfenster empfangen.')
+    value.history.at(-1)!.references = references
     return { value }
   })
   fake.answer(clipboard.writeText, () => ({ ok: true }))
-  setLanguage(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de')
-  createApp(NativeChat, { sessionId: value.snapshot.sessionId, title: 'Anmeldung prüfen', style: 'height:100dvh' })
+  setLanguage(query.get('lang') === 'en' ? 'en' : 'de')
+  const style = sidebar ? 'height:100dvh;width:380px' : 'height:100dvh'
+  createApp(NativeChat, { sessionId: value.snapshot.sessionId, title: 'Anmeldung prüfen', style })
     .use(createPinia())
     .mount('#app')
 }

@@ -86,6 +86,7 @@
     "eslint-plugin-oxlint": "1.97.0",
     "eslint-plugin-vue": "10.13.0",
     "fallow": "3.54.0",
+    "fflate": "0.8.4",
     "globals": "17.15.0",
     "happy-dom": "21.0.4",
     "ignore": "5.3.2",

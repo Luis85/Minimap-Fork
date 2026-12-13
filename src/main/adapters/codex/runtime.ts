@@ -7,7 +7,7 @@ import type { Pipe } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { capabilities } from './catalogue'
 
-type Server = { version: string; connect(account: string, token: string): Promise<Pipe> }
+type Server = { version: string; workspace?: boolean; connect(account: string, token: string): Promise<Pipe> }
 export interface Backend {
   server(): Promise<{ reason: NativeReason } | Server>
   access: CodexAccess
@@ -61,6 +61,11 @@ async function launch(state: State, backend: Backend, observe: Observer): Promis
   if ('reason' in data) {
     rpc.close()
     return data
+  }
+  // Nur ein separat qualifizierter Server darf das Schreibprofil anbieten.
+  if (server.workspace && server.version === '0.175.0') {
+    data.value.profiles.push('workspace')
+    data.value.features['workspace-write'] = 'confirmed'
   }
   if (backend.approval) {
     data.value.profiles.push('approval')

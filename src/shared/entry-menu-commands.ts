@@ -29,7 +29,7 @@ export interface EntryMenuOffer {
   /** Sperre des Feldes; nur im Menü der Vorschau, die das Feld zeigt. */
   paneLocked?: boolean | undefined
   /** Geteilter Workspace im Kopfmenü der Datei. */
-  paneLayout?: 'fixed' | 'free' | undefined
+  paneLayout?: 'free' | undefined
   /** „Im Standardprogramm öffnen“ ist wählbar: Es gibt ein Ziel in der Umgebung. */
   canOpenDefault: boolean
   /** Der Eintrag ist ein Ordner der Umgebung: „Terminal hier öffnen“ steht im Menü (terminal/46). Entscheidet der Hauptprozess. */

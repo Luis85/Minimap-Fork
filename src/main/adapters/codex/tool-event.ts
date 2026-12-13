@@ -10,17 +10,18 @@ const command = v.object({
   exitCode: v.nullish(v.pipe(v.number(), v.safeInteger())),
   aggregatedOutput: v.nullish(v.string())
 })
+export const changedFiles = v.array(
+  v.object({
+    path: subject,
+    diff: v.string(),
+    kind: v.optional(v.object({ type: v.string(), move_path: v.nullish(subject), movePath: v.nullish(subject) }))
+  })
+)
 const files = v.object({
   id: actionId,
   type: v.literal('fileChange'),
   status: v.string(),
-  changes: v.array(
-    v.object({
-      path: subject,
-      diff: v.string(),
-      kind: v.optional(v.object({ type: v.string(), move_path: v.nullish(subject), movePath: v.nullish(subject) }))
-    })
-  )
+  changes: changedFiles
 })
 type Tool = v.InferOutput<typeof tool>
 function status(value: string): Tool['status'] {

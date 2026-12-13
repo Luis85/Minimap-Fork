@@ -37,6 +37,7 @@ const feature = v.picklist([
   'references',
   'attachments',
   'sandbox',
+  'workspace-write',
   'file-approval',
   'command-approval',
   'diff',
@@ -44,7 +45,12 @@ const feature = v.picklist([
   'exit-code'
 ])
 const model = v.pipe(
-  v.strictObject({ id: identifier, efforts: v.array(identifier), defaultEffort: v.nullable(identifier) }),
+  v.strictObject({
+    id: identifier,
+    efforts: v.array(identifier),
+    defaultEffort: v.nullable(identifier),
+    images: v.optional(v.boolean())
+  }),
   v.check((item) => item.defaultEffort === null || item.efforts.includes(item.defaultEffort))
 )
 export const nativeCapabilities = v.strictObject({

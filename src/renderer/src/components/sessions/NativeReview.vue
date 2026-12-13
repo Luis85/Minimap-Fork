@@ -11,7 +11,7 @@ import { CODE_LINE_HEIGHT, CODE_PADDING_TOP, lineTop } from '../../preview/line-
 import { useNativeReviews } from '../../stores/native-reviews'
 import FilePreviewCode from '../preview/FilePreviewCode.vue'
 
-const props = defineProps<{ sessionId: SessionId; sequence: number }>()
+const props = defineProps<{ sessionId: SessionId; sequence: number; referenceFull?: boolean }>()
 const emit = defineEmits<{
   close: []
   reference: [input: Extract<NativeDraft['references'][number], { kind: 'review-line' }>]
@@ -82,9 +82,10 @@ async function refresh() {
   }
 }
 const reviewHints = computed(() => {
-  const hints: string[] = []
-  if (stale.value) hints.push(t.value.stale)
-  if (validLine.value && selected.value === undefined) hints.push(t.value.longLine)
+  const hints: { text: string; role: 'status' | 'alert' }[] = []
+  if (stale.value) hints.push({ text: t.value.stale, role: 'status' })
+  if (validLine.value && selected.value === undefined) hints.push({ text: t.value.longLine, role: 'status' })
+  if (props.referenceFull) hints.push({ text: messages.value.nativeReferences.limit, role: 'alert' })
   return hints
 })
 const canReference = computed(() => !loading.value && selected.value !== undefined)
@@ -188,7 +189,7 @@ useDomEvent('window', 'focus', () => void refresh())
       <button class="button mark" type="button" :aria-pressed="marked" :disabled="loading" @click="toggleCheck">
         {{ markLabel }}
       </button>
-      <span v-for="hint in reviewHints" :key="hint" role="status">{{ hint }}</span>
+      <span v-for="hint in reviewHints" :key="hint.text" :role="hint.role">{{ hint.text }}</span>
     </div>
   </aside>
 </template>

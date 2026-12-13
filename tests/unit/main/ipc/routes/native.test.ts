@@ -25,7 +25,8 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = nativeApp
   }
   const scopes = createWindowScopes(vi.fn())
   const provider = fakeNativeProvider(mode)
-  const sessions = createNativeSessions(data, provider, fakeNativeFolders())
+  const claude = fakeNativeProvider(mode, 'claude')
+  const sessions = createNativeSessions(data, provider, fakeNativeFolders(), undefined, [claude])
   const { call, send } = routeHarness<Page>((router) => routeNative(router, sessions, registry, scopes.scopeOf))
   async function open() {
     const result = await call(native.open, 'fake', a)
@@ -39,9 +40,85 @@ function setup(mode: 'wait' | 'complete' | 'question' = 'wait', data = nativeApp
       prompt: 'Test'
     }
   }
-  return { a, b, other, data, provider, open, call, send, scopes, sessions }
+  return { a, b, other, data, provider, open, call, send, scopes, sessions, claude }
 }
 describe('Native Sessions am Router', () => {
+  it('bindet auch nach Neustart an denselben Anbieter und sperrt die CLI-ID für das Terminal', async () => {
+    const { open, call, a, sessions, data } = setup('complete')
+    const first = await open()
+    const result = await call(native.open, { providerId: 'claude', folder: 'root' }, a)
+    if ('reason' in result) throw Error(result.reason)
+    const { sessionId } = result.value.snapshot
+    const { sessions: targets } = await call(native.overview, undefined, a)
+    expect(targets.find((target) => target.id === first.sessionId)?.providerId).toBe('fake')
+    expect(targets.find((target) => target.id === sessionId)?.providerId).toBe('claude')
+    expect(sessions.claudeIds()).toEqual([sessionId])
+    sessions.dispose()
+    const next = setup('complete', data)
+    const wrong = vi.spyOn(next.provider, 'resume')
+    const resume = vi.spyOn(next.claude, 'resume')
+    expect(await next.call(native.resume, sessionId, next.a)).toHaveProperty('value.snapshot.providerId', 'claude')
+    expect(resume).toHaveBeenCalledOnce()
+    expect(wrong).not.toHaveBeenCalled()
+    expect(next.sessions.claudeIds()).toEqual([sessionId])
+  })
+  it('fragt die Claude-CLI nur nach ihrem Zustand und leitet keine Anmeldung ein', async () => {
+    const { call, provider, claude, a } = setup()
+    const login = vi.spyOn(claude, 'signIn')
+    const other = vi.spyOn(provider, 'connection')
+    expect(await call(native.connection, 'claude', a)).toHaveProperty('state', 'ready')
+    expect(await call(native.signIn, 'claude', a)).toHaveProperty('reason', 'unsupported')
+    expect(await call(native.signOut, 'claude', a)).toHaveProperty('reason', 'unsupported')
+    expect(login).not.toHaveBeenCalled()
+    expect(other).not.toHaveBeenCalled()
+  })
+  it('schützt laufende Aufträge auch vor dem Abmelden in einer anderen Umgebung', async () => {
+    const { a, other, provider, open, call } = setup()
+    const draft = await open()
+    const signOut = vi.spyOn(provider, 'signOut')
+    await call(native.start, draft, a)
+    expect(await call(native.signOut, 'fake', other)).toMatchObject({ reason: 'busy' })
+    expect(signOut).not.toHaveBeenCalled()
+    expect(await call(native.close, draft.sessionId, a)).toEqual({ reason: 'busy' })
+    expect(await call(native.deleteHistory, draft.sessionId, a)).toEqual({ reason: 'busy' })
+  })
+  it('trennt das Beenden vom lokalen Löschen und schützt offene Felder anderer Fenster', async () => {
+    const { a, b, other, provider, data, open, call, send } = setup('complete')
+    const draft = await open()
+    const id = draft.sessionId
+    await call(native.start, draft, a)
+    const close = vi.spyOn(provider, 'close')
+    expect(await call(native.close, id, a)).toEqual({ value: true })
+    expect(close).toHaveBeenCalledOnce()
+    expect(await call(native.snapshot, id, b)).toMatchObject({
+      value: { snapshot: { phase: 'ended' }, history: [{ prompt: draft.prompt }] }
+    })
+    expect(await call(native.deleteHistory, id, other)).toEqual({ reason: 'missing' })
+    expect(await call(native.deleteHistory, id, a)).toEqual({ reason: 'busy' })
+    send(native.unsubscribe, id, b)
+    vi.spyOn(data, 'update').mockImplementationOnce(() => {
+      throw Error('Speicher')
+    })
+    expect(await call(native.deleteHistory, id, a)).toEqual({ reason: 'storage' })
+    expect(await call(native.deleteHistory, id, a)).toEqual({ value: true })
+    expect(close).toHaveBeenCalledOnce()
+    expect(await setup('wait', data).call(native.list, undefined, a)).toEqual({ value: [] })
+  })
+  it('holt bei Lesefehlern die Übersicht erneut und beendet nach Neustart ohne Anbieter', async () => {
+    const { a, data, open } = setup()
+    const { sessionId } = await open()
+    const again = setup('wait', data)
+    vi.spyOn(data, 'readChecked')
+      .mockReturnValueOnce({ ok: false, reason: 'corrupt' })
+      .mockReturnValueOnce({ ok: false, reason: 'unsupported-version' })
+    expect(await again.call(native.overview, undefined, a)).toMatchObject({ reason: 'corrupt' })
+    expect(await again.call(native.overview, undefined, a)).toMatchObject({ reason: 'unsupported-version' })
+    expect(await again.call(native.overview, undefined, a)).toMatchObject({ sessions: [{ id: sessionId }] })
+    const close = vi.spyOn(again.provider, 'close')
+    expect(await again.call(native.close, sessionId, a)).toEqual({ value: true })
+    expect(close).not.toHaveBeenCalled()
+    expect(await again.call(native.list, undefined, a)).toMatchObject({ value: [{ phase: 'ended' }] })
+  })
   it('lässt nur bestätigte Ordner und Profile zu', async () => {
     const { a, open, call, provider } = setup()
     expect(await call(native.folders, undefined, a)).toEqual({ value: [{ key: 'root', path: '/root', busy: false }] })

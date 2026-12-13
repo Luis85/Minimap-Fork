@@ -91,7 +91,7 @@ export function useViewHistory(): void {
    */
   async function restored(view: View): Promise<View> {
     if (view.kind !== 'open' && view.kind !== 'detail') return view
-    const workspace = view.kind === 'open' && (view.restoreShares || view.layout.fixed || view.layout.durable)
+    const workspace = view.kind === 'open' && (view.restoreShares || view.layout.durable)
     const layout = refresh(view.layout, resolveToday(await missingFiles(view), workspace))
     if (layout) return { ...view, layout }
     return view.via ?? { kind: 'grid' }

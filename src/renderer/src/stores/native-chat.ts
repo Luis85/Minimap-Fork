@@ -1,36 +1,16 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
-import type { SessionId } from '../../../shared/brands'
+import type { EntryPath, SessionId } from '../../../shared/brands'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { api } from '../app/api'
-
-export interface ReviewSource {
-  path: string
-  source: string
-  version: string
-  notes: { id: string; version: string }[]
-}
-
-export interface PendingReview extends ReviewSource {
-  expected: string | null
-  sequence: number
-  state: 'ready' | 'pending' | 'outdated' | 'unclear'
-}
-
-export interface Draft {
-  review?: PendingReview
-  attachments: File[]
-  references: NativeDraft['references']
-  text: string
-  quote: string
-  options?: NativeDraft['options']
-}
+import { newDraft, type Draft } from '../sessions/native-queue'
+export type { Draft, ReviewSource, PendingReview } from '../sessions/native-queue'
 
 export const useNativeChatStore = defineStore('native-chat', () => {
   const drafts = reactive(new Map<SessionId, Draft>())
   function draftFor(id: SessionId): Draft {
-    if (!drafts.has(id)) drafts.set(id, { text: '', quote: '', attachments: [], references: [] })
+    if (!drafts.has(id)) drafts.set(id, newDraft())
     return drafts.get(id)!
   }
   function existing(id: SessionId) {
@@ -48,5 +28,11 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function unsubscribe(id: SessionId) {
     api.native.unsubscribe(id)
   }
-  return { draftFor, existing, start, resume, interrupt, unsubscribe }
+  function saveAnswer(path: EntryPath, text: string) {
+    return api.preview.save({ path, text, expectedHash: null, overwrite: false })
+  }
+  function discardDraft(id: SessionId) {
+    drafts.delete(id)
+  }
+  return { draftFor, existing, discardDraft, start, resume, interrupt, unsubscribe, saveAnswer }
 })

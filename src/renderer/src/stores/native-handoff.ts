@@ -15,12 +15,22 @@ import { titleOf } from '../sessions/status'
 
 function empty(draft: Draft | undefined) {
   if (!draft) return true
-  return !draft.review && !draft.text && !draft.quote && !draft.attachments.length && !draft.references.length
+  return (
+    !draft.review &&
+    !draft.text &&
+    !draft.quote &&
+    !draft.attachments.length &&
+    !draft.references.length &&
+    !draft.collisions.length &&
+    !draft.queue.items.length &&
+    !draft.queue.sending
+  )
 }
 
 function eligible(session: Session) {
   return (
     session.kind === 'native' &&
+    session.providerId === 'codex' &&
     session.status === 'free' &&
     !session.archived &&
     !session.worktreeRemoved &&
@@ -111,7 +121,7 @@ export const useNativeHandoffStore = defineStore('native-handoff', () => {
     review.state = 'pending'
     const fresh = await current(review).catch(() => false)
     const state = snapshot()
-    if (!fresh || state?.phase !== 'free' || state.sequence !== review.sequence) {
+    if (!fresh || state?.phase !== 'free' || state.providerId !== 'codex' || state.sequence !== review.sequence) {
       review.state = 'outdated'
       return { reason: 'wrong-run' } as const
     }

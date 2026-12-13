@@ -2,8 +2,17 @@
 import { computed, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { Tab } from '../../sessions/native-references'
-const props = defineProps<{ tab: Tab; matches: string[]; active: number; loading: boolean; listId: string }>()
-defineEmits<{ open: [tab: Tab]; choose: [index: number]; dismiss: [] }>()
+const props = defineProps<{
+  tab: Tab
+  matches: string[]
+  active: number
+  loading: boolean
+  listId: string
+  external: boolean
+  images: boolean
+  skills: boolean
+}>()
+defineEmits<{ open: [tab: Tab]; choose: [index: number]; dismiss: []; browse: [] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
 const list = useTemplateRef('list')
@@ -20,12 +29,24 @@ watch(
       <button type="button" class="button quiet" :aria-pressed="tab === 'files'" @click="$emit('open', 'files')">
         {{ t.files }}
       </button>
-      <button type="button" class="button quiet" :aria-pressed="tab === 'skills'" @click="$emit('open', 'skills')">
+      <button
+        v-if="skills"
+        type="button"
+        class="button quiet"
+        :aria-pressed="tab === 'skills'"
+        @click="$emit('open', 'skills')"
+      >
         {{ t.skills }}
       </button>
       <button class="button quiet close" type="button" :aria-label="t.close" :title="t.close" @click="$emit('dismiss')">
         ×
       </button>
+    </div>
+    <div v-if="tab === 'files' && external" class="external">
+      <button type="button" class="button quiet" @mousedown.prevent @click="$emit('browse')">
+        {{ t.external }}
+      </button>
+      <p>{{ t.limits }}<br v-if="images" />{{ images ? t.images : '' }}</p>
     </div>
     <p v-if="!matches.length" role="status">{{ loading ? t.loading : t.empty }}</p>
     <div :id="listId" ref="list" role="listbox" :aria-label="t[tab]">
@@ -63,6 +84,16 @@ watch(
   border-bottom: 1px solid var(--line);
   padding-bottom: 4px;
   margin-bottom: 4px;
+}
+.external {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.external p {
+  font-size: var(--text-s);
+  padding: 3px 6px;
 }
 .close,
 .enter {

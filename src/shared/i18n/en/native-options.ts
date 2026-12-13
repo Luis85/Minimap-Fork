@@ -15,7 +15,9 @@ export const nativeOptions = {
   next: 'Next task',
   references: 'Draft references',
   none: 'No references',
-  profiles: { 'read-only': 'Read only', approval: 'With approval' },
+  profiles: { 'read-only': 'Read only', approval: 'With approval', workspace: 'Workspace access' },
+  workspaceHint:
+    'For one task, the agent can change files and run commands without asking again. Writes are limited to the working folder. Network access is disabled.',
   locked: 'You can change permissions once the current task ends.',
   unavailable: 'The runtime has not confirmed the safeguards required for changes.',
   denied: 'The task could not start with the selected permissions. Confirmed permissions remain unchanged.',

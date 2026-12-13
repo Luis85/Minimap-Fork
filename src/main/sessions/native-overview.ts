@@ -3,6 +3,7 @@ import type { Session, SessionList } from '../../shared/session'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
+import type { NativeReason } from '../../shared/sessions/native-values'
 
 function summary(entry: NativeEntry): Session {
   const { snapshot, history } = entry.conversation
@@ -22,6 +23,7 @@ function summary(entry: NativeEntry): Session {
   return {
     id: snapshot.sessionId,
     kind: 'native',
+    providerId: snapshot.providerId,
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
     archived: false,
@@ -36,14 +38,17 @@ function summary(entry: NativeEntry): Session {
   }
 }
 
-type Listener = (list: SessionList) => void
-export function nativeOverview(entries: () => NativeEntry[], save: () => NativeReply<true>) {
+type Overview = SessionList & { reason?: NativeReason }
+type Listener = (list: Overview) => void
+export function nativeOverview(entries: () => NativeReply<NativeEntry[]>, save: () => NativeReply<true>) {
   let revision = 0
   const listeners = new Map<Listener, AbsolutePath>()
-  function list(root: AbsolutePath): SessionList {
+  function list(root: AbsolutePath): Overview {
+    const read = entries()
+    if ('reason' in read) return { revision, sessions: [], reason: read.reason }
     return {
       revision,
-      sessions: entries()
+      sessions: read.value
         .filter((item) => item.environment === root)
         .map(summary)
         .sort((a, b) => b.lastActivity - a.lastActivity)
@@ -58,7 +63,9 @@ export function nativeOverview(entries: () => NativeEntry[], save: () => NativeR
     for (const [listener, path] of listeners) if (root === path) listener(list(path))
   }
   function rename(root: AbsolutePath, id: SessionId, title: string): NativeReply<true> {
-    const item = entries().find((entry) => entry.environment === root && entry.conversation.snapshot.sessionId === id)
+    const read = entries()
+    if ('reason' in read) return read
+    const item = read.value.find((entry) => entry.environment === root && entry.conversation.snapshot.sessionId === id)
     if (!item) return { reason: 'missing' }
     const before = item.title
     item.title = title.trim()

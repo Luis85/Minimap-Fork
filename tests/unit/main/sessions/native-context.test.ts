@@ -58,7 +58,7 @@ function setup() {
   provider.capabilities = async () => ({
     value: {
       version: '1',
-      models: [],
+      models: [{ id: 'm', images: true, efforts: [], defaultEffort: null }],
       profiles: ['read-only'],
       features: { references: 'confirmed', attachments: 'confirmed' }
     }
@@ -74,6 +74,26 @@ function setup() {
     )
   return { readText, prepare }
 }
+it('prüft Bildtyp, Signatur und Eindeutigkeit vor der Übergabe', async () => {
+  const { prepare } = setup()
+  const name = 'screen.png'
+  const refs = [{ kind: 'attachment', name }]
+  const text = 'data:image/png;base64,iVBORw0KGgo='
+  expect(await prepare(refs, [{ name, text }])).toEqual({ value: [{ index: 0, text }] })
+  for (const value of [
+    'file:///tmp/x',
+    'data:image/png;base64,QQ==',
+    text + '!',
+    'data:image/jpeg;base64,iVBORw0KGgo='
+  ])
+    expect(await prepare(refs, [{ name, text: value }])).toEqual({ reason: 'invalid' })
+  expect(
+    await prepare(refs, [
+      { name, text },
+      { name, text }
+    ])
+  ).toEqual({ reason: 'invalid' })
+})
 it('liest begrenzt und übergibt nur die gewählten Zeilen samt eindeutigem Anhang', async () => {
   const { prepare, readText } = setup()
   const result = await prepare(

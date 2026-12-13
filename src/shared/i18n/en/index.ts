@@ -1,9 +1,6 @@
 /** Der englische Katalog. Fehlt ein Eintrag aus `de`, scheitert die Typprüfung. */
 import type { Messages } from '../de'
 import { documents } from './documents'
-import { nativeReferences } from './native-references'
-import { nativeOptions } from './native-options'
-import { nativeChat } from './native-chat'
 import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
@@ -12,6 +9,9 @@ import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
 import { language } from './language'
 import { menu } from './menu'
+import { nativeChat } from './native-chat'
+import { nativeOptions } from './native-options'
+import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
 import { sidebar } from './sidebar'
@@ -24,6 +24,16 @@ export const en: Messages = {
   nativeReferences,
   nativeOptions,
   nativeChat,
+  nativeDecision: {
+    command: 'Run command?',
+    file: 'Allow file change?',
+    question: 'Question',
+    approve: 'Allow once',
+    deny: 'Decline',
+    reply: 'Reply',
+    waiting: 'Waiting for confirmation…',
+    failed: 'Response unconfirmed. Check the run.'
+  },
   language,
   status,
   start,
@@ -39,15 +49,5 @@ export const en: Messages = {
   setup,
   inbox,
   inboxProfile,
-  sidebar,
-  nativeDecision: {
-    command: 'Run command?',
-    file: 'Allow file change?',
-    question: 'Question',
-    approve: 'Allow once',
-    deny: 'Decline',
-    reply: 'Reply',
-    waiting: 'Waiting for confirmation…',
-    failed: 'Response unconfirmed. Check the run.'
-  }
+  sidebar
 }

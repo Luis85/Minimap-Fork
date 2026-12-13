@@ -63,6 +63,7 @@
         "@codemirror/state",
         "@codemirror/view",
         "shiki",
+        "fflate",
         "markdown-it",
         "@mdit/plugin-dl",
         "@mdit/plugin-mark",

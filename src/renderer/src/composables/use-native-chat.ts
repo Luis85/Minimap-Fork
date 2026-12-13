@@ -1,8 +1,7 @@
 import type { InferOutput } from 'valibot'
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, provide, ref, shallowRef, watch, type InjectionKey } from 'vue'
 import type { SessionId } from '../../../shared/brands'
-import { useNativeHandoffStore } from '../stores/native-handoff'
-import type { NativeDraft, conversation } from '../../../shared/contract/native'
+import type { conversation, NativeDraft } from '../../../shared/contract/native'
 import {
   applyNativeEvent,
   nativeStatus,
@@ -13,8 +12,10 @@ import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { contextFailure, readAttachments } from '../sessions/native-references'
 import { nextOptions } from '../sessions/native-options'
+import { advanceQueue, canPrepare, capture, consume } from '../sessions/native-queue'
 import { api } from '../app/api'
 import { useNativeChatStore, type Draft } from '../stores/native-chat'
+import { useNativeHandoffStore } from '../stores/native-handoff'
 import { useNativeStream } from './use-native-stream'
 
 type Conversation = InferOutput<typeof conversation>
@@ -24,12 +25,21 @@ function captureContext(draft: Draft, files: File[]) {
   const context = () => JSON.stringify([draft.quote, draft.references, draft.options])
   const initial = context()
   return () =>
+    !draft.collisions.length &&
     draft.attachments.length === files.length &&
     files.every((file, i) => file === draft.attachments[i]) &&
     context() === initial
 }
 
-function useConversation(sessionId: SessionId) {
+function confirmedRun(value: Conversation, commandId: string, latest: NativeSnapshot | undefined) {
+  const state = value.snapshot
+  if (state !== latest || state.phase !== 'active' || state.pending.length || state.control) return null
+  return value.history.at(-1)?.commandId === commandId ? state.runId : null
+}
+
+export const queueActions: InjectionKey<{ send(): void; available: () => boolean }> = Symbol()
+
+function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) => void) {
   const stream = useNativeStream(sessionId)
   const store = useNativeChatStore()
   const snapshot = shallowRef<NativeSnapshot>()
@@ -98,12 +108,20 @@ function useConversation(sessionId: SessionId) {
     }
   }
   const off = api.native.onUpdated(sessionId, (event) => {
-    if (!loading && apply(event)) return
+    const before = revision()
+    if (!loading && apply(event)) {
+      if (event.sequence > before) observed(event)
+      return
+    }
+    observed()
     backlog.push(event)
     void sync(snapshot.value?.sequence)
   })
   const stopStatus = api.native.onResynced(sessionId, (state) => {
-    if (!disposed && state.sequence >= revision()) snapshot.value = state
+    if (!disposed && state.sequence >= revision()) {
+      observed()
+      snapshot.value = state
+    }
   })
   onScopeDispose(() => {
     stopStatus()
@@ -116,11 +134,13 @@ function useConversation(sessionId: SessionId) {
 }
 
 export function useNativeChat(sessionId: SessionId) {
-  const feed = useConversation(sessionId)
-  const { snapshot } = feed
   const store = useNativeChatStore()
   const draft = store.draftFor(sessionId)
   const handoff = useNativeHandoffStore()
+  const { queue } = draft
+  let disposed = false
+  const feed = useConversation(sessionId, observed)
+  const { snapshot } = feed
   const capabilities = shallowRef<NativeCapabilities>()
   const contextProblem = ref<ReturnType<typeof contextFailure>>()
   const profileRefused = ref(false)
@@ -129,16 +149,34 @@ export function useNativeChat(sessionId: SessionId) {
   const reason = ref<NativeReason>()
   const status = computed(() => snapshot.value && nativeStatus(snapshot.value))
   const disconnected = computed(() => feed.disconnected.value || !!feed.error.value)
+  const available = () => !disposed && !busy.value && !queue.sending && !disconnected.value
   const canSend = computed(
     () =>
       status.value === 'free' &&
-      !busy.value &&
+      available() &&
       (!draft.review || draft.review.state === 'ready') &&
-      !disconnected.value &&
-      !!draft.text.trim() &&
-      !!draft.options &&
-      !!capabilities.value
+      canPrepare(draft, capabilities.value)
   )
+  function pause() {
+    queue.waiting = null
+  }
+  function observed(event?: NativeEvent) {
+    if (!event || disconnected.value) return pause()
+    const after = advanceQueue(queue, event)
+    if (after) void sendQueued(after)
+  }
+  watch(
+    disconnected,
+    (lost) => {
+      if (lost) pause()
+    },
+    { flush: 'sync' }
+  )
+  onScopeDispose(() => {
+    disposed = true
+    pause()
+  })
+  provide(queueActions, { send: () => void sendQueued(), available })
 
   async function loadOptions() {
     const state = snapshot.value
@@ -149,7 +187,11 @@ export function useNativeChat(sessionId: SessionId) {
         refused.value = true
         return
       }
-      const options = nextOptions(result.value, draft.options)
+      const current = state.phase === 'active' ? state.config : state.lastRun?.config
+      const options = nextOptions(
+        result.value,
+        draft.options ?? (current && { model: current.model, effort: current.effort, profile: 'read-only' })
+      )
       if (!options) {
         refused.value = true
         return
@@ -168,45 +210,78 @@ export function useNativeChat(sessionId: SessionId) {
     contextProblem.value = draft.references.length ? contextFailure(cause) : undefined
     profileRefused.value =
       !contextProblem.value &&
-      requested.profile === 'approval' &&
+      requested.profile !== 'read-only' &&
       (cause === 'permission-required' || cause === 'unsupported')
     if (profileRefused.value && draft.options === requested) requested.profile = 'read-only'
   }
-  function submitted(text: string, quote: string) {
-    if (draft.text === text) draft.text = ''
-    if (draft.quote === quote) draft.quote = ''
+  async function sendMessage(
+    message: ReturnType<typeof capture>,
+    commandId: string,
+    after?: NativeDraft['after'],
+    review?: Draft['review']
+  ) {
+    const { text, quote, attachments, options, references } = message
+    const pending = review && { review, unchanged: captureContext(draft, attachments) }
+    const input: NativeDraft = {
+      ...(after ? { after } : {}),
+      sessionId,
+      commandId,
+      prompt: text,
+      options: { ...options },
+      references: [
+        ...references.map((item) => ({ ...item })),
+        ...(quote ? [{ kind: 'quote' as const, text: quote }] : [])
+      ]
+    }
+    const contents = await readAttachments(attachments)
+    if ('reason' in contents) return { reason: 'invalid' } as const
+    if (disposed || disconnected.value || status.value !== 'free') return { reason: 'busy' } as const
+    if (attachments.length) input.attachments = contents.value
+    if (!pending) return store.start(input)
+    return handoff.send(
+      input,
+      pending.review,
+      () => snapshot.value,
+      () => !disposed && !disconnected.value && pending.unchanged()
+    )
+  }
+  async function sendQueued(after?: NativeDraft['after']) {
+    const item = queue.items[0]
+    if (draft.review || !item || item.options.profile !== 'read-only' || status.value !== 'free' || !available()) return
+    const commandId = crypto.randomUUID()
+    queue.sending = true
+    busy.value = true
+    queue.failed = false
+    try {
+      const result = await sendMessage(item, commandId, after)
+      if ('reason' in result) {
+        queue.failed = true
+        return
+      }
+      queue.items.shift()
+      feed.reset(result.value)
+      if (!disposed && queue.items.length) queue.waiting = confirmedRun(result.value, commandId, snapshot.value)
+    } catch {
+      queue.failed = true
+      feed.disconnected.value = true
+    } finally {
+      queue.sending = false
+      busy.value = false
+    }
   }
   async function submit() {
     if (!canSend.value || !draft.options) return
     busy.value = true
-    const { text, quote, options, review } = draft
-    const references = [...draft.references]
-    const files = [...draft.attachments]
-    const pending = review && { review, unchanged: captureContext(draft, files) }
+    const options = draft.options
+    const message = capture(draft, options)
     try {
-      const input: NativeDraft = {
-        sessionId,
-        commandId: crypto.randomUUID(),
-        prompt: text,
-        options: { ...options },
-        references: [
-          ...references.map((item) => ({ ...item })),
-          ...(quote ? [{ kind: 'quote' as const, text: quote }] : [])
-        ]
-      }
-      const contents = await readAttachments(files)
-      if ('reason' in contents) return rejected(contents.reason, options)
-      if (files.length) input.attachments = contents.value
-      const result = pending
-        ? await handoff.send(input, pending.review, () => snapshot.value, pending.unchanged)
-        : await store.start(input)
+      const result = await sendMessage(message, crypto.randomUUID(), undefined, draft.review)
       if ('reason' in result) return rejected(result.reason, options)
       reason.value = undefined
       refused.value = false
-      draft.attachments = draft.attachments.filter((file) => !files.includes(file))
-      draft.references = draft.references.filter((item) => !references.includes(item))
+      consume(draft, message)
+      if (draft.options === options && options.profile === 'workspace') options.profile = 'read-only'
       feed.reset(result.value)
-      submitted(text, quote)
     } catch {
       feed.disconnected.value = true
     } finally {
@@ -233,6 +308,7 @@ export function useNativeChat(sessionId: SessionId) {
   async function interrupt() {
     const state = snapshot.value
     if (state?.phase !== 'active' || busy.value) return
+    pause()
     busy.value = true
     try {
       refused.value = 'reason' in (await store.interrupt(state))
@@ -243,6 +319,7 @@ export function useNativeChat(sessionId: SessionId) {
     }
   }
   async function retry() {
+    pause()
     reason.value = undefined
     refused.value = false
     await feed.sync()

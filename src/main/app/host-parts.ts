@@ -9,8 +9,9 @@ import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
-import { electronAppShell } from '../adapters/electron/app-shell'
+import { nativeClaudeProvider } from '../adapters/claude-native'
 import { codexProvider } from '../adapters/electron/codex-provider'
+import { electronAppShell } from '../adapters/electron/app-shell'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
@@ -54,7 +55,10 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
         ? windowsPty(log, jobObjectAddon({ packaged: appFiles.info().packaged, bundled: appFiles.bundled }))
         : unixPty(log),
     appData: createAppData,
-    nativeProvider: (appFiles) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version),
+    native: {
+      codex: (appFiles) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version),
+      claude: () => nativeClaudeProvider(platform)
+    },
     windows: (parts) =>
       createWindows(
         electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),

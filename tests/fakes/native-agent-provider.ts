@@ -24,9 +24,12 @@ function send(conversation: Conversation, fields: object) {
   conversation.emit(event)
 }
 
-export function fakeNativeProvider(mode: 'question' | 'complete' | 'wait' = 'question'): NativeAgentProvider {
+export function fakeNativeProvider(
+  mode: 'question' | 'complete' | 'wait' = 'question',
+  name = 'fake'
+): NativeAgentProvider {
   const conversations = new Map<SessionId, Conversation>()
-  const id = v.parse(providerId, 'fake')
+  const id = v.parse(providerId, name)
   const account = v.parse(accountId, 'local')
   const ready: NativeConnection = { state: 'ready', subscription: true, accountId: account }
   let connection: NativeConnection = ready

@@ -8,6 +8,7 @@ import { useSessionsStore } from '../../stores/sessions'
 import AppIcon from '../ui/AppIcon.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import NativeHistoryNotice from './NativeHistoryNotice.vue'
 
 /**
  * Die Seite einer Liste von Sessions, gemeinsam für „Archiv“ und „Beendet“: Kopf
@@ -43,11 +44,12 @@ const state = computed(() => listState(!!store.failure && !props.sessions?.lengt
       <h1 class="page-title">{{ title }}</h1>
     </header>
     <div class="body">
+      <NativeHistoryNotice />
       <div v-if="store.failure" class="notice" role="alert">
         {{ t.sessionDialogs.lists.loadFailed(store.failure.text) }}
         <ErrorDetails :error="store.failure" />
       </div>
-      <LoadingNotice v-else-if="state === 'loading'" class="notice" :label="t.sessionDialogs.lists.loading" />
+      <LoadingNotice v-if="state === 'loading'" class="notice" :label="t.sessionDialogs.lists.loading" />
       <p v-else-if="state === 'empty'" class="notice">{{ empty }}</p>
       <ul v-else>
         <li v-for="session in sessions" :key="session.id">

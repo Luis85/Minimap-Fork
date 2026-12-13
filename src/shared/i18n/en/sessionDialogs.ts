@@ -15,7 +15,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       settings: 'Settings',
       save: 'Save',
       nativeDescription:
-        'Chat with Codex in Minimap. You need Windows x64, Codex CLI 0.175.0 and a ChatGPT account with Codex access.',
+        'Choose Claude Code with your local sign-in or Codex for chat. Codex requires Windows x64, Codex CLI 0.175.0 and a ChatGPT account with Codex access.',
       terminalDescription: 'Work with Claude Code in the terminal. Claude Code must be installed.',
       alternative: 'You can choose an agent session under “Session type”.',
       chooseFolder: 'Choose a working folder',
@@ -24,6 +24,18 @@ export const sessionDialogs: SessionDialogsMessages = {
       description: 'The default applies to all windows and folders. You can change it when starting a session.',
       provider: 'Provider',
       codex: 'Codex',
+      claude: {
+        name: 'Claude Code',
+        billing:
+          'Read only. Your local Claude Code CLI handles sign-in, account selection and billing. Minimap does not bill for usage.',
+        ready: 'Claude Code is ready.',
+        signingIn: 'Finish signing in through Claude Code and check again.',
+        login: 'Sign in to Claude Code with your preferred account and check again.',
+        missing: 'Install the Claude Code CLI and check again.',
+        incompatible: 'This Claude Code CLI does not support the read-only preview. Check for an update.',
+        unavailable: 'Check that Claude Code starts in your terminal and try again.',
+        quota: 'Usage limit reached. Check your account in Claude Code.'
+      },
       folder: 'Working folder',
       model: 'Model',
       ready: 'Signed in',

@@ -1,4 +1,6 @@
 import { it, expect } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { native } from '@src/shared/contract/native'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
@@ -17,10 +19,9 @@ function setup(profile: string) {
     config: { cwd: 'C:/code', model: 'm', effort: null, profile },
     pending: [{ requestId: 'req', actionId: 'action', kind: 'command', subject: 'git status' }]
   })
-  return mountWithApp(NativeDecision, {
-    props: { snapshot },
-    api: { native: { answer: async () => ({ value: true as const }) } }
-  })
+  const view = mountWithApp(NativeDecision, { props: { snapshot } })
+  view.api.answer(native.answer, () => ({ value: true }))
+  return view
 }
 it('nennt Ordner und Aktion, schickt die gebundene Freigabe einmal', async () => {
   const { wrapper, api } = setup('approval')
@@ -43,6 +44,33 @@ it('nennt Ordner und Aktion, schickt die gebundene Freigabe einmal', async () =>
 it('bietet im Leseprofil keine Ausführung an', () => {
   expect(setup('read-only').wrapper.find('button.primary').exists()).toBe(false)
 })
+
+it.each(['missing-folder', 'folder-busy'] as const)(
+  'erlaubt nach verweigerter Ordnerprüfung (%s) das Ablehnen',
+  async (reason) => {
+    const { wrapper, api } = setup('approval')
+    api.answer(native.answer, () => ({ reason }))
+    await wrapper.get('button.primary').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role=status]').text()).toContain('Arbeitsordner')
+    expect(wrapper.get('button.primary').attributes()).not.toHaveProperty('disabled')
+    await wrapper.get('button').trigger('click')
+    expect(api.native.answer).toHaveBeenLastCalledWith(expect.objectContaining({ decision: 'deny', requestId: 'req' }))
+  }
+)
+
+it.each(['busy', 'connection-lost'] as const)(
+  'verhindert bei ungewissem Versand (%s) eine zweite Antwort',
+  async (reason) => {
+    const { wrapper, api } = setup('approval')
+    api.answer(native.answer, () => ({ reason }))
+    await wrapper.get('button.primary').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role=status]').text()).toContain('nicht bestätigt')
+    await wrapper.get('button').trigger('click')
+    expect(api.native.answer).toHaveBeenCalledOnce()
+  }
+)
 
 it('verhindert die automatische Wiederholung von Eingabe- und Leertaste', () => {
   const { wrapper } = setup('approval')

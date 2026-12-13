@@ -43,12 +43,22 @@ async function openFoldMenu(wrapper: VueWrapper) {
 }
 
 describe('SessionTree: „Alle archivieren“ auf „n beendet“', () => {
+  it('bietet für native Verläufe weder einzelnes noch gemeinsames Terminal-Archivieren an', async () => {
+    const { wrapper } = await tree([session('agent', { kind: 'native' })], async () => ({ ok: true }))
+    const fold = await openFoldMenu(wrapper)
+    expect(fold.map((item) => item.text())).toEqual(['Aufklappen'])
+    await fold[0]!.trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-key="s:agent"]').trigger('contextmenu')
+    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).not.toContain('Archivieren')
+  })
   it('archiviert jede Session der Gruppe, auch Nachkommen, eine nach der anderen', async () => {
     const { wrapper, api } = await tree(
       [
         session('live', { status: 'running', location: 'background' }),
         session('e1'),
         session('e2'),
+        session('agent', { kind: 'native' }),
         session('kind', { startedFrom: sid('e1') })
       ],
       () => Promise.resolve({ ok: true })

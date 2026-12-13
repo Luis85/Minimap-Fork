@@ -10,23 +10,13 @@ import type { NativeFolders } from '../ports/native-folders'
 import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
 import { checkCommand, refusedStart } from './native-commands'
 import { createReview } from './native-review'
-import type { NativeEntry } from './native-store'
+import { display, type NativeEntry } from './native-store'
+import { writeAllowed, bounded, checkedAnswer, recoverActive, sameThread, claimReason } from './native-recovery'
 
 type Conversation = NativeEntry['conversation']
 type Listener = (event: NativeEvent) => void
 type Save = (later?: boolean) => NativeReply<true>
 const bufferSize = 128
-
-/** Der Puffer hält die unveränderten Ereignisse, der Anzeigeverlauf nur kompakte Werkzeugdaten. */
-function display(event: NativeEvent): NativeEvent {
-  if (event.kind !== 'tool') return event
-  const { diff: _diff, output, ...tool } = event.tool
-  if (!output) return { ...event, tool }
-  const text = output.text.slice(0, 2000)
-  return { ...event, tool: { ...tool, output: { text, truncated: output.truncated || text !== output.text } } }
-}
-
-import { approvalAllowed, bounded, checkedAnswer, recoverActive, sameThread } from './native-recovery'
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
@@ -88,15 +78,16 @@ export function createNativeConversation(
     for (const listener of listeners) listener(event)
   }
 
-  function lost() {
+  function end(kind: 'closed' | 'connection-lost') {
     const state = current()
-    const event = { kind: 'connection-lost' as const, sessionId: state.sessionId, sequence: state.sequence + 1 }
+    const event = { kind, sessionId: state.sessionId, sequence: state.sequence + 1 }
     const next = applyNativeEvent(state, event)
     if ('reason' in next) return
     generation++
     advance(event, next)
-    detaching = bounded(provider.close(state.sessionId))
+    if (kind === 'connection-lost') detaching = bounded(provider.close(state.sessionId))
   }
+  const lost = () => end('connection-lost')
 
   async function reconnect(before: Extract<NativeSnapshot, { phase: 'active' }>) {
     const version = ++generation
@@ -263,11 +254,12 @@ export function createNativeConversation(
         const result = await resume()
         if ('reason' in result) return result
       }
-      if (draft.options.profile === 'approval') {
-        const result = await approvalAllowed(provider)
+      const { profile } = draft.options
+      if (profile !== 'read-only') {
+        const result = await writeAllowed(provider, profile)
         if ('reason' in result) return result
       }
-      const checked = await claim(draft.options.profile === 'approval')
+      const checked = await claim(profile !== 'read-only')
       if ('reason' in checked) return checked
       lease = checked.value
       return await send(draft)
@@ -339,7 +331,7 @@ export function createNativeConversation(
       const checkedFolder = await claim(false)
       if ('reason' in checkedFolder) {
         answering.delete(input.requestId)
-        return checkedFolder
+        return { reason: claimReason(checkedFolder.reason) }
       }
       try {
         if (pending.kind === 'file') await inspection.before(input.runId, input.actionId)
@@ -356,15 +348,17 @@ export function createNativeConversation(
   }
 
   async function close(): Promise<NativeReply<true>> {
-    if (starting || expected || binding || entry.conversation.snapshot.phase === 'active') return { reason: 'busy' }
-    if (!attached) return { reason: 'connection-lost' }
+    if (running() || binding) return { reason: 'busy' }
+    if (current().phase === 'ended') return { reason: 'connection-lost' }
     binding = true
     try {
       const { sessionId } = entry.conversation.snapshot
-      const result = await provider.close(sessionId)
-      if ('value' in result && attached)
-        receive({ kind: 'closed', sessionId, sequence: current().sequence + 1 }, generation)
-      return result
+      if (attached) {
+        const result = await provider.close(sessionId)
+        if ('reason' in result) return result
+      }
+      if (current().phase !== 'ended') end('closed')
+      return save()
     } finally {
       binding = false
     }
@@ -411,6 +405,7 @@ export function createNativeConversation(
     answer,
     interrupt,
     close,
+    canDelete: () => !binding && !running() && !listeners.size && current().phase === 'ended',
     dispose,
     running,
     stop

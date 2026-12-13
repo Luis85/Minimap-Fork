@@ -10,6 +10,7 @@ const catalog = v.object({
   data: v.array(
     v.object({
       model: identifier,
+      inputModalities: v.optional(v.array(v.string())),
       supportedReasoningEfforts: v.array(v.object({ reasoningEffort: identifier })),
       defaultReasoningEffort: v.nullish(identifier)
     })
@@ -50,7 +51,8 @@ export async function capabilities(
     .map((item) => {
       const efforts = item.supportedReasoningEfforts.map((e) => e.reasoningEffort)
       const effort = item.defaultReasoningEffort
-      return { id: item.model, efforts, defaultEffort: effort && efforts.includes(effort) ? effort : null }
+      const images = item.inputModalities?.includes('image') ? { images: true } : {}
+      return { id: item.model, ...images, efforts, defaultEffort: effort && efforts.includes(effort) ? effort : null }
     })
   if (!models.length) return { reason: 'not-entitled' }
   return {

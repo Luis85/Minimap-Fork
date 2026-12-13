@@ -2,8 +2,11 @@
 import { computed } from 'vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { useMessages } from '../../composables/use-i18n'
-const props = defineProps<{ event: NativeEvent }>()
-const emit = defineEmits<{ review: [sequence: number, trigger: HTMLElement] }>()
+const props = defineProps<{ event: NativeEvent; hadFailure?: boolean; retryable?: boolean }>()
+const emit = defineEmits<{ review: [sequence: number, trigger: HTMLElement]; restore: [source: EventTarget | null] }>()
+const canRetry = computed(
+  () => props.retryable && (props.event.kind === 'failed' || (props.event.kind === 'completed' && props.hadFailure))
+)
 function open(event: MouseEvent) {
   if (event.currentTarget instanceof HTMLElement) emit('review', props.event.sequence, event.currentTarget)
 }
@@ -11,6 +14,8 @@ const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
 const decision = { approve: 'accepted', deny: 'rejected', reply: 'answered', unknown: 'resolved' } as const
 const tool = computed(() => (props.event.kind === 'tool' ? props.event.tool : undefined))
+const failed = computed(() => tool.value?.status === 'failed' || !!tool.value?.exitCode)
+const reviewable = computed(() => tool.value?.action === 'file' && !!tool.value.target)
 const origin = computed(() => {
   const labels = t.value
   const sources = {
@@ -57,36 +62,58 @@ const notice = computed(() => {
   if (event.kind === 'resolved') return messages.value.nativeOptions[decision[event.decision]]
   if (event.kind === 'unknown-message') return t.value.unknown
   if (event.kind === 'connection-lost') return t.value.lost
-  if (event.kind === 'completed' || event.kind === 'interrupted' || event.kind === 'failed' || event.kind === 'closed')
-    return t.value[event.kind]
-  return ''
+  if (event.kind === 'completed' && props.hadFailure) return t.value.completedWithErrors
+  return resultNotice(event.kind)
 })
+function resultNotice(kind: NativeEvent['kind']) {
+  const { completed, interrupted, failed, closed } = t.value
+  const labels: Partial<Record<NativeEvent['kind'], string>> = { completed, interrupted, failed, closed }
+  return labels[kind] ?? ''
+}
 </script>
 <template>
   <details v-if="tool">
-    <summary>{{ summary }}</summary>
-    <p v-for="(fact, index) in facts" :key="index">{{ fact }}</p>
-    <button v-if="tool.action === 'file' && tool.target" class="button" type="button" @click="open">
+    <summary data-find-text :class="{ failed }">{{ summary }}</summary>
+    <p v-for="(fact, index) in facts" :key="index" data-find-text>{{ fact }}</p>
+    <button v-if="reviewable" class="button" type="button" @click="open">
       {{ t.review.title }}
     </button>
-    <pre v-if="tool.output">{{ tool.output.text }}</pre>
+    <pre v-if="tool.output" data-find-text>{{ tool.output.text }}</pre>
 
     <p v-for="detail in patchDetails" :key="detail">{{ detail }}</p>
-    <pre v-if="tool.diff">{{ tool.diff.text }}</pre>
+    <pre v-if="tool.diff" data-find-text>{{ tool.diff.text }}</pre>
   </details>
-  <p v-else-if="notice" role="status">{{ notice }}</p>
+  <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
+  <button
+    v-if="canRetry"
+    class="button retry-task"
+    type="button"
+    :title="t.retryHint"
+    @click="emit('restore', $event.currentTarget)"
+  >
+    {{ t.retryPrompt }}
+  </button>
 </template>
 <style scoped>
 details,
 p {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-size: var(--text-m);
   line-height: 1.6;
 }
 summary {
   cursor: pointer;
-  overflow-wrap: anywhere;
+}
+.retry-task {
+  align-self: flex-start;
+  font-size: var(--text-m);
+  min-height: 28px;
+  padding: 3px 8px;
+}
+summary.failed {
+  color: var(--red);
 }
 summary:hover {
   color: var(--text);

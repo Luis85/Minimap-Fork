@@ -39,7 +39,7 @@ export function routeNative(
   const overviews = new WindowPart<Disposable>()
   const follows = new WindowPart<ReturnType<typeof subscriptions>>()
   const rootOf = (page: Page) => (page.isDestroyed() ? undefined : registry.environmentOf(page)?.path)
-  const allowed = (page: Page, id: ProviderId) => rootOf(page) && sessions.provider.id === id
+  const allowed = (page: Page, id: ProviderId) => (rootOf(page) ? sessions.providerFor(id) : undefined)
 
   let owner: ReturnType<ScopeOf> | undefined
   function access(
@@ -47,21 +47,25 @@ export function routeNative(
     id: ProviderId,
     method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn'
   ): NativeConnection | Promise<NativeConnection> {
-    if (!allowed(page, id)) return { state: 'unavailable', subscription: false, reason: 'unsupported' }
-    if (method === 'connection') return sessions.provider.connection()
+    const provider = allowed(page, id)
+    if (!provider || (id === 'claude' && method !== 'connection'))
+      return { state: 'unavailable', subscription: false, reason: 'unsupported' }
+    if (method === 'connection') return provider.connection()
+    if (method === 'signOut' && sessions.runningCount(undefined, id))
+      return { state: 'unavailable', subscription: false, reason: 'busy' }
     const scope = scopeOf(page)
     if (owner && owner !== scope) return { state: 'signing-in', subscription: false, reason: 'busy' }
     if (method === 'cancelSignIn' && !owner)
       return { state: 'sign-in-required', subscription: false, reason: 'canceled' }
-    if (method !== 'signIn') return sessions.provider[method]()
+    if (method !== 'signIn') return provider[method]()
     if (owner) return { state: 'signing-in', subscription: false, reason: 'busy' }
     owner = scope
     const cancel = scope.own({
       dispose: () => {
-        if (owner === scope) void sessions.provider.cancelSignIn()
+        if (owner === scope) void provider.cancelSignIn()
       }
     })
-    return sessions.provider.signIn().finally(() => {
+    return provider.signIn().finally(() => {
       scope.disown(cancel)
       if (owner === scope) owner = undefined
     })
@@ -108,7 +112,7 @@ export function routeNative(
     signIn: (id, page) => access(page, id, 'signIn'),
     signOut: (id, page) => access(page, id, 'signOut'),
     cancelSignIn: (id, page) => access(page, id, 'cancelSignIn'),
-    capabilities: (id, page) => (allowed(page, id) ? sessions.provider.capabilities() : missing),
+    capabilities: (id, page) => allowed(page, id)?.capabilities() ?? missing,
     overview: (_, page) => {
       const root = rootOf(page)
       if (!root) return { revision: 0, sessions: [] }
@@ -126,15 +130,14 @@ export function routeNative(
     open: (input, page) => {
       const id = typeof input === 'string' ? input : input.providerId
       const folder = typeof input === 'string' ? undefined : input.folder
-      return within(page, (root) =>
-        sessions.provider.id === id ? sessions.open(root, folder) : { reason: 'unsupported' }
-      )
+      return within(page, (root) => sessions.open(root, folder, id))
     },
     resume: (id, page) => run(page, id, (item) => item.resume()),
     start: (draft, page) => run(page, draft.sessionId, (item) => item.start(draft)),
     interrupt: (input, page) => run(page, input.sessionId, (item) => item.interrupt(input)),
     answer: (input, page) => run(page, input.sessionId, (item) => item.answer(input)),
     close: (id, page) => run(page, id, (item) => item.close()),
+    deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     skills: (id, page) => run(page, id, (item) => item.skills()),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),

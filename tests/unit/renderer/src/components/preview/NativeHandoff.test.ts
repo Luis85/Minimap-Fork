@@ -31,6 +31,7 @@ const config = { cwd: '/repo', model: 'm', effort: null, profile: 'read-only' }
 const session = {
   id: sessionId,
   kind: 'native',
+  providerId: 'codex',
   title: 'Ziel',
   status: 'free',
   cwd: '/repo',
@@ -125,17 +126,30 @@ it.each(['native:new', 'native:' + sessionId])(
   }
 )
 
-it.each(['text', 'quote', 'attachments', 'references'])('schützt vorhandenen Entwurf mit %s', async (part) => {
-  const { draft, prepare, show } = await setup()
-  if (part === 'text') draft.text = 'Mein Auftrag'
-  if (part === 'quote') draft.quote = 'Zitat'
-  if (part === 'attachments') draft.attachments.push(new File(['A'], 'A.txt'))
-  if (part === 'references') draft.references.push({ kind: 'quote', text: 'Dokument' })
-  const previous = JSON.stringify(draft)
-  await prepare()
-  expect(show).not.toHaveBeenCalled()
-  expect(JSON.stringify(draft)).toBe(previous)
-})
+it.each(['text', 'quote', 'attachments', 'references', 'collision', 'queue'])(
+  'schützt vorhandenen Entwurf mit %s',
+  async (part) => {
+    const { draft, prepare, show } = await setup()
+    if (part === 'text') draft.text = 'Mein Auftrag'
+    if (part === 'quote') draft.quote = 'Zitat'
+    if (part === 'attachments') draft.attachments.push(new File(['A'], 'A.txt'))
+    if (part === 'references') draft.references.push({ kind: 'quote', text: 'Dokument' })
+    if (part === 'collision') draft.collisions.push(new File(['A'], 'A.txt'))
+    if (part === 'queue')
+      draft.queue.items.push({
+        id: 'later',
+        text: 'Später',
+        quote: '',
+        attachments: [],
+        references: [],
+        options: { model: 'm', profile: 'read-only', effort: null }
+      })
+    const previous = JSON.stringify(draft)
+    await prepare()
+    expect(show).not.toHaveBeenCalled()
+    expect(JSON.stringify(draft)).toBe(previous)
+  }
+)
 
 it('beachtet eine inzwischen fehlende Session und schreibt keinen Entwurf', async () => {
   const { draft, api, prepare, show } = await setup()
@@ -145,7 +159,7 @@ it('beachtet eine inzwischen fehlende Session und schreibt keinen Entwurf', asyn
   expect(draft.text).toBe('')
 })
 
-it.each(['note', 'document', 'run', 'error', 'unclear'])(
+it.each(['note', 'document', 'run', 'provider', 'error', 'unclear'])(
   'verhindert einen falschen Prüfstand bei %s',
   async (cause) => {
     const { api, prepare, chat, draft, history } = await setup()
@@ -155,6 +169,10 @@ it.each(['note', 'document', 'run', 'error', 'unclear'])(
     if (cause === 'run')
       api.native.snapshot.mockResolvedValue({
         value: v.parse(conversation, { snapshot: { ...base, sequence: 7 }, history: [] })
+      })
+    if (cause === 'provider')
+      api.native.snapshot.mockResolvedValue({
+        value: v.parse(conversation, { snapshot: { ...base, providerId: 'claude' }, history: [] })
       })
     if (cause === 'error') api.native.start.mockResolvedValue({ reason: 'busy' })
     if (cause === 'unclear') api.native.start.mockResolvedValue({ reason: 'unclear' })
@@ -258,7 +276,7 @@ it('behält Nur-Lesen trotz früherer Freigaben bei veraltetem Dokument bei', as
   view.unmount()
 })
 
-it.each(['quote', 'reference', 'file', 'model', 'effort', 'profile'])(
+it.each(['quote', 'reference', 'file', 'collision', 'model', 'effort', 'profile'])(
   'hält den Auftrag bei Änderung von %s während der Prüfung zurück',
   async (part) => {
     const { api, prepare, chat, draft, history } = await setup()
@@ -271,6 +289,7 @@ it.each(['quote', 'reference', 'file', 'model', 'effort', 'profile'])(
     api.preview.reviewCurrent.mockImplementationOnce(async () => {
       if (part === 'quote') draft.quote = ''
       if (part === 'reference') draft.references.pop()
+      if (part === 'collision') draft.collisions.push(new File(['B'], 'Plan.md'))
       if (part === 'file') draft.attachments[0] = new File(['B'], 'Plan.md')
       if (part === 'model') draft.options!.model = 'anders'
       if (part === 'effort') draft.options!.effort = 'high'
@@ -308,5 +327,29 @@ it('verwendet beim Einlesen der Anhänge keine vorübergehend gewählten Freigab
       attachments: [{ name: file.name, text: 'A' }]
     })
   )
+  view.unmount()
+})
+
+it('bietet unter den nativen Chats nur Codex für die Übergabe an', async () => {
+  const { wrapper, pinia } = await setup()
+  const target = 'option[value="native:' + sessionId + '"]'
+  expect(wrapper.find(target).exists()).toBe(true)
+  useSessionsStore(pinia).sessions = [{ ...session, providerId: 'claude' }]
+  await flushPromises()
+  expect(wrapper.find(target).exists()).toBe(false)
+})
+
+it('erhält Pins und sendet sie ohne Hinzufügen nicht mit dem Review', async () => {
+  const { draft, api, prepare, chat } = await setup()
+  const pin = { kind: 'skill', id: 'check' } as const
+  draft.pins.push(pin)
+  await prepare()
+  const { view, send } = await chat()
+  await send()
+  expect(api.native.start).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ expectedSequence: 4, references: [] })
+  )
+  expect(api.native.start.mock.calls[0]?.[0]).not.toHaveProperty('after')
+  expect(draft.pins).toEqual([pin])
   view.unmount()
 })

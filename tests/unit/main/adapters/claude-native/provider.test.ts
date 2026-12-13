@@ -1,0 +1,226 @@
+import { expect, it, vi } from 'vitest'
+import * as v from 'valibot'
+import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
+import { readOutput } from '@src/main/adapters/claude-native/output'
+import type { Print } from '@src/main/adapters/claude-native/access'
+import { nativeOpen, nativeResume, nativeStart } from '@src/shared/sessions/native-provider'
+import { nativeEvent, type NativeEvent } from '@src/shared/sessions/native-session'
+
+const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
+const other = '09087ae4-2ea6-4102-a43f-235d0bbf9c23'
+const auth = {
+  loggedIn: true,
+  email: 'user@example.org',
+  orgId: 'org',
+  authMethod: 'claude.ai',
+  apiProvider: 'firstParty',
+  subscriptionType: 'pro'
+}
+const init = { type: 'system', subtype: 'init', session_id: sessionId, tools: [], mcp_servers: [] }
+const delta = {
+  type: 'stream_event',
+  session_id: sessionId,
+  event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Antwort' } }
+}
+const result = { type: 'result', session_id: sessionId, is_error: false, subtype: 'success', result: 'Antwort' }
+const exit = { exitCode: 0, stderr: '' }
+const cwd = '/repo'
+const config = { cwd, model: 'sonnet', effort: null, profile: 'read-only' }
+const line = (data: unknown) => JSON.stringify(data) + '\n'
+const request = v.parse(nativeStart, { sessionId, runId: 'one', config, prompt: 'Text\n--model other', references: [] })
+
+function setup(
+  turn: Print = async (_args, _options, stdout) => {
+    const stream = line(init) + line(delta) + JSON.stringify(result)
+    stdout(stream.slice(0, 12))
+    stdout(stream.slice(12))
+    return exit
+  }
+) {
+  let account: unknown = auth
+  const print = vi.fn<Print>(async (args, options, stdout) => {
+    if (!args.includes('auth')) return turn(args, options, stdout)
+    stdout(JSON.stringify(account))
+    return exit
+  })
+  const policy = { available: vi.fn(async () => true), permissions: async () => ({}) }
+  const provider = nativeClaudeProvider(
+    { printClaude: print, claudeDir: () => '', managedSettingsDir: () => '', shellVariables: async () => ({}) },
+    policy
+  )
+  const events: NativeEvent[] = []
+  const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
+  async function connect() {
+    const connected = await provider.connection()
+    if (connected.state !== 'ready') throw new Error()
+    const input = v.parse(nativeOpen, { sessionId, accountId: connected.accountId, cwd })
+    expect(await provider.open(input, emit)).toMatchObject({
+      value: { sessionId, providerId: 'claude', threadId: sessionId }
+    })
+    return input
+  }
+  return {
+    provider,
+    connect,
+    policy,
+    print,
+    events,
+    emit,
+    account: (value: unknown) => {
+      account = value
+    }
+  }
+}
+it('verwendet nur die bestehende Abo-Anmeldung ohne An- oder Abmeldung', async () => {
+  const { provider, print, account, policy } = setup()
+  for (const method of [provider.signIn, provider.cancelSignIn, provider.signOut]) {
+    const info = await method()
+    expect(info).toMatchObject({ state: 'ready', subscription: true })
+    expect(JSON.stringify(info)).not.toContain(auth.email)
+  }
+  expect(
+    print.mock.calls.every(([args]) => args.join(' ') === '--safe-mode --setting-sources  auth status --json')
+  ).toBe(true)
+  for (const denied of [
+    { authMethod: 'api_key' },
+    { apiProvider: 'thirdParty' },
+    { subscriptionType: null },
+    { orgId: '' }
+  ]) {
+    account({ ...auth, ...denied })
+    expect(await provider.connection()).toMatchObject({ reason: 'not-entitled' })
+  }
+  account({ loggedIn: false })
+  expect(await provider.connection()).toMatchObject({ state: 'sign-in-required' })
+  account({})
+  expect(await provider.connection()).toMatchObject({ reason: 'invalid-result' })
+  policy.available.mockResolvedValue(false)
+  expect(await provider.connection()).toMatchObject({ reason: 'permission-required' })
+})
+it('bindet denselben Thread über zwei Aufträge und einen Neustart, übergibt den Auftrag nur an stdin', async () => {
+  const { provider, connect, events, print, emit } = setup()
+  const input = await connect()
+  expect(await provider.open(input, emit)).toEqual({ reason: 'busy' })
+  expect(await provider.capabilities()).toMatchObject({ value: { profiles: ['read-only'] } })
+  await provider.start(request)
+  await vi.waitFor(() => expect(events.map((e) => e.kind)).toEqual(['started', 'text-delta', 'completed']))
+  expect(events[1]).toMatchObject({ text: 'Antwort' })
+  expect(await provider.start(request)).toEqual({ reason: 'wrong-run' })
+  await provider.start(
+    v.parse(nativeStart, {
+      ...request,
+      runId: 'two',
+      references: [{ kind: 'file', entry: 'README.md' }],
+      contents: [{ index: 0, text: 'Inhalt' }]
+    })
+  )
+  await vi.waitFor(() => expect(events).toHaveLength(6))
+  await provider.close(request.sessionId)
+  const resume = v.parse(nativeResume, {
+    ...input,
+    threadId: sessionId,
+    sequence: 6,
+    lastRun: { config, runId: 'two', result: { kind: 'completed' } }
+  })
+  expect(await provider.resume(resume, emit)).toMatchObject({ value: { sequence: 6 } })
+  await provider.start(v.parse(nativeStart, { ...request, runId: 'three' }))
+  await vi.waitFor(() => expect(events).toHaveLength(9))
+  expect(events.map((e) => e.sequence)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+  const turns = print.mock.calls.filter(([args]) => args.includes('-p'))
+  expect(turns.map(([args]) => args.slice(-2))).toEqual([
+    ['--session-id', sessionId],
+    ['--resume', sessionId],
+    ['--resume', sessionId]
+  ])
+  for (const [args] of turns) {
+    expect(args).toContain('--strict-mcp-config')
+    expect(args).toContain('--disable-slash-commands')
+    expect(args[args.indexOf('--tools') + 1]).toBe('')
+    expect(args).not.toContain(request.prompt)
+    expect(args).not.toContain('--fallback-model')
+  }
+  expect(turns[0]?.[1].stdin).toBe(request.prompt)
+  expect(turns[1]?.[1].stdin).toContain('Inhalt')
+  provider.dispose()
+})
+it('lehnt ein fremdes Konto, geänderten Ordner und nicht unterstützte Eingaben vor dem Start ab', async () => {
+  const { provider, connect, events, account, emit, print } = setup()
+  const input = await connect()
+  for (const patch of [
+    { config: { ...config, profile: 'approval' } },
+    { config: { ...config, model: 'other' } },
+    { references: [{ kind: 'skill', id: 'review' }] },
+    { references: [{ kind: 'file', entry: 'index.ts' }] },
+    { references: [{ kind: 'attachment', name: 'bild.png' }] }
+  ])
+    expect(await provider.start(v.parse(nativeStart, { ...request, ...patch }))).toEqual({ reason: 'unsupported' })
+  expect(await provider.start(v.parse(nativeStart, { ...request, config: { ...config, cwd: '/other' } }))).toEqual({
+    reason: 'missing-folder'
+  })
+  account({ ...auth, orgId: 'other' })
+  expect(await provider.start(request)).toEqual({ reason: 'wrong-account' })
+  await provider.close(request.sessionId)
+  const resume = { ...input, threadId: sessionId, sequence: 1, lastRun: null }
+  expect(await provider.resume(v.parse(nativeResume, { ...resume, threadId: other }), emit)).toEqual({
+    reason: 'wrong-session'
+  })
+  expect(
+    await provider.resume(
+      v.parse(nativeResume, { ...resume, lastRun: { config, runId: 'x', result: { kind: 'unknown' } } }),
+      emit
+    )
+  ).toEqual({ reason: 'unclear' })
+  expect(events).toHaveLength(0)
+  expect(print.mock.calls.some(([args]) => args.includes('-p'))).toBe(false)
+})
+it('reserviert den Start schon während der Kontoprüfung und wartet beim Abbruch auf das Prozessende', async () => {
+  const { provider, connect, events } = setup(
+    (_args, { signal }) =>
+      new Promise((resolve) => signal.addEventListener('abort', () => resolve({ reason: 'canceled' })))
+  )
+  await connect()
+  const first = provider.start(request)
+  expect(await provider.start(request)).toEqual({ reason: 'busy' })
+  await first
+  expect(await provider.start(request)).toEqual({ reason: 'busy' })
+  expect(await provider.interrupt(request)).toEqual({ value: true })
+  expect(events.map((e) => e.kind)).toEqual(['started', 'interrupted'])
+  expect(await provider.interrupt(request)).toEqual({ reason: 'wrong-run' })
+  provider.dispose()
+})
+it('beendet den Lauf nach fremden, abgeschnittenen oder unerwarteten Daten ohne Erfolgsbestätigung', () => {
+  for (const data of [
+    line({ ...init, session_id: other }),
+    line({ ...init, tools: ['Read'] }),
+    line(delta),
+    line(init) + line({ ...delta, session_id: other }),
+    line(init) + line({ ...result, session_id: other }),
+    line(init) + line(result) + line(result),
+    line(init) + line({ ...delta, event: { type: 'content_block_start', content_block: { type: 'tool_use' } } }),
+    line(init) + line({ ...delta, event: { type: 'content_block_delta', delta: { type: 'text_delta' } } }),
+    line(init) + line({ type: 'result' }),
+    '{}\n',
+    '{',
+    'a'.repeat(530000),
+    line(init) + line({ ...result, result: 'x'.repeat(270000) })
+  ]) {
+    const emit = vi.fn()
+    const output = readOutput(request.sessionId, emit, vi.fn())
+    output.read(data)
+    expect(output.end(exit)).toEqual({ kind: 'connection-lost' })
+    expect(emit).not.toHaveBeenCalled()
+  }
+})
+it('nutzt die Endantwort ohne Teiltexte und unterscheidet Fehler von ungewissem Ausgang', () => {
+  const emit = vi.fn()
+  function finish(patch: object) {
+    const output = readOutput(request.sessionId, emit, vi.fn())
+    output.read(line(init) + line({ ...result, ...patch }))
+    return output.end(exit)
+  }
+  expect(finish({})).toEqual({ kind: 'completed' })
+  expect(emit).toHaveBeenCalledExactlyOnceWith('Antwort')
+  expect(finish({ is_error: true })).toMatchObject({ kind: 'failed', reusable: true })
+  expect(finish({ permission_denials: [{}] })).toMatchObject({ kind: 'failed', reusable: false })
+  expect(finish({ subtype: 'unexpected' })).toEqual({ kind: 'connection-lost' })
+})
