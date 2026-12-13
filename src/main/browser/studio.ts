@@ -85,7 +85,8 @@ export interface BrowserStudio extends Disposable {
   navigate(
     owner: Owner,
     tabId: TabId,
-    action: { kind: 'load'; source: TabSource } | { kind: 'reload' | 'stop' }
+    action: { kind: 'load'; source: TabSource } | { kind: 'reload' | 'stop' },
+    allowed?: () => boolean
   ): Promise<Opened>
   history(owner: Owner, tabId: TabId, direction: 'back' | 'forward'): Promise<Opened>
   closeTab(owner: Owner, tabId: TabId): Promise<void>
@@ -160,7 +161,7 @@ export function createBrowserStudio({
     host,
     studio: {
       checkTab: (tabId) => studio.checkTab(tabId),
-      navigate: (owner, tabId, action) => studio.navigate(owner, tabId, action),
+      navigate: (owner, tabId, action, allowed) => studio.navigate(owner, tabId, action, allowed),
       capture: (owner, root, area) => studio.capture(owner, root, area)
     },
     now: () => Date.now()
@@ -308,11 +309,13 @@ export function createBrowserStudio({
       const tab = tabs.get(tabId)
       return tab?.check ? { owner: tab.owner, guest: tab.guest, source: tab.source } : undefined
     },
-    async navigate(owner, tabId, action) {
+    async navigate(owner, tabId, action, allowed) {
       const tab = owned(owner, tabId)
       if (!tab) return gone
       const load = (source: TabSource) =>
-        loadSource(tabId, tab, source, (address) => host.navigate(tabId, { kind: 'load', address }))
+        loadSource(tabId, tab, source, (address) =>
+          allowed && !allowed() ? Promise.resolve(gone) : host.navigate(tabId, { kind: 'load', address })
+        )
       if (action.kind === 'load') return load(action.source)
       const moved = action.kind === 'reload' ? await movedFile(tab) : undefined
       return moved ? load(moved) : settle(tab, await host.navigate(tabId, action))

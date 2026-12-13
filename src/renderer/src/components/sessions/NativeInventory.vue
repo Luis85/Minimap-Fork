@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, useId, shallowRef } from 'vue'
+import type { InventoryRecord } from '../../../../shared/sessions/native-inventory'
+import NativeExtensionDialog from './NativeExtensionDialog.vue'
 import { X, RefreshCw } from '@lucide/vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeInventory, type InventoryProps } from '../../composables/use-native-inventory'
@@ -31,6 +33,17 @@ const {
 const provider = computed(() => providerName(props.snapshot.providerId, messages.value.providerSettings))
 const available = computed(() => tools(props.capabilities, props.draft, props.snapshot, t.value))
 const supported = computed(() => props.capabilities?.features.skills === 'confirmed')
+const server = shallowRef<InventoryRecord>()
+const canUse = computed(
+  () =>
+    !!current.value &&
+    !props.viewOnly &&
+    !props.draft.planning &&
+    props.snapshot.phase === 'free' &&
+    props.draft.options?.profile === 'approval' &&
+    !!props.draft.options.shell &&
+    props.capabilities?.features['command-approval'] === 'confirmed'
+)
 const sections = ['instructions', 'mcp', 'plugins', 'memory'] as const
 const issue = computed(() => (problem.value === 'limit' ? messages.value.nativeReferences.limit : t.value.blocked))
 </script>
@@ -82,6 +95,8 @@ const issue = computed(() => (problem.value === 'limit' ? messages.value.nativeR
           :inventory="current"
           :draft="draft"
           :can-share="canShare"
+          :can-use="canUse"
+          @inspect="server = $event"
           @include="instruction"
         />
       </template>
@@ -92,6 +107,15 @@ const issue = computed(() => (problem.value === 'limit' ? messages.value.nativeR
       <button type="button" class="button" :disabled="launching" @click="terminal">{{ t.terminal }}</button>
     </footer>
   </ModalDialog>
+  <NativeExtensionDialog
+    v-if="server"
+    :server="server"
+    :draft="draft"
+    :snapshot="snapshot"
+    :enabled="canUse"
+    @proposed="emit('close')"
+    @close="server = undefined"
+  />
 </template>
 <style scoped>
 .native-inventory {

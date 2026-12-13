@@ -91,6 +91,15 @@ export type Geometry =
 
 type BrowserNavigation = { kind: 'load'; address: GuestAddress } | { kind: 'back' | 'forward' | 'reload' | 'stop' }
 
+type GuestInteraction =
+  | { kind: 'type'; node: number; text: string }
+  | { kind: 'scroll'; deltaY: number }
+  | { kind: 'viewport'; width: number; height: number }
+export type GuestControl = (
+  document: DocumentRef,
+  action: GuestInteraction,
+  allowed: () => boolean
+) => Promise<true | Refused<BrowserReason>>
 export interface BrowserHost {
   open(
     owner: BrowserOwner,
@@ -116,7 +125,8 @@ export interface BrowserHost {
   pageFacts(document: DocumentRef, wanted: PageWanted): Promise<PageFacts | Refused<BrowserReason>>
   capture(document: DocumentRef, clip: CssRect): Promise<CaptureBytes | Refused<BrowserReason>>
   /** Ein Klick auf einen Knoten im Prüftab (design-studio/20); nur für seine Dokumentgeneration. */
-  press(node: NodeRef): Promise<true | Refused<BrowserReason>>
+  press(node: NodeRef, allowed?: () => boolean): Promise<true | Refused<BrowserReason>>
+  interact?: GuestControl
   focusHost(tabId: TabId): void
   close(tabId: TabId): Promise<void>
   /** Alle Tabs eines Fensters schließen (Ende des Fensterbereichs). */

@@ -12,6 +12,7 @@ const replyLimit = 256 * 1024
 const header = v.object({ type: v.string(), subtype: v.optional(v.string()), session_id: v.optional(v.string()) })
 const final = v.object({
   is_error: v.boolean(),
+  error: v.optional(v.unknown()),
   subtype: v.string(),
   result: v.optional(v.string()),
   permission_denials: v.optional(v.array(v.unknown()), [])
@@ -23,6 +24,18 @@ type Outcome =
   | { kind: 'failed'; reason: NativeReason; reusable: boolean }
 const lost = { kind: 'connection-lost' } as const
 
+function failure(result: v.InferOutput<typeof final>): NativeReason {
+  if (result.result?.trim() === 'Failed to authenticate: OAuth session expired and could not be refreshed')
+    return 'expired'
+  if (result.error === 'authentication_failed') return 'signed-out'
+  if (
+    result.error === 'rate_limit' ||
+    result.error === 'billing_error' ||
+    /^(?:You've hit your limit|API Error: 429\b)/.test(result.result?.trim() ?? '')
+  )
+    return 'rate-limited'
+  return 'failed'
+}
 /** Ein Parser je Prozess. Erst eine bestätigte Bindung erlaubt Text, erst das Prozessende einen Abschluss. */
 export function readOutput(id: SessionId, send: (text: string) => void, stop: () => void, extra?: OutputHooks) {
   let pending = ''
@@ -108,9 +121,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   function confirmed(response: v.InferOutput<typeof final>, exitCode: number): Outcome {
     if (denied(response.permission_denials)) return { kind: 'failed', reason: 'permission-required', reusable: !!extra }
     if (response.is_error) {
-      const expired =
-        response.result?.trim() === 'Failed to authenticate: OAuth session expired and could not be refreshed'
-      return { kind: 'failed', reason: expired ? 'expired' : 'failed', reusable: true }
+      return { kind: 'failed', reason: failure(response), reusable: true }
     }
     if (exitCode !== 0 || response.subtype !== 'success') return lost
     if (!content.answered() && response.result) delta(response.result)

@@ -76,6 +76,15 @@ it('erkennt die abgelaufene Anmeldung nur bei einem bestätigten CLI-Fehler', ()
   expect(quoted.output.end(exit)).toEqual({ kind: 'completed' })
 })
 
+it.each([
+  ['rate_limit', 'rate-limited'],
+  ['authentication_failed', 'signed-out'],
+  ['unknown', 'failed']
+])('ordnet den bestätigten Fehler %s zu', (error, reason) => {
+  const failed = setup()
+  failed.write(init, { ...terminal, is_error: true, error })
+  expect(failed.output.end({ exitCode: 1, stderr: '' })).toEqual({ kind: 'failed', reason, reusable: true })
+})
 const command = '  node --version\n'
 const bash = toolUse('b', 'Bash', { command })
 function commandResult(content: unknown, tool_use_result: unknown, is_error = false) {

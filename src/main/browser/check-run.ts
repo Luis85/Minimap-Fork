@@ -40,7 +40,8 @@ interface CheckTabs {
   navigate(
     owner: Owner,
     tabId: string,
-    action: { kind: 'load'; source: TabSource }
+    action: { kind: 'load'; source: TabSource },
+    allowed?: () => boolean
   ): Promise<{ documentEpoch: number } | Refused<BrowserReason>>
   capture(
     owner: Owner,
@@ -76,7 +77,7 @@ const originOf = (source: TabSource | undefined): string =>
 function routeOf(url: string): string {
   try {
     const parsed = new URL(url)
-    return `${parsed.pathname}${parsed.search}`
+    return parsed.pathname
   } catch {
     return '/'
   }
@@ -173,15 +174,20 @@ export function createCheckRun(parts: CheckRunParts) {
       if (tool === 'check_open') {
         const { route } = input as CheckInput<'check_open'>
         if (at.source?.kind !== 'url') return failed('invalid-address')
-        const opened = await studio.navigate(tab.owner, tabId, {
-          kind: 'load',
-          source: { kind: 'url', origin: at.source.origin, route }
-        })
+        const opened = await studio.navigate(
+          tab.owner,
+          tabId,
+          {
+            kind: 'load',
+            source: { kind: 'url', origin: at.source.origin, route }
+          },
+          allowed
+        )
         return 'reason' in opened ? failed(opened.reason) : { ok: true, result: { route } }
       }
       const ref = readCheckRef((input as CheckInput<'check_click'>).ref)
       if (!ref || ref.documentEpoch !== at.document.documentEpoch) return failed('stale-document')
-      const pressed = await host.press({ ...at.document, backendNodeId: ref.node })
+      const pressed = await host.press({ ...at.document, backendNodeId: ref.node }, allowed)
       return pressed === true ? { ok: true, result: { clicked: true } } : failed(pressed.reason)
     }
   }

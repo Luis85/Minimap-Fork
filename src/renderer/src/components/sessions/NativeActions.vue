@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef } from 'vue'
-import { Ellipsis, Monitor, ArrowRightLeft, Users, CalendarClock } from '@lucide/vue'
+import { inject, computed, defineAsyncComponent, nextTick, ref, useTemplateRef } from 'vue'
+import { Ellipsis, Monitor, Files, ListChecks, SquareTerminal, ArrowRightLeft, Users, CalendarClock } from '@lucide/vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { Draft } from '../../stores/native-chat'
 import type { NativeRow } from '../../sessions/native-timeline'
 import { useMessages } from '../../composables/use-i18n'
 import { menuKey, menuToggleKey } from '../../menus/menu-keyboard'
+import { deskKey, type Companion } from '../../composables/use-native-desk'
 import NativePopover from './NativePopover.vue'
 
 const props = defineProps<{
@@ -21,7 +22,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ focus: [] }>()
 const messages = useMessages()
-const t = computed(() => messages.value.nativeActions)
+const desk = inject(deskKey, null)
+const t = computed(() => ({ ...messages.value.nativeActions, ...messages.value.nativeDesk }))
 const dialogs = {
   preview: defineAsyncComponent(() => import('./NativePreview.vue')),
   handoff: defineAsyncComponent(() => import('./NativeHandoff.vue')),
@@ -29,12 +31,22 @@ const dialogs = {
   automation: defineAsyncComponent(() => import('./NativeAutomations.vue'))
 }
 type Choice = keyof typeof dialogs
-const choices = [
-  { id: 'preview', icon: Monitor },
-  { id: 'handoff', icon: ArrowRightLeft },
-  { id: 'team', icon: Users },
-  { id: 'automation', icon: CalendarClock }
-] as const
+const choices = computed(
+  () =>
+    [
+      { id: 'preview', icon: Monitor },
+      { id: 'handoff', icon: ArrowRightLeft },
+      { id: 'team', icon: Users },
+      { id: 'automation', icon: CalendarClock },
+      ...(desk
+        ? ([
+            { id: 'changes', icon: Files },
+            { id: 'terminal', icon: SquareTerminal }
+          ] as const)
+        : []),
+      ...(desk && props.draft.plan ? ([{ id: 'plan', icon: ListChecks }] as const) : [])
+    ] as const
+)
 const trigger = useTemplateRef('trigger')
 const list = useTemplateRef('list')
 const open = ref(false)
@@ -49,7 +61,7 @@ function toggle(event: MouseEvent | KeyboardEvent) {
   if (!action) return
   event.preventDefault()
   open.value = !open.value
-  void nextTick(() => list.value?.querySelectorAll('button')[action === 'last' ? choices.length - 1 : 0]?.focus())
+  void nextTick(() => list.value?.querySelectorAll('button')[action === 'last' ? choices.value.length - 1 : 0]?.focus())
 }
 function move(event: KeyboardEvent) {
   const buttons = Array.from(list.value?.querySelectorAll('button') ?? [])
@@ -57,7 +69,7 @@ function move(event: KeyboardEvent) {
     event,
     buttons.findIndex((el) => el === document.activeElement),
     buttons.length,
-    choices.map(({ id }) => t.value[id])
+    choices.value.map(({ id }) => t.value[id])
   )
   if (!action) return
   if (action.kind === 'focus') {
@@ -68,9 +80,11 @@ function move(event: KeyboardEvent) {
     trigger.value?.focus()
   }
 }
-function select(id: Choice) {
+function select(id: Choice | Companion | 'terminal') {
   open.value = false
   trigger.value?.focus()
+  if (id !== 'handoff' && id !== 'automation' && desk) return desk.show(id, trigger.value)
+  if (id === 'changes' || id === 'plan' || id === 'terminal') return
   chosen.value = id
 }
 function close(focus?: boolean) {

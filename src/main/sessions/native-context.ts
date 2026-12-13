@@ -51,7 +51,10 @@ async function fileContent(
     if (result.reason === 'too-large' || result.reason === 'not-text') return { reason: 'invalid' }
     return { reason: 'permission-required' }
   }
-  if (ref.kind === 'file') return { value: result.text }
+  if (ref.kind === 'file') {
+    if (ref.version !== undefined && ref.version !== result.version) return { reason: 'invalid-input' }
+    return { value: result.text }
+  }
   const lines = result.text.split('\n')
   if (ref.to > lines.length) return { reason: 'invalid-input' }
   return { value: lines.slice(ref.from - 1, ref.to).join('\n') }

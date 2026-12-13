@@ -15,7 +15,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       settings: 'Settings',
       save: 'Save',
       nativeDescription:
-        'Choose Claude Code with your local sign-in or Codex for chat. Codex requires Windows x64, Codex CLI 0.175.0 and a ChatGPT account with Codex access.',
+        'Choose Claude Code with your local sign-in or Codex for chat. Codex requires Windows x64, a compatible Codex CLI and a ChatGPT account with Codex access.',
       terminalDescription: 'Work with Claude Code in the terminal. Claude Code must be installed.',
       alternative: 'You can choose an agent session under “Session type”.',
       chooseFolder: 'Choose a working folder',
@@ -44,7 +44,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       signingIn: 'Complete sign-in in your browser',
       cancel: 'Cancel sign-in',
       retry: 'Check again',
-      missing: 'Install Codex CLI 0.175.0 and check the connection again.',
+      missing: 'Install Codex CLI and check the connection again.',
       unavailable: 'Codex is unavailable. Check your connection or choose a terminal session.',
       quota: 'You have reached the Codex usage limit. Check your plan or try again later.',
       noAccess: 'This account does not include Codex access. Sign in with a different account.',
@@ -52,7 +52,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       revoked: 'Access was revoked. Sign in again.',
       login: 'Sign in with a ChatGPT account that includes Codex access.',
       incompatible:
-        'This version of Minimap supports Codex only on Windows x64 with Codex CLI 0.175.0. You can choose a terminal session.',
+        'Codex chat requires Windows x64 and a compatible app-server protocol. Check your installation under Providers → Local diagnostics.',
       openSession: 'Open session',
       overviewFailed: 'The session started, but the overview could not load. Try opening the session again.',
       startFailed: 'Could not start the agent session. Check your connection and try again.',

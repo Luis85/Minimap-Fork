@@ -9,8 +9,21 @@ Stand 13. Dezember 2026, [Prüfzweig](pruefzweig.md). Die Tabelle trennt bestät
 | Codex · Terminal | Windows x64, experimentell und standardmäßig aus. Test-App mit Ersatzprogramm hat Start, Übergabe eines Arguments, Wiederanbindung an dieselbe PTY und Schließen geprüft. [CLI-Probe 0.175.0](../research/codex/README.md) mit temporärem Profil separat. | Reale Aufträge, exakte Thread-ID vor der ersten Nachricht, Threadwechsel in der CLI, macOS und Linux bleiben offen. |
 | Codex · Weitere Verläufe | Nur lesend, mit dem bereits verbundenen isolierten Chatprofil und geprüftem Konto. Protokoll und Oberfläche mit Testdaten geprüft. | Kein automatischer Zugriff auf einen fremden CLI-Datenbestand. Tatsächliche Herkunft und Besitz sind durch eine Liste allein nicht belegt. |
 | Codex · Wechsel | Offen | Gleiches Gespräch und exklusive Freigabe in beiden Richtungen |
-| Claude Code · Chat | [Windows x64, Paket 0.1.0, CLI 2.1.346](../../native-agent-sessions/issues/15-claude-code-abo-qualifizieren.md). Sonnet hat nach erneuter Anmeldung eine Datei gelesen, bearbeitet und den Test ausgeführt. Bearbeitung und Befehl wurden einzeln bestätigt. | Abrechnung, weitere Kontotypen, Plattformen und Vertrieb. Skills sind im nativen Claude-Chat gesperrt. |
+| Claude Code · Chat | [Windows x64, Paket 0.1.0, CLI 2.1.346](../../native-agent-sessions/issues/15-claude-code-abo-qualifizieren.md). Sonnet hat nach erneuter Anmeldung eine Datei gelesen, bearbeitet und den Test ausgeführt. Bearbeitung und Befehl wurden einzeln bestätigt. | Abrechnung, weitere Kontotypen, Plattformen und Vertrieb. Lokale Projektskills sind mit Testdaten geprüft. |
 | Weitere Laufzeit mit ACP | Offen | native-agent-sessions/14 und gemeinsame Suite |
+
+## Lokale Protokollprüfung im Chat
+
+Unter **Anbieter → Lokale Diagnose** prüft Minimap auf Wunsch beide Programme ohne Modellaufruf. Der Bericht trennt die installierte Version von der nachgewiesenen Protokollstufe. Anmeldung, Modellzugriff, Ordnerregeln und die Auswahl im Chat können die Rechte weiter einschränken. Bei fehlendem Nachweis bleibt der Chat gesperrt. Für das Terminal gilt eine eigene Prüfung.
+
+| Laufzeit | Einzelfreigaben | Andere Versionen |
+| --- | --- | --- |
+| Codex unter Windows x64 | 0.175.0 mit passendem lokal erzeugtem JSON-Schema für beide Freigabewege, App-Server-Initialisierung und bestätigter Sandbox | Neuere stabile 0.x-Versionen ab 0.175.0 mit passendem Schema für die benötigten Aufrufe und Meldungen höchstens lesend. Bei jedem Binden müssen Ordner, Modellanbieter, Leseschutz und gesperrtes Netzwerk übereinstimmen. Andere Betriebssysteme, Vorabversionen und neue Hauptversionen sind gesperrt. |
+| Claude Code als direkt startbares Programm | 2.1.346 mit bestätigten CLI-Optionen für isolierten Betrieb, Stream, Werkzeuge, Freigaben und Fortsetzung | Neuere stabile 2.x-Versionen mit denselben Optionen höchstens lesend. Jede Antwort muss beim Start des Streams die richtige Session und erlaubte Werkzeuge melden. Fehlende Optionen, ältere Versionen, Vorabversionen und neue Hauptversionen sind gesperrt. |
+
+Die lokale Wiederholungsprüfung unter Windows x64 verwendet die beiden genannten Programme mit temporären Testdaten und einem simulierten Modell auf der Loopback-Adresse. Sie prüft Lesen, Freigabe und Ablehnung von Änderungen und Befehlen sowie Fortsetzung. Versionswechsel, unvollständige Protokolle, Kontowechsel, abgelaufene Anmeldung und Kontingentfehler sind mit synthetischen Antworten geprüft. Für neuere Versionen, macOS und Linux liegt damit keine reale Paketabnahme vor. Der Nachweis einer Option oder eines Schemas allein belegt kein Verhalten eines künftigen Programms.
+
+Bei einer abgelaufenen Claude-Anmeldung in der Claude Code CLI erneut anmelden. Für Codex die Chat-Verbindung unter **Anbieter** prüfen. Vor der Fortsetzung zum ursprünglichen Konto und Ordner zurückkehren. Bei einem Kontingentfehler erst das Limit und den letzten bestätigten Stand prüfen. Minimap schickt den Auftrag nicht automatisch erneut ab.
 
 ## Wann ersetzt Minimap beide Desktop-Apps?
 

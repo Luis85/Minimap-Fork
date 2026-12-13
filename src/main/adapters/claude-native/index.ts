@@ -15,6 +15,7 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Disposable } from '../../ports/disposable'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
+import { inspectClaude } from './protocol'
 import { checkAccess, type Print } from './access'
 import { readOutput } from './output'
 import { decisions } from './decisions'
@@ -39,6 +40,11 @@ interface Session {
 type Result = NativeReply<true>
 const ok: Result = { value: true }
 
+function needsApproval(input: NativeStart) {
+  return (
+    input.config.profile !== 'read-only' || input.config.shell || input.references.some((item) => item.kind === 'skill')
+  )
+}
 function bind(input: NativeOpen | NativeResume, emit: Emit, files?: SkillFiles): Session {
   const { sessionId, accountId, cwd } = input
   const sequence = 'sequence' in input ? input.sequence : 0
@@ -126,6 +132,7 @@ export function nativeClaudeProvider(
   const signal = lifetime.signal
   const available = () => policy.available()
   const connection = () => checkAccess(print, available, signal)
+  const inspectRuntime = () => inspectClaude(print, available, signal)
   async function verify({ accountId, cwd }: NativeOpen): Promise<Result> {
     const auth = await checkAccess(print, available, signal, cwd)
     if (signal.aborted) return { reason: 'unavailable' }
@@ -140,6 +147,9 @@ export function nativeClaudeProvider(
     const result = await verify(input)
     if ('reason' in result) return result
     if (sessions.has(key)) return { reason: 'busy' }
+    const runtime = await inspectRuntime()
+    if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
+    if (sessions.has(key) || signal.aborted) return { reason: 'busy' }
     const session = bind(input, emit, files)
     sessions.set(key, session)
     return { value: { ...session.state } }
@@ -189,6 +199,12 @@ export function nativeClaudeProvider(
       })
     return started
   }
+  async function authorize(session: Session, input: NativeStart): Promise<Result> {
+    const runtime = await inspectRuntime()
+    if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
+    if (runtime.protocol !== 'approval' && needsApproval(input)) return { reason: 'unsupported' }
+    return verify({ ...session.state, cwd: input.config.cwd })
+  }
   async function start(input: NativeStart): Promise<Result> {
     const session = sessions.get(input.sessionId)
     if (!session) return { reason: 'wrong-session' }
@@ -202,7 +218,7 @@ export function nativeClaudeProvider(
       const skills = await session.skills.resolve(input.references)
       const stdin = skills && promptText(input, skills)
       if (!stdin) return { reason: 'unsupported' }
-      const result = await verify({ ...session.state, cwd: input.config.cwd })
+      const result = await authorize(session, input)
       if ('reason' in result) return result
       if (sessions.get(input.sessionId) !== session || signal.aborted) return { reason: 'connection-lost' }
       return await launch(print, session, input, stdin)
@@ -234,6 +250,7 @@ export function nativeClaudeProvider(
   }
   return {
     id,
+    inspectRuntime,
     connection,
     open,
     resume: open,
@@ -246,7 +263,9 @@ export function nativeClaudeProvider(
     cancelSignIn: connection,
     signOut: connection,
     async capabilities() {
-      return { value: capabilities(!!files) }
+      const runtime = await inspectRuntime()
+      if (runtime.protocol === 'blocked' || !runtime.version) return { reason: runtime.reason ?? 'incompatible' }
+      return { value: capabilities(!!files, runtime.version, runtime.protocol === 'approval') }
     },
     async skills(sessionId) {
       const session = sessions.get(sessionId)

@@ -1,3 +1,6 @@
+import { targets } from '../../../shared/provider-settings'
+import type { Messages } from '../../../shared/i18n'
+import type { RuntimeReport } from '../../../shared/sessions/native-runtime'
 import type { HostInfo } from '../../../shared/host'
 import type { ClaudeStatus } from '../../../shared/claude-check'
 import type { ProviderPreferences } from '../../../shared/provider-settings'
@@ -37,7 +40,25 @@ export function safeVersion(version: string) {
   return /^\d{1,5}(?:\.\d{1,5}){1,3}$/.test(version) ? version : undefined
 }
 
+export function failureHint(t: Messages, provider: string | undefined, reason: NativeReason | undefined) {
+  const labels = t.sessionDialogs.newSession.native
+  const claude = provider === targets.claudeChat.instanceId
+  if (reason === 'rate-limited') return claude ? labels.claude.quota : labels.quota
+  if (reason === 'expired') return claude ? t.nativeChat.claudeExpired : labels.expired
+  if (reason === 'signed-out' || reason === 'revoked' || reason === 'not-entitled')
+    return claude ? labels.claude.login : t.providerSettings[recovery(reason)]
+  if (reason === 'wrong-account') return t.providerSettings.wrongAccount
+  if (reason === 'incompatible' || reason === 'unsupported-version' || reason === 'invalid-result')
+    return t.providerSettings.protocol
+}
+export function protocolLabel(report: RuntimeReport) {
+  if (report.protocol === 'approval') return 'qualified'
+  if (report.protocol === 'read-only') return 'compatible'
+  return recovery(report.reason ?? 'incompatible')
+}
 type Facts = {
+  codexRuntime: RuntimeReport
+  claudeRuntime: RuntimeReport
   platform: HostInfo['id']
   claude?: ClaudeStatus | undefined
   preferences?: ProviderPreferences | undefined
@@ -66,6 +87,8 @@ export function providerReport(facts: Facts) {
   const { connection } = facts
   const chat = !connection ? 'unchecked' : connection.state === 'ready' ? 'ready' : connection.reason
   return {
+    codexRuntime: facts.codexRuntime,
+    claudeRuntime: facts.claudeRuntime,
     platform: facts.platform,
     elapsedMs: Math.round(facts.duration),
     version: safeVersion(facts.version),

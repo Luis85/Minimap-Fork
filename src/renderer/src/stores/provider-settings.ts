@@ -1,3 +1,5 @@
+import { is } from 'valibot'
+import { blockedRuntime, runtimeReport } from '../../../shared/sessions/native-runtime'
 import { defineStore } from 'pinia'
 import { computed, shallowRef, ref } from 'vue'
 import type { ProviderPreferences, SavePreferences } from '../../../shared/provider-settings'
@@ -91,6 +93,16 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
       login.value = false
     }
   }
+  async function inspectRuntime(id: ProviderTarget['instanceId']) {
+    try {
+      const result = await api.native.runtime(id)
+      if ('reason' in result) return blockedRuntime(result.reason)
+      if (is(runtimeReport, result.value)) return result.value
+      return blockedRuntime('invalid-result')
+    } catch {
+      return blockedRuntime('unavailable')
+    }
+  }
   async function inspectCli() {
     if (!supportsDirect.value) return 'incompatible' as const
     try {
@@ -118,6 +130,7 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     connection,
     version,
     capabilities,
+    inspectRuntime,
     inspectCli,
     supportsDirect
   }

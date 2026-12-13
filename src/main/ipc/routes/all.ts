@@ -1,3 +1,4 @@
+import type { NativeExtensions } from '../../ports/native-extensions'
 /**
  * Alle Routen der App an einer Stelle. Je Bereich prüft `router.area` beim Übersetzen, dass jeder Eintrag einen
  * Handler hat; dass jeder Bereich hier aufgerufen wird, prüft der Test `coverage.test.ts`.
@@ -72,6 +73,7 @@ import { routeWorkflow } from './workflow'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
 export interface RouteDependencies {
+  extensions?: NativeExtensions | undefined
   preview: ChatPreview
   platform: HostPlatform
   cli: ClaudeCli
@@ -250,7 +252,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopeOf,
         chatTerminal(newSessionParts, shellParts),
         jobs,
-        parts.preview
+        parts.preview,
+        parts.extensions
       ),
       routeProviders(
         router,

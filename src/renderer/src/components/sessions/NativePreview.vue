@@ -19,9 +19,13 @@ import BrowserNavBar from '../browser/BrowserNavBar.vue'
 import GuestProblem from '../browser/GuestProblem.vue'
 import GuestSurface from '../browser/GuestSurface.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
-import NativePreviewServer from './NativePreviewServer.vue'
+import NativePreviewControl from './NativePreviewControl.vue'
+import NativeVerification from './NativeVerification.vue'
+import NativePreviewAddress from './NativePreviewAddress.vue'
 
 const props = defineProps<{
+  hidden?: boolean
+  docked?: boolean
   snapshot: NativeSnapshot
   draft: Draft
   title: string
@@ -45,15 +49,14 @@ const problem = ref('')
 const state = shallowRef<PreviewState>()
 const busy = ref(false)
 const tab = computed(() => (tabs.active?.prototypeId === session ? tabs.active : undefined))
+const access = computed(() => tab.value?.guest)
+const permit = computed(() => (state.value?.agent?.tabId === tab.value?.id ? state.value?.agent : undefined))
+const controlDisabled = computed(() => props.disabled || busy.value)
 const surface = computed(() => (tab.value ? surfaceOf(tab.value) : 'blank'))
 const rejectedAddress = computed(
   () => tab.value?.rejected ?? (tab.value?.source ? addressOf(tab.value.source) : address.value)
 )
 const output = computed(() => [state.value?.output, state.value?.console].filter(Boolean).join('\n'))
-const detected = computed(() => {
-  const match = state.value?.output.match(/http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d{1,5}\b/g)?.at(-1)
-  return match && match !== address.value ? match : undefined
-})
 const images = computed(
   () =>
     props.capabilities?.features.attachments === 'confirmed' &&
@@ -62,7 +65,6 @@ const images = computed(
 const showFooter = computed(() => !!tab.value || !!included.value || !!feedback.value)
 const noImage = computed(() => busy.value || !images.value || !tab.value?.guest || surface.value !== 'guest')
 const imageTitle = computed(() => (images.value ? t.value.image : t.value.limit))
-const openLabel = computed(() => (previous?.address === address.value ? t.value.retry : t.value.open))
 let disposed = false
 let revision = 0
 let polling = false
@@ -109,6 +111,10 @@ useInterval(
 )
 
 async function open() {
+  if (tabs.tabs.some((tab) => tab.check)) {
+    problem.value = messages.value.nativeDesk.occupied
+    return
+  }
   const source = devUrlSource(address.value)
   if ('reason' in source) {
     problem.value = t.value.local
@@ -231,6 +237,7 @@ watch(
 </script>
 <template>
   <ModalDialog
+    :docked="docked"
     class="modal-dialog chat-preview"
     :class="{ viewing: tab }"
     :aria-label="t.preview"
@@ -249,7 +256,13 @@ watch(
       >
       <BrowserModeBar :action="t.selection" />
       <div class="view">
-        <GuestSurface v-if="surface === 'guest'" in-dialog :tab-id="tab.id" :viewport="tab.viewport" :hidden="false" />
+        <GuestSurface
+          v-if="surface === 'guest'"
+          :in-dialog="!docked"
+          :tab-id="tab.id"
+          :viewport="tab.viewport"
+          :hidden="!!hidden"
+        />
         <GuestProblem
           v-else-if="surface !== 'blank'"
           :surface="surface"
@@ -261,24 +274,33 @@ watch(
       </div>
     </template>
     <template v-else>
-      <form @submit.prevent="open">
-        <label>{{ t.url }}<input v-model="address" type="url" required :placeholder="t.example" /></label>
-        <button class="button primary open-preview" :disabled="busy">
-          {{ openLabel }}
-        </button>
-      </form>
-      <p>{{ t.local }}</p>
-      <button v-if="detected" class="button quiet" type="button" @click="address = detected">
-        {{ t.use }} · {{ detected }}
-      </button>
-      <NativePreviewServer
-        v-if="state"
+      <NativePreviewAddress
+        v-model="address"
         :state="state"
         :busy="busy"
+        :previous="previous?.address"
+        @open="open"
         @start="(script) => run({ kind: 'start', script, confirmed: true })"
         @stop="run({ kind: 'stop' })"
       />
     </template>
+    <NativePreviewControl
+      v-if="access"
+      :snapshot="snapshot"
+      :tab-id="access.tabId"
+      :epoch="access.documentEpoch"
+      :state="state"
+      :disabled="controlDisabled"
+      @refresh="poll"
+    />
+    <NativeVerification
+      v-if="permit"
+      :agent="permit"
+      :snapshot="snapshot"
+      :draft="draft"
+      :hidden="!!hidden"
+      @refresh="poll"
+    />
     <details>
       <summary>{{ t.logs }}</summary>
       <textarea readonly :aria-label="t.logs" :placeholder="t.empty" :value="output" @select="selectOutput" />

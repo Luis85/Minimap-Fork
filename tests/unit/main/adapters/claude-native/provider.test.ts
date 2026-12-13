@@ -1,3 +1,4 @@
+import { probe } from './test-protocol'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
@@ -38,7 +39,9 @@ function setup(
   }
 ) {
   let account: unknown = auth
+  const cli = { version: '2.1.346' }
   const print = vi.fn<Print>(async (args, options, stdout) => {
+    if (probe(args, stdout, cli.version)) return { exitCode: 0, stderr: '' }
     if (!args.includes('auth')) return turn(args, options, stdout)
     stdout(JSON.stringify(account))
     return exit
@@ -67,6 +70,7 @@ function setup(
   }
   return {
     provider,
+    cli,
     connect,
     policy,
     print,
@@ -77,6 +81,19 @@ function setup(
     }
   }
 }
+it('prüft vor jedem Auftrag erneut und übernimmt bei Updates keine Schreibrechte', async () => {
+  const { provider, cli, connect, print } = setup()
+  expect(await provider.inspectRuntime?.()).toEqual({ protocol: 'approval', version: '2.1.346', reason: null })
+  await connect()
+  cli.version = '2.1.347'
+  expect(await provider.capabilities()).toMatchObject({ value: { version: cli.version, profiles: ['read-only'] } })
+  expect(await provider.start({ ...request, config: { ...request.config, profile: 'approval' } })).toEqual({
+    reason: 'unsupported'
+  })
+  cli.version = '3.0.0'
+  expect(await provider.start(request)).toEqual({ reason: 'incompatible' })
+  expect(print.mock.calls.some(([args]) => args.includes('-p'))).toBe(false)
+})
 it('misst nur die letzte Hauptantwort mit dem passenden Modellfenster einschließlich Cache', async () => {
   const usage = { input_tokens: 12, output_tokens: 8, cache_read_input_tokens: 100, cache_creation_input_tokens: 7 }
   const content = [{ type: 'text', text: 'Antwort' }]

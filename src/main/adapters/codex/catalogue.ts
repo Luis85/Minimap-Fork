@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { qualified } from './protocol'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { identifier } from '../../../shared/sessions/native-values'
 import type { NativeReply } from '../../ports/native-agent-provider'
@@ -63,12 +64,12 @@ export async function capabilities(
       features: {
         stream: 'confirmed',
         interrupt: 'confirmed',
-        steer: version === '0.175.0' ? 'confirmed' : 'unconfirmed',
+        steer: version === qualified ? 'confirmed' : 'unconfirmed',
         resume: 'confirmed',
         sandbox: 'confirmed',
         'command-approval': 'unconfirmed',
         'file-approval': 'unconfirmed',
-        skills: version === '0.175.0' ? 'confirmed' : 'unconfirmed',
+        skills: version === qualified ? 'confirmed' : 'unconfirmed',
         references: 'confirmed',
         attachments: 'confirmed'
       }

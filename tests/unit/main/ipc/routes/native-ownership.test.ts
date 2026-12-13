@@ -24,6 +24,24 @@ describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
     })
     expect(await call(native.capabilities, 'fake', a)).toMatchObject({ value: { profiles: ['read-only'] } })
   })
+  it('prüft vor und nach der lokalen Diagnose die Ordnerregel, ohne Kontozugriff', async () => {
+    let permitted = true
+    const { provider, call, a } = setup('wait', nativeAppData(), () => permitted)
+    const connection = vi.spyOn(provider, 'connection')
+    const value = { version: '2.1.346', protocol: 'approval', reason: null } as const
+    const inspectRuntime = vi.fn(async () => value)
+    expect(await call(native.runtime, 'fake', a)).toEqual({ reason: 'unsupported' })
+    Object.assign(provider, { inspectRuntime })
+    expect(await call(native.runtime, 'fake', a)).toEqual({ value })
+    inspectRuntime.mockImplementationOnce(async () => {
+      permitted = false
+      return value
+    })
+    expect(await call(native.runtime, 'fake', a)).toEqual({ reason: 'permission-required' })
+    expect(await call(native.runtime, 'fake', a)).toEqual({ reason: 'permission-required' })
+    expect(inspectRuntime).toHaveBeenCalledTimes(2)
+    expect(connection).not.toHaveBeenCalled()
+  })
   it('startet bei gesperrtem Zugriff weder Verbindungsprobe noch Anmeldung oder Fähigkeitsabfrage', async () => {
     const { a, provider, call } = setup('wait', nativeAppData(), () => false)
     const connection = vi.spyOn(provider, 'connection')

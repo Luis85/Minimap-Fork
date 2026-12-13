@@ -16,6 +16,7 @@ import NativeTeamLaunch from './NativeTeamLaunch.vue'
 import NativeTeamMember from './NativeTeamMember.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 const props = defineProps<{
+  docked?: boolean
   snapshot: NativeSnapshot
   draft?: Draft
   title?: string
@@ -109,6 +110,7 @@ useInterval(
 </script>
 <template>
   <ModalDialog
+    :docked="docked"
     class="modal-dialog team"
     :aria-label="label"
     :busy="busy || sending"

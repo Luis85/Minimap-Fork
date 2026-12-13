@@ -1,16 +1,39 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount } from 'vue'
+import { targets } from '../../../../shared/provider-settings'
+import type { NativeConnection } from '../../../../shared/sessions/native-provider'
+import { api } from '../../app/api'
+import { computed, onBeforeUnmount, shallowRef, ref } from 'vue'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useStartupStore } from '../../stores/startup'
 import { useMessages } from '../../composables/use-i18n'
 import ProviderExecutable from './ProviderExecutable.vue'
-import { recovery } from '../../sessions/provider-diagnostics'
+import { recovery, failureHint } from '../../sessions/provider-diagnostics'
 
 const store = useProviderSettingsStore()
 const startup = useStartupStore()
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
 const native = computed(() => t.value.sessionDialogs.newSession.native)
+const claude = shallowRef<NativeConnection>()
+const checking = ref(false)
+const claudeStatus = computed(() => {
+  const result = claude.value
+  if (checking.value) return words.value.waiting
+  if (!result) return words.value.idle
+  if (result.state === 'ready') return native.value.claude.ready
+  return failureHint(t.value, targets.claudeChat.instanceId, result.reason) ?? words.value[recovery(result.reason)]
+})
+async function inspectClaude() {
+  if (checking.value) return
+  checking.value = true
+  try {
+    claude.value = await api.native.connection(targets.claudeChat.instanceId)
+  } catch {
+    claude.value = { state: 'unavailable', subscription: false, reason: 'unavailable' }
+  } finally {
+    checking.value = false
+  }
+}
 const status = computed(() => {
   const state = store.connection
   if (store.login) return native.value.signingIn
@@ -74,6 +97,15 @@ onBeforeUnmount(() => {
             {{ native.signIn }}
           </button>
         </template>
+      </div>
+    </div>
+  </details>
+  <details class="claude-chat">
+    <summary>{{ words.claudeChat }}</summary>
+    <div class="stack">
+      <span role="status">{{ claudeStatus }}</span>
+      <div>
+        <button class="button" type="button" :disabled="checking" @click="inspectClaude">{{ words.access }}</button>
       </div>
     </div>
   </details>

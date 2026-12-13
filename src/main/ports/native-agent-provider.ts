@@ -1,3 +1,4 @@
+import type { RuntimeReport } from '../../shared/sessions/native-runtime'
 import type { SessionId } from '../../shared/brands'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import type { Refused } from '../../shared/file-problem'
@@ -24,6 +25,7 @@ export interface NativeAgentProvider {
   /** Ausschließlich über eine vorhandene Verbindung im isolierten Profil. */
   discover?(sessionId: SessionId, query: HistoryQuery, known: ReadonlySet<string>): Promise<NativeReply<HistoryPage>>
   readonly id: NativeSnapshot['providerId']
+  inspectRuntime?(): Promise<RuntimeReport>
   connection(): Promise<NativeConnection>
   signIn(): Promise<NativeConnection>
   cancelSignIn(): Promise<NativeConnection>

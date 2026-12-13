@@ -124,3 +124,32 @@ test('Bei 380 Pixeln bleiben Adresse und Ansichtsgröße lesbar', async ({ page 
   await expect(dialog.locator('.state-card')).toContainText('https://example.org/')
   await expect(dialog.locator('.preview-image')).toBeDisabled()
 })
+
+for (const width of [1240, 380]) {
+  test('Chat und Prüftab behalten den Entwurf beim Wechsel · ' + width, async ({ page }) => {
+    const { dialog, field } = await load(page)
+    await page.setViewportSize({ width, height: 840 })
+    await open(dialog)
+    if (width > 820) {
+      await expect(field).toBeVisible()
+      await field.fill('Working alongside')
+      const box = await field.boundingBox()
+      expect(box.x + box.width).toBeLessThan((await dialog.boundingBox()).x)
+    }
+    await dialog.getByRole('button', { name: 'Agent access' }).click()
+    await dialog.locator('.grant').click()
+    const check = dialog.locator('.verification')
+    await check.locator('input').fill('Check the task button')
+    await check.getByRole('button', { name: 'Run browser check' }).click()
+    await expect(check.getByRole('status')).toContainText('Check finished')
+    await page.locator('.native-desk .fold').click()
+    await expect(field).toBeVisible()
+    await expect(field).toHaveValue(width > 820 ? 'Working alongside' : 'Keep this draft')
+    await page.locator('.restore-desk').click()
+    await expect(dialog.locator('.verification')).toHaveCount(0)
+    await expect(dialog.locator('.preview-control')).toContainText('Access ended')
+    await expect(dialog.locator('[data-guest-surface]')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Close preview' }).click()
+    await expect(page.locator('.native-desk')).toHaveCount(0)
+  })
+}

@@ -1,3 +1,4 @@
+import { useEnvironmentStore } from './environment'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { SessionId } from '../../../shared/brands'
@@ -93,7 +94,12 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     drawer.revealRight()
   }
 
-  /** Wie jedes „Neues Terminal“: in der Ansicht eines Worktrees in ihm (worktree-management/22). */
+  function createChatShell(cwd?: string): void {
+    const root = useEnvironmentStore().environment?.path
+    if (!root) return
+    showShell(shells.create(cwd && cwd !== root ? { worktree: cwd } : undefined))
+  }
+
   function createShell(): void {
     showShell(shells.create(shells.startHere()))
   }
@@ -182,6 +188,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     clear,
     starting,
     createSession,
+    createChatShell,
     createShell
   }
 })

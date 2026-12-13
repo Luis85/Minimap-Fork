@@ -23,8 +23,7 @@
   overflow: hidden;
 }
 header,
-footer,
-form {
+footer {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -40,10 +39,6 @@ strong {
   text-overflow: ellipsis;
   flex: 1;
 }
-form {
-  align-items: flex-end;
-}
-label,
 .feedback {
   display: grid;
   gap: 6px;
@@ -59,7 +54,6 @@ summary {
   cursor: pointer;
   padding: 5px 0;
 }
-input,
 textarea {
   width: 100%;
   min-width: 0;
@@ -78,7 +72,7 @@ details textarea {
   white-space: pre;
 }
 
-@media (max-width: 700px) {
+@container desk (max-width: 700px) {
   .chat-preview :deep(.navbar) {
     height: auto;
     flex-wrap: wrap;

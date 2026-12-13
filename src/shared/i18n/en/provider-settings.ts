@@ -73,8 +73,11 @@ export const providerSettings = {
   preview: 'Preview report',
   hidePreview: 'Hide report',
   privateNote: 'Only the last two checks appear here. Nothing is sent. Review the report before copying it.',
+  claudeChat: 'Claude Code · Chat',
+  qualified: 'Protocol supports per-action approval',
+  compatible: 'Read-only. Per-action approvals have not been verified for this installation.',
   localNote:
-    'Checks the CLI path and shows the saved folder rule and latest connection checks. No model request. Refresh the chat connection first if needed.',
+    'Checks local CLI versions and protocols without contacting a model. Account and folder rules may further restrict access.',
   capabilities: 'Chat protocol and capabilities',
   signInAgain: 'Sign in to chat and check the connection again.',
   expired: 'Your sign-in expired. Sign in again.',

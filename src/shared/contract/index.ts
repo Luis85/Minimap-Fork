@@ -16,6 +16,7 @@ import { inboxJobs } from './inbox-jobs'
 import { inboxAccess } from './inbox-access'
 import { newSession } from './new-session'
 import { native } from './native'
+import { extensions } from './extensions'
 import { preview } from './preview'
 import { providers } from './providers'
 import { recent } from './recent'
@@ -29,6 +30,7 @@ import { workflow } from './workflow'
 
 export const contract = {
   browser,
+  extensions,
   app,
   environments,
   sessions,

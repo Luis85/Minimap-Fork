@@ -9,8 +9,9 @@ import { providerId } from '../../../shared/sessions/native-values'
 import { listSkills } from './context'
 import { createDiscovery } from './discovery'
 import type { HistoryQuery, HistoryPage } from '../../../shared/sessions/provider-history'
+import { qualified } from './protocol'
 import { createTurn } from './turn'
-import { runtime, bind, status, available, type Backend } from './runtime'
+import { runtime, inspectRuntime, bind, status, available, type Backend } from './runtime'
 
 const id = v.parse(providerId, 'codex')
 type Emit = (event: NativeEvent) => void
@@ -73,6 +74,8 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
     if ('reason' in next) return next
     if (!threadId || closed) return { reason: 'connection-lost' }
     const { profile, model, effort } = input.config
+    if (next.capabilities.features.skills !== 'confirmed' && input.references.some((item) => item.kind === 'skill'))
+      return { reason: 'unsupported' }
     const selected = next.capabilities.models.find((m) => m.id === model)
     if (!selected || !next.capabilities.profiles.includes(profile)) return { reason: 'unsupported' }
     if (effort && !selected.efforts.includes(effort)) return { reason: 'unsupported' }
@@ -136,7 +139,7 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
     const source = current
     const check = backend.isolatedProfile
     if (!source || 'reason' in source || closed) return { reason: 'connection-lost' }
-    if (!check || source.capabilities.version !== '0.175.0') return { reason: 'unsupported' }
+    if (!check || source.capabilities.version !== qualified) return { reason: 'unsupported' }
     if (active || busy || reading) return { reason: 'busy' }
     const allowed = async () =>
       !backend.access.signingIn() &&
@@ -205,6 +208,7 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
       return conversations.get(key)?.discover(query, known) ?? { reason: 'connection-lost' }
     },
     dispose: disconnect,
+    inspectRuntime: () => inspectRuntime(backend),
     connection: () => status(backend),
     signIn: () => {
       const current = login

@@ -1,3 +1,4 @@
+import { verificationRequest, verificationOutcome } from '../sessions/native-verification'
 import * as v from 'valibot'
 import {
   nativeAnswer,
@@ -10,6 +11,7 @@ import {
 import { handoffDraft, handoffFolder, handoffInfo, handoffRequest, destination } from '../sessions/native-handoff'
 import { planAction } from '../sessions/native-plan'
 import { draftWrite, savedDraft } from '../sessions/native-draft'
+import { runtimeReport } from '../sessions/native-runtime'
 import { nativeReview } from '../sessions/native-review'
 import { previewRequest, previewState } from '../sessions/native-preview'
 import { inventory } from '../sessions/native-inventory'
@@ -82,6 +84,7 @@ const draft = v.strictObject({
 export type NativeDraft = v.InferOutput<typeof draft>
 
 export const native = {
+  verifyPreview: request('native.verify-preview', { in: verificationRequest, out: reply(verificationOutcome) }),
   preview: request('native.preview', { in: previewRequest, out: reply(previewState) }),
   discover: request('native.discover', {
     in: v.strictObject({ sessionId, query: historyQuery }),
@@ -92,6 +95,7 @@ export const native = {
   signIn: request('native.sign-in', access),
   cancelSignIn: request('native.cancel-sign-in', access),
   signOut: request('native.sign-out', access),
+  runtime: request('native.runtime', { in: providerId, out: reply(runtimeReport), reads: true }),
   capabilities: request('native.capabilities', { in: providerId, out: reply(nativeCapabilities), reads: true }),
   overview: request('native.overview', { in: none, out: overview, reads: true }),
   overviewChanged: event('native.overview-changed', overview),

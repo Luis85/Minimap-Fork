@@ -17,7 +17,7 @@ export const sessionDialogs = {
       settings: 'Einstellungen',
       save: 'Speichern',
       nativeDescription:
-        'Wähle im Chat Claude Code mit deiner lokalen Anmeldung oder Codex. Codex benötigt Windows x64, Codex CLI 0.175.0 und ein ChatGPT-Konto mit Codex-Zugang.',
+        'Wähle im Chat Claude Code mit deiner lokalen Anmeldung oder Codex. Codex benötigt Windows x64, eine kompatible Codex CLI und ein ChatGPT-Konto mit Codex-Zugang.',
       terminalDescription: 'Du arbeitest im Terminal mit Claude Code. Dafür muss Claude Code installiert sein.',
       alternative: 'Du kannst unter „Session-Art“ eine Agenten-Session wählen.',
       chooseFolder: 'Arbeitsordner wählen',
@@ -48,7 +48,7 @@ export const sessionDialogs = {
       signingIn: 'Anmeldung im Browser abschließen',
       cancel: 'Anmeldung abbrechen',
       retry: 'Erneut prüfen',
-      missing: 'Installiere Codex CLI 0.175.0 und prüfe die Verbindung erneut.',
+      missing: 'Installiere die Codex CLI und prüfe die Verbindung erneut.',
       unavailable: 'Codex ist nicht erreichbar. Prüfe deine Verbindung oder wähle eine Terminal-Session.',
       quota: 'Das Codex-Kontingent ist ausgeschöpft. Prüfe deinen Tarif oder versuche es später erneut.',
       noAccess: 'Dieses Konto hat keinen Codex-Zugang. Melde dich mit einem anderen Konto an.',
@@ -56,7 +56,7 @@ export const sessionDialogs = {
       revoked: 'Der Zugriff wurde widerrufen. Melde dich erneut an.',
       login: 'Melde dich mit einem ChatGPT-Konto mit Codex-Zugang an.',
       incompatible:
-        'Diese Version von Minimap unterstützt Codex nur unter Windows x64 mit Codex CLI 0.175.0. Du kannst eine Terminal-Session wählen.',
+        'Codex-Chat benötigt Windows x64 und ein kompatibles App-Server-Protokoll. Prüfe die Installation unter Anbieter → Lokale Diagnose.',
       openSession: 'Session öffnen',
       overviewFailed:
         'Die Session wurde gestartet. Die Übersicht konnte nicht geladen werden. Versuche erneut, die Session zu öffnen.',

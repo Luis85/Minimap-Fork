@@ -273,7 +273,9 @@ it.each(['not-installed', 'incompatible', 'not-entitled', 'signed-out', 'rate-li
     const provider = createCodex({
       access: { current, signIn: current, cancel: vi.fn(), signingIn: () => false, signOut: current },
       server: async () =>
-        reason === 'not-installed' || reason === 'incompatible' ? { reason } : { version: '0.175.0', connect },
+        reason === 'not-installed' || reason === 'incompatible'
+          ? { reason }
+          : { verified: true, version: '0.175.0', connect },
       version: 'version',
       models: vi.fn()
     })

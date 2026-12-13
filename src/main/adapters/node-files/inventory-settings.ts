@@ -16,7 +16,7 @@ const fields = v.object({
   features: v.optional(table),
   memories: v.optional(table)
 })
-function parseSettings(text: string, location: InventoryRecord['location']) {
+export function parseSettings(text: string, location: InventoryRecord['location']) {
   try {
     const data: unknown = location === 'config.toml' ? parse(stripBom(text)) : parsedJson(text)
     const result = v.safeParse(fields, data)

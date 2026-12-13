@@ -12,6 +12,7 @@ export const open = v.parse(nativeOpen, {
 })
 export const config = { cwd: open.cwd, model: 'gpt-6.2-sol', profile: 'read-only', effort: 'low' }
 function reply(method: unknown, inputModalities: string[]) {
+  if (method === 'initialize') return { userAgent: 'test', platformOs: 'windows', platformFamily: 'windows' }
   if (method === 'thread/list')
     return {
       data: [{ id: 'ext', cwd: open.cwd, name: 'Beispiel', modelProvider: 'openai_chatgpt_plan' }],
@@ -41,7 +42,12 @@ function reply(method: unknown, inputModalities: string[]) {
       ]
     }
   if (method === 'thread/start' || method === 'thread/resume')
-    return { thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' } }
+    return {
+      cwd: open.cwd,
+      approvalPolicy: 'never',
+      sandbox: { type: 'readOnly', networkAccess: false },
+      thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' }
+    }
   if (method === 'turn/steer') return { turnId: 'turn' }
   if (method === 'turn/start') return { turn: { id: 'turn' } }
   return {}
@@ -86,6 +92,7 @@ export function setup(
     instances.push(server)
     return server.pipe
   })
+  const binary = { verified: true, version: '0.175.0', approval, workspace }
   const provider = createCodex({
     ...(isolatedProfile && { isolatedProfile }),
     access: {
@@ -95,12 +102,13 @@ export function setup(
       signingIn: () => false,
       signOut: async () => ({ reason: 'signed-out' })
     },
-    server: async () => ({ version: '0.175.0', connect, workspace, approval }),
+    server: async () => ({ ...binary, connect }),
     version: 'version',
     models
   })
   return {
     provider,
+    binary,
     connect,
     models,
     events,

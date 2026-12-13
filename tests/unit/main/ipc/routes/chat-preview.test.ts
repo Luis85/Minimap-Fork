@@ -287,3 +287,106 @@ it('übergibt die Aufnahme über beide IPC-Verträge ausschließlich an das füh
   expect(await call(native.preview, grant, page)).toHaveProperty('reason')
   preview.dispose()
 })
+
+async function approved(scope: 'observe' | 'test' = 'observe') {
+  const ctx = setup()
+  await ctx.open()
+  const grant = { kind: 'grant', scope, tabId: 't1', epoch: 1, confirmed: true } as const
+  const response = await ctx.run(grant)
+  if ('reason' in response || !response.value.agent) throw Error('Keine Freigabe')
+  const { grantId, tools } = response.value.agent
+  const step = (name: string, input: unknown = {}) => ctx.run({ kind: 'step', grantId, name, input })
+  return { ...ctx, grant, grantId, tools, step }
+}
+it('bindet Prüfschritte an die aktive Freigabe und stellt nur gewählte Werkzeuge bereit', async () => {
+  const { step, preview, run, tools, grantId, grant, second, line, page } = await approved()
+  expect(preview.browserGrant(one)).toBe(grantId)
+  expect(tools.map((item) => item.name)).not.toContain('check_click')
+  const command = { kind: 'step', grantId, name: 'check_snapshot', input: {} } as const
+  expect(await run(command, second)).toHaveProperty('value.step.reason', 'approval-revoked')
+  expect(await run(command, page, two)).toHaveProperty('value.step.reason', 'approval-revoked')
+  expect(await step('check_click', { ref: '1:1' })).toHaveProperty('value.step.reason', 'outside-scope')
+  expect(await step('check_inspect', { ref: '1:1' })).toHaveProperty('value.step.reason', 'stale-document')
+  expect(await step('check_snapshot')).toHaveProperty('value.step.result.elements.0.ref', '1:1')
+  expect(await step('check_inspect', { ref: '1:1' })).toHaveProperty('value.step.result.role', 'button')
+  expect(await step('check_expect', { kind: 'visible', name: 'Kunde anlegen' })).toHaveProperty(
+    'value.step.result.passed',
+    true
+  )
+  expect(await step('check_expect', { kind: 'route', route: '/missing' })).toHaveProperty(
+    'value.step.result.passed',
+    false
+  )
+  line('Test')
+  line('authorization: Bearer private')
+  expect(await step('check_logs')).toHaveProperty('value.step.result.console', 'Test\n')
+  const screenshot = await step('check_capture')
+  if ('reason' in screenshot) throw Error(screenshot.reason)
+  const state = parse(previewState, screenshot.value)
+  expect(state.image).toBeInstanceOf(Uint8Array)
+  expect(state.agent?.history.map((row) => row.state)).toContain('failed')
+  await run(grant)
+  expect(await step('check_snapshot')).toHaveProperty('value.step.reason', 'approval-revoked')
+  await run({ kind: 'revoke' })
+  expect(preview.browserGrant(one)).toBeUndefined()
+  preview.dispose()
+})
+it('begrenzt Texte, Routen, Scrollen und Viewport und verwirft veraltete Knoten', async () => {
+  const { host, step, run, grant, preview, gate } = await approved('test')
+  const interact = vi.fn().mockResolvedValue(true)
+  host.interact = interact
+  const ref = '1:2'
+  await step('check_snapshot')
+  expect(await step('check_click', { ref: '1:1' })).toHaveProperty('value.step.result.clicked', true)
+  expect(await step('check_type', { ref, text: 'Muster' })).toHaveProperty('value.step.result.typed', true)
+  expect(await step('check_scroll', { deltaY: 180 })).toHaveProperty('value.step.result.scrolled', true)
+  expect(await step('check_viewport', { width: 390, height: 844 })).toHaveProperty('value.agent.viewport.width', 390)
+  expect(await step('check_viewport', { width: 10000, height: 480 })).toHaveProperty('value.step.reason', 'invalid')
+  expect(await step('check_type', { ref, text: 'Text\n' })).toHaveProperty('value.step.reason', 'invalid')
+  expect(await step('check_type', { ref, text: 'password=private' })).toHaveProperty('value.step.reason', 'invalid')
+  expect(await step('check_scroll', { deltaY: 5000 })).toHaveProperty('value.step.reason', 'invalid')
+  expect(await step('check_open', { route: '//example.test/' })).toHaveProperty('value.step.reason', 'invalid')
+  expect(await step('check_open', { route: '/local' })).toHaveProperty('value.step.result.route', '/local')
+  expect(await step('check_click', { ref: '1:1' })).toHaveProperty('value.step.reason', 'stale-document')
+  expect(await run(grant)).toHaveProperty('reason', 'permission-required')
+  expect(interact).toHaveBeenCalledTimes(3)
+  gate.mockImplementation((write) => !write)
+  expect(preview.browserGrant(one)).toBeUndefined()
+  preview.dispose()
+})
+it('blockiert parallele Schritte und verwirft spät eintreffende Daten nach Widerruf', async () => {
+  const { host, step, run, preview } = await approved()
+  let done!: () => void
+  const pause = new Promise<void>((resolve) => {
+    done = resolve
+  })
+  const original = host.candidates
+  vi.spyOn(host, 'candidates').mockImplementationOnce(async (doc) => {
+    await pause
+    return original(doc)
+  })
+  const slow = step('check_snapshot')
+  await vi.waitFor(() => expect(host.candidates).toHaveBeenCalled())
+  expect(await run({ kind: 'poll' })).toHaveProperty('value.agent.running', 'check_snapshot')
+  expect(await step('check_logs')).toHaveProperty('value.step.reason', 'busy')
+  await run({ kind: 'revoke' })
+  done()
+  expect(await slow).toHaveProperty('value.step.reason', 'approval-revoked')
+  preview.dispose()
+})
+it('beendet die Freigabe nach 15 Minuten, Absturz oder Verlust des Fensters', async () => {
+  vi.useFakeTimers()
+  try {
+    const { preview, host, run, grant, scopes, page } = await approved()
+    vi.advanceTimersByTime(15 * 60000)
+    expect(preview.browserGrant(one)).toBeUndefined()
+    await run(grant)
+    expect(preview.browserGrant(one)).toBeTruthy()
+    host.crash('t1')
+    expect(preview.browserGrant(one)).toBeUndefined()
+    scopes.endScopeOf(page)
+    preview.dispose()
+  } finally {
+    vi.useRealTimers()
+  }
+})

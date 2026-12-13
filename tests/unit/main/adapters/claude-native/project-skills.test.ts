@@ -1,3 +1,4 @@
+import { probe } from './test-protocol'
 import { it, expect, vi } from 'vitest'
 import { join } from 'node:path'
 import { mkdtemp, realpath, rm, writeFile, mkdir } from 'node:fs/promises'
@@ -49,6 +50,7 @@ it('sendet Anweisungen als Text über stdin, lässt die CLI-Rechte unverändert 
   const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
   await write('plan', 'Prüfe den Quelltext.')
   const print = vi.fn<Print>(async (args, _options, stdout) => {
+    if (probe(args, stdout)) return { exitCode: 0, stderr: '' }
     if (args.includes('auth'))
       stdout(
         JSON.stringify({

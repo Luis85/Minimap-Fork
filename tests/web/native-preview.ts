@@ -81,17 +81,41 @@ export function previewSession({ answer, emit }: FakeTransport) {
       return { reason: 'missing' } as const
     return { value: { ...state, image: image('image/png') } }
   }
-  answer(native.preview, ({ action }) => {
+  answer(native.verifyPreview, ({ grantId }) =>
+    grantId === state.agent?.grantId ? { value: 'done' } : { reason: 'permission-required' }
+  )
+  function permission(action: Extract<PreviewRequest['action'], { kind: 'grant' | 'step' | 'revoke' }>) {
+    switch (action.kind) {
+      case 'grant':
+        state.agent = {
+          grantId: 'web',
+          tabId: tab,
+          scope: action.scope,
+          history: [],
+          tools: [],
+          expiresAt: Date.now() + 900000
+        }
+        break
+      case 'step':
+        return { reason: 'unsupported' } as const
+      case 'revoke':
+        delete state.agent
+        break
+    }
+    return { value: { ...state } }
+  }
+  function response(action: Exclude<PreviewRequest['action'], { kind: 'grant' | 'step' | 'revoke' }>) {
     switch (action.kind) {
       case 'status':
       case 'poll':
         break
       case 'allow':
-        if (typeof devOriginOf(action.origin) !== 'string') return { reason: 'permission-required' }
+        if (typeof devOriginOf(action.origin) !== 'string') return { reason: 'permission-required' } as const
         state.origin = action.origin
         state.console = 'Preview console ready'
         break
       case 'release':
+        delete state.agent
         delete state.origin
         state.console = ''
         break
@@ -105,7 +129,12 @@ export function previewSession({ answer, emit }: FakeTransport) {
         return capture(action)
     }
     return { value: { ...state } }
-  })
+  }
+  answer(native.preview, ({ action }) =>
+    action.kind === 'grant' || action.kind === 'step' || action.kind === 'revoke'
+      ? permission(action)
+      : response(action)
+  )
   answer(browser.restore, noStoredTabs)
   answer(browser.save, () => {})
   answer(browser.openTab, ({ tabId, source }) => open(tabId, source))

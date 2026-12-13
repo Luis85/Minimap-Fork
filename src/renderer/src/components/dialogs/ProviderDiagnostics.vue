@@ -2,7 +2,8 @@
 import { computed, ref, shallowRef } from 'vue'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { providerReport, recovery } from '../../sessions/provider-diagnostics'
+import { targets } from '../../../../shared/provider-settings'
+import { providerReport, protocolLabel, recovery } from '../../sessions/provider-diagnostics'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useStartupStore } from '../../stores/startup'
 
@@ -21,9 +22,15 @@ async function inspect() {
   pending.value = true
   const start = performance.now()
   try {
-    const cli = await store.inspectCli()
+    const [cli, codexRuntime, claudeRuntime] = await Promise.all([
+      store.inspectCli(),
+      store.inspectRuntime(targets.chat.instanceId),
+      store.inspectRuntime(targets.claudeChat.instanceId)
+    ])
     previous.value = report.value
     report.value = providerReport({
+      codexRuntime,
+      claudeRuntime,
       platform: api.host.id,
       claude: startup.claude,
       preferences: store.current,
@@ -54,6 +61,11 @@ const summary = computed(() => {
   return [
     [labels.background, status(result.claude)],
     [labels.program, status(result.cli)],
+    [
+      labels.claudeChat + ' · ' + (result.claudeRuntime.version ?? labels.unknown),
+      labels[protocolLabel(result.claudeRuntime)]
+    ],
+    [labels.chat + ' · ' + (result.codexRuntime.version ?? labels.unknown), labels[protocolLabel(result.codexRuntime)]],
     [labels.chat, status(result.chat)],
     [labels.capabilities, status(result.capabilities)],
     [labels.trust, status(result.folder)]

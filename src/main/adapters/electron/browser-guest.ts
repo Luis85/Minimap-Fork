@@ -24,6 +24,8 @@ import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused } from './gues
 import { isNewerGeometry, placementOf, shownPart, type DeviceMetrics } from './guest-geometry'
 import { createCapture, type KeptImage } from './guest-capture'
 import { createPress } from './guest-press'
+import { createGuestControl } from './guest-control'
+import type { GuestControl } from '../../ports/browser-host'
 import { createInspector } from './guest-inspect'
 import { createMarking, scrollOfPage } from './guest-marking'
 import { settleNavigation, type BlockListeners } from './guest-navigation'
@@ -68,7 +70,8 @@ export interface Guest {
   candidates(document: DocumentRef): Promise<Answer<ElementCandidate[]>>
   pageFacts(document: DocumentRef, wanted: PageWanted): Promise<Answer<PageFacts>>
   capture(document: DocumentRef, clip: CssRect): Promise<Answer<CaptureBytes>>
-  press(node: NodeRef): Promise<Answer<true>>
+  press(node: NodeRef, allowed?: () => boolean): Promise<Answer<true>>
+  interact: GuestControl
   focusHost(): void
   /** Die Quellpolicy hielt eine Hauptrahmen-Navigation an: Die laufende endet als `blocked-origin`. */
   blockNavigation(): void
@@ -379,7 +382,16 @@ export function createGuest(options: GuestOptions): Guest {
       kept: () => kept,
       viewport: pageViewport
     }),
-    press: createPress(command),
+    press: createPress(command, () => visible && !frozen),
+    interact: createGuestControl(
+      command,
+      () => viewSize,
+      () => visible && !frozen,
+      (next) => {
+        metrics = next
+        emulated = JSON.stringify(next)
+      }
+    ),
     focusHost,
     blockNavigation() {
       for (const blocked of [...blocks]) blocked()

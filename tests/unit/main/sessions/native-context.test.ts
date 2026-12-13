@@ -54,6 +54,13 @@ const draft = {
   prompt: 'Start',
   options: { model: 'm', effort: null, profile: 'read-only' }
 }
+it('verweigert inzwischen geänderte Projektanweisungen und hält gewöhnliche Dateien aktuell', async () => {
+  const { prepare } = setup()
+  const ref = { kind: 'file', entry: 'AGENTS.md' }
+  expect(await prepare([{ ...ref, version: 'old' }])).toEqual({ reason: 'invalid-input' })
+  expect(await prepare([{ ...ref, version: '1' }])).toHaveProperty('value.0.text', 'a\nb\nc')
+  expect(await prepare([ref])).toHaveProperty('value.0.text', 'a\nb\nc')
+})
 function setup() {
   const provider = fakeNativeProvider()
   provider.capabilities = async () => ({

@@ -18,7 +18,7 @@ export const inventoryName = v.pipe(
     (name) => !/(?:^sk[-_]|^gh[pousr]_|^github_pat_|^xox[baprs]-|^eyJ[a-zA-Z0-9_-]*\.|[a-zA-Z0-9_-]{64})/i.test(name)
   )
 )
-const location = v.picklist([
+export const location = v.picklist([
   '.mcp.json',
   'settings.json',
   'settings.local.json',
@@ -35,6 +35,7 @@ const location = v.picklist([
   'memories'
 ])
 const record = v.strictObject({
+  version: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
   category: v.picklist(['skills', 'mcp', 'plugins', 'instructions', 'memory']),
   source: v.picklist(['project', 'user', 'managed', 'agents']),
   location,

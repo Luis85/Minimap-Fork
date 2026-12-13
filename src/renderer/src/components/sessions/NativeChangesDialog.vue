@@ -10,7 +10,7 @@ import NativeChangeList from './NativeChangeList.vue'
 import NativeChangeDetail from './NativeChangeDetail.vue'
 import NativeChangeFooter from './NativeChangeFooter.vue'
 
-const props = defineProps<{ snapshot: NativeSnapshot; disabled: boolean }>()
+const props = defineProps<{ docked?: boolean; snapshot: NativeSnapshot; disabled: boolean }>()
 const emit = defineEmits<{ close: [focus: boolean] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChanges)
@@ -49,7 +49,14 @@ const canComment = computed(() => canDraft.value && !locked.value)
 const fileId = computed(() => (file.value ? JSON.stringify([fileKey(file.value), file.value.version]) : ''))
 </script>
 <template>
-  <ModalDialog class="modal-dialog changes-dialog" :aria-labelledby="title" :busy="busy" return-focus @close="leave">
+  <ModalDialog
+    :docked="docked"
+    class="modal-dialog changes-dialog"
+    :aria-labelledby="title"
+    :busy="busy"
+    return-focus
+    @close="leave"
+  >
     <NativeChangeHeading
       :title="title"
       :query="query"

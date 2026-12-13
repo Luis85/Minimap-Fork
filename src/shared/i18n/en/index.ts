@@ -17,6 +17,9 @@ import { inboxAccess } from './inbox-access'
 import { language } from './language'
 import { menu } from './menu'
 import { nativeChat } from './native-chat'
+import { nativeExtensions } from './native-extensions'
+import { nativePreviewControl } from './native-preview-control'
+import { nativeDesk } from './native-desk'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
@@ -49,6 +52,9 @@ export const en: Messages = {
   nativeOptions,
   nativeChat,
   nativeActions,
+  nativeExtensions,
+  nativePreviewControl,
+  nativeDesk,
   browser,
   nativeHandoff,
   nativeFork,

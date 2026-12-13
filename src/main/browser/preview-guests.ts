@@ -101,11 +101,14 @@ export function previewGuests(parts: GuestParts) {
   const pages = new Map<number, Permit>()
   const guests = new Map<string, Guest>()
   const captures = previewImages()
+  let agentLog: ((id: string, line: string) => void) | undefined
   const host = parts.browserHost(parts.log, (id, line) => {
     const guest = guests.get(id)
     if (!guest || !valid(guest.grant)) return
     const permit = guest.grant
-    permit.console = (permit.console + stripVTControlCharacters(line.slice(-16000)) + '\n').slice(-16000)
+    const text = stripVTControlCharacters(line.slice(-16000)) + '\n'
+    permit.console = (permit.console + text).slice(-16000)
+    agentLog?.(id, text)
   })
   const studio = createBrowserStudio({
     ...parts,
@@ -231,5 +234,17 @@ export function previewGuests(parts: GuestParts) {
     captures.clear()
     studio.dispose()
   }
-  return { studio: guarded(studio, verify), allow, release, take, current, dispose }
+  return {
+    studio: guarded(studio, verify),
+    host,
+    verify,
+    allow,
+    release,
+    take,
+    current,
+    dispose,
+    consoleForAgent(listener: NonNullable<typeof agentLog>) {
+      agentLog = listener
+    }
+  }
 }

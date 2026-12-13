@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch, useTemplateRef } from 'vue'
 import { X } from '@lucide/vue'
 import type { ChangeFile, ChangeRequest } from '../../../../shared/sessions/native-changes'
 import { useMessages } from '../../composables/use-i18n'
@@ -13,6 +13,14 @@ defineProps<{
   canDraft: boolean
 }>()
 const pending = defineModel<ChangeRequest | undefined>('pending', { required: true })
+const cancel = useTemplateRef('cancel')
+watch(
+  pending,
+  (value) => {
+    if (value) cancel.value?.focus()
+  },
+  { flush: 'post' }
+)
 const pick = defineModel<LinePick | undefined>('pick', { required: true })
 const discard = defineModel<boolean>('discard', { required: true })
 const emit = defineEmits<{ apply: []; close: []; add: [item: ReviewComment]; remove: [index: number]; append: [] }>()
@@ -31,7 +39,7 @@ const target = computed(() => {
       <strong>{{ target }}</strong>
       <p v-if="pending.action === 'revert'">{{ t.warning }}</p>
     </div>
-    <button type="button" class="button" @click="pending = undefined">{{ t.cancel }}</button>
+    <button type="button" class="button" ref="cancel" @click="pending = undefined">{{ t.cancel }}</button>
     <button
       type="button"
       class="button"

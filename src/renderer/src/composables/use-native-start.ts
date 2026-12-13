@@ -75,6 +75,8 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     const labels = words.value
     if (reason === 'missing-folder') return labels.folderUnavailable
     if (reason === 'unclear') return t.value.nativeChat.lost
+    if (reason === 'incompatible' || reason === 'unsupported-version' || reason === 'invalid-result')
+      return t.value.providerSettings.protocol
     if (claude) return claudeReason(reason)
     if (reason === 'not-entitled') return labels.noAccess
     if (reason === 'rate-limited') return labels.quota

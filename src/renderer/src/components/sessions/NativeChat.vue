@@ -22,6 +22,7 @@ import { targets } from '../../../../shared/provider-settings'
 import NativeChatHeader from './NativeChatHeader.vue'
 import ProfileHistory from './ProfileHistory.vue'
 import NativeChanges from './NativeChanges.vue'
+import NativeWorkspace from './NativeWorkspace.vue'
 import NativeActions from './NativeActions.vue'
 import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
@@ -68,7 +69,11 @@ const NativePlanPanel = defineAsyncComponent(() => import('./NativePlanPanel.vue
 const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
 const branch = ref<string>()
 const reviewing = ref<number>()
-const viewOnly = computed(() => observing.value || busy.value || disconnected.value)
+const unavailable = computed(() => observing.value || disconnected.value)
+const viewOnly = computed(() => unavailable.value || busy.value)
+const ended = computed(() => status.value === 'ended')
+const provider = computed(() => snapshot.value?.providerId)
+const reviewOpen = computed(() => reviewing.value !== undefined)
 const fork = computed(() =>
   branch.value && snapshot.value && !viewOnly.value ? { commandId: branch.value, snapshot: snapshot.value } : undefined
 )
@@ -170,228 +175,167 @@ function quote(text: string) {
 }
 </script>
 <template>
-  <section class="native-chat" :class="{ inspecting, receiving }">
-    <NativeChatHeader
-      ref="header"
-      :session-id="sessionId"
-      :title="title"
-      :pane="pane"
-      :status="status"
-      :snapshot="snapshot"
-      :capabilities="capabilities"
-      :view-only="viewOnly"
-      :draft="draft"
-      :cwd="cwd"
-    >
-      <button
-        v-if="canBrowse"
-        ref="browseButton"
-        class="button quiet square browse"
-        type="button"
-        :title="t.discovery.label"
-        :aria-label="t.discovery.label"
-        :aria-expanded="browsing"
-        @click="browsing = !browsing"
+  <NativeWorkspace
+    :session-id="sessionId"
+    :snapshot="snapshot"
+    :draft="draft"
+    :title="title"
+    :cwd="cwd"
+    :disabled="unavailable"
+    :busy="busy"
+    :capabilities="capabilities"
+    :plan-panel="planPanel"
+    @focus="field?.focus()"
+    @implement="implement"
+    @dismiss="draft.plan = undefined"
+    v-slot="{ inlinePlan }"
+  >
+    <section class="native-chat" :class="{ inspecting, receiving }">
+      <NativeChatHeader
+        ref="header"
+        :session-id="sessionId"
+        :title="title"
+        :pane="pane"
+        :status="status"
+        :snapshot="snapshot"
+        :capabilities="capabilities"
+        :view-only="viewOnly"
+        :draft="draft"
+        :cwd="cwd"
       >
-        <AppIcon name="history" />
-      </button>
-      <template v-if="snapshot"
-        ><NativeChanges :snapshot="snapshot" :disabled="viewOnly" @focus="field?.focus()" />
-        <NativeActions
-          :snapshot="snapshot"
-          :draft="draft"
-          :title="title"
+        <button
+          v-if="canBrowse"
+          ref="browseButton"
+          class="button quiet square browse"
+          type="button"
+          :title="t.discovery.label"
+          :aria-label="t.discovery.label"
+          :aria-expanded="browsing"
+          @click="browsing = !browsing"
+        >
+          <AppIcon name="history" />
+        </button>
+        <template v-if="snapshot"
+          ><NativeChanges :snapshot="snapshot" :disabled="viewOnly" @focus="field?.focus()" />
+          <NativeActions
+            :snapshot="snapshot"
+            :draft="draft"
+            :title="title"
+            :rows="rows"
+            :texts="texts"
+            :cwd="cwd"
+            :disabled="viewOnly"
+            :capabilities="capabilities"
+            @focus="field?.focus()"
+        /></template>
+        <button
+          ref="findButton"
+          type="button"
+          class="button quiet square find-button"
+          :aria-label="t.find"
+          :aria-keyshortcuts="ariaKeys(findKeys)"
+          :title="t.find + ' (' + keyLabel(findKeys) + ')'"
+          :disabled="!canFind"
+          :aria-expanded="searching"
+          @click="toggleFind"
+        >
+          <AppIcon name="search" />
+        </button>
+      </NativeChatHeader>
+      <NativeFind
+        v-if="searching"
+        ref="search"
+        :history="history"
+        :count="findCount"
+        :texts="texts"
+        @close="closeFind"
+      />
+      <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
+        <button v-if="skipHistory" class="button skip" type="button" @click="field?.focus()">
+          {{ t.toMessage }}
+        </button>
+        <NativeTranscript
+          :cwd="cwd"
+          :ended="ended"
+          :observing="observing"
           :rows="rows"
           :texts="texts"
-          :cwd="cwd"
-          :disabled="viewOnly"
-          :capabilities="capabilities"
-          @focus="field?.focus()"
-      /></template>
-      <button
-        ref="findButton"
-        type="button"
-        class="button quiet square find-button"
-        :aria-label="t.find"
-        :aria-keyshortcuts="ariaKeys(findKeys)"
-        :title="t.find + ' (' + keyLabel(findKeys) + ')'"
-        :disabled="!canFind"
-        :aria-expanded="searching"
-        @click="toggleFind"
-      >
-        <AppIcon name="search" />
-      </button>
-    </NativeChatHeader>
-    <NativeFind v-if="searching" ref="search" :history="history" :count="findCount" :texts="texts" @close="closeFind" />
-    <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
-      <button v-if="skipHistory" class="button skip" type="button" @click="field?.focus()">
-        {{ t.toMessage }}
-      </button>
-      <NativeTranscript
-        :cwd="cwd"
-        :ended="status === 'ended'"
-        :observing="observing"
-        :rows="rows"
-        :texts="texts"
-        :ready="ready"
-        :provider="snapshot?.providerId"
-        @quote="quote"
-        @fork="branch = $event"
-        @restore="restorePrompt"
-        @review="inspect"
-      />
-    </div>
-    <NativeFork v-if="fork" v-bind="fork" :rows="rows" :texts="texts" :title="title" @close="branch = undefined" />
-    <footer>
-      <div class="column">
-        <button v-if="!atEnd" type="button" class="button latest" @click="latest">{{ t.latest }}</button>
-        <p v-if="observing" role="status">
-          {{ messages.providerSettings.observing }}
-          <button type="button" class="button quiet" @click="retry">
-            {{ messages.providerSettings.recheckOwner }}
-          </button>
-        </p>
-        <NativeRunStatus
-          v-else
-          :snapshot="snapshot"
-          :reason="reason"
-          :busy="busy"
-          :disconnected="disconnected"
-          :refused="refused"
-          :fallback="problem"
-          @retry="retry"
-          @resume="resume"
+          :ready="ready"
+          :provider="provider"
+          @quote="quote"
+          @fork="branch = $event"
+          @restore="restorePrompt"
+          @review="inspect"
         />
-        <NativePlanPanel v-if="planPanel" v-bind="planPanel" @implement="implement" @dismiss="draft.plan = undefined" />
-        <NativeDecision v-if="decision" :snapshot="decision" />
-        <template v-if="editable"
-          ><NativePromptRestore
-            ref="promptRestore"
-            :draft="draft"
-            @restore-text="draft.text = $event"
-            @focus="field?.focus()"
-          />
-          <NativeComposer
-            ref="field"
-            :session-id="sessionId"
-            :cwd="cwd"
-            :active-pane="activePane"
-            :snapshot="snapshot"
-            :capabilities="capabilities"
-            :can-send="canSend"
-            :busy="busy"
-            @submit="submit"
-            @interrupt="interrupt"
-            @context="header?.showContext($event)"
-          /> </template
-        ><NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>
-    </footer>
-    <ProfileHistory
-      v-if="showHistory"
-      :session-id="sessionId"
-      :snapshot="snapshot"
-      :disabled="viewOnly"
-      @close="leaveHistory"
-    />
-    <NativeReview
-      v-if="reviewing !== undefined"
-      :key="reviewing"
-      :session-id="sessionId"
-      :sequence="reviewing"
-      :reference-full="referenceFull"
-      @close="leaveReview()"
-      @reference="leaveReview"
-    />
-  </section>
+      <NativeFork v-if="fork" v-bind="fork" :rows="rows" :texts="texts" :title="title" @close="branch = undefined" />
+      <footer>
+        <div class="column">
+          <button v-if="!atEnd" type="button" class="button latest" @click="latest">{{ t.latest }}</button>
+          <p v-if="observing" role="status">
+            {{ messages.providerSettings.observing }}
+            <button type="button" class="button quiet" @click="retry">
+              {{ messages.providerSettings.recheckOwner }}
+            </button>
+          </p>
+          <NativeRunStatus
+            v-else
+            :snapshot="snapshot"
+            :reason="reason"
+            :busy="busy"
+            :disconnected="disconnected"
+            :refused="refused"
+            :fallback="problem"
+            @retry="retry"
+            @resume="resume"
+          />
+          <NativePlanPanel
+            v-if="inlinePlan"
+            v-bind="inlinePlan"
+            @implement="implement"
+            @dismiss="draft.plan = undefined"
+          />
+          <NativeDecision v-if="decision" :snapshot="decision" />
+          <template v-if="editable"
+            ><NativePromptRestore
+              ref="promptRestore"
+              :draft="draft"
+              @restore-text="draft.text = $event"
+              @focus="field?.focus()"
+            />
+            <NativeComposer
+              ref="field"
+              :session-id="sessionId"
+              :cwd="cwd"
+              :active-pane="activePane"
+              :snapshot="snapshot"
+              :capabilities="capabilities"
+              :can-send="canSend"
+              :busy="busy"
+              @submit="submit"
+              @interrupt="interrupt"
+              @context="header?.showContext($event)"
+            /> </template
+          ><NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
+        </div>
+      </footer>
+      <ProfileHistory
+        v-if="showHistory"
+        :session-id="sessionId"
+        :snapshot="snapshot"
+        :disabled="viewOnly"
+        @close="leaveHistory"
+      />
+      <NativeReview
+        v-if="reviewOpen"
+        :key="reviewing!"
+        :session-id="sessionId"
+        :sequence="reviewing!"
+        :reference-full="referenceFull"
+        @close="leaveReview()"
+        @reference="leaveReview"
+      />
+    </section>
+  </NativeWorkspace>
 </template>
-<style scoped>
-.native-chat {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  container-type: inline-size;
-  position: relative;
-}
-.native-chat.inspecting {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-.inspecting header {
-  grid-column: 1/3;
-}
-.inspecting .history,
-.inspecting footer {
-  grid-column: 1;
-}
-.inspecting footer {
-  max-height: 45vh;
-}
-.inspecting .review {
-  grid-column: 2;
-  grid-row: 2/4;
-}
-@container (max-width:750px) {
-  .inspecting .review {
-    grid-column: 1/3;
-    border-left: none;
-  }
-  .inspecting .history,
-  .inspecting footer {
-    display: none;
-  }
-}
-.skip {
-  position: absolute;
-  inset: auto auto auto 12px;
-  z-index: 1;
-}
-.skip:not(:focus) {
-  clip-path: inset(50%);
-  pointer-events: none;
-}
-.history {
-  min-height: 0;
-  flex: 1;
-  overflow: auto;
-  padding: 28px clamp(8px, 4cqi, 28px) 18px;
-  scrollbar-gutter: stable both-edges;
-}
-.history :deep(::highlight(native-chat-match)) {
-  background-color: var(--primary-fill);
-  color: var(--on-primary);
-}
-.history :deep(.found) {
-  outline: 1px solid var(--accent);
-}
-.find-button[aria-expanded='true'] {
-  color: var(--accent);
-  background: var(--selected);
-}
-.column {
-  max-width: 720px;
-  margin-inline: auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-footer {
-  container-type: inline-size;
-  flex: none;
-  padding: 0 clamp(8px, calc(12cqi - 64px), 28px) 10px;
-  max-height: 65%;
-  overflow: auto;
-}
-.latest {
-  display: flex;
-  margin: 0 auto 6px;
-}
-.native-chat.receiving {
-  z-index: 21;
-}
-@container (max-width:420px) {
-  .history {
-    scrollbar-gutter: auto;
-  }
-}
-</style>
+<style scoped src="./native-chat.css"></style>

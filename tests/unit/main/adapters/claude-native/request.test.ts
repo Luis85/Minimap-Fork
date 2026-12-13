@@ -17,7 +17,7 @@ function flag(args: string[], key: string) {
 }
 
 it('bietet die lokale Modellwahl, Bilder und getrennte Freigaben an', () => {
-  const data = parse(nativeCapabilities, capabilities())
+  const data = parse(nativeCapabilities, capabilities(false, '2.1.346', true))
   expect(data.models.map((model) => model.id)).toEqual(['default', 'sonnet', 'opus', 'haiku'])
   for (const model of data.models) {
     expect(model.images).toBe(true)

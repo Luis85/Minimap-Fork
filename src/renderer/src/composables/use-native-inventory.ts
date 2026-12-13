@@ -70,9 +70,15 @@ export function useNativeInventory(props: InventoryProps, close: () => void) {
     } else catalog.value = 'unavailable'
   }
   function instruction(entry: EntryPath) {
-    if (!canShare.value || !current.value?.records.some((row) => row.source === 'project' && row.entry === entry))
-      return
-    problem.value = addReference(props.draft.references, { kind: 'file', entry }) ? undefined : 'limit'
+    const row = current.value?.records.find((item) => item.source === 'project' && item.entry === entry)
+    if (!row || !canShare.value) return
+    problem.value = addReference(props.draft.references, {
+      kind: 'file',
+      entry,
+      ...(row.version ? { version: row.version } : {})
+    })
+      ? undefined
+      : 'limit'
   }
   function addSkill(id: string) {
     if (!canCheck.value || !skills.value.includes(id)) return

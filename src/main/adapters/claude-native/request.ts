@@ -6,11 +6,11 @@ import { isolated } from './access'
 const models = ['default', 'sonnet', 'opus', 'haiku']
 const readTools = 'Read,Glob,Grep,AskUserQuestion'
 
-export function capabilities(projectSkills = false): NativeCapabilities {
+export function capabilities(projectSkills: boolean, version: string, approval: boolean): NativeCapabilities {
   return {
-    version: 'claude-cli-stream-json-v2',
+    version,
     models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null, images: true })),
-    profiles: ['read-only', 'approval'],
+    profiles: approval ? ['read-only', 'approval'] : ['read-only'],
     features: {
       stream: 'confirmed',
       history: 'confirmed',
@@ -18,11 +18,11 @@ export function capabilities(projectSkills = false): NativeCapabilities {
       interrupt: 'confirmed',
       references: 'confirmed',
       attachments: 'confirmed',
-      skills: projectSkills ? 'confirmed' : 'unsupported',
+      skills: approval && projectSkills ? 'confirmed' : 'unsupported',
       'workspace-write': 'unsupported',
       sandbox: 'confirmed',
-      'file-approval': 'confirmed',
-      'command-approval': 'confirmed'
+      'file-approval': approval ? 'confirmed' : 'unconfirmed',
+      'command-approval': approval ? 'confirmed' : 'unconfirmed'
     }
   }
 }

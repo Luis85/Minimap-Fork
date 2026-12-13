@@ -17,3 +17,5 @@ export { createNativeSessions, type NativeSessions } from './native-sessions'
 export { createNativeAutomations, type NativeAutomations } from './native-automations'
 export { createNativeTeam } from './native-team'
 export { migrationPlan } from './migration-plan'
+
+export { verifyPreview } from './native-verification'

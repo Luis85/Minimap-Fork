@@ -1,4 +1,7 @@
 import * as v from 'valibot'
+import { sameFolder } from '../../../shared/path-containment'
+import { blockedRuntime, type RuntimeReport } from '../../../shared/sessions/native-runtime'
+import { qualified } from './protocol'
 import { accountId, threadId, type NativeReason } from '../../../shared/sessions/native-values'
 import type { NativeConnection, NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeReply } from '../../ports/native-agent-provider'
@@ -8,14 +11,16 @@ import { createRpc, type Observer, type Rpc } from './rpc'
 import { capabilities } from './catalogue'
 
 type Server = {
+  verified?: boolean
+  identity?: string
   version: string
   approval?: boolean
   workspace?: boolean
-  connect(account: string, token: string): Promise<Pipe>
+  connect(account: string, token: string): Promise<Pipe | undefined>
 }
 export interface Backend {
   isolatedProfile?(account: string, token: string): Promise<boolean>
-  server(): Promise<{ reason: NativeReason } | Server>
+  server(): Promise<{ reason: NativeReason; version?: string } | Server>
   access: CodexAccess
   models(token: string): Promise<NativeReply<string[]>>
   version: string
@@ -31,7 +36,8 @@ function disconnected(reason: NativeReason): NativeConnection {
 async function check(backend: Backend, login?: () => boolean): Promise<State | Refusal> {
   const server = await backend.server()
   if (login && !login()) return { reason: 'canceled' } as const
-  if ('reason' in server) return server
+  if ('reason' in server) return { reason: server.reason }
+  if (!server.verified) return { reason: 'incompatible' }
   if (backend.access.signingIn()) return { reason: 'busy' } as const
   const auth = login ? await backend.access.signIn() : await backend.access.current()
   if ('reason' in auth) return auth
@@ -46,9 +52,28 @@ export async function status(backend: Backend, login?: () => boolean): Promise<N
   return { state: 'ready', subscription: true, accountId: v.parse(accountId, state.account) }
 }
 
+function accessKey(server: Server) {
+  return JSON.stringify([server.identity, server.version, server.approval, server.workspace])
+}
+export async function inspectRuntime(backend: Backend): Promise<RuntimeReport> {
+  const server = await backend.server()
+  if ('reason' in server) return blockedRuntime(server.reason, server.version)
+  if (!server.verified) return blockedRuntime('incompatible', server.version)
+  return {
+    version: server.version,
+    protocol: server.approval && server.version === qualified ? 'approval' : 'read-only',
+    reason: null
+  }
+}
+
+const initialized = v.object({
+  userAgent: v.pipe(v.string(), v.nonEmpty()),
+  platformOs: v.literal('windows'),
+  platformFamily: v.literal('windows')
+})
 type State = { server: Server; token: string; account: string; models: string[] }
 type Refusal = { reason: NativeReason }
-type Instance = { rpc: Rpc; token: string; capabilities: NativeCapabilities }
+type Instance = { key: string; rpc: Rpc; token: string; capabilities: NativeCapabilities }
 async function launch(state: State, backend: Backend, observe: Observer): Promise<Instance | Refusal> {
   const { server, account, token, models } = state
   const pipe = await server.connect(account, token).catch(() => undefined)
@@ -61,6 +86,10 @@ async function launch(state: State, backend: Backend, observe: Observer): Promis
     rpc.close()
     return init
   }
+  if (!v.is(initialized, init.value)) {
+    rpc.close()
+    return { reason: 'invalid-result' } as const
+  }
   rpc.send({ method: 'initialized' })
   const data = await capabilities(rpc, server.version, models)
   if ('reason' in data) {
@@ -68,16 +97,16 @@ async function launch(state: State, backend: Backend, observe: Observer): Promis
     return data
   }
   // Nur ein separat qualifizierter Server darf das Schreibprofil anbieten.
-  if (server.workspace && server.version === '0.175.0') {
+  if (server.workspace && server.version === qualified) {
     data.value.profiles.push('workspace')
     data.value.features['workspace-write'] = 'confirmed'
   }
-  if (server.approval && server.version === '0.175.0') {
+  if (server.approval && server.version === qualified) {
     data.value.profiles.push('approval')
     data.value.features['file-approval'] = 'confirmed'
     data.value.features['command-approval'] = 'confirmed'
   }
-  return { rpc, token, capabilities: data.value }
+  return { key: accessKey(server), rpc, token, capabilities: data.value }
 }
 
 export async function available(backend: Backend) {
@@ -89,7 +118,12 @@ export async function available(backend: Backend) {
   return { value: runtime.capabilities }
 }
 
-const thread = v.object({ thread: v.object({ id: threadId, modelProvider: v.literal('openai_chatgpt_plan') }) })
+const thread = v.object({
+  cwd: v.string(),
+  approvalPolicy: v.literal('never'),
+  sandbox: v.object({ type: v.literal('readOnly'), networkAccess: v.literal(false) }),
+  thread: v.object({ id: threadId, modelProvider: v.literal('openai_chatgpt_plan') })
+})
 export async function bind(rpc: Rpc, cwd: string, id?: string): Promise<NativeReply<v.InferOutput<typeof threadId>>> {
   const params = { sandbox: 'read-only', approvalPolicy: 'never', cwd, modelProvider: 'openai_chatgpt_plan' }
   const result = id
@@ -98,6 +132,7 @@ export async function bind(rpc: Rpc, cwd: string, id?: string): Promise<NativeRe
   if ('reason' in result) return result
   const parsed = v.safeParse(thread, result.value)
   if (!parsed.success) return { reason: 'invalid-result' } as const
+  if (!sameFolder(cwd, parsed.output.cwd, 'win32')) return { reason: 'missing-folder' } as const
   if (id && parsed.output.thread.id !== id) return { reason: 'wrong-session' } as const
   return { value: parsed.output.thread.id }
 }
@@ -116,7 +151,7 @@ export function runtime(backend: Backend, account: string, observe: Observer) {
     if ('reason' in state) return state
     if (account !== state.account) return { reason: 'wrong-account' } as const
     if (closed) return { reason: 'connection-lost' } as const
-    if (current?.token === state.token) {
+    if (current?.token === state.token && current.key === accessKey(state.server)) {
       // Das Konto kann bei unverändertem Token Modelle verlieren.
       const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
       return { ...current, capabilities: { ...current.capabilities, models }, reused: true }

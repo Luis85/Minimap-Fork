@@ -40,7 +40,7 @@ function reader(files: Files, result: Inventory, root: AbsolutePath, source: Inv
       result.partial = true
       return
     }
-    return { entry, text: value.text }
+    return { entry, text: value.text, version: value.version }
   }
   async function config(location: Location, path: string = location) {
     const file = await content(path)
@@ -50,7 +50,7 @@ function reader(files: Files, result: Inventory, root: AbsolutePath, source: Inv
       result.partial = true
       return
     }
-    for (const row of rows) add({ ...row, location })
+    for (const row of rows) add({ ...row, location, ...(row.category === 'mcp' ? { version: file.version } : {}) })
   }
   async function instruction(location: Location, path: string = location, name: string = location) {
     const data = await content(path)
@@ -60,7 +60,7 @@ function reader(files: Files, result: Inventory, root: AbsolutePath, source: Inv
       location,
       name,
       state: 'found',
-      ...(source === 'project' ? { entry: data.entry } : {})
+      ...(source === 'project' ? { entry: data.entry, version: data.version } : {})
     })
   }
   async function children(entry: EntryPath, location: 'skills' | 'rules') {

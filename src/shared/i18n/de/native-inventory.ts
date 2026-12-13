@@ -43,7 +43,7 @@ export const nativeInventory = {
     claudeSkills: 'Claude erhält ausgewählte Projekt-Skills als Text. Skripte und Erweiterungen bleiben inaktiv.',
     instructions:
       'Füge eine Projektdatei zum Entwurf hinzu, um sie mit der nächsten Nachricht zu senden. Automatisches Laden ist unbestätigt.',
-    mcp: 'Der native Chat hat keine bestätigte Verbindung zu diesen Servern.',
+    mcp: 'Bestätige die Verbindung mit einem lokalen Server und gib jeden Werkzeugaufruf einzeln frei.',
     plugins: 'Der native Chat kann keine lokalen Plugins aktivieren.',
     memory: 'Automatisches Gedächtnis ist unbestätigt. Inhalte bleiben privat.',
     claudeMemory: 'Das automatische Gedächtnis ist in nativen Claude-Sessions ausgeschaltet.'

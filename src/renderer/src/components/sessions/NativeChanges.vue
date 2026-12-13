@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { inject, computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { deskKey } from '../../composables/use-native-desk'
 import { Files } from '@lucide/vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { api } from '../../app/api'
@@ -12,6 +13,12 @@ const emit = defineEmits<{ focus: [] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChanges)
 const visible = ref(false)
+const desk = inject(deskKey, null)
+function display(event: MouseEvent) {
+  if (desk && !props.disabled)
+    desk.show('changes', event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined)
+  else visible.value = true
+}
 const totals = ref<ReturnType<typeof changeCount>>()
 let attempt = 0
 async function refresh() {
@@ -45,7 +52,7 @@ function close(focus: boolean) {
     :title="t.open"
     :aria-label="t.open"
     aria-haspopup="dialog"
-    @click="visible = true"
+    @click="display"
   >
     <Files :size="15" aria-hidden="true" />
     <span class="title">{{ t.title }}</span>

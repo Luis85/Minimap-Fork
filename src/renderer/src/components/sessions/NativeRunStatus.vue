@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../../shared/sessions/native-values'
+import { failureHint } from '../../sessions/provider-diagnostics'
 import { useMessages } from '../../composables/use-i18n'
 
 const props = defineProps<{
@@ -23,7 +24,7 @@ const problem = computed(() => {
   if (props.reason === 'missing-folder') return text.folderMissing
   if (props.reason === 'session-not-found' || props.reason === 'wrong-session') return text.threadMissing
   if (props.reason === 'busy') return text.occupied
-  return props.fallback
+  return failureHint(messages.value, props.snapshot?.providerId, props.reason) ?? props.fallback
 })
 </script>
 <template>

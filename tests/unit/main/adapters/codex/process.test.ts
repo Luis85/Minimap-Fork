@@ -3,13 +3,15 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { localServer } from '@src/main/adapters/codex/process'
 import { resolveCodex } from '@src/main/adapters/codex/terminal'
 
-const { access, mkdir, stat, execFile, spawn } = vi.hoisted(() => ({
+const { access, mkdir, stat, execFile, spawn, probeProtocol } = vi.hoisted(() => ({
   access: vi.fn(),
   mkdir: vi.fn(),
   stat: vi.fn(),
   execFile: vi.fn(),
-  spawn: vi.fn()
+  spawn: vi.fn(),
+  probeProtocol: vi.fn()
 }))
+vi.mock('@src/main/adapters/codex/protocol', () => ({ qualified: '0.175.0', probeProtocol }))
 vi.mock('node:fs/promises', () => ({ access, mkdir, stat }))
 vi.mock('node:child_process', () => ({ execFile, spawn }))
 
@@ -24,6 +26,8 @@ function host(arch = 'x64', env: NodeJS.ProcessEnv = { PATH: bin }) {
 
 beforeEach(() => {
   host()
+  stat.mockResolvedValue({ ino: 1, size: 100, mtimeMs: 1, ctimeMs: 1 })
+  probeProtocol.mockResolvedValue('approval')
   access.mockResolvedValue(undefined)
   execFile.mockImplementation((_file, _args, _options, done) => done(null, { stdout: 'codex-cli 0.175.0\r\n' }))
 })
@@ -95,11 +99,34 @@ it('meldet ohne Suchpfad eine fehlende Installation und legt kein Profil an', as
   expect(execFile).not.toHaveBeenCalled()
 })
 
-it('lehnt auch eine neuere Version ab', async () => {
+it('lässt eine neuere Version nach Prüfung ausschließlich lesend zu', async () => {
   execFile.mockImplementationOnce((_file, _args, _options, done) => done(null, { stdout: 'codex-cli 0.176.0' }))
-  expect(await server()).toEqual({ reason: 'incompatible' })
+  expect(await localServer('win32', root, 'workspace')()).toMatchObject({
+    version: '0.176.0',
+    verified: true,
+    approval: false,
+    workspace: false
+  })
 })
 
+it('übernimmt bei Änderungen der Datei keinen alten Protokollnachweis', async () => {
+  const inspect = localServer('win32', root)
+  expect(await inspect()).toMatchObject({ verified: true })
+  expect(await inspect()).toMatchObject({ verified: true })
+  expect(probeProtocol).toHaveBeenCalledOnce()
+  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2 })
+  probeProtocol.mockResolvedValue('blocked')
+  expect(await inspect()).toEqual({ reason: 'incompatible', version: '0.175.0' })
+  expect(probeProtocol).toHaveBeenCalledTimes(2)
+})
+
+it('startet bei einer Änderung zwischen Anmeldung und Start keinen ungeprüften Server', async () => {
+  const checked = await localServer('win32', root)()
+  if ('reason' in checked) throw Error()
+  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2 })
+  expect(await checked.connect('account', 'test')).toBeUndefined()
+  expect(spawn).not.toHaveBeenCalled()
+})
 it('meldet eine fehlgeschlagene Versionsprüfung getrennt von einer fehlenden Installation', async () => {
   execFile.mockImplementationOnce((_file, _args, _options, done) => done(new Error('Start verweigert')))
   expect(await server()).toEqual({ reason: 'failed' })

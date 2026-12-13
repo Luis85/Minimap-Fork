@@ -39,5 +39,16 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function discardDraft(id: SessionId) {
     drafts.delete(id)
   }
-  return { saveDraft, steer, draftFor, discardDraft, start, resume, interrupt, unsubscribe, saveAnswer }
+  return {
+    verifyPreview: api.native.verifyPreview,
+    saveDraft,
+    steer,
+    draftFor,
+    discardDraft,
+    start,
+    resume,
+    interrupt,
+    unsubscribe,
+    saveAnswer
+  }
 })

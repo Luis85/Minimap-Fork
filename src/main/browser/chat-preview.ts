@@ -6,6 +6,7 @@ import type { NativeFolders } from '../ports/native-folders'
 import type { Page } from '../ports/page'
 import type { Disposable } from '../ports/disposable'
 import type { WindowScope } from '../page/window-scope'
+import { previewAgent } from './preview-agent'
 import { previewGuests, type GuestParts } from './preview-guests'
 import { devServer, devScripts, type DevHost } from './dev-server'
 
@@ -108,15 +109,23 @@ function processes(parts: Parts) {
 
 export function createChatPreview(parts: Parts) {
   const guests = previewGuests(parts)
+  const agent = previewAgent(guests)
   const servers = processes(parts)
   const pending = new Map<WindowScope, Binding>()
   let disposed = false
-  function read(binding: Binding, scripts: DevScript[] = [], image?: Uint8Array): NativeReply<PreviewState> {
+  function read(
+    binding: Binding,
+    scripts: DevScript[] = [],
+    image?: Uint8Array,
+    step?: PreviewState['step']
+  ): NativeReply<PreviewState> {
     const { scope, page, sessionId, cwd, allowed } = binding
     if (disposed || !scope.alive || !allowed(false)) return denied
     const grant = guests.current(page, sessionId)
     return {
       value: {
+        agent: agent.state(binding),
+        step,
         scripts,
         cwd,
         ...servers.output(binding),
@@ -126,6 +135,16 @@ export function createChatPreview(parts: Parts) {
       }
     }
   }
+  async function controlled(binding: Binding, action: PreviewRequest['action']) {
+    if (action.kind === 'grant') {
+      if (pending.get(binding.scope) !== binding || !agent.authorize(binding, action)) return denied
+      return read(binding)
+    }
+    if (action.kind === 'step') {
+      const { step, image } = await agent.run(binding, action)
+      return read(binding, [], image, step)
+    }
+  }
   async function checked(binding: Binding, action: PreviewRequest['action']): Promise<NativeReply<PreviewState>> {
     const { environment, folder, cwd, page, sessionId, scope, allowed } = binding
     const lease = await parts.folders.claim(environment, folder, false)
@@ -133,6 +152,8 @@ export function createChatPreview(parts: Parts) {
     try {
       if (lease.value.path !== cwd) return { reason: 'missing-folder' }
       if (disposed || !scope.alive || !allowed(false)) return denied
+      const result = await controlled(binding, action)
+      if (result) return result
       if (action.kind === 'status') return read(binding, await devScripts(parts, cwd))
       if (action.kind === 'allow') {
         if (pending.get(scope) !== binding || typeof devOriginOf(action.origin) !== 'string') return denied
@@ -148,24 +169,28 @@ export function createChatPreview(parts: Parts) {
       lease.value.dispose()
     }
   }
+  function release(binding: Binding, kind: 'release' | 'revoke') {
+    const { scope, sessionId, page } = binding
+    agent.revoke(binding)
+    if (pending.get(scope)?.sessionId === sessionId) pending.delete(scope)
+    if (kind === 'release') guests.release(page, sessionId)
+    return read(binding)
+  }
   async function serve(binding: Binding, action: PreviewRequest['action']): Promise<NativeReply<PreviewState>> {
     const { page, sessionId, scope, allowed } = binding
     servers.reconcile(binding, action)
-    if (action.kind === 'release') {
-      if (pending.get(scope)?.sessionId === sessionId) pending.delete(scope)
-      guests.release(page, sessionId)
-    }
+    if (action.kind === 'release' || action.kind === 'revoke') return release(binding, action.kind)
     if (!allowed(false)) {
       guests.release(page, sessionId)
       return denied
     }
-    if (action.kind === 'poll' || action.kind === 'stop' || action.kind === 'release') return read(binding)
+    if (action.kind === 'poll' || action.kind === 'stop') return read(binding)
     if (action.kind === 'start') {
       if (!action.confirmed || !allowed(true)) return denied
       const result = await servers.start(binding, action.script)
       return 'reason' in result ? result : read(binding, result.value)
     }
-    if (action.kind === 'allow') pending.set(scope, binding)
+    if (action.kind === 'allow' || action.kind === 'grant') pending.set(scope, binding)
     try {
       return await checked(binding, action)
     } finally {
@@ -193,8 +218,9 @@ export function createChatPreview(parts: Parts) {
     disposed = true
     pending.clear()
     servers.dispose()
+    agent.dispose()
     guests.dispose()
   }
-  return { studio: guests.studio, request, dispose }
+  return { studio: guests.studio, request, dispose, browserGrant: agent.browserGrant }
 }
 export type ChatPreview = ReturnType<typeof createChatPreview>

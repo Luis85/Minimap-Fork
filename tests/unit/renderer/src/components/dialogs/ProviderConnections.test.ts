@@ -42,6 +42,22 @@ it('zeigt den Stand von Anmeldung, Version und Abmeldung einschließlich einer g
   expect(store.capabilities).toBeUndefined()
   wrapper.unmount()
 })
+it('prüft Claude über die CLI und lässt die Anmeldung bei Claude Code', async () => {
+  const { wrapper, api } = setup()
+  const box = wrapper.get('.claude-chat')
+  api.answer(native.connection, () => ({ state: 'sign-in-required', subscription: false, reason: 'signed-out' }))
+  await box.get('button').trigger('click')
+  await flushPromises()
+  expect(api.native.connection).toHaveBeenCalledWith('claude')
+  expect(box.text()).toContain('Claude Code')
+  expect(box.findAll('button')).toHaveLength(1)
+  expect(api.native.signIn).not.toHaveBeenCalled()
+  api.answer(native.connection, () => ready)
+  await box.get('button').trigger('click')
+  await flushPromises()
+  expect(box.get('[role=status]').text()).toContain('bereit')
+  wrapper.unmount()
+})
 it('verwirft eine verspätete Anmeldung nach Abbruch', async () => {
   const { wrapper, api, store, status } = setup()
   let finish = () => {}

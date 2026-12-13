@@ -10,6 +10,7 @@ import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { BrowserHost } from '../ports/browser-host'
 import type { InventoryReader } from '../ports/native-inventory'
+import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { AppData } from '../ports/app-data'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
@@ -50,6 +51,7 @@ export interface AppParts extends InboxPorts {
   native: {
     index?: NativeIndex
     inventory?: InventoryReader
+    extensions?: NativeExtensions
     codex(appFiles: AppFiles): NativeAgentProvider & Disposable
     claude?(): NativeAgentProvider & Disposable
   }

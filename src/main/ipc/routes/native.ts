@@ -1,3 +1,4 @@
+import { verifyPreview } from '../../sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
 import { createHandoffs } from '../../sessions'
@@ -15,6 +16,8 @@ import type { NativeSessions, NativeAutomations } from '../../sessions'
 import { createNativeTeam } from '../../sessions'
 import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../browser'
+import type { NativeExtensions } from '../../ports/native-extensions'
+import { routeExtensions } from './extensions'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -42,7 +45,8 @@ export function routeNative(
   scopeOf: ScopeOf,
   launchTransfer?: LaunchTransfer,
   jobs?: NativeAutomations,
-  preview?: ChatPreview
+  preview?: ChatPreview,
+  extensions?: NativeExtensions
 ) {
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
@@ -160,22 +164,53 @@ export function routeNative(
     }
   }
 
-  return router.area(native, {
+  function previewGuard(page: Page, item: Item) {
+    const scope = scopeOf(page)
+    return (writing: boolean) =>
+      scope.alive &&
+      rootOf(page) === item.entry.environment &&
+      controls.get(item.snapshot.sessionId) === page &&
+      sessions.gitAllowed(item, writing)
+  }
+  const nativeRoutes = router.area(native, {
     preview: (input, page) =>
+      write(
+        page,
+        input.sessionId,
+        (item) => preview?.request(page, item.entry, input, previewGuard(page, item)) ?? missing
+      ),
+    verifyPreview: (input, page) =>
       write(page, input.sessionId, (item) => {
-        const current = scopeOf(page)
-        const allowed = (writing: boolean) =>
-          current.alive &&
-          rootOf(page) === item.entry.environment &&
-          controls.get(input.sessionId) === page &&
-          sessions.gitAllowed(item, writing)
-        return preview?.request(page, item.entry, input, allowed) ?? missing
+        if (!preview) return missing
+        const { sessionId, grantId, model } = input
+        const allowed = previewGuard(page, item)
+        const current = () =>
+          allowed(false) &&
+          preview.browserGrant(sessionId) === grantId &&
+          sessions.permits(
+            item.entry.environment,
+            { instanceId: item.snapshot.providerId, kind: 'native', profile: 'read-only', model, autonomous: true },
+            item.entry.cwd
+          )
+        return verifyPreview(
+          item,
+          input,
+          (action) => preview.request(page, item.entry, { sessionId, action }, allowed),
+          current
+        )
       }),
     discover: ({ sessionId, query }, page) => within(page, (root) => sessions.discover(root, sessionId, query)),
     connection: (id, page) => access(page, id, 'connection'),
     signIn: (id, page) => access(page, id, 'signIn'),
     signOut: (id, page) => access(page, id, 'signOut'),
     cancelSignIn: (id, page) => access(page, id, 'cancelSignIn'),
+    runtime: (id, page) =>
+      within(page, async (root) => {
+        if (!sessions.canProbe(root, id)) return { reason: 'permission-required' as const }
+        const report = await sessions.providerFor(id)?.inspectRuntime?.()
+        if (!report) return { reason: 'unsupported' as const }
+        return sessions.canProbe(root, id) ? { value: report } : { reason: 'permission-required' as const }
+      }),
     capabilities: (id, page) => capabilities(page, id),
     overview: (_, page) => {
       const root = rootOf(page)
@@ -266,4 +301,17 @@ export function routeNative(
       }),
     unsubscribe: (id, page) => follows.find(scopeOf(page))?.remove(id)
   })
+  const tools = routeExtensions(router, {
+    sessions,
+    scopeOf,
+    rootOf,
+    owns: (page, id) => controls.get(id) === page,
+    service: extensions
+  })
+  return {
+    dispose() {
+      tools.dispose()
+      nativeRoutes.dispose()
+    }
+  }
 }

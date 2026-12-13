@@ -86,7 +86,7 @@ export type NativeResume = v.InferOutput<typeof nativeResume>
 
 const line = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const reference = v.variant('kind', [
-  v.strictObject({ kind: v.literal('file'), entry: filledEntry }),
+  v.strictObject({ kind: v.literal('file'), entry: filledEntry, version: v.optional(identifier) }),
   v.strictObject({ kind: v.literal('lines'), entry: filledEntry, from: line, to: line }),
   v.strictObject({ kind: v.literal('quote'), text: subject }),
   v.strictObject({

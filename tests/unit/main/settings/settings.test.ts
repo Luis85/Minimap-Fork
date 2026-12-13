@@ -37,6 +37,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       ...stored,
       rightSidebarWidth: null,
       sessionTreeCollapsed: {},
+      nativeCompanions: {},
       preferredSessionKind: 'terminal',
       providerActions: {},
       recentSessionTemplates: [],

@@ -2,6 +2,7 @@ import { createPinia } from 'pinia'
 import { scheduled } from './native-scheduled'
 import { destination } from '../../src/shared/sessions/native-handoff'
 import { inventory } from '../../src/shared/sessions/native-inventory'
+import { extensionDemo } from './native-extension-demo'
 import { createApp } from 'vue'
 import * as v from 'valibot'
 import repair from '../../fixtures/native-review/repair.json'
@@ -119,7 +120,7 @@ export function showNativeChat(fake: FakeTransport) {
   const reviewMode = query.has('review')
   const sidebar = query.get('sidebar')
   const planMode = sidebar === 'plan'
-  const approval = ['plan', 'approval', 'claude'].includes(sidebar ?? '')
+  const approval = extensionDemo(fake, query)
   function add(prompt: string, answer: string) {
     const run = reviewMode ? repair.runs[value.history.length] : undefined
     const runId = String(value.history.length + 1)
@@ -286,6 +287,7 @@ export function showNativeChat(fake: FakeTransport) {
           { category: 'instructions', location: path, source: 'project', name: path, entry: path, state: 'found' },
           {
             category: 'mcp',
+            ...(query.has('extensions') ? { version: 'demo' } : {}),
             location: provider === 'claude' ? '.mcp.json' : 'config.toml',
             source: 'project',
             name: 'design',

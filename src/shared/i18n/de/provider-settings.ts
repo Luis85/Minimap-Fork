@@ -75,8 +75,11 @@ export const providerSettings = {
   hidePreview: 'Bericht ausblenden',
   privateNote:
     'Die letzten zwei Prüfungen sind nur hier sichtbar. Nichts wird verschickt. Prüfe den Inhalt vor dem Kopieren.',
+  claudeChat: 'Claude Code · Chat',
+  qualified: 'Protokoll unterstützt Einzelfreigaben',
+  compatible: 'Nur lesen. Einzelfreigaben wurden für diese Installation nicht bestätigt.',
   localNote:
-    'Prüft den CLI-Pfad und zeigt die gespeicherte Ordnerregel sowie die letzten Verbindungsprüfungen. Kein Modellaufruf. Aktualisiere bei Bedarf zuerst die Chat-Verbindung.',
+    'Prüft die lokalen CLI-Versionen und Protokolle ohne Modellaufruf. Konto und Ordnerregeln können die verfügbaren Rechte weiter einschränken.',
   capabilities: 'Chat-Protokoll und Fähigkeiten',
   signInAgain: 'Melde dich für den Chat an und prüfe die Verbindung erneut.',
   expired: 'Die Anmeldung ist abgelaufen. Melde dich erneut an.',

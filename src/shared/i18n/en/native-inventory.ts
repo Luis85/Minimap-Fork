@@ -35,7 +35,7 @@ export const nativeInventory = {
     claudeSkills: 'Claude shares selected project skill instructions as text. Scripts and extensions stay inactive.',
     instructions:
       'Add a project file to your draft to explicitly share it with the next message. Automatic loading is unconfirmed.',
-    mcp: 'Native chat has no verified connection to these servers.',
+    mcp: 'Local servers require a separate confirmation to connect and one approval per call.',
     plugins: 'Native chat cannot activate local plugins.',
     memory: 'Automatic memory is unconfirmed. Memory contents stay private.',
     claudeMemory: 'Automatic memory is off in native Claude sessions.'

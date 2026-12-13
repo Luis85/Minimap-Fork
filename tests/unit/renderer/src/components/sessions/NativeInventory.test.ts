@@ -43,11 +43,20 @@ async function setup(provider: 'claude' | 'codex', viewOnly = false) {
     provider,
     partial: false,
     records: [
-      { name: path, category: 'instructions', source: 'project', location: path, entry: path, state: 'found' },
+      {
+        name: path,
+        category: 'instructions',
+        source: 'project',
+        location: path,
+        entry: path,
+        state: 'found',
+        version: 'bound'
+      },
       { name: path, category: 'instructions', source: 'user', location: path, state: 'found' },
       {
         name: 'file-tools',
         category: 'mcp',
+        version: 'server-config',
         source: 'project',
         location: provider === 'claude' ? '.mcp.json' : 'config.toml',
         state: 'configured'
@@ -82,7 +91,9 @@ it.each(['claude', 'codex'] as const)(
     expect(wrapper.get('.skills').text()).toContain('probe')
     expect(wrapper.findAll('.instructions button')).toHaveLength(1)
     await wrapper.get('.instructions button').trigger('click')
-    expect(draft.references).toEqual([{ kind: 'file', entry: path }])
+    expect(draft.references).toEqual([{ kind: 'file', entry: path, version: 'bound' }])
+    expect(wrapper.get('.mcp button').attributes('disabled')).toBeDefined()
+    expect(api.extensions.execute).not.toHaveBeenCalled()
     await wrapper.get('.check').trigger('click')
     await flushPromises()
     expect(wrapper.findAll('.skills li button')).toHaveLength(1)

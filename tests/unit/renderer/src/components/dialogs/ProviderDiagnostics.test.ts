@@ -1,3 +1,4 @@
+import { native } from '@src/shared/contract/native'
 import { expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { accountId } from '@src/shared/sessions/native-values'
@@ -54,6 +55,28 @@ it('prüft lokal ohne Modell, Anmeldung oder Profiländerung und gibt nur freige
   wrapper.unmount()
 })
 
+it('zeigt den lokalen Protokollnachweis auch ohne Anmeldung getrennt von der Versionsnummer', async () => {
+  const { wrapper, api } = mountWithApp(ProviderDiagnostics)
+  api.answer(native.runtime, (id) =>
+    id === 'claude'
+      ? { value: { version: '2.1.346', protocol: 'approval', reason: null } }
+      : { value: { version: '0.176.0', protocol: 'read-only', reason: null } }
+  )
+  const labels = messagesFor('de').providerSettings
+  await wrapper.get('.inspect').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('2.1.346')
+  expect(wrapper.text()).toContain('0.176.0')
+  expect(wrapper.text()).toContain(labels.qualified)
+  expect(wrapper.text()).toContain(labels.compatible)
+  api.answer(native.runtime, () => ({ value: { version: '1.0.0', protocol: 'blocked', reason: 'incompatible' } }))
+  await wrapper.get('.inspect').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain(labels.incompatible)
+  expect(wrapper.text()).not.toContain(labels.qualified)
+  expect(api.native.connection).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
 it('erklärt die fehlende CLI und wiederholt den Test nicht automatisch', async () => {
   const executable = vi.fn(async () => ({ reason: 'not-installed' as const }))
   const { wrapper } = mountWithApp(ProviderDiagnostics, { api: { providers: { executable } } })

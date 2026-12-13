@@ -323,6 +323,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         sessions: actions,
         nativeSessions,
         preview,
+        extensions: parts.native.extensions,
         providers,
         preferences,
         policy,

@@ -53,6 +53,7 @@ export const SETTINGS = {
   sidebarCollapsed: v.optional(v.boolean(), false),
   /** Der zuletzt gewählte Reiter der Seitenleiste je Ordner (technik/144). */
   sidebarTabs: v.optional(perFolder(v.picklist(SIDEBAR_TABS)), () => ({})),
+  nativeCompanions: v.optional(perFolder(v.picklist(['preview', 'team', 'changes', 'plan'])), () => ({})),
   preferredSessionKind: v.optional(v.picklist(['terminal', 'native']), 'terminal'),
   providerActions: v.optional(providerActions, () => ({})),
   recentSessionTemplates: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(60))), v.maxLength(3)), () => []),

@@ -1,7 +1,8 @@
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 import { isAbsolute, join } from 'node:path'
-import { access, mkdir } from 'node:fs/promises'
+import { access, mkdir, stat } from 'node:fs/promises'
+import { probeProtocol, qualified, type Evidence } from './protocol'
 import { createInterface } from 'node:readline'
 
 export function planEnvironment(home: string, token: string, source: NodeJS.ProcessEnv = process.env) {
@@ -34,12 +35,12 @@ const config = {
     Object.entries(fields).map(([field, value]) => ['model_providers.' + provider + '.' + field, value])
   )
 }
-function serverArgs() {
+function serverArgs(approval: boolean) {
   return [
     'app-server',
     '--listen',
     'stdio://',
-    ...Object.entries({ ...config, 'features.shell_tool': true }).flatMap(([key, value]) => [
+    ...Object.entries({ ...config, 'features.shell_tool': approval }).flatMap(([key, value]) => [
       '-c',
       key + '=' + JSON.stringify(value)
     ])
@@ -75,8 +76,9 @@ export async function findBinary() {
   return undefined
 }
 
-/** Einzelfreigaben nur auf der geprüften Plattform und CLI-Version. Der Ordnerzugriff bleibt eine Testoption. */
+// Die lokale Installation darf nur bei unveränderter Datei eine erfolgreiche Probe wiederverwenden.
 export function localServer(platform: string, root: string, tools: 'approval' | 'workspace' = 'approval') {
+  let cached: { key: string; evidence: Evidence } | undefined
   return async () => {
     if (platform !== 'win32' || process.arch !== 'x64') return { reason: 'incompatible' } as const
     const file = await findBinary()
@@ -90,22 +92,42 @@ export function localServer(platform: string, root: string, tools: 'approval' | 
         windowsHide: true,
         timeout: 5000
       })
-      if (!/^codex-cli 0\.175\.0$/.test(stdout.trim())) return { reason: 'incompatible' } as const
+      const version = /^codex-cli (\d{1,5}\.\d{1,5}\.\d{1,5})$/.exec(stdout.trim())?.[1]
+      if (!version) return { reason: 'incompatible' } as const
+      if (!version.startsWith('0.') || Number(version.split('.')[1]) < 175)
+        return { reason: 'incompatible', version } as const
+      const key = await fileIdentity(file, version)
+      const evidence =
+        cached?.key === key ? cached.evidence : await probeProtocol(file, root, env).catch(() => 'blocked' as const)
+      if (evidence === 'blocked' || (await fileIdentity(file, version)) !== key)
+        return { reason: 'incompatible', version } as const
+      cached = { key, evidence }
+      const approval = version === qualified && evidence === 'approval'
       return {
-        version: '0.175.0',
-        approval: true,
-        workspace: tools === 'workspace',
-        connect: (account: string, token: string) => connect(file, join(root, 'threads', account), token)
+        version,
+        approval,
+        verified: true,
+        identity: key,
+        workspace: approval && tools === 'workspace',
+        connect: async (account: string, token: string) => {
+          const home = join(root, 'threads', account)
+          await mkdir(home, { recursive: true })
+          if ((await fileIdentity(file, version)) !== key) return
+          return connect(file, home, token, approval)
+        }
       }
     } catch {
       return { reason: 'failed' } as const
     }
   }
 }
+async function fileIdentity(file: string, version: string) {
+  const info = await stat(file)
+  return JSON.stringify([file, version, info.ino, info.size, info.mtimeMs, info.ctimeMs])
+}
 
-async function connect(file: string, home: string, token: string): Promise<Pipe> {
-  await mkdir(home, { recursive: true })
-  const child = spawn(file, serverArgs(), {
+function connect(file: string, home: string, token: string, approval: boolean): Pipe {
+  const child = spawn(file, serverArgs(approval), {
     cwd: home,
     env: planEnvironment(home, token),
     windowsHide: true,
