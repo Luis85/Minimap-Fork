@@ -38,7 +38,8 @@ const noteTargetSchema = v.object({
   ...noteParts.target,
   testId: v.optional(text(256)),
   htmlId: v.optional(text(256)),
-  box: v.optional(pageRectSchema)
+  box: v.optional(pageRectSchema),
+  confirmed: v.optional(v.literal(true))
 })
 
 export const noteFields = {

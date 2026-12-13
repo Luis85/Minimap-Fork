@@ -175,6 +175,28 @@ describe('Korpus aus Spike 05 gegen die Electron-View (Q-04)', () => {
     expect(positive).toBeGreaterThanOrEqual(8)
   })
 
+  it('bestätigte Ziele ohne Schlüssel: auf der unveränderten Seite gefunden, nie ein falscher Treffer (S3)', () => {
+    const keyless = ids.filter((id) => !facts.base.targets[id]?.testId)
+    const anchors = keyless.map((id) => ({
+      ...anchorFactsOf(facts.base, facts.base.targets[id] as NoteTarget),
+      confirmed: true
+    }))
+    const wrong: string[] = []
+    for (const [index, change] of expected.changes.entries()) {
+      const page = facts.pages[index] as FactsPage
+      reanchor(anchors, page.facts).forEach((match, at) => {
+        const id = keyless[at]!
+        const want = change.expect?.[id] ?? {}
+        const right =
+          kindOf(want) === 'found' && (page.targets[id] ?? []).includes(match.candidates[0]?.backendNodeId ?? -1)
+        if (match.state === 'attached' && !right) wrong.push(`${change.file} ${id}`)
+        if (change.control && match.state !== 'attached') wrong.push(`${change.file} ${id} ${match.state}`)
+      })
+    }
+    expect(keyless).toHaveLength(6)
+    expect(wrong).toEqual([])
+  })
+
   it('verborgenes Ziel in den Fassungen 20 und 21 gilt als gefunden, ohne Box (S13)', () => {
     const hidden = cells.filter((cell) => /\/2[01]-/u.test(cell.file) && cell.anchor === 'A06')
     for (const cell of hidden) {

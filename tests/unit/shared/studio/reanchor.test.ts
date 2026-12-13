@@ -118,6 +118,26 @@ describe('Entscheidung (S3)', () => {
     const [match] = reanchor([keyless], page([element({ testId: undefined })]))
     expect(match).toMatchObject({ state: 'suggested', hidden: false })
   })
+
+  it('ein bestätigtes Ziel ohne Schlüssel gilt als gefunden, solange genau ein Element seinen Abdruck trägt', () => {
+    const confirmed = anchor({ testId: undefined, confirmed: true })
+    const same = element({ testId: undefined, box: { ...box, x: 400 } })
+    const [found] = reanchor([confirmed], page([same]))
+    expect(found).toMatchObject({
+      state: 'attached',
+      hidden: false,
+      candidates: [{ backendNodeId: same.backendNodeId }]
+    })
+    const renamed = reanchor([confirmed], page([element({ testId: undefined, name: '+ Neu anlegen' })]))
+    expect(renamed[0]?.state).toBe('suggested')
+    const twice = reanchor([confirmed], page([element({ testId: undefined }), element({ testId: undefined })]))
+    expect(twice[0]?.state).toBe('ambiguous')
+    const keyed = reanchor(
+      [anchor({ confirmed: true })],
+      page([element({ name: 'Kunde anlegen' }), element({ testId: 'x' })])
+    )
+    expect(keyed[0]?.candidates[0]?.name).toBe('Kunde anlegen')
+  })
 })
 
 describe('Regeln aus dem Korpus (S3, S11)', () => {

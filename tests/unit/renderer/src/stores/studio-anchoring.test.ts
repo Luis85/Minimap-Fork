@@ -150,7 +150,7 @@ describe('Ziele wiederfinden (design-studio/19)', () => {
         version: 'v1',
         targets: [
           stored.targets![0],
-          expect.objectContaining({ role: 'link', name: 'Details', path: 'tbody > tr > td > a' })
+          expect.objectContaining({ role: 'link', name: 'Details', path: 'tbody > tr > td > a', confirmed: true })
         ],
         pageKeys: ['create-customer', 'row-KA-103']
       })

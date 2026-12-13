@@ -40,6 +40,8 @@ export interface NoteTarget {
   /** Bis zu drei Vorfahren-Tags und das Ziel, `main > header > button`. */
   path?: string | undefined
   box?: PageRect | undefined
+  /** Der Nutzer hat das Ziel ohne Projektschlüssel übernommen oder zugeordnet (Ticket 19, S3); fehlt sonst. */
+  confirmed?: true | undefined
 }
 
 /** Ein Bereich im Viewport, dazu wie weit die Seite gerollt war (CSS-Pixel). */

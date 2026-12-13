@@ -49,7 +49,9 @@ const targetSchema = v.object({
   ...noteParts.target,
   testid: v.optional(text(256)),
   html_id: v.optional(text(256)),
-  box: v.optional(v.object(rect))
+  box: v.optional(v.object(rect)),
+  /** Fehlt in älteren Dateien: dann unbestätigt (Ticket 19). */
+  confirmed: v.optional(v.literal(true))
 })
 
 const fileSchema = v.looseObject({
@@ -120,7 +122,8 @@ function targetOf(target: FileTarget): NoteTarget {
     classes: target.classes,
     ancestors: target.ancestors,
     path: target.path,
-    box: target.box
+    box: target.box,
+    confirmed: target.confirmed
   }
 }
 
@@ -188,7 +191,8 @@ function targetFields(target: NoteTarget): Record<string, unknown> {
     classes: target.classes?.length ? target.classes : undefined,
     ancestors: target.ancestors?.length ? target.ancestors.map((item) => compact({ ...item })) : undefined,
     path: target.path,
-    box: target.box && { x: target.box.x, y: target.box.y, width: target.box.width, height: target.box.height }
+    box: target.box && { x: target.box.x, y: target.box.y, width: target.box.width, height: target.box.height },
+    confirmed: target.confirmed
   })
 }
 

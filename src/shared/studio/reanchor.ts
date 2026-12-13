@@ -7,6 +7,7 @@
  * Schwellen sind die des Spikes; sie werden hier nicht kalibriert.
  */
 import type { AnchorAncestor, PageRect } from '../browser-marking'
+import { confirmedElement } from './confirmed-target'
 import type { Note, NoteTarget } from './note'
 
 /** Gewichte (Konzept §7, S3): Summe der Höchstwerte 145, die Punktzahl wird auf 0–100 begrenzt. */
@@ -39,6 +40,8 @@ export interface AnchorFacts {
   pageKeys: string[]
   /** Die Rückmeldung in der Anfrage (Reihenfolge, kein Bezeichner); doppelte Treffer zählen nur in ihr (S11). */
   group?: number | undefined
+  /** Vom Nutzer bestätigt (`confirmed-target.ts`); gilt nur ohne Projektschlüssel. */
+  confirmed?: boolean | undefined
 }
 
 /** Ein Element der Seite, wie das Wiederfinden es sieht. `box` fehlt, wenn es nicht gerendert ist. */
@@ -310,6 +313,16 @@ function matchOf(scored: readonly ScoredElement[], page: PageFacts): TargetMatch
 
 const missing = (): TargetMatch => ({ state: 'missing', hidden: false, candidates: [] })
 
+/** Ein Ziel auf seiner Route: bestätigt und eindeutig wiedererkannt automatisch, sonst nach den Schwellen. */
+function matchHere(anchor: AnchorFacts, page: PageFacts): TargetMatch {
+  const scored = scoreCandidates(anchor, page)
+  const element = confirmedElement(anchor, page)
+  if (!element) return matchOf(scored, page)
+  const score = scored.find((item) => item.element === element)?.score ?? THRESHOLDS.suggest
+  const candidate = candidateOf({ element, score, keyed: false, flags: [] })
+  return { state: 'attached', hidden: !visible(element.box), candidates: [candidate] }
+}
+
 /**
  * Alle Ziele einer Seite auf einmal: Weicht die kanonische Route ab, fehlt
  * jedes Ziel (Kontext). Landen zwei automatische Treffer derselben
@@ -317,9 +330,7 @@ const missing = (): TargetMatch => ({ state: 'missing', hidden: false, candidate
  * (S11); zwei Rückmeldungen dürfen auf dasselbe Element zeigen.
  */
 export function reanchor(anchors: readonly AnchorFacts[], page: PageFacts): TargetMatch[] {
-  const matches = anchors.map((anchor) =>
-    anchor.route === page.route ? matchOf(scoreCandidates(anchor, page), page) : missing()
-  )
+  const matches = anchors.map((anchor) => (anchor.route === page.route ? matchHere(anchor, page) : missing()))
   const slotOf = (match: TargetMatch, at: number): string | undefined => {
     const node = match.state === 'attached' ? match.candidates[0]?.backendNodeId : undefined
     return node === undefined ? undefined : `${anchors[at]?.group ?? ''}:${node}`
@@ -365,6 +376,7 @@ export function anchorFactsOf(note: Pick<Note, 'route' | 'viewport' | 'pageKeys'
       .map((part) => /^[a-z][\w-]*/iu.exec(part)?.[0]?.toLowerCase() ?? part)
       .slice(0, 3),
     box: target.box,
-    pageKeys: note.pageKeys ?? []
+    pageKeys: note.pageKeys ?? [],
+    ...(target.confirmed && { confirmed: true })
   }
 }

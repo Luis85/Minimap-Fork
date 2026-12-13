@@ -95,7 +95,9 @@ export const useStudioAnchoringStore = defineStore('studio-anchoring', () => {
         problem.value = 'unavailable'
         return
       }
-      const targets = reassigned(note.targets, index, noteTarget(marked))
+      // Übernommen oder zugeordnet ist bestätigt: Ohne Schlüssel gilt das Ziel danach als gefunden (S3).
+      const confirmed = marked.anchor.testId === undefined && { confirmed: true as const }
+      const targets = reassigned(note.targets, index, { ...noteTarget(marked), ...confirmed })
       const pageKeys = marked.anchor.keys.length ? marked.anchor.keys : undefined
       const result = await api.studioNotes.change({ id, version: note.version, targets, pageKeys })
       if (!('ok' in result)) {
