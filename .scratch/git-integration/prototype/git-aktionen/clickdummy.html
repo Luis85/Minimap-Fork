@@ -569,8 +569,8 @@ body.diff-mono .diff tr.del .tx, body.diff-mono .diff tr.del .mk { color: var(--
       <label><input type="radio" name="delui" value="context"> Rechtsklick auf einen Branch</label>
     </div>
     <div class="proto-row"><span>Diff:</span>
-      <label><input type="radio" name="diffc" value="accent" checked> Blau/Rot (jetzt)</label>
-      <label><input type="radio" name="diffc" value="green"> Grün/Rot</label>
+      <label><input type="radio" name="diffc" value="accent"> Blau/Rot</label>
+      <label><input type="radio" name="diffc" value="green" checked> Grün/Rot (entschieden)</label>
       <label><input type="radio" name="diffc" value="mono"> nur Schrift</label>
     </div>
     <div class="proto-row"><span>Branch-Linien:</span>
@@ -740,7 +740,7 @@ const S = {
   remotes: [],
   remoteAll: false,
   view: null, // 'branches': Ansicht im Feld
-  diffc: 'accent',
+  diffc: 'green',
   lanes: 'stage',
 }
 function persist() { localStorage.setItem(STORE, JSON.stringify({ barOpen: S.barOpen, width: S.width, collapsed: S.collapsed, reduced: S.reduced, layout: S.layout })) }
@@ -1894,7 +1894,7 @@ function fromHash() {
   if (p.has('allremotes')) S.remoteAll = true
   $(`input[name="brui"][value="${S.brUi}"]`).checked = true
   if (p.has('delui')) S.delUi = p.get('delui') === 'context' ? 'context' : 'menu'
-  if (p.has('diffc')) S.diffc = ['accent', 'green', 'mono'].includes(p.get('diffc')) ? p.get('diffc') : 'accent'
+  if (p.has('diffc')) S.diffc = ['accent', 'green', 'mono'].includes(p.get('diffc')) ? p.get('diffc') : 'green'
   if (p.has('lanes')) S.lanes = ['stage', 'own', 'gray'].includes(p.get('lanes')) ? p.get('lanes') : 'stage'
   if (p.has('nopullconflict')) { S.pullConflict = false; $('#opt-pullconflict').checked = false }
   $(`input[name="delui"][value="${S.delUi}"]`).checked = true
