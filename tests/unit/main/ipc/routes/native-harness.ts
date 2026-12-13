@@ -16,7 +16,8 @@ export function page(id: number) {
 export function setup(
   mode: 'wait' | 'complete' | 'question' = 'wait',
   data = nativeAppData(),
-  allows?: Parameters<typeof createNativeSessions>[4]
+  allows?: Parameters<typeof createNativeSessions>[4],
+  inventory?: Parameters<typeof createNativeSessions>[8]
 ) {
   const a = page(1),
     b = page(2),
@@ -28,7 +29,17 @@ export function setup(
   const scopes = createWindowScopes(vi.fn())
   const provider = fakeNativeProvider(mode)
   const claude = fakeNativeProvider(mode, 'claude')
-  const sessions = createNativeSessions(data, provider, fakeNativeFolders(), undefined, allows, undefined, [claude])
+  const sessions = createNativeSessions(
+    data,
+    provider,
+    fakeNativeFolders(),
+    undefined,
+    allows,
+    undefined,
+    [claude],
+    undefined,
+    inventory
+  )
   const { call, send } = routeHarness<Page>((router) => routeNative(router, sessions, registry, scopes.scopeOf))
   async function open() {
     const result = await call(native.open, 'fake', a)

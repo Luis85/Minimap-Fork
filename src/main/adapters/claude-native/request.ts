@@ -6,7 +6,7 @@ import { isolated } from './access'
 const models = ['default', 'sonnet', 'opus', 'haiku']
 const readTools = 'Read,Glob,Grep,AskUserQuestion'
 
-export function capabilities(): NativeCapabilities {
+export function capabilities(projectSkills = false): NativeCapabilities {
   return {
     version: 'claude-cli-stream-json-v2',
     models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null, images: true })),
@@ -18,7 +18,7 @@ export function capabilities(): NativeCapabilities {
       interrupt: 'confirmed',
       references: 'confirmed',
       attachments: 'confirmed',
-      skills: 'unsupported',
+      skills: projectSkills ? 'confirmed' : 'unsupported',
       'workspace-write': 'unsupported',
       sandbox: 'confirmed',
       'file-approval': 'confirmed',
@@ -98,8 +98,16 @@ function validOptions({ model, effort, profile, shell }: NativeStart['config']) 
   return models.includes(model) && (effort === null || efforts.some((option) => option === effort))
 }
 
-function contextBlock(ref: NativeStart['references'][number], payload: string | undefined) {
-  if (ref.kind === 'skill') return
+function contextBlock(
+  ref: NativeStart['references'][number],
+  payload: string | undefined,
+  skills: ReadonlyMap<string, string>
+) {
+  if (ref.kind === 'skill') {
+    const instructions = skills.get(ref.id)
+    if (!instructions || payload !== undefined) return
+    return { text: JSON.stringify({ ...ref, instructions }), bytes: Buffer.byteLength(instructions) }
+  }
   if (ref.kind === 'attachment' && imageFile.test(ref.name)) {
     const image = payload && imageSource(ref.name, payload)
     if (!image) return
@@ -111,14 +119,17 @@ function contextBlock(ref: NativeStart['references'][number], payload: string | 
 }
 
 /** Nur der vom Hauptprozess geprüfte Inhalt geht an stdin. Kein Pfad wird hier erneut geöffnet. */
-export function promptText({ sessionId, prompt, config, references, contents = [] }: NativeStart) {
+export function promptText(
+  { sessionId, prompt, config, references, contents = [] }: NativeStart,
+  skills: ReadonlyMap<string, string> = new Map()
+) {
   if (!validOptions(config)) return
   const texts = new Map(contents.map((item) => [item.index, item.text]))
   if (texts.size !== contents.length) return
   const content = []
   let size = 0
   for (const [index, ref] of references.entries()) {
-    const block = contextBlock(ref, texts.get(index))
+    const block = contextBlock(ref, texts.get(index), skills)
     if (!block) return
     if (!('text' in ref)) texts.delete(index)
     size += block.bytes

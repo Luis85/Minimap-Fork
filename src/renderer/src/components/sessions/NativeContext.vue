@@ -1,14 +1,23 @@
 <script setup lang="ts">
 import { useContextPercent } from '../../composables/use-context-percent'
-import { watch, computed, nextTick, shallowRef, useId, useTemplateRef } from 'vue'
-import { X } from '@lucide/vue'
+import { watch, computed, nextTick, shallowRef, useId, useTemplateRef, ref, defineAsyncComponent } from 'vue'
+import { X, ChevronRight } from '@lucide/vue'
+import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { Draft } from '../../stores/native-chat'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import NativeContextDetails from './NativeContextDetails.vue'
 import NativePopover from './NativePopover.vue'
 
-const props = defineProps<{ snapshot: NativeSnapshot; draft: Draft; cwd?: string | undefined }>()
+const props = defineProps<{
+  snapshot: NativeSnapshot
+  draft: Draft
+  cwd?: string | undefined
+  capabilities?: NativeCapabilities | undefined
+  viewOnly?: boolean
+}>()
+const NativeInventory = defineAsyncComponent(() => import('./NativeInventory.vue'))
+const inventory = ref(false)
 const messages = useMessages()
 const t = computed(() => messages.value.nativeOptions)
 const anchor = shallowRef<HTMLElement>()
@@ -90,7 +99,28 @@ defineExpose({ show })
       <small>{{ counts }}</small>
     </div>
     <NativeContextDetails :snapshot="snapshot" :draft="draft" :cwd="cwd" />
+    <button
+      type="button"
+      class="button quiet inventory"
+      aria-haspopup="dialog"
+      :disabled="viewOnly"
+      @click="
+        close();
+        inventory = true
+      "
+    >
+      {{ messages.nativeInventory.title }}<ChevronRight :size="12" aria-hidden="true" />
+    </button>
   </NativePopover>
+  <NativeInventory
+    v-if="inventory"
+    :snapshot="snapshot"
+    :draft="draft"
+    :capabilities="capabilities"
+    :cwd="cwd"
+    :view-only="viewOnly"
+    @close="inventory = false"
+  />
 </template>
 <style scoped>
 .context {
@@ -98,6 +128,14 @@ defineExpose({ show })
   padding: 3px 6px;
   min-height: 28px;
   gap: 6px;
+}
+.inventory {
+  margin-top: 10px;
+  width: 100%;
+  padding: 5px 0;
+  justify-content: space-between;
+  font-size: var(--text-m);
+  color: var(--text);
 }
 .context[aria-expanded='true'] {
   background: var(--composer-control);

@@ -1,4 +1,5 @@
 import { computed, type Ref } from 'vue'
+import type { Draft } from '../sessions/native-queue'
 import type { NativeDraft } from '../../../shared/contract/native'
 import { permittedNativeProfiles, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -9,7 +10,7 @@ import { NOTICE_TTL, useNoticesStore } from '../stores/notices'
 export type OptionKind = 'selection' | 'effort' | 'access'
 export type OptionItem = { key: string; label: string; detail?: string; disabled?: boolean }
 type Options = NativeDraft['options']
-type Source = { capabilities: NativeCapabilities; snapshot: NativeSnapshot }
+type Source = { capabilities: NativeCapabilities; snapshot: NativeSnapshot; draft: Draft; busy: boolean }
 export function useNativeOptions(props: Source, options: Ref<Options>) {
   const messages = useMessages()
   const t = computed(() => messages.value.nativeOptions)
@@ -20,6 +21,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
   const approval = computed(() => profiles.value.includes('approval'))
   const commands = computed(() => approval.value && props.capabilities.features['command-approval'] === 'confirmed')
   const access = computed(() => {
+    if (props.draft.planning) return 'plan'
     const current = active.value ?? options.value
     return current.profile === 'approval' && current.shell ? 'shell' : current.profile
   })
@@ -27,6 +29,12 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     const words = t.value
     const rows: OptionItem[] = [
       { key: 'read-only', label: words.profiles['read-only'] },
+      {
+        key: 'plan',
+        label: messages.value.nativePlan.title,
+        detail: props.draft.plan ? messages.value.nativePlan.reserved : messages.value.nativePlan.explanation,
+        disabled: !!props.draft.plan || !profiles.value.includes('read-only')
+      },
       {
         key: 'approval',
         label: approval.value ? words.fileApproval : words.profiles.approval,
@@ -80,6 +88,13 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
   function changeAccess(key: string) {
     if (props.snapshot.phase !== 'free') return
     const { model, effort } = options.value
+    if (key === 'plan') {
+      if (props.draft.plan || !profiles.value.includes('read-only')) return
+      props.draft.planning = true
+      options.value = { model, effort, profile: 'read-only' }
+      return
+    }
+    props.draft.planning = false
     if (key === 'shell' && commands.value) options.value = { model, effort, profile: 'approval', shell: true }
     else if (
       key === 'read-only' ||
@@ -89,6 +104,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
       options.value = { model, effort, profile: key }
   }
   function choose(kind: OptionKind, key: string) {
+    if (props.busy) return
     if (kind === 'access') return changeAccess(key)
     if (kind === 'effort') {
       if (effortOptions.value.some((item) => item.key === key))

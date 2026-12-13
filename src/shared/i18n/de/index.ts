@@ -18,8 +18,11 @@ import { menu } from './menu'
 import { nativeChat } from './native-chat'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
+import { nativeInventory } from './native-inventory'
+import { nativePlan } from './native-plan'
 import { nativeOptions } from './native-options'
 import { nativeChanges } from './native-changes'
+import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
@@ -31,12 +34,15 @@ import { workspace } from './workspace'
 
 export const de = {
   nativeChanges,
+  nativeGit,
   nativeReferences,
   providerSettings,
+  nativePlan,
   nativeOptions,
   nativeChat,
   nativeFork,
   nativeExecution,
+  nativeInventory,
   nativeDecision: {
     command: 'Befehl ausführen?',
     file: 'Dateiänderung erlauben?',

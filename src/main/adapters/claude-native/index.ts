@@ -19,11 +19,13 @@ import { checkAccess, type Print } from './access'
 import { readOutput } from './output'
 import { decisions } from './decisions'
 import { capabilities, printArgs, promptText } from './request'
+import { projectSkills, type SkillFiles } from './project-skills'
 
 const id = v.parse(providerId, 'claude')
 type Emit = (event: NativeEvent) => void
 type Place = Pick<HostPlatform, 'id' | 'printClaude' | 'claudeDir' | 'managedSettingsDir' | 'shellVariables'>
 interface Session {
+  skills: ReturnType<typeof projectSkills>
   state: Extract<NativeSnapshot, { phase: 'free' }>
   cwd: string
   emit: Emit
@@ -37,7 +39,7 @@ interface Session {
 type Result = NativeReply<true>
 const ok: Result = { value: true }
 
-function bind(input: NativeOpen | NativeResume, emit: Emit): Session {
+function bind(input: NativeOpen | NativeResume, emit: Emit, files?: SkillFiles): Session {
   const { sessionId, accountId, cwd } = input
   const sequence = 'sequence' in input ? input.sequence : 0
   const lastRun = 'lastRun' in input ? input.lastRun : null
@@ -50,7 +52,15 @@ function bind(input: NativeOpen | NativeResume, emit: Emit): Session {
     sequence,
     lastRun
   }
-  return { state, cwd, emit, resume: lastRun !== null, previous: lastRun?.runId, pending: false }
+  return {
+    state,
+    cwd,
+    emit,
+    skills: projectSkills(cwd, files),
+    resume: lastRun !== null,
+    previous: lastRun?.runId,
+    pending: false
+  }
 }
 
 async function run(
@@ -107,7 +117,8 @@ async function run(
 
 export function nativeClaudeProvider(
   platform: Place,
-  policy = claudeTurnSettings(platform)
+  policy = claudeTurnSettings(platform),
+  files?: SkillFiles
 ): NativeAgentProvider & Disposable {
   const print = platform.printClaude?.bind(platform)
   const sessions = new Map<SessionId, Session>()
@@ -129,7 +140,7 @@ export function nativeClaudeProvider(
     const result = await verify(input)
     if ('reason' in result) return result
     if (sessions.has(key)) return { reason: 'busy' }
-    const session = bind(input, emit)
+    const session = bind(input, emit, files)
     sessions.set(key, session)
     return { value: { ...session.state } }
   }
@@ -185,10 +196,12 @@ export function nativeClaudeProvider(
     if (session.previous === input.runId) return { reason: 'wrong-run' }
     if (!v.is(nativeStart, input)) return { reason: 'invalid-input' }
     if (session.cwd !== input.config.cwd) return { reason: 'missing-folder' }
-    const stdin = promptText(input)
-    if (!stdin || !print) return { reason: 'unsupported' }
+    if (!print) return { reason: 'unsupported' }
     session.pending = true
     try {
+      const skills = await session.skills.resolve(input.references)
+      const stdin = skills && promptText(input, skills)
+      if (!stdin) return { reason: 'unsupported' }
       const result = await verify({ ...session.state, cwd: input.config.cwd })
       if ('reason' in result) return result
       if (sessions.get(input.sessionId) !== session || signal.aborted) return { reason: 'connection-lost' }
@@ -233,7 +246,12 @@ export function nativeClaudeProvider(
     cancelSignIn: connection,
     signOut: connection,
     async capabilities() {
-      return { value: capabilities() }
+      return { value: capabilities(!!files) }
+    },
+    async skills(sessionId) {
+      const session = sessions.get(sessionId)
+      if (!session) return { reason: 'wrong-session' }
+      return session.skills.list()
     },
     async answer(answer: NativeAnswer) {
       const active = sessions.get(answer.sessionId)?.active

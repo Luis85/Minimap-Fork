@@ -7,6 +7,7 @@ import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
+import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { AppData } from '../ports/app-data'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
@@ -44,6 +45,7 @@ export interface AppParts extends InboxPorts {
   appData(file: AppFiles['file'], log: Logger): AppData
   native: {
     index?: NativeIndex
+    inventory?: InventoryReader
     codex(appFiles: AppFiles): NativeAgentProvider & Disposable
     claude?(): NativeAgentProvider & Disposable
   }

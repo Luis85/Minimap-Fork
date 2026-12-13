@@ -67,6 +67,7 @@ function chooseTurn(event: Event) {
       </option>
     </select>
     <span v-if="result?.files.length">{{ review.checked }} {{ checked }} / {{ result?.files.length }}</span>
+    <slot />
   </div>
 </template>
 <style scoped>

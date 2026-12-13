@@ -7,10 +7,13 @@ import {
   nativeSteer,
   nativeMessage
 } from '../sessions/native-provider'
+import { planAction } from '../sessions/native-plan'
 import { draftWrite, savedDraft } from '../sessions/native-draft'
 import { nativeReview } from '../sessions/native-review'
+import { inventory } from '../sessions/native-inventory'
 import { historyQuery, historyPage } from '../sessions/provider-history'
 import { changeQuery, changeRequest, nativeChangesResult } from '../sessions/native-changes'
+import { gitQuery, gitRequest, gitStatus, gitOutcome } from '../sessions/native-git'
 import { nativeEvent, nativeSnapshot } from '../sessions/native-session'
 import {
   identifier,
@@ -65,6 +68,8 @@ const draft = v.strictObject({
   sessionId,
   commandId: identifier,
   options,
+  planAction: v.optional(planAction),
+  planAt: v.optional(sequence),
   attachments,
   ...nativeMessage,
   after: v.optional(v.strictObject({ runId, sequence }))
@@ -87,6 +92,7 @@ export const native = {
   overviewChanged: event('native.overview-changed', overview),
   rename: request('native.rename', { in: v.strictObject({ sessionId, name }), out: accepted }),
   files: request('native.files', { in: sessionId, out: reply(v.array(filledEntry)), reads: true }),
+  inventory: request('native.inventory', { in: sessionId, out: reply(inventory), reads: true }),
   skills: request('native.skills', { in: sessionId, out: reply(v.array(skillId)), reads: true }),
   list: request('native.list', { in: none, out: reply(v.array(nativeSnapshot)), reads: true }),
   folders: request('native.folders', {
@@ -112,6 +118,8 @@ export const native = {
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
   changes: request('native.changes', { in: changeQuery, out: reply(nativeChangesResult), reads: true }),
   changeFile: request('native.change-file', { in: changeRequest, out: accepted }),
+  gitStatus: request('native.git-status', { in: gitQuery, out: reply(gitStatus), reads: true }),
+  gitAction: request('native.git-action', { in: gitRequest, out: reply(gitOutcome) }),
   review: request('native.review', {
     in: v.strictObject({ sessionId, sequence }),
     out: reply(nativeReview),

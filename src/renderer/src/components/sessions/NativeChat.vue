@@ -47,6 +47,7 @@ const {
   canSend,
   busy,
   submit,
+  implement,
   interrupt,
   resume,
   retry
@@ -62,6 +63,7 @@ const problem = computed(() => {
 const field = useTemplateRef('field')
 const header = useTemplateRef('header')
 const history = useTemplateRef('history')
+const NativePlanPanel = defineAsyncComponent(() => import('./NativePlanPanel.vue'))
 const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
 const branch = ref<string>()
 const reviewing = ref<number>()
@@ -80,6 +82,11 @@ const showHistory = computed(() => browsing.value && reviewing.value === undefin
 const ready = computed(() => !observing.value && status.value === 'free')
 const canFind = computed(() => !inspecting.value && rows.length > 0)
 const editable = computed(() => !observing.value && status.value !== 'ended')
+const planPanel = computed(() =>
+  draft.plan && !observing.value
+    ? { plan: draft.plan, draft, locked: viewOnly.value || !ready.value, capabilities: capabilities.value }
+    : undefined
+)
 const skipHistory = computed(() => editable.value && rows.length > 0)
 const { searching, closeFind, find } = useNativeFind(history, canFind, search, findButton)
 function toggleFind() {
@@ -170,6 +177,8 @@ function quote(text: string) {
       :pane="pane"
       :status="status"
       :snapshot="snapshot"
+      :capabilities="capabilities"
+      :view-only="viewOnly"
       :draft="draft"
       :cwd="cwd"
     >
@@ -240,6 +249,7 @@ function quote(text: string) {
           @retry="retry"
           @resume="resume"
         />
+        <NativePlanPanel v-if="planPanel" v-bind="planPanel" @implement="implement" @dismiss="draft.plan = undefined" />
         <NativeDecision v-if="decision" :snapshot="decision" />
         <NativePromptRestore
           v-if="editable"

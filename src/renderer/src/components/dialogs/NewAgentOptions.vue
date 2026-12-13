@@ -5,10 +5,12 @@ import { useNativeStart } from '../../composables/use-native-start'
 import NativeStartPermissions from './NativeStartPermissions.vue'
 import type { TemplateAgent } from '../../../../shared/workflow/template-agent'
 const props = defineProps<{
+  allowCreate?: boolean
   initialFolder?: string | undefined
   instanceId: string
   requirement?: TemplateAgent | undefined
 }>()
+const emit = defineEmits<{ create: [] }>()
 const t = useMessages()
 const {
   words,
@@ -35,6 +37,7 @@ const {
 const locationChoices = computed(() =>
   folders.value.map(({ key, path, busy }) => ({ key, label: busy ? path + ' · ' + words.value.busy : path }))
 )
+const showCreate = computed(() => props.allowCreate && connection.value === 'ready')
 const folderHint = computed(() => (folder.value ? undefined : 'missing-location'))
 const modelLabel = computed(() =>
   fileApproval.value ? words.value.model : words.value.model + ' · ' + words.value.readOnly
@@ -88,6 +91,15 @@ defineExpose({ start, canStart, locked, accepted, profile })
           <option v-for="item in locationChoices" :key="item.key" :value="item.key">{{ item.label }}</option>
         </select>
       </label>
+      <button
+        type="button"
+        class="button quiet new-chat-worktree"
+        v-show="showCreate"
+        :disabled="locked"
+        @click="emit('create')"
+      >
+        {{ t.sessionDialogs.newSession.worktree.new }}
+      </button>
       <NativeStartPermissions v-model="profile" :available="fileApproval" :coding="coding" :locked="locked" />
       <p v-if="!folder" id="missing-location" role="alert">{{ words.missingFolder }}</p>
     </template>

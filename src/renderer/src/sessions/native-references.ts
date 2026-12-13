@@ -14,6 +14,15 @@ export interface Query {
   from: number
   to: number
 }
+export function insertSkillAt(draft: { text: string; references: Reference[] }, id: string, from: number, to: number) {
+  const before = draft.text.slice(0, from)
+  const after = draft.text.slice(to)
+  const token = (/\S$/.test(before) ? ' ' : '') + '/' + id + (/^\s/.test(after) ? '' : ' ')
+  if (before.length + token.length + after.length > 100000 || !addReference(draft.references, { kind: 'skill', id }))
+    return
+  draft.text = before + token + after
+  return before.length + token.length
+}
 export function queryAt(text: string, caret: number): Query | undefined {
   const before = text.slice(0, caret)
   const match = /(?:^|\s)@([^\s@]*)$/.exec(before)

@@ -68,6 +68,19 @@ export const sessionDialogs = {
     title: 'Neue Session',
     folder: 'Startordner',
     /** Wo die Session arbeitet (worktree-management/04): kein, ein neuer oder ein vorhandener Worktree. */
+    chatWorktree: {
+      create: 'Worktree anlegen',
+      creating: 'Worktree wird angelegt und vorbereitet …',
+      stop: 'Vorbereitung abbrechen',
+      back: 'Anderen Ordner wählen',
+      prepare: 'Vorbereitung erneut versuchen',
+      approve: 'Vorbereitung zulassen und ausführen',
+      use: 'Ohne Vorbereitung verwenden',
+      setup: 'Prüfe die Befehle, bevor du sie für dieses Projekt zulässt.',
+      failure: 'Prüfe die Worktree-Liste vor einem neuen Versuch. Es wurde kein Chat gestartet.',
+      missing: 'Das Ticket konnte nicht kopiert werden. Prüfe den Auftrag vor dem Start.',
+      ready: 'Diesen Worktree verwenden'
+    },
     worktree: {
       label: 'Worktree',
       none: 'Keiner',

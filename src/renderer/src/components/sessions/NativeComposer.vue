@@ -28,6 +28,7 @@ const draft = useNativeChatStore().draftFor(props.sessionId)
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
+const sendLabel = computed(() => (draft.planning ? messages.value.nativePlan.create : messages.value.nativeChat.send))
 const field = useTemplateRef('field')
 const skillText = useTemplateRef('skillText')
 const selectedSkills = computed(() =>
@@ -43,7 +44,11 @@ const converted = computed(() => draft.attachments.some((file) => officeFile.tes
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 const placeholder = computed(() =>
-  skills.value ? messages.value.nativeChat.withSkills : messages.value.nativeChat.placeholder
+  draft.planning
+    ? messages.value.nativePlan.mode
+    : skills.value
+      ? messages.value.nativeChat.withSkills
+      : messages.value.nativeChat.placeholder
 )
 const {
   query,
@@ -204,6 +209,8 @@ function removeFromMessage(index: number) {
       <NativeOptions
         v-if="snapshot && draft.options && capabilities"
         v-model="draft.options"
+        :draft="draft"
+        :busy="busy"
         :capabilities="capabilities"
         :snapshot="snapshot"
         @opening="dismiss"
@@ -230,8 +237,8 @@ function removeFromMessage(index: number) {
       <button
         type="submit"
         class="button send"
-        :aria-label="messages.nativeChat.send"
-        :title="messages.nativeChat.send + ' · ' + t.keys"
+        :aria-label="sendLabel"
+        :title="sendLabel + ' · ' + t.keys"
         :class="{ primary: !waiting }"
         :disabled="!canSend"
       >

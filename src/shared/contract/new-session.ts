@@ -35,6 +35,7 @@ const worktreeRequest = schemaOf<WorktreeRequest>()(
       ticket: v.optional(path),
       feature: v.optional(featureName),
       short: v.pipe(v.string(), v.regex(/^[0-9a-z]{1,12}$/)),
+      expected: v.exactOptional(v.object({ branch: refName, path: filledPath })),
       prepares: v.optional(v.boolean())
     }),
     v.object({ kind: v.literal('existing'), path: filledPath, setup: v.optional(v.array(v.string())) })
@@ -74,22 +75,40 @@ const choices = schemaOf<NewSessionChoices>()(
   })
 )
 
+const startFailure = v.object({
+  ok: v.literal(false),
+  failure,
+  worktree: v.optional(v.string()),
+  setup: v.optional(v.array(v.string())),
+  setupOrigins: v.optional(v.array(v.object({ file: v.string(), command: v.optional(v.string()) }))),
+  incomplete: v.optional(v.string()),
+  gitMessage: v.optional(v.string())
+})
 const startResult = schemaOf<StartSessionResult>()(
-  v.variant('ok', [
-    v.object({ ok: v.literal(true), sessionId }),
-    v.object({
-      ok: v.literal(false),
-      failure,
-      worktree: v.optional(v.string()),
-      setup: v.optional(v.array(v.string())),
-      setupOrigins: v.optional(v.array(v.object({ file: v.string(), command: v.optional(v.string()) }))),
-      incomplete: v.optional(v.string()),
-      gitMessage: v.optional(v.string())
-    })
-  ])
+  v.variant('ok', [v.object({ ok: v.literal(true), sessionId }), startFailure])
 )
 
+const provision = v.strictObject({
+  requestId,
+  providerId: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
+  worktree: v.strictObject({
+    kind: v.literal('new'),
+    base: refName,
+    ticket: v.optional(path),
+    feature: v.optional(featureName),
+    short: v.pipe(v.string(), v.regex(/^[0-9a-z]{1,12}$/)),
+    expected: v.strictObject({ branch: refName, path: filledPath })
+  })
+})
+export type ChatWorktreeRequest = v.InferOutput<typeof provision>
 export const newSession = {
+  provision: request('new-session.provision', {
+    in: provision,
+    out: v.variant('ok', [
+      v.object({ ok: v.literal(true), path: filledPath, missingTicket: v.optional(path) }),
+      startFailure
+    ])
+  }),
   /**
    * Startet eine neue Session in der Umgebung dieses Fensters. Mit `request`
    * gilt die Eingabe aus dem Dialog, und die App merkt sie sich. Ohne ist es

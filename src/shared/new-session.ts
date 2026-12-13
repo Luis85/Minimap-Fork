@@ -53,6 +53,8 @@ export type WorktreeRequest =
       ticket?: string | undefined
       feature?: string | undefined
       short: string
+      /** Nur nach expliziter Vorschau für einen Chat. Keine automatische Umbenennung. */
+      expected?: { branch: string; path: string }
       /** Der Aufbau zeigt „Worktree wird vorbereitet“ (aus `WorktreeForm.prepares`, worktree-management/06). */
       prepares?: boolean | undefined
     }

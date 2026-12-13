@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { prompt } from '../contract/values'
+import { nativePlan } from './native-plan'
 import { nativeMessage } from './native-provider'
 import { identifier, options, nativeSessionId } from './native-values'
 
@@ -15,6 +16,8 @@ const savedOptions = v.pipe(
 const queued = v.strictObject({ ...message, id: identifier, text: nativeMessage.prompt, options: savedOptions })
 export const savedDraft = v.strictObject({
   revision: identifier,
+  plan: v.optional(nativePlan),
+  planning: v.optional(v.literal(true)),
   ...message,
   text: prompt,
   options: v.optional(savedOptions),

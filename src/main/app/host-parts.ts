@@ -12,6 +12,7 @@ import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { nativeClaudeProvider } from '../adapters/claude-native'
+import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { codexProvider } from '../adapters/electron/codex-provider'
 import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
 import { electronAppShell } from '../adapters/electron/app-shell'
@@ -68,9 +69,10 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
         : unixPty(log),
     appData: createAppData,
     native: {
+      inventory: nativeInventory(platform, environmentFiles),
       index: nativeIndex(platform),
       codex: (appFiles) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version),
-      claude: () => nativeClaudeProvider(platform)
+      claude: () => nativeClaudeProvider(platform, undefined, environmentFiles)
     },
     windows: (parts) =>
       createWindows(

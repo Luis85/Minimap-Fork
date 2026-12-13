@@ -9,6 +9,7 @@ import type {
   NativeChangeSet
 } from '../../shared/sessions/native-changes'
 import type { NativeReply } from '../ports/native-agent-provider'
+import type { GitPublishRequest, GitPublishOutcome, GitPublishStatus } from '../../shared/sessions/native-git'
 import type { Disposable } from '../ports/disposable'
 import type { IndexFile, NativeIndex } from '../ports/native-index'
 import type { NativeEntry } from './native-store'
@@ -201,14 +202,24 @@ export function nativeChanges(
       lease.value.dispose()
     }
   }
-  async function changeFile(q: ChangeRequest) {
+  async function gitStatus(base: string | null): Promise<NativeReply<GitPublishStatus>> {
+    const lease = await claim(false)
+    if ('reason' in lease) return lease
+    try {
+      return index?.publish ? await index.publish.status(cwd, base) : unsupported
+    } finally {
+      lease.value.dispose()
+    }
+  }
+  async function write<T>(act: () => Promise<NativeReply<T>>): Promise<NativeReply<T>> {
     if (modifying || blocked()) return busy
     modifying = true
     try {
       const lease = await claim(true)
       if ('reason' in lease) return lease
       try {
-        return await modify(q)
+        if (blocked()) return busy
+        return await act()
       } finally {
         lease.value.dispose()
       }
@@ -218,7 +229,10 @@ export function nativeChanges(
   }
   return {
     changes,
-    changeFile,
+    changeFile: (q: ChangeRequest) => write(() => modify(q)),
+    gitStatus,
+    gitAction: (q: GitPublishRequest) =>
+      write<GitPublishOutcome>(async () => (index?.publish ? index.publish.act(cwd, q) : unsupported)),
     points,
     get modifying() {
       return modifying

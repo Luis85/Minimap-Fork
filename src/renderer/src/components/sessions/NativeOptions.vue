@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, useId } from 'vue'
 import { ShieldCheck } from '@lucide/vue'
+import type { Draft } from '../../sessions/native-queue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
@@ -9,7 +10,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { menuToggleKey } from '../../menus/menu-keyboard'
 import NativeProviderMark from './NativeProviderMark.vue'
 import NativeOptionMenu from './NativeOptionMenu.vue'
-const props = defineProps<{ capabilities: NativeCapabilities; snapshot: NativeSnapshot }>()
+const props = defineProps<{ capabilities: NativeCapabilities; snapshot: NativeSnapshot; draft: Draft; busy: boolean }>()
 const emit = defineEmits<{ opening: [] }>()
 const options = defineModel<NativeDraft['options']>({ required: true })
 const messages = useMessages()
@@ -48,6 +49,7 @@ function select(kind: OptionKind, key: string) {
     <button
       type="button"
       class="button quiet access"
+      :disabled="busy"
       :aria-label="t.access + ' · ' + profileLabel"
       :title="t.access + ' · ' + profileLabel"
       v-bind="trigger('access')"
@@ -57,6 +59,7 @@ function select(kind: OptionKind, key: string) {
     <button
       type="button"
       class="button quiet selection"
+      :disabled="busy"
       :aria-label="t.model + ' · ' + modelName"
       :title="[snapshot.providerId, t.selection, modelName].join(' · ')"
       v-bind="trigger('selection')"

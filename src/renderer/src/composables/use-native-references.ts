@@ -7,7 +7,14 @@ import { relativePath } from '../../../shared/workflow/paths'
 import { useEnvironmentStore } from '../stores/environment'
 import { api } from '../app/api'
 import { droppedPath, isFileDrag } from '../explorer/file-drag'
-import { addReference, keepSelectedSkills, queryAt, type Query, type Tab } from '../sessions/native-references'
+import {
+  addReference,
+  insertSkillAt,
+  keepSelectedSkills,
+  queryAt,
+  type Query,
+  type Tab
+} from '../sessions/native-references'
 import type { Draft } from '../stores/native-chat'
 
 interface Input {
@@ -91,18 +98,9 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     return addReference(draft.references, { kind: 'file', entry })
   }
   function insertSkill(item: string, range: Query) {
-    const before = draft.text.slice(0, range.from)
-    const after = draft.text.slice(range.to)
-    const token = (/\S$/.test(before) ? ' ' : '') + '/' + item + (/^\s/.test(after) ? '' : ' ')
-    if (
-      before.length + token.length + after.length > 100000 ||
-      !addReference(draft.references, { kind: 'skill', id: item })
-    ) {
-      problem.value = 'limit'
-      return
-    }
-    draft.text = before + token + after
-    restore(before.length + token.length)
+    const at = insertSkillAt(draft, item, range.from, range.to)
+    if (at === undefined) problem.value = 'limit'
+    else restore(at)
   }
   function restore(at: number) {
     show()

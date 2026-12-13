@@ -15,16 +15,30 @@ export function useNativeDraft(sessionId: SessionId) {
   let saved = draftContent(snapshotDraft(draft))
   let ready = false
   let dirty = false
-  let saving = false
+  let saving: Promise<void> | undefined
   let disposed = false
   let revision: string | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  async function flush() {
-    if (!dirty || saving || !ready || conflict.value) return
+  function flush(): Promise<void> | undefined {
+    if (saving) return saving
+    if (!dirty || !ready || conflict.value) return
+    saving = writeDraft().finally(() => {
+      saving = undefined
+      if (dirty) void flush()
+    })
+    return saving
+  }
+  async function commit() {
+    if (!ready || disposed || conflict.value) return false
+    schedule()
+    await flush()
+    if (saving) await saving
+    return !disposed && !unsaved.value && !conflict.value
+  }
+  async function writeDraft() {
     clearTimeout(timer)
     dirty = false
-    saving = true
     const data = { ...snapshotDraft(draft), revision: crypto.randomUUID() }
     try {
       const result = await store.saveDraft({ sessionId, previous: revision, draft: data })
@@ -35,9 +49,6 @@ export function useNativeDraft(sessionId: SessionId) {
       }
     } catch {
       unsaved.value = true
-    } finally {
-      saving = false
-      if (dirty) void flush()
     }
   }
   function restore(data: SavedDraft | undefined, history: { commandId: string }[]) {
@@ -58,7 +69,7 @@ export function useNativeDraft(sessionId: SessionId) {
     schedule()
   }
   function schedule() {
-    dirty = saving || draftContent(snapshotDraft(draft)) !== saved
+    dirty = !!saving || draftContent(snapshotDraft(draft)) !== saved
     clearTimeout(timer)
     if (dirty && ready && !conflict.value) timer = setTimeout(() => void flush(), 180)
   }
@@ -69,5 +80,5 @@ export function useNativeDraft(sessionId: SessionId) {
     clearTimeout(timer)
     void flush()
   })
-  return { restore, unsaved, conflict, choose }
+  return { restore, unsaved, conflict, choose, commit }
 }

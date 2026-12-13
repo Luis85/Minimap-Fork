@@ -1,11 +1,13 @@
 /** Anfragen des Bereichs Neue Session. */
 import type { AbsolutePath } from '../../../shared/brands'
+import { messages } from '../../../shared/i18n/current'
 import { newSession } from '../../../shared/contract/new-session'
 import type { NewSessionForm, NewSessionRequest, WorktreeForm } from '../../../shared/new-session'
 import type { AppData } from '../../ports/app-data'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { listFolders, resolveFolder } from '../../environment'
 import {
+  provisionChatWorktree,
   startNewSession,
   type NewSessionDependencies,
   type RunInTerminal,
@@ -88,6 +90,7 @@ function dialogInput(
 }
 
 export interface NewSessionRouteDependencies extends NewSessionDependencies {
+  chatAllowed?: (root: string, folder: string, providerId: string) => boolean
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
@@ -118,6 +121,33 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
   let shellVariables: Promise<Record<string, string | undefined>> | undefined
   const cancels = startCancels()
   return router.area(newSession, {
+    provision: async ({ worktree, providerId, requestId }, sender) => {
+      const root = environmentPathOf(sender)
+      if (!dependencies.chatAllowed?.(root, worktree.expected.path, providerId))
+        return { ok: false, failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
+      const running = cancels.begin(sender, requestId)
+      try {
+        const form = await dependencies.worktrees.form(root, { ticket: worktree.ticket, feature: worktree.feature })
+        if (
+          !form.bases.includes(worktree.base) ||
+          sender.isDestroyed() ||
+          environmentPathOf(sender) !== root ||
+          running.signal.aborted
+        )
+          return {
+            ok: false,
+            failure: {
+              kind: 'invalid-input',
+              message: messages().failures.newSession.worktreeFailed(
+                messages().failures.newSession.worktreeReasons.unavailable
+              )
+            }
+          }
+        return await provisionChatWorktree(dependencies, root, worktree, sender, running.signal)
+      } finally {
+        running.end()
+      }
+    },
     start: ({ request, requestId, terminal }, sender) =>
       timeOperation('sessions:start', async () => {
         const path = environmentPathOf(sender)

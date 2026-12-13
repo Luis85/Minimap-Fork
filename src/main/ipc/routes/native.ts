@@ -176,6 +176,7 @@ export function routeNative(
     close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
+    inventory: (id, page) => write(page, id, (item) => sessions.inventory(item)),
     skills: (id, page) => write(page, id, (item) => item.skills()),
     fork: (input, page) => write(page, input.sessionId, (item) => sessions.fork(item.entry.environment, input)),
     saveDraft: (input, page) =>
@@ -183,6 +184,8 @@ export function routeNative(
     steer: (input, page) => write(page, input.sessionId, (item) => item.steer(input)),
     changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
     changeFile: (input, page) => write(page, input.sessionId, (item) => item.changeFile(input)),
+    gitStatus: (input, page) => run(page, input.sessionId, (item) => item.gitStatus(input.base)),
+    gitAction: (input, page) => write(page, input.sessionId, (item) => item.gitAction(input)),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),
     snapshot: (id, page) =>
       run(page, id, (item) => {

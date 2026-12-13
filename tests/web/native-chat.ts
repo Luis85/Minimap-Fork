@@ -1,9 +1,11 @@
 import { createPinia } from 'pinia'
+import { inventory } from '../../src/shared/sessions/native-inventory'
 import { createApp } from 'vue'
 import * as v from 'valibot'
 import repair from '../../fixtures/native-review/repair.json'
 import { nativeReview, comparedLines } from '../../src/shared/sessions/native-review'
 import { nativeChangesResult } from '../../src/shared/sessions/native-changes'
+import { gitStatus } from '../../src/shared/sessions/native-git'
 import { native, conversation } from '../../src/shared/contract/native'
 import { savedDraft } from '../../src/shared/sessions/native-draft'
 import { applyNativeEvent, nativeEvent } from '../../src/shared/sessions/native-session'
@@ -106,6 +108,13 @@ export function showNativeChat(fake: FakeTransport) {
   const query = new URLSearchParams(location.search)
   const reviewMode = query.has('review')
   const sidebar = query.get('sidebar')
+  const planMode = sidebar === 'plan'
+  const approval = planMode || sidebar === 'approval' || sidebar === 'claude'
+  if (planMode || query.has('inventory'))
+    value.snapshot = v.parse(conversation.entries.snapshot, {
+      ...value.snapshot,
+      providerId: query.get('agent') === 'claude' ? 'claude' : 'codex'
+    })
   function add(prompt: string, answer: string) {
     const run = reviewMode ? repair.runs[value.history.length] : undefined
     const runId = String(value.history.length + 1)
@@ -150,7 +159,7 @@ export function showNativeChat(fake: FakeTransport) {
     })
     value.history.push(turn)
   }
-  if (sidebar) {
+  if (sidebar && !planMode) {
     sidebarRun(fake, value, sidebar)
   } else if (reviewMode) {
     add('Teste die Anmeldung.', 'Ein Test schlägt fehl.')
@@ -179,15 +188,51 @@ export function showNativeChat(fake: FakeTransport) {
     )
   }
   fake.answer(native.saveDraft, ({ draft }) => {
-    if (sidebar === 'steer') sessionStorage.setItem('test-draft', JSON.stringify(draft))
+    if (planMode || sidebar === 'steer') sessionStorage.setItem('test-draft', JSON.stringify(draft))
     return { value: true }
   })
   fake.answer(native.snapshot, () => {
-    const raw = sidebar === 'steer' && sessionStorage.getItem('test-draft')
+    const raw = (planMode || sidebar === 'steer') && sessionStorage.getItem('test-draft')
     return { value: raw ? { ...value, draft: v.parse(savedDraft, JSON.parse(raw)) } : value }
   })
   let staged = false
   let restored = false
+  let head = '1'.repeat(40)
+  fake.answer(native.gitStatus, ({ base }) => ({
+    value: v.parse(gitStatus, {
+      cwd: config.cwd,
+      branch: 'fix/login',
+      head,
+      version: 'a'.repeat(64),
+      staged: staged ? [repair.entry] : [],
+      repository: 'example/demo',
+      bases: ['main', 'develop'],
+      base: base ?? 'main',
+      remoteBase: true,
+      subject: 'Fix login',
+      comparison: { ancestor: '2'.repeat(40), files: [{ entry: repair.entry, added: 1, removed: 1 }], partial: false }
+    })
+  }))
+  fake.answer(native.gitAction, ({ action }) => {
+    if (action === 'commit') {
+      staged = false
+      head = '3'.repeat(40)
+      return { value: { action, hash: head } }
+    }
+    if (action === 'push') return { value: { action } }
+    if (action === 'create') return { value: { action, number: 12 } }
+    return {
+      value: {
+        action,
+        number: 12,
+        partial: false,
+        items: [
+          { kind: 'check', heading: 'Tests · failure', body: 'login.test.ts' },
+          { kind: 'review', heading: 'Maria', body: 'Test both states.' }
+        ]
+      }
+    }
+  })
   fake.answer(native.changes, ({ scope, commandId }) => {
     const workspace = scope === 'worktree'
     const actions = workspace ? [staged ? 'unstage' : 'stage'] : ['revert']
@@ -224,6 +269,28 @@ export function showNativeChat(fake: FakeTransport) {
     value: v.parse(v.array(filledEntry), sidebar ? [sidebarFile] : ['src/main.ts', 'src/index.ts', 'README.md'])
   }))
   fake.answer(native.skills, () => ({ value: ['review', 'commit'] }))
+  fake.answer(native.inventory, () => {
+    const provider = value.snapshot.providerId
+    if (provider !== 'claude' && provider !== 'codex') return { reason: 'unsupported' }
+    const path = provider === 'claude' ? 'CLAUDE.md' : 'AGENTS.md'
+    return {
+      value: v.parse(inventory, {
+        provider,
+        partial: false,
+        records: [
+          { category: 'instructions', location: path, source: 'project', name: path, entry: path, state: 'found' },
+          {
+            category: 'mcp',
+            location: provider === 'claude' ? '.mcp.json' : 'config.toml',
+            source: 'project',
+            name: 'design',
+            state: 'configured'
+          },
+          { category: 'skills', location: 'skills', source: 'project', name: 'review', state: 'found' }
+        ]
+      })
+    }
+  })
   fake.answer(native.capabilities, () => ({
     value: {
       version: '1',
@@ -231,21 +298,26 @@ export function showNativeChat(fake: FakeTransport) {
         { id: 'demo', efforts: ['low', 'medium', 'high'], defaultEffort: null, images: true },
         { id: 'compact', efforts: ['low', 'medium'], defaultEffort: 'low', images: false }
       ],
-      profiles: sidebar === 'approval' || sidebar === 'claude' ? ['read-only', 'approval'] : ['read-only'],
+      profiles: approval ? ['read-only', 'approval'] : ['read-only'],
       features: {
         stream: 'confirmed',
         references: 'confirmed',
         steer: sidebar === 'steer' ? 'confirmed' : 'unsupported',
         skills: sidebar === 'claude' ? 'unsupported' : 'confirmed',
         attachments: 'confirmed',
-        ...(sidebar === 'approval' || sidebar === 'claude'
+        ...(approval
           ? ({ sandbox: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'confirmed' } as const)
           : {})
       }
     }
   }))
-  fake.answer(native.start, ({ prompt, references }) => {
-    add(prompt, 'Nachricht im Testfenster empfangen.')
+  fake.answer(native.start, ({ prompt, references, commandId, planAction }) => {
+    const response = {
+      draft: '- [ ] Bestehende Anmeldung untersuchen\n- [ ] Die Prüfung überarbeiten\n- [ ] Tests ausführen',
+      implement: '- [x] 1\n- [x] 2\n'
+    }
+    add(prompt, planAction ? response[planAction] : 'Nachricht im Testfenster empfangen.')
+    value.history.at(-1)!.commandId = commandId
     value.history.at(-1)!.references = references
     return { value }
   })

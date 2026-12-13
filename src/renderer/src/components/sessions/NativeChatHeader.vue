@@ -11,6 +11,7 @@ import NativeChatIdentity from './NativeChatIdentity.vue'
 
 import type { SessionStatus } from '../../../../shared/session'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
+import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { Draft } from '../../stores/native-chat'
 const props = defineProps<{
   sessionId: SessionId
@@ -18,6 +19,8 @@ const props = defineProps<{
   pane?: PaneId | undefined
   status: SessionStatus | undefined
   snapshot: NativeSnapshot | undefined
+  capabilities?: NativeCapabilities | undefined
+  viewOnly?: boolean
   draft: Draft
   cwd?: string | undefined
 }>()
@@ -32,7 +35,15 @@ const highlighted = computed(() => view.isSplit && view.activePane === props.pan
   <header v-bind="handle" :class="{ active: highlighted }" @contextmenu="actions?.openMenuAt($event)">
     <NativeChatIdentity :session-id="sessionId" :title="title" :status="status" :provider-id="snapshot?.providerId" />
     <slot />
-    <NativeContext v-if="snapshot" ref="context" :snapshot="snapshot" :draft="draft" :cwd="cwd" />
+    <NativeContext
+      v-if="snapshot"
+      ref="context"
+      :snapshot="snapshot"
+      :draft="draft"
+      :cwd="cwd"
+      :capabilities="capabilities"
+      :view-only="viewOnly"
+    />
     <PaneActions v-if="pane" ref="actions" :pane="pane" beside />
     <SplitSessionButton v-else />
   </header>

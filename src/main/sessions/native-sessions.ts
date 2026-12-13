@@ -1,6 +1,8 @@
 import type { DraftWrite } from '../../shared/sessions/native-draft'
 import { randomUUID } from 'node:crypto'
-import { parse } from 'valibot'
+import { is, parse } from 'valibot'
+import type { InventoryReader } from '../ports/native-inventory'
+import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { applyNativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
@@ -47,7 +49,8 @@ export function createNativeSessions(
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
-  index?: NativeIndex
+  index?: NativeIndex,
+  readInventory?: InventoryReader
 ) {
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
@@ -126,6 +129,25 @@ export function createNativeSessions(
     return found?.entry.environment === root ? { value: found } : { reason: 'missing' }
   }
 
+  async function inventory(item: NativeConversation): Promise<NativeReply<Inventory>> {
+    const id = item.snapshot.providerId
+    if (!readInventory || !is(inventoryProvider, id) || !providerFor(id)) return { reason: 'unsupported' }
+    const { environment, folder, cwd } = item.entry
+    const allowed = () => accessFor(id)(environment, cwd)
+    if (!allowed()) return { reason: 'permission-required' }
+    const lease = await folders.claim(environment, folder, false)
+    if ('reason' in lease) return lease
+    try {
+      if (lease.value.path !== cwd) return { reason: 'missing-folder' }
+      const value = await readInventory(id, cwd)
+      if (value.provider !== id) return { reason: 'wrong-session' }
+      return allowed() ? { value } : { reason: 'permission-required' }
+    } catch {
+      return { reason: 'unavailable' }
+    } finally {
+      lease.value.dispose()
+    }
+  }
   async function discover(root: AbsolutePath, id: SessionId, query: HistoryQuery): Promise<NativeReply<HistoryPage>> {
     const found = find(root, id)
     if ('reason' in found) return found
@@ -343,6 +365,7 @@ export function createNativeSessions(
     claudeIds,
     list,
     discover,
+    inventory,
     find,
     deleteHistory,
     fork,

@@ -8,7 +8,7 @@ import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-pro
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
-import { checkCommand, refusedStart, steerTurn } from './native-commands'
+import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
@@ -296,7 +296,7 @@ export function createNativeConversation(
       release()
       return { reason: 'connection-lost' }
     }
-    if (allowed && !allowed(entry.environment, entry.cwd, options)) {
+    if (!acceptsPlan(entry, draft) || (allowed && !allowed(entry.environment, entry.cwd, options))) {
       release()
       return { reason: 'permission-required' }
     }
@@ -312,7 +312,7 @@ export function createNativeConversation(
       sessionId,
       runId: expected,
       config: { ...options, cwd: entry.cwd },
-      prompt,
+      prompt: providerPrompt(draft),
       references,
       ...(context.value.length ? { contents: context.value } : {})
     })
@@ -392,6 +392,8 @@ export function createNativeConversation(
     replay,
     changes: changes.changes,
     changeFile: changes.changeFile,
+    gitStatus: changes.gitStatus,
+    gitAction: changes.gitAction,
     review,
     skills,
     files,

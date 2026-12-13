@@ -20,6 +20,7 @@ import { anyLinkable } from '../../workflow/link-ticket'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useDirectStart } from '../../composables/use-direct-start'
 import { useSessionTarget } from '../../composables/use-session-target'
+import NativeNewWorktree from './NativeNewWorktree.vue'
 import NewAgentOptions from './NewAgentOptions.vue'
 import SessionStartApproval from './SessionStartApproval.vue'
 import SessionTargetChoice from './SessionTargetChoice.vue'
@@ -90,6 +91,13 @@ const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree } = useNew
 )
 const directLink = computed(() => !!(props.preset?.ticket || worktreeChoice.value !== NO_WORKTREE || link.value))
 const chatFolder = computed(() => (worktreeChoice.value === NO_WORKTREE ? undefined : worktreeChoice.value))
+const preparing = ref(false)
+const created = ref(false)
+const canCreate = computed(() => !!worktreeInfo.value?.names && !!worktreeInfo.value?.base && !created.value)
+function chooseWorktree(path: string) {
+  worktreeChoice.value = path
+  created.value = true
+}
 const chatBlocked = computed(() => native.value && worktreeChoice.value === NEW_WORKTREE)
 const requirement = props.preset?.agent
 const ticket = props.preset?.ticket
@@ -98,9 +106,12 @@ const subtitle = computed(() =>
   ticket?.phase ? t.value.workflow.start.subtitle(ticket.phase.action, ticket.label) : undefined
 )
 const rows = props.preset ? 9 : 4
-const locked = computed(() => !!agent.value?.locked || directPending.value)
+const locked = computed(() => !!agent.value?.locked || directPending.value || preparing.value)
 const busy = computed(() => !loaded.value || locked.value)
 const invalidTerminal = computed(() => background.value && invalidChoice.value)
+const provisionTarget = computed(() =>
+  chatBlocked.value && available.value && !incompatible.value ? selected.value : undefined
+)
 const chat = computed(() =>
   native.value && !chatBlocked.value && available.value && !incompatible.value ? selected.value : undefined
 )
@@ -208,6 +219,7 @@ function keydown(event: KeyboardEvent): void {
   <ModalDialog
     class="modal-dialog form-dialog new-session-dialog"
     aria-labelledby="new-session-title"
+    :busy="preparing"
     return-focus
     @close="$emit('cancel')"
     @keydown="keydown"
@@ -221,6 +233,7 @@ function keydown(event: KeyboardEvent): void {
       <button
         type="button"
         class="button quiet close"
+        :disabled="preparing"
         :aria-label="t.sessionDialogs.closeDialog"
         @click="$emit('cancel')"
       >
@@ -259,11 +272,23 @@ function keydown(event: KeyboardEvent): void {
           :requirement="requirement"
           :instance-id="chat.instanceId"
           :initial-folder="chatFolder"
+          :allow-create="canCreate"
+          @create="worktreeChoice = NEW_WORKTREE"
         />
       </KeepAlive>
+      <NativeNewWorktree
+        v-if="provisionTarget"
+        :provider="provisionTarget.instanceId"
+        :info="worktreeInfo"
+        :request="requestedWorktree()"
+        v-model:base="worktreeBase"
+        v-model:pending="preparing"
+        @use="chooseWorktree"
+        @back="worktreeChoice = NO_WORKTREE"
+      />
       <SessionStartApproval
         v-model="confirmed"
-        :blocked="chatBlocked"
+        v-else
         :incompatible="incompatible"
         :label="confirmLabel"
         :invalid="invalidTerminal"
@@ -330,7 +355,7 @@ function keydown(event: KeyboardEvent): void {
         </button>
         <span id="new-session-reset-hint" class="visually-hidden">{{ t.sessionDialogs.newSession.resetHint }}</span>
       </template>
-      <button type="button" class="button quiet" @click="$emit('cancel')">
+      <button type="button" class="button quiet" :disabled="preparing" @click="$emit('cancel')">
         {{ t.sessionDialogs.cancel }} <kbd>Esc</kbd>
       </button>
       <button type="button" class="button primary start" :disabled="startBlocked" :title="startHint" @click="submit">

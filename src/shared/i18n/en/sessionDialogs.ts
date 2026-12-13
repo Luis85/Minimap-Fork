@@ -62,6 +62,19 @@ export const sessionDialogs: SessionDialogsMessages = {
     },
     title: 'New session',
     folder: 'Start folder',
+    chatWorktree: {
+      create: 'Create worktree',
+      creating: 'Creating and preparing the worktree…',
+      stop: 'Stop preparation',
+      back: 'Choose another folder',
+      prepare: 'Retry preparation',
+      approve: 'Approve setup and run',
+      use: 'Use without setup',
+      setup: 'Review these setup commands before allowing them for this project.',
+      failure: 'Check the Worktrees list before retrying. No chat has started.',
+      missing: 'The ticket could not be copied. Check the prompt before starting.',
+      ready: 'Use this worktree'
+    },
     worktree: {
       label: 'Worktree',
       none: 'None',

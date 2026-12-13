@@ -479,15 +479,49 @@ export function startNewSession(
       (error: unknown): StartSessionResult => {
         // Auch bei der Frage nach den Befehlen: Der Start endet, nichts wartet auf die Antwort.
         done()
-        return {
-          ok: false,
-          failure: failureOf(error),
-          ...(notes.created !== undefined && { worktree: notes.created }),
-          ...(notes.approval !== undefined && { setup: notes.approval }),
-          ...(notes.origins !== undefined && { setupOrigins: notes.origins }),
-          ...(notes.incomplete !== undefined && { incomplete: notes.incomplete }),
-          ...(notes.gitMessage !== undefined && { gitMessage: notes.gitMessage })
-        }
+        return startFailure(error, notes)
       }
     )
+}
+
+function startFailure(error: unknown, notes: StartNotes): Extract<StartSessionResult, { ok: false }> {
+  return {
+    ok: false,
+    failure: failureOf(error),
+    ...(notes.created !== undefined && { worktree: notes.created }),
+    ...(notes.approval !== undefined && { setup: notes.approval }),
+    ...(notes.origins !== undefined && { setupOrigins: notes.origins }),
+    ...(notes.incomplete !== undefined && { incomplete: notes.incomplete }),
+    ...(notes.gitMessage !== undefined && { gitMessage: notes.gitMessage })
+  }
+}
+
+/** Verwendet dieselbe Reservierung und Vorbereitung, ohne eine CLI-Session anzulegen. */
+export async function provisionChatWorktree(
+  dependencies: NewSessionDependencies,
+  root: AbsolutePath,
+  worktree: Extract<WorktreeRequest, { kind: 'new' }>,
+  page: Page,
+  signal: AbortSignal
+) {
+  const done = dependencies.terminals.beginStart(
+    page,
+    root,
+    pathPlatformFor(dependencies.platform.id),
+    startFolders(dependencies.worktrees, root, worktree)
+  )
+  const notes: StartNotes = {}
+  const report: StartReport = { hold: done.hold, progress: () => {}, output: () => {}, copyNote: () => {}, signal }
+  try {
+    const place = await placeWithWorktree(dependencies, root, worktree, report, notes)
+    return {
+      ok: true as const,
+      path: place.path,
+      ...(notes.ticket?.copied === false ? { missingTicket: notes.ticket.path } : {})
+    }
+  } catch (error) {
+    return startFailure(error, notes)
+  } finally {
+    done()
+  }
 }

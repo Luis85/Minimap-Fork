@@ -205,6 +205,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         list?.invalidateSessionMetadata
       ),
       routeNewSession(router, {
+        chatAllowed: (root, folder, instanceId) =>
+          parts.policy.setup(root) &&
+          parts.policy.setup(folder) &&
+          parts.policy.allows(root, { instanceId, kind: 'native', preview: true }, folder),
         terminalAllowed: parts.policy?.terminal,
         platform,
         cli,

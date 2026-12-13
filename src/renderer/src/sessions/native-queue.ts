@@ -1,3 +1,4 @@
+import { planRunning, type NativePlan, type PlanAction } from '../../../shared/sessions/native-plan'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
@@ -5,6 +6,8 @@ import { emptyComposer } from './native-draft'
 import { imageFile } from '../../../shared/sessions/native-context'
 
 interface Message {
+  planAction?: PlanAction
+  planAt?: number | undefined
   attachments: File[]
   references: NativeDraft['references']
   text: string
@@ -14,6 +17,8 @@ interface Message {
 
 export interface Draft extends Omit<Message, 'options'> {
   options?: NativeDraft['options']
+  planning?: boolean
+  plan?: NativePlan | undefined
   collisions: File[]
   queue: {
     items: (Message & { id: string })[]
@@ -94,6 +99,7 @@ export function enqueue(draft: Draft, state: NativeSnapshot) {
   const { queue } = draft
   const message = capture(draft, draft.options)
   if (
+    !planRunning(draft.plan) &&
     !queue.items.length &&
     !state.pending.length &&
     !state.control &&

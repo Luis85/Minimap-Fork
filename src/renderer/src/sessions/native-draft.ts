@@ -11,6 +11,8 @@ export function snapshotDraft(draft: Draft): Omit<SavedDraft, 'revision'> {
   return {
     text,
     quote,
+    ...(draft.plan ? { plan: { ...draft.plan, steps: draft.plan.steps.map((step) => ({ ...step })) } } : {}),
+    ...(draft.planning ? { planning: true } : {}),
     references: references.map((item) => ({ ...item })),
     ...(options ? { options: { model: options.model, effort: options.effort, profile: 'read-only' } } : {}),
     items: queue.items.map(({ text, quote, references, id, options }) => ({
@@ -24,12 +26,14 @@ export function snapshotDraft(draft: Draft): Omit<SavedDraft, 'revision'> {
 }
 
 // Die nachgeladene Modellauswahl allein macht den Entwurf nicht zu einer neuen Fassung.
-export function draftContent({ text, quote, references, items }: Omit<SavedDraft, 'revision'>) {
+export function draftContent({ text, quote, references, items, plan, planning }: Omit<SavedDraft, 'revision'>) {
   return JSON.stringify([
     text,
     quote,
     references,
-    items.map((row) => [row.id, row.text, row.quote, row.references, row.options])
+    items.map((row) => [row.id, row.text, row.quote, row.references, row.options]),
+    plan,
+    planning
   ])
 }
 export function restoreComposer(draft: Draft, data: SavedDraft) {
@@ -50,6 +54,8 @@ export function restoreDraft(draft: Draft, data: SavedDraft, sent: Set<string>) 
       .map((item) => ({ ...item, attachments: [] }))
   ]
   draft.queue.waiting = null
+  draft.plan = data.plan
+  draft.planning = !!data.planning && !data.plan
   if (emptyComposer(draft)) {
     restoreComposer(draft, data)
     return false

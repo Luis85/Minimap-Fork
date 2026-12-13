@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, defineAsyncComponent } from 'vue'
 import NativeChangeHeading from './NativeChangeHeading.vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChanges } from '../../composables/use-native-changes'
@@ -17,6 +17,8 @@ const t = computed(() => messages.value.nativeChanges)
 const review = computed(() => messages.value.nativeChat.review)
 const title = useId()
 const split = ref(false)
+const NativeGitDialog = defineAsyncComponent(() => import('./NativeGitDialog.vue'))
+const gitOpen = ref(false)
 const {
   query,
   result,
@@ -56,6 +58,18 @@ const fileId = computed(() => (file.value ? JSON.stringify([fileKey(file.value),
       :checked="checked"
       @refresh="refresh"
       @leave="leave"
+    >
+      <button type="button" class="button git" :disabled="fixed" @click="gitOpen = true">
+        {{ messages.nativeGit.title }}
+      </button>
+    </NativeChangeHeading>
+    <NativeGitDialog
+      v-if="gitOpen"
+      :snapshot="snapshot"
+      :disabled="disabled"
+      @close="gitOpen = false"
+      @changed="refresh()"
+      @draft="emit('close', true)"
     />
     <p v-if="error" class="notice" role="alert">{{ t[error] }}</p>
     <p v-if="result?.partial" class="notice" role="status">{{ t.incomplete }}</p>
@@ -99,6 +113,12 @@ const fileId = computed(() => (file.value ? JSON.stringify([fileKey(file.value),
   </ModalDialog>
 </template>
 <style scoped>
+.git {
+  order: 1;
+  min-height: 28px;
+  font-size: var(--text-s);
+  padding: 0 10px;
+}
 .changes-dialog[open] {
   display: flex;
   flex-direction: column;

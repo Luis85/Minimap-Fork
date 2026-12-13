@@ -299,7 +299,7 @@ function build(
 
   const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native.index))
+  const nativeSessions = own(nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
   const claudeStatus = claudeStatusKeeper(
