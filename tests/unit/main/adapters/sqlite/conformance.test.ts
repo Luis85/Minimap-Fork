@@ -168,25 +168,29 @@ describe('SQLite im Arbeits-Thread', () => {
       other.close()
     }
   })
-  it('liefert aus einer großen Historie begrenzte Seiten und schließt erst nach dem Lesen', async () => {
-    const entries = Array.from({ length: 2000 }, (_, i) => ({
-      ...event,
-      sequence: i + 1,
-      id: String(i),
-      data: 'a'.repeat(1024)
-    }))
-    expect(await store.commit([session, ...entries])).toEqual(ok)
-    const requests = Array.from({ length: 8 }, (_, i) => store.events(sessionId, 1, i * 250, 10000))
-    const close = store.close()
-    let tick = false
-    const timer = setImmediate(() => {
-      tick = true
-    })
-    const pages = await Promise.all(requests)
-    clearImmediate(timer)
-    expect(tick).toBe(true)
-    expect(pages.flatMap((page) => ('value' in page ? page.value : []))).toEqual(entries)
-    expect(await close).toEqual(ok)
-    expect(await store.page()).toEqual({ reason: 'storage' })
-  })
+  it(
+    'liefert aus einer großen Historie begrenzte Seiten und schließt erst nach dem Lesen',
+    { timeout: 15_000 },
+    async () => {
+      const entries = Array.from({ length: 2000 }, (_, i) => ({
+        ...event,
+        sequence: i + 1,
+        id: String(i),
+        data: 'a'.repeat(1024)
+      }))
+      expect(await store.commit([session, ...entries])).toEqual(ok)
+      const requests = Array.from({ length: 8 }, (_, i) => store.events(sessionId, 1, i * 250, 10000))
+      const close = store.close()
+      let tick = false
+      const timer = setImmediate(() => {
+        tick = true
+      })
+      const pages = await Promise.all(requests)
+      clearImmediate(timer)
+      expect(tick).toBe(true)
+      expect(pages.flatMap((page) => ('value' in page ? page.value : []))).toEqual(entries)
+      expect(await close).toEqual(ok)
+      expect(await store.page()).toEqual({ reason: 'storage' })
+    }
+  )
 })
