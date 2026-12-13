@@ -22,17 +22,8 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { watchActivity, type ActivityWatch, type Whereabouts } from './activity'
 import { cacheSessionList } from './session-inventory'
-import {
-  inRemoved,
-  isSessionInside,
-  overviewOf,
-  sessionsOf,
-  type EnvironmentFolders,
-  type StartedFromSource
-} from './session-list'
-import { createStartedFromScanner, createStartedFromStore } from './started-from'
-import { createAutomaticSessionsStore } from './automatic-sessions'
-import { withAutomatic } from '../../shared/sessions/automatic'
+import { inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from './session-list'
+import { sessionOrigins } from './session-origins'
 import type { AppData } from '../ports/app-data'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Page } from '../ports/page'
@@ -143,47 +134,7 @@ export function createSessions({
   const accessReuseMs = platform.id === 'win32' ? 2_500 : 0
   const sessionList = cacheSessionList(data, schedulePush)
 
-  let startedFromSource: StartedFromSource | undefined
-
-  /** Merkt sich in `userData/started-from.json`, welche Session welche gestartet hat. */
-  function startedFrom(): StartedFromSource {
-    if (!startedFromSource) {
-      const store = createStartedFromStore(appData)
-      const scanner = createStartedFromScanner(store, schedulePush, (error) =>
-        log.error('Sessions gestartet aus', error)
-      )
-      startedFromSource = { pairs: () => store.pairs(), scan: scanner.request }
-    }
-    return startedFromSource
-  }
-
-  /** Die Sessions, die der Autopilot gestartet hat (always-on-agents/06), in `userData/automatic-sessions.json`. */
-  const automatic = createAutomaticSessionsStore(appData)
-
-  /**
-   * Merkt die Session als „automatisch“ und meldet die Liste neu: Die Kachel
-   * steht schon im Raster, wenn der Start zurückkommt. Scheitert das Schreiben,
-   * steht das nur im Protokoll; die Session läuft trotzdem.
-   */
-  function markAutomatic(sessionId: SessionId): void {
-    try {
-      if (automatic.add(sessionId)) schedulePush()
-    } catch (error) {
-      log.error('Session als automatisch merken', error)
-    }
-  }
-
-  /** Die Sessions einer Umgebung, wie sie ans Fenster gehen, mit dem Zeichen „automatisch“. */
-  async function listedSessions(
-    environmentPath: AbsolutePath,
-    all: LocatedSession[],
-    watched: TranscriptIndex,
-    desktop: DesktopArchive,
-    live: ActivityWatch
-  ): Promise<Session[]> {
-    const listed = await sessionsOf(await visibleFoldersOf(environmentPath), all, watched, desktop, live, startedFrom())
-    return withAutomatic(listed, automatic.ids())
-  }
+  const { markAutomatic, listedSessions } = sessionOrigins(appData, log, schedulePush, visibleFoldersOf)
 
   let transcripts: Promise<TranscriptIndex> | undefined
   let desktopArchive: Promise<DesktopArchive> | undefined
