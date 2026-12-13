@@ -218,7 +218,7 @@ nordlicht(({ openProject }) => {
       await backToGrid()
       // Vor „Beendet“ steht jetzt „Workspace öffnen“ (app-rahmen/43).
       await find('.list-buttons button:not([disabled]):not(.open-layout):not(.workspace-options)').click()
-      await expect(listBack()).toHaveAttribute('title', `Zurück zu den Sessions (${mod}+Shift+G)`)
+      await expect(listBack()).toHaveAttribute('title', `Zurück zu den Sessions (${mod}+Shift+R)`)
       await listBack().click()
       await expect(find('h1=Sessions')).toBeVisible()
 
@@ -240,7 +240,7 @@ nordlicht(({ openProject }) => {
         ])
         await expect(find('[data-workspace-side]')).toHaveAttribute('title', 'Switch Workspace')
         await find('.list-buttons button:not([disabled]):not(.open-layout):not(.workspace-options)').click()
-        await expect(listBack()).toHaveAttribute('title', `Back to sessions (${mod}+Shift+G)`)
+        await expect(listBack()).toHaveAttribute('title', `Back to sessions (${mod}+Shift+R)`)
         await listBack().click()
         await expect(find('h1=Sessions')).toBeVisible()
       } finally {

@@ -7,10 +7,12 @@ import type { GitFiles } from '@src/main/ports/git-files'
 import { MAX_PATCH_BYTES } from '@src/shared/git/diff-lines'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 
-const [lineCase, mergedCase] = historyTable.logs as [{ run: GitRun }, { run: GitRun }]
-const [messageCase] = historyTable.messages as [{ run: GitRun; expected: object }]
-const [filesCase] = historyTable.files as [{ run: GitRun; expected: object[] }]
-const [state] = workingTable.states as [{ status: string; staged: GitRun; unstaged: GitRun; expected: object }]
+const [lineCase, mergedCase] = historyTable.logs as unknown as [{ run: GitRun }, { run: GitRun }]
+const [messageCase] = historyTable.messages as unknown as [{ run: GitRun; expected: object }]
+const [filesCase] = historyTable.files as unknown as [{ run: GitRun; expected: object[] }]
+const [state] = workingTable.states as unknown as [
+  { status: string; staged: GitRun; unstaged: GitRun; expected: object }
+]
 const MERGE = 'e833074972071fa374bba429cbc1dfa0865752c0'
 const HASH = '01d46b9043208c62746b7041f830ed7602a11242'
 

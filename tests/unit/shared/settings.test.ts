@@ -12,6 +12,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sidebarTabs: {},
       sessionsLayout: 'cards',
       backlogCollapsed: {},
+      gitBar: {},
       sessionTreeCollapsed: {},
       workflowOpenOnly: false,
       workflowLayout: 'board',

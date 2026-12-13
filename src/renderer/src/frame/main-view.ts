@@ -527,6 +527,11 @@ export function worktreeFileOf(content: Content | undefined): Extract<Content, {
   return content?.kind === 'worktreeFile' ? content : undefined
 }
 
+/** Der Diff einer Datei aus der Git-Leiste in einem Feld (git/06). */
+export function gitDiffOf(content: Content | undefined): Extract<Content, { kind: 'gitDiff' }> | undefined {
+  return content?.kind === 'gitDiff' ? content : undefined
+}
+
 /** Die Datei eines Feldes. */
 export function fileOf(content: Content | undefined): string | undefined {
   return content?.kind === 'file' ? content.path : undefined
