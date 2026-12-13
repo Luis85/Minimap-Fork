@@ -4,11 +4,15 @@
  * dem `claude` den MCP-Prozess startet.
  *
  * Unter Windows lauscht eine benannte Pipe `\\.\pipe\minimap-studio-<uuid>`.
- * Node setzt dort keine eigene Zugriffsliste: Es gilt die Vorgabe von Windows
- * (voller Zugriff für den eigenen Nutzer, System und Administratoren, für alle
- * anderen nur Lesen; Schreiben, also Einlösen, nur für diese). Unter macOS und
- * Linux ein Socket 0600 in einem Ordner 0700 unter dem Temp-Ordner (kurzer
- * Pfad, Grenze etwa 104 Zeichen).
+ * Node setzt dort keine eigene Zugriffsliste und kann sie nur erweitern
+ * (`readableAll`, `writableAll`), nicht einschränken: Es gilt die Vorgabe von
+ * Windows (voller Zugriff für den eigenen Nutzer, System und Administratoren,
+ * für alle anderen nur Lesen). Die Pipe allein schützt dort also nicht; Ausweis
+ * ist das einmalige Token mit 32 Zufallsbytes. libuv legt die erste Instanz mit
+ * `FILE_FLAG_FIRST_PIPE_INSTANCE` an, und der Name ist zufällig: Ein anderer
+ * Prozess kann die Pipe nicht vorher belegen. Unter macOS und Linux ein Socket
+ * 0600 in einem Ordner 0700 unter dem Temp-Ordner, nur für den eigenen Nutzer
+ * (kurzer Pfad, Grenze etwa 104 Zeichen).
  *
  * Der MCP-Prozess läuft mit dem Programm der App als Node
  * (`ELECTRON_RUN_AS_NODE`). Das ausgelieferte Paket schaltet das ab (Fuse
