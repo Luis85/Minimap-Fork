@@ -83,6 +83,7 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
       withPaths(paths, () =>
         inRepo(repo, [READ, '--literal-pathspecs', 'diff', ...cached(staged), ...DIFF_OPTIONS, '-M', '--', ...paths])
       ),
+    stagedDiff: (repo) => inRepo(repo, [READ, 'diff', '--cached', ...DIFF_OPTIONS, '-M', '--']),
     stashList: (repo) => inRepo(repo, [READ, 'stash', 'list', '-z', '--no-color', `--format=${STASH_LIST_FORMAT}`]),
     stashFiles: (repo, hash) =>
       withHashes([hash], () =>

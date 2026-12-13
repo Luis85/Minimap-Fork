@@ -51,6 +51,7 @@ const WORKTREE_COMMANDS = Object.keys({
   commitPatch: true,
   workingFiles: true,
   workingPatch: true,
+  stagedDiff: true,
   stashList: true,
   stashFiles: true
 } satisfies Record<WorktreeCommand, true>) as WorktreeCommand[]

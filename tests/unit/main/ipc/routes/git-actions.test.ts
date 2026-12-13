@@ -102,4 +102,44 @@ describe('Route git-actions (git-integration/04)', () => {
       { id, title: 'Board', status: 'running' }
     ])
   })
+
+  it('schlägt eine Commit-Nachricht über claude -p vor und bricht über cancelSuggest ab (git-integration/07)', async () => {
+    let seenSignal: AbortSignal | undefined
+    const { route, page, elsewhere } = setup({
+      gitCli: fakeGitCli({ stagedDiff: gitOutput('diff --git a/a.ts b/a.ts\n+const x = 1\n') }),
+      platform: {
+        gitTerminal: async () => undefined,
+        printClaude: async (_args, options, stdout) => {
+          seenSignal = options.signal
+          stdout('Git-Leiste: Nachricht vorgeschlagen\n')
+          return { exitCode: 0, stderr: '' }
+        }
+      }
+    })
+
+    expect(await route.call(gitActions.suggestCommit, { requestId: 1 }, elsewhere)).toEqual({
+      ok: false,
+      reason: 'no-repo'
+    })
+    expect(await route.call(gitActions.suggestCommit, { requestId: 2 }, page)).toEqual({
+      ok: true,
+      message: 'Git-Leiste: Nachricht vorgeschlagen'
+    })
+    expect(seenSignal?.aborted).toBe(false)
+
+    const { route: cancelRoute, page: cancelPage } = setup({
+      gitCli: fakeGitCli({ stagedDiff: gitOutput('diff --git a/a.ts b/a.ts\n+const x = 1\n') }),
+      platform: {
+        gitTerminal: async () => undefined,
+        printClaude: (_args, options) =>
+          new Promise((resolve) => {
+            options.signal.addEventListener('abort', () => resolve({ reason: 'canceled' }), { once: true })
+          })
+      }
+    })
+    const pending = cancelRoute.call(gitActions.suggestCommit, { requestId: 5 }, cancelPage)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await cancelRoute.call(gitActions.cancelSuggest, { requestId: 5 }, cancelPage)
+    expect(await pending).toEqual({ ok: false, reason: 'cancelled' })
+  })
 })
