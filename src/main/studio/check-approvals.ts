@@ -3,9 +3,11 @@
  * „Prüftab freigeben“ bindet den Prüftab des Fensters an die Identität der
  * Session (ihren jüngsten Grant) mit Umfang und Ablauf; die Schritte des
  * Werkzeugs laufen dann in diesem Tab. Die Freigabe endet mit „Widerrufen“,
- * Ablauf (höchstens 15 Minuten), Schließen oder Absturz des Prüftabs und dem
- * Ende der Identität (Crash der Session, neuer Start); das Ende des Fensters
- * (Wechsel der Umgebung) beendet die Identität selbst (`superseded`).
+ * Ablauf (höchstens 15 Minuten), Schließen oder Absturz des Prüftabs, dem Ende
+ * des Fensters (Schließen, Neu laden, Wechsel der Umgebung) und dem Ende der
+ * Identität (Crash der Session, neuer Start). Das Ende des Fensters beendet nur
+ * die Freigabe: Die Identität gehört der Session, `report_result` schreibt weiter
+ * in die Umgebung ihres Starts (S10). Freigeben geht nur im Fenster dieser Umgebung.
  * Danach geht keine Eingabe mehr in den Prüftab: Das Gateway weist ab, und
  * direkt vor jeder Eingabe fragt der Schritt noch einmal nach.
  */
@@ -37,8 +39,8 @@ interface CheckApprovalParts {
   ): Promise<{ ok: true; result: unknown; evidence?: CheckEvidence | undefined } | { reason: StudioRefusal }>
   /** Ereignisse der Gäste: Schließen und Absturz des Prüftabs beenden die Freigabe. */
   onHostEvent(listener: (event: BrowserHostEvent) => void): Disposable
-  /** Das Ende des Fensterbereichs; `reloading`: Die Seite lädt nur neu, das Fenster bleibt. */
-  onScopeEnd(owner: Owner, done: (reloading: boolean) => void): void
+  /** Das Ende des Fensterbereichs (Schließen, Neu laden, Wechsel der Umgebung). */
+  onScopeEnd(owner: Owner, done: () => void): void
   /** Zeitgeber für das Ende einer Freigabe; im Test von Hand. */
   timer?: (ms: number, done: () => void) => Disposable
 }
@@ -90,17 +92,13 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
   function watchScope(owner: Owner): void {
     if (watched.has(owner.id)) return
     watched.add(owner.id)
-    parts.onScopeEnd(owner, (reloading) => {
+    parts.onScopeEnd(owner, () => {
       watched.delete(owner.id)
       const entry = byOwner.get(owner.id)
       byOwner.delete(owner.id)
       entry?.expiry?.dispose()
-      if (!entry) return
-      const active = tool.approvals.approval(entry.grantId)?.state === 'active'
-      // Neu laden beendet nur die Freigabe (der Prüftab schließt mit dem Bereich). Endet das
-      // Fenster (Wechsel der Umgebung) mit laufender Freigabe, endet die Identität mit ihm.
-      if (reloading || !active) tool.approvals.endApproval(entry.grantId, 'tab')
-      else tool.approvals.revoke(entry.grantId, 'superseded')
+      // Der Prüftab schließt mit dem Bereich; die Identität der Session bleibt (S10).
+      if (entry) tool.approvals.endApproval(entry.grantId, 'tab')
     })
   }
 
@@ -112,10 +110,17 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
 
   return {
     state: (owner: Pick<Page, 'id'>): CheckTabState | null => stateOf(byOwner.get(owner.id)),
-    /** „Freigeben“: nur der Prüftab dieses Fensters, nur auf einer gebundenen Identität der Session. */
-    approve(owner: Owner, input: { session: SessionId; tabId: string; scope: CheckScope }): ApproveResult {
+    /**
+     * „Freigeben“: nur der Prüftab dieses Fensters, nur auf einer gebundenen Identität der Session,
+     * die in `environment` (der Umgebung des Fensters) gestartet wurde.
+     */
+    approve(
+      owner: Owner,
+      input: { session: SessionId; tabId: string; scope: CheckScope },
+      environment: AbsolutePath | undefined
+    ): ApproveResult {
       if (parts.checkTab(input.tabId)?.owner.id !== owner.id) return { reason: 'no-check-tab' }
-      const grantId = tool.grantOf(input.session)
+      const grantId = environment && tool.grantOf(input.session, environment)
       if (!grantId) return { reason: 'no-identity' }
       const previous = byOwner.get(owner.id)
       if (previous && previous.grantId !== grantId) tool.approvals.endApproval(previous.grantId, 'revoked')

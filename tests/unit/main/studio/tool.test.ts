@@ -244,8 +244,10 @@ describe('report_result schreibt über den Hauptprozess (S8)', () => {
     ;(await tool.start(env, env))!.bind(session)
     await sentHandoff()
     await redeem('token-1')
-    const grant = tool.grantOf(session)!
-    expect(tool.grantOf(stranger)).toBeUndefined()
+    const grant = tool.grantOf(session, env)!
+    expect(tool.grantOf(stranger, env)).toBeUndefined()
+    // Nur im Fenster der Umgebung, in der die Session gestartet wurde.
+    expect(tool.grantOf(session, absolutePath(join(directory, 'anderes')))).toBeUndefined()
     expect(tool.approvals.approve(grant, 'observe')).toMatchObject({ scope: 'observe', state: 'active' })
     const evidence = {
       finding: { kind: 'route' as const, route: '/' },

@@ -4,7 +4,7 @@
  * den Wörtern der Auftragsdatei in beiden Sprachen und der PID einer Session
  * aus `claude agents`. Dazu die Prüftab-Freigaben (design-studio/20): Die
  * Schritte laufen im Prüftab des Browser-Studios, das Ende eines Fensters
- * beendet die Identität seiner Freigabe.
+ * beendet seine Freigabe, nicht die Identität der Session (S10).
  */
 import type { SessionId } from '../../shared/brands'
 import { LANGUAGES, messagesFor } from '../../shared/i18n'
@@ -64,7 +64,7 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     onHostEvent: (listener) => browser.onHostEvent(listener),
     onScopeEnd: (owner, done) => {
       const scope = sources.scopeOf(owner)
-      scope.own({ dispose: () => done(scope.reloading) })
+      scope.own({ dispose: done })
     }
   })
   return {

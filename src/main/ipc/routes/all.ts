@@ -289,7 +289,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         tool: parts.studioTool,
         log
       }),
-      routeStudioCheck(router, () => parts.studioTool.checks)
+      routeStudioCheck(router, () => parts.studioTool.checks, registry)
     ],
     log
   )

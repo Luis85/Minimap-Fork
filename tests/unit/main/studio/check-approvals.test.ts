@@ -1,7 +1,7 @@
 /**
  * Die Prüftab-Freigaben je Fenster (design-studio/20) mit dem echten Gateway:
  * nur der Prüftab des Fensters, nur auf einer gebundenen Identität; Ende durch
- * Widerruf, Schließen des Prüftabs und Ende des Fensters (Identität `superseded`).
+ * Widerruf, Schließen des Prüftabs und Ende des Fensters; die Identität bleibt (S10).
  */
 import { describe, expect, it, vi } from 'vitest'
 import { createCheckApprovals } from '@src/main/studio/check-approvals'
@@ -38,11 +38,15 @@ async function setup() {
   const peer = gateway.connect()
   await peer.receive({ id: 1, op: 'redeem', token: 'token', pid: 1, ppid: 2, cwd: env })
   const hostListeners = new Set<(event: BrowserHostEvent) => void>()
-  const scopeEnds: ((reloading: boolean) => void)[] = []
+  const scopeEnds: (() => void)[] = []
   const recordCheck = vi.fn()
   const run = vi.fn(async () => ({ ok: true as const, result: { passed: true }, evidence }))
   const approvals = createCheckApprovals({
-    tool: { grantOf: (id) => (id === session ? grant.id : undefined), approvals: gateway, recordCheck },
+    tool: {
+      grantOf: (id, environment) => (id === session && environment === env ? grant.id : undefined),
+      approvals: gateway,
+      recordCheck
+    },
     checkTab: (tabId) => (tabId === 'c1' ? { owner: { id: 1 } } : undefined),
     run,
     onHostEvent: (listener) => {
@@ -66,7 +70,7 @@ async function setup() {
     run,
     recordCheck,
     hostEvent: (event: BrowserHostEvent) => hostListeners.forEach((listener) => listener(event)),
-    endScope: (reloading = false) => scopeEnds.forEach((done) => done(reloading)),
+    endScope: () => scopeEnds.forEach((done) => done()),
     advance: (ms: number) => (now += ms)
   }
 }
@@ -74,19 +78,21 @@ async function setup() {
 describe('Prüftab-Freigaben je Fenster (design-studio/20)', () => {
   it('nur der Prüftab dieses Fensters, nur auf einer gebundenen Identität', async () => {
     const { approvals, owner } = await setup()
-    expect(approvals.approve(owner, { session, tabId: 't1', scope: 'observe' })).toEqual({ reason: 'no-check-tab' })
-    expect(approvals.approve(fakePage(2), { session, tabId: 'c1', scope: 'observe' })).toEqual({
+    expect(approvals.approve(owner, { session, tabId: 't1', scope: 'observe' }, env)).toEqual({
+      reason: 'no-check-tab'
+    })
+    expect(approvals.approve(fakePage(2), { session, tabId: 'c1', scope: 'observe' }, env)).toEqual({
       reason: 'no-check-tab'
     })
     const stranger = sid('22222222-2222-4222-8222-222222222222')
-    expect(approvals.approve(owner, { session: stranger, tabId: 'c1', scope: 'observe' })).toEqual({
+    expect(approvals.approve(owner, { session: stranger, tabId: 'c1', scope: 'observe' }, env)).toEqual({
       reason: 'no-identity'
     })
   })
 
   it('freigegeben: der Schritt läuft im Prüftab, der Beleg geht an den Auftrag', async () => {
     const { approvals, owner, states, call, run, recordCheck } = await setup()
-    expect(approvals.approve(owner, { session, tabId: 'c1', scope: 'observe' })).toEqual({ ok: true })
+    expect(approvals.approve(owner, { session, tabId: 'c1', scope: 'observe' }, env)).toEqual({ ok: true })
     expect(states().at(-1)).toMatchObject({ session, tabId: 'c1', scope: 'observe', state: 'active' })
     const task = 'ho-01m9j8wh4r6m9wcn36'
     expect(await call('check_expect', { kind: 'route', route: '/', task })).toMatchObject({ ok: true })
@@ -96,11 +102,11 @@ describe('Prüftab-Freigaben je Fenster (design-studio/20)', () => {
 
   it('Widerrufen, Prüftab zu: Ende als Wort, danach keine Schritte; neue Freigabe mit anderem Umfang', async () => {
     const { approvals, owner, states, call, hostEvent, run } = await setup()
-    approvals.approve(owner, { session, tabId: 'c1', scope: 'observe' })
+    approvals.approve(owner, { session, tabId: 'c1', scope: 'observe' }, env)
     approvals.revoke(owner)
     expect(states().at(-1)).toMatchObject({ state: 'ended', end: 'revoked' })
     expect(await call('check_snapshot')).toMatchObject({ reason: 'approval-revoked' })
-    approvals.approve(owner, { session, tabId: 'c1', scope: 'test' })
+    approvals.approve(owner, { session, tabId: 'c1', scope: 'test' }, env)
     expect(approvals.state(owner)).toMatchObject({ scope: 'test', state: 'active' })
     hostEvent({ kind: 'closed', tabId: 'c1' })
     expect(states().at(-1)).toMatchObject({ state: 'ended', end: 'tab' })
@@ -110,30 +116,32 @@ describe('Prüftab-Freigaben je Fenster (design-studio/20)', () => {
 
   it('Ablauf: approval-expired; report_result bleibt der Identität', async () => {
     const { approvals, owner, call, advance } = await setup()
-    approvals.approve(owner, { session, tabId: 'c1', scope: 'observe' })
+    approvals.approve(owner, { session, tabId: 'c1', scope: 'observe' }, env)
     advance(15 * 60_000 + 1)
     expect(await call('check_snapshot')).toMatchObject({ reason: 'approval-expired' })
     expect(approvals.state(owner)).toMatchObject({ state: 'ended', end: 'expired' })
   })
 
-  it('Ende des Fensters (Wechsel der Umgebung) beendet die Identität: superseded', async () => {
+  it('Ende des Fensters mit laufender Freigabe beendet nur die Freigabe; report_result bleibt der Session (S10)', async () => {
     const { approvals, owner, gateway, grant, call, endScope } = await setup()
-    approvals.approve(owner, { session, tabId: 'c1', scope: 'test' })
+    approvals.approve(owner, { session, tabId: 'c1', scope: 'test' }, env)
     endScope()
-    expect(gateway.live(grant.id)).toBe(false)
-    expect(await call('check_snapshot')).toMatchObject({ reason: 'superseded' })
+    expect(gateway.live(grant.id)).toBe(true)
+    expect(gateway.approval(grant.id)).toMatchObject({ state: 'ended', end: 'tab' })
+    expect(await call('check_snapshot')).toMatchObject({ reason: 'approval-revoked' })
     expect(approvals.state(owner)).toBeNull()
   })
 
-  it('Neu laden oder Fenster zu nach dem Ende der Freigabe: report_result bleibt der Session', async () => {
-    const reload = await setup()
-    reload.approvals.approve(reload.owner, { session, tabId: 'c1', scope: 'test' })
-    reload.endScope(true)
-    expect(reload.gateway.live(reload.grant.id)).toBe(true)
-    expect(reload.gateway.approval(reload.grant.id)).toMatchObject({ state: 'ended', end: 'tab' })
-    expect(await reload.call('check_snapshot')).toMatchObject({ reason: 'approval-revoked' })
+  it('Fenster in einer anderen Umgebung als die Session: keine Freigabe', async () => {
+    const { approvals, owner } = await setup()
+    const input = { session, tabId: 'c1', scope: 'observe' } as const
+    expect(approvals.approve(owner, input, 'C:\\anderes' as AbsolutePath)).toEqual({ reason: 'no-identity' })
+    expect(approvals.approve(owner, input, undefined)).toEqual({ reason: 'no-identity' })
+  })
+
+  it('Fenster zu nach dem Widerrufen: report_result bleibt der Session', async () => {
     const closed = await setup()
-    closed.approvals.approve(closed.owner, { session, tabId: 'c1', scope: 'test' })
+    closed.approvals.approve(closed.owner, { session, tabId: 'c1', scope: 'test' }, env)
     closed.approvals.revoke(closed.owner)
     closed.endScope()
     expect(closed.gateway.live(closed.grant.id)).toBe(true)

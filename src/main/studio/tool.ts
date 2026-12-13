@@ -19,7 +19,7 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
-import type { PathPlatform } from '../../shared/path-containment'
+import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { HandoffRecord, ResultWay } from '../../shared/studio/handoff'
 import type { HandoffBodyWords } from '../../shared/studio/handoff-result'
 import { MAX_CHECKS, type CheckEvidence } from '../../shared/studio/check-tab'
@@ -222,11 +222,16 @@ export function createStudioTool(parts: StudioToolParts) {
         ? { kind: 'tool' }
         : { kind: 'file', reason: 'unavailable' }
     },
-    /** Der jüngste Grant der Session, wenn er aus diesem Lauf der App stammt (Prüftab-Freigabe). */
-    grantOf(session: SessionId): string | undefined {
+    /**
+     * Der jüngste Grant der Session, wenn er aus diesem Lauf der App stammt und
+     * die Session in `environment` gestartet wurde (Prüftab-Freigabe im Fenster dieser Umgebung).
+     */
+    grantOf(session: SessionId, environment: AbsolutePath): string | undefined {
       const entry = sessions()[session]
       const grant = entry && current.get(entry.key)
-      return grant?.session === session ? grant.id : undefined
+      return grant?.session === session && sameFolder(grant.environment, environment, parts.platform)
+        ? grant.id
+        : undefined
     },
     /** Freigabe, Ende, Stand und Prüfung direkt vor einer Eingabe (design-studio/20). */
     approvals: {
