@@ -171,9 +171,9 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     if (pane !== undefined && view.paneOfFile(path) === pane) view.setPaneLocked(pane, !view.isPaneLocked(pane))
   }
 
-  function filePaneLayout(path: string, pane: PaneId | undefined): 'fixed' | 'free' | undefined {
+  function filePaneLayout(path: string, pane: PaneId | undefined): 'free' | undefined {
     if (pane === undefined || !view.isSplit || view.view.kind !== 'open' || view.paneOfFile(path) !== pane) return
-    return view.layout?.fixed ? 'fixed' : 'free'
+    return 'free'
   }
 
   function entryPaneLayoutChosen({ path, action }: { path: string; action: EntryPaneAction }): void {
@@ -183,7 +183,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     if (!menu.movePane || menu.restoreCount !== view.restorations) return
     const layout = filePaneLayout(path, menu.pane)
     if (action === 'balance' && layout) view.balancePanes()
-    if (action === 'move' && layout === 'free') menu.movePane()
+    if (action === 'move' && layout === 'free' && !view.isPaneLocked(menu.pane)) menu.movePane()
   }
 
   /** Hört auf die Wahl im Menü, solange das Fenster offen ist. */

@@ -171,6 +171,23 @@ describe('Befehls-Register (technik/140)', () => {
     expect(locked.find(({ id }) => id === 'pane-close')).toMatchObject({ enabled: false })
   })
 
+  it('ein gesperrtes Feld lässt sich nicht verschieben: „Verschieben“ steht da, ist aber aus', () => {
+    const shown = { inPane: true, session: false, shell: false, popup: false, closable: true, maximized: false }
+    const pane = { ...shown, renameBlocked: undefined, stoppable: false, stopping: false }
+    const paneMenu = (locked: boolean) => menuEntries(paneMenuCommands, de, { ...pane, locked }, 'win32')
+    expect(paneMenu(false).find(({ id }) => id === 'pane-move')).toMatchObject({ enabled: true })
+    expect(paneMenu(true).find(({ id }) => id === 'pane-move')).toMatchObject({ enabled: false })
+    // Teilen bleibt: Neben, über und unter einem gesperrten Feld entsteht weiter ein neues.
+    const splits = paneMenu(true).filter(({ id }) => id.startsWith('pane-split-'))
+    expect(splits.map(({ enabled }) => enabled)).toEqual([true, true])
+    const offer = { canInsert: false, canOpenBeside: true, newSession: false, newSessionFiles: 1, canOpenDefault: true }
+    const file = { ...offer, inPane: true, paneLayout: 'free' as const, host: 'win32' as const }
+    const entry = (paneLocked: boolean) =>
+      menuEntries(entryMenuCommands, de, { ...file, paneLocked }, 'win32').find(({ id }) => id === 'entry-move-pane')
+    expect(entry(false)).toMatchObject({ enabled: true })
+    expect(entry(true)).toMatchObject({ enabled: false })
+  })
+
   it('eine beendete Session bietet „Fortsetzen“ statt „Beenden …“, gesperrt mit Grund, solange Claude Code fehlt', () => {
     const ended = menuEntries(
       sessionMenuCommands,
@@ -213,7 +230,6 @@ describe('Befehls-Register (technik/140)', () => {
     const heading = (fields: Partial<TreeHeadingState>): TreeHeadingState => ({
       kind: 'other',
       expanded: true,
-      searching: false,
       count: 2,
       archiving: false,
       startBlocked: undefined,
@@ -240,7 +256,6 @@ describe('Befehls-Register (technik/140)', () => {
     expect(
       menuEntries(treeHeadingCommands, en, heading({ kind: 'terminals', expanded: undefined }), 'win32')
     ).toMatchObject([{ id: 'tree-new-terminal', label: 'New terminal', enabled: true }])
-    expect(menuEntries(treeHeadingCommands, de, heading({ searching: true }), 'win32')[0]?.enabled).toBe(false)
   })
 
   it('das Menü einer Shell im Baum bietet Umbenennen und Schließen, bei beendeter Shell auch Neu öffnen', () => {
@@ -438,6 +453,14 @@ describe('Tasten aus dem Register (app-rahmen/49)', () => {
       const app = new Set(scoped.filter((one) => one.host === host && one.scope === 'app').map(({ keys }) => keys))
       const taken = scoped.filter((one) => one.host === host && one.scope !== 'app' && app.has(one.keys))
       expect(taken).toEqual([])
+    }
+  })
+
+  it('die Suche ist Mod+K im ganzen Fenster und ist die einzige Taste Mod+K in jedem Bereich (suche/02, Q13)', () => {
+    for (const host of hosts) {
+      const keys = acceleratorOf('Mod+K', host)
+      expect(scoped.filter((one) => one.host === host && one.keys === keys).map(({ id }) => id)).toEqual(['app-search'])
+      expect(commandForKey(pressOf(keys), uiCommands, ['app-search', 'sessions-search'], host)).toBe('app-search')
     }
   })
 

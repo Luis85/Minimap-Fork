@@ -43,6 +43,22 @@ function licenseText(dir) {
   return file ? readFileSync(join(dir, file), 'utf8').trim() : undefined
 }
 
+/**
+ * Programme in einem Paket, deren eigene Lizenz das Paket nicht mitbringt: Die
+ * Pakete `@vscode/ripgrep-*` enthalten nur die Lizenz der Hülle von Microsoft,
+ * das Programm ripgrep (suche/06) steht unter MIT oder Unlicense.
+ */
+const bundledPrograms = [...found.values()].some((pkg) => pkg.name === '@vscode/ripgrep')
+  ? [
+      {
+        name: 'ripgrep',
+        version: '(in @vscode/ripgrep)',
+        license: 'MIT OR Unlicense',
+        text: readFileSync(join(import.meta.dirname, 'ripgrep-LICENSE-MIT.txt'), 'utf8').trim()
+      }
+    ]
+  : []
+
 const sections = [...found]
   .map(([dir, pkg]) => ({
     name: pkg.name,
@@ -50,6 +66,7 @@ const sections = [...found]
     license: pkg.license ?? pkg.licenses?.map?.((l) => l.type).join(' OR ') ?? 'unbekannt',
     text: licenseText(dir)
   }))
+  .concat(bundledPrograms)
   .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version))
   .filter((item, index, all) => index === 0 || key(item) !== key(all[index - 1]))
 

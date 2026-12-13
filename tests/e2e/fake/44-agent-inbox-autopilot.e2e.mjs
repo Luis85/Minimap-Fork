@@ -1,4 +1,4 @@
-import { openInbox } from './support/inbox-fixture.mjs'
+import { openInbox, publish, snapshot } from './support/inbox-fixture.mjs'
 import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
@@ -17,11 +17,15 @@ const chat = join(project, '.minimap', 'chats', threadId)
 const runFile = join(e2eRoot, 'inbox-autopilot-run.json')
 const callFile = join(e2eRoot, 'inbox-autopilot-argv.json')
 const agentsFile = join(e2eRoot, 'agents.json')
+const archive = join(e2eRoot, 'desktop-sessions', 'demo-account', 'demo-project')
+const record = 'local_' + sessionId + '.json'
 const transcriptFolder = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
 const jobFolder = join(e2eRoot, 'claude', 'jobs', attachId)
 const jobFile = join(jobFolder, 'state.json')
 const transcriptFile = join(transcriptFolder, sessionId + '.jsonl')
 const runPhase = async () => JSON.parse(await readFile(runFile, 'utf8')).run.phase
+const orchestrator = () =>
+  inPage(async (id) => (await window.minimap.sessions.list()).sessions.find((session) => session.id === id), sessionId)
 
 nordlicht(({ openProject }) => {
   test('hält einen bekannten Autopilot-Lauf an und setzt ihn aus der Inbox mit der Antwort fort', async () => {
@@ -33,7 +37,9 @@ nordlicht(({ openProject }) => {
       await mkdir(join(project, '.minimap', 'chats'), { recursive: true })
       await mkdir(join(project, '.scratch', 'e2e-autopilot-question'), { recursive: true })
       await writeFile(join(project, ticket), '# 13: Freigabe\n')
-      // Ein eigenes Transkript weist die Session dem Ordner zu, unabhängig vom Raster und seinen Terminals.
+      // Das Raster hängt auch bei offener Inbox an. Nur im Testprofil hält der Archiveintrag
+      // die Session aus dem Raster, damit der Autopilot den freien Hintergrundzugang bekommt.
+      await publish(archive, record, JSON.stringify({ cliSessionId: sessionId, isArchived: true }))
       await mkdir(transcriptFolder, { recursive: true })
       await writeFile(
         transcriptFile,
@@ -46,8 +52,10 @@ nordlicht(({ openProject }) => {
         }) + '\n'
       )
       await openProject()
-      // Erst wenn die Inbox sichtbar ist: Die Karte im Raster würde die freie Session sonst anhängen.
       await openInbox()
+      await waitUntil(async () => (await orchestrator())?.archived, {
+        timeoutMsg: 'Der Hauptprozess kennt die Testsession noch nicht als archiviert.'
+      })
       await writeFile(
         agentsFile,
         JSON.stringify([
@@ -62,8 +70,17 @@ nordlicht(({ openProject }) => {
           }
         ])
       )
-      await waitUntil(() => inPage(async () => (await window.minimap.inbox.list()).baseline > 0))
-      const checkout = await inPage(async () => (await window.minimap.inbox.list()).checkout)
+      await waitUntil(
+        async () => {
+          const session = await orchestrator()
+          return session?.location === 'background' && session.status === 'free'
+        },
+        { timeoutMsg: 'Der Orchestrator ist nicht frei im Hintergrund.' }
+      )
+      const { checkout } = await waitUntil(async () => {
+        const current = await snapshot()
+        return current.baseline > 0 && current.checkout !== undefined && current
+      })
       await writeFile(
         runFile,
         JSON.stringify({
@@ -82,8 +99,9 @@ nordlicht(({ openProject }) => {
         })
       )
       await mkdir(chat, { recursive: true })
-      await writeFile(
-        join(chat, 'thread.md'),
+      await publish(
+        chat,
+        'thread.md',
         [
           '---',
           'schema_version: 1',
@@ -96,8 +114,9 @@ nordlicht(({ openProject }) => {
           ''
         ].join('\n')
       )
-      await writeFile(
-        join(chat, questionId + '.md'),
+      await publish(
+        chat,
+        questionId + '.md',
         [
           '---',
           'schema_version: 1',
@@ -162,13 +181,14 @@ nordlicht(({ openProject }) => {
         JSON.parse(await readFile(agentsFile, 'utf8')).find((entry) => entry.sessionId === sessionId)?.status
       ).toBe('busy')
     } finally {
+      await writeFile(agentsFile, agents)
       await rm(transcriptFile, { force: true })
       await rm(runFile, { force: true })
       await rm(callFile, { force: true })
       await rm(jobFile, { force: true })
       await rm(chat, { recursive: true, force: true })
       await rm(join(project, ticket), { force: true })
-      await writeFile(agentsFile, agents)
+      await rm(join(archive, record), { force: true })
     }
   })
 })

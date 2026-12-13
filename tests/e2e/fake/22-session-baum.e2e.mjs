@@ -1,15 +1,15 @@
-// Seitenleiste mit Session-Baum (sessions/42): Reiter, Baum, Suche, Ticket-Überschriften,
+// Seitenleiste mit Session-Baum (sessions/42): Reiter, Baum, `/` für die Suche (suche/07), Ticket-Überschriften,
 // „gestartet aus“ und die Breite. Eigene App, eigenes Fenster; die Logik des Baums prüft
 // tests/unit/renderer/src/sessions/session-tree.test.ts, hier nur die Wege durch die echte Oberfläche.
 import { appendFile, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
+import { startTitle, windowTitles } from './support/shared.mjs'
 import {
   Key,
   ensureClaude,
   expect,
   find,
-  findAll,
   inPage,
   innerText,
   keys,
@@ -31,7 +31,6 @@ import {
   project,
   root,
   scratch,
-  search,
   seedTicket,
   sessionId,
   showSessions,
@@ -47,6 +46,8 @@ test.describe('Session-Baum (sessions/42)', () => {
   test.beforeAll(async () => {
     seededAgents = await readFile(agentsFile, 'utf8')
     await rm(join(root, 'claude-fehlt'), { force: true })
+    // Bei gefilterten Läufen kann die vorige Datei eine Umgebung offen lassen (technik/174).
+    if (!(await windowTitles()).includes(startTitle)) await restartApp()
     await ensureClaude()
     await openProject()
   })
@@ -141,38 +142,40 @@ test.describe('Session-Baum (sessions/42)', () => {
     await backToGrid()
   })
 
-  test('sucht Sessions: filtert, zeigt „keine Treffer“, öffnet den ersten Treffer mit Enter und leert mit Esc', async () => {
+  test('/ im Baum öffnet die Suche mit „Sessions“: Esc schließt sie, Enter öffnet den Treffer (suche/07)', async () => {
+    const appSearch = () => find('dialog.app-search')
+    const field = () => find('input[role="combobox"]', appSearch())
     await showSessions()
-    await search().fill('datei')
-    await expect(findAll('#session-tree li.kind-session')).toHaveCount(1)
-    await expect(find('#session-tree li.kind-session mark')).toHaveText('Datei')
-    await expect(treeRow(sessionTitles.active)).toBeVisible()
+    // Der Reiter hat kein Suchfeld mehr (Q14).
+    await expect(find('#sidebar-panel-sessions input[type="search"]')).not.toBeAttached()
+    await goTo('go-sessions')
+    await waitUntil(() => focusIn('sessions'), { timeoutMsg: 'Der Fokus steht nicht im Session-Baum.' })
+    await keys('/')
+    await expect(appSearch()).toBeVisible()
+    await expect(find('[role="tab"][aria-selected="true"]', appSearch())).toHaveText('Sessions', innerText)
+    await expect(field()).toBeFocused()
 
-    await search().fill('zzz')
-    await expect(find('.session-tree-panel .empty p')).toHaveText('Keine Session passt zu „zzz“.', innerText)
-    await expect(find('#session-tree li.kind-terminals')).toBeVisible()
-    await expect(findAll('#session-tree li.kind-session')).toHaveCount(0)
-    await find('button=Suche leeren').click()
-    await expect(search()).toHaveValue('')
-    await expect(search()).toBeFocused()
-    await expect(find('#session-tree')).toBeVisible()
-
-    // Esc leert die Suche.
-    await search().fill('abstimmen')
-    await expect(findAll('#session-tree li.kind-session')).toHaveCount(1)
+    // Esc schließt nur die Suche, der Fokus kommt in den Baum zurück. Der Fall wartet auf diesen
+    // Zustand, nicht auf ein Zeitfenster, und hängt so nicht von der Reihenfolge der Dateien ab (technik/174).
     await keys(Key.Escape)
-    await expect(search()).toHaveValue('')
-    await expect(treeRow(sessionTitles.active)).toBeVisible()
+    await expect(appSearch()).not.toBeAttached()
+    await waitUntil(() => focusIn('sessions'), { timeoutMsg: 'Nach Esc steht der Fokus nicht im Session-Baum.' })
 
-    // Enter öffnet den ersten Treffer im Vollbild.
+    // Enter öffnet den Treffer im Vollbild, wie ein Klick im Baum.
     await writeFile(agentsFile, JSON.stringify([...JSON.parse(seededAgents), background(sessionId(3), 'baum42')]))
-    await search().fill('startseite')
-    await expect(findAll('#session-tree li.kind-session')).toHaveCount(1)
+    await expect(find('li.kind-fold')).not.toBeAttached()
+    await keys('/')
+    await expect(field()).toBeFocused()
+    await keys('startseite')
+    await expect(find('[role="option"][aria-selected="true"] .name', appSearch())).toHaveText(
+      sessionTitles.finished,
+      innerText
+    )
     await keys(Key.Enter)
+    await expect(appSearch()).not.toBeAttached()
     await expect(find('.terminal-frame .xterm-screen')).toBeVisible()
     await expect(treeRow(sessionTitles.finished)).toHaveAttribute('aria-current', 'true')
     await backToGrid()
-    await search().fill('')
   })
 
   test('hängt Sessions eines Tickets unter dessen Überschrift „Feature › Nr Titel“', async () => {

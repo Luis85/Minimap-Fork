@@ -5,12 +5,15 @@
 //
 // `node scripts/package/smoke-win-package.mjs [--break-terminal] [Ordner der entpackten App]`
 //   --break-terminal  das nachgebaute `claude attach` endet sofort: Der Lauf muss scheitern.
-import { spawn, execFileSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { fuseProblems } from '../lib/fuses.mjs'
 import { attachAndClose, fail, fakeClaude, finish, workFolders } from '../lib/smoke.mjs'
+import { windowsSmokeJob } from '../lib/win-smoke.mjs'
 
 const args = process.argv.slice(2)
 const breakTerminal = args.includes('--break-terminal')
@@ -22,7 +25,8 @@ if (!existsSync(exe)) fail(`${exe} fehlt. Erst „npm run build:win“.`)
 const wrongFuses = fuseProblems(exe)
 if (wrongFuses.length) fail(wrongFuses.join('; '))
 
-const PORT = 9347
+const addon = createRequire(import.meta.url)(join(unpacked, 'resources', 'job-object', 'job_object.node'))
+const leftover = windowsSmokeJob(addon)
 const work = mkdtempSync(join(tmpdir(), 'minimap-smoke-'))
 const { bin, project, profile, claudeHome } = workFolders(work)
 // Die Oberfläche öffnet nur Umgebungen aus der Liste; neue kommen sonst über den Dialog.
@@ -43,17 +47,16 @@ const env = {
 for (const name of ['ELECTRON_RUN_AS_NODE', 'TERM_PROGRAM', 'WT_SESSION', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT'])
   delete env[name]
 
-const app = spawn(exe, [`--user-data-dir=${profile}`, `--remote-debugging-port=${PORT}`], { env, stdio: 'ignore' })
-const failure = await attachAndClose(PORT, projectPath)
+// Wie bei Playwright soll Chromium das Terminal im Test auch dann zeichnen,
+// wenn ein anderes Fenster das fokussierte Testfenster verdeckt.
+const app = spawn(
+  exe,
+  [`--user-data-dir=${profile}`, '--remote-debugging-port=0', '--disable-backgrounding-occluded-windows'],
+  {
+    env,
+    stdio: ['ignore', 'ignore', 'pipe']
+  }
+)
+await once(app, 'spawn')
+const failure = await attachAndClose(app, projectPath)
 await finish({ app, leftover, work, failure })
-
-/** Prozesse, die zu diesem Lauf gehören: das Paket oder das nachgebaute claude. */
-function leftover() {
-  const script = `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -notlike '*Get-CimInstance*' } | Where-Object { $_.ExecutablePath -like '${unpacked.replaceAll("'", "''")}*' -or $_.CommandLine -like '*${work.replaceAll("'", "''")}*' } | Select-Object Name, ProcessId | ConvertTo-Json -Compress`
-  const out = execFileSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' }).trim()
-  if (!out) return []
-  const parsed = JSON.parse(out)
-  return (Array.isArray(parsed) ? parsed : [parsed])
-    .filter((p) => p.ProcessId !== process.pid)
-    .map((p) => ({ pid: p.ProcessId, name: p.Name }))
-}

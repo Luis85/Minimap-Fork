@@ -7,7 +7,8 @@
  * Worktree schon eine Session, fragt Minimap zuerst. Reine Funktionen; Fälle
  * in `fixtures/git/worktree-preselect.json`.
  */
-import { isLiveSession } from '../workflow/board'
+import { isClosed, isLiveSession } from '../workflow/board'
+import type { Ticket } from '../workflow/model'
 import { sessionStatuses, type Session } from '../session'
 import { compareText } from '../util/compare'
 import { slugOf } from './new-worktree'
@@ -79,10 +80,35 @@ function ownsFeature(owner: WorktreeOwner, feature: string): boolean {
   return owner.kind === 'feature' && sameFeature(owner.feature, feature)
 }
 
-/** Der Ordner des Worktrees, der passt, nach `preferredOf`; einer, dessen Ordner fehlt, steht nicht zur Wahl. */
+/**
+ * Ist das Ticket, dem der Worktree gehört, im Board geschlossen
+ * (worktree-management/24, Q17)? Das Board zeigt schon die Fassung aus dem
+ * Worktree (worktree-management/12). Dieselbe Zuordnung wie die Vorauswahl
+ * (`ownsTicket`): das Feature über seinen Slug, die Nummer als Zahl („4“ ist
+ * „04“); archiviert zählt nicht. Ohne Ticket als Besitzer nie.
+ */
+export function ticketDone(
+  owner: WorktreeOwner,
+  tickets: readonly Pick<Ticket, 'feature' | 'number' | 'status'>[]
+): boolean {
+  const own = tickets.find((ticket) => ownsTicket(owner, ticket))
+  return !!own && isClosed(own)
+}
+
+/** Fehlt der Ordner oder ist er zusammengeführt (auch mit Squash), steht ein Worktree nicht zur Wahl. */
+const selectable = (state: WorktreeView['state'] | undefined): boolean =>
+  state?.kind !== 'missing' && state?.kind !== 'merged'
+
+/**
+ * Der Ordner des Worktrees, der passt, nach `preferredOf`; einer, dessen Ordner
+ * fehlt, steht nicht zur Wahl, ein zusammengeführter (auch mit Squash) ebenso
+ * nicht: Eine neue Session darin sperrte sein Aufräumen wieder (worktree-management/20).
+ */
 function existingOf(worktrees: readonly Candidate[], fits: (owner: WorktreeOwner) => boolean): string | undefined {
-  const chosen = preferredOf(worktrees, fits)
-  return chosen && missing(chosen) === 0 ? chosen.path : undefined
+  return preferredOf(
+    worktrees.filter(({ state }) => selectable(state)),
+    fits
+  )?.path
 }
 
 /**

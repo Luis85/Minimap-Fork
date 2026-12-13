@@ -10,7 +10,9 @@ const timedInbox = process.env.MINIMAP_E2E_INBOX_BENCH === '1' && ['win32', 'dar
 const fakeSpecs = /[\\/]e2e[\\/]fake[\\/][^\\/]+\.e2e\.mjs$/
 /** Welche Specs zu welcher Stufe gehören. Die Sprach-Stufen laufen ohne festgenagelte Sprache (Feinschliff 21). */
 const specs = {
-  fake: timedInbox ? [fakeSpecs, /[\\/]e2e[\\/]messen[\\/]inbox[\\/]agent-inbox-last\.e2e\.mjs$/] : fakeSpecs,
+  fake: timedInbox
+    ? [fakeSpecs, /[\\/]e2e[\\/]messen[\\/]inbox[\\/]agent-inbox-(?:last|ansichten)\.e2e\.mjs$/]
+    : fakeSpecs,
   real: /[\\/]e2e[\\/]real[\\/][^\\/]+\.e2e\.mjs$/,
   sprache: /[\\/]e2e[\\/]sprache[\\/]gemerkt\.e2e\.mjs$/,
   englisch: /[\\/]e2e[\\/]sprache[\\/]englisch\.e2e\.mjs$/,

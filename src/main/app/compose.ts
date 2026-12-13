@@ -17,6 +17,7 @@ import {
   createCanvasWatch,
   createExplorerWatch,
   createFileSearch,
+  createTextSearch,
   createPreviewTickets,
   createPreviewWatch,
   guardPreviewFrames,
@@ -32,10 +33,10 @@ import {
 import { createLanguage } from '../i18n'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
-import type { MenuHost } from '../ports/menu-host'
+import type { AppCommands, MenuHost } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
 import { createSessions, sessionActions } from '../sessions'
-import { createAppInbox } from './inbox-parts'
+import { composeInbox, type InboxPorts } from './inbox-lifecycle'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
@@ -58,9 +59,8 @@ import type { SessionPreferences } from '../ports/claude-data'
 import { sessionParts } from './session-parts'
 import { failStart, type StartFailure } from './start-failure'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
-import type { OpenInboxJournal } from '../ports/inbox-journal'
 import type { FileWatcher } from '../ports/file-watcher'
+import type { TextSearch } from '../ports/text-search'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
 import type { SetupShell } from '../ports/setup-shell'
@@ -76,17 +76,18 @@ import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
 import { createWindowScopes } from '../page/window-scope'
+import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow, workflowConfigOf } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts {
+export interface AppParts extends InboxPorts {
   platform: HostPlatform
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
   watcher: FileWatcher
-  inboxJournal(file: AppFiles['file']): OpenInboxJournal
-  autopilotQuestions?: AutopilotQuestionRuns
+  /** Die Textsuche in den Dateien eines Ordners (ripgrep, suche/06). */
+  textSearch: TextSearch
   gitFiles: GitFiles & WorktreeFiles & PreparationFiles
   /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
   gitCli: GitCli
@@ -103,8 +104,8 @@ export interface AppParts {
   windows(parts: WindowParts): AppWindows
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, technik/169). */
   menus: MenuHost
-  /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */
-  menu(parts: MenuParts): Disposable
+  /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. Es führt auch Befehle aus der Suche aus. */
+  menu(parts: MenuParts): Disposable & AppCommands
   /** Die Performance-Aufzeichnung im Ordner `diagnostics` der App-Daten (Port `Diagnostics`). */
   diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
   /**
@@ -207,14 +208,17 @@ function build(
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
-  const { inbox, inboxDelivery, inboxWriter, autopilotInbox, watchInbox } = createAppInbox(
-    { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, platform: platform.id },
-    parts.inboxJournal(appFiles.file),
-    () => sessions,
-    parts.autopilotQuestions
+  const { routes, onEnvironmentOpen } = composeInbox(
+    parts,
+    { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, platform: platform.id, gitCli, data: appData },
+    {
+      own,
+      sessions: () => sessions,
+      windows: () => windows,
+      quitting: () => quitting
+    }
   )
-  own(inbox)
-  own(inboxDelivery)
+  const { inboxBackground, inboxDelivery } = routes
   const startReport = createStartReport(log, startClock)
   // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (technik/170).
   const leave = createLeave()
@@ -250,13 +254,14 @@ function build(
     scopeOf,
     leave,
     mayCloseShells,
-    onEnvironmentOpen: (root) => watchInbox(root, (ids) => registry.showInboxAttention?.(root, ids)),
+    onEnvironmentOpen,
     log,
     workAreas: () => shell.workAreas(),
     // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
     quitting: () => quitting.isQuitting()
   })
   const registry = windows.registry
+  const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
   const opener = createEnvironmentOpener({
     appData,
@@ -277,13 +282,21 @@ function build(
     platform: pathPlatformFor(platform.id),
     appData,
     log,
-    rootsChanged: () => sessions.schedulePush(),
+    rootsChanged: () => {
+      images.rootsChanged()
+      sessions.schedulePush()
+    },
     // Der Ort aus „Workflow konfigurieren“ (worktree-management/05): aus dem Repository oder lokal.
     locationOf: async (environmentPath) =>
       (await workflowConfigOf({ appData, files }, gitFolder(environmentPath))).worktreeLocation,
     // Der Basisordner des Boards (worktree-management/12): Dort sucht er, was im Worktree eines Features committet ist.
-    rootOf: async (environmentPath) => (await workflowConfigOf({ appData, files }, gitFolder(environmentPath))).root
+    rootOf: async (environmentPath) => (await workflowConfigOf({ appData, files }, gitFolder(environmentPath))).root,
+    // Bewegt sich ein HEAD (Commit, Merge, Branch-Wechsel), sieht er gleich nach (worktree-management/21).
+    watcher
   })
+  // Befehle aus dem Repo erst nach Zustimmung je Ordner (Q34), gemerkt im Benutzerdatenordner;
+  // „Workflow konfigurieren › Worktrees“ zeigt und entzieht sie (worktree-management/19).
+  const setupApprovals = createSetupApprovals(appData, log, pathPlatformFor(platform.id))
   // Die Vorbereitung neuer Worktrees (worktree-management/06); beim Beenden bricht sie laufende Befehle ab.
   const preparation = own(
     createWorktreePreparation({
@@ -291,8 +304,7 @@ function build(
       files: gitFiles,
       setup: setupShell,
       platform: pathPlatformFor(platform.id),
-      // Befehle aus dem Repo erst nach Zustimmung je Ordner (Q34), gemerkt im Benutzerdatenordner.
-      approvals: createSetupApprovals(appData, log, pathPlatformFor(platform.id))
+      approvals: setupApprovals
     })
   )
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
@@ -351,6 +363,9 @@ function build(
     showNotice(dialog, sender, { message: messages().failures.router.messageFailed, detail: detailOf(error) })
   )
 
+  /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
+  let appMenu: AppCommands | undefined
+
   function handleRequests(): void {
     const checkouts = createCheckoutWatch()
     own(
@@ -367,24 +382,25 @@ function build(
           showStartPage: windows.showStartWindow,
           showMenu: (page, point) => parts.menus.popupAppMenu(page, point)
         },
+        commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
         gitFiles,
         gitCli,
         worktrees: { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup },
+        setupApprovals,
         files,
         watcher,
         board,
-        inbox,
-        inboxDelivery,
-        inboxWriter,
-        autopilotInbox,
+        ...routes,
         leave,
         quit,
         registry,
         scopes,
         explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
-        previews: createPreviewWatch({ files, scopeOf, log, tickets: previewTickets }),
-        canvases: createCanvasWatch({ files, scopeOf, log }),
+        images,
+        previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
+        canvases: createCanvasWatch({ files, images, scopeOf, log }),
         searches: createFileSearch(),
+        texts: createTextSearch(parts.textSearch),
         branches: createBranchWatch(checkouts),
         checkouts,
         system,
@@ -460,15 +476,16 @@ function build(
       // Die Seite bekommt kein Recht, sie zeigt nur eigene Seiten. Auch Zwischenablage
       // und Links laufen über den Vertrag, nicht über `navigator.clipboard`.
       own(shell.restrictPermissions(() => false))
-      // Vor dem ersten Fenster: Die Vorschau zeigt HTML über dieses Schema.
+      // Vor dem ersten Fenster: Getrennte Schemata für HTML-Rahmen und Bilder.
       own(handlePreviewScheme(shell, files, previewTickets))
+      own(shell.handleScheme(IMAGE_SCHEME, images.respond))
       language.useChosenLanguage()
       // Unter Windows steht der Helfer für alle Terminals bereit, bevor das erste anhängt.
       pty.warmUp()
       handleRequests()
       // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (technik/165).
       own(followWorkflow({ files, board, appData, appFiles, log }))
-      own(
+      appMenu = own(
         parts.menu({
           menus: parts.menus,
           shell,
@@ -497,9 +514,9 @@ function build(
     })
     .catch((error: unknown) => failStart(error, failure, shell))
 
-  // Auf macOS bleibt die App ohne Fenster im Dock, sonst endet sie über den Ablauf (mit Rückfrage).
+  // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
   on('window-all-closed', () => {
-    if (quitsWhenAllClosed(platform.id)) quitting.request()
+    if (!inboxBackground.active() && quitsWhenAllClosed(platform.id)) quitting.request()
   })
   return lifecycle
 }

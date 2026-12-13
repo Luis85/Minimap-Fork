@@ -1,6 +1,6 @@
 /** Anfragen des Bereichs Suche. */
 import { search } from '../../../shared/contract/search'
-import type { FileSearch } from '../../explorer'
+import type { FileSearch, TextSearches } from '../../explorer'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Logger } from '../../ports/logger'
@@ -14,13 +14,19 @@ export function routeSearch(
   registry: Pick<WindowRegistry, 'environmentOf'>,
   scopeOf: ScopeOf,
   log: Pick<Logger, 'error'>,
-  searches: FileSearch
+  searches: FileSearch,
+  texts: TextSearches
 ): Disposable {
   return router.area(search, {
     start: (searchId, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment) searches.startFileSearch(files, environment.path, searchId, sender, scopeOf, log)
     },
-    stop: (_input, sender) => searches.stopFileSearch(sender, scopeOf)
+    stop: (_input, sender) => searches.stopFileSearch(sender, scopeOf),
+    textStart: (input, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (environment) texts.startTextSearch(environment.path, input, sender, scopeOf, log)
+    },
+    textStop: (_input, sender) => texts.stopTextSearch(sender, scopeOf)
   })
 }

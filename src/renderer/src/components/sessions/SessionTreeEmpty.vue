@@ -5,14 +5,13 @@ import { useSessionsStore } from '../../stores/sessions'
 import { useStartupStore } from '../../stores/startup'
 import AppIcon from '../ui/AppIcon.vue'
 
-/** Der leere Session-Baum: ein Fehler beim Laden, keine Session zur Suche oder noch gar keine Session. */
-defineProps<{ query: string; searching: boolean }>()
-const emit = defineEmits<{ clear: []; 'new-session': [] }>()
+/** Der leere Session-Baum: ein Fehler beim Laden oder noch gar keine Session. */
+const emit = defineEmits<{ 'new-session': [] }>()
 const store = useSessionsStore()
 /** Neue Session ist aus, solange Claude Code nicht bereit ist (app-rahmen/32). */
 const startup = useStartupStore()
 const t = useMessages()
-/** Der Knopf eines leeren Baums („Neue Session“, „Suche leeren“). */
+/** Der Knopf eines leeren Baums („Neue Session“). */
 const emptyAction = useTemplateRef<HTMLButtonElement>('emptyAction')
 
 /** Setzt den Fokus auf den Knopf, wenn es einen bedienbaren gibt. */
@@ -27,15 +26,8 @@ defineExpose({ focusAction })
 </script>
 
 <template>
-  <!-- Ein Fehler beim Laden zählt vor der Suche: Sonst hieße er „Keine Session passt“. -->
   <div v-if="store.failure" class="empty" role="alert">
     <p>{{ store.failure.text }}</p>
-  </div>
-  <div v-else-if="searching" class="empty">
-    <p>{{ t.sidebar.noMatch(query.trim()) }}</p>
-    <button ref="emptyAction" type="button" class="button quiet" @click="emit('clear')">
-      {{ t.sidebar.clearSearch }}
-    </button>
   </div>
   <div v-else-if="store.sessions" class="empty">
     <p>{{ t.sidebar.empty }}</p>

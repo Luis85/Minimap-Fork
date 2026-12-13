@@ -1,5 +1,40 @@
 /* Gemeinsame Bausteine mehrerer Ansichten. */
 
+/*
+ * Die Kopfzeile einer Vorschau im Feld: Datei und Worktree-Kopie eines Tickets
+ * (`FilePreview.vue`, `TicketCopyPreview.vue`). Aktiv, wenn mehr als ein Feld
+ * offen ist: dieselbe Hervorhebung wie die Kopfzeile einer Session.
+ */
+.preview-bar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px 12px;
+  min-height: var(--header-height, 62px);
+  box-sizing: border-box;
+  padding: 9px 15px;
+  white-space: nowrap;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--line);
+}
+
+.preview-bar.active-pane {
+  background: var(--accent-bg);
+  box-shadow: inset 0 2px var(--accent);
+}
+
+/* Der Name der Datei in dieser Kopfzeile, mit ihrem Zeichen davor. */
+.preview-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-l);
+  font-weight: 670;
+}
+
 /* Ein Hinweis oben in einer Ansicht, in der Vorschau und auf der Leinwand. */
 .notice-banner {
   display: flex;
@@ -149,6 +184,42 @@
   border: 1px solid var(--field-line);
   border-radius: var(--radius-s);
   font: var(--text-s)/1.5 var(--sans);
+}
+
+/*
+ * Rahmen eines Suchfelds mit der Taste rechts darin (Board, Feature Backlog, Inbox-Reiter);
+ * die Breite setzt jede Seite selbst.
+ */
+.search-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+/*
+ * Die Taste rechts in einem leeren Suchfeld (Board, Feature Backlog, Inbox-Reiter); bei Fokus
+ * verschwindet sie. Das Feld steht mit ihr in einem Rahmen mit `position: relative`.
+ */
+.field-key {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+:focus + .field-key {
+  display: none;
+}
+
+/* Das Symbol vorn in einer Zeile der Suche: Treffer (SearchHitRow.vue) und Kopf einer Datei (SearchGroupHead.vue). */
+.search-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  color: var(--muted);
 }
 
 /* Das Kürzel hinter einem Menüeintrag, wie in den Menüs des Systems: ohne Kappe. */

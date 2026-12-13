@@ -198,7 +198,8 @@ describe('Nach der Beta von node-pty (Feinschliff 02)', () => {
     expect(sent.filter(({ kind }) => kind === 'data')).toEqual([
       { kind: 'data', id: 2, data: '\u001b[1t\u001b[?1004h\u001b[?9001hHallo' }
     ])
-    // Der Vorspann allein ist keine Ausgabe von claude.
+    // Ohne Ausgabe sendet das mitgelieferte ConPTY zum Schluss nur den Abspann.
+    ptys[0]!.output('\u001b[?1004l\u001b[?9001l')
     ptys[0]!.end(1)
     expect(sent).toContainEqual({ kind: 'exit', id: 1, exitCode: 1, beforeOutput: true, killed: false })
   })

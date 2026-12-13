@@ -2,6 +2,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import { openView, session } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
 import { unexpected } from '@src/shared/failure'
@@ -9,6 +10,7 @@ import type { Session, Subagent } from '@src/shared/session'
 import { attachBuild, fail, startBuild } from '@src/renderer/src/sessions/start-steps'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import SessionHeader from '@src/renderer/src/components/sessions/SessionHeader.vue'
@@ -47,6 +49,16 @@ const finished = session({
 })
 
 describe('SessionHeader', () => {
+  it('solange sie beendet wird: „wird beendet …“ mit Kreis statt des Statusworts', async () => {
+    const { wrapper } = header({ sessionId: sid('s1'), sessions: [finished] })
+    useNoticesStore().pendingStops.set('s1', { requestId: 1, title: 'x', phase: 'stopping' })
+    await nextTick()
+    const word = wrapper.get('.status-word')
+    expect(word.text()).toBe('wird beendet …')
+    expect(word.find('.spinner').exists()).toBe(true)
+    expect(word.attributes('title')).toBe('Claude Code beendet die Session …')
+  })
+
   it('zeigt Worktree, Zustand als Wort und Branch (worktree-management/08)', async () => {
     const path = 'C:/repos/app.worktrees/board-12'
     const { wrapper } = header({ sessionId: sid('s1'), sessions: [{ ...finished, worktree: path }] })
@@ -86,6 +98,29 @@ describe('SessionHeader', () => {
     expect(wrapper.find('.session-worktree').exists()).toBe(true)
     // Model bleibt, der Ort fällt weg, der Worktree kommt dazu.
     expect(facts().length).toBe(before)
+  })
+
+  it('ein Klick auf den Worktree öffnet seine Ansicht; ein unbekannter ist kein Weg (worktree-management/22)', async () => {
+    const path = 'C:/repos/app.worktrees/board-12'
+    const { wrapper } = header({ sessionId: sid('s1'), sessions: [{ ...finished, worktree: path }] })
+    expect(wrapper.find('button.worktree-link').exists()).toBe(false)
+    expect(wrapper.get('.worktree-name').text()).toBe('board-12')
+    useWorktreesStore().worktrees = [
+      {
+        path,
+        branch: 'minimap/board/12-karte',
+        base: 'main',
+        owner: { kind: 'none' },
+        state: { kind: 'clean' },
+        since: 0
+      }
+    ]
+    await nextTick()
+    const link = wrapper.get('button.worktree-link')
+    expect(link.find('.worktree-name').text()).toBe('board-12')
+    await link.trigger('click')
+    await flushPromises()
+    expect(useViewStore().view).toEqual({ kind: 'worktree', path })
   })
 
   it('ohne Worktree keine Angaben dazu', () => {

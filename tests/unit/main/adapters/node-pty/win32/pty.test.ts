@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PtyHandle, PtyPort } from '@src/main/ports/pty'
 import { type Helper, exited, log, request, requests, settle, watch } from './pty.testutil'
 
@@ -71,6 +71,24 @@ describe('Ein Helfer für alle Terminals', () => {
       exits: [{ kind: 'exited', code: 0, beforeOutput: false, killed: false }]
     })
     expect(second).toEqual({ output: ['zwei'], exits: [] })
+    expect(helper().kill).not.toHaveBeenCalled()
+  })
+
+  it('bestätigt bei vorzeitig geschlossener Leitung ohne Exit-Code kein Prozessende (terminal/72)', () => {
+    const lost = vi.fn()
+    spawn().onExit(lost)
+    const id = lastId()
+    helper().emit('message', { kind: 'started', id })
+    helper().emit('message', { kind: 'data', id, data: 'exit 3' })
+    helper().emit('message', { kind: 'exit', id, beforeOutput: false, killed: false })
+    expect(lost.mock.calls).toEqual([[{ kind: 'host-lost' }, undefined]])
+
+    const reopened = vi.fn()
+    spawn().onExit(reopened)
+    helper().emit('message', { id: lastId(), ...exited(3) })
+    expect(reopened.mock.calls).toEqual([
+      [{ kind: 'exited', code: 3, beforeOutput: false, killed: false }, 'root-exited']
+    ])
     expect(helper().kill).not.toHaveBeenCalled()
   })
 
@@ -186,6 +204,103 @@ describe('Ein Helfer für alle Terminals', () => {
   })
 })
 
+describe('Höchstens fünf Neustarts in fünf Minuten (terminal/39)', () => {
+  const blocked = { kind: 'host-lost', restartBlocked: true }
+  beforeEach(() => {
+    vi.useFakeTimers()
+    port.warmUp()
+  })
+  afterEach(() => {
+    port.shutdown()
+    vi.useRealTimers()
+  })
+
+  function crash(age = 1_000): void {
+    vi.advanceTimersByTime(age)
+    helper(forks.length - 1).emit('exit', 1)
+  }
+
+  function restartFive(): void {
+    const before = forks.length
+    for (let i = 0; i < 5; i++) crash()
+    expect(forks).toHaveLength(before + 5)
+  }
+
+  it('bleibt auch für spätere Terminals aus und belegt nur für sie den ausgebliebenen Start', async () => {
+    restartFive()
+    const lost = vi.fn()
+    spawn().onExit(lost)
+    const other = watch(spawn())
+    crash()
+    expect(forks).toHaveLength(6)
+    expect(lost).toHaveBeenCalledExactlyOnceWith(blocked, undefined)
+    expect(other.exits).toEqual([blocked])
+    vi.advanceTimersByTime(300_000)
+    port.warmUp()
+    const refused = spawn()
+    const end = vi.fn()
+    refused.onExit(end)
+    await expect(refused.started).resolves.toBe(false)
+    expect(end).toHaveBeenCalledExactlyOnceWith(blocked, 'never-started')
+    expect(forks).toHaveLength(6)
+  })
+
+  it('zählt nach „Neu verbinden“ sofort von vorn, auch bei Doppelklick', () => {
+    restartFive()
+    crash()
+    port.reconnect?.()
+    port.reconnect?.()
+    expect(forks).toHaveLength(7)
+    restartFive()
+    crash()
+    expect(forks).toHaveLength(12)
+    port.shutdown()
+    port.reconnect?.()
+    expect(forks).toHaveLength(12)
+  })
+
+  it('zählt nach genau fünf Minuten ohne Absturz neu', () => {
+    restartFive()
+    crash(300_000)
+    expect(forks).toHaveLength(7)
+    for (let i = 0; i < 5; i++) crash()
+    expect(forks).toHaveLength(11)
+  })
+
+  it('im gleitenden Zeitfenster wird nur der älteste Versuch frei', () => {
+    restartFive()
+    crash(296_000)
+    expect(forks).toHaveLength(7)
+    crash(1)
+    port.warmUp()
+    expect(forks).toHaveLength(7)
+  })
+
+  it('nach Beginn des Beendens startet der Helfer nicht mehr', () => {
+    port.beginQuit()
+    crash()
+    port.warmUp()
+    expect(forks).toHaveLength(1)
+  })
+
+  it('zählt verschobene Neustarts mit, auch wenn ein neuer Terminalstart sie auslöst', () => {
+    for (let i = 0; i < 6; i++) {
+      crash(1)
+      spawn()
+    }
+    expect(forks).toHaveLength(6)
+  })
+
+  it('zählt Fehlversuche, fängt einen gescheiterten Neustart ab und ignoriert alte Exits', () => {
+    forkFails.next = true
+    expect(() => crash()).not.toThrow()
+    spawn()
+    helper().emit('exit', 1)
+    for (let i = 0; i < 4; i++) crash()
+    expect(forks).toHaveLength(5)
+  })
+})
+
 describe('Zusagen des PTY-Ports unter Windows', () => {
   it('spawn wirft nie: scheitert der Start des Helfers, ist started false und das Ende open-failed', async () => {
     forkFails.next = true
@@ -228,6 +343,19 @@ describe('Zusagen des PTY-Ports unter Windows', () => {
     expect(terminal.exits).toEqual([])
     await settle()
     expect(terminal.exits).toEqual([{ kind: 'exited', code: 2, beforeOutput: false, killed: false }])
+  })
+
+  it('erst bei shutdown fordert der Port das Ende der Jobs an, auch bei geschlossener Leitung endet der Helfer', () => {
+    const terminal = watch(spawn())
+    port.beginQuit()
+    expect(requests(helper(), 'shutdown')).toHaveLength(0)
+    helper().postMessage.mockImplementation(() => {
+      throw new Error('schon geschlossen')
+    })
+    port.shutdown()
+    expect(requests(helper(), 'shutdown')).toHaveLength(1)
+    expect(helper().kill).toHaveBeenCalledOnce()
+    expect(terminal.exits).toEqual([{ kind: 'host-lost' }])
   })
 
   it('shutdown: jedes lebende Terminal endet genau einmal mit host-lost, noch während des Aufrufs', () => {

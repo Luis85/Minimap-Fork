@@ -182,7 +182,7 @@ describe('Rang beim Anhängen', () => {
 })
 
 describe('Beenden und Fortsetzen', () => {
-  it('nimmt einer beendeten Session im Vollbild das Terminal und zeigt die Leseansicht', async () => {
+  it('nimmt einer beendeten Session im Vollbild das Terminal und schließt ihr Feld; das einzige bleibt leer stehen', async () => {
     let answer: (result: StopSessionResult) => void = () => {}
     api.sessions.stop.mockReturnValue(new Promise<StopSessionResult>((resolve) => (answer = resolve)))
     await store.open(sid('a'))
@@ -199,7 +199,7 @@ describe('Beenden und Fortsetzen', () => {
     await stopping
     expect(notices.pendingStops.has('a')).toBe(false)
     expect(mainView.activeTerminal).toBeUndefined()
-    expect(mainView.activeReading).toBe('a')
+    await vi.waitFor(() => expect(mainView.panes.map(({ content }) => content)).toEqual([undefined]))
     expect(store.openIds).toEqual([])
     expect(notices.stopNotice).toEqual({ sessionId: 'a', title: 'Titel a', success: true })
   })
@@ -241,12 +241,13 @@ describe('Beenden und Fortsetzen', () => {
     api.sessions.resume.mockResolvedValue({ outcome: 'resumed' } satisfies ResumeSessionResult)
     await store.open(sid('a'))
     await sessionMenu.stop(session('a'))
-    expect(mainView.activeReading).toBe('a')
+    await vi.waitFor(() => expect(mainView.panes.map(({ content }) => content)).toEqual([undefined]))
 
+    // Das Feld war zu: Sie kommt in das leere Feld zurück, erst lesend, dann als Terminal.
     sessionMenu.undoStop()
     expect(notices.stopNotice).toBeUndefined()
-    expect(store.resuming.has(sid('a'))).toBe(true)
     await vi.waitFor(() => expect(mainView.activeTerminal).toBe('a'))
+    expect(mainView.panes).toHaveLength(1)
     expect(api.sessions.resume).toHaveBeenCalledWith('a')
     expect(store.resuming.has(sid('a'))).toBe(false)
     expect(mainView.activeReading).toBeUndefined()

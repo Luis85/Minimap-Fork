@@ -8,6 +8,11 @@ export function childPath(folder: string, name: string): string {
   return folder ? `${folder}/${name}` : name
 }
 
+/** Der Name eines Eintrags ohne Ordner, der letzte Teil nach `/`. */
+export function entryName(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1)
+}
+
 /**
  * Die Endung eines Pfads, klein, mit Punkt (`.md`); ohne Endung `''`. Wie
  * `path.extname`, aber ohne Node und für `/` wie `\\` als Trenner: Ein Name
@@ -82,7 +87,8 @@ export type FilePreview =
    * `tooLargeToRender` heißt, die Datei ist größer als `PREVIEW_HTML_BYTES`.
    */
   | { kind: 'text'; text: string; truncated: boolean; hash: string; frameUrl?: string; tooLargeToRender?: boolean }
-  | { kind: 'image'; mimeType: string; data: Uint8Array }
+  /** Eine Adresse im Fenster-Bereich. Sie gilt nur bis zur nächsten Änderung. */
+  | { kind: 'image'; url: string }
   /** „Keine Vorschau“; das Standardprogramm kann die Datei trotzdem öffnen. */
   | { kind: 'none'; tooLarge?: boolean }
   /**

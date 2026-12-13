@@ -16,7 +16,6 @@ import { asObject } from '@src/shared/util/as-object'
 export function fakeAppData(parts: Partial<AppData> = {}): AppData {
   return {
     read: () => undefined,
-    inspect: () => ({ kind: 'missing' }),
     readChecked: () => ({ ok: true, value: undefined }),
     setKey: vi.fn(),
     update: vi.fn(),
@@ -32,11 +31,10 @@ export function memoryAppData(initial: Partial<Record<AppFile, unknown>> = {}): 
   const files = new Map<AppFile, unknown>(Object.entries(initial) as [AppFile, unknown][])
   const appData: AppData = {
     read: (file) => structuredClone(files.get(file)),
-    inspect: (file) => {
+    readChecked: (file) => {
       const value = files.get(file)
-      return value === undefined ? { kind: 'missing' } : { kind: 'read', value: structuredClone(asObject(value)) }
+      return { ok: true, value: value === undefined ? undefined : structuredClone(asObject(value)) }
     },
-    readChecked: (file) => ({ ok: true, value: structuredClone(files.get(file)) }),
     setKey: vi.fn((file: AppFile, key: string, value: unknown) => {
       const next = { ...asObject(files.get(file)) }
       if (value === undefined) delete next[key]
@@ -58,8 +56,7 @@ export function failingAppData({ read, write }: { read?: Error; write?: Error })
   return fakeAppData({
     ...(read && {
       read: () => fail(read),
-      inspect: () => ({ kind: 'unavailable' }),
-      readChecked: () => fail(read)
+      readChecked: () => ({ ok: false, reason: 'io' })
     }),
     ...(write && { setKey: () => fail(write), update: () => fail(write) })
   })

@@ -59,13 +59,10 @@ export interface NewSessionState {
   onStarted?: ((id: SessionId) => void) | undefined
   /** Die Befehle der Vorbereitung, nach denen der Start fragt (Q34); „Ausführen“ lässt genau sie zu. */
   setup?: string[] | undefined
-  /** Der bestätigte Platz im Workspace, auch während Vorbereitung und Wiederholung. */
-  placement?: SessionPlacement | undefined
-}
-
-export interface SessionPlacement {
-  pane: PaneId
-  owner: number
+  /** Der halb angelegte Worktree (worktree-management/17): „Entfernen“ und „Erneut anlegen“ entfernen ihn. */
+  incomplete?: string | undefined
+  /** Solange der Auftrag erst entsteht (worktree-management/21): „Erneut versuchen“ beginnt damit von vorn. */
+  again?: (() => Promise<void>) | undefined
 }
 
 /**
@@ -244,7 +241,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
       return
     }
     // Sonst bekommt sie ein neues Feld; das aktive bleibt (terminal/35).
-    if (!view.arrangement?.fixed) add(sessionId)
+    add(sessionId)
     showBeside({ kind: 'session', id: sessionId, reading: false })
   }
 
@@ -255,7 +252,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
   function syncWithSessions(sessions: Session[]): void {
     followRenamed(sessions)
     // Die behaltene Anordnung folgt neuen IDs und verliert Archiviertes; was die Liste noch nicht kennt, bleibt, die Shells des Fensters auch.
-    const durable = view.parked?.fixed || view.parked?.durable
+    const durable = view.parked?.durable
     view.refreshParked(
       resolveWith(sessions, (session) => isReadOnly(session) || (!!durable && !openIds.value.includes(session.id)), {
         keepUnknown: true,
@@ -392,10 +389,6 @@ export const useTerminalsStore = defineStore('terminals', () => {
   function openSessionAt(target: DropTarget, sessionId: SessionId): void {
     const session = openable(sessionId)
     if (!session || !view.layout) return
-    if (view.arrangement?.fixed) {
-      void view.placeFixed({ content: sessionContent(session), label: titleOf(session), target })
-      return
-    }
     const existing = view.paneOfSession(sessionId)
     if (existing !== undefined) return view.activate(existing)
     view.splitAt(target, sessionContent(session))
@@ -420,8 +413,8 @@ export const useTerminalsStore = defineStore('terminals', () => {
   }
 
   /**
-   * ✕ eines Feldes: Sein Platz geht an den Nachbarn. Ein einzelnes Shell-Feld
-   * führt zurück zur vorherigen Ansicht. Eine Datei oder Canvas mit
+   * ✕ eines Feldes: Sein Platz geht an den Nachbarn. Das einzige Feld
+   * bleibt leer stehen. Eine Datei oder Canvas mit
    * Änderungen fragt vorher (`navigate`). Das Versprechen erfüllt sich, wenn das
    * Feld zu ist oder man „Abbrechen“ wählte: Wer danach den Fokus setzt, wartet darauf.
    */
@@ -520,7 +513,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
     // Ein anderes Fenster hat hierher geführt. Die Session soll zu sehen sein.
     api.terminal.onShow((sessionId) => {
       if (replaced(sessionId)) return
-      dialogs.close('search')
+      dialogs.close('app-search')
       show(sessionId)
     }),
     api.terminal.onExit((event) => {
@@ -571,7 +564,10 @@ export const useTerminalsStore = defineStore('terminals', () => {
     takeTyped,
     typeEarly,
     buildEnded,
-    retryAttach,
+    retryAttach(sessionId: SessionId) {
+      if (builds.get(sessionId)?.restartBlocked) api.terminal.reconnect()
+      retryAttach(sessionId)
+    },
     detach,
     open,
     back: backToGrid,

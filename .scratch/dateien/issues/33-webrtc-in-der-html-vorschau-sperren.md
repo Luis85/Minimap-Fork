@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** needs-info
 
 Bezug: [ADR 0018](../../../docs/adr/0018-html-vorschau-fuehrt-skripte-im-abgeschotteten-rahmen-aus.md) (Befund und geprüfte Sperren), [Spec](../specs/html-vorschau.md) 4.4 und 4.5, [19](19-nachweis-und-doku.md) unter „Comments“.
 
@@ -35,3 +35,7 @@ Aus dem Rahmen der Vorschau erreicht WebRTC keinen Server, auch nicht über `src
 - [ ] Spec 4.4/4.5 und ADR 0018 nennen die Grenze nicht mehr oder nur noch, was bleibt.
 
 ## Comments
+
+- 2026-12-12, Welle 0, Basis `47ca5910c`. 1. Nur für den Vorschau-Rahmen eine Verbindungssperre prüfen, einschließlich eingebetteter Dokumente. Bestehende Skripte und Bedienung erhalten. 2. Entscheidung des Nutzers: Ist eine isolierte Sperre nicht nachweisbar, bleibt die Vorschau unverändert und die Grenze dokumentiert. Kein globaler Proxy.
+
+- 2026-12-12, Versuch in isoliertem Arbeitsbaum auf fd03f6faa mit Electron 45.7.0 unter Windows x64. Der nur in der Vorschau gesetzte Header `Connection-Allowlist: ()` verhinderte auch die vorhandene Rückfrage für externe Links (ERR_NETWORK_ACCESS_REVOKED, `.link-request` fehlt). Die Prüfung der ICE-Konfiguration endete mit `Target crashed`. Die Gegenprobe ohne Header bestand. Ein Verbindungsverbot für Vorschau und srcdoc ist nicht belegt. Nach Nutzerentscheidung bleiben Skripte und Bedienung unverändert. Kein globaler Proxy, die bekannte Grenze aus ADR 0018 bleibt bestehen. [Dokumentation zum Header](https://developer.chrome.com/docs/modern-web-guidance/guides/security/restrict-outbound-connections).

@@ -108,6 +108,7 @@ export interface ConformanceDriver {
   open(): ConformanceSession
 }
 
+export const conformanceCases = cases.cases as ConformanceCase[]
 const WAIT_MS = 5000
 const SETTLE_MS = 100
 /** So lange nach dem Ende darf ein Prozess des Baums noch leben (eine Sekunde bis zum harten Ende, dazu Luft). */
@@ -350,7 +351,7 @@ interface Started {
   main?: Observed
 }
 
-async function runCase(driver: ConformanceDriver, test: ConformanceCase): Promise<void> {
+export async function runCase(driver: ConformanceDriver, test: ConformanceCase): Promise<void> {
   const session = driver.open()
   const started: Started = {}
   try {
@@ -405,7 +406,7 @@ export function registerConformance(
   driver: ConformanceDriver,
   options: { helper?: boolean; processes?: boolean } = {}
 ): void {
-  for (const test of cases.cases as ConformanceCase[]) {
+  for (const test of conformanceCases) {
     if (test.needs && !options[test.needs]) continue
     it(test.name, () => runCase(driver, test), 15_000)
   }

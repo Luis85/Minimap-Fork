@@ -1,4 +1,4 @@
-/** Koordiniert Shell-Starts und Aufräumen an den bereits aufgelösten Ordnern. */
+/** Koordiniert Shell- und Sessionstarts mit dem Aufräumen an den bereits aufgelösten Ordnern. */
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
 
@@ -12,15 +12,26 @@ function hold(claims: Set<Claim>, path: string): Disposable {
   return { dispose: () => void claims.delete(claim) }
 }
 
-export function createWorktreeUse(platform: PathPlatform) {
+/** `realPath`: der kanonische Ordner eines Worktrees, wie das Aufräumen ihn reserviert (`worktree-removal.ts`). */
+export function createWorktreeUse(
+  platform: PathPlatform,
+  realPath: (path: string) => Promise<string | undefined> = async () => undefined
+) {
   const shells = new Set<Claim>()
   const cleanups = new Set<Claim>()
 
+  /** Mehrere Shells dürfen im selben Ordner laufen. Aufräumen ist allein. */
+  function reserveShellFolder(cwd: string): Disposable | undefined {
+    if ([...cleanups].some(({ path }) => containsPath(path, cwd, platform))) return undefined
+    return hold(shells, cwd)
+  }
+
   return {
-    /** Mehrere Shells dürfen im selben Ordner laufen. Aufräumen ist allein. */
-    reserveShellFolder(cwd: string): Disposable | undefined {
-      if ([...cleanups].some(({ path }) => containsPath(path, cwd, platform))) return undefined
-      return hold(shells, cwd)
+    reserveShellFolder,
+
+    /** Shells und Sessions reservieren den kanonischen Ordner (worktree-management/22, 26). */
+    async reserveWorktreeShell(path: string): Promise<Disposable | undefined> {
+      return reserveShellFolder((await realPath(path)) ?? path)
     },
 
     reserveCleanup(root: string): Disposable | undefined {

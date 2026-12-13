@@ -214,21 +214,31 @@ describe('Zusteller mit dauerhaftem Journal und Ersatz-Runtime', () => {
     }
   )
 
-  it('behält nach Neustart früher vorgemerkte Zustellungen, aber aktiviert keine Historie', async () => {
-    const runtime = fixtureRuntime()
-    const first = await build(runtime)
-    await first.engine.configure({ ...defaultDeliverySettings, paused: true })
-    await first.engine.observe(snapshot([message(1)]))
-    const [waiting] = first.engine.snapshot().deliveries
-    expect(waiting?.status).toBe('queued')
-    await first.engine.close()
-    engines.pop()
-    const second = await build(runtime)
-    await second.engine.observe(snapshot([message(1, { isNew: false }), message(2, { isNew: false })]))
-    await second.engine.configure(defaultDeliverySettings)
-    await vi.waitFor(() => expect(second.engine.snapshot().deliveries[0]?.status).toBe('completed'))
-    expect(second.engine.snapshot().deliveries.map((row) => row.id)).toEqual([waiting?.id])
-  })
+  it.each(['Inbox', 'Unterhaltung'])(
+    'behält nach Neustart die Pause der %s und aktiviert keine Historie',
+    async (scope) => {
+      const runtime = fixtureRuntime()
+      const first = await build(runtime)
+      const id = message(1).threadId
+      if (scope === 'Inbox') await first.engine.configure({ ...defaultDeliverySettings, paused: true })
+      else {
+        await first.engine.observe(snapshot([message(3, { isNew: false })]))
+        expect(await first.engine.pauseThread(id, true)).toEqual({ ok: true })
+      }
+      await first.engine.observe(snapshot([message(1)]))
+      const [waiting] = first.engine.snapshot().deliveries
+      expect(waiting?.status).toBe('queued')
+      await first.engine.close()
+      engines.pop()
+      const second = await build(runtime)
+      await second.engine.observe(snapshot([message(1, { isNew: false }), message(2, { isNew: false })]))
+      expect(second.engine.snapshot().deliveries[0]).toMatchObject({ status: 'queued', attempt: 0 })
+      if (scope === 'Inbox') await second.engine.configure(defaultDeliverySettings)
+      else expect(await second.engine.pauseThread(id, false)).toEqual({ ok: true })
+      await vi.waitFor(() => expect(second.engine.snapshot().deliveries[0]?.status).toBe('completed'))
+      expect(second.engine.snapshot().deliveries.map((row) => row.id)).toEqual([waiting?.id])
+    }
+  )
 
   it('startet eine wartende Zustellung nach einem ungeöffneten Branchwechsel nicht', async () => {
     const runtime = fixtureRuntime()

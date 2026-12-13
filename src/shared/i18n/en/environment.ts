@@ -127,10 +127,17 @@ export const environment: EnvironmentMessages = {
       clean: 'clean',
       dirty: 'uncommitted changes',
       ahead: (count) => (count === 1 ? '1 commit ahead' : `${count} commits ahead`),
+      ticketDone: (count) => (count === 1 ? 'Ticket done · 1 commit ahead' : `Ticket done · ${count} commits ahead`),
+      baseAhead: (count) => `base ${count} ahead`,
       merged: 'merged',
-      missing: 'missing'
+      mergedSquash: 'merged (squash)',
+      missing: 'missing',
+      missingLockedElsewhere: 'missing · locked elsewhere',
+      unprepared: 'not prepared'
     },
     removed: 'Worktree removed',
+    mergedElsewhere: (base, mainBranch) =>
+      `merged into ${base} · ${mainBranch === null ? 'main folder without branch' : `main folder on ${mainBranch}`}`,
     view: {
       ended: (count) => `${count} ended`
     },
@@ -246,11 +253,7 @@ export const environment: EnvironmentMessages = {
     unavailableSession: 'Saved session unavailable',
     unavailableTerminal: 'Saved terminal unavailable',
     chooseSession: 'Choose session or terminal',
-    chooseOnlySession: 'Choose session',
-    chooseTerminal: 'Choose terminal',
     fill: 'Fill slot',
-    clear: 'Clear slot',
-    free: 'Continue with a free layout',
     newSession: 'New session',
     chooseFile: 'Choose file',
     starting: 'Starting a new session …',
@@ -270,18 +273,6 @@ export const environment: EnvironmentMessages = {
     maximize: 'Maximize',
     restore: 'Restore layout',
     handle: 'Move pane: drag the header onto the edge of another pane'
-  },
-  capacity: {
-    full: 'Workspace is full',
-    scarce: 'Not enough free panes',
-    occupied: (used: number, total: number) => `${used} of ${total} panes occupied`,
-    replace: 'Replace a pane',
-    keep: 'Keep fixed layout',
-    add: (count: number) => (count === 1 ? 'Add pane' : `Add ${count} panes`),
-    expand: 'Convert to a free layout',
-    field: 'Pane',
-    choose: 'Choose pane',
-    namedField: (index: number, title: string) => `Pane ${index} · ${title}`
   },
   /** A shell: a terminal without Claude (terminal/42, term **Shell** in GLOSSARY.md). */
   shell: {

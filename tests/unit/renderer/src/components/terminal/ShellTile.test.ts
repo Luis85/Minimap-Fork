@@ -51,6 +51,34 @@ describe('ShellTile (terminal/42)', () => {
 })
 
 describe('ShellPane (terminal/42)', () => {
+  it('behält vor der Neustartsperre „Neu öffnen“ und fordert keinen Neustart an', async () => {
+    const { wrapper, api } = mountWithApp(ShellPane, { props: { shellId: '1', pane: 'p1', current: true } })
+    const shells = useShellsStore()
+    shells.openNew()
+    shells.exited('1', { kind: 'host-lost' })
+    await nextTick()
+    expect(wrapper.get('.reopen').text()).toBe('Neu öffnen')
+    await wrapper.get('.reopen').trigger('click')
+    expect(api.terminal.reconnect).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['de', 'Verbindung verloren', 'Neu verbinden'],
+    ['en', 'connection lost', 'Reconnect']
+  ] as const)('zeigt nach der Neustartsperre den Weg zurück (%s)', async (language, state, action) => {
+    const { wrapper, api } = mountWithApp(ShellPane, { props: { shellId: '1', pane: 'p1', current: true }, language })
+    const shells = useShellsStore()
+    shells.openNew()
+    shells.exited('1', { kind: 'host-lost', restartBlocked: true })
+    await nextTick()
+    expect(wrapper.get('.state-word').text()).toBe(state)
+    expect(wrapper.get('.reopen').text()).toBe(action)
+    expect(api.terminal.reconnect).not.toHaveBeenCalled()
+    await wrapper.get('.reopen').trigger('click')
+    expect(api.terminal.reconnect).toHaveBeenCalledOnce()
+    expect(shells.byId('2')?.state).toBe('open')
+  })
+
   it('Kopfzeile: Terminal-Zeichen, Titel, offen als Wort, Shell und Startordner; ✕ schließt das Feld', async () => {
     const { wrapper } = mountWithApp(ShellPane, { props: { shellId: '1', pane: 'p2', current: true } })
     const shells = useShellsStore()
@@ -77,7 +105,7 @@ describe('ShellPane (terminal/42)', () => {
     expect(shells.byId('1')?.state).toBe('open')
   })
 
-  it('✕ bringt das einzelne Shell-Feld zurück ins Raster; das ⋯-Menü schließt das Terminal', async () => {
+  it('✕ leert das einzelne Shell-Feld, die Shell bleibt offen; das ⋯-Menü schließt das Terminal', async () => {
     const { wrapper, api } = mountWithApp(ShellPane, { props: { shellId: '1', pane: 'p1', current: true } })
     api.answer(contract.shell.program, () => ({ running: false }))
     const shells = useShellsStore()
@@ -86,7 +114,8 @@ describe('ShellPane (terminal/42)', () => {
     await nextTick()
     expect(view.isSplit).toBe(false)
     await wrapper.get('button.close-pane').trigger('click')
-    expect(view.layout).toBeUndefined()
+    // Das einzige Feld bleibt als leeres Feld stehen.
+    expect(view.panes.map(({ content }) => content)).toEqual([undefined])
     expect(shells.byId('1')?.state).toBe('open')
     expect(api.shell.program).not.toHaveBeenCalled()
     expect(api.shell.close).not.toHaveBeenCalled()

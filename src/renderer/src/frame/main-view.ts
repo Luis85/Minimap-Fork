@@ -10,10 +10,10 @@
 import { paneIdOf, type PaneId } from '../../../shared/pane'
 import * as layouts from './layout'
 import type { Content, Edge, Layout, Pane } from './layout'
+import { freeSlot, paneShowing } from './pane-showing'
 import type { SimplePage } from './pages'
 import type { View } from './view-history'
 import type { SessionId } from '../../../shared/brands'
-import { freeLayout, freeSlot } from './fixed-layout'
 
 type OpenView = Extract<View, { kind: 'open' }>
 type Via = NonNullable<OpenView['via']>
@@ -50,10 +50,9 @@ export type ViewEvent =
   /** Das Feld zeigt etwas anderes. */
   | { type: 'replace'; pane: PaneId; content: Content }
   | { type: 'empty-pane'; pane: PaneId }
-  | { type: 'free-layout' }
   /** Ein Klick in ein Feld macht es aktiv. */
   | { type: 'activate'; pane: PaneId }
-  /** ✕ eines Feldes: Sein Platz geht an den Nachbarn. Das letzte Feld schließt so nicht. */
+  /** ✕ eines Feldes: Sein Platz geht an den Nachbarn. Das letzte Feld schließt so nicht (`close-pane` leert es). */
   | { type: 'close'; pane: PaneId }
   /** Die Session hat eine neue ID (`/clear`): Ihr Feld folgt ihr. */
   | { type: 'follow'; from: SessionId; to: SessionId }
@@ -126,10 +125,7 @@ function inLayout(view: View, change: (layout: Layout) => Layout): View {
  * leeres neues Feld) keines.
  */
 function paneWith(layout: Layout, content: Content | undefined): Pane | undefined {
-  if (!content) return undefined
-  if (content.kind === 'file') return layouts.paneOfFile(layout, content.path)
-  if (content.kind === 'shell') return layouts.paneOfShell(layout, content.shell)
-  return layouts.paneOfSession(layout, content.id)
+  return content && paneShowing(layout, content)
 }
 
 /** Das Feld der offenen Ansicht, in dem `content` schon steht. */
@@ -154,15 +150,15 @@ function show(view: View, content: Content, keepSplit: boolean, id: PaneId): Vie
   return withVia({ kind: 'open', layout: layouts.single(active?.id ?? id, content, active?.locked) }, viaOf(view))
 }
 
-/** Öffnen, ohne zu ersetzen (terminal/35): Nur wenn das aktive Feld etwas zeigt, entsteht ein neues daneben. */
+/**
+ * Öffnen, ohne zu ersetzen (terminal/35): Nur wenn das aktive Feld etwas zeigt,
+ * entsteht ein neues daneben. Eine Vorlage oder Ansicht (`durable`) füllt zuerst
+ * einen ihrer freien Plätze; sind alle belegt, wächst sie wie jede Anordnung.
+ */
 function open(view: View, content: Content, edge: Edge, id: PaneId): View {
   const active = activePaneOf(view)
-  if (view.kind === 'open' && view.layout.fixed && !paneIn(view, content)) {
-    const slot = freeSlot(view.layout)
-    return slot
-      ? inLayout(view, (layout) => layouts.activate(layouts.replace(layout, slot.id, content), slot.id))
-      : view
-  }
+  const slot = view.kind === 'open' && view.layout.durable && !paneIn(view, content) && freeSlot(view.layout)
+  if (slot) return inLayout(view, (layout) => layouts.activate(layouts.replace(layout, slot.id, content), slot.id))
   if (view.kind !== 'open' || !active?.content || paneIn(view, content)) return show(view, content, true, id)
   return { ...view, layout: layouts.split(view.layout, active.id, edge, id, content) }
 }
@@ -170,7 +166,7 @@ function open(view: View, content: Content, edge: Edge, id: PaneId): View {
 /** Ereignisse, die nur die Anordnung des Vollbilds ändern; ohne Vollbild bleibt die Ansicht. */
 type LayoutEvent = Extract<
   ViewEvent,
-  { type: 'split' | 'splitRoot' | 'move' | 'replace' | 'empty-pane' | 'free-layout' | 'activate' | 'close' | 'follow' }
+  { type: 'split' | 'splitRoot' | 'move' | 'replace' | 'empty-pane' | 'activate' | 'close' | 'follow' }
 >
 
 const LAYOUT_EVENTS: ReadonlySet<ViewEvent['type']> = new Set<LayoutEvent['type']>([
@@ -179,7 +175,6 @@ const LAYOUT_EVENTS: ReadonlySet<ViewEvent['type']> = new Set<LayoutEvent['type'
   'move',
   'replace',
   'empty-pane',
-  'free-layout',
   'activate',
   'close',
   'follow'
@@ -208,8 +203,6 @@ function changeLayout(layout: Layout, event: LayoutEvent, id: PaneId): Layout {
       return layouts.replace(layout, event.pane, event.content)
     case 'empty-pane':
       return layouts.replace(layout, event.pane, undefined)
-    case 'free-layout':
-      return freeLayout(layout)
     case 'activate':
       return layouts.activate(layout, event.pane)
     case 'close':
@@ -337,7 +330,6 @@ function parkedAfter(parked: Layout | undefined, event: ViewEvent): Layout | und
   if (event.type === 'follow') return layouts.followSession(parked, event.from, event.to)
   if (event.type === 'replace') return layouts.replace(parked, event.pane, event.content)
   if (event.type === 'empty-pane') return layouts.replace(parked, event.pane, undefined)
-  if (event.type === 'free-layout') return freeLayout(parked)
   if (event.type === 'close') return layouts.close(parked, event.pane) ?? parked
   return parked
 }
@@ -357,15 +349,32 @@ function arrangeFromDetail(frame: Frame, detail: Extract<View, { kind: 'detail' 
   return settle(frame, withVia({ kind: 'open', layout: arranged }, detail.via))
 }
 
+/**
+ * Teilen aus der Detailansicht: Sie wird zum Workspace (`arrangeFromDetail`).
+ * Ihr Inhalt kann dabei in ein leeres Feld der behaltenen Anordnung ziehen und
+ * dessen ID tragen; das Teilen gilt dann diesem Feld statt der alten ID.
+ */
+function splitFromDetail(
+  frame: Frame,
+  detail: Extract<View, { kind: 'detail' }>,
+  event: Extract<ViewEvent, { type: 'split' | 'splitRoot' }>
+): { frame: Frame; event: ViewEvent } {
+  const arranged = arrangeFromDetail(frame, detail, event.edge)
+  if (event.type !== 'split' || event.pane !== detail.layout.active) return { frame: arranged, event }
+  const layout = layoutOf(arranged.view)
+  const moved = layout && paneWith(layout, activePaneOf(detail)?.content)
+  return { frame: arranged, event: moved ? { ...event, pane: moved.id } : event }
+}
+
 /** Ein Ereignis des Reducers; die behaltene Anordnung folgt, wo es sie betrifft. */
-function apply(frame: Frame, event: ViewEvent): Frame {
-  const splits = event.type === 'split' || event.type === 'splitRoot'
-  if ((splits || event.type === 'move') && arrangementOf(frame)?.fixed) return frame
+function apply(frame: Frame, given: ViewEvent): Frame {
+  let event = given
   const detail = frame.view.kind === 'detail' ? frame.view : undefined
   const closesDetail = detail && event.type === 'close' && detail.layout.active === event.pane
   const parked = closesDetail ? frame.parked : parkedAfter(frame.parked, event)
   let current: Frame = { ...frame, parked }
-  if (detail && splits) current = arrangeFromDetail(current, detail, event.edge)
+  if (detail && (event.type === 'split' || event.type === 'splitRoot'))
+    ({ frame: current, event } = splitFromDetail(current, detail, event))
   // Was ein Feld zeigen soll, kommt in die behaltene Anordnung, statt eine neue anzufangen.
   if (event.type === 'show' || event.type === 'open') current = advance(current, { type: 'unpark' })
   if (!keepsMaximized.has(event.type)) current = { ...current, maximized: undefined }
@@ -403,14 +412,23 @@ export function workspaceFrame(frame: Frame, target: Layout | undefined): Frame 
   )
 }
 
+/**
+ * Was das ✕ des Feldes tut: In einer Teilung schließt es. Das letzte Feld des
+ * Vollbilds bleibt als leeres Feld stehen; ein leeres schließt nicht. In der
+ * Detailansicht führt eine Shell zurück, alles andere schließt das Detail.
+ */
+function closeEventOf(view: View, single: boolean, pane: Pane): ViewEvent | undefined {
+  if (!single) return { type: 'close', pane: pane.id }
+  if (view.kind === 'open') return pane.content ? { type: 'empty-pane', pane: pane.id } : undefined
+  return pane.content?.kind === 'shell' ? { type: 'leave' } : { type: 'close', pane: pane.id }
+}
+
 function closePane(frame: Frame, id: PaneId): Frame {
   const layout = layoutOf(frame.view)
-  if (!layout) return frame
-  const pane = layouts.paneById(layout, id)
+  const pane = layout && layouts.paneById(layout, id)
   if (!pane || pane.locked) return frame
-  if (layout.fixed && pane.content) return apply(frame, { type: 'empty-pane', pane: id })
-  const singleShell = pane.content?.kind === 'shell' && layout.root.kind === 'pane'
-  return apply(frame, singleShell ? { type: 'leave' } : { type: 'close', pane: id })
+  const event = closeEventOf(frame.view, layout.root.kind === 'pane', pane)
+  return event ? apply(frame, event) : frame
 }
 
 function unpark(frame: Frame): Frame {
@@ -443,13 +461,10 @@ function movePaneToSidebar(frame: Frame, pane: PaneId): Frame {
   const layout = retainedLayoutOf(frame)
   const moving = layout && layouts.paneById(layout, pane)
   if (!moving || moving.locked) return frame
-  const parked = frame.parked?.fixed
-    ? layouts.replace(frame.parked, pane, undefined)
-    : frame.parked && layouts.close(frame.parked, pane)
+  const parked = frame.parked && layouts.close(frame.parked, pane)
   if (frame.view.kind === 'detail' && frame.view.layout.active === pane)
     return apply({ ...frame, parked }, { type: 'close', pane })
   if (frame.view.kind !== 'open') return { ...frame, parked }
-  if (frame.view.layout.fixed) return apply(frame, { type: 'empty-pane', pane })
   return apply(frame, frame.view.layout.root.kind === 'pane' ? { type: 'leave' } : { type: 'close', pane })
 }
 
@@ -500,6 +515,16 @@ export function readingOf(content: Content | undefined): SessionId | undefined {
 /** Die Shell eines Feldes (terminal/42). */
 export function shellOf(content: Content | undefined): string | undefined {
   return content?.kind === 'shell' ? content.shell : undefined
+}
+
+/** Die Worktree-Kopie eines Tickets in einem Feld (worktree-management/23). */
+export function ticketCopyOf(content: Content | undefined): Extract<Content, { kind: 'ticketCopy' }> | undefined {
+  return content?.kind === 'ticketCopy' ? content : undefined
+}
+
+/** Die Datei eines Worktrees neben dem Ordner in einem Feld, nur zum Lesen (worktree-management/16). */
+export function worktreeFileOf(content: Content | undefined): Extract<Content, { kind: 'worktreeFile' }> | undefined {
+  return content?.kind === 'worktreeFile' ? content : undefined
 }
 
 /** Die Datei eines Feldes. */

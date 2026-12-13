@@ -1,10 +1,14 @@
+---
+stage: build
+---
+
 # 67: Terminalleistung in kontrollierten und echten Läufen messen
 
 **What to build:** Eine reproduzierbare Basislinie misst Eingabe, Ausgabe und Speicher bei kontrollierter Last sowie echter Claude-Arbeit auf den Zielplattformen.
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** ready-for-human
 
 Priorität P2. [Bestätigter Plan](../../terminal/research/terminal-session-p2-leistung-und-aufmerksamkeit.md).
 
@@ -16,7 +20,7 @@ Den historischen Linux-Versuch aus `terminal/51`, kontrollierte Last im App-Pfad
 
 - [ ] Für 1, 5 und 10 Terminals sind Leerlauf, Burst und kontrollierte Dauerlast belegt. Windows x64, macOS Apple Silicon und ein Linux-Smoke sind getrennt ausgewiesen.
 - [ ] Angebotener Durchsatz, verarbeitete Ausgabe, Backlog und Speicher werden neben Tastendruck bis sichtbarem Echo getrennt gemessen. Median und p95 erfassen. p99 mit ausgewiesener Stichprobe, sofern ausreichend Daten vorliegen.
-- [ ] Die Auswertung nennt beobachteten Verlust, eine Latenz- oder Speicherabweichung oder das Einhalten des vereinbarten Budgets. Sie hält ausdrücklich fest, ob ein interner ACK-Pilot gerechtfertigt ist.
+- [x] Die Auswertung nennt beobachteten Verlust, eine Latenz- oder Speicherabweichung oder das Einhalten des vereinbarten Budgets. Sie hält ausdrücklich fest, ob ein interner ACK-Pilot gerechtfertigt ist.
 
 ## Comments
 
@@ -79,3 +83,11 @@ Windows zeigt einen Latenzverstoß unter kontrollierter Mehrfachlast und eine la
 Lokale Rohdaten, Messhüllen und Auswertung unter `artifacts/windows-acceptance-4b0781fb/`: `controlled-results.jsonl`, `real-results.jsonl`, `real-task-results.json` und `windows-results-summary.json`.
 
 - Windows-Paketnachlauf: Der neue Helfer zeigte nach gezieltem Verlust des alten ConPTY-Helfers nach 2.355 ms wieder markierte Ausgabe. Quit mit weiterlaufender Session, Reattach und anschließendes „Session beenden“ sind als getrennte Paketfälle belegt. Die Leistungsmesswerte bleiben die Basiswerte vor dieser Reparatur. Siehe [terminal/57](57-prozessbaum-von-hand-pruefen.md).
+
+- 2026-12-12, Zweiter Windows-Vergleich auf `589b7634` mit echter ConPTY-Strecke, Ersatz-CLI und dem Renderer von `out-e2e-real`. Zehn Terminals, je fünf Paare kalt/warm, acht Sekunden Last mit höchstens 256 KiB/s je Terminal. Bis zum sichtbaren Echo lagen Median/p95 im Leerlauf bei 62,5/249,2 ms (112 bestätigt), unter Dauerlast bei 248,8/511,4 ms (83 bestätigt, 29 ohne Sichtbarkeitsnachweis binnen 900 ms). Vom Eingang in xterm bis zum Schreib-Callback betrug p95 0,4 bzw. 99,9 ms. Maximal 94.208 UTF-16-Einheiten je Verbindung warteten gleichzeitig. Alle 137.701.376 vom Erzeuger bestätigten Nutzbytes waren anhand ihrer Kennungen geordnet und ohne Duplikate erfasst, nach Phasenende war kein Callback offen. Ein verspäteter Quellenbericht wurde aus dem Testprofil nachgelesen. Unter Nebenlast lag schon der Leerlauf über dem Zielwert. Lokale Rohdaten in `artifacts/next/accounted.jsonl`. macOS und Linux fehlen weiterhin.
+
+- 2026-12-12, `npm run check` auf `8c9ba442` mit vier Vitest-Workern bestanden. 719 Dateien, 8.469 Tests bestanden, 34 übersprungen. Build, Einstiegsbudget und Qualität grün. `npm run quality:change -- --base 324d9e2c` ohne neuen Befund.
+
+- 2026-12-12, Zusatzprobe unter Windows auf `313e791e6`, Electron-Testbau mit echter ConPTY und nachgebauter CLI, 1920 × 1080, Nebenlast. [18 Phasen mit 1, 5 und 10 Terminals](../../technik/assets/feinschliff/terminal-67-windows-2026-12-12.jsonl), jeweils einmal kalt und warm. Die erste Fünfer-Reihe brach nach Leerlauf bei Runtime.evaluate ab. Die fehlenden Paare wurden mit jeweils frischem Prozess nachgeholt. Bei 5× Dauerlast waren am ersten Messende 6.302.891 UTF-16-Einheiten noch ohne Callback. Beim zweiten Messende waren es 9.252.030 aus dieser Phase. Bei 10× Leerlauf wurden dagegen in beiden Phasen alle 190 Einheiten verarbeitet und kein sichtbares Echo bestätigt. Das Messwerkzeug prüfte den Fokus der Eingabe, nicht die Sichtbarkeit des Fensters. Die Phasen trennten die Zähler vor dem vollständigen Abbau des Rückstands. Keine Addition der Rückstände, kein Nachweis verworfener Daten oder eines spezifischen ACK-Nutzens. Diese Zusatzprobe ersetzt nicht die fünf Wiederholungen der früheren Reihe.
+
+- 2026-12-12, [Gegenprobe mit Sichtbarkeits- und Fokusmessung](../../technik/assets/feinschliff/terminal-67-fokus-2026-12-12.jsonl). Gleicher Windows-Aufbau, fünf und zehn Terminals, je ein Warmlauf, Referenz und fünf Lastphasen mit je acht Sekunden bis 256 KiB/s pro Terminal. Alle 143.523.840 bestätigten Nutzbytes in Reihenfolge, keine doppelten Marker, keine offenen Schreib-Callbacks am Messende. Fünf Terminals: drei Phasen mit Fokus zu Beginn und Ende, 38 bestätigte Echos, 9 nicht binnen 900 ms bestätigt, Median/p95 114,6/206,9 ms. Zwei weitere Phasen begannen ohne Fensterfokus. Zehn Terminals: alle fünf Phasen mit Fokus zu Beginn und Ende, 50 bestätigte Echos, 10 nicht binnen 900 ms bestätigt, Median/p95 225,2/335,7 ms. Im Leerlauf 13 bestätigte Echos, 45,8/60,5 ms. Spitzen je Verbindung 57.344 und 81.920 UTF-16-Einheiten. Die Latenz liegt über dem Ziel, ohne nachgewiesenen dauerhaften Rückstand. Die unbestätigten Echos sind in den Quantilen nicht enthalten. Die Fokusprobe prüft Start und Ende, nicht ununterbrochenen Fokus.

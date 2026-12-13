@@ -7,7 +7,6 @@ import { mountWithApp } from '@tests/unit/mount'
 import type { Environment } from '@src/shared/environment'
 import { single } from '@src/renderer/src/frame/layout'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
-import EnvironmentDialogs from '@src/renderer/src/components/dialogs/EnvironmentDialogs.vue'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { startSessionDrag } from '@src/renderer/src/explorer/file-drag'
 import { useDragStore } from '@src/renderer/src/stores/drag'
@@ -271,51 +270,43 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   expect(switcher.anchor).toEqual({ origin: opener, element: heading, align: 'start' })
   expect(keyboard.defaultPrevented).toBe(true)
   expect(fieldHandler).not.toHaveBeenCalled()
-  const search = await vi.waitFor(() => {
-    const field = document.querySelector<HTMLInputElement>('.workspace-picker input[type="search"]')
-    expect(field).not.toBeNull()
-    return field!
-  })
+  // Erst den nachgeladenen Umschalter abwarten, dann Vue den Fokus setzen lassen.
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  const search = document.querySelector<HTMLInputElement>('.workspace-picker input[type="search"]')
+  expect(search).not.toBeNull()
   expect(document.activeElement).toBe(search)
-  search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  search!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   await flushPromises()
   expect(switcher.open).toBe(false)
   expect(document.activeElement).toBe(opener)
 })
 
-describe('Datei im festen Platz wählen (app-rahmen/58)', () => {
-  async function pickInFixedPane() {
+// Was die Suche mit dem Ziel tut (Platz füllen, verspätete Wahl verwerfen), prüft `AppSearch.files.test.ts` (suche/04).
+describe('Datei im freien Platz einer Vorlage wählen (app-rahmen/58)', () => {
+  async function pickInSlot() {
     const { wrapper } = await view()
     const main = useViewStore()
     const dialogs = useDialogsStore()
-    await main.switchWorkspace({ ...single('p1'), fixed: true })
+    await main.switchWorkspace({ ...single('p1'), durable: true })
     const pane = main.activePane!
     const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
     await chooser.trigger('click')
-    expect(dialogs.open).toEqual({ kind: 'search', target: { pane, owner: main.restorations } })
-    const chooseFile = async () => {
-      wrapper.getComponent(EnvironmentDialogs).vm.$emit('openFound', 'plan.md')
-      await flushPromises()
-      expect(dialogs.open).toBeUndefined()
-    }
-    return { main, pane, chooseFile }
+    return { main, pane, dialogs }
   }
 
-  it('füllt den Platz, in dem die Dateisuche geöffnet wurde', async () => {
-    const { main, pane, chooseFile } = await pickInFixedPane()
-    await chooseFile()
-    expect(main.panes).toEqual([{ kind: 'pane', id: pane, content: { kind: 'file', path: 'plan.md' } }])
+  it('öffnet die Suche mit „Dateien“ und dem Platz als Ziel', async () => {
+    const { main, pane, dialogs } = await pickInSlot()
+    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files', target: { pane, owner: main.restorations } })
   })
 
-  it('verwirft das verspätete Ergebnis nach dem Wechsel der Ansichtszuordnung', async () => {
-    const { main, pane, chooseFile } = await pickInFixedPane()
-    const previous = main.restorations
+  it('das Ziel veraltet mit dem Wechsel der Ansichtszuordnung', async () => {
+    const { main, pane, dialogs } = await pickInSlot()
+    const open = dialogs.open
+    const owner = open?.kind === 'app-search' ? open.target?.owner : undefined
     // Beim Speichern als Ansicht kann dieselbe Feld-ID eine neue Zuordnung bekommen.
     main.retainWorkspaceSlots()
-    expect(main.restorations).toBeGreaterThan(previous)
     expect(main.activePane).toBe(pane)
-
-    await chooseFile()
-    expect(main.panes).toEqual([{ kind: 'pane', id: pane }])
+    expect(main.restorations).toBeGreaterThan(owner!)
   })
 })

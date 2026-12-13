@@ -57,7 +57,7 @@ Aus welcher Oberfläche eine Session gestartet wurde: *App* (Claude Desktop), *V
 _Avoid_: Quelle, Client
 
 **Worktree**:
-Eine isolierte Arbeitskopie eines Ordners, in der eine oder mehrere Sessions arbeiten, ohne den Hauptordner zu berühren. Er hat einen *Besitzer* (das Ticket oder Feature, an dem er angelegt wurde, oder keinen) und eine *Umsetzung*: *Git* (`git worktree`, ab Werk neben dem Ordner unter `<Ordnername>.worktrees/<name>`) oder später *Kopie* (ohne Git). Der Besitzer steht im Branch-Namen (`minimap/<feature>/<nn-slug>`, `minimap/<feature>/feature`, `minimap/session-<kurz>`). Sein Zustand ist immer ein Wort: *sauber*, *ungespeicherte Änderungen*, *n Commits voraus*, *zusammengeführt*, *fehlt*. Minimap merged nie selbst; *Aufräumen* entfernt Worktree und Branch, nur wenn er zusammengeführt und sauber ist. Plan in `.scratch/worktree-management/spec.md`, Entscheidung zu `git` in [ADR 0016](docs/adr/0016-git-nur-fuer-worktrees.md).
+Eine isolierte Arbeitskopie eines Ordners, in der eine oder mehrere Sessions arbeiten, ohne den Hauptordner zu berühren. Er hat einen *Besitzer* (das Ticket oder Feature, an dem er angelegt wurde, oder keinen) und eine *Umsetzung*: *Git* (`git worktree`, ab Werk neben dem Ordner unter `<Ordnername>.worktrees/<name>`) oder später *Kopie* (ohne Git). Der Besitzer steht im Branch-Namen (`minimap/<feature>/<nn-slug>`, `minimap/<feature>/feature`, `minimap/session-<kurz>`). Sein Zustand ist immer ein Wort: *sauber*, *offene Änderungen*, *n Commits voraus*, *zusammengeführt*, *fehlt*. Minimap merged nie selbst; *Aufräumen* entfernt Worktree und Branch, nur wenn er zusammengeführt und sauber ist. Plan in `.scratch/worktree-management/spec.md`, Entscheidung zu `git` in [ADR 0016](docs/adr/0016-git-nur-fuer-worktrees.md).
 _Avoid_: Arbeitsbereich, Workspace, Sandbox, Kopie (allein; das ist eine Umsetzung)
 _English_: Worktree
 
@@ -80,6 +80,11 @@ _English_: Preparation
 Worktree und Branch entfernen, nur wenn er zusammengeführt und sauber ist und keine Session oder Shell in ihm läuft. Ignorierte Dateien darin nennt Minimap vorher in einer Rückfrage; einen fremd gesperrten Worktree räumt sie nicht auf. Minimap merged nie selbst.
 _Avoid_: Löschen, Entfernen (allein)
 _English_: Clean up
+
+**Worktree entfernen**:
+Nur den Ordner eines Worktrees entfernen, der Branch bleibt; bei *sauber* und *n Commits voraus*, wenn nichts offen ist und keine Session in ihm läuft. Für Worktrees, die nie *zusammengeführt* werden. Steckt der Inhalt eines Branches mit Commits voraus schon in der Basis (Squash-Merge), heißt sein Zustand *zusammengeführt (Squash)*, und *Aufräumen* löscht dann auch den Branch.
+_Avoid_: Aufräumen (das löscht auch den Branch), Löschen
+_English_: Remove worktree
 
 **Übernehmen**:
 Eine noch laufende fremde Session in die App holen. Es bleibt dieselbe Session, sie wird nicht neu gestartet.
@@ -235,9 +240,13 @@ Die Aufteilung der Felder im Workspace und die Auswahl des aktiven Felds. Mit ei
 _Avoid_: Split, geteilte Ansicht, Layout im Deutschen
 
 **Titelzeile**:
-Die oberste Zeile jedes Fensters (40 px), die Minimap selbst zeichnet, statt Titelleiste und Menüleiste des Systems: Menü (☰, nicht unter macOS), Knopf der Seitenleiste, Zurück und Vor, Umschalter des Ordners, „Projekt einrichten …“, Datei suchen und die Fensterknöpfe des Systems (`titleBarOverlay`; unter macOS die Ampel). Freie Stellen sind Ziehfläche. Entscheidung in ADR 0012, im Code `TitleBar.vue`.
+Die oberste Zeile jedes Fensters (40 px), die Minimap selbst zeichnet, statt Titelleiste und Menüleiste des Systems: Menü (☰, nicht unter macOS), Knopf der Seitenleiste, Zurück und Vor, Umschalter des Ordners, „Projekt einrichten …“, die Lupe der Suche, der Knopf der rechten Seitenleiste und die Fensterknöpfe des Systems (`titleBarOverlay`; unter macOS die Ampel). Freie Stellen sind Ziehfläche. Entscheidung in ADR 0012, im Code `TitleBar.vue`.
 _Avoid_: Kopfzeile (so hieß die frühere Leiste der Umgebung), Header, Titelleiste (die des Systems)
 _English_: title bar
+
+**Suche** (_English_: Search):
+Das Overlay für die ganze App, geöffnet mit Mod+K oder der Lupe in der Titelzeile: findet Sessions, Tickets, Dateien, Aktionen, Chats und Text im offenen Ordner und führt Befehle aus. Mod+F öffnet sie mit „Sessions“, `/` im Session-Baum ebenso; die Seitenleiste hat kein eigenes Suchfeld mehr. Filter auf Board, Feature Backlog und Inbox sind keine Suche, sie grenzen eine Ansicht ein; dort fokussiert Mod+F den Filter. Plan in `.scratch/suche/specs/app-suche.md`.
+_Avoid_: Befehlspalette, Command Palette, Quick Open (in der Oberfläche), Dateisuche für das Ganze
 
 **Studio** (_English_: Studio):
 Eine eigene Ansicht im Hauptbereich einer Umgebung mit Tableiste, in der Prototypen in einem eingebetteten Browser laufen; dort markiert der Nutzer Stellen, schreibt Rückmeldungen und übergibt sie als Auftrag an die Session des Prototyps, die in der rechten Seitenleiste steht. Plan in `.scratch/design-studio/spec.md`.

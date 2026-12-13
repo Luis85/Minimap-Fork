@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Session } from '@src/shared/session'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import SessionTree from '@src/renderer/src/components/sessions/SessionTree.vue'
@@ -51,7 +52,14 @@ async function twoShells() {
 const rowOf = (wrapper: VueWrapper, key: string) => wrapper.get(`[data-key="${key}"]`)
 
 describe('SessionTree: Gruppe „Terminals“ (terminal/45)', () => {
-  it('bleibt ohne Sessions und Treffer sichtbar und startet Shells über Plus und Rechtsklick', async () => {
+  it('das Plus startet in der Ansicht eines Worktrees die Shell in ihm (worktree-management/22)', async () => {
+    const wrapper = await tree([])
+    await useViewStore().navigate({ type: 'worktree', path: 'C:\\p\\app.worktrees\\a' })
+    await rowOf(wrapper, 'f:terminals').get('.add-terminal').trigger('click')
+    expect(useShellsStore().shells.map(({ worktree }) => worktree)).toEqual(['C:\\p\\app.worktrees\\a'])
+  })
+
+  it('bleibt ohne Sessions sichtbar und startet Shells über Plus und Rechtsklick', async () => {
     const wrapper = await tree([])
     const heading = rowOf(wrapper, 'f:terminals')
     const shells = useShellsStore()
@@ -62,13 +70,11 @@ describe('SessionTree: Gruppe „Terminals“ (terminal/45)', () => {
     expect(shells.shells).toHaveLength(1)
     expect(heading.attributes('aria-expanded')).toBe('true')
 
-    await wrapper.get('input[type="search"]').setValue('keine Treffer')
-    expect(wrapper.findAll('[role="treeitem"]').map((row) => row.attributes('data-key'))).toEqual(['f:terminals'])
     await heading.trigger('contextmenu')
     await flushPromises()
     expect(document.activeElement).toBe(wrapper.get('[role="menu"]').element)
     const items = wrapper.findAll('[role="menuitem"]')
-    expect(items.map((item) => item.text())).toEqual(['Neues Terminal'])
+    expect(items.map((item) => item.text())).toEqual(['Neues Terminal', 'Zuklappen'])
     await items[0]!.trigger('click')
     expect(shells.shells).toHaveLength(2)
   })
@@ -128,15 +134,20 @@ describe('SessionTree: Gruppe „Terminals“ (terminal/45)', () => {
     expect(rowOf(wrapper, 'f:terminals').attributes('aria-expanded')).toBe('false')
   })
 
-  it('die Suche findet Shells nach Titel; Enter im Suchfeld öffnet die erste', async () => {
+  it('/ auf einer Zeile öffnet die Suche mit „Sessions“; Tippen springt weiter im Baum (suche/07, Q27)', async () => {
     const wrapper = await tree()
-    const { shells } = await twoShells()
-    const search = wrapper.get('input[type="search"]')
-    await search.setValue('src')
-    const keys = wrapper.findAll('[role="treeitem"]').map((row) => row.attributes('data-key'))
-    expect(keys).toEqual(['f:terminals', 'sh:2'])
-    await search.trigger('keydown', { key: 'Enter' })
-    expect(shells.hasKeys('2')).toBe(true)
+    await twoShells()
+    const dialogs = useDialogsStore()
+    await rowOf(wrapper, 'f:loose').trigger('focus')
+    await rowOf(wrapper, 'f:loose').trigger('keydown', { key: '/' })
+    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'sessions' })
+    expect(wrapper.find('input[type="search"]').exists()).toBe(false)
+
+    dialogs.close('app-search')
+    await rowOf(wrapper, 'f:loose').trigger('keydown', { key: 't' })
+    await flushPromises()
+    expect(document.activeElement).toBe(rowOf(wrapper, 's:a').element)
+    expect(dialogs.open).toBeUndefined()
   })
 
   it('Rechtsklick auf eine offene Shell: „Terminal schließen“, ohne laufendes Programm ohne Rückfrage', async () => {

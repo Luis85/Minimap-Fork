@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tryFileSymlink } from '../../../file-symlink'
 import type { FilePreview } from '@src/shared/explorer'
 import type { WebContents } from 'electron'
+import type { PreviewRead } from '@src/main/explorer/preview'
+import { createImageResources } from '@src/main/page/image-resources'
+import { createFakeWebContents } from '@tests/unit/fake-window'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { createPreviewWatch, framedUpdates, watchPreview } from '@src/main/explorer/preview-watch'
 import { createPreviewTickets } from '@src/main/explorer/preview-tickets'
@@ -13,7 +16,7 @@ import { frameAddressOf, frameUrl } from '@src/shared/preview-frame'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 
 let environment: AbsolutePath
-let seen: FilePreview[]
+let seen: PreviewRead[]
 let close: (() => void) | undefined
 
 beforeEach(async () => {
@@ -33,7 +36,19 @@ const scopes = createWindowScopes(vi.fn())
 const log = { error: vi.fn(), info: vi.fn() }
 const tickets = createPreviewTickets()
 const { targetOf } = tickets
-const { showPreview } = createPreviewWatch({ files: environmentFiles, scopeOf: scopes.scopeOf, log, tickets })
+const images = createImageResources({
+  files: environmentFiles,
+  scopeOf: scopes.scopeOf,
+  rootsOf: () => [],
+  registry: { environmentOf: () => ({ path: environment, name: 'Projekt' }) }
+})
+const { showPreview, begin } = createPreviewWatch({
+  images,
+  files: environmentFiles,
+  scopeOf: scopes.scopeOf,
+  log,
+  tickets
+})
 
 function watch(path: EntryPath): void {
   close = watchPreview(environmentFiles, environment, path, (preview) => seen.push(preview), log, 20)
@@ -142,6 +157,21 @@ describe('watchPreview', () => {
 })
 
 describe('showPreview', () => {
+  it('meldet das Bild nur als Adresse und beendet sie mit dem Feld', async () => {
+    const page = createFakeWebContents()
+    const name = entryPath('bild.svg')
+    await writeFile(join(environment, name), '<svg/>')
+    showPreview(environment, 'p1', name, page)
+    close = () => scopes.endScopeOf(page)
+    await vi.waitFor(() => expect(page.send).toHaveBeenCalledOnce())
+    const { preview } = page.send.mock.calls[0]![1] as { preview: FilePreview }
+    expect(preview).toEqual({ kind: 'image', url: expect.stringMatching(/^minimap-image:/) })
+    if (preview.kind !== 'image') return
+    expect((await images.respond(preview.url)).status).toBe(200)
+    showPreview(environment, 'p1', undefined, page)
+    expect(await images.respond(preview.url)).toEqual({ status: 404 })
+  })
+
   it('sieht nach dem Ende des Fenster-Bereichs nicht mehr nach', async () => {
     await writeFile(join(environment, 'a.txt'), 'eins')
     const send = vi.fn()
@@ -180,6 +210,41 @@ describe('showPreview', () => {
     await new Promise((done) => setTimeout(done, 700))
     expect(slotsOf('b.txt')).toEqual(['p7'])
     scopes.endScopeOf(contents)
+  })
+
+  it('liest mit einem Worktree als Wurzel die Datei dort, nicht die der Umgebung (worktree-management/23)', async () => {
+    const worktree = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'minimap-worktree-'))))
+    try {
+      await writeFile(join(environment, 'a.md'), 'Hauptordner')
+      await writeFile(join(worktree, 'a.md'), 'Worktree')
+      const send = vi.fn()
+      const contents = { isDestroyed: () => false, send } as unknown as WebContents
+      showPreview(worktree, 'p2', entryPath('a.md'), contents)
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+      expect(send.mock.calls[0]![1]).toMatchObject({ slot: 'p2', path: 'a.md', preview: { text: 'Worktree' } })
+      showPreview(worktree, 'p2', undefined, contents)
+      scopes.endScopeOf(contents)
+    } finally {
+      await rm(worktree, { recursive: true, force: true })
+    }
+  })
+
+  it('`begin`: Eine spätere Meldung desselben Feldes macht eine noch wartende Anfrage ungültig', () => {
+    const contents = { isDestroyed: () => false, send: vi.fn() } as unknown as WebContents
+    const first = begin(contents, 'p3')
+    expect(first()).toBe(true)
+    // Das Feld schließt, während der Hauptprozess noch die Kopie sucht.
+    showPreview(environment, 'p3', undefined, contents)
+    expect(first()).toBe(false)
+    const second = begin(contents, 'p3')
+    const third = begin(contents, 'p3')
+    expect(second()).toBe(false)
+    expect(third()).toBe(true)
+    // Ein anderes Feld zählt nicht.
+    begin(contents, 'p4')
+    expect(third()).toBe(true)
+    scopes.endScopeOf(contents, 'reload')
+    expect(third()).toBe(false)
   })
 
   /** Die Adresse des Rahmens im letzten Update an die Seite. */

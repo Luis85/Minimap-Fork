@@ -17,6 +17,7 @@ import {
   type LayoutNode,
   type NodePath
 } from '../frame/layout'
+import { paneShowing } from '../frame/pane-showing'
 import { fromStored, refresh, storedPaneCount, type Resolve } from '../frame/layout-memory'
 import { edgeDropBox, moveToEdge, splitAtEdge, type DropTarget } from '../frame/edge-drop'
 import type { StoredLayout } from '../../../shared/contract/stored-layout'
@@ -40,9 +41,6 @@ import { createViewTransitions, type WorkspaceHistory } from '../frame/view-tran
 import type { LineTarget } from '../preview/line-target'
 import type { View } from '../frame/view-history'
 import { arrange, sideFor } from '../sessions/split-view'
-import { createFixedPlacement } from '../composables/use-fixed-placement'
-import { m } from '../composables/use-i18n'
-import { paneShowing } from '../frame/fixed-layout'
 import { useLeaveGuardsStore } from './leave-guards'
 import type { SessionId } from '../../../shared/brands'
 
@@ -143,7 +141,7 @@ export const useViewStore = defineStore('view', () => {
     for (const listener of [...listeners]) listener(change)
   }
 
-  const { navigate, switchWorkspace, confirmWorkspace } = createViewTransitions({
+  const { navigate, switchWorkspace } = createViewTransitions({
     frameNow,
     commit,
     guards,
@@ -173,9 +171,6 @@ export const useViewStore = defineStore('view', () => {
 
   /** Die Anordnung der offenen Ansicht. */
   const layout = computed(() => layoutOf(view.value))
-  const placeFixed = createFixedPlacement(frameNow, (before, after) =>
-    confirmWorkspace(before, after, () => commit(after))
-  )
   /** Die Anordnung des Fensters, gezeigt oder behalten. */
   const arrangement = computed(() => arrangementOf(frameNow()))
   const detail = computed(() => (view.value.kind === 'detail' ? activePaneOf(view.value) : undefined))
@@ -241,6 +236,16 @@ export const useViewStore = defineStore('view', () => {
   /** Was das Feld zeigt. */
   function contentOf(pane: PaneId | undefined): Content | undefined {
     return pane === undefined || !layout.value ? undefined : paneById(layout.value, pane)?.content
+  }
+
+  /**
+   * Ob das Feld ein ✕ „Feld schließen“ hat: in einer Teilung immer, allein im
+   * Vollbild, wenn es etwas zeigt (es bleibt leer stehen), sonst eine Shell.
+   */
+  function canClosePane(pane: PaneId | undefined): boolean {
+    if (pane === undefined) return false
+    const content = contentOf(pane)
+    return isSplit.value || (view.value.kind === 'open' ? content !== undefined : content?.kind === 'shell')
   }
 
   /** Das Feld mit der Session, als Terminal oder Leseansicht. */
@@ -340,11 +345,6 @@ export const useViewStore = defineStore('view', () => {
    * behaltene Anordnung kommt dabei zurück.
    */
   function open(content: Content): Promise<boolean> {
-    if (arrangement.value?.fixed)
-      return placeFixed({
-        content,
-        label: content.kind === 'file' ? content.path : m().environment.split.openBeside
-      }).then((pane) => pane !== undefined)
     return navigate([{ type: 'unpark' }, { type: 'open', content, edge: side() }])
   }
 
@@ -372,7 +372,11 @@ export const useViewStore = defineStore('view', () => {
     const content: Content = { kind: 'file', path }
     const beside = detail.value?.content !== undefined && detail.value.content.kind !== 'file'
     const shown = beside ? await navigate({ type: 'split', edge: side(), content }) : await open(content)
-    if (!shown || !target) return
+    if (shown && target) jumpTo(path, target)
+  }
+
+  /** Das Feld, das die Datei zeigt (zuerst das aktive), springt zu `target`. */
+  function jumpTo(path: string, target: LineTarget): void {
     const pane = activeFile.value === path ? activePane.value : paneOfFile(path)
     if (pane !== undefined) jumps.value = new Map(jumps.value).set(pane, { ...target, path })
   }
@@ -407,20 +411,16 @@ export const useViewStore = defineStore('view', () => {
   /**
    * „Rechts daneben öffnen“ und „Darunter öffnen“: die Datei im neuen Feld neben
    * dem aktiven, ohne zu ziehen (U20). Zeigt der Hauptbereich nichts, öffnet sie
-   * sich dort.
+   * sich dort. Mit `target` springt das neue Feld zu dieser Zeile, wie bei
+   * `showFile` (suche/06: Mod+Enter auf einer Fundstelle).
    */
-  function showFileBeside(path: string, edge: Edge = 'right'): void {
-    if (arrangement.value?.fixed) {
-      void placeFixed({
-        content: { kind: 'file', path },
-        label: path,
-        target: { pane: activePane.value ?? 'root', edge }
-      })
-      return
-    }
-    if (detail.value) return void navigate({ type: 'split', edge, content: { kind: 'file', path } })
-    if (!arrangement.value) return void showFile(path)
-    void navigate([{ type: 'unpark' }, { type: 'split', edge, content: { kind: 'file', path } }])
+  function showFileBeside(path: string, edge: Edge = 'right', target?: LineTarget): void {
+    const content: Content = { kind: 'file', path }
+    if (!detail.value && !arrangement.value) return void showFile(path, target)
+    const shown = detail.value
+      ? navigate({ type: 'split', edge, content })
+      : navigate([{ type: 'unpark' }, { type: 'split', edge, content }])
+    if (target) void shown.then((done) => done && jumpTo(path, target))
   }
 
   /**
@@ -436,14 +436,9 @@ export const useViewStore = defineStore('view', () => {
     return pane !== undefined && !before.has(pane) ? pane : undefined
   }
 
-  /** Teilt ein Feld aus seinem Menü oder per Kürzel; beim Detail prüft die feste Anordnung den Platz. */
+  /** Teilt ein Feld aus seinem Menü oder per Kürzel. */
   function splitPane(edge: 'right' | 'bottom', pane = activePane.value): void {
     if (pane === undefined) return
-    if (detail.value?.id === pane && arrangement.value?.fixed) {
-      const words = m().environment.pane
-      void placeFixed({ label: edge === 'right' ? words.splitRight : words.splitDown, target: { pane, edge } })
-      return
-    }
     void navigate({ type: 'split', pane, edge })
   }
 
@@ -486,7 +481,7 @@ export const useViewStore = defineStore('view', () => {
   /** Eine automatisch verschwundene Ressource lässt einen dauerhaften Platz frei. */
   function keepMissing(panes: readonly PaneId[]): boolean {
     const current = layout.value
-    if (!current?.fixed && !current?.durable) return false
+    if (!current?.durable) return false
     changeLayout((layout) => panes.reduce(withoutResolvedContent, layout))
     return true
   }
@@ -543,6 +538,7 @@ export const useViewStore = defineStore('view', () => {
     /** Nur zum Lesen: Ändern geht über `hover`. */
     hovering: computed(() => hovering.value),
     contentOf,
+    canClosePane,
     paneOfSession,
     paneOfFile,
     sessionsInPanes,
@@ -558,7 +554,6 @@ export const useViewStore = defineStore('view', () => {
     takeJump,
     showFileBeside,
     showFileAt,
-    placeFixed,
     fillPane,
     splitAt,
     previewEdge: (target: DropTarget, moved?: PaneId, content?: Content) =>

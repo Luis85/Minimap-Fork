@@ -81,6 +81,9 @@ nordlicht(({ openProject }) => {
     const [shell] = await kept()
     await find('.shell-pane .bar button.close-pane').click()
     await expect(findAll('.shell-pane')).toHaveCount(0)
+    // Das Feld war das einzige: Es bleibt leer stehen.
+    await expect(findAll('.empty-pane')).toHaveCount(1)
+    await goTo('backToGrid')
     await expect(find('.raster > article.shell .state-word')).toHaveText('offen', innerText)
     expect(await kept()).toEqual([shell])
 
@@ -98,6 +101,8 @@ nordlicht(({ openProject }) => {
     await newShell()
     await goTo('closePane')
     await expect(findAll('.shell-pane')).toHaveCount(0)
+    await expect(findAll('.empty-pane')).toHaveCount(1)
+    await goTo('backToGrid')
     await expect(find('.raster > article.shell .state-word')).toHaveText('offen', innerText)
   })
 })

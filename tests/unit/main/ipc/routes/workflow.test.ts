@@ -123,6 +123,7 @@ beforeEach(() => {
   )
   const parts = {
     files,
+    images: { forPage: () => ({}) },
     board,
     appData: fakeAppData(),
     appFiles: { file: (...parts: string[]) => ['/profil', ...parts].join('/') },

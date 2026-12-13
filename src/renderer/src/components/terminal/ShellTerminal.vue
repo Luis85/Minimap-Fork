@@ -104,7 +104,7 @@ let stream: 'waiting' | 'replay' | 'live' = 'live'
 function keysHeldElsewhere(): boolean {
   if (holdsFocus(props.target?.closest('.shell-pane'))) return true
   const kind = dialogs.open?.kind
-  return kind === 'rename' || kind === 'rename-shell' || kind === 'search' || drag.pickerOpen
+  return kind === 'rename' || kind === 'rename-shell' || kind === 'app-search' || drag.pickerOpen
 }
 
 /** Die Tastatur nur im aktiven Feld. */
@@ -206,12 +206,15 @@ async function start(): Promise<void> {
     const entry = shells.byId(shellId)
     const retained = entry?.fromReload
     const folder = entry?.startIn
+    // Im Worktree (worktree-management/22): Den Ordner prüft der Hauptprozess gegen die Worktrees der Umgebung.
+    const worktree = entry?.worktree
     const size = { cols: terminal.cols, rows: terminal.rows }
     const result = await api.shell.open({
       shellId,
       size,
       connection,
       ...(folder ? { folder } : {}),
+      ...(worktree ? { worktree } : {}),
       ...(retained && { retained })
     })
     if (!currentMount()) return

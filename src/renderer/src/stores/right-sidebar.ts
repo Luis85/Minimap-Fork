@@ -6,7 +6,6 @@ import { sessionByAnyId, type Session } from '../../../shared/session'
 import type { SidebarDragItem } from '../explorer/file-drag'
 import type { Content } from '../frame/layout'
 import { followSessionList } from '../frame/sidebar-follow'
-import { m } from '../composables/use-i18n'
 import { canOpen } from '../sessions/session-facts'
 import { latest } from '../util/latest'
 import { useDrawerStore } from './drawer'
@@ -94,8 +93,9 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     drawer.revealRight()
   }
 
+  /** Wie jedes „Neues Terminal“: in der Ansicht eines Worktrees in ihm (worktree-management/22). */
   function createShell(): void {
-    showShell(shells.create())
+    showShell(shells.create(shells.startHere()))
   }
 
   async function createSession(): Promise<void> {
@@ -113,18 +113,14 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     }
   }
 
-  async function placeInWorkspace(
+  function placeInWorkspace(
     content: SidebarContent,
     target: WorkspaceDestination | undefined,
     valid: () => boolean
-  ) {
+  ): Promise<boolean> {
     if (!target) return view.open(content)
     if ('slot' in target) return view.fillPane(target.slot, content, valid)
-    if (view.arrangement?.fixed) {
-      const pane = await view.placeFixed({ content, target, label: m().sidebar.toWorkspace })
-      return pane !== undefined
-    }
-    return view.splitAt(target, content) !== undefined
+    return Promise.resolve(view.splitAt(target, content) !== undefined)
   }
 
   async function toWorkspace(target?: WorkspaceDestination): Promise<boolean> {

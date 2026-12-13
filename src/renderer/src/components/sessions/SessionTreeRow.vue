@@ -12,12 +12,10 @@ import { useMessages } from '../../composables/use-i18n'
 import type { TreeNode, TreeRow } from '../../sessions/session-tree'
 import { collapsedSessionActivity } from '../../sessions/tree-activity'
 import { statusClass } from '../../sessions/status'
-import MarkedText from './MarkedText.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{
   row: TreeRow<Session>
-  query: string
   /** Trägt den wandernden Tabindex. */
   active: boolean
   current: boolean
@@ -129,22 +127,18 @@ function ticketClicked(event: MouseEvent): void {
     </span>
     <AppIcon v-if="node.kind === 'shell'" name="terminal" class="shell-icon small" />
     <span class="title">
-      <template v-if="entryTitle !== undefined">
-        <MarkedText :text="entryTitle" :query="query" />
-        <span v-if="sessionSuffix" class="in-field-label"> · {{ sessionSuffix }}</span>
-      </template>
+      <template v-if="entryTitle !== undefined"
+        >{{ entryTitle }}<span v-if="sessionSuffix" class="in-field-label"> · {{ sessionSuffix }}</span></template
+      >
       <template v-else-if="node.kind === 'ticket'">
         <template v-if="node.featureTitle">{{ node.featureTitle }} › </template>
         <span class="number">{{ node.ticket.number }}</span>
-        {{ ' '
-        }}<span class="ticket-title" @click="ticketClicked"
-          ><MarkedText :text="node.ticket.title" :query="query"
-        /></span>
+        {{ ' ' }}<span class="ticket-title" @click="ticketClicked">{{ node.ticket.title }}</span>
       </template>
       <template v-else-if="node.kind === 'fold'">{{ t.sidebar.ended(node.children.length) }}</template>
       <template v-else>{{ node.title }}</template>
     </span>
-    <span v-if="busy" class="busy-label"><span class="spinner" aria-hidden="true"></span>{{ busy }}</span>
+    <span v-if="busy" class="busy-label"><span class="spinner small" aria-hidden="true"></span>{{ busy }}</span>
     <span v-if="dotClass" :class="dotClass" aria-hidden="true"></span>
     <button
       v-if="node.kind === 'terminals'"
@@ -230,13 +224,6 @@ function ticketClicked(event: MouseEvent): void {
 .kind-fold {
   color: var(--hidden);
   font-size: var(--text-s);
-}
-
-/* Der Kreis selbst: `.spinner` in styles/utilities.css. */
-.spinner {
-  width: 12px;
-  height: 12px;
-  box-sizing: border-box;
 }
 
 /* Solange etwas läuft, steht das Wort gleich hinter dem Titel; der Punkt bleibt rechts. */

@@ -1,0 +1,20 @@
+{
+  "comment": "„Erneut versuchen“ nach einem Zeitlimit beim Entfernen (worktree-management/18). `status`: Ausgabe von `git status --porcelain=v2 --branch -z --untracked-files=all`, `\\u0000` trennt; `deletions`: Anzahl gelöschter Dateien, null bei sonstigen Änderungen oder Fehler. `step`: der nächste Schritt aus den Tatsachen.",
+  "status": [
+    { "name": "nur gelöschte Dateien", "output": "# branch.oid abc\u0000# branch.head x\u00001 .D N... 100644 100644 000000 aaa aaa f1.txt\u00001 .D N... 100644 100644 000000 bbb bbb f 2.txt\u0000", "deletions": 2 },
+    { "name": "nichts offen", "output": "# branch.oid abc\u0000# branch.head x\u0000", "deletions": 0 },
+    { "name": "eine neue Datei", "output": "# branch.oid abc\u0000# branch.head x\u00001 .D N... 100644 100644 000000 aaa aaa f1.txt\u0000? neu.txt\u0000", "deletions": null },
+    { "name": "eine geänderte Datei", "output": "# branch.oid abc\u0000# branch.head x\u00001 .M N... 100644 100644 100644 aaa aaa f1.txt\u0000", "deletions": null },
+    { "name": "eine vorgemerkte Löschung", "output": "# branch.oid abc\u0000# branch.head x\u00001 D. N... 100644 000000 000000 aaa 000 f1.txt\u0000", "deletions": null },
+    { "name": "unlesbar", "output": "fatal: not a git repository", "deletions": null }
+  ],
+  "step": [
+    { "name": "Git führt ihn nicht mehr", "facts": { "listed": false, "linked": false, "deletions": null, "held": true, "otherPrunable": true }, "expected": "done" },
+    { "name": "alles sauber, ohne --force", "facts": { "listed": true, "linked": true, "deletions": 0, "held": false, "otherPrunable": true }, "expected": "remove" },
+    { "name": "nur gelöschte Dateien, nichts hält: --force", "facts": { "listed": true, "linked": true, "deletions": 1, "held": false, "otherPrunable": true }, "expected": "force" },
+    { "name": "darin etwas neu oder geändert", "facts": { "listed": true, "linked": true, "deletions": null, "held": false, "otherPrunable": false }, "expected": "changed" },
+    { "name": "eine Session oder Shell darin", "facts": { "listed": true, "linked": true, "deletions": 1, "held": true, "otherPrunable": false }, "expected": "running" },
+    { "name": ".git fehlt, prune nähme nur ihn", "facts": { "listed": true, "linked": false, "deletions": null, "held": false, "otherPrunable": false }, "expected": "prune" },
+    { "name": ".git fehlt, prune nähme andere mit", "facts": { "listed": true, "linked": false, "deletions": null, "held": false, "otherPrunable": true }, "expected": "changed" }
+  ]
+}

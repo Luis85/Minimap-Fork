@@ -2,7 +2,7 @@
 /**
  * Die modalen Dialoge über dem Hauptbereich (EnvironmentView.vue): der offene
  * aus `dialogs.open` (Vorlage für eine Session mit Datei, „Neue Session“,
- * Umbenennen, Dateisuche; die des Boards zeigt WorkflowView.vue), darüber die
+ * Umbenennen; die Suche zeigt App.vue, die des Boards WorkflowView.vue), darüber die
  * Rückfragen (`dialogs.confirm`) und die Fragen beim Bearbeiten. Dazu die des
  * Worktrees: Vorlage zum Zusammenführen, die Rückfrage vor einem Start in einem
  * belegten Worktree und die Rückfragen beim Aufräumen (worktree-management/05,
@@ -26,14 +26,9 @@ import TemplatePicker from '../workflow/TemplatePicker.vue'
 import type { NewSessionRequest } from '../../../../shared/new-session'
 import { presetSubject, type SessionLink } from '../../sessions/dialog-preset'
 
-// Die Dateisuche erst beim ersten Öffnen laden: Sie gehört nicht zum ersten Bild (Budget des Einstiegs).
-const FileSearch = defineAsyncComponent(() => import('../search/FileSearch.vue'))
 const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
-const WorkspaceCapacityDialog = defineAsyncComponent(() => import('./WorkspaceCapacityDialog.vue'))
 // Der Dialog „Autopilot“ (always-on-agents/08): erst beim ersten Öffnen.
 const AutopilotDialog = defineAsyncComponent(() => import('./AutopilotDialog.vue'))
-
-const emit = defineEmits<{ openFound: [path: string] }>()
 
 const store = useSessionsStore()
 const dialogs = useDialogsStore()
@@ -106,16 +101,6 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     :shell-id="open.shellId"
     @close="dialogs.close('rename-shell')"
   />
-  <FileSearch
-    v-else-if="open?.kind === 'search'"
-    @close="dialogs.close('search')"
-    @open="(path) => emit('openFound', path)"
-  />
   <AutopilotDialog v-else-if="open?.kind === 'autopilot'" @close="dialogs.close('autopilot')" />
-  <WorkspaceCapacityDialog
-    v-else-if="open?.kind === 'workspace-capacity'"
-    :request="open.request"
-    @answer="dialogs.answerCapacity"
-  />
   <EnvironmentQuestions />
 </template>

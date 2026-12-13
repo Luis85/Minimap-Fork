@@ -66,7 +66,7 @@ export const canvas = {
   }),
   /**
    * Der neue Stand von Dateiknoten, je Pfad wie im Knoten. Zuerst alle, danach
-   * die geänderten, je Datei ein Ereignis (eine Vorschau kann 20 MiB groß sein).
+   * die geänderten, je Datei ein Ereignis. Ein Bild trägt nur seine Adresse.
    * Die Oberfläche setzt den Stand je Datei.
    */
   files: event('canvas.files', v.object({ slot, files: v.record(v.string(), canvasFilePreview) }))

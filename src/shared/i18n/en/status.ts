@@ -53,6 +53,7 @@ export const status: StatusMessages = {
   },
   originBackgroundHint: 'Running in the background.',
   originUnknown: 'Origin unknown.',
+  ending: 'ending …',
   stopPhase: {
     checking: 'Minimap is checking whether the session is still running …',
     confirming: 'Waiting for confirmation …',

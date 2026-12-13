@@ -253,13 +253,8 @@ describe('FilePreview', () => {
     })
 
     it('zeigt ein Bild als <img>', async () => {
-      URL.createObjectURL = vi.fn(() => 'blob:bild')
-      URL.revokeObjectURL = vi.fn()
-      const { wrapper } = await open(
-        { kind: 'image', mimeType: 'image/png', data: new Uint8Array([1]) },
-        { path: 'a.png' }
-      )
-      expect(wrapper.get('.image img').attributes('src')).toBe('blob:bild')
+      const { wrapper } = await open({ kind: 'image', url: 'minimap-image://bild/' }, { path: 'a.png' })
+      expect(wrapper.get('.image img').attributes('src')).toBe('minimap-image://bild/')
       await wrapper.get('.image img').trigger('error')
       expect(wrapper.get('.nothing .notice').text()).toBe('Das Bild ließ sich nicht anzeigen.')
     })

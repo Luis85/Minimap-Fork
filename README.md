@@ -144,7 +144,19 @@ npm run test:e2e
 npm run screenshots
 ```
 
-`npm run check` verifies dependencies, formatting, types, oxlint and ESLint, the unit tests (four Vitest projects: `node`, `lint`, `dom`, `ssr`), a build with the entry budget (`npm run budget`) and fallow, and lists the skipped tests with reasons after the unit tests. fallow fails the run on dead code, import cycles and crossed architecture boundaries; duplication, complexity and CRAP are only reported. CI runs the same checks on macOS and Windows for every pull request. `npm run check:full` adds the PTY conformance suite (`test:pty`), the browser smoke test (`test:web`, needs `npx playwright install chromium webkit` once), E2E and then builds, checks and starts the package of the system it runs on: on Windows `build:win` with `scripts/package/check-win-package.mjs` and `scripts/package/smoke-win-package.mjs`, on Linux `build:linux` with `scripts/package/check-linux-package.mjs` and `scripts/package/smoke-linux-package.mjs` (needs a display or `xvfb-run`). On macOS the package step is skipped for now (`technik/45`). `npm run test:e2e` verifies the flows in Electron in four stages: with a simulated platform, with the real platform and a simulated `claude`, and twice for the language. `npm run screenshots` updates the six images in `docs/screenshots/` after a successful run of the first stage. Stages, tools and CI are described in the [Electron testing documentation](docs/electron-testing.md).
+`npm run check` verifies dependencies, formatting, types, oxlint and ESLint, the unit tests (four Vitest projects: `node`, `lint`, `dom`, `ssr`), a build with the entry budget (`npm run budget`) and fallow, and lists the skipped tests with reasons after the unit tests. fallow fails the run on dead code, import cycles and crossed architecture boundaries; duplication, complexity and CRAP are only reported. CI runs the same checks on macOS and Windows for every pull request.
+
+`npm run check:full` adds the PTY conformance suite (`test:pty`), the browser smoke test (`test:web`, run `npx playwright install chromium webkit` once) and E2E. It then builds, checks and starts the package for the current system.
+
+| System | Build | Package check | Smoke test |
+| --- | --- | --- | --- |
+| macOS (Apple silicon) | `build:mac` | `scripts/package/check-mac-package.mjs` | `scripts/package/smoke-mac-package.mjs` |
+| Windows x64 | `build:win` | `scripts/package/check-win-package.mjs` | `scripts/package/smoke-win-package.mjs` |
+| Linux x64 | `build:linux` | `scripts/package/check-linux-package.mjs` | `scripts/package/smoke-linux-package.mjs` |
+
+On a Mac the check covers the executable, Electron fuses, `app.asar`, licenses and native terminal module with its helper. It starts `dist/mac-arm64/Minimap.app` without installing it. The smoke tests use a fresh profile and a simulated `claude`, read a line from the attached terminal and check that the app exits. Linux needs a display or `xvfb-run`.
+
+`npm run test:e2e` verifies the flows in Electron in four stages: with a simulated platform, with the real platform and a simulated `claude`, and twice for the language. `npm run screenshots` updates the six images in `docs/screenshots/` after a successful run of the first stage. Stages, tools and CI are described in the [Electron testing documentation](docs/electron-testing.md).
 
 ## License and notes
 

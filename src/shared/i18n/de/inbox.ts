@@ -1,9 +1,13 @@
+import { searchTools } from './inbox-search'
+import { view } from './inbox-view'
 import { chatWrites } from './inbox-chat-writes'
 import { delivery } from './inbox-delivery'
 
 import { questions } from './inbox-questions'
 
 export const inbox = {
+  searchTools,
+  view,
   chatWrites,
   delivery,
   transcript: {
@@ -31,15 +35,24 @@ export const inbox = {
   title: 'Inbox',
   agents: 'Agenten',
   settings: 'Einstellungen',
-  newChat: 'Neuer Chat',
+  newChat: 'Neue Unterhaltung',
   newAgent: 'Agent anlegen',
-  filters: { needs: 'Braucht dich', unread: 'Ungelesen', all: 'Alle', archive: 'Archiv' },
+  filters: {
+    running: 'In Arbeit',
+    failed: 'Fehlgeschlagen',
+    later: 'Vertagt',
+    halted: 'Angehalten',
+    needs: 'Braucht dich',
+    unread: 'Ungelesen',
+    all: 'Alle',
+    archive: 'Archiv'
+  },
   filterLabel: 'Filter',
-  search: 'Chats durchsuchen',
+  search: 'Nachrichten durchsuchen',
   noMatches: 'Keine Treffer',
-  noChats: 'Keine Chats',
-  noSelection: 'Kein Chat gewählt',
-  chats: 'Chats',
+  noChats: 'Keine Unterhaltungen',
+  noSelection: 'Keine Unterhaltung ausgewählt',
+  chats: 'Unterhaltungen',
   back: 'Zurück zur Liste',
   details: 'Details',
   closeDetails: 'Details schließen',

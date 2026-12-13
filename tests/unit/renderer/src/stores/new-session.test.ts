@@ -74,6 +74,47 @@ describe('„In Minimap bestätigen“', () => {
     expect(mainView.view.kind).toBe('starting')
   })
 
+  it.each([false, true])(
+    'nur das eigene gescheiterte Start-Terminal wartet auf „Neu verbinden“ (fremd: %s)',
+    async (foreign) => {
+      newSessions.follow()
+      failed(trust)
+      newSessions.confirmNewSession()
+      const requestId = terminals.newSession!.requestId
+      api.newSession.start.mockResolvedValueOnce({ ok: false, failure: { kind: 'cli-failed', message: 'Fehler' } })
+      newSessions.startInTerminal({ cols: 80, rows: 24 })
+      api.emit('newSession.terminalExit', {
+        requestId: requestId + Number(foreign),
+        exit: { kind: 'host-lost', restartBlocked: true }
+      })
+      await vi.waitFor(() => expect(terminals.newSession?.failure).toBeDefined())
+      expect(api.terminal.reconnect).not.toHaveBeenCalled()
+      expect(terminals.newSession?.build.restartBlocked).toBe(foreign ? undefined : true)
+      if (foreign) return
+      await newSessions.retryNewSession()
+      expect(api.terminal.reconnect).toHaveBeenCalledOnce()
+      expect(terminals.newSession?.inTerminal).toBe(true)
+      expect(terminals.newSession?.requestId).not.toBe(requestId)
+      expect(terminals.newSession?.build.restartBlocked).toBeUndefined()
+      expect(api.newSession.start).toHaveBeenCalledOnce()
+    }
+  )
+
+  it('bei gelungener Bestätigung startet der Verlust des Helfers keine zweite Session', async () => {
+    newSessions.follow()
+    failed(trust)
+    newSessions.confirmNewSession()
+    const requestId = terminals.newSession!.requestId
+    api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('neu') })
+    newSessions.startInTerminal({ cols: 80, rows: 24 })
+    api.emit('newSession.terminalExit', { requestId, exit: { kind: 'host-lost', restartBlocked: true } })
+    await vi.waitFor(() => expect(terminals.newSession).toBeUndefined())
+    expect(terminals.openIds).toEqual(['neu'])
+    expect(terminals.builds.get(sid('neu'))?.restartBlocked).toBeUndefined()
+    expect(api.terminal.reconnect).not.toHaveBeenCalled()
+    expect(api.newSession.start).toHaveBeenCalledOnce()
+  })
+
   it('tut nichts bei einem anderen Fehler oder offenem Dialog', () => {
     failed({ kind: 'cli-failed', message: 'geht nicht' })
     newSessions.confirmNewSession()
@@ -104,6 +145,29 @@ describe('„In Minimap bestätigen“', () => {
     expect(drawer.rightDrawerVisible).toBe(true)
     expect(mainView.arrangement).toEqual(workspace)
     expect(mainView.paneOfSession(sid('neu'))).toBeUndefined()
+  })
+})
+
+describe('Gleichzeitige Starts', () => {
+  it('die Session in der rechten Seitenleiste lässt den laufenden Start im Vollbild unberührt', async () => {
+    const sidebar = useRightSidebarStore()
+    let finish!: () => void
+    api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('rechts') }).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve({ ok: true, sessionId: sid('mitte') })
+      })
+    )
+    const right = sidebar.createSession()
+    const main = newSessions.startNewSession()
+    const requestId = terminals.newSession!.requestId
+    await right
+    expect(sidebar.terminalId).toBe('rechts')
+    expect(mainView.newSessionShown).toBe(true)
+    expect(terminals.newSession?.requestId).toBe(requestId)
+    finish()
+    await main
+    expect(mainView.activeTerminal).toBe('mitte')
+    expect(sidebar.terminalId).toBe('rechts')
   })
 })
 
@@ -163,6 +227,19 @@ describe('„Neue Session“ im leeren Feld (app-rahmen/38)', () => {
     await newSessions.startInPane('p2')
     expect(mainView.view.kind).toBe('starting')
     expect(terminals.newSession?.inTerminal).toBe(true)
+  })
+
+  it('steht der Worktree halb, geht der Start ins Vollbild mit „Worktree unvollständig“, ohne Meldung im Feld (worktree-management/17)', async () => {
+    api.newSession.start.mockResolvedValue({
+      ok: false,
+      failure: { kind: 'worktree-incomplete', message: 'Git hat den Worktree nicht fertig angelegt.' },
+      incomplete: '/repo.worktrees/session-7f3a'
+    })
+    await newSessions.startInPane('p2')
+    expect(mainView.view.kind).toBe('starting')
+    expect(terminals.newSession?.incomplete).toBe('/repo.worktrees/session-7f3a')
+    expect(terminals.newSession?.failure?.kind).toBe('worktree-incomplete')
+    expect(api.newSession.start).toHaveBeenCalledTimes(1)
   })
 
   it('auch dann bleibt die Anordnung behalten und kommt mit „Workspace öffnen“ zurück', async () => {
@@ -259,13 +336,18 @@ describe('Neue Session bekommt ein neues Feld neben dem aktiven (terminal/35)', 
     expect(mainView.activeTerminal).toBe('neu')
   })
 
-  it('füllt man das neue Feld inzwischen anders, bleibt die Session im Hintergrund', async () => {
+  it('ist das neue Feld inzwischen belegt, bleibt die Session mit ihrem Ticket im Hintergrund', async () => {
+    const link = vi.fn()
+    newSessions.onTicketSessionStarted(link)
     api.newSession.start.mockResolvedValue({ ok: true, sessionId: sid('neu') })
-    const started = newSessions.startNewSession()
+    const started = newSessions.startNewSession({ folder: '', name: 'Neu', prompt: '' }, ticket)
     void mainView.navigate({ type: 'replace', pane: 'p3', content: { kind: 'file', path: 'c.md' } })
+    expect(link).not.toHaveBeenCalled()
     await started
     expect(mainView.contentOf('p3')).toEqual({ kind: 'file', path: 'c.md' })
     expect(terminals.openIds).toEqual(['neu'])
+    expect(terminals.builds.has(sid('neu'))).toBe(true)
+    expect(link).toHaveBeenCalledExactlyOnceWith(ticket, 'neu')
   })
 
   it('scheitert ein Start, nachdem die Anordnung wieder geöffnet wurde, bleibt sie behalten', async () => {

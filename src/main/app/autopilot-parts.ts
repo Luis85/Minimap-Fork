@@ -34,17 +34,7 @@ interface AutopilotParts {
 }
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
-function autopilotOf({
-  platform,
-  appData,
-  files,
-  start,
-  board,
-  worktrees,
-  sessions,
-  scopeOf,
-  log
-}: AutopilotParts) {
+function autopilotOf({ platform, appData, files, start, board, worktrees, sessions, scopeOf, log }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
   const autopilot = createAutopilot({
     start: start.start,

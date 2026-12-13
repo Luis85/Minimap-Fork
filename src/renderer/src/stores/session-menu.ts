@@ -40,8 +40,14 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
   const sidebar = useRightSidebarStore()
   const { openSession: openDetail } = useItemDetail()
   let requestId = 0
+  /** Sessions, deren Feld das Beenden geschlossen hat: „Fortsetzen“ holt sie dorthin zurück. */
+  const closedPanes = new Set<string>()
 
-  /** Rückfrage und Meldungen kommen vom Hauptprozess. */
+  /**
+   * Rückfrage und Meldungen kommen vom Hauptprozess. Ist sie beendet, schließt
+   * ihr Feld (das einzige bleibt leer stehen); bis dahin zeigen Kachel,
+   * Kopfzeile, Tabelle und Baum „wird beendet …“ mit Kreis.
+   */
   async function stop(session: Session): Promise<void> {
     const { id } = session
     if (notices.pendingStops.has(id)) return
@@ -54,6 +60,11 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
       if (!result.ok || !result.stopped) return
       // Ein gescheitertes Terminal hatte kein `attach` mehr, das enden konnte.
       if (terminals.openIds.includes(id)) terminals.showStopped(id)
+      const pane = view.paneOfSession(id)
+      if (pane !== undefined) {
+        closedPanes.add(id)
+        void terminals.closePane(pane)
+      }
       success = true
     } catch {
       success = false
@@ -63,10 +74,17 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
     notices.showStopped(id, pending.title, success)
   }
 
-  /** „Fortsetzen“ im Hinweis „Session beendet“. */
+  /**
+   * „Fortsetzen“ im Hinweis „Session beendet“. Schloss das Beenden ihr Feld,
+   * kommt sie erst als Leseansicht zurück, dann übernimmt das Terminal, wie
+   * „Fortsetzen“ im Menü. Sonst läuft sie im Hintergrund wieder an.
+   */
   function undoStop(): void {
     const sessionId = notices.takeUndo()
-    if (sessionId) void terminals.resume(sessionId)
+    if (!sessionId) return
+    if (!closedPanes.delete(sessionId)) return void terminals.resume(sessionId)
+    const reading = { kind: 'session', id: sessionId, reading: true } as const
+    void view.navigate({ type: 'show', content: reading }).then(() => terminals.resume(sessionId))
   }
 
   /** Das Ticket, das sie nennt. */

@@ -3,13 +3,17 @@ import { appShortcut as shortcut } from '../../app/shortcut'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
+import { useViewStore } from '../../stores/view'
 import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
 import SplitSessionButton from '../sessions/SplitSessionButton.vue'
 import FilePaneMenu from './FilePaneMenu.vue'
 
-/** Die Kopfzeile der Vorschau (`FilePreview.vue`): Name, Pfad, Darstellung oder Quelltext und die Knöpfe des Feldes. */
+/**
+ * Die Kopfzeile der Vorschau (`FilePreview.vue`): Name, Pfad, Darstellung oder Quelltext und die Knöpfe des Feldes.
+ * Rahmen und Name wie in der Worktree-Kopie eines Tickets (`preview-bar`, `preview-name` in styles/components.css).
+ */
 const props = defineProps<{
   path: string
   pane: PaneId
@@ -30,10 +34,11 @@ const showSource = defineModel<boolean>('showSource', { required: true })
 
 const handle = usePaneHandle(() => props.pane)
 const t = useMessages()
+const mainView = useViewStore()
 </script>
 
 <template>
-  <header class="bar" :class="{ 'active-pane': split && active }" v-bind="handle">
+  <header class="bar preview-bar" :class="{ 'active-pane': split && active }" v-bind="handle">
     <button
       v-if="!sharedToolbar"
       type="button"
@@ -44,7 +49,7 @@ const t = useMessages()
       {{ t.files.preview.back }}
     </button>
     <div class="file-label">
-      <h1 class="name" :title="label">
+      <h1 class="name preview-name" :title="label">
         <FileGlyph :name="name" /><bdi>{{ label }}</bdi
         ><span
           v-if="dirty"
@@ -61,38 +66,28 @@ const t = useMessages()
       </p>
     </div>
     <div class="preview-actions">
-      <div v-if="modeSwitch" class="modes" role="group" :aria-label="t.files.preview.view">
-        <button type="button" class="button" :aria-pressed="!showSource" @click="showSource = false">
+      <div v-if="modeSwitch" class="modes segmented" role="group" :aria-label="t.files.preview.view">
+        <button type="button" :aria-pressed="!showSource" @click="showSource = false">
           {{ t.files.preview.rendered }}
         </button>
-        <button type="button" class="button" :aria-pressed="showSource" @click="showSource = true">
+        <button type="button" :aria-pressed="showSource" @click="showSource = true">
           {{ t.files.preview.source }}
         </button>
       </div>
       <SplitSessionButton :pane="pane" />
       <MaximizeButton :pane="pane" />
       <FilePaneMenu :path="path" :pane="pane" />
-      <PaneCloseButton :pane="pane" :show-close="!!split" class="quiet square close" @close="emit('leave', 'close')" />
+      <PaneCloseButton
+        :pane="pane"
+        :show-close="!!split || mainView.canClosePane(pane)"
+        class="quiet square close"
+        @close="emit('leave', 'close')"
+      />
     </div>
   </header>
 </template>
 
 <style scoped>
-.bar {
-  display: flex;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px 12px;
-  min-height: var(--header-height, 62px);
-  box-sizing: border-box;
-  padding: 9px 15px;
-  white-space: nowrap;
-  background: var(--sidebar);
-  border-bottom: 1px solid var(--line);
-}
-
 .back {
   flex-shrink: 0;
 }
@@ -100,15 +95,6 @@ const t = useMessages()
 .file-label {
   flex: 1 1 125px;
   min-width: 0;
-}
-
-.name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: var(--text-l);
-  font-weight: 670;
 }
 
 .dirty {
@@ -149,12 +135,6 @@ const t = useMessages()
   }
 }
 
-/* Aktiv, wenn mehr als ein Feld offen ist: dieselbe Hervorhebung wie die Kopfzeile einer Session. */
-.bar.active-pane {
-  background: var(--accent-bg);
-  box-shadow: inset 0 2px var(--accent);
-}
-
 .preview-actions {
   display: flex;
   flex-wrap: wrap;
@@ -177,31 +157,15 @@ const t = useMessages()
   padding: 0;
 }
 
+/* Gezeichnet oder Quelltext: `.segmented` in styles/buttons.css. */
 .modes {
-  display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
 }
 
-.modes .button {
+.modes button {
   min-height: 0;
   padding: 3px 6px;
-  color: var(--muted);
-  background: transparent;
-  border-color: transparent;
-}
-
-.modes .button:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
-.modes .button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--selected);
+  font-size: var(--text-s);
 }
 
 @container (max-width: 280px) {

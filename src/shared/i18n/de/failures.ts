@@ -12,6 +12,7 @@ const hostApps: Record<HostApp, string> = {
 
 export const failures = {
   common: {
+    removingWorktree: 'Der Worktree ist zum Entfernen reserviert. Die Session kann dort nicht starten.',
     /** Ein Fehler ohne Text. */
     unknown: 'Unbekannter Fehler.',
     /** Ein Fehler ohne Art (`unexpected`): Der Router hat ihn protokolliert, sein Text steht unter „Details“. */
@@ -72,8 +73,14 @@ export const failures = {
       missing: 'Git fehlt',
       timeout: 'Zeitlimit überschritten',
       failed: 'Git lief nicht bis zum Ende',
-      refused: 'Name abgelehnt'
+      refused: 'Name abgelehnt',
+      cancelled: 'abgebrochen'
     },
+    /** Abgebrochen (worktree-management/19): beim Anlegen, oder beim Kopieren und Vorbereiten. */
+    worktreeCancelled: 'Anlegen des Worktrees abgebrochen. Der Worktree ist entfernt.',
+    preparationCancelled: 'Vorbereitung abgebrochen. Der Worktree bleibt, nicht vorbereitet.',
+    /** `worktree add` scheiterte, der Ordner steht aber als Worktree (worktree-management/17). */
+    worktreeIncomplete: 'Git hat den Worktree nicht fertig angelegt.',
     notAWorktree: 'Dieser Worktree gehört nicht zum geöffneten Ordner.',
     /** Die Vorbereitung des Worktrees scheiterte (worktree-management/06); er steht trotzdem. */
     ignoredUnknown: 'Git nannte die ignorierten Dateien nicht. Aus .worktreeinclude wurde nichts kopiert.',

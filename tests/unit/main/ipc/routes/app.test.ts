@@ -20,6 +20,7 @@ const log = { error: vi.fn(), info: vi.fn(), uiError: vi.fn() }
 const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDependencies => ({
   claude: { status: vi.fn(), recheck: vi.fn() },
   windows,
+  commands: { run: vi.fn(), recording: vi.fn(() => false) },
   registry: { environmentOf: vi.fn(), focusPage: vi.fn() },
   scopes,
   shell: host.shell,
@@ -146,4 +147,28 @@ it('gibt eine ausstehende Pfadprüfung beim Neuladen nicht an den neuen Fenster-
   answer('file')
 
   await expect(pending).resolves.toBe('unavailable')
+})
+
+it('führt einen Befehl aus der Suche im Hauptprozess aus, nur mit bekannter Kennung (suche/02)', () => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  const route = routeHarness<WebContents>((router) => routeApp(router, deps))
+  const sender = page()
+
+  route.send(app.runCommand, 'open-folder', sender)
+  route.send(app.runCommand, 'go-features', sender)
+  route.send(app.runCommand, 'language' as never, sender)
+  route.send(app.runCommand, 'rm -rf' as never, sender)
+
+  expect(vi.mocked(deps.commands.run).mock.calls).toEqual([
+    [sender, 'open-folder'],
+    [sender, 'go-features']
+  ])
+})
+
+it('sagt der Suche, ob eine Aufzeichnung läuft (suche/02)', async () => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  const route = routeHarness<WebContents>((router) => routeApp(router, deps))
+  expect(await route.call(app.recording, undefined, page())).toBe(false)
+  vi.mocked(deps.commands.recording).mockReturnValue(true)
+  expect(await route.call(app.recording, undefined, page())).toBe(true)
 })

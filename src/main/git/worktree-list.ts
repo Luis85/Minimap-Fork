@@ -12,6 +12,7 @@ import {
   type WorktreeEntry
 } from '../../shared/git/worktree-output'
 import { linkedWorktrees, worktreeState, type WorktreeState } from '../../shared/git/worktrees'
+import { sameContentOf, squashPathsOf } from '../../shared/git/worktree-squash'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
@@ -46,16 +47,25 @@ export async function listOf(
  * Konflikte, auch neue Dateien) und ihre Pfade relativ zum Worktree.
  * `null` bei einem Fehler, nie „keine“.
  */
-async function statusIn(folder: string, cli: GitCli): Promise<{ changes: number; paths: string[] } | null> {
-  const run = await cli.status(folder)
+async function statusIn(
+  folder: string,
+  cli: GitCli,
+  purpose?: 'removal'
+): Promise<{ changes: number; paths: string[] } | null> {
+  const run = await cli.status(folder, purpose)
   if ('reason' in run || run.exitCode !== 0) return null
   const counts = parseCheckoutStatus(run.stdout)
   const paths = statusPaths(run.stdout)
   return counts && paths ? { changes: counts.changes + counts.conflicts, paths } : null
 }
 
-/** Die Zahl der Commits voraus, gemerkt je Worktree für ein Paar aus seinem und dem Commit der Basis. */
-export type AheadCache = Map<string, { key: string; ahead: number }>
+/**
+ * Die Zahl der Commits voraus, gemerkt je Worktree für ein Paar aus seinem und
+ * dem Commit der Basis; dazu, ob sein Inhalt in der Basis steckt (`squash`,
+ * worktree-management/17), und die Commits der Basis, die ihm fehlen (`behind`,
+ * worktree-management/24), je sobald einmal danach gefragt.
+ */
+export type AheadCache = Map<string, { key: string; ahead: number; squash?: boolean; behind?: number }>
 
 /**
  * Commits des Branches, die der Basis fehlen; `no-base` ohne Branch oder Basis,
@@ -80,6 +90,68 @@ async function aheadOf(
   }
   cache.set(entry.path, { key, ahead })
   return ahead
+}
+
+/** Frischer Squash-Vergleich für den Zustand und vor jedem Löschen des Branches (Q37). */
+export async function matchesSquash(
+  environmentPath: string,
+  base: string,
+  branch: string,
+  cli: Pick<GitCli, 'committedPaths' | 'sameContent'>
+): Promise<boolean | undefined> {
+  const paths = committedPathsOf(await cli.committedPaths(environmentPath, base, branch, '.'))
+  if (paths === undefined) return undefined
+  const compared = squashPathsOf(paths)
+  return compared === undefined ? false : sameContentOf(await cli.sameContent(environmentPath, base, branch, compared))
+}
+
+/**
+ * Steckt der Inhalt des Branches in der Basis (Squash-Merge, Q37)? Gefragt nur
+ * nach `aheadOf` mit Commits voraus; gemerkt im selben Eintrag wie die Zahl,
+ * also nur neu, wenn sich sein Commit oder der der Basis bewegt hat. Erst die
+ * Pfade, die der Branch seit der Abzweigung geändert hat (`committedPaths` über
+ * alles), dann ob sie in der Basis genauso stehen (`sameContent`). Sagt Git
+ * nichts Lesbares, nichts, und nichts wird gemerkt.
+ */
+async function squashOf(
+  environmentPath: string,
+  entry: WorktreeEntry,
+  base: string,
+  cli: GitCli,
+  cache: AheadCache
+): Promise<boolean | undefined> {
+  const known = cache.get(entry.path)
+  if (!entry.branch || !known) return undefined
+  if (known.squash !== undefined) return known.squash
+  const squash = await matchesSquash(environmentPath, base, entry.branch, cli)
+  if (squash !== undefined) cache.set(entry.path, { ...known, squash })
+  return squash
+}
+
+/** Zustände, bei denen „Basis n neuer“ zählt; zusammengeführt ist die Basis immer neuer. */
+const BEHIND_COUNTED: readonly WorktreeState['kind'][] = ['clean', 'dirty', 'ahead']
+
+/**
+ * Commits der Basis, die dem Branch fehlen (`rev-list --count <branch>..<basis>`,
+ * worktree-management/24): Die Basis ist seit der Abzweigung weitergelaufen.
+ * Nur für den Beobachter und nur nach `stateOf` bei „sauber“, „offene
+ * Änderungen“ und „n Commits voraus“; gemerkt im selben Eintrag wie die Zahl
+ * voraus, also nur neu, wenn sich sein Commit oder der der Basis bewegt hat.
+ * Ohne Branch, Basis oder gemerkte Zahl voraus und wenn Git nichts Lesbares
+ * sagt: nichts, und nichts wird gemerkt.
+ */
+export async function behindOf(
+  entry: WorktreeEntry,
+  base: string | null,
+  state: WorktreeState | null,
+  { environmentPath, cli, cache }: Pick<StateInputs, 'environmentPath' | 'cli' | 'cache'>
+): Promise<number | undefined> {
+  const known = cache.get(entry.path)
+  if (!entry.branch || !base || !known || !state || !BEHIND_COUNTED.includes(state.kind)) return undefined
+  if (known.behind !== undefined) return known.behind
+  const behind = commitCountOf(await cli.countCommits(environmentPath, entry.branch, base))
+  if (behind !== undefined) cache.set(entry.path, { ...known, behind })
+  return behind
 }
 
 /** Die committeten Pfade, gemerkt je Worktree für seinen Commit, die Basis und den Ordner. */
@@ -113,6 +185,7 @@ export async function committedIn(
  * was schon bekannt ist. Das Aufräumen gibt einen leeren `cache`: Es zählt frisch.
  */
 export interface StateInputs {
+  purpose?: 'removal'
   environmentPath: string
   main: WorktreeEntry | undefined
   cli: GitCli
@@ -129,20 +202,23 @@ export async function stateOf(
   entry: WorktreeEntry,
   folder: boolean,
   base: string | null,
-  { environmentPath, main, cli, memory, cache }: StateInputs
+  { environmentPath, main, cli, memory, cache, purpose }: StateInputs
 ): Promise<{ state: WorktreeState | null; changed: string[] | null }> {
   if (!folder) return { state: { kind: 'missing' }, changed: null }
   const baseHead = base === main?.branch ? (main?.head ?? null) : null
   // Unabhängig voneinander: `status` im Worktree, `rev-list` im Hauptordner.
   const [status, ahead] = await Promise.all([
-    statusIn(entry.path, cli),
+    statusIn(entry.path, cli, purpose),
     aheadOf(environmentPath, entry, { name: base, head: baseHead }, cli, cache)
   ])
   const gained = typeof ahead === 'number' && ahead > 0
   if (gained && entry.branch) memory.rememberCommits(environmentPath, entry.path, entry.branch)
   const hadCommits = memory.recall(environmentPath, entry.path, entry.branch).hadCommits
+  // Nach einem Squash-Merge bleibt der Branch voraus; nur dann, und nur ohne offene Änderungen, fragen.
+  const squash =
+    gained && base && status?.changes === 0 ? await squashOf(environmentPath, entry, base, cli, cache) : undefined
   return {
-    state: worktreeState({ folder, changes: status?.changes ?? null, ahead, hadCommits }),
+    state: worktreeState({ folder, changes: status?.changes ?? null, ahead, hadCommits, squash }),
     changed: status?.paths ?? null
   }
 }

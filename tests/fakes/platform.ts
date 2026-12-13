@@ -9,6 +9,7 @@ import type { HostPlatform } from '../../src/main/ports/host-platform'
 const root = process.env['MINIMAP_E2E_ROOT']
 if (!root || !isAbsolute(root)) throw new Error('Minimap-E2E benötigt ein temporäres Testprofil.')
 export const fixtureRoot = root
+export const terminalFixture = resolve(import.meta.dirname, '../../tests/e2e/fixtures/terminal-fixture.cjs')
 const isWindows = process.platform === 'win32'
 /** Mit diesem ersten Auftrag gelingt `claude --bg`. Wie in tests/e2e/fake. */
 const SLOW_START_PROMPT = 'langsamer Start'
@@ -290,11 +291,7 @@ export const platform: HostPlatform = {
     }
     return {
       file: node,
-      args: [
-        resolve(import.meta.dirname, '../../tests/e2e/fixtures/terminal-fixture.cjs'),
-        join(fixtureRoot, `eingabe-${attachId}`),
-        attachId
-      ],
+      args: [terminalFixture, join(fixtureRoot, `eingabe-${attachId}`), attachId],
       env: process.env,
       startMarker: null
     }

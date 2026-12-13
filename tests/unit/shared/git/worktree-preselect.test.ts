@@ -5,6 +5,7 @@ import {
   preselectWorktree,
   sessionInWorktree,
   ticketWorktreeAmong,
+  ticketDone,
   type WorktreeSubject
 } from '@src/shared/git/worktree-preselect'
 import type { SessionLocation, SessionStatus } from '@src/shared/session'
@@ -44,5 +45,32 @@ describe('Rückfrage bei einer Session im gewählten Worktree (fixtures/git/work
       location: one.location as SessionLocation
     }))
     expect(sessionInWorktree(path, typed)?.id ?? null).toBe(expected)
+  })
+})
+
+describe('Ticket des Worktrees erledigt (worktree-management/24, Q17)', () => {
+  const tickets = [
+    { feature: 'board', number: '04', status: 'resolved' },
+    { feature: 'board', number: '05', status: 'ready-for-agent' },
+    { feature: 'board', number: '06', status: 'archived' },
+    { feature: 'Neue Karte', number: '01', status: 'resolved' }
+  ]
+
+  it.each([
+    ['geschlossen im Board', { kind: 'ticket', feature: 'board', number: '04' } as const, true],
+    ['Nummer ohne führende Null', { kind: 'ticket', feature: 'board', number: '4' } as const, true],
+    ['offen', { kind: 'ticket', feature: 'board', number: '05' } as const, false],
+    ['archiviert zählt nicht als geschlossen', { kind: 'ticket', feature: 'board', number: '06' } as const, false],
+    ['anderes Feature', { kind: 'ticket', feature: 'sessions', number: '04' } as const, false],
+    [
+      'Feature wie in der Vorauswahl verglichen: der Slug aus dem Branch, der Ordner im Board',
+      { kind: 'ticket', feature: 'neue-karte', number: '01' } as const,
+      true
+    ],
+    ['unbekanntes Ticket', { kind: 'ticket', feature: 'board', number: '99' } as const, false],
+    ['Worktree eines Features', { kind: 'feature', feature: 'board' } as const, false],
+    ['ohne Besitzer', { kind: 'none' } as const, false]
+  ])('%s', (_name, owner, done) => {
+    expect(ticketDone(owner, tickets)).toBe(done)
   })
 })

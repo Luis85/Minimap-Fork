@@ -14,9 +14,11 @@ import {
   subagentTooltip
 } from '../../sessions/session-facts'
 import type { PaneId } from '../../../../shared/pane'
-import { originTitle, statusClass, statusHint } from '../../sessions/status'
+import { endingStatus, originTitle, statusClass, statusHint } from '../../sessions/status'
+import { useNoticesStore } from '../../stores/notices'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
+import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { sessionWorktree } from '../../sessions/worktree-facts'
 import AppIcon from '../ui/AppIcon.vue'
@@ -50,7 +52,9 @@ defineEmits<{ 'take-over': [] }>()
 const terminals = useTerminalsStore()
 
 const mainView = useViewStore()
+const notices = useNoticesStore()
 const worktrees = useWorktreesStore()
+const workflow = useWorkflowStateStore()
 const t = useMessages()
 const session = useSessionOf(props)
 const handle = usePaneHandle(() => props.pane)
@@ -67,11 +71,15 @@ const starting = computed(() => props.sessionId === undefined || isStarting(buil
 const failed = computed(
   () => starting.value && hasFailed(build.value, props.sessionId === undefined && !!terminals.newSession?.failure)
 )
-const statusText = computed(() =>
-  startStatusText(session.value?.status, build.value, {
-    starting: starting.value,
-    failed: failed.value
-  })
+/** Solange sie beendet wird: „wird beendet …“ mit Kreis statt des Statusworts. */
+const ending = computed(() => endingStatus(notices.stopPhaseOf(props.sessionId)))
+const statusText = computed(
+  () =>
+    ending.value?.text ??
+    startStatusText(session.value?.status, build.value, {
+      starting: starting.value,
+      failed: failed.value
+    })
 )
 /** Der gewünschte Name, sonst „Neue Session“, bleibt, bis die Session einen Titel hat. */
 const titleText = computed(() => startTitle(session.value, build.value, starting.value))
@@ -82,7 +90,9 @@ const stoppable = computed(() => {
   const option = session.value && stopOption(session.value)
   return !!option && !option.blocked && !props.reading
 })
-const statusTitle = computed(() => statusHint(session.value?.status) ?? t.value.environment.sessionHeader.status)
+const statusTitle = computed(
+  () => ending.value?.title ?? statusHint(session.value?.status) ?? t.value.environment.sessionHeader.status
+)
 /**
  * Die Subagents stehen in der Kopfzeile, nicht in einer eigenen Zeile: So
  * ändert das Terminal seine Größe nicht, wenn einer kommt (L4, U5). Namen und
@@ -94,7 +104,12 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
 /** Im Worktree stehen Worktree und Branch an Stelle des Orts, außer „automatisch“ (`headerOrigin`). */
 const originText = computed(() => headerOrigin(session.value ?? {}, !!worktree.value))
 /** Der Worktree der Session: Name, Zustand als Wort und Branch (worktree-management/08). */
-const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees))
+const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees, workflow.tickets))
+/** Ein Worktree, den Git noch nennt, hat eine Ansicht: Der Name führt zu ihr (worktree-management/22). */
+const worktreePath = computed(() => {
+  const path = session.value?.worktree
+  return worktrees.worktrees.some((known) => known.path === path) ? path : undefined
+})
 /** Geteilt und dieses Feld hat die Tastatur: Die Kopfzeile ist hervorgehoben. */
 const active = computed(() => mainView.isSplit && props.pane !== undefined && mainView.activePane === props.pane)
 </script>
@@ -117,8 +132,10 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           <bdi class="truncate">{{ titleText }}</bdi>
         </h1>
         <p class="facts">
-          <span class="status-word" :class="{ empty: !statusText }" :title="statusTitle">{{ statusText }}</span>
-          <SessionWorktree v-if="worktree" class="fact" :worktree="worktree" />
+          <span class="status-word" :class="{ empty: !statusText, busy: !!ending }" :title="statusTitle"
+            ><span v-if="ending" class="spinner small" aria-hidden="true"></span>{{ statusText }}</span
+          >
+          <SessionWorktree v-if="worktree" class="fact" :worktree="worktree" :path="worktreePath" />
           <span v-if="session?.model" class="fact" :title="t.environment.sessionHeader.model">{{ session.model }}</span>
           <span v-if="originText" class="fact" :title="originTitle(session ?? {})">
             {{ originText }}
@@ -152,7 +169,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           :stoppable="stoppable"
           :popup="!!sessionId"
         />
-        <PaneCloseButton :pane="pane" :show-close="mainView.isSplit" @close="terminals.closePane(pane)" />
+        <PaneCloseButton :pane="pane" :show-close="mainView.canClosePane(pane)" @close="terminals.closePane(pane)" />
       </div>
     </div>
   </header>
@@ -236,7 +253,17 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   content: none;
 }
 
-/* Derselbe Punkt wie auf der Kachel (app-rahmen/21, F4). */
+/* Derselbe Punkt wie auf der Kachel (app-rahmen/21, F4); beim Beenden steht dort der Kreis. */
+.status-word.busy::before {
+  content: none;
+}
+
+.status-word.busy .spinner {
+  display: inline-block;
+  margin-inline-end: 5px;
+  vertical-align: -1px;
+}
+
 .status-word::before {
   display: inline-block;
   width: 7px;

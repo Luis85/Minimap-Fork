@@ -1,0 +1,9 @@
+{
+  "architecture": { "name": "Architektur", "prompt": "Entwirf eine Lösung und benenne offene Entscheidungen." },
+  "review": {
+    "name": "Prüfung",
+    "prompt": "Prüfe die Änderungen und veröffentliche das Ergebnis.",
+    "assignment": "Bitte prüfe die Änderungen.",
+    "reply": "Prüfung abgeschlossen."
+  }
+}

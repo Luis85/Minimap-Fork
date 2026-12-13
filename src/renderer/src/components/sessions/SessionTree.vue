@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Der Reiter „Sessions“ der Seitenleiste (sessions/42): ein Feld „Session
- * suchen“ und darunter die Sessions des Ordners als Baum. Zeilen zeigen nur
+ * Der Reiter „Sessions“ der Seitenleiste (sessions/42): die Sessions des
+ * Ordners als Baum. Ein Suchfeld hat er nicht mehr; `/` öffnet die Suche mit
+ * „Sessions“ (suche/07). Zeilen zeigen nur
  * den Status-Punkt; das Wort steht im `aria-label` und im Tooltip. Ein Klick
  * öffnet eine Session im Vollbild, Rechtsklick zeigt das Kontextmenü.
  * Eine oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen
@@ -38,13 +39,13 @@ import { useShellsStore } from '../../stores/shells'
 import { shellStateWord } from '../../terminal/shell-facts'
 import { useTerminalsStore } from '../../stores/terminals'
 import { canOpen } from '../../sessions/session-facts'
+import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import SessionTreeEmpty from './SessionTreeEmpty.vue'
 import SessionTreeRow from './SessionTreeRow.vue'
 import SessionTreeRowError from './SessionTreeRowError.vue'
-import SessionTreeSearch from './SessionTreeSearch.vue'
 import SessionTreeTip from './SessionTreeTip.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 
@@ -73,16 +74,14 @@ const shells = useShellsStore()
 const terminals = useTerminalsStore()
 const board = useWorkflowStateStore()
 const drawer = useDrawerStore()
+const dialogs = useDialogsStore()
 const mainView = useViewStore()
 const t = useMessages()
 const now = useNow()
 
 const tree = useTemplateRef('tree')
-const search = useTemplateRef('search')
-/** Der leere Baum mit seinem Knopf („Neue Session“, „Suche leeren“). */
+/** Der leere Baum mit seinem Knopf „Neue Session“. */
 const empty = useTemplateRef('empty')
-const query = ref('')
-const searching = computed(() => !!query.value.trim())
 /** Die Zeile mit dem wandernden Tabindex. */
 const focusKey = ref<string>()
 /** Die Session, die sich zuletzt nicht öffnen ließ: Ihre Zeile zeigt den Grund. */
@@ -98,24 +97,18 @@ const nodes = computed(() =>
       features: board.features,
       titleOf,
       shells: shells.shells.map(({ id, state }) => ({ id, title: shells.titleOf(id), ended: state !== 'open' })),
-      query: query.value,
       now: now.value
     },
     { loose: t.value.sidebar.loose, hosted: t.value.sidebar.hosted, terminals: t.value.sidebar.shells.group }
   )
 )
-const { collapsed, openFolds, setOpen, toggle, collapseAll } = useSessionTreeFolds(
-  () => props.environmentPath,
-  nodes,
-  searching
-)
+const { collapsed, openFolds, setOpen, toggle, collapseAll } = useSessionTreeFolds(() => props.environmentPath, nodes)
 const hasEntries = computed(() => nodes.value.some((node) => node.kind !== 'terminals' || node.children.length > 0))
 
 const rows = computed(() =>
   visibleRows(nodes.value, {
     collapsed: collapsed.value,
-    openFolds: openFolds.value,
-    searching: searching.value
+    openFolds: openFolds.value
   })
 )
 
@@ -204,12 +197,6 @@ const busyWord = (node: TreeNode): string | undefined => busyWordOf(node, labelF
 /** Deckt eine Session im Baum auf (Strg+Umschalt+A), ohne den Fokus zu nehmen. */
 async function reveal(sessionId: Session['id']): Promise<void> {
   const key = `s:${sessionId}`
-  // Verbirgt die Suche die Session, gilt die Suche nicht mehr.
-  if (searching.value && !ancestorKeys(nodes.value, key)) {
-    query.value = ''
-    // Erst danach den Fokus setzen: Das Leeren der Suche setzt ihn zurück.
-    await nextTick()
-  }
   const above = ancestorKeys(nodes.value, key)
   if (!above) return
   collapsed.value = new Set([...collapsed.value].filter((one) => !above.includes(one)))
@@ -246,7 +233,7 @@ function openShell(id: string): void {
 
 function newTerminal(node: TreeNode): void {
   setOpen(node, true)
-  shells.openNew()
+  shells.openHere()
   drawer.close({ focusWorkspace: true })
 }
 
@@ -273,27 +260,18 @@ function clicked(row: TreeRow, event: MouseEvent): void {
   else toggle(row)
 }
 
-// ---------- Tastatur und Suchfeld ----------
+// ---------- Tastatur ----------
 
-const { navigate, focusTree, focusSearch, searchKeydown, clearSearch } = useSessionTreeKeys({
+const { navigate, focusTree } = useSessionTreeKeys({
   rows,
   activeKey,
-  searching,
-  query,
   focusRow,
   setOpen,
   activate,
-  openSession,
-  openShell,
   openMenu: (event, row) => openMenuFromKeyboard(event, row),
   hideTip,
-  search: () => search.value,
+  openSearch: () => void dialogs.openAppSearch('sessions'),
   focusEmptyAction: () => !!empty.value?.focusAction()
-})
-
-watch(query, () => {
-  focusKey.value = undefined
-  failedId.value = undefined
 })
 
 /**
@@ -355,7 +333,6 @@ const { menu, menuView, showMenu, openMenuFromKeyboard, closeMenu } = useSession
   focusRow,
   focusTree,
   hideTip,
-  searching,
   labelOf,
   openSession,
   toggle,
@@ -372,28 +349,18 @@ const { menu, menuView, showMenu, openMenuFromKeyboard, closeMenu } = useSession
   }
 })
 
-defineExpose({ focusTree, focusSearch, collapseAll, reveal })
+defineExpose({ focusTree, collapseAll, reveal })
 </script>
 
 <template>
   <div class="session-tree-panel">
-    <SessionTreeSearch ref="search" v-model="query" @keydown="searchKeydown">
-      <slot name="beside-search" />
-    </SessionTreeSearch>
-    <!-- Zwischen Suche und Baum: „Alle Sessions“ und „Features“ der Seitenleiste (SidePanel.vue). -->
+    <!-- Über dem Baum: „Alle Sessions“ und „Features“ der Seitenleiste (SidePanel.vue). -->
     <slot name="above-tree" />
     <div class="scroller" @scroll="scrolled">
       <p v-if="failedId" id="session-tree-error" :key="failures" class="visually-hidden" role="alert">
         {{ t.sidebar.cannotOpen }} {{ t.sidebar.retryHint }}
       </p>
-      <SessionTreeEmpty
-        v-if="!hasEntries"
-        ref="empty"
-        :query="query"
-        :searching="searching"
-        @clear="clearSearch"
-        @new-session="emit('new-session')"
-      />
+      <SessionTreeEmpty v-if="!hasEntries" ref="empty" @new-session="emit('new-session')" />
       <ul
         id="session-tree"
         ref="tree"
@@ -406,7 +373,6 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
         <template v-for="row in rows" :key="row.node.key">
           <SessionTreeRow
             :row="row"
-            :query="query"
             :active="row.node.key === activeKey"
             :current="currentRow(row)"
             :in-field="inFieldRow(row)"

@@ -20,3 +20,5 @@ Verbessert unicode11 die Darstellung in Shells, ohne die Oberfläche von Claude 
 
 
 ## Comments
+
+- 2026-12-12, Forschungsauftrag. Der Vergleich verlangt echte Darstellungen beider Terminalarten mit und ohne Unicode-11-Erweiterung auf Windows und macOS. Eine belastbare gemeinsame Entscheidung ist auf dem vorhandenen Windows-Rechner allein nicht möglich. Kein neues Breitenmodell aktiviert.

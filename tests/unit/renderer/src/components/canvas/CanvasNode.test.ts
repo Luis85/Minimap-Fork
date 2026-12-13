@@ -225,13 +225,13 @@ describe('CanvasNode', () => {
     })
 
     it('zeigt ein Bild und danach die Karte, wenn es sich nicht laden lässt', async () => {
-      const preview: FilePreview = { kind: 'image', mimeType: 'image/png', data: new Uint8Array() }
+      const preview: FilePreview = { kind: 'image', url: 'minimap-image://bild/' }
       const { wrapper } = open({
         node: { type: 'file', file: 'b.png' },
-        context: { file: () => preview, image: () => 'blob:x' }
+        context: { file: () => preview, image: () => 'minimap-image://x/' }
       })
       const img = wrapper.get('img')
-      expect(img.attributes('src')).toBe('blob:x')
+      expect(img.attributes('src')).toBe('minimap-image://x/')
       expect(img.attributes('alt')).toBe('b.png')
       await img.trigger('error')
       expect(wrapper.find('img').exists()).toBe(false)
@@ -277,10 +277,10 @@ describe('CanvasNode', () => {
     it('zeigt von einer Gruppe Namen und Hintergrund, aber keine Form', () => {
       const { wrapper } = open({
         node: { type: 'group', label: 'Plan', background: 'bild.png', backgroundStyle: 'repeat' },
-        context: { image: () => 'blob:bg' }
+        context: { image: () => 'minimap-image://bg/' }
       })
       expect(wrapper.get('.group-label').text()).toBe('Plan')
-      expect(wrapper.get('.group-background').attributes('style')).toContain('blob:bg')
+      expect(wrapper.get('.group-background').attributes('style')).toContain('minimap-image://bg/')
       expect(wrapper.find('svg.shape').exists()).toBe(false)
       wrapper.unmount()
     })

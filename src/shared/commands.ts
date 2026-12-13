@@ -16,9 +16,17 @@ import type { HostInfo } from './host'
 import type { Messages } from './i18n'
 import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
+import type { WorktreeMenuCommandId } from './worktree-menu-commands'
 
 export type { Command, Group } from './command-types'
 export { paneMenuCommands } from './pane-menu-commands'
+// Das Menü ⋯ eines Worktrees steht in einer eigenen Datei (worktree-management/20, sonst zu viele Zeilen).
+export {
+  mergeable,
+  worktreeMenuCommands,
+  type WorktreeMenuCommandId,
+  type WorktreeMenuState
+} from './worktree-menu-commands'
 
 type PlatformId = HostInfo['id']
 
@@ -122,7 +130,6 @@ export interface TreeHeadingState {
   kind: 'fold' | 'ticket' | 'feature' | 'loose' | 'terminals' | 'other'
   /** `undefined`: nicht klappbar. */
   expanded: boolean | undefined
-  searching: boolean
   count: number
   archiving: boolean
   startBlocked: string | undefined
@@ -148,7 +155,6 @@ export const treeHeadingCommands = {
   'tree-toggle': {
     title: (m, s) => (s.expanded ? m.sidebar.menu.collapse : m.sidebar.menu.expand),
     visible: (s) => s.expanded !== undefined,
-    enabled: (s) => !s.searching,
     section: 'toggle'
   }
 } as const satisfies Group<string, TreeHeadingState>
@@ -229,63 +235,9 @@ type EpicMenuCommandId = keyof typeof epicMenuCommands
 
 type PaneMenuCommandId = keyof typeof paneMenuCommands
 
-/**
- * Was das Menü ⋯ eines Worktrees im Reiter „Worktrees“ weiß (worktree-management/09,
- * Q30). Die Schalter unter `offers` sagen, was es schon gibt: Shell im Worktree
- * (terminal/29), Zusammenführen (worktree-management/10), Aufräumen und Eintrag
- * entfernen (worktree-management/11).
- */
-export interface WorktreeMenuState {
-  host: PlatformId
-  /** Der Ordner fehlt: Öffnen gesperrt, statt „Aufräumen“ „Eintrag entfernen …“. */
-  missing: boolean
-  merged: boolean
-  /** Zusammengeführt, sauber und ohne laufende Session (Q17). */
-  cleanable: boolean
-  /** Fehlt und ist nicht fremd gesperrt: „Eintrag entfernen …“ entfernt ihn (`isPruneCandidate`). */
-  removable: boolean
-  offers: { shell: boolean; merge: boolean; cleanUp: boolean; removeEntry: boolean }
-}
-
-const present = (s: WorktreeMenuState): boolean => !s.missing
-
-export const worktreeMenuCommands = {
-  'worktree-open-folder': {
-    title: (m, s) => m.sidebar.worktreeList.menu.openFolder[s.host],
-    enabled: present,
-    section: 'open'
-  },
-  'worktree-open-terminal': {
-    title: (m) => m.sidebar.worktreeList.menu.openTerminal,
-    enabled: (s) => present(s) && s.offers.shell,
-    section: 'open'
-  },
-  'worktree-copy-path': { title: (m) => m.sidebar.worktreeList.menu.copyPath, section: 'copy' },
-  'worktree-merge': {
-    title: (m) => m.sidebar.worktreeList.menu.merge,
-    enabled: (s) => present(s) && !s.merged && s.offers.merge,
-    section: 'merge'
-  },
-  'worktree-clean-up': {
-    title: (m) => m.sidebar.worktreeList.menu.cleanUp,
-    visible: present,
-    enabled: (s) => s.cleanable && s.offers.cleanUp,
-    section: 'merge',
-    danger: true
-  },
-  'worktree-remove-entry': {
-    title: (m) => m.sidebar.worktreeList.menu.removeEntry,
-    visible: (s) => s.missing && s.removable,
-    enabled: (s) => s.offers.removeEntry,
-    section: 'merge',
-    danger: true
-  }
-} as const satisfies Group<string, WorktreeMenuState>
-
-type WorktreeMenuCommandId = keyof typeof worktreeMenuCommands
-
 /** Was das Menü einer Shell im Baum weiß (terminal/45). */
 interface ShellMenuState {
+  restartBlocked?: boolean
   canMoveToSidebar?: boolean
   locked?: boolean
   /** Die Shell ist beendet: „Neu öffnen“ steht vorn, wie in ihrer Kopfzeile (Entscheidung 21). */
@@ -294,7 +246,10 @@ interface ShellMenuState {
 
 /** Rechtsklick und Umschalt+F10 auf einer Shell im Reiter „Sessions“: wie ✕ und „Neu öffnen“ auf Kachel und Feld. */
 export const shellMenuCommands = {
-  'shell-reopen': { title: (m) => m.environment.shellClose.reopen, visible: (s) => s.ended },
+  'shell-reopen': {
+    title: (m, s) => (s.restartBlocked ? m.environment.terminal.reconnect : m.environment.shellClose.reopen),
+    visible: (s) => s.ended
+  },
   'shell-rename': { title: (m) => m.environment.shell.rename },
   'shell-right-sidebar': { title: (m) => m.sidebar.toRightSidebar, visible: (s) => !!s.canMoveToSidebar },
   'shell-close': { title: (m) => m.environment.shellClose.close, enabled: (s) => !s.locked }
@@ -330,16 +285,21 @@ type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
  * Knöpfe und Kürzel der Oberfläche; Tasten in einem Widget (Baum, Liste, Menü)
  * sind keine Befehle. `scope` sagt, wo die Taste gilt: `window` im ganzen Fenster,
  * die übrigen in einer Ansicht oder an einem Element. Ein engerer Bereich darf
- * eine Taste des Fensters für sich nehmen (Strg+F in der Feature-Übersicht).
+ * eine Taste des Fensters für sich nehmen (Strg+F auf Board, Feature Backlog und Inbox).
  */
 export const uiCommands = {
+  // Die Suche (suche/02, Q13, Q20): auch auf der Startseite und vor dem Terminal; Strg+K der Shell geht dafür verloren.
+  'app-search': { title: (m) => m.search.open, keys: 'Mod+K', scope: 'window' },
   'workspace-switcher': { title: (m) => m.workspace.switch, keys: 'Mod+Shift+L', scope: 'window' },
   'folder-recent': { title: (m) => m.environment.titleBar.folder.recent },
   'board-new-ticket': { title: (m) => m.workflow.board.newTicket, keys: 'N', scope: 'board' },
   'board-filter': { title: (m) => m.workflow.board.search, keys: '/', scope: 'board' },
   'ticket-status': { title: (m) => m.workflow.statusMenu.label },
-  'sessions-search': { title: (m) => m.sidebar.search, keys: 'Mod+F', scope: 'window' },
+  // Die Suche mit „Sessions“ (suche/07, Q13); auf Board, Feature Backlog und Inbox der Filter der Seite.
+  'sessions-search': { title: (m) => m.search.openSessions, keys: 'Mod+F', scope: 'window' },
   'features-search': { title: (m) => m.workflow.features.search, keys: 'Mod+F', scope: 'features' },
+  'board-search': { title: (m) => m.workflow.board.search, keys: 'Mod+F', scope: 'board' },
+  'inbox-search': { title: (m) => m.inbox.search, keys: 'Mod+F', scope: 'inbox' },
   'history-back': {
     title: (m) => m.environment.titleBar.back,
     keys: { darwin: 'Command+[', other: 'Alt+Left' },

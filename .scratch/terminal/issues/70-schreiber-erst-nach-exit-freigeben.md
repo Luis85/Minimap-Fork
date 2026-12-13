@@ -49,3 +49,13 @@ In Terminal-Lifecycle und Session-Zugriff den Ablauf einer Wartefrist vom Prozes
 - Paketwiederholung: Der alte Schreiber 46400 war beendet, der neue Helfer 50112 startete eine neue PTY (51396) und die Ausgabe war ohne Klick nach 2.409 ms sichtbar. `artifacts/windows-lifecycle-followup/helper-repeat.log`.
 
 - 2026-12-11, vollständiges `npm run check` auf Windows x64 für `8297be3e` mit vier Vitest-Workern bestanden (7.947 Tests bestanden, 31 übersprungen). Protokoll und Plattformstand in [terminal/57](57-prozessbaum-von-hand-pruefen.md).
+
+- 2026-12-12, Windows x64, Paketprobe dieses Zweigs. Reload und Close siehe terminal/57. Eine Shell mit Kindprozess belegt weder das Verhalten beim Beenden einer angehängten Session noch das Verhalten des unabhängigen Dienstes auf macOS oder Linux. Das plattformübergreifende Kriterium bleibt offen.
+
+- 2026-12-12, Nachtrag `36f6d446` zu terminal/72. Wenn der Helfer das Ende ohne gültige Zahl meldet, liefert der Adapter keinen Nachweis `root-exited`. Eine verspätete oder fehlende Zahl darf keinen weiteren Schreiber zulassen.
+
+- 2026-12-12, Integrierter Stand `46a3b850a` unter Windows x64. `npm run check` mit `MINIMAP_TEST_WORKERS=3` bestanden, 773 Dateien, 9.083 Tests bestanden und 36 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und gemessene Qualität grün. `npm run quality:change -- --base 47ca5910c` bestanden, keine neue Komplexität, Duplikate oder toter Code.
+
+- 2026-12-13, Nach den Review-Korrekturen laufen weiterhin alle 58 Windows-PTY-Tests grün. Bestätigtes Prozessende und bloßes Socket-Ende bleiben getrennt. Test der unabhängigen macOS-Dienste und der ergänzende Linux-Lauf bleiben offen.
+
+- 2026-12-13, Auf `a72322a1c` unter Windows x64 bestand `npm run check` im Gesamtlauf mit drei Vitest-Workern. 9.083 Tests bestanden, 36 übersprungen, 773 Dateien. `quality:change -- --base 47ca5910c` bestand. 58 native PTY-Fälle, 14 Browserfälle sowie alle Electron-Stufen bestanden (Fake 215, ein Linux-Fall übersprungen, real 4, sprache 1, englisch 1). `npm run check:full` endete erst beim Paketstarttest mit Exit 1: „App (PID 48348) nach 15 s nicht beendet. Noch laufende Prozesse: Minimap.exe (38824)“. Der isolierte Wiederholungslauf von `node scripts/package/check-package.mjs` bestand ohne Restprozesse. Die Ursache des sporadisch verzögerten Endes ist offen.

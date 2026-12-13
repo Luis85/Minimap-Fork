@@ -15,12 +15,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Am Stück liefen Typprüfung, Unit-Tests und die Fake-Stufe über das 15-Minuten-Limit. Darum
-  # eigene Jobs: Typprüfung und Unit-Tests, die Fake-Stufe in drei Teilen (`--shard`), README-Bilder
-  # und das Windows-Paket.
-  # Nach den E2E-Teilen: GitHub gibt einem Konto höchstens fünf macOS-Runner zugleich. Drei
-  # E2E-Teile und die zwei macOS-Jobs aus checks.yml belegen sie; ein sechster wartete ohne Runner
-  # bis zum Abbruch. `!cancelled()`: auch dann, wenn ein E2E-Teil scheitert.
+  # Am Stück liefen Typprüfung, Unit-Tests und die Fake-Stufe über das 15-Minuten-Limit.
+  # Die Fake-Stufe läuft in drei Teilen. Danach starten die Unit-Tests und die weiteren
+  # Electron-Stufen auch bei Fehlern in der Fake-Stufe (`!cancelled()`).
+  # Drei Fake-Teile und die zwei macOS-Jobs aus checks.yml belegen die fünf macOS-Runner.
+  # Ein sechster paralleler Job wartete früher ohne Runner bis zum Abbruch. Darum warten
+  # auch das macOS-Paket, die Unit-Tests und die weiteren Stufen auf die Fake-Stufe.
   # Die Wartezeit auf einen Runner zählt zu `timeout-minutes`: Ein macOS-Job, der hinter den Jobs
   # aus checks.yml wartete, brach nach 15 Minuten ohne Runner ab. Unter macOS hat der Job darum
   # 35 Minuten; die Laufzeit der Prüfung begrenzen die Limits der Schritte.
@@ -50,6 +50,9 @@ jobs:
           cache: npm
       - run: npm ci
         timeout-minutes: 5
+      - run: npm run native:job-object
+        if: matrix.platform == 'windows'
+        timeout-minutes: 3
       - run: npm run typecheck
         timeout-minutes: 5
       - run: npm test
@@ -81,6 +84,9 @@ jobs:
           cache: npm
       - run: npm ci
         timeout-minutes: 5
+      - run: npm run native:job-object
+        if: matrix.platform == 'windows'
+        timeout-minutes: 3
       - run: npm run build:e2e
         timeout-minutes: 3
       - name: Prüfe Electron und erzeuge README-Screenshots
@@ -100,6 +106,58 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: electron-e2e-diagnostics-${{ matrix.platform }}-${{ matrix.shard }}
+          path: artifacts/e2e/
+          if-no-files-found: ignore
+
+  electron-stages:
+    name: Weitere Electron-Stufen (${{ matrix.platform }})
+    needs: electron
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            runner: macos-15
+          - platform: windows
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.platform == 'macos' && 35 || 15 }}
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 5
+      - run: npm run native:job-object
+        if: matrix.platform == 'windows'
+        timeout-minutes: 3
+      - id: build
+        run: npm run build:e2e
+        timeout-minutes: 3
+      - name: Prüfe die Stufe real
+        run: node tests/e2e/run.mjs --stage=real
+        timeout-minutes: 5
+      # Mit fertigem Testbuild laufen beide Sprachstufen auch nach einem Testfehler weiter.
+      - name: Prüfe die Stufe sprache
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/e2e/run.mjs --stage=sprache
+        timeout-minutes: 2
+      - name: Prüfe die Stufe englisch
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/e2e/run.mjs --stage=englisch
+        timeout-minutes: 2
+      - name: Lade E2E-Protokolle und Fehlerbilder hoch
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: electron-e2e-diagnostics-${{ matrix.platform }}-stages
           path: artifacts/e2e/
           if-no-files-found: ignore
 
@@ -137,10 +195,13 @@ jobs:
           path: screenshots/*.png
           if-no-files-found: error
 
+  # Die Pakete der drei Systeme (suche/06, technik/44, technik/45): Bau, Prüfung des Inhalts samt
+  # Start des mitgelieferten ripgrep (check-*-package.mjs, Teil von build:*), dann ein Start der App mit
+  # frischem Profil, nachgebautem `claude` und angehängtem Terminal (smoke-*-package.mjs).
   windows-package:
     name: Paket für Windows x64
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -150,4 +211,60 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+        timeout-minutes: 5
+      - run: npm run native:job-object
+        timeout-minutes: 3
       - run: npm run build:win
+        timeout-minutes: 8
+      - name: Starte das Paket
+        run: node scripts/package/smoke-win-package.mjs
+        timeout-minutes: 3
+
+  linux-package:
+    name: Paket für Linux x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 5
+      - run: npm run build:linux
+        timeout-minutes: 8
+      # Ubuntu 24.04 sperrt unprivilegierte User-Namespaces per AppArmor; ohne sie startet die
+      # Sandbox von Chromium nicht. Die App läuft weiter mit Sandbox, nicht mit --no-sandbox.
+      - name: Erlaube User-Namespaces für die Sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # Ohne Anzeige startet sich der Test selbst unter xvfb-run.
+      - name: Starte das Paket
+        run: node scripts/package/smoke-linux-package.mjs
+        timeout-minutes: 3
+
+  # Apple Silicon, ad hoc signiert (electron-builder.yml). Wie die übrigen macOS-Jobs erst nach der
+  # Fake-Stufe: Sonst wartete ein sechster macOS-Job ohne Runner (siehe oben), darum auch 35 Minuten.
+  macos-package:
+    name: Paket für macOS arm64
+    needs: electron
+    if: ${{ !cancelled() }}
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 5
+      - run: npm run build:mac
+        timeout-minutes: 10
+      - name: Starte das Paket
+        run: node scripts/package/smoke-mac-package.mjs
+        timeout-minutes: 3

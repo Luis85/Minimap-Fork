@@ -269,8 +269,12 @@ async function newWorktree(
     feature: ticket.feature,
     short: form.short
   })
-  // Den Grund von Git nennt die Oberfläche als Wort (Q78); eine Ausgabe gibt es nicht.
-  if ('reason' in created) return { reason: 'worktree-failed', worktreeReason: created.reason }
+  // Den Grund von Git nennt die Oberfläche als Wort (Q78); eine Ausgabe gibt es nicht. Halb angelegt
+  // (`incomplete`, worktree-management/17) hat kein eigenes Wort: Der Lauf scheitert ohne Grund von Git.
+  if ('reason' in created)
+    return created.reason === 'incomplete'
+      ? { reason: 'worktree-failed' }
+      : { reason: 'worktree-failed', worktreeReason: created.reason }
   return prepared({ worktrees }, environmentPath, created.path)
 }
 

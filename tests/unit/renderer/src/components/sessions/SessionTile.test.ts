@@ -9,6 +9,7 @@ import { attachBuild, fail, startBuild } from '@src/renderer/src/sessions/start-
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import SessionTile from '@src/renderer/src/components/sessions/SessionTile.vue'
 import { sid, sids } from '@tests/fakes/session-id'
 
@@ -132,6 +133,23 @@ describe('SessionTile', () => {
     expect(wrapper.find('.live').exists()).toBe(true)
   })
 
+  it('zeigt bei gesperrtem Helfer in der Kachel „Neu verbinden“ ohne Alarm', async () => {
+    const { wrapper, terminals } = tile(running, {
+      prepare: (store) => {
+        store.openIds = sids('s1')
+        store.buildStarted(sid('s1'))
+        store.buildProgress(sid('s1'), 'restart-blocked', 0)
+      }
+    })
+    const surface = wrapper.get('.surface')
+    expect(surface.attributes('role')).toBe('status')
+    expect(surface.get('.step').text()).toBe('Verbindung verloren')
+    expect(surface.get('button').text()).toBe('Neu verbinden')
+    await surface.get('button').trigger('click')
+    expect(terminals.attempts.get(sid('s1'))).toBe(1)
+    expect(wrapper.emitted('open')).toBeUndefined()
+  })
+
   it('zeigt „Verbinden gescheitert“ mit Knopf, der neu anhängt, ohne die Session zu öffnen', async () => {
     const { wrapper, terminals } = tile(running, {
       prepare: (terminals) => {
@@ -189,6 +207,17 @@ describe('SessionTile', () => {
     const { wrapper } = tile(session({ title: 'Eigen', status: 'needs-you', location: 'app' }))
     expect(wrapper.find('.rename').exists()).toBe(true)
     expect(wrapper.find('.stop-session').exists()).toBe(true)
+  })
+
+  it('solange sie beendet wird: „wird beendet …“ mit Kreis statt des Statusworts, der Schritt im Tooltip', async () => {
+    const { wrapper } = tile(running)
+    useNoticesStore().pendingStops.set('s1', { requestId: 1, title: 'x', phase: 'disconnecting' })
+    await flushPromises()
+    const word = wrapper.get('.status-word')
+    expect(word.text()).toBe('wird beendet …')
+    expect(word.classes()).toContain('busy')
+    expect(word.find('.spinner').exists()).toBe(true)
+    expect(word.attributes('title')).toBe('Die Terminalverbindung wird getrennt …')
   })
 
   it('ohne Herkunft keine `.location`, die Fußzeile bleibt (sessions/40)', () => {

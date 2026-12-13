@@ -5,7 +5,8 @@ export type JournalRefusal = { reason: 'unavailable' | 'damaged' }
 /** Eine Zeile mit abschließendem Zeilenumbruch ist eine vollständig geschriebene Änderung. */
 export interface InboxJournal {
   readonly lines: Iterable<string>
-  append(line: string): Promise<{ ok: true } | JournalRefusal>
+  backup?(token: string, documents: readonly { entry: string; text: string }[], digest: string): Promise<boolean>
+  append(line: string, digest?: string): Promise<{ ok: true } | JournalRefusal>
   close(): Promise<void>
 }
 

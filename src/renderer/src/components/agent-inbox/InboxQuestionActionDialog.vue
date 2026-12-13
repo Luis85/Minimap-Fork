@@ -8,7 +8,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
-  kind: 'forward' | 'dismiss'
+  kind: 'forward' | 'advice' | 'dismiss'
   question: InboxMessage
   recipients: string[]
   profiles: AgentProfile[]
@@ -21,14 +21,14 @@ const words = computed(() => t.value.inbox.questions)
 const recipient = ref(props.recipients[0] ?? '')
 const note = ref('')
 const inform = ref(true)
-const ready = computed(() => !props.busy && (props.kind === 'forward' ? !!recipient.value : !!note.value.trim()))
+const ready = computed(() => !props.busy && (props.kind !== 'dismiss' ? !!recipient.value : !!note.value.trim()))
 
 function submit(): void {
   if (!ready.value) return
   emit(
     'send',
-    props.kind === 'forward'
-      ? { kind: 'forward', recipient: recipient.value, note: note.value }
+    props.kind !== 'dismiss'
+      ? { kind: props.kind, recipient: recipient.value, note: note.value }
       : { kind: 'dismiss', reason: note.value, inform: inform.value }
   )
 }
@@ -43,7 +43,9 @@ function submit(): void {
     @close="emit('close')"
   >
     <header class="dialog-heading">
-      <h1 id="question-action-title">{{ kind === 'forward' ? words.forwardTitle : words.dismissTitle }}</h1>
+      <h1 id="question-action-title">
+        {{ kind === 'advice' ? words.adviceTitle : kind === 'forward' ? words.forwardTitle : words.dismissTitle }}
+      </h1>
       <button
         type="button"
         class="button quiet close"
@@ -55,15 +57,15 @@ function submit(): void {
       </button>
     </header>
     <form class="question-action" @submit.prevent="submit">
-      <p v-if="kind === 'forward'" class="question-context">{{ question.body }}</p>
-      <label v-if="kind === 'forward'" class="field"
+      <p v-if="kind !== 'dismiss'" class="question-context">{{ question.body }}</p>
+      <label v-if="kind !== 'dismiss'" class="field"
         >{{ words.addressedTo }}
         <select v-model="recipient">
           <option v-for="id in recipients" :key="id" :value="id">{{ nameOf(id, profiles, t.inbox.owner) }}</option>
         </select>
       </label>
       <label class="field"
-        >{{ kind === 'forward' ? words.note : words.reason }}
+        >{{ kind !== 'dismiss' ? words.note : words.reason }}
         <textarea v-model="note" :disabled="busy" maxlength="8000" rows="3" autofocus />
       </label>
       <label v-if="kind === 'dismiss'" class="checkbox"
@@ -75,7 +77,7 @@ function submit(): void {
           {{ t.sessionDialogs.cancel }}
         </button>
         <button type="submit" class="button primary" :disabled="!ready">
-          {{ kind === 'forward' ? words.forwardAction : words.dismissAction }}
+          {{ kind === 'advice' ? words.request : kind === 'forward' ? words.forwardAction : words.dismissAction }}
         </button>
       </div>
     </form>

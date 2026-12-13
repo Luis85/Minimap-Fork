@@ -9,6 +9,8 @@ import {
   expect,
   find,
   inPage,
+  page,
+  restartApp,
   switchTo,
   test,
   waitUntil,
@@ -57,16 +59,9 @@ export function nordlicht(define) {
     async function findStartWindow() {
       for (const handle of windows()) {
         // Ein Fenster, dessen Oberfläche abstürzte, bleibt für Playwright abgestürzt, auch neu geladen (Feinschliff 19).
-        if (
-          !(await switchTo(handle).then(
-            () => true,
-            () => false
-          ))
-        )
-          continue
-        if (await exists(find('h1=Startseite')).catch(() => false)) return handle
+        if (await exists(find('h1=Startseite', handle)).catch(() => false)) return handle
       }
-      throw new Error('Das Fenster mit der Startseite fehlt.')
+      return undefined
     }
 
     /**
@@ -158,9 +153,10 @@ export function nordlicht(define) {
 
     /** Die Startseite als einziges Fenster. */
     async function showOnlyStartPage() {
-      if (!(await windowTitles()).includes(startTitle)) await showStartPage()
-      // Nach einem Abbruch mitten im Fall kann `startWindow` veraltet sein.
-      startWindow = await findStartWindow()
+      // Der native Fenstertitel kann schon da sein, während der Renderer die Startseite noch lädt.
+      startWindow = (await windowTitles()).includes(startTitle)
+        ? await waitUntil(findStartWindow, { timeoutMsg: 'Das Fenster mit der Startseite fehlt.' })
+        : await showStartPage()
       let stuck = false
       for (const handle of windows()) {
         if (handle === startWindow) continue
@@ -211,9 +207,22 @@ export function nordlicht(define) {
         await expectWindows(projectName)
         return kept
       }
+      // Nach restartApp gehört die bisherige Startseite noch zum alten Prozess.
+      // Das Fenster der angeklickten Karte darf nicht als neue Umgebung zählen.
+      startWindow = page()
       // Unter macOS geht das Fenster mit der Karte gelegentlich noch während des Klicks zu.
       await clickClosingWindow(projectCard())
       return switchToProjectWindow()
+    }
+
+    /** Startet Electron mit demselben Profil neu und öffnet Nordlicht von der frischen Startseite aus. */
+    async function restartAndOpenProject() {
+      const previousWindow = page()
+      await restartApp()
+      expect(previousWindow.isClosed()).toBe(true)
+      await expect(find('h1=Startseite')).toBeVisible()
+      await expect(projectCard()).toBeEnabled()
+      return openProject()
     }
 
     // Die Fälle lesen und setzen das Startfenster, das dieser Rahmen für den `afterEach` führt.
@@ -225,6 +234,6 @@ export function nordlicht(define) {
         startWindow = handle
       }
     }
-    define({ openProject, startPage, start, switchToProjectWindow })
+    define({ openProject, restartAndOpenProject, startPage, start, switchToProjectWindow })
   })
 }

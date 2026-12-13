@@ -34,10 +34,10 @@ beforeAll(async () => {
 afterAll(() => rm(temp, { recursive: true, force: true }))
 
 describe('Bilder am Ticket lesen (workflow-board/42)', () => {
-  it('liest ein Bild relativ zum Ticket mit Typ und Bytes', async () => {
+  it('prüft ein Bild relativ zum Ticket und nennt seinen Typ und den Eintrag', async () => {
     const result = await readTicketImage(environmentFiles, environment, ticket, 'assets/ok.png')
     expect(result).toMatchObject({ kind: 'image', mimeType: 'image/png' })
-    expect([...(result as { data: Uint8Array }).data]).toEqual(PNG)
+    expect(result).toHaveProperty('entry', '.scratch/a/issues/assets/ok.png')
   })
 
   it('lässt den Inhalt entscheiden: ein PNG namens .jpg zeigt sich als PNG', async () => {

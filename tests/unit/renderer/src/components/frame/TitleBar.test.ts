@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Environment } from '@src/shared/environment'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewHistoryStore } from '@src/renderer/src/stores/view-history'
@@ -75,6 +76,28 @@ describe('TitleBar (app-rahmen/28)', () => {
     expect(toggle.attributes('aria-expanded')).toBe('true')
     expect(wrapper.findComponent({ name: 'ProjectSetup' }).exists()).toBe(true)
     expect(wrapper.find('button.search').exists()).toBe(false)
+  })
+
+  it('die Lupe steht direkt vor der rechten Seitenleiste und öffnet die Suche (suche/02)', async () => {
+    const { wrapper } = mountBar({ environment })
+    const lupe = wrapper.get('.app-search-toggle')
+    expect(lupe.element.nextElementSibling).toBe(wrapper.get('.right-sidebar-toggle').element)
+    expect(lupe.attributes('aria-label')).toBe('Suchen')
+    expect(lupe.attributes('title')).toBe('Suchen (Ctrl+K)')
+    expect(lupe.attributes('aria-haspopup')).toBe('dialog')
+    expect(lupe.attributes('aria-expanded')).toBe('false')
+    await lupe.trigger('click')
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+    // Hervorgehoben wie die Seitenleisten, solange die Suche offen ist (Klickdummy).
+    expect(lupe.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('die Lupe gibt es auch auf der Startseite, unter macOS mit Cmd (suche/02, Q26)', () => {
+    const { wrapper } = mountBar({ host: 'darwin', language: 'en' })
+    const lupe = wrapper.get('.app-search-toggle')
+    expect(lupe.classes()).toContain('alone')
+    expect(lupe.attributes('title')).toBe('Search (Cmd+K)')
+    expect(wrapper.findAll('button').at(-1)?.element).toBe(lupe.element)
   })
 
   it('auf Englisch', () => {

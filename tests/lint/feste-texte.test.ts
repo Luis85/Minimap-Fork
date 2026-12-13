@@ -19,6 +19,11 @@ const root = process.cwd()
 
 /** Muster der Datei (nur ihr Name, damit ein Umzug nichts bricht) und ein Stück der Zeile, das die Ausnahme trifft. */
 const allowed: { file: string; text: string; why: string }[] = [
+  {
+    file: 'src/main/adapters/app-data/inbox-key-format.ts',
+    text: ':3: der',
+    why: 'Node-Kennung für Distinguished Encoding Rules (PKCS#8 und SPKI), kein deutscher Artikel und kein Oberflächentext'
+  },
   { file: '**/terminal.ts', text: 'Keine kurze ID', why: 'Log, erste Zeile des Satzes' },
   {
     file: '**/unix.ts',

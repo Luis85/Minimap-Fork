@@ -77,7 +77,10 @@ export const workAreas = [{ x: 0, y: 0, width: 1920, height: 1040 }]
  * Ablauf zum Beenden die Rückfrage hinter sich hat (`app/quit-flow.ts`).
  */
 export function loaderFor(electron: ElectronFake, quitting: () => boolean) {
-  return async function load(host: PlatformId = 'win32'): Promise<Windows> {
+  return async function load(
+    host: PlatformId = 'win32',
+    onEnvironmentOpen = () => ({ dispose() {} })
+  ): Promise<Windows> {
     const adapter = await import('@src/main/adapters/electron/windows')
     const { createWindows } = await import('@src/main/windows/windows')
     const native = adapter.electronWindowHost({ host, packaged: electron.app.isPackaged, log })
@@ -96,6 +99,7 @@ export function loaderFor(electron: ElectronFake, quitting: () => boolean) {
         scopeOf: scopes.scopeOf,
         leave,
         mayCloseShells,
+        onEnvironmentOpen,
         log,
         workAreas: () => workAreas,
         quitting

@@ -6,7 +6,9 @@ import type { WebContents } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CanvasState } from '@src/shared/canvas/model'
 import type { CanvasFilePreview } from '@src/shared/contract/canvas'
-import { PREVIEW_IMAGE_BYTES, type FilePreview } from '@src/shared/explorer'
+import type { FilePreview } from '@src/shared/explorer'
+import { createImageResources } from '@src/main/page/image-resources'
+import { createFakeWebContents } from '@tests/unit/fake-window'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import {
@@ -21,7 +23,19 @@ import {
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
 const scopes = createWindowScopes(vi.fn())
 const log = { error: vi.fn(), info: vi.fn() }
-const { showCanvas, watchFilesOf } = createCanvasWatch({ files: environmentFiles, scopeOf: scopes.scopeOf, log })
+const images = createImageResources({
+  files: environmentFiles,
+  scopeOf: scopes.scopeOf,
+  rootsOf: () => [],
+  registry: { environmentOf: () => ({ path: environment, name: 'Projekt' }) }
+})
+const pageForFiles = createFakeWebContents()
+const { showCanvas, watchFilesOf } = createCanvasWatch({
+  images,
+  files: environmentFiles,
+  scopeOf: scopes.scopeOf,
+  log
+})
 
 let environment: AbsolutePath
 let states: CanvasState[]
@@ -37,6 +51,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   for (const close of closers) close()
+  scopes.endScopeOf(pageForFiles)
   await rm(environment, { recursive: true, force: true })
 })
 
@@ -79,6 +94,7 @@ describe('watchCanvasFiles', () => {
       entryPath('vault/x.canvas'),
       (files) => batches.push(files),
       canvasFilesOf(environmentFiles),
+      images.forPage(pageForFiles),
       log,
       20
     )
@@ -110,6 +126,7 @@ describe('watchCanvasFiles', () => {
       entryPath('x.canvas'),
       (files) => batches.push(files),
       canvasFilesOf(environmentFiles),
+      images.forPage(pageForFiles),
       log,
       20
     )
@@ -141,6 +158,7 @@ describe('watchCanvasFiles', () => {
         entryPath('x.canvas'),
         (files) => batches.push(files),
         inMemory,
+        images.forPage(pageForFiles),
         log,
         20
       )
@@ -156,21 +174,21 @@ describe('watchCanvasFiles', () => {
     }
   })
 
-  it('sendet 50 Bilder an der Größengrenze in je einem Ereignis, nie über einer Vorschau', async () => {
+  it('sendet 50 Bilder als Adressen in je einem Ereignis', async () => {
     vi.useFakeTimers()
     try {
       const names = Array.from({ length: 50 }, (_, index) => `n${index}.png`)
-      const data = new Uint8Array(PREVIEW_IMAGE_BYTES)
       const inMemory: CanvasFiles = {
         vaultRoot: async () => entryPath(),
         state: async () => 'fest',
-        preview: async () => ({ kind: 'image', mimeType: 'image/png', data })
+        preview: async () => ({ kind: 'image' })
       }
       const watcher = watchCanvasFiles(
         environment,
         entryPath('x.canvas'),
         (files) => batches.push(files),
         inMemory,
+        images.forPage(pageForFiles),
         log,
         20
       )
@@ -182,7 +200,7 @@ describe('watchCanvasFiles', () => {
         const previews = Object.values(batch)
         expect(previews).toHaveLength(1)
         const preview = previews[0]?.preview
-        expect(preview?.kind === 'image' ? preview.data.byteLength : 0).toBeLessThanOrEqual(PREVIEW_IMAGE_BYTES)
+        expect(preview).toEqual({ kind: 'image', url: expect.stringMatching(/^minimap-image:/) })
       }
     } finally {
       vi.useRealTimers()
@@ -195,6 +213,7 @@ describe('watchCanvasFiles', () => {
       entryPath('x.canvas'),
       (files) => batches.push(files),
       canvasFilesOf(environmentFiles),
+      images.forPage(pageForFiles),
       log,
       20
     )
@@ -206,6 +225,27 @@ describe('watchCanvasFiles', () => {
 })
 
 describe('showCanvas', () => {
+  it('gibt eine Bildadresse nur für den beobachteten Knoten aus und widerruft sie beim Wechsel', async () => {
+    const contents = createFakeWebContents()
+    const canvas = entryPath('x.canvas')
+    await writeFile(join(environment, canvas), '{}')
+    await writeFile(join(environment, 'bild.svg'), '<svg/>')
+    showCanvas(environment, 'p1', canvas, contents)
+    closers.push(() => scopes.endScopeOf(contents))
+    watchFilesOf(environment, 'p1', canvas, ['bild.svg'], contents)
+    const update = () =>
+      contents.send.mock.calls.find(([channel]) => channel === 'canvas.files')?.[1] as
+        | { files: Record<string, CanvasFilePreview> }
+        | undefined
+    await vi.waitFor(() => expect(update()).toBeDefined())
+    const preview = update()?.files['bild.svg']?.preview
+    expect(preview).toEqual({ kind: 'image', url: expect.stringMatching(/^minimap-image:/) })
+    if (preview?.kind !== 'image') return
+    expect((await images.respond(preview.url)).status).toBe(200)
+    watchFilesOf(environment, 'p1', canvas, [], contents)
+    expect(await images.respond(preview.url)).toEqual({ status: 404 })
+  })
+
   function page(): { contents: WebContents; send: ReturnType<typeof vi.fn> } {
     const send = vi.fn()
     return { contents: { isDestroyed: () => false, send } as unknown as WebContents, send }

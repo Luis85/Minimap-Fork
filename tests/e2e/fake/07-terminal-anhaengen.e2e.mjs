@@ -1,4 +1,4 @@
-import { access, readFile, rm, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
 import {
@@ -341,11 +341,12 @@ nordlicht(({ openProject }) => {
         await expect(find('.operation-stack')).toContainText('Claude Code beendet die Session', innerText)
         await expect(find('.operation-stack')).toContainText('Session beendet', innerText)
         expect(await message.calls()).toEqual([])
-        const { trace, events } = await saveDiagnostics(directory)
-        traceSaved = await access(join(trace, 'chromium.pftrace')).then(
-          () => true,
-          () => false
-        )
+        const saved = await saveDiagnostics(directory)
+        if (saved.kind === 'failed') {
+          expect(saved.message).toBe('Chromium hat den Trace nicht innerhalb der Frist gespeichert.')
+        }
+        traceSaved = saved.kind === 'complete'
+        const { events } = saved
         expect(events.at(-1)).toMatchObject({ kind: 'stop' })
         const operations = events
           .filter(({ operation }) => operation?.startsWith('sessions:stop.'))

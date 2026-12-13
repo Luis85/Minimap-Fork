@@ -6,7 +6,7 @@
 
 **Blocked by:** 25, 70, 71, sessions/61
 
-**Status:** ready-for-human — braucht einen Mac und ein gebautes Windows-Paket
+**Status:** ready-for-human — Windows-Paket geprüft, macOS Apple Silicon und ergänzender Linux-Smoke offen
 
 Plan: [Shell](../specs/shell.md), Entscheidung 15. ADR: [0018](../../../docs/adr/0018-der-prozessbaum-eines-terminals-endet-ganz.md).
 
@@ -51,3 +51,7 @@ Plan: [Shell](../specs/shell.md), Entscheidung 15. ADR: [0018](../../../docs/adr
 - „Session beenden“ wurde mit einer echten eigenen Hintergrundsession und bestätigter Attach-Ausgabe auf der Paketbasis und im neuen unveränderten Paket verifiziert. Die App fragte nach, trennte das Terminal, prüfte die Session erneut und meldete Erfolg. Auf beiden Ständen verschwand die Session aus Claudes aktiver Liste. Der vorherige Versuch hatte die kurze CLI-ID anstelle der Session-ID verwendet und den tatsächlichen Attach-Zustand nicht belegt. Protokolle `end-attached-baseline.log` und `end-attached-stock.log` unter `artifacts/windows-lifecycle-followup/`.
 
 - 2026-12-11, vollständiger Wiederholungslauf von `npm run check` auf Windows x64, Stand `8297be3e`, mit `--maxWorkers=4` für Vitest. Exit-Code 0. 655 Testdateien bestanden, 7.947 Tests bestanden und 31 übersprungen. Typprüfung, Lint, Build, Einstiegsbudget und Qualitätsprüfung bestanden. Protokoll `artifacts/windows-lifecycle-followup/check-four-workers.log`. Die native Abnahme auf macOS Apple Silicon und der ergänzende Linux-Smoke bleiben offen.
+
+- 2026-12-12, Erneute Paketprobe auf Windows x64, `dist/win-unpacked/Minimap.exe`, ConPTY mit `jobObject: geladen`. Beide Shell-Prozesse (32988 und 14028) überstanden Reload (3.447 ms). 774 ms nach Close war keiner mehr da. Auch der Paket-Smoke endete ohne Restprozess. `artifacts/next/shell.log`, `smoke.log` und `budget-repeat.log`. Kein erneuter Versuch mit echtem Claude-Dienst. macOS Apple Silicon und der ergänzende Linux-Smoke bleiben offen.
+
+- 2026-12-13, Auf `a72322a1c` unter Windows x64 bestand `npm run check` im Gesamtlauf mit drei Vitest-Workern. 9.083 Tests bestanden, 36 übersprungen, 773 Dateien. `quality:change -- --base 47ca5910c` bestand. 58 native PTY-Fälle, 14 Browserfälle sowie alle Electron-Stufen bestanden (Fake 215, ein Linux-Fall übersprungen, real 4, sprache 1, englisch 1). `npm run check:full` endete erst beim Paketstarttest mit Exit 1: „App (PID 48348) nach 15 s nicht beendet. Noch laufende Prozesse: Minimap.exe (38824)“. Der isolierte Wiederholungslauf von `node scripts/package/check-package.mjs` bestand ohne Restprozesse. Die Ursache des sporadisch verzögerten Endes ist offen.

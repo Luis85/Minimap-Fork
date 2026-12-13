@@ -14,9 +14,13 @@ fileOptions:
     # node-pty bringt fertige Binärdateien mit.
     - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
 # Natives Modul samt spawn-helper: aus dem asar-Archiv heraus startet nichts.
+# Ebenso ripgrep für die Textsuche (suche/06, ADR 0021): Das Programm liegt im
+# Paket für das jeweilige System (`@vscode/ripgrep-<system>-<arch>`), npm legt
+# nur das passende an.
 asar:
   unpack:
     - node_modules/node-pty/**
+    - node_modules/@vscode/ripgrep-*/**
 # Fuses (technik/102): kein Start als Node (ELECTRON_RUN_AS_NODE), kein NODE_OPTIONS,
 # keine --inspect-Argumente; das Programm lädt die App nur aus dem asar-Archiv und
 # prüft es. Seit technik/181 lädt die Oberfläche über app://; file:// bekommt keine
@@ -33,14 +37,25 @@ nativeModules:
   npmRebuild: false
 # Eine Liste je Plattform ersetzt die allgemeine: Gemessen mit electron-builder
 # 26 unter Windows kam mit einer Liste nur aus Ausschlüssen das ganze Repository
-# ins Paket. Darum steht unter win die volle Liste. Die Liste für macOS ist
-# unverändert und auf einem Mac nicht geprüft (Feinschliff 22).
+# ins Paket. Darum steht bei jedem System die volle Liste.
 mac:
   # macOS-Raster: Logo auf 824 von 1024 Pixeln, Quelle docs/brand/minimap-logo.svg.
   icon: build/icon-mac.png
   fileOptions:
+    extraResources:
+      - from: build/licenses
+        to: licenses
+      - from: artifacts/inbox/minimap-inbox
+        to: bin/minimap-inbox
     files:
-      - "!node_modules/node-pty/prebuilds/{win32-*,darwin-x64}/**"
+      - out/**
+      - package.json
+      - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+      - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
+      - "!node_modules/node-pty/prebuilds/{win32-*,linux-*,darwin-x64}/**"
+      - "!node_modules/node-pty/build/**"
+      - "!node_modules/**/*.{pdb,map}"
+      - "!node_modules/node-pty/lib/**/*.test.js"
   target:
     - target: dir
       arch: arm64
@@ -66,7 +81,9 @@ win:
     extraResources:
       - from: build/licenses
         to: licenses
-      # Job-Objekt je Terminal (terminal/25, ADR 0018): der Prebuild, außerhalb des asar-Archivs.
+      - from: artifacts/inbox/minimap-inbox.exe
+        to: bin/minimap-inbox.exe
+      # Im CI ersetzt native:job-object den lokalen Prebuild vor dem Paketbau (terminal/58).
       # Der Helfer lädt ihn aus resources/job-object (`jobObjectAddon` in win32/pty.ts).
       - from: native/job-object/prebuilds/win32-x64/job_object.node
         to: job-object/job_object.node
@@ -91,3 +108,5 @@ linux:
     extraResources:
       - from: build/licenses
         to: licenses
+      - from: artifacts/inbox/minimap-inbox
+        to: bin/minimap-inbox

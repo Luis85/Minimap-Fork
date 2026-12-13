@@ -33,7 +33,9 @@ export function usePaneHandle(pane: () => PaneId | undefined): ComputedRef<Recor
   return computed(() => {
     const id = pane()
     if (id === undefined) return {}
-    const split = view.isSplit && !view.arrangement?.fixed
+    // Ein gesperrtes Feld bleibt an seinem Platz: Seine Kopfzeile ist kein Griff.
+    if (view.isSplit && view.isPaneLocked(id)) return {}
+    const split = view.isSplit
     const item = split ? undefined : sidebar.itemInPane(id)
     if (!split && (!item || !sidebar.canDock(item))) return {}
     return {
