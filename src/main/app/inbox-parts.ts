@@ -1,5 +1,5 @@
 import { createInboxDelivery, createInboxReadModel, createInboxThreadWriter, watchInboxAttention } from '../agent-inbox'
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { readInboxCheckout } from '../git'
 import type { AppFiles } from '../host'
 import type { AgentProvider } from '../ports/agent-provider'
@@ -30,7 +30,9 @@ export function createAppInbox(
   parts: Parts,
   openJournal: OpenInboxJournal,
   sessions: () => Sessions,
-  runs?: AutopilotQuestionRuns
+  runs?: AutopilotQuestionRuns,
+  /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug. */
+  wake?: (session: SessionId) => Promise<void>
 ) {
   const { files, watcher, log, gitFiles, appFiles, agentProvider, terminals } = parts
   const branchOf = (root: AbsolutePath) => readInboxCheckout(root, gitFiles)
@@ -51,6 +53,7 @@ export function createAppInbox(
     inbox,
     runs,
     sessions,
+    wake,
     providerSessions: agentProvider.sessions
   })
   const watchInbox = (root: AbsolutePath, show: (ids: string[]) => void) =>

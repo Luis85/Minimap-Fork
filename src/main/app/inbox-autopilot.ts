@@ -19,6 +19,29 @@ type Parts = {
   platform: PlatformId
   sessions(): Sessions
   terminals: Pick<Terminals, 'withBackgroundLease'>
+  /** Vor jedem Wecken: ein neues Token für das Studio-Werkzeug der Session (design-studio/24). */
+  wake?: ((session: SessionId) => Promise<void>) | undefined
+}
+
+/**
+ * Fortsetzen mit `claude --bg --resume` weckt die Session wie jedes Fortsetzen:
+ * Erst wenn sie noch gestoppt ist, bekommt sie ein neues Token (S10), sonst
+ * hinge ihr MCP-Prozess an einem verbrauchten (`no-token`).
+ */
+export function wakingBackground(
+  background: InboxBackgroundControl,
+  wake: ((session: SessionId) => Promise<void>) | undefined
+): InboxBackgroundControl {
+  if (!wake) return background
+  return {
+    stop: (attachId, cwd) => background.stop(attachId, cwd),
+    resume: (sessionId, attachId, cwd, answer, stillStopped) =>
+      background.resume(sessionId, attachId, cwd, answer, async () => {
+        if (!(await stillStopped())) return false
+        await wake(sessionId)
+        return true
+      })
+  }
 }
 
 async function knownWorktree(
@@ -152,7 +175,11 @@ export function appAutopilotQuestions(parts: Parts) {
   if (!runs || !providerSessions?.inboxBackground) return undefined
   return createAutopilotQuestions({
     runs,
-    sessions: backgroundSessions(parts, providerSessions, providerSessions.inboxBackground),
+    sessions: backgroundSessions(
+      parts,
+      providerSessions,
+      wakingBackground(providerSessions.inboxBackground, parts.wake)
+    ),
     inbox
   })
 }
