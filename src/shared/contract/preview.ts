@@ -8,7 +8,7 @@ import {
   type PreviewUpdate
 } from '../explorer'
 import { event, message, request, schemaOf } from './define'
-import { bytes, entry, filledEntry, paneId } from './values'
+import { entry, filledEntry, paneId } from './values'
 
 /**
  * Text zum Speichern. Mehr als `PREVIEW_TEXT_BYTES` Bytes schreibt die App
@@ -36,7 +36,7 @@ export const filePreview = schemaOf<FilePreview>()(
       frameUrl: v.exactOptional(v.string()),
       tooLargeToRender: v.exactOptional(v.boolean())
     }),
-    v.object({ kind: v.literal('image'), mimeType: v.string(), data: bytes }),
+    v.object({ kind: v.literal('image'), url: v.string() }),
     v.object({ kind: v.literal('none'), tooLarge: v.exactOptional(v.boolean()) }),
     v.object({ kind: v.literal('unavailable'), reason: unavailableReason })
   ])

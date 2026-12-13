@@ -10,13 +10,13 @@
  */
 import { heldAtAll } from '../../shared/git/worktree-holds'
 import { pruneCandidates } from '../../shared/git/worktree-cleanup'
-import { onlyDeletions, retryStep } from '../../shared/git/timed-out-removal'
+import { unstagedDeletions, retryStep } from '../../shared/git/timed-out-removal'
 import type { WorktreeEntry } from '../../shared/git/worktree-output'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
 import type { BranchPlan } from './squash-branch'
 import { removeFolder, succeeded, type CleanUpSources } from './worktree-cleanup'
-import type { WorktreeGuard } from './worktree-holds'
+import { checkUse, type RemovalGuard, type WorktreeGuard } from './worktree-holds'
 import { listOf, NOT_MAIN } from './worktree-list'
 import type { WorktreeMemory } from './worktree-memory'
 
@@ -64,11 +64,24 @@ export function createTimedOut(platform: PathPlatform) {
   }
 }
 
-/** Nennt `git status` im Ordner nur gelöschte Dateien? Fehlt `.git`, startet kein `status` (es läse sonst ein Repo darüber). */
-async function deletionsOnlyIn(entry: WorktreeEntry, linked: boolean, { cli }: CleanUpSources): Promise<boolean> {
-  if (!linked) return false
-  const run = await cli.status(entry.path)
-  return succeeded(run) && 'stdout' in run && onlyDeletions(run.stdout)
+/** Der vollständige Status zum Vergleich vor `--force`, einschließlich Branch und Commit. */
+async function removalStatus(path: string, { cli }: CleanUpSources): Promise<string | undefined> {
+  const run = await cli.status(path, 'removal')
+  return succeeded(run) && 'stdout' in run ? run.stdout : undefined
+}
+
+/**
+ * Während Entsperren und Sessionprüfung kann eine Datei dazukommen. Unmittelbar
+ * vor dem Erzwingen muss Git noch genau denselben Stand melden. Ohne .git würde
+ * der Status ein Repo darüber lesen. Die Ordnerreservierung hält Starts fern.
+ */
+function checkForcedRetry(guard: RemovalGuard, sources: CleanUpSources, expected: string | undefined) {
+  return async (path: string): Promise<'running' | 'changed' | undefined> => {
+    if (heldAtAll(await guard.holds(path))) return 'running'
+    if (!expected || !(await sources.files.kind(`${path}/.git`))) return 'changed'
+    if ((await removalStatus(path, sources)) !== expected) return 'changed'
+    return guard.startingIn(path) ? 'running' : undefined
+  }
 }
 
 /** Nähme `worktree prune` andere Einträge mit? Dieselbe Regel wie „Eintrag entfernen …“. */
@@ -93,18 +106,62 @@ async function pruneOne(
   environmentPath: string,
   entry: WorktreeEntry,
   own: boolean,
-  sources: CleanUpSources
+  sources: CleanUpSources,
+  guard: Pick<WorktreeGuard, 'holds'>
 ): Promise<RetryResult> {
-  const { cli, platform } = sources
+  const { cli } = sources
   const unlocked = own && succeeded(await cli.unlockWorktree(environmentPath, entry.path))
   if (entry.locked && !unlocked) return { ok: false, reason: 'git' }
-  const pruned = succeeded(await cli.pruneWorktrees(environmentPath))
+  let removed = false
+  try {
+    if (own && heldAtAll(await guard.holds(entry.path))) return { ok: false, reason: 'running' }
+    removed = await pruneAndVerify(environmentPath, entry.path, sources)
+    return removed ? { ok: true } : { ok: false, reason: 'remove-refused' }
+  } finally {
+    if (unlocked && !removed) await cli.lockWorktree(environmentPath, entry.path)
+  }
+}
+
+async function pruneAndVerify(environmentPath: string, path: string, sources: CleanUpSources): Promise<boolean> {
+  const pruned = succeeded(await sources.cli.pruneWorktrees(environmentPath))
   const after = await listOf(environmentPath, sources)
-  const still =
-    typeof after !== 'object' || after.linked.some((linked) => sameFolder(linked.path, entry.path, platform))
-  if (pruned && !still) return { ok: true }
-  if (unlocked) await cli.lockWorktree(environmentPath, entry.path)
-  return { ok: false, reason: 'remove-refused' }
+  return (
+    pruned && typeof after === 'object' && !after.linked.some((entry) => sameFolder(entry.path, path, sources.platform))
+  )
+}
+
+interface RetryContext {
+  environmentPath: string
+  sources: CleanUpSources
+  memory: Pick<WorktreeMemory, 'isOwn'>
+  guard: RemovalGuard
+}
+
+/** Ohne .git würde ein Status das übergeordnete Repo lesen. Dann prüfen wir stattdessen, was prune erfasst. */
+async function inspectRetry(
+  { environmentPath, sources, memory }: RetryContext,
+  entry: WorktreeEntry | undefined,
+  others: readonly WorktreeEntry[]
+) {
+  const linked = !!entry && (await sources.files.kind(`${entry.path}/.git`)) !== undefined
+  const status = linked ? await removalStatus(entry.path, sources) : undefined
+  const affectsOthers = !!entry && !linked && (await otherPrunable(environmentPath, others, sources, memory))
+  return { linked, status, affectsOthers }
+}
+
+/** Nach der Sessionprüfung ohne weiteres Warten den gewählten Schritt beginnen. */
+async function applyRetry(
+  { environmentPath, sources, memory, guard }: RetryContext,
+  entry: WorktreeEntry | undefined,
+  step: ReturnType<typeof retryStep>,
+  status: string | undefined
+): Promise<RetryResult> {
+  if (step === 'running' || step === 'changed') return { ok: false, reason: step }
+  if (step === 'done' || !entry) return { ok: true }
+  const own = memory.isOwn(environmentPath, entry.path)
+  if (step === 'prune') return pruneOne(environmentPath, entry, own, sources, guard)
+  const check = step === 'force' ? checkForcedRetry(guard, sources, status) : checkUse(guard)
+  return removeFolder(environmentPath, entry, own, sources, check, step === 'force')
 }
 
 /**
@@ -116,29 +173,24 @@ export async function retryRemoval(
   path: string,
   sources: CleanUpSources,
   memory: Pick<WorktreeMemory, 'isOwn' | 'markRemoved'>,
-  guard: Pick<WorktreeGuard, 'holds'>
+  guard: RemovalGuard
 ): Promise<RetryResult> {
   const list = await listOf(environmentPath, sources)
   if (list === undefined) return { ok: false, reason: 'git' }
   if (list === NOT_MAIN) return { ok: false, reason: 'unknown' }
   const entry = list.linked.find((linked) => sameFolder(linked.path, path, sources.platform))
   const others = list.linked.filter((linked) => linked !== entry)
-  const linked = !!entry && (await sources.files.kind(`${entry.path}/.git`)) !== undefined
+  const context = { environmentPath, sources, memory, guard }
+  const { linked, status, affectsOthers } = await inspectRetry(context, entry, others)
   const step = retryStep({
     listed: !!entry,
     linked,
-    deletionsOnly: !!entry && (await deletionsOnlyIn(entry, linked, sources)),
-    held: !!entry && heldAtAll(await guard.holds(entry.path)),
-    otherPrunable: !!entry && (await otherPrunable(environmentPath, others, sources, memory))
+    otherPrunable: affectsOthers,
+    deletions: status ? unstagedDeletions(status) : null,
+    // Zuletzt nach den Sessions sehen: Schon während des Status kann eine starten.
+    held: !!entry && heldAtAll(await guard.holds(entry.path))
   })
-  if (step === 'running' || step === 'changed') return { ok: false, reason: step }
-  const own = !!entry && memory.isOwn(environmentPath, entry.path)
-  const result: RetryResult =
-    step === 'done' || !entry
-      ? { ok: true }
-      : step === 'force'
-        ? await removeFolder(environmentPath, entry, own, sources, true)
-        : await pruneOne(environmentPath, entry, own, sources)
+  const result = await applyRetry(context, entry, step, status)
   if (result.ok) memory.markRemoved(environmentPath, [entry?.path ?? path])
   return result
 }

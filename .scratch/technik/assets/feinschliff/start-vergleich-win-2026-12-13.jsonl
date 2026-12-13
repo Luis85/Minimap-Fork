@@ -1,0 +1,10 @@
+{"rev": "47ca5910c", "i": 0, "free": 22924, "at": "2026-12-12T23:33:00.124Z", "level": "info", "operation": "start", "ready": 2772, "window": 2949, "first-paint": 9648, "usable": 9771}
+{"rev": "46a3b850a", "i": 0, "free": 22991, "at": "2026-12-12T23:33:11.720Z", "level": "info", "operation": "start", "ready": 2408, "window": 2598, "first-paint": 9174, "usable": 9263}
+{"rev": "46a3b850a", "i": 1, "free": 22756, "at": "2026-12-12T23:33:25.384Z", "level": "info", "operation": "start", "ready": 2686, "window": 2861, "first-paint": 9687, "usable": 9772}
+{"rev": "47ca5910c", "i": 1, "free": 22691, "at": "2026-12-12T23:33:37.632Z", "level": "info", "operation": "start", "ready": 2627, "window": 2802, "first-paint": 9457, "usable": 9573}
+{"rev": "47ca5910c", "i": 2, "free": 22351, "at": "2026-12-12T23:33:50.270Z", "level": "info", "operation": "start", "ready": 2568, "window": 2751, "first-paint": 9930, "usable": 10016}
+{"rev": "46a3b850a", "i": 2, "free": 22479, "at": "2026-12-12T23:34:01.497Z", "level": "info", "operation": "start", "ready": 2568, "window": 2736, "first-paint": 8795, "usable": 8873}
+{"rev": "46a3b850a", "i": 3, "free": 22664, "at": "2026-12-12T23:34:12.275Z", "level": "info", "operation": "start", "ready": 2361, "window": 2527, "first-paint": 8564, "usable": 8666}
+{"rev": "47ca5910c", "i": 3, "free": 22448, "at": "2026-12-12T23:34:23.839Z", "level": "info", "operation": "start", "ready": 2477, "window": 2652, "first-paint": 9228, "usable": 9321}
+{"rev": "47ca5910c", "i": 4, "free": 22699, "at": "2026-12-12T23:34:38.147Z", "level": "info", "operation": "start", "ready": 3047, "window": 3231, "first-paint": 10824, "usable": 10912}
+{"rev": "46a3b850a", "i": 4, "free": 22210, "at": "2026-12-12T23:34:51.437Z", "level": "info", "operation": "start", "ready": 2689, "window": 2870, "first-paint": 10345, "usable": 10434}

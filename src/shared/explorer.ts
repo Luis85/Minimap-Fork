@@ -87,7 +87,8 @@ export type FilePreview =
    * `tooLargeToRender` heißt, die Datei ist größer als `PREVIEW_HTML_BYTES`.
    */
   | { kind: 'text'; text: string; truncated: boolean; hash: string; frameUrl?: string; tooLargeToRender?: boolean }
-  | { kind: 'image'; mimeType: string; data: Uint8Array }
+  /** Eine Adresse im Fenster-Bereich. Sie gilt nur bis zur nächsten Änderung. */
+  | { kind: 'image'; url: string }
   /** „Keine Vorschau“; das Standardprogramm kann die Datei trotzdem öffnen. */
   | { kind: 'none'; tooLarge?: boolean }
   /**

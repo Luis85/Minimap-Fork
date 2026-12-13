@@ -5,7 +5,10 @@ const agent = (name: string) => ({ name, branch: `minimap/${name}`, base: 'main'
 
 function lookup(roots: string[], agentWorktreeOf = vi.fn(async (_env: string, path: string) => agent(path))) {
   return {
-    find: worktreeOfCwd({ platform: { id: 'linux' }, worktrees: { rootsOf: () => roots, agentWorktreeOf } }),
+    find: worktreeOfCwd({
+      platform: { id: 'linux' },
+      worktrees: { rootsOf: () => roots, agentWorktreeOf, reserveWorktreeShell: vi.fn() }
+    }),
     agentWorktreeOf
   }
 }

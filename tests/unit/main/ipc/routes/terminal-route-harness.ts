@@ -110,6 +110,7 @@ export function world() {
           worktrees: {
             rootsOf: () => [],
             noteUsed: () => {},
+            reserveWorktreeShell: async () => ({ dispose() {} }),
             locationFolderOf: () => undefined,
             create: async () => ({ reason: 'unavailable' }),
             prepare: async () => ({ ok: true }),
@@ -141,6 +142,7 @@ export function world() {
           whereabouts: () => found.promise,
           cwdInEnvironment: async () => ENVIRONMENT,
           inRemovedWorktree: () => false,
+          reserveWorktreeShell: async () => ({ dispose() {} }),
           sessionIdOf: async () => sessionId,
           continuationOf: async () => undefined,
           worktreeOf: async () => undefined,

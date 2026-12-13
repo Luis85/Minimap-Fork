@@ -325,13 +325,19 @@ describe('Rückfrage beim Aufräumen', () => {
       ok: true,
       path: WORKTREE,
       branch: BRANCH,
-      ignored: ['.env', 'node_modules/']
+      ignored: ['.env', 'node_modules/'],
+      untracked: []
     })
     expect(cli.calls.find(({ command }) => command === 'listIgnored')?.args).toEqual([WORKTREE])
   })
 
   it('ein fremder Pfad', async () => {
     expect(await cleanUpPreview('/repo', '/anderswo', sourcesOf(mergedGit()))).toEqual({ ok: false, reason: 'unknown' })
+  })
+
+  it('ohne lesbaren Status bleibt die Vorschau gesperrt', async () => {
+    const cli = mergedGit({ status: gitOutput('') })
+    expect(await cleanUpPreview('/repo', WORKTREE, sourcesOf(cli))).toEqual({ ok: false, reason: 'git' })
   })
 
   it('ls-files scheitert', async () => {

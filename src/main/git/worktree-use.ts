@@ -1,4 +1,4 @@
-/** Koordiniert Shell-Starts und Aufräumen an den bereits aufgelösten Ordnern. */
+/** Koordiniert Shell- und Sessionstarts mit dem Aufräumen an den bereits aufgelösten Ordnern. */
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
 
@@ -29,7 +29,7 @@ export function createWorktreeUse(
   return {
     reserveShellFolder,
 
-    /** Eine Shell im Worktree `path` (worktree-management/22): am kanonischen Ordner; sie startet in Git's Schreibweise. */
+    /** Shells und Sessions reservieren den kanonischen Ordner (worktree-management/22, 26). */
     async reserveWorktreeShell(path: string): Promise<Disposable | undefined> {
       return reserveShellFolder((await realPath(path)) ?? path)
     },

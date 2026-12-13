@@ -17,7 +17,7 @@ import { createHalfCreated, discardIncomplete } from './incomplete-worktree'
 import { cleanUpWorktree, deleteBranchOf, type CleanUpSources } from './worktree-cleanup'
 import { createTimedOut, retryRemoval } from './timed-out-removal'
 import { deletePlanned, type BranchPlan } from './squash-branch'
-import { guardOf, usedIn, type WorktreeActivity, type WorktreeGuard } from './worktree-holds'
+import { guardOf, usedIn, type WorktreeActivity, type RemovalGuard } from './worktree-holds'
 import type { WorktreeMemory } from './worktree-memory'
 import { removeWorktree } from './worktree-remove'
 
@@ -77,7 +77,7 @@ export function createWorktreeRemoval(
    * Beim Aufräumen folgt danach der Branch nach Plan. Er läuft unter der
    * Reservierung, die seit dem Zeitlimit gilt; `forget` gibt sie frei.
    */
-  async function retried(environmentPath: string, path: string, guard: WorktreeGuard) {
+  async function retried(environmentPath: string, path: string, guard: RemovalGuard) {
     const plan = timedOut.planOf(environmentPath, path)
     if (plan === undefined) return undefined
     const result = await retryRemoval(environmentPath, path, sources, memory, guard)
@@ -86,7 +86,7 @@ export function createWorktreeRemoval(
   }
 
   /** Aufräumen, nach einem Zeitlimit am selben Worktree der neue Versuch und danach der Branch nach Plan. */
-  async function cleanUpOrRetry(environmentPath: string, path: string, guard: WorktreeGuard) {
+  async function cleanUpOrRetry(environmentPath: string, path: string, guard: RemovalGuard) {
     const again = await retried(environmentPath, path, guard)
     if (!again)
       return reserved(environmentPath, path, 'running', () =>

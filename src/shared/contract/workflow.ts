@@ -289,6 +289,11 @@ export const workflow = {
     out: ticketImageFile,
     reads: true
   }),
+  /** Beim Wechsel oder Ausblenden der Details endet die Bildadresse des Fensters. */
+  releaseTicketImage: message('workflow.release-ticket-image', {
+    in: v.pipe(v.string(), v.maxLength(100), v.regex(/^minimap-image:\/\/[0-9a-f]{64}\/$/)),
+    reads: true
+  }),
   /**
    * Eine Ticketdatei, deren Fassung aus einem Worktree gilt, mit dem Programm des
    * Systems öffnen (worktree-management/12); seit worktree-management/23 nur noch

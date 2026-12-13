@@ -9,6 +9,7 @@ const hostApps: Record<HostApp, string> = {
 export const failures: FailuresMessages = {
   common: {
     launchDenied: 'Launch approval is no longer valid.',
+    removingWorktree: 'This worktree is reserved for removal. The session cannot start here.',
     unknown: 'Unknown error.',
     unexpected: 'That did not work. The log has details.',
     details: 'Details',

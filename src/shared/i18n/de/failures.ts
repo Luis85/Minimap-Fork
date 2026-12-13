@@ -13,6 +13,7 @@ const hostApps: Record<HostApp, string> = {
 export const failures = {
   common: {
     launchDenied: 'Die Startfreigabe gilt nicht mehr.',
+    removingWorktree: 'Der Worktree ist zum Entfernen reserviert. Die Session kann dort nicht starten.',
     /** Ein Fehler ohne Text. */
     unknown: 'Unbekannter Fehler.',
     /** Ein Fehler ohne Art (`unexpected`): Der Router hat ihn protokolliert, sein Text steht unter „Details“. */
