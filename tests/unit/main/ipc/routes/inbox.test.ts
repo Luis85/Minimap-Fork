@@ -48,10 +48,7 @@ function memory(): AppData {
   return {
     ...fakeAppData(),
     read: (key) => entries.get(key),
-    inspect(key) {
-      const value = entries.get(key)
-      return value ? { kind: 'read', value } : { kind: 'missing' }
-    },
+    readChecked: (key) => ({ ok: true, value: entries.get(key) }),
     setKey(key, name, value) {
       entries.set(key, { ...entries.get(key), [name]: value })
     }

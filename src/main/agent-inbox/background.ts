@@ -61,9 +61,9 @@ export function createInboxBackground({ data, delivery, tray, open, quit }: Part
     })
   }
   function saved(id: string) {
-    const record = data.inspect(APP_FILES.inboxBackground)
-    if (record.kind === 'missing') return false
-    if (record.kind !== 'read') return undefined
+    const record = data.readChecked(APP_FILES.inboxBackground)
+    if (!record.ok) return undefined
+    if (record.value === undefined) return false
     return v.is(v.literal(true), record.value[id])
   }
   function apply(root: AbsolutePath, id: string, enabled?: boolean): Status {

@@ -101,9 +101,9 @@ async function revoke(work: Work, plan: Plan, entry: EntryPath, owned: Owned) {
 }
 
 function load(data: AppData, name: AppFile, id: string) {
-  const source = data.inspect(name)
-  if (source.kind === 'unavailable') return
-  const parsed = v.safeParse(manifest, source.kind === 'read' ? source.value[id] : {})
+  const source = data.readChecked(name)
+  if (!source.ok) return
+  const parsed = v.safeParse(manifest, source.value === undefined ? {} : source.value[id])
   if (parsed.success) return parsed.output
 }
 function remember(data: AppData, name: AppFile, id: string, state: Record<string, Owned>) {

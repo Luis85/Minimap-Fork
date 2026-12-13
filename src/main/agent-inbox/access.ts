@@ -58,9 +58,9 @@ function fileFor(id: string): AppFile {
 
 function stored(data: AppData, id: string): State | typeof unavailable {
   if (!v.is(v.pipe(v.string(), v.uuid()), id)) return unavailable
-  const read = data.inspect(fileFor(id))
-  if (read.kind === 'unavailable') return unavailable
-  if (read.kind !== 'read') return { trust: 'approval', entries: [] }
+  const read = data.readChecked(fileFor(id))
+  if (!read.ok) return unavailable
+  if (read.value === undefined) return { trust: 'approval', entries: [] }
   const parsed = v.safeParse(storeSchema, read.value[id])
   return parsed.success ? parsed.output : unavailable
 }

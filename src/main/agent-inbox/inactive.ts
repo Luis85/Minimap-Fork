@@ -39,9 +39,9 @@ function settled(message: Conversation['messages'][number], cutoff: number, seen
 }
 
 function hasDraft(data: AppData, path: AbsolutePath, id: string) {
-  const stored = data.inspect(APP_FILES.inboxDrafts)
-  if (stored.kind === 'missing') return false
-  if (stored.kind !== 'read') return true
+  const stored = data.readChecked(APP_FILES.inboxDrafts)
+  if (!stored.ok) return true
+  if (stored.value === undefined) return false
   return Object.hasOwn(stored.value, JSON.stringify([path, id]))
 }
 

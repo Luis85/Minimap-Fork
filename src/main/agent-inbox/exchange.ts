@@ -97,11 +97,11 @@ async function exportHistory(
 
 function backup(data: AppData, token: string, source: unknown) {
   const file: AppFile = `inbox-history-${token}.json`
-  const before = data.inspect(file)
-  if (before.kind === 'unavailable') return false
-  if (before.kind === 'missing') data.setKey(file, 'backup', source)
-  const after = data.inspect(file)
-  return after.kind === 'read' && JSON.stringify(after.value['backup']) === JSON.stringify(source)
+  const before = data.readChecked(file)
+  if (!before.ok) return false
+  if (before.value === undefined) data.setKey(file, 'backup', source)
+  const after = data.readChecked(file)
+  return after.ok && after.value !== undefined && JSON.stringify(after.value['backup']) === JSON.stringify(source)
 }
 
 async function importHistory(
@@ -135,8 +135,9 @@ async function importCopy(work: Work, history: Parameters<typeof portableFolder>
 }
 
 function library(data: AppData) {
-  const state = data.inspect(APP_FILES.inboxTemplates)
-  if (state.kind !== 'read') return state.kind === 'missing' ? [] : undefined
+  const state = data.readChecked(APP_FILES.inboxTemplates)
+  if (!state.ok) return undefined
+  if (state.value === undefined) return []
   const parsed = v.safeParse(v.array(globalTemplate), state.value['items'])
   if (parsed.success) return parsed.output
 }

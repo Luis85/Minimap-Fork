@@ -104,8 +104,8 @@ describe('Veröffentlichung aus dem Desktop', () => {
         until
       }
     }
-    appData.inspect = () => ({
-      kind: 'read',
+    appData.readChecked = () => ({
+      ok: true,
       value: { [id]: { trust: 'approval', entries: [{ connectionId: 'test', grant }] } }
     })
     const post = () =>

@@ -14,7 +14,7 @@ const id = 'inbox-a'
 function setup() {
   const values: Record<string, unknown> = {}
   const data = fakeAppData()
-  data.inspect = () => ({ kind: 'read', value: values })
+  data.readChecked = () => ({ ok: true, value: values })
   data.setKey = (_file, key, value) => {
     values[key] = value
   }

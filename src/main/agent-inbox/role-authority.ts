@@ -21,9 +21,9 @@ const file = (id: string): AppFile => `inbox-roles-${id}.json`
 
 type TemplateOf = (root: AbsolutePath, id: string) => Promise<string | undefined>
 function known(data: AppData, inboxId: string, id: string): { before?: RoleBaseline } | typeof unavailable {
-  const record = data.inspect(file(inboxId))
-  if (record.kind === 'missing') return {}
-  if (record.kind !== 'read') return unavailable
+  const record = data.readChecked(file(inboxId))
+  if (!record.ok) return unavailable
+  if (record.value === undefined) return {}
   const item = record.value['agent:' + id]
   if (item === undefined) return {}
   const parsed = v.safeParse(roleBaseline, item)
