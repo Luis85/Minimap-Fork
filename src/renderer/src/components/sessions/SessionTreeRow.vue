@@ -101,13 +101,17 @@ const entryTitle = computed(() =>
   node.value.kind === 'session' || node.value.kind === 'shell' ? node.value.title : undefined
 )
 
-/** Leise hinter dem Titel einer Session oder Shell: „im Feld“ oder „Worktree entfernt“ (Q18), oder beides. */
+/**
+ * Leise hinter dem Titel einer Session oder Shell: „im Feld“, „Worktree entfernt“ (Q18)
+ * und „automatisch“ (always-on-agents/06, Q17), was davon zutrifft.
+ */
 const sessionSuffix = computed(() => {
   const shown = node.value
-  const removed = shown.kind === 'session' && shown.session.worktreeRemoved ? t.value.environment.worktree.removed : ''
-  const agent =
-    shown.kind === 'session' && shown.session.kind === 'native' ? t.value.sessionDialogs.newSession.native.native : ''
-  return [agent, props.inField ? t.value.sidebar.inField : '', removed].filter(Boolean).join(' · ')
+  const session = shown.kind === 'session' ? shown.session : undefined
+  const removed = session?.worktreeRemoved ? t.value.environment.worktree.removed : ''
+  const automatic = session?.automatic ? t.value.status.originAutomatic : ''
+  const agent = session?.kind === 'native' ? t.value.sessionDialogs.newSession.native.native : ''
+  return [agent, props.inField ? t.value.sidebar.inField : '', removed, automatic].filter(Boolean).join(' · ')
 })
 
 function ticketClicked(event: MouseEvent): void {

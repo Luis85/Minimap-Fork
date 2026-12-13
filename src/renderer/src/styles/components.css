@@ -250,6 +250,21 @@
 }
 
 /*
+ * Die aufgeklappte Ausgabe eines Schritts in Mono: im Aufbau einer Session
+ * (sessions/StartSteps.vue) und unter „Hängengeblieben“ im Dialog „Autopilot“.
+ * Fläche, Abstände und Höhe setzt jede Stelle selbst.
+ */
+.output-block {
+  padding: 8px 10px;
+  overflow: auto;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  font: var(--text-s) / 1.5 var(--mono);
+  white-space: pre-wrap;
+}
+
+/*
  * Die Karte „Neue Session“ vorn im Raster: im Hauptordner (sessions/NewSessionCard.vue)
  * und in der Ansicht eines Worktrees (sessions/WorktreeNewSession.vue).
  */

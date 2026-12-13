@@ -7,7 +7,7 @@ import { APP_FILES } from '@src/main/ports/app-data'
 import { createWorkflowRuns } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
-import { fakeAppData } from '@tests/fakes/claude-data'
+import { fakeAppData } from '@tests/fakes/app-data'
 
 const box = { x: 0, y: 0, width: 20, height: 30 }
 const def: WorkflowDefinition = {

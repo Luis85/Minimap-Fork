@@ -31,6 +31,8 @@ import {
   type StartedFromSource
 } from './session-list'
 import { createStartedFromScanner, createStartedFromStore } from './started-from'
+import { createAutomaticSessionsStore } from './automatic-sessions'
+import { withAutomatic } from '../../shared/sessions/automatic'
 import type { AppData } from '../ports/app-data'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Page } from '../ports/page'
@@ -153,6 +155,34 @@ export function createSessions({
       startedFromSource = { pairs: () => store.pairs(), scan: scanner.request }
     }
     return startedFromSource
+  }
+
+  /** Die Sessions, die der Autopilot gestartet hat (always-on-agents/06), in `userData/automatic-sessions.json`. */
+  const automatic = createAutomaticSessionsStore(appData)
+
+  /**
+   * Merkt die Session als „automatisch“ und meldet die Liste neu: Die Kachel
+   * steht schon im Raster, wenn der Start zurückkommt. Scheitert das Schreiben,
+   * steht das nur im Protokoll; die Session läuft trotzdem.
+   */
+  function markAutomatic(sessionId: SessionId): void {
+    try {
+      if (automatic.add(sessionId)) schedulePush()
+    } catch (error) {
+      log.error('Session als automatisch merken', error)
+    }
+  }
+
+  /** Die Sessions einer Umgebung, wie sie ans Fenster gehen, mit dem Zeichen „automatisch“. */
+  async function listedSessions(
+    environmentPath: AbsolutePath,
+    all: LocatedSession[],
+    watched: TranscriptIndex,
+    desktop: DesktopArchive,
+    live: ActivityWatch
+  ): Promise<Session[]> {
+    const listed = await sessionsOf(await visibleFoldersOf(environmentPath), all, watched, desktop, live, startedFrom())
+    return withAutomatic(listed, automatic.ids())
   }
 
   let transcripts: Promise<TranscriptIndex> | undefined
@@ -308,7 +338,7 @@ export function createSessions({
     const watched = await watchedTranscripts()
     const desktop = await watchedDesktopArchive()
     const all = await (fresh ? sessionList.fresh() : sessionList.read())
-    return sessionsOf(await visibleFoldersOf(environmentPath), all, watched, desktop, liveActivity, startedFrom())
+    return listedSessions(environmentPath, all, watched, desktop, liveActivity)
   }
 
   /**
@@ -348,8 +378,8 @@ export function createSessions({
     const watched = await watchedTranscripts()
     const desktop = await watchedDesktopArchive()
     const all = await sessionList.fresh()
-    const lists = windows.map(async ({ environment }) =>
-      sessionsOf(await visibleFoldersOf(environment.path), all, watched, desktop, liveActivity, startedFrom())
+    const lists = windows.map(({ environment }) =>
+      listedSessions(environment.path, all, watched, desktop, liveActivity)
     )
     return (await Promise.all(lists)).flat()
   }
@@ -377,6 +407,20 @@ export function createSessions({
     const watched = await watchedTranscripts()
     const desktop = await watchedDesktopArchive()
     return overviewsOf(await sessionList.read(), watched, desktop)
+  }
+
+  /** Wer erfährt, dass die Sessions einer Umgebung neu gelesen und ihren Fenstern gemeldet sind (always-on-agents/04). */
+  const listedListeners = new Set<(environmentPath: AbsolutePath) => void>()
+
+  /** Meldet jeden gemeldeten Stand der Sessions einer Umgebung; der Abbau meldet ab. */
+  function onListed(listener: (environmentPath: AbsolutePath) => void): Disposable {
+    listedListeners.add(listener)
+    return { dispose: () => listedListeners.delete(listener) }
+  }
+
+  /** Kennt die App den Status der Sessions schon? Vor der ersten gelungenen Abfrage gilt keine als lebend. */
+  function statusKnown(): boolean {
+    return activity?.known() ?? false
   }
 
   // Ohne Vergleich: Jeder gelesene Stand geht an alle offenen Fenster (sessions/49).
@@ -439,8 +483,8 @@ export function createSessions({
     const windows: ListState['windows'] = []
     for (const { environment, page } of targets) {
       const live = watchedActivity()
-      const sessions = await timeOperation('sessions.project', async () =>
-        sessionsOf(await visibleFoldersOf(environment.path), all, watched, desktop, live, startedFrom())
+      const sessions = await timeOperation('sessions.project', () =>
+        listedSessions(environment.path, all, watched, desktop, live)
       )
       windows.push({ page, path: environment.path, name: environment.name, sessions })
     }
@@ -448,6 +492,11 @@ export function createSessions({
     const home =
       start && !start.isDestroyed() ? { page: start, overviews: await overviewsOf(all, watched, desktop) } : undefined
     return { revision: counted, windows, start: home }
+  }
+
+  /** Meldet `onListed` jede Umgebung, deren Fenster eben ihren Stand bekamen. */
+  function announceListed(state: ListState): void {
+    for (const { path } of state.windows) for (const listener of listedListeners) listener(path)
   }
 
   /** Schickt jedem Fenster seinen Stand. */
@@ -468,6 +517,7 @@ export function createSessions({
     const before = pushedCwds
     pushedCwds = cwds
     for (const [path, now] of cwds) if (!sameList(before.get(path), now)) sessionCwdsChanged(path)
+    announceListed(state)
     const { start } = state
     if (start && !start.page.isDestroyed()) publish(start.page, contract.overviewsChanged, start.overviews)
   }
@@ -522,8 +572,11 @@ export function createSessions({
     openWindowSessions,
     sessionOverviews,
     schedulePush,
+    markAutomatic,
     invalidateSessionMetadata,
-    pushNow
+    pushNow,
+    onListed,
+    statusKnown
   }
 }
 

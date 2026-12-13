@@ -37,6 +37,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import type { Board } from '../../workflow'
+import type { Autopilot } from '../../autopilot'
 import type { LayoutStore, Leave, WorkspaceLibraryStore } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
@@ -47,6 +48,7 @@ import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
 import type { AgentProvider } from '../../ports/agent-provider'
 import { routeWorkflowAssistant } from './workflow-assistant'
+import { routeAutopilot } from './autopilot'
 import { routeCanvas } from './canvas'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
@@ -185,6 +187,8 @@ export interface RouteDependencies {
   log: FolderLog
   /** Die Zeile `start` im Protokoll (technik/151). */
   startReport: StartReporter
+  /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
+  autopilot: Autopilot
   /** Die Browser-Tabs des Studios (design-studio/09). */
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
@@ -370,6 +374,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSettings(router, parts.settings),
       routeRecent(router, appData, files, registry, log),
+      routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, {
         data,
         sessions: list,

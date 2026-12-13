@@ -90,6 +90,21 @@ export interface Host {
     clear(): Promise<void>
   }
 
+  /**
+   * Der Start ohne Klick (always-on-agents/03): startet das Ticket (Pfad relativ
+   * zur Umgebung) mit den Einstellungen des Autopiloten; das Ergebnis wie
+   * `UnattendedStartOutcome` (`src/shared/autopilot/unattended-start.ts`).
+   */
+  autopilot: {
+    start(
+      environmentPath: string,
+      ticket: string,
+      settings?: Record<string, unknown>
+    ): Promise<
+      { sessionId: string; worktree: string; linked: boolean } | { reason: string; worktree?: string; output?: string }
+    >
+  }
+
   /** Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `fatal`). */
   mockDialog(method: string): Promise<HostMock>
   /** Ersetzt eine Methode des Ports `ShellHost` (`openUrl`, `openPath`, `openFolder`, `reveal`, `trash`). */

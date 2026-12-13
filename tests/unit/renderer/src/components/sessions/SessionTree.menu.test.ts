@@ -146,3 +146,15 @@ describe('SessionTree: Sessions eines entfernten Worktrees (worktree-management/
     expect(resume.attributes('aria-disabled')).toBe('true')
   })
 })
+
+describe('SessionTree: Sessions des Autopiloten (always-on-agents/06, Q17)', () => {
+  it('tragen hinter dem Titel leise „automatisch“, auch im Namen der Zeile', async () => {
+    const { wrapper } = await tree(
+      [session('auto', { status: 'running', location: 'background', automatic: true })],
+      () => Promise.resolve({ ok: true })
+    )
+    const row = wrapper.get('[data-key="s:auto"]')
+    expect(row.get('.in-field-label').text()).toBe('· automatisch')
+    expect(row.attributes('aria-label')).toContain('automatisch')
+  })
+})

@@ -1,6 +1,7 @@
 // E2E-Einstieg: die echten Bausteine aus `hostParts()` wie in src/main/index.ts,
 // mit der Testplattform einschließlich des lokalen MCP-Befehls und gebündelter Ausgabe bei frühem Ende in E2E 07.
-// Dialoge, Shell und Dateiprüfung kann der Treiber ersetzen. Das Profil muss vor app.whenReady() gesetzt sein.
+// Dialoge, Shell und Dateiprüfung kann der Treiber ersetzen; dazu bekommt er den Start ohne Klick.
+// Das Profil muss vor app.whenReady() gesetzt sein.
 import './profile'
 import { resolve } from 'node:path'
 import { claudeTurns } from '../../../src/main/adapters/claude-provider/turns'
@@ -49,6 +50,10 @@ compose(
     logged: (log) => {
       const services = parts.logged(log)
       return { ...services, ...replaceableSystemHost(log, files), agentProvider: { ...services.agentProvider, turns } }
+    },
+    // Für den Treiber (`host.autopilot`): der Start ohne Klick, bis der Wächter ihn auslöst (always-on-agents/03).
+    exposeUnattendedStart: (start) => {
+      ;(globalThis as { __minimapUnattendedStart?: typeof start }).__minimapUnattendedStart = start
     }
   },
   hostShell

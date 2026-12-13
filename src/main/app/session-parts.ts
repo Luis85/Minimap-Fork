@@ -31,6 +31,7 @@ export function sessionParts(
       settingsVariables: preferences.settingsVariables,
       bypassDisclaimerAccepted: () => preferences.bypassDisclaimerAccepted(),
       claudeDefaults: (...args) => preferences.claudeDefaults(...args),
+      autoModeHidden: (...args) => preferences.autoModeHidden(...args),
       listSessions: () => sessions.listSessions().then(previousValue),
       async watchTranscripts(changed) {
         const index = await sessions.metadata.watchTranscripts(changed)

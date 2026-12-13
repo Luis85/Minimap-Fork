@@ -2,6 +2,7 @@
 import type { Messages } from '../de'
 import { providerSettings } from './provider-settings'
 import { documents } from './documents'
+import { autopilot } from './autopilot'
 import { dialogs } from './dialogs'
 import { inboxExchange } from './inbox-exchange'
 import { inboxArtifacts } from './inbox-artifacts'
@@ -103,5 +104,6 @@ export const en: Messages = {
   setup,
   sidebar,
   studio,
-  search
+  search,
+  autopilot
 }

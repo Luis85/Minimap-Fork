@@ -7,7 +7,7 @@ import { createSettings } from '@src/main/settings'
 import type { AppData } from '@src/main/ports/app-data'
 import { settings as settingsContract } from '@src/shared/contract/settings'
 import { settingDefaults } from '@src/shared/settings'
-import { fakeAppData } from '@tests/fakes/claude-data'
+import { failingAppData, fakeAppData } from '@tests/fakes/app-data'
 
 /** Eine settings.json, wie die App sie vor app-rahmen/50 schrieb (Stand 1d08ee9e), mit jedem damaligen Schlüssel. */
 const fixture = join(import.meta.dirname, '../../../../fixtures/app-settings/settings-2026-12.json')
@@ -114,22 +114,16 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
   })
 
   it('liest die Datei einmal, erst bei der ersten Frage', () => {
-    const appData = { ...fakeAppData(), read: vi.fn(() => ({ autoSave: true })) }
-    const settings = fresh(appData)
-    expect(appData.read).not.toHaveBeenCalled()
+    const read = vi.fn(() => ({ autoSave: true }))
+    const settings = fresh(fakeAppData({ read }))
+    expect(read).not.toHaveBeenCalled()
     expect(settings.get('autoSave')).toBe(true)
     expect(settings.get('language')).toBe('system')
-    expect(appData.read).toHaveBeenCalledOnce()
+    expect(read).toHaveBeenCalledOnce()
   })
 
   it('ist die Datei nicht lesbar, gelten die Vorgaben und der Fehler steht im Protokoll', () => {
-    const appData = {
-      ...fakeAppData(),
-      read: vi.fn(() => {
-        throw new Error('EACCES')
-      })
-    }
-    expect(fresh(appData).all()).toEqual(settingDefaults())
+    expect(fresh(failingAppData({ read: new Error('EACCES') })).all()).toEqual(settingDefaults())
     expect(log.error).toHaveBeenCalledWith('settings.read', expect.any(Error))
   })
 
@@ -164,13 +158,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
   })
 
   it('scheitert das Schreiben, gilt die Wahl bis zum Beenden und der Fehler steht im Protokoll', () => {
-    const appData = {
-      ...fakeAppData(),
-      setKey: vi.fn(() => {
-        throw new Error('voll')
-      })
-    }
-    const settings = fresh(appData)
+    const settings = fresh(failingAppData({ write: new Error('voll') }))
     settings.set('autoSave', true)
     expect(settings.get('autoSave')).toBe(true)
     expect(log.error).toHaveBeenCalledWith('settings.write', expect.any(Error))

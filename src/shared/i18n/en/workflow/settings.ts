@@ -115,6 +115,16 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
       clickdummy: {
         name: 'Clickdummy',
         description: 'Build a clickable HTML prototype in the style of the app under .scratch/.'
+      },
+      'automatisch-umsetzen': {
+        name: 'Implement automatically',
+        description:
+          'Implement a ticket in its worktree without questions, run the checks, then move it to the review column.'
+      },
+      'bug-automatisch-beheben': {
+        name: 'Fix bug automatically',
+        description:
+          'Reproduce a bug in its worktree with a failing test, fix it, run the checks, then move it to the review column.'
       }
     },
     picker: {
@@ -206,7 +216,9 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
         'epic-session': 'Session in epic',
         session: 'Session without a feature',
         worktree: 'Merge worktree',
-        prototype: 'Create prototype'
+        prototype: 'Create prototype',
+        'auto-ticket': 'Autopilot: ticket',
+        'auto-bug-ticket': 'Autopilot: bug ticket'
       },
       offer: (entry) => `Offer at "${entry}"`,
       standard: 'Default',

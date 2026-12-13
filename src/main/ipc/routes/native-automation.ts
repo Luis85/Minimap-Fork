@@ -35,7 +35,7 @@ export function scheduledChecks(parts: Parts) {
         (item) =>
           item.status === 'ready-for-agent' &&
           columnOf(item, config) === config.mapping['ready-for-agent'] &&
-          !openBlockers(item, board.tickets).length
+          !openBlockers(item, board.tickets, board.doneInMain ?? []).length
       )
       const items = ready
         .slice(0, 30)

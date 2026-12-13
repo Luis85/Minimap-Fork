@@ -214,6 +214,37 @@ it('merkt die Arbeitsordner der zuletzt gemeldeten Sessions je Umgebung und meld
   }
 })
 
+it('eine Session, die der Autopilot gestartet hat, trägt „automatisch“ in Antwort und Meldung (always-on-agents/06)', async () => {
+  const environment = { path: absolutePath(resolve('/demo')), name: 'demo' }
+  const cwd = absolutePath(resolve('/demo/src'))
+  const listed = [
+    { sessionId: sid('auto'), cwd, summary: 'Automatisch', lastModified: 1 },
+    { sessionId: sid('hand'), cwd, summary: 'Von Hand', lastModified: 2 }
+  ]
+  const sent: SessionList[] = []
+  const page = {
+    id: 1,
+    send: (channel: string, value: SessionList) => {
+      if (channel === contract.changed.channel) sent.push(value)
+    },
+    isDestroyed: () => false
+  } as unknown as Page
+  const { sessions } = sessionsWithFakes(
+    () => [{ environment, page } as EnvironmentPage],
+    async () => listed
+  )
+  /** Die IDs der gekennzeichneten Sessions. */
+  const marked = (list: SessionList['sessions']) => list.filter(({ automatic }) => automatic).map(({ id }) => id)
+  try {
+    sessions.markAutomatic(sid('auto'))
+    expect(marked(await sessions.environmentSessions(environment.path))).toEqual(['auto'])
+    await sessions.pushNow()
+    expect(marked(sent.at(-1)?.sessions ?? [])).toEqual(['auto'])
+  } finally {
+    sessions.dispose()
+  }
+})
+
 it('liest nach dem ersten Durchgang des Wächters neu und verbindet die Fortsetzung in einem Unterordner', async () => {
   const path = absolutePath(resolve('demo'))
   const cwd = absolutePath(resolve(path, 'src'))

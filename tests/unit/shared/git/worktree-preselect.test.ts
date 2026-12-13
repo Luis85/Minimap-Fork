@@ -4,6 +4,7 @@ import type { WorktreeOwner, WorktreeState } from '@src/shared/git/worktrees'
 import {
   preselectWorktree,
   sessionInWorktree,
+  ticketWorktreeAmong,
   ticketDone,
   type WorktreeSubject
 } from '@src/shared/git/worktree-preselect'
@@ -22,6 +23,17 @@ describe('Vorauswahl beim Start (fixtures/git/worktree-preselect.json)', () => {
       state: one.state as WorktreeState | null
     }))
     expect(word(preselectWorktree(subject as WorktreeSubject, views, { preferNew, available }))).toBe(expected)
+  })
+})
+
+describe('Der Worktree eines Tickets für Autopilot und Warteschlange, nach derselben Regel (Q48)', () => {
+  it.each(table.among)('$name', ({ ticket, worktrees, expected }) => {
+    const views = worktrees.map((one) => ({
+      ...one,
+      owner: one.owner as WorktreeOwner,
+      state: one.state as WorktreeState | null
+    }))
+    expect(ticketWorktreeAmong(views, ticket)?.path ?? null).toBe(expected)
   })
 })
 

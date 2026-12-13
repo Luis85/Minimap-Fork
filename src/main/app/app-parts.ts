@@ -1,3 +1,4 @@
+import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorkflowCipher } from '../ports/workflow-cipher'
 import type { AppFiles, SystemHost } from '../host'
@@ -75,6 +76,8 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   logged(log: Logger): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (technik/151). */
   startClock?: StartClock
+  /** Nur für den E2E-Einstieg. */
+  exposeUnattendedStart?: (start: UnattendedStart) => void
 }
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */

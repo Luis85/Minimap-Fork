@@ -49,6 +49,7 @@ function sessionLabel(session: Session, title: string, facts: TreeLabelFacts): s
     waitingWord(session),
     count ? words.subagents(count) : '',
     placed,
+    session.automatic ? facts.words.status.originAutomatic : '',
     facts.sessionBusy(session.id)
   ]
     .filter(Boolean)

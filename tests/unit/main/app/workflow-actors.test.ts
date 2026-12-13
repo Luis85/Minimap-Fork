@@ -8,7 +8,7 @@ import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/mod
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePage } from '@tests/fakes/page'
-import { fakeAppData } from '@tests/fakes/claude-data'
+import { fakeAppData } from '@tests/fakes/app-data'
 
 const environment = absolutePath('/work')
 const cwd = absolutePath('/checkout')

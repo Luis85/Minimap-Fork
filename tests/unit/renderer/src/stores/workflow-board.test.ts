@@ -142,6 +142,33 @@ describe('Start an der Karte', () => {
   })
 })
 
+describe('Vorgaben neben Datei-Vorlagen (always-on-agents/05)', () => {
+  it('eine Datei nur für auto-ticket lässt den übernommenen Prompt von „Ticket bearbeiten“ stehen', () => {
+    useWorkflowTemplatesStore().templateLists = {
+      repo: [file('implement-ticket', { entries: ['auto-ticket'], defaults: ['auto-ticket'], prompt: 'X {{file}}' })],
+      local: [],
+      invalid: []
+    }
+    expect(useWorkflowTemplatesStore().defaultTemplate('ticket')).toMatchObject({
+      id: 'ticket-bearbeiten',
+      prompt: 'Bearbeite {{file}}'
+    })
+    expect(useWorkflowTemplatesStore().defaultTemplate('new-feature')?.prompt).toBe('Feature {{name}} {{ticket}}')
+    expect(useWorkflowTemplatesStore().defaultTemplate('auto-ticket')?.id).toBe('implement-ticket')
+    expect(useWorkflowTemplatesStore().defaultTemplate('auto-bug-ticket')?.id).toBe('bug-automatisch-beheben')
+  })
+
+  it('bietet eine Datei einen Einstieg der Übernahme an, gelten die Vorgaben der Sprache', () => {
+    useWorkflowTemplatesStore().templateLists = {
+      repo: [file('eigene', { entries: ['ticket'], prompt: 'E' })],
+      local: [],
+      invalid: []
+    }
+    expect(useWorkflowTemplatesStore().defaultTemplate('new-feature')?.id).toBe('feature-klaeren')
+    expect(useWorkflowTemplatesStore().defaultTemplate('new-feature')?.prompt).not.toBe('Feature {{name}} {{ticket}}')
+  })
+})
+
 describe('Start nach „Neues Ticket“', () => {
   it('nimmt die Vorlage von „Neues Ticket“, nicht die der Karte, gefüllt mit dem wirklichen Ticket, und zeigt die Session', async () => {
     useWorkflowBoardStore().openCreated('.scratch/alpha/issues/03-t.md', 'angelegt', { entry: 'new-ticket' })

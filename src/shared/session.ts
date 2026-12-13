@@ -127,6 +127,8 @@ export interface Session {
   location?: SessionLocation | undefined
   /** Fehlt, wenn das Transkript sie nicht nennt. */
   origin?: Origin | undefined
+  /** Der Autopilot hat sie gestartet (always-on-agents/06, Q17): Zusatz „automatisch“ an der Herkunft. */
+  automatic?: true | undefined
   /** Nur beim Ort *Terminal*: Dahinter steht kein Terminal, sondern dieses Programm. */
   hostApp?: HostApp | undefined
   /** Bei *braucht dich*: worauf sie wartet, wie `claude agents --json` es sagt (etwa `permission prompt`). */

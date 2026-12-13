@@ -162,7 +162,7 @@ const origin = computed(() => {
   if (session.kind === 'native') return undefined
   const icon = originIcon(session)
   const text = tileOrigin(session, !!provisional)
-  return icon && text ? { icon, text, title: originTitle(session) } : undefined
+  return text ? { icon, text, title: icon ? originTitle(session) : text } : undefined
 })
 /** Nur der Name des Worktrees, direkt nach dem Status (Q27), oder „Worktree entfernt“; leer im Hauptordner und ohne Git. */
 const worktree = computed(() => (props.withoutWorktree ? '' : tileWorktree(props.session)))
@@ -241,7 +241,7 @@ function retry(): void {
     <footer class="tile-meta">
       <span v-if="!provisional" class="truncate">{{ providerLabel(session, t.providerSettings) }}</span>
       <p v-if="origin" class="location" :title="origin.title">
-        <AppIcon :name="origin.icon" />
+        <AppIcon v-if="origin.icon" :name="origin.icon" />
         {{ origin.text }}
       </p>
       <!-- Die Subagents vor dem Ticket: „Verknüpfen“ steht so immer ganz rechts. -->

@@ -27,6 +27,11 @@
       },
       { "name": "browser", "patterns": ["src/main/browser/**"], "publicFiles": ["src/main/browser/index.ts"] },
       {
+        "name": "autopilot",
+        "patterns": ["src/main/autopilot/**"],
+        "publicFiles": ["src/main/autopilot/index.ts"]
+      },
+      {
         "name": "claude-check",
         "patterns": ["src/main/claude-check/**"],
         "publicFiles": ["src/main/claude-check/index.ts"]
@@ -91,6 +96,8 @@
       { "from": "explorer", "allow": ["diagnostics", "environment", "host", "page", "windows"] },
       { "from": "quit", "allow": ["page", "terminal", "windows"] },
       { "from": "sessions", "allow": ["environment", "page", "providers", "quit", "rename", "terminal"] },
+      // Der Start ohne Klick (always-on-agents/03): der Start der Sessions und das Schreiben ins Ticket.
+      { "from": "autopilot", "allow": ["sessions", "workflow"] },
       {
         "from": "menu",
         "allow": ["claude-check", "environment", "explorer", "host", "i18n", "page", "settings", "windows"]
@@ -100,6 +107,7 @@
         "allow": [
           "agent-inbox",
           "browser",
+          "autopilot",
           "claude-check",
           "diagnostics",
           "environment",

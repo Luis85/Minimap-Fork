@@ -220,6 +220,12 @@ describe('SessionTile', () => {
     expect(word.attributes('title')).toBe('Die Terminalverbindung wird getrennt …')
   })
 
+  it('zeigt automatisch auch bei angehängter Session ohne Herkunftssymbol', () => {
+    const { wrapper } = tile(session({ title: 'Ticket', status: 'free', location: 'app', automatic: true }))
+    expect(wrapper.get('.location').text()).toBe('automatisch')
+    expect(wrapper.find('.location svg').exists()).toBe(false)
+  })
+
   it('ohne Herkunft keine `.location`, die Fußzeile bleibt (sessions/40)', () => {
     const { wrapper } = tile(session({ title: 'Ohne', status: 'free', location: 'terminal' }))
     expect(wrapper.find('.location').exists()).toBe(false)

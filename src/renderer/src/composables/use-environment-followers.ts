@@ -5,6 +5,7 @@ import { onWindowNotice } from '../frame/window-notices'
 import { followCommands } from '../menus/window-commands'
 import { useBrowserMarkingStore } from '../stores/browser-marking'
 import { useBrowserTabsStore } from '../stores/browser-tabs'
+import { useAutopilotStore } from '../stores/autopilot'
 import { useDeletingStore } from '../stores/deleting'
 import { useDialogsStore } from '../stores/dialogs'
 import { useEditingStore } from '../stores/editing'
@@ -82,6 +83,8 @@ function laterFollowers() {
     useWorktreePreparationStore(),
     useSessionsStore(),
     useNativeAutomations(),
+    // Der Stand des Autopiloten für Knopf und Dialog (always-on-agents/08).
+    useAutopilotStore(),
     useExplorerStore(),
     useWorkspaceLibraryStore(),
     useSidebarStore(),

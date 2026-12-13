@@ -3,7 +3,7 @@ import { vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { createFakeWindow, type FakeWindow } from '../../fake-window'
-import type { AppData } from '@src/main/ports/app-data'
+import { fakeAppData } from '@tests/fakes/app-data'
 import type { PlatformId } from '@src/main/ports/host-platform'
 import type { AppWindows } from '@src/main/windows/windows'
 
@@ -58,7 +58,7 @@ export function electronModule(electron: ElectronFake) {
 }
 
 export type Windows = typeof import('@src/main/adapters/electron/windows') & AppWindows
-export const appData = {} as AppData
+export const appData = fakeAppData()
 export const dialog = { message: vi.fn() }
 /** Die Rückfrage vor dem Schließen, ersetzt; der Zusammenbau reicht sie (technik/170). */
 export const leave = { askToLeave: vi.fn(), closed: vi.fn() }

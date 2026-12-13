@@ -122,6 +122,14 @@ export const settings = {
       clickdummy: {
         name: 'Clickdummy',
         description: 'Klickbaren HTML-Prototyp im Stil der App unter .scratch/ bauen.'
+      },
+      'automatisch-umsetzen': {
+        name: 'Automatisch umsetzen',
+        description: 'Ticket ohne Rückfragen im Worktree umsetzen und prüfen, danach in die Prüfspalte.'
+      },
+      'bug-automatisch-beheben': {
+        name: 'Bug automatisch beheben',
+        description: 'Bug im Worktree mit rotem Test nachstellen, beheben und prüfen, danach in die Prüfspalte.'
       }
     },
     // Split-Button und Auswahl der Vorlage an jedem Einstieg (session-templates/05).
@@ -232,7 +240,9 @@ export const settings = {
         'epic-session': 'Session im Epic',
         session: 'Session ohne Feature',
         worktree: 'Worktree zusammenführen',
-        prototype: 'Prototyp erstellen'
+        prototype: 'Prototyp erstellen',
+        'auto-ticket': 'Autopilot: Ticket',
+        'auto-bug-ticket': 'Autopilot: Bug-Ticket'
       } satisfies Record<TemplateEntry, string>,
       offer: (entry: string) => `An „${entry}“ anbieten`,
       standard: 'Standard',

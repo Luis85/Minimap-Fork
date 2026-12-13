@@ -30,6 +30,9 @@ import { isReservedName } from './paths'
  * an einem Worktree, worktree-management/10) und `prototype` („Prototyp
  * erstellen“ im Studio, design-studio/08: nur dort, nicht in den Auswahlen
  * für `session`).
+ * Dazu die Einstiege des Autopiloten (always-on-agents/05),
+ * `auto-ticket` für Aufgaben und `auto-bug-ticket` für Bugs. Sie stehen
+ * zuletzt, damit die übrigen in Dateien und im Reiter „Vorlagen“ ihre Folge behalten.
  */
 export const templateEntries = [
   'ticket',
@@ -41,7 +44,9 @@ export const templateEntries = [
   'epic-session',
   'session',
   'worktree',
-  'prototype'
+  'prototype',
+  'auto-ticket',
+  'auto-bug-ticket'
 ] as const
 export type TemplateEntry = (typeof templateEntries)[number]
 
@@ -53,13 +58,14 @@ export type TemplateEntry = (typeof templateEntries)[number]
  */
 const explicitDefaultEntries: readonly TemplateEntry[] = ['session']
 
-/** Der Einstieg einer Ticket-Karte: `bug-ticket` für den Typ `bug`, sonst `ticket`. */
+/** Der Einstieg einer Ticket-Karte: `bug-ticket` für den Typ `bug`, sonst `ticket`; nie einer des Autopiloten. */
 export function ticketEntry(ticket: { type: string }): 'ticket' | 'bug-ticket' {
   return ticket.type === 'bug' ? 'bug-ticket' : 'ticket'
 }
 
-/** Woher eine Vorlage kommt: aus dem Repository, aus dem Benutzerdatenordner oder eingebaut. */
-export type TemplateOrigin = 'repo' | 'local' | 'builtin'
+/** Woher eine Vorlage kommt: aus dem Repository, aus dem Benutzerdatenordner oder eingebaut; in der Folge des Reiters „Vorlagen“. */
+export const templateOrigins = ['repo', 'local', 'builtin'] as const
+export type TemplateOrigin = (typeof templateOrigins)[number]
 /** Was als Datei liegt. */
 export type TemplateFileOrigin = Exclude<TemplateOrigin, 'builtin'>
 

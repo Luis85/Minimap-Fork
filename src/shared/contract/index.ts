@@ -3,6 +3,7 @@ import type { HostInfo } from '../host'
 import type { Language } from '../i18n'
 import { app } from './app'
 import { browser } from './browser'
+import { autopilot } from './autopilot'
 import { canvas } from './canvas'
 import { workflowAssistant } from './workflow-assistant'
 import { clipboard } from './clipboard'
@@ -67,6 +68,7 @@ export const contract = {
   studioNotes,
   studioHandoffs,
   studioCheck,
+  autopilot,
   recent
 }
 

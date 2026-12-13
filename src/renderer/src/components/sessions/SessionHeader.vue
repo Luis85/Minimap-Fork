@@ -6,6 +6,7 @@ import { usePaneHandle } from '../../composables/use-pane-handle'
 import { useSessionOf } from '../../composables/use-session-of'
 import {
   hasFailed,
+  headerOrigin,
   isStarting,
   startStatusText,
   startTitle,
@@ -13,7 +14,7 @@ import {
   subagentTooltip
 } from '../../sessions/session-facts'
 import type { PaneId } from '../../../../shared/pane'
-import { endingStatus, originTitle, originWord, statusClass, statusHint } from '../../sessions/status'
+import { endingStatus, originTitle, statusClass, statusHint } from '../../sessions/status'
 import { useNoticesStore } from '../../stores/notices'
 import { providerLabel } from '../../sessions/session-identity'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
@@ -105,8 +106,8 @@ const statusTitle = computed(
  */
 const agentCount = computed(() => subagentCount(session.value?.subagents))
 const agentList = computed(() => subagentTooltip(session.value?.subagents))
-/** Im Worktree stehen Worktree und Branch an Stelle des Orts (Clickdummy worktree-management). */
-const originText = computed(() => (worktree.value ? '' : originWord(session.value ?? {})))
+/** Im Worktree stehen Worktree und Branch an Stelle des Orts, außer „automatisch“ (`headerOrigin`). */
+const originText = computed(() => headerOrigin(session.value ?? {}, !!worktree.value))
 /** Der Worktree der Session: Name, Zustand als Wort und Branch (worktree-management/08). */
 const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees, workflow.tickets))
 /** Ein Worktree, den Git noch nennt, hat eine Ansicht: Der Name führt zu ihr (worktree-management/22). */

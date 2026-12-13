@@ -2,7 +2,8 @@
 /**
  * Die Rückfrage im Fuß eines Dialogs, bevor geänderte Eingaben verloren gehen:
  * „Änderungen verwerfen?“ mit „Weiter bearbeiten“ (leise, hat den Fokus) und
- * „Verwerfen“ (Gefahr). Für „Workflow konfigurieren“ und „Neues Feature“.
+ * „Verwerfen“ (Gefahr). Für „Workflow konfigurieren“, „Neues Feature“ und
+ * „Autopilot“; die Wörter stehen darum weiter unter `workflow.config`.
  */
 import { onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'

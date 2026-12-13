@@ -24,13 +24,8 @@ import {
   guardPreviewFrames,
   handlePreviewScheme
 } from '../explorer'
-import {
-  createBranchWatch,
-  createCheckoutWatch,
-  createSetupApprovals,
-  createWorktreePreparation,
-  createWorktrees
-} from '../git'
+import { createBranchWatch, createCheckoutWatch } from '../git'
+import { worktreeParts } from './worktree-parts'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
@@ -45,7 +40,6 @@ import { composeProviders, registeredChat } from './provider-registry'
 import { createProviderPolicy, createSessionOwnership } from '../providers'
 import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
-import { gitFolder } from '../../shared/git/worktrees'
 import { createLayoutStore, createLeave, createWorkspaceLibrary } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
@@ -62,6 +56,7 @@ import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
+import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
@@ -70,7 +65,7 @@ import { createAppStudio } from './studio-parts'
 import { createWindowScopes } from '../page/window-scope'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
-import { createBoard, followWorkflow, workflowState } from '../workflow'
+import { createBoard, followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
 export type { AppParts } from './app-parts'
 
@@ -228,38 +223,15 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   diagnostics.startCrashReports()
 
   // Die Worktrees der Umgebungen (worktree-management/08): Ihre Ordner gehören zur Zuordnung der Sessions.
-  const worktrees = createWorktrees({
-    cli: gitCli,
-    files: gitFiles,
-    platform: pathPlatformFor(platform.id),
-    appData,
-    log,
-    rootsChanged: () => {
+  // Dazu die Zustimmung zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees (`worktree-parts.ts`).
+  const { worktrees, setupApprovals, preparation } = worktreeParts(
+    { platform, files, watcher, gitCli, gitFiles, setupShell, appData, log },
+    () => {
       images.rootsChanged()
       sessions.schedulePush()
-    },
-    // Der Ort aus „Workflow konfigurieren“ (worktree-management/05): aus dem Repository oder lokal.
-    locationOf: async (environmentPath) =>
-      (await workflowState({ appData, files }, gitFolder(environmentPath))).config.worktreeLocation,
-    // Der Basisordner des Boards (worktree-management/12): Dort sucht er, was im Worktree eines Features committet ist.
-    rootOf: async (environmentPath) =>
-      (await workflowState({ appData, files }, gitFolder(environmentPath))).config.root,
-    // Bewegt sich ein HEAD (Commit, Merge, Branch-Wechsel), sieht er gleich nach (worktree-management/21).
-    watcher
-  })
-  // Befehle aus dem Repo erst nach Zustimmung je Ordner (Q34), gemerkt im Benutzerdatenordner;
-  // „Workflow konfigurieren › Worktrees“ zeigt und entzieht sie (worktree-management/19).
-  const setupApprovals = createSetupApprovals(appData, log, pathPlatformFor(platform.id))
-  // Die Vorbereitung neuer Worktrees (worktree-management/06); beim Beenden bricht sie laufende Befehle ab.
-  const preparation = own(
-    createWorktreePreparation({
-      cli: gitCli,
-      files: gitFiles,
-      setup: setupShell,
-      platform: pathPlatformFor(platform.id),
-      approvals: setupApprovals
-    })
+    }
   )
+  own(preparation)
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   const sessions = createSessions({
@@ -295,8 +267,29 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     worktrees,
     wake: studioTool.wake
   })
-
   const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
+  // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
+  const { autopilot } = own(
+    autopilotWiring(
+      {
+        platform,
+        cli,
+        data: claudeData,
+        files,
+        terminals,
+        appData,
+        appFiles,
+        registry,
+        scopeOf,
+        log,
+        terminalAllowed: policy.automation,
+        nativeFolders
+      },
+      { board, sessions, worktrees: { ...worktrees, prepare: preparation.prepare } },
+      parts.exposeUnattendedStart
+    )
+  )
+
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
   const nativeSessions = own(nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
   const preview = own(nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
@@ -380,6 +373,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
       startReport,
+      autopilot,
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))

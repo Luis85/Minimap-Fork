@@ -53,6 +53,7 @@ const session = schemaOf<Session>()(
       status: v.optional(status),
       location: v.optional(v.picklist(['app', 'terminal', 'background', 'nowhere'])),
       origin: v.optional(v.picklist(['app', 'vscode', 'cli'])),
+      automatic: v.optional(v.literal(true)),
       hostApp: v.optional(v.picklist(['desktop', 'vscode'])),
       waitingFor: v.optional(v.string()),
       replaces: v.optional(v.array(sessionId)),

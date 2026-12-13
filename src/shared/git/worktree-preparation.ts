@@ -14,7 +14,18 @@ import type { SetupOrigin } from './worktree-setup'
  * `failed`, `refused`). `cancelled`: abgebrochen (worktree-management/19);
  * Minimap hat den halben Worktree samt Branch wieder entfernt.
  */
-type NewWorktreeReason = 'unavailable' | 'exists' | 'exit' | 'missing' | 'timeout' | 'failed' | 'refused' | 'cancelled'
+export const NEW_WORKTREE_REASONS = [
+  'unavailable',
+  'exists',
+  'exit',
+  'missing',
+  'timeout',
+  'failed',
+  'refused',
+  'cancelled'
+] as const
+
+export type NewWorktreeReason = (typeof NEW_WORKTREE_REASONS)[number]
 
 /**
  * Wie Anlegen scheiterte (worktree-management/17): ein Grund, dazu Git's erste
