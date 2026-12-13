@@ -66,13 +66,22 @@ export function watchPreview(
       const found = await files.stat(environmentPath, entry)
       return 'reason' in found
         ? { state: found.reason, stamp }
-        : { state: found.stamp, stamp, identity: found.identity, writable: found.writable }
+        : {
+            state: found.stamp,
+            stamp,
+            ...(found.kind === 'file' && { identity: found.identity }),
+            writable: found.writable
+          }
     },
     same: (previous, next) => previous.state === next.state && previous.writable === next.writable,
     async apply({ stamp, identity, writable }, live) {
       const preview = await timeOperation('explorer.preview', () => readPreview(files, environmentPath, entry))
+      const missing = preview.kind === 'unavailable' && preview.reason === 'missing'
+      // Bei einer Umbenennung zwischen stat und Lesen passt der Inhalt nicht zum Stand.
+      // Erst der nächste Blick darf das Ziel melden und die bisherige Kennung verbrauchen.
+      if (missing && identity !== undefined) return false
       const movedTo =
-        preview.kind === 'unavailable' && preview.reason === 'missing' && previousIdentity && isMarkdownName(entry)
+        missing && previousIdentity && isMarkdownName(entry)
           ? await renamedMarkdown(files, environmentPath, entry, previousIdentity)
           : undefined
       // Hat die App dabei geschrieben, gilt dieses Lesen nicht. Der Stand
