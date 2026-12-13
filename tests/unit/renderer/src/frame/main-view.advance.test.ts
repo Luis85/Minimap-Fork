@@ -52,6 +52,29 @@ describe('advance', () => {
   })
 })
 
+describe('close-pane', () => {
+  const alone: Frame = { view: { kind: 'open', layout: single('p1', file('a.md')) }, paneCount: 1 }
+
+  it('das letzte Feld bleibt als leeres Feld stehen', () => {
+    const closed = advance(alone, { type: 'close-pane', pane: 'p1' })
+    expect(closed.view).toEqual({ kind: 'open', layout: single('p1', undefined) })
+    expect(advance(closed, { type: 'close-pane', pane: 'p1' })).toBe(closed)
+  })
+
+  it('auch ein einzelnes Shell-Feld bleibt leer stehen', () => {
+    const shell: Frame = { view: { kind: 'open', layout: single('p1', { kind: 'shell', shell: 's1' }) }, paneCount: 1 }
+    expect(advance(shell, { type: 'close-pane', pane: 'p1' }).view).toEqual({
+      kind: 'open',
+      layout: single('p1', undefined)
+    })
+  })
+
+  it('in einer Teilung bekommt der Nachbar den Platz', () => {
+    const closed = advance(shown, { type: 'close-pane', pane: 'p1' })
+    expect(closed.view).toEqual({ kind: 'open', layout: single('p2', file('b.md')) })
+  })
+})
+
 describe('leavingOf und leftContents', () => {
   it('ohne Anordnung danach gehen alle Felder; was bleibt, geht nicht', () => {
     expect(leavingOf(two, undefined)).toEqual(['p1', 'p2'])

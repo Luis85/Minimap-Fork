@@ -33,8 +33,8 @@ export interface GoState {
   hasLayout: boolean
   /** Es gibt mehr als ein Feld: Nur dann lässt sich eines vergrößern. */
   multiplePanes: boolean
-  /** Das aktive Feld zeigt eine Shell (terminal/43). */
-  shellPane?: boolean
+  /** Das aktive Feld lässt sich auch allein schließen (`canClosePane`): Es bleibt leer stehen. */
+  closablePane?: boolean
   /** Die Sessions des Rasters in der Folge ihrer Kacheln. */
   sessions: Session[]
   /** Die Session, die gerade im Vordergrund ist, falls es eine gibt. */
@@ -80,11 +80,11 @@ export function goHandlers(run: (command: GoCommand) => void): { [id in GoComman
 type PaneCommand = keyof typeof paneActions
 
 /**
- * Ein Shell-Feld lässt sich auch ohne Teilung schließen. Die übrigen Aktionen
+ * Ein Feld mit Inhalt lässt sich auch ohne Teilung schließen. Die übrigen Aktionen
  * brauchen mehr als ein Feld.
  */
 function planPane(command: PaneCommand, state: GoState): GoPlan {
-  const available = state.multiplePanes || (command === 'closePane' && state.shellPane)
+  const available = state.multiplePanes || (command === 'closePane' && state.closablePane)
   return available ? { do: 'pane', action: paneActions[command] } : { do: 'nothing' }
 }
 

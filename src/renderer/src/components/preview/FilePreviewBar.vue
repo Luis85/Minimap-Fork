@@ -3,6 +3,7 @@ import { appShortcut as shortcut } from '../../app/shortcut'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
+import { useViewStore } from '../../stores/view'
 import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
@@ -33,6 +34,7 @@ const showSource = defineModel<boolean>('showSource', { required: true })
 
 const handle = usePaneHandle(() => props.pane)
 const t = useMessages()
+const mainView = useViewStore()
 </script>
 
 <template>
@@ -75,7 +77,12 @@ const t = useMessages()
       <SplitSessionButton :pane="pane" />
       <MaximizeButton :pane="pane" />
       <FilePaneMenu :path="path" :pane="pane" />
-      <PaneCloseButton :pane="pane" :show-close="!!split" class="quiet square close" @close="emit('leave', 'close')" />
+      <PaneCloseButton
+        :pane="pane"
+        :show-close="!!split || mainView.canClosePane(pane)"
+        class="quiet square close"
+        @close="emit('leave', 'close')"
+      />
     </div>
   </header>
 </template>

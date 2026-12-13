@@ -158,7 +158,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           :stoppable="stoppable"
           :popup="!!sessionId"
         />
-        <PaneCloseButton :pane="pane" :show-close="mainView.isSplit" @close="terminals.closePane(pane)" />
+        <PaneCloseButton :pane="pane" :show-close="mainView.canClosePane(pane)" @close="terminals.closePane(pane)" />
       </div>
     </div>
   </header>

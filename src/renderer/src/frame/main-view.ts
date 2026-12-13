@@ -52,7 +52,7 @@ export type ViewEvent =
   | { type: 'empty-pane'; pane: PaneId }
   /** Ein Klick in ein Feld macht es aktiv. */
   | { type: 'activate'; pane: PaneId }
-  /** ✕ eines Feldes: Sein Platz geht an den Nachbarn. Das letzte Feld schließt so nicht. */
+  /** ✕ eines Feldes: Sein Platz geht an den Nachbarn. Das letzte Feld schließt so nicht (`close-pane` leert es). */
   | { type: 'close'; pane: PaneId }
   /** Die Session hat eine neue ID (`/clear`): Ihr Feld folgt ihr. */
   | { type: 'follow'; from: SessionId; to: SessionId }
@@ -399,6 +399,9 @@ function closePane(frame: Frame, id: PaneId): Frame {
   if (!layout) return frame
   const pane = layouts.paneById(layout, id)
   if (!pane || pane.locked) return frame
+  // Das letzte Feld des Vollbilds bleibt als leeres Feld stehen; ein leeres schließt nicht.
+  if (layout.root.kind === 'pane' && frame.view.kind === 'open')
+    return pane.content ? apply(frame, { type: 'empty-pane', pane: id }) : frame
   const singleShell = pane.content?.kind === 'shell' && layout.root.kind === 'pane'
   return apply(frame, singleShell ? { type: 'leave' } : { type: 'close', pane: id })
 }
