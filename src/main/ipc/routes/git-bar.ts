@@ -1,6 +1,6 @@
 /** Anfragen der Git-Leiste (git/06, ADR 0022): nur lesend, immer für die Umgebung des Fensters. */
 import { gitBar } from '../../../shared/contract/git-bar'
-import { readCommit, readHistory, readPatch, readWorkingState, type GitBarSources } from '../../git'
+import { readCommit, readHistory, readPatch, readSyncInfo, readWorkingState, type GitBarSources } from '../../git'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
@@ -30,6 +30,10 @@ export function routeGitBar(
     diff: async (target, sender) => {
       const path = environmentPath(sender)
       return path ? readPatch(path, target, sources) : unknown
+    },
+    syncInfo: async (_input, sender) => {
+      const path = environmentPath(sender)
+      return path ? readSyncInfo(path, sources) : unknown
     }
   })
 }

@@ -6,7 +6,10 @@
 import type { GitFacts } from '../../shared/git/git-location'
 
 /** Der Zugriff auf die Dateien außerhalb der App. */
-export type GitFiles = GitFacts
+export interface GitFiles extends GitFacts {
+  /** Änderungszeit einer Datei in Millisekunden (z. B. `FETCH_HEAD`, I7); nichts, wenn sie fehlt. */
+  mtime?(path: string): Promise<number | undefined>
+}
 
 /**
  * Für die Worktrees einer Umgebung (worktree-management/08): dazu der echte

@@ -7,6 +7,7 @@ import type { CommitDetails } from '../git/commit-details'
 import { GIT_BAR_REASONS, WORKING_DIFF_KINDS, type GitDiffTarget } from '../git/git-bar'
 import { HISTORY_PAGE, MAX_HISTORY_COMMITS, type History, type HistoryCommit } from '../git/history'
 import type { WorkingState } from '../git/working-changes'
+import type { GitSyncInfo } from '../git/remotes'
 import { FILE_CHANGES, STAGINGS, UNCOMMITTED_CHANGES } from '../git/worktree-details'
 import { filledPath } from './values'
 import { none, request, schemaOf } from './define'
@@ -119,6 +120,18 @@ export const gitBar = {
   diff: request('git-bar.diff', {
     in: diffTarget,
     out: v.variant('ok', [v.object({ ok: v.literal(true), patch: v.string(), truncated: v.boolean() }), failed]),
+    reads: true
+  }),
+  /** Zeitpunkt des letzten Fetch (`FETCH_HEAD`) und bekannte Remotes aus `.git/config` (git-integration/08). */
+  syncInfo: request('git-bar.sync-info', {
+    in: none,
+    out: v.variant('ok', [
+      v.object({
+        ok: v.literal(true),
+        ...schemaOf<GitSyncInfo>()(v.object({ fetchedAt: v.nullable(time), remotes: v.array(v.string()) })).entries
+      }),
+      failed
+    ]),
     reads: true
   })
 }

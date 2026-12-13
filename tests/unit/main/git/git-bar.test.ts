@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import historyTable from '@fixtures/git/history.json'
 import workingTable from '@fixtures/git/working-changes.json'
-import { readCommit, readHistory, readPatch, readWorkingState, type GitBarSources } from '@src/main/git/git-bar'
+import {
+  readCommit,
+  readHistory,
+  readPatch,
+  readSyncInfo,
+  readWorkingState,
+  type GitBarSources
+} from '@src/main/git/git-bar'
 import type { GitRun } from '@src/main/ports/git-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { MAX_PATCH_BYTES } from '@src/shared/git/diff-lines'
@@ -194,5 +201,30 @@ describe('readPatch (git/06)', () => {
       ok: false,
       reason: 'missing'
     })
+  })
+})
+
+describe('readSyncInfo (git-integration/08)', () => {
+  it('liest FETCH_HEAD mtime und Remotes aus .git/config ohne git zu starten', async () => {
+    const cli = fakeGitCli({})
+    const files: GitFiles = {
+      ...repoFiles,
+      mtime: vi.fn(async (target) => (target === '/repo/.git/FETCH_HEAD' ? 1_796_900_000_000 : undefined))
+    }
+    const readText = vi.fn(async (target: string) =>
+      target === '/repo/.git/config' ? '[remote "origin"]\n[remote "upstream"]\n' : undefined
+    )
+    expect(await readSyncInfo('/repo/app', { cli, files, readText })).toEqual({
+      ok: true,
+      fetchedAt: 1_796_900_000_000,
+      remotes: ['origin', 'upstream']
+    })
+    expect(cli.calls).toEqual([])
+    expect(cli.statusCalls).toEqual([])
+  })
+
+  it('ohne FETCH_HEAD ist fetchedAt null; ohne Repo „no-repo“', async () => {
+    expect(await readSyncInfo('/repo', sources({}).sources)).toEqual({ ok: true, fetchedAt: null, remotes: [] })
+    expect(await readSyncInfo('/anderswo', sources({}).sources)).toEqual({ ok: false, reason: 'no-repo' })
   })
 })

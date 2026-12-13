@@ -46,6 +46,11 @@ describe('routeGitBar (git/06)', () => {
       patch: '@@ -1 +1 @@\n-a\n+b\n',
       truncated: false
     })
+    expect(await route.call(gitBar.syncInfo, undefined, page)).toEqual({
+      ok: true,
+      fetchedAt: null,
+      remotes: []
+    })
   })
 
   it('ohne Umgebung „unknown“, ohne git zu starten', async () => {
