@@ -32,7 +32,7 @@ const POLL_MS = 1_000
 /** So viele Aufträge je Umgebung liest die App höchstens, die jüngsten. */
 const MAX_READ = 50
 
-type SessionFacts = Pick<Session, 'id' | 'replaces' | 'status' | 'worktree' | 'worktreeRemoved'>
+type SessionFacts = Pick<Session, 'id' | 'replaces' | 'status' | 'worktree' | 'worktreeRemoved' | 'lastTurnInterrupted'>
 
 interface HandoffResultsParts {
   files: EnvironmentFiles
@@ -132,7 +132,8 @@ class HandoffsOfEnvironment implements Disposable {
     const { journal } = this.parts
     const sessions = await this.parts.sessionsOf(this.environment)
     for (const record of journal.of(this.environment).filter(awaitsOutcome)) {
-      const outcome = outcomeAfter(record.outcome, sessionByAnyId(sessions, record.session)?.status)
+      const seen = sessionByAnyId(sessions, record.session)
+      const outcome = outcomeAfter(record.outcome, seen?.status, seen?.lastTurnInterrupted)
       if (outcome !== record.outcome) journal.patch(this.environment, record.id, (now) => ({ ...now, outcome }))
     }
     const shown = journal

@@ -28,6 +28,14 @@ describe('Ausgang des Laufs (N11)', () => {
     expect(outcomeAfter('running', 'free')).toBe('done')
   })
 
+  it('frei nach einem Abbruch durch den Nutzer ist unterbrochen, nicht erfolgreich', () => {
+    expect(outcomeAfter('running', 'free', true)).toBe('interrupted')
+    expect(outcomeAfter('running', 'free', false)).toBe('done')
+    expect(outcomeAfter(undefined, 'free', true)).toBeUndefined()
+    expect(outcomeAfter('running', 'running', true)).toBe('running')
+    expect(outcomeAfter('done', 'free', true)).toBe('done')
+  })
+
   it('beendet ohne Ende ist unbekannt; ein Ausgang bleibt', () => {
     expect(outcomeAfter(undefined, 'ended')).toBe('unknown')
     expect(outcomeAfter('running', 'ended')).toBe('unknown')

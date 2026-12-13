@@ -13,16 +13,20 @@ import { agentNoteFor, type AgentReport } from './handoff-result'
 /**
  * Der Ausgang nach diesem Blick auf die Session. *Frei* gilt erst als Ende,
  * wenn nach dem Senden *läuft* oder *braucht dich* zu sehen war: Unmittelbar
- * nach Enter kann die Liste noch das alte *frei* zeigen. Beendet ohne Ende
- * heißt *unbekannt*. Ein Ausgang bleibt, wie er ist.
+ * nach Enter kann die Liste noch das alte *frei* zeigen. Endet der letzte Zug
+ * mit einem Abbruch durch den Nutzer (`interrupted`, Esc), ist der Lauf
+ * *unterbrochen*, nicht erfolgreich. Beendet ohne Ende heißt *unbekannt*. Ein
+ * Ausgang bleibt, wie er ist.
  */
 export function outcomeAfter(
   outcome: RunOutcome | undefined,
-  status: SessionStatus | undefined
+  status: SessionStatus | undefined,
+  interrupted = false
 ): RunOutcome | undefined {
   if (outcome && outcome !== 'running') return outcome
   if (status === 'running' || status === 'needs-you') return 'running'
-  if (status === 'free') return outcome === 'running' ? 'done' : outcome
+  if (status === 'free' && outcome === 'running') return interrupted ? 'interrupted' : 'done'
+  if (status === 'free') return outcome
   return status === 'ended' ? 'unknown' : outcome
 }
 

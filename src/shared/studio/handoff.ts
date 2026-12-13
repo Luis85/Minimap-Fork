@@ -35,7 +35,8 @@ export type HandoffState = (typeof HANDOFF_STATES)[number]
 /**
  * Wie der Lauf nach dem Zustellen ausging (N11, design-studio/18), nur im
  * Journal: `running` gesehen, `done` danach wieder *frei*, `interrupted`
- * abgebrochen, `unknown` ohne erkennbares Ende (Session beendet).
+ * danach *frei* mit der Marke des Abbruchs am Ende des Transkripts (Esc),
+ * `unknown` ohne erkennbares Ende (Session beendet).
  */
 export const RUN_OUTCOMES = ['running', 'done', 'interrupted', 'unknown'] as const
 export type RunOutcome = (typeof RUN_OUTCOMES)[number]

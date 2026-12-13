@@ -26,6 +26,8 @@ export interface TranscriptSummary {
   continuedIn?: SessionId | undefined
   /** Die Session lief im Hintergrund (`claude --bg`). */
   background?: boolean | undefined
+  /** Der letzte Zug endete mit einem Abbruch durch den Nutzer (Esc), N11. */
+  lastTurnInterrupted?: true | undefined
 }
 
 export interface SubagentMeta {

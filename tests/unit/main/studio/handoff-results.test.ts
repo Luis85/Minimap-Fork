@@ -47,7 +47,13 @@ describe('Ergebnisse der Aufträge (Q15, N11, S8)', () => {
   let env: AbsolutePath
   let worktree: string
   let watcher: FakeFileWatcher
-  let session: { id: typeof kunde; status?: SessionStatus; worktree?: string; worktreeRemoved?: true }
+  let session: {
+    id: typeof kunde
+    status?: SessionStatus
+    worktree?: string
+    worktreeRemoved?: true
+    lastTurnInterrupted?: true
+  }
   let journal: ReturnType<typeof createHandoffJournal>
   let results: HandoffResults | undefined
   const changed = vi.fn()
@@ -185,6 +191,19 @@ describe('Ergebnisse der Aufträge (Q15, N11, S8)', () => {
     await vi.waitFor(() => expect(journal.of(env)[0]?.outcome).toBe('unknown'))
     await shown.refresh(env)
     expect(shown.views(env)[0]?.problem).toBe('missing')
+    expect(await reviewOf(env, first)).toBe('open')
+    expect(journal.of(env)[0]?.reviewed).toBeUndefined()
+  })
+
+  it('Lauf unterbrochen (Esc in Claude Code): bleibt zugewiesen, Ausgang im Journal', async () => {
+    journal.put(env, record())
+    await write(env, await handoffWith(''))
+    const shown = start()
+    await vi.waitFor(() => expect(journal.of(env)[0]?.outcome).toBe('running'))
+    session.status = 'free'
+    session.lastTurnInterrupted = true
+    await vi.waitFor(() => expect(journal.of(env)[0]?.outcome).toBe('interrupted'))
+    await shown.refresh(env)
     expect(await reviewOf(env, first)).toBe('open')
     expect(journal.of(env)[0]?.reviewed).toBeUndefined()
   })
