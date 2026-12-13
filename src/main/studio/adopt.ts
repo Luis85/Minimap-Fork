@@ -34,7 +34,7 @@ interface Seen {
   paths: Set<string>
 }
 
-export interface Adoption {
+interface Adoption {
   /** Übernimmt neue Clickdummies als Quelle; `true`, wenn eine Datei geändert wurde. */
   adopt(environment: AbsolutePath, prototypes: readonly StudioEntry[]): Promise<boolean>
   /** Die Ordner außerhalb des Fensters, deren `.scratch/` das Studio dafür beobachtet. */
