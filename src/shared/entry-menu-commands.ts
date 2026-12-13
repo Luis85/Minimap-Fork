@@ -2,6 +2,8 @@
 import type { Group } from './commands'
 import type { HostInfo } from './host'
 
+export type EntryPaneAction = 'move' | 'balance'
+
 export interface EntryMenuOffer {
   /** „In Session einfügen“ ist wählbar. */
   canInsert: boolean
@@ -24,6 +26,10 @@ export interface EntryMenuOffer {
    * „Darunter öffnen“ sind aus.
    */
   inPane?: boolean | undefined
+  /** Sperre des Feldes; nur im Menü der Vorschau, die das Feld zeigt. */
+  paneLocked?: boolean | undefined
+  /** Geteilter Workspace im Kopfmenü der Datei. */
+  paneLayout?: 'fixed' | 'free' | undefined
   /** „Im Standardprogramm öffnen“ ist wählbar: Es gibt ein Ziel in der Umgebung. */
   canOpenDefault: boolean
   /** Der Eintrag ist ein Ordner der Umgebung: „Terminal hier öffnen“ steht im Menü (terminal/46). Entscheidet der Hauptprozess. */
@@ -53,6 +59,18 @@ export const entryMenuCommands = {
   // Auch ohne Claude Code (Entscheidung 4).
   'entry-terminal-here': { title: (m) => m.dialogs.entryMenu.terminalHere, visible: (s) => !!s.folder },
   'entry-activate': { title: (m) => m.dialogs.entryMenu.activatePane, visible: (s) => !!s.inPane },
+  'entry-lock-pane': {
+    title: (m, s) => (s.paneLocked ? m.environment.pane.unlock : m.environment.pane.lock),
+    visible: (s) => s.paneLocked !== undefined
+  },
+  'entry-move-pane': {
+    title: (m) => m.environment.pane.move.action,
+    visible: (s) => s.paneLayout === 'free'
+  },
+  'entry-balance-panes': {
+    title: (m) => m.environment.pane.balance,
+    visible: (s) => s.paneLayout !== undefined
+  },
   // Der zweite Weg neben dem Ziehen an eine Randzone (U20): ein neues Feld neben dem aktiven (app-rahmen/38).
   'entry-beside': { title: (m) => m.dialogs.entryMenu.openBeside, enabled: canOpenBeside },
   'entry-below': { title: (m) => m.dialogs.entryMenu.openBelow, enabled: canOpenBeside },

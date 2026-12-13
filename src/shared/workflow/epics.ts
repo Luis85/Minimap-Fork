@@ -5,7 +5,8 @@
  * Hier: das Epic eines Features auflösen, neue IDs und die Zeile `epic:` schreiben.
  */
 import { compareText } from '../util/compare'
-import { featureMarkdown, folderSlug, removeField, setField } from './markdown'
+import { removeField, setField } from './markdown'
+import { featureMarkdown, folderSlug } from './new-markdown'
 import type { Feature, WorkflowEpic } from './model'
 
 /**

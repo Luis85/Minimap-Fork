@@ -3,11 +3,27 @@ import type { SidebarMessages } from '../de/sidebar'
 /** Texts: see ../index.ts. Section `sidebar`: side panel with explorer and session tree (sessions/42). */
 export const sidebar: SidebarMessages = {
   label: 'Sidebar',
-  explorer: 'Explorer',
+  rightLabel: 'Right sidebar',
+  toRightSidebar: 'Move to right sidebar',
+  inRightSidebar: 'In right sidebar',
+  toWorkspace: 'Move to workspace',
+  dragToWorkspace: 'Drag to workspace',
+  dropWorkspace: 'Drop in workspace',
+  clearRightSidebar: 'Clear right sidebar',
+  dropRightSidebar: 'Drop in right sidebar',
+  emptyActions: {
+    label: 'Open in right sidebar',
+    runningSession: 'Open running session',
+    existingTerminal: 'Open existing terminal',
+    noSessions: 'No running sessions available.',
+    noTerminals: 'No terminals available.'
+  },
+  tabs: { sessions: 'Work', explorer: 'Files', worktrees: 'Worktrees' },
   sessions: 'Sessions',
-  worktrees: 'Worktrees',
   worktreeList: {
     label: 'Worktrees',
+    search: 'Search worktrees',
+    noMatch: (query) => `No worktree matches “${query}”.`,
     count: (count) => (count === 1 ? '1 worktree' : `${count} worktrees`),
     mainFolder: 'Main folder',
     mainLabel: (branch, sessions) =>
@@ -37,6 +53,7 @@ export const sidebar: SidebarMessages = {
       ignored: 'Will be lost',
       moreIgnored: (count) => `and ${count} more`,
       reading: 'Reading …',
+      running: 'Cleaning up …',
       confirm: 'Clean up',
       failed: {
         unknown: 'Git no longer knows this worktree.',
@@ -56,6 +73,7 @@ export const sidebar: SidebarMessages = {
       kept: 'Stays',
       none: 'No entry to remove.',
       reading: 'Reading …',
+      running: 'Removing …',
       confirm: 'Remove',
       failed: {
         unknown: "This folder isn't the main folder of a repository.",
@@ -84,6 +102,7 @@ export const sidebar: SidebarMessages = {
   shells: { group: 'Terminals', kind: 'Terminal' },
   ended: (count) => `${count} ended`,
   endedLabel: (count) => (count === 1 ? '1 ended session' : `${count} ended sessions`),
+  beneath: 'below:',
   needsYou: (count) => (count === 1 ? '1 needs you' : `${count} need you`),
   ticket: (number, title) => `Ticket ${number} ${title}`,
   subagents: (count) => (count === 1 ? '1 subagent' : `${count} subagents`),
@@ -91,7 +110,6 @@ export const sidebar: SidebarMessages = {
   inField: 'in a pane',
   archiving: 'archiving …',
   resuming: 'resuming …',
-  tipHint: 'Click opens full screen · right-click for more',
   cannotOpen: 'Can’t open: Minimap doesn’t know yet where the session runs.',
   retry: 'Try again',
   retryHint: 'Press Enter to try again.',
@@ -106,8 +124,9 @@ export const sidebar: SidebarMessages = {
     link: 'Link …',
     changeLink: 'Change link …',
     stop: 'Stop …',
+    endSession: 'End session',
     resume: 'Resume',
-    newSession: 'New session for ticket …',
+    startSessionHere: 'Start new session here',
     expand: 'Expand',
     collapse: 'Collapse'
   },
@@ -115,6 +134,7 @@ export const sidebar: SidebarMessages = {
   archiveSomeFailed: (failed, total, reason) => `Couldn’t archive ${failed} of ${total} sessions: ${reason}`,
   resizer: {
     label: 'Sidebar width',
+    rightLabel: 'Right sidebar width',
     title: 'Drag to change the width, double-click to reset',
     value: (pixels) => `${pixels} pixels`
   }

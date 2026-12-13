@@ -3,8 +3,8 @@
  * Die Karte „Neue Session“ vorn im Raster (EnvironmentView.vue): Ein Klick
  * startet sofort, Alt+Klick und „Mit Optionen“ öffnen den Dialog, „Vorlage
  * wählen …“ daneben die Vorlagen für eine Session ohne Feature. Der Schalter
- * „Worktree“ daneben legt fest, ob sie in einem neuen Worktree startet
- * (worktree-management/05); der Dialog übernimmt ihn. In der Ansicht eines
+ * „Worktree“, ein Kästchen mittig darunter, legt fest, ob sie in einem neuen
+ * Worktree startet (worktree-management/05); der Dialog übernimmt ihn. In der Ansicht eines
  * Worktrees (`worktree`, Q28) startet alles in ihm, ohne Schalter; fehlt sein
  * Ordner, ist die Karte gesperrt. In der Ansicht des Hauptordners (Q29)
  * ebenso ohne Schalter: Dort startet alles im Hauptordner.
@@ -32,6 +32,8 @@ import WorktreeSwitch from './WorktreeSwitch.vue'
 const props = defineProps<{
   /** Der Worktree der Ansicht, in dem die Session startet; `NO_WORKTREE` der Hauptordner, ohne ihn das ganze Raster. */
   worktree?: string | undefined
+  /** Die Startaktionen in einer Werkzeugzeile über der Tabelle. */
+  compact?: boolean
 }>()
 
 const newSessions = useNewSessionStore()
@@ -95,10 +97,11 @@ onBeforeUnmount(() => stopChoices?.())
 </script>
 
 <template>
-  <div class="new-card">
+  <div class="new-card" :class="{ compact }">
     <button
       type="button"
       class="new-session"
+      :class="{ button: compact, primary: compact }"
       :disabled="disabled"
       :title="
         startup.sessionBlockText ??
@@ -116,6 +119,13 @@ onBeforeUnmount(() => stopChoices?.())
       <small v-else-if="startup.claudePending" class="claude-pending">{{ t.environment.background.claude }}</small>
       <small v-else-if="quickChoices" class="quick-choices truncate">{{ quickChoices }}</small>
     </button>
+    <WorktreeSwitch
+      v-if="worktree === undefined"
+      class="new-worktree"
+      checkbox
+      :subject="freeSession"
+      :disabled="disabled"
+    />
     <!-- Zwei klar beschriftete Knöpfe; „Vorlage wählen …“ öffnet die Vorlagen, „Weiter“ führt in den Dialog. -->
     <div class="new-actions">
       <button type="button" class="button quiet new-options" :disabled="disabled" @click="openDialog()">
@@ -126,17 +136,11 @@ onBeforeUnmount(() => stopChoices?.())
         entry="session"
         :subject="() => ({ kind: 'session' })"
         arrow-class="button quiet new-options"
-        :label="t.workflow.templates.picker.choose"
+        :label="t.workflow.templates.picker.withTemplate"
         :start-label="t.workflow.templates.picker.continue"
         :picker-title="t.workflow.templates.picker.sessionTitle"
         :disabled="disabled"
         @start="continueWithTemplate"
-      />
-      <WorktreeSwitch
-        v-if="worktree === undefined"
-        class="quiet new-options"
-        :subject="freeSession"
-        :disabled="disabled"
       />
       <!-- Eine Shell braucht kein Claude: Nichts, was Sessions sperrt, sperrt sie (terminal/42). -->
       <button type="button" class="button quiet new-options new-terminal" @click="shells.openNew()">
@@ -159,6 +163,62 @@ onBeforeUnmount(() => stopChoices?.())
   padding-bottom: 16px;
 }
 
+.new-card.compact {
+  flex-direction: row;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  min-height: 0;
+  gap: 8px 12px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.compact .new-session {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  max-width: 100%;
+  min-height: 34px;
+  gap: 7px;
+  padding: 6px 11px;
+  color: var(--on-primary);
+  background: var(--primary-fill);
+  border-radius: var(--radius-m);
+  font-size: var(--text-m);
+}
+
+.compact .new-session:hover:not(:disabled) {
+  background: var(--primary-fill-hover);
+}
+
+.compact .new-session::after {
+  content: none;
+}
+
+.compact .new-session:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.compact .new-icon {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+  color: inherit;
+}
+
+.compact .quick-choices,
+.compact .claude-unavailable,
+.compact .claude-pending {
+  color: inherit;
+}
+
+.compact .new-actions {
+  justify-content: flex-start;
+  margin: 0;
+}
+
 .quick-choices {
   max-width: 100%;
   color: var(--muted);
@@ -172,7 +232,17 @@ onBeforeUnmount(() => stopChoices?.())
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  margin-top: -12px;
+  margin-top: -2px;
+}
+
+/* Über der Fläche von „Neue Session“ (::after), mittig unter dem Knopf; ein Klick schaltet nur. */
+.new-worktree {
+  position: relative;
+  margin: -14px 0 4px;
+}
+
+.compact .new-worktree {
+  margin: 0;
 }
 
 .new-options,

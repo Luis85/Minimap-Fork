@@ -24,6 +24,7 @@ import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
+import { createWorktreeUse } from './worktree-use'
 import { createWorktreeMemory, type WorktreeMemory } from './worktree-memory'
 import {
   committedIn,
@@ -40,6 +41,7 @@ import { worktreeLocation } from '../../shared/git/new-worktree'
 import { isPruneCandidate } from '../../shared/git/worktree-cleanup'
 import { agentWorktree } from './agent-worktree'
 import { ticketWorktree } from './ticket-worktree'
+import { worktreeDetails, worktreeFileToOpen } from './worktree-details'
 import {
   cleanUpPreview,
   cleanUpWorktree,
@@ -175,9 +177,19 @@ async function readWorktrees(
     const feature = await featureCommits(entry, { owner, folder, base }, commits)
     if (feature) committed[entry.path] = feature
     const view: WorktreeView = { path: entry.path, branch: entry.branch, base, owner, state, since: since[at]! }
-    return markLockedByOther(view, { folder, locked: entry.locked, own: memory.isOwn(environmentPath, entry.path) })
+    return markLockedByOther(withHead(view, entry.head), {
+      folder,
+      locked: entry.locked,
+      own: memory.isOwn(environmentPath, entry.path)
+    })
   })
   return { views, changed, committed }
+}
+
+/** Mit dem Commit erfährt die Seite auch ein `commit --amend`: Die Ansicht des Worktrees liest dann neu (worktree-management/16). */
+function withHead(view: WorktreeView, head: string | null): WorktreeView {
+  if (head) view.head = head
+  return view
 }
 
 /** Fehlt der Ordner und sperrt ein anderer den Eintrag, lässt „Eintrag entfernen …“ ihn stehen: Die Sicht sagt es. */
@@ -352,6 +364,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     }
   }
   const memory = createWorktreeMemory(appData, sources.log, sources.platform)
+  const use = createWorktreeUse(sources.platform)
   const windows = new WindowPart<WorktreesOfWindow>()
   /** Die Ordner je Beobachter; je Umgebung gelten die aller ihrer Fenster. */
   const watched = new Map<WorktreesOfWindow, { environmentPath: string; paths: string[] }>()
@@ -503,7 +516,8 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
    */
   async function cleanUp(environmentPath: string, path: string, activity: SessionActivity) {
     const running = sessionRunningIn(environmentPath, activity, sources.platform)
-    const result = await cleanUpWorktree(environmentPath, path, sources, memory, running)
+    const cleanupSources = { ...sources, reserveCleanup: use.reserveCleanup }
+    const result = await cleanUpWorktree(environmentPath, path, cleanupSources, memory, running)
     if (result.ok || result.reason === 'branch-kept' || result.reason === 'timeout') changed(environmentPath)
     return result
   }
@@ -520,6 +534,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
 
   return {
     rootsOf,
+    reserveShellFolder: use.reserveShellFolder,
     show,
     sessionsChanged,
     create,
@@ -540,6 +555,14 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     viewsOf,
     hasViews,
     onViewsChanged,
+    /** Was die Ansicht des Worktrees `path` (oder mit `null` des Hauptordners) zeigt (worktree-management/16). */
+    details: (environmentPath: string, path: string | null) => worktreeDetails(environmentPath, path, sources, memory),
+    /**
+     * Die Datei `file` im Worktree `path` zum Öffnen mit dem Programm des Systems,
+     * nur wenn das Fenster den Worktree kennt (`worktreeFileToOpen`); sonst nichts.
+     */
+    fileIn: async (environmentPath: string, path: string, file: string): Promise<string | undefined> =>
+      rootsOf(environmentPath).includes(path) ? worktreeFileToOpen(path, file, sources) : undefined,
     /** Was die Rückfrage beim Aufräumen nennt. */
     cleanUpPreview: (environmentPath: string, path: string) => cleanUpPreview(environmentPath, path, sources),
     cleanUp,

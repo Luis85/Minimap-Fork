@@ -12,9 +12,10 @@ import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowNoticesStore } from '../../stores/workflow-notices'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
-import AppIcon from '../ui/AppIcon.vue'
 import { assignGroups, groupOpen, shownInGroup, type AssignGroup } from '../../workflow/assign-features'
+import AssignFeatureGroup from './AssignFeatureGroup.vue'
 import './choice-list.css'
+import DialogCancelButton from './DialogCancelButton.vue'
 import { visibleFeatures } from '../../workflow/feature-list'
 import WorkflowDialog from './WorkflowDialog.vue'
 
@@ -136,50 +137,16 @@ async function save(): Promise<void> {
         @keydown="fromSearch"
       />
       <div ref="list" class="choice-list scroll" role="group" :aria-label="words.list" @keydown="inList">
-        <template v-for="group in groups" :key="group.epic">
-          <div
-            v-if="!group.epic"
-            v-show="rows.get(group.epic)?.length"
-            class="choice-group-wrap"
-            role="group"
-            :aria-label="group.title"
-          >
-            <p class="choice-group">{{ group.title }} ({{ group.features.length }})</p>
-            <label v-for="feature in rows.get(group.epic)" :key="feature.id" class="choice line">
-              <input
-                type="checkbox"
-                :checked="checked.has(feature.id)"
-                @change="check(group, feature.id, ($event.target as HTMLInputElement).checked)"
-              />
-              <span class="choice-title">{{ feature.title }}</span>
-              <span class="choice-sub">{{ feature.id }}/</span>
-            </label>
-          </div>
-          <details
-            v-else
-            v-show="rows.get(group.epic)?.length"
-            class="choice-group-wrap"
-            role="group"
-            :aria-label="words.inEpic(group.title)"
-            :open="isOpen(group)"
-            @toggle="toggleGroup(group, $event)"
-          >
-            <summary>
-              <AppIcon name="right" class="chev" />
-              {{ words.inEpic(group.title) }} ({{ group.features.length }})
-              <span class="switch-note">· {{ words.switchHint }}</span>
-            </summary>
-            <label v-for="feature in rows.get(group.epic)" :key="feature.id" class="choice line">
-              <input
-                type="checkbox"
-                :checked="checked.has(feature.id)"
-                @change="check(group, feature.id, ($event.target as HTMLInputElement).checked)"
-              />
-              <span class="choice-title">{{ feature.title }}</span>
-              <span class="choice-sub">{{ feature.id }}/</span>
-            </label>
-          </details>
-        </template>
+        <AssignFeatureGroup
+          v-for="group in groups"
+          :key="group.epic"
+          :group="group"
+          :rows="rows.get(group.epic) ?? []"
+          :checked="checked"
+          :open="isOpen(group)"
+          @check="(id, on) => check(group, id, on)"
+          @toggle="toggleGroup(group, $event)"
+        />
         <p v-if="!shown" class="choice-empty">{{ words.noMatch }}</p>
       </div>
       <p class="assign-foot">
@@ -190,18 +157,10 @@ async function save(): Promise<void> {
     <p v-else class="choice-empty">{{ words.none }}</p>
     <p v-if="problem" class="error" role="alert">{{ problem }}</p>
     <template #actions="{ keys }">
-      <button type="button" class="button quiet" :disabled="busy" @click="emit('close')">
-        {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>
-      </button>
+      <DialogCancelButton :shortcut="keys.cancel" :disabled="busy" @click="emit('close')" />
       <button type="submit" class="button primary" :disabled="busy || !checked.size">
         {{ busy ? words.busy : words.submit }} <kbd v-if="!busy">{{ keys.submit }}</kbd>
       </button>
     </template>
   </WorkflowDialog>
 </template>
-
-<style scoped>
-.switch-note {
-  font-weight: 400;
-}
-</style>

@@ -2,16 +2,16 @@
 /**
  * Der Kopf über dem Raster in der Ansicht eines Worktrees (worktree-management/09,
  * Q28, wie im Clickdummy): der Name, darunter Zustand · Besitzer · `Branch ← Basis`,
- * die Aktionen und die Zähler der Status. Beim Hauptordner (Q29) nur der Branch,
+ * darunter Commit, Zeit, Abstand zur Basis und Ordner (WorktreeFacts.vue,
+ * worktree-management/16), die Aktionen und die Zähler der Status. Beim Hauptordner (Q29) nur der Branch,
  * ohne „Zusammenführen …“ und „Aufräumen“. Fehlt der Ordner, ist Öffnen gesperrt;
  * „Zusammenführen …“ fehlt dann wie bei „zusammengeführt“, wie im Clickdummy.
- * Abstände und Breite des Kopfs setzt EnvironmentView (`.top`), wie bei OverviewTop.vue.
+ * Abstände und Breite des Kopfs kommen aus `.raster-top` (styles/pages.css), wie bei OverviewTop.vue.
  */
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
 import type { SessionStatus } from '../../../../shared/session'
 import { api } from '../../app/api'
-import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { cleanable, sessionsIn } from '../../sessions/worktree-list'
 import { useGitBranchStore } from '../../stores/git-branch'
@@ -19,6 +19,7 @@ import { useSessionsStore } from '../../stores/sessions'
 import { useWorktreesStore } from '../../stores/worktrees'
 import AppIcon from '../ui/AppIcon.vue'
 import StatusCounts from './StatusCounts.vue'
+import WorktreeFacts from './WorktreeFacts.vue'
 import WorktreeMeta from './WorktreeMeta.vue'
 
 const props = defineProps<{
@@ -30,7 +31,7 @@ const props = defineProps<{
   showCounts: boolean
   statusFilter: SessionStatus | undefined
 }>()
-const emit = defineEmits<{ back: []; toggle: [status: SessionStatus]; showAll: [] }>()
+const emit = defineEmits<{ toggle: [status: SessionStatus]; showAll: [] }>()
 
 const t = useMessages()
 const store = useWorktreesStore()
@@ -62,19 +63,11 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
 </script>
 
 <template>
-  <div class="top worktree-top">
-    <button
-      type="button"
-      class="button quiet back-link"
-      :title="shortcut.titled(t.sessionDialogs.lists.backToGrid, 'go-backToGrid')"
-      @click="emit('back')"
-    >
-      <AppIcon name="back" /> {{ t.sessionDialogs.lists.grid }}
-    </button>
+  <div class="top raster-top worktree-top">
     <div class="overview-title">
-      <h1 ref="heading" tabindex="-1" class="page-title">
+      <h1 ref="heading" tabindex="-1" class="page-title inline-content">
         <AppIcon :name="path === null ? 'folder' : 'branch'" />
-        <bdi>{{ name }}</bdi>
+        <bdi class="truncate">{{ name }}</bdi>
       </h1>
       <div class="list-buttons">
         <button
@@ -103,6 +96,7 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
       </div>
     </div>
     <WorktreeMeta :worktree="worktree" :branch="branch" />
+    <WorktreeFacts :path="path" :folder="folder" />
     <StatusCounts
       v-if="showCounts"
       :counts="counts"
@@ -114,25 +108,8 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
 </template>
 
 <style scoped>
-.back-link {
-  margin-bottom: 4px;
-}
-
 .overview-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 14px;
-  flex-wrap: wrap;
   margin-bottom: 8px;
-}
-
-.overview-title h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  font-weight: 690;
 }
 
 .overview-title h1 svg {
@@ -144,14 +121,5 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
 
 .overview-title h1 bdi {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.list-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 </style>

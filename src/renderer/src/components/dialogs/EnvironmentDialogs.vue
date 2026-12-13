@@ -11,7 +11,6 @@
  */
 import { computed, defineAsyncComponent } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { useEditingStore } from '../../stores/editing'
 import { useSessionsStore } from '../../stores/sessions'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useNewSessionStore } from '../../stores/new-session'
@@ -19,22 +18,18 @@ import { useWorktreesStore } from '../../stores/worktrees'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import type { TemplateChoice } from '../../workflow/template-picker'
 import { fileSessionContext } from '../../frame/workspace-view'
-import AskDialog from './AskDialog.vue'
-import ConfirmDialog from './ConfirmDialog.vue'
+import EnvironmentQuestions from './EnvironmentQuestions.vue'
 import NewSessionDialog from './NewSessionDialog.vue'
 import RenameDialog from './RenameDialog.vue'
 import LinkTicketDialog from '../workflow/LinkTicketDialog.vue'
 import TemplatePicker from '../workflow/TemplatePicker.vue'
-import WorktreeBusyDialog from './WorktreeBusyDialog.vue'
 import type { NewSessionRequest } from '../../../../shared/new-session'
 import { presetSubject, type SessionLink } from '../../sessions/dialog-preset'
-import WorktreeMergePicker from '../sessions/WorktreeMergePicker.vue'
 
 // Die Dateisuche erst beim ersten Öffnen laden: Sie gehört nicht zum ersten Bild (Budget des Einstiegs).
 const FileSearch = defineAsyncComponent(() => import('../search/FileSearch.vue'))
-// Ebenso die Rückfragen beim Aufräumen eines Worktrees: selten und nie im ersten Bild.
-const WorktreeCleanUpDialog = defineAsyncComponent(() => import('./WorktreeCleanUpDialog.vue'))
-const WorktreeRemoveEntriesDialog = defineAsyncComponent(() => import('./WorktreeRemoveEntriesDialog.vue'))
+const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
+const WorkspaceCapacityDialog = defineAsyncComponent(() => import('./WorkspaceCapacityDialog.vue'))
 // Der Dialog „Autopilot“ (always-on-agents/08): erst beim ersten Öffnen.
 const AutopilotDialog = defineAsyncComponent(() => import('./AutopilotDialog.vue'))
 
@@ -45,7 +40,6 @@ const dialogs = useDialogsStore()
 const newSessions = useNewSessionStore()
 const workflowTemplates = useWorkflowTemplatesStore()
 const worktrees = useWorktreesStore()
-const edits = useEditingStore()
 const t = useMessages()
 
 const sessions = computed(() => store.sessions ?? [])
@@ -106,26 +100,22 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     :session-id="open.sessionId"
     @close="dialogs.close('link')"
   />
+  <ShellRenameDialog
+    v-else-if="open?.kind === 'rename-shell'"
+    :key="open.shellId"
+    :shell-id="open.shellId"
+    @close="dialogs.close('rename-shell')"
+  />
   <FileSearch
     v-else-if="open?.kind === 'search'"
     @close="dialogs.close('search')"
     @open="(path) => emit('openFound', path)"
   />
   <AutopilotDialog v-else-if="open?.kind === 'autopilot'" @close="dialogs.close('autopilot')" />
-  <WorktreeMergePicker v-if="worktrees.merging !== undefined" :key="worktrees.merging" :path="worktrees.merging" />
-  <WorktreeBusyDialog v-if="worktrees.busyQuestion" :question="worktrees.busyQuestion" />
-  <ConfirmDialog
-    v-if="dialogs.question"
-    :key="dialogs.question.id"
-    :question="dialogs.question"
-    @answer="dialogs.answer"
+  <WorkspaceCapacityDialog
+    v-else-if="open?.kind === 'workspace-capacity'"
+    :request="open.request"
+    @answer="dialogs.answerCapacity"
   />
-  <AskDialog v-if="edits.asking" :key="edits.asking.id" :ask="edits.asking" />
-  <WorktreeCleanUpDialog
-    v-if="worktrees.cleaning"
-    :key="worktrees.cleaning"
-    :path="worktrees.cleaning"
-    @close="worktrees.closeCleanUp"
-  />
-  <WorktreeRemoveEntriesDialog v-if="worktrees.removingEntries" @close="worktrees.closeRemoveEntries" />
+  <EnvironmentQuestions />
 </template>

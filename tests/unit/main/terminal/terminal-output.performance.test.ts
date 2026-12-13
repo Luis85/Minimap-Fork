@@ -3,8 +3,9 @@
  * zählt Vorgänge und misst nie Zeit). Gezählt wird, wie oft `webContents.send` die
  * Ausgabe eines Terminals an die Oberfläche schickt: der Weg von node-pty über
  * `unixPty` (mit `outputBatcher`) und die Terminals bis zur Seite (codebase-quality/92).
- * Die Zahlen sind der Stand von heute (Takt `OUTPUT_BATCH_MS`), nicht eine Grenze,
- * die jemand gewählt hat.
+ * Die Zahlen sind der Stand von heute (Takt `OUTPUT_BATCH_MS`, seit terminal/62
+ * dazu `EAGER_SENDS` sofortige Sendungen kleiner Ausgabe je Stoß), nicht eine
+ * Grenze, die jemand gewählt hat.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { unixPty, type NodePtySpawn } from '@src/main/adapters/node-pty/unix'
@@ -42,13 +43,13 @@ function fakeNodePty() {
 }
 
 /** Ein Terminal an einer Seite; `sent` sind die Sendungen mit Ausgabe, die bei der Oberfläche ankommen. */
-function counting() {
+async function counting() {
   vi.useFakeTimers()
   const log = { error: vi.fn(), info: vi.fn() }
   const node = fakeNodePty()
   const scopes = createWindowScopes(vi.fn())
   const terminals = createTerminals({
-    platform: { claudeTerminal: () => ({ file: 'claude', args: [], env: {}, startMarker: null }) },
+    attachSession: () => ({ file: 'claude', args: [], env: {}, startMarker: null }),
     // Ein System ohne Prozesse: Der Test ruft weder `ps` noch `process.kill`.
     pty: unixPty(log, node.spawn, {
       self: 1,
@@ -60,7 +61,11 @@ function counting() {
     scopeOf: scopes.scopeOf
   })
   const page = fakePage(1)
-  terminals.attachTerminal({ id: sid('leistung'), attachId: aid('abc'), cwd: '' }, { cols: 80, rows: 24 }, page)
+  const target = { id: sid('leistung'), attachId: aid('abc'), cwd: '' }
+  await terminals.attachSession(target.id, { cols: 80, rows: 24 }, page, {
+    lookUp: async () => target.attachId,
+    check: async () => target
+  })
   const sent = (): string[] =>
     page.send.mock.calls
       .filter(([channel]) => channel === terminal.data.channel)
@@ -70,7 +75,7 @@ function counting() {
 
 describe('Leistungsvertrag: Sendungen an die Oberfläche je Ausgabe-Stoß von 1 MB', () => {
   it('ein Stoß, der auf einmal eintrifft, ergibt zwei Sendungen: das erste Stück sofort, der Rest gebündelt', async () => {
-    const { sent, push } = counting()
+    const { sent, push } = await counting()
     for (let read = 0; read < MEGABYTE / READ_BYTES; read++) push('x'.repeat(READ_BYTES))
     await vi.advanceTimersByTimeAsync(1_000)
     expect(sent()).toHaveLength(2)
@@ -78,7 +83,7 @@ describe('Leistungsvertrag: Sendungen an die Oberfläche je Ausgabe-Stoß von 1 
   })
 
   it('ein Stoß, der sich über 160 ms verteilt (alle 10 ms ein Lesen), ergibt eine Sendung je Lesen', async () => {
-    const { sent, push } = counting()
+    const { sent, push } = await counting()
     for (let read = 0; read < MEGABYTE / READ_BYTES; read++) {
       push('x'.repeat(READ_BYTES))
       await vi.advanceTimersByTimeAsync(10)
@@ -87,8 +92,8 @@ describe('Leistungsvertrag: Sendungen an die Oberfläche je Ausgabe-Stoß von 1 
     expect(sent().join('')).toHaveLength(MEGABYTE)
   })
 
-  it('1 MB in Zeilen zu 100 Byte, alle 1 ms eine Zeile (10,5 s), ergibt 2098 Sendungen, eine je 5-ms-Takt', async () => {
-    const { sent, push } = counting()
+  it('1 MB in Zeilen zu 100 Byte, alle 1 ms eine Zeile (10,5 s), ergibt 2111 Sendungen: eine je 5-ms-Takt, dazu die sofortigen am Anfang', async () => {
+    const { sent, push } = await counting()
     const line = 'y'.repeat(99) + '\n'
     const lines = Math.floor(MEGABYTE / line.length)
     for (let i = 0; i < lines; i++) {
@@ -97,6 +102,22 @@ describe('Leistungsvertrag: Sendungen an die Oberfläche je Ausgabe-Stoß von 1 
     }
     await vi.advanceTimersByTimeAsync(1_000)
     expect(sent().join('')).toHaveLength(lines * line.length)
-    expect(sent().length).toBe(2098)
+    expect(sent().length).toBe(2111)
+  })
+})
+
+describe('Leistungsvertrag: Sendungen je Tastendruck (terminal/62)', () => {
+  it('100 Tastendrücke wie PowerShell (sieben kleine Stücke in 5 ms, alle 100 ms) ergeben 400 Sendungen', async () => {
+    const { sent, push } = await counting()
+    // Die Steuerfolgen vor dem Zeichen gehen mit ihm, die danach einzeln; Verbergen und Zeigen der Schreibmarke fallen in der Session weg (`steadyCursor`).
+    const echo = ['\x1b[?25l', '\x1b[93m', 'q', '\x1b[0m', '\x1b[1;5H', '\x1b[?12l', '\x1b[?25h']
+    for (let key = 0; key < 100; key++) {
+      for (const chunk of echo) {
+        push(chunk)
+        await vi.advanceTimersByTimeAsync(0.5)
+      }
+      await vi.advanceTimersByTimeAsync(96.5)
+    }
+    expect(sent()).toHaveLength(400)
   })
 })

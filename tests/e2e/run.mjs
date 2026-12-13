@@ -11,8 +11,24 @@ import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
 const screenshots = process.argv.includes('--screenshots')
 // `--real-only`: nur die zweite Stufe, etwa beim Arbeiten an ihr.
 const realOnly = process.argv.includes('--real-only')
-// `--stage=<name>`: nur diese Stufe (fake, real, sprache, englisch).
+// `--stage=<name>`: nur diese Stufe (fake, real, sprache, englisch, latenz; latenz nur so).
 const only = process.argv.find((arg) => arg.startsWith('--stage='))?.slice('--stage='.length)
+// `--shard=<i>/<n>`: nur der i-te von n Teilen der Fälle (Playwright `--shard`), damit die CI die
+// Stufe auf parallele Jobs verteilt und keiner das Joblimit erreicht. Nur mit einer Stufe.
+const shard = process.argv.find((arg) => arg.startsWith('--shard='))?.slice('--shard='.length)
+const shardParts = shard?.match(/^(\d+)\/(\d+)$/)
+if (shard !== undefined) {
+  const [index, total] = [Number(shardParts?.[1]), Number(shardParts?.[2])]
+  if (!shardParts || index < 1 || index > total) {
+    console.error(`--shard=${shard}: erwartet <i>/<n> mit 1 ≤ i ≤ n, etwa --shard=1/3.`)
+    process.exit(1)
+  }
+  if (!only && !screenshots) {
+    console.error('--shard nur mit genau einer Stufe: --stage=<name> oder --screenshots.')
+    process.exit(1)
+  }
+}
+const shardCount = shardParts ? Number(shardParts[2]) : 1
 
 const artifacts = resolve(import.meta.dirname, '../../artifacts/e2e')
 await mkdir(artifacts, { recursive: true })
@@ -68,8 +84,12 @@ if (process.platform === 'linux') {
  * unter Windows), damit einzelne Fälle dazukommen oder wegfallen dürfen.
  */
 const minimumPassed = { fake: 80, real: 2, sprache: 1, englisch: 1 }
-/** Mit MINIMAP_E2E_GREP läuft absichtlich nur ein Teil; dann genügt ein bestandener Fall. */
-const minimumFor = (stage) => (process.env.MINIMAP_E2E_GREP ? 1 : (minimumPassed[stage] ?? 1))
+/**
+ * Mit MINIMAP_E2E_GREP läuft absichtlich nur ein Teil; dann genügt ein bestandener Fall.
+ * Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl.
+ */
+const minimumFor = (stage) =>
+  process.env.MINIMAP_E2E_GREP ? 1 : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount))
 
 /** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
 async function runStage(stage, prepare) {
@@ -88,7 +108,7 @@ async function runStage(stage, prepare) {
     const after = await prepare(root, env)
     const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
     const config = join(import.meta.dirname, 'playwright.config.mjs')
-    const command = [process.execPath, cli, 'test', '--config', config]
+    const command = [process.execPath, cli, 'test', '--config', config, ...(shard ? ['--shard', shard] : [])]
     const [file, ...args] = display ? [...display, ...command] : command
     if (file === undefined) throw new Error('Kein Programm zum Starten der Suite.')
     const worker = spawn(file, args, { stdio: 'inherit', env })
@@ -132,27 +152,33 @@ if (!realOnly) {
   })
 }
 
-// Zweite Stufe: echte Plattform, nur `claude` ist nachgebaut und liegt vorn im PATH.
-// Für die Bilder des README braucht es sie nicht.
-if (!screenshots)
-  await runStage('real', async (root, env) => {
-    const project = join(root, 'Polarstern')
-    await mkdir(project, { recursive: true })
-    await mkdir(join(root, 'claude'), { recursive: true })
-    await mkdir(join(root, 'profile'), { recursive: true })
-    await writeFile(
-      join(root, 'profile', 'environments.json'),
-      JSON.stringify([{ path: project, openedAt: Date.now() }])
-    )
-    await writeFile(join(root, 'profile', 'settings.json'), JSON.stringify({ setupAutoOffer: false }))
-    const bin = await installFakeClaude(root)
-    const pathKey = Object.keys(env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH'
-    env[pathKey] = [bin, env[pathKey]].filter(Boolean).join(delimiter)
-    // Unter Linux und macOS sucht die App `claude` über eine Login-Shell. Mit den Profilen
-    // des Nutzers stünde dort sein echtes `claude` (etwa aus ~/.local/bin) vor dem
-    // nachgebauten (technik/46). Windows kennt keine Login-Shell.
-    if (process.platform !== 'win32') Object.assign(env, emptyLoginHome(join(root, 'home')))
-    return undefined
+/** Echte Plattform, nur `claude` ist nachgebaut und liegt vorn im PATH. */
+async function prepareReal(root, env) {
+  const project = join(root, 'Polarstern')
+  await mkdir(project, { recursive: true })
+  await mkdir(join(root, 'claude'), { recursive: true })
+  await mkdir(join(root, 'profile'), { recursive: true })
+  await writeFile(join(root, 'profile', 'environments.json'), JSON.stringify([{ path: project, openedAt: Date.now() }]))
+  await writeFile(join(root, 'profile', 'settings.json'), JSON.stringify({ setupAutoOffer: false }))
+  const bin = await installFakeClaude(root)
+  const pathKey = Object.keys(env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH'
+  env[pathKey] = [bin, env[pathKey]].filter(Boolean).join(delimiter)
+  // Unter Linux und macOS sucht die App `claude` über eine Login-Shell. Mit den Profilen
+  // des Nutzers stünde dort sein echtes `claude` (etwa aus ~/.local/bin) vor dem
+  // nachgebauten (technik/46). Windows kennt keine Login-Shell.
+  if (process.platform !== 'win32') Object.assign(env, emptyLoginHome(join(root, 'home')))
+  return undefined
+}
+
+// Zweite Stufe: echte Plattform. Für die Bilder des README braucht es sie nicht.
+if (!screenshots) await runStage('real', prepareReal)
+
+// Messung der Eingabe-Latenz (terminal/62), nur mit `--stage=latenz`: echte Plattform,
+// das nachgebaute `claude` gibt jede Taste zurück.
+if (only === 'latenz')
+  await runStage('latenz', (root, env) => {
+    env.MINIMAP_FAKE_CLAUDE_ECHO = '1'
+    return prepareReal(root, env)
   })
 
 // Dritte Stufe: Sprache ohne MINIMAP_LANGUAGE, gewählt im Menü und nach dem Neustart noch da.
@@ -173,7 +199,11 @@ if (!screenshots && !realOnly) {
   })
 }
 
-/** Für `npm run screenshots`: aus dem Profil der ersten Stufe, bevor es gelöscht wird. */
+/**
+ * Für `npm run screenshots`: aus dem Profil der ersten Stufe, bevor es gelöscht wird. Mit `--shard`
+ * entsteht nur ein Teil der Bilder; dann kopiert jeder Teil seine, und die CI prüft danach, ob alle
+ * sechs beisammen sind (`electron-e2e.yml`, Job `screenshots`).
+ */
 async function copyScreenshots(staging) {
   const files = [
     'startseite.png',
@@ -183,10 +213,21 @@ async function copyScreenshots(staging) {
     'workflow-features.png',
     'workflow-ticket.png'
   ]
-  await Promise.all(files.map((file) => access(join(staging, file))))
+  const present = await Promise.all(
+    files.map((file) =>
+      access(join(staging, file)).then(
+        () => file,
+        (error) => {
+          if (!shard) throw error
+          return undefined
+        }
+      )
+    )
+  )
+  const taken = present.filter((file) => file !== undefined)
   const destination =
     process.env.MINIMAP_SCREENSHOT_OUTPUT_DIR ?? resolve(import.meta.dirname, '../../docs/screenshots')
   await mkdir(destination, { recursive: true })
-  await Promise.all(files.map((file) => copyFile(join(staging, file), join(destination, file))))
-  console.log(`README-Screenshots: ${destination}`)
+  await Promise.all(taken.map((file) => copyFile(join(staging, file), join(destination, file))))
+  console.log(`README-Screenshots (${taken.length} von ${files.length}): ${destination}`)
 }

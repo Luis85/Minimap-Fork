@@ -76,6 +76,13 @@ export const allowedModules = {
     tests: true,
     message: 'Das Agent SDK ist nur über ClaudeData erreichbar (src/main/adapters/claude-data).'
   },
+  tanstackAi: {
+    patterns: { regex: '^@tanstack/ai(?:-|/|$)' },
+    source: '^@tanstack\\x2fai(?:-|\\x2f|$)',
+    allowed: ['src/main/adapters/tanstack-ai/**'],
+    tests: true,
+    message: 'TanStack AI ist nur in seinem Adapter (src/main/adapters/tanstack-ai) erreichbar.'
+  },
   claudeFiles: {
     patterns: ['**/adapters/claude-data/*'],
     allowed: ['src/main/adapters/claude-data/**'],
@@ -510,13 +517,13 @@ export default tseslint.config(
       '@typescript-eslint/switch-exhaustiveness-check': 'error'
     }
   },
-  // Zeilen je Datei ohne Leer- und Kommentarzeilen (codebase-quality/85): vorerst Warnung, wird nach und nach abgebaut.
+  // Zeilen je Datei ohne Leer- und Kommentarzeilen (codebase-quality/85): ein Fehler, seit keine Datei mehr darüber liegt.
   ...[
     ['src/**/*.{ts,vue}', 400],
     ['tests/**/*.{ts,mjs,cjs}', 450]
   ].map(([files, max]) => ({
     files: [files],
-    rules: { 'max-lines': ['warn', { max, skipBlankLines: true, skipComments: true }] }
+    rules: { 'max-lines': ['error', { max, skipBlankLines: true, skipComments: true }] }
   })),
   { languageOptions: { globals: globals.node }, rules: { '@typescript-eslint/no-unused-vars': ['error', underscore] } },
   {

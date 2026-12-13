@@ -10,6 +10,7 @@ import {
   UI_ERRORS_PER_WINDOW,
   type LayoutStore,
   type LayoutWriter,
+  type WorkspaceLibraryStore,
   type Leave
 } from '../../windows'
 import { uiErrorReporter, type FolderLog, type StartReporter } from '../../diagnostics'
@@ -46,6 +47,7 @@ export interface AppRouteDependencies {
   language: Pick<AppLanguage, 'chosenLanguage'>
   /** Die Anordnung je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
+  workspaceLibrary: WorkspaceLibraryStore
   /** Ob die Dateien einer gemerkten Anordnung noch da sind. */
   files: Pick<EnvironmentFiles, 'kind'>
   /** Das Protokoll des Prozesses; dort landen auch die Fehler der Oberfläche (A15). */
@@ -62,7 +64,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
   const reportUiError = uiErrorReporter(dependencies.log)
   // Je Fenster ein Schreiber; schließt das Fenster, schreibt er, was noch wartet.
   const layoutWriters = new WindowPart<LayoutWriter>()
-  const { layouts, files } = dependencies
+  const { layouts, files, workspaceLibrary } = dependencies
 
   return router.area(app, {
     claudeStatus: () => claude.status(),
@@ -72,17 +74,33 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     language: () => language.chosenLanguage(),
     layout: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
-      const layout = environment && layouts.remembered(environment.path)
-      return environment && layout ? { layout, missing: await missingFiles(files, environment.path, layout) } : null
+      if (!environment) return 'unavailable'
+      const scope = dependencies.scopes.scopeOf(sender)
+      const layout = layouts.remembered(environment.path)
+      if (!layout || layout === 'unavailable') return layout
+      const references = await missingFiles(files, environment.path, layout)
+      if (!scope.alive || registry.environmentOf(sender)?.path !== environment.path) return 'unavailable'
+      return { layout, ...references }
+    },
+    workspaceLibrary: (_input, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? workspaceLibrary.read(environment.path) : { ok: false, reason: 'no-environment' }
+    },
+    changeWorkspace: (change, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? workspaceLibrary.change(environment.path, change) : { ok: false, reason: 'no-environment' }
     },
     missingFiles: (paths, sender) => {
       const environment = registry.environmentOf(sender)
       return environment ? missingPaths(files, environment.path, paths) : [...paths]
     },
-    setLayout: (layout, sender) => {
+    setLayout: (input, sender) => {
       const environment = registry.environmentOf(sender)
-      if (environment)
-        layoutWriters.of(dependencies.scopes.scopeOf(sender), () => layouts.writer()).set(environment.path, layout)
+      if (!environment) return 'failed'
+      const writer = layoutWriters.of(dependencies.scopes.scopeOf(sender), () => layouts.writer())
+      return input && 'ifStored' in input
+        ? writer.set(environment.path, input.layout, input.ifStored)
+        : writer.set(environment.path, input)
     },
     reportError: (report, sender) => reportUiError(errorsOf(sender), report),
     reportStart: (report, sender) => dependencies.startReport.rendered(sender.id, report),

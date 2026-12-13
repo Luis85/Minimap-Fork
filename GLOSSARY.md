@@ -182,6 +182,30 @@ Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das wede
 _Avoid_: verwaist, kaputt
 _English_: Stuck
 
+**Agent** (Agent Inbox):
+Eine benannte Rolle, an die man in der Inbox schreibt: ein Profil `.minimap/agents/<id>.md` mit stabiler ID, Beschreibung, Rollenprompt, Provider, erlaubten Empfängern (`allowed_targets`) und Rechten (`capability_profile`). Je Agent und *Chat* gehört genau eine kurzlebige Claude-Session dazu, die nur die Inbox fortsetzt und die in Raster und Session-Baum nicht erscheint. Ein Agent ist keine Session und kein Subagent. Plan in `.scratch/agent-inbox/spec.md`. Im Code `AgentProfile`.
+_Avoid_: Bot, Assistent; Agent als Wort für eine Session
+_English_: Agent
+
+**Chat** (Agent Inbox):
+Ein dauerhaftes Gespräch in der Inbox zwischen dem Nutzer und *Agenten*: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*. Ein Chat ist keine Session. Im Code `Thread`.
+_Avoid_: Thread (in der Oberfläche), Konversation, Unterhaltung
+_English_: Chat
+
+**Nachricht** (Agent Inbox):
+Eine unveränderliche Markdown-Datei mit Frontmatter in einem *Chat*, mit Absender, ausdrücklichen Empfängern und Art (Frage, Entscheidung, Auftrag, Übergabe, Antwort, Status). Eine Korrektur ist eine neue Nachricht. Nicht zu verwechseln mit der ersten Nachricht einer Session (*Vorlage*).
+_English_: Message
+
+**Zustellung** (Agent Inbox):
+Eine *Nachricht* an genau einen Empfänger, mit eigenem Zustand: *wartet*, *wartet auf Freigabe*, *in Arbeit*, *erledigt*, *gescheitert*, *unklar*, *angehalten* oder *abgebrochen*. Die Wörter unterscheiden sich bewusst vom Status einer Session. Gelesen oder ungelesen ist davon unabhängig. *Unklar* wird nie still wiederholt, nur über „Erneut ausführen“.
+_Avoid_: läuft, frei, fertig (für Zustellungen); Lesebestätigung
+_English_: Delivery: *queued*, *awaiting approval*, *in progress*, *done*, *failed*, *unclear*, *halted*, *canceled*
+
+**Zusteller**:
+Der Teil der Inbox im Hauptprozess, der neue *Nachrichten* erkennt, *Zustellungen* im Journal anlegt und je Zustellung einen kurzen Turn (`claude -p --resume`) für den *Agenten* startet. Einer je Umgebung; er lebt, solange ein Fenster der Umgebung offen ist. Anders als der *Wächter* ruft er selbst ein Modell auf. Nur in Code und Doku.
+_Avoid_: Worker, Scheduler, Wächter
+_English_: Dispatcher (Code)
+
 **Einrichtung**:
 Was „Projekt einrichten …“ in einer Umgebung anlegt, damit Agenten darin arbeiten können: die Agenten-Datei (`AGENTS.md` mit Inhalt und `CLAUDE.md` mit nur `@AGENTS.md`, oder ein gekennzeichneter Minimap-Abschnitt in einer vorhandenen, die noch nicht auf `docs/agents/` verweist), `GLOSSARY.md`, die Anleitungen unter `docs/agents/`, `docs/adr/README.md`, den Ticket-Ordner mit dem Feature „Erste Schritte“ (nur, wenn er noch keines hat), `.minimap/workflow.json` und die Startvorlagen. Die Inhalte sind eine allgemeine Abschrift der Anleitungen von Minimap selbst (`src/shared/setup/content/`). Beim ersten Öffnen eines nicht eingerichteten Ordners geht der Dialog einmal von selbst auf. Nur nach Bestätigung im Dialog, und nur was fehlt: Vorhandenes bleibt unverändert. Die Inhalte kommen aus eingebauten Vorlagen in der Sprache, die der Dialog wählt (vorbelegt mit der der App); eine gleichnamige Datei in `setup-templates/` im Benutzerdatenordner ersetzt eine eingebaute. Im Code `src/main/setup/`.
 _Avoid_: Initialisierung, Onboarding, Scaffolding
@@ -197,17 +221,51 @@ Die Datei `.minimap/setup.json`, die die Einrichtung zuletzt schreibt. Gibt es s
 _Avoid_: Setup-Datei, Marker
 
 **Feld** (_English_: Pane):
-Ein Teil des Hauptbereichs mit einer Session (Terminal oder Leseansicht), einer Datei oder leer. Genau ein Feld ist aktiv und bekommt die Tastatur. Jede Session und jede Datei steht in höchstens einem Feld. Mindestens 240 × 160 px; ihre Zahl ist nicht begrenzt, reicht der Platz nicht, rollt der Hauptbereich. Plan in `.scratch/app-rahmen/specs/felder.md`. Nicht zu verwechseln mit den Eingabefeldern eines Dialogs (Spezifikation Session-App, 7.3).
+Ein Teil des Workspace mit einer Session (Terminal oder Leseansicht), einer Datei oder leer. Genau ein Feld ist aktiv und bekommt die Tastatur. Jede Session und jede Datei steht in höchstens einem Feld. Mindestens 240 × 160 px; ihre Zahl ist nicht begrenzt, reicht der Platz nicht, rollt der Hauptbereich. Plan in `.scratch/app-rahmen/specs/felder.md`. Nicht zu verwechseln mit den Eingabefeldern eines Dialogs (Spezifikation Session-App, 7.3).
 _Avoid_: Hälfte (das frühere Modell mit höchstens zwei), Kachel (die steht im Raster), View, Pane im Deutschen
 
+**Workspace** (_English_: Workspace):
+Die Ansicht im Hauptbereich, in der der Nutzer in einem oder mehreren Feldern mit Sessions und Dateien arbeitet. „Workspace“ über „Alle Sessions“ zeigt die Zahl der Felder und öffnet die aktuelle Anordnung. Aus der Session-Übersicht führt „Workspace öffnen“ zurück in den Workspace, sobald eine Anordnung gemerkt ist.
+
+**Detailansicht** (_English_: Item detail):
+Zeigt eine Session oder ein Terminal aus der Session-Übersicht oder der Seitenleiste oder eine Datei aus dem Explorer im ganzen Hauptbereich. Die Anordnung des Workspace bleibt dabei erhalten.
+
 **Anordnung** (_English_: Layout):
-Alle Felder des Hauptbereichs mit ihren Teilungen neben- und untereinander und dem aktiven Feld. Mit einem Feld ist sie das Vollbild. Minimap merkt sie sich je Umgebung in `layouts.json` im Benutzerdatenordner. Keine Tabs.
+Die Aufteilung der Felder im Workspace und die Auswahl des aktiven Felds. Mit einem Feld erscheint der Workspace im Vollbild. Minimap merkt sich die Anordnung je Umgebung in `layouts.json` im Benutzerdatenordner. Keine Tabs.
 _Avoid_: Split, geteilte Ansicht, Layout im Deutschen
 
 **Titelzeile**:
 Die oberste Zeile jedes Fensters (40 px), die Minimap selbst zeichnet, statt Titelleiste und Menüleiste des Systems: Menü (☰, nicht unter macOS), Knopf der Seitenleiste, Zurück und Vor, Umschalter des Ordners, „Projekt einrichten …“, Datei suchen und die Fensterknöpfe des Systems (`titleBarOverlay`; unter macOS die Ampel). Freie Stellen sind Ziehfläche. Entscheidung in ADR 0012, im Code `TitleBar.vue`.
 _Avoid_: Kopfzeile (so hieß die frühere Leiste der Umgebung), Header, Titelleiste (die des Systems)
 _English_: title bar
+
+**Studio** (_English_: Studio):
+Eine eigene Ansicht im Hauptbereich einer Umgebung mit Tableiste, in der Prototypen in einem eingebetteten Browser laufen; dort markiert der Nutzer Stellen, schreibt Rückmeldungen und übergibt sie als Auftrag an die Session des Prototyps, die in der rechten Seitenleiste steht. Plan in `.scratch/design-studio/spec.md`.
+_Avoid_: Design Studio (in der Oberfläche), Browser (allein), Workspace
+
+**Prototyp** (_English_: Prototype):
+Etwas, das im Studio geöffnet wird: Name, Quelle (eine HTML-Datei im Projekt oder eine lokale Dev-URL) und genau eine zugehörige Session. Abgelegt in `.minimap/studio/prototypes/`. Ein Clickdummy unter `.scratch/<bereich>/prototype/` wird beim ersten Öffnen zum Prototyp.
+_Avoid_: Design, Variante, Preview
+
+**Rückmeldung** (_English_: Note):
+Ein Kommentar zu 1–8 markierten Elementen oder einem Bereich einer Seite im Studio, mit Route, Viewport und Revision. Ihr Review-Status (*offen*, *zur Prüfung*, *erledigt*) gehört dem Nutzer. Eine Datei je Rückmeldung unter `.minimap/studio/notes/`.
+_Avoid_: Annotation, Feedback, Kommentar (allein), Marker
+
+**Auftrag** (im Studio, _English_: Request):
+Ausgewählte Rückmeldungen mit einer Anweisung, eingefroren in `.minimap/studio/handoffs/<id>.md` und der Session des Prototyps zugestellt, indem Minimap einen kurzen Verweis in ihr Terminal tippt. Der Agent schreibt sein Ergebnis unter `## Ergebnis` in dieselbe Datei. Nicht zu verwechseln mit der Nachrichtenart *Auftrag* der Inbox.
+_Avoid_: Handoff, Paket, Batch
+
+**Beleg** (_English_: Evidence):
+Eine Aufnahme oder ein geprüftes Ergebnis zu einer Rückmeldung oder einem Auftrag, mit Herkunft, Zeit und Viewport. Belege liegen lokal in den App-Daten, nicht im Projekt. Was der Agent nur behauptet, ist eine *Agentennotiz*, kein Beleg.
+_Avoid_: Evidenz, Screenshot (allein), Nachweis
+
+**Prüftab** (_English_: Check tab):
+Ein eigener Browser-Tab im Studio mit frischem Speicher, den die Session eines Prototyps nach einer *Freigabe* des Nutzers bedienen darf, um ihren Prototyp zu prüfen.
+_Avoid_: Agenten-Tab, geteilter Tab
+
+**Freigabe** (im Studio, _English_: Grant):
+Die zeitlich begrenzte, widerrufbare Erlaubnis des Nutzers, dass eine Session einen Prüftab beobachtet („Nur beobachten“) oder bedient („Lesen und testen“). Wird nie gespeichert; ein neuer Umfang braucht eine neue Freigabe.
+_Avoid_: Berechtigung, Zugriff, Permission
 
 ## Für Entwickler
 
@@ -242,3 +300,7 @@ _Avoid_: Fenster-Kontext, Session (die ist etwas anderes)
 **Kurze ID**:
 Die ID, unter der Claude Code eine Session im Hintergrund für `claude attach`, `stop` und `rm` führt, etwa `0b2bcfa8`. Die volle ID (`SessionId`) nennen Transkripte und `claude agents`; die kurze nur Sessions im Hintergrund. Im Code `AttachId`, geprüft nur im Adapter `adapters/claude-cli/`.
 _Avoid_: Attach-ID, Job-ID
+
+**Ticket (der Vorschau)**:
+Ein zufälliger, nicht erratbarer Wert (32 Bytes als Hex), den der Hauptprozess für ein *Feld* eines Fensters und die HTML-Datei darin ausstellt. Die Adresse des Rahmens der HTML-Vorschau (`minimap-preview://<Ticket>/?v=<Version>`) nennt nur das Ticket, keinen Pfad; wer es nicht kennt, bekommt nichts. Laden lässt sich nur die zuletzt ausgegebene Version. Es gilt, solange dieses Feld diese Datei zeigt, und endet mit dem Wechsel der Datei, mit dem Feld und mit dem Fenster-Bereich. Im Code `PreviewTicket` (`shared/preview-frame.ts`), ausgestellt in `preview-tickets.ts`. Nicht zu verwechseln mit einem Ticket des Workflow-Boards, der Markdown-Datei unter `.scratch/<Bereich>/issues/`. Siehe ADR 0018.
+_Avoid_: Token, Schlüssel

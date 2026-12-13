@@ -1,4 +1,5 @@
 /** Texte: siehe ../index.ts. Abschnitt `environment`: Hauptansicht einer Umgebung. */
+import type { Staging, UncommittedChange, WorktreeDetailsReason } from '../../git/worktree-details'
 import type { CheckoutOperation } from '../../git/checkout-status'
 import type { HostApp } from '../../session'
 
@@ -52,12 +53,28 @@ export const environment = {
     claudePending: 'Neue Sessions gehen, sobald Claude Code geprüft ist.'
   },
   view: {
+    sessionsLayout: {
+      label: 'Darstellung der Sessions',
+      cards: 'Karten',
+      table: 'Tabelle',
+      allSessions: 'Alle Sessions',
+      name: 'Name',
+      status: 'Status',
+      context: 'Kontext',
+      activity: 'Letzte Aktivität',
+      actions: 'Aktionen',
+      noMatches: 'Keine Sessions mit diesem Status.',
+      unknown: 'Unbekannt',
+      sessionActions: (name: string) => `Aktionen für ${name}`,
+      terminalAction: (action: string, name: string) => `${action}: ${name}`
+    },
     startPage: 'Startseite',
     explorer: 'Explorer',
     switchFolder: 'Ordner wechseln',
     noneNeedsYou: 'Keine Session braucht dich gerade.',
     besideNeedsContent: 'Teilen geht, sobald eine Session oder Datei offen ist.',
-    workspace: 'Arbeitsbereich',
+    mainArea: 'Hauptbereich',
+    itemDetail: 'Detailansicht',
     /** Eine Seite des Hauptbereichs, deren Code noch lädt (MainPages.vue, workflow-board/56). */
     pageLoading: 'Wird geladen …',
     backToGrid: 'Zurück zu den Sessions',
@@ -71,9 +88,9 @@ export const environment = {
     ended: (count: number) => `Beendet (${count})`,
     archive: (count: number) => `Archiv (${count})`,
     /** Der Knopf vor „Beendet“, solange es eine gemerkte Anordnung gibt (app-rahmen/43). */
-    openLayout: 'Anordnung öffnen',
+    openLayout: 'Workspace öffnen',
     layoutPanes: (count: number) => `· ${count} ${count === 1 ? 'Feld' : 'Felder'}`,
-    openLayoutTitle: 'Die gemerkte Anordnung öffnen',
+    openLayoutTitle: 'Den Workspace mit der gemerkten Anordnung öffnen',
     /** Auf der Kachel einer Session, die in der Anordnung steht. */
     inLayout: 'in der Anordnung',
     countsLabel: 'Sessions je Status',
@@ -138,6 +155,39 @@ export const environment = {
     /** Die Ansicht eines Worktrees oder des Hauptordners in der Arbeitsfläche (worktree-management/09, Q28, Q29). */
     view: {
       ended: (count: number) => `${count} beendet`
+    },
+    /** Was im Worktree passiert ist, im Kopf und unter dem Raster seiner Ansicht (worktree-management/16). */
+    details: {
+      reading: 'Wird gelesen …',
+      failed: { unknown: 'Worktree unbekannt', git: 'Git nicht lesbar' } satisfies Record<
+        WorktreeDetailsReason,
+        string
+      >,
+      unreadable: 'nicht lesbar',
+      commits: 'Commits',
+      files: 'Geänderte Dateien',
+      uncommitted: 'Offene Änderungen',
+      noCommits: 'Keine Commits',
+      noChanges: 'Keine Änderungen',
+      more: (count: number) => `und ${count} weitere`,
+      changes: {
+        added: 'neu',
+        modified: 'geändert',
+        deleted: 'gelöscht',
+        renamed: 'umbenannt',
+        untracked: 'nicht verfolgt',
+        conflict: 'Konflikt'
+      } satisfies Record<UncommittedChange, string>,
+      /** Nur was vorgemerkt ist, bekommt ein Wort. */
+      staging: { staged: 'vorgemerkt', partly: 'teils vorgemerkt' } satisfies Record<
+        Exclude<Staging, 'unstaged'>,
+        string
+      >,
+      binary: 'binär',
+      lines: (added: number, deleted: number) => `${added} hinzugefügt, ${deleted} entfernt`,
+      behind: (count: number) => (count === 1 ? '1 Commit zurück' : `${count} Commits zurück`),
+      locked: 'gesperrt',
+      openFailed: 'Die Datei ließ sich nicht öffnen.'
     }
   },
   tile: {
@@ -170,15 +220,15 @@ export const environment = {
     empty: 'Keine aktiven Sessions in diesem Ordner.'
   },
   picker: {
-    title: 'Session daneben öffnen',
+    title: 'Daneben öffnen',
     cancel: 'Abbrechen',
     close: 'Schließen',
-    /** Alle Sessions sind schon offen oder ihr Ort ist unbekannt: nichts zu wählen. */
-    noneAvailable: 'Keine andere Session zum Öffnen.',
+    noneAvailable: 'Keine Session und kein Terminal zum Öffnen verfügbar.',
+    create: 'Neu erstellen',
     alreadyOpen: 'schon offen',
     locationUnknown: 'Ort noch unbekannt',
     withReason: (title: string, reason: string) => `${title} (${reason})`,
-    none: 'Keine Session verfügbar.',
+    none: 'Keine Sessions oder Terminals vorhanden.',
     openLeft: 'Links öffnen',
     openTop: 'Oben öffnen',
     openRight: 'Rechts öffnen',
@@ -189,13 +239,12 @@ export const environment = {
     right: 'Rechts',
     top: 'Oben',
     bottom: 'Unten',
-    /** „Session wählen“ im leeren Feld (app-rahmen/38). */
-    intoTitle: 'Session für das leere Feld',
+    intoTitle: 'In leerem Feld öffnen',
     openInto: 'In diesem Feld öffnen'
   },
   split: {
     beside: 'Daneben',
-    openBeside: 'Eine Session daneben öffnen',
+    openBeside: 'Session oder Terminal daneben öffnen',
     divider: 'Teiler zwischen den Feldern',
     /** Über der Randzone eines Feldes: wo das neue Feld entsteht. */
     zone: { left: 'Links öffnen', right: 'Rechts öffnen', top: 'Oben öffnen', bottom: 'Unten öffnen' },
@@ -209,21 +258,42 @@ export const environment = {
   },
   /** Ein Feld im Hauptbereich (app-rahmen/38, Begriff **Feld** in GLOSSARY.md). */
   pane: {
+    balance: 'Felder gleichmäßig verteilen',
+    move: {
+      action: 'Feld verschieben …',
+      title: 'Feld verschieben',
+      submit: 'Verschieben',
+      target: 'Ziel',
+      position: 'Position',
+      outer: 'Workspace-Rand',
+      field: (number: number) => `Feld ${number}`,
+      edges: { left: 'Links', right: 'Rechts', top: 'Oben', bottom: 'Unten' }
+    },
     empty: 'Leeres Feld',
     emptyFacts: 'Session oder Datei wählen',
     emptyQuestion: 'Was soll hier stehen?',
-    chooseSession: 'Session wählen',
+    unavailableFile: (path: string) => path + ' · nicht verfügbar',
+    unavailableSession: 'Gespeicherte Session nicht verfügbar',
+    unavailableTerminal: 'Gespeichertes Terminal nicht verfügbar',
+    chooseSession: 'Session oder Terminal wählen',
+    chooseOnlySession: 'Session wählen',
+    chooseTerminal: 'Terminal wählen',
+    fill: 'Platz füllen',
+    clear: 'Platz leeren',
+    free: 'Als freie Anordnung weiterarbeiten',
     newSession: 'Neue Session',
     chooseFile: 'Datei wählen',
     starting: 'Neue Session startet …',
     startFailed: 'Die neue Session ließ sich nicht starten.',
     close: 'Feld schließen',
+    lock: 'Feld sperren',
+    unlock: 'Feld entsperren',
     more: 'Weitere Aktionen',
     menu: 'Aktionen des Feldes',
     rename: 'Umbenennen …',
     splitRight: 'Rechts teilen',
     splitDown: 'Unten teilen',
-    arrangement: 'Anordnung der Felder',
+    workspace: 'Workspace',
     /** Ansage beim Wechsel des aktiven Feldes (app-rahmen/41); `status` ist das Wort, leer wenn es fehlt. */
     active: (number: number, count: number, title: string, status: string) =>
       `Feld ${number} von ${count}: ${title}${status ? `, ${status}` : ''}`,
@@ -231,9 +301,23 @@ export const environment = {
     restore: 'Anordnung wiederherstellen',
     handle: 'Feld verschieben: Kopfzeile auf den Rand eines anderen Feldes ziehen'
   },
+  capacity: {
+    full: 'Workspace ist voll',
+    scarce: 'Zu wenig freie Felder',
+    occupied: (used: number, total: number) => `${used} von ${total} Feldern belegt`,
+    replace: 'Ein Feld ersetzen',
+    keep: 'Feste Aufteilung beibehalten',
+    add: (count: number) => (count === 1 ? 'Feld hinzufügen' : `${count} Felder hinzufügen`),
+    expand: 'Feste Aufteilung aufheben',
+    field: 'Feld',
+    choose: 'Feld wählen',
+    namedField: (index: number, title: string) => `Feld ${index} · ${title}`
+  },
   /** Eine Shell: ein Terminal ohne Claude (terminal/42, Begriff **Shell** in GLOSSARY.md). */
   shell: {
     newTerminal: 'Neues Terminal',
+    rename: 'Terminal umbenennen',
+    name: 'Terminalname',
     /** Bis die Shell selbst einen Titel setzt (terminal/47): „Terminal“ und der Ordnername. */
     title: (folder: string) => (folder ? `Terminal · ${folder}` : 'Terminal'),
     open: 'offen',

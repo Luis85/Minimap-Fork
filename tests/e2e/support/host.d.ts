@@ -36,6 +36,17 @@ export interface TerminalTraffic extends EventLoopDelay {
   seconds: number
 }
 
+/** Zeitmarken von `host.measure.inputLatency.read` (terminal/62), in ms seit 1970. */
+export interface InputLatency {
+  ipcIn: [data: string, time: number][]
+  sendOut: [data: string, time: number][]
+  stalls: [time: number, gap: number][]
+  bulkChars: number
+  bulkSends: number
+  /** Messpunkte eines veränderten Baus, sonst leer. */
+  helper: unknown[][]
+}
+
 export interface Host {
   /** Das Menü der App. */
   menu: {
@@ -98,6 +109,8 @@ export interface Host {
   mockDialog(method: string): Promise<HostMock>
   /** Ersetzt eine Methode des Ports `ShellHost` (`openUrl`, `openPath`, `openFolder`, `reveal`, `trash`). */
   mockShell(method: string): Promise<HostMock>
+  /** Hält das nächste Ergebnis der Typprüfung dieses Eintrags bis zur ausdrücklichen Freigabe zurück. */
+  holdFolderKind(folder: string): Promise<{ started(): Promise<boolean>; release(): Promise<void> }>
 
   /** Die Fenster der App. */
   window: {
@@ -177,6 +190,10 @@ export interface Host {
     terminalTraffic: {
       start(window: WindowSelector): Promise<void>
       stop(): Promise<TerminalTraffic>
+    }
+    inputLatency: {
+      start(): Promise<void>
+      read(): Promise<InputLatency>
     }
   }
 }

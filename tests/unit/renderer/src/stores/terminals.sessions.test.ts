@@ -287,16 +287,22 @@ describe('Rechtsklick-Menü der Kachel: Umbenennen', () => {
     expect(entries()).toContainEqual({ action: 'session-rename', label: 'Umbenennen …', enabled: true })
   })
 
-  it('gewählt öffnet er den Dialog nur, wenn das gerade geht', () => {
+  it('gewählt öffnet er den Dialog nur, wenn das gerade geht, für die Session des Menüs auch nach Fokuswechsel', async () => {
     sessionMenu.follow()
     const chosen = api.sessions.onMenuChosen.mock.calls[0]![0] as (choice: {
       sessionId: SessionId
       action: string
     }) => void
-    store.syncWithSessions([session('t', 'terminal'), session('f', 'app', { status: 'free' })])
+    const free = session('f', 'app', { status: 'free' })
+    store.syncWithSessions([session('t', 'terminal'), free, session('b', 'app', { status: 'free' })])
 
     chosen({ sessionId: sid('t'), action: 'session-rename' })
     expect(dialogs.open).toBeUndefined()
+    await store.open(sid('f'))
+    sessionMenu.showMenu(free)
+    await store.open(sid('b'))
+    expect(mainView.activeTerminal).toBe('b')
+
     chosen({ sessionId: sid('f'), action: 'session-rename' })
     expect(dialogs.open).toEqual({ kind: 'rename', sessionId: 'f' })
   })
@@ -479,6 +485,21 @@ describe('Feld an der Kopfzeile verschieben (app-rahmen/40)', () => {
     paneDragStarted('p2')
     expect(mainView.maximized).toBeUndefined()
     expect(mainView.panes).toHaveLength(2)
+  })
+
+  it('stellt nach Abbruch das vergrößerte Feld wieder her und lässt es nach einem Verschieben normal', async () => {
+    await twoPanes()
+    mainView.toggleMaximized('p2')
+    paneDragStarted('p2')
+    drag.fileDragEnded()
+    expect(mainView.maximized).toBe('p2')
+    expect(mainView.activePane).toBe('p2')
+
+    paneDragStarted('p2')
+    drag.dropAtEdge({ pane: 'p1', edge: 'left' }, { pane: 'p2' })
+    expect(mainView.maximized).toBeUndefined()
+    expect(mainView.activePane).toBe('p2')
+    expect(mainView.panes[0]?.id).toBe('p2')
   })
 
   it('eine Datei oder Session, die schon in einem Feld steht, verschiebt dieses Feld, statt ein zweites zu öffnen', async () => {

@@ -14,6 +14,7 @@
  */
 import type { Session } from '../../../shared/session'
 import { sessionLookup } from '../../../shared/workflow/board'
+import { activityIn, activityRank, type GroupActivity } from './tree-activity'
 import type { Feature, Ticket } from '../../../shared/workflow/model'
 
 /** Was der Baum von einer Session braucht. */
@@ -42,7 +43,7 @@ interface TicketNode<S extends TreeSession = TreeSession> {
   ticket: Pick<Ticket, 'path' | 'number' | 'title'>
   /** Hat das Feature nur dieses Ticket, steht sein Titel davor: „Feature › 22 Titel“. */
   featureTitle?: string | undefined
-  needsYou: boolean
+  activity: GroupActivity | undefined
   hit: boolean
   children: TreeNode<S>[]
 }
@@ -71,7 +72,7 @@ interface GroupNode<S extends TreeSession = TreeSession> {
   /** Bei einem Feature seine ID (Ordnername). */
   feature?: string | undefined
   title: string
-  needsYou: boolean
+  activity: GroupActivity | undefined
   hit: boolean
   children: TreeNode<S>[]
 }
@@ -88,7 +89,7 @@ export interface TreeInput<S extends TreeSession> {
   tickets: readonly Pick<Ticket, 'path' | 'feature' | 'number' | 'title' | 'sessions'>[]
   features: readonly (Pick<Feature, 'id' | 'title'> & Partial<Pick<Feature, 'sessions'>>)[]
   titleOf: (session: S) => string
-  /** Die Shells des Fensters in der Reihenfolge ihrer Erstellung, mit ihrem Titel (terminal/45). */
+  /** Die Shells des Fensters in der Reihenfolge ihrer Erstellung. Eine leere Liste zeigt die Gruppenüberschrift. */
   shells?: readonly TreeShell[] | undefined
   /** Die Suche, schon ohne Leerraum am Rand. Leer: keine Suche. */
   query?: string | undefined
@@ -161,11 +162,19 @@ function parents<S extends TreeSession>(sessions: readonly S[]): Map<string, S> 
 const hasLive = (node: SessionNode): boolean =>
   !isEnded(node.session) || node.children.some((child) => child.kind === 'session' && hasLive(child))
 
-/** Beendete ohne laufende Nachkommen fassen sich zu einer Zeile zusammen, die am Ende steht. */
+/**
+ * Je Ebene zuerst, was dich braucht, dann was läuft, dann was frei ist; sonst bleibt
+ * die Reihenfolge. Beendete ohne laufende Nachkommen fassen sich zu einer Zeile
+ * zusammen, die am Ende steht.
+ */
 function fold<S extends TreeSession>(nodes: SessionNode<S>[], parentKey: string, searching: boolean): TreeNode<S>[] {
-  if (searching) return nodes
-  const live = nodes.filter(hasLive)
-  const ended = nodes.filter((node) => !hasLive(node))
+  const sorted = nodes
+    .map((node) => ({ node, rank: activityRank(node) }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ node }) => node)
+  if (searching) return sorted
+  const live = sorted.filter(hasLive)
+  const ended = sorted.filter((node) => !hasLive(node))
   return ended.length ? [...live, { kind: 'fold', key: `fold:${parentKey}`, children: ended }] : live
 }
 
@@ -195,15 +204,6 @@ function sessionNodes<S extends TreeSession>(
     list.flatMap((session) => sessionNode(session, context, all) ?? []),
     parentKey,
     context.searching
-  )
-}
-
-/** Braucht irgendeine Session darunter dich, auch eingeklappt? */
-function needsYouIn(nodes: readonly TreeNode[]): boolean {
-  return nodes.some(
-    (node) =>
-      (node.kind === 'session' && node.session.status === 'needs-you') ||
-      ('children' in node && needsYouIn(node.children))
   )
 }
 
@@ -265,7 +265,7 @@ function ticketNode<S extends TreeSession>(
   const key = `t:${ticket.path}`
   const children = sessionNodes(roots, context, key, all)
   if (!children.length) return undefined
-  return { kind: 'ticket', key, ticket, needsYou: needsYouIn(children), hit, children }
+  return { kind: 'ticket', key, ticket, activity: activityIn(children), hit, children }
 }
 
 /**
@@ -297,7 +297,7 @@ function featureNodes<S extends TreeSession>(
     if (!own.length && !nodes.length) return []
     if (!own.length && tickets.length === 1) return [{ ...nodes[0]!, featureTitle: title }]
     const children = [...own, ...nodes]
-    return [{ kind: 'feature', key, feature: id, title, needsYou: needsYouIn(children), hit, children }]
+    return [{ kind: 'feature', key, feature: id, title, activity: activityIn(children), hit, children }]
   })
 }
 
@@ -309,7 +309,7 @@ function groupNode<S extends TreeSession>(
   context: Context<S>
 ): GroupNode<S>[] {
   const children = sessionNodes(list, context, key, false)
-  return children.length ? [{ kind, key, title, needsYou: needsYouIn(children), hit: false, children }] : []
+  return children.length ? [{ kind, key, title, activity: activityIn(children), hit: false, children }] : []
 }
 
 /**
@@ -320,15 +320,13 @@ function terminalsNode<S extends TreeSession>(
   title: string,
   shells: readonly TreeShell[],
   query: string | undefined
-): GroupNode<S>[] {
+): GroupNode<S> {
   const children = shells.flatMap((shell): ShellNode[] => {
     const hit = matches(shell.title, query)
     if (query && !hit) return []
     return [{ kind: 'shell', key: shellKey(shell.id), shell, title: shell.title, hit, children: [] }]
   })
-  return children.length
-    ? [{ kind: 'terminals', key: TERMINALS_KEY, title, needsYou: false, hit: false, children }]
-    : []
+  return { kind: 'terminals', key: TERMINALS_KEY, title, activity: undefined, hit: false, children }
 }
 
 /** Der ganze Baum. */
@@ -350,7 +348,7 @@ export function sessionTree<S extends TreeSession>(input: TreeInput<S>, titles: 
     ...featureNodes(byTicket, byFeature, context),
     ...groupNode('loose', LOOSE_KEY, titles.loose, loose, context),
     ...groupNode('hosted', HOSTED_KEY, titles.hosted, hosted, context),
-    ...terminalsNode<S>(titles.terminals, input.shells ?? [], query)
+    ...(input.shells ? [terminalsNode<S>(titles.terminals, input.shells, query)] : [])
   ]
 }
 

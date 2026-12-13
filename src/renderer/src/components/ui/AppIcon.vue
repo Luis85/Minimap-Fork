@@ -11,10 +11,13 @@ const paths = {
   panel: 'M4.5 3.5h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM7 4v12',
   close: 'm6 6 8 8m0-8-8 8',
   right: 'm8 5 5 5-5 5',
+  save: 'M4 3.5h10l2.5 2.5v10.5H4zM7 3.5v4.8h6V3.5m-6 13v-5h6v5',
   rename: 'M4 13.5v2.8h2.8l8.4-8.4-2.8-2.8L4 13.5Zm7-7 2.8 2.8m-1.4-4.2 1.5-1.5 2.8 2.8-1.5 1.5',
   play: 'm7 4 8.5 6L7 16z',
   terminal: 'M3 4.5h14v11H3zm3 3 2 2-2 2m4 0h3',
   app: 'M3 4.5h14v11H3zm0 3h14',
+  appPlus: 'M10 4.5H3v11h14v-5M3 7.5h7m4-3h6m-3-3v6',
+  terminalPlus: 'M10 4.5H3v11h14v-5M6 8l2 2-2 2m4 0h3m1-7.5h6m-3-3v6',
   branch:
     'M6 2.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 13.9a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM14 5.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 6.1v7.8M14 9.1v.4a2.5 2.5 0 0 1-2.5 2.5H9a3 3 0 0 0-3 3',
   code: 'm7 6-4 4 4 4m6-8 4 4-4 4',
@@ -30,10 +33,13 @@ const paths = {
   check: 'm4.5 10 3.7 3.6 7.3-7.3',
   settings: 'M3 5h14M3 10h14M3 15h14M7 3v4m6 1v4m-5 1v4',
   left: 'm12 5-5 5 5 5',
+  grip: 'M7 5.5h.01m5.99 0h.01M7 10h.01m5.99 0h.01M7 14.5h.01m5.99 0h.01',
   // „Alle zuklappen“ über Explorer und Session-Baum.
   collapseAll: 'M6 4h9a1 1 0 0 1 1 1v9M4 7h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm2 5h4',
   arrow: 'M4 10h11m-5-5 5 5-5 5',
   list: 'M7.5 5.5h9m-9 4.5h9m-9 4.5h9M3.5 5.5h.5m-.5 4.5h.5m-.5 4.5h.5',
+  cards: 'M3.5 3.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z',
+  table: 'M3.5 4h13v12h-13zM4 8h12m-12 4h12M9 4v12',
   // Statusbereich unten rechts: Claude Code nicht verfügbar (app-rahmen/32).
   warning: 'M10 3.5 17.5 16.5h-15L10 3.5ZM10 8.5v3.5M10 14.2v.1',
   bug: 'M7.5 6.5a2.5 2.5 0 0 1 5 0M6.5 8.5h7v3.5a3.5 3.5 0 0 1-7 0V8.5ZM10 8.5v7M3.5 9.5h3m7 0h3M4 14.5h2.6m6.8 0H16M6 4l1.5 2.3M14 4l-1.5 2.3'

@@ -70,6 +70,8 @@ interface SessionSources {
   isStopping(sessionId: SessionId): boolean
   /** Die Umgebungen der Startseite (`open-environment.ts`). */
   recentEnvironments(): readonly { path: AbsolutePath }[]
+  /** Schon vor Prozessstart vermerkte Session-IDs, einschließlich früherer Inbox-Turns. */
+  knownInboxSessions?(): Promise<ReadonlySet<SessionId>>
   /**
    * Die Ordner der Worktrees einer Umgebung, sofort aus dem letzten Stand
    * (`createWorktrees` in `src/main/git/`); leer ohne Git und solange kein
@@ -102,6 +104,7 @@ export function createSessions({
   sessionCleared,
   isStopping,
   recentEnvironments,
+  knownInboxSessions,
   worktreeRootsOf,
   removedWorktreesOf = () => [],
   sessionCwdsChanged = () => {},
@@ -114,6 +117,17 @@ export function createSessions({
     roots: worktreeRootsOf(path),
     removed: removedWorktreesOf(path)
   })
+
+  const withoutInbox = new Set<SessionId>()
+  const inboxSessionIds = async () => (await knownInboxSessions?.()) ?? withoutInbox
+
+  async function visibleFoldersOf(path: AbsolutePath): Promise<EnvironmentFolders> {
+    return { ...foldersOf(path), inboxSessionIds: await inboxSessionIds() }
+  }
+
+  async function isInboxSession(id: SessionId): Promise<boolean> {
+    return (await inboxSessionIds()).has(id)
+  }
 
   /** So lange gilt eine Abfrage des SDK. Das vollständige Inventar ist unter Windows vergleichsweise teuer. */
   const sessionListReuseMs = platform.id === 'win32' ? 2_500 : 0
@@ -157,7 +171,7 @@ export function createSessions({
     desktop: DesktopArchive,
     live: ActivityWatch
   ): Promise<Session[]> {
-    const listed = await sessionsOf(foldersOf(environmentPath), all, watched, desktop, live, startedFrom())
+    const listed = await sessionsOf(await visibleFoldersOf(environmentPath), all, watched, desktop, live, startedFrom())
     return withAutomatic(listed, automatic.ids())
   }
 
@@ -251,9 +265,10 @@ export function createSessions({
     sessionId: SessionId
   ): Promise<AbsolutePath | undefined> {
     const info = (await sessionList.fresh()).find((listed) => listed.sessionId === sessionId)
+    if (!info || (await isInboxSession(sessionId))) return undefined
     const roots = [...worktreeRootsOf(environmentPath), ...removedWorktreesOf(environmentPath)]
     // Der Arbeitsordner, wie Claude Code ihn ins Transkript schreibt: ein voller Pfad.
-    return info && inEnvironment(environmentPath, info.cwd, roots, pathPlatform) ? info.cwd : undefined
+    return inEnvironment(environmentPath, info.cwd, roots, pathPlatform) ? info.cwd : undefined
   }
 
   /**
@@ -314,10 +329,12 @@ export function createSessions({
    * sonst frisch: Eine eben gestartete steht oft noch nicht darin.
    */
   async function sessionInEnvironment(environmentPath: AbsolutePath, sessionId: SessionId): Promise<boolean> {
+    const folders = await visibleFoldersOf(environmentPath)
+    if (folders.inboxSessionIds?.has(sessionId)) return false
     const liveActivity = watchedActivity()
     return (
-      isSessionInside(foldersOf(environmentPath), sessionId, await sessionList.read(), liveActivity) ||
-      isSessionInside(foldersOf(environmentPath), sessionId, await sessionList.fresh(), liveActivity)
+      isSessionInside(folders, sessionId, await sessionList.read(), liveActivity) ||
+      isSessionInside(folders, sessionId, await sessionList.fresh(), liveActivity)
     )
   }
 
@@ -345,7 +362,7 @@ export function createSessions({
       await Promise.all(
         recentEnvironments().map(async ({ path }) => {
           // Gespeichert, wie das Öffnen ihn aufgelöst hat (`open-environment.ts`), markiert beim Lesen.
-          const overview = await overviewOf(foldersOf(path), all, watched, desktop, liveActivity)
+          const overview = await overviewOf(await visibleFoldersOf(path), all, watched, desktop, liveActivity)
           return [path, overview] as const
         })
       )
@@ -494,6 +511,7 @@ export function createSessions({
     holdStarting,
     forgetLocation,
     sessionHistory,
+    isInboxSession,
     environmentSessions,
     environmentList,
     sessionInEnvironment,

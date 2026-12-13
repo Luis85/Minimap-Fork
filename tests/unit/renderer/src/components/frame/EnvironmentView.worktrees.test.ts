@@ -8,6 +8,7 @@ import type { Environment } from '@src/shared/environment'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { Session } from '@src/shared/session'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
+import { useShellsStore, type ShellEntry } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
@@ -27,6 +28,12 @@ const titles = {
 }
 
 // Die Ansicht eines Worktrees in der Arbeitsfläche (worktree-management/09, Q28, Q29).
+
+// Die Ansicht prüft die Platzierung der Terminals. Happy DOM lädt keine Terminal-Schrift.
+vi.mock('@src/renderer/src/composables/use-terminal-font', async () => ({
+  terminalFontReady: (await import('vue')).ref(true),
+  loadTerminalFont: async () => undefined
+}))
 
 vi.mock('@src/renderer/src/components/workflow/WorkflowView.vue', () => ({
   default: { render: () => null }
@@ -54,8 +61,18 @@ const SidePanelStub = defineComponent({
   }
 })
 
+/** Die Kachel eines Terminals nur mit seiner Nummer. */
+const ShellTileStub = defineComponent({
+  props: { shell: { type: Object as PropType<ShellEntry>, required: true } },
+  setup(props) {
+    return () => h('section', { class: 'shell-stub', 'data-id': props.shell.id })
+  }
+})
+
 const stubs = {
   SessionTile: TileStub,
+  ShellTile: ShellTileStub,
+  ShellTerminal: true,
   TerminalPane: true,
   FileExplorer: true,
   WorkflowView: true,
@@ -188,7 +205,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
   it('„Neue Session“ startet mit der gemerkten Wahl im Worktree, nicht im Hauptordner; läuft dort eine, fragt sie erst (worktree-management/05)', async () => {
     const { wrapper, api, open } = await view()
     await open(board.path)
-    // „Mit Optionen“ und „Vorlage wählen …“ wie im Raster, ohne Schalter: Es ist schon dieser Worktree.
+    // „Mit Optionen“ und „Mit Vorlage“ wie im Raster, ohne Schalter: Es ist schon dieser Worktree.
     expect(wrapper.find('.raster .new-card .new-options').exists()).toBe(true)
     expect(wrapper.find('.raster .new-card .worktree-switch').exists()).toBe(false)
     const start = wrapper.get('.raster .new-card .new-session')
@@ -255,7 +272,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
   })
 
   it('der Hauptordner: seine Sessions, sein Branch, die gewohnte Karte, ohne „Zusammenführen …“ (Q29)', async () => {
-    const { wrapper, open, visibleTiles } = await view()
+    const { wrapper, api, open, visibleTiles } = await view()
     await open(null)
     const top = wrapper.get('.worktree-top')
     expect(top.get('h1').text()).toBe('Hauptordner')
@@ -268,15 +285,15 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     expect(wrapper.find('.raster .new-card .new-options').exists()).toBe(true)
     // Wie in der Ansicht eines Worktrees ohne Schalter: Hier startet alles im Hauptordner.
     expect(wrapper.find('.raster .new-card .worktree-switch').exists()).toBe(false)
-    await wrapper.get('.worktree-top .back-link').trigger('click')
+    api.emit('app.commandRequested', 'go-backToGrid')
     await flushPromises()
     expect(wrapper.find('.raster .new-card .worktree-switch').exists()).toBe(true)
   })
 
-  it('„Raster“ führt zurück zu allen Sessions', async () => {
-    const { wrapper, open, visibleTiles } = await view()
+  it('„Zurück zum Raster“ führt zurück zu allen Sessions', async () => {
+    const { wrapper, api, open, visibleTiles } = await view()
     await open(board.path)
-    await wrapper.get('.worktree-top .back-link').trigger('click')
+    api.emit('app.commandRequested', 'go-backToGrid')
     await flushPromises()
     expect(useViewStore().view).toEqual({ kind: 'grid' })
     expect(wrapper.find('.worktree-top').exists()).toBe(false)
@@ -290,5 +307,30 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     await flushPromises()
     expect(useViewStore().view).toEqual({ kind: 'grid' })
     expect(useWorktreesStore().worktrees).toEqual([])
+  })
+})
+
+describe('EnvironmentView: Terminals in der Ansicht eines Worktrees', () => {
+  it('zeigt nur die Terminals, die im gezeigten Ordner starten; die anderen bleiben unsichtbar im Raster', async () => {
+    const { wrapper, api, open } = await view()
+    // Pfade wie unter Windows, dem System dieses Fensters (`host.id`).
+    const karte: WorktreeView = { ...board, path: 'C:\\p\\demo.worktrees\\karte' }
+    api.emit('git.worktrees', [board, karte])
+    useShellsStore().$patch({
+      shells: [
+        { id: 't1', state: 'open', connected: true, folder: 'C:\\p\\demo' },
+        { id: 't2', state: 'open', connected: true, folder: 'C:\\p\\demo.worktrees\\karte\\src' },
+        { id: 't3', state: 'open', connected: false }
+      ]
+    })
+    await flushPromises()
+    const visibleShells = () =>
+      wrapper.findAll('.raster > section.shell-stub:not(.filtered-out)').map((tile) => tile.attributes('data-id'))
+    expect(visibleShells()).toEqual(['t1', 't2', 't3'])
+    await open(karte.path)
+    expect(visibleShells()).toEqual(['t2'])
+    await open(null)
+    expect(visibleShells()).toEqual(['t1', 't3'])
+    expect(wrapper.findAll('.raster > section.shell-stub')).toHaveLength(3)
   })
 })

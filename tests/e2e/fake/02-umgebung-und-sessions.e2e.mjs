@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { lastReply, projectName, sessionTitles } from '../fixtures/fixtures.mjs'
 import {
   Key,
+  clickClosingWindow,
   expect,
   expectOnlyWindows,
   find,
@@ -81,7 +82,7 @@ nordlicht(({ openProject, start, startPage }) => {
     await withDialogs(async ({ choose }) => {
       await pick(choose, project)
       const expectFocused = await watchFocus(projectName)
-      await openFolder().click()
+      await clickClosingWindow(openFolder())
       await expectFocused()
       await expectWindows(projectName)
     })
@@ -346,9 +347,9 @@ nordlicht(({ openProject, start, startPage }) => {
       await expect(endedButton()).toHaveText('Beendet (1)', innerText)
       await sessionHeading(sessionTitles.active).click()
       await expect(find('header.bar')).toBeVisible()
-      // „Session daneben öffnen“ bietet nur die Sessions des Rasters an.
+      // „Daneben öffnen“ bietet nur die Sessions des Rasters an.
       await find('.fullscreen:not(.hidden) button.split-session').click()
-      const picker = find('//*[@role="dialog"][.//h1[normalize-space(.)="Session daneben öffnen"]]')
+      const picker = find('//*[@role="dialog"][.//h1[normalize-space(.)="Daneben öffnen"]]')
       await expect(find('[data-session="00000000-0000-4000-8000-000000000001"]', picker)).toBeVisible()
       await expect(find(`[data-session="${finishedId}"]`, picker)).not.toBeAttached()
       await keys(Key.Escape)

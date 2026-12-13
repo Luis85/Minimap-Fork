@@ -21,6 +21,11 @@
   "boundaries": {
     "zones": [
       {
+        "name": "agent-inbox",
+        "patterns": ["src/main/agent-inbox/**"],
+        "publicFiles": ["src/main/agent-inbox/index.ts"]
+      },
+      {
         "name": "autopilot",
         "patterns": ["src/main/autopilot/**"],
         "publicFiles": ["src/main/autopilot/index.ts"]
@@ -60,6 +65,7 @@
       { "name": "assembly", "patterns": ["src/main/app/**", "src/main/ipc/**", "src/main/*.ts"] }
     ],
     "rules": [
+      { "from": "agent-inbox", "allow": [] },
       // Von unten nach oben; eine Zeile nennt nur Ordner, die über ihr stehen.
       { "from": "claude-check", "allow": [] },
       { "from": "diagnostics", "allow": [] },
@@ -76,7 +82,9 @@
       { "from": "setup", "allow": ["workflow"] },
       { "from": "terminal", "allow": ["page", "rename"] },
       { "from": "windows", "allow": ["host", "i18n", "page"] },
-      { "from": "explorer", "allow": ["environment", "host", "page"] },
+      // Die HTML-Vorschau drosselt Link-Anfragen und das Neuladen (diagnostics: `rateLimit`), Links mit
+      // derselben Grenze wie `app.openExternal` (windows: `LINKS_PER_WINDOW`).
+      { "from": "explorer", "allow": ["diagnostics", "environment", "host", "page", "windows"] },
       { "from": "quit", "allow": ["page", "terminal", "windows"] },
       { "from": "sessions", "allow": ["environment", "page", "quit", "rename", "terminal"] },
       // Der Start ohne Klick (always-on-agents/03): der Start der Sessions und das Schreiben ins Ticket.
@@ -88,6 +96,7 @@
       {
         "from": "assembly",
         "allow": [
+          "agent-inbox",
           "autopilot",
           "claude-check",
           "diagnostics",

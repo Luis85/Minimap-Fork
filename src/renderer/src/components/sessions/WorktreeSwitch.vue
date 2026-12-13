@@ -4,7 +4,8 @@
  * an der Karte „Neue Session“, neben „▶ Neue Session“ im Feature und in den
  * Ticket-Details neben dem Start. Gedrückt startet der Einstieg in einem
  * Worktree; ist einer vorausgewählt, steht sein Name da. Ohne Git aus, mit
- * dem Wort. Die Wahl hält der Store je Einstieg (`switchKey`).
+ * dem Wort. Die Wahl hält der Store je Einstieg (`switchKey`). Als
+ * `checkbox` ein Kästchen mit dem Wort statt des Schalters (Karte „Neue Session“).
  */
 import { computed } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
@@ -14,7 +15,12 @@ import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorktreesStore } from '../../stores/worktrees'
 import AppIcon from '../ui/AppIcon.vue'
 
-const props = defineProps<{ subject: StartSubject; disabled?: boolean | undefined }>()
+const props = defineProps<{
+  subject: StartSubject
+  disabled?: boolean | undefined
+  /** Ein Kästchen vor dem Wort statt des gedrückten Knopfs. */
+  checkbox?: boolean | undefined
+}>()
 
 const worktrees = useWorktreesStore()
 const workflowState = useWorkflowStateStore()
@@ -29,20 +35,42 @@ const pressed = computed(() => choice.value !== NO_WORKTREE)
 const name = computed(() => (pressed.value && choice.value !== NEW_WORKTREE ? worktreeName(choice.value) : undefined))
 /** Ohne Git: das Wort, warum es nicht geht; solange der Hauptprozess schweigt, nichts. */
 const unavailable = computed(() => (worktrees.support === 'none' ? words.value.unavailable['no-git'] : undefined))
+/** Ohne Namen das Wort: warum es nicht geht, sonst „Worktree“. */
+const word = computed(() => unavailable.value ?? words.value.label)
+/** Der volle Name, auch wenn er sichtbar gekürzt ist. */
+const ariaLabel = computed(() => (name.value ? words.value.switchNamed(name.value) : undefined))
+/** Gesperrt von außen oder ohne Worktrees (kein Git). */
+const off = computed(() => props.disabled || !worktrees.available)
+const checked = computed(() => worktrees.available && pressed.value)
+/** Ohne Worktrees kein gedrückter Zustand, nur das Wort. */
+const shownPressed = computed(() => (worktrees.available ? pressed.value : undefined))
 </script>
 
 <template>
+  <label v-if="checkbox" class="worktree-switch worktree-check" :class="{ disabled: off }">
+    <input
+      type="checkbox"
+      :checked="checked"
+      :aria-label="ariaLabel"
+      :disabled="off"
+      @change="worktrees.toggle(subject, worktreeDefault)"
+    />
+    <AppIcon name="branch" />
+    <span v-if="name" class="switch-name truncate">{{ name }}</span>
+    <template v-else>{{ word }}</template>
+  </label>
   <button
+    v-else
     type="button"
     class="button worktree-switch"
-    :aria-pressed="worktrees.available ? pressed : undefined"
-    :aria-label="name ? words.switchNamed(name) : undefined"
-    :disabled="disabled || !worktrees.available"
+    :aria-pressed="shownPressed"
+    :aria-label="ariaLabel"
+    :disabled="off"
     @click="worktrees.toggle(subject, worktreeDefault)"
   >
     <AppIcon name="branch" />
-    <span v-if="name" class="switch-name">{{ name }}</span>
-    <template v-else>{{ unavailable ?? words.label }}</template>
+    <span v-if="name" class="switch-name truncate">{{ name }}</span>
+    <template v-else>{{ word }}</template>
   </button>
 </template>
 
@@ -60,6 +88,26 @@ const unavailable = computed(() => (worktrees.support === 'none' ? words.value.u
   height: 13px;
 }
 
+/* Als Kästchen: ruhig wie eine Zeile im Dialog, ohne Rahmen eines Knopfs. */
+.worktree-check {
+  color: var(--muted);
+  font-size: var(--text-s);
+  cursor: pointer;
+}
+
+.worktree-check:has(input:checked) {
+  color: var(--text);
+}
+
+.worktree-check.disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.worktree-check input {
+  margin: 0;
+}
+
 /* Gedrückt: ruhig getönt wie eine gewählte Zeile, kein zweites Licht neben dem Start. */
 .worktree-switch[aria-pressed='true'] {
   color: var(--text);
@@ -74,9 +122,6 @@ const unavailable = computed(() => (worktrees.support === 'none' ? words.value.u
 /* Der Name in Mono wie im Reiter „Worktrees“; lange Namen gekürzt, der volle im zugänglichen Namen. */
 .switch-name {
   max-width: 190px;
-  overflow: hidden;
   font-family: var(--mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 </style>

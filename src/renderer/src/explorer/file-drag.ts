@@ -44,6 +44,14 @@ export function droppedMention(data: DataTransfer | null): string | undefined {
   return ownDrag(data)?.mention
 }
 
+/**
+ * Beim Loslassen auf einer Shell (terminal/61): der Eintrag relativ zur Umgebung,
+ * Datei wie Ordner. `undefined`: Das kommt nicht aus dem Baum dieses Fensters.
+ */
+export function droppedEntry(data: DataTransfer | null): string | undefined {
+  return ownDrag(data)?.path
+}
+
 /** Beim Loslassen am Rand. `undefined`: Das kommt nicht aus dem Baum dieses Fensters. */
 export function droppedPath(data: DataTransfer | null): string | undefined {
   const drag = ownDrag(data)
@@ -51,13 +59,21 @@ export function droppedPath(data: DataTransfer | null): string | undefined {
 }
 
 const SESSION_TYPE = 'application/x-minimap-session'
+const SHELL_TYPE = 'application/x-minimap-shell'
 
 /** Der neueste Zug einer Session aus dem Popup, mit eigener Marke. */
 let latestSession: { token: string; sessionId: SessionId } | undefined
+let latestShell: { token: string; shellId: string } | undefined
 
 export function startSessionDrag(data: DataTransfer, sessionId: SessionId): void {
   latestSession = { token: crypto.randomUUID(), sessionId }
   data.setData(SESSION_TYPE, latestSession.token)
+  data.effectAllowed = 'move'
+}
+
+export function startShellDrag(data: DataTransfer, shellId: string): void {
+  latestShell = { token: crypto.randomUUID(), shellId }
+  data.setData(SHELL_TYPE, latestShell.token)
   data.effectAllowed = 'move'
 }
 
@@ -86,13 +102,15 @@ export function startNewDrag(data: DataTransfer, what: NewKind): void {
 }
 
 /** Was am Rand losgelassen wird: eine Datei, eine Session, ein Feld oder etwas Neues (`fresh`). */
-export type Dropped = { path: string } | { sessionId: SessionId } | { pane: PaneId } | { fresh: NewKind }
+export type SidebarDragItem = { sessionId: SessionId } | { shellId: string }
+export type Dropped = { path: string } | { pane: PaneId } | { fresh: NewKind } | SidebarDragItem
 
 /** Datei, Session, Feld oder etwas Neues: das nehmen die Randzonen an, einen Ordner nicht. */
 export function isEdgeDrag(data: DataTransfer | null): boolean {
   return (
     (isFileDrag(data) && !data?.types.includes(FOLDER_TYPE)) ||
     !!data?.types.includes(SESSION_TYPE) ||
+    !!data?.types.includes(SHELL_TYPE) ||
     !!data?.types.includes(PANE_TYPE) ||
     !!data?.types.includes(NEW_TYPE)
   )
@@ -106,6 +124,8 @@ export function droppedTarget(data: DataTransfer | null): Dropped | undefined {
   if (paneToken && paneToken === latestPane?.token) return { pane: latestPane.pane }
   const token = data?.getData(SESSION_TYPE)
   if (token && token === latestSession?.token) return { sessionId: latestSession.sessionId }
+  const shellToken = data?.getData(SHELL_TYPE)
+  if (shellToken && shellToken === latestShell?.token) return { shellId: latestShell.shellId }
   const newToken = data?.getData(NEW_TYPE)
   if (newToken && newToken === latestNew?.token) return { fresh: latestNew.what }
   return undefined
@@ -121,4 +141,13 @@ export function terminalTakesDrop(
 ): boolean {
   if (!terminal.fullscreen || terminal.attachState !== 'running') return false
   return isFileDrag(data) || (terminal.windowsDrops && !!data?.types.includes('Files'))
+}
+
+/**
+ * Eine offene Shell nimmt Einträge aus dem Baum und Dateien von außen an, auf
+ * jedem System, im Feld wie in der Kachel (terminal/61). Sessions, Felder und
+ * Fremdes nicht.
+ */
+export function shellTakesDrop(shell: { open: boolean }, data: DataTransfer | null): boolean {
+  return shell.open && (isFileDrag(data) || !!data?.types.includes('Files'))
 }

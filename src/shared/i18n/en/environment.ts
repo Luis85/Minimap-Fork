@@ -44,12 +44,28 @@ export const environment: EnvironmentMessages = {
     claudePending: 'New sessions can start once Claude Code has been checked.'
   },
   view: {
+    sessionsLayout: {
+      label: 'Sessions layout',
+      cards: 'Cards',
+      table: 'Table',
+      allSessions: 'All sessions',
+      name: 'Name',
+      status: 'Status',
+      context: 'Context',
+      activity: 'Last activity',
+      actions: 'Actions',
+      noMatches: 'No sessions with this status.',
+      unknown: 'Unknown',
+      sessionActions: (name) => `Actions for ${name}`,
+      terminalAction: (action, name) => `${action}: ${name}`
+    },
     startPage: 'Home',
     explorer: 'Explorer',
     switchFolder: 'Change folder',
     noneNeedsYou: 'No session needs you right now.',
     besideNeedsContent: 'Open a session or file first, then you can split it.',
-    workspace: 'Workspace',
+    mainArea: 'Main area',
+    itemDetail: 'Item details',
     pageLoading: 'Loading …',
     backToGrid: 'Back to sessions',
     grid: 'Sessions',
@@ -60,9 +76,9 @@ export const environment: EnvironmentMessages = {
     sessions: 'Sessions',
     ended: (count) => `Ended (${count})`,
     archive: (count) => `Archive (${count})`,
-    openLayout: 'Open layout',
+    openLayout: 'Open Workspace',
     layoutPanes: (count) => `· ${count} ${count === 1 ? 'pane' : 'panes'}`,
-    openLayoutTitle: 'Open the remembered layout',
+    openLayoutTitle: 'Open the Workspace with its remembered pane arrangement',
     inLayout: 'in the layout',
     countsLabel: 'Sessions by status',
     /** Once above the grid while a session runs in a terminal (app-rahmen/21). Around `<code>/bg</code>`. */
@@ -117,6 +133,31 @@ export const environment: EnvironmentMessages = {
     removed: 'Worktree removed',
     view: {
       ended: (count) => `${count} ended`
+    },
+    details: {
+      reading: 'Reading …',
+      failed: { unknown: 'Unknown worktree', git: 'Git unreadable' },
+      unreadable: 'unreadable',
+      commits: 'Commits',
+      files: 'Changed files',
+      uncommitted: 'Uncommitted changes',
+      noCommits: 'No commits',
+      noChanges: 'No changes',
+      more: (count) => `and ${count} more`,
+      changes: {
+        added: 'added',
+        modified: 'modified',
+        deleted: 'deleted',
+        renamed: 'renamed',
+        untracked: 'untracked',
+        conflict: 'conflict'
+      },
+      staging: { staged: 'staged', partly: 'partly staged' },
+      binary: 'binary',
+      lines: (added, deleted) => `${added} added, ${deleted} removed`,
+      behind: (count) => (count === 1 ? '1 commit behind' : `${count} commits behind`),
+      locked: 'locked',
+      openFailed: 'The file could not be opened.'
     }
   },
   tile: {
@@ -148,14 +189,15 @@ export const environment: EnvironmentMessages = {
     empty: 'No active sessions in this folder.'
   },
   picker: {
-    title: 'Open a session beside',
+    title: 'Open beside',
     cancel: 'Cancel',
     close: 'Close',
-    noneAvailable: 'No other session to open.',
+    noneAvailable: 'No session or terminal available to open.',
+    create: 'Create new',
     alreadyOpen: 'already open',
     locationUnknown: 'location not known yet',
     withReason: (title, reason) => `${title} (${reason})`,
-    none: 'No session available.',
+    none: 'No sessions or terminals yet.',
     openLeft: 'Open on the left',
     openTop: 'Open at the top',
     openRight: 'Open on the right',
@@ -165,12 +207,12 @@ export const environment: EnvironmentMessages = {
     right: 'Right',
     top: 'Top',
     bottom: 'Bottom',
-    intoTitle: 'Session for the empty pane',
+    intoTitle: 'Open in an empty pane',
     openInto: 'Open in this pane'
   },
   split: {
     beside: 'Open beside',
-    openBeside: 'Open a session beside this one',
+    openBeside: 'Open a session or terminal beside this pane',
     divider: 'Divider between the panes',
     zone: {
       left: 'Open on the left',
@@ -186,21 +228,42 @@ export const environment: EnvironmentMessages = {
     }
   },
   pane: {
+    balance: 'Distribute panes evenly',
+    move: {
+      action: 'Move pane …',
+      title: 'Move pane',
+      submit: 'Move',
+      target: 'Target',
+      position: 'Position',
+      outer: 'Workspace edge',
+      field: (number: number) => `Pane ${number}`,
+      edges: { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' }
+    },
     empty: 'Empty pane',
     emptyFacts: 'Choose a session or file',
     emptyQuestion: 'What should go here?',
-    chooseSession: 'Choose session',
+    unavailableFile: (path: string) => path + ' · unavailable',
+    unavailableSession: 'Saved session unavailable',
+    unavailableTerminal: 'Saved terminal unavailable',
+    chooseSession: 'Choose session or terminal',
+    chooseOnlySession: 'Choose session',
+    chooseTerminal: 'Choose terminal',
+    fill: 'Fill slot',
+    clear: 'Clear slot',
+    free: 'Continue with a free layout',
     newSession: 'New session',
     chooseFile: 'Choose file',
     starting: 'Starting a new session …',
     startFailed: 'Could not start the new session.',
     close: 'Close pane',
+    lock: 'Lock pane',
+    unlock: 'Unlock pane',
     more: 'More actions',
     menu: 'Pane actions',
     rename: 'Rename …',
     splitRight: 'Split right',
     splitDown: 'Split down',
-    arrangement: 'Pane layout',
+    workspace: 'Workspace',
     /** Announced when the active pane changes (app-rahmen/41); `status` is the word, empty when missing. */
     active: (number: number, count: number, title: string, status: string) =>
       `Pane ${number} of ${count}: ${title}${status ? `, ${status}` : ''}`,
@@ -208,9 +271,23 @@ export const environment: EnvironmentMessages = {
     restore: 'Restore layout',
     handle: 'Move pane: drag the header onto the edge of another pane'
   },
+  capacity: {
+    full: 'Workspace is full',
+    scarce: 'Not enough free panes',
+    occupied: (used: number, total: number) => `${used} of ${total} panes occupied`,
+    replace: 'Replace a pane',
+    keep: 'Keep fixed layout',
+    add: (count: number) => (count === 1 ? 'Add pane' : `Add ${count} panes`),
+    expand: 'Convert to a free layout',
+    field: 'Pane',
+    choose: 'Choose pane',
+    namedField: (index: number, title: string) => `Pane ${index} · ${title}`
+  },
   /** A shell: a terminal without Claude (terminal/42, term **Shell** in GLOSSARY.md). */
   shell: {
     newTerminal: 'New terminal',
+    rename: 'Rename terminal',
+    name: 'Terminal name',
     /** Until the shell sets a title itself (terminal/47): “Terminal” and the folder name. */
     title: (folder: string) => (folder ? `Terminal · ${folder}` : 'Terminal'),
     open: 'open',

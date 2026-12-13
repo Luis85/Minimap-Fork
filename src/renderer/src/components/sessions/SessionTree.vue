@@ -10,49 +10,40 @@
  * unten stehen die Shells des Fensters unter „Terminals“ (terminal/45); ein
  * Klick öffnet sie wie ihre Kachel.
  */
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { menuEntries, shellMenuCommands, treeHeadingCommands, type TreeHeadingState } from '../../../../shared/commands'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
-import { api } from '../../app/api'
-import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { useMessages } from '../../composables/use-i18n'
 import { useNow } from '../../composables/use-now'
-import { reportError } from '../../errors/report-error'
-import { readableError } from '../../errors/readable-error'
+import { useSessionTreeArchive } from '../../composables/use-session-tree-archive'
+import { useSessionTreeDrag } from '../../composables/use-session-tree-drag'
+import { useSessionTreeFolds } from '../../composables/use-session-tree-folds'
+import { useSessionTreeKeys } from '../../composables/use-session-tree-keys'
+import { useSessionTreeMenu } from '../../composables/use-session-tree-menu'
+import { useSessionTreeTip } from '../../composables/use-session-tree-tip'
 import {
   ancestorKeys,
   carriedKeys,
-  firstOpenable,
   renamedKeys,
   sessionTree,
   shellKey,
-  sessionsUnder,
-  typeAheadIndex,
   visibleRows,
   type TreeNode as AnyTreeNode,
   type TreeRow as AnyTreeRow
 } from '../../sessions/session-tree'
-import { treeKey, type TreeKeyAction } from '../../sessions/session-tree-keys'
-import { tipSpot, tipTop } from '../../sessions/session-tree-tip'
-import { TypedWord } from '../../terminal/typed-word'
-import { sessionStatusWord, titleOf, waitingWord } from '../../sessions/status'
+import { movedKey, movedSessionId, withMovedKey } from '../../sessions/session-tree-rows'
+import { busyWordOf, rowLabel, type TreeLabelFacts } from '../../sessions/session-tree-labels'
+import { titleOf } from '../../sessions/status'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
 import { shellStateWord } from '../../terminal/shell-facts'
-import { useStartupStore } from '../../stores/startup'
 import { useTerminalsStore } from '../../stores/terminals'
 import { canOpen } from '../../sessions/session-facts'
-import { useDialogsStore } from '../../stores/dialogs'
-import { useNoticesStore } from '../../stores/notices'
-import { useSessionMenuStore } from '../../stores/session-menu'
-import { useDragStore } from '../../stores/drag'
+import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
-import { startSessionDrag } from '../../explorer/file-drag'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
-import { useTreeLinkDrag } from '../../composables/use-tree-link-drag'
-import { linkableRow } from '../../sessions/session-tree-link'
-import AppIcon from '../ui/AppIcon.vue'
+import SessionTreeEmpty from './SessionTreeEmpty.vue'
 import SessionTreeRow from './SessionTreeRow.vue'
+import SessionTreeRowError from './SessionTreeRowError.vue'
 import SessionTreeSearch from './SessionTreeSearch.vue'
 import SessionTreeTip from './SessionTreeTip.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
@@ -62,12 +53,17 @@ type TreeRow = AnyTreeRow<Session>
 type SessionRow = TreeRow & { node: Extract<TreeNode, { kind: 'session' }> }
 type ShellNode = Extract<TreeNode, { kind: 'shell' }>
 
-const props = defineProps<{ currentId?: string | undefined }>()
+const props = defineProps<{
+  currentId?: string | undefined
+  /** Bezug für die gemerkten zugeklappten Zeilen; ohne sie gilt der Zustand nur, solange das Fenster offen ist. */
+  environmentPath?: string | undefined
+}>()
 const emit = defineEmits<{
   open: [session: Session]
   'open-beside': [session: Session]
   'open-ticket': [path: string]
   'new-ticket-session': [path: string]
+  'new-feature-session': [id: string]
   'new-session': []
 }>()
 
@@ -75,26 +71,18 @@ const store = useSessionsStore()
 /** Nur für die Gruppe „Terminals“: Shells zählen nirgends mit (Entscheidung 12). */
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
-const dialogs = useDialogsStore()
-const notices = useNoticesStore()
-const sessionMenu = useSessionMenuStore()
-/** Neue Session und Fortsetzen sind aus, solange Claude Code nicht bereit ist (app-rahmen/32). */
-const startup = useStartupStore()
 const board = useWorkflowStateStore()
-const drag = useDragStore()
-const linkDrag = useTreeLinkDrag()
+const drawer = useDrawerStore()
 const mainView = useViewStore()
 const t = useMessages()
 const now = useNow()
 
 const tree = useTemplateRef('tree')
 const search = useTemplateRef('search')
-/** Der Knopf eines leeren Baums („Neue Session“, „Suche leeren“). */
-const emptyAction = useTemplateRef('emptyAction')
+/** Der leere Baum mit seinem Knopf („Neue Session“, „Suche leeren“). */
+const empty = useTemplateRef('empty')
 const query = ref('')
 const searching = computed(() => !!query.value.trim())
-const collapsed = ref(new Set<string>())
-const openFolds = ref(new Set<string>())
 /** Die Zeile mit dem wandernden Tabindex. */
 const focusKey = ref<string>()
 /** Die Session, die sich zuletzt nicht öffnen ließ: Ihre Zeile zeigt den Grund. */
@@ -116,6 +104,12 @@ const nodes = computed(() =>
     { loose: t.value.sidebar.loose, hosted: t.value.sidebar.hosted, terminals: t.value.sidebar.shells.group }
   )
 )
+const { collapsed, openFolds, setOpen, toggle, collapseAll } = useSessionTreeFolds(
+  () => props.environmentPath,
+  nodes,
+  searching
+)
+const hasEntries = computed(() => nodes.value.some((node) => node.kind !== 'terminals' || node.children.length > 0))
 
 const rows = computed(() =>
   visibleRows(nodes.value, {
@@ -180,127 +174,32 @@ const currentRow = (row: TreeRow): boolean => {
   return shell ? shells.hasKeys(shell.shell.id) : row.node.key === currentKey.value
 }
 
-/** Titel und Zustand als Wort, ohne Farbe allein (Entscheidung 8). */
+/** Der Zustand der Shell als Wort, ohne Farbe allein (Entscheidung 8). */
 function shellWord(id: string): string {
   return shellStateWord(shells.byId(id) ?? { state: 'ended' }, t.value.environment.shell)
 }
 
-function shellLabel(node: ShellNode): string {
-  const placed = shellInField(node.shell.id) ? t.value.sidebar.inField : ''
-  return [node.title, t.value.sidebar.shells.kind, shellWord(node.shell.id), placed].filter(Boolean).join(', ')
-}
+const { archivingFolds, sessionBusyWord, archive, archiveAll } = useSessionTreeArchive()
+const { tip, tipNode, tipShellWord, scheduleTip, scrolled, hideTip } = useSessionTreeTip({
+  rowOf,
+  menuOpen: () => !!menu.value,
+  shellWord
+})
+const { linkDrag, draggableRow, dragStarted, dragEnded } = useSessionTreeDrag({ inField, inFieldRow, hideTip })
 
-/** Der Tooltip einer Shell: Titel und Zustand, ohne Erklärtext (Entscheidung 20). */
-const shellTip = (row: TreeRow): string | undefined => {
-  const shell = shellOf(row.node)
-  return shell && `${shell.title} · ${shellWord(shell.shell.id)}`
-}
-
-/** Eine Session, die in keinem Feld steht und sich öffnen lässt, kann man an den Rand eines Feldes ziehen. */
-function draggableSession(row: TreeRow): boolean {
-  const session = sessionOf(row.node)
-  if (!session || inField(session) || !mainView.layout) return false
-  return canOpen(session) || terminals.openIds.includes(session.id)
-}
-
-/** Zum Verknüpfen ziehbar: eine oberste Session, die in keinem Feld steht (sessions/54, sessions/55). */
-const linkableSession = (row: TreeRow): boolean => linkableRow(row) && !inFieldRow(row)
-
-/** Nur Sessions tragen das Attribut; Überschriften nicht. Ziehbar an den Rand eines Feldes oder zum Verknüpfen. */
-const draggableRow = (row: TreeRow): boolean | undefined =>
-  sessionOf(row.node) ? draggableSession(row) || linkableSession(row) : undefined
-
-function dragStarted(row: TreeRow, event: DragEvent): void {
-  const session = sessionOf(row.node)
-  if (!session || !event.dataTransfer) return event.preventDefault()
-  const toEdge = draggableSession(row)
-  const toLink = linkableSession(row) && linkDrag.start(row, event.dataTransfer)
-  if (!toEdge && !toLink) return event.preventDefault()
-  hideTip()
-  if (toEdge) {
-    startSessionDrag(event.dataTransfer, session.id)
-    drag.treeSessionDragStarted()
-  }
-  event.dataTransfer.effectAllowed = toEdge && toLink ? 'linkMove' : toEdge ? 'move' : 'link'
-}
-
-function dragEnded(): void {
-  linkDrag.end()
-  drag.fileDragEnded()
-}
-
-function sessionLabel(session: Session, title: string): string {
-  const words = t.value.sidebar
-  const count = session.subagents?.length ?? 0
-  return [
-    title,
-    sessionStatusWord(session.status),
-    waitingWord(session),
-    count ? words.subagents(count) : '',
-    inField(session) ? words.inField : '',
-    session.automatic ? t.value.status.originAutomatic : '',
-    sessionBusyWord(session.id)
-  ]
-    .filter(Boolean)
-    .join(', ')
-}
-
-function labelOf(row: TreeRow): string {
-  const { node } = row
-  const words = t.value.sidebar
-  if (node.kind === 'session') return sessionLabel(node.session, node.title)
-  if (node.kind === 'shell') return shellLabel(node)
-  if (node.kind === 'fold') {
-    const busy = busyWord(node)
-    return [words.endedLabel(node.children.length), busy].filter(Boolean).join(', ')
-  }
-  const waiting = countNeeds(node)
-  const needs = waiting ? `, ${words.needsYou(waiting)}` : ''
-  if (node.kind === 'ticket') {
-    const prefix = node.featureTitle ? `${node.featureTitle}, ` : ''
-    return `${prefix}${words.ticket(node.ticket.number, node.ticket.title)}${needs}`
-  }
-  return `${node.title}${needs}`
-}
-
-function countNeeds(node: TreeNode): number {
-  const own = node.kind === 'session' && node.session.status === 'needs-you' ? 1 : 0
-  return own + node.children.reduce((sum, child) => sum + countNeeds(child), 0)
-}
+/** Was die Zeilen über den Baum hinaus sagen (`session-tree-labels.ts`). */
+const labelFacts = computed<TreeLabelFacts>(() => ({
+  words: t.value,
+  inField,
+  shellInField,
+  shellWord,
+  sessionBusy: sessionBusyWord,
+  foldArchiving: (key) => archivingFolds.value.has(key)
+}))
+const labelOf = (row: TreeRow): string => rowLabel(row, labelFacts.value)
+const busyWord = (node: TreeNode): string | undefined => busyWordOf(node, labelFacts.value)
 
 // ---------- Auf- und Zuklappen ----------
-
-function setOpen(node: TreeNode, open: boolean): void {
-  if (node.kind === 'fold') {
-    const next = new Set(openFolds.value)
-    if (open) next.add(node.key)
-    else next.delete(node.key)
-    openFolds.value = next
-    return
-  }
-  const next = new Set(collapsed.value)
-  if (open) next.delete(node.key)
-  else next.add(node.key)
-  collapsed.value = next
-}
-
-function toggle(row: TreeRow): void {
-  if (row.expanded === undefined || searching.value) return
-  setOpen(row.node, !row.expanded)
-}
-
-/** „Alle zuklappen“: jede Überschrift und Session mit Kindern, auch „n beendet“. */
-function collapseAll(): void {
-  const keys = new Set<string>()
-  const walk = (list: readonly TreeNode[]): void =>
-    list.forEach((node) => {
-      if (node.kind !== 'fold' && node.children.length) keys.add(node.key)
-      walk(node.children)
-    })
-  walk(nodes.value)
-  collapsed.value = keys
-  openFolds.value = new Set()
-}
 
 /** Deckt eine Session im Baum auf (Strg+Umschalt+A), ohne den Fokus zu nehmen. */
 async function reveal(sessionId: Session['id']): Promise<void> {
@@ -335,12 +234,20 @@ function openSession(session: Session): void {
   emit('open', session)
 }
 
-/** Wie ein Klick auf ihre Kachel: Ihr Feld wird aktiv, sonst bekommt sie ein neues (Entscheidung 22). */
+/** Ein Terminal aus dem Baum öffnet sich in der Detailansicht. */
 function openShell(id: string): void {
   hideTip()
   failedId.value = undefined
   focusKey.value = shellKey(id)
-  shells.show(id)
+  void mainView
+    .showDetail({ kind: 'shell', shell: id })
+    .then((shown) => shown && drawer.close({ focusWorkspace: true }))
+}
+
+function newTerminal(node: TreeNode): void {
+  setOpen(node, true)
+  shells.openNew()
+  drawer.close({ focusWorkspace: true })
 }
 
 /** „Erneut versuchen“: Kennt Minimap den Ort inzwischen, geht sie auf. */
@@ -366,97 +273,23 @@ function clicked(row: TreeRow, event: MouseEvent): void {
   else toggle(row)
 }
 
-// ---------- Tastatur ----------
+// ---------- Tastatur und Suchfeld ----------
 
-const typed = new TypedWord()
-
-/** Womit eine Zeile sichtbar beginnt; bei Tickets auch Nummer und Titel allein. */
-function startsOf(row: TreeRow): string[] {
-  const { node } = row
-  if (node.kind === 'session' || node.kind === 'shell') return [node.title]
-  if (node.kind === 'ticket') return [node.featureTitle ?? '', node.ticket.number, node.ticket.title].filter(Boolean)
-  if (node.kind === 'fold') return [t.value.sidebar.ended(node.children.length)]
-  return [node.title]
-}
-
-function typeAhead(key: string, index: number): void {
-  const found = typeAheadIndex(rows.value.map(startsOf), typed.add(key), index)
-  if (found !== undefined) focusRow(rows.value[found]!.node.key)
-}
-
-function navigate(event: KeyboardEvent): void {
-  // Tasten auf „Erneut versuchen“ gehören dem Knopf.
-  if (!(event.target as Element).matches('[role="treeitem"]')) return
-  hideTip()
-  const action = treeKey(event, rows.value, activeKey.value, { searching: searching.value, typing: typed.typing() })
-  if (!action) return
-  if (action.kind === 'menu') return openMenuFromKeyboard(event, action.row)
-  event.preventDefault()
-  apply(action)
-}
-
-type Applied = Exclude<TreeKeyAction<TreeRow>, { kind: 'menu' }>
-const applying: { [K in Applied['kind']]: (action: Extract<Applied, { kind: K }>) => void } = {
-  focus: ({ key }) => focusRow(key),
-  open: ({ rows: opened, open }) => opened.forEach(({ node }) => setOpen(node, open)),
-  activate: ({ row }) => activate(row),
-  search: () => focusSearch(),
-  type: ({ key }) =>
-    typeAhead(
-      key,
-      rows.value.findIndex(({ node }) => node.key === activeKey.value)
-    ),
-  stay: () => undefined
-}
-
-function apply<K extends Applied['kind']>(action: Extract<Applied, { kind: K }>): void {
-  applying[action.kind as K](action)
-}
-
-/** In den Baum; ist er leer, auf seinen Knopf, sonst ins Suchfeld. */
-function focusTree(): void {
-  const key = activeKey.value
-  if (key) focusRow(key)
-  else if (emptyAction.value) emptyAction.value.focus()
-  else focusSearch()
-}
-
-function focusSearch(): void {
-  search.value?.focus()
-  search.value?.select()
-}
-
-// ---------- Suchfeld ----------
-
-function searchKeydown(event: KeyboardEvent): void {
-  if (event.key === 'ArrowDown') {
-    event.preventDefault()
-    const first = firstOpenable(rows.value)
-    focusRow(first?.key ?? rows.value[0]?.node.key)
-  } else if (event.key === 'Enter') {
-    event.preventDefault()
-    openFirst(event.target)
-  } else if (event.key === 'Escape' && query.value) {
-    event.preventDefault()
-    event.stopPropagation()
-    query.value = ''
-  }
-}
-
-/** Enter im Suchfeld: die erste Session oder Shell. */
-function openFirst(search: EventTarget | null): void {
-  const first = firstOpenable(rows.value)
-  if (!first) return
-  // Die geöffnete Session soll die Tastatur bekommen; die Suche hält sie sonst fest (TerminalPane.vue).
-  if (search instanceof HTMLElement) search.blur()
-  if (first.kind === 'shell') openShell(first.shell.id)
-  else openSession(first.session)
-}
-
-function clearSearch(): void {
-  query.value = ''
-  focusSearch()
-}
+const { navigate, focusTree, focusSearch, searchKeydown, clearSearch } = useSessionTreeKeys({
+  rows,
+  activeKey,
+  searching,
+  query,
+  focusRow,
+  setOpen,
+  activate,
+  openSession,
+  openShell,
+  openMenu: (event, row) => openMenuFromKeyboard(event, row),
+  hideTip,
+  search: () => search.value,
+  focusEmptyAction: () => !!empty.value?.focusAction()
+})
 
 watch(query, () => {
   focusKey.value = undefined
@@ -477,13 +310,14 @@ watch(
 )
 
 function carryRenamed(renamed: ReadonlyMap<string, string>): void {
-  const moved = (key: string): string => renamed.get(key) ?? key
-  collapsed.value = carriedKeys(collapsed.value, renamed) ?? collapsed.value
+  // Nur bei einer Änderung schreiben: Jedes Setzen landet in den Einstellungen.
+  const carried = carriedKeys(collapsed.value, renamed)
+  if (carried) collapsed.value = carried
   openFolds.value = carriedKeys(openFolds.value, renamed) ?? openFolds.value
-  if (focusKey.value) focusKey.value = moved(focusKey.value)
-  if (failedId.value) failedId.value = moved(`s:${failedId.value}`).slice(2)
-  if (menu.value) menu.value = { ...menu.value, key: moved(menu.value.key) }
-  if (tip.value) tip.value = { ...tip.value, key: moved(tip.value.key) }
+  focusKey.value = movedKey(focusKey.value, renamed)
+  failedId.value = movedSessionId(failedId.value, renamed)
+  menu.value = withMovedKey(menu.value, renamed)
+  tip.value = withMovedKey(tip.value, renamed)
 }
 
 /** Ist die Session weg oder lässt sie sich inzwischen öffnen, gilt ihr Fehler nicht mehr. */
@@ -493,45 +327,6 @@ function dropStaleFailure(sessions: readonly Session[] | undefined): void {
 }
 
 // ---------- Tooltip ----------
-
-/** Nur die Stelle; was der Tooltip zeigt, kommt live aus der Zeile. */
-const tip = ref<{ key: string; top: number; left: number }>()
-const tipBox = useTemplateRef('tipBox')
-const sessionNodeOf = (row: TreeRow | undefined) => (row?.node.kind === 'session' ? row.node : undefined)
-const tipNode = computed(() => sessionNodeOf(rowOf(tip.value?.key)))
-let tipTimer: ReturnType<typeof setTimeout> | undefined
-const TIP_DELAY_MS = 500
-
-// Fällt die Zeile weg (archiviert, gefiltert), geht ihr Tooltip mit.
-watch(tipNode, (node) => {
-  if (tip.value && !node) hideTip()
-})
-
-function scheduleTip(row: TreeRow, element: HTMLElement | null): void {
-  clearTimeout(tipTimer)
-  if (tip.value?.key !== row.node.key) tip.value = undefined
-  if (row.node.kind !== 'session' || !element || menu.value) return
-  const key = row.node.key
-  tipTimer = setTimeout(() => {
-    // Nur, wenn die Zeile noch da ist und Maus oder Fokus noch auf ihr stehen.
-    if (!element.isConnected || !(element.matches(':hover') || element === document.activeElement)) return
-    tip.value = { key, ...tipSpot(element.getBoundingClientRect(), window.innerWidth) }
-    void nextTick(keepTipOnScreen)
-  }, TIP_DELAY_MS)
-}
-
-/** Der Tooltip bleibt im Fenster. */
-function keepTipOnScreen(): void {
-  const height = tipBox.value?.height()
-  if (!tip.value || !height) return
-  const top = tipTop(tip.value.top, height, window.innerHeight)
-  if (top !== tip.value.top) tip.value = { ...tip.value, top }
-}
-
-/** Rollen schließt einen sichtbaren Tooltip; ein wartender bleibt (Fokus mit Pfeiltasten rollt mit). */
-function scrolled(): void {
-  if (tip.value) hideTip()
-}
 
 /** Zeigt die Zeile darunter, warum sich ihre Session nicht öffnen ließ? */
 const failedHere = (row: TreeRow): row is SessionRow =>
@@ -545,177 +340,37 @@ function describedBy(row: TreeRow): string | undefined {
   return ids.length ? ids.join(' ') : undefined
 }
 
-function hideTip(): void {
-  clearTimeout(tipTimer)
-  tip.value = undefined
-}
-
 function focusedRow(row: TreeRow, event: FocusEvent): void {
   focusKey.value = row.node.key
   const element = event.target as HTMLElement
   if (element.matches(':focus-visible')) scheduleTip(row, element)
 }
 
-onBeforeUnmount(() => clearTimeout(tipTimer))
-
 // ---------- Kontextmenü ----------
 
-/** Wo und für welche Zeile; `id` zählt die Menüs, damit ein neues frisch beginnt. */
-const menu = ref<{ id: number; key: string; x: number; y: number }>()
-let menuCount = 0
-/** Einträge und Name kommen live aus der Zeile, etwa ein gesperrtes „Beenden …“ oder „Aufklappen“. */
-const menuView = computed(() => {
-  const row = rowOf(menu.value?.key)
-  if (!row) return undefined
-  const session = sessionOf(row.node)
-  const shell = shellOf(row.node)
-  const title = row.node.kind === 'session' ? row.node.title : (shell?.title ?? labelOf(row))
-  return {
-    label: t.value.sidebar.menuLabel(title),
-    items: session ? sessionItems(session, title) : shell ? shellItems(shell.shell.id) : headingItems(row)
+const { menu, menuView, showMenu, openMenuFromKeyboard, closeMenu } = useSessionTreeMenu({
+  rowOf,
+  rowElement,
+  focusKey,
+  focusRow,
+  focusTree,
+  hideTip,
+  searching,
+  labelOf,
+  openSession,
+  toggle,
+  newTerminal,
+  archive,
+  archiveAll,
+  archivingFolds,
+  emits: {
+    openBeside: (session) => emit('open-beside', session),
+    openTicket: (path) => emit('open-ticket', path),
+    newTicketSession: (path) => emit('new-ticket-session', path),
+    newFeatureSession: (id) => emit('new-feature-session', id),
+    newSession: () => emit('new-session')
   }
 })
-
-// Fällt die Zeile weg (archiviert, umgezogen), schließt ihr Menü; der Fokus bleibt im Baum.
-watch(menuView, (view) => {
-  if (menu.value && !view) closeMenu(true)
-})
-
-/** Wie auf der Kachel (`sessionMenu.entries`), mit allen Einträgen. */
-function sessionItems(session: Session, title: string): MenuItem[] {
-  const ticket = sessionMenu.ticketOf(session)
-  return toMenuItems(sessionMenu.entries(session, 'tree'), {
-    'session-open': () => openSession(session),
-    'session-beside': () => emit('open-beside', session),
-    'session-rename': () => {
-      // Der Dialog gibt den Fokus beim Schließen dorthin zurück, wo er beim Öffnen stand: auf die Zeile.
-      rowElement(`s:${session.id}`)?.focus()
-      dialogs.openRename(session)
-    },
-    'session-archive': () => void archive(session, title),
-    'session-ticket': () => ticket && emit('open-ticket', ticket),
-    'session-link': () => {
-      // Wie beim Umbenennen: Der Dialog gibt den Fokus beim Schließen an die Zeile zurück.
-      rowElement(`s:${session.id}`)?.focus()
-      dialogs.show({ kind: 'link', sessionId: session.id })
-    },
-    'session-resume': () => resume(session),
-    'session-stop': () => void sessionMenu.stop(session)
-  })
-}
-
-/** Wie ✕ und „Neu öffnen“ auf Kachel und Feld (terminal/45): Schließen fragt, solange ein Programm läuft. */
-function shellItems(id: string): MenuItem[] {
-  const ended = shells.byId(id)?.state === 'ended'
-  return toMenuItems(menuEntries(shellMenuCommands, t.value, { ended }, api.host.id), {
-    'shell-reopen': () => shells.reopen(id),
-    'shell-close': () => void shells.close(id)
-  })
-}
-
-function headingItems(row: TreeRow): MenuItem[] {
-  const { node } = row
-  const fold = node.kind === 'fold' ? node : undefined
-  const sessions = fold ? sessionsUnder(fold) : []
-  const ticket = node.kind === 'ticket' ? node.ticket.path : undefined
-  const state: TreeHeadingState = {
-    kind: fold ? 'fold' : ticket ? 'ticket' : 'other',
-    expanded: row.expanded,
-    searching: searching.value,
-    count: sessions.length,
-    archiving: !!fold && archivingFolds.value.has(fold.key),
-    startBlocked: startup.sessionBlockText
-  }
-  return toMenuItems(menuEntries(treeHeadingCommands, t.value, state, api.host.id), {
-    'tree-archive-all': () => fold && void archiveAll(fold.key, sessions),
-    'ticket-open': () => ticket && emit('open-ticket', ticket),
-    'ticket-new-session': () => ticket && emit('new-ticket-session', ticket),
-    'tree-toggle': () => toggle(row)
-  })
-}
-
-function showMenu(row: TreeRow, x: number, y: number): void {
-  hideTip()
-  focusKey.value = row.node.key
-  menu.value = { id: ++menuCount, key: row.node.key, x, y }
-}
-
-function openMenuFromKeyboard(event: KeyboardEvent, row: TreeRow): void {
-  event.preventDefault()
-  const box = rowElement(row.node.key)?.getBoundingClientRect()
-  showMenu(row, (box?.left ?? 0) + 24, box?.bottom ?? 0)
-}
-
-function closeMenu(restoreFocus: boolean): void {
-  const key = menu.value?.key
-  menu.value = undefined
-  if (!restoreFocus) return
-  if (rowOf(key)) focusRow(key)
-  // Ist die Zeile weg, dorthin, wo Strg+Umschalt+S den Fokus hinsetzt, sobald der Baum neu steht.
-  else void nextTick(focusTree)
-}
-
-function resume(session: Session): void {
-  void sessionMenu.choose({ sessionId: session.id, action: 'session-resume' })
-}
-
-/** Sessions, die gerade archiviert werden: Ihre Zeile zeigt Kreis und „wird archiviert …“. */
-const archivingIds = ref(new Set<Session['id']>())
-
-/** Was an einer Zeile gerade läuft, als Wort; `undefined`, solange nichts läuft. */
-function busyWord(node: TreeNode): string | undefined {
-  if (node.kind === 'fold') return archivingFolds.value.has(node.key) ? t.value.sidebar.archiving : undefined
-  return node.kind === 'session' ? sessionBusyWord(node.session.id) : undefined
-}
-
-function sessionBusyWord(id: Session['id']): string | undefined {
-  if (archivingIds.value.has(id)) return t.value.sidebar.archiving
-  return terminals.resuming.has(id) ? t.value.sidebar.resuming : undefined
-}
-
-/** Archiviert eine Session; gibt den Grund zurück, wenn es nicht ging. */
-async function archiveOne(sessionId: Session['id']): Promise<string | undefined> {
-  archivingIds.value = new Set([...archivingIds.value, sessionId])
-  try {
-    const result = await store.archive(sessionId)
-    return result.ok ? undefined : result.failure.message
-  } catch (error) {
-    reportError('Session archivieren', error)
-    return readableError(error).text
-  } finally {
-    archivingIds.value = new Set([...archivingIds.value].filter((one) => one !== sessionId))
-  }
-}
-
-async function archive(session: Session, title: string): Promise<void> {
-  const reason = await archiveOne(session.id)
-  if (reason) notices.showNotice(t.value.sidebar.archiveFailed(reason), title)
-}
-
-/** „n beendet“, deren Sessions gerade archiviert werden: Ihr Eintrag ist so lange gesperrt. */
-const archivingFolds = ref(new Set<string>())
-
-/** „Alle archivieren“ auf „n beendet“: eine nach der anderen, am Ende höchstens ein Hinweis. */
-async function archiveAll(key: string, sessions: readonly Session[]): Promise<void> {
-  archivingFolds.value = new Set([...archivingFolds.value, key])
-  const reasons: string[] = []
-  try {
-    for (const session of sessions) {
-      const reason = await archiveOne(session.id)
-      if (reason) reasons.push(reason)
-    }
-  } finally {
-    archivingFolds.value = new Set([...archivingFolds.value].filter((one) => one !== key))
-  }
-  const [reason] = reasons
-  if (!reason) return
-  const words = t.value.sidebar
-  notices.showNotice(
-    sessions.length === 1
-      ? words.archiveFailed(reason)
-      : words.archiveSomeFailed(reasons.length, sessions.length, reason)
-  )
-}
 
 defineExpose({ focusTree, focusSearch, collapseAll, reveal })
 </script>
@@ -731,8 +386,15 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
       <p v-if="failedId" id="session-tree-error" :key="failures" class="visually-hidden" role="alert">
         {{ t.sidebar.cannotOpen }} {{ t.sidebar.retryHint }}
       </p>
+      <SessionTreeEmpty
+        v-if="!hasEntries"
+        ref="empty"
+        :query="query"
+        :searching="searching"
+        @clear="clearSearch"
+        @new-session="emit('new-session')"
+      />
       <ul
-        v-if="rows.length"
         id="session-tree"
         ref="tree"
         role="tree"
@@ -751,10 +413,10 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
             :busy="busyWord(row.node)"
             :draggable="draggableRow(row)"
             :aria-label="labelOf(row)"
-            :title="shellTip(row)"
             :aria-describedby="describedBy(row)"
             :class="{ 'drop-target': row.node.key === linkDrag.dropKey.value }"
             @open-ticket="emit('open-ticket', $event)"
+            @new-terminal="newTerminal(row.node)"
             @click="clicked(row, $event)"
             @contextmenu.prevent="showMenu(row, $event.clientX, $event.clientY)"
             @mouseenter="scheduleTip(row, $event.currentTarget as HTMLElement)"
@@ -766,40 +428,18 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
             @focus="focusedRow(row, $event)"
             @blur="hideTip"
           />
-          <!-- Nur für die Maus: Vorleser hören den Grund über `aria-describedby`, Enter auf der Zeile versucht es erneut. -->
-          <li v-if="failedHere(row)" role="none" aria-hidden="true" class="row-error">
-            <span>{{ t.sidebar.cannotOpen }}</span>
-            <button type="button" class="button quiet" tabindex="-1" @click="retry(row.node.session.id)">
-              {{ t.sidebar.retry }}
-            </button>
-          </li>
+          <SessionTreeRowError v-if="failedHere(row)" @retry="retry(row.node.session.id)" />
         </template>
       </ul>
-      <!-- Ein Fehler beim Laden zählt vor der Suche: Sonst hieße er „Keine Session passt“. -->
-      <div v-else-if="store.failure" class="empty" role="alert">
-        <p>{{ store.failure.text }}</p>
-      </div>
-      <div v-else-if="searching" class="empty">
-        <p>{{ t.sidebar.noMatch(query.trim()) }}</p>
-        <button ref="emptyAction" type="button" class="button quiet" @click="clearSearch">
-          {{ t.sidebar.clearSearch }}
-        </button>
-      </div>
-      <div v-else-if="store.sessions" class="empty">
-        <p>{{ t.sidebar.empty }}</p>
-        <button
-          ref="emptyAction"
-          type="button"
-          class="button quiet"
-          :disabled="!!startup.sessionBlock"
-          :title="startup.sessionBlockText"
-          @click="emit('new-session')"
-        >
-          <AppIcon name="plus" /> {{ t.sidebar.newSession }}
-        </button>
-      </div>
     </div>
-    <SessionTreeTip v-if="tip && tipNode" ref="tipBox" :node="tipNode" :top="tip.top" :left="tip.left" />
+    <SessionTreeTip
+      v-if="tip && tipNode"
+      ref="tipBox"
+      :node="tipNode"
+      :top="tip.top"
+      :left="tip.left"
+      :shell-word="tipShellWord"
+    />
     <ContextMenu
       v-if="menu && menuView"
       :key="menu.id"
@@ -807,6 +447,7 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
       :x="menu.x"
       :y="menu.y"
       :label="menuView.label"
+      :focus-first="menu.keyboard"
       @close="closeMenu"
     />
   </div>
@@ -814,6 +455,8 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
 
 <style scoped>
 .session-tree-panel {
+  --sidebar-row-end: 4px;
+  --sidebar-action-inset: 2px;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -824,11 +467,13 @@ defineExpose({ focusTree, focusSearch, collapseAll, reveal })
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 
 ul {
   margin: 0;
-  padding: 0 8px 8px;
+  padding: 0 var(--sidebar-row-end) 8px 8px;
   list-style: none;
 }
 
@@ -837,43 +482,5 @@ ul {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   background: var(--selected);
-}
-
-.row-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 0 4px;
-  padding: 4px 8px;
-  color: var(--red);
-  background: var(--red-bg);
-  border: 1px solid var(--red-line);
-  border-radius: var(--radius-s);
-  font-size: var(--text-s);
-}
-
-.row-error span {
-  flex: 1;
-  min-width: 0;
-}
-
-.row-error .button {
-  flex: none;
-  min-height: 26px;
-  padding: 2px 8px;
-  color: var(--text);
-  font-size: var(--text-s);
-}
-
-.empty {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  padding: 6px 16px;
-  color: var(--muted);
-}
-
-.empty p {
-  margin: 0;
 }
 </style>

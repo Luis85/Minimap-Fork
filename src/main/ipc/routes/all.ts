@@ -3,6 +3,7 @@
  * Handler hat; dass jeder Bereich hier aufgerufen wird, prüft der Test `coverage.test.ts`.
  */
 import type { AppFiles, SystemHost } from '../../host'
+import type { AutopilotQuestions, InboxDelivery, InboxReadModel, InboxThreadWriter } from '../../agent-inbox'
 import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper } from '../../claude-check'
@@ -24,7 +25,7 @@ import type { Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import type { Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
-import type { LayoutStore, Leave } from '../../windows'
+import type { LayoutStore, Leave, WorkspaceLibraryStore } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
@@ -38,6 +39,7 @@ import { disposeAll } from '../../lifecycle'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
+import { routeInbox } from './inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { routePreview } from './preview'
 import { routeSearch } from './search'
@@ -58,7 +60,7 @@ export interface RouteDependencies {
   pty: PtyPort
   /** Die Terminals und der Zugang zu den Sessions (sessions/48). */
   terminals: Terminals
-  sessions: Omit<SessionsDependencies, 'list' | 'registry' | 'terminals' | 'menus' | 'log' | 'quit'>
+  sessions: Omit<SessionsDependencies, 'list' | 'registry' | 'terminals' | 'menus' | 'scopes' | 'log' | 'quit'>
   windows: AppWindowShell
   gitFiles: GitFiles
   /** `git` für den Zustand des Checkouts (ADR 0017). */
@@ -68,10 +70,13 @@ export interface RouteDependencies {
     Worktrees,
     | 'show'
     | 'rootsOf'
+    | 'reserveShellFolder'
     | 'create'
     | 'form'
     | 'agentWorktreeOf'
     | 'locationFolderOf'
+    | 'details'
+    | 'fileIn'
     | 'cleanUpPreview'
     | 'cleanUp'
     | 'removeEntriesPreview'
@@ -83,6 +88,10 @@ export interface RouteDependencies {
   watcher: FileWatcher
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (technik/170). */
   board: Board
+  inbox: InboxReadModel
+  inboxDelivery: InboxDelivery
+  inboxWriter: InboxThreadWriter
+  autopilotInbox?: AutopilotQuestions | undefined
   /** Die Rückfragen mit ihrem Zustand (technik/170). */
   leave: Leave
   quit: Quit
@@ -109,6 +118,7 @@ export interface RouteDependencies {
   settings: Settings
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
+  workspaceLibrary: WorkspaceLibraryStore
   /** Das Protokoll des Prozesses (technik/147). */
   log: FolderLog
   /** Die Zeile `start` im Protokoll (technik/151). */
@@ -189,6 +199,18 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
       routeSearch(router, files, registry, scopeOf, log, parts.searches),
+      routeInbox(
+        router,
+        parts.inbox,
+        registry,
+        scopeOf,
+        parts.inboxDelivery,
+        parts.files,
+        parts.appData,
+        parts.inboxWriter,
+        (id) => parts.list.sessionHistory(id),
+        parts.autopilotInbox
+      ),
       routeWorkflow(router, {
         files,
         board: parts.board,
@@ -202,9 +224,18 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSetup(router, { files, settings: parts.settings, appFiles, registry, log }),
       routeSettings(router, parts.settings),
       routeAutopilot(router, parts.autopilot, registry),
-      routeTerminal(router, { data, sessions: list, registry, terminals, log }),
-      routeShell(router, { platform, terminals, registry, files, scopeOf }),
-      routeSessions(router, { ...sessions, quit: parts.quit, list, registry, terminals, menus: parts.menus, log })
+      routeTerminal(router, { data, sessions: list, registry, terminals, scopes, log }),
+      routeShell(router, { platform, terminals, registry, files, scopeOf, worktrees: parts.worktrees }),
+      routeSessions(router, {
+        ...sessions,
+        quit: parts.quit,
+        list,
+        registry,
+        terminals,
+        menus: parts.menus,
+        scopes,
+        log
+      })
     ],
     log
   )

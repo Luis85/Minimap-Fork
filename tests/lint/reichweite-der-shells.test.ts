@@ -1,7 +1,7 @@
 // Shells sind keine Sessions (terminal/42, Entscheidung 12): Nur Raster, Felder,
 // Karte, Verlauf, die eigene Gruppe „Terminals“ im Session-Baum (terminal/45,
-// Entscheidung 2), „Daneben“ (terminal/56) und die gemerkte Anordnung
-// (terminal/48) lesen ihren Store. Kein Status-Zähler, Filter, keine
+// Entscheidung 2), die Terminaltabelle, Umbenennen, die Auswahl „Daneben“
+// (terminal/56) und die gemerkte Anordnung (terminal/48) lesen ihren Store. Kein Status-Zähler, Filter, keine
 // Benachrichtigung, keine Kosten und kein Canvas kennt sie.
 // Ein neuer Leser fällt hier auf und muss bewusst dazukommen.
 import { readdirSync, readFileSync } from 'node:fs'
@@ -18,29 +18,48 @@ function sources(folder: string): string[] {
   })
 }
 
-it('nur Raster, Felder, Karte, Verlauf, die Gruppe „Terminals“, „Daneben“ und die gemerkte Anordnung lesen den Store der Shells', () => {
+it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () => {
   const readers = sources(root)
     .filter((path) => /from '(\.\.?\/)+(stores\/)?shells'/.test(readFileSync(path, 'utf8')))
     .map((path) => relative(root, path).replaceAll('\\', '/'))
     .sort()
   expect(readers).toEqual([
-    'components/frame/EmptyPane.vue',
+    // Name eines Terminals ändern (9c18bc14).
+    'components/dialogs/ShellRenameDialog.vue',
+    // Titel der Shell bei der gezielten Feldwahl (app-rahmen/58).
+    'components/dialogs/WorkspaceCapacityDialog.vue',
+    'components/frame/EmptyPaneChoices.vue',
+    'components/frame/EnvironmentTerminals.vue',
     'components/frame/EnvironmentView.vue',
     'components/frame/LayoutArea.vue',
+    // Terminalname bei der Zielwahl (app-rahmen/45).
+    'components/frame/MovePaneDialog.vue',
+    // „Terminal schließen“ im ⋯-Menü eines Feldes mit Shell (terminal/43).
+    'components/frame/PaneMenu.vue',
+    'components/frame/RightSidebarContent.vue',
+    'components/frame/RightSidebarEmpty.vue',
     'components/sessions/NewSessionCard.vue',
     // Das Raster, aus EnvironmentView.vue gezogen (app-rahmen/51).
     'components/sessions/SessionOverview.vue',
+    // Terminalwahl beim Teilen (c8e2e21a).
+    'components/sessions/SessionPicker.vue',
     'components/sessions/SessionTree.vue',
+    // Übersicht der Terminals als Tabelle (c8e2e21a).
+    'components/sessions/TerminalOverviewTable.vue',
     'components/terminal/ShellPane.vue',
+    'components/terminal/ShellRowMenu.vue',
     'components/terminal/ShellTerminal.vue',
     'components/terminal/ShellTile.vue',
-    // Folgen dem Menü („Neues Terminal“) und „Gehe zu → Feld schließen“ (terminal/43, 46), aus EnvironmentView.vue gezogen.
+    // Folgt dem Menü „Neues Terminal“ (terminal/46), aus EnvironmentView.vue gezogen.
     'composables/use-environment-followers.ts',
-    'composables/use-go-commands.ts',
+    'composables/use-shell-menu.ts',
     'composables/use-view-history.ts',
+    // Gemerkte Shell nur auflösen, solange sie im Fenster existiert (app-rahmen/59).
+    'composables/use-workspace-restore.ts',
     // „Neues Terminal“ aus „Daneben“, gewählt oder an den Rand gezogen (terminal/56).
     'stores/drag.ts',
     'stores/layout-memory.ts',
+    'stores/right-sidebar.ts',
     'stores/terminals.ts'
   ])
 })

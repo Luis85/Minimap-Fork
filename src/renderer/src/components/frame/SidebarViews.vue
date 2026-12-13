@@ -12,6 +12,9 @@ import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { isSimplePage } from '../../frame/pages'
 import { isFullscreen } from '../../frame/workspace-view'
 import { useViewStore } from '../../stores/view'
+import { useWorkspaceSwitcherStore, workspaceSwitcherId } from '../../stores/workspace-switcher'
+import { useInboxAttentionStore } from '../../stores/inbox-attention'
+import { useInboxStore } from '../../stores/inbox'
 import { useSessionsStore } from '../../stores/sessions'
 import { useStartupStore } from '../../stores/startup'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -22,6 +25,8 @@ import { visibleFeatures } from '../../workflow/feature-list'
 
 const t = useMessages()
 const sessions = useSessionsStore()
+const inbox = useInboxStore()
+const attention = useInboxAttentionStore()
 const board = useWorkflowStateStore()
 const boardSessions = useWorkflowSessionsStore()
 const navigation = useWorkflowNavigationStore()
@@ -29,9 +34,12 @@ const navigation = useWorkflowNavigationStore()
 const startup = useStartupStore()
 const mainView = useViewStore()
 const actions = useSidebarActions()
+const switcher = useWorkspaceSwitcherStore()
 
 /** Welche Übersicht der Hauptbereich zeigt, für `aria-current`. */
 const place = computed(() => {
+  if (mainView.page === 'inbox') return 'inbox'
+  if (mainView.view.kind === 'open') return 'workspace'
   if (isFullscreen(mainView) || isSimplePage(mainView.page) || mainView.worktree) return undefined
   return mainView.workflowView ? 'features' : 'grid'
 })
@@ -43,6 +51,30 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
 
 <template>
   <nav class="views" :aria-label="t.sidebar.nav.label">
+    <div class="view-line">
+      <button
+        type="button"
+        class="view-row"
+        :aria-current="place === 'workspace' ? 'page' : undefined"
+        @click="actions.workspace()"
+      >
+        <span class="name truncate">{{ t.environment.pane.workspace }}</span>
+        <span class="count">{{ mainView.arrangementPanes.length }}</span>
+      </button>
+      <button
+        type="button"
+        class="view-add"
+        data-workspace-side
+        :aria-label="t.workspace.switch"
+        :title="t.workspace.switch"
+        :aria-expanded="switcher.expanded('start')"
+        aria-haspopup="dialog"
+        :aria-controls="workspaceSwitcherId"
+        @click="switcher.show($event.currentTarget as HTMLElement, 'start')"
+      >
+        <AppIcon name="plus" />
+      </button>
+    </div>
     <div class="view-line">
       <button
         type="button"
@@ -88,6 +120,21 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
         <AppIcon name="plus" />
       </button>
     </div>
+    <div class="view-line">
+      <button
+        type="button"
+        class="view-row"
+        :aria-current="place === 'inbox' ? 'page' : undefined"
+        @click="actions.inbox()"
+      >
+        <span class="name truncate">{{ t.inbox.title }}</span>
+        <span v-if="attention.items.length" class="count status-needs-you status-word">
+          <span class="status-dot" aria-hidden="true" />
+          {{ t.workflow.needsYou.count(attention.items.length) }}
+        </span>
+        <span v-else class="count">{{ inbox.openCount }}</span>
+      </button>
+    </div>
   </nav>
 </template>
 
@@ -96,14 +143,27 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 1px;
-  padding: 0 12px 8px;
+  padding: 0 var(--sidebar-row-end) 8px 8px;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 
 .view-line {
   display: flex;
   align-items: center;
   gap: 2px;
+  margin-bottom: 1px;
+  padding-inline-end: var(--sidebar-action-inset);
+  border-radius: var(--radius-s);
+}
+
+.view-line:hover {
+  background: var(--hover);
+}
+
+.view-line:has(> .view-row[aria-current='page']) {
+  background: var(--selected);
 }
 
 /* Klein und ruhig am Ende von „Alle Sessions“ und „Features“, wie „Alle zuklappen“. */
@@ -123,7 +183,6 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
 
 .view-add:hover:not(:disabled) {
   color: var(--text);
-  background: var(--hover);
 }
 
 .view-add:disabled {
@@ -139,7 +198,8 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 30px;
   padding: 0 8px;
   color: var(--text);
@@ -150,14 +210,6 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
   font-size: var(--text-m);
   text-align: left;
   cursor: pointer;
-}
-
-.view-row:hover {
-  background: var(--hover);
-}
-
-.view-row[aria-current='page'] {
-  background: var(--selected);
 }
 
 .view-row:focus-visible {
@@ -177,6 +229,9 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
 }
 
 .view-row .count.status-needs-you {
-  color: var(--status-needs-you, var(--text));
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--status-color);
 }
 </style>

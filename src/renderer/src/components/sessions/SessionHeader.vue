@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
@@ -23,6 +23,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import TicketLink from '../workflow/TicketLink.vue'
 import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneMenu from '../frame/PaneMenu.vue'
+import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import ResumeButton from './ResumeButton.vue'
 import SplitSessionButton from './SplitSessionButton.vue'
 import SessionWorktree from './SessionWorktree.vue'
@@ -53,6 +54,7 @@ const worktrees = useWorktreesStore()
 const t = useMessages()
 const session = useSessionOf(props)
 const handle = usePaneHandle(() => props.pane)
+const paneMenu = useTemplateRef('paneMenu')
 /** Der Aufbau dieser Session; ohne ID der der neuen. */
 const build = computed(() =>
   props.sessionId === undefined ? terminals.newSession?.build : terminals.builds.get(props.sessionId)
@@ -98,7 +100,12 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
 </script>
 
 <template>
-  <header class="bar" :class="[statusClass(session?.status), { 'active-pane': active }]" v-bind="handle">
+  <header
+    class="bar"
+    :class="[statusClass(session?.status), { 'active-pane': active }]"
+    v-bind="handle"
+    @contextmenu="paneMenu?.openAt($event)"
+  >
     <div class="bar-content">
       <div class="identity">
         <h1 class="title" :title="titleText">
@@ -139,22 +146,13 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
         </button>
         <PaneMenu
           v-else-if="pane !== undefined || session"
+          ref="paneMenu"
           :pane="pane"
           :session="session"
           :stoppable="stoppable"
           :popup="!!sessionId"
         />
-        <button
-          v-if="mainView.isSplit"
-          type="button"
-          class="button close-pane"
-          data-closes-pane
-          :title="t.environment.sessionHeader.closePane"
-          :aria-label="t.environment.sessionHeader.closePane"
-          @click="terminals.closePane(pane)"
-        >
-          <svg class="line-icon small" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
-        </button>
+        <PaneCloseButton :pane="pane" :show-close="mainView.isSplit" @close="terminals.closePane(pane)" />
       </div>
     </div>
   </header>
@@ -166,7 +164,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   box-sizing: border-box;
   flex: 0 0 var(--header-height);
   min-width: 0;
-  padding: 0 12px;
+  padding-inline: var(--reading-inline, 12px);
   overflow: hidden;
   border-bottom: 1px solid var(--line);
   background: var(--sidebar);

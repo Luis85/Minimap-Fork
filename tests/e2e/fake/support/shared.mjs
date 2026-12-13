@@ -217,17 +217,25 @@ export async function waitForCalls(mock, count) {
 }
 
 const diagnosticsReady = (action) => host.menu.enabled(action)
+// Chromium wartet auf seine Kindprozesse, bevor Start und Export bestätigt sind.
+const diagnosticsTimeout = 25_000
 
 export async function recordDiagnostics() {
   await host.menu.clickId('diagnostics-start')
   const directory = await host.paths.userData()
-  await waitUntil(() => diagnosticsReady('diagnostics-stop'))
+  await waitUntil(() => diagnosticsReady('diagnostics-stop'), {
+    timeout: diagnosticsTimeout,
+    timeoutMsg: 'Die Diagnoseaufzeichnung ist noch nicht gestartet.'
+  })
   return directory
 }
 
 export async function saveDiagnostics(directory) {
   await host.menu.clickId('diagnostics-stop')
-  await waitUntil(() => diagnosticsReady('diagnostics-start'))
+  await waitUntil(() => diagnosticsReady('diagnostics-start'), {
+    timeout: diagnosticsTimeout,
+    timeoutMsg: 'Der Diagnoseexport hat das Menü nicht wieder freigegeben.'
+  })
   const root = join(directory, 'diagnostics')
   const folders = (await readdir(root, { withFileTypes: true })).filter((item) => item.isDirectory())
   const trace = join(
@@ -284,12 +292,14 @@ export const preview = () => find('[aria-label="Inhalt der Datei"]')
 export const coloredCode = () => find('.code span[style*="color"]', preview())
 
 /**
- * Schließt alle Felder außer dem aktiven: Seit terminal/35 kommt eine geöffnete Datei in ein neues
- * Feld neben dem aktiven. Fälle, die eine Vorschau nach der anderen prüfen, behalten so genau eine.
+ * Schließt alle Felder außer dem aktiven, damit Fälle, die eine Vorschau nach der anderen prüfen,
+ * genau eine behalten. Eine Datei aus dem Explorer öffnet in der Detailansicht (GLOSSARY.md): ein
+ * Feld (`.detail`) ohne Nachbarn, dann ist nichts zu schließen. Neben dem aktiven Feld stehen
+ * andere nur in einer geteilten Anordnung.
  */
 export async function closeOtherFields() {
-  // Erst wenn das neue Feld steht, gibt es etwas zu schließen.
-  await expect(find('section.field.active')).toBeAttached()
+  // Erst wenn das Feld der Datei steht, gibt es etwas zu schließen.
+  await expect(find('section.field.active, section.field.detail')).toBeAttached()
   const others = () => findAll('section.field:not(.active) button[aria-label="Feld schließen"]')
   while ((await others().count()) > 0) await others().first().click()
   await expect(findAll('section.field')).toHaveCount(1)

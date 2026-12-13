@@ -8,15 +8,20 @@
  * (worktree-management/09, Q28, Q29).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { useOpenSession } from '../../composables/use-sidebar-actions'
+import { useItemDetail } from '../../composables/use-item-detail'
 import { newSessionWorktreeOf } from '../../composables/use-quick-start-here'
+import InboxAttentionLinks from '../agent-inbox/InboxAttentionLinks.vue'
 import { useStatusFilter } from '../../composables/use-status-filter'
+import { useMessages } from '../../composables/use-i18n'
 import { gridKeyOf, nextTile } from '../../sessions/grid-navigation'
 import { hasId, rasterTiles, tileAction, type RasterTile, type TileSession } from '../../sessions/raster-tiles'
 import { clearsFilterOn, countsShown, statusCounts } from '../../sessions/status-filter'
-import { sessionsIn } from '../../sessions/worktree-list'
+import { sessionsIn, shellsIn } from '../../sessions/worktree-list'
+import { pathPlatformFor } from '../../../../shared/path-containment'
+import { api } from '../../app/api'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionsStore } from '../../stores/sessions'
+import { useSettingsStore } from '../../stores/settings'
 import { useShellsStore } from '../../stores/shells'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
@@ -25,15 +30,17 @@ import NewSessionCard from './NewSessionCard.vue'
 import RasterTop from './RasterTop.vue'
 import RasterNotice from '../frame/RasterNotice.vue'
 import SessionTile from './SessionTile.vue'
+import SessionOverviewTable from './SessionOverviewTable.vue'
+import TerminalOverviewTable from './TerminalOverviewTable.vue'
 import ShellTile from '../terminal/ShellTile.vue'
+import WorktreeDetails from './WorktreeDetails.vue'
 import WorktreeEnded from './WorktreeEnded.vue'
 import type { SessionId } from '../../../../shared/brands'
 
 defineProps<{ hidden: boolean; environmentPath: string }>()
 const emit = defineEmits<{
   /** Aus der Ansicht eines Worktrees ins ganze Raster („◀“ in WorktreeTop.vue). */
-  back: []
-  /** „Anordnung öffnen“ (app-rahmen/43): Die Umgebung setzt den Fokus in ihr Feld. */
+  /** „Workspace öffnen“ (app-rahmen/43): Die Umgebung setzt den Fokus in ihr Feld. */
   openLayout: []
   /** Die Stelle einer Kachel für das Terminal ihrer Session (`SessionTile.vue`). */
   slot: [sessionId: SessionId, element: HTMLElement | undefined]
@@ -42,12 +49,14 @@ const emit = defineEmits<{
 }>()
 
 const store = useSessionsStore()
+const settings = useSettingsStore()
+const t = useMessages()
 const terminals = useTerminalsStore()
 const shells = useShellsStore()
 const newSessions = useNewSessionStore()
 const mainView = useViewStore()
 const worktrees = useWorktreesStore()
-const openSession = useOpenSession()
+const { openSession } = useItemDetail()
 const overview = ref<HTMLElement>()
 const rasterTop = useTemplateRef('rasterTop')
 let overviewFocus: HTMLElement | undefined
@@ -73,6 +82,21 @@ const tiles = computed(() =>
 
 /** Statt aller Sessions die eines Worktrees oder des Hauptordners, im selben Raster (worktree-management/09). */
 const worktreeShown = computed(() => mainView.worktree)
+const tableMode = computed(() => !worktreeShown.value && settings.values.sessionsLayout === 'table')
+
+// Eine Wahl im anderen Fenster darf den Fokus nicht in einer ausgeblendeten Zeile lassen.
+watch(tableMode, async () => {
+  const previous = document.activeElement
+  if (!previous?.closest('.raster > article, .overview-table') || !overview.value?.contains(previous)) return
+  await nextTick()
+  if (document.activeElement === document.body || document.activeElement === previous) {
+    focusLayout()
+  }
+})
+
+function focusLayout(): void {
+  overview.value?.querySelector<HTMLElement>('.view-switch [aria-pressed="true"]')?.focus()
+}
 
 /** In der Ansicht eines Worktrees bleiben die Kacheln der anderen nur unsichtbar, samt Terminal. */
 function outsideWorktree(session: TileSession): boolean {
@@ -82,12 +106,19 @@ function outsideWorktree(session: TileSession): boolean {
 
 /** Verborgen, samt Terminal: vom Filter der Status oder, in der Ansicht eines Worktrees, aus einem anderen. */
 const tileHidden = (session: TileSession): boolean => filteredOut(session) || outsideWorktree(session)
+/** In der Ansicht eines Worktrees die Terminals, die dort starten; die anderen bleiben nur unsichtbar, samt Terminal. */
+const shellsShown = computed(() => {
+  const shown = worktreeShown.value
+  if (!shown) return undefined
+  const roots = worktrees.worktrees.map((one) => one.path)
+  return new Set(shellsIn(shells.shells, shown.path, roots, pathPlatformFor(api.host.id)).map((shell) => shell.id))
+})
 /** Wo „Neue Session“ startet: im gezeigten Worktree, `NO_WORKTREE` im Hauptordner (Q29), leer im ganzen Raster. */
 const newSessionWorktree = computed(() => newSessionWorktreeOf(worktreeShown.value))
 /** Die Sessions sind gelesen, und keine steht im Raster. */
 const rasterEmpty = computed(() => !!store.sessions && !tiles.value.length && !shells.shells.length)
 /** Der Hinweis zum leeren Raster, nicht in der Ansicht eines Worktrees. */
-const noticeEmpty = computed(() => !worktreeShown.value && !tiles.value.length)
+const noticeEmpty = computed(() => !worktreeShown.value && !tiles.value.length && !shells.shells.length)
 /** Die beendeten Sessions des gezeigten Worktrees, unter seinem Raster. */
 const endedInWorktree = computed(() => (worktreeShown.value ? sessionsIn(store.ended, worktreeShown.value.path) : []))
 
@@ -117,8 +148,7 @@ function moveInRaster(event: KeyboardEvent): void {
 
 function openTile(tile: RasterTile): void {
   if (!hasId(tile.session)) newSessions.showStarting()
-  else if (tileAction(tile) === 'show') terminals.show(tile.session.id)
-  else void terminals.openSession(tile.session)
+  else void openSession(tile.session, tileAction(tile) === 'show')
 }
 
 function rememberOverviewFocus(event: FocusEvent): void {
@@ -127,7 +157,7 @@ function rememberOverviewFocus(event: FocusEvent): void {
 
 /** Zurück im Raster: der Fokus dorthin, wo er zuletzt war, sonst auf die Überschrift. */
 function restoreFocus(): void {
-  if (overviewFocus && overview.value?.contains(overviewFocus) && !overviewFocus.matches(':disabled')) {
+  if (overviewFocus && overview.value?.contains(overviewFocus) && !overviewFocus.closest('.filtered-out, :disabled')) {
     overviewFocus.focus()
   } else rasterTop.value?.focusHeading()
 }
@@ -159,6 +189,8 @@ const {
   clear: clearFilter,
   filteredOut
 } = useStatusFilter(() => counts.value)
+const visibleTiles = computed(() => tiles.value.filter(({ session }) => !tileHidden(session)))
+const visibleShells = computed(() => (statusFilter.value ? [] : shells.shells))
 /** „Alle zeigen“ hebt den Filter auf; der Fokus geht an den Zähler, der ihn gesetzt hatte (F14). */
 async function showAll(): Promise<void> {
   const status = clearFilter()
@@ -191,23 +223,27 @@ defineExpose({
       ref="rasterTop"
       :worktree="worktreeShown"
       :environment-path="environmentPath"
+      :table-mode="tableMode"
       :counts="counts"
       :show-counts="showCounts"
       :status-filter="statusFilter"
-      @back="emit('back')"
       @list="(kind) => mainView.navigate({ type: 'page', kind })"
       @open-layout="emit('openLayout')"
       @toggle="toggleFilter"
       @show-all="showAll"
     />
-    <div class="raster" :class="{ empty: rasterEmpty }" @keydown="moveInRaster">
-      <NewSessionCard :worktree="newSessionWorktree" />
+    <InboxAttentionLinks v-if="!worktreeShown && (!statusFilter || statusFilter === 'needs-you')" />
+    <div class="raster" :class="{ empty: rasterEmpty, 'table-mode': tableMode }" @keydown="moveInRaster">
+      <NewSessionCard :worktree="newSessionWorktree" :compact="tableMode" />
       <RasterNotice :empty="noticeEmpty" />
+      <p v-if="statusFilter && !visibleTiles.length && !store.failure" class="filter-empty" role="status">
+        {{ t.environment.view.sessionsLayout.noMatches }}
+      </p>
       <!-- Die neue Session steht sofort im Raster, dort, wo sie nach dem Start steht (T16). -->
       <SessionTile
         v-for="tile in tiles"
         :key="tile.key"
-        :class="{ 'filtered-out': tileHidden(tile.session) }"
+        :class="{ 'filtered-out': tableMode || tileHidden(tile.session) }"
         :session="tile.session"
         :without-worktree="!!worktreeShown"
         :provisional="tile.provisional"
@@ -218,11 +254,23 @@ defineExpose({
       <ShellTile
         v-for="shell in shells.shells"
         :key="`shell:${shell.id}`"
-        :class="{ 'filtered-out': !!statusFilter }"
+        :class="{ 'filtered-out': tableMode || !!statusFilter || (shellsShown && !shellsShown.has(shell.id)) }"
         :shell="shell"
         @slot="(id, slot) => emit('shellSlot', id, slot)"
       />
     </div>
+    <SessionOverviewTable v-if="tableMode && visibleTiles.length" :tiles="visibleTiles" @open="openTile" />
+    <TerminalOverviewTable
+      v-if="tableMode && visibleShells.length"
+      :terminals="visibleShells"
+      @focus-layout="focusLayout"
+    />
+    <WorktreeDetails
+      v-if="worktreeShown"
+      :path="worktreeShown.path"
+      :environment-path="environmentPath"
+      :hidden="hidden"
+    />
     <WorktreeEnded :sessions="endedInWorktree" @open="openSession" />
   </div>
 </template>
@@ -263,7 +311,8 @@ defineExpose({
 .raster {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(428px, 100%), 1fr));
-  grid-auto-rows: minmax(240px, auto);
+  /* Alle Zeilen so hoch wie die höchste Kachel: Die Karte „Neue Session“ gibt die erste vor, die anderen folgen. */
+  grid-auto-rows: minmax(240px, 1fr);
   align-content: start;
   gap: 14px;
   padding-bottom: 36px;
@@ -273,6 +322,20 @@ defineExpose({
 .raster.empty {
   grid-template-columns: minmax(0, 428px);
   grid-auto-rows: auto;
+}
+
+.raster.table-mode {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.filter-empty {
+  grid-column: 1 / -1;
+  align-self: start;
+  margin: 0;
+  color: var(--muted);
 }
 
 @container (max-width: 560px) {

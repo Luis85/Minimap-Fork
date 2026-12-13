@@ -1,6 +1,7 @@
 import type { WebContents } from 'electron'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { app } from '@src/shared/contract/app'
+import { absolutePath } from '@src/shared/brands'
 import { fakeSystemHost } from '../../../fake-system-host'
 import { routeHarness } from '@tests/support/route-harness'
 import { createWindowScopes } from '@src/main/page/window-scope'
@@ -26,6 +27,7 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   quit: { quitAnswerReceived: vi.fn() },
   language: { chosenLanguage: vi.fn() },
   layouts: { remembered: vi.fn(), writer: vi.fn() },
+  workspaceLibrary: { read: vi.fn(), change: vi.fn() },
   files: { kind: vi.fn() },
   log,
   startReport: { rendered: vi.fn() }
@@ -44,6 +46,29 @@ function openRoute(): (url: string, sender: WebContents) => void {
   const route = routes({ showStartPage: vi.fn(), showMenu: vi.fn() })
   return (url, sender) => route.send(app.openExternal, { url }, sender)
 }
+
+it('liest und ändert die Workspace-Bibliothek nur für die Umgebung des Absenders', async () => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  const route = routeHarness<WebContents>((router) => routeApp(router, deps))
+  const sender = page()
+  const edit = { kind: 'activate', id: null } as const
+  await expect(route.call(app.workspaceLibrary, undefined, sender)).resolves.toEqual({
+    ok: false,
+    reason: 'no-environment'
+  })
+  await expect(route.call(app.changeWorkspace, edit, sender)).resolves.toEqual({ ok: false, reason: 'no-environment' })
+  expect(deps.workspaceLibrary.change).not.toHaveBeenCalled()
+
+  const path = absolutePath('/nordlicht')
+  vi.mocked(deps.registry.environmentOf).mockReturnValue({ path, name: 'Nordlicht' })
+  const ready = { ok: true as const, library: { presets: [], views: [], draft: null, active: null } }
+  vi.mocked(deps.workspaceLibrary.read).mockReturnValue(ready)
+  vi.mocked(deps.workspaceLibrary.change).mockReturnValue({ ok: true })
+  await expect(route.call(app.workspaceLibrary, undefined, sender)).resolves.toEqual(ready)
+  await expect(route.call(app.changeWorkspace, edit, sender)).resolves.toEqual({ ok: true })
+  expect(deps.workspaceLibrary.read).toHaveBeenCalledWith(path)
+  expect(deps.workspaceLibrary.change).toHaveBeenCalledWith(path, edit)
+})
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -102,4 +127,23 @@ it('„Menü“ aus der Titelzeile öffnet das App-Menü am Fenster, das fragt (
   const sender = page()
   route.send(app.showMenu, { x: 6, y: 35 }, sender)
   expect(shell.showMenu).toHaveBeenCalledExactlyOnceWith(sender, { x: 6, y: 35 })
+})
+
+it('gibt eine ausstehende Pfadprüfung beim Neuladen nicht an den neuen Fenster-Bereich weiter', async () => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  vi.mocked(deps.registry.environmentOf).mockReturnValue({ path: absolutePath('/repo'), name: 'Repo' })
+  vi.mocked(deps.layouts.remembered).mockReturnValue({
+    root: { kind: 'pane', content: { kind: 'file', path: 'notiz.md' } },
+    active: 0
+  })
+  let answer!: (kind: 'file') => void
+  vi.mocked(deps.files.kind).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+  const route = routeHarness<WebContents>((router) => routeApp(router, deps))
+  const sender = page()
+  const pending = route.call(app.layout, undefined, sender)
+  scopes.endScopeOf(sender, 'reload')
+  scopes.scopeOf(sender)
+  answer('file')
+
+  await expect(pending).resolves.toBe('unavailable')
 })

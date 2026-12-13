@@ -1,12 +1,28 @@
 /** Texte: siehe ../index.ts. Abschnitt `sidebar`: Seitenleiste mit Explorer und Session-Baum (sessions/42). */
 export const sidebar = {
   label: 'Seitenleiste',
-  explorer: 'Explorer',
+  rightLabel: 'Rechte Seitenleiste',
+  toRightSidebar: 'In rechte Seitenleiste verschieben',
+  inRightSidebar: 'In rechter Seitenleiste',
+  toWorkspace: 'In den Workspace verschieben',
+  dragToWorkspace: 'In den Workspace ziehen',
+  dropWorkspace: 'Im Workspace öffnen',
+  clearRightSidebar: 'Rechte Seitenleiste leeren',
+  dropRightSidebar: 'In rechter Seitenleiste öffnen',
+  emptyActions: {
+    label: 'In rechter Seitenleiste öffnen',
+    runningSession: 'Laufende Session öffnen',
+    existingTerminal: 'Vorhandenes Terminal öffnen',
+    noSessions: 'Keine laufenden Sessions verfügbar.',
+    noTerminals: 'Keine Terminals verfügbar.'
+  },
+  tabs: { sessions: 'Work', explorer: 'Dateien', worktrees: 'Worktrees' },
   sessions: 'Sessions',
-  worktrees: 'Worktrees',
   /** Der Reiter „Worktrees“ (worktree-management/09, Spec „Anzeige und Verwaltung“). */
   worktreeList: {
     label: 'Worktrees',
+    search: 'Worktrees suchen',
+    noMatch: (query: string) => `Kein Worktree passt zu „${query}“.`,
     count: (count: number) => (count === 1 ? '1 Worktree' : `${count} Worktrees`),
     mainFolder: 'Hauptordner',
     mainLabel: (branch: string, sessions: number) =>
@@ -37,6 +53,7 @@ export const sidebar = {
       ignored: 'Geht verloren',
       moreIgnored: (count: number) => `und ${count} weitere`,
       reading: 'Wird gelesen …',
+      running: 'Wird aufgeräumt …',
       confirm: 'Aufräumen',
       failed: {
         unknown: 'Git kennt diesen Worktree nicht mehr.',
@@ -57,6 +74,7 @@ export const sidebar = {
       kept: 'Bleibt',
       none: 'Kein Eintrag zu entfernen.',
       reading: 'Wird gelesen …',
+      running: 'Wird entfernt …',
       confirm: 'Entfernen',
       failed: {
         unknown: 'Dieser Ordner ist nicht der Hauptordner eines Repos.',
@@ -89,6 +107,8 @@ export const sidebar = {
   /** Die Zeile, die beendete Sessions einer Ebene zusammenfasst. */
   ended: (count: number) => `${count} beendet`,
   endedLabel: (count: number) => (count === 1 ? '1 beendete Session' : `${count} beendete Sessions`),
+  /** Vor dem, was unter einer Session geschieht: „darunter 1 braucht dich“. */
+  beneath: 'darunter',
   needsYou: (count: number) => (count === 1 ? '1 braucht dich' : `${count} brauchen dich`),
   ticket: (number: string, title: string) => `Ticket ${number} ${title}`,
   subagents: (count: number) => (count === 1 ? '1 Subagent' : `${count} Subagents`),
@@ -97,7 +117,6 @@ export const sidebar = {
   /** Hinter Session oder „n beendet“, solange sie archiviert bzw. fortgesetzt wird. */
   archiving: 'wird archiviert …',
   resuming: 'wird fortgesetzt …',
-  tipHint: 'Klick öffnet im Vollbild · Rechtsklick für mehr',
   cannotOpen: 'Lässt sich nicht öffnen: Minimap weiß noch nicht, wo die Session läuft.',
   retry: 'Erneut versuchen',
   retryHint: 'Enter versucht es erneut.',
@@ -112,8 +131,9 @@ export const sidebar = {
     link: 'Verknüpfen …',
     changeLink: 'Verknüpfung ändern …',
     stop: 'Beenden …',
+    endSession: 'Session beenden',
     resume: 'Fortsetzen',
-    newSession: 'Neue Session zum Ticket …',
+    startSessionHere: 'Neue Session hier starten',
     expand: 'Aufklappen',
     collapse: 'Zuklappen'
   },
@@ -122,6 +142,7 @@ export const sidebar = {
     `${failed} von ${total} Sessions ließen sich nicht archivieren: ${reason}`,
   resizer: {
     label: 'Breite der Seitenleiste',
+    rightLabel: 'Breite der rechten Seitenleiste',
     title: 'Ziehen ändert die Breite, Doppelklick setzt zurück',
     value: (pixels: number) => `${pixels} Pixel`
   }

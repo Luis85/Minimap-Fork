@@ -25,7 +25,7 @@ nordlicht(({ openProject }) => {
     const idOf = (number) => `00000000-0000-4000-8000-00000000000${number}`
     const tileOf = (title) => find(`//article[.//h2[normalize-space(.)="${title}"]]`)
     const card = (number) => find(`[data-session="${idOf(number)}"]`)
-    const popup = () => find('//*[@role="dialog"][.//h1[normalize-space(.)="Session daneben öffnen"]]')
+    const popup = () => find('//*[@role="dialog"][.//h1[normalize-space(.)="Daneben öffnen"]]')
     const pickerButtons = () => findAll('button.split-session')
     /** Die Felder der Anordnung, in ihrer Reihenfolge im Baum (app-rahmen/38). */
     const fields = () => findAll('section.field')
@@ -126,7 +126,7 @@ nordlicht(({ openProject }) => {
       await keys(Key.Escape)
     })
 
-    test('teilt zwei Sessions und aktiviert über den Session-Baum das andere Feld', async () => {
+    test('teilt zwei Sessions; der Session-Baum zeigt eine davon in der Detailansicht', async () => {
       await openFirst()
       await pickerButtons().nth(0).click()
       await dragCardToEdge(1, 'right')
@@ -156,16 +156,18 @@ nordlicht(({ openProject }) => {
       await keys('x')
       await waitUntil(async () => (await received('popup01')).includes('x'))
       expect(await received('popup03')).toBe('')
-      // Die bereits daneben geöffnete Session bleibt in ihrem Feld: Ihr Klick im Session-Baum aktiviert sie dort.
+      // Dieselbe Session erscheint allein und behält ihr Terminal.
       await sidebarTab('sessions').click()
       try {
         await treeRow(sessionTitles.finished).click({ force: true })
-        await expect(fields().nth(0)).toHaveClass(/\bactive\b/)
+        await expect(find('.item-detail .pane')).toBeVisible()
         await expect(fields()).toHaveCount(2)
-        expect(await rects()).toEqual(split)
         await keys('k')
         await waitUntil(async () => (await received('popup03')).includes('k'))
         expect(await received('popup01')).not.toContain('k')
+        await find('button*=Workspace').click()
+        expect(await rects()).toEqual(split)
+        await expect(fields().nth(1)).toHaveClass(/\bactive\b/)
       } finally {
         await sidebarTab('explorer').click()
       }
@@ -202,8 +204,9 @@ nordlicht(({ openProject }) => {
       expect(isHalf(now.fields[0], now.content, 'left')).toBe(true)
       await backToGrid()
 
-      // Die Kachel bringt die Anordnung zurück, ihr Feld wird aktiv (app-rahmen/43); die Datei geht mit ✕.
-      await tileOf(sessionTitles.finished).click()
+      // „Workspace öffnen“ bringt die Anordnung zurück, das Feld der Session bleibt aktiv (app-rahmen/43);
+      // die Datei geht mit ✕. Die Kachel zeigte die Session allein in der Detailansicht.
+      await find('button.open-layout').click()
       await expect(find('.pane:not(.preview) .host')).toBeVisible()
       await expect(fields()).toHaveCount(2)
       await expect(fields().nth(0)).toHaveClass(/\bactive\b/)

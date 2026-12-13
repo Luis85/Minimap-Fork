@@ -10,6 +10,7 @@ import { computed } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import type { TreeNode, TreeRow } from '../../sessions/session-tree'
+import { collapsedSessionActivity } from '../../sessions/tree-activity'
 import { statusClass } from '../../sessions/status'
 import MarkedText from './MarkedText.vue'
 import AppIcon from '../ui/AppIcon.vue'
@@ -31,7 +32,7 @@ const props = defineProps<{
    */
   busy?: string | undefined
 }>()
-const emit = defineEmits<{ 'open-ticket': [path: string] }>()
+const emit = defineEmits<{ 'open-ticket': [path: string]; 'new-terminal': [] }>()
 
 const t = useMessages()
 
@@ -59,13 +60,28 @@ const kindClass = computed(() => [
   node.value.kind === 'session' && statusClass(node.value.session.status),
   { current: props.current, 'in-field': props.inField, 'entry-ended': ended.value, busy: !!props.busy }
 ])
+/** Der Baum ist eine Tab-Stelle: nur die aktive Zeile ist mit Tab erreichbar. */
+const tabindex = computed(() => (props.active ? 0 : -1))
+const ariaCurrent = computed(() => (props.current ? 'true' : undefined))
+const ariaBusy = computed(() => (props.busy ? 'true' : undefined))
 const chevronPath = computed(() => (props.row.expanded ? 'm5 8 5 5 5-5' : 'm8 5 5 5-5 5'))
-/** Überschriften mit „braucht dich“ darunter zeigen den Punkt; Sessions immer ihren eigenen, Shells keinen. */
+/**
+ * Sessions zeigen immer ihren Punkt, Shells keinen. Eine Überschrift zeigt ihn nur eingeklappt,
+ * wenn darunter eine Session nicht beendet ist: *braucht dich* vor *läuft* vor *frei*. Aufgeklappt
+ * stehen die Punkte der Sessions selbst darunter. Er pulsiert nicht: Es pulsiert nur die Session.
+ */
 const dotClass = computed(() => {
   const shown = node.value
-  if (shown.kind === 'session') return 'dot status-dot'
-  if (shown.kind === 'fold' || shown.kind === 'shell' || !shown.needsYou) return undefined
-  return 'dot status-dot status-needs-you'
+  if (shown.kind === 'session') {
+    // Eingeklappt fasst sie ihre Kinder zusammen, wenn darunter Dringenderes steht.
+    const rolled = props.row.expanded === false ? collapsedSessionActivity(shown) : undefined
+    return rolled && rolled !== shown.session.status
+      ? `dot status-dot group-dot ${statusClass(rolled)}`
+      : 'dot status-dot'
+  }
+  if (shown.kind === 'fold' || shown.kind === 'shell' || !shown.activity || props.row.expanded !== false)
+    return undefined
+  return `dot status-dot group-dot ${statusClass(shown.activity)}`
 })
 /** Sessions und Shells zeigen ihren Titel mit dem Gesuchten markiert und „im Feld“. */
 const entryTitle = computed(() =>
@@ -84,17 +100,6 @@ const sessionSuffix = computed(() => {
   return [props.inField ? t.value.sidebar.inField : '', removed, automatic].filter(Boolean).join(' · ')
 })
 
-/** Der volle Text einer Überschrift, als Tooltip, falls sie gekürzt ist. Sessions haben ihren eigenen. */
-function headingTitle(node: TreeNode<Session>): string | undefined {
-  if (node.kind === 'ticket') {
-    const text = `${node.ticket.number} ${node.ticket.title}`
-    return node.featureTitle ? `${node.featureTitle} › ${text}` : text
-  }
-  return node.kind === 'feature' || node.kind === 'loose' || node.kind === 'hosted' || node.kind === 'terminals'
-    ? node.title
-    : undefined
-}
-
 function ticketClicked(event: MouseEvent): void {
   if (node.value.kind !== 'ticket') return
   event.stopPropagation()
@@ -105,16 +110,16 @@ function ticketClicked(event: MouseEvent): void {
 <template>
   <li
     role="treeitem"
-    class="row"
+    class="row side-row"
     :class="kindClass"
-    :tabindex="active ? 0 : -1"
+    :tabindex="tabindex"
     :aria-level="row.depth + 1"
     :aria-setsize="row.siblings"
     :aria-posinset="row.position"
     :aria-expanded="row.expanded"
-    :aria-current="current ? 'true' : undefined"
+    :aria-current="ariaCurrent"
     :data-key="node.key"
-    :aria-busy="busy ? 'true' : undefined"
+    :aria-busy="ariaBusy"
     :style="{ '--depth': row.depth }"
   >
     <span class="chevron" aria-hidden="true">
@@ -122,8 +127,8 @@ function ticketClicked(event: MouseEvent): void {
         <path :d="chevronPath" />
       </svg>
     </span>
-    <AppIcon v-if="node.kind === 'shell'" name="terminal" class="shell-icon" />
-    <span class="title" :title="headingTitle(node)">
+    <AppIcon v-if="node.kind === 'shell'" name="terminal" class="shell-icon small" />
+    <span class="title">
       <template v-if="entryTitle !== undefined">
         <MarkedText :text="entryTitle" :query="query" />
         <span v-if="sessionSuffix" class="in-field-label"> · {{ sessionSuffix }}</span>
@@ -141,30 +146,37 @@ function ticketClicked(event: MouseEvent): void {
     </span>
     <span v-if="busy" class="busy-label"><span class="spinner" aria-hidden="true"></span>{{ busy }}</span>
     <span v-if="dotClass" :class="dotClass" aria-hidden="true"></span>
+    <button
+      v-if="node.kind === 'terminals'"
+      type="button"
+      class="icon-button add-terminal"
+      :aria-label="t.environment.shell.newTerminal"
+      :title="t.environment.shell.newTerminal"
+      @click.stop="emit('new-terminal')"
+    >
+      <AppIcon name="plus" />
+    </button>
   </li>
 </template>
 
 <style scoped>
-/* Die Zeile wie im Explorer: gemeinsame Regel in styles/components.css. Hier nur die feste Höhe. */
+/* Darstellung der Zeile: gemeinsame Regel in styles/components.css. */
 .row {
   height: 30px;
+  margin-bottom: 1px;
 }
 
-.row:hover {
-  background: var(--hover);
+.row.kind-terminals {
+  padding-inline-end: var(--sidebar-action-inset);
 }
 
-.row.current {
-  background: var(--selected);
+.add-terminal {
+  width: 26px;
+  height: 26px;
 }
 
-.row:focus {
-  outline: none;
-}
-
-.row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.add-terminal:hover:not(:disabled) {
+  background: transparent;
 }
 
 .chevron {
@@ -255,29 +267,15 @@ function ticketClicked(event: MouseEvent): void {
 
 .shell-icon {
   flex: none;
-  width: 14px;
-  height: 14px;
   color: var(--hidden);
 }
 
-.entry-ended .dot {
+.entry-ended .dot:not(.group-dot) {
   background: var(--hidden);
 }
 
-@media (forced-colors: active) {
-  /* Der Punkt ist das einzige sichtbare Zeichen des Status: Er behält seine Farbe. */
-  .dot {
-    forced-color-adjust: none;
-  }
-
-  .row.current {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
-  }
-
-  .row:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
+/* Der Punkt einer Überschrift fasst zusammen und bleibt ruhig; nur die Session selbst atmet. */
+.status-dot.group-dot {
+  animation: none;
 }
 </style>

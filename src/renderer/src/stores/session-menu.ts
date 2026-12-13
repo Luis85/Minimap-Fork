@@ -10,10 +10,12 @@ import {
 import { renameBlock, type Session, type SessionMenuChoice } from '../../../shared/session'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
+import { useItemDetail } from '../composables/use-item-detail'
 import { m } from '../composables/use-i18n'
 import { titleOf } from '../sessions/status'
 import { useDialogsStore } from './dialogs'
 import { useNoticesStore, type PendingStop } from './notices'
+import { useRightSidebarStore } from './right-sidebar'
 import { useStartupStore } from './startup'
 import { stopOption, useTerminalsStore } from './terminals'
 import { useViewStore } from './view'
@@ -35,6 +37,8 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
   const startup = useStartupStore()
   const board = useWorkflowStateStore()
   const view = useViewStore()
+  const sidebar = useRightSidebarStore()
+  const { openSession: openDetail } = useItemDetail()
   let requestId = 0
 
   /** Rückfrage und Meldungen kommen vom Hauptprozess. */
@@ -84,6 +88,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
       openable: canOpen(session) || terminals.openIds.includes(session.id),
       // Nur, was in keinem Feld steht (app-rahmen/39).
       canOpenBeside: canOpenBeside({ openable: canOpen(session), inField: view.sessionsInPanes.has(session.id) }),
+      canMoveToSidebar: sidebar.canMoveSession(session),
       renameBlocked: renameBlock(session, m()),
       ended: session.location === 'nowhere',
       resuming: terminals.resuming.has(session.id),
@@ -120,7 +125,8 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
       // In der Leseansicht ist auch die Meldung zu sehen, falls es scheitert. Sie ersetzt nur das
       // aktive Feld, wie ein Klick auf die Kachel; eine behaltene Anordnung kommt dabei zurück (app-rahmen/43).
       void terminals.openSession(session).then(() => terminals.resume(sessionId))
-    } else if (action === 'session-open') void terminals.openSession(session)
+    } else if (action === 'session-open') void openDetail(session)
+    else if (action === 'session-right-sidebar') void sidebar.showSession(session)
   }
 
   function showProgress(progress: SessionProgress): void {

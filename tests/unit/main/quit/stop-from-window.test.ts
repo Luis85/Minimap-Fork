@@ -53,7 +53,7 @@ function dependencies(host: 'win32' | 'darwin') {
     scopeOf: scopes.scopeOf,
     terminals: {
       ...createTerminals({
-        platform: { claudeTerminal: () => ({ file: 'claude', args: [], env: {}, startMarker: null }) },
+        attachSession: () => ({ file: 'claude', args: [], env: {}, startMarker: null }),
         pty: fakePtyPort().port,
         log: { info: vi.fn() },
         scopeOf: scopes.scopeOf
@@ -98,14 +98,25 @@ describe('Beenden aus einem Fenster', () => {
     expect(deps.platform.runClaude).not.toHaveBeenCalled()
   })
 
-  it('meldet eine schon beendete Session nur neu', async () => {
+  it('meldet eine schon beendete Session neu und widerruft den offenen Attach-Wunsch', async () => {
     const deps = dependencies('darwin')
     deps.listedNow.mockResolvedValue(undefined)
     const progress = vi.fn()
+    let finishLookup!: (value: undefined) => void
+    const lookup = new Promise<undefined>((resolve) => (finishLookup = resolve))
+    const check = vi.fn(async () => false as const)
+    const opening = deps.terminals.attachSession(id, { cols: 80, rows: 24 }, owner, {
+      lookUp: () => lookup,
+      check
+    })
 
     await expect(stopFromWindow(deps, id, 'Entwurf', owner, progress)).resolves.toEqual({ ok: true, stopped: true })
     expect(askStop).not.toHaveBeenCalled()
     expect(progress).not.toHaveBeenCalled()
+    await expect(opening).resolves.toEqual({ ok: true, attached: false })
+    finishLookup(undefined)
+    await lookup
+    expect(check).not.toHaveBeenCalled()
     expect(deps.schedulePush).toHaveBeenCalledOnce()
     expect(deps.platform.runClaude).not.toHaveBeenCalled()
   })

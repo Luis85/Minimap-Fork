@@ -7,6 +7,8 @@ export const dialogs = {
   diagnostics: {
     startFailed: 'Die Aufzeichnung ließ sich nicht starten.',
     stopFailed: 'Die Aufzeichnung ließ sich nicht vollständig speichern.',
+    traceExportPending: 'Eine Chromium-Aufzeichnung wird noch gespeichert.',
+    traceExportTimeout: 'Chromium hat den Trace nicht innerhalb der Frist gespeichert.',
     folderFailed: 'Der Diagnoseordner ließ sich nicht öffnen.',
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
@@ -22,6 +24,12 @@ export const dialogs = {
     detail: (reason: string, logFolder: string) => `${reason}\n\nProtokoll: ${logFolder}`
   },
   quit: {
+    inboxClosing: (count: number) =>
+      count === 1 ? '1 Inbox-Turn wird beendet.' : `${count} Inbox-Turns werden beendet.`,
+    inboxQuit: (count: number) =>
+      count === 1
+        ? '1 Inbox-Turn wird beendet. Minimap beenden?'
+        : `${count} Inbox-Turns werden beendet. Minimap beenden?`,
     stillRunning: (count: number) =>
       count === 1 ? 'Minimap beenden? 1 Session arbeitet noch.' : `Minimap beenden? ${count} Sessions arbeiten noch.`,
     stillRunningDetail:

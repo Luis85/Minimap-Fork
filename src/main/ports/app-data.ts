@@ -14,13 +14,18 @@ export const APP_FILES = {
   startedFrom: 'started-from.json',
   automaticSessions: 'automatic-sessions.json',
   layouts: 'layouts.json',
+  workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
   autopilot: 'autopilot.json',
-  autopilotRuns: 'autopilot-runs.json'
+  autopilotRuns: 'autopilot-runs.json',
+  inboxDrafts: 'inbox-drafts.json'
 } as const
 
 export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]
+
+/** Für Aufrufer, die nur bei einer belegbar leeren Datei einen neuen Stand annehmen dürfen. */
+type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: Record<string, unknown> }
 
 /**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie
@@ -28,12 +33,18 @@ export type AppFile = (typeof APP_FILES)[keyof typeof APP_FILES]
  * ohne `version` gilt als Fassung 1. Gültiges JSON in anderer Form (Liste, Zahl, `null`)
  * gilt wie eine Datei, die kein JSON ist.
  */
+type CheckedAppData = { ok: true; value: unknown } | { ok: false; reason: 'corrupt' | 'unsupported-version' }
+
 export interface AppData {
   /**
    * Der Inhalt der Datei, ohne `version`; `undefined`, wenn es sie nicht gibt oder sie kein JSON enthält.
    * Ist sie nicht lesbar, wirft der Aufruf: Nicht lesbar heißt nicht leer.
    */
   read(file: AppFile): unknown
+  /** Unterscheidet fehlende von unlesbaren, kaputten oder neueren Dateien. */
+  inspect(file: AppFile): AppDataRead
+  /** Wie read, unterscheidet aber eine fehlende Datei von kaputten oder neueren Daten. */
+  readChecked(file: AppFile): CheckedAppData
   /**
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.
    * Lesen, Ändern und Schreiben laufen ohne Unterbrechung: Zwei Schreiber derselben Datei
@@ -44,7 +55,8 @@ export interface AppData {
   /**
    * Liest die Datei (`undefined`, wenn es sie nicht gibt oder sie kein JSON enthält), ruft `change`
    * mit dem Inhalt auf und ersetzt die Datei durch das Ergebnis, in einem Zug.
-   * Eine Datei mit neuerer `version` bleibt unverändert; `change` läuft dann nicht.
+   * `undefined` als Ergebnis von `change` schreibt keinen neuen Inhalt. Eine Datei mit neuerer
+   * `version` bleibt unverändert; `change` läuft dann nicht.
    */
   update(file: AppFile, change: (current: unknown) => unknown): void
 }

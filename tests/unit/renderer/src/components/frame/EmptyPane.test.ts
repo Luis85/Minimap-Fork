@@ -25,7 +25,7 @@ describe('EmptyPane (app-rahmen/38)', () => {
     expect(wrapper.get('h1').text()).toBe('Leeres Feld')
     expect(wrapper.get('.question').text()).toBe('Was soll hier stehen?')
     expect(wrapper.findAll('.choices button').map((button) => button.text())).toEqual([
-      'Session wählen',
+      'Session oder Terminal wählen',
       'Neue Session',
       'Neues Terminal',
       'Datei wählen'
@@ -33,11 +33,11 @@ describe('EmptyPane (app-rahmen/38)', () => {
     expect(wrapper.get('button.close-pane').attributes('aria-label')).toBe('Feld schließen')
   })
 
-  it('„Session wählen“ öffnet das Raster-Popup für dieses Feld und macht es aktiv', async () => {
+  it('„Session oder Terminal wählen“ öffnet das Raster-Popup für dieses Feld und macht es aktiv', async () => {
     const { wrapper, mainView } = mountEmpty()
     await wrapper.get('button.choose-session').trigger('click')
     expect(mainView.activePane).toBe('p2')
-    expect(useDragStore().pickerFor).toEqual({ pane: 'p2', mode: 'into' })
+    expect(useDragStore().pickerFor).toEqual({ pane: 'p2', mode: 'into', owner: mainView.restorations })
   })
 
   it('„Neues Terminal“ füllt dieses Feld mit einer neuen Shell und macht es aktiv (terminal/42)', async () => {
@@ -74,6 +74,23 @@ describe('EmptyPane (app-rahmen/38)', () => {
     void mainView.navigate({ type: 'close', pane: 'p1' })
     await wrapper.vm.$nextTick()
     expect(wrapper.find('button.close-pane').exists()).toBe(false)
+  })
+
+  it('sperrt das Feld im Menü, ersetzt das ✕ durch das Schloss und entsperrt es per Klick', async () => {
+    const { wrapper, mainView } = mountEmpty()
+    await wrapper.get('button.pane-more').trigger('click')
+    const lock = wrapper.findAll('[role="menuitem"]').find((item) => item.text() === 'Feld sperren')
+    expect(lock).toBeDefined()
+    await lock!.trigger('click')
+    expect(wrapper.find('button.close-pane').exists()).toBe(false)
+    const unlock = wrapper.get('button.unlock-pane')
+    expect(unlock.attributes('aria-label')).toBe('Feld entsperren')
+    await mainView.navigate({ type: 'close-pane', pane: 'p2' })
+    expect(mainView.panes.map(({ id }) => id)).toEqual(['p1', 'p2'])
+    await unlock.trigger('click')
+    await wrapper.get('button.close-pane').trigger('click')
+    expect(mainView.panes.map(({ id }) => id)).toEqual(['p1'])
+    wrapper.unmount()
   })
 })
 

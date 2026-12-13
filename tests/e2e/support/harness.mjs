@@ -18,7 +18,8 @@ if (!root) throw new Error('Starte die Suite mit npm run test:e2e.')
 /** Das Verzeichnis dieses Laufs (Testprofil, Projekte, Protokolle); der Läufer setzt es. */
 export const e2eRoot = root
 const stage = process.env.MINIMAP_E2E_STAGE ?? 'fake'
-const real = stage === 'real'
+/** Die Messung (terminal/62) läuft wie die zweite Stufe mit der echten Plattform. */
+const real = stage === 'real' || stage === 'latenz'
 
 /** Wie bisher `waitforTimeout`: so lange warten Selektoren und `waitUntil`. */
 export const defaultTimeout = 10_000
@@ -40,7 +41,10 @@ function definedEnvironment() {
 
 /** Startet Minimap mit dem Testprofil, wie zuvor der Electron-Dienst von WebdriverIO. */
 async function launch() {
-  const entry = resolve(import.meta.dirname, `../../../${real ? 'out-e2e-real' : 'out-e2e'}/main/index.js`)
+  // MINIMAP_E2E_OUT: ein anderer Bau, etwa für den Vergleich zweier Fassungen bei der Messung.
+  const out =
+    process.env.MINIMAP_E2E_OUT ?? resolve(import.meta.dirname, `../../../${real ? 'out-e2e-real' : 'out-e2e'}`)
+  const entry = join(out, 'main', 'index.js')
   session.launchedAt = Date.now()
   const app = await _electron.launch({
     args: [entry, `--user-data-dir=${join(e2eRoot, 'profile')}`, '--force-device-scale-factor=1'],
@@ -64,8 +68,23 @@ async function shutdown() {
   pressed.keys.clear()
   pressed.buttons.clear()
   if (!app) return
-  const process = app.process()
-  await answerQuitQuestion(app)
+  let process
+  try {
+    process = app.process()
+  } catch {
+    // Nach einem Absturz des Hauptprozesses ist auch die Verbindung fort: nichts mehr zu beenden.
+    return
+  }
+  // Ein abgestürzter Hauptprozess (`host.process.crashMain`) ist fort: nichts zu fragen, nichts zu schließen.
+  const ended = () => process.exitCode !== null || process.signalCode !== null
+  if (ended()) return
+  try {
+    await answerQuitQuestion(app)
+  } catch (error) {
+    // Endete er erst währenddessen, gibt es nichts mehr zu beenden.
+    if (ended()) return
+    throw error
+  }
   const closed = app.close().then(
     () => true,
     () => false
@@ -207,7 +226,14 @@ export async function clickClosingWindow(locator) {
 export const launchedAt = () => session.launchedAt
 
 /** Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`). */
-export async function restartApp() {
+export async function restartApp({ afterCrash = false } = {}) {
+  if (afterCrash) {
+    const process = electronApp().process()
+    await waitUntil(() => process.exitCode !== null || process.signalCode !== null, {
+      timeout: 20_000,
+      timeoutMsg: 'Der absichtlich abgestürzte Hauptprozess wurde nicht beendet.'
+    })
+  }
   await shutdown()
   await launch()
 }

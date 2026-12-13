@@ -4,7 +4,7 @@ import type { FolderList } from '../../../../shared/new-session'
 import { fuzzyMatches } from '../../explorer/fuzzy'
 import { useCombobox } from '../../composables/use-combobox'
 import { useMessages } from '../../composables/use-i18n'
-import { fieldText, hitsNote, listAria, SHOWN_FOLDER_HITS } from '../../search/folder-search-logic'
+import { fieldText, hitsHints, listAria, SHOWN_FOLDER_HITS, type HitsHint } from '../../search/folder-search-logic'
 import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
@@ -20,19 +20,26 @@ const folder = defineModel<string>({ required: true })
 const SHOWN_HITS = SHOWN_FOLDER_HITS
 const t = useMessages()
 
-const { query, highlighted, invalid, listOpen, hits, open, escape, pick, move, enter, focus, blur, settle } =
-  useCombobox(
-    (words) => (props.list ? fuzzyMatches(props.list.folders, words, SHOWN_HITS) : []),
-    (path: string) => (folder.value = path),
-    useTemplateRef('field'),
-    useTemplateRef('options')
-  )
+const { query, highlighted, listOpen, hits, pick, settle, fieldBinding } = useCombobox(
+  (words) => (props.list ? fuzzyMatches(props.list.folders, words, SHOWN_HITS) : []),
+  (path: string) => (folder.value = path),
+  useTemplateRef('field'),
+  useTemplateRef('options')
+)
 
 function label(path: string): string {
   return path || t.value.files.folderSearch.wholeEnvironment(props.environmentName)
 }
 
+const hints = computed(() => (props.list ? hitsHints(hits.value.length, props.list.truncated) : []))
+function hintText(kind: HitsHint['kind']): string {
+  const words = t.value.files.folderSearch
+  if (kind === 'noMatch') return words.noMatch
+  return kind === 'firstHits' ? words.firstHits(SHOWN_HITS) : words.tooManyFolders
+}
+
 const listAriaState = computed(() => listAria(listOpen.value, !!props.list, hits.value.length, highlighted.value))
+const binding = fieldBinding(() => listAriaState.value)
 const placeholder = computed(() => (query.value === undefined ? '' : t.value.files.folderSearch.placeholder))
 
 defineExpose({ settle })
@@ -42,30 +49,13 @@ defineExpose({ settle })
   <div class="search">
     <input
       ref="field"
+      v-bind="binding"
       :value="fieldText(query, label(folder))"
-      type="text"
-      role="combobox"
       :aria-label="t.files.folderSearch.field"
-      :aria-expanded="listOpen"
-      :aria-controls="listAriaState.controls"
-      :aria-activedescendant="listAriaState.activeDescendant"
-      :aria-describedby="listAriaState.describedBy"
-      :aria-invalid="invalid"
-      aria-autocomplete="list"
-      autocomplete="off"
-      spellcheck="false"
       :placeholder="placeholder"
-      @input="query = ($event.target as HTMLInputElement).value"
-      @focus="focus"
-      @click="open"
-      @blur="blur"
-      @keydown.down.prevent="move(1)"
-      @keydown.up.prevent="move(-1)"
-      @keydown.enter.exact.prevent="!$event.isComposing && enter()"
-      @keydown.esc="escape"
     />
     <!-- Ohne „prevent“ nähme der Klick dem Feld den Fokus, und die Liste ginge zu. -->
-    <div v-if="listOpen" class="results" @mousedown.prevent>
+    <div v-if="listOpen" class="combobox-results" @mousedown.prevent>
       <LoadingNotice v-if="!list" id="folder-search-hint" class="hint" :label="t.files.folderSearch.reading" />
       <template v-else>
         <ul id="folder-hits" role="listbox" :aria-label="t.files.folderSearch.hits">
@@ -82,14 +72,8 @@ defineExpose({ settle })
             <AppIcon name="folder" /> <span class="hit-name">{{ label(hit) }}</span>
           </li>
         </ul>
-        <p v-if="hitsNote(hits.length) === 'noMatch'" id="folder-search-hint" class="hint" role="status">
-          {{ t.files.folderSearch.noMatch }}
-        </p>
-        <p v-else-if="hitsNote(hits.length) === 'firstHits'" class="hint">
-          {{ t.files.folderSearch.firstHits(SHOWN_HITS) }}
-        </p>
-        <p v-if="list.truncated" class="hint">
-          {{ t.files.folderSearch.tooManyFolders }}
+        <p v-for="hint in hints" :id="hint.id" :key="hint.kind" class="hint" :role="hint.role">
+          {{ hintText(hint.kind) }}
         </p>
       </template>
     </div>
@@ -104,27 +88,6 @@ defineExpose({ settle })
 input {
   width: 100%;
   box-sizing: border-box;
-}
-
-/* Über den Feldern darunter. */
-.results {
-  position: absolute;
-  z-index: 1;
-  top: 100%;
-  right: 0;
-  left: 0;
-  max-height: min(220px, 35vh);
-  margin-top: 4px;
-  overflow: auto;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
-}
-
-ul {
-  margin: 0;
-  padding: 4px;
-  list-style: none;
 }
 
 li {

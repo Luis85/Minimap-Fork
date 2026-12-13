@@ -14,11 +14,30 @@ function watchConsole(page) {
   const problems = []
   page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`))
   page.on('console', (message) => {
-    if (message.type() === 'warning' && knownWarnings.some((known) => known.test(message.text()))) return
-    if (message.type() === 'error' || message.type() === 'warning')
-      problems.push(`${message.type()}: ${message.text()}`)
+    if (isProblem(message.type(), message.text())) problems.push(`${message.type()}: ${message.text()}`)
   })
   return { expectQuiet: () => expect(problems).toEqual([]) }
+}
+
+/** Fehler und Warnungen zählen, außer den bekannten Warnungen fremder Bibliotheken. */
+function isProblem(type, text) {
+  if (type === 'warning') return !knownWarnings.some((known) => known.test(text))
+  return type === 'error'
+}
+
+/** Die Maße von Knopf, Menü und Fenster; ohne eines davon scheitert der Test. */
+async function measured(toggle, menu, page) {
+  const button = await toggle.boundingBox()
+  const box = await menu.locator('xpath=..').boundingBox()
+  const viewport = page.viewportSize()
+  if (!button || !box || !viewport) throw new Error('Knopf, Menü oder Fenstergröße ohne Maße')
+  return { button, box, viewport }
+}
+
+/** Unter dem Knopf (4px Abstand), oder bei knappem Platz darüber. */
+function besideVertically(box, button) {
+  const below = Math.abs(box.y - (button.y + button.height + 4)) <= 2
+  return below || Math.abs(box.y + box.height - (button.y - 4)) <= 2
 }
 
 test('Umgebungsansicht mit Sessions und Explorer', async ({ page }) => {
@@ -41,13 +60,88 @@ test('Startseite ohne Umgebung', async ({ page }) => {
   console_.expectQuiet()
 })
 
+test('Alle Sessions wechselt zwischen Karten und Tabelle mit demselben Statusfilter', async ({ page }) => {
+  const console_ = watchConsole(page)
+  await page.goto('/')
+  const cards = page.getByRole('button', { name: 'Karten', exact: true })
+  const tableButton = page.getByRole('button', { name: 'Tabelle', exact: true })
+  await expect(cards).toHaveAttribute('aria-pressed', 'true')
+
+  const running = page.getByRole('button', { name: /3 laufen/ })
+  await running.click()
+  await tableButton.press('Enter')
+  await expect(tableButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(tableButton).toBeFocused()
+  await expect(running).toHaveAttribute('aria-pressed', 'true')
+  const table = page.getByRole('table', { name: 'Alle Sessions' })
+  await expect(table.getByRole('columnheader', { name: 'Status' })).toBeVisible()
+  const board = table.getByRole('button', { name: 'Board aufräumen', exact: true })
+  await expect(board).toBeVisible()
+  await expect(table.getByRole('button', { name: 'Anmeldung prüfen', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Neues Terminal' })).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(table.getByRole('button', { name: 'Anmeldung prüfen', exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await table.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+  await expect(board).toBeVisible()
+  await board.press('Enter')
+  await expect(page.getByRole('group', { name: 'Detailansicht', exact: true })).toBeVisible()
+  console_.expectQuiet()
+})
+
+test('Detailansicht aus der Übersicht oder Seitenleiste und zurück zum Workspace', async ({ page }) => {
+  const console_ = watchConsole(page)
+  await page.goto('/')
+  const detail = page.getByRole('group', { name: 'Detailansicht', exact: true })
+  await page.locator('.open-session').filter({ hasText: 'Anmeldung prüfen' }).click()
+  await expect(detail.locator('section.field')).toBeVisible()
+  await page.getByRole('button', { name: 'Daneben', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: 'Daneben öffnen' })
+  await picker.getByText('Board aufräumen', { exact: true }).click()
+  await picker.getByRole('button', { name: 'Rechts öffnen' }).click()
+  const workspace = page.getByRole('group', { name: 'Workspace', exact: true })
+  await expect(workspace.locator('section.field')).toHaveCount(2)
+
+  await page.getByRole('tab', { name: 'Work', exact: true }).click()
+  const workspaceButton = page.getByRole('button', { name: 'Workspace 2', exact: true })
+  await expect(workspaceButton.locator('..')).toHaveCSS('margin-bottom', '1px')
+  await expect(workspaceButton).toHaveAttribute('aria-current', 'page')
+  const boardSession = page.getByRole('treeitem', { name: /Board aufräumen/ })
+  await expect(boardSession).toHaveCSS('margin-bottom', '1px')
+  await boardSession.click()
+  await expect(detail.locator('section.field')).toBeVisible()
+  await expect(workspace).toBeHidden()
+  await workspaceButton.click()
+  await expect(workspace.locator('section.field')).toHaveCount(2)
+  await expect(detail).toBeHidden()
+
+  await page.getByRole('tab', { name: 'Dateien', exact: true }).click()
+  await page.getByRole('treeitem', { name: 'README.md' }).click()
+  await expect(detail.locator('.file-preview')).toBeVisible()
+  await expect(workspace).toBeHidden()
+  await page.setViewportSize({ width: 900, height: 660 })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.getByRole('tab', { name: 'Work', exact: true }).click()
+  await expect(workspaceButton).toBeVisible()
+
+  await page.getByRole('button', { name: /^Alle Sessions/ }).click()
+  await page.locator('.open-session').filter({ hasText: 'Board aufräumen' }).click()
+  await expect(detail.locator('section.field')).toBeVisible()
+  await expect(workspace).toBeHidden()
+  await page.getByRole('button', { name: /^Alle Sessions/ }).click()
+  await page.getByRole('button', { name: 'Workspace öffnen', exact: true }).click()
+  await expect(workspace.locator('section.field')).toHaveCount(2)
+  console_.expectQuiet()
+})
+
 test('Board mit Tickets', async ({ page }) => {
   const console_ = watchConsole(page)
   await page.goto('/')
-  await page.getByRole('tab', { name: 'Sessions' }).click()
+  await page.getByRole('tab', { name: 'Work', exact: true }).click()
   await page.getByRole('button', { name: 'Feature Backlog' }).click()
   await page.getByText('Wie sich Nutzer anmelden.').click()
-  await expect(page.getByText('Formular bauen')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Formular bauen' })).toBeVisible()
   await expect(page.getByText('Fehler bei leerem Namen')).toBeVisible()
   console_.expectQuiet()
 })
@@ -68,7 +162,7 @@ test('Statusmenü eines Tickets steht am Knopf, Rückfall erzwungen (technik/145
   })
   const console_ = watchConsole(page)
   await page.goto('/')
-  await page.getByRole('tab', { name: 'Sessions' }).click()
+  await page.getByRole('tab', { name: 'Work', exact: true }).click()
   await page.getByRole('button', { name: 'Feature Backlog' }).click()
   await page.getByText('Wie sich Nutzer anmelden.').click()
   await page.getByText('Fehler bei leerem Namen').click()
@@ -78,14 +172,8 @@ test('Statusmenü eines Tickets steht am Knopf, Rückfall erzwungen (technik/145
   const menu = page.getByRole('menu')
   await expect(menu).toBeVisible()
   expect(await page.evaluate(() => globalThis.CSS.supports('anchor-name', '--a'))).toBe(false)
-  const button = await toggle.boundingBox()
-  const box = await menu.locator('xpath=..').boundingBox()
-  const viewport = page.viewportSize()
-  if (!button || !box || !viewport) throw new Error('Knopf, Menü oder Fenstergröße ohne Maße')
-  // Unter dem Knopf (4px Abstand), oder bei knappem Platz darüber.
-  const below = Math.abs(box.y - (button.y + button.height + 4)) <= 2
-  const above = Math.abs(box.y + box.height - (button.y - 4)) <= 2
-  expect(below || above).toBe(true)
+  const { button, box, viewport } = await measured(toggle, menu, page)
+  expect(besideVertically(box, button)).toBe(true)
   // Waagerecht: an der linken Kante des Knopfs, oder bei knappem Platz nach links gerückt, aber im Fenster und am Knopf.
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)

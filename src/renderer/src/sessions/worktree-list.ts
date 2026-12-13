@@ -6,7 +6,8 @@
  */
 import { listed } from '../../../shared/explorer-delete'
 import { cleanUpOffered } from '../../../shared/git/worktree-cleanup'
-import type { WorktreeOwner, WorktreeView } from '../../../shared/git/worktrees'
+import { worktreeRootOf, type WorktreeOwner, type WorktreeView } from '../../../shared/git/worktrees'
+import type { PathPlatform } from '../../../shared/path-containment'
 import type { Session } from '../../../shared/session'
 import { rasterRank } from './raster-tiles'
 
@@ -41,6 +42,22 @@ export function sessionsIn(sessions: readonly Session[] | undefined, path: strin
 }
 
 /**
+ * Die Terminals im Ordner `path` wie bei `sessionsIn`: Ein Terminal gehört zum
+ * innersten Worktree seines Startordners (`roots`), sonst zum Hauptordner
+ * (`null`), auch solange sein Ordner noch nicht bekannt ist.
+ */
+export function shellsIn<T extends { folder?: string | undefined }>(
+  shells: readonly T[],
+  path: string | null,
+  roots: readonly string[],
+  platform: PathPlatform
+): T[] {
+  return shells.filter(
+    (shell) => (shell.folder === undefined ? null : (worktreeRootOf(shell.folder, roots, platform) ?? null)) === path
+  )
+}
+
+/**
  * Die Sessions im Reiter: höchstens zwei, die dringendste zuerst wie im Raster,
  * bei gleichem Status die zuletzt aktive. `more`: so viele stehen nur in der
  * Ansicht des Worktrees.
@@ -68,4 +85,17 @@ export function ownerParts(
 /** „Aufräumen“ anbieten (Q17): zusammengeführt, also auch sauber, und keine Session läuft darin (`cleanUpOffered`). */
 export function cleanable(worktree: Pick<WorktreeView, 'state'>, running: readonly Session[]): boolean {
   return cleanUpOffered(worktree.state, running.length)
+}
+
+/**
+ * Der leere Zustand unter dem Hauptordner: keine Treffer, solange nichts sichtbar ist;
+ * ohne Suche und ohne Worktrees „keine Worktrees“; sonst keiner.
+ */
+export function worktreeListEmpty(
+  visibleCount: number,
+  searching: boolean,
+  worktreeCount: number
+): 'noMatch' | 'none' | undefined {
+  if (!visibleCount) return 'noMatch'
+  return !searching && !worktreeCount ? 'none' : undefined
 }

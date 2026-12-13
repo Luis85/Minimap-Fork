@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { session } from '../../../builders'
-import { cardTitle, isNewBlocked, isUnavailable, openHereIds } from '@src/renderer/src/sessions/session-picker'
+import {
+  blockReason,
+  cardTitle,
+  isNewBlocked,
+  isUnavailable,
+  openHereIds
+} from '@src/renderer/src/sessions/session-picker'
 
 describe('Welche Sessions hier offen sind', () => {
   it('nimmt alle Felder und lässt Leeres weg', () => {
@@ -67,5 +73,13 @@ describe('Neue Session und neues Terminal im Fenster „Daneben“ (terminal/56)
     ['shell', 'claudePending', false]
   ] as const)('%s bei Sperre %s ist gesperrt: %s', (what, block, blocked) => {
     expect(isNewBlocked(what, block)).toBe(blocked)
+  })
+})
+
+describe('Grund einer gesperrten Karte', () => {
+  it('nennt zuerst, dass die Session schon offen ist, dann den unbekannten Ort', () => {
+    expect(blockReason({ openHere: true, unavailable: true })).toBe('alreadyOpen')
+    expect(blockReason({ openHere: false, unavailable: true })).toBe('locationUnknown')
+    expect(blockReason({ openHere: false, unavailable: false })).toBeUndefined()
   })
 })
