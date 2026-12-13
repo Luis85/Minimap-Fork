@@ -130,16 +130,6 @@ describe('Sessions am Feature im Session-Baum (sessions/54)', () => {
     expect(nodes[0]).toMatchObject({ activity: 'needs-you' })
   })
 
-  it('die Suche nach dem Feature zeigt alle seine Sessions, die nach einer Session nur sie', () => {
-    const input = {
-      sessions: [session('a', { title: 'Erste' }), session('b', { title: 'Zweite' })],
-      features: [{ id: sid('alpha'), title: 'Alpha', sessions: sids('a', 'b') }]
-    }
-    expect(outline(build({ ...input, query: 'alpha' }))).toEqual(['feature:f:alpha', '  session:s:a', '  session:s:b'])
-    expect(outline(build({ ...input, query: 'zweite' }))).toEqual(['feature:f:alpha', '  session:s:b'])
-    expect(build({ ...input, query: 'nichts' })).toEqual([])
-  })
-
   it('Nachkommen bleiben unter ihrer startenden Session, auch wenn sie am Feature hängen', () => {
     const nodes = build({
       sessions: [session('a'), session('kind', { startedFrom: sid('a') })],
@@ -162,7 +152,7 @@ describe('Verknüpfen durch Ziehen (sessions/54, sessions/55)', () => {
     features: [{ id: 'alpha', title: 'Alpha' }],
     tickets: [ticket('01', 'alpha', ['am-ticket']), ticket('02', 'alpha', ['auch-am-ticket'])]
   })
-  const rows = visibleRows(nodes, { collapsed: new Set(), openFolds: new Set([`fold:${LOOSE_KEY}`]), searching: false })
+  const rows = visibleRows(nodes, { collapsed: new Set(), openFolds: new Set([`fold:${LOOSE_KEY}`]) })
   const row = (key: string) => rows.find(({ node }) => node.key === key)!
 
   it('ziehen lassen sich alle obersten Sessions, auch verknüpfte, beendete und die in anderer App', () => {

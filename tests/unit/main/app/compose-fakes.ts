@@ -27,6 +27,7 @@ import type { AppWindows, WindowParts } from '@src/main/windows/windows'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeSystemHost } from '@tests/unit/fake-system-host'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
+import { fakeTextSearch } from '@tests/fakes/text-search'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
 export const started = { order: [] as string[], pages: [] as unknown[] }
@@ -68,7 +69,7 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
 function fakeMenu(_parts: MenuParts) {
   started.order.push('menü')
   host.menus++
-  return { dispose: () => void host.menus-- }
+  return { dispose: () => void host.menus--, run: () => {}, recording: () => false }
 }
 
 /** Das native Menü und die Kontextmenüs (Port `MenuHost`): Hier geht kein Menü auf. */
@@ -238,6 +239,7 @@ export function parts(id: PlatformId = 'linux') {
     files: memoryFiles({}),
     inboxJournal: () => async () => ({ reason: 'unavailable' }),
     watcher: fakeFileWatcher(),
+    textSearch: fakeTextSearch(),
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),

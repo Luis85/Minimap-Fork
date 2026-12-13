@@ -158,7 +158,10 @@ watch(
 /** Liegt das Board vorn: Es ist zu sehen. Unter einem Overlay kommt die Taste gar nicht an (`useKeys`). */
 const boardInFront = (): boolean => !!page.value && page.value.offsetParent !== null
 
-/* Tasten im Board: N legt ein Ticket an, / springt in die Suche (Regeln in `boardTakesShortcut`). */
+/*
+ * Tasten im Board: N legt ein Ticket an, / springt in die Suche (Regeln in `boardTakesShortcut`).
+ * Strg+F springt auch aus einem Eingabefeld in die Suche, solange das Board vorn liegt (suche/07, Q13).
+ */
 const takes = (shortcut: 'board-filter' | 'board-new-ticket', { target }: KeyContext): boolean =>
   boardTakesShortcut(shortcut, {
     target: target instanceof HTMLElement ? target : undefined,
@@ -169,6 +172,10 @@ const takes = (shortcut: 'board-filter' | 'board-new-ticket', { target }: KeyCon
 useKeys({
   'board-filter': (context) => {
     if (!takes('board-filter', context)) return false
+    filters.value?.focus()
+  },
+  'board-search': () => {
+    if (!boardInFront()) return false
     filters.value?.focus()
   },
   'board-new-ticket': (context) => {

@@ -2,6 +2,8 @@
 import { watch, computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxNavigation, inboxShortcut } from '../../composables/use-inbox-navigation'
+import { useInboxChatOpen } from '../../composables/use-inbox-chat-open'
+import { useInboxChatOpenStore } from '../../stores/inbox-chat-open'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxViewStore } from '../../stores/inbox-view'
 import AppIcon from '../ui/AppIcon.vue'
@@ -41,6 +43,8 @@ const {
   back,
   details
 } = useInboxNavigation(root, conversation)
+useInboxChatOpen(ready, visible, conversation)
+const chatOpen = useInboxChatOpenStore()
 const profileDialog = ref<'list' | 'new'>()
 const editId = ref<string>()
 const grant = ref<InboxGrant>()
@@ -143,7 +147,7 @@ onMounted(() => {
   delay = setTimeout(() => {
     slow.value = true
   }, 300)
-  root.value?.querySelector('h1')?.focus({ preventScroll: true })
+  if (!chatOpen.request) root.value?.querySelector('h1')?.focus({ preventScroll: true })
 })
 onBeforeUnmount(() => clearTimeout(delay))
 </script>

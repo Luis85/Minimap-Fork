@@ -49,6 +49,20 @@ describe('Grenzen zwischen den Schichten', { timeout: 30_000 }, () => {
     expect(await findings(probe.chokidarAdapter, code)).toEqual([])
   })
 
+  it('lässt @vscode/ripgrep nur im Adapter des Ports TextSearch zu, auch in Tests (suche/06)', async () => {
+    const code = "import { rgPath } from '@vscode/ripgrep'\nexport const x = rgPath\n"
+    const lazy = "export const x = () => import('@vscode/ripgrep')\n"
+
+    for (const file of [probe.explorer, probe.app, probe.platformAdapter, probe.unitTest]) {
+      for (const text of [code, lazy]) {
+        expect(await findings(file, text)).toEqual([
+          expect.stringMatching(/@vscode\/ripgrep steht nur in src\/main\/adapters\/ripgrep/)
+        ])
+      }
+    }
+    for (const text of [code, lazy]) expect(await findings(probe.ripgrepAdapter, text)).toEqual([])
+  })
+
   it('lässt den chokidar-Adapter nur den Zusammenbau importieren, Typen alle (technik/167)', async () => {
     const code = "import { fileWatcher } from '../adapters/chokidar/file-watcher'\nexport const x = fileWatcher\n"
     const adapterCode = "import { fileWatcher } from '../chokidar/file-watcher'\nexport const x = fileWatcher\n"

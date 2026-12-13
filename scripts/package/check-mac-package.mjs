@@ -1,9 +1,10 @@
-// Prüft die App für Apple Silicon nach build:mac (technik/45 und 184).
+// Prüft die App für Apple Silicon nach build:mac (technik/45 und 184), dazu
+// ripgrep außerhalb des asar-Archivs (suche/06).
 // node scripts/package/check-mac-package.mjs [Pfad zu Minimap.app]
 import { accessSync, constants, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fuseProblems } from '../lib/fuses.mjs'
-import { inboxPackageProblems, macProgramPath, nodePtyVersionProblem } from '../lib/package-check.mjs'
+import { inboxPackageProblems, macProgramPath, nodePtyVersionProblem, ripgrepProgram } from '../lib/package-check.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const app = resolve(process.argv[2] ?? join(root, 'dist', 'mac-arm64', 'Minimap.app'))
@@ -37,6 +38,7 @@ const versionProblem = nodePtyVersionProblem(nodePty, wanted)
 if (versionProblem) problems.push(versionProblem)
 requireFile(join(native, 'pty.node'))
 requireFile(join(native, 'spawn-helper'), true)
+requireFile(ripgrepProgram(resources, 'darwin-arm64'), true)
 if (existsSync(prebuilds)) {
   const foreign = readdirSync(prebuilds).filter((name) => name !== 'darwin-arm64')
   if (foreign.length) problems.push(`Fremde Binärdateien im Paket: ${foreign.join(', ')}`)
@@ -47,4 +49,6 @@ if (problems.length) {
   for (const problem of problems) console.error(problem)
   process.exit(1)
 }
-console.log(`${program} enthält die vorgesehenen Fuses, app.asar, Lizenzen und node-pty ${wanted} für darwin-arm64.`)
+console.log(
+  `${program} enthält die vorgesehenen Fuses, app.asar, Lizenzen, node-pty ${wanted} für darwin-arm64 und ripgrep.`
+)

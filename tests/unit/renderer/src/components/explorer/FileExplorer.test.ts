@@ -43,7 +43,7 @@ describe('FileExplorer: Baum', () => {
 
   it('zeigt die Zeilen als Baum mit Ebene, Verweisen und dem Namen der Umgebung', async () => {
     const { wrapper } = await mountTree([folder('docs'), file('a.md', 'inside'), file('b.md')])
-    // Den Ordner trägt die Titelzeile (app-rahmen/31); „Datei suchen“ steht wieder hier, wie „Session suchen“ im anderen Reiter.
+    // Den Ordner trägt die Titelzeile (app-rahmen/31); „Datei suchen“ steht wieder hier (suche/04).
     expect(wrapper.find('.environment-name').exists()).toBe(false)
     expect(wrapper.find('.search-trigger').exists()).toBe(true)
     expect(tree(wrapper).attributes('aria-label')).toBe('Beispielprojekt')
@@ -182,7 +182,7 @@ describe('FileExplorer: Suche und Ziehen (dateien/23)', () => {
     // Oben, über dem Baum.
     expect(wrapper.html().indexOf('search-trigger')).toBeLessThan(wrapper.html().indexOf('role="tree"'))
     await trigger.trigger('click')
-    expect(dialogs.open?.kind === 'search').toBe(true)
+    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files' })
   })
 
   it('schreibt das Kürzel unter macOS mit Cmd', async () => {

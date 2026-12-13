@@ -89,7 +89,7 @@ async function openWorkspace() {
 
 async function chooseFile(index, name) {
   await find('button.choose-file', field(index)).click()
-  const search = find('dialog.file-search')
+  const search = find('dialog.app-search')
   await expect(find('input', search)).toBeFocused()
   await find('input', search).fill(name)
   await expect(find('[role="option"]', search).filter({ hasText: name })).toBeVisible()

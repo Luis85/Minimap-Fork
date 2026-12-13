@@ -4,6 +4,7 @@ import { activePaneElement } from '../frame/pane-element'
 import type { LineTarget } from '../preview/line-target'
 import { useDrawerStore } from '../stores/drawer'
 import { useExplorerStore } from '../stores/explorer'
+import { useRecentItemsStore } from '../stores/recent-items'
 import { useViewStore } from '../stores/view'
 
 /**
@@ -17,9 +18,12 @@ export function useOpenFile(): (path: string, target?: LineTarget, slot?: PaneId
   const mainView = useViewStore()
   const explorer = useExplorerStore()
   const drawer = useDrawerStore()
+  const recent = useRecentItemsStore()
   return async (path, target, slot) => {
     if (slot !== undefined) {
       if (!(await mainView.fillPane(slot, { kind: 'file', path }))) return
+      // `showFile` zählt schon von selbst (`use-recent-opens.ts`), das Feld der Wahl nicht.
+      recent.note('file', path)
     } else await mainView.showFile(path, target)
     explorer.reveal(path)
     drawer.close()

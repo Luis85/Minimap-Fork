@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { messagePreview } from '../../agent-inbox/lists'
-import { ref, computed, shallowRef, watch } from 'vue'
+import { ref, computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxViewStore } from '../../stores/inbox-view'
@@ -18,6 +19,8 @@ const memory = useInboxViewStore()
 const delivery = useInboxDelivery()
 const t = useMessages()
 const query = ref('')
+const searchField = useTemplateRef('searchField')
+const searchKey = useInboxSearchKey(searchField)
 const status = ref('')
 const order = computed(() => memory.preferences.order)
 function name(id: string) {
@@ -92,7 +95,17 @@ function open(threadId: string, messageId: string) {
 <template>
   <div class="jobs">
     <div class="controls">
-      <input type="search" v-model="query" :placeholder="t.inboxJobs.search" :aria-label="t.inboxJobs.search" />
+      <span class="search-field">
+        <input
+          ref="searchField"
+          type="search"
+          v-model="query"
+          :placeholder="t.inboxJobs.search"
+          :aria-label="t.inboxJobs.search"
+          :aria-keyshortcuts="searchKey.shortcuts"
+        />
+        <kbd v-if="!query" class="key-hint field-key" aria-hidden="true">{{ searchKey.label }}</kbd>
+      </span>
       <select v-model="status" :aria-label="t.inbox.filterLabel">
         <option value="">{{ t.inbox.filters.all }}</option>
         <option v-for="s in states" :key="s" :value="s">{{ label(s) }}</option>
@@ -195,16 +208,20 @@ select {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
 }
-input[type='search'] {
+.search-field {
   flex: 1 1 202px;
   max-width: min(100%, 260px);
+}
+input[type='search'] {
+  width: 100%;
+  padding-right: 64px;
 }
 @container inbox (max-width:560px) {
   .controls {
     gap: 6px;
     font-size: var(--text-m);
   }
-  .controls input {
+  .controls .search-field {
     flex-basis: 174px;
   }
 

@@ -10,7 +10,8 @@
  *   öffnet er die Schublade.
  * - In einer Umgebung über dem Arbeitsbereich der Umschalter des Ordners
  *   (`FolderSwitcher.vue`: Logo, Ordner, Branch), rechts
- *   „Projekt einrichten …“ und „Datei suchen“. Rechts davon zeichnet das System
+ *   „Projekt einrichten …“, dann die Lupe der Suche (auch auf der Startseite) und der
+ *   Knopf der rechten Seitenleiste. Rechts davon zeichnet das System
  *   die Fensterknöpfe (`titleBarOverlay`); die Zeile lässt ihnen Platz.
  * - Freie Stellen sind Ziehfläche, Bedienelemente nicht.
  *
@@ -24,6 +25,9 @@ import { useDomEvent } from '../../composables/use-dom-event'
 import { useWindowKey } from '../../composables/use-window-key'
 import { historyShortcut } from '../../frame/history-keys'
 import { useMessages } from '../../composables/use-i18n'
+import { useDialogsStore } from '../../stores/dialogs'
+import { keyLabel } from '../../../../shared/command-keys'
+import { commandKeys } from '../../../../shared/commands'
 import { useDrawerStore } from '../../stores/drawer'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewHistoryStore } from '../../stores/view-history'
@@ -41,6 +45,10 @@ const preferences = ref(false)
 const drawer = useDrawerStore()
 const sidebar = useSidebarStore()
 const viewHistory = useViewHistoryStore()
+const dialogs = useDialogsStore()
+/** Die Lupe: nur der Name und das Kürzel, keine Erklärung (suche/02). */
+const searching = computed(() => dialogs.open?.kind === 'app-search')
+const searchTitle = computed(() => t.value.search.openTitle(keyLabel(commandKeys(api.host.id, 'app-search'))))
 /** Unter macOS steht das Menü in der Menüleiste des Systems, links die Ampel. */
 const mac = api.host.id === 'darwin'
 /** Zu sehen ist die Seitenleiste als Schublade (schmal) oder als Spalte (breit, nicht eingeklappt). */
@@ -56,7 +64,10 @@ const active = ref(true)
 function openMenu(): void {
   const box = menuButton.value?.getBoundingClientRect()
   if (!box) return
-  api.app.showMenu({ x: Math.max(0, Math.round(box.left)), y: Math.max(0, Math.round(box.bottom)) })
+  api.app.showMenu({
+    x: Math.max(0, Math.round(box.left)),
+    y: Math.max(0, Math.round(box.bottom))
+  })
 }
 
 // Der Fokus kehrt nach der Schublade zum Knopf zurück; den Knopf hält die Titelzeile, nicht der Store.
@@ -99,7 +110,12 @@ if (!mac) {
 <template>
   <header
     class="title-bar"
-    :class="{ inactive: !active, mac, 'in-environment': !!environment, 'side-closed': sidebarClosed }"
+    :class="{
+      inactive: !active,
+      mac,
+      'in-environment': !!environment,
+      'side-closed': sidebarClosed
+    }"
   >
     <div class="side">
       <button
@@ -173,6 +189,20 @@ if (!mac) {
       </button>
       <SessionPreferences v-if="preferences" @close="preferences = false" />
     </div>
+    <!-- Die Suche (suche/02): direkt vor der rechten Seitenleiste, auch auf der Startseite. -->
+    <button
+      type="button"
+      class="bar-button app-search-toggle"
+      :class="{ alone: !environment }"
+      :aria-label="t.search.open"
+      :title="searchTitle"
+      aria-haspopup="dialog"
+      :aria-expanded="searching"
+      :inert="drawerOpen"
+      @click="dialogs.openAppSearch()"
+    >
+      <AppIcon name="search" />
+    </button>
     <button
       v-if="environment"
       ref="rightToggleButton"
@@ -263,6 +293,15 @@ if (!mac) {
   padding-inline: 10px 8px;
 }
 
+/* Ohne Ordner fehlt die Mitte, die sie nach rechts schiebt, und die rechte Seitenleiste dahinter. */
+.app-search-toggle {
+  align-self: center;
+}
+
+.app-search-toggle.alone {
+  margin-inline: auto 8px;
+}
+
 .right-sidebar-toggle {
   align-self: center;
   margin-inline-end: 8px;
@@ -272,6 +311,7 @@ if (!mac) {
   transform: scaleX(-1);
 }
 
+.app-search-toggle[aria-expanded='true'],
 .right-sidebar-toggle[aria-expanded='true'] {
   background: var(--hover);
 }

@@ -1,6 +1,6 @@
-import { flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp, type MountOptions } from '../../mount'
 import type { ClaudeStatus } from '@src/shared/claude-check'
 import type { Environment } from '@src/shared/environment'
@@ -9,12 +9,18 @@ import { de } from '@src/shared/i18n/de'
 import { announce } from '@src/renderer/src/composables/use-announcer'
 import App from '@src/renderer/src/App.vue'
 import StartPage from '@src/renderer/src/components/start/StartPage.vue'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 
 /** Die Umgebungsansicht ist groß und hat eigene Tests: Hier genügt, dass sie erscheint. */
 const EnvironmentView = defineComponent({
   props: { environment: { type: Object, required: true } },
   setup: (props) => () => h('div', { class: 'environment-view' }, (props.environment as Environment).name)
 })
+
+// Ein Fenster, das stehen bliebe, hörte weiter auf die Tasten am Fenster, etwa Mod+K.
+enableAutoUnmount(afterEach)
+// Beim Wechsel zur Umgebung lädt die Titelzeile den Inbox-Zähler nach.
+afterAll(() => vi.dynamicImportSettled())
 
 const ok: ClaudeStatus = { state: 'ok' }
 const checking: ClaudeStatus = { state: 'checking' }
@@ -162,6 +168,25 @@ describe('App', () => {
     expect(start.wrapper.get('header.title-bar').find('.main').exists()).toBe(false)
     expect(start.wrapper.find('header.title-bar button[aria-haspopup="menu"]').exists()).toBe(true)
   })
+
+  it.each([
+    ['auf der Startseite', null],
+    ['in einer Umgebung', folder]
+  ])(
+    'Mod+K öffnet die Suche %s und nimmt die Taste dem Element (suche/02, Q20)',
+    async (_where, environment) => {
+      const { wrapper, api } = await mountApp(environment, ok, { attach: true })
+      const modifier = api.host.id === 'darwin' ? { metaKey: true } : { ctrlKey: true }
+      const event = new KeyboardEvent('keydown', { key: 'k', bubbles: true, cancelable: true, ...modifier })
+      wrapper.get('header').element.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+      expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+      // Die Suche lädt erst beim ersten Öffnen nach.
+      // Ihr Bündel zieht seit suche/03 die Stores der Umgebung mit: Kalt geladen dauert das im Test länger.
+      await vi.waitFor(() => expect(wrapper.find('dialog.app-search').exists()).toBe(true), 10_000)
+    },
+    15_000
+  )
 
   it('hört auf Hinweise des Hauptprozesses von Anfang an', async () => {
     const { api } = await mountApp(null, ok)

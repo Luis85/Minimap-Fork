@@ -12,7 +12,7 @@ import type {
   InboxReadModel,
   InboxThreadWriter
 } from '../../agent-inbox'
-import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch } from '../../explorer'
+import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
@@ -25,7 +25,7 @@ import type { FileWatcher } from '../../ports/file-watcher'
 import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
-import type { MenuHost } from '../../ports/menu-host'
+import type { AppCommands, MenuHost } from '../../ports/menu-host'
 import type { FolderLog, StartReporter } from '../../diagnostics'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -57,6 +57,7 @@ import { routeNative } from './native'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import { routeRecent } from './recent'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
@@ -77,6 +78,8 @@ export interface RouteDependencies {
   terminals: Terminals
   sessions: Omit<SessionsDependencies, 'list' | 'registry' | 'terminals' | 'menus' | 'scopes' | 'log' | 'quit'>
   windows: AppWindowShell
+  /** Befehle des App-Menüs aus der Suche (suche/02). */
+  commands: AppCommands
   gitFiles: GitFiles
   /** `git` für den Zustand des Checkouts (ADR 0017). */
   gitCli: GitCli
@@ -131,6 +134,8 @@ export interface RouteDependencies {
   images: ImageResources
   canvases: CanvasWatch
   searches: FileSearch
+  /** Die Textsuche je Fenster (suche/06). */
+  texts: TextSearches
   branches: BranchWatch
   checkouts: GitCheckoutWatch
   system: SystemHost
@@ -250,7 +255,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
-      routeSearch(router, files, registry, scopeOf, log, parts.searches),
+      routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       routeInbox(
         router,
         parts.inbox,
@@ -287,6 +292,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         setupAllowed: parts.policy?.setup
       }),
       routeSettings(router, parts.settings),
+      routeRecent(router, appData, files, registry, log),
       routeTerminal(router, {
         data,
         sessions: list,

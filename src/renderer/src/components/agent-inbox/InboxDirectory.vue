@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
@@ -26,6 +27,8 @@ const access = useInboxAccess()
 const t = useMessages()
 const words = computed(() => t.value.inboxProfile)
 const query = ref('')
+const searchField = useTemplateRef('searchField')
+const searchKey = useInboxSearchKey(searchField)
 const provider = ref('')
 const sort = ref(1)
 const dialog = ref<'matrix' | 'team'>()
@@ -87,7 +90,17 @@ function write() {
 <template>
   <div class="agent-directory">
     <div class="control-row controls">
-      <input type="search" v-model="query" :aria-label="words.search" :placeholder="words.search" />
+      <span class="search-field">
+        <input
+          ref="searchField"
+          type="search"
+          v-model="query"
+          :aria-label="words.search"
+          :placeholder="words.search"
+          :aria-keyshortcuts="searchKey.shortcuts"
+        />
+        <kbd v-if="!query" class="key-hint field-key" aria-hidden="true">{{ searchKey.label }}</kbd>
+      </span>
       <select v-model="provider" :aria-label="words.provider">
         <option value="">{{ words.allProviders }}</option>
         <option v-for="name in providers" :key="name">{{ name }}</option>
@@ -180,9 +193,13 @@ select {
   border: 1px solid var(--field-line);
   border-radius: var(--radius-m);
 }
-input[type='search'] {
+.search-field {
   flex: 1 1 152px;
   max-width: min(100%, 260px);
+}
+input[type='search'] {
+  width: 100%;
+  padding-right: 64px;
 }
 @container inbox (max-width:900px) {
   .controls {
