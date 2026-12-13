@@ -272,7 +272,7 @@ export interface StoredTab {
 
 /** Ein offener Kommentar-Entwurf (Ticket 15 schreibt ihn) mit dem Tab, an dem er steht. */
 export interface CommentDraft {
-  tab: number
+  tab: StoredTab
   text: string
   /** Ziel, ID und gelesener Stand der Rückmeldung (design-studio/15); fehlt bei einem alten Entwurf. */
   note?: NoteDraftFields | undefined
@@ -292,7 +292,7 @@ const storedTabSchema = v.object({
   viewport: viewportSchema
 })
 const draftSchema = v.object({
-  tab: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_BROWSER_TABS - 1)),
+  tab: storedTabSchema,
   text: v.pipe(v.string(), v.maxLength(2000)),
   // Ein unpassender Teil fällt weg; Text und Tab bleiben.
   note: v.fallback(v.optional(noteDraftSchema), undefined)
@@ -307,20 +307,25 @@ export const noStoredTabs = (): StoredBrowserTabs => ({ tabs: [], active: 0, dra
 
 /**
  * Liest gespeicherte Tabs nachsichtig: Ein ungültiger Tab fällt weg, mehr als
- * `MAX_BROWSER_TABS` werden abgeschnitten, ein Entwurf ohne seinen Tab fällt weg.
+ * `MAX_BROWSER_TABS` werden abgeschnitten. Alte Indizes vor dem Filtern auflösen.
  */
 export function readStoredBrowserTabs(value: unknown): StoredBrowserTabs {
   if (!isRecord(value)) return noStoredTabs()
-  const tabs = (Array.isArray(value['tabs']) ? value['tabs'] : []).flatMap((tab) => {
+  const raw = Array.isArray(value['tabs']) ? value['tabs'] : []
+  const tabs = raw.flatMap((tab) => {
     const parsed = v.safeParse(storedTabSchema, tab)
     return parsed.success ? [parsed.output] : []
   })
   const kept = tabs.slice(0, MAX_BROWSER_TABS)
   const active = v.safeParse(v.pipe(v.number(), v.integer(), v.minValue(0)), value['active'])
-  const draft = v.safeParse(draftSchema, value['draft'])
+  const saved = value['draft']
+  const draft = v.safeParse(
+    draftSchema,
+    isRecord(saved) && typeof saved['tab'] === 'number' ? { ...saved, tab: raw[saved['tab']] } : saved
+  )
   return {
     tabs: kept,
     active: active.success && active.output < kept.length ? active.output : 0,
-    draft: draft.success && draft.output.tab < kept.length ? draft.output : null
+    draft: draft.success ? draft.output : null
   }
 }

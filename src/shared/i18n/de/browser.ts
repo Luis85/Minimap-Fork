@@ -2,6 +2,13 @@
 export const browser = {
   heading: 'Studio',
   tabs: 'Tabs',
+  draftUnavailable: 'Die Quelle dieser Rückmeldung ist nicht verfügbar.',
+  resumeDraft: 'Kommentar fortsetzen',
+  draftFailure: {
+    title: 'Kommentar nicht gesichert',
+    body: 'Der Entwurf konnte lokal nicht gespeichert werden. Bei Abbruch bleiben Tab und Eingabe geöffnet.',
+    action: 'Erneut versuchen'
+  },
   newTab: 'Neuer Tab',
   closeTab: 'Tab schließen',
   /** Ein neunter Tab (S14). */

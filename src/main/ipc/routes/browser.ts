@@ -17,7 +17,7 @@ export function routeBrowser(
     },
     save: (stored, sender) => {
       const root = registry.environmentOf(sender)?.path
-      if (root) studio.save(root, stored)
+      return root ? studio.save(root, stored) : false
     },
     openTab: (tab, sender) => studio.openTab(sender, tab),
     discardCapture: ({ captureId }, sender) => {

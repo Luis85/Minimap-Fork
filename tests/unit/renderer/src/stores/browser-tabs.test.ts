@@ -1,3 +1,5 @@
+import { flushPromises } from '@vue/test-utils'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { browser } from '@src/shared/contract/browser'
@@ -23,6 +25,7 @@ const guest = (tabId: string, change: Partial<GuestState>) =>
 beforeEach(() => {
   setActivePinia(createPinia())
   fakeApi().answer(browser.restore, () => ({ tabs: [], active: 0, draft: null }))
+  fakeApi().answer(browser.save, () => true)
   fakeApi().answer(browser.closeTab, () => undefined)
 })
 
@@ -110,7 +113,7 @@ describe('Browser-Tabs des Studios', () => {
     expect(store.tabs).toHaveLength(8)
     expect(store.limited).toBe(true)
     expect(fakeApi().browser.openTab).toHaveBeenCalledTimes(8)
-    expect(store.newTab()).toBeUndefined()
+    expect(await store.newTab()).toBeUndefined()
     await store.closeTab(store.tabs[0]!.id)
     expect(store.limited).toBe(false)
   })
@@ -123,14 +126,17 @@ describe('Browser-Tabs des Studios', () => {
         { source: file, prototypeId: 'pr-2', viewport: { preset: 'mobile' } }
       ],
       active: 1,
-      draft: { tab: 1, text: 'Knopf größer' }
+      draft: { tab: { source: file, prototypeId: 'pr-2', viewport: { preset: 'mobile' } }, text: 'Knopf größer' }
     }))
     const store = useBrowserTabsStore()
     await store.restore()
     await store.activate(store.activeId!)
     expect(store.tabs.map((tab) => tab.source)).toEqual([dev, file])
     expect(store.active?.viewport).toEqual({ preset: 'mobile' })
-    expect(store.draft).toEqual({ tab: 1, text: 'Knopf größer' })
+    expect(store.draft).toEqual({
+      tab: { source: file, prototypeId: 'pr-2', viewport: { preset: 'mobile' } },
+      text: 'Knopf größer'
+    })
     expect(fakeApi().browser.openTab).toHaveBeenCalledExactlyOnceWith({
       tabId: store.activeId,
       source: file,
@@ -234,7 +240,7 @@ describe('Browser-Tabs des Studios', () => {
     expect(fakeApi().browser.save).toHaveBeenLastCalledWith({
       tabs: [{ source: dev, viewport: { preset: 'fit' } }],
       active: 0,
-      draft: { tab: 0, text: 'Abstand prüfen' }
+      draft: { tab: { source: dev, viewport: { preset: 'fit' } }, text: 'Abstand prüfen' }
     })
   })
 
@@ -251,7 +257,7 @@ describe('Browser-Tabs des Studios', () => {
     expect(fakeApi().browser.save).toHaveBeenLastCalledWith({
       tabs: [{ source: file, viewport: { preset: 'fit' } }],
       active: 0,
-      draft: { tab: 0, text: 'Abstand prüfen' }
+      draft: { tab: { source: file, viewport: { preset: 'fit' } }, text: 'Abstand prüfen' }
     })
     // Der Wächter schützt weiter den Tab des Entwurfs.
     const reloads = fakeApi().browser.navigate.mock.calls.length
@@ -310,7 +316,7 @@ describe('Browser-Tabs: Viewport (design-studio/12)', () => {
       { preset: 'mobile' },
       { preset: 'custom', width: 1024, height: 768 }
     ])
-    expect(store.newTab()?.viewport).toEqual({ preset: 'fit' })
+    expect((await store.newTab())?.viewport).toEqual({ preset: 'fit' })
   })
 
   it('hält den Rahmen je Tab; der Maßstab des aktiven Tabs steht für die Markierungen bereit', async () => {
@@ -340,4 +346,116 @@ it('öffnet nach dem Verlassen des Chats keinen verspäteten Prüftab', async ()
   expect(await result).toEqual({ reason: 'gone' })
   expect(store.tabs).toHaveLength(0)
   expect(fakeApi().browser.openTab).not.toHaveBeenCalled()
+})
+
+const origin = { source: dev, prototypeId: 'pr-01m9fh5nt0garhjtdh', viewport: { preset: 'mobile' } } as const
+const note = {
+  id: 'an-01m9j631vryj1tbam6',
+  prototype: origin.prototypeId,
+  route: dev.route,
+  viewport: { width: 390, height: 844 },
+  area: { x: 0, y: 10, width: 100, height: 50, scrollY: 0 },
+  captureId: 'cp-01m9k00000000000aa'
+}
+
+it.each(['letzter', 'links', 'eigener', 'rechts'])(
+  'erhält den Entwurf beim Schließen (%s) bis zum Neustart',
+  async (which) => {
+    answerOpen()
+    const store = useBrowserTabsStore()
+    store.follow()
+    if (which !== 'letzter') await store.openTab(file)
+    await store.openTab(dev, { prototypeId: origin.prototypeId })
+    store.setViewport(origin.viewport)
+    const own = store.activeId!
+    store.setDraft('Abstand', note)
+    if (which !== 'letzter') await store.openTab({ ...dev, route: '/rechts' })
+    const closing = which === 'links' ? store.tabs[0]!.id : which === 'rechts' ? store.activeId! : own
+    await store.closeTab(closing)
+    expect(fakeApi().browser.closeTab).toHaveBeenCalledWith({ tabId: closing })
+    const saved = fakeApi().browser.save.mock.calls.at(-1)![0]
+    expect(saved.draft).toEqual({ tab: origin, text: 'Abstand', note })
+    expect(saved.tabs).toHaveLength(which === 'letzter' ? 0 : 2)
+    expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
+    expect(fakeApi().studioNotes.create).not.toHaveBeenCalled()
+    fakeApi().answer(browser.restore, () => saved)
+    setActivePinia(createPinia())
+    const restored = useBrowserTabsStore()
+    await restored.restore()
+    restored.setDraft('Abstand prüfen')
+    expect(restored.draft).toEqual({ tab: origin, text: 'Abstand prüfen', note })
+    await restored.resumeDraft()
+    expect(restored.active).toMatchObject(origin)
+    expect(restored.tabs).toHaveLength(which === 'letzter' ? 1 : which === 'eigener' ? 3 : 2)
+  }
+)
+
+it('lässt bei Speicherfehler nach Abbruch Tab, Text und Aufnahme stehen und erlaubt einen neuen Versuch', async () => {
+  answerOpen()
+  const store = useBrowserTabsStore()
+  const dialogs = useDialogsStore()
+  await store.openTab(file)
+  const left = store.activeId!
+  await store.openTab(dev, { prototypeId: origin.prototypeId })
+  const own = store.activeId!
+  fakeApi().answer(browser.save, () => false)
+  store.setDraft('Nicht verlieren', note)
+  const before = store.draft
+  const closing = store.closeTab(own)
+  await flushPromises()
+  expect(store.unsaved).toBe(true)
+  expect(dialogs.question).toBeDefined()
+  dialogs.answer(false)
+  expect(await closing).toBe(own)
+  expect(store.activeId).toBe(own)
+  expect(store.draft).toEqual(before)
+  expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
+  expect(fakeApi().browser.closeTab).not.toHaveBeenCalled()
+
+  const switching = store.activate(left)
+  await flushPromises()
+  dialogs.answer(false)
+  await switching
+  expect(store.activeId).toBe(own)
+  const retry = store.closeTab(own)
+  await flushPromises()
+  fakeApi().answer(browser.save, () => true)
+  dialogs.answer(true)
+  expect(await retry).toBe(left)
+  expect(store.unsaved).toBe(false)
+  expect(store.draft).toEqual(before)
+  expect(fakeApi().browser.closeTab).toHaveBeenCalledExactlyOnceWith({ tabId: own })
+})
+
+it('wartet beim Schließen auch auf Text, der während der Bestätigung hinzukommt', async () => {
+  answerOpen()
+  const store = useBrowserTabsStore()
+  await store.openTab(dev, { prototypeId: origin.prototypeId })
+  const own = store.activeId!
+  store.setDraft('Anfang', note)
+  fakeApi().answer(browser.save, ({ draft }) => draft?.text !== 'Später')
+  const closing = store.closeTab(own)
+  store.setDraft('Später')
+  await flushPromises()
+  expect(store.unsaved).toBe(true)
+  expect(fakeApi().browser.closeTab).not.toHaveBeenCalled()
+  useDialogsStore().answer(false)
+  expect(await closing).toBe(own)
+  expect(store.draft?.text).toBe('Später')
+})
+
+it.each([true, false])('öffnet bei Abbruch der Entwurfssicherung keinen Prüftab (Chat %s)', async (chat) => {
+  answerOpen()
+  const store = useBrowserTabsStore()
+  await store.openTab(dev, { prototypeId: origin.prototypeId })
+  const own = store.activeId!
+  fakeApi().answer(browser.save, () => false)
+  store.setDraft('Text', note)
+  const pending = store.openCheckTab(file, 'test', chat)
+  await flushPromises()
+  useDialogsStore().answer(false)
+  expect(await pending).toEqual({ reason: 'busy' })
+  expect(store.activeId).toBe(own)
+  expect(store.tabs).toHaveLength(1)
+  expect(store.draft?.note).toEqual(note)
 })

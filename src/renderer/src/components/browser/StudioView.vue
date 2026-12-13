@@ -18,6 +18,7 @@ import { useStudioNotesStore } from '../../stores/studio-notes'
 import BrowserModeBar from './BrowserModeBar.vue'
 import BrowserNavBar from './BrowserNavBar.vue'
 import BrowserTabBar from './BrowserTabBar.vue'
+import StudioDraftActions from './StudioDraftActions.vue'
 import GuestProblem from './GuestProblem.vue'
 import GuestSurface from './GuestSurface.vue'
 import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
@@ -32,7 +33,9 @@ const handoffs = useStudioHandoffsStore()
 const reopenNotes = computed(() => notes.columnClosed && notes.placement === 'column' && !!store.active?.prototypeId)
 const secondary = computed(() => !!notes.draftNote || !!handoffs.preview)
 /** Die Spalte steht neben der Seite, solange der Platz reicht und sie nicht zugeklappt ist (N6). */
-const showColumn = computed(() => notes.placement === 'column' && !notes.columnClosed && !!store.active?.prototypeId)
+const showColumn = computed(
+  () => notes.placement === 'column' && !notes.columnClosed && !!store.active?.prototypeId && !store.active.chat
+)
 const t = useMessages()
 const nav = useTemplateRef('nav')
 
@@ -45,7 +48,7 @@ onMounted(async () => {
 })
 
 async function newTab(): Promise<void> {
-  if (!store.newTab()) return
+  if (!(await store.newTab())) return
   await nextTick()
   nav.value?.focusAddress()
 }
@@ -64,6 +67,7 @@ useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
   <section class="studio" aria-labelledby="studio-title">
     <h1 id="studio-title" class="visually-hidden">{{ t.browser.heading }}</h1>
     <BrowserTabBar @new-tab="newTab" />
+    <StudioDraftActions />
     <template v-if="store.active">
       <BrowserNavBar ref="nav">
         <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">

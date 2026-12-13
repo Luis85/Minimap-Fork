@@ -2,7 +2,10 @@
  * Tableiste des Studios (design-studio/09, Konzept §4): Tasten bei Fokus auf einem
  * Tab, wohin der Fokus nach dem Schließen geht und welche Fläche ein Tab zeigt.
  */
-import type { BrowserReason, GuestState, TabSource, Viewport } from '../../../shared/browser'
+import type { BrowserReason, GuestState, StoredTab, TabSource, Viewport } from '../../../shared/browser'
+import type { NoteDraftFields } from '../../../shared/studio/note-schema'
+import { devUrlSource } from '../../../shared/studio/source'
+import { presetOf, readCustomViewport } from './viewport'
 
 /** Ein Tab, wie die Oberfläche ihn hält. */
 export interface BrowserTab {
@@ -99,4 +102,30 @@ export function followedSource(source: TabSource | undefined, url: string): TabS
   } catch {
     return source
   }
+}
+
+/** Der Ursprung eines Kommentars bleibt auch nach Navigation oder Schließen unverändert. */
+export function storedTab(tab: BrowserTab | undefined): StoredTab | undefined {
+  if (!tab?.source || tab.chat) return undefined
+  const { source, viewport, prototypeId } = tab
+  return { source, viewport, ...(prototypeId !== undefined && { prototypeId }) }
+}
+
+export function showsOrigin(tab: BrowserTab | undefined, origin: StoredTab): boolean {
+  return !!tab && !tab.check && tab.prototypeId === origin.prototypeId && sameSource(tab.source, origin.source)
+}
+
+/** „Alle Prototypen“: Quelle des Prototyps, Route und Größe der gelesenen Rückmeldung. */
+export function noteOrigin(
+  note: Pick<NoteDraftFields, 'prototype' | 'route' | 'viewport'>,
+  source: TabSource
+): StoredTab | undefined {
+  const { prototype: prototypeId, route, viewport: size } = note
+  const preset = presetOf(size)
+  const custom = readCustomViewport(String(size.width), String(size.height))
+  const viewport: Viewport = preset ? { preset } : custom === 'out-of-range' ? { preset: 'fit' } : custom
+  if (source.kind === 'file') return { prototypeId, source, viewport }
+  const target = devUrlSource(source.origin + route)
+  if ('reason' in target || target.origin !== source.origin || target.route !== route) return undefined
+  return { prototypeId, source: target, viewport }
 }

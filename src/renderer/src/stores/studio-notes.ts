@@ -17,6 +17,10 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { reportError } from '../errors/report-error'
+import type { StoredTab } from '../../../shared/browser'
+import { noteOrigin, storedTab } from '../browser/tabs'
+import { useStudioStore } from './studio'
+import { NOTICE_TTL, useNoticesStore } from './notices'
 import { notesPlacement } from '../frame/studio-layout'
 import {
   defaultFilter,
@@ -133,12 +137,12 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
   }
 
   /** Ein neuer Entwurf beginnt: Text leer, Widerspruch und Grund weg, die Spalte sichtbar. */
-  function begin(fields: NoteDraftFields, text = ''): void {
-    discardCapture()
+  function begin(fields: NoteDraftFields, text: string, origin: StoredTab): void {
+    if (tabs.draft?.note) return show()
     conflict.value = undefined
     problem.value = undefined
     show()
-    tabs.setDraft(text, fields)
+    tabs.setDraft(text, fields, origin)
   }
 
   const routeOf = (url: string | undefined): string => (url ? canonicalRoute(url) : '/')
@@ -157,9 +161,10 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
       show()
       return unused(request)
     }
-    if (!tab?.prototypeId || !page) return unused(request)
+    const origin = storedTab(tab)
+    if (!tab?.prototypeId || !origin || page?.tabId !== tab.id) return unused(request)
     const { route = routeOf(tab.guest?.url), ...target } = requestTarget(request, page.scroll?.y ?? 0)
-    begin({ id: newId(), prototype: tab.prototypeId, route, viewport: page.viewport, ...target })
+    begin({ id: newId(), prototype: tab.prototypeId, route, viewport: page.viewport, ...target }, '', origin)
   }
 
   /** Rückmeldungen gehören zu einem Prototyp; die Aufnahme eines Bereichs bliebe sonst liegen. */
@@ -172,7 +177,19 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     const note = find(id)
     if (!note) return
     const { kind: _kind, file: _file, version, revision, comment, ...rest } = note
-    begin({ ...rest, editing: true, baseVersion: version, baseRevision: revision }, comment)
+    const matching = tabs.tabs.find((tab) => !tab.check && tab.prototypeId === note.prototype)
+    const source = useStudioStore().sourceOf(note.prototype) ?? matching?.source
+    const origin = source && noteOrigin(note, source)
+    if (!origin) {
+      useNoticesStore().show({
+        kind: 'window',
+        tone: 'error',
+        text: m().browser.draftUnavailable,
+        ttl: NOTICE_TTL.window
+      })
+      return
+    }
+    begin({ ...rest, editing: true, baseVersion: version, baseRevision: revision }, comment, origin)
   }
 
   function setText(text: string): void {
@@ -421,6 +438,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     toggle,
     setFilter,
     reveal,
+    show,
     find
   }
 })

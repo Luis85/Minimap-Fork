@@ -316,6 +316,7 @@ export const useStudioStore = defineStore('studio', () => {
   return {
     snapshot,
     prototypes,
+    sourceOf,
     selected,
     dialog,
     open,

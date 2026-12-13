@@ -97,7 +97,7 @@ describe('Tabs nach einem Neustart (Q18)', () => {
     expect(readStoredBrowserTabs({ tabs: [tab, tab], active: 1, draft: { tab: 1, text: 'Knopf' } })).toEqual({
       tabs: [tab, tab],
       active: 1,
-      draft: { tab: 1, text: 'Knopf' }
+      draft: { tab, text: 'Knopf' }
     })
   })
 
@@ -122,14 +122,14 @@ describe('Tabs nach einem Neustart (Q18)', () => {
       captureId: 'cp-01m9k00000000000aa'
     }
     expect(readStoredBrowserTabs({ tabs: [tab], active: 0, draft: { tab: 0, text: 'T', note } }).draft).toEqual({
-      tab: 0,
+      tab,
       text: 'T',
       note
     })
     const broken = { ...note, id: '../x' }
     expect(readStoredBrowserTabs({ tabs: [tab], active: 0, draft: { tab: 0, text: 'T', note: broken } }).draft).toEqual(
       {
-        tab: 0,
+        tab,
         text: 'T'
       }
     )

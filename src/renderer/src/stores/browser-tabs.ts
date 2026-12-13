@@ -8,19 +8,30 @@ import {
   type CommentDraft,
   type GuestState,
   type StoredBrowserTabs,
+  type StoredTab,
   type TabSource,
   type Viewport
 } from '../../../shared/browser'
 import type { NoteDraftFields } from '../../../shared/studio/note-schema'
 import { api } from '../app/api'
-import { followedSource, neighbourAfterClose, sameSource, type BrowserTab } from '../browser/tabs'
+import {
+  followedSource,
+  neighbourAfterClose,
+  sameSource,
+  showsOrigin,
+  storedTab,
+  type BrowserTab
+} from '../browser/tabs'
 import type { GuestFrame } from '../browser/viewport'
+import { m } from '../composables/use-i18n'
+import { useDialogsStore } from './dialogs'
 import { useViewStore } from './view'
 import { followOnce } from '../composables/use-followers'
 
 /** Was ein Tab außer seiner Quelle mitbringt; Ticket 16 öffnet Prototypen aus der Seitenleiste. */
 interface OpenOptions {
   prototypeId?: string
+  resume?: StoredTab
 }
 
 export type BrowserMode = 'browse' | 'elements' | 'area'
@@ -39,6 +50,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   const limited = ref(false)
   const mode = ref<BrowserMode>('browse')
   const draft = shallowRef<CommentDraft | null>(null)
+  const unsaved = ref(false)
+  let generationOfSave = 0
   /**
    * Der Rahmen der Seite je Tab, wie die Gastfläche ihn zuletzt gerechnet hat
    * (design-studio/12): Layoutgröße und Maßstab für die Markierungen (13, 14).
@@ -53,6 +66,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   let restoring: Promise<void> | undefined
 
   const active = computed(() => tabs.value.find((tab) => tab.id === activeId.value))
+  const atDraft = computed(() => !!draft.value && showsOrigin(active.value, draft.value.tab))
   /** Der Rahmen des aktiven Tabs; `scale` rechnet zwischen Rahmen (CSS-Pixel der App) und Seite um. */
   const activeFrame = computed(() => (activeId.value ? frames.value.get(activeId.value) : undefined))
 
@@ -64,30 +78,35 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
 
   /** Nur Tabs mit Quelle kommen zurück; ein leerer Tab ist nach dem Neustart nichts wert, ein Prüftab auch nicht. */
   function stored(): StoredBrowserTabs {
-    const kept = tabs.value.filter(
-      (tab): tab is BrowserTab & { source: TabSource } => tab.source !== undefined && !tab.check
-    )
-    const draftTab = draft.value ? tabs.value[draft.value.tab] : undefined
+    const kept = tabs.value.filter((tab) => tab.source && !tab.check)
     return {
-      tabs: kept.map(({ source, prototypeId, viewport }) => ({
-        source,
-        viewport,
-        ...(prototypeId !== undefined && { prototypeId })
-      })),
+      tabs: kept.map((tab) => storedTab(tab)!),
       active: Math.max(
         kept.findIndex((tab) => tab.id === activeId.value),
         0
       ),
-      draft:
-        draft.value && draftTab?.source
-          ? { ...draft.value, tab: kept.findIndex((tab) => tab.id === draftTab.id) }
-          : null
+      draft: draft.value
     }
   }
 
-  function persist(): void {
-    if (active.value?.check) return
-    void api.browser.save(stored())
+  async function persist(): Promise<boolean> {
+    const generation = ++generationOfSave
+    const saved = await api.browser.save(stored()).catch(() => false)
+    if (generation === generationOfSave) unsaved.value = !saved && !!draft.value
+    return saved
+  }
+
+  /** Erst die bestätigte Fassung darf den Tab verlassen. Bei späterer Eingabe erneut sichern. */
+  async function protectDraft(): Promise<boolean> {
+    while (draft.value) {
+      const current = draft.value
+      const saved = await persist()
+      if (!draft.value) return false
+      if (current !== draft.value) continue
+      if (saved) return true
+      if (!(await useDialogsStore().confirm(m().browser.draftFailure))) return false
+    }
+    return true
   }
 
   /** Das Ergebnis eines Ladens: ein Grund bleibt am Tab, bis ein neues Dokument kommt. */
@@ -130,11 +149,16 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   }
 
   async function activate(id: string): Promise<void> {
+    if (activeId.value !== id && draft.value && !(await protectDraft())) return
+    await selectTab(id)
+  }
+
+  async function selectTab(id: string): Promise<void> {
     if (!tabs.value.some((tab) => tab.id === id)) return
     if (activeId.value !== id) {
       activeId.value = id
       mode.value = 'browse'
-      persist()
+      if (!active.value?.check) void persist()
     }
     await openGuest(id)
   }
@@ -146,30 +170,34 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   async function openTab(source: TabSource, options: OpenOptions = {}): Promise<Opened | undefined> {
     await restore()
     await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
-    const existing = tabs.value.find(
-      (tab) =>
+    const existing = tabs.value.find((tab) => {
+      if (options.resume) return showsOrigin(tab, options.resume)
+      return (
         !tab.check &&
         (options.prototypeId === undefined ? sameSource(tab.source, source) : tab.prototypeId === options.prototypeId)
-    )
+      )
+    })
     if (existing) {
       await activate(existing.id)
+      if (options.resume && activeId.value === existing.id) setViewport(options.resume.viewport)
       return undefined
     }
     if (tabs.value.length >= MAX_BROWSER_TABS) {
       limited.value = true
       return { reason: 'limit' }
     }
+    if (draft.value && !(await protectDraft())) return { reason: 'busy' }
     const tab: BrowserTab = {
       id: newId(),
       source,
-      viewport: DEFAULT_VIEWPORT,
+      viewport: options.resume?.viewport ?? DEFAULT_VIEWPORT,
       opened: false,
       ...(options.prototypeId !== undefined && { prototypeId: options.prototypeId })
     }
     tabs.value = [...tabs.value, tab]
     activeId.value = tab.id
     mode.value = 'browse'
-    persist()
+    void persist()
     const result = await openGuest(tab.id)
     if (result && 'reason' in result && result.reason === 'limit') limited.value = true
     return result
@@ -186,11 +214,12 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     canOpen: () => boolean = () => true
   ): Promise<string | { reason: BrowserReason }> {
     await restore()
+    if (draft.value && !(await protectDraft())) return { reason: 'busy' }
     if (!canOpen()) return { reason: 'gone' }
     const existing = tabs.value.find((tab) => tab.check)
     if (transient && (existing || mode.value !== 'browse')) return { reason: 'busy' }
     if (existing && existing.prototypeId === prototypeId && sameSource(existing.source, source)) {
-      await activate(existing.id)
+      await selectTab(existing.id)
       return existing.id
     }
     // Ein Prüftab mit anderer Quelle wird nicht still umgewidmet: Der Dialog nennt die neue.
@@ -217,7 +246,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   }
 
   /** „Neuer Tab“: ein leerer Tab, dessen Adressfeld den Fokus bekommt (Konzept §4). */
-  function newTab(): BrowserTab | undefined {
+  async function newTab(): Promise<BrowserTab | undefined> {
+    if (draft.value && !(await protectDraft())) return undefined
     if (tabs.value.length >= MAX_BROWSER_TABS) {
       limited.value = true
       return undefined
@@ -229,30 +259,32 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     return tab
   }
 
+  function focusAfterClose(closing: BrowserTab): string {
+    if (closing.check && closing.id === activeId.value && returnTo && tabs.value.some((tab) => tab.id === returnTo))
+      return returnTo
+    return neighbourAfterClose(
+      tabs.value.map((tab) => tab.id),
+      closing.id
+    )
+  }
+
   /** Schließt einen Tab; zurück kommt, wohin der Fokus geht (Nachbar oder „Neuer Tab“). */
   async function closeTab(id: string): Promise<string | 'new-tab'> {
-    const target = active.value?.check && activeId.value === id ? returnTo : undefined
-    const next =
-      tabs.value.find((tab) => tab.id === target)?.id ??
-      neighbourAfterClose(
-        tabs.value.map((tab) => tab.id),
-        id
-      )
-    const index = tabs.value.findIndex((tab) => tab.id === id)
-    const closing = tabs.value[index]
+    const closing = tabs.value.find((tab) => tab.id === id)
+    if (!closing) return activeId.value ?? 'new-tab'
+    if (draft.value && !closing.check && !(await protectDraft())) return id
+    const next = focusAfterClose(closing)
     tabs.value = tabs.value.filter((tab) => tab.id !== id)
-    // Der Entwurf hängt am Index seines Tabs: Schließt ein Tab links davon, rückt er mit.
-    if (draft.value && index >= 0 && draft.value.tab > index) draft.value = { ...draft.value, tab: draft.value.tab - 1 }
     forgetFrame(id)
     limited.value = false
     if (activeId.value === id) activeId.value = next === 'new-tab' ? undefined : next
-    if (!closing?.check) persist()
+    if (!closing.check) void persist()
     else {
       returnTo = undefined
       mode.value = 'browse'
     }
-    if (closing?.opened) await api.browser.closeTab({ tabId: id })
-    if (activeId.value && !closing?.chat) await openGuest(activeId.value)
+    if (closing.opened) await api.browser.closeTab({ tabId: id })
+    if (activeId.value && !closing.chat) await openGuest(activeId.value)
     return next
   }
 
@@ -263,7 +295,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     const source = sourceFromAddress(text)
     if (source === 'invalid-address') return settle(tab.id, { reason: 'invalid-address' }, text.trim())
     patch(tab.id, (item) => ({ ...item, source }))
-    persist()
+    void persist()
     if (!tab.opened) return openGuest(tab.id)
     return settle(tab.id, await api.browser.navigate({ tabId: tab.id, action: { kind: 'load', source } }))
   }
@@ -290,7 +322,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     const tab = active.value
     if (!tab) return
     patch(tab.id, (item) => ({ ...item, viewport }))
-    persist()
+    void persist()
   }
 
   /** Die Gastfläche meldet den Rahmen ihres Tabs; ein geschlossener Tab hat keinen. */
@@ -324,12 +356,20 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
    * Der Entwurf eines Kommentars am aktiven Tab (design-studio/15), mit Ziel und
    * gelesenem Stand der Rückmeldung; `null` verwirft ihn. Er überlebt einen Neustart (Q18).
    */
-  function setDraft(text: string | null, note?: NoteDraftFields): void {
-    const index = tabs.value.findIndex((tab) => tab.id === activeId.value)
-    const keep = note ?? draft.value?.note
-    draft.value =
-      text === null || index < 0 ? null : { tab: index, text: text.slice(0, 2000), ...(keep && { note: keep }) }
-    persist()
+  function setDraft(text: string | null, note?: NoteDraftFields, origin?: StoredTab): void {
+    if (text === null) draft.value = null
+    else {
+      const tab = origin ?? draft.value?.tab ?? storedTab(active.value)
+      if (!tab) return
+      const keep = note ?? draft.value?.note
+      draft.value = { tab, text: text.slice(0, 2000), ...(keep && { note: keep }) }
+    }
+    void persist()
+  }
+
+  async function resumeDraft(): Promise<void> {
+    const resume = draft.value?.tab
+    if (resume) await openTab(resume.source, { ...resume, resume })
   }
 
   function onGuest(guest: GuestState): void {
@@ -342,7 +382,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
       const { problem: _problem, newVersion: _newVersion, ...rest } = next
       return rest
     })
-    if (fresh) persist()
+    if (fresh && !tab.check) void persist()
   }
 
   /**
@@ -351,10 +391,10 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
    * dann „Neue Version verfügbar“ (BR-06).
    */
   function onSourceChanged(tabId: string): void {
-    const index = tabs.value.findIndex((tab) => tab.id === tabId)
-    const tab = tabs.value[index]
+    const tab = tabs.value.find((tab) => tab.id === tabId)
     if (!tab?.opened) return
-    const busy = draft.value?.tab === index || (tabId === activeId.value && mode.value !== 'browse')
+    const busy =
+      (draft.value && showsOrigin(tab, draft.value.tab)) || (tabId === activeId.value && mode.value !== 'browse')
     if (busy) return patch(tabId, (item) => ({ ...item, newVersion: true }))
     void api.browser.navigate({ tabId, action: { kind: 'reload' } }).then((result) => settle(tabId, result))
   }
@@ -372,6 +412,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     limited.value = false
     mode.value = 'browse'
     draft.value = null
+    generationOfSave++
+    unsaved.value = false
     returnTo = undefined
     restoring = undefined
   }
@@ -396,6 +438,9 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     limited,
     mode,
     draft,
+    unsaved,
+    atDraft,
+    resumeDraft,
     follow,
     restore,
     activate,

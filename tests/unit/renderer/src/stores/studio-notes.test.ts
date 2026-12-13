@@ -13,6 +13,7 @@ import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { useStudioNotesStore } from '@src/renderer/src/stores/studio-notes'
 import { fakeApi } from '../../../api-module'
 
@@ -60,6 +61,7 @@ let scope: EffectScope
 beforeEach(async () => {
   setActivePinia(createPinia())
   const api = fakeApi()
+  api.answer(browser.save, () => true)
   api.answer(browser.restore, () => ({ tabs: [], active: 0, draft: null }))
   api.answer(browser.openTab, () => ({ documentEpoch: 1 }))
   api.answer(studioNotes.show, () => undefined)
@@ -199,14 +201,18 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
     expect(store.draft).toBeNull()
   })
 
-  it('ein neuer Entwurf macht die zugeklappte Spalte sichtbar und verwirft die Aufnahme des alten', async () => {
+  it('Bearbeiten zeigt einen offenen Entwurf ohne seine Aufnahme zu verwerfen', async () => {
     const store = useStudioNotesStore()
     request('area')
     await flushPromises()
+    const draft = store.draft
     store.columnClosed = true
     store.edit(known)
     expect(store.columnClosed).toBe(false)
-    expect(fakeApi().browser.discardCapture).toHaveBeenCalledWith({ captureId: 'cp-01m9k00000000000aa' })
+    expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
+    expect(store.draft).toEqual(draft)
+    store.cancel()
+    store.edit(known)
     expect(store.draftNote?.id).toBe(known)
   })
 
@@ -337,3 +343,82 @@ it('lässt Aufnahme und Auswahl im Chat-Prüftab dem Chat und bewahrt den offene
   expect(notes.place.prototypeId).toBe(proto)
   expect(notes.draft?.text).toBe('Entwurf im Studio')
 })
+
+it('behält beim Schreiben im Nachbartab und Neustart die gelesene Basis und den Ursprung', async () => {
+  const tabs = useBrowserTabsStore()
+  const notes = useStudioNotesStore()
+  fakeApi().answer(browser.save, () => true)
+  fakeApi().answer(browser.closeTab, () => undefined)
+  const own = tabs.activeId!
+  notes.edit(known)
+  const origin = notes.draft?.tab
+  await tabs.openTab({ ...dev, route: '/andere' })
+  notes.setText('Korrektur')
+  await tabs.closeTab(own)
+  const saved = fakeApi().browser.save.mock.calls.at(-1)![0]
+  fakeApi().answer(browser.restore, () => saved)
+  setActivePinia(createPinia())
+  await useBrowserTabsStore().restore()
+  expect(useStudioNotesStore().draft).toMatchObject({
+    tab: origin,
+    text: 'Korrektur',
+    note: { prototype: proto, route: '/kunden', id: known, baseRevision: 2, baseVersion: 'v1', editing: true }
+  })
+  expect(fakeApi().studioNotes.change).not.toHaveBeenCalled()
+})
+
+it('verwirft nach dem Schließen des letzten Tabs nur die Aufnahme des Entwurfs', async () => {
+  const tabs = useBrowserTabsStore()
+  const notes = useStudioNotesStore()
+  fakeApi().answer(browser.save, () => true)
+  fakeApi().answer(browser.closeTab, () => undefined)
+  request('area')
+  await flushPromises()
+  notes.setText('Probe')
+  await tabs.closeTab(tabs.activeId!)
+  expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
+  notes.cancel()
+  expect(fakeApi().browser.discardCapture).toHaveBeenCalledExactlyOnceWith({ captureId: 'cp-01m9k00000000000aa' })
+  expect(fakeApi().browser.save).toHaveBeenLastCalledWith({ tabs: [], active: 0, draft: null })
+})
+
+it.each(['geschlossen', 'andere Route', 'unbekannt'])(
+  'bindet Bearbeiten aus allen Prototypen an die Notiz (%s)',
+  async (state) => {
+    const tabs = useBrowserTabsStore()
+    const notes = useStudioNotesStore()
+    const own = tabs.activeId!
+    fakeApi().answer(browser.closeTab, () => undefined)
+    fakeApi().answer(browser.navigate, () => ({ documentEpoch: 2 }))
+    if (state === 'andere Route') await tabs.load('http://localhost:5173/anders')
+    else await tabs.closeTab(own)
+    if (state === 'geschlossen') {
+      const studio = useStudioStore()
+      studio.snapshot = {
+        ...studio.snapshot,
+        prototypes: [
+          {
+            kind: 'editable',
+            file: 'f',
+            version: 'v',
+            id: proto,
+            name: 'Liste',
+            createdAt: '2026-12-12T09:00:00.000Z',
+            source: { ...dev, route: '/' },
+            openNotes: 1
+          }
+        ]
+      }
+    }
+    await tabs.openTab({ ...dev, route: '/nachbar' }, { prototypeId: 'pr-01m9k00000000000aa' })
+    notes.setFilter({ scope: 'all' })
+    notes.edit(known)
+    if (state === 'unbekannt') {
+      expect(notes.draft).toBeNull()
+      return
+    }
+    expect(notes.draft?.tab).toMatchObject({ source: dev, prototypeId: proto })
+    await tabs.resumeDraft()
+    expect(tabs.active).toMatchObject({ source: dev, prototypeId: proto })
+  }
+)

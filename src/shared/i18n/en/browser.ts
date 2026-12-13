@@ -4,6 +4,13 @@ import type { BrowserMessages } from '../de/browser'
 export const browser: BrowserMessages = {
   heading: 'Studio',
   tabs: 'Tabs',
+  draftUnavailable: 'The source of this comment is unavailable.',
+  resumeDraft: 'Resume comment',
+  draftFailure: {
+    title: 'Comment not saved',
+    body: 'The draft could not be saved locally. Cancel to keep the tab and your text open.',
+    action: 'Try again'
+  },
   newTab: 'New tab',
   closeTab: 'Close tab',
   limit: 'At most 8 tabs',

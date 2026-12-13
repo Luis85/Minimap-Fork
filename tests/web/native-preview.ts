@@ -136,7 +136,7 @@ export function previewSession({ answer, emit }: FakeTransport) {
       : response(action)
   )
   answer(browser.restore, noStoredTabs)
-  answer(browser.save, () => {})
+  answer(browser.save, () => true)
   answer(browser.openTab, ({ tabId, source }) => open(tabId, source))
   answer(browser.navigate, ({ tabId, action }) => open(tabId, action.kind === 'load' ? action.source : undefined))
   answer(browser.history, ({ tabId }) => open(tabId))
