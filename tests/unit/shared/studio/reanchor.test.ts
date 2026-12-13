@@ -109,6 +109,9 @@ describe('Entscheidung (S3)', () => {
   it('ab 45 Vorschlag, mehrdeutig nur wenn auch der Zweite ≥ 45 liegt; darunter fehlt', () => {
     expect(decide([scored(60), scored(44.9)])).toBe('suggested')
     expect(decide([scored(60), scored(45)])).toBe('ambiguous')
+    // Spike 05 „Folgen für Ticket 19“ Punkt 1: mehrdeutig nur bei Abstand < 30; 80 gegen 50 bleibt Vorschlag.
+    expect(decide([scored(80), scored(50)])).toBe('suggested')
+    expect(decide([scored(80), scored(50.1)])).toBe('ambiguous')
     expect(decide([scored(44.9)])).toBe('missing')
     expect(decide([])).toBe('missing')
   })
