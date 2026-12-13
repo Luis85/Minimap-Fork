@@ -277,7 +277,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         sessionsOf: (environment) => list.environmentSessions(environment),
         log
       }),
-      routeStudioNotes(router, { files, watcher, registry, scopeOf, log }),
+      routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
       routeStudioHandoffs(router, {
         files,
         watcher,

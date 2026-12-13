@@ -83,3 +83,80 @@ describe('Einfrieren unter einer Fläche der App', () => {
     expect(log.slice(4)).toEqual(['thaw t1', 'freeze t2', 'bild', 'frame', 'hide t2 f1'])
   })
 })
+
+/** Jede Aufnahme wartet, bis der Test sie mit einer Antwort freigibt. */
+function heldEffects() {
+  const log: string[] = []
+  const waiting: { tabId: string; done: (answer: Awaited<ReturnType<FreezeEffects['freeze']>>) => void }[] = []
+  const fx: FreezeEffects = {
+    freeze: (tabId) => {
+      log.push(`freeze ${tabId}`)
+      return new Promise((done) => void waiting.push({ tabId, done }))
+    },
+    hide: (tabId, frozenId) => void log.push(`hide ${tabId} ${frozenId}`),
+    thaw: (tabId) => void log.push(`thaw ${tabId}`),
+    conceal: (tabId) => void log.push(`conceal ${tabId}`),
+    reveal: (tabId) => void log.push(`reveal ${tabId}`),
+    show: (image) => void log.push(image ? 'bild' : 'bild weg'),
+    frame: async () => void log.push('frame')
+  }
+  const answer = async (tabId: string, frozen: Awaited<ReturnType<FreezeEffects['freeze']>>) => {
+    const index = waiting.findIndex((one) => one.tabId === tabId)
+    const [one] = waiting.splice(index, 1)
+    one?.done(frozen)
+    for (let tick = 0; tick < 10; tick++) await Promise.resolve()
+  }
+  return { fx, log, answer }
+}
+
+const shot = (frozenId: string) => ({ frozenId, jpeg: new Uint8Array([1]) })
+
+describe('Einfrieren beim schnellen Wechsel der Tabs', () => {
+  it('taut einen abgelösten Tab auf, wenn seine Aufnahme nach dem Wechsel doch kommt', async () => {
+    const { fx, log, answer } = heldEffects()
+    const freezer = createFreezer(fx)
+    void freezer.cover('t1')
+    void freezer.cover('t2')
+    await answer('t1', shot('f1'))
+    expect(log).toContain('thaw t1')
+    await answer('t2', shot('f2'))
+    expect(log.slice(-3)).toEqual(['bild', 'frame', 'hide t2 f2'])
+  })
+
+  it('übernimmt die noch laufende Aufnahme, wenn der Tab vor ihrer Antwort wieder vorne ist', async () => {
+    const { fx, log, answer } = heldEffects()
+    const freezer = createFreezer(fx)
+    void freezer.cover('t1')
+    void freezer.cover('t2')
+    void freezer.cover('t1')
+    await answer('t1', shot('f1'))
+    await answer('t2', shot('f2'))
+    expect(log.filter((entry) => entry === 'freeze t1')).toHaveLength(1)
+    expect(log).not.toContain('thaw t1')
+    expect(log).toContain('hide t1 f1')
+    expect(log).toContain('thaw t2')
+    expect(freezer.covered).toBe(true)
+  })
+
+  it('nimmt das Bild des alten Tabs weg, wenn die Aufnahme des neuen abgewiesen wird', async () => {
+    const { fx, log, answer } = heldEffects()
+    const freezer = createFreezer(fx)
+    void freezer.cover('t1')
+    await answer('t1', shot('f1'))
+    void freezer.cover('t2')
+    await answer('t2', { reason: 'busy' })
+    expect(log.slice(-2)).toEqual(['conceal t2', 'bild weg'])
+  })
+
+  it('nimmt das Bild weg, wenn die Fläche schließt, bevor die Aufnahme des neuen Tabs kommt', async () => {
+    const { fx, log, answer } = heldEffects()
+    const freezer = createFreezer(fx)
+    void freezer.cover('t1')
+    await answer('t1', shot('f1'))
+    void freezer.cover('t2')
+    await freezer.uncover()
+    await answer('t2', shot('f2'))
+    expect(log.slice(-4)).toEqual(['thaw t2', 'frame', 'frame', 'bild weg'])
+    expect(freezer.covered).toBe(false)
+  })
+})

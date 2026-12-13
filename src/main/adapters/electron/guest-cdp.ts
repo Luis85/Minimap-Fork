@@ -204,8 +204,10 @@ export async function nodeAnswers(
   })
   if (isRefused(ax)) return ax
   const box = await command<{ model: { border: number[] } }>(node, 'DOM.getBoxModel', params)
-  if (isRefused(box)) return box
-  return { node: described.node, axNodes: ax.nodes, border: box.model.border }
+  // Ohne Box (`display: none`) scheitert nur dieser Aufruf: Der Knoten ist da, nur
+  // nicht gerendert, und heißt „verborgen“ (S13); er bekommt keinen Rahmen.
+  if (isRefused(box) && box.reason !== 'failed') return box
+  return { node: described.node, axNodes: ax.nodes, border: isRefused(box) ? [] : box.model.border }
 }
 
 /** Der Layout-Stilsatz aus `CSS.getComputedStyleForNode`. */

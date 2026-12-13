@@ -4,6 +4,7 @@
  * Geschrieben wird nur im Hauptprozess, immer gegen den gelesenen Stand.
  */
 import * as v from 'valibot'
+import { captureInfoSchema } from '../browser-capture'
 import type { Refused } from '../file-problem'
 import { noteFields } from '../studio/note-schema'
 import { STUDIO_WRITE_REASONS, type StudioWriteReason } from '../studio/model'
@@ -69,6 +70,8 @@ export const studioNotes = {
   /**
    * Legt eine Rückmeldung an. Die ID entsteht einmal mit dem Entwurf; ein
    * zweiter Aufruf mit ihr bekommt `exists` (S7). Zeit und Revision setzt der Hauptprozess.
+   * `captureId` (Bereich) kommt nicht in die Datei; der Hauptprozess ordnet die
+   * Aufnahme in den App-Daten der Rückmeldung zu (design-studio/14).
    */
   create: request('studio-notes.create', {
     in: v.object({
@@ -79,7 +82,8 @@ export const studioNotes = {
       targets: noteFields.targets,
       area: noteFields.area,
       pageKeys: noteFields.pageKeys,
-      comment: text(MAX_COMMENT)
+      comment: text(MAX_COMMENT),
+      captureId: v.optional(captureInfoSchema.entries.captureId)
     }),
     out: writeResult
   }),

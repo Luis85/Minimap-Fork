@@ -29,6 +29,8 @@ describe('Route der Rückmeldungen', () => {
   let env: AbsolutePath
   const page = fakePage(1)
 
+  const captures = { linkCapture: vi.fn(async () => undefined), removeNoteCaptures: vi.fn(async () => undefined) }
+
   function setUp() {
     const scopes = createWindowScopes(vi.fn())
     return routeHarness<Page>((router) =>
@@ -39,7 +41,8 @@ describe('Route der Rückmeldungen', () => {
         scopeOf: scopes.scopeOf,
         log: { error: vi.fn() },
         now: () => new Date('2026-12-12T09:00:00Z'),
-        wait: async () => undefined
+        wait: async () => undefined,
+        captures
       })
     )
   }
@@ -54,6 +57,8 @@ describe('Route der Rückmeldungen', () => {
     env = absolutePath(join(directory, 'projekt'))
     await mkdir(env)
     page.send.mockClear()
+    captures.linkCapture.mockClear()
+    captures.removeNoteCaptures.mockClear()
   })
 
   afterEach(async () => {
@@ -91,6 +96,22 @@ describe('Route der Rückmeldungen', () => {
       })
     )
     expect(await route.call(studioNotes.create, input, page)).toEqual({ reason: 'no-environment' })
+  })
+
+  it('ordnet die Aufnahme nur in den App-Daten zu, nie in der Datei, und löscht sie mit der Rückmeldung', async () => {
+    const route = setUp()
+    const captureId = 'cp-01m9k00000000000aa'
+    const created = await route.call(studioNotes.create, { ...input, captureId }, page)
+    expect(captures.linkCapture).toHaveBeenCalledWith(env, captureId, id)
+    const file = await readFile(join(env, '.minimap/studio/notes', `${id}.md`), 'utf8')
+    expect(file).not.toContain(captureId)
+    await route.call(studioNotes.create, { ...input, captureId }, page)
+    expect(captures.linkCapture).toHaveBeenCalledTimes(1)
+    const version = 'version' in created ? created.version : ''
+    expect(await route.call(studioNotes.remove, { id, version: 'alt' }, page)).toMatchObject({ reason: 'changed' })
+    expect(captures.removeNoteCaptures).not.toHaveBeenCalled()
+    expect(await route.call(studioNotes.remove, { id, version }, page)).toMatchObject({ ok: true })
+    expect(captures.removeNoteCaptures).toHaveBeenCalledWith(env, id)
   })
 })
 

@@ -237,9 +237,10 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     return api.studioNotes.create({ ...createInput(fields), comment }).catch(failed('Anlegen'))
   }
 
+  /** Mit der Aufnahme eines Bereichs: Der Hauptprozess ordnet sie in den App-Daten zu, nie in der Datei (design-studio/14). */
   function createInput(fields: NoteDraftFields) {
-    const { id, prototype, route, viewport, targets, area, pageKeys } = fields
-    return { id, prototype, route, viewport, targets, area, pageKeys }
+    const { id, prototype, route, viewport, targets, area, pageKeys, captureId } = fields
+    return { id, prototype, route, viewport, targets, area, pageKeys, captureId }
   }
 
   /** „Aktuellen Stand laden“: Text und Stand aus der Datei, der eigene Text geht. */

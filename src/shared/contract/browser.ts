@@ -18,6 +18,7 @@ import {
   MAX_CANDIDATES,
   MAX_PAGE_KEYS,
   MAX_TARGET_NAME,
+  captureRectSchema,
   elementCandidateSchema,
   markedElementSchema,
   pageRectSchema
@@ -178,7 +179,7 @@ export const browser = {
    * Gerätepixeln in den lokalen App-Daten, nie unter `.minimap/`; zurück kommen Kennung und Maße.
    */
   capture: request('browser.capture', {
-    in: v.object({ ...seen, rect: pageRectSchema }),
+    in: v.object({ ...seen, rect: captureRectSchema }),
     out: captureResultSchema
   }),
   /** Löscht eine Aufnahme, die keine Rückmeldung bekam: Kommentar abgebrochen (design-studio/15). */

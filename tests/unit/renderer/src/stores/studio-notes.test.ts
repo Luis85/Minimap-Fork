@@ -302,3 +302,18 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
     })
   })
 })
+
+describe('Aufnahme einer gespeicherten Rückmeldung (design-studio/14)', () => {
+  it('Speichern gibt die Aufnahme des Bereichs mit, damit sie in den App-Daten zur Rückmeldung gehört', async () => {
+    const store = useStudioNotesStore()
+    request('area')
+    await flushPromises()
+    store.setText('Abstand prüfen.')
+    fakeApi().answer(studioNotes.create, () => ({ ok: true, version: 'v9', revision: 1 }))
+    await store.save()
+    expect(fakeApi().studioNotes.create).toHaveBeenCalledWith(
+      expect.objectContaining({ captureId: 'cp-01m9k00000000000aa' })
+    )
+    expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
+  })
+})

@@ -23,11 +23,9 @@ export interface FreezeEffects {
   frame(): Promise<void>
 }
 
-type State =
-  | { kind: 'idle' }
-  | { kind: 'freezing'; tabId: string; cancelled: boolean }
-  | { kind: 'frozen'; tabId: string }
-  | { kind: 'concealed'; tabId: string }
+type Freezing = { kind: 'freezing'; tabId: string; cancelled: boolean }
+
+type State = { kind: 'idle' } | Freezing | { kind: 'frozen'; tabId: string } | { kind: 'concealed'; tabId: string }
 
 interface Freezer {
   /** Eine Fläche liegt über dem Tab. */
@@ -44,24 +42,45 @@ interface Freezer {
 
 export function createFreezer(effects: FreezeEffects): Freezer {
   let state: State = { kind: 'idle' }
+  /** Je Tab höchstens eine Aufnahme unterwegs; ein Tab, der vorher wieder vorne ist, übernimmt sie. */
+  const pending = new Map<string, Freezing>()
+  /** Ein Bild liegt über der Gastfläche. */
+  let painted = false
 
-  async function settle(tabId: string, frozen: Frozen): Promise<void> {
-    const current = state
-    if (current.kind !== 'freezing' || current.tabId !== tabId) return
-    if (current.cancelled) {
-      state = { kind: 'idle' }
-      if (!('reason' in frozen)) effects.thaw(tabId)
-      return
-    }
+  function paint(image: Uint8Array | undefined): void {
+    painted = image !== undefined
+    effects.show(image)
+  }
+
+  async function settle(attempt: Freezing, frozen: Frozen): Promise<void> {
+    pending.delete(attempt.tabId)
+    if (state !== attempt || attempt.cancelled) return dropped(attempt, frozen)
+    const { tabId } = attempt
     if ('reason' in frozen) {
       state = { kind: 'concealed', tabId }
       effects.conceal(tabId)
+      // Ein Bild des vorigen Tabs oder Dokuments gehört nicht zu dieser Seite.
+      if (painted) paint(undefined)
       return
     }
     state = { kind: 'frozen', tabId }
-    effects.show(frozen.jpeg)
+    paint(frozen.jpeg)
     await effects.frame()
     if (state.kind === 'frozen' && state.tabId === tabId) effects.hide(tabId, frozen.frozenId)
+  }
+
+  /**
+   * Die Aufnahme kam, als die Fläche schon weg oder ein anderer Tab vorne war:
+   * Der Tab taut auf, sonst bliebe er im Host eingefroren (`busy` bei jedem
+   * weiteren Einfrieren). Ist nichts mehr bedeckt, geht auch das Bild.
+   */
+  async function dropped(attempt: Freezing, frozen: Frozen): Promise<void> {
+    if (state === attempt) state = { kind: 'idle' }
+    if (!('reason' in frozen)) effects.thaw(attempt.tabId)
+    if (state.kind !== 'idle' || !painted) return
+    await effects.frame()
+    await effects.frame()
+    if (state.kind === 'idle') paint(undefined)
   }
 
   async function uncover(): Promise<void> {
@@ -76,7 +95,7 @@ export function createFreezer(effects: FreezeEffects): Freezer {
     effects.thaw(current.tabId)
     await effects.frame()
     await effects.frame()
-    if (state.kind === 'idle') effects.show(undefined)
+    if (state.kind === 'idle') paint(undefined)
   }
 
   async function cover(tabId: string): Promise<void> {
@@ -90,8 +109,17 @@ export function createFreezer(effects: FreezeEffects): Freezer {
     if (current.kind === 'freezing') current.cancelled = true
     if (current.kind === 'frozen') effects.thaw(current.tabId)
     if (current.kind === 'concealed') effects.reveal(current.tabId)
-    state = { kind: 'freezing', tabId, cancelled: false }
-    await settle(tabId, await effects.freeze(tabId))
+    const waiting = pending.get(tabId)
+    if (waiting) {
+      // Seine Aufnahme läuft noch: Sie gilt wieder, eine zweite gäbe `busy`.
+      waiting.cancelled = false
+      state = waiting
+      return
+    }
+    const attempt: Freezing = { kind: 'freezing', tabId, cancelled: false }
+    state = attempt
+    pending.set(tabId, attempt)
+    await settle(attempt, await effects.freeze(tabId))
   }
 
   return {

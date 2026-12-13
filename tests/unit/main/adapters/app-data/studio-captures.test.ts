@@ -48,6 +48,25 @@ describe.each([
     await store.save(root, info('cp-000000000000000001'), png)
     expect(await store.usage(root)).toBe(Number(first) * 2)
   })
+
+  it('ordnet eine Aufnahme einer Rückmeldung zu und löscht mit ihr nur deren Aufnahmen', async () => {
+    const store = make()
+    await store.save(root, info('cp-000000000000000001'), png)
+    const single = await store.usage(root)
+    await store.save(root, info('cp-000000000000000000'), png)
+    expect(await store.link(root, 'cp-000000000000000000', 'an-01m9k00000000000aa')).toEqual({ ok: true })
+    expect(await store.removeLinked(root, 'an-01m9k00000000000bb')).toEqual({ ok: true })
+    expect(await store.usage(root)).toBeGreaterThan(Number(single))
+    expect(await store.removeLinked(root, 'an-01m9k00000000000aa')).toEqual({ ok: true })
+    expect(await store.usage(root)).toBe(single)
+    expect(await store.removeLinked(other, 'an-01m9k00000000000aa')).toEqual({ ok: true })
+  })
+
+  it('eine fehlende Aufnahme zuzuordnen ist nichts', async () => {
+    const store = make()
+    expect(await store.link(root, 'cp-000000000000000000', 'an-01m9k00000000000aa')).toEqual({ ok: true })
+    expect(await store.usage(root)).toBe(0)
+  })
 })
 
 describe('Ablage der Aufnahmen in den App-Daten', () => {
