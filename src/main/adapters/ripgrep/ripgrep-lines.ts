@@ -62,15 +62,7 @@ function clipped(text: string, ranges: TextRange[], lineLength: number): { text:
   }
 }
 
-type RipgrepMessage =
-  | {
-      kind: 'match'
-      match: TextLineMatch
-      /** Der Pfad, wie ripgrep ihn schrieb: Er sagt, unter welchem gesuchten Pfad die Datei lag. */
-      rawPath: string
-    }
-  | { kind: 'summary' }
-  | undefined
+type RipgrepMessage = { kind: 'match'; match: TextLineMatch } | { kind: 'summary' } | undefined
 
 function parsed(raw: string): unknown {
   try {
@@ -92,7 +84,6 @@ export function readRipgrepLine(raw: string, lineLength: number): RipgrepMessage
   const column = ranges[0]!.start + 1
   return {
     kind: 'match',
-    match: { path: entryPathOf(path.text), line, column, ...clipped(text, ranges, lineLength) },
-    rawPath: path.text
+    match: { path: entryPathOf(path.text), line, column, ...clipped(text, ranges, lineLength) }
   }
 }

@@ -18,8 +18,7 @@ describe('JSON-Ausgabe von ripgrep lesen (suche/06)', () => {
     )
     expect(message).toEqual({
       kind: 'match',
-      match: { path: '.scratch/a/t.md', line: 3, column: 7, text: 'Grüße Suche hier', ranges: [{ start: 6, end: 11 }] },
-      rawPath: '.\\.scratch\\a\\t.md'
+      match: { path: '.scratch/a/t.md', line: 3, column: 7, text: 'Grüße Suche hier', ranges: [{ start: 6, end: 11 }] }
     })
   })
 

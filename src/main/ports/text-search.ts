@@ -1,8 +1,8 @@
 /**
  * Port „TextSearch“ (suche/06, ADR 0021): durchsucht die Dateien eines Ordners
  * nach einer festen Zeichenkette, Groß- und Kleinschreibung egal. Es zählt, was
- * `.gitignore` übrig lässt, dazu versteckte Dateien und Ordner (`.scratch/`),
- * nie `.git` und `node_modules`.
+ * `.gitignore` übrig lässt, dazu versteckte Dateien und Ordner; `.scratch/` immer
+ * ganz, unabhängig von `.gitignore`. Nie `.git` und `node_modules`.
  *
  * Heute erfüllt ihn `adapters/ripgrep`; den Adapter wählt nur der Zusammenbau
  * (`AppParts.textSearch`).

@@ -17,7 +17,8 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true })
+  // Nach einem Abbruch endet ripgrep erst kurz nach dem Ende der Suche; bis dahin hält Windows den Ordner.
+  await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })
 })
 
 async function file(path: string, text: string): Promise<void> {
@@ -66,6 +67,78 @@ describe('Textsuche mit ripgrep (suche/06)', () => {
     const { matches, end } = await searchAll('suche')
     expect(end).toEqual({ complete: true })
     expect(matches.map(({ path }) => path).toSorted()).toEqual(['.scratch/suche/issues/06-text.md', 'a.ts'])
+  })
+
+  it('durchsucht .scratch unabhängig von .gitignore und .ignore, den übrigen Ordner mit ihnen; Tickets zuerst', async () => {
+    await file('.gitignore', '*.md\ndocs/**\n')
+    await file('.ignore', 'issues/\n')
+    await file('.scratch/x/issues/01.md', 'Suche im Ticket\n')
+    await file('.scratch/x/.versteckt.md', 'suche\n')
+    await file('.scratch/node_modules/paket/a.md', 'suche\n')
+    await file('.scratch/.git/config', 'suche\n')
+    await file('docs/a.md', 'suche\n')
+    await file('README.md', 'suche\n')
+    await file('src/b.ts', 'suche\n')
+    const { matches, end } = await searchAll('suche')
+    expect(end).toEqual({ complete: true })
+    const paths = matches.map(({ path }) => path)
+    expect(paths.toSorted()).toEqual(['.scratch/x/.versteckt.md', '.scratch/x/issues/01.md', 'src/b.ts'])
+    expect(paths.at(-1)).toBe('src/b.ts')
+  })
+
+  it('hält die Grenze je Datei in .scratch und im übrigen Ordner', async () => {
+    await file('.gitignore', '*.md\n')
+    await file('.scratch/a.md', 'suche\nsuche\nsuche\n')
+    await file('b.ts', 'suche\nsuche\nsuche\n')
+    const matches: TextLineMatch[] = []
+    await ripgrepTextSearch.search({ ...runOf('suche'), perFile: 2 }, (found) => matches.push(...found))
+    expect(matches.map(({ path, line }) => `${path}:${line}`)).toEqual([
+      '.scratch/a.md:1',
+      '.scratch/a.md:2',
+      'b.ts:1',
+      'b.ts:2'
+    ])
+  })
+
+  it('hält die Gesamtgrenze über beide Läufe: Abbruch im zweiten Lauf, danach nichts mehr', async () => {
+    await file('.scratch/a.md', 'suche\n')
+    await file('.scratch/b.md', 'suche\n')
+    for (const name of ['c', 'd', 'e']) await file(`src/${name}.ts`, 'suche\n')
+    const controller = new AbortController()
+    const found: TextLineMatch[] = []
+    const end = await ripgrepTextSearch.search(runOf('suche', controller.signal), (matches) => {
+      found.push(...matches)
+      if (found.length >= 3) controller.abort()
+    })
+    expect(end).toEqual({ complete: false })
+    expect(found).toHaveLength(3)
+    expect(
+      found
+        .slice(0, 2)
+        .map(({ path }) => path)
+        .toSorted()
+    ).toEqual(['.scratch/a.md', '.scratch/b.md'])
+    expect(found[2]!.path).toMatch(/^src\//)
+  })
+
+  it('schließt nur .scratch im Wurzelordner aus dem zweiten Lauf aus, ein tieferes .scratch beachtet .gitignore', async () => {
+    await file('.gitignore', '*.md\n')
+    await file('pakete/a/.scratch/t.txt', 'suche\n')
+    await file('pakete/a/.scratch/t.md', 'suche\n')
+    expect((await searchAll('suche')).matches.map(({ path }) => path)).toEqual(['pakete/a/.scratch/t.txt'])
+  })
+
+  it('bricht beim ersten Treffer in .scratch ab: der übrige Ordner läuft nicht mehr, das Ende ist unvollständig', async () => {
+    await file('.scratch/a.md', 'suche\n')
+    await file('b.ts', 'suche\n')
+    const controller = new AbortController()
+    const found: TextLineMatch[] = []
+    const end = await ripgrepTextSearch.search(runOf('suche', controller.signal), (matches) => {
+      found.push(...matches)
+      controller.abort()
+    })
+    expect(end).toEqual({ complete: false })
+    expect(found.map(({ path }) => path)).toEqual(['.scratch/a.md'])
   })
 
   it('nennt .scratch ohne Regel in .gitignore nicht doppelt und braucht den Ordner nicht', async () => {
