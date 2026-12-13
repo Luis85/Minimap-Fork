@@ -65,6 +65,14 @@ export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
       return undefined
     }
   },
+  async mtime(file) {
+    try {
+      const info = await stat(file)
+      return info.isFile() ? Math.floor(info.mtimeMs) : undefined
+    } catch {
+      return undefined
+    }
+  },
   async realPath(entry) {
     try {
       return await realpath(entry)

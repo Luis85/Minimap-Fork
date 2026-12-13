@@ -7,6 +7,7 @@ import { useDialogsStore } from './dialogs'
 import { useGitActionsStore } from './git-actions'
 import { useGitCheckoutStore } from './git-checkout'
 import { useGitHistoryStore } from './git-history'
+import { useGitSyncStore } from './git-sync'
 import { useGitWorkingStore } from './git-working'
 
 /** Der Schritt, der scheiterte; das Feld nennt ihn mit dem Grund als Wort. */
@@ -31,6 +32,7 @@ export const useGitCommitStore = defineStore('git-commit', () => {
   const actions = useGitActionsStore()
   const working = useGitWorkingStore()
   const history = useGitHistoryStore()
+  const sync = useGitSyncStore()
   const checkout = useGitCheckoutStore()
   const dialogs = useDialogsStore()
 
@@ -70,12 +72,16 @@ export const useGitCommitStore = defineStore('git-commit', () => {
   }
 
   /**
-   * Der Push nach „Commit & Push“, an genau einer Stelle (Ticket 08 baut Push
-   * mit Upstream, Terminal und „Force Push“ aus und ersetzt ihn hier). Scheitert
-   * er, bleibt der Commit, und das Feld nennt den Grund.
+   * Der Push nach „Commit & Push“ über denselben Push-Ablauf wie der Kopf
+   * (git-integration/08: Upstream, Terminal, „Force Push“). Scheitert er,
+   * bleibt der Commit, und Leiste und Feld sagen das.
    */
-  function pushAfterCommit(): Promise<boolean> {
-    return step('push', { kind: 'push' }, true)
+  async function pushAfterCommit(): Promise<boolean> {
+    const ok = await sync.push({ afterCommit: true })
+    if (!ok && sync.failure) {
+      failure.value = { step: 'push', reason: sync.failure.reason, gitMessage: sync.failure.gitMessage }
+    }
+    return ok
   }
 
   /** „Commit & Push“: erst der Commit, nur wenn er gelang der Push. */

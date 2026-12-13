@@ -8,6 +8,10 @@ const paths = {
   minus: 'M4 10h12',
   // Änderungen verwerfen in der Git-Leiste (git-integration/06).
   undo: 'M7.5 4.5 4 8l3.5 3.5M4.5 8h7a4 4 0 0 1 0 8H9',
+  // Fetch, Pull und Push im Kopf der Git-Leiste (git-integration/08).
+  fetch: 'M15.6 8A6 6 0 0 0 4.7 6.3M4.4 3.2v3.4h3.4M4.4 12a6 6 0 0 0 10.9 1.7m.3 3.1v-3.4h-3.4',
+  pull: 'M10 3v10m-4-4 4 4 4-4M4 16.5h12',
+  push: 'M10 17V7m-4 4 4-4 4 4M4 3.5h12',
   back: 'M16 10H4m5 5-5-5 5-5',
   // Titelzeile (app-rahmen/28): ☰ für das App-Menü und „Datei suchen“.
   menu: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',

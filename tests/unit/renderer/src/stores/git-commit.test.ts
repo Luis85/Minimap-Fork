@@ -16,8 +16,15 @@ beforeEach(() => {
   api = fakeApi()
   setActivePinia(createPinia())
   api.gitActions.run.mockResolvedValue({ ok: true })
-  api.gitBar.workingState.mockResolvedValue({ ok: true, head: null, branch: 'main', upstream: null, changes: [] })
+  api.gitBar.workingState.mockResolvedValue({
+    ok: true,
+    head: null,
+    branch: 'main',
+    upstream: 'origin/main',
+    changes: []
+  })
   api.gitBar.history.mockResolvedValue({ ok: true, line: [], more: false })
+  api.gitBar.syncInfo.mockResolvedValue({ ok: true, fetchedAt: null, remotes: ['origin'] })
 })
 
 const actions = (): GitAction[] => api.gitActions.run.mock.calls.map(([{ action }]) => action)
@@ -60,9 +67,14 @@ describe('Vormerken und Commit (git-integration/05)', () => {
 
   it('„Commit & Push“: Push nur nach gelungenem Commit; scheitert er, bleibt der Commit und der Grund steht da', async () => {
     const store = useGitCommitStore()
+    const dialogs = useDialogsStore()
     api.gitActions.run.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, reason: 'rejected' })
     store.message = 'Fix'
-    expect(await store.commitAndPush()).toBe(false)
+    const pending = store.commitAndPush()
+    await flushPromises()
+    expect(dialogs.question).toMatchObject({ title: 'Push abgewiesen', action: 'Force Push' })
+    dialogs.answer(false)
+    expect(await pending).toBe(false)
     expect(actions()).toEqual([{ kind: 'commit', message: 'Fix' }, { kind: 'push' }])
     expect(store.message).toBe('')
     expect(store.failure).toMatchObject({ step: 'push', reason: 'rejected' })

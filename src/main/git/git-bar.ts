@@ -11,6 +11,7 @@ import { commitMessageOf, MAX_COMMIT_FILES, type CommitDetails } from '../../sha
 import { addedFilePatch, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
 import type { GitBarReason, GitDiffTarget, GitPatch } from '../../shared/git/git-bar'
 import { locateGit } from '../../shared/git/git-location'
+import { remotesFromConfig, type GitSyncInfo } from '../../shared/git/remotes'
 import { historyLogOf, isMerge, type History, type HistoryCommit, type LineCommit } from '../../shared/git/history'
 import { stashFilesOf, stashListOf, type Stash, type StashFiles } from '../../shared/git/stashes'
 import { workingStateOf, type WorkingState } from '../../shared/git/working-changes'
@@ -169,4 +170,27 @@ export function readStashFiles(
     if (!untracked) return { ok: false, reason: reasonOf(untrackedRun!) }
     return { ok: true, ...stashFilesOf(tracked, untracked) }
   })
+}
+
+/** Größer ist keine `.git/config`. */
+const CONFIG_MAX_BYTES = 256 * 1024
+
+/**
+ * Stand des letzten Fetch (`FETCH_HEAD` mtime) und bekannte Remotes aus
+ * `.git/config` (git-integration/08, I7, I14). Rein lesend, ohne `git` zu starten.
+ */
+export async function readSyncInfo(environment: string, sources: GitBarSources): Promise<Answer<GitSyncInfo>> {
+  const location = await locateGit(environment, sources.files, path).catch(() => undefined)
+  if (!location) return { ok: false, reason: 'no-repo' }
+  const gitDir = location.gitDir
+  if (!gitDir) return { ok: true, fetchedAt: null, remotes: [] }
+  const [mtime, config] = await Promise.all([
+    sources.files.mtime ? sources.files.mtime(path.join(gitDir, 'FETCH_HEAD')) : Promise.resolve(undefined),
+    sources.readText(path.join(gitDir, 'config'), CONFIG_MAX_BYTES)
+  ])
+  return {
+    ok: true,
+    fetchedAt: mtime ?? null,
+    remotes: config === undefined ? [] : remotesFromConfig(config)
+  }
 }

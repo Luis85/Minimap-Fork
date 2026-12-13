@@ -6,6 +6,7 @@ import {
   readPatch,
   readStashes,
   readStashFiles,
+  readSyncInfo,
   readWorkingState,
   type GitBarSources
 } from '../../git'
@@ -46,6 +47,10 @@ export function routeGitBar(
     stashFiles: async (stash, sender) => {
       const path = environmentPath(sender)
       return path ? readStashFiles(path, stash, sources) : unknown
+    },
+    syncInfo: async (_input, sender) => {
+      const path = environmentPath(sender)
+      return path ? readSyncInfo(path, sources) : unknown
     }
   })
 }

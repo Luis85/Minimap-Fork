@@ -13,6 +13,7 @@ export {
   readPatch,
   readStashes,
   readStashFiles,
+  readSyncInfo,
   readWorkingState,
   type GitBarSources
 } from './git-bar'

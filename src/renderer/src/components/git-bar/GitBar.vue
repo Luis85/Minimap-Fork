@@ -15,6 +15,7 @@ import { gitDiffOf } from '../../frame/main-view'
 import { useDrawerStore } from '../../stores/drawer'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useGitHistoryStore } from '../../stores/git-history'
+import { useGitSyncStore } from '../../stores/git-sync'
 import { useGitWorkingStore } from '../../stores/git-working'
 import { useViewStore } from '../../stores/view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -24,11 +25,15 @@ import GitChanges from './GitChanges.vue'
 import GitCommitField from './GitCommitField.vue'
 import GitHistory from './GitHistory.vue'
 import GitStashes from './GitStashes.vue'
+import GitRemoteDialog from './GitRemoteDialog.vue'
+import GitRunBar from './GitRunBar.vue'
+import GitSyncActions from './GitSyncActions.vue'
 
 const t = useMessages()
 const bar = useGitBarStore()
 const working = useGitWorkingStore()
 const history = useGitHistoryStore()
+const sync = useGitSyncStore()
 const view = useViewStore()
 const drawer = useDrawerStore()
 useGitBarRefresh()
@@ -67,7 +72,12 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
       :title="t.sidebar.resizer.title"
       :value-text="t.sidebar.resizer.value"
     />
-    <GitBarHeader :state="state" @close="bar.close()" />
+    <GitBarHeader :state="state" @close="bar.close()">
+      <template v-if="state" #actions>
+        <GitSyncActions :state="state" />
+      </template>
+    </GitBarHeader>
+    <GitRunBar v-if="state" />
     <p v-if="reason" class="git-empty" role="status">{{ t.gitBar.reasons[reason] }}</p>
     <LoadingNotice v-else-if="!state" class="git-loading" :label="t.gitBar.loading" />
     <div v-else class="git-scroll">
@@ -87,6 +97,7 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
       <p v-else-if="state.head === null" class="git-empty">{{ t.gitBar.history.noCommits }}</p>
     </div>
     <slot name="bottom"><GitCommitField v-if="state" :state="state" /></slot>
+    <GitRemoteDialog v-if="sync.remotePicker" :picker="sync.remotePicker" />
   </aside>
 </template>
 
