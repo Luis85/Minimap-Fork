@@ -10,10 +10,12 @@ import type { OpenOperation } from '../../../../shared/git/git-actions'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { canContinueOperation, canSolveWithClaude, conflictPaths } from '../../git-bar/conflict-rules'
+import { useGitCommitStore } from '../../stores/git-commit'
 import { useGitConflictsStore } from '../../stores/git-conflicts'
 
 const props = defineProps<{ operation: OpenOperation; state: WorkingState }>()
 const t = useMessages()
+const commit = useGitCommitStore()
 const conflicts = useGitConflictsStore()
 
 const openCount = computed(() => conflictPaths(props.state.changes).length)
@@ -24,6 +26,11 @@ const failureText = computed(() => {
   const now = conflicts.failure
   if (!now) return undefined
   return `${t.value.gitConflicts.dock.steps[now.step]}: ${t.value.gitActions.reasons[now.reason]}`
+})
+const stageFailureText = computed(() => {
+  const now = commit.failure
+  if (!now) return undefined
+  return t.value.gitCommit.failure(t.value.gitCommit.steps[now.step], t.value.gitActions.reasons[now.reason])
 })
 </script>
 
@@ -68,6 +75,9 @@ const failureText = computed(() => {
     </div>
     <p v-if="failureText" class="conflict-failure" role="status" :title="conflicts.failure?.gitMessage">
       {{ failureText }}
+    </p>
+    <p v-if="stageFailureText" class="conflict-failure" role="alert" :title="commit.failure?.gitMessage">
+      {{ stageFailureText }}
     </p>
   </div>
 </template>

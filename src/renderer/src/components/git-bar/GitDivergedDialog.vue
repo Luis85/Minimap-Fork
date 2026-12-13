@@ -4,17 +4,21 @@
  * I8): lässt den Nutzer „Mergen“, „Rebasen“ oder „Abbrechen“ wählen, nur gegen
  * den Upstream des aktuellen Branches.
  */
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { useGitCheckoutStore } from '../../stores/git-checkout'
 import { useGitConflictsStore, type DivergedPrompt } from '../../stores/git-conflicts'
-import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import GitDialogHeader from './GitDialogHeader.vue'
 
-defineProps<{ prompt: DivergedPrompt }>()
+const props = defineProps<{ prompt: DivergedPrompt }>()
 const t = useMessages()
+const checkout = useGitCheckoutStore()
 const conflicts = useGitConflictsStore()
 const titleId = useId()
 const detailId = useId()
+const ahead = computed(() => checkout.checkout?.ahead ?? props.prompt.ahead)
+const behind = computed(() => checkout.checkout?.behind ?? props.prompt.behind)
 </script>
 
 <template>
@@ -28,18 +32,13 @@ const detailId = useId()
     :aria-describedby="detailId"
     @close="conflicts.cancelDiverged()"
   >
-    <header class="dialog-heading">
-      <h1 :id="titleId">{{ t.gitConflicts.diverged.title }}</h1>
-      <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="close">
-        <AppIcon name="close" />
-      </button>
-    </header>
+    <GitDialogHeader :title-id="titleId" :title="t.gitConflicts.diverged.title" @close="close" />
     <p :id="detailId" class="detail">{{ t.gitConflicts.diverged.body(prompt.upstream) }}</p>
-    <dl v-if="prompt.ahead > 0 || prompt.behind > 0" class="facts">
+    <dl v-if="ahead > 0 || behind > 0" class="facts">
       <dt>{{ prompt.branch ?? t.gitConflicts.diverged.local }}</dt>
-      <dd class="mono">{{ t.gitBar.ahead(prompt.ahead) }}</dd>
+      <dd class="mono">{{ t.gitBar.ahead(ahead) }}</dd>
       <dt>{{ prompt.upstream ?? t.gitConflicts.diverged.upstreamFallback }}</dt>
-      <dd class="mono">{{ t.gitBar.behind(prompt.behind) }}</dd>
+      <dd class="mono">{{ t.gitBar.behind(behind) }}</dd>
     </dl>
     <div class="actions">
       <button type="button" class="button quiet cancel" @click="close">

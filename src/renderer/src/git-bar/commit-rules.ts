@@ -27,7 +27,7 @@ export function unstagePaths(rows: readonly Pick<GitFileRow, 'path' | 'target'>[
 }
 
 /** Was das Commit-Feld über den Stand weiß. */
-export interface CommitFacts {
+interface CommitFacts {
   message: string
   staged: number
   /** Es gibt einen Commit (`HEAD`). */

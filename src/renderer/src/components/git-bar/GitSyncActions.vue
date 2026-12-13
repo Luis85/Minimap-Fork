@@ -5,7 +5,7 @@
  * Liest beim Einhängen und bei geändertem Checkout-Stand den Zeitpunkt des
  * letzten Fetch (`FETCH_HEAD`) und die Remotes.
  */
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { canFetch, canPull, canPush } from '../../git-bar/sync-rules'
@@ -43,7 +43,6 @@ watch(
   () => checkout.checkout,
   () => void sync.loadSyncInfo()
 )
-onBeforeUnmount(() => sync.clear())
 </script>
 
 <template>

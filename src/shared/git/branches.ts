@@ -90,15 +90,7 @@ export function localBranchesOf(run: GitAnswer): LocalBranch[] | undefined {
   for (const line of linesOf(run.stdout)) {
     const parts = line.split('\0')
     if (parts.length !== LOCAL_FIELDS) return undefined
-    const [head, refname, upstream, trackShort, track, seconds, worktreePath] = parts as [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string
-    ]
+    const [head = '', refname = '', upstream = '', trackShort = '', track = '', seconds = '', worktreePath = ''] = parts
     if (!refname.startsWith(HEADS_PREFIX) || !SECONDS.test(seconds)) return undefined
     const current = head === '*'
     const { ahead, behind } = upstreamTrackOf(trackShort, track)
@@ -126,7 +118,7 @@ export function remoteBranchesOf(
   for (const line of linesOf(run.stdout)) {
     const parts = line.split('\0')
     if (parts.length !== REMOTE_FIELDS) return undefined
-    const [refname, symref, seconds, author, subject] = parts as [string, string, string, string, string]
+    const [refname = '', symref = '', seconds = '', author = '', subject = ''] = parts
     if (!refname.startsWith(ORIGIN_PREFIX)) return undefined
     if (refname === ORIGIN_HEAD) {
       if (symref.startsWith(ORIGIN_PREFIX)) defaultRemote = symref.slice(ORIGIN_PREFIX.length)

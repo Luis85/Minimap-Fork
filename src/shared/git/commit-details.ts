@@ -14,7 +14,7 @@ export const MAX_COMMIT_FILES = 500
 export const MESSAGE_FORMAT = '%H%x00%P%x00%an%x00%at%x00%B'
 
 /** Was `git show -s` über einen Commit sagt. `time` in Millisekunden, `body` die Nachricht ohne Betreff. */
-export interface CommitMessage {
+interface CommitMessage {
   hash: string
   parents: string[]
   author: string

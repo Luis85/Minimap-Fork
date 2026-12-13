@@ -98,4 +98,13 @@ describe('sync-rules (git-integration/08)', () => {
     expect(body).toContain('Git-Leiste bauen')
     expect(body).toContain('Tests prüfen')
   })
+
+  it('ersetzt fehlende oder leere Session-Titel in der Rückfrage durch „Unbenannte Session“', () => {
+    const body = sessionGuardBody([
+      { id: 's1' as never, title: null, status: 'running' },
+      { id: 's2' as never, title: '   ', status: 'needs-you' }
+    ])
+    expect(body).not.toContain('null')
+    expect(body).toContain('• Unbenannte Session')
+  })
 })

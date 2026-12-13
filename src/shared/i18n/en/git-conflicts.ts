@@ -1,8 +1,6 @@
-/** Pull on diverged branches and merge/rebase conflicts (git-integration/09, I4, I8, I9, I23). */
+/** Pull bei Divergenz und Konflikte nach Merge oder Rebase (git-integration/09, I4, I8, I9, I23). */
 import type { OpenOperation } from '../../git/git-actions'
-import type { GitConflictsMessages } from '../de/git-conflicts'
-
-const operationName = (operation: OpenOperation): string => (operation === 'rebase' ? 'Rebase' : 'Merge')
+import { formatConflictPrompt, type GitConflictsMessages } from '../de/git-conflicts'
 
 export const gitConflicts: GitConflictsMessages = {
   groupTitle: 'Conflicts',
@@ -53,20 +51,13 @@ export const gitConflicts: GitConflictsMessages = {
   },
   claude: {
     sessionName: 'Resolve conflicts',
-    prompt: (
-      operation: OpenOperation,
-      paths: readonly string[],
-      branch: string | null,
-      upstream: string | null
-    ): string => {
-      const context = branch && upstream ? ` (${branch} ← ${upstream})` : branch ? ` (${branch})` : ''
-      const files = paths.map((path) => `- ${path}`).join('\n')
-      return (
-        `Resolve the ${operationName(operation).toLowerCase()} conflicts${context} in the following files:\n` +
-        `${files}\n\n` +
-        `Remove all conflict markers, verify the result, and stage each resolved file with \`git add\`. ` +
-        `Do not run \`git ${operation} --continue\` yet so I can review the changes first.`
+    prompt: (operation, paths, branch, upstream) =>
+      formatConflictPrompt(
+        paths,
+        branch,
+        upstream,
+        (context) => `Resolve the ${operation} conflicts${context} in the following files:`,
+        `Remove all conflict markers, verify the result, and stage each resolved file with \`git add\`. Do not run \`git ${operation} --continue\` yet so I can review the changes first.`
       )
-    }
   }
 }

@@ -4,7 +4,7 @@
  * zu einer Zeile gehört. Unter „Änderungen“ stehen Konflikte zuerst, dann
  * „Vorgemerkt“ und „Geändert“; eine teils vorgemerkte Datei steht in beiden.
  */
-import type { GitDiffTarget } from '../../../shared/git/git-bar'
+import { sameDiffTarget, type GitDiffTarget } from '../../../shared/git/git-bar'
 import type { CommitDetails } from '../../../shared/git/commit-details'
 import type { LineCount, WorkingChange } from '../../../shared/git/working-changes'
 import type { UncommittedChange } from '../../../shared/git/worktree-details'
@@ -19,6 +19,11 @@ export interface GitFileRow {
   change: UncommittedChange
   lines: LineCount | null
   target: GitDiffTarget
+}
+
+/** Ob diese Datei-Zeile den aktuell im Feld angezeigten Diff zeigt. */
+export function isShownDiff(shownDiff: GitDiffTarget | undefined, target: GitDiffTarget): boolean {
+  return !!shownDiff && sameDiffTarget(shownDiff, target)
 }
 
 /** Ordner und Name eines Pfads mit `/`; ein neuer Ordner (`name/`) behält seinen Strich. */
@@ -37,7 +42,7 @@ const row = (
 ): GitFileRow => ({ key, path: file.path, ...splitPath(file.path), change: file.change, lines, target })
 
 /** Die Gruppen unter „Änderungen“; leere fallen weg. */
-export interface ChangeGroups {
+interface ChangeGroups {
   conflicts: GitFileRow[]
   staged: GitFileRow[]
   unstaged: GitFileRow[]

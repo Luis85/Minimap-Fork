@@ -10,14 +10,14 @@
 import type { HistoryRow } from './history-rows'
 
 /** Ein Knoten: Zeile und Spur. */
-export interface GraphNode {
+interface GraphNode {
   row: number
   lane: number
   merge: boolean
 }
 
 /** Eine Kante von der Zeile `from` (Spur `lane0`) über die Spur `lane` zur Zeile `to`; `null`: offenes Ende. */
-export interface GraphEdge {
+interface GraphEdge {
   from: number
   fromLane: number
   lane: number

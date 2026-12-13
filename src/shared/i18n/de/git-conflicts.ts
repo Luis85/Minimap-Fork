@@ -3,6 +3,19 @@ import type { OpenOperation } from '../../git/git-actions'
 
 const operationName = (operation: OpenOperation): string => (operation === 'rebase' ? 'Rebase' : 'Merge')
 
+/** Formatiert Kopf, Dateiliste und Abschluss für den Konflikt-Auftrag an Claude. */
+export function formatConflictPrompt(
+  paths: readonly string[],
+  branch: string | null,
+  upstream: string | null,
+  intro: (context: string) => string,
+  outro: string
+): string {
+  const context = branch && upstream ? ` (${branch} ← ${upstream})` : branch ? ` (${branch})` : ''
+  const files = paths.map((path) => `- ${path}`).join('\n')
+  return `${intro(context)}\n${files}\n\n${outro}`
+}
+
 export const gitConflicts = {
   /** Gruppe „Konflikte“ unter „Änderungen“ (I23). */
   groupTitle: 'Konflikte',
@@ -65,16 +78,14 @@ export const gitConflicts = {
       paths: readonly string[],
       branch: string | null,
       upstream: string | null
-    ): string => {
-      const context = branch && upstream ? ` (${branch} ← ${upstream})` : branch ? ` (${branch})` : ''
-      const files = paths.map((path) => `- ${path}`).join('\n')
-      return (
-        `Löse die ${operationName(operation)}-Konflikte${context} in den folgenden Dateien:\n` +
-        `${files}\n\n` +
-        `Entferne alle Konfliktmarker, prüfe das Ergebnis und merke jede gelöste Datei mit \`git add\` vor. ` +
-        `Führe \`git ${operation} --continue\` noch nicht aus, damit ich das Ergebnis prüfen kann.`
+    ): string =>
+      formatConflictPrompt(
+        paths,
+        branch,
+        upstream,
+        (context) => `Löse die ${operationName(operation)}-Konflikte${context} in den folgenden Dateien:`,
+        `Entferne alle Konfliktmarker, prüfe das Ergebnis und merke jede gelöste Datei mit \`git add\` vor. Führe \`git ${operation} --continue\` noch nicht aus, damit ich das Ergebnis prüfen kann.`
       )
-    }
   }
 }
 

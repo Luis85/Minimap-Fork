@@ -20,6 +20,8 @@ import { latest } from '../../util/latest'
 import { useViewStore } from '../../stores/view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import PaneActions from '../frame/PaneActions.vue'
+import GitDiffTable from './GitDiffTable.vue'
+import '../frame/pane-bar.css'
 
 const props = defineProps<{ pane: PaneId; target: GitDiffTarget }>()
 
@@ -52,6 +54,24 @@ const counts = computed(() => {
     removed: lines.filter(({ kind }) => kind === 'removed').length
   }
 })
+const facts = computed(() =>
+  [
+    parts.value.folder || undefined,
+    props.target.from ? `${props.target.from} →` : undefined,
+    origin.value,
+    counts.value ? `+${counts.value.added} −${counts.value.removed}` : undefined
+  ].filter((item): item is string => item !== undefined)
+)
+const placeholderText = computed(() => {
+  const state = read.value
+  if (state.kind === 'failed') return t.value.gitBar.reasons[state.reason]
+  if (state.kind !== 'read') return undefined
+  if (state.view.binary) return t.value.gitBar.diff.binary
+  if (state.view.hunks.length === 0) return t.value.gitBar.diff.empty
+  return undefined
+})
+const diffView = computed(() => (read.value.kind === 'read' ? read.value.view : undefined))
+const truncated = computed(() => read.value.kind === 'read' && read.value.truncated)
 
 async function load(target: GitDiffTarget): Promise<void> {
   const current = next()
@@ -76,112 +96,30 @@ watch(
 </script>
 
 <template>
-  <div class="git-diff">
+  <div class="pane-shell git-diff">
     <header class="bar" :class="{ 'active-pane': active }" v-bind="handle">
       <div class="identity">
         <h1 class="title truncate">
           <bdi>{{ parts.name }}</bdi>
         </h1>
         <p class="facts truncate">
-          <span v-if="parts.folder" class="fact mono">{{ parts.folder }}</span>
-          <span v-if="target.from" class="fact mono">{{ target.from }} →</span>
-          <span class="fact mono">{{ origin }}</span>
-          <span v-if="counts" class="fact mono">+{{ counts.added }} −{{ counts.removed }}</span>
+          <span v-for="fact in facts" :key="fact" class="fact mono">{{ fact }}</span>
         </p>
       </div>
       <PaneActions :pane="pane" />
     </header>
     <div class="diff" tabindex="0" :aria-label="target.path">
       <LoadingNotice v-if="read.kind === 'reading'" class="placeholder" :label="t.gitBar.loading" />
-      <p v-else-if="read.kind === 'failed'" class="placeholder">{{ t.gitBar.reasons[read.reason] }}</p>
-      <p v-else-if="read.view.binary" class="placeholder">{{ t.gitBar.diff.binary }}</p>
-      <p v-else-if="read.view.hunks.length === 0" class="placeholder">{{ t.gitBar.diff.empty }}</p>
-      <table v-else>
-        <tbody v-for="(hunk, at) in read.view.hunks" :key="at">
-          <tr class="hunk">
-            <td class="number"></td>
-            <td class="number"></td>
-            <td class="mark"></td>
-            <td class="text">{{ hunk.header }}</td>
-          </tr>
-          <tr v-for="(line, row) in hunk.lines" :key="row" :class="line.kind">
-            <td class="number">{{ line.old ?? '' }}</td>
-            <td class="number">{{ line.new ?? '' }}</td>
-            <td class="mark">
-              <template v-if="line.kind === 'added'"
-                ><span aria-hidden="true">＋</span
-                ><span class="visually-hidden">{{ t.gitBar.diff.added }}</span></template
-              >
-              <template v-else-if="line.kind === 'removed'"
-                ><span aria-hidden="true">−</span
-                ><span class="visually-hidden">{{ t.gitBar.diff.removed }}</span></template
-              >
-            </td>
-            <td class="text">{{ line.text }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p v-if="read.kind === 'read' && read.truncated" class="placeholder">{{ t.gitBar.diff.truncated }}</p>
+      <p v-else-if="placeholderText" class="placeholder">{{ placeholderText }}</p>
+      <GitDiffTable v-else-if="diffView" :view="diffView" />
+      <p v-if="truncated" class="placeholder">{{ t.gitBar.diff.truncated }}</p>
     </div>
   </div>
 </template>
 
 <style scoped>
 .git-diff {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  background: var(--base);
   container-type: inline-size;
-}
-
-/* Wie die Kopfzeile eines leeren Feldes (EmptyPane.vue). */
-.bar {
-  box-sizing: border-box;
-  display: flex;
-  flex: 0 0 var(--header-height, 62px);
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  min-width: 0;
-  padding: 0 12px;
-  overflow: hidden;
-  border-bottom: 1px solid var(--line);
-  background: var(--sidebar);
-}
-
-.bar.active-pane {
-  background: var(--accent-bg);
-  box-shadow: inset 0 2px var(--accent);
-}
-
-.identity {
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: var(--text-l);
-  font-weight: 670;
-  line-height: 1.3;
-}
-
-.facts {
-  display: flex;
-  gap: 6px;
-  margin: 3px 0 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.fact + .fact::before {
-  margin-inline-end: 6px;
-  content: '·';
-}
-
-.mono {
-  font-family: var(--mono);
 }
 
 .diff {
@@ -194,55 +132,6 @@ watch(
 
 .diff:focus-visible {
   outline-offset: -2px;
-}
-
-table {
-  min-width: 100%;
-  border-collapse: collapse;
-}
-
-td {
-  padding: 0 10px;
-  white-space: pre;
-  vertical-align: top;
-}
-
-.number {
-  width: 1%;
-  min-width: 46px;
-  color: var(--hidden);
-  text-align: right;
-  user-select: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.mark {
-  width: 1%;
-  padding: 0 4px;
-  color: var(--hidden);
-  user-select: none;
-}
-
-.added {
-  background: var(--diff-added-bg);
-}
-
-.added .mark {
-  color: var(--green);
-}
-
-.removed {
-  background: var(--diff-removed-bg);
-}
-
-.removed .mark {
-  color: var(--red);
-}
-
-.hunk td {
-  padding-top: 10px;
-  padding-bottom: 4px;
-  color: var(--hidden);
 }
 
 .placeholder {

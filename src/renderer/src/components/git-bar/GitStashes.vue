@@ -15,6 +15,7 @@ import { useGitStashesStore } from '../../stores/git-stashes'
 import { formatTime, formatWhen } from '../../util/format'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import GitBarSection from './GitBarSection.vue'
+import GitOutcomeBanner from './GitOutcomeBanner.vue'
 import GitStashDetails from './GitStashDetails.vue'
 
 defineProps<{ shownDiff: GitDiffTarget | undefined }>()
@@ -26,15 +27,23 @@ const actions = useGitActionsStore()
 
 const list = computed(() => (stashes.read.kind === 'read' ? stashes.read.stashes : undefined))
 const count = computed(() => (list.value && list.value.length > 0 ? list.value.length : undefined))
+const stashOutcome = computed(() => {
+  const now = stashes.outcome
+  return now ? { word: stashOutcomeText(now.reason), detail: now.gitMessage } : undefined
+})
 const isOpen = (hash: string): boolean => stashes.selected?.hash === hash
 </script>
 
 <template>
   <GitBarSection section="stashes" :title="t.gitStashes.title" :count="count">
-    <p v-if="stashes.outcome" class="outcome" role="status">
-      <span class="outcome-word">{{ stashOutcomeText(stashes.outcome.reason) }}</span>
-      <span v-if="stashes.outcome.gitMessage" class="outcome-detail">{{ stashes.outcome.gitMessage }}</span>
-    </p>
+    <GitOutcomeBanner
+      v-if="stashOutcome"
+      class="stash-outcome"
+      role="status"
+      :word="stashOutcome.word"
+      :detail="stashOutcome.detail"
+      @dismiss="stashes.clearOutcome()"
+    />
     <LoadingNotice v-if="stashes.read.kind === 'reading'" class="loading" :label="t.gitBar.loading" />
     <p v-else-if="stashes.read.kind === 'failed'" class="empty">{{ t.gitBar.reasons[stashes.read.reason] }}</p>
     <p v-else-if="list && list.length === 0" class="empty">{{ t.gitStashes.none }}</p>
@@ -135,26 +144,8 @@ const isOpen = (hash: string): boolean => stashes.selected?.hash === hash
   font-size: var(--text-s);
 }
 
-.outcome {
+.stash-outcome {
   margin: 0 8px 6px;
-  padding: 6px 8px;
-  color: var(--red);
-  background: var(--hover);
-  border-radius: var(--radius-s);
-  font-size: var(--text-s);
-}
-
-.outcome-word {
-  display: block;
-  font-weight: 600;
-}
-
-.outcome-detail {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-family: var(--mono);
-  overflow-wrap: anywhere;
 }
 
 .empty {

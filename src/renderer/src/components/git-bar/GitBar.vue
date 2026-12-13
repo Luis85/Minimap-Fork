@@ -12,6 +12,7 @@ import { GIT_BAR_DEFAULT_WIDTH, GIT_BAR_MIN_WIDTH } from '../../../../shared/sid
 import { useGitBarRefresh } from '../../composables/use-git-bar-refresh'
 import { useMessages } from '../../composables/use-i18n'
 import { gitDiffOf } from '../../frame/main-view'
+import { branchOutcomeText } from '../../git-bar/branch-rules'
 import { openConflictOperation } from '../../git-bar/conflict-rules'
 import { useDrawerStore } from '../../stores/drawer'
 import { useGitBarStore } from '../../stores/git-bar'
@@ -24,18 +25,18 @@ import { useGitWorkingStore } from '../../stores/git-working'
 import { useViewStore } from '../../stores/view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import SidebarResizer from '../frame/SidebarResizer.vue'
+import GitBarDialogs from './GitBarDialogs.vue'
 import GitBarHeader from './GitBarHeader.vue'
 import GitBranchMenu from './GitBranchMenu.vue'
 import GitChanges from './GitChanges.vue'
 import GitCommitField from './GitCommitField.vue'
 import GitConflictDock from './GitConflictDock.vue'
-import GitDivergedDialog from './GitDivergedDialog.vue'
 import GitHistory from './GitHistory.vue'
-import GitNewBranchDialog from './GitNewBranchDialog.vue'
+import GitOutcomeBanner from './GitOutcomeBanner.vue'
 import GitStashes from './GitStashes.vue'
-import GitRemoteDialog from './GitRemoteDialog.vue'
 import GitRunBar from './GitRunBar.vue'
 import GitSyncActions from './GitSyncActions.vue'
+import './git-bar-shared.css'
 
 const t = useMessages()
 const bar = useGitBarStore()
@@ -60,6 +61,19 @@ onBeforeUnmount(() => {
 const state = computed(() => (working.read.kind === 'read' ? working.read.state : undefined))
 const openOperation = computed(() => openConflictOperation(checkout.checkout?.operation))
 const reason = computed(() => (working.read.kind === 'failed' ? working.read.reason : undefined))
+const branchOutcome = computed(() => {
+  const now = branches.outcome
+  return now ? { word: branchOutcomeText(now.reason), detail: now.gitMessage } : undefined
+})
+const historyError = computed(() =>
+  history.read.kind === 'failed' ? t.value.gitBar.reasons[history.read.reason] : undefined
+)
+const historyMessage = computed(() =>
+  state.value?.head === null ? t.value.gitBar.history.noCommits : historyError.value
+)
+const historyData = computed(() => (history.read.kind === 'read' ? history.read.history : undefined))
+const showConflictDock = computed(() => !!state.value && !!openOperation.value)
+const showCommitField = computed(() => !!state.value && !openOperation.value)
 /** Der Diff im aktiven Feld: Seine Zeile ist hervorgehoben. */
 const shownDiff = computed(() => gitDiffOf(view.panes.find(({ id }) => id === view.activePane)?.content)?.target)
 const panel = reactive({
@@ -94,38 +108,41 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
     />
     <GitBarHeader :state="state" @close="bar.close()">
       <template v-if="state" #branch="{ label }">
-        <GitBranchMenu :label="label" :state="state" />
+        <GitBranchMenu :label="label" />
       </template>
       <template v-if="state" #actions>
         <GitSyncActions :state="state" />
       </template>
     </GitBarHeader>
     <GitRunBar v-if="state" />
+    <GitOutcomeBanner
+      v-if="branchOutcome"
+      class="git-branch-outcome"
+      role="alert"
+      :word="branchOutcome.word"
+      :detail="branchOutcome.detail"
+      @dismiss="branches.clearOutcome()"
+    />
     <p v-if="reason" class="git-empty" role="status">{{ t.gitBar.reasons[reason] }}</p>
     <LoadingNotice v-else-if="!state" class="git-loading" :label="t.gitBar.loading" />
     <div v-else class="git-scroll">
       <GitChanges :state="state" :shown-diff="shownDiff" @open="open" />
       <GitStashes :shown-diff="shownDiff" @open="open" />
-      <p v-if="history.read.kind === 'failed' && state.head !== null" class="git-empty">
-        {{ t.gitBar.reasons[history.read.reason] }}
-      </p>
       <GitHistory
-        v-else-if="history.read.kind === 'read'"
-        :history="history.read.history"
+        v-if="historyData"
+        :history="historyData"
         :branch="state.branch"
         :upstream="state.upstream"
         :shown-diff="shownDiff"
         @open="open"
       />
-      <p v-else-if="state.head === null" class="git-empty">{{ t.gitBar.history.noCommits }}</p>
+      <p v-else-if="historyMessage" class="git-empty">{{ historyMessage }}</p>
     </div>
     <slot name="bottom">
-      <GitConflictDock v-if="state && openOperation" :operation="openOperation" :state="state" />
-      <GitCommitField v-else-if="state" :state="state" />
+      <GitConflictDock v-if="showConflictDock" :operation="openOperation!" :state="state!" />
+      <GitCommitField v-else-if="showCommitField" :state="state!" />
     </slot>
-    <GitRemoteDialog v-if="sync.remotePicker" :picker="sync.remotePicker" />
-    <GitDivergedDialog v-if="conflicts.diverged" :prompt="conflicts.diverged" />
-    <GitNewBranchDialog v-if="state && branches.newBranchOpen" :state="state" />
+    <GitBarDialogs :state="state" />
   </aside>
 </template>
 
@@ -162,6 +179,10 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
 .git-loading {
   padding: 16px;
   font-size: var(--text-m);
+}
+
+.git-branch-outcome {
+  margin: 8px 8px 0 14px;
 }
 
 /* Schmales Fenster: Die Leiste liegt über der Arbeitsfläche, wie die Schubladen. */

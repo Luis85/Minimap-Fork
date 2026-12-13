@@ -165,4 +165,30 @@ describe('createCommitSuggest (git-integration/07)', () => {
     })
     expect(await failed.suggest(absolutePath('/repo'), 1, 3)).toEqual({ ok: false, reason: 'failed' })
   })
+
+  it('cancelPage und dispose brechen laufende Vorschläge ab und geben busy frei', async () => {
+    const signals: AbortSignal[] = []
+    const suggest = createCommitSuggest({
+      cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
+      files: repoFiles,
+      print: (_args, options) =>
+        new Promise<ClaudePrintResult>((resolve) => {
+          signals.push(options.signal)
+          options.signal.addEventListener('abort', () => resolve({ reason: 'canceled' }), { once: true })
+        }),
+      platform: 'posix'
+    })
+
+    const first = suggest.suggest(absolutePath('/repo'), 3, 1)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    suggest.cancelPage(99)
+    expect(signals[0]?.aborted).toBe(false)
+    suggest.cancelPage(3)
+    expect(await first).toEqual({ ok: false, reason: 'cancelled' })
+
+    const second = suggest.suggest(absolutePath('/repo'), 4, 2)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    suggest.dispose()
+    expect(await second).toEqual({ ok: false, reason: 'cancelled' })
+  })
 })

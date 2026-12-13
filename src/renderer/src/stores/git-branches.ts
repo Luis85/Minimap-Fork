@@ -18,13 +18,13 @@ import { useGitWorkingStore } from './git-working'
 import { useViewStore } from './view'
 
 /** Was die Leiste über lokale und Remote-Branches weiß. */
-export type BranchesRead =
+type BranchesRead =
   | { kind: 'reading' }
   | { kind: 'read'; info: BranchesInfo }
   | { kind: 'failed'; reason: GitBarReason }
 
 /** Grund einer fehlgeschlagenen Branch-Aktion zum Zeigen als Wort. */
-export interface BranchOutcome {
+interface BranchOutcome {
   reason: GitActionReason
   gitMessage?: string | undefined
 }
@@ -254,13 +254,6 @@ export const useGitBranchesStore = defineStore('git-branches', () => {
     outcome.value = undefined
   }
 
-  function clear(): void {
-    nextList()
-    read.value = { kind: 'reading' }
-    outcome.value = undefined
-    newBranchOpen.value = false
-  }
-
   return {
     read,
     outcome,
@@ -275,7 +268,6 @@ export const useGitBranchesStore = defineStore('git-branches', () => {
     deleteBranch,
     deleteRemote,
     fetchRemote,
-    clearOutcome,
-    clear
+    clearOutcome
   }
 })

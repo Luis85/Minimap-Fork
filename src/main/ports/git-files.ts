@@ -9,6 +9,10 @@ import type { GitFacts } from '../../shared/git/git-location'
 export interface GitFiles extends GitFacts {
   /** Änderungszeit einer Datei in Millisekunden (z. B. `FETCH_HEAD`, I7); nichts, wenn sie fehlt. */
   mtime?(path: string): Promise<number | undefined>
+  /** Eine Textdatei bis `maxBytes`, ohne Verknüpfung am Ende (git/06, git-integration/08). */
+  readTextLimited?(file: string, maxBytes: number): Promise<string | undefined>
+  /** Eine Textdatei innerhalb von `root` bis `maxBytes`; folgt keiner Verknüpfung aus `root` hinaus und keiner am Ende. */
+  readTextInside?(root: string, relative: string, maxBytes: number): Promise<string | undefined>
 }
 
 /**

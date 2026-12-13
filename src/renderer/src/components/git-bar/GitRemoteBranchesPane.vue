@@ -14,17 +14,22 @@ import { usePaneHandle } from '../../composables/use-pane-handle'
 import { branchOutcomeText, trackingLocalBranch } from '../../git-bar/branch-rules'
 import { formatFetchedStand } from '../../git-bar/sync-rules'
 import { useGitActionsStore } from '../../stores/git-actions'
+import { useGitBarStore } from '../../stores/git-bar'
 import { useGitBranchesStore } from '../../stores/git-branches'
 import { useGitSyncStore } from '../../stores/git-sync'
 import { useViewStore } from '../../stores/view'
 import { formatTime, formatWhen } from '../../util/format'
 import PaneActions from '../frame/PaneActions.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import GitOutcomeBanner from './GitOutcomeBanner.vue'
+import GitRunBar from './GitRunBar.vue'
+import '../frame/pane-bar.css'
 
 const props = defineProps<{ pane: PaneId }>()
 
 const t = useMessages()
 const mainView = useViewStore()
+const bar = useGitBarStore()
 const branches = useGitBranchesStore()
 const sync = useGitSyncStore()
 const actions = useGitActionsStore()
@@ -33,19 +38,36 @@ const handle = usePaneHandle(() => props.pane)
 const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
 const busy = computed(() => !!actions.running)
 const info = computed(() => (branches.read.kind === 'read' ? branches.read.info : undefined))
+const countText = computed(() => (info.value ? t.value.gitBranches.remote.count(info.value.remote.length) : undefined))
+const branchOutcome = computed(() => {
+  const now = branches.outcome
+  return now ? { word: branchOutcomeText(now.reason), detail: now.gitMessage } : undefined
+})
 const rows = computed(() =>
-  (info.value?.remote ?? []).map((remote) => ({
-    remote,
-    local: info.value ? trackingLocalBranch(info.value.local, remote.name) : undefined,
-    isDefault: info.value?.defaultRemote === remote.name
-  }))
+  (info.value?.remote ?? []).map((remote) => {
+    const local = info.value ? trackingLocalBranch(info.value.local, remote.name) : undefined
+    const isDefault = info.value?.defaultRemote === remote.name
+    return {
+      remote,
+      localName: local?.name,
+      showCheckout: !local,
+      commitInfo: commitSummary(remote),
+      deleteDisabled: busy.value || isDefault,
+      deleteTitle: isDefault ? t.value.gitBranches.remote.defaultLocked : undefined
+    }
+  })
 )
+const statusMessage = computed(() => {
+  if (branches.read.kind === 'failed') return t.value.gitBar.reasons[branches.read.reason]
+  if (branches.read.kind === 'read' && rows.value.length === 0) return t.value.gitBranches.remote.empty
+  return undefined
+})
 const fetchedText = computed(() => formatFetchedStand(sync.fetchedAt))
 const fetchedTitle = computed(() => (sync.fetchedAt === null ? undefined : formatTime(sync.fetchedAt)))
 
 onMounted(() => {
-  void branches.load()
-  void sync.loadSyncInfo()
+  if (branches.read.kind !== 'read') void branches.load()
+  if (sync.fetchedAt === null) void sync.loadSyncInfo()
 })
 
 function commitSummary(remote: RemoteBranchInfo): string {
@@ -64,13 +86,13 @@ function remove(remote: RemoteBranchInfo): void {
 </script>
 
 <template>
-  <div class="remote-branches-pane">
+  <div class="pane-shell">
     <header class="bar" :class="{ 'active-pane': active }" v-bind="handle">
       <div class="identity">
         <h1 class="title truncate">{{ t.gitBranches.remote.title }}</h1>
         <p class="facts truncate">
           <span class="fact mono">{{ t.gitBranches.remote.remoteName }}</span>
-          <span v-if="info" class="fact">{{ t.gitBranches.remote.count(info.remote.length) }}</span>
+          <span v-if="countText" class="fact">{{ countText }}</span>
           <span class="fact" :title="fetchedTitle">{{ fetchedText }}</span>
         </p>
       </div>
@@ -81,18 +103,20 @@ function remove(remote: RemoteBranchInfo): void {
         <PaneActions :pane="pane" />
       </div>
     </header>
+    <GitRunBar v-if="!bar.open" />
 
     <div class="content">
-      <p v-if="branches.outcome" class="outcome" role="status">
-        <span class="outcome-word">{{ branchOutcomeText(branches.outcome.reason) }}</span>
-        <span v-if="branches.outcome.gitMessage" class="outcome-detail">{{ branches.outcome.gitMessage }}</span>
-      </p>
+      <GitOutcomeBanner
+        v-if="branchOutcome"
+        class="pane-outcome"
+        role="alert"
+        :word="branchOutcome.word"
+        :detail="branchOutcome.detail"
+        @dismiss="branches.clearOutcome()"
+      />
 
       <LoadingNotice v-if="branches.read.kind === 'reading'" class="placeholder" :label="t.gitBar.loading" />
-      <p v-else-if="branches.read.kind === 'failed'" class="placeholder">
-        {{ t.gitBar.reasons[branches.read.reason] }}
-      </p>
-      <p v-else-if="rows.length === 0" class="placeholder">{{ t.gitBranches.remote.empty }}</p>
+      <p v-else-if="statusMessage" class="placeholder">{{ statusMessage }}</p>
       <table v-else class="branch-table">
         <thead>
           <tr>
@@ -107,15 +131,12 @@ function remove(remote: RemoteBranchInfo): void {
         <tbody>
           <tr v-for="row in rows" :key="row.remote.name" :data-remote-branch="row.remote.name">
             <td class="mono name" :title="`origin/${row.remote.name}`">{{ row.remote.name }}</td>
-            <td class="muted">
-              <span v-if="row.local" class="mono">{{ row.local.name }}</span>
-              <span v-else>–</span>
-            </td>
-            <td class="muted" :title="row.remote.subject">{{ commitSummary(row.remote) }}</td>
+            <td class="muted" :class="{ mono: row.localName }">{{ row.localName ?? '–' }}</td>
+            <td class="muted" :title="row.remote.subject">{{ row.commitInfo }}</td>
             <td class="actions-col">
               <div class="row-actions">
                 <button
-                  v-if="!row.local"
+                  v-if="row.showCheckout"
                   type="button"
                   class="button small quiet"
                   data-action="checkout"
@@ -128,8 +149,8 @@ function remove(remote: RemoteBranchInfo): void {
                   type="button"
                   class="button small quiet"
                   data-action="delete"
-                  :disabled="busy || row.isDefault"
-                  :title="row.isDefault ? t.gitBranches.remote.defaultLocked : undefined"
+                  :disabled="row.deleteDisabled"
+                  :title="row.deleteTitle"
                   @click="remove(row.remote)"
                 >
                   {{ t.gitBranches.remote.delete }}
@@ -144,57 +165,6 @@ function remove(remote: RemoteBranchInfo): void {
 </template>
 
 <style scoped>
-.remote-branches-pane {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  background: var(--base);
-}
-
-.bar {
-  box-sizing: border-box;
-  display: flex;
-  flex: 0 0 var(--header-height, 62px);
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  min-width: 0;
-  padding: 0 12px;
-  overflow: hidden;
-  border-bottom: 1px solid var(--line);
-  background: var(--sidebar);
-}
-
-.bar.active-pane {
-  background: var(--accent-bg);
-  box-shadow: inset 0 2px var(--accent);
-}
-
-.identity {
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: var(--text-l);
-  font-weight: 670;
-  line-height: 1.3;
-}
-
-.facts {
-  display: flex;
-  gap: 6px;
-  margin: 3px 0 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.fact + .fact::before {
-  margin-inline-end: 6px;
-  content: '·';
-}
-
 .bar-actions {
   display: flex;
   flex: none;
@@ -202,15 +172,15 @@ function remove(remote: RemoteBranchInfo): void {
   gap: 8px;
 }
 
-.mono {
-  font-family: var(--mono);
-}
-
 .content {
   flex: 1;
   min-height: 0;
   overflow: auto;
   padding: 12px 16px 24px;
+}
+
+.pane-outcome {
+  margin: 0 0 12px;
 }
 
 .branch-table {
@@ -255,27 +225,5 @@ th {
   margin: 0;
   padding: 24px 8px;
   color: var(--muted);
-}
-
-.outcome {
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  color: var(--red);
-  background: var(--hover);
-  border-radius: var(--radius-s);
-  font-size: var(--text-s);
-}
-
-.outcome-word {
-  display: block;
-  font-weight: 600;
-}
-
-.outcome-detail {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-family: var(--mono);
-  overflow-wrap: anywhere;
 }
 </style>

@@ -7,17 +7,16 @@
  */
 import { computed, nextTick, ref, useId } from 'vue'
 import type { LocalBranch } from '../../../../shared/git/branches'
-import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { usePopupMenu } from '../../composables/use-popup-menu'
-import { branchOutcomeText, branchSyncText, localDeleteBlock, sortLocalBranches } from '../../git-bar/branch-rules'
+import { branchSyncText, localDeleteBlock, sortLocalBranches } from '../../git-bar/branch-rules'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitBranchesStore } from '../../stores/git-branches'
 import { formatWhen } from '../../util/format'
 import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
-defineProps<{ label: string | undefined; state: WorkingState }>()
+const props = defineProps<{ label: string | undefined }>()
 
 const t = useMessages()
 const branches = useGitBranchesStore()
@@ -37,6 +36,31 @@ const info = computed(() => (branches.read.kind === 'read' ? branches.read.info 
 const localList = computed(() => (info.value ? sortLocalBranches(info.value.local) : []))
 const remoteCount = computed(() => info.value?.remote.length ?? 0)
 const busy = computed(() => !!actions.running)
+const buttonText = computed(() => props.label ?? t.value.gitBar.label)
+const buttonAriaLabel = computed(() =>
+  props.label ? `${props.label} – ${t.value.gitBranches.menuButton}` : t.value.gitBranches.menuButton
+)
+const statusMessage = computed(() => {
+  if (branches.read.kind === 'failed') return t.value.gitBar.reasons[branches.read.reason]
+  if (branches.read.kind === 'read' && localList.value.length === 0) return t.value.gitBranches.noLocal
+  return undefined
+})
+const branchRows = computed(() =>
+  localList.value.map((branch) => {
+    const deleteBlock = localDeleteBlock(branch)
+    const deleteLabel = t.value.gitBranches.deleteBranchLabel(branch.name)
+    return {
+      branch,
+      mark: branch.current ? '✓' : '',
+      hint: branchHint(branch),
+      blocked: branch.worktree !== null,
+      itemDisabled: busy.value || branch.worktree !== null,
+      deleteDisabled: busy.value || !!deleteBlock,
+      deleteLabel,
+      deleteTitle: deleteBlock ?? deleteLabel
+    }
+  })
+)
 
 async function openMenu(focusFirst: boolean): Promise<void> {
   open.value = true
@@ -90,12 +114,12 @@ function branchHint(branch: LocalBranch): string {
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-controls="menuId"
-      :aria-label="label ? `${label} – ${t.gitBranches.menuButton}` : t.gitBranches.menuButton"
+      :aria-label="buttonAriaLabel"
       :title="label"
       @click="toggleMenu"
       @keydown="onToggleKey"
     >
-      <span class="branch-name truncate">{{ label ?? t.gitBar.label }}</span>
+      <span class="branch-name truncate">{{ buttonText }}</span>
       <AppIcon name="down" class="chevron" />
     </button>
 
@@ -133,26 +157,18 @@ function branchHint(branch: LocalBranch): string {
       <div class="separator" role="separator"></div>
       <div class="heading">{{ t.gitBranches.localHeading }}</div>
 
-      <p v-if="branches.outcome" class="outcome" role="status">
-        <span class="outcome-word">{{ branchOutcomeText(branches.outcome.reason) }}</span>
-        <span v-if="branches.outcome.gitMessage" class="outcome-detail">{{ branches.outcome.gitMessage }}</span>
-      </p>
-
       <LoadingNotice v-if="branches.read.kind === 'reading'" class="status-line" :label="t.gitBar.loading" />
-      <p v-else-if="branches.read.kind === 'failed'" class="status-line">
-        {{ t.gitBar.reasons[branches.read.reason] }}
-      </p>
-      <p v-else-if="localList.length === 0" class="status-line">{{ t.gitBranches.noLocal }}</p>
+      <p v-else-if="statusMessage" class="status-line">{{ statusMessage }}</p>
       <ul v-else class="branch-list">
-        <li v-for="branch in localList" :key="branch.name" class="branch-entry">
+        <li v-for="row in branchRows" :key="row.branch.name" class="branch-entry">
           <button
             type="button"
             class="icon-button trash-button"
-            :data-delete-branch="branch.name"
-            :disabled="busy || !!localDeleteBlock(branch)"
-            :aria-label="t.gitBranches.deleteBranchLabel(branch.name)"
-            :title="localDeleteBlock(branch) ?? t.gitBranches.deleteBranchLabel(branch.name)"
-            @click.stop="deleteLocal(branch)"
+            :data-delete-branch="row.branch.name"
+            :disabled="row.deleteDisabled"
+            :aria-label="row.deleteLabel"
+            :title="row.deleteTitle"
+            @click.stop="deleteLocal(row.branch)"
           >
             <AppIcon name="trash" />
           </button>
@@ -160,16 +176,16 @@ function branchHint(branch: LocalBranch): string {
             ref="menuItems"
             type="button"
             class="menu-item branch-item"
-            :class="{ current: branch.current, blocked: branch.worktree !== null }"
+            :class="{ current: row.branch.current, blocked: row.blocked }"
             role="menuitem"
-            :data-branch="branch.name"
-            :disabled="busy || branch.worktree !== null"
-            :title="branch.name"
-            @click="selectBranch(branch)"
+            :data-branch="row.branch.name"
+            :disabled="row.itemDisabled"
+            :title="row.branch.name"
+            @click="selectBranch(row.branch)"
           >
-            <span class="mark" aria-hidden="true">{{ branch.current ? '✓' : '' }}</span>
-            <span class="item-label mono truncate">{{ branch.name }}</span>
-            <span v-if="branchHint(branch)" class="item-hint">{{ branchHint(branch) }}</span>
+            <span class="mark" aria-hidden="true">{{ row.mark }}</span>
+            <span class="item-label mono truncate">{{ row.branch.name }}</span>
+            <span v-if="row.hint" class="item-hint">{{ row.hint }}</span>
           </button>
         </li>
       </ul>
@@ -335,27 +351,5 @@ function branchHint(branch: LocalBranch): string {
   padding: 6px 8px;
   color: var(--hidden);
   font-size: var(--text-s);
-}
-
-.outcome {
-  margin: 4px;
-  padding: 6px 8px;
-  color: var(--red);
-  background: var(--hover);
-  border-radius: var(--radius-s);
-  font-size: var(--text-s);
-}
-
-.outcome-word {
-  display: block;
-  font-weight: 600;
-}
-
-.outcome-detail {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-family: var(--mono);
-  overflow-wrap: anywhere;
 }
 </style>

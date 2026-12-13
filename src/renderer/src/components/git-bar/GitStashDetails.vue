@@ -5,13 +5,13 @@
  * Stashes; ein Klick auf eine Datei öffnet ihren Diff im Feld.
  */
 import { computed } from 'vue'
-import { sameDiffTarget, type GitDiffTarget } from '../../../../shared/git/git-bar'
+import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { Stash } from '../../../../shared/git/stashes'
 import { useMessages } from '../../composables/use-i18n'
 import { stashFileRows } from '../../git-bar/stash-rows'
 import type { StashFilesRead } from '../../stores/git-stashes'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import GitFileRow from './GitFileRow.vue'
+import GitDetailsFiles from './GitDetailsFiles.vue'
 
 const props = defineProps<{
   stash: Stash
@@ -29,7 +29,11 @@ const emit = defineEmits<{
 const t = useMessages()
 const details = computed(() => (props.read.kind === 'read' ? props.read.files : undefined))
 const rows = computed(() => (details.value ? stashFileRows(props.stash, details.value.files) : []))
-const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(props.shownDiff, target)
+const moreFilesText = computed(() =>
+  details.value && details.value.fileCount > rows.value.length
+    ? t.value.gitStashes.moreFiles(details.value.fileCount - rows.value.length)
+    : undefined
+)
 </script>
 
 <template>
@@ -47,21 +51,14 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
     </div>
     <LoadingNotice v-if="read.kind === 'reading'" :label="t.gitBar.loading" />
     <p v-else-if="read.kind === 'failed'" class="failed">{{ t.gitBar.reasons[read.reason] }}</p>
-    <template v-else-if="details">
-      <p class="files-caption">{{ t.gitStashes.files(details.fileCount) }}</p>
-      <ul class="files">
-        <GitFileRow
-          v-for="row in rows"
-          :key="row.key"
-          :row="row"
-          :current="current(row.target)"
-          @open="emit('open', row.target)"
-        />
-      </ul>
-      <p v-if="details.fileCount > rows.length" class="more-files">
-        {{ t.gitStashes.moreFiles(details.fileCount - rows.length) }}
-      </p>
-    </template>
+    <GitDetailsFiles
+      v-else-if="details"
+      :caption="t.gitStashes.files(details.fileCount)"
+      :rows="rows"
+      :more-text="moreFilesText"
+      :shown-diff="shownDiff"
+      @open="emit('open', $event)"
+    />
   </div>
 </template>
 
@@ -82,19 +79,6 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
   color: var(--red);
 }
 
-.files-caption {
-  margin: 2px 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 600;
-}
-
-.files {
-  margin: 0 -8px;
-  padding: 0;
-}
-
-.more-files,
 .failed {
   margin: 0;
   padding: 2px 8px;

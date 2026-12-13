@@ -9,7 +9,7 @@ import {
 } from '@src/renderer/src/git-bar/stash-rows'
 import type { FolderSession } from '@src/shared/git/main-folder-sessions'
 import type { Stash, StashFile } from '@src/shared/git/stashes'
-import { sid } from '../../../../fakes/session-id'
+import { sid } from '@tests/fakes/session-id'
 
 const HASH = 'a'.repeat(40)
 const UNTRACKED = 'b'.repeat(40)

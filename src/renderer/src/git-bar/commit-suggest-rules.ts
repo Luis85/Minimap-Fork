@@ -4,9 +4,9 @@
  * Grund und welche Zeile die Rückfrage vor dem Ersetzen nennt.
  */
 
-export type SuggestBlockReason = 'claude-unavailable' | 'claude-pending' | 'no-staged' | 'busy'
+type SuggestBlockReason = 'claude-unavailable' | 'claude-pending' | 'no-staged' | 'busy'
 
-export interface SuggestFacts {
+interface SuggestFacts {
   staged: number
   claudeBlock: 'claudeUnavailable' | 'claudePending' | undefined
   commitBusy: boolean

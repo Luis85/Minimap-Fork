@@ -9,10 +9,7 @@ import { latest } from '../util/latest'
 import { useViewStore } from './view'
 
 /** Was die Leiste über den Verlauf weiß. */
-export type HistoryRead =
-  | { kind: 'reading' }
-  | { kind: 'read'; history: History }
-  | { kind: 'failed'; reason: GitBarReason }
+type HistoryRead = { kind: 'reading' } | { kind: 'read'; history: History } | { kind: 'failed'; reason: GitBarReason }
 
 /** Was über einen geöffneten Commit feststeht. */
 export type CommitRead =

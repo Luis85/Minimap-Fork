@@ -5,11 +5,12 @@ import { sessionsInMainFolder } from '../../../shared/git/main-folder-sessions'
 import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
 import { createCommitSuggest, createGitActions, type GitCheckoutWatch } from '../../git'
 import { publish } from '../../page/publish'
-import type { ScopeOf } from '../../page/window-scope'
+import { WindowPart, type ScopeOf } from '../../page/window-scope'
 import type { Disposable } from '../../ports/disposable'
 import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
+import type { Page } from '../../ports/page'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Sessions } from '../../sessions'
@@ -49,10 +50,21 @@ export function routeGitActions(
     print: platform.printClaude?.bind(platform),
     platform: pathPlatform
   })
-  return router.area(gitActions, {
+  const pageCleanups = new WindowPart<Disposable>()
+  /** Bricht laufende Aktionen und Vorschläge dieses Fensters ab, sobald es schließt oder neu lädt. */
+  const trackPage = (sender: Page): void => {
+    pageCleanups.of(scopeOf(sender), () => ({
+      dispose() {
+        actions.cancelPage(sender.id)
+        suggest.cancelPage(sender.id)
+      }
+    }))
+  }
+  const route = router.area(gitActions, {
     run: async ({ requestId, action }, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { ok: false, reason: 'missing' }
+      trackPage(sender)
       return actions.run(environment.path, action, {
         page: sender.id,
         requestId,
@@ -71,8 +83,16 @@ export function routeGitActions(
     suggestCommit: async ({ requestId }, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { ok: false, reason: 'no-repo' }
+      trackPage(sender)
       return suggest.suggest(environment.path, sender.id, requestId)
     },
     cancelSuggest: async ({ requestId }, sender) => suggest.cancel(sender.id, requestId)
   })
+  return {
+    dispose() {
+      route.dispose()
+      actions.dispose()
+      suggest.dispose()
+    }
+  }
 }

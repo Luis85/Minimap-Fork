@@ -32,6 +32,20 @@ const behind = computed(() => checkout.checkout?.behind ?? 0)
 const even = computed(() => !!props.state?.upstream && ahead.value === 0 && behind.value === 0)
 const fetchedText = computed(() => formatFetchedStand(sync.fetchedAt))
 const fetchedTitle = computed(() => (sync.fetchedAt === null ? undefined : formatTime(sync.fetchedAt)))
+const subParts = computed(() => {
+  const state = props.state
+  if (!state) return undefined
+  if (!state.branch) return [{ text: t.value.gitBar.detached, mono: false, fetched: false }]
+  const parts: { text: string; mono: boolean; fetched: boolean; title?: string | undefined }[] = []
+  if (state.upstream) {
+    parts.push({ text: state.upstream, mono: true, fetched: false })
+    if (even.value) parts.push({ text: t.value.gitBar.even, mono: false, fetched: false })
+  } else {
+    parts.push({ text: t.value.gitBar.noUpstream, mono: false, fetched: false })
+  }
+  parts.push({ text: fetchedText.value, mono: false, fetched: true, title: fetchedTitle.value })
+  return parts
+})
 </script>
 
 <template>
@@ -62,16 +76,10 @@ const fetchedTitle = computed(() => (sync.fetchedAt === null ? undefined : forma
         <AppIcon name="close" />
       </button>
     </div>
-    <p v-if="state" class="sub">
-      <span v-if="!state.branch">{{ t.gitBar.detached }}</span>
-      <template v-else>
-        <template v-if="state.upstream">
-          <span class="mono truncate">{{ state.upstream }}</span>
-          <template v-if="even"><span class="sep" aria-hidden="true">·</span><span>{{ t.gitBar.even }}</span></template>
-        </template>
-        <span v-else>{{ t.gitBar.noUpstream }}</span>
-        <span class="sep" aria-hidden="true">·</span>
-        <span class="fetched" :title="fetchedTitle">{{ fetchedText }}</span>
+    <p v-if="subParts" class="sub">
+      <template v-for="(part, at) in subParts" :key="at">
+        <span v-if="at > 0" class="sep" aria-hidden="true">·</span>
+        <span :class="{ 'mono truncate': part.mono, fetched: part.fetched }" :title="part.title">{{ part.text }}</span>
       </template>
     </p>
   </header>

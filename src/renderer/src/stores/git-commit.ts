@@ -11,9 +11,9 @@ import { useGitSyncStore } from './git-sync'
 import { useGitWorkingStore } from './git-working'
 
 /** Der Schritt, der scheiterte; das Feld nennt ihn mit dem Grund als Wort. */
-export type CommitStep = 'stage' | 'unstage' | 'commit' | 'amend' | 'push'
+type CommitStep = 'stage' | 'unstage' | 'commit' | 'amend' | 'push'
 
-export interface CommitFailure {
+interface CommitFailure {
   step: CommitStep
   reason: GitActionReason
   /** Git's erste Zeile, nur zum Zeigen (Tooltip). */

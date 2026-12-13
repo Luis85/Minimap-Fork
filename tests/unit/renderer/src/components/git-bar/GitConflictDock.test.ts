@@ -6,6 +6,7 @@ import { contract } from '@src/shared/contract'
 import type { OpenOperation } from '@src/shared/git/git-actions'
 import type { WorkingChange, WorkingState } from '@src/shared/git/working-changes'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useGitCommitStore } from '@src/renderer/src/stores/git-commit'
 import { useGitConflictsStore } from '@src/renderer/src/stores/git-conflicts'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import GitConflictDock from '@src/renderer/src/components/git-bar/GitConflictDock.vue'
@@ -99,5 +100,14 @@ describe('GitConflictDock (git-integration/09)', () => {
     await flushPromises()
     expect(wrapper.get('.conflict-failure').text()).toContain('Fortsetzen')
     expect(wrapper.get('.conflict-failure').attributes('title')).toBe('boom')
+  })
+
+  it('zeigt einen Stage-Fehler beim Vormerken einer Konfliktdatei als role="alert"', async () => {
+    const { wrapper } = mountDock('merge', [change('a.ts')])
+    useGitCommitStore().failure = { step: 'stage', reason: 'failed', gitMessage: 'index.lock' }
+    await flushPromises()
+    const alert = wrapper.get('.conflict-failure[role="alert"]')
+    expect(alert.text()).toContain('Vormerken')
+    expect(alert.attributes('title')).toBe('index.lock')
   })
 })

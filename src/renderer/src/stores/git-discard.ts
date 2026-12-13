@@ -8,7 +8,7 @@ import { useGitActionsStore } from './git-actions'
 import { useGitWorkingStore } from './git-working'
 
 /** Die offene Rückfrage zum Verwerfen mit den gewählten Dateien, Sessions (I4) und einem eventuellen Grund. */
-export interface PendingDiscard extends DiscardSelection {
+interface PendingDiscard extends DiscardSelection {
   sessions: FolderSession[]
   error?: string | undefined
 }

@@ -45,7 +45,7 @@ export function formatFetchedStand(fetchedAt: number | null, now = Date.now()): 
 }
 
 /** Ziel-Remote für den ersten Push ohne Upstream (I14): ein Remote direkt, sonst Wahl mit `origin` bevorzugt. */
-export type RemoteChoice = { kind: 'direct'; remote: string } | { kind: 'pick'; remotes: string[]; preferred: string }
+type RemoteChoice = { kind: 'direct'; remote: string } | { kind: 'pick'; remotes: string[]; preferred: string }
 
 export function remoteChoice(remotes: readonly string[]): RemoteChoice {
   if (remotes.length === 0) return { kind: 'direct', remote: 'origin' }
@@ -89,6 +89,6 @@ export function actionCommandText(action: VisibleAction): string {
 /** Text der Rückfrage, wenn Sessions im Hauptordner arbeiten (I4). */
 export function sessionGuardBody(sessions: readonly FolderSession[]): string {
   const heading = m().gitActions.sessionsWorking(sessions.length)
-  const names = sessions.map((session) => `• ${session.title}`).join('\n')
+  const names = sessions.map((session) => `• ${session.title?.trim() || m().gitStashes.unnamedSession}`).join('\n')
   return `${heading}:\n${names}`
 }

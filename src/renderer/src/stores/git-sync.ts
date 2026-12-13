@@ -13,7 +13,7 @@ import { useGitHistoryStore } from './git-history'
 import { useGitWorkingStore } from './git-working'
 
 /** Scheitern eines sichtbaren Sync-Schritts für die Zeile unter dem Kopf. */
-export interface SyncFailure {
+interface SyncFailure {
   action: VisibleAction
   reason: GitActionReason
   gitMessage?: string | undefined
@@ -29,7 +29,7 @@ export interface RemotePicker {
 }
 
 /** Nahtstelle für Ticket 09: übernimmt Pull bei `diverged` (Dialog „Mergen / Rebasen / Abbrechen“). */
-export type DivergedHandler = () => Promise<boolean>
+type DivergedHandler = () => Promise<boolean>
 
 /**
  * Fetch, Pull und Push in der Git-Leiste (git-integration/08, I4–I8, I14, I22):
@@ -213,14 +213,6 @@ export const useGitSyncStore = defineStore('git-sync', () => {
     return false
   }
 
-  function clear(): void {
-    nextInfo()
-    fetchedAt.value = null
-    remotes.value = []
-    failure.value = undefined
-    cancelRemote()
-  }
-
   return {
     fetchedAt,
     remotes,
@@ -234,7 +226,6 @@ export const useGitSyncStore = defineStore('git-sync', () => {
     fetch,
     pull,
     pullMode,
-    push,
-    clear
+    push
   }
 })

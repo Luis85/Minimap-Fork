@@ -28,6 +28,8 @@ export interface GitBarSources {
   files: GitFiles
   /** Eine Textdatei an einem absoluten Pfad, höchstens `maxBytes`; nichts, wenn sie fehlt, zu groß oder kein Text ist. */
   readText(target: string, maxBytes: number): Promise<string | undefined>
+  /** Eine Textdatei innerhalb von `root`, höchstens `maxBytes`; folgt keinen Verknüpfungen nach außen. */
+  readInside?(root: string, relative: string, maxBytes: number): Promise<string | undefined>
 }
 
 type Answer<T> = ({ ok: true } & T) | { ok: false; reason: GitBarReason }
@@ -57,7 +59,7 @@ async function inCheckout<T>(
 export function readWorkingState(environment: string, sources: GitBarSources): Promise<Answer<WorkingState>> {
   return inCheckout<WorkingState>(environment, sources, async (top) => {
     const [status, staged, unstaged] = await Promise.all([
-      sources.cli.status(top),
+      sources.cli.status(top, 'removal'),
       sources.cli.workingFiles(top, true),
       sources.cli.workingFiles(top, false)
     ])
@@ -119,7 +121,8 @@ function capped(patch: string): GitPatch {
 /** Eine neue Datei im Arbeitsordner, gelesen statt verglichen: Git kennt sie noch nicht. */
 async function untrackedPatch(top: string, file: string, sources: GitBarSources): Promise<Answer<GitPatch>> {
   if (!isRelativeInside(file) || file.endsWith('/')) return { ok: false, reason: 'unknown' }
-  const text = await sources.readText(path.join(top, file), MAX_PATCH_BYTES)
+  const read = sources.readInside ?? sources.files.readTextInside
+  const text = read ? await read(top, file, MAX_PATCH_BYTES) : undefined
   return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, ...capped(addedFilePatch(text)) }
 }
 

@@ -1,6 +1,10 @@
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import historyTable from '@fixtures/git/history.json'
 import workingTable from '@fixtures/git/working-changes.json'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import {
   readCommit,
   readHistory,
@@ -31,10 +35,11 @@ const repoFiles: GitFiles = {
 
 function sources(
   answers: Parameters<typeof fakeGitCli>[0],
-  readText = vi.fn(async () => undefined as string | undefined)
+  readText = vi.fn(async () => undefined as string | undefined),
+  readInside = vi.fn(async () => undefined as string | undefined)
 ) {
   const cli = fakeGitCli(answers)
-  return { cli, readText, sources: { cli, files: repoFiles, readText } satisfies GitBarSources }
+  return { cli, readText, readInside, sources: { cli, files: repoFiles, readText, readInside } satisfies GitBarSources }
 }
 
 describe('readWorkingState (git/06)', () => {
@@ -43,12 +48,38 @@ describe('readWorkingState (git/06)', () => {
       status: gitOutput(state.status),
       workingFiles: (_repo, staged) => (staged ? state.staged : state.unstaged)
     })
+    const statusSpy = vi.spyOn(cli, 'status')
     expect(await readWorkingState('/repo/app', git)).toEqual({ ok: true, ...state.expected })
-    expect(cli.statusCalls).toEqual(['/repo'])
+    expect(statusSpy).toHaveBeenCalledWith('/repo', 'removal')
     expect(cli.calls.map(({ args }) => args)).toEqual([
       ['/repo', true],
       ['/repo', false]
     ])
+  })
+
+  it('löst Dateien in nicht verfolgten Ordnern einzeln auf', async () => {
+    const { cli, sources: git } = sources({
+      status: gitOutput(`# branch.oid ${HASH}\0# branch.head main\0? neu/a.txt\0`),
+      workingFiles: gitOutput('')
+    })
+    const statusSpy = vi.spyOn(cli, 'status')
+    expect(await readWorkingState('/repo', git)).toEqual({
+      ok: true,
+      head: HASH,
+      branch: 'main',
+      upstream: null,
+      changes: [
+        {
+          path: 'neu/a.txt',
+          from: null,
+          change: 'untracked',
+          staging: 'unstaged',
+          staged: null,
+          unstaged: null
+        }
+      ]
+    })
+    expect(statusSpy).toHaveBeenCalledWith('/repo', 'removal')
   })
 
   it('ohne Repo startet kein git', async () => {
@@ -163,10 +194,11 @@ describe('readPatch (git/06)', () => {
   it('eine neue Datei wird gelesen, nicht verglichen; nur innerhalb des Checkouts', async () => {
     const {
       cli,
-      readText,
+      readInside,
       sources: git
     } = sources(
       {},
+      undefined,
       vi.fn(async () => 'neu\n')
     )
     expect(await readPatch('/repo/app', { kind: 'untracked', path: 'app/neu.txt', from: null }, git)).toEqual({
@@ -174,7 +206,7 @@ describe('readPatch (git/06)', () => {
       patch: '@@ -0,0 +1,1 @@\n+neu\n',
       truncated: false
     })
-    expect(readText).toHaveBeenCalledWith('/repo/app/neu.txt', MAX_PATCH_BYTES)
+    expect(readInside).toHaveBeenCalledWith('/repo', 'app/neu.txt', MAX_PATCH_BYTES)
     expect(await readPatch('/repo', { kind: 'untracked', path: '../geheim', from: null }, git)).toEqual({
       ok: false,
       reason: 'unknown'
@@ -184,6 +216,36 @@ describe('readPatch (git/06)', () => {
       reason: 'unknown'
     })
     expect(cli.calls).toEqual([])
+  })
+
+  it('verweigert neue Dateien hinter einem Symlink-Ordner außerhalb des Checkouts', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'minimap-git-bar-symlink-'))
+    try {
+      const repo = join(base, 'repo')
+      const outside = join(base, 'draussen')
+      await mkdir(join(repo, '.git'), { recursive: true })
+      await mkdir(outside, { recursive: true })
+      await writeFile(join(repo, 'drin.txt'), 'ok\n')
+      await writeFile(join(outside, 'geheim.txt'), 'secret\n')
+      await symlink(outside, join(repo, 'link'), 'junction')
+      const git: GitBarSources = {
+        cli: fakeGitCli({}),
+        files: nodeGitFiles,
+        readText: (target, maxBytes) => nodeGitFiles.readTextLimited!(target, maxBytes),
+        readInside: (root, relative, maxBytes) => nodeGitFiles.readTextInside!(root, relative, maxBytes)
+      }
+      expect(await readPatch(repo, { kind: 'untracked', path: 'drin.txt', from: null }, git)).toEqual({
+        ok: true,
+        patch: '@@ -0,0 +1,1 @@\n+ok\n',
+        truncated: false
+      })
+      expect(await readPatch(repo, { kind: 'untracked', path: 'link/geheim.txt', from: null }, git)).toEqual({
+        ok: false,
+        reason: 'unknown'
+      })
+    } finally {
+      await rm(base, { recursive: true, force: true })
+    }
   })
 
   it('kürzt einen langen Diff am Ende einer Zeile', async () => {

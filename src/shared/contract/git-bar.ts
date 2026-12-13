@@ -134,7 +134,7 @@ const branchesInfo = schemaOf<BranchesInfo>()(
 )
 
 /** Welcher Diff: eine Datei eines Commits, im Arbeitsordner oder in einem Stash. */
-export const diffTarget = schemaOf<GitDiffTarget>()(
+const diffTarget = schemaOf<GitDiffTarget>()(
   v.variant('kind', [
     v.object({ kind: v.literal('commit'), hash, path: filledPath, from }),
     v.object({ kind: v.picklist(WORKING_DIFF_KINDS), path: filledPath, from }),

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useGitActionsStore } from '@src/renderer/src/stores/git-actions'
 import GitRemoteBranchesPane from '@src/renderer/src/components/git-bar/GitRemoteBranchesPane.vue'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
@@ -107,5 +108,22 @@ describe('GitRemoteBranchesPane (git-integration/11)', () => {
       requestId: 3,
       action: { kind: 'fetch' }
     })
+  })
+
+  it('zeigt bei geschlossener Git-Leiste die Laufzeile für Fetch/Löschen mit Abbrechen', async () => {
+    const { wrapper, api } = mountPane()
+    await flushPromises()
+
+    useGitActionsStore().running = {
+      requestId: 9,
+      action: { kind: 'delete-remote-branch', remote: 'origin', branch: 'feature/remote' },
+      output: '',
+      open: false
+    }
+    await flushPromises()
+
+    expect(wrapper.get('.run-line').text()).toContain('git push origin --delete feature/remote')
+    await wrapper.get('.run-line [data-action="cancel"]').trigger('click')
+    expect(api.gitActions.cancel).toHaveBeenCalledWith({ requestId: 9 })
   })
 })

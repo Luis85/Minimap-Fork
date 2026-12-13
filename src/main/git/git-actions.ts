@@ -60,7 +60,7 @@ const NEEDS_UPSTREAM: readonly GitAction['kind'][] = ['pull', 'push', 'force-pus
 export function createGitActions(parts: GitActionParts) {
   const busy = new Set<string>()
   /** Die sichtbaren Läufe nach Fenster und `requestId`, für Eingabe, Größe und „Abbrechen“. */
-  const runs = new Map<string, VisibleGitRun>()
+  const runs = new Map<string, { page: number; run: VisibleGitRun }>()
   const runKey = (page: number, requestId: number): string => `${page}:${requestId}`
   const paths = parts.paths ?? path
 
@@ -98,7 +98,7 @@ export function createGitActions(parts: GitActionParts) {
     }
     const key = runKey(caller.page, caller.requestId)
     const run = runVisibleGit(parts.visible, repo, args, caller)
-    runs.set(key, run)
+    runs.set(key, { page: caller.page, run })
     const end = await run.done.finally(() => runs.delete(key))
     if ('reason' in end) return fail(end.reason)
     if (end.exitCode === 0) return { ok: true }
@@ -126,10 +126,18 @@ export function createGitActions(parts: GitActionParts) {
 
   return {
     run,
-    input: (page: number, requestId: number, data: string): void => runs.get(runKey(page, requestId))?.input(data),
+    input: (page: number, requestId: number, data: string): void => runs.get(runKey(page, requestId))?.run.input(data),
     resize: (page: number, requestId: number, cols: number, rows: number): void =>
-      runs.get(runKey(page, requestId))?.resize(cols, rows),
+      runs.get(runKey(page, requestId))?.run.resize(cols, rows),
     /** „Abbrechen“ am sichtbaren Lauf dieses Fensters; ohne Lauf ohne Wirkung. */
-    cancel: (page: number, requestId: number): void => runs.get(runKey(page, requestId))?.cancel()
+    cancel: (page: number, requestId: number): void => runs.get(runKey(page, requestId))?.run.cancel(),
+    /** Bricht alle sichtbaren Läufe dieses Fensters ab (beim Schließen oder Neuladen). */
+    cancelPage(page: number): void {
+      for (const entry of runs.values()) if (entry.page === page) entry.run.cancel()
+    },
+    /** Bricht alle noch laufenden sichtbaren Aktionen ab (Abbau der Route). */
+    dispose(): void {
+      for (const entry of runs.values()) entry.run.cancel()
+    }
   }
 }

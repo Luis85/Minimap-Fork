@@ -35,6 +35,5 @@ export function useGitBarRefresh(): void {
     working.clear()
     stashes.clear()
     history.clear()
-    branches.clear()
   })
 }

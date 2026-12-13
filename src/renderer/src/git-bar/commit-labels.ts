@@ -16,7 +16,7 @@ export function pullRequestOf(subject: string): { number: string; branch: string
 }
 
 /** Ein Name am Commit; `head` ist der losgelöste `HEAD`, `upstream` der Upstream des Branches. */
-export interface RefLabel {
+interface RefLabel {
   name: string
   kind: 'head' | 'upstream' | 'other'
 }

@@ -14,10 +14,7 @@ import { useGitBarStore } from './git-bar'
 import { useGitWorkingStore } from './git-working'
 
 /** Was die Leiste über die Stashes weiß. */
-export type StashesRead =
-  | { kind: 'reading' }
-  | { kind: 'read'; stashes: Stash[] }
-  | { kind: 'failed'; reason: GitBarReason }
+type StashesRead = { kind: 'reading' } | { kind: 'read'; stashes: Stash[] } | { kind: 'failed'; reason: GitBarReason }
 
 /** Was über die Dateien eines geöffneten Stashes feststeht. */
 export type StashFilesRead =
@@ -26,7 +23,7 @@ export type StashFilesRead =
   | { kind: 'failed'; reason: GitBarReason }
 
 /** Grund einer fehlgeschlagenen Stash-Aktion zum Zeigen als Wort (etwa Konflikte). */
-export interface StashOutcome {
+interface StashOutcome {
   reason: GitActionReason
   gitMessage?: string | undefined
 }
@@ -103,34 +100,33 @@ export const useGitStashesStore = defineStore('git-stashes', () => {
     return result
   }
 
+  /** Fragt bei laufenden Sessions im Ordner nach, bevor ein Stash Dateien ändert (I4). */
+  async function guardStashSessions(stash: Stash, kind: 'stash-apply' | 'stash-pop'): Promise<boolean> {
+    const actions = useGitActionsStore()
+    if (!actions.needsGuard({ kind, index: stash.index })) return true
+    const sessions = await actions.sessionsInFolder()
+    if (sessions.length === 0) return true
+    const texts = m().gitStashes
+    return useDialogsStore().confirm({
+      title: kind === 'stash-apply' ? texts.applyQuestion(stash.index) : texts.popQuestion(stash.index),
+      body: sessionsGuardText(sessions),
+      action: kind === 'stash-apply' ? texts.apply : texts.pop,
+      name: 'git-stash-guard'
+    })
+  }
+
   /** Wendet einen Stash an (`stash-apply` oder `stash-pop`); fragt bei Sessions im Ordner nach (I4). */
   async function applyOrPop(stash: Stash, kind: 'stash-apply' | 'stash-pop'): Promise<GitActionOutcome> {
-    const actions = useGitActionsStore()
-    const dialogs = useDialogsStore()
-    const working = useGitWorkingStore()
-    const action: GitAction = { kind, index: stash.index }
-    if (actions.needsGuard(action)) {
-      const sessions = await actions.sessionsInFolder()
-      if (sessions.length > 0) {
-        const texts = m().gitStashes
-        const confirmed = await dialogs.confirm({
-          title: kind === 'stash-apply' ? texts.applyQuestion(stash.index) : texts.popQuestion(stash.index),
-          body: sessionsGuardText(sessions),
-          action: kind === 'stash-apply' ? texts.apply : texts.pop,
-          name: 'git-stash-guard'
-        })
-        if (!confirmed) return { ok: false, reason: 'cancelled' }
-      }
-    }
+    if (!(await guardStashSessions(stash, kind))) return { ok: false, reason: 'cancelled' }
     outcome.value = undefined
-    const result = await actions.run(action)
+    const result = await useGitActionsStore().run({ kind, index: stash.index })
     if (!result.ok) {
       outcome.value = { reason: result.reason, gitMessage: result.gitMessage }
     } else if (kind === 'stash-pop' && selected.value?.hash === stash.hash) {
       selected.value = undefined
     }
     if (result.ok || result.reason === 'conflict') {
-      void Promise.all([load(), working.load()])
+      void Promise.all([load(), useGitWorkingStore().load()])
     }
     return result
   }

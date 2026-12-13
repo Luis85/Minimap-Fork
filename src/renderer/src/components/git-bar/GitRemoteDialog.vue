@@ -6,8 +6,8 @@
 import { ref, useId, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useGitSyncStore, type RemotePicker } from '../../stores/git-sync'
-import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import GitDialogHeader from './GitDialogHeader.vue'
 
 const props = defineProps<{ picker: RemotePicker }>()
 const t = useMessages()
@@ -36,16 +36,11 @@ watch(
     :aria-describedby="detailId"
     @close="sync.cancelRemote()"
   >
-    <header class="dialog-heading">
-      <h1 :id="titleId">{{ t.gitSync.remotePicker.title }}</h1>
-      <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="close">
-        <AppIcon name="close" />
-      </button>
-    </header>
+    <GitDialogHeader :title-id="titleId" :title="t.gitSync.remotePicker.title" @close="close" />
     <p :id="detailId" class="detail">{{ t.gitSync.remotePicker.body(picker.branch) }}</p>
     <div class="field">
       <label :for="selectId">{{ t.gitSync.remotePicker.label }}</label>
-      <select :id="selectId" v-model="selected" class="remote-select">
+      <select :id="selectId" v-model="selected" class="remote-select git-mono-input">
         <option v-for="remote in picker.remotes" :key="remote" :value="remote">{{ remote }}</option>
       </select>
     </div>
@@ -75,16 +70,5 @@ watch(
   color: var(--muted);
   font-size: var(--text-s);
   font-weight: 600;
-}
-
-.remote-select {
-  width: 100%;
-  min-height: 34px;
-  padding: 6px 8px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  font: var(--text-m) var(--mono);
 }
 </style>

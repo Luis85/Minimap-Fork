@@ -11,7 +11,7 @@ import type { Stash } from '../../../shared/git/stashes'
 import { m } from '../composables/use-i18n'
 
 /** Präfix für Stashes, die Minimap beim Branch-Wechsel anlegt (I11). */
-export const SWITCH_STASH_PREFIX = 'Minimap: '
+const SWITCH_STASH_PREFIX = 'Minimap: '
 
 /** Aktueller Branch zuerst, alle übrigen absteigend nach Commit-Zeit. */
 export function sortLocalBranches(branches: readonly LocalBranch[]): LocalBranch[] {

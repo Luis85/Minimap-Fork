@@ -24,7 +24,7 @@ import type { ClaudePrintResult, ClaudeProcess } from '../ports/claude-cli'
 import type { GitBarCli } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
 
-export interface CommitSuggestParts {
+interface CommitSuggestParts {
   cli: Pick<GitBarCli, 'stagedDiff'>
   files: GitFiles
   print?: ClaudeProcess['printClaude'] | undefined
@@ -45,7 +45,7 @@ function mapPrintReason(result: Extract<ClaudePrintResult, { reason: string }>):
 
 export function createCommitSuggest(parts: CommitSuggestParts) {
   const busy = new Set<string>()
-  const running = new Map<string, AbortController>()
+  const running = new Map<string, { page: number; controller: AbortController }>()
   const runKey = (page: number, requestId: number): string => `${page}:${requestId}`
   const paths = parts.paths ?? path
   const now = parts.now ?? Date.now
@@ -93,7 +93,7 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
     busy.add(key)
     const id = runKey(page, requestId)
     const controller = new AbortController()
-    running.set(id, controller)
+    running.set(id, { page, controller })
     try {
       const root = await checkoutRoot(folder)
       if (root === 'no-repo' || root === 'worktree') return fail(root)
@@ -108,8 +108,18 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
 
   /** Bricht einen laufenden Vorschlag dieses Fensters über sein `AbortSignal` ab. */
   function cancel(page: number, requestId: number): void {
-    running.get(runKey(page, requestId))?.abort()
+    running.get(runKey(page, requestId))?.controller.abort()
   }
 
-  return { suggest, cancel }
+  /** Bricht alle laufenden Vorschläge dieses Fensters ab (beim Schließen oder Neuladen). */
+  function cancelPage(page: number): void {
+    for (const entry of running.values()) if (entry.page === page) entry.controller.abort()
+  }
+
+  /** Bricht alle noch laufenden Vorschläge ab (Abbau der Route). */
+  function dispose(): void {
+    for (const entry of running.values()) entry.controller.abort()
+  }
+
+  return { suggest, cancel, cancelPage, dispose }
 }

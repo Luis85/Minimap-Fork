@@ -6,14 +6,14 @@
  * Elter; eine Datei öffnet ihren Diff im Feld.
  */
 import { computed, ref } from 'vue'
-import { sameDiffTarget, type GitDiffTarget } from '../../../../shared/git/git-bar'
+import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { useMessages } from '../../composables/use-i18n'
 import { shortHash } from '../../git-bar/commit-labels'
 import { commitFileRows } from '../../git-bar/file-rows'
 import { useGitHistoryStore, type CommitRead } from '../../stores/git-history'
 import { formatTime } from '../../util/format'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import GitFileRow from './GitFileRow.vue'
+import GitDetailsFiles from './GitDetailsFiles.vue'
 
 const props = defineProps<{ hash: string; read: CommitRead; shownDiff: GitDiffTarget | undefined }>()
 const emit = defineEmits<{ open: [target: GitDiffTarget] }>()
@@ -25,11 +25,22 @@ const copied = ref(false)
 const details = computed(() => (props.read.kind === 'read' ? props.read.details : undefined))
 const rows = computed(() => (details.value ? commitFileRows(details.value) : []))
 const longBody = computed(() => (details.value?.body.split('\n').length ?? 0) > 6)
+const showMoreBody = computed(() => !!details.value?.body && longBody.value && !fullBody.value)
+const hashTitle = computed(() => (copied.value ? t.value.gitBar.details.copied : t.value.gitBar.details.copyHash))
+const mergeLabel = computed(() =>
+  details.value && details.value.parents.length > 1
+    ? t.value.gitBar.details.mergeOf(details.value.parents.map(shortHash).join(' + '))
+    : undefined
+)
+const moreFilesText = computed(() =>
+  details.value && details.value.fileCount > rows.value.length
+    ? t.value.gitBar.details.moreFiles(details.value.fileCount - rows.value.length)
+    : undefined
+)
 
 async function copy(): Promise<void> {
   copied.value = await history.copyHash(props.hash)
 }
-const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(props.shownDiff, target)
 </script>
 
 <template>
@@ -39,7 +50,7 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
     <template v-else-if="details">
       <p class="subject">{{ details.subject }}</p>
       <p v-if="details.body" class="body" :class="{ all: fullBody }">{{ details.body }}</p>
-      <button v-if="details.body && longBody && !fullBody" type="button" class="more-body" @click="fullBody = true">
+      <button v-if="showMoreBody" type="button" class="more-body" @click="fullBody = true">
         {{ t.gitBar.details.fullMessage }}
       </button>
       <p class="meta">
@@ -49,29 +60,21 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
           type="button"
           class="hash"
           :class="{ copied }"
-          :title="copied ? t.gitBar.details.copied : t.gitBar.details.copyHash"
+          :title="hashTitle"
           :aria-label="`${t.gitBar.details.copyHash}: ${details.hash}`"
           @click="copy"
         >
           {{ shortHash(details.hash) }}
         </button>
-        <span v-if="details.parents.length > 1">{{
-          t.gitBar.details.mergeOf(details.parents.map(shortHash).join(' + '))
-        }}</span>
+        <span v-if="mergeLabel">{{ mergeLabel }}</span>
       </p>
-      <p class="files-caption">{{ t.gitBar.details.files(details.fileCount) }}</p>
-      <ul class="files">
-        <GitFileRow
-          v-for="row in rows"
-          :key="row.key"
-          :row="row"
-          :current="current(row.target)"
-          @open="emit('open', row.target)"
-        />
-      </ul>
-      <p v-if="details.fileCount > rows.length" class="more-files">
-        {{ t.gitBar.details.moreFiles(details.fileCount - rows.length) }}
-      </p>
+      <GitDetailsFiles
+        :caption="t.gitBar.details.files(details.fileCount)"
+        :rows="rows"
+        :more-text="moreFilesText"
+        :shown-diff="shownDiff"
+        @open="emit('open', $event)"
+      />
     </template>
   </div>
 </template>
@@ -147,19 +150,6 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
   background: var(--hover);
 }
 
-.files-caption {
-  margin: 2px 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 600;
-}
-
-.files {
-  margin: 0 -8px;
-  padding: 0;
-}
-
-.more-files,
 .failed {
   margin: 0;
   padding: 2px 8px;

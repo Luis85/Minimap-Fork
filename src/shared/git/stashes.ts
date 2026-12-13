@@ -54,7 +54,7 @@ const DETACHED = '(no branch)'
 export function stashSubjectOf(subject: string): Pick<Stash, 'branch' | 'message'> {
   const found = SUBJECT.exec(subject)
   if (!found) return { branch: null, message: subject }
-  const [, kind, branch, rest] = found as unknown as [string, string, string, string]
+  const [, kind = '', branch = '', rest = ''] = found
   return { branch: branch === DETACHED ? null : branch, message: kind === 'On' ? rest : null }
 }
 

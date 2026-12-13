@@ -58,13 +58,49 @@ const filePath = computed(() => fileOf(props.pane.content))
 const shellId = computed(() => shellOf(props.pane.content))
 const ticketCopy = computed(() => ticketCopyOf(props.pane.content))
 const worktreeFile = computed(() => worktreeFileOf(props.pane.content))
-const gitDiff = computed(() => gitDiffOf(props.pane.content))
-const gitRemoteBranches = computed(() => gitRemoteBranchesOf(props.pane.content))
+const worktreePreview = computed(() => {
+  if (ticketCopy.value)
+    return {
+      ...ticketCopy.value,
+      worktreeFile: false,
+      key: `copy:${ticketCopy.value.worktree}:${ticketCopy.value.path}`
+    }
+  if (worktreeFile.value)
+    return {
+      ...worktreeFile.value,
+      worktreeFile: true,
+      key: `worktree:${worktreeFile.value.worktree}:${worktreeFile.value.path}`
+    }
+  return undefined
+})
+const gitPane = computed(() => {
+  const diff = gitDiffOf(props.pane.content)
+  if (diff) {
+    return {
+      component: GitDiffPane,
+      key: `diff:${JSON.stringify(diff.target)}`,
+      props: { pane: props.pane.id, target: diff.target }
+    }
+  }
+  if (gitRemoteBranchesOf(props.pane.content)) {
+    return {
+      component: GitRemoteBranchesPane,
+      key: 'git-remote-branches',
+      props: { pane: props.pane.id }
+    }
+  }
+  return undefined
+})
 /** Mehr als ein Feld und dieses hat die Tastatur: hervorgehoben. */
 const current = computed(() => mainView.isSplit && mainView.activePane === props.pane.id)
 /** Ein anderes Feld ist vergrößert: Dieses bleibt angehängt, ist aber unsichtbar und ohne Tastatur. */
 const covered = computed(() => mainView.maximized !== undefined && mainView.maximized !== props.pane.id)
 const hasKeys = computed(() => mainView.activePane === props.pane.id)
+const sectionStyle = computed(() => (props.box ? boxStyle(props.box) : undefined))
+const sectionTabIndex = computed(() => (props.box ? undefined : -1))
+const fadeMode = computed(() => (fade.value ? 'steps' : 'steps-switch'))
+const showDropZones = computed(() => drag.zonesShown && drag.draggedPane !== props.pane.id)
+const showEmptyDropZone = computed(() => drag.centerShown && !props.pane.content && !props.pane.locked)
 
 const shownBuild = computed(() => (terminalId.value ? terminals.builds.get(terminalId.value) : undefined))
 /** Der Aufbau, solange er läuft oder scheiterte. Danach ist das Terminal zu sehen. */
@@ -125,8 +161,8 @@ function typeAhead(event: KeyboardEvent): void {
     class="field"
     :class="{ active: current, covered, maximized: mainView.maximized === pane.id, detail: !box }"
     :inert="covered"
-    :style="box && boxStyle(box)"
-    :tabindex="box ? undefined : -1"
+    :style="sectionStyle"
+    :tabindex="sectionTabIndex"
     :id="paneElementId(pane.id)"
     :data-pane="pane.id"
     @pointerdown.capture="activate"
@@ -145,10 +181,11 @@ function typeAhead(event: KeyboardEvent): void {
       @close="terminals.closePane(pane.id)"
     />
     <TicketCopyPreview
-      v-else-if="ticketCopy"
-      :key="`copy:${ticketCopy.worktree}:${ticketCopy.path}`"
-      :path="ticketCopy.path"
-      :worktree="ticketCopy.worktree"
+      v-else-if="worktreePreview"
+      :key="worktreePreview.key"
+      :path="worktreePreview.path"
+      :worktree="worktreePreview.worktree"
+      :worktree-file="worktreePreview.worktreeFile"
       :pane="pane.id"
       :class="{ current }"
       :split="mainView.isSplit"
@@ -156,30 +193,11 @@ function typeAhead(event: KeyboardEvent): void {
       @back="emit('back')"
       @close="terminals.closePane(pane.id)"
     />
-    <TicketCopyPreview
-      v-else-if="worktreeFile"
-      :key="`worktree:${worktreeFile.worktree}:${worktreeFile.path}`"
-      :path="worktreeFile.path"
-      :worktree="worktreeFile.worktree"
-      worktree-file
-      :pane="pane.id"
-      :class="{ current }"
-      :split="mainView.isSplit"
-      :active="hasKeys"
-      @back="emit('back')"
-      @close="terminals.closePane(pane.id)"
-    />
-    <GitDiffPane
-      v-else-if="gitDiff"
-      :key="`diff:${JSON.stringify(gitDiff.target)}`"
-      :pane="pane.id"
-      :target="gitDiff.target"
-      :class="{ current }"
-    />
-    <GitRemoteBranchesPane
-      v-else-if="gitRemoteBranches"
-      key="git-remote-branches"
-      :pane="pane.id"
+    <component
+      :is="gitPane.component"
+      v-else-if="gitPane"
+      :key="gitPane.key"
+      v-bind="gitPane.props"
       :class="{ current }"
     />
     <PaneTerminal
@@ -192,7 +210,7 @@ function typeAhead(event: KeyboardEvent): void {
       :sessions="sessions"
       :pane="pane.id"
       :build="build"
-      :fade="fade ? 'steps' : 'steps-switch'"
+      :fade="fadeMode"
       @retry="retry"
       @key="typeAhead"
     />
@@ -215,8 +233,8 @@ function typeAhead(event: KeyboardEvent): void {
       @back="emit('back')"
     />
     <EmptyPane v-else :pane="pane.id" :unresolved="pane.unresolved" :class="{ current }" />
-    <PaneDropZones v-if="drag.zonesShown && drag.draggedPane !== pane.id" :pane="pane.id" />
-    <EmptyDropZone v-if="drag.centerShown && !pane.content && !pane.locked" :pane="pane.id" />
+    <PaneDropZones v-if="showDropZones" :pane="pane.id" />
+    <EmptyDropZone v-if="showEmptyDropZone" :pane="pane.id" />
   </section>
 </template>
 

@@ -7,7 +7,7 @@ import { reportError } from '../errors/report-error'
 import { latest } from '../util/latest'
 
 /** Was die Leiste über den Arbeitsordner weiß: noch beim Lesen, gelesen oder ein Grund. */
-export type WorkingRead =
+type WorkingRead =
   | { kind: 'reading' }
   | { kind: 'read'; state: WorkingState }
   | { kind: 'failed'; reason: GitBarReason }

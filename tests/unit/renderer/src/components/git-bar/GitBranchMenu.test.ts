@@ -28,7 +28,7 @@ function mountMenu() {
   setActivePinia(pinia)
   const mounted = mountWithApp(GitBranchMenu, {
     pinia,
-    props: { label: 'main', state: STATE }
+    props: { label: 'main' }
   })
   unmount = () => mounted.wrapper.unmount()
 

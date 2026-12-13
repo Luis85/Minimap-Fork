@@ -1,6 +1,6 @@
 import type { GitBranchesMessages } from '../de/git-branches'
 
-/** Branches in the Git bar (git-integration/11, I11, I12, I17–I19, I24, I25). */
+/** Branches in der Git-Leiste (git-integration/11, I11, I12, I17–I19, I24, I25). */
 export const gitBranches: GitBranchesMessages = {
   menuButton: 'Branch menu',
   remoteBranches: 'Remote branches',

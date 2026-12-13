@@ -26,7 +26,7 @@ export interface HistoryCommit {
 }
 
 /** Was ein Merge der Linie hereinholte (`<erster Elter>..<zweiter Elter>`): die neuesten Commits und wie viele es sind. */
-export interface MergedCommits {
+interface MergedCommits {
   commits: HistoryCommit[]
   /** Alle Commits, die der Merge hereinholte; `null`, wenn Git sie nicht zählen konnte. */
   count: number | null

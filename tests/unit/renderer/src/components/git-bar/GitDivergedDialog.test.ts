@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import { useGitCheckoutStore } from '@src/renderer/src/stores/git-checkout'
 import { useGitConflictsStore, type DivergedPrompt } from '@src/renderer/src/stores/git-conflicts'
 import GitDivergedDialog from '@src/renderer/src/components/git-bar/GitDivergedDialog.vue'
 
@@ -64,5 +65,15 @@ describe('GitDivergedDialog (git-integration/09)', () => {
     await flushPromises()
     expect(cancel3).toHaveBeenCalledTimes(1)
     expect(cancel).not.toHaveBeenCalled()
+  })
+
+  it('übernimmt nachlaufende ahead/behind-Werte reaktiv aus dem Checkout-Store', async () => {
+    const wrapper = mountDialog({ branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0 })
+    expect(wrapper.find('.facts').exists()).toBe(false)
+
+    useGitCheckoutStore().checkout = { changes: 0, conflicts: 0, ahead: 4, behind: 5, operation: null }
+    await flushPromises()
+    expect(wrapper.get('.facts').text()).toContain('4 voraus')
+    expect(wrapper.get('.facts').text()).toContain('5 zurück')
   })
 })

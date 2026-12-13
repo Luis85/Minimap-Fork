@@ -62,7 +62,7 @@ vi.mock('@xterm/xterm', () => ({
 
 vi.mock('@xterm/addon-fit', () => ({
   FitAddon: class {
-    fit(): void {}
+    ['fit'] = (): void => {}
   }
 }))
 vi.mock('@src/renderer/src/composables/use-terminal-font', () => ({ loadTerminalFont: async () => undefined }))

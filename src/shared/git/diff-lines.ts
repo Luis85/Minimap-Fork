@@ -9,9 +9,9 @@
 /** So viele Bytes eines Diffs gehen höchstens an die Seite; was darüber liegt, fehlt mit `truncated`. */
 export const MAX_PATCH_BYTES = 1_000_000
 
-export type DiffLineKind = 'added' | 'removed' | 'context'
+type DiffLineKind = 'added' | 'removed' | 'context'
 
-export interface DiffLine {
+interface DiffLine {
   kind: DiffLineKind
   /** Nummer in der alten Fassung; `null` bei hinzugefügten Zeilen und im kombinierten Diff. */
   old: number | null
@@ -20,7 +20,7 @@ export interface DiffLine {
   text: string
 }
 
-export interface DiffHunk {
+interface DiffHunk {
   /** Die Kopfzeile, etwa `@@ -1,7 +1,7 @@ title`. */
   header: string
   lines: DiffLine[]

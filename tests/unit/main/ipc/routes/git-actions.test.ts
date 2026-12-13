@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { routeGitActions, type GitActionsRouteParts } from '@src/main/ipc/routes/git-actions'
+import { createWindowScopes } from '@src/main/page/window-scope'
 import type { GitFiles } from '@src/main/ports/git-files'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'
 import type { Page } from '@src/main/ports/page'
@@ -22,8 +23,9 @@ function setup(overrides: Partial<GitActionsRouteParts> = {}) {
   const page = fakePage(3)
   const other = fakePage(4)
   const elsewhere = fakePage(5)
-  const ptys = fakePtyPort()
+  const ptys = fakePtyPort({ onKill: (pty) => pty.exit({ code: 143 }) })
   const checkouts = { refreshGitCheckout: vi.fn() }
+  const scopes = createWindowScopes(() => undefined)
   const parts: GitActionsRouteParts = {
     gitCli: fakeGitCli({ status, commit: gitOutput('') }),
     gitFiles: files,
@@ -38,13 +40,16 @@ function setup(overrides: Partial<GitActionsRouteParts> = {}) {
         { environment: { ...environment, path: absolutePath('/anders') }, page: elsewhere }
       ]
     },
-    scopeOf: vi.fn(),
+    scopeOf: scopes.scopeOf,
     checkouts,
     sessions: { environmentSessions: async () => [] },
     ...overrides
   }
-  const route = routeHarness<Page>((router) => routeGitActions(router, parts))
-  return { route, page, ptys, checkouts, other, elsewhere }
+  let registration: { dispose(): void } | undefined
+  const route = routeHarness<Page>((router) => {
+    registration = routeGitActions(router, parts)
+  })
+  return { route, dispose: () => registration?.dispose(), page, ptys, checkouts, scopes, other, elsewhere }
 }
 
 describe('Route git-actions (git-integration/04)', () => {
@@ -141,5 +146,33 @@ describe('Route git-actions (git-integration/04)', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     await cancelRoute.call(gitActions.cancelSuggest, { requestId: 5 }, cancelPage)
     expect(await pending).toEqual({ ok: false, reason: 'cancelled' })
+  })
+
+  it('bricht laufende PTY-Aktionen und Vorschläge ab, wenn das Fenster schließt, neu lädt oder die Route abgebaut wird', async () => {
+    const { route, dispose, page, scopes } = setup({
+      gitCli: fakeGitCli({ status, stagedDiff: gitOutput('diff --git a/a.ts b/a.ts\n+const x = 1\n') }),
+      platform: {
+        gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }),
+        printClaude: (_args, options) =>
+          new Promise((resolve) => {
+            options.signal.addEventListener('abort', () => resolve({ reason: 'canceled' }), { once: true })
+          })
+      }
+    })
+
+    const fetched = route.call(gitActions.run, { requestId: 20, action: { kind: 'fetch' } }, page)
+    const suggested = route.call(gitActions.suggestCommit, { requestId: 21 }, page)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    scopes.endScopeOf(page, 'reload')
+    expect(await fetched).toEqual({ ok: false, reason: 'cancelled' })
+    expect(await suggested).toEqual({ ok: false, reason: 'cancelled' })
+
+    // Nach Neuladen ist der Ordner wieder frei und ein erneuter Abbau (dispose) bricht ab.
+    const nextFetch = route.call(gitActions.run, { requestId: 22, action: { kind: 'fetch' } }, page)
+    const nextSuggest = route.call(gitActions.suggestCommit, { requestId: 23 }, page)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    dispose()
+    expect(await nextFetch).toEqual({ ok: false, reason: 'cancelled' })
+    expect(await nextSuggest).toEqual({ ok: false, reason: 'cancelled' })
   })
 })

@@ -61,15 +61,27 @@ const failure = computed(() => {
   if (now) return t.value.gitCommit.failure(t.value.gitCommit.steps[now.step], t.value.gitActions.reasons[now.reason])
   return suggest.failure ? t.value.gitCommitSuggest.reasons[suggest.failure] : undefined
 })
+const placeholder = computed(() =>
+  suggest.suggesting ? t.value.gitCommitSuggest.suggesting : t.value.gitCommit.message
+)
+const suggestIcon = computed(() => (suggest.suggesting ? 'close' : 'spark'))
+const suggestDisabled = computed(() => suggestBlock.value !== undefined)
+const menuControls = computed(() => (open.value ? menuId : undefined))
 
-const root = ref<HTMLElement>()
 const textarea = ref<HTMLTextAreaElement>()
+const root = ref<HTMLElement>()
 const toggle = ref<HTMLButtonElement>()
 const items = ref<HTMLButtonElement[]>([])
-const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
-  items: () => items.value,
-  show: () => void show(true)
+const popup = usePopupMenu(root, toggle, {
+  show: () => void show(true),
+  items: () => items.value
 })
+const { open, hide, onToggleKey, onMenuKey } = popup
+
+function toggleMenu(): void {
+  if (open.value) hide(false)
+  else void show(false)
+}
 
 watch(
   () => commit.busy || suggest.suggesting,
@@ -128,7 +140,7 @@ function onMessageKey(event: KeyboardEvent): void {
         class="commit-message"
         rows="3"
         :disabled="suggest.suggesting"
-        :placeholder="suggest.suggesting ? t.gitCommitSuggest.suggesting : t.gitCommit.message"
+        :placeholder="placeholder"
         :aria-label="t.gitCommit.messageLabel"
         :aria-keyshortcuts="shortcut"
         @keydown="onMessageKey"
@@ -138,12 +150,12 @@ function onMessageKey(event: KeyboardEvent): void {
         class="icon-button suggest"
         :class="{ busy: suggest.suggesting }"
         data-action="suggest-commit"
-        :disabled="suggestBlock !== undefined"
+        :disabled="suggestDisabled"
         :aria-label="suggestLabel"
         :title="suggestLabel"
         @click="onSuggestClick"
       >
-        <AppIcon :name="suggest.suggesting ? 'close' : 'spark'" />
+        <AppIcon :name="suggestIcon" />
       </button>
     </div>
     <div v-if="suggest.suggesting" class="suggest-status" role="status">
@@ -171,13 +183,13 @@ function onMessageKey(event: KeyboardEvent): void {
         :title="t.gitCommit.more"
         aria-haspopup="menu"
         :aria-expanded="open"
-        :aria-controls="open ? menuId : undefined"
-        @click="open ? hide(false) : show(false)"
+        :aria-controls="menuControls"
+        @click="toggleMenu"
         @keydown="onToggleKey"
       >
         <AppIcon name="right" class="chevron" />
       </button>
-      <div v-if="open" :id="menuId" class="menu" role="menu" @keydown="onMenuKey">
+      <div v-if="open" :id="menuId" class="commit-menu" role="menu" @keydown="onMenuKey">
         <template v-for="entry in entries" :key="entry.id">
           <div v-if="entry.separated" class="separator" role="separator"></div>
           <button
@@ -185,7 +197,7 @@ function onMessageKey(event: KeyboardEvent): void {
             type="button"
             role="menuitem"
             class="menu-item"
-            :aria-disabled="entry.enabled ? undefined : 'true'"
+            :aria-disabled="!entry.enabled || undefined"
             :data-command="entry.id"
             @click="choose(entry.id, entry.enabled)"
           >
@@ -298,22 +310,21 @@ function onMessageKey(event: KeyboardEvent): void {
 }
 
 /* Das Feld steht unten: Das Menü öffnet nach oben. */
-.menu {
+.commit-menu {
+  box-sizing: border-box;
   position: absolute;
-  right: 0;
   bottom: calc(100% + 4px);
+  right: 0;
   z-index: 5;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   min-width: 100%;
   padding: 4px;
-  box-sizing: border-box;
-  background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
+  background: var(--surface);
 }
 
-.menu-item {
+.commit-menu .menu-item {
   display: flex;
   gap: 12px;
   padding: 0 10px;

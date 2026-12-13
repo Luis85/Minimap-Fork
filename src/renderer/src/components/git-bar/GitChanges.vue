@@ -8,7 +8,7 @@
  */
 import { computed, shallowRef } from 'vue'
 import type { FolderSession } from '../../../../shared/git/main-folder-sessions'
-import { sameDiffTarget, type GitDiffTarget } from '../../../../shared/git/git-bar'
+import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { operationHeading } from '../../git-bar/conflict-rules'
@@ -19,10 +19,8 @@ import { useGitCheckoutStore } from '../../stores/git-checkout'
 import { useGitStashesStore } from '../../stores/git-stashes'
 import AppIcon from '../ui/AppIcon.vue'
 import GitBarSection from './GitBarSection.vue'
-import GitDiscardButton from './GitDiscardButton.vue'
+import GitChangeGroup from './GitChangeGroup.vue'
 import GitDiscardDialog from './GitDiscardDialog.vue'
-import GitFileRow from './GitFileRow.vue'
-import GitStageButton from './GitStageButton.vue'
 import GitStashCreateDialog from './GitStashCreateDialog.vue'
 
 const props = defineProps<{ state: WorkingState; shownDiff: GitDiffTarget | undefined }>()
@@ -60,6 +58,10 @@ const operation = computed(() => checkout.checkout?.operation ?? null)
 const operationText = computed(() =>
   operation.value ? operationHeading(operation.value, groups.value.conflicts.length) : undefined
 )
+const busy = computed(() => !!actions.running)
+const changeCount = computed(() => (props.state.changes.length > 0 ? props.state.changes.length : undefined))
+const stashDisabled = computed(() => props.state.changes.length === 0 || busy.value)
+const showClean = computed(() => !operation.value && props.state.changes.length === 0)
 /** `mode`: ＋ oder − an den Dateien und am Kopf der Gruppe (git-integration/05); Konflikte mit ＋ je Datei (I23). */
 const lists = computed(() =>
   [
@@ -69,6 +71,7 @@ const lists = computed(() =>
       rows: groups.value.conflicts,
       mode: 'stage' as const,
       groupActions: false,
+      allowDiscard: false,
       resolve: true
     },
     {
@@ -77,6 +80,7 @@ const lists = computed(() =>
       rows: groups.value.staged,
       mode: 'unstage' as const,
       groupActions: true,
+      allowDiscard: false,
       resolve: false
     },
     {
@@ -85,24 +89,20 @@ const lists = computed(() =>
       rows: groups.value.unstaged,
       mode: 'stage' as const,
       groupActions: true,
+      allowDiscard: true,
       resolve: false
     }
   ].filter(({ rows }) => rows.length > 0)
 )
-const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(props.shownDiff, target)
 </script>
 
 <template>
-  <GitBarSection
-    section="changes"
-    :title="t.gitBar.changes.title"
-    :count="state.changes.length > 0 ? state.changes.length : undefined"
-  >
+  <GitBarSection section="changes" :title="t.gitBar.changes.title" :count="changeCount">
     <template #actions>
       <button
         type="button"
         class="icon-button"
-        :disabled="state.changes.length === 0 || !!actions.running"
+        :disabled="stashDisabled"
         :aria-label="t.gitStashes.create.button"
         :title="t.gitStashes.create.button"
         @click="openStashDialog"
@@ -112,40 +112,27 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
       <slot name="actions"></slot>
     </template>
     <p v-if="operationText" class="operation">{{ operationText }}</p>
-    <p v-if="!operation && state.changes.length === 0" class="clean">{{ t.gitBar.changes.clean }}</p>
-    <template v-for="list in lists" :key="list.key">
-      <div v-if="list.caption" class="group" :class="`group-${list.key}`">
-        <span class="caption">{{ list.caption }}</span>
-        <span class="count">{{ list.rows.length }}</span>
-        <span v-if="list.groupActions" class="group-actions">
-          <GitDiscardButton v-if="list.key === 'unstaged'" :rows="list.rows" all />
-          <GitStageButton :rows="list.rows" :mode="list.mode" all />
-        </span>
-      </div>
-      <ul class="files" :class="`files-${list.key}`">
-        <GitFileRow
-          v-for="row in list.rows"
-          :key="row.key"
-          :row="row"
-          :current="current(row.target)"
-          @open="emit('open', row.target)"
-        >
-          <template #actions
-            ><GitDiscardButton v-if="list.key === 'unstaged'" :rows="[row]" /><GitStageButton
-              :rows="[row]"
-              :mode="list.mode"
-              :resolve="list.resolve"
-          /></template>
-        </GitFileRow>
-      </ul>
-    </template>
+    <p v-if="showClean" class="clean">{{ t.gitBar.changes.clean }}</p>
+    <GitChangeGroup
+      v-for="list in lists"
+      :key="list.key"
+      :group-key="list.key"
+      :caption="list.caption"
+      :rows="list.rows"
+      :mode="list.mode"
+      :group-actions="list.groupActions"
+      :allow-discard="list.allowDiscard"
+      :resolve="list.resolve"
+      :shown-diff="shownDiff"
+      @open="emit('open', $event)"
+    />
   </GitBarSection>
   <GitStashCreateDialog
     v-if="stashDialog"
     :changes-count="state.changes.length"
     :has-untracked="hasUntracked"
     :sessions="stashDialog.sessions"
-    :busy="!!actions.running"
+    :busy="busy"
     :error="stashDialog.error"
     @close="stashDialog = undefined"
     @submit="submitStash"
@@ -154,11 +141,6 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
 </template>
 
 <style scoped>
-.files {
-  margin: 0;
-  padding: 0 8px;
-}
-
 .operation {
   display: flex;
   align-items: center;
@@ -168,32 +150,6 @@ const current = (target: GitDiffTarget) => !!props.shownDiff && sameDiffTarget(p
   color: var(--amber);
   font-size: var(--text-s);
   font-weight: 600;
-}
-
-.group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  margin: 0;
-  padding: 2px 8px 0 16px;
-  color: var(--hidden);
-  font-size: var(--text-s);
-}
-
-.group .count {
-  font-variant-numeric: tabular-nums;
-}
-
-/* „Alle vormerken“ und „Alle zurücknehmen“ beim Überfahren; mit der Tastatur erreichbar (I17). */
-.group-actions {
-  display: flex;
-  margin-left: auto;
-  opacity: 0;
-}
-
-.group:is(:hover, :focus-within) .group-actions {
-  opacity: 1;
 }
 
 .clean {

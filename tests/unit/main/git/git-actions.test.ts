@@ -225,4 +225,26 @@ describe('Fetch, Pull und Push sichtbar (I6)', () => {
     })
     expect(ptys.spawned).toEqual([])
   })
+
+  it('cancelPage bricht laufende Aktionen dieses Fensters ab und gibt busy wieder frei', async () => {
+    const { actions, run, ptys } = setup(fakeGitCli({ status: status(0) }))
+    const fetched = run({ kind: 'fetch' }, 10)
+    await tick()
+    actions.cancelPage(99)
+    expect(ptys.last().kills).toEqual([])
+    actions.cancelPage(7)
+    expect(await fetched).toEqual({ ok: false, reason: 'cancelled' })
+    const second = run({ kind: 'fetch' }, 11)
+    await tick()
+    ptys.last().exit({ code: 0 })
+    expect(await second).toEqual({ ok: true })
+  })
+
+  it('dispose bricht alle laufenden sichtbaren Aktionen ab', async () => {
+    const { actions, run } = setup(fakeGitCli({ status: status(0) }))
+    const fetched = run({ kind: 'fetch' }, 12)
+    await tick()
+    actions.dispose()
+    expect(await fetched).toEqual({ ok: false, reason: 'cancelled' })
+  })
 })

@@ -6,6 +6,7 @@ import { contract } from '@src/shared/contract'
 import { settingDefaults } from '@src/shared/settings'
 import type { LineCommit } from '@src/shared/git/history'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useGitBranchesStore } from '@src/renderer/src/stores/git-branches'
 import { useGitCheckoutStore } from '@src/renderer/src/stores/git-checkout'
 import { useGitSyncStore } from '@src/renderer/src/stores/git-sync'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
@@ -198,5 +199,20 @@ describe('GitBar (git/06)', () => {
       { kind: 'pull', mode: 'ff-only' },
       { kind: 'pull', mode: 'rebase' }
     ])
+  })
+
+  it('zeigt fehlgeschlagene Branch-Aktionen als role="alert" auch bei geschlossenem Menü und lässt sie schließen', async () => {
+    const { wrapper } = await mountBar()
+    const branches = useGitBranchesStore()
+    branches.outcome = { reason: 'failed', gitMessage: 'cannot switch' }
+    await flushPromises()
+
+    const alert = wrapper.get('.git-branch-outcome[role="alert"]')
+    expect(alert.text()).toContain('cannot switch')
+
+    await alert.get('.outcome-dismiss').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.git-branch-outcome').exists()).toBe(false)
+    expect(branches.outcome).toBeUndefined()
   })
 })

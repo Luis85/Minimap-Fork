@@ -10,8 +10,8 @@ import { branchOutcomeText, isValidNewBranchName } from '../../git-bar/branch-ru
 import { shortHash } from '../../git-bar/commit-labels'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitBranchesStore } from '../../stores/git-branches'
-import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import GitDialogHeader from './GitDialogHeader.vue'
 
 const props = defineProps<{ state: WorkingState }>()
 
@@ -46,12 +46,7 @@ async function submit(): Promise<void> {
     return-focus
     @close="branches.closeNewBranch()"
   >
-    <header class="dialog-heading">
-      <h1 :id="titleId">{{ t.gitBranches.create.title }}</h1>
-      <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="close">
-        <AppIcon name="close" />
-      </button>
-    </header>
+    <GitDialogHeader :title-id="titleId" :title="t.gitBranches.create.title" @close="close" />
     <form @submit.prevent="submit">
       <div class="fields">
         <p class="fact">
@@ -64,7 +59,7 @@ async function submit(): Promise<void> {
             :id="inputId"
             v-model="name"
             type="text"
-            class="name-input"
+            class="name-input git-mono-input"
             :placeholder="t.gitBranches.create.namePlaceholder"
             spellcheck="false"
             autofocus
@@ -112,17 +107,6 @@ async function submit(): Promise<void> {
 
 .mono {
   font-family: var(--mono);
-}
-
-.name-input {
-  width: 100%;
-  min-height: 34px;
-  padding: 6px 8px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  font: var(--text-m) var(--mono);
 }
 
 .hint-error {

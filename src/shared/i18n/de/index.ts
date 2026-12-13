@@ -8,7 +8,7 @@ import { inboxDiagnosis } from './inbox-diagnosis'
 import { environment } from './environment'
 import { failures } from './failures'
 import { files } from './files'
-import { gitBar } from './git-bar'
+import { gitDe } from './git'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
 import { inboxJobs } from './inbox-jobs'
@@ -23,14 +23,6 @@ import { status } from './status'
 import { workflow } from './workflow'
 import { workspace } from './workspace'
 import { search } from './search'
-import { gitActions } from './git-actions'
-import { gitCommit } from './git-commit'
-import { gitStashes } from './git-stashes'
-import { gitDiscard } from './git-discard'
-import { gitSync } from './git-sync'
-import { gitCommitSuggest } from './git-commit-suggest'
-import { gitConflicts } from './git-conflicts'
-import { gitBranches } from './git-branches'
 
 export const de = {
   language,
@@ -46,7 +38,7 @@ export const de = {
   failures,
   environment,
   files,
-  gitBar,
+  ...gitDe,
   sessionDialogs,
   workflow,
   workspace,
@@ -56,15 +48,7 @@ export const de = {
   inboxAccess,
   inboxJobs,
   sidebar,
-  search,
-  gitActions,
-  gitCommit,
-  gitStashes,
-  gitDiscard,
-  gitSync,
-  gitCommitSuggest,
-  gitConflicts,
-  gitBranches
+  search
 }
 
 export type Messages = typeof de

@@ -22,7 +22,7 @@ export interface DivergedPrompt {
 }
 
 /** Scheitern von Abbrechen oder Fortsetzen für die Zeile in der Konflikt-Leiste. */
-export interface ConflictFailure {
+interface ConflictFailure {
   step: 'abort' | 'continue'
   reason: GitActionReason
   gitMessage?: string | undefined
