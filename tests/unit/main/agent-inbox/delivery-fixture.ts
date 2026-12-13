@@ -1,11 +1,35 @@
 import * as v from 'valibot'
 import { vi } from 'vitest'
 import type { DeliveryRuntime } from '@src/main/agent-inbox/delivery-turn'
+import type { DeliverySnapshot } from '@src/shared/agent-inbox/delivery'
 import { inboxSnapshotSchema, type InboxMessage } from '@src/shared/agent-inbox/model'
 
 export const uid = (number: number): string => '00000000-0000-4000-8000-' + String(number).padStart(12, '0')
 const threadId = uid(900)
 export const names = ['architekt', 'tester', 'pruefer']
+
+/** Das echte Journal braucht je nach Dateisystem unterschiedlich lange. Auch bereits
+ * während observe abgeschlossene Zustellungen zählen für den nächsten Wartenden. */
+export function deliveryProgress() {
+  const listeners = new Set<(state: DeliverySnapshot) => void>()
+  let latest: DeliverySnapshot | undefined
+  function publish(state: DeliverySnapshot) {
+    latest = state
+    listeners.forEach((notify) => notify(state))
+  }
+  function completed(index: number) {
+    return new Promise<void>((resolve) => {
+      function notify(state: DeliverySnapshot) {
+        if (state.deliveries[index]?.status !== 'completed') return
+        listeners.delete(notify)
+        resolve()
+      }
+      listeners.add(notify)
+      if (latest) notify(latest)
+    })
+  }
+  return { publish, completed }
+}
 const participants = ['human:owner', ...names.map((name) => 'agent:' + name)]
 
 export function message(number: number, patch: Partial<InboxMessage> = {}): InboxMessage {
