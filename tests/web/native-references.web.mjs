@@ -1,5 +1,47 @@
 import { expect, test } from '@playwright/test'
 
+async function bounds(locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw Error('Element ist nicht sichtbar')
+  return box
+}
+
+test('Dateien und Skills öffnen über der Eingabe, ohne den Fokusrahmen über Senden zu legen', async ({ page }) => {
+  await page.goto('/?view=native&lang=en')
+  const field = page.getByRole('textbox', { name: 'Message' })
+  const form = page.locator('.native-chat footer form')
+  const panel = form.locator('.picker')
+  const send = form.locator('.send')
+  await expect(form.locator('.native-options')).toBeVisible()
+  await field.fill('My draft')
+  for (const size of [
+    { width: 840, height: 650 },
+    { width: 380, height: 390 }
+  ]) {
+    await page.setViewportSize(size)
+    const before = await bounds(form)
+    const button = await bounds(send)
+    for (const trigger of [form.locator('.add'), form.locator('.skills')]) {
+      await trigger.click()
+      await expect(panel).toBeVisible()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      await expect(field).toBeFocused()
+      await expect(field).toHaveCSS('outline-style', 'none')
+      await expect(send).toBeInViewport({ ratio: 1 })
+      expect(await bounds(form)).toEqual(before)
+      expect(await bounds(send)).toEqual(button)
+      const box = await bounds(panel)
+      expect(box.y + box.height).toBeLessThan(before.y)
+      expect(box.x).toBeGreaterThanOrEqual(before.x - 1)
+      expect(box.x + box.width).toBeLessThanOrEqual(before.x + before.width + 1)
+    }
+    await form.locator('.skills').click()
+    await expect(panel).toHaveCount(0)
+    await expect(field).toHaveValue('My draft')
+    await expect(field).toHaveCSS('outline-style', 'none')
+  }
+})
+
 test('Die Auswahl folgt der Schreibmarke und lässt sich ohne Textverlust schließen', async ({ page }) => {
   await page.goto('/?view=native&lang=en')
   const field = page.getByRole('textbox', { name: 'Message' })

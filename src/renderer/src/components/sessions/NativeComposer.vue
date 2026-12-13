@@ -30,6 +30,10 @@ const t = computed(() => messages.value.nativeReferences)
 const field = useTemplateRef('field')
 const pointerFocus = ref(false)
 const listId = useId()
+function pickerTrigger(tab: 'files' | 'skills') {
+  const expanded = query.value?.tab === tab
+  return { 'aria-expanded': expanded, 'aria-controls': expanded ? listId : undefined }
+}
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 const placeholder = computed(() =>
   skills.value ? messages.value.nativeChat.withSkills : messages.value.nativeChat.placeholder
@@ -69,6 +73,13 @@ function paste(event: ClipboardEvent) {
 }
 const waiting = computed(() => props.snapshot?.phase === 'active' && props.snapshot.pending.length > 0)
 const focus = () => field.value?.focus()
+function togglePicker(tab: 'files' | 'skills', event: MouseEvent) {
+  if (event.detail > 0) pointerFocus.value = true
+  if (!problem.value && query.value?.tab === tab) {
+    dismiss()
+    focus()
+  } else open(tab)
+}
 defineExpose({ focus })
 function enter(event: KeyboardEvent) {
   if (event.isComposing) return
@@ -95,7 +106,13 @@ function removeFromMessage(index: number) {
 }
 </script>
 <template>
-  <form @submit.prevent="emit('submit')" @dragover.prevent.stop @drop.prevent.stop="drop" @focusout="leave">
+  <form
+    :class="{ picking: !!query }"
+    @submit.prevent="emit('submit')"
+    @dragover.prevent.stop
+    @drop.prevent.stop="drop"
+    @focusout="leave"
+  >
     <input hidden ref="picker" type="file" multiple @change="picked" />
     <NativeReferencePicker
       v-if="query"
@@ -176,7 +193,9 @@ function removeFromMessage(index: number) {
         class="button quiet add"
         :aria-label="t.add"
         :title="t.files + ' (@)'"
-        @click="open('files')"
+        v-bind="pickerTrigger('files')"
+        @mousedown.prevent
+        @click="togglePicker('files', $event)"
       >
         <Plus aria-hidden="true" />
       </button>
@@ -194,7 +213,9 @@ function removeFromMessage(index: number) {
         class="button quiet skills"
         :aria-label="t.skills"
         :title="t.skills + ' (/)'"
-        @click="open('skills')"
+        v-bind="pickerTrigger('skills')"
+        @mousedown.prevent
+        @click="togglePicker('skills', $event)"
       >
         <Zap aria-hidden="true" /><span>{{ t.skills }}</span><ChevronDown class="chevron" aria-hidden="true" />
       </button>
@@ -228,13 +249,15 @@ form {
   border-radius: var(--composer-radius);
   background: var(--composer-background);
 }
-form:focus-within {
+form:focus-within:not(.picking) {
   border-color: var(--field-line);
 }
-textarea.pointer:focus {
+textarea.pointer:focus,
+textarea[aria-controls]:focus {
   outline: none;
 }
 textarea {
+  outline-offset: -2px;
   display: block;
   width: 100%;
   padding: 2px 3px;
@@ -275,6 +298,10 @@ textarea::placeholder,
   min-width: 26px;
   flex: none;
   gap: 4px;
+}
+.actions .button[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--composer-control);
 }
 .actions :deep(svg) {
   width: 14px;
