@@ -19,6 +19,7 @@ Entscheidung aus dem Grilling zu [Worktree Management](../../.scratch/worktree-m
 - `PRODUCT.md` nennt die Ausnahme bei „Not in version 1“.
 - Neue Git-Befehle für einen neuen Zweck brauchen ein neues ADR. Befehle für einen der Zwecke oben (nur lesend oder der Gegenschritt eines erlaubten, etwa `worktree lock`, `for-each-ref`, `ls-files`) stehen mit Grund unter „Umsetzung“; sie verschieben die Grenze nicht.
 - [ADR 0017](0017-git-status-in-der-statusleiste.md) erlaubt einen zweiten Zweck: `git status` für den Zustand des Checkouts in der Statusleiste, nur lesend. Der Titel „nur für Worktrees“ gilt seitdem mit dieser Ausnahme.
+- [ADR 0022](0022-git-leiste-liest-und-schreibt.md) erlaubt einen dritten Zweck: die Git-Leiste, mit lesenden und schreibenden Befehlen im Hauptordner. Für Worktrees bleibt es bei den Befehlen dieses ADR.
 - Die Umsetzung ohne Git (Kopie) bekommt denselben Port mit eigener Umsetzung, damit Oberfläche und Modell Git nur als eine Umsetzung behandeln.
 - Die Variante „Minimap legt an, `claude --worktree <name>` übernimmt“ für die Isolation, die Claude Code erzwingt, ist geprüft (`worktree-management/13`): Minimap bleibt bei dieser Entscheidung (Variante B), sie startet `claude` mit dem Worktree als Startordner. `--worktree` kostete den Ort neben dem Ordner (Q20) und brächte eine Rückfrage beim Beenden, die den Worktree löschen kann.
 
