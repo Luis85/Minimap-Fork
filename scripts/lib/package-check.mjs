@@ -3,6 +3,14 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
+/** Das Windows-Paket muss genau das für die Terminals gebaute Addon enthalten. */
+export function jobObjectProblem(packaged, built) {
+  if (!existsSync(packaged)) return `Im Paket fehlt das Addon für das Job-Objekt: ${packaged}`
+  if (!existsSync(built)) return `Das Addon für den Vergleich fehlt: ${built}`
+  if (!readFileSync(packaged).equals(readFileSync(built))) return `Das Addon im Paket weicht von ${built} ab`
+  return undefined
+}
+
 /** Das ausführbare Programm in der entpackten macOS-App (`Minimap.app`); Pfad nach macOS-Regeln, auch wenn der Test anderswo läuft. */
 export function macProgramPath(app, productName = 'Minimap') {
   return posix.join(app, 'Contents', 'MacOS', productName)

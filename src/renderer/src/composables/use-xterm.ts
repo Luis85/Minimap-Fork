@@ -67,15 +67,14 @@ export function useXterm(host: Readonly<Ref<HTMLElement | null | undefined>>, se
     fitAddon.fit()
   }
 
-  // Wo WebGL zeichnet, auch in der Kachel, soweit der Browser es zulässt: Ohne
-  // ist ein Zeichen etwas breiter, und das Terminal bekäme eine andere
-  // Spaltenzahl. Unter Windows zeichnen alle im DOM (ADR 0003).
+  // Unter macOS zeichnet WebGL auch in der Kachel, solange der Browser den
+  // Kontext lässt. Windows und Linux zeichnen im DOM (ADR 0003).
   function useWebgl(): void {
     if (webgl || !drawing.webgl) return
     try {
       const addon = new WebglAddon()
-      // Der Browser erlaubt nur eine begrenzte Zahl an Kontexten und entzieht
-      // dann alte. Bis zum nächsten Vollbild zeichnet xterm.js ohne WebGL.
+      // Nach einem Kontextverlust zeichnet xterm.js im DOM. Ein späterer
+      // Aufruf, etwa bei der Aktivierung im Vollbild, versucht WebGL erneut.
       addon.onContextLoss(() => {
         addon.dispose()
         webgl = undefined

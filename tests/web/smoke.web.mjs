@@ -25,6 +25,12 @@ function isProblem(type, text) {
   return type === 'error'
 }
 
+/** Die Umgebungsansicht lädt nach der Navigation. Erst nach ihrem Einhängen beginnen die Prüfungen. */
+async function openEnvironment(page) {
+  await page.goto('/')
+  await page.getByRole('main', { name: 'Hauptbereich', exact: true }).waitFor({ state: 'visible' })
+}
+
 /** Die Maße von Knopf, Menü und Fenster; ohne eines davon scheitert der Test. */
 async function measured(toggle, menu, page) {
   const button = await toggle.boundingBox()
@@ -42,7 +48,7 @@ function besideVertically(box, button) {
 
 test('Umgebungsansicht mit Sessions und Explorer', async ({ page }) => {
   const console_ = watchConsole(page)
-  await page.goto('/')
+  await openEnvironment(page)
   await expect(page.getByRole('heading', { name: 'Sessions' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Anmeldung prüfen' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Board aufräumen' })).toBeVisible()
@@ -62,7 +68,7 @@ test('Startseite ohne Umgebung', async ({ page }) => {
 
 test('Alle Sessions wechselt zwischen Karten und Tabelle mit demselben Statusfilter', async ({ page }) => {
   const console_ = watchConsole(page)
-  await page.goto('/')
+  await openEnvironment(page)
   const cards = page.getByRole('button', { name: 'Karten', exact: true })
   const tableButton = page.getByRole('button', { name: 'Tabelle', exact: true })
   await expect(cards).toHaveAttribute('aria-pressed', 'true')
@@ -92,7 +98,7 @@ test('Alle Sessions wechselt zwischen Karten und Tabelle mit demselben Statusfil
 
 test('Detailansicht aus der Übersicht oder Seitenleiste und zurück zum Workspace', async ({ page }) => {
   const console_ = watchConsole(page)
-  await page.goto('/')
+  await openEnvironment(page)
   const detail = page.getByRole('group', { name: 'Detailansicht', exact: true })
   await page.locator('.open-session').filter({ hasText: 'Anmeldung prüfen' }).click()
   await expect(detail.locator('section.field')).toBeVisible()
@@ -137,7 +143,7 @@ test('Detailansicht aus der Übersicht oder Seitenleiste und zurück zum Workspa
 
 test('Board mit Tickets', async ({ page }) => {
   const console_ = watchConsole(page)
-  await page.goto('/')
+  await openEnvironment(page)
   await page.getByRole('tab', { name: 'Work', exact: true }).click()
   await page.getByRole('button', { name: 'Feature Backlog' }).click()
   await page.getByText('Wie sich Nutzer anmelden.').click()
@@ -148,7 +154,7 @@ test('Board mit Tickets', async ({ page }) => {
 
 test('Neue Session ist bedienbar', async ({ page }) => {
   const console_ = watchConsole(page)
-  await page.goto('/')
+  await openEnvironment(page)
   await expect(page.getByRole('button', { name: /^Neue Session/ }).first()).toBeEnabled()
   console_.expectQuiet()
 })
@@ -161,7 +167,7 @@ test('Statusmenü eines Tickets steht am Knopf, Rückfall erzwungen (technik/145
     css.supports = (...args) => (/anchor/.test(String(args[0])) ? false : supports(...args))
   })
   const console_ = watchConsole(page)
-  await page.goto('/')
+  await openEnvironment(page)
   await page.getByRole('tab', { name: 'Work', exact: true }).click()
   await page.getByRole('button', { name: 'Feature Backlog' }).click()
   await page.getByText('Wie sich Nutzer anmelden.').click()

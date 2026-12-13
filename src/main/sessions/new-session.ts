@@ -2,6 +2,8 @@
  * Baustein „Neue Session“: startet mit `claude --bg` eine
  * Session im Hintergrund. Angehängt wird danach wie an jede andere.
  */
+import type { Disposable } from '../ports/disposable'
+import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
 import { Failed, failureOf } from '../../shared/failure'
@@ -56,7 +58,7 @@ export interface NewSessionDependencies {
    * Die Worktrees der Umgebung (worktree-management/04): `create` legt einen
    * neuen an, `rootsOf` nennt die vorhandenen.
    */
-  worktrees: {
+  worktrees: SessionFolderUse & {
     rootsOf(environmentPath: string): readonly string[]
     /** Eine Session startet im vorhandenen Worktree: Er ist nicht mehr der halbe aus diesem Lauf (Q42). */
     noteUsed(environmentPath: string, path: string): void
@@ -217,6 +219,7 @@ function preparationMessage(result: Exclude<PrepareResult, { ok: true } | { appr
  * den halb angelegten Worktree und Git's erste Zeile (worktree-management/17).
  */
 interface StartNotes {
+  folderUse?: Disposable
   created?: string | undefined
   approval?: string[] | undefined
   /** Woher die Befehle kommen (worktree-management/19). */
@@ -256,6 +259,7 @@ async function placeOf(
     const pathPlatform = pathPlatformFor(platform.id)
     if (!known.some((root) => sameFolder(root, worktree.path, pathPlatform)))
       throw new Failed('gone', text.notAWorktree)
+    notes.folderUse = await reserveSessionFolder(worktrees, worktree.path)
     worktrees.noteUsed(environmentPath, worktree.path)
     return worktree.path
   }
@@ -488,7 +492,10 @@ export function startNewSession(
   const notes: StartNotes = {}
   const report = { progress, output, signal, copyNote, hold: done.hold }
   const place = () => placeWithWorktree(dependencies, environmentPath, worktree, report, notes)
-  return start(dependencies, environmentPath, input, progress, viaTerminal, place).then(
+  const launched = start(dependencies, environmentPath, input, progress, viaTerminal, place).finally(() =>
+    notes.folderUse?.dispose()
+  )
+  return launched.then(
     ({ sessionId, attachId }): StartSessionResult => {
       done({ id: sessionId, attachId })
       return { ok: true, sessionId }

@@ -38,6 +38,7 @@ import type { LayoutStore, Leave, WorkspaceLibraryStore } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
+import type { ImageResources } from '../../page/image-resources'
 import type { WindowScopes } from '../../page/window-scope'
 import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
@@ -131,6 +132,7 @@ export interface RouteDependencies {
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (technik/177). */
   explorers: ExplorerWatch
   previews: PreviewWatch
+  images: ImageResources
   canvases: CanvasWatch
   searches: FileSearch
   branches: BranchWatch
@@ -259,6 +261,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkflow(router, {
         files,
         board: parts.board,
+        images: parts.images,
         appData,
         appFiles,
         registry,

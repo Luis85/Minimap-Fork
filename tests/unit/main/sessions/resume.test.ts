@@ -35,6 +35,7 @@ function dependencies(cwd: string): ResumeDependencies {
     files: environmentFiles,
     whereabouts: vi.fn(async () => ({ running: false })),
     cwdInEnvironment: vi.fn(async () => cwd),
+    reserveWorktreeShell: async () => ({ dispose: vi.fn() }),
     inRemovedWorktree: vi.fn(() => false),
     sessionIdOf: vi.fn(async () => undefined),
     continuationOf: vi.fn(async () => undefined),
@@ -85,6 +86,7 @@ function fake(overrides: Partial<ResumeDependencies> = {}, cli: Partial<ResumeDe
     files: environmentFiles,
     whereabouts: vi.fn(async () => ({ running: false })),
     cwdInEnvironment: vi.fn(async () => folder),
+    reserveWorktreeShell: async () => ({ dispose: vi.fn() }),
     inRemovedWorktree: vi.fn((_environmentPath: string, _cwd: string) => false),
     sessionIdOf: vi.fn(async () => undefined as string | undefined),
     continuationOf: vi.fn(async () => undefined as string | undefined),
@@ -106,6 +108,17 @@ describe('Fortsetzen: was vor dem Start geprüft wird', () => {
     const result = await resumeSession(deps, absolutePath('/umgebung'), sid('../anders'), owner)
     expect(result).toEqual(failed('gone', messages().failures.resume.noHistory))
     expect(deps.cwdInEnvironment).not.toHaveBeenCalled()
+    expect(deps.cli.resumeInBackground).not.toHaveBeenCalled()
+    scopes.endScopeOf(owner)
+  })
+
+  it('während des Entfernens setzt Minimap keine Session im Worktree fort', async () => {
+    const deps = fake({ reserveWorktreeShell: async () => undefined })
+    const owner = window()
+    expect(await resumeSession(deps, absolutePath('/umgebung'), sid('test'), owner)).toMatchObject({
+      outcome: 'failed',
+      failure: { kind: 'busy' }
+    })
     expect(deps.cli.resumeInBackground).not.toHaveBeenCalled()
     scopes.endScopeOf(owner)
   })

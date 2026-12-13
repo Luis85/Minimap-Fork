@@ -1,7 +1,7 @@
-import { openInbox } from './support/inbox-fixture.mjs'
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, find, restartApp, test } from '../support/harness.mjs'
+import { expect, find, test } from '../support/harness.mjs'
+import { openInbox } from './support/inbox-fixture.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import { project } from './support/shared.mjs'
 
@@ -31,8 +31,10 @@ async function createProfile(name, id) {
   await expect(find(`li.agent-row*=${name}`, dialog())).toBeVisible()
 }
 
-nordlicht(({ openProject }) => {
+nordlicht(({ openProject, restartAndOpenProject }) => {
   test('legt zwei Inbox-Agenten an und behält die Profil-ID beim Bearbeiten nach dem Neustart', async () => {
+    // Der Fall beendet Electron und startet es neu, wie der Neustart-Fall für Zustellungen.
+    test.setTimeout(75_000)
     try {
       await openProject()
       await openProfiles()
@@ -42,8 +44,7 @@ nordlicht(({ openProject }) => {
       await expect(find('li.agent-row*=e2e-ungueltig', dialog())).toContainText('Unbekannte Profilversion')
       await dialog().getByRole('button', { name: 'Schließen', exact: true }).first().click()
 
-      await restartApp()
-      await openProject()
+      await restartAndOpenProject()
       await openProfiles()
       const reviewer = find('li.agent-row*=E2E Prüfer', dialog())
       await expect(reviewer).toContainText('bei Adressierung')

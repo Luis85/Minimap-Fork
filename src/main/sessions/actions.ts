@@ -34,6 +34,7 @@ interface ActionSources {
   terminals: Terminals
   /** Die Worktrees der Umgebungen: Fortsetzen im Worktree mit seinen Variablen (worktree-management/07). */
   worktrees: {
+    reserveWorktreeShell: ResumeDependencies['reserveWorktreeShell']
     rootsOf(environmentPath: string): readonly string[]
     agentWorktreeOf(environmentPath: string, worktreePath: string): Promise<AgentWorktree>
   }
@@ -87,6 +88,7 @@ export function sessionActions(sessions: Sessions, sources: ActionSources): Sess
       whereabouts: sessions.whereabouts,
       cwdInEnvironment: sessions.cwdInEnvironment,
       inRemovedWorktree: sessions.inRemovedWorktree,
+      reserveWorktreeShell: sources.worktrees.reserveWorktreeShell,
       sessionIdOf: sessions.sessionIdOfAttachId,
       holdStarting: sessions.holdStarting,
       continuationOf,

@@ -4,7 +4,7 @@
  */
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { FilePreview } from '@src/shared/explorer'
+import type { PreviewRead } from '@src/main/explorer/preview'
 import { watchPreview } from '@src/main/explorer/preview-watch'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 
@@ -32,7 +32,7 @@ describe('Leistungsvertrag: Abfragen je Minute einer unveränderten Vorschau', (
       writing: () => ({ busy: false, stamp: 0 }),
       readBytes: async () => ({ reason: 'missing' })
     } as unknown as EnvironmentFiles
-    const shown: FilePreview[] = []
+    const shown: PreviewRead[] = []
     close = watchPreview(files, absolutePath('/umgebung'), entryPath('a.txt'), (preview) => shown.push(preview), log)
 
     await vi.advanceTimersByTimeAsync(60_000 - 1)

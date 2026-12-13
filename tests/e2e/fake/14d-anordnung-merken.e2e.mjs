@@ -10,7 +10,6 @@ import {
   inPage,
   innerText,
   keys,
-  restartApp,
   test,
   waitUntil,
   e2eRoot
@@ -20,7 +19,7 @@ import { project, backToGrid, goTo, sidebarTab, menuOf, chooseInEntryMenu, resto
 import { nordlicht } from './support/nordlicht.mjs'
 import { expectNoResizeError, openInWorkspace, watchResizeError } from './support/workspace-fields.mjs'
 
-nordlicht(({ openProject }) => {
+nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Anordnung je Umgebung merken (app-rahmen/43)', () => {
     const note = 'anordnung-notiz.txt'
     const layoutsFile = join(e2eRoot, 'profile', 'layouts.json')
@@ -222,6 +221,8 @@ nordlicht(({ openProject }) => {
     })
 
     test('eine Kachel öffnet die Detailansicht; der Workspace bleibt bis nach dem Neustart erhalten', async () => {
+      // Zum Aufbau der Anordnung kommen das Beenden und der Start von Electron hinzu.
+      test.setTimeout(75_000)
       await openProject()
       await expect(find(`h2=${sessionTitles.active}`)).toBeVisible()
       await expect(openLayout()).toBeVisible()
@@ -262,8 +263,7 @@ nordlicht(({ openProject }) => {
       )
 
       // Nach dem Neustart: zuerst das Raster, Knopf und Kacheln wie vorher.
-      await restartApp()
-      await openProject()
+      await restartAndOpenProject()
       await expect(find(`h2=${sessionTitles.active}`)).toBeVisible()
       expect((await fieldBoxes()).every(({ visible }) => !visible)).toBe(true)
       await expect(openLayout()).toHaveText('Workspace', innerText)

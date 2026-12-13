@@ -46,8 +46,8 @@ describe('FilePreviewContent', () => {
   })
 
   it('Bild, Markdown, eingefärbter und reiner Text', async () => {
-    const image = await render({ preview: { kind: 'image', mimeType: 'image/png', data: new Uint8Array() } })
-    expect(image).toMatch(/<div class="image">\n<img src="blob:[^"]+" alt="a\.png" draggable="false">/)
+    const image = await render({ preview: { kind: 'image', url: 'minimap-image://bild/' } })
+    expect(image).toMatch(/<div class="image">\n<img src="minimap-image:[^"]+" alt="a\.png" draggable="false">/)
 
     const markdown = await render({ preview: textPreview('# x'), asMarkdown: true, html: '<h1>x</h1>' })
     expect(markdown).toBe('<article class="markdown-view markdown">\n<h1>x</h1>\n</article>')
