@@ -6,6 +6,7 @@ import { Key, expect, find, innerText, keys, test } from '../support/harness.mjs
 import { backToGrid, project } from './support/shared.mjs'
 import { details, minimapDir, scratch } from './support/workflow-board.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
+import { waitForInboxFixture } from './support/inbox-fixture.mjs'
 
 // Die Suche findet Sessions, Tickets und Chats und öffnet sie wie ein Klick (suche/03).
 const chatId = 'c7214167-1c9a-4203-8f5c-f945d169af2d'
@@ -64,6 +65,7 @@ nordlicht(({ openProject }) => {
       try {
         await cp(chatFixture, destination, { recursive: true })
         await openProject()
+        await waitForInboxFixture(chatId)
         await searchFor('Projektübergabe')
         await expect(find('.name', selected())).toHaveText('Projektübergabe', innerText)
         await keys(Key.Enter)
