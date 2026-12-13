@@ -28,6 +28,8 @@ const WORKTREE_COMMANDS = Object.keys({
   workflowMerge: true,
   workflowRebase: true,
   head: true,
+  headEntry: true,
+  readBlob: true,
   currentBranch: true,
   listBranches: true,
   addWorktree: true,

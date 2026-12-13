@@ -47,7 +47,14 @@ function setup(pending = false) {
     files,
     platform: { id: 'win32', shellTerminal: () => ({ file: 'pwsh.exe', name: 'pwsh', args: [], env: {} }) },
     pty: port,
-    appData: { read: vi.fn(), readChecked: vi.fn(), setKey: vi.fn(), update: vi.fn() },
+    appData: {
+      inspect: vi.fn(),
+      removeHistoryVersion: vi.fn(),
+      read: vi.fn(),
+      readChecked: vi.fn(),
+      setKey: vi.fn(),
+      update: vi.fn()
+    },
     log: { error: vi.fn() },
     watcher: fakeFileWatcher(),
     scopeOf: scopes.scopeOf,

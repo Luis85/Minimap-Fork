@@ -38,7 +38,7 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
   </div>
   <p v-if="actions?.unsaved()" class="queue problem" role="status">{{ t.unsaved }}</p>
   <p v-if="missing" class="queue problem" role="alert">{{ t.missing }}</p>
-  <section v-if="queue.items.length" class="queue" :aria-label="t.title">
+  <section v-if="!draft.review && queue.items.length" class="queue" :aria-label="t.title">
     <div class="controls">
       <strong>{{ t.title }} ({{ queue.items.length }})</strong>
       <span role="status">{{ status }}</span>
@@ -53,7 +53,13 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
     <NativeQueueList :draft="draft" v-model="edit" />
     <small v-if="queue.waiting">{{ t.hint }}</small>
   </section>
-  <NativeQueueControls v-if="active" :active="active" :draft="draft" :ready="ready" :capabilities="capabilities" />
+  <NativeQueueControls
+    v-if="active && !draft.review"
+    :active="active"
+    :draft="draft"
+    :ready="ready"
+    :capabilities="capabilities"
+  />
 </template>
 <style scoped>
 .queue {

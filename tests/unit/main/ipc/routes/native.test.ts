@@ -7,10 +7,13 @@ import { actionId as actionIdSchema } from '@src/shared/sessions/native-values'
 describe('Native Sessions am Router', () => {
   it('bindet auch nach Neustart an denselben Anbieter und sperrt die CLI-ID für das Terminal', async () => {
     const { open, call, a, sessions, data } = setup('complete')
-    await open()
+    const first = await open()
     const result = await call(native.open, { providerId: 'claude', folder: 'root' }, a)
     if ('reason' in result) throw Error(result.reason)
     const { sessionId } = result.value.snapshot
+    const { sessions: targets } = await call(native.overview, undefined, a)
+    expect(targets.find((target) => target.id === first.sessionId)?.providerId).toBe('fake')
+    expect(targets.find((target) => target.id === sessionId)?.providerId).toBe('claude')
     expect(sessions.claudeIds()).toEqual([sessionId])
     sessions.dispose()
     const next = setup('complete', data)

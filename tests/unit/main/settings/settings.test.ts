@@ -36,6 +36,17 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     expect(fresh().all()).toEqual({
       ...stored,
       rightSidebarWidth: null,
+      markdownImageAccess: {},
+      markdownPositions: {},
+      markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
+      markdownFolds: {},
+      markdownSelection: true,
+      markdownLinkPreview: true,
+      markdownShortCode: true,
+      markdownShare: 50,
+      markdownMode: 'read',
+      markdownDoubleClick: true,
+      markdownReader: settingDefaults().markdownReader,
       sessionTreeCollapsed: {},
       nativeCompanions: {},
       preferredSessionKind: 'terminal',
@@ -54,6 +65,12 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     const before = onDisk()
     fresh().set('workflowLayout', 'board')
     expect(onDisk()).toEqual({ ...before, workflowLayout: 'board' })
+  })
+
+  it('merkt die Wahl im Lesemenü über einen Neustart', () => {
+    const choice = { ...settingDefaults().markdownReader, font: 'mono', size: 13, metadata: true } as const
+    fresh().set('markdownReader', choice)
+    expect(fresh().get('markdownReader')).toEqual(choice)
   })
 
   it('ohne Datei gelten die Vorgaben', () => {

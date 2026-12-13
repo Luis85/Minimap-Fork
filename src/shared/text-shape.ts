@@ -77,10 +77,17 @@ export const editorShape: ShapeRule = {
  * `current` sind ihre Bytes; ohne sie (eine neue Datei) LF ohne BOM. In die
  * Datei gehen die Bytes des Ergebnisses in UTF-8 (`writeText`).
  */
-export function encodeLike(text: string, current: Uint8Array | undefined): string {
-  const shape = current
-    ? editorShape.shapeOf(new TextDecoder('utf-8', { ignoreBOM: true }).decode(current))
-    : { bom: false, eol: '\n' as const }
+export function encodeLike(text: string, current: Uint8Array | undefined, keepLineEndings = false): string {
+  const original = current ? new TextDecoder('utf-8', { ignoreBOM: true }).decode(current) : ''
+  const shape = editorShape.shapeOf(original)
+  // Beim Abhaken und Rückgängigmachen bleiben auch gemischte Zeilenenden erhalten.
+  // Ändert sich die Zeilenzahl, gilt wie bisher das erste Zeilenende für den ganzen Text.
+  if (keepLineEndings && original.includes('\r')) {
+    const endings = original.match(/\r\n?|\n/g) ?? []
+    let index = 0
+    const body = toLf(text).replace(/\n/g, () => endings[index++] ?? shape.eol)
+    if (index === endings.length) return (shape.bom ? BOM : '') + body
+  }
   return editorShape.reshape(text, shape)
 }
 

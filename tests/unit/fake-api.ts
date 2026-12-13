@@ -109,6 +109,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.inbox.search, () => [])
   fake.answer(contract.inbox.viewMemory, initialMemory)
   fake.answer(contract.inbox.updateView, () => true)
+  fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))
+  fake.answer(contract.preview.readMarkdownDraft, () => ({ draft: null }))
+  fake.answer(contract.preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'test' : null }))
   const real = createApi(fake.transport)
 
   // Anmeldungen zählt die Hülle: `createApi` meldet sich je Kanal nur einmal beim Transport an.

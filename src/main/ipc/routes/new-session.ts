@@ -77,6 +77,7 @@ function dialogInput(
   sender: Page
 ): StartInput {
   const choices = toChoices(request)
+  if (request.remember === false) return { ...choices, name: request.name, prompt: request.prompt }
   try {
     rememberChoices(appData, environmentPath, choices)
     void announceChoices(appData, files, sender, environmentPath).catch((error: unknown) =>

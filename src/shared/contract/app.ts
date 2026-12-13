@@ -5,6 +5,7 @@ import {
   type RunnableCommandId,
   type WindowCommandId
 } from '../app-menu-commands'
+import { draftReference } from '../markdown-draft'
 import type { ClaudeStatus } from '../claude-check'
 import type { Environment } from '../environment'
 import type { Language } from '../i18n'
@@ -198,7 +199,13 @@ export const app = {
    */
   leaveRequested: event('app.leave-requested', v.number()),
   /** Die Antwort auf `leaveRequested`: Darf das Fenster schließen? */
-  answerLeave: message('app.answer-leave', { in: v.object({ requestId, allowed: v.boolean() }) }),
+  answerLeave: message('app.answer-leave', {
+    in: v.object({
+      requestId,
+      allowed: v.boolean(),
+      drafts: v.exactOptional(v.pipe(v.array(draftReference), v.maxLength(MAX_STORED_PANES)))
+    })
+  }),
   /**
    * Öffnet einen Link im Browser. Der Hauptprozess prüft ihn (nur http und
    * https, ohne Zugangsdaten) und begrenzt die Links je Fenster (A2).

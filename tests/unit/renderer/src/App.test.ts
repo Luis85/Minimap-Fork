@@ -97,6 +97,7 @@ describe('App', () => {
     expect(wrapper.get('#live-region').text()).toBe(de.environment.background.claudeFailed)
 
     await warning.trigger('click')
+    await vi.dynamicImportSettled()
     const dialog = wrapper.get('dialog.claude-troubleshoot')
     expect(dialog.get('h1').text()).toBe(de.sessionDialogs.startupHint.title)
     expect(dialog.get('p.missing').text()).toBe('Claude Code fehlt.')
@@ -126,6 +127,7 @@ describe('App', () => {
   it('Schließen lässt die Warnung stehen', async () => {
     const { wrapper } = await mountApp(null, missing, { attach: true })
     await wrapper.get('button.claude-warning').trigger('click')
+    await vi.dynamicImportSettled()
     await wrapper.get('dialog.claude-troubleshoot .actions .button.quiet').trigger('click')
     expect(wrapper.find('dialog.claude-troubleshoot').exists()).toBe(false)
     expect(wrapper.find('button.claude-warning').exists()).toBe(true)
@@ -153,7 +155,12 @@ describe('App', () => {
     let release!: (environment: Environment) => void
     const loading = mountWithApp(App, {
       stubs: { EnvironmentView, ProjectSetup: true },
-      api: { app: { environment: () => new Promise<Environment>((resolve) => (release = resolve)) } }
+      api: {
+        app: {
+          environment: () => new Promise<Environment>((resolve) => (release = resolve)),
+          claudeStatus: () => Promise.resolve(ok)
+        }
+      }
     })
     const bar = () => loading.wrapper.get('.app-frame > header.title-bar')
     expect(loading.wrapper.find('.checking').exists()).toBe(true)

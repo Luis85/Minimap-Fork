@@ -14,6 +14,7 @@
  * Hauptprozess oder `useSettingsStore` in der Oberfläche (`docs/howto/gespeicherte-einstellung.md`).
  */
 import * as v from 'valibot'
+import { historyPolicy } from './markdown-history'
 import { SIDEBAR_TABS } from './contract/app'
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
@@ -40,8 +41,51 @@ export const providerSlots = ['provider-first', 'provider-second', 'provider-thi
 const providerActions = v.partial(
   v.strictObject(v.entriesFromList(providerSlots, v.union([providerTarget, v.picklist(['settings', 'dialog'])])))
 )
+/** Zuletzt gefaltete Dokumente. Der Schlüssel enthält Umgebung und relativen Dateinamen. */
+export const MARKDOWN_FOLD_FILES = 100
+export const MARKDOWN_POSITION_FILES = 100
+
+const readerSchema = v.object({
+  font: v.picklist(['sans', 'serif', 'mono']),
+  size: v.pipe(v.number(), v.integer(), v.minValue(13), v.maxValue(22)),
+  width: v.picklist(['narrow', 'normal', 'full']),
+  leading: v.picklist(['workspace', 'compact', 'normal', 'relaxed']),
+  metadata: v.boolean(),
+  theme: v.picklist(['minimap', 'light', 'paper'])
+})
+
+export type ReaderSettings = v.InferOutput<typeof readerSchema>
+
+/** Workspace ist der Ausgangspunkt der Dateivorschau und das Ziel von „Zurücksetzen“. */
+export function readerDefaults(): ReaderSettings {
+  return { font: 'sans', size: 15, leading: 'workspace', width: 'full', metadata: false, theme: 'minimap' }
+}
+
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
 export const SETTINGS = {
+  /** Je Umgebung nur die ausdrücklich gewählten Hostnamen. Keine URLs, Pfade oder Einmalfreigaben. */
+  markdownImageAccess: v.optional(
+    perFolder(
+      v.pipe(v.record(v.pipe(v.string(), v.maxLength(253)), v.picklist(['allow', 'block'])), v.maxEntries(1000))
+    ),
+    () => ({})
+  ),
+  markdownSelection: v.optional(v.boolean(), true),
+  markdownLinkPreview: v.optional(v.boolean(), true),
+  markdownShortCode: v.optional(v.boolean(), true),
+  markdownShare: v.optional(v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(80)), 50),
+  markdownMode: v.optional(v.picklist(['read', 'split', 'source']), 'read'),
+  markdownDoubleClick: v.optional(v.boolean(), true),
+  markdownPositions: v.optional(
+    v.pipe(v.record(v.string(), v.pipe(v.number(), v.minValue(0))), v.maxEntries(MARKDOWN_POSITION_FILES)),
+    () => ({})
+  ),
+  markdownHistory: v.optional(historyPolicy, () => ({ enabled: true, days: 30, perFile: 50, mib: 250 })),
+  markdownFolds: v.optional(
+    v.pipe(v.record(v.string(), listOf(v.string())), v.maxEntries(MARKDOWN_FOLD_FILES)),
+    () => ({})
+  ),
+  markdownReader: v.optional(readerSchema, readerDefaults),
   /** „Automatisch speichern“ (Menü Datei). */
   autoSave: v.optional(v.boolean(), false),
   /** Die Sprache aus dem Menü; `system`: wie das System. */

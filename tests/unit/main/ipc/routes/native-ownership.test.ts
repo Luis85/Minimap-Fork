@@ -142,6 +142,9 @@ describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
     const input = { sessionId, previous: null, draft }
     expect(await call(native.saveDraft, input, other)).toEqual({ reason: 'missing' })
     expect(await call(native.saveDraft, input, a)).toEqual({ value: true })
+    expect(await call(native.overview, undefined, b)).toMatchObject({
+      sessions: [{ id: sessionId, hasNativeDraft: true }]
+    })
     await call(native.snapshot, sessionId, a)
     expect(await call(native.snapshot, sessionId, b)).not.toHaveProperty('value.draft')
     expect(await call(native.saveDraft, { ...input, previous: 'first' }, b)).toEqual({ reason: 'busy' })
@@ -185,4 +188,12 @@ describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
       await question.call(native.steer, { sessionId: state.sessionId, runId: state.runId, text: 'Später' }, question.a)
     ).toHaveProperty('reason', 'busy')
   })
+})
+
+it('weist einen überholten Reviewentwurf auch vor dem ersten Anbieteraufruf ab', async () => {
+  const { call, open, provider, a } = setup()
+  const draft = await open()
+  const start = vi.spyOn(provider, 'start')
+  expect(await call(native.start, { ...draft, expectedSequence: 1 }, a)).toEqual({ reason: 'busy' })
+  expect(start).not.toHaveBeenCalled()
 })

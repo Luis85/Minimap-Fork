@@ -31,8 +31,11 @@ const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
 function renderAnswer(text: string) {
   try {
-    // Auch Weblinks aus Agentenantworten bleiben im Chat inaktiv.
-    return renderMessageMarkdown(text, currentLanguage()).trimEnd().replaceAll(' href="', ' data-href="')
+    // Weblinks und Bildquellen aus Agentenantworten bleiben im Chat inaktiv.
+    return renderMessageMarkdown(text, currentLanguage())
+      .trimEnd()
+      .replaceAll(' href="', ' data-href="')
+      .replaceAll(' data-image-source="', ' data-inert-image="')
   } catch {
     return undefined
   }

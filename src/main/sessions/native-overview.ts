@@ -29,6 +29,7 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
     kind: 'native',
     providerId: snapshot.providerId,
     accountNumber,
+    hasNativeDraft: hasDraft(entry),
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
     archived: false,
@@ -41,6 +42,13 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
     lastMessage,
     recentMessages: snapshot.phase === 'active' ? [] : recentText(turn?.events)
   }
+}
+
+function hasDraft({ draft }: NativeEntry) {
+  return (
+    !!draft &&
+    !!(draft.plan || draft.planning || draft.text || draft.quote || draft.references.length || draft.items.length)
+  )
 }
 
 type Overview = SessionList & { reason?: NativeReason }

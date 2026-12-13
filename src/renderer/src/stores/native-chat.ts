@@ -7,13 +7,16 @@ import type { NativeSteer } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { api } from '../app/api'
 import { newDraft, type Draft } from '../sessions/native-queue'
-export type { Draft } from '../sessions/native-queue'
+export type { Draft, ReviewSource, PendingReview } from '../sessions/native-queue'
 
 export const useNativeChatStore = defineStore('native-chat', () => {
   const drafts = reactive(new Map<SessionId, Draft>())
   function draftFor(id: SessionId): Draft {
     if (!drafts.has(id)) drafts.set(id, newDraft())
     return drafts.get(id)!
+  }
+  function existing(id: SessionId) {
+    return drafts.get(id)
   }
   function start(input: NativeDraft) {
     return api.native.start(input)
@@ -44,6 +47,7 @@ export const useNativeChatStore = defineStore('native-chat', () => {
     saveDraft,
     steer,
     draftFor,
+    existing,
     discardDraft,
     start,
     resume,

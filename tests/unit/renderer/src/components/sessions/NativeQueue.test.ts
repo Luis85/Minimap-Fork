@@ -347,3 +347,32 @@ it('reiht erweiterte Rechte nicht ein und pausiert beim Schließen des Felds', a
   expect(draft.queue.items).toHaveLength(1)
   expect(draft.text).toBe('Zwei')
 })
+
+it('hält den Review aus der Warteschlange und bewahrt nachträglich ergänzte Bezüge beim Verwerfen', async () => {
+  const { wrapper, draft, emit, start } = await setup()
+  draft.text = 'Bitte prüfen'
+  draft.review = {
+    path: 'Plan.md',
+    source: 'Text',
+    version: 'v1',
+    notes: [],
+    expected: null,
+    sequence: 0,
+    state: 'ready'
+  }
+  await flushPromises()
+  expect(wrapper.get('.review-draft').text()).toContain('Plan.md')
+  expect(draft.references).toEqual([])
+  expect(wrapper.find('.enqueue').exists()).toBe(false)
+  await wrapper.get('form textarea').trigger('keydown', { key: 'Enter' })
+  expect(draft.queue.items).toEqual([])
+  emit('completed')
+  await flushPromises()
+  expect(start).not.toHaveBeenCalled()
+  expect(draft.text).toBe('Bitte prüfen')
+  draft.references.push({ kind: 'skill', id: 'check' })
+  await wrapper.get('.discard-handoff').trigger('click')
+  expect(draft.text).toBe('')
+  expect(draft.review).toBeUndefined()
+  expect(draft.references).toEqual([{ kind: 'skill', id: 'check' }])
+})

@@ -30,6 +30,8 @@ function memoryAppData(): AppData {
   const stored = new Map<AppFile, unknown>()
   return {
     read: (file) => stored.get(file),
+    inspect: vi.fn(),
+    removeHistoryVersion: vi.fn(),
     readChecked: (file) => ({ ok: true, value: stored.get(file) as Record<string, unknown> | undefined }),
     setKey: (file, key, value) => void stored.set(file, { ...(stored.get(file) as object), [key]: value }),
     update: (file, change) => {

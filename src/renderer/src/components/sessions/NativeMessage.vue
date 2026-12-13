@@ -60,7 +60,7 @@ function created(path: string) {
 </script>
 <template>
   <article :class="kind" :aria-label="author">
-    <MarkdownView v-if="html" data-find-text class="answer" dir="auto" :html="html" />
+    <MarkdownView v-if="html" data-find-text class="answer" dir="auto" :html="html" :context="{ profile: 'chat' }" />
     <p v-else data-find-text dir="auto">{{ text }}</p>
     <NativeSubmitted v-if="references?.length" :references="references" :cwd="cwd" />
     <button v-if="saved" type="button" class="button quiet saved" @click="open(saved!)">

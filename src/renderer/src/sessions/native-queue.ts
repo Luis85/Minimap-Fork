@@ -5,6 +5,19 @@ import type { NativeCapabilities } from '../../../shared/sessions/native-provide
 import { emptyComposer } from './native-draft'
 import { imageFile } from '../../../shared/sessions/native-context'
 
+export interface ReviewSource {
+  path: string
+  source: string
+  version: string
+  notes: { id: string; version: string }[]
+}
+
+export interface PendingReview extends ReviewSource {
+  expected: string | null
+  sequence: number
+  state: 'ready' | 'pending' | 'outdated' | 'unclear'
+}
+
 interface Message {
   planAction?: PlanAction
   planAt?: number | undefined
@@ -16,6 +29,7 @@ interface Message {
 }
 
 export interface Draft extends Omit<Message, 'options'> {
+  review?: PendingReview
   options?: NativeDraft['options']
   planning?: boolean
   plan?: NativePlan | undefined
@@ -49,12 +63,23 @@ export function requiresChoice(item: Message, current: Draft['options']) {
     current?.profile !== 'approval' || item.options.profile !== 'approval' || (!!item.options.shell && !current.shell)
   )
 }
+export function confirmedRun(
+  value: { snapshot: NativeSnapshot; history: { commandId: string }[] },
+  commandId: string,
+  latest: NativeSnapshot | undefined
+) {
+  const state = value.snapshot
+  if (state !== latest || state.phase !== 'active' || state.pending.length || state.control) return null
+  return value.history.at(-1)?.commandId === commandId ? state.runId : null
+}
+
 export function queueReady(item: Message, current: Draft['options'], automatic = false) {
   if (missingAttachments(item) || requiresChoice(item, current)) return false
   return !automatic || item.options.profile === 'read-only'
 }
 export function canSteer(draft: Draft) {
   return (
+    !draft.review &&
     !!draft.text.trim() &&
     !draft.references.length &&
     !draft.quote &&
@@ -81,6 +106,37 @@ export function capture(draft: Draft, options: Message['options']): Message {
   }
 }
 
+/** Vor dem ersten asynchronen Lesen festhalten. Gleichnamige Dateien können anderen Inhalt haben. */
+export function captureContext(draft: Draft, files: File[]) {
+  const context = () => JSON.stringify([draft.quote, draft.references, draft.options])
+  const initial = context()
+  return () =>
+    !draft.collisions.length &&
+    draft.attachments.length === files.length &&
+    files.every((file, i) => file === draft.attachments[i]) &&
+    context() === initial
+}
+
+export function createNativeInput(
+  sessionId: NativeDraft['sessionId'],
+  commandId: string,
+  message: Message,
+  after?: NativeDraft['after']
+): NativeDraft {
+  const { text, quote, options, references } = message
+  return {
+    ...(message.planAction ? { planAction: message.planAction, planAt: message.planAt } : {}),
+    ...(after ? { after } : {}),
+    sessionId,
+    commandId,
+    prompt: text,
+    options: { ...options },
+    references: [
+      ...references.map((item) => ({ ...item })),
+      ...(quote ? [{ kind: 'quote' as const, text: quote }] : [])
+    ]
+  }
+}
 export function consume(draft: Draft, message: Message) {
   if (draft.text === message.text) draft.text = ''
   if (draft.quote === message.quote) draft.quote = ''
@@ -90,6 +146,7 @@ export function consume(draft: Draft, message: Message) {
 
 export function enqueue(draft: Draft, state: NativeSnapshot) {
   if (
+    draft.review ||
     state.phase !== 'active' ||
     !draft.options ||
     draft.options.profile === 'workspace' ||

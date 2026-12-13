@@ -39,6 +39,8 @@ export function fakeDesktopArchive(): DesktopArchive {
 export function fakeAppData(): AppData {
   return {
     read: () => undefined,
+    inspect: () => ({ kind: 'missing' }),
+    removeHistoryVersion: vi.fn(),
     readChecked: () => ({ ok: true, value: undefined }),
     setKey: vi.fn(),
     update: vi.fn()

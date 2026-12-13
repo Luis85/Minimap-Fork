@@ -10,6 +10,10 @@ const paths = {
   // Titelzeile (app-rahmen/28): ☰ für das App-Menü und „Datei suchen“.
   menu: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',
   search: 'M8.5 3.8a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4ZM12 12l4 4',
+  swap: 'M3 7h14l-3.5-3.5M17 13H3l3.5 3.5',
+  split: 'M4 3.5h12a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM10 3.5v13',
+  expand: 'M4 9V4h5M4 4l5 5m7 2v5h-5m5 0-5-5',
+  restore: 'M9 4v5H4m5 0L4 4m7 12v-5h5m-5 0 5 5',
   panel: 'M4.5 3.5h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM7 4v12',
   close: 'm6 6 8 8m0-8-8 8',
   right: 'm8 5 5 5-5 5',

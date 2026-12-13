@@ -1,5 +1,7 @@
 /** Vertrag für den Bereich Git. */
 import * as v from 'valibot'
+import { markdownPath } from '../markdown-draft'
+import { markdownHead } from '../git/markdown-object'
 import { CHECKOUT_OPERATIONS, type CheckoutStatus } from '../git/checkout-status'
 import { CLEAN_UP_REASONS, DELETE_BRANCH_REASONS, REMOVE_ENTRIES_REASONS } from '../git/worktree-cleanup'
 import { DISCARD_INCOMPLETE_REASONS } from '../git/incomplete-worktree'
@@ -145,6 +147,7 @@ const prepareAgainAnswer = schemaOf<PrepareAgainAnswer>()(
 )
 
 export const git = {
+  markdownHead: request('git.markdown-head', { in: markdownPath, out: markdownHead, reads: true }),
   /**
    * Ab jetzt meldet `branch` den Git-Branch der Umgebung dieses Fensters, sofort
    * und danach bei jeder Änderung. Dort vorher anmelden.

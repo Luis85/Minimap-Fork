@@ -1,5 +1,6 @@
 /** Der deutsche Katalog. Er ist die Quelle: Sein Typ ist `Messages`. */
 import { providerSettings } from './provider-settings'
+import { documents } from './documents'
 import { dialogs } from './dialogs'
 import { inboxExchange } from './inbox-exchange'
 import { inboxArtifacts } from './inbox-artifacts'
@@ -43,6 +44,18 @@ import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
 
+const inboxMessages = {
+  inbox,
+  inboxAlerts,
+  inboxArtifacts,
+  inboxExchange,
+  inboxDiagnosis,
+  inboxBackground,
+  inboxProfile,
+  inboxAccess,
+  inboxJobs
+}
+
 export const de = {
   nativeChanges,
   nativeTeam,
@@ -77,11 +90,8 @@ export const de = {
   start,
   menu,
   dialogs,
-  inboxAlerts,
-  inboxArtifacts,
-  inboxExchange,
-  inboxDiagnosis,
-  inboxBackground,
+  ...inboxMessages,
+  ...documents,
   failures,
   environment,
   files,
@@ -90,10 +100,6 @@ export const de = {
   workflows,
   workspace,
   setup,
-  inbox,
-  inboxProfile,
-  inboxAccess,
-  inboxJobs,
   sidebar,
   studio,
   search

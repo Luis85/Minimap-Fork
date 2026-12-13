@@ -25,6 +25,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     const current = active.value ?? options.value
     return current.profile === 'approval' && current.shell ? 'shell' : current.profile
   })
+  const planAvailable = computed(() => !props.draft.review && !props.draft.plan && profiles.value.includes('read-only'))
   const permissions = computed(() => {
     const words = t.value
     const rows: OptionItem[] = [
@@ -33,7 +34,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
         key: 'plan',
         label: messages.value.nativePlan.title,
         detail: props.draft.plan ? messages.value.nativePlan.reserved : messages.value.nativePlan.explanation,
-        disabled: !!props.draft.plan || !profiles.value.includes('read-only')
+        disabled: !planAvailable.value
       },
       {
         key: 'approval',
@@ -89,7 +90,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     if (props.snapshot.phase !== 'free') return
     const { model, effort } = options.value
     if (key === 'plan') {
-      if (props.draft.plan || !profiles.value.includes('read-only')) return
+      if (!planAvailable.value) return
       props.draft.planning = true
       options.value = { model, effort, profile: 'read-only' }
       return

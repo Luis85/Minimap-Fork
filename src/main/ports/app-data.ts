@@ -21,6 +21,8 @@ export const APP_FILES = {
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
+  reviewCompletions: 'review-completions.json',
+  markdownDrafts: 'markdown-drafts.json',
   providerPolicy: 'provider-policy.json',
   providerSettings: 'provider-settings.json',
   workflowTriggers: 'workflow-triggers.json',
@@ -41,11 +43,18 @@ export const APP_FILES = {
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.
 export type AppFile =
+  | HistoryFile
+  | HistoryIndex
   | (typeof APP_FILES)[keyof typeof APP_FILES]
   | `inbox-roles-${string}.json`
   | `inbox-access-${string}.json`
   | `inbox-setup-${string}.json`
   | `inbox-history-${string}.json`
+export type HistoryFile = `markdown-history/${string}/v-${string}.json`
+export type HistoryIndex = `markdown-history/${string}/index.json`
+
+/** Für Aufrufer, die nur bei einer belegbar leeren Datei einen neuen Stand annehmen dürfen. */
+type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: Record<string, unknown> }
 
 /**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie
@@ -58,11 +67,15 @@ type CheckedAppData =
   | { ok: false; reason: 'corrupt' | 'unsupported-version' | 'io' }
 
 export interface AppData {
+  /** Entfernt genau eine vom Index freigegebene lokale Markdown-Version. */
+  removeHistoryVersion(file: HistoryFile): { reason: 'unavailable' } | undefined
   /**
    * Der Inhalt der Datei, ohne `version`; `undefined`, wenn es sie nicht gibt oder sie kein JSON enthält.
    * Ist sie nicht lesbar, wirft der Aufruf: Nicht lesbar heißt nicht leer.
    */
   read(file: AppFile): unknown
+  /** Unterscheidet fehlende von unlesbaren, kaputten oder neueren Dateien. */
+  inspect(file: AppFile): AppDataRead
   /** `undefined` nur bei fehlender Datei. Unlesbare, kaputte oder neuere Dateien liefern einen Fehlergrund. */
   readChecked(file: AppFile): CheckedAppData
   /**

@@ -9,7 +9,7 @@ import { useEntryMenuStore } from '@src/renderer/src/stores/entry-menu'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import FilePreview from '@src/renderer/src/components/preview/FilePreview.vue'
 import { worker } from './file-preview-worker.testutil'
-import { open, text } from './file-preview.testutil'
+import { open, text, sourceEditor } from './file-preview.testutil'
 
 // Der Arbeits-Thread färbt nur ein; ohne ihn zeigt der Editor den Text ungefärbt (`file-preview-worker.testutil.ts`).
 vi.mock('@src/renderer/src/preview/renderer', async () => (await import('./file-preview-worker.testutil')).rendererMock)
@@ -88,8 +88,8 @@ describe('FilePreview', () => {
     it('schaltet bei Markdown zwischen Gerendert und Quelltext um', async () => {
       worker.html = () => '<h1>Titel</h1>'
       const { wrapper } = await open(text('# Titel'), { path: 'docs/notiz.md' })
-      const [rendered, source] = wrapper.findAll('.modes button')
-      expect(rendered!.text()).toBe('Gerendert')
+      const [rendered, , source] = wrapper.findAll('.modes button')
+      expect(rendered!.text()).toBe('Lesen')
       expect(source!.text()).toBe('Quelltext')
       expect(rendered!.attributes('aria-pressed')).toBe('true')
       expect(wrapper.findComponent({ name: 'MarkdownView' }).exists()).toBe(true)
@@ -98,7 +98,19 @@ describe('FilePreview', () => {
       await source!.trigger('click')
       expect(source!.attributes('aria-pressed')).toBe('true')
       expect(rendered!.attributes('aria-pressed')).toBe('false')
-      expect(wrapper.find('textarea').exists()).toBe(true)
+      expect((await sourceEditor(wrapper)).state.doc.toString()).toBe('# Titel')
+    })
+
+    it('zeigt den Speicherstand auch in der Leseansicht als Wort', async () => {
+      const { wrapper } = await open(text('# Titel'), { path: 'docs/notiz.md' })
+      const buttons = wrapper.findAll('.modes button')
+      const status = wrapper.get('.preview-bar [role="status"]')
+      expect(status.text()).toBe('gespeichert')
+      await buttons[2]!.trigger('click')
+      const source = await sourceEditor(wrapper)
+      source.dispatch({ changes: { from: 0, to: source.state.doc.length, insert: 'Entwurf' } })
+      await buttons[0]!.trigger('click')
+      expect(status.text()).toBe('ungespeichert')
     })
 
     it('hat bei einer einfachen Textdatei keinen Umschalter', async () => {
@@ -163,13 +175,14 @@ describe('FilePreview', () => {
       worker.html = (job) => (job.kind === 'markdown' ? '<h1>Titel</h1>' : '<pre>x</pre>')
       const { wrapper } = await open(text('# Titel\n\nText\n'), { path: 'docs/notiz.md' })
       expect(wrapper.find('.gutter').exists()).toBe(false)
-      await wrapper.findAll('.modes button')[1]!.trigger('click')
-      expect(wrapper.get('.gutter').text()).toBe('1\n2\n3')
+      await wrapper.get('[data-mode=source]').trigger('click')
+      await sourceEditor(wrapper)
+      expect(wrapper.get('.cm-lineNumbers').text()).toContain('123')
     })
 
     it('zeigt, solange Markdown dargestellt wird, einen Hinweis', async () => {
       const { wrapper } = await open(text('# Titel'), { path: 'docs/notiz.md' })
-      expect(wrapper.get('[role="status"]').text()).toBe('Markdown wird dargestellt …')
+      expect(wrapper.get('.body [role="status"]').text()).toBe('Markdown wird dargestellt …')
     })
   })
 
@@ -263,18 +276,19 @@ describe('FilePreview', () => {
   describe('Bearbeiten', () => {
     it('bearbeitet gerendertes Markdown nicht, und der Entwurf bleibt beim Umschalten', async () => {
       worker.html = () => '<p>x</p>'
-      const { wrapper, area } = await open(text('# Titel'), { path: 'docs/notiz.md' })
+      const { wrapper } = await open(text('# Titel'), { path: 'docs/notiz.md' })
       expect(wrapper.find('textarea').exists()).toBe(false)
 
-      const [rendered, source] = wrapper.findAll('.modes button')
+      const [rendered, , source] = wrapper.findAll('.modes button')
       await source!.trigger('click')
-      await wrapper.get('textarea').setValue('# Titel\nmehr')
+      const editor = await sourceEditor(wrapper)
+      editor.dispatch({ changes: { from: editor.state.doc.length, insert: '\nmehr' } })
       await rendered!.trigger('click')
       expect(wrapper.find('textarea').exists()).toBe(false)
       expect(wrapper.find('.dirty').exists()).toBe(true)
 
       await source!.trigger('click')
-      expect(area().value).toBe('# Titel\nmehr')
+      expect((await sourceEditor(wrapper)).state.doc.toString()).toBe('# Titel\nmehr')
     })
 
     it('zeigt das Textfeld mit dem Namen „Text der Datei“', async () => {

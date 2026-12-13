@@ -1,5 +1,6 @@
 import { it, expect, vi } from 'vitest'
-import { publicAddress, workflowHttp } from '@src/main/adapters/node-https/workflow-http'
+import { publicIPv4 } from '@src/main/adapters/node-https/public-ipv4'
+import { workflowHttp } from '@src/main/adapters/node-https/workflow-http'
 import type { ExternalRequest } from '@src/shared/workflows/external'
 
 const spies = vi.hoisted(() => ({ lookup: vi.fn(), request: vi.fn() }))
@@ -18,7 +19,7 @@ const input: ExternalRequest = {
 it.each(['127.0.0.1', '169.254.169.254', '10.1.1.1', '172.16.0.2', '192.168.10.1', '::1', '224.0.0.1', '192.0.2.1'])(
   'verweigert nicht öffentliche Ziele wie %s',
   (address) => {
-    expect(publicAddress(address)).toBe(false)
+    expect(publicIPv4(address)).toBe(false)
   }
 )
 it('verweigert Zugangsdaten an fremde Ziele, private Adressen und widerrufene Rechte vor dem Versand', async () => {

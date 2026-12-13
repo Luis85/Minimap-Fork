@@ -45,8 +45,17 @@ export type View =
 /** Wie viele Ansichten der Verlauf behält; die ältesten fallen heraus. */
 export const MAX_ENTRIES = 50
 
+export interface ReadingPosition {
+  source?: { anchor: number; head: number }
+  path: string
+  top: number
+}
+
+/** Nur der Verlauf merkt sich die Position. Die Anordnung bleibt davon unabhängig. */
+export type ViewHistoryEntry = View & { reading?: ReadingPosition }
+
 export interface History {
-  entries: readonly View[]
+  entries: readonly ViewHistoryEntry[]
   /** Die Ansicht, die gerade zu sehen ist: ein Index in `entries`. */
   index: number
 }
@@ -84,7 +93,10 @@ function sharesOf(node: LayoutNode): unknown {
   return node.kind === 'pane' ? null : [node.shares, node.children.map(sharesOf)]
 }
 
-function sameEntry(a: View, b: View): boolean {
+function sameEntry(a: ViewHistoryEntry, b: ViewHistoryEntry): boolean {
+  if (a.reading?.path !== b.reading?.path || a.reading?.top !== b.reading?.top) return false
+  if (a.reading?.source?.anchor !== b.reading?.source?.anchor || a.reading?.source?.head !== b.reading?.source?.head)
+    return false
   if (viewKey(a) !== viewKey(b)) return false
   if (a.kind !== 'open' || b.kind !== 'open' || !a.restoreShares || !b.restoreShares) return true
   return JSON.stringify(sharesOf(a.layout.root)) === JSON.stringify(sharesOf(b.layout.root))
@@ -101,6 +113,20 @@ export type Resolves = (view: View) => boolean
 export function contentsOf(view: View): Content[] {
   if (view.kind !== 'open' && view.kind !== 'detail') return []
   return panes(view.layout).flatMap((pane) => (pane.content ? [pane.content] : []))
+}
+
+/** Fehlende Dateien verlieren ihre Lesestelle. Fällt die Anordnung auf den nächsten
+ * Verlaufseintrag zusammen, gilt dessen Lesestelle auch für den gemeinsamen Eintrag. */
+export function restoredReading(history: History, view: View, direction: -1 | 1): ReadingPosition | undefined {
+  const target = history.entries[history.index]
+  if (!target) return undefined
+  const reading = target.reading
+  if (reading && contentsOf(view).some((item) => item.kind === 'file' && item.path === reading.path)) return reading
+  if (viewKey(target) === viewKey(view)) return undefined
+  const neighbor = history.entries[history.index + direction]
+  if (!neighbor?.reading) return undefined
+  const { reading: position, ...adjacent } = neighbor
+  return sameEntry(adjacent, view) ? position : undefined
 }
 
 /**
@@ -146,6 +172,19 @@ export function pushWorkspace(history: History, before: View, after: View): Hist
   return append(anchored, target, MAX_ENTRIES)
 }
 
+/** Vor dem Wechsel die aktuelle Lesestelle vermerken, ohne den Vorwärtsverlauf anzutasten. */
+export function remember(history: History, reading: ReadingPosition): History {
+  const entries = history.entries.slice()
+  entries[history.index] = { ...entries[history.index]!, reading }
+  return { ...history, entries }
+}
+
+/** Ein bewusster Sprung trennt zwei Stellen desselben Dokuments oder zwei schon offene Felder. */
+export function addJump(history: History): History {
+  const current = history.entries[history.index]
+  return current ? append(history, current, MAX_ENTRIES) : history
+}
+
 function append(history: History, view: View, max: number): History {
   const kept = [...history.entries.slice(0, history.index + 1), view]
   const entries = kept.slice(Math.max(0, kept.length - max))
@@ -168,7 +207,11 @@ export const canForward = (history: History, resolves: Resolves): boolean =>
  * Ein Schritt zurück (-1) oder vor (1). Einträge, die es nicht mehr gibt,
  * werden übersprungen. Gibt es keinen, bleibt alles, wie es ist (`undefined`).
  */
-export function go(history: History, step: -1 | 1, resolves: Resolves): { history: History; view: View } | undefined {
+export function go(
+  history: History,
+  step: -1 | 1,
+  resolves: Resolves
+): { history: History; view: ViewHistoryEntry } | undefined {
   const index = reachable(history, step, resolves)
   if (index === undefined) return undefined
   return { history: { ...history, index }, view: history.entries[index]! }

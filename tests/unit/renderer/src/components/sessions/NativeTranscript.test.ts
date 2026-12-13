@@ -80,13 +80,21 @@ it('legt die Markdown-Antwort nur unter einem freien Namen an und öffnet sie in
   wrapper.unmount()
 })
 
-it('zeigt HTML als Text und lädt weder Bilder noch aktiviert es Links', () => {
+it('zeigt HTML als Text und lädt weder Bilder noch aktiviert es Links', async () => {
   const source = '<img src="x"> ![Foto](https://example.org/a) [Web](https://example.org) [Datei](file:///a)'
-  const { wrapper } = mountWithApp(NativeTranscript, {
+  const { wrapper, api } = mountWithApp(NativeTranscript, {
     props: { rows: [{ id: 'a', kind: 'assistant' }], texts: new Map([['a', source]]), ready: true }
   })
+  expect(wrapper.get('.answer').attributes('data-profile')).toBe('chat')
   expect(wrapper.get('.answer').text()).toContain('<img src="x">')
   expect(wrapper.get('.answer a').text()).toBe('Web')
-  expect(wrapper.find('img, [href]').exists()).toBe(false)
+  expect(wrapper.find('img, [href], [data-image-source]').exists()).toBe(false)
+  const link = wrapper.get('.answer a')
+  await link.trigger('click')
+  await link.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  expect(api.app.openExternal).not.toHaveBeenCalled()
+  expect(api.preview.externalImage).not.toHaveBeenCalled()
+  expect(api.preview.documentImage).not.toHaveBeenCalled()
   wrapper.unmount()
 })

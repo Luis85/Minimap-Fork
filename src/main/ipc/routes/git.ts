@@ -1,6 +1,7 @@
 /** Anfragen des Bereichs Git. */
 import { git } from '../../../shared/contract/git'
 import {
+  readMarkdownHead,
   createPrepareAgain,
   type BranchWatch,
   type GitCheckoutWatch,
@@ -89,6 +90,10 @@ export function routeGit(
     }
   }
   return router.area(git, {
+    markdownHead: (path, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      return root ? readMarkdownHead(gitFiles, gitCli, root, path) : { reason: 'noRepository' as const }
+    },
     watchBranch: (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment) branches.showGitBranch(environment.path, sender, scopeOf, gitFiles)
