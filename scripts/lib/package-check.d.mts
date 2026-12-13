@@ -3,3 +3,4 @@ export declare function macProgramPath(app: string, productName?: string): strin
 export declare function nodePtyVersionProblem(nodePty: string, wanted: string): string | undefined
 export declare function ripgrepProblem(resources: string, target: string): string | undefined
 export declare function ripgrepProgram(resources: string, target: string): string
+export declare function inboxPackageProblems(resources: string, program: string): string[]

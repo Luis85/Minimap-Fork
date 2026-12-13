@@ -1,5 +1,6 @@
-import { createHash } from 'node:crypto'
-import { mkdir, open, readdir, readFile, stat, type FileHandle } from 'node:fs/promises'
+import { createHash, randomUUID } from 'node:crypto'
+import { dirname, join } from 'node:path'
+import { link, lstat, mkdir, open, readdir, readFile, stat, unlink, type FileHandle } from 'node:fs/promises'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../../ports/inbox-journal'
 
@@ -48,11 +49,22 @@ async function readyJournal(path: string, handle: FileHandle): Promise<InboxJour
   const lines = completeLines(bytes, committed)
   return {
     lines,
-    async append(line) {
+    async backup(token, documents, digest) {
+      try {
+        const journal = await readFile(path)
+        if (!matches(journal, digest)) return false
+        const archive = JSON.stringify({ journal: journal.toString('base64'), documents })
+        return await saveBackup(dirname(path), token, archive)
+      } catch {
+        return false
+      }
+    },
+    async append(line, digest) {
       try {
         const current = await stat(path)
         if (identity.dev !== current.dev || identity.ino !== current.ino || expectedSize !== current.size)
           return unavailable
+        if (digest && !matches(await readFile(path), digest)) return unavailable
         await handle.appendFile(line + '\n', 'utf8')
         await handle.sync()
         expectedSize += Buffer.byteLength(line + '\n')
@@ -78,5 +90,32 @@ async function repairTail(path: string, size: number, identity: { dev: number; i
     return true
   } finally {
     await repair.close()
+  }
+}
+
+function matches(bytes: Buffer, digest: string): boolean {
+  return createHash('sha256').update(bytes).digest('hex') === digest
+}
+
+/** Eine halbfertige Sicherung erhält nie den endgültigen Namen. Eine Wiederholung prüft ihren Inhalt. */
+async function saveBackup(parent: string, token: string, archive: string): Promise<boolean> {
+  if (!/^[a-f0-9]{64}$/.test(token)) return false
+  const dir = join(parent, 'backups')
+  await mkdir(dir, { recursive: true, mode: 0o700 })
+  if (!(await lstat(dir)).isDirectory()) return false
+  const final = join(dir, token + '.json')
+  const temp = join(dir, randomUUID() + '.tmp')
+  const handle = await open(temp, 'wx', 0o600)
+  try {
+    try {
+      await handle.writeFile(archive, 'utf8')
+      await handle.sync()
+    } finally {
+      await handle.close()
+    }
+    await link(temp, final).catch(() => undefined)
+    return (await lstat(final)).isFile() && (await readFile(final, 'utf8')) === archive
+  } finally {
+    await unlink(temp).catch(() => undefined)
   }
 }

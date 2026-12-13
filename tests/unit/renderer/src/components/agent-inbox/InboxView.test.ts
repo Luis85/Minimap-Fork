@@ -1,6 +1,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
+import { initialMemory, type InboxMemory } from '@src/shared/agent-inbox/view-memory'
 import InboxView from '@src/renderer/src/components/agent-inbox/InboxView.vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -76,7 +77,11 @@ let mounted: VueWrapper | undefined
 
 async function show(snapshot: InboxSnapshot, language: 'de' | 'en' = 'de', attach = false) {
   const { wrapper, pinia, api } = mountWithApp(InboxView, {
-    api: { inbox: { list: vi.fn().mockResolvedValue(snapshot) }, host: { id: 'win32' } },
+    api: {
+      inbox: { list: vi.fn().mockResolvedValue(snapshot) },
+      inboxExchange: { run: vi.fn().mockResolvedValue({ state: 'templates', items: [] }) },
+      host: { id: 'win32' }
+    },
     language,
     attach
   })
@@ -92,24 +97,205 @@ afterEach(() => {
 })
 
 describe('Inbox lesen', () => {
-  it('zeigt offene Chats und findet Teilnehmer und Referenzen ohne Volltextsuche', async () => {
-    const { wrapper } = await show(example)
-    const list = wrapper.get('.chat-list')
-    expect(list.text()).toContain('Projektübergabe')
-    expect(list.text()).not.toContain('Alte Aufgabe')
-    for (const match of ['Prüfer', 'planung #12']) {
-      await wrapper.get('input[type="search"]').setValue(match)
-      expect(list.text()).toContain('Projektübergabe')
+  it('lässt die Navigation erst nach der Wiederherstellung der Ansicht zu', async () => {
+    let restore!: (value: InboxMemory) => void
+    const viewMemory = vi.fn(
+      () =>
+        new Promise<InboxMemory>((resolve) => {
+          restore = resolve
+        })
+    )
+    const { wrapper, pinia } = mountWithApp(InboxView, {
+      api: {
+        inbox: { list: vi.fn().mockResolvedValue(example), viewMemory },
+        inboxAccess: { list: vi.fn().mockResolvedValue({ value: { trust: 'approval', grants: [] } }) }
+      }
+    })
+    mounted = wrapper
+    useInboxStore(pinia).follow()
+    await flushPromises()
+    const agents = wrapper.get('[data-inbox-tab=agents]')
+    expect(agents.attributes('disabled')).toBeDefined()
+    restore(initialMemory())
+    await flushPromises()
+    expect(agents.attributes('disabled')).toBeUndefined()
+    await agents.trigger('click')
+    expect(wrapper.find('.agent-directory').exists()).toBe(true)
+  })
+  it('zeigt die Vorschau als Text und eine Ticketreferenz nur einmal je Entscheidung', async () => {
+    const data = structuredClone(example)
+    const thread = data.threads[0]!
+    const item = thread.messages[0]!
+    item.kind = 'decision_request'
+    item.references = [...thread.references]
+    const { wrapper } = await show(data)
+    const preview = wrapper.get('.chat-item .snippet').text()
+    expect(preview).toContain('Dieser Inhalt')
+    expect(preview).not.toMatch(/\*\*|!\[|https:\/\/|<img/)
+    expect(wrapper.get('.message-body strong').text()).toBe('Dieser Inhalt')
+    expect(wrapper.findAll('.timeline .reference')).toHaveLength(1)
+    expect(wrapper.find('.inbox-question .reference').exists()).toBe(true)
+  })
+  it('speichert mehrere Labels und Filter und bietet verlinkte lokale Zähler ohne Modell an', async () => {
+    const { wrapper, api } = await show(example)
+    expect(api.inbox.archiveInactive).not.toHaveBeenCalled()
+    await wrapper.get('.conversation button[aria-expanded]').trigger('click')
+    await wrapper.get('.labels select').setValue('violet')
+    for (const name of ['Freigabe', 'Prüfen']) {
+      await wrapper.get('[name=label]').setValue(name)
+      await wrapper.get('.labels form').trigger('submit')
     }
-    await wrapper.get('input[type="search"]').setValue('Dieser Inhalt')
-    expect(list.text()).toBe('Keine Treffer')
+    expect(wrapper.findAll('.labels .label')).toHaveLength(2)
+    expect(wrapper.get('.label button.inbox-accent').attributes('data-accent')).toBe('violet')
+    expect(wrapper.get('.chat-item .inbox-accent[data-accent=violet]').text()).toContain('Freigabe')
+    await wrapper.get('.label button').trigger('click')
+    expect(wrapper.get('.extra').text()).toContain('Freigabe')
+    await wrapper.get('.view-options').trigger('click')
+    await wrapper.get('[name=saved-view]').setValue('Heute')
+    await wrapper.get('.inbox-options-dialog form').trigger('submit')
+    expect(api.inbox.updateView).toHaveBeenCalledWith({
+      kind: 'saved',
+      views: [{ name: 'Heute', filter: 'all', search: '', label: 'Freigabe' }]
+    })
+    await wrapper.get('.view-done').trigger('click')
+    await wrapper.get('[data-inbox-tab=settings]').trigger('click')
+    await wrapper.get('[name=overview]').setValue(true)
+    await wrapper.get('[data-inbox-tab=messages]').trigger('click')
+    expect(wrapper.get('.overview').text()).toContain('Braucht dich 1')
+    await wrapper.get('.overview .button').trigger('click')
+    expect(wrapper.get('.filter-options [aria-pressed=true]').text()).toContain('Braucht dich')
+    await wrapper.get('.overview .icon-button').trigger('click')
+    expect(wrapper.find('.overview').exists()).toBe(false)
+    expect(api.inbox.sendMessage).not.toHaveBeenCalled()
   })
 
-  it('Strg+F fokussiert die Suche der Inbox, solange sie vorn liegt (suche/07, Q13)', async () => {
+  it('übernimmt eine Migration nur nach einer ausdrücklichen Bestätigung', async () => {
+    const { wrapper, api } = await show(example)
+    const token = 'c'.repeat(64)
+    const preview = {
+      state: 'preview',
+      token,
+      threads: 1,
+      messages: 2,
+      profiles: 1,
+      legacyDocuments: 4,
+      openQuestions: [messageId],
+      orphaned: [],
+      running: [],
+      missingJournal: true
+    } as const
+    vi.mocked(api.inbox.migrate)
+      .mockResolvedValueOnce({ ...preview, openQuestions: [messageId], orphaned: [], running: [] })
+      .mockResolvedValueOnce({ state: 'migrated', token })
+    await wrapper.get('[data-inbox-tab=settings]').trigger('click')
+    await wrapper.get('[data-section=files]').trigger('click')
+    await wrapper.get('[data-preview-migration]').trigger('click')
+    await flushPromises()
+    expect(api.inbox.migrate).toHaveBeenCalledExactlyOnceWith({ action: 'preview' })
+    expect(wrapper.get('.migration').text()).toContain('Journal fehlt')
+    await wrapper.get('.migration .primary').trigger('click')
+    await flushPromises()
+    expect(api.inbox.migrate).toHaveBeenLastCalledWith({ action: 'confirm', token })
+    expect(wrapper.get('.settings-inner').text()).toContain('V2 aktiv')
+  })
+
+  it('liest nur die gewählte Nachricht und lässt ihre Frage offen', async () => {
+    const { wrapper, api } = await show(example)
+    await wrapper.get('.message .mark').trigger('click')
+    expect(api.inbox.updateView).toHaveBeenCalledWith({ kind: 'read', ids: [messageId], read: true })
+    expect(wrapper.get('.chat-item').text()).toContain('braucht dich')
+    expect(wrapper.get('.chat-item').text()).not.toContain('1 neu')
+    api.emit('inbox.viewChanged', { kind: 'read', ids: [messageId], read: false })
+    await flushPromises()
+    expect(wrapper.get('.chat-item').text()).toContain('1 neu')
+  })
+
+  it('heftet eine Unterhaltung an und schützt die Tastatureingabe im Suchfeld', async () => {
+    const { wrapper } = await show(example)
+    await wrapper.get('.pin').trigger('click')
+    await wrapper.findAll('.filter-options button')[2]!.trigger('click')
+    expect(wrapper.get('.group-label').text()).toBe('Angeheftet')
+    await wrapper.get('.search').trigger('keydown', { key: 'n', ctrlKey: true })
+    expect(wrapper.find('.new-inbox-chat').exists()).toBe(false)
+    await wrapper.get('.chat-item').trigger('keydown', { key: 'n', ctrlKey: true })
+    expect(wrapper.find('.new-inbox-chat').exists()).toBe(true)
+  })
+
+  it('wählt bei offenen Fragen die Aktionsliste und führt mehrere Einträge getrennt', async () => {
+    const second = { ...message, id: '8aacae27-9f4f-4f2e-bdac-ed944b8aeeb3' }
+    const { wrapper } = await show({ ...example, threads: [{ ...example.threads[0]!, messages: [message, second] }] })
+    expect(wrapper.get('.filter-options [aria-pressed=true]').text()).toContain('Braucht dich')
+    expect(wrapper.findAll('.chat-item')).toHaveLength(2)
+    await wrapper.findAll('.chat-item')[1]!.trigger('click')
+    expect(wrapper.findAll('.chat-item[aria-current]')).toHaveLength(1)
+    expect(wrapper.findAll('.chat-item')[1]!.attributes('aria-current')).toBe('true')
+  })
+
+  it('behält Dichte und Breite beim Wechsel zwischen Liste und Einstellungen', async () => {
+    const { wrapper } = await show(example)
+    await wrapper.get('.view-options').trigger('click')
+    await wrapper.get('[data-density=compact]').trigger('click')
+    await wrapper.get('input[type=range]').setValue('380')
+    await wrapper.get('.view-done').trigger('click')
+    expect(wrapper.find('.snippet').exists()).toBe(false)
+    await wrapper.get('[data-inbox-tab=settings]').trigger('click')
+    expect(wrapper.get('[data-density=compact]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get<HTMLInputElement>('input[type=range]').element.value).toBe('380')
+  })
+
+  it('wertet reine Agentenwechsel nicht als ungelesene Nachricht', async () => {
+    const { wrapper } = await show({
+      ...example,
+      threads: [{ ...example.threads[0]!, messages: [{ ...message, to: ['agent:tester'] }] }]
+    })
+    expect(wrapper.get('.filter-options [aria-pressed=true]').text()).toContain('Alle')
+    expect(wrapper.get('.chat-item').text()).not.toContain('1 neu')
+  })
+
+  it('findet die konkrete Nachricht und entfernt einen Suchoperator', async () => {
+    const { wrapper, api } = await show(example)
+    vi.mocked(api.inbox.search).mockResolvedValue([{ threadId, messageId, excerpt: 'Dieser Inhalt' }])
+    const input = wrapper.get<HTMLInputElement>('.search')
+    await input.setValue('from:reviewer Inhalt')
+    await flushPromises()
+    expect(api.inbox.search).toHaveBeenCalledWith({ query: 'from:reviewer inhalt' })
+    expect(wrapper.get('.chat-item mark').text()).toBe('Inhalt')
+    await wrapper.get('.chat-item').trigger('click')
+    expect(wrapper.get('.chat-item').attributes('aria-current')).toBe('true')
+    await wrapper.get('.chips button').trigger('click')
+    expect(input.element.value).toBe('Inhalt')
+    vi.mocked(api.inbox.search).mockResolvedValue([])
+    await input.setValue('Nicht vorhanden')
+    await flushPromises()
+    expect(wrapper.get('.chat-list').text()).toBe('Keine Treffer')
+  })
+  it('entfernt die vertagte Frage aus der Aktionsliste und zeigt sie fällig einmal an', async () => {
+    const { wrapper, api } = await show(example)
+    vi.mocked(api.inbox.defer).mockResolvedValue(true)
+    await wrapper.get('.defer').trigger('click')
+    await wrapper.get('[data-delay=half]').trigger('click')
+    await flushPromises()
+    expect(api.inbox.defer).toHaveBeenCalledWith({ threadId, messageId, until: expect.any(Number) })
+    api.emit('inbox.deferralsChanged', { revision: 1, entries: { [messageId]: Date.now() + 1800000 } })
+    await flushPromises()
+    expect(wrapper.findAll('.chat-item')).toHaveLength(0)
+    await wrapper.get('.view-options').trigger('click')
+    await wrapper.get('[data-filter=later]').trigger('click')
+    expect(wrapper.get('.waiting').text()).toContain('Vertagt bis')
+    await wrapper.get('.waiting button').trigger('click')
+    expect(api.inbox.defer).toHaveBeenLastCalledWith({ threadId, messageId, until: null })
+    api.emit('inbox.deferralsChanged', { revision: 2, entries: {} })
+    await flushPromises()
+    await wrapper.get('.filter-options button').trigger('click')
+    expect(wrapper.findAll('.chat-item')).toHaveLength(1)
+    expect(wrapper.get('.inbox-question').text()).toContain('braucht dich')
+  })
+
+  it('Strg+F fokussiert die Suche der Inbox, solange sie vorn liegt, auch aus einem Eingabefeld (suche/07, Q13)', async () => {
     const { wrapper, pinia } = await show(example, 'de', true)
-    const ctrlF = () => {
+    const ctrlF = (target: Element = document.body) => {
       const event = new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true })
-      document.body.dispatchEvent(event)
+      target.dispatchEvent(event)
       return event
     }
     const search = wrapper.get('input[type="search"]')
@@ -119,8 +305,12 @@ describe('Inbox lesen', () => {
     expect(document.activeElement).not.toBe(search.element)
 
     await useViewStore(pinia).navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
-    expect(ctrlF().defaultPrevented).toBe(true)
+    const field = document.createElement('input')
+    document.body.append(field)
+    expect(ctrlF(field).defaultPrevented).toBe(true)
+    await flushPromises()
     expect(document.activeElement).toBe(search.element)
+    field.remove()
   })
 
   it('hält Lesezeichen und Fragen unabhängig und zeigt das Archiv im eigenen Filter', async () => {
@@ -129,10 +319,11 @@ describe('Inbox lesen', () => {
       wrapper.findAll('.filter-options button').find((button) => button.text().startsWith(name))!
     await filter('Ungelesen').trigger('click')
     await wrapper.get('.chat-item').trigger('click')
-    expect(wrapper.find('.chat-item').exists()).toBe(false)
+    expect(wrapper.get('.chat-item').text()).toContain('1 neu')
     await filter('Braucht dich').trigger('click')
     expect(wrapper.get('.chat-item').text()).toContain('braucht dich')
-    await filter('Archiv').trigger('click')
+    await wrapper.get('.view-options').trigger('click')
+    await wrapper.get('[data-filter=archive]').trigger('click')
     expect(wrapper.get('.chat-item').text()).toContain('Alte Aufgabe')
   })
 
@@ -142,7 +333,7 @@ describe('Inbox lesen', () => {
     expect(body.get('strong').text()).toBe('Dieser Inhalt')
     expect(body.find('img').exists()).toBe(false)
     expect(body.text()).toContain('<img src="https://example.invalid/roh.png">')
-    await wrapper.get('button[aria-expanded]').trigger('click')
+    await wrapper.get('.conversation button[aria-expanded]').trigger('click')
     const details = wrapper.get('.thread-details')
     expect(details.text()).toContain('bei Adressierung')
     expect(wrapper.get('.message-body').text()).toBe(body.text())
@@ -152,7 +343,7 @@ describe('Inbox lesen', () => {
 
   it('meldet den leeren Zustand auf Englisch und nimmt neue Nachrichten im laufenden Fenster an', async () => {
     const { wrapper, api } = await show({ ...example, revision: 0, threads: [] }, 'en')
-    expect(wrapper.findAll('.empty button').map((button) => button.text())).toEqual(['New chat', 'Create agent'])
+    expect(wrapper.findAll('.empty button').map((button) => button.text())).toEqual(['New conversation'])
     api.emit('inbox.changed', example)
     await flushPromises()
     expect(wrapper.get('.chat-item').text()).toContain('1 new')

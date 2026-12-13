@@ -50,6 +50,45 @@ describe('placeWithoutAnchor', () => {
     expect(boxEl.style.top).toBe('296px')
   })
 
+  it('begrenzt lange rechtsbündige Menüs auf die größere freie Seite und hält sie im Fenster', () => {
+    const { boxEl, anchorEl } = setup(
+      false,
+      { top: 265, bottom: 289, left: 10, right: 35 },
+      { width: 260, height: 480 }
+    )
+    placeWithoutAnchor(boxEl, anchorEl, { align: 'end', side: 'top' })
+    expect(boxEl.style.top).toBe('293px')
+    expect(boxEl.style.maxHeight).toBe('303px')
+    expect(boxEl.style.right).toBe('740px')
+  })
+  it('setzt die Referenzauswahl über den Knopf und folgt seiner Breite', () => {
+    const { boxEl, anchorEl } = setup(
+      false,
+      { top: 400, bottom: 424, left: 40, right: 540 },
+      { width: 380, height: 120 }
+    )
+    placeWithoutAnchor(boxEl, anchorEl, { align: 'start', side: 'top', matchWidth: true })
+    expect(boxEl.style.width).toBe('500px')
+    expect(boxEl.style.top).toBe('276px')
+    expect(boxEl.style.left).toBe('40px')
+  })
+  it('begrenzt ein zu breites Menü und lässt es bei mehr Platz wieder wachsen', () => {
+    const { boxEl, anchorEl } = setup(
+      false,
+      { top: 300, bottom: 324, left: 965, right: 990 },
+      { width: 1200, height: 480 }
+    )
+    placeWithoutAnchor(boxEl, anchorEl, { align: 'end', side: 'bottom' })
+    expect(boxEl.style.right).toBe('0px')
+    expect(boxEl.style.maxWidth).toBe('1000px')
+    expect(boxEl.style.maxHeight).toBe('292px')
+    expect(boxEl.style.top).toBe('4px')
+    vi.stubGlobal('innerHeight', 1000)
+    placeWithoutAnchor(boxEl, anchorEl, { align: 'end', side: 'bottom' })
+    expect(boxEl.style.maxHeight).toBe('')
+    expect(boxEl.style.top).toBe('328px')
+  })
+
   it('rückt nach links, wenn rechts kein Platz ist, und nie über den linken Rand', () => {
     const near = setup(false, { top: 100, bottom: 124, left: 900, right: 990 }, { width: 220, height: 200 })
     placeWithoutAnchor(near.boxEl, near.anchorEl, { align: 'start', inset: 6 })

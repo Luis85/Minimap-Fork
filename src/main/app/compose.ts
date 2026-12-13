@@ -36,7 +36,7 @@ import type { Diagnostics } from '../ports/diagnostics'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
 import { createSessions, sessionActions } from '../sessions'
-import { createAppInbox } from './inbox-parts'
+import { composeInbox, type InboxPorts } from './inbox-lifecycle'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
@@ -59,8 +59,6 @@ import type { SessionPreferences } from '../ports/claude-data'
 import { sessionParts } from './session-parts'
 import { failStart, type StartFailure } from './start-failure'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { AutopilotQuestionRuns } from '../ports/autopilot-questions'
-import type { OpenInboxJournal } from '../ports/inbox-journal'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { TextSearch } from '../ports/text-search'
 import type { GitCli } from '../ports/git-cli'
@@ -80,15 +78,13 @@ import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow, workflowState } from '../workflow'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts {
+export interface AppParts extends InboxPorts {
   platform: HostPlatform
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
   watcher: FileWatcher
   /** Die Textsuche in den Dateien eines Ordners (ripgrep, suche/06). */
   textSearch: TextSearch
-  inboxJournal(file: AppFiles['file']): OpenInboxJournal
-  autopilotQuestions?: AutopilotQuestionRuns
   gitFiles: GitFiles & WorktreeFiles & PreparationFiles
   /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
   gitCli: GitCli
@@ -207,14 +203,17 @@ function build(
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
-  const { inbox, inboxDelivery, inboxWriter, autopilotInbox, watchInbox } = createAppInbox(
-    { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, platform: platform.id },
-    parts.inboxJournal(appFiles.file),
-    () => sessions,
-    parts.autopilotQuestions
+  const { routes, onEnvironmentOpen } = composeInbox(
+    parts,
+    { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, platform: platform.id, gitCli, data: appData },
+    {
+      own,
+      sessions: () => sessions,
+      windows: () => windows,
+      quitting: () => quitting
+    }
   )
-  own(inbox)
-  own(inboxDelivery)
+  const { inboxBackground, inboxDelivery } = routes
   const startReport = createStartReport(log, startClock)
   // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (technik/170).
   const leave = createLeave()
@@ -250,7 +249,7 @@ function build(
     scopeOf,
     leave,
     mayCloseShells,
-    onEnvironmentOpen: (root) => watchInbox(root, (ids) => registry.showInboxAttention?.(root, ids)),
+    onEnvironmentOpen,
     log,
     workAreas: () => shell.workAreas(),
     // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
@@ -375,10 +374,7 @@ function build(
         files,
         watcher,
         board,
-        inbox,
-        inboxDelivery,
-        inboxWriter,
-        autopilotInbox,
+        ...routes,
         leave,
         quit,
         registry,
@@ -499,9 +495,9 @@ function build(
     })
     .catch((error: unknown) => failStart(error, failure, shell))
 
-  // Auf macOS bleibt die App ohne Fenster im Dock, sonst endet sie über den Ablauf (mit Rückfrage).
+  // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
   on('window-all-closed', () => {
-    if (quitsWhenAllClosed(platform.id)) quitting.request()
+    if (!inboxBackground.active() && quitsWhenAllClosed(platform.id)) quitting.request()
   })
   return lifecycle
 }

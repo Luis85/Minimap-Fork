@@ -1,0 +1,186 @@
+{
+  "node": "v24.20.0",
+  "system": "10.0.26300",
+  "cpu": "Intel(R) Core(TM) Ultra 9 185H",
+  "ram": 68137205760,
+  "threads": 100,
+  "initialMessages": 10000,
+  "cold": {
+    "discovery": {
+      "status": "ok",
+      "ms": 1055.46
+    },
+    "publication": {
+      "status": "ok",
+      "ms": 3477.18
+    }
+  },
+  "discovery": [
+    {
+      "status": "ok",
+      "ms": 323.39
+    },
+    {
+      "status": "ok",
+      "ms": 216.19
+    },
+    {
+      "status": "ok",
+      "ms": 374.26
+    },
+    {
+      "status": "ok",
+      "ms": 102.07
+    },
+    {
+      "status": "ok",
+      "ms": 167.28
+    },
+    {
+      "status": "ok",
+      "ms": 521.58
+    },
+    {
+      "status": "ok",
+      "ms": 158.5
+    },
+    {
+      "status": "ok",
+      "ms": 109
+    },
+    {
+      "status": "ok",
+      "ms": 318.64
+    },
+    {
+      "status": "ok",
+      "ms": 108.7
+    },
+    {
+      "status": "ok",
+      "ms": 190.06
+    },
+    {
+      "status": "ok",
+      "ms": 357.54
+    },
+    {
+      "status": "ok",
+      "ms": 124.4
+    },
+    {
+      "status": "ok",
+      "ms": 80.36
+    },
+    {
+      "status": "ok",
+      "ms": 173.42
+    },
+    {
+      "status": "ok",
+      "ms": 262.5
+    },
+    {
+      "status": "ok",
+      "ms": 279.71
+    },
+    {
+      "status": "ok",
+      "ms": 180.17
+    },
+    {
+      "status": "ok",
+      "ms": 268.17
+    },
+    {
+      "status": "ok",
+      "ms": 413.16
+    }
+  ],
+  "publication": [
+    {
+      "status": "ok",
+      "ms": 3698.26
+    },
+    {
+      "status": "ok",
+      "ms": 3764.17
+    },
+    {
+      "status": "ok",
+      "ms": 1618.82
+    },
+    {
+      "status": "ok",
+      "ms": 2647.06
+    },
+    {
+      "status": "ok",
+      "ms": 1562.28
+    },
+    {
+      "status": "ok",
+      "ms": 1984.79
+    },
+    {
+      "status": "ok",
+      "ms": 2364.56
+    },
+    {
+      "status": "ok",
+      "ms": 1957.49
+    },
+    {
+      "status": "ok",
+      "ms": 2077.27
+    },
+    {
+      "status": "ok",
+      "ms": 1353.6
+    },
+    {
+      "status": "ok",
+      "ms": 1805.07
+    },
+    {
+      "status": "ok",
+      "ms": 1535.37
+    },
+    {
+      "status": "ok",
+      "ms": 1537.56
+    },
+    {
+      "status": "ok",
+      "ms": 2489.47
+    },
+    {
+      "status": "ok",
+      "ms": 2182.54
+    },
+    {
+      "status": "ok",
+      "ms": 2139.78
+    },
+    {
+      "status": "ok",
+      "ms": 1579.92
+    },
+    {
+      "status": "ok",
+      "ms": 2075.89
+    },
+    {
+      "status": "ok",
+      "ms": 4205.81
+    },
+    {
+      "status": "ok",
+      "ms": 3471.88
+    }
+  ],
+  "p95": {
+    "discovery": 413.16,
+    "publication": 3764.17
+  }
+}

@@ -34,3 +34,10 @@ export function ripgrepProgram(resources, target) {
   const binary = target.startsWith('win32-') ? 'rg.exe' : 'rg'
   return join(resources, 'app.asar.unpacked', 'node_modules', '@vscode', `ripgrep-${target}`, 'bin', binary)
 }
+
+/** Außerhalb des Archivs müssen Programm und Hinweis zur mitgelieferten Laufzeit liegen. */
+export function inboxPackageProblems(resources, program) {
+  return [join(resources, 'bin', program), join(resources, 'licenses', 'Node-26.15.0.txt')]
+    .filter((path) => !existsSync(path))
+    .map((path) => 'Im Paket fehlt ' + path)
+}

@@ -43,6 +43,11 @@ mac:
   # macOS-Raster: Logo auf 824 von 1024 Pixeln, Quelle docs/brand/minimap-logo.svg.
   icon: build/icon-mac.png
   fileOptions:
+    extraResources:
+      - from: build/licenses
+        to: licenses
+      - from: artifacts/inbox/minimap-inbox
+        to: bin/minimap-inbox
     files:
       - '!node_modules/node-pty/prebuilds/{win32-*,darwin-x64}/**'
   target:
@@ -70,6 +75,8 @@ win:
     extraResources:
       - from: build/licenses
         to: licenses
+      - from: artifacts/inbox/minimap-inbox.exe
+        to: bin/minimap-inbox.exe
       # Job-Objekt je Terminal (terminal/25, ADR 0018): der Prebuild, außerhalb des asar-Archivs.
       # Der Helfer lädt ihn aus resources/job-object (`jobObjectAddon` in win32/pty.ts).
       - from: native/job-object/prebuilds/win32-x64/job_object.node
@@ -95,3 +102,5 @@ linux:
     extraResources:
       - from: build/licenses
         to: licenses
+      - from: artifacts/inbox/minimap-inbox
+        to: bin/minimap-inbox

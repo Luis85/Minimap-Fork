@@ -61,12 +61,15 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function show(before?: ChatOpenRequest) {
+async function show(before?: ChatOpenRequest, search = vi.fn().mockResolvedValue([])) {
   const pinia = createPinia()
   setActivePinia(pinia)
   if (before) useInboxChatOpenStore(pinia).request = before
   const { wrapper } = mountWithApp(InboxView, {
-    api: { inbox: { list: vi.fn().mockResolvedValue(snapshot) } },
+    api: {
+      inbox: { list: vi.fn().mockResolvedValue(snapshot), search },
+      inboxExchange: { run: vi.fn().mockResolvedValue({ state: 'templates', items: [] }) }
+    },
     attach: true,
     pinia
   })
@@ -76,9 +79,10 @@ async function show(before?: ChatOpenRequest) {
   return { wrapper, chats: useInboxChatOpenStore(pinia) }
 }
 
-const pressed = (wrapper: VueWrapper): string => wrapper.get('.filter-options button[aria-pressed="true"]').text()
+// Das Archiv steht in V2 nicht unter den drei Knöpfen, sondern als eigener Filter unter dem Suchfeld.
+const pressed = (wrapper: VueWrapper): string => wrapper.get('.filters').text()
 
-describe('Inbox: Chat von außerhalb öffnen (suche/03)', () => {
+describe('Inbox: Chat von außerhalb öffnen (suche/03, suche/08)', () => {
   it('wählt einen archivierten Chat im Archiv und springt an die Nachricht, die Bitte ist erledigt', async () => {
     const { wrapper, chats } = await show()
     chats.request = { threadId: archived, messageId: later }
@@ -89,16 +93,28 @@ describe('Inbox: Chat von außerhalb öffnen (suche/03)', () => {
     expect(chats.request).toBeUndefined()
   })
 
-  it('aus dem Archiv zurück zu einem offenen Chat; die Suche der Inbox weicht nur, wenn sie ihn verbirgt', async () => {
-    const { wrapper, chats } = await show()
+  it('Filter, Suche und Label der Inbox weichen nur, wenn sie den Chat verbergen', async () => {
+    const search = vi.fn().mockResolvedValue([{ threadId: open, excerpt: 'Erste' }])
+    const { wrapper, chats } = await show(undefined, search)
     chats.request = { threadId: archived }
     await flushPromises()
-    await wrapper.get('input[type="search"]').setValue('Offen')
+    expect(pressed(wrapper)).toContain('Archiv')
+    const input = () => wrapper.get<HTMLInputElement>('input[type="search"]')
+    await input().setValue('Erste')
+    await flushPromises()
     chats.request = { threadId: open }
     await flushPromises()
     expect(wrapper.get('.conversation').attributes('aria-label')).toBe('Offener Chat')
-    expect(pressed(wrapper)).not.toContain('Archiv')
-    expect((wrapper.get('input[type="search"]').element as HTMLInputElement).value).toBe('Offen')
+    expect(input().element.value).toBe('Erste')
+
+    search.mockResolvedValue([])
+    await input().setValue('Nichts')
+    await flushPromises()
+    chats.request = { threadId: archived }
+    await flushPromises()
+    expect(wrapper.get('.conversation').attributes('aria-label')).toBe('Alter Chat')
+    expect(input().element.value).toBe('')
+    expect(pressed(wrapper)).toContain('Archiv')
   })
 
   it('wie aus der Suche: Die Bitte steht schon, bevor die Inbox aufgeht; sie wählt Chat und Nachricht', async () => {

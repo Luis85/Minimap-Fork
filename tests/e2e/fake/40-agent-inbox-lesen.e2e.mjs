@@ -1,4 +1,4 @@
-import { showInbox } from './support/inbox-fixture.mjs'
+import { showInboxMessages } from './support/inbox-fixture.mjs'
 import { cp, mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,9 +14,9 @@ nordlicht(({ openProject }) => {
     const chats = join(project, '.minimap', 'chats')
     const destination = join(chats, id)
     await openProject()
-    await showInbox()
+    await showInboxMessages()
     await expect(find('h1=Inbox')).toBeVisible()
-    await expect(find('button=Neuer Chat', find('.inbox'))).toBeVisible()
+    await expect(find('.empty button', find('.inbox'))).toBeVisible()
     try {
       await mkdir(chats, { recursive: true })
       await cp(fixture, destination, { recursive: true })

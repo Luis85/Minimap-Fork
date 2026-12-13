@@ -14,6 +14,7 @@ export function useInboxReferences() {
     return referenceLabel(reference)
   }
 
+  /** Was die app-weite Suche zu einer Referenz findet (suche/08): Kürzel, Titel des Tickets und Pfad. */
   function searchLabel(reference: InboxReference): string {
     const title =
       reference.kind === 'ticket' ? workflow.tickets.find(({ path }) => path === reference.path)?.title : undefined

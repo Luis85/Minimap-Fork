@@ -1,6 +1,6 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { completeHandoff } from './handoff'
-import { answerTarget, type InboxAnswer } from './delivery-turn'
+import { answerTargets, type InboxAnswer } from './delivery-turn'
 import type { InboxThreadWriter } from './thread-writer'
 
 export async function writeInboxAnswer(
@@ -9,8 +9,8 @@ export async function writeInboxAnswer(
   { id, createdAt, sessionId, message, profile, decision }: InboxAnswer,
   live?: () => Promise<boolean>
 ): Promise<{ ok: true } | { reason: 'failed' | 'unauthorized' }> {
-  const target = answerTarget(decision, message)
-  if (!profile.allowedTargets.includes(target)) return { reason: 'unauthorized' }
+  const [target, ...others] = answerTargets(decision, message)
+  if (!target || others.length || !profile.allowedTargets.includes(target)) return { reason: 'unauthorized' }
   const source = {
     body: decision.body,
     replyTo: message.id,

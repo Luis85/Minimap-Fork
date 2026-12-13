@@ -43,7 +43,7 @@ describe('Dateivertrag der Inbox', () => {
   })
 
   it('erkennt eine neue Schemaversion sowie mehrdeutiges YAML', () => {
-    expect(readMessage(source(message.replace('schema_version: 1', 'schema_version: 2')))).toEqual({
+    expect(readMessage(source(message.replace('schema_version: 1', 'schema_version: 3')))).toEqual({
       reason: 'unsupported-version'
     })
     expect(readMessage(source(message + '\nexpects_response: false'))).toEqual({ reason: 'invalid-frontmatter' })

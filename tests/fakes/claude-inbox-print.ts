@@ -35,6 +35,13 @@ if (args.includes('auth')) {
     const settings = JSON.parse(args[args.indexOf('--settings') + 1])
     const detail = {
       stdin: prompt,
+      turnIdentity:Boolean(process.env.MINIMAP_INBOX_TURN),
+      clientIdentity:Boolean(process.env.MINIMAP_INBOX_CLIENT),
+      handleInArgs:Boolean(process.env.MINIMAP_INBOX_TURN&&args.join(' ').includes(process.env.MINIMAP_INBOX_TURN)),
+      strict:args.includes('--strict-mcp-config'),
+      mcp:args.includes('--mcp-config')?JSON.parse(args[args.indexOf('--mcp-config')+1]):null,
+      allowed:args.includes('--allowedTools')?args[args.indexOf('--allowedTools')+1]:'',
+      denied:args.includes('--disallowedTools')?args[args.indexOf('--disallowedTools')+1]:'',
       mode,
       tools,
       settings,
