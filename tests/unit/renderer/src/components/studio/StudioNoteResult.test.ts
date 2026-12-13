@@ -110,7 +110,7 @@ describe('Ergebnis an der Rückmeldung (design-studio/18, N3, N4, N11, C11)', ()
   it('Zeile: „Zur Prüfung“ mit der Prüfung als Wort oder „Keine Agentennotiz“', async () => {
     const { wrapper } = await mountColumn([record({ reviewed: [first, second], outcome: 'done' })])
     const rows = wrapper.findAll('[data-note-row]')
-    expect(rows[0]!.find('[data-review]').text()).toBe('Zur Prüfung')
+    expect(rows[0]!.find('[data-review]').text()).toBe('zur Prüfung')
     expect(rows[0]!.find('[data-result-word]').text()).toBe('nicht geprüft')
     expect(rows[1]!.find('[data-result-word]').text()).toBe('Keine Agentennotiz')
   })
@@ -118,7 +118,7 @@ describe('Ergebnis an der Rückmeldung (design-studio/18, N3, N4, N11, C11)', ()
   it('Lauf unterbrochen oder unbekannt: bleibt „Zugewiesen“, der Ausgang als Wort', async () => {
     const { wrapper } = await mountColumn([record({ notes: [third], outcome: 'unknown' })])
     const row = wrapper.findAll('[data-note-row]')[2]!
-    expect(row.find('[data-review]').text()).toBe('Zugewiesen')
+    expect(row.find('[data-review]').text()).toBe('zugewiesen')
     expect(row.find('[data-result-word]').text()).toBe('Ergebnis unbekannt')
   })
 

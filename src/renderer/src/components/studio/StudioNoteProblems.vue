@@ -43,13 +43,16 @@ function openProblem(file: string): void {
   font-size: var(--text-s);
 }
 
+/* Name in der ersten Zeile, darunter Befund und Aktion, in jeder Breite gleich. */
 .problems li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 1fr;
   gap: 0 8px;
+  align-items: baseline;
 }
 
 .file {
+  grid-column: 1 / -1;
   font-family: var(--mono);
   overflow-wrap: anywhere;
 }
@@ -60,6 +63,7 @@ function openProblem(file: string): void {
 }
 
 .action {
+  justify-self: start;
   color: var(--accent);
 }
 </style>

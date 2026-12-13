@@ -8,6 +8,7 @@
  */
 import { computed } from 'vue'
 import type { NoteEntry } from '../../../../shared/studio/note'
+import { presetOf } from '../../browser/viewport'
 import { useMessages } from '../../composables/use-i18n'
 import { useStudioAnchoringStore } from '../../stores/studio-anchoring'
 import { groupWord } from '../../studio/anchoring'
@@ -34,7 +35,11 @@ const editable = computed(() => (props.note.kind === 'editable' ? props.note : u
 const details = computed(() => {
   const note = editable.value
   if (!note) return []
-  const size = t.value.browser.viewport.size(note.viewport.width, note.viewport.height)
+  const preset = presetOf(note.viewport)
+  // Wie im Clickdummy das Wort des Presets („Desktop“), sonst die Größe.
+  const size = preset
+    ? t.value.browser.viewport[preset]
+    : t.value.browser.viewport.size(note.viewport.width, note.viewport.height)
   const revision = note.revision > 1 ? words.value.revision(note.revision) : undefined
   return [target.value, anchor.value, size, revision].filter((detail): detail is string => !!detail)
 })
@@ -48,9 +53,11 @@ const anchor = computed(() => {
 const review = computed(() => {
   const note = editable.value
   if (!note) return undefined
+  const assigned = props.assigned && note.review === 'open'
   return {
-    word: props.assigned && note.review === 'open' ? t.value.studio.handoff.assigned : words.value.review[note.review],
-    class: { 'review-open': note.review === 'open', 'review-in-review': note.review === 'in-review' }
+    word: assigned ? t.value.studio.handoff.assigned : words.value.review[note.review],
+    // „zugewiesen“ leise wie im Clickdummy (`w-plain`), „offen“ kräftig, „zur Prüfung“ in Akzentfarbe (N7).
+    class: { 'review-open': note.review === 'open' && !assigned, 'review-in-review': note.review === 'in-review' }
   }
 })
 /** Der Ausgang zur Prüfung oder des Laufs; nicht, solange „Gespeichert“ steht. */

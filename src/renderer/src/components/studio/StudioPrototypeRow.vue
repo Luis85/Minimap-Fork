@@ -102,10 +102,16 @@ function keydown(event: KeyboardEvent): void {
   white-space: nowrap;
 }
 
+/* Nur in der ersten Zeile: über zwei Zeilen gespannt schob es die Quelle in eine dritte und ließ eine Lücke. */
 .more {
-  grid-row: 1 / span 2;
+  grid-row: 1;
   grid-column: 2;
-  align-self: start;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin-block: -2px;
+  padding: 0;
   opacity: 0;
 }
 

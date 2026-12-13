@@ -81,14 +81,24 @@ function run(action: StripAction, id: string): void {
 </template>
 
 <style scoped>
+/* Wie `.req-strip` im Clickdummy (C12): eine eingelassene Zeile über der Liste, kleine Knöpfe. */
 .handoff-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  padding: 6px 10px;
+  margin: 0 10px 8px;
+  padding: 6px 8px;
+  font-size: var(--text-m);
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+
+.handoff-strip :deep(.button) {
+  min-height: 28px;
+  padding: 2px 9px;
   font-size: var(--text-s);
-  border-bottom: 1px solid var(--line);
 }
 
 .mono {

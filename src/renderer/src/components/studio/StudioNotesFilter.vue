@@ -59,15 +59,16 @@ const count = computed(() => {
   padding: 0 10px 8px;
 }
 
+/* Farbe, Rahmen und der Pfeil der Auswahl: styles/fields.css; hier nur kleiner (Clickdummy `.col-tools`). */
 .tools select,
 .tools input {
   min-height: 28px;
-  padding: 2px 8px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
+  padding-block: 2px;
   font-size: var(--text-s);
+}
+
+.tools select {
+  padding-right: 26px;
 }
 
 .tools input {
