@@ -28,7 +28,6 @@ export interface Draft extends Omit<Message, 'options'> {
   review?: PendingReview
   options?: NativeDraft['options']
   collisions: File[]
-  pins: NativeDraft['references']
   queue: {
     items: (Message & { id: string })[]
     waiting: string | null
@@ -44,7 +43,6 @@ export function newDraft(): Draft {
     attachments: [],
     collisions: [],
     references: [],
-    pins: [],
     queue: { items: [], waiting: null, sending: false, failed: false }
   }
 }

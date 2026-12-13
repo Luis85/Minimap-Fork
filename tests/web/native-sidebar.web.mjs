@@ -14,7 +14,7 @@ async function checkWidth(chat) {
   // Einzelne Dateinamen dürfen gekürzt sein, ihre Aktionen müssen im Feld bleiben.
   const overflow = await chat.evaluate((root) => {
     const selectors =
-      'header, .history, .transcript, footer, form, .native-decision, .native-decision pre, .actions, .references, .queue, .queue ol, .native-pins, .native-pins ul'
+      'header, .history, .transcript, footer, form, .native-decision, .native-decision pre, .actions, .references, .queue, .queue ol'
     return [root, ...root.querySelectorAll(selectors)]
       .filter((el) => el.scrollWidth > el.clientWidth + 1)
       .map((el) => [el.className || el.nodeName, el.scrollWidth, el.clientWidth])
@@ -96,14 +96,11 @@ test('380 px · eine Rückfrage beantworten und den nächsten Entwurf behalten',
 test('380 px · Dateibezug ausdrücklich einreihen und die Warteschlange bearbeiten', async ({ page }, info) => {
   const chat = await sidebar(page, 'queue')
   const draft = chat.getByRole('textbox', { name: 'Nachricht', exact: true })
-  const pins = chat.locator('.native-pins')
-  await chat.locator('article.user .pin-reference').click()
-  await pins.locator('summary').click()
   await expect(chat.locator('.remove-reference')).toHaveCount(0)
-  await pins.locator('.add-pin').click()
+  await draft.fill('@after-restart')
+  await chat.getByRole('option').click()
   await expect(chat.locator('.attached')).toContainText('after-restart.test.ts')
-  await capture(chat, info, 'pins')
-  await pins.locator('summary').click()
+  await capture(chat, info, 'reference')
   await draft.fill('Erkläre die Testfälle.')
   await chat.getByRole('button', { name: 'Einreihen' }).click()
   const queue = chat.getByRole('region', { name: 'Warteschlange' })
@@ -123,6 +120,5 @@ test('380 px · Dateibezug ausdrücklich einreihen und die Warteschlange bearbei
   await queue.getByRole('button', { name: 'Nächste senden' }).click()
   await expect(queue).toHaveCount(0)
   await expect(chat.locator('article.user').last()).toContainText('after-restart.test.ts')
-  await expect(pins.locator('summary')).toContainText('Angeheftet (1)')
   await checkWidth(chat)
 })

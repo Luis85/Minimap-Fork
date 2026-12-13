@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
-import type { SessionId } from '../../../../shared/brands'
 import { entryInside, pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
 import { referenceName } from '../../sessions/native-references'
-import NativePin from './NativePin.vue'
 import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
 
@@ -15,7 +13,6 @@ type Reference = NativeDraft['references'][number]
 const props = defineProps<{
   references: NativeDraft['references']
   cwd?: string | undefined
-  sessionId?: SessionId | undefined
 }>()
 const messages = useMessages()
 const open = useOpenFile()
@@ -32,7 +29,7 @@ function fileTarget(ref: Reference) {
   return { path, target: undefined }
 }
 const items = computed(() =>
-  props.references.map((entry) => ({ entry, label: referenceName(entry, messages.value), file: fileTarget(entry) }))
+  props.references.map((entry) => ({ label: referenceName(entry, messages.value), file: fileTarget(entry) }))
 )
 </script>
 
@@ -51,7 +48,6 @@ const items = computed(() =>
         <span class="truncate" data-find-text>{{ item.label }}</span>
       </button>
       <span v-else class="truncate" data-find-text :title="item.label">{{ item.label }}</span>
-      <NativePin v-if="sessionId" :session-id="sessionId" :entry="item.entry" />
     </li>
   </ul>
 </template>

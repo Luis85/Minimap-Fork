@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { SessionId } from '../../../../shared/brands'
 import { api } from '../../app/api'
 import NativeMessage from './NativeMessage.vue'
 import { renderMessageMarkdown } from '../../preview/markdown'
@@ -10,7 +9,6 @@ import NativeActivity from './NativeActivity.vue'
 import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
 const props = defineProps<{
-  sessionId?: SessionId | undefined
   rows: NativeRow[]
   texts: Map<string, string>
   ready: boolean
@@ -103,7 +101,6 @@ async function copy(id: string, text: string) {
       <NativeMessage
         v-else-if="row.text !== undefined"
         v-model:editing="editing"
-        :session-id="sessionId"
         :text="row.text"
         :kind="row.kind"
         :author="row.author"

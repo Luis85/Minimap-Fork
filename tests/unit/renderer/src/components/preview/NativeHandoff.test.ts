@@ -339,17 +339,18 @@ it('bietet unter den nativen Chats nur Codex für die Übergabe an', async () =>
   expect(wrapper.find(target).exists()).toBe(false)
 })
 
-it('erhält Pins und sendet sie ohne Hinzufügen nicht mit dem Review', async () => {
+it('sendet den Review ohne entfernte Bezüge und ohne automatischen Folgeauftrag', async () => {
   const { draft, api, prepare, chat } = await setup()
-  const pin = { kind: 'skill', id: 'check' } as const
-  draft.pins.push(pin)
   await prepare()
   const { view, send } = await chat()
+  draft.references.push({ kind: 'quote', text: 'Zusätzlicher Bezug' })
+  await flushPromises()
+  await view.get('.remove-reference').trigger('click')
   await send()
   expect(api.native.start).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ expectedSequence: 4, references: [] })
   )
   expect(api.native.start.mock.calls[0]?.[0]).not.toHaveProperty('after')
-  expect(draft.pins).toEqual([pin])
+  expect(draft.references).toEqual([])
   view.unmount()
 })

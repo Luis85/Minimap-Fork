@@ -75,7 +75,6 @@ async function setup() {
 it('sendet die Folgeaufträge nach jedem bestätigten Abschluss genau einmal und behält den neuen Entwurf', async () => {
   const { draft, add, emit, start } = await setup()
   draft.quote = 'Zitat'
-  draft.pins.push({ kind: 'skill', id: 'pin' })
   draft.references.push({ kind: 'skill', id: 'test' }, { kind: 'attachment', name: 'test.txt' })
   draft.attachments.push(new File(['Text'], 'test.txt'))
   await add('/test Zuerst')
@@ -108,7 +107,6 @@ it('sendet die Folgeaufträge nach jedem bestätigten Abschluss genau einmal und
   })
   expect(draft).toMatchObject({
     text: 'Später',
-    pins: [{ kind: 'skill', id: 'pin' }],
     options: { model: 'anderes' },
     queue: { items: [] }
   })
@@ -185,9 +183,8 @@ it('reiht erweiterte Rechte nicht ein und pausiert beim Schließen des Felds', a
   expect(draft.text).toBe('Zwei')
 })
 
-it('hält einen Reviewentwurf bei einem Laufwechsel aus der Warteschlange und bewahrt Pins beim Verwerfen', async () => {
+it('hält den Review aus der Warteschlange und bewahrt nachträglich ergänzte Bezüge beim Verwerfen', async () => {
   const { wrapper, draft, emit, start } = await setup()
-  draft.pins.push({ kind: 'skill', id: 'pin' })
   draft.text = 'Bitte prüfen'
   draft.review = {
     path: 'Plan.md',
@@ -200,7 +197,6 @@ it('hält einen Reviewentwurf bei einem Laufwechsel aus der Warteschlange und be
   }
   await flushPromises()
   expect(wrapper.get('.review-draft').text()).toContain('Plan.md')
-  expect(wrapper.find('.native-pins').exists()).toBe(true)
   expect(draft.references).toEqual([])
   expect(wrapper.find('.enqueue').exists()).toBe(false)
   await wrapper.get('form textarea').trigger('keydown', { key: 'Enter' })
@@ -209,9 +205,9 @@ it('hält einen Reviewentwurf bei einem Laufwechsel aus der Warteschlange und be
   await flushPromises()
   expect(start).not.toHaveBeenCalled()
   expect(draft.text).toBe('Bitte prüfen')
+  draft.references.push({ kind: 'skill', id: 'check' })
   await wrapper.get('.discard-handoff').trigger('click')
   expect(draft.text).toBe('')
   expect(draft.review).toBeUndefined()
-  expect(draft.pins).toEqual([{ kind: 'skill', id: 'pin' }])
-  expect(draft.references).toEqual([])
+  expect(draft.references).toEqual([{ kind: 'skill', id: 'check' }])
 })

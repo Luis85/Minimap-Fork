@@ -6,7 +6,7 @@ import { maxContextBytes, imageFile, officeFile } from '../../../shared/sessions
 
 type Reference = NativeDraft['references'][number]
 // Eine Stelle der Nachricht bleibt für das Antwortzitat frei.
-export const maxDraftReferences = 49
+const maxDraftReferences = 49
 export type Tab = 'files' | 'skills'
 export interface Query {
   tab: Tab
@@ -29,7 +29,7 @@ export function keepSelectedSkills(items: Reference[], text: string) {
 export function referenceKey(entry: Reference) {
   return JSON.stringify(entry, Object.keys(entry).sort())
 }
-export function referenceIndex(items: Reference[], entry: Reference) {
+function referenceIndex(items: Reference[], entry: Reference) {
   const key = referenceKey(entry)
   return items.findIndex((item) => referenceKey(item) === key)
 }
@@ -38,9 +38,6 @@ export function addReference(items: Reference[], entry: Reference) {
   if (items.length >= maxDraftReferences) return false
   items.push(entry)
   return true
-}
-export function canPin(entry: Reference) {
-  return entry.kind !== 'attachment' && entry.kind !== 'quote'
 }
 export function referenceName(ref: Reference, messages: Messages) {
   const name = referenceLabel(ref)

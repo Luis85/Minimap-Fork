@@ -10,7 +10,6 @@ import { useNativeReferences } from '../../composables/use-native-references'
 import NativeDraftReferences from './NativeDraftReferences.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
 import NativeSkillText from './NativeSkillText.vue'
-import NativePins from './NativePins.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
@@ -168,7 +167,6 @@ function removeFromMessage(index: number) {
       <span class="truncate">{{ draft.quote }}</span>
       <button type="button" class="button quiet" @click="clearQuote">{{ messages.nativeChat.remove }}</button>
     </div>
-    <NativePins :session-id="sessionId" />
     <NativeDraftReferences :session-id="sessionId" @remove="removeFromMessage" />
     <div v-if="draft.review" class="quote review-draft">
       <span role="status"
