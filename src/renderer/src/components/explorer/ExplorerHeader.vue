@@ -13,7 +13,7 @@ const t = useMessages()
 
 <template>
   <header>
-    <!-- Oben rechts wie im Reiter „Work“: „Alle zuklappen“ der Seitenleiste (SidePanel.vue). -->
+    <!-- Oben rechts: „Alle zuklappen“ der Seitenleiste (SidePanel.vue), bündig mit dem Knopf am Ende der Zeile „Inbox“ im Reiter „Work“. -->
     <div class="tools">
       <slot name="tools" />
     </div>
@@ -26,7 +26,6 @@ header {
   flex-shrink: 0;
 }
 
-/* Wie `.tools` im Session-Baum (SessionTree.vue). */
 .tools {
   display: flex;
   justify-content: flex-end;

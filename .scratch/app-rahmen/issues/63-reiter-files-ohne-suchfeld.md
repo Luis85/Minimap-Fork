@@ -7,7 +7,7 @@ references:
 
 # 63: Reiter „Files“ ohne Suchfeld
 
-**What to build:** Der Reiter „Files“ der Seitenleiste verliert das Feld „Datei suchen“ über dem Baum. Seit es die Suche für die ganze App gibt (Lupe in der Titelzeile, Mod+K, Mod+P), ist es doppelt. „Alle zuklappen“ steht danach oben rechts wie im Reiter „Work“, und `/` im Reiter öffnet die Suche mit „Dateien“.
+**What to build:** Der Reiter „Files“ der Seitenleiste verliert das Feld „Datei suchen“ über dem Baum. Seit es die Suche für die ganze App gibt (Lupe in der Titelzeile, Mod+K, Mod+P), ist es doppelt. „Alle zuklappen“ steht danach allein oben rechts über dem Baum, und `/` im Reiter öffnet die Suche mit „Dateien“.
 
 **Type:** task
 
@@ -22,7 +22,7 @@ references:
 ## Abnahmekriterien
 
 - [x] Über dem Datei-Baum steht kein Feld und kein Knopf „Datei suchen“ mehr; die Texte `searchFile` und `searchFileShortcut` sind aus beiden Katalogen entfernt.
-- [x] „Alle zuklappen“ steht im Reiter „Files“ oben rechts in derselben Zeile und Gestalt wie im Reiter „Work“.
+- [x] „Alle zuklappen“ steht im Reiter „Files“ oben rechts über dem Baum, rechtsbündig mit dem Knopf am Ende der Zeile „Inbox“ im Reiter „Work“ (suche/07).
 - [x] Der Hinweis „Ordner werden gelesen …“ erscheint weiter über dem Baum, solange gelesen wird.
 - [x] `/` irgendwo im Reiter „Files“, auch auf einer Zeile des Baums, öffnet die Suche mit „Dateien“; nicht beim Tippen in einem Feld (Unit-Test).
 - [x] Mod+P und „Datei suchen …“ im Menü öffnen die Suche weiter mit „Dateien“ (E2E).
