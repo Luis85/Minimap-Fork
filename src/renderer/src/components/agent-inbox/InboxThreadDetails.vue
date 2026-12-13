@@ -1,13 +1,26 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useInboxViewStore } from '../../stores/inbox-view'
+import { useInboxDelivery } from '../../stores/inbox-delivery'
+import InboxDeliveryStatus from './InboxDeliveryStatus.vue'
 import type { AgentProfile } from '../../../../shared/agent-inbox/model'
 import { nameOf, profileOf, type InboxRow } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
+import InboxLabels from './InboxLabels.vue'
 import InboxReferences from './InboxReferences.vue'
 
-defineProps<{ row: InboxRow; profiles: AgentProfile[] }>()
+const props = defineProps<{ row: InboxRow; profiles: AgentProfile[] }>()
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
+const delivery = useInboxDelivery()
+const memory = useInboxViewStore()
+const expanded = computed(() => memory.preferences.expanded ?? [])
+const entries = computed(() => delivery.byThread.get(props.row.thread.id) ?? [])
+function toggle(key: 'rights' | 'metadata' | 'chain', event: Event) {
+  if (!(event.target instanceof HTMLDetailsElement) || expanded.value.includes(key) === event.target.open) return
+  memory.configure({ expanded: event.target.open ? [...expanded.value, key] : expanded.value.filter((x) => x !== key) })
+}
 </script>
 
 <template>
@@ -29,12 +42,21 @@ const t = useMessages()
       <li v-for="participant in row.thread.participants" :key="participant">
         <span>{{ nameOf(participant, profiles, t.inbox.owner) }}</span>
         <span v-if="profileOf(participant, profiles)" class="sub">{{
-          t.inbox.involvement[profileOf(participant, profiles)!.activation]
+          profileOf(participant, profiles)?.provider === 'mailbox'
+            ? t.inbox.view.mailbox
+            : t.inbox.involvement[profileOf(participant, profiles)!.activation]
         }}</span>
       </li>
     </ul>
-    <h3 class="inbox-detail-heading">{{ t.inbox.labels.mode }}</h3>
-    <div>{{ t.inbox.modes[row.thread.mode] }}</div>
+    <InboxLabels :thread="row.thread.id" :key="row.thread.id" />
+    <h3 class="inbox-detail-heading">{{ t.inbox.chatWrites.tasks }}</h3>
+    <ul class="participants">
+      <li v-for="entry in entries" :key="entry.id">
+        {{ nameOf('agent:' + entry.recipient, profiles, t.inbox.owner) }}
+        <InboxDeliveryStatus :status="entry.status" />
+      </li>
+    </ul>
+    <p v-if="!entries.length">{{ t.inbox.view.jobsEmpty }}</p>
     <h3 class="inbox-detail-heading" v-if="row.thread.references.length">{{ t.inbox.labels.links }}</h3>
     <InboxReferences :entries="row.thread.references" show-kind />
     <h3 class="inbox-detail-heading">{{ t.inbox.labels.open }}</h3>
@@ -42,9 +64,25 @@ const t = useMessages()
       <dt>{{ t.inbox.labels.questions }}</dt>
       <dd>{{ row.questions }}</dd>
     </dl>
-    <slot :thread="row.thread" />
-    <h3 class="inbox-detail-heading">{{ t.inbox.labels.folder }}</h3>
-    <code>.minimap/chats/{{ row.thread.id }}/</code>
+    <details :open="expanded.includes('chain')" @toggle="toggle('chain', $event)">
+      <summary>{{ t.inbox.delivery.chain.limits }}</summary>
+      <slot :thread="row.thread" />
+    </details>
+    <details :open="expanded.includes('rights')" @toggle="toggle('rights', $event)">
+      <summary>{{ t.inbox.chatWrites.rights }}</summary>
+      <ul class="participants">
+        <li v-for="agent in profiles.filter((p) => row.thread.participants.includes('agent:' + p.id))" :key="agent.id">
+          {{ agent.name }} <span class="sub">{{ t.inboxProfile.capabilities[agent.capabilityProfile] }}</span>
+        </li>
+      </ul>
+    </details>
+    <details :open="expanded.includes('metadata')" @toggle="toggle('metadata', $event)">
+      <summary>{{ t.inbox.chatWrites.metadata }}</summary>
+      <h3 class="inbox-detail-heading">{{ t.inbox.labels.mode }}</h3>
+      <div>{{ t.inbox.modes[row.thread.mode] }}</div>
+      <h3 class="inbox-detail-heading">{{ t.inbox.labels.folder }}</h3>
+      <code>.minimap/chats/{{ row.thread.id }}/</code>
+    </details>
   </aside>
 </template>
 
@@ -53,7 +91,7 @@ const t = useMessages()
   position: absolute;
   inset: 0 0 0 auto;
   z-index: 5;
-  width: 300px;
+  width: var(--detail-width, 300px);
   min-height: 0;
   padding: 16px;
   overflow-y: auto;
@@ -113,15 +151,23 @@ code {
   overflow-wrap: anywhere;
 }
 
-@container inbox (min-width: 1540px) {
+@container inbox (min-width: 1200px) {
   .thread-details {
     position: static;
   }
 }
 
-@container inbox (max-width: 760px) {
+@container inbox (max-width: 799px) {
   .thread-details {
     width: 100%;
   }
+}
+details {
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
 }
 </style>

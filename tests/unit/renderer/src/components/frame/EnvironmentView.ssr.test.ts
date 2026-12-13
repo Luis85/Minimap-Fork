@@ -54,7 +54,7 @@ describe('EnvironmentView', () => {
     expect(html).toContain(
       '<header> <div class="search-row"> <button class="search-trigger" type="button" aria-label="Datei suchen"'
     )
-    // Die Reiter stehen allein in ihrer Zeile; „Alle zuklappen“ steht in jedem Reiter neben dem Suchfeld.
+    // Die Reiter stehen allein in ihrer Zeile; „Alle zuklappen“ steht in jedem Reiter oben rechts (suche/07).
     expect(html).toMatch(
       /<div class="panel-head"> <div class="switch" role="tablist"[^]*?<\/div> <\/div> <div id="sidebar-panel-explorer"/
     )

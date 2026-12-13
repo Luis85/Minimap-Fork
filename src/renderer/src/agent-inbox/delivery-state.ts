@@ -7,23 +7,29 @@ export function chatDeliveryStatus(deliveries: readonly Delivery[]): DeliverySta
   return priority.find((status) => deliveries.some((delivery) => delivery.status === status))
 }
 
-export function deliveryActions({ status, reason }: Delivery): readonly DeliveryControl['action'][] {
-  switch (status) {
-    case 'running':
-      return ['stop']
-    case 'queued':
-      return ['cancel']
-    case 'awaiting_approval':
-      return reason === 'permission-contact-unavailable' ? ['cancel'] : ['run', 'cancel']
-    case 'uncertain':
-    case 'failed':
-      return ['retry', 'cancel']
-    case 'blocked':
-      return reason === 'provider-unavailable' ? ['retry', 'cancel'] : ['cancel']
-    case 'completed':
-    case 'canceled':
-      return []
+type Action = DeliveryControl['action']
+
+// Nur die frühere, direkt gesteuerte Zustellung erlaubt Wiederholen und Abbrechen.
+// Ein koordinierter Anspruch bleibt bis zur ausdrücklichen Klärung beim Empfänger.
+const legacyActions: Record<DeliveryStatus, readonly Action[]> = {
+  running: ['stop'],
+  queued: ['cancel'],
+  awaiting_approval: ['run', 'cancel'],
+  uncertain: ['retry', 'cancel'],
+  failed: ['retry', 'cancel'],
+  blocked: ['cancel'],
+  completed: [],
+  canceled: []
+}
+export function deliveryActions({ status, reason, coordinated }: Delivery): readonly Action[] {
+  if (coordinated) {
+    if (status === 'awaiting_approval') return ['run']
+    if (status === 'running' && !reason) return ['stop']
+    return []
   }
+  if (status === 'awaiting_approval' && reason === 'permission-contact-unavailable') return ['cancel']
+  if (status === 'blocked' && reason === 'provider-unavailable') return ['retry', 'cancel']
+  return legacyActions[status]
 }
 
 export function currentChainId(thread: InboxThread): string | undefined {

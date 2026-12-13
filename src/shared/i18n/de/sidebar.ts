@@ -7,6 +7,7 @@ const removalLabels = {
   /** Freie Sessions, die Minimap vor dem Entfernen beendet (worktree-management/18, Q38). */
   ending: 'Wird beendet',
   ignored: 'Geht verloren',
+  untracked: 'Der Worktree enthält nicht verfolgte Dateien und bleibt deshalb erhalten.',
   moreIgnored: (count: number) => `und ${count} weitere`,
   reading: 'Wird gelesen …',
   retry: 'Erneut versuchen'
@@ -42,8 +43,6 @@ export const sidebar = {
   /** Der Reiter „Worktrees“ (worktree-management/09, Spec „Anzeige und Verwaltung“). */
   worktreeList: {
     label: 'Worktrees',
-    search: 'Worktrees suchen',
-    noMatch: (query: string) => `Kein Worktree passt zu „${query}“.`,
     count: (count: number) => (count === 1 ? '1 Worktree' : `${count} Worktrees`),
     mainFolder: 'Hauptordner',
     mainLabel: (branch: string, sessions: number) =>
@@ -164,9 +163,6 @@ export const sidebar = {
   },
   /** Für Explorer und Session-Baum: dasselbe Wort wie bisher im Explorer. */
   collapseAll: 'Alle zuklappen',
-  search: 'Session suchen',
-  noMatch: (query: string) => `Keine Session passt zu „${query}“.`,
-  clearSearch: 'Suche leeren',
   empty: 'In diesem Ordner laufen keine Sessions.',
   newSession: 'Neue Session',
   loose: 'Ohne Ticket',

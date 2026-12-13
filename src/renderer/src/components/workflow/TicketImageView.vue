@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
  * Ein Bild aus einem Ticket in den Details (workflow-board/42): geladen über eine
- * `blob:`-Adresse, die beim Wechsel und beim Ausblenden wieder frei wird. Ein
+ * Bildadresse des Hauptprozesses, die beim Wechsel und beim Ausblenden wieder frei wird. Ein
  * Klick öffnet es groß in der Vorschau, das Bild einer Fassung aus einem
  * Worktree mit dem Programm des Systems (worktree-management/12). Fehlt es oder darf es nicht angezeigt
  * werden, steht an seiner Stelle der Grund.
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { api } from '../../app/api'
 import { ticketAssetPath } from '../../../../shared/workflow/images'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowBoardStore } from '../../stores/workflow-board'
@@ -34,7 +35,7 @@ const assetPath = computed(() => ticketAssetPath(props.ticketPath, props.src))
 
 let shown: string | undefined
 function release(): void {
-  if (shown) URL.revokeObjectURL(shown)
+  if (shown) api.workflow.releaseTicketImage(shown)
   shown = undefined
 }
 
@@ -48,7 +49,7 @@ watch(
     loaded.value = undefined
     const result = await loadTicketImage(ticketPath, src)
     if (mine !== request) {
-      if ('url' in result) URL.revokeObjectURL(result.url)
+      if ('url' in result) api.workflow.releaseTicketImage(result.url)
       return
     }
     if ('url' in result) shown = result.url
@@ -61,6 +62,11 @@ onBeforeUnmount(() => {
   request++
   release()
 })
+
+function unavailable(): void {
+  release()
+  loaded.value = { problem: 'failed', text: t.value.workflow.images.refused }
+}
 
 function open(): void {
   if (assetPath.value)
@@ -79,7 +85,7 @@ function open(): void {
       :disabled="!assetPath"
       @click="open"
     >
-      <img :src="loaded.url" :alt="label" />
+      <img :key="loaded.url" :src="loaded.url" :alt="label" @error="unavailable" />
     </button>
     <div v-else class="placeholder" role="status">
       <AppIcon v-if="loaded" name="file" class="small" />

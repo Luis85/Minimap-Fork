@@ -4,8 +4,15 @@
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
-import type { AutopilotQuestions, InboxDelivery, InboxReadModel, InboxThreadWriter } from '../../agent-inbox'
-import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch } from '../../explorer'
+import type {
+  AutopilotQuestions,
+  InboxCoordinator,
+  InboxBackground,
+  InboxDelivery,
+  InboxReadModel,
+  InboxThreadWriter
+} from '../../agent-inbox'
+import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
@@ -18,7 +25,7 @@ import type { FileWatcher } from '../../ports/file-watcher'
 import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
-import type { MenuHost } from '../../ports/menu-host'
+import type { AppCommands, MenuHost } from '../../ports/menu-host'
 import type { FolderLog, StartReporter } from '../../diagnostics'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -29,6 +36,7 @@ import type { LayoutStore, Leave, WorkspaceLibraryStore } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
+import type { ImageResources } from '../../page/image-resources'
 import type { WindowScopes } from '../../page/window-scope'
 import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
@@ -39,8 +47,14 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
 import { routeInbox } from './inbox'
+import { routeInboxExchange } from './inbox-exchange'
+import { routeInboxArtifacts } from './inbox-artifacts'
+import { routeInboxJobs } from './inbox-jobs'
+import { routeInboxAccess } from './inbox-access'
+import type { InboxAccess } from '../../agent-inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { routePreview } from './preview'
+import { routeRecent } from './recent'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
@@ -61,6 +75,8 @@ export interface RouteDependencies {
   terminals: Terminals
   sessions: Omit<SessionsDependencies, 'list' | 'registry' | 'terminals' | 'menus' | 'scopes' | 'log' | 'quit'>
   windows: AppWindowShell
+  /** Befehle des App-Menüs aus der Suche (suche/02). */
+  commands: AppCommands
   gitFiles: GitFiles
   /** `git` für den Zustand des Checkouts (ADR 0017). */
   gitCli: GitCli
@@ -98,6 +114,8 @@ export interface RouteDependencies {
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (technik/170). */
   board: Board
   inbox: InboxReadModel
+  inboxBackground?: InboxBackground
+  inboxCoordinator?: InboxCoordinator | undefined
   inboxDelivery: InboxDelivery
   inboxWriter: InboxThreadWriter
   autopilotInbox?: AutopilotQuestions | undefined
@@ -110,14 +128,18 @@ export interface RouteDependencies {
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (technik/177). */
   explorers: ExplorerWatch
   previews: PreviewWatch
+  images: ImageResources
   canvases: CanvasWatch
   searches: FileSearch
+  /** Die Textsuche je Fenster (suche/06). */
+  texts: TextSearches
   branches: BranchWatch
   checkouts: GitCheckoutWatch
   system: SystemHost
   /** Kontextmenüs (Port `MenuHost`, technik/169). */
   menus: MenuHost
   appData: AppData
+  inboxAccess: InboxAccess | undefined
   appFiles: AppFiles
   list: Sessions
   opener: EnvironmentOpener
@@ -162,6 +184,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   return disposeAll(
     [
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
+      routeInboxAccess(router, parts),
+      routeInboxArtifacts(router, parts),
+      routeInboxExchange(router, parts),
+      routeInboxJobs(router, parts),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeNewSession(router, {
@@ -209,7 +235,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
-      routeSearch(router, files, registry, scopeOf, log, parts.searches),
+      routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       routeInbox(
         router,
         parts.inbox,
@@ -220,11 +246,15 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         parts.appData,
         parts.inboxWriter,
         (id) => parts.list.sessionHistory(id),
-        parts.autopilotInbox
+        parts.autopilotInbox,
+        parts.inboxCoordinator,
+        parts.inboxAccess,
+        parts.inboxBackground
       ),
       routeWorkflow(router, {
         files,
         board: parts.board,
+        images: parts.images,
         appData,
         appFiles,
         registry,
@@ -235,6 +265,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSetup(router, { files, settings: parts.settings, appFiles, registry, log }),
       routeSettings(router, parts.settings),
+      routeRecent(router, appData, files, registry, log),
       routeTerminal(router, { data, sessions: list, registry, terminals, scopes, log, pty }),
       routeShell(router, {
         platform,

@@ -30,7 +30,17 @@ const reference = v.variant('kind', [
   v.object({ kind: v.literal('artifact'), path: referencePath })
 ])
 const references = v.optional(v.array(reference), [])
-const timeAndId = { id: inboxIdSchema, createdAt: timestamp }
+const schemaVersion = v.optional(v.literal(2))
+const timeAndId = { id: inboxIdSchema, createdAt: timestamp, schemaVersion }
+const context = v.object({
+  repository: v.optional(name),
+  worktree: v.optional(name),
+  branch: v.optional(name),
+  commit: v.optional(name),
+  feature: v.optional(name),
+  ticket: v.optional(name),
+  artifacts: v.optional(v.pipe(v.array(referencePath), v.maxLength(100)))
+})
 
 export const threadSchema = v.object({
   ...timeAndId,
@@ -57,6 +67,8 @@ const messageKind = v.picklist([
 export const messageSchema = v.object({
   ...timeAndId,
   threadId: inboxIdSchema,
+  context: v.optional(context),
+  continuation: v.optional(v.picklist(['all', 'first', 'none'])),
   from: participant,
   to: v.pipe(participants, v.minLength(1)),
   kind: messageKind,
@@ -68,10 +80,13 @@ export const messageSchema = v.object({
     v.object({
       reason: v.optional(text(8_000)),
       impact: v.optional(text(8_000)),
+      recommendation: v.optional(text(8_000)),
+      priority: v.optional(v.picklist(['urgent', 'normal', 'low'])),
+      waiting: v.optional(v.pipe(v.array(name), v.maxLength(20))),
       options: v.optional(v.pipe(v.array(name), v.maxLength(20)), [])
     })
   ),
-  questionAction: v.optional(v.picklist(['answer', 'forward', 'dismiss'])),
+  questionAction: v.optional(v.picklist(['answer', 'forward', 'advice', 'dismiss'])),
   references,
   sessionId: v.optional(sessionIdSchema),
   body: v.pipe(
@@ -84,7 +99,9 @@ export const agentProfileSchema = v.object({
   id: profileIdSchema,
   name,
   description: v.optional(v.fallback(text(1_000), ''), ''),
-  provider: v.optional(v.literal('claude-code'), 'claude-code'),
+  schemaVersion,
+  capabilities: v.optional(v.pipe(v.array(profileIdSchema), v.maxLength(100), v.check(unique))),
+  provider: v.optional(v.picklist(['claude-code', 'mailbox']), 'claude-code'),
   model: v.optional(v.fallback(name, 'default'), 'default'),
   effort: v.optional(v.fallback(name, 'default'), 'default'),
   template: v.optional(profileIdSchema),

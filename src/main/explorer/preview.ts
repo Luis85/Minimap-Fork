@@ -10,9 +10,13 @@ import {
 } from '../../shared/explorer'
 import { decodeText, stripBom } from '../../shared/text-shape'
 import type { BytesRefusal, EnvironmentFiles } from '../ports/environment-files'
+import type { ImageOwner } from '../page/image-resources'
 
-const missing: FilePreview = { kind: 'unavailable', reason: 'missing' }
-const noPreview: FilePreview = { kind: 'none' }
+/** Eine Bildadresse entsteht erst, wenn der Wächter den Stand wirklich meldet. */
+export type PreviewRead = Exclude<FilePreview, { kind: 'image' }> | { kind: 'image' }
+
+const missing: PreviewRead = { kind: 'unavailable', reason: 'missing' }
+const noPreview = { kind: 'none' } as const
 
 /** Was die Vorschau zeigt, wenn `readBytes` keine Bytes liefert. */
 async function withoutBytes(
@@ -20,7 +24,7 @@ async function withoutBytes(
   environmentPath: AbsolutePath,
   entry: EntryPath,
   reason: BytesRefusal['reason']
-): Promise<FilePreview> {
+): Promise<PreviewRead> {
   switch (reason) {
     case 'missing':
       return missing
@@ -48,18 +52,14 @@ export async function readPreview(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   entry: EntryPath
-): Promise<FilePreview> {
+): Promise<PreviewRead> {
   const preview = previewClassOf(entry)
-  if (preview.kind === 'image') {
-    const read = await files.readBytes(environmentPath, entry, PREVIEW_IMAGE_BYTES)
-    return 'reason' in read
-      ? withoutBytes(files, environmentPath, entry, read.reason)
-      : { kind: 'image', mimeType: preview.mimeType, data: read.data }
-  }
-  if (preview.kind === 'no-text') {
-    // Nichts zu lesen, aber ob es sie gibt, zählt.
+  if (preview.kind !== 'text') {
+    // Beim Bild nur Lesbarkeit und Größe prüfen. Das Schema liest den Inhalt.
     const read = await files.readBytes(environmentPath, entry, 0, { mode: 'start' })
-    return 'reason' in read ? withoutBytes(files, environmentPath, entry, read.reason) : noPreview
+    if ('reason' in read) return withoutBytes(files, environmentPath, entry, read.reason)
+    if (preview.kind === 'no-text') return noPreview
+    return read.size > PREVIEW_IMAGE_BYTES ? { kind: 'none', tooLarge: true } : { kind: 'image' }
   }
   // Eins mehr: Die Datei kann inzwischen gewachsen sein.
   const read = await files.readBytes(environmentPath, entry, PREVIEW_TEXT_BYTES + 1, { mode: 'start' })
@@ -70,6 +70,25 @@ export async function readPreview(
   const decoded = decodeText(bytes.subarray(0, PREVIEW_TEXT_BYTES), cut)
   const text = decoded === undefined ? undefined : stripBom(decoded)
   if (text === undefined) return noPreview
-  const shown: FilePreview = { kind: 'text', text, truncated: cut, hash: files.hash.sha1OfBytes(bytes) }
+  const shown: PreviewRead = { kind: 'text', text, truncated: cut, hash: files.hash.sha1OfBytes(bytes) }
   return isHtmlFile(entry) && read.size > PREVIEW_HTML_BYTES ? { ...shown, tooLargeToRender: true } : shown
+}
+
+/** Die aktuellen Bilder eines Feldes, bei einer Canvas eines je Dateiknoten. */
+export function previewImages(owner: ImageOwner, root: AbsolutePath) {
+  const urls = new Map<string, string>()
+  function forget(key: string): void {
+    const url = urls.get(key)
+    if (url) owner.revoke(url)
+    urls.delete(key)
+  }
+  function show(key: string, entry: EntryPath | undefined, read: PreviewRead): FilePreview {
+    forget(key)
+    if (read.kind !== 'image') return read
+    const url = entry && owner.issue({ root, entry })
+    if (!url) return noPreview
+    urls.set(key, url)
+    return { kind: 'image', url }
+  }
+  return { show, forget, dispose: () => urls.forEach((_, key) => forget(key)) }
 }

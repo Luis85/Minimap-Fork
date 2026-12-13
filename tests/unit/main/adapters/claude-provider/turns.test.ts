@@ -35,6 +35,8 @@ const fakePrint: NonNullable<ClaudeProcess['printClaude']> = (args, options, std
     ['-e', inboxPrintFixture, '--', ...args],
     {
       ...process.env,
+      MINIMAP_INBOX_TURN: 'fremd',
+      MINIMAP_INBOX_CLIENT: 'fremd',
       ANTHROPIC_API_KEY: 'ersatz',
       CLAUDE_CODE_OAUTH_TOKEN: 'ersatz',
       ANTHROPIC_BASE_URL: 'https://example.invalid'
@@ -45,6 +47,7 @@ const fakePrint: NonNullable<ClaudeProcess['printClaude']> = (args, options, std
   )
 
 const policy = {
+  inboxCommand: async () => join(process.cwd(), 'bin', windows ? 'minimap-inbox.exe' : 'minimap-inbox'),
   available: async () => true,
   permissions: async () => ({ allow: ['Read'], deny: ['Bash'] })
 }
@@ -97,6 +100,53 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
       model: 'sonnet',
       effort: 'low'
     })
+  })
+
+  it('beschränkt den verwalteten Prozess auf die freigegebenen Werkzeuge und trennt das Einmalrecht von den Argumenten', async () => {
+    const command = absolutePath(join(process.cwd(), 'bin', windows ? 'minimap-inbox.exe' : 'minimap-inbox'))
+    const handle = 'e'.repeat(64)
+    const result = (await events({ managedMcp: { handle } })).at(-1)
+    if (result?.kind !== 'result' || result.decision.kind !== 'reply') throw new Error('Antwort erwartet')
+    expect(JSON.parse(result.decision.body)).toMatchObject({
+      turnIdentity: true,
+      clientIdentity: false,
+      handleInArgs: false,
+      strict: true,
+      denied: '',
+      allowed: 'mcp__inbox__get_inbox_info,mcp__inbox__list_agents,mcp__inbox__read_thread,mcp__inbox__send_message',
+      mcp: { mcpServers: { inbox: { command, args: ['inbox', '--environment', input.cwd] } } }
+    })
+    const legacy = (await events()).at(-1)
+    if (legacy?.kind !== 'result' || legacy.decision.kind !== 'reply') throw new Error('Antwort erwartet')
+    expect(JSON.parse(legacy.decision.body)).toMatchObject({
+      turnIdentity: false,
+      clientIdentity: false,
+      denied: 'mcp__*',
+      strict: true
+    })
+  })
+
+  it('startet im Entwicklungsbetrieb ohne lokales Serverprogramm keinen verwalteten Turn', async () => {
+    const print = vi.fn(fakePrint)
+    const adapter = claudeTurns(print, { ...policy, inboxCommand: async () => undefined })
+    const managedMcp = { handle: 'a'.repeat(64) }
+    expect(await events({ managedMcp }, undefined, adapter)).toEqual([{ kind: 'failure', reason: 'invalid-input' }])
+    expect(print).not.toHaveBeenCalled()
+  })
+
+  it('verweigert fremde Startoptionen, Befehle und ungeprüfte Wiederaufnahme vor dem CLI-Aufruf', async () => {
+    const print = vi.fn(fakePrint)
+    const adapter = claudeTurns(print, policy)
+    const managedMcp = { handle: 'a'.repeat(64) }
+    const unknown = { ...managedMcp, tools: ['arbitrary'] }
+    for (const request of [
+      { managedMcp: unknown },
+      { managedMcp: { ...managedMcp, command: absolutePath(join(process.cwd(), 'other')) } },
+      { managedMcp, session: { kind: 'resume' as const, id: sessionId } }
+    ]) {
+      expect(await events(request, undefined, adapter)).toEqual([{ kind: 'failure', reason: 'invalid-input' }])
+    }
+    expect(print).not.toHaveBeenCalled()
   })
 
   it('unterscheidet fehlenden Verlauf beim Fortsetzen von einem unbekannten Fehler', async () => {

@@ -1,20 +1,26 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import { useInboxDeferrals } from '../../stores/inbox-deferrals'
+import { useInboxTimeline } from '../../composables/use-inbox-timeline'
+import { useInboxViewStore } from '../../stores/inbox-view'
 import { openQuestions } from '../../../../shared/agent-inbox/questions'
-import type { AgentProfile } from '../../../../shared/agent-inbox/model'
+import { sameByline, timelineGroups } from '../../agent-inbox/timeline'
+import { useInboxDelivery } from '../../stores/inbox-delivery'
+import type { AgentProfile, InboxMessage } from '../../../../shared/agent-inbox/model'
 import { nameOf, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import InboxMessageRow from './InboxMessageRow.vue'
-import InboxQuestionCard from './InboxQuestionCard.vue'
+import InboxTimelineActions from './InboxTimelineActions.vue'
 import InboxReferences from './InboxReferences.vue'
 
 const props = defineProps<{ row: InboxRow; profiles: AgentProfile[]; detailsOpen: boolean }>()
-const emit = defineEmits<{ back: []; details: [] }>()
+const emit = defineEmits<{ back: []; details: []; reply: [message: InboxMessage, forward: boolean] }>()
 const t = useMessages()
 const timeline = useTemplateRef('timeline')
 const heading = useTemplateRef('heading')
 const byId = computed(() => new Map(props.row.thread.messages.map((message) => [message.id, message])))
+const reminders = useInboxDeferrals()
 const questions = computed(
   () =>
     new Set(props.row.thread.lifecycle === 'open' ? openQuestions(props.row.thread.messages).map(({ id }) => id) : [])
@@ -25,30 +31,46 @@ function day(timestamp: string): string {
   return dayFormat.value.format(new Date(timestamp))
 }
 
-async function followMessages(newId: string, previousId?: string): Promise<void> {
-  const box = timeline.value
-  const wasAtBottom = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 40
-  if (newId === previousId && !wasAtBottom) return
-  await nextTick()
-  if (timeline.value) timeline.value.scrollTop = timeline.value.scrollHeight
-}
-
-watch(
-  [() => props.row.thread.id, () => props.row.thread.messages.at(-1)?.id],
-  ([id], previous) => void followMessages(id, previous?.[0]),
-  { immediate: true }
-)
-
-async function focusMessage(id: string): Promise<void> {
-  await nextTick()
-  const message = Array.from(timeline.value?.querySelectorAll<HTMLElement>('[data-inbox-message]') ?? []).find(
-    (element) => element.dataset['inboxMessage'] === id
+const memory = useInboxViewStore()
+const delivery = useInboxDelivery()
+const groups = computed(() => {
+  const blocked = new Set(
+    (delivery.byThread.get(props.row.thread.id) ?? [])
+      .filter((row) => !['completed', 'canceled'].includes(row.status))
+      .map((row) => row.messageId)
   )
-  message?.scrollIntoView?.({ block: 'center' })
-  message?.focus({ preventScroll: true })
+  const messages = props.row.thread.messages
+  if (memory.preferences.search) for (const m of messages) blocked.add(m.id)
+  const previous = new Map(messages.map((m, i) => [m.id, messages[i - 1]]))
+  const clock = new Intl.DateTimeFormat(currentLocale(), { timeStyle: 'short' })
+  return timelineGroups(messages, blocked).map((group) => {
+    const last = group.messages.at(-1)!
+    return {
+      ...group,
+      tag: group.folded ? 'details' : 'div',
+      authors: group.folded
+        ? [...new Set(group.messages.map((m) => nameOf(m.from, props.profiles, t.value.inbox.owner)))].join(', ')
+        : '',
+      time: group.folded ? clock.format(new Date(last.createdAt)) : '',
+      rows: group.messages.map((message) => {
+        const prior = previous.get(message.id)
+        const showDay = !prior || day(prior.createdAt) !== day(message.createdAt)
+        return { message, showDay, continued: !showDay && sameByline(prior, message) }
+      })
+    }
+  })
+})
+function referencesInCard(id: string) {
+  return questions.value.has(id) && !reminders.entries[id]
 }
-
-defineExpose({ focusMessage, focusHeading: () => heading.value?.focus({ preventScroll: true }) })
+function replyOf(message: InboxMessage) {
+  return message.replyTo ? byId.value.get(message.replyTo) : undefined
+}
+function reply(message: InboxMessage, forward: boolean) {
+  emit('reply', message, forward)
+}
+const { end, scroll, focusMessage, firstNew, arrivals } = useInboxTimeline(timeline, () => props.row)
+defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ preventScroll: true }) })
 </script>
 
 <template>
@@ -73,46 +95,52 @@ defineExpose({ focusMessage, focusHeading: () => heading.value?.focus({ preventS
           <button type="button" class="button" :aria-expanded="detailsOpen" @click="emit('details')">
             {{ t.inbox.details }}
           </button>
-          <slot name="menu" :thread="row.thread">
-            <button type="button" class="icon-button" disabled :aria-label="t.inbox.menu">
-              <AppIcon name="more" />
-            </button>
-          </slot>
+          <slot name="menu" :thread="row.thread" />
         </div>
       </div>
     </header>
-    <div ref="timeline" class="timeline">
+    <div ref="timeline" class="timeline" @scroll="scroll">
       <p v-if="row.invalid" class="invalid">{{ t.inbox.states.invalid }}</p>
-      <template v-for="(message, index) in row.thread.messages" :key="message.id">
-        <div
-          v-if="index === 0 || day(message.createdAt) !== day(row.thread.messages[index - 1]!.createdAt)"
-          class="day"
-        >
-          {{ day(message.createdAt) }}
-        </div>
-        <InboxMessageRow
-          :message="message"
-          :profiles="profiles"
-          :reply="message.replyTo ? byId.get(message.replyTo) : undefined"
-        >
-          <InboxQuestionCard
-            v-if="questions.has(message.id)"
+      <component :is="group.tag" v-for="group in groups" :key="group.key" class="message-group">
+        <summary v-if="group.folded">
+          {{ t.inbox.chatWrites.group(group.rows.length) }} · {{ group.authors }} · {{ group.time }}
+        </summary>
+        <template v-for="{ message, showDay, continued } in group.rows" :key="message.id">
+          <div v-if="showDay" class="day">
+            {{ day(message.createdAt) }}
+          </div>
+          <div v-if="message.id === firstNew" class="unread-divider">{{ t.inbox.filters.unread }}</div>
+          <InboxMessageRow
             :message="message"
-            :thread="row.thread"
+            :continued="continued"
+            :references-in-card="referencesInCard(message.id)"
+            :writable="row.thread.lifecycle === 'open'"
+            @jump="focusMessage"
+            @respond="reply"
             :profiles="profiles"
-          />
-          <slot name="message-actions" :message="message" :thread="row.thread" />
-        </InboxMessageRow>
-      </template>
+            :reply="replyOf(message)"
+          >
+            <InboxTimelineActions
+              :question="questions.has(message.id)"
+              :thread="row.thread"
+              :profiles="profiles"
+              :message="message"
+            />
+            <slot name="message-actions" :message="message" :thread="row.thread" />
+          </InboxMessageRow> </template
+      ></component>
       <slot name="timeline-end" :thread="row.thread" />
     </div>
+    <button v-if="arrivals.length" class="button go-new" @click="focusMessage(arrivals[0]!.id)">
+      {{ t.inbox.view.arrived(arrivals.length) }}
+    </button>
     <slot name="footer" :thread="row.thread" />
   </section>
 </template>
 
 <style scoped>
 .conversation {
-  --conv-col: 860px;
+  --conv-col: 800px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -212,15 +240,43 @@ defineExpose({ focusMessage, focusHeading: () => heading.value?.focus({ preventS
   font-weight: 600;
 }
 
-@container inbox (max-width: 760px) {
+@container inbox (max-width: 799px) {
   .back {
     display: inline-flex;
   }
 }
 
 @container inbox (max-width: 560px) {
+  .timeline {
+    padding-inline: 12px;
+    scroll-padding-block: 10px;
+  }
+
   .header-refs {
     display: none;
   }
+}
+.go-new {
+  align-self: center;
+  flex: none;
+  margin: 4px auto;
+}
+.unread-divider {
+  font-size: var(--text-s);
+  text-align: center;
+  color: var(--muted);
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.message-group {
+  max-width: var(--conv-col);
+  margin-inline: auto;
+}
+.message-group > summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-m);
 }
 </style>

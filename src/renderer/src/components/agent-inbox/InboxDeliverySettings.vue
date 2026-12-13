@@ -14,7 +14,8 @@ import ModalDialog from '../ui/ModalDialog.vue'
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
 const delivery = useInboxDelivery()
-const initial = { ...delivery.snapshot.settings }
+const saved = delivery.snapshot.settings
+const initial = { hourly: 0, perAgent: 0, queue: 0, activeChains: 0, ...saved }
 const draft = ref<DeliverySettings>({ ...initial })
 const provider = ref<DeliveryProvider>()
 const busy = ref(false)
@@ -27,8 +28,12 @@ const limits = [
   { key: 'turnMinutes', min: 1, max: 1440 },
   { key: 'chainMinutes', min: 1, max: 1440 }
 ] as const
+const optionalLimits = ['hourly', 'perAgent', 'activeChains', 'queue'] as const
 const changed = computed(
-  () => draft.value.paused !== initial.paused || limits.some(({ key }) => draft.value[key] !== initial[key])
+  () =>
+    draft.value.paused !== initial.paused ||
+    optionalLimits.some((key) => draft.value[key] !== initial[key]) ||
+    limits.some(({ key }) => draft.value[key] !== initial[key])
 )
 const validated = computed(() => safeParse(deliverySettingsSchema, draft.value))
 
@@ -37,7 +42,10 @@ async function apply(): Promise<void> {
   if (busy.value || !values.success || !changed.value) return
   busy.value = true
   failed.value = false
-  const result = await delivery.configure(values.output)
+  // Unbelegte Grenzen erscheinen als 0. Ohne Änderung bleiben sie im Journal unbelegt.
+  const settings = { ...values.output }
+  for (const key of optionalLimits) if (saved[key] === undefined && settings[key] === 0) delete settings[key]
+  const result = await delivery.configure(settings)
   busy.value = false
   if ('reason' in result) failed.value = true
   else emit('close')
@@ -85,11 +93,29 @@ onMounted(async () => {
             <label v-for="field in limits" :key="field.key">
               <span>{{ t.inbox.delivery.settings.fields[field.key] }}</span>
               <input
+                :name="field.key"
                 v-model.number="draft[field.key]"
                 type="number"
                 :min="field.min"
                 :max="field.max"
                 :autofocus="field.key === 'concurrent'"
+                :disabled="busy"
+                required
+              />
+            </label>
+          </div>
+        </section>
+        <section>
+          <h2>{{ t.inbox.delivery.settings.optional }}</h2>
+          <div class="limits">
+            <label v-for="key in optionalLimits" :key="key">
+              <span>{{ t.inbox.delivery.settings.fields[key] }}</span>
+              <input
+                :name="key"
+                v-model.number="draft[key]"
+                type="number"
+                min="0"
+                max="10000"
                 :disabled="busy"
                 required
               />

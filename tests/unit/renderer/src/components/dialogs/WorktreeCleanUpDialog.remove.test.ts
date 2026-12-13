@@ -44,7 +44,7 @@ async function open(api: FakeApi, sessions: Session[] = []) {
 
 function api(answer: Awaited<ReturnType<FakeApi['git']['removeWorktree']>> = { ok: true }): FakeApi {
   const fake = createFakeApi()
-  fake.answer(git.cleanUpPreview, ({ path }) => ({ ok: true, path, branch: BRANCH, ignored: ['.env'] }))
+  fake.answer(git.cleanUpPreview, ({ path }) => ({ ok: true, path, branch: BRANCH, ignored: ['.env'], untracked: [] }))
   fake.answer(git.removeWorktree, () => answer)
   return fake
 }

@@ -71,7 +71,7 @@ describe('cardReason', () => {
     expect(cardReason(text, { ...options, markdown: true }, texts)).toBeUndefined()
   })
   it('zeigt bei defektem Bild die Karte, sonst das Bild', () => {
-    const image = { kind: 'image', mimeType: 'image/png', data: new Uint8Array() } as const
+    const image = { kind: 'image', url: 'minimap-image://bild/' } as const
     expect(cardReason(image, options, texts)).toBeUndefined()
     expect(cardReason(image, { ...options, imageBroken: true }, texts)).toBe('Bild defekt')
   })
@@ -105,8 +105,8 @@ describe('linkHost', () => {
 
 describe('groupBackgroundStyle', () => {
   it('kachelt bei repeat', () => {
-    expect(groupBackgroundStyle('blob:x', 'repeat')).toEqual({
-      backgroundImage: 'url("blob:x")',
+    expect(groupBackgroundStyle('minimap-image://x/', 'repeat')).toEqual({
+      backgroundImage: 'url("minimap-image://x/")',
       backgroundPosition: 'center',
       backgroundRepeat: 'repeat'
     })

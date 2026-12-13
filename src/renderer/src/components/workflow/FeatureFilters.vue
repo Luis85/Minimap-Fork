@@ -4,6 +4,7 @@
  * (die Übersicht öffnet den ersten Treffer); `focus` und `select` setzen den
  * Fokus von außen in die Suche (Strg/Cmd+F).
  */
+import { usePageFilter } from '../../composables/use-page-filter'
 import { computed, useTemplateRef } from 'vue'
 import { commandKeys } from '../../../../shared/commands'
 import { ariaKeys, keyLabel } from '../../../../shared/command-keys'
@@ -26,6 +27,9 @@ defineExpose({
   focus: (): void => input.value?.focus(),
   select: (): void => input.value?.select()
 })
+
+// Solange das Feld zu sehen ist, nimmt es Strg+F (suche/07, Q13).
+usePageFilter('features')
 </script>
 
 <template>
@@ -44,7 +48,7 @@ defineExpose({
       />
       <kbd
         v-if="!navigation.featureQuery"
-        class="key-hint"
+        class="key-hint field-key"
         aria-hidden="true"
         :title="t.workflow.features.searchShortcut(searchKey)"
         >{{ searchKey }}</kbd
@@ -68,10 +72,7 @@ defineExpose({
 }
 
 .search-field {
-  position: relative;
-  display: flex;
   flex: 0 1 360px;
-  min-width: 0;
 }
 
 .search {
@@ -86,20 +87,6 @@ defineExpose({
 
 .search:focus-visible {
   border-color: var(--line-accent);
-}
-
-/* Aussehen der Taste: `.key-hint` in styles/components.css. */
-.search-field kbd {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  white-space: nowrap;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.search:focus + kbd {
-  display: none;
 }
 
 .toggle {

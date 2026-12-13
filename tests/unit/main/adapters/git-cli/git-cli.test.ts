@@ -164,7 +164,7 @@ describe('gitCliOn: Befehle für Worktrees (ADR 0016)', () => {
 
   it('removeWorktree ohne --force', async () => {
     const [args, options] = (await called((cli) => cli.removeWorktree('/repo', '/wt a')))!
-    expect(args).toEqual([...longPaths, 'remove', '--', '/wt a'])
+    expect(args).toEqual(['-c', 'status.showUntrackedFiles=all', ...longPaths, 'remove', '--', '/wt a'])
     expect(options.timeoutMs).toBeGreaterThan(10_000)
   })
 

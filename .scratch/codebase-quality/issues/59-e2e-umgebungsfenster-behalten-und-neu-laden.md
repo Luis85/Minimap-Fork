@@ -64,3 +64,4 @@ Ersparnis: etwa 450 bis 480 s Fallzeit und 7,5 bis 8 min Wanduhr je Lauf, knapp 
 - **`npm run test:e2e`:** unter Windows grün, alle vier Stufen (fake 145 grün und 3 übersprungen, real 3, sprache 1, englisch 1), 9,6 min samt Build.
 - **CI:** nicht geprüft, es ist nichts gepusht. Die Kriterien zur Messung und zu CI bleiben darum offen, und das Ticket bleibt im Bau.
 
+- 2026-12-12, Das Wiederverwenden des Fensters ist in tests/e2e/fake/support/nordlicht.mjs vorhanden. Der erste integrierte Lauf unter Last dauerte 41,9 Minuten (209 bestanden, sechs fehlgeschlagen, ein Plattformfall übersprungen). Kein unbelasteter Vorher-Nachher-Vergleich. Die Fristen und die Mindestzahl der Tests bleiben erhalten.

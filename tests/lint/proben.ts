@@ -31,6 +31,7 @@ export const probe = {
   ptyAdapter: 'src/main/adapters/node-pty/probe.ts',
   platformAdapter: 'src/main/adapters/platform/probe.ts',
   chokidarAdapter: 'src/main/adapters/chokidar/probe.ts',
+  ripgrepAdapter: 'src/main/adapters/ripgrep/probe.ts',
   filesAdapter: 'src/main/adapters/node-files/probe.ts',
   claudeDataAdapter: 'src/main/adapters/claude-data/probe.ts',
   // übrige Schichten und Tests

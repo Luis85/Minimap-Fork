@@ -68,7 +68,9 @@ export async function discardIncomplete(
   })
   // Ohne Branch oder Basis ist er nicht der, den Minimap eben anlegte.
   if (refusal || !branch || !base) return { ok: false, reason: refusal ?? 'not-incomplete' }
-  const removed = await removeFolder(environmentPath, entry, own, sources, true)
+  const check = async (folder: string): Promise<'used' | undefined> =>
+    !halfCreated.has(environmentPath, folder) || (await used(folder)) ? 'used' : undefined
+  const removed = await removeFolder(environmentPath, entry, own, sources, check, true)
   if (!removed.ok) return removed
   memory.markRemoved(environmentPath, [entry.path])
   halfCreated.forget(environmentPath, entry.path)

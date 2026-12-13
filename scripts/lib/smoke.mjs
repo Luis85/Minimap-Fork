@@ -1,11 +1,12 @@
 // Der gemeinsame Ablauf der Rauchtests der Pakete (smoke-win-package.mjs,
-// smoke-linux-package.mjs): ein nachgebautes `claude`, eine Umgebung öffnen,
+// smoke-linux-package.mjs, smoke-mac-package.mjs): ein nachgebautes `claude`, eine Umgebung öffnen,
 // ein Terminal anhängen und eine Zeile lesen, dann beenden und prüfen, dass
 // kein Prozess bleibt. Was je System anders ist, geben die Skripte hinein.
-import { mkdirSync, rmSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { devtools, until } from './devtools.mjs'
+import { emptyLoginHome } from './login-home.mjs'
 
 /** Die Zeile, die das nachgebaute `claude attach` ausgibt und der Test im Terminal sucht. */
 const LINE = 'Rauchzeichen aus dem Paket'
@@ -46,13 +47,33 @@ export function workFolders(work) {
   return folders
 }
 
+/** Linux und macOS suchen claude über die Login-Shell. Sie bekommt ein eigenes Zuhause. */
+export function unixSmokeProfile(work, breakTerminal) {
+  const folders = workFolders(work)
+  const { bin, project, profile, claudeHome } = folders
+  // Die Oberfläche öffnet nur bekannte Umgebungen. Den Einrichtungsdialog dabei überspringen.
+  writeFileSync(join(profile, 'environments.json'), JSON.stringify([{ path: project, openedAt: Date.now() }]))
+  writeFileSync(join(profile, 'settings.json'), JSON.stringify({ setupAutoOffer: false }))
+
+  // Mit festem node: Ein node aus nvm stünde in der Login-Shell nicht sicher im PATH.
+  writeFileSync(join(bin, 'claude'), `#!${process.execPath}\n${fakeClaude({ project, breakTerminal })}`, {
+    mode: 0o755
+  })
+  const env = {
+    ...emptyLoginHome(join(work, 'home')),
+    CLAUDE_CONFIG_DIR: claudeHome,
+    MINIMAP_LANGUAGE: 'de'
+  }
+  return { bin, project, profile, env }
+}
+
 /**
  * Öffnet in der laufenden App die Umgebung `project`, wartet, bis ein
  * angehängtes Terminal `LINE` zeigt, und schließt dann alle Fenster. Gibt den
  * Fehler zurück, statt ihn zu werfen: Aufräumen kommt danach in jedem Fall.
  */
-export async function attachAndClose(port, project) {
-  const { targets, page, connect } = devtools(port)
+export async function attachAndClose(app, project) {
+  const { targets, page, connect } = devtools(app)
   try {
     await openEnvironment(await page((target) => target.type === 'page'), project)
     if (!(await terminalShowsLine(targets, connect)))
@@ -68,7 +89,7 @@ export async function attachAndClose(port, project) {
 /** Wartet auf die Startseite `start` und öffnet darin die Umgebung `project`. */
 async function openEnvironment(start, project) {
   const ready = await until(
-    () => start.evaluate('typeof window.minimap?.environments'),
+    (end) => start.evaluate('typeof window.minimap?.environments', end),
     (type) => type === 'object',
     30_000
   )
@@ -79,11 +100,11 @@ async function openEnvironment(start, project) {
 
 /** Wartet, bis ein angehängtes Terminal in einem der Fenster `LINE` zeigt. */
 function terminalShowsLine(targets, connect) {
-  const anyShows = async () => {
-    for (const target of await targets()) {
+  const anyShows = async (end) => {
+    for (const target of await targets(end)) {
       const text = await (
-        await connect(target)
-      ).evaluate(`document.querySelector('article.has-live .xterm-rows')?.innerText ?? ''`)
+        await connect(target, end)
+      ).evaluate(`document.querySelector('article.has-live .xterm-rows')?.innerText ?? ''`, end)
       if (text.includes(LINE)) return true
     }
     return undefined
@@ -92,18 +113,23 @@ function terminalShowsLine(targets, connect) {
 }
 
 async function closeAll(targets, connect) {
-  for (const target of await targets()) await (await connect(target)).evaluate('window.close(), 1').catch(() => {})
+  const end = Date.now() + 5_000
+  const pages = await targets(end)
+  if (!pages.length) throw new Error('Das Paket hat vor dem Schließen kein Fenster mehr.')
+  for (const target of pages) await (await connect(target, end)).close(end)
 }
 
 /** Was die Kacheln zeigen, gekürzt: für die Meldung, wenn der Lauf scheitert. */
 async function tiles(targets, connect) {
   const texts = []
-  for (const target of await targets().catch(() => [])) {
+  const end = Date.now() + 5_000
+  for (const target of await targets(end).catch(() => [])) {
     const text = await (
-      await connect(target)
+      await connect(target, end)
     )
       .evaluate(
-        "[...document.querySelectorAll('article')].map((a) => a.className + ': ' + a.innerText).join(' // ') || document.body.innerText"
+        "[...document.querySelectorAll('article')].map((a) => a.className + ': ' + a.innerText).join(' // ') || document.body.innerText",
+        end
       )
       .catch(() => '')
     texts.push(`[${target.title}] ${String(text).replace(/\s+/g, ' ').slice(0, 600)}`)
@@ -112,17 +138,16 @@ async function tiles(targets, connect) {
 }
 
 /**
- * Wartet, bis die App endet und kein Prozess des Laufs bleibt, beendet sonst
- * die übrigen, löscht den Arbeitsordner und endet mit dem Ergebnis.
- * `leftover()` gibt die Prozesse des Laufs als `{ pid, name }`.
+ * Beendet nur die selbst gestartete App über ihr Prozessobjekt. Die PIDs aus
+ * `leftover()` können schon neu vergeben sein und dienen nur der Fehlermeldung.
  */
 export async function finish({ app, leftover, work, failure, signal = 'SIGTERM', settle = 1000 }) {
-  const ended = await until(() => app.exitCode !== null || app.signalCode !== null, Boolean, 15_000)
+  const ended = await until(() => !running(app), Boolean, 15_000)
   const left = await settledLeftover(leftover)
-  if (!ended || left.length) stop([app.pid, ...left.map((p) => p.pid)], signal)
+  if (running(app)) app.kill(signal)
   await pause(settle)
   removeWork(work)
-  const problem = problemOf(failure, ended, left)
+  const problem = problemOf(failure, ended, left, app)
   if (problem) fail(problem)
   console.log('Paket gestartet, Terminal angehängt, App beendet, kein Prozess übrig.')
   process.exit(0)
@@ -138,22 +163,21 @@ async function settledLeftover(leftover) {
   return none ?? leftover()
 }
 
-/** Was schiefging, in dieser Reihenfolge: der Ablauf, das Beenden, übrige Prozesse. */
-function problemOf(failure, ended, left) {
-  if (failure) return failure.message
-  if (!ended) return 'Die App hat sich nach dem Schließen der Fenster nicht beendet.'
-  if (left.length) return `Nach dem Beenden laufen noch: ${left.map((p) => `${p.name} (${p.pid})`).join(', ')}`
-  return undefined
+function running(app) {
+  return app.exitCode === null && app.signalCode === null
 }
 
-function stop(pids, signal) {
-  for (const pid of pids) {
-    try {
-      process.kill(pid, signal)
-    } catch {
-      /* schon weg */
-    }
-  }
+function exitProblem(app, ended) {
+  if (!ended) return `App (PID ${app.pid}) nach 15 s nicht beendet.`
+  if (app.exitCode !== 0) return `App endete mit ${app.signalCode ?? app.exitCode}.`
+  return ''
+}
+
+/** Auch nach einem Fehler beim Schließen bleibt sichtbar, wer noch lief. */
+function problemOf(failure, ended, left, app) {
+  const problems = [failure, exitProblem(app, ended)]
+  if (left.length) problems.push(`Noch laufende Prozesse: ${left.map((p) => `${p.name} (${p.pid})`).join(', ')}`)
+  return problems.filter(Boolean).join(' ')
 }
 
 function removeWork(work) {

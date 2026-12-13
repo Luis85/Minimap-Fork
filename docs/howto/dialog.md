@@ -6,7 +6,7 @@ Welcher Dialog offen ist, ist ein Zustand: `open` in `src/renderer/src/stores/di
 
 Fragt ein Dialog nur Ja oder Nein, ist er keine eigene Komponente: `dialogs.confirm({ title, body, action, destructive })` gibt ein `Promise<boolean>` und zeigt `src/renderer/src/components/dialogs/ConfirmDialog.vue` über dem offenen Dialog (Vorbild: die Rückfrage vor dem Beenden einer Session in `follow()` von `dialogs.ts`).
 
-Beispiele: „Umbenennen“ (`src/renderer/src/components/dialogs/RenameDialog.vue`, offen über `{ kind: 'rename' }`); „Projekt einrichten …“ mit Menüeintrag (Commit ed44c153, app-rahmen/22; heute `src/renderer/src/components/setup/ProjectSetup.vue`, offen über ein `ref` in der Komponente); Dateisuche mit Menü und Kürzel (`{ kind: 'search' }`, `openSearch` in `src/renderer/src/stores/dialogs.ts`).
+Beispiele: „Umbenennen“ (`src/renderer/src/components/dialogs/RenameDialog.vue`, offen über `{ kind: 'rename' }`); „Projekt einrichten …“ mit Menüeintrag (Commit ed44c153, app-rahmen/22; heute `src/renderer/src/components/setup/ProjectSetup.vue`, offen über ein `ref` in der Komponente); die Suche der App mit Menü und Kürzel (`{ kind: 'app-search' }`, `openAppSearch` in `src/renderer/src/stores/dialogs.ts`).
 
 ## Dateien in dieser Reihenfolge
 
@@ -15,7 +15,7 @@ Beispiele: „Umbenennen“ (`src/renderer/src/components/dialogs/RenameDialog.v
 3. Wer ihn öffnet, eins von beiden:
    - Andere Teile müssen wissen, ob er offen ist, oder er darf nicht über einem anderen aufgehen: ein Eintrag in `OpenDialog` in `src/renderer/src/stores/dialogs.ts`, geöffnet mit `dialogs.show({ kind: … })`, geschlossen mit `dialogs.close()`. Eingebaut in `src/renderer/src/components/dialogs/EnvironmentDialogs.vue` als `v-else-if="open?.kind === …"`; ein Dialog des Boards in `BoardDialog`, geöffnet mit `workflowDialogs.show`, eingebaut in `src/renderer/src/components/workflow/WorkflowView.vue`. Wechselt ein Dialog in einen anderen, schließt er erst sich selbst (Vorbild „Einstellen …“ in `EditFeatureDialog.vue`).
    - Sonst: ein `ref` in der Komponente, die ihn zeigt (Vorbild `src/renderer/src/components/setup/ProjectSetup.vue`).
-4. Auslöser: Knopf in einer Komponente, oder ein Menübefehl nach [Menübefehl mit Kürzel](menuebefehl-mit-kuerzel.md), Weg ans Fenster; den Handler meldet der Store in `follow()` an (Vorbild `followCommands({ 'file-search': openSearch })` in `src/renderer/src/stores/dialogs.ts`).
+4. Auslöser: Knopf in einer Komponente, oder ein Menübefehl nach [Menübefehl mit Kürzel](menuebefehl-mit-kuerzel.md), Weg ans Fenster; den Handler meldet der Store in `follow()` an (Vorbild `followCommands({ 'file-search': () => void openAppSearch('files') })` in `src/renderer/src/stores/dialogs.ts`).
 5. Ändert der Dialog Daten: Anfrage nach [Anfrage oder Ereignis hinzufügen](anfrage-oder-ereignis.md), aufgerufen im Store, nicht in der Komponente.
 
 ## Tests

@@ -1,11 +1,18 @@
 /** Der englische Katalog. Fehlt ein Eintrag aus `de`, scheitert die Typprüfung. */
 import type { Messages } from '../de'
 import { dialogs } from './dialogs'
+import { inboxExchange } from './inbox-exchange'
+import { inboxArtifacts } from './inbox-artifacts'
+import { inboxAlerts } from './inbox-alerts'
+import { inboxBackground } from './inbox-background'
+import { inboxDiagnosis } from './inbox-diagnosis'
 import { environment } from './environment'
 import { failures } from './failures'
 import { files } from './files'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
+import { inboxJobs } from './inbox-jobs'
+import { inboxAccess } from './inbox-access'
 import { language } from './language'
 import { menu } from './menu'
 import { sessionDialogs } from './sessionDialogs'
@@ -15,6 +22,7 @@ import { start } from './start'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workspace } from './workspace'
+import { search } from './search'
 
 export const en: Messages = {
   language,
@@ -22,6 +30,11 @@ export const en: Messages = {
   start,
   menu,
   dialogs,
+  inboxAlerts,
+  inboxArtifacts,
+  inboxExchange,
+  inboxDiagnosis,
+  inboxBackground,
   failures,
   environment,
   files,
@@ -31,5 +44,8 @@ export const en: Messages = {
   setup,
   inbox,
   inboxProfile,
-  sidebar
+  inboxAccess,
+  inboxJobs,
+  sidebar,
+  search
 }

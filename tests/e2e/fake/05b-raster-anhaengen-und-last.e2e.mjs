@@ -1,9 +1,21 @@
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
-import { Key, expect, find, findAll, inPage, keys, pause, test, waitUntil, e2eRoot } from '../support/harness.mjs'
+import {
+  Key,
+  expect,
+  find,
+  findAll,
+  inPage,
+  innerText,
+  keys,
+  pause,
+  test,
+  waitUntil,
+  e2eRoot
+} from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, sidebarTab, isWindows, isMac } from './support/shared.mjs'
+import { project, isWindows, isMac } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -141,7 +153,7 @@ nordlicht(({ openProject }) => {
     })
   })
 
-  test('lässt die Session-Suche der Seitenleiste im Fokus, wenn das Terminal dahinter fertig anhängt (Feinschliff 25)', async () => {
+  test('lässt die Suche im Fokus, wenn das Terminal dahinter fertig anhängt (Feinschliff 25, suche/07)', async () => {
     await withHeldAttaches(async ({ release }) => {
       await inPage(() =>
         [...document.querySelectorAll('article.has-live')]
@@ -150,11 +162,12 @@ nordlicht(({ openProject }) => {
           ?.click()
       )
       await expect(find('.fullscreen:not(.hidden) .start-steps')).toBeAttached()
-      // Strg+F: die Session-Suche, auch aus dem Vollbild.
-      const field = find('#sidebar-panel-sessions input[type="search"]')
+      // Strg+F: die Suche mit „Sessions“, auch aus dem Vollbild (Q13); kein Filter einer Seite liegt vorn.
+      const field = find('dialog.app-search input[role="combobox"]')
       try {
         await keys(isMac ? Key.Meta : Key.Control, 'f')
         await expect(field).toBeFocused()
+        await expect(find('dialog.app-search [role="tab"][aria-selected="true"]')).toHaveText('Sessions', innerText)
         await release()
         await waitUntil(
           () =>
@@ -169,7 +182,8 @@ nordlicht(({ openProject }) => {
         await pause(300)
         await expect(field).toBeFocused()
       } finally {
-        await sidebarTab('explorer').click()
+        await keys(Key.Escape)
+        await expect(find('dialog.app-search')).not.toBeAttached()
       }
     })
   })

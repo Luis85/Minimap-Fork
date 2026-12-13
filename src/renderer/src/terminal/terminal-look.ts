@@ -46,7 +46,7 @@ const motion = (): MediaQueryList | undefined =>
 export function terminalLookFor(host: HostInfo, reducedMotion = !!motion()?.matches): TerminalLook {
   const base = { fontSize: 13, cursorBlink: !reducedMotion, theme }
   if (host.id === 'darwin') return { ...base, fontFamily: 'Menlo, monospace' }
-  // Linux: Menlo gibt es nicht, die mitgelieferte Schrift schon (`terminalDrawingFor`).
+  // Unter Linux folgt auf die mitgelieferte Schrift DejaVu Sans Mono.
   if (host.id === 'linux') return { ...base, fontFamily: '"Cascadia Mono", "DejaVu Sans Mono", monospace' }
   return {
     ...base,
@@ -84,15 +84,12 @@ export interface TerminalDrawing {
 }
 
 /**
- * Unter Windows ohne WebGL: Chromium erlaubt 16 Kontexte je Fenster, eine
- * Kachel, die ihren verliert, zeichnete danach mit anderer Spaltenzahl
- * (ADR 0003). Die Schrift kommt mit, damit die Spaltenzahl nicht davon abhängt,
- * ob Windows Terminal installiert ist (ADR 0004).
+ * Windows und Linux zeichnen im DOM: Chromium erlaubt 16 WebGL-Kontexte je
+ * Fenster. Nach einem Kontextverlust kann sich die Spaltenzahl der Kachel
+ * ändern (ADR 0003). Die mitgelieferte Schrift hält die Zeichenbreite
+ * unabhängig von den installierten Schriften (ADR 0004).
  */
 export function terminalDrawingFor(host: Pick<HostInfo, 'id'>): TerminalDrawing {
   if (host.id === 'darwin') return { webgl: true }
-  // Linux: mit WebGL wie macOS, aber mit der mitgelieferten Schrift, damit die
-  // Spaltenzahl nicht von den installierten Schriften abhängt.
-  if (host.id === 'linux') return { webgl: true, font: { family: 'Cascadia Mono', source: cascadiaMono } }
   return { webgl: false, font: { family: 'Cascadia Mono', source: cascadiaMono } }
 }

@@ -67,6 +67,7 @@ export function noWorktrees(): NewSessionDependencies['worktrees'] {
   return {
     rootsOf: () => [],
     noteUsed: vi.fn(),
+    reserveWorktreeShell: async () => ({ dispose: vi.fn() }),
     locationFolderOf: () => undefined,
     create: vi.fn(async () => ({ reason: 'unavailable' as const })),
     prepare: vi.fn(async () => ({ ok: true as const })),

@@ -2,6 +2,7 @@ import { nextTick } from 'vue'
 import type { Session } from '../../../shared/session'
 import { activePaneElement } from '../frame/pane-element'
 import { useDrawerStore } from '../stores/drawer'
+import { useRecentItemsStore } from '../stores/recent-items'
 import { isReadOnly, useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
 
@@ -10,6 +11,7 @@ export function useItemDetail() {
   const mainView = useViewStore()
   const drawer = useDrawerStore()
   const terminals = useTerminalsStore()
+  const recent = useRecentItemsStore()
 
   async function focus(): Promise<void> {
     const wasOpen = drawer.visible
@@ -23,6 +25,8 @@ export function useItemDetail() {
   }
 
   async function openSession(session: Session, provisional = false): Promise<void> {
+    // Zählt als zuletzt verwendet (suche/05), auch wenn die Session schon woanders steht.
+    recent.note('session', session.id)
     const stillWanted = terminals.newFocusIntent()
     const reading = !provisional && isReadOnly(session)
     if (

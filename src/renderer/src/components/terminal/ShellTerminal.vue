@@ -104,7 +104,7 @@ let stream: 'waiting' | 'replay' | 'live' = 'live'
 function keysHeldElsewhere(): boolean {
   if (holdsFocus(props.target?.closest('.shell-pane'))) return true
   const kind = dialogs.open?.kind
-  return kind === 'rename' || kind === 'rename-shell' || kind === 'search' || drag.pickerOpen
+  return kind === 'rename' || kind === 'rename-shell' || kind === 'app-search' || drag.pickerOpen
 }
 
 /** Die Tastatur nur im aktiven Feld. */

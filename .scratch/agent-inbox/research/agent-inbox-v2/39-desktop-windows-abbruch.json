@@ -1,0 +1,47 @@
+{
+  "timestamp": "2026-12-12T20:14:18.029Z",
+  "platform": "win32",
+  "node": "v24.20.0",
+  "arch": "x64",
+  "systemRelease": "10.0.26300",
+  "cpu": "Intel(R) Core(TM) Ultra 9 185H",
+  "logicalCores": 22,
+  "totalMemoryBytes": 68137205760,
+  "filesystemType": 0,
+  "indexTargetMs": 10000,
+  "openingMs": {
+    "values": [],
+    "p95": null,
+    "target": 300,
+    "withinTarget": null
+  },
+  "switchingMs": {
+    "values": [],
+    "p95": null,
+    "target": 100,
+    "withinTarget": null
+  },
+  "searchMs": {
+    "values": [],
+    "p95": null,
+    "target": 150,
+    "withinTarget": null
+  },
+  "idleCpuPercent": {
+    "values": [],
+    "targetBelow": 1,
+    "mean": null
+  },
+  "threads": 100,
+  "messages": 10000,
+  "phase": "baseline",
+  "seedMs": 10842,
+  "baselineMs": 33429,
+  "baselineTimeoutMs": 300000,
+  "sampleTimeoutMs": 20000,
+  "requestedSamples": 20,
+  "durationsMs": [],
+  "p95Ms": null,
+  "targetMs": 500,
+  "withinTarget": null
+}
