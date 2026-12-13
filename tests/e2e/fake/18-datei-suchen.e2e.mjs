@@ -57,9 +57,11 @@ nordlicht(({ openProject }) => {
       ])
     })
 
-    test('öffnet mit der Lupe, zeigt bei Enter die Datei und scrollt im Baum zu ihr', async () => {
+    test('öffnet mit `/` im Baum, zeigt bei Enter die Datei und scrollt im Baum zu ihr (app-rahmen/63)', async () => {
       await openProject()
-      await find('button[aria-label="Datei suchen"]').click()
+      // Das Feld „Datei suchen“ über dem Baum gibt es nicht mehr; `/` im Reiter öffnet mit „Dateien“.
+      await inPage(() => document.querySelector('#environment-explorer [role="tree"]').focus())
+      await keys('/')
       await expect(field()).toBeFocused()
       await expect(find('[role="tab"][aria-selected="true"]', search())).toHaveText('Dateien', innerText)
       await field().fill('zulziel')
@@ -72,7 +74,7 @@ nordlicht(({ openProject }) => {
 
     test('öffnet aus dem Menü mit „Dateien“; Strg+Enter öffnet die Datei daneben (suche/04)', async () => {
       await openProject()
-      await find('button[aria-label="Datei suchen"]').click()
+      await chooseInMenu()
       await field().fill('zulziel')
       await expect(firstHit()).toHaveText('zuletzt-ziel.txt', innerText)
       await keys(Key.Enter)

@@ -49,12 +49,11 @@ describe('EnvironmentView', () => {
     expect(html).not.toContain('<header class="app-header">')
     expect(html).not.toContain('sidebar-toggle')
     expect(html).not.toContain('sidebar-scrim')
-    // Der Ordnerwechsel steht in der Titelzeile (app-rahmen/31); „Datei suchen“ oben im Explorer.
+    // Der Ordnerwechsel steht in der Titelzeile (app-rahmen/31); über dem Explorer kein Suchfeld (app-rahmen/63).
     expect(html).not.toContain('switch-folder')
-    expect(html).toContain(
-      '<header> <div class="search-row"> <button class="search-trigger" type="button" aria-label="Datei suchen"'
-    )
-    // Die Reiter stehen allein in ihrer Zeile; „Alle zuklappen“ steht in Files neben „Datei suchen“, in Work am Ende der Zeile Inbox (suche/07).
+    expect(html).not.toContain('search-trigger')
+    expect(html).toMatch(/<div id="sidebar-panel-explorer"[^>]*>\s*<header> <div class="tools">/)
+    // Die Reiter stehen allein in ihrer Zeile; „Alle zuklappen“ steht in Files oben rechts über dem Baum, in Work am Ende der Zeile Inbox (suche/07, app-rahmen/63).
     expect(html).toMatch(
       /<div class="panel-head"> <div class="switch" role="tablist"[^]*?<\/div> <\/div> <div id="sidebar-panel-explorer"/
     )
