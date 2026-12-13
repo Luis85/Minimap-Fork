@@ -1,13 +1,15 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import type { StudioWriteResult } from '../../../shared/contract/studio'
 import type { NewSessionRequest } from '../../../shared/new-session'
+import { sessionByAnyId } from '../../../shared/session'
 import { areaOfSource, clickdummyAt, clickdummyName, type Clickdummy } from '../../../shared/studio/clickdummy'
 import { STUDIO_ID_RANDOM_BYTES, studioId } from '../../../shared/studio/ids'
 import { emptyStudio, type StudioEntry, type StudioSnapshot } from '../../../shared/studio/model'
 import { CLICKDUMMY_TEMPLATE_ID, clickdummyPrompt } from '../../../shared/workflow/builtin-templates'
 import { MAX_PROTOTYPE_NAME } from '../../../shared/studio/prototype-file'
+import { fileSourceRoot } from '../../../shared/studio/source-root'
 import { devUrlSource, type DevUrlReason, type PrototypeSource } from '../../../shared/studio/source'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -20,6 +22,7 @@ import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
 import { useNewSessionStore } from './new-session'
 import { NOTICE_TTL, useNoticesStore } from './notices'
+import { useSessionsStore } from './sessions'
 import { useSidebarStore } from './sidebar'
 import { useWorkflowTemplatesStore } from './workflow-templates'
 
@@ -67,10 +70,36 @@ export const useStudioStore = defineStore('studio', () => {
   /** Bekommt der gewählte Prototyp seine Quelle (der Clickdummy seiner Session, Q8), öffnet er sich. */
   function apply(next: StudioSnapshot): void {
     if (next.revision <= snapshot.value.revision) return
-    const waiting = selected.value !== undefined && !sourceOf(selected.value)
+    const id = selected.value
+    const waiting = id !== undefined && editable.value.find((entry) => entry.id === id)?.source === null
     snapshot.value = next
-    if (waiting && selected.value && sourceOf(selected.value)) open(selected.value)
+    if (waiting && sourceOf(id)) open(id)
   }
+
+  /**
+   * Der Ordner, gegen den die Datei je Prototyp gilt (S12), wie die Liste der Sessions ihn kennt;
+   * eine eben gestartete Session steht oft erst später mit ihrem Worktree darin.
+   */
+  const roots = computed(() => {
+    const sessions = useSessionsStore().sessions ?? []
+    return new Map(
+      editable.value.map(({ id, session }) => {
+        const found = session && sessionByAnyId(sessions, session)
+        return [id, fileSourceRoot('', found || undefined).root]
+      })
+    )
+  })
+
+  /** Gilt die Datei eines Prototyps woanders, laden seine Tabs neu, und das Studio liest neu (Quelle aus der Session). */
+  watch(roots, (now, before) => {
+    const moved = [...now].filter(([id, root]) => before.has(id) && before.get(id) !== root).map(([id]) => id)
+    if (!moved.length) return
+    const tabs = useBrowserTabsStore()
+    for (const tab of tabs.tabs)
+      if (tab.prototypeId && moved.includes(tab.prototypeId) && !tab.check && tab.source?.kind === 'file')
+        tabs.sourceChanged(tab.id)
+    api.studio.show().catch((error: unknown) => reportError('Studio zeigen', error))
+  })
 
   function report(result: StudioWriteResult): boolean {
     if ('ok' in result) return true
@@ -248,13 +277,9 @@ export const useStudioStore = defineStore('studio', () => {
     await assign(id, sessionId)
   }
 
-  /** Ordnet zu; die Tabs des Prototyps laden neu, denn seine Datei gilt jetzt gegen den Ordner der Session (S12). */
   async function assign(id: string, session: SessionId | null): Promise<boolean> {
     const result = await api.studio.assign({ id, session }).catch(requestFailed('Session zuordnen'))
-    if (result === false || !report(result)) return false
-    const tabs = useBrowserTabsStore()
-    for (const tab of tabs.tabs) if (tab.prototypeId === id && !tab.check) tabs.sourceChanged(tab.id)
-    return true
+    return result !== false && report(result)
   }
 
   function showAssign(id: string): void {
