@@ -79,7 +79,7 @@ describe('Spalte „Rückmeldungen“ (design-studio/15, C10)', () => {
     expect(rows.map((row) => row.find('.no').text())).toEqual(['01', '02', '04'])
     expect(rows[0]!.text()).toContain('offen')
     expect(rows[0]!.text()).toContain('r2')
-    expect(rows[1]!.find('[data-review]').text()).toBe('Zur Prüfung')
+    expect(rows[1]!.find('[data-review]').text()).toBe('zur Prüfung')
     expect(rows[1]!.find('[data-review]').classes()).toContain('review-in-review')
     expect(rows[2]!.text()).toContain('Mit neuerer Version gespeichert')
     expect(rows[2]!.find('input').attributes('disabled')).toBeDefined()
@@ -117,7 +117,11 @@ describe('Spalte „Rückmeldungen“ (design-studio/15, C10)', () => {
     expect(conflict.text()).toContain('Fremd.')
     expect(conflict.text()).toContain('Aktuellen Stand laden')
     expect(conflict.text()).toContain('Als neue Rückmeldung speichern')
-    expect(conflict.findAll('.primary')).toHaveLength(0)
+    // Ein Licht (C10): „Als neue Rückmeldung speichern“ ist primär, „Speichern“ ist aus.
+    expect(conflict.findAll('.primary').map((button) => button.text())).toEqual(['Als neue Rückmeldung speichern'])
+    const save = wrapper.find('[data-note-save]')
+    expect(save.classes()).not.toContain('primary')
+    expect(save.attributes('disabled')).toBeDefined()
     store.conflict = { kind: 'gone' }
     store.problem = 'locked'
     await flushPromises()
@@ -201,8 +205,8 @@ describe('Zustand der Ziele nach dem Wiederfinden (design-studio/19, C05)', () =
     ])
     expect(rows.map((row) => row.find('.word').text())).toEqual(['gefunden', 'mehrdeutig', 'verborgen', 'fehlt'])
     expect(rows[1]!.findAll('[data-candidate]').map((button) => button.text())).toEqual([
-      'combobox „Status“',
-      'combobox „Region“'
+      'Auswahl „Status“',
+      'Auswahl „Region“'
     ])
   })
 

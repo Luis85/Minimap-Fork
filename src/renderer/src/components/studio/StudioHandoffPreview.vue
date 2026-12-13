@@ -194,7 +194,7 @@ p.caption {
 }
 
 .reason {
-  color: var(--text);
+  color: var(--red);
   font-size: var(--text-s);
   font-weight: 600;
 }

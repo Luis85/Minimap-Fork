@@ -58,13 +58,13 @@ describe('Rechte Seitenleiste im Studio ohne gezeigte Session (design-studio/16)
     expect(useViewStore().activePane).toBe('p1')
   })
 
-  it('bietet ohne Session „Session zuordnen …“ (primär) und „Neue Session …“ an', async () => {
+  it('bietet ohne Session „Session zuordnen …“ und „Neue Session …“ an, ohne Primärknopf neben der Seite', async () => {
     const { wrapper, studio } = await card(prototype('pr-b'))
     const assign = vi.spyOn(studio, 'showAssign')
     const newSession = vi.spyOn(studio, 'newSessionFor').mockImplementation(() => undefined)
     expect(wrapper.find('strong').text()).toBe('Keine Session')
     expect(wrapper.text()).toContain('Kundenliste')
-    expect(wrapper.findAll('button.primary')).toHaveLength(1)
+    expect(wrapper.findAll('button.primary')).toHaveLength(0)
     await wrapper.find('button.assign').trigger('click')
     expect(assign).toHaveBeenCalledWith('pr-b')
     expect(studio.dialog).toEqual({ kind: 'assign', id: 'pr-b' })

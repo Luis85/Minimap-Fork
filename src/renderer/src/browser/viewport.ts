@@ -4,7 +4,13 @@
  * verkleinert erscheint. Die Seite selbst bekommt die Layoutgröße über CDP
  * (`Emulation.setDeviceMetricsOverride`, Adapter `browser-guest.ts`).
  */
-import { CUSTOM_VIEWPORT_LIMITS, viewportSize, type Viewport, type ViewportSize } from '../../../shared/browser'
+import {
+  CUSTOM_VIEWPORT_LIMITS,
+  VIEWPORT_SIZES,
+  viewportSize,
+  type Viewport,
+  type ViewportSize
+} from '../../../shared/browser'
 
 /**
  * Der Rahmen der Seite in CSS-Pixeln der App. `layout` fehlt bei „An Fläche
@@ -34,6 +40,14 @@ export function frameOf(viewport: Viewport, area: ViewportSize): GuestFrame {
 }
 
 /** Der Maßstab in ganzen Prozent, abgerundet: Verkleinert heißt nie „100 %“. */
+/** Das Preset, dessen Größe genau passt (Desktop, Tablet, Mobil), sonst `undefined`: für „Desktop · 1440 × 900“ wie im Clickdummy. */
+export function presetOf(size: ViewportSize): keyof typeof VIEWPORT_SIZES | undefined {
+  const presets = Object.keys(VIEWPORT_SIZES) as (keyof typeof VIEWPORT_SIZES)[]
+  return presets.find(
+    (preset) => VIEWPORT_SIZES[preset].width === size.width && VIEWPORT_SIZES[preset].height === size.height
+  )
+}
+
 export const scalePercent = (scale: number): number => Math.floor(scale * 100 + 1e-9)
 
 const wholeNumber = (text: string): number | undefined => {

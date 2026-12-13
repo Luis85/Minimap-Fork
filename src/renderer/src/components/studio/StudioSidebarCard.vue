@@ -32,7 +32,7 @@ const card = computed(() => studioSidebar.card)
       <strong>{{ t.studio.sidebar.noSession }}</strong>
       <span class="muted truncate" :title="card.name">{{ card.name }}</span>
       <div class="actions">
-        <button type="button" class="button primary assign" @click="studio.showAssign(card.prototypeId)">
+        <button type="button" class="button assign" @click="studio.showAssign(card.prototypeId)">
           {{ t.studio.menu.assign }}
         </button>
         <button type="button" class="button new-session" @click="studio.newSessionFor(card.prototypeId)">

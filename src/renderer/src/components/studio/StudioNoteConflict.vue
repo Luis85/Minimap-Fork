@@ -33,7 +33,7 @@ const conflict = computed(() => {
     <p v-if="conflict.comment" class="comment">{{ conflict.comment }}</p>
     <div class="row-buttons">
       <button type="button" class="button" @click="conflict.first.run()">{{ conflict.first.label }}</button>
-      <button type="button" class="button" @click="store.saveAsNew()">{{ editor.saveAsNew }}</button>
+      <button type="button" class="button primary" @click="store.saveAsNew()">{{ editor.saveAsNew }}</button>
     </div>
   </div>
 </template>

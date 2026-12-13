@@ -10,12 +10,18 @@ import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore, type BrowserMode } from '../../stores/browser-tabs'
+import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
+import { useStudioNotesStore } from '../../stores/studio-notes'
 import AreaDialog from './AreaDialog.vue'
 import ElementListDialog from './ElementListDialog.vue'
 
 const store = useBrowserTabsStore()
 const marking = useBrowserMarkingStore()
+const notes = useStudioNotesStore()
+const handoffs = useStudioHandoffsStore()
 const t = useMessages()
+/** One Light Rule: Steht ein Entwurf oder ein Auftrag offen, hat dessen Knopf das Licht. */
+const commentPrimary = computed(() => !notes.draftNote && !handoffs.preview)
 const modes: BrowserMode[] = ['browse', 'elements', 'area']
 const listOpen = ref(false)
 const areaOpen = ref(false)
@@ -49,7 +55,7 @@ const context = computed(() => {
         <button
           v-if="store.mode === 'elements'"
           type="button"
-          class="button quiet"
+          class="button"
           :disabled="!marking.page"
           @click="listOpen = true"
         >
@@ -58,7 +64,7 @@ const context = computed(() => {
         <button
           v-if="store.mode === 'area'"
           type="button"
-          class="button quiet"
+          class="button"
           :disabled="!marking.page"
           @click="areaOpen = true"
         >
@@ -66,7 +72,8 @@ const context = computed(() => {
         </button>
         <button
           type="button"
-          class="button primary"
+          class="button"
+          :class="{ primary: commentPrimary }"
           :disabled="!marking.hasSelection || !store.active?.prototypeId"
           @click="marking.requestComment()"
         >
@@ -77,7 +84,7 @@ const context = computed(() => {
     <ElementListDialog v-if="listOpen" @close="listOpen = false" />
     <AreaDialog v-if="areaOpen" @close="areaOpen = false" />
     <div v-if="store.active?.newVersion" class="new-version" role="status">
-      <span>{{ t.browser.newVersion }}</span>
+      <span class="word">{{ t.browser.newVersion }}</span>
       <button type="button" class="button" @click="store.reload()">{{ t.browser.reload }}</button>
     </div>
   </div>
@@ -131,8 +138,10 @@ const context = computed(() => {
   font-variant-numeric: tabular-nums;
 }
 
+/* Ein Fehler beim Markieren ist rot mit Wort; Amber bleibt dem Status *braucht dich* (DESIGN.md, Clickdummy `.w-missing`). */
 .context.problem {
-  color: var(--amber);
+  color: var(--red);
+  font-weight: 600;
 }
 
 .marking-actions {
@@ -141,13 +150,24 @@ const context = computed(() => {
   margin-left: auto;
 }
 
+.marking-actions .button,
+.new-version .button {
+  min-height: 30px;
+  padding: 3px 10px;
+  font-size: var(--text-m);
+}
+
+/* Ein Hinweis, kein Status: Wort in Textfarbe (N7). */
 .new-version {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-left: auto;
-  color: var(--amber);
   font-size: var(--text-m);
+}
+
+.new-version .word {
+  font-weight: 600;
 }
 
 .modes button[aria-pressed='true'] {

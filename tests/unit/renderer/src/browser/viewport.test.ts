@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { frameOf, readCustomViewport, scalePercent } from '@src/renderer/src/browser/viewport'
+import { frameOf, presetOf, readCustomViewport, scalePercent } from '@src/renderer/src/browser/viewport'
 import { DEFAULT_VIEWPORT, viewportSize } from '@src/shared/browser'
 
 describe('Viewport: Rahmen der Seite in der Fläche (design-studio/12)', () => {
@@ -74,5 +74,14 @@ describe('Viewport: eigene Größe (design-studio/12)', () => {
       ['abc', '800']
     ] as const)
       expect(readCustomViewport(width, height), `${width} × ${height}`).toBe('out-of-range')
+  })
+})
+
+describe('Viewport einer Rückmeldung als Wort (Clickdummy C10)', () => {
+  it('nennt das Preset nur bei genau passender Größe', () => {
+    expect(presetOf({ width: 1440, height: 900 })).toBe('desktop')
+    expect(presetOf({ width: 390, height: 844 })).toBe('mobile')
+    expect(presetOf({ width: 768, height: 1024 })).toBe('tablet')
+    expect(presetOf({ width: 1440, height: 901 })).toBeUndefined()
   })
 })

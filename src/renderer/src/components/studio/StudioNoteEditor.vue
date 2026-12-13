@@ -7,6 +7,8 @@
  */
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import { MAX_COMMENT, commentOf } from '../../../../shared/studio/note'
+import { roleWord } from '../../browser/marking'
+import { presetOf } from '../../browser/viewport'
 import { useMessages } from '../../composables/use-i18n'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import StudioNoteConflict from './StudioNoteConflict.vue'
@@ -31,8 +33,20 @@ const target = computed(() => {
   if (!now) return ''
   if (now.area) return words.value.editor.areaAt(now.area.width, now.area.height, now.area.x, now.area.y)
   return (now.targets ?? [])
-    .map(({ role, name }) => (name ? words.value.editor.targetNamed(role, name) : role))
+    .map(({ role, name }) => {
+      const word = roleWord(t.value.browser.marking.roles, role)
+      return name ? words.value.editor.targetNamed(word, name) : word
+    })
     .join(', ')
+})
+/** „Desktop · 1440 × 900“ bei einem Preset, sonst nur die Größe (Clickdummy C10). */
+const viewport = computed(() => {
+  const size = fields.value?.viewport
+  if (!size) return ''
+  const words = t.value.browser.viewport
+  const preset = presetOf(size)
+  const text = words.size(size.width, size.height)
+  return preset ? `${words[preset]} · ${text}` : text
 })
 const reason = computed(() => {
   const why = store.problem
@@ -41,7 +55,8 @@ const reason = computed(() => {
   return reasons[why] ?? t.value.studio.reasons.other
 })
 const nextReview = computed(() => (editing.value?.review === 'resolved' ? 'open' : 'resolved'))
-const canSave = computed(() => commentOf(text.value) !== undefined && !store.saving)
+/** Bei „Inzwischen geändert“ oder „gelöscht“ lehnte der Stand das Speichern schon ab: dann zählt der Weg der Ablehnung (C10). */
+const canSave = computed(() => commentOf(text.value) !== undefined && !store.saving && !store.conflict)
 
 onMounted(async () => {
   await nextTick()
@@ -67,7 +82,7 @@ function keydown(event: KeyboardEvent): void {
       <dt>{{ words.editor.route }}</dt>
       <dd class="mono">{{ fields.route }}</dd>
       <dt>{{ words.editor.viewport }}</dt>
-      <dd>{{ t.browser.viewport.size(fields.viewport.width, fields.viewport.height) }}</dd>
+      <dd>{{ viewport }}</dd>
       <dt>{{ words.editor.target }}</dt>
       <dd>{{ target || '–' }}</dd>
     </dl>
@@ -86,16 +101,22 @@ function keydown(event: KeyboardEvent): void {
     />
     <span v-if="reason" class="reason" role="alert" data-note-problem>{{ reason }}</span>
     <span class="chars">{{ words.editor.chars(text.length) }}</span>
-    <div class="actions">
-      <template v-if="editing">
-        <button type="button" class="button" @click="store.setReview(editing.id, nextReview)">
-          {{ nextReview === 'open' ? words.reopen : words.resolve }}
-        </button>
-        <button type="button" class="button danger" @click="store.remove(editing.id)">{{ words.delete }}</button>
-      </template>
-      <span class="grow" />
+    <div v-if="editing" class="actions">
+      <button type="button" class="button" @click="store.setReview(editing.id, nextReview)">
+        {{ nextReview === 'open' ? words.reopen : words.resolve }}
+      </button>
+      <button type="button" class="button" @click="store.remove(editing.id)">{{ words.delete }}</button>
+    </div>
+    <div class="actions end">
       <button type="button" class="button" @click="store.cancel()">{{ words.editor.cancel }}</button>
-      <button type="button" class="button primary" :disabled="!canSave" data-note-save @click="store.save()">
+      <button
+        type="button"
+        class="button"
+        :class="{ primary: !store.conflict }"
+        :disabled="!canSave"
+        data-note-save
+        @click="store.save()"
+      >
         {{ words.editor.save }}
       </button>
     </div>
@@ -123,8 +144,8 @@ function keydown(event: KeyboardEvent): void {
   gap: 6px;
 }
 
-.grow {
-  flex: 1;
+.actions.end {
+  justify-content: flex-end;
 }
 
 .comment-field {
@@ -139,7 +160,7 @@ function keydown(event: KeyboardEvent): void {
 }
 
 .reason {
-  color: var(--text);
+  color: var(--red);
   font-size: var(--text-s);
   font-weight: 600;
 }
