@@ -64,7 +64,7 @@ Entwickler, die Git kennen (I13). Sie arbeiten oft mit Claude-Sessions im selben
 
 ## Offene Fragen
 
-- Wie Rückfragen aussehen; klärt der Clickdummy. Entschieden sind Anordnung (I17), Löschen (I19), Force Push (I22) und Konflikte (I23).
+- Ob „Auschecken“ eines Remote-Branches `git switch --track` nutzen darf (Upstream in `.git/config`); klärt das ADR (Ticket 02). Der Clickdummy ist abgenommen (Ticket 03), die Rückfragen bleiben wie dort gebaut.
 
 ## Tickets
 

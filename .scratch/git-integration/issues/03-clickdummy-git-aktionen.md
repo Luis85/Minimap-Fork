@@ -4,16 +4,20 @@
 
 **Type:** prototype
 
-**Status:** claimed
+**Status:** resolved
 
 ## Abnahmekriterien
 
-- [ ] Der Clickdummy unter `.scratch/git/prototype/git-leiste/` (oder eine Kopie unter `.scratch/git-integration/prototype/`) zeigt alle Aktionen aus I3–I15 mit Hash-Einstiegen und README.
-- [ ] Die Rückfragen für laufende Sessions (I4), riskante Aktionen (I5), Stash beim Wechsel (I11), Divergenz beim Pull (I8) und Konflikte (I9) sind durchklickbar.
-- [ ] Das aufklappende Terminal bei einer Anmeldeabfrage (I6) und „Stand: vor …“ (I7) sind zu sehen.
-- [ ] Die offenen Fragen der Spec (Diff- und Branch-Farben, Ort der Knöpfe) sind entschieden und in der Spec festgehalten.
+- [x] Der Clickdummy unter `.scratch/git/prototype/git-leiste/` (oder eine Kopie unter `.scratch/git-integration/prototype/`) zeigt alle Aktionen aus I3–I15 mit Hash-Einstiegen und README.
+- [x] Die Rückfragen für laufende Sessions (I4), riskante Aktionen (I5), Stash beim Wechsel (I11), Divergenz beim Pull (I8) und Konflikte (I9) sind durchklickbar.
+- [x] Das aufklappende Terminal bei einer Anmeldeabfrage (I6) und „Stand: vor …“ (I7) sind zu sehen.
+- [x] Die offenen Fragen der Spec (Diff- und Branch-Farben, Ort der Knöpfe) sind entschieden und in der Spec festgehalten.
 
 Entscheidungen in [`../spec.md`](../spec.md).
+
+## Answer
+
+Der [Clickdummy](../prototype/git-aktionen/clickdummy.html) ist am 2026-12-13 abgenommen (Kopie unter `.scratch/git-integration/prototype/git-aktionen/`, [README](../prototype/git-aktionen/README.md)). Entschieden in der Spec: Anordnung C (I17), Branches als Mischung (I18), Löschen (I19), Diff-Farben Grün/Rot (I20), Branch-Linien als Stufentöne (I21), „Force Push“ (I22), Konflikte nach dem Pull (I23), „Stashen & wechseln“ (I24); die übrigen Rückfragen bleiben wie gebaut. Offen für das ADR (Ticket 02): `switch --track` beim Auschecken eines Remote-Branches.
 
 ## Comments
 
@@ -24,3 +28,4 @@ Entscheidungen in [`../spec.md`](../spec.md).
 - 2026-12-13, Runde 3b: Mischung nach Wunsch des Nutzers gebaut und als Standard gesetzt: lokale Branches direkt im Menü unter dem Branch-Namen (mit ↑↓), „Remote-Branches“ öffnet die Tabelle der Branches auf origin im Feld.
 - 2026-12-13, Runde 3c: Mischung entschieden (I18). Löschen: Mülleimer vor lokalen Branches im Menü, „Löschen“ neben „Auschecken“ bei Remote-Branches (I19). Tickets 02 und 11 ergänzt.
 - 2026-12-13, Runde 3d: Diff-Farben Grün/Rot entschieden (I20), jetzt Standard im Clickdummy; Kriterium in git/06 ergänzt. Branch-Linien bleiben Stufentöne wie in git/06 (I21). Knopf „Force Push“ statt „Mit --force-with-lease pushen“ (I22). Konflikte nach dem Pull wie gebaut (I23). Knopf „Stashen & wechseln“ (I24).
+- 2026-12-13: Vom Nutzer abgenommen; Rückfragen für Verwerfen und Löschen auf origin bleiben wie gebaut. Nur in Screenshots geprüft, nicht live durchgeklickt.
