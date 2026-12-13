@@ -1,4 +1,5 @@
 ---
+stage: verify
 references:
   - .scratch/suche/specs/app-suche.md
   - .scratch/app-rahmen/issues/31-seitenleiste-unter-der-titelzeile.md
@@ -20,11 +21,17 @@ references:
 
 ## Abnahmekriterien
 
-- [ ] Über dem Datei-Baum steht kein Feld und kein Knopf „Datei suchen“ mehr; die Texte `searchFile` und `searchFileShortcut` sind aus beiden Katalogen entfernt.
-- [ ] „Alle zuklappen“ steht im Reiter „Files“ oben rechts in derselben Zeile und Gestalt wie im Reiter „Work“.
-- [ ] Der Hinweis „Ordner werden gelesen …“ erscheint weiter über dem Baum, solange gelesen wird.
-- [ ] `/` irgendwo im Reiter „Files“, auch auf einer Zeile des Baums, öffnet die Suche mit „Dateien“; nicht beim Tippen in einem Feld (Unit-Test).
-- [ ] Mod+P und „Datei suchen …“ im Menü öffnen die Suche weiter mit „Dateien“ (E2E).
-- [ ] Unit- und E2E-Tests, die den Knopf erwarteten, sind angepasst.
+- [x] Über dem Datei-Baum steht kein Feld und kein Knopf „Datei suchen“ mehr; die Texte `searchFile` und `searchFileShortcut` sind aus beiden Katalogen entfernt.
+- [x] „Alle zuklappen“ steht im Reiter „Files“ oben rechts in derselben Zeile und Gestalt wie im Reiter „Work“.
+- [x] Der Hinweis „Ordner werden gelesen …“ erscheint weiter über dem Baum, solange gelesen wird.
+- [x] `/` irgendwo im Reiter „Files“, auch auf einer Zeile des Baums, öffnet die Suche mit „Dateien“; nicht beim Tippen in einem Feld (Unit-Test).
+- [x] Mod+P und „Datei suchen …“ im Menü öffnen die Suche weiter mit „Dateien“ (E2E).
+- [x] Unit- und E2E-Tests, die den Knopf erwarteten, sind angepasst.
 
 ## Comments
+
+**2026-12-13, Umsetzung (Branch `worktree-app-rahmen-63-files-ohne-suche`):**
+
+- `ExplorerSearchHeader.vue` heißt jetzt `ExplorerHeader.vue` und trägt nur noch den Platz `tools` (oben rechts, Gestalt wie `.tools` in `SessionTree.vue`) und den Ladehinweis. `/` im Datei-Baum springt nicht mehr per Tippen (`jumpsByTyping` in `explorer/explorer-navigation.ts`), die Seitenleiste öffnet damit die Suche mit „Dateien“.
+- Geprüft: alle Schritte von `npm run check` grün (deps, format, typecheck, oxlint, Unit-Tests 9565 bestanden, build, budget, quality), `npm run quality:change` ohne neuen oder verschlechterten Befund. **Abweichung:** `eslint .` lief in `npm run check` auf diesem Rechner aus dem Speicher (rund 3 GB frei, bekannt); ESLint lief deshalb mit `--max-old-space-size=3072` nur über die geänderten Dateien, ohne Befund. Den vollen ESLint-Lauf deckt die CI.
+- E2E (Stufe fake, gefiltert): `18-datei-suchen` (4 Fälle, darunter `/` im Baum und „Datei suchen …“ im Menü) und der Fall aus `03-explorer-loeschen` bestanden, unter Linux. Mod+P selbst prüft die E2E nur über den Menüeintrag mit seinem Kürzel; echte Tasten erreichen das Menü von macOS nicht. Nicht von Hand in der laufenden App angesehen.
