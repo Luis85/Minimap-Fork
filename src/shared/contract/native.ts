@@ -73,6 +73,7 @@ const overview = v.object({ ...sessionList.entries, reason: v.optional(nativeRea
 const draft = v.strictObject({
   sessionId,
   commandId: identifier,
+  expectedSequence: v.optional(sequence),
   options,
   planAction: v.optional(planAction),
   planAt: v.optional(sequence),

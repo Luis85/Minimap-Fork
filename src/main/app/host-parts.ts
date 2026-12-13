@@ -7,6 +7,7 @@
 import { inboxTray } from '../adapters/electron/inbox-tray'
 import { notifyInbox } from '../adapters/electron/inbox-notice'
 import { inboxHost } from '../adapters/app-data/inbox-host'
+import { imageNetwork } from '../adapters/node-https/image'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
@@ -57,6 +58,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
       process.arch === 'x64' && {
         directTerminal: (settings) => codexTerminal(settings, executable, () => platform.shellTerminal().env)
       }),
+    imageNetwork,
     files: environmentFiles,
     browserHost: (log, consoleLine) =>
       electronBrowserHost({

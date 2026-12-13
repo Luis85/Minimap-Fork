@@ -12,20 +12,15 @@ import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { contextFailure, readAttachments } from '../sessions/native-references'
 import { nextOptions } from '../sessions/native-options'
-import { advanceQueue, canPrepare, capture, consume, canSteer, queueReady } from '../sessions/native-queue'
+import * as messages from '../sessions/native-queue'
 import { planMonitor, beginPlan, rejectPlan } from '../sessions/native-plan'
 import { api } from '../app/api'
-import { useNativeChatStore } from '../stores/native-chat'
+import { useNativeChatStore, type Draft } from '../stores/native-chat'
+import { useMarkdownHandoffStore } from '../stores/markdown-handoff'
 import { useNativeDraft } from './use-native-draft'
 import { useNativeStream } from './use-native-stream'
 
 type Conversation = InferOutput<typeof conversation>
-
-function confirmedRun(value: Conversation, commandId: string, latest: NativeSnapshot | undefined) {
-  const state = value.snapshot
-  if (state !== latest || state.phase !== 'active' || state.pending.length || state.control) return null
-  return value.history.at(-1)?.commandId === commandId ? state.runId : null
-}
 
 export const queueActions: InjectionKey<{
   send(): void
@@ -140,6 +135,7 @@ function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) =
 export function useNativeChat(sessionId: SessionId) {
   const store = useNativeChatStore()
   const draft = store.draftFor(sessionId)
+  const handoff = useMarkdownHandoffStore()
   const { queue } = draft
   let disposed = false
   const feed = useConversation(sessionId, observed)
@@ -159,13 +155,19 @@ export function useNativeChat(sessionId: SessionId) {
     !queue.sending &&
     !disconnected.value &&
     !feed.persisted.conflict.value
-  const canSend = computed(() => status.value === 'free' && available() && canPrepare(draft, capabilities.value))
+  const canSend = computed(
+    () =>
+      status.value === 'free' &&
+      available() &&
+      (!draft.review || draft.review.state === 'ready') &&
+      messages.canPrepare(draft, capabilities.value)
+  )
   function pause() {
     queue.waiting = null
   }
   function observed(event?: NativeEvent) {
     if (!event || disconnected.value) return pause()
-    const after = advanceQueue(queue, event)
+    const after = messages.advanceQueue(queue, event)
     if (after) void sendQueued(after)
   }
   watch(
@@ -217,41 +219,50 @@ export function useNativeChat(sessionId: SessionId) {
   function rejected(cause: NativeReason, requested: NonNullable<typeof draft.options>) {
     reason.value = cause
     refused.value = true
-    const confirmed = snapshot.value?.lastRun?.config.profile === 'approval' ? 'approval' : 'read-only'
     contextProblem.value = draft.references.length ? contextFailure(cause) : undefined
     profileRefused.value =
-      !contextProblem.value && (requested.profile === 'approval' || requested.profile !== confirmed)
+      !contextProblem.value &&
+      requested.profile !== 'read-only' &&
+      (cause === 'permission-required' || cause === 'unsupported')
     if (profileRefused.value && draft.options === requested) {
-      requested.profile = requested.profile === 'read-only' ? 'read-only' : confirmed
+      requested.profile = 'read-only'
       delete requested.shell
     }
   }
-  async function sendMessage(message: ReturnType<typeof capture>, commandId: string, after?: NativeDraft['after']) {
-    const { text, quote, attachments, options, references } = message
+  async function sendMessage(
+    message: ReturnType<typeof messages.capture>,
+    commandId: string,
+    after?: NativeDraft['after'],
+    review?: Draft['review']
+  ) {
+    const { attachments } = message
+    const pending = review && { review, unchanged: messages.captureContext(draft, attachments) }
+    const input = messages.createNativeInput(sessionId, commandId, message, after)
     const contents = await readAttachments(attachments)
     if ('reason' in contents) return { reason: 'invalid' } as const
+    if (message.planAction && draft.plan?.commandId !== commandId) return { reason: 'busy' } as const
     if (disposed || feed.observing.value || disconnected.value || status.value !== 'free')
       return { reason: 'busy' } as const
-    if (message.planAction && draft.plan?.commandId !== commandId) return { reason: 'busy' } as const
-    if (queue.sending && !queueReady(message, draft.options, !!after)) return { reason: 'permission-required' } as const
-    return store.start({
-      ...(message.planAction ? { planAction: message.planAction, planAt: message.planAt } : {}),
-      ...(attachments.length ? { attachments: contents.value } : {}),
-      ...(after ? { after } : {}),
-      sessionId,
-      commandId,
-      prompt: text,
-      options: { ...options },
-      references: [
-        ...references.map((item) => ({ ...item })),
-        ...(quote ? [{ kind: 'quote' as const, text: quote }] : [])
-      ]
-    })
+    if (queue.sending && !messages.queueReady(message, draft.options, !!after))
+      return { reason: 'permission-required' } as const
+    if (attachments.length) input.attachments = contents.value
+    if (!pending) return store.start(input)
+    return handoff.send(
+      input,
+      pending.review,
+      () => snapshot.value,
+      () =>
+        !disposed &&
+        !feed.observing.value &&
+        !disconnected.value &&
+        !feed.persisted.conflict.value &&
+        pending.unchanged()
+    )
   }
   async function steer() {
     const state = snapshot.value
     if (!available() || state?.phase !== 'active' || state.pending.length || state.control) return false
-    if (capabilities.value?.features.steer !== 'confirmed' || !canSteer(draft)) return false
+    if (capabilities.value?.features.steer !== 'confirmed' || !messages.canSteer(draft)) return false
     const text = draft.text
     pause()
     busy.value = true
@@ -268,7 +279,14 @@ export function useNativeChat(sessionId: SessionId) {
   }
   async function sendQueued(after?: NativeDraft['after']) {
     const item = queue.items[0]
-    if (!item || !queueReady(item, draft.options, !!after) || status.value !== 'free' || !available()) return
+    if (
+      draft.review ||
+      !item ||
+      !messages.queueReady(item, draft.options, !!after) ||
+      status.value !== 'free' ||
+      !available()
+    )
+      return
     // Erst ein ausdrücklich wiederholter, unbestätigter Start erhält eine neue ID.
     if (queue.failed) item.id = crypto.randomUUID()
     const commandId = item.id
@@ -284,7 +302,7 @@ export function useNativeChat(sessionId: SessionId) {
       queue.items.shift()
       feed.reset(result.value)
       if (!disposed && item.options.profile === 'read-only' && queue.items[0]?.options.profile === 'read-only')
-        queue.waiting = confirmedRun(result.value, commandId, snapshot.value)
+        queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
     } catch {
       queue.failed = true
       feed.disconnected.value = true
@@ -297,10 +315,15 @@ export function useNativeChat(sessionId: SessionId) {
     const saved = await feed.persisted.commit()
     return saved && draft.plan?.commandId === id && options === draft.options
   }
-  async function submit(implement = false) {
+  function submissionOptions(implement: boolean) {
     if (!draft.options || !available() || status.value !== 'free' || (!implement && !canSend.value)) return
-    const options = draft.options
-    const message = capture(draft, options)
+    if (draft.review && (implement || draft.planning)) return
+    return draft.options
+  }
+  async function submit(implement = false) {
+    const options = submissionOptions(implement)
+    if (!options) return
+    const message = messages.capture(draft, options)
     const commandId = crypto.randomUUID()
     if (implement || draft.planning) {
       if (!beginPlan(draft, message, commandId, implement, capabilities.value)) return
@@ -310,11 +333,11 @@ export function useNativeChat(sessionId: SessionId) {
     busy.value = true
     try {
       if (message.planAction && !(await planSaved(commandId, options))) return
-      const result = await sendMessage(message, commandId)
+      const result = await sendMessage(message, commandId, undefined, draft.review)
       if ('reason' in result) return rejected(result.reason, options)
       reason.value = undefined
       refused.value = false
-      if (!implement) consume(draft, message)
+      if (!implement) messages.consume(draft, message)
       if (draft.options === options && options.profile === 'workspace') options.profile = 'read-only'
       feed.reset(result.value)
     } catch {

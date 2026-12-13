@@ -22,7 +22,7 @@ export function useNativeDraft(sessionId: SessionId) {
 
   function flush(): Promise<void> | undefined {
     if (saving) return saving
-    if (!dirty || !ready || conflict.value) return
+    if (!dirty || !ready || conflict.value || draft.review) return
     saving = writeDraft().finally(() => {
       saving = undefined
       if (dirty) void flush()
@@ -30,7 +30,7 @@ export function useNativeDraft(sessionId: SessionId) {
     return saving
   }
   async function commit() {
-    if (!ready || disposed || conflict.value) return false
+    if (!ready || disposed || conflict.value || draft.review) return false
     schedule()
     await flush()
     if (saving) await saving
@@ -64,16 +64,20 @@ export function useNativeDraft(sessionId: SessionId) {
   }
   function choose(useStored: boolean) {
     if (!conflict.value) return
-    if (useStored) restoreComposer(draft, conflict.value)
+    if (useStored) {
+      delete draft.review
+      restoreComposer(draft, conflict.value)
+    }
     conflict.value = undefined
     schedule()
   }
   function schedule() {
-    dirty = !!saving || draftContent(snapshotDraft(draft)) !== saved
+    // Ein Review darf nach einem Neustart nicht ohne seine flüchtige Versionsprüfung senden.
+    dirty = !draft.review && (!!saving || draftContent(snapshotDraft(draft)) !== saved)
     clearTimeout(timer)
     if (dirty && ready && !conflict.value) timer = setTimeout(() => void flush(), 180)
   }
-  watch(() => snapshotDraft(draft), schedule)
+  watch(() => (draft.review ? undefined : snapshotDraft(draft)), schedule)
   useDomEvent('window', 'pagehide', () => void flush())
   onScopeDispose(() => {
     disposed = true

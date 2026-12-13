@@ -6,17 +6,19 @@
 import { createApi } from '../../src/shared/contract/client'
 import { createSampleTransport, type WebView } from './sample-data'
 
-const view: WebView = new URLSearchParams(location.search).get('view') === 'start' ? 'start' : 'environment'
-
-const fake = createSampleTransport(view)
-if (new URLSearchParams(location.search).get('view') === 'mixed') {
+const query = new URLSearchParams(location.search)
+const requestedView = query.get('view')
+const view: WebView = requestedView === 'start' ? 'start' : 'environment'
+const language = query.get('language') === 'en' ? 'en' : 'de'
+const fake = createSampleTransport(view, language)
+if (requestedView === 'mixed') {
   const { mixedSessions } = await import('./native-overview')
-  mixedSessions(fake)
+  mixedSessions(fake, fake.nativeReviewSent)
 }
 window.minimap = { ...createApi(fake.transport), pathOfFile: () => '' }
 
 // Erst jetzt: `app/api.ts` liest `window.minimap` beim Laden.
-if (new URLSearchParams(location.search).get('view') === 'native') {
+if (requestedView === 'native') {
   if (new URLSearchParams(location.search).has('preview')) {
     const { previewSession } = await import('./native-preview')
     previewSession(fake)

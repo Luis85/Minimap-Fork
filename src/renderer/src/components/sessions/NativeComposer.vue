@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import { ArrowUp, Plus, Square } from '@lucide/vue'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
@@ -13,7 +13,8 @@ import NativeSkillText from './NativeSkillText.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
-import { imageFile, officeFile } from '../../../../shared/sessions/native-context'
+import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
+import { imageFile } from '../../../../shared/sessions/native-context'
 
 const props = defineProps<{
   sessionId: SessionId
@@ -40,7 +41,7 @@ const addTitle = computed(() => (skills.value ? t.value.addBoth : t.value.files 
 const addControls = computed(() => (query.value ? listId : undefined))
 const activeOption = computed(() => (matches.value.length ? listId + '-' + active.value : undefined))
 const imageWarning = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
-const converted = computed(() => draft.attachments.some((file) => officeFile.test(file.name)))
+const discardBlocked = computed(() => props.busy || draft.review?.state === 'pending')
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 const placeholder = computed(() =>
@@ -75,7 +76,6 @@ function openPicker(tab: 'files' | 'skills') {
   void nextTick(() => references.value?.focus())
 }
 const picker = useTemplateRef('picker')
-const collision = computed(() => draft.collisions[0])
 function picked() {
   const input = picker.value
   if (input?.files?.length) {
@@ -86,6 +86,13 @@ function picked() {
 }
 const waiting = computed(() => props.snapshot?.phase === 'active' && props.snapshot.pending.length > 0)
 const focus = () => field.value?.focus()
+watch(
+  () => field.value && props.activePane && draft.review,
+  (review) => {
+    if (review && review.state === 'ready') focus()
+  },
+  { immediate: true, flush: 'post' }
+)
 function togglePicker() {
   if (!problem.value && query.value) {
     dismiss()
@@ -101,12 +108,18 @@ function enter(event: KeyboardEvent) {
   }
   if (event.key !== 'Enter' || event.shiftKey) return
   event.preventDefault()
-  emit('submit')
+  if (props.canSend) emit('submit')
 }
 function leave(event: FocusEvent) {
   const form = event.currentTarget
   if (form instanceof HTMLElement && event.relatedTarget instanceof Node && form.contains(event.relatedTarget)) return
   dismiss()
+}
+function discardHandoff() {
+  if (!draft.review || discardBlocked.value) return
+  delete draft.review
+  draft.text = ''
+  focus()
 }
 function settle(replace: boolean) {
   resolveCollision(replace)
@@ -154,17 +167,20 @@ function removeFromMessage(index: number) {
     <p v-else-if="imageWarning" role="alert">
       {{ t.noImages }}
     </p>
-    <div v-if="collision" class="collision">
-      <span role="alert">{{ collision.name }} · {{ t.collision }}</span>
-      <button type="button" class="button" @click="settle(false)">{{ t.keep }}</button>
-      <button type="button" class="button" @click="settle(true)">{{ t.replace }}</button>
-    </div>
-    <div v-if="converted" class="hint">{{ t.converted }}</div>
+    <NativeAttachmentNotices :collision="draft.collisions[0]" :attachments="draft.attachments" @resolve="settle" />
     <div v-if="draft.quote" class="quote">
       <span class="truncate">{{ draft.quote }}</span>
       <button type="button" class="button quiet" @click="clearQuote">{{ messages.nativeChat.remove }}</button>
     </div>
     <NativeDraftReferences :session-id="sessionId" @remove="removeFromMessage" />
+    <div v-if="draft.review" class="quote review-draft">
+      <span role="status"
+        >{{ messages.reviewHandoff.draft[draft.review.state] }} · <bdi>{{ draft.review.path }}</bdi></span
+      >
+      <button type="button" class="button quiet discard-handoff" :disabled="discardBlocked" @click="discardHandoff">
+        {{ messages.reviewHandoff.discard }}
+      </button>
+    </div>
     <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
     <div class="editor">
       <textarea
@@ -248,6 +264,10 @@ function removeFromMessage(index: number) {
   </form>
 </template>
 <style scoped>
+.review-draft {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
 form {
   --input-gap: 12px;
   padding: var(--input-gap) 11px 8px;
@@ -343,20 +363,6 @@ textarea::placeholder,
 }
 .actions .add {
   margin-right: auto;
-}
-.hint,
-.collision {
-  font-size: var(--text-m);
-  color: var(--muted);
-  padding: 4px;
-  overflow-wrap: anywhere;
-}
-.collision {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  flex-wrap: wrap;
 }
 .quote span {
   flex: 1;

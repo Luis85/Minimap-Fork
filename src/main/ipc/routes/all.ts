@@ -18,6 +18,7 @@ import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation
 import type { ClaudeReady, ClaudeStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentOpener } from '../../environment'
+import type { ImageNetwork } from '../../ports/image-network'
 import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -87,6 +88,7 @@ export interface RouteDependencies {
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
+  imageNetwork: ImageNetwork
   gitFiles: GitFiles
   /** `git` für den Zustand des Checkouts (ADR 0017). */
   gitCli: GitCli
@@ -290,6 +292,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         previews: parts.previews
       }),
       routePreview(router, {
+        imageNetwork: parts.imageNetwork,
+        settings: parts.settings,
+        appData,
         host,
         files,
         registry,

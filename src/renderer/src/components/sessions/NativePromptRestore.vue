@@ -24,7 +24,7 @@ function useText() {
 function restore(text: string, retry: boolean, source: EventTarget | null) {
   pending.value = { text, retry, source }
   const draft = props.draft
-  if (draft.text || draft.references.length || draft.quote || draft.attachments.length) {
+  if (draft.review || draft.text || draft.references.length || draft.quote || draft.attachments.length) {
     void nextTick(() => cancel.value?.focus())
   } else useText()
 }

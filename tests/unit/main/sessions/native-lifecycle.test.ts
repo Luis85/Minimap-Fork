@@ -161,12 +161,13 @@ it('bindet Folgeaufträge an einen konkreten Abschluss und blockiert die Wiederh
   const runId = item.snapshot.lastRun!.runId
   const after = { runId, sequence: item.snapshot.sequence }
   const next = { ...draft, commandId: 'two', after }
+  expect(await item.start({ ...next, expectedSequence: after.sequence - 1 })).toEqual({ reason: 'busy' })
   expect(await item.start({ ...next, options: { ...draft.options, profile: 'workspace' } })).toEqual({
     reason: 'unsupported'
   })
   expect(await item.start({ ...next, after: { runId, sequence: 1 } })).toEqual({ reason: 'wrong-run' })
   expect(await item.start(next)).toHaveProperty('value')
-  expect(await item.start(next)).toHaveProperty('value')
+  expect(await item.start({ ...next, expectedSequence: after.sequence })).toHaveProperty('value')
   expect(await item.start({ ...next, commandId: 'three' })).toHaveProperty('reason')
   expect(start).toHaveBeenCalledTimes(2)
 })

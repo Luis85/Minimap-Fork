@@ -6,7 +6,7 @@ import { settingDefaults } from '../../src/shared/settings'
 import type { FakeTransport } from '../support/fake-transport'
 
 /** Eine App-Daten-Ablage im Testfenster überlebt den Neuaufbau der Seite. */
-export function mixedSessions(fake: FakeTransport) {
+export function mixedSessions(fake: FakeTransport, sent?: () => void) {
   const { native, app, newSession, settings } = contract
   const { answer, emit } = fake
   const cwd = '/beispiel/nordlicht'
@@ -93,11 +93,36 @@ export function mixedSessions(fake: FakeTransport) {
       if (!created || typeof input === 'string' || input.folder !== 'linked') return { reason: 'missing-folder' }
       activeFolder = names.path
     }
-    const id = typeof input === 'string' ? input : input.providerId
-    value.snapshot.providerId = id
-    sessionStorage.setItem('provider', id)
+    const provider = typeof input === 'string' ? input : input.providerId
+    value.snapshot.providerId = provider
+    sessionStorage.setItem('provider', provider)
+    if (sent) {
+      sessionStorage.setItem('agent', 'Simulierte Überarbeitung')
+      emit(native.overviewChanged, overview())
+    }
     return { value }
   })
+  if (sent) {
+    answer(native.list, () => ({ value: sessionStorage.getItem('agent') ? [value.snapshot] : [] }))
+    answer(native.start, ({ prompt, commandId, sessionId, expectedSequence }) => {
+      if (sessionId !== id || expectedSequence !== value.snapshot.sequence) return { reason: 'wrong-run' as const }
+      const event = () => ({ sessionId, runId: commandId, sequence: ++value.snapshot.sequence })
+      const config = { model: 'demo', cwd, effort: null, profile: 'read-only' }
+      value.history.push(
+        v.parse(conversation.entries.history.item, {
+          commandId,
+          prompt,
+          events: [
+            { ...event(), kind: 'started', config },
+            { ...event(), kind: 'text-delta', text: 'Simulierte Änderung am Pegelbuch' },
+            { ...event(), kind: 'completed' }
+          ]
+        })
+      )
+      sent()
+      return { value }
+    })
+  }
   answer(native.rename, ({ name }) => {
     sessionStorage.setItem('agent', name)
     emit(native.overviewChanged, overview())

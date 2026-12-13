@@ -22,6 +22,8 @@ export const gitOutput = (stdout: string, exitCode = 0): GitRun => ({ stdout, st
 /** Jeder Befehl des Ports genau einmal; fehlt einer, scheitert das Übersetzen. */
 const WORKTREE_COMMANDS = Object.keys({
   head: true,
+  headEntry: true,
+  readBlob: true,
   currentBranch: true,
   listBranches: true,
   addWorktree: true,

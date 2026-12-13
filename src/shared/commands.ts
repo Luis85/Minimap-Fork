@@ -294,6 +294,9 @@ export const uiCommands = {
   'provider-third': { title: (m) => m.providerSettings.quick, keys: 'Mod+F8', scope: 'window' },
   // Die Suche (suche/02, Q13, Q20): auch auf der Startseite und vor dem Terminal; Strg+K der Shell geht dafür verloren.
   'app-search': { title: (m) => m.search.open, keys: 'Mod+K', scope: 'window' },
+  'link-open': { title: (m) => m.files.markdown.openHere },
+  'link-beside': { title: (m) => m.files.markdown.openBeside },
+  'link-background': { title: (m) => m.files.markdown.openBackground },
   'workspace-switcher': { title: (m) => m.workspace.switch, keys: 'Mod+Shift+L', scope: 'window' },
   'folder-recent': { title: (m) => m.environment.titleBar.folder.recent },
   'board-new-ticket': { title: (m) => m.workflow.board.newTicket, keys: 'N', scope: 'board' },
@@ -301,6 +304,11 @@ export const uiCommands = {
   'ticket-status': { title: (m) => m.workflow.statusMenu.label },
   // Die Suche mit „Sessions“ (suche/07, Q13); auf Board, Feature Backlog und Inbox der Filter der Seite.
   'sessions-search': { title: (m) => m.search.openSessions, keys: 'Mod+F', scope: 'window' },
+  'document-selection-close': { title: (m) => m.selectionActions.close, keys: 'Escape', scope: 'selection-actions' },
+  'document-selection': { title: (m) => m.selectionActions.title, keys: 'Alt+F10', scope: 'markdown' },
+  'document-find': { title: (m) => m.documentFind.title, keys: 'Mod+F', scope: 'markdown' },
+  'document-edit': { title: (m) => m.files.markdown.editBlock, keys: 'Mod+Shift+P', scope: 'window' },
+  'document-focus': { title: (m) => m.files.preview.focusMode, keys: 'Mod+Shift+Y', scope: 'window' },
   'native-find': { title: (m) => m.nativeChat.find, keys: 'Mod+F', scope: 'native-chat' },
   'features-search': { title: (m) => m.workflow.features.search, keys: 'Mod+F', scope: 'features' },
   'board-search': { title: (m) => m.workflow.board.search, keys: 'Mod+F', scope: 'board' },

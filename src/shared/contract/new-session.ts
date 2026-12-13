@@ -48,6 +48,7 @@ const worktreeRequest = schemaOf<WorktreeRequest>()(
 
 const newSessionRequest = schemaOf<NewSessionRequest>()(
   v.object({
+    remember: v.optional(v.literal(false)),
     folder: path,
     model,
     effort: v.optional(v.picklist(efforts)),

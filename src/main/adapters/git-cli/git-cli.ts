@@ -2,6 +2,8 @@
  * Adapter zum Port `ports/git-cli.ts`: die benannten Befehle (ADR 0016, 0017),
  * gestartet über die Plattform, die weiß, wo `git` liegt und wie es startet.
  */
+import { is } from 'valibot'
+import { markdownPath } from '../../../shared/markdown-draft'
 import { isSafeRefName } from '../../../shared/git/ref-name'
 import { MAX_DETAIL_COMMITS } from '../../../shared/git/worktree-details'
 import type { GitCli, GitRun } from '../../ports/git-cli'
@@ -44,6 +46,23 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
     status: (folder, purpose) =>
       inRepo(folder, purpose === 'removal' ? [...STATUS_ARGS, '--untracked-files=all'] : STATUS_ARGS),
     head: (repo) => inRepo(repo, ['rev-parse', '--verify', '--quiet', 'HEAD']),
+    headEntry: (repo, path) =>
+      is(markdownPath, path)
+        ? inRepo(repo, [
+            '--no-lazy-fetch',
+            '--no-replace-objects',
+            '--literal-pathspecs',
+            'ls-tree',
+            '-zl',
+            'HEAD',
+            '--',
+            path
+          ])
+        : Promise.resolve(REFUSED),
+    readBlob: (repo, object) =>
+      FULL_HASH.test(object)
+        ? inRepo(repo, ['--no-lazy-fetch', '--no-replace-objects', 'cat-file', 'blob', object])
+        : Promise.resolve(REFUSED),
     currentBranch: (repo) => inRepo(repo, ['symbolic-ref', '--quiet', '--short', 'HEAD']),
     listBranches: (repo) => inRepo(repo, ['for-each-ref', '--format=%(refname)', 'refs/heads']),
     addWorktree: (repo, { path, branch, base }, signal) =>

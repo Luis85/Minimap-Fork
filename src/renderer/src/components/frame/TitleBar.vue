@@ -28,6 +28,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useDialogsStore } from '../../stores/dialogs'
 import { keyLabel } from '../../../../shared/command-keys'
 import { commandKeys } from '../../../../shared/commands'
+import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useDrawerStore } from '../../stores/drawer'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewHistoryStore } from '../../stores/view-history'
@@ -43,6 +44,7 @@ const TitleAttention = defineAsyncComponent(() => import('./TitleAttention.vue')
 const SessionPreferences = defineAsyncComponent(() => import('../dialogs/SessionPreferences.vue'))
 const preferences = ref(false)
 const drawer = useDrawerStore()
+const focus = useDocumentFocusStore()
 const sidebar = useSidebarStore()
 const viewHistory = useViewHistoryStore()
 const dialogs = useDialogsStore()
@@ -52,10 +54,10 @@ const searchTitle = computed(() => t.value.search.openTitle(keyLabel(commandKeys
 /** Unter macOS steht das Menü in der Menüleiste des Systems, links die Ampel. */
 const mac = api.host.id === 'darwin'
 /** Zu sehen ist die Seitenleiste als Schublade (schmal) oder als Spalte (breit, nicht eingeklappt). */
-const sidebarExpanded = computed(() => (drawer.narrow ? drawer.visible : !sidebar.collapsed))
+const sidebarExpanded = computed(() => !focus.active && (drawer.narrow ? drawer.visible : !sidebar.collapsed))
 const drawerOpen = computed(() => drawer.visible || drawer.rightDrawerVisible)
 /** Die Spalte der Seitenleiste fehlt: Der linke Teil schrumpft auf seine Knöpfe. */
-const sidebarClosed = computed(() => !drawer.narrow && sidebar.collapsed)
+const sidebarClosed = computed(() => focus.active || (!drawer.narrow && sidebar.collapsed))
 const menuButton = useTemplateRef('menuButton')
 /** Ein Fenster ohne Fokus nimmt seine Titelzeile zurück. */
 const active = ref(true)

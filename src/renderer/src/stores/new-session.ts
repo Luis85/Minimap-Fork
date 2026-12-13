@@ -3,7 +3,6 @@ import { shallowReactive } from 'vue'
 import type { NewSessionRequest } from '../../../shared/new-session'
 import type { PaneId } from '../../../shared/pane'
 import type { StartSessionResult } from '../../../shared/session'
-import type { SessionProgress } from '../../../shared/session-progress'
 import type { TerminalSize } from '../../../shared/terminal'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -12,7 +11,7 @@ import { m } from '../composables/use-i18n'
 import { readableFailure } from '../errors/readable-error'
 import * as steps from '../sessions/start-steps'
 import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
-import { failedStart, progressed } from './new-session-outcome'
+import { failedStart, progressUpdate } from './new-session-outcome'
 import { createStartFollowUps } from './new-session-follow-ups'
 import { useDialogsStore } from './dialogs'
 import { useDrawerStore } from './drawer'
@@ -408,16 +407,17 @@ export const useNewSessionStore = defineStore('newSession', () => {
     void startNewSession(request, ticket)
   }
 
-  function showProgress(progress: SessionProgress): void {
-    if (progress.kind === 'stop') return
-    const state = terminals.newSession
-    if (state?.requestId !== progress.requestId) return
-    // Meldung und Antwort kommen auf getrennten Wegen: Was zum Kopieren und die
-    // letzte Ausgabe dürfen nach einem Fehler oder der Rückfrage noch kommen
-    // (worktree-management/25). Jeder neue Versuch hat eine eigene `requestId`;
-    // Schritte ändern am gescheiterten Aufbau nichts (`reach`).
-    if (state.failure && progress.kind === 'start') return
-    terminals.newSession = { ...state, build: progressed(state.build, progress, performance.now()) }
+  /** Die Übergabe gilt erst mit der ID der gestarteten Session, auch nach einer Rückfrage. */
+  function startHandoff(prompt: string, started: () => void): boolean {
+    if (dialogs.busy() || dialogs.question || isStarting() || !startup.requireClaude()) return false
+    const request: NewSessionRequest = { folder: '', name: '', permissionMode: 'manual', remember: false, prompt }
+    void startNewSessionNow(request, undefined, {
+      onStarted(id) {
+        showStartedSession(id, {})
+        started()
+      }
+    })
+    return true
   }
 
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
@@ -427,7 +427,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
       'new-session': () => void quickStart(true),
       'new-session-dialog': () => openDialog()
     }),
-    api.sessions.onProgress(showProgress),
+    api.sessions.onProgress((progress) => {
+      const next = progressUpdate(terminals.newSession, progress, performance.now())
+      if (next) terminals.newSession = next
+    }),
     api.newSession.onTerminalExit(({ requestId: id, exit }) => {
       const current = terminals.newSession
       if (current?.inTerminal && current.requestId === id && exit.kind === 'host-lost' && exit.restartBlocked)
@@ -453,6 +456,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     onTicketSessionStarted,
     onQuickStart,
     openDialog,
+    startHandoff,
     showAgent,
     submitDialog,
     resetChoices,

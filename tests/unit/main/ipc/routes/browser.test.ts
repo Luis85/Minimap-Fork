@@ -19,6 +19,8 @@ const dev = { kind: 'url', origin: 'http://localhost:5173', route: '/' } as cons
 function memoryAppData(): AppData {
   const files = new Map<string, Record<string, unknown>>()
   return {
+    inspect: vi.fn(),
+    removeHistoryVersion: vi.fn(),
     read: (file) => files.get(file),
     readChecked: (file) => ({ ok: true, value: files.get(file) }),
     setKey(file, key, value) {

@@ -42,7 +42,7 @@ export function acceptsPlan(entry: NativeEntry, draft: NativeDraft) {
 }
 /** Ein automatischer Folgeauftrag gehört genau zum beobachteten Abschluss. */
 export function checkCommand(entry: NativeEntry, draft: NativeDraft): NativeReply<Conversation> | undefined {
-  const { commandId: id, after, options } = draft
+  const { commandId: id, after, options, expectedSequence } = draft
   if (!acceptsPlan(entry, draft)) return { reason: 'invalid-input' }
   if (options.shell && options.profile !== 'approval') return { reason: 'unsupported' }
   const refusal = entry.refusals?.find((item) => item.commandId === id)
@@ -50,6 +50,9 @@ export function checkCommand(entry: NativeEntry, draft: NativeDraft): NativeRepl
   const turn = entry.conversation.history.find((item) => item.commandId === id)
   if (turn)
     return turn.events.some((event) => event.kind === 'started') ? { value: entry.conversation } : { reason: 'unclear' }
+  // Wiederholungen behalten ihr Ergebnis. Neue Reviewaufträge brauchen weiterhin denselben Stand.
+  if (expectedSequence !== undefined && expectedSequence !== entry.conversation.snapshot.sequence)
+    return { reason: 'busy' }
   if (!after) return
   if (options.profile !== 'read-only') return { reason: 'unsupported' }
   const { sequence, lastRun } = entry.conversation.snapshot

@@ -21,7 +21,7 @@ it('verwehrt fremden Fenstern und anderen Projektordnern den Zugriff', async ({ 
     b = page(2)
   const jobs = scheduledChecks({
     nativeSessions: sessions,
-    appData: { ...nativeAppData(), read: vi.fn(), setKey: vi.fn() },
+    appData: { inspect: vi.fn(), removeHistoryVersion: vi.fn(), ...nativeAppData(), read: vi.fn(), setKey: vi.fn() },
     registry: { environmentPages: () => [{ page: a, environment: { name: 'Root', path: root } }] },
     files: memoryFiles({
       '.scratch/tasks/issues/01-ready.md': '# 01: Bereit\n\n**Status:** ready-for-agent\n',

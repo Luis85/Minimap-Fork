@@ -12,6 +12,7 @@ import type { BrowserHost } from '../ports/browser-host'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
+import type { ImageNetwork } from '../ports/image-network'
 import type { AppData } from '../ports/app-data'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
@@ -31,6 +32,7 @@ export interface AppParts extends InboxPorts {
   browserHost(log: Logger, consoleLine: (tabId: string, line: string) => void): BrowserHost
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
+  imageNetwork: ImageNetwork
   platform: HostPlatform
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (technik/167). */
