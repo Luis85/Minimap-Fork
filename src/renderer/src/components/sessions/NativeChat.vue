@@ -66,6 +66,9 @@ const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
 const branch = ref<string>()
 const reviewing = ref<number>()
 const viewOnly = computed(() => observing.value || busy.value || disconnected.value)
+const fork = computed(() =>
+  branch.value && snapshot.value && !viewOnly.value ? { commandId: branch.value, snapshot: snapshot.value } : undefined
+)
 const findCount = computed(() => snapshot.value?.sequence ?? rows.length)
 const findKeys = commandKeys(api.host.id, 'native-find')
 const search = useTemplateRef('search')
@@ -73,11 +76,16 @@ const findButton = useTemplateRef('findButton')
 const promptRestore = useTemplateRef('promptRestore')
 const browsing = ref(false)
 const inspecting = computed(() => reviewing.value !== undefined || browsing.value)
+const showHistory = computed(() => browsing.value && reviewing.value === undefined)
 const ready = computed(() => !observing.value && status.value === 'free')
 const canFind = computed(() => !inspecting.value && rows.length > 0)
 const editable = computed(() => !observing.value && status.value !== 'ended')
 const skipHistory = computed(() => editable.value && rows.length > 0)
 const { searching, closeFind, find } = useNativeFind(history, canFind, search, findButton)
+function toggleFind() {
+  if (searching.value) closeFind()
+  else find()
+}
 function restorePrompt(text: string, retry: boolean, source: EventTarget | null) {
   promptRestore.value?.restore(text, retry, source)
 }
@@ -187,7 +195,7 @@ function quote(text: string) {
         :title="t.find + ' (' + keyLabel(findKeys) + ')'"
         :disabled="!canFind"
         :aria-expanded="searching"
-        @click="searching ? closeFind() : find()"
+        @click="toggleFind"
       >
         <AppIcon name="search" />
       </button>
@@ -211,15 +219,7 @@ function quote(text: string) {
         @review="inspect"
       />
     </div>
-    <NativeFork
-      v-if="branch && snapshot && !observing"
-      :command-id="branch"
-      :snapshot="snapshot"
-      :rows="rows"
-      :texts="texts"
-      :title="title"
-      @close="branch = undefined"
-    />
+    <NativeFork v-if="fork" v-bind="fork" :rows="rows" :texts="texts" :title="title" @close="branch = undefined" />
     <footer>
       <div class="column">
         <button v-if="!atEnd" type="button" class="button latest" @click="latest">{{ t.latest }}</button>
@@ -265,7 +265,7 @@ function quote(text: string) {
         <NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
       </div>
     </footer>
-    <ProfileHistory v-if="browsing && reviewing === undefined" :session-id="sessionId" @close="leaveHistory" />
+    <ProfileHistory v-if="showHistory" :session-id="sessionId" @close="leaveHistory" />
     <NativeReview
       v-if="reviewing !== undefined"
       :key="reviewing"
