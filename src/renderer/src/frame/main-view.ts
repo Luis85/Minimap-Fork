@@ -394,16 +394,23 @@ export function workspaceFrame(frame: Frame, target: Layout | undefined): Frame 
   )
 }
 
+/**
+ * Was das ✕ des Feldes tut: In einer Teilung schließt es. Das letzte Feld des
+ * Vollbilds bleibt als leeres Feld stehen; ein leeres schließt nicht. In der
+ * Detailansicht führt eine Shell zurück, alles andere schließt das Detail.
+ */
+function closeEventOf(view: View, single: boolean, pane: Pane): ViewEvent | undefined {
+  if (!single) return { type: 'close', pane: pane.id }
+  if (view.kind === 'open') return pane.content ? { type: 'empty-pane', pane: pane.id } : undefined
+  return pane.content?.kind === 'shell' ? { type: 'leave' } : { type: 'close', pane: pane.id }
+}
+
 function closePane(frame: Frame, id: PaneId): Frame {
   const layout = layoutOf(frame.view)
-  if (!layout) return frame
-  const pane = layouts.paneById(layout, id)
+  const pane = layout && layouts.paneById(layout, id)
   if (!pane || pane.locked) return frame
-  // Das letzte Feld des Vollbilds bleibt als leeres Feld stehen; ein leeres schließt nicht.
-  if (layout.root.kind === 'pane' && frame.view.kind === 'open')
-    return pane.content ? apply(frame, { type: 'empty-pane', pane: id }) : frame
-  const singleShell = pane.content?.kind === 'shell' && layout.root.kind === 'pane'
-  return apply(frame, singleShell ? { type: 'leave' } : { type: 'close', pane: id })
+  const event = closeEventOf(frame.view, layout.root.kind === 'pane', pane)
+  return event ? apply(frame, event) : frame
 }
 
 function unpark(frame: Frame): Frame {

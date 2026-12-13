@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import type { Build } from '../../sessions/start-steps'
 import { shortModel } from '../../sessions/model-name'
-import { hasId, isSettled, type RasterTile } from '../../sessions/raster-tiles'
+import { hasId, isSettled, type RasterTile, type TileSession } from '../../sessions/raster-tiles'
 import { canOpen, hasFailed, isStarting, startStatusText, startTitle } from '../../sessions/session-facts'
-import { sessionStatusTitle, statusClass } from '../../sessions/status'
+import { endingStatus, sessionStatusTitle, statusClass } from '../../sessions/status'
 import { tileWorktree } from '../../sessions/worktree-facts'
 import { contextLine, type SessionOverviewRow as OverviewRow } from '../../sessions/overview-rows'
+import { useNoticesStore } from '../../stores/notices'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import OverviewTableHead from './OverviewTableHead.vue'
@@ -18,27 +20,41 @@ const t = useMessages()
 const words = computed(() => t.value.environment.view.sessionsLayout)
 const terminalStore = useTerminalsStore()
 const view = useViewStore()
+const notices = useNoticesStore()
+
+type RowStatus = Pick<OverviewRow, 'status' | 'statusTitle' | 'statusClass' | 'busy' | 'failed' | 'dot'>
+
+/** Statuswort, Tooltip und Punkt der Zeile; solange sie beendet wird, „wird beendet …“ mit Kreis. */
+function statusOf(session: TileSession, build: Build | undefined): RowStatus {
+  const ending = endingStatus(notices.stopPhaseOf(session.id))
+  const failed = hasFailed(build, !session.id && !!terminalStore.newSession?.failure)
+  if (ending)
+    return { status: ending.text, statusTitle: ending.title, statusClass: undefined, busy: true, failed, dot: false }
+  const starting = isStarting(build)
+  const shownClass = starting || failed ? undefined : statusClass(session.status)
+  return {
+    status: failed
+      ? t.value.environment.common.startFailed
+      : startStatusText(session.status, build, { starting, failed }) || words.value.unknown,
+    statusTitle: starting || failed ? undefined : sessionStatusTitle(session),
+    statusClass: shownClass,
+    busy: false,
+    failed,
+    dot: !!shownClass || failed
+  }
+}
 
 const rows = computed(() =>
   props.tiles.map((tile): OverviewRow => {
     const { session, provisional } = tile
     const build = session.id ? terminalStore.builds.get(session.id) : terminalStore.newSession?.build
-    const starting = isStarting(build)
-    const failed = hasFailed(build, !session.id && !!terminalStore.newSession?.failure)
-    const shownClass = starting || failed ? undefined : statusClass(session.status)
     const worktree = tileWorktree(session)
     const model = shortModel(session.model)
     return {
       tile,
       session,
       title: startTitle(session, build, provisional),
-      status: failed
-        ? t.value.environment.common.startFailed
-        : startStatusText(session.status, build, { starting, failed }) || words.value.unknown,
-      statusTitle: starting || failed ? undefined : sessionStatusTitle(session),
-      statusClass: shownClass,
-      failed,
-      dot: !!shownClass || failed,
+      ...statusOf(session, build),
       openable: provisional || canOpen(session) || (hasId(session) && terminalStore.openIds.includes(session.id)),
       menu: isSettled(session, provisional) ? session : undefined,
       inWorkspace: !!session.id && view.sessionsInArrangement.has(session.id),

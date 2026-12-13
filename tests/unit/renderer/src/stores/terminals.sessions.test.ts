@@ -395,8 +395,10 @@ describe('Der Hinweis nach dem Beenden unter der Maus', () => {
     expect(notices.stopNotice).toBeDefined()
 
     sessionMenu.undoStop()
-    expect(api.sessions.resume).toHaveBeenCalledExactlyOnceWith('a')
     expect(notices.stopNotice).toBeUndefined()
+    // Erst kommt sie in ihr Feld zurück, dann setzt sie fort.
+    await vi.runAllTimersAsync()
+    expect(api.sessions.resume).toHaveBeenCalledExactlyOnceWith('a')
   })
 
   it('geht die Maus weg, läuft die Zeit erst dann ab', async () => {
