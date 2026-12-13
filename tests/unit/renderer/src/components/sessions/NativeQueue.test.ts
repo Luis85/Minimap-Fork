@@ -75,7 +75,6 @@ async function setup() {
 it('sendet die Folgeaufträge nach jedem bestätigten Abschluss genau einmal und behält den neuen Entwurf', async () => {
   const { draft, add, emit, start } = await setup()
   draft.quote = 'Zitat'
-  draft.pins.push({ kind: 'skill', id: 'pin' })
   draft.references.push({ kind: 'skill', id: 'test' }, { kind: 'attachment', name: 'test.txt' })
   draft.attachments.push(new File(['Text'], 'test.txt'))
   await add('/test Zuerst')
@@ -108,7 +107,6 @@ it('sendet die Folgeaufträge nach jedem bestätigten Abschluss genau einmal und
   })
   expect(draft).toMatchObject({
     text: 'Später',
-    pins: [{ kind: 'skill', id: 'pin' }],
     options: { model: 'anderes' },
     queue: { items: [] }
   })

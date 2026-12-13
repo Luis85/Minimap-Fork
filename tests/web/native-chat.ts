@@ -13,15 +13,15 @@ import '../../src/renderer/src/styles.css'
 import '../../src/renderer/src/sessions/status.css'
 import type { FakeTransport } from '../support/fake-transport'
 
+const sidebarFile = 'src/authentication/session/restore-previously-confirmed-browser-session-after-restart.test.ts'
 /** Die Seitenleiste hat 380 px, auch wenn das Fenster breiter ist. Kein echter Anbieter. */
 function sidebarRun(fake: FakeTransport, value: v.InferOutput<typeof conversation>, scenario: string) {
   const { sessionId } = value.snapshot
   const runId = 'sidebar'
-  const entry = 'src/authentication/session/restore-previously-confirmed-browser-session-after-restart.test.ts'
   const turn = v.parse(conversation.entries.history.item, {
     commandId: runId,
     prompt: 'Prüfe die Wiederanmeldung nach einem Neustart.',
-    references: [{ kind: 'file', entry }],
+    references: [{ kind: 'file', entry: sidebarFile }],
     events: []
   })
   value.history.push(turn)
@@ -61,7 +61,7 @@ function sidebarRun(fake: FakeTransport, value: v.InferOutput<typeof conversatio
             kind: approval ? 'command' : 'question',
             actionId: 'check',
             requestId: 'permission',
-            subject: approval ? 'npm test -- ' + entry : 'Welchen Anmeldeweg soll ich zuerst prüfen?'
+            subject: approval ? 'npm test -- ' + sidebarFile : 'Welchen Anmeldeweg soll ich zuerst prüfen?'
           }
     record({ kind: 'requested', request })
     fake.answer(native.answer, (input) => {
@@ -172,7 +172,7 @@ export function showNativeChat(fake: FakeTransport) {
   }
   fake.answer(native.snapshot, () => ({ value }))
   fake.answer(native.files, () => ({
-    value: v.parse(v.array(filledEntry), ['src/main.ts', 'src/index.ts', 'README.md'])
+    value: v.parse(v.array(filledEntry), sidebar ? [sidebarFile] : ['src/main.ts', 'src/index.ts', 'README.md'])
   }))
   fake.answer(native.skills, () => ({ value: ['review', 'commit'] }))
   fake.answer(native.capabilities, () => ({
