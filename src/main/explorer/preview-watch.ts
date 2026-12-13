@@ -57,6 +57,8 @@ export function watchPreview(
   checkMs = CHECK_MS
 ): () => void {
   let previousIdentity: string | undefined
+  let retryingRename = false
+  const markdown = isMarkdownName(entry)
   const poller = poll<{ state: string; stamp: number; identity?: string; writable?: boolean }>({
     // Vor dem Lesen: Was sich währenddessen ändert, fällt beim nächsten Mal auf.
     // Während die App selbst schreibt, bliebe ein Lesen vielleicht halb.
@@ -66,31 +68,27 @@ export function watchPreview(
       const found = await files.stat(environmentPath, entry)
       return 'reason' in found
         ? { state: found.reason, stamp }
-        : {
-            state: found.stamp,
-            stamp,
-            ...(found.kind === 'file' && { identity: found.identity }),
-            writable: found.writable
-          }
+        : { state: found.stamp, stamp, identity: found.identity, writable: found.writable }
     },
     same: (previous, next) => previous.state === next.state && previous.writable === next.writable,
     async apply({ stamp, identity, writable }, live) {
       const preview = await timeOperation('explorer.preview', () => readPreview(files, environmentPath, entry))
-      const missing = preview.kind === 'unavailable' && preview.reason === 'missing'
-      // Bei einer Umbenennung zwischen stat und Lesen passt der Inhalt nicht zum Stand.
-      // Erst der nächste Blick darf das Ziel melden und die bisherige Kennung verbrauchen.
-      if (missing && identity !== undefined) return false
-      const movedTo =
-        missing && previousIdentity && isMarkdownName(entry)
-          ? await renamedMarkdown(files, environmentPath, entry, previousIdentity)
-          : undefined
+      const lost = markdown && preview.kind === 'unavailable' && preview.reason === 'missing' && previousIdentity
+      // Bei einer Umbenennung zwischen stat und Lesen den Stand einmal neu prüfen.
+      // Bleibt die Datei unlesbar, muss der Zeitgeber wieder zur Ruhe kommen.
+      if (lost && identity === lost && !retryingRename) {
+        retryingRename = true
+        return false
+      }
+      retryingRename = false
+      const movedTo = lost ? await renamedMarkdown(files, environmentPath, entry, lost) : undefined
       // Hat die App dabei geschrieben, gilt dieses Lesen nicht. Der Stand
       // ändert sich dann ohnehin: Beim nächsten Mal wird neu gelesen.
       const writing = files.writing(environmentPath)
       if (writing.busy || writing.stamp !== stamp) return false
       previousIdentity = preview.kind === 'text' ? identity : undefined
       if (!live()) return true
-      if (preview.kind === 'text' && writable === false && isMarkdownName(entry)) show({ ...preview, readOnly: true })
+      if (preview.kind === 'text' && writable === false && markdown) show({ ...preview, readOnly: true })
       else show(movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview)
       return true
     },
