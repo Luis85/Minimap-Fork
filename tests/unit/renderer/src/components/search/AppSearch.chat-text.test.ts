@@ -1,8 +1,12 @@
-/** Der Reiter „Text“ findet Nachrichten der Inbox-Chats (suche/08): neben ripgrep, Öffnen an der Nachricht. */
+/**
+ * Der Reiter „Text“ findet Nachrichten der Inbox-Chats (suche/08): neben ripgrep, Öffnen an der Nachricht.
+ * Gefunden vom Index der Inbox im Hauptprozess (suche/10); hier antwortet die Fake-API wie er.
+ */
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import type { InboxSnapshot } from '@src/shared/agent-inbox/model'
+import { contract } from '@src/shared/contract'
 import { absolutePath } from '@src/shared/brands'
 import { fakeApi } from '@tests/unit/api-module'
 import { mountWithApp } from '@tests/unit/mount'
@@ -57,7 +61,13 @@ function mountText() {
   useStartupStore().claude = { state: 'ok' }
   useInboxStore().snapshot = chats
   useDialogsStore().openAppSearch('text')
-  const mounted = mountWithApp(AppSearch, { attach: true, pinia, props: { tab: 'text' }, api: fakeApi() })
+  const api = fakeApi()
+  api.answer(contract.inbox.search, ({ query }) =>
+    query === 'fertig'
+      ? [{ threadId, messageId, excerpt: 'Die Projektübergabe ist fertig. Projektübergabe human:owner' }]
+      : []
+  )
+  const mounted = mountWithApp(AppSearch, { attach: true, pinia, props: { tab: 'text' }, api })
   return { ...mounted, field: mounted.wrapper.get('input').element as HTMLInputElement }
 }
 

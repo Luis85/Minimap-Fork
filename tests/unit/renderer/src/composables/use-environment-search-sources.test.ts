@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { effectScope } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { contract } from '@src/shared/contract'
 import { useEnvironmentSearchSources } from '@src/renderer/src/composables/use-environment-search-sources'
 import type { SearchHit } from '@src/renderer/src/search/app-search'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
@@ -13,7 +14,14 @@ import { fakeApi } from '../../../api-module'
 function inboxLoading() {
   setActivePinia(createPinia())
   let answer!: (value: InboxSnapshot) => void
-  fakeApi().inbox.list.mockReturnValueOnce(new Promise<InboxSnapshot>((resolve) => (answer = resolve)))
+  const api = fakeApi()
+  api.inbox.list.mockReturnValueOnce(new Promise<InboxSnapshot>((resolve) => (answer = resolve)))
+  // Der Index der Inbox im Hauptprozess (suche/10): ein Treffer je Nachricht des Stands.
+  api.answer(contract.inbox.search, () =>
+    useInboxStore().snapshot.threads.flatMap(({ id, messages }) =>
+      messages.map((entry) => ({ threadId: id, messageId: entry.id, excerpt: entry.body }))
+    )
+  )
   const scope = effectScope()
   scope.run(() => useInboxStore().follow())
   const sources = useEnvironmentSearchSources()

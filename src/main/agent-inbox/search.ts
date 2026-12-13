@@ -1,5 +1,5 @@
 import type { InboxMessage, InboxSnapshot, Thread } from '../../shared/agent-inbox/model'
-import { queryTerms, type InboxHit } from '../../shared/agent-inbox/inbox-search'
+import { INBOX_SEARCH_LIMIT, queryTerms, type InboxHit } from '../../shared/agent-inbox/inbox-search'
 import type { Delivery } from '../../shared/agent-inbox/delivery'
 import { INBOX_OWNER } from '../../shared/agent-inbox/questions'
 
@@ -166,7 +166,7 @@ export function createInboxSearch() {
       if (index % 128 === 0) await yieldLoop()
       if (!terms.every((term) => matches(row, term, info))) continue
       hits.push({ threadId: row.threadId, messageId: row.id, excerpt: excerpt(row, terms) })
-      if (hits.length === 100) break
+      if (hits.length === INBOX_SEARCH_LIMIT) break
     }
     return hits
   }

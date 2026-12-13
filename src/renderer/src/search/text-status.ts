@@ -2,8 +2,8 @@
  * Was der Reiter „Text“ unter den Treffern sagt (suche/06, Klickdummy): nichts
  * unter zwei Zeichen, „Suche läuft …“, ein Fehler ohne ripgrep, „Nichts passt“
  * oder wie viele Fundstellen in wie vielen Dateien und Chats (suche/08), mit
- * `more`, wenn ripgrep an der Grenze aufhörte („500+“). Fiel ripgrep aus, steht
- * der Fehler unten; die Chats darüber bleiben.
+ * `more`, wenn ripgrep oder der Index der Inbox (suche/10) an der Grenze aufhörte
+ * („500+“). Fiel ripgrep aus, steht der Fehler unten; die Chats darüber bleiben.
  */
 import { TEXT_SEARCH_LIMITS } from '../../../shared/text-search'
 import type { SearchFailure, SearchGroup } from './app-search'
