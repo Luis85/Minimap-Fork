@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { routeStudio } from '@src/main/ipc/routes/studio'
@@ -39,6 +39,7 @@ describe('Route des Studios', () => {
   let env: AbsolutePath
   let sessions: Session[]
   let appData: ReturnType<typeof memoryAppData>
+  let watcher: ReturnType<typeof fakeFileWatcher>
   const page = fakePage(1)
 
   function setUp() {
@@ -46,7 +47,7 @@ describe('Route des Studios', () => {
     return routeHarness<Page>((router) =>
       routeStudio(router, {
         files: environmentFiles,
-        watcher: fakeFileWatcher(),
+        watcher,
         appData,
         registry: { environmentOf: () => ({ path: env }) as never },
         scopeOf: scopes.scopeOf,
@@ -69,6 +70,7 @@ describe('Route des Studios', () => {
     await writeFile(join(env, clickdummy), '<p>Liste</p>')
     sessions = []
     appData = memoryAppData()
+    watcher = fakeFileWatcher()
     page.send.mockClear()
   })
 
@@ -152,5 +154,86 @@ describe('Route des Studios', () => {
       url: 'http://localhost:5173/k'
     })
     expect(await route.call(studio.resolveSource, { id: 'pr-01m9k00000000000ab' }, page)).toEqual({ reason: 'gone' })
+  })
+
+  describe('Quelle aus „Prototyp erstellen“ (Q7, Q8)', () => {
+    const written = '.scratch/kunden/prototype/neu/clickdummy.html'
+    const other = 'pr-01m9k00000000000ab'
+    const last = () => snapshots().at(-1)
+    const sourceOf = (prototype: string) => {
+      const entry = last()?.prototypes.find((one) => one.id === prototype)
+      return entry?.kind === 'editable' ? entry : undefined
+    }
+    async function write(root: string, ...paths: string[]): Promise<void> {
+      for (const path of paths) {
+        await mkdir(join(root, dirname(path)), { recursive: true })
+        await writeFile(join(root, path), '<p>Neu</p>')
+      }
+      watcher.at(join(root, '.scratch'))!.touch(paths[0])
+    }
+    async function started(route: ReturnType<typeof setUp>, prototypes: string[]): Promise<void> {
+      await route.call(studio.show, undefined, page)
+      for (const prototype of prototypes) {
+        await route.call(studio.create, { id: prototype, name: 'Neu', source: null }, page)
+        await route.call(studio.assign, { id: prototype, session: sid('s-1') }, page)
+      }
+    }
+    /** Wartet, bis der Stand diese Clickdummies als nicht eingerichtet zeigt: Er ist nach dem Schreiben gelesen. */
+    const unsetAre = (paths: string[]) => vi.waitFor(() => expect(last()?.unset.map(({ path }) => path)).toEqual(paths))
+
+    it('übernimmt den Clickdummy, den die Session des Prototyps schreibt; einer, der schon lag, bleibt nicht eingerichtet', async () => {
+      const route = setUp()
+      await started(route, [id])
+      expect(last()).toMatchObject({ prototypes: [{ id, source: null }], unset: [{ path: clickdummy }] })
+      await write(env, written)
+      await vi.waitFor(() => expect(sourceOf(id)?.source).toEqual({ kind: 'file', path: written }))
+      expect(last()?.unset.map(({ path }) => path)).toEqual([clickdummy])
+    })
+
+    it('findet ihn auch im Worktree der Session; geschrieben wird nur die Ablage des Fensters (S8)', async () => {
+      const worktree = join(directory, 'projekt-kunden')
+      await mkdir(join(worktree, dirname(clickdummy)), { recursive: true })
+      await writeFile(join(worktree, clickdummy), '<p>Kopie</p>')
+      sessions = [{ id: sid('s-1'), cwd: worktree, worktree, lastActivity: 0, archived: false } as Session]
+      const route = setUp()
+      await started(route, [id])
+      await write(worktree, written)
+      await vi.waitFor(() => expect(sourceOf(id)?.source).toEqual({ kind: 'file', path: written }))
+      expect(last()?.unset.map(({ path }) => path)).toEqual([clickdummy])
+      expect(await readdir(worktree)).toEqual(['.scratch'])
+      expect(await route.call(studio.resolveSource, { id }, page)).toMatchObject({ root: worktree, where: 'session' })
+    })
+
+    it('findet ihn auch, wenn die Session erst nach der Zuordnung mit ihrem Worktree in der Liste steht', async () => {
+      const worktree = join(directory, 'projekt-kunden')
+      await mkdir(join(worktree, dirname(clickdummy)), { recursive: true })
+      await writeFile(join(worktree, clickdummy), '<p>Kopie</p>')
+      const route = setUp()
+      await started(route, [id])
+      // Der Agent schreibt schon, bevor die Liste der Sessions seinen Worktree kennt.
+      await mkdir(join(worktree, dirname(written)), { recursive: true })
+      await writeFile(join(worktree, written), '<p>Neu</p>')
+      sessions = [{ id: sid('s-1'), cwd: worktree, worktree, lastActivity: 0, archived: false } as Session]
+      // Die Oberfläche sieht den Worktree in der Liste der Sessions und lässt neu lesen.
+      await route.call(studio.show, undefined, page)
+      await vi.waitFor(() => expect(sourceOf(id)?.source).toEqual({ kind: 'file', path: written }))
+    })
+
+    it('übernimmt nichts, wenn nicht eindeutig ist, wem der neue Clickdummy gehört', async () => {
+      const route = setUp()
+      await started(route, [id, other])
+      await write(env, written)
+      await unsetAre([clickdummy, written])
+      expect([sourceOf(id)?.source, sourceOf(other)?.source]).toEqual([null, null])
+    })
+
+    it('übernimmt nichts, wenn die Session zwei neue Clickdummies schreibt', async () => {
+      const route = setUp()
+      await started(route, [id])
+      const second = '.scratch/kunden/prototype/zwei/clickdummy.html'
+      await write(env, written, second)
+      await unsetAre([clickdummy, written, second])
+      expect(sourceOf(id)?.source).toBeNull()
+    })
   })
 })

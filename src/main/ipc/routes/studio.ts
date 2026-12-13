@@ -6,15 +6,14 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import { studio, type ResolvedSource, type StudioWriteResult } from '../../../shared/contract/studio'
 import { readPrototypeText } from '../../../shared/studio/prototype-file'
-import { fileSourceRoot } from '../../../shared/studio/source-root'
 import { sourceUrl } from '../../../shared/studio/source'
-import { sessionByAnyId } from '../../../shared/session'
 import type { StudioWriteReason } from '../../../shared/studio/model'
 import type { Refused } from '../../../shared/file-problem'
 import {
   changePrototype,
   createPrototype,
   createStudioAssignments,
+  createStudioSources,
   createStudioWatch,
   prototypeEntry,
   removePrototype
@@ -48,7 +47,9 @@ const noEnvironment: Refused<'no-environment'> = { reason: 'no-environment' }
 export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
   const { files, registry, log } = parts
   const assignments = createStudioAssignments(parts.appData)
-  const watch = createStudioWatch({ files, watcher: parts.watcher, scopeOf: parts.scopeOf, assignments, log })
+  const sources = createStudioSources({ files, assignments, sessionsOf: parts.sessionsOf })
+  const { watcher, scopeOf } = parts
+  const watch = createStudioWatch({ files, watcher, scopeOf, assignments, sources, log })
   const now = parts.now ?? (() => new Date())
 
   /** Führt eine Änderung in der Umgebung des Fensters aus und liest danach gleich neu. */
@@ -81,10 +82,7 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
     const { source } = parsed.prototype
     if (!source) return { kind: 'none' }
     if (source.kind === 'url') return { kind: 'url', url: sourceUrl(source) }
-    const assigned = assignments.of(environment)[id]
-    // Nach `/bg` läuft dieselbe Session unter einer neuen ID weiter.
-    const session = assigned && sessionByAnyId(await parts.sessionsOf(environment), assigned)
-    const { root, where } = fileSourceRoot(environment, session)
+    const { root, where } = await sources.fileRoot(environment, id)
     return { kind: 'file', root, path: source.path, where }
   }
 

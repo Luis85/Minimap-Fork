@@ -5,6 +5,7 @@
  * Alles andere wird abgewiesen, nicht bereinigt.
  */
 import * as v from 'valibot'
+import { LOOPBACK_HOSTS } from '../browser-policy'
 import { isRelativeInside } from '../path-containment'
 import type { Refused } from '../file-problem'
 
@@ -20,9 +21,8 @@ export type PrototypeSource =
 /** So lang darf ein Pfad oder eine Route werden. */
 const MAX_SOURCE_TEXT = 2_000
 
-/** Die Hosts, die als lokal gelten. `[::1]` ist wie `127.0.0.1` Loopback. */
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
-const PROTOCOLS = new Set(['http:', 'https:'])
+/** Nur `http`: Ein Gast lädt `https` nicht (`devOriginOf`, S1; HTTPS ist geparkt, Ticket 21). */
+const PROTOCOL = 'http:'
 
 /** Ein Pfad relativ zur Umgebung, mit `/`, ohne `..`, ohne Laufwerk oder Wurzel. */
 export function isSourcePath(path: string): boolean {
@@ -32,7 +32,7 @@ export function isSourcePath(path: string): boolean {
 /** Nur Herkunft: Schema, Loopback-Host, Port; keine Anmeldedaten, kein Pfad. */
 function isLoopbackOrigin(value: string): boolean {
   const url = parseUrl(value)
-  return !!url && url.origin === value && PROTOCOLS.has(url.protocol) && LOOPBACK_HOSTS.has(url.hostname)
+  return !!url && url.origin === value && url.protocol === PROTOCOL && LOOPBACK_HOSTS.has(url.hostname)
 }
 
 /** Eine Route: beginnt mit `/`, ohne Query und Fragment. */
@@ -50,7 +50,7 @@ function parseUrl(value: string): URL | undefined {
 
 /**
  * Warum eine eingegebene Dev-URL nicht gespeichert wird:
- * - `invalid`: keine Adresse mit `http` oder `https`.
+ * - `invalid`: keine Adresse mit `http`.
  * - `not-loopback`: kein lokaler Host (`localhost`, `127.0.0.1`, `[::1]`).
  * - `credentials`: mit Name oder Kennwort.
  * - `query`: mit Query oder Fragment.
@@ -61,7 +61,7 @@ export type DevUrlReason = 'invalid' | 'not-loopback' | 'credentials' | 'query'
 export function devUrlSource(input: string): Extract<PrototypeSource, { kind: 'url' }> | Refused<DevUrlReason> {
   const text = input.trim()
   const url = text.length <= MAX_SOURCE_TEXT ? parseUrl(text) : undefined
-  if (!url || !PROTOCOLS.has(url.protocol)) return { reason: 'invalid' }
+  if (!url || url.protocol !== PROTOCOL) return { reason: 'invalid' }
   if (!LOOPBACK_HOSTS.has(url.hostname)) return { reason: 'not-loopback' }
   if (url.username || url.password) return { reason: 'credentials' }
   if (url.search || url.hash || /[?#]/.test(text)) return { reason: 'query' }

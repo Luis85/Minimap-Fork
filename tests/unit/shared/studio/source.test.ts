@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { devUrlSource, isSourcePath, sourceUrl } from '@src/shared/studio/source'
+import * as v from 'valibot'
+import { devOriginOf } from '@src/shared/browser-policy'
+import { devUrlSource, isSourcePath, prototypeSourceSchema, sourceUrl } from '@src/shared/studio/source'
 import { isStudioId, studioId } from '@src/shared/studio/ids'
 import { areaOfSource, clickdummyAt, unsetClickdummies } from '@src/shared/studio/clickdummy'
 import { fileSourceRoot } from '@src/shared/studio/source-root'
@@ -30,6 +32,22 @@ describe('Dev-URL als Quelle', () => {
     expect(devUrlSource('file:///C:/a.html')).toEqual({ reason: 'invalid' })
     expect(devUrlSource('localhost:5173')).toEqual({ reason: 'invalid' })
     expect(devUrlSource('')).toEqual({ reason: 'invalid' })
+  })
+
+  it('weist https ab wie die Quellpolicy der Gäste (HTTPS ist geparkt, Ticket 21)', () => {
+    expect(devUrlSource('https://localhost:5173/')).toEqual({ reason: 'invalid' })
+    expect(devUrlSource('https://[::1]:5173/')).toEqual({ reason: 'invalid' })
+    const stored = { kind: 'url', origin: 'https://localhost:5173', route: '/' }
+    expect(v.is(prototypeSourceSchema, stored)).toBe(false)
+  })
+
+  it('nimmt genau die Herkünfte, die ein Gast auch lädt', () => {
+    for (const address of ['http://localhost:5173/', 'http://127.0.0.1:3000/', 'http://[::1]:8080/']) {
+      const source = devUrlSource(address)
+      if ('reason' in source) throw new Error(address)
+      expect(devOriginOf(source.origin)).toBe(source.origin)
+      expect(v.is(prototypeSourceSchema, source)).toBe(true)
+    }
   })
 
   it('setzt Herkunft und Route wieder zur Adresse zusammen', () => {

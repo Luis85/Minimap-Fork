@@ -44,7 +44,7 @@ export function browserTabsOf({ parts, appFiles, files, ...studio }: BrowserStud
   const resolve = createSourceResolver({
     environmentOf: (page) => later().registry.environmentOf(page)?.path,
     registeredOrigin: sources.registeredOrigin,
-    fileRoot: sources.fileRoot
+    fileRoot: async (environment, prototypeId) => (await sources.fileRoot(environment, prototypeId)).root
   })
   const captureStore = parts.captureStore(appFiles.file)
   return createBrowserStudio({ ...studio, captureStore, host: parts.browserHost(studio.log), resolve })

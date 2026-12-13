@@ -7,6 +7,9 @@ import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import type { Session } from '@src/shared/session'
+import { sid } from '@tests/fakes/session-id'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 
@@ -53,7 +56,8 @@ describe('Speicher des Reiters „Studio“ (design-studio/08)', () => {
   it('speichert eine Dev-URL nur als Loopback ohne Query; sonst bleibt der Grund', async () => {
     const studio = useStudioStore()
     studio.showDevUrl()
-    expect(await studio.saveDevUrl('App', 'https://kunden.example.com/')).toBe('not-loopback')
+    expect(await studio.saveDevUrl('App', 'http://kunden.example.com/')).toBe('not-loopback')
+    expect(await studio.saveDevUrl('App', 'https://localhost:5173/')).toBe('invalid')
     expect(await studio.saveDevUrl('App', 'http://localhost:5173/a?b=1')).toBe('query')
     expect(api.studio.create).not.toHaveBeenCalled()
     expect(await studio.saveDevUrl(' App ', 'http://localhost:5173/kunden')).toBeUndefined()
@@ -158,6 +162,58 @@ describe('Prototyp im Studio öffnen (design-studio/16)', () => {
     expect(studio.selected).toBe('pr-b')
     expect(api.browser.openTab).not.toHaveBeenCalled()
     expect(useViewStore().page).toBeUndefined()
+  })
+
+  it('öffnet den gewählten Prototyp, sobald er seine Quelle bekommt (Q8: die Quelle folgt der Session)', async () => {
+    const studio = useStudioStore()
+    const id = 'pr-01m9k00000000000aa'
+    studio.follow()
+    api.emit('studio.snapshot', snapshot({ revision: 2, prototypes: [entry(id, null)] }))
+    studio.open(id)
+    api.emit('studio.snapshot', snapshot({ revision: 3, prototypes: [entry(id, null)] }))
+    await flushPromises()
+    expect(api.browser.openTab).not.toHaveBeenCalled()
+    const source = { kind: 'file', path: '.scratch/kunden/prototype/neu/clickdummy.html' } as const
+    api.emit('studio.snapshot', snapshot({ revision: 4, prototypes: [entry(id, source)] }))
+    await flushPromises()
+    expect(api.browser.openTab).toHaveBeenCalledWith(expect.objectContaining({ source, prototypeId: id }))
+  })
+
+  it('öffnet nach einem neuen Folgen nicht von selbst: Der leere Stand kannte den Prototyp nicht', async () => {
+    const studio = useStudioStore()
+    const id = 'pr-01m9k00000000000aa'
+    studio.follow()
+    studio.selected = id
+    const source = { kind: 'file', path: 'web/a.html' } as const
+    api.emit('studio.snapshot', snapshot({ revision: 2, prototypes: [entry(id, source)] }))
+    await flushPromises()
+    expect(api.browser.openTab).not.toHaveBeenCalled()
+  })
+
+  it('lädt die Tabs eines Prototyps neu, sobald seine Datei in einem anderen Ordner gilt (S12)', async () => {
+    const studio = useStudioStore()
+    const sessions = useSessionsStore()
+    const session = (worktree?: string) =>
+      ({ id: sid('s-1'), cwd: 'C:/p', lastActivity: 0, archived: false, ...(worktree && { worktree }) }) as Session
+    const withSession = (id: string, source: { kind: 'file'; path: string } | null) => ({
+      ...entry(id, source),
+      session: sid('s-1')
+    })
+    studio.snapshot = snapshot({ prototypes: [entry('pr-a', { kind: 'file', path: 'web/a.html' })] })
+    studio.open('pr-a')
+    await flushPromises()
+    api.browser.navigate.mockResolvedValue({ documentEpoch: 2 })
+    const tabId = useBrowserTabsStore().activeId
+    // Zugeordnet, die eben gestartete Session steht noch nicht in der Liste: Es gilt weiter der Ordner des Fensters.
+    studio.snapshot = snapshot({ revision: 2, prototypes: [withSession('pr-a', { kind: 'file', path: 'web/a.html' })] })
+    sessions.sessions = [session()]
+    await flushPromises()
+    expect(api.browser.navigate).not.toHaveBeenCalled()
+    sessions.sessions = [session('C:/p-wt')]
+    await flushPromises()
+    expect(api.browser.navigate).toHaveBeenCalledWith({ tabId, action: { kind: 'reload' } })
+    // Das Studio liest neu: Ein Prototyp ohne Quelle sucht seinen Clickdummy jetzt dort (Q8).
+    expect(api.studio.show).toHaveBeenCalled()
   })
 })
 

@@ -37,6 +37,8 @@ function memoryAppData(): AppData {
 /** Registrierte Dev-Herkünfte jeder Umgebung im Test; die Wurzel einer Datei je Prototyp. */
 const registered = new Set(['http://localhost:5173', 'http://localhost:9999'])
 const worktree = 'C:/Projekte/kunden-wt/feature'
+/** Die Wurzel je Prototyp; ein Test ändert sie wie eine neue Zuordnung. */
+const roots = new Map([['pr-wt', worktree]])
 
 function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const host = fakeBrowserHost(options)
@@ -54,7 +56,7 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
       // Fenster 3 zeigt keine Umgebung.
       environmentOf: (page) => (page.id === 3 ? undefined : root),
       registeredOrigin: async (_environment, origin) => (registered.has(origin) ? {} : undefined),
-      fileRoot: async (_environment, prototypeId) => (prototypeId === 'pr-wt' ? worktree : root)
+      fileRoot: async (_environment, prototypeId) => roots.get(prototypeId ?? '') ?? root
     })
   })
   const route = routeHarness<Page>((router) =>
@@ -377,6 +379,29 @@ describe('Browser-Tabs im Hauptprozess', () => {
       expect(watcher.at(`${root}/docs`)).toBeUndefined()
     } finally {
       vi.useRealTimers()
+    }
+  })
+
+  it('löst beim Neuladen die Wurzel neu auf: nach einer neuen Session im Worktree zeigt der Tab dessen Datei (S12)', async () => {
+    const { route, watcher, host } = setup()
+    const page = fakePage(1)
+    const source = { kind: 'file', path: 'docs/kunden.html' } as const
+    await route.call(browser.openTab, { tabId: 't1', source, prototypeId: 'pr-neu' }, page)
+    const before = watcher.at(`${root}/docs`)!
+    await route.call(browser.navigate, { tabId: 't1', action: { kind: 'reload' } }, page)
+    expect(host.calls.at(-1)).toBe('navigate t1 reload')
+    roots.set('pr-neu', worktree)
+    try {
+      expect(await route.call(browser.navigate, { tabId: 't1', action: { kind: 'reload' } }, page)).toHaveProperty(
+        'documentEpoch'
+      )
+      expect(host.calls.at(-1)).toBe('navigate t1 load')
+      expect(before.closed).toBe(true)
+      expect(watcher.at(`${worktree}/docs`)).toBeDefined()
+      await route.call(browser.navigate, { tabId: 't1', action: { kind: 'reload' } }, page)
+      expect(host.calls.at(-1)).toBe('navigate t1 reload')
+    } finally {
+      roots.delete('pr-neu')
     }
   })
 

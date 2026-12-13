@@ -8,7 +8,7 @@
 import { childEntry, type AbsolutePath } from '../../shared/brands'
 import { sessionByAnyId, type Session } from '../../shared/session'
 import { readPrototypeText } from '../../shared/studio/prototype-file'
-import { fileSourceRoot } from '../../shared/studio/source-root'
+import { fileSourceRoot, type SourceRoot } from '../../shared/studio/source-root'
 import type { PrototypeSource } from '../../shared/studio/source'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { StudioAssignments } from './assignments'
@@ -19,11 +19,14 @@ const MAX_PROTOTYPES = 500
 
 type UrlSource = Extract<PrototypeSource, { kind: 'url' }>
 
-interface StudioSources {
+export interface StudioSources {
   /** Die registrierte Dev-Herkunft mit ihrem HMR-Port, oder `undefined`, wenn kein Prototyp sie nennt. */
   registeredOrigin(environment: AbsolutePath, origin: string): Promise<{ hmrPort?: number } | undefined>
-  /** Die Wurzel einer Dateiquelle des Prototyps (S12); ohne Prototyp oder Session der Ordner des Fensters. */
-  fileRoot(environment: AbsolutePath, prototypeId: string | undefined): Promise<string>
+  /**
+   * Die Wurzel einer Dateiquelle des Prototyps (S12); ohne Prototyp oder Session der Ordner des
+   * Fensters. Die eine Regel für die Browser-Tabs und `studio.resolveSource`.
+   */
+  fileRoot(environment: AbsolutePath, prototypeId: string | undefined): Promise<SourceRoot>
 }
 
 interface StudioSourcesParts {
@@ -64,7 +67,7 @@ export function createStudioSources({ files, assignments, sessionsOf }: StudioSo
       const assigned = prototypeId && prototypeEntry(prototypeId) ? assignments.of(environment)[prototypeId] : undefined
       // Nach `/bg` läuft dieselbe Session unter einer neuen ID weiter.
       const session = assigned && sessionByAnyId(await sessionsOf(environment), assigned)
-      return fileSourceRoot(environment, session || undefined).root
+      return fileSourceRoot(environment, session || undefined)
     }
   }
 }

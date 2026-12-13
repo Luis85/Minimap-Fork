@@ -49,7 +49,7 @@ export const studio = {
     save: 'Speichern',
     cancel: 'Abbrechen',
     reasons: {
-      invalid: 'Keine Adresse mit http oder https',
+      invalid: 'Keine Adresse mit http',
       'not-loopback': 'Nur localhost oder 127.0.0.1',
       credentials: 'Ohne Name und Kennwort',
       query: 'Ohne Query und Fragment'
