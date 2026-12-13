@@ -51,6 +51,7 @@
       { "name": "quit", "patterns": ["src/main/quit/**"], "publicFiles": ["src/main/quit/index.ts"] },
       { "name": "rename", "patterns": ["src/main/rename/**"], "publicFiles": ["src/main/rename/index.ts"] },
       { "name": "sessions", "patterns": ["src/main/sessions/**"], "publicFiles": ["src/main/sessions/index.ts"] },
+      { "name": "studio", "patterns": ["src/main/studio/**"], "publicFiles": ["src/main/studio/index.ts"] },
       { "name": "setup", "patterns": ["src/main/setup/**"], "publicFiles": ["src/main/setup/index.ts"] },
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
@@ -72,7 +73,7 @@
       { "from": "providers", "allow": [] },
       { "from": "rename", "allow": [] },
       { "from": "page", "allow": ["diagnostics", "lifecycle"] },
-      // Gastansichten melden ihren Stand über publish und schließen mit dem Fensterbereich.
+      // Die Browser-Tabs des Studios melden ihren Stand über `publish` und schließen mit dem Fensterbereich.
       { "from": "browser", "allow": ["page"] },
       { "from": "environment", "allow": ["page"] },
       { "from": "git", "allow": ["page"] },
@@ -80,6 +81,7 @@
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflow", "allow": ["lifecycle", "page"] },
       { "from": "workflows", "allow": [] },
+      { "from": "studio", "allow": ["page"] },
       // Board und Einrichtung nichts aus dem Explorer (technik/71): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },
@@ -113,6 +115,7 @@
           "sessions",
           "settings",
           "setup",
+          "studio",
           "terminal",
           "windows",
           "workflow",
@@ -132,6 +135,8 @@
         "src/renderer/**",
         "tests/**",
         "scripts/**",
+        // Seiten des Studio-Korpus (design-studio/05, 19): HTML, kein Code des Hauptprozesses.
+        "fixtures/**",
         "*.*"
       ]
     }

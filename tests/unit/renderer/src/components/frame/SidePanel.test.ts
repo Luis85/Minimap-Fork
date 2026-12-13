@@ -85,21 +85,24 @@ describe('SidePanel: Workflows', () => {
 })
 
 describe('SidePanel: Reiter „Worktrees“ (worktree-management/09)', () => {
-  it('ordnet die Reiter für Maus und Tastatur als Work, Dateien, Worktrees', async () => {
+  it('ordnet die Reiter für Maus und Tastatur als Work, Dateien, Worktrees, Studio', async () => {
     const wrapper = await panel()
     const tabs = wrapper.findAll('[role="tab"]')
-    expect(tabs.map((tab) => tab.text())).toEqual(['Work', 'Dateien', 'Worktrees'])
+    expect(tabs.map((tab) => tab.text())).toEqual(['Work', 'Dateien', 'Worktrees', 'Studio'])
     expect(tabs.map((tab) => tab.attributes('id'))).toEqual([
       'sidebar-tab-sessions',
       'sidebar-tab-explorer',
-      'sidebar-tab-worktrees'
+      'sidebar-tab-worktrees',
+      'sidebar-tab-studio'
     ])
+    // Studio hat wie Worktrees kein Kürzel (design-studio/08).
+    expect(tabs[3]!.attributes('aria-keyshortcuts')).toBeUndefined()
 
     await tabs[0]!.trigger('keydown', { key: 'ArrowRight' })
     expect(tabs[1]!.attributes('aria-selected')).toBe('true')
     await tabs[1]!.trigger('keydown', { key: 'End' })
-    expect(tabs[2]!.attributes('aria-selected')).toBe('true')
-    await tabs[2]!.trigger('keydown', { key: 'Home' })
+    expect(tabs[3]!.attributes('aria-selected')).toBe('true')
+    await tabs[3]!.trigger('keydown', { key: 'Home' })
     expect(tabs[0]!.attributes('aria-selected')).toBe('true')
   })
 

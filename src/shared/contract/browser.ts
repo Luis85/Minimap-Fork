@@ -111,7 +111,9 @@ export const browser = {
       source: tabSourceSchema,
       prototypeId: v.exactOptional(prototypeIdSchema),
       // Der Prüftab (design-studio/20): eigene flüchtige Partition, zählt zu den 8 Tabs.
-      check: v.exactOptional(v.literal(true))
+      check: v.exactOptional(v.literal(true)),
+      /** Die Chat-Vorschau verwendet einen eigenen, nur für diese Session freigegebenen Prüftab. */
+      chat: v.exactOptional(v.literal(true))
     }),
     out: opened
   }),

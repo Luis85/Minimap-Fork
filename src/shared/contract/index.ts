@@ -26,6 +26,10 @@ import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
+import { studio } from './studio'
+import { studioNotes } from './studio-notes'
+import { studioHandoffs } from './studio-handoffs'
+import { studioCheck } from './studio-check'
 import { terminal } from './terminal'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
@@ -59,6 +63,10 @@ export const contract = {
   inboxJobs,
   setup,
   settings,
+  studio,
+  studioNotes,
+  studioHandoffs,
+  studioCheck,
   recent
 }
 

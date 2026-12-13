@@ -43,6 +43,7 @@ async function setup() {
     api: {
       native: { preview },
       browser: {
+        restore: vi.fn().mockResolvedValue({ tabs: [], active: 0, draft: null }),
         openTab: vi.fn().mockResolvedValue({ documentEpoch: 1 }),
         save,
         closeTab: vi.fn().mockResolvedValue(undefined)

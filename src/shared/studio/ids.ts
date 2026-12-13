@@ -9,7 +9,7 @@
 const CROCKFORD = '0123456789abcdefghjkmnpqrstvwxyz'
 
 /** Die Präfixe: Prototyp, Rückmeldung, Auftrag, Aufnahme (lokal, design-studio/14). */
-type StudioIdPrefix = 'pr' | 'an' | 'cp'
+export type StudioIdPrefix = 'pr' | 'an' | 'ho' | 'cp'
 
 /** So viele Bytes Zufall braucht `studioId`. */
 export const STUDIO_ID_RANDOM_BYTES = 5
@@ -34,6 +34,7 @@ export function studioId(prefix: StudioIdPrefix, ms: number, random: Uint8Array)
 const patterns: Record<StudioIdPrefix, RegExp> = {
   pr: /^pr-[0-9a-hjkmnp-tv-z]{18}$/,
   an: /^an-[0-9a-hjkmnp-tv-z]{18}$/,
+  ho: /^ho-[0-9a-hjkmnp-tv-z]{18}$/,
   cp: /^cp-[0-9a-hjkmnp-tv-z]{18}$/
 }
 

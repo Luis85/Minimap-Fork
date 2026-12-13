@@ -3,6 +3,8 @@ import type { WindowCommandId } from '../../../shared/app-menu-commands'
 import type { Handlers } from '../../../shared/commands'
 import { onWindowNotice } from '../frame/window-notices'
 import { followCommands } from '../menus/window-commands'
+import { useBrowserMarkingStore } from '../stores/browser-marking'
+import { useBrowserTabsStore } from '../stores/browser-tabs'
 import { useDeletingStore } from '../stores/deleting'
 import { useDialogsStore } from '../stores/dialogs'
 import { useEditingStore } from '../stores/editing'
@@ -18,6 +20,11 @@ import { useSessionsStore } from '../stores/sessions'
 import { useNativeAutomations } from '../stores/native-automations'
 import { useShellsStore } from '../stores/shells'
 import { useSidebarStore } from '../stores/sidebar'
+import { useStudioStore } from '../stores/studio'
+import { useStudioNotesStore } from '../stores/studio-notes'
+import { useStudioAnchoringStore } from '../stores/studio-anchoring'
+import { useStudioHandoffsStore } from '../stores/studio-handoffs'
+import { useStudioCheckStore } from '../stores/studio-check'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -77,6 +84,20 @@ function laterFollowers() {
     useNativeAutomations(),
     useExplorerStore(),
     useWorkspaceLibraryStore(),
-    useSidebarStore()
+    useSidebarStore(),
+    // Die Browser-Tabs des Studios: Stand der Gäste, Esc im Gast; endet die Umgebung, schließen sie (design-studio/09).
+    useBrowserTabsStore(),
+    // Markieren im Studio: Esc aus dem Gast, zweistufig wie Esc in der App (design-studio/13).
+    useBrowserMarkingStore(),
+    // Der Reiter „Studio“ (design-studio/08).
+    useStudioStore(),
+    // Die Rückmeldungen des Studios und „Kommentar hinzufügen“ (design-studio/15).
+    useStudioNotesStore(),
+    // Aufträge und ihr Zustelljournal (design-studio/17).
+    useStudioHandoffsStore(),
+    // Der Prüftab und seine Freigabe (design-studio/20).
+    useStudioCheckStore(),
+    // Ihre Ziele auf dem Dokument des aktiven Tabs wiederfinden (design-studio/19).
+    useStudioAnchoringStore()
   ]
 }

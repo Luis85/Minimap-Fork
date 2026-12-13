@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { Monitor, Files, Users, ListChecks, PanelRightClose, PanelRightOpen } from '@lucide/vue'
+import type { PaneId } from '../../../../shared/pane'
+import { useViewStore } from '../../stores/view'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeDesk, type Companion } from '../../composables/use-native-desk'
@@ -9,6 +11,7 @@ import NativeCompanions from './NativeCompanions.vue'
 import type { DeskProps } from '../../composables/use-native-desk'
 const props = defineProps<
   DeskProps & {
+    pane?: PaneId | undefined
     sessionId: SessionId
     snapshot: NativeSnapshot | undefined
   }
@@ -25,9 +28,17 @@ const icons = { preview: Monitor, changes: Files, team: Users, plan: ListChecks 
 const choices = computed<Companion[]>(() =>
   props.planPanel ? ['preview', 'changes', 'team', 'plan'] : ['preview', 'changes', 'team']
 )
-const desk = computed(() => (props.disabled ? undefined : active.value))
+// Die geparkte Anordnung bleibt gemountet. Vor dem Seitenwechsel muss ihr
+// nativer Chat-Gast trotzdem verschwinden und die Freigabe erlöschen.
+const view = useViewStore()
+const parked = computed(() => {
+  if (!props.pane || active.value !== 'preview') return false
+  if (view.view.kind !== 'open') return view.detail?.id !== props.pane
+  return !!view.maximized && view.maximized !== props.pane
+})
+const desk = computed(() => (props.disabled || parked.value ? undefined : active.value))
 const inlinePlan = computed(() => (!collapsed.value && desk.value === 'plan' ? undefined : props.planPanel))
-const visible = computed(() => !props.disabled && active.value && !collapsed.value)
+const visible = computed(() => !!desk.value && !collapsed.value)
 const panel = useTemplateRef('panel')
 function hide() {
   collapsed.value = true

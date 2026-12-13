@@ -145,6 +145,27 @@
   }
 }
 
+/*
+ * Eine Liste der Seitenleiste in Abschnitten, mit Überschrift je Abschnitt: Worktrees
+ * (WorktreeList.vue) und Studio (StudioPanel.vue).
+ */
+.side-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0 8px 12px;
+  list-style: none;
+}
+
+.side-section {
+  margin: 12px 0 4px;
+  padding: 0 20px;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
 .checking {
   justify-content: center;
   padding: 64px 24px;

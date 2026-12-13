@@ -5,6 +5,8 @@ import type { NativeExtensions } from '../../ports/native-extensions'
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
+import type { BrowserStudio } from '../../browser'
+import type { CheckApprovals, StudioTool } from '../../studio'
 import type {
   AutopilotQuestions,
   InboxCoordinator,
@@ -71,6 +73,10 @@ import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
+import { routeStudio } from './studio'
+import { routeStudioNotes } from './studio-notes'
+import { routeStudioHandoffs } from './studio-handoffs'
+import { routeStudioCheck } from './studio-check'
 import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
@@ -177,6 +183,10 @@ export interface RouteDependencies {
   log: FolderLog
   /** Die Zeile `start` im Protokoll (technik/151). */
   startReport: StartReporter
+  /** Die Browser-Tabs des Studios (design-studio/09). */
+  browser: BrowserStudio
+  /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
+  studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
 }
 
 function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
@@ -229,7 +239,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     appData,
     registry,
     log,
-    worktrees: parts.worktrees
+    worktrees: parts.worktrees,
+    studioTool: parts.studioTool
   }
   const shellParts = {
     platform,
@@ -252,7 +263,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       jobs,
-      routeBrowser(router, parts.preview.studio, registry),
       routeNative(
         router,
         parts.nativeSessions,
@@ -376,7 +386,30 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         menus: parts.menus,
         scopes,
         log
-      })
+      }),
+      routeBrowser(router, parts.browser, registry),
+      routeStudio(router, {
+        files,
+        watcher,
+        appData,
+        registry,
+        scopeOf,
+        sessionsOf: (environment) => list.environmentSessions(environment),
+        log
+      }),
+      routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
+      routeStudioHandoffs(router, {
+        files,
+        watcher,
+        appData,
+        registry,
+        sessions: list,
+        terminals,
+        platform: pathPlatformFor(host),
+        tool: parts.studioTool,
+        log
+      }),
+      routeStudioCheck(router, () => parts.studioTool.checks, registry)
     ],
     log
   )

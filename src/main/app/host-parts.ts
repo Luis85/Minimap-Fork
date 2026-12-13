@@ -11,6 +11,7 @@ import { inboxTray } from '../adapters/electron/inbox-tray'
 import { notifyInbox } from '../adapters/electron/inbox-notice'
 import { inboxHost } from '../adapters/app-data/inbox-host'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
+import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
@@ -39,6 +40,7 @@ import { unixPty } from '../adapters/node-pty/unix'
 import { jobObjectAddon, windowsPty } from '../adapters/node-pty/win32/pty'
 import { platform as systemPlatform } from '../adapters/platform'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
+import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
@@ -64,7 +66,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     browserHost: (log, consoleLine) =>
       electronBrowserHost({
         log,
-        consoleLine,
+        ...(consoleLine && { consoleLine }),
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
     watcher: fileWatcher,
@@ -100,6 +102,16 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
+    // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
+    captureStore: studioCaptures,
+    // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
+    studioTool: (appFiles) =>
+      studioToolHost({
+        folder: appFiles.file('studio-tool'),
+        packaged: appFiles.info().packaged,
+        system: platform.id,
+        execPath: process.execPath
+      }),
     logged: (log) => {
       const data = claudeData(platform, log, fileWatcher)
       return {

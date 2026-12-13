@@ -290,7 +290,7 @@ it('übergibt die Aufnahme über beide IPC-Verträge ausschließlich an das füh
   const grant = { sessionId, action: allow }
   expect(await call(native.preview, grant, second)).toEqual({ reason: 'busy' })
   expect(await call(native.preview, grant, page)).toHaveProperty('value.origin', source.origin)
-  expect(await call(browser.openTab, { ...tab, check: true, prototypeId: sessionId }, page)).toEqual({
+  expect(await call(browser.openTab, { ...tab, chat: true, check: true, prototypeId: sessionId }, page)).toEqual({
     documentEpoch: 1
   })
   send(browser.reportBounds, { tabId: 't1', generation: 1, rect }, page)

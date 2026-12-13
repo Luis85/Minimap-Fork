@@ -1,0 +1,163 @@
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import StudioPanel from '@src/renderer/src/components/studio/StudioPanel.vue'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useStudioStore } from '@src/renderer/src/stores/studio'
+import type { StudioSnapshot } from '@src/shared/studio/model'
+import { session } from '@tests/unit/builders'
+import { mountWithApp } from '@tests/unit/mount'
+import { sid } from '@tests/fakes/session-id'
+
+let mounted: { unmount(): void } | undefined
+afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
+})
+
+const studioSnapshot: StudioSnapshot = {
+  revision: 3,
+  prototypes: [
+    {
+      kind: 'editable',
+      file: '.minimap/studio/prototypes/pr-01m9k00000000000aa.json',
+      version: 'v1',
+      id: 'pr-01m9k00000000000aa',
+      name: 'Kundenliste',
+      createdAt: '2026-12-12T09:00:00.000Z',
+      source: { kind: 'url', origin: 'http://localhost:5173', route: '/kunden' },
+      openNotes: 2,
+      session: sid('s-1')
+    },
+    {
+      kind: 'newer',
+      file: '.minimap/studio/prototypes/pr-01m9k00000000000ab.json',
+      version: 'v2',
+      id: 'pr-01m9k00000000000ab',
+      name: 'Zukunft',
+      schemaVersion: 2,
+      openNotes: 0
+    }
+  ],
+  problems: [{ file: '.minimap/studio/prototypes/pr-kaputt.json', reason: 'invalid-format' }],
+  unset: [{ path: '.scratch/kunden/prototype/karte/clickdummy.html', area: 'kunden', topic: 'karte' }]
+}
+
+async function panel(language: 'de' | 'en' = 'de') {
+  const { wrapper, api } = mountWithApp(StudioPanel, { attach: true, language, api: { host: { id: 'win32' } } })
+  mounted = wrapper
+  useSessionsStore().sessions = [session({ id: 's-1', title: 'Kunden bauen', status: 'free' })]
+  useStudioStore().snapshot = studioSnapshot
+  await flushPromises()
+  return { wrapper, api }
+}
+
+describe('Reiter „Studio“ (design-studio/08, Q17)', () => {
+  it('zeigt Name, Quelle, Session mit Statuswort und offene Rückmeldungen', async () => {
+    const { wrapper } = await panel()
+    const rows = wrapper.findAll('[data-studio-prototype]')
+    expect(rows[0]!.text()).toContain('Kundenliste')
+    expect(rows[0]!.text()).toContain('http://localhost:5173/kunden')
+    expect(rows[0]!.text()).toContain('Kunden bauen')
+    // Der Status steht sichtbar als Wort, nicht nur als Punkt (wie in „Alle Sessions“).
+    const word = rows[0]!.find('.status-word')
+    expect(word.text()).toBe('frei')
+    expect(word.classes()).not.toContain('visually-hidden')
+    expect(rows[0]!.text()).toContain('2 offen')
+    expect(rows[1]!.text()).toContain('Mit neuerer Version gespeichert')
+    expect(rows[1]!.text()).toContain('ohne Session')
+    expect(wrapper.text()).toContain('Nicht eingerichtet (1)')
+    expect(wrapper.text()).toContain('kunden · karte')
+    expect(wrapper.text()).toContain('Kein gültiges JSON')
+  })
+
+  it('spricht Englisch mit denselben Schlüsseln', async () => {
+    const { wrapper } = await panel('en')
+    expect(wrapper.text()).toContain('Prototypes')
+    expect(wrapper.text()).toContain('2 open')
+    expect(wrapper.text()).toContain('Not set up (1)')
+  })
+
+  it('wählt beim Klick einen Prototyp und legt einen Clickdummy erst beim Öffnen an', async () => {
+    const { wrapper, api } = await panel()
+    api.studio.create.mockResolvedValue({ ok: true })
+    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
+    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
+    await wrapper.find('[data-studio-prototype]').trigger('click')
+    expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
+    expect(api.studio.create).not.toHaveBeenCalled()
+    await wrapper.find('[data-studio-unset]').trigger('click')
+    await flushPromises()
+    expect(api.studio.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'karte',
+        source: { kind: 'file', path: '.scratch/kunden/prototype/karte/clickdummy.html' }
+      })
+    )
+  })
+
+  it('sperrt im Menü einer neueren Fassung Ändern und Entfernen', async () => {
+    const { wrapper } = await panel()
+    await wrapper.findAll('[data-studio-prototype]')[1]!.trigger('contextmenu')
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
+      'Öffnen',
+      'Session zuordnen …',
+      'Neue Session …',
+      'Entfernen'
+    ])
+    expect(
+      items.slice(1).every((item) => item.getAttribute('aria-disabled') === 'true' || item.hasAttribute('disabled'))
+    ).toBe(true)
+  })
+})
+
+describe('Tastatur im Reiter „Studio“', () => {
+  it('wandert mit den Pfeiltasten durch Prototypen und nicht eingerichtete Clickdummies', async () => {
+    const { wrapper } = await panel()
+    const items = wrapper.findAll<HTMLElement>('[data-studio-prototype], [data-studio-unset]')
+    items[0]!.element.focus()
+    await items[0]!.trigger('keydown', { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(items[0]!.element)
+    await items[0]!.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(items[1]!.element)
+    await items[1]!.trigger('keydown', { key: 'ArrowDown' })
+    await items[2]!.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(items[2]!.element)
+    await items[2]!.trigger('keydown', { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(items[1]!.element)
+  })
+
+  it('lässt andere Tasten und einen Fokus außerhalb der Liste in Ruhe', async () => {
+    const { wrapper } = await panel()
+    const first = wrapper.find<HTMLElement>('[data-studio-prototype]')
+    first.element.focus()
+    await first.trigger('keydown', { key: 'Home' })
+    expect(document.activeElement).toBe(first.element)
+    first.element.blur()
+    const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
+    first.element.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('öffnet einen Prototyp mit Enter und Leertaste und zeigt sein Menü mit der Kontextmenütaste', async () => {
+    const { wrapper, api } = await panel()
+    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
+    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
+    const row = wrapper.find('[data-studio-prototype]')
+    await row.trigger('keydown', { key: 'Enter' })
+    expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
+    useStudioStore().selected = undefined
+    await row.trigger('keydown', { key: ' ' })
+    expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
+    await row.trigger('keydown', { key: 'a' })
+    expect(document.querySelector('[role="menuitem"]')).toBeNull()
+    await row.trigger('keydown', { key: 'F10', shiftKey: true })
+    expect(document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0)
+  })
+
+  it('öffnet das Menü auch mit der Taste „Kontextmenü“', async () => {
+    const { wrapper } = await panel()
+    await wrapper.find('[data-studio-prototype]').trigger('keydown', { key: 'ContextMenu' })
+    expect(document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0)
+  })
+})

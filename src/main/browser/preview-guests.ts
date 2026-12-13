@@ -1,5 +1,4 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { noStoredTabs } from '../../shared/browser'
 import type { PreviewRequest } from '../../shared/sessions/native-preview'
 import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
 import type { BrowserHost } from '../ports/browser-host'
@@ -11,6 +10,7 @@ import { createSourceResolver } from './sources'
 
 type Dependencies = Parameters<typeof createBrowserStudio>[0]
 export type GuestParts = Pick<Dependencies, 'watcher' | 'scopeOf' | 'log' | 'appData'> & {
+  registered?: { resolve: Dependencies['resolve']; captureStore: CaptureStore }
   browserHost: (log: Dependencies['log'], consoleLine: (tabId: string, line: string) => void) => BrowserHost
 }
 type Owner = Parameters<BrowserStudio['openTab']>[0]
@@ -67,6 +67,7 @@ function previewImages() {
 type Verify = (owner: Owner, tabId: string) => Guest | undefined
 function guarded(studio: BrowserStudio, verify: Verify): BrowserStudio {
   async function use<T>(owner: Owner, id: string, action: () => Promise<T>) {
+    if (studio.tabKind(id) === 'studio') return action()
     const guest = verify(owner, id)
     if (!guest) return blocked
     const value = await action()
@@ -74,20 +75,18 @@ function guarded(studio: BrowserStudio, verify: Verify): BrowserStudio {
   }
   return {
     ...studio,
-    // Diese Gäste leben nur bis zum Schließen der Vorschau.
-    restore: noStoredTabs,
-    save: () => {},
-    navigate: (owner, id, action) => use(owner, id, () => studio.navigate(owner, id, action)),
+
+    navigate: (owner, id, action, allowed) => use(owner, id, () => studio.navigate(owner, id, action, allowed)),
     history: (owner, id, direction) => use(owner, id, () => studio.history(owner, id, direction)),
     place(owner, id, geometry) {
-      if (verify(owner, id)) studio.place(owner, id, geometry)
+      if (studio.tabKind(id) === 'studio' || verify(owner, id)) studio.place(owner, id, geometry)
     },
     freeze: (owner, id) => use(owner, id, () => studio.freeze(owner, id)),
     hide(owner, id, frozen) {
-      if (verify(owner, id)) studio.hide(owner, id, frozen)
+      if (studio.tabKind(id) === 'studio' || verify(owner, id)) studio.hide(owner, id, frozen)
     },
     thaw(owner, id) {
-      if (verify(owner, id)) studio.thaw(owner, id)
+      if (studio.tabKind(id) === 'studio' || verify(owner, id)) studio.thaw(owner, id)
     },
     hover: (owner, at) => use(owner, at.tabId, () => studio.hover(owner, at)),
     pick: (owner, at) => use(owner, at.tabId, () => studio.pick(owner, at)),
@@ -113,17 +112,21 @@ export function previewGuests(parts: GuestParts) {
   const studio = createBrowserStudio({
     ...parts,
     host,
-    captureStore: captures.store,
-    async resolve(owner, source, id) {
-      const grant = pages.get(owner.id)
-      if (!grant || grant.sessionId !== id || source.kind !== 'url' || !valid(grant)) return blocked
-      const resolve = createSourceResolver({
-        environmentOf: () => grant.root,
-        registeredOrigin: async (_, origin) => (origin === grant.origin ? {} : undefined),
-        fileRoot: async () => grant.root
-      })
-      const result = await resolve(owner, source, id)
-      return valid(grant) ? result : blocked
+    resolve: parts.registered?.resolve ?? (async () => blocked),
+    ...(parts.registered && { captureStore: parts.registered.captureStore }),
+    chat: {
+      captureStore: captures.store,
+      async resolve(owner, source, id) {
+        const grant = pages.get(owner.id)
+        if (!grant || grant.sessionId !== id || source.kind !== 'url' || !valid(grant)) return blocked
+        const resolve = createSourceResolver({
+          environmentOf: () => grant.root,
+          registeredOrigin: async (_, origin) => (origin === grant.origin ? {} : undefined),
+          fileRoot: async () => grant.root
+        })
+        const result = await resolve(owner, source, id)
+        return valid(grant) ? result : blocked
+      }
     }
   })
   const listening = host.on((event) => {
@@ -179,16 +182,18 @@ export function previewGuests(parts: GuestParts) {
   }
   const originalOpen = studio.openTab
   studio.openTab = async (owner, tab) => {
+    if (studio.tabKind(tab.tabId)) return blocked
+    if (!tab.chat && parts.registered) return originalOpen(owner, tab)
     const grant = pages.get(owner.id)
     if (!tab.check || !grant || !valid(grant) || tab.prototypeId !== grant.sessionId || guests.has(tab.tabId))
       return blocked
     if (tab.source.kind !== 'url' || tab.source.origin !== grant.origin) return blocked
     const guest = { grant }
     guests.set(tab.tabId, guest)
-    const result = await originalOpen(owner, tab)
+    const result = await originalOpen(owner, { ...tab, chat: true })
     if (verify(owner, tab.tabId) !== guest) {
       if (guests.get(tab.tabId) === guest) await studio.closeTab(owner, tab.tabId)
-      else if (!guests.has(tab.tabId)) await host.close(tab.tabId)
+      else if (!studio.tabKind(tab.tabId)) await host.close(tab.tabId)
       return blocked
     }
     if ('reason' in result) forget(tab.tabId)
@@ -197,10 +202,12 @@ export function previewGuests(parts: GuestParts) {
   const rawTab = studio.checkTab
   studio.checkTab = (id) => {
     const tab = rawTab(id)
+    if (studio.tabKind(id) === 'studio') return tab
     return tab && verify(tab.owner, id) ? tab : undefined
   }
   const capture = studio.capture
   studio.capture = async (owner, root, area) => {
+    if (studio.tabKind(area.tabId) === 'studio') return capture(owner, root, area)
     const guest = verify(owner, area.tabId)
     if (!guest || guest.grant.root !== root) return blocked
     const result = await capture(owner, root, area)
@@ -212,7 +219,7 @@ export function previewGuests(parts: GuestParts) {
       captures.bind(result.captureId, guest)
     )
       return result
-    await studio.discardCapture(root, result.captureId)
+    await captures.store.remove(root, result.captureId)
     return { reason: 'stale-document' }
   }
   function take(grant: Permit, action: Extract<PreviewRequest['action'], { kind: 'capture' }>) {
@@ -236,6 +243,7 @@ export function previewGuests(parts: GuestParts) {
   }
   return {
     studio: guarded(studio, verify),
+    isChat: (id: string) => studio.tabKind(id) === 'chat',
     host,
     verify,
     allow,

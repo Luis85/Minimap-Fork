@@ -176,6 +176,7 @@ function quote(text: string) {
 </script>
 <template>
   <NativeWorkspace
+    :pane="pane"
     :session-id="sessionId"
     :snapshot="snapshot"
     :draft="draft"

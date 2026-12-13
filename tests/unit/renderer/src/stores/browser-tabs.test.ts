@@ -4,6 +4,7 @@ import { browser } from '@src/shared/contract/browser'
 import { emptyGuest, type GuestState } from '@src/shared/browser'
 import { surfaceOf } from '@src/renderer/src/browser/tabs'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { fakeApi } from '../../../api-module'
 
 const dev = { kind: 'url', origin: 'http://localhost:5173', route: '/kunden' } as const
@@ -30,6 +31,7 @@ describe('Browser-Tabs des Studios', () => {
     answerOpen()
     const store = useBrowserTabsStore()
     await store.openTab(dev, { prototypeId: 'pr-1' })
+    expect(useViewStore().page).toBe('studio')
     expect(store.tabs).toHaveLength(1)
     // Mit Prototyp: Seine Session bestimmt die Wurzel einer Datei (S12, design-studio/11).
     expect(fakeApi().browser.openTab).toHaveBeenCalledWith({ tabId: store.activeId, source: dev, prototypeId: 'pr-1' })
@@ -51,6 +53,13 @@ describe('Browser-Tabs des Studios', () => {
     const before = store.draft
     const id = await store.openCheckTab(dev, 'chat', true)
     if (typeof id !== 'string') throw new Error('Prüftab fehlt')
+    expect(fakeApi().browser.openTab).toHaveBeenLastCalledWith({
+      tabId: id,
+      source: dev,
+      prototypeId: 'chat',
+      check: true,
+      chat: true
+    })
     expect(await store.openCheckTab(file, 'anderer-chat', true)).toEqual({ reason: 'busy' })
     store.setMode('area')
     await store.closeTab(id)

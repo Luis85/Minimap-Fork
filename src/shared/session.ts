@@ -138,6 +138,8 @@ export interface Session {
   lastMessage?: string | undefined
   /** Die letzten Nachrichten, die älteste zuerst. Für Kacheln ohne Terminal. */
   recentMessages?: string[] | undefined
+  /** Der letzte Zug im heutigen Transkript endete mit einem Abbruch durch den Nutzer (Esc); für den Ausgang eines Auftrags (N11). */
+  lastTurnInterrupted?: true | undefined
   /** Fehlt ohne Transkript: Dann lässt sich nichts über sie sagen. */
   subagents?: Subagent[] | undefined
 }

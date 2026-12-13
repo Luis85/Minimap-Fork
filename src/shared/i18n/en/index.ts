@@ -37,6 +37,7 @@ import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
 import { sidebar } from './sidebar'
 import { start } from './start'
+import { studio } from './studio'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workflows } from './workflows'
@@ -95,5 +96,6 @@ export const en: Messages = {
   inboxAccess,
   inboxJobs,
   sidebar,
+  studio,
   search
 }

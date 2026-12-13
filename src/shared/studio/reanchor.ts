@@ -8,15 +8,14 @@
  */
 import type { AnchorAncestor, PageRect } from '../browser-marking'
 import { confirmedElement } from './confirmed-target'
-import type { NoteDraftFields } from './note-schema'
-type NoteTarget = NonNullable<NoteDraftFields['targets']>[number]
+import type { Note, NoteTarget } from './note'
 
 /** Gewichte (Konzept §7, S3): Summe der Höchstwerte 145, die Punktzahl wird auf 0–100 begrenzt. */
 const WEIGHTS = { key: 80, roleName: 25, ancestors: 20, selector: 15, geometry: 5 } as const
 /** Eindeutiger Schlüssel auf passender Elementart: mindestens so viele Punkte. */
 const KEY_SHORTCUT = 95
 /** Schwellen (S3): automatisch ab 90 mit 30 Abstand zum Zweiten, Vorschlag ab 45. */
-const THRESHOLDS = { auto: 90, gap: 30, suggest: 45 } as const
+export const THRESHOLDS = { auto: 90, gap: 30, suggest: 45 } as const
 /** So viele Ziele sucht eine Anfrage höchstens (Rückmeldungen einer Seite mal acht Ziele). */
 export const MAX_REANCHOR = 400
 /** So viele bewertete Kandidaten behält ein Ziel. */
@@ -100,7 +99,12 @@ export interface ScoredElement {
  */
 type TargetState = 'attached' | 'suggested' | 'ambiguous' | 'missing' | 'unsupported'
 
-interface TargetCandidate {
+/** Das Wort je Ziel: ein gefundenes, aber nicht gerendertes Ziel heißt „verborgen“ (S13). */
+export type TargetWord = TargetState | 'hidden'
+/** Das Wort je Rückmeldung; „teilweise zugeordnet“, wenn die Ziele auseinandergehen (Konzept §6). */
+export type GroupWord = TargetWord | 'partial'
+
+export interface TargetCandidate {
   backendNodeId: number
   role: string
   name: string
@@ -350,10 +354,7 @@ export function reanchor(anchors: readonly AnchorFacts[], page: PageFacts): Targ
  * Vorfahren von außen nach innen, zuletzt das Ziel selbst, `noteTarget`).
  * Fehlt ein Feld (Datei von Hand), zählt es als leer.
  */
-export function anchorFactsOf(
-  note: Pick<NoteDraftFields, 'route' | 'viewport' | 'pageKeys'>,
-  target: NoteTarget
-): AnchorFacts {
+export function anchorFactsOf(note: Pick<Note, 'route' | 'viewport' | 'pageKeys'>, target: NoteTarget): AnchorFacts {
   const parts = (target.path ?? '')
     .split('>')
     .map((part) => part.trim())

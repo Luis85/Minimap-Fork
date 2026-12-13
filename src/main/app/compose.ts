@@ -65,6 +65,7 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
+import { createAppStudio } from './studio-parts'
 import { createWindowScopes } from '../page/window-scope'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
@@ -138,6 +139,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (technik/177).
   const scopes = createWindowScopes(log.error, lifecycle)
   const { scopeOf } = scopes
+  // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
+  const later = () => ({ sessions, registry })
+  const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
+  const { browser, studioTool, guests } = studio
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const ownership = createSessionOwnership()
   const terminals = createTerminals({
@@ -152,7 +157,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, gitCli }
   const { routes, onEnvironmentOpen } = composeInbox(
     parts,
-    { ...inboxParts, platform: platform.id, data: appData, policy },
+    { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
     {
       own,
       sessions: () => sessions,
@@ -284,13 +289,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     dialog,
     scopeOf,
     terminals,
-    worktrees
+    worktrees,
+    wake: studioTool.wake
   })
 
   const nativeFolders = nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
   const nativeSessions = own(nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
-  const preview = own(nativePreview(parts, appData, scopeOf, log, pty, nativeFolders))
+  const preview = own(nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
   const claudeStatus = claudeStatusKeeper(
@@ -369,7 +375,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       layouts: createLayoutStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
-      startReport
+      startReport,
+      ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
   }
@@ -379,9 +386,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Was eine Seite belegt, endet mit ihr: siehe `page/window-scope.ts`.
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (technik/182).
-  own(guardEveryPage(shell, preview.studio.isGuest))
+  // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
+  own(guardEveryPage(shell, browser.isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
-  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: preview.studio.isGuest }))
+  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browser.isGuest }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
   const drain = terminalDrain({

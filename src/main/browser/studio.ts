@@ -54,6 +54,7 @@ interface OwnedTab {
   watching: FileWatch | undefined
   /** Der Prüftab (design-studio/20): eigene flüchtige Partition, nie gespeichert. */
   check: boolean
+  chat: boolean
   /** Was er zuletzt geladen hat. */
   source: TabSource | undefined
   /** Die Wurzel der Datei, die er zuletzt geladen hat (S12). */
@@ -76,9 +77,16 @@ interface PagePoint {
 }
 
 export interface BrowserStudio extends Disposable {
+  tabKind(id: TabId): 'chat' | 'studio' | undefined
   openTab(
     owner: Owner,
-    tab: { tabId: TabId; source: TabSource; prototypeId?: string | undefined; check?: boolean | undefined }
+    tab: {
+      tabId: TabId
+      source: TabSource
+      prototypeId?: string | undefined
+      check?: boolean | undefined
+      chat?: boolean | undefined
+    }
   ): Promise<Opened>
   /** Der Prüftab mit dieser Kennung; `undefined` für jeden anderen Tab (design-studio/20). */
   checkTab(tabId: TabId): CheckTabView | undefined
@@ -133,6 +141,7 @@ interface Dependencies {
   log: Pick<Logger, 'error'>
   /** Löst eine Quelle auf oder weist sie ab (design-studio/11). */
   resolve: ResolveSource
+  chat?: { resolve: ResolveSource; captureStore: CaptureStore }
   /** Beobachtet die Datei eines Tabs (Neuladen beim Speichern). */
   watcher: FileWatcher
   /** Die lokale Ablage der Aufnahmen (design-studio/14); ohne sie ergibt eine Aufnahme `unavailable`. */
@@ -147,6 +156,7 @@ export function createBrowserStudio({
   scopeOf,
   log,
   resolve,
+  chat,
   watcher,
   captureStore
 }: Dependencies): BrowserStudio {
@@ -155,6 +165,7 @@ export function createBrowserStudio({
   const tracked = new WeakSet<WindowScope>()
   let seq = 0
   const marking = createMarking(host)
+  const temporary = chat ? createCaptures({ host, store: chat.captureStore }) : undefined
   const captures = captureStore ? createCaptures({ host, store: captureStore }) : undefined
   // Erst beim ersten Schritt gefragt: `studio` steht dann.
   const checks = createCheckRun({
@@ -225,7 +236,7 @@ export function createBrowserStudio({
     source: TabSource,
     start: (address: GuestAddress) => Promise<DocumentRef | Refused<BrowserReason>>
   ): Promise<Opened> {
-    const resolved = await resolve(tab.owner, source, tab.prototypeId)
+    const resolved = await (tab.chat && chat ? chat.resolve : resolve)(tab.owner, source, tab.prototypeId)
     // Beim Auflösen kann der Fensterbereich enden oder die Kennung neu
     // vergeben werden. Ein später Abschluss darf keinen Gast mehr anlegen.
     if (tabs.get(tabId) !== tab || tab.owner.isDestroyed()) return gone
@@ -283,7 +294,11 @@ export function createBrowserStudio({
   }
 
   const studio: BrowserStudio = {
-    async openTab(owner, { tabId, source, prototypeId, check = false }) {
+    tabKind(id) {
+      const tab = tabs.get(id)
+      if (tab) return tab.chat ? 'chat' : 'studio'
+    },
+    async openTab(owner, { tabId, source, prototypeId, check = false, chat: ephemeral = false }) {
       if (owner.isDestroyed()) return gone
       if (tabs.has(tabId)) return { reason: 'failed' }
       const slot = freeSlot(owner)
@@ -297,6 +312,7 @@ export function createBrowserStudio({
         prototypeId,
         watching: undefined,
         check,
+        chat: ephemeral,
         source: undefined,
         root: undefined
       }
@@ -363,8 +379,10 @@ export function createBrowserStudio({
     reanchor: async (owner, { tabId, documentEpoch, anchors }) =>
       owned(owner, tabId) ? marking.reanchor(tabId, documentEpoch, anchors) : gone,
     capture: async (owner, root, { tabId, documentEpoch, rect }) => {
-      if (!owned(owner, tabId)) return gone
-      return captures ? captures.capture(root, { tabId, documentEpoch }, rect) : { reason: 'unavailable' }
+      const tab = owned(owner, tabId)
+      if (!tab) return gone
+      const store = tab.chat ? temporary : captures
+      return store ? store.capture(root, { tabId, documentEpoch }, rect) : { reason: 'unavailable' }
     },
     async discardCapture(root, captureId) {
       await captures?.discard(root, captureId)

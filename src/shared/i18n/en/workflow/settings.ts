@@ -111,6 +111,10 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
       'worktree-zusammenfuehren': {
         name: 'Merge worktree',
         description: 'Bring in the base, resolve conflicts, check, then merge or open a PR.'
+      },
+      clickdummy: {
+        name: 'Clickdummy',
+        description: 'Build a clickable HTML prototype in the style of the app under .scratch/.'
       }
     },
     picker: {
@@ -201,7 +205,8 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
         'feature-session': 'Session in feature',
         'epic-session': 'Session in epic',
         session: 'Session without a feature',
-        worktree: 'Merge worktree'
+        worktree: 'Merge worktree',
+        prototype: 'Create prototype'
       },
       offer: (entry) => `Offer at "${entry}"`,
       standard: 'Default',

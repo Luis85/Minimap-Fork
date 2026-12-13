@@ -5,7 +5,6 @@
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
 import { Failed, failureOf } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
@@ -22,14 +21,9 @@ import {
 import type { SetupOrigin } from '../../shared/git/worktree-setup'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
-import {
-  backgroundedAttachId,
-  bypassDisclaimerArguments,
-  commandNames,
-  newSessionArguments
-} from '../../shared/claude/claude-cli'
+import { launch } from './launch-background'
 import { resolveFolder } from '../environment'
-import type { AttachId, Backgrounded, ClaudeCli, ShellResult, StartInput } from '../ports/claude-cli'
+import type { AttachId, ClaudeCli, ShellResult, StartInput } from '../ports/claude-cli'
 import type { ClaudeData } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
@@ -115,6 +109,19 @@ export interface NewSessionDependencies {
      */
     agentWorktreeOf(environmentPath: string, worktreePath: string): Promise<AgentWorktree>
   }
+  /**
+   * Das Studio-Werkzeug (design-studio/24): Für einen Start aus dem Studio die
+   * Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`.
+   * Fehlt es oder gibt es nichts, bleibt die Session auf dem Dateiweg.
+   */
+  studioTool?:
+    | {
+        start(
+          environment: AbsolutePath,
+          root: AbsolutePath
+        ): Promise<{ config: string; bind(session: SessionId): void; cancel(): void } | undefined>
+      }
+    | undefined
 }
 
 /**
@@ -128,71 +135,6 @@ export type RunInTerminal = (
   stop?: AbortSignal,
   env?: Readonly<Record<string, string>>
 ) => Promise<ShellResult>
-
-/** Zusätzliche Umgebungsvariablen für `claude`, etwa die des Worktrees. */
-type ExtraEnvironment = Readonly<Record<string, string>> | undefined
-
-/** So oft schaut die App nach, ob der Hinweis zu `bypassPermissions` bestätigt ist. */
-const BYPASS_POLL_MS = 250
-
-/**
- * Vor einem Start mit `bypassPermissions` im Terminal: `claude --bg` verlangt
- * den bestätigten Hinweis, zeigt ihn aber nie selbst, auch nicht in einem
- * Terminal. Darum fragt die App erst ohne Terminal. Verlangt Claude Code den
- * Hinweis, zeigt es ihn interaktiv im Terminal; sobald der Nutzer bestätigt,
- * beendet die App diesen Prozess, und der Start geht weiter.
- *
- * Gibt die Session zurück, wenn sie schon ohne Terminal startete. `undefined`:
- * Der Start geht im Terminal weiter, etwa weil der Ordner noch bestätigt werden muss.
- */
-async function confirmBypassDisclaimer(
-  run: RunInTerminal,
-  { cli, data }: Pick<NewSessionDependencies, 'cli' | 'data'>,
-  input: StartInput,
-  cwd: string,
-  env: ExtraEnvironment
-): Promise<Backgrounded | undefined> {
-  try {
-    return await cli.startInBackground(input, cwd, env)
-  } catch (error) {
-    // Etwas anderes, etwa der Ordner: Der Start im Terminal fragt danach.
-    if (failureOf(error).kind !== 'bypass-disclaimer') return undefined
-  }
-  const accepted = new AbortController()
-  const timer = setInterval(() => {
-    if (data.bypassDisclaimerAccepted()) accepted.abort()
-  }, BYPASS_POLL_MS)
-  try {
-    await run(bypassDisclaimerArguments, cwd, accepted.signal, env)
-  } finally {
-    clearInterval(timer)
-  }
-  if (!data.bypassDisclaimerAccepted()) {
-    throw new Failed('cli-failed', messages().failures.newSession.bypassDeclined)
-  }
-  return undefined
-}
-
-/** Wie `startInBackground`, aber im Terminal: Rückfragen beantwortet der Nutzer dort. */
-async function runInTerminal(
-  run: RunInTerminal,
-  dependencies: Pick<NewSessionDependencies, 'cli' | 'data'>,
-  input: StartInput,
-  cwd: string,
-  env: ExtraEnvironment
-): Promise<Backgrounded> {
-  if (input.permissionMode === 'bypassPermissions') {
-    const started = await confirmBypassDisclaimer(run, dependencies, input, cwd, env)
-    if (started) return started
-  }
-  const args = newSessionArguments(input)
-  const { stdout, exitCode } = await run(args, cwd, undefined, env)
-  const attachId = exitCode === 0 ? backgroundedAttachId(stdout, true) : undefined
-  if (!attachId) {
-    throw new Failed('ended-in-terminal', messages().failures.newSession.endedInTerminal(commandNames.start, exitCode))
-  }
-  return { attachId, output: stripVTControlCharacters(stdout) }
-}
 
 /** Die Meldung einer gescheiterten Vorbereitung, als Text der Oberfläche. */
 function preparationMessage(result: Exclude<PrepareResult, { ok: true } | { approval: string[] }>): string {
@@ -385,9 +327,8 @@ async function start(
   viaTerminal: RunInTerminal | undefined,
   place: () => Promise<Place>
 ): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath }> {
-  const { platform, cli, data, files, sessionIdOf } = dependencies
   const { path: root, worktree } = await place()
-  const cwd = await resolveFolder(files, root, input.folder)
+  const cwd = await resolveFolder(dependencies.files, root, input.folder)
   if (!cwd) {
     throw new Failed('invalid-input', messages().failures.newSession.notAFolder(input.folder))
   }
@@ -399,29 +340,19 @@ async function start(
     input.prompt === undefined || dependencies.literalPrompt
       ? input
       : { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
-  if (dependencies.canLaunch && !(await dependencies.canLaunch()))
-    throw new Failed('gone', messages().failures.common.launchDenied)
-  progress('launching')
-  const launchedAt = Date.now()
-  const { attachId, output } = await timeOperation('sessions:start.cli', () =>
-    viaTerminal ? runInTerminal(viaTerminal, dependencies, filled, cwd, env) : cli.startInBackground(filled, cwd, env)
-  )
-  // Die App führt jede Session unter ihrer vollen ID.
-  const text = messages().failures.newSession
-  progress('discovering')
-  if (platform.id === 'win32') {
-    const found = await timeOperation('sessions:start.job-state', () =>
-      data.startedSessionId(attachId, cwd, launchedAt)
-    )
-    if (found) return { sessionId: found, attachId, cwd }
+  // Aus dem Studio: das Werkzeug `report_result` nur bei diesem ersten Start (design-studio/24).
+  const tool = input.studio ? await dependencies.studioTool?.start(environmentPath, root) : undefined
+  try {
+    const started = await launch(dependencies, tool ? { ...filled, mcpConfig: tool.config } : filled, cwd, env, {
+      progress,
+      viaTerminal
+    })
+    tool?.bind(started.sessionId)
+    return started
+  } catch (error) {
+    tool?.cancel()
+    throw error
   }
-  const sessionId = await timeOperation('sessions:start.identify', () => sessionIdOf(attachId)).catch(
-    (error: unknown) => {
-      throw new Failed('cli-failed', `${text.listFailed(attachId)}\n${String(error)}`)
-    }
-  )
-  if (!sessionId) throw new Failed('cli-failed', `${text.notListed(attachId)}\n${output}`)
-  return { sessionId, attachId, cwd }
 }
 
 /**

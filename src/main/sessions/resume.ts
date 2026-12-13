@@ -52,6 +52,12 @@ export interface ResumeDependencies extends SessionFolderUse {
    * Fortsetzen; danach bleibt sie dem Fenster reserviert, bis es sie anhängt.
    */
   terminals: Pick<Terminals, 'beginResume'>
+  /**
+   * Vor jedem Wecken (design-studio/24): Hat die Session das Studio-Werkzeug,
+   * schreibt die App ihre Datei für `--mcp-config` mit neuem Token neu. Die
+   * Session nimmt ihre gespeicherten Schalter mit; neue gäbe es nur als Kopie.
+   */
+  wake?: ((sessionId: SessionId) => Promise<void>) | undefined
 }
 
 /** Was beim Anhängen nach dem Fortsetzen gilt. */
@@ -120,6 +126,7 @@ async function resumeInFolder(
   if (await runsUnderNewId(deps, sessionId)) {
     throw new Failed('elsewhere', messages().failures.resume.newId)
   }
+  await deps.wake?.(sessionId)
   if (found.stoppedAttachId) {
     if (deps.canLaunch && !(await deps.canLaunch())) throw new Failed('gone', messages().failures.common.launchDenied)
     // `claude attach` weckt sie gleich; ihr Prozess startet erst dann.
