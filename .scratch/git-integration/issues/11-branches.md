@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Branches wechseln, anlegen, löschen
 
 **What to build:** Eine Branch-Liste in der Leiste wechselt, legt an und löscht Branches; bei störenden Änderungen bietet sie einen Stash an, Branches in Worktrees sind markiert.
@@ -24,3 +28,4 @@
 Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
+- 2026-12-13 (Orchestrator): gebaut in Welle 5 (`f32e87763`, `ed4a6d1de`, `b1447c2f5`), Prüfung am Ende.
