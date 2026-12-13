@@ -18,3 +18,4 @@
 Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
+- 2026-12-13 (Orchestrator): Bau in Welle 3 angefangen und auf Wunsch des Nutzers abgebrochen; ungeprüfter Teilstand auf `wave/gi-10` (a4e24249e). Siehe [Übergabe](../handover.md).
