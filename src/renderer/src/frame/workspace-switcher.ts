@@ -26,15 +26,15 @@ const split = (direction: 'row' | 'column', children: StoredNode[], shares = [50
   shares
 })
 
-const fixed = (root: StoredNode): StoredLayout => ({ root, active: 0, fixed: true })
+const shape = (root: StoredNode): StoredLayout => ({ root, active: 0, durable: true })
 
 /** Die Formen der Neuanlage aus dem Clickdummy. */
 export const workspaceShapes = [
-  { key: 'single', layout: fixed(leaf) },
-  { key: 'row', layout: fixed(split('row', [leaf, leaf])) },
-  { key: 'column', layout: fixed(split('column', [leaf, leaf])) },
-  { key: 'largeLeft', layout: fixed(split('row', [leaf, split('column', [leaf, leaf])], [58, 42])) },
-  { key: 'four', layout: fixed(split('row', [split('column', [leaf, leaf]), split('column', [leaf, leaf])])) }
+  { key: 'single', layout: shape(leaf) },
+  { key: 'row', layout: shape(split('row', [leaf, leaf])) },
+  { key: 'column', layout: shape(split('column', [leaf, leaf])) },
+  { key: 'largeLeft', layout: shape(split('row', [leaf, split('column', [leaf, leaf])], [58, 42])) },
+  { key: 'four', layout: shape(split('row', [split('column', [leaf, leaf]), split('column', [leaf, leaf])])) }
 ] as const
 
 export function layoutPreview(layout: StoredLayout): Layout {

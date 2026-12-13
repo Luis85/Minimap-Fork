@@ -1,6 +1,6 @@
 /**
  * Adapter für den Port `TextSearch` mit ripgrep aus `@vscode/ripgrep` (suche/06,
- * ADR 0020). Die einzige Stelle, die das Paket kennt. Das Programm liegt im
+ * ADR 0021). Die einzige Stelle, die das Paket kennt. Das Programm liegt im
  * Paket der App außerhalb des asar-Archivs (`asar.unpack` in
  * electron-builder.yml); `rgPath` zeigt dort aber in das Archiv.
  */

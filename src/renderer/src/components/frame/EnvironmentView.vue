@@ -171,7 +171,7 @@ async function backToGrid(): Promise<void> {
 // Zurück und Vor in der Titelzeile (app-rahmen/30).
 useViewHistory()
 useWorkspaceSwitcherKey()
-useNewTerminalKey(() => shells.openNew())
+useNewTerminalKey(() => shells.openHere())
 useSessionSearchKey()
 
 // Der Dialog liegt über dem Raster; eine Liste statt des Rasters geht dafür.

@@ -10,7 +10,6 @@ import { followCommands } from '../menus/window-commands'
 import { useOverlaysStore } from './overlays'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
-import type { CapacityChoice, CapacityRequest } from '../frame/fixed-layout'
 import type { SearchTab } from '../search/app-search'
 
 /** Die Dialoge des Workflow-Boards (`workflow-dialogs.ts`); `epic` sind die zu Epics (workflow-board/50). */
@@ -44,7 +43,6 @@ type OpenDialog =
    * jedem Dialog Platz. Mit `target` füllt eine gewählte Datei dieses Feld (suche/04).
    */
   | { kind: 'app-search'; tab: SearchTab; target?: SearchTarget }
-  | { kind: 'workspace-capacity'; request: CapacityRequest; resolve(choice?: CapacityChoice): void }
   /** „Neue Session mit Datei…“ (session-templates/08): die Auswahl der Vorlagen, danach „Neue Session“. */
   | { kind: 'file-session'; paths: string[]; mention: string }
   | { kind: 'board'; dialog: BoardDialog }
@@ -113,20 +111,6 @@ export const useDialogsStore = defineStore('dialogs', () => {
     const shown = open.value
     if (kind && shown?.kind !== kind) return
     open.value = undefined
-    if (shown?.kind === 'workspace-capacity') shown.resolve()
-  }
-
-  function chooseCapacity(request: CapacityRequest): Promise<CapacityChoice | undefined> {
-    return new Promise((resolve) => {
-      if (!show({ kind: 'workspace-capacity', request, resolve })) resolve(undefined)
-    })
-  }
-
-  function answerCapacity(choice?: CapacityChoice): void {
-    const shown = open.value
-    if (shown?.kind !== 'workspace-capacity') return
-    open.value = undefined
-    shown.resolve(choice)
   }
 
   /** Öffnet den Dialog „Umbenennen“, wenn das bei der Session gerade geht. */
@@ -194,8 +178,6 @@ export const useDialogsStore = defineStore('dialogs', () => {
     close,
     openRename,
     openAppSearch,
-    chooseCapacity,
-    answerCapacity,
     question,
     confirm,
     answer,

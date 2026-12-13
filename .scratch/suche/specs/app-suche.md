@@ -48,7 +48,7 @@ Entscheidungen aus der Grilling-Session vom 2026-12-12, auf dem Stand `324d9e2c`
 ## Aufbau
 
 - **Q32 Quellen:** Jede Kategorie ist eine Quelle in der Oberfläche hinter einer gemeinsamen Schnittstelle (`SearchSource`: `id`, `search(query, signal)`, `open(hit, mode)`). Sessions, Tickets, Chats und Aktionen lesen aus den vorhandenen Stores, Dateien über den vorhandenen Worker, Text über einen neuen Vertragseintrag `search.text`. Eine neue Kategorie ist eine Datei.
-- **Q31 ripgrep:** `@vscode/ripgrep`, Binary über `asarUnpack` im Paket für Windows, macOS und Linux. Entscheidung in [ADR 0020](../../../docs/adr/0020-textsuche-mit-ripgrep.md).
+- **Q31 ripgrep:** `@vscode/ripgrep`, Binary über `asarUnpack` im Paket für Windows, macOS und Linux. Entscheidung in [ADR 0021](../../../docs/adr/0021-textsuche-mit-ripgrep.md).
 - **Q33 Overlay-Zustand:** Die Suche nutzt den Dialog-Store (`stores/dialogs.ts`) wie die anderen Dialoge und wartet auf nichts.
 
 ## Backlog

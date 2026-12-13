@@ -1,5 +1,5 @@
 /**
- * Port „TextSearch“ (suche/06, ADR 0020): durchsucht die Dateien eines Ordners
+ * Port „TextSearch“ (suche/06, ADR 0021): durchsucht die Dateien eines Ordners
  * nach einer festen Zeichenkette, Groß- und Kleinschreibung egal. Es zählt, was
  * `.gitignore` übrig lässt, dazu versteckte Dateien und Ordner (`.scratch/`),
  * nie `.git` und `node_modules`.

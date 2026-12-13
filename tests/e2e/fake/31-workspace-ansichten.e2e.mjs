@@ -104,7 +104,7 @@ async function openShell(index) {
   return keptShells()
 }
 
-async function chooseSession(index, heading = 'Session wählen') {
+async function chooseSession(index, heading = 'In leerem Feld öffnen') {
   await find('button.choose-session', field(index)).click()
   const dialog = page().getByRole('dialog', { name: heading, exact: true })
   await find('[data-session]*=' + sessionTitles.review, dialog).click()
@@ -187,7 +187,7 @@ nordlicht(({ openProject, startPage }) => {
     )
   })
 
-  test('app-rahmen/61: Vorlage legt feste Plätze an, nimmt Inhalte auf und behält ihre gespeicherte Aufteilung', async () => {
+  test('app-rahmen/61: Vorlage legt Plätze an, nimmt Inhalte auf und wächst ohne Feldgrenze', async () => {
     test.setTimeout(90_000)
     await shot('uebersicht')
     await newPreset(preset, 'Groß links')
@@ -198,7 +198,7 @@ nordlicht(({ openProject, startPage }) => {
     await expect(fields()).toHaveCount(3)
     await expect(findAll('.arrangement:not(.away) .empty-pane')).toHaveCount(3)
     await checkJoinedFields()
-    await expect(fields().locator('.empty-pane h1')).toHaveText(['Feld 1', 'Feld 2', 'Feld 3'])
+    await expect(fields().locator('.empty-pane h1')).toHaveText(['Leeres Feld', 'Leeres Feld', 'Leeres Feld'])
     await shot('vorlage-leer')
 
     await chooseFile(0, original)
@@ -206,20 +206,15 @@ nordlicht(({ openProject, startPage }) => {
     const shells = await openShell(2)
     await shot('vorlage-gefuellt')
 
-    // Ein weiterer Start bietet gezieltes Ersetzen oder zusätzliche Felder an. Abbrechen hält alle drei Plätze.
+    // Sind alle Plätze belegt, bekommt ein weiterer Start ein neues Feld, ohne Rückfrage: Die Vorlage hat keine Feldgrenze.
     await host.menu.clickIdOnPage('new-terminal', page())
-    const capacity = find('dialog.workspace-capacity')
-    await expect(capacity).toBeVisible()
-    await shot('kapazitaet')
-    await keys(Key.Escape)
-    await expect(capacity).not.toBeVisible()
-    expect(await keptShells()).toEqual(shells)
-    await expect(fields()).toHaveCount(3)
+    await expect(fields()).toHaveCount(4)
+    await expect(find('dialog.workspace-capacity')).not.toBeVisible()
+    await waitUntil(async () => (await keptShells()).length === 2)
+    const allShells = await keptShells()
 
-    await field(0).getByRole('button', { name: 'Platz leeren', exact: true }).click()
-    await expect(find('.empty-pane', field(0))).toBeVisible()
     await field(0).getByRole('button', { name: 'Feld schließen', exact: true }).click()
-    await expect(fields()).toHaveCount(2)
+    await expect(fields()).toHaveCount(3)
 
     await chooseLayout(preset, 'Anordnungsvorlagen')
     await expect(applying()).toBeVisible()
@@ -228,7 +223,7 @@ nordlicht(({ openProject, startPage }) => {
     await find('button.primary', applying()).click()
     await confirmAnswer('Entwurf ersetzen')
     await expect(findAll('.arrangement:not(.away) .empty-pane')).toHaveCount(3)
-    expect(await keptShells()).toEqual(shells)
+    expect(await keptShells()).toEqual(allShells)
 
     await find('button.new-session-here', field(0)).click()
     await waitUntil(async () =>
@@ -239,13 +234,13 @@ nordlicht(({ openProject, startPage }) => {
     await keys('j')
     await expect(find('.pane:not(.preview) .host', field(0))).toBeVisible()
     await expect(fields()).toHaveCount(3)
-    await find('button.choose-terminal', field(1)).click()
-    const terminalPicker = page().getByRole('dialog', { name: 'Terminal wählen', exact: true })
+    await find('button.choose-session', field(1)).click()
+    const terminalPicker = page().getByRole('dialog', { name: 'In leerem Feld öffnen', exact: true })
     await find('[data-shell="' + shells[0] + '"]', terminalPicker).click()
     await find('.placement button.primary', terminalPicker).click()
     await expect(terminalPicker).not.toBeVisible()
     await expect(find('.shell-pane', field(1))).toBeVisible()
-    expect(await keptShells()).toEqual(shells)
+    expect(await keptShells()).toEqual(allShells)
   })
 
   test('app-rahmen/61: Zwei Namen, eigene Teiler und Fokus, dieselbe Shell und eine unabhängige Arbeitsanordnung', async () => {
@@ -298,7 +293,7 @@ nordlicht(({ openProject, startPage }) => {
     await openWorkspace()
     await expect(fields()).toHaveCount(3)
     await expect(find('.empty-pane', field(1))).toContainText('Gespeichertes Terminal nicht verfügbar')
-    await expect(find('button.choose-terminal', field(1))).toBeEnabled()
+    await expect(find('button.choose-session', field(1))).toBeEnabled()
     await expect(fileEditor(2)).toHaveValue('Zweite Datei')
     expect(await keptShells()).toEqual([])
     await shot('referenz-fehlt')

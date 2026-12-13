@@ -21,7 +21,7 @@ import { asObject } from '../util/as-object'
  * (terminal/48); beim Laden bleibt sie nur, wenn das Fenster sie noch hat.
  * `Id` ist gelesen die Marke `SessionId`, ungelesen ein `string` (technik/186).
  */
-type StoredContent<Id = SessionId> =
+export type StoredContent<Id = SessionId> =
   | { kind: 'file'; path: string }
   | { kind: 'session'; id: Id; reading: boolean }
   | { kind: 'shell'; shell: string }
@@ -34,8 +34,18 @@ export interface StoredLayout<Id = SessionId> {
   root: StoredNode<Id>
   /** Das aktive Feld: seine Stelle unter allen Feldern, von links nach rechts, von oben nach unten. */
   active: number
+  /**
+   * Dauerhafte Plätze (Vorlage, benannte Ansicht): Ein Feld, dessen Inhalt
+   * fehlt, bleibt leer stehen. Eine feste Zahl von Feldern gibt es nicht.
+   */
+  durable?: true
+  /** Nur gelesen: So schrieben frühere Fassungen `durable`. Neu geschrieben wird es nie (`isDurable`). */
   fixed?: true
 }
+
+/** Hat die gemerkte Anordnung dauerhafte Plätze, auch in der früheren Schreibweise `fixed`? */
+export const isDurable = (layout: Pick<StoredLayout, 'durable' | 'fixed'>): boolean =>
+  !!(layout.durable || layout.fixed)
 
 /**
  * Mehr Felder merkt die App nicht; eine Datei mit mehr ist kaputt. Die Zahl der
@@ -106,6 +116,7 @@ export const storedLayout: v.GenericSchema<StoredLayout<string>, StoredLayout> =
   v.object({
     root: node,
     active: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_STORED_PANES - 1)),
+    durable: v.exactOptional(v.literal(true)),
     fixed: v.exactOptional(v.literal(true))
   })
 )

@@ -14,7 +14,7 @@ fileOptions:
     # node-pty bringt fertige Binärdateien mit.
     - '!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**'
 # Natives Modul samt spawn-helper: aus dem asar-Archiv heraus startet nichts.
-# Ebenso ripgrep für die Textsuche (suche/06, ADR 0020): Das Programm liegt im
+# Ebenso ripgrep für die Textsuche (suche/06, ADR 0021): Das Programm liegt im
 # Paket für das jeweilige System (`@vscode/ripgrep-<system>-<arch>`), npm legt
 # nur das passende an.
 asar:

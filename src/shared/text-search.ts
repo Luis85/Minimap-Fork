@@ -1,5 +1,5 @@
 /**
- * Die Textsuche im offenen Ordner (suche/06, ADR 0020): was der Hauptprozess
+ * Die Textsuche im offenen Ordner (suche/06, ADR 0021): was der Hauptprozess
  * findet und in Stücken an die Oberfläche gibt.
  */
 

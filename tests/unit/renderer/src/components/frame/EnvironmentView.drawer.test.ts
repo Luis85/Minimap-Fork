@@ -286,16 +286,31 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   expect(document.activeElement).toBe(opener)
 })
 
-// Was die Suche mit dem Ziel tut, prüft `AppSearch.files.test.ts` (suche/04).
-describe('Datei im festen Platz wählen (app-rahmen/58)', () => {
-  it('öffnet die Suche mit „Dateien“ und dem Platz als Ziel', async () => {
+// Was die Suche mit dem Ziel tut (Platz füllen, verspätete Wahl verwerfen), prüft `AppSearch.files.test.ts` (suche/04).
+describe('Datei im freien Platz einer Vorlage wählen (app-rahmen/58)', () => {
+  async function pickInSlot() {
     const { wrapper } = await view()
     const main = useViewStore()
     const dialogs = useDialogsStore()
-    await main.switchWorkspace({ ...single('p1'), fixed: true })
+    await main.switchWorkspace({ ...single('p1'), durable: true })
     const pane = main.activePane!
     const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
     await chooser.trigger('click')
+    return { main, pane, dialogs }
+  }
+
+  it('öffnet die Suche mit „Dateien“ und dem Platz als Ziel', async () => {
+    const { main, pane, dialogs } = await pickInSlot()
     expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files', target: { pane, owner: main.restorations } })
+  })
+
+  it('das Ziel veraltet mit dem Wechsel der Ansichtszuordnung', async () => {
+    const { main, pane, dialogs } = await pickInSlot()
+    const open = dialogs.open
+    const owner = open?.kind === 'app-search' ? open.target?.owner : undefined
+    // Beim Speichern als Ansicht kann dieselbe Feld-ID eine neue Zuordnung bekommen.
+    main.retainWorkspaceSlots()
+    expect(main.activePane).toBe(pane)
+    expect(main.restorations).toBeGreaterThan(owner!)
   })
 })

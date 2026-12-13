@@ -20,7 +20,7 @@ const row = (a: StoredLayout['root'], b: StoredLayout['root'], active = 1): Stor
   root: { kind: 'split', direction: 'row', children: [a, b], shares: [37, 63] },
   active
 })
-const geometry: StoredLayout = { ...row({ kind: 'pane' }, { kind: 'pane' }, 0), fixed: true }
+const geometry: StoredLayout = { ...row({ kind: 'pane' }, { kind: 'pane' }, 0), durable: true }
 const unnamed: StoredLayout = { root: file('arbeit.md'), active: 0 }
 
 async function setup(library: Partial<WorkspaceLibrary> = {}) {
@@ -103,7 +103,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     const pane = view.activePane
     expect(await workspace.applyPreset(presetId, 'keep')).toEqual({ ok: true })
     expect(view.activePane).toBe(pane)
-    expect(workspace.presetUsage(presetId)).toEqual({ capacity: 2, used: 1, fits: true, replacesDraft: true })
+    expect(workspace.presetUsage(presetId)).toEqual({ capacity: 2, used: 1, replacesDraft: true })
     expect(await workspace.applyPreset(presetId, 'empty')).toEqual({ ok: false, reason: 'draft-exists' })
     expect(view.activeFile).toBe('arbeit.md')
     expect(await workspace.saveView('Review')).toEqual({ ok: true })
@@ -272,7 +272,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     await workspace.openView(null)
     expect(await workspace.createPreset('Ein Feld', workspaceGeometry(view.arrangement!))).toEqual({ ok: true })
     const preset = workspace.presets[0]!
-    expect(preset.layout).toEqual({ root: { kind: 'pane' }, active: 0, fixed: true })
+    expect(preset.layout).toEqual({ root: { kind: 'pane' }, active: 0, durable: true })
     expect(await workspace.editPreset(preset.id, 'Zwei Felder', geometry)).toEqual({ ok: true })
     expect(await workspace.duplicate('preset', preset.id, 'Kopie')).toEqual({ ok: true })
     expect(await workspace.remove('preset', preset.id)).toEqual({ ok: true })

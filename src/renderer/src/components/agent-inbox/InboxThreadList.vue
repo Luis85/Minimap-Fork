@@ -90,7 +90,7 @@ usePageFilter('inbox')
 <template>
   <div class="chat-pane">
     <div class="filters">
-      <div class="filter-options" role="group" :aria-label="t.inbox.filterLabel">
+      <div class="filter-options segmented" role="group" :aria-label="t.inbox.filterLabel">
         <button
           v-for="name in inboxFilters"
           :key="name"
@@ -159,39 +159,16 @@ usePageFilter('inbox')
   padding: 12px 12px 8px;
 }
 
+/* Die Filter: `.segmented` in styles/buttons.css. */
 .filter-options {
-  display: flex;
   flex-wrap: wrap;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  overflow: clip;
 }
 
 .filter-options button {
   flex: auto;
-  min-height: 28px;
   padding: 3px 6px;
-  border: 0;
-  color: var(--muted);
-  background: transparent;
   white-space: nowrap;
-  font: inherit;
   font-size: var(--text-s);
-  cursor: pointer;
-}
-
-.filter-options button:hover {
-  background: var(--hover);
-}
-
-.filter-options button[aria-pressed='true'] {
-  color: var(--text);
-  background: var(--selected);
-  font-weight: 600;
-}
-
-.filter-options button:focus-visible {
-  outline-offset: -2px;
 }
 
 .count {

@@ -4,8 +4,6 @@ import type { Group } from './command-types'
 export interface PaneMenuState {
   canMoveToSidebar?: boolean
   locked?: boolean
-  fixed?: boolean
-  occupied?: boolean
   /** Die Kopfzeile steht in einem Feld der Anordnung; sonst gibt es nur die Einträge der Session. */
   inPane: boolean
   /** Das Feld zeigt eine Session: Umbenennen steht im Menü. */
@@ -51,13 +49,13 @@ export const paneMenuCommands = {
   'pane-split-right': {
     title: (m) => m.environment.pane.splitRight,
     keys: 'Mod+Shift+D',
-    visible: (s) => s.inPane && !s.fixed,
+    visible: (s) => s.inPane,
     section: 'layout'
   },
   'pane-split-down': {
     title: (m) => m.environment.pane.splitDown,
     keys: 'Mod+Shift+U',
-    visible: (s) => s.inPane && !s.fixed,
+    visible: (s) => s.inPane,
     section: 'layout'
   },
   // Unter 330 px steht der Knopf nicht mehr in der Kopfzeile, nur noch hier.
@@ -69,7 +67,8 @@ export const paneMenuCommands = {
   },
   'pane-move': {
     title: (m) => m.environment.pane.move.action,
-    visible: (s) => s.inPane && s.closable && !s.fixed,
+    visible: (s) => s.inPane && s.closable,
+    enabled: (s) => !s.locked,
     section: 'layout'
   },
   'pane-balance': {
@@ -78,15 +77,10 @@ export const paneMenuCommands = {
     section: 'layout'
   },
   'pane-close': {
-    title: (m, s) => (s.fixed && s.occupied ? m.environment.pane.clear : m.environment.pane.close),
-    visible: (s) => s.inPane && (s.closable || s.shell || (s.fixed === true && s.occupied === true)),
+    title: (m) => m.environment.pane.close,
+    visible: (s) => s.inPane && (s.closable || s.shell),
     enabled: (s) => !s.locked,
     section: 'close'
-  },
-  'pane-free-layout': {
-    title: (m) => m.environment.pane.free,
-    visible: (s) => s.inPane && s.fixed === true,
-    section: 'layout'
   },
   'pane-lock': {
     title: (m, s) => (s.locked ? m.environment.pane.unlock : m.environment.pane.lock),

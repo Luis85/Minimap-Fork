@@ -27,7 +27,6 @@ import type { NewSessionRequest } from '../../../../shared/new-session'
 import { presetSubject, type SessionLink } from '../../sessions/dialog-preset'
 
 const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
-const WorkspaceCapacityDialog = defineAsyncComponent(() => import('./WorkspaceCapacityDialog.vue'))
 
 const store = useSessionsStore()
 const dialogs = useDialogsStore()
@@ -99,11 +98,6 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     :key="open.shellId"
     :shell-id="open.shellId"
     @close="dialogs.close('rename-shell')"
-  />
-  <WorkspaceCapacityDialog
-    v-else-if="open?.kind === 'workspace-capacity'"
-    :request="open.request"
-    @answer="dialogs.answerCapacity"
   />
   <EnvironmentQuestions />
 </template>
