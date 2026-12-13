@@ -58,18 +58,14 @@ type KeyAction = NonNullable<ReturnType<typeof appSearchKey>['action']>
 const openHighlighted = (where: 'here' | 'beside'): void =>
   void search.open(search.hits.value[highlighted.value], where)
 const stepTab = (step: 1 | -1): void => search.chooseTab(cycleTab(search.tabs.value, search.tab.value, step))
-/** Mod+F und Mod+P bei offener Suche; auf der Startseite gibt es die Reiter nicht. */
-const toTab = (tab: SearchTab): void => {
-  if (search.tabs.value.includes(tab)) search.chooseTab(tab)
-}
 const keyActions: Record<KeyAction, () => void> = {
   close: () => emit('close'),
   next: () => search.move(1),
   previous: () => search.move(-1),
   'next-tab': () => stepTab(1),
   'previous-tab': () => stepTab(-1),
-  'sessions-tab': () => toTab('sessions'),
-  'files-tab': () => toTab('files'),
+  'sessions-tab': () => search.startOver('sessions'),
+  'files-tab': () => search.startOver('files'),
   open: () => openHighlighted('here'),
   'open-beside': () => openHighlighted('beside')
 }
