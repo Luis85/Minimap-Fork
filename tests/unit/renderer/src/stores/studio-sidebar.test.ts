@@ -109,6 +109,20 @@ describe('Rechte Seitenleiste folgt dem Tab (design-studio/16, Q9)', () => {
     expect(sidebar.sessionId).toBe('b')
   })
 
+  it('folgt nur im Studio; außerhalb steht wieder, was der Nutzer hineingelegt hatte', async () => {
+    const sidebar = useRightSidebarStore()
+    const shell = useShellsStore().create()
+    sidebar.showShell(shell)
+    await openPrototype('pr-a')
+    expect(sidebar.sessionId).toBe('a')
+    await useViewStore().navigate({ type: 'grid' })
+    expect(sidebar.followsTab).toBe(false)
+    expect(sidebar.sessionId).toBeUndefined()
+    expect(sidebar.shellId).toBe(shell)
+    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    expect(sidebar.sessionId).toBe('a')
+  })
+
   it('übernimmt beim Leeren und Zurückholen, was gerade zu sehen ist', async () => {
     const sidebar = useRightSidebarStore()
     await openPrototype('pr-a')
