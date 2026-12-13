@@ -84,7 +84,7 @@ header {
   gap: 5px;
 }
 .attachment svg {
-  color: var(--composer-label);
+  color: inherit;
   flex: none;
 }
 .attachment img {

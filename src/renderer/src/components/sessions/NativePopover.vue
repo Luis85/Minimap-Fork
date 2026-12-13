@@ -70,7 +70,7 @@ useDomEvent('document', 'scroll', place, { capture: true })
   margin: 0;
   color: var(--text);
   border: 1px solid var(--composer-edge);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-m);
   background: var(--composer-background);
   padding: 6px;
   overflow: auto;
