@@ -86,7 +86,8 @@ export function showNativeChat(fake: FakeTransport) {
     snapshot: {
       phase: 'free',
       sequence: 0,
-      lastRun: null,
+      lastRun: { runId: 'demo', config, result: { kind: 'completed' } },
+      contextUsage: { used: 48640, limit: 128000 },
       providerId: 'fake',
       accountId: 'local',
       threadId: 'demo',
@@ -177,7 +178,10 @@ export function showNativeChat(fake: FakeTransport) {
   fake.answer(native.capabilities, () => ({
     value: {
       version: '1',
-      models: [{ id: 'demo', efforts: ['low', 'medium', 'high'], defaultEffort: null, images: true }],
+      models: [
+        { id: 'demo', efforts: ['low', 'medium', 'high'], defaultEffort: null, images: true },
+        { id: 'compact', efforts: ['low', 'medium'], defaultEffort: 'low', images: false }
+      ],
       profiles: sidebar === 'approval' || sidebar === 'claude' ? ['read-only', 'approval'] : ['read-only'],
       features: {
         stream: 'confirmed',

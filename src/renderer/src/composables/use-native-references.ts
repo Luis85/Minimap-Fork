@@ -7,7 +7,7 @@ import { relativePath } from '../../../shared/workflow/paths'
 import { useEnvironmentStore } from '../stores/environment'
 import { api } from '../app/api'
 import { droppedPath, isFileDrag } from '../explorer/file-drag'
-import { addReference, attachmentLimit, queryAt, type Query, type Tab } from '../sessions/native-references'
+import { addReference, keepSelectedSkills, queryAt, type Query, type Tab } from '../sessions/native-references'
 import type { Draft } from '../stores/native-chat'
 
 interface Input {
@@ -22,7 +22,7 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
   const query = ref<Query>()
   const files = shallowRef<string[]>()
   const skills = shallowRef<string[]>()
-  const problem = ref<'unsupported' | 'invalid' | 'outside' | 'limit' | 'worktree' | 'noImages'>()
+  const problem = ref<'noPath' | 'unsupported' | 'invalid' | 'outside' | 'limit' | 'worktree' | 'noImages'>()
   const images = computed(() => !!props.capabilities?.models.find((model) => model.id === draft.options?.model)?.images)
   const active = ref(0)
   const matches = computed(() => {
@@ -78,7 +78,9 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
   }
   function update() {
     const el = field.value
-    if (el) show(queryAt(el.value, el.selectionStart))
+    if (!el) return
+    draft.references = keepSelectedSkills(draft.references, el.value)
+    show(queryAt(el.value, el.selectionStart))
   }
   function file(path: string) {
     const entry = relativePath(path)
@@ -88,22 +90,39 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     }
     return addReference(draft.references, { kind: 'file', entry })
   }
+  function insertSkill(item: string, range: Query) {
+    const before = draft.text.slice(0, range.from)
+    const after = draft.text.slice(range.to)
+    const token = (/\S$/.test(before) ? ' ' : '') + '/' + item + (/^\s/.test(after) ? '' : ' ')
+    if (
+      before.length + token.length + after.length > 100000 ||
+      !addReference(draft.references, { kind: 'skill', id: item })
+    ) {
+      problem.value = 'limit'
+      return
+    }
+    draft.text = before + token + after
+    restore(before.length + token.length)
+  }
+  function restore(at: number) {
+    show()
+    void nextTick(() => {
+      field.value?.focus({ preventScroll: true })
+      field.value?.setSelectionRange(at, at)
+    })
+  }
   function choose(index: number) {
     moved()
     const item = matches.value[index]
     const range = query.value
     if (!range || !item) return
-    const added = range.tab === 'files' ? file(item) : addReference(draft.references, { kind: 'skill', id: item })
-    if (!added) {
+    if (range.tab === 'skills') return insertSkill(item, range)
+    if (!file(item)) {
       problem.value ??= 'limit'
       return
     }
     draft.text = draft.text.slice(0, range.from) + draft.text.slice(range.to)
-    show()
-    void nextTick(() => {
-      field.value?.focus()
-      field.value?.setSelectionRange(range.from, range.from)
-    })
+    restore(range.from)
   }
   function key(event: KeyboardEvent) {
     if (!query.value || event.isComposing) return
@@ -130,7 +149,7 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
   }
   function attach(item: File) {
     const { attachments, references } = draft
-    if (!is(attachmentName, item.name) || item.size > attachmentLimit(item.name)) {
+    if (!is(attachmentName, item.name)) {
       problem.value = 'invalid'
       return
     }
@@ -164,9 +183,47 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     if (isFileDrag(data)) return explorerFile(data)
     attachFiles(data.files)
   }
-  function attachFiles(files: FileList) {
-    if (props.busy) return
+  function insertPaths(files: File[]) {
+    const input = field.value
+    if (!input) return
+    const paths = files.map((file) => api.pathOfFile(file))
+    const from = query.value?.from ?? input.selectionStart
+    const to = query.value?.to ?? input.selectionEnd
     show()
+    if (paths.some((path) => !path)) {
+      problem.value = 'noPath'
+      return
+    }
+    const before = /\S$/.test(draft.text.slice(0, from)) ? ' ' : ''
+    const after = /^\S/.test(draft.text.slice(to)) ? ' ' : ''
+    const text = before + paths.join('\n') + after
+    if (draft.text.length + text.length - (to - from) > input.maxLength) {
+      problem.value = 'limit'
+      return
+    }
+    input.setRangeText(text, from, to, 'end')
+    draft.text = input.value
+    draft.references = keepSelectedSkills(draft.references, input.value)
+  }
+  function paste(event: ClipboardEvent) {
+    const data = event.clipboardData
+    if (!data) return
+    const files = Array.from(data.files)
+    if (!files.length)
+      for (const item of Array.from(data.items)) {
+        const file = item.kind === 'file' && item.getAsFile()
+        if (file) files.push(file)
+      }
+    if (!files.length) return
+    event.preventDefault()
+    const paths = files.filter((file) => !is(attachmentName, file.name))
+    const supported = files.filter((file) => is(attachmentName, file.name))
+    if (paths.length) insertPaths(paths)
+    else show()
+    if (supported.length) attachFiles(supported)
+  }
+  function attachFiles(files: FileList | File[]) {
+    if (props.busy) return
     if (props.capabilities?.features.attachments !== 'confirmed') {
       problem.value = 'unsupported'
       return
@@ -187,7 +244,8 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     drop,
     dismiss,
     moved,
-    attachFiles,
+    insertPaths,
+    paste,
     resolveCollision,
     images
   }

@@ -1,3 +1,4 @@
+import { maxContextBytes } from '@src/shared/sessions/native-context'
 import { it, expect } from 'vitest'
 import { zipSync, strToU8 } from 'fflate'
 import { officeText } from '@src/renderer/src/sessions/native-office'
@@ -26,7 +27,7 @@ it('liest den Dokumenttext ohne Kommentare, Makros oder externe Verweise', () =>
     )
   ).toBe('Eintrag')
   expect(officeText(documentBytes('<!DOCTYPE doc><doc/>'), 'A.docx')).toBeUndefined()
-  expect(officeText(documentBytes('x'.repeat(4194305)), 'A.docx')).toBeUndefined()
+  expect(officeText(documentBytes('x'.repeat(maxContextBytes + 1)), 'A.docx')).toBeUndefined()
 })
 it('behält Blattname und Zelladressen bei und lässt ausgeblendete Blätter aus', () => {
   const text = officeText(
@@ -37,7 +38,7 @@ it('behält Blattname und Zelladressen bei und lässt ausgeblendete Blätter aus
   )
   expect(text).toBe('[Q1]\nA1="Plan"\nB2="Preis"\nD4="75"\n')
   expect(officeText(workbook('<c r="A1" t="s"><v>99</v></c>'), 'A.xlsx')).toBeUndefined()
-  expect(officeText(workbook('<c r="D1"><v>' + 'x'.repeat(65536) + '</v></c>'), 'A.xlsx')).toBeUndefined()
+  expect(officeText(workbook('<c r="D1"><v>' + 'x'.repeat(maxContextBytes) + '</v></c>'), 'A.xlsx')).toBeUndefined()
 })
 it('übergibt nur lesbare Anhänge innerhalb der gemeinsamen Grenzen', async () => {
   const file = (bytes: Uint8Array, name: string) => new File([new Uint8Array(bytes)], name)
@@ -50,11 +51,11 @@ it('übergibt nur lesbare Anhänge innerhalb der gemeinsamen Grenzen', async () 
     ]
   })
   const csv = new File(['a'.repeat(40000)], 'groß.csv')
+  expect(await readAttachments([csv, csv])).toHaveProperty('value')
   for (const files of [
-    [csv, csv],
     [new File(['x'], 'kaputt.docx')],
     [new File(['\0'], 'A.txt')],
-    [new File(['x'.repeat(65537)], 'A.txt')]
+    [new File(['x'.repeat(maxContextBytes + 1)], 'A.txt')]
   ])
     expect(await readAttachments(files)).toEqual({ reason: 'invalid' })
 })

@@ -8,6 +8,13 @@ import { toolEvents } from './tool-event'
 import { approvals } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
 
+const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const reading = v.object({
+  last: v.object({ totalTokens: tokens }),
+  modelContextWindow: v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+})
+const compaction = v.object({ type: v.literal('contextCompaction') })
+
 function policy({ profile, cwd }: NativeStart['config'], tools: boolean) {
   if (profile === 'workspace')
     return {
@@ -74,6 +81,17 @@ export function createTurn(
   }
   function observe(method: string, params: Record<string, unknown>) {
     switch (method) {
+      case 'thread/tokenUsage/updated': {
+        const parsed = v.safeParse(reading, params['tokenUsage'])
+        if (parsed.success) {
+          const { last, modelContextWindow } = parsed.output
+          emit({ kind: 'context-usage', usage: { used: last.totalTokens, limit: modelContextWindow } })
+        }
+        break
+      }
+      case 'thread/compacted':
+        emit({ kind: 'context-usage', usage: null })
+        break
       case 'item/agentMessage/delta':
         emit({ kind: 'text-delta', text: params['delta'] })
         break
@@ -87,6 +105,7 @@ export function createTurn(
         failure = classify(params['error'])
         break
       case 'item/completed':
+        if (v.is(compaction, params['item'])) emit({ kind: 'context-usage', usage: null })
         for (const tool of toolEvents(params['item'])) emit({ kind: 'tool', tool })
         break
       default:

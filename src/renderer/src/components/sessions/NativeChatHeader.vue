@@ -24,7 +24,7 @@ const props = defineProps<{
 const view = useViewStore()
 const actions = useTemplateRef('actions')
 const context = useTemplateRef('context')
-defineExpose({ showContext: () => context.value?.show() })
+defineExpose({ showContext: (button: HTMLElement) => context.value?.show(button) })
 const handle = usePaneHandle(() => props.pane)
 const highlighted = computed(() => view.isSplit && view.activePane === props.pane)
 </script>

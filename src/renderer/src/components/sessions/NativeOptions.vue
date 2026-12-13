@@ -1,59 +1,46 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { ShieldCheck, ChevronDown, Folder, Gauge } from '@lucide/vue'
+import { computed, shallowRef, useId } from 'vue'
+import { ShieldCheck, ChevronDown } from '@lucide/vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
-import { permittedNativeProfiles, type NativeCapabilities } from '../../../../shared/sessions/native-provider'
+import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
+import { useNativeOptions, type OptionKind } from '../../composables/use-native-options'
 import { useMessages } from '../../composables/use-i18n'
-import NativeModel from './NativeModel.vue'
-import NativeProfiles from './NativeProfiles.vue'
-import { canApprove } from '../../sessions/native-options'
-import ModalDialog from '../ui/ModalDialog.vue'
-
-const props = defineProps<{ capabilities: NativeCapabilities; snapshot: NativeSnapshot; cwd?: string | undefined }>()
-defineEmits<{ context: [] }>()
+import { menuToggleKey } from '../../menus/menu-keyboard'
+import NativeProviderMark from './NativeProviderMark.vue'
+import NativeOptionMenu from './NativeOptionMenu.vue'
+const props = defineProps<{ capabilities: NativeCapabilities; snapshot: NativeSnapshot }>()
+const emit = defineEmits<{ opening: [] }>()
 const options = defineModel<NativeDraft['options']>({ required: true })
 const messages = useMessages()
 const t = computed(() => messages.value.nativeOptions)
-const dialog = ref<'selection' | 'access' | 'effort'>()
-const active = computed(() => (props.snapshot.phase === 'active' ? props.snapshot.config : undefined))
-const allowed = computed(() => canApprove(props.capabilities))
-const profiles = computed(() =>
-  allowed.value ? { ...t.value.profiles, approval: t.value.fileApproval } : t.value.profiles
-)
-const workspace = computed(() => permittedNativeProfiles(props.capabilities).includes('workspace'))
-const accessChoices = computed(() => ({
-  approval: !!active.value || !allowed.value,
-  'read-only': !!active.value,
-  workspace: !!active.value || !workspace.value
-}))
-const modelName = computed(() => [options.value.model, options.value.effort].filter(Boolean).join(' · '))
-const folder = computed(() => props.cwd ?? active.value?.cwd ?? props.snapshot.lastRun?.config.cwd)
-const folderName = computed(() => folder.value?.split(/[\\/]/).filter(Boolean).at(-1) ?? folder.value)
-const hasEffort = computed(
-  () => !!props.capabilities.models.find((item) => item.id === options.value.model)?.efforts.length
-)
-const profile = computed(() => active.value?.profile ?? options.value.profile)
-const shellAvailable = computed(() => allowed.value && props.capabilities.features['command-approval'] === 'confirmed')
-const showShell = computed(() => shellAvailable.value && profile.value === 'approval')
-const shell = computed({
-  get: () => (active.value ?? options.value).shell === true,
-  set(enabled: boolean) {
-    if (!showShell.value || props.snapshot.phase !== 'free') return
-    const { shell: _shell, ...base } = options.value
-    options.value = enabled ? { ...base, shell: true } : base
+const { effortLabel, profileLabel, hasEffort, choose, menu } = useNativeOptions(props, options)
+const modelName = computed(() => [options.value.model, effortLabel.value].filter(Boolean).join(' · '))
+const opened = shallowRef<{ kind: Exclude<OptionKind, 'effort'>; anchor: HTMLElement; last: boolean }>()
+const panelId = useId()
+function trigger(kind: Exclude<OptionKind, 'effort'>) {
+  const expanded = opened.value?.kind === kind
+  function toggle(event: MouseEvent | KeyboardEvent) {
+    const anchor = event.currentTarget
+    if (!(anchor instanceof HTMLElement)) return
+    if (event instanceof KeyboardEvent && !menuToggleKey(event.key)) return
+    event.preventDefault()
+    emit('opening')
+    opened.value = expanded
+      ? undefined
+      : { kind, anchor, last: event instanceof KeyboardEvent && event.key === 'ArrowUp' }
   }
-})
-const profileLabel = computed(() => (showShell.value && shell.value ? t.value.askFirst : profiles.value[profile.value]))
-const accessHint = computed(() => {
-  if (showShell.value) return undefined
-  if (workspace.value) return t.value.workspaceHint
-  return allowed.value ? t.value.fileApprovalHint : t.value.unavailable
-})
-function changeProfile(value: NativeDraft['options']['profile']) {
-  if (props.snapshot.phase !== 'free' || accessChoices.value[value]) return
-  const { shell: _shell, ...base } = options.value
-  options.value = { ...base, profile: value }
+  return {
+    'aria-haspopup': 'menu' as const,
+    'aria-expanded': expanded,
+    'aria-controls': expanded ? panelId : undefined,
+    onClick: toggle,
+    onKeydown: toggle
+  }
+}
+function select(kind: OptionKind, key: string) {
+  choose(kind, key)
+  opened.value = undefined
 }
 </script>
 <template>
@@ -63,74 +50,37 @@ function changeProfile(value: NativeDraft['options']['profile']) {
       class="button quiet access"
       :aria-label="t.access + ' · ' + profileLabel"
       :title="t.access + ' · ' + profileLabel"
-      aria-haspopup="dialog"
-      @click="dialog = 'access'"
+      v-bind="trigger('access')"
     >
       <ShieldCheck aria-hidden="true" /><span class="truncate">{{ profileLabel }}</span
       ><ChevronDown class="chevron" aria-hidden="true" />
     </button>
     <button
-      v-if="folder"
-      type="button"
-      class="button quiet folder"
-      :title="folder"
-      :aria-label="t.cwd + ' · ' + folder"
-      aria-haspopup="dialog"
-      @click="$emit('context')"
-    >
-      <Folder aria-hidden="true" /><span class="truncate">{{ folderName }}</span>
-    </button>
-    <button
       type="button"
       class="button quiet selection"
-      :aria-label="t.selection + ' · ' + modelName"
-      :title="t.selection + ' · ' + modelName"
-      aria-haspopup="dialog"
-      @click="dialog = 'selection'"
+      :aria-label="t.model + ' · ' + modelName"
+      :title="[snapshot.providerId, t.selection, modelName].join(' · ')"
+      v-bind="trigger('selection')"
     >
-      <span class="truncate">{{ options.model }}</span><ChevronDown class="chevron" aria-hidden="true" />
+      <NativeProviderMark :provider="snapshot.providerId" /><span>{{ options.model }}</span> <span
+        v-if="effortLabel"
+        class="level"
+        >{{ effortLabel }}</span
+      >
     </button>
-    <button
-      v-if="hasEffort"
-      type="button"
-      class="button quiet effort"
-      :title="t.effort"
-      :aria-label="[t.effort, options.effort].filter(Boolean).join(' · ')"
-      aria-haspopup="dialog"
-      @click="dialog = 'effort'"
-    >
-      <Gauge aria-hidden="true" /><span class="truncate">{{ options.effort ?? t.effort }}</span
-      ><ChevronDown class="chevron" aria-hidden="true" />
-    </button>
-    <ModalDialog
-      v-if="dialog"
-      class="modal-dialog form-dialog option-dialog"
-      :aria-label="t[dialog]"
-      return-focus
-      @close="dialog = undefined"
-    >
-      <h1>{{ t[dialog] }}</h1>
-      <template v-if="dialog !== 'access'">
-        <NativeModel
-          :pending="!!active"
-          v-model="options"
-          :capabilities="capabilities"
-          :effort-only="dialog === 'effort'"
-        />
-      </template>
-      <NativeProfiles
-        v-else
-        v-model="shell"
-        :profile="profile"
-        :profiles="profiles"
-        :locked="snapshot.phase !== 'free'"
-        :disabled="accessChoices"
-        :hint="accessHint"
-        :show-shell="showShell"
-        @select="changeProfile"
-      />
-      <button class="button close" type="button" @click="dialog = undefined">{{ t.close }}</button>
-    </ModalDialog>
+
+    <NativeOptionMenu
+      v-if="opened"
+      :key="opened.kind"
+      :id="panelId"
+      :anchor="opened.anchor"
+      :last="opened.last"
+      :wide="opened.kind === 'access'"
+      :groups="opened.kind === 'selection' && hasEffort ? [menu('selection'), menu('effort')] : [menu(opened.kind)]"
+      @select="select"
+      @dismiss="opened = undefined"
+      ><NativeProviderMark :provider="snapshot.providerId"
+    /></NativeOptionMenu>
   </div>
 </template>
 <style scoped>
@@ -149,35 +99,29 @@ function changeProfile(value: NativeDraft['options']['profile']) {
   color: var(--composer-label);
   min-height: 26px;
 }
-.native-options > .folder {
-  max-width: 28%;
+.native-options > .selection {
+  margin-left: auto;
+  gap: 7px;
+  color: var(--text);
+  padding-inline: 10px;
+  flex: none;
+  max-width: calc(100% - 32px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.level {
   color: var(--muted);
 }
-.selection {
-  margin-left: auto;
-  max-width: 46%;
-}
-.native-options > .access,
-.native-options > .effort {
-  flex-shrink: 0;
-}
-@container (max-width:540px) {
-  .native-options > .button {
-    padding-inline: 4px;
-  }
-  .folder span {
-    display: none;
-  }
-  .native-options > .folder {
-    flex: none;
-  }
+.native-options > .access {
+  min-width: 28px;
 }
 @container (max-width:455px) {
   .native-options {
     gap: 1px;
   }
-  .effort span,
-  .effort .chevron,
   .access .chevron {
     display: none;
   }
@@ -185,28 +129,17 @@ function changeProfile(value: NativeDraft['options']['profile']) {
     max-width: 48%;
   }
 }
-@container (max-width:355px) {
-  .access span,
-  .selection .chevron {
+@container (max-width:395px) {
+  .access span {
     display: none;
   }
   .native-options > .access {
     flex: none;
   }
 }
-.option-dialog[open] {
-  width: min(380px, calc(100vw - 32px));
-  display: grid;
-  gap: 14px;
-  padding: 20px;
-}
-h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--text-l);
-}
 
-.close {
-  justify-self: end;
+.native-options > .button[aria-expanded='true'] {
+  background: var(--composer-control);
+  color: var(--text);
 }
 </style>

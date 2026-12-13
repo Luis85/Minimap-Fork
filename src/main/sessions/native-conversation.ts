@@ -65,9 +65,10 @@ export function createNativeConversation(
     if (next.phase === 'ended') attached = false
     if (event.kind === 'closed') writer.closed()
     if (next.phase !== 'active') release()
-    if (event.kind !== 'text-delta') entry.lastActivity = Date.now()
-    save(event.kind === 'text-delta')
-    if (event.kind !== 'text-delta') changed(entry.environment)
+    const transient = event.kind === 'text-delta' || event.kind === 'context-usage'
+    if (!transient) entry.lastActivity = Date.now()
+    save(transient)
+    if (!transient) changed(entry.environment)
     events.publish(event)
   }
 
@@ -214,6 +215,7 @@ export function createNativeConversation(
       await provider.close(sessionId)
       return { reason: 'wrong-session' }
     }
+    reply.value.contextUsage = before.contextUsage
     attach(reply.value)
     refresh(reply.value)
     changed(entry.environment)

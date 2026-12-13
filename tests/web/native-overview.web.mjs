@@ -32,8 +32,8 @@ test('Claude Code bleibt beim Anbieterwechsel für Anmeldung und Abrechnung zust
   await expect(chat).toContainText('Lokale Analyse')
   await expect(chat.locator('.native-options .selection')).toHaveText('claude-demo')
   await expect(chat.locator('.native-options .access')).toHaveText('Erst fragen')
-  await chat.locator('.native-options .folder').click()
-  await expect(page.locator('.context-dialog')).toContainText('claude')
+  await chat.locator('.context-meter').click()
+  await expect(page.locator('.context-popup')).toContainText('Claude Code')
 })
 
 test('Agenten- und Terminal-Session teilen und nach dem Neuladen wiederherstellen', async ({ page }, info) => {

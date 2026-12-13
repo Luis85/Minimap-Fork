@@ -73,6 +73,7 @@ export function useNativeStream(threadId: string) {
     rows.push({ id: 'e' + event.sequence, kind: 'event', event, hadFailure })
   }
   function append(event: NativeEvent) {
+    if (event.kind === 'context-usage') return
     if (event.kind === 'text-delta') {
       if (!messageId) {
         messageId = 'a' + event.sequence

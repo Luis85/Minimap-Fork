@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FileText, FileSpreadsheet } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { imageFile, officeFile } from '../../../../shared/sessions/native-context'
 import { readAttachments } from '../../sessions/native-references'
@@ -47,6 +48,8 @@ async function inspect() {
     @click="inspect"
   >
     <img v-if="url" :src="url" alt="" />
+    <FileSpreadsheet v-else-if="/\.(xlsx|csv|tsv)$/i.test(file.name)" :size="15" aria-hidden="true" />
+    <FileText v-else :size="15" aria-hidden="true" />
     <span class="truncate">{{ file.name }}</span>
   </button>
   <ModalDialog
@@ -76,12 +79,17 @@ header {
 }
 .attachment {
   font-size: var(--text-m);
-  padding: 3px 6px;
-  min-height: 28px;
+  padding: 2px 6px;
+  min-height: 26px;
+}
+.attachment svg {
+  color: var(--composer-label);
+  flex: none;
 }
 .attachment img {
-  width: 38px;
-  height: 30px;
+  width: 30px;
+  height: 26px;
+  margin-left: -3px;
   object-fit: cover;
   border-radius: var(--radius-s);
 }

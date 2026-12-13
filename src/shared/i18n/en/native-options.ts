@@ -1,4 +1,8 @@
 export const nativeOptions = {
+  providerDefault: 'Provider default',
+  usage: 'Context used',
+  tokens: (used: string, limit: string) => `${used} of ${limit} tokens · last reported`,
+  noUsage: 'The provider has not reported context usage yet.',
   change: {
     write: 'Create or overwrite the entire file',
     edit: 'Replace one occurrence',
@@ -25,6 +29,7 @@ export const nativeOptions = {
   phase: 'Phase',
   current: 'Current task',
   previous: 'Last task',
+  noTask: 'No tasks yet',
   next: 'Next task',
   references: 'Draft references',
   none: 'No references',
