@@ -304,16 +304,19 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     settle(id, result, own.comment, own.review)
   }
 
+  /** Der gelesene Stand: im Entwurf der, den der Editor zeigt, sonst der der Liste. */
+  function readVersion(note: Editable): string {
+    const fields = tabs.draft?.note
+    return (fields?.id === note.id && fields.editing && fields.baseVersion) || note.version
+  }
+
   /**
-   * Löschen nach Rückfrage, nur gegen den gelesenen Stand (im Entwurf der, den der
-   * Editor zeigt); sonst bleibt die Datei. Danach ist der Entwurf der Rückmeldung zu.
+   * Löschen nach Rückfrage, nur gegen den gelesenen Stand; sonst bleibt die Datei.
+   * Danach ist der Entwurf der Rückmeldung zu.
    */
   async function remove(id: string): Promise<void> {
     const note = find(id)
     if (!note) return
-    const fields = tabs.draft?.note
-    const editing = fields?.id === id && fields.editing ? fields : undefined
-    const version = editing?.baseVersion ?? note.version
     const words = m().studio.notes.remove
     const no = numbers.value.get(id) ?? ''
     const confirmed = await useDialogsStore().confirm({
@@ -323,8 +326,11 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     })
     if (!confirmed) return
     problem.value = undefined
-    const result = await api.studioNotes.remove({ id, version }).catch(failed('Löschen'))
-    if (!result) return
+    const result = await api.studioNotes.remove({ id, version: readVersion(note) }).catch(failed('Löschen'))
+    if (result) removed(id, result)
+  }
+
+  function removed(id: string, result: NoteWriteResult): void {
     if (!('ok' in result)) {
       problem.value = 'current' in result ? 'changed' : result.reason
       return
