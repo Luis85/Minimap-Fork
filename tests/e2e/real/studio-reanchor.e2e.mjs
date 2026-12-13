@@ -1,6 +1,7 @@
 // Wiederfinden im Korpus aus Spike 05 gegen die echte Electron-View (design-studio/19, Q-04):
 // Die zwölf Anker werden auf `base.html` markiert wie im Studio (Einfrieren, Punkt in der
-// Mitte, `pick`), dann wird jede der 39 Fassungen geladen und `reanchor` gefragt. Rolle und
+// Mitte, `pick`; die Zeilen A05 und A11 über `pickNode`, weil ihre Mitte in einer Zelle liegt),
+// dann wird jede der 39 Fassungen geladen und `reanchor` gefragt. Rolle und
 // Name kommen dabei aus dem AX-Baum des Gastes. Die Sollziele aus `expected.json` werden über
 // den Debugger des Gastes zu backendNodeIds und mit dem ersten Kandidaten verglichen.
 // Gefordert: 0 falsche automatische Treffer, 0 falsche Vorschläge, Teilkorpus mit eindeutigem

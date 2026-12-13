@@ -183,9 +183,9 @@ test.describe('Quellen des Studios: Projekt-HTML und Dev-URL (design-studio/11)'
         dev.origin,
         `Promise.race([Promise.resolve().then(() => ${code}).then((v) => 'ok:' + v, (e) => 'err:' + e.name + ' ' + e.message), new Promise((r) => setTimeout(() => r('timeout'), 5000))])`
       )
-      // Electron beantwortet ein abgelehntes Vollbild nicht (`OnEnterFullscreenModeForTab` kehrt ohne
-      // Rückmeldung an die Seite zurück): Das Versprechen bleibt offen. Abgelehnt heißt hier, dass kein
-      // Element und kein Fenster im Vollbild ist.
+      // Ein abgelehntes Vollbild beantwortet Electron 45 der Seite nicht: Im Lauf blieb das Versprechen
+      // von `requestFullscreen` offen (beobachtet, nicht im Quelltext von Electron belegt). Abgelehnt
+      // heißt hier, dass kein Element und kein Fenster im Vollbild ist.
       if (name === 'fullscreen' && answer === 'timeout') {
         expect(await host.browser.run(dev.origin, 'document.fullscreenElement === null'), name).toBe(true)
         expect(await host.window.anyFullScreen(), name).toBe(false)
