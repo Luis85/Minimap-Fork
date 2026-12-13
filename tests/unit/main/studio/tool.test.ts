@@ -139,6 +139,31 @@ describe('Start und Wecken (S4)', () => {
     expect((await redeem('token-2')).answer).toMatchObject({ ok: true })
   })
 
+  it('Schreiben je Datei nacheinander: Das Leeren nach dem Einlösen überholt nie das neue Token', async () => {
+    const server = fakeStudioToolHost()
+    const write = server.writeConfig.bind(server)
+    let open = 0
+    let most = 0
+    server.writeConfig = async (key, text) => {
+      open += 1
+      most = Math.max(most, open)
+      const empty = (JSON.parse(text) as { mcpServers: { studio: { env: Record<string, string> } } }).mcpServers.studio
+        .env['MINIMAP_STUDIO_TOKEN']
+      await new Promise((done) => setTimeout(done, empty === '' ? 30 : 0))
+      open -= 1
+      return write(key, text)
+    }
+    const tool = toolWith(server)
+    const started = await tool.start(env, env)
+    const key = keyOf(started!.config)
+    started!.bind(session)
+    await redeem('token-1')
+    await tool.wake(session)
+    await new Promise((done) => setTimeout(done, 60))
+    expect(host.tokenOf(key)).toBe('token-2')
+    expect(most).toBe(1)
+  })
+
   it('auch nach einem Neustart der App: dieselbe Datei, neues Token', async () => {
     const started = await toolWith().start(env, env)
     started!.bind(session)

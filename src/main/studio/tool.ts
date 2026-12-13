@@ -78,6 +78,8 @@ export function createStudioTool(parts: StudioToolParts) {
   const listeners = new Set<(environment: AbsolutePath) => void>()
   /** Der jüngste Grant je Datei; ein neuer ersetzt ihn (`superseded`). */
   const current = new Map<string, ToolGrant>()
+  /** Das letzte Schreiben je Datei: nie zwei zugleich, sie teilten sich `<key>.json.part`. */
+  const writing = new Map<string, Promise<AbsolutePath | undefined>>()
   let listening: Promise<StudioPipeListener | undefined> | undefined
 
   const gateway = createToolGateway({
@@ -88,7 +90,8 @@ export function createStudioTool(parts: StudioToolParts) {
     report: (grant, input) => reportResult({ files: parts.files, journal, words: parts.words, log }, grant, input),
     // Nach dem Einlösen braucht die Datei das Token nicht mehr; vor dem nächsten Wecken kommt ein neues.
     redeemed: (grant) => {
-      if (current.get(grant.key) === grant) void rewrite(grant.key, '')
+      const still = (): boolean => current.get(grant.key) === grant
+      if (still()) void rewrite(grant.key, '', still)
     },
     refused: noteRefusal,
     check: (grant, tool, input) => parts.check?.(grant, tool, input) ?? Promise.resolve({ reason: 'no-check-tab' }),
@@ -133,7 +136,19 @@ export function createStudioTool(parts: StudioToolParts) {
     return listening
   }
 
-  async function rewrite(key: string, token: string): Promise<AbsolutePath | undefined> {
+  /** Schreibt die Datei `key` nach allem, was schon für sie läuft; `still`: kurz davor noch gewollt. */
+  function rewrite(key: string, token: string, still: () => boolean = () => true): Promise<AbsolutePath | undefined> {
+    const previous = writing.get(key) ?? Promise.resolve(undefined)
+    const next = previous.catch(() => undefined).then(() => (still() ? writeNow(key, token) : undefined))
+    writing.set(key, next)
+    const settled = (): void => {
+      if (writing.get(key) === next) writing.delete(key)
+    }
+    next.then(settled, settled)
+    return next
+  }
+
+  async function writeNow(key: string, token: string): Promise<AbsolutePath | undefined> {
     const listener = await listen()
     if (!host?.server || !listener) return undefined
     const written = await host.writeConfig(key, studioMcpConfig(host.server, listener.address, token))
