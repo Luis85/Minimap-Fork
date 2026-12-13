@@ -12,3 +12,14 @@
 - [ ] Prüfungen im Chat für beide Anbieter ermöglichen, laufende Schritte und Belege anzeigen. Widerruf, Dokumentwechsel und falsche Session prüfen.
 
 ## Comments
+
+Mit lokalen Testdaten für beide Anbieter und den IPC-Verträgen geprüft. Der Benutzer startet die auf acht Leseaufträge begrenzte Prüfung mit einem Ziel. Freigaben gelten 15 Minuten und werden bei Widerruf, Fensterverlust und Wechsel der Vorschau ungültig. Im echten Electron-Gast wurden Klick, Texteingabe, verweigerte Passworteingabe, Scrollen, Größe mit Scrollleiste und PNG geprüft. HTTP-Diagnose und Wiederholung mit simulierten Ereignissen geprüft. Für die visuelle Gegenüberstellung können zwei Aufnahmen in derselben Prüfung an das Modell gehen.
+
+[Bedienung und Grenzen](../specs/laufzeiten-und-arbeitsbereich.md). Keine neue Abnahme mit echtem Abonnement oder installiertem Paket.
+
+Erster Lauf von `npm run check` im Schritt `npm run lint` angehalten. Der Adapter verwendet jetzt die vorhandene Plattformangabe.
+
+```text
+src/main/adapters/extensions/resolve.ts
+75:16  error  'process.platform' is restricted from being used. process.platform steht nur in src/main/adapters/platform/index.ts. Sonst gilt platform.id bzw. api.host  no-restricted-properties
+```
