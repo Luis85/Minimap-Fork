@@ -8,17 +8,20 @@ import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useGitBranchStore } from '../stores/git-branch'
 import { useGitCheckoutStore } from '../stores/git-checkout'
 import { useGitHistoryStore } from '../stores/git-history'
+import { useGitStashesStore } from '../stores/git-stashes'
 import { useGitWorkingStore } from '../stores/git-working'
 import { useDomEvent } from './use-dom-event'
 
 export function useGitBarRefresh(): void {
   const working = useGitWorkingStore()
+  const stashes = useGitStashesStore()
   const history = useGitHistoryStore()
   const checkout = useGitCheckoutStore()
   const branch = useGitBranchStore()
 
   function reload(): void {
     void working.load()
+    void stashes.load()
     void history.load()
   }
 
@@ -27,6 +30,7 @@ export function useGitBarRefresh(): void {
   useDomEvent('window', 'focus', reload)
   onBeforeUnmount(() => {
     working.clear()
+    stashes.clear()
     history.clear()
   })
 }

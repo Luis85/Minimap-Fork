@@ -24,6 +24,7 @@ import { workflow } from './workflow'
 import { workspace } from './workspace'
 import { search } from './search'
 import { gitActions } from './git-actions'
+import { gitStashes } from './git-stashes'
 
 export const de = {
   language,
@@ -50,7 +51,8 @@ export const de = {
   inboxJobs,
   sidebar,
   search,
-  gitActions
+  gitActions,
+  gitStashes
 }
 
 export type Messages = typeof de
