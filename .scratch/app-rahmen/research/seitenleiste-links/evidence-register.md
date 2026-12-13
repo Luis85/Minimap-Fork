@@ -3713,3 +3713,207 @@ iteration: ITER-01
 - observed: "Extensions can contribute custom View Containers to the Activity Bar/Primary Sidebar or to the Panel." "Limit the number of Views created as other extensions can contribute in the same View Container." Do: "Keep the number of Views to a minimum".
 - interpretation: Etabliertes Muster: festes Gerüst mit Plätzen für neue Bereiche, begrenzt durch Richtlinien.
 - limitations: Richtlinie für Erweiterungsautoren, kein Wirkungsnachweis.
+
+### E-219
+- title: Begleitfläche in der Spezifikation laufzeiten-und-arbeitsbereich und Ticket native-agent-sessions/35
+- source_url: repo:.scratch/native-agent-sessions/specs/laufzeiten-und-arbeitsbereich.md@b7a743e1b
+- source_type: internal-doc
+- publisher: Minimap
+- published: unknown
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: repo:.scratch/native-agent-sessions/specs/laufzeiten-und-arbeitsbereich.md@b7a743e1b
+- duplicate_of: none
+- confidence: high
+- status: current
+- iteration: ITER-01
+- observed: Z. 27: „Im breiten Feld stehen Chat und Begleitfläche nebeneinander. In schmalen Feldern führt die Schaltfläche zum Einklappen zurück zum Chat. … Terminal und Arbeitskopien verwenden die vorhandene rechte Seitenleiste und die geprüften Startordner.“ Dazu .scratch/native-agent-sessions/issues/35-arbeitsbereich.md Z. 5: „# 35: M14 · Begleitflächen beim Arbeiten im Chat offen halten“.
+- interpretation: Die Begleitfläche ist eine Fläche im Feld neben dem Chat, ausdrücklich getrennt von der rechten Seitenleiste; geplante Bereiche von M16/M17 gehen dorthin, nicht in die linke Seitenleiste.
+- limitations: Planungs- und Spezifikationstext; ob M16/M17 so gebaut werden, ist offen. Dieselbe Spezifikationszeile steht schon in E-113, dort aber nicht ausgewertet. Aus dem Review der Iteration (Abruf 2026-12-14).
+
+### E-220
+- title: Weiterleitung der Cursor-Doku zu Projects
+- source_url: https://cursor.com/docs/agent/projects
+- source_type: product-inspection
+- publisher: unknown
+- published: unknown
+- retrieved: 2026-12-14
+- evidence_class: research-observation
+- origin_key: https://cursor.com/docs/agent/projects
+- duplicate_of: none
+- confidence: medium
+- status: current
+- iteration: ITER-01
+- observed: HTTP 308 Permanent Redirect auf https://docs.grok.com/build/agents-window/agent/projects (Abruf 2026-12-14).
+- interpretation: Die Projects-Seite, auf die sich F-015 stützte, ist nicht mehr unter cursor.com veröffentlicht; Herausgeber und Bezug zu Cursor sind unklar, der Fähigkeitsstand von Cursor-Projects ist unknown.
+- limitations: Nur die Weiterleitung geprüft, Zielseite nicht erneut gelesen; Inspektion per Abruf, keine App-Version.
+
+### E-221
+- title: Korrektur zu E-002: sichtbare Beschriftungen der Ortszeilen auf dem Feature-Branch
+- source_url: repo:src/renderer/src/components/frame/SidebarViews.vue@b7a743e1b
+- source_type: source-code
+- publisher: Minimap
+- published: unknown
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: repo:src/renderer/src/components/frame/SidebarViews.vue@b7a743e1b
+- duplicate_of: E-002
+- confidence: high
+- status: current
+- iteration: ITER-01
+- observed: Zeilen über `t.environment.pane.workspace`, `t.sidebar.nav.allSessions`, `t.sidebar.nav.features`, `t.workflows.title`, `t.inbox.title`; Katalog src/shared/i18n/de/environment.ts Z. 309 `workspace: 'Workspace'`, de/sidebar.ts Z. 159–160 `allSessions: 'Alle Sessions'`, `features: 'Feature Backlog'`, Z. 41 `tabs: { sessions: 'Work', explorer: 'Dateien', worktrees: 'Worktrees', studio: 'Studio' }`; en/sidebar.ts Z. 147–148 `allSessions: 'All sessions'`, `features: 'Feature Backlog'`, Z. 39 `tabs: { sessions: 'Work', explorer: 'Files', … }`; de/workflows.ts `title: 'Workflows'`, de/inbox.ts `title: 'Inbox'`.
+- interpretation: Korrigiert die Wortwahl in `observed` von E-002: Die sichtbaren Zeilen heißen „Workspace“, „Alle Sessions“, „Feature Backlog“, „Workflows“, „Inbox“, nicht „Arbeitsbereich“ und „Features“. E-002 bleibt als Beleg für Aufbau und Zahl der Zeilen gültig, seine Wörter gelten in der Fassung dieses Blocks.
+- limitations: Code und Katalog, laufende App nicht gestartet; `git diff b7a743e1b HEAD -- src` ist leer.
+
+### E-222
+- title: Korrektur zu E-003: Beschriftungen der Ortszeilen auf main
+- source_url: repo:src/renderer/src/components/frame/SidebarViews.vue@abb81a62a
+- source_type: source-code
+- publisher: Minimap
+- published: unknown
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: repo:src/renderer/src/components/frame/SidebarViews.vue@abb81a62a
+- duplicate_of: none
+- confidence: high
+- status: current
+- iteration: ITER-01
+- observed: `git show abb81a62a:…/SidebarViews.vue` nutzt `t.environment.pane.workspace`, `t.sidebar.nav.allSessions`, `t.sidebar.nav.features`, `t.inbox.title`, keine Workflows-Zeile; Katalog auf main: de/sidebar.ts `tabs: { sessions: 'Work', explorer: 'Dateien', worktrees: 'Worktrees' }`, `allSessions: 'Alle Sessions'`, `features: 'Feature Backlog'`, de/environment.ts `workspace: 'Workspace'`.
+- interpretation: Korrigiert die Wortwahl in `observed` von E-003: Auch auf main heißen die Zeilen „Workspace“, „Alle Sessions“, „Feature Backlog“, „Inbox“.
+- limitations: Code und Katalog auf main; kein Release-Tag, also implemented-unreleased.
+
+### E-223
+- title: Linear Changelog 2026-04-30: More-Menü der Seitenleiste
+- source_url: https://linear.app/changelog/2026-04-30-releases
+- source_type: release-notes
+- publisher: Linear
+- published: 2026-04-30
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: https://linear.app/changelog/2026-04-30-releases
+- duplicate_of: none
+- confidence: medium
+- status: current
+- iteration: ITER-01
+- observed: "Right-clicking items in the More menu now opens the same context menu as regular sidebar items"
+- interpretation: Linears Seitenleiste hat im Jahr 2026 ein More-Menü, in dem Einträge der Seitenleiste liegen; das Muster „seltene Orte hinter More“ ist datiert belegt.
+- limitations: Sagt nichts über Aufbau, Ausblenden oder Umordnen der Seitenleiste; dafür bleibt E-047 (2024-12-18, stale).
+
+### E-224
+- title: Notion 3.4 Release Notes 2026-03-26: Seitenleiste in vier Tabs
+- source_url: https://www.notion.com/releases/2026-03-26
+- source_type: release-notes
+- publisher: Notion
+- published: 2026-03-26
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: https://notion.com/releases/2026-03-26
+- duplicate_of: none
+- confidence: medium
+- status: current
+- iteration: ITER-01
+- observed: "The sidebar was getting far too crowded. So we organized it into four new tabs, with easy access to your pages, agent chats, meetings, and notifications." / "you decide which sections to toggle on and off." / "Be among the first to try it by opting in"
+- interpretation: Notion ordnete eine überfüllte Seitenleiste 2026 in feste Tabs (Seiten, Agenten-Chats, Meetings, Benachrichtigungen) mit abschaltbaren Abschnitten, als Opt-in; ein Hersteller begründet den Umbau ausdrücklich mit Überfüllung.
+- limitations: Herstellerankündigung, Opt-in; ob es Standard wurde, nicht geprüft. Widerspricht der undatierten Hilfe-Seite (E-053: bis zu sechs vom Nutzer definierte Tabs).
+
+### E-225
+- title: Slack Feature Drop Juni 2026: Filter der Seitenleiste über Home und DMs
+- source_url: https://slack.com/intl/en-gb/blog/news/slack-feature-drop-june2026
+- source_type: first-party-docs
+- publisher: Slack
+- published: 2026-06-30
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: https://slack.com/intl/en-gb/blog/news/slack-feature-drop-june2026
+- duplicate_of: none
+- confidence: medium
+- status: current
+- iteration: ITER-01
+- observed: "Sidebar filtering makes it easy to find what you need without scrolling." / "All you have to do is type to filter your sidebar in real time." / "it works across the Home and DMs tabs, with a handoff to search when there are no results."
+- interpretation: Slacks Navigation mit Tabs (Home, DMs) besteht 2026; lokales Tipp-Filtern in der Seitenleiste mit Übergabe an die globale Suche ist datiert belegt.
+- limitations: Herstellerblog; sagt nichts über das More-Menü für abgewählte Tabs (dafür bleibt E-051, stale).
+
+### E-226
+- title: Warp Changelog 2026: vertikale Tabs mit Agentenstatus und Suche
+- source_url: https://docs.warp.dev/changelog/2026
+- source_type: release-notes
+- publisher: Warp
+- published: 2026-06-03
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: https://docs.warp.dev/changelog/2026
+- duplicate_of: none
+- confidence: medium
+- status: current
+- iteration: ITER-01
+- observed: 2026.06.03: "Vertical tab agent icons now reflect active child-agent status for orchestration sessions."; 2026.05.14: "Summary mode for vertical tabs provides a compact overview of tab contents"; 2026.09.30: "Vertical tabs search now matches and highlights tab group names"
+- interpretation: Warps vertikale Tabs mit Agentenstatus am Symbol und Suche sind 2026 ausgeliefert und werden weiter ausgebaut.
+- limitations: Seite teilweise gelesen (lang); der Eintrag zur Einführung der vertikalen Tabs wurde nicht gefunden; published ist das Datum des Eintrags zum Agentenstatus, der die Aussage trägt; der Eintrag 2026-05-14 ist älter, der Eintrag 2026-09-30 jünger.
+
+### E-227
+- title: Invariante „je Session höchstens ein Schreiber“ in session-access.ts
+- source_url: repo:src/shared/sessions/session-access.ts@b7a743e1b
+- source_type: source-code
+- publisher: Minimap
+- published: unknown
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: repo:src/shared/sessions/session-access.ts@b7a743e1b
+- duplicate_of: none
+- confidence: high
+- status: current
+- iteration: ITER-01
+- observed: Kopfkommentar: „Der Zugang zu einer Session als reine Funktion (sessions/48): wer sie anhängen, fortsetzen, beenden oder umbenennen darf … Ausgeführt in `src/main/terminal/terminals.ts`. … Invariante: Je Session höchstens ein Prozess, der in sie schreibt: ein angehängtes `claude attach`, ein endendes oder ein laufendes Fortsetzen. Die Fälle stehen in `fixtures/session-access/cases.json`.“
+- interpretation: Die Absicherung „never two processes writing into one session“ für CLI-Sessions liegt im Hauptprozess, als reine Zustandsfunktion mit Fixture-Fällen, nicht in der Oberfläche.
+- limitations: Kommentar und Struktur gelesen, nicht jeder Übergang und nicht die Fixture-Fälle.
+
+### E-228
+- title: terminals.ts führt Start, Fortsetzen und Anhängen durch den Zugang; Start neuer Sessions über beginStart
+- source_url: repo:src/main/terminal/terminals.ts@b7a743e1b
+- source_type: source-code
+- publisher: Minimap
+- published: unknown
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: repo:src/main/terminal/terminals.ts@b7a743e1b
+- duplicate_of: none
+- confidence: high
+- status: current
+- iteration: ITER-01
+- observed: `beginStart(owner, environment, …)` sendet `{ type: 'start-begin', … }` an den Zugang; `beginResume`: „Setzt die Session erst fort, wenn der bisherige Schreiber nachweislich endete“; `src/main/sessions/new-session.ts` Z. 407 und 452 rufen `dependencies.terminals.beginStart(`; `src/main/ipc/routes/terminal.ts` Z. 39 `terminals.attachSession(sessionId, size, asking, …)`, Z. 122 `attach: (input, sender) => …`; `src/main/sessions/resume.ts` Z. 80 `deps.terminals.beginResume(…)`.
+- interpretation: Jeder Start, jedes Fortsetzen und jedes Anhängen einer CLI-Session, das über die IPC-Wege `newSession` und `terminal:attach` kommt, läuft durch den Zugang im Hauptprozess, gleich welche Fläche der Oberfläche ihn auslöst.
+- limitations: Aufrufer im Hauptprozess per Suche gefunden; nicht geprüft, ob es weitere IPC-Wege gibt, die eine Session ohne diese Funktionen starten.
+
+### E-229
+- title: Startpunkte der Seitenleiste rufen nur Stores der Oberfläche
+- source_url: repo:src/renderer/src/composables/use-sidebar-actions.ts@b7a743e1b
+- source_type: source-code
+- publisher: Minimap
+- published: unknown
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: repo:src/renderer/src/composables/use-sidebar-actions.ts@b7a743e1b
+- duplicate_of: E-132
+- confidence: high
+- status: current
+- iteration: ITER-01
+- observed: `open` → `terminals.openSession(session)` bzw. `terminals.switchSession`; `openBeside` → `terminals.openSessionBeside`; `newTicketSession` → `board.requestStart(path, true)`; `newFeatureSession` → `board.startBoardSession(id)` (stores/workflow-board.ts → `newSessions.startNewSession(…)`); `newSession` → `newSessions.startNewSession()`; `newSessionDialog` → `newSessions.openDialog()`. SidePanel.vue Z. 182–213 verdrahtet SessionTree und WorktreeList nur mit diesen Aktionen; SidebarViews.vue ruft nur `actions.*`. Ziehen einer Session auf ein Ticket (`use-tree-link-drag.ts` Z. 55) ruft `writes.relinkSession` (Verknüpfung, kein Schreiben in die Session); „Neues Terminal“ in der Gruppe Terminals öffnet eine Shell.
+- interpretation: Die verfolgten Startpunkte der Seitenleiste starten oder hängen keinen Prozess selbst an; sie gehen über dieselben Stores wie Raster und Board und damit, soweit verfolgt, über die IPC-Wege, die E-228 beschreibt.
+- limitations: Der Weg vom Store `terminals.show` bis zum IPC-Aufruf `terminal.attach` ist aus Namen und Route geschlossen, nicht Zeile für Zeile verfolgt; der Startweg `board.requestStart` endet im Startdialog des Boards (nicht weiter verfolgt); nicht verfolgt sind auch das Ziehen einer Zeile ins Feld oder an den Rand (`use-session-tree-drag.ts`), die Kontextmenüs der Baumzeilen und der Worktrees und ob jede schreibende IPC-Route `terminals` oder `ownership` nutzt.
+
+### E-230
+- title: Native Sessions sichern den einen Schreiber über eine Besitz-Reservierung
+- source_url: repo:src/main/sessions/native-writer.ts@b7a743e1b
+- source_type: source-code
+- publisher: Minimap
+- published: unknown
+- retrieved: 2026-12-14
+- evidence_class: verified-fact
+- origin_key: repo:src/main/sessions/native-writer.ts@b7a743e1b
+- duplicate_of: none
+- confidence: medium
+- status: current
+- iteration: ITER-01
+- observed: `nativeWriter(ownership, snapshot)`: `lease ??= ownership.reserve(sessionId, { provider, instance, scope: 'native', account, thread })`, `lease?.release(true)` beim Schließen; `src/main/providers/ownership.ts` Z. 14 `function reserve(id: SessionId, alias?: Alias): WriterLease | undefined`; `native-conversation.ts` Z. 55 `const writer = nativeWriter(ownership, current())`.
+- interpretation: Für native Agenten-Sessions (Branch) liegt die Absicherung in einer Schreiber-Reservierung je Session im Hauptprozess; die Oberfläche erreicht sie über `api.native.resume`.
+- limitations: Nur Kopf und Aufrufstellen gelesen; Verhalten bei verweigerter Reservierung nicht geprüft; nur auf dem Feature-Branch (in-development).
