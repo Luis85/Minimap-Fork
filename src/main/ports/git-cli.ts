@@ -4,8 +4,8 @@
  * entscheidet `src/shared/git/` (`worktree-output.ts`, `git-availability.ts`,
  * `checkout-status.ts`). Umgesetzt in `adapters/git-cli/` auf der Plattform.
  *
- * Kein Commit, kein Merge, kein Push, kein Rebase, kein Schreiben der
- * Konfiguration; ein neuer Befehl braucht ein neues ADR. `repo` ist immer der
+ * Schreibende Befehle nur die der Git-Leiste aus ADR 0022 (`git-write.ts`);
+ * ein neuer Befehl braucht ein neues ADR. `repo` ist immer der
  * Hauptordner (Arbeitsordner des Aufrufs), ein Worktree nur Argument: So bleibt
  * der Arbeitsordner ein Ordner, den es gibt, auch wenn ein Worktree fehlt. Nur
  * `status` und `listIgnored` laufen im Ordner, über den sie etwas sagen (`folder`).
@@ -16,6 +16,7 @@
  */
 import type { GitRunReason } from '../../shared/git/git-availability'
 import type { ShellResult } from './claude-cli'
+import type { GitWriteCommands } from './git-write'
 
 /** Ein Exit-Code ungleich 0 ist ein Ergebnis, kein Grund. */
 export type GitRun = ShellResult | { reason: GitRunReason }
@@ -27,7 +28,7 @@ interface NewWorktree {
   base: string
 }
 
-export interface GitCli {
+export interface GitCli extends GitWriteCommands {
   /** `git --version`. */
   version(): Promise<GitRun>
   /** `git --no-optional-locks status --porcelain=v2 --branch -z` im Ordner. Bei Entfernung immer mit `--untracked-files=all`. */

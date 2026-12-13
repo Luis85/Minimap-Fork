@@ -12,10 +12,10 @@ import { join } from 'node:path'
 import type { ShellResult } from '../../ports/claude-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 import { parseClaudeRuntime, type ClaudeRuntime } from './darwin-runtime'
-import { findPosixGit, gitRunner, isFile, spawnGit } from './git-launch'
+import { findPosixGit, gitRunner, gitTerminalCommand, isFile, spawnGit } from './git-launch'
 import { runClaudePrint } from './claude-print-process'
 import { systemShellHost } from './shell-host'
-import { unixShellCommand, type ShellHost } from './shell-launch'
+import { shellEnvironment, unixShellCommand, type ShellHost } from './shell-launch'
 
 const SHELL_TIMEOUT_MS = 30_000
 
@@ -211,7 +211,15 @@ export function createUnixPlatform(
     claudeDir: () => process.env['CLAUDE_CONFIG_DIR'] || join(homedir(), '.claude'),
     desktopSessionsDirs: flavor.desktopSessionsDirs,
     claudeInstallCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
-    shellTerminal: () => unixShellCommand(flavor, shellHost)
+    shellTerminal: () => unixShellCommand(flavor, shellHost),
+    async gitTerminal() {
+      const env = await runtime().then(
+        (found) => found.env,
+        () => ({ ...process.env })
+      )
+      const found = await findPosixGit(env, isFile, flavor.gitUsable)
+      return found && gitTerminalCommand(found.file, shellEnvironment(env, flavor.fallbackLocale))
+    }
   }
 }
 

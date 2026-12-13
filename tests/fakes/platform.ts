@@ -308,6 +308,8 @@ export const platform: HostPlatform = {
   claudeInstallCommand: isWindows
     ? 'irm https://claude.ai/install.ps1 | iex'
     : 'curl -fsSL https://claude.ai/install.sh | bash',
+  // Fetch, Pull und Push im Terminal (git-integration/04): Im E2E fehlt git dafür.
+  gitTerminal: async () => undefined,
   // „Neues Terminal“ (terminal/42): eine kleine Shell aus Node statt pwsh oder zsh.
   shellTerminal() {
     const node = process.env['MINIMAP_E2E_NODE']

@@ -3,6 +3,7 @@
  * Angabe fehlt `git`, wie auf einem Rechner ohne Git.
  */
 import type { GitCli, GitRun } from '../../src/main/ports/git-cli'
+import { WRITE_COMMANDS } from './git-write'
 
 /** Die Befehle für Worktrees; jeder Aufruf landet mit seinen Argumenten in `calls`. */
 type WorktreeCommand = Exclude<keyof GitCli, 'version' | 'status'>
@@ -41,7 +42,8 @@ const WORKTREE_COMMANDS = Object.keys({
   forceDeleteBranch: true,
   deleteBranchAt: true,
   pruneWorktrees: true,
-  listIgnored: true
+  listIgnored: true,
+  ...WRITE_COMMANDS
 } satisfies Record<WorktreeCommand, true>) as WorktreeCommand[]
 
 export function fakeGitCli(
