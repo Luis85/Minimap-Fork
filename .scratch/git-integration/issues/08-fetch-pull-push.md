@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Fetch, Pull, Push
 
 **What to build:** Der Kopf der Leiste bekommt Fetch, Pull und Push, nur auf Klick; der erste Push setzt den Upstream, Force-Push nur mit Lease nach Rückfrage, dazu „Commit & Push“.
@@ -20,3 +24,4 @@
 Entscheidungen in [`../spec.md`](../spec.md).
 
 ## Comments
+- 2026-12-13 (Orchestrator): gebaut in Welle 4 (`e54a21fce`, `049d14e60`, `ea9713b90`, `4cd03f602`), Prüfung am Ende.
