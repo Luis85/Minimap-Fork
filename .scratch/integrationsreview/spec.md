@@ -7,7 +7,7 @@ description: "Prüfung der sechs zusammengeführten Bereiche, ihrer Übergänge 
 
 ## 14. Dezember 2026 · Welle B
 
-[Umsetzung und Prüfung von IR-06 bis IR-09](specs/welle-b-pruefung.md). Alle vier Tickets liegen zur Abnahme vor. Welle C und M15–M17 bleiben angehalten.
+[Korrekturen und erneute Abnahme](specs/welle-b-nachpruefung.md) · [Umsetzung und Prüfung von IR-06 bis IR-09](specs/welle-b-pruefung.md). Alle vier Tickets liegen zur Abnahme vor. Welle C und M15–M17 bleiben angehalten.
 
 ## 14. Dezember 2026 · Nachprüfung der Welle A
 
