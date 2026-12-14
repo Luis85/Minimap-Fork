@@ -83,6 +83,10 @@
       ]
     }
   ],
+  // vue-tsc läuft in `npm run typecheck` als `node --max-old-space-size=4096 node_modules/vue-tsc/bin/vue-tsc.js`
+  // (größerer Heap, plattformneutral; app-rahmen/75). Diesen Aufruf über den Pfad erkennt fallow nicht als Nutzung
+  // des Pakets und meldete es sonst als ungenutzte devDependency.
+  "ignoreDependencies": ["vue-tsc"],
   // Die Kataloge de/ und en/ haben absichtlich dieselben Exportnamen. Nur dafür; andere doppelte
   // Exporte bleiben gemeldet (codebase-quality/05, Entscheidung 4).
   "ignoreExports": [
