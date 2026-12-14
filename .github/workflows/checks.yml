@@ -74,4 +74,27 @@ jobs:
       - run: npm run test:pty
       # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, siehe docs/electron-testing.md.
       - run: npx playwright install chromium webkit
+        if: matrix.platform == 'macos'
+      - run: npm run test:web
+        if: matrix.platform == 'macos'
+
+  # Unter Windows blieben nach PTY und Qualität zweimal nur etwa vier Minuten
+  # bis zur Jobgrenze. Beide Browser laufen mit eigener Installation am gleichen Stand.
+  windows-web:
+    name: Browser (Windows, Chromium und WebKit)
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run native:job-object
+      - run: npx playwright install chromium webkit
       - run: npm run test:web
