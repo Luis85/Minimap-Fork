@@ -135,7 +135,9 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
             ><span v-if="ending" class="spinner small" aria-hidden="true"></span>{{ statusText }}</span
           >
           <SessionWorktree v-if="worktree" class="fact" :worktree="worktree" :path="worktreePath" />
-          <span v-if="session?.model" class="fact" :title="t.environment.sessionHeader.model">{{ session.model }}</span>
+          <span v-if="session?.model" class="fact model" :title="t.environment.sessionHeader.model">{{
+            session.model
+          }}</span>
           <span v-if="originText" class="fact" :title="originTitle(session ?? {})">
             {{ originText }}
           </span>
@@ -235,9 +237,43 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   flex: none;
 }
 
-/* Wird es eng, kürzt der Worktree, damit das Ticket sichtbar bleibt. */
+/*
+ * Wird es eng, kürzen Worktree und Model, damit das Ticket sichtbar bleibt. Das Model gibt
+ * zuerst nach; im Worktree kürzen Name und Zustand je für sich (SessionWorktree.vue), statt
+ * dass der ganze Worktree von rechts abgeschnitten wird.
+ */
+/* So schmal wie die Mindestbreiten von Name und Zustand darin (SessionWorktree.vue), nicht schmaler. */
 .facts > .session-worktree {
   flex: 0 1 auto;
+  min-width: 11.5em;
+}
+
+.facts > .session-worktree.stateless {
+  min-width: 6.5em;
+}
+
+/* Der Punkt davor gehört zu Name und Zustand: Ohne Namen bleibt so kein Punkt allein stehen. */
+.facts > .session-worktree::before {
+  content: none;
+}
+
+.facts > .session-worktree :deep(.worktree-main)::before {
+  margin-inline-end: 6px;
+  color: var(--muted);
+  content: '·';
+}
+
+.status-word.empty + .session-worktree :deep(.worktree-main)::before {
+  content: none;
+}
+
+/* Am Ticket kürzt der Name des Features, die Nummer bleibt (TicketLink.vue). */
+.facts > :deep(.ticket-link) {
+  flex: 0 1 auto;
+}
+
+.facts > .model {
+  flex: 0 6 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -302,9 +338,19 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   white-space: nowrap;
 }
 
-/* Wie im Clickdummy: Der Branch fällt zuerst weg. */
-@container (max-width: 520px) {
+/*
+ * Wie im Clickdummy: Der Branch fällt zuerst weg (oben), dann das Model; Name und Zustand bleiben.
+ * „Verknüpfen“ steht nur noch als Zeichen, Tooltip und Name nennen es weiter.
+ */
+@container (max-width: 760px) {
   .facts .session-worktree :deep(.worktree-branch) {
+    display: none;
+  }
+}
+
+@container (max-width: 520px) {
+  .facts > .model,
+  .facts :deep(.link-offer span) {
     display: none;
   }
 }
@@ -314,6 +360,11 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
  * Statuswort, Zustand des Worktrees und Ticket bleiben immer.
  */
 @container (max-width: 390px) {
+  /* Ohne Namen genügt dem Worktree die Breite seines Zustands. */
+  .facts > .session-worktree {
+    min-width: 4em;
+  }
+
   .bar-content {
     gap: 6px;
   }
