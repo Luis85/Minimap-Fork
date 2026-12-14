@@ -8,6 +8,7 @@ import type { NativeFolders, CheckoutWriter } from '../ports/native-folders'
 import type { WorktreeFiles } from '../ports/git-files'
 
 interface Sources extends Pick<WorktreeFiles, 'directoryId' | 'realPath'> {
+  previousWriter?: ((path: string) => Promise<boolean>) | undefined
   platform: PathPlatform
   linked(root: string): Promise<string[]>
   reserve(path: string): Disposable | undefined
@@ -44,7 +45,10 @@ export function createNativeFolders(sources: Sources): NativeFolders {
   const missing = { reason: 'missing-folder' } as const
   async function reserve(root: AbsolutePath, folder: Checkout, owner?: CheckoutWriter) {
     if (!owner) return take(root, folder)
-    const occupancy = async () => (await sources.occupied(root))(folder.path, owner)
+    const occupancy = async () => {
+      if (await sources.previousWriter?.(folder.path)) return 'blocked' as const
+      return (await sources.occupied(root))(folder.path, owner)
+    }
     const external = await occupancy()
     const previous = writing(folder)
     if (!external && !previous.length) return take(root, folder, owner)
@@ -84,11 +88,13 @@ export function createNativeFolders(sources: Sources): NativeFolders {
       if (!folders.length) return { reason: 'missing-folder' }
       const occupied = await sources.occupied(root)
       return {
-        value: folders.map((folder) => ({
-          key: folder.key,
-          path: folder.path,
-          busy: !!writing(folder).length || !!occupied(folder.path)
-        }))
+        value: await Promise.all(
+          folders.map(async (folder) => ({
+            key: folder.key,
+            path: folder.path,
+            busy: !!writing(folder).length || !!occupied(folder.path) || !!(await sources.previousWriter?.(folder.path))
+          }))
+        )
       }
     },
     async claim(root, key, writer, owner = { kind: 'automatic' }) {

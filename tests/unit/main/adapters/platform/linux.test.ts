@@ -5,9 +5,19 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { BASH_RESOLVE_SCRIPT, parseClaudeRuntime, RESOLVE_SCRIPT } from '@src/main/adapters/platform/darwin-runtime'
 import { createLinuxPlatform, linuxFlavor, linuxShellFor } from '@src/main/adapters/platform/linux'
-import type { DirectRun, LoginShell } from '@src/main/adapters/platform/unix'
+import { createUnixPlatform, type DirectRun, type LoginShell } from '@src/main/adapters/platform/unix'
+import { claudeCli } from '@src/main/adapters/claude-cli'
 
 const ok = (stdout = '') => ({ stdout, stderr: '', exitCode: 0 })
+
+it('meldet den belegten Ausfall vor Start der Login-Shell als Ablehnung', async () => {
+  const platform = createUnixPlatform({
+    ...linuxFlavor('/bin/bash'),
+    shell: join(import.meta.dirname, 'fehlt', 'bash')
+  })
+  const result = await claudeCli(platform).startInBackground({ folder: '' }, import.meta.dirname)
+  expect(result).toMatchObject({ ok: false, failure: { kind: 'not-started' } })
+})
 
 /** Login-Shell und erwartete Wahl, auch für eine zweite Implementierung (technik/62). */
 interface ShellCase {

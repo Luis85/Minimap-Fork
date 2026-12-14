@@ -18,6 +18,7 @@ import type { SetupShell } from '../ports/setup-shell'
 import { workflowConfigOf } from '../workflow'
 
 interface WorktreeParts {
+  previousWriter?: ((path: string) => Promise<boolean>) | undefined
   platform: Pick<HostPlatform, 'id'>
   files: EnvironmentFiles
   watcher: FileWatcher
@@ -30,11 +31,12 @@ interface WorktreeParts {
 
 /** `rootsChanged`: Die Ordner der Worktrees einer Umgebung haben sich geändert. Die Vorbereitung baut der Aufrufer ab. */
 export function worktreeParts(
-  { platform, files, watcher, gitCli, gitFiles, setupShell, appData, log }: WorktreeParts,
+  { platform, files, watcher, gitCli, gitFiles, setupShell, appData, log, previousWriter }: WorktreeParts,
   rootsChanged: () => void
 ) {
   const pathPlatform = pathPlatformFor(platform.id)
   const worktrees = createWorktrees({
+    previousWriter,
     cli: gitCli,
     files: gitFiles,
     platform: pathPlatform,

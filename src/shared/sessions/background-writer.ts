@@ -3,6 +3,16 @@ import type { AttachId, ListedAgent } from '../claude/claude-cli'
 import type { TrackedActivity } from './listed-activity'
 import { sameFolder, type PathPlatform } from '../path-containment'
 import type { Failure } from '../failure'
+import type { PtyExit } from '../terminal'
+import type { Messages } from '../i18n'
+
+/** Ein verlorener Helfer kann die Antwort auf einen schon angenommenen Auftrag verschlucken. */
+export function terminalLaunchFailure(exit: PtyExit | undefined, text: Messages['failures']): Failure | undefined {
+  if (exit?.kind === 'open-failed') return { kind: 'not-started', message: text.terminal.openFailed(exit.error) }
+  if (exit?.kind !== 'exited' || exit.signal || exit.killed)
+    return { kind: 'unclear-start', message: text.newSession.unclear }
+  return undefined
+}
 
 interface Launch {
   attachId: AttachId

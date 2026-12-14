@@ -135,7 +135,7 @@ export type RunInTerminal = (
   cwd: string,
   stop?: AbortSignal,
   env?: Readonly<Record<string, string>>
-) => Promise<ShellResult>
+) => Promise<ShellResult & { failure?: Failure }>
 
 /** Die Meldung einer gescheiterten Vorbereitung, als Text der Oberfläche. */
 function preparationMessage(result: Exclude<PrepareResult, { ok: true } | { approval: string[] }>): string {

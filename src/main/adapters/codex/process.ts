@@ -5,6 +5,8 @@ import { access, mkdir, stat } from 'node:fs/promises'
 import { probeProtocol, qualified, type Evidence } from './protocol'
 import { createInterface } from 'node:readline'
 import { claimThread } from './thread-owner'
+import type { CheckoutOwners } from '../../ports/checkout-owners'
+import type { Disposable } from '../../ports/disposable'
 
 export function planEnvironment(home: string, token: string, source: NodeJS.ProcessEnv = process.env) {
   const names = /^(PATH|SystemRoot|WINDIR|COMSPEC|PATHEXT|TEMP|TMP|APPDATA|LOCALAPPDATA|USERPROFILE|LANG|LC_ALL)$/i
@@ -51,6 +53,7 @@ function serverArgs(approval: boolean) {
 export interface Pipe {
   readonly exited: Promise<void>
   claim(thread: string): Promise<boolean>
+  markWriter(cwd: string, thread: string): Promise<Disposable | undefined>
   send(line: string): void
   close(): void
   listen(line: (line: string) => void, end: () => void): void
@@ -80,7 +83,12 @@ export async function findBinary() {
 }
 
 // Die lokale Installation darf nur bei unveränderter Datei eine erfolgreiche Probe wiederverwenden.
-export function localServer(platform: string, root: string, tools: 'approval' | 'workspace' = 'approval') {
+export function localServer(
+  platform: string,
+  root: string,
+  tools: 'approval' | 'workspace' = 'approval',
+  owners?: CheckoutOwners
+) {
   let cached: { key: string; evidence: Evidence } | undefined
   return async () => {
     if (platform !== 'win32' || process.arch !== 'x64') return { reason: 'incompatible' } as const
@@ -116,7 +124,7 @@ export function localServer(platform: string, root: string, tools: 'approval' | 
           const home = join(root, 'threads', account)
           await mkdir(home, { recursive: true })
           if ((await fileIdentity(file, version)) !== key) return
-          return connect(file, home, token, approval)
+          return connect(file, home, token, approval, account, owners)
         }
       }
     } catch {
@@ -129,7 +137,14 @@ async function fileIdentity(file: string, version: string) {
   return JSON.stringify([file, version, info.ino, info.size, info.mtimeMs, info.ctimeMs])
 }
 
-function connect(file: string, home: string, token: string, approval: boolean): Pipe {
+function connect(
+  file: string,
+  home: string,
+  token: string,
+  approval: boolean,
+  account: string,
+  owners?: CheckoutOwners
+): Pipe {
   const child = spawn(file, serverArgs(approval), {
     cwd: home,
     env: planEnvironment(home, token),
@@ -146,6 +161,7 @@ function connect(file: string, home: string, token: string, approval: boolean): 
   return {
     exited,
     claim: (thread) => claimThread(home, thread, child.pid, exited),
+    markWriter: async (cwd, thread) => owners?.mark(cwd, 'codex', account, thread, child.pid, exited),
     send(line) {
       child.stdin.write(line + '\n')
     },

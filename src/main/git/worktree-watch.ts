@@ -316,6 +316,7 @@ export function watchWorktrees(
 
 /** Was `createWorktrees` von außen braucht. */
 interface WorktreesParts extends WorktreeSources {
+  previousWriter?: ((path: string) => Promise<boolean>) | undefined
   appData: AppData
   /** Der Ort der Worktrees aus „Workflow konfigurieren“ (worktree-management/05). */
   locationOf?: (environmentPath: string) => Promise<string>
@@ -354,7 +355,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
   }
   const memory = createWorktreeMemory(appData, sources.log, sources.platform)
   const use = createWorktreeUse(sources.platform, sources.files.realPath)
-  const removalSources = { ...sources, reserveCleanup: use.reserveCleanup }
+  const removalSources = { ...sources, previousWriter: parts.previousWriter, reserveCleanup: use.reserveCleanup }
   const { noteCreated, discardCancelled, ...removal } = createWorktreeRemoval(removalSources, memory, changed)
   const windows = new WindowPart<WorktreesOfWindow>()
   /** Die Ordner je Beobachter; je Umgebung gelten die aller ihrer Fenster. */
@@ -485,6 +486,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
 
   return {
     rootsOf,
+    ...(parts.previousWriter && { previousWriter: parts.previousWriter }),
     reserveShellFolder: use.reserveShellFolder,
     linkedFolders: (root: string) => linkedFolders(root, sources),
     reserveWorktreeShell: use.reserveWorktreeShell,

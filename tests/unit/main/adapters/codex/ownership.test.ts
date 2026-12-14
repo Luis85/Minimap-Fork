@@ -11,6 +11,31 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 
 const request = parse(nativeStart, { sessionId: open.sessionId, runId: 'one', prompt: 'Test', references: [], config })
+it('verlangt vor einem schreibenden Turn einen Beleg und entfernt ihn erst nach dem Abschluss', async () => {
+  const { provider, runtime, emit, latest } = setup(true)
+  const dispose = vi.fn()
+  const mark = vi.fn(async () => ({ dispose }))
+  runtime.markWriter = mark
+  await provider.open(open, emit)
+  expect(mark).not.toHaveBeenCalled()
+  await provider.start({ ...request, config: { ...request.config, profile: 'approval' } })
+  expect(mark).toHaveBeenCalledExactlyOnceWith(open.cwd, 'thread')
+  expect(dispose).not.toHaveBeenCalled()
+  latest().send('turn/completed', { ...bound, turn: { id: 'turn', status: 'completed' } })
+  expect(dispose).toHaveBeenCalledOnce()
+  provider.dispose()
+})
+it('lehnt einen Schreibstart ohne Beleg vor dem Versand ab und lässt Lesen zu', async () => {
+  const { provider, runtime, emit, latest } = setup(true)
+  runtime.markWriter = async () => undefined
+  await provider.open(open, emit)
+  expect(await provider.start({ ...request, config: { ...request.config, profile: 'approval' } })).toEqual({
+    reason: 'busy'
+  })
+  expect(latest().sent.some((m) => m['method'] === 'turn/start')).toBe(false)
+  expect(await provider.start(request)).toEqual({ value: true })
+  provider.dispose()
+})
 const resume = { ...open, threadId: parse(threadId, 'thread'), sequence: 2, lastRun: null }
 function pendingExit() {
   let resolve!: () => void

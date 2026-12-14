@@ -5,6 +5,7 @@ import type { Disposable } from '../ports/disposable'
 import type { PathPlatform } from '../../shared/path-containment'
 import { liveWriter, confirmedEnd, uncertainLaunch } from '../../shared/sessions/background-writer'
 import { failureOf, type Failure } from '../../shared/failure'
+import type { SessionResult } from '../ports/agent-provider'
 
 interface PendingWriter {
   attachId: AttachId | undefined
@@ -19,17 +20,20 @@ export interface ManualWriter {
 
 /** Ist der Auftrag vielleicht angekommen, darf auch eine fehlende kurze ID den Ordner nicht freigeben. */
 export async function launchAttempt<T extends Backgrounded>(
-  run: () => Promise<T>,
+  run: () => Promise<SessionResult<T>>,
   accepted?: ReturnType<typeof backgroundWriter>['accepted']
 ): Promise<(T & { removed: (() => void) | undefined }) | { failure: Failure }> {
+  let reply: SessionResult<T>
   try {
-    const reply = await run()
-    return { ...reply, removed: accepted?.(reply.attachId) }
+    reply = await run()
   } catch (error) {
-    const failure = failureOf(error)
-    if (uncertainLaunch(failure)) accepted?.(undefined)
-    return { failure }
+    reply = { ok: false, failure: failureOf(error) }
   }
+  if (!reply.ok) {
+    if (uncertainLaunch(reply.failure)) accepted?.(undefined)
+    return reply
+  }
+  return { ...reply.value, removed: accepted?.(reply.value.attachId) }
 }
 
 /** Die kurze ID ist bereits ein Startbeleg, auch wenn die Abfrage der vollen ID später scheitert. */

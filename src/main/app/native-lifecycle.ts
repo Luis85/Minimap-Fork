@@ -182,7 +182,7 @@ export function nativeHistoryGuard(
 
 export function nativeFoldersFor(
   platform: PathPlatform,
-  worktrees: Pick<ReturnType<typeof createWorktrees>, 'linkedFolders' | 'reserveShellFolder'>,
+  worktrees: Pick<ReturnType<typeof createWorktrees>, 'linkedFolders' | 'reserveShellFolder' | 'previousWriter'>,
   gitFiles: Pick<AppParts['gitFiles'], 'realPath' | 'directoryId'>,
   sessions: Pick<Sessions, 'environmentSessions'>,
   terminals: Pick<ReturnType<typeof createTerminals>, 'isStartingIn' | 'isResuming' | 'isStopping'>
@@ -190,6 +190,7 @@ export function nativeFoldersFor(
   return createNativeFolders({
     platform,
     linked: worktrees.linkedFolders,
+    previousWriter: worktrees.previousWriter,
     realPath: gitFiles.realPath,
     directoryId: gitFiles.directoryId,
     reserve: worktrees.reserveShellFolder,

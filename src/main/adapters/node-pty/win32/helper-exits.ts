@@ -1,14 +1,4 @@
-import * as v from 'valibot'
-
-/** Eine wiederverwendete PID oder verweigerter Zugriff sind kein Nachweis. */
-function exited(pid: number) {
-  try {
-    process.kill(pid, 0)
-    return false
-  } catch (error) {
-    return v.is(v.object({ code: v.literal('ESRCH') }), error)
-  }
-}
+import { processExited } from '../../process-exit'
 
 /** Beim Exit des Helfers kann Windows noch dabei sein, seine Jobs abzubauen.
  * Jeder bestätigte Job bekommt seinen eigenen Nachweis. Fristen geben nie frei. */
@@ -24,7 +14,7 @@ export function helperExits() {
     }
     function probe() {
       if (!waiting.has(cancel)) return
-      if (exited(pid)) {
+      if (processExited(pid)) {
         waiting.delete(cancel)
         finish(true)
         return

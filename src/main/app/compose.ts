@@ -114,7 +114,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  const { preferences, providers, agentProvider, nativeProvider } = composeProviders(
+  const { preferences, providers, agentProvider, nativeProvider, previousWriter } = composeProviders(
     parts,
     background,
     appData,
@@ -222,7 +222,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Worktrees der Umgebungen (worktree-management/08): Ihre Ordner gehören zur Zuordnung der Sessions.
   // Dazu die Zustimmung zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees (`worktree-parts.ts`).
   const { worktrees, setupApprovals, preparation } = worktreeParts(
-    { platform, files, watcher, gitCli, gitFiles, setupShell, appData, log },
+    { platform, files, watcher, gitCli, gitFiles, setupShell, appData, log, previousWriter },
     () => {
       images.rootsChanged()
       sessions.schedulePush()

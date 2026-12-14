@@ -6,6 +6,8 @@ import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { localServer } from '@src/main/adapters/codex/process'
+import { checkoutOwners } from '@src/main/adapters/checkout-owners'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { createCodex } from '@src/main/adapters/codex/provider'
 import { nativeOpen, nativeStart, nativeAnswer, nativeSteer } from '@src/shared/sessions/native-provider'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
@@ -99,7 +101,12 @@ async function fixture(root: string, tools?: 'workspace') {
   const addr = model.http.address()
   if (!addr || typeof addr === 'string') throw Error('Port fehlt')
   local.url = 'http://127.0.0.1:' + addr.port + '/v1'
-  const server = localServer(process.platform, join(root, 'profil'), tools)
+  const server = localServer(
+    process.platform,
+    join(root, 'profil'),
+    tools,
+    checkoutOwners(join(root, 'owners'), nodeGitFiles)
+  )
   const current = async () => ({ token: 'synthetic-minimap-only', account: open.accountId })
   const provider = createCodex({
     server,

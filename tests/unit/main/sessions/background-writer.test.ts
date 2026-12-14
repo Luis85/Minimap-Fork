@@ -1,3 +1,6 @@
+import type { Page } from '@src/main/ports/page'
+import { startNewSession } from '@src/main/sessions/new-session'
+import { dependencies, folder, pageId, releaseNewSessionsOf } from './new-session-fakes'
 import { expect, it, vi } from 'vitest'
 import { checkedAttachId } from '@src/main/adapters/claude-cli'
 import { backgroundWriter, pendingBackground } from '@src/main/sessions/background-writer'
@@ -100,5 +103,28 @@ it.each([
     await background.begin()(new Map(), stopped)
     expect(ended).toHaveBeenCalledTimes(releases)
     expect(live).toHaveBeenCalledTimes(releases)
+  }
+)
+
+it.each(['not-started', 'unclear-start'] as const)(
+  'übernimmt beim Terminalstart die belegte Fehlerart %s',
+  async (kind) => {
+    const dispose = vi.fn()
+    const holdBackground = vi.fn()
+    const owner = { id: pageId() } as Page
+    const deps = { ...dependencies(vi.fn()), reserveManual: async () => ({ dispose }), holdBackground }
+    try {
+      const result = await startNewSession(deps, folder, { folder: '' }, owner, undefined, async () => ({
+        stdout: '',
+        stderr: '',
+        exitCode: 1,
+        failure: { kind, message: 'Start' }
+      }))
+      expect(result).toMatchObject({ ok: false, failure: { kind } })
+      expect(dispose).toHaveBeenCalledTimes(kind === 'not-started' ? 1 : 0)
+      expect(holdBackground).toHaveBeenCalledTimes(kind === 'unclear-start' ? 1 : 0)
+    } finally {
+      releaseNewSessionsOf(owner)
+    }
   }
 )

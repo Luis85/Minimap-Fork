@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import type { Disposable } from '../../ports/disposable'
 import type { NativeStart } from '../../../shared/sessions/native-provider'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { identifier } from '../../../shared/sessions/native-values'
@@ -44,6 +45,7 @@ export function createTurn(
   finish: () => void
 ) {
   let turnId: string | undefined
+  let writer: Disposable | undefined
   let failure: NativeReason | undefined
   const queued: Message[] = []
   const decisions = approvals(input, rpc, emit)
@@ -61,6 +63,7 @@ export function createTurn(
       return
     }
     turnId = undefined
+    writer?.dispose()
     finish()
   }
   function processMessage(message: Message) {
@@ -133,6 +136,12 @@ export function createTurn(
     const { model, effort, cwd } = input.config
     const context = await codexInputs(input, rpc, known)
     if ('reason' in context) return context
+    // Vor der ersten möglichen Schreibwirkung. Bei Kanalverlust oder unklarer
+    // Annahme entfernt ausschließlich das belegte Prozessende den Eintrag.
+    if (input.config.profile !== 'read-only') {
+      writer = await rpc.markWriter(cwd, threadId)
+      if (!writer) return { reason: 'busy' } as const
+    }
     const response = await rpc.call('turn/start', {
       threadId,
       model,
@@ -141,7 +150,10 @@ export function createTurn(
       ...policy(input.config, approvalEnabled),
       input: context.value
     })
-    if ('reason' in response) return response
+    if ('reason' in response) {
+      if (response.reason !== 'connection-lost' && response.reason !== 'timeout') writer?.dispose()
+      return response
+    }
     const turn = v.safeParse(v.object({ turn: v.object({ id: identifier }) }), response.value)
     if (!turn.success) {
       rpc.close()

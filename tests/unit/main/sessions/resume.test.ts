@@ -78,7 +78,10 @@ const kurz = checkedAttachId('kurz')
 function fake(overrides: Partial<ResumeDependencies> = {}, cli: Partial<ResumeDependencies['cli']> = {}) {
   const deps = {
     cli: {
-      resumeInBackground: vi.fn(async () => ({ attachId: kurz, output: 'Ausgabe', copy: false })),
+      resumeInBackground: vi.fn(async () => ({
+        ok: true as const,
+        value: { attachId: kurz, output: 'Ausgabe', copy: false }
+      })),
       stop: vi.fn(async () => ({ stdout: '', stderr: '', exitCode: 0 })),
       remove: vi.fn(async () => ({ stdout: '', stderr: '', exitCode: 0 })),
       ...cli
@@ -247,7 +250,7 @@ describe('Fortsetzen mit Studio-Werkzeug (design-studio/24)', () => {
       {
         resumeInBackground: vi.fn(async (...args: unknown[]) => {
           order.push(`resume ${JSON.stringify(args.slice(0, 1))}`)
-          return { attachId: kurz, output: '', copy: false }
+          return { ok: true as const, value: { attachId: kurz, output: '', copy: false } }
         })
       }
     )
@@ -303,7 +306,10 @@ describe('Fortsetzen im Hintergrund', () => {
     const reported = fake(
       { sessionIdOf: vi.fn(async () => 'kopie-gemeldet') },
       {
-        resumeInBackground: vi.fn(async () => ({ attachId: kurz, output: 'Ausgabe', copy: true }))
+        resumeInBackground: vi.fn(async () => ({
+          ok: true as const,
+          value: { attachId: kurz, output: 'Ausgabe', copy: true }
+        }))
       }
     )
     expect(await resumeSession(reported, absolutePath('/umgebung'), sid('kopie-gemeldet'), owner)).toEqual(

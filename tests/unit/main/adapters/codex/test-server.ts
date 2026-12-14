@@ -56,6 +56,7 @@ interface Runtime {
   exited: Promise<void>
   thread: Record<string, unknown>
   claim: Pipe['claim']
+  markWriter?: Pipe['markWriter']
 }
 function fixture(images: boolean, runtime: Runtime) {
   const inputModalities = images ? ['text', 'image'] : ['text']
@@ -66,6 +67,7 @@ function fixture(images: boolean, runtime: Runtime) {
   const pipe: Pipe = {
     exited: runtime.exited,
     claim: runtime.claim,
+    markWriter: runtime.markWriter ?? (async () => ({ dispose: vi.fn() })),
     close: vi.fn(),
     listen(line, finish) {
       notify = line

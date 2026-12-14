@@ -18,6 +18,7 @@ import { createTerminals } from '@src/main/terminal'
 import { command, environment, files } from '../ipc/routes/shell-environment'
 import { absolutePath } from '@src/shared/brands'
 import { pendingBackground } from '@src/main/sessions/background-writer'
+import { Failed } from '@src/shared/failure'
 import { createNativeFolders } from '@src/main/git/native-folders'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import type { NewSessionDependencies } from '@src/main/sessions'
@@ -301,6 +302,30 @@ it.each(['Quelle', 'Ziel', 'Konto', 'Ordner', 'Fenster'])(
     }
   }
 )
+
+it('gibt eine Übergabe bei bestätigtem Ausfall vor Prozessstart frei', async () => {
+  const holdBackground = vi.fn()
+  const { run, start, input, close } = launch({ holdBackground })
+  const dispose = vi.fn()
+  run.mockRejectedValueOnce(new Failed('not-started', 'Nicht gestartet'))
+  try {
+    expect(
+      await start(
+        folder,
+        folder,
+        input('claude'),
+        () => true,
+        () => ({ dispose }),
+        async () => true
+      )
+    ).toEqual({ reason: 'unavailable' })
+    expect(holdBackground).not.toHaveBeenCalled()
+    expect(dispose).toHaveBeenCalledOnce()
+    expect(run).toHaveBeenCalledOnce()
+  } finally {
+    close()
+  }
+})
 
 it('hält die Arbeitskopie nach bestätigtem CLI-Start ohne volle Session-ID bis zum belegten Ende', async () => {
   const background = pendingBackground(pathPlatformFor(process.platform))

@@ -20,6 +20,7 @@ import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeExtensions } from '../adapters/extensions'
 import { codexProvider } from '../adapters/electron/codex-provider'
+import { checkoutOwners } from '../adapters/checkout-owners'
 import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
 import { electronAppShell } from '../adapters/electron/app-shell'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
@@ -91,8 +92,9 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),
       index: nativeIndex(platform),
-      codex: (appFiles) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version),
-      claude: () => nativeClaudeProvider(platform, undefined, environmentFiles)
+      owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
+      codex: (appFiles, owners) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners),
+      claude: (owners) => nativeClaudeProvider(platform, undefined, environmentFiles, owners)
     },
     workflowHttp,
     workflowCipher: electronWorkflowCipher(safeStorage, platform.id),

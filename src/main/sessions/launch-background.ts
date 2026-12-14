@@ -1,6 +1,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
-import { Failed, failureOf, type Failure } from '../../shared/failure'
+import type { Failure } from '../../shared/failure'
+import type { SessionResult } from '../ports/agent-provider'
 import { uncertainLaunch } from '../../shared/sessions/background-writer'
 import { launchAttempt, type backgroundWriter } from './background-writer'
 import { messages } from '../../shared/i18n/current'
@@ -37,15 +38,11 @@ async function confirmBypassDisclaimer(
   input: StartInput,
   cwd: string,
   env: ExtraEnvironment
-): Promise<Backgrounded | undefined> {
-  try {
-    return await cli.startInBackground(input, cwd, env)
-  } catch (error) {
-    // Etwas anderes, etwa der Ordner: Der Start im Terminal fragt danach.
-    const failure = failureOf(error)
-    if (uncertainLaunch(failure)) throw error
-    if (failure.kind !== 'bypass-disclaimer') return undefined
-  }
+): Promise<SessionResult<Backgrounded> | undefined> {
+  const result = await cli.startInBackground(input, cwd, env)
+  if (result.ok || result.failure.kind === 'not-started' || uncertainLaunch(result.failure)) return result
+  // Etwas anderes, etwa der Ordner: Der Start im Terminal fragt danach.
+  if (result.failure.kind !== 'bypass-disclaimer') return undefined
   const accepted = new AbortController()
   const timer = setInterval(() => {
     if (data.bypassDisclaimerAccepted()) accepted.abort()
@@ -56,7 +53,7 @@ async function confirmBypassDisclaimer(
     clearInterval(timer)
   }
   if (!data.bypassDisclaimerAccepted()) {
-    throw new Failed('cli-failed', messages().failures.newSession.bypassDeclined)
+    return { ok: false, failure: { kind: 'cli-failed', message: messages().failures.newSession.bypassDeclined } }
   }
   return undefined
 }
@@ -68,19 +65,24 @@ async function runInTerminal(
   input: StartInput,
   cwd: string,
   env: ExtraEnvironment
-): Promise<Backgrounded> {
+): Promise<SessionResult<Backgrounded>> {
   if (input.permissionMode === 'bypassPermissions') {
     const started = await confirmBypassDisclaimer(run, dependencies, input, cwd, env)
     if (started) return started
   }
   const args = newSessionArguments(input)
-  const { stdout, exitCode } = await run(args, cwd, undefined, env)
+  const { stdout, exitCode, failure: interrupted } = await run(args, cwd, undefined, env)
+  if (interrupted) return { ok: false, failure: interrupted }
   const attachId = exitCode === 0 ? backgroundedAttachId(stdout, true) : undefined
   if (!attachId) {
-    if (exitCode === 0) throw new Failed('unclear-start', messages().failures.newSession.unclear)
-    throw new Failed('ended-in-terminal', messages().failures.newSession.endedInTerminal(commandNames.start, exitCode))
+    const text = messages().failures.newSession
+    const failure: Failure =
+      exitCode === 0
+        ? { kind: 'unclear-start', message: text.unclear }
+        : { kind: 'ended-in-terminal', message: text.endedInTerminal(commandNames.start, exitCode) }
+    return { ok: false, failure }
   }
-  return { attachId, output: stripVTControlCharacters(stdout) }
+  return { ok: true, value: { attachId, output: stripVTControlCharacters(stdout) } }
 }
 
 export async function launch(
@@ -123,11 +125,12 @@ export async function launch(
     )
     if (found) return { sessionId: found, attachId, cwd }
   }
-  const sessionId = await timeOperation('sessions:start.identify', () => sessionIdOf(attachId)).catch(
-    (error: unknown) => {
-      throw new Failed('cli-failed', `${text.listFailed(attachId)}\n${String(error)}`)
-    }
-  )
+  let sessionId
+  try {
+    sessionId = await timeOperation('sessions:start.identify', () => sessionIdOf(attachId))
+  } catch (error) {
+    return { failure: { kind: 'cli-failed', message: `${text.listFailed(attachId)}\n${String(error)}` } }
+  }
   if (!sessionId) return { failure: { kind: 'cli-failed', message: `${text.notListed(attachId)}\n${output}` } }
   return { sessionId, attachId, cwd }
 }

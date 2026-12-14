@@ -60,6 +60,8 @@ export function chatTerminal(parts: NewSessionDependencies, shell: ShellDependen
       undefined,
       cwd === root ? undefined : { kind: 'existing', path: cwd }
     )
-    return result.ok ? { value: result.sessionId } : { reason: launched ? 'unclear' : 'permission-required' }
+    if (result.ok) return { value: result.sessionId }
+    if (result.failure.kind === 'not-started') return { reason: 'unavailable' }
+    return { reason: launched ? 'unclear' : 'permission-required' }
   }
 }

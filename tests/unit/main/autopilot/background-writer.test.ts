@@ -3,9 +3,27 @@ import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
 import { pendingBackground } from '@src/main/sessions/background-writer'
 import { startCause } from '@src/shared/autopilot/unattended-start'
 import { pathPlatformFor } from '@src/shared/path-containment'
+import { Failed } from '@src/shared/failure'
 import { startDependencies, environment, TICKET, worktree, useStartWorld } from './start-ticket-world'
 
 useStartWorld()
+
+it('gibt die Arbeitskopie nach belegter Startverweigerung einmal frei und versucht nichts erneut', async () => {
+  const dispose = vi.fn()
+  const cli = vi.fn(async () => {
+    throw new Failed('not-started', 'Nicht gestartet')
+  })
+  const { deps } = startDependencies(cli)
+  deps.claimAutomationFolder = async () => ({ dispose })
+  deps.holdBackground = vi.fn()
+  expect(await startTicketUnattended(deps, environment, TICKET)).toMatchObject({
+    reason: 'start-failed',
+    failure: 'not-started'
+  })
+  expect(dispose).toHaveBeenCalledExactlyOnceWith()
+  expect(deps.holdBackground).not.toHaveBeenCalled()
+  expect(cli).toHaveBeenCalledOnce()
+})
 
 it.each(['Kennung fehlt', 'Antwort unlesbar', 'Kanal verloren', 'abgelehnt'])(
   'hält die Belegung nach unklarem Start ohne Klick (%s)',

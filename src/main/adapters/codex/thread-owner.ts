@@ -1,3 +1,4 @@
+import { processExited } from '../process-exit'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -8,15 +9,7 @@ import * as v from 'valibot'
 const marker = v.pipe(v.string(), v.regex(/^[1-9]\d{0,9}\.[0-9a-f-]{36}$/))
 function gone(name: string) {
   if (!v.is(marker, name)) return false
-  const pid = Number(name.split('.')[0])
-  if (pid > 0x7fffffff) return false
-  try {
-    process.kill(pid, 0)
-    return false
-  } catch (error) {
-    // Zugriff verweigert und wiederverwendete PID sind kein Endnachweis.
-    return v.is(v.object({ code: v.literal('ESRCH') }), error)
-  }
+  return processExited(Number(name.split('.')[0]))
 }
 
 async function clearPrevious(directory: string, own: string) {

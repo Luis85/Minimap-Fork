@@ -14,6 +14,7 @@ import { providerId, threadId } from '../../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Disposable } from '../../ports/disposable'
+import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { inspectClaude } from './protocol'
 import { checkAccess, type Print } from './access'
@@ -74,7 +75,8 @@ async function run(
   session: Session,
   active: NonNullable<Session['active']>,
   stdin: string,
-  accept: () => void
+  accept: () => void,
+  owners?: CheckoutOwners
 ) {
   const { input, answers, stop } = active
   const { runId, sessionId, config } = input
@@ -111,11 +113,27 @@ async function run(
     result: answers.end
   })
   const args = printArgs(input, session.resume)
+  const { accountId, threadId } = session.state
+  let denied = false
+  const beforeInput = async (pid: number | undefined, exited: Promise<void>) => {
+    const lease = await owners?.mark(session.cwd, 'claude', accountId, threadId, pid, exited)
+    denied = !lease
+    return !!lease
+  }
   const result = await print(
     args,
-    { cwd: config.cwd, deadline: Date.now() + 30 * 60 * 1000, stdin, signal: stop.signal, onInput: answers.onInput },
+    {
+      cwd: config.cwd,
+      deadline: Date.now() + 30 * 60 * 1000,
+      stdin,
+      signal: stop.signal,
+      onInput: answers.onInput,
+      ...(owners && config.profile === 'approval' && { beforeInput })
+    },
     output.read
   )
+  // Ohne Belegung wurde keine Eingabe zugelassen. Der Auftrag bleibt wiederholbar.
+  if (denied) return { kind: 'busy' } as const
   const outcome = output.end(result)
   if (answers.waiting() && outcome.kind === 'completed') return { kind: 'connection-lost' } as const
   return outcome
@@ -124,7 +142,8 @@ async function run(
 export function nativeClaudeProvider(
   platform: Place,
   policy = claudeTurnSettings(platform),
-  files?: SkillFiles
+  files?: SkillFiles,
+  owners?: CheckoutOwners
 ): NativeAgentProvider & Disposable {
   const print = platform.printClaude?.bind(platform)
   const sessions = new Map<SessionId, Session>()
@@ -180,11 +199,12 @@ export function nativeClaudeProvider(
     const active = { input, stop, answers, done: Promise.resolve() }
     session.active = active
     active.done = Promise.resolve()
-      .then(() => run(print, session, active, stdin, accept))
+      .then(() => run(print, session, active, stdin, accept, owners))
       .catch(() => ({ kind: 'connection-lost' }) as const)
       .then((outcome) => {
         session.active = undefined
         clearTimeout(timer)
+        if (outcome.kind === 'busy') return acknowledge({ reason: 'busy' })
         if (!accepted) {
           sessions.delete(sessionId)
           acknowledge({ reason: 'unclear' })

@@ -97,6 +97,7 @@ export function createRpc(pipe: Pipe, observe: Observer) {
     inspect,
     reject,
     exited: pipe.exited,
+    markWriter: pipe.markWriter,
     claim: (thread: string) => !closed && pipe.claim(thread)
   }
 }

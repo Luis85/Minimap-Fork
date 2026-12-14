@@ -8,9 +8,32 @@ import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { sessions } from '@src/shared/contract/sessions'
 import { absolutePath } from '@src/shared/brands'
 import { fakePage } from '@tests/fakes/page'
+import { fakeClaudeData } from '@tests/fakes/claude-data'
+import { claudeProvider } from '@src/main/adapters/claude-provider'
+import { claudeCli } from '@src/main/adapters/claude-cli'
+import { sessionParts } from '@src/main/app/session-parts'
+import { createWindowsPlatform } from '@src/main/adapters/platform/win32'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
 import { folder, pageId, releaseNewSessionsOf, terminals } from '../sessions/new-session-fakes'
+
+it('reicht den fehlenden Prozess über das echte Anbietermodul als Ergebnis an beide Startwege weiter', async () => {
+  const run = vi.fn()
+  const platform = createWindowsPlatform({
+    find: () => undefined,
+    exists: () => false,
+    run,
+    findGit: () => undefined,
+    runGit: vi.fn()
+  })
+  const { data } = fakeClaudeData()
+  const provider = claudeProvider(platform, claudeCli(platform), data)
+  const { cli } = sessionParts(provider.sessions, data)
+  const refused = { ok: false, failure: { kind: 'not-started' } }
+  await expect(cli.startInBackground({ folder: '' }, folder)).resolves.toMatchObject(refused)
+  await expect(cli.resumeInBackground(sid('alt'), folder)).resolves.toMatchObject(refused)
+  expect(run).not.toHaveBeenCalled()
+})
 
 function setup() {
   const nativeSessions = createNativeFolders({
@@ -28,7 +51,7 @@ function setup() {
   const message = vi.fn(async () => 0)
   const attachId = checkedAttachId('kurz')
   const wake = vi.fn()
-  const resumeInBackground = vi.fn(async () => ({ attachId, copy: false, output: '' }))
+  const resumeInBackground = vi.fn(async () => ({ ok: true as const, value: { attachId, copy: false, output: '' } }))
   const whereabouts = vi.fn<SessionsDependencies['resume']['whereabouts']>(async () => ({ running: false }))
   const released = vi.fn()
   const holdBackground = vi.fn(() => released)
@@ -122,7 +145,7 @@ it('wehrt während des Fortsetzens auch einen nachfolgenden direkten Schreiber a
   try {
     world.resumeInBackground.mockImplementationOnce(async () => {
       expect(await world.direct()).toEqual({ reason: 'busy' })
-      return { attachId: world.attachId, copy: false, output: '' }
+      return { ok: true as const, value: { attachId: world.attachId, copy: false, output: '' } }
     })
     expect(await world.resume()).toMatchObject({ outcome: 'resumed' })
     expect(world.holdBackground).toHaveBeenCalledBefore(world.sessionIdOf)
@@ -137,7 +160,10 @@ it.each([0, 1])(
   async (exitCode) => {
     const world = setup()
     try {
-      world.resumeInBackground.mockResolvedValueOnce({ attachId: world.attachId, copy: true, output: '' })
+      world.resumeInBackground.mockResolvedValueOnce({
+        ok: true as const,
+        value: { attachId: world.attachId, copy: true, output: '' }
+      })
       world.stop.mockResolvedValueOnce({ exitCode })
       expect(await world.resume()).toMatchObject({ outcome: 'failed' })
       expect(world.remove).toHaveBeenCalledTimes(exitCode === 0 ? 1 : 0)

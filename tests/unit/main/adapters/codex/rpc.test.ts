@@ -10,6 +10,7 @@ it('erkennt Verbindungsverlust und ignoriert verspätete Meldungen', async () =>
       send: vi.fn(),
       exited: Promise.resolve(),
       claim: vi.fn(),
+      markWriter: vi.fn(),
       close: vi.fn(),
       listen(line, stop) {
         receive = line
