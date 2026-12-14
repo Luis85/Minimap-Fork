@@ -23,3 +23,11 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Backlog steuern' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+### Übergabe von technik/208 (14. Dezember 2026)
+
+Ein Fall aus `tests/e2e/fake/22b-session-baum-menue.e2e.mjs` gehört zu Job 07 (Ticket aus dem Session-Baum im Board öffnen), übergeben von technik/208:
+
+- „Tickets: Klick auf den Titel und „Ticket öffnen“ im Menü öffnen das Ticket im Board“, `22b-session-baum-menue.e2e.mjs:58`
+
+Hilfen: `tests/e2e/support/session-tree.mjs`. Die Datei enthält daneben Fälle für technik/211 und technik/215.

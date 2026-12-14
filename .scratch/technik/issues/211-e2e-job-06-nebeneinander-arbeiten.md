@@ -30,3 +30,11 @@ Ein Fall aus `tests/e2e/fake/30-ziehen-in-shell.e2e.mjs` gehört zu Job 06 (Date
 - „am Rand des Feldes öffnet eine Datei daneben, die Shell bekommt nichts (terminal/61)“, `30-ziehen-in-shell.e2e.mjs:35`
 
 Ist er eingeordnet, fällt die Datei weg.
+
+### Übergabe von technik/208 (14. Dezember 2026)
+
+Ein Fall aus `tests/e2e/fake/22b-session-baum-menue.e2e.mjs` gehört zu Job 06 (Breite der Seitenleiste und gewählter Reiter bleiben über einen Neustart: „die Anordnung behalten“), übergeben von technik/208:
+
+- „ändert die Breite der Seitenleiste mit Maus und Tastatur; Breite und Reiter „Sessions“ bleiben über einen Neustart“, `22b-session-baum-menue.e2e.mjs:134`
+
+Hilfen: `tests/e2e/support/session-tree.mjs`. Die Datei enthält daneben Fälle für technik/212 und technik/215.

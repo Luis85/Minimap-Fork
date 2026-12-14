@@ -22,3 +22,11 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Nichts verlieren' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+### Übergabe von technik/208 (14. Dezember 2026)
+
+Ein Fall aus `tests/e2e/fake/02-umgebung-und-sessions.e2e.mjs` gehört zu Job 12 (Rückfrage beim Beenden der App mit laufender Session), übergeben von technik/208:
+
+- „schließt mit Esc nur die Rückfrage zum Beenden, die Leseansicht bleibt (app-rahmen/34)“, `02-umgebung-und-sessions.e2e.mjs:61`
+
+Die Datei enthält daneben nur noch einen Fall für technik/210; sind beide eingeordnet, fällt sie weg.
