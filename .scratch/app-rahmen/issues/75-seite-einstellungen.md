@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -89,3 +90,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 2, 6, 
 ## Comments
 
 - 2026-12-14: Die Vorgaben des Leiters zur Seite Einstellungen sind vom Produktverantwortlichen bestätigt, siehe Entscheidung 28 der Spezifikation.
+- 2026-12-14: gebaut in Welle 4 auf `feature/app-rahmen-seitenleiste` (aed31636f, 7d4d93375, 459330a96, 9bf375b53, a9bb547a9), Prüfung am Ende. E2E 22g und sprache/einstellungen geschrieben, lokal nicht gelaufen (Speicher); Tastatur von Hand prüfen.
