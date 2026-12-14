@@ -116,7 +116,8 @@ const driver: ConformanceDriver = {
     const launches = new Map<string, Launch>()
     let current: ReturnType<typeof fakeHelper> | undefined
     helpers.fork = () => (current = fakeHelper(launches)).child
-    const port = windowsPty(log)
+    // Ein Helfer: Die Konformität gilt je Helfer; die Verteilung prüft pty.pool.test.ts.
+    const port = windowsPty(log, undefined, 1)
     return {
       workDir,
       spawn(program, cols, rows, tree) {

@@ -166,7 +166,7 @@ nordlicht(({ openProject }) => {
     }
   })
 
-  // Nur unter Windows laufen die Terminals in einem eigenen Helfer.
+  // Nur unter Windows laufen die Terminals in eigenen Helfern; der Fall beendet sie alle.
   ;(isWindows ? test : test.skip)(
     'hängt nach einem Absturz des Helfers und bestätigtem Prozessende automatisch wieder an (terminal/70)',
     async () => {

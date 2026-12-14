@@ -22,7 +22,7 @@ beforeEach(async () => {
   log.info.mockClear()
   vi.resetModules()
   const { windowsPty } = await import('@src/main/adapters/node-pty/win32/pty')
-  port = windowsPty(log, '/app/job_object.node')
+  port = windowsPty(log, '/app/job_object.node', 1)
 })
 
 const spawn = (): PtyHandle => port.spawn(request)

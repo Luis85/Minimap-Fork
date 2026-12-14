@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Kontext
 
@@ -28,8 +28,19 @@ Entscheidung beim Nutzer; danach ADR 0008 oder 0018 nachtragen.
 
 ## Abnahmekriterien
 
-- [ ] Weg entschieden und als Nachtrag in der ADR festgehalten.
-- [ ] Beim Schließen eines Terminals laufen die anderen weiter (Unit- oder PTY-Test, der das Anhalten misst).
+- [x] Weg entschieden und als Nachtrag in der ADR festgehalten.
+- [ ] Beim Schließen eines Terminals laufen die anderen weiter (Unit- oder PTY-Test, der das Anhalten misst). Teilweise: Nur die Terminals desselben Helfers stehen; ein Test, der das Anhalten misst, fehlt.
 - [ ] Drei parallele E2E-Läufe ohne `16-popup-ziehen`, `28-shell-oeffnen` und die Messung in `05c` unter „unter Last gescheitert“.
 
 ## Comments
+
+**2026-12-14 (Orchestrator):** Weg „mehrere Helfer“ nach Entscheidung des Nutzers umgesetzt.
+
+- `win32/pty.ts`: bis zu drei Helfer (`HELPER_COUNT`), der erste mit der App, die weiteren bei Bedarf; ein neues Terminal geht zum Helfer mit den wenigsten Terminals (`leastBusySlot`). Offene Fragen nach Prozessen gehören zu ihrem Helfer; ein Absturz beantwortet nur seine. Herunterfahren beendet alle.
+- `helper-restarts.ts`: Der erste Start jedes Platzes ist kein Neustart; sonst hätten zwei weitere Helfer schon zwei der fünf Neustarts verbraucht. Die Sperre gilt für alle zusammen.
+- Tests: `pty.pool.test.ts` (8 Fälle: Wahl, Start bei Bedarf, Absturz nur eines Helfers, Fragen, Neustartbudget, Sperre, Herunterfahren). Bestehende Tests und die Konformität (`conformance.win32*.ts`, `tests/pty/windows-main.ts`) laufen mit einem Helfer, denn sie prüfen den Vertrag je Helfer. `npm run test:pty` 58 bestanden.
+- E2E: `host.process.kill` beendet jetzt jeden Hilfsprozess des Namens; terminal/70 (`07`) beendet damit alle Helfer und prüft weiter, dass alle Kacheln von selbst wieder anhängen, mit einem Hinweis.
+- ADR 0008 Nachtrag, `GLOSSARY.md` (PTY-Helfer), `docs/user-flows.md`, `docs/electron-testing.md`.
+
+Gemessen, vier parallele Läufe mit drei Helfern: Die Messung in `05c` (17 Schließen nacheinander) scheiterte in keinem mehr (vorher in zwei von drei). Ein Lauf ganz ohne Wiederholen. `16-popup-ziehen` und `28-shell-oeffnen` scheiterten weiter in drei von vier Läufen, an denselben Zeilen, beide früh im Teil. Eine Probe im Helfer sah in deren Fenstern nur zwei Schließen zu 1,6 und 1,8 s, schrieb aber nur aus drei Helfern statt aus allen Apps (die E2E-Apps haben wohl ein eigenes TEMP); ob dort noch das Schließen bremst, ist offen. Drittes Kriterium offen.
+
