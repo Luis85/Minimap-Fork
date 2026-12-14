@@ -54,7 +54,7 @@ const {
   interrupt,
   resume,
   retry
-} = useNativeChat(props.sessionId)
+} = useNativeChat(props.sessionId, props.pane)
 const drag = useDragStore()
 const activePane = computed(() => !props.pane || view.activePane === props.pane)
 const receiving = computed(() => drag.dragging === 'file' && view.activePane === props.pane)

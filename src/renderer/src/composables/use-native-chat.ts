@@ -1,5 +1,6 @@
 import type { InferOutput } from 'valibot'
-import { computed, onScopeDispose, provide, ref, shallowRef, watch, type InjectionKey } from 'vue'
+import { computed, onScopeDispose, provide, ref, shallowRef, watch } from 'vue'
+import type { PaneId } from '../../../shared/pane'
 import type { SessionId } from '../../../shared/brands'
 import type { conversation, NativeDraft } from '../../../shared/contract/native'
 import {
@@ -17,22 +18,13 @@ import { planMonitor, beginPlan, rejectPlan } from '../sessions/native-plan'
 import { api } from '../app/api'
 import { useNativeChatStore, type Draft } from '../stores/native-chat'
 import { useMarkdownHandoffStore } from '../stores/markdown-handoff'
-import { useNativeDraft } from './use-native-draft'
+import { useNativeDraft, queueActions } from './use-native-draft'
 import { useNativeStream } from './use-native-stream'
 
 type Conversation = InferOutput<typeof conversation>
 
-export const queueActions: InjectionKey<{
-  send(): void
-  steer(): Promise<boolean>
-  available: () => boolean
-  unsaved: () => boolean
-  conflict: () => boolean
-  choose: (stored: boolean) => void
-}> = Symbol()
-
-function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) => void) {
-  const persisted = useNativeDraft(sessionId)
+function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) => void, pane?: PaneId) {
+  const persisted = useNativeDraft(sessionId, pane)
   const stream = useNativeStream(sessionId)
   const store = useNativeChatStore()
   const plans = planMonitor(store.draftFor(sessionId))
@@ -132,13 +124,13 @@ function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) =
   return { ...stream, snapshot, reset, disconnected, sync, persisted, observing }
 }
 
-export function useNativeChat(sessionId: SessionId) {
+export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const store = useNativeChatStore()
   const draft = store.draftFor(sessionId)
   const handoff = useMarkdownHandoffStore()
   const { queue } = draft
   let disposed = false
-  const feed = useConversation(sessionId, observed)
+  const feed = useConversation(sessionId, observed, pane)
   const { snapshot } = feed
   const capabilities = shallowRef<NativeCapabilities>()
   const contextProblem = ref<ReturnType<typeof contextFailure>>()
@@ -186,6 +178,7 @@ export function useNativeChat(sessionId: SessionId) {
     steer,
     available,
     unsaved: () => feed.persisted.unsaved.value,
+    retryDraft: feed.persisted.commit,
     conflict: () => !!feed.persisted.conflict.value,
     choose: feed.persisted.choose
   })

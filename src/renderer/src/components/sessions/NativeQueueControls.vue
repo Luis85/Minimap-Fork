@@ -2,7 +2,7 @@
 import { computed, inject, ref, watch } from 'vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
-import { queueActions } from '../../composables/use-native-chat'
+import { queueActions } from '../../composables/use-native-draft'
 import { useMessages } from '../../composables/use-i18n'
 import { canPrepare, enqueue, canSteer, type Draft } from '../../sessions/native-queue'
 const props = defineProps<{

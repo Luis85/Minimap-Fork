@@ -3,7 +3,7 @@ import { computed, inject, ref } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
-import { queueActions } from '../../composables/use-native-chat'
+import { queueActions } from '../../composables/use-native-draft'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChatStore } from '../../stores/native-chat'
 import { missingAttachments, queueReady } from '../../sessions/native-queue'
@@ -19,6 +19,7 @@ const props = defineProps<{
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.queue)
 const actions = inject(queueActions, null)
+const retryable = computed(() => actions?.unsaved() && !actions.conflict())
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const { queue } = draft
 const edit = ref<{ id: string; text: string }>()
@@ -36,7 +37,12 @@ const status = computed(() => (queue.sending ? t.value.pending : queue.waiting ?
     <button class="button quiet stored" type="button" @click="actions?.choose(true)">{{ t.stored }}</button>
     <button class="button quiet local" type="button" @click="actions?.choose(false)">{{ t.local }}</button>
   </div>
-  <p v-if="actions?.unsaved()" class="queue problem" role="status">{{ t.unsaved }}</p>
+  <div v-if="retryable" class="queue controls">
+    <span class="problem" role="status">{{ t.unsaved }}</span>
+    <button class="button quiet retry-draft" type="button" :disabled="busy" @click="actions?.retryDraft()">
+      {{ t.saveAgain }}
+    </button>
+  </div>
   <p v-if="missing" class="queue problem" role="alert">{{ t.missing }}</p>
   <section v-if="!draft.review && queue.items.length" class="queue" :aria-label="t.title">
     <div class="controls">

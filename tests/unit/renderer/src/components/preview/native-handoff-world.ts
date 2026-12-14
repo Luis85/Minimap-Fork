@@ -81,7 +81,7 @@ async function setup(question = false) {
     await flushPromises()
   }
   async function chat() {
-    const view = mountWithApp(NativeChat, { props: { sessionId, title: 'Codex' }, api, pinia })
+    const view = mountWithApp(NativeChat, { props: { sessionId, title: 'Codex', pane: 'p1' }, api, pinia })
     await flushPromises()
     const enter = () => view.wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
     const send = async () => {
