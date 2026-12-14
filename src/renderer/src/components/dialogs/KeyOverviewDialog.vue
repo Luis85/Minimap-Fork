@@ -189,7 +189,8 @@ footer {
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  padding: 8px 16px;
+  /* Rechts bündig mit den Kappen der Zeilen (Rand der Liste plus Rand der Zeile). */
+  padding: 8px 24px;
   color: var(--muted);
   font-size: var(--text-s);
   border-top: 1px solid var(--line);
