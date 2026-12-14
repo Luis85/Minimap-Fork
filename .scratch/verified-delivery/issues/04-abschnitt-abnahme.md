@@ -1,6 +1,6 @@
 # 04: Eigene Prüfseite für die Abnahme
 
-**What to build:** Die Prüfseite zeigt im Hauptbereich für ein Ticket in der Prüfspalte die Abnahme mit Belegen, Änderungen und Prüfnotizen. Jedes Kriterium zeigt Haken, Beleg und Stand als Wort.
+**What to build:** Die Prüfseite zeigt im Hauptbereich für ein Ticket in der Prüfspalte die Abnahme mit Belegen, Änderungen und Prüfnotizen. Der Auftrag steht über den Kriterien. Der Belegstatus steht links, der Beleg unter dem Kriterium.
 
 **Type:** task
 
@@ -18,5 +18,7 @@
 - [ ] Der Stand wird beim Öffnen und bei Meldungen des Worktree-Beobachters neu bestimmt, nie in einem eigenen Abstand; die Entscheidung liegt als reine Funktion in `src/shared/`.
 - [ ] UI-Texte nur aus dem Katalog (de, en); Unit-Tests für die reine Funktion und die Komponente, ein E2E-Fall mit einem Fake-Worktree.
 - [ ] Veraltete, fehlende und unbekannte Belege sind in der Zusammenfassung getrennt gezählt. Tickets ohne Kriterien zeigen „Keine Abnahmekriterien“.
+- [ ] Der Auftrag bleibt über den Kriterien aufgeklappt. Der Stand ist links am Kriterium ausgerichtet, jeder Beleg direkt darunter. Nicht abgehakte Kriterien zeigen zusätzlich „Offen“. Text und Belege bleiben auch bei schmalen Fenstern vollständig lesbar (Q26).
+- [ ] Der Reiter „Runbook“ führt zur Übersicht der Auslieferung aus [07](07-runbook.md).
 
 ## Comments

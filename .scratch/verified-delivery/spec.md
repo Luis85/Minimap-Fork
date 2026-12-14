@@ -34,7 +34,7 @@ Stand: Grilling vom 2026-12-14 abgeschlossen ([01](issues/01-umfang-klaeren.md),
 ## Dieser Bereich: Abnahme mit Belegen
 
 1. **Beleg je Kriterium im Ticket** (03). Die umsetzende Session schreibt unter jedes abgehakte Kriterium, womit sie es geprüft hat, als eingerückte Zeile `  - Beleg: <art> · <text> · <commit>`. Der Beleg steht im Ticket, also versioniert und für das Team sichtbar; die Vorlage „Umsetzen“ verlangt ihn. Fehlt er, heißt es „ohne Beleg“, nie „erledigt“.
-2. **Eigene Prüfseite** (04). Für Tickets in einer Prüfspalte: jedes Kriterium mit Haken, Beleg und Stand als Wort („aktuell“, „veraltet“, „ohne Beleg“), dazu die Zusammenfassung der Änderungen mit Absprung in die Diff-Ansicht.
+2. **Eigene Prüfseite** (04). Für Tickets in einer Prüfspalte: jedes Kriterium mit Beleg darunter und dem Stand links als Wort („aktuell“, „veraltet“, „ohne Beleg“), dazu die Zusammenfassung der Änderungen mit Absprung in die Diff-Ansicht.
 3. **Abnehmen und Zurückgeben** (05). „Abnehmen“ setzt `resolved`; „Zurückgeben …“ verlangt einen Grund, schreibt ihn mit den Prüfnotizen datiert unter `## Comments`, schiebt das Ticket in die Bauspalte und bietet eine neue Session mit der Vorlage „Nacharbeit“ an.
 4. **Review gibt ein Urteil** (06). Die Vorlage „Review“ schließt kein Ticket mehr, sondern schreibt ein Urteil unter `## Comments`; ebenso die Regeln in `docs/agents/issue-tracker.md` dieses Repos und der Einrichtung.
 
@@ -96,6 +96,11 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 
 - **Q24** „Zurückgeben“ zeigt noch nicht gespeicherte Prüfnotizen mit Text als „Entwurf“ und wählt sie vor. Der Nutzer kann sie einzeln abwählen. Nur die bestätigte Auswahl gelangt ins Ticket.
 - **Q25** Bei wenig Platz ist die Dateiliste im Diff zunächst eingeklappt. Dateiname, Position, vorige und nächste Datei bleiben sichtbar. Die Liste lässt sich über „Dateien“ öffnen.
+
+### Clickdummy, Runde 6
+
+- **Q26** Der Auftrag steht immer offen über den Kriterien. Jede Zeile beginnt links mit dem Belegstatus als Wort. Rechts davon steht das Kriterium, der zugehörige Beleg direkt darunter. Noch nicht abgehakte Kriterien heißen zusätzlich „Offen“.
+- **Q27** Ein eigener Reiter „Runbook“ gibt je Ticket eine Übersicht über alle Schritte bis zur Auslieferung, einschließlich Pull Requests, Befehlen, Deployments und manuellen Schritten ([07](issues/07-runbook.md)). Das Runbook beschreibt Schritte. Eine automatische Ausführung, eine Anbindung an einen Anbieter und die Art der Speicherung sind damit noch nicht entschieden.
 
 ## Kandidaten aus der Recherche vom 2026-12-10
 
