@@ -578,6 +578,18 @@ async function centerOf(locator) {
 // ---------------------------------------------------------------------------
 // Testgerüst: eine App je Worker, Fehlerbild und gesehene Texte je Fall
 
+/** Was am Ende des laufenden Falls freigegeben wird, nach seinen `afterEach` (`atTestEnd`). */
+const testEnd = []
+
+/**
+ * Läuft am Ende des laufenden Falls, nach den `afterEach` aller Describe-Blöcke, auch nach einem Fehler.
+ * Etwa für eine Sperre, die der Fall bis zuletzt hält (tests/e2e/support/clipboard.mjs).
+ * @param {() => Promise<void>} release
+ */
+export function atTestEnd(release) {
+  testEnd.push(release)
+}
+
 /** Journeys nach Jobs (tests/e2e/jobs/) haben 120 s, die Eigenschaften und die übrigen Stufen 45 s (playwright.config.mjs). */
 const journey = /[\\/]e2e[\\/]jobs[\\/]/
 const journeyTimeout = 120_000
@@ -603,7 +615,12 @@ export const test = base.extend(
       async ({}, use, testInfo) => {
         if (journey.test(testInfo.file)) testInfo.setTimeout(journeyTimeout)
         if (process.env.MINIMAP_E2E_SEEN) await watchTexts(session.app).catch(() => {})
-        await use()
+        try {
+          await use()
+        } finally {
+          for (const release of testEnd.splice(0).reverse())
+            await release().catch((error) => console.warn(`Freigabe am Ende des Falls: ${error?.message ?? error}`))
+        }
         if (process.env.MINIMAP_E2E_SEEN) await saveTexts(session.app, stage, testInfo.title).catch(() => {})
         if (testInfo.status === testInfo.expectedStatus) return
         const name = testInfo.title

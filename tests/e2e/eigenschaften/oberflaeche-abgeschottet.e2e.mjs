@@ -3,6 +3,7 @@
 // dem alten Fall 23-app-schema (technik/181) und 09-diagnose-und-menue (technik/218).
 import { expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
+import { holdClipboard } from '../support/clipboard.mjs'
 
 /** Status und CSP der Antworten von app://minimap/ auf diese Pfade. */
 const answers = (paths) =>
@@ -46,6 +47,7 @@ test.describe('Eigenschaft › Oberfläche abgeschottet', () => {
       expect(await inPage(() => Notification.requestPermission())).toBe('denied')
     })
 
+    await holdClipboard()
     const before = await host.clipboard.read()
     try {
       await test.step('Schreiben in die Zwischenablage nach einem Klick scheitert', async () => {
