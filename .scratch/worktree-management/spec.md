@@ -79,6 +79,9 @@ Grundlage: [Recherche](research/worktree-ansicht-redesign/dossier.md) (Empfehlun
 - **Sessions in zwei Varianten** (Q44): Der Clickdummy zeigt das Raster unter dem Inhalt (A) und kompakte Session-Zeilen (B) zum Vergleich. „braucht dich“ steht in beiden vor dem Schritt.
 - **Kein Schritt bei offenem Ticket** (Q45): Bei „n Commits voraus“ mit offenem Ticket und bei „sauber“ ist kein Schritt hervorgehoben; „Zusammenführen …“ und „Worktree entfernen …“ stehen eine Ebene tiefer.
 - **„Ticket in Prüfung“** (Q46): Steht das Ticket in einer Prüfspalte, heißt das Faktenwort „Ticket in Prüfung“, mit „Zusammenführen …“ als Schritt. Gelesen aus dem Board, nicht aus Git.
+- **Sessions oben** (Q47, Runde 2, ersetzt den Vergleich aus Q44): Die Session-Karten stehen direkt unter dem Block „Zustand und Schritt“, als Raster wie in „Alle Sessions“, mit „Neue Session“ und „braucht dich“ zuerst. Die kompakten Session-Zeilen entfallen. Im Hauptordner stehen die Sessions direkt unter dem Kopf.
+- **Abschnitte zum Zuklappen** (Q48, Runde 2): Commits, Geänderte Dateien, Offene Änderungen und „n beendet“ lassen sich auf- und zuklappen, mit Zahl in der Kopfzeile. Ab Werk sind sie offen, „n beendet“ ist zu. Der Stand bleibt je Abschnitt gespeichert.
+- **Diff einer Datei** (Q49, Runde 2): Ein Klick auf eine geänderte oder offene Datei öffnet ihren Diff als Element-Detail in der Arbeitsfläche, mit Rückweg zur Ansicht. Der Diff ist einheitlich, mit Zeilennummern. Die Kopfzeile zeigt Pfad, Art, Zeilen dazu und weg und den Vergleich (`Branch ← Basis` oder „Offene Änderungen“), „Vorschau“ ist eine leise Nebenaktion. Das ersetzt die Vorschau beim Klick aus Q35 und nimmt den „Diff je Datei“ aus der Liste „Nicht im Umfang“ der Recherche. Die Befehle (`git diff` je Datei, nur lesend) stehen in der Ergänzung von ADR 0016 vom 14. Dezember 2026.
 
 ### Zusammenführen und Aufräumen
 
