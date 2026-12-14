@@ -60,7 +60,7 @@ function literalText(node) {
  * Das erste Argument eines Aufrufs von `find` oder `findAll`, sonst `undefined`.
  * @param {CallNode} node
  */
-function selectorArgument(node) {
+export function selectorArgument(node) {
   if (node.callee.type !== 'Identifier' || !['find', 'findAll'].includes(node.callee.name)) return undefined
   const [first] = node.arguments
   return first?.type === 'SpreadElement' ? undefined : first

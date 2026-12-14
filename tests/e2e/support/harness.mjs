@@ -548,16 +548,6 @@ export function byRole(role, name, within) {
  */
 export const innerText = Object.freeze({ useInnerText: true })
 
-/** Ein RegExp, das `text` wörtlich enthält, etwa für `toHaveAttribute` (früher `expect.stringContaining`). */
-export function containing(text) {
-  return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-}
-
-/** Der sichtbare Text wie früher `getText()`: innerText ohne Rand. */
-export async function textOf(locator) {
-  return (await locator.innerText()).trim()
-}
-
 /** Ob mindestens ein Element passt, ohne zu warten (früher `isExisting()`). */
 export async function exists(locator) {
   return (await locator.count()) > 0

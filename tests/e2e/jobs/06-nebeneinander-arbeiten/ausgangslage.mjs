@@ -9,7 +9,7 @@ import { byRole, e2eRoot, find, findAll, inPage, pointer, test, waitUntil } from
 import { project } from '../../support/shared.mjs'
 
 const agentsFile = join(e2eRoot, 'agents.json')
-export const layoutsFile = join(e2eRoot, 'profile', 'layouts.json')
+const layoutsFile = join(e2eRoot, 'profile', 'layouts.json')
 export const settingsFile = join(e2eRoot, 'profile', 'settings.json')
 export const libraryFile = join(e2eRoot, 'profile', 'workspace-library.json')
 

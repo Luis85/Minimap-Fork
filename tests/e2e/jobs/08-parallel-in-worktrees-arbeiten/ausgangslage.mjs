@@ -20,7 +20,7 @@ import {
 } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
 
-export const agentsFile = join(e2eRoot, 'agents.json')
+const agentsFile = join(e2eRoot, 'agents.json')
 const answersFile = join(e2eRoot, 'git-antworten.json')
 export const worktreesDir = join(e2eRoot, `${projectName}.worktrees`)
 const minimapDir = join(project, '.minimap')
@@ -103,7 +103,7 @@ const sameFolder = (a, b) => normalFolder(a) === normalFolder(b)
  * Der Startordner der Session, die das Ersatzteil von `claude --bg` mit dieser Kennung in `agents.json`
  * schrieb (tests/fakes/platform.ts, tests/e2e/fixtures/fake-claude-bg.cjs); `undefined`, solange es sie nicht gibt.
  */
-export async function startFolderOf(attachId) {
+async function startFolderOf(attachId) {
   const agents = JSON.parse(await readFile(agentsFile, 'utf8'))
   return agents.find(({ id }) => id === attachId)?.cwd
 }

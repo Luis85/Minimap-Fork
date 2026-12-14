@@ -16,10 +16,10 @@ export const unsavedMark = () => byRole('img', 'Ungespeicherte Änderungen')
 export const unsavedQuestion = (name) => byRole('dialog', `„${name}“ hat ungespeicherte Änderungen.`)
 /** Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“. */
 export const showFiles = () => byRole('tab', 'Dateien').click()
-export const inProject = (name) => join(project, name)
+const inProject = (name) => join(project, name)
 export const read = (name) => readFile(inProject(name), 'utf8')
 /** Was in der PTY einer Session ankam, wie es das nachgebaute `claude attach` las. */
-export const received = (attachId) => readFile(join(e2eRoot, `eingabe-${attachId}`), 'utf8')
+const received = (attachId) => readFile(join(e2eRoot, `eingabe-${attachId}`), 'utf8')
 export const attachRunning = (attachId) =>
   received(attachId).then(
     () => true,

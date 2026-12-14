@@ -29,18 +29,8 @@ export const goTo = (command) => host.menu.clickIdOnPage(`go-${command}`, page()
 export const backToGrid = () => goTo('backToGrid')
 /** „Gehe zu → Feature Backlog“, wie der Eintrag „Feature Backlog“ über dem Session-Baum. */
 export const showFeatures = () => goTo('features')
-/** Ein Reiter der Seitenleiste. Er gilt je Ordner: Wer „Sessions“ wählt, stellt danach den Explorer wieder ein. */
-export const sidebarTab = (name) => find(`#sidebar-tab-${name}`)
 /** Eine Zeile im Session-Baum der Seitenleiste. */
 export const treeRow = (title) => find(`#session-tree li[aria-label^="${title}, "]`)
-/** Lage und Größe von Kopfzeile und Terminal-Rahmen der Session im Vollbild. */
-export const rectsOfSession = () =>
-  inPage(() =>
-    ['.fullscreen:not(.hidden) .bar', '.fullscreen:not(.hidden) .terminal-frame'].map((selector) => {
-      const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect()
-      return { selector, x, y, width, height }
-    })
-  )
 /** Der Live-Bereich des Fensters (T17). Versteckt, deshalb über textContent. */
 export const liveText = () => inPage(() => document.querySelector('#live-region')?.textContent ?? '')
 export const expectLive = (text) =>
@@ -55,9 +45,6 @@ export const timesAnnounced = (text) =>
       ),
     text
   )
-/** Ein Eintrag der Listen „Beendet“ und „Archiv“; sein Knopf trägt Name, Datum und letzte Nachricht. */
-export const listEntry = (title) => find(`//li[.//span[contains(@class, "name") and normalize-space(.)="${title}"]]`)
-export const endedButton = () => find('button*=Beendet (')
 /**
  * Ordner wechseln im Fenster des Projekts: „Datei → Ordner öffnen …“ ersetzt das Fenster.
  * Den Knopf in der Seitenleiste gibt es seit app-rahmen/31 nicht mehr; der Umschalter
@@ -94,11 +81,6 @@ export async function lockTicket(file) {
  * lässt sich nicht anklicken; darum fängt der Test `popup` ab und liest die
  * Einträge. Danach `restoreMenus` aufrufen.
  */
-export const insertLabel = 'In Session einfügen'
-/** Mit einem Ziel nennt der Eintrag die Session: „In „…“ einfügen“ (app-rahmen/39). */
-const isInsertLabel = (label) => label === insertLabel || /^In „.+“ einfügen$/.test(label)
-/** Der wählbare Eintrag „In … einfügen“ in den Einträgen eines Menüs, sonst `undefined`. */
-export const enabledInsert = (items) => items.find(([label, enabled]) => isInsertLabel(label) && enabled)?.[0]
 export async function menuOf(row) {
   await host.contextMenu.capture()
   // Eine ausgegraute Zeile (aria-disabled) lässt Playwright sonst nicht anklicken; die Maus kann es.

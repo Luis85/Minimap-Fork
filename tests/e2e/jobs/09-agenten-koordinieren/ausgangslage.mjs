@@ -7,7 +7,7 @@ import { byRole, e2eRoot, expect, test } from '../../support/harness.mjs'
 import { chatRoot, inboxFixture, inboxMarkdown, owner } from '../../support/inbox-fixture.mjs'
 import { project } from '../../support/shared.mjs'
 
-export { chatRoot, owner }
+export { chatRoot }
 export const agentRoot = join(project, '.minimap', 'agents')
 export const agentsFile = join(e2eRoot, 'agents.json')
 const gitignore = join(project, '.gitignore')
@@ -74,7 +74,7 @@ export function ausgangslage({ ignoreChats = false } = {}) {
 /** Der Eintrag „Inbox“ in der Seitenleiste; sein Name endet mit der Zahl offener Nachrichten. */
 const inboxEntry = () => byRole('button', /^Inbox( |$)/)
 export const inboxNav = () => byRole('navigation', 'Inbox')
-export const chatList = () => byRole('list', 'Unterhaltungen')
+const chatList = () => byRole('list', 'Unterhaltungen')
 export const chatRow = (title) => byRole('button', new RegExp(escape(title)), chatList())
 export const conversation = (title) => byRole('region', title)
 export const filterButton = (name) => byRole('button', new RegExp(`^${name}( \\d+)?$`), byRole('group', 'Filter'))

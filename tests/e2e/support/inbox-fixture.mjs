@@ -7,7 +7,7 @@ import { project } from './shared.mjs'
 
 export const owner = 'human:owner'
 export const qaAgent = 'agent:inbox-qa-reviewer'
-export const qaRelay = 'agent:inbox-qa-relay'
+const qaRelay = 'agent:inbox-qa-relay'
 export const chatRoot = join(project, '.minimap', 'chats')
 
 export function inboxMarkdown(fields, body = '') {
@@ -112,27 +112,8 @@ export async function selectInboxMessages() {
   }
 }
 
-export async function showInboxMessages() {
-  await showInbox()
-  await selectInboxMessages()
-}
-
 export async function openInbox() {
   await showInbox()
   await expect(find('h1=Inbox')).toBeVisible()
   await waitUntil(async () => (await snapshot()).baseline > 0)
-}
-
-export async function changeLimits(patch) {
-  const result = await inPage(async (patch) => {
-    const current = await window.minimap.inbox.deliveries()
-    return window.minimap.inbox.configureDelivery({ settings: { ...current.settings, ...patch } })
-  }, patch)
-  expect(result).toEqual({ ok: true })
-}
-
-export function waitForDelivery(messageId, status) {
-  return waitUntil(async () =>
-    (await deliverySnapshot()).deliveries.find((row) => row.messageId === messageId && row.status === status)
-  )
 }
