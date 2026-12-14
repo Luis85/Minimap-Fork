@@ -22,3 +22,11 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Nebeneinander arbeiten' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+### Übergabe von technik/206 (14. Dezember 2026)
+
+Ein Fall aus `tests/e2e/fake/30-ziehen-in-shell.e2e.mjs` gehört zu Job 06 (Datei daneben öffnen), übergeben von technik/206. Die Datei enthält nur noch ihn:
+
+- „am Rand des Feldes öffnet eine Datei daneben, die Shell bekommt nichts (terminal/61)“, `30-ziehen-in-shell.e2e.mjs:35`
+
+Ist er eingeordnet, fällt die Datei weg.

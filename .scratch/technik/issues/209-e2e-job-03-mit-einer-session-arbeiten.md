@@ -22,3 +22,12 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Mit einer Session arbeiten' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+### Übergabe von technik/206 (14. Dezember 2026)
+
+Zwei Fälle aus `tests/e2e/fake/12-datei-aufs-terminal.e2e.mjs` gehören zu Job 03 (Tippen in die Session, kein Pfad), übergeben von technik/206. Die Datei enthält nur noch sie:
+
+- „fügt mit Strg+V Text ein und macht mit Umschalt+Enter eine neue Zeile“ (nur Windows), `12-datei-aufs-terminal.e2e.mjs:63`
+- „fügt mit Rechtsklick einmal ein und meldet die rechte Taste nicht im Mausmodus (T14)“ (nur Windows), `12-datei-aufs-terminal.e2e.mjs:91`
+
+Ist beides eingeordnet, fällt die Datei weg.
