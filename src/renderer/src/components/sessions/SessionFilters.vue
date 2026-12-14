@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { sessionStatuses } from '../../../../shared/session'
 import { useSessionFilters } from '../../stores/session-filters'
 import { useSessionsStore } from '../../stores/sessions'
 import { useMessages } from '../../composables/use-i18n'
-import { providerOf, providerName, type StatusChoice } from '../../sessions/session-identity'
+import { providerOf, providerName } from '../../sessions/session-identity'
 import GroupingSelect from './GroupingSelect.vue'
 
 const props = defineProps<{ grouping?: boolean; terminalProviders?: readonly string[] }>()
@@ -15,12 +14,13 @@ const words = computed(() => t.value.providerSettings)
 const providers = computed(
   () => new Set([...(sessions.sessions ?? []).map(providerOf), ...(props.terminalProviders ?? [])])
 )
-/** Das Auswahlfeld zeigt den Status, wenn genau einer gewählt ist, sonst „Alle“, und setzt genau einen (app-rahmen/72). */
-const status = computed({
-  get: () => (filters.selection.status?.length === 1 ? filters.selection.status[0]! : ''),
-  set: (value: StatusChoice | '') => {
-    filters.selection.status = value ? [value] : []
-  }
+/**
+ * Die Liste Beendet, das Archiv und die Session-Auswahl filtern nur nach Anbieter, Art und
+ * Konto (app-rahmen/74); den Status wählt man im Baum und an den Zählern, hier gibt es kein Feld dafür.
+ */
+const filtered = computed(() => {
+  const { provider, kind, account } = filters.selection
+  return !!(provider || kind || account)
 })
 const accounts = computed(
   () => new Set((sessions.sessions ?? []).flatMap((row) => (row.accountNumber ? [row.accountNumber] : [])))
@@ -28,7 +28,7 @@ const accounts = computed(
 </script>
 <template>
   <details class="session-filters">
-    <summary>{{ filters.active ? words.filtered : words.filters }}</summary>
+    <summary>{{ filtered ? words.filtered : words.filters }}</summary>
     <div class="session-filter-options">
       <label
         >{{ words.provider
@@ -53,18 +53,8 @@ const accounts = computed(
           <option v-for="number in accounts" :key="number" :value="number">{{ words.account }} {{ number }}</option>
         </select></label
       >
-      <label
-        >{{ words.state
-        }}<select v-model="status">
-          <option value="">{{ words.all }}</option>
-          <option v-for="one in sessionStatuses" :key="one" :value="one">
-            {{ t.status.session[one] }}
-          </option>
-          <option value="unknown">{{ words.unknown }}</option>
-        </select></label
-      >
       <GroupingSelect v-if="grouping" />
-      <button v-if="filters.active" type="button" class="button quiet" @click="filters.clear()">
+      <button v-if="filtered" type="button" class="button quiet" @click="filters.clear()">
         {{ words.clear }}
       </button>
     </div>

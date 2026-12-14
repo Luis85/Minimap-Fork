@@ -76,21 +76,16 @@ describe('Session-Baum mit Filtern (app-rahmen/72)', () => {
   })
 })
 
-describe('Auswahlfeld „Status“ der Seiten mit der Menge (app-rahmen/72)', () => {
-  it('zeigt bei zwei gewählten Status „Alle“, bei genau einem diesen, und setzt genau einen', async () => {
+describe('Auswahlfelder „Filtern“ der Liste und der Auswahl (app-rahmen/72, 74)', () => {
+  it('haben kein Feld Status mehr; Anbieter und Art bleiben, die Menge der Status bleibt unberührt', async () => {
     const { wrapper } = mountWithApp(SessionFilters)
     mounted = wrapper
     const filters = useSessionFilters()
-    const select = () => wrapper.findAll('select').at(-1)!
     filters.selection.status = ['needs-you', 'running']
     await flushPromises()
-    expect((select().element as HTMLSelectElement).value).toBe('')
-    filters.selection.status = ['free']
-    await flushPromises()
-    expect((select().element as HTMLSelectElement).value).toBe('free')
-    await select().setValue('unknown')
-    expect(filters.selection.status).toEqual(['unknown'])
-    await select().setValue('')
-    expect(filters.selection.status).toEqual([])
+    expect(wrapper.findAll('select')).toHaveLength(2)
+    await wrapper.findAll('select').at(-1)!.setValue('native')
+    expect(filters.selection.kind).toBe('native')
+    expect(filters.selection.status).toEqual(['needs-you', 'running'])
   })
 })

@@ -73,6 +73,20 @@ describe('EndedList', () => {
     expect(wrapper.get('.notice').text()).toBe('Keine Session passt zu den Filtern.')
   })
 
+  it('„Filtern“ hat kein Feld Status und meldet einen reinen Statusfilter nicht als aktiv (app-rahmen/74)', async () => {
+    const { wrapper } = mountList([ended('a')])
+    const filters = useSessionFilters()
+    filters.selection.status = ['needs-you', 'running']
+    await wrapper.vm.$nextTick()
+    const labels = wrapper.findAll('.session-filter-options label').map((label) => label.text())
+    expect(labels.some((label) => label.startsWith('Status'))).toBe(false)
+    expect(wrapper.get('.session-filters summary').text()).toBe('Filtern')
+    filters.selection.kind = 'native'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.session-filters summary').text()).toBe('Filter aktiv')
+    expect(filters.selection.status).toEqual(['needs-you', 'running'])
+  })
+
   it('zeigt Zeit und letzte Nachricht je Eintrag', () => {
     const { wrapper } = mountList([
       ended('a', { lastMessage: 'Fertig.', lastActivity: new Date(2026, 0, 2, 9, 30).getTime() })
